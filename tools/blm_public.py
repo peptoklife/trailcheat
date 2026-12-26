@@ -51,7 +51,7 @@ def limits(p):
     elif width:
         read, inches = True, int(width.group(1))
         use = use if use in (SINGLE, "ATV trail") else "ATV trail" if inches <= 50 else "UTV trail"      # the narrower of the two
-        if use == "UTV trail":
+        if use == "UTV trail" or inches < 50:
             notes.append(f"Only vehicles {inches} inches wide or less")
     if use == SINGLE:
         notes.append("Motorcycles only")

@@ -30,7 +30,7 @@ KEEP = {
     "lakes": ["name"],
     "sites": ["name", "icon", "fee", "toilets", "water", "url", "reserve", "note", "status", "boat", "on", "season", "motor"],   # campgrounds, trailheads, cabins
     "hunt_units": ["name", "num", "far"],         # ODFW wildlife management units, Idaho Fish and Game units
-    "hunt_areas": ["kind", "name", "num", "unit"],
+    "hunt_areas": ["kind", "name", "num", "unit", "far"],
     "burns": ["name", "year", "acres"],
     "mines": ["name", "kind", "ore", "url"],
     "snow_trails": ["name", "id"],
@@ -325,6 +325,31 @@ def sound(g):
     return {**g, "coordinates": c} if c else None
 
 
+def in_parts(g):
+    """A parcel in several pieces comes as one list of rings. A ring outside the first is ground of its own, not a hole in it:
+    left as it came, the map shades only the first piece and a tap on the others finds nothing."""
+    if g["type"] != "Polygon" or len(g["coordinates"]) < 2:
+        return g
+    size = lambda r: abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(((x - r[0][0], y - r[0][1]) for x, y in r), ((x - r[0][0], y - r[0][1]) for x, y in r[1:]))))
+
+    def within(p, r):
+        odd = False
+        for a, b in zip(r, r[1:]):
+            if (a[1] > p[1]) != (b[1] > p[1]) and p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]:
+                odd = not odd
+        return odd
+    polys = []
+    for r in sorted(g["coordinates"], key=size, reverse=True):
+        some = [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) for a, b in zip(r, r[1:])]        # middles: corners are often shared
+        home = [p for p in polys if 2 * sum(within(q, p[0]) for q in some) > len(some)]
+        holes = [p for p in home if any(2 * sum(within(q, h) for q in some) > len(some) for h in p[1:])]      # an island in a hole
+        if home and not holes:
+            home[-1].append(r)
+        else:
+            polys.append([r])
+    return {"type": "Polygon", "coordinates": polys[0]} if len(polys) == 1 else {"type": "MultiPolygon", "coordinates": polys}
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for name, keep in KEEP.items():
@@ -360,7 +385,9 @@ def main():
             if not ft.get("geometry"):
                 continue
             g = nearby(ft["geometry"], name)
-            g = sound(geom(g, name == "tax_lots" and ("big" if str((ft.get("properties") or {}).get("county")).startswith(("washington", "utah")) else True), ft.get("moved"))) if g else None
+            county = str((ft.get("properties") or {}).get("county"))
+            g = geom(g, name == "tax_lots" and ("big" if county.startswith(("washington", "utah")) else True), ft.get("moved")) if g else None
+            g = sound(in_parts(g) if name == "tax_lots" else g) if g else None
             if not g:
                 continue
             p = ft.get("properties") or {}

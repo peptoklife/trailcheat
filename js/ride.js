@@ -27,8 +27,11 @@
   }
   // BLM words like "Closed March 1 - June 15". A closure for part of the day counts as closed: better left out than wrong.
   function closedNote(note, d) {
+    var wide = /Only vehicles (\d+) inches wide or less/i.exec(note);
+    if (wide && +wide[1] < ({ motorcycle: 0, atv: 50 }[kind] || 999)) return true;      // a car or a UTV over 50 in: its width is not known here
     var m = /Closed (\w+) (\d+) - (\w+) (\d+)/i.exec(note);
-    if (!m) return !/motorcycles only/i.test(note);          // a limit these lines cannot read: left out, not guessed
+    // a limit these lines cannot read: left out, not guessed. Read: motorcycles only, a width, and nothing else.
+    if (!m) return !!note.replace(/^BLM: /, '').replace(/motorcycles only|only vehicles \d+ inches wide or less|[. ]/gi, '');
     var a = (MONTHS.indexOf(m[1].toLowerCase()) + 1) * 100 + +m[2], b = (MONTHS.indexOf(m[3].toLowerCase()) + 1) * 100 + +m[4];
     if (a < 100 || b < 100) return true;
     return a <= b ? d >= a && d <= b : d >= a || d <= b;

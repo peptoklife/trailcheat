@@ -149,7 +149,7 @@ def hunt_areas(feature):
         if a["type_"].startswith("Walk") and "walk" not in name.lower():
             name += " walk-in access"
         if shut and not re.match("no seasonal|none|null", shut, re.I):
-            shut = "closed " + shut[0].upper() + shut[1:] if re.match("jan|feb|mar|nov", shut, re.I) else shut[0].lower() + shut[1:]
+            shut = "closed " + shut[0].upper() + shut[1:] if re.match("jan|feb|mar|nov|dec", shut, re.I) else shut[0].lower() + shut[1:]
             name += f" ({shut})"
         out.append(feature({"kind": "access", "name": name}, g))
     return out

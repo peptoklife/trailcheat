@@ -26,7 +26,7 @@ KEYS = {
     "cell": "a t v",
     "creeks": "name",
     "gates": "kind name state",
-    "hunt_areas": "kind name num unit",
+    "hunt_areas": "far kind name num unit",
     "hunt_units": "far name num",
     "lakes": "name",
     "land": "kind name",

@@ -162,7 +162,7 @@
       samples: [S('building')] },
     // Reference layers: off until switched on, so the map stays uncluttered.
     { id: 'hunting', label: 'Hunting units and access areas', on: false,
-      note: 'For reference only: the state regulations decide (Oregon Department of Fish and Wildlife, Idaho Fish and Game, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, Utah Division of Wildlife Resources, Washington Department of Fish and Wildlife, Wyoming Game and Fish Department). In Montana (deer and elk districts) and Nevada only the units are shown. In Utah and Wyoming the units are for deer; Wyoming’s lines hide when you zoom in, because they are only good for a wide view. Tap inside an area for its name.',
+      note: 'For reference only: the state regulations decide (Oregon Department of Fish and Wildlife, Idaho Fish and Game, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, Utah Division of Wildlife Resources, Washington Department of Fish and Wildlife, Wyoming Game and Fish Department). In Montana (deer and elk districts) and Nevada only the units are shown. In Utah and Wyoming the units are for deer; Wyoming’s lines and access areas hide when you zoom in, because they are only good for a wide view. Tap inside an area for its name.',
       samples: [S('huntUnit'), S('huntTravel'), S('huntAccess')] },
     { id: 'burns', label: 'Past wildfires', on: false,
       note: 'Tap a burn for its name and year. Burned forest has dead trees that fall: take care in wind.',
@@ -519,15 +519,15 @@
     },
     hunting: function () {
       src('hunt_units', 2); src('hunt_areas');
-      // far: Wyoming's units may not be used closer than 1:100,000, about zoom 11 (tools/wyoming.py)
+      // far: Wyoming's units and access areas may not be used closer than 1:100,000, about zoom 11 (tools/wyoming.py)
       var wide = function (v) { return ['step', ['zoom'], v, 11, ['case', ['==', ['get', 'far'], true], 0, v]]; };
       var kind = function (travel, access) { return ['match', ['get', 'kind'], 'travel', travel, access]; };
       // not drawn: it tells a tap which unit the spot is in
       add('hunting', { id: 'hunt-fill', type: 'fill', source: 'hunt_units', paint: { 'fill-opacity': 0 } });
       add('hunting', { id: 'hunt-areas-fill', type: 'fill', source: 'hunt_areas',
-        paint: { 'fill-color': kind(L.huntTravel, L.huntAccess), 'fill-opacity': kind(0.2, 0.24) } });
+        paint: { 'fill-color': kind(L.huntTravel, L.huntAccess), 'fill-opacity': wide(kind(0.2, 0.24)) } });
       add('hunting', { id: 'hunt-areas-line', type: 'line', source: 'hunt_areas', layout: ROUND,
-        paint: { 'line-color': kind(L.huntTravel, L.huntAccess), 'line-width': 1.5 } });
+        paint: { 'line-color': kind(L.huntTravel, L.huntAccess), 'line-opacity': wide(1), 'line-width': 1.5 } });
       add('hunting', { id: 'hunt-case', type: 'line', source: 'hunt_units', layout: ROUND,
         paint: { 'line-color': '#2b2118', 'line-opacity': wide(0.75), 'line-width': 5 } });
       add('hunting', { id: 'hunt-line', type: 'line', source: 'hunt_units', layout: ROUND,
@@ -535,7 +535,7 @@
       add('hunting', { id: 'hunt-label', type: 'symbol', source: 'hunt_units', minzoom: 8,
         layout: label({ 'text-field': ['case', ['in', ' elk management unit', ['get', 'name']],      // Montana: hunting districts
           ['concat', ['slice', ['get', 'name'], 0, ['index-of', ' elk management unit', ['get', 'name']]], ' hunting district ', ['to-string', ['get', 'num']]],
-          ['concat', ['get', 'name'], ' unit ', ['to-string', ['get', 'num']]]],
+          ['has', 'num'], ['concat', ['get', 'name'], ' unit ', ['to-string', ['get', 'num']]], ['get', 'name']],
           'text-size': 12.5, 'symbol-spacing': 520, 'text-offset': [0, 1.1] }),
         paint: { 'text-color': '#4a044e', 'text-opacity': wide(1), 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.8 } });
     },
@@ -1593,11 +1593,12 @@
     var box = [[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]];
     var ids = TAP.filter(function (id) { return map.getLayer(id); });
     if (!ids.length) return null;
-    var hits = ask(box, ids);
+    var close = function (f) { return !(f.properties.far && map.getZoom() >= 11); };      // Wyoming's hunting areas: not drawn close in
+    var hits = ask(box, ids).filter(close);
     if (!hits.length) return null;
     hits.sort(function (a, b) { return TAP.indexOf(a.layer.id) - TAP.indexOf(b.layer.id); });
     // Land is judged at the very spot tapped, not in the wider box used for thin lines.
-    var spotHits = ask(e.point, ids);
+    var spotHits = ask(e.point, ids).filter(close);
     var has = function (id) { return spotHits.filter(function (f) { return f.layer.id === id; })[0]; };
     var lot = has('lots-fill'), land = has('land-fill'), top = hits[0];
     if (top.layer.id === 'lots-fill' || top.layer.id === 'wild-fill' || top.layer.id === 'land-fill') {
@@ -1619,7 +1620,8 @@
       var unit = ask(e.point, ['hunt-fill'])[0];
       if (unit) {
         var emu = / elk management unit$/.test(unit.properties.name);
-        row(node, emu ? 'Hunting district' : 'Hunting unit', unit.properties.name + (emu ? ' (district ' : ' (unit ') + unit.properties.num + ')');
+        if (unit.properties.far && map.getZoom() >= 11) row(node, 'Hunting unit', 'Wyoming’s map is only good for a wide view: zoom out to see it');
+        else row(node, emu ? 'Hunting district' : 'Hunting unit', unit.properties.name + (unit.properties.num ? (emu ? ' (district ' : ' (unit ') + unit.properties.num + ')' : ''));
       }
     }
     return node;

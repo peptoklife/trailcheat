@@ -75,7 +75,7 @@ def hunt_units(feature):
 
 
 def hunt_areas(feature):
-    return [feature({"kind": "access", "name": (a["PAA_Name"] or "").strip() + " Public Access Area"}, g)
+    return [feature({"kind": "access", "name": (a["PAA_Name"] or "").strip() + " Public Access Area", "far": True}, g)
             for a, g in blm_public.shapes(PUBLIC, "PAA_Name", thin=0.00005)]
 
 
