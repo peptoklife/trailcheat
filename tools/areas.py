@@ -113,7 +113,7 @@ AREAS = {     # west, south, east, north
     "grousecreek": {"name": "Grouse Creek, Lynn and the Goose Creek Mountains", "box": (-114.20, 41.585, -113.40, 42.165), "states": ("UT", "ID", "NV")},
     "lakeside": {"name": "Lakeside, the Hogup Mountains and the west Great Salt Lake", "box": (-113.40, 41.005, -112.60, 41.585), "states": ("UT",)},
     "lucin": {"name": "Lucin, the Pilot Range and the north Salt Desert", "box": (-114.20, 41.005, -113.40, 41.585), "states": ("UT", "NV")},
-    # Down through Utah to Moab. Utah south of 38.105 (Capitol Reef's south end, Bryce, Zion, St. George) is not listed.
+    # Down through Utah to Moab. Southern Utah follows below.
     "wendover": {"name": "Wendover, the Bonneville Salt Flats and the Silver Island Mountains", "box": (-114.20, 40.425, -113.40, 41.005), "states": ("UT", "NV")},
     "skullvalley": {"name": "Skull Valley, the Cedar Mountains and Deseret Peak", "box": (-113.40, 40.425, -112.60, 41.005), "states": ("UT",)},
     "saltlakecity": {"name": "Salt Lake City, Tooele and the Oquirrh Mountains", "box": (-112.60, 40.425, -111.80, 41.005), "states": ("UT",)},
@@ -149,6 +149,21 @@ AREAS = {     # west, south, east, north
     "hanksville": {"name": "Hanksville, Goblin Valley and Factory Butte", "box": (-111.00, 38.105, -110.20, 38.685), "states": ("UT",)},
     "moab": {"name": "Moab, Canyonlands and Dead Horse Point", "box": (-110.20, 38.105, -109.40, 38.685), "states": ("UT",)},
     "lasal": {"name": "La Sal, Geyser Pass and the La Sal Mountains", "box": (-109.40, 38.105, -109.05, 38.685), "states": ("UT",)},
+    # Southern Utah, down to the Arizona line (37.0; the squares end 500 m past it).
+    "enterpriseut": {"name": "Enterprise, Beryl and the Escalante Desert", "box": (-114.20, 37.525, -113.40, 38.105), "states": ("UT", "NV")},
+    "cedarcity": {"name": "Cedar City, Parowan and Brian Head", "box": (-113.40, 37.525, -112.60, 38.105), "states": ("UT",)},
+    "panguitch": {"name": "Panguitch, Bryce Canyon and Tropic", "box": (-112.60, 37.525, -111.80, 38.105), "states": ("UT",)},
+    "escalante": {"name": "Escalante, Boulder and the Burr Trail", "box": (-111.80, 37.525, -111.00, 38.105), "states": ("UT",)},
+    "henrymountains": {"name": "The Henry Mountains, Ticaboo and Hite", "box": (-111.00, 37.525, -110.20, 38.105), "states": ("UT",)},
+    "abajos": {"name": "Blanding, the Abajo Mountains and Natural Bridges", "box": (-110.20, 37.525, -109.40, 38.105), "states": ("UT",)},
+    "monticello": {"name": "Monticello, Utah and Ucolo", "box": (-109.40, 37.525, -109.05, 38.105), "states": ("UT",)},
+    "stgeorge": {"name": "St. George, Gunlock and the Beaver Dam Mountains", "box": (-114.20, 36.995, -113.40, 37.525), "states": ("UT", "NV")},
+    "zion": {"name": "Zion, Hurricane and Springdale", "box": (-113.40, 36.995, -112.60, 37.525), "states": ("UT",)},
+    "kanab": {"name": "Kanab, Alton and the Paria River", "box": (-112.60, 36.995, -111.80, 37.525), "states": ("UT",)},
+    "bigwater": {"name": "Big Water, Smoky Mountain and the Kaiparowits Plateau", "box": (-111.80, 36.995, -111.00, 37.525), "states": ("UT",)},
+    "lakepowell": {"name": "Lake Powell, Halls Crossing and Navajo Mountain", "box": (-111.00, 36.995, -110.20, 37.525), "states": ("UT",)},
+    "bluff": {"name": "Bluff, Mexican Hat and Cedar Mesa", "box": (-110.20, 36.995, -109.40, 37.525), "states": ("UT",)},
+    "hovenweep": {"name": "Hovenweep, Aneth and Montezuma Creek", "box": (-109.40, 36.995, -109.05, 37.525), "states": ("UT",)},
     # The rest of Wyoming, west to east.
     "mammoth": {"name": "Yellowstone: Mammoth, Norris and Canyon", "box": (-111.05, 44.485, -110.20, 45.065), "states": ("WY", "MT")},
     "beartooth": {"name": "Cooke City, the Beartooth Highway and Sunlight Basin", "box": (-110.20, 44.485, -109.40, 45.065), "states": ("WY", "MT")},
@@ -294,7 +309,7 @@ TOWNS = (METRO, MISSOULA, (-117.05, 47.64, -116.72, 47.80), (-117.05, 46.37, -11
          (-122.37, 48.39, -122.28, 48.49), (-123.02, 46.09, -122.87, 46.18), (-118.42, 46.03, -118.28, 46.09))   # Mount Vernon; Longview; Walla Walla
 TOWNS += ((-112.12, 41.05, -111.92, 41.33), (-112.10, 40.82, -111.86, 41.05), (-112.10, 40.48, -111.80, 40.82),   # Ogden; Layton to Bountiful; Salt Lake City
           (-111.92, 40.25, -111.68, 40.45), (-111.75, 40.08, -111.63, 40.25), (-111.90, 41.68, -111.79, 41.81),   # Lehi and Orem; Provo and Spanish Fork; Logan
-          (-112.33, 40.50, -112.26, 40.56), (-112.05, 41.48, -111.99, 41.54), (-109.57, 40.43, -109.49, 40.48),   # Tooele; Brigham City; Vernal
+          (-113.68, 37.03, -113.44, 37.18), (-113.12, 37.63, -113.02, 37.74), (-112.33, 40.50, -112.26, 40.56), (-112.05, 41.48, -111.99, 41.54), (-109.57, 40.43, -109.49, 40.48),   # Tooele; Brigham City; Vernal
           (-104.88, 41.09, -104.73, 41.20), (-106.42, 42.80, -106.22, 42.88), (-105.63, 41.28, -105.54, 41.35),   # Cheyenne; Casper; Laramie
           (-105.56, 44.25, -105.45, 44.32), (-109.28, 41.56, -109.17, 41.63), (-107.00, 44.76, -106.92, 44.83))   # Gillette; Rock Springs; Sheridan
 

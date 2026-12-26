@@ -103,7 +103,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - Parcels of 10 acres or more, to about 3 feet (`"big"` in `geom()`): finer lines made one area 19 MB. Photo: NAIP 2023, 2 ft (`naip3`).
   - No cell coverage yet: the FCC's three Washington files are not here.
   - A route can have three seasons (`01/01-03/31,07/01-08/14,12/01-12/31`): `js/ride.js` and `check_area.py` read up to three.
-- Utah and Wyoming (26 Dec 2026): 106 areas, 243 in all. Sources, terms and what was left out: top of `tools/utah.py`, `tools/wyoming.py` and `tools/blm_public.py`. Utah south of 38.105 (Bryce, Zion, St. George) is not listed yet.
+- Utah and Wyoming (26 Dec 2026): 120 areas, 257 in all. Sources, terms and what was left out: top of `tools/utah.py`, `tools/wyoming.py` and `tools/blm_public.py`.
   - Wyoming has no parcels (no layer that may be reused was found). BLM lists routes for only part of Wyoming, mostly the Bighorn Basin: keep the warning.
   - Wyoming's hunting units may not be used closer than 1:100,000: they carry `far`, and `js/map.js` hides their lines and names from zoom 11.
   - Photo: NAIP 2024, 2 ft, in the box called `IDAHO` in `js/map.js`. No cell coverage yet: the FCC's files are not here.
@@ -207,7 +207,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Lifts are plain red lines of one width with "Lift:" names and, along the line, a chair with as many riders on it as it carries (never run-style arrows, the owner's ask; the 3D ski map gets the same from `tools/import_ski.py`, where `tools/ski_cable.js` hangs them in the air as straight cables); runs have downhill arrows (checked against elevations; none under 20 ft of drop). The choice is not stored.
 - Compass (`js/compass.js`, 25 Dec 2026): one button. In 3D a tap turns north up and a double tap looks straight down (again: tilts back),
   as the owner asked. On the flat map, touch devices only, a tap shows the way the device faces (iPhones ask permission first). North is always up on the flat map: it never turns with the phone. An arrow on the location dot shows the way the visitor faces. Readings are
-  corrected from magnetic to true north on the device, from a curve fitted to NOAA's World Magnetic Model 2025 (38 to 50 N, 125 to 104 W);
+  corrected from magnetic to true north on the device, from a curve fitted to NOAA's World Magnetic Model 2025 (37 to 50 N, 125 to 104 W);
   fit it again if the site grows past that box or when the 2030 model is out.
 - Saving an area for offline (`js/offline.js`, `sw.js`, 25 Dec 2026): Tools, "Save this area for offline", 3, 6 or 12 miles square, on the device only.
   Saved: USGS topo and imagery to zoom 16, 3D heights, wider views out to 50 miles (`REACH`, so the standing view has its far hills), the areas' layer files and the site's own files. Not saved: OSIP (its service states no

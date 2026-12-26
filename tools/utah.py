@@ -70,6 +70,8 @@ def land(out, seen):
             continue
         if who == "BIA":
             name = a["label_tribe"] or ""
+            if "Uintah" in name and float(areas.BOX_TEXT.split(",")[3]) < 38.7:      # the state's slip near Hovenweep, 150 miles from that reservation: no name rather than a wrong one
+                name = ""
         elif who == "PVT" or name.endswith("Lands") and who != "STL" or who == "BLM" and "Monument" not in name:
             name = ""                    # "Bureau of Land Management Lands" says nothing new; wilderness has a layer of its own
         elif who == "STW" and not re.search("Management Area|Access|Game Area", name):

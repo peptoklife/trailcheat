@@ -1,0 +1,1 @@
+{"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [-109.070725, 37.383197]}, "properties": {"name": "Hovenweep Campground", "icon": "siteCamp", "fee": "Fee charged", "toilets": "yes", "water": "yes", "note": "From OpenStreetMap volunteers, not an agency record: it may be out of date. Check before you rely on it."}}]}
