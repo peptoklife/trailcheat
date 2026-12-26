@@ -40,24 +40,28 @@
 
 <main id="map" aria-label="Trail map"></main>
 
-<div class="actions">
-  <button type="button" id="locate" class="pill">
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="2"/></svg>
-    <span id="locate-text">My location</span>
+<nav class="actions" aria-label="Map controls">
+  <button type="button" id="find-open" class="pill" aria-expanded="false" aria-controls="find" aria-label="Search the map">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <span class="wide-only">Search</span>
   </button>
   <button type="button" id="panel-open" class="pill" aria-expanded="false" aria-controls="panel" aria-label="Layers and legend">
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5zM2 12l10 5 10-5M2 16l10 5 10-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
     <span>Layers</span>
   </button>
-  <button type="button" id="find-open" class="pill" aria-expanded="false" aria-controls="find" aria-label="Search the map">
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-    <span class="wide-only">Search</span>
-  </button>
   <button type="button" id="tools-open" class="pill" aria-expanded="false" aria-controls="tools" aria-label="Tools: measure, GPX files, layer sets">
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M2 16 16 2l6 6L8 22zM7 11l3 3M11 7l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
     <span class="wide-only">Tools</span>
   </button>
-</div>
+  <button type="button" id="locate" class="pill">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="2"/></svg>
+    <span id="locate-text">My location</span>
+  </button>
+  <div class="quick-layers" role="group" aria-label="Quick layers" hidden>
+    <button type="button" id="quick-radar" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 21 3"/></svg>Radar</button>
+    <button type="button" id="quick-cell" aria-pressed="false" aria-label="Cell coverage"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20v-3m5 3v-7m5 7V9m5 11V4"/></svg>Cell</button>
+  </div>
+</nav>
 
 <div id="find" class="find" role="search" hidden>
   <div class="find-row">
@@ -125,11 +129,7 @@
 </section>
 
 <div id="top-bars" class="top-bars">
-  <div class="quick-layers" role="group" aria-label="Quick layers" hidden>
-    <button type="button" id="quick-radar" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 21 3"/></svg>Radar</button>
-    <button type="button" id="quick-cell" aria-pressed="false" aria-label="Cell coverage"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20v-3m5 3v-7m5 7V9m5 11V4"/></svg>Cell</button>
-    <span id="quick-filter" hidden></span>
-  </div>
+  <span id="quick-filter" hidden></span>
   <p id="cell-source" hidden>What carriers report · 4G data</p>
 <div id="radar-bar" class="measure-bar top-bar" role="region" aria-label="Weather radar" hidden>
   <div class="radar-row">

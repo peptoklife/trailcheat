@@ -379,7 +379,7 @@
     if (!AREAS) return;
     var c = map.getCenter(), tag = document.querySelector('.bar .area');
     var here = AREAS.filter(function (a) { return under(a, c); })[0];
-    var hill = !here && SKI.filter(function (s) { return c.lng >= s.box[0] && c.lng <= s.box[2] && c.lat >= s.box[1] && c.lat <= s.box[3]; })[0];
+    var hill = !here && SKI.filter(function (s) { return c.lng >= s.box[0] - 0.05 && c.lng <= s.box[2] + 0.05 && c.lat >= s.box[1] - 0.05 && c.lat <= s.box[3] + 0.05; })[0];      // a little past its edge: an open popup moves the map
     if (tag && !here) {                      // no map area here: a ski area with only its 3D map, or nothing yet. Never the name of the place just left
       tag.textContent = tag.parentElement.title = hill ? hill.name : 'Pick a place';
       tag.parentElement.setAttribute('aria-label', 'Go to a place.' + (hill ? ' Current area: ' + hill.name : ''));
@@ -2034,7 +2034,7 @@
     // Are this ski area's runs drawn on this map? Not where the site has no map area yet: there only its badge and its 3D map are.
     skiDrawn: function (s) {
       var mid = { lng: (s.box[0] + s.box[2]) / 2, lat: (s.box[1] + s.box[3]) / 2 };
-      return !AREAS || AREAS.some(function (a) { return under(a, mid) && a.files.indexOf('ski_runs') >= 0; });
+      return !!AREAS && AREAS.some(function (a) { return under(a, mid) && a.files.indexOf('ski_runs') >= 0; });
     },
     width50: WIDTH50, drawn: groupLayers, cellLevel: cellLevel, ask: ask, sample: function (key) { return sampleLine(S(key)); },
     embed: EMBED, busy: false, actions: [], bars: {}, lines: {}, addMark: addMark, flatBounds: flatBounds, firstOverlay: firstOverlay,
