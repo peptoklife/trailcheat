@@ -133,8 +133,10 @@ def lots(have, on_public, added):
 def hunt_units(feature):
     """The label on the map reads "<name> unit <number>". Utah's units have names only."""
     got = [feature({"name": a["boundary_name"].strip() + " deer"}, g) for a, g in blm_public.shapes(DEER, "boundary_name")]
-    if not got:
-        raise SystemExit("Utah's deer units cover the state, but none came: ask again")
+    if not got:                   # the Book Cliffs are drawn for limited hunts only and lie in none of these units: right, if the list itself is whole
+        if (montana.ask(DEER, where="1=1", returnCountOnly="true").get("count") or 0) < 25:
+            raise SystemExit("Utah's deer units did not come: ask again")
+        print("Utah: no general season deer unit covers this area")
     return got
 
 
