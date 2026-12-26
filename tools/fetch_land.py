@@ -208,9 +208,15 @@ def main():
     if areas.UTAH:                               # after Nevada, whose cut would take Utah's land away
         import utah
         utah.land(out, seen)
+    if areas.CALIFORNIA:                         # after Nevada and Oregon: it cuts them off at the state line
+        import california
+        california.land(out, seen)
     if areas.WYOMING:
         import wyoming
         wyoming.land(out, seen)
+    if areas.COLORADO:
+        import colorado
+        colorado.land(out, seen)
     with open(os.path.join(areas.DATA, "land.geojson"), "w") as fh:
         json.dump({"type": "FeatureCollection", "features": out}, fh, separators=(",", ":"))
     kinds = {}

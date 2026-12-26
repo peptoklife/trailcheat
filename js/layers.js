@@ -41,6 +41,7 @@
     ski_runs: [[['color', ['green'], 'skiEasy'], ['color', ['blue'], 'skiMore'], ['color', ['expert'], 'skiExpert']], 'skiMost'],
     tax_lots: [[['private', [true], 'lotPrivate']], 'lotPublic'],
     hunt_units: [[], 'huntUnit'], hunt_areas: [[['kind', ['travel'], 'huntTravel']], 'huntAccess'],
+    fires: [[], 'fireEdge'], fire_points: [[], 'fireSpot'],
     cell: null                                        // depends on the carrier picked: B.cellLevel in js/map.js
   };
   var MVUM = ['mvum_roads', 'mvum_trails'];
