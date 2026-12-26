@@ -165,8 +165,12 @@ def land(out, seen):
             forests.append((f["properties"]["forestname"],
                             [r for poly in ([g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]) for r in poly]))
 
-    if not forests:
-        raise SystemExit("the Forest Service sent no forest names: every one of these areas has national forest, so ask again")
+    if not forests:               # the plains north of Gillette have none: right, if the service itself says so and holds the others
+        url = fetch_land.FORESTS.removesuffix("/query?")
+        here = ask(url, where="1=1", geometry=areas.BOX_TEXT, geometryType="esriGeometryEnvelope", inSR=4326, returnCountOnly="true").get("count")
+        if here != 0 or (ask(url, where="1=1", returnCountOnly="true").get("count") or 0) < 100:
+            raise SystemExit("the Forest Service sent no forest names: ask again")
+        print("no national forest here")
     for f in everything(LANDS, "OWNER,Acreage", maxAllowableOffset=0.0003, geometryPrecision=4):
         who, acres = f["attributes"]["OWNER"], f["attributes"].get("Acreage") or 0
         kind, name = OWNER.get(who, ("", ""))
