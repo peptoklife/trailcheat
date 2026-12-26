@@ -375,6 +375,53 @@
       if (map.getSource(name)) map.getSource(name).setData(held[name]);
     }, 60);
   }
+  // The front page's window: until it is tapped only the light layers load, over the real base map. The first tap loads the rest,
+  // once: closing the window and opening it again changes nothing. A note says so while they load, and stays if they fail:
+  // roads that are missing must never look like there are none.
+  var LIGHT = ['wilderness', 'sites', 'ski_runs', 'ski_lifts'], asleep = EMBED, note = null, areasLost = false;
+  function wake() {
+    if (!asleep || document.documentElement.classList.contains('embed-idle')) return;
+    asleep = false;
+    note = document.createElement('div');
+    note.className = 'details-note';
+    note.setAttribute('role', 'status');
+    document.querySelector('.map-page').appendChild(note);
+    if (AREAS) fill(); else { tellDetails(); if (ready) loadAreas(); }      // before the style is in, its handler asks
+  }
+  if (EMBED) new MutationObserver(wake).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  function tellDetails() {
+    if (!note) return;
+    var keys = Object.keys(got), box = note;
+    if (!areasLost && (!AREAS || keys.some(function (k) { return got[k] === 'asked'; }))) {
+      box.className = 'details-note';
+      if (box.textContent !== 'Loading roads and trails…') box.textContent = 'Loading roads and trails…';
+      return;
+    }
+    var lost = {};
+    keys.forEach(function (k) { var g = got[k] === 'failed' && groupOf(k.split('/')[1]); if (g) lost[g.id] = g.label; });
+    var ids = Object.keys(lost);
+    if (!areasLost && !ids.length) {         // all here: the note goes once they are drawn
+      note = null;
+      setTimeout(function () {
+        var gone = function () { box.remove(); };
+        map.once('idle', gone);
+        setTimeout(gone, 4000);              // slow map pictures must not keep it
+      }, 100);
+      return;
+    }
+    box.className = 'details-note warn';
+    box.textContent = (areasLost || lost.roads || lost.mvum || lost.trails ? 'Some roads or trails' : '"' + lost[ids[0]] + '"') + ' did not load, so the map is missing them. ';
+    var again = document.createElement('button');
+    again.type = 'button';
+    again.textContent = 'Try again';
+    again.addEventListener('click', function () {
+      areasLost = false;
+      ids.forEach(function (id) { failed[id] = false; markFailed(id, false); });
+      keys.forEach(function (k) { if (got[k] === 'failed') delete got[k]; });
+      if (AREAS) fill(); else { tellDetails(); loadAreas(); }
+    });
+    box.appendChild(again);
+  }
   function fill() {
     if (!AREAS) return;
     var c = map.getCenter(), tag = document.querySelector('.bar .area');
@@ -409,6 +456,7 @@
       Object.keys(wanted).forEach(function (name) {
         var key = a.id + '/' + name;
         if (got[key] || a.files.indexOf(name) < 0) return;
+        if (asleep && LIGHT.indexOf(name) < 0) return;
         if (name === 'tax_lots' && map.getZoom() < 11.5) return;   // the biggest file, and drawn only close in
         if (name === 'buildings' && !(window.BCM.view3d && window.BCM.view3d.on())) return;   // not needed on the flat map
         got[key] = 'asked';
@@ -425,10 +473,12 @@
             if (!g || failed[g.id]) return;
             failed[g.id] = true;
             markFailed(g.id, true);
-            showToast('"' + g.label + '" did not load, so the map is missing it. Open Layers, switch it off and on to try again.', true);
-          });
+            if (!note) showToast('"' + g.label + '" did not load, so the map is missing it. Open Layers, switch it off and on to try again.', true);
+          })
+          .then(tellDetails);
       });
     });
+    tellDetails();
   }
   // Ask whether the file changed (a tiny answer when it has not); with no signal, use the copy the phone kept.
   function fresh(url) {
@@ -457,7 +507,11 @@
           window.history.replaceState(null, '', window.location.pathname + window.location.search);
         }
       })
-      .catch(function () { areasAsked = false; showToast('The map layers did not load. Check your signal and reload the page.', true); });
+      .catch(function () {
+        areasAsked = false;
+        if (note) { areasLost = true; tellDetails(); return; }
+        showToast('The map layers did not load. Check your signal and reload the page.', true);
+      });
   }
   function label(extra) {
     var out = { 'text-font': FONT, 'text-size': 11, 'symbol-placement': 'line', 'text-offset': [0, 0.9],
