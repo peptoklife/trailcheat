@@ -296,10 +296,10 @@ def valid_box(b):
 
 # Most queries select intersecting features without clipping. Use both the
 # distance of the whole feature and the farthest vertex. Some hunting units
-# span nearly two degrees. Split roads may lie beyond the original query.
-REACH = {"roads_added": .75, "tax_lots": .7, "wilderness": 1.5, "hunt_units": 2,
+# span nearly two degrees, and California's deer zone A more than four. Split roads may lie beyond the original query.
+REACH = {"roads_added": .75, "tax_lots": .7, "wilderness": 1.5, "hunt_units": 2.5,
          "hunt_areas": 2, "burns": 1.1, "lakes": .5, "land": .2, "cell": .001,
-         "creeks": .15, "plss": .04, "plss_towns": .2, "places": 2}
+         "creeks": .15, "plss": .04, "plss_towns": .2, "places": 2.5}
 
 
 def extent(r, box, bounds, point=False, geographic=False):
