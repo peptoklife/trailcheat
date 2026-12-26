@@ -65,7 +65,7 @@ def land(out, seen):
 
 def hunt_units(feature):
     """The label on the map reads "<name> unit <number>": "Fossil deer unit 134"."""
-    got = [feature({"name": ((a["HUNTNAME"] or "").strip() + " deer").strip(), "num": a["HUNTAREA"]}, g)
+    got = [feature({"name": ((a["HUNTNAME"] or "").strip() + " deer").strip(), "num": a["HUNTAREA"], "far": True}, g)      # far: not to be used closer than 1:100,000, js/map.js hides the lines
            for a, g in blm_public.shapes(DEER, "HUNTAREA,HUNTNAME") if a["HUNTAREA"]]
     if not got:                   # inside Yellowstone nobody hunts: right, if the list itself is whole
         if (montana.ask(DEER, where="1=1", returnCountOnly="true").get("count") or 0) < 100:

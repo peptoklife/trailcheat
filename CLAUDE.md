@@ -103,6 +103,11 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - Parcels of 10 acres or more, to about 3 feet (`"big"` in `geom()`): finer lines made one area 19 MB. Photo: NAIP 2023, 2 ft (`naip3`).
   - No cell coverage yet: the FCC's three Washington files are not here.
   - A route can have three seasons (`01/01-03/31,07/01-08/14,12/01-12/31`): `js/ride.js` and `check_area.py` read up to three.
+- Utah and Wyoming (26 Dec 2026): 106 areas, 243 in all. Sources, terms and what was left out: top of `tools/utah.py`, `tools/wyoming.py` and `tools/blm_public.py`. Utah south of 38.105 (Bryce, Zion, St. George) is not listed yet.
+  - Wyoming has no parcels (no layer that may be reused was found). BLM lists routes for only part of Wyoming, mostly the Bighorn Basin: keep the warning.
+  - Wyoming's hunting units may not be used closer than 1:100,000: they carry `far`, and `js/map.js` hides their lines and names from zoom 11.
+  - Photo: NAIP 2024, 2 ft, in the box called `IDAHO` in `js/map.js`. No cell coverage yet: the FCC's files are not here.
+  - An empty or uneven answer can be right (no hunting in Yellowstone, no forest near Recluse, a shape half a metre outside the box): the tools check the server's own count before they accept it.
 - `data/` holds source GeoJSON (WGS84). `python3 tools/build_layers.py` writes the trimmed
   files the site loads from `layers/`. Edit `data/`, rerun the tool, commit both.
 - Visitors' phones must not query agency servers for vector layers. Fetch once, simplify,

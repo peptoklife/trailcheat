@@ -29,7 +29,7 @@ KEEP = {
     "creeks": ["name"],
     "lakes": ["name"],
     "sites": ["name", "icon", "fee", "toilets", "water", "url", "reserve", "note", "status", "boat", "on", "season", "motor"],   # campgrounds, trailheads, cabins
-    "hunt_units": ["name", "num"],           # ODFW wildlife management units, Idaho Fish and Game units
+    "hunt_units": ["name", "num", "far"],         # ODFW wildlife management units, Idaho Fish and Game units
     "hunt_areas": ["kind", "name", "num", "unit"],
     "burns": ["name", "year", "acres"],
     "mines": ["name", "kind", "ore", "url"],
