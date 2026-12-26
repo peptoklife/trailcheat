@@ -25,7 +25,7 @@ import areas
 
 HOME = os.path.expanduser("~/.cache/trailcheat")
 REGION, ABOUT = os.path.join(HOME, "region.osm.pbf"), os.path.join(HOME, "region.json")
-CODE = {"idaho": "ID", "montana": "MT", "oregon": "OR", "nevada": "NV", "washington": "WA", "utah": "UT", "wyoming": "WY", "california": "CA"}
+CODE = {"idaho": "ID", "montana": "MT", "oregon": "OR", "nevada": "NV", "washington": "WA", "utah": "UT", "wyoming": "WY", "california": "CA", "colorado": "CO"}
 # every tag a question may start from; the points and lines these are made of come along
 KEEP = ["w/highway", "w/waterway=river,stream", "nwr/leisure=slipway,marina", "nwr/man_made=pier,tower",
         "nwr/tourism=camp_site,caravan_site", "nwr/amenity=fuel,hospital,clinic,ranger_station,parking",

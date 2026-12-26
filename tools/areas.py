@@ -337,6 +337,23 @@ AREAS = {     # west, south, east, north
     "laramie": {"name": "Laramie, Centennial and Woods Landing", "box": (-106.20, 40.995, -105.40, 41.585), "states": ("WY",)},
     "cheyenne": {"name": "Cheyenne, Vedauwoo and Curt Gowdy State Park", "box": (-105.40, 40.995, -104.60, 41.585), "states": ("WY",)},
     "pinebluffs": {"name": "Pine Bluffs, Albin and Carpenter", "box": (-104.60, 40.995, -104.05, 41.585), "states": ("WY",)},
+    # Colorado, same grid (colorado.py), the big ski areas first. The state line sets the edges at -109.05 (its west: the column beside
+    # Utah is narrow, up to -108.60) and 36.995 (its south, 500 m past the line). The top row ends at 40.995, where Wyoming's
+    # squares start, but at 41.005 west of -108.60. The rest of the mountains and the western slope come next.
+    "minturn": {"name": "Vail, Beaver Creek and Eagle", "box": (-107.00, 39.265, -106.20, 39.845), "states": ("CO",)},
+    "frisco": {"name": "Breckenridge, Keystone and Loveland Pass", "box": (-106.20, 39.265, -105.40, 39.845), "states": ("CO",)},
+    "fraser": {"name": "Winter Park, Grand Lake and Eldora", "box": (-106.20, 39.845, -105.40, 40.425), "states": ("CO",)},
+    "hahnspeak": {"name": "Steamboat Springs, Hahns Peak and Rabbit Ears Pass", "box": (-107.00, 40.425, -106.20, 40.995), "states": ("CO",)},
+    "roaringfork": {"name": "Aspen, Snowmass and Crested Butte", "box": (-107.00, 38.685, -106.20, 39.265), "states": ("CO",)},
+    "ophir": {"name": "Telluride, Rico and Purgatory", "box": (-108.60, 37.525, -107.80, 38.105), "states": ("CO",)},
+    "gunnison": {"name": "Gunnison, Monarch Pass and Sargents", "box": (-107.00, 38.105, -106.20, 38.685), "states": ("CO",)},
+    "platoro": {"name": "Wolf Creek Pass, Platoro and the South San Juans", "box": (-107.00, 36.995, -106.20, 37.525), "states": ("CO",)},
+    "animas": {"name": "Silverton, Ouray and Lake City", "box": (-107.80, 37.525, -107.00, 38.105), "states": ("CO",)},
+    "kremmling": {"name": "Kremmling, State Bridge and the Gore Range", "box": (-107.00, 39.845, -106.20, 40.425), "states": ("CO",)},
+    "fairplay": {"name": "Fairplay, Buena Vista and Hartsel", "box": (-106.20, 38.685, -105.40, 39.265), "states": ("CO",)},
+    "glenwood": {"name": "Glenwood Springs, Carbondale and Rifle", "box": (-107.80, 39.265, -107.00, 39.845), "states": ("CO",)},
+    "paonia": {"name": "Paonia, Redstone and Marble", "box": (-107.80, 38.685, -107.00, 39.265), "states": ("CO",)},
+    "durango": {"name": "Durango, Mancos and Mesa Verde", "box": (-108.60, 36.995, -107.80, 37.525), "states": ("CO",)},
     "cambridge": {"name": "Cambridge and Brownlee Reservoir", "box": (-117.40, 44.485, -116.45, 44.70), "states": ("ID", "OR")},      # the strip between weiser, eaglecap and mccall
     # Washington, on the same grid, best riding and hiking first, the east side first. "WA" picks its sources (tools/washington.py).
     # Idaho's western squares stop at -117.05, so the strip from there to the grid line at -117.40 is six narrow squares of its own.
@@ -440,6 +457,7 @@ NEVADA = "NV" in STATES           # its sources are in nevada.py
 MONTANA = "MT" in STATES
 UTAH, WYOMING = "UT" in STATES, "WY" in STATES      # utah.py, wyoming.py, and blm_public.py for both
 CALIFORNIA = "CA" in STATES       # california.py, and blm_public.py
+COLORADO = "CO" in STATES        # colorado.py, and blm_public.py
 GRIDDED = "states" in AREAS[AREA]        # every area but the first three: town streets and sidewalks are left to the base map there
 WASHINGTON = "WA" in STATES       # its sources are in washington.py
 MISSOULA = (-114.12, 46.80, -113.92, 46.93)          # town streets are left to the base map here too
@@ -461,7 +479,8 @@ TOWNS += ((-112.12, 41.05, -111.92, 41.33), (-112.10, 40.82, -111.86, 41.05), (-
           (-105.56, 44.25, -105.45, 44.32), (-109.28, 41.56, -109.17, 41.63), (-107.00, 44.76, -106.92, 44.83),   # Gillette; Rock Springs; Sheridan
           (-119.92, 39.43, -119.66, 39.62), (-119.80, 39.12, -119.71, 39.20), (-121.42, 38.66, -121.20, 38.84),   # Reno and Sparks; Carson City; Roseville and Rocklin
           (-121.42, 38.54, -121.04, 38.685), (-121.42, 38.36, -121.30, 38.46), (-121.32, 38.10, -121.24, 38.17),   # Rancho Cordova and Folsom; Elk Grove; Lodi
-          (-122.44, 40.51, -122.29, 40.65), (-124.21, 40.73, -124.10, 40.81))   # Redding; Eureka
+          (-122.44, 40.51, -122.29, 40.65), (-124.21, 40.73, -124.10, 40.81),   # Redding; Eureka
+          (-107.91, 37.22, -107.84, 37.32))   # Durango
 
 
 def in_metro(p):

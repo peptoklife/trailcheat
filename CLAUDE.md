@@ -118,6 +118,11 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Utah and Wyoming (26 Dec 2026): 120 areas (309 in all with the ones below). Sources, terms and what was left out: top of `tools/utah.py`, `tools/wyoming.py` and `tools/blm_public.py`.
   - Wyoming has no parcels (no layer that may be reused was found). BLM lists routes for only part of Wyoming, mostly the Bighorn Basin: keep the warning.
   - Wyoming's hunting units may not be used closer than 1:100,000: they carry `far`, and `js/map.js` hides their lines and names from zoom 11.
+- Colorado (26 Dec 2026): the first 14 squares, those with the big ski areas and their neighbors. Sources, terms and what was left out: top of `tools/colorado.py`.
+  - COTREX (the state's trail list) is NOT used: its terms forbid copying it or adding it to another data set. Ask Colorado Parks and Wildlife before using it, also the copy inside their public GIS service.
+  - Most state trust land is closed to the public there. A name ending in "State Trust Land" makes the tap say so (`js/map.js`): keep that ending.
+  - The MVUM service has almost no motor trails for the White River National Forest (Vail, Breckenridge, Aspen): keep the warning. Parcels are missing for ten mountain and western counties (`MISSING` in `colorado.py`).
+  - `build_layers.py` and `build_routes.py` keep an area's line in `layers/areas.json` when its folder is not on disk (a partial copy of the repository). To take an area off the site, take it out of `areas.py`.
   - Photo: NAIP 2024, 2 ft, in the box called `IDAHO` in `js/map.js`. No cell coverage yet: the FCC's files are not here.
   - An empty or uneven answer can be right (no hunting in Yellowstone, no forest near Recluse, a shape half a metre outside the box): the tools check the server's own count before they accept it.
 - `data/` holds source GeoJSON (WGS84). `python3 tools/build_layers.py` writes the trimmed
@@ -288,9 +293,13 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Search works on the visitor's device: `layers/towns.json` (every town, read first), `layers/names.json` (landmarks of every area; `tools/build_names.py` writes both, always together) and `layers/<id>/places.json` (every name drawn on the map plus USGS
   place names, `tools/fetch_places.py`) of the 9 areas nearest the middle of the map; "Look farther out" loads 12 more. Pasted GPS coordinates work too. Nothing typed is sent anywhere, and it never picks which file is asked for:
   the lists load after the first letters, always the same ones in the same order (a town's whole name only delays the big ones by 3 seconds). Lists that arrive late never move the rows on the screen.
-- Live data (the owner asked for snow and weather on 25 Dec 2026; still no live fire or road feeds). It loads only when used, shows its source and time, and a failure never looks like "no snow" or "no warning".
+- Live data (the owner asked for snow and weather on 25 Dec 2026 and for active fires on 26 Dec 2026; still no live road or closure feeds). It loads only when used, shows its source and time, and a failure never looks like "no snow" or "no warning".
   - `js/weather.js`: "Weather and snow" in every popup and under Tools. National Weather Service forecast and active warnings (`api.weather.gov`), snow depth at the spot (NOAA NOHRSC `identify`, metres). The spot goes out rounded to 3 decimals.
   - Layer `snowdepth` ("Snow depth today", off; on in the Snow set): NOAA's daily analysis, 1 km squares, colors as in its own legend (inches).
+  - Layer `fires` ("Active fires", `js/fires.js`, 26 Dec 2026; off, and in no layer set): the NIFC's current wildfires, badges (`WFIGS_Incident_Locations_Current`) and mapped edges (`WFIGS_Interagency_Perimeters_Current`).
+    Always the whole country in one question, never the view: keep it so. Both lists are checked against the server's own count; errors come with "200 OK". Failed, cut short, empty or old: said in the panel, on the map (`#fires-chip`) and in every popup.
+    Never "no fires", only "No fires in this source for this view". Use the point's geometry, not `InitialLatitude`: that one can be hundreds of miles off. Prescribed burns and fires declared out are left out; fully contained ones stay and say so.
+    Terms (read 26 Dec 2026): no warranty, not a legal document, no limit on use stated. Not saved for offline, not in the standing view, not on the sheets.
   - `js/snow.js`: hourly depth and temperature at the USDA SNOTEL station at a ski area (`snotel` and `zone` in `SKI`, and `SNOTEL` in `tools/import_ski.py`). Shown on the ski card and the 3D ski page. Bogus Basin publishes no feed: open lifts and runs are a link to its own page.
 
 ## Warnings the site must always show
@@ -393,6 +402,8 @@ from town (property lines less).
     service (the owner's pointer): its terms allow reuse only for permit holders' personal use, "no third-party use without prior
     approval": ask maps@idpr.idaho.gov before using it. It is the only source found with Idaho trail difficulty and vehicle-width
     classes, so Idaho trails carry no difficulty rating. BLM Idaho recreation areas (management-area outlines) are not drawn.
+- Colorado sources (checked 26 Dec 2026, addresses and terms in `tools/colorado.py`): BLM Colorado (land), Colorado Parks and Wildlife (big game units, access areas, state park trails, boat ramps; new units every February,
+  new properties every August), State of Colorado Public Parcels (shape only; the layer has owner fields: never ask for them; keep the credit sentence with its date and address).
 - Montana sources (checked 25 Dec 2026, addresses in `tools/montana.py`): State Library cadastral (parcels of 10 acres or more, shape only, never ask for the owner fields; land managers;
   "not a survey", not for mailing lists); Fish, Wildlife & Parks hunting districts (credit them, with the date); BLM's national roads, trails and recreation sites.
 - Nevada sources (checked 25 Dec 2026, addresses in `tools/nevada.py`): BLM Nevada land records (asks to be credited; known to be off in places); Department of Wildlife hunt units.

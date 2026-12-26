@@ -38,6 +38,8 @@ window.LEGEND =
   "huntTravel":      { "color": "#be185d", "dash": false, "width": 1.5, "fill": "rgba(190,24,93,0.2)", "label": "Hunting season motor limits (Oregon travel management area, Idaho motorized hunting rule)" },
   "huntAccess":      { "color": "#0f766e", "dash": false, "width": 1.5, "fill": "rgba(15,118,110,0.24)", "label": "Access and Habitat area: hunter access by agreement, rules apply" },
   "burn":            { "color": "#7c2d12", "dash": false, "width": 1.5, "fill": "rgba(124,45,18,0.3)", "label": "Past wildfire, 100 acres or more since 1985" },
+  "fireEdge":        { "color": "#e02400", "dash": false, "width": 2.5, "fill": "rgba(224,36,0,0.25)", "label": "Mapped edge of an active fire (not where it burns right now)" },
+  "fireSpot": { "color": "#e02400", "label": "Active wildfire (national list, NIFC)", "icon": [[[5.3,1.3],[5.6,3],[7.5,4.9],[7.7,6.4],[7,7.8],[5.6,8.6],[4.4,8.6],[3,7.8],[2.3,6.4],[2.6,4.9],[3.5,3.8],[3.9,5],[4.5,4.6],[4.6,3]]] },
   "creek":           { "color": "#6fd0ff", "dash": false, "width": 2, "label": "Named creek or river" },
   "lake":            { "color": "#3fa9e0", "dash": false, "width": 1.5, "fill": "rgba(111,208,255,0.3)", "label": "Lake, pond or reservoir" },
   "siteCamp": { "color": "#c2410c", "label": "Campground, campsite or RV park", "icon": [[[5,2.2],[8.2,7.6],[5.9,7.6],[5,5.6],[4.1,7.6],[1.8,7.6]]] },

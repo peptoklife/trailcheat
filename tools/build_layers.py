@@ -391,7 +391,7 @@ def main():
                 continue
             g = nearby(ft["geometry"], name)
             county = str((ft.get("properties") or {}).get("county"))
-            g = geom(g, name == "tax_lots" and ("big" if county.startswith(("washington", "utah")) else True), ft.get("moved")) if g else None
+            g = geom(g, name == "tax_lots" and ("big" if county.startswith(("washington", "utah", "colorado")) else True), ft.get("moved")) if g else None
             g = sound(in_parts(g) if name == "tax_lots" else g) if g else None
             if not g:
                 continue
@@ -417,8 +417,10 @@ def main():
     places()
     index = []                              # what the site may load, and where each area is
     path = os.path.join(ROOT, "layers", "areas.json")
-    with open(path) as f:                   # a copy of the repository may hold only some areas' files: the others keep the entry they have
-        before = {x["id"]: x for x in json.load(f)}
+    before = {}                             # a copy of the repository may hold only some areas' files: the others keep the entry they have
+    if os.path.exists(path):
+        with open(path) as f:
+            before = {x["id"]: x for x in json.load(f)}
     for a, d in areas.AREAS.items():
         folder = os.path.join(ROOT, "layers", a)
         if os.path.isdir(folder):

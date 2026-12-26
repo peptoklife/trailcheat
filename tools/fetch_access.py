@@ -92,6 +92,9 @@ def main():
     if areas.CALIFORNIA:
         import california
         california.access(add)
+    if areas.COLORADO:
+        import colorado
+        colorado.access(add)
     if areas.WASHINGTON:
         import washington
         washington.access(add)
