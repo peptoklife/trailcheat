@@ -490,6 +490,8 @@ def list_files():
         text = f.read()
     have = json.loads(text)
     for a in have:
+        if not os.path.isdir(os.path.join(areas.ROOT, "layers", a["id"])):
+            continue                        # a copy of the repository without this area's files: its entry stays
         names = {n for n in a["files"] if n != "routes"}
         if os.path.exists(os.path.join(areas.ROOT, "layers", a["id"], "routes.json")):
             names.add("routes")

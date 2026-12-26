@@ -1,4 +1,4 @@
-"""What Utah and Wyoming (utah.py, wyoming.py) share: BLM's national routes and recreation points, and small helpers.
+"""What Utah, Wyoming and California (utah.py, wyoming.py, california.py) share: BLM's national routes and recreation points, and small helpers.
 
 - Routes: BLM's national Ground Transportation layers, the ones montana.py reads. Terms: "as is", not a legal record, cite
   BLM and say what was changed (here: lines thinned, limits put into the site's own words). They hold the routes BLM lists
@@ -99,6 +99,9 @@ def routes(state):
                     continue
                 name = " ".join((p.get("ROUTE_PRMRY_NM") or "").split())
                 name = "" if name.lower() in NO_NAME else name.title().replace("'S", "'s") if name.isupper() and " " in name else name
+                if state == "CA":
+                    import california
+                    p = california.blm_words(p)
                 shut, use, note = limits(p)
                 plan, mode = p.get("PLAN_OHV_ROUTE_DSGNTN") or "", (p.get("PLAN_MODE_TRNSPRT") or "").upper()
                 motor = not shut and mode == "MOTORIZED" and plan in ("Open", "Limited")

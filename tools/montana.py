@@ -58,7 +58,8 @@ def ask(url, **q):
     """The State Library's service allows about 60 requests for shapes a minute, and says so: wait, then go on."""
     for n in range(12):
         try:
-            req = urllib.request.Request(url + "/query", data=urllib.parse.urlencode(dict(q, f="json")).encode())
+            req = urllib.request.Request(url + "/query", data=urllib.parse.urlencode(dict(q, f="json")).encode(),
+                                         headers={"User-Agent": "map-build/1.0"})      # Nevada County, California turns away a request with no name
             with urllib.request.urlopen(req, timeout=180) as r:
                 d = json.load(r)
         except OSError as e:
