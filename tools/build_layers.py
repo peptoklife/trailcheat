@@ -356,6 +356,9 @@ def in_parts(g):
 
 
 def main():
+    path = os.path.join(ROOT, "layers", "areas.json")
+    if not os.path.isdir(OUT) and os.path.exists(path) and any(a["id"] == areas.AREA and a.get("from") for a in json.load(open(path))):
+        raise SystemExit(f"layers/{areas.AREA} is only in the storage: put its folder back first, or its cell coverage and trip roads would be lost")
     os.makedirs(OUT, exist_ok=True)
     for name, keep in KEEP.items():
         if name == "roads_added":     # cleaned roads plus named town streets
@@ -427,9 +430,11 @@ def main():
             index.append({"id": a, "name": d["name"], "box": list(d["box"]),
                           "states": list(d.get("shown_as") or d.get("states", ("OR",))),      # the state it is mostly in comes first
                           **({"beside": d["beside"]} if d.get("beside") else {}),
-                          "files": sorted(n[:-5] for n in os.listdir(folder) if n.endswith(".json"))})
+                          "files": sorted(n[:-5] for n in os.listdir(folder) if n.endswith(".json")),
+                          # its files are in the storage (tools/storage.py), but not the ones just built
+                          **({"from": before[a]["from"]} if a != areas.AREA and before.get(a, {}).get("from") else {})})
         elif a in before:
-            index.append(before[a])
+            index.append(before[a])         # in the storage or in another copy, not on this disk
     with open(f"{path}.{os.getpid()}", "w") as f:       # swapped in whole: another area may be built at the same time
         json.dump(index, f, separators=(",", ":"))
     os.replace(f.name, path)

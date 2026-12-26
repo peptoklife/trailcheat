@@ -384,11 +384,12 @@ function areasFor(list, pts, pad) {
 }
 if (typeof module !== 'undefined') module.exports = { unpack: unpack, join: join, solve: solve, areasFor: areasFor, judge: judge, access: access, openOn: openOn };
 else (function () {
+  importScripts('storage.js');
   var held = {}, net = null, had = '', MOST = 9;
   function load(a) {
     if (held[a.id]) return held[a.id];
-    var url = '../layers/' + a.id + '/routes.json';
-    held[a.id] = fetch(url, { cache: 'no-cache' }).catch(function () { return fetch(url, { cache: 'force-cache' }); }).then(function (r) {
+    var url = new URL(layerFile(a, 'routes'), new URL('..', self.location.href)).href;
+    held[a.id] = (a.from ? fetch(url) : fetch(url, { cache: 'no-cache' }).catch(function () { return fetch(url, { cache: 'force-cache' }); })).then(function (r) {
       if (!r.ok) throw new Error(a.id);
       return r.json();
     }).then(function (d) {

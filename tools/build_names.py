@@ -14,10 +14,20 @@ KINDS = {"Town or place", "Wilderness", "Lake", "Reservoir", "Summit", "Gap", "R
 
 
 def main():
-    out, towns, seen = {}, {}, set()
+    out, towns, seen, old = {}, {}, set(), {}
+    with open(os.path.join(areas.ROOT, "layers", "areas.json")) as f:
+        stored = {x["id"] for x in json.load(f) if x.get("from")}
+    if stored:
+        for name in ("names", "towns"):
+            with open(os.path.join(areas.ROOT, "layers", name + ".json")) as f:
+                old[name] = json.load(f)
     for a in areas.AREAS:
         path = os.path.join(areas.ROOT, "layers", a, "places.json")
         if not os.path.exists(path):
+            if a in stored:                             # only in the storage, not on this computer: keep what the list had
+                out[a] = [r for r in old["names"].get(a) or [] if tuple(r) not in seen]
+                towns[a] = old["towns"].get(a) or []
+                seen.update(map(tuple, out[a]))
             continue
         rows, towns[a] = [], []
         with open(path) as f:

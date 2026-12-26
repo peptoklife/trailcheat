@@ -119,6 +119,17 @@
     return n > 0 ? n : null;
   }
 
+  // Layer files are always kept under their address on this site, also those that come from the storage (js/storage.js), so an
+  // area saved before its files moved, or before the storage moved, still opens. X-From says which version the copy is.
+  async function saveLayer(lc, all, f, job) {
+    var m = /^layers\/([^/]+)\/(.+)\.json$/.exec(f), a = m && all.filter(function (o) { return o.id === m[1]; })[0];
+    var from = a && a.from ? layerFile(a, m[2]) : '', had = from && await lc.match(ROOT + f);
+    if (had && had.headers.get('X-From') === from) return true;
+    var r = await get(from || ROOT + f, job, true);
+    if (r) await put(lc, ROOT + f, r, from);
+    return !!r;
+  }
+
   // ---- Fetching, gently
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function timed(url, ms, options, stop) {
@@ -140,7 +151,7 @@
       nextStart = Math.max(nextStart, Date.now()) + GAP;
       await sleep(wait);
       var r = null;
-      try { r = await timed(url, 60000, own ? { headers: OURS, cache: 'no-cache' } : {}, job.stop.signal); } catch (e) { /* below */ }
+      try { r = await timed(url, 60000, !own ? {} : url.indexOf(ROOT) === 0 ? { headers: OURS, cache: 'no-cache' } : { cache: 'no-store' }, job.stop.signal); } catch (e) { /* below */ }
       if (job.stop.signal.aborted) throw stopped();
       if (r && r.ok && r.body.size && (own || /^image\//.test(r.body.type))) { job.fails = 0; return r; }
       if (!(await signal())) {           // no signal: wait for it, and do not count this try
@@ -166,8 +177,8 @@
     await Promise.all(Array.apply(null, Array(AT_ONCE)).map(worker));
     if (broke) throw broke;
   }
-  function put(cache, url, r) {
-    var h = {};
+  function put(cache, url, r, from) {
+    var h = from ? { 'X-From': from } : {};
     r.headers.forEach(function (v, k) { if (!/^(content-encoding|content-length|vary|set-cookie|age)$/i.test(k)) h[k] = v; });
     return cache.put(url, new Response(r.body, { headers: h }));
   }
@@ -225,8 +236,7 @@
       var all = await areas(), lc = await caches.open('bcm-layers'), files = layerFiles(all, [rec]), lost = 0;
       job.all = files.length;
       await each(files, async function (f) {
-        var r = await get(ROOT + f, job, true);
-        if (r) { await put(lc, ROOT + f, r); job.done++; draw(); } else if (f !== NAMES && f !== TOWNS && f !== WEIGHTS) lost++;
+        if (await saveLayer(lc, all, f, job)) { job.done++; draw(); } else if (f !== NAMES && f !== TOWNS && f !== WEIGHTS) lost++;
       });
       if (!layersAt) layersAt = Date.now();
       rec.layersLost = lost;
@@ -298,10 +308,8 @@
       if (Date.now() - layersAt < 3 * 86400000) return;
       AREAS = null;
       var lc = await caches.open('bcm-layers');
-      await each(layerFiles(await areas(), list), async function (f) {
-        var r = await get(ROOT + f, quiet, true);
-        if (r && list.length) await put(lc, ROOT + f, r);
-      });
+      var all = await areas();
+      await each(layerFiles(all, list), async function (f) { if (list.length) await saveLayer(lc, all, f, quiet); });
       if (list.length) { layersAt = Date.now(); await writeList(); }
     } catch (e) { /* the copy already saved still works */ }
   }

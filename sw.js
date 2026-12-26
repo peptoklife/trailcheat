@@ -9,6 +9,7 @@
      everywhere, set KILL to 'worker' (saved maps stay on the devices, unused) or 'everything' (saved maps go too) and
      publish. Browsers look for a new sw.js each time the site is opened, past this worker and past their own cache. */
 'use strict';
+importScripts('js/storage.js');
 var KILL = '';                       // '' | 'worker' | 'everything'
 
 // Cache names, shared with js/offline.js: bcm-meta (the list of saved areas), bcm-site-<time> (one whole copy of the
@@ -65,6 +66,11 @@ function keyOf(url) {
   if (!/\.[a-z0-9]+$/i.test(p)) p += '.html';                      // the live site drops ".html" from addresses
   return ROOT + p;
 }
+// A layer file that has moved to the storage (js/storage.js) is kept, and looked for, under its address on this site.
+function home(url) {
+  var all = STORAGE + 'layers/', m = url.href.indexOf(all) === 0 && /^([a-z0-9-]+)\/[0-9a-f]{12}\/([a-z_]+\.json)$/.exec(url.href.slice(all.length));
+  return m ? new URL(ROOT + 'layers/' + m[1] + '/' + m[2]) : null;
+}
 async function saved(key) {
   var names = (await caches.keys()).filter(function (n) { return n.indexOf('bcm-site-') === 0; }).sort().reverse();
   for (var i = 0; i < names.length; i++) {
@@ -83,7 +89,7 @@ async function whole(req) {
   var body = await r.blob();
   return new Response(body, { status: r.status, statusText: r.statusText, headers: r.headers });
 }
-async function site(event, url) {
+async function site(event, url, stored) {
   var req = event.request, page = req.mode === 'navigate', copy = await saved(keyOf(url));
   function useCopy() {
     if (page && event.resultingClientId) fromCopy[event.resultingClientId] = true;
@@ -107,7 +113,7 @@ async function site(event, url) {
     var fresh = await within(net, page ? PAGE_WAIT : FILE_WAIT);
     return fresh.status >= 500 ? useCopy() : fresh;
   } catch (e) {
-    if (e.name !== 'AbortError') heard(false);
+    if (e.name !== 'AbortError') { if (stored) check(); else heard(false); }      // the storage may be down while the site is not
     return useCopy();
   }
 }
@@ -142,7 +148,8 @@ async function picture(req, kind) {
 if (!KILL) self.addEventListener('fetch', function (event) {
   var req = event.request;
   if (req.method !== 'GET' || req.headers.get('X-BCM-Save')) return;   // js/offline.js saving or checking: straight to the network
-  var url = new URL(req.url), kind = kindOf(url);
+  var url = new URL(req.url), kind = kindOf(url), moved = home(url);
   if (kind) event.respondWith(picture(req, kind));
+  else if (moved && req.cache !== 'no-store') event.respondWith(site(event, moved, true).catch(function () { return fetch(req); }));   // no-store: js/offline.js saving
   else if (req.url.indexOf(ROOT) === 0) event.respondWith(site(event, url).catch(function () { return fetch(req); }));
 });
