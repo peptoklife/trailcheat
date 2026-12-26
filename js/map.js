@@ -2030,6 +2030,19 @@
       (lists[code] || (lists[code] = [])).push(a);
     });
     lists.ski = SKI.slice();
+    var skiState = group && group.indexOf('ski-') === 0;
+    if (group === 'ski' || skiState) {
+      // Ski-only states do not belong in the general map directory.
+      names = {};
+      var skiNames = Object.assign({ CA: 'California', CO: 'Colorado', other: 'Other areas' }, stateNames);
+      SKI.forEach(function (s) {
+        var code = s.state || 'other', key = 'ski-' + code;
+        names[key] = skiNames[code] || code;
+        (lists[key] || (lists[key] = [])).push(s);
+      });
+      names.ski = 'Ski areas';
+    }
+    browseBack.textContent = skiState ? 'Ski areas' : 'States';
     browseHead.hidden = false;
     browseBack.hidden = !group;
     browseBack.dataset.group = group || '';
@@ -2045,8 +2058,13 @@
       lists.ski.forEach(skiEntry);
       return;
     }
-    if (!group) {
-      Object.keys(names).forEach(function (code) {
+    if (!group || group === 'ski') {
+      var keys = Object.keys(names);
+      if (group === 'ski') {
+        keys = keys.filter(function (key) { return key !== 'ski'; });
+        keys.sort(function (a, b) { return names[a].localeCompare(names[b], 'en'); });
+      }
+      keys.forEach(function (code) {
         if (!lists[code] || !lists[code].length) return;
         var row = entry(names[code], String(lists[code].length), function () {
           browse(code);
@@ -2060,7 +2078,7 @@
     var items = lists[group], lastRange;
     items.sort(function (a, b) { return a.name.localeCompare(b.name, 'en'); });
     items.forEach(function (item) {
-      var row = group === 'ski' ? entry(item.name, skiWords(item), function () { goSki(item); })
+      var row = skiState ? entry(item.name, skiWords(item), function () { goSki(item); })
         : entry(item.name, '', function () { goArea(item); });
       if (items.length <= 16) return;
       var first = item.name[0].toUpperCase();
@@ -2079,7 +2097,7 @@
   }
   browseBack.addEventListener('click', function () {
     var code = browseBack.dataset.group;
-    browse();
+    browse(code.indexOf('ski-') === 0 ? 'ski' : undefined);
     var row = findList.querySelector('[data-group="' + code + '"]');
     if (row) row.focus();
   });
