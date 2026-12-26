@@ -697,3 +697,16 @@
   grid-area: auto;
   margin: 0;
 }
+
+/* Reserve the first row for fire status even when other layer notices are active. */
+#top-bars #fires-chip {
+  order: -1;
+  flex: none;
+  background: #fff5df;
+  border: 1px solid #c88643;
+  border-left: 4px solid #a9481a;
+  color: #692a0f;
+  font-size: 14px;
+  line-height: 1.35;
+  box-shadow: 0 2px 6px #123c3326;
+}
