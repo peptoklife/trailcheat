@@ -3,10 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Trailcheat: live trail map</title>
-<meta name="description" content="Free trail maps for jeeps, UTVs, ATVs, dirt bikes, hikers, skiers and hunters. Topo and satellite, live or offline.">
+<title>Interactive Trail Map | Topo, Satellite and 3D | Trailcheat</title>
+<meta name="description" content="Search trails, roads and GPS coordinates. Switch between topo, satellite and 3D views, check motor routes and plan a trip on the interactive map.">
+<link rel="canonical" href="https://trailcheat.com/map">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Trailcheat">
+<meta property="og:title" content="Interactive Trail Map | Topo, Satellite and 3D | Trailcheat">
+<meta property="og:description" content="Search trails, roads and GPS coordinates. Switch between topo, satellite and 3D views, check motor routes and plan a trip on the interactive map.">
+<meta property="og:url" content="https://trailcheat.com/map">
+<meta property="og:image" content="https://trailcheat.com/icons/icon-512.png">
+<meta property="og:image:alt" content="Trailcheat mountain and trail logo">
+<meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#123c33">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="stylesheet" href="vendor/maplibre-gl/maplibre-gl.css">
@@ -57,6 +66,11 @@
     <button type="button" id="find-close" class="icon-btn" aria-label="Close search">✕</button>
   </div>
   <p id="find-note" class="find-note" role="status" aria-live="polite">Type a name or a road number, or paste GPS coordinates.</p>
+  <div id="browse-head" hidden>
+    <button type="button" id="browse-back" hidden>States</button>
+    <h2 id="browse-title">Browse by state</h2>
+    <div id="browse-jumps" role="group" aria-label="Jump to a letter"></div>
+  </div>
   <ul id="find-list" class="find-list"></ul>
 </div>
 
@@ -258,7 +272,7 @@
       <li id="ride-unsure-key"><i class="k-unsure"></i>BLM motor trail, machine not listed</li>
     </ul>
     <p class="bar-small" id="ride-short">Records only: signs, closure orders and snow decide.</p>
-    <p class="bar-small" id="ride-words">From Forest Service and BLM records. Routes they list as closed to you that day are hidden. The topo background may still print them faintly. Highways and streets stay, but may need a street-legal machine. Not green does not mean closed: the Whitman and Malheur forests publish no routes, and the Beaverhead-Deerlodge almost none. Fire closures, snow and new orders are not shown. The motor vehicle use map and posted signs decide.</p>
+    <p class="bar-small" id="ride-words">From Forest Service and BLM records. Routes they list as closed to you that day are hidden. The topo background may still print them faintly. Highways and streets stay, but may need a street-legal machine. Not green does not mean closed: the data has no routes for the Whitman and Malheur forests or for the Nez Perce forest around Grangeville, few for the rest of the Nez Perce, and almost none for the Beaverhead-Deerlodge. Fire closures, snow and new orders are not shown. The motor vehicle use map and posted signs decide.</p>
   </div>
   <div class="tool-row">
     <button type="button" id="ride-change" hidden>Change</button>
@@ -352,8 +366,8 @@
     <h3>Please read</h3>
     <ul class="notes">
       <li><strong>Property lines are approximate.</strong> They are not a survey.</li>
-      <li><strong>The Forest Service motor vehicle use maps are the legal authority.</strong> The route data here has no routes for the Whitman or Malheur sides, so a missing route there does not mean open or closed. Whitman Ranger District: <a href="tel:+15415234476">541-523-4476</a>. In Idaho, Montana and Nevada the routes are the national forests’; on Idaho BLM land the map shows what BLM lists, and the BLM field office decides (Boise District: <a href="tel:+12083843300">208-384-3300</a>). The Forest Service publishes almost no routes for the Beaverhead-Deerlodge National Forest in Montana (Butte, Anaconda, Philipsburg, Dillon) in this data: a missing route there does not mean open or closed. Get that forest’s own motor vehicle use map. In Nevada there are no property lines and no BLM route records: BLM publishes none for this part of the state, so a missing road or trail there says nothing about access.</li>
-      <li><strong>Tribal land is not public land.</strong> The Duck Valley and Fort McDermitt reservations and others are shaded in their own color. The tribe’s rules apply there: get its permission first.</li>
+      <li><strong>The Forest Service motor vehicle use maps are the legal authority.</strong> The route data here has no routes for the Whitman or Malheur sides, so a missing route there does not mean open or closed. Whitman Ranger District: <a href="tel:+15415234476">541-523-4476</a>. In Idaho, Montana and Nevada the routes are the national forests’; on Idaho BLM land the map shows what BLM lists, and the BLM field office decides (Boise District: <a href="tel:+12083843300">208-384-3300</a>). The Forest Service publishes almost no routes for the Beaverhead-Deerlodge National Forest in Montana (Butte, Anaconda, Philipsburg, Dillon, Lima) in this data: a missing route there does not mean open or closed. Get that forest’s own motor vehicle use map. In Idaho the data has no routes for the Nez Perce National Forest around Grangeville and few around Elk City, Riggins and Warren: the same goes there. Get that forest’s own motor vehicle use map. In Nevada there are no property lines and no BLM route records: BLM publishes none for this part of the state, so a missing road or trail there says nothing about access.</li>
+      <li><strong>Tribal land is not public land.</strong> Reservations, such as Nez Perce, Coeur d’Alene, Fort Hall, Kootenai, Duck Valley and Fort McDermitt, are shaded in their own color where the land records show tribal land. Land inside one can have other owners, and tribal land can lie outside. The tribe’s rules apply there: get its permission first.</li>
       <li><strong>Hunting layers are for reference.</strong> The state regulations decide: Oregon Department of Fish and Wildlife in Oregon, Idaho Fish and Game in Idaho, Montana Fish, Wildlife &amp; Parks in Montana, Nevada Department of Wildlife in Nevada.</li>
       <li><strong>Old mines are dangerous.</strong> Stay out of shafts, tunnels and old buildings.</li>
       <li><strong>3D makes hills look steeper than they are.</strong> The 3D button draws heights 1.5 times taller so the shape of the land shows. Do not judge from it whether a slope is safe.</li>

@@ -251,7 +251,7 @@
       if (s.highway > 30) note(miles(s.highway) + ' on highways, streets or main roads. An off-highway vehicle may not be allowed there: check state and county rules.', true);
       if (s.ground > 30) note(miles(s.ground) + ' cross ground not recorded as public. It may be private: ask first.', true);
       if (s.tribal > 30) note(miles(s.tribal) + ' cross tribal land: ask the tribe first.', true);
-      if (s.military > 30) note(miles(s.military) + ' cross military land. It can be closed without notice.', true);
+      if (s.military > 30) note(miles(s.military) + ' cross military or other restricted federal land. It can be closed to you, also without notice.', true);
       if (s.season > 0) note('Part of it has limits by season or hour' + (t.seasons.length ? ': ' + t.seasons.join('; ') : '') + '.', true);
       if (s.permit > 0) note('Part of it needs a permit.', true);
       if (s.fourwd > 0) note(miles(s.fourwd) + ' are recorded as four-wheel drive only.', true);
@@ -347,7 +347,7 @@
   var NAMED = { sites: '', lakes: '', trails: 'On ', roads_added: 'On ' };
   map.on('click', function (e) {
     if (!adding) return;
-    var near = map.queryRenderedFeatures([[e.point.x - 8, e.point.y - 8], [e.point.x + 8, e.point.y + 8]]).filter(function (f) { return f.source in NAMED && f.properties.name; })[0];
+    var near = B.ask([[e.point.x - 8, e.point.y - 8], [e.point.x + 8, e.point.y + 8]], map.getLayersOrder().reverse()).filter(function (f) { return f.source in NAMED && f.properties.name; })[0];
     if (add(e.lngLat, near ? NAMED[near.source] + near.properties.name : '')) show();
   });
   $('plan-add-tap').addEventListener('click', function () { tapping(true); show(); $('plan-tap-done').focus(); });
