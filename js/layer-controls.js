@@ -61,3 +61,19 @@
   document.addEventListener('bcm:layers', sync);
   sync();
 })();
+
+// Close a different menu before the selected button opens its own and sets focus.
+(function () {
+  'use strict';
+  function switchMenu(event) {
+    var button = event.target.closest('button');
+    if (!button) return;
+    ['find', 'panel', 'tools'].forEach(function (id) {
+      if (button.getAttribute('aria-controls') !== id && !document.getElementById(id).hidden) {
+        document.getElementById(id + '-close').click();
+      }
+    });
+  }
+  document.querySelector('.actions').addEventListener('click', switchMenu, true);
+  document.getElementById('area-open').addEventListener('click', switchMenu, true);
+})();
