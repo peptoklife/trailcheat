@@ -69,7 +69,7 @@
       h.remove();
   }
   tools.querySelectorAll('.tool-row').forEach((row) => {
-    if (!row.querySelector('button')) row.remove();
+    if (!row.children.length && !row.textContent.trim()) row.remove();
   });
   let all = $('#preset-all');
   all.classList.add('fresh-row');
@@ -78,8 +78,6 @@
 
   f.setAttribute('aria-label', 'Map controls');
   for (let button of [
-    $('#quick-radar'),
-    $('#quick-cell'),
     ...pp.children,
     all,
   ]) {
@@ -210,7 +208,7 @@ if (document.documentElement.classList.contains('embed')) {
   const $ = (id) => document.getElementById(id);
   function shorten(button, label) {
     const full = button.textContent.trim();
-    button.setAttribute('aria-label', full);
+    button.setAttribute('aria-label', label);
     button.title = full;
     for (const n of [...button.childNodes]) if (n.nodeType === 3) n.remove();
     button.append(label);
@@ -238,7 +236,11 @@ if (document.documentElement.classList.contains('embed')) {
     if (label) help.textContent = label;
   }).observe(help, { childList: true });
   const date = $('plan-vehicle');
-  date.setAttribute('aria-label', 'Change trip date or activity');
+  function labelDate() {
+    date.setAttribute('aria-label', 'Trip date ' + date.lastElementChild.textContent + ', change date or activity');
+  }
+  new MutationObserver(labelDate).observe(date.lastElementChild, {childList: true});
+  labelDate();
   const tools = $('tool-plan').parentElement;
   for (const heading of [...tools.querySelectorAll('h3')]) {
     const block = document.createElement('div');
