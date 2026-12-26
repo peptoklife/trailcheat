@@ -217,6 +217,40 @@ AREAS = {     # west, south, east, north
     "pinevalley": {"name": "Pine Valley and the Roberts Mountains", "box": (-116.60, 39.845, -115.80, 40.425), "states": ("NV",)},
     "rubylake": {"name": "Ruby Lake, Harrison Pass and Huntington Valley", "box": (-115.80, 39.845, -115.00, 40.425), "states": ("NV",)},
     "currie": {"name": "Currie and Cherry Creek", "box": (-115.00, 39.845, -114.20, 40.425), "states": ("NV",)},
+    # Eastern Oregon, from the Cascades' foot to Idaho. Strips fit around granite, winom and eaglecap, which are off the grid.
+    "maupin": {"name": "Maupin, Shaniko and the lower Deschutes", "box": (-121.4, 45.065, -120.6, 45.645), "states": ("OR",)},
+    "condon": {"name": "Condon, Fossil and the lower John Day", "box": (-120.6, 45.065, -119.8, 45.645), "states": ("OR",)},
+    "heppner": {"name": "Heppner, Hardman and the Blue Mountains", "box": (-119.8, 45.065, -119.0, 45.645), "states": ("OR",)},
+    "madras": {"name": "Madras, Antelope and Lake Billy Chinook", "box": (-121.4, 44.485, -120.6, 45.065), "states": ("OR",)},
+    "mitchell": {"name": "Mitchell, the Painted Hills and Clarno", "box": (-120.6, 44.485, -119.8, 45.065), "states": ("OR",)},
+    "monument": {"name": "Monument, Spray and Kimberly", "box": (-119.8, 44.485, -119.0, 45.065), "states": ("OR",)},
+    "ukiah": {"name": "Ukiah, Dale and the North Fork John Day", "box": (-119.0, 44.5136, -118.8321, 45.2), "states": ("OR",)},
+    "pilotrock": {"name": "Pilot Rock, Lehman and Battle Mountain", "box": (-119.0, 45.2, -118.45, 45.645), "states": ("OR",)},
+    "meacham": {"name": "Meacham, Starkey and the Grande Ronde River", "box": (-118.45, 45.103, -118.2, 45.645), "states": ("OR",)},
+    "lagrande": {"name": "La Grande, Hilgard and Ladd Marsh", "box": (-118.2, 45.103, -117.9, 45.65), "states": ("OR",)},
+    "northpowder": {"name": "North Powder, Haines and the Elkhorn foothills", "box": (-118.0041, 44.5136, -117.9, 45.103), "states": ("OR",)},
+    "durkee": {"name": "Durkee, Pleasant Valley and Lookout Mountain", "box": (-117.9, 44.485, -117.4, 44.7), "states": ("OR",)},
+    "prineville": {"name": "Bend, Redmond and Prineville", "box": (-121.4, 43.905, -120.6, 44.485), "states": ("OR",)},
+    "paulina": {"name": "Paulina, Big Summit Prairie and the Ochoco Mountains", "box": (-120.6, 43.905, -119.8, 44.485), "states": ("OR",)},
+    "izee": {"name": "Dayville, Izee and the Aldrich Mountains", "box": (-119.8, 43.905, -119.0, 44.485), "states": ("OR",)},
+    "johnday": {"name": "John Day, Seneca and the Strawberry Mountains", "box": (-119.0, 43.905, -118.2, 44.5136), "states": ("OR",)},
+    "unity": {"name": "Unity, Ironside and the upper Burnt River", "box": (-118.2, 43.905, -117.9, 44.5136), "states": ("OR",)},
+    "brogan": {"name": "Brogan, Bridgeport and Malheur Reservoir", "box": (-117.9, 43.905, -117.4, 44.485), "states": ("OR",)},
+    "newberry": {"name": "Newberry Crater, Millican and Fort Rock", "box": (-121.4, 43.325, -120.6, 43.905), "states": ("OR",)},
+    "hampton": {"name": "Brothers, Hampton and Glass Buttes", "box": (-120.6, 43.325, -119.8, 43.905), "states": ("OR",)},
+    "burns": {"name": "Burns, Hines and Riley", "box": (-119.8, 43.325, -119.0, 43.905), "states": ("OR",)},
+    "crane": {"name": "Crane, Drewsey and the Harney Valley", "box": (-119.0, 43.325, -118.2, 43.905), "states": ("OR",)},
+    "juntura": {"name": "Juntura, Harper and the Malheur River", "box": (-118.2, 43.325, -117.4, 43.905), "states": ("OR",)},
+    "summerlake": {"name": "Christmas Valley, Silver Lake and Summer Lake", "box": (-121.4, 42.745, -120.6, 43.325), "states": ("OR",)},
+    "abertrim": {"name": "Wagontire, Alkali Lake and Abert Rim", "box": (-120.6, 42.745, -119.8, 43.325), "states": ("OR",)},
+    "harneylake": {"name": "Harney Lake, Malheur Lake and Double O", "box": (-119.8, 42.745, -119.0, 43.325), "states": ("OR",)},
+    "frenchglen": {"name": "Frenchglen, Diamond and north Steens Mountain", "box": (-119.0, 42.745, -118.2, 43.325), "states": ("OR",)},
+    "crowley": {"name": "Crowley, Burns Junction and the Owyhee uplands", "box": (-118.2, 42.745, -117.4, 43.325), "states": ("OR",)},
+    "bly": {"name": "Bly, Gearhart Mountain and Drews Reservoir", "box": (-121.4, 41.995, -120.6, 42.745), "states": ("OR",)},
+    "lakeview": {"name": "Lakeview, Paisley and the Warner Mountains", "box": (-120.6, 41.995, -120.01, 42.745), "states": ("OR",)},
+    "hartmountain": {"name": "Hart Mountain, Plush and the Warner Valley", "box": (-120.01, 42.165, -119.0, 42.745), "states": ("OR",)},
+    "alvord": {"name": "Steens Mountain, Fields and the Alvord Desert", "box": (-119.0, 42.165, -118.2, 42.745), "states": ("OR",)},
+    "whitehorse": {"name": "Whitehorse, Rome and the Trout Creek Mountains", "box": (-118.2, 42.165, -117.4, 42.745), "states": ("OR",)},
     # The rest of Wyoming, west to east.
     "mammoth": {"name": "Yellowstone: Mammoth, Norris and Canyon", "box": (-111.05, 44.485, -110.20, 45.065), "states": ("WY", "MT")},
     "beartooth": {"name": "Cooke City, the Beartooth Highway and Sunlight Basin", "box": (-110.20, 44.485, -109.40, 45.065), "states": ("WY", "MT")},
@@ -351,6 +385,7 @@ IDAHO, OREGON = "ID" in STATES, "OR" in STATES
 NEVADA = "NV" in STATES           # its sources are in nevada.py
 MONTANA = "MT" in STATES
 UTAH, WYOMING = "UT" in STATES, "WY" in STATES      # utah.py, wyoming.py, and blm_public.py for both
+GRIDDED = "states" in AREAS[AREA]        # every area but the first three: town streets and sidewalks are left to the base map there
 WASHINGTON = "WA" in STATES       # its sources are in washington.py
 MISSOULA = (-114.12, 46.80, -113.92, 46.93)          # town streets are left to the base map here too
 TOWNS = (METRO, MISSOULA, (-117.05, 47.64, -116.72, 47.80), (-117.05, 46.37, -116.95, 46.44),       # Coeur d'Alene and Post Falls; Lewiston
@@ -363,6 +398,7 @@ TOWNS = (METRO, MISSOULA, (-117.05, 47.64, -116.72, 47.80), (-117.05, 46.37, -11
 TOWNS += ((-112.12, 41.05, -111.92, 41.33), (-112.10, 40.82, -111.86, 41.05), (-112.10, 40.48, -111.80, 40.82),   # Ogden; Layton to Bountiful; Salt Lake City
           (-111.92, 40.25, -111.68, 40.45), (-111.75, 40.08, -111.63, 40.25), (-111.90, 41.68, -111.79, 41.81),   # Lehi and Orem; Provo and Spanish Fork; Logan
           (-113.68, 37.03, -113.44, 37.18), (-113.12, 37.63, -113.02, 37.74), (-114.38, 48.15, -114.25, 48.26), (-112.10, 46.55, -111.93, 46.65), (-111.40, 47.46, -111.20, 47.55), (-111.12, 45.64, -110.98, 45.74),   # Kalispell; Helena; Great Falls; Bozeman
+          (-121.38, 44.00, -121.23, 44.12), (-121.23, 44.24, -121.13, 44.31),   # Bend; Redmond
           (-112.33, 40.50, -112.26, 40.56), (-112.05, 41.48, -111.99, 41.54), (-109.57, 40.43, -109.49, 40.48),   # Tooele; Brigham City; Vernal
           (-104.88, 41.09, -104.73, 41.20), (-106.42, 42.80, -106.22, 42.88), (-105.63, 41.28, -105.54, 41.35),   # Cheyenne; Casper; Laramie
           (-105.56, 44.25, -105.45, 44.32), (-109.28, 41.56, -109.17, 41.63), (-107.00, 44.76, -106.92, 44.83))   # Gillette; Rock Springs; Sheridan

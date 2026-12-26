@@ -146,7 +146,7 @@ def main():
          f"({s},{w},{n},{e});out tags geom;")
     for el in fetch_roads.overpass(q):
         tags, pts = el.get("tags", {}), [(p["lon"], p["lat"]) for p in el.get("geometry", [])]
-        if (areas.IDAHO or areas.NEVADA or areas.MONTANA or areas.WASHINGTON or areas.UTAH or areas.WYOMING) and pts and ((tags.get("highway") == "footway" and tags.get("footway")) or
+        if areas.GRIDDED and pts and ((tags.get("highway") == "footway" and tags.get("footway")) or
                                     (areas.in_metro(pts[0]) and not tags.get("name"))):
             continue          # sidewalks and crossings; in the Boise metro box a path must have a name to be a trail
         add([pts], tags.get("name", ""), "OpenStreetMap")

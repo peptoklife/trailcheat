@@ -1,0 +1,1 @@
+{"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [-117.911619, 45.093376]}, "properties": {"kind": "Cattle guard"}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-117.916593, 44.929509]}, "properties": {"kind": "Gate"}}]}

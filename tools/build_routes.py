@@ -32,9 +32,9 @@ import areas
 
 CLASSES = ("motorway trunk primary secondary tertiary unclassified residential living_street road service track path footway "
            "bridleway cycleway steps motorway_link trunk_link primary_link secondary_link tertiary_link").split()
-# Granite's own layers stop 5 miles short of the Eagle Cap area, and those 15 miles short of Weiser's: Highway 7 to Baker City
-# and the interstate to Ontario run through the gaps. The roads are carried on to the next area's edge (WIDER in js/plan.js too).
-WIDER = {"granite": (-118.8321, 44.5136, -117.90, 45.1030), "eaglecap": (-117.90, 44.485, -116.45, 45.65)}
+# An area whose roads must reach past its box, over a gap in the map: {id: wider box}. Empty since eastern Oregon filled the gaps
+# around granite and eaglecap (26 Dec 2026): two areas must not hold the same roads. Keep it the same in js/plan.js and check_area.py.
+WIDER = {}
 BOX = WIDER.get(areas.AREA, areas.BOX)
 CACHE = os.environ.get("OSM_CACHE", os.path.expanduser("~/.cache/trailcheat/osm"))
 ROUND = 100000                  # places are kept to 0.00001 degrees, about 3 ft
@@ -122,7 +122,7 @@ def tidy(t):
 
 
 def name_of(t):
-    n, r = " ".join(t.get("name", "").split())[:60], " ".join(t.get("ref", "").replace(";", ", ").split())[:24]
+    n, r = " ".join(t.get("name", "").replace(">", " to ").replace("<", " ").split())[:60], " ".join(t.get("ref", "").replace(";", ", ").split())[:24]
     return f"{n} ({r})" if n and r and r not in n else n or r
 
 

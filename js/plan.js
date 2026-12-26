@@ -12,7 +12,7 @@
   var KINDS = { car: ['Jeep, truck or car', 'jeep'], atv: ['ATV, 50 in or less', 'atv'], utv: ['UTV, over 50 in', 'utv'], motorcycle: ['Dirt bike', 'moto'], bicycle: ['Bicycle', 'bike'], foot: ['On foot', 'hiker'] };
   var WORDS = 'Planned from OpenStreetMap records, not checked on the ground. Gates, snow, washouts, seasons and closures are not known. ' +
     'Signs and the Forest Service motor vehicle use map decide. Carry the offline map.';
-  var WIDER = { granite: [-118.8321, 44.5136, -117.9, 45.103], eaglecap: [-117.9, 44.485, -116.45, 45.65] };      // as in tools/build_routes.py
+  var WIDER = {};      // as in tools/build_routes.py
   var trips = [], cur = null, view = 'main', adding = false, legs = null, state = '', quiet = false, pins = [], gone = null, again = false;
 
   function el(tag, text, cls, parent) {

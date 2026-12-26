@@ -111,6 +111,8 @@ def main():
         if not (areas.IDAHO if county == "idaho" else areas.OREGON):
             continue                          # Idaho areas ask the state layer; Oregon areas ask the counties; Nevada: see nevada.py
         idaho = county == "idaho"
+        oid = "FID" if county == "baker" else "OBJECTID"        # what the service calls its record number
+        bare = idaho or areas.AREA not in ("granite", "winom", "eaglecap")      # the shape alone: no lot or sheet number
         ids = ask(url, where="Shape__Area>=40000" if idaho else "1=1", geometry=BOX, geometryType="esriGeometryEnvelope", inSR=4326,
                   returnIdsOnly="true").get("objectIds") or []
         if idaho and not ids and ask(url, where="Shape__Area>=40000", geometry=BOX, geometryType="esriGeometryEnvelope", inSR=4326,
@@ -118,13 +120,13 @@ def main():
             raise SystemExit("Idaho's parcel service sent nothing, but does not say it has nothing here")
         for k in range(0, len(ids), 100):
             got = ask(url, objectIds=",".join(map(str, ids[k:k + 100])),
-                      outFields="OBJECTID" if idaho else "Taxlot," + (sheet or "OBJECTID"),
+                      outFields=oid if bare else "Taxlot," + (sheet or "OBJECTID"),
                       outSR=4326, returnGeometry="true", geometryPrecision=6)
-            if idaho and len(got["features"]) != len(ids[k:k + 100]):
-                raise SystemExit("Idaho's parcel service did not send every parcel")
+            if bare and len(got["features"]) != len(ids[k:k + 100]):
+                raise SystemExit(f"{county}: the parcel service did not send every parcel")
             for ft in got["features"]:
                 a, rings = ft["attributes"], (ft.get("geometry") or {}).get("rings")
-                key = (county, a.get(sheet) if sheet else "", str(a.get("OBJECTID")) if idaho else
+                key = (county, a.get(sheet) if sheet and not bare else "", str(a[oid]) if bare else
                        a.get("Taxlot") if sheet else f"{a.get('Taxlot')}/{a.get('OBJECTID')}")
                 if not rings or None in key or key in have or key in added:
                     continue

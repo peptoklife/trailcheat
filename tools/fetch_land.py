@@ -10,6 +10,7 @@ ask the agency. Shapes are simplified to about 30 metres: good for "what land is
 """
 import json
 import os
+import re
 
 import areas
 import nevada
@@ -23,9 +24,28 @@ KIND = {"USFS": "National forest", "BLM": "BLM land", "BR": "Bureau of Reclamati
         "STW": "State wildlife area", "STP": "State park", "ST": "State land", "STF": "State forest",
         "NPS": "National Park Service land", "FWS": "National wildlife refuge", "LG": "Local government land",
         "BIA": "Tribal land"}
-FOREST = {"WALLOWA-WHITMAN NF": "Wallowa-Whitman National Forest", "UMATILLA NF": "Umatilla National Forest",
-          "UMATILLA NATIONAL FOREST": "Umatilla National Forest", "MALHEUR NF": "Malheur National Forest",
-          "WHITMAN NF": "Wallowa-Whitman National Forest"}
+# BLM Oregon spells its names many ways ("FREMONT_WINEMA NF", "WDL WHITMAN NF", "Ctws"): a word that stands in them -> the name to show
+FOREST = (("WALLOWA", "Wallowa-Whitman National Forest"), ("WHITMAN", "Wallowa-Whitman National Forest"), ("UMATILLA", "Umatilla National Forest"),
+          ("MALHEUR", "Malheur National Forest"), ("OCHOCO", "Ochoco National Forest"), ("CROOKED RIVER N", "Crooked River National Grassland"),
+          ("DESCHUTES", "Deschutes National Forest"), ("FREMONT", "Fremont-Winema National Forest"), ("WINEMA", "Fremont-Winema National Forest"),
+          ("HOOD", "Mt. Hood National Forest"), ("WILLAMETTE", "Willamette National Forest"), ("SIUSLAW", "Siuslaw National Forest"),
+          ("UMPQUA", "Umpqua National Forest"), ("SISKIYOU", "Rogue River-Siskiyou National Forest"), ("ROGUE RIVER", "Rogue River-Siskiyou National Forest"),
+          ("ROUGE RIVER", "Rogue River-Siskiyou National Forest"), ("COLUMBIA RIVER GORGE", "Columbia River Gorge National Scenic Area"),
+          ("GIFFORD PINCHOT", "Gifford Pinchot National Forest"), ("KLAMATH", "Klamath National Forest"), ("MODOC", "Modoc National Forest"),
+          ("HUMBOLDT", "Humboldt-Toiyabe National Forest"))
+TRIBE = (("WARM SPRINGS", "Confederated Tribes of Warm Springs"), ("CTWS", "Confederated Tribes of Warm Springs"), ("BURNS PAIUTE", "Burns Paiute Tribe"),
+         ("UMATILLA RES", "Umatilla Indian Reservation"), ("UMATILLA INDIAN", "Umatilla Indian Reservation"), ("SILETZ", "Confederated Tribes of Siletz Indians"), ("GRAND RONDE", "Confederated Tribes of Grand Ronde"),
+         ("COQUILLE", "Coquille Indian Tribe"), ("COW CREEK", "Cow Creek Band of Umpqua Tribe of Indians"), ("KLAMATH TRIBE", "Klamath Tribes"),
+         ("KALAMATH TRIBE", "Klamath Tribes"), ("CTCLUSI", "Confederated Tribes of Coos, Lower Umpqua and Siuslaw Indians"),
+         ("CCBUTI", "Cow Creek Band of Umpqua Tribe of Indians"), ("MCDERMITT", "Fort McDermitt Reservation"))
+
+
+def oregon_name(status, name):
+    """The forest or tribe, spelled out. A name we do not know (a lake, an office, a district) is left out, not shown."""
+    up = " ".join(name.upper().replace("_", " ").split())
+    if status == "USFS" and re.search(r"\b(N ?F|NATIONAL FOREST|N ?G|(NATIONAL|NATL) GRASSLAND|N ?S ?A|NATIONAL SCENIC AREA)\b", up) or status == "BIA":
+        return next((nm for word, nm in (FOREST if status == "USFS" else TRIBE) if word in up), "")
+    return "" if status in ("USFS", "BIA") else name.title()
 
 
 # BLM Idaho surface management agency -> the same wording
@@ -175,7 +195,7 @@ def main():
             if not kind or not f.get("geometry"):
                 seen[status] = seen.get(status, 0) + 1          # say what was left out, never guess
                 continue
-            name = FOREST.get(name.upper(), name.title() if status != "USFS" else "")
+            name = oregon_name(status, name)
             out.append({"type": "Feature", "properties": {"kind": kind, "name": name}, "geometry": f["geometry"]})
         if len(got) < 1000:
             break

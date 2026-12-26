@@ -122,8 +122,7 @@ LAND = {
 RESERVATIONS = set("santarosa mountaincity jarbidge paradise elko grasmere potlatch stmaries "
                    "coeurdalene lewiston orofino grangeville craigmountain pocatello aberdeen "
                    "grayslake missoula".split())
-WIDER = {"granite": (-118.8321, 44.5136, -117.90, 45.1030),
-         "eaglecap": (-117.90, 44.485, -116.45, 45.65)}
+WIDER = {}                 # as in build_routes.py
 
 UNSAFE = re.compile(r"[<>\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069\ud800-\udfff]")
 PRIVATE = re.compile(r"\b(?:home|cabins?)\b", re.I)
@@ -297,8 +296,8 @@ def valid_box(b):
 # distance of the whole feature and the farthest vertex. Some hunting units
 # span nearly two degrees. Split roads may lie beyond the original query.
 REACH = {"roads_added": .75, "tax_lots": .7, "wilderness": 1.5, "hunt_units": 2,
-         "hunt_areas": 2, "burns": 1.1, "lakes": .5, "land": .04, "cell": .001,
-         "creeks": .15, "plss": .04, "plss_towns": .14, "places": 2}
+         "hunt_areas": 2, "burns": 1.1, "lakes": .5, "land": .2, "cell": .001,
+         "creeks": .15, "plss": .04, "plss_towns": .2, "places": 2}
 
 
 def extent(r, box, bounds, point=False, geographic=False):

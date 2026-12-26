@@ -103,10 +103,13 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - Parcels of 10 acres or more, to about 3 feet (`"big"` in `geom()`): finer lines made one area 19 MB. Photo: NAIP 2023, 2 ft (`naip3`).
   - No cell coverage yet: the FCC's three Washington files are not here.
   - A route can have three seasons (`01/01-03/31,07/01-08/14,12/01-12/31`): `js/ride.js` and `check_area.py` read up to three.
-- The rest of western Montana (30 squares, east to -110.20) and northern Nevada (22 squares, south to 39.845), 26 Dec 2026: same sources as the first ones, 309 areas in all.
+- The rest of western Montana (30 squares, east to -110.20) and northern Nevada (22 squares, south to 39.845), 26 Dec 2026: same sources as the first ones, 309 areas then.
   - The motor route service lists 1,718 trail records for the Custer Gallatin National Forest without a line, and almost no roads: nothing to draw, so keep the warning (Bozeman, Big Sky, Livingston, West Yellowstone). Look again now and then.
   - `browning` has no hunting districts: it is all reservation and national park, where the state does not manage hunting.
   - `build_cell.py` writes only squares whose states all have FCC files: an empty file elsewhere would look like "no signal". Name squares to build only those.
+- Eastern Oregon (33 areas, from -121.40 to Idaho), 26 Dec 2026: 342 areas in all. Strips fit around `granite`, `winom` and `eaglecap`, which are off the grid; `WIDER` is empty now, because
+  no gap is left. The first Oregon areas keep their lot numbers in `data/` for the fit tools; new ones store the shape alone. Property lines: Grant, Baker and Wallowa counties only.
+  The Ochoco, Deschutes and Fremont-Winema forests publish motor routes; the Malheur and the Wallowa-Whitman do not. West of -121.40 is not listed yet.
 - Utah and Wyoming (26 Dec 2026): 120 areas (309 in all with the ones below). Sources, terms and what was left out: top of `tools/utah.py`, `tools/wyoming.py` and `tools/blm_public.py`.
   - Wyoming has no parcels (no layer that may be reused was found). BLM lists routes for only part of Wyoming, mostly the Bighorn Basin: keep the warning.
   - Wyoming's hunting units may not be used closer than 1:100,000: they carry `far`, and `js/map.js` hides their lines and names from zoom 11.

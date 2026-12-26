@@ -210,7 +210,9 @@ def main():
                    p.get("id") or "", f["geometry"]))
     # BLM's inventory covers its own roads and many county and forest roads the other two leave out
     blm = [(kind, (f["properties"].get("ROADNUM") or "").strip(), f["geometry"])
-           for layer, kind in ((3, "other"), (4, "closed")) for f in arcgis(f"{BLM}/{layer}", 0.14)] if areas.OREGON else []
+           for layer, kind in ((3, "other"), (4, "closed")) for f in arcgis(f"{BLM}/{layer}", 0.14)
+           if not (areas.GRIDDED and kind == "other" and f.get("geometry")
+                   and all(areas.in_metro(p) for line in parts(f["geometry"]) for p in line))] if areas.OREGON else []      # it holds city streets too
     if areas.IDAHO:
         blm += [("closed" if p["closed"] else "other", "", g, {k: p[k] for k in ("name", "note") if p[k]})
                 for trail, p, g in idaho_routes() if not trail]
@@ -229,7 +231,7 @@ def main():
     osm = [("other", "", {"type": "LineString", "coordinates": [(q["lon"], q["lat"]) for q in e["geometry"]]})
            for e in overpass(osm_q)
            # in the Boise metro box, town streets and driveways are left to the base map (areas.METRO)
-           if not ((areas.IDAHO or areas.MONTANA or areas.WASHINGTON or areas.UTAH or areas.WYOMING) and e.get("tags", {}).get("highway") in ("residential", "service")
+           if not (areas.GRIDDED and e.get("tags", {}).get("highway") in ("residential", "service")
                    and areas.in_metro((e["geometry"][0]["lon"], e["geometry"][0]["lat"])))]
 
     out = []
