@@ -492,8 +492,8 @@ def list_files(built=None):
     for a in have:
         if a["id"] == built:
             a.pop("from", None)               # what was just built is not in the storage yet (tools/storage.py)
-        if a.get("from") and not os.path.isdir(os.path.join(areas.ROOT, "layers", a["id"])):
-            continue
+        if not os.path.isdir(os.path.join(areas.ROOT, "layers", a["id"])):
+            continue                        # a copy of the repository without this area's files: its entry stays
         names = {n for n in a["files"] if n != "routes"}
         if os.path.exists(os.path.join(areas.ROOT, "layers", a["id"], "routes.json")):
             names.add("routes")

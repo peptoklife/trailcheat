@@ -52,8 +52,9 @@ EXTRA = ("hunt_units", "hunt_areas", "burns", "mines", "snow_trails",     # from
 def plain(v):
     """Curly quotes and long dashes in a name become plain ones: the site's label font holds Latin letters only."""
     if isinstance(v, str):              # "Keg Knoll <Null>", a stray backspace, "Shoulder < 4": an agency's own slips
-        v = " ".join(re.sub(r"<null>|[<>\x00-\x1f\x7f-\x9f]", " ", v, flags=re.I).split())
-    return v.translate(PLAIN) if isinstance(v, str) else v
+        v = " ".join(re.sub(r"<null>|[<>\x00-\x1f\x7f-\x9f]", " ", v, flags=re.I).split()).translate(PLAIN)
+        v = re.sub(r"\bOhv\b", "OHV", re.sub(r"(?<=[a-z])'S\b", "'s", v))         # "King'S Canyon", "Sand Pit Ohv Area": a capital too many or too few
+    return v
 
 
 PLAIN = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-", "\u2026": "...", "\u00a0": " "})
@@ -419,7 +420,8 @@ def main():
     places()
     index = []                              # what the site may load, and where each area is
     path = os.path.join(ROOT, "layers", "areas.json")
-    old = {a["id"]: a for a in json.load(open(path))} if os.path.exists(path) else {}
+    with open(path) as f:                   # a copy of the repository may hold only some areas' files: the others keep the entry they have
+        before = {x["id"]: x for x in json.load(f)}
     for a, d in areas.AREAS.items():
         folder = os.path.join(ROOT, "layers", a)
         if os.path.isdir(folder):
@@ -428,9 +430,9 @@ def main():
                           **({"beside": d["beside"]} if d.get("beside") else {}),
                           "files": sorted(n[:-5] for n in os.listdir(folder) if n.endswith(".json")),
                           # its files are in the storage (tools/storage.py), but not the ones just built
-                          **({"from": old[a]["from"]} if a != areas.AREA and old.get(a, {}).get("from") else {})})
-        elif old.get(a, {}).get("from"):
-            index.append(old[a])            # only in the storage, not on this computer
+                          **({"from": before[a]["from"]} if a != areas.AREA and before.get(a, {}).get("from") else {})})
+        elif a in before:
+            index.append(before[a])
     with open(f"{path}.{os.getpid()}", "w") as f:       # swapped in whole: another area may be built at the same time
         json.dump(index, f, separators=(",", ":"))
     os.replace(f.name, path)
