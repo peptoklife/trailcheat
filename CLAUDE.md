@@ -283,9 +283,13 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   maps to download that cover it (the `SHEETS` list in `js/map.js`: keep it in step with `downloads.html`).
 - Search works on the visitor's device: `layers/names.json` (landmarks of every area, `tools/build_names.py`) and `layers/<id>/places.json` (every name drawn on the map plus USGS
   place names, `tools/fetch_places.py`) of the 9 areas nearest the middle of the map; "Look farther out" loads 12 more. Pasted GPS coordinates work too. Nothing typed is sent anywhere, and what is loaded never depends on it.
-- Live data (the owner asked for snow and weather on 25 Dec 2026; still no live fire or road feeds). It loads only when used, shows its source and time, and a failure never looks like "no snow" or "no warning".
+- Live data (the owner asked for snow and weather on 25 Dec 2026 and for active fires on 26 Dec 2026; still no live road or closure feeds). It loads only when used, shows its source and time, and a failure never looks like "no snow" or "no warning".
   - `js/weather.js`: "Weather and snow" in every popup and under Tools. National Weather Service forecast and active warnings (`api.weather.gov`), snow depth at the spot (NOAA NOHRSC `identify`, metres). The spot goes out rounded to 3 decimals.
   - Layer `snowdepth` ("Snow depth today", off; on in the Snow set): NOAA's daily analysis, 1 km squares, colors as in its own legend (inches).
+  - Layer `fires` ("Active fires", `js/fires.js`, 26 Dec 2026; off, and in no layer set): the NIFC's current wildfires, badges (`WFIGS_Incident_Locations_Current`) and mapped edges (`WFIGS_Interagency_Perimeters_Current`).
+    Always the whole country in one question, never the view: keep it so. Both lists are checked against the server's own count; errors come with "200 OK". Failed, cut short, empty or old: said in the panel, on the map (`#fires-chip`) and in every popup.
+    Never "no fires", only "No fires in this source for this view". Use the point's geometry, not `InitialLatitude`: that one can be hundreds of miles off. Prescribed burns and fires declared out are left out; fully contained ones stay and say so.
+    Terms (read 26 Dec 2026): no warranty, not a legal document, no limit on use stated. Not saved for offline, not in the standing view, not on the sheets.
   - `js/snow.js`: hourly depth and temperature at the USDA SNOTEL station at a ski area (`snotel` and `zone` in `SKI`, and `SNOTEL` in `tools/import_ski.py`). Shown on the ski card and the 3D ski page. Bogus Basin publishes no feed: open lifts and runs are a link to its own page.
 
 ## Warnings the site must always show

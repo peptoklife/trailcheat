@@ -1193,3 +1193,8 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
     max-height: calc(100dvh - var(--bar-h) - env(safe-area-inset-top, 0px) - 24px);
   }
 }
+
+/* Active fires (js/fires.js): the state of the list, in the panel and, when something is wrong, on the map */
+.layer .fires-retry { min-height:44px; margin:0 0 8px; padding:0 16px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--brand); font:inherit; font-weight:600; cursor:pointer; }
+#fires-now [hidden], #fires-now[hidden], #fires-chip[hidden] { display:none; }
+#fires-chip { width:fit-content; max-width:100%; min-height:44px; padding:6px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; color:#893713; font:inherit; font-size:13.5px; font-weight:600; text-align:left; pointer-events:auto; cursor:pointer; }
