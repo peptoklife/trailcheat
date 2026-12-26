@@ -41,7 +41,7 @@ def main():
     # Granite's wilderness and its Forest Service trails were gathered earlier and stay as they are:
     # for Granite this tool only adds trails that file lacks.
     found = roads.load("wilderness") if granite else fetch_roads.arcgis(WILD, 2.0)
-    if areas.IDAHO or areas.NEVADA or areas.MONTANA or areas.WASHINGTON or areas.UTAH or areas.WYOMING or areas.CALIFORNIA:
+    if areas.IDAHO or areas.NEVADA or areas.MONTANA or areas.WASHINGTON or areas.UTAH or areas.WYOMING or areas.CALIFORNIA or areas.COLORADO:
         found = found + fetch_roads.arcgis(BLM_WILD, 2.0)
     if areas.WASHINGTON or areas.CALIFORNIA:
         import washington
@@ -139,6 +139,9 @@ def main():
     for state in [s for s in ("WY", "CA") if s in areas.STATES]:
         import blm_public
         blm_public.add_trails(state, add, parts)
+    if areas.COLORADO:
+        import colorado
+        colorado.trails(add, parts, done)
     if areas.WASHINGTON:            # the state's trail records; by: a tap then names the state, not BLM
         for p, g in washington.trails():
             if p["name"] or not areas.in_metro(g["coordinates"][0][0]):

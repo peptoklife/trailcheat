@@ -118,6 +118,11 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Utah and Wyoming (26 Dec 2026): 120 areas (309 in all with the ones below). Sources, terms and what was left out: top of `tools/utah.py`, `tools/wyoming.py` and `tools/blm_public.py`.
   - Wyoming has no parcels (no layer that may be reused was found). BLM lists routes for only part of Wyoming, mostly the Bighorn Basin: keep the warning.
   - Wyoming's hunting units may not be used closer than 1:100,000: they carry `far`, and `js/map.js` hides their lines and names from zoom 11.
+- Colorado (26 Dec 2026): the first 14 squares, those with the big ski areas and their neighbors. Sources, terms and what was left out: top of `tools/colorado.py`.
+  - COTREX (the state's trail list) is NOT used: its terms forbid copying it or adding it to another data set. Ask Colorado Parks and Wildlife before using it, also the copy inside their public GIS service.
+  - Most state trust land is closed to the public there. A name ending in "State Trust Land" makes the tap say so (`js/map.js`): keep that ending.
+  - The MVUM service has almost no motor trails for the White River National Forest (Vail, Breckenridge, Aspen): keep the warning. Parcels are missing for ten mountain and western counties (`MISSING` in `colorado.py`).
+  - `build_layers.py` and `build_routes.py` keep an area's line in `layers/areas.json` when its folder is not on disk (a partial copy of the repository). To take an area off the site, take it out of `areas.py`.
   - Photo: NAIP 2024, 2 ft, in the box called `IDAHO` in `js/map.js`. No cell coverage yet: the FCC's files are not here.
   - An empty or uneven answer can be right (no hunting in Yellowstone, no forest near Recluse, a shape half a metre outside the box): the tools check the server's own count before they accept it.
 - `data/` holds source GeoJSON (WGS84). `python3 tools/build_layers.py` writes the trimmed
@@ -397,6 +402,8 @@ from town (property lines less).
     service (the owner's pointer): its terms allow reuse only for permit holders' personal use, "no third-party use without prior
     approval": ask maps@idpr.idaho.gov before using it. It is the only source found with Idaho trail difficulty and vehicle-width
     classes, so Idaho trails carry no difficulty rating. BLM Idaho recreation areas (management-area outlines) are not drawn.
+- Colorado sources (checked 26 Dec 2026, addresses and terms in `tools/colorado.py`): BLM Colorado (land), Colorado Parks and Wildlife (big game units, access areas, state park trails, boat ramps; new units every February,
+  new properties every August), State of Colorado Public Parcels (shape only; the layer has owner fields: never ask for them; keep the credit sentence with its date and address).
 - Montana sources (checked 25 Dec 2026, addresses in `tools/montana.py`): State Library cadastral (parcels of 10 acres or more, shape only, never ask for the owner fields; land managers;
   "not a survey", not for mailing lists); Fish, Wildlife & Parks hunting districts (credit them, with the date); BLM's national roads, trails and recreation sites.
 - Nevada sources (checked 25 Dec 2026, addresses in `tools/nevada.py`): BLM Nevada land records (asks to be credited; known to be off in places); Department of Wildlife hunt units.
