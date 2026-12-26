@@ -18,6 +18,7 @@ from shapely import set_precision
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import areas
+import build_sizes
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CARRIER = {"131425": "v", "130077": "a", "130403": "t"}
@@ -109,7 +110,9 @@ def main():
             x["files"] = sorted(set(x["files"]) | {"cell"})
         if x["id"] in built:
             x.pop("from", None)               # what was just built is not in the storage yet (tools/storage.py)
-    json.dump(index, open(path, "w"), separators=(",", ":"))
+    with open(path, "w") as f:
+        json.dump(index, f, separators=(",", ":"))
+    build_sizes.write()
 
 
 if __name__ == "__main__":
