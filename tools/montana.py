@@ -80,7 +80,14 @@ def everything(url, fields, where="1=1", batch=40, **more):
             break
         time.sleep(3 + 5 * n)
     else:
-        raise SystemExit(f"{url} counts {count} records but lists {len(ids)}")
+        # A shape that ends within a metre outside the box can be counted and not listed (seen in Wyoming's land records).
+        # Fine only if a box 2 m smaller has no such difference: then nothing that lies inside is missing.
+        w, south, e, north = (float(v) for v in areas.BOX_TEXT.split(","))
+        less = dict(box, geometry=f"{w + 2e-5},{south + 2e-5},{e - 2e-5},{north - 2e-5}")
+        inner = ask(url, returnIdsOnly="true", **less).get("objectIds") or []
+        if not ids or not inner or len(inner) != ask(url, returnCountOnly="true", **less).get("count") or set(inner) - set(ids):
+            raise SystemExit(f"{url} counts {count} records but lists {len(ids)}")
+        print(f"{url}: {(count or 0) - len(ids)} record(s) only touch the edge from outside")
     for k in range(0, len(ids), batch):
         some = ids[k:k + batch]
         for n in range(4):
