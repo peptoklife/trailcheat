@@ -65,7 +65,7 @@
   } catch (e) { trips = []; }
   function fresh() {
     var ride = B.ride && B.ride();
-    return { id: Date.now().toString(36), name: '', kind: ride && KINDS[ride.kind] ? ride.kind : cur ? cur.kind : 'car', day: ride && ride.day > today() ? ride.day : '', pts: [] };
+    return { id: Date.now().toString(36), name: '', kind: B.mode || (ride && KINDS[ride.kind] ? ride.kind : cur ? cur.kind : 'car'), day: ride && ride.day > today() ? ride.day : '', pts: [] };
   }
 
   // ---- Finding the way
@@ -320,6 +320,7 @@
     if (B.stand && B.stand.on()) { B.toast('Leave the standing view first.', true); return false; }
     B.only('plan');
     if (!cur) cur = fresh();
+    else if (B.mode && !cur.pts.length) cur.kind = B.mode;      // nothing planned yet: a trip with points keeps its own
     bar.hidden = false; quiet = false; adding = false;
     go('main');
     if (!legs && cur.pts.length > 1) find(); else draw();
@@ -416,7 +417,7 @@
   bar.addEventListener('click', function (e) {
     var b = e.target.closest('[data-plan]');
     if (!b) return;
-    cur.kind = b.dataset.plan;
+    cur.kind = b.dataset.plan; B.mode = null;
     go('main'); changed(); $('plan-vehicle').focus();
   });
   $('plan-day').addEventListener('change', function () { cur.day = $('plan-day').value; changed(); });

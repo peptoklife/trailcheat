@@ -484,6 +484,14 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 .offline-note[hidden], .offline-note button[hidden] { display: none; }
 .offline-note button { min-height: 44px; padding: 0 12px; border: 1px solid #fff; border-radius: 8px; background: transparent; color: #fff; font-weight: 650; cursor: pointer; }
 .embed-idle .offline-note { display: none; }
+/* The front page's window after the first tap: roads and trails on their way, or missing */
+.details-note {
+  position: fixed; z-index: 5; left: 50%; bottom: calc(92px + var(--safe-b)); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px);
+  padding: 9px 14px; border-radius: 10px; background: #22302a; color: #fff; font-size: 15px; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35); pointer-events: none;
+}
+.details-note.warn { background: var(--warn); pointer-events: auto; }
+.details-note button { min-height: 44px; margin-left: 6px; padding: 0 14px; border: 0; border-radius: 8px; background: #fff; color: #22302a; font: inherit; font-weight: 650; }
+.embed-idle .details-note { display: none; }
 /* "Stand here and look around" (js/stand.js) */
 .stand-bar {
   position: fixed; z-index: 5; left: calc(10px + var(--safe-l)); right: calc(10px + var(--safe-r)); bottom: calc(34px + var(--safe-b));
@@ -722,6 +730,8 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
   font-size:15px; line-height:1.25; font-weight:600; color:var(--brand);
   text-align:left; background:transparent; text-decoration:none;
 }
+/* The rule above would hide which one is picked */
+.tools-body .tool-row button[aria-pressed="true"]:not([hidden]), .tools-body .tool-row button.go:not([hidden]) { background: var(--brand); color: #fff; padding: 6px 12px; }
 .tools-body .tool-row button:not([hidden]):hover,.pop .acts button.copy:hover,
 .pop > details summary:hover,.tool-links a:hover,.find-list button:hover { background:#e8efe5; }
 .tools-body .tool-row svg { width:20px; height:20px; flex:none; color:#185344; }

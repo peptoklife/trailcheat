@@ -375,6 +375,53 @@
       if (map.getSource(name)) map.getSource(name).setData(held[name]);
     }, 60);
   }
+  // The front page's window: until it is tapped only the light layers load, over the real base map. The first tap loads the rest,
+  // once: closing the window and opening it again changes nothing. A note says so while they load, and stays if they fail:
+  // roads that are missing must never look like there are none.
+  var LIGHT = ['wilderness', 'sites', 'ski_runs', 'ski_lifts'], asleep = EMBED, note = null, areasLost = false;
+  function wake() {
+    if (!asleep || document.documentElement.classList.contains('embed-idle')) return;
+    asleep = false;
+    note = document.createElement('div');
+    note.className = 'details-note';
+    note.setAttribute('role', 'status');
+    document.querySelector('.map-page').appendChild(note);
+    if (AREAS) fill(); else { tellDetails(); if (ready) loadAreas(); }      // before the style is in, its handler asks
+  }
+  if (EMBED) new MutationObserver(wake).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  function tellDetails() {
+    if (!note) return;
+    var keys = Object.keys(got), box = note;
+    if (!areasLost && (!AREAS || keys.some(function (k) { return got[k] === 'asked'; }) && !keys.some(function (k) { return got[k] === 'failed'; }))) {
+      box.className = 'details-note';
+      if (box.textContent !== 'Loading roads and trails…') box.textContent = 'Loading roads and trails…';
+      return;
+    }
+    var lost = {};
+    keys.forEach(function (k) { var g = got[k] === 'failed' && groupOf(k.split('/')[1]); if (g) lost[g.id] = g.label; });
+    var ids = Object.keys(lost);
+    if (!areasLost && !ids.length) {         // all here: the note goes once they are drawn
+      note = null;
+      setTimeout(function () {
+        var gone = function () { box.remove(); };
+        map.once('idle', gone);
+        setTimeout(gone, 4000);              // slow map pictures must not keep it
+      }, 100);
+      return;
+    }
+    box.className = 'details-note warn';
+    box.textContent = (areasLost || lost.roads || lost.mvum || lost.trails ? 'Some roads or trails' : '"' + lost[ids[0]] + '"') + ' did not load, so the map is missing them. ';
+    var again = document.createElement('button');
+    again.type = 'button';
+    again.textContent = 'Try again';
+    again.addEventListener('click', function () {
+      areasLost = false;
+      ids.forEach(function (id) { failed[id] = false; markFailed(id, false); });
+      keys.forEach(function (k) { if (got[k] === 'failed') delete got[k]; });
+      if (AREAS) fill(); else { tellDetails(); loadAreas(); }
+    });
+    box.appendChild(again);
+  }
   function fill() {
     if (!AREAS) return;
     var c = map.getCenter(), tag = document.querySelector('.bar .area');
@@ -409,6 +456,7 @@
       Object.keys(wanted).forEach(function (name) {
         var key = a.id + '/' + name;
         if (got[key] || a.files.indexOf(name) < 0) return;
+        if (asleep && LIGHT.indexOf(name) < 0) return;
         if (name === 'tax_lots' && map.getZoom() < 11.5) return;   // the biggest file, and drawn only close in
         if (name === 'buildings' && !(window.BCM.view3d && window.BCM.view3d.on())) return;   // not needed on the flat map
         got[key] = 'asked';
@@ -425,10 +473,12 @@
             if (!g || failed[g.id]) return;
             failed[g.id] = true;
             markFailed(g.id, true);
-            showToast('"' + g.label + '" did not load, so the map is missing it. Open Layers, switch it off and on to try again.', true);
-          });
+            if (!note) showToast('"' + g.label + '" did not load, so the map is missing it. Open Layers, switch it off and on to try again.', true);
+          })
+          .then(tellDetails);
       });
     });
+    tellDetails();
   }
   // Ask whether the file changed (a tiny answer when it has not); with no signal, use the copy the phone kept.
   function fresh(url) {
@@ -441,7 +491,7 @@
     fresh('layers/areas.json').then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (d) {
         AREAS = d;
-        if (!find.hidden) { loadNames(); search(); }            // Search was opened first: its list of areas can show now
+        if (!find.hidden) search();                             // Search was opened first: its list of areas can show now
         GROUPS.forEach(function (g) {        // no area has this layer yet: no switch for it
           if (!SOURCES[g.id].length) return;
           var some = SOURCES[g.id].some(function (n) { return d.some(function (a) { return a.files.indexOf(n) >= 0; }); });
@@ -457,7 +507,11 @@
           window.history.replaceState(null, '', window.location.pathname + window.location.search);
         }
       })
-      .catch(function () { areasAsked = false; showToast('The map layers did not load. Check your signal and reload the page.', true); });
+      .catch(function () {
+        areasAsked = false;
+        if (note) { areasLost = true; tellDetails(); return; }
+        showToast('The map layers did not load. Check your signal and reload the page.', true);
+      });
   }
   function label(extra) {
     var out = { 'text-font': FONT, 'text-size': 11, 'symbol-placement': 'line', 'text-offset': [0, 0.9],
@@ -1741,12 +1795,13 @@
   });
 
   // ---- Search: names already on the map, and GPS coordinates -------------------
-  // Everything is looked up on the visitor's device. Nothing typed is sent anywhere, and which files are asked for never
-  // depends on it. Two kinds of lists: layers/names.json, small, with the towns, lakes, summits and other landmarks of every
-  // area, and layers/<area>/places.json with every name, only for the areas nearest the middle of the map ("Look farther out"
-  // fetches the next ones).
+  // Everything is looked up on the visitor's device. Nothing typed is sent anywhere, and it never picks which file is asked for:
+  // the same lists come in the same order for everyone, a little later while a town's whole name stands in the box.
+  // Three kinds: layers/towns.json, small, with every town; layers/names.json, with the lakes, summits and other landmarks of
+  // every area too; and layers/<area>/places.json with every name, only for the areas nearest the middle of the map ("Look
+  // farther out" fetches the next ones). Browsing the list of places and pasted coordinates need none of them.
   var find = $('find'), findBox = $('find-box'), findList = $('find-list'), findNote = $('find-note'), findOpen = $('find-open');
-  var pin = null, landmarks = null, tried = {}, lists = {}, waiting = 0, missed = '';
+  var pin = null, towns = null, landmarks = null, tried = {}, lists = {}, waiting = 0, missed = '';
   var NEAREST = 9, FARTHER = 12;
   var RANK = { 'Town or place': 0, 'Wilderness': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
   var HELP = 'Search by name, road number or GPS.';
@@ -1775,11 +1830,45 @@
   }
   function inArea(c) { return c.lng >= AREA[0][0] && c.lng <= AREA[1][0] && c.lat >= AREA[0][1] && c.lat <= AREA[1][1]; }
 
+  // The lists of this opening of Search. 0: none asked for yet, 1: the towns are on their way, 2: a short wait for the typing to
+  // stop, 3: the rest is on its way, 4: all here (or did not come). eager: the rest is very slow, so show what is here meanwhile.
+  var step = 0, hold = 0, eager = false, farOut = false;
+  function busy() { return waiting > 0 || step > 0 && step < 4; }
+  function wantNames(exact) {
+    if (!AREAS || find.hidden) return;
+    if (!step) {
+      if (landmarks && !waiting && nearest().every(function (a) { return Array.isArray(lists[a.id]); })) { step = 4; return; }
+      step = towns || landmarks ? 2 : 1;
+      if (step === 1) {
+        hold = setTimeout(theRest, 4000);    // the towns are slow: do not wait for them
+        fresh('layers/towns.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).catch(function () { return null; }).then(function (d) {
+          towns = d;
+          if (step === 1) step = 2;
+          if (!find.hidden && findBox.value.trim()) search(true);
+        });
+      }
+    }
+    if (step !== 2) return;
+    clearTimeout(hold);
+    hold = setTimeout(theRest, !towns ? 0 : exact ? 3000 : 500);       // a town found by its whole name is mostly all that was wanted
+  }
+  function theRest() {
+    if (find.hidden || step > 2) return;
+    step = 3;
+    eager = false;
+    loadNames();
+    if (!waiting) { step = 4; search(true); return; }
+    setTimeout(function () { if (step === 3 && !find.hidden) { eager = true; search(true); } }, 10000);
+  }
+  function nearest() {
+    var c = map.getCenter();
+    return AREAS.filter(function (a) { return a.files.indexOf('places') >= 0; })
+      .sort(function (a, b) { return away(a, c) - away(b, c); }).slice(0, NEAREST);
+  }
   function loadNames(farther) {
     if (!AREAS) return;
-    var c = map.getCenter(), all = AREAS.filter(function (a) { return a.files.indexOf('places') >= 0; })
-      .sort(function (a, b) { return away(a, c) - away(b, c); });
-    if (!farther) all = all.slice(0, NEAREST);
+    var c = map.getCenter(), all = farther ? AREAS.filter(function (a) { return a.files.indexOf('places') >= 0; })
+      .sort(function (a, b) { return away(a, c) - away(b, c); }) : nearest();
     all = all.filter(function (a) { return !lists[a.id]; });
     if (farther) all = all.filter(function (a) { return !tried[a.id]; }).concat(all.filter(function (a) { return tried[a.id]; })).slice(0, FARTHER);
     missed = '';
@@ -1788,8 +1877,12 @@
       fresh(url).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(keep).then(done, function () { keep(null); done(); });
     }
     function done() {
-      if (--waiting || find.hidden) return;
-      if (findBox.value.trim()) search();
+      if (--waiting) { if (step === 3 && eager && !find.hidden) search(true); return; }
+      if (step === 3) step = 4;
+      var late = !farOut;                    // "Look farther out" was pressed for better rows: those may come first
+      farOut = false;
+      if (find.hidden) return;
+      if (findBox.value.trim()) search(late);
       else if (missed) findNote.textContent = missed;          // the list of places stays as the visitor left it
     }
     if (!landmarks) {
@@ -1807,11 +1900,44 @@
       });
     });
   }
-  function matches(text) {
+  // "Granite, Oregon", "Granite OR" or "Granite Oregon": the name, and the state it ends with. ends: whole words of a state, not the start of one
+  function placeQuery(text) {
+    var words = text.toLowerCase().split(/[,\s]+/).filter(Boolean), out = { name: words.join(' '), place: '', states: [], ends: false };
+    Object.keys(stateNames).forEach(function (code) {
+      [code, stateNames[code]].forEach(function (full, i) {
+        var end = full.toLowerCase().split(' '), n = end.length;
+        if (words.length <= n) return;
+        var typed = words.slice(-n).join(' '), whole = typed === end.join(' ');
+        if (!whole && !(i && n === 1 && typed.length >= 3 && end[0].indexOf(typed) === 0)) return;
+        out.states.push(code);
+        out.ends = out.ends || whole;
+        out.place = words.slice(0, -n).join(' ');
+      });
+    });
+    return out;
+  }
+  // sure: only the rows at the top that no list still on its way can come before: towns by their whole name, or else by its start
+  function placesFor(text, sure) {
+    var q = placeQuery(text);
+    // "Iron Ore" is a name before it is the start of Oregon
+    var stateFirst = q.states.length && (q.ends || text.indexOf(',') >= 0);
+    if (sure) {
+      var top = stateFirst ? matches(q.place, q.states) : matches(q.name || text), best = top.length ? top[0].s : -1;
+      return best === 0 || best === 10 ? top.filter(function (o) { return o.s === best; }) : [];
+    }
+    if (!q.states.length) return matches(q.name || text);
+    var there = matches(q.place, q.states), any = matches(q.name), seen = {};
+    return (stateFirst ? there.concat(any) : any.concat(there)).filter(function (o) {
+      var k = o.a.id + '/' + o.p.join('/');
+      return seen[k] ? false : seen[k] = true;
+    }).slice(0, 40);
+  }
+  function matches(text, states) {
     var words = text.toLowerCase().split(/\s+/).filter(Boolean), out = [], q = words.join(' '), c = map.getCenter(), k = Math.cos(c.lat * Math.PI / 180);
     if (!AREAS || !words.length) return out;
     AREAS.forEach(function (a) {
-      var rows = Array.isArray(lists[a.id]) ? lists[a.id] : (landmarks || {})[a.id] || [];
+      if (states && !(a.states || []).some(function (code) { return states.indexOf(code) >= 0; })) return;
+      var rows = Array.isArray(lists[a.id]) ? lists[a.id] : (landmarks || {})[a.id] || (towns || {})[a.id] || [];
       for (var i = 0; i < rows.length; i++) {
         var p = rows[i], name = p[0].toLowerCase(), hay = name + ' ' + p[1].toLowerCase(), ok = true;
         for (var w = 0; w < words.length && ok; w++) ok = hay.indexOf(words[w]) >= 0;
@@ -1949,30 +2075,64 @@
     var row = findList.querySelector('[data-group="' + code + '"]');
     if (row) row.focus();
   });
-  function search() {
+  // late: lists came in for the same text. Rows already on the screen stay where they are, and the new ones go under them.
+  var drawn = { text: '', rows: [] };
+  function onScreenRows() {
+    var end = findList.getBoundingClientRect().bottom, n = 0;
+    while (n < drawn.rows.length && findList.children[n] && findList.children[n].getBoundingClientRect().top < end) n++;
+    return drawn.rows.slice(0, n);
+  }
+  function search(late) {
     var text = findBox.value.trim();
-    findList.textContent = '';
-    browseHead.hidden = true;
     if (!text) {
+      if (late === true) return;
+      clearTimeout(hold);
+      if (step < 3) step = 0;
+      drawn = { text: '', rows: [] };
+      findList.textContent = '';
       findNote.textContent = AREAS && AREAS.length ? 'Search by name, road number or GPS.' : HELP;
       browse();
       return;
     }
-    var c = readCoords(text), n = 0;
-    if (c && inArea(c)) {
-      entry(c.lat.toFixed(6) + ', ' + c.lng.toFixed(6), 'GPS coordinates: go there', function () { goCoords(c); });
-      n++;
-    }
+    browseHead.hidden = true;
+    late = late === true && drawn.text === text;
+    var c = readCoords(text), rows = [], gps = c && inArea(c);
+    if (gps) rows.push({ title: c.lat.toFixed(6) + ', ' + c.lng.toFixed(6), sub: 'GPS coordinates: go there', act: function () { goCoords(c); } });
     SKI.forEach(function (s) {
-      var hay = (s.name + ' ski area resort lift skiing').toLowerCase();
-      if (text.toLowerCase().split(/\s+/).every(function (t) { return hay.indexOf(t) >= 0; })) { skiEntry(s); n++; }
+      var hay = (s.name + ' ski area resort lift skiing, ' + (stateNames[s.state] || '') + ' ' + s.state).toLowerCase();
+      if (text.toLowerCase().split(/[,\s]+/).every(function (t) { return hay.indexOf(t) >= 0; })) rows.push({ title: s.name + ' ski area', sub: skiWords(s), act: function () { goSki(s); } });
     });
-    var found = matches(text);
-    found.forEach(function (o) { entry(o.p[0], o.p[1] + ' (' + o.a.name.split(/,| \(/)[0] + ')', function () { go(o.p); }); });
-    n += found.length;
+    if (!gps) {
+      var town = placesFor(text, true)[0];
+      wantNames(!!town && town.s === 0);
+    }
+    var loading = !gps && (busy() || !AREAS), found = placesFor(text, loading && !eager && step < 4);
+    if (late) {
+      var first = onScreenRows().filter(function (r) { return r.o; }).map(function (r) {
+        for (var i = 0; i < found.length; i++) {
+          var o = found[i];
+          if (o.a === r.o.a && o.p[0] === r.o.p[0] && o.p[1] === r.o.p[1] && Math.abs(o.p[2] - r.o.p[2]) + Math.abs(o.p[3] - r.o.p[3]) < 2e-4) return found.splice(i, 1)[0];
+        }
+        return r.o;
+      });
+      found = first.concat(found).slice(0, Math.max(40, first.length + 20));      // room for better ones that came later
+    }
+    found.forEach(function (o) {              // which side of a border a name is on is not in the lists: then both states are given
+      var area = o.a.name.split(/,| \(/)[0], codes = o.a.states || [];
+      rows.push({ o: o, title: o.p[0] + (codes.length === 1 ? ', ' + (stateNames[codes[0]] || codes[0]) : ''),
+        sub: o.p[1] + (area === o.p[0] ? '' : ', ' + area + ' area') + (codes.length > 1 ? ' (' + codes.join(' or ') + ')' : ''), act: function () { go(o.p); } });
+    });
+    // Rows that stay are not made again: a finger already down on one still opens it.
+    var same = 0, n = rows.length;
+    while (late && same < n && drawn.rows[same] && drawn.rows[same].title === rows[same].title && drawn.rows[same].sub === rows[same].sub) same++;
+    while (findList.children.length > same) findList.lastChild.remove();
+    rows.slice(same).forEach(function (r) { entry(r.title, r.sub, r.act); });
+    if (!late) findList.scrollTop = 0;
+    drawn = { text: text, rows: rows };
     var known = AREAS ? AREAS.filter(function (a) { return Array.isArray(lists[a.id]); }).length : 0, rest = AREAS && known < AREAS.length;
-    if (!c && rest && !waiting) {
+    if (!c && rest && !loading) {
       var farther = entry('Look farther out', 'Search more areas for roads, trails and creeks. ' + known + ' of ' + AREAS.length + ' areas loaded.', function () {
+        farOut = true;
         loadNames(true);
         search();
         $('find-close').focus();            // the button just pressed is gone; not the box, or a phone's keyboard comes up
@@ -1980,9 +2140,10 @@
       farther.className = 'find-farther';
       farther.dataset.icon = 'search';
     }
-    findNote.textContent = n ? n + (n === 1 ? ' result' : n >= 40 ? ' results or more: keep typing to narrow it' : ' results')
+    findNote.textContent = n && loading ? n + ' so far. Loading more names…'
+      : n ? n + (n === 1 ? ' result' : n >= 40 ? ' results or more: keep typing to narrow it' : ' results')
+      : loading ? 'Loading the lists of names…'
       : c ? 'Those coordinates are outside this map.'
-      : waiting || !AREAS ? 'Loading the lists of names…'
       : missed ? missed
       : rest ? 'Nothing by that name in the areas looked through so far. Try part of the name, or look farther out.'
       : 'Nothing by that name on this map. Try part of the name, or a road number.';
@@ -1992,8 +2153,10 @@
     find.hidden = !on;
     $('area-open').setAttribute('aria-expanded', String(on));
     findOpen.setAttribute('aria-expanded', String(on));
+    clearTimeout(hold);
+    step = 0;                                 // each opening asks again for what did not come, and for the areas now nearest
     if (!on) return;
-    if (AREAS) loadNames(); else if (ready) loadAreas();
+    if (!AREAS && ready) loadAreas();
     search();
     if (listFirst) {                          // the list, not a phone's keyboard over it
       var first = findList.querySelector('button');
@@ -2006,7 +2169,7 @@
   findOpen.addEventListener('click', function () { showFind(find.hidden); });
   $('area-open').addEventListener('click', function () { findBox.value = ''; showFind(find.hidden, true); });
   $('find-close').addEventListener('click', function () { showFind(false); findOpen.focus(); });
-  findBox.addEventListener('input', search);
+  findBox.addEventListener('input', function () { search(); });
   findBox.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter' || e.isComposing || !findBox.value.trim()) return;
     var first = findList.querySelector('button:not(.find-farther)');

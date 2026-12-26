@@ -20,10 +20,10 @@
   var REACH = { 9: 80, 10: 56, 11: 28, 12: 12 };
   var AT_ONCE = 4, GAP = 40;         // 4 requests at a time, and never more than 25 a second
   var TRIES = 4, GIVE_UP = 25;       // tries for one file; failures in a row before stopping altogether
-  // Measured 25 Dec 2026, in KB a picture, and MB of layer files an area. Only used for the estimate.
-  var KB = { topo: 18, sat: 25, dem: 125 };
-  var LAYER_MB = { granite: 15, winom: 1, eaglecap: 29, weiser: 8, cascade: 10, lowman: 8, homedale: 7, boise: 13, atlanta: 7,
-    silvercity: 6, murphy: 7, bruneau: 6 };
+  // Measured 26 Dec 2026 on two saves, in KB a picture: zoom 7 to 13, 14 and 15, 16. Only used for the estimate.
+  var KB = { topo: [26, 19, 12], sat: [21, 27, 29], dem: [103] };
+  // MB of one layer file, and of the site's own files, for when layers/sizes.json does not say. On the high side on purpose.
+  var GUESS = { names: 5.5, towns: 0.6, roads_added: 8, tax_lots: 5, creeks: 3, other: 0.4 }, SITE_MB = 2.5;
 
   var ROOT = new URL('.', window.location.href).href;
   var OURS = { 'X-BCM-Save': '1' };  // tells sw.js to stay out of the way; only ever sent to this site
@@ -73,9 +73,9 @@
   var AREAS = null;
   async function areas() {
     if (!AREAS) {
-      var r = await fetch('layers/areas.json');
+      var r = await timed('layers/areas.json', 20000);
       if (!r.ok) throw new Error('areas');
-      AREAS = await r.json();
+      AREAS = JSON.parse(await r.body.text());
     }
     return AREAS;
   }
@@ -83,11 +83,11 @@
     function hit(a) { return a.box[0] < box[2] && a.box[2] > box[0] && a.box[1] < box[3] && a.box[3] > box[1]; }
     return all.filter(function (a) { return hit(a) || all.some(function (o) { return o.beside === a.id && hit(o); }); });
   }
-  var NAMES = 'layers/names.json';
+  var NAMES = 'layers/names.json', TOWNS = 'layers/towns.json', WEIGHTS = 'layers/sizes.json';
   function layerFiles(all, recs) {
     var out = ['layers/areas.json'];
     // Search: the landmarks of every area, and every name within about 35 miles (also the summits named in the standing view)
-    out.push(NAMES);
+    out.push(NAMES, TOWNS, WEIGHTS);
     all.filter(function (a) {
       return recs.some(function (r) { return a.box[0] < r.box[2] + 0.75 && a.box[2] > r.box[0] - 0.75 && a.box[1] < r.box[3] + 0.51 && a.box[3] > r.box[1] - 0.51; });
     }).forEach(function (a) { out.push('layers/' + a.id + '/places.json'); });
@@ -95,6 +95,28 @@
       a.files.forEach(function (f) { if (f !== 'places') out.push('layers/' + a.id + '/' + f + '.json'); });
     });
     return out;
+  }
+  // What each file takes once it is stored (tools/build_sizes.py), and what is stored already. Read when the card opens.
+  // Never from Content-Length: that is the size sent, and the files are sent packed and stored unpacked.
+  var weights = null, held = {}, siteHeld = false;
+  async function readWeights() {
+    try {
+      var r = await timed(ROOT + WEIGHTS, 8000, { cache: 'no-cache' }), d = r.ok && JSON.parse(await r.body.text());
+      if (d && d.v === 1 && d.site > 0 && d.files && Array.isArray(d.kinds) && d.areas) { weights = d; weights.files.sizes = r.body.size; }
+    } catch (e) { /* the estimate is then a cautious guess, and says so */ }
+  }
+  async function readHeld() {
+    var have = {}, whole = false, names = await caches.keys();
+    if (names.indexOf('bcm-layers') >= 0) (await (await caches.open('bcm-layers')).keys()).forEach(function (k) { have[k.url] = true; });
+    for (var i = 0; i < names.length; i++) {
+      if (names[i].indexOf('bcm-site-') === 0 && await (await caches.open(names[i])).match(ROOT + 'copy-is-whole')) whole = true;
+    }
+    held = have; siteHeld = whole;
+  }
+  function weightOf(file) {                 // bytes, or null when the list does not say
+    var p = file.slice(7, -5).split('/');
+    var n = !weights ? null : p.length < 2 ? weights.files[p[0]] : (weights.areas[p[0]] || [])[weights.kinds.indexOf(p[1])];
+    return n > 0 ? n : null;
   }
 
   // ---- Fetching, gently
@@ -204,7 +226,7 @@
       job.all = files.length;
       await each(files, async function (f) {
         var r = await get(ROOT + f, job, true);
-        if (r) { await put(lc, ROOT + f, r); job.done++; draw(); } else if (f !== NAMES) lost++;
+        if (r) { await put(lc, ROOT + f, r); job.done++; draw(); } else if (f !== NAMES && f !== TOWNS && f !== WEIGHTS) lost++;
       });
       if (!layersAt) layersAt = Date.now();
       rec.layersLost = lost;
@@ -310,18 +332,26 @@
   var card = el('section', '', 'tools offline-card', document.body);
   card.setAttribute('aria-label', 'Save this area for offline');
   card.hidden = true;
-  var view = '', miles = 6, bases = ['topo', 'sat'], center = null, room = null;
+  var view = '', miles = 6, bases = ['topo', 'sat'], center = null, room = null, weighed = false;
   var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   var HOME = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
 
   function mb(bytes) { var m = bytes / 1e6; return (m < 10 ? Math.max(0.1, m).toFixed(1) : String(Math.round(m))) + ' MB'; }
   function kinds(b) { return b.length > 1 ? 'topo and satellite' : b[0] === 'sat' ? 'satellite' : 'topo'; }
+  // bytes: what this save adds. room: what must be free for it, which is more once something is saved, because a new copy of the
+  // site is made whole before the old one goes. Pictures count in full even where another saved area has them: each area keeps its own.
   function estimate() {
-    var box = boxOf(center, miles), all = pictures(box, bases), kb = 0;
-    all.forEach(function (p) { kb += KB[p.kind]; });
-    var near = AREAS ? areasIn(AREAS, box) : [], layers = 0;
-    near.forEach(function (a) { layers += LAYER_MB[a.id] || 10; });
-    return { box: box, count: all.length, bytes: kb * 1000 + (layers + 4) * 1e6, near: near };
+    var box = boxOf(center, miles), all = pictures(box, bases), bytes = 0, grow = 0, sure = !!weights;
+    all.forEach(function (p) { bytes += KB[p.kind][p.z < 14 ? 0 : p.z < 16 ? 1 : 2] * 1000; });
+    var near = AREAS ? areasIn(AREAS, box) : [], site = weights ? weights.site : SITE_MB * 1e6;
+    if (AREAS) layerFiles(AREAS, [{ box: box, layers: near.map(function (a) { return a.id; }) }]).forEach(function (f) {
+      var n = weightOf(f);
+      if (held[ROOT + f]) { grow += (n || 0) * 0.25; return; }  // already here for another area, but a newer copy can be bigger
+      if (n === null) { sure = false; n = (GUESS[f.slice(7, -5).split('/').pop()] || GUESS.other) * 1e6; }
+      bytes += n;
+    });
+    if (!siteHeld) bytes += site;
+    return { box: box, count: all.length, bytes: bytes, room: bytes + grow + (siteHeld ? site : 0), near: near, sure: sure };
   }
   function minutes(s) { return s < 50 ? 'under a minute' : s < 90 ? 'about a minute' : 'about ' + Math.round(s / 60) + ' minutes'; }
 
@@ -329,10 +359,20 @@
     $('tools-close').click();
     if (!CAN) { B.toast('This browser cannot save the map. A private window cannot either. The Downloads page has maps that work offline.', true); return; }
     if (job) { show('saving'); return; }
+    await pick();
+  }
+  async function readRoom() { try { room = await navigator.storage.estimate(); } catch (e) { room = null; } }
+  async function pick() {
+    weighed = false;
     show('choose');
-    try { await areas(); } catch (e) { /* save() says so if it still fails */ }
-    try { room = await navigator.storage.estimate(); } catch (e) { room = null; }
-    if (view === 'choose') show('choose');
+    await Promise.all([
+      areas().catch(function () { /* start() says so */ }),
+      weights ? null : readWeights(),
+      readHeld().catch(function () { held = {}; siteHeld = false; }),
+      readRoom()
+    ]);
+    weighed = true;
+    size();
   }
   function close() {
     card.hidden = true; view = '';
@@ -373,7 +413,7 @@
         'Safari can delete saved maps after 7 days of use without opening this site, and the two do not share what they saved.', 'offline-warn', body);
     }
     row = el('div', '', 'tool-row', body);
-    btn('Save', start, row).className = 'go';
+    var go = btn('Save', start, row); go.className = 'go'; go.id = 'offline-go';
     if (list.length) btn('Saved areas (' + list.length + ')', function () { show('list'); }, row);
     var more = el('details', '', 'offline-more', body);
     el('summary', 'Good to know', '', more);
@@ -387,17 +427,21 @@
   function size() {
     var n = $('offline-size');
     if (!n || view !== 'choose') return;
+    $('offline-go').disabled = !weighed;
+    if (!weighed) { n.textContent = 'Working out the size…'; return; }
     var e = estimate();
     n.textContent = 'About ' + mb(e.bytes) + ', ' + minutes(Math.max(e.count / 20, e.bytes / 1.5e6)) + ' on good Wi-Fi (' + e.count.toLocaleString('en-US') + ' pictures).' +
+      (AREAS && !e.sure ? ' This is a rough guess on the high side: the list of file sizes did not load.' : '') +
       (AREAS && !e.near.length ? ' There are no roads or trails on this map here, only the base map.' : '');
   }
   function start() {
+    if (!weighed) return;                   // a moment after opening: the size is not known yet
     var e = estimate();
     if (navigator.onLine === false) { B.toast('Saving needs signal. Try again on Wi-Fi.', true); return; }
     if (!AREAS) { B.toast('The list of layers did not load. Check your signal, close this and open it again.', true); return; }
     if (list.length >= MOST_AREAS) { B.toast(MOST_AREAS + ' areas is the most this map keeps. Delete one first.', true); return; }
     if (e.count > MOST_PICTURES) { B.toast('That area is too big. Choose a smaller one.', true); return; }
-    if (room && room.quota && room.quota - (room.usage || 0) < e.bytes * 1.2) {
+    if (room && room.quota && room.quota - (room.usage || 0) < e.room * 1.2) {
       B.toast('This browser has room for about ' + mb(Math.max(0, room.quota - (room.usage || 0))) + ' more. Choose a smaller area or free some space.', true);
       return;
     }
@@ -453,7 +497,7 @@
         remove(rec).catch(function () { B.toast('That did not delete. Try again.', true); }).then(function () { if (view === 'list') show('list'); note(); });
       }, row);
     });
-    btn('Save another area', function () { center = null; show('choose'); }, el('div', '', 'tool-row', body)).disabled = !!job;
+    btn('Save another area', function () { center = null; pick(); }, el('div', '', 'tool-row', body)).disabled = !!job;
   }
 
   // ---- The box on the map
