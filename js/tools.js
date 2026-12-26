@@ -38,6 +38,7 @@
         B.setGroup(g.id, on);
         if (on) B.layers.all(g.id);          // a set shows the whole layer, whatever part of it was switched off
       });
+      B.mode = k === 'hiker' ? 'foot' : null;      // js/plan.js: a new trip starts on foot
       B.toast('Layers set for: ' + b.textContent + '. Change any of them under Layers.');
       show(false);
     });

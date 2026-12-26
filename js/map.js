@@ -1807,10 +1807,37 @@
       });
     });
   }
-  function matches(text) {
+  // "Granite, Oregon", "Granite OR" or "Granite Oregon": the name, and the state it ends with. ends: whole words of a state, not the start of one
+  function placeQuery(text) {
+    var words = text.toLowerCase().split(/[,\s]+/).filter(Boolean), out = { name: words.join(' '), place: '', states: [], ends: false };
+    Object.keys(stateNames).forEach(function (code) {
+      [code, stateNames[code]].forEach(function (full, i) {
+        var end = full.toLowerCase().split(' '), n = end.length;
+        if (words.length <= n) return;
+        var typed = words.slice(-n).join(' '), whole = typed === end.join(' ');
+        if (!whole && !(i && n === 1 && typed.length >= 3 && end[0].indexOf(typed) === 0)) return;
+        out.states.push(code);
+        out.ends = out.ends || whole;
+        out.place = words.slice(0, -n).join(' ');
+      });
+    });
+    return out;
+  }
+  function placesFor(text) {
+    var q = placeQuery(text);
+    if (!q.states.length) return matches(q.name || text);
+    var there = matches(q.place, q.states), any = matches(q.name), seen = {};
+    // "Iron Ore" is a name before it is the start of Oregon
+    return (q.ends || text.indexOf(',') >= 0 ? there.concat(any) : any.concat(there)).filter(function (o) {
+      var k = o.a.id + '/' + o.p.join('/');
+      return seen[k] ? false : seen[k] = true;
+    }).slice(0, 40);
+  }
+  function matches(text, states) {
     var words = text.toLowerCase().split(/\s+/).filter(Boolean), out = [], q = words.join(' '), c = map.getCenter(), k = Math.cos(c.lat * Math.PI / 180);
     if (!AREAS || !words.length) return out;
     AREAS.forEach(function (a) {
+      if (states && !(a.states || []).some(function (code) { return states.indexOf(code) >= 0; })) return;
       var rows = Array.isArray(lists[a.id]) ? lists[a.id] : (landmarks || {})[a.id] || [];
       for (var i = 0; i < rows.length; i++) {
         var p = rows[i], name = p[0].toLowerCase(), hay = name + ' ' + p[1].toLowerCase(), ok = true;
@@ -1964,11 +1991,16 @@
       n++;
     }
     SKI.forEach(function (s) {
-      var hay = (s.name + ' ski area resort lift skiing').toLowerCase();
-      if (text.toLowerCase().split(/\s+/).every(function (t) { return hay.indexOf(t) >= 0; })) { skiEntry(s); n++; }
+      var hay = (s.name + ' ski area resort lift skiing, ' + (stateNames[s.state] || '') + ' ' + s.state).toLowerCase();
+      if (text.toLowerCase().split(/[,\s]+/).every(function (t) { return hay.indexOf(t) >= 0; })) { skiEntry(s); n++; }
     });
-    var found = matches(text);
-    found.forEach(function (o) { entry(o.p[0], o.p[1] + ' (' + o.a.name.split(/,| \(/)[0] + ')', function () { go(o.p); }); });
+    var found = placesFor(text);
+    findList.scrollTop = 0;
+    found.forEach(function (o) {              // which side of a border a name is on is not in the lists: then both states are given
+      var area = o.a.name.split(/,| \(/)[0], codes = o.a.states || [];
+      entry(o.p[0] + (codes.length === 1 ? ', ' + (stateNames[codes[0]] || codes[0]) : ''),
+        o.p[1] + (area === o.p[0] ? '' : ', ' + area + ' area') + (codes.length > 1 ? ' (' + codes.join(' or ') + ')' : ''), function () { go(o.p); });
+    });
     n += found.length;
     var known = AREAS ? AREAS.filter(function (a) { return Array.isArray(lists[a.id]); }).length : 0, rest = AREAS && known < AREAS.length;
     if (!c && rest && !waiting) {

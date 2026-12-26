@@ -145,7 +145,7 @@
   pick.addEventListener('click', function (e) {
     var b = e.target.closest('[data-ride]');
     if (!b) return;
-    kind = b.getAttribute('data-ride');
+    kind = b.getAttribute('data-ride');      B.mode = null;      // js/plan.js: a vehicle picked after the Hiking set counts
     try { apply(); folded(true); $('ride-change').focus(); } catch (err) { stop(); B.toast('The map is still loading. Try again in a moment.', true); }
   });
   day.addEventListener('change', apply);
