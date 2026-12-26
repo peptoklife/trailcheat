@@ -1,4 +1,4 @@
-"""What Utah and Wyoming (utah.py, wyoming.py) share: BLM's national routes and recreation points, and small helpers.
+"""What Utah, Wyoming and Colorado (utah.py, wyoming.py, colorado.py) share: BLM's national routes and recreation points, and small helpers.
 
 - Routes: BLM's national Ground Transportation layers, the ones montana.py reads. Terms: "as is", not a legal record, cite
   BLM and say what was changed (here: lines thinned, limits put into the site's own words). They hold the routes BLM lists
@@ -40,6 +40,9 @@ def closed_outside(a, b, c, d):
 def limits(p):
     """BLM's record of one route -> (closed to the public's motor vehicles, kind of motor trail, note)."""
     text = " ".join((p.get("OHV_DSGNTN_LIM_EXPLAIN") or "").split())
+    if p.get("ADMIN_ST") == "CO":
+        import colorado
+        text = colorado.words(text)
     kind, allow = p.get("OHV_ROUTE_DSGNTN_LIM") or "", p.get("PLAN_ALLOW_MODE_TRNSPRT") or ""
     if (p.get("PLAN_OHV_ROUTE_DSGNTN") or "").upper() == "CLOSED" or NOT_PUBLIC.search(text) or \
             re.match("authorized|admin", p.get("PLAN_ACCESS_RSTRCT") or "", re.I):

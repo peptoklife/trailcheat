@@ -88,6 +88,9 @@ def main():
     if areas.UTAH:
         import utah
         utah.access(add)
+    if areas.COLORADO:
+        import colorado
+        colorado.access(add)
     if areas.WASHINGTON:
         import washington
         washington.access(add)

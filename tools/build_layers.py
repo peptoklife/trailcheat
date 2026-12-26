@@ -390,7 +390,7 @@ def main():
                 continue
             g = nearby(ft["geometry"], name)
             county = str((ft.get("properties") or {}).get("county"))
-            g = geom(g, name == "tax_lots" and ("big" if county.startswith(("washington", "utah")) else True), ft.get("moved")) if g else None
+            g = geom(g, name == "tax_lots" and ("big" if county.startswith(("washington", "utah", "colorado")) else True), ft.get("moved")) if g else None
             g = sound(in_parts(g) if name == "tax_lots" else g) if g else None
             if not g:
                 continue
@@ -414,6 +414,11 @@ def main():
                       separators=(",", ":"))
         print(f"{name}: {len(feats)} features, {os.path.getsize(path) / 1e6:.2f} MB")
     places()
+    path = os.path.join(ROOT, "layers", "areas.json")
+    listed = {}                             # a copy of the site with only some areas on disk must not drop the others from the list
+    if os.path.exists(path):
+        with open(path) as f:
+            listed = {a["id"]: a for a in json.load(f)}
     index = []                              # what the site may load, and where each area is
     for a, d in areas.AREAS.items():
         folder = os.path.join(ROOT, "layers", a)
@@ -422,7 +427,8 @@ def main():
                           "states": list(d.get("shown_as") or d.get("states", ("OR",))),      # the state it is mostly in comes first
                           **({"beside": d["beside"]} if d.get("beside") else {}),
                           "files": sorted(n[:-5] for n in os.listdir(folder) if n.endswith(".json"))})
-    path = os.path.join(ROOT, "layers", "areas.json")
+        elif a in listed:
+            index.append(listed[a])
     with open(f"{path}.{os.getpid()}", "w") as f:       # swapped in whole: another area may be built at the same time
         json.dump(index, f, separators=(",", ":"))
     os.replace(f.name, path)
