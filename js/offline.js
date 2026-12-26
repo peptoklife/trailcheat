@@ -87,7 +87,7 @@
   function layerFiles(all, recs) {
     var out = ['layers/areas.json'];
     // Search: the landmarks of every area, and every name within about 35 miles (also the summits named in the standing view)
-    out.push(NAMES);
+    out.push(NAMES, 'layers/towns.json');
     all.filter(function (a) {
       return recs.some(function (r) { return a.box[0] < r.box[2] + 0.75 && a.box[2] > r.box[0] - 0.75 && a.box[1] < r.box[3] + 0.51 && a.box[3] > r.box[1] - 0.51; });
     }).forEach(function (a) { out.push('layers/' + a.id + '/places.json'); });
