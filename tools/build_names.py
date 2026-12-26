@@ -22,7 +22,7 @@ def main():
         path = os.path.join(areas.ROOT, "layers", a, "places.json")
         if not os.path.exists(path):
             if a in stored:                             # only in the storage, not on this computer: keep what the list had
-                out[a] = old.get(a) or []
+                out[a] = [r for r in old.get(a) or [] if tuple(r) not in seen]
                 seen.update(map(tuple, out[a]))
             continue
         rows = []
