@@ -229,6 +229,16 @@ def wilderness(found):
 
 
 # ---- Parcels
+def mostly_public(ring, on_public):
+    """The counties do not say who owns a parcel. A large one can be partly public: call it private only when little of it is (under about 30 percent)."""
+    from shapely.geometry import Point, Polygon
+    g = Polygon(ring).buffer(0)
+    x0, y0, x1, y1 = g.bounds
+    spots = [(x0 + (x1 - x0) * (i + 0.5) / 7, y0 + (y1 - y0) * (j + 0.5) / 7) for i in range(7) for j in range(7)]
+    spots = [q for q in spots if g.contains(Point(q))] or [g.representative_point().coords[0]]
+    return sum(bool(on_public(q)) for q in spots) > 0.3 * len(spots)
+
+
 def lots(have, on_public, added):
     import fetch_lots
     for county, (service, where) in PARCELS.items():
@@ -243,7 +253,7 @@ def lots(have, on_public, added):
             if key not in have:
                 big = max(rings, key=len)
                 added[key] = {"type": "Feature", "properties": {"lot": key[2], "map": "", "county": key[0],
-                                                                "private": not on_public(fetch_lots.middle([tuple(p) for p in big]))},
+                                                                "private": not mostly_public(big, on_public)},
                               "geometry": {"type": "Polygon", "coordinates": rings}}
         print(f"california, {county}: {count} parcels of 10 acres or more in the area")
 
