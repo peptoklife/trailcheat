@@ -1271,7 +1271,14 @@
     { id: 'heavenly', name: 'Heavenly', state: 'CA', acres: 4800, at: 'ski/heavenly/', box: [-119.94433, 38.91215, -119.87959, 38.96728],
       snotel: '518:CA:SNTL', zone: -8, station: 'Heavenly Valley, 8,540 ft', report: 'https://www.skiheavenly.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' },
     { id: 'deer-valley', name: 'Deer Valley', state: 'UT', acres: 4500, at: 'ski/deer-valley/', box: [-111.52903, 40.58702, -111.43730, 40.64300],
-      snotel: '814:UT:SNTL', zone: -8, station: 'Thaynes Canyon, 9,260 ft, 3 miles west', report: 'https://www.deervalley.com/explore-the-mountain/mountain-report' }];
+      snotel: '814:UT:SNTL', zone: -8, station: 'Thaynes Canyon, 9,260 ft, 3 miles west', report: 'https://www.deervalley.com/explore-the-mountain/mountain-report' },
+    { id: 'mt-bachelor', name: 'Mt. Bachelor', state: 'OR', acres: 4323, at: 'ski/mt-bachelor/', box: [-121.71938, 43.96394, -121.64826, 44.00447], report: 'https://www.mtbachelor.com/the-mountain/lift-trail-report/' },
+    { id: 'mammoth-mountain', name: 'Mammoth Mountain', state: 'CA', acres: 3500, at: 'ski/mammoth-mountain/', box: [-119.05719, 37.62320, -118.98378, 37.65503], report: 'https://www.mammothmountain.com/on-the-mountain/mountain-report' },
+    { id: 'northstar', name: 'Northstar California', state: 'CA', acres: 3170, at: 'ski/northstar/', box: [-120.15835, 39.23604, -120.11594, 39.28156], report: 'https://www.northstarcalifornia.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' },
+    { id: 'whitefish-mountain', name: 'Whitefish Mountain', state: 'MT', acres: 3000, at: 'ski/whitefish-mountain/', box: [-114.36979, 48.47747, -114.31882, 48.51990], report: 'https://skiwhitefish.com/snowreport/' },
+    { id: 'snowbasin', name: 'Snowbasin', state: 'UT', acres: 3000, at: 'ski/snowbasin/', box: [-111.88619, 41.18147, -111.83946, 41.22209], report: 'https://www.snowbasin.com/the-mountain/mountain-report/' },
+    { id: 'schweitzer', name: 'Schweitzer', state: 'ID', acres: 2900, at: 'ski/schweitzer/', box: [-116.64652, 48.35685, -116.59519, 48.39915],
+      snotel: '738:ID:SNTL', zone: -8, station: 'Schweitzer Basin, 6,090 ft', report: 'https://www.schweitzer.com/mountain-info/mountain-report' }];
   var SHEETS = [
     { name: 'Granite 3 x 3 miles, satellite (1 ft detail)', file: 'Granite_3x3_Satellite.pdf', mb: 94, set: 'maps-v4', box: [-118.4475, 44.7876, -118.3875, 44.8318] },
     { name: 'Granite 6 x 6 miles, satellite (2 ft detail)', file: 'Granite_6x6_Satellite.pdf', mb: 115, set: 'maps-v4', box: [-118.4774, 44.7655, -118.3575, 44.8539] },

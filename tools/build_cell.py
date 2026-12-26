@@ -105,6 +105,7 @@ def main():
     for x in index:
         if os.path.exists(os.path.join(ROOT, "layers", x["id"], "cell.json")):
             x["files"] = sorted(set(x["files"]) | {"cell"})
+        if x["id"] in wanted:
             x.pop("from", None)               # what was just built is not in the storage yet (tools/storage.py)
     json.dump(index, open(path, "w"), separators=(",", ":"))
 

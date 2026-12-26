@@ -73,8 +73,9 @@ FAR_MAP = [("base = box.dataset.base;", "base = box.dataset.base, files = box.da
            ("data: data, base: base,", "data: data, base: base, files: files,", 2)]
 FAR_3D = [("return heights(o.base, have);", "return heights(o.files, have);", 1), ("trees(o.base, get('trees'), TALL)", "trees(o.files, get('trees'), TALL)", 1),
           ("data: o.base + 'data/buildings.geojson'", "data: o.files + 'data/buildings.geojson'", 1)]
-# Saved files keep their address on this site as their name, wherever they came from
-FAR_SAVE = [("return fetch(u, { cache: 'no-store' })", "return fetch(u.replace(o.base, o.files), { cache: 'no-store' })", 1)]
+# Saved files keep their address on this site as their name, wherever they came from. The version is the one the list of files (pack.json) names:
+# a page the worker kept from an older visit would else save its own old pictures under the new version's mark.
+FAR_SAVE = [("return fetch(u, { cache: 'no-store' })", "return fetch(o.files === o.base ? u : u.replace(o.base, o.files.replace(/[^/]+\\/$/, pack.v + '/')), { cache: 'no-store' })", 1)]
 BIG = ("ground.geojson", "buildings.geojson", "trees.bin")
 # A page could freeze while it looked for the longest way down (found 26 Dec 2026 at Jackson Hole). Same answers on all 94 finished resorts.
 LONGEST = [('    function from(u) {\n      if (best[u]) return best[u];\n      if (busy[u]) return null;',
@@ -87,7 +88,8 @@ SNOTEL = {"bogus-basin": ("978:ID:SNTL", -8, ""), "brundage": ("370:ID:SNTL", -8
           "discovery": ("850:MT:SNTL", -8, "Warm Springs, 4 miles away, near the height of the top"),
           "powder-mountain": ("1300:UT:SNTL", -8, ""), "park-city": ("814:UT:SNTL", -8, "Thaynes Canyon, 9,260 ft"),
           "deer-valley": ("814:UT:SNTL", -8, "Thaynes Canyon, 9,260 ft, 3 miles west"), "palisades-tahoe": ("784:CA:SNTL", -8, "8,010 ft"),
-          "big-sky": ("590:MT:SNTL", -8, "Lone Mountain, 8,820 ft"), "heavenly": ("518:CA:SNTL", -8, "Heavenly Valley, 8,540 ft")}     # station, its clock, where if not at the resort
+          "big-sky": ("590:MT:SNTL", -8, "Lone Mountain, 8,820 ft"), "heavenly": ("518:CA:SNTL", -8, "Heavenly Valley, 8,540 ft"),
+          "schweitzer": ("738:ID:SNTL", -8, "Schweitzer Basin, 6,090 ft")}     # station, its clock, where if not at the resort
 LIFTS_KEY = [('<path class="arr lift" d="M36 8 25 3l3 5-3 5z"/></svg>Lift, arrow points up', '</svg>Lift: goes up from B to T', 1),
              ('<script src="/js/explore.js" defer></script>', '<script src="/js/cable.js" defer></script>\n<script src="/js/explore.js" defer></script>', 1)]
 # Along each chairlift, again and again: a chair with as many riders on it as it carries (the owner's ask). js/map.js draws the same one.
