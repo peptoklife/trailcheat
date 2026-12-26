@@ -328,6 +328,7 @@ def main():
         print(f"{name}: {len(feats)} features, {os.path.getsize(path) / 1e6:.2f} MB")
     places()
     index = []                              # what the site may load, and where each area is
+    path = os.path.join(ROOT, "layers", "areas.json")
     old = {a["id"]: a for a in json.load(open(path))} if os.path.exists(path) else {}
     for a, d in areas.AREAS.items():
         folder = os.path.join(ROOT, "layers", a)
