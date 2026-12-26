@@ -9,12 +9,16 @@
   var map = B.map, $ = function (id) { return document.getElementById(id); };
   var bar = $('ski-bar'), out = $('ski-name'), pdf = $('ski-pdf'), key = $('ski-key'), more = $('ski-more'), fold = $('ski-fold');
   var month = new Date().getMonth(), show = month >= 10 || month <= 3 ? 'ski' : 'summer';       // November to April
-  var here = null, PAD = 0.012;
+  var here = null, bare = false, PAD = 0.012;       // bare: its runs are not drawn on this map (no map area there yet)
   var SUMMER = ['roads', 'mvum', 'trails'];
 
   function covers(s) {
     var c = map.getCenter(), x = s.box;
     return map.getZoom() >= 11.2 && c.lng > x[0] && c.lng < x[2] && c.lat > x[1] && c.lat < x[3];
+  }
+  function off(s) {                               // how far the middle of the map is from the middle of a ski area
+    var c = map.getCenter(), x = s.box;
+    return Math.hypot((c.lng - (x[0] + x[2]) / 2) * Math.cos(c.lat * Math.PI / 180), c.lat - (x[1] + x[3]) / 2);
   }
   function ring(s) {
     var x = s.box, w = x[0] - PAD, a = x[1] - PAD, e = x[2] + PAD, n = x[3] + PAD;
@@ -22,7 +26,7 @@
   }
   function both(id, extra) { B.limit('ski', id, extra); }      // the layer's own filter, with ours added
   function draw() {
-    var inside = here && ring(here), noSummer = here && show === 'ski', noSki = here && show === 'summer';
+    var inside = here && ring(here), noSummer = here && !bare && show === 'ski', noSki = here && !bare && show === 'summer';
     SUMMER.forEach(function (g) {
       B.drawn[g].forEach(function (id) {
         if (map.getLayer(id)) both(id, noSummer ? ['any', ['==', ['get', 'kind'], 'main'], ['!', ['within', inside]]] : null);
@@ -36,11 +40,11 @@
   function snow() {                               // the snow station at the resort, asked at most every half hour
     var s = here, p = $('ski-snow');
     p.hidden = true;
-    if (!s.snotel || show === 'summer') return;
+    if (!s.snotel || !bare && show === 'summer') return;
     var a = asked[s.id];
     if (!a || Date.now() - a.t > 1800000) a = asked[s.id] = { t: Date.now(), get: window.SnowReport(s.snotel, s.zone, s.station) };
     a.get.then(function (r) {
-      if (here !== s || show === 'summer') return;
+      if (here !== s || !bare && show === 'summer') return;
       p.textContent = '';
       var b = document.createElement('strong'), l = document.createElement('a');
       b.textContent = r.main; p.appendChild(b); p.appendChild(document.createTextNode('. ' + r.more + '. '));
@@ -56,6 +60,12 @@
     if (here.pdf) { pdf.href = here.pdf; pdf.textContent = 'PDF map (' + here.mb + ' MB)'; }
     Array.prototype.forEach.call(bar.querySelectorAll('[data-show]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-show') === show)); });
     key.textContent = '';
+    bar.querySelector('.ski-show').hidden = fold.hidden = bare;
+    folded(!bare && closed);
+    if (bare) {
+      $('ski-note').textContent = 'Runs, lifts and directions are on the 3D ski map. They are not drawn on this map yet. Unofficial: follow ski patrol, ropes and signs.';
+      return;
+    }
     var L = show === 'summer' ? [] : ['skiLift', 'skiEasy', 'skiMore', 'skiMost', 'skiExpert'];
     if (show !== 'ski') L = L.concat(['trailOther', 'roadOther']);
     L.forEach(function (k) {
@@ -69,9 +79,10 @@
       show === 'summer' ? 'Ski runs and lifts are hidden here.' : 'Everything at once: ski runs have arrows, summer trails are green dashes.';
   }
   function look() {
-    var now = B.ski.filter(covers)[0] || null;
-    if (now !== here) {
-      here = now;
+    var now = B.ski.filter(covers).sort(function (a, b) { return off(a) - off(b); })[0] || null;      // neighbours can overlap
+    var none = !!now && !B.skiDrawn(now);
+    if (now !== here || none !== bare) {
+      here = now; bare = none;
       bar.hidden = !here;
       if (here) words();
       B.layers.changed();
@@ -91,14 +102,16 @@
   function turnOn(ids) {                           // asked for by name, so it must appear even if its switch was off
     B.groups.forEach(function (g) { if (ids.indexOf(g.id) >= 0 && !g.on) B.setGroup(g.id, true); });
   }
+  var closed = window.innerWidth < 700 || B.embed;  // on a phone the map keeps the room
   function folded(yes) {
     more.hidden = yes;
     fold.textContent = yes ? 'Show key' : 'Hide key';
     fold.setAttribute('aria-expanded', String(!yes));
   }
-  fold.addEventListener('click', function () { folded(!more.hidden); });
-  folded(window.innerWidth < 700 || B.embed);      // on a phone the map keeps the room
+  fold.addEventListener('click', function () { closed = !more.hidden; folded(closed); });
+  folded(closed);
   map.on('moveend', look);
+  document.addEventListener('bcm:areas', look);
   map.on('idle', look);                            // a layer switched on late gets the same treatment
   look();
 })();
