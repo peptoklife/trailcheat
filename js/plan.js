@@ -74,7 +74,7 @@
     if (!areas) {
       areas = fetch('layers/areas.json', { cache: 'no-cache' }).catch(function () { return fetch('layers/areas.json', { cache: 'force-cache' }); })
         .then(function (r) { if (!r.ok) throw new Error('areas'); return r.json(); })
-        .then(function (d) { return d.filter(function (a) { return a.files.indexOf('routes') >= 0; }).map(function (a) { return { id: a.id, name: a.name, box: WIDER[a.id] || a.box }; }); });
+        .then(function (d) { return d.filter(function (a) { return a.files.indexOf('routes') >= 0; }).map(function (a) { return { id: a.id, from: a.from, name: a.name, box: WIDER[a.id] || a.box }; }); });
       areas.catch(function () { areas = null; });
     }
     return areas;

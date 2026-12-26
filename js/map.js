@@ -358,7 +358,7 @@
         if (name === 'tax_lots' && map.getZoom() < 11.5) return;   // the biggest file, and drawn only close in
         if (name === 'buildings' && !(window.BCM.view3d && window.BCM.view3d.on())) return;   // not needed on the flat map
         got[key] = 'asked';
-        fresh('layers/' + key + '.json').then(function (r) { if (!r.ok) throw new Error(key); return r.json(); })
+        fresh(layerFile(a, name)).then(function (r) { if (!r.ok) throw new Error(key); return r.json(); })
           .then(function (d) {
             if (!wanted[name] || !inView(a)) { delete got[key]; return; }   // switched off or left while loading
             got[key] = 'here';
@@ -378,6 +378,7 @@
   }
   // Ask whether the file changed (a tiny answer when it has not); with no signal, use the copy the phone kept.
   function fresh(url) {
+    if (url.indexOf(STORAGE) === 0) return fetch(url);        // a stored file never changes under the same name (js/storage.js)
     return fetch(url, { cache: 'no-cache' }).catch(function () { return fetch(url, { cache: 'force-cache' }); });
   }
   function loadAreas() {
@@ -1760,7 +1761,7 @@
       fresh('layers/areas.json').then(function (r) { if (!r.ok) throw 0; return r.json(); })
         .then(function (as) {
           return Promise.all(as.map(function (a) {
-            return fresh('layers/' + a.id + '/places.json').then(function (r) { if (!r.ok) throw 0; return r.json(); });
+            return fresh(layerFile(a, 'places')).then(function (r) { if (!r.ok) throw 0; return r.json(); });
           }));
         })
         .then(function (lists) { places = [].concat.apply([], lists); if (findBox.value.trim()) search(); })

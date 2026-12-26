@@ -482,13 +482,17 @@ def build():
           f"{len(stops)} gates and fords, {os.path.getsize(path) / 1e6:.2f} MB")
 
 
-def list_files():
+def list_files(built=None):
     """layers/areas.json tells the site, and the offline copy, which files an area has."""
     path = os.path.join(areas.ROOT, "layers", "areas.json")
     with open(path) as f:
         text = f.read()
     have = json.loads(text)
     for a in have:
+        if a["id"] == built:
+            a.pop("from", None)               # what was just built is not in the storage yet (tools/storage.py)
+        if a.get("from") and not os.path.isdir(os.path.join(areas.ROOT, "layers", a["id"])):
+            continue
         names = {n for n in a["files"] if n != "routes"}
         if os.path.exists(os.path.join(areas.ROOT, "layers", a["id"], "routes.json")):
             names.add("routes")
@@ -501,4 +505,4 @@ def list_files():
 if __name__ == "__main__":
     if "--list" not in sys.argv:
         build()
-    list_files()
+    list_files(None if "--list" in sys.argv else areas.AREA)
