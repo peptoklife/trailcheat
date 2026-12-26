@@ -426,15 +426,15 @@ def main():
             before = {x["id"]: x for x in json.load(f)}
     for a, d in areas.AREAS.items():
         folder = os.path.join(ROOT, "layers", a)
-        if os.path.isdir(folder):
+        if a != areas.AREA and before.get(a, {}).get("from"):
+            index.append(before[a])         # its files are in the storage (tools/storage.py): what is on this disk may be a part or older
+        elif os.path.isdir(folder):
             index.append({"id": a, "name": d["name"], "box": list(d["box"]),
                           "states": list(d.get("shown_as") or d.get("states", ("OR",))),      # the state it is mostly in comes first
                           **({"beside": d["beside"]} if d.get("beside") else {}),
-                          "files": sorted(n[:-5] for n in os.listdir(folder) if n.endswith(".json")),
-                          # its files are in the storage (tools/storage.py), but not the ones just built
-                          **({"from": before[a]["from"]} if a != areas.AREA and before.get(a, {}).get("from") else {})})
+                          "files": sorted(n[:-5] for n in os.listdir(folder) if n.endswith(".json"))})
         elif a in before:
-            index.append(before[a])         # in the storage or in another copy, not on this disk
+            index.append(before[a])         # in another copy of the repository, not on this disk
     with open(f"{path}.{os.getpid()}", "w") as f:       # swapped in whole: another area may be built at the same time
         json.dump(index, f, separators=(",", ":"))
     os.replace(f.name, path)
