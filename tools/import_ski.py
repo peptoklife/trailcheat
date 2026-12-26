@@ -90,7 +90,10 @@ SNOTEL = {"bogus-basin": ("978:ID:SNTL", -8, ""), "brundage": ("370:ID:SNTL", -8
           "powder-mountain": ("1300:UT:SNTL", -8, ""), "park-city": ("814:UT:SNTL", -8, "Thaynes Canyon, 9,260 ft"),
           "deer-valley": ("814:UT:SNTL", -8, "Thaynes Canyon, 9,260 ft, 3 miles west"), "palisades-tahoe": ("784:CA:SNTL", -8, "8,010 ft"),
           "big-sky": ("590:MT:SNTL", -8, "Lone Mountain, 8,820 ft"), "heavenly": ("518:CA:SNTL", -8, "Heavenly Valley, 8,540 ft"),
-          "schweitzer": ("738:ID:SNTL", -8, "Schweitzer Basin, 6,090 ft")}     # station, its clock, where if not at the resort
+          "schweitzer": ("738:ID:SNTL", -8, "Schweitzer Basin, 6,090 ft"),
+          "vail": ("842:CO:SNTL", -8, "Vail Mountain, 10,290 ft"), "steamboat": ("457:CO:SNTL", -8, "Dry Lake, 8,240 ft, 4 miles north"),
+          "winter-park": ("335:CO:SNTL", -8, "Berthoud Summit, 11,300 ft, 3 miles south"),
+          "breckenridge": ("415:CO:SNTL", -8, "Copper Mountain, 10,500 ft, 3 miles west")}     # station, its clock, where if not at the resort
 LIFTS_KEY = [('<path class="arr lift" d="M36 8 25 3l3 5-3 5z"/></svg>Lift, arrow points up', '</svg>Lift: goes up from B to T', 1),
              ('<script src="/js/explore.js" defer></script>', '<script src="/js/cable.js" defer></script>\n<script src="/js/explore.js" defer></script>', 1)]
 # Along each chairlift, again and again: a chair with as many riders on it as it carries (the owner's ask). js/map.js draws the same one.

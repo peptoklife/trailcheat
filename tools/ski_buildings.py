@@ -18,6 +18,7 @@ import warnings
 
 import numpy as np
 import storage
+from shapely import STRtree
 from shapely.geometry import LineString, Polygon, mapping, shape
 from shapely.ops import transform
 
@@ -46,10 +47,44 @@ WRONG = {"bogus-basin": [(-116.10507, 43.76517), (-116.10319, 43.76373), (-116.1
          "snowbasin": [(-111.86868, 41.20018), (-111.85216, 41.20994), (-111.85952, 41.21650), (-111.85947, 41.20776), (-111.85977, 41.19941),
           (-111.88197, 41.19981), (-111.85840, 41.19718), (-111.86395, 41.21693), (-111.85968, 41.21676), (-111.85435, 41.22162)],
          "schweitzer": [(-116.62481, 48.36672), (-116.61916, 48.36558), (-116.62053, 48.36819), (-116.61404, 48.38138), (-116.60677, 48.38263),
-          (-116.64463, 48.36648), (-116.63518, 48.37976), (-116.63242, 48.36442), (-116.61593, 48.36399)]}
+          (-116.64463, 48.36648), (-116.63518, 48.37976), (-116.63242, 48.36442), (-116.61593, 48.36399)],
+         "vail": [(-106.38416, 39.63995), (-106.38415, 39.64009), (-106.32888, 39.56737), (-106.32896, 39.56716), (-106.37099, 39.60666),
+          (-106.37966, 39.63617), (-106.37242, 39.62717), (-106.39763, 39.64095), (-106.38589, 39.63973), (-106.35609, 39.60444),
+          (-106.38891, 39.64209), (-106.34800, 39.62310), (-106.38089, 39.63942), (-106.38410, 39.61857), (-106.36607, 39.61439),
+          (-106.38003, 39.61764), (-106.40072, 39.63953), (-106.38327, 39.61876), (-106.37975, 39.63941), (-106.33110, 39.60297),
+          (-106.32329, 39.60628), (-106.37072, 39.60521), (-106.38382, 39.61875), (-106.37231, 39.62962), (-106.37225, 39.62922),
+          (-106.37207, 39.62919), (-106.36825, 39.62123), (-106.37015, 39.63844), (-106.35888, 39.60550), (-106.38267, 39.64047),
+          (-106.39183, 39.62255), (-106.38345, 39.62020), (-106.38522, 39.61803)],
+         "steamboat": [(-106.80291, 40.45735), (-106.80215, 40.45731), (-106.75871, 40.43889), (-106.77198, 40.45263), (-106.76685, 40.45625),
+          (-106.79088, 40.46378)],
+         "snowmass": [(-106.94928, 39.20614), (-106.94418, 39.20251), (-106.92590, 39.20550), (-106.95396, 39.20379), (-106.95972, 39.20390),
+          (-106.95052, 39.20899), (-106.94979, 39.20538), (-106.94819, 39.20240), (-106.95493, 39.20305), (-106.94610, 39.20412),
+          (-106.94729, 39.19781)],
+         "keystone": [(-105.93982, 39.54792), (-105.94267, 39.60627), (-105.94310, 39.60633), (-105.94152, 39.60615), (-105.95086, 39.56436),
+          (-105.93632, 39.56941), (-105.94195, 39.57975)],
+         "winter-park": [(-105.76200, 39.88662), (-105.76228, 39.88650), (-105.77541, 39.87495), (-105.77610, 39.87456), (-105.76068, 39.87487),
+          (-105.76018, 39.87197), (-105.76361, 39.88692), (-105.79671, 39.88750), (-105.77154, 39.88866), (-105.75827, 39.88286),
+          (-105.75599, 39.88283)],
+         "breckenridge": [(-106.06848, 39.47618), (-106.04835, 39.48004), (-106.10877, 39.49458), (-106.05164, 39.48038), (-106.04730, 39.47719),
+          (-106.06552, 39.48031)]}
 
 # How far from a lift or run (metres) a building may stand: 600, but less where a town of houses reaches the runs
-NEAR = {"mammoth-mountain": 150, "northstar": 150, "whitefish-mountain": 150, "schweitzer": 150}
+NEAR = {"mammoth-mountain": 150, "northstar": 150, "whitefish-mountain": 150, "schweitzer": 150,
+        "vail": 150, "steamboat": 150, "snowmass": 150, "keystone": 150, "winter-park": 150, "breckenridge": 150}
+
+# A big town makes the page heavy: its mapped houses farther than this from every lift and run (metres) are left out
+TOWN = {"vail": 1500, "steamboat": 1500, "snowmass": 1500, "keystone": 1500, "winter-park": 1500, "breckenridge": 1500}
+
+
+def close(features, metres, area, far):
+    """Without the buildings farther than `far`. Each building is its walls, then its roof parts, in that order."""
+    tree, out, keep = STRtree(area), [], True
+    for f in features:
+        if f["properties"]["k"] == "wall":
+            keep = len(tree.query(metres(shape(f["geometry"])), predicate="dwithin", distance=far)) > 0
+        if keep:
+            out.append(f)
+    return out
 
 
 def ask(box):
@@ -85,8 +120,10 @@ def main():
     metres = lambda g: transform(lambda x, y, z=None: ((x - lon) * kx, (y - lat) * ky), g)
     back = lambda g: transform(lambda x, y: (np.round(x / kx + lon, 7), np.round(y / ky + lat, 7)), g)
     old = [f for f in built["features"] if "usa" not in f["properties"]]
-    have = [metres(shape(f["geometry"])) for f in old]
     area = [metres(shape(f["geometry"])) for f in lifts + runs]
+    if a.slug in TOWN:
+        old = close(old, metres, area, TOWN[a.slug])
+    have = [metres(shape(f["geometry"])) for f in old]
     stations = []
     for f in lifts:
         c, t = f["geometry"]["coordinates"], f["properties"].get("type", "")
