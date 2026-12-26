@@ -111,6 +111,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   no gap is left. The first Oregon areas keep their lot numbers in `data/` for the fit tools; new ones store the shape alone. Property lines: Grant, Baker and Wallowa counties only.
   The Ochoco, Deschutes and Fremont-Winema forests publish motor routes; the Malheur and the Wallowa-Whitman do not.
 - Western Oregon (26 areas, from the Cascades to the ocean), 26 Dec 2026: 368 areas in all. `areas.TOWNS` holds the Oregon towns whose streets are left to the base map. No property lines there: no county service found that may be used.
+- California (26 Dec 2026): the first 12 squares, from Lake Tahoe to Mammoth Lakes and Huntington Lake, two of them mostly or wholly in Nevada (`reno`, `carsoncity`). Sources and terms: top of `tools/california.py`. Next: the rest of the Sierra and the
+  north up to the Oregon line, then the south. South of latitude 37 the compass curve must be fitted again and the map's limits (`AREA` in `js/map.js`) widened; the south-east of the state also needs the `IDAHO` photo box carried south.
 - Utah and Wyoming (26 Dec 2026): 120 areas (309 in all with the ones below). Sources, terms and what was left out: top of `tools/utah.py`, `tools/wyoming.py` and `tools/blm_public.py`.
   - Wyoming has no parcels (no layer that may be reused was found). BLM lists routes for only part of Wyoming, mostly the Bighorn Basin: keep the warning.
   - Wyoming's hunting units may not be used closer than 1:100,000: they carry `far`, and `js/map.js` hides their lines and names from zoom 11.
@@ -391,6 +393,12 @@ from town (property lines less).
     off-road trail data, and few BLM routes: most Wyoming squares cannot say what is open to motor vehicles.
   - The true state lines run up to 700 m off the squares' edges, so a square on a line names both states, or a strip has no land manager.
   - Montana's land layer does not tell the Crow Reservation: add it before `lovell`, `northbighorns` or `sheridan` goes live.
+- California sources (checked 26 Dec 2026, addresses, terms and what was left out and why in `tools/california.py`, which needs shapely): land managers from USGS PAD-US 4.1 (public domain), cut at the
+  Census Bureau's state line; Fish and Wildlife deer zones and access areas (CC BY 4.0, lines only approximate, 2014); 18 sno-parks typed from the State Parks brochure (look for a new one each winter);
+  parcels of 10 acres or more, shape only, of Mono County (CC BY-SA 4.0) and Nevada County (CC BY 4.0) only: both services hold addresses, never ask for them. State Parks' own layers may not be altered; no other
+  county near the Sierra was found with terms that allow reuse. No FCC coverage files yet: `build_cell.py` needs California's.
+  The MVUM has almost no routes for the Modoc and Six Rivers national forests: say so when their squares are made.
+- A copy of the repository may hold only some areas' files (sparse checkout): `build_layers.py` and `build_routes.py --list` leave the entries of the others in `layers/areas.json` as they are.
 - Trip planner roads: OpenStreetMap through Overpass, ODbL 1.0, asked one area at a time (`tools/build_routes.py`). Speeds: OSRM's `profiles/car.lua` (read 25 Dec 2026).
 - Not found yet: a sno-park list (try ODOT) and cell coverage (try the FCC broadband map).
   Leave a layer out rather than guess.
