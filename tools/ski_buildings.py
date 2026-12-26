@@ -139,12 +139,12 @@ def main():
         if html.count("Elevation: USGS.") != 1:
             raise SystemExit("no place found for the credit: the ski page has changed")
         html = html.replace("Elevation: USGS.", "Elevation: USGS." + ON_PAGE)
-    with open(page, "w", encoding="utf-8") as f:
-        f.write(html)
     text = json.dumps(built, ensure_ascii=False, separators=(",", ":"))
     if storage.far(a.slug):
-        storage.change(a.slug, "data/buildings.geojson", text)
+        storage.change(a.slug, "data/buildings.geojson", text, html)
         return
+    with open(page, "w", encoding="utf-8") as f:
+        f.write(html)
     with open(os.path.join(data, "buildings.geojson"), "w", encoding="utf-8") as f:
         f.write(text)
 

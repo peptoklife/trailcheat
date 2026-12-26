@@ -78,11 +78,11 @@ def far(slug):
 
 def big(slug, name):
     """One big file of a ski map, wherever it is: in ski/, waiting to be uploaded, or in the storage. None when the map has no such file."""
-    for folder in (os.path.join(ROOT, "ski", slug), os.path.join(STAGE, far(slug)) if far(slug) else ""):
-        if folder and os.path.exists(os.path.join(folder, name)):
-            with open(os.path.join(folder, name), "rb") as f:
-                return f.read()
-    if not far(slug) or os.path.isdir(os.path.join(STAGE, far(slug))):
+    path = os.path.join(STAGE, far(slug), name) if far(slug) else os.path.join(ROOT, "ski", slug, name)
+    if os.path.exists(path):
+        with open(path, "rb") as f:
+            return f.read()
+    if not far(slug):
         return None
     try:
         with urllib.request.urlopen(urllib.request.Request(address() + far(slug) + name, headers={"User-Agent": "trailcheat-tools"}), timeout=60) as r:
@@ -94,8 +94,8 @@ def big(slug, name):
         raise
 
 
-def change(slug, name, text):
-    """Change one big file of a stored ski map. That makes a new version of all of them, which must be uploaded before the page is published."""
+def change(slug, name, text, html=None):
+    """Change one big file of a stored ski map (html: the page, when it changes too). That makes a new version of all of them, which must be uploaded before the page is published."""
     old = os.path.join(STAGE, far(slug))
     if not os.path.isdir(old):
         raise SystemExit(f"the files of {slug} are not on this computer: bring the map in again with import_ski.py --store")
@@ -106,10 +106,10 @@ def change(slug, name, text):
         with open(os.path.join(new, name), "w", encoding="utf-8") as f:
             f.write(text)
         at = stage(new, files_in(new), "ski", slug)
-    html, pack = read("ski", slug, "index.html"), json.loads(read("ski", slug, "pack.json"))
-    write(html.replace(f'data-files="{far(slug)}"', f'data-files="{at}"'), "ski", slug, "index.html")
+    html, pack = html or read("ski", slug, "index.html"), json.loads(read("ski", slug, "pack.json"))
     pack["v"] = at.split("/")[2]
-    pack["bytes"] = sum(os.path.getsize(os.path.join(STAGE, at, f.split(f"/ski/{slug}/", 1)[1])) for f in pack["files"])
+    pack["bytes"] = sum(os.path.getsize(os.path.join(STAGE, at, f.split(f"/ski/{slug}/", 1)[1])) for f in pack["files"])      # stops here when a file is missing, before anything is written
+    write(html.replace(f'data-files="{far(slug)}"', f'data-files="{at}"'), "ski", slug, "index.html")
     write(json.dumps(pack, separators=(",", ":")), "ski", slug, "pack.json")
     print(f"{slug}: new version {at}, to be uploaded (tools/upload_files.py)")
 
