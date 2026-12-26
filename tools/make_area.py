@@ -16,6 +16,8 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+import build_sizes
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 STEPS = os.path.expanduser("~/.cache/trailcheat/steps")
 AGENCIES = "fetch_land fetch_lakes fetch_sites fetch_places fetch_creeks fetch_mvum fetch_extra fetch_plss fetch_springs fetch_lots".split()
@@ -71,4 +73,6 @@ if __name__ == "__main__":
     ONLY = a.only
     os.makedirs(STEPS, exist_ok=True)
     with ThreadPoolExecutor(a.at_once) as pool:
-        sys.exit(0 if all(list(pool.map(area, a.areas))) else 1)
+        good = all(list(pool.map(area, a.areas)))
+    build_sizes.write()                                  # what each file takes on a phone, for "Save this area for offline"
+    sys.exit(0 if good else 1)

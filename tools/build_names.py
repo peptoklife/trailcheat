@@ -7,6 +7,7 @@ import json
 import os
 
 import areas
+import build_sizes
 
 KINDS = {"Town or place", "Wilderness", "Lake", "Reservoir", "Summit", "Gap", "Range", "Falls", "Campground, trailhead or site"}
 
@@ -34,6 +35,7 @@ def main():
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     os.replace(path + ".new", path)
     print(f"{sum(map(len, out.values()))} landmarks in {len(out)} areas, {os.path.getsize(path) / 1e6:.2f} MB")
+    build_sizes.write()
 
 
 if __name__ == "__main__":

@@ -1,0 +1,106 @@
+"""Write layers/sizes.json: how many bytes each file takes once it is saved, so "Save this area for offline" can say so truthfully.
+
+    python3 tools/build_sizes.py            write it (make_area.py, build_names.py and build_cell.py do this by themselves)
+    python3 tools/build_sizes.py --check    only say whether it is out of date
+
+Sizes are of the files as they are, not as they are sent: a browser keeps the unpacked file. Only files that
+layers/areas.json lists count. One that is not on this computer (a checkout with some areas left out) is measured in git.
+
+    {"v": 1, "site": bytes of the site's own files, "files": {"areas": bytes, "names": bytes},
+     "kinds": ["burns", ...], "areas": {"<id>": [bytes of each kind, in that order; null: the area has none]}}
+"""
+import json
+import os
+import subprocess
+import sys
+from html.parser import HTMLParser
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PAGES = ["map.html", "index.html", "downloads.html"]                    # these, and ALSO: as copySite() in js/offline.js has them
+ALSO = ["vendor/fonts/Noto Sans Regular/0-255.pbf", "js/plan-worker.js"]
+
+
+def in_git(root):
+    """Sizes of the committed layer files. Asked only when a file is not on disk."""
+    out = subprocess.run(["git", "-C", root, "ls-tree", "-r", "-l", "-z", "HEAD", "layers/"], check=True, capture_output=True, text=True).stdout
+    rows = (row.split("\t", 1) for row in out.split("\0") if row)
+    return {path: int(about.split()[3]) for about, path in rows}
+
+
+def site(root):
+    """The site's own files, found the way copySite() finds them."""
+    files = set(PAGES + ALSO)
+
+    class Page(HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            u = dict(attrs).get({"script": "src", "img": "src", "link": "href"}.get(tag))
+            if u and ":" not in u:
+                files.add(u.split("?")[0].split("#")[0])
+
+    for p in PAGES:
+        with open(os.path.join(root, p), encoding="utf-8") as f:
+            Page().feed(f.read())
+    return sum(os.path.getsize(os.path.join(root, f)) for f in files)
+
+
+def sizes(root=ROOT):
+    git = None
+
+    def size(path):
+        nonlocal git
+        full = os.path.join(root, path)
+        if os.path.exists(full):
+            return os.path.getsize(full)
+        if git is None:
+            git = in_git(root)
+        if path not in git:
+            raise SystemExit(f"{path} is neither on disk nor in git: build it, or take it out of layers/areas.json")
+        return git[path]
+
+    with open(os.path.join(root, "layers", "areas.json")) as f:
+        index = json.load(f)
+    kinds = sorted({k for a in index for k in a["files"]})
+    return {"v": 1, "site": site(root), "files": {n: size(f"layers/{n}.json") for n in ("areas", "names")}, "kinds": kinds,
+            "areas": {a["id"]: [size(f"layers/{a['id']}/{k}.json") if k in a["files"] else None for k in kinds] for a in index}}
+
+
+def stale(root=ROOT):
+    """What layers/sizes.json has wrong, in words. The site's own files change with every edit: 5 percent off is fine."""
+    try:
+        with open(os.path.join(root, "layers", "sizes.json")) as f:
+            old = json.load(f)
+        new = sizes(root)
+        had = {a: dict(zip(old["kinds"], v)) for a, v in old["areas"].items()}
+        now = {a: dict(zip(new["kinds"], v)) for a, v in new["areas"].items()}
+        wrong = [n for n in new["files"] if old["files"].get(n) != new["files"][n]]
+        wrong += [a for a in sorted(had.keys() | now.keys()) if
+                  {k: v for k, v in had.get(a, {}).items() if v is not None} != {k: v for k, v in now.get(a, {}).items() if v is not None}]
+        return wrong + (["the site's own files"] if abs(old["site"] - new["site"]) > 0.05 * new["site"] else [])
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return ["the whole file (missing or unreadable)"]
+    except (SystemExit, subprocess.CalledProcessError) as e:
+        return [f"the whole file ({e})"]
+
+
+def main():
+    if "--check" in sys.argv:
+        wrong = stale()
+        print("layers/sizes.json is out of date: " + ", ".join(wrong[:12]) if wrong else "layers/sizes.json is right")
+        return int(bool(wrong))
+    write()
+    return 0
+
+
+def write():
+    d = sizes()
+    path = os.path.join(ROOT, "layers", "sizes.json")
+    head = json.dumps({k: v for k, v in d.items() if k != "areas"}, separators=(",", ":"))
+    with open(f"{path}.{os.getpid()}", "w") as f:           # one area a line, so git can join two people's areas
+        f.write(head[:-1] + ',"areas":{\n' + ",\n".join(f'"{a}":' + json.dumps(v, separators=(",", ":"))
+                                                             for a, v in d["areas"].items()) + "\n}}\n")
+    os.replace(f.name, path)
+    print(f"sizes: {len(d['areas'])} areas, {os.path.getsize(path) / 1e3:.0f} KB; the site itself {d['site'] / 1e6:.2f} MB")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
