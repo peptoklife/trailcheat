@@ -167,6 +167,9 @@
     { id: 'burns', label: 'Past wildfires', on: false,
       note: 'Tap a burn for its name and year. Burned forest has dead trees that fall: take care in wind.',
       samples: [S('burn')] },
+    { id: 'fires', label: 'Active fires', on: false,
+      note: 'Fires can be missing or out of date. Check with the local agency and follow closures. From the national list of current wildfires (NIFC); needs signal. Prescribed burns are left out. A fire stays on the list until it is declared out, so some are already contained. Not drawn while you look around from the ground.',
+      samples: [S('fireSpot'), S('fireEdge')] },
     { id: 'mines', label: 'Old mines and prospects', on: false,
       note: 'Old mines are dangerous: stay out. From USGS records; a spot can be hundreds of feet off, and many are on private claims.',
       samples: [S('mine')] },
@@ -283,7 +286,7 @@
   var loaded = {}, failed = {};
   var SOURCES = { roads: ['roads_added'], mvum: ['mvum_roads', 'mvum_trails'], trails: ['trails'],
     land: ['land'], wilderness: ['wilderness'], water: ['creeks', 'lakes'], sites: ['sites'], lots: ['tax_lots'],
-    hunting: ['hunt_units', 'hunt_areas'], burns: ['burns'], mines: ['mines'], snow: ['snow_trails'], ski: ['ski_runs', 'ski_lifts'],
+    hunting: ['hunt_units', 'hunt_areas'], burns: ['burns'], fires: [], mines: ['mines'], snow: ['snow_trails'], ski: ['ski_runs', 'ski_lifts'],
     gates: ['gates'], springs: ['springs'], plss: ['plss', 'plss_towns'], steep: [], snowdepth: [], radar: [], cell: ['cell'], buildings: ['buildings'] };
   function markFailed(id, on) {
     var n = $('failed-' + id);
@@ -637,6 +640,7 @@
     },
     // Only a place in the drawing order: js/radar.js puts the pictures, one layer for each moment, right under it.
     radar: function () { add('radar', { id: 'radar-anchor', type: 'background', paint: { 'background-opacity': 0 } }); },
+    fires: function () { add('fires', { id: 'fires-anchor', type: 'background', paint: { 'background-opacity': 0 } }); },      // js/fires.js draws around it
     cell: function () {
       src('cell', 0.2);
       add('cell', { id: 'cell-fill', type: 'fill', source: 'cell', paint: { 'fill-antialias': false } });
@@ -825,7 +829,7 @@
   }
 
   // Drawing order, bottom to top.
-  var ORDER = ['snowdepth', 'steep', 'land', 'burns', 'cell', 'radar', 'plss', 'lots', 'wilderness', 'hunting', 'water', 'roads', 'mvum', 'snow', 'ski', 'trails', 'springs', 'gates', 'buildings', 'mines', 'sites'];
+  var ORDER = ['snowdepth', 'steep', 'land', 'burns', 'cell', 'radar', 'plss', 'lots', 'wilderness', 'hunting', 'fires', 'water', 'roads', 'mvum', 'snow', 'ski', 'trails', 'springs', 'gates', 'buildings', 'mines', 'sites'];
 
   // Cell coverage: for each carrier 2 = also in a moving vehicle, 1 = outdoors only, absent = nothing reported (tools/build_cell.py).
   var CELL = { v: 'Verizon', a: 'AT&T', t: 'T-Mobile' };
@@ -906,6 +910,7 @@
       map.setLayoutProperty(lid, 'visibility', on ? 'visible' : 'none');
     });
     if (id === 'radar' && window.BCM && window.BCM.radar) window.BCM.radar.turn(on);
+    if (id === 'fires' && window.BCM && window.BCM.fires) window.BCM.fires.turn(on);
     // A layer that is switched off stops loading for new areas; 'land' stays, because it answers taps.
     SOURCES[id].forEach(function (n) { if (on || n === 'land') wanted[n] = true; else delete wanted[n]; });
     if (on) fill();
@@ -1215,6 +1220,8 @@
         el.appendChild(a);
       });
       row(el, 'Note', p.note || 'From Forest Service records. Seasons, fees and closures change: check before you go.');
+    } else if (s === 'fires' || s === 'fire_points') {
+      window.BCM.fires.describe(el, h, row, p);
     } else if (s === 'burns') {
       h.textContent = (p.name || 'Unnamed') + ' fire, ' + p.year;
       row(el, 'Burned', p.acres ? Number(p.acres).toLocaleString('en-US') + ' acres in all' : '');
@@ -1270,8 +1277,8 @@
     } else { return null; }
     return el;
   }
-  var TAP = ['ski-icon', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'ride-roads', 'ride-trails', 'ride-blm', 'ride-unsure', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-other', 'snow-line', 'ski-lifts', 'ski-runs',
-    'roads-main', 'roads-solid', 'roads-dash', 'creeks-line', 'lakes-fill', 'hunt-areas-fill', 'burns-fill', 'lots-fill', 'wild-fill', 'land-fill'];
+  var TAP = ['fires-icon', 'ski-icon', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'ride-roads', 'ride-trails', 'ride-blm', 'ride-unsure', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-other', 'snow-line', 'ski-lifts', 'ski-runs',
+    'roads-main', 'roads-solid', 'roads-dash', 'creeks-line', 'lakes-fill', 'fires-fill', 'hunt-areas-fill', 'burns-fill', 'lots-fill', 'wild-fill', 'land-fill'];
   // Keyboard: with the map focused, Enter shows what is at the center of the map.
   map.getCanvas().addEventListener('keydown', function (ev) {
     if (ev.key !== 'Enter') return;
@@ -1515,6 +1522,7 @@
     acts.className = 'acts';
     row(el, 'Hidden', hiddenHere(lngLat, el._source));
     if (cell) row(el, 'Cell coverage', cell);
+    if (window.BCM.fires) row(el, 'Active fires', window.BCM.fires.at(lngLat, el._props));
     el.appendChild(h); el.appendChild(coordinateStrip(text)); el.appendChild(acts);
     var drop = document.createElement('button');
     drop.type = 'button';
@@ -2211,7 +2219,7 @@
       Object.keys(bars).forEach(function (k) { if (k !== id) bars[k].hide(); });
       if (!id) Object.keys(bars).forEach(function (k) { if (bars[k].back) bars[k].back(); });
     },
-    map: map, geo: geo, groups: GROUPS, font: FONT, toast: showToast, measuring: false,
+    map: map, geo: geo, groups: GROUPS, badge: badge, font: FONT, toast: showToast, measuring: false,
     marks: function () { return marks.slice(); },
     fill: fill, inArea: inArea, closeSpot: function () { if (spot) spot.remove(); },
     spotAt: function () { return spot && spot.isOpen() ? spot.getLngLat() : null; },
