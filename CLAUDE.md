@@ -38,6 +38,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Static files only: no build step, no database, no keys, no server code.
 - The front page shows the live map first, in a window (`map.html?embed=1` in a frame, `js/front.js`): tap to use it,
   "Full screen" to open it over the page. The CSP therefore says `frame-ancestors 'self'`. Until tapped, the page scrolls over it.
+  Until that first tap it loads only the light layers (`LIGHT` in `js/map.js`) over the real base map; `wake()` then loads the rest once, with a note
+  ("Loading roads and trails…") that stays, with "Try again", if they fail. `/map` itself always loads everything at once.
 - `index.html`: the front page (what the site is, apps that open the PDFs, where the data comes from, every
   disclaimer). `map.html` + `js/map.js` + `css/site.css`: the map. `downloads.html`: the offline maps.
 - `js/legend.js` is the ONE legend: colors and wording for the site and every PDF sheet.
@@ -205,6 +207,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Lift towers on the 3D ski maps (25 Dec 2026, asked for by the owner): `tools/import_ski.py` gives each lift its real towers from the resort's OpenStreetMap file (`towers` in `data/lifts.geojson`; nodes marked
   `aerialway=pylon`), and `tools/ski_cable.js` hangs the cable from them and draws the posts. Their places are real, their heights are not mapped: a usual height is drawn. A lift with no mapped towers gets the older guess and no posts.
   After a change to `ski_cable.js`: `python3 tools/import_ski.py --towers` (refreshes every ski page and its worker's version).
+- Lift stations and missing buildings on the 3D ski maps (26 Dec 2026, asked for by the owner): `tools/ski_cable.js` draws a station at both ends of every lift, except where a mapped building already stands
+  (`housed` in `data/lifts.geojson`, set by `import_ski.py --towers`). Place and direction are real, the shape is a usual one for that kind of lift. `tools/ski_buildings.py <slug>` adds buildings OpenStreetMap lacks from
+  USA Structures (CC BY 4.0, keep the credit on the page): run it with `--look` first and check every new outline on the photo. The checks for every ski mountain are in the skill `ski-map`.
 - Weather radar (`js/radar.js`, 25 Dec 2026, asked for by the owner): layer `radar`, off until switched on, also under Tools. National Weather Service pictures (`radar_base_reflectivity_time`), the last
   hour to play, each picture locked to one moment by its number. The time stays on screen; a failure must never look like dry weather. While it is on, the map zooms out to the whole Northwest.
 - Cell coverage (`tools/build_cell.py` -> `layers/<id>/cell.json`, 25 Dec 2026, asked for by the owner): layer `cell`, off until switched on, with a carrier picker. From the FCC National Broadband Map: 4G LTE hexagon files
@@ -226,6 +231,10 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   from the network first; the saved copy is the fallback, renewed at each visit with signal. The copy takes the files named in the HTML
   (`script`, `link`, `img`): a file that only a script loads must be added to `copySite()`. NEVER delete `sw.js` from the site (browsers would keep
   the old worker): to switch it off everywhere set `KILL` in it and publish. A new map picture server must be added to `kindOf()` in `sw.js`.
+  - The size on the card (26 Dec 2026): `tools/build_sizes.py` -> `layers/sizes.json`, the unpacked bytes of every layer file and of the site's own files, asked for only when the card opens.
+    `make_area.py`, `build_names.py` and `build_cell.py` write it at their end; after any other change to `layers/` (a merge too) run it by hand: `check_area.py` fails while it is out of date.
+    Layer files and the site copy already on the device count as nothing extra; pictures always count (each area keeps its own). Pictures are averages by kind and zoom (`KB`), within 4 percent on
+    four saves. Without the list the card gives a guess on the high side and says so. Never use Content-Length: it is the packed size.
 - "Stand here and look around" (`js/stand.js`, 25 Dec 2026, asked for by the owner): a button in the popup, and a switch at the top right with 3D and the compass
   (the owner wants all the view choices together; the switch is the only way back besides Escape and 3D off). The camera stands on the spot and
   only turns, so the hills can be matched with the real ones. Heights at 1x while standing (1.5 again after). Eye height `EYE` is 5 m (16 ft):
@@ -274,8 +283,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   (`tools/fetch_land.py` -> `data/land.geojson`, not drawn). Never "public lot".
 - Right-click, or press and hold on a phone, gives the spot's coordinates with a Copy button and the
   maps to download that cover it (the `SHEETS` list in `js/map.js`: keep it in step with `downloads.html`).
-- Search works on the visitor's device: `layers/names.json` (landmarks of every area, `tools/build_names.py`) and `layers/<id>/places.json` (every name drawn on the map plus USGS
-  place names, `tools/fetch_places.py`) of the 9 areas nearest the middle of the map; "Look farther out" loads 12 more. Pasted GPS coordinates work too. Nothing typed is sent anywhere, and what is loaded never depends on it.
+- Search works on the visitor's device: `layers/towns.json` (every town, read first), `layers/names.json` (landmarks of every area; `tools/build_names.py` writes both, always together) and `layers/<id>/places.json` (every name drawn on the map plus USGS
+  place names, `tools/fetch_places.py`) of the 9 areas nearest the middle of the map; "Look farther out" loads 12 more. Pasted GPS coordinates work too. Nothing typed is sent anywhere, and it never picks which file is asked for:
+  the lists load after the first letters, always the same ones in the same order (a town's whole name only delays the big ones by 3 seconds). Lists that arrive late never move the rows on the screen.
 - Live data (the owner asked for snow and weather on 25 Dec 2026; still no live fire or road feeds). It loads only when used, shows its source and time, and a failure never looks like "no snow" or "no warning".
   - `js/weather.js`: "Weather and snow" in every popup and under Tools. National Weather Service forecast and active warnings (`api.weather.gov`), snow depth at the spot (NOAA NOHRSC `identify`, metres). The spot goes out rounded to 3 decimals.
   - Layer `snowdepth` ("Snow depth today", off; on in the Snow set): NOAA's daily analysis, 1 km squares, colors as in its own legend (inches).

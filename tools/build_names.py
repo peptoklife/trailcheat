@@ -1,5 +1,6 @@
 """Write layers/names.json: the landmarks of every area (towns, lakes, summits, campgrounds and so on), so Search knows them all
-over the map without loading every area's full list of names. Run it after the areas are built.
+over the map without loading every area's full list of names, and layers/towns.json: only the towns, small, which Search reads
+first. The site needs both, always made together. Run it after the areas are built.
 
     python3 tools/build_names.py
 """
@@ -7,19 +8,22 @@ import json
 import os
 
 import areas
+import build_sizes
 
 KINDS = {"Town or place", "Wilderness", "Lake", "Reservoir", "Summit", "Gap", "Range", "Falls", "Campground, trailhead or site"}
 
 
 def main():
-    out, seen = {}, set()
+    out, towns, seen = {}, {}, set()
     for a in areas.AREAS:
         path = os.path.join(areas.ROOT, "layers", a, "places.json")
         if not os.path.exists(path):
             continue
-        rows = []
+        rows, towns[a] = [], []
         with open(path) as f:
             for name, kind, *at in json.load(f):
+                if kind == "Town or place" and [name, kind, *at] not in towns[a]:
+                    towns[a].append([name, kind, *at])      # not rounded: the same spot as in the area's own list
                 if kind not in KINDS:
                     continue
                 if kind not in ("Wilderness", "Lake", "Reservoir") and len(at) == 4:
@@ -29,11 +33,13 @@ def main():
                     seen.add(tuple(row))
                     rows.append(row)
         out[a] = rows
-    path = os.path.join(areas.ROOT, "layers", "names.json")
-    with open(path + ".new", "w") as f:
-        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-    os.replace(path + ".new", path)
-    print(f"{sum(map(len, out.values()))} landmarks in {len(out)} areas, {os.path.getsize(path) / 1e6:.2f} MB")
+    for name, d in (("names", out), ("towns", towns)):
+        path = os.path.join(areas.ROOT, "layers", name + ".json")
+        with open(path + ".new", "w") as f:
+            json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
+        os.replace(path + ".new", path)
+        print(f"{name}.json: {sum(map(len, d.values()))} names in {len(d)} areas, {os.path.getsize(path) / 1e6:.2f} MB")
+    build_sizes.write()
 
 
 if __name__ == "__main__":

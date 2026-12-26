@@ -18,6 +18,7 @@ from shapely import set_precision
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import areas
+import build_sizes
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CARRIER = {"131425": "v", "130077": "a", "130403": "t"}
@@ -105,7 +106,9 @@ def main():
     for x in index:
         if os.path.exists(os.path.join(ROOT, "layers", x["id"], "cell.json")):
             x["files"] = sorted(set(x["files"]) | {"cell"})
-    json.dump(index, open(path, "w"), separators=(",", ":"))
+    with open(path, "w") as f:
+        json.dump(index, f, separators=(",", ":"))
+    build_sizes.write()
 
 
 if __name__ == "__main__":
