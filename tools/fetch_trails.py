@@ -103,7 +103,17 @@ def main():
         p = f["properties"]
         if p.get("trailtype") == "Snow Trail":
             continue                                    # over snow only: fetch_extra.py puts these in the snowmobile layer
+<<<<<<< ours
         add(parts(f["geometry"]), tidy(p.get("name"), p.get("trailnumber") if p.get("name") else ""), "USGS")
+=======
+        if p.get("trailtype") == "Water Trail" or ((p.get("nationaltraildesignation") or "").startswith("NHT") and not p.get("hikerpedestrian")
+                                                   and "Washington State" in (p.get("sourceoriginator") or "")):
+            continue                                    # a way for boats, or the line of an old journey: neither is a trail to walk
+        name = tidy(p.get("name"), p.get("trailnumber") if p.get("name") else "")
+        if areas.WASHINGTON and washington.GENERIC.fullmatch(name):
+            name = ""                                   # "State Government Trail" is no name
+        add(parts(f["geometry"]), name, "USGS")
+>>>>>>> theirs
     done()
     for f in (fetch_roads.arcgis(BLM, 0.25) if areas.OREGON else []):      # BLM's inventory, which also holds forest trails
         p = f["properties"]
