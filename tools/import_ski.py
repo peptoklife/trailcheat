@@ -9,7 +9,9 @@ What changes on the way in:
 - Its offline worker looks after /ski/<slug> only, and only clears its own old copies. It never touches the worker in
   sw.js (saved areas of the main map), and that one leaves these pages alone.
 - The runs on the resort's own map, and the lifts, also go to data/<area>/ so the main map draws them. Then run
-  AREA=<area> python3 tools/build_layers.py, and add the resort to SKI in js/map.js.
+  AREA=<area> python3 tools/build_layers.py, and add the resort to SKI in js/map.js. A resort where the site has no map area yet
+  (California, 26 Dec 2026) gets its page and its badge only: js/ski.js says so. Import it again when its area exists; --area names one
+  that is still on its way.
 - The PDF and its buttons are left out unless --pdf says where a free one is. A PDF is never copied into the repository.
 Every replacement must be found: if the ski project changes, this stops instead of making a half-moved page.
 """
@@ -66,7 +68,10 @@ LONGEST = [('    function from(u) {\n      if (best[u]) return best[u];\n      i
 SNOTEL = {"bogus-basin": ("978:ID:SNTL", -8, ""), "brundage": ("370:ID:SNTL", -8, "Brundage Reservoir, 3 miles north"),
           "lost-trail": ("727:MT:SNTL", -8, "Saddle Mountain, half a mile away"), "little-ski-hill": ("319:ID:SNTL", -8, "Bear Basin, 2 miles away"),
           "soldier-mountain": ("769:ID:SNTL", -8, "Soldier Ranger Station, at the foot of the mountain"), "montana-snowbowl": ("901:MT:SNTL", -8, "Stuart Mountain, 4 miles away, near the height of the top"),
-          "discovery": ("850:MT:SNTL", -8, "Warm Springs, 4 miles away, near the height of the top")}     # station, its clock, where if not at the resort
+          "discovery": ("850:MT:SNTL", -8, "Warm Springs, 4 miles away, near the height of the top"),
+          "powder-mountain": ("1300:UT:SNTL", -8, ""), "park-city": ("814:UT:SNTL", -8, "Thaynes Canyon, 9,260 ft"),
+          "deer-valley": ("814:UT:SNTL", -8, "Thaynes Canyon, 9,260 ft, 3 miles west"), "palisades-tahoe": ("784:CA:SNTL", -8, "8,010 ft"),
+          "big-sky": ("590:MT:SNTL", -8, "Lone Mountain, 8,820 ft"), "heavenly": ("518:CA:SNTL", -8, "Heavenly Valley, 8,540 ft")}     # station, its clock, where if not at the resort
 LIFTS_KEY = [('<path class="arr lift" d="M36 8 25 3l3 5-3 5z"/></svg>Lift, arrow points up', '</svg>Lift: goes up from B to T', 1),
              ('<script src="/js/explore.js" defer></script>', '<script src="/js/cable.js" defer></script>\n<script src="/js/explore.js" defer></script>', 1)]
 # Along each chairlift, again and again: a chair with as many riders on it as it carries (the owner's ask). js/map.js draws the same one.
@@ -161,6 +166,7 @@ def main():
     ap.add_argument("--towers", action="store_true", help="no import: give the pages already here their real lift towers and the newest cable code")
     ap.add_argument("--pdf")
     ap.add_argument("--mb", type=int)
+    ap.add_argument("--area", help="the map area the resort will be in, when tools/areas.py does not list it yet")
     a = ap.parse_args()
     if a.towers:
         shutil.copy(os.path.join(ROOT, "tools", "ski_cable.js"), os.path.join(ROOT, "ski", "app", "js", "cable.js"))
@@ -275,8 +281,8 @@ def main():
         return json.loads(read(src, slug, "data", n + ".geojson"))["features"]
     runs = [f for f in features("runs") if f["properties"]["on_resort_map"]]
     lon, lat = runs[0]["geometry"]["coordinates"][0][:2]
-    area = [k for k, d in areas.AREAS.items() if d["box"][0] <= lon < d["box"][2] and d["box"][1] <= lat < d["box"][3]][0]
-    for n, feats, props in (("ski_runs", runs, ("name", "color", "drop_ft", "length_ft")), ("ski_lifts", features("lifts"), ("name", "type"))):
+    area = a.area or next((k for k, d in areas.AREAS.items() if d["box"][0] <= lon < d["box"][2] and d["box"][1] <= lat < d["box"][3]), None)
+    for n, feats, props in (("ski_runs", runs, ("name", "color", "drop_ft", "length_ft")), ("ski_lifts", features("lifts"), ("name", "type"))) if area else ():
         path = os.path.join(ROOT, "data", *([] if area == "granite" else [area]), n + ".geojson")
         old = json.loads(read(path))["features"] if os.path.exists(path) else []
         new = [{"type": "Feature", "properties": {**{p: f["properties"][p] for p in props if f["properties"].get(p)}, "resort": name},
@@ -305,7 +311,7 @@ def main():
                 old = re.search(r"""["'(]/(img|css|js|%s|vendor/fonts)/""" % slug, read(p))
                 if old:
                     raise SystemExit(f"old address {old.group()!r} in {p}")
-    print(f"next: AREA={area} python3 tools/build_layers.py")
+    print(f"next: AREA={area} python3 tools/build_layers.py" if area else "no map area holds this resort yet: page and badge only")
     print(f"{name}: ski/{slug}, {size / 1e6:.0f} MB with the shared code, {len(keep)} files always kept, {'with' if a.pdf else 'no'} PDF")
 
 

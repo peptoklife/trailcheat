@@ -379,6 +379,11 @@
     if (!AREAS) return;
     var c = map.getCenter(), tag = document.querySelector('.bar .area');
     var here = AREAS.filter(function (a) { return under(a, c); })[0];
+    var hill = !here && SKI.filter(function (s) { return c.lng >= s.box[0] && c.lng <= s.box[2] && c.lat >= s.box[1] && c.lat <= s.box[3]; })[0];
+    if (tag && !here) {                      // no map area here: a ski area with only its 3D map, or nothing yet. Never the name of the place just left
+      tag.textContent = tag.parentElement.title = hill ? hill.name : 'Pick a place';
+      tag.parentElement.setAttribute('aria-label', 'Go to a place.' + (hill ? ' Current area: ' + hill.name : ''));
+    }
     if (tag && here) {
       // Use the lead destination in the phone header. The directory keeps the full name.
       var compact = here.name.split(/, | and | \(/)[0].replace(/^The /, '');
@@ -444,6 +449,7 @@
           if (sec) sec.hidden = !some;
         });
         fill();
+        document.dispatchEvent(new CustomEvent('bcm:areas'));          // js/ski.js: now it is known which ski areas are drawn here
         var go = /^#go=([a-z0-9-]+)$/.exec(window.location.hash);      // a link straight to a place (front page, ski maps)
         if (go) {
           SKI.forEach(function (s) { if (s.id === go[1]) goSki(s); });
@@ -1231,27 +1237,40 @@
   // Keep in step with downloads.html when a sheet is published.
   var RELEASE = 'https://github.com/peptoklife/trailcheat/releases/download/';
   // Ski areas with their own 3D map (ski/<name>/, made by tools/import_ski.py), and the ground each one covers.
-  var SKI = [{ id: 'bogus-basin', name: 'Bogus Basin', at: 'ski/bogus-basin/', box: [-116.12489, 43.74995, -116.05449, 43.78823],
+  // state: of its base area. acres: skiable, as the resort or the Forest Service gives it, else as widely listed; left out where sources disagree.
+  var SKI = [{ id: 'bogus-basin', name: 'Bogus Basin', state: 'ID', acres: 2600, at: 'ski/bogus-basin/', box: [-116.12489, 43.74995, -116.05449, 43.78823],
     snotel: '978:ID:SNTL', zone: -8, report: 'https://bogusbasin.org/your-mountain/conditions-webcams/' },
-    { id: 'brundage', name: 'Brundage Mountain', at: 'ski/brundage/', box: [-116.1735, 44.9829, -116.1185, 45.0199],
+    { id: 'brundage', name: 'Brundage Mountain', state: 'ID', acres: 1920, at: 'ski/brundage/', box: [-116.1735, 44.9829, -116.1185, 45.0199],
       snotel: '370:ID:SNTL', zone: -8, station: 'Brundage Reservoir, 3 miles north', report: 'https://brundage.com/' },
-    { id: 'anthony-lakes', name: 'Anthony Lakes', at: 'ski/anthony-lakes/', box: [-118.24674, 44.95149, -118.23235, 44.96725], report: 'https://anthonylakes.com/berts-daily-report/' },
-    { id: 'chipmunk-hill', name: 'Chipmunk Ski Hill', at: 'ski/chipmunk-hill/', box: [-114.32457, 44.46617, -114.31848, 44.47255] },
-    { id: 'discovery', name: 'Discovery Ski Area', at: 'ski/discovery/', box: [-113.28549, 46.2457, -113.21887, 46.28203],
+    { id: 'anthony-lakes', name: 'Anthony Lakes', state: 'OR', acres: 1100, at: 'ski/anthony-lakes/', box: [-118.24674, 44.95149, -118.23235, 44.96725], report: 'https://anthonylakes.com/berts-daily-report/' },
+    { id: 'chipmunk-hill', name: 'Chipmunk Ski Hill', state: 'ID', at: 'ski/chipmunk-hill/', box: [-114.32457, 44.46617, -114.31848, 44.47255] },
+    { id: 'discovery', name: 'Discovery Ski Area', state: 'MT', acres: 2200, at: 'ski/discovery/', box: [-113.28549, 46.2457, -113.21887, 46.28203],
       snotel: '850:MT:SNTL', zone: -8, station: 'Warm Springs, 4 miles away, near the height of the top', report: 'https://skidiscovery.com/trail-report/' },
-    { id: 'ferguson-ridge', name: 'Ferguson Ridge', at: 'ski/ferguson-ridge/', box: [-117.11819, 45.27343, -117.10614, 45.28344], report: 'https://www.skifergi.com/' },
-    { id: 'little-ski-hill', name: 'Little Ski Hill', at: 'ski/little-ski-hill/', box: [-116.16601, 44.92514, -116.15616, 44.93155],
+    { id: 'ferguson-ridge', name: 'Ferguson Ridge', state: 'OR', at: 'ski/ferguson-ridge/', box: [-117.11819, 45.27343, -117.10614, 45.28344], report: 'https://www.skifergi.com/' },
+    { id: 'little-ski-hill', name: 'Little Ski Hill', state: 'ID', at: 'ski/little-ski-hill/', box: [-116.16601, 44.92514, -116.15616, 44.93155],
       snotel: '319:ID:SNTL', zone: -8, station: 'Bear Basin, 2 miles away', report: 'https://payettelakesskiclub.org/pages/little-ski-hill' },
-    { id: 'lost-trail', name: 'Lost Trail', at: 'ski/lost-trail/', box: [-113.97345, 45.67841, -113.94153, 45.71044],
+    { id: 'lost-trail', name: 'Lost Trail', state: 'MT', acres: 1800, at: 'ski/lost-trail/', box: [-113.97345, 45.67841, -113.94153, 45.71044],
       snotel: '727:MT:SNTL', zone: -8, station: 'Saddle Mountain, half a mile away', report: 'https://losttrail.com/' },
-    { id: 'montana-snowbowl', name: 'Montana Snowbowl', at: 'ski/montana-snowbowl/', box: [-114.03087, 47.0061, -113.9814, 47.03979],
+    { id: 'montana-snowbowl', name: 'Montana Snowbowl', state: 'MT', at: 'ski/montana-snowbowl/', box: [-114.03087, 47.0061, -113.9814, 47.03979],
       snotel: '901:MT:SNTL', zone: -8, station: 'Stuart Mountain, 4 miles away, near the height of the top', report: 'https://www.montanasnowbowl.com/trails-report/index.php' },
-    { id: 'rotarun', name: 'Rotarun', at: 'ski/rotarun/', box: [-114.36852, 43.49116, -114.36217, 43.4986], report: 'https://www.rotarun.org/' },
-    { id: 'soldier-mountain', name: 'Soldier Mountain', at: 'ski/soldier-mountain/', box: [-114.85503, 43.48094, -114.8271, 43.49775],
+    { id: 'rotarun', name: 'Rotarun', state: 'ID', at: 'ski/rotarun/', box: [-114.36852, 43.49116, -114.36217, 43.4986], report: 'https://www.rotarun.org/' },
+    { id: 'soldier-mountain', name: 'Soldier Mountain', state: 'ID', acres: 1150, at: 'ski/soldier-mountain/', box: [-114.85503, 43.48094, -114.8271, 43.49775],
       snotel: '769:ID:SNTL', zone: -8, station: 'Soldier Ranger Station, at the foot of the mountain', report: 'https://soldiermountain.com/' },
-    { id: 'sun-valley-bald-mountain', name: 'Sun Valley, Bald Mountain', at: 'ski/sun-valley-bald-mountain/', box: [-114.41254, 43.64203, -114.36637, 43.68468], report: 'https://www.sunvalley.com/mountain-report' },
-    { id: 'sun-valley-dollar-mountain', name: 'Sun Valley, Dollar Mountain', at: 'ski/sun-valley-dollar-mountain/', box: [-114.35396, 43.67323, -114.33354, 43.69183], report: 'https://www.sunvalley.com/mountain-report' },
-    { id: 'tamarack', name: 'Tamarack Resort', at: 'ski/tamarack/', box: [-116.16536, 44.6657, -116.11925, 44.70076], report: 'https://tamarackidaho.com/snow-report' }];
+    { id: 'sun-valley-bald-mountain', name: 'Sun Valley, Bald Mountain', state: 'ID', acres: 2553, at: 'ski/sun-valley-bald-mountain/', box: [-114.41254, 43.64203, -114.36637, 43.68468], report: 'https://www.sunvalley.com/mountain-report' },
+    { id: 'sun-valley-dollar-mountain', name: 'Sun Valley, Dollar Mountain', state: 'ID', at: 'ski/sun-valley-dollar-mountain/', box: [-114.35396, 43.67323, -114.33354, 43.69183], report: 'https://www.sunvalley.com/mountain-report' },
+    { id: 'tamarack', name: 'Tamarack Resort', state: 'ID', acres: 1610, at: 'ski/tamarack/', box: [-116.16536, 44.6657, -116.11925, 44.70076], report: 'https://tamarackidaho.com/snow-report' },
+    { id: 'powder-mountain', name: 'Powder Mountain', state: 'UT', acres: 5000, at: 'ski/powder-mountain/', box: [-111.80752, 41.35798, -111.73310, 41.40046],
+      snotel: '1300:UT:SNTL', zone: -8, report: 'https://powdermountain.com/conditions' },
+    { id: 'park-city', name: 'Park City Mountain', state: 'UT', acres: 7300, at: 'ski/park-city/', box: [-111.60055, 40.60813, -111.49692, 40.70054],
+      snotel: '814:UT:SNTL', zone: -8, station: 'Thaynes Canyon, 9,260 ft', report: 'https://www.parkcitymountain.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' },
+    { id: 'palisades-tahoe', name: 'Palisades Tahoe', state: 'CA', acres: 6000, at: 'ski/palisades-tahoe/', box: [-120.28437, 39.13356, -120.21656, 39.20638],
+      snotel: '784:CA:SNTL', zone: -8, station: '8,010 ft', report: 'https://www.palisadestahoe.com/mountain-information/mountain-report' },
+    { id: 'big-sky', name: 'Big Sky', state: 'MT', acres: 5850, at: 'ski/big-sky/', box: [-111.46054, 45.24602, -111.35684, 45.32213],
+      snotel: '590:MT:SNTL', zone: -8, station: 'Lone Mountain, 8,820 ft', report: 'https://www.bigskyresort.com/current-conditions' },
+    { id: 'heavenly', name: 'Heavenly', state: 'CA', acres: 4800, at: 'ski/heavenly/', box: [-119.94433, 38.91215, -119.87959, 38.96728],
+      snotel: '518:CA:SNTL', zone: -8, station: 'Heavenly Valley, 8,540 ft', report: 'https://www.skiheavenly.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' },
+    { id: 'deer-valley', name: 'Deer Valley', state: 'UT', acres: 4500, at: 'ski/deer-valley/', box: [-111.52903, 40.58702, -111.43730, 40.64300],
+      snotel: '814:UT:SNTL', zone: -8, station: 'Thaynes Canyon, 9,260 ft, 3 miles west', report: 'https://www.deervalley.com/explore-the-mountain/mountain-report' }];
   var SHEETS = [
     { name: 'Granite 3 x 3 miles, satellite (1 ft detail)', file: 'Granite_3x3_Satellite.pdf', mb: 94, set: 'maps-v4', box: [-118.4475, 44.7876, -118.3875, 44.8318] },
     { name: 'Granite 6 x 6 miles, satellite (2 ft detail)', file: 'Granite_6x6_Satellite.pdf', mb: 115, set: 'maps-v4', box: [-118.4774, 44.7655, -118.3575, 44.8539] },
@@ -1460,13 +1479,14 @@
       acts.appendChild(look);
     }
     actionButtons(acts, function () { return { lngLat: lngLat, name: '', source: el._source, props: el._props || {} }; }, function () { if (spot) spot.remove(); });
-    SKI.forEach(function (s) {
-      if (el.getAttribute('data-ski') !== s.id && (lngLat.lng < s.box[0] || lngLat.lng > s.box[2] || lngLat.lat < s.box[1] || lngLat.lat > s.box[3])) return;
+    SKI.filter(function (s) {
+      return el.getAttribute('data-ski') === s.id || lngLat.lng >= s.box[0] && lngLat.lng <= s.box[2] && lngLat.lat >= s.box[1] && lngLat.lat <= s.box[3];
+    }).forEach(function (s, i, all) {
       var a = document.createElement('a');
       a.className = 'copy ski';
       a.href = s.at;
       a.target = '_top';                  // out of the front page's window
-      a.textContent = 'Open the 3D ski map';
+      a.textContent = all.length > 1 ? '3D ski map: ' + s.name : 'Open the 3D ski map';      // neighbours can overlap (Park City and Deer Valley)
       el.insertBefore(a, h);
     });
     var here = SHEETS.filter(function (s) {
@@ -1862,7 +1882,8 @@
     map.once('idle', tell);
     setTimeout(tell, 6000);
   }
-  function skiEntry(s) { entry(s.name + ' ski area', 'Ski runs and lifts, and the way into its 3D map', function () { goSki(s); }); }
+  function skiWords(s) { return window.BCM.skiDrawn(s) ? 'Ski runs, lifts and 3D map' : 'Its own 3D map, with runs and lifts'; }
+  function skiEntry(s) { entry(s.name + ' ski area', skiWords(s), function () { goSki(s); }); }
   // The manifest puts the primary state first for areas crossing a border.
   var stateNames = { ID: 'Idaho', MT: 'Montana', NV: 'Nevada', OR: 'Oregon', UT: 'Utah', WA: 'Washington', WY: 'Wyoming' };
   var browseHead = $('browse-head'), browseBack = $('browse-back'), jumps = $('browse-jumps');
@@ -1905,7 +1926,7 @@
     var items = lists[group], lastRange;
     items.sort(function (a, b) { return a.name.localeCompare(b.name, 'en'); });
     items.forEach(function (item) {
-      var row = group === 'ski' ? entry(item.name, 'Ski runs, lifts and 3D map', function () { goSki(item); })
+      var row = group === 'ski' ? entry(item.name, skiWords(item), function () { goSki(item); })
         : entry(item.name, '', function () { goArea(item); });
       if (items.length <= 16) return;
       var first = item.name[0].toUpperCase();
@@ -2002,6 +2023,11 @@
       var p = SHEETS.filter(function (x) { return x.set === 'ski-v1' && x.name.indexOf(s.name) === 0; })[0];
       return { id: s.id, name: s.name, at: s.at, box: s.box, snotel: s.snotel, zone: s.zone, station: s.station, report: s.report, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };
     }),
+    // Are this ski area's runs drawn on this map? Not where the site has no map area yet: there only its badge and its 3D map are.
+    skiDrawn: function (s) {
+      var mid = { lng: (s.box[0] + s.box[2]) / 2, lat: (s.box[1] + s.box[3]) / 2 };
+      return !AREAS || AREAS.some(function (a) { return under(a, mid) && a.files.indexOf('ski_runs') >= 0; });
+    },
     width50: WIDTH50, drawn: groupLayers, cellLevel: cellLevel, ask: ask, sample: function (key) { return sampleLine(S(key)); },
     embed: EMBED, busy: false, actions: [], bars: {}, lines: {}, addMark: addMark, flatBounds: flatBounds, firstOverlay: firstOverlay,
     src: src, held: function (name) { return held[name] && held[name].features; },
