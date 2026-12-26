@@ -1,0 +1,228 @@
+"""Buildings a ski map lacks. OpenStreetMap leaves many out at ski areas; the national list has most of them.
+
+    python3 tools/ski_buildings.py <slug> [--look]
+
+Outlines: USA Structures (FEMA and Oak Ridge National Laboratory, CC BY 4.0: keep the credit on the page). A building OpenStreetMap already has stays as it is.
+One that stands where a lift has its station is left out: tools/ski_cable.js draws that. The list was made from photos by a computer and is
+sometimes wrong (a parked machine, a pile of gravel): run --look first, which draws every new outline in red on the page's own photo, and
+put the wrong ones in WRONG. Heights are the list's own where it has them, else a guess from the size, as for the others.
+After it: python3 tools/import_ski.py --towers, so the lifts and the page's worker know.
+"""
+import argparse
+import json
+import math
+import os
+import urllib.parse
+import urllib.request
+import warnings
+
+import numpy as np
+from shapely.geometry import LineString, Polygon, mapping, shape
+from shapely.ops import transform
+
+warnings.filterwarnings("ignore", category=DeprecationWarning)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LIST = "https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/USA_Structures_View/FeatureServer/0/query"
+CREDIT = "Some outlines: USA Structures (FEMA, ORNL), CC BY 4.0. "
+ON_PAGE = ' Some buildings: USA Structures (FEMA, ORNL), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.'
+LOOK = os.path.expanduser("~/.cache/trailcheat/ski-buildings")
+# Looked at on the photo and not a building, or not sure: a point inside each.
+WRONG = {
+    "bogus-basin": [(-116.10507, 43.76517), (-116.10319, 43.76373), (-116.10892, 43.76661), (-116.10177, 43.76496)],
+    "big-sky": [(-111.42587, 45.32182), (-111.41104, 45.27178), (-111.40619, 45.29293), (-111.41377, 45.29681), (-111.39706, 45.28654),
+        (-111.41955, 45.26363), (-111.36875, 45.26075), (-111.40011, 45.26902), (-111.40267, 45.29169), (-111.37227, 45.26134),
+        (-111.40713, 45.2907), (-111.42522, 45.32168), (-111.43543, 45.2553), (-111.42001, 45.29721), (-111.368, 45.25782), (-111.40714, 45.29378),
+        (-111.42189, 45.29905), (-111.3644, 45.2628), (-111.43893, 45.30139), (-111.40775, 45.29961), (-111.37842, 45.26573), (-111.36912, 45.25633),
+        (-111.40629, 45.29307), (-111.3662, 45.26302), (-111.45127, 45.30764), (-111.41655, 45.3102), (-111.40533, 45.28625), (-111.3616, 45.26521),
+        (-111.40227, 45.28919), (-111.40729, 45.29377), (-111.41006, 45.28742), (-111.43933, 45.31476), (-111.42407, 45.30186),
+        (-111.43401, 45.27858), (-111.36807, 45.26052), (-111.41242, 45.29515), (-111.41209, 45.2951), (-111.43645, 45.28829),
+        (-111.42551, 45.32171), (-111.37809, 45.26556), (-111.36823, 45.26018), (-111.43907, 45.30138), (-111.39811, 45.28496),
+        (-111.42833, 45.29673), (-111.41504, 45.29482), (-111.4432, 45.2725), (-111.39955, 45.28858), (-111.38907, 45.26095), (-111.43371, 45.27821),
+        (-111.4289, 45.2642), (-111.41641, 45.26473), (-111.40792, 45.29217), (-111.39862, 45.28954), (-111.38001, 45.25277), (-111.42541, 45.32171),
+        (-111.40949, 45.30148), (-111.39705, 45.28874), (-111.39917, 45.28887), (-111.43205, 45.32072), (-111.36148, 45.2649),
+        (-111.42577, 45.32179), (-111.42195, 45.29665), (-111.38027, 45.25288), (-111.39722, 45.28908), (-111.39914, 45.29226),
+        (-111.42892, 45.26739)],
+    "brundage": [(-116.13434, 45.00801), (-116.15485, 45.00522), (-116.15596, 45.00449), (-116.15566, 45.00625)],
+    "deer-valley": [(-111.48075, 40.6415), (-111.49195, 40.63138), (-111.47787, 40.63393), (-111.4522, 40.63632), (-111.49243, 40.63163),
+        (-111.45396, 40.63056), (-111.45481, 40.60689), (-111.47964, 40.62439), (-111.43991, 40.61844), (-111.47962, 40.64229),
+        (-111.44117, 40.61921), (-111.49906, 40.62481), (-111.44452, 40.63274), (-111.50284, 40.62742), (-111.49227, 40.62382),
+        (-111.50423, 40.6211), (-111.44876, 40.62183), (-111.49996, 40.62269), (-111.45915, 40.63924), (-111.49978, 40.62263), (-111.4437, 40.62132),
+        (-111.45909, 40.63931), (-111.51012, 40.61598), (-111.47526, 40.63767), (-111.45457, 40.60684), (-111.44623, 40.61361),
+        (-111.49921, 40.62506), (-111.49142, 40.6255), (-111.43864, 40.61781), (-111.4449, 40.61697), (-111.51375, 40.62933), (-111.44416, 40.62152),
+        (-111.44869, 40.62168), (-111.48025, 40.63085), (-111.44115, 40.61906), (-111.46618, 40.63768), (-111.47521, 40.63794),
+        (-111.47676, 40.63519), (-111.49186, 40.63148), (-111.4384, 40.61922), (-111.44687, 40.61872), (-111.45809, 40.62348),
+        (-111.44857, 40.62987), (-111.4919, 40.63132), (-111.43849, 40.61815)],
+    "discovery": [(-113.24419, 46.25441), (-113.2659, 46.27519)],
+    "ferguson-ridge": [(-117.12115, 45.27964), (-117.11328, 45.28247)],
+    "heavenly": [(-119.93907, 38.94213), (-119.94208, 38.95239), (-119.94477, 38.95238), (-119.93935, 38.93941), (-119.91025, 38.93699),
+        (-119.94402, 38.9591), (-119.93988, 38.94089), (-119.94356, 38.93173), (-119.93911, 38.94063), (-119.94062, 38.94139),
+        (-119.94457, 38.95271), (-119.93894, 38.94034), (-119.94243, 38.93366), (-119.94448, 38.95198), (-119.94448, 38.95223), (-119.9409, 38.9347),
+        (-119.94205, 38.95247), (-119.94349, 38.95056), (-119.93909, 38.94113), (-119.94473, 38.9531), (-119.88716, 38.96277),
+        (-119.94371, 38.96121)],
+    "little-ski-hill": [(-116.1567, 44.92561)],
+    "montana-snowbowl": [(-113.99253, 47.03226), (-113.99297, 47.03228), (-114.03034, 47.00752)],
+    "palisades-tahoe": [(-120.23234, 39.19529), (-120.22797, 39.20025), (-120.22471, 39.20035), (-120.22967, 39.20189), (-120.23493, 39.2016),
+        (-120.23712, 39.20186), (-120.23312, 39.20105), (-120.22568, 39.20081), (-120.22895, 39.2002), (-120.22187, 39.14607),
+        (-120.21875, 39.19927), (-120.22761, 39.14656), (-120.23194, 39.2014), (-120.25571, 39.1858), (-120.24266, 39.184), (-120.23535, 39.20197),
+        (-120.22965, 39.20055)],
+    "park-city": [(-111.55296, 40.64584), (-111.55078, 40.68436), (-111.56184, 40.62037), (-111.54828, 40.648), (-111.49767, 40.64457),
+        (-111.52322, 40.66005), (-111.54284, 40.68545), (-111.5472, 40.65372), (-111.50028, 40.62396), (-111.57362, 40.65657),
+        (-111.50824, 40.65127), (-111.51041, 40.65286), (-111.55039, 40.65251), (-111.53756, 40.62206), (-111.55696, 40.68426),
+        (-111.5757, 40.68321), (-111.54051, 40.65169), (-111.55367, 40.68321), (-111.55715, 40.68608), (-111.50699, 40.65606),
+        (-111.56281, 40.66087), (-111.55064, 40.68807), (-111.50248, 40.63782), (-111.54652, 40.6582), (-111.56147, 40.66674),
+        (-111.54131, 40.65234), (-111.51082, 40.64713), (-111.54667, 40.65269), (-111.49906, 40.62481), (-111.49657, 40.63939),
+        (-111.56029, 40.67563), (-111.51017, 40.66022), (-111.54914, 40.68295), (-111.55559, 40.6856), (-111.54714, 40.62393),
+        (-111.54925, 40.68321), (-111.51171, 40.63094), (-111.50423, 40.6211), (-111.57672, 40.67909), (-111.55671, 40.68488),
+        (-111.49996, 40.62269), (-111.54682, 40.686), (-111.49978, 40.62263), (-111.56164, 40.67451), (-111.50591, 40.65617), (-111.51012, 40.61598),
+        (-111.57789, 40.65208), (-111.54807, 40.652), (-111.5501, 40.6362), (-111.50302, 40.65022), (-111.58024, 40.68509), (-111.5587, 40.68341),
+        (-111.55955, 40.65465), (-111.55513, 40.68195), (-111.55399, 40.68278), (-111.57678, 40.64477), (-111.59062, 40.65938),
+        (-111.58085, 40.67674), (-111.55308, 40.68451), (-111.55272, 40.67503), (-111.51375, 40.62933), (-111.54758, 40.64868),
+        (-111.54141, 40.65323), (-111.52013, 40.66056), (-111.55855, 40.64402), (-111.54829, 40.64127), (-111.54736, 40.6489),
+        (-111.55615, 40.68504), (-111.55397, 40.6791), (-111.57318, 40.66005), (-111.54646, 40.65803), (-111.51983, 40.66381),
+        (-111.55449, 40.68269), (-111.57184, 40.66851), (-111.55411, 40.68256), (-111.55384, 40.68299)],
+    "powder-mountain": [(-111.7595, 41.36891), (-111.76859, 41.37136), (-111.77403, 41.36824), (-111.78313, 41.37602), (-111.78062, 41.37935),
+        (-111.76034, 41.36893), (-111.78533, 41.38003)],
+    "rotarun": [(-114.36611, 43.49706)],
+    "sun-valley-bald-mountain": [(-114.37541, 43.67577), (-114.40024, 43.68435), (-114.3662, 43.67564), (-114.36592, 43.67506),
+        (-114.40472, 43.68439), (-114.37723, 43.6668), (-114.37013, 43.67623), (-114.40372, 43.68237), (-114.36995, 43.67422),
+        (-114.39684, 43.66714), (-114.40098, 43.68465), (-114.40271, 43.68471), (-114.40352, 43.67253)],
+    "sun-valley-dollar-mountain": [(-114.35367, 43.69166), (-114.33731, 43.6842), (-114.3373, 43.68451), (-114.35107, 43.69188),
+        (-114.34976, 43.69054), (-114.3407, 43.68677), (-114.35269, 43.68988), (-114.34011, 43.68631)],
+    "tamarack": [(-116.12472, 44.669), (-116.12481, 44.66882), (-116.12458, 44.66879), (-116.12282, 44.67166), (-116.12295, 44.67061),
+        (-116.11938, 44.67946), (-116.12326, 44.67068), (-116.12308, 44.67038), (-116.12868, 44.69886), (-116.12355, 44.66823),
+        (-116.15011, 44.68244), (-116.12807, 44.67717), (-116.11934, 44.67932), (-116.12291, 44.671), (-116.12219, 44.67168), (-116.12133, 44.67877),
+        (-116.12872, 44.69909), (-116.12306, 44.67125)],
+}
+
+
+def ask(box):
+    """Every outline in the box, checked against the server's own count: an empty answer can hide an error."""
+    q = dict(where="1=1", geometry=",".join(map(str, box)), geometryType="esriGeometryEnvelope", inSR=4326, spatialRel="esriSpatialRelIntersects")
+    def get(**more):
+        with urllib.request.urlopen(LIST + "?" + urllib.parse.urlencode({**q, **more}), timeout=60) as r:
+            d = json.load(r)
+        if "error" in d:
+            raise SystemExit(f"the building list answered with an error: {d['error']}")
+        return d
+    count, out = get(returnCountOnly="true", f="json")["count"], []
+    while len(out) < count:
+        got = get(outFields="OBJECTID,HEIGHT", outSR=4326, orderByFields="OBJECTID", resultOffset=len(out), resultRecordCount=1000, f="geojson")["features"]
+        if not got:
+            raise SystemExit(f"only {len(out)} of {count} buildings came")
+        out += got
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("slug")
+    ap.add_argument("--look", action="store_true", help="only draw what would be added on the photo, change nothing")
+    a = ap.parse_args()
+    data = os.path.join(ROOT, "ski", a.slug, "data")
+    def load(name):
+        with open(os.path.join(data, name), encoding="utf-8") as f:
+            return json.load(f)
+    built, lifts, runs = load("buildings.geojson"), load("lifts.geojson")["features"], load("runs.geojson")["features"]
+    lon, lat = lifts[0]["geometry"]["coordinates"][0][:2]
+    kx, ky = 111320 * math.cos(math.radians(lat)), 111000
+    metres = lambda g: transform(lambda x, y, z=None: ((x - lon) * kx, (y - lat) * ky), g)
+    back = lambda g: transform(lambda x, y: (np.round(x / kx + lon, 7), np.round(y / ky + lat, 7)), g)
+    old = [f for f in built["features"] if "usa" not in f["properties"]]
+    have = [metres(shape(f["geometry"])) for f in old]
+    area = [metres(shape(f["geometry"])) for f in lifts + runs]
+    stations = []
+    for f in lifts:
+        c, t = f["geometry"]["coordinates"], f["properties"].get("type", "")
+        if "arpet" in t:
+            continue
+        n = f["properties"].get("seats")
+        long = 26 if "ondola" in t or "ram" in t else 4.5 if not n else 21 if "igh-speed" in t or n >= 8 else 10      # as kind() in ski_cable.js
+        for p, q in ((c[0], c[1]), (c[-1], c[-2])):
+            line = metres(LineString([p[:2], q[:2]]))
+            stations.append(LineString([line.interpolate(0), line.interpolate(min(long, line.length))]).buffer(4))
+    ends = [p for g in area for p in (g.bounds,)]
+    box = (min(p[0] for p in ends) / kx + lon - 0.002, min(p[1] for p in ends) / ky + lat - 0.002, max(p[2] for p in ends) / kx + lon + 0.002, max(p[3] for p in ends) / ky + lat + 0.002)
+    wrong = [metres(shape({"type": "Point", "coordinates": p})) for p in WRONG.get(a.slug, [])]
+    new, at_lift = [], 0
+    for f in ask(box):
+        g = metres(shape(f["geometry"]))
+        for g in getattr(g, "geoms", [g]):
+            g = Polygon(g.exterior).buffer(0)
+            if g.geom_type != "Polygon" or g.area < 20 or any(g.distance(h) < 4 for h in have) or any(g.distance(p) < 1 for p in wrong):
+                continue
+            if g.area < 400 and any(g.distance(s) < 1 for s in stations):
+                at_lift += 1
+                continue
+            if min(g.distance(r) for r in area) > 600:          # the next town is not the ski area
+                continue
+            new.append((g, f["properties"].get("HEIGHT")))
+    print(f"{a.slug}: {sum(f['properties']['k'] == 'wall' for f in old)} mapped, {len(new)} more in the national list, {at_lift} left to the lift stations")
+    if a.look:
+        look(a.slug, new, have, back)
+        return
+    for g, h in new:
+        # As the ski project draws its buildings: walls, then a roof of thin steps, each a bit smaller
+        h = h if h and 2 < h < 60 else 4 if g.area < 60 else 6 if g.area < 250 else 7.5
+        near = math.sqrt(g.area) / 2
+        top = min(3, near * 0.45, h / 2)
+        put = [(g, 0, h - top, "wall")]
+        for i in range(6):
+            put.append((g.buffer(0.5 if i == 0 else -near * 0.8 * i / 6, join_style=2), h - top + top * i / 6, h - top + top * (i + 1) / 6, "roof"))
+        for q, lo, hi, k in put:
+            for q in getattr(q, "geoms", [q]):
+                if not q.is_empty and q.area > 0.5:
+                    old.append({"type": "Feature", "properties": {"k": k, "lo": round(lo, 2), "hi": round(hi, 2), "usa": 1}, "geometry": mapping(back(q))})
+    built["features"] = old
+    built["attribution"] = built["attribution"].replace(CREDIT, "").replace("Heights", CREDIT + "Heights", 1) if new else built["attribution"].replace(CREDIT, "")
+    page = os.path.join(ROOT, "ski", a.slug, "index.html")
+    with open(page, encoding="utf-8") as f:
+        html = f.read().replace(ON_PAGE, "")
+    if new:
+        if html.count("Elevation: USGS.") != 1:
+            raise SystemExit("no place found for the credit: the ski page has changed")
+        html = html.replace("Elevation: USGS.", "Elevation: USGS." + ON_PAGE)
+    with open(page, "w", encoding="utf-8") as f:
+        f.write(html)
+    with open(os.path.join(data, "buildings.geojson"), "w", encoding="utf-8") as f:
+        json.dump(built, f, ensure_ascii=False, separators=(",", ":"))
+
+
+def look(slug, new, have, back):
+    from PIL import Image, ImageDraw
+    photo = os.path.join(ROOT, "ski", slug, "photo")
+    z = max(int(d) for d in os.listdir(photo) if d.isdigit())
+    n, size, shots = 2 ** z, 420, []
+    def spot(x, y):
+        return (x + 180) / 360 * n * 512, (1 - math.asinh(math.tan(math.radians(y))) / math.pi) / 2 * n * 512
+    for g, _ in new:
+        c = back(g).centroid
+        x0, y0 = (int(v) - 105 for v in spot(c.x, c.y))
+        im = Image.new("RGB", (210, 210), "#888")
+        for x in range(x0 // 512, (x0 + 210) // 512 + 1):
+            for y in range(y0 // 512, (y0 + 210) // 512 + 1):
+                for ext in ("webp", "jpg", "png"):
+                    p = os.path.join(photo, str(z), str(x), f"{y}.{ext}")
+                    if os.path.exists(p):
+                        im.paste(Image.open(p).convert("RGB").resize((512, 512)), (x * 512 - x0, y * 512 - y0))
+        im = im.resize((size, size), Image.LANCZOS)
+        d = ImageDraw.Draw(im)
+        for shapes, color in ((have, "#00e05a"), ([q for q, _ in new], "#ff2020")):
+            for q in shapes:
+                if q.distance(g) < 120 and q.geom_type == "Polygon":
+                    pts = [spot(*p) for p in back(q).exterior.coords]
+                    d.line([((x - x0) * 2, (y - y0) * 2) for x, y in pts], fill=color, width=2)
+        d.text((6, 6), f"{len(shots)}: {c.x:.5f},{c.y:.5f}", fill="#000", stroke_width=2, stroke_fill="#fff")
+        shots.append(im)
+    os.makedirs(LOOK, exist_ok=True)
+    for page in range(0, len(shots), 20):
+        part = shots[page:page + 20]
+        sheet = Image.new("RGB", (5 * (size + 6), -(-len(part) // 5) * (size + 6)), "white")
+        for i, im in enumerate(part):
+            sheet.paste(im, (i % 5 * (size + 6), i // 5 * (size + 6)))
+        out = os.path.join(LOOK, f"{slug}-{page // 20}.png")
+        sheet.save(out)
+        print(out)
+
+
+if __name__ == "__main__":
+    main()

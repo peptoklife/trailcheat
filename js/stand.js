@@ -30,7 +30,7 @@
   bar.setAttribute('aria-label', 'Standing view');
   bar.hidden = true;
   bar.innerHTML = '<p id="stand-text"><span></span><span></span></p><p class="stand-small">Hills at their real height, seen from about ' + Math.round(EYE * 3.28084) +
-    ' ft up. Bare ground: real trees can hide what shows here.</p><p id="stand-hidden" class="stand-small" hidden></p><div class="tool-row">' +
+    ' ft up. Bare ground: real trees can hide what shows here.</p><p id="stand-hidden" class="stand-small" hidden></p><p id="stand-fires" class="stand-small" hidden>Active fires are not drawn in this view.</p><div class="tool-row">' +
     '<button type="button" id="stand-phone" aria-pressed="false" hidden>Turn with my phone</button></div>';
   document.body.appendChild(bar);
   var peaksBox = document.createElement('div');
@@ -327,7 +327,7 @@
   function calm() {
     map.getLayersOrder().forEach(function (id) {
       if (map.getLayoutProperty(id, 'visibility') === 'none') return;
-      if (['symbol', 'hillshade'].indexOf(map.getLayer(id).type) < 0 && String(map.getLayer(id).source).indexOf('radar-') && ['sat', 'naip', 'naip2', 'naip3', 'steep', 'snowdepth', 'cell', 'tax_lots', 'plss', 'plss_towns'].indexOf(map.getLayer(id).source) < 0) return;
+      if (['symbol', 'hillshade'].indexOf(map.getLayer(id).type) < 0 && String(map.getLayer(id).source).indexOf('radar-') && ['sat', 'naip', 'naip2', 'naip3', 'steep', 'snowdepth', 'cell', 'tax_lots', 'plss', 'plss_towns', 'fires'].indexOf(map.getLayer(id).source) < 0) return;
       map.setLayoutProperty(id, 'visibility', 'none');
       if (hidden.indexOf(id) < 0) hidden.push(id);
     });
@@ -382,7 +382,7 @@
       calm();
       bar.hidden = false;
       lit();
-      B.toast('Drag to look around. To go back to the map, tap the lit person button at the top right.');
+      B.toast('Drag to look around.');
     } else { limits(false); normalCamera(); }
     eye = { lng: lngLat.lng, lat: lngLat.lat, x: c.x, y: c.y, alt: 0, m: ROUND * Math.cos(lngLat.lat * RAD) };
     look = lens() * 0.15; fix = 0; shown = []; summits = []; lookedAt = null;

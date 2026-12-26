@@ -431,6 +431,19 @@ AREAS = {     # west, south, east, north
     "raymond": {"name": "Raymond, Pe Ell and the Willapa Hills", "box": (-123.80, 46.225, -123.00, 46.805), "states": ("WA",)},
     "graysharbor": {"name": "Aberdeen, Westport and Ocean Shores", "box": (-124.60, 46.805, -123.80, 47.385), "states": ("WA",)},
     "longbeach": {"name": "Long Beach, Ilwaco and Willapa Bay", "box": (-124.60, 46.225, -123.80, 46.805), "states": ("WA",)},
+    # California and the Nevada side of Lake Tahoe, on the same grid. California's own sources are in california.py.
+    "tahoe": {"name": "Lake Tahoe, Palisades Tahoe and Kirkwood", "box": (-120.60, 38.685, -119.80, 39.265), "states": ("CA", "NV")},
+    "truckee": {"name": "Truckee, Donner Summit and Mount Rose", "box": (-120.60, 39.265, -119.80, 39.845), "states": ("CA", "NV")},
+    "carsoncity": {"name": "Carson City, Gardnerville and the Pine Nut Mountains", "box": (-119.80, 38.685, -119.00, 39.265), "states": ("NV", "CA")},
+    "reno": {"name": "Reno, Virginia City and Fernley", "box": (-119.80, 39.265, -119.00, 39.845), "states": ("NV",)},
+    "bearvalley": {"name": "Bear Valley, Sonora Pass and Dodge Ridge", "box": (-120.60, 38.105, -119.80, 38.685), "states": ("CA",)},
+    "bridgeport": {"name": "Bridgeport, Walker and Topaz Lake", "box": (-119.80, 38.105, -119.00, 38.685), "states": ("CA", "NV")},
+    "groveland": {"name": "Groveland, Hetch Hetchy and El Portal", "box": (-120.60, 37.525, -119.80, 38.105), "states": ("CA",)},
+    "yosemite": {"name": "Yosemite, Tioga Pass and June Lake", "box": (-119.80, 37.525, -119.00, 38.105), "states": ("CA",)},
+    "mammothlakes": {"name": "Mammoth Lakes, Mono Lake and Benton", "box": (-119.00, 37.525, -118.20, 38.105), "states": ("CA", "NV")},
+    "auburn": {"name": "Auburn, Placerville and Foresthill", "box": (-121.40, 38.685, -120.60, 39.265), "states": ("CA",)},
+    "downieville": {"name": "Downieville, Nevada City and Sierra City", "box": (-121.40, 39.265, -120.60, 39.845), "states": ("CA",)},
+    "huntingtonlake": {"name": "Huntington Lake, Shaver Lake and China Peak", "box": (-119.80, 36.945, -119.00, 37.525), "states": ("CA",)},
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
 # (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.
@@ -444,6 +457,7 @@ IDAHO, OREGON = "ID" in STATES, "OR" in STATES
 NEVADA = "NV" in STATES           # its sources are in nevada.py
 MONTANA = "MT" in STATES
 UTAH, WYOMING = "UT" in STATES, "WY" in STATES      # utah.py, wyoming.py, and blm_public.py for both
+CALIFORNIA = "CA" in STATES       # california.py, and blm_public.py
 COLORADO = "CO" in STATES        # colorado.py, and blm_public.py
 GRIDDED = "states" in AREAS[AREA]        # every area but the first three: town streets and sidewalks are left to the base map there
 WASHINGTON = "WA" in STATES       # its sources are in washington.py
@@ -464,6 +478,7 @@ TOWNS += ((-112.12, 41.05, -111.92, 41.33), (-112.10, 40.82, -111.86, 41.05), (-
           (-112.33, 40.50, -112.26, 40.56), (-112.05, 41.48, -111.99, 41.54), (-109.57, 40.43, -109.49, 40.48),   # Tooele; Brigham City; Vernal
           (-104.88, 41.09, -104.73, 41.20), (-106.42, 42.80, -106.22, 42.88), (-105.63, 41.28, -105.54, 41.35),   # Cheyenne; Casper; Laramie
           (-105.56, 44.25, -105.45, 44.32), (-109.28, 41.56, -109.17, 41.63), (-107.00, 44.76, -106.92, 44.83),   # Gillette; Rock Springs; Sheridan
+          (-119.92, 39.43, -119.66, 39.62), (-119.80, 39.12, -119.71, 39.20), (-121.42, 38.66, -121.20, 38.84),   # Reno and Sparks; Carson City; Roseville and Rocklin
           (-107.91, 37.22, -107.84, 37.32),   # Durango
           (-105.20, 39.54, -104.60, 39.98), (-105.285, 39.98, -104.60, 40.13), (-105.13, 40.13, -104.60, 40.66),      # Denver's west side; Boulder; Longmont to Fort Collins
           (-104.88, 38.73, -104.60, 39.02), (-104.85, 38.20, -104.60, 38.36),      # Colorado Springs; Pueblo

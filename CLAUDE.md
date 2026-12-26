@@ -38,6 +38,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Static files only: no build step, no database, no keys, no server code.
 - The front page shows the live map first, in a window (`map.html?embed=1` in a frame, `js/front.js`): tap to use it,
   "Full screen" to open it over the page. The CSP therefore says `frame-ancestors 'self'`. Until tapped, the page scrolls over it.
+  Until that first tap it loads only the light layers (`LIGHT` in `js/map.js`) over the real base map; `wake()` then loads the rest once, with a note
+  ("Loading roads and trails…") that stays, with "Try again", if they fail. `/map` itself always loads everything at once.
 - `index.html`: the front page (what the site is, apps that open the PDFs, where the data comes from, every
   disclaimer). `map.html` + `js/map.js` + `css/site.css`: the map. `downloads.html`: the offline maps.
 - `js/legend.js` is the ONE legend: colors and wording for the site and every PDF sheet.
@@ -111,6 +113,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   no gap is left. The first Oregon areas keep their lot numbers in `data/` for the fit tools; new ones store the shape alone. Property lines: Grant, Baker and Wallowa counties only.
   The Ochoco, Deschutes and Fremont-Winema forests publish motor routes; the Malheur and the Wallowa-Whitman do not.
 - Western Oregon (26 areas, from the Cascades to the ocean), 26 Dec 2026: 368 areas in all. `areas.TOWNS` holds the Oregon towns whose streets are left to the base map. No property lines there: no county service found that may be used.
+- California (26 Dec 2026): the first 12 squares, from Lake Tahoe to Mammoth Lakes and Huntington Lake, two of them mostly or wholly in Nevada (`reno`, `carsoncity`). Sources and terms: top of `tools/california.py`. Next: the rest of the Sierra and the
+  north up to the Oregon line, then the south. South of latitude 37 the compass curve must be fitted again and the map's limits (`AREA` in `js/map.js`) widened; the south-east of the state also needs the `IDAHO` photo box carried south.
 - Utah and Wyoming (26 Dec 2026): 120 areas (309 in all with the ones below). Sources, terms and what was left out: top of `tools/utah.py`, `tools/wyoming.py` and `tools/blm_public.py`.
   - Wyoming has no parcels (no layer that may be reused was found). BLM lists routes for only part of Wyoming, mostly the Bighorn Basin: keep the warning.
   - Wyoming's hunting units may not be used closer than 1:100,000: they carry `far`, and `js/map.js` hides their lines and names from zoom 11.
@@ -210,6 +214,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Lift towers on the 3D ski maps (25 Dec 2026, asked for by the owner): `tools/import_ski.py` gives each lift its real towers from the resort's OpenStreetMap file (`towers` in `data/lifts.geojson`; nodes marked
   `aerialway=pylon`), and `tools/ski_cable.js` hangs the cable from them and draws the posts. Their places are real, their heights are not mapped: a usual height is drawn. A lift with no mapped towers gets the older guess and no posts.
   After a change to `ski_cable.js`: `python3 tools/import_ski.py --towers` (refreshes every ski page and its worker's version).
+- Lift stations and missing buildings on the 3D ski maps (26 Dec 2026, asked for by the owner): `tools/ski_cable.js` draws a station at both ends of every lift, except where a mapped building already stands
+  (`housed` in `data/lifts.geojson`, set by `import_ski.py --towers`). Place and direction are real, the shape is a usual one for that kind of lift. `tools/ski_buildings.py <slug>` adds buildings OpenStreetMap lacks from
+  USA Structures (CC BY 4.0, keep the credit on the page): run it with `--look` first and check every new outline on the photo. The checks for every ski mountain are in the skill `ski-map`.
 - Weather radar (`js/radar.js`, 25 Dec 2026, asked for by the owner): layer `radar`, off until switched on, also under Tools. National Weather Service pictures (`radar_base_reflectivity_time`), the last
   hour to play, each picture locked to one moment by its number. The time stays on screen; a failure must never look like dry weather. While it is on, the map zooms out to the whole Northwest.
 - Cell coverage (`tools/build_cell.py` -> `layers/<id>/cell.json`, 25 Dec 2026, asked for by the owner): layer `cell`, off until switched on, with a carrier picker. From the FCC National Broadband Map: 4G LTE hexagon files
@@ -231,6 +238,10 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   from the network first; the saved copy is the fallback, renewed at each visit with signal. The copy takes the files named in the HTML
   (`script`, `link`, `img`): a file that only a script loads must be added to `copySite()`. NEVER delete `sw.js` from the site (browsers would keep
   the old worker): to switch it off everywhere set `KILL` in it and publish. A new map picture server must be added to `kindOf()` in `sw.js`.
+  - The size on the card (26 Dec 2026): `tools/build_sizes.py` -> `layers/sizes.json`, the unpacked bytes of every layer file and of the site's own files, asked for only when the card opens.
+    `make_area.py`, `build_names.py` and `build_cell.py` write it at their end; after any other change to `layers/` (a merge too) run it by hand: `check_area.py` fails while it is out of date.
+    Layer files and the site copy already on the device count as nothing extra; pictures always count (each area keeps its own). Pictures are averages by kind and zoom (`KB`), within 4 percent on
+    four saves. Without the list the card gives a guess on the high side and says so. Never use Content-Length: it is the packed size.
 - "Stand here and look around" (`js/stand.js`, 25 Dec 2026, asked for by the owner): a button in the popup, and a switch at the top right with 3D and the compass
   (the owner wants all the view choices together; the switch is the only way back besides Escape and 3D off). The camera stands on the spot and
   only turns, so the hills can be matched with the real ones. Heights at 1x while standing (1.5 again after). Eye height `EYE` is 5 m (16 ft):
@@ -279,11 +290,16 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   (`tools/fetch_land.py` -> `data/land.geojson`, not drawn). Never "public lot".
 - Right-click, or press and hold on a phone, gives the spot's coordinates with a Copy button and the
   maps to download that cover it (the `SHEETS` list in `js/map.js`: keep it in step with `downloads.html`).
-- Search works on the visitor's device: `layers/names.json` (landmarks of every area, `tools/build_names.py`) and `layers/<id>/places.json` (every name drawn on the map plus USGS
-  place names, `tools/fetch_places.py`) of the 9 areas nearest the middle of the map; "Look farther out" loads 12 more. Pasted GPS coordinates work too. Nothing typed is sent anywhere, and what is loaded never depends on it.
-- Live data (the owner asked for snow and weather on 25 Dec 2026; still no live fire or road feeds). It loads only when used, shows its source and time, and a failure never looks like "no snow" or "no warning".
+- Search works on the visitor's device: `layers/towns.json` (every town, read first), `layers/names.json` (landmarks of every area; `tools/build_names.py` writes both, always together) and `layers/<id>/places.json` (every name drawn on the map plus USGS
+  place names, `tools/fetch_places.py`) of the 9 areas nearest the middle of the map; "Look farther out" loads 12 more. Pasted GPS coordinates work too. Nothing typed is sent anywhere, and it never picks which file is asked for:
+  the lists load after the first letters, always the same ones in the same order (a town's whole name only delays the big ones by 3 seconds). Lists that arrive late never move the rows on the screen.
+- Live data (the owner asked for snow and weather on 25 Dec 2026 and for active fires on 26 Dec 2026; still no live road or closure feeds). It loads only when used, shows its source and time, and a failure never looks like "no snow" or "no warning".
   - `js/weather.js`: "Weather and snow" in every popup and under Tools. National Weather Service forecast and active warnings (`api.weather.gov`), snow depth at the spot (NOAA NOHRSC `identify`, metres). The spot goes out rounded to 3 decimals.
   - Layer `snowdepth` ("Snow depth today", off; on in the Snow set): NOAA's daily analysis, 1 km squares, colors as in its own legend (inches).
+  - Layer `fires` ("Active fires", `js/fires.js`, 26 Dec 2026; off, and in no layer set): the NIFC's current wildfires, badges (`WFIGS_Incident_Locations_Current`) and mapped edges (`WFIGS_Interagency_Perimeters_Current`).
+    Always the whole country in one question, never the view: keep it so. Both lists are checked against the server's own count; errors come with "200 OK". Failed, cut short, empty or old: said in the panel, on the map (`#fires-chip`) and in every popup.
+    Never "no fires", only "No fires in this source for this view". Use the point's geometry, not `InitialLatitude`: that one can be hundreds of miles off. Prescribed burns and fires declared out are left out; fully contained ones stay and say so.
+    Terms (read 26 Dec 2026): no warranty, not a legal document, no limit on use stated. Not saved for offline, not in the standing view, not on the sheets.
   - `js/snow.js`: hourly depth and temperature at the USDA SNOTEL station at a ski area (`snotel` and `zone` in `SKI`, and `SNOTEL` in `tools/import_ski.py`). Shown on the ski card and the 3D ski page. Bogus Basin publishes no feed: open lifts and runs are a link to its own page.
 
 ## Warnings the site must always show
@@ -398,6 +414,12 @@ from town (property lines less).
     off-road trail data, and few BLM routes: most Wyoming squares cannot say what is open to motor vehicles.
   - The true state lines run up to 700 m off the squares' edges, so a square on a line names both states, or a strip has no land manager.
   - Montana's land layer does not tell the Crow Reservation: add it before `lovell`, `northbighorns` or `sheridan` goes live.
+- California sources (checked 26 Dec 2026, addresses, terms and what was left out and why in `tools/california.py`, which needs shapely): land managers from USGS PAD-US 4.1 (public domain), cut at the
+  Census Bureau's state line; Fish and Wildlife deer zones and access areas (CC BY 4.0, lines only approximate, 2014); 18 sno-parks typed from the State Parks brochure (look for a new one each winter);
+  parcels of 10 acres or more, shape only, of Mono County (CC BY-SA 4.0) and Nevada County (CC BY 4.0) only: both services hold addresses, never ask for them. State Parks' own layers may not be altered; no other
+  county near the Sierra was found with terms that allow reuse. No FCC coverage files yet: `build_cell.py` needs California's.
+  The MVUM has almost no routes for the Modoc and Six Rivers national forests: say so when their squares are made.
+- A copy of the repository may hold only some areas' files (sparse checkout): `build_layers.py` and `build_routes.py --list` leave the entries of the others in `layers/areas.json` as they are.
 - Trip planner roads: OpenStreetMap through Overpass, ODbL 1.0, asked one area at a time (`tools/build_routes.py`). Speeds: OSRM's `profiles/car.lua` (read 25 Dec 2026).
 - Not found yet: a sno-park list (try ODOT) and cell coverage (try the FCC broadband map).
   Leave a layer out rather than guess.

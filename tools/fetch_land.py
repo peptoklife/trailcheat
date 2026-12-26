@@ -208,6 +208,9 @@ def main():
     if areas.UTAH:                               # after Nevada, whose cut would take Utah's land away
         import utah
         utah.land(out, seen)
+    if areas.CALIFORNIA:                         # after Nevada and Oregon: it cuts them off at the state line
+        import california
+        california.land(out, seen)
     if areas.WYOMING:
         import wyoming
         wyoming.land(out, seen)

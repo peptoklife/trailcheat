@@ -158,7 +158,9 @@ def words(text):
     if re.search(r"closed to motorized|administrative and authorized|rental cabin|limited non-m", text, re.I):
         return "authorized use only"
     text = re.sub(r"(\d+)/(\d+) *- *(\d+)/(\d+)", lambda m: f"{blm_public.MONTHS[int(m[1]) - 1]} {m[2]} - {blm_public.MONTHS[int(m[3]) - 1]} {m[4]}", text)
-    m = re.search(r"\bopen(?: rifle season only -)? " + SPAN, re.sub(r"\b(to|for) open\b", "", text), re.I)
+    if re.search("rifle season", text, re.I):              # a date range alone would drop the condition
+        return text
+    m = re.search(r"\bopen " + SPAN, re.sub(r"\b(to|for) open\b", "", text), re.I)
     months = {n[:3].lower(): i + 1 for i, n in enumerate(blm_public.MONTHS)}
     if m and "bike" not in text.lower() and m[1][:3].lower() in months and m[3][:3].lower() in months:
         return f"limited to {months[m[1][:3].lower()]}/{m[2]} - {months[m[3][:3].lower()]}/{m[4]}"
@@ -184,7 +186,7 @@ def trails(add, parts, done):
         when = (p["access"] or "").strip()
         m = re.fullmatch(r"(\d+)/(\d+) *- *(\d+)/(\d+)", when)
         note = blm_public.closed_outside(*map(int, m.groups())) if m else "" if when in ("", "Year Round") else \
-            "Closed part of the year, dates not listed" if when.startswith("Seasonal") and "March" not in when else "Closed March 15 - July 31"
+            "Closed March 15 - July 31" if re.search(r"march 15.*july 31", when, re.I) else "Closed part of the year, dates not listed"
         if use == blm_public.SINGLE:
             note = "Motorcycles only" + (". " + note if note else "")
         add(paths, name, "Colorado Parks and Wildlife", bike or atv or wide, use=use, note="State record: " + note if note else "")
@@ -203,7 +205,7 @@ def snow(have, feature):
 
 
 def lots(have, on_public, added):
-    import fetch_lots
+    import california
     w, s, e, n = areas.BOX
     if montana.ask(PARCELS, where="1=1", geometry=areas.BOX_TEXT, geometryType="esriGeometryEnvelope", inSR=4326, returnCountOnly="true").get("count", 0) < 100:
         raise SystemExit("Colorado's parcels did not come: ask again")
@@ -215,11 +217,13 @@ def lots(have, on_public, added):
         key = ("colorado", "", str(ft["attributes"]["OBJECTID"]))
         rings = [[[round(x, 6), round(y, 6)] for x, y in r] for r in (ft.get("geometry") or {}).get("rings") or [] if len(r) > 3]
         xs, ys = [p[0] for r in rings for p in r], [p[1] for r in rings for p in r]
-        if not rings or str(rings) in twins or key in have or max(xs) < w or min(xs) > e or max(ys) < s or min(ys) > n:
+        if not rings or str(rings) in twins or max(xs) < w or min(xs) > e or max(ys) < s or min(ys) > n:
             continue                           # one shape is listed several times where it has several owners
         twins.add(str(rings))
+        if key in have:
+            continue
         added[key] = {"type": "Feature", "properties": {"lot": key[2], "map": "", "county": "colorado",
-                                                        "private": not on_public(fetch_lots.middle([tuple(p) for p in max(rings, key=len)]))},
+                                                        "private": not california.mostly_public(max(rings, key=len), on_public)},
                       "geometry": {"type": "Polygon", "coordinates": rings}}
     print(f"colorado: {count} parcels of about 10 acres or more in the area")
 

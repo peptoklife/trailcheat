@@ -104,6 +104,9 @@ def main():
     if areas.UTAH:                            # county by county: shape only, about 10 acres or more
         import utah
         utah.lots(have, on_public, added)
+    if areas.CALIFORNIA:                      # the counties whose terms allow it, the same way
+        import california
+        california.lots(have, on_public, added)
     if areas.COLORADO:                        # the state's own collection of county parcels, the same way
         import colorado
         colorado.lots(have, on_public, added)
