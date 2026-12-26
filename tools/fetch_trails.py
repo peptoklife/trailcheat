@@ -41,7 +41,7 @@ def main():
     # Granite's wilderness and its Forest Service trails were gathered earlier and stay as they are:
     # for Granite this tool only adds trails that file lacks.
     found = roads.load("wilderness") if granite else fetch_roads.arcgis(WILD, 2.0)
-    if areas.IDAHO or areas.NEVADA or areas.MONTANA:
+    if areas.IDAHO or areas.NEVADA or areas.MONTANA or areas.UTAH or areas.WYOMING:
         found = found + fetch_roads.arcgis(BLM_WILD, 2.0)
     for f in found:
         g, name = f.get("geometry"), (f["properties"].get("wildernessname") or f["properties"].get("name")
@@ -119,13 +119,19 @@ def main():
         for trail, p, g in montana.routes():
             if trail:
                 add(parts(g), p["name"], "BLM", p["motor"], use=p["use"], note=p["note"])
+    if areas.UTAH:
+        import utah
+        utah.trails(add, parts, done)
+    if areas.WYOMING:
+        import blm_public
+        blm_public.add_trails("WY", add, parts)
     done()
     w, s, e, n = areas.BOX                              # OpenStreetMap paths, where the agencies publish nothing
     q = ('[out:json][timeout:180];way["highway"~"^(path|footway|bridleway)$"]["access"!~"^(private|no)$"]'
          f"({s},{w},{n},{e});out tags geom;")
     for el in fetch_roads.overpass(q):
         tags, pts = el.get("tags", {}), [(p["lon"], p["lat"]) for p in el.get("geometry", [])]
-        if (areas.IDAHO or areas.NEVADA or areas.MONTANA) and pts and ((tags.get("highway") == "footway" and tags.get("footway")) or
+        if (areas.IDAHO or areas.NEVADA or areas.MONTANA or areas.UTAH or areas.WYOMING) and pts and ((tags.get("highway") == "footway" and tags.get("footway")) or
                                     (areas.in_metro(pts[0]) and not tags.get("name"))):
             continue          # sidewalks and crossings; in the Boise metro box a path must have a name to be a trail
         add([pts], tags.get("name", ""), "OpenStreetMap")

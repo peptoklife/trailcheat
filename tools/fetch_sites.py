@@ -99,6 +99,9 @@ def main():
             out.append({"type": "Feature", "properties": {k: v for k, v in props.items() if v}, "geometry": g})
     if areas.NEVADA:
         nevada.sites(out, seen, skipped)
+    for state in [s for s in ("UT", "WY") if s in areas.STATES]:
+        import blm_public
+        blm_public.sites(state, out, seen, skipped)
     if areas.MONTANA:            # BLM's national recreation points
         import montana
         q = dict(where="WEB_DISPLAY='YES' AND ADMIN_ST='MT'", geometry=BOX, geometryType="esriGeometryEnvelope", inSR=4326,

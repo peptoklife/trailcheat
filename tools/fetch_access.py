@@ -79,6 +79,9 @@ def main():
             add(at, p["site_name"], "siteBoat" if boat else "siteInfo",
                 "Idaho Fish and Game access site. " + ("Its record lists camping. " if yes(p.get("camp")) else "") + "Check rules and closures before you go.",
                 boat=boat[:1].upper() + boat[1:], toilets="" if rest in ("no", "", "none") else "yes" if rest in ("yes", "ada") else rest)
+    if areas.UTAH:
+        import utah
+        utah.access(add)
     for p, at in service(FS, "markeractivity LIKE '%OHV%'"):
         p = {k.lower(): v for k, v in p.items()}
         url = p.get("recareaurl") or ""

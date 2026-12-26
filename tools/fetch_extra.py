@@ -104,6 +104,14 @@ def main():
     if areas.MONTANA:      # deer and elk hunting districts, named by their elk management unit
         import montana
         units += [feature(p, g) for p, g in montana.districts()]
+    if areas.UTAH:
+        import utah
+        units += utah.hunt_units(feature)
+        spots += utah.hunt_areas(feature)
+    if areas.WYOMING:
+        import wyoming
+        units += wyoming.hunt_units(feature)
+        spots += wyoming.hunt_areas(feature)
     save("hunt_units", units)
 
     for f in (ask(TRAVEL, where="Display=1", fields="AREA_NUM,CLOSURE_NAME,HUNT_UNIT", offset_deg=0.00005) if areas.OREGON else []):
@@ -160,6 +168,10 @@ def main():
             name = tidy(p.get("trail_name"))
             name = re.sub(r"\bSnomo\b", "Snowmobile trail", name)
             snow.append(feature({"name": name, "id": p.get("trail_no")}, f["geometry"]))
+    if areas.UTAH or areas.WYOMING:          # the layer says "snowmobile trail": a ski trail does not belong in it
+        snow = [f for f in snow if not re.search(r"\b(xc|x-c|ski|nordic|snowshoe)\b", f["properties"].get("name", ""), re.I)]
+    if areas.WYOMING:
+        snow += wyoming.snow(snow, feature)
     save("snow_trails", snow)
 
 

@@ -100,6 +100,9 @@ def main():
     if areas.MONTANA:                         # the State Library's parcels, asked for like Idaho's: shape only, 10 acres or more
         import montana
         montana_lots(montana, data, have, on_public, added)
+    if areas.UTAH:                            # county by county: shape only, about 10 acres or more
+        import utah
+        utah.lots(have, on_public, added)
     for county, (url, sheet) in COUNTIES.items():
         if not (areas.IDAHO if county == "idaho" else areas.OREGON):
             continue                          # Idaho areas ask the state layer; Oregon areas ask the counties; Nevada: see nevada.py
