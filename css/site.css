@@ -1190,3 +1190,10 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 .find-list .find-farther { background: #e8efe5; color: #185344; padding-right: 14px; }
 .find-list .find-farther::after { content: none; }
 .find-list .find-farther:hover, .find-list .find-farther:focus-visible { background: #dae8d9; }
+
+/* Give the state directory room for seven states and ski areas above the toolbar. */
+@media (min-height: 650px) {
+  .map-page .find:has(.browse-group) {
+    max-height: calc(100dvh - var(--bar-h) - env(safe-area-inset-top, 0px) - var(--safe-b) - 160px);
+  }
+}
