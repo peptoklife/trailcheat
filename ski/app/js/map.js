@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var box = $('map'), base = box.dataset.base;
+  var box = $('map'), base = box.dataset.base, files = box.dataset.files ? window.STORAGE + box.dataset.files : base;
   var FONT = ['Noto Sans Regular'];
   var COLOR = { green: '#13a04a', blue: '#1f5fe0', black: '#111111', expert: '#f2c400', park: '#f08a0c', red: '#d5101f', route: '#d5101f', lift: window.SkiWords.lift.line };
   var W = window.SkiWords;
@@ -33,7 +33,7 @@
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && shown) sheet(null); });
 
   function getJSON(name) {
-    return fetch(base + 'data/' + name + '.geojson').then(function (r) {
+    return fetch((name === 'ground' ? files : base) + 'data/' + name + '.geojson').then(function (r) {
       if (!r.ok) throw new Error(name + ' ' + r.status);
       return r.json();
     });
@@ -96,7 +96,7 @@
     var src = function (d) { return { type: 'geojson', data: d }; };
     // Our own pictures. They are 512 px, so a sharp screen gets the next closer one.
     var own = function (name) {
-      return { type: 'raster', tiles: [location.origin + base + name + '/{z}/{x}/{y}.webp'], tileSize: devicePixelRatio > 1.4 || threeD ? 256 : 512, minzoom: tiles[name][0], maxzoom: tiles[name][1], bounds: tiles.bounds };
+      return { type: 'raster', tiles: [new URL(files, location.href).href + name + '/{z}/{x}/{y}.webp'], tileSize: devicePixelRatio > 1.4 || threeD ? 256 : 512, minzoom: tiles[name][0], maxzoom: tiles[name][1], bounds: tiles.bounds };
     };
     var bg = 'photo';
     try { if (localStorage.getItem('bg') === 'topo') bg = 'topo'; } catch (e) { /* private mode */ }
@@ -235,8 +235,8 @@
       }
       background(bg);
       $('bg').addEventListener('click', function () { background(bg === 'photo' ? 'topo' : 'photo'); });
-      extras = window.SkiExtras({ map: map, data: data, base: base, geo: geo, toast: toast, sheet: sheet, boundsOf: boundsOf });
-      if (window.SkiExplore) explore = window.SkiExplore({ map: map, data: data, base: base, toast: toast, sheet: sheet, boundsOf: boundsOf, extras: extras, go: go, closePopup: function () { if (open) open.remove(); } });
+      extras = window.SkiExtras({ map: map, data: data, base: base, files: files, geo: geo, toast: toast, sheet: sheet, boundsOf: boundsOf });
+      if (window.SkiExplore) explore = window.SkiExplore({ map: map, data: data, base: base, files: files, toast: toast, sheet: sheet, boundsOf: boundsOf, extras: extras, go: go, closePopup: function () { if (open) open.remove(); } });
       box.dataset.ready = 'true';
     });
 

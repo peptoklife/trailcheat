@@ -248,7 +248,7 @@
         var u = list.shift(); if (!u) return Promise.resolve();
         return cache.match(u).then(function (hit) {
           if (hit) return;
-          return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return cache.put(u, r); });
+          return fetch(u.replace(o.base, o.files), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return cache.put(u, r); });
         }).catch(function (e) { bad++; console.error(e); if (e && e.name === 'QuotaExceededError') list = []; })
           .then(function () { done++; bar.value = done / pack.files.length; return one(); });
       }
