@@ -16,6 +16,8 @@ from pathlib import Path
 import re
 import sys
 
+import build_sizes
+
 # Snapshot of the 32 live areas, Dec 2026. Do not learn the allowlist or
 # thresholds from the candidate tree. These are the unions of properties.keys()
 # across every feature, including the optional layers. places and routes are
@@ -828,7 +830,11 @@ def main():
         if r.files:
             coverage(a, definition, r, neighbours[a])
         failed |= r.show(a)
-    return int(failed)
+    # What the offline card tells people an area takes (tools/build_sizes.py).
+    wrong = build_sizes.stale(args.root)
+    if wrong:
+        print("FAIL layers/sizes.json out of date for " + ", ".join(wrong[:12]) + ": run python3 tools/build_sizes.py")
+    return int(failed or bool(wrong))
 
 
 if __name__ == "__main__":
