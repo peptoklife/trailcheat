@@ -70,6 +70,8 @@ def stale(root=ROOT):
         with open(os.path.join(root, "layers", "sizes.json")) as f:
             old = json.load(f)
         new = sizes(root)
+        if old["v"] != new["v"]:
+            return ["the whole file (made by another version of this tool)"]
         had = {a: dict(zip(old["kinds"], v)) for a, v in old["areas"].items()}
         now = {a: dict(zip(new["kinds"], v)) for a, v in new["areas"].items()}
         wrong = [n for n in new["files"] if old["files"].get(n) != new["files"][n]]

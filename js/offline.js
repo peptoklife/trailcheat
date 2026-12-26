@@ -341,17 +341,17 @@
   // bytes: what this save adds. room: what must be free for it, which is more once something is saved, because a new copy of the
   // site is made whole before the old one goes. Pictures count in full even where another saved area has them: each area keeps its own.
   function estimate() {
-    var box = boxOf(center, miles), all = pictures(box, bases), bytes = 0, sure = !!weights;
+    var box = boxOf(center, miles), all = pictures(box, bases), bytes = 0, grow = 0, sure = !!weights;
     all.forEach(function (p) { bytes += KB[p.kind][p.z < 14 ? 0 : p.z < 16 ? 1 : 2] * 1000; });
     var near = AREAS ? areasIn(AREAS, box) : [], site = weights ? weights.site : SITE_MB * 1e6;
     if (AREAS) layerFiles(AREAS, [{ box: box, layers: near.map(function (a) { return a.id; }) }]).forEach(function (f) {
-      if (held[ROOT + f]) return;           // already here for another area
       var n = weightOf(f);
+      if (held[ROOT + f]) { grow += (n || 0) * 0.25; return; }  // already here for another area, but a newer copy can be bigger
       if (n === null) { sure = false; n = (GUESS[f.slice(7, -5).split('/').pop()] || GUESS.other) * 1e6; }
       bytes += n;
     });
     if (!siteHeld) bytes += site;
-    return { box: box, count: all.length, bytes: bytes, room: bytes + (siteHeld ? site : 0), near: near, sure: sure };
+    return { box: box, count: all.length, bytes: bytes, room: bytes + grow + (siteHeld ? site : 0), near: near, sure: sure };
   }
   function minutes(s) { return s < 50 ? 'under a minute' : s < 90 ? 'about a minute' : 'about ' + Math.round(s / 60) + ' minutes'; }
 
@@ -413,7 +413,7 @@
         'Safari can delete saved maps after 7 days of use without opening this site, and the two do not share what they saved.', 'offline-warn', body);
     }
     row = el('div', '', 'tool-row', body);
-    btn('Save', start, row).className = 'go';
+    var go = btn('Save', start, row); go.className = 'go'; go.id = 'offline-go';
     if (list.length) btn('Saved areas (' + list.length + ')', function () { show('list'); }, row);
     var more = el('details', '', 'offline-more', body);
     el('summary', 'Good to know', '', more);
@@ -427,6 +427,7 @@
   function size() {
     var n = $('offline-size');
     if (!n || view !== 'choose') return;
+    $('offline-go').disabled = !weighed;
     if (!weighed) { n.textContent = 'Working out the size…'; return; }
     var e = estimate();
     n.textContent = 'About ' + mb(e.bytes) + ', ' + minutes(Math.max(e.count / 20, e.bytes / 1.5e6)) + ' on good Wi-Fi (' + e.count.toLocaleString('en-US') + ' pictures).' +
