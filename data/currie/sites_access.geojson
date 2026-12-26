@@ -1,0 +1,1 @@
+{"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [-114.746298, 40.266663]}, "properties": {"name": "RV park", "icon": "siteCamp", "note": "From OpenStreetMap volunteers, not an agency record: it may be out of date. Check before you rely on it."}}]}

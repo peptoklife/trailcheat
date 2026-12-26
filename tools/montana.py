@@ -196,12 +196,14 @@ def land(out, seen):
 def districts():
     """Deer and elk hunting districts: (properties, geometry). Reservations and preserves have no number: left out."""
     import fetch_extra
-    out = []
-    for f in fetch_extra.ask(DISTRICTS, fields="DISTRICT,EMU_NAME", offset_deg=0.0002):
+    out, sent = [], fetch_extra.ask(DISTRICTS, fields="DISTRICT,EMU_NAME", offset_deg=0.0002)
+    for f in sent:
         p = f["properties"]
-        if f.get("geometry") and p.get("DISTRICT"):
+        if p.get("DISTRICT") and not f.get("geometry"):
+            raise SystemExit(f"Montana FWP sent district {p['DISTRICT']} without its shape: ask again")
+        if p.get("DISTRICT"):
             out.append(({"name": p["EMU_NAME"] + " elk management unit", "num": p["DISTRICT"]}, f["geometry"]))
-    if not out:
+    if not sent:                         # records without a number are an answer: Browning is all reservation and national park
         raise SystemExit("Montana FWP sent no hunting districts: they cover the state, so ask again")
     return out
 

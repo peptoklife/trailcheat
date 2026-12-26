@@ -68,7 +68,14 @@ def main():
             if x >= NEED:
                 says[k][c] = 2 if y >= NEED else 1
     size = 0
-    for a, d in areas.AREAS.items():
+    # Only squares in states we have files for: an empty file elsewhere would look like "no signal". Name squares to build only those.
+    code = {"16": "ID", "30": "MT", "32": "NV", "41": "OR"}
+    have = {code[x] for x in STATES}
+    wanted = sys.argv[1:] or [a for a, d in areas.AREAS.items() if set(d.get("states", ("OR",))) <= have]
+    for a in wanted:
+        d = areas.AREAS[a]
+        if not set(d.get("states", ("OR",))) <= have:
+            raise SystemExit(f"{a}: no FCC files for all of its states")
         folder = os.path.join(ROOT, "layers", a)
         if not os.path.isdir(folder):
             continue
