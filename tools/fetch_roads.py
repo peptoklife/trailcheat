@@ -220,7 +220,7 @@ def main():
         import montana
         blm += [("closed" if p["closed"] else "other", "", g, {k: p[k] for k in ("name", "note") if p[k]})
                 for trail, p, g in montana.routes() if not trail]
-    for state in [s for s in ("UT", "WY", "CA") if s in areas.STATES]:
+    for state in [s for s in ("UT", "WY", "CA", "CO") if s in areas.STATES]:
         import blm_public
         blm += blm_public.road_items(state)
     dnr = []
@@ -239,6 +239,9 @@ def main():
         miles = 0
         for kind, rid, g, *more in items:
             for line in parts(g):
+                xs, ys = [c[0] for c in line], [c[1] for c in line]
+                if areas.GRIDDED and (max(xs) < BOX[0] - 0.02 or min(xs) > BOX[2] + 0.02 or max(ys) < BOX[1] - 0.02 or min(ys) > BOX[3] + 0.02):
+                    continue          # one Forest Service record can hold pieces far apart (one here had a piece in Virginia)
                 run, runs, new, pts = [], [], [], dense(line)
                 for i, p in enumerate(pts + [None]):
                     if p is not None and not covered(p):

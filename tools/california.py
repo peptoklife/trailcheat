@@ -235,7 +235,8 @@ def mostly_public(ring, on_public):
     g = Polygon(ring).buffer(0)
     x0, y0, x1, y1 = g.bounds
     spots = [(x0 + (x1 - x0) * (i + 0.5) / 7, y0 + (y1 - y0) * (j + 0.5) / 7) for i in range(7) for j in range(7)]
-    spots = [q for q in spots if g.contains(Point(q))] or [g.representative_point().coords[0]]
+    w, s, e, n = areas.BOX                    # the land records stop at the edge of the square: past it nothing is known
+    spots = [q for q in spots if w <= q[0] <= e and s <= q[1] <= n and g.contains(Point(q))] or [g.representative_point().coords[0]]
     return sum(bool(on_public(q)) for q in spots) > 0.3 * len(spots)
 
 
