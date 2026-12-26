@@ -101,7 +101,7 @@
       var have = {}, lost = {};
       p.concat(e).forEach(function (f) { if (placed(f)) have[f.properties.id] = true; });
       p.concat(e).forEach(function (f) { if (!have[f.properties.id]) lost[f.properties.id] = true; });
-      data = { t: Date.now(), points: p.filter(placed), edges: e.filter(placed), missing: missing, lost: Object.keys(lost).length,
+      data = { t: Date.now(), points: p.filter(placed), edges: e.filter(placed), missing: missing, lost: Object.keys(lost).length, bare: e.filter(function (f) { return !placed(f); }).length,
         newest: p.concat(e).reduce(function (n, f) { return Math.max(n, f.properties.changed || 0); }, 0) };
       busy = false;
       draw();
@@ -146,6 +146,8 @@
     return m < 2 ? 'just now' : m < 90 ? m + ' minutes ago' : h < 36 ? h + ' hours ago' : d + ' days ago';
   }
   function old() { return !!data && ((!!trouble && !(trouble === 'part' && data.missing)) || Date.now() - data.t > OLD); }
+  // The list came, but nobody has changed anything in it for a day, anywhere in the country: the source itself has stopped.
+  function stuck() { return !!data && !!data.newest && Date.now() - data.newest > 24 * 3600000; }
   function inView() {
     var v = B.flatBounds(), seen = {};
     data.points.concat(data.edges).forEach(function (f) {
@@ -175,19 +177,20 @@
     now.hidden = !on;
     if ($('stand-fires')) $('stand-fires').hidden = !on;
     if (!on) { chip.hidden = true; return; }
-    var bad = !!trouble || old(), n = data ? inView() : 0;
+    var bad = !!trouble || old() || stuck(), n = data ? inView() : 0;
     put(when, (trouble ? WHY[trouble] + ' ' : '') + (!data ? (busy ? 'Getting the list of fires…' : 'No fires are drawn: that does not mean there are none.')
       : old() ? 'Old list: from ' + clock(data.t) + ' (' + ago(data.t) + '), NIFC.' + (busy ? ' Getting a newer one…' : '') : 'Updated ' + clock(data.t) + ', NIFC.'));
     when.classList.toggle('layer-failed', bad);
     put(view, !data ? '' : n ? n + (n === 1 ? ' fire' : ' fires') + (old() ? ' of that old list' : '') + ' in this view.'
       : data.missing || data.lost ? 'None of the fires that came are in this view, but ' + (data.missing ? 'the list is not whole.' : 'not all of them have a position.') : 'No fires in ' + (old() ? 'that old list' : 'this source') + ' for this view.');
     put(more, !data ? '' : [data.missing, data.lost ? data.lost + (data.lost === 1 ? ' fire has' : ' fires have') + ' no position in the source, so not drawn.' : '',
+      data.bare ? data.bare + (data.bare === 1 ? ' mapped edge' : ' mapped edges') + ' came without a shape, so not drawn: a badge can stand for a large fire.' : '',
       data.newest && Date.now() - data.newest > 12 * 3600000 ? 'The newest entry in it is from ' + clock(data.newest) + ': the source may be running late.' : ''].filter(Boolean).join(' '));
     retry.hidden = !trouble;
     retry.disabled = busy;
     // On the map itself too, as long as something is wrong or not in yet: the panel is closed most of the time.
     put(chip, !bad ? (data ? '' : 'Getting active fires…') : busy ? 'Active fires: trying again…' : !data ? (trouble === 'signal' ? 'Active fires need signal' : 'Active fires did not load') + '. Tap to try again.'
-      : data.missing && !old() ? 'Active fires: list not whole. Tap to try again.' : 'Active fires: old list, ' + clock(data.t) + '. Tap to renew.');
+      : data.missing && !old() ? 'Active fires: list not whole. Tap to try again.' : !trouble && !old() ? 'Active fires: the source has not changed since ' + clock(data.newest) + '. Tap to ask again.' : 'Active fires: old list, ' + clock(data.t) + '. Tap to renew.');
   }
 
   // ---- Drawing. 'fires-anchor' (js/map.js) keeps the place in the drawing order; the edges go right under it, the badges on top of everything.
@@ -278,8 +281,9 @@
       if (q && Math.hypot(q.x - c.x, q.y - c.y) < 14) names[f.properties.id] = f.properties.title;
     });
     var found = Object.keys(names).map(function (k) { return names[k]; }), extra = found.length > 4 ? ', and ' + (found.length - 4) + ' more: zoom in' : '';
-    if (found.length) return (id ? 'also ' : '') + found.slice(0, 4).join('; ') + extra;
-    return id ? '' : data.missing ? 'the list is not whole, so unknown here' : old() ? 'only an old list, from ' + clock(data.t) + ', so unknown here' : '';
+    var but = old() ? ' (old list, from ' + clock(data.t) + ')' : data.missing ? ' (the list is not whole, so there can be more)' : stuck() ? ' (the source has not changed since ' + clock(data.newest) + ')' : '';
+    if (found.length) return (id ? 'also ' : '') + found.slice(0, 4).join('; ') + extra + but;
+    return id ? '' : data.missing ? 'the list is not whole, so unknown here' : old() ? 'only an old list, from ' + clock(data.t) + ', so unknown here' : stuck() ? 'the source has not changed since ' + clock(data.newest) + ', so unknown here' : '';
   }
 
   // ---- The switch
