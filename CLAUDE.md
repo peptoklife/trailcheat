@@ -341,6 +341,13 @@ from town (property lines less).
 - Montana sources (checked 25 Dec 2026, addresses in `tools/montana.py`): State Library cadastral (parcels of 10 acres or more, shape only, never ask for the owner fields; land managers;
   "not a survey", not for mailing lists); Fish, Wildlife & Parks hunting districts (credit them, with the date); BLM's national roads, trails and recreation sites.
 - Nevada sources (checked 25 Dec 2026, addresses in `tools/nevada.py`): BLM Nevada land records (asks to be credited; known to be off in places); Department of Wildlife hunt units.
+- Utah and Wyoming sources (checked 26 Dec 2026, addresses, terms and what was left out in `tools/utah.py`, `tools/wyoming.py`, `tools/blm_public.py`): 106 squares are listed in `areas.py`, none built yet.
+  - Utah: Trust Lands Administration (land), UGRC (trails, trailheads, boat ramps, parcels of 10 acres or more by county: CC BY 4.0, credit "Utah Geospatial Resource Center (UGRC), CC BY 4.0, changed"; the parcel layers hold
+    addresses: never ask for them), Division of Wildlife Resources (deer units, access areas, new every year), BLM routes. BLM's record of a route wins over the state's.
+  - Wyoming: BLM Wyoming (land), Game and Fish (deer areas, public access areas; credit them; their terms say not to use the lines at a scale larger than 1:100,000), State Trails (snowmobile trails of 2020-21). No parcels, no state
+    off-road trail data, and few BLM routes: most Wyoming squares cannot say what is open to motor vehicles.
+  - The true state lines run up to 700 m off the squares' edges, so a square on a line names both states, or a strip has no land manager.
+  - Montana's land layer does not tell the Crow Reservation: add it before `lovell`, `northbighorns` or `sheridan` goes live.
 - Trip planner roads: OpenStreetMap through Overpass, ODbL 1.0, asked one area at a time (`tools/build_routes.py`). Speeds: OSRM's `profiles/car.lua` (read 25 Dec 2026).
 - Not found yet: a sno-park list (try ODOT) and cell coverage (try the FCC broadband map).
   Leave a layer out rather than guess.
