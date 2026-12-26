@@ -205,6 +205,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Lift towers on the 3D ski maps (25 Dec 2026, asked for by the owner): `tools/import_ski.py` gives each lift its real towers from the resort's OpenStreetMap file (`towers` in `data/lifts.geojson`; nodes marked
   `aerialway=pylon`), and `tools/ski_cable.js` hangs the cable from them and draws the posts. Their places are real, their heights are not mapped: a usual height is drawn. A lift with no mapped towers gets the older guess and no posts.
   After a change to `ski_cable.js`: `python3 tools/import_ski.py --towers` (refreshes every ski page and its worker's version).
+- Lift stations and missing buildings on the 3D ski maps (26 Dec 2026, asked for by the owner): `tools/ski_cable.js` draws a station at both ends of every lift, except where a mapped building already stands
+  (`housed` in `data/lifts.geojson`, set by `import_ski.py --towers`). Place and direction are real, the shape is a usual one for that kind of lift. `tools/ski_buildings.py <slug>` adds buildings OpenStreetMap lacks from
+  USA Structures (CC BY 4.0, keep the credit on the page): run it with `--look` first and check every new outline on the photo. The checks for every ski mountain are in the skill `ski-map`.
 - Weather radar (`js/radar.js`, 25 Dec 2026, asked for by the owner): layer `radar`, off until switched on, also under Tools. National Weather Service pictures (`radar_base_reflectivity_time`), the last
   hour to play, each picture locked to one moment by its number. The time stays on screen; a failure must never look like dry weather. While it is on, the map zooms out to the whole Northwest.
 - Cell coverage (`tools/build_cell.py` -> `layers/<id>/cell.json`, 25 Dec 2026, asked for by the owner): layer `cell`, off until switched on, with a carrier picker. From the FCC National Broadband Map: 4G LTE hexagon files
