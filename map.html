@@ -125,6 +125,12 @@
 </section>
 
 <div id="top-bars" class="top-bars">
+  <div class="quick-layers" role="group" aria-label="Quick layers" hidden>
+    <button type="button" id="quick-radar" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 21 3"/></svg>Radar</button>
+    <button type="button" id="quick-cell" aria-pressed="false" aria-label="Cell coverage"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20v-3m5 3v-7m5 7V9m5 11V4"/></svg>Cell</button>
+    <span id="quick-filter" hidden></span>
+  </div>
+  <p id="cell-source" hidden>What carriers report · 4G data</p>
 <div id="radar-bar" class="measure-bar top-bar" role="region" aria-label="Weather radar" hidden>
   <div class="radar-row">
     <button type="button" id="radar-play" class="radar-btn" aria-label="Play the last hour"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path class="is-play" d="M7 4.500v15l12-7.500-12-7.500Z"/><path class="is-pause" d="M8 5v14M16 5v14"/></svg></button>
@@ -269,7 +275,7 @@
   <div id="ride-legend" hidden>
     <ul class="ride-key" id="ride-key">
       <li><i class="k-open"></i>Listed open to it that day</li>
-      <li id="ride-unsure-key"><i class="k-unsure"></i>BLM motor trail, machine not listed</li>
+      <li id="ride-unsure-key"><i class="k-unsure"></i>Motor trail, not certain for this machine: no machine or width is named, or only a state list has it</li>
     </ul>
     <p class="bar-small" id="ride-short">Records only: signs, closure orders and snow decide.</p>
     <p class="bar-small" id="ride-words">From Forest Service and BLM records. Routes they list as closed to you that day are hidden. The topo background may still print them faintly. Highways and streets stay, but may need a street-legal machine. Not green does not mean closed: the data has no routes for the Whitman and Malheur forests or for the Nez Perce forest around Grangeville, few for the rest of the Nez Perce, and almost none for the Beaverhead-Deerlodge. Fire closures, snow and new orders are not shown. The motor vehicle use map and posted signs decide.</p>
@@ -366,9 +372,9 @@
     <h3>Please read</h3>
     <ul class="notes">
       <li><strong>Property lines are approximate.</strong> They are not a survey.</li>
-      <li><strong>The Forest Service motor vehicle use maps are the legal authority.</strong> The route data here has no routes for the Whitman or Malheur sides, so a missing route there does not mean open or closed. Whitman Ranger District: <a href="tel:+15415234476">541-523-4476</a>. In Idaho, Montana and Nevada the routes are the national forests’; on Idaho BLM land the map shows what BLM lists, and the BLM field office decides (Boise District: <a href="tel:+12083843300">208-384-3300</a>). The Forest Service publishes almost no routes for the Beaverhead-Deerlodge National Forest in Montana (Butte, Anaconda, Philipsburg, Dillon, Lima) in this data: a missing route there does not mean open or closed. Get that forest’s own motor vehicle use map. In Idaho the data has no routes for the Nez Perce National Forest around Grangeville and few around Elk City, Riggins and Warren: the same goes there. Get that forest’s own motor vehicle use map. In Nevada there are no property lines and no BLM route records: BLM publishes none for this part of the state, so a missing road or trail there says nothing about access.</li>
-      <li><strong>Tribal land is not public land.</strong> Reservations, such as Nez Perce, Coeur d’Alene, Fort Hall, Kootenai, Duck Valley and Fort McDermitt, are shaded in their own color where the land records show tribal land. Land inside one can have other owners, and tribal land can lie outside. The tribe’s rules apply there: get its permission first.</li>
-      <li><strong>Hunting layers are for reference.</strong> The state regulations decide: Oregon Department of Fish and Wildlife in Oregon, Idaho Fish and Game in Idaho, Montana Fish, Wildlife &amp; Parks in Montana, Nevada Department of Wildlife in Nevada.</li>
+      <li><strong>The Forest Service motor vehicle use maps are the legal authority.</strong> The route data here has no routes for the Whitman or Malheur sides, so a missing route there does not mean open or closed. Whitman Ranger District: <a href="tel:+15415234476">541-523-4476</a>. In Idaho, Montana, Nevada and Washington the routes are the national forests’; on Idaho BLM land the map shows what BLM lists, and the BLM field office decides (Boise District: <a href="tel:+12083843300">208-384-3300</a>). The Forest Service publishes almost no routes for the Beaverhead-Deerlodge National Forest in Montana (Butte, Anaconda, Philipsburg, Dillon, Lima) in this data: a missing route there does not mean open or closed. Get that forest’s own motor vehicle use map. In Idaho the data has no routes for the Nez Perce National Forest around Grangeville and few around Elk City, Riggins and Warren: the same goes there. Get that forest’s own motor vehicle use map. In Washington the data has almost no road routes for the Okanogan-Wenatchee National Forest (Winthrop, Chelan, Leavenworth, Cle Elum, Naches): a missing route there does not mean open or closed either. Washington’s trail list comes from the state, which says it is for information and not for finding your way. In Nevada there are no property lines and no BLM route records: BLM publishes none for this part of the state, so a missing road or trail there says nothing about access.</li>
+      <li><strong>Tribal land is not public land.</strong> Reservations, such as Nez Perce, Coeur d’Alene, Fort Hall, Kootenai, Duck Valley, Fort McDermitt, Colville and Yakama, are shaded in their own color where the land records show tribal land. Land inside one can have other owners, whole towns included, and tribal land can lie outside. The tribe’s rules apply there: get its permission first.</li>
+      <li><strong>Hunting layers are for reference.</strong> The state regulations decide: Oregon Department of Fish and Wildlife in Oregon, Idaho Fish and Game in Idaho, Montana Fish, Wildlife &amp; Parks in Montana, Nevada Department of Wildlife in Nevada, Washington Department of Fish and Wildlife in Washington.</li>
       <li><strong>Old mines are dangerous.</strong> Stay out of shafts, tunnels and old buildings.</li>
       <li><strong>3D makes hills look steeper than they are.</strong> The 3D button draws heights 1.5 times taller so the shape of the land shows. Do not judge from it whether a slope is safe.</li>
       <li><strong>The compass can be wrong.</strong> On a phone, tap the compass on the flat map to see which way you face, corrected to true north. The map stays north up. In 3D, tap the compass for north up and double tap to look straight down. Metal, magnets and vehicles throw it off by many degrees: check it against landmarks.</li>
@@ -389,7 +395,7 @@
     </ul>
 
     <h3>Credits</h3>
-    <p class="credits">USFS, USGS, BLM, ODFW, Idaho Fish and Game, Montana Fish, Wildlife &amp; Parks (2026 and 2027 hunting districts, retrieved 25 December 2026), Montana State Library (parcels and land managers), Nevada Department of Wildlife, National Weather Service radar, FCC National Broadband Map (cell coverage reported by carriers as of June 30, 2026, simplified), BLM Nevada (land records), National Interagency Fire Center, Oregon Explorer / OSIP 2024, USDA NAIP, USGS 3DEP elevations through Mapzen Terrain Tiles (AWS Open Data), NOAA World Magnetic Model 2025 (the compass), National Weather Service forecasts, NOAA snow analysis, USDA snow stations, Oregon State Marine Board and Idaho Fish and Game boating access sites, USA Structures by FEMA and Oak Ridge National Laboratory (building outlines, CC BY 4.0, changed: heights and roofs added), Oregon Department of Geology and Mineral Industries lidar (building heights), Grant, Baker and Wallowa counties, Idaho counties through the State of Idaho public parcel layer, © OpenStreetMap contributors. The road network of “Plan a trip” is derived from OpenStreetMap and stays under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>. Free public service: no ads, no charge.</p>
+    <p class="credits">USFS, USGS, BLM, ODFW, Idaho Fish and Game, Montana Fish, Wildlife &amp; Parks (2026 and 2027 hunting districts, retrieved 25 December 2026), Montana State Library (parcels and land managers), Washington Department of Natural Resources (land, roads and recreation sites), Washington Department of Fish and Wildlife (game management units and water access), Washington State Parks (sno-parks and groomed snow trails), Washington State Recreation and Conservation Office (trails), Washington counties through the state’s Current Parcels, Wilderness Connect at the University of Montana (wilderness), Nevada Department of Wildlife, National Weather Service radar, FCC National Broadband Map (cell coverage reported by carriers as of June 30, 2026, simplified), BLM Nevada (land records), National Interagency Fire Center, Oregon Explorer / OSIP 2024, USDA NAIP, USGS 3DEP elevations through Mapzen Terrain Tiles (AWS Open Data), NOAA World Magnetic Model 2025 (the compass), National Weather Service forecasts, NOAA snow analysis, USDA snow stations, Oregon State Marine Board and Idaho Fish and Game boating access sites, USA Structures by FEMA and Oak Ridge National Laboratory (building outlines, CC BY 4.0, changed: heights and roofs added), Oregon Department of Geology and Mineral Industries lidar (building heights), Grant, Baker and Wallowa counties, Idaho counties through the State of Idaho public parcel layer, © OpenStreetMap contributors. The road network of “Plan a trip” is derived from OpenStreetMap and stays under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>. Free public service: no ads, no charge.</p>
   </div>
 </aside>
 
@@ -413,6 +419,7 @@
 <script src="vendor/maplibre-gl/maplibre-gl.js"></script>
 <script src="js/legend.js"></script>
 <script src="js/map.js"></script>
+<script src="js/layers.js"></script>
 <script src="js/tools.js"></script>
 <script src="js/map3d.js"></script>
 <script src="js/compass.js"></script>
@@ -429,5 +436,6 @@
 <script src="js/weather.js"></script>
 <script src="js/radar.js"></script>
 <script src="js/me.js"></script>
+<script src="js/layer-controls.js"></script>
 </body>
 </html>

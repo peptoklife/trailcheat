@@ -4,6 +4,7 @@
 
   Oregon State Marine Board, Boating Access Sites (terms: as is). Sites the Board marks "not for public display" are left out.
   Idaho Fish and Game, Fishing and Boating Access Sites (terms: best representation only).
+  Washington: Fish and Wildlife water access sites and State Parks sno-parks (terms: see washington.py).
   Forest Service recreation opportunities: trailheads listed for OHV riding.
   OpenStreetMap: OHV parking, boat ramps, docks beside a ramp, marinas, campsites and RV parks. Private ones are left out.
 
@@ -87,6 +88,9 @@ def main():
     if areas.UTAH:
         import utah
         utah.access(add)
+    if areas.WASHINGTON:
+        import washington
+        washington.access(add)
     for p, at in service(FS, "markeractivity LIKE '%OHV%'"):
         p = {k.lower(): v for k, v in p.items()}
         url = p.get("recareaurl") or ""

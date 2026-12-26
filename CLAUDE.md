@@ -13,7 +13,7 @@ no charge. This repository is PUBLIC: everything committed here can be read by a
   are in `.gitignore`. Run `git status` before every commit and check nothing from them is staged.
 - Property data: lines only. No owner names, no lot numbers (the owner asked for lines only).
 - A visitor's location stays on their device. No analytics, no tracking, no storing or sending
-  of location. `localStorage` holds only the base map, the layer switches and
+  of location. `localStorage` holds only the base map, the layer switches, the switches of their parts (`part:<key>`) and
   the carrier and own icon picked, the visitor's own markers, way back spot and recorded track (added 24 and 25 Dec 2026 at the owner's request: on the device only, no login, never sent;
   a track is recorded only after the visitor taps "Record my track"), and the trips they plan with the one being followed (`trips`, `trip-now`: 25 Dec 2026, on the device only).
 - Every downloadable sheet is laid out on a grid anchored to the town point. Before publishing
@@ -94,6 +94,15 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - `"states"` picks an area's sources; `"shown_as"` says under which states the list of places shows it when that differs.
   - Idaho land held in trust (most of Fort Hall) is marked "OTHER / BIA" in BLM Idaho's records; Montana's land source has no tribal entry, so BLM's national map fills it in. Idaho National Laboratory is "access restricted": the planner warns there as on military land.
   - Motor route records are missing, not closed, for the Nez Perce side (`grangeville`, `craigmountain`, `elkcity`, `riggins`, `warren`, `selway`) and for Beaverhead-Deerlodge roads. 27 Idaho counties have no public parcels here.
+- Washington (26 Dec 2026): 56 areas, 137 in all; `lewiston` and `craigmountain` also use Washington's sources (Clarkston, Asotin). Sources, terms and what was left out: top of `tools/washington.py` (needs shapely: use the venv Python).
+  - It cuts the land records at the state line, because BLM Oregon's list holds Washington's too. `priestriver` still holds Newport.
+  - The state's trail list is "not intended to be used for route-finding": its records carry `by`. "What are you driving?" shows them dashed (never green) and `build_routes.py` never takes them as proof of access.
+    On national forest land the MVUM decides. It has almost no roads for the Okanogan-Wenatchee National Forest: keep the warning.
+  - USGS lists water trails (boat routes) and the line of the Lewis and Clark journey among its trails: `fetch_trails.py` leaves them out.
+  - "Tribal land" is the reservation's outer line, so towns inside one are shaded too (part of Tacoma).
+  - Parcels of 10 acres or more, to about 3 feet (`"big"` in `geom()`): finer lines made one area 19 MB. Photo: NAIP 2023, 2 ft (`naip3`).
+  - No cell coverage yet: the FCC's three Washington files are not here.
+  - A route can have three seasons (`01/01-03/31,07/01-08/14,12/01-12/31`): `js/ride.js` and `check_area.py` read up to three.
 - `data/` holds source GeoJSON (WGS84). `python3 tools/build_layers.py` writes the trimmed
   files the site loads from `layers/`. Edit `data/`, rerun the tool, commit both.
 - Visitors' phones must not query agency servers for vector layers. Fetch once, simplify,
@@ -137,6 +146,13 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - OHV parking, boats and camping (the owner's ask, 25 Dec 2026): `tools/fetch_access.py` -> `data/<id>/sites_access.geojson` (Oregon State Marine Board, Idaho Fish and Game,
   Forest Service OHV trailheads, OpenStreetMap), joined by `parking_and_boats()` in `build_layers.py`: one badge where two sources know a place, `siteOhv` for OHV parking,
   and the distance from a camp to the nearest motor trail (a distance, never "you may ride from camp"). Run it for every new area. Closed ramps carry the date they were checked: refetch now and then.
+- Parts of a layer (`js/layers.js`, 26 Dec 2026, asked for by the owner): every sample in the legend with company in its layer has its own switch. Buttons and menus call only `BCM.layers`
+  (`get`, `set`, `parts`, `part`, `only`, `all`, `hidden`; the event `bcm:layers` after any change): the list is at the top of the file. `B.setGroup` is the one way to switch a layer; `B.drawn` holds the map layers of each.
+  - `KINDS` there sorts each line into a part, by the same rules as the colors in `js/map.js` and `js/around.js`: change them together. A new source needs an entry, or its parts get no switches.
+  - The condition goes on every map layer of a source (casing, line, name, the green ride lines) through `B.limit('parts', ...)`. So never call `map.setFilter` on such a layer: use `B.limit` with a name of your own.
+  - Seasonal (dashed) crosses the colors: a dashed route needs both its color and "seasonal" on. `only('mvumSeasonal')` hides the routes open all year.
+  - Land and lots still answer a tap when their shading or lines are off. A road tapped where a hidden MVUM route runs says so: its own record must not stand in for the rule.
+  - Parts off must be shown as off ("3 of 5"), never look like "nothing here". A layer set makes the layers it names whole again. Search, routes and offline saving never look at the parts.
 - "Directions" (`js/trip.js`): opens Apple Maps on iPhones, Google Maps elsewhere, only on a tap. No routing of our own: the roads still have gaps where two agencies' lines do not meet.
 - Reference layers, added 25 Dec 2026 and OFF until switched on: hunting units with travel management and access
   areas (ODFW), past wildfires (100 acres or more since 1985), old mines and prospects (USGS MRDS; bare mineral
@@ -230,6 +246,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
     No route: say so and offer a straight line, never invent a road. The warning words under the route, in the GPX and while following must stay.
   - Driving time is a range for cars only: OSRM's published speeds by class, surface and grade, and one and a half times that. No time for other machines or on foot: nothing to base it on.
   - The worker is loaded by a script, so it is named in `copySite()`; `routes.json` is saved with an area's other layers. `B.pick` hands a Search result to the trip, `B.busy` keeps taps for adding points.
+- Radar and Cell buttons on the map, "Only" and "Show all" beside the kinds in Layers (`js/layer-controls.js`, Codex, 26 Dec 2026): they only call `BCM.layers` (`js/layers.js`). What is switched off must never look like
+  "nothing here": the count of hidden kinds stays on the map, in the front page's window and on the standing card, and a tap says when a closed road, a motor route or a trail there is switched off (`hiddenHere()` in `js/map.js`).
+- Motor route colors by MVUM code: roads 1, 2 all vehicles; 3, 4 highway-legal; 11, 12 special. Trails 5, 6 all vehicles; 7, 8, 16, 17 50 inches or less; 9, 10 motorcycles; 11, 12 special. The same in `js/map.js`, `js/layers.js`, `js/around.js` and `tools/make_sheet.py`.
 - Steep ground (25 Dec 2026, off until switched on): pictures from the USGS elevation server, like the base maps. Not on the sheets:
   it would hide the photo.
 - Wilderness is shaded, not only outlined. Rivers, creeks and lakes have their own switch

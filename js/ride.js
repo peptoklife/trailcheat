@@ -15,7 +15,7 @@
   function today() { var d = new Date(), t = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + t(d.getMonth() + 1) + '-' + t(d.getDate()); }
   function dayNumber() { var p = (day.value || today()).split('-'); return +p[1] * 100 + +p[2]; }
 
-  // "06/16-09/14" in the data, or two seasons, "01/01-04/30,06/16-12/31": is the day in one? Dates may run over New Year.
+  // "06/16-09/14" in the data, or two or three seasons, "01/01-04/30,06/16-12/31": is the day in one? Dates may run over New Year.
   function open(field, d) {
     var v = ['coalesce', ['get', field], ''];
     function season(at) {
@@ -23,7 +23,7 @@
       var from = ['+', ['*', 100, n(0)], n(3)], to = ['+', ['*', 100, n(6)], n(9)];
       return ['case', ['<=', from, to], ['all', ['>=', d, from], ['<=', d, to]], ['any', ['>=', d, from], ['<=', d, to]]];
     }
-    return ['any', ['all', ['in', ['length', v], ['literal', [11, 23]]], season(0)], ['all', ['==', ['length', v], 23], season(12)]];
+    return ['any', ['all', ['in', ['length', v], ['literal', [11, 23, 35]]], season(0)], ['all', ['in', ['length', v], ['literal', [23, 35]]], season(12)], ['all', ['==', ['length', v], 35], season(24)]];
   }
   // BLM words like "Closed March 1 - June 15". A closure for part of the day counts as closed: better left out than wrong.
   function closedNote(note, d) {
@@ -47,8 +47,12 @@
     var uses = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail'], atv: ['ATV trail', 'UTV trail'], utv: ['UTV trail'], car: [] }[kind];
     var motor = ['all', ['==', ['get', 'motor'], true], ['!=', ['get', 'wilderness'], true], ['!', ['in', ['coalesce', ['get', 'note'], ''], ['literal', shut]]]];
     var note = ['coalesce', ['get', 'note'], ''];
-    return { roads: ['all', ['!=', ['get', 'kind'], 'closed'], ['!', ['in', note, ['literal', shut]]]], agency: agency, blm: motor.concat([['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]),
-      unsure: kind === 'car' ? false : motor.concat([kind === 'utv' ? ['any', ['!', ['has', 'use']], ['==', ['get', 'use'], 'ATV trail']] : ['!', ['has', 'use']]]) };
+    // Dashed: no machine named, or only a state's list has it (by: for information, never "listed open"). Never compare two plain
+    // words in a filter (['==', 'atv', 'utv']): the map library then reads the whole filter the old way and hiking trails come through.
+    var maybe = ['any', ['!', ['has', 'use']], ['all', ['has', 'by'], ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]];
+    if (kind === 'utv') maybe.push(['==', ['get', 'use'], 'ATV trail']);
+    return { roads: ['all', ['!=', ['get', 'kind'], 'closed'], ['!', ['in', note, ['literal', shut]]]], agency: agency, blm: motor.concat([['!', ['has', 'by']], ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]),
+      unsure: kind === 'car' ? ['literal', false] : motor.concat([maybe]) };
   }
   var W = ['interpolate', ['linear'], ['zoom'], 9, 2, 12, 3.4, 15, 5, 18, 8], CASE = ['interpolate', ['linear'], ['zoom'], 9, 3.6, 12, 6, 15, 8, 18, 12];
   function layers() {
@@ -72,9 +76,10 @@
     layers();
     var f = filters();
     ['', '-case', '-name'].forEach(function (e) {
-      map.setFilter('ride-roads' + e, f.agency); map.setFilter('ride-trails' + e, f.agency); map.setFilter('ride-blm' + e, f.blm);
+      B.limit('ride', 'ride-roads' + e, f.agency); B.limit('ride', 'ride-trails' + e, f.agency); B.limit('ride', 'ride-blm' + e, f.blm);
     });
-    map.setFilter('ride-unsure', f.unsure); map.setFilter('ride-unsure-case', f.unsure);
+    B.limit('ride', 'ride-unsure', f.unsure); B.limit('ride', 'ride-unsure-case', f.unsure);
+    B.layers.apply();                         // a part switched off in Layers stays off here too
     map.getLayersOrder().forEach(function (id) {
       if (id.indexOf('ride-') === 0) map.setLayoutProperty(id, 'visibility', 'visible');
       else if (ROUTES.test(id) && map.getLayoutProperty(id, 'visibility') !== 'none') { if (hid.indexOf(id) < 0) hid.push(id); map.setLayoutProperty(id, 'visibility', 'none'); }
@@ -91,6 +96,7 @@
     $('ride-legend').hidden = false;
     $('ride-key').hidden = bike;
     $('ride-unsure-key').hidden = kind === 'car';
+    B.layers.changed();
   }
   function folded(yes) {                     small = yes;   // once chosen, a small card at the top leaves the map and its buttons free
     if (yes) $('top-bars').appendChild(bar); else document.body.appendChild(bar);
@@ -116,6 +122,7 @@
     ROADS.concat(WILD).forEach(function (id) { B.limit('ride', id, null); });
     showRoutes();
     ['mvum_roads', 'mvum_trails', 'trails'].forEach(function (s) { B.letGo(s); });
+    B.layers.changed();
   }
   function showRoutes() {                    // our green lines away, the map's own routes back
     map.getLayersOrder().forEach(function (id) { if (id.indexOf('ride-') === 0) map.setLayoutProperty(id, 'visibility', 'none'); });

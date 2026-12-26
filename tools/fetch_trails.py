@@ -41,8 +41,11 @@ def main():
     # Granite's wilderness and its Forest Service trails were gathered earlier and stay as they are:
     # for Granite this tool only adds trails that file lacks.
     found = roads.load("wilderness") if granite else fetch_roads.arcgis(WILD, 2.0)
-    if areas.IDAHO or areas.NEVADA or areas.MONTANA or areas.UTAH or areas.WYOMING:
+    if areas.IDAHO or areas.NEVADA or areas.MONTANA or areas.WASHINGTON or areas.UTAH or areas.WYOMING:
         found = found + fetch_roads.arcgis(BLM_WILD, 2.0)
+    if areas.WASHINGTON:
+        import washington
+        found = found + washington.wilderness()       # the national parks' own
     for f in found:
         g, name = f.get("geometry"), (f["properties"].get("wildernessname") or f["properties"].get("name")
                                       or f["properties"].get("NLCS_NAME"))
@@ -62,7 +65,7 @@ def main():
         return any(b[0] <= p[0] <= b[2] and b[1] <= p[1] <= b[3] and inside(p, b[4]) for b in rings)
 
     out = roads.load("trails") if granite else []
-    cell, motor_cell, note_cell, count = {}, {}, {}, {}
+    cell, motor_cell, note_cell, by_cell, count = {}, {}, {}, {}, {}
 
     def cells(line):
         return [(round(x * 2000), round(y * 2800)) for x, y in line]          # about 40 m squares
@@ -76,6 +79,8 @@ def main():
             line = [[round(c[0], 6), round(c[1], 6)] for c in line]
             if motor:
                 motor_cell.update((k, more.get("use") or 1) for k in cells(line))
+                if more.get("by"):
+                    by_cell.update((k, more["by"]) for k in cells(line))
                 if more.get("note"):
                     note_cell.update((k, more["note"]) for k in cells(line))
             if len(line) > 1 and share(line, cell) <= 0.6:
@@ -106,7 +111,10 @@ def main():
         if p.get("trailtype") == "Water Trail" or ((p.get("nationaltraildesignation") or "").startswith("NHT") and not p.get("hikerpedestrian")
                                                    and "Washington State" in (p.get("sourceoriginator") or "")):
             continue                                    # a way for boats, or the line of an old journey: neither is a trail to walk
-        add(parts(f["geometry"]), tidy(p.get("name"), p.get("trailnumber") if p.get("name") else ""), "USGS")
+        name = tidy(p.get("name"), p.get("trailnumber") if p.get("name") else "")
+        if areas.WASHINGTON and washington.GENERIC.fullmatch(name):
+            name = ""                                   # "State Government Trail" is no name
+        add(parts(f["geometry"]), name, "USGS")
     done()
     for f in (fetch_roads.arcgis(BLM, 0.25) if areas.OREGON else []):      # BLM's inventory, which also holds forest trails
         p = f["properties"]
@@ -128,19 +136,25 @@ def main():
     if areas.WYOMING:
         import blm_public
         blm_public.add_trails("WY", add, parts)
+    if areas.WASHINGTON:            # the state's trail records; by: a tap then names the state, not BLM
+        for p, g in washington.trails():
+            if p["name"] or not areas.in_metro(g["coordinates"][0][0]):
+                add(parts(g), p["name"], "Washington State", p["motor"], use=p["use"], note=p["note"], by=p["by"])
     done()
     w, s, e, n = areas.BOX                              # OpenStreetMap paths, where the agencies publish nothing
     q = ('[out:json][timeout:180];way["highway"~"^(path|footway|bridleway)$"]["access"!~"^(private|no)$"]'
          f"({s},{w},{n},{e});out tags geom;")
     for el in fetch_roads.overpass(q):
         tags, pts = el.get("tags", {}), [(p["lon"], p["lat"]) for p in el.get("geometry", [])]
-        if (areas.IDAHO or areas.NEVADA or areas.MONTANA or areas.UTAH or areas.WYOMING) and pts and ((tags.get("highway") == "footway" and tags.get("footway")) or
+        if (areas.IDAHO or areas.NEVADA or areas.MONTANA or areas.WASHINGTON or areas.UTAH or areas.WYOMING) and pts and ((tags.get("highway") == "footway" and tags.get("footway")) or
                                     (areas.in_metro(pts[0]) and not tags.get("name"))):
             continue          # sidewalks and crossings; in the Boise metro box a path must have a name to be a trail
         add([pts], tags.get("name", ""), "OpenStreetMap")
     for f in out:                                       # any copy of a trail BLM lists for motor use is one too
         if not f["properties"].get("motor") and share(f["geometry"]["coordinates"], motor_cell) > 0.6:
             f["properties"]["motor"] = True
+            if share(f["geometry"]["coordinates"], by_cell) > 0.6:
+                f["properties"]["by"] = by_cell[next(iter(by_cell))]          # one source so far
             uses = [motor_cell[k] for k in cells(f["geometry"]["coordinates"]) if isinstance(motor_cell.get(k), str)]
             if uses:                                    # BLM Idaho's kind of motor trail comes along with it
                 f["properties"]["use"] = max(set(uses), key=uses.count)

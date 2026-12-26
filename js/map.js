@@ -14,7 +14,7 @@
   }
 
   var TOWN = [-118.4175, 44.8097];            // town of Granite (USGS place name point)
-  var AREA = [[-119.95, 40.3], [-110.65, 49.25]]; // every area in layers/areas.json, and a little beyond
+  var AREA = [[-125.2, 40.3], [-110.65, 49.25]]; // every area in layers/areas.json, and a little beyond
 
   var TOPO = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}';
   // Oregon 2024, 1 ft. Asked for in small pieces: big requests come back partly black.
@@ -27,6 +27,7 @@
   // A plain box, not the state's outline: nothing is asked for west of Idaho's westmost point.
   var IDAHO = [-117.25, 40.0, -110.65, 49.01];     // and Nevada and Montana beside it
   var NEVADA = [-120.1, 40.0, -117.25, 42.0];       // Nevada west of that box, south of the Oregon line
+  var WASHINGTON = [-124.9, 45.5, -117.25, 49.01];  // 2023, 2 ft; Oregon's own photo lies over it south of the state line
   var OREGON = [-124.8, 41.9, -116.35, 46.35];      // the state's photo stops there: nothing is asked of its server elsewhere
   var naipNumber = '', NAIPS = 'naip://{z}/{x}/{y}/{bbox-epsg-3857}', SHARP = 'https://planetarycomputer.microsoft.com/api/data/v1/mosaic/';
   // Ada County's 2025 photo, 3 inches a pixel, from the Ada County Highway District: only when zoomed far in. See-through outside the county.
@@ -139,11 +140,11 @@
     { id: 'roads', label: 'Roads', on: true,
       samples: [S('roadMain'), S('roadOpen'), S('roadClosed'), S('roadUnclear'), S('roadOther')] },
     { id: 'mvum', label: 'Motor vehicle routes (MVUM)', on: true,
-      note: 'Oregon: Umatilla National Forest side only. Idaho, Montana and Nevada: the national forests, but almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima). Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
+      note: 'Oregon: Umatilla National Forest side only. Elsewhere: the national forests, but almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima), and almost no roads for the Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches). Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
     { id: 'trails', label: 'Trails', on: true, samples: [S('trailWilderness'), S('trailMotor'), S('trailOther')] },
     { id: 'land', label: 'Public land', on: true,
-      note: 'Who manages the land, from BLM records and, in Montana, the State Library. Boundaries are approximate. No shading means private or not recorded: tap to check. Tribal land: you may need the tribe’s permission to be there. Tapped military land: access is limited, stay out unless the installation says it is open.',
+      note: 'Who manages the land, from BLM records, in Montana the State Library, in Washington the Department of Natural Resources. Boundaries are approximate. No shading means private or not recorded: tap to check. Tribal land: you may need the tribe’s permission to be there. Tapped military land: access is limited, stay out unless the installation says it is open.',
       samples: [S('landForest'), S('landBLM'), S('landState'), S('landTribal'), S('landOther')] },
     { id: 'wilderness', label: 'Wilderness', on: true, samples: [S('wilderness')] },
     { id: 'water', label: 'Rivers, creeks and lakes', on: true, samples: [S('creek'), S('lake')] },
@@ -154,14 +155,14 @@
       note: 'Only the ski areas that have a 3D map here. Unofficial. Runs and lifts open and close daily: follow ski patrol, ropes and signs. Tap the ski area to open its 3D map.',
       samples: [S('skiArea'), S('skiEasy'), S('skiMore'), S('skiMost'), S('skiExpert'), S('skiLift')] },
     { id: 'lots', label: 'Property lines', on: true,
-      note: 'Approximate, not a survey. Shown when zoomed in. In Idaho and Montana: only parcels of about 10 acres or more, and in Idaho only Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington counties. None for the rest of Idaho or for Nevada: there a tap tells who manages the land in general, not where the boundary is.',
+      note: 'Approximate, not a survey. Shown when zoomed in. In Idaho, Montana and Washington: only parcels of about 10 acres or more, and in Idaho only Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington counties. None for the rest of Idaho or for Nevada: there a tap tells who manages the land in general, not where the boundary is.',
       samples: [S('lotPrivate'), S('lotPublic')] },
     { id: 'buildings', label: 'Buildings in 3D', on: true,
       note: 'Granite only so far, and only in the 3D and standing views. Shapes and heights are approximate, measured from the air in 2020. Buildings are private property: do not go in without permission.',
       samples: [S('building')] },
     // Reference layers: off until switched on, so the map stays uncluttered.
     { id: 'hunting', label: 'Hunting units and access areas', on: false,
-      note: 'For reference only: the state regulations decide (Oregon Department of Fish and Wildlife, Idaho Fish and Game, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife). In Montana (deer and elk districts) and Nevada only the units are shown. Tap inside an area for its name.',
+      note: 'For reference only: the state regulations decide (Oregon Department of Fish and Wildlife, Idaho Fish and Game, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, Washington Department of Fish and Wildlife). In Montana (deer and elk districts) and Nevada only the units are shown. Tap inside an area for its name.',
       samples: [S('huntUnit'), S('huntTravel'), S('huntAccess')] },
     { id: 'burns', label: 'Past wildfires', on: false,
       note: 'Tap a burn for its name and year. Burned forest has dead trees that fall: take care in wind.',
@@ -179,7 +180,7 @@
       note: 'Rain and snow falling now, from the National Weather Service; needs signal. Mountains block radar beams, and light snow often does not show: no color does not mean it is dry. The pictures run several minutes late.',
       samples: [S('radar1'), S('radar2'), S('radar3'), S('radar4')] },
     { id: 'cell', label: 'Cell coverage', on: false,
-      note: 'What the carriers report to the FCC for 4G data (June 2026), in blocks of about half a mile that are almost all covered. It is not measured: canyons, trees and your phone can leave you with nothing where the map has color. Do not count on it for help.',
+      note: 'What the carriers report to the FCC for 4G data (June 2026), in blocks of about half a mile that are almost all covered. It is not measured: canyons, trees and your phone can leave you with nothing where the map has color. No data yet for Washington: no color there means not known. Do not count on it for help.',
       pick: { key: 'cell-who', label: 'Carrier', of: [['any', 'Any'], ['v', 'Verizon'], ['a', 'AT&T'], ['t', 'T-Mobile']], run: function () { cellShow(); } },
       samples: [S('cell2'), S('cell1')] },
     { id: 'gates', label: 'Gates and cattle guards', on: false,
@@ -240,6 +241,8 @@
           attribution: 'Idaho, Montana and Nevada imagery: USDA NAIP' },
         naip2: { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: NEVADA,
           attribution: 'Idaho, Montana and Nevada imagery: USDA NAIP' },
+        naip3: { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: WASHINGTON,
+          attribution: 'Washington imagery: USDA NAIP' },
         ada: { type: 'raster', tiles: ['again://' + ADA], tileSize: 512, minzoom: 17, maxzoom: 20, bounds: [-116.52, 42.99, -115.97, 43.82],
           attribution: 'Ada County 2025, ACHD' },
         sat: {
@@ -253,6 +256,7 @@
         { id: 'satquick', type: 'raster', source: 'satquick', layout: { visibility: base === 'sat' ? 'visible' : 'none' } },
         { id: 'naip', type: 'raster', source: 'naip', minzoom: 12, layout: { visibility: 'none' } },          // shown by askNaip()
         { id: 'naip2', type: 'raster', source: 'naip2', minzoom: 12, layout: { visibility: 'none' } },
+        { id: 'naip3', type: 'raster', source: 'naip3', minzoom: 12, layout: { visibility: 'none' } },
         { id: 'ada', type: 'raster', source: 'ada', minzoom: 17, layout: { visibility: base === 'sat' ? 'visible' : 'none' } },
         { id: 'sat', type: 'raster', source: 'sat', layout: { visibility: base === 'sat' ? 'visible' : 'none' } }
       ]
@@ -375,7 +379,16 @@
     if (!AREAS) return;
     var c = map.getCenter(), tag = document.querySelector('.bar .area');
     var here = AREAS.filter(function (a) { return under(a, c); })[0];
-    if (tag && here) tag.textContent = here.name;
+    if (tag && here) {
+      // Use the lead destination in the phone header. The directory keeps the full name.
+      var compact = here.name.split(/, | and | \(/)[0].replace(/^The /, '');
+      if (here.id === 'winom') compact = 'Winom-Frazier';
+      if (compact === 'upper St. Joe') compact = 'Upper St. Joe';
+      if (compact === 'Selway-Bitterroot Wilderness') compact = 'Selway-Bitterroot';
+      tag.textContent = window.matchMedia('(max-width: 699px)').matches ? compact : here.name;
+      tag.parentElement.title = here.name;
+      tag.parentElement.setAttribute('aria-label', 'Go to a place. Current area: ' + here.name);
+    }
     seen = inReach(c);
     // A phone cannot hold every area at once: an area that has left the screen is let go.
     AREAS.forEach(function (a) {
@@ -754,11 +767,15 @@
 
   // Cell coverage: for each carrier 2 = also in a moving vehicle, 1 = outdoors only, absent = nothing reported (tools/build_cell.py).
   var CELL = { v: 'Verizon', a: 'AT&T', t: 'T-Mobile' };
+  function cellLevel() {
+    var who = store.get('cell-who'), of = function (c) { return ['coalesce', ['get', c], 0]; };
+    return CELL[who] ? of(who) : ['max', of('v'), of('a'), of('t')];
+  }
   function cellShow() {
     if (!map.getLayer('cell-fill')) return;
-    var who = store.get('cell-who'), of = function (c) { return ['coalesce', ['get', c], 0]; };
-    var level = CELL[who] ? of(who) : ['max', of('v'), of('a'), of('t')];
-    map.setFilter('cell-fill', ['>', level, 0]);
+    var level = cellLevel();
+    window.BCM.limit('cell', 'cell-fill', ['>', level, 0]);
+    if (window.BCM.layers) { window.BCM.layers.apply(); window.BCM.layers.changed(); }
     map.setPaintProperty('cell-fill', 'fill-color', ['case', ['>=', level, 2], LEGEND.cell2.color, LEGEND.cell1.color]);
     map.setPaintProperty('cell-fill', 'fill-opacity', 0.38);
   }
@@ -771,17 +788,36 @@
     });
     return is;
   }
+  // States no coverage file was loaded for: there an empty map means "no data", never "no signal". Border areas count for both their states.
+  function cellGap(list) {
+    var have = {};
+    AREAS.forEach(function (a) { if (a.files.indexOf('cell') >= 0) have[(a.states || [])[0]] = 1; });
+    var out = {};
+    list.forEach(function (a) { (a.states || []).forEach(function (c) { if (!have[c]) out[stateNames[c] || c] = 1; }); });
+    return Object.keys(out).sort().join(', ');
+  }
+  function cellWords() {
+    var el = $('cell-source');
+    if (!el || !AREAS) return;
+    var b = map.getBounds(), seen = AREAS.filter(function (a) { return b.getEast() > a.box[0] && b.getWest() < a.box[2] && b.getNorth() > a.box[1] && b.getSouth() < a.box[3]; });
+    var gap = cellGap(seen), some = seen.some(function (a) { return a.files.indexOf('cell') >= 0 && got[a.id + '/cell'] !== 'here'; });
+    el.textContent = 'What carriers report · 4G data' + (gap ? ' · No data yet for ' + gap : '') + (some ? ' · Not all loaded: zoom in' : '');
+  }
+  map.on('moveend', cellWords);
+  map.on('idle', cellWords);                    // files that came in since
+  document.addEventListener('bcm:layers', cellWords);
   // What the carriers report at a spot, in words. "Not loaded" and "none reported" must never look the same.
   function cellAt(at) {
     var g = GROUPS.filter(function (x) { return x.id === 'cell'; })[0];
     if (!g.on || !AREAS) return '';
     var here = AREAS.filter(function (a) { return a.files.indexOf('cell') >= 0 && at.lng >= a.box[0] && at.lng <= a.box[2] && at.lat >= a.box[1] && at.lat <= a.box[3]; });
-    if (!here.length) return 'not on this map here';
+    if (!here.length) return 'no data for this place yet, so unknown';
     if (!here.some(function (a) { return got[a.id + '/cell'] === 'here'; })) return 'not loaded yet, so unknown';
     var f = ((held.cell && held.cell.features) || []).filter(function (x) { return x.geometry.coordinates.some(function (p) { return inside(p, at.lng, at.lat); }); })[0];
     var p = f ? f.properties : {};
     var has = Object.keys(CELL).filter(function (c) { return p[c]; });
-    if (!has.length) return 'none reported';
+    var gap = cellGap(here);
+    if (!has.length) return gap ? 'unknown here: no data yet for ' + gap : 'none reported';
     return has.map(function (c) { return CELL[c] + (p[c] === 2 ? '' : ' (outdoors only)'); }).join(', ') + '. Reported by the carriers, not measured.';
   }
 
@@ -802,6 +838,7 @@
       builders[id]();
       insertBefore = undefined;
       loaded[id] = true;
+      if (window.BCM && window.BCM.layers) window.BCM.layers.apply();      // js/layers.js: parts that are switched off
     }
     (groupLayers[id] || []).forEach(function (lid) {
       map.setLayoutProperty(lid, 'visibility', on ? 'visible' : 'none');
@@ -857,7 +894,7 @@
   function applyBase() {
     if (base === 'sat') checkImagery();
     map.setLayoutProperty('topo', 'visibility', base === 'topo' ? 'visible' : 'none');
-    ['satquick', 'naip', 'naip2', 'ada', 'sat'].forEach(function (id) {
+    ['satquick', 'naip', 'naip2', 'naip3', 'ada', 'sat'].forEach(function (id) {
       map.setLayoutProperty(id, 'visibility', base === 'sat' && (!/^naip/.test(id) || /sharp|backup/.test(naipState)) ? 'visible' : 'none');
     });
     askNaip();
@@ -895,12 +932,12 @@
   function naipInView() {
     if (base !== 'sat' || map.getZoom() < 12) return false;
     var b = map.getBounds();
-    return [IDAHO, NEVADA].some(function (r) { return b.getEast() > r[0] && b.getWest() < r[2] && b.getNorth() > r[1] && b.getSouth() < r[3]; });
+    return [IDAHO, NEVADA, WASHINGTON].some(function (r) { return b.getEast() > r[0] && b.getWest() < r[2] && b.getNorth() > r[1] && b.getSouth() < r[3]; });
   }
   function showNaip(state, number) {
     var again = !!naipNumber || naipState === 'backup';
     naipState = state; naipNumber = number; naipErrors = 0;
-    if (again) ['naip', 'naip2'].forEach(function (id) { map.getSource(id).setTiles([NAIPS]); });       // pieces asked for before are asked for again
+    if (again) ['naip', 'naip2', 'naip3'].forEach(function (id) { map.getSource(id).setTiles([NAIPS]); });       // pieces asked for before are asked for again
     applyBase();
   }
   function askNaip() {
@@ -925,7 +962,7 @@
   var steepErrors = 0, snowErrors = 0;
   map.on('error', function (e) {
     var id = e && e.sourceId;
-    if (id === 'naip' || id === 'naip2') { if (++naipErrors === 3 && naipState === 'sharp') { naipAsked = Date.now(); showNaip('backup', ''); } return; }
+    if (/^naip/.test(id)) { if (++naipErrors === 3 && naipState === 'sharp') { naipAsked = Date.now(); showNaip('backup', ''); } return; }
     if (id === 'ada') return;                 // the 1 ft photo under it stays
     if (id === 'steep') { if (++steepErrors === 6) showToast('The steepness shading is not loading right now. Check your signal, or try again later.', true); return; }
     if (id === 'snowdepth') { if (++snowErrors === 1) showToast('The snow depth is not loading right now: no color does not mean no snow. Check your signal, or try again later.', true); return; }
@@ -1044,7 +1081,7 @@
     parent.appendChild(p);
   }
   var NO = 'not allowed', WIDTH50 = ['7', '8', '16', '17'];       // the MVUM's route types for vehicles 50 inches wide or less
-  function dates(d) { return d === '01/01-12/31' ? 'all year' : d ? d.replace('-', ' to ') : NO; }
+  function dates(d) { return d === '01/01-12/31' ? 'all year' : d ? d.replace(/-/g, ' to ').replace(/,/g, ' and ') : NO; }
   function machine(parent, icon, k, v) {     // a line with the machine's picture, the same one as in "What are you driving?"
     row(parent, k, v);
     var p = parent.lastChild, words = document.createElement('span');
@@ -1075,14 +1112,15 @@
       h.textContent = p.name || 'Trail';
       row(el, 'Use', LEGEND[p.wilderness ? 'trailWilderness' : p.motor ? 'trailMotor' : 'trailOther'].label);
       if (p.rating) row(el, 'BLM rating', p.rating);
-      row(el, 'BLM lists it as', p.use);
+      row(el, (p.by ? 'State' : 'BLM') + ' lists it as', p.use);
       if (p.motor && p.use) {
         machine(el, 'utv', 'UTVs', p.use === 'UTV trail' ? 'listed' : p.use === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
         machine(el, 'atv', 'ATVs', p.use === 'UTV trail' || p.use === 'ATV trail' ? 'listed' : 'not listed');
         machine(el, 'moto', 'Motorcycles', 'listed');
       }
       row(el, 'Limit', p.note);
-      if (p.motor) row(el, 'Note', 'Ask the BLM office for current rules, seasons and vehicle width.');
+      if (p.by) row(el, 'Source', p.by + '. For information only: it does not prove the trail is open.');
+      if (p.motor) row(el, 'Note', 'Ask the ' + (p.by ? 'land manager' : 'BLM office') + ' for current rules, seasons and vehicle width.');
     } else if (s === 'roads_added') {
       h.textContent = p.name || (p.id ? 'Road ' + p.id : 'Road');
       row(el, 'Status', ROAD_KIND[p.kind] || ROAD_KIND.other);
@@ -1123,7 +1161,7 @@
       h.textContent = p.name || 'Hunting area';
       row(el, 'What', /motorized hunting rule/.test(p.name) ? 'In these dates big game hunters may use motor vehicles only on open, established roads fit for full-sized cars. There are exceptions. It is not a road closure.' : LEGEND[p.kind === 'travel' ? 'huntTravel' : 'huntAccess'].label);
       row(el, 'Area number', p.num);
-      row(el, 'Note', 'For reference only. Dates and rules are in the state regulations: Oregon Department of Fish and Wildlife, Idaho Fish and Game, Montana Fish, Wildlife & Parks, or Nevada Department of Wildlife.');
+      row(el, 'Note', 'For reference only. Dates and rules are in the state regulations: Oregon Department of Fish and Wildlife, Idaho Fish and Game, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, or Washington Department of Fish and Wildlife.');
     } else if (s === 'gates') {
       h.textContent = p.name || p.kind;
       row(el, 'What', p.name ? p.kind : '');
@@ -1162,7 +1200,7 @@
       if (p.kind === 'Military land') row(el, 'Warning', 'Access is limited and can be dangerous (live firing). Stay out unless the installation says it is open, and obey what is posted.');
       if (p.kind === 'Tribal land') row(el, 'Access', 'The tribe’s rules apply here, and a state license may not be enough. Get the tribe’s permission before you enter, camp, hunt, fish or ride: ask the tribal office.');
       var source = document.createElement('p');
-      source.textContent = 'BLM records or, in Montana, the State Library · Boundaries are approximate';
+      source.textContent = 'BLM records or, in Montana, the State Library and, in Washington, the Department of Natural Resources · Boundaries are approximate';
       el.appendChild(source);
     } else if (s === 'none') {
       h.textContent = 'Public land';
@@ -1400,6 +1438,7 @@
     if (!el) { el = document.createElement('div'); el.className = 'pop'; }
     var acts = document.createElement('div');
     acts.className = 'acts';
+    row(el, 'Hidden', hiddenHere(lngLat, el._source));
     if (cell) row(el, 'Cell coverage', cell);
     el.appendChild(h); el.appendChild(coordinateStrip(text)); el.appendChild(acts);
     var drop = document.createElement('button');
@@ -1535,6 +1574,18 @@
       }));
     }
   }
+  // A road, route or trail whose part is switched off (js/layers.js) is not drawn, but a tap must still say it is there: a closed road
+  // must not look like open ground, and another record must not stand in for a motor route's rule and dates.
+  function hiddenHere(at, source) {
+    var off = window.BCM.layers ? window.BCM.layers.hiddenAt(at) : [];
+    function any(test) { return off.some(function (x) { return test(x.source, x.properties); }); }
+    var closed = any(function (s, p) { return s === 'roads_added' && p.kind === 'closed'; });
+    var said = [];
+    if ((source || '').indexOf('mvum') < 0 && any(function (s) { return s.indexOf('mvum') === 0; })) said.push('A motor vehicle route (MVUM) here is switched off in Layers. Its rule and dates decide, not any other record shown here.');
+    if (closed) said.push('A road listed as closed here is switched off in Layers.');
+    if (!said.length && any(function (s) { return /^(roads_added|trails|mvum_)/.test(s); })) said.push('A road or trail here is switched off in Layers.');
+    return said.join(' ');
+  }
   function whatIs(e) {
     var pad = standing() ? 0 : 9;       // from the ground, a few dots can be a mile
     var box = [[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]];
@@ -1585,9 +1636,7 @@
     cb.id = 'sw-' + g.id;
     cb.checked = g.on;
     cb.addEventListener('change', function () {
-      g.on = cb.checked;
-      store.set('layer:' + g.id, g.on ? '1' : '0');
-      if (ready) setGroup(g.id, g.on);   // otherwise the load handler applies it
+      window.BCM.setGroup(g.id, cb.checked);
     });
     var name = document.createElement('span');
     name.textContent = g.label;
@@ -1629,6 +1678,7 @@
     ul.className = 'samples';
     g.samples.forEach(function (s) {
       var li = document.createElement('li');
+      li.dataset.key = s.key;
       var sw;
       if (s.icon) {
         sw = badge(s.key, 44);
@@ -1809,24 +1859,16 @@
     setTimeout(tell, 6000);
   }
   function skiEntry(s) { entry(s.name + ' ski area', 'Ski runs and lifts, and the way into its 3D map', function () { goSki(s); }); }
-  // Display groups for older saved manifests without state tags. Border areas belong in both lists.
-  var stateNames = { ID: 'Idaho', MT: 'Montana', NV: 'Nevada', OR: 'Oregon' };
-  var areaIds = {
-    ID: 'weiser cascade lowman homedale boise atlanta silvercity murphy bruneau mccall yellowpine middlefork challis stanley ketchum salmon losttrail mountaincity jarbidge coeurdalene silvervalley thompsonfalls priestriver sandpoint upperpriest bonnersferry potlatch stmaries upperstjoe superior lewiston orofino northfork lolopass craigmountain grangeville elkcity selway riggins warren frankchurch leadore centennial islandpark mackay birchcreek dubois ashton copperbasin arco idahofalls driggs gooding carey aberdeen pocatello grayslake owyheewest grasmere bruneaucanyon twinfalls burley malta malad sodasprings'.split(' '),
-    MT: 'salmon losttrail bitterroot missoula philipsburg anaconda butte pioneer thompsonfalls sandpoint libby bonnersferry yaak upperstjoe superior lolopass selway leadore centennial islandpark'.split(' '),
-    NV: 'santarosa mountaincity jarbidge paradise tuscarora elko'.split(' '),
-    OR: 'granite winom eaglecap weiser homedale silvercity santarosa craigmountain owyheewest'.split(' ')
-  };
+  // The manifest puts the primary state first for areas crossing a border.
+  var stateNames = { ID: 'Idaho', MT: 'Montana', NV: 'Nevada', OR: 'Oregon', WA: 'Washington' };
   var browseHead = $('browse-head'), browseBack = $('browse-back'), jumps = $('browse-jumps');
   function browse(group) {
     var lists = {}, names = Object.assign({}, stateNames, { other: 'Other areas', ski: 'Ski areas' });
     (AREAS || []).forEach(function (a) {
       if (a.beside) return;
-      var codes = Object.keys(stateNames).filter(function (code) {
-        return Array.isArray(a.states) ? a.states.includes(code) : areaIds[code].includes(a.id);
-      });
-      if (!codes.length) codes.push('other');
-      codes.forEach(function (code) { (lists[code] || (lists[code] = [])).push(a); });
+      var code = a.states && a.states[0];
+      if (!Object.prototype.hasOwnProperty.call(stateNames, code)) code = 'other';
+      (lists[code] || (lists[code] = [])).push(a);
     });
     lists.ski = SKI.slice();
     browseHead.hidden = false;
@@ -1836,6 +1878,14 @@
     jumps.textContent = '';
     findList.textContent = '';
     findList.scrollTop = 0;
+    // Saved maps from before state tags still get one alphabetical list.
+    if (!group && lists.other && Object.keys(lists).length === 2) {
+      browseHead.hidden = true;
+      lists.other.sort(function (a, b) { return a.name.localeCompare(b.name, 'en'); });
+      lists.other.forEach(function (a) { entry(a.name, '', function () { goArea(a); }); });
+      lists.ski.forEach(skiEntry);
+      return;
+    }
     if (!group) {
       Object.keys(names).forEach(function (code) {
         if (!lists[code] || !lists[code].length) return;
@@ -1897,11 +1947,13 @@
     n += found.length;
     var known = AREAS ? AREAS.filter(function (a) { return Array.isArray(lists[a.id]); }).length : 0, rest = AREAS && known < AREAS.length;
     if (!c && rest && !waiting) {
-      entry('Look farther out', 'Roads, trails and creeks are listed for ' + known + ' of ' + AREAS.length + ' areas so far, the nearest ones', function () {
+      var farther = entry('Look farther out', 'Search more areas for roads, trails and creeks. ' + known + ' of ' + AREAS.length + ' areas loaded.', function () {
         loadNames(true);
         search();
         $('find-close').focus();            // the button just pressed is gone; not the box, or a phone's keyboard comes up
       });
+      farther.className = 'find-farther';
+      farther.dataset.icon = 'search';
     }
     findNote.textContent = n ? n + (n === 1 ? ' result' : n >= 40 ? ' results or more: keep typing to narrow it' : ' results')
       : c ? 'Those coordinates are outside this map.'
@@ -1931,7 +1983,9 @@
   $('find-close').addEventListener('click', function () { showFind(false); findOpen.focus(); });
   findBox.addEventListener('input', search);
   findBox.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { var first = findList.querySelector('button'); if (first) first.click(); }
+    if (e.key !== 'Enter' || e.isComposing || !findBox.value.trim()) return;
+    var first = findList.querySelector('button:not(.find-farther)');
+    if (first) first.click();
   });
   find.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { showFind(false); findOpen.focus(); }
@@ -1944,7 +1998,7 @@
       var p = SHEETS.filter(function (x) { return x.set === 'ski-v1' && x.name.indexOf(s.name) === 0; })[0];
       return { id: s.id, name: s.name, at: s.at, box: s.box, snotel: s.snotel, zone: s.zone, station: s.station, report: s.report, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };
     }),
-    width50: WIDTH50, ask: ask, layers: groupLayers, sample: function (key) { return sampleLine(S(key)); },
+    width50: WIDTH50, drawn: groupLayers, cellLevel: cellLevel, ask: ask, sample: function (key) { return sampleLine(S(key)); },
     embed: EMBED, busy: false, actions: [], bars: {}, lines: {}, addMark: addMark, flatBounds: flatBounds, firstOverlay: firstOverlay,
     src: src, held: function (name) { return held[name] && held[name].features; },
     letGo: function (name) { var g = groupOf(name); if (g && !g.on) delete wanted[name]; },
@@ -1974,7 +2028,7 @@
       g.on = on;
       store.set('layer:' + id, on ? '1' : '0');
       $('sw-' + id).checked = on;
-      if (ready) setGroup(id, on);
+      if (ready) setGroup(id, on);         // otherwise the load handler applies it
     }
   };
 

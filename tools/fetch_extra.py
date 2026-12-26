@@ -118,6 +118,9 @@ def main():
         import wyoming
         units += wyoming.hunt_units(feature)
         spots += wyoming.hunt_areas(feature)
+    if areas.WASHINGTON:
+        import washington
+        units += [feature(p, g) for p, g in washington.units()]
     save("hunt_units", units)
 
     for f in (ask(TRAVEL, where="Display=1", fields="AREA_NUM,CLOSURE_NAME,HUNT_UNIT", offset_deg=0.00005) if areas.OREGON else []):
@@ -178,6 +181,9 @@ def main():
         snow = [f for f in snow if not re.search(r"\b(xc|x-c|ski|nordic|snowshoe)\b", f["properties"].get("name", ""), re.I)]
     if areas.WYOMING:
         snow += wyoming.snow(snow, feature)
+    if areas.WASHINGTON:
+        snow = [f for f in snow if not washington.SKI.search(f["properties"]["name"] or "")]      # the forest's list holds ski trails too
+        snow += [feature(p, g) for p, g in washington.snow_trails(snow)]
     save("snow_trails", snow)
 
 

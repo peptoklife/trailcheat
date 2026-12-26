@@ -24,7 +24,7 @@ KEEP = {
     "roads_added": ["kind", "id", "name", "note"],     # note: BLM's own words where it limits a route
     "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
     "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
-    "trails": ["name", "wilderness", "motor", "rating", "use", "note"],   # use: BLM Idaho's kind of motor trail
+    "trails": ["name", "wilderness", "motor", "rating", "use", "note", "by"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
     "wilderness": ["name"],
     "creeks": ["name"],
     "lakes": ["name"],
@@ -140,6 +140,8 @@ def geom(g, fine=False, moved=False):
         c = [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
         c = [line(x, 0.6, 6) for x in c]
         return {"type": g["type"], "coordinates": c[0] if g["type"] == "LineString" else c}
+    if fine == "big":                     # a whole state's parcels of 10 acres or more, 200,000 of them: to about 3 feet, or a phone carries megabytes for nothing
+        return {"type": "Polygon", "coordinates": [r for r in (line(r, 1.0, 5) for r in g["coordinates"]) if len(r) > 3]}
     if fine:                              # property lines: keep every corner, to about 4 inches
         return {"type": "Polygon", "coordinates": [line(r, 0.3, 6) for r in g["coordinates"]]}
     t, c = g["type"], g["coordinates"]
@@ -278,6 +280,9 @@ def parking_and_boats(sites):
                 for k in ("status", "boat", "on", "season", "toilets", "fee"):
                     if p.get(k) and not twin.get(k):
                         twin[k] = p[k]
+                sleds = re.search(r"(Not for|For) snowmobiles[^.]*\. ", p.get("note") or "")
+                if sleds and p["icon"] == "siteSno" and "snowmobiles" not in (twin.get("note") or ""):
+                    twin["note"] = sleds[0] + (twin.get("note") or "")
     grid = {}
     motor = [f for f in roads.load("mvum_trails")] + [f for f in roads.load("trails") if f["properties"].get("motor")]
     for f in motor:
@@ -355,7 +360,7 @@ def main():
             if not ft.get("geometry"):
                 continue
             g = nearby(ft["geometry"], name)
-            g = sound(geom(g, name == "tax_lots", ft.get("moved"))) if g else None
+            g = sound(geom(g, name == "tax_lots" and ("big" if str((ft.get("properties") or {}).get("county")).startswith(("washington", "utah")) else True), ft.get("moved"))) if g else None
             if not g:
                 continue
             p = ft.get("properties") or {}
