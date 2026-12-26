@@ -1,0 +1,1 @@
+{"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [-110.560786, 44.395293]}, "properties": {"kind": "Gate"}}, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-110.854216, 44.109556]}, "properties": {"kind": "Gate"}}]}

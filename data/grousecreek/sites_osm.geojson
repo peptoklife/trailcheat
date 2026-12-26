@@ -1,0 +1,1 @@
+{"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [-113.633054, 42.096239]}, "properties": {"name": "Tracy General Store", "icon": "siteFuel", "note": "From OpenStreetMap volunteers, not an agency record: it may be out of date. Check before you rely on it."}}]}

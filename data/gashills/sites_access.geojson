@@ -1,0 +1,1 @@
+{"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [-107.61404, 43.007729]}, "properties": {"name": "Fairway Marina", "icon": "siteBoat", "boat": "Marina", "note": "From OpenStreetMap volunteers, not an agency record: it may be out of date. Check before you rely on it."}}]}

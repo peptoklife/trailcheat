@@ -51,6 +51,8 @@ EXTRA = ("hunt_units", "hunt_areas", "burns", "mines", "snow_trails",     # from
 
 def plain(v):
     """Curly quotes and long dashes in a name become plain ones: the site's label font holds Latin letters only."""
+    if isinstance(v, str):              # "Keg Knoll <Null>", a stray backspace, "Shoulder < 4": an agency's own slips
+        v = " ".join(re.sub(r"<null>|[<>\x00-\x1f\x7f-\x9f]", " ", v, flags=re.I).split())
     return v.translate(PLAIN) if isinstance(v, str) else v
 
 
@@ -394,6 +396,8 @@ def main():
             if name.startswith("mvum"):          # a blank for a date means not listed
                 p = {k: v.strip() if isinstance(v, str) else v for k, v in p.items()}
             props = {k: plain(p[k]) for k in keep if p.get(k) not in (None, "")}
+            if name == "mines" and re.fullmatch(r"(the )?(home|cabins?)", props.get("name", ""), re.I):      # a mine called Cabin must not read as somebody's
+                del props["name"]
             if name.startswith("mvum"):
                 props["seasonal"] = seasonal(p)
                 if props["seasonal"]:

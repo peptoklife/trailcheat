@@ -1,0 +1,1 @@
+{"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [-107.658289, 41.032771]}, "properties": {"name": "Conoco", "icon": "siteFuel", "note": "From OpenStreetMap volunteers, not an agency record: it may be out of date. Check before you rely on it."}}]}

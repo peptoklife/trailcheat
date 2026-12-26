@@ -1,0 +1,1 @@
+{"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [-109.244506, 40.421406]}, "properties": {"name": "Green River Campground", "icon": "siteCamp", "fee": "Fee charged", "note": "From OpenStreetMap volunteers, not an agency record: it may be out of date. Check before you rely on it."}}]}

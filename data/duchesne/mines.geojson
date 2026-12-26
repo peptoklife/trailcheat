@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"name":"Blue Sky #1","kind":"Mine (the USGS record lists it as a producer; may be out of date)","ore":"uranium","url":"https://mrdata.usgs.gov/mrds/show-mrds.php?dep_id=10108683"},"geometry":{"type":"Point","coordinates":[-110.42193,40.29795]}}]}

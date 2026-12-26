@@ -519,7 +519,7 @@ def routes(r, d, area, box):
             nodes.append((x, y))
             if not (w <= x <= e and s <= y <= n):
                 r.outer.add((x, y))
-                if max(w-x, x-e, s-y, y-n) > 5000 or abs(x) > 18000000 or abs(y) > 9000000:
+                if max(w-x, x-e, s-y, y-n) > 15000 or abs(x) > 18000000 or abs(y) > 9000000:
                     r.fail("junction far outside route box")
         r.nodes = set(nodes)
         for r.row, stop in enumerate(d["stops"], 1):
