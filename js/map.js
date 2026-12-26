@@ -392,7 +392,7 @@
   function tellDetails() {
     if (!note) return;
     var keys = Object.keys(got), box = note;
-    if (!areasLost && (!AREAS || keys.some(function (k) { return got[k] === 'asked'; }))) {
+    if (!areasLost && (!AREAS || keys.some(function (k) { return got[k] === 'asked'; }) && !keys.some(function (k) { return got[k] === 'failed'; }))) {
       box.className = 'details-note';
       if (box.textContent !== 'Loading roads and trails…') box.textContent = 'Loading roads and trails…';
       return;
@@ -2115,7 +2115,7 @@
         }
         return r.o;
       });
-      found = first.concat(found).slice(0, 40);
+      found = first.concat(found).slice(0, Math.max(40, first.length + 20));      // room for better ones that came later
     }
     found.forEach(function (o) {              // which side of a border a name is on is not in the lists: then both states are given
       var area = o.a.name.split(/,| \(/)[0], codes = o.a.states || [];
