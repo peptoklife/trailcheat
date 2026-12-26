@@ -109,7 +109,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - `build_cell.py` writes only squares whose states all have FCC files: an empty file elsewhere would look like "no signal". Name squares to build only those.
 - Eastern Oregon (33 areas, from -121.40 to Idaho), 26 Dec 2026: 342 areas in all. Strips fit around `granite`, `winom` and `eaglecap`, which are off the grid; `WIDER` is empty now, because
   no gap is left. The first Oregon areas keep their lot numbers in `data/` for the fit tools; new ones store the shape alone. Property lines: Grant, Baker and Wallowa counties only.
-  The Ochoco, Deschutes and Fremont-Winema forests publish motor routes; the Malheur and the Wallowa-Whitman do not. West of -121.40 is not listed yet.
+  The Ochoco, Deschutes and Fremont-Winema forests publish motor routes; the Malheur and the Wallowa-Whitman do not.
+- Western Oregon (26 areas, from the Cascades to the ocean), 26 Dec 2026: 368 areas in all. `areas.TOWNS` holds the Oregon towns whose streets are left to the base map. No property lines there: no county service found that may be used.
 - Utah and Wyoming (26 Dec 2026): 120 areas (309 in all with the ones below). Sources, terms and what was left out: top of `tools/utah.py`, `tools/wyoming.py` and `tools/blm_public.py`.
   - Wyoming has no parcels (no layer that may be reused was found). BLM lists routes for only part of Wyoming, mostly the Bighorn Basin: keep the warning.
   - Wyoming's hunting units may not be used closer than 1:100,000: they carry `far`, and `js/map.js` hides their lines and names from zoom 11.

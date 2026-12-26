@@ -4,6 +4,7 @@ vehicle may use them) for an area: AREA=<id> python3 tools/fetch_mvum.py. Granit
 and are left alone. An area the service has nothing for gets no file."""
 import json
 import os
+import re
 
 import areas
 import fetch_roads
@@ -11,21 +12,42 @@ import fetch_roads
 MVUM = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_02/MapServer/"
 
 
+def dates(text):
+    """The Forest Service's opening dates as the site reads them: "06/01-10/11,10/22-11/30". Some forests write "6/01 - 9/30" or put a
+    space between two seasons. Words we cannot read become "" (not listed): never a guess."""
+    text = " ".join((text or "").split())
+    found = re.findall(r"(\d{1,2})/(\d{1,2}) ?- ?(\d{1,2})/(\d{1,2})", text)
+    rest = re.sub(r"\d{1,2}/\d{1,2} ?- ?\d{1,2}/\d{1,2}", "", text)
+    if not 1 <= len(found) <= 3 or rest.strip(" ,;") or any(not (1 <= int(a) <= 12 and 1 <= int(b) <= 31) for f in found for a, b in (f[:2], f[2:])):
+        return ""
+    last = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)     # "09/31" in the data can only mean the end of September
+    found = [tuple(map(int, f)) for f in found]
+    if any(b > last[a - 1] for a, b, c, d in found):            # an opening day that does not exist: never open a road early
+        return ""
+    return ",".join("%02d/%02d-%02d/%02d" % (a, b, c, min(d, last[c - 1])) for a, b, c, d in found)
+
+
 def main():
     if areas.AREA == "granite":
         raise SystemExit("Granite's MVUM files are kept as they are.")
     for layer, name in ((1, "mvum_roads"), (2, "mvum_trails")):
-        out, seen = [], set()
+        out, seen, (w, south, e, n) = [], set(), areas.BOX
         for f in fetch_roads.arcgis(MVUM + str(layer), 0.25):
             p, g = f["properties"], f.get("geometry")
             key = (p.get("id"), p.get("bmp"), p.get("emp"))
             if not g or key in seen:
                 continue
+            if g["type"] == "MultiLineString":           # two districts' roads with one number come as one record: keep the pieces near this area
+                near = [line for line in g["coordinates"] if min(q[0] for q in line) < e + .05 and max(q[0] for q in line) > w - .05
+                        and min(q[1] for q in line) < n + .05 and max(q[1] for q in line) > south - .05]
+                if not near:
+                    continue
+                g = {"type": "MultiLineString", "coordinates": near}
             seen.add(key)
             out.append({"type": "Feature", "geometry": g, "properties": {
                 "id": p.get("id"), "name": p.get("name"), "symbol": str(p.get("symbol") or ""),
-                "rule": p.get("mvum_symbol_name"), "car": (p.get("passengervehicle_datesopen") or "").strip(),
-                "motorcycle": (p.get("motorcycle_datesopen") or "").strip(), "atv": (p.get("atv_datesopen") or "").strip()}})
+                "rule": p.get("mvum_symbol_name"), "car": dates(p.get("passengervehicle_datesopen")),
+                "motorcycle": dates(p.get("motorcycle_datesopen")), "atv": dates(p.get("atv_datesopen"))}})
         path = os.path.join(areas.DATA, name + ".geojson")
         if out:
             with open(path, "w") as fh:

@@ -251,6 +251,33 @@ AREAS = {     # west, south, east, north
     "hartmountain": {"name": "Hart Mountain, Plush and the Warner Valley", "box": (-120.01, 42.165, -119.0, 42.745), "states": ("OR",)},
     "alvord": {"name": "Steens Mountain, Fields and the Alvord Desert", "box": (-119.0, 42.165, -118.2, 42.745), "states": ("OR",)},
     "whitehorse": {"name": "Whitehorse, Rome and the Trout Creek Mountains", "box": (-118.2, 42.165, -117.4, 42.745), "states": ("OR",)},
+    # Western Oregon, from the Cascades to the ocean.
+    "astoria": {"name": "Astoria, Seaside and Cannon Beach", "box": (-124.6, 45.645, -123.8, 46.225), "states": ("OR",)},
+    "vernonia": {"name": "Vernonia, Clatskanie and Saddle Mountain", "box": (-123.8, 45.645, -123.0, 46.225), "states": ("OR",)},
+    "tillamook": {"name": "Tillamook, Pacific City and Nehalem Bay", "box": (-124.6, 45.065, -123.8, 45.645), "states": ("OR",)},
+    "mcminnville": {"name": "McMinnville, Forest Grove and the Tillamook State Forest", "box": (-123.8, 45.065, -123.0, 45.645), "states": ("OR",)},
+    "estacada": {"name": "Portland, Estacada and the Clackamas River", "box": (-123.0, 45.065, -122.2, 45.645), "states": ("OR",)},
+    "mounthood": {"name": "Mount Hood, Government Camp and Lost Lake", "box": (-122.2, 45.065, -121.4, 45.645), "states": ("OR",)},
+    "newport": {"name": "Newport, Lincoln City and Siletz", "box": (-124.6, 44.485, -123.8, 45.065), "states": ("OR",)},
+    "corvallis": {"name": "Corvallis, Salem and Marys Peak", "box": (-123.8, 44.485, -123.0, 45.065), "states": ("OR",)},
+    "santiam": {"name": "Stayton, Silver Falls and the Santiam Canyon", "box": (-123.0, 44.485, -122.2, 45.065), "states": ("OR",)},
+    "mountjefferson": {"name": "Mount Jefferson, Detroit and Olallie Lake", "box": (-122.2, 44.485, -121.4, 45.065), "states": ("OR",)},
+    "florenceor": {"name": "Florence, Yachats and Mapleton", "box": (-124.6, 43.905, -123.8, 44.485), "states": ("OR",)},
+    "eugene": {"name": "Eugene, Triangle Lake and Alsea", "box": (-123.8, 43.905, -123.0, 44.485), "states": ("OR",)},
+    "sweethome": {"name": "Sweet Home, Blue River and the lower McKenzie", "box": (-123.0, 43.905, -122.2, 44.485), "states": ("OR",)},
+    "sisters": {"name": "Sisters, McKenzie Pass and the Three Sisters", "box": (-122.2, 43.905, -121.4, 44.485), "states": ("OR",)},
+    "coosbay": {"name": "Coos Bay, Reedsport and the southern Oregon Dunes", "box": (-124.6, 43.325, -123.8, 43.905), "states": ("OR",)},
+    "elkton": {"name": "Elkton, Drain and Cottage Grove", "box": (-123.8, 43.325, -123.0, 43.905), "states": ("OR",)},
+    "oakridge": {"name": "Oakridge, Westfir and the Bohemia mines", "box": (-123.0, 43.325, -122.2, 43.905), "states": ("OR",)},
+    "lapine": {"name": "La Pine, Waldo Lake and the Cascade Lakes", "box": (-122.2, 43.325, -121.4, 43.905), "states": ("OR",)},
+    "bandon": {"name": "Bandon, Myrtle Point and Powers", "box": (-124.6, 42.745, -123.8, 43.325), "states": ("OR",)},
+    "roseburg": {"name": "Roseburg, Myrtle Creek and Winston", "box": (-123.8, 42.745, -123.0, 43.325), "states": ("OR",)},
+    "tiller": {"name": "Tiller, Toketee and the North Umpqua", "box": (-123.0, 42.745, -122.2, 43.325), "states": ("OR",)},
+    "craterlake": {"name": "Crater Lake, Diamond Lake and Chemult", "box": (-122.2, 42.745, -121.4, 43.325), "states": ("OR",)},
+    "brookings": {"name": "Brookings, Gold Beach and the lower Rogue", "box": (-124.6, 41.995, -123.8, 42.745), "states": ("OR",)},
+    "grantspass": {"name": "Grants Pass, Cave Junction and the Kalmiopsis", "box": (-123.8, 41.995, -123.0, 42.745), "states": ("OR",)},
+    "medford": {"name": "Medford, Ashland and Shady Cove", "box": (-123.0, 41.995, -122.2, 42.745), "states": ("OR",)},
+    "klamathfalls": {"name": "Klamath Falls, Fort Klamath and Lake of the Woods", "box": (-122.2, 41.995, -121.4, 42.745), "states": ("OR",)},
     # The rest of Wyoming, west to east.
     "mammoth": {"name": "Yellowstone: Mammoth, Norris and Canyon", "box": (-111.05, 44.485, -110.20, 45.065), "states": ("WY", "MT")},
     "beartooth": {"name": "Cooke City, the Beartooth Highway and Sunlight Basin", "box": (-110.20, 44.485, -109.40, 45.065), "states": ("WY", "MT")},
@@ -399,6 +426,8 @@ TOWNS += ((-112.12, 41.05, -111.92, 41.33), (-112.10, 40.82, -111.86, 41.05), (-
           (-111.92, 40.25, -111.68, 40.45), (-111.75, 40.08, -111.63, 40.25), (-111.90, 41.68, -111.79, 41.81),   # Lehi and Orem; Provo and Spanish Fork; Logan
           (-113.68, 37.03, -113.44, 37.18), (-113.12, 37.63, -113.02, 37.74), (-114.38, 48.15, -114.25, 48.26), (-112.10, 46.55, -111.93, 46.65), (-111.40, 47.46, -111.20, 47.55), (-111.12, 45.64, -110.98, 45.74),   # Kalispell; Helena; Great Falls; Bozeman
           (-121.38, 44.00, -121.23, 44.12), (-121.23, 44.24, -121.13, 44.31),   # Bend; Redmond
+          (-123.15, 45.28, -122.35, 45.66), (-123.10, 44.86, -122.94, 45.02), (-123.22, 43.99, -122.88, 44.13), (-123.32, 44.53, -123.22, 44.60), (-123.15, 44.59, -123.03, 44.67),   # Portland; Salem; Eugene; Corvallis; Albany
+          (-122.98, 42.28, -122.80, 42.42), (-122.74, 42.17, -122.66, 42.22), (-123.38, 42.40, -123.27, 42.47), (-123.42, 43.18, -123.31, 43.28), (-121.84, 42.17, -121.70, 42.27), (-124.26, 43.34, -124.16, 43.43),   # Medford; Ashland; Grants Pass; Roseburg; Klamath Falls; Coos Bay
           (-112.33, 40.50, -112.26, 40.56), (-112.05, 41.48, -111.99, 41.54), (-109.57, 40.43, -109.49, 40.48),   # Tooele; Brigham City; Vernal
           (-104.88, 41.09, -104.73, 41.20), (-106.42, 42.80, -106.22, 42.88), (-105.63, 41.28, -105.54, 41.35),   # Cheyenne; Casper; Laramie
           (-105.56, 44.25, -105.45, 44.32), (-109.28, 41.56, -109.17, 41.63), (-107.00, 44.76, -106.92, 44.83))   # Gillette; Rock Springs; Sheridan
