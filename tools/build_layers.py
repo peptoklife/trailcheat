@@ -355,6 +355,9 @@ def in_parts(g):
 
 
 def main():
+    path = os.path.join(ROOT, "layers", "areas.json")
+    if not os.path.isdir(OUT) and os.path.exists(path) and any(a["id"] == areas.AREA and a.get("from") for a in json.load(open(path))):
+        raise SystemExit(f"layers/{areas.AREA} is only in the storage: put its folder back first, or its cell coverage and trip roads would be lost")
     os.makedirs(OUT, exist_ok=True)
     for name, keep in KEEP.items():
         if name == "roads_added":     # cleaned roads plus named town streets
@@ -415,14 +418,19 @@ def main():
         print(f"{name}: {len(feats)} features, {os.path.getsize(path) / 1e6:.2f} MB")
     places()
     index = []                              # what the site may load, and where each area is
+    path = os.path.join(ROOT, "layers", "areas.json")
+    old = {a["id"]: a for a in json.load(open(path))} if os.path.exists(path) else {}
     for a, d in areas.AREAS.items():
         folder = os.path.join(ROOT, "layers", a)
         if os.path.isdir(folder):
             index.append({"id": a, "name": d["name"], "box": list(d["box"]),
                           "states": list(d.get("shown_as") or d.get("states", ("OR",))),      # the state it is mostly in comes first
                           **({"beside": d["beside"]} if d.get("beside") else {}),
-                          "files": sorted(n[:-5] for n in os.listdir(folder) if n.endswith(".json"))})
-    path = os.path.join(ROOT, "layers", "areas.json")
+                          "files": sorted(n[:-5] for n in os.listdir(folder) if n.endswith(".json")),
+                          # its files are in the storage (tools/storage.py), but not the ones just built
+                          **({"from": old[a]["from"]} if a != areas.AREA and old.get(a, {}).get("from") else {})})
+        elif old.get(a, {}).get("from"):
+            index.append(old[a])            # only in the storage, not on this computer
     with open(f"{path}.{os.getpid()}", "w") as f:       # swapped in whole: another area may be built at the same time
         json.dump(index, f, separators=(",", ":"))
     os.replace(f.name, path)

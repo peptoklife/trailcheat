@@ -1,0 +1,9 @@
+{
+  "rules": [
+    {
+      "id": "anyone-may-read",
+      "allowed": { "origins": ["*"], "methods": ["GET", "HEAD"] },
+      "maxAgeSeconds": 86400
+    }
+  ]
+}

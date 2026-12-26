@@ -412,7 +412,7 @@
         if (name === 'tax_lots' && map.getZoom() < 11.5) return;   // the biggest file, and drawn only close in
         if (name === 'buildings' && !(window.BCM.view3d && window.BCM.view3d.on())) return;   // not needed on the flat map
         got[key] = 'asked';
-        fresh('layers/' + key + '.json').then(function (r) { if (!r.ok) throw new Error(key); return r.json(); })
+        fresh(layerFile(a, name)).then(function (r) { if (!r.ok) throw new Error(key); return r.json(); })
           .then(function (d) {
             if (!wanted[name] || !inView(a) || seen.indexOf(a) < 0) { delete got[key]; return; }   // switched off or left while loading
             got[key] = 'here';
@@ -432,6 +432,7 @@
   }
   // Ask whether the file changed (a tiny answer when it has not); with no signal, use the copy the phone kept.
   function fresh(url) {
+    if (url.indexOf(STORAGE) === 0) return fetch(url);        // a stored file never changes under the same name (js/storage.js)
     return fetch(url, { cache: 'no-cache' }).catch(function () { return fetch(url, { cache: 'force-cache' }); });
   }
   var areasAsked = false;                    // the start of the map and Search can both ask: one answer only
@@ -1798,7 +1799,7 @@
     }
     all.forEach(function (a) {
       lists[a.id] = 'asked';
-      get('layers/' + a.id + '/places.json', function (d) {
+      get(layerFile(a, 'places'), function (d) {
         if (Array.isArray(d)) { lists[a.id] = d; return; }
         delete lists[a.id];                  // asked for again when Search is opened again
         tried[a.id] = true;                  // but "Look farther out" goes past it first: with no signal, saved areas may lie beyond

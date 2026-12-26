@@ -173,16 +173,16 @@
       mark('flat', on ? null : '1');
       if (!quiet) map.easeTo(on ? { pitch: 60, duration: calm ? 0 : 900 } : { pitch: 0, bearing: 0, duration: calm ? 0 : 500 });
     }
-    get('dem').then(function (have) { return heights(o.base, have); }).then(function (g) {
+    get('dem').then(function (have) { return heights(o.files, have); }).then(function (g) {
       ground = function (p) { return g(p) * TALL; };
       map.addSource('dem', { type: 'raster-dem', tiles: ['dem://{z}/{x}/{y}'], tileSize: 512, encoding: 'terrarium', minzoom: 9, maxzoom: 14 });
       // Light and shadow on the slopes, under the lines.
       map.addSource('shade', { type: 'raster-dem', tiles: ['dem://{z}/{x}/{y}'], tileSize: 512, encoding: 'terrarium', minzoom: 9, maxzoom: 14 });
       map.addLayer({ id: 'shade', type: 'hillshade', source: 'shade', paint: { 'hillshade-exaggeration': 0.32, 'hillshade-shadow-color': '#0b1a26', 'hillshade-highlight-color': '#fff6e0', 'hillshade-accent-color': '#16242c', 'hillshade-illumination-anchor': 'map' } }, 'areas');
-      map.addLayer(trees(o.base, get('trees'), TALL), 'run-arrows');
+      map.addLayer(trees(o.files, get('trees'), TALL), 'run-arrows');
       cables = window.SkiCable({ map: map, lifts: o.data.lifts.features, ground: ground, color: W.lift.line, signs: '/ski/app/img/' });
       map.addLayer(cables, 'lift-names');
-      map.addSource('built', { type: 'geojson', data: o.base + 'data/buildings.geojson', tolerance: 0, maxzoom: 17 });
+      map.addSource('built', { type: 'geojson', data: o.files + 'data/buildings.geojson', tolerance: 0, maxzoom: 17 });
       [['walls', 'wall', '#e3bd86'], ['roofs', 'roof', '#7a4a35']].forEach(function (b) {
         map.addLayer({ id: b[0], type: 'fill-extrusion', source: 'built', minzoom: 12.5, filter: ['==', ['get', 'k'], b[1]], paint: { 'fill-extrusion-color': b[2], 'fill-extrusion-base': ['get', 'lo'], 'fill-extrusion-height': ['get', 'hi'], 'fill-extrusion-vertical-gradient': b[1] === 'wall' } }, 'run-arrows');
       });
