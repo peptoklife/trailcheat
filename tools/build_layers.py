@@ -340,15 +340,17 @@ def in_parts(g):
             if (a[1] > p[1]) != (b[1] > p[1]) and p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]:
                 odd = not odd
         return odd
-    polys = []
+    polys, seen = [], []                              # seen: (ring, how many rings it lies in, its parcel piece), biggest first
     for r in sorted(g["coordinates"], key=size, reverse=True):
         some = [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) for a, b in zip(r, r[1:])]        # middles: corners are often shared
-        home = [p for p in polys if 2 * sum(within(q, p[0]) for q in some) > len(some)]
-        holes = [p for p in home if any(2 * sum(within(q, h) for q in some) > len(some) for h in p[1:])]      # an island in a hole
-        if home and not holes:
-            home[-1].append(r)
-        else:
-            polys.append([r])
+        around = [x for x in seen if 2 * sum(within(q, x[0]) for q in some) > len(some)]
+        if len(around) % 2:                           # inside ground: a hole in the innermost of them
+            piece = around[-1][2]
+            piece.append(r)
+        else:                                         # by itself, or an island in a hole
+            piece = [r]
+            polys.append(piece)
+        seen.append((r, len(around), piece))
     return {"type": "Polygon", "coordinates": polys[0]} if len(polys) == 1 else {"type": "MultiPolygon", "coordinates": polys}
 
 

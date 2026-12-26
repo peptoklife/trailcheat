@@ -26,15 +26,18 @@
     return ['any', ['all', ['in', ['length', v], ['literal', [11, 23, 35]]], season(0)], ['all', ['in', ['length', v], ['literal', [23, 35]]], season(12)], ['all', ['==', ['length', v], 35], season(24)]];
   }
   // BLM words like "Closed March 1 - June 15". A closure for part of the day counts as closed: better left out than wrong.
+  // Every closure in the note counts. Words these lines cannot read: left out, not guessed. ("Motorcycles only" is for filters().)
   function closedNote(note, d) {
-    var wide = /Only vehicles (\d+) inches wide or less/i.exec(note);
-    if (wide && +wide[1] < ({ motorcycle: 0, atv: 50 }[kind] || 999)) return true;      // a car or a UTV over 50 in: its width is not known here
-    var m = /Closed (\w+) (\d+) - (\w+) (\d+)/i.exec(note);
-    // a limit these lines cannot read: left out, not guessed. Read: motorcycles only, a width, and nothing else.
-    if (!m) return !!note.replace(/^BLM: /, '').replace(/motorcycles only|only vehicles \d+ inches wide or less|[. ]/gi, '');
-    var a = (MONTHS.indexOf(m[1].toLowerCase()) + 1) * 100 + +m[2], b = (MONTHS.indexOf(m[3].toLowerCase()) + 1) * 100 + +m[4];
-    if (a < 100 || b < 100) return true;
-    return a <= b ? d >= a && d <= b : d >= a || d <= b;
+    var shut = false, width = { motorcycle: 0, atv: 50 };
+    var rest = note.replace(/^(BLM|State record): /, '').replace(/only vehicles (\d+) inches wide or less/gi, function (all, inches) {
+      if (+inches < (kind in width ? width[kind] : 999)) shut = true;        // a car or a UTV over 50 in: its width is not known here
+      return '';
+    }).replace(/closed (\w+) (\d+) - (\w+) (\d+)/gi, function (all, m1, d1, m2, d2) {
+      var a = (MONTHS.indexOf(m1.toLowerCase()) + 1) * 100 + +d1, b = (MONTHS.indexOf(m2.toLowerCase()) + 1) * 100 + +d2;
+      if (a < 100 || b < 100 || (a <= b ? d >= a && d <= b : d >= a || d <= b)) shut = true;
+      return '';
+    }).replace(/motorcycles only|\d+(:\d+)? ?[ap]\.?m\b\.?/gi, '');
+    return shut || /[a-z0-9]/i.test(rest);
   }
   function limitsSeen() {                    // every BLM limit on the roads and motor trails now loaded
     var seen = {};
