@@ -158,10 +158,10 @@
     if (!draw.bg) {
       let ctx = c;
       draw.bg = document.createElement("canvas");
-      draw.bg.width = 1800;
-      draw.bg.height = 840;
+      draw.bg.width = canvas.width;
+      draw.bg.height = canvas.height;
       c = draw.bg.getContext("2d");
-      c.scale(2, 2);
+      c.scale(canvas.width / 900, canvas.height / 420);
       c.lineJoin = c.lineCap = "round";
       c.fillStyle = sky;
       c.fillRect(0, 0, 900, 420);
@@ -605,7 +605,17 @@
   const toggle = document.querySelector(".motion-toggle");
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
-  ctx.scale(2, 2);
+  // Match the display up to the original artwork resolution. Keep a 15:7 aspect ratio.
+  function fit() {
+    const units = Math.min(120, Math.max(1, Math.ceil(canvas.clientWidth * devicePixelRatio / 15)));
+    if (canvas.width !== units * 15 || !draw.bg) {
+      canvas.width = units * 15;
+      canvas.height = units * 7;
+      ctx.scale(canvas.width / 900, canvas.height / 420);
+      draw.bg = null;
+      draw(ctx, reduced.matches ? 2 : elapsed / 1000);
+    }
+  }
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const duration = 25450;
   let elapsed = 0,
@@ -630,19 +640,24 @@
       update();
     }
   }
-  function setRunning(on) {
+  let visible = true;
+  function schedule() {
     cancelAnimationFrame(frame);
-    running = on;
-    if (on) {
+    if (running && visible && !document.hidden && !document.documentElement.classList.contains("mapwin-open")) {
       last = performance.now();
       frame = requestAnimationFrame(tick);
     }
+  }
+  function setRunning(on) {
+    running = on;
+    schedule();
     update();
   }
   function init() {
     elapsed = 0;
     toggle.hidden = reduced.matches;
-    draw(ctx, reduced.matches ? 2 : 0);
+    if (draw.bg) draw(ctx, reduced.matches ? 2 : 0);
+    else fit();
     setRunning(!reduced.matches);
   }
   toggle.addEventListener("click", () => {
@@ -650,5 +665,12 @@
     setRunning(!running);
   });
   reduced.addEventListener("change", init);
+  document.addEventListener("visibilitychange", schedule);
+  new MutationObserver(schedule).observe(document.documentElement, {attributes: true, attributeFilter: ["class"]});
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    schedule();
+  }).observe(canvas);
+  new ResizeObserver(fit).observe(canvas);
   init();
 })();
