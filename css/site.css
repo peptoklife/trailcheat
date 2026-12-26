@@ -722,6 +722,8 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
   font-size:15px; line-height:1.25; font-weight:600; color:var(--brand);
   text-align:left; background:transparent; text-decoration:none;
 }
+/* The rule above would hide which one is picked */
+.tools-body .tool-row button[aria-pressed="true"]:not([hidden]), .tools-body .tool-row button.go:not([hidden]) { background: var(--brand); color: #fff; padding: 6px 12px; }
 .tools-body .tool-row button:not([hidden]):hover,.pop .acts button.copy:hover,
 .pop > details summary:hover,.tool-links a:hover,.find-list button:hover { background:#e8efe5; }
 .tools-body .tool-row svg { width:20px; height:20px; flex:none; color:#185344; }
