@@ -1,6 +1,8 @@
 /* Lifts in the 3D view: cables in the air, not lines painted on the ground. tools/import_ski.py copies this into ski/app/js/.
    A lift hangs in straight spans from tower to tower. Where OpenStreetMap has the real towers (properties.towers, put there by
    tools/import_ski.py) the cable hangs from those, and they are drawn. Elsewhere a tower is put only where the ground would otherwise touch the cable.
+   At both ends stands a station the cable runs into, unless a mapped building is already there (properties.housed). Its place and direction are the
+   lift's own; its shape is a usual one for that kind of lift, because nobody mapped it.
    The line is as wide on screen near as far, and a chair with its riders hangs on it again and again. */
 (function () {
   'use strict';
@@ -72,6 +74,69 @@
       return { f: f, pts: hull, chair: chair && rows[chair] ? chair : 0 };
     }
 
+    // Length, width and height in metres. The cable comes in at the middle of the housing.
+    function kind(f) {
+      var t = f.properties.type || '', n = f.properties.seats;
+      if (/carpet/i.test(t)) return null;                                   // a moving carpet lies on the snow
+      if (/gondola|tram/i.test(t)) return { long: 26, wide: 12, tall: 7, hall: true };
+      if (n) return /high-speed/i.test(t) || n >= 8 ? { long: 21, wide: 7.5, tall: 5 } : { long: 10, wide: 5, tall: 3.6 };
+      return { long: 4.5, wide: 2.8, tall: 2.6 };                             // rope tows, platters, T-bars
+    }
+    function stations() {
+      var out = [];
+      lifts.forEach(function (L) {
+        var k = kind(L.f), P = L.pts, had = L.f.properties.housed || [];
+        if (!k || P[P.length - 1][3] < k.long * 3) return;
+        [[P[0], P[1]], [P[P.length - 1], P[P.length - 2]]].forEach(function (e, end) {
+          if (had[end]) return;
+          L.cut = L.cut || [0, 0]; L.cut[end] = k.long - k.wide / 2 - 1;            // the drawn cable starts at the mouth of the station
+          var a = e[0], len = Math.hypot(e[1][0] - a[0], e[1][1] - a[1]) || 1, ux = (e[1][0] - a[0]) / len, uy = (e[1][1] - a[1]) / len, back = k.wide / 2, z;
+          // on a slope the station stands high enough that its inner end is clear of the snow, and the cable with it
+          a[2] = Math.max(a[2], floor(a[0] + ux * (k.long - back), a[1] + uy * (k.long - back)) + k.tall / 2 + (k.hall ? 1 : 2)); z = a[2];
+          // s: along the cable from its end, w: to the side. Heights are true ones, turned into heights over the ground under the middle of each block, where the map seats it.
+          function block(part, shape, lo, hi) {
+            var ring = shape.map(function (q) { return [a[0] + ux * q[0] - uy * q[1], a[1] + uy * q[0] + ux * q[1]]; }), x = 0, y = 0, under;
+            ring.forEach(function (q) { x += q[0] / ring.length; y += q[1] / ring.length; });
+            under = floor(x, y);
+            lo = lo === null ? 0 : Math.max(0, lo - under); hi -= under;
+            if (hi - lo < 0.3) return;
+            ring.push(ring[0]);
+            out.push({ type: 'Feature', properties: { part: part, lo: lo, hi: hi }, geometry: { type: 'Polygon', coordinates: [ring.map(function (q) {
+              var g = new maplibregl.MercatorCoordinate(at.x + q[0] * unit, at.y + q[1] * unit, 0).toLngLat(); return [g.lng, g.lat]; })] } });
+          }
+          function box(s0, s1, w) { return [[s0, -w], [s1, -w], [s1, w], [s0, w]]; }
+          function round(grow) {                                            // the outer end is round, like the wheel in it
+            var w = back + grow, q = [[k.long - back + grow, -w], [k.long - back + grow, w]], i;
+            for (i = 0; i <= 6; i++) q.push([-Math.sin(Math.PI * i / 6) * w, Math.cos(Math.PI * i / 6) * w]);
+            return q;
+          }
+          var lo = z - k.tall / 2, hi = z + k.tall / 2, body = k.long - back, leg = Math.max(0.45, k.wide * 0.1);
+          if (k.hall) block('house', round(0), null, hi);
+          else {
+            [0, body - k.wide * 0.35].forEach(function (s) { block('leg', box(s - leg, s + leg, leg * 1.5), null, z); });
+            block('house', round(0), lo, hi);
+          }
+          block('roof', round(0.35), hi, hi + Math.max(0.5, k.tall * 0.16));
+        });
+      });
+      return { type: 'FeatureCollection', features: out };
+    }
+    function short(L) {
+      var P = L.pts, n = P.length - 1, all = P[n][3], cut = L.cut, out;
+      if (!cut) return P;
+      function on(d) { for (var j = 1; j < n && P[j][3] < d; j++); return mix(P[j - 1], P[j], (d - P[j - 1][3]) / (P[j][3] - P[j - 1][3])); }
+      out = P.filter(function (p) { return p[3] > cut[0] && p[3] < all - cut[1]; });
+      if (cut[0]) out.unshift(on(cut[0])); else out.unshift(P[0]);
+      if (cut[1]) out.push(on(all - cut[1])); else out.push(P[n]);
+      return out;
+    }
+    function build3d(m) {                         // real blocks with light on them, just under the cables
+      m.addSource('stations', { type: 'geojson', data: stations(), tolerance: 0, maxzoom: 17 });
+      m.addLayer({ id: 'stations', type: 'fill-extrusion', source: 'stations', minzoom: 12.5, layout: { visibility: on ? 'visible' : 'none' }, paint: {
+        'fill-extrusion-color': ['match', ['get', 'part'], 'leg', '#59636d', 'roof', '#33404c', '#eef1f3'],
+        'fill-extrusion-base': ['get', 'lo'], 'fill-extrusion-height': ['get', 'hi'], 'fill-extrusion-vertical-gradient': true } }, 'cables');
+    }
+
     var lifts = null;
     function clip(p) { return [0, 1, 2, 3].map(function (i) { return M[i] * p[0] + M[4 + i] * p[1] + M[8 + i] * p[2] + M[12 + i]; }); }
     function mix(a, b, t) { return a.map(function (v, i) { return v + (b[i] - v) * t; }); }
@@ -117,7 +182,7 @@
         });
       });
       lifts.forEach(function (L) {
-        var c = L.pts.map(clip), i, a, b, p, q, len, nx, ny;
+        var c = short(L).map(clip), i, a, b, p, q, len, nx, ny;
         for (i = 1; i < c.length; i++) {
           a = c[i - 1]; b = c[i];
           if (a[3] < near && b[3] < near) continue;
@@ -139,7 +204,7 @@
             if (s[0] > -80 && s[0] < W + 80 && s[1] > -80 && s[1] < H + 80) seen.push([m, w, h, r]);
           }
           if (deep < 7) { put(d0, (d0 + d1) / 2, deep + 1); put((d0 + d1) / 2, d1, deep + 1); }
-        })(0, all, 0);
+        })(L.cut ? L.cut[0] : 0, all - (L.cut ? L.cut[1] : 0), 0);     // none inside a station
       });
       seen.sort(function (a, b) { return b[0][3] - a[0][3]; });          // far ones first
       seen.forEach(function (s) {
@@ -203,10 +268,10 @@
           gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
           [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(function (k) { gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); });
           [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(function (k) { gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); });
-          lifts = o.lifts.map(hang); if (m.painter) m.painter.context.setDirty(); m.triggerRepaint();
+          lifts = o.lifts.map(hang); build3d(m); if (m.painter) m.painter.context.setDirty(); m.triggerRepaint();
         });
       },
-      show: function (yes) { on = yes; map.triggerRepaint(); },
+      show: function (yes) { on = yes; if (map.getLayer('stations')) map.setLayoutProperty('stations', 'visibility', on ? 'visible' : 'none'); map.triggerRepaint(); },
       render: function (g, m) {
         if (!on || !lifts) return;
         W = map.transform.width; H = map.transform.height; matrix(m); build();

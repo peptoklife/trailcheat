@@ -382,7 +382,7 @@
       calm();
       bar.hidden = false;
       lit();
-      B.toast('Drag to look around. To go back to the map, tap the lit person button at the top right.');
+      B.toast('Drag to look around.');
     } else { limits(false); normalCamera(); }
     eye = { lng: lngLat.lng, lat: lngLat.lat, x: c.x, y: c.y, alt: 0, m: ROUND * Math.cos(lngLat.lat * RAD) };
     look = lens() * 0.15; fix = 0; shown = []; summits = []; lookedAt = null;

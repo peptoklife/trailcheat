@@ -19,7 +19,9 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
+import tempfile
 import urllib.error
 import urllib.request
 
@@ -65,6 +67,51 @@ def stage(folder, names, kind, name):
         if subprocess.run(["cp", "-c", os.path.join(folder, n), to], stderr=subprocess.DEVNULL).returncode:
             subprocess.run(["cp", os.path.join(folder, n), to], check=True)
     return at
+
+
+def far(slug):
+    """Where the big files of a ski map are in the storage (ski/<slug>/<version>/), or '' when they are in the repository."""
+    page = os.path.join(ROOT, "ski", slug, "index.html")
+    m = os.path.exists(page) and re.search(r'data-files="([^"]+)"', read(page))
+    return m[1] if m else ""
+
+
+def big(slug, name):
+    """One big file of a ski map, wherever it is: in ski/, waiting to be uploaded, or in the storage. None when the map has no such file."""
+    for folder in (os.path.join(ROOT, "ski", slug), os.path.join(STAGE, far(slug)) if far(slug) else ""):
+        if folder and os.path.exists(os.path.join(folder, name)):
+            with open(os.path.join(folder, name), "rb") as f:
+                return f.read()
+    if not far(slug) or os.path.isdir(os.path.join(STAGE, far(slug))):
+        return None
+    try:
+        with urllib.request.urlopen(urllib.request.Request(address() + far(slug) + name, headers={"User-Agent": "trailcheat-tools"}), timeout=60) as r:
+            body = r.read()
+            return gzip.decompress(body) if r.headers.get("Content-Encoding") == "gzip" else body
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return None
+        raise
+
+
+def change(slug, name, text):
+    """Change one big file of a stored ski map. That makes a new version of all of them, which must be uploaded before the page is published."""
+    old = os.path.join(STAGE, far(slug))
+    if not os.path.isdir(old):
+        raise SystemExit(f"the files of {slug} are not on this computer: bring the map in again with import_ski.py --store")
+    with tempfile.TemporaryDirectory(dir=STAGE) as tmp:
+        new = os.path.join(tmp, "files")
+        if subprocess.run(["cp", "-cR", old.rstrip("/"), new], stderr=subprocess.DEVNULL).returncode:
+            shutil.copytree(old, new, dirs_exist_ok=True)
+        with open(os.path.join(new, name), "w", encoding="utf-8") as f:
+            f.write(text)
+        at = stage(new, files_in(new), "ski", slug)
+    html, pack = read("ski", slug, "index.html"), json.loads(read("ski", slug, "pack.json"))
+    write(html.replace(f'data-files="{far(slug)}"', f'data-files="{at}"'), "ski", slug, "index.html")
+    pack["v"] = at.split("/")[2]
+    pack["bytes"] = sum(os.path.getsize(os.path.join(STAGE, at, f.split(f"/ski/{slug}/", 1)[1])) for f in pack["files"])
+    write(json.dumps(pack, separators=(",", ":")), "ski", slug, "pack.json")
+    print(f"{slug}: new version {at}, to be uploaded (tools/upload_files.py)")
 
 
 def set_address(new):

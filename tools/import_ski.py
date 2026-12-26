@@ -23,6 +23,7 @@ import argparse
 import getpass
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -114,6 +115,28 @@ def dashed(html, runs):
     return re.sub(r"Dashed lines \((.*?)\) are", names, html)
 
 
+def housed(walls, line, end):
+    """Is a mapped building already standing where this end of a lift has its station? Then none is drawn there (tools/ski_cable.js)."""
+    a, b = (line[-1], line[-2]) if end else (line[0], line[1])
+    kx, ky = 111320 * math.cos(math.radians(a[1])), 110950
+    dx, dy = (b[0] - a[0]) * kx, (b[1] - a[1]) * ky
+    long = math.hypot(dx, dy) or 1
+    spots = [(dx / long * s, dy / long * s) for s in (0, 4, 8)]
+    outer = [g[0] for f in walls for g in (f["geometry"]["coordinates"] if f["geometry"]["type"] == "MultiPolygon" else [f["geometry"]["coordinates"]])]
+    for ring in outer:                              # a courtyard counts as building: no station is drawn in one either
+        if abs(ring[0][0] - a[0]) * kx > 150 or abs(ring[0][1] - a[1]) * ky > 150:
+            continue
+        p = [((x - a[0]) * kx, (y - a[1]) * ky) for x, y in ring]
+        for x, y in spots:
+            inside = False
+            for (x0, y0), (x1, y1) in zip(p, p[1:]):
+                if (y0 > y) != (y1 > y) and x < (x1 - x0) * (y - y0) / (y1 - y0) + x0:
+                    inside = not inside
+            if inside:
+                return True
+    return False
+
+
 def towers(slug, osm):
     """Give each lift in ski/<slug> its real towers, in the order of its line. They are marked one by one in OpenStreetMap."""
     path = os.path.join(ROOT, "ski", slug, "data", "lifts.geojson")
@@ -124,9 +147,10 @@ def towers(slug, osm):
     every = json.loads(read(osm))["elements"]
     pylons = {e["id"]: [round(e["lon"], 6), round(e["lat"], 6)] for e in every if e["type"] == "node" and (e.get("tags") or {}).get("aerialway") == "pylon"}
     ways = {e["id"]: e for e in every if e["type"] == "way"}
-    count = 0
+    count, walls = 0, json.loads(storage.big(slug, "data/buildings.geojson"))["features"]
     for f in lifts["features"]:
         f["properties"].pop("towers", None)
+        f["properties"]["housed"] = [housed(walls, f["geometry"]["coordinates"], end) for end in (0, 1)]
         way, line = ways.get(f["properties"].get("osm_id")), f["geometry"]["coordinates"]
         if not way:
             continue

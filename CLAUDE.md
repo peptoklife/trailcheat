@@ -206,6 +206,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - `js/storage.js` is the one place with the address. Change it only with `tools/storage.py --at <address>` (it also changes the CSP and renews the ski workers).
   - New ski maps: `import_ski.py <folder> --store`. The page, its small lists and its worker go into `ski/`; photo, topo, heights, trees, buildings and ground go to `workshop/storage-files/` (never committed) under a version made from their contents.
     `tools/upload_files.py workshop/storage-files` sends what is new (the owner signs in with `npx wrangler login`; no keys), checks size and MD5, deletes nothing.
+  - A changed file of a stored ski map (new buildings from `tools/ski_buildings.py`) makes a new version folder with every file of that map (`storage.change`): upload it before the page goes live. The old version stays, for pages still open.
   - Map areas: `tools/storage.py --layers <id>` writes `"from"` for that area into `layers/areas.json`; an area without it comes from the site. Rebuilding an area removes it: move it again. Keep its folder in `layers/` on the owner's computer.
     Layers stay plain JSON, stored gzipped, not PMTiles: the tools need whole features, and tiles measured bigger (Ketchum 2.4 against 1.4 MB, Eagle Cap 8.1 against 6.0 MB).
   - Files kept on a phone are named by their address on this site, wherever they came from, so older saved maps keep working. Never change that in `sw.js`, `js/offline.js` or the ski workers. Saving asks with `no-store`: that is how a worker knows to stay out of the way.
@@ -214,6 +215,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Lift towers on the 3D ski maps (25 Dec 2026, asked for by the owner): `tools/import_ski.py` gives each lift its real towers from the resort's OpenStreetMap file (`towers` in `data/lifts.geojson`; nodes marked
   `aerialway=pylon`), and `tools/ski_cable.js` hangs the cable from them and draws the posts. Their places are real, their heights are not mapped: a usual height is drawn. A lift with no mapped towers gets the older guess and no posts.
   After a change to `ski_cable.js`: `python3 tools/import_ski.py --towers` (refreshes every ski page and its worker's version).
+- Lift stations and missing buildings on the 3D ski maps (26 Dec 2026, asked for by the owner): `tools/ski_cable.js` draws a station at both ends of every lift, except where a mapped building already stands
+  (`housed` in `data/lifts.geojson`, set by `import_ski.py --towers`). Place and direction are real, the shape is a usual one for that kind of lift. `tools/ski_buildings.py <slug>` adds buildings OpenStreetMap lacks from
+  USA Structures (CC BY 4.0, keep the credit on the page): run it with `--look` first and check every new outline on the photo. The checks for every ski mountain are in the skill `ski-map`.
 - Weather radar (`js/radar.js`, 25 Dec 2026, asked for by the owner): layer `radar`, off until switched on, also under Tools. National Weather Service pictures (`radar_base_reflectivity_time`), the last
   hour to play, each picture locked to one moment by its number. The time stays on screen; a failure must never look like dry weather. While it is on, the map zooms out to the whole Northwest.
 - Cell coverage (`tools/build_cell.py` -> `layers/<id>/cell.json`, 25 Dec 2026, asked for by the owner): layer `cell`, off until switched on, with a carrier picker. From the FCC National Broadband Map: 4G LTE hexagon files
