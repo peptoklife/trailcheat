@@ -14,7 +14,7 @@
   }
 
   var TOWN = [-118.4175, 44.8097];            // town of Granite (USGS place name point)
-  var AREA = [[-125.2, 35.1], [-103.9, 49.25]]; // every area in layers/areas.json, and a little beyond
+  var AREA = [[-125.2, 32.2], [-103.9, 49.25]]; // every area in layers/areas.json, and a little beyond
 
   var TOPO = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}';
   // Oregon 2024, 1 ft. Asked for in small pieces: big requests come back partly black.
@@ -25,7 +25,7 @@
   var NAIP = 'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage' +
     '?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=jpgpng&f=image';
   // A plain box, not the state's outline: nothing is asked for west of Idaho's westmost point.
-  var IDAHO = [-117.25, 36.95, -103.95, 49.01];     // and Nevada, Montana, Utah, Wyoming (2024, 2 ft) and Colorado (2023, 1 ft) beside it
+  var IDAHO = [-117.25, 31.2, -102.9, 49.01];       // and Nevada, Montana, Utah, Wyoming (2024, 2 ft), Colorado (2023, 1 ft), New Mexico (2024, 1 ft) and Arizona (2025, 2 ft) beside it
   var NEVADA = [-124.6, 32.4, -117.25, 42.0];       // Nevada and California west of that box, south of the Oregon line (2024, 2 ft)
   var WASHINGTON = [-124.9, 45.5, -117.25, 49.01];  // 2023, 2 ft; Oregon's own photo lies over it south of the state line
   var OREGON = [-124.8, 41.9, -116.35, 46.35];      // the state's photo stops there: nothing is asked of its server elsewhere
@@ -140,12 +140,12 @@
     { id: 'roads', label: 'Roads', on: true,
       samples: [S('roadMain'), S('roadOpen'), S('roadClosed'), S('roadUnclear'), S('roadOther')] },
     { id: 'mvum', label: 'Motor vehicle routes (MVUM)', on: true,
-      note: 'The national forests, but none for the Wallowa-Whitman and the Malheur (Baker City, La Grande, John Day, Burns), and almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis) and the Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), the Modoc (Alturas, Cedarville, Adin, Tulelake) and the Six Rivers (Gasquet, Orleans, Willow Creek, Mad River) in California, and almost no roads for the Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches). Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
+      note: 'The national forests, but none for the Wallowa-Whitman and the Malheur (Baker City, La Grande, John Day, Burns), and almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis) and the Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), the Modoc (Alturas, Cedarville, Adin, Tulelake) and the Six Rivers (Gasquet, Orleans, Willow Creek, Mad River) in California, and almost no roads for the Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches) and almost none for the Tonto (Payson, Cave Creek, Four Peaks) in Arizona. Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
     { id: 'trails', label: 'Trails', on: true, samples: [S('trailWilderness'), S('trailMotor'), S('trailOther')] },
     { id: 'land', label: 'Public land', on: true,
-      note: 'Who manages the land, from BLM records, in California the USGS Protected Areas Database, in Montana the State Library, in Utah the Trust Lands Administration, in Washington the Department of Natural Resources. Boundaries are approximate. No shading means private or not recorded: tap to check. Tribal land: you may need the tribe’s permission to be there. In Colorado most state trust land is closed to the public. Tapped military land: access is limited, stay out unless the installation says it is open.',
-      samples: [S('landForest'), S('landBLM'), S('landState'), S('landTribal'), S('landOther')] },
+      note: 'Who manages the land, from BLM records, in California the USGS Protected Areas Database, in Montana the State Library, in Utah the Trust Lands Administration, in Washington the Department of Natural Resources. Boundaries are approximate. No shading means private or not recorded: tap to check. Tribal land: you may need the tribe’s permission to be there. In Colorado most state trust land is closed to the public; in Arizona and New Mexico it needs a permit. Tapped military land: access is limited, stay out unless the installation says it is open.',
+      samples: [S('landForest'), S('landBLM'), S('landState'), S('landTribal'), S('landMilitary'), S('landOther')] },
     { id: 'wilderness', label: 'Wilderness', on: true, samples: [S('wilderness')] },
     { id: 'water', label: 'Rivers, creeks and lakes', on: true, samples: [S('creek'), S('lake')] },
     { id: 'sites', label: 'Camping, OHV parking, boats and services', on: true,
@@ -155,14 +155,14 @@
       note: 'Only the ski areas that have a 3D map here. Unofficial. Runs and lifts open and close daily: follow ski patrol, ropes and signs. Tap the ski area to open its 3D map.',
       samples: [S('skiArea'), S('skiEasy'), S('skiMore'), S('skiMost'), S('skiExpert'), S('skiLift')] },
     { id: 'lots', label: 'Property lines', on: true,
-      note: 'Approximate, not a survey. Shown when zoomed in. In California, Colorado, Idaho, Montana, Utah and Washington: only parcels of about 10 acres or more, in California only Mono and Nevada counties, in Colorado not inside the larger towns, and in Idaho only Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington counties. None for the rest of California and Idaho, for the states of Nevada and Wyoming, or for these Colorado counties: Alamosa, Chaffee, Conejos, Costilla, Delta, Fremont, Jackson, Las Animas, Mineral and Montrose: there a tap tells who manages the land in general, not where the boundary is.',
+      note: 'Approximate, not a survey. Shown when zoomed in. In California, Colorado, Idaho, Montana, Utah and Washington: only parcels of about 10 acres or more, in California only Mono and Nevada counties, in Colorado not inside the larger towns, and in Idaho only Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington counties. None for the rest of California and Idaho, for the states of Nevada, Wyoming and New Mexico, for Arizona so far, or for these Colorado counties: Alamosa, Chaffee, Conejos, Costilla, Delta, Fremont, Jackson, Las Animas, Mineral and Montrose: there a tap tells who manages the land in general, not where the boundary is.',
       samples: [S('lotPrivate'), S('lotPublic')] },
     { id: 'buildings', label: 'Buildings in 3D', on: true,
       note: 'Granite only so far, and only in the 3D and standing views. Shapes and heights are approximate, measured from the air in 2020. Buildings are private property: do not go in without permission.',
       samples: [S('building')] },
     // Reference layers: off until switched on, so the map stays uncluttered.
     { id: 'hunting', label: 'Hunting units and access areas', on: false,
-      note: 'For reference only: the state regulations decide (California Department of Fish and Wildlife, Colorado Parks and Wildlife, Oregon Department of Fish and Wildlife, Idaho Fish and Game, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, Utah Division of Wildlife Resources, Washington Department of Fish and Wildlife, Wyoming Game and Fish Department). In Montana (deer and elk districts) and Nevada only the units are shown. In Colorado the units are the big game units, and the access areas are state wildlife areas and the state trust lands open to hunters part of the year. In California, Utah and Wyoming the units are for deer, and California’s lines are only approximate; Wyoming’s lines and access areas hide when you zoom in, because they are only good for a wide view. Tap inside an area for its name.',
+      note: 'For reference only: the state regulations decide (California Department of Fish and Wildlife, Colorado Parks and Wildlife, Oregon Department of Fish and Wildlife, Idaho Fish and Game, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, New Mexico Department of Wildlife, Utah Division of Wildlife Resources, Washington Department of Fish and Wildlife, Wyoming Game and Fish Department). Arizona has nothing here: its Game and Fish Department does not allow copies of its hunting maps. In New Mexico the access areas are state wildlife lands and Open Gate properties, private land leased for licensed hunters and anglers. In Montana (deer and elk districts) and Nevada only the units are shown. In Colorado the units are the big game units, and the access areas are state wildlife areas and the state trust lands open to hunters part of the year. In California, Utah and Wyoming the units are for deer, and California’s lines are only approximate; Wyoming’s lines and access areas hide when you zoom in, because they are only good for a wide view. Tap inside an area for its name.',
       samples: [S('huntUnit'), S('huntTravel'), S('huntAccess')] },
     { id: 'burns', label: 'Past wildfires', on: false,
       note: 'Tap a burn for its name and year. Burned forest has dead trees that fall: take care in wind.',
@@ -183,7 +183,7 @@
       note: 'Rain and snow falling now, from the National Weather Service; needs signal. Mountains block radar beams, and light snow often does not show: no color does not mean it is dry. The pictures run several minutes late.',
       samples: [S('radar1'), S('radar2'), S('radar3'), S('radar4')] },
     { id: 'cell', label: 'Cell coverage', on: false,
-      note: 'What the carriers report to the FCC for 4G data (June 2026), in blocks of about half a mile that are almost all covered. It is not measured: canyons, trees and your phone can leave you with nothing where the map has color. No data yet for California, Colorado, Utah, Washington and Wyoming: no color there means not known. Do not count on it for help.',
+      note: 'What the carriers report to the FCC for 4G data (June 2026), in blocks of about half a mile that are almost all covered. It is not measured: canyons, trees and your phone can leave you with nothing where the map has color. No data yet for Arizona, California, Colorado, New Mexico, Utah, Washington and Wyoming: no color there means not known. Do not count on it for help.',
       pick: { key: 'cell-who', label: 'Carrier', of: [['any', 'Any'], ['v', 'Verizon'], ['a', 'AT&T'], ['t', 'T-Mobile']], run: function () { cellShow(); } },
       samples: [S('cell2'), S('cell1')] },
     { id: 'gates', label: 'Gates and cattle guards', on: false,
@@ -241,13 +241,13 @@
         // The state's 1 ft photo takes several seconds a piece; this quick, softer one shows until it arrives.
         satquick: { type: 'raster', tiles: [USGS_SAT], tileSize: 256, maxzoom: 16, attribution: 'USGS The National Map' },
         naip: { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: IDAHO,
-          attribution: 'California, Idaho, Montana, Nevada, Utah, Wyoming and Colorado imagery: USDA NAIP' },
+          attribution: 'California, Idaho, Montana, Nevada, Utah, Wyoming, Colorado, Arizona and New Mexico imagery: USDA NAIP' },
         naip2: { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: NEVADA,
-          attribution: 'California, Idaho, Montana, Nevada, Utah, Wyoming and Colorado imagery: USDA NAIP' },
+          attribution: 'California, Idaho, Montana, Nevada, Utah, Wyoming, Colorado, Arizona and New Mexico imagery: USDA NAIP' },
         naip3: { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: WASHINGTON,
           attribution: 'Washington imagery: USDA NAIP' },
         ada: { type: 'raster', tiles: ['again://' + ADA], tileSize: 512, minzoom: 17, maxzoom: 20, bounds: [-116.52, 42.99, -115.97, 43.82],
-          attribution: 'Ada County 2025, ACHD' },
+          attribution: 'Ada County 2025, ACHD, GeoTerra, Inc.' },
         sat: {
           type: 'raster', tiles: [OSIP], tileSize: 512, maxzoom: 18, bounds: OREGON,
           attribution: 'Imagery: <a href="https://imagery.oregonexplorer.info/">Oregon Statewide Imagery Program 2024</a>'
@@ -268,15 +268,17 @@
   map.touchZoomRotate.disableRotation();
   map.addControl(new maplibregl.AttributionControl({
     compact: true,
-    customAttribution: 'USFS, BLM, ODFW, Idaho Fish and Game, Montana Fish, Wildlife & Parks, Montana State Library, Nevada Department of Wildlife, Oregon and Idaho counties, © OpenStreetMap contributors'
+    customAttribution: ['<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>', '<a href="/sources" target="_blank">All sources</a>',
+      'USFS, BLM, ODFW, Idaho Fish and Game, Montana Fish, Wildlife & Parks, Montana State Library, Nevada Department of Wildlife, Oregon and Idaho counties']
   }), 'bottom-right');
-  // Start with the credits folded away on small screens; the full list is in the panel.
+  // On small screens the credits fold away after a few seconds or at the first touch of the map (OpenStreetMap asks for at least that); the full list is in the panel.
   if (EMBED) map.once('idle', function () { window.parent.postMessage('mapwin-ready', window.location.origin); });
   function foldCredits() {
     var a = document.querySelector('.maplibregl-ctrl-attrib');
     if (a && window.innerWidth < 800) { a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); }
   }
-  ['styledata', 'load'].forEach(function (n) { map.once(n, foldCredits); });     // slow pictures must not leave them open
+  setTimeout(foldCredits, 6000);     // a timer, not the pictures: slow ones must not leave them open
+  map.once('click', foldCredits);     // MapLibre itself folds them at the first drag
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
   map.addControl(new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 110 }), 'bottom-left');
 
@@ -501,6 +503,7 @@
           .then(function (d) {
             if (!wanted[name] || !inView(a) || seen.indexOf(a) < 0) { delete got[key]; return; }   // switched off or left while loading
             got[key] = 'here';
+            if (name.indexOf('mvum') === 0) d.features.forEach(stricter);
             (parts[name] = parts[name] || {})[a.id] = d.features;
             show(name);
           })
@@ -607,19 +610,19 @@
     },
     land: function () {
       // forest, BLM, state, anything else federal: one color each, light enough for the photo to show
-      var by = function (forest, blm, state, tribal, other) {
+      var by = function (forest, blm, state, tribal, military, other) {
         return ['match', ['get', 'kind'], 'National forest', forest, 'BLM land', blm,
-          'State land', state, 'State park', state, 'State wildlife area', state, 'Local government land', state, 'Tribal land', tribal, other];
+          'State land', state, 'State park', state, 'State wildlife area', state, 'Local government land', state, 'Tribal land', tribal, 'Military land', military, other];
       };
       // BLM Idaho's records also say where land is private: kept so a tap can say so, never shaded
       var shown = function (v) { return ['case', ['==', ['get', 'kind'], 'Private land'], 0, v]; };
       add('land', { id: 'pub-fill', type: 'fill', source: 'land',
-        paint: { 'fill-color': by(L.landForest, L.landBLM, L.landState, L.landTribal, L.landOther),
-          'fill-opacity': shown(by(0.16, 0.24, 0.24, 0.3, 0.24)),
+        paint: { 'fill-color': by(L.landForest, L.landBLM, L.landState, L.landTribal, L.landMilitary, L.landOther),
+          'fill-opacity': shown(by(0.16, 0.24, 0.24, 0.3, 0.34, 0.24)),
           'fill-antialias': false } });      // the records come in square-mile pieces: no outlines, or they draw a grid
     },
     hunting: function () {
-      src('hunt_units', 2); src('hunt_areas');
+      src('hunt_units', 0.4); src('hunt_areas');      // under half a pixel: Oregon's unit lines may not be altered
       // far: Wyoming's units and access areas may not be used closer than 1:100,000, about zoom 11 (tools/wyoming.py)
       var wide = function (v) { return ['step', ['zoom'], v, 11, ['case', ['==', ['get', 'far'], true], 0, v]]; };
       var kind = function (travel, access) { return ['match', ['get', 'kind'], 'travel', travel, access]; };
@@ -1195,6 +1198,12 @@
     parent.appendChild(p);
   }
   var NO = 'not allowed', WIDTH50 = ['7', '8', '16', '17'];       // the MVUM's route types for vehicles 50 inches wide or less
+  // A few MVUM records contradict themselves ("open to motorcycles" with dates for ATVs too): the stricter half is shown, and the popup
+  // says so. Done once, as the file arrives, so colors, popup, filters and saved files agree. js/plan-worker.js has the same rule.
+  function stricter(f) {
+    var p = f.properties, s = String(p.symbol), no = s === '9' || s === '10' ? ['car', 'atv'] : WIDTH50.indexOf(s) >= 0 ? ['car'] : s === '3' || s === '4' ? ['atv', 'motorcycle'] : [];
+    no.forEach(function (k) { if (p[k]) { delete p[k]; p.unsure = true; } });
+  }
   function dates(d) { return d === '01/01-12/31' ? 'all year' : d ? d.replace(/-/g, ' to ').replace(/,/g, ' and ') : NO; }
   function machine(parent, icon, k, v) {     // a line with the machine's picture, the same one as in "What are you driving?"
     row(parent, k, v);
@@ -1222,6 +1231,7 @@
       machine(el, 'utv', 'UTVs', !p.atv ? NO : WIDTH50.indexOf(p.symbol) >= 0 ? (p.atv === '01/01-12/31' ? '' : dates(p.atv) + ', ') + 'only 50 inches wide or less' : dates(p.atv));
       machine(el, 'atv', 'ATVs', dates(p.atv));
       machine(el, 'moto', 'Motorcycles', dates(p.motorcycle));
+      if (p.unsure) row(el, 'Warning', 'This record contradicts itself: its dates name more vehicles than its rule allows. The stricter rule is shown. Check the printed map.');
       row(el, 'Note', 'The printed Forest Service motor vehicle use map is the legal authority.');
     } else if (s === 'trails') {
       h.textContent = p.name || 'Trail';
@@ -1238,7 +1248,7 @@
       if (p.motor && p.use) {
         machine(el, 'utv', 'UTVs', p.use === 'UTV trail' ? 'listed' : p.use === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
         machine(el, 'atv', 'ATVs', p.use === 'UTV trail' || p.use === 'ATV trail' ? 'listed' : 'not listed');
-        machine(el, 'moto', 'Motorcycles', 'listed');
+        machine(el, 'moto', 'Motorcycles', /ATVs only/.test(p.note || '') ? 'not said, ask' : 'listed');
       }
       row(el, /no decision on record/.test(p.note || '') ? 'Riding' : 'Limit', p.note);
       if (p.by) row(el, 'Source', p.by + '. For information only: it does not prove the trail is open.');
@@ -1290,7 +1300,7 @@
       h.textContent = p.name || 'Hunting area';
       row(el, 'What', /motorized hunting rule/.test(p.name) ? 'In these dates big game hunters may use motor vehicles only on open, established roads fit for full-sized cars. There are exceptions. It is not a road closure.' : LEGEND[p.kind === 'travel' ? 'huntTravel' : 'huntAccess'].label);
       row(el, 'Area number', p.num);
-      row(el, 'Note', 'For reference only. Dates and rules are in the state regulations: California Department of Fish and Wildlife, Colorado Parks and Wildlife, Oregon Department of Fish and Wildlife, Idaho Fish and Game, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, Utah Division of Wildlife Resources, Washington Department of Fish and Wildlife, or Wyoming Game and Fish Department.');
+      row(el, 'Note', 'For reference only. Dates and rules are in the state regulations: California Department of Fish and Wildlife, Colorado Parks and Wildlife, Oregon Department of Fish and Wildlife, Idaho Fish and Game, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, New Mexico Department of Wildlife, Utah Division of Wildlife Resources, Washington Department of Fish and Wildlife, or Wyoming Game and Fish Department.');
     } else if (s === 'gates') {
       h.textContent = p.name || p.kind;
       row(el, 'What', p.name ? p.kind : '');
@@ -1330,6 +1340,8 @@
       if (p.kind === 'Military land') row(el, 'Warning', 'Access is limited and can be dangerous (live firing). Stay out unless the installation says it is open, and obey what is posted.');
       if (p.kind === 'Tribal land') row(el, 'Access', 'The tribe’s rules apply here, and a state license may not be enough. Get the tribe’s permission before you enter, camp, hunt, fish or ride: ask the tribal office.');
       if (/State Trust Land$/.test(p.name || '')) row(el, 'Access', 'Closed to the public unless Colorado Parks and Wildlife leases it for hunting and fishing. Those pieces are usually open Sept 1 to the end of February, with a license: turn on the hunting layer to see them, and obey the signs.');
+      if (/^Arizona state land/.test(p.name || '')) row(el, 'Access', 'State Trust land is not public land. You need the Arizona State Land Department’s recreation permit to hike, ride, camp or picnic there; licensed hunters and anglers in season do not. An off-highway vehicle decal covers only crossing it, on existing roads and trails. Leased and closed pieces are off limits: obey the signs. A few pieces belong to other state offices.');
+      if (/^New Mexico State Trust land/.test(p.name || '')) row(el, 'Access', 'State Trust land is not public land. You need the New Mexico State Land Office’s recreational access permit, and driving off the roads is not allowed. Hunters and anglers have their own rules: ask the Land Office. Obey the signs.');
       var source = document.createElement('p');
       source.textContent = 'BLM records or, in California, the USGS Protected Areas Database, in Montana, the State Library, in Utah, the Trust Lands Administration and, in Washington, the Department of Natural Resources · Boundaries are approximate';
       el.appendChild(source);
@@ -1795,6 +1807,8 @@
       var wild = has('wild-fill');
       row(node, 'Land here', lot && lot.properties.private ? 'Private property'
         : wild ? (wild.properties.name || 'Wilderness') : land ? (land.properties.name || land.properties.kind) : '');
+      if (land && land.properties.kind === 'Tribal land') row(node, 'Access', 'Tribal land: the tribe’s rules apply. Ask the tribal office before you enter.');
+      if (land && land.properties.kind === 'Military land') row(node, 'Warning', 'Military land: stay out unless the installation says it is open.');
     }
     if (node && map.getLayer('hunt-fill') && map.getLayoutProperty('hunt-fill', 'visibility') !== 'none') {
       var unit = ask(e.point, ['hunt-fill'])[0];
@@ -2452,9 +2466,20 @@
   if (at && +at[1] > AREA[0][1] && +at[1] < AREA[1][1] && +at[2] > AREA[0][0] && +at[2] < AREA[1][0]) {
     var shared = new maplibregl.LngLat(+at[2], +at[1]);
     map.jumpTo({ center: shared, zoom: 14 });
-    var told = false, tell = function () { if (!told && !spot) coords(shared); told = true; };
+    var told = false, mine = null;
+    var tell = function () { if (!told && !spot) { coords(shared); mine = spot; } told = true; };
     map.once('idle', tell);
     setTimeout(tell, 6000);                    // slow map pictures must not hold it up
+    // The land and the trails can arrive after that: a popup that knew nothing yet is filled in (a warning such as "Military land"
+    // must not be missing), unless the visitor closed it, opened its details or moved on to another spot.
+    var again = function () {
+      if (!mine) return;
+      var box = mine.getElement && mine.getElement();
+      if (spot !== mine || !box || !box.querySelector('h3') || box.querySelector('h3').textContent !== 'Selected location') { mine = null; map.off('idle', again); return; }
+      if (box.querySelector('details[open]') || !whatIs({ lngLat: shared, point: map.project(shared) })) return;
+      coords(shared); mine = null; map.off('idle', again);
+    };
+    map.on('idle', again);
   }
 
   // The map opens where the visitor is (the owner's ask, 25 Dec 2026): the browser asks them first, and the position stays on

@@ -44,7 +44,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   disclaimer). `map.html` + `js/map.js` + `css/site.css`: the map. `downloads.html`: the offline maps.
 - Pages by state and place (26 Dec 2026): `/places`, `/<state>`, `/<state>/<place>`, made by `~/.cache/trailcheat/venv/bin/python tools/build_state_pages.py` (`--check` tells if they are out of date).
   Never edit those `index.html` files by hand. The words are in `tools/state_pages_text.py` (`STATES`, `PLACES`; read its first lines before adding one), the extra styles in `css/places.css`.
-  - Run it after areas, ski maps or towns change, then `make_sitemap.py`. It names a state on the map that has no page yet; a new state needs its outline in `data/state_lines.geojson` (US Census) and an entry in `STATES`.
+  - Run it after areas, ski maps or towns change, then `make_sitemap.py`. It names a state on the map that has no page yet; a new state needs its outline in `data/state_lines.geojson` (US Census) and an entry in `STATES`. A state without places of its own (Arizona, New Mexico) shows no list of places.
+    An edit that keeps a file's size (one letter for another) is not counted again: take that square's line out of `data/place_facts.json` first.
   - Every number is counted from the layer files by `tools/place_facts.py` and kept in `data/place_facts.json`, so a stored area ("from") keeps its last count. A line counts once, in the square and state of its middle.
     It counts an area again when its file sizes in `layers/sizes.json` change: run `build_sizes.py` first, or `place_facts.py --all` (5 minutes) after an edit that keeps the size. Raise `RULES` when the way of counting changes.
   - A place smaller than its squares has a `box` (counted only inside) and `at` (where its button opens). Say what is not on our map: Sand Hollow, Little Sahara and Tillamook have no motor trail records at all, the Rubicon is there under a number.
@@ -122,7 +123,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   The Ochoco, Deschutes and Fremont-Winema forests publish motor routes; the Malheur and the Wallowa-Whitman do not.
 - Western Oregon (26 areas, from the Cascades to the ocean), 26 Dec 2026: 368 areas in all. `areas.TOWNS` holds the Oregon towns whose streets are left to the base map. No property lines there: no county service found that may be used.
 - California (26 Dec 2026): 40 squares, the Sierra from the Kern River north, then Chico, Red Bluff, Lassen, Mount Shasta, Redding, the Trinity Alps, Alturas, Stonyford, Ukiah, Covelo, Eureka and the row along the Oregon line; two are mostly or wholly in Nevada (`reno`, `carsoncity`). Sources and terms: top of `tools/california.py`.
-  Next: the deserts, Big Bear and the south coast; a few squares of the north are still open (Goose Lake, Clear Lake reservoir, Adin, Orick, Garberville, Clearlake). The compass curve holds down to 32 N; the map's limits (`AREA` in `js/map.js`) go to 35.1 N and must be widened for squares south of that; the south-east of the state also needs the `IDAHO` photo box carried south.
+  Next: the deserts, Big Bear and the south coast; a few squares of the north are still open (Goose Lake, Clear Lake reservoir, Adin, Orick, Garberville, Clearlake). The compass curve holds down to 31 N; the map's limits (`AREA` in `js/map.js`) go to 32.2 N; the south-east of the state also needs the `IDAHO` photo box carried south.
 - Utah and Wyoming (26 Dec 2026): 120 areas (309 in all with the ones below). Sources, terms and what was left out: top of `tools/utah.py`, `tools/wyoming.py` and `tools/blm_public.py`.
   - Wyoming has no parcels (no layer that may be reused was found). BLM lists routes for only part of Wyoming, mostly the Bighorn Basin: keep the warning.
   - Wyoming's hunting units may not be used closer than 1:100,000: they carry `far`, and `js/map.js` hides their lines and names from zoom 11.
@@ -133,6 +134,17 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - `build_layers.py` and `build_routes.py` keep an area's line in `layers/areas.json` when its folder is not on disk (a partial copy of the repository). To take an area off the site, take it out of `areas.py`.
   - Photo: NAIP 2024, 2 ft, in the box called `IDAHO` in `js/map.js`. No cell coverage yet: the FCC's files are not here.
   - An empty or uneven answer can be right (no hunting in Yellowstone, no forest near Recluse, a shape half a metre outside the box): the tools check the server's own count before they accept it.
+- Arizona and New Mexico (26 Dec 2026): the first 13 squares: `snowbowlaz`, `sedona`, `jerome`, `prescott`, `lakepleasant`, `mountlemmon`; `taos`, `santafenm`, `jemez`, `sandianm`, `cedropeak`, `ruidoso`, `alamogordo`.
+  Sources, terms and what was left out: top of `tools/arizona.py` and `tools/new_mexico.py` (both need shapely). 91 more squares are worked out in `workshop/state-prep/arizona` and `.../new-mexico` (`squares.json`, `notes.md`).
+  - Their `data/<id>/` and `layers/<id>/` are NOT in this repository: only in the storage (`from` in `layers/areas.json`) and on the owner's computer. `build_sizes.py` keeps the last sizes of a stored area that is not on this computer.
+  - OpenStreetMap: `~/.cache/trailcheat/southwest.osm.pbf` holds these two states (`tools/osm_local.py --make southwest arizona new-mexico`). A square that also touches another state needs that state in the same file.
+  - State Trust land needs a permit in both states. The names `Arizona state land, ...` and `New Mexico State Trust land ...` make the tap say so (`js/map.js`): keep those beginnings. BLM Arizona does not tell trust land from the little other state land.
+  - Tribal land carries the tribe's name (Bureau of Indian Affairs outlines, for reference only). A piece where two reservations meet has no name; the tap still says to ask the tribe.
+  - The MVUM service has almost no routes for the Tonto and Apache-Sitgreaves national forests: keep the warning. Name the Apache-Sitgreaves too when its squares are added.
+  - BLM New Mexico calls nearly every trail "motorized", the Continental Divide Trail too: only trails whose record names machines, or that belong to a riding area, are motor trails here.
+  - No hunting layer in Arizona: Game and Fish forbids copies without a written agreement. No property lines yet in either state: only Navajo County's may be used, and none of its land is in these squares.
+  - A snow trail is drawn only when the Forest Service's record opens it to snowmobiles: most there are ski trails.
+  - For the next squares the south edge of `AREA` in `js/map.js` (32.2) goes to 31.2 and its east edge to -102.9; the photo box and the compass curve already reach that far.
 - `data/` holds source GeoJSON (WGS84). `python3 tools/build_layers.py` writes the trimmed
   files the site loads from `layers/`. Edit `data/`, rerun the tool, commit both.
 - Visitors' phones must not query agency servers for vector layers. Fetch once, simplify,
@@ -249,7 +261,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Lifts are plain red lines of one width with "Lift:" names and, along the line, a chair with as many riders on it as it carries (never run-style arrows, the owner's ask; the 3D ski map gets the same from `tools/import_ski.py`, where `tools/ski_cable.js` hangs them in the air as straight cables); runs have downhill arrows (checked against elevations; none under 20 ft of drop). The choice is not stored.
 - Compass (`js/compass.js`, 25 Dec 2026): one button. In 3D a tap turns north up and a double tap looks straight down (again: tilts back),
   as the owner asked. On the flat map, touch devices only, a tap shows the way the device faces (iPhones ask permission first). North is always up on the flat map: it never turns with the phone. An arrow on the location dot shows the way the visitor faces. Readings are
-  corrected from magnetic to true north on the device, from a curve fitted to NOAA's World Magnetic Model 2025 (32 to 50 N, 125 to 103.5 W, within 0.08 degree);
+  corrected from magnetic to true north on the device, from a curve fitted to NOAA's World Magnetic Model 2025 (32 to 50 N, 125 to 103.5 W, within 0.08 degree; checked to hold as well to 31 N and 102 W);
   fit it again if the site grows past that box or when the 2030 model is out.
 - Saving an area for offline (`js/offline.js`, `sw.js`, 25 Dec 2026): Tools, "Save this area for offline", 3, 6 or 12 miles square, on the device only.
   Saved: USGS topo and imagery to zoom 16, 3D heights, wider views out to 50 miles (`REACH`, so the standing view has its far hills), the areas' layer files and the site's own files. Not saved: OSIP (its service states no
@@ -381,6 +393,13 @@ from town (property lines less).
      offline sheets, Silver City north to Lost Trail Pass.
 6. Roads: fitting to the photo (9 x 9 miles around town, 24 Dec 2026) moves lines onto the road but does not join
    the cut-off groups; those come from two agencies drawing one junction apart and need a junction rule.
+
+## Sources, terms and credits (26 Dec 2026, asked for by the owner)
+- `tools/sources.py` is the one list of sources: link, use, terms, credit, date of our copy, what we changed. `tools/build_sources.py` makes `/sources` from it; never edit that page by hand.
+- A new source or a fresh copy: read the terms on the source's own page, add or date its entry, run `build_sources.py`, then `build_sources.py --check` before every merge. It fails when a tool or script asks a host no entry
+  names, or when the map has an area in a state with no entry. An entry with `needs` appears once that tool is here (Idaho Parks, Arizona, New Mexico).
+- Oregon's hunting unit lines may not be altered without the agency's permission: `fetch_extra.py` takes them whole (`"whole": true`) and `build_layers.py` leaves them alone. Never thin, round or cut them.
+- The map's own credits start open; on phones they fold after 6 seconds or a touch (OpenStreetMap asks for at least 5). Its credit stays on the map, with its link.
 
 ## Data sources (checked 24 Dec 2026 unless noted)
 - Satellite: https://imagery.oregonexplorer.info/arcgis/rest/services/OSIP_2024/OSIP_2024_WM/ImageServer
