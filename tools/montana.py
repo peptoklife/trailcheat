@@ -70,10 +70,10 @@ def ask(url, **q):
     raise SystemExit(f"{url}: {d['error']}")
 
 
-def everything(url, fields, where="1=1", batch=40, **more):
+def everything(url, fields, where="1=1", batch=40, part="", **more):
     """Every record in the area's box, checked against the service's own count: an empty or short answer stops the
-    fetch instead of leaving data out without a word."""
-    box = dict(where=where, geometry=areas.BOX_TEXT, geometryType="esriGeometryEnvelope", inSR=4326)
+    fetch instead of leaving data out without a word. part: a smaller box "w,s,e,n", for a service that cannot take the whole square."""
+    box = dict(where=where, geometry=part or areas.BOX_TEXT, geometryType="esriGeometryEnvelope", inSR=4326)
     for n in range(4):
         ids = ask(url, returnIdsOnly="true", **box).get("objectIds") or []
         count = ask(url, returnCountOnly="true", **box).get("count")
@@ -83,7 +83,7 @@ def everything(url, fields, where="1=1", batch=40, **more):
     else:
         # A shape that ends within a metre outside the box can be counted and not listed (seen in Wyoming's land records).
         # Fine only if a box 2 m smaller has no such difference: then nothing that lies inside is missing.
-        w, south, e, north = (float(v) for v in areas.BOX_TEXT.split(","))
+        w, south, e, north = (float(v) for v in (part or areas.BOX_TEXT).split(","))
         less = dict(box, geometry=f"{w + 2e-5},{south + 2e-5},{e - 2e-5},{north - 2e-5}")
         inner = ask(url, returnIdsOnly="true", **less).get("objectIds") or []
         if not ids or not inner or len(inner) != ask(url, returnCountOnly="true", **less).get("count") or set(inner) - set(ids):

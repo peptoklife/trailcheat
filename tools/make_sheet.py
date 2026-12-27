@@ -513,12 +513,13 @@ class Sheet:
         burn_lines = rings(burns)
         self.stroke(burn_lines, L["burn"], 1.3, casing=False)
         hunt_lines = {}
+        close = lambda fs: [f for f in fs if not f["properties"].get("far")]      # Wyoming's may not be used closer than 1:100,000: every sheet is closer
         for kind, key in (("travel", "huntTravel"), ("access", "huntAccess")):
-            some = [f for f in load("hunt_areas") if f["properties"].get("kind") == kind]
+            some = [f for f in close(load("hunt_areas")) if f["properties"].get("kind") == kind]
             shade(some, L[key], 0.14 * light)
             hunt_lines[key] = rings(some)
             self.stroke(hunt_lines[key], L[key], 1.5, casing=False)
-        units = rings(load("hunt_units"))
+        units = rings(close(load("hunt_units")))
         self.stroke(units, L["huntUnit"], 2.6, dash="[10 5] 0")
 
         area(load("lakes"), L["creek"], 0.3, edge=L["lake"])

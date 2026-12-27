@@ -1,4 +1,4 @@
-/* Trailcheat: the Tools sheet. Record a track, measure a distance, save your markers as a GPX file, show a GPX
+/* Trailcheat: the Tools sheet. Record a track, measure a distance, save your markers as a file, show a GPX or KML
    track from another app, and switch the layers to suit a rider, a hiker or a hunter.
    Everything here happens on the visitor's device: nothing is uploaded, no file leaves the phone. */
 (function () {
@@ -101,25 +101,13 @@
   $('measure-clear').addEventListener('click', function () { pts = []; draw(); });
   $('measure-done').addEventListener('click', function () { B.only(); open.focus(); });
 
-  // ---- GPX out: the visitor's own markers -------------------------------------
-  function esc(s) { return String(s == null ? '' : s).replace(/[<>&"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
-  function saveFile(name, body) {
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Trailcheat" xmlns="http://www.topografix.com/GPX/1/1">\n' +
-      body + '\n</gpx>\n'], { type: 'application/gpx+xml' }));
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 30000);
-  }
-  B.saveFile = saveFile; B.esc = esc;
+  // ---- Files out: the visitor's own markers (js/files.js asks GPX or KML and writes them) ------
   $('tool-gpx-out').addEventListener('click', function () {
     var marks = B.marks();
     if (!marks.length) { B.toast('No markers yet. Press and hold the map, then "Drop a marker here".', true); return; }
-    saveFile('trailcheat-markers.gpx', marks.map(function (m, i) {
-        return '  <wpt lat="' + (+m.lat).toFixed(6) + '" lon="' + (+m.lng).toFixed(6) + '"><name>' + esc(m.name || 'Marker ' + (i + 1)) + '</name></wpt>';
-      }).join('\n'));
-    B.toast(marks.length + ' marker' + (marks.length === 1 ? '' : 's') + ' saved as trailcheat-markers.gpx. Open it in Avenza, Gaia, onX or any GPS app.');
+    show(false);
+    B.saveAs({ file: 'markers', name: 'Trailcheat markers', title: 'Save ' + (marks.length === 1 ? 'your marker' : 'your ' + marks.length + ' markers'),
+      points: marks.map(function (m, i) { return { at: [+m.lng, +m.lat], name: m.name || 'Marker ' + (i + 1) }; }) });
   });
 
   // ---- Record my track ------------------------------------------------------
@@ -138,7 +126,7 @@
   function count() { return trk.segs.reduce(function (n, s) { return n + s.length; }, 0); }
   function saveTrack() {
     if (store('track', JSON.stringify(trk.segs))) trk.held = 0;
-    else B.toast('This browser has no room to save more track. Save it as GPX now.', true);
+    else B.toast('This browser has no room to save more track. Save it to a file now.', true);
   }
   function drawTrack() {
     var data = { type: 'FeatureCollection', features: trk.segs.filter(function (s) { return s.length > 1; }).map(function (s) {
@@ -152,9 +140,9 @@
     } catch (e) { map.once('style.load', drawTrack); return; }
     var m = 0;
     trk.segs.forEach(function (s) { for (var i = 1; i < s.length; i++) m += metres(s[i - 1], s[i]); });
-    tout.textContent = (trk.on ? 'Recording: ' : 'Track saved on this device: ') + (m / 1609.344).toFixed(2) + ' mi, ' + count() + ' points.' +
+    tout.textContent = (trk.on ? 'Recording: ' : 'Track saved on this device: ') + (m / 1609.344).toFixed(2) + ' mi, ' + count() + (count() === 1 ? ' point.' : ' points.') +
       (trk.on ? ' Keep this page open: recording pauses if the screen locks or you switch apps.' : '');
-    $('track-stop').textContent = trk.on ? 'Stop' : 'Keep recording';
+    if (!trk.on) $('track-stop').textContent = 'Keep recording';
     tbar.hidden = !trk.on && !count();
   }
   function awake() {
@@ -163,7 +151,11 @@
       if (trk.on) trk.lock = l; else l.release();
     }, function () { /* the phone said no: low battery, say */ });
   }
+  var trackClock;
+  if ($('phone-record')) $('phone-record').addEventListener('click', startTrack);
   function stopTrack() {
+    clearInterval(trackClock);
+    delete $('track-stop').dataset.elapsed;
     trk.on = false;
     if (trk.watch !== null) navigator.geolocation.clearWatch(trk.watch);
     trk.watch = null;
@@ -176,6 +168,13 @@
     if (trk.on) return;
     if (!navigator.geolocation) { B.toast('This device does not share its location with web pages.', true); return; }
     trk.on = true;
+    $('track-stop').textContent = 'Stop';
+    $('track-stop').dataset.elapsed = '0:00';
+    var started = Date.now();
+    trackClock = setInterval(function () {
+      var seconds = Math.floor((Date.now() - started) / 1000);
+      $('track-stop').dataset.elapsed = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    }, 1000);
     trk.segs.push([]);
     trk.watch = navigator.geolocation.watchPosition(function (g) {
       if (!trk.on || !trk.segs.length) return;                       // a late answer after Stop or Delete
@@ -199,14 +198,9 @@
   $('tool-track').addEventListener('click', function () { show(false); startTrack(); });
   $('track-stop').addEventListener('click', function () { if (trk.on) stopTrack(); else startTrack(); });
   $('track-save').addEventListener('click', function () {
-    if (count() < 2) { B.toast('No track yet: move a little first.', true); return; }
-    saveFile('trailcheat-track.gpx', '  <trk><name>Trailcheat track</name>\n' + trk.segs.filter(function (s) { return s.length; }).map(function (s) {
-      return '    <trkseg>' + s.map(function (p) {
-        return '<trkpt lat="' + p[1] + '" lon="' + p[0] + '">' + (isFinite(p[3]) && p[3] !== null ? '<ele>' + Number(p[3]) + '</ele>' : '') +
-          (isFinite(p[2]) ? '<time>' + new Date(p[2] * 1000).toISOString() + '</time>' : '') + '</trkpt>';
-      }).join('') + '</trkseg>';
-    }).join('\n') + '\n  </trk>');
-    B.toast('Saved as trailcheat-track.gpx. Open it in Avenza, Gaia, onX or any GPS app.');
+    if (!B.lines.track().length) { B.toast('No track yet: move a little first.', true); return; }
+    B.saveAs({ file: 'track', name: 'Trailcheat track', title: 'Save your track', words: 'GPX keeps the time of each point. KML does not.', tracks: [{ name: 'Trailcheat track',
+      segs: trk.segs.filter(function (s) { return s.length; }).map(function (s) { return s.map(function (p) { return [p[0], p[1], p[3], p[2]]; }); }) }] });
   });
   var sure = null;
   $('track-delete').addEventListener('click', function () {
@@ -224,7 +218,7 @@
   });
   if (count()) drawTrack();
 
-  // ---- GPX in: show a track or waypoints from another app, on this device only --
+  // ---- GPX or KML in: show a track or waypoints from another app, on this device only --
   var file = $('tool-gpx-file'), shownLines = [];
   B.lines.gpx = function () { return shownLines; };
   $('tool-gpx-in').addEventListener('click', function () { file.click(); });
@@ -234,26 +228,46 @@
     if (f.size > 20e6) { B.toast('That file is over 20 MB: too big to show.', true); file.value = ''; return; }
     var reader = new FileReader();
     reader.onload = function () {
-      var doc = new DOMParser().parseFromString(String(reader.result), 'application/xml');
-      if (doc.getElementsByTagName('parsererror').length) { B.toast('That file could not be read as GPX.', true); return; }
+      var text = String(reader.result);
+      if (/^PK/.test(text)) { B.toast('That is a zipped file (KMZ, perhaps). Save it as KML or GPX in the other app, then open that.', true); return; }
+      // Neither format needs its own document type: a file that brings one could blow itself up while it is read
+      var doc = /<!(DOCTYPE|ENTITY)/i.test(text) ? null : new DOMParser().parseFromString(text, 'application/xml');
+      if (!doc || doc.getElementsByTagName('parsererror').length) { B.toast('That file could not be read as GPX or KML.', true); return; }
       var feats = [], box = [180, 90, -180, -90];
-      function pt(el) {
-        var p = [parseFloat(el.getAttribute('lon')), parseFloat(el.getAttribute('lat'))];
+      function pt(lng, lat) {
+        var p = [parseFloat(lng), parseFloat(lat)];
         if (!isFinite(p[0]) || !isFinite(p[1]) || Math.abs(p[1]) > 90 || Math.abs(p[0]) > 180) return null;
         box = [Math.min(box[0], p[0]), Math.min(box[1], p[1]), Math.max(box[2], p[0]), Math.max(box[3], p[1])];
         return p;
       }
-      function line(nodes) {
-        var c = [];
-        for (var i = 0; i < nodes.length; i++) { var p = pt(nodes[i]); if (p) c.push(p); }
-        if (c.length > 1) feats.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: c }, properties: {} });
+      function line(c) {
+        var run = [];                        // a point that cannot be read is a gap: nothing is drawn across it
+        c.concat(null).forEach(function (p) {
+          if (p) { run.push(p); return; }
+          if (run.length > 1) feats.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: run }, properties: {} });
+          run = [];
+        });
       }
-      var segs = doc.getElementsByTagName('trkseg'), rtes = doc.getElementsByTagName('rte'), wpts = doc.getElementsByTagName('wpt'), i;
-      for (i = 0; i < segs.length; i++) line(segs[i].getElementsByTagName('trkpt'));
-      for (i = 0; i < rtes.length; i++) line(rtes[i].getElementsByTagName('rtept'));
-      for (i = 0; i < wpts.length && i < 2000; i++) {
-        var p = pt(wpts[i]), n = wpts[i].getElementsByTagName('name')[0];
+      function point(p, holder) {
+        var n = holder.getElementsByTagName('name')[0];
         if (p) feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: p }, properties: { name: n ? n.textContent.slice(0, 80) : '' } });
+      }
+      function each(list, act, most) { for (var i = 0; i < list.length && i < (most || Infinity); i++) act(list[i]); }
+      function gpx(nodes) { var c = []; each(nodes, function (n) { c.push(pt(n.getAttribute('lon'), n.getAttribute('lat'))); }); line(c); }
+      function inKml(el, name) { return el.getElementsByTagNameNS('*', name); }
+      function coords(el) {                  // "lng,lat,height lng,lat,height"
+        var n = inKml(el, 'coordinates')[0];
+        return (n ? n.textContent : '').trim().split(/\s+/).map(function (s) { var c = s.split(','); return pt(c[0], c[1]); });
+      }
+      if (doc.documentElement.localName === 'kml') {      // lines and points only: pictures, styles and links to other files are never opened
+        each(inKml(doc, 'LineString'), function (n) { line(coords(n)); });
+        each(inKml(doc, 'Track'), function (n) { var c = []; each(inKml(n, 'coord'), function (q) { var v = q.textContent.trim().split(/\s+/); c.push(pt(v[0], v[1])); }); line(c); });
+        var left = 2000;
+        each(inKml(doc, 'Placemark'), function (n) { each(inKml(n, 'Point'), function (q) { if (left-- > 0) point(coords(q)[0], n); }); });
+      } else {
+        each(doc.getElementsByTagName('trkseg'), function (n) { gpx(n.getElementsByTagName('trkpt')); });
+        each(doc.getElementsByTagName('rte'), function (n) { gpx(n.getElementsByTagName('rtept')); });
+        each(doc.getElementsByTagName('wpt'), function (n) { point(pt(n.getAttribute('lon'), n.getAttribute('lat')), n); }, 2000);
       }
       if (!feats.length) { B.toast('No track, route or waypoint found in that file.', true); return; }
       var data = { type: 'FeatureCollection', features: feats };

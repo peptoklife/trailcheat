@@ -11,7 +11,7 @@
   // Terrain Tiles on AWS Open Data (Mapzen): here they are made from USGS 3DEP elevations, about 10 m apart.
   // Finer tiles than zoom 13 exist but add no real detail here, only downloads.
   var DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
-  var CREDIT = 'Heights: USGS 3DEP, <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen</a>';
+  var CREDIT = 'Heights: USGS 3DEP, <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen</a> (<a href="/sources#terrain" target="_blank">all credits</a>)';
   var EXAGGERATION = 1.5;
   var TILT = 58, MAX_TILT = 60;
 
@@ -92,6 +92,8 @@
     on = yes;
     ui.b3d.setAttribute('aria-pressed', String(yes));
     ui.b3d.setAttribute('aria-label', yes ? 'Back to the flat map' : 'Show the hills in 3D');
+    ui.b3d.textContent = yes ? 'Exit\n3D' : '3D';
+    ui.b3d.style.cssText = yes ? 'font-size:13px;line-height:1.15;white-space:pre-line' : '';
     ui.b3d.title = ui.b3d.getAttribute('aria-label');
     note.hidden = !yes;
     document.documentElement.classList.toggle('in-3d', yes);   // hides the scale bar: near and far differ in a tilted view

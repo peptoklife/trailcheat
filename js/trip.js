@@ -194,13 +194,18 @@
   // ---- Climb: the ups and downs along a route -----------------------------------
   var cbar = $('climb-bar'), chart = $('climb-chart'), cout = $('climb-out'), read = $('climb-read'), shape = null, job = 0, dot = null;
   // The whole trail or road, not only the piece tapped: pieces of the same name that carry on from its ends.
-  function wholeLine(source, lngLat, props) {
-    var key = props.name || props.id, at = [lngLat.lng, lngLat.lat], pieces = [];
+  function named(p) { return /^un-?named$/i.test(p.name || '') ? '' : p.name || ''; }       // the Forest Service writes "UN-NAMED" for a name
+  function keyOf(p) { return named(p) || p.id; }
+  function piecesOf(source, props) {
+    var key = keyOf(props), pieces = [];
     (B.held(source) || []).forEach(function (f) {
       var p = f.properties, g = f.geometry;
-      if (key ? (p.name || p.id) !== key : p.kind !== props.kind) return;
-      (g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : []).forEach(function (c) { if (c.length > 1) pieces.push(c); });
+      if (key ? keyOf(p) !== key : keyOf(p) || p.kind !== props.kind) return;
+      (g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : []).forEach(function (c) { if (c.length > 1) pieces.push({ line: c, props: p }); });
     });
+    return pieces;
+  }
+  function nearest(pieces, at) {
     var best = -1, d = Infinity, k = Math.cos(at[1] * Math.PI / 180);
     pieces.forEach(function (c, i) {
       for (var j = 1; j < c.length; j++) {
@@ -209,15 +214,21 @@
         if (e < d) { d = e; best = i; }
       }
     });
+    return best;
+  }
+  function wholeLine(source, lngLat, props) {
+    var pieces = piecesOf(source, props).map(function (x) { return x.line; }), best = nearest(pieces, [lngLat.lng, lngLat.lat]);
     if (best < 0) return null;
     var whole = pieces.splice(best, 1)[0].slice();
-    if (!key) return whole;
+    return keyOf(props) ? chain(whole, pieces, 40) : whole;
+  }
+  function chain(whole, pieces, reach) {            // takes what it uses out of pieces
     for (var end = 0; end < 2; end++) {            // from one end, then from the other
       for (var n = 0; n < 400; n++) {
         var tip = whole[whole.length - 1], from = B.math.bearing(whole[whole.length - 2], tip), next = null, turnBy = 100;
         for (var i = 0; i < pieces.length; i++) [0, 1].forEach(function (r) {
           var c = pieces[i], s = r ? c[c.length - 1] : c[0], s2 = r ? c[c.length - 2] : c[1];
-          if (metres(tip, s) > 40) return;
+          if (metres(tip, s) > reach) return;
           var bend = Math.abs((B.math.bearing(s, s2) - from + 540) % 360 - 180);
           if (bend < turnBy) { turnBy = bend; next = [i, r]; }        // the straightest way on; never back along itself
         });
@@ -230,6 +241,7 @@
     }
     return whole;
   }
+  B.line = { named: named, key: keyOf, pieces: piecesOf, nearest: nearest, chain: chain };       // js/files.js
   function measureUp(lines) {
     lines = lines.filter(function (l) { return l.length > 1; });
     var total = 0;
