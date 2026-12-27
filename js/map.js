@@ -2037,7 +2037,8 @@
     { id: 'kirkwood', name: 'Kirkwood', state: 'CA', acres: 2300, at: 'ski/kirkwood/', box: [-120.08631, 38.6579, -120.04301, 38.68979],
       snotel: '1067:CA:SNTL', zone: -8, station: 'Carson Pass, 8,360 ft, 4 miles north-east', report: 'https://www.kirkwood.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' }];
   // Backcountry maps (tools/import_backcountry.py): not ski areas, no patrol. beside: the ski areas whose card links to it.
-  var BACKCOUNTRY = [{ id: 'wasatch-backcountry', name: 'Wasatch backcountry', state: 'UT', at: 'ski/wasatch-backcountry/', point: [-111.643, 40.609], beside: ['snowbird', 'alta'] }];
+  var BACKCOUNTRY = [{ id: 'wasatch-backcountry', name: 'Wasatch backcountry', state: 'UT', at: 'ski/wasatch-backcountry/', point: [-111.643, 40.609], beside: ['snowbird', 'alta'],
+    trailhead: 'White Pine (Forest Service) has its own badge on this map, with directions. Its gate can close after storms.' }];
   function backcountrySays(b) {
     var el = document.createElement('div'), h = document.createElement('h3'), a = document.createElement('a');
     el.className = 'pop';
@@ -2050,6 +2051,7 @@
     el.lastChild.className += ' avalanche';
     el.appendChild(a);
     row(el, 'Shows', 'Slope angle, passes, trailheads and closures. It does not tell you where to go.');
+    row(el, 'Trailhead', b.trailhead);
     return el;
   }
   var SHEETS = [

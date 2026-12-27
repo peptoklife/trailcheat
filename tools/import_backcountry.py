@@ -60,7 +60,7 @@ WORDS = [
     ('stroke-dasharray="6 3"/></svg><span>UDOT avalanche closure areas, when announced</span>', 'stroke-dasharray="6 3"/><path d="M1 12.5h36" stroke="#d0006f" stroke-width="1.8" stroke-dasharray="2 2"/></svg><span>UDOT avalanche closure areas, when announced: large, and smaller ones</span>', 1),
     ('<path d="M1 4h36" stroke="#5b4632" stroke-width="1.8" stroke-dasharray="3 3"/><path d="M1 11h36" stroke="#4a5663" stroke-width="1.8" stroke-dasharray="3 3"/>', '<path d="M1 4h36" stroke="#544b42" stroke-width="1.2" stroke-dasharray="3 3"/><path d="M1 11h36" stroke="#4b5054" stroke-width="1.2" stroke-dasharray="3 3"/>', 1),
     ("Summer trail and summer road; snowmobile trails. To find your way, not routes to follow", "Summer trail and summer road, unverified, drawn by volunteers; Forest Service snowmobile trails. Not routes to follow", 1),
-    ("NW</li></ul></div></div>", """NW</li></ul><div id="note"><p id="lost" role="alert" hidden>Some slope or facing colors did not load. Ground without color there can be steep.</p><p id="limit"></p><p>Gray past the black edge: no slope data here.</p><p>Pink: UDOT closure areas as of Dec 7, 2026. Status can change: <a href="https://cottonwoodcanyons.udot.utah.gov/avalanche-information" target="_blank" rel="noopener">ask UDOT ↗</a></p><p>Thin dashes: unverified trails, not routes.</p></div></div></div>""", 1),
+    ("NW</li></ul></div></div>", """NW</li></ul><div id="note"><button id="fold" type="button" aria-expanded="true" aria-controls="over">No color can be dangerous too</button><p id="lost" role="alert" hidden>Some slope or facing colors did not load. Ground without color there can be steep.</p><p id="limit"></p><p>Gray past the black edge: no slope data here.</p><p>Pink: UDOT closure areas as of Dec 7, 2026. Status can change: <a href="https://cottonwoodcanyons.udot.utah.gov/avalanche-information" target="_blank" rel="noopener">ask UDOT ↗</a></p><p>Thin dashes: unverified trails, not routes.</p></div></div></div>""", 1),
 ]
 PLACES = [("UDOT says White Pine stays open when it closes the north side. Check today’s notice.", "UDOT may close the gate to this parking after large storms, and closures change: check today’s notice.", 1)]
 CODE = [
@@ -168,7 +168,9 @@ CODE = [
     ("var color = e.sourceId === 'slope' || e.sourceId === 'aspect'; if (color ? !lost : !warned && /^(photo|topo)$/.test(e.sourceId)) { if (color) { lost = true; toast('Some slope colors did not load. Ground without color can be steep there.', true); } else { warned = true; if (!lost) toast('Part of the picture did not load.'); } }",
      "if (!warned && /^(photo|topo)$/.test(e.sourceId)) { warned = true; toast('Part of the picture did not load.'); }", 1),
     ("      function shade(k) {", """      var LIMIT = { slope: 'No color: measured under 25°, or not loaded. Not out of danger.', aspect: 'These colors show the way the ground faces, not how steep it is.', none: 'Colors are off: steep ground is not marked.' };
-      function shade(k) { $('limit').textContent = LIMIT[k];""", 1),
+      function fold(yes) { $('over').classList.toggle('folded', yes); $('fold').setAttribute('aria-expanded', !yes); }
+      $('fold').addEventListener('click', function () { fold($('fold').getAttribute('aria-expanded') === 'true'); });
+      function shade(k) { fold(false); $('limit').textContent = LIMIT[k];""", 1),
     # 3. All five closure areas, the smaller ones thinner, each with its name
     ("filter: ['==', ['get', 'main'], true], paint: { 'line-color': '#fff', 'line-width': 4.4, 'line-opacity': 0.8 }", "filter: is('udot'), paint: { 'line-color': '#fff', 'line-width': ['case', ['get', 'main'], 4.4, 3.4], 'line-opacity': 0.8 }", 1),
     ("      map.addLayer({ id: 'udot-line', type: 'line', source: 'zones', filter: ['==', ['get', 'main'], true],", "      map.addLayer({ id: 'udot-small', type: 'line', source: 'zones', filter: ['==', ['get', 'main'], false], paint: { 'line-color': '#d0006f', 'line-width': 1.8, 'line-dasharray': [1.2, 1.2] } });\n      map.addLayer({ id: 'udot-line', type: 'line', source: 'zones', filter: ['==', ['get', 'main'], true],", 1),
@@ -188,6 +190,8 @@ STYLE = """
 .x3d .stop p{margin:6px 0 0}
 .x3d .maplibregl-popup{z-index:4}
 #note{background:#fffffff2;border-radius:12px;padding:5px 10px;font-size:12.5px;line-height:1.25;max-width:330px;box-shadow:0 2px 8px #0004}#note p{margin:2px 0}#note a{display:inline-block;padding:14px 0;margin:-13px 0;position:relative}
+#fold{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;margin:-5px 0;padding:0;border:0;background:none;color:#7a1010;font:inherit;font-weight:700;text-align:left}#fold:after{content:'Hide \\25B4';color:#1f3a2d;white-space:nowrap}#fold[aria-expanded=false]:after{content:'Legend \\25BE'}
+#over.folded .mini,#over.folded #note p:not(#lost){display:none}
 #lost{background:#7a1010;color:#fff;font-weight:600;border-radius:8px;padding:5px 9px}
 @media(min-width:901px){.x3d .maplibregl-ctrl-bottom-right,.x3d .maplibregl-ctrl-bottom-left{bottom:100px}}
 """

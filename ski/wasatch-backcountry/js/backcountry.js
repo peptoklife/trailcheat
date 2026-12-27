@@ -161,7 +161,9 @@
 
       /* ---------- slope angle, facing, or neither */
       var LIMIT = { slope: 'No color: measured under 25°, or not loaded. Not out of danger.', aspect: 'These colors show the way the ground faces, not how steep it is.', none: 'Colors are off: steep ground is not marked.' };
-      function shade(k) { $('limit').textContent = LIMIT[k]; ['slope', 'aspect', 'none'].forEach(function (n) { $('by-' + n).setAttribute('aria-pressed', String(n === k)); if (map.getLayer(n)) map.setLayoutProperty(n, 'visibility', n === k ? 'visible' : 'none'); $('mini-' + n) && ($('mini-' + n).hidden = n !== k); }); }
+      function fold(yes) { $('over').classList.toggle('folded', yes); $('fold').setAttribute('aria-expanded', !yes); }
+      $('fold').addEventListener('click', function () { fold($('fold').getAttribute('aria-expanded') === 'true'); });
+      function shade(k) { fold(false); $('limit').textContent = LIMIT[k]; ['slope', 'aspect', 'none'].forEach(function (n) { $('by-' + n).setAttribute('aria-pressed', String(n === k)); if (map.getLayer(n)) map.setLayoutProperty(n, 'visibility', n === k ? 'visible' : 'none'); $('mini-' + n) && ($('mini-' + n).hidden = n !== k); }); }
       ['slope', 'aspect', 'none'].forEach(function (k) { $('by-' + k).addEventListener('click', function () { shade(k); }); }); shade('slope');
       /* ---------- photo or topo */
       var bg = 'photo', have = false;
