@@ -62,7 +62,7 @@ WORDS = [
     ('stroke-dasharray="6 3"/></svg><span>UDOT avalanche closure areas, when announced</span>', 'stroke-dasharray="6 3"/><path d="M1 12.5h36" stroke="#d0006f" stroke-width="1.8" stroke-dasharray="2 2"/></svg><span>UDOT avalanche closure areas, when announced: large, and smaller ones</span>', 1),
     ('<path d="M1 4h36" stroke="#5b4632" stroke-width="1.8" stroke-dasharray="3 3"/><path d="M1 11h36" stroke="#4a5663" stroke-width="1.8" stroke-dasharray="3 3"/>', '<path d="M1 4h36" stroke="#544b42" stroke-width="1.2" stroke-dasharray="3 3"/><path d="M1 11h36" stroke="#4b5054" stroke-width="1.2" stroke-dasharray="3 3"/>', 1),
     ("Summer trail and summer road; snowmobile trails. To find your way, not routes to follow", "Summer trail and summer road, unverified, drawn by volunteers; Forest Service snowmobile trails. Not routes to follow", 1),
-    ("NW</li></ul></div></div>", """NW</li></ul><div id="note"><button id="fold" type="button" aria-expanded="true" aria-controls="over">No color can be dangerous too</button><p id="lost" role="alert" hidden>Some slope or facing colors did not load. Ground without color there can be steep.</p><p id="limit"></p><p>Gray past the black edge: no slope data here.</p><p>Pink: UDOT closure areas as of Dec 7, 2026. Status can change: <a href="https://cottonwoodcanyons.udot.utah.gov/avalanche-information" target="_blank" rel="noopener">ask UDOT ↗</a></p><p>Thin dashes: unverified trails, not routes.</p></div></div></div>""", 1),
+    ("NW</li></ul></div></div>", """NW</li></ul><div id="note"><button id="fold" type="button" aria-expanded="true" aria-controls="over">Uncolored slopes can still be dangerous</button><p id="lost" role="alert" hidden>Some slope or facing colors did not load. Ground without color there can be steep.</p><p id="limit"></p><p>Gray past the black edge: no slope data here.</p><p>Pink: UDOT closure areas as of Dec 7, 2026. Status can change: <a href="https://cottonwoodcanyons.udot.utah.gov/avalanche-information" target="_blank" rel="noopener">ask UDOT ↗</a></p><p>Thin dashes: unverified trails, not routes.</p></div></div></div>""", 1),
 ]
 PLACES = [("UDOT says White Pine stays open when it closes the north side. Check today’s notice.", "UDOT may close the gate to this parking after large storms, and closures change: check today’s notice.", 1)]
 CODE = [
@@ -169,9 +169,13 @@ CODE = [
     ("tiles: [new URL(files, location.href).href + n + '/{z}/{x}/{y}.webp']", "tiles: [(color ? 'shade://' : new URL(files, location.href).href) + n + '/{z}/{x}/{y}.webp']", 1),
     ("var color = e.sourceId === 'slope' || e.sourceId === 'aspect'; if (color ? !lost : !warned && /^(photo|topo)$/.test(e.sourceId)) { if (color) { lost = true; toast('Some slope colors did not load. Ground without color can be steep there.', true); } else { warned = true; if (!lost) toast('Part of the picture did not load.'); } }",
      "if (!warned && /^(photo|topo)$/.test(e.sourceId)) { warned = true; toast('Part of the picture did not load.'); }", 1),
-    ("      function shade(k) {", """      var LIMIT = { slope: 'No color: measured under 25°, or not loaded. Not out of danger.', aspect: 'These colors show the way the ground faces, not how steep it is.', none: 'Colors are off: steep ground is not marked.' };
+    # The credits start folded (open, they took a third of a phone). OpenStreetMap's own line stays in sight beside the button
+    ("customAttribution: box.dataset.credit }), 'bottom-right');", """customAttribution: box.dataset.credit }), 'bottom-right');
+    (function (c) { var a = document.createElement('a'); a.className = 'osm'; a.href = 'https://www.openstreetmap.org/copyright'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '© OpenStreetMap'; c.parentNode.insertBefore(a, c.nextSibling); fold(); })(document.querySelector('.maplibregl-ctrl-attrib'));""", 1),
+    ("      function shade(k) {", """      var LIMIT = { slope: 'No slope color means the slope is under 25° or the data hasn’t loaded.', aspect: 'These colors show the way the ground faces, not how steep it is.', none: 'Colors are off: steep ground is not marked.' };
       function fold(yes) { $('over').classList.toggle('folded', yes); $('fold').setAttribute('aria-expanded', !yes); }
       $('fold').addEventListener('click', function () { fold($('fold').getAttribute('aria-expanded') === 'true'); });
+      document.querySelector('.maplibregl-ctrl-attrib').addEventListener('toggle', function () { if (this.open && innerHeight < 700) fold(true); });          // no room for both on a short screen
       function shade(k) { fold(false); $('limit').textContent = LIMIT[k];""", 1),
     # 3. All five closure areas, the smaller ones thinner, each with its name
     ("filter: ['==', ['get', 'main'], true], paint: { 'line-color': '#fff', 'line-width': 4.4, 'line-opacity': 0.8 }", "filter: is('udot'), paint: { 'line-color': '#fff', 'line-width': ['case', ['get', 'main'], 4.4, 3.4], 'line-opacity': 0.8 }", 1),
@@ -191,9 +195,14 @@ STYLE = """
 /* Trailcheat: the bar at the bottom covered the credits and the scale on a wide screen */
 .x3d .stop p{margin:6px 0 0}
 .x3d .maplibregl-popup{z-index:4}
-#note{background:#fffffff2;border-radius:12px;padding:5px 10px;font-size:12.5px;line-height:1.25;max-width:330px;box-shadow:0 2px 8px #0004}#note p{margin:2px 0}#note a{display:inline-block;padding:14px 0;margin:-13px 0;position:relative}
-#fold{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;margin:-5px 0;padding:0;border:0;background:none;color:#7a1010;font:inherit;font-weight:700;text-align:left}#fold:after{content:'Hide \\25B4';color:#1f3a2d;white-space:nowrap}#fold[aria-expanded=false]:after{content:'Legend \\25BE'}
+#note{background:#fffffff2;border-radius:12px;padding:5px 10px;font-size:12.5px;line-height:1.25;box-sizing:border-box;width:330px;max-width:100%;box-shadow:0 2px 8px #0004}#note p{margin:2px 0}#note a{display:inline-block;padding:14px 0;margin:-13px 0;position:relative}
+#fold{display:flex;align-items:center;justify-content:space-between;gap:10px;width:calc(100% + 20px);min-height:44px;margin:-5px -10px;padding:0 10px;border:0;background:none;color:#7a1010;font:inherit;font-weight:700;text-align:left}#fold:after{content:'Hide \\25B4';color:#1f3a2d;white-space:nowrap}#fold[aria-expanded=false]:after{content:'Legend \\25BE'}
 #over.folded .mini,#over.folded #note p:not(#lost){display:none}
+#fold:focus-visible{outline:3px solid #1f3a2d;outline-offset:-3px;border-radius:12px}
+.x3d .maplibregl-ctrl-attrib.maplibregl-compact{min-height:44px;padding:0 44px 0 0;border-radius:22px;box-sizing:border-box}.x3d .maplibregl-ctrl-attrib.maplibregl-compact-show{border-radius:12px}
+.x3d .maplibregl-ctrl-attrib-button{width:44px;height:44px;border-radius:22px;background-position:center;background-repeat:no-repeat}.x3d .maplibregl-ctrl-attrib-button:focus-visible{outline:3px solid #1f3a2d;outline-offset:-3px}
+.x3d .maplibregl-ctrl-attrib-inner{max-height:25dvh;overflow:auto;overscroll-behavior:contain;padding:4px 0 4px 8px;box-sizing:border-box}
+.x3d .maplibregl-ctrl-bottom-right .osm{position:absolute;right:10px;bottom:10px;display:flex;align-items:center;height:44px;padding:0 50px 0 12px;border-radius:22px;background:#ffffffd9;color:#1f3a2d;font-size:12.5px;white-space:nowrap;pointer-events:auto;z-index:-1}.maplibregl-compact-show+.osm{display:none}
 #lost{background:#7a1010;color:#fff;font-weight:600;border-radius:8px;padding:5px 9px}
 @media(min-width:901px){.x3d .maplibregl-ctrl-bottom-right,.x3d .maplibregl-ctrl-bottom-left{bottom:100px}}
 """

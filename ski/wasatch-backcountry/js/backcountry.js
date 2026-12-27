@@ -106,6 +106,7 @@
         layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#eef1ee' } }, { id: 'far', type: 'raster', source: 'far', paint: { 'raster-brightness-min': 0.4 } }, { id: 'photo', type: 'raster', source: 'photo' }, { id: 'topo', type: 'raster', source: 'topo', layout: { visibility: 'none' } }] }
     });
     map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: box.dataset.credit }), 'bottom-right');
+    (function (c) { var a = document.createElement('a'); a.className = 'osm'; a.href = 'https://www.openstreetmap.org/copyright'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '© OpenStreetMap'; c.parentNode.insertBefore(a, c.nextSibling); fold(); })(document.querySelector('.maplibregl-ctrl-attrib'));
     map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right');
     var geo = new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true });
     geo.on('error', function (e) { toast(e.code === 1 ? 'Location is turned off for this site.' : 'Your location could not be found.'); });
@@ -160,9 +161,10 @@
       });
 
       /* ---------- slope angle, facing, or neither */
-      var LIMIT = { slope: 'No color: measured under 25°, or not loaded. Not out of danger.', aspect: 'These colors show the way the ground faces, not how steep it is.', none: 'Colors are off: steep ground is not marked.' };
+      var LIMIT = { slope: 'No slope color means the slope is under 25° or the data hasn’t loaded.', aspect: 'These colors show the way the ground faces, not how steep it is.', none: 'Colors are off: steep ground is not marked.' };
       function fold(yes) { $('over').classList.toggle('folded', yes); $('fold').setAttribute('aria-expanded', !yes); }
       $('fold').addEventListener('click', function () { fold($('fold').getAttribute('aria-expanded') === 'true'); });
+      document.querySelector('.maplibregl-ctrl-attrib').addEventListener('toggle', function () { if (this.open && innerHeight < 700) fold(true); });          // no room for both on a short screen
       function shade(k) { fold(false); $('limit').textContent = LIMIT[k]; ['slope', 'aspect', 'none'].forEach(function (n) { $('by-' + n).setAttribute('aria-pressed', String(n === k)); if (map.getLayer(n)) map.setLayoutProperty(n, 'visibility', n === k ? 'visible' : 'none'); $('mini-' + n) && ($('mini-' + n).hidden = n !== k); }); }
       ['slope', 'aspect', 'none'].forEach(function (k) { $('by-' + k).addEventListener('click', function () { shade(k); }); }); shade('slope');
       /* ---------- photo or topo */
