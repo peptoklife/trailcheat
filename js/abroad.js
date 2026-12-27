@@ -17,17 +17,33 @@
       landOther: 'Federal wildlife reserve or park' },
     names: { land: 'Protected areas', sites: 'Huts, camping, lift stations and parking', ski: 'Lifts' },
     show: { sites: ['siteHut', 'siteCamp', 'siteLift', 'siteParking'], ski: ['lift'], roads: ['roadMain', 'roadOther', 'roadClosed'], trails: ['trailHiking', 'trailMountain', 'trailAlpine', 'trailFerrata', 'trailUnsigned'], land: ['landOther'] } } };
+  // Ontario: what is said beside each layer. The rules were read on the official pages on December 27, 2026 (js/ontario.js has the links).
+  WORDS.ON = { topo: 'the Province of Ontario', at: 'In Ontario: ', has: ['hunting', 'gates'],
+    fresh: 'Ontario is new on this map, in 17 squares from Niagara to Algonquin and Elliot Lake. Not here yet: closures, snowmobile trails, club maps, and saving map pictures for offline.', page: '/ontario',
+    notes: { trails: 'from the Ontario Trail Network and OpenStreetMap. Solid brown: motor use is on record. Tap a trail for the uses, who runs it and which pass it asks for. Closures are not known here.',
+      roads: 'from OpenStreetMap and the Ministry of Natural Resources. Small streets in towns are left to the base map. Rules for ATVs and side-by-sides on roads differ by municipality (Ontario Regulation 316/03): ask there first.',
+      land: 'Crown land, parks, conservation reserves, First Nation land and local forests, from the province and OpenStreetMap. Tap the land for its rules. Unshaded ground may be private. Boundaries are approximate.',
+      sites: 'from the province and OpenStreetMap. Fees, reservations and seasons change: check before you go.',
+      hunting: 'Wildlife Management Units, for reference only. The Ontario hunting regulations decide.',
+      gates: 'from the province’s list of road barriers and OpenStreetMap. Many are not on it.', water: 'from the province.' },
+    samples: { trailMotor: 'Motor use on record: tap for which machines and the pass', trailOther: 'Trail or path without motor use on record', roadOther: 'Road or track: whether you may drive it is not on record',
+      roadClosed: 'Closed road (ministry or OpenStreetMap)', roadUnclear: 'Road with limits on the ministry’s list: read the signs', landTribal: 'First Nation land: ask the First Nation first', landOther: 'National park or other federal land',
+      huntUnit: 'Wildlife Management Unit boundary', siteCamp: 'Campground or backcountry campsite', siteParking: 'Parking', siteInfo: 'Fishing access or other point of interest' },
+    names: { sites: 'Camping, parking, boat launches and services' },
+    show: { sites: ['siteCamp', 'siteTrailhead', 'siteBoat', 'siteParking', 'siteInfo', 'siteFuel', 'siteWater', 'siteToilet', 'siteMedical', 'siteRanger', 'siteLookout', 'siteHotSpring'], roads: ['roadMain', 'roadOther', 'roadClosed', 'roadUnclear'], trails: ['trailMotor', 'trailOther', 'trailShut'], hunting: ['huntUnit'], ski: [],
+      land: ['landCrown', 'landProvPark', 'landLocal', 'landTribal', 'landMilitary', 'landOther'] } };
+  function none(id) { var w = WORDS[B.region().id]; return ONLY_US.indexOf(id) >= 0 && !(w && w.has && w.has.indexOf(id) >= 0); }
   // Is there anything of this part in the country on the map? js/layers.js counts only those.
   B.abroadHas = function (group, key) {
     var w = WORDS[B.region().id];
-    return !w || ONLY_US.indexOf(group) < 0 && (!w.show[group] || w.show[group].indexOf(key) >= 0);
+    return !w || !none(group) && (!w.show[group] || w.show[group].indexOf(key) >= 0);
   };
   var were = [];
   function put(node, text) { were.push([node, node.textContent]); node.textContent = text; }
   function say() {
-    var r = B.region(), on = r.id === 'US' ? [] : B.groups.filter(function (g) { return g.on && LIVE.indexOf(g.id) >= 0; }).map(function (g) { return g.label; });
+    var r = B.region(), on = r.id === 'US' ? [] : B.groups.filter(function (g) { return g.on && LIVE.indexOf(g.id) >= 0 && none(g.id); }).map(function (g) { return g.label; });
     var text = on.length ? 'No data here for ' + r.name + ': ' + on.join(', ') + '.' : '';
-    var far = r.id === 'CH' && B.map.getZoom() < 11 && B.groups.filter(function (g) { return g.on && (g.id === 'trails' || g.id === 'roads'); }).map(function (g) { return g.label.toLowerCase(); });      // DENSE in js/map.js
+    var far = r.id !== 'US' && B.map.getZoom() < 11 && B.groups.filter(function (g) { return g.on && (g.id === 'trails' || g.id === 'roads'); }).map(function (g) { return g.label.toLowerCase(); });      // DENSE in js/map.js
     if (far && far.length) text = 'Zoom in to see all ' + far.join(' and ') + '.' + (text ? ' ' + text : '');
     if (note.textContent !== text) note.textContent = text;
     note.hidden = !text;
@@ -45,7 +61,7 @@
       list.parentNode.insertBefore(p, list);
       p = document.createElement('p');                 // every layer without data here by name, those that are on by default too
       p.className = 'layer-note abroad-only abroad-none';
-      p.textContent = 'No data here for: ' + B.groups.filter(function (g) { return ONLY_US.indexOf(g.id) >= 0; }).map(function (g) { return g.label; }).join(', ') + '. An empty map says nothing about them.';
+      p.textContent = 'No data here for: ' + B.groups.filter(function (g) { return none(g.id); }).map(function (g) { return g.label; }).join(', ') + '. An empty map says nothing about them.';
       list.parentNode.insertBefore(p, list);
     }
     if (!told) B.toast(w.fresh, true);
@@ -62,7 +78,7 @@
       put(from, w.topo);
       if (w.fresh) fresh(w);
       B.groups.forEach(function (g) {
-        var sec = document.getElementById('sec-' + g.id), text = ONLY_US.indexOf(g.id) >= 0 ? 'no data here, this layer covers the United States only.' : w.notes[g.id];
+        var sec = document.getElementById('sec-' + g.id), text = none(g.id) ? 'no data here, this layer covers the United States only.' : w.notes[g.id];
         if (!sec || !text) return;
         Array.prototype.forEach.call(sec.querySelectorAll('.layer-note:not([role]):not(.layer-failed)'), function (n) { n.classList.add('not-abroad'); });      // about US agencies
         var p = document.createElement('p');

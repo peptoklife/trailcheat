@@ -178,6 +178,13 @@ function sameRoad(name, rec) {
 // same: false when a record on a main road is about another road beside it (sameRoad), which is only worth a warning
 function judge(row, rec, flag, kind, d, same) {          // null: leave it out. Else what a metre costs, how fast, and what to say about it
   if (row[2] === 'CH') return judgeSwiss(row, rec, flag, kind, d);
+  // Ontario: a trail record on an ordinary road it shares says nothing about cars and motorcycles there; on a track or path it stands, season too. Parks (4 there: no wilderness on record) are
+  // not Crown land: an off-highway vehicle gets a trail or track in one only where its use is on record.
+  var ontario = row[2] === 'ON', park = ontario && flag & 4;
+  if (ontario) {
+    if (park) flag &= ~4;
+    if (rec && rec[0] === 'B' && kind !== 'atv' && !PATH.test(row[0]) && row[0] !== 'track') rec = null;
+  }
   var cls = row[0], t = row[1], path = PATH.test(cls), motor = MOTOR[kind], ohv = motor && kind !== 'car', a = access(t, kind, d), say = 0, sure = !(flag & 16), listed = false, doubt = false, land = flag & 3, big = /^(motorway|trunk|primary|secondary)/.test(cls), beside = false;
   if (a.say < 0) return null;
   if (/^motorway/.test(cls) && kind !== 'car' && !a.own) return null;
@@ -227,6 +234,7 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
   if (a.permit) say |= F.permit;
   if (land === 2) say |= F.tribal;
   if (land === 3) say |= F.military;
+  if (park && !listed && (ohv && (path || /^(track|service)$/.test(cls)) || kind === 'car' && cls === 'track' && a.say <= 0)) return null;
   var minor = path || /^(track|service|road)$/.test(cls), dirt = /^(unclassified|residential)$/.test(cls) && t.surface !== 'paved';
   if (listed) say |= F.listed;
   else if (doubt) say |= say & F.wide ? 0 : F.norec;

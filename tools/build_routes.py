@@ -18,7 +18,7 @@ What is in it: js/plan-worker.js reads it, see unpack() there.
                           then, as far as there is something to say: park (which permit), jeep, wide, undated (fetch_mvum.classes(); judge() in js/plan-worker.js)
                           ["B", name, use, note]  BLM motor trail; use "road": a road with a limit, "open": a road BLM lists as open to all    ["X", name]  listed closed (Forest Service level 1, or BLM)
                           ["S", class, shut]  Switzerland (swisstopo): 1 hiking, 2 mountain, 3 alpine trail, 4 via ferrata, 0 none; shut: 1 = closed to vehicles, 2 = traffic limited in some way, 3 = closed
-  land    "CH" for a Swiss square: js/plan-worker.js then goes by the rules there (judgeSwiss)
+  land    "CH" for a Swiss square: js/plan-worker.js then goes by the rules there (judgeSwiss). "ON": Ontario, the American rules with a few of its own
   nodes   ends and junctions; edges run between them. Numbers are packed (variable length, base64).
   stops   gates, fords and barriers on the road: [node, what, {tag: value}]
 Areas join because a road that crosses a border is kept, in both, as far as its first point on the other side.
@@ -300,12 +300,17 @@ class Records:
                 p = f["properties"]
                 if p.get("status") == "Closed":
                     add(["X", p.get("name") or ""], f["geometry"])
-                elif p.get("motor") and not p.get("wilderness") and not p.get("by"):       # by: a state's list, for information only: no proof of access
+                elif p.get("motor") and not p.get("wilderness") and not p.get("by") and (not areas.ONTARIO or p.get("src") == "ONT"):       # by: a state's list, for information only: no proof of access
                     add(["B", p.get("name", ""), p.get("use", ""), p.get("note", "")], f["geometry"])
             for f in layer("roads_added", area):
                 p = f["properties"]
                 if p.get("kind") == "closed":
                     add(["X", str(p.get("id") or p.get("name") or "")], f["geometry"], p.get("id", ""))
+                elif areas.ONTARIO:
+                    if re.search("crossing is removed|not passable", p.get("mnr") or ""):
+                        add(["X", str(p.get("name") or "")], f["geometry"])
+                    elif p.get("kind") == "unclear":      # the ministry lists limits, not which
+                        add(["O", str(p.get("name") or "")], f["geometry"])
                 elif p.get("note"):
                     add(["B", str(p.get("name") or p.get("id") or ""), "road", p["note"]], f["geometry"])
                 elif p.get("open"):
@@ -347,7 +352,7 @@ class Records:
             share = count / max(1, n)
             # the Forest Service's own use map outranks its road list; then the closer line
             sure = share >= SURE and same_road(name, self.number[r])
-            rank = (sure, self.table[r][0] in "RT", share, -off / count)
+            rank = (sure, self.table[r][0] in ("X" if areas.ONTARIO else "RT"), share, -off / count)
             if share >= MAYBE and (best is None or rank > best[0]):
                 best = (rank, r, sure)
         return (best[1], best[2]) if best else (None, False)
@@ -481,7 +486,7 @@ def build():
         t = w["tags"]
         line = [n for n in w["nodes"] if n in place]
         town = in_town(place[line[0]]) if line else False
-        if areas.SWITZERLAND and (nobody(t) or t.get("service") in ("driveway", "parking")):
+        if (areas.SWITZERLAND or areas.ONTARIO) and (nobody(t) or t.get("service") in ("driveway", "parking")):
             continue
         if len(line) < 2 or for_snow(t) or t.get("motorroad") == "never" or (town and t.get("service") == "driveway"):
             continue
@@ -538,6 +543,11 @@ def build():
             if areas.SWITZERLAND:                # 1 = a federal wildlife reserve or the National Park: stay on the ways
                 if re.search("reserve|national park", k, re.I):
                     land.paint(f["geometry"], PUBLIC)
+            elif areas.ONTARIO:
+                if k != "No data":
+                    land.paint(f["geometry"], TRIBAL if k == "First Nation land" else MILITARY if k == "Military land" else PUBLIC)
+                if re.match("Provincial park|National park|Conservation reserve", k):
+                    wild.paint(f["geometry"], 1)          # not Crown land: judge() in js/plan-worker.js keeps off-highway vehicles to what is on record
             elif k != "Private land":
                 land.paint(f["geometry"], TRIBAL if k == "Tribal land" else MILITARY if k == "Military land"
                            or "access restricted" in (f["properties"].get("name") or "") else PUBLIC)      # Idaho National Laboratory too
@@ -625,8 +635,8 @@ def build():
     data = {"v": 1, "area": areas.AREA, "from": raw["date"], "box": list(BOX),
             "license": "Road network derived from OpenStreetMap, (c) OpenStreetMap contributors, under the Open Database License (ODbL) 1.0: "
                        "https://opendatacommons.org/licenses/odbl/1-0/ . Changed: simplified, joined at junctions, "
-                       + ("trail classes and closed roads from swisstopo matched to it." if areas.SWITZERLAND else "US Forest Service and BLM records matched to it."),
-            **({"land": "CH"} if areas.SWITZERLAND else {}),
+                       + ("trail classes and closed roads from swisstopo matched to it." if areas.SWITZERLAND else "trails of the Ontario Trail Network and roads of the Ministry of Natural Resources (Open Government Licence - Ontario) matched to it." if areas.ONTARIO else "US Forest Service and BLM records matched to it."),
+            **({"land": "CH"} if areas.SWITZERLAND else {"land": "ON"} if areas.ONTARIO else {}),
             "tags": [json.loads(k) for k, _ in sorted(rows.items(), key=lambda kv: kv[1])],
             "names": [text[i] for i in used_name], "recs": [json.loads(k) for k in fold],
             "stops": [[index[n], *s] for n, s in stops.items() if n in index],

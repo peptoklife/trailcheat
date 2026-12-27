@@ -59,6 +59,21 @@ PREFERRED = {
     "sundquist": {"Royal Blue"},
     "tahoe": {"Rubicon Trail", "Tahoe Rim Trail"},
     "yosemite": {"John Muir Trail", "Half Dome", "Clouds Rest", "Mist Trail"},
+    # Ontario
+    "algonquin": {"Track and Tower Trail", "Mizzy Lake Trail", "Centennial Ridges Trail", "Lookout Trail", "Booth's Rock Trail", "Barron Canyon Trail", "Western Uplands Backpacking Trail", "Highland Backpacking Trail", "Algonquin Logging Museum Trail"},
+    "barroncanyon": {"Barron Canyon Trail", "Barron Canyon", "High Falls Trail"},
+    "huntsvilleon": {"Stubb's Falls Trail", "Big Bend Lookout Trail", "Seguin Recreational Trail"},
+    "haliburton": {"Haliburton County Rail Trail", "Victoria Rail Trail Corridor", "Somerville Tract"},
+    "calabogie": {"K & P Trail", "Eagles Nest Lookout", "Ottawa Valley Recreational Trail"},
+    "tobermory": {"Bruce Trail", "The Grotto", "Georgian Bay Trail", "Marr Lake Trail", "Flowerpot Island"},
+    "lionshead": {"Bruce Trail", "Lion's Head"},
+    "killarney": {"La Cloche Silhouette Trail", "The Crack", "The Crack Trail", "Recollet Falls Trail"},
+    "killarneywest": {"Cup and Saucer", "La Cloche Silhouette Trail"},
+    "kingston": {"Rideau Trail", "Cataraqui Trail", "K & P Trail"},
+    "perthon": {"Rideau Trail", "Cataraqui Trail", "Slide Lake Trail", "Ottawa Valley Recreational Trail"},
+    "niagara": {"Bruce Trail", "Niagara Glen Nature Reserve"},
+    "ganaraska": {"Ganaraska Hiking Trail", "Ganaraska Forest"},
+    "northumberland": {"Northumberland Forest Trails", "Hastings Heritage Trail"},
     "moab": {"White Rim Road", "Hidden Valley", "Slickrock", "Elephant Hill"},
 }
 TRAILS = {"Hiking trail", "Motor trail", "Snowmobile trail", "Road or trail", "Route of several trails"}

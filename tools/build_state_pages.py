@@ -621,6 +621,77 @@ def switzerland_page(index):
                                [("Home", ""), ("Places", "places"), ("Switzerland", "switzerland")], body)
 
 
+def ontario_page(index):
+    """Ontario, Canada. No miles are counted: the counting tool knows American records only. The rules were read on the pages linked here on December 27, 2026."""
+    squares = sorted((a for a in index if "ON" in a["states"]), key=lambda a: a["name"])
+    rows = "\n".join(f'    <a href="/map#go={a["id"]}">{esc(a["name"])}</a>' for a in squares)
+    body = f"""
+  <h1>Ontario trail map</h1>
+  <p><strong>New, December 2026.</strong> {len(squares)} map squares, from Niagara and Kingston to Algonquin, the Bruce Peninsula, Killarney and Elliot Lake, free, with no account and no ads. More of the province comes later. What is missing is listed below.</p>
+  <p class="start"><a class="btn" href="/map#go=algonquin">Open the map at Algonquin Park</a> <a class="btn" href="/map#go=tobermory">Bruce Peninsula</a> <a class="btn" href="/map#go=calabogie">Calabogie</a></p>
+
+  <h2>What the map shows in Ontario</h2>
+  <ul>
+    <li><strong>Public land:</strong> Crown land, provincial parks, conservation reserves, national parks, conservation areas and local forests, and First Nation land, each in its own color. Tap the land for its rules.</li>
+    <li><strong>Trails,</strong> from the Ontario Trail Network and OpenStreetMap. Tap one for the uses on record, who runs it, and the pass it asks for. Solid brown trails have motor use on record.</li>
+    <li><strong>Roads,</strong> with the Ministry of Natural Resources’ resource roads and road barriers.</li>
+    <li><strong>Campgrounds and backcountry campsites, boat launches, fishing access and trail parking.</strong></li>
+    <li><strong>Wildlife Management Units</strong> (switch on Hunting), lakes and streams.</li>
+    <li><strong>The province’s topo map and photo,</strong> the 3D view, search, trip planning, and the forecast and alerts of Environment and Climate Change Canada, in kilometers and meters.</li>
+  </ul>
+
+  <h2>What is missing in Ontario</h2>
+  <ul>
+    <li><strong>Closures and fire bans.</strong> This map does not know what is closed today.</li>
+    <li><strong>Snowmobile trails and the maps of riding clubs.</strong> They belong to the clubs: look at their own maps.</li>
+    <li><strong>The Bruce Trail’s own route data.</strong> The trail is drawn from public records, which can be older than its latest reroute. The <a href="https://brucetrail.org/" rel="noopener">Bruce Trail Conservancy</a> has the current one.</li>
+    <li><strong>Property lines.</strong> Unshaded ground may be private: ask first.</li>
+    <li><strong>Side-by-sides.</strong> The trail records speak of ATVs and motorcycles, not of side-by-sides or widths.</li>
+    <li><strong>Lake Superior, Sault Ste. Marie, Thunder Bay</strong> and the rest of the north.</li>
+    <li><strong>Saving map pictures for offline, snow depth, radar, past fires and cell coverage.</strong></li>
+  </ul>
+
+  <h2 id="rules">Passes, permits and rules</h2>
+  <p>Read on the official pages on December 27, 2026. They change: open the link before you go.</p>
+  <ul>
+    <li><strong>Camping on Crown land</strong> is free on most of it, for up to 21 days on one site in a calendar year. Then move at least 100 m. Signs can restrict it. Do not camp on roads, trails, parking lots or boat launches. <a href="https://www.ontario.ca/page/recreational-activities-on-crown-land" rel="noopener">Ontario’s rules</a></li>
+    <li><strong>Visitors from outside Canada:</strong> north of the French and Mattawa Rivers most non-residents of Canada need a permit to camp on Crown land, $10.57 with tax for each person and night. There are exceptions, such as people under 18. In green zones non-residents may not camp. The same page has the details.</li>
+    <li><strong>Provincial parks and conservation reserves</strong> have their own rules. An operating park asks for a daily vehicle permit. At many parks you book it up to five days ahead, and they can fill up. <a href="https://www.ontarioparks.ca/dayuse" rel="noopener">Ontario Parks</a></li>
+    <li><strong>Bruce Peninsula National Park:</strong> the Grotto and Cyprus Lake need a parking reservation for a time slot from May 1 to October 31. <a href="https://parks.canada.ca/pn-np/on/bruce/activ/emplacements-locations/parking" rel="noopener">Parks Canada</a></li>
+    <li><strong>ATVs on Crown land:</strong> outside parks and conservation reserves, where a plan or a sign does not restrict it. Do not drive closed roads. On roads the rules differ by municipality and are set in <a href="https://www.ontario.ca/laws/regulation/030316" rel="noopener">Ontario Regulation 316/03</a>: ask the municipality.</li>
+    <li><strong>Ganaraska Forest:</strong> everybody needs a day pass or a membership. Motor vehicles need the motorized pass, may use the West and East Forest only, and are kept out from November 30 to May 1. <a href="https://grca.on.ca/Forest-Trails" rel="noopener">Ganaraska Forest</a></li>
+    <li><strong>Northumberland County Forest:</strong> no motor vehicles from November 1 to May 15, and riders need a membership of a partner club. <a href="https://www.northumberland.ca/en/discovering-and-exploring/county-forest-trails-and-recreation.aspx" rel="noopener">Northumberland County</a></li>
+    <li><strong>Club trails:</strong> many ATV clubs ask for a permit. <a href="https://ofatv.org/" rel="noopener">Ontario Federation of ATV Clubs</a>, <a href="https://www.thetrail.ca/" rel="noopener">Eastern Ontario Trails Alliance</a></li>
+    <li><strong>Snowmobiles:</strong> club trails need a permit of the <a href="https://www.ofsc.on.ca/permits/" rel="noopener">Ontario Federation of Snowmobile Clubs</a>.</li>
+  </ul>
+
+  <h2 id="check">Check before you go</h2>
+  <p class="region-links">
+    <a href="https://www.ontario.ca/page/outdoor-fire-restrictions" rel="noopener">Outdoor fire restrictions <span>Restricted Fire Zones forbid open fires</span></a>
+    <a href="https://511on.ca/" rel="noopener">Ontario 511 <span>Roads</span></a>
+    <a href="https://weather.gc.ca/" rel="noopener">Environment Canada <span>Weather and alerts</span></a>
+    <a href="https://www.lioapplications.lrc.gov.on.ca/CLUPA/index.html" rel="noopener">Crown Land Use Policy Atlas <span>What a piece of Crown land may be used for</span></a>
+  </p>
+
+  <h2>All {len(squares)} map squares</h2>
+  <p>The map loads one square at a time.</p>
+  <p class="region-links">
+{rows}
+  </p>
+
+  <h2>Please read before you go</h2>
+  <ul>
+    <li><strong>A line on the map is not permission,</strong> and it does not say a trail is open or safe today. Signs on the ground decide.</li>
+    <li><strong>Boundaries are approximate.</strong> Cottages and camps are homes: stay off private ground and docks.</li>
+    <li><strong>Tell someone your plan,</strong> and do not count on a phone signal.</li>
+  </ul>
+  <p>Contains information licensed under the Open Government Licence – Ontario. © OpenStreetMap contributors. <a href="/sources#ontario-canada">Terms and dates</a></p>
+"""
+    return "ontario", page("ontario", "Ontario Trail Map: Crown Land, Hiking and ATV Trails | Trailcheat",
+                           "New: a free trail map of southern and central Ontario. Crown land, parks, hiking and ATV trails with their passes, campsites, boat launches, and what is still missing.",
+                           [("Home", ""), ("Places", "places"), ("Ontario", "ontario")], body)
+
+
 def places_page(done, ski):
     body = """
   <h1>States and places on the map</h1>
@@ -635,6 +706,11 @@ def places_page(done, ski):
     <a href="/{s['slug']}">All of {s['name']} <span>{num(t['road'] + t['track'] + t['motor'])} mi motor routes, {num(t['hike'])} mi other trails</span></a>
 """ + "".join(f'    <a href="/{s["slug"]}/{p["slug"]}">{esc(p["name"])}</a>\n' for p in PLACES if p["state"] == code) + "  </p>\n"
     body += """
+  <h2>Ontario, Canada (new)</h2>
+  <p class="region-links">
+    <a href="/ontario">All of Ontario <span>Crown land, trails, campsites and boat launches, and what is missing</span></a>
+  </p>
+
   <h2>Switzerland (new)</h2>
   <p class="region-links">
     <a href="/switzerland">All of Switzerland <span>Hiking trails by class, and what is missing</span></a>
@@ -649,13 +725,13 @@ def places_page(done, ski):
   </p>
 """
     return "places", page("places", "Trail Maps by State and Place | Trailcheat",
-                          f"Free trail maps for {len(STATES)} states, Switzerland and {len(PLACES)} riding, hiking and ski areas: miles of trail, motor routes with dates, wilderness, and what is missing.",
+                          f"Free trail maps for {len(STATES)} states, Ontario, Switzerland and {len(PLACES)} riding, hiking and ski areas: miles of trail, motor routes with dates, wilderness, and what is missing.",
                           [("Home", ""), ("Places", "places")], body)
 
 
 def paths():
     """Every address this tool makes, for tools/make_sitemap.py."""
-    out = ["places", "switzerland"]
+    out = ["places", "switzerland", "ontario"]
     for code, s in sorted(STATES.items(), key=lambda x: x[1]["name"]):
         out += [s["slug"]] + [f"{s['slug']}/{p['slug']}" for p in PLACES if p["state"] == code]
     return out
@@ -683,6 +759,8 @@ def main():
         path, text, t = place_page(p, index, facts, maps, towns)
         out[path] = text
     path, text = switzerland_page(index)
+    out[path] = text
+    path, text = ontario_page(index)
     out[path] = text
     path, text = places_page(done, len(maps))
     out[path] = text

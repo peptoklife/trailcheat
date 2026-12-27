@@ -35,7 +35,8 @@
       ['shut', [true], 'trailShut'], ['wilderness', [true], 'trailWilderness'], ['motor', [true], 'trailMotor']], 'trailOther'],
     land: [[['kind', ['National forest'], 'landForest'], ['kind', ['BLM land'], 'landBLM'],
       ['kind', ['State land', 'State park', 'State wildlife area', 'Local government land'], 'landState'],
-      ['kind', ['Tribal land'], 'landTribal'], ['kind', ['Military land'], 'landMilitary'], ['kind', ['Private land', 'No data'], '']], 'landOther'],
+      ['kind', ['Crown land'], 'landCrown'], ['kind', ['Provincial park', 'Provincial park, no staff or services', 'Conservation reserve'], 'landProvPark'], ['kind', ['Conservation area or local forest'], 'landLocal'],      // Ontario
+      ['kind', ['Tribal land', 'First Nation land'], 'landTribal'], ['kind', ['Military land'], 'landMilitary'], ['kind', ['Private land', 'No data'], '']], 'landOther'],
     creeks: [[], 'creek'], lakes: [[], 'lake'],
     sites: [Object.keys(LEGEND).filter(function (k) { return LEGEND[k].icon && k.indexOf('site') === 0; }).map(function (k) { return ['icon', [k], k]; }), ''],
     ski_areas: [[], 'skiArea'], ski_lifts: [[['src', ['CH'], 'lift']], 'skiLift'],
@@ -71,7 +72,7 @@
   // A part of another country ("only" in js/legend.js), or one that this country has none of (js/abroad.js), is not counted as switched off
   function here(key) {
     var r = B.region ? B.region().id : 'US', only = LEGEND[key].only;
-    return only ? only === r : r === 'US' || !B.abroadHas || B.abroadHas(GROUP[key].id, key);
+    return only ? only.split(' ').indexOf(r) >= 0 : r === 'US' || !B.abroadHas || B.abroadHas(GROUP[key].id, key);
   }
   function group(id) { return B.groups.filter(function (g) { return g.id === id; })[0]; }
   function put(key, v) {
