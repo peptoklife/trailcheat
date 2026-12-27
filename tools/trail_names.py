@@ -158,6 +158,19 @@ def sources():
     return _sources
 
 
+_volunteers = None
+
+
+def volunteers():
+    """Every name that OpenStreetMap gives a road, trail or route here. A line that carries one owes them the credit ("nameby": "O")."""
+    global _volunteers
+    if _volunteers is None:
+        _volunteers = {plain(clean(p[k])) for f in load("osm_names") for p in [f["properties"]] for k in ("name", "also") if p.get(k)}
+        _volunteers |= {plain(clean(f["properties"]["route"])) for f in load("named")
+                        if f["properties"].get("from") == "OpenStreetMap" and f["properties"].get("route")}
+    return _volunteers
+
+
 def famous(name, at=None, road=False):
     """The well-known trail that goes by this name here. box: where a name is used twice, the ground that is meant."""
     for t in known()[1].get(plain(clean(name)), ()) if name else ():
@@ -195,14 +208,16 @@ def put(feats, trails=False):
                 most = max(got, key=lambda r: length(r[1]))
                 got = [(most[0] if length(most[1]) > 0.6 * length(line) else None, line)]
             for name, piece in got:
-                q = dict(p)
+                q, credit = dict(p), False               # "source" stays: build_layers.py tells who drew the line
                 if name and (not old or CODE.fullmatch(old)):
                     given += 1
                     if old and not q.get("id"):
                         q["id"] = old
                     q["name"] = name
+                    credit = plain(clean(name)) in volunteers()
                 elif name and plain(name) not in plain(old) and plain(old) not in plain(name):
                     q["also"] = name
+                    credit = plain(clean(name)) in volunteers()
                 elif old:
                     q["name"] = old
                 at = routes.along(piece) if len(piece) > 1 else [(None, None)]
@@ -210,6 +225,9 @@ def put(feats, trails=False):
                 here = piece[len(piece) // 2]
                 if most and usual(most, here) != usual(q.get("name") or "", here) and core(most) != core(q.get("name") or ""):
                     q["part"] = usual(most, here)
+                    credit = credit or plain(clean(most)) in volunteers()
+                if credit and p.get("source") != "OpenStreetMap":
+                    q["nameby"] = "O"
                 t = famous(q.get("name"), here, not trails) or famous(q.get("also"), here, not trails)
                 if t:
                     if core(q["name"]) == core(t["name"]):

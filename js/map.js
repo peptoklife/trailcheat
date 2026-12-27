@@ -1224,7 +1224,7 @@
       if (p.motor) row(el, 'Note', 'Ask the ' + (p.by ? 'land manager' : 'BLM office') + ' for current rules, seasons and vehicle width.');
     } else if (s === 'roads_added') {
       h.textContent = p.name || (p.id ? 'Road ' + p.id : 'Road');
-      row(el, 'Status', p.open ? 'BLM lists it as open to all motor vehicles' : /^Park rule/.test(p.note || '') && p.kind === 'other' ? 'Road in a national park, status unknown' : ROAD_KIND[p.kind] || ROAD_KIND.other);
+      row(el, 'Status', p.open ? 'BLM lists it as open to all motor vehicles' : /^Park rule/.test(p.note || '') && p.kind === 'other' ? 'Road in a national park, status unknown' : p.kind === 'closed' && /closed to (public )?motor vehicles/.test(p.note || '') ? 'Closed to motor vehicles' : ROAD_KIND[p.kind] || ROAD_KIND.other);
       if (p.off) row(el, 'BLM', 'Here motor vehicles may use only the routes on BLM\u2019s list, and this one is not on it. Ask BLM before you drive it.');
       if (p.differs) row(el, 'Doubt', 'OpenStreetMap marks it closed or private. Check the signs and ask the land manager.');
       row(el, 'Limit', p.note);

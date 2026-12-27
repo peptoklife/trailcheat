@@ -266,26 +266,6 @@
      ]
     },
     {
-     "name": "Where Eagles Dare",
-     "lines": [
-      "Where Eagles Dare Trail"
-     ],
-     "kind": "4x4",
-     "pages": [
-      ["https://www.blm.gov/programs/recreation/permits-and-passes/special-recreation-permits/utah/moab-field-office", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Rusty Nail",
-     "lines": [
-      "Rusty Nail"
-     ],
-     "kind": "4x4",
-     "pages": [
-      ["https://www.blm.gov/programs/recreation/permits-and-passes/special-recreation-permits/utah/moab-field-office", "2026-12-26"]
-     ]
-    },
-    {
      "name": "Gold Bar Rim",
      "also": [
       "Goldbar Rim"
@@ -398,13 +378,6 @@
       ["https://www.blm.gov/programs/recreation/permits-and-passes/special-recreation-permits/utah/moab-field-office", "2026-12-26"],
       ["https://www.utah.com/destinations/cities-towns/moab/things-to-do/atv-offroad-trails/seven-mile-rim/", "2026-12-26"],
       ["https://www.blm.gov/sites/default/files/documents/files/7MileRimJeepTrail.pdf", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Backwards Bill",
-     "kind": "4x4",
-     "pages": [
-      ["https://www.blm.gov/programs/recreation/permits-and-passes/special-recreation-permits/utah/moab-field-office", "2026-12-26"]
      ]
     },
     {
@@ -561,18 +534,6 @@
      ]
     },
     {
-     "name": "Porcupine 4x4 Trail",
-     "lines": [
-      "Porcupine 4x4 Trail"
-     ],
-     "kind": "4x4",
-     "about": "In Sand Flats Recreation Area: entrance fee.",
-     "url": "https://www.grandcountyutah.net/653/Porcupine-44-Trail",
-     "pages": [
-      ["https://www.grandcountyutah.net/653/Porcupine-44-Trail", "2026-12-26"]
-     ]
-    },
-    {
      "name": "Kane Creek Canyon",
      "also": [
       "Kane Springs Canyon"
@@ -704,6 +665,12 @@
       "Pucker Pass Road"
      ],
      "kind": "4x4",
+     "box": [
+      -109.85,
+      38.48,
+      -109.6,
+      38.6
+     ],
      "about": "Low range needed.",
      "pages": [
       ["https://www.moabhappenings.com/Archives/ScenicRoads1005GeminiBridges-LongCanyon.htm", "2026-12-26"],
@@ -722,19 +689,6 @@
       ["https://www.blm.gov/programs/recreation/permits-and-passes/special-recreation-permits/utah/moab-field-office", "2026-12-26"],
       ["https://www.utah.com/destinations/cities-towns/moab/things-to-do/atv-offroad-trails/pritchett-canyon/", "2026-12-26"],
       ["https://www.blm.gov/visit/kane-creek-pritchett-trailhead", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Strike Ravine",
-     "also": [
-      "Strike Ravine Jeep Trail"
-     ],
-     "lines": [
-      "Strike Ravine Jeep Trail"
-     ],
-     "kind": "4x4",
-     "pages": [
-      ["https://www.utah.com/destinations/cities-towns/moab/things-to-do/atv-offroad-trails/strike-ravine/", "2026-12-26"]
      ]
     },
     {
@@ -809,31 +763,6 @@
      ]
     },
     {
-     "name": "Hell Roaring Canyon",
-     "lines": [
-      "Hell Roaring Canyon Road (Closed)"
-     ],
-     "kind": "4x4",
-     "about": "BLM is looking at this closure again: ask its Moab office before you go.",
-     "pages": [
-      ["https://www.utah.com/articles/post/moabs-ohv-scene-is-still-riding-high-after-trail-closures/", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Deadman Point",
-     "also": [
-      "Deadman Point Overlooks"
-     ],
-     "lines": [
-      "Deadman Point Safari Route",
-      "Deadman Point (Closed)"
-     ],
-     "kind": "4x4",
-     "pages": [
-      ["https://www.utah.com/articles/post/moabs-ohv-scene-is-still-riding-high-after-trail-closures/", "2026-12-26"]
-     ]
-    },
-    {
      "name": "Day Canyon Point",
      "lines": [
       "Day Canyon Point Trail (Closed)",
@@ -844,20 +773,6 @@
      "pages": [
       ["https://www.utah.com/articles/post/moabs-ohv-scene-is-still-riding-high-after-trail-closures/", "2026-12-26"],
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahGeminiBridges%26LongCanyonMap.pdf", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Mashed Potatoes",
-     "also": [
-      "Mashed Potato"
-     ],
-     "lines": [
-      "Mashed Potato Jeep Trail",
-      "Former Mashed Potato Jeep Trail"
-     ],
-     "kind": "4x4",
-     "pages": [
-      ["https://www.utah.com/articles/post/moabs-ohv-scene-is-still-riding-high-after-trail-closures/", "2026-12-26"]
      ]
     },
     {
@@ -932,27 +847,6 @@
      ]
     },
     {
-     "name": "Jax Trax",
-     "also": [
-      "Cameo South"
-     ],
-     "kind": "4x4",
-     "pages": [
-      ["https://www.blm.gov/programs/recreation/permits-and-passes/special-recreation-permits/utah/moab-field-office", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Black Ridge",
-     "lines": [
-      "Black Ridge Road"
-     ],
-     "kind": "4x4",
-     "pages": [
-      ["https://www.blm.gov/sites/default/files/docs/2023-10/BLMMFO_MotorizedTravelMap2023_0.pdf", "2026-12-26"],
-      ["https://www.4lowmagazine.com/", "2026-12-26"]
-     ]
-    },
-    {
      "name": "Polar Mesa",
      "lines": [
       "Polar Mesa Road"
@@ -961,13 +855,6 @@
      "pages": [
       ["https://www.blm.gov/programs/recreation/permits-and-passes/special-recreation-permits/utah/moab-field-office", "2026-12-26"],
       ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Dolores Triangle",
-     "kind": "4x4",
-     "pages": [
-      ["https://www.blm.gov/programs/recreation/permits-and-passes/special-recreation-permits/utah/moab-field-office", "2026-12-26"]
      ]
     },
     {
@@ -1006,16 +893,6 @@
      ]
     },
     {
-     "name": "Orange Trail",
-     "lines": [
-      "Orange Trail"
-     ],
-     "kind": "4x4",
-     "pages": [
-      ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahLabyrinthRimsMap.pdf", "2026-12-26"]
-     ]
-    },
-    {
      "name": "Guy's Trail",
      "lines": [
       "Guy's Trail (Motorcycle)",
@@ -1036,16 +913,6 @@
      "pages": [
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahLabyrinthRimsMap.pdf", "2026-12-26"],
       ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Mary's Saddle",
-     "lines": [
-      "Mary's Saddle Motorcyle Trail"
-     ],
-     "kind": "moto",
-     "pages": [
-      ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahLabyrinthRimsMap.pdf", "2026-12-26"]
      ]
     },
     {
@@ -1204,16 +1071,6 @@
      ]
     },
     {
-     "name": "Red Rim",
-     "lines": [
-      "Red Rim ATV Trail"
-     ],
-     "kind": "atv",
-     "pages": [
-      ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahLabyrinthRimsMap.pdf", "2026-12-26"]
-     ]
-    },
-    {
      "name": "Stone Figure",
      "lines": [
       "Stone Figures ATV Trail"
@@ -1255,18 +1112,6 @@
      "pages": [
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahLabyrinthRimsMap.pdf", "2026-12-26"],
       ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Dead Cow",
-     "lines": [
-      "Dead Cow Motorcycle Trail",
-      "Dead Cow Motorcycle Trail (Closed)",
-      "Dead Cow ATV Trail (Closed)"
-     ],
-     "kind": "atv",
-     "pages": [
-      ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahLabyrinthRimsMap.pdf", "2026-12-26"]
      ]
     },
     {
@@ -1325,50 +1170,6 @@
      "kind": "moto",
      "pages": [
       ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"],
-      ["https://www.discovermoab.com/attractions/off-roading/motorcycle-trail-riding/", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Sovereign ATV Loop",
-     "lines": [
-      "ATV Sovereign Loop Road"
-     ],
-     "kind": "atv",
-     "pages": [
-      ["https://www.discovermoab.com/attractions/off-roading/motorcycle-trail-riding/", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Fallen Peace Officer Trail",
-     "also": [
-      "Fallen Officer"
-     ],
-     "lines": [
-      "Fallen Officer Trail",
-      "Fallen Officer"
-     ],
-     "kind": "moto",
-     "pages": [
-      ["https://www.discovermoab.com/attractions/off-roading/motorcycle-trail-riding/", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Cedar Mountain",
-     "lines": [
-      "Cedar Mountain Trail"
-     ],
-     "kind": "moto",
-     "pages": [
-      ["https://www.discovermoab.com/attractions/off-roading/motorcycle-trail-riding/", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Saltwash",
-     "lines": [
-      "Saltwash Trail"
-     ],
-     "kind": "moto",
-     "pages": [
       ["https://www.discovermoab.com/attractions/off-roading/motorcycle-trail-riding/", "2026-12-26"]
      ]
     },
@@ -1466,52 +1267,6 @@
      "pages": [
       ["https://www.nps.gov/cany/planyourvisit/driving.htm", "2026-12-26"],
       ["https://www.nps.gov/cany/planyourvisit/road-conditions.htm", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Flint Trail",
-     "lines": [
-      "Flint Trail"
-     ],
-     "kind": "4x4",
-     "about": "Steep and washes out: ask the park for road conditions.",
-     "url": "https://www.nps.gov/cany/planyourvisit/road-conditions.htm",
-     "pages": [
-      ["https://www.nps.gov/cany/planyourvisit/road-conditions.htm", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Mineral Bottom Road",
-     "also": [
-      "Mineral Bottom"
-     ],
-     "lines": [
-      "Mineral Bottom Road"
-     ],
-     "kind": "4x4",
-     "url": "https://www.nps.gov/cany/planyourvisit/road-conditions.htm",
-     "pages": [
-      ["https://www.nps.gov/cany/planyourvisit/road-conditions.htm", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Salt Valley Road",
-     "lines": [
-      "Salt Valley Road"
-     ],
-     "kind": "4x4",
-     "about": "In Arches: no ATVs, UTVs or OHVs. Washes out in rain.",
-     "url": "https://www.nps.gov/arch/planyourvisit/driving.htm",
-     "pages": [
-      ["https://www.nps.gov/arch/planyourvisit/driving.htm", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Rimrocker Trail",
-     "kind": "4x4",
-     "url": "https://www.blm.gov/visit/rimrocker-trailhead",
-     "pages": [
-      ["https://www.blm.gov/visit/rimrocker-trailhead", "2026-12-26"]
      ]
     },
     {
@@ -1824,19 +1579,6 @@
      ]
     },
     {
-     "name": "Hunter Canyon Rim",
-     "also": [
-      "Hunter Rim"
-     ],
-     "lines": [
-      "Hunter Rim Trail"
-     ],
-     "kind": "bike",
-     "pages": [
-      ["https://www.blm.gov/e-bikes-moab-field-office", "2026-12-26"]
-     ]
-    },
-    {
      "name": "Pipe Dream",
      "lines": [
       "Pipe Dream"
@@ -1916,16 +1658,6 @@
      "kind": "bike",
      "pages": [
       ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"],
-      ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahGeminiBridges%26LongCanyonMap.pdf", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Middle Earth",
-     "lines": [
-      "Middle Earth Trail"
-     ],
-     "kind": "bike",
-     "pages": [
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahGeminiBridges%26LongCanyonMap.pdf", "2026-12-26"]
      ]
     },
@@ -2056,16 +1788,6 @@
      ]
     },
     {
-     "name": "Horsethief trails",
-     "also": [
-      "Horsethief"
-     ],
-     "kind": "bike",
-     "pages": [
-      ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"]
-     ]
-    },
-    {
      "name": "Wrangler",
      "lines": [
       "Wrangler"
@@ -2187,119 +1909,6 @@
      ]
     },
     {
-     "name": "EKG",
-     "lines": [
-      "EKG Trail"
-     ],
-     "kind": "bike",
-     "pages": [
-      ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Little Salty",
-     "lines": [
-      "Little Salty Trail"
-     ],
-     "kind": "bike",
-     "pages": [
-      ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Mega Steps",
-     "lines": [
-      "Megasteps Trail"
-     ],
-     "kind": "bike",
-     "pages": [
-      ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "UFO",
-     "lines": [
-      "UFO Trail"
-     ],
-     "kind": "bike",
-     "pages": [
-      ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Alaska",
-     "lines": [
-      "Alaska Trail"
-     ],
-     "kind": "bike",
-     "pages": [
-      ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Nome",
-     "lines": [
-      "Nome Trail"
-     ],
-     "kind": "bike",
-     "pages": [
-      ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Homer",
-     "lines": [
-      "Homer Trail"
-     ],
-     "kind": "bike",
-     "pages": [
-      ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Dino Flow",
-     "lines": [
-      "Dino Flow Trail"
-     ],
-     "kind": "bike",
-     "pages": [
-      ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Jurassic",
-     "lines": [
-      "Jurassic Trail"
-     ],
-     "kind": "bike",
-     "pages": [
-      ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Agate",
-     "lines": [
-      "Agate East Trail",
-      "Agate West Trail"
-     ],
-     "kind": "bike",
-     "pages": [
-      ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Jasper",
-     "lines": [
-      "Jasper Trail",
-      "Jasper East Trail",
-      "Jasper West Trail"
-     ],
-     "kind": "bike",
-     "pages": [
-      ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"]
-     ]
-    },
-    {
      "name": "Inside Passage",
      "lines": [
       "Inside Passage Trail"
@@ -2308,38 +1917,6 @@
      "pages": [
       ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"],
       ["https://www.blm.gov/sites/default/files/documents/files/MountainBikeTrailKlondike.pdf", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Miner's Loop",
-     "lines": [
-      "Miner's Loop Trail"
-     ],
-     "kind": "bike",
-     "pages": [
-      ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Chilkoot Pass",
-     "lines": [
-      "Chilkoot Pass Trail"
-     ],
-     "kind": "bike",
-     "pages": [
-      ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Sidestep",
-     "lines": [
-      "Sidestep Trail",
-      "Sidestep North Trail",
-      "Sidestep South Trail"
-     ],
-     "kind": "bike",
-     "pages": [
-      ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"]
      ]
     },
     {
@@ -2845,20 +2422,6 @@
      ]
     },
     {
-     "name": "Moab Canyon Pathway",
-     "also": [
-      "Moab Canyon Bike Path"
-     ],
-     "lines": [
-      "Moab Canyon Pathway"
-     ],
-     "kind": "bike",
-     "about": "Paved.",
-     "pages": [
-      ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahGeminiBridges%26LongCanyonMap.pdf", "2026-12-26"]
-     ]
-    },
-    {
      "name": "Intrepid",
      "also": [
       "Intrepid Trail System"
@@ -2959,39 +2522,6 @@
      ]
     },
     {
-     "name": "East Rim Trail",
-     "lines": [
-      "East Rim Trail"
-     ],
-     "kind": "hike",
-     "about": "State park day-use fee per vehicle. Dogs on leash.",
-     "pages": [
-      ["https://stateparks.utah.gov/parks/dead-horse-point/hiking/", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "West Rim Trail",
-     "lines": [
-      "West Rim Trail"
-     ],
-     "kind": "hike",
-     "about": "State park day-use fee per vehicle. Dogs on leash.",
-     "pages": [
-      ["https://stateparks.utah.gov/parks/dead-horse-point/hiking/", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Bighorn Overlook",
-     "lines": [
-      "Big Horn Overlook Trail"
-     ],
-     "kind": "hike",
-     "about": "State park day-use fee per vehicle. Dogs on leash.",
-     "pages": [
-      ["https://stateparks.utah.gov/parks/dead-horse-point/hiking/", "2026-12-26"]
-     ]
-    },
-    {
      "name": "Fisher Towers",
      "also": [
       "Fisher Towers Trail"
@@ -3076,21 +2606,6 @@
       ["https://www.discovermoab.com/attractions/hiking/", "2026-12-26"],
       ["https://www.blm.gov/sites/blm.gov/files/Moab%20BLM%20Visitior%20Guide_pub_2019_all%20vertical%20pages.pdf", "2026-12-26"],
       ["https://www.moabhappenings.com/Archives/ScenicRoads1002HurrahPass.htm", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Mill Creek Canyon",
-     "also": [
-      "Mill Creek"
-     ],
-     "lines": [
-      "Mill Creek Trail"
-     ],
-     "kind": "hike",
-     "about": "Wilderness Study Area.",
-     "pages": [
-      ["https://www.blm.gov/programs/national-conservation-lands/utah/mill-creek-canyon-wsa", "2026-12-26"],
-      ["https://moabsunnews.com/2021/11/04/managing-mill-creek-potato-salad-hill-primary-access-debated/", "2026-12-26"]
      ]
     },
     {
@@ -3291,28 +2806,6 @@
      ]
     },
     {
-     "name": "Moonflower Canyon",
-     "lines": [
-      "Moonflower Canyon Trail"
-     ],
-     "kind": "hike",
-     "url": "https://www.blm.gov/visit/moonflower-canyon",
-     "pages": [
-      ["https://www.blm.gov/visit/moonflower-canyon", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Castleton Tower",
-     "lines": [
-      "Castleton Tower Trail"
-     ],
-     "kind": "hike",
-     "url": "https://www.blm.gov/visit/castleton-tower",
-     "pages": [
-      ["https://www.blm.gov/visit/castleton-tower", "2026-12-26"]
-     ]
-    },
-    {
      "name": "Mount Peale",
      "lines": [
       "Mount Peale Trail"
@@ -3337,32 +2830,6 @@
       ["https://www.blm.gov/sites/default/files/documents/files/MountainBikeTrailsMoabAreaLarge.pdf", "2026-12-26"],
       ["https://www.blm.gov/e-bikes-moab-field-office", "2026-12-26"],
       ["https://www.fs.usda.gov/r04/manti-lasal/recreation/trails/fisher-mesa-trail", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Clark Lake Trail",
-     "also": [
-      "Clark Lake Trail #141"
-     ],
-     "lines": [
-      "Clark Lake Trail"
-     ],
-     "kind": "hike",
-     "pages": [
-      ["https://www.fs.usda.gov/r04/manti-lasal/recreation/trails/clark-lake-trail", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Clark Lake Loop",
-     "also": [
-      "Clark Lake Loop Trail #144"
-     ],
-     "lines": [
-      "Clark Lake Loop Trail"
-     ],
-     "kind": "hike",
-     "pages": [
-      ["https://www.fs.usda.gov/r04/manti-lasal/recreation/trails/clark-lake-loop-trail", "2026-12-26"]
      ]
     },
     {
@@ -3433,29 +2900,6 @@
      ]
     },
     {
-     "name": "Dark Angel",
-     "lines": [
-      "Dark Angel Trail"
-     ],
-     "kind": "hike",
-     "about": "Park entrance fee.",
-     "pages": [
-      ["https://www.utah.com/destinations/national-parks/arches-national-park/things-to-do/hiking/dark-angel/", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Navajo and Partition Arches",
-     "lines": [
-      "Navajo Arch Trail",
-      "Partition Arch Trail"
-     ],
-     "kind": "hike",
-     "about": "Park entrance fee.",
-     "pages": [
-      ["https://www.utah.com/destinations/national-parks/arches-national-park/things-to-do/hiking/navajo-and-partition-arches/", "2026-12-26"]
-     ]
-    },
-    {
      "name": "Tower Arch",
      "kind": "hike",
      "about": "Park entrance fee.",
@@ -3471,6 +2915,12 @@
       "Park Avenue Trail"
      ],
      "kind": "hike",
+     "box": [
+      -109.61,
+      38.6,
+      -109.58,
+      38.64
+     ],
      "about": "Park entrance fee.",
      "url": "https://www.nps.gov/arch/planyourvisit/physical-mobility.htm",
      "pages": [
@@ -3557,64 +3007,6 @@
      "pages": [
       ["https://www.utah.com/destinations/national-parks/arches-national-park/things-to-do/hiking/skyline-arch/", "2026-12-26"],
       ["https://www.nps.gov/arch/planyourvisit/physical-mobility.htm", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Tapestry Arch",
-     "lines": [
-      "Tapestry Arch Trail"
-     ],
-     "kind": "hike",
-     "about": "Park entrance fee.",
-     "pages": [
-      ["https://www.utah.com/destinations/national-parks/arches-national-park/things-to-do/hiking/tapestry-arch/", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Lower Courthouse Wash",
-     "lines": [
-      "Courthouse Wash Trail"
-     ],
-     "kind": "hike",
-     "about": "Park entrance fee.",
-     "pages": [
-      ["https://www.utah.com/destinations/national-parks/arches-national-park/things-to-do/hiking/lower-courthouse-wash-trail/", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Lower Salt Wash",
-     "kind": "hike",
-     "about": "Park entrance fee.",
-     "pages": [
-      ["https://www.utah.com/destinations/national-parks/arches-national-park/things-to-do/hiking/lower-salt-wash-trail/", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Upper Courthouse Wash",
-     "kind": "hike",
-     "about": "Park entrance fee.",
-     "pages": [
-      ["https://www.utah.com/destinations/national-parks/arches-national-park/things-to-do/hiking/upper-courthouse-wash/", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Eye of the Whale Arch",
-     "kind": "hike",
-     "about": "Park entrance fee.",
-     "pages": [
-      ["https://www.utah.com/destinations/national-parks/arches-national-park/things-to-do/hiking/eye-of-the-whale-arch/", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Tower Arch Road",
-     "lines": [
-      "Tower Arch Road (4WD)"
-     ],
-     "kind": "4x4",
-     "about": "In Arches: no ATVs, UTVs or OHVs.",
-     "url": "https://www.nps.gov/arch/planyourvisit/driving.htm",
-     "pages": [
-      ["https://www.nps.gov/arch/planyourvisit/driving.htm", "2026-12-26"]
      ]
     },
     {
@@ -3862,13 +3254,6 @@
      ]
     },
     {
-     "name": "Roadside Ruin",
-     "kind": "hike",
-     "pages": [
-      ["https://www.utah.com/destinations/national-parks/canyonlands-national-park/things-to-do/hiking-trails/roadside-ruin-trail/", "2026-12-26"]
-     ]
-    },
-    {
      "name": "White Rim Overlook",
      "lines": [
       "White Rim Overlook Trail"
@@ -3881,61 +3266,6 @@
      ]
     },
     {
-     "name": "Murphy Point",
-     "lines": [
-      "Murphy Point Trail"
-     ],
-     "kind": "hike",
-     "url": "https://www.nps.gov/cany/planyourvisit/hiking.htm",
-     "pages": [
-      ["https://www.nps.gov/cany/planyourvisit/hiking.htm", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Murphy Loop",
-     "lines": [
-      "Murphy Hogback Trail"
-     ],
-     "kind": "hike",
-     "url": "https://www.nps.gov/cany/planyourvisit/hiking.htm",
-     "pages": [
-      ["https://www.nps.gov/cany/planyourvisit/hiking.htm", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Lathrop",
-     "lines": [
-      "Lathrop Trail"
-     ],
-     "kind": "hike",
-     "url": "https://www.nps.gov/cany/planyourvisit/hiking.htm",
-     "pages": [
-      ["https://www.nps.gov/cany/planyourvisit/hiking.htm", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Neck Spring",
-     "lines": [
-      "Neck Spring Trail"
-     ],
-     "kind": "hike",
-     "url": "https://www.nps.gov/cany/planyourvisit/hiking.htm",
-     "pages": [
-      ["https://www.nps.gov/cany/planyourvisit/hiking.htm", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Gooseberry",
-     "lines": [
-      "Gooseberry Trail"
-     ],
-     "kind": "hike",
-     "url": "https://www.nps.gov/cany/planyourvisit/hiking.htm",
-     "pages": [
-      ["https://www.nps.gov/cany/planyourvisit/hiking.htm", "2026-12-26"]
-     ]
-    },
-    {
      "name": "Alcove Spring",
      "lines": [
       "Alcove Spring Trail"
@@ -3945,50 +3275,6 @@
      "pages": [
       ["https://www.nps.gov/cany/planyourvisit/hiking.htm", "2026-12-26"],
       ["https://www.discovermoab.com/trail/alcove-spring/68224fda5a151964281d1f02/", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Wilhite",
-     "lines": [
-      "Wilhite Trail"
-     ],
-     "kind": "hike",
-     "url": "https://www.nps.gov/cany/planyourvisit/hiking.htm",
-     "pages": [
-      ["https://www.nps.gov/cany/planyourvisit/hiking.htm", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Gooseneck Overlook",
-     "lines": [
-      "Gooseneck Overlook Trail"
-     ],
-     "kind": "hike",
-     "url": "https://www.nps.gov/cany/planyourvisit/hiking.htm",
-     "pages": [
-      ["https://www.nps.gov/cany/planyourvisit/hiking.htm", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Fort Bottom",
-     "lines": [
-      "Fort Bottom Ruin Trail"
-     ],
-     "kind": "hike",
-     "url": "https://www.nps.gov/cany/planyourvisit/hiking.htm",
-     "pages": [
-      ["https://www.nps.gov/cany/planyourvisit/hiking.htm", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Moses and Zeus",
-     "lines": [
-      "Zeus and Moses Trail"
-     ],
-     "kind": "hike",
-     "url": "https://www.nps.gov/cany/planyourvisit/hiking.htm",
-     "pages": [
-      ["https://www.nps.gov/cany/planyourvisit/hiking.htm", "2026-12-26"]
      ]
     },
     {
@@ -4022,22 +3308,17 @@
      ]
     },
     {
-     "name": "Maze Overlook",
-     "lines": [
-      "Maze Overlook Trail"
-     ],
-     "kind": "hike",
-     "url": "https://www.nps.gov/cany/planyourvisit/hiking.htm",
-     "pages": [
-      ["https://www.nps.gov/cany/planyourvisit/hiking.htm", "2026-12-26"]
-     ]
-    },
-    {
      "name": "Tusher Canyon",
      "lines": [
       "Tusher Canyon Road"
      ],
      "kind": "4x4",
+     "box": [
+      -109.95,
+      38.65,
+      -109.7,
+      38.85
+     ],
      "pages": [
       ["https://www.utah.com/destinations/cities-towns/moab/things-to-do/atv-offroad-trails/wipe-out-hill/", "2026-12-26"],
       ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-26"]
@@ -4067,33 +3348,6 @@
      "pages": [
       ["https://www.moabhappenings.com/Archives/ScenicRoads1003ChickenCorners.htm", "2026-12-26"],
       ["https://www.utah.com/destinations/cities-towns/moab/things-to-do/atv-offroad-trails/cliff-hanger/", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Athena",
-     "also": [
-      "Athena Mountain Bike Trail"
-     ],
-     "lines": [
-      "Athena Trail"
-     ],
-     "kind": "bike",
-     "pages": [
-      ["https://www.blm.gov/e-bikes-moab-field-office", "2026-12-26"]
-     ]
-    },
-    {
-     "name": "Mill Creek Rim",
-     "also": [
-      "Old Mail Trail"
-     ],
-     "lines": [
-      "Mill Creek Rim Trail",
-      "Mill Creek Rims"
-     ],
-     "kind": "bike",
-     "pages": [
-      ["https://www.blm.gov/e-bikes-moab-field-office", "2026-12-26"]
      ]
     }
    ]
