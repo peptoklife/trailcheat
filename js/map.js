@@ -154,6 +154,9 @@
     { id: 'ski', label: 'Ski areas', on: true,
       note: 'Only the ski areas that have a 3D map here. Unofficial. Runs and lifts open and close daily: follow ski patrol, ropes and signs. Tap the ski area to open its 3D map.',
       samples: [S('skiArea'), S('skiEasy'), S('skiMore'), S('skiMost'), S('skiExpert'), S('skiLift')] },
+    { id: 'airports', label: 'Airports', on: true,
+      note: 'Airports with airline service inside this map. Zoom in for the terminal. From OpenStreetMap volunteers, so things are missing or out of date, and all floors are drawn together: tap a place for its level. Gates are shown only where at least 8 of 10 of the airport’s own gates are mapped. Gates change: check your airline or the signs.',
+      samples: [S('airport'), S('airTerminal'), S('airGate'), S('airSecurity'), S('airBags'), S('airToilet'), S('airFood'), S('airParking'), S('airRental'), S('airCurb')] },
     { id: 'lots', label: 'Property lines', on: true,
       note: 'Approximate, not a survey. Shown when zoomed in. In California, Colorado, Idaho, Montana, Utah and Washington: only parcels of about 10 acres or more, in California only Mono and Nevada counties, in Colorado not inside the larger towns, and in Idaho only Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington counties. None for the rest of California and Idaho, for the states of Nevada, Wyoming and New Mexico, for Arizona so far, or for these Colorado counties: Alamosa, Chaffee, Conejos, Costilla, Delta, Fremont, Jackson, Las Animas, Mineral and Montrose: there a tap tells who manages the land in general, not where the boundary is.',
       samples: [S('lotPrivate'), S('lotPublic')] },
@@ -321,7 +324,7 @@
   var SOURCES = { roads: ['roads_added'], mvum: ['mvum_roads', 'mvum_trails'], trails: ['trails'],
     land: ['land'], wilderness: ['wilderness'], water: ['creeks', 'lakes'], sites: ['sites'], lots: ['tax_lots'],
     hunting: ['hunt_units', 'hunt_areas'], burns: ['burns'], fires: [], mines: ['mines'], snow: ['snow_trails'], ski: ['ski_runs', 'ski_lifts'],
-    gates: ['gates'], springs: ['springs'], plss: ['plss', 'plss_towns'], steep: [], snowdepth: [], radar: [], cell: ['cell'], buildings: ['buildings'] };
+    gates: ['gates'], springs: ['springs'], plss: ['plss', 'plss_towns'], steep: [], snowdepth: [], radar: [], airports: [], cell: ['cell'], buildings: ['buildings'] };
   function markFailed(id, on) {
     var n = $('failed-' + id);
     if (n) n.hidden = !on;
@@ -605,6 +608,7 @@
         var resort = go && SKI.find(function (s) { return s.id === go[1]; });
         if (resort) goSki(resort, true);
         else if (destination) goArea(destination, true);
+        else if (go && window.BCM.airports) window.BCM.airports.link(go[1]);
         fill();
         document.dispatchEvent(new CustomEvent('bcm:areas'));          // js/ski.js: now it is known which ski areas are drawn here
         if (go) {
@@ -756,6 +760,36 @@
         'fill-extrusion-color': ['case', ['==', ['get', 'c'], 'wall'], L.building, ['get', 'c']],
         'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-vertical-gradient': false } });
       map.setLight({ anchor: 'map', position: [1.5, 200, 35], intensity: 0.14 });      // soft, or the steps of a pitched roof show as stripes
+    },
+    airports: function () {                    // js/airports.js brings the data: every badge at once, a terminal only when it is on screen
+      ['airports', 'airport_shapes', 'airport_spots'].forEach(function (s) {
+        map.addSource(s, { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, tolerance: 0.1 });
+      });
+      ['airport', 'airGate', 'airSecurity', 'airBags', 'airToilet', 'airFood', 'airParking', 'airRental', 'airCurb'].forEach(function (k) {
+        map.addImage(k, badge(k, 52).getContext('2d').getImageData(0, 0, 52, 52), { pixelRatio: 2 });
+      });
+      var dark = { 'text-color': '#1c1917', 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.6 };
+      var inside = ['in', ['get', 'icon'], ['literal', ['airToilet', 'airFood']]];
+      function spots(id, from, filter, size, named, words) {
+        add('airports', { id: id, type: 'symbol', source: 'airport_spots', minzoom: from, filter: filter,
+          layout: { 'icon-image': ['get', 'icon'], 'icon-allow-overlap': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], from, size * 0.65, 18, size],
+            'text-field': ['step', ['zoom'], '', named, words], 'text-font': FONT, 'text-size': 11.5,
+            'text-variable-anchor': ['top', 'bottom', 'left', 'right'], 'text-radial-offset': 0.9, 'text-optional': true, 'text-max-width': 9 }, paint: dark });
+      }
+      // Floors lie on top of each other here: a floor that is on record stands in the label too.
+      var words = ['concat', ['coalesce', ['get', 'name'], ''], ['case', ['has', 'level'], ['concat', ['case', ['has', 'name'], '\n', ''], 'level ', ['get', 'level']], '']];
+      add('airports', { id: 'air-terminal', type: 'fill', source: 'airport_shapes', minzoom: 12, paint: { 'fill-color': '#608cc8', 'fill-opacity': 0.35 } });
+      add('airports', { id: 'air-edge', type: 'line', source: 'airport_shapes', minzoom: 12, paint: { 'line-color': L.airTerminal, 'line-width': 2 } });
+      spots('air-inside', 16, inside, 0.75, 17, words);        // names start at whole zooms: the map library lays letters out once a zoom
+      spots('air-spots', 14.5, ['all', ['!', inside], ['!=', ['get', 'icon'], 'airGate']], 0.95, 16, words);
+      spots('air-gates', 14.5, ['==', ['get', 'icon'], 'airGate'], 0.6, 15, ['get', 'name']);
+      add('airports', { id: 'air-names', type: 'symbol', source: 'airport_shapes', minzoom: 14.5, filter: ['has', 'name'],
+        layout: { 'text-field': ['get', 'name'], 'text-font': FONT, 'text-size': 13, 'text-max-width': 9 },
+        paint: { 'text-color': L.airTerminal, 'text-halo-color': 'rgba(255,255,255,0.97)', 'text-halo-width': 2 } });
+      add('airports', { id: 'airport-icon', type: 'symbol', source: 'airports', maxzoom: 14.5,
+        layout: { 'icon-image': 'airport', 'icon-allow-overlap': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], 8, 0.8, 12, 1.1],
+          'text-field': ['step', ['zoom'], ['get', 'code'], 10, ['get', 'name']], 'text-font': FONT, 'text-size': 12, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-optional': true, 'text-max-width': 10 },
+        paint: { 'text-color': L.airport, 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.8 } });
     },
     gates: function () { points('gates', 'gate', 11.5); },
     springs: function () { points('springs', 'spring', 11); },
@@ -930,7 +964,7 @@
   }
 
   // Drawing order, bottom to top.
-  var ORDER = ['snowdepth', 'steep', 'land', 'burns', 'cell', 'radar', 'plss', 'lots', 'wilderness', 'hunting', 'fires', 'water', 'roads', 'mvum', 'snow', 'ski', 'trails', 'springs', 'gates', 'buildings', 'mines', 'sites'];
+  var ORDER = ['snowdepth', 'steep', 'land', 'burns', 'cell', 'radar', 'plss', 'lots', 'wilderness', 'hunting', 'fires', 'water', 'roads', 'mvum', 'snow', 'ski', 'trails', 'springs', 'gates', 'buildings', 'mines', 'sites', 'airports'];
 
   // Cell coverage: for each carrier 2 = also in a moving vehicle, 1 = outdoors only, absent = nothing reported (tools/build_cell.py).
   var CELL = { v: 'Verizon', a: 'AT&T', t: 'T-Mobile' };
@@ -1012,6 +1046,7 @@
     });
     if (id === 'radar' && window.BCM && window.BCM.radar) window.BCM.radar.turn(on);
     if (id === 'fires' && window.BCM && window.BCM.fires) window.BCM.fires.turn(on);
+    if (id === 'airports' && window.BCM && window.BCM.airports) window.BCM.airports.turn(on);
     // A layer that is switched off stops loading for new areas; 'land' stays, because it answers taps.
     SOURCES[id].forEach(function (n) { if (on || n === 'land') wanted[n] = true; else delete wanted[n]; });
     if (on) fill();
@@ -1391,6 +1426,8 @@
       row(el, 'Note', p.note || 'From Forest Service records. Seasons, fees and closures change: check before you go.');
     } else if (s === 'fires' || s === 'fire_points') {
       window.BCM.fires.describe(el, h, row, p);
+    } else if (s.indexOf('airport') === 0) {
+      window.BCM.airports.describe(el, h, row, p, s);
     } else if (s === 'burns') {
       h.textContent = (p.name || 'Unnamed') + ' fire, ' + p.year;
       row(el, 'Burned', p.acres ? function () { return units.area(p.acres) + ' in all'; } : '');
@@ -1451,8 +1488,8 @@
     } else { return null; }
     return el;
   }
-  var TAP = ['fires-icon', 'ski-icon', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'ride-roads', 'ride-open', 'ride-trails', 'ride-blm', 'ride-unsure', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-other', 'snow-line', 'ski-lifts', 'ski-runs',
-    'roads-main', 'roads-solid', 'roads-dash', 'creeks-line', 'lakes-fill', 'fires-fill', 'hunt-areas-fill', 'burns-fill', 'lots-fill', 'wild-fill', 'land-fill'];
+  var TAP = ['fires-icon', 'ski-icon', 'airport-icon', 'air-gates', 'air-spots', 'air-inside', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'ride-roads', 'ride-open', 'ride-trails', 'ride-blm', 'ride-unsure', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-other', 'snow-line', 'ski-lifts', 'ski-runs',
+    'roads-main', 'roads-solid', 'roads-dash', 'air-terminal', 'creeks-line', 'lakes-fill', 'fires-fill', 'hunt-areas-fill', 'burns-fill', 'lots-fill', 'wild-fill', 'land-fill'];
   // Keyboard: with the map focused, Enter shows what is at the center of the map.
   map.getCanvas().setAttribute('aria-label', 'Trail map. Use arrow keys to pan, plus and minus to zoom, and Enter to inspect the center.');
   document.addEventListener('keydown', function (ev) {
@@ -1733,11 +1770,11 @@
     return d;
   }
   function standing() { return !!(window.BCM && window.BCM.stand && window.BCM.stand.on()); }     // js/stand.js
-  function coords(lngLat, point) {
+  function coords(lngLat, point, given) {          // given: what to say, instead of what is drawn there
     if (window.BCM && (window.BCM.measuring || window.BCM.busy)) return;      // the measuring line, or sun and shade, has the taps
     if (standing() && window.BCM.stand.skyAt(point || map.project(lngLat))) return;
     var text = lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6);
-    var el = whatIs({ lngLat: lngLat, point: point || map.project(lngLat) });
+    var el = given || whatIs({ lngLat: lngLat, point: point || map.project(lngLat) });
     var cell = cellAt(lngLat);
     var h = document.createElement(el ? 'h4' : 'h3');
     h.textContent = el ? 'GPS coordinates' : 'Selected location';
@@ -1936,7 +1973,7 @@
     var node = describe(top, land, e.lngLat);
     var src = top.layer.source;
     if (node) { node._source = src; node._props = top.properties; node._land = lot && lot.properties.private ? '' : land ? land.properties.kind : ''; }
-    if (node && src !== 'tax_lots' && src !== 'wilderness' && src !== 'land' && src !== 'none') {
+    if (node && src !== 'tax_lots' && src !== 'wilderness' && src !== 'land' && src !== 'none' && src.indexOf('airport') !== 0) {
       // a road, trail or creek: also say whose land it crosses at this spot
       var wild = has('wild-fill');
       row(node, 'Land here', lot && lot.properties.private ? 'Private property'
@@ -2346,6 +2383,18 @@
     map.once('moveend', function () { map.once('idle', tell); setTimeout(tell, 6000); });
     map.fitBounds([[s.box[0], s.box[1]], [s.box[2], s.box[3]]], { padding: 10, animate: !direct });
   }
+  // To an airport's terminal, with its popup open (js/airports.js). card: makes what the popup says.
+  function goAirport(a, card, direct) {
+    showFind(false);
+    if (spot) spot.remove();
+    var mid = new maplibregl.LngLat(a.at[0], a.at[1]), told = false;
+    var tell = function () { if (!told && !spot && map.getBounds().contains(mid)) coords(mid, null, card()); told = true; };
+    map.stop();
+    map.once('moveend', function () { map.once('idle', tell); setTimeout(tell, 6000); });
+    // Close enough to read the gates (their names start at zoom 15), also where the whole terminal does not fit
+    var fit = map.cameraForBounds([[a.hall[0], a.hall[1]], [a.hall[2], a.hall[3]]], { padding: 50, maxZoom: 16.5 }), z = Math.max(15.1, fit ? fit.zoom : 0);
+    map[direct ? 'jumpTo' : 'flyTo']({ center: mid, zoom: z });
+  }
   function skiWords(s) { return window.BCM.skiDrawn(s) ? 'Ski runs, lifts and 3D map' : 'Its own 3D map, with runs and lifts'; }
   function skiEntry(s) { entry(s.name + ' ski area', skiWords(s), function () { goSki(s); }); }
   // The manifest puts the primary state first for areas crossing a border.
@@ -2506,6 +2555,13 @@
       var hay = (s.name + ' ski area resort lift skiing, ' + (stateNames[s.state] || '') + ' ' + s.state).toLowerCase();
       if (text.toLowerCase().split(/[,\s]+/).every(function (t) { return hay.indexOf(t) >= 0; })) rows.push({ title: s.name + ' ski area', sub: skiWords(s), act: function () { goSki(s); } });
     });
+    var flights = !gps && window.BCM.airports ? window.BCM.airports.match(text) : [];
+    function flight(a) {
+      rows.push({ title: a.name + ' (' + a.code + ')', sub: 'Airport, ' + a.town + ', ' + (stateNames[a.state] || a.state), act: function () {
+        if (window.BCM.pick) go([a.name, 'Airport', a.at[0], a.at[1]]); else window.BCM.airports.go(a);
+      } });
+    }
+    flights.filter(function (a) { return a.sure; }).forEach(function (a) { flight(a.airport); });
     if (!gps) {
       var town = placesFor(text, true)[0];
       // A town far from the map on screen may share its name with a trail right here (Flat Iron Mesa, Top of the World): then the trails are asked for too
@@ -2527,6 +2583,7 @@
       rows.push({ o: o, title: o.p[0] + (codes.length === 1 ? ', ' + (stateNames[codes[0]] || codes[0]) : ''),
         sub: o.p[1] + (area === o.p[0] ? '' : ', ' + area + ' area') + (codes.length > 1 ? ' (' + codes.join(' or ') + ')' : ''), act: function () { go(o.p); } });
     });
+    flights.filter(function (a) { return !a.sure; }).forEach(function (a) { flight(a.airport); });
     // Rows that stay are not made again: a finger already down on one still opens it.
     var same = 0, n = rows.length;
     while (late && same < n && drawn.rows[same] && drawn.rows[same].title === rows[same].title && drawn.rows[same].sub === rows[same].sub) same++;
@@ -2586,6 +2643,7 @@
     findBox.focus();
     findBox.select();
   }
+  document.addEventListener('bcm:airports', function () { if (!find.hidden && findBox.value.trim()) search(true); });
   findOpen.addEventListener('click', function () { showFind(find.hidden); });
   $('area-open').addEventListener('click', function () { findBox.value = ''; showFind(find.hidden, true); });
   $('find-close').addEventListener('click', function () { showFind(false); findOpen.focus(); });
@@ -2645,7 +2703,7 @@
     },
     map: map, geo: geo, groups: GROUPS, badge: badge, font: FONT, toast: showToast, measuring: false,
     marks: function () { return marks.slice(); },
-    fill: fill, inArea: inArea, closeSpot: function () { if (spot) spot.remove(); },
+    fill: fill, inArea: inArea, goAirport: goAirport, closeSpot: function () { if (spot) spot.remove(); },
     spotAt: function () { return spot && spot.isOpen() ? spot.getLngLat() : null; },
     setGroup: function (id, on) {
       var g = GROUPS.filter(function (x) { return x.id === id; })[0];

@@ -326,6 +326,12 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Written to `~/.cache/trailcheat/packs`, never into the site: publishing or linking one is the owner's decision. It stops when the state's module does not lay BLM's travel plans over BLM's national list (`decided()`), because that list still shows closed routes as open.
   - Tracks only, never routes (Garmin cuts a route to 200 points), 10,000 points a track at most (`MOST`), no tags outside the schema (CalTopo may refuse them), a note over 4 MB (onX). Do not promise Polaris Ride Command: its makers do not say it takes other files.
   - Shown files (`js/tools.js`): GPX or KML up to 20 MB, lines and points only. Links and pictures in a KML are never opened; a file with a DOCTYPE and a KMZ are refused.
+- Airports (`js/airports.js`, `tools/fetch_airports.py` -> `layers/airports/index.json` and one file an airport, 27 Dec 2026, asked for by the owner): layer `airports`, on by default. Every airport with
+  airline service inside the covered areas: a badge, a line in Search, `map#go=<code>`, and close in the terminal, gates, security, baggage claim, restrooms, food, parking, rental cars and curbs, from OpenStreetMap (ODbL).
+  - `tools/airports.json` is the list, written by hand: the airport's own page and how many gates it says it has, with where that was read. The airports' terminal maps are their own work: link to them, never copy or trace one.
+  - Gates are drawn only where at least 80 percent of the airport's own number are mapped; the popup gives both numbers and names what is not mapped. Keep "Gates change: check your airline or the signs".
+  - All floors are drawn on top of each other, so a level on record is said in the label and the popup; none on record is said too.
+  - A new area: add its airports to `airports.json`, run the tool (OpenStreetMap is asked once for twelve airports; `--cached` uses the kept answers), then `build_sizes.py`. Look at the gate numbers again now and then.
 - Plan a trip (`js/plan.js`, `js/plan-worker.js`, `tools/build_routes.py` -> `layers/<id>/routes.json`, 25 Dec 2026, the owner's ask): start, end and points between, one route along
   real roads and trails, saved trips, GPX, a link (`#trip=`, after the `#`), and following it with distances. Tools, "Plan a trip"; "Add to trip" in every popup.
   - Built for all 32 areas on 25 Dec 2026: 0.04 to 1.1 MB an area, `boise` 1.5 MB (0.8 MB sent).
