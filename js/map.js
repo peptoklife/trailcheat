@@ -2281,7 +2281,7 @@
   // stop, 3: the rest is on its way, 4: all here (or did not come). eager: the rest is very slow, so show what is here meanwhile.
   var step = 0, restTimer = 0, eager = false, farOut = false;
   function busy() { return waiting > 0 || step > 0 && step < 4; }
-  function wantNames(exact) {
+  function wantNames() {
     if (!AREAS || find.hidden) return;
     if (!step) {
       if (landmarks && !waiting && nearest().every(function (a) { return Array.isArray(lists[a.id]); })) { step = 4; return; }
@@ -2306,7 +2306,6 @@
     }
     if (step !== 2) return;
     clearTimeout(restTimer);
-    if (towns && exact) return true;  // Wait for an explicit request for non-town results.
     restTimer = setTimeout(theRest, towns ? 500 : 0);
   }
   function theRest() {
@@ -2847,9 +2846,7 @@
     flights.filter(function (a) { return a.sure; }).forEach(function (a) { flight(a.airport); });
     if (!gps) {
       var found = placesFor(text, false);
-      var town = placesFor(text, true, found)[0];
-      // A town far from the map on screen may share its name with a trail right here (Flat Iron Mesa, Top of the World): then the trails are asked for too
-      var moreNames = wantNames(!!town && town.s === 0 && (town.d < 2 || map.getZoom() < 8));
+      wantNames();
     }
     var loading = !gps && (busy() || !AREAS);
     if (gps) found = [];
@@ -2878,20 +2875,16 @@
     if (!late) findList.scrollTop = 0;
     drawn = { text: text, rows: rows };
     var known = AREAS ? AREAS.filter(function (a) { return Array.isArray(lists[a.id]); }).length : 0, rest = AREAS && known < AREAS.length;
-    if (!n && !loading && !c && !legacyNames && step === 4 && text.length > 2 && askedAll !== text) {
+    // A town or another landmark can share a trail's name in a distant state.
+    var hasRoute = found.some(function (o) {
+      return o.s < 20 && /trail|route|road/i.test(o.p[1]);
+    });
+    if (!hasRoute && !loading && !c && !legacyNames && step === 4 && text.length > 2 && askedAll !== text) {
       askedAll = text;                       // once for a text: with no signal it must not ask for ever
       loadNames(false, true);
       loading = busy();
     }
-    if (moreNames) {
-      var more = entry('More results', 'Include trails, roads and other places', function () {
-        theRest();
-        search(true);
-        $('find-close').focus();
-      });
-      more.className = 'find-farther';
-      more.dataset.icon = 'search';
-    } else if (!c && rest && !loading) {
+    if (!c && rest && !loading) {
       var farther = entry('Look farther out', 'Search more areas for roads, trails and creeks. ' + known + ' of ' + AREAS.length + ' areas loaded.', function () {
         farOut = true;
         loadNames(true);
@@ -2901,7 +2894,7 @@
       farther.className = 'find-farther';
       farther.dataset.icon = 'search';
     }
-    findNote.textContent = moreNames ? 'Exact match found.' : n && loading ? n + ' so far. Loading more names…'
+    findNote.textContent = n && loading ? n + ' so far. Loading more names…'
       : n ? n + (n === 1 ? ' result' : n >= 40 ? ' results or more: keep typing to narrow it' : ' results')
       : loading ? 'Loading the lists of names…'
       : c ? 'Those coordinates are outside this map.'
