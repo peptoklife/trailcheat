@@ -263,7 +263,7 @@ NOT_SOURCES = {
     "schema.org", "www.w3.org", "www.sitemaps.org", "www.topografix.com", "www.opengis.net", "www.arcgis.com",      # names of formats; pages about records
     "maps.apple.com", "www.google.com",                                                # "Directions", only on a tap
     "www.nps.gov",                                                                     # link to hiking information of a national park
-    "www.oregon.gov", "www.eldoradocounty.ca.gov",                                     # links to rules on the place pages
+    "www.oregon.gov", "www.eldoradocounty.ca.gov", "baxterstatepark.org", "dec.ny.gov",                                     # links to rules on the place pages
     "trailsheaven.com", "windrockpark.com", "dwr.virginia.gov", "www.eregulations.com",      # links to trail systems and rules
     "www.29palms.marines.mil",                                                         # link to when Johnson Valley is closed for training
     "gis.rcgov.org",                                                                   # only named as not used (south_dakota.py)
