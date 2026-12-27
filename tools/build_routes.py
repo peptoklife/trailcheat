@@ -100,7 +100,8 @@ SAC = {"hiking": 1, "mountain_hiking": 2, "demanding_mountain_hiking": 3, "alpin
 
 
 CLIMB = re.compile(r"ferrata|klettersteig", re.I)
-APPROACH = re.compile(r"acc[e\u00e8\u00e9]s|accesso|avvicinamento|approche|retour|chemin|sentiero|zugang|zustieg|abstieg|ausstieg|einstieg|\bzur?\b", re.I)
+APPROACH = re.compile(r"(acc[e\u00e8\u00e9]s|accesso|avvicinamento|approche|retour|chemin|sentiero|zugang|zustieg|abstieg|ausstieg|einstieg|\bzur?\b).*(ferrata|klettersteig)"
+                      r"|klettersteig.*(zugang|zustieg|abstieg|ausstieg|einstieg)", re.I)
 
 
 def climbs(t):
@@ -109,10 +110,12 @@ def climbs(t):
     if t.get("highway") not in ("path", "footway", "steps", "track", "bridleway"):
         return 0
     name, scale = t.get("name", ""), t.get("via_ferrata_scale", "").strip()
+    if CLIMB.search(name) and not APPROACH.search(name):
+        return 1
     if scale:
         n = re.match(r"\d+", scale)
         return 1 if not n or int(n[0]) >= 1 else 0.5              # "3+" is 3, "K2" cannot be read: a climb
-    return 1 if t["highway"] != "track" and CLIMB.search(name) and not APPROACH.search(name) else 0
+    return 0
 
 
 def tidy(t):

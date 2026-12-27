@@ -22,7 +22,7 @@ import forest_orders
 
 GROUPS = (("national", "Whole country"), ("imagery", "Photos, topo maps and heights"), ("OR", "Oregon"), ("WA", "Washington"), ("ID", "Idaho"),
           ("MT", "Montana"), ("WY", "Wyoming"), ("NV", "Nevada"), ("UT", "Utah"), ("CO", "Colorado"), ("CA", "California"), ("AZ", "Arizona"),
-          ("NM", "New Mexico"), ("SD", "South Dakota"), ("NH", "New Hampshire"), ("VT", "Vermont"), ("ME", "Maine"), ("MA", "Massachusetts"), ("NY", "New York"),
+          ("NM", "New Mexico"), ("SD", "South Dakota"), ("NH", "New Hampshire"), ("VT", "Vermont"), ("ME", "Maine"), ("MA", "Massachusetts"), ("NY", "New York"), ("MI", "Michigan"), ("MN", "Minnesota"), ("WI", "Wisconsin"),
           ("PA", "Pennsylvania"), ("OH", "Ohio"), ("MD", "Maryland"), ("WV", "West Virginia"), ("VA", "Virginia"), ("KY", "Kentucky"), ("TN", "Tennessee"), ("NC", "North Carolina"), ("AR", "Arkansas"), ("OK", "Oklahoma"), ("TX", "Texas"), ("CH", "Switzerland"), ("ski", "3D ski maps"), ("software", "Software, lettering and drawings"))
 STATES = {k for k, _ in GROUPS if len(k) == 2}
 LIVE = "Live: it loads from their server when you look"
@@ -238,6 +238,12 @@ S("virginia-forestry", "VA", "Virginia Department of Forestry: state forests", i
   ("services1.arcgis.com/zdPnl7ASQIo6PX54",), "Lines simplified slightly.", needs="tools/virginia.py")
 S("new-york-land", "NY", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview", "Who manages the land in New York, and the state’s wilderness areas, as recorded in 2021. New York’s own trail, land and hunting layers may not be passed on, so they are not here.", "Public domain.",
   "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 27, 2026", ("services.arcgis.com/v01gqwM5QqNysAAi/Fee_Managers_PADUS",), "Lines simplified slightly.", needs="tools/new_york.py")
+S("michigan-land", "MI", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview", "Who manages the land in Michigan. State land as recorded between 2007 and 2016. The state’s own ORV trail, land and hunting layers ask their user for a promise to cover the State’s costs, so they are not here.", "Public domain.",
+  "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 27, 2026", ("services.arcgis.com/v01gqwM5QqNysAAi/Fee_Managers_PADUS",), "Lines simplified slightly.", needs="tools/michigan.py")
+S("minnesota-land", "MN", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview", "Who manages the land in Minnesota. State land as recorded in 2015, without the counties’ tax-forfeited land. Using the state’s own trail, land and hunting layers means accepting a contract, so they are not here.", "Public domain.",
+  "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 27, 2026", ("services.arcgis.com/v01gqwM5QqNysAAi/Fee_Managers_PADUS",), "Lines simplified slightly.", needs="tools/minnesota.py")
+S("wisconsin-land", "WI", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview", "Who manages the land in Wisconsin. State land as recorded in 2022, county forests between 2007 and 2016. Using the state’s own trail, land and hunting layers means accepting a contract, so they are not here.", "Public domain.",
+  "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 27, 2026", ("services.arcgis.com/v01gqwM5QqNysAAi/Fee_Managers_PADUS",), "Lines simplified slightly.", needs="tools/wisconsin.py")
 S("maine-land", "ME", "Maine Conserved Lands: Department of Agriculture, Conservation and Forestry", item("ad59f27a21f24f19bb005868a04b65a3"), "Who manages the public land in Maine.",
   "Not legal boundaries and not a survey. “Access to these lands is not implied.”", item("ad59f27a21f24f19bb005868a04b65a3"), "Maine Department of Agriculture, Conservation and Forestry", "December 27, 2026", ("services1.arcgis.com/RbMX0mRVOFNTdLzd",), "Easements and private conservation land left out. " + THINNED, needs="tools/maine.py")
 S("maine-hunting", "ME", "Maine Department of Inland Fisheries and Wildlife: wildlife management districts", item("23d48d9e32294c8d9bf86d52a877b2f2"), "Hunting districts in Maine. The written descriptions and the law book decide.",
@@ -290,6 +296,9 @@ S("texas-parks", "TX", "Texas Parks and Wildlife Department: state parks and wil
   "General information, not a survey, no warranty, and “not intended to be used for profit”. This site is free and has no ads.", "https://services1.arcgis.com/1mtXwieMId59thmg/arcgis/rest/services/Texas_State_Parks_Boundaries/FeatureServer", "Texas Parks and Wildlife Department", "December 27, 2026",
   ("services1.arcgis.com/1mtXwieMId59thmg",), "Chinati Mountains, which is not open yet, is left out. Lines simplified slightly.", "conditions", "tools/texas.py")
 
+S("hike-rules", "national", "Permits, timed entry and closures of well-known hikes", "/map", "For about 55 hikes: what the official page asks for, in this site's own words, with a link to that page and the day it was read.",
+  "Facts only, no text or picture is copied. Each popup links to its own page: national parks, BLM, Recreation.gov, state parks, cities, the Havasupai Tribe and others.", None, "The office named in each popup", "December 27, 2026", (), "Rules change: the official page decides.", "not stated")
+
 # ---------- ski maps ----------
 S("ski-openstreetmap", "ski", "OpenStreetMap: runs, lifts and places", "https://www.openstreetmap.org/copyright", "Every run and lift line, most names, lift towers, food, restrooms and patrol spots.",
   "Open Database License (ODbL) 1.0. The run and lift files of the ski maps stay under it.", "https://opendatacommons.org/licenses/odbl/1-0/", "© OpenStreetMap contributors", "December 25 and 26, 2026",
@@ -298,6 +307,8 @@ S("ski-areas", "ski", "The ski areas' own public pages", "/places", "Names and r
   "Facts only: no trail map, picture or text is copied. The names belong to the ski areas, which have not made, checked or approved these maps.", None, "The ski area named on each map", "December 25 and 26, 2026", (), mark="not stated")
 S("ski-photo", "ski", "USGS and USDA NAIP: photo and heights", "https://www.usgs.gov/programs/national-geospatial-program/national-map", "The mountain itself: aerial photo and elevations.", "Public domain.",
   "https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map", "USGS, USDA NAIP", "December 25 and 26, 2026")
+S("ski-backcountry", "ski", "Utah Department of Transportation: closure areas for avalanche work", "https://cottonwoodcanyons.udot.utah.gov/avalanche-information", "The closure areas on the Wasatch backcountry map, as UDOT publishes them for download. UDOT announces the closures; the map does not know them.",
+  "No terms are stated with the file.", None, "UDOT", "December 27, 2026", ("cottonwoodcanyons.udot.utah.gov",), "Outlines simplified slightly. The same map draws ski area boundaries of the Utah Geospatial Resource Center (CC BY 4.0), wilderness and winter trails of the Forest Service, and private land of the Utah Trust Lands Administration.", "not stated")
 S("trees", "ski", "High Resolution Canopy Height Maps by WRI and Meta", "https://registry.opendata.aws/dataforgood-fb-forests/", "Where the trees stand and how tall they are.", "Creative Commons Attribution 4.0 (CC BY 4.0).",
   "https://creativecommons.org/licenses/by/4.0/", "High Resolution Canopy Height Maps by WRI and Meta was accessed in December 2026 from https://registry.opendata.aws/dataforgood-fb-forests", "December 25 and 26, 2026", (), "Simplified for drawing.", "conditions")
 
@@ -317,6 +328,7 @@ NOT_SOURCES = {
     "maps.apple.com", "www.google.com",                                                # "Directions", only on a tap
     "www.nps.gov", "tpwd.texas.gov", "hotspringsoffroadpark.com", "www.fws.gov", "www.agfc.com", "www.wildlifedepartment.com", "www.travelok.com", "drivetexas.org",         # links to rules and hiking information of parks and refuges
     "www.oregon.gov", "www.eldoradocounty.ca.gov", "baxterstatepark.org", "dec.ny.gov",                                     # links to rules on the place pages
+    "www.michigan.gov", "dnr.wisconsin.gov", "www.dnr.state.mn.us", "superiorhiking.org", "www.co.jackson.wi.us",      # links to the states', county's and club's own trail pages
     "trailsheaven.com", "windrockpark.com", "dwr.virginia.gov", "www.eregulations.com",      # links to trail systems and rules
     "www.29palms.marines.mil",                                                         # link to when Johnson Valley is closed for training
     "gis.rcgov.org",                                                                   # only named as not used (south_dakota.py)

@@ -201,6 +201,10 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Maine and New York (27 Dec 2026): five squares only, around Acadia (`acadia`, `isleauhaut`), Baxter State Park (`baxter`) and the Adirondack High Peaks (`highpeaks`, `saranac`). Sources, terms and what was left out:
   top of `tools/maine.py` and `tools/new_york.py`, both called through `areas.east()`.
   - New York's agencies do not let their trail, land and hunting layers be passed on, so its land and its state wilderness come from PAD-US (as of 2021), and there are no hunting units and no parcels. data.ny.gov and State Parks'
+- Minnesota, Wisconsin, Michigan (27 Dec 2026): 15 squares (Boundary Waters and the whole Superior Hiking Trail; Black River Falls; Pictured Rocks). Land is PAD-US through `tools/padus.py`, one tool for states whose own layers bind their user.
+  - Nothing is taken from the three state DNRs' own services: using Minnesota's and Wisconsin's data counts as accepting their terms, and Michigan's asks for a promise to pay the State's costs. Only the owner can accept those. The pages say what is missing.
+  - USGS's trail list (public domain) carries dated copies of the states' trail records: `state_motor()` in `tools/fetch_trails.py` reads the machines from them. Always "for information", with the date, never listed open; the popup links to the state's own maps (`DNR` in `js/map.js`).
+  - `fetch_lakes.py` cuts a lake that reaches far past the square (Lake Superior) at the square's edge.
     layers bind whoever uses them to a contract: the owner decides, not a tool. `new_york.wilderness()` puts the state's wilderness in the wilderness layer, because bicycles are not allowed there (6 NYCRR 196.7).
   - Trails are USGS's and OpenStreetMap's in both states; no snowmobile or ATV trails were found that may be used. `LAND_RULES` in `js/map.js` says the rules of Baxter and Acadia on every tap there: read the parks' pages again each spring.
   - The Maine and New York corners of the New Hampshire and Vermont squares get these records when those squares are fetched again.
@@ -308,6 +312,11 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - The bucket needs the CORS rule in `tools/storage-cors.json`, a cache rule (JSON is not cached by default) and a rule that always sets `Access-Control-Allow-Origin: *`, or an answer cached without it would block the site.
 - First view of a 3D ski map, also the home button (27 Dec 2026, after a ridge hid Snowbird's base): from below the mountain at 58 degrees; if ground hides a lift's end, or it is off the picture
   or under a button, less tilt and other directions are tried on the device (`HOME_3D` in `tools/import_ski.py`). Test every new ski map at a phone, a tablet and a desktop size with `tools/check_ski_view.js`: nothing may be hidden.
+- Backcountry map (`tools/import_backcountry.py`, 27 Dec 2026, asked for by the owner): `ski/wasatch-backcountry`, slope angle between Snowbird, Alta, Solitude and Brighton. The one map where a mistake can kill. It is not a ski area: it is
+  in `BACKCOUNTRY` in `js/map.js`, not in `SKI`, and `import_ski.published()` leaves it out (`pages()` has both). It has its own code in its own folder and never gets runs, chairs, stations, a snow station, "Open today" or a patrol phone.
+  Keep: the red avalanche line; the danger sheet first at every visit; no copied or guessed forecast ("No signal: forecast not known"); no line that looks like a route we recommend; no "safe", "easy" or "open" as our own word (the tool stops on them);
+  the words that the height grid smooths small cliffs and rolls. A missing slope picture looks like gentle ground, so the tool stops when one is missing. Its rules (Alta, Snowbird, Solitude, Brighton, UDOT) carry a date: read them again each autumn.
+  Summit heights are the highest ground in USGS 3DEP and must be the same on the Snowbird, Alta and backcountry maps (`PEAKS` in `import_ski.py`).
 - Lift towers on the 3D ski maps (25 Dec 2026, asked for by the owner): `tools/import_ski.py` gives each lift its real towers from the resort's OpenStreetMap file (`towers` in `data/lifts.geojson`; nodes marked
   `aerialway=pylon`), and `tools/ski_cable.js` hangs the cable from them and draws the posts. Their places are real, their heights are not mapped: a usual height is drawn. A lift with no mapped towers gets the older guess and no posts.
   After a change to `ski_cable.js`: `python3 tools/import_ski.py --towers` (refreshes every ski page and its worker's version).
@@ -452,6 +461,12 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
     Never "no fires", only "No fires in this source for this view". Use the point's geometry, not `InitialLatitude`: that one can be hundreds of miles off. Prescribed burns and fires declared out are left out; fully contained ones stay and say so.
     Terms (read 26 Dec 2026): no warranty, not a legal document, no limit on use stated. Not saved for offline, not in the standing view, not on the sheets.
   - `js/snow.js`: hourly depth and temperature at the USDA SNOTEL station at a ski area (`snotel` and `zone` in `SKI`, and `SNOTEL` in `tools/import_ski.py`). Shown on the ski card and the 3D ski page. Bogus Basin publishes no feed: open lifts and runs are a link to its own page.
+
+- Hikes with a permit, timed entry, a season or a closure (27 Dec 2026, asked for by the owner): `layers/permits.json`, written by hand, and `js/permits.js`. Asked for only when a trail is tapped,
+  saved or planned, or Search is used. Shown at the top of the popup and on Search's pin, and said in the GPX and KML files and under a planned trip. `aka` holds names people search for ("Half Dome cables").
+  Every rule is read on its official page first, put in our own words, and carries the link and the day (`read`); a page that refuses scripts (fs.usda.gov) is left out. Never "you may go", never "no permit needed";
+  a list that did not load says so. A new host goes in `HOSTS` in `js/permits.js`. After a change: `tools/check_permits.py`, then `tools/build_sizes.py`. Over 120 days old the popup says it may be out of date:
+  read the pages again before that, first those with "on the day this was read" and the dates of 2026. Havasupai is tribal land: draw nothing new there.
 
 ## Warnings the site must always show
 - MVUM records with dates missing (27 Dec 2026; `stricter()` in `js/map.js`, the same rule in `js/plan-worker.js`: keep them in step). About 500 records in 50 areas say "Seasonal" and give no season: drawn dashed,
