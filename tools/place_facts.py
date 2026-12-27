@@ -292,7 +292,7 @@ def kind_of(rule):
     """The class of a Forest Service motor trail, in short words."""
     r = rule or ""
     return ("motorcycles only" if "motorcycles" in r else "vehicles 50 inches wide or less" if '50"' in r else
-            "all vehicles" if "all vehicles" in r.lower() else "special rules" if "Special" in r else "class not given")
+            "all vehicles" if "all vehicles" in r.lower() else "vehicles 62 inches wide or less" if "62 inches" in r else "special rules" if "Special" in r else "class not given")
 
 
 def write(facts):
