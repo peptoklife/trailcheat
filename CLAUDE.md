@@ -135,7 +135,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - An empty or uneven answer can be right (no hunting in Yellowstone, no forest near Recluse, a shape half a metre outside the box): the tools check the server's own count before they accept it.
 - South Dakota (26 Dec 2026): the first 8 squares, the Black Hills and the Badlands. Sources, terms and what was left out: top of `tools/south_dakota.py`.
   - The Black Hills National Forest's "Special Designation" trails (MVUM symbols 11 and 12) are for vehicles 62 inches wide or less: `fetch_mvum.py` writes that into `rule`, the trip roads carry the symbol as `11/62` and `12/62`.
-    "What are you driving?" shows them green for UTVs with the limit in words. The Wyoming squares beside it were fetched before this: fetch their MVUM again.
+    "What are you driving?" shows them green for UTVs with the limit in words. The forest's own page says so (quoted in `fetch_mvum.rule()`), only for this forest. `park` ("blackhills", "blackhillsroad", "blackhillswy", "blackhillsboth") gives the popup the permit for that side of the state line.
   - Tribal land there is the whole outline of a reservation, private lots included: the name says so. No parcels, no hunting units, few snowmobile trails: the state keeps those to its own maps.
   - `edgemont` (Angostura, the southern Buffalo Gap) waits for Nebraska: 44 percent of its box is there.
 - New Hampshire and Vermont (26 Dec 2026): 13 squares, five of them with land of both. Sources, terms and what was left out: top of `tools/new_hampshire.py` and `tools/vermont.py`.

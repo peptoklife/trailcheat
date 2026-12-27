@@ -191,7 +191,8 @@ def main():
             f["properties"]["motor"] = True
             if share(f["geometry"]["coordinates"], park_cell) > 0.6:
                 f["properties"]["park"] = next(iter(park_cell.values()))
-            if share(f["geometry"]["coordinates"], by_cell) > 0.6:
+                f["properties"]["by"] = next(by_cell[k] for k in park_cell if k in by_cell)      # so it is never taken for BLM's, nor for listed open
+            if not f["properties"].get("by") and share(f["geometry"]["coordinates"], by_cell) > 0.6:
                 who = [by_cell[a + i, b + j] for a, b in cells(f["geometry"]["coordinates"]) for i in (-1, 0, 1) for j in (-1, 0, 1) if (a + i, b + j) in by_cell]
                 f["properties"]["by"] = max(set(who), key=who.count)          # New Hampshire's and Vermont's lists meet in some squares
             uses = [motor_cell[k] for k in cells(f["geometry"]["coordinates"]) if isinstance(motor_cell.get(k), str)]

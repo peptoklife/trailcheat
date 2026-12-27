@@ -129,7 +129,8 @@ def land(out, seen):
             continue
         take(f, 3, "Local government land", name.title() if name.isupper() else name)
     if not found:
-        raise SystemExit("no public land of Maryland at all in this area: ask again")
+        print("Maryland: no public land in this area (the services' own counts say so too)")
+        return
     found.sort(key=lambda t: t[0][0])
     tree, cut = STRtree([p for _, p in found]), 0
     for i, ((_, kind, name), p) in enumerate(found):

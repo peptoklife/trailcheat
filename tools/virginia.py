@@ -116,7 +116,7 @@ def sort_of(a):
     if kind == "State land" and re.fullmatch("DWR Holding|VOF Holding", name):
         name = ""
     # The record says who may enter; a tap has to say so too. Military and tribal land have a warning of their own.
-    said = "closed to the public" if may.startswith("closed") and may != "closed-presumed" else \
+    said = "closed to the public" if may.startswith("closed") and may != "closed-presumed" else "probably closed to the public: ask first" if may == "closed-presumed" else \
         "ask before you visit" if re.match("by |open by request|restricted", may) else "open part of the year" if "season" in may else ""
     if said and kind not in ("Military land", "Tribal land"):
         name = f"{name or kind} ({said})"
@@ -143,7 +143,8 @@ def land(out, seen):
             p = Polygon(poly[0], poly[1:]).buffer(0)
             found += [(sort, q) for q in getattr(p, "geoms", [p]) if q.geom_type == "Polygon" and q.area > 1e-8]
     if not found:
-        raise SystemExit("no public land of Virginia at all in this area: ask again")
+        print("Virginia: no public land in this area (the service's own count says so too)")
+        return
     found.sort(key=lambda t: t[0][0])
     tree, cut = STRtree([p for _, p in found]), 0
     for i, ((_, kind, name), p) in enumerate(found):
@@ -224,7 +225,7 @@ def lots(have, on_public, added):
                       "geometry": {"type": "Polygon", "coordinates": rings}}
     print(f"virginia: {count} parcels of about {PARCEL_ACRES} acres or more in the area")
     if not count:
-        raise SystemExit("Virginia's parcel service sent nothing: ask again")
+        print("virginia: the service counts none here")
 
 
 # ---- Hunting

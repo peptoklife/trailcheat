@@ -158,7 +158,8 @@ def land(out, seen):
     for f in montana.everything(PADUS, "Unit_Nm,GIS_Acres", "State_Nm='PA' AND Mang_Name='DOD' AND GIS_Acres>=100", 20, **thin):
         take(f, (4, "Military land", words(f["attributes"]["Unit_Nm"]).replace("Distrib Depot Susq", "Distribution Depot Susquehanna")))
     if not found:
-        raise SystemExit("no public land of Pennsylvania at all in this area: ask again")
+        print("Pennsylvania: no public land in this area (the services' own counts say so too)")
+        return
     found.sort(key=lambda t: t[0][0])                 # where two lists overlap, the lower rank wins: nothing is shaded twice
     tree, cut = STRtree([p for _, p in found]), 0
     for i, ((_, kind, name), p) in enumerate(found):

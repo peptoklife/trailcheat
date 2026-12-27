@@ -37,15 +37,24 @@ def rule(p):
     return text
 
 
+# Where Wyoming meets South Dakota, every 0.2 degree from 43 N up (US Census Bureau, TIGERweb)
+STATE_LINE = (-104.05303, -104.05378, -104.05464, -104.05491, -104.05528, -104.05469, -104.05472, -104.05565, -104.05584, -104.05621, -104.05757)
+
+
 def permit(p, layer, g):
     """Which permit words the popup shows (PARKS in js/map.js), for the Black Hills only: https://www.fs.usda.gov/r02/blackhills/recreation/ohv-information,
     read 26 Dec 2026. Every motorized trail, and the roads open to all vehicles (an unlicensed one needs it there); the rule changes at the state line."""
     if p.get("forestname") != "Black Hills National Forest" or (layer == 1 and str(p.get("symbol")) not in ("1", "2")):
         return {}
-    xs = [q[0] for line in (g["coordinates"] if g["type"] == "MultiLineString" else [g["coordinates"]]) for q in line]
-    if min(xs) < -104.058 and max(xs) > -104.052:         # it crosses the state line (which lies between these two)
+    def past(q):                                          # degrees east of the state line
+        k = min(max(int((q[1] - 43) / 0.2), 0), len(STATE_LINE) - 2)
+        a, b = STATE_LINE[k:k + 2]
+        return q[0] - a - (b - a) * ((q[1] - 43) / 0.2 - k)
+
+    west = [past(q) for line in (g["coordinates"] if g["type"] == "MultiLineString" else [g["coordinates"]]) for q in line]
+    if min(west) < -0.0004 and max(west) > 0.0004:        # it crosses
         return {"park": "blackhillsboth"}
-    return {"park": "blackhillswy" if sum(xs) / len(xs) < -104.055 else "blackhillsroad" if layer == 1 else "blackhills"}
+    return {"park": "blackhillswy" if sum(west) < 0 else "blackhillsroad" if layer == 1 else "blackhills"}
 
 
 def main():

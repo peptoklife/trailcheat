@@ -113,7 +113,7 @@ function judge(row, rec, flag, kind, d) {          // null: leave it out. Else w
     } else {
       listed = kind === 'utv' ? WIDTH50.indexOf(rec[2]) < 0 && openOn(rec[5], d) : openOn(rec[{ car: 3, motorcycle: 4, atv: 5 }[kind]], d);
       shut = !listed;
-      if (listed && sure && kind === 'utv' && /\/62$/.test(rec[2])) say |= F.narrow | F.permit;      // Black Hills: 62 inches wide or less, and a permit
+      if (listed && sure && /\/62$/.test(rec[2])) say |= F.permit | (kind === 'utv' ? F.narrow : 0);      // Black Hills: 62 inches wide or less, and a permit
     }
     if (shut && sure) return null;
     if (shut) say |= F.near;

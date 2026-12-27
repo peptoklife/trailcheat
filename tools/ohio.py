@@ -195,7 +195,7 @@ def access(add):
                                 "Status='Active' AND Facility_Type IN ('Boat Launch','Dock and Launch','Paddling Access','Stream Access')", 200, geometryPrecision=6):
         a, g = f["attributes"], f.get("geometry") or {}
         ramp = a["Facility_Type"] in ("Boat Launch", "Dock and Launch")
-        if "x" not in g or a["AdminType"] == "Club" or ramp and a["Public_"] != "Yes" or re.search("non-?public|private|proposed", a["Comments"] or "", re.I):
+        if "x" not in g or a["AdminType"] == "Club" or a["Public_"] == "No" or ramp and a["Public_"] != "Yes" or re.search("non-?public|private|proposed", a["Comments"] or "", re.I):
             continue
         water, power = words(a["Waterbody"]), words(a["Horsepower"]).rstrip("*").strip()
         boat = ("Hand launch only" if a["HandLaunchOnly"] == "Yes" else "Boat ramp") if ramp else "For canoes and kayaks"
