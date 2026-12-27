@@ -661,7 +661,7 @@
   async function packText(url) {
     var controller = new AbortController();
     var timer = setTimeout(function () { controller.abort(); }, 8000);
-    var late = new Promise(function (_, no) { controller.signal.addEventListener('abort', function () { no(new Error('Slow pack')); }); });
+    var late = new Promise(function (_, no) { controller.signal.addEventListener('abort', function () { if (early) start.stop(); no(new Error('Slow pack')); }); });
     late.catch(function () {});
     var start = window.mapStart, early = start && start.url === url ? start.roads : null;     // js/map-start.js may have asked already
     if (early) start.roads = null;
