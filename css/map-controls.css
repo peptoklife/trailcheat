@@ -822,6 +822,8 @@
 }
 #tool-units span { font-weight: 600; }
 
+.layer .layer-failed.layer-loading { color: #103c32; }
+
 #road-status {
   align-self: flex-start;
   margin: 0;

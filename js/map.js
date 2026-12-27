@@ -464,23 +464,42 @@
   function roadStatus() {
     var line = $('road-status');
     if (!line) return;
-    var states = seen.map(function (a) { return got[a.id + '/roads_added']; });
-    var failure = wanted.roads_added && states.indexOf('failed') >= 0;
-    var pending = wanted.roads_added && states.indexOf('asked') >= 0;
-    if (failure || !pending) {
+    var loading = [], missing = [];
+    GROUPS.forEach(function (g) {
+      var names = SOURCES[g.id].filter(function (name) { return wanted[name]; });
+      if (!SOURCES[g.id].length) return;
+      var pending = names.some(function (name) {
+        return seen.some(function (a) { return got[a.id + '/' + name] === 'asked'; });
+      });
+      var failure = names.length && failed[g.id];
+      if (pending) loading.push(g.id);
+      if (failure) missing.push(g.id);
+      var status = $('failed-' + g.id);
+      if (!status) return;
+      status.hidden = !pending && !failure;
+      status.classList.toggle('layer-loading', !failure);
+      var message = failure ? 'Did not load. Switch off and on to try again.' : 'Loading…';
+      if (status.textContent !== message) status.textContent = message;
+    });
+    var roads = loading.indexOf('roads') >= 0, trails = loading.indexOf('trails') >= 0;
+    var message = '';
+    if (areasLost) message = 'Map layers failed to load. Check your signal.';
+    else if (missing.length) message = 'Some layers failed to load. Check Layers.';
+    else if (roads && trails) message = 'Loading roads and trails…';
+    else if (trails) message = 'Loading trails…';
+    else if (roads) message = 'Loading roads…';
+    else if (loading.length || (!AREAS && (!ready || areasAsked))) message = 'Loading map layers…';
+    if (!message || missing.length || areasLost) {
       clearTimeout(roadTimer);
       roadTimer = null;
-      line.hidden = !failure;
-      if (failure && line.textContent !== 'Some roads failed to load. Check Layers.') {
-        line.textContent = 'Some roads failed to load. Check Layers.';
-      }
-    } else if (!roadTimer) {
-      line.hidden = true;
+      line.hidden = !message;
+    } else if (line.hidden && !roadTimer) {
       roadTimer = setTimeout(function () {
-        line.textContent = 'Loading roads…';
         line.hidden = false;
+        roadTimer = null;
       }, 450);
     }
+    if (message && line.textContent !== message) line.textContent = message;
   }
   function tellDetails() {
     roadStatus();
@@ -615,6 +634,8 @@
   function loadAreas() {
     if (areasAsked) return;
     areasAsked = true;
+    areasLost = false;
+    roadStatus();
     fresh('layers/areas.json').then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (d) {
         AREAS = d;
@@ -641,7 +662,9 @@
       })
       .catch(function () {
         areasAsked = false;
-        if (note) { areasLost = true; tellDetails(); return; }
+        areasLost = true;
+        tellDetails();
+        if (note) return;
         showToast('The map layers did not load. Check your signal and reload the page.', true);
       });
   }
@@ -1076,10 +1099,11 @@
     // A layer that is switched off stops loading for new areas; 'land' stays, because it answers taps.
     SOURCES[id].forEach(function (n) { if (on || n === 'land') wanted[n] = true; else delete wanted[n]; });
     if (on) fill();
-    else if (id === 'roads') roadStatus();
+    else roadStatus();
   }
 
   var ready = false;   // true once the style is in; switches used before that are applied then
+  roadStatus();
   map.once('style.load', function () {
     // style.load, not load: slow map pictures must not hold up the layers or switches.
     ready = true;
@@ -2130,6 +2154,7 @@
     bad.id = 'failed-' + g.id;
     bad.className = 'layer-note layer-failed';
     bad.textContent = 'Did not load. Switch off and on to try again.';
+    bad.setAttribute('role', 'status');
     bad.hidden = true;
     sec.appendChild(bad);
     if (g.note) {
