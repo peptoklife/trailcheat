@@ -2753,8 +2753,9 @@
     window.BCM.permits.load().then(function (all) {
       hikeNames = {};
       all.forEach(function (h) {
+        if (h.ride) return;                  // riding places are in famous.json (data/riding_places.json): found without this list too
         (h.aka || []).forEach(function (a) {
-          var row = [a[0], (h.ride ? 'Riding place' : 'Hike') + ': read its rules first', a[1], a[2]];
+          var row = [a[0], 'Hike: read its rules first', a[1], a[2]];
           destinationWeight.set(row, 90);
           (hikeNames[h.area] = hikeNames[h.area] || []).push(row);
         });
@@ -3004,6 +3005,7 @@
           var score = close ? (name.length - run.length < 3 ? 0 : 1) : name === q ? 0 : name.indexOf(q) === 0 ? 1 : name.indexOf(words[0]) === 0 || name.indexOf(' ' + words[0]) >= 0 ? 2 : 3;
           var p = rows[i], rank = types[i].rank;
           if (rows !== featured && featured && featured.some(function (r) {   // a trail has one row; two valleys may share a name
+            if (r[0] === p[0] && /^Riding place/.test(r[1])) return Math.hypot((r[2] - (p.length > 4 ? (p[2] + p[4]) / 2 : p[2])) * k, r[3] - (p.length > 4 ? (p[3] + p[5]) / 2 : p[3])) < 0.12;      // the riding place, not one of its signs or ramps
             return r[0] === p[0] && r[1] === p[1] && (/trail|road/i.test(p[1]) && !/trailhead/i.test(p[1]) || Math.hypot((r[2] - p[2]) * k, r[3] - p[3]) < 0.01);
           })) continue;
           // Common trail names often omit the final word. Keep exact towns first for town lookups.
