@@ -44,7 +44,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   disclaimer). `map.html` + `js/map.js` + `css/site.css`: the map. `downloads.html`: the offline maps.
 - Pages by state and place (26 Dec 2026): `/places`, `/<state>`, `/<state>/<place>`, made by `~/.cache/trailcheat/venv/bin/python tools/build_state_pages.py` (`--check` tells if they are out of date).
   Never edit those `index.html` files by hand. The words are in `tools/state_pages_text.py` (`STATES`, `PLACES`; read its first lines before adding one), the extra styles in `css/places.css`.
-  - Run it after areas, ski maps or towns change, then `make_sitemap.py`. It names a state on the map that has no page yet; a new state needs its outline in `data/state_lines.geojson` (US Census) and an entry in `STATES`.
+  - Run it after areas, ski maps or towns change, then `make_sitemap.py`. It names a state on the map that has no page yet; a new state needs its outline in `data/state_lines.geojson` (US Census) and an entry in `STATES`. A state without places of its own (Arizona, New Mexico) shows no list of places.
+    An edit that keeps a file's size (one letter for another) is not counted again: take that square's line out of `data/place_facts.json` first.
   - Every number is counted from the layer files by `tools/place_facts.py` and kept in `data/place_facts.json`, so a stored area ("from") keeps its last count. A line counts once, in the square and state of its middle.
     It counts an area again when its file sizes in `layers/sizes.json` change: run `build_sizes.py` first, or `place_facts.py --all` (5 minutes) after an edit that keeps the size. Raise `RULES` when the way of counting changes.
   - A place smaller than its squares has a `box` (counted only inside) and `at` (where its button opens). Say what is not on our map: Sand Hollow, Little Sahara and Tillamook have no motor trail records at all, the Rubicon is there under a number.
@@ -122,7 +123,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   The Ochoco, Deschutes and Fremont-Winema forests publish motor routes; the Malheur and the Wallowa-Whitman do not.
 - Western Oregon (26 areas, from the Cascades to the ocean), 26 Dec 2026: 368 areas in all. `areas.TOWNS` holds the Oregon towns whose streets are left to the base map. No property lines there: no county service found that may be used.
 - California (26 Dec 2026): 40 squares, the Sierra from the Kern River north, then Chico, Red Bluff, Lassen, Mount Shasta, Redding, the Trinity Alps, Alturas, Stonyford, Ukiah, Covelo, Eureka and the row along the Oregon line; two are mostly or wholly in Nevada (`reno`, `carsoncity`). Sources and terms: top of `tools/california.py`.
-  Next: the deserts, Big Bear and the south coast; a few squares of the north are still open (Goose Lake, Clear Lake reservoir, Adin, Orick, Garberville, Clearlake). The compass curve holds down to 32 N; the map's limits (`AREA` in `js/map.js`) go to 35.1 N and must be widened for squares south of that; the south-east of the state also needs the `IDAHO` photo box carried south.
+  Next: the deserts, Big Bear and the south coast; a few squares of the north are still open (Goose Lake, Clear Lake reservoir, Adin, Orick, Garberville, Clearlake). The compass curve holds down to 31 N; the map's limits (`AREA` in `js/map.js`) go to 32.2 N; the south-east of the state also needs the `IDAHO` photo box carried south.
 - Utah and Wyoming (26 Dec 2026): 120 areas (309 in all with the ones below). Sources, terms and what was left out: top of `tools/utah.py`, `tools/wyoming.py` and `tools/blm_public.py`.
   - Wyoming has no parcels (no layer that may be reused was found). BLM lists routes for only part of Wyoming, mostly the Bighorn Basin: keep the warning.
   - Wyoming's hunting units may not be used closer than 1:100,000: they carry `far`, and `js/map.js` hides their lines and names from zoom 11.
@@ -135,6 +136,17 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - `build_layers.py` and `build_routes.py` keep an area's line in `layers/areas.json` when its folder is not on disk (a partial copy of the repository). To take an area off the site, take it out of `areas.py`.
   - Photo: NAIP 2024, 2 ft, in the box called `IDAHO` in `js/map.js`. No cell coverage yet: the FCC's files are not here.
   - An empty or uneven answer can be right (no hunting in Yellowstone, no forest near Recluse, a shape half a metre outside the box): the tools check the server's own count before they accept it.
+- Arizona and New Mexico (26 Dec 2026): the first 13 squares: `snowbowlaz`, `sedona`, `jerome`, `prescott`, `lakepleasant`, `mountlemmon`; `taos`, `santafenm`, `jemez`, `sandianm`, `cedropeak`, `ruidoso`, `alamogordo`.
+  Sources, terms and what was left out: top of `tools/arizona.py` and `tools/new_mexico.py` (both need shapely). 91 more squares are worked out in `workshop/state-prep/arizona` and `.../new-mexico` (`squares.json`, `notes.md`).
+  - Their `data/<id>/` and `layers/<id>/` are NOT in this repository: only in the storage (`from` in `layers/areas.json`) and on the owner's computer. `build_sizes.py` keeps the last sizes of a stored area that is not on this computer.
+  - OpenStreetMap: `~/.cache/trailcheat/southwest.osm.pbf` holds these two states (`tools/osm_local.py --make southwest arizona new-mexico`). A square that also touches another state needs that state in the same file.
+  - State Trust land needs a permit in both states. The names `Arizona state land, ...` and `New Mexico State Trust land ...` make the tap say so (`js/map.js`): keep those beginnings. BLM Arizona does not tell trust land from the little other state land.
+  - Tribal land carries the tribe's name (Bureau of Indian Affairs outlines, for reference only). A piece where two reservations meet has no name; the tap still says to ask the tribe.
+  - The MVUM service has almost no routes for the Tonto and Apache-Sitgreaves national forests: keep the warning. Name the Apache-Sitgreaves too when its squares are added.
+  - BLM New Mexico calls nearly every trail "motorized", the Continental Divide Trail too: only trails whose record names machines, or that belong to a riding area, are motor trails here.
+  - No hunting layer in Arizona: Game and Fish forbids copies without a written agreement. No property lines yet in either state: only Navajo County's may be used, and none of its land is in these squares.
+  - A snow trail is drawn only when the Forest Service's record opens it to snowmobiles: most there are ski trails.
+  - For the next squares the south edge of `AREA` in `js/map.js` (32.2) goes to 31.2 and its east edge to -102.9; the photo box and the compass curve already reach that far.
 - `data/` holds source GeoJSON (WGS84). `python3 tools/build_layers.py` writes the trimmed
   files the site loads from `layers/`. Edit `data/`, rerun the tool, commit both.
 - Visitors' phones must not query agency servers for vector layers. Fetch once, simplify,
@@ -216,7 +228,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   One map leads to everything (the owner's rule, 25 Dec 2026): the main map draws the runs on the resort's own map and the lifts (`ski_runs`, `ski_lifts`, group `ski`, on by default,
   written by the import tool, then `build_layers.py`), a badge shows from far out, and its popup opens the 3D map, whose header leads back (`map#go=<id>`). The place name in the map's
   header opens the list of places (`#area-open`), and `map#go=<area or resort id>` links straight to one. A new kind of map must be reachable this way too.
-  Each new resort goes in `SKI` in `js/map.js`. Thirty-two are in (26 Dec 2026), eighteen of the largest US ones among them; the pictures of Mt. Bachelor, Mammoth Mountain, Northstar, Whitefish, Snowbasin, Schweitzer, Vail, Steamboat, Snowmass, Keystone, Winter Park and Breckenridge are in the storage (`--store`), those of the others in this repository; only Bogus Basin and Brundage have a PDF. `state` there is the state of the base area, `acres` only a sourced number.
+  Each new resort goes in `SKI` in `js/map.js`. Thirty-eight are in (26 Dec 2026); the pictures of Mt. Bachelor, Mammoth Mountain, Northstar, Whitefish, Snowbasin, Schweitzer, Vail, Steamboat, Snowmass, Keystone, Winter Park, Breckenridge, Copper Mountain, Beaver Creek, Telluride, Loveland, Purgatory and Red Lodge are in the storage (`--store`), those of the others in this repository; only Bogus Basin and Brundage have a PDF. `state` there is the state of the base area, `acres` only a sourced number.
   A resort where the site has no map area yet still gets its page, badge, popup, place in the list and card: the card then says its runs are on the 3D map only (`BCM.skiDrawn`, worked out from `layers/areas.json`). When its area exists: `import_ski.py --lines <slug>`, then `build_layers.py` for that area (importing again would lose the buildings added by `ski_buildings.py`).
   About 65 more are finished in the ski project (2 GB): that much data should not go into this repository (import them with `--store`, see Storage). A snow station goes in `SNOTEL` only when it is near and about as high as the hill. Its worker (`ski/<slug>-sw.js`) reaches only its own page;
   like `sw.js`, never delete one that has been published. It needs the same MapLibre as the site (4.7.1). Each resort needs the owner's yes, and so does any PDF. The owner made the Bogus Basin PDF free (release `ski-v1`, never in the repository): import with `--pdf <its address>` or its buttons vanish. `.vercelignore` must keep the slash in `/data`: without it the ski data is not published.
@@ -237,6 +249,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Lift stations and missing buildings on the 3D ski maps (26 Dec 2026, asked for by the owner): `tools/ski_cable.js` draws a station at both ends of every lift, except where a mapped building already stands
   (`housed` in `data/lifts.geojson`, set by `import_ski.py --towers`). Place and direction are real, the shape is a usual one for that kind of lift. `tools/ski_buildings.py <slug>` adds buildings OpenStreetMap lacks from
   USA Structures (CC BY 4.0, keep the credit on the page): run it with `--look` first and check every new outline on the photo. `NEAR` and `TOWN` there leave out a big town's houses far from the runs. The checks for every ski mountain are in the skill `ski-map`.
+- Arrows on the 3D ski maps (26 Dec 2026, the owner's find: one pointed uphill at Chipmunk Hill): `ARROW_LINES` in `tools/import_ski.py` gives each its own short line that never touches the edge of a map tile. MapLibre 4.7.1 takes
+  the ground's height as 0 on an edge and past it, and turned the arrow straight up. Never go back to `symbol-placement: line` for arrows in 3D. The main map's arrows lie on the ground and do not have the fault.
 - A tap on a ski run (26 Dec 2026, asked for by the owner): a bubble with how steep it is and its slope, on the 3D ski maps (`BUBBLE` and `FACTS` in `tools/import_ski.py`); "More about this run" opens the run's own page. On the main map
   the popup has a "Steepness" line (`avg` and `steep` in `ski_runs`, written by `slopes()` on every import and by `--towers`). Never let the page take the place of the bubble again.
 - Weather radar (`js/radar.js`, 25 Dec 2026, asked for by the owner): layer `radar`, off until switched on, also under Tools. National Weather Service pictures (`radar_base_reflectivity_time`), the last
@@ -251,7 +265,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Lifts are plain red lines of one width with "Lift:" names and, along the line, a chair with as many riders on it as it carries (never run-style arrows, the owner's ask; the 3D ski map gets the same from `tools/import_ski.py`, where `tools/ski_cable.js` hangs them in the air as straight cables); runs have downhill arrows (checked against elevations; none under 20 ft of drop). The choice is not stored.
 - Compass (`js/compass.js`, 25 Dec 2026): one button. In 3D a tap turns north up and a double tap looks straight down (again: tilts back),
   as the owner asked. On the flat map, touch devices only, a tap shows the way the device faces (iPhones ask permission first). North is always up on the flat map: it never turns with the phone. An arrow on the location dot shows the way the visitor faces. Readings are
-  corrected from magnetic to true north on the device, from a curve fitted to NOAA's World Magnetic Model 2025 (32 to 50 N, 125 to 103.5 W, within 0.08 degree);
+  corrected from magnetic to true north on the device, from a curve fitted to NOAA's World Magnetic Model 2025 (32 to 50 N, 125 to 103.5 W, within 0.08 degree; checked to hold as well to 31 N and 102 W);
   fit it again if the site grows past that box or when the 2030 model is out.
 - Saving an area for offline (`js/offline.js`, `sw.js`, 25 Dec 2026): Tools, "Save this area for offline", 3, 6 or 12 miles square, on the device only.
   Saved: USGS topo and imagery to zoom 16, 3D heights, wider views out to 50 miles (`REACH`, so the standing view has its far hills), the areas' layer files and the site's own files. Not saved: OSIP (its service states no
@@ -293,7 +307,12 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
     `B.edge()` in `js/map.js` tells when it runs into an area that is not loaded, and the visitor and the file are told.
   - Each piece with another record is its own track, with its dates, limits, source and "not the legal authority" in the description. Closed on the day, or not for the machine picked, goes in the NAME: many units show nothing else.
     Closed roads, MVUM routes that list no vehicle, and unnamed roads on private ground are refused. The words follow `describe()` in `js/map.js` and the filter in `js/ride.js` (`B.closedNote`): change them together.
-  - The layer files do not keep which source drew a road or trail, so those files always carry the OpenStreetMap credit and ODbL line; MVUM files do not. `COPIED` is the month the records were fetched: change it with the layers.
+  - Who drew a line and when it was copied (26 Dec 2026): `build_layers.py` keeps `src`, a short code, on every line of `roads_added` and `trails` (`SRC_CODE` there, the words in `WHO` in `js/map.js`: keep in step; an unknown
+    source stops the build). The fetch tools write the day to `data/<area>/fetched.json` (`areas.fetched()`), and `areas.json` carries it as `got` and `osm`. The popup says "Line from", saved files say "Source"; the ODbL credit goes only on lines that need it.
+    Only Granite is built this way so far: an area without `src` or a day gets the older words ("this map does not keep which of them drew this line", `COPIED`). It adds about 2 percent to a file, 0.1 to 0.4 percent as sent.
+    A line's vehicles and limits can come from another source than the line (BLM's limit on a USGS line): the file names both. A name put on an agency's line from OpenStreetMap must be marked `nameby: "O"`, or the credit is missing.
+- Trail packs (`tools/build_pack.py`, 26 Dec 2026): one GPX and one KML of the motor routes BLM and the Forest Service list as open around a place (`PACKS`; Moab is the first), under 4 MB and 1,000 tracks, limits and dates in each name.
+  Written to `~/.cache/trailcheat/packs`, never into the site: publishing or linking one is the owner's decision. It stops when the state's module does not lay BLM's travel plans over BLM's national list (`decided()`), because that list still shows closed routes as open.
   - Tracks only, never routes (Garmin cuts a route to 200 points), 10,000 points a track at most (`MOST`), no tags outside the schema (CalTopo may refuse them), a note over 4 MB (onX). Do not promise Polaris Ride Command: its makers do not say it takes other files.
   - Shown files (`js/tools.js`): GPX or KML up to 20 MB, lines and points only. Links and pictures in a KML are never opened; a file with a DOCTYPE and a KMZ are refused.
 - Plan a trip (`js/plan.js`, `js/plan-worker.js`, `tools/build_routes.py` -> `layers/<id>/routes.json`, 25 Dec 2026, the owner's ask): start, end and points between, one route along
@@ -383,6 +402,13 @@ from town (property lines less).
      offline sheets, Silver City north to Lost Trail Pass.
 6. Roads: fitting to the photo (9 x 9 miles around town, 24 Dec 2026) moves lines onto the road but does not join
    the cut-off groups; those come from two agencies drawing one junction apart and need a junction rule.
+
+## Sources, terms and credits (26 Dec 2026, asked for by the owner)
+- `tools/sources.py` is the one list of sources: link, use, terms, credit, date of our copy, what we changed. `tools/build_sources.py` makes `/sources` from it; never edit that page by hand.
+- A new source or a fresh copy: read the terms on the source's own page, add or date its entry, run `build_sources.py`, then `build_sources.py --check` before every merge. It fails when a tool or script asks a host no entry
+  names, or when the map has an area in a state with no entry. An entry with `needs` appears once that tool is here (Idaho Parks, Arizona, New Mexico).
+- Oregon's hunting unit lines may not be altered without the agency's permission: `fetch_extra.py` takes them whole (`"whole": true`) and `build_layers.py` leaves them alone. Never thin, round or cut them.
+- The map's own credits start open; on phones they fold after 6 seconds or a touch (OpenStreetMap asks for at least 5). Its credit stays on the map, with its link.
 
 ## Data sources (checked 24 Dec 2026 unless noted)
 - Satellite: https://imagery.oregonexplorer.info/arcgis/rest/services/OSIP_2024/OSIP_2024_WM/ImageServer

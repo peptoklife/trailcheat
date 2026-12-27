@@ -10,10 +10,12 @@ import json
 import math
 import os
 import re
+import unicodedata
 
 import areas
 
 import roads
+import riding
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = areas.DATA
@@ -21,10 +23,10 @@ OUT = areas.LAYERS
 
 # file -> attributes to keep
 KEEP = {
-    "roads_added": ["kind", "id", "name", "note"],     # note: BLM's own words where it limits a route
+    "roads_added": ["kind", "id", "name", "note", "by", "src"],     # note: BLM's own words where it limits a route
     "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
     "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
-    "trails": ["name", "wilderness", "motor", "rating", "use", "note", "by"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
+    "trails": ["name", "wilderness", "motor", "rating", "use", "note", "by", "vehicle", "status", "src"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
     "wilderness": ["name"],
     "creeks": ["name"],
     "lakes": ["name"],
@@ -44,6 +46,39 @@ KEEP = {
     "tax_lots": ["private"],  # lines only: no lot numbers, never owner names
 }
 
+# "source" in data/ -> "src" in the layer file: who drew the line. The words are in js/map.js (WHO): keep the two in step.
+SRC_CODE = {"Forest Service": "F", "BLM": "B", "USGS": "U", "OpenStreetMap": "O", "by hand": "H", "Forest Service topo map": "T",
+            "Washington DNR": "WA", "Washington State": "WA", "Utah UGRC": "UT", "Colorado Parks and Wildlife": "CO",
+            "Arizona State Parks": "AZ", "New Mexico State Parks": "NM", "South Dakota Game, Fish and Parks": "SD",
+            "New Hampshire": "NH", "Vermont E911": "VT", "Oregon Department of Forestry": "OR", "El Dorado County": "ED",
+            "Utah UGRC / BLM": "UB", "OpenStreetMap / BLM Utah OHV area": "O"}
+
+
+def drawn_by(name, p):
+    """The code for one line. Granite's first files (24 Dec 2026) have no source in them, but the program that made them is known: its
+    numbered roads are the Forest Service's and the others USGS's; its trails were traced from the Forest Service's topographic maps,
+    with names from the Forest Service, USGS and OpenStreetMap."""
+    said = p.get("source") or p.get("by")          # riding.py gives only "by"
+    if not said and areas.AREA == "granite":
+        said = "Forest Service topo map" if name == "trails" else "Forest Service" if p.get("id") else "USGS"
+    if said not in SRC_CODE:
+        raise SystemExit(f"{name}: a line from {said!r}: give it a code in SRC_CODE, and its words in js/map.js")
+    return SRC_CODE[said]
+
+
+def copied():
+    """The days this area's lines were copied from their sources, for areas.json. got: one day, or one for each kind where they differ;
+    osm: the day of the OpenStreetMap copy (the oldest, where there are several). An area not fetched since 26 Dec 2026 has neither."""
+    path = os.path.join(SRC, "fetched.json")
+    if not os.path.exists(path):
+        return {}
+    with open(path) as f:
+        days = json.load(f)
+    got = {k: days[k]["day"] for k in ("roads", "trails", "mvum", "snow") if k in days}
+    osm = [days[k]["osm"] for k in ("roads", "trails", "names") if days.get(k, {}).get("osm")]
+    return {**({"got": got if len(set(got.values())) > 1 or len(got) < 4 else got["roads"]} if got else {}), **({"osm": min(osm)} if osm else {})}
+
+
 EXTRA = ("hunt_units", "hunt_areas", "burns", "mines", "snow_trails",     # from fetch_extra.py
          "ski_runs", "ski_lifts",                                   # from import_ski.py
          "gates", "springs", "plss", "plss_towns")                   # fetch_osm_extra.py, fetch_plss.py
@@ -54,10 +89,14 @@ def plain(v):
     if isinstance(v, str):              # "Keg Knoll <Null>", a stray backspace, "Shoulder < 4": an agency's own slips
         v = " ".join(re.sub(r"<null>|[<>\x00-\x1f\x7f-\x9f]", " ", v, flags=re.I).split()).translate(PLAIN)
         v = re.sub(r"\bOhv\b", "OHV", re.sub(r"(?<=[a-z])'S\b", "'s", v))         # "King'S Canyon", "Sand Pit Ohv Area": a capital too many or too few
+        v = re.sub(r"(Wilderness) \((AZ|NM)\)$", r"\1", v.replace("R\u00eco ", "R\u00edo "))      # "Granite Mountain Wilderness (AZ)"; an accent the wrong way round
+        # "Gosg\u0105": the font has no such letter, and one letter it lacks can cost a whole piece of map its names. Letter and mark apart: the letter is drawn
+        v = "".join(unicodedata.normalize("NFD", c) if "\u0100" <= c <= "\u024f" else c for c in v)
     return v
 
 
-PLAIN = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-", "\u2026": "...", "\u00a0": " "})
+PLAIN = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-", "\u2026": "...", "\u00a0": " ",
+                       "\u02bb": "'", "\u02bc": "'", "\u0141": "L", "\u0142": "l"})
 
 
 def seasonal(props):
@@ -364,7 +403,7 @@ def main():
         if name == "roads_added":     # cleaned roads plus named town streets
             src = {"features": roads.roads() + [
                 {"type": "Feature", "geometry": f["geometry"], "moved": f.get("moved"),
-                 "properties": {"kind": kind, "name": f["properties"].get("name") or f["properties"].get("ref")}}
+                 "properties": {"kind": kind, "name": f["properties"].get("name") or f["properties"].get("ref"), "source": "OpenStreetMap"}}
                 for kind, group in (("other", roads.streets()), ("main", roads.mains())) for f in group]}
         elif name == "tax_lots":      # fitted to the ground in town, see fit_lots.py
             src = {"features": roads.load("tax_lots_fitted") or roads.load("tax_lots")}
@@ -388,19 +427,26 @@ def main():
             src["features"] = parking_and_boats(src["features"])
         else:
             src = {"features": roads.on_photo(roads.load(name))}
+        if name in ("roads_added", "trails"):
+            src["features"] = riding.merge(src["features"], name)
+        elif name == "mvum_trails":
+            src["features"] = riding.named_mvum(src["features"])
         feats = []
         for ft in src["features"]:
             if not ft.get("geometry"):
                 continue
+            whole = (ft.get("properties") or {}).get("whole")      # lines that may not be changed: Oregon's hunting units (fetch_extra.py)
             g = nearby(ft["geometry"], name)
             county = str((ft.get("properties") or {}).get("county"))
-            g = geom(g, name == "tax_lots" and ("big" if county.startswith(("washington", "utah", "colorado")) else True), ft.get("moved")) if g else None
-            g = sound(in_parts(g) if name == "tax_lots" else g) if g else None
+            g = geom(g, name == "tax_lots" and ("big" if county.startswith(("washington", "utah", "colorado", "navajo")) else True), ft.get("moved")) if g and not whole else g
+            g = sound(in_parts(g) if name == "tax_lots" else g) if g and not whole else g
             if not g:
                 continue
             p = ft.get("properties") or {}
             if name.startswith("mvum"):          # a blank for a date means not listed
                 p = {k: v.strip() if isinstance(v, str) else v for k, v in p.items()}
+            if name in ("roads_added", "trails"):
+                p = {**p, "src": drawn_by(name, p)}
             props = {k: plain(p[k]) for k in keep if p.get(k) not in (None, "")}
             if name == "mines" and re.fullmatch(r"(the )?(home|cabins?)", props.get("name", ""), re.I):      # a mine called Cabin must not read as somebody's
                 del props["name"]
@@ -411,7 +457,8 @@ def main():
             feats.append({"type": "Feature", "properties": props, "geometry": g})
         if areas.AREAS[areas.AREA].get("beside"):
             feats = not_twice(name, feats, areas.AREAS[areas.AREA]["beside"])
-            feats = [{**f, "geometry": g} for f in feats if (g := sound(f["geometry"]))]      # the cut can leave slivers
+            if name != "hunt_units":              # those are kept or left out whole, never cut
+                feats = [{**f, "geometry": g} for f in feats if (g := sound(f["geometry"]))]      # the cut can leave slivers
         path = os.path.join(OUT, name + ".json")
         with open(path, "w") as f:
             json.dump({"type": "FeatureCollection", "features": feats}, f,
@@ -432,6 +479,7 @@ def main():
             index.append({"id": a, "name": d["name"], "box": list(d["box"]),
                           "states": list(d.get("shown_as") or d.get("states", ("OR",))),      # the state it is mostly in comes first
                           **({"beside": d["beside"]} if d.get("beside") else {}),
+                          **(copied() if a == areas.AREA else {k: before[a][k] for k in ("got", "osm") if k in before.get(a, {})}),
                           "files": sorted(n[:-5] for n in os.listdir(folder) if n.endswith(".json"))})
         elif a in before:
             index.append(before[a])         # in another copy of the repository, not on this disk
@@ -531,7 +579,10 @@ def places():
             n = f["properties"].get(key)
             if n:
                 xs, ys = zip(*[(p[0], p[1]) for p in flat(f["geometry"])])
-                named.append((str(n), kind, [min(xs), min(ys), max(xs), max(ys)]))
+                what = kind
+                if src == "trails" and f["properties"].get("by") in riding.SOURCES:
+                    what = "Motor trail" if f["properties"].get("motor") else "Hiking trail"
+                named.append((str(n), what, [min(xs), min(ys), max(xs), max(ys)]))
     rows, groups = [], {}
     for n, kind, box in named:
         groups.setdefault((n.lower(), kind), []).append([n, list(box)])

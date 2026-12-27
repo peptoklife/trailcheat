@@ -42,11 +42,11 @@ def main():
     # Granite's wilderness and its Forest Service trails were gathered earlier and stay as they are:
     # for Granite this tool only adds trails that file lacks.
     found = roads.load("wilderness") if granite else fetch_roads.arcgis(WILD, 2.0)
-    if areas.IDAHO or areas.NEVADA or areas.MONTANA or areas.WASHINGTON or areas.UTAH or areas.WYOMING or areas.CALIFORNIA or areas.COLORADO:
+    if areas.IDAHO or areas.NEVADA or areas.MONTANA or areas.WASHINGTON or areas.UTAH or areas.WYOMING or areas.CALIFORNIA or areas.COLORADO or areas.ARIZONA or areas.NEW_MEXICO:
         found = found + fetch_roads.arcgis(BLM_WILD, 2.0)
-    if areas.WASHINGTON or areas.CALIFORNIA:
+    if areas.WASHINGTON or areas.CALIFORNIA or areas.ARIZONA or areas.NEW_MEXICO:
         import washington
-        found = found + washington.wilderness()       # the national parks' own
+        found = found + washington.wilderness()       # the national parks' and refuges' own
     if areas.CALIFORNIA:
         import california
         found = california.wilderness(found)
@@ -69,7 +69,7 @@ def main():
         return any(b[0] <= p[0] <= b[2] and b[1] <= p[1] <= b[3] and inside(p, b[4]) for b in rings)
 
     out = roads.load("trails") if granite else []
-    cell, motor_cell, note_cell, by_cell, undecided, count = {}, {}, {}, {}, {}, {}
+    cell, motor_cell, note_cell, by_cell, undecided, count, foot_cell = {}, {}, {}, {}, {}, {}, {}
 
     def cells(line):
         return [(round(x * 2000), round(y * 2800)) for x, y in line]          # about 40 m squares
@@ -89,6 +89,8 @@ def main():
                     note_cell.update((k, more["note"]) for k in cells(line))
             elif more.get("note", "").endswith(blm_public.NO_DECISION):
                 undecided.update((k, 1) for k in cells(line))
+            elif more.get("note") and (areas.ARIZONA or areas.NEW_MEXICO):
+                foot_cell.update((k, more["note"]) for k in cells(line))
             if len(line) > 1 and share(line, cell) <= 0.6:
                 out.append({"type": "Feature", "properties": {"name": name, "wilderness": bool(in_wild(line[len(line) // 2])),
                                                               "source": source, "motor": motor,
@@ -147,6 +149,12 @@ def main():
     if areas.COLORADO:
         import colorado
         colorado.trails(add, parts, done)
+    if areas.ARIZONA:
+        import arizona
+        arizona.trails(add, parts, done)
+    if areas.NEW_MEXICO:
+        import new_mexico
+        new_mexico.trails(add, parts, done)
     if areas.WASHINGTON:            # the state's trail records; by: a tap then names the state, not BLM
         for p, g in washington.trails():
             if p["name"] or not areas.in_metro(g["coordinates"][0][0]):
@@ -180,9 +188,16 @@ def main():
                     f["properties"]["use"] = "Motorcycle single track"
         if not f["properties"].get("motor") and not f["properties"].get("wilderness") and share(f["geometry"]["coordinates"], undecided) > 0.6:
             f["properties"].setdefault("note", "BLM: " + blm_public.NO_DECISION)      # any copy of a trail BLM has not decided on
+    for f in out:                                       # a season or a limit is kept when an earlier source has already drawn the trail
+        line = f["geometry"]["coordinates"]
+        if foot_cell and not f["properties"].get("motor") and not f["properties"].get("note") and share(line, foot_cell) > 0.6:
+            said = [foot_cell[k] for a, b in cells(line) for k in [(a + i, b + j) for i in (0, -1, 1) for j in (0, -1, 1)] if k in foot_cell]
+            if said:
+                f["properties"]["note"] = max(set(said), key=said.count)
     print("added:", count, "| motor trails:", sum(bool(f["properties"].get("motor")) for f in out),
           "| in wilderness:", sum(bool(f["properties"].get("wilderness")) for f in out))
     save("trails", out)
+    areas.fetched("trails", fetch_roads.osm_day())
 
 
 if __name__ == "__main__":

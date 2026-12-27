@@ -339,7 +339,9 @@ def update(detailed, small=None, everything=False):
             facts[key] = have
         else:
             raise SystemExit(f"{name} was never counted, and {', '.join(ids)} are not all on this computer: bring them back into layers/ first")
-    if "states" not in old:
+    with open(os.path.join(ROOT, "data", "state_lines.geojson")) as f:
+        lines = {x["properties"]["state"] for x in json.load(f)["features"]}
+    if set(old.get("states") or ()) != lines:          # the first run, or a state's outline was added
         count = count or Counter()
         old["states"] = None
         facts["states"] = count.whole()
