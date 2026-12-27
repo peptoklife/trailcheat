@@ -29,23 +29,24 @@ OUT = areas.LAYERS
 
 # file -> attributes to keep
 KEEP = {
+    # state, said, differ (idaho_parks.py): how Idaho Parks lists it, its remark, and what to say where two sources disagree
     # note: BLM's own words where it limits a route. open: BLM lists it as open to every motor vehicle. off: on BLM ground where only listed
     # routes may be driven, and not listed. differs: OpenStreetMap says closed or private. via: whose land a well-known BLM route crosses where BLM has no record. also, part, about, url: trail_names.py
-    "roads_added": ["kind", "id", "name", "note", "open", "off", "differs", "via", "also", "part", "about", "url", "nameby", "by", "park", "src"],
-    "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park"],
-    "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park"],
-    "trails": ["name", "wilderness", "motor", "rating", "use", "note", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "park", "src"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
+    "roads_added": ["kind", "id", "name", "note", "open", "off", "differs", "via", "also", "part", "about", "url", "nameby", "by", "hike", "park", "src", "state", "said", "differ"],
+    "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park", "state", "said", "differ"],
+    "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park", "state", "said", "differ"],
+    "trails": ["name", "wilderness", "motor", "shut", "rating", "use", "note", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "park", "src", "state", "said", "differ"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
     "wilderness": ["name"],
     "creeks": ["name"],
     "lakes": ["name"],
-    "sites": ["name", "icon", "fee", "toilets", "water", "url", "reserve", "note", "status", "boat", "on", "season", "motor", "park"],   # campgrounds, trailheads, cabins
+    "sites": ["name", "icon", "fee", "toilets", "water", "url", "reserve", "note", "status", "boat", "on", "season", "motor", "what", "park", "src"],   # campgrounds, trailheads, cabins
     "hunt_units": ["name", "num", "far"],         # ODFW wildlife management units, Idaho Fish and Game units
     "hunt_areas": ["kind", "name", "num", "unit", "far"],
     "burns": ["name", "year", "acres"],
     "mines": ["name", "kind", "ore", "url"],
     "snow_trails": ["name", "id"],
     "ski_runs": ["name", "color", "drop_ft", "length_ft", "resort", "avg", "steep"],   # OpenStreetMap, import_ski.py
-    "ski_lifts": ["name", "type", "resort"],
+    "ski_lifts": ["name", "type", "resort", "src"],      # src: only Switzerland's (switzerland.py)
     "gates": ["kind", "name", "state"],      # OpenStreetMap, fetch_osm_extra.py
     "springs": ["name"],                    # USGS, fetch_springs.py
     "plss": ["label", "town"],               # sections, fetch_plss.py
@@ -59,8 +60,8 @@ SRC_CODE = {"Forest Service": "F", "BLM": "B", "USGS": "U", "OpenStreetMap": "O"
             "Washington DNR": "WA", "Washington State": "WA", "Utah UGRC": "UT", "Colorado Parks and Wildlife": "CO",
             "Arizona State Parks": "AZ", "New Mexico State Parks": "NM", "South Dakota Game, Fish and Parks": "SD",
             "National Park Service": "NP", "West Virginia": "WV", "Virginia": "VA", "Kentucky": "KY", "Tennessee": "TN", "Pennsylvania Game Commission": "PA", "North Carolina State Parks": "NC",
-            "New Hampshire": "NH", "Vermont E911": "VT", "Oregon Department of Forestry": "OR", "El Dorado County": "ED",
-            "Utah UGRC / BLM": "UB", "OpenStreetMap / BLM Utah OHV area": "O"}
+            "New Hampshire": "NH", "Vermont E911": "VT", "Oregon Department of Forestry": "OR", "El Dorado County": "ED", "Arkansas State Parks": "AR", "Idaho Parks and Recreation": "ID",
+            "Utah UGRC / BLM": "UB", "OpenStreetMap / BLM Utah OHV area": "O", "swisstopo": "CH", "OpenStreetMap, Switzerland": "CHO"}
 
 
 def drawn_by(name, p):
@@ -438,6 +439,8 @@ def parking_and_boats(sites):
         d = min((metres((x, y), q) for i in (-1, 0, 1) for j in (-1, 0, 1) for q in grid.get((int(x * 50) + i, int(y * 50) + j), ())), default=9e9)
         if d < 1609:
             p["motor"] = "right here" if d < 160 else f"about {d / 1609.34:.1f} mi, straight line"
+    if areas.CALIFORNIA or areas.NEVADA:
+        out = [f for f in out if not roads.care(f["properties"].get("name"), f["properties"].get("icon"))]
     for f in out:
         f["properties"]["name"] = roads.site_name(f["properties"].get("name"), f["properties"].get("icon"))
     return [f for f in out if not roads.lived_in(f["properties"].get("name"))]
@@ -462,6 +465,12 @@ def sound(g):
         return {**g, "coordinates": c} if c else None
     c = [x for x in map(one, g["coordinates"]) if x]
     return {**g, "coordinates": c} if c else None
+
+
+def in_wilderness(p):
+    for f in separate(roads.load("wilderness")) if not hasattr(in_wilderness, "of") else ():
+        in_wilderness.of = getattr(in_wilderness, "of", []) + ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon" else f["geometry"]["coordinates"])
+    return any(within(p, poly[0]) and not any(within(p, hole) for hole in poly[1:]) for poly in getattr(in_wilderness, "of", []))
 
 
 def in_parts(g):
@@ -496,6 +505,11 @@ def main():
     if not os.path.isdir(OUT) and os.path.exists(path) and any(a["id"] == areas.AREA and a.get("from") for a in json.load(open(path))):
         raise SystemExit(f"layers/{areas.AREA} is only in the storage: put its folder back first, or its cell coverage and trip roads would be lost")
     os.makedirs(OUT, exist_ok=True)
+    parks = None
+    if os.path.exists(os.path.join(SRC, "idaho_parks.geojson")):
+        import idaho_parks
+        parks = idaho_parks.Join(SRC, areas.BOX)
+        ours = roads.roads() + roads.streets() + roads.mains() + roads.routes()
     for name, keep in KEEP.items():
         if name == "roads_added":     # cleaned roads plus named town streets
             src = {"features": roads.roads() + [
@@ -523,7 +537,10 @@ def main():
                 if os.path.exists(more):
                     with open(more) as fh:
                         src["features"] += json.load(fh)["features"]
-            src["features"] = trail_names.places(parking_and_boats(src["features"]))
+            src["features"] = parking_and_boats(src["features"])
+            if parks:                         # trailheads and OHV areas only Idaho Parks lists
+                src["features"] += idaho_parks.new_points(SRC, src["features"])
+            src["features"] = trail_names.places(src["features"])
         else:
             src = {"features": roads.on_photo(roads.load(name))}
         if name in ("roads_added", "trails"):
@@ -532,6 +549,13 @@ def main():
                 src["features"] = roads.open_trails(src["features"])
         elif name == "mvum_trails":
             src["features"] = riding.named_mvum(src["features"])
+        if parks and name in ("roads_added", "mvum_roads", "mvum_trails", "trails"):
+            src["features"] = [{**f, "properties": dict(f.get("properties") or {})} for f in src["features"]]
+            say = parks.mvum if name.startswith("mvum") else parks.road if name == "roads_added" else parks.trail
+            for f in src["features"]:
+                say(f)
+            if not name.startswith("mvum"):
+                src["features"] += parks.missing(ours, name == "trails", in_wilderness)
         feats, urban = [], name == "tax_lots" and in_a_city()
         for ft in src["features"]:
             if not ft.get("geometry"):
@@ -544,7 +568,7 @@ def main():
             whole = (ft.get("properties") or {}).get("whole")      # lines that may not be changed: Oregon's hunting units (fetch_extra.py)
             g = nearby(ft["geometry"], name)
             county = str((ft.get("properties") or {}).get("county"))
-            g = geom(g, name == "tax_lots" and ("big" if county.startswith(("washington", "utah", "colorado", "maine", "navajo", "nevada d", "nevada h", "nevada l", "nevada p")) else "far" if county.startswith(EASTERN) else True), ft.get("moved")) if g and not whole else g
+            g = geom(g, name == "tax_lots" and ("big" if county.startswith(("washington", "utah", "colorado", "maine", "arkansas", "navajo", "nevada d", "nevada h", "nevada l", "nevada p")) else "far" if county.startswith(EASTERN) else True), ft.get("moved")) if g and not whole else g
             g = sound(in_parts(g) if name == "tax_lots" else g) if g and not whole else g
             if not g:
                 continue
@@ -558,7 +582,9 @@ def main():
             props = {k: plain(p[k]) for k in keep if p.get(k) not in (None, "")}
             if name == "mines" and re.fullmatch(r"(the )?(home|cabins?)", props.get("name", ""), re.I):      # a mine called Cabin must not read as somebody's
                 del props["name"]
-            if areas.COLORADO and props.get("name"):      # no name that leads to somebody's home
+            if name == "trails" and areas.ARKANSAS and re.match("Wolf Pen Gap", p.get("name") or ""):       # motor trails, all of them: the motor route layer has those in use
+                continue
+            if areas.NO_HOMES and props.get("name"):      # no name that leads to somebody's home
                 import colorado
                 if name == "sites" and colorado.LIVE_IN.search(props["name"]):
                     continue
@@ -582,6 +608,8 @@ def main():
             json.dump({"type": "FeatureCollection", "features": feats}, f,
                       separators=(",", ":"))
         print(f"{name}: {len(feats)} features, {os.path.getsize(path) / 1e6:.2f} MB")
+    if parks:
+        print("Idaho Parks:", parks.count)
     places()
     index = []                              # what the site may load, and where each area is
     path = os.path.join(ROOT, "layers", "areas.json")
@@ -597,6 +625,7 @@ def main():
             index.append({"id": a, "name": d["name"], "box": list(d["box"]),
                           "states": list(d.get("shown_as") or d.get("states", ("OR",))),      # the state it is mostly in comes first
                           **({"beside": d["beside"]} if d.get("beside") else {}),
+                          **({"country": d["country"], "region": d["regions"][0], "regions": list(d["regions"])} if d.get("country") else {}),
                           **({"open": list(d["open"])} if d.get("open") else {}),      # what "go there" shows, where the middle of the square is sea or a border
                           **(copied() if a == areas.AREA else {k: before[a][k] for k in ("got", "osm") if k in before.get(a, {})}),
                           **{k: before[a][k] for k in ("packed", "packHashes", "namesIndex") if k in before.get(a, {})},
@@ -698,6 +727,8 @@ def places():
                            ("ski_runs", "name", "Ski run"), ("ski_lifts", "name", "Ski lift")):
         for f in layer(src):
             n = f["properties"].get(key)
+            if src == "sites" and f["properties"].get("src") == "CH" and (f["properties"]["icon"] != "siteParking" or n == "Public parking"):
+                continue                     # Switzerland's own list of names has the huts, camps and stations already
             if src == "roads_added" and key == "id" and trail_names.CODE.fullmatch(str(n or "")):
                 kind = "BLM route"
             elif src == "roads_added" and key == "id":
@@ -705,7 +736,7 @@ def places():
             if src == "trails" and f["properties"].get("motor"):
                 kind = trail_names.KIND["both"] if str(f["properties"].get("about")).startswith("Open to bicycles, motorcycles") else "Motor trail"
             elif src == "trails":
-                kind = "Hiking trail"
+                kind = f["properties"].get("use") if areas.SWITZERLAND else "Hiking trail"      # there the class: a climbing route is no hiking trail
             if n and not (src == "sites" and n in roads.PLAIN_SITE.values()):
                 xs, ys = zip(*[(p[0], p[1]) for p in flat(f["geometry"])])
                 what = kind
@@ -760,13 +791,13 @@ def places():
     rows = [r for r in rows if r[1] not in ("Road or street", "Hiking trail", "Motor trail") or trail_names.plain(r[0]) not in best]
     rows += [[n, kind] + [round(v, 5) for v in box] for n, kind, box in extra]
     rows = [r for r in rows if not (r[1] in ("Road or street", "Road or trail", "Hiking trail", "Motor trail", "Motor route") and
-                                    roads.hidden(r[0]))]      # what the map leaves out, Search does too
+                                    roads.hidden(r[0]) and not (r[1] in ("Hiking trail", "Motor trail") and roads.closed_name(r[0])))]      # what the map leaves out, Search does too
     with open(os.path.join(areas.DATA, "places.geojson")) as f:
         for ft in json.load(f)["features"]:
             p, all_c, b = ft["properties"], flat(ft["geometry"]), areas.BOX
             if roads.home(p["name"]) or roads.lived_in(p["name"]):
                 continue
-            if areas.COLORADO:
+            if areas.NO_HOMES:
                 import colorado
                 if not colorado.public_name(p["name"]):
                     continue
@@ -774,6 +805,9 @@ def places():
             c = next((q for q in all_c if b[0] <= q[0] <= b[2] and b[1] <= q[1] <= b[3]), all_c[0])
             if p["kind"] not in ("Lake", "Reservoir") or not any(r[0] == p["name"] and r[1] == "Lake" for r in rows):
                 rows.append([p["name"], p["kind"], round(c[0], 5), round(c[1], 5)])
+    if areas.NO_HOMES:                       # the names that came straight from OpenStreetMap too
+        import colorado
+        rows = [r for r in rows if colorado.public_name(r[0]) == r[0]]
     rows.sort(key=lambda r: r[0].lower())
     path = os.path.join(OUT, "places.json")
     with open(path, "w") as f:

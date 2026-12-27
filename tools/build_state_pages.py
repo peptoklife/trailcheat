@@ -18,6 +18,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check_first
+import forest_orders
 import place_facts
 from sources import NATIONAL_ONLY
 
@@ -236,6 +237,23 @@ def forest_rows(t):
     return rows, holes
 
 
+# Where the map has lists of closures (js/closures.js, js/forest-orders.js). A state that is not here has none.
+LISTS = {"AZ": "the national forests in Arizona", "NM": "the national forests in New Mexico", "NV": "the Humboldt-Toiyabe National Forest in Nevada",
+            "UT": "the national forests in Utah except the Ashley", "WY": "the Bridger-Teton and Caribou-Targhee national forests in western Wyoming",
+            "ID": "the national forests of southern Idaho, and Idaho Parks and Recreation’s list for the state"}
+# What js/county-closures.js holds. Not a list of the Forest Service's, so a sentence of its own.
+PASSES = {"CO": "The map has the winter closures of a few passes in the San Juan Mountains near Silverton and Telluride, and no other list of closures for Colorado."}
+CLOSURES = {k: v for k, v in LISTS.items() if k in {s for r in forest_orders.SHOW for s in forest_orders.STATES[r]}}
+
+
+def closures(states):
+    has = [CLOSURES[s] for s in states if s in CLOSURES]
+    also = "".join(" " + PASSES[s] for s in states if s in PASSES)
+    if not has:
+        return "<strong>Most closures, and road conditions, are not shown.</strong>" + also if also else "<strong>Closures and road conditions are not shown.</strong>"
+    return f"<strong>Most closures, and road conditions, are not shown.</strong> The map has the Forest Service’s list of closure orders for {'; '.join(has)}. These lists do not hold every closure." + also
+
+
 def warnings(states, t, whitman=True):
     """The warnings the site must always show, in the words that fit these states."""
     names = [STATES[s] for s in states]
@@ -247,7 +265,7 @@ def warnings(states, t, whitman=True):
           "<strong>Tribal land is not public land.</strong> Get the tribe’s permission first.",
           "<strong>Hunting layers are for reference only.</strong> The regulations decide: " + "; ".join(f"{esc(n['hunt'])} in {n['name']}" for n in names) + ".",
           "<strong>Old mines are dangerous.</strong> Stay out of shafts, tunnels and old buildings.",
-          "<strong>Closures and road conditions are not shown.</strong> Check before you leave, tell someone your plan, and expect no cell signal. The maps can be wrong or out of date: you use them at your own risk."]
+          closures(states) + " Check before you leave, tell someone your plan, and expect no cell signal. The maps can be wrong or out of date: you use them at your own risk."]
     return '  <div class="callout">\n    <strong>Please read before you go</strong>\n    <ul>\n' + "\n".join(f"      <li>{x}</li>" for x in li) + '\n    </ul>\n    <a href="/#map-notes">All map notes</a>\n  </div>'
 
 
@@ -551,6 +569,60 @@ def place_page(p, index, facts, maps, towns):
     return path, page(path, title, about, [("Home", ""), ("Places", "places"), (s["name"], s["slug"]), (p["name"], path)], body), t
 
 
+def switzerland_page(index):
+    """The first country outside the United States. No miles are counted: the counting tool knows American records only."""
+    squares = sorted((a for a in index if a.get("country") == "Switzerland"), key=lambda a: a["name"])
+    rows = "\n".join(f'    <a href="/map#go={a["id"]}">{esc(a["name"])} <span>{esc(", ".join(a.get("regions", [])))}</span></a>' for a in squares)
+    body = f"""
+  <h1>Switzerland trail map</h1>
+  <p><strong>New, December 2026.</strong> The whole country and Liechtenstein, free, with no account and no ads. It is the first country on this map outside the United States, and parts are still missing. They are listed below.</p>
+  <p class="start"><a class="btn" href="/map#go=zermatt">Open the map at Zermatt</a> <a class="btn" href="/map#go=interlaken">Interlaken and Grindelwald</a></p>
+
+  <h2>What the map shows in Switzerland</h2>
+  <ul>
+    <li><strong>Hiking trails in the classes of the signs:</strong> yellow hiking trails, white-red-white mountain trails, white-blue-white alpine trails, and via ferratas.</li>
+    <li><strong>Other paths, roads and tracks,</strong> with the roads that are closed to vehicles. Inside towns only signed trails are drawn.</li>
+    <li><strong>Huts, campgrounds, lift stations and parking,</strong> lifts, streams, lakes, summits and passes.</li>
+    <li><strong>Federal wildlife reserves and parks.</strong></li>
+    <li><strong>The federal topo map and photo,</strong> the 3D view, search, and trip planning on foot, by bicycle and by car, in kilometers and meters.</li>
+  </ul>
+
+  <h2>What is missing in Switzerland</h2>
+  <ul>
+    <li><strong>Closures.</strong> Closed or rerouted trails, passes shut for the winter and road works are not shown. A pass that opens in summer can look like any other road.</li>
+    <li><strong>Cantonal and local reserves and wildlife quiet zones.</strong> Many are closed in winter away from marked routes. A blank on the map does not mean you may go there.</li>
+    <li><strong>Ski runs, ski routes and avalanche information.</strong> Only the lifts are drawn, and many stand still between seasons.</li>
+    <li><strong>Saving map pictures for offline.</strong> Swiss topo and photo pictures cannot be saved on your device yet.</li>
+    <li><strong>Property lines, hunting, fires, snow depth, radar and cell coverage.</strong> These layers cover the United States only.</li>
+    <li><strong>Opening times, fees and timetables</strong> of huts, lifts and trains.</li>
+  </ul>
+
+  <h2 id="check">Check before you go</h2>
+  <p>This page does not follow closures or the weather. Use the official pages on the day you go.</p>
+  <p class="region-links">
+    <a href="https://www.meteoswiss.admin.ch/" rel="noopener">MeteoSwiss <span>Weather and warnings</span></a>
+    <a href="https://www.slf.ch/en/avalanche-bulletin-and-snow-situation/" rel="noopener">SLF <span>Avalanche bulletin</span></a>
+  </p>
+
+  <h2>All {len(squares)} map squares</h2>
+  <p>The map loads one square at a time.</p>
+  <p class="region-links">
+{rows}
+  </p>
+
+  <h2>Please read before you go</h2>
+  <ul>
+    <li><strong>A line on the map is not permission,</strong> and it does not say a trail is open or safe today. Signs on the ground decide.</li>
+    <li><strong>White-red-white trails can be steep, narrow and exposed.</strong> White-blue-white trails can cross snow, glaciers, scree and rock: they are for experienced mountaineers with the right gear.</li>
+    <li><strong>Tell someone your plan,</strong> and do not count on a phone signal.</li>
+  </ul>
+  <p>Sources: © swisstopo; Federal Office for the Environment (FOEN); © OpenStreetMap contributors (trip planner). <a href="/sources#switzerland">Terms and dates</a></p>
+"""
+    return "switzerland", page("switzerland", "Switzerland Trail Map: Hiking Trails by Class | Trailcheat",
+                               "New: a free trail map of Switzerland. Hiking, mountain and alpine trails by their signs, huts, lifts and roads, and what is still missing.",
+                               [("Home", ""), ("Places", "places"), ("Switzerland", "switzerland")], body)
+
+
 def places_page(done, ski):
     body = """
   <h1>States and places on the map</h1>
@@ -564,6 +636,12 @@ def places_page(done, ski):
   <p class="region-links">
     <a href="/{s['slug']}">All of {s['name']} <span>{num(t['road'] + t['track'] + t['motor'])} mi motor routes, {num(t['hike'])} mi other trails</span></a>
 """ + "".join(f'    <a href="/{s["slug"]}/{p["slug"]}">{esc(p["name"])}</a>\n' for p in PLACES if p["state"] == code) + "  </p>\n"
+    body += """
+  <h2>Switzerland (new)</h2>
+  <p class="region-links">
+    <a href="/switzerland">All of Switzerland <span>Hiking trails by class, and what is missing</span></a>
+  </p>
+"""
     body += f"""
   <p>A line on the map is not permission: read the map notes before you go.</p>
   <p class="region-links">
@@ -573,13 +651,13 @@ def places_page(done, ski):
   </p>
 """
     return "places", page("places", "Trail Maps by State and Place | Trailcheat",
-                          f"Free trail maps for {len(STATES)} states and {len(PLACES)} riding, hiking and ski areas: miles of trail, motor routes with dates, wilderness, and what is missing.",
+                          f"Free trail maps for {len(STATES)} states, Switzerland and {len(PLACES)} riding, hiking and ski areas: miles of trail, motor routes with dates, wilderness, and what is missing.",
                           [("Home", ""), ("Places", "places")], body)
 
 
 def paths():
     """Every address this tool makes, for tools/make_sitemap.py."""
-    out = ["places"]
+    out = ["places", "switzerland"]
     for code, s in sorted(STATES.items(), key=lambda x: x[1]["name"]):
         out += [s["slug"]] + [f"{s['slug']}/{p['slug']}" for p in PLACES if p["state"] == code]
     return out
@@ -593,7 +671,7 @@ def main():
     for x in [p["areas"][0] for p in PLACES] + [a for p in PLACES for a in p["areas"]] + [s["go"] for s in STATES.values()]:
         if x not in ids:
             raise SystemExit(f"state_pages_text.py names the map square {x}, which layers/areas.json does not have")
-    new = {c for a in index for c in a["states"]} - set(STATES) - NATIONAL_ONLY - LATER
+    new = {c for a in index for c in a["states"] if not a.get("country")} - set(STATES) - NATIONAL_ONLY - LATER
     if new:
         print("The map has squares in states without a page: " + ", ".join(sorted(new)) + ". Add them to state_pages_text.py.")
     lost = sorted(set(STATES) - set(check_first.STATE)) + sorted({p["slug"] for p in PLACES} - set(check_first.PLACE))
@@ -606,6 +684,8 @@ def main():
     for p in PLACES:
         path, text, t = place_page(p, index, facts, maps, towns)
         out[path] = text
+    path, text = switzerland_page(index)
+    out[path] = text
     path, text = places_page(done, len(maps))
     out[path] = text
     assert sorted(out) == sorted(paths())

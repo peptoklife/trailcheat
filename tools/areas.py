@@ -565,6 +565,30 @@ AREAS = {     # west, south, east, north
     "showlow": {"name": "Pinetop, Show Low and Greens Peak", "box": (-110.20, 34.045, -109.40, 34.625), "states": ("AZ",)},
     "redrocknv": {"name": "Las Vegas, Red Rock Canyon and Mount Charleston", "box": (-115.80, 35.785, -115.00, 36.365), "states": ("NV",)},
     "valleyoffire": {"name": "Valley of Fire, Logandale Trails and Overton", "box": (-115.00, 36.365, -114.20, 36.995), "states": ("NV",)},
+    # Switzerland (26 Dec 2026): the first country outside the United States. Squares of the same size, on a grid of their own from 5.95 E, 45.81 N;
+    # a few are longer or shorter at the border, so that no scrap of the country needs a square of its own. regions: the cantons, the one with the
+    # most ground first (js/map.js lists a square under each of them).
+    "geneva": {"name": "Geneva, Nyon and Carouge", "box": (5.95, 45.81, 6.75, 46.39), "open": (6.02, 46.13, 6.28, 46.28), "states": ("CH",), "country": "Switzerland", "regions": ("Geneva",)},
+    "martigny": {"name": "Martigny, Sion, Verbier and Crans-Montana", "box": (6.75, 45.81, 7.55, 46.39), "states": ("CH",), "country": "Switzerland", "regions": ("Valais", "Vaud",)},
+    "zermatt": {"name": "Zermatt, Saas-Fee, Visp and Brig", "box": (7.55, 45.81, 8.35, 46.39), "open": (7.62, 45.93, 7.87, 46.11), "states": ("CH",), "country": "Switzerland", "regions": ("Valais",)},
+    "ticino": {"name": "Lugano, Locarno and Bellinzona", "box": (8.35, 45.81, 9.15, 46.39), "open": (8.83, 45.9, 9.08, 46.1), "states": ("CH",), "country": "Switzerland", "regions": ("Ticino",)},
+    "bregaglia": {"name": "Val Bregaglia and the southern Mesolcina", "box": (9.15, 45.81, 9.95, 46.39), "open": (9.42, 46.27, 9.7, 46.39), "states": ("CH",), "country": "Switzerland", "regions": ("Graubünden",)},
+    "poschiavo": {"name": "Val Poschiavo and the Bernina Pass", "box": (9.95, 45.81, 10.75, 46.39), "open": (9.98, 46.25, 10.18, 46.39), "states": ("CH",), "country": "Switzerland", "regions": ("Graubünden",)},
+    "lausanne": {"name": "Lausanne, Yverdon and the Vallée de Joux", "box": (5.95, 46.39, 6.75, 46.97), "open": (6.5, 46.46, 6.75, 46.62), "states": ("CH",), "country": "Switzerland", "regions": ("Vaud", "Neuchâtel",)},
+    "fribourg": {"name": "Bern, Fribourg, Bulle, Montreux and Gstaad", "box": (6.75, 46.39, 7.55, 46.97), "states": ("CH",), "country": "Switzerland", "regions": ("Fribourg", "Bern", "Vaud", "Neuchâtel",)},
+    "interlaken": {"name": "Interlaken, Thun, Grindelwald and Sarnen", "box": (7.55, 46.39, 8.35, 46.97), "open": (7.75, 46.55, 8.08, 46.76), "states": ("CH",), "country": "Switzerland", "regions": ("Bern", "Obwalden", "Lucerne", "Valais",)},
+    "gotthard": {"name": "Andermatt, Altdorf, Engelberg and the Gotthard", "box": (8.35, 46.39, 9.15, 46.97), "open": (8.45, 46.53, 8.75, 46.74), "states": ("CH",), "country": "Switzerland", "regions": ("Uri", "Ticino", "Graubünden", "Nidwalden", "Obwalden", "Glarus",)},
+    "chur": {"name": "Chur, Davos, St. Moritz and the Hinterrhein", "box": (9.15, 46.39, 9.95, 46.97), "states": ("CH",), "country": "Switzerland", "regions": ("Graubünden",)},
+    "engadin": {"name": "Scuol, Zernez, Samnaun and the Swiss National Park", "box": (9.95, 46.39, 10.75, 47.10), "open": (10.17, 46.7, 10.43, 46.9), "states": ("CH",), "country": "Switzerland", "regions": ("Graubünden",)},
+    "biel": {"name": "Biel, Solothurn, Neuchâtel and Delémont", "box": (6.35, 46.97, 7.55, 47.55), "open": (7.1, 47.05, 7.4, 47.23), "states": ("CH",), "country": "Switzerland", "regions": ("Bern", "Jura", "Neuchâtel", "Solothurn", "Basel-Landschaft",)},
+    "aarau": {"name": "Aarau, Olten, Liestal and Baden", "box": (7.55, 47.25, 8.35, 47.55), "states": ("CH",), "country": "Switzerland", "regions": ("Aargau", "Solothurn", "Basel-Landschaft",)},
+    "lucerne": {"name": "Lucerne, Sursee, Burgdorf and Langenthal", "box": (7.55, 46.97, 8.35, 47.25), "states": ("CH",), "country": "Switzerland", "regions": ("Lucerne", "Bern", "Solothurn",)},
+    "zurich": {"name": "Zurich, Winterthur, Uster and Wil", "box": (8.35, 47.25, 9.15, 47.55), "states": ("CH",), "country": "Switzerland", "regions": ("Zurich", "St. Gallen", "Thurgau",)},
+    "zug": {"name": "Zug, Schwyz, Einsiedeln and Glarus", "box": (8.35, 46.97, 9.15, 47.25), "states": ("CH",), "country": "Switzerland", "regions": ("Schwyz", "Zug", "Glarus", "St. Gallen",)},
+    "stgallen": {"name": "St. Gallen, Appenzell, Bad Ragaz and Liechtenstein", "box": (9.15, 46.97, 9.95, 47.55), "open": (9.28, 47.22, 9.53, 47.44), "states": ("CH",), "country": "Switzerland", "regions": ("St. Gallen", "Appenzell Ausserrhoden", "Appenzell Innerrhoden", "Thurgau",)},
+    "basel": {"name": "Basel, Rheinfelden and Bad Zurzach", "box": (7.45, 47.55, 8.35, 47.90), "open": (7.5, 47.5, 7.7, 47.615), "states": ("CH",), "country": "Switzerland", "regions": ("Basel-Stadt", "Aargau",)},
+    "schaffhausen": {"name": "Schaffhausen, Frauenfeld and Stein am Rhein", "box": (8.35, 47.55, 9.15, 47.90), "open": (8.52, 47.6, 8.76, 47.79), "states": ("CH",), "country": "Switzerland", "regions": ("Schaffhausen", "Thurgau", "Zurich",)},
+    "kreuzlingen": {"name": "Kreuzlingen and Romanshorn", "box": (9.15, 47.55, 9.95, 47.90), "open": (9.05, 47.56, 9.32, 47.72), "states": ("CH",), "country": "Switzerland", "regions": ("Thurgau",)},
     # South Dakota, on the same grid (26 Dec 2026): the Black Hills and the Badlands first. Source: south_dakota.py. The first column is narrow: Wyoming's squares end at -104.05.
     "terrypeak": {"name": "Terry Peak, Spearfish Canyon and O'Neil Pass", "box": (-104.05, 43.905, -103.80, 44.485), "states": ("SD",)},
     "deadwood": {"name": "Deadwood, Sturgis, Rapid City and Pactola Lake", "box": (-103.80, 43.905, -103.00, 44.485), "states": ("SD",)},
@@ -595,6 +619,24 @@ AREAS = {     # west, south, east, north
     "baxter": {"name": "Baxter State Park, Katahdin and the 100-Mile Wilderness", "box": (-69.40, 45.645, -68.60, 46.225), "states": ("ME",)},
     "highpeaks": {"name": "Adirondack High Peaks, Lake Placid and Keene Valley", "box": (-74.20, 43.905, -73.40, 44.485), "states": ("NY", "VT",)},
     "saranac": {"name": "Saranac Lake, Tupper Lake and Long Lake", "box": (-75.00, 43.905, -74.20, 44.485), "states": ("NY",)},
+    # Minnesota, same grid (minnesota.py): the Boundary Waters and the Superior Hiking Trail from Duluth to the Canadian border.
+    "cranelake": {"name": "Crane Lake, Voyageurs and the western Boundary Waters", "box": (-92.60, 47.965, -91.80, 48.545), "open": (-92.60, 48.05, -92.10, 48.40), "states": ("MN",)},
+    "elymn": {"name": "Ely and the Boundary Waters: Basswood, Snowbank and Kekekabic", "box": (-91.80, 47.965, -91.00, 48.545), "open": (-91.70, 47.97, -91.10, 48.20), "states": ("MN",)},
+    "gunflint": {"name": "Gunflint Trail and the Boundary Waters: Saganaga to Brule Lake", "box": (-91.00, 47.965, -90.20, 48.545), "open": (-90.95, 47.97, -90.40, 48.20), "states": ("MN",)},
+    "grandportage": {"name": "Grand Portage, Border Route and the end of the Superior Hiking Trail", "box": (-90.20, 47.965, -89.40, 48.545), "open": (-90.00, 47.97, -89.55, 48.12), "states": ("MN",)},
+    "towermn": {"name": "Tower, Lake Vermilion, Virginia and the Giants Ridge country", "box": (-92.60, 47.385, -91.80, 47.965), "states": ("MN",)},
+    "silverbay": {"name": "Isabella, Finland and the Sawtooth Mountains", "box": (-91.80, 47.385, -91.00, 47.965), "states": ("MN",)},
+    "lutsen": {"name": "Lutsen, Tofte, Grand Marais and Eagle Mountain", "box": (-91.00, 47.385, -90.20, 47.965), "open": (-90.80, 47.60, -90.25, 47.90), "states": ("MN",)},
+    "duluth": {"name": "The North Shore above Duluth and the Cloquet Valley", "box": (-92.60, 46.805, -91.80, 47.385), "states": ("MN",)},
+    "hovland": {"name": "Hovland, Judge Magney and Grand Portage Bay", "box": (-90.20, 47.385, -89.40, 47.965), "open": (-90.19, 47.75, -89.65, 47.965), "states": ("MN",)},
+    "jaycooke": {"name": "Duluth, Superior, Jay Cooke and the start of the Superior Hiking Trail", "box": (-92.60, 46.225, -91.80, 46.805), "open": (-92.45, 46.58, -91.95, 46.805), "states": ("MN", "WI",)},
+    "twoharbors": {"name": "Two Harbors, Gooseberry Falls, Split Rock and Tettegouche", "box": (-91.80, 46.805, -91.00, 47.385), "open": (-91.75, 46.98, -91.20, 47.38), "states": ("MN",)},
+    # Wisconsin, same grid (wisconsin.py): the riding country around Black River Falls and north of it.
+    "blackriver": {"name": "Black River Falls, Millston and Levis Mound", "box": (-91.00, 43.905, -90.20, 44.485), "states": ("WI",)},
+    "neillsville": {"name": "Neillsville, the Clark County Forest and Marshfield", "box": (-91.00, 44.485, -90.20, 45.065), "states": ("WI",)},
+    # Michigan, same grid (michigan.py): Pictured Rocks only so far.
+    "picturedrocks": {"name": "Pictured Rocks, Munising and Grand Island", "box": (-87.00, 46.225, -86.20, 46.805), "open": (-86.72, 46.36, -86.32, 46.60), "states": ("MI",)},
+    "grandmarais": {"name": "Grand Marais, Grand Sable Dunes and Seney", "box": (-86.20, 46.225, -85.40, 46.805), "open": (-86.20, 46.40, -85.80, 46.70), "states": ("MI",)},
     # West Virginia, same grid (west_virginia.py). Seventeen of them reach into Virginia, Kentucky, Maryland, Ohio or Pennsylvania, whose own sources
     # are used for their side (virginia.py and so on): those states' other squares are still to come.
     "snowshoe": {"name": "Snowshoe, Cass and Seneca State Forest", "box": (-80.60, 38.105, -79.80, 38.685), "states": ("WV", "VA",)},
@@ -632,6 +674,22 @@ AREAS = {     # west, south, east, north
     "frontroyal": {"name": "Front Royal, Shenandoah National Park North and Sky Meadows", "box": (-78.20, 38.685, -77.40, 39.265), "states": ("VA", "WV", "MD",)},
     "strasburg": {"name": "Shenandoah National Park North, Luray, Strasburg and Signal Knob", "box": (-79.00, 38.685, -78.20, 39.265), "states": ("VA", "WV",)},
     "wintergreen": {"name": "Wintergreen, Charlottesville and Humpback Rocks", "box": (-79.00, 37.525, -78.20, 38.105), "states": ("VA",)},
+    # Arkansas, on the same grid (27 Dec 2026): the Ouachita around Wolf Pen Gap and Hot Springs, and the Buffalo River. Source: arkansas.py.
+    "mena": {"name": "Wolf Pen Gap, Caney Creek and the Little Missouri", "box": (-94.20, 34.045, -93.40, 34.625), "states": ("AR",)},
+    "hotspringsar": {"name": "Hot Springs, Lake Hamilton and Caddo Gap", "box": (-93.40, 34.045, -92.60, 34.625), "states": ("AR",)},
+    "upperbuffalo": {"name": "Upper Buffalo, Boxley Valley and Huntsville", "box": (-94.20, 35.785, -93.40, 36.365), "states": ("AR",)},
+    "jasperar": {"name": "Ponca, Jasper and the middle Buffalo River", "box": (-93.40, 35.785, -92.60, 36.365), "states": ("AR",)},
+    "lowerbuffalo": {"name": "Lower Buffalo River, Yellville and Mountain Home", "box": (-92.60, 35.785, -91.80, 36.365), "states": ("AR",)},
+    # Oklahoma, on the same grid (27 Dec 2026). Source: oklahoma.py.
+    "wichitaok": {"name": "Wichita Mountains, Lawton and Fort Cobb", "box": (-99.00, 34.625, -98.20, 35.205), "states": ("OK",)},
+    "brokenbow": {"name": "Mena, Broken Bow Lake and the Kiamichi Mountains", "box": (-95.00, 34.045, -94.20, 34.625), "states": ("OK", "AR",)},
+    "talimena": {"name": "Talimena Drive, Winding Stair and Queen Wilhelmina", "box": (-95.00, 34.625, -94.20, 35.205), "states": ("OK", "AR",)},
+    # Texas, on the same grid (27 Dec 2026): Big Bend. Source: texas.py. South of the Rio Grande is Mexico, with nothing of ours on it.
+    "chisos": {"name": "Big Bend: the Chisos, Santa Elena and Terlingua", "box": (-103.80, 28.825, -103.00, 29.405), "states": ("TX",)},
+    "boquillas": {"name": "Big Bend: Boquillas, Rio Grande Village and Black Gap", "box": (-103.00, 28.825, -102.20, 29.405), "states": ("TX",)},
+    "persimmongap": {"name": "Big Bend north: Persimmon Gap and the Rosillos Mountains", "box": (-103.80, 29.405, -103.00, 29.985), "states": ("TX",)},
+    "bigbendranch": {"name": "Big Bend Ranch, Presidio and Sauceda", "box": (-104.60, 29.405, -103.80, 29.985), "states": ("TX",)},
+    "riverroadtx": {"name": "Big Bend Ranch south and the River Road", "box": (-104.60, 28.825, -103.80, 29.405), "states": ("TX",)},
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
 # (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.
@@ -651,17 +709,20 @@ ARIZONA, NEW_MEXICO = "AZ" in STATES, "NM" in STATES      # arizona.py, new_mexi
 SOUTH_DAKOTA = "SD" in STATES     # south_dakota.py
 NEW_HAMPSHIRE = "NH" in STATES    # new_hampshire.py
 VERMONT = "VT" in STATES          # vermont.py
+ARKANSAS = "AR" in STATES         # arkansas.py, through EAST below
 EAST = [m for code, m in (("WV", "west_virginia"), ("VA", "virginia"), ("KY", "kentucky"), ("MD", "maryland"), ("OH", "ohio"), ("PA", "pennsylvania"), ("TN", "tennessee"),
-                          ("NC", "north_carolina"), ("ME", "maine"), ("NY", "new_york")) if code in STATES]
+                          ("NC", "north_carolina"), ("AR", "arkansas"), ("OK", "oklahoma"), ("TX", "texas"), ("ME", "maine"), ("NY", "new_york"), ("MN", "minnesota"), ("WI", "wisconsin"), ("MI", "michigan")) if code in STATES]
 
 
 def east(what):
-    """The functions of that name (land, trails, lots ...) in the tools of the eastern states this area lies in. Not every state has every one."""
+    """The functions of that name (land, trails, lots ...) in the tools of the eastern states (and Arkansas) this area lies in. Not every state has every one."""
     import importlib
     return [getattr(m, what) for m in map(importlib.import_module, EAST) if hasattr(m, what)]
 
 
+NO_HOMES = bool({"CO", "AR", "OK", "TX"} & set(STATES))        # names that lead to somebody's home are left out (colorado.public_name)
 GRIDDED = "states" in AREAS[AREA]        # every area but the first three: town streets and sidewalks are left to the base map there
+SWITZERLAND = "CH" in STATES      # every source is in switzerland.py; none of the fetch_* tools are run there
 WASHINGTON = "WA" in STATES       # its sources are in washington.py
 MISSOULA = (-114.12, 46.80, -113.92, 46.93)          # town streets are left to the base map here too
 TOWNS = (METRO, MISSOULA, (-117.05, 47.64, -116.72, 47.80), (-117.05, 46.37, -116.95, 46.44),       # Coeur d'Alene and Post Falls; Lewiston
@@ -686,8 +747,10 @@ TOWNS += ((-112.12, 41.05, -111.92, 41.33), (-112.10, 40.82, -111.86, 41.05), (-
           (-107.91, 37.22, -107.84, 37.32),   # Durango
           (-105.20, 39.54, -104.60, 39.98), (-105.11, 39.48, -104.60, 39.54), (-104.93, 39.33, -104.79, 39.48), (-105.24, 39.72, -105.20, 39.80), (-105.285, 39.98, -104.60, 40.13), (-105.13, 40.13, -104.60, 40.66),      # Denver's west side, Highlands Ranch, Castle Rock, Golden; Boulder; Longmont to Fort Collins
           (-104.88, 38.73, -104.60, 39.02), (-104.85, 38.20, -104.60, 38.36),      # Colorado Springs; Pueblo
-          (-108.66, 39.045, -108.42, 39.12), (-108.75, 39.14, -108.71, 39.17))      # Grand Junction; Fruita
+          (-108.66, 39.045, -108.42, 39.12), (-108.75, 39.14, -108.71, 39.17),      # Grand Junction; Fruita
+          (-93.10, 34.43, -93.00, 34.525), (-94.26, 35.99, -94.06, 36.40))      # Hot Springs; Fayetteville to Rogers, Arkansas
 
+TOWNS += ((-92.35, 46.70, -91.98, 46.87), (-92.58, 47.49, -92.48, 47.55))      # Duluth; Virginia, Minnesota
 TOWNS += ((-112.46, 33.12, -111.47, 33.89), (-112.61, 33.39, -112.19, 33.6), (-112.07, 33.03, -111.94, 33.09),
           (-111.79, 32.84, -111.67, 32.96), (-111.18, 32.06, -110.72, 32.55), (-111.04, 31.78, -110.93, 31.94),
           (-110.38, 31.42, -110.21, 31.58), (-114.69, 32.62, -114.38, 32.75), (-114.39, 34.44, -114.25, 34.59),

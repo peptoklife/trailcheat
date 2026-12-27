@@ -22,10 +22,17 @@ for name in ("Assured Home Health", "Comfort Keepers Home Care", "A Compassionat
 for name in ("Hines RV & Mobile Home Park", "Burton's Mobile Home & R.V. Park", "Alburgh Travel Trailer Park", "Mountain Home Health Clinic", "Mountain Home", "Homestead #2", "Halfway House", "Diamond Lake Trailer Court",
              "Clackamas Lake Ranger House", "Tamarisk Mobile Home Park & Campground (Cyclists Welcome)", "Ogden Rehabilitation Hospital", "Hospice of the Valley Inpatient Unit", "Home Health Clinic", "Apartments Trailhead", None):
     assert not roads.lived_in(name), name
+for name, want in [("Tin Can (Starker closed)", True), ("Plunger (abandoned?)", True), ("abandoned trail", True), ("Decommissioned NF-144", True), ("Abandoned Railroad Bed", False),
+                   ("Abandoned Beaver Colony Boardwalk", False), ("abandoned road visible from air", False), ("Highlands Private", False), ("Bear Trail (closed to ATVs)", False)]:
+    assert roads.closed_name(name) == want, name
+for name, icon, want in [("Jeannette Prandi Children's Center", "siteMedical", True), ("West Oakland Middle School Health Center", "siteMedical", True), ("Berkeley Mental Health", "siteMedical", True),
+                         ("UCSF Benioff Children's Hospital San Francisco", "siteMedical", False), ("Schoolhouse Campground", "siteCamp", False), ("Children's Forest Trailhead", "siteTrailhead", False),
+                         ("National Children's Forest", "siteInfo", False), ("Terry Reilly Medical and Behavioral Health", "siteMedical", False), ("Banner Same-Day Care", "siteMedical", False)]:
+    assert roads.care(name, icon) == want, name
 for name, want in PLACES:
     assert roads.home(name) == want, name
 for name, road, trail, search in LINES:
     assert roads.public(name) == road, (name, roads.public(name))
     assert roads.public(name, True) == trail, (name, roads.public(name, True))
     assert roads.hidden(name) != search, name
-print(f"names: {len(SITES) + len(PLACES) + len(LINES)} checks passed")
+print(f"names: {len(SITES) + len(PLACES) + len(LINES) + 19} checks passed")
