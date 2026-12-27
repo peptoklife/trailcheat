@@ -6,7 +6,7 @@ superlatives, no private places, nobody's name. "gaps" and "know" say what is mi
 
 STATES = {
     "OK": {"name": "Oklahoma", "slug": "oklahoma", "go": "wichitaok", "at": "the Wichita Mountains",
-           "intro": "Two parts of the state: the Wichita Mountains with Lawton, Fort Sill and Medicine Park, and the Talimena Scenic Drive with Winding Stair Mountain, Cedar Lake, Broken Bow Lake and the Ouachita National Forest in the southeast. "
+           "intro": "Three parts of the state: the dunes of Little Sahara State Park near Waynoka, the Wichita Mountains with Lawton, Fort Sill and Medicine Park, and the Talimena Scenic Drive with Winding Stair Mountain, Cedar Lake, Broken Bow Lake and the Ouachita National Forest in the southeast. "
                     "The rest of the state is not on the map yet.",
            "motor": "The motor routes are the Forest Service’s, from the Ouachita National Forest in the east of the state.",
            "gaps": ["The map has only the Ouachita National Forest’s motor routes here. A missing route anywhere else does not mean open or closed.",
@@ -17,6 +17,16 @@ STATES = {
            "lots": "The state has no statewide layer of parcels that may be reused.",
            "hunt": "Oklahoma Department of Wildlife Conservation",
            "credits": ["U.S. Geological Survey, Protected Areas Database (PAD-US) 4.1 (land managers)", "Oklahoma Department of Wildlife Conservation (wildlife management areas)"]},
+    "TX": {"name": "Texas", "slug": "texas", "go": "chisos", "at": "Big Bend",
+           "intro": "Two parts of west Texas: Big Bend National Park with Big Bend Ranch State Park, Terlingua, Lajitas and the River Road to Presidio, and the Guadalupe Mountains, with the New Mexico side and Carlsbad Caverns next to them. "
+                    "The rest of the state is not on the map yet.",
+           "motor": "No national forest lies in this part of Texas, so there are no motor vehicle use records here. The park roads are drawn as plain roads.",
+           "gaps": ["The map has no agency record of motor routes in this part of Texas. Big Bend National Park allows only street-legal vehicles, on its roads only.",
+                    "Nearly all of Texas is private land, and the map draws no property lines here. Take a plain spot on the map as private.",
+                    "Land the state leases out is not shaded, nor is Chinati Mountains State Natural Area, which is not open yet."],
+           "lots": "The counties’ parcels were not looked into.",
+           "hunt": "Texas Parks and Wildlife Department",
+           "credits": ["Texas Parks and Wildlife Department (state parks and wildlife management areas; general information, not a survey)", "U.S. Geological Survey, Protected Areas Database (PAD-US) 4.1 (other public land)"]},
     "AR": {"name": "Arkansas", "slug": "arkansas", "go": "mena", "at": "Mena and Wolf Pen Gap",
            "intro": "Two parts of the state: the Ouachita Mountains around Mena, Wolf Pen Gap, Queen Wilhelmina, the Cossatot River and Hot Springs, and the Buffalo National River from its headwaters past Ponca and Jasper to the White River, with the Ozark National Forest beside it. "
                     "The rest of the state is not on the map yet.",
@@ -282,6 +292,21 @@ PLACES = [
      "intro": "The Methow Valley’s head, Harts Pass, Ross Lake and the Pasayten Wilderness along the Canadian border.",
      "know": "This is walking and stock country in summer and snowmobile country in winter. The Okanogan-Wenatchee National Forest is almost missing from the motor route data, so the map has next to nothing to say about driving its roads.",
      "towns": ["Mazama", "Diablo", "Newhalem"]},
+    {"state": "TX", "slug": "big-bend", "name": "Big Bend", "areas": ["chisos", "boquillas", "persimmongap", "bigbendranch", "riverroadtx"],
+     "intro": "The desert, canyons and mountains along the Rio Grande: Big Bend National Park with the Chisos, Santa Elena and Boquillas canyons, and Big Bend Ranch State Park west of Lajitas.",
+     "know": "ATVs, UTVs and other off-highway vehicles are not allowed in the national park, on any road, and the Texas off-highway plate does not change that. The dirt roads, among them the River Road and Old Ore Road, need high clearance and four-wheel drive. South of the river is Mexico, which the map does not cover.",
+     "official": [("Big Bend National Park: primitive dirt roads", "https://www.nps.gov/bibe/planyourvisit/primitive-dirt-roads.htm"), ("Big Bend Ranch State Park", "https://tpwd.texas.gov/state-parks/big-bend-ranch")],
+     "towns": ["Terlingua", "Lajitas", "Presidio"]},
+    {"state": "TX", "slug": "guadalupe-mountains", "name": "Guadalupe Mountains", "areas": ["guadalupe", "caverns"],
+     "intro": "Guadalupe Mountains National Park with Guadalupe Peak, McKittrick Canyon and Dog Canyon, the Lincoln National Forest’s Guadalupe district north of it, and Carlsbad Caverns National Park to the east.",
+     "know": "Walking country in both national parks: the map shows which land is national park, national forest or BLM.",
+     "official": [("Guadalupe Mountains National Park", "https://www.nps.gov/gumo/index.htm"), ("Carlsbad Caverns National Park", "https://www.nps.gov/cave/index.htm")],
+     "towns": ["Whites City"]},
+    {"state": "OK", "slug": "little-sahara-oklahoma", "name": "Little Sahara State Park", "areas": ["littlesaharaok"],
+     "intro": "Sand dunes beside the Cimarron River south of Waynoka, more than 1,600 acres open to ATVs, dune buggies and four-wheel drives.",
+     "know": "The dunes are open riding, so the map has no trail lines on them. Stay inside the posted park boundary: the land around it is private.",
+     "official": [("Little Sahara State Park", "https://www.travelok.com/state-parks/little-sahara-state-park")],
+     "towns": ["Waynoka", "Alva"]},
     {"state": "OK", "slug": "wichita-mountains", "name": "Wichita Mountains", "areas": ["wichitaok"],
      "intro": "The granite hills northwest of Lawton: the Wichita Mountains Wildlife Refuge with Mount Scott, Elk Mountain and the Charons Garden Wilderness, and Medicine Park, Great Plains State Park and Fort Cobb around them.",
      "know": "Walking and climbing country: the records list no motor trails here. Bison and longhorns roam the refuge. Fort Sill, next door, is an army post with firing ranges.",
