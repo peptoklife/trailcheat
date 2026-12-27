@@ -203,7 +203,7 @@
     } else {
       var who = l.end === 0 ? letter(i) : letter(i + 1);
       el('p', l.why === 'far' ? 'No connected route. ' + who + ' is over a mile from any road or trail in the records that ' + (cur.kind === 'foot' ? 'you can walk.' : 'your vehicle could use.')
-        : l.why === 'shut' ? 'No connected route for you. There are roads, but the records mark part of the way private or closed to your vehicle, or do not list it.'
+        : l.why === 'shut' ? 'No connected route for you. There are roads, but the records mark part of the way private, closed to your vehicle or closed on this date, or do not list it.'
         : l.why === 'none' ? 'No road records here.' : 'No connected route. No road or trail in the records joins these two points.', 'plan-warn', li);
       text.remove();
       button('Use a straight line, ' + miles(direct), 'straight', function () { b.straight = true; changed(); }, li);
