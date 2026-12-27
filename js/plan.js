@@ -274,6 +274,7 @@
           });
         });
     });
+    if (B.permits && B.permits.ready() && cur.kind !== 'foot' && cur.kind !== 'bicycle') messages = messages.concat(B.permits.tripAlerts(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; }))));
     if (t.mistTrail) messages.push('Mist Trail sections close in winter. Check Yosemite conditions below.');
     if (s.near > 0) messages.push('Possible closure.');
     if (t.off > 0) messages.push(miles(t.off) + ' off route. Move the point to a connected road or trail to enable Follow.');
