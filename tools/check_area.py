@@ -37,14 +37,14 @@ KEYS = {
     "mvum_trails": "atv car id motorcycle name rule season seasonal symbol",
     "plss": "label town",
     "plss_towns": "label",
-    "roads_added": "by id kind name note src",
+    "roads_added": "about also by differs id kind name nameby note off open part src url",
     "sites": "boat fee icon motor name note on reserve season status toilets url water",
     "ski_lifts": "name resort type",
     "ski_runs": "color drop_ft length_ft name resort",
     "snow_trails": "id name",
     "springs": "name",
     "tax_lots": "private",
-    "trails": "by motor name note rating src status use vehicle wilderness",
+    "trails": "about also by level motor name nameby note part rating src status url use vehicle wilderness",
     "wilderness": "name",
 }
 
@@ -162,6 +162,8 @@ def dates(value):
 def readable(note):
     if not isinstance(note, str):
         return False
+    if re.fullmatch(r"(State record: motor vehicles allowed, kinds not listed|Park rule: street-legal vehicles only, no ATVs or UTVs|BLM: (Only vehicles \d+ inches wide or less|Street-legal vehicles only|closed .*))", note):
+        return True
     m = CLOSED.search(note)
     if not m:
         return "motorcycles only" in note.lower()
@@ -248,7 +250,7 @@ class Report:
 
 def properties(r, p, point):
     layer = r.layer
-    for field in ("name", "label", "title", "text", "id", "town", "resort"):
+    for field in ("name", "also", "part", "about", "level", "label", "title", "text", "id", "town", "resort"):
         if field in p:
             sourced = layer in ("mines", "springs") or (
                 layer == "sites" and str(p.get("note", "")).startswith(("From OpenStreetMap", "BLM site")))
@@ -285,6 +287,10 @@ def properties(r, p, point):
         check_blm(r, p.get("use"), p.get("note", "") if p.get("motor") else "")
     elif layer == "roads_added":
         check_blm(r, None, p.get("note", ""))
+        if any(k in p and p[k] is not True for k in ("open", "off", "differs")):
+            r.fail("open/off/differs must be true or left out")
+        if p.get("open") and (p.get("kind") != "open" or p.get("note") or p.get("off") or p.get("differs")):
+            r.fail("a road with a limit or doubt is marked as listed open")
 
 
 def valid_point(p):
@@ -488,7 +494,7 @@ def tables(r, d):
         if rec[0] in ("R", "T"):
             check_mvum(r, rec[2], rec[3:])
         elif rec[0] == "B":
-            check_blm(r, None if rec[2] in ("", "road") else rec[2], rec[3])
+            check_blm(r, None if rec[2] in ("", "road", "open") else rec[2], rec[3])
     r.row = None
     return True
 

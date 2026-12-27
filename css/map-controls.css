@@ -813,3 +813,11 @@
   outline: 3px solid #155c4c;
   outline-offset: -3px;
 }
+
+#tools #tool-units {
+  display: flex;
+  justify-content: space-between;
+  min-height: 48px;
+  text-align: left;
+}
+#tool-units span { font-weight: 600; }
