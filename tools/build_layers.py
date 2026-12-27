@@ -14,6 +14,7 @@ import re
 import areas
 
 import roads
+import riding
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = areas.DATA
@@ -21,10 +22,10 @@ OUT = areas.LAYERS
 
 # file -> attributes to keep
 KEEP = {
-    "roads_added": ["kind", "id", "name", "note", "src"],     # note: BLM's own words where it limits a route
+    "roads_added": ["kind", "id", "name", "note", "by", "src"],     # note: BLM's own words where it limits a route
     "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
     "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
-    "trails": ["name", "wilderness", "motor", "rating", "use", "note", "by", "src"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
+    "trails": ["name", "wilderness", "motor", "rating", "use", "note", "by", "vehicle", "status", "src"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
     "wilderness": ["name"],
     "creeks": ["name"],
     "lakes": ["name"],
@@ -48,14 +49,15 @@ KEEP = {
 SRC_CODE = {"Forest Service": "F", "BLM": "B", "USGS": "U", "OpenStreetMap": "O", "by hand": "H", "Forest Service topo map": "T",
             "Washington DNR": "WA", "Washington State": "WA", "Utah UGRC": "UT", "Colorado Parks and Wildlife": "CO",
             "Arizona State Parks": "AZ", "New Mexico State Parks": "NM", "South Dakota Game, Fish and Parks": "SD",
-            "New Hampshire": "NH", "Vermont E911": "VT"}
+            "New Hampshire": "NH", "Vermont E911": "VT", "Oregon Department of Forestry": "OR", "El Dorado County": "ED",
+            "Utah UGRC / BLM": "UB", "OpenStreetMap / BLM Utah OHV area": "O"}
 
 
 def drawn_by(name, p):
     """The code for one line. Granite's first files (24 Dec 2026) have no source in them, but the program that made them is known: its
     numbered roads are the Forest Service's and the others USGS's; its trails were traced from the Forest Service's topographic maps,
     with names from the Forest Service, USGS and OpenStreetMap."""
-    said = p.get("source")
+    said = p.get("source") or p.get("by")          # riding.py gives only "by"
     if not said and areas.AREA == "granite":
         said = "Forest Service topo map" if name == "trails" else "Forest Service" if p.get("id") else "USGS"
     if said not in SRC_CODE:
@@ -420,6 +422,10 @@ def main():
             src["features"] = parking_and_boats(src["features"])
         else:
             src = {"features": roads.on_photo(roads.load(name))}
+        if name in ("roads_added", "trails"):
+            src["features"] = riding.merge(src["features"], name)
+        elif name == "mvum_trails":
+            src["features"] = riding.named_mvum(src["features"])
         feats = []
         for ft in src["features"]:
             if not ft.get("geometry"):
@@ -566,7 +572,10 @@ def places():
             n = f["properties"].get(key)
             if n:
                 xs, ys = zip(*[(p[0], p[1]) for p in flat(f["geometry"])])
-                named.append((str(n), kind, [min(xs), min(ys), max(xs), max(ys)]))
+                what = kind
+                if src == "trails" and f["properties"].get("by") in riding.SOURCES:
+                    what = "Motor trail" if f["properties"].get("motor") else "Hiking trail"
+                named.append((str(n), what, [min(xs), min(ys), max(xs), max(ys)]))
     rows, groups = [], {}
     for n, kind, box in named:
         groups.setdefault((n.lower(), kind), []).append([n, list(box)])

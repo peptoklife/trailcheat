@@ -144,6 +144,7 @@
   }
   function shutToAll(source, p) {      // why it cannot be saved, or ''
     if (source === 'roads_added' && (p.kind === 'closed' || /closed to (public )?motor vehicles/i.test(p.note || ''))) return 'The records list this road as closed';
+    if (source === 'trails' && p.status === 'Closed') return (p.by || 'The agency') + ' lists this trail as closed';
     if (source.indexOf('mvum') === 0 && noDates(p) && !/\bopen to\b/i.test(p.rule || '')) return 'The motor vehicle use map data lists this route as open to none of the vehicles this map knows';
     return '';
   }
@@ -154,7 +155,8 @@
       if (!note) return;
       say.push('Limit: ' + note.replace(/\.$/, '') + '.');
       var by = B.closedNote(note, day, 'motorcycle');      // the narrowest machine: only dates can shut it out
-      if (by === 'closed') flag = 'closed on ' + dayText;
+      if (/closed to (public )?motor vehicles/i.test(note)) flag = 'closed to motor vehicles';      // on foot it may be open: said in the name, not refused
+      else if (by === 'closed') flag = 'closed on ' + dayText;
       else if (who && kind !== 'bicycle' && ((kind !== 'motorcycle' && /motorcycles only/i.test(note)) || B.closedNote(note, day, kind) === 'closed')) flag = 'not listed for ' + who;
       if (by === 'unclear') { say.push('That limit is in the record\'s own words: ask the land manager whether it is open now.'); if (!flag) flag = 'has limits, read the notes'; }
     }
@@ -189,15 +191,22 @@
       } else {
         say.push(LEGEND[p.motor ? 'trailMotor' : 'trailOther'].label + '.');
         if (p.rating) say.push('BLM rating: ' + p.rating + '.');
+        if (p.vehicle) say.push('Trail class in its inventory: ' + p.vehicle + '. Inventory status: ' + (p.status || 'not given') + '. No dates or width limits are listed.');
+        if (p.vehicle && p.status !== 'Open') flag = 'not confirmed open';
         if (p.use) say.push((p.by ? 'The state' : 'BLM') + ' lists it as: ' + p.use + '.');
         if (p.motor && p.use) say.push('Motorcycles: listed. ATVs: ' + (p.use === 'ATV trail' || p.use === 'UTV trail' ? 'listed' : 'not listed') + '. UTVs: ' + (p.use === 'UTV trail' ? 'listed' : p.use === 'ATV trail' ? 'not listed, ask about width' : 'not listed') + '.');
         else if (p.motor) say.push('The record does not say which vehicles.');
         limit(p.note);
         if (p.motor) say.push('Ask the ' + (p.by ? 'land manager' : 'BLM office') + ' for current rules, seasons and vehicle width.');
-        if (p.by) say.push(p.by + ': for information only, it does not prove the trail is open.');
+        if (p.by) {
+          say.push(p.by + ': for information only, it does not prove the trail is open.');
+          if (p.motor && !flag) flag = 'not confirmed open';      // a GPS may show the name alone
+        }
+        if (p.motor && !p.use && !p.vehicle && !flag) flag = 'vehicles not listed';
         if (!flag && who && kind !== 'bicycle') {
           var fits = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail'], atv: ['ATV trail', 'UTV trail'], utv: ['UTV trail'], car: [] }[kind];
-          if (!p.motor || fits.indexOf(p.use) < 0) flag = 'not listed for ' + who;
+          var classes = { motorcycle: ['Motorcycle', 'Trials Bike'], atv: ['Quad'], utv: ['Side By Side'], car: ['4-Wheel Drive'] }[kind];      // as in js/ride.js
+          if (!p.motor || (fits.indexOf(p.use) < 0 && classes.indexOf(p.vehicle) < 0)) flag = 'not listed for ' + who;
         }
       }
     }
@@ -216,7 +225,7 @@
   }
 
   // ---- The whole road or trail: every piece of that name that belongs to the one tapped
-  var FAR = 1609, TOUCH = 40;          // the same name goes on after a gap of up to a mile; another number only where it touches
+  var FAR = 1609;          // the same name goes on after a gap of up to a mile; another number is another route, also where they meet
   function flat(at) { var k = 111320 * Math.cos(at[1] * Math.PI / 180); return function (p, q) { return Math.hypot((p[0] - q[0]) * k, (p[1] - q[1]) * 110950); }; }
   function gap(a, b, m) {              // from the ends of each to the points of the other
     var d = Infinity;
@@ -230,7 +239,7 @@
     for (var i = 0; i < mine.length; i++) {
       rest = rest.filter(function (x) {
         var d = gap(mine[i].line, x.line, m), a = mine[i].props.id, b = x.props.id;
-        if (d > (a && b && a !== b ? TOUCH : FAR)) return true;
+        if (d > FAR || (a && b && a !== b)) return true;
         mine.push(x);
         return false;
       });
@@ -268,9 +277,10 @@
     if (ends.waiting) more.push('It reaches an area of the map that is not loaded, so the file may stop there. To get the rest, move the map that way and save it again.');
     else if (ends.off) more.push('It reaches the edge of this map, so the file may stop there.');
     if (c.hiddenRoute) more.push('A motor vehicle route (MVUM) runs here too: its rule and dates decide, not this record.');
+    else if (source === 'roads_added' || source === 'trails') more.push('Only this record was read: a motor vehicle use map (MVUM) may close part of it.');
     var groups = {}, order = [];
     open.forEach(function (x) {        // pieces with the same record make one track; another date or limit is another track
-      var p = x.props, k = JSON.stringify([p.id, p.symbol, p.rule, p.car, p.atv, p.motorcycle, p.kind, p.note, p.use, p.by, p.motor, p.wilderness, p.rating]);
+      var p = x.props, k = JSON.stringify([p.id, p.symbol, p.rule, p.car, p.atv, p.motorcycle, p.kind, p.note, p.use, p.by, p.motor, p.wilderness, p.rating, p.vehicle, p.status]);
       if (!groups[k]) { groups[k] = { props: p, lines: [] }; order.push(k); }
       groups[k].lines.push(x);
     });
@@ -286,7 +296,7 @@
     if (tracks.length > 1) tracks.forEach(function (k, i) { k.name += ', section ' + (i + 1); });
     var miles = 0, pieces = 0;
     tracks.forEach(function (k) { pieces += k.segs.length; k.segs.forEach(function (s) { for (var i = 1; i < s.length; i++) miles += B.math.metres(s[i - 1], s[i]) / 1609.344; }); });
-    return { file: called, name: called, title: 'Save ' + called, osm: osm, tracks: tracks, desc: tracks.length === 1 ? tracks[0].desc : 'Each part has its own dates and limits: read them. ' + (osm ? OSM + '. ' : '') + LAW,
+    return { file: called + (first.props.id && called.indexOf(first.props.id) < 0 ? ' ' + first.props.id : ''), name: called, title: 'Save ' + called, osm: osm, tracks: tracks, desc: tracks.length === 1 ? tracks[0].desc : 'Each part has its own dates and limits: read them. ' + (osm ? OSM + '. ' : '') + LAW,
       words: (miles < 0.1 ? 'Under 0.1' : miles.toFixed(1)) + ' miles' + (pieces > 1 ? ' in ' + pieces + ' pieces, with the gaps left open (some apps draw a line across)' : '') + '. ' +
         (words.length ? 'Part or all of it: ' + words.join('; ') + '. ' : '') + more.join(' ') + (more.length ? ' ' : '') + 'The file carries the rules and the source, but it is not the legal authority: check signs and closures.' };
   }

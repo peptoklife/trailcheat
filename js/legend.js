@@ -17,7 +17,7 @@ window.LEGEND =
   "mvumSpecial":     { "color": "#00b8ae", "dash": false, "label": "Special designation (road or trail)" },
   "mvumSeasonal":    { "color": "#ff8000", "dash": true,  "label": "Dashed, in any of these colors: open only part of the year" },
   "trailWilderness": { "color": "#0f9d2c", "dash": false, "width": 4, "label": "Hiking trail in wilderness: foot and horse only" },
-  "trailMotor":      { "color": "#b45309", "dash": false, "width": 3, "label": "Motor trail: listed for motorcycle, ATV, UTV or OHV use" },
+  "trailMotor":      { "color": "#b45309", "dash": false, "width": 3, "label": "Motor trail or OHV area track: tap for class and closures" },
   "trailOther":      { "color": "#35c152", "dash": true,  "label": "Other trail: motor use not confirmed" },
   "trailSnow":       { "color": "#1e40af", "dash": true,  "width": 3, "label": "Snowmobile trail (Forest Service or state)" },
   "skiEasy":         { "color": "#13a04a", "dash": false, "width": 3, "label": "Ski run: easiest" },
