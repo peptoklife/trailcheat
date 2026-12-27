@@ -106,6 +106,8 @@ def main():
     if areas.VERMONT:
         import vermont
         vermont.access(add)
+    for access in areas.east("access"):
+        access(add)
     if areas.WASHINGTON:
         import washington
         washington.access(add)

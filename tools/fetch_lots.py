@@ -116,6 +116,8 @@ def main():
     if areas.VERMONT:
         import vermont
         vermont.lots(have, on_public, added)
+    for lots in areas.east("lots"):
+        lots(have, on_public, added)
     if areas.WASHINGTON:                      # the state's Current Parcels, the same way
         import washington
         state_lots("washington", washington, have, on_public, added)

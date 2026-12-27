@@ -394,7 +394,7 @@ def main():
                 continue
             g = nearby(ft["geometry"], name)
             county = str((ft.get("properties") or {}).get("county"))
-            g = geom(g, name == "tax_lots" and ("big" if county.startswith(("washington", "utah", "colorado", "vermont")) else True), ft.get("moved")) if g else None
+            g = geom(g, name == "tax_lots" and ("big" if county.startswith(("washington", "utah", "colorado", "vermont", "virginia", "kentucky", "maryland", "ohio", "pennsylvania")) else True), ft.get("moved")) if g else None
             g = sound(in_parts(g) if name == "tax_lots" else g) if g else None
             if not g:
                 continue

@@ -145,7 +145,7 @@ def trails(add, parts, done):
             walk.append((paths, name or name_of(system)))
             continue
         use, note = next(((u, n) for s, u, n in SYSTEM if low.startswith(s)), ("", UNSURE))
-        add(paths, name or name_of(system), "New Hampshire", True, use=use, note="State record: " + note, by=BY)
+        add(paths, name or name_of(system), "New Hampshire", True, use=use, note="State record: " + note, by=BY + (". The spring closure begins when the snow goes, which can be before April" if MUD in note else ""))
     done()
     for paths, name in walk:
         add(paths, name, "New Hampshire")
@@ -187,7 +187,7 @@ def access(add):
                                 geometryPrecision=6):
         a, g = f["attributes"], f.get("geometry") or {}
         said, water, name = words(a["ADDITIONAL"]), words(a["WATER_BODY"]), name_of(a["FACILITY"])
-        town_only = (a["FEE"] == "R" or re.search("residents|HOA", said)) and not re.search(r"beach[^;]*resident", said, re.I)
+        town_only = a["FEE"] == "R" or re.search("residents|HOA", said) and not re.search(r"beach[^;]*resident", said, re.I)
         if not isinstance(g.get("x"), (int, float)) or town_only or re.search("private|homeowner|association", words(a["OWNERSHIP"]), re.I) or \
                 re.search("site closed|temporarily closed", said, re.I):
             continue

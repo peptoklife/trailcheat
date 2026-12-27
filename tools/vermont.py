@@ -267,13 +267,13 @@ def access(add):
             add(at, name + ("" if "access" in name.lower() else " Access Area"), "siteInfo" if shore else "siteBoat",
                 "Vermont Fish and Wildlife access area. " + ("Listed for fishing from the shore. " if shore else "") + "Rules, water levels and closures change: check before you go.",
                 boat=boat, on=words(a["WaterBody"]), toilets="portable, in summer" if a["SummerPortolet"] == "Yes" else "")
-    had = set()
+    had = []
     kinds = {"Trailhead": ("siteTrailhead", ""), "Boat Launch": ("siteBoat", "Boat launch"), "Cartop Boat Launch": ("siteBoat", "Hand carry only")}
     for f in listed(SITES, "Name,SType,Access", "SType IN ('Trailhead','Boat Launch','Cartop Boat Launch') AND Name IS NOT NULL"):
         a, at, name = f["attributes"], spot(f), name_of(f["attributes"]["Name"])
         icon, boat = kinds[a["SType"]]
-        if not at or not name or (name.lower(), icon, round(at[0], 2), round(at[1], 2)) in had:             # many are listed two or three times
+        if not at or not name or any(k == (name.lower(), icon) and abs(x - at[0]) < 0.004 and abs(y - at[1]) < 0.003 for k, x, y in had):             # many are listed two or three times
             continue
-        had.add((name.lower(), icon, round(at[0], 2), round(at[1], 2)))
+        had.append(((name.lower(), icon), *at))
         add(at, name, icon, "Vermont Agency of Natural Resources site. Check seasons and closures before you go.", boat=boat,
             season={"Seasonal": "Open part of the year, dates not listed", "Winter": "Winter only"}.get(a["Access"], ""))

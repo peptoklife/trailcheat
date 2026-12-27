@@ -37,12 +37,15 @@ def rule(p):
     return text
 
 
-def permit(p, layer, line):
+def permit(p, layer, g):
     """Which permit words the popup shows (PARKS in js/map.js), for the Black Hills only: https://www.fs.usda.gov/r02/blackhills/recreation/ohv-information,
     read 26 Dec 2026. Every motorized trail, and the roads open to all vehicles (an unlicensed one needs it there); the rule changes at the state line."""
     if p.get("forestname") != "Black Hills National Forest" or (layer == 1 and str(p.get("symbol")) not in ("1", "2")):
         return {}
-    return {"park": "blackhillswy" if line[len(line) // 2][0] < -104.0545 else "blackhillsroad" if layer == 1 else "blackhills"}
+    xs = [q[0] for line in (g["coordinates"] if g["type"] == "MultiLineString" else [g["coordinates"]]) for q in line]
+    if min(xs) < -104.058 and max(xs) > -104.052:         # it crosses the state line (which lies between these two)
+        return {"park": "blackhillsboth"}
+    return {"park": "blackhillswy" if sum(xs) / len(xs) < -104.055 else "blackhillsroad" if layer == 1 else "blackhills"}
 
 
 def main():
@@ -66,7 +69,7 @@ def main():
                 "id": p.get("id"), "name": p.get("name"), "symbol": str(p.get("symbol") or ""),
                 "rule": rule(p), "car": dates(p.get("passengervehicle_datesopen")),
                 "motorcycle": dates(p.get("motorcycle_datesopen")), "atv": dates(p.get("atv_datesopen")),
-                **permit(p, layer, g["coordinates"][0] if g["type"] == "MultiLineString" else g["coordinates"])}})
+                **permit(p, layer, g)}})
         path = os.path.join(areas.DATA, name + ".geojson")
         if out:
             with open(path, "w") as fh:

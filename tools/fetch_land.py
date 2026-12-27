@@ -226,6 +226,8 @@ def main():
     if areas.VERMONT:
         import vermont
         vermont.land(out, seen)
+    for land in areas.east("land"):
+        land(out, seen)
     with open(os.path.join(areas.DATA, "land.geojson"), "w") as fh:
         json.dump({"type": "FeatureCollection", "features": out}, fh, separators=(",", ":"))
     kinds = {}

@@ -29,6 +29,7 @@
   var NEVADA = [-124.6, 32.4, -117.25, 42.0];       // Nevada and California west of that box, south of the Oregon line (2024, 2 ft)
   var WASHINGTON = [-124.9, 45.5, -117.25, 49.01];  // 2023, 2 ft; Oregon's own photo lies over it south of the state line
   var NEWENGLAND = [-73.45, 42.69, -70.8, 45.65];   // New Hampshire and Vermont (2025, 1 to 2 ft)
+  var EAST = [-83.05, 36.9, -77.35, 40.47];         // West Virginia (2022, 2 ft) and its neighbors beside it (2022 to 2025, 1 to 2 ft)
   var OREGON = [-124.8, 41.9, -116.35, 46.35];      // the state's photo stops there: nothing is asked of its server elsewhere
   var naipNumber = '', NAIPS = 'naip://{z}/{x}/{y}/{bbox-epsg-3857}', SHARP = 'https://planetarycomputer.microsoft.com/api/data/v1/mosaic/';
   // Ada County's 2025 photo, 3 inches a pixel, from the Ada County Highway District: only when zoomed far in. See-through outside the county.
@@ -249,6 +250,8 @@
           attribution: 'Washington imagery: USDA NAIP' },
         naip4: { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: NEWENGLAND,
           attribution: 'New Hampshire and Vermont imagery: USDA NAIP' },
+        naip5: { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: EAST,
+          attribution: 'West Virginia, Virginia, Kentucky, Maryland, Ohio and Pennsylvania imagery: USDA NAIP' },
         ada: { type: 'raster', tiles: ['again://' + ADA], tileSize: 512, minzoom: 17, maxzoom: 20, bounds: [-116.52, 42.99, -115.97, 43.82],
           attribution: 'Ada County 2025, ACHD' },
         sat: {
@@ -264,6 +267,7 @@
         { id: 'naip2', type: 'raster', source: 'naip2', minzoom: 12, layout: { visibility: 'none' } },
         { id: 'naip3', type: 'raster', source: 'naip3', minzoom: 12, layout: { visibility: 'none' } },
         { id: 'naip4', type: 'raster', source: 'naip4', minzoom: 12, layout: { visibility: 'none' } },
+        { id: 'naip5', type: 'raster', source: 'naip5', minzoom: 12, layout: { visibility: 'none' } },
         { id: 'ada', type: 'raster', source: 'ada', minzoom: 17, layout: { visibility: base === 'sat' ? 'visible' : 'none' } },
         { id: 'sat', type: 'raster', source: 'sat', layout: { visibility: base === 'sat' ? 'visible' : 'none' } }
       ]
@@ -980,7 +984,7 @@
   function applyBase() {
     if (base === 'sat') checkImagery();
     map.setLayoutProperty('topo', 'visibility', base === 'topo' ? 'visible' : 'none');
-    ['satquick', 'naip', 'naip2', 'naip3', 'naip4', 'ada', 'sat'].forEach(function (id) {
+    ['satquick', 'naip', 'naip2', 'naip3', 'naip4', 'naip5', 'ada', 'sat'].forEach(function (id) {
       map.setLayoutProperty(id, 'visibility', base === 'sat' && (!/^naip/.test(id) || /sharp|backup/.test(naipState)) ? 'visible' : 'none');
     });
     askNaip();
@@ -1018,12 +1022,12 @@
   function naipInView() {
     if (base !== 'sat' || map.getZoom() < 12) return false;
     var b = map.getBounds();
-    return [IDAHO, NEVADA, WASHINGTON, NEWENGLAND].some(function (r) { return b.getEast() > r[0] && b.getWest() < r[2] && b.getNorth() > r[1] && b.getSouth() < r[3]; });
+    return [IDAHO, NEVADA, WASHINGTON, NEWENGLAND, EAST].some(function (r) { return b.getEast() > r[0] && b.getWest() < r[2] && b.getNorth() > r[1] && b.getSouth() < r[3]; });
   }
   function showNaip(state, number) {
     var again = !!naipNumber || naipState === 'backup';
     naipState = state; naipNumber = number; naipErrors = 0;
-    if (again) ['naip', 'naip2', 'naip3', 'naip4'].forEach(function (id) { map.getSource(id).setTiles([NAIPS]); });       // pieces asked for before are asked for again
+    if (again) ['naip', 'naip2', 'naip3', 'naip4', 'naip5'].forEach(function (id) { map.getSource(id).setTiles([NAIPS]); });       // pieces asked for before are asked for again
     applyBase();
   }
   function askNaip() {
@@ -1033,7 +1037,7 @@
     var stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, 12000);
     fetch(SHARP + 'register', { method: 'POST', credentials: 'omit', signal: stop.signal, headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ collections: ['naip'], 'filter-lang': 'cql2-json', sortby: [{ field: 'datetime', direction: 'desc' }],
-        filter: { op: '>=', args: [{ property: 'datetime' }, '2023-01-01T00:00:00Z'] } })
+        filter: { op: '>=', args: [{ property: 'datetime' }, '2022-01-01T00:00:00Z'] } })
     }).then(function (r) { if (!r.ok) throw new Error('photo ' + r.status); return r.json(); }).then(function (d) {
       clearTimeout(timer);
       if (!/^[\w.-]+$/.test(d.searchid || '')) throw new Error('photo: no number');
@@ -1122,7 +1126,7 @@
   var saidBare = false;
   function sayBare(c, tries) {
     if (saidBare || EMBED || !c) return;
-    if (!AREAS || !AREAS.length) { if (tries) setTimeout(function () { sayBare(c, tries - 1); }, 1000); return; }
+    if (!AREAS || !AREAS.length) { if (tries) setTimeout(function () { sayBare({ longitude: pinFix.lng, latitude: pinFix.lat }, tries - 1); }, 1000); return; }
     if (AREAS.some(function (a) { return c.longitude >= a.box[0] && c.longitude <= a.box[2] && c.latitude >= a.box[1] && c.latitude <= a.box[3]; })) return;
     saidBare = true;
     showToast('Only the base map here so far: no trails, land or motor routes yet. Tap the place name at the top to pick a place that has them.');
@@ -1196,6 +1200,7 @@
   PARKS.blackhills = { say: 'Black Hills National Forest Motorized Trail Permit on every vehicle. The trail signs do not show the width limit.', links: HILLS };
   PARKS.blackhillsroad = { say: 'None for a vehicle with a valid state plate. Any other vehicle needs the Black Hills National Forest Motorized Trail Permit.', links: HILLS };
   PARKS.blackhillswy = { say: 'An off-road vehicle needs a Wyoming State ORV Permit here. No Black Hills permit needed on the Wyoming side.', links: HILLS };
+  PARKS.blackhillsboth = { say: 'This route crosses the state line. In South Dakota: the Black Hills National Forest Motorized Trail Permit (on a road, not for a vehicle with a valid state plate). In Wyoming: a Wyoming State ORV Permit for an off-road vehicle.', links: HILLS };
   function parkSays(parent, id) {
     if (!Object.prototype.hasOwnProperty.call(PARKS, id || '')) return;
     row(parent, 'Permit', PARKS[id].say);
