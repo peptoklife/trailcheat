@@ -448,7 +448,31 @@
     if (AREAS) fill(); else { tellDetails(); if (ready) loadAreas(); }      // before the style is in, its handler asks
   }
   if (EMBED) new MutationObserver(wake).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  // A brief delay keeps fast loads from flashing a message over the map.
+  var roadTimer;
+  function roadStatus() {
+    var line = $('road-status');
+    if (!line) return;
+    var states = seen.map(function (a) { return got[a.id + '/roads_added']; });
+    var failure = wanted.roads_added && states.indexOf('failed') >= 0;
+    var pending = wanted.roads_added && states.indexOf('asked') >= 0;
+    if (failure || !pending) {
+      clearTimeout(roadTimer);
+      roadTimer = null;
+      line.hidden = !failure;
+      if (failure && line.textContent !== 'Some roads failed to load. Check Layers.') {
+        line.textContent = 'Some roads failed to load. Check Layers.';
+      }
+    } else if (!roadTimer) {
+      line.hidden = true;
+      roadTimer = setTimeout(function () {
+        line.textContent = 'Loading roads…';
+        line.hidden = false;
+      }, 450);
+    }
+  }
   function tellDetails() {
+    roadStatus();
     if (!note) return;
     var keys = Object.keys(got), box = note;
     if (!areasLost && (!AREAS || keys.some(function (k) { return got[k] === 'asked'; }) && !keys.some(function (k) { return got[k] === 'failed'; }))) {
@@ -565,7 +589,7 @@
             if (!g || failed[g.id]) return;
             failed[g.id] = true;
             markFailed(g.id, true);
-            if (!note) showToast('"' + g.label + '" did not load, so the map is missing it. Open Layers, switch it off and on to try again.', true);
+            if (!note && g.id !== 'roads') showToast('"' + g.label + '" did not load, so the map is missing it. Open Layers, switch it off and on to try again.', true);
           })
           .then(tellDetails);
       });
@@ -1022,6 +1046,7 @@
     // A layer that is switched off stops loading for new areas; 'land' stays, because it answers taps.
     SOURCES[id].forEach(function (n) { if (on || n === 'land') wanted[n] = true; else delete wanted[n]; });
     if (on) fill();
+    else if (id === 'roads') roadStatus();
   }
 
   var ready = false;   // true once the style is in; switches used before that are applied then
@@ -1383,7 +1408,7 @@
       if (p.rating) row(el, 'BLM rating', p.rating);
       row(el, (p.by ? 'State' : 'BLM') + ' lists it as', p.use);
       if (p.motor && p.use) {
-        var fits = B.useFits(p);
+        var fits = window.BCM.useFits(p);
         machine(el, 'utv', 'UTVs', fits === 'UTV trail' ? 'listed' : fits === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
         machine(el, 'atv', 'ATVs', fits === 'UTV trail' || fits === 'ATV trail' ? 'listed' : 'not listed');
         machine(el, 'moto', 'Motorcycles', /ATVs only/.test(p.note || '') ? 'not said, ask' : 'listed');
