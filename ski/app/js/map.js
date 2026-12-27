@@ -91,8 +91,8 @@
       function put(m) {
         var key = Math.round(m); if (seen[key]) return; seen[key] = 1;
         for (var n = 0; n < 17; n++) {               // where it belongs, or up to 40 m along when a tile ends there
-          var q = m + (n % 2 ? 5 : -5) * Math.ceil(n / 2), p = at(q), a = at(q - 15), b = at(q + 15), x = (b[0] - a[0]) / 2, y = (b[1] - a[1]) / 2;
-          if (q < 0 || q > all || !(x || y)) continue;
+          var q = m + (n % 2 ? 5 : -5) * Math.ceil(n / 2), p = at(q), a = at(q - 6), b = at(q + 6), w = M(a, b), x = (b[0] - a[0]) / w * 10, y = (b[1] - a[1]) / w * 10;
+          if (q < 0 || q > all || w < 1) continue;        // the way the run goes there, drawn 10 m to both sides
           if (tileOf([p[0] - x * 1.1, p[1] - y * 1.1]) === tileOf([p[0] + x * 1.1, p[1] + y * 1.1])) break;
         }
         if (n < 17) out.push({ type: 'Feature', properties: { color: f.properties.color, length_ft: f.properties.length_ft, z: z }, geometry: { type: 'LineString', coordinates: [[p[0] - x, p[1] - y], [p[0] + x, p[1] + y]] } });
