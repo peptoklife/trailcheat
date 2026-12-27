@@ -78,7 +78,8 @@ def main():
                 continue
             if icon == "siteLookout" and "ookout" not in (t.get("name") or ""):
                 continue                                  # only towers named as lookouts: other towers are radio masts
-            if re.search(r"\bresiden(ce|tial)\b|\bdwelling|\bquarters\b|caretaker|staff hous|mother.?s house|group home|shelter for|halfway house$", t.get("name") or "", re.I) or t.get("building") in ("house", "residential", "detached"):
+            if re.search(r"\bresiden(ce|tial)\b|\bdwelling|\bquarters\b|caretaker|staff hous|mother.?s house|group home|shelter for|halfway house$", t.get("name") or "", re.I) or t.get("building") in ("house", "residential", "detached") \
+                    or re.search(r"\bstaff tent|^(?!.*\bRV\b).*\b(mobile|manufactured) home\b", t.get("name") or "", re.I):
                 continue                                  # where a ranger or the staff live: a home is never marked
             p = spot(el)
             if not p:
