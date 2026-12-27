@@ -821,3 +821,15 @@
   text-align: left;
 }
 #tool-units span { font-weight: 600; }
+
+#road-status {
+  align-self: flex-start;
+  margin: 0;
+  padding: 5px 10px;
+  border-radius: 9px;
+  background: #fffcf4;
+  color: #103c32;
+  font-size: 14px;
+  line-height: 1.4;
+  pointer-events: none;
+}
