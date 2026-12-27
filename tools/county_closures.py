@@ -34,6 +34,7 @@ PASSES = [
     ("corkscrew", "Corkscrew Pass", JUAN, ROADS, "", [("mvum_roads", "id", ("886",), None), ("trails", "name", ("County Road 11",), None)]),
 ]
 AREA = ("sanjuan", "San Juan County backcountry roads", JUAN, "All of the county’s backcountry roads are closed, says its list of November 2, 2026. No opening day is given. US 550 and the streets of Silverton are not meant.", "")
+TOWN = [-107.672, 37.804, -107.655, 37.8185]       # the streets of Silverton
 BORDER = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1/query?where=GEOID%3D%2708111%27&outFields=GEOID&outSR=4326&geometryPrecision=4&maxAllowableOffset=0.0012&f=geojson"
 
 
@@ -77,7 +78,14 @@ def main():
     if len(border) != 1 or border[0]["geometry"]["type"] != "Polygon":
         raise SystemExit("The county's border did not come. Nothing written.")
     id, name, who, words, weeks = AREA
-    out.append({"id": id, "name": name, **who, "words": words, "weeks": weeks, "poly": border[0]["geometry"]["coordinates"]})
+    but = []                                 # the list does not mean US 550
+    for f in layer("animas", "roads_added"):
+        if f["properties"].get("name") in ("US 550", "Million Dollar Highway"):
+            g = f["geometry"]
+            but += [thin([[round(p[0], 5), round(p[1], 5)] for p in l]) for l in ([g["coordinates"]] if g["type"] == "LineString" else g["coordinates"])]
+    if not but:
+        raise SystemExit("US 550 not found in layers/animas. Nothing written.")
+    out.append({"id": id, "name": name, **who, "words": words, "weeks": weeks, "poly": border[0]["geometry"]["coordinates"], "but": but, "town": TOWN})
     with open(OUT, encoding="utf-8") as f:
         js = f.read()
     data = "  var READ = '%s', LIST = %s;" % (READ, json.dumps(out, ensure_ascii=False, separators=(",", ":")))

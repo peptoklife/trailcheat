@@ -22,8 +22,13 @@
     return c.seen ? c.county + ', Colorado, read on ' + read + '. It can have changed since: look at the county’s page.'
       : 'Not confirmed. This is what we were told on ' + read + ' that ' + c.county + ', Colorado, says; we could not read the county’s page ourselves. Look at it before you go.';
   }
+  // The county's list leaves out US 550 and the streets of Silverton: "but" (lines) and "town" (a box).
+  function meant(c, x, y) {
+    var t = c.town;
+    return (t && x > t[0] && x < t[2] && y > t[1] && y < t[3]) || (c.but || []).some(function (l) { return kit.metres(l, x, y) <= 40; });
+  }
   function on_(c, where, reach) {
-    return c.poly ? kit.inside([c.poly], where.lng, where.lat) : c.lines.some(function (l) { return kit.metres(l, where.lng, where.lat) <= reach; });
+    return c.poly ? kit.inside([c.poly], where.lng, where.lat) && !meant(c, where.lng, where.lat) : c.lines.some(function (l) { return kit.metres(l, where.lng, where.lat) <= reach; });
   }
 
   // ---- Every popup on one of them, with the layer on or off
@@ -59,7 +64,7 @@
     var out = [];
     LIST.forEach(function (c) {
       if (!holds(c, day)) return;
-      if (c.poly) out.push({ polys: [c.poly] }); else c.lines.forEach(function (l) { out.push({ line: l }); });
+      if (c.poly) out.push({ polys: [c.poly], skip: function (p) { return meant(c, p[0], p[1]); } }); else c.lines.forEach(function (l) { out.push({ line: l }); });
     });
     return out;
   }

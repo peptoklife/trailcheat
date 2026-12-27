@@ -119,6 +119,7 @@
     var kit = B.closures.kit, pts = kit.steps(line), hit = pts.map(function () { return 0; }), out = [];
     all.forEach(function (c) {
       var on = pts.map(function (p) {
+        if (c.skip && c.skip(p)) return false;
         if (p[0] < c.box[0] || p[0] > c.box[2] || p[1] < c.box[1] || p[1] > c.box[3]) return false;
         return c.line ? kit.metres(c.line, p[0], p[1]) <= 30 : kit.inside(c.polys, p[0], p[1]) || c.polys.some(function (q) { return q.some(function (r) { return kit.metres(r, p[0], p[1]) <= 20; }); });
       });

@@ -268,7 +268,7 @@ class Records:
                 p = f["properties"]
                 sign, shut = classes.get(p.get("use"), 0), limit(p)
                 if "climbing" in p.get("note", ""):
-                    sign = 3 if sign else 4
+                    sign = 3 if sign in (1, 2, 3) else 4           # a via ferrata stays one: never on a route
                 if sign or shut:
                     add(["S", sign, shut], f["geometry"])
             for f in layer("roads_added"):
