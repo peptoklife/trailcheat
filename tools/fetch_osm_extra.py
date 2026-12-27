@@ -15,6 +15,7 @@ import urllib.request
 
 import areas
 import fetch_roads
+import roads
 
 NOTE = "From OpenStreetMap volunteers, not an agency record: it may be out of date. Check before you rely on it."
 KINDS = (   # tag test, icon, what to call one with no name
@@ -76,9 +77,11 @@ def main():
             t = el.get("tags", {})
             if t.get("access") in ("private", "no") or t.get("disused") == "yes" or t.get("abandoned") == "yes":
                 continue
+            if icon == "siteMedical" and re.search(r"\bcabins?\b|health lodge|\bcamp\b.*infirmary", t.get("name") or "", re.I):
+                continue                                  # the sick room of a children's camp, not a clinic
             if icon == "siteLookout" and "ookout" not in (t.get("name") or ""):
                 continue                                  # only towers named as lookouts: other towers are radio masts
-            if re.search(r"\bresiden(ce|tial)\b|\bdwelling|\bquarters\b|caretaker|staff hous|mother.?s house|group home|shelter for|halfway house$", t.get("name") or "", re.I) or t.get("building") in ("house", "residential", "detached"):
+            if roads.home(t.get("name")) or t.get("building") in ("house", "residential", "detached"):
                 continue                                  # where a ranger or the staff live: a home is never marked
             p = spot(el)
             if not p:
@@ -102,7 +105,7 @@ def main():
         gates.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": spot(el)},
                       "properties": {"kind": kind, **({"name": t["name"]} if t.get("name") else {}),
                                      **({"state": ". ".join(x for x in (access, locked) if x)} if access or locked else {})}})
-    if areas.IDAHO or areas.MONTANA or areas.WASHINGTON or areas.UTAH or areas.WYOMING or areas.CALIFORNIA or areas.COLORADO or areas.ARIZONA or areas.NEW_MEXICO:         # city gates, like city driveways, are left to the base map
+    if areas.IDAHO or areas.MONTANA or areas.WASHINGTON or areas.UTAH or areas.WYOMING or areas.CALIFORNIA or areas.COLORADO or areas.ARIZONA or areas.NEW_MEXICO or areas.SOUTH_DAKOTA or areas.NEW_HAMPSHIRE or areas.VERMONT or areas.EAST:         # city gates, like city driveways, are left to the base map
         gates = [g for g in gates if not areas.in_metro(g["geometry"]["coordinates"])]
     save("gates", gates)
 

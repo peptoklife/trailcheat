@@ -21,6 +21,7 @@ BLM_ID = ("BLM Idaho: advisories and closures", "Closures", "https://www.blm.gov
 BLM_OR = ("BLM Oregon and Washington: closures and fire rules", "Closures", BLM_FIRE + "oregon-washington/fire-restrictions")
 BLM_CO = ("BLM Colorado: closures and fire rules", "Closures", BLM_FIRE + "colorado/fire-restrictions")
 BLM_CA = ("BLM California: closures and fire rules", "Closures", BLM_FIRE + "california/fire-restrictions")
+NH_TRAILS = ("New Hampshire State Parks: OHRV club and trail information", "Closures", "https://www.nhstateparks.org/find-parks-trails/find-trails-maps-clubs/trail-advisories-and-closures")
 BLM_UT = ("BLM Utah: fire rules", "Fire", BLM_FIRE + "utah/fire-restrictions")
 
 # "rule": who needs a sticker or permit, in the agency's sense and without prices (they change). "links": (whose page, what it is for, address).
@@ -49,6 +50,11 @@ STATE = {
     "MT": {"rule": "Montana asks visitors for its Nonresident Temporary Use Permit, good for the calendar year and for trails only: on public roads the machine must be street legal. Residents need registration and, for the trails the state names, a trail pass.",
            "links": [("Montana Fish, Wildlife & Parks: off-highway vehicles", "Permits", "https://fwp.mt.gov/activities/off-highway-vehicles"), ("Montana 511", "Roads", "https://www.511mt.net/"),
                      ("Montana fire restrictions", "Fire", "https://www.mtfireinfo.org/pages/restrictions"), ("Montana Fish, Wildlife & Parks: restrictions and closures", "Closures", "https://fwp.mt.gov/news/current-closures-restrictions")]},
+    "NH": {"rule": "New Hampshire calls ATVs, UTVs and trail bikes OHRVs, and riders need the state’s registration for them. Its trail page says which club and state trails are open, trail by trail.",
+           "links": [NH_TRAILS, ("New England 511", "Roads", "https://newengland511.org/")],
+           "closures": [("Most ATV club trails in the north of the state were listed as closed, among them those around Pittsburg, Colebrook, Millsfield, North Stratford and Milan, and the Success Trail.", "The state’s list as read on December 26, 2026. It gives no reopening dates.", NH_TRAILS[0], "2027-05-01"),
+                        ("State highways that are open to OHRVs in the riding season: closed to them.", "From November 1.", NH_TRAILS[0], "2027-05-01")],
+           "unread": "the White Mountain National Forest, and the registration rules of New Hampshire Fish and Game"},
     "NM": {"rule": "New Mexico residents register the machines they use on public land. Visitors need no New Mexico permit if they carry proof of a valid OHV registration; those from a state that has none must buy one.",
            "links": [("New Mexico Department of Wildlife: visitors", "Permits", "https://ridenm.dgf.nm.gov/non-residents/"), ("New Mexico Department of Wildlife: residents", "Permits", "https://ridenm.dgf.nm.gov/new-mexico-residents/"),
                      ("BLM New Mexico: fire rules", "Fire", BLM_FIRE + "new-mexico/fire-restrictions")]},
@@ -60,11 +66,18 @@ STATE = {
                      ("Oregon Department of Forestry: restrictions and closures", "Fire", "https://www.oregon.gov/odf/fire/pages/restrictions.aspx"), BLM_OR],
            "closures": [("Spring Recreation Site near the Snake River: campground closed after the Fox Fire. The day use area and boat ramp are not part of it.", "Order of September 3, 2026, until repairs are done.", BLM_OR[0], ""),
                         ("John Day Crossing, Gilliam County: dispersed camping area closed after a wildfire.", "Order of October 16, 2026. It gives no end date.", BLM_OR[0], "")]},
+    "SD": {"rule": "South Dakota residents need a title and a plate for an off-road vehicle. For visitors the state sells an off-road vehicle permit, good for a year, for its roads and highways. Neither covers the Forest Service’s motor trails: those need a permit of their own.",
+           "links": [("South Dakota Department of Revenue: off-road vehicles", "Permits", "https://dor.sd.gov/individuals/motor-vehicle/off-road-vehicles/"),
+                     ("Black Hills National Forest: permits and rules", "Permits", "https://www.fs.usda.gov/r02/blackhills/recreation/ohv-information"), ("SD511", "Roads", "https://www.sd511.org/")],
+           "unread": "the Black Hills National Forest and the Buffalo Gap National Grassland"},
     "UT": {"rule": "Utah asks visitors for a permit for each machine, since September 8, 2026 also for most street-legal ones. Everyone who drives an off-highway vehicle on public land, residents and visitors, first needs Utah’s education certificate.",
            "links": [("Utah Outdoor Recreation: registration and permits", "Permits", "https://recreation.utah.gov/off-highway-vehicles/ohv-registration-and-permits/"),
                      ("Utah Outdoor Recreation: visitors’ permits", "Permits", "https://recreation.utah.gov/off-highway-vehicles/ohv-registration-and-permits/non-resident-ohv-permits/"),
                      ("UDOT Traffic", "Roads", "https://www.udottraffic.utah.gov/"), ("Utah Forestry, Fire and State Lands", "Fire", "https://ffsl.utah.gov/wildland-fire/"), BLM_UT],
            "closures": [("BLM land in Utah: no fireworks, explosives or exploding targets (order UT914-25-001).", "Since June 18, 2025, until BLM withdraws it.", BLM_UT[0], "")]},
+    "VT": {"rule": "On the VASA trail system, on state land opened to ATVs and on most highways, an ATV must be registered and carry a VASA Trail Access Decal. A registration from the owner’s home state counts, but visitors need the decal too. Neither one is permission to ride on anybody’s land.",
+           "links": [("Vermont law, title 23, section 3502", "Permits", "https://legislature.vermont.gov/statutes/section/23/031/03502"), ("VASA, the ATV clubs of Vermont", "Permits", "https://www.vtvasa.org/"), ("New England 511", "Roads", "https://newengland511.org/")],
+           "unread": "the Green Mountain National Forest"},
     "WA": {"rule": "Washington asks for ORV registration, renewed every year. For visitors the state has a vehicle ORV permit that is good for 60 days.",
            "links": [("Washington Department of Licensing: ORV registration", "Permits", "https://dol.wa.gov/vehicles-and-boats/vehicles/vehicle-registration/register-road-vehicles/registering-road-vehicles-and-motorcycles"),
                      ("Washington: vehicle ORV permit for visitors", "Permits", "https://www.oria.wa.gov/site/alias__oria/mid__12357/403/handbook-entry?ItemID=2162"), ("Washington State Department of Transportation", "Roads", "https://wsdot.wa.gov/travel"),
@@ -83,6 +96,11 @@ RUBY = "Ruby Lake National Wildlife Refuge"
 GMUG = "Grand Mesa, Uncompahgre and Gunnison"
 
 PLACE = {
+    "black-hills": {"rule": "Every vehicle on a motor trail needs the Black Hills National Forest Motorized Trail Permit on the South Dakota side, and a Wyoming State ORV Permit on the Wyoming side.",
+                    "links": [("Black Hills National Forest: permits and rules", "Permits", "https://www.fs.usda.gov/r02/blackhills/recreation/ohv-information")],
+                    "unread": "the Black Hills National Forest"},
+    "white-mountains": {"links": [NH_TRAILS], "unread": "the White Mountain National Forest"},
+    "green-mountains": {"links": [("VASA, the ATV clubs of Vermont", "Permits", "https://www.vtvasa.org/")], "unread": "the Green Mountain National Forest"},
     "moab": {"rule": "Canyonlands does not allow ATVs, UTVs or other off-highway vehicles on its backcountry roads, and a motorcycle must be licensed for the highway. You need a permit by day for the White Rim, Elephant Hill, Lavender Canyon and Peekaboo and Horse Canyon roads, and for any night in the backcountry.",
              "links": [("BLM: Moab Field Office", "Rules", "https://www.blm.gov/office/moab-field-office"), (CANY, "Roads", "https://www.nps.gov/cany/planyourvisit/road-conditions.htm"),
                        ("Canyonlands National Park: day permits and vehicles", "Permits", "https://www.nps.gov/cany/planyourvisit/dayusepermits.htm"), ("Canyonlands National Park: overnight permits", "Permits", "https://www.nps.gov/cany/planyourvisit/backcountrypermits.htm")],

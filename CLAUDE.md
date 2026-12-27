@@ -158,6 +158,18 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - No hunting layer in Arizona: Game and Fish forbids copies without a written agreement. No property lines yet in either state: only Navajo County's may be used, and none of its land is in these squares.
   - A snow trail is drawn only when the Forest Service's record opens it to snowmobiles: most there are ski trails.
   - For the next squares the south edge of `AREA` in `js/map.js` (31.6) goes to 31.2 and its east edge to -102.9; the photo box and the compass curve already reach that far.
+- South Dakota (26 Dec 2026): the first 8 squares, the Black Hills and the Badlands. Sources, terms and what was left out: top of `tools/south_dakota.py`.
+  - The Black Hills National Forest's "Special Designation" trails (MVUM symbols 11 and 12) are for vehicles 62 inches wide or less: `fetch_mvum.py` writes that into `rule`, the trip roads carry the symbol as `11/62` and `12/62`.
+    "What are you driving?" shows them green for UTVs with the limit in words. The forest's own page says so (quoted in `fetch_mvum.rule()`), only for this forest. `park` ("blackhills", "blackhillsroad", "blackhillswy", "blackhillsboth") gives the popup the permit for that side of the state line.
+  - Tribal land there is the whole outline of a reservation, private lots included: the name says so. No parcels, no hunting units, few snowmobile trails: the state keeps those to its own maps.
+  - `edgemont` (Angostura, the southern Buffalo Gap) waits for Nebraska: 44 percent of its box is there.
+- New Hampshire and Vermont (26 Dec 2026): 13 squares, five of them with land of both. Sources, terms and what was left out: top of `tools/new_hampshire.py` and `tools/vermont.py`.
+  - Their corners in Maine, New York and Massachusetts have no state records. No property lines in New Hampshire; Vermont's are 10 acres and up.
+  - State trail records carry `by`: drawn dashed in "What are you driving?", never "listed open". Vermont's ATV club trails are nearly all missing.
+  - The photo there is the `naip4` source (`NEWENGLAND` in `js/map.js`). `sayBare()` tells a visitor who opens the map where there are no layers yet.
+- Riding parks that sell permits (Hatfield-McCoy, Windrock; the owner's decision, 26 Dec 2026): never their own maps, only public records and OpenStreetMap. The feature carries `park` ("hatfield"), `PARKS` in `js/map.js`
+  holds the words and the fixed links to the park's own maps. A trail, a road and a site can carry it.
+- OpenStreetMap files: `osm_local.py --make states-east <states>` makes a file of its own for some states; the first file that holds every state of an area is read.
 - `data/` holds source GeoJSON (WGS84). `python3 tools/build_layers.py` writes the trimmed
   files the site loads from `layers/`. Edit `data/`, rerun the tool, commit both.
 - Visitors' phones must not query agency servers for vector layers. Fetch once, simplify,
