@@ -46,6 +46,12 @@
     return shut ? 'closed' : /[a-z0-9]/i.test(rest) ? 'unclear' : tight ? 'width' : '';
   }
   B.closedNote = closedNote;
+  // The trail kind that holds once the note is read too: the note is the stricter of the two. For the popup and js/files.js.
+  B.useFits = function (p) {
+    var note = p.note || '', wide = /only vehicles (\d+) inches wide or less/i.exec(note);
+    if (/motorcycles only/i.test(note) || (wide && +wide[1] < 50)) return '';
+    return p.use === 'UTV trail' && (wide || /\bATVs only/i.test(note)) ? 'ATV trail' : p.use;
+  };
   function limitsSeen() {                    // every BLM limit on the roads and motor trails now loaded
     var seen = {};
     (B.held('trails') || []).forEach(function (f) { var p = f.properties; if (p.motor && p.note) seen[p.note] = 1; });
@@ -71,7 +77,7 @@
     var fits = ['!', ['in', note, ['literal', tight]]];
     if (kind === 'utv') maybe.push(['==', ['get', 'use'], 'ATV trail'], ['in', note, ['literal', tight]]);
     // open: BLM's plan lists the road as open to every motor vehicle. Those are drawn green, so they leave the plain roads.
-    return { roads: ['all', ['!=', ['get', 'kind'], 'closed'], ['!=', ['get', 'open'], true], ['!', ['in', note, ['literal', shut]]]], open: ['all', ['==', ['get', 'open'], true], ['==', ['get', 'kind'], 'open'], ['==', note, '']], agency: agency, blm: motor.concat([fits, ['!', ['has', 'by']], ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]),
+    return { roads: ['all', ['!=', ['get', 'kind'], 'closed'], ['!=', ['get', 'open'], true], ['!', ['in', note, ['literal', shut]]]], open: ['all', ['==', ['get', 'open'], true], ['==', ['get', 'kind'], 'open'], ['!', ['in', note, ['literal', shut]]], fits], agency: agency, blm: motor.concat([fits, ['!', ['has', 'by']], ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]),
       unsure: kind === 'car' ? motor.concat([state]) : ['any', motor.concat([maybe]), ['all', ['!=', ['get', 'wilderness'], true], ['==', note, ASK]]] };
   }
   var W = ['interpolate', ['linear'], ['zoom'], 9, 2, 12, 3.4, 15, 5, 18, 8], CASE = ['interpolate', ['linear'], ['zoom'], 9, 3.6, 12, 6, 15, 8, 18, 12];
