@@ -30,14 +30,14 @@ KEEP = {
     "wilderness": ["name"],
     "creeks": ["name"],
     "lakes": ["name"],
-    "sites": ["name", "icon", "fee", "toilets", "water", "url", "reserve", "note", "status", "boat", "on", "season", "motor"],   # campgrounds, trailheads, cabins
+    "sites": ["name", "icon", "fee", "toilets", "water", "url", "reserve", "note", "status", "boat", "on", "season", "motor", "what", "src"],   # campgrounds, trailheads, cabins
     "hunt_units": ["name", "num", "far"],         # ODFW wildlife management units, Idaho Fish and Game units
     "hunt_areas": ["kind", "name", "num", "unit", "far"],
     "burns": ["name", "year", "acres"],
     "mines": ["name", "kind", "ore", "url"],
     "snow_trails": ["name", "id"],
     "ski_runs": ["name", "color", "drop_ft", "length_ft", "resort", "avg", "steep"],   # OpenStreetMap, import_ski.py
-    "ski_lifts": ["name", "type", "resort"],
+    "ski_lifts": ["name", "type", "resort", "src"],      # src: only Switzerland's (switzerland.py)
     "gates": ["kind", "name", "state"],      # OpenStreetMap, fetch_osm_extra.py
     "springs": ["name"],                    # USGS, fetch_springs.py
     "plss": ["label", "town"],               # sections, fetch_plss.py
@@ -479,6 +479,7 @@ def main():
             index.append({"id": a, "name": d["name"], "box": list(d["box"]),
                           "states": list(d.get("shown_as") or d.get("states", ("OR",))),      # the state it is mostly in comes first
                           **({"beside": d["beside"]} if d.get("beside") else {}),
+                          **({"country": d["country"], "region": d["regions"][0], "regions": list(d["regions"])} if d.get("country") else {}),
                           **(copied() if a == areas.AREA else {k: before[a][k] for k in ("got", "osm") if k in before.get(a, {})}),
                           "files": sorted(n[:-5] for n in os.listdir(folder) if n.endswith(".json"))})
         elif a in before:
@@ -577,6 +578,8 @@ def places():
                            ("ski_runs", "name", "Ski run"), ("ski_lifts", "name", "Ski lift")):
         for f in layer(src):
             n = f["properties"].get(key)
+            if src == "sites" and f["properties"].get("src") == "CH" and (f["properties"]["icon"] != "siteParking" or n == "Public parking"):
+                continue                     # Switzerland's own list of names has the huts, camps and stations already
             if n:
                 xs, ys = zip(*[(p[0], p[1]) for p in flat(f["geometry"])])
                 what = kind

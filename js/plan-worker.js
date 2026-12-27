@@ -18,7 +18,7 @@ function unpack(d) {
   }
   var N = d.count[0], E = d.count[1], x = Math.round(d.box[0] * ROUND), y = Math.round(d.box[1] * ROUND), r = reader(d.nodes), i, j;
   var a = { n: N, e: E, nx: new Int32Array(N), ny: new Int32Array(N), u: new Int32Array(E), v: new Int32Array(E), row: new Uint16Array(E), name: new Uint16Array(E),
-    rec: new Uint16Array(E), flag: new Uint8Array(E), len: new Float32Array(E), at: new Int32Array(E + 1), tags: d.tags, names: d.names, recs: d.recs, stops: d.stops, box: d.box, from: d.from };
+    rec: new Uint16Array(E), flag: new Uint8Array(E), len: new Float32Array(E), at: new Int32Array(E + 1), tags: d.tags, names: d.names, recs: d.recs, stops: d.stops, box: d.box, from: d.from, land: d.land };
   for (i = 0; i < N; i++) { x += r.signed(); y += r.signed(); a.nx[i] = x; a.ny[i] = y; }
   r = reader(d.edges);
   var pts = [], last = 0;
@@ -85,7 +85,9 @@ function access(t, kind, d) {
 }
 var PATH = /^(path|footway|bridleway|cycleway|steps)$/, BIG = /^(motorway|trunk|primary|secondary|tertiary)/, MOTOR = { car: 1, utv: 1, atv: 1, motorcycle: 1 };
 // What a stretch is said to be. The words for each are in js/plan.js.
-var F = { norec: 1, highway: 2, ground: 4, near: 8, season: 16, permit: 32, fourwd: 64, rough: 128, width: 256, tribal: 512, military: 1024, listed: 2048 };
+var F = { norec: 1, highway: 2, ground: 4, near: 8, season: 16, permit: 32, fourwd: 64, rough: 128, width: 256, tribal: 512, military: 1024, listed: 2048,
+  mountain: 4096, alpine: 8192, unsigned: 16384, reserve: 32768 };      // these four: Switzerland
+F.limit = F.tribal; F.ends = F.listed;             // two that mean nothing there: a limit on traffic, and a road only for those who live on it or visit
 
 // Speeds in km/h, for a car or truck: the published table of OSRM, a widely used open route finder (profiles/car.lua, read
 // 25 Dec 2026), by road class, surface, track grade and smoothness; the slowest of the four holds. It has no figure for a
@@ -106,7 +108,51 @@ function weight(cls, t, kind) {
   if (kind === 'bicycle') return big ? 0.8 + big / 4 : cls === 'path' ? 1.3 : /steps|footway/.test(cls) ? 2 : t.surface === 'rough' ? 1.5 : 1;
   return big || (cls === 'track' || PATH.test(cls) ? 1 : t.surface === 'paved' ? 1.4 : 1.15);
 }
+// Switzerland: cars, bicycles and walkers only. The classes on the signs come from swisstopo (rec: 1 hiking, 2 mountain, 3 alpine, 4 via ferrata),
+// the difficulty (sac, 1 to 6) and the rest from OpenStreetMap. A forest road is closed to motor vehicles by federal law (Forest Act, article 15),
+// and the records do not say which tracks are in a forest: so a car gets a track only where the record says yes.
+function judgeSwiss(row, rec, flag, kind, d) {
+  var cls = row[0], t = row[1], path = PATH.test(cls), a = access(t, kind, d), sure = !(flag & 16), say = 0, foot = kind === 'foot';
+  var sign = rec ? rec[1] : 0, shut = rec ? rec[2] : 0, hard = sure || path ? sign : 0;      // a path beside an alpine trail may be that trail: the warning stays
+  if (MOTOR[kind] && kind !== 'car' || a.say < 0) return null;
+  if (kind !== 'car' && (/^motorway/.test(cls) || t.motorroad)) return null;
+  if (shut === 3) { if (sure || path) return null; say |= F.near; }
+  if (sign === 4 && (path || sure) || t.sac > 4) return null;                         // a climbing route is no way to send anybody
+  if (kind === 'car') {
+    if ((path || cls === 'track') && !(a.say > 0 && (a.own || !path && /^(yes|designated|permissive|destination|permit)$/.test(t.motor_vehicle || t.vehicle || '')))) return null;      // "access=yes" says nothing about cars
+    if (t.inches && t.inches < 87) return null;              // 2.2 m, with the mirrors
+    if (shut === 1 && !a.own) { if (sure) return null; say |= F.near; }
+    if (/horrible|impassable/.test(t.smoothness || '')) return null;
+    if (t['4wd_only']) say |= F.fourwd;
+    if (shut === 2) say |= F.limit;
+    if (a.ends) say |= F.ends;
+    if ((cls === 'service' || shut === 2 && !BIG.test(cls)) && a.say <= 0) say |= F.norec;
+  } else if (kind === 'bicycle') {
+    if (t.bicycle === 'dismount') return null;                 // a rider would have to walk
+    if (/^(footway|steps|bridleway)$/.test(cls) && !a.own || t.smoothness === 'impassable') return null;
+    if (path && cls !== 'cycleway' && !a.own) { if (hard > 1 || t.sac > 1) return null; say |= F.norec; }      // hiking trails are not made for bicycles
+    if (shut === 1 && !a.own) say |= F.norec;
+  } else {
+    if (hard === 3 || t.sac === 4) say |= F.alpine;
+    else if (hard === 2 || t.sac > 1) say |= F.mountain;
+    else if (cls === 'path' && !sign && !t.sac) say |= F.unsigned;
+  }
+  if (a.odd || t.seasonal) say |= F.season;
+  if (a.permit) say |= F.permit;
+  if (flag & 3 && (foot || kind === 'bicycle')) say |= F.reserve;
+  var kmh = speed(cls, t), cost = kind === 'car' ? 20 / kmh : weight(cls, t, kind);
+  if (foot && hard === 1) cost *= 0.9;                       // the signed way first
+  if (say & F.alpine) cost *= 6;                             // only where nothing else gets there
+  if (t.sac === 3) cost *= 1.5;
+  if (say & F.unsigned) cost *= 1.25;
+  if (say & F.near) cost *= 6;
+  if (a.ends) cost *= 4;
+  if (say & F.norec) cost *= shut === 2 ? 4 : 1.25;
+  if (t.oneway && !foot && !(kind === 'bicycle' && t.bikes_both_ways)) return { cost: cost, kmh: kmh, say: say, only: t.oneway === '-1' ? -1 : 1 };
+  return { cost: cost, kmh: kmh, say: say, only: 0 };
+}
 function judge(row, rec, flag, kind, d) {          // null: leave it out. Else what a metre costs, how fast, and what to say about it
+  if (row[2] === 'CH') return judgeSwiss(row, rec, flag, kind, d);
   var cls = row[0], t = row[1], path = PATH.test(cls), motor = MOTOR[kind], ohv = motor && kind !== 'car', a = access(t, kind, d), say = 0, sure = !(flag & 16), listed = false, land = flag & 3;
   if (a.say < 0) return null;
   if (/^motorway/.test(cls) && kind !== 'car' && !a.own) return null;
@@ -197,7 +243,7 @@ function join(list) {
       g.flag[j] = a.flag[i]; g.len[j] = a.len[i]; g.at[j] = p0 + a.at[i];
     }
     g.pts.set(a.pts, p0 * 2);
-    a.tags.forEach(function (t) { g.rows.push(t); });
+    a.tags.forEach(function (t) { g.rows.push(a.land ? [t[0], t[1], a.land] : t); });
     a.recs.forEach(function (r) { g.recs.push(r); });
     a.names.forEach(function (n) { g.names.push(n); });
     a.stops.forEach(function (s) { g.stops.set(to[s[0]], s); });
@@ -353,7 +399,7 @@ function tell(g, w, way, a, b) {           // a found way, as the page needs it
     out.secs += m / (w.kmh[e] / 3.6);
     Object.keys(F).forEach(function (k) { if (say & F[k]) out.sums[k] += m; });
     if (say & F.season) { var t = g.rows[g.row[e]][1]; Object.keys(t).forEach(function (k) { if ((/conditional$/.test(k) || k === 'seasonal') && out.seasons.indexOf(t[k]) < 0 && out.seasons.length < 3) out.seasons.push(t[k]); }); }
-    var bare = !!(say & (F.norec | F.near)), last = out.parts[out.parts.length - 1];
+    var bare = !!(say & (F.norec | F.near | F.alpine)), last = out.parts[out.parts.length - 1];
     if (last && last.bare === bare) last.line = last.line.concat(line.slice(1)); else out.parts.push({ bare: bare, line: line });
     if (g.flag[e] & 8) out.fords++;
     if (n < way.length - 1) {

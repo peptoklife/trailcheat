@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Switzerland: trails, roads, waters, protected areas and names for one square, from the federal open data.
+"""Switzerland: trails, roads, lifts, waters, protected areas, badges and names for one square, from the federal open data.
 
     AREA=zermatt ~/.cache/trailcheat/venv/bin/python tools/switzerland.py      then build_layers.py
 
-The files cover the whole country, so they are copied once (about 0.85 GB, to ~/.cache/trailcheat/switzerland) and every square is cut from
+The files cover the whole country, so they are copied once (about 0.86 GB, to ~/.cache/trailcheat/switzerland) and every square is cut from
 that copy. Nothing asks for an account. Terms (read 26 Dec 2026): swisstopo, https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices
 ("A reference to the source is mandatory."); Federal Office for the Environment, https://opendata.swiss/en/terms-of-use/#terms_by.
 Its rules ask that data for offline use comes from these downloads, never from the map picture service.
@@ -38,13 +38,17 @@ MAIN = {"Hochleistungsstrasse", "Durchgangsstrasse", "Verbindungsstrasse"}
 LINKS = {"Platz", "Verbindung"}                       # a line over a square or a car park: kept only where a signed trail follows it
 NEVER = {"Autozug", "Faehre", "Raststaette", "Dienstzufahrt"}
 LIMIT = {"Allgemeine Verkehrsbeschraenkung": "Traffic is restricted here", "Allgemeines Fahrverbot": "No vehicles", "Zeitlich geregelt": "Open only at certain times",
-         "Gesperrt": "Closed", "Militaerstrasse": "Military road", "Gesicherte Kletterpartie": "Secured climbing passage"}
+         "Gesperrt": "Closed", "Militaerstrasse": "Military road", "Panzerpiste": "Tank track", "Rennstrecke": "Race track", "Teststrecke": "Test track", "Gesicherte Kletterpartie": "Secured climbing passage"}
 PLACES = {"Ort": "Town or place", "Ortsteil": "Town or place", "Quartier": "Town or place", "Quartierteil": "Town or place", "Lokalname swisstopo": "Local name",
           "Hauptgipfel": "Summit", "Gipfel": "Summit", "Alpiner Gipfel": "Summit", "Haupthuegel": "Summit", "Huegel": "Summit", "Felskopf": "Summit",
           "Pass": "Pass", "Strassenpass": "Pass", "Aussichtspunkt": "Viewpoint", "Wasserfall": "Falls", "Haltestelle Bahn": "Train station",
           "Uebrige Bahnen": "Lift station", "Gletscher": "Glacier", "Grat": "Ridge", "Tal": "Valley", "Haupttal": "Valley", "Massiv": "Range",
           "Campingplatzareal": "Campground", "Landschaftsname": "Area", "Gebiet": "Area"}
 HUTS = {"Schutzhuette", "Gasthof abgelegen"}
+# "Gasthof abgelegen" is a serviced hut, but also a restaurant on the slopes: only the name tells them apart.
+HUT = re.compile(r"h[üu]tt[ae]\b|\b(hutta|cabane|caban[ae]s?|capanna|rifugio|refuge|chamanna|camona|biwak|bivouac|bivacco|berghaus|SAC|CAS|CAI)\b", re.I)
+INN = "Remote inn or restaurant: it may have no beds"
+LIFTS = {"Luftseilbahn": "Cable car", "Gondelbahn": "Gondola", "Sesselbahn": "Chairlift", "Skilift": "Ski lift (drag lift, for skiers in winter)"}
 
 
 class Remote(io.RawIOBase):
@@ -181,6 +185,24 @@ def said(name):
     return " / ".join(x.strip() for x in (name or "").replace("œ", "oe").replace("Œ", "Oe").split("|") if x.strip() not in ("", "k_W", "ub"))
 
 
+TOWN = {"2'000 bis 9'999", "10'000 bis 49'999", "50'000 bis 100'000", "> 100'000"}
+
+
+def local(name):
+    """Only the first, the local one: four names of one lake would fill the map. Search has them all."""
+    return said(name).split(" / ")[0]
+
+
+def towns(square):
+    """The built-up places of 2,000 people or more in a box of degrees, in degrees (tools/build_routes.py)."""
+    from pyproj import Transformer
+    from shapely import ops
+    from shapely.geometry import Polygon, box
+    there, back = Transformer.from_crs(4326, 2056, always_xy=True), Transformer.from_crs(2056, 4326, always_xy=True)
+    frame = ops.transform(there.transform, box(*square).segmentize(0.02)).bounds
+    return [ops.transform(back.transform, Polygon(r)) for p, parts in tlm("SIEDLUNGSNAME", frame) if p["EINWOHNERK"] in TOWN for r in parts if len(r) > 3]
+
+
 def main():
     from pyproj import Transformer
     from shapely import make_valid, ops, set_precision
@@ -228,6 +250,8 @@ def main():
         return [x for x in getattr(g, "geoms", [g]) if x.geom_type == "Polygon" and not x.is_empty]
 
     # ---- trails and roads: one record is one or the other, never both
+    # Inside places of 2,000 people or more, small streets and paths without signs are left to the base map, as in the US towns (areas.TOWNS)
+    towns = STRtree([ground(parts) for p, parts in tlm("SIEDLUNGSNAME", frame) if p["EINWOHNERK"] in TOWN])
     trails, roads = defaultdict(list), defaultdict(list)
     for p, parts in tlm("STRASSE", frame):
         kind, sign, limit = p["OBJEKTART"], SIGNED.get(p["WANDERWEGE"], ""), LIMIT.get(p["VERKEHRSBE"], "")
@@ -237,12 +261,16 @@ def main():
             continue
         name = said(p["STRNAME"]) or said(p["NAME"])
         lines = [LineString(c) for c in parts if len(c) > 1]
+        shut = p["VERKEHRSBE"] in ("Gesperrt", "Allgemeines Fahrverbot", "Panzerpiste", "Rennstrecke", "Teststrecke")
+        if not sign and not shut and kind != "Klettersteig" and p["VERKEHRSBD"] not in MAIN:
+            lines = [x for x in lines if not len(towns.query(x.interpolate(0.5, normalized=True), predicate="within"))]
+            if not lines:
+                continue
         if kind in PATHS or kind in LINKS:
             note = ". ".join(x for x in (limit, "Marked route: there may be no path on the ground" if kind == "Markierte Spur" else "") if x)
             use = "Via ferrata" if kind == "Klettersteig" else sign or "Path"
             trails[(("name", name), ("use", use), ("note", note), ("source", "swisstopo"))] += lines
         else:
-            shut = p["VERKEHRSBE"] in ("Gesperrt", "Allgemeines Fahrverbot")
             note = ". ".join(x for x in (limit, "In a tunnel" if p["KUNSTBAUTE"] == "Tunnel" else "") if x)
             roads[(("kind", "closed" if shut else "main" if p["VERKEHRSBD"] in MAIN else "other"), ("name", name), ("note", note), ("hike", sign),
                    ("source", "swisstopo"))] += lines
@@ -255,7 +283,7 @@ def main():
     creeks = defaultdict(list)
     for p, parts in tlm("FLIESSGEWAESSER", frame):
         if said(p["NAME"]) and p["OBJEKTART"] in ("Fliessgewaesser", "Bisse Suone") and not p["VERLAUF"].startswith("Unterirdisch"):
-            creeks[(("name", said(p["NAME"])),)] += [LineString(c) for c in parts if len(c) > 1]
+            creeks[(("name", local(p["NAME"])),)] += [LineString(c) for c in parts if len(c) > 1]
     write("creeks", joined(creeks))
     shapes, named = [], []
     for p, parts in tlm("STEHENDES_GEWAESSER", frame):
@@ -263,7 +291,7 @@ def main():
             g = ground(parts)
             shapes.append(g)
             if said(p["NAME"]):
-                named.append((g, said(p["NAME"])))
+                named.append((g, local(p["NAME"])))
     tree, lakes = STRtree([g for g, _ in named]), []
     for g in flat(ops.unary_union(shapes)):                           # one lake comes in several pieces
         names = defaultdict(float)
@@ -277,11 +305,13 @@ def main():
     # ---- protected areas, and the ground outside Switzerland, which is never shaded: a tap there says that nothing is known
     land = []
     for p, parts in in_zip(RESERVES, "jagdbann", frame, "latin-1"):
+        if p["Typ"] == "30":                                          # "Wildlife damage perimeter": ground around a reserve where damage by game is paid for, no reserve itself
+            continue
         kind = {"10": "Federal wildlife reserve", "20": "Federal wildlife reserve, partly protected"}[p["Typ"]]
         land += [({"kind": kind, "name": said(p["Name"])}, deg(x)) for x in flat(ground(parts).intersection(square)) if x.area > 100]
     parks = defaultdict(list)                                         # a park comes in zones
     for p, parts in in_zip(PARKS, r"Revision_Park_\d+", frame, "latin-1"):
-        parks[p["Kategor_en"], said(p["Name"]), p["Status_en"]].append(ground(parts))
+        parks[p["Kategor_en"], said(p["Name"].replace("d?E", "d'E")), p["Status_en"]].append(ground(parts))
     for (kind, name, status), some in parks.items():
         kind = kind if status == "Park" else f"{kind}, planned"
         land += [({"kind": kind, "name": name}, deg(x)) for x in flat(ops.unary_union(some).intersection(square)) if x.area > 100]
@@ -291,12 +321,13 @@ def main():
     write("wilderness", [])                                           # no Swiss counterpart
 
     # ---- names for Search
-    places, seen = [], set()
+    places, seen, sites = [], set(), []
     with zipfile.ZipFile(whole(NAMES)) as z:
         for which in ("PKT", "PLY"):
             with z.open(f"swissNAMES3D_{which}.csv") as f:
                 for r in csv.DictReader(io.TextIOWrapper(f, "utf-8-sig"), delimiter=";"):
-                    kind = "Mountain hut or inn" if r.get("GEBAEUDENUTZUNG") in HUTS else PLACES.get(r["OBJEKTART"])
+                    hut = r.get("GEBAEUDENUTZUNG") in HUTS
+                    kind = "Mountain hut or inn" if hut else PLACES.get(r["OBJEKTART"])
                     x, y = float(r["E"]), float(r["N"])
                     if not kind or not (frame[0] < x < frame[2] and frame[1] < y < frame[3]) or not square.contains(Point(x, y)):
                         continue
@@ -304,7 +335,33 @@ def main():
                     if name and (name, kind, round(x, -3), round(y, -3)) not in seen:            # a place is in both files, as a point and as an area
                         seen.add((name, kind, round(x, -3), round(y, -3)))
                         places.append(({"name": name, "kind": kind}, deg(Point(x, y))))
+                        if hut:
+                            what = "Shelter or bivouac, often without staff" if r["GEBAEUDENUTZUNG"] == "Schutzhuette" else "Mountain hut" if HUT.search(name) and not re.search("restaurant|alph[üu]tt", name, re.I) else INN
+                            sites.append(({"name": name, "icon": "siteHut", "what": what, "src": "CH"}, places[-1][1]))
+                        elif kind == "Lift station":
+                            sites.append(({"name": name, "icon": "siteLift", "src": "CH"}, places[-1][1]))
     write("places", places)
+
+    # ---- badges: huts and lift stations (above), campgrounds and public parking. And the lifts themselves, as lines.
+    # Left out: lifts for goods or staff only, those out of service, conveyor belts, elevators.
+    for what, kind, icon, plain in (("FREIZEITAREAL", "Campingplatzareal", "siteCamp", "Campground"), ("VERKEHRSAREAL", "Oeffentliches Parkplatzareal", "siteParking", "Public parking")):
+        n = len(sites)
+        for p, parts in tlm(what, frame):
+            at = ground(parts).representative_point() if p["OBJEKTART"] == kind else None
+            if at and square.contains(at):
+                sites.append(({"name": said(p["NAME"]) or plain, "icon": icon, "src": "CH"}, deg(at)))
+        print(f"  {plain}: {len(sites) - n}")
+    write("sites", sites)
+    lifts = []
+    for p, parts in tlm("UEBRIGE_BAHN", frame):
+        if p["OBJEKTART"] in LIFTS and p["BETRIEBSBA"] != "Wahr" and p["AUSSER_BET"] != "Wahr" and p["EROEFFNUNG"][:4] <= "2026":
+            for c in parts:
+                if len(c) < 2:
+                    continue
+                g = LineString(c).intersection(square)
+                lifts += [({**({"name": said(p["NAME"])} if said(p["NAME"]) else {}), "type": LIFTS[p["OBJEKTART"]], "src": "CH"}, deg(x))
+                          for x in getattr(g, "geoms", [g]) if x.geom_type == "LineString" and x.length > 1]
+    write("ski_lifts", lifts)
     areas.fetched("roads")
     areas.fetched("trails")
 

@@ -119,6 +119,7 @@
   }
   function start() {
     if (B.stand && B.stand.on()) { B.toast('Leave the standing view first.', true); return; }
+    if (B.region().id !== 'US') { B.toast('There are no records of which vehicles may use the roads and trails in ' + B.region().name + '. This works in the United States only.', true); return; }
     B.only('ride');
     on = true;
     if (!day.value) day.value = today();
@@ -155,6 +156,7 @@
     try { apply(); folded(true); $('ride-change').focus(); } catch (err) { stop(); B.toast('The map is still loading. Try again in a moment.', true); }
   });
   day.addEventListener('change', apply);
+  document.addEventListener('bcm:region', function () { if (on) { stop(); B.only(); } });      // the records are American
   $('ride-change').addEventListener('click', function () { folded(false); });
   $('ride-close').addEventListener('click', function () { stop(); B.only(); });
   var had = '';

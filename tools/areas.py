@@ -500,8 +500,30 @@ AREAS = {     # west, south, east, north
     "cedropeak": {"name": "Albuquerque, Cedro Peak and the Manzano Mountains", "box": (-107.00, 34.625, -106.20, 35.205), "states": ("NM",)},
     "ruidoso": {"name": "Ruidoso, Ski Apache, Cloudcroft and Tularosa", "box": (-106.20, 32.885, -105.40, 33.465), "states": ("NM",)},
     "alamogordo": {"name": "Alamogordo, Red Sands and the Sacramento Mountains", "box": (-106.20, 32.305, -105.40, 32.885), "states": ("NM",)},
-    # Switzerland, a trial (26 Dec 2026): the first area outside the United States. Squares of the same size, on a grid of their own from 5.95 E, 45.81 N.
-    "zermatt": {"name": "Zermatt, Saas-Fee, Visp and Brig", "box": (7.55, 45.81, 8.35, 46.39), "states": ("CH",)},
+    # Switzerland (26 Dec 2026): the first country outside the United States. Squares of the same size, on a grid of their own from 5.95 E, 45.81 N;
+    # a few are longer or shorter at the border, so that no scrap of the country needs a square of its own. regions: the cantons, the one with the
+    # most ground first (js/map.js lists a square under each of them).
+    "geneva": {"name": "Geneva, Nyon and Carouge", "box": (5.95, 45.81, 6.75, 46.39), "states": ("CH",), "country": "Switzerland", "regions": ("Geneva",)},
+    "martigny": {"name": "Martigny, Sion, Verbier and Crans-Montana", "box": (6.75, 45.81, 7.55, 46.39), "states": ("CH",), "country": "Switzerland", "regions": ("Valais", "Vaud",)},
+    "zermatt": {"name": "Zermatt, Saas-Fee, Visp and Brig", "box": (7.55, 45.81, 8.35, 46.39), "states": ("CH",), "country": "Switzerland", "regions": ("Valais",)},
+    "ticino": {"name": "Lugano, Locarno and Bellinzona", "box": (8.35, 45.81, 9.15, 46.39), "states": ("CH",), "country": "Switzerland", "regions": ("Ticino",)},
+    "bregaglia": {"name": "Val Bregaglia and the southern Mesolcina", "box": (9.15, 45.81, 9.95, 46.39), "states": ("CH",), "country": "Switzerland", "regions": ("Graubünden",)},
+    "poschiavo": {"name": "Val Poschiavo and the Bernina Pass", "box": (9.95, 45.81, 10.75, 46.39), "states": ("CH",), "country": "Switzerland", "regions": ("Graubünden",)},
+    "lausanne": {"name": "Lausanne, Yverdon and the Vallée de Joux", "box": (5.95, 46.39, 6.75, 46.97), "states": ("CH",), "country": "Switzerland", "regions": ("Vaud", "Neuchâtel",)},
+    "fribourg": {"name": "Bern, Fribourg, Bulle, Montreux and Gstaad", "box": (6.75, 46.39, 7.55, 46.97), "states": ("CH",), "country": "Switzerland", "regions": ("Fribourg", "Bern", "Vaud", "Neuchâtel",)},
+    "interlaken": {"name": "Interlaken, Thun, Grindelwald and Sarnen", "box": (7.55, 46.39, 8.35, 46.97), "states": ("CH",), "country": "Switzerland", "regions": ("Bern", "Obwalden", "Lucerne", "Valais",)},
+    "gotthard": {"name": "Andermatt, Altdorf, Engelberg and the Gotthard", "box": (8.35, 46.39, 9.15, 46.97), "states": ("CH",), "country": "Switzerland", "regions": ("Uri", "Ticino", "Graubünden", "Nidwalden", "Obwalden", "Glarus",)},
+    "chur": {"name": "Chur, Davos, St. Moritz and the Hinterrhein", "box": (9.15, 46.39, 9.95, 46.97), "states": ("CH",), "country": "Switzerland", "regions": ("Graubünden",)},
+    "engadin": {"name": "Scuol, Zernez, Samnaun and the Swiss National Park", "box": (9.95, 46.39, 10.75, 47.10), "states": ("CH",), "country": "Switzerland", "regions": ("Graubünden",)},
+    "biel": {"name": "Biel, Solothurn, Neuchâtel and Delémont", "box": (6.35, 46.97, 7.55, 47.55), "states": ("CH",), "country": "Switzerland", "regions": ("Bern", "Jura", "Neuchâtel", "Solothurn", "Basel-Landschaft",)},
+    "aarau": {"name": "Aarau, Olten, Liestal and Baden", "box": (7.55, 47.25, 8.35, 47.55), "states": ("CH",), "country": "Switzerland", "regions": ("Aargau", "Solothurn", "Basel-Landschaft",)},
+    "lucerne": {"name": "Lucerne, Sursee, Burgdorf and Langenthal", "box": (7.55, 46.97, 8.35, 47.25), "states": ("CH",), "country": "Switzerland", "regions": ("Lucerne", "Bern", "Solothurn",)},
+    "zurich": {"name": "Zurich, Winterthur, Uster and Wil", "box": (8.35, 47.25, 9.15, 47.55), "states": ("CH",), "country": "Switzerland", "regions": ("Zurich", "St. Gallen", "Thurgau",)},
+    "zug": {"name": "Zug, Schwyz, Einsiedeln and Glarus", "box": (8.35, 46.97, 9.15, 47.25), "states": ("CH",), "country": "Switzerland", "regions": ("Schwyz", "Zug", "Glarus", "St. Gallen",)},
+    "stgallen": {"name": "St. Gallen, Appenzell, Bad Ragaz and Liechtenstein", "box": (9.15, 46.97, 9.95, 47.55), "states": ("CH",), "country": "Switzerland", "regions": ("St. Gallen", "Appenzell Ausserrhoden", "Appenzell Innerrhoden", "Thurgau",)},
+    "basel": {"name": "Basel, Rheinfelden and Bad Zurzach", "box": (7.45, 47.55, 8.35, 47.90), "states": ("CH",), "country": "Switzerland", "regions": ("Basel-Stadt", "Aargau",)},
+    "schaffhausen": {"name": "Schaffhausen, Frauenfeld and Stein am Rhein", "box": (8.35, 47.55, 9.15, 47.90), "states": ("CH",), "country": "Switzerland", "regions": ("Schaffhausen", "Thurgau", "Zurich",)},
+    "kreuzlingen": {"name": "Kreuzlingen and Romanshorn", "box": (9.15, 47.55, 9.95, 47.90), "states": ("CH",), "country": "Switzerland", "regions": ("Thurgau",)},
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
 # (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.

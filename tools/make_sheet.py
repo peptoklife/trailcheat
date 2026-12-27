@@ -860,7 +860,7 @@ class Sheet:
         ref = ["huntUnit", "huntTravel", "huntAccess", "burn", "mine", "trailSnow", "gate", "spring", "section"]
         self.rows(ref, xs[2], widths[2], y0, (y1 - y0) / len(ref))
         self.heading(xs[3], widths[3], head, "Places")
-        sites = [k for k in self.legend if k.startswith("site")]
+        sites = [k for k, v in self.legend.items() if k.startswith("site") and not v.get("only")]      # only: another country's
         self.rows(sites, xs[3], widths[3], y0, (y1 - y0) / len(sites), badges=True)
         self.heading(xs[4], widths[4], head, "Before you go")
         notes = self.idaho_notes() if self.place else (

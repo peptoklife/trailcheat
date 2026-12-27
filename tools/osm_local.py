@@ -25,9 +25,10 @@ import tempfile
 import areas
 
 HOME = os.path.expanduser("~/.cache/trailcheat")
-FILES = ("region", "southwest")          # <name>.osm.pbf, and <name>.json that says which states it holds: the first that holds them all is read
+FILES = ("region", "southwest", "switzerland")          # <name>.osm.pbf, and <name>.json that says which states it holds: the first that holds them all is read
 CODE = {"idaho": "ID", "montana": "MT", "oregon": "OR", "nevada": "NV", "washington": "WA", "utah": "UT", "wyoming": "WY", "california": "CA", "colorado": "CO",
-        "arizona": "AZ", "new-mexico": "NM"}
+        "arizona": "AZ", "new-mexico": "NM", "switzerland": "CH", "liechtenstein": "LI"}      # https://download.geofabrik.de/europe.html for the last two
+ABROAD = ("switzerland", "liechtenstein")      # never in the US region file: python3 tools/osm_local.py --make switzerland switzerland liechtenstein
 # every tag a question may start from; the points and lines these are made of come along
 KEEP = ["w/highway", "w/waterway=river,stream", "nwr/leisure=slipway,marina", "nwr/man_made=pier,tower",
         "nwr/tourism=camp_site,caravan_site", "nwr/amenity=fuel,hospital,clinic,ranger_station,parking",
@@ -56,7 +57,7 @@ def make(name="region", states=()):
     lost = [s for s in states if s not in here or s not in CODE]
     if lost or not here:
         raise SystemExit(f"no state files for {lost or 'any state'} in " + os.path.join(HOME, "pbf"))
-    files = {CODE[s]: p for s, p in here.items() if (s in states if states else s in CODE)}
+    files = {CODE[s]: p for s, p in here.items() if (s in states if states else s in CODE and s not in ABROAD)}
     dates = {s: subprocess.run(["osmium", "fileinfo", "-g", "header.option.osmosis_replication_timestamp", p], check=True,
                                capture_output=True, text=True).stdout.strip() for s, p in files.items()}
     if len(set(dates.values())) > 1:          # one road in two versions would come out twice

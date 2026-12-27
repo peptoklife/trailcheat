@@ -6,25 +6,34 @@
   var B = window.BCM;
   if (!B || !B.region) return;
   var note = document.getElementById('abroad-note'), from = document.getElementById('around-from');
-  var ONLY_US = ['mvum', 'wilderness', 'lots', 'sites', 'hunting', 'burns', 'fires', 'mines', 'snow', 'ski', 'gates', 'springs', 'plss', 'steep', 'snowdepth', 'radar', 'cell'];
+  var ONLY_US = ['mvum', 'wilderness', 'lots', 'hunting', 'burns', 'fires', 'mines', 'snow', 'gates', 'springs', 'plss', 'steep', 'snowdepth', 'radar', 'cell'];
   var LIVE = ['steep', 'snowdepth', 'fires', 'hunting', 'burns', 'cell', 'snow'];     // off at first: switched on, they would be taken for an answer
   var WORDS = { CH: { topo: 'swisstopo', at: 'In Switzerland: ',
-    notes: { trails: 'signed hiking trails and other paths. Tap one for its class: some are only for experienced mountaineers.', roads: 'roads and tracks. Whether you may drive one is not on record.',
+    notes: { trails: 'inside towns only signed trails are drawn. The classes are those of the signs. Red ones are steep, blue ones are for experienced mountaineers, and a gray path can be anything, also a climb: read the class before you go. Gray paths show when you zoom in. A signed trail that follows a road shows as a thin line inside the road.', roads: 'roads and tracks. Small streets in towns are left to the base map. Whether you may drive one is not on record.',
+      sites: 'from swisstopo. Opening times, fees and timetables are not on record: ask before you count on one. Zoom in for inns, stations and parking.', ski: 'from swisstopo. There are no ski runs here yet. Many lifts stand still between seasons and in bad weather: ask the operator.',
       land: 'federal wildlife reserves and parks. Cantonal and local reserves and wildlife quiet zones are missing.' },
-    samples: { trailOther: 'Hiking trail or path: tap for its class', roadOther: 'Other road, street or track: status unknown', roadClosed: 'Road closed to vehicles',
+    samples: { roadOther: 'Other road, street or track: status unknown', roadClosed: 'Road closed to vehicles',
       landOther: 'Federal wildlife reserve or park' },
-    names: { land: 'Protected areas' },
-    show: { roads: ['roadMain', 'roadOther', 'roadClosed'], trails: ['trailOther'], land: ['landOther'] } } };
+    names: { land: 'Protected areas', sites: 'Huts, camping, lift stations and parking', ski: 'Lifts' },
+    show: { sites: ['siteHut', 'siteCamp', 'siteLift', 'siteParking'], ski: ['lift'], roads: ['roadMain', 'roadOther', 'roadClosed'], trails: ['trailHiking', 'trailMountain', 'trailAlpine', 'trailFerrata', 'trailUnsigned'], land: ['landOther'] } } };
+  // Is there anything of this part in the country on the map? js/layers.js counts only those.
+  B.abroadHas = function (group, key) {
+    var w = WORDS[B.region().id];
+    return !w || ONLY_US.indexOf(group) < 0 && (!w.show[group] || w.show[group].indexOf(key) >= 0);
+  };
   var were = [];
   function put(node, text) { were.push([node, node.textContent]); node.textContent = text; }
   function say() {
     var r = B.region(), on = r.id === 'US' ? [] : B.groups.filter(function (g) { return g.on && LIVE.indexOf(g.id) >= 0; }).map(function (g) { return g.label; });
     var text = on.length ? 'No data here for ' + r.name + ': ' + on.join(', ') + '.' : '';
+    var far = r.id === 'CH' && B.map.getZoom() < 11 && B.groups.filter(function (g) { return g.on && (g.id === 'trails' || g.id === 'roads'); }).map(function (g) { return g.label.toLowerCase(); });      // DENSE in js/map.js
+    if (far && far.length) text = 'Zoom in to see all ' + far.join(' and ') + '.' + (text ? ' ' + text : '');
     if (note.textContent !== text) note.textContent = text;
-    note.hidden = !on.length;
+    note.hidden = !text;
   }
   function look() {
     var r = B.region(), w = WORDS[r.id];
+    document.documentElement.dataset.country = r.id;      // css/site.css: legend samples of one country only
     were.forEach(function (x) { x[0].textContent = x[1]; });
     were = [];
     Array.prototype.forEach.call(document.querySelectorAll('.abroad-only'), function (n) { n.remove(); });
@@ -51,5 +60,6 @@
   }
   document.addEventListener('bcm:region', look);
   document.addEventListener('bcm:layers', say);
+  B.map.on('zoomend', say);
   if (B.region().id !== 'US') look();
 })();

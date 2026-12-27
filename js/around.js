@@ -110,7 +110,11 @@
     ['mvum', 'mvum_trails', function (p) {
       return [/^[56]$/.test(p.symbol) ? L.mvumAll : /^([78]|1[67])$/.test(p.symbol) ? L.mvumTrail50 : /^(9|10)$/.test(p.symbol) ? L.mvumMoto : L.mvumSpecial, 2, p.seasonal];
     }, '#241a10'],
-    ['trails', 'trails', function (p) { return p.wilderness ? [L.trailWilderness, 2] : p.motor ? [L.trailMotor, 1.8] : [L.trailOther, 1.5, 1]; }, '#fff']
+    ['trails', 'trails', function (p) {
+      var swiss = { 'Hiking trail': [L.trailHiking, 2.2], 'Mountain hiking trail': [L.trailMountain, 2.2], 'Alpine hiking trail': [L.trailAlpine, 2.6, 1], 'Via ferrata': [L.trailFerrata, 2.4, 1], Path: [L.trailUnsigned, 1.5, 1] }[p.use];
+      if (swiss) return swiss;
+      return p.wilderness ? [L.trailWilderness, 2] : p.motor ? [L.trailMotor, 1.8] : [L.trailOther, 1.5, 1];
+    }, '#fff']
   ];
   function close(name, style) {                    // the lines around the visitor, from what the big map holds
     var all = B.held(name), n = near[name];

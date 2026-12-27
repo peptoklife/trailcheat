@@ -259,11 +259,11 @@ NOT_SOURCES = {
 
 # ---------- Switzerland ----------
 S("swisstopo", "CH", "swisstopo, Federal Office of Topography: swissTLM3D, swissNAMES3D, swissBOUNDARIES3D, National Map, SWISSIMAGE",
-  "https://www.swisstopo.admin.ch/en", "Hiking trails, paths, roads, streams, lakes, place names and the national border; the topo map and the photo behind them.",
+  "https://www.swisstopo.admin.ch/en", "Hiking trails and their classes, paths, roads, lifts, huts, campgrounds, parking, streams, lakes, place names and the national border; the topo map and the photo behind them.",
   "Free to use, share and change, also commercially: “A reference to the source is mandatory.” Heavy use of the picture service can be restricted, and data for offline use should come from the downloads, so this map does not save Swiss pictures for offline.",
   "https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices", "© swisstopo", "Trails, roads, water, names: December 26, 2026. Topo map and photo: live",
   ("data.geo.admin.ch", "wmts.geo.admin.ch", "www.swisstopo.admin.ch", "www.geo.admin.ch"),
-  "Picked out by kind, simplified, turned into longitude and latitude, cut into map squares, classes put into English.", "conditions")
+  "Picked out by kind, simplified, turned into longitude and latitude, cut into map squares, classes put into English. In the trip planner's files its trail classes are matched to OpenStreetMap's ways.", "conditions")
 S("foen", "CH", "Federal Office for the Environment (FOEN): Federal Inventory of Hunting Ban Reserves, Parks of National Importance",
   "https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/200a2d0e-afe1-45d8-aeaf-ea3621cc6afe", "Federal wildlife reserves and parks.",
   "Open use, also commercially; the source must be named with its author, title and link. The parks: https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/b1fb8e29-8387-4081-9976-022ff925823b",

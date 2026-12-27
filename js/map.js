@@ -91,6 +91,10 @@
   var LEGEND = window.LEGEND || {};
   var L = {};                                   // key -> color, from js/legend.js
   Object.keys(LEGEND).forEach(function (k) { L[k] = LEGEND[k].color; });
+  var SWISS_KEY = { 'Hiking trail': 'trailHiking', 'Mountain hiking trail': 'trailMountain', 'Alpine hiking trail': 'trailAlpine', 'Via ferrata': 'trailFerrata' };
+  function swissColor(field) {
+    return ['match', ['get', field]].concat(Object.keys(SWISS_KEY).reduce(function (all, w) { return all.concat(w, L[SWISS_KEY[w]]); }, []), L.trailOther);
+  }
   var SITES = Object.keys(LEGEND).filter(function (k) { return LEGEND[k].icon && k.indexOf('site') === 0; });
   // A site's badge: a colored disc with a white picture, from js/legend.js. The map, the panel and the PDFs draw the same one.
   function badge(key, px) {
@@ -109,8 +113,8 @@
   function S(key) {                             // legend sample for the panel
     var e = LEGEND[key];
     // edge: how the map backs the line. Roads and routes have thin dark edges, trails a white backing.
-    return { c: e.color, dash: e.dash, w: e.width, fill: e.fill, t: e.label, key: key, icon: !!e.icon,
-      edge: /^(trail|ski)/.test(key) && key !== 'skiExpert' ? 'white' : 'dark' };
+    return { c: e.color, dash: e.dash, w: e.width, fill: e.fill, t: e.label, key: key, icon: !!e.icon, only: e.only, mid: e.mid,
+      edge: e.edge || key === 'lift' && 'white' || /^(trail|ski)/.test(key) && key !== 'skiExpert' ? 'white' : 'dark' };
   }
   // A sample drawn the way the line is drawn on the map, on a patch the color of forest in the photo.
   function sampleLine(s) {
@@ -133,6 +137,7 @@
     var line = { x1: 3, x2: 41, y1: 9, y2: 9, stroke: s.c, 'stroke-width': w, 'stroke-opacity': s.edge === 'white' ? 1 : 0.8 };
     if (s.dash) line['stroke-dasharray'] = (w * 2.6) + ' ' + (w * 1.5);
     put('line', line);
+    if (s.mid) put('line', { x1: 5, x2: 41, y1: 9, y2: 9, stroke: s.mid, 'stroke-width': w * 0.36, 'stroke-dasharray': '6 4' });
     if (s.key === 'skiLift') {             // the chair on it, with its riders
       put('rect', { x: 11, y: 2, width: 22, height: 14, rx: 2.5, fill: '#fff', stroke: s.c, 'stroke-width': 1.6 });
       [16, 22, 28].forEach(function (x) { put('circle', { cx: x, cy: 6.5, r: 1.8, fill: '#18222b' }); put('rect', { x: x - 2, y: 9, width: 4, height: 4.5, rx: 1.2, fill: '#18222b' }); });
@@ -149,7 +154,7 @@
     { id: 'mvum', label: 'Motor vehicle routes (MVUM)', on: true,
       note: 'The national forests, but none for the Wallowa-Whitman and the Malheur (Baker City, La Grande, John Day, Burns), and almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis) and the Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), the Modoc (Alturas, Cedarville, Adin, Tulelake) and the Six Rivers (Gasquet, Orleans, Willow Creek, Mad River) in California, none for the Angeles (the San Gabriel Mountains) there, and almost no roads for the Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches) and almost none for the Tonto (Payson, Cave Creek, Four Peaks) in Arizona. Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
-    { id: 'trails', label: 'Trails', on: true, samples: [S('trailWilderness'), S('trailMotor'), S('trailOther')] },
+    { id: 'trails', label: 'Trails', on: true, samples: [S('trailHiking'), S('trailMountain'), S('trailAlpine'), S('trailFerrata'), S('trailUnsigned'), S('trailWilderness'), S('trailMotor'), S('trailOther')] },
     { id: 'land', label: 'Public land', on: true,
       note: 'Who manages the land, from BLM records, in California the USGS Protected Areas Database, in Montana the State Library, in Utah the Trust Lands Administration, in Washington the Department of Natural Resources. Boundaries are approximate. No shading means private or not recorded: tap to check. Tribal land: you may need the tribe’s permission to be there. In Colorado most state trust land is closed to the public; in Arizona and New Mexico it needs a permit. Tapped military land: access is limited, stay out unless the installation says it is open.',
       samples: [S('landForest'), S('landBLM'), S('landState'), S('landTribal'), S('landMilitary'), S('landOther')] },
@@ -160,7 +165,7 @@
       samples: SITES.map(S) },
     { id: 'ski', label: 'Ski areas', on: true,
       note: 'Only the ski areas that have a 3D map here. Unofficial. Runs and lifts open and close daily: follow ski patrol, ropes and signs. Tap the ski area to open its 3D map.',
-      samples: [S('skiArea'), S('skiEasy'), S('skiMore'), S('skiMost'), S('skiExpert'), S('skiLift')] },
+      samples: [S('skiArea'), S('skiEasy'), S('skiMore'), S('skiMost'), S('skiExpert'), S('skiLift'), S('lift')] },
     { id: 'lots', label: 'Property lines', on: true,
       note: 'Approximate, not a survey. Shown when zoomed in. In California, Colorado, Idaho, Montana, Utah and Washington: only parcels of about 10 acres or more, in California only Mono and Nevada counties, in Colorado not inside the larger towns, and in Idaho only Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington counties. None for the rest of California and Idaho, for the states of Nevada, Wyoming and New Mexico, for Arizona so far, or for these Colorado counties: Alamosa, Chaffee, Conejos, Costilla, Delta, Fremont, Jackson, Las Animas, Mineral and Montrose: there a tap tells who manages the land in general, not where the boundary is.',
       samples: [S('lotPrivate'), S('lotPublic')] },
@@ -349,6 +354,9 @@
   }
   // A big screen zoomed out can touch more areas than it can hold: the nearest ones win (and a "beside" pair stays together).
   var AT_MOST = 16, seen = [];
+  // Switzerland draws every path: up to 18 MB a square. Zoomed out, a phone would have to hold eight of them.
+  var DENSE = 11;
+  function dense(a, name) { return a.country === 'Switzerland' && (name === 'trails' || name === 'roads_added'); }
   function inReach(c) {
     var view = { center: c, zoom: map.getZoom(), bounds: map.getPitch() || map.getBearing() ? flatBounds() : map.getBounds() };
     var visible = new Set();
@@ -504,6 +512,7 @@
         if (got[key] || a.files.indexOf(name) < 0) return;
         if (asleep && LIGHT.indexOf(name) < 0) return;
         if (name === 'tax_lots' && map.getZoom() < 11.5) return;   // the biggest file, and drawn only close in
+        if (dense(a, name) && map.getZoom() < DENSE) return;       // js/abroad.js says so on the map
         if (name === 'buildings' && !(window.BCM.view3d && window.BCM.view3d.on())) return;   // not needed on the flat map
         got[key] = 'asked';
         fresh(layerFile(a, name)).then(function (r) { if (!r.ok) throw new Error(key); return r.json(); })
@@ -608,7 +617,9 @@
         var c = badge(k, 52);
         map.addImage(k, c.getContext('2d').getImageData(0, 0, 52, 52), { pixelRatio: 2 });
       });
+      // Switzerland has thousands of huts, stations and parking areas: they come in one kind after the other, the closer the map is
       add('sites', { id: 'sites-icon', type: 'symbol', source: 'sites', minzoom: 8,
+        filter: ['>=', ['zoom'], ['match', ['get', 'icon'], 'siteHut', ['case', ['==', ['get', 'what'], 'Mountain hut'], 10, 13], 'siteLift', 12, 'siteParking', 13, 0]],
         layout: { 'icon-image': ['get', 'icon'], 'icon-allow-overlap': true,
           'icon-size': ['interpolate', ['linear'], ['zoom'], 8, 0.6, 12, 1],
           'text-field': ['step', ['zoom'], '', 11.5, ['get', 'name']], 'text-font': FONT, 'text-size': 11.5,
@@ -740,7 +751,7 @@
       add('ski', { id: 'ski-runs', type: 'line', source: 'ski_runs', minzoom: 10, layout: ROUND,
         paint: { 'line-color': ['match', ['get', 'color'], 'green', L.skiEasy, 'blue', L.skiMore, 'expert', L.skiExpert, L.skiMost], 'line-width': w(1) } });
       add('ski', { id: 'ski-lift-case', type: 'line', source: 'ski_lifts', minzoom: 10, paint: { 'line-color': '#fff', 'line-opacity': 0.9, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 3.5, 12, 7] } });
-      add('ski', { id: 'ski-lifts', type: 'line', source: 'ski_lifts', minzoom: 10, paint: { 'line-color': L.skiLift, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2, 12, 4] } });          // a lift: a plain red line of one width, with chairs on it; a run has arrows that point downhill
+      add('ski', { id: 'ski-lifts', type: 'line', source: 'ski_lifts', minzoom: 10, paint: { 'line-color': ['match', ['get', 'src'], 'CH', L.lift, L.skiLift], 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2, 12, 4] } });          // a lift: a plain red line of one width, with chairs on it; a run has arrows that point downhill
       ['light', 'dark'].forEach(function (k) {
         if (map.hasImage('run-' + k)) return;
         var c = document.createElement('canvas'), g = c.getContext('2d');
@@ -771,7 +782,7 @@
           'icon-size': ['interpolate', ['linear'], ['zoom'], 11.5, 0.36, 13, 0.55, 15, 0.8, 17, 1] } });
       add('ski', { id: 'ski-lift-label', type: 'symbol', source: 'ski_lifts', minzoom: 12.8, filter: ['has', 'name'],
         layout: label({ 'text-field': ['concat', 'Lift: ', ['get', 'name']], 'text-size': 12, 'text-offset': [0, -1.1], 'symbol-spacing': 420 }),
-        paint: { 'text-color': '#a30d18', 'text-halo-color': 'rgba(255,255,255,0.97)', 'text-halo-width': 2 } });
+        paint: { 'text-color': ['match', ['get', 'src'], 'CH', '#111111', '#a30d18'], 'text-halo-color': 'rgba(255,255,255,0.97)', 'text-halo-width': 2 } });
       add('ski', { id: 'ski-label', type: 'symbol', source: 'ski_runs', minzoom: 13.5, filter: ['has', 'name'],
         layout: label({ 'text-field': ['get', 'name'] }),
         paint: { 'text-color': '#111827', 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.6 } });
@@ -816,6 +827,9 @@
       add('roads', { id: 'roads-dash', type: 'line', source: 'roads_added',
         filter: ['in', ['get', 'kind'], ['literal', ['closed', 'unclear']]],
         paint: { 'line-color': color, 'line-width': width, 'line-opacity': SEE_DASH, 'line-dasharray': [3, 1.5] } });
+      // Switzerland: a signed hiking trail that follows a road shows as a line inside it (js/layers.js switches it with the trail classes)
+      add('roads', { id: 'roads-hike', type: 'line', source: 'roads_added', minzoom: 11, filter: ['has', 'hike'], layout: ROUND,
+        paint: { 'line-color': swissColor('hike'), 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.9, 15, 1.7, 18, 3] } });
       add('roads', { id: 'roads-label', type: 'symbol', source: 'roads_added', minzoom: 13.5,
         filter: ['has', 'id'], layout: label({ 'text-field': ['get', 'id'], 'text-size': 10 }), paint: HALO });
       add('roads', { id: 'streets-label', type: 'symbol', source: 'roads_added', minzoom: 14.5,
@@ -846,11 +860,20 @@
       src('trails');
       var wild = ['==', ['get', 'wilderness'], true];
       var motor = ['all', ['==', ['get', 'motor'], true], ['!', wild]];
-      add('trails', { id: 'trails-case', type: 'line', source: 'trails', layout: ROUND,
-        paint: { 'line-color': '#ffffff', 'line-opacity': 0.8,
+      // The Swiss classes (js/legend.js, "only": "CH"): yellow, red, and blue with white for the alpine ones, as they are marked on the ground
+      var swissOne = ['in', ['get', 'use'], ['literal', Object.keys(SWISS_KEY)]], ferrata = ['==', ['get', 'use'], 'Via ferrata'], alpine = ['==', ['get', 'use'], 'Alpine hiking trail'];
+      var close = ['any', ['!=', ['get', 'use'], 'Path'], ['>=', ['zoom'], 13]];      // paths without signs are so many that they hide the map from farther out
+      add('trails', { id: 'trails-case', type: 'line', source: 'trails', filter: close, layout: ROUND,
+        paint: { 'line-color': ['match', ['get', 'use'], ['Hiking trail', 'Alpine hiking trail'], '#2b2118', '#ffffff'], 'line-opacity': 0.8,
           'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.6, 13, 3.6, 17, 6.5] } });
-      add('trails', { id: 'trails-other', type: 'line', source: 'trails', filter: ['all', ['!', wild], ['!', motor]],
-        paint: { 'line-color': L.trailOther, 'line-dasharray': [3, 1.6],
+      add('trails', { id: 'trails-swiss', type: 'line', source: 'trails', filter: ['all', swissOne, ['!', ferrata]], layout: ROUND,
+        paint: { 'line-color': swissColor('use'), 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.9, 13, ['case', alpine, 3, 2.2], 17, ['case', alpine, 5.2, 4]] } });
+      add('trails', { id: 'trails-swiss-mid', type: 'line', source: 'trails', minzoom: 11, filter: alpine,
+        paint: { 'line-color': '#ffffff', 'line-dasharray': [5, 3.5], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.8, 13, 1.2, 17, 2] } });
+      add('trails', { id: 'trails-ferrata', type: 'line', source: 'trails', filter: ferrata,
+        paint: { 'line-color': L.trailFerrata, 'line-dasharray': [1, 0.8], 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.2, 13, 3, 17, 5] } });
+      add('trails', { id: 'trails-other', type: 'line', source: 'trails', filter: ['all', ['!', wild], ['!', motor], ['!', swissOne], close],
+        paint: { 'line-color': ['match', ['get', 'use'], 'Path', L.trailUnsigned, L.trailOther], 'line-dasharray': [3, 1.6],
           'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.8, 13, 1.8, 17, 3.2] } });
       add('trails', { id: 'trails-motor', type: 'line', source: 'trails', filter: motor, layout: ROUND,
         paint: { 'line-color': L.trailMotor,
@@ -860,7 +883,7 @@
           'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.3, 13, 2.8, 17, 4.6] } });
       add('trails', { id: 'trails-label', type: 'symbol', source: 'trails', minzoom: 12,
         filter: ['has', 'name'], layout: label({ 'text-field': ['get', 'name'] }),
-        paint: { 'text-color': '#0b5c1c', 'text-halo-color': 'rgba(255,255,255,0.92)', 'text-halo-width': 1.6 } });
+        paint: { 'text-color': ['match', ['get', 'use'], Object.keys(SWISS_KEY).concat('Path'), '#333333', '#0b5c1c'], 'text-halo-color': 'rgba(255,255,255,0.92)', 'text-halo-width': 1.6 } });
     }
   };
   // Small badges from OpenStreetMap: gates and springs.
@@ -1339,6 +1362,12 @@
     } else if (s === 'creeks' || s === 'lakes') {
       h.textContent = p.name || (s === 'lakes' ? 'Lake or pond' : 'Creek');
       row(el, 'Water', s === 'lakes' ? 'Lake, pond or reservoir' : 'Creek or river');
+    } else if (s === 'sites' && p.src === 'CH') {
+      h.textContent = p.name;
+      row(el, 'What', p.what || LEGEND[p.icon].label);
+      row(el, 'Source', 'swisstopo');
+      row(el, 'Note', { siteHut: 'Opening times, beds and prices are not on record. Many huts are closed or have no staff outside the season: call ahead.', siteCamp: 'Season, fees and rules are not on record: ask before you go.',
+        siteLift: 'Timetables are not on record. Many lifts stand still between seasons and in bad weather: ask the operator.' }[p.icon] || 'Fees, time limits and winter closures are not on record: read the signs.');
     } else if (s === 'sites') {
       h.textContent = p.name;
       row(el, 'What', LEGEND[p.icon] && LEGEND[p.icon].label);
@@ -1390,6 +1419,11 @@
       h.textContent = p.name;
       el.setAttribute('data-ski', p.id);
       row(el, 'Note', 'Unofficial. Runs and lifts open and close daily: follow ski patrol, ropes and signs.');
+    } else if (s === 'ski_lifts' && p.src === 'CH') {
+      h.textContent = p.name || p.type;
+      row(el, 'What', p.name ? p.type : '');
+      row(el, 'Source', 'swisstopo');
+      row(el, 'Note', 'Timetables are not on record. Many lifts stand still between seasons and in bad weather, and some take skiers only: ask the operator.');
     } else if (s === 'ski_runs' || s === 'ski_lifts') {
       h.textContent = p.name || (s === 'ski_runs' ? 'Ski run' : 'Ski lift');
       row(el, 'What', s === 'ski_lifts' ? p.type : LEGEND[{ green: 'skiEasy', blue: 'skiMore', expert: 'skiExpert' }[p.color] || 'skiMost'].label);
@@ -1407,6 +1441,7 @@
       else {
         row(el, 'Protected area', p.kind);
         if (/wildlife reserve/.test(p.kind)) row(el, 'Rules', 'Stay on the marked and permitted ways, and in winter on the marked routes only. Dogs and other uses can be limited: read the signs and ask the canton.');
+        if (/national park/i.test(p.kind)) row(el, 'Rules', 'Leaving the marked paths is forbidden, dogs are not allowed even on a lead, and the park is closed in winter. From the park’s own rules (nationalpark.ch, read December 26, 2026).');
         row(el, 'Source', 'Federal Office for the Environment (FOEN). Boundaries are approximate. Cantonal and local reserves and wildlife quiet zones are not on this map.');
       }
     } else if (s === 'land') {
@@ -1427,7 +1462,7 @@
     } else { return null; }
     return el;
   }
-  var TAP = ['fires-icon', 'ski-icon', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'ride-roads', 'ride-trails', 'ride-blm', 'ride-unsure', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-other', 'snow-line', 'ski-lifts', 'ski-runs',
+  var TAP = ['fires-icon', 'ski-icon', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'ride-roads', 'ride-trails', 'ride-blm', 'ride-unsure', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-swiss', 'trails-ferrata', 'trails-other', 'snow-line', 'ski-lifts', 'ski-runs',
     'roads-main', 'roads-solid', 'roads-dash', 'creeks-line', 'lakes-fill', 'fires-fill', 'hunt-areas-fill', 'burns-fill', 'lots-fill', 'wild-fill', 'land-fill'];
   // Keyboard: with the map focused, Enter shows what is at the center of the map.
   map.getCanvas().setAttribute('aria-label', 'Trail map. Use arrow keys to pan, plus and minus to zoom, and Enter to inspect the center.');
@@ -1964,6 +1999,7 @@
     g.samples.forEach(function (s) {
       var li = document.createElement('li');
       li.dataset.key = s.key;
+      if (s.only) li.dataset.only = s.only;      // of one country: hidden in the others (css/site.css)
       var sw;
       if (s.icon) {
         sw = badge(s.key, 44);
@@ -2348,9 +2384,11 @@
       if (a.beside || countryList || browseCountry && (a.country || 'United States') !== browseCountry) return;
       var code = a.states && a.states[0];
       if (a.region) {
-        code = 'region-' + a.region;
-        names[code] = a.region;
-        (lists[code] || (lists[code] = [])).push(a);
+        (a.regions || [a.region]).forEach(function (region) {      // a square on a border is listed under each of its regions
+          code = 'region-' + region;
+          names[code] = region;
+          (lists[code] || (lists[code] = [])).push(a);
+        });
         return;
       }
       if (!Object.prototype.hasOwnProperty.call(stateNames, code)) code = 'other';
@@ -2415,6 +2453,7 @@
         keys.sort(function (a, b) { return names[a].localeCompare(names[b], 'en'); });
       }
       keys = keys.filter(function (code) { return lists[code] && lists[code].length; });
+      if (browseCountry && keys.some(function (key) { return key.indexOf('region-') === 0; })) keys.sort(function (a, b) { return names[a].localeCompare(names[b], 'en'); });
       if (!group && keys.indexOf('ski') >= 0) keys.unshift(keys.splice(keys.indexOf('ski'), 1)[0]);
       keys.forEach(function (code) {
         var row = entry(names[code], String(lists[code].length), function () {
