@@ -315,7 +315,8 @@
       if (s.width > 30) note(miles(s.width) + ' of trail with no recorded width: a wide machine may not fit.', true);
       if (t.gates) note(t.gates + (t.gates === 1 ? ' gate or barrier is' : ' gates or barriers are') + ' mapped on the way. Others may not be.', true);
       if (t.fords) note(t.fords + (t.fords === 1 ? ' creek crossing without a bridge is' : ' creek crossings without a bridge are') + ' mapped.', true);
-      if (B.closures && t.line.length > 1) {       // js/closures.js (Idaho) and js/forest-orders.js: today's lists where they can be read
+      if (land() === 'CH') note('Closed trails and roads in Switzerland are not on this map: read the signs, and ask before you go.', true);
+      else if (B.closures && t.line.length > 1) {       // js/closures.js (Idaho) and js/forest-orders.js: today's lists where they can be read
         var r = check(t.line);
         t.shut = r.is;
         t.orders = r.forest;
@@ -626,7 +627,7 @@
   var SIDES = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
   var warned = '';
   function tellShut() {                    // also when the answer comes late, and again every half hour
-    var said = closuresShort(check(going.line)), p = $('trip-shut');
+    var said = landOf(going.line[0]) === 'CH' ? ['Closures here are not known: read the signs.', false] : closuresShort(check(going.line)), p = $('trip-shut');
     if (p.textContent !== said[0]) p.textContent = said[0];
     p.hidden = !said[0];
     p.classList.toggle('plan-warn', said[1]);
