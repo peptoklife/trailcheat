@@ -132,10 +132,11 @@ CODE = [
     ("Not marked or checked for avalanche danger here.'", "Not checked for avalanche danger, and not a route we recommend.'", 1),
     # The slope and its warning are what the tap is for: they must be on the screen, not above its edge
     ("d.insertBefore(w, num.nextSibling);", "d.insertBefore(w, num.nextSibling); d.insertBefore(el('p', 'Small cliffs and rolls are smoothed away: the real slope can be steeper.'), w.nextSibling); inView();", 1),
-    ("      function tourText(k) {", """      function inView() {
+    ("      function tourText(k) {", """      function inView(again) {          // the box can change sides while the map moves: look again after each move
         var e = open && open.getElement(); if (!e) return;
         var r = e.getBoundingClientRect(), m = box.getBoundingClientRect(), up = r.top < m.top + 6 ? r.top - m.top - 6 : r.bottom > m.bottom - 6 ? Math.min(r.bottom - m.bottom + 6, r.top - m.top - 6) : 0;
-        if (up) map.panBy([0, up], { duration: calm ? 0 : 300 });
+        if (Math.abs(up) < 2 || again > 3) return;
+        map.once('moveend', function () { setTimeout(function () { inView((again || 0) + 1); }, 30); }); map.panBy([0, up], { duration: calm ? 0 : 300 });
       }
       function tourText(k) {""", 1),
     ("The avalanche forecast and closures do not: read them before you leave.'", "The avalanche forecast and closures of today are not saved: get them before you leave.'", 2),
@@ -149,6 +150,7 @@ CODE = [
       map.addLayer({ id: 'cover-edge', type: 'line', source: 'cover', filter: ['==', ['get', 'k'], 'edge'], paint: { 'line-color': '#111', 'line-width': 2.4 } });
       map.addLayer({ id: 'private', type: 'fill', source: 'zones',""", 1),
     ("      map.addLayer({ id: 'udot-names',", "      map.addLayer({ id: 'cover-names', type: 'symbol', source: 'gaps', layout: { 'text-field': 'no slope data here', 'text-font': FONT, 'text-size': 12, 'text-max-width': 7, 'text-padding': 12 }, paint: { 'text-color': '#fff', 'text-halo-color': '#22282c', 'text-halo-width': 1.6 } });\n      map.addLayer({ id: 'udot-names',", 1),
+    ("num.textContent = 'The slope here is not known. It can be steep.'; });", "num.textContent = 'The slope here is not known. It can be steep.'; inView(); }); else inView();", 1),
     ("        if (height) height(p).then(", """        var known = p[0] >= tiles.map[0] && p[0] <= tiles.map[2] && p[1] >= tiles.map[1] && p[1] <= tiles.map[3];
         if (!known) num.textContent = 'No slope data here. It can be steep.';
         if (height && known) height(p).then(""", 1),

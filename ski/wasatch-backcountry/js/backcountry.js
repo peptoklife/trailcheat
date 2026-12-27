@@ -194,7 +194,7 @@
         if (height && known) height(p).then(function (r) {
           r.deg = Math.round(r.deg); num.textContent = feet(ft || r.h * 3.28084) + ' high. About ' + Math.round(r.deg) + '° steep' + (r.deg >= 15 ? ', faces ' + FACE[Math.round(r.face / 45) % 8] : '') + '.';
           var w = el('p', r.deg >= 45 ? 'Very steep: avalanches, cliffs and long falls.' : r.deg >= 30 ? 'Steep enough to avalanche.' : r.deg >= 25 ? 'Close to the angle where most slab avalanches start, and the map can be some degrees wrong.' : 'Measured under 25 degrees. Avalanches from steeper ground above can still run out onto it.', 'risk'); d.insertBefore(w, num.nextSibling); d.insertBefore(el('p', 'Small cliffs and rolls are smoothed away: the real slope can be steeper.'), w.nextSibling); inView();
-        }).catch(function () { num.textContent = 'The slope here is not known. It can be steep.'; });
+        }).catch(function () { num.textContent = 'The slope here is not known. It can be steep.'; inView(); }); else inView();
       }
       map.on('click', function (ev) {
         var t = ev.lngLat, m = tiles.map; if (t.lng < m[0] || t.lng > m[2] || t.lat < m[1] || t.lat > m[3]) return here(t);
@@ -203,10 +203,11 @@
         hit = map.getLayoutProperty('tours', 'visibility') !== 'none' && map.queryRenderedFeatures(q, { layers: ['hit-tours'] })[0];
         here(ev.lngLat, hit && hit.properties.name, hit && tourText(hit.properties.kind));
       });
-      function inView() {
+      function inView(again) {          // the box can change sides while the map moves: look again after each move
         var e = open && open.getElement(); if (!e) return;
         var r = e.getBoundingClientRect(), m = box.getBoundingClientRect(), up = r.top < m.top + 6 ? r.top - m.top - 6 : r.bottom > m.bottom - 6 ? Math.min(r.bottom - m.bottom + 6, r.top - m.top - 6) : 0;
-        if (up) map.panBy([0, up], { duration: calm ? 0 : 300 });
+        if (Math.abs(up) < 2 || again > 3) return;
+        map.once('moveend', function () { setTimeout(function () { inView((again || 0) + 1); }, 30); }); map.panBy([0, up], { duration: calm ? 0 : 300 });
       }
       function tourText(k) {
         return [WORDS[k]];
