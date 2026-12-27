@@ -1830,6 +1830,7 @@
     } else if (s === 'ski_areas') {
       h.textContent = p.name;
       el.setAttribute('data-ski', p.id);
+      closedFirst(el, SKI.find(function (x) { return x.id === p.id; }));
       row(el, 'Note', 'Unofficial. Runs and lifts open and close daily: follow ski patrol, ropes and signs.');
     } else if (s === 'ski_lifts' && p.src === 'CH') {
       h.textContent = p.name || p.type;
@@ -1838,6 +1839,7 @@
       row(el, 'Note', 'Timetables are not on record. Many lifts stand still between seasons and in bad weather, and some take skiers only: ask the operator.');
     } else if (s === 'ski_runs' || s === 'ski_lifts') {
       h.textContent = p.name || (s === 'ski_runs' ? 'Ski run' : 'Ski lift');
+      closedFirst(el, SKI.find(function (x) { return x.name === p.resort; }));
       row(el, 'What', s === 'ski_lifts' ? p.type : LEGEND[{ green: 'skiEasy', blue: 'skiMore', expert: 'skiExpert' }[p.color] || 'skiMost'].label);
       row(el, 'Drop', p.drop_ft ? function () { return units.height(p.drop_ft * 0.3048) + ' over ' + units.distance(p.length_ft * 0.3048, 1); } : '');
       row(el, 'Steepness', typeof p.steep === 'number' ? function () { return 'average ' + p.avg + '°, steepest ' + units.height(30.48) + ' about ' + p.steep + '°'; } : '');
@@ -1980,7 +1982,17 @@
     { id: 'crystal-mountain', name: 'Crystal Mountain', state: 'WA', acres: 2600, at: 'ski/crystal-mountain/', box: [-121.50733, 46.90927, -121.46755, 46.95664],
       snotel: '642:WA:SNTL', zone: -8, station: 'Morse Lake, 5,400 ft, 2 miles south', report: 'https://www.crystalmountainresort.com/' },
     { id: 'kirkwood', name: 'Kirkwood', state: 'CA', acres: 2300, at: 'ski/kirkwood/', box: [-120.08631, 38.6579, -120.04301, 38.68979],
-      snotel: '1067:CA:SNTL', zone: -8, station: 'Carson Pass, 8,360 ft, 4 miles north-east', report: 'https://www.kirkwood.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' }];
+      snotel: '1067:CA:SNTL', zone: -8, station: 'Carson Pass, 8,360 ft, 4 miles north-east', report: 'https://www.kirkwood.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' },
+    // Acres: the ski area outline on OpenStreetMap (way 1274871384), measured. No snow station within 5 miles, no page with what is open
+    { id: 'wasatch-peaks-ranch', name: 'Wasatch Peaks Ranch', state: 'UT', closed: 'Private: members and their guests only. No public access.', acres: 1550, at: 'ski/wasatch-peaks-ranch/', box: [-111.8529, 41.0829, -111.8061, 41.1082] }];
+  // A private ski area (closed in SKI: the words to say): they come first in every popup of it, and nobody is led there
+  function closedFirst(el, s) {
+    if (!s || !s.closed || el.querySelector('.first-word')) return;
+    var p = document.createElement('p'), h = el.querySelector('h3');
+    p.className = 'first-word';
+    p.textContent = s.closed;
+    el.insertBefore(p, h ? h.nextSibling : el.firstChild);
+  }
   var SHEETS = [
     { name: 'Granite 3 x 3 miles, satellite (1 ft detail)', file: 'Granite_3x3_Satellite.pdf', mb: 94, set: 'maps-v4', box: [-118.4475, 44.7876, -118.3875, 44.8318] },
     { name: 'Granite 6 x 6 miles, satellite (2 ft detail)', file: 'Granite_6x6_Satellite.pdf', mb: 115, set: 'maps-v4', box: [-118.4774, 44.7655, -118.3575, 44.8539] },
@@ -2192,6 +2204,8 @@
     var orders = window.BCM.orders && window.BCM.orders.box(lngLat);        // js/forest-orders.js: the same
     var county = window.BCM.county && window.BCM.county.box(lngLat);        // js/county-closures.js: the same
     [orders, shut, county].forEach(function (b) { if (b) el.insertBefore(b, el.querySelector('h3') ? el.querySelector('h3').nextSibling : el.firstChild); });
+    var first = el.querySelector('.first-word');
+    if (first && el.querySelector('h3')) el.insertBefore(first, el.querySelector('h3').nextSibling);      // before any list of closures: the first thing to read
     el.appendChild(h); el.appendChild(coordinateStrip(text)); el.appendChild(acts);
     var drop = document.createElement('button');
     drop.type = 'button';
@@ -2209,7 +2223,7 @@
       look.addEventListener('click', function () { if (spot) spot.remove(); window.BCM.stand.here(lngLat); });
       acts.appendChild(look);
     }
-    actionButtons(acts, function () { return { lngLat: lngLat, name: '', source: el._source, props: el._props || {} }; }, function () { if (spot) spot.remove(); });
+    actionButtons(acts, function () { return { lngLat: lngLat, name: '', source: el._source, props: el._props || {}, closed: !!first }; }, function () { if (spot) spot.remove(); });
     var more = document.createElement('details'), title = document.createElement('summary');
     title.textContent = 'More';
     var extras = document.createElement('div');
@@ -2224,6 +2238,7 @@
     SKI.filter(function (s) {
       return el.getAttribute('data-ski') === s.id || lngLat.lng >= s.box[0] && lngLat.lng <= s.box[2] && lngLat.lat >= s.box[1] && lngLat.lat <= s.box[3];
     }).forEach(function (s, i, all) {
+      closedFirst(el, s);
       var a = document.createElement('a');
       a.className = 'copy ski';
       a.href = s.at;
@@ -2962,7 +2977,7 @@
     if (direct) to.duration = 0;                // never an empty "duration": the map would then fly to nowhere
     map[direct ? 'easeTo' : 'flyTo'](to);
   }
-  function skiWords(s) { return window.BCM.skiDrawn(s) ? 'Ski runs, lifts and 3D map' : 'Its own 3D map, with runs and lifts'; }
+  function skiWords(s) { return s.closed ? s.closed + ' 3D map' : window.BCM.skiDrawn(s) ? 'Ski runs, lifts and 3D map' : 'Its own 3D map, with runs and lifts'; }
   function skiEntry(s) { entry(s.name + ' ski area', skiWords(s), function () { goSki(s); }); }
   // The manifest puts the primary state first for areas crossing a border.
   var stateNames = {
@@ -3342,7 +3357,7 @@
     units: units, bare: bare,
     ski: SKI.map(function (s) {
       var p = SHEETS.filter(function (x) { return x.set === 'ski-v1' && x.name.indexOf(s.name) === 0; })[0];
-      return { id: s.id, name: s.name, at: s.at, box: s.box, snotel: s.snotel, zone: s.zone, station: s.station, report: s.report, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };
+      return { id: s.id, name: s.name, at: s.at, box: s.box, closed: s.closed, snotel: s.snotel, zone: s.zone, station: s.station, report: s.report, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };
     }),
     // Are this ski area's runs drawn on this map? Not where the site has no map area yet: there only its badge and its 3D map are.
     skiDrawn: function (s) {

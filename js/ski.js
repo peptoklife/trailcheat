@@ -50,15 +50,26 @@
       p.textContent = '';
       var b = document.createElement('strong'), l = document.createElement('a');
       b.textContent = r.main; p.appendChild(b); p.appendChild(document.createTextNode('. ' + r.more + '. '));
-      l.href = s.report; l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'What is open'; p.appendChild(l);
+      if (s.report) { l.href = s.report; l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'What is open'; p.appendChild(l); }
       p.hidden = false;
     }, function () { delete asked[s.id]; });
   }
   document.addEventListener('bcm:units', function () {
     if (here && !$('ski-snow').hidden) snow();
   });
+  var priv = null;                                // a private ski area says so first
+  function closedFirst() {
+    if (priv) priv.hidden = !here.closed;
+    if (!here.closed) return;
+    if (!priv) {
+      priv = document.createElement('p');
+      priv.className = 'first-word';
+      bar.insertBefore(priv, bar.querySelector('.ski-open'));
+    }
+    priv.textContent = here.closed;
+  }
   function words() {
-    snow();
+    closedFirst(); snow();
     out.textContent = here.name;
     $('ski-3d').href = here.at;
     pdf.hidden = !here.pdf;
