@@ -1,6 +1,8 @@
 /* Compares what the site says about the routes in a sample (tools/check_vehicles.py --ask) with the Forest Service's own records:
      node tools/check_vehicles.js sample.json [--before <folder with the site as it was before js/vehicles.js>]
    The record is read here once more, in its own words, on purpose: not with the code that is being tested.
+   Always checked with it: the records of tools/check_vehicles_cases.json (kept because each was wrong once), and that popup, filter and planner
+   say the same about every route of every area on this computer.
    For a jeep, a passenger car, an ATV and a motorcycle, on January 15, May 20, July 15 and November 10. */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -29,6 +31,7 @@ function run(e, p) {
 }
 const NARROW = ['7', '8', '16', '17'];
 function filter(p, kind, d) {                   // as filters() in js/ride.js
+  if (kind === 'utv') return !NARROW.includes(p.symbol) && run(expr('atv', d), p) ? 'open' : run(expr('ask_utv', d), p) ? 'unknown' : 'closed';
   const f = (kind === 'jeep' && before > 0) || kind === 'sedan' ? 'car' : kind;
   if (run(expr(f, d), p)) return 'open';
   return before < 0 && run(expr('ask_' + (kind === 'jeep' ? 'car' : kind), d), p) ? 'unknown' : 'closed';
@@ -43,8 +46,8 @@ function layer(area, name) {
   }
   return files[key];
 }
-function planner(rec, kind, d) {                // on a plain track in the national forest
-  const j = box.judge(['track', {}], rec, 1, kind === 'jeep' ? 'car' : kind, d), F = box.F;
+function planner(rec, kind, d, cls) {           // on a plain track in the national forest
+  const j = box.judge([cls || 'track', {}], rec, 1, kind === 'jeep' ? 'car' : kind, d), F = box.F;
   return !j ? 'closed' : j.say & F.listed ? 'open' : j.say & (F.norec | F.wide) ? 'unknown' : 'said nothing';
 }
 
@@ -70,7 +73,7 @@ function said(r, kind, d) {
     if (kind === 'sedan') return car !== null ? word(car) : every || highway || isOpen('passengervehicle') ? 'unknown' : 'closed';
     if (high !== null) return word(high);
     if (car !== null) return car ? 'unknown' : 'closed';                       // sedans listed, the jeep's class not
-    if (wide !== null) return every ? word(wide) : /Black Hills/.test(r.forestname) ? 'closed' : wide ? 'unknown' : 'closed';      // 62 inches
+    if (wide !== null) return /Black Hills/.test(r.forestname) && !every ? 'closed' : wide ? 'unknown' : 'closed';      // 62 inches
     return every || highway || isOpen('passengervehicle') || isOpen('highclearancevehicle') ? 'unknown' : 'closed';
   }
   if (highway || (kind === 'atv' && bikes)) return 'closed';
@@ -80,8 +83,9 @@ function said(r, kind, d) {
 function popup(p, kind, d) {
   if (before > 0) { const v = on(p[kind === 'jeep' || kind === 'sedan' ? 'car' : kind], d); return v ? 'open' : 'closed'; }
   const w = box.VEHICLES.words(p), one = n => (w.find(x => n.test(x[1])) || [])[2];
-  const t = kind === 'jeep' ? one(/^Jeeps/) : kind === 'sedan' ? one(/^Passenger cars/) || one(/^Jeeps, cars/) : one(kind === 'atv' ? /^ATVs/ : /^Motorcycles/);
-  if (/^unknown|^part of the year/.test(t)) return 'unknown';
+  const t = kind === 'jeep' ? one(/^Jeeps/) : kind === 'sedan' ? one(/^Passenger cars/) || one(/^Jeeps, cars/) : one(kind === 'utv' ? /^UTVs/ : kind === 'atv' ? /^ATVs/ : /^Motorcycles/);
+  if (/only 50 inches/.test(t)) return 'closed';             // a UTV over 50 inches
+  if (/^unknown|^part of the year/.test(t)) return /For others: (?!all year)/.test(t) && !on(t.replace(/ to /g, '-'), d) ? 'closed' : 'unknown';
   if (/^not /.test(t)) return 'closed';
   const now = /^all year/.test(t) || on(t.replace(/ to /g, '-'), d);
   return !now ? 'closed' : /4x4s over 50 inches/.test(t) ? 'unknown' : 'open';
@@ -122,5 +126,39 @@ sample.forEach(s => {
 });
 console.log(asked + ' routes compared, ' + none + ' with no record of that number at the service now, ' + unlike + ' that no road of the planner carries, ' + twice.size + ' on two records that differ (either is accepted), ' + hidden.size + ' hidden for a class without dates while all the others are shut');
 console.log(routes); console.log(wrong);
+
+// ---- The kept records, and the three against each other
+const recOf = (l, p) => [l === 'mvum_roads' ? 'R' : 'T', p.name || p.id || '', p.symbol + (/62 inches/.test(p.rule || '') ? '/62' : ''), p.car || '', p.motorcycle || '', p.atv || '', p.park || '', p.jeep || '', p.wide || '', [p.undated, p.differ ? 'parks' : ''].filter(Boolean).join(' ')];
+let split = 0, cases = 0, seen = new Set();
+function agree(l, raw, where) {
+  const key = JSON.stringify([raw.symbol, raw.rule, raw.car, raw.motorcycle, raw.atv, raw.jeep, raw.wide, raw.undated, !!raw.differ]);
+  if (seen.has(key)) return;
+  seen.add(key);
+  const p = box.VEHICLES.settle({ ...raw }), rec = recOf(l, raw);
+  ['jeep', 'utv', 'atv', 'motorcycle'].forEach(kind => DAYS.forEach(d => {
+    const got = [popup(p, kind, d), filter(p, kind, d), planner(rec, kind, d)], path = planner(rec, kind, d, 'path');
+    // A jeep on a path that no record settles stays refused; everything else on a path is as on a track
+    if (new Set(got).size > 1 || (path !== got[2] && !(kind === 'jeep' && got[2] === 'unknown' && path === 'closed'))) { if (split++ < 8) console.log('NOT THE SAME', where, kind, d, got.join(', '), 'path ' + path, JSON.stringify(raw)); }
+    if (got[2] === 'unknown') {
+      const cost = r => box.judge(['track', {}], r, 1, kind === 'jeep' ? 'car' : kind, d).cost;
+      if (cost(rec) < 5 * cost(['R', 'x', '1', '01/01-12/31', '01/01-12/31', '01/01-12/31'])) { split++; console.log('TOO CHEAP for a road nobody knows', where, kind, d); }
+    }
+  }));
+}
+if (before < 0) {
+  JSON.parse(read(NOW, 'tools', 'check_vehicles_cases.json')).forEach(c => {
+    const p = box.VEHICLES.settle({ ...c.ours }), dated = d => ['passengervehicle', 'highclearancevehicle', 'fourwd_gt50', 'atv', 'motorcycle'].map(k => on(c.record[k + '_datesopen'], d)).filter(v => v !== null);
+    ['jeep', 'atv', 'motorcycle'].forEach(kind => DAYS.forEach(d => {
+      const want = truth(c.record, kind, d), got = [popup(p, kind, d), filter(p, kind, d), planner(recOf(c.layer, c.ours), kind, d)];
+      got.forEach(g => { if (g !== want && !(want === 'unknown' && g === 'closed' && !dated(d).includes(true))) { cases++; console.log('KEPT RECORD WRONG', c.record.id, c.record.name, kind, d, 'says', got.join(', '), 'record', want); } });
+    }));
+    agree(c.layer, c.ours, c.record.id);
+  });
+  JSON.parse(read(ROOT, 'layers', 'areas.json')).forEach(a => ['mvum_roads', 'mvum_trails'].filter(l => a.files.includes(l)).forEach(l => {
+    let d; try { d = layer(a.id, l); } catch (e) { console.log('not on this computer:', a.id); return; }
+    d.features.forEach(f => agree(l, f.properties, a.id + ' ' + f.properties.id));
+  }));
+  console.log(seen.size + ' different records: popup, filter and planner differ ' + split + ' times; the kept records are wrong ' + cases + ' times');
+}
 if (process.argv.includes('--show')) console.log(shown.slice(0, 25).join('\n'));
-process.exitCode = shown.length ? 1 : 0;
+process.exitCode = shown.length || split || cases ? 1 : 0;

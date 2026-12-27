@@ -268,7 +268,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Vehicle classes on Forest Service routes (`js/vehicles.js`, 27 Dec 2026): the ONE place that says which vehicles a record lists, for the popup, saved files, "What are you driving?" and the planner. A jeep follows
   the record's high clearance class (`jeep`; `car` is sedans; "truck" is over 10,000 lb and says nothing about jeeps). A class the rule allows but the record gives no dates for (`undated`), and a route listed only for
   "4WD over 50 inches" (`wide`), are unsettled: dashed, said in words, never "not allowed" and never green. `fetch_mvum.classes()` writes the fields; `tools/mvum_classes.py` adds them to finished areas (run it again after a
-  merge that brings older layer files; it changes nothing twice). Test: `tools/check_vehicles.py --ask`, then `node tools/check_vehicles.js`.
+  merge that brings older layer files; it changes nothing twice). The planner takes an unsettled route only where
+  nothing else gets there (six times the cost). Test: `tools/check_vehicles.py --ask sample.json`, then `node tools/check_vehicles.js sample.json`: it also checks that popup, filter and planner agree on every record, and the
+  kept records in `tools/check_vehicles_cases.json` (add one whenever a record turns out wrong).
 - Reference layers, added 25 Dec 2026 and OFF until switched on: hunting units with travel management and access
   areas (ODFW), past wildfires (100 acres or more since 1985), old mines and prospects (USGS MRDS; bare mineral
   "occurrences" and gravel pits left out), snowmobile trails (Forest Service snow trails). `tools/fetch_extra.py`
