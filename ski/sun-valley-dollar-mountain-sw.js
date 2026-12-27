@@ -1,6 +1,6 @@
 /* Keeps the site working with no signal. tools/import_ski.py fills in the version and the file list. */
 'use strict';
-var SHELL = 'shell-sun-valley-dollar-mountain-f9926ad27401', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/ski/app/css/explore.css", "/ski/app/css/site.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/img/food.svg", "/ski/app/img/lift-1.svg", "/ski/app/img/lift-2.svg", "/ski/app/img/lift-3.svg", "/ski/app/img/lift-4.svg", "/ski/app/img/lift-6.svg", "/ski/app/img/lift-8.svg", "/ski/app/img/lift-carpet.svg", "/ski/app/img/lift-gondola.svg", "/ski/app/img/lift-ropetow.svg", "/ski/app/img/lift-tbar.svg", "/ski/app/img/patrol.svg", "/ski/app/img/restroom.svg", "/ski/app/js/app.js", "/ski/app/js/cable.js", "/ski/app/js/explore.js", "/ski/app/js/extras.js", "/ski/app/js/map.js", "/ski/app/js/route.js", "/ski/app/js/snow.js", "/ski/app/js/words.js", "/ski/sun-valley-dollar-mountain/", "/ski/sun-valley-dollar-mountain/data/areas.geojson", "/ski/sun-valley-dollar-mountain/data/buildings.geojson", "/ski/sun-valley-dollar-mountain/data/dem.geojson", "/ski/sun-valley-dollar-mountain/data/info.geojson", "/ski/sun-valley-dollar-mountain/data/lifts.geojson", "/ski/sun-valley-dollar-mountain/data/peaks.geojson", "/ski/sun-valley-dollar-mountain/data/places.geojson", "/ski/sun-valley-dollar-mountain/data/runs.geojson", "/ski/sun-valley-dollar-mountain/data/steep.geojson", "/ski/sun-valley-dollar-mountain/data/tiles.geojson", "/ski/sun-valley-dollar-mountain/data/trees.geojson", "/ski/sun-valley-dollar-mountain/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
+var SHELL = 'shell-sun-valley-dollar-mountain-1c68a76b0b5e', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/ski/app/css/explore.css", "/ski/app/css/site.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/img/food.svg", "/ski/app/img/lift-1.svg", "/ski/app/img/lift-2.svg", "/ski/app/img/lift-3.svg", "/ski/app/img/lift-4.svg", "/ski/app/img/lift-6.svg", "/ski/app/img/lift-8.svg", "/ski/app/img/lift-carpet.svg", "/ski/app/img/lift-gondola.svg", "/ski/app/img/lift-ropetow.svg", "/ski/app/img/lift-tbar.svg", "/ski/app/img/patrol.svg", "/ski/app/img/restroom.svg", "/ski/app/js/app.js", "/ski/app/js/cable.js", "/ski/app/js/explore.js", "/ski/app/js/extras.js", "/ski/app/js/map.js", "/ski/app/js/route.js", "/ski/app/js/snow.js", "/ski/app/js/words.js", "/ski/sun-valley-dollar-mountain/", "/ski/sun-valley-dollar-mountain/data/areas.geojson", "/ski/sun-valley-dollar-mountain/data/buildings.geojson", "/ski/sun-valley-dollar-mountain/data/dem.geojson", "/ski/sun-valley-dollar-mountain/data/info.geojson", "/ski/sun-valley-dollar-mountain/data/lifts.geojson", "/ski/sun-valley-dollar-mountain/data/peaks.geojson", "/ski/sun-valley-dollar-mountain/data/places.geojson", "/ski/sun-valley-dollar-mountain/data/runs.geojson", "/ski/sun-valley-dollar-mountain/data/steep.geojson", "/ski/sun-valley-dollar-mountain/data/tiles.geojson", "/ski/sun-valley-dollar-mountain/data/trees.geojson", "/ski/sun-valley-dollar-mountain/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
 
 self.addEventListener('install', function (ev) {
   ev.waitUntil(caches.open(SHELL).then(function (c) {
@@ -21,10 +21,14 @@ self.addEventListener('activate', function (ev) {
   }));
 });
 var fromCopy = {};                                // pages opened from the saved copy
+function whole(r) {                              // all of it, not only its first bytes: a weak signal can stall half way
+  if (!r.ok || !r.body || r.redirected || r.status !== 200) return r;
+  return r.blob().then(function (b) { return new Response(b, { status: r.status, statusText: r.statusText, headers: r.headers }); });
+}
 function first(ask, copy, wait) {                  // the network's answer, or the copy when it fails or takes too long
   return new Promise(function (done) {
     var t = setTimeout(function () { done(copy()); }, wait);
-    ask.then(function (r) { clearTimeout(t); done(r.status >= 500 ? copy() : r); }, function () { clearTimeout(t); done(copy()); });
+    ask.then(whole).then(function (r) { clearTimeout(t); done(r.status >= 500 ? copy() : r); }, function () { clearTimeout(t); done(copy()); });
   });
 }
 self.addEventListener('fetch', function (ev) {
@@ -42,6 +46,6 @@ self.addEventListener('fetch', function (ev) {
       }
       if (!hit) return fetch(r);
       if (!page && (fromCopy[ev.clientId] || u.pathname.indexOf('/vendor/') === 0)) return hit;
-      return first(fetch(new Request(r, { cache: 'no-cache' })), copy, page ? 5000 : 8000);
+      return first(fetch(new Request(r, { cache: 'no-cache' })), copy, page ? 5000 : 25000);      // a new page waits long for its own files: old ones may not fit it
     }));
 });

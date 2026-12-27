@@ -1,6 +1,6 @@
 /* Keeps the site working with no signal. tools/import_ski.py fills in the version and the file list. */
 'use strict';
-var SHELL = 'shell-powder-mountain-d7bd97cb66d1', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/ski/app/css/explore.css", "/ski/app/css/site.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/img/food.svg", "/ski/app/img/lift-1.svg", "/ski/app/img/lift-2.svg", "/ski/app/img/lift-3.svg", "/ski/app/img/lift-4.svg", "/ski/app/img/lift-6.svg", "/ski/app/img/lift-8.svg", "/ski/app/img/lift-carpet.svg", "/ski/app/img/lift-gondola.svg", "/ski/app/img/lift-ropetow.svg", "/ski/app/img/lift-tbar.svg", "/ski/app/img/patrol.svg", "/ski/app/img/restroom.svg", "/ski/app/js/app.js", "/ski/app/js/cable.js", "/ski/app/js/explore.js", "/ski/app/js/extras.js", "/ski/app/js/map.js", "/ski/app/js/route.js", "/ski/app/js/snow.js", "/ski/app/js/words.js", "/ski/powder-mountain/", "/ski/powder-mountain/data/areas.geojson", "/ski/powder-mountain/data/buildings.geojson", "/ski/powder-mountain/data/dem.geojson", "/ski/powder-mountain/data/info.geojson", "/ski/powder-mountain/data/lifts.geojson", "/ski/powder-mountain/data/peaks.geojson", "/ski/powder-mountain/data/places.geojson", "/ski/powder-mountain/data/runs.geojson", "/ski/powder-mountain/data/steep.geojson", "/ski/powder-mountain/data/tiles.geojson", "/ski/powder-mountain/data/trees.geojson", "/ski/powder-mountain/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
+var SHELL = 'shell-powder-mountain-64910165fe64', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/ski/app/css/explore.css", "/ski/app/css/site.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/img/food.svg", "/ski/app/img/lift-1.svg", "/ski/app/img/lift-2.svg", "/ski/app/img/lift-3.svg", "/ski/app/img/lift-4.svg", "/ski/app/img/lift-6.svg", "/ski/app/img/lift-8.svg", "/ski/app/img/lift-carpet.svg", "/ski/app/img/lift-gondola.svg", "/ski/app/img/lift-ropetow.svg", "/ski/app/img/lift-tbar.svg", "/ski/app/img/patrol.svg", "/ski/app/img/restroom.svg", "/ski/app/js/app.js", "/ski/app/js/cable.js", "/ski/app/js/explore.js", "/ski/app/js/extras.js", "/ski/app/js/map.js", "/ski/app/js/route.js", "/ski/app/js/snow.js", "/ski/app/js/words.js", "/ski/powder-mountain/", "/ski/powder-mountain/data/areas.geojson", "/ski/powder-mountain/data/buildings.geojson", "/ski/powder-mountain/data/dem.geojson", "/ski/powder-mountain/data/info.geojson", "/ski/powder-mountain/data/lifts.geojson", "/ski/powder-mountain/data/peaks.geojson", "/ski/powder-mountain/data/places.geojson", "/ski/powder-mountain/data/runs.geojson", "/ski/powder-mountain/data/steep.geojson", "/ski/powder-mountain/data/tiles.geojson", "/ski/powder-mountain/data/trees.geojson", "/ski/powder-mountain/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
 
 self.addEventListener('install', function (ev) {
   ev.waitUntil(caches.open(SHELL).then(function (c) {
@@ -21,10 +21,14 @@ self.addEventListener('activate', function (ev) {
   }));
 });
 var fromCopy = {};                                // pages opened from the saved copy
+function whole(r) {                              // all of it, not only its first bytes: a weak signal can stall half way
+  if (!r.ok || !r.body || r.redirected || r.status !== 200) return r;
+  return r.blob().then(function (b) { return new Response(b, { status: r.status, statusText: r.statusText, headers: r.headers }); });
+}
 function first(ask, copy, wait) {                  // the network's answer, or the copy when it fails or takes too long
   return new Promise(function (done) {
     var t = setTimeout(function () { done(copy()); }, wait);
-    ask.then(function (r) { clearTimeout(t); done(r.status >= 500 ? copy() : r); }, function () { clearTimeout(t); done(copy()); });
+    ask.then(whole).then(function (r) { clearTimeout(t); done(r.status >= 500 ? copy() : r); }, function () { clearTimeout(t); done(copy()); });
   });
 }
 self.addEventListener('fetch', function (ev) {
@@ -42,6 +46,6 @@ self.addEventListener('fetch', function (ev) {
       }
       if (!hit) return fetch(r);
       if (!page && (fromCopy[ev.clientId] || u.pathname.indexOf('/vendor/') === 0)) return hit;
-      return first(fetch(new Request(r, { cache: 'no-cache' })), copy, page ? 5000 : 8000);
+      return first(fetch(new Request(r, { cache: 'no-cache' })), copy, page ? 5000 : 25000);      // a new page waits long for its own files: old ones may not fit it
     }));
 });

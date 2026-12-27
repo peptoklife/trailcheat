@@ -2,7 +2,7 @@
 'use strict';
 importScripts('/js/storage.js');
 var FAR = STORAGE + 'ski/loveland/';
-var SHELL = 'shell-loveland-5de92393e1c2', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/js/storage.js", "/ski/app/css/explore.css", "/ski/app/css/site.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/img/food.svg", "/ski/app/img/lift-1.svg", "/ski/app/img/lift-2.svg", "/ski/app/img/lift-3.svg", "/ski/app/img/lift-4.svg", "/ski/app/img/lift-6.svg", "/ski/app/img/lift-8.svg", "/ski/app/img/lift-carpet.svg", "/ski/app/img/lift-gondola.svg", "/ski/app/img/lift-ropetow.svg", "/ski/app/img/lift-tbar.svg", "/ski/app/img/patrol.svg", "/ski/app/img/restroom.svg", "/ski/app/js/app.js", "/ski/app/js/cable.js", "/ski/app/js/explore.js", "/ski/app/js/extras.js", "/ski/app/js/map.js", "/ski/app/js/route.js", "/ski/app/js/snow.js", "/ski/app/js/words.js", "/ski/loveland/", "/ski/loveland/data/areas.geojson", "/ski/loveland/data/dem.geojson", "/ski/loveland/data/info.geojson", "/ski/loveland/data/lifts.geojson", "/ski/loveland/data/peaks.geojson", "/ski/loveland/data/places.geojson", "/ski/loveland/data/runs.geojson", "/ski/loveland/data/steep.geojson", "/ski/loveland/data/tiles.geojson", "/ski/loveland/data/trees.geojson", "/ski/loveland/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
+var SHELL = 'shell-loveland-8a0c5c056b8e', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/js/storage.js", "/ski/app/css/explore.css", "/ski/app/css/site.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/img/food.svg", "/ski/app/img/lift-1.svg", "/ski/app/img/lift-2.svg", "/ski/app/img/lift-3.svg", "/ski/app/img/lift-4.svg", "/ski/app/img/lift-6.svg", "/ski/app/img/lift-8.svg", "/ski/app/img/lift-carpet.svg", "/ski/app/img/lift-gondola.svg", "/ski/app/img/lift-ropetow.svg", "/ski/app/img/lift-tbar.svg", "/ski/app/img/patrol.svg", "/ski/app/img/restroom.svg", "/ski/app/js/app.js", "/ski/app/js/cable.js", "/ski/app/js/explore.js", "/ski/app/js/extras.js", "/ski/app/js/map.js", "/ski/app/js/route.js", "/ski/app/js/snow.js", "/ski/app/js/words.js", "/ski/loveland/", "/ski/loveland/data/areas.geojson", "/ski/loveland/data/dem.geojson", "/ski/loveland/data/info.geojson", "/ski/loveland/data/lifts.geojson", "/ski/loveland/data/peaks.geojson", "/ski/loveland/data/places.geojson", "/ski/loveland/data/runs.geojson", "/ski/loveland/data/steep.geojson", "/ski/loveland/data/tiles.geojson", "/ski/loveland/data/trees.geojson", "/ski/loveland/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
 
 self.addEventListener('install', function (ev) {
   ev.waitUntil(caches.open(SHELL).then(function (c) {
@@ -23,10 +23,14 @@ self.addEventListener('activate', function (ev) {
   }));
 });
 var fromCopy = {};                                // pages opened from the saved copy
+function whole(r) {                              // all of it, not only its first bytes: a weak signal can stall half way
+  if (!r.ok || !r.body || r.redirected || r.status !== 200) return r;
+  return r.blob().then(function (b) { return new Response(b, { status: r.status, statusText: r.statusText, headers: r.headers }); });
+}
 function first(ask, copy, wait) {                  // the network's answer, or the copy when it fails or takes too long
   return new Promise(function (done) {
     var t = setTimeout(function () { done(copy()); }, wait);
-    ask.then(function (r) { clearTimeout(t); done(r.status >= 500 ? copy() : r); }, function () { clearTimeout(t); done(copy()); });
+    ask.then(whole).then(function (r) { clearTimeout(t); done(r.status >= 500 ? copy() : r); }, function () { clearTimeout(t); done(copy()); });
   });
 }
 self.addEventListener('fetch', function (ev) {
@@ -44,6 +48,6 @@ self.addEventListener('fetch', function (ev) {
       }
       if (!hit) return fetch(r);
       if (!page && (fromCopy[ev.clientId] || u.pathname.indexOf('/vendor/') === 0)) return hit;
-      return first(fetch(far ? r : new Request(r, { cache: 'no-cache' })), copy, page ? 5000 : 8000);
+      return first(fetch(far ? r : new Request(r, { cache: 'no-cache' })), copy, page ? 5000 : 25000);      // a new page waits long for its own files: old ones may not fit it
     }));
 });

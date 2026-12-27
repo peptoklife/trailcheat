@@ -320,10 +320,14 @@ def newest(sw, slug):
   }}));
 }});
 var fromCopy = {{}};                                // pages opened from the saved copy
+function whole(r) {{                              // all of it, not only its first bytes: a weak signal can stall half way
+  if (!r.ok || !r.body || r.redirected || r.status !== 200) return r;
+  return r.blob().then(function (b) {{ return new Response(b, {{ status: r.status, statusText: r.statusText, headers: r.headers }}); }});
+}}
 function first(ask, copy, wait) {{                  // the network's answer, or the copy when it fails or takes too long
   return new Promise(function (done) {{
     var t = setTimeout(function () {{ done(copy()); }}, wait);
-    ask.then(function (r) {{ clearTimeout(t); done(r.status >= 500 ? copy() : r); }}, function () {{ clearTimeout(t); done(copy()); }});
+    ask.then(whole).then(function (r) {{ clearTimeout(t); done(r.status >= 500 ? copy() : r); }}, function () {{ clearTimeout(t); done(copy()); }});
   }});
 }}
 self.addEventListener('fetch', function (ev) {{
@@ -341,7 +345,7 @@ self.addEventListener('fetch', function (ev) {{
       }}
       if (!hit) return fetch(r);
       if (!page && (fromCopy[ev.clientId] || u.pathname.indexOf('/vendor/') === 0)) return hit;
-      return first(fetch({'far ? r : ' if far else ''}new Request(r, {{ cache: 'no-cache' }})), copy, page ? 5000 : 8000);
+      return first(fetch({'far ? r : ' if far else ''}new Request(r, {{ cache: 'no-cache' }})), copy, page ? 5000 : 25000);      // a new page waits long for its own files: old ones may not fit it
     }}));
 }});
 """
