@@ -797,3 +797,19 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+#find .find-row:focus-within {
+  outline: 3px solid #155c4c;
+  outline-offset: -3px;
+}
+.map-page :is(button, a, input, summary):focus-visible {
+  outline: 3px solid #155c4c;
+  outline-offset: -3px;
+}
+#fresh :is(button, a):focus-visible {
+  outline-color: #ffb000;
+}
+#map canvas:focus-visible {
+  outline: 3px solid #155c4c;
+  outline-offset: -3px;
+}

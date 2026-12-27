@@ -1328,11 +1328,13 @@
   var TAP = ['fires-icon', 'ski-icon', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'ride-roads', 'ride-trails', 'ride-blm', 'ride-unsure', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-other', 'snow-line', 'ski-lifts', 'ski-runs',
     'roads-main', 'roads-solid', 'roads-dash', 'creeks-line', 'lakes-fill', 'fires-fill', 'hunt-areas-fill', 'burns-fill', 'lots-fill', 'wild-fill', 'land-fill'];
   // Keyboard: with the map focused, Enter shows what is at the center of the map.
-  map.getCanvas().addEventListener('keydown', function (ev) {
-    if (ev.key !== 'Enter') return;
+  map.getCanvas().setAttribute('aria-label', 'Trail map. Use arrow keys to pan, plus and minus to zoom, and Enter to inspect the center.');
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter' || ev.target !== map.getCanvas()) return;
+    ev.preventDefault();
     var c = map.getCenter();
     inspect({ point: map.project(c), lngLat: c });
-  });
+  }, true);
   map.on('click', function (e) {
     var t = e.originalEvent && e.originalEvent.target;
     if (t && t.closest && t.closest('.maplibregl-marker')) return;      // a marker opens its own popup
@@ -1694,7 +1696,11 @@
       }
       if (Math.abs(dx) + Math.abs(dy) > 1) map.panBy([dx, dy], { duration: 200 });
     }
-    function dismiss(e) { if (e.key === 'Escape') selected.remove(); }
+    function dismiss(e) {
+      if (e.key !== 'Escape') return;
+      selected.remove();
+      map.getCanvas().focus({ preventScroll: true });
+    }
     map.on('resize', fitMenu);
     document.addEventListener('keydown', dismiss);
     spot.on('close', function () {
