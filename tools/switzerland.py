@@ -286,7 +286,8 @@ def main():
                     if line.distance(way) < 15:
                         on = line.intersection(way.buffer(15, cap_style="flat"))
                         for piece in getattr(on, "geoms", [on]):
-                            if piece.geom_type == "LineString" and piece.length > min(35, 0.6 * way.length):      # shorter: it only crosses
+                            if piece.geom_type == "LineString" and piece.length > min(35, 0.6 * way.length) and \
+                                    abs(way.project(Point(piece.coords[0])) - way.project(Point(piece.coords[-1]))) > 0.6 * piece.length:      # along it, not across
                                 line = line.difference(piece.buffer(0.01))
                 cut[key] += [x for x in getattr(line, "geoms", [line]) if x.geom_type == "LineString" and x.length > 1]
         trails = {k: v for k, v in cut.items() if v}
