@@ -37,7 +37,7 @@ STATES = {
                     "There is no hunting layer here: the state does not allow copies of its unit map without a written agreement."],
            "lots": "The counties mapped so far do not allow reuse of their parcels, or do not say. A tap tells who manages the land in general.",
            "hunt": "Arizona Game and Fish Department",
-           "credits": ["BLM Arizona, with the Arizona State Land Department (land records)", "BLM (routes and recreation sites)", "Arizona State Parks & Trails, changed (trails)",
+           "credits": ["BLM Arizona, with the Arizona State Land Department (land records)", "BLM (routes and recreation sites)", "Arizona State Parks & Trails, changed (trails)", "City of Phoenix park boundaries, CC BY, changed", "USGS Protected Areas Database (PAD-US) 4.1 (county and other city parks), changed",
                        "Bureau of Indian Affairs (names of tribal lands, for reference only)"]},
     "CA": {"name": "California", "slug": "california", "go": "tahoe", "at": "Lake Tahoe",
            "intro": "The map covers the Sierra Nevada from the Kern River to Lake Tahoe and beyond, the north around Lassen, Mount Shasta, the Trinity Alps, Alturas and Eureka, the hills around the Bay Area, "
