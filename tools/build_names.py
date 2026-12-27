@@ -64,6 +64,7 @@ PREFERRED = {
     "cabwaylingo": {"Buffalo Mountain, Hatfield-McCoy trails", "Cabwaylingo State Forest"},
     "strasburg": {"Signal Knob", "Overall Run Trail"},
     "hotspringsnc": {"Max Patch Mountain", "Max Patch Short Loop"},
+    "wintergreen": {"Humpback Rocks Trail"},
     "massanutten": {"Old Rag Mountain", "Hawksbill", "Stony Man Trail", "Dark Hollow Falls Trail", "Rose River Loop Trail"},
     "uwharrie": {"Dickey Bell OHV", "Dutch John OHV", "Falls Dam OHV", "Daniel OHV", "Wolf Den OHV", "Rocky Mt. Loop OHV", "Badin Lake"},
     "tahoe": {"Rubicon Trail", "Tahoe Rim Trail"},
