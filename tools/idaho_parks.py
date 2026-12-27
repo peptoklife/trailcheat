@@ -366,6 +366,8 @@ class Join:
                 p[k] = text
                 if not text and k in ("jeep", "wide"):
                     del p[k]
+                    if k == "jeep" and p.get("car"):           # or settle() in js/vehicles.js would take the sedans' dates for a jeep
+                        p["undated"] = " ".join(dict.fromkeys((p.get("undated", "") + " high").split()))
         # 50 inches here, no width there: the route type says it, and js/ride.js, the planner and the popup read it from there (WIDTH50 in js/map.js)
         if v["use"] == NARROW and p.get("atv") and str(p.get("symbol")) not in ("7", "8", "16", "17"):
             p["symbol"] = "7" if p["atv"] == "01/01-12/31" else "8"

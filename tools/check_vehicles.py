@@ -8,6 +8,7 @@
 Each route is asked for by its place, one small question at a time. Nothing of tools/mvum_classes.py is used to find it, so this tests that too."""
 import json
 import math
+import os
 import random
 import sys
 
@@ -48,7 +49,12 @@ def main():
     rest = [(s, *r) for s in states for r in routes[s] if not r[3]["properties"].get("car") and r[3]["properties"].get("symbol") in ("1", "2", "3", "4", "5", "6", "11", "12")]
     pick += [(s, "no passenger car", *r) for s, *r in dice.sample(rest, 150)]
     said = []
-    for state, why, area, layer, i, f in pick:
+    if os.path.exists(out + ".part"):                    # goes on where an earlier run lost the service
+        with open(out + ".part") as f:
+            said = json.load(f)
+        if [(s["area"], s["layer"], s["n"], s["ours"]) for s in said] != [(a, n, i, f["properties"]) for _, _, a, n, i, f in pick[:len(said)]]:
+            said = []
+    for state, why, area, layer, i, f in pick[len(said):]:
         (x, y), p = middle(f["geometry"]), f["properties"]
         got = mvum_classes.ask(mvum_classes.NAMES[layer], geometry=f"{x - .0004:.6f},{y - .0004:.6f},{x + .0004:.6f},{y + .0004:.6f}", geometryType="esriGeometryEnvelope",
                                inSR=4326, outSR=4326, spatialRel="esriSpatialRelIntersects", outFields=FIELDS, geometryPrecision=6, f="geojson")["features"]
@@ -56,10 +62,14 @@ def main():
                       for n, g in enumerate(got) if (g["properties"]["id"] or "") == (p.get("id") or "") and g.get("geometry"))
         said.append({"state": state, "why": why, "area": area, "layer": layer, "n": i, "at": [round(x, 5), round(y, 5)], "ours": p,
                      "records": [r for d, _, r in near if d <= near[0][0] + 3]})
+        if len(said) % 10 == 0:
+            with open(out + ".part", "w") as f:
+                json.dump(said, f)
         if len(said) % 50 == 0:
             print(len(said), "of", len(pick), flush=True)
     with open(out, "w") as f:
         json.dump(said, f)
+    os.path.exists(out + ".part") and os.remove(out + ".part")
     print(len(said), "routes,", sum(not s["records"] for s in said), "with no record of that number there now")
 
 
