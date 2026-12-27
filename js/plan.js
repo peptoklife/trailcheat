@@ -199,7 +199,7 @@
     }
   }
   function note(text, warn) { el('li', text, warn ? 'plan-warn' : '', notes); }
-  document.addEventListener('bcm:units', function () { if (!bar.hidden) show(); });
+  document.addEventListener('bcm:units', function () { if (!bar.hidden) show(); tellWhere(); });
   function show() {
     if (bar.hidden || !cur) return;
     ['main', 'trips', 'marks', 'kind'].forEach(function (v) { $('plan-' + v).hidden = view !== v || adding; });

@@ -305,7 +305,7 @@
     var miles = 0, pieces = 0;
     tracks.forEach(function (k) { pieces += k.segs.length; k.segs.forEach(function (s) { for (var i = 1; i < s.length; i++) miles += B.math.metres(s[i - 1], s[i]) / 1609.344; }); });
     return { file: called + (first.props.id && called.indexOf(first.props.id) < 0 ? ' ' + first.props.id : ''), name: called, title: 'Save ' + called, osm: osm, tracks: tracks, desc: tracks.length === 1 ? tracks[0].desc : 'Each part has its own dates and limits: read them. ' + (osm ? OSM + '. ' : '') + LAW,
-      words: (miles < 0.1 ? 'Under 0.1' : miles.toFixed(1)) + ' miles' + (pieces > 1 ? ' in ' + pieces + ' pieces, with the gaps left open (some apps draw a line across)' : '') + '. ' +
+      words: (B.units.metric ? B.units.distance(miles * 1609.344, 1) : (miles < 0.1 ? 'Under 0.1' : miles.toFixed(1)) + ' miles') + (pieces > 1 ? ' in ' + pieces + ' pieces, with the gaps left open (some apps draw a line across)' : '') + '. ' +
         (words.length ? 'Part or all of it: ' + words.join('; ') + '. ' : '') + more.join(' ') + (more.length ? ' ' : '') + 'The file carries the rules and the source, but it is not the legal authority: check signs and closures.' };
   }
   function run(c) {

@@ -289,6 +289,12 @@
       if (this.metric) return metres < 1000 ? Math.round(metres) + ' m' : (metres / 1000).toFixed(digits) + ' km';
       return (metres / 1609.344).toFixed(digits) + ' mi';
     },
+    area: function (acres) {
+      var value = this.metric ? acres * 0.40468564224 : acres;
+      var label = this.metric ? 'ha' : 'acre';
+      if (value < 1) return 'less than 1 ' + label;
+      return Math.round(value).toLocaleString('en-US') + ' ' + label + (!this.metric && Math.round(value) !== 1 ? 's' : '');
+    },
     height: function (metres) {
       return Math.round(this.metric ? metres : metres / 0.3048).toLocaleString('en-US') + (this.metric ? ' m' : ' ft');
     }
@@ -300,6 +306,7 @@
       unitChoice.setAttribute('aria-pressed', String(metric));
       unitChoice.querySelector('span').textContent = metric ? 'On' : 'Off';
     }
+    document.querySelectorAll('.pop p').forEach(function (p) { if (p.updateUnits) p.updateUnits(); });
     document.dispatchEvent(new Event('bcm:units'));
   }
   if (unitChoice) unitChoice.addEventListener('click', function () {
@@ -1223,7 +1230,9 @@
     var b = document.createElement('strong');
     b.textContent = k + ': ';
     p.appendChild(b);
-    p.appendChild(document.createTextNode(String(v)));
+    var text = document.createTextNode(String(typeof v === 'function' ? v() : v));
+    p.appendChild(text);
+    if (typeof v === 'function') p.updateUnits = function () { text.nodeValue = v(); };
     parent.appendChild(p);
   }
   var NO = 'not allowed', WIDTH50 = ['7', '8', '16', '17'];       // the MVUM's route types for vehicles 50 inches wide or less
@@ -1359,7 +1368,7 @@
       window.BCM.fires.describe(el, h, row, p);
     } else if (s === 'burns') {
       h.textContent = (p.name || 'Unnamed') + ' fire, ' + p.year;
-      row(el, 'Burned', p.acres ? Number(p.acres).toLocaleString('en-US') + ' acres in all' : '');
+      row(el, 'Burned', p.acres ? function () { return units.area(p.acres) + ' in all'; } : '');
       row(el, 'Note', 'From the interagency fire history. Burned forest has dead trees that fall: take care in wind.');
     } else if (s === 'hunt_areas') {
       h.textContent = p.name || 'Hunting area';
@@ -1391,8 +1400,8 @@
     } else if (s === 'ski_runs' || s === 'ski_lifts') {
       h.textContent = p.name || (s === 'ski_runs' ? 'Ski run' : 'Ski lift');
       row(el, 'What', s === 'ski_lifts' ? p.type : LEGEND[{ green: 'skiEasy', blue: 'skiMore', expert: 'skiExpert' }[p.color] || 'skiMost'].label);
-      row(el, 'Drop', p.drop_ft ? units.height(p.drop_ft * 0.3048) + ' over ' + units.distance(p.length_ft * 0.3048, 1) : '');
-      row(el, 'Steepness', typeof p.steep === 'number' ? 'average ' + p.avg + '°, steepest 100 ft about ' + p.steep + '°' : '');
+      row(el, 'Drop', p.drop_ft ? function () { return units.height(p.drop_ft * 0.3048) + ' over ' + units.distance(p.length_ft * 0.3048, 1); } : '');
+      row(el, 'Steepness', typeof p.steep === 'number' ? function () { return 'average ' + p.avg + '°, steepest ' + units.height(30.48) + ' about ' + p.steep + '°'; } : '');
       row(el, 'Note', p.resort + ', unofficial. Follow ski patrol, ropes and signs.');
     } else if (s === 'snow_trails') {
       h.textContent = p.name || 'Snowmobile trail';
@@ -1981,6 +1990,12 @@
       }
       var t = document.createElement('span');
       t.textContent = s.t;
+      if (/^snow[1-6]$/.test(s.key)) {
+        var labels = ['Up to 10 cm', '10 to 25 cm', '25 to 51 cm', '51 to 99 cm', '99 to 150 cm', 'Over 152 cm'];
+        var update = function () { t.textContent = units.metric ? labels[Number(s.key.slice(-1)) - 1] : s.t; };
+        update();
+        document.addEventListener('bcm:units', update);
+      }
       li.appendChild(sw); li.appendChild(t);
       ul.appendChild(li);
     });
