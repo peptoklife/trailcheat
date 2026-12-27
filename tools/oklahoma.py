@@ -45,7 +45,8 @@ def sort_of(a):
         return None
     if a["Unit_Nm"] == "Fort Sill National Cemetery":
         return None
-    return arkansas.sort_of(a)
+    kind = arkansas.sort_of(a)
+    return kind and (*kind[:2], kind[2].replace("Glass Mountains State Park", "Gloss Mountain State Park"))       # the state's own spelling
 
 
 def records():
