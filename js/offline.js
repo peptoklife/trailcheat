@@ -85,9 +85,19 @@
     }
     return AREAS;
   }
+  var indexes = new WeakMap();
+  function gridFor(all) {
+    if (!indexes.has(all)) indexes.set(all, B.indexAreas(all));
+    return indexes.get(all);
+  }
   function areasIn(all, box) {
-    function hit(a) { return a.box[0] < box[2] && a.box[2] > box[0] && a.box[1] < box[3] && a.box[3] > box[1]; }
-    return all.filter(function (a) { return hit(a) || all.some(function (o) { return o.beside === a.id && hit(o); }); });
+    var grid = gridFor(all), selected = new Set();
+    grid.query(box).forEach(function (a) {
+      if (a.box[0] >= box[2] || a.box[2] <= box[0] || a.box[1] >= box[3] || a.box[3] <= box[1]) return;
+      selected.add(a);
+      if (a.beside && grid.byId.has(a.beside)) selected.add(grid.byId.get(a.beside));
+    });
+    return Array.from(selected);
   }
   var airports = [];
   var NAMES = 'layers/names.json', TOWNS = 'layers/towns.json', FAMOUS = 'layers/famous.json', WEIGHTS = 'layers/sizes.json', PERMITS = 'layers/permits.json';
@@ -103,11 +113,17 @@
     airports.forEach(function (a) {              // the terminal of an airport in the saved square (js/airports.js)
       if (recs.some(function (r) { return a.box[0] < r.box[2] && a.box[2] > r.box[0] && a.box[1] < r.box[3] && a.box[3] > r.box[1]; })) out.push('layers/airports/' + a.id + '.json');
     });
-    all.filter(function (a) {
-      return recs.some(function (r) { return a.box[0] < r.box[2] + 0.75 && a.box[2] > r.box[0] - 0.75 && a.box[1] < r.box[3] + 0.51 && a.box[3] > r.box[1] - 0.51; });
-    }).forEach(function (a) { out.push('layers/' + a.id + '/places.json'); });
-    all.filter(function (a) { return recs.some(function (r) { return r.layers.indexOf(a.id) >= 0; }); }).forEach(function (a) {
-      a.files.forEach(function (f) { if (f !== 'places') out.push('layers/' + a.id + '/' + f + '.json'); });
+    var grid = gridFor(all), places = new Set(), layers = new Set();
+    recs.forEach(function (r) {
+      var box = [r.box[0] - 0.75, r.box[1] - 0.51, r.box[2] + 0.75, r.box[3] + 0.51];
+      grid.query(box).forEach(function (a) {
+        if (a.box[0] < box[2] && a.box[2] > box[0] && a.box[1] < box[3] && a.box[3] > box[1]) places.add(a.id);
+      });
+      r.layers.forEach(function (id) { if (grid.byId.has(id)) layers.add(id); });
+    });
+    places.forEach(function (id) { out.push('layers/' + id + '/places.json'); });
+    layers.forEach(function (id) {
+      grid.byId.get(id).files.forEach(function (f) { if (f !== 'places') out.push('layers/' + id + '/' + f + '.json'); });
     });
     recs.forEach(function (rec) {
       (rec.glyphs || []).forEach(function (start) {
