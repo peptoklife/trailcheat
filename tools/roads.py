@@ -54,7 +54,7 @@ def care(name, icon):
         return False
     if re.search(r"\bho(sp|ps)ital\b", name, re.I):      # "Hopsital": so in OpenStreetMap
         name = re.sub(r"\bwom[ae]n['’]?s?\b", "", name, flags=re.I)
-    return bool(CARE.search(name)) and not (icon == "siteInfo" and re.search(r"\bwom[ae]n", name, re.I) and not re.search(r"\b(health|clinic|care|center)\b", name, re.I))
+    return bool(CARE.search(name)) and not (icon == "siteInfo" and re.search(r"\bwom[ae]n", name, re.I) and not re.search(r"\b(health|clinic|care|center|prison|jail|detention|crisis|recovery)\b", name, re.I))
 
 
 PLAIN_SITE = {"sitePicnic": "Picnic site", "siteCamp": "Campground", "siteTrailhead": "Trailhead", "siteRanger": "Ranger station"}

@@ -134,9 +134,11 @@ def parks(out):
     got = {}
 
     def add(name, f):
-        for ring in (f.get("geometry") or {}).get("rings") or []:
-            if len(ring) > 3:
-                got.setdefault(name, []).append(Polygon(ring).buffer(0))
+        rings = [Polygon(r).buffer(0) for r in (f.get("geometry") or {}).get("rings") or [] if len(r) > 3]
+        whole = Polygon()                        # one ring inside another is a hole: the symmetric difference of one record's rings keeps it out
+        for ring in sorted(rings, key=lambda r: -r.area):
+            whole = whole.symmetric_difference(ring)
+        got.setdefault(name, []).append(whole.buffer(0))
     for f in montana.everything(PHOENIX, "PROPERTY_NAME,PROPERTY_TYPE,PARK_TYPE,PARK_ACRES", maxAllowableOffset=0.00015, geometryPrecision=6):
         a = f["attributes"]
         if a["PROPERTY_TYPE"] != "Non-Park" and a["PARK_TYPE"] not in NOT_A_PARK and (a["PARK_ACRES"] or 0) >= 10 and a["PROPERTY_NAME"]:
@@ -151,13 +153,9 @@ def parks(out):
     if not got:
         return
     box = Polygon([(areas.BOX[0], areas.BOX[1]), (areas.BOX[2], areas.BOX[1]), (areas.BOX[2], areas.BOX[3]), (areas.BOX[0], areas.BOX[3])])
-    # one ring inside another is a hole: symmetric difference of the rings keeps it out
     whole = {}
-    for name, rings in got.items():
-        g = Polygon()
-        for ring in sorted(rings, key=lambda r: -r.area):
-            g = g.symmetric_difference(ring)
-        g = g.buffer(0).intersection(box)
+    for name, records in got.items():
+        g = unary_union(records).intersection(box)          # one park can have several records, and they can overlap
         if not g.is_empty:
             whole[name] = g
     land = [(f, shape(f["geometry"]).buffer(0)) for f in out]
@@ -179,7 +177,7 @@ def parks(out):
         rings = [[[round(x, 5), round(y, 5)] for x, y in r] for r in mapping(p)["coordinates"]]
         out.append({"type": "Feature", "properties": {"kind": kind, "name": name}, "geometry": {"type": "Polygon", "coordinates": rings}})
     for f, g in land:
-        if f["properties"]["kind"] in ("Private land", "Local government land") and g.intersects(taken):
+        if f["properties"]["kind"] in ("Private land", "Local government land") and g.intersection(taken).area > 1e-8:
             out.remove(f)
             for p in pieces(g.difference(taken)):
                 put(f["properties"]["kind"], f["properties"]["name"], p)
