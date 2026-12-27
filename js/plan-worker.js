@@ -18,7 +18,7 @@ function unpack(d) {
   }
   var N = d.count[0], E = d.count[1], x = Math.round(d.box[0] * ROUND), y = Math.round(d.box[1] * ROUND), r = reader(d.nodes), i, j;
   var a = { n: N, e: E, nx: new Int32Array(N), ny: new Int32Array(N), u: new Int32Array(E), v: new Int32Array(E), row: new Uint16Array(E), name: new Uint16Array(E),
-    rec: new Uint16Array(E), flag: new Uint8Array(E), len: new Float32Array(E), at: new Int32Array(E + 1), tags: d.tags, names: d.names, recs: d.recs, stops: d.stops, box: d.box, from: d.from };
+    rec: new Uint16Array(E), flag: new Uint8Array(E), len: new Float32Array(E), at: new Int32Array(E + 1), tags: d.tags, names: d.names, recs: d.recs, stops: d.stops, box: d.box, from: d.from, land: d.land };
   for (i = 0; i < N; i++) { x += r.signed(); y += r.signed(); a.nx[i] = x; a.ny[i] = y; }
   r = reader(d.edges);
   var pts = [], last = 0;
@@ -48,7 +48,7 @@ function openOn(dates, d) {
 }
 function closedNote(note, d, kind) {       // BLM's words, the same reading as in js/ride.js: 'shut' (also when it cannot be read), 'width' (a UTV may not fit) or ''
   var shut = false, tight = false, width = { motorcycle: 0, atv: 50, utv: 51 };
-  var rest = note.replace(/^(BLM|State record|Park rule): /, '').replace(/only vehicles (\d+) inches wide or less/gi, function (all, inches) {
+  var rest = note.replace(/\b(BLM|State record|Park rule): /g, '').replace(/only vehicles (\d+) inches wide or less/gi, function (all, inches) {
     if (+inches < (kind in width ? width[kind] : 999)) shut = true;
     else if (kind === 'utv') tight = true;
     return '';
@@ -94,7 +94,10 @@ function access(t, kind, d) {
 }
 var PATH = /^(path|footway|bridleway|cycleway|steps)$/, BIG = /^(motorway|trunk|primary|secondary|tertiary)/, MOTOR = { car: 1, utv: 1, atv: 1, motorcycle: 1 };
 // What a stretch is said to be. The words for each are in js/plan.js.
-var F = { norec: 1, highway: 2, ground: 4, near: 8, season: 16, permit: 32, fourwd: 64, rough: 128, width: 256, tribal: 512, military: 1024, listed: 2048, narrow: 4096 };
+var F = { norec: 1, highway: 2, ground: 4, near: 8, season: 16, permit: 32, fourwd: 64, rough: 128, width: 256, tribal: 512, military: 1024, listed: 2048, narrow: 4096,
+  mountain: 8192, alpine: 16384, unsigned: 32768, reserve: 65536,      // these four: Switzerland
+  unlisted: 131072 };
+F.limit = F.tribal; F.ends = F.listed;             // two that mean nothing there: a limit on traffic, and a road only for those who live on it or visit
 
 // Speeds in km/h, for a car or truck: the published table of OSRM, a widely used open route finder (profiles/car.lua, read
 // 25 Dec 2026), by road class, surface, track grade and smoothness; the slowest of the four holds. It has no figure for a
@@ -119,18 +122,78 @@ var NODATES = 'the Forest Service lists a route here as open only part of the ye
 function noSeason(rec) {                           // even numbers and 17: the route types with a season
   return /^(R|T)$/.test(rec[0]) && /^(2|4|6|8|10|12|17)(\/|$)/.test(String(rec[2])) && ![3, 4, 5].some(function (i) { return rec[i] && rec[i] !== '01/01-12/31'; });
 }
-function judge(row, rec, flag, kind, d) {          // null: leave it out. Else what a metre costs, how fast, and what to say about it
-  var cls = row[0], t = row[1], path = PATH.test(cls), motor = MOTOR[kind], ohv = motor && kind !== 'car', a = access(t, kind, d), say = 0, sure = !(flag & 16), listed = false, asked = false, land = flag & 3;
+// Switzerland: cars, bicycles and walkers only. The classes on the signs come from swisstopo (rec: 1 hiking, 2 mountain, 3 alpine, 4 via ferrata),
+// the difficulty (sac, 1 to 6) and the rest from OpenStreetMap. A forest road is closed to motor vehicles by federal law (Forest Act, article 15),
+// and the records do not say which tracks are in a forest: so a car gets a track only where the record says yes.
+function judgeSwiss(row, rec, flag, kind, d) {
+  var cls = row[0], t = row[1], path = PATH.test(cls), a = access(t, kind, d), sure = !(flag & 16), say = 0, foot = kind === 'foot';
+  var sign = rec ? rec[1] : 0, shut = rec ? rec[2] : 0, hard = sure || path ? sign : 0;      // a path beside an alpine trail may be that trail: the warning stays
+  if (MOTOR[kind] && kind !== 'car' || a.say < 0) return null;
+  if (kind !== 'car' && (/^motorway/.test(cls) || t.motorroad)) return null;
+  if (shut === 3) { if (sure || path) return null; say |= F.near; }
+  if (sign === 4 && (path || sure) || t.sac > 4) return null;                         // a climbing route is no way to send anybody
+  if (kind === 'car') {
+    if ((path || cls === 'track') && !(a.say > 0 && (a.own || !path && /^(yes|designated|permissive|destination|permit)$/.test(t.motor_vehicle || t.vehicle || '')))) return null;      // "access=yes" says nothing about cars
+    if (t.inches && t.inches < 87) return null;              // 2.2 m, with the mirrors
+    if (shut === 1) { if (sure) return null; say |= F.near; }
+    if (/horrible|impassable/.test(t.smoothness || '')) return null;
+    if (t['4wd_only']) say |= F.fourwd;
+    if (shut === 2) say |= F.limit;
+    if (a.ends) say |= F.ends;
+    if ((cls === 'service' || shut === 2 && !BIG.test(cls)) && a.say <= 0) say |= F.norec;
+  } else if (kind === 'bicycle') {
+    if (t.bicycle === 'dismount') return null;                 // a rider would have to walk
+    if (hard > 2 || t.sac > 3) return null;                    // alpine ground, also where the record allows bicycles
+    if (hard === 2 || t.sac > 1) say |= F.mountain;
+    if (/^(footway|steps|bridleway)$/.test(cls) && !a.own || t.smoothness === 'impassable') return null;
+    if (path && cls !== 'cycleway' && !a.own) { if (hard > 1 || t.sac > 1) return null; say |= F.norec; }      // hiking trails are not made for bicycles
+    if (shut === 1 && !a.own) say |= F.norec;
+  } else {
+    if (hard === 3 || t.sac === 4) say |= F.alpine;
+    else if (hard === 2 || t.sac > 1) say |= F.mountain;
+    else if (cls === 'path' && !sign && !t.sac) say |= F.unsigned;
+  }
+  if (a.odd || t.seasonal) say |= F.season;
+  if (a.permit) say |= F.permit;
+  if (flag & 3 && (foot || kind === 'bicycle')) say |= F.reserve;
+  var kmh = speed(cls, t), cost = kind === 'car' ? 20 / kmh : weight(cls, t, kind);
+  if (foot && hard === 1) cost *= 0.9;                       // the signed way first
+  if (say & F.alpine) cost *= 6;                             // only where nothing else gets there
+  if (t.sac === 3) cost *= 1.5;
+  if (say & F.unsigned) cost *= 1.25;
+  if (say & F.near) cost *= 6;
+  if (a.ends) cost *= 4;
+  if (say & F.norec) cost *= shut === 2 ? 4 : 1.25;
+  if (t.oneway && !foot && !(kind === 'bicycle' && t.bikes_both_ways)) return { cost: cost, kmh: kmh, say: say, only: t.oneway === '-1' ? -1 : 1 };
+  return { cost: cost, kmh: kmh, say: say, only: 0 };
+}
+// Is a record about this very road? Highways have short pieces beside a picnic loop or a closed side road, which must not close the highway:
+// the two share a word of their names, or a number, or the road has a Forest Service number and the record is of its road list.
+var COMMON = /^(road|roads|highway|forest|national|development|service|scenic|byway|loop|route|trail|street|avenue|drive|lane|north|south|east|west|river|creek|county|state|main|park|canyon|lake|mountain|parking|campground)$/;
+function sameRoad(name, rec) {
+  var words = function (s) { return String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(function (w) { return (w.length > 3 || /\d\d/.test(w)) && !COMMON.test(w); }); }, a = words(name), own = String(rec[1] || '').toLowerCase();
+  // OpenStreetMap often has only the last three digits (NF 350 is 5450350), or the main number: as same_road() in tools/build_routes.py
+  var no = /^\d{4,7}/.exec(own), nos = String(name).match(/\b(?:NF|NFD|FS|FR|FSR|USFS|Road)[ -]*#?\d{3,7}\b/gi) || [];
+  if (no && nos.some(function (n) { n = /\d+$/.exec(n)[0]; return no[0].slice(-n.length) === n || no[0].indexOf(n) === 0 || no[0].replace(/0+$/, '') === n.replace(/0+$/, ''); })) return true;
+  return (own.length > 3 && String(name).toLowerCase().indexOf(own) >= 0) || (rec[0] === 'R' && /\b(NF|NFD|FS|FR|FSR|USFS|Forest (Service )?Road|Development Road)[ -]*#?\d/i.test(name)) || words(rec[1]).some(function (w) { return a.indexOf(w) >= 0; });
+}
+// same: false when a record on a main road is about another road beside it (sameRoad), which is only worth a warning
+function judge(row, rec, flag, kind, d, same) {          // null: leave it out. Else what a metre costs, how fast, and what to say about it
+  if (row[2] === 'CH') return judgeSwiss(row, rec, flag, kind, d);
+  var cls = row[0], t = row[1], path = PATH.test(cls), motor = MOTOR[kind], ohv = motor && kind !== 'car', a = access(t, kind, d), say = 0, sure = !(flag & 16), listed = false, asked = false, land = flag & 3, big = /^(motorway|trunk|primary|secondary)/.test(cls), beside = false;
   if (a.say < 0) return null;
   if (/^motorway/.test(cls) && kind !== 'car' && !a.own) return null;
-  if (motor && rec && !/^(motorway|trunk|primary|secondary)/.test(cls)) {
+  // On a highway a record of a trail that runs along it says nothing about the highway.
+  if (motor && rec && !(big && (rec[0] === 'T' || rec[0] === 'O' || rec[0] === 'B' && !/^(road|open)$/.test(rec[2])))) {
     var shut = false;
-    if (rec[0] === 'X') shut = cls !== 'tertiary';
+    if (rec[0] === 'X') shut = true;
+    else if (rec[0] === 'O') say |= F.unlisted;        // ground where motors may use only the routes on BLM's list, and this one is not on it
     else if (rec[0] === 'B') {
-      var uses = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail'], atv: ['ATV trail', 'UTV trail'], utv: ['UTV trail'], car: [] }[kind];
+      var uses = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail', 'All vehicles'], atv: ['ATV trail', 'UTV trail', 'All vehicles'], utv: ['UTV trail', 'All vehicles'], car: ['All vehicles'] }[kind];
       var says = rec[3] ? closedNote(rec[3], d, kind) : '';
-      shut = says === 'shut' || rec[2] === 'Motorcycle single track' && kind !== 'motorcycle';
-      listed = !says && (rec[2] === 'open' || uses.indexOf(rec[2]) >= 0);      // open: BLM lists the road as open to every motor vehicle
+      shut = says === 'shut' || rec[2] === 'Motorcycle single track' && kind !== 'motorcycle' ||
+        rec[2] === 'ATV trail' && (kind === 'utv' || kind === 'car');
+      listed = !says && !/State record/.test(rec[3] || '') && (rec[2] === 'open' || uses.indexOf(rec[2]) >= 0);      // open: BLM lists the road as open to every motor vehicle. A state's record is no listing by the land's own agency
       if (says === 'width' && sure) say |= F.width;
     } else {
       var s = String(rec[2]);          // a record that contradicts itself: the stricter half, as stricter() in js/map.js
@@ -144,11 +207,14 @@ function judge(row, rec, flag, kind, d) {          // null: leave it out. Else w
       if (noSeason(rec)) { listed = false; if (!shut && sure) { asked = true; say |= F.season; } }
       else if (shut && /^[135]$/.test(s) && !never && !rec[{ car: 3, motorcycle: 4, atv: 5, utv: 5 }[kind]]) shut = false;
     }
-    if (shut && sure) return null;
+    beside = same === false && (big || rec[0] === 'X' && cls === 'tertiary');
+    if (shut && sure && !beside) return null;
     if (shut) say |= F.near;
-    if (!sure) listed = false;
+    if (!sure || big) listed = false;                  // a highway keeps its own warning for off-highway vehicles
   }
-  if (kind === 'car' && path && !(a.say > 0 && a.own)) return null;
+  if (t.winter && kind !== 'foot' && !listed && within(1201, 331, d)) return null;      // "(Closed in Winter)" in its name, and no agency record that lists it for the day
+  if (t.noatv && (kind === 'utv' || kind === 'atv' && t.noatv !== 'utv')) return null;
+  if (kind === 'car' && path && !(a.say > 0 && a.own) && !(listed && rec[2] === 'All vehicles')) return null;
   if (ohv && path && !(a.say > 0 && a.own) && !listed && !asked) return null;
   if (kind === 'bicycle' && /^(footway|steps|bridleway)$/.test(cls) && !a.own) return null;
   if (kind !== 'foot' && flag & 4 && (path || cls === 'track')) return null;            // wilderness: no motors and no bicycles
@@ -164,13 +230,13 @@ function judge(row, rec, flag, kind, d) {          // null: leave it out. Else w
   if (land === 3) say |= F.military;
   var minor = path || /^(track|service|road)$/.test(cls), dirt = /^(unclassified|residential)$/.test(cls) && t.surface !== 'paved';
   if (listed) say |= F.listed;
-  else if (a.say <= 0) {
+  else if (a.say <= 0 && !(say & F.unlisted)) {
     if (ohv ? minor || dirt : kind === 'car' ? minor || dirt && land === 1 : kind === 'bicycle' && cls === 'path') say |= F.norec;
   }
   if (ohv && !listed && !(minor || dirt) && !(a.say > 0 && a.own)) say |= F.highway;
   if (!land && minor && !(a.say > 0)) say |= F.ground;
   var kmh = speed(cls, t), cost = kind === 'car' ? 20 / kmh : weight(cls, t, kind);
-  if (say & F.near) cost *= 6;                   // perhaps closed: only where nothing else gets there
+  if (say & F.near && !beside || say & F.unlisted) cost *= 6;                   // perhaps closed: only where nothing else gets there
   if (a.ends) cost *= 4;                         // for people going to a place on it, not for passing through
   if (say & F.ground) cost *= 1.6;
   if (say & F.norec) cost *= 1.25;
@@ -218,7 +284,7 @@ function join(list) {
       g.flag[j] = a.flag[i]; g.len[j] = a.len[i]; g.at[j] = p0 + a.at[i];
     }
     g.pts.set(a.pts, p0 * 2);
-    a.tags.forEach(function (t) { g.rows.push(t); });
+    a.tags.forEach(function (t) { g.rows.push(a.land ? [t[0], t[1], a.land] : t); });
     a.recs.forEach(function (r) { g.recs.push(r); });
     a.names.forEach(function (n) { g.names.push(n); });
     a.stops.forEach(function (s) { g.stops.set(to[s[0]], s); });
@@ -243,11 +309,12 @@ function groups(g, use, block) {        // which roads hang together, for this v
   return out;
 }
 function dress(g, kind, d) {           // the network as this vehicle meets it on this day
-  var w = { kind: kind, d: d, there: new Float32Array(g.e), back: new Float32Array(g.e), kmh: new Float32Array(g.e), say: new Uint16Array(g.e), block: new Uint8Array(g.n), least: 1e9 }, seen = new Map();
+  var w = { kind: kind, d: d, there: new Float32Array(g.e), back: new Float32Array(g.e), kmh: new Float32Array(g.e), say: new Uint32Array(g.e), block: new Uint8Array(g.n), least: 1e9 }, seen = new Map();
   g.stops.forEach(function (s, n) { if (stopped(s, kind, d)) w.block[n] = 1; });
   for (var i = 0; i < g.e; i++) {
-    var k = (g.row[i] * 65536 + g.rec[i]) * 32 + (g.flag[i] & 31), j = seen.get(k);
-    if (j === undefined) seen.set(k, j = judge(g.rows[g.row[i]], g.recs[g.rec[i]], g.flag[i], kind, d));
+    var rec = g.recs[g.rec[i]], main = rec && BIG.test(g.rows[g.row[i]][0]), same = main ? sameRoad(g.names[g.name[i]], rec) : undefined;
+    var k = ((g.row[i] * 65536 + g.rec[i]) * 32 + (g.flag[i] & 31)) * 2 + (same === false ? 1 : 0), j = seen.get(k);
+    if (j === undefined) seen.set(k, j = judge(g.rows[g.row[i]], rec, g.flag[i], kind, d, same));
     w.there[i] = j && j.only >= 0 ? j.cost : Infinity;
     w.back[i] = j && j.only <= 0 ? j.cost : Infinity;
     if (j) { w.kmh[i] = j.kmh; w.say[i] = j.say; if (j.cost < w.least) w.least = j.cost; }
@@ -374,7 +441,7 @@ function tell(g, w, way, a, b) {           // a found way, as the page needs it
     out.secs += m / (w.kmh[e] / 3.6);
     Object.keys(F).forEach(function (k) { if (say & F[k]) out.sums[k] += m; });
     if (say & F.season) { var t = g.rows[g.row[e]][1], r = g.recs[g.rec[e]]; if (r && noSeason(r) && out.seasons.indexOf(NODATES) < 0) out.seasons.unshift(NODATES); Object.keys(t).forEach(function (k) { if ((/conditional$/.test(k) || k === 'seasonal') && out.seasons.indexOf(t[k]) < 0 && out.seasons.length < 3) out.seasons.push(t[k]); }); }
-    var bare = !!(say & (F.norec | F.near)), last = out.parts[out.parts.length - 1];
+    var bare = !!(say & (F.norec | F.near | F.alpine | F.unlisted)), last = out.parts[out.parts.length - 1];
     if (last && last.bare === bare) last.line = last.line.concat(line.slice(1)); else out.parts.push({ bare: bare, line: line });
     if (g.flag[e] & 8) out.fords++;
     if (n < way.length - 1) {
@@ -414,7 +481,7 @@ function areasFor(list, pts, pad) {
     });
   });
 }
-if (typeof module !== 'undefined') module.exports = { unpack: unpack, join: join, solve: solve, areasFor: areasFor, judge: judge, access: access, openOn: openOn };
+if (typeof module !== 'undefined') module.exports = { unpack: unpack, join: join, solve: solve, areasFor: areasFor, judge: judge, sameRoad: sameRoad, access: access, openOn: openOn };
 else (function () {
   importScripts('storage.js');
   var held = {}, net = null, had = '', MOST = 9;
