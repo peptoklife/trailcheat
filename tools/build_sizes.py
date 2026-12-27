@@ -17,7 +17,7 @@ from html.parser import HTMLParser
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGES = ["map.html", "index.html", "downloads.html"]                    # these, and ALSO: as copySite() in js/offline.js has them
-ALSO = ["vendor/fonts/Noto Sans Regular/0-255.pbf", "js/plan-worker.js"]
+ALSO = ["vendor/fonts/Noto Sans Regular/0-255.pbf", "js/plan-worker.js", "js/idaho-closures.json", "js/forest-orders.json"]
 
 
 def in_git(root):
@@ -89,7 +89,7 @@ def sizes(root=ROOT):
     for area in index:
         area["files"] = [k for k in area["files"] if not k.endswith(".pack")]
     kinds = sorted({k for a in index for k in a["files"]})
-    return {"v": 1, "site": site(root), "files": {n: size(f"layers/{n}.json") for n in ("areas", "names", "towns", "famous", *airports(root))}, "kinds": kinds,
+    return {"v": 1, "site": site(root), "files": {n: size(f"layers/{n}.json") for n in ("areas", "names", "towns", "famous", "permits", *airports(root))}, "kinds": kinds,
             "areas": {a["id"]: [size(f"layers/{a['id']}/{k}.json") if k in a["files"] else None for k in kinds] for a in index}}
 
 

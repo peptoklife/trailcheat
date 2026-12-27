@@ -38,6 +38,10 @@ DESTINATIONS = {
     "Natural Bridge Road", "Eagle Mountain Trail", "Hidden Valley", "Echo Canyon",
     "Mist Trail", "Alpine Loop", "Navajo Loop", "Queens Garden", "Black Bear Pass",
     "Engineer Pass", "Ophir Pass", "Imogene Pass", "The Narrows", "Angels Landing",
+    "Laurel Falls Trail", "Rainbow Falls Trail", "Ramsey Cascades Trail", "Chimney Tops Trail", "Boogerman Trail", "Andrews Bald", "Gregory Bald", "Kuwohi", "Mount Le Conte",
+    "Rich Mountain Loop Trail", "Looking Glass Rock Trail", "Art Loeb Trail", "Graveyard Fields Loop Trail", "Black Balsam Knob", "Moore Cove Trail", "Craggy Pinnacle Trail",
+    "Mountains-to-Sea Trail", "Mount Mitchell", "Shining Rock", "Linville Gorge", "Table Rock Summit Trail", "Hawksbill Trail", "Shortoff Trail", "Roan High Knob",
+    "Grandfather Mountain", "Windrock Park", "Royal Blue", "Frozen Head", "Cumberland Trail",
     "Golden Bar", "Franconia Ridge", "Mount Washington", "Half Dome", "Clouds Rest",
     "Observation Point", "Mount Whitney", "John Muir Trail", "Pacific Crest Trail", "Tahoe Rim Trail",
 }
@@ -48,6 +52,11 @@ PREFERRED = {
     "zion": {"The Narrows", "Observation Point", "Angels Landing", "West Rim Trail"},
     "whitemountains": {"Mount Washington", "Franconia Ridge", "Franconia Ridge Trail"},
     "panguitch": {"Queens Garden", "Queens Garden Trail"},
+    "maggievalley": {"Alum Cave Trail", "Laurel Falls Trail", "Rainbow Falls Trail", "Chimney Tops Trail", "Kuwohi", "Mount Le Conte", "Charlies Bunion"},
+    "asheville": {"Looking Glass Rock Trail", "Art Loeb Trail", "Graveyard Fields Loop Trail", "Black Balsam Knob", "Mount Mitchell"},
+    "bannerelk": {"Brown Mountain", "Linville Gorge", "Table Rock Summit Trail", "Hawksbill Trail"},
+    "royalblue": {"Windrock Park", "Frozen Head", "Cumberland Trail"},
+    "sundquist": {"Royal Blue"},
     "tahoe": {"Rubicon Trail", "Tahoe Rim Trail"},
     "yosemite": {"John Muir Trail", "Half Dome", "Clouds Rest", "Mist Trail"},
     "moab": {"White Rim Road", "Hidden Valley", "Slickrock", "Elephant Hill"},
@@ -105,7 +114,10 @@ def main():
         if os.path.exists(path):
             with open(path) as f:
                 old[name] = json.load(f)
+    with open(os.path.join(areas.ROOT, "data", "switzerland_towns.json")) as f:
+        villages = json.load(f)                         # tools/switzerland.py --towns
     for a in areas.AREAS:
+        abroad = areas.AREAS[a].get("country") == "Switzerland"
         path = os.path.join(areas.ROOT, "layers", a, "places.json")
         if a in stored:                                 # only the copy made for the storage, by its version: a folder left in layers/ may be old
             path = os.path.join(areas.ROOT, "workshop", "storage-files", stored[a], "places.json")
@@ -123,6 +135,8 @@ def main():
         preferred = {plain(name) for name in PREFERRED.get(a, ())}
         with open(path) as f:
             for name, kind, *at in json.load(f):
+                if abroad and kind == "Town or place" and not any(abs(x - at[0]) < 0.001 and abs(y - at[1]) < 0.001 for x, y in villages.get(name, ())):
+                    continue                            # a farm or a city quarter: only in the square's own list
                 if kind == "Town or place" and [name, kind, *at] not in towns[a]:
                     towns[a].append([name, kind, *at])      # not rounded: the same spot as in the area's own list
                 key = plain(name)

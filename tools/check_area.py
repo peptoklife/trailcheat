@@ -35,18 +35,18 @@ KEYS = {
     "lakes": "name",
     "land": "kind name",
     "mines": "kind name ore url",
-    "mvum_roads": "atv car id motorcycle name rule season seasonal symbol park",
-    "mvum_trails": "atv car id motorcycle name rule season seasonal symbol park",
+    "mvum_roads": "atv car differ id motorcycle name park rule said season seasonal state symbol",
+    "mvum_trails": "atv car differ id motorcycle name park rule said season seasonal state symbol",
     "plss": "label town",
     "plss_towns": "label",
-    "roads_added": "about also by differs id kind name nameby note off open park part src url",
-    "sites": "boat fee icon motor name note on reserve season status toilets url water park",
-    "ski_lifts": "name resort type",
+    "roads_added": "about also by differ differs hike id kind name nameby note off open park part said source src state url",
+    "sites": "boat fee icon motor name note on park reserve season src status toilets url water what",
+    "ski_lifts": "name resort src type",
     "ski_runs": "color drop_ft length_ft name resort",
     "snow_trails": "id name",
     "springs": "name",
     "tax_lots": "private",
-    "trails": "about also by level motor name nameby note park part rating src status url use vehicle via wilderness",
+    "trails": "about also by differ level motor name nameby note park part rating said shut source src state status url use vehicle via wilderness",
     "wilderness": "name",
 }
 
@@ -121,6 +121,9 @@ LAND = {
     "Bureau of Reclamation land", "National Park Service land", "National wildlife refuge",
     "Army Corps of Engineers land", "US Fish and Wildlife Service land", "Other federal land",
     "Department of Energy land",
+    # Switzerland (tools/switzerland.py); "No data" is the ground past the border
+    "Federal wildlife reserve", "Federal wildlife reserve, partly protected", "No data", *(
+        k + e for k in ("Swiss national park", "Regional nature park", "Nature discovery park", "National park") for e in ("", ", planned")),
 }
 # Review prompts only. Presence is not evidence of complete reservation coverage.
 RESERVATIONS = set("santarosa mountaincity jarbidge paradise elko grasmere potlatch stmaries "
@@ -135,7 +138,8 @@ CLOSED = re.compile(r"Closed (\w+) (\d+) - (\w+) (\d+)", re.I | re.ASCII)
 MONTHS = "january february march april may june july august september october november december".split()
 DAYS = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
 VEHICLES = ("car", "motorcycle", "atv")
-USES = ("Motorcycle single track", "ATV trail", "UTV trail")
+USES = ("Motorcycle single track", "ATV trail", "UTV trail", "All vehicles", "Not for motor vehicles")      # the last two only from Idaho Parks
+SWISS = ("Hiking trail", "Mountain hiking trail", "Alpine hiking trail", "Via ferrata", "Path")
 SYMBOLS = {str(i) for i in range(1, 13)} | {"16", "17", "11/62", "12/62"}
 # fetch_places can return MultiPoints for these USGS classes. build_layers
 # uses the first vertex, even if a different vertex was inside the query.
@@ -164,18 +168,17 @@ def dates(value):
 def readable(note):
     if not isinstance(note, str):
         return False
-    if re.fullmatch(r"(State record: motor vehicles allowed, kinds not listed|Park rule: street-legal vehicles only, no ATVs or UTVs|BLM: (Only vehicles \d+ inches wide or less|Street-legal vehicles only|closed .*))", note):
+    if re.fullmatch(r"BLM: closed .*", note):
         return True
-    m = CLOSED.search(note)
-    if not m:
-        return "motorcycles only" in note.lower()
-    # ride.js only sees the first closure, and requires full month names.
-    if CLOSED.search(note, m.end()):
-        return False
-    for month, day in (m.groups()[:2], m.groups()[2:]):
-        if month.lower() not in MONTHS or len(day) > 2 or not valid_day(MONTHS.index(month.lower()) + 1, int(day)):
-            return False
-    return True
+    # js/ride.js reads every closure in the note, with full month names, and these words. Anything left over hides the line.
+    for m in CLOSED.finditer(note):
+        for month, day in (m.groups()[:2], m.groups()[2:]):
+            if month.lower() not in MONTHS or len(day) > 2 or not valid_day(MONTHS.index(month.lower()) + 1, int(day)):
+                return False
+    if note.endswith("State record: Not for motor vehicles"):
+        return True                   # meant to hide it
+    rest = re.sub(r"\b(BLM|State record|Park rule): |street-legal vehicles only(, no ATVs or UTVs)?|motor vehicles allowed, kinds not listed|motorcycles only|only vehicles \d+ inches wide or less", "", CLOSED.sub("", note), flags=re.I)
+    return not re.search(r"[a-z0-9]", rest, re.I)
 
 
 def check_mvum(report, symbol, values):
@@ -194,7 +197,7 @@ def check_mvum(report, symbol, values):
 
 
 def check_blm(report, use, note):
-    if use is not None and use not in USES:
+    if use is not None and use not in USES + SWISS:
         report.look("unreadable motor trail use")
     if note != "" and not readable(note):
         report.look("unreadable BLM limit")
@@ -278,8 +281,10 @@ def properties(r, p, point):
             if p.get("seasonal") is not bool(seasons) or p.get("season", "") != label:
                 r.fail("season label or seasonal flag disagrees with dates")
     elif layer == "trails":
-        if any(k in p and type(p[k]) is not bool for k in ("motor", "wilderness")):
-            r.fail("motor/wilderness must be boolean")
+        if any(k in p and type(p[k]) is not bool for k in ("motor", "wilderness", "shut")):
+            r.fail("motor/wilderness/shut must be boolean")
+        if roads.closed_name(p.get("name")) != bool(p.get("shut")):
+            r.look("a trail named closed is not drawn as closed, or the other way round (tools/clean_names.py)")
         if p.get("vehicle") == "4x4 route":          # the Rubicon Trail (tools/riding.py): never with a status, no record gives one
             if p.get("by") not in ("El Dorado County", "OpenStreetMap") or "status" in p or p.get("motor") is not True:
                 r.fail("invalid 4x4 route")
@@ -494,9 +499,11 @@ def tables(r, d):
     for r.row, row in enumerate(d["tags"], 1):
         if (not isinstance(row, list) or len(row) != 2 or not isinstance(row[0], str)
                 or not isinstance(row[1], dict) or any(
-                    type(v) is not (int if k == "inches" else str) for k, v in row[1].items())):
+                    type(v) is not (int if k in ("inches", "sac") else str) for k, v in row[1].items())):
             r.fail("invalid tags row")
     for r.row, rec in enumerate(d["recs"], 1):
+        if isinstance(rec, list) and rec[:1] == ["S"] and len(rec) == 3 and rec[1] in range(5) and rec[2] in range(4):
+            continue                    # Switzerland: class of the trail, limit on vehicles
         if (not isinstance(rec, list) or not rec or not all(isinstance(v, str) for v in rec)
                 or len(rec) not in {"R": (6, 7), "T": (6, 7), "B": (4, 5), "X": (2,)}.get(rec[0], ())):
             r.fail("invalid agency record")
@@ -664,6 +671,11 @@ def country(area, definition, r):
 def coverage(area, definition, r, neighbours):
     group = country(area, definition, r)
     required = REQUIRED.copy()
+    if "CH" in definition.get("states", ()):      # its own few layers, no US square to compare with
+        for r.layer in sorted((required | {"ski_lifts"}) - r.files):
+            r.fail("required file missing")
+        r.layer = ""
+        return
     if area == "granite":
         required.add("buildings")
     ski = {"ski_lifts", "ski_runs"}
