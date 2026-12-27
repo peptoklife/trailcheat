@@ -129,7 +129,8 @@ function judge(row, rec, flag, kind, d) {          // null: leave it out. Else w
     else if (rec[0] === 'B') {
       var uses = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail'], atv: ['ATV trail', 'UTV trail'], utv: ['UTV trail'], car: [] }[kind];
       var says = rec[3] ? closedNote(rec[3], d, kind) : '';
-      shut = says === 'shut' || rec[2] === 'Motorcycle single track' && kind !== 'motorcycle';
+      shut = says === 'shut' || rec[2] === 'Motorcycle single track' && kind !== 'motorcycle' ||
+        rec[2] === 'ATV trail' && (kind === 'utv' || kind === 'car');
       listed = !says && (rec[2] === 'open' || uses.indexOf(rec[2]) >= 0);      // open: BLM lists the road as open to every motor vehicle
       if (says === 'width' && sure) say |= F.width;
     } else {

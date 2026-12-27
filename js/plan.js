@@ -199,6 +199,28 @@
     }
   }
   function note(text, warn) { el('li', text, warn ? 'plan-warn' : '', notes); }
+  // Keep the most important findings above the vehicle buttons on a phone.
+  function routeWarning(t) {
+    var s = t.sums, messages = [];
+    var passes = B.county && t.line.length > 1 ? B.county.along(t.line, dayOf(cur)) : [];
+    t.countyClosed = passes.length > 0;
+    if (t.countyClosed) messages.push('County closure on or near route: ' + passes.join(', ') + '.');
+    t.mistTrail = legs.some(function (leg) {
+      return leg.ok && leg.via.indexOf('Mist Trail') >= 0 &&
+        leg.parts.some(function (part) {
+          return part.line.some(function (point) {
+            return point[0] > -119.55 && point[0] < -119.52 && point[1] > 37.71 && point[1] < 37.74;
+          });
+        });
+    });
+    if (t.mistTrail) messages.push('Mist Trail sections close in winter. Check Yosemite conditions below.');
+    if (s.near > 0) messages.push('Possible closure.');
+    if (t.off > 0) messages.push(miles(t.off) + ' off route. Move the point to a connected road or trail to enable Follow.');
+    if (s.ground > 30 || s.tribal > 30 || s.military > 30) messages.push('Check land access.');
+    if (s.unlisted > 0 || s.norec > 30 || s.highway > 30) messages.push('Check vehicle access.');
+    if (s.permit > 0) messages.push('Permit required.');
+    return messages.join(' ');
+  }
   document.addEventListener('bcm:units', function () { if (!bar.hidden) show(); tellWhere(); });
   function show() {
     if (bar.hidden || !cur) return;
@@ -245,12 +267,25 @@
       }
     }
     if (ok) {
+      var warning = routeWarning(t);
+      if (warning) {
+        sub.hidden = false;
+        sub.textContent = warning;
+        sub.classList.add('plan-warn');
+      } else sub.classList.remove('plan-warn');
+      if (t.mistTrail) {
+        var park = el('li', '', 'plan-warn', notes);
+        var conditions = el('a', 'Yosemite trail closures and winter route', '', park);
+        conditions.href = 'https://www.nps.gov/yose/planyourvisit/conditions.htm';
+        conditions.target = '_blank';
+        conditions.rel = 'noopener';
+      }
       if (gone) note(gone, true);
       var s = t.sums, mine = cur.kind === 'foot' ? 'you' : 'your vehicle';
-      if (s.norec > 30) note(miles(s.norec) + ': no record says whether ' + mine + ' may use it.', true);
+      if (s.norec > 30) note(miles(s.norec) + ': access for ' + mine + ' is unknown.', true);
       if (s.near > 30) note(miles(s.near) + ': beside or partly on a route listed as closed to your vehicle. Check it before you go.', true);
-      if (s.highway > 30) note(miles(s.highway) + ' on highways, streets or main roads. An off-highway vehicle may not be allowed there: check state and county rules.', true);
-      if (s.ground > 30) note(miles(s.ground) + ' cross ground not recorded as public. It may be private: ask first.', true);
+      if (s.highway > 30) note(miles(s.highway) + ' on main roads. Check local OHV rules.', true);
+      if (s.ground > 30) note(miles(s.ground) + ' may cross private land. Ask first.', true);
       if (s.tribal > 30) note(miles(s.tribal) + ' cross tribal land: ask the tribe first.', true);
       if (s.military > 30) note(miles(s.military) + ' cross military or other restricted federal land. It can be closed to you, also without notice.', true);
       if (s.season > 0) note('Part of it has limits by season or hour' + (t.seasons.length ? ': ' + t.seasons.join('; ') : '') + '.', true);
@@ -259,9 +294,9 @@
       if (s.rough > 0) note(miles(s.rough) + ' are recorded as very rough.', true);
       if (s.narrow > 0) note(miles(s.narrow) + ' of trail for vehicles 62 inches wide or less only. The trail signs do not show the width.', true);
       if (s.width > 30) note(miles(s.width) + ' of trail with no recorded width: a wide machine may not fit.', true);
-      if (t.gates) note(t.gates + (t.gates === 1 ? ' gate or barrier is' : ' gates or barriers are') + ' mapped on the way. Others may not be.', true);
+      if (t.gates) note(t.gates + (t.gates === 1 ? ' mapped gate or barrier.' : ' mapped gates or barriers.') + ' Others may exist.', true);
       if (t.fords) note(t.fords + (t.fords === 1 ? ' creek crossing without a bridge is' : ' creek crossings without a bridge are') + ' mapped.', true);
-      if (s.listed > 30) note(miles(s.listed) + ' follow a route in Forest Service or BLM records that lists your vehicle for that day. Orders and signs can differ.');
+      if (s.listed > 30) note(miles(s.listed) + ' listed for your vehicle. Orders and signs can differ.');
     }
     notes.hidden = !notes.childNodes.length;
     $('plan-key').hidden = !any;
@@ -278,7 +313,7 @@
     k.lastChild.textContent = d[1] ? new Date(+d[0], +d[1] - 1, +d[2]).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
     $('plan-add-marks').hidden = !B.marks().length;
     ['plan-follow', 'plan-climb', 'plan-gpx'].forEach(function (id) { $(id).disabled = !any; });
-    $('plan-follow').disabled = !any || !!t.open;
+    $('plan-follow').disabled = !any || !!t.open || !!t.off || t.countyClosed;
     $('plan-send').disabled = $('plan-see').disabled = !n;
     $('plan-keep').hidden = !cur.loose;
     $('plan-trips-open').textContent = trips.length ? 'My trips (' + trips.length + ')' : '';
