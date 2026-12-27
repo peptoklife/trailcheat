@@ -10,7 +10,8 @@ import os
 import areas
 import build_sizes
 
-KINDS = {"Town or place", "Wilderness", "Lake", "Reservoir", "Summit", "Gap", "Range", "Falls", "Campground, trailhead or site"}
+KINDS = {"Town or place", "Wilderness", "Lake", "Reservoir", "Summit", "Gap", "Range", "Falls", "Campground, trailhead or site",
+         "4x4 road or trail (jeep, UTV)", "Motorcycle trail", "ATV trail", "Bicycle trail"}      # well-known trails, data/trail_names.json
 
 
 def main():

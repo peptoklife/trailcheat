@@ -116,7 +116,8 @@ def routes(state):
                     left["over snow only" if paths else "no line"] = left.get("over snow only" if paths else "no line", 0) + 1
                     continue
                 name = " ".join((p.get("ROUTE_PRMRY_NM") or "").split())
-                name = "" if name.lower() in NO_NAME else name.title().replace("'S", "'s") if name.isupper() and " " in name else name
+                name = re.sub(r"<null>|\bsquaw\b", " ", name, flags=re.I).strip()       # an empty field, and a slur taken off federal maps in 2022
+                name = "" if name.lower() in NO_NAME or len(name) < 2 else name.title().replace("'S", "'s") if name.isupper() and " " in name else name
                 if state == "CA":
                     import california
                     p = california.blm_words(p)
@@ -124,14 +125,20 @@ def routes(state):
                 plan, mode = p.get("PLAN_OHV_ROUTE_DSGNTN") or "", (p.get("PLAN_MODE_TRNSPRT") or "").upper()
                 motor = not shut and mode == "MOTORIZED" and plan in ("Open", "Limited")
                 is_trail = trail or (motor and bool(use or SEEN.get((p.get("OBSRVE_ROUTE_USE_CLASS") or "").upper())))
+                # open: BLM's plan designates it open to every motor vehicle, with no limit of any kind
+                free = motor and plan == "Open" and not is_trail and not note and p.get("PLAN_ALLOW_MODE_TRNSPRT") == "ALL_MOTO_VEH"
                 if is_trail and not motor:
                     use = ""
                     note = "BLM: closed to motor vehicles" if shut or plan == "Closed" else \
                         "BLM: whether motor vehicles are allowed is not recorded"
-                out.append((is_trail, {"name": name, "use": use, "motor": motor and is_trail, "closed": shut, "note": note[:160]},
+                out.append((is_trail, {"name": name, "use": use, "motor": motor and is_trail, "closed": shut, "open": free, "note": note[:160]},
                             {"type": "LineString", "coordinates": paths[0]} if len(paths) == 1 else
                             {"type": "MultiLineString", "coordinates": paths}))
-    print(f"BLM routes for {state}: {len(out)}; left out: {left or 'none'}")
+    if state == "UT":
+        import utah
+        out = utah.decided(out)
+    print(f"BLM routes for {state}: {len(out)}, {sum(p['open'] for _, p, _ in out)} open to every motor vehicle, "
+          f"{sum(p['closed'] for _, p, _ in out)} closed; left out: {left or 'none'}")
     _routes[state] = out
     return out
 
@@ -143,8 +150,9 @@ def add_trails(state, add, parts):
 
 
 def road_items(state):
-    return [("closed" if p["closed"] else "other", "", g, {k: p[k] for k in ("name", "note") if p[k]})
-            for trail, p, g in routes(state) if not trail]
+    """Closed ones first: fetch_roads.py draws the first line it gets for a stretch, and a closed route must never look open."""
+    return sorted([("closed" if p["closed"] else "open" if p["open"] else "other", "", g, {k: p[k] for k in ("name", "note", "open") if p.get(k)})
+                   for trail, p, g in routes(state) if not trail], key=lambda r: r[0] != "closed")
 
 
 SITE_KIND = (("Campground", "siteCamp"), ("Campsite", "siteCamp"), ("Trail Head", "siteTrailhead"), ("Access Point", "siteTrailhead"),

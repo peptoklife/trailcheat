@@ -153,6 +153,12 @@ def idaho_routes():
     return out
 
 
+def shut(t):
+    """OpenStreetMap says no motor vehicles, or private."""
+    says = t.get("motor_vehicle") or t.get("vehicle") or t.get("access") or ""
+    return says in ("no", "private")
+
+
 def parts(g):
     return [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
 
@@ -236,12 +242,19 @@ def main():
         import washington
         dnr = washington.roads()
     usgs = [("other", "", f["geometry"]) for f in arcgis(USGS, 0.14)]
-    osm = [("other", "", {"type": "LineString", "coordinates": [(q["lon"], q["lat"]) for q in e["geometry"]]})
-           for e in overpass(osm_q)
+    ways = overpass(osm_q)
+    osm = [("track" if e.get("tags", {}).get("highway") == "track" else "other", "",
+            {"type": "LineString", "coordinates": [(q["lon"], q["lat"]) for q in e["geometry"]]})
+           for e in ways
            # in the Boise metro box, town streets and driveways are left to the base map (areas.METRO)
            if not (areas.GRIDDED and e.get("tags", {}).get("highway") in ("residential", "service")
                    and areas.in_metro((e["geometry"][0]["lon"], e["geometry"][0]["lat"])))]
 
+    listed = ground = None
+    import utah
+    barred = {s for e in ways if shut(e.get("tags", {})) for s in utah.spread([(q["lon"], q["lat"]) for q in e["geometry"]])}
+    if areas.UTAH:                   # off: BLM allows motor vehicles only on the routes it lists there, and this one is not listed
+        listed, ground = utah.only_listed_routes()
     out = []
     for source, items in (("Forest Service", fs), ("BLM", blm), ("Washington DNR", dnr), ("USGS", usgs), ("OpenStreetMap", osm)):
         miles = 0
@@ -275,7 +288,15 @@ def main():
                 for r in new:
                     miles += len(r) * STEP / 1609
                     keep = r[::3] + ([r[-1]] if (len(r) - 1) % 3 else [])
-                    out.append({"type": "Feature", "properties": {"kind": kind, "id": rid, "source": source, **(more[0] if more else {})},
+                    off = listed is not None and (kind == "track" or source == "USGS") and utah.unlisted(keep, listed, ground)
+                    p = {"kind": "unclear" if off else "other" if kind == "track" else kind, "id": rid, "source": source, **(more[0] if more else {})}
+                    if off:
+                        p["off"] = True
+                    if source in ("BLM", "OpenStreetMap") and kind != "closed" and utah.on(utah.spread(keep), barred) > 0.7:
+                        p["differs"] = True      # BLM's list and OpenStreetMap do not agree: never shown as listed open
+                        p["kind"] = "unclear"
+                        p.pop("open", None)
+                    out.append({"type": "Feature", "properties": p,
                                 "geometry": {"type": "LineString",
                                              "coordinates": [[round(x, 5), round(y, 5)] for x, y in keep]}})
                 for r in new:

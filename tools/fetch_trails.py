@@ -156,6 +156,13 @@ def main():
                                     (areas.in_metro(pts[0]) and not tags.get("name"))):
             continue          # sidewalks and crossings; in the Boise metro box a path must have a name to be a trail
         add([pts], tags.get("name", ""), "OpenStreetMap")
+    if areas.UTAH:                                      # a path on a route BLM closed says so: people may still walk it
+        import blm_public
+        plan = {s: p["note"] for _, p, g in blm_public.routes("UT") if p["closed"] and "travel plan" in p["note"] for line in utah.parts(g) for s in utah.spread(line)}
+        for f in out:
+            squares = utah.spread(f["geometry"]["coordinates"])
+            if not f["properties"].get("motor") and not f["properties"].get("note") and utah.on(squares, plan) > 0.7:
+                f["properties"]["note"] = next((plan[s] for s in squares if s in plan), "BLM: closed to motor vehicles by its travel plan")
     for f in out:                                       # any copy of a trail BLM lists for motor use is one too
         if not f["properties"].get("motor") and share(f["geometry"]["coordinates"], motor_cell) > 0.6:
             f["properties"]["motor"] = True

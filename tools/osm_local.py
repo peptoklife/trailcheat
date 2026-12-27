@@ -65,14 +65,44 @@ def make():
 ESC = re.compile(r"%([0-9a-f]+)%")
 
 
-def read(box):
+def routes(box):
+    """Named routes (relations) for bicycles, walkers and off-highway machines around the box: (tags, lines). The region file leaves
+    these out, so they are read from the state files; one that crosses a state line comes once from each.
+    And drinking water and toilets anyone may use: (tags, spot)."""
+    out, spots = {}, {}
+    for p in glob.glob(os.path.join(HOME, "pbf", "*", "*-latest.osm.pbf")):
+        if CODE.get(os.path.basename(p)[:-15]) not in areas.STATES:
+            continue
+        with tempfile.TemporaryDirectory(dir=HOME) as tmp:
+            cut, small = os.path.join(tmp, "cut.osm.pbf"), os.path.join(tmp, "small.osm.pbf")
+            w, s, e, n = box
+            subprocess.run(["osmium", "extract", "--no-progress", "-s", "smart", "-S", "types=any", "-b", f"{w},{s},{e},{n}", "-o", cut, p], check=True)
+            subprocess.run(["osmium", "tags-filter", "--no-progress", "-o", small, cut, "r/route=mtb,bicycle,hiking,foot,motorcycle,atv,ohv,4wd",
+                            "nw/amenity=drinking_water,toilets"], check=True)
+            all_ = read(box, small)
+        for i, r in all_["relation"].items():
+            if r.get("tags", {}).get("route") in ("mtb", "bicycle", "hiking", "foot", "motorcycle", "atv", "ohv", "4wd") and r["tags"].get("name"):
+                lines = [[(all_["node"][k]["lon"], all_["node"][k]["lat"]) for k in all_["way"][m].get("nodes", []) if "lon" in all_["node"].get(k, {})]
+                         for kind, m in r.get("members", []) if kind == "way" and m in all_["way"]]
+                out.setdefault(i, (r["tags"], [l for l in lines if len(l) > 1]))
+        for kind in ("node", "way"):
+            for i, x in all_[kind].items():
+                t, ids = x.get("tags", {}), x.get("nodes", [])
+                at = all_["node"].get(ids[0], {}) if ids else x
+                if t.get("amenity") in ("drinking_water", "toilets") and "lon" in at and t.get("access") not in ("private", "no", "customers") \
+                        and t.get("drinking_water") != "no" and w <= at["lon"] <= e and s <= at["lat"] <= n:
+                    spots[kind, i] = (t, [at["lon"], at["lat"]])
+    return list(out.values()), list(spots.values())
+
+
+def read(box, source=None):
     """{kind: {id: object}} of everything in and just around the box."""
     w, s, e, n = box
     got = {"node": {}, "way": {}, "relation": {}}
     with tempfile.TemporaryDirectory(dir=HOME) as tmp:
         cut = os.path.join(tmp, "cut.opl")
         subprocess.run(["osmium", "extract", "--no-progress", "-s", "smart", "-b", f"{w - MARGIN},{s - MARGIN},{e + MARGIN},{n + MARGIN}",
-                        "-o", cut, "-f", "opl,add_metadata=false", REGION], check=True)
+                        "-o", cut, "-f", "opl,add_metadata=false", source or REGION], check=True)
         with open(cut, encoding="utf-8") as f:
             for line in f:
                 kind = {"n": "node", "w": "way", "r": "relation"}.get(line[0])

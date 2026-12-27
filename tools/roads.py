@@ -57,9 +57,12 @@ def on_photo(feats):
     return out
 
 
+def is_street(p):
+    return p["kind"] == "street" and not p.get("track") and bool(STREET.search(p.get("name") or ""))
+
+
 def streets(fitted=True):
-    return [f for f in names(fitted)
-            if f["properties"]["kind"] == "street" and STREET.search(f["properties"].get("name") or "")]
+    return [f for f in names(fitted) if is_street(f["properties"])]
 
 
 def mains(fitted=True):
@@ -72,7 +75,7 @@ def roads(more=True, fitted=True):
     cell, index = 25.0, set()
     for f in load("osm_names"):
         p = f["properties"]
-        if p["kind"] != "main" and not STREET.search(p.get("name") or ""):
+        if p["kind"] != "main" and not is_street(p):
             continue
         c = f["geometry"]["coordinates"]
         for a, b in zip(c, c[1:]):

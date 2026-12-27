@@ -14,6 +14,10 @@ import re
 import areas
 
 import roads
+import trail_names
+
+if areas.UTAH:
+    import utah
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = areas.DATA
@@ -21,10 +25,12 @@ OUT = areas.LAYERS
 
 # file -> attributes to keep
 KEEP = {
-    "roads_added": ["kind", "id", "name", "note"],     # note: BLM's own words where it limits a route
+    # note: BLM's own words where it limits a route. open: BLM lists it as open to every motor vehicle. off: on BLM ground where only listed
+    # routes may be driven, and not listed. differs: OpenStreetMap says closed or private. also, part, about, url: trail_names.py
+    "roads_added": ["kind", "id", "name", "note", "open", "off", "differs", "also", "part", "about", "url"],
     "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
     "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
-    "trails": ["name", "wilderness", "motor", "rating", "use", "note", "by"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
+    "trails": ["name", "wilderness", "motor", "rating", "use", "note", "by", "also", "part", "about", "url", "level"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
     "wilderness": ["name"],
     "creeks": ["name"],
     "lakes": ["name"],
@@ -366,10 +372,11 @@ def main():
                 {"type": "Feature", "geometry": f["geometry"], "moved": f.get("moved"),
                  "properties": {"kind": kind, "name": f["properties"].get("name") or f["properties"].get("ref")}}
                 for kind, group in (("other", roads.streets()), ("main", roads.mains())) for f in group]}
+            src["features"] = trail_names.put(utah.park_roads(src["features"]) if areas.UTAH else src["features"])
         elif name == "tax_lots":      # fitted to the ground in town, see fit_lots.py
             src = {"features": roads.load("tax_lots_fitted") or roads.load("tax_lots")}
         elif name == "trails":
-            src = {"features": not_motor(roads.on_photo(roads.load(name)))}
+            src = {"features": trail_names.put(not_motor(roads.on_photo(roads.load(name))), trails=True)}
         elif name == "wilderness":
             src = {"features": separate(roads.load(name))}
         elif name in EXTRA:
@@ -380,12 +387,12 @@ def main():
             src = {"features": roads.load(name)}
         elif name == "sites":                # sites_more: a few added by hand from an agency's own map
             src = {"features": list(roads.load(name))}     # sites_osm: fuel, hospitals, lookouts (fetch_osm_extra.py)
-            for more in ("sites_more", "sites_osm"):
+            for more in ("sites_more", "sites_osm", "sites_services"):
                 more = os.path.join(SRC, more + ".geojson")
                 if os.path.exists(more):
                     with open(more) as fh:
                         src["features"] += json.load(fh)["features"]
-            src["features"] = parking_and_boats(src["features"])
+            src["features"] = trail_names.places(parking_and_boats(src["features"]))
         else:
             src = {"features": roads.on_photo(roads.load(name))}
         feats = []
@@ -517,7 +524,7 @@ def places():
             return json.load(f)["features"]
 
     named = []       # (name, kind, box)
-    for src, key, kind in (("roads_added", "name", "Road or street"), ("roads_added", "id", "Forest road"),
+    for src, key, kind in (("roads_added", "name", "Road or street"), ("roads_added", "id", "Forest road"), ("roads_added", "also", "Road or street"), ("trails", "also", "Hiking trail"),
                            ("mvum_roads", "id", "Motor route"), ("mvum_trails", "name", "Motor trail"),
                            ("mvum_trails", "id", "Motor trail"), ("trails", "name", "Hiking trail"),
                            ("creeks", "name", "Creek or river"), ("lakes", "name", "Lake"),
@@ -529,6 +536,14 @@ def places():
                            ("ski_runs", "name", "Ski run"), ("ski_lifts", "name", "Ski lift")):
         for f in layer(src):
             n = f["properties"].get(key)
+            if src == "roads_added" and key == "id" and trail_names.CODE.fullmatch(str(n or "")):
+                kind = "BLM route"
+            elif src == "roads_added" and key == "id":
+                kind = "Forest road"
+            if src == "trails" and f["properties"].get("motor"):
+                kind = "Motor trail"
+            elif src == "trails":
+                kind = "Hiking trail"
             if n:
                 xs, ys = zip(*[(p[0], p[1]) for p in flat(f["geometry"])])
                 named.append((str(n), kind, [min(xs), min(ys), max(xs), max(ys)]))
@@ -553,6 +568,10 @@ def places():
         for n, box in gs:
             n = n.title().replace("Atv", "ATV").replace("Ohv", "OHV") if n.isupper() else n
             rows.append([n, kind] + [round(v, 5) for v in box])
+    extra = trail_names.rows(rows)
+    best = {trail_names.plain(r[0]) for r in extra}           # a well-known trail once, not again as "Road or street"
+    rows = [r for r in rows if r[1] not in ("Road or street", "Hiking trail", "Motor trail") or trail_names.plain(r[0]) not in best]
+    rows += [[n, kind] + [round(v, 5) for v in box] for n, kind, box in extra]
     with open(os.path.join(areas.DATA, "places.geojson")) as f:
         for ft in json.load(f)["features"]:
             p, all_c, b = ft["properties"], flat(ft["geometry"]), areas.BOX

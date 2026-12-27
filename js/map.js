@@ -1160,6 +1160,17 @@
   }
   var ROAD_KIND = { main: LEGEND.roadMain.label, open: LEGEND.roadOpen.label, closed: LEGEND.roadClosed.label,
     unclear: LEGEND.roadUnclear.label, other: LEGEND.roadOther.label };
+  function named(el, p) {                     // what tools/trail_names.py found out about a line's name
+    row(el, 'Also called', p.also);
+    row(el, 'Part of', p.part);
+    if (p.level) row(el, 'Difficulty', p.level + ' (Utah\u2019s trail list, from the agencies)');
+    row(el, 'Know first', p.about);
+    var host = /^https:\/\/www\.(blm|nps|grandcountyutah)\.(gov|net)\//.exec(p.url || '');
+    if (!host) return;
+    var a = document.createElement('a');
+    a.href = p.url; a.textContent = { blm: 'BLM page', nps: 'Park page', grandcountyutah: 'Grand County page' }[host[1]]; a.rel = 'noopener'; a.target = '_blank'; a.className = 'site-link';
+    el.appendChild(a);
+  }
   function describe(f, land) {
     var p = f.properties || {}, el = document.createElement('div');
     el.className = 'pop';
@@ -1187,12 +1198,16 @@
         machine(el, 'moto', 'Motorcycles', 'listed');
       }
       row(el, 'Limit', p.note);
+      named(el, p);
       if (p.by) row(el, 'Source', p.by + '. For information only: it does not prove the trail is open.');
       if (p.motor) row(el, 'Note', 'Ask the ' + (p.by ? 'land manager' : 'BLM office') + ' for current rules, seasons and vehicle width.');
     } else if (s === 'roads_added') {
       h.textContent = p.name || (p.id ? 'Road ' + p.id : 'Road');
-      row(el, 'Status', ROAD_KIND[p.kind] || ROAD_KIND.other);
+      row(el, 'Status', p.open ? 'BLM lists it as open to all motor vehicles' : /^Park rule/.test(p.note || '') && p.kind === 'other' ? 'Road in a national park, status unknown' : ROAD_KIND[p.kind] || ROAD_KIND.other);
+      if (p.off) row(el, 'BLM', 'Here motor vehicles may use only the routes on BLM\u2019s list, and this one is not on it. Ask BLM before you drive it.');
+      if (p.differs) row(el, 'Doubt', 'OpenStreetMap marks it closed or private. Check the signs and ask the land manager.');
       row(el, 'Limit', p.note);
+      named(el, p);
     } else if (s === 'tax_lots') {
       h.textContent = 'Private property';
       row(el, 'Note', 'Lines are approximate, not a survey.');
@@ -1214,8 +1229,8 @@
       row(el, 'Fee', p.fee);
       row(el, 'Toilets', p.toilets);
       row(el, 'Water', p.water);
-      [['url', /^https:\/\/www\.blm\.gov\//.test(p.url || '') ? 'BLM page' : 'Forest Service page'], ['reserve', 'Reserve at recreation.gov']].forEach(function (d) {
-        if (!p[d[0]] || !/^https:\/\/www\.(fs\.usda|recreation|blm)\.gov\//.test(p[d[0]])) return;
+      [['url', /^https:\/\/www\.blm\.gov\//.test(p.url || '') ? 'BLM page' : /^https:\/\/www\.nps\.gov\//.test(p.url || '') ? 'Park page' : /^https:\/\/www\.grandcountyutah\.net\//.test(p.url || '') ? 'Grand County page' : 'Forest Service page'], ['reserve', 'Reserve at recreation.gov']].forEach(function (d) {
+        if (!p[d[0]] || !/^https:\/\/www\.((fs\.usda|recreation|blm|nps)\.gov|grandcountyutah\.net)\//.test(p[d[0]])) return;
         var a = document.createElement('a');
         a.href = p[d[0]]; a.textContent = d[1]; a.rel = 'noopener'; a.target = '_blank'; a.className = 'site-link';
         el.appendChild(a);
@@ -1280,7 +1295,7 @@
     } else { return null; }
     return el;
   }
-  var TAP = ['fires-icon', 'ski-icon', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'ride-roads', 'ride-trails', 'ride-blm', 'ride-unsure', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-other', 'snow-line', 'ski-lifts', 'ski-runs',
+  var TAP = ['fires-icon', 'ski-icon', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'ride-roads', 'ride-open', 'ride-trails', 'ride-blm', 'ride-unsure', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-other', 'snow-line', 'ski-lifts', 'ski-runs',
     'roads-main', 'roads-solid', 'roads-dash', 'creeks-line', 'lakes-fill', 'fires-fill', 'hunt-areas-fill', 'burns-fill', 'lots-fill', 'wild-fill', 'land-fill'];
   // Keyboard: with the map focused, Enter shows what is at the center of the map.
   map.getCanvas().addEventListener('keydown', function (ev) {
@@ -1507,6 +1522,17 @@
     var y = k * (M + N * t * (A * A / 2 + (5 - T + 9 * C + 4 * C * C) * Math.pow(A, 4) / 24 + (61 - 58 * T + T * T + 600 * C - 330 * ep) * Math.pow(A, 6) / 720));
     return zone + ' N  ' + Math.round(x) + ' E  ' + Math.round(y) + ' N';
   }
+  // Canyon country around Moab: one line on a road or trail, and BLM's camping rule on BLM ground (BLM Moab visitor guide, republished December 2025)
+  var CANYONS = [-111, 37.5, -109, 39.27], MOAB = [-110.2, 38.1, -109.05, 39.27];
+  function careHere(el, at) {
+    function within(b) { return at.lng > b[0] && at.lng < b[2] && at.lat > b[1] && at.lat < b[3]; }
+    if (/^(roads_added|trails|mvum_roads|mvum_trails)$/.test(el._source) && within(CANYONS)) {
+      row(el, 'Take care', 'Flash floods, quicksand and heat: a gallon of water a person a day. Phones often have no signal. Stay on the route: the dark crust on the soil is alive.');
+    }
+    if (within(MOAB) && el._land === 'BLM land') {
+      row(el, 'Camping', 'Near Moab only in campgrounds, or at sites marked with a tent on a brown post. Farther out only where people camped before. Bring a portable toilet. 14 days at most.');
+    }
+  }
   function moreHere(lngLat, point) {
     var d = document.createElement('details'), t = document.createElement('summary');
     t.dataset.icon = 'info';
@@ -1542,6 +1568,7 @@
     acts.className = 'acts';
     row(el, 'Hidden', hiddenHere(lngLat, el._source));
     if (cell) row(el, 'Cell coverage', cell);
+    careHere(el, lngLat);
     if (window.BCM.fires) row(el, 'Active fires', window.BCM.fires.at(lngLat, el._props));
     el.appendChild(h); el.appendChild(coordinateStrip(text)); el.appendChild(acts);
     var drop = document.createElement('button');
@@ -1715,7 +1742,7 @@
     }
     var node = describe(top, land);
     var src = top.layer.source;
-    if (node) { node._source = src; node._props = top.properties; }
+    if (node) { node._source = src; node._props = top.properties; node._land = lot && lot.properties.private ? '' : land ? land.properties.kind : ''; }
     if (node && src !== 'tax_lots' && src !== 'wilderness' && src !== 'land' && src !== 'none') {
       // a road, trail or creek: also say whose land it crosses at this spot
       var wild = has('wild-fill');
@@ -1835,7 +1862,7 @@
   var find = $('find'), findBox = $('find-box'), findList = $('find-list'), findNote = $('find-note'), findOpen = $('find-open');
   var pin = null, towns = null, landmarks = null, tried = {}, lists = {}, waiting = 0, missed = '';
   var NEAREST = 9, FARTHER = 12;
-  var RANK = { 'Town or place': 0, 'Wilderness': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
+  var RANK = { 'Town or place': 0, '4x4 road or trail (jeep, UTV)': 0, 'Bicycle trail': 0, 'Motorcycle trail': 0, 'ATV trail': 0, 'Hiking trail': 2, 'Route of several trails': 2, 'Wilderness': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
   var HELP = 'Search by name, road number or GPS.';
 
   function readCoords(text) {
@@ -1965,17 +1992,26 @@
       return seen[k] ? false : seen[k] = true;
     }).slice(0, 40);
   }
+  // "Hells Revenge" finds Hell's Revenge, "fins & things" Fins and Things, "steelbender" Steel Bender, "3d" 3-D
+  function bare(s) { return s.toLowerCase().replace(/['\u2018\u2019`.]/g, '').replace(/\s*&\s*/g, ' and ').replace(/[-\u2013\/,()]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+  var BARE = new Map();                       // a list of names -> its names in bare letters, worked out once
+  function bareNames(rows) {
+    if (!BARE.has(rows)) BARE.set(rows, rows.map(function (p) { return bare(p[0]); }));
+    return BARE.get(rows);
+  }
   function matches(text, states) {
-    var words = text.toLowerCase().split(/\s+/).filter(Boolean), out = [], q = words.join(' '), c = map.getCenter(), k = Math.cos(c.lat * Math.PI / 180);
+    var words = bare(text).split(' ').filter(Boolean), out = [], q = words.join(' '), run = q.replace(/ /g, ''), c = map.getCenter(), k = Math.cos(c.lat * Math.PI / 180);
     if (!AREAS || !words.length) return out;
     AREAS.forEach(function (a) {
       if (states && !(a.states || []).some(function (code) { return states.indexOf(code) >= 0; })) return;
       var rows = Array.isArray(lists[a.id]) ? lists[a.id] : (landmarks || {})[a.id] || (towns || {})[a.id] || [];
+      var names = bareNames(rows);
       for (var i = 0; i < rows.length; i++) {
-        var p = rows[i], name = p[0].toLowerCase(), hay = name + ' ' + p[1].toLowerCase(), ok = true;
+        var p = rows[i], name = names[i], hay = name + ' ' + p[1].toLowerCase(), ok = true;
         for (var w = 0; w < words.length && ok; w++) ok = hay.indexOf(words[w]) >= 0;
-        if (!ok) continue;
-        var score = name === q ? 0 : name.indexOf(q) === 0 ? 1 : (' ' + name).indexOf(' ' + words[0]) >= 0 ? 2 : 3;
+        var close = !ok && run.length > 1 && name.replace(/ /g, '').indexOf(run) === 0;       // written as one word, or as two
+        if (!ok && !close) continue;
+        var score = close ? (name.length - run.length < 3 ? 0 : 1) : name === q ? 0 : name.indexOf(q) === 0 ? 1 : (' ' + name).indexOf(' ' + words[0]) >= 0 ? 2 : 3;
         out.push({ p: p, a: a, s: score * 10 + (RANK[p[1]] === undefined ? 5 : RANK[p[1]]), d: Math.hypot((p[2] - c.lng) * k, p[3] - c.lat) });
       }
     });
@@ -2156,7 +2192,8 @@
     });
     if (!gps) {
       var town = placesFor(text, true)[0];
-      var moreNames = wantNames(!!town && town.s === 0);
+      // A town far from the map on screen may share its name with a trail right here (Flat Iron Mesa, Top of the World): then the trails are asked for too
+      var moreNames = wantNames(!!town && town.s === 0 && (town.d < 2 || map.getZoom() < 8));
     }
     var loading = !gps && (busy() || !AREAS), found = placesFor(text, loading && !eager && step < 4);
     if (late) {
