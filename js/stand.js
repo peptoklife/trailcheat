@@ -363,9 +363,8 @@
     arriving = false;
     eye.alt = g + EYE;
     place();
-    if (document.documentElement.classList.contains('stand-big')) {      // over the big round map: level ground above the middle, so less sky, but clear of the dial
-      var up = Math.max(0.44, Math.min(0.55, 135 / cam.h));
-      look = Math.atan((up - 0.5) * cam.h / cam.f) / RAD;
+    if (document.documentElement.classList.contains('stand-big')) {      // over the big round map: level ground two thirds of the way down (the owner, 27 Dec 2026), so the hills and their names have the room under the buttons
+      look = Math.atan(0.18 * cam.h / cam.f) / RAD;
     }
     limits(true);
     map.terrain.pointCoordinate = function (p) { return pick(p).at; };

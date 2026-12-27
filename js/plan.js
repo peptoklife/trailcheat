@@ -517,7 +517,7 @@
     box.textContent = '';
     B.marks().forEach(function (m, i) { button(m.name || 'Marker ' + (i + 1) + ', ' + spot(m), 'pin', function () { go('main'); if (add(m, m.name || 'Marker ' + (i + 1))) look(); }, box); });
   }
-  B.actions.push({ icon: 'trip', label: 'Add to trip', run: function (c) {
+  B.actions.push({ icon: 'trip', label: 'Add to trip', show: function (c) { return !c.closed; }, run: function (c) {
     var name = c.name || (c.source === 'sites' || c.source === 'lakes' ? c.props.name : '');
     if (!open()) return;
     if (add(c.lngLat, name)) { if (cur.pts.length > 1) look(); else B.toast('Added as the start of the trip. Now add the next place.'); }
