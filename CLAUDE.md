@@ -145,6 +145,12 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - No hunting layer in Arizona: Game and Fish forbids copies without a written agreement. No property lines yet in either state: only Navajo County's may be used, and none of its land is in these squares.
   - A snow trail is drawn only when the Forest Service's record opens it to snowmobiles: most there are ski trails.
   - For the next squares the south edge of `AREA` in `js/map.js` (32.2) goes to 31.2 and its east edge to -102.9; the photo box and the compass curve already reach that far.
+- Switzerland (26 Dec 2026, a pilot outside the US): one square, `zermatt`, `"states": ("CH",)`. Sources and terms: top of `tools/switzerland.py` and `/sources`. `AREA=zermatt` with the venv Python: `tools/switzerland.py` (reads whole-country files kept in
+  `~/.cache/trailcheat/switzerland`, about 0.85 GB; writes all of `data/zermatt/`), then `build_layers.py`. Not `make_area.py`, no `build_routes.py`. Squares of 0.80 x 0.58 degrees from 5.95 E, 45.81 N: about 20 make the country.
+  - The map is held in one country at a time (`REGIONS`, `toRegion()` in `js/map.js`; `B.region()`, event `bcm:region`): its limits, base maps and words change together. A new way to move the map to a far spot must call `B.toRegion` first. `js/abroad.js` says which layers have
+    nothing there and swaps the legend's words. An American service must never seem to answer for another country ("no fires", "no warning"): radar, forecast, trip planner and offline saving refuse there and say so.
+  - swisstopo's pictures are not saved for offline: its terms send offline use to the downloads. "No data" in `land` is the ground past the border: never shaded, a tap says so. Zoomed in, the topo map is white there.
+  - The class of a trail matters more than its color there: an alpine trail (white-blue-white) is for experienced mountaineers only, so the popup and saved files say it. Heights are the EU's 30 m model: less exact in 3D, standing and climb.
 - `data/` holds source GeoJSON (WGS84). `python3 tools/build_layers.py` writes the trimmed
   files the site loads from `layers/`. Edit `data/`, rerun the tool, commit both.
 - Visitors' phones must not query agency servers for vector layers. Fetch once, simplify,

@@ -14,6 +14,10 @@
   // Magnetic north to true north, degrees east. A curve through NOAA's World Magnetic Model 2025 for 32 to 50 N,
   // 125 to 103.5 W, 2025 to 2029: within 0.08 degree of the model there, 0.01 on average; checked to hold as well to 31 N and 102 W. Work it out again when the 2030 model is out.
   function declination(lat, lng) {
+    if (lng > 5 && lng < 12) {       // Switzerland, 45.6 to 48 N, 5.6 to 10.8 E, 2025 to 2030: within 0.05 degree of the same model
+      var n = lat - 46.8, e = lng - 8.2, d = new Date();
+      return 3.624 + 0.04076 * n + 0.22142 * e + 0.009594 * n * e + 0.1232 * (d.getFullYear() + d.getMonth() / 12 - 2027.5);
+    }
     var a = lat - 41, o = lng + 114.5, now = new Date(), t = now.getFullYear() + now.getMonth() / 12 - 2027.5;
     return 11.559 + 0.17251 * a - 0.31501 * o + 0.00044286 * a * a - 0.0061012 * a * o - 0.010664 * o * o +
       1.0625e-05 * a * a * a - 1.9157e-05 * a * a * o - 0.00025467 * a * o * o - 6.0566e-05 * o * o * o +

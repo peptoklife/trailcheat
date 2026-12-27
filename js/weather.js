@@ -64,6 +64,14 @@
     last = at;
     out.textContent = 'Getting the forecast…'; sub.textContent = '';
     list.textContent = ''; detail.textContent = ''; warn.textContent = ''; warn.hidden = snow.hidden = true; $('wx-again').hidden = true;
+    if (B.region().id === 'CH') {               // no forecast of ours there: say so, and never let it look like "no warning"
+      out.textContent = 'No forecast on this map for Switzerland yet.';
+      sub.textContent = 'Weather, snow and warnings here come from US services only. Look at MeteoSwiss, and in winter at the avalanche bulletin (slf.ch), before you go.';
+      link.textContent = 'MeteoSwiss';
+      link.href = 'https://www.meteoswiss.admin.ch/';
+      return;
+    }
+    link.textContent = 'Full forecast';
     link.href = 'https://forecast.weather.gov/MapClick.php?lat=' + at.lat.toFixed(3) + '&lon=' + at.lng.toFixed(3);
     depth({ lat: at.lat.toFixed(3) * 1, lng: at.lng.toFixed(3) * 1 }, me);
     get('https://api.weather.gov/points/' + spot.split(',').map(Number).join(','), 3).then(function (p) {

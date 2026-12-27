@@ -183,9 +183,9 @@
     put(when, (trouble ? WHY[trouble] + ' ' : '') + (!data ? (busy ? 'Getting the list of fires…' : 'No fires are drawn: that does not mean there are none.')
       : old() ? 'Old list: from ' + clock(data.t) + ' (' + ago(data.t) + '), NIFC.' + (busy ? ' Getting a newer one…' : '') : 'Updated ' + clock(data.t) + ', NIFC.'));
     when.classList.toggle('layer-failed', bad);
-    put(view, !data ? '' : n ? n + (n === 1 ? ' fire' : ' fires') + (old() ? ' of that old list' : '') + ' in this view.'
+    put(view, B.region().id !== 'US' ? 'This list covers the United States only.' : !data ? '' : n ? n + (n === 1 ? ' fire' : ' fires') + (old() ? ' of that old list' : '') + ' in this view.'
       : data.missing || data.lost ? 'None of the fires that came are in this view, but ' + (data.missing ? 'the list is not whole.' : 'not all of them have a position.') : 'No fires in ' + (old() ? 'that old list' : 'this source') + ' for this view.');
-    put(more, !data ? '' : [data.missing, data.lost ? data.lost + (data.lost === 1 ? ' fire has' : ' fires have') + ' no position in the source, so not drawn.' : '',
+    put(more, !data || B.region().id !== 'US' ? '' : [data.missing, data.lost ? data.lost + (data.lost === 1 ? ' fire has' : ' fires have') + ' no position in the source, so not drawn.' : '',
       data.bare ? data.bare + (data.bare === 1 ? ' mapped edge' : ' mapped edges') + ' came without a shape, so not drawn: a badge can stand for a large fire.' : '',
       data.newest && Date.now() - data.newest > 12 * 3600000 ? 'The newest entry in it is from ' + clock(data.newest) + ': the source may be running late.' : ''].filter(Boolean).join(' '));
     retry.hidden = !trouble;
@@ -233,6 +233,7 @@
     if (on && order && order[order.length - 1] !== 'fires-icon') map.moveLayer('fires-icon');
   }
   document.addEventListener('bcm:layers', raise);
+  document.addEventListener('bcm:region', say);
 
   // ---- Taps
   function inside(g, x, y) {

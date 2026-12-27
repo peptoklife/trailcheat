@@ -23,7 +23,7 @@ OUT = areas.LAYERS
 
 # file -> attributes to keep
 KEEP = {
-    "roads_added": ["kind", "id", "name", "note", "by", "src"],     # note: BLM's own words where it limits a route
+    "roads_added": ["kind", "id", "name", "note", "by", "hike", "src"],     # note: BLM's own words where it limits a route
     "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
     "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
     "trails": ["name", "wilderness", "motor", "rating", "use", "note", "by", "vehicle", "status", "src"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
@@ -51,7 +51,7 @@ SRC_CODE = {"Forest Service": "F", "BLM": "B", "USGS": "U", "OpenStreetMap": "O"
             "Washington DNR": "WA", "Washington State": "WA", "Utah UGRC": "UT", "Colorado Parks and Wildlife": "CO",
             "Arizona State Parks": "AZ", "New Mexico State Parks": "NM", "South Dakota Game, Fish and Parks": "SD",
             "New Hampshire": "NH", "Vermont E911": "VT", "Oregon Department of Forestry": "OR", "El Dorado County": "ED",
-            "Utah UGRC / BLM": "UB", "OpenStreetMap / BLM Utah OHV area": "O"}
+            "Utah UGRC / BLM": "UB", "OpenStreetMap / BLM Utah OHV area": "O", "swisstopo": "CH"}
 
 
 def drawn_by(name, p):

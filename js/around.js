@@ -83,7 +83,7 @@
     t.img.crossOrigin = 'anonymous';               // as MapLibre asks, so the browser keeps one copy for both
     t.img.onload = function () { t.ok = true; paint(); };
     t.img.onerror = function () { t.bad = Date.now(); request(); };
-    t.img.src = map.getStyle().sources.topo.tiles[0].replace('{z}', z).replace('{x}', x).replace('{y}', y);
+    t.img.src = B.topoTile().replace('{z}', z).replace('{x}', x).replace('{y}', y);
   }
   function level() { return Math.max(MIN, Math.min(MAX, Math.round(zoom))); }
   function request() {

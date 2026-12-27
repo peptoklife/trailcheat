@@ -37,7 +37,7 @@ KEYS = {
     "mvum_trails": "atv car id motorcycle name rule season seasonal symbol",
     "plss": "label town",
     "plss_towns": "label",
-    "roads_added": "by id kind name note src",
+    "roads_added": "by hike id kind name note src",
     "sites": "boat fee icon motor name note on reserve season status toilets url water",
     "ski_lifts": "name resort type",
     "ski_runs": "color drop_ft length_ft name resort",
@@ -119,6 +119,9 @@ LAND = {
     "Bureau of Reclamation land", "National Park Service land", "National wildlife refuge",
     "Army Corps of Engineers land", "US Fish and Wildlife Service land", "Other federal land",
     "Department of Energy land",
+    # Switzerland (tools/switzerland.py); "No data" is the ground past the border
+    "Federal wildlife reserve", "Federal wildlife reserve, partly protected", "No data", *(
+        k + e for k in ("Swiss National Park", "Regional nature park", "Nature discovery park", "National park") for e in ("", ", planned")),
 }
 # Review prompts only. Presence is not evidence of complete reservation coverage.
 RESERVATIONS = set("santarosa mountaincity jarbidge paradise elko grasmere potlatch stmaries "
@@ -645,6 +648,8 @@ def country(area, definition, r):
 def coverage(area, definition, r, neighbours):
     group = country(area, definition, r)
     required = REQUIRED.copy()
+    if "CH" in definition.get("states", ()):
+        required.discard("routes")      # no trip planner there yet
     if area == "granite":
         required.add("buildings")
     ski = {"ski_lifts", "ski_runs"}

@@ -96,6 +96,8 @@ def roads(more=True, fitted=True):
                 continue
         out.append(f)
     out += load("roads_more") if more else []
+    if areas.SWITZERLAND:                  # one source, whose lines meet at their junctions: a gap there is real
+        return out
     return by_hand(rejoin(meet(on_photo(out)))) if fitted else out
 
 

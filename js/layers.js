@@ -34,7 +34,7 @@
     trails: [[['wilderness', [true], 'trailWilderness'], ['motor', [true], 'trailMotor']], 'trailOther'],
     land: [[['kind', ['National forest'], 'landForest'], ['kind', ['BLM land'], 'landBLM'],
       ['kind', ['State land', 'State park', 'State wildlife area', 'Local government land'], 'landState'],
-      ['kind', ['Tribal land'], 'landTribal'], ['kind', ['Military land'], 'landMilitary'], ['kind', ['Private land'], '']], 'landOther'],
+      ['kind', ['Tribal land'], 'landTribal'], ['kind', ['Military land'], 'landMilitary'], ['kind', ['Private land', 'No data'], '']], 'landOther'],
     creeks: [[], 'creek'], lakes: [[], 'lake'],
     sites: [Object.keys(LEGEND).filter(function (k) { return LEGEND[k].icon && k.indexOf('site') === 0; }).map(function (k) { return ['icon', [k], k]; }), ''],
     ski_areas: [[], 'skiArea'], ski_lifts: [[], 'skiLift'],

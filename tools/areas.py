@@ -486,6 +486,8 @@ AREAS = {     # west, south, east, north
     "cedropeak": {"name": "Albuquerque, Cedro Peak and the Manzano Mountains", "box": (-107.00, 34.625, -106.20, 35.205), "states": ("NM",)},
     "ruidoso": {"name": "Ruidoso, Ski Apache, Cloudcroft and Tularosa", "box": (-106.20, 32.885, -105.40, 33.465), "states": ("NM",)},
     "alamogordo": {"name": "Alamogordo, Red Sands and the Sacramento Mountains", "box": (-106.20, 32.305, -105.40, 32.885), "states": ("NM",)},
+    # Switzerland, a trial (26 Dec 2026): the first area outside the United States. Squares of the same size, on a grid of their own from 5.95 E, 45.81 N.
+    "zermatt": {"name": "Zermatt, Saas-Fee, Visp and Brig", "box": (7.55, 45.81, 8.35, 46.39), "states": ("CH",)},
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
 # (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.
@@ -503,6 +505,7 @@ CALIFORNIA = "CA" in STATES       # california.py, and blm_public.py
 COLORADO = "CO" in STATES        # colorado.py, and blm_public.py
 ARIZONA, NEW_MEXICO = "AZ" in STATES, "NM" in STATES      # arizona.py, new_mexico.py, and blm_public.py for both
 GRIDDED = "states" in AREAS[AREA]        # every area but the first three: town streets and sidewalks are left to the base map there
+SWITZERLAND = "CH" in STATES      # every source is in switzerland.py; none of the fetch_* tools are run there
 WASHINGTON = "WA" in STATES       # its sources are in washington.py
 MISSOULA = (-114.12, 46.80, -113.92, 46.93)          # town streets are left to the base map here too
 TOWNS = (METRO, MISSOULA, (-117.05, 47.64, -116.72, 47.80), (-117.05, 46.37, -116.95, 46.44),       # Coeur d'Alene and Post Falls; Lewiston

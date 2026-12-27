@@ -130,6 +130,7 @@
 
   function turn(want) {
     if (want === on) return;
+    if (want && B.region().id !== 'US') { B.setGroup('radar', false); B.toast('The weather radar covers the United States only.', true); return; }
     on = want;
     bar.hidden = !on;
     // Weather comes from outside this map: with the radar on, the map can be zoomed out to the whole Northwest.

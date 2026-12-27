@@ -41,9 +41,10 @@
   function spot(p) { return p.lat.toFixed(4) + ', ' + p.lng.toFixed(4); }
 
   // ---- Kept on this device
+  function routed(q) { var r = B.regionAt(q); return !!r && r.id === 'US'; }      // no road network of another country is here yet
   function read(p) {                     // from storage or a link: only what is sound
     if (!p || !Array.isArray(p.pts)) return null;
-    var pts = p.pts.filter(function (q) { return q && isFinite(q.lat) && isFinite(q.lng) && B.inArea(q); }).slice(0, MOST).map(function (q) {
+    var pts = p.pts.filter(function (q) { return q && isFinite(q.lat) && isFinite(q.lng) && routed(q); }).slice(0, MOST).map(function (q) {
       return { lat: +(+q.lat).toFixed(5), lng: +(+q.lng).toFixed(5), name: clean(q.name, 60), straight: !!q.straight };
     });
     return { id: clean(p.id, 20) || Date.now().toString(36), name: clean(p.name, 60), kind: KINDS[p.kind] ? p.kind : 'car', day: /^\d{4}-\d\d-\d\d$/.test(p.day) ? p.day : '', pts: pts };
@@ -173,6 +174,7 @@
     again = state === 'busy';           // once more when the way is found: the card and the route take more room then
     var x0 = 180, y0 = 90, x1 = -180, y1 = -90, t = whole();
     (t ? t.line : []).concat(cur.pts.map(xy)).forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); });
+    B.toRegion(cur.pts[0]);
     var room = map.getContainer(), low = bar.hidden ? 90 : Math.min(room.clientHeight * 0.68, bar.offsetHeight + 34), wide = room.clientWidth > 1100 && !bar.hidden, dock = !bar.hidden && room.clientWidth >= 700 && bar.getBoundingClientRect().left > room.clientWidth * 0.4;     // tablets: the card is at the right
     map.fitBounds([[x0, y0], [x1, y1]], { padding: dock ? { top: 60, left: 50, right: bar.offsetWidth + 90, bottom: 150 } : wide ? { top: 60, left: bar.offsetWidth + 50, right: 80, bottom: 80 } : { top: 46, left: 40, right: 66, bottom: low }, maxZoom: 15 });
   }
@@ -299,6 +301,7 @@
     if (!cur) cur = fresh();
     if (cur.pts.length >= MOST) { B.toast(MOST + ' points is the most for one trip.', true); return false; }
     if (!B.inArea(p)) { B.toast('That place is outside this map.', true); return false; }
+    if (!routed(p)) { B.toast('“Plan a trip” does not work in ' + B.regionAt(p).name + ' yet.', true); return false; }
     cur.pts.push({ lat: +p.lat.toFixed(5), lng: +p.lng.toFixed(5), name: clean(name, 60), straight: false });
     changed();
     return true;
