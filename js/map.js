@@ -279,14 +279,29 @@
     customAttribution: ['<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>', '<a href="/sources" target="_blank">All sources</a>',
       'USFS, BLM, ODFW, Idaho Fish and Game, Montana Fish, Wildlife & Parks, Montana State Library, Nevada Department of Wildlife, Oregon and Idaho counties']
   }), 'bottom-right');
-  // On small screens the credits fold away after a few seconds or at the first touch of the map (OpenStreetMap asks for at least that); the full list is in the panel.
+  // The complete credits remain available from the information button.
   if (EMBED) map.once('idle', function () { window.parent.postMessage('mapwin-ready', window.location.origin); });
-  function foldCredits() {
-    var a = document.querySelector('.maplibregl-ctrl-attrib');
-    if (a && window.innerWidth < 800) { a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); }
+  if (window.innerWidth < 800) {
+    var credits = document.querySelector('.maplibregl-ctrl-attrib');
+    var intro = document.createElement('a');
+    intro.className = 'credit-intro';
+    intro.href = 'https://www.openstreetmap.org/copyright';
+    intro.target = '_blank';
+    intro.rel = 'noopener';
+    intro.textContent = '© OpenStreetMap contributors';
+    credits.parentNode.insertBefore(intro, credits);
+    function foldCredits() {
+      credits.classList.remove('maplibregl-compact-show');
+      credits.removeAttribute('open');
+    }
+    foldCredits();
+    map.once('styledata', foldCredits);
+    function removeIntro() { intro.remove(); }
+    setTimeout(removeIntro, 5000);
+    map.once('click', removeIntro);
+    map.once('dragstart', removeIntro);
+    credits.addEventListener('click', removeIntro);
   }
-  setTimeout(foldCredits, 6000);     // a timer, not the pictures: slow ones must not leave them open
-  map.once('click', foldCredits);     // MapLibre itself folds them at the first drag
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
   var scale = new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 110 });
   map.addControl(scale, 'bottom-left');
@@ -1880,9 +1895,14 @@
       className: 'spot-menu', maxWidth: '326px', anchor: side, offset: 34, focusAfterOpen: false
     }).setLngLat(lngLat).setDOMContent(sheet).addTo(map);
     var selected = spot, menu = spot.getElement();
-    menu.setAttribute('role', 'region');
-    menu.setAttribute('aria-label', 'Selected location');
-    menu.querySelector('.maplibregl-popup-close-button').focus({ preventScroll: true });
+    menu.setAttribute('role', 'dialog');
+    if (heading) {
+      heading.id = 'spot-title';
+      menu.setAttribute('aria-labelledby', heading.id);
+    } else menu.setAttribute('aria-label', 'Selected location');
+    var closeButton = menu.querySelector('.maplibregl-popup-close-button');
+    closeButton.setAttribute('aria-label', 'Close ' + (heading ? heading.textContent : 'selected location'));
+    closeButton.focus({ preventScroll: true });
     function fitMenu() {
       if (!menu.isConnected) return;
       if (standing()) { menu.classList.add('in-view'); return; }
@@ -1900,16 +1920,18 @@
       if (Math.abs(dx) + Math.abs(dy) > 1) map.panBy([dx, dy], { duration: 200 });
     }
     function dismiss(e) {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || !menu.contains(e.target)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
       selected.remove();
       map.getCanvas().focus({ preventScroll: true });
     }
     map.on('resize', fitMenu);
-    document.addEventListener('keydown', dismiss);
+    document.addEventListener('keydown', dismiss, true);
     spot.on('close', function () {
       marker.remove();
       map.off('resize', fitMenu);
-      document.removeEventListener('keydown', dismiss);
+      document.removeEventListener('keydown', dismiss, true);
       if (spot === selected) spot = null;                 // closed is closed: goSki and a shared link ask whether one is open
     });
     fitMenu();

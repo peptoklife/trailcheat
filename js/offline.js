@@ -84,6 +84,11 @@
     return all.filter(function (a) { return hit(a) || all.some(function (o) { return o.beside === a.id && hit(o); }); });
   }
   var NAMES = 'layers/names.json', TOWNS = 'layers/towns.json', WEIGHTS = 'layers/sizes.json';
+  // Keep the extra fonts beside the saved layers, only for ranges used by these areas.
+  var ranges = [256, 512, 768, 5120, 5376, 5632, 8192];
+  function glyphFile(start) {
+    return FONT.replace('0-255', start + '-' + (start + 255));
+  }
   function layerFiles(all, recs) {
     var out = ['layers/areas.json'];
     // Search: the landmarks of every area, and every name within about 35 miles (also the summits named in the standing view)
@@ -94,7 +99,35 @@
     all.filter(function (a) { return recs.some(function (r) { return r.layers.indexOf(a.id) >= 0; }); }).forEach(function (a) {
       a.files.forEach(function (f) { if (f !== 'places') out.push('layers/' + a.id + '/' + f + '.json'); });
     });
+    recs.forEach(function (rec) {
+      (rec.glyphs || []).forEach(function (start) {
+        var file = glyphFile(start);
+        if (ranges.indexOf(start) >= 0 && out.indexOf(file) < 0) out.push(file);
+      });
+    });
     return out;
+  }
+  async function saveGlyphs(cache, rec, job) {
+    var needed = new Set(), keys = await cache.keys();
+    for (var i = 0; i < rec.layers.length; i++) {
+      var prefix = ROOT + 'layers/' + rec.layers[i] + '/';
+      for (var j = 0; j < keys.length; j++) {
+        var key = keys[j];
+        if (key.url.indexOf(prefix) !== 0 || !/\.json$/.test(key.url)) continue;
+        var response = await cache.match(key);
+        if (!response) continue;
+        var text = await response.text();
+        var marks = /[\u0100-\u024f\u0300-\u036f\u1400-\u167f\u2000-\u20ff]/g, mark;
+        while ((mark = marks.exec(text))) needed.add(mark[0].charCodeAt(0) & ~255);
+      }
+    }
+    rec.glyphs = Array.from(needed);
+    var lost = 0;
+    await each(rec.glyphs, async function (start) {
+      var file = glyphFile(start);
+      if (!(await cache.match(ROOT + file)) && !(await saveLayer(cache, [], file, job))) lost++;
+    });
+    return lost;
   }
   // What each file takes once it is stored (tools/build_sizes.py), and what is stored already. Read when the card opens.
   // Never from Content-Length: that is the size sent, and the files are sent packed and stored unpacked.
@@ -255,6 +288,7 @@
       await each(files, async function (f) {
         if (await saveLayer(lc, all, f, job)) { job.done++; draw(); } else if (f !== NAMES && f !== TOWNS && f !== WEIGHTS) lost++;
       });
+      lost += await saveGlyphs(lc, rec, job);
       if (!layersAt) layersAt = Date.now();
       rec.layersLost = lost;
       rec.name = await nameOf(rec) || rec.name;
