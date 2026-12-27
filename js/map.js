@@ -685,7 +685,9 @@
         map.addImage(k, c.getContext('2d').getImageData(0, 0, 52, 52), { pixelRatio: 2 });
       });
       add('sites', { id: 'sites-icon', type: 'symbol', source: 'sites', minzoom: 8,
-        layout: { 'icon-image': ['get', 'icon'], 'icon-allow-overlap': true,
+        layout: { 'icon-image': ['get', 'icon'],
+          'icon-allow-overlap': ['step', ['zoom'], false, 11.5, true],
+          'icon-padding': ['interpolate', ['linear'], ['zoom'], 8, 9, 11.5, 2],
           'icon-size': ['interpolate', ['linear'], ['zoom'], 8, 0.6, 12, 1],
           'text-field': ['step', ['zoom'], '', 11.5, ['get', 'name']], 'text-font': FONT, 'text-size': 11.5,
           'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-optional': true, 'text-max-width': 9 },
