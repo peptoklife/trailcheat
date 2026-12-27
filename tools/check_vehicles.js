@@ -55,6 +55,11 @@ function on(text, d) {
   return all.some(([a, b, c, e]) => { const from = a * 100 + b, to = c * 100 + e; return from <= to ? d >= from && d <= to : d >= from || d <= to; });
 }
 function truth(r, kind, d) {
+  const v = said(r, kind, d), year = k => [115, 520, 715, 1110].every(x => on(r[k + '_datesopen'], x) !== false);
+  // "Seasonal" in the rule and no season in any of its dates: open some of the year, and nobody can say when
+  return v === 'open' && /Seasonal/i.test(r.mvum_symbol_name || '') && ['passengervehicle', 'highclearancevehicle', 'fourwd_gt50', 'atv', 'motorcycle'].every(year) ? 'unknown' : v;
+}
+function said(r, kind, d) {
   const rule = r.mvum_symbol_name || '', get = k => on(r[k + '_datesopen'], d), isOpen = k => /open/i.test(r[k] || '');
   const word = v => v ? 'open' : 'closed', every = /open to all vehicles/i.test(rule), highway = /highway legal/i.test(rule);
   const narrow = /50"/.test(rule), bikes = /open to motorcycles/i.test(rule);
@@ -76,8 +81,8 @@ function popup(p, kind, d) {
   if (before > 0) { const v = on(p[kind === 'jeep' || kind === 'sedan' ? 'car' : kind], d); return v ? 'open' : 'closed'; }
   const w = box.VEHICLES.words(p), one = n => (w.find(x => n.test(x[1])) || [])[2];
   const t = kind === 'jeep' ? one(/^Jeeps/) : kind === 'sedan' ? one(/^Passenger cars/) || one(/^Jeeps, cars/) : one(kind === 'atv' ? /^ATVs/ : /^Motorcycles/);
-  if (/^unknown/.test(t)) return 'unknown';
-  if (/^not allowed/.test(t)) return 'closed';
+  if (/^unknown|^part of the year/.test(t)) return 'unknown';
+  if (/^not /.test(t)) return 'closed';
   const now = /^all year/.test(t) || on(t.replace(/ to /g, '-'), d);
   return !now ? 'closed' : /4x4s over 50 inches/.test(t) ? 'unknown' : 'open';
 }

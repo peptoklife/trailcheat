@@ -18,6 +18,7 @@ import argparse
 import base64
 import collections
 import gzip
+import hashlib
 import json
 import math
 import os
@@ -27,10 +28,12 @@ import tempfile
 import time
 import urllib.parse
 import urllib.request
+from pathlib import Path
 
 import build_layers
 import build_routes
 import fetch_mvum
+import pack_layers
 import storage
 
 CACHE = os.path.expanduser("~/.cache/trailcheat/mvum_classes.json")
@@ -326,19 +329,35 @@ def folder(a):
         if os.path.isdir(os.path.join(at, a["from"])):
             return os.path.join(at, a["from"])
     to = os.path.join(KEPT, a["from"])
-    for n in a["files"]:
-        path = os.path.join(to, n + ".json")
+    names = storage.layer_names(a)
+    for n in names:
+        path = os.path.join(to, n)
         if not os.path.exists(path):
             os.makedirs(to, exist_ok=True)
-            with urllib.request.urlopen(urllib.request.Request(storage.address() + a["from"] + n + ".json", headers={"Accept-Encoding": "gzip", "User-Agent": "trailcheat-tools"}), timeout=120) as r:
+            with urllib.request.urlopen(urllib.request.Request(storage.address() + a["from"] + n, headers={"Accept-Encoding": "gzip", "User-Agent": "trailcheat-tools"}), timeout=120) as r:
                 body = r.read()
                 body = gzip.decompress(body) if r.headers.get("Content-Encoding") == "gzip" else body
             json.loads(body)
             with open(path, "wb") as f:
                 f.write(body)
-    if storage.version(to, [n + ".json" for n in a["files"]]) != a["from"].split("/")[2]:
+    if storage.version(to, names) != a["from"].split("/")[2]:
         raise SystemExit(f"{a['id']}: the files that came are not version {a['from']}")
     return to
+
+
+def packs(a, at, names):
+    """The packed copies (tools/pack_layers.py) of the files just written, where the area has one."""
+    for n in names:
+        if n not in a.get("packed", []):
+            continue
+        with open(os.path.join(at, n + ".json"), "rb") as f:
+            raw = f.read()
+        source, who, digest = json.loads(raw), a["id"] + "/" + n, hashlib.sha256(raw).hexdigest()
+        data = pack_layers.encode(source, who, digest)
+        pack_layers.verify(data, source, who, digest)
+        with open(os.path.join(at, n + ".pack.json"), "wb") as f:
+            f.write(data)
+        a["packHashes"][n] = digest
 
 
 def git(*words, **k):
@@ -420,28 +439,34 @@ def main():
             for n, t in new.items():
                 with open(os.path.join(here, n + ".json"), "w", encoding="utf-8") as f:
                     f.write(t)
+            packs(a, here, new)
         elif o.write:
             os.makedirs(STAGE, exist_ok=True)
             with tempfile.TemporaryDirectory(dir=STAGE) as tmp:
-                files = [n + ".json" for n in a["files"]]
+                files = storage.layer_names(a)
                 for n in files:
                     if subprocess.run(["cp", "-c", os.path.join(here, n), tmp], stderr=subprocess.DEVNULL).returncode:
                         subprocess.run(["cp", os.path.join(here, n), tmp], check=True)
                 for n, t in new.items():
                     os.remove(os.path.join(tmp, n + ".json"))
+                    if n in a.get("packed", []):
+                        os.remove(os.path.join(tmp, n + ".pack.json"))
                     with open(os.path.join(tmp, n + ".json"), "w", encoding="utf-8") as f:
                         f.write(t)
+                packs(a, tmp, new)
+                pack_layers.check_area(a, Path(tmp))
                 keep, storage.STAGE = storage.STAGE, STAGE
                 a["from"] = storage.stage(tmp, files, "layers", a["id"])
                 storage.STAGE = keep
             moved.append(a["from"])
-    if o.write and moved:
-        storage.write(json.dumps(index, separators=(",", ":")), "layers", "areas.json")
+    if o.write and touched:
+        storage.write(json.dumps(index, separators=(",", ":"), ensure_ascii=False), "layers", "areas.json")
     if o.write:                                          # how much an area takes when it is saved for offline
         table = json.loads(storage.read("layers", "sizes.json"))
-        for a in index:
-            if a.get("from") and os.path.isdir(os.path.join(STAGE, a["from"])) and a["id"] in table["areas"]:
-                table["areas"][a["id"]] = [os.path.getsize(os.path.join(STAGE, a["from"], k + ".json")) if k in a["files"] else None for k in table["kinds"]]
+        for a in index:                                  # every stored area that is on this computer, also one another change left out of the list
+            at = next((d for d in (os.path.join(x, a["from"]) for x in (STAGE, storage.STAGE)) if os.path.isdir(d)), None) if a.get("from") else None
+            if at:
+                table["areas"][a["id"]] = [os.path.getsize(os.path.join(at, k + ".json")) if k in a["files"] else None for k in table["kinds"]]
         storage.write(json.dumps(table, separators=(",", ":")), "layers", "sizes.json")
         subprocess.run([sys.executable, os.path.join(storage.ROOT, "tools", "build_sizes.py")], check=True)
     print(len(touched), "areas to change;", dict(total))

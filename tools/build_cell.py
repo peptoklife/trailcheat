@@ -18,6 +18,7 @@ from shapely import set_precision
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import areas
+import pack_layers
 import build_sizes
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -97,6 +98,7 @@ def main():
                 geo = json.loads(json.dumps(geo), parse_float=lambda v: round(float(v), 4))
                 feats.append({"type": "Feature", "properties": {c: v for c, v in zip("vat", key) if v}, "geometry": geo})
         path = os.path.join(folder, "cell.json")
+        pack_layers.invalidate(folder, "cell")
         with open(path, "w") as f:
             json.dump({"type": "FeatureCollection", "features": feats}, f, separators=(",", ":"))
         size += os.path.getsize(path)
@@ -106,12 +108,10 @@ def main():
     path = os.path.join(ROOT, "layers", "areas.json")
     index = json.load(open(path))
     for x in index:
-        if os.path.exists(os.path.join(ROOT, "layers", x["id"], "cell.json")):
-            x["files"] = sorted(set(x["files"]) | {"cell"})
         if x["id"] in built:
+            x["files"] = sorted(set(x["files"]) | {"cell"})
             x.pop("from", None)               # what was just built is not in the storage yet (tools/storage.py)
-    with open(path, "w") as f:
-        json.dump(index, f, separators=(",", ":"))
+    pack_layers.write(pack_layers.LAYERS / "areas.json", json.dumps(index, separators=(",", ":")).encode())
     build_sizes.write()
 
 

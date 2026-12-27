@@ -7,6 +7,7 @@
 var VEHICLES = (function () {
   'use strict';
   var YEAR = '01/01-12/31', NO = 'not allowed', UNKNOWN = 'unknown, the record gives no dates';
+  var SOMETIME = 'part of the year, dates not in the record', CLASSES = ['car', 'jeep', 'wide', 'atv', 'motorcycle'];
   var WIDTH50 = ['7', '8', '16', '17'];       // the MVUM's route types for vehicles 50 inches wide or less
   function dates(d) { return d === YEAR ? 'all year' : d ? d.replace(/-/g, ' to ').replace(/,/g, ' and ') : NO; }
 
@@ -23,6 +24,19 @@ var VEHICLES = (function () {
     if (!p.jeep) p.jeep = named('high') ? '' : p.car || (every && p.wide) || '';
     // A road that is open for a season by its rule and to jeeps, but "all year" to sedans (the Eldorado forest): the season holds for both.
     if (/^(2|4|6|12)$/.test(s) && p.car === YEAR && p.jeep && p.jeep !== YEAR) { p.car = p.jeep; p.unsure = true; }
+    // Idaho Parks lists less than the Forest Service ("differ", tools/idaho_parks.py; "parks" in a planner record): there a blank is a "no", the stricter of the two
+    if (p.differ || named('parks')) every = narrow = single = street = false;
+    // "Seasonal" in the rule and no season in the dates (about 500 records): never "all year". Every class the rule lets in, or the record names, may be
+    // open on any day, and none is listed for sure.
+    if ((/^(2|4|6|8|10|12|17)$/.test(s) || /Seasonal/.test(p.rule || '')) && !CLASSES.some(function (k) { return p[k] && p[k] !== YEAR; })) {
+      p.seasonal = p.nodates = true;
+      if (every || street || p.jeep || p.car || p.wide || named('car')) p.ask_car = YEAR;
+      if (every || narrow || p.atv || named('atv')) p.ask_atv = YEAR;
+      if (!narrow && (p.ask_atv || p.wide)) p.ask_utv = YEAR;
+      if (every || narrow || single || p.motorcycle || named('motorcycle')) p.ask_motorcycle = YEAR;
+      CLASSES.forEach(function (k) { delete p[k]; });
+      return p;
+    }
     // No dates for this class: those of the others where they all agree, else all year
     var known = [p.car, p.jeep, p.wide, p.atv, p.motorcycle].filter(Boolean), any = known.length && known.every(function (d) { return d === known[0]; }) ? known[0] : YEAR;
     function ask(k, yes) { if (yes) p[k] = yes; else delete p[k]; }
@@ -35,6 +49,10 @@ var VEHICLES = (function () {
 
   // The lines of the popup, after settle(): [picture, who, what]
   function words(p) {
+    if (p.nodates) return [['jeep', 'Jeeps, cars and trucks', 'car'], ['utv', 'UTVs', 'utv'], ['atv', 'ATVs', 'atv'], ['moto', 'Motorcycles', 'motorcycle']].map(function (r) {
+      var tight = r[2] !== 'utv' ? '' : WIDTH50.indexOf(String(p.symbol)) >= 0 ? ', only 50 inches wide or less' : / 62 inches/.test(p.rule || '') ? ', only 62 inches wide or less' : '';
+      return [r[0], r[1], p['ask_' + (tight ? 'atv' : r[2])] ? SOMETIME + tight : p.ask_car || p.ask_atv || p.ask_motorcycle ? NO : 'not named in the record'];
+    });
     var out = [], narrow = WIDTH50.indexOf(String(p.symbol)) >= 0, limit = / 62 inches/.test(p.rule || '') ? ', only 62 inches wide or less' : '';
     var wide = p.wide && dates(p.wide) + ' for 4x4s over 50 inches wide. The record does not say if a width limit applies: check the printed map';
     if (p.jeep && p.jeep === p.car) out.push(['jeep', 'Jeeps, cars and trucks', dates(p.car)]);

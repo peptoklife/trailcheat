@@ -17,6 +17,8 @@ What is in it: js/plan-worker.js reads it, see unpack() there.
   recs    agency records: ["R" or "T", name, symbol, car, motorcycle, atv]  Forest Service MVUM (dates, "" = not listed; symbol "12/62": 62 inches wide or less),
                           then, as far as there is something to say: park (which permit), jeep, wide, undated (fetch_mvum.classes(); judge() in js/plan-worker.js)
                           ["B", name, use, note]  BLM motor trail; use "road": a road with a limit, "open": a road BLM lists as open to all    ["X", name]  listed closed (Forest Service level 1, or BLM)
+                          ["S", class, shut]  Switzerland (swisstopo): 1 hiking, 2 mountain, 3 alpine trail, 4 via ferrata, 0 none; shut: 1 = closed to vehicles, 2 = traffic limited in some way, 3 = closed
+  land    "CH" for a Swiss square: js/plan-worker.js then goes by the rules there (judgeSwiss)
   nodes   ends and junctions; edges run between them. Numbers are packed (variable length, base64).
   stops   gates, fords and barriers on the road: [node, what, {tag: value}]
 Areas join because a road that crosses a border is kept, in both, as far as its first point on the other side.
@@ -94,8 +96,34 @@ def inches(v):
     return round(n[0] * (12 if "ft" in v else 39.37))
 
 
+SAC = {"hiking": 1, "mountain_hiking": 2, "demanding_mountain_hiking": 3, "alpine_hiking": 4, "demanding_alpine_hiking": 5, "difficult_alpine_hiking": 6}
+
+
+CLIMB = re.compile(r"ferrata|klettersteig", re.I)
+APPROACH = re.compile(r"acc[e\u00e8\u00e9]s|accesso|avvicinamento|approche|retour|chemin|sentiero|zugang|zustieg|abstieg|ausstieg|einstieg|\bzur?\b", re.I)
+
+
+def climbs(t):
+    """Is this OpenStreetMap path a climb (1: a via ferrata or a rope-secured route; 0.5: fixed ladders, scale 0; 0: no)? Its own tag or its name says so.
+    "Zustieg Klettersteig" is only the way there."""
+    if t.get("highway") not in ("path", "footway", "steps", "track", "bridleway"):
+        return 0
+    name, scale = t.get("name", ""), t.get("via_ferrata_scale", "").strip()
+    if scale:
+        n = re.match(r"\d+", scale)
+        return 1 if not n or int(n[0]) >= 1 else 0.5              # "3+" is 3, "K2" cannot be read: a climb
+    return 1 if t["highway"] != "track" and CLIMB.search(name) and not APPROACH.search(name) else 0
+
+
 def tidy(t):
     out = {}
+    if areas.SWITZERLAND:                # how hard a path is (Swiss Alpine Club scale), and roads for cars only
+        if t.get("sac_scale"):
+            out["sac"] = max(SAC.get(s.strip(), 6) for s in t["sac_scale"].split(";"))
+        if climbs(t):                    # over 4: never on a route (judgeSwiss in js/plan-worker.js). 4: only where nothing else gets there, and always said
+            out["sac"] = max(out.get("sac", 0), 6 if climbs(t) == 1 else 4)
+        if t.get("motorroad") == "yes":
+            out["motorroad"] = "yes"
     for k in MODES:
         for key in (k, k + ":conditional"):
             if t.get(key):
@@ -209,13 +237,18 @@ def mvum_record(kind, p):
     """One Forest Service route as the planner keeps it. The last four are left off when they are empty."""
     row = [kind, shown(p.get("name") or "") or p.get("id") or "", p.get("symbol", "") + ("/62" if "62 inches" in (p.get("rule") or "") else "")]
     row += [p.get(k) or "" for k in ("car", "motorcycle", "atv", "park", "jeep", "wide", "undated")]
+    if p.get("differ"):                     # Idaho Parks lists less: a blank is a "no" there, not a gap (settle() in js/vehicles.js)
+        row[-1] = (row[-1] + " parks").strip()
     while len(row) > 6 and not row[-1]:
         row.pop()
     return row
 
 
+PARK_CLOSED = re.compile(r"Park list, [^:]+: closed\b")          # tennessee.py: trails the Smokies had closed on the day of the copy
+
+
 class Records:
-    def __init__(self):
+    def __init__(self, park_closed=False):
         self.table, self.grid, self.number = [], {}, []
         ids = {}
 
@@ -231,6 +264,30 @@ class Records:
                     for k in {(int((ax + (bx - ax) * t / n) // 100), int((ay + (by - ay) * t / n) // 100)) for t in range(n + 1)}:
                         self.grid.setdefault(k, []).append(seg)
 
+        if park_closed:
+            for f in layer("trails"):
+                if PARK_CLOSED.match(f["properties"].get("note") or ""):
+                    add(["X", f["properties"].get("name") or ""], f["geometry"])
+            return
+        if areas.SWITZERLAND:                                  # nothing of the US records fits: the class of the signs, and roads closed to vehicles
+            classes = {"Hiking trail": 1, "Mountain hiking trail": 2, "Alpine hiking trail": 3, "Via ferrata": 4}
+            def limit(p):
+                note = p.get("note", "")
+                return 3 if re.search(r"\bClosed\b|(Tank|Race|Test) track", note) else 1 if p.get("kind") == "closed" or "No vehicles" in note else \
+                    2 if re.search("restricted|certain times|Military road", note) else 0
+            for f in layer("trails"):
+                p = f["properties"]
+                sign, shut = classes.get(p.get("use"), 0), limit(p)
+                if "climbing" in p.get("note", ""):
+                    sign = 3 if sign else 4
+                if sign or shut:
+                    add(["S", sign, shut], f["geometry"])
+            for f in layer("roads_added"):
+                p = f["properties"]
+                shut = limit(p)
+                if p.get("hike") or shut:
+                    add(["S", classes.get(p.get("hike"), 0), shut], f["geometry"])
+            return
         for area in near_areas():
             for kind, name in (("R", "mvum_roads"), ("T", "mvum_trails")):
                 for f in layer(name, area):
@@ -250,6 +307,8 @@ class Records:
                     add(["B", str(p.get("name") or p.get("id") or ""), "road", p["note"]], f["geometry"])
                 elif p.get("open"):
                     add(["B", str(p.get("name") or p.get("id") or ""), "open", ""], f["geometry"])
+                elif p.get("off"):           # not on BLM's list, where motors may use only the listed routes: js/plan-worker.js warns, and goes there last
+                    add(["O", str(p.get("name") or p.get("id") or "")], f["geometry"])
 
     def match(self, line, name):
         """(record, is it sure) for a road, or (None, False). Only a line that runs along the road counts, not one that crosses it."""
@@ -385,7 +444,24 @@ def for_snow(t):
     return False
 
 
+def nobody(t):
+    """Private or closed for a walker, a bicycle and a car alike."""
+    def shut(*keys):
+        v = next((t[k] for k in keys if t.get(k)), "")
+        return v in ("no", "private", "customers", "delivery", "agricultural", "forestry", "military") and not any(k + ":conditional" in t for k in keys)
+    return shut("foot", "access") and shut("bicycle", "vehicle", "access") and shut("motorcar", "motor_vehicle", "vehicle", "access")
+
+
 def build():
+    in_town = areas.in_metro
+    if areas.SWITZERLAND:                                     # there the towns are known by their outlines
+        import switzerland
+        built = Ground()
+        for g in switzerland.towns(BOX):
+            built.paint({"type": "Polygon", "coordinates": [list(g.exterior.coords)]}, 1)
+
+        def in_town(p):
+            return built.at(p) == 1
     raw = fetch()
     place = {int(k): v for k, v in raw["nodes"].items()}
     rows, names, stops = {}, {}, {}
@@ -401,7 +477,9 @@ def build():
     for w in raw["ways"].values():
         t = w["tags"]
         line = [n for n in w["nodes"] if n in place]
-        town = areas.in_metro(place[line[0]]) if line else False
+        town = in_town(place[line[0]]) if line else False
+        if areas.SWITZERLAND and (nobody(t) or t.get("service") in ("driveway", "parking")):
+            continue
         if len(line) < 2 or for_snow(t) or t.get("motorroad") == "never" or (town and t.get("service") == "driveway"):
             continue
         if roads.shut(t.get("name")) and not BIG.match(t["highway"]):      # "Rob Brook Trail (Closed)", "Private Drive"
@@ -410,14 +488,22 @@ def build():
             t["name"] = roads.public(t["name"])
             if not t["name"]:
                 t.pop("name")
-        if re.search(r"\bclosed (in |for |during )?(the )?winter", t.get("name", ""), re.I):
-            t.setdefault("seasonal", "closed in winter, by its name")
-        if re.search(r"\bclosed to (motor|vehic|cars\b|traffic|atv|ohv)", t.get("name", ""), re.I):
+        called = t.get("name", "")
+        if re.search(r"\bclosed to (motor|vehic|traffic)", called, re.I):
             t["motor_vehicle"] = "no"
+        elif re.search(r"\bclosed to cars\b", called, re.I):
+            t["motorcar"] = "no"
+        elif re.search(r"\bclosed to ohv", called, re.I):
+            t["ohv"] = t["atv"] = "no"
         street, tags = town and t["highway"] in ("residential", "living_street", "service"), tidy(t)
-        if street:
+        if street and not areas.SWITZERLAND:
             tags = {**{k: v for k, v in tags.items() if k not in ("smoothness", "tracktype")}, "surface": "paved"}
-        if town and t["highway"] in ("footway", "steps", "service") and not t.get("name"):       # city paving: the base map has it
+        if re.search(r"\bclosed (in |for |during )?(the )?winter", called, re.I):
+            tags.setdefault("seasonal", "closed in winter, by its name")
+            tags["winter"] = "closed"                     # judge() in js/plan-worker.js: December to March, but for a walker
+        if re.search(r"\bclosed to (atv|utv)", called, re.I):
+            tags["noatv"] = "both" if re.search(r"\batv", called, re.I) else "utv"      # by its name: a car or a motorcycle may still go
+        if town and not areas.SWITZERLAND and t["highway"] in ("footway", "steps", "service") and not t.get("name"):       # city paving: the base map has it
             continue
         row = rows.setdefault(json.dumps([t["highway"], tags]), len(rows))
         name = names.setdefault("" if street else name_of(t), len(names))       # town streets: the way through, not each name
@@ -442,11 +528,14 @@ def build():
     ends.update(n for n, c in used.items() if c > 1)
     ends |= border
 
-    land, wild, recs = Ground(), Ground(), Records()
+    land, wild, recs, park = Ground(), Ground(), Records(), Records(park_closed=True)
     for area in near_areas():
         for f in layer("land", area):
             k = f["properties"].get("kind")
-            if k != "Private land":
+            if areas.SWITZERLAND:                # 1 = a federal wildlife reserve or the National Park: stay on the ways
+                if re.search("reserve|national park", k, re.I):
+                    land.paint(f["geometry"], PUBLIC)
+            elif k != "Private land":
                 land.paint(f["geometry"], TRIBAL if k == "Tribal land" else MILITARY if k == "Military land"
                            or "access restricted" in (f["properties"].get("name") or "") else PUBLIC)      # Idaho National Laboratory too
         for f in layer("wilderness", area):
@@ -460,6 +549,9 @@ def build():
             if run[i] not in ends and i < len(run) - 1:
                 continue
             pts = [place[n][:2] for n in run[at:i + 1]]
+            if park.table and park.match(pts, "")[1]:      # closed to everybody, walkers too
+                at = i
+                continue
             rec, sure = recs.match(pts, called[name])
             mids = [pts[len(pts) * k // 6] for k in range(1, 6)] if len(pts) > 5 else \
                 [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] for a, b in zip(pts, pts[1:])]
@@ -470,6 +562,9 @@ def build():
 
     oneways = {v for k, v in rows.items() if "oneway" in json.loads(k)[1]}
     kept = set(stops) | border | {n for e in edges for n in e[:2] if not inside(place[n])}
+    if areas.SWITZERLAND:                                     # city paving goes, but not where a signed trail runs along it
+        paving = {v for k, v in rows.items() if json.loads(k)[0] in ("footway", "steps", "service", "path")}
+        edges = [e for e in edges if not (e[3] in paving and e[5] is None and not called[e[4]] and in_town(place[e[0]]) and in_town(place[e[1]]))]
     edges = mend(edges, oneways, kept)
     # In the big towns, dead-end streets under 150 m are left out: a trip starts from the street they leave
     towny = {v for k, v in rows.items() if json.loads(k)[0] in ("residential", "living_street", "service")}
@@ -477,7 +572,7 @@ def build():
     for e in edges:
         for n in e[:2]:
             ways_at[n] = ways_at.get(n, 0) + 1
-    edges = mend([e for e in edges if not (e[3] in towny and areas.in_metro(place[e[0]]) and min(ways_at[e[0]], ways_at[e[1]]) == 1
+    edges = mend([e for e in edges if not (e[3] in towny and in_town(place[e[0]]) and min(ways_at[e[0]], ways_at[e[1]]) == 1
                                            and metres([place[n][:2] for n in e[2]]) < 150)], oneways, kept)
 
     def grid(p):
@@ -515,7 +610,7 @@ def build():
         number(packed, rec_at.get(e[5], 0))
         packed.append(e[6])
         number(packed, max(1, round(long)))
-        mid = [grid(p) for p in simplify(pts, 10 if e[3] in towny and areas.in_metro(pts[0]) else 4)][1:-1]
+        mid = [grid(p) for p in simplify(pts, 10 if e[3] in towny and in_town(pts[0]) else 4)][1:-1]
         number(packed, len(mid))
         gx, gy = grid(pts[0])
         for px, py in mid:
@@ -526,7 +621,9 @@ def build():
     text = [n for n, _ in sorted(names.items(), key=lambda kv: kv[1])]
     data = {"v": 1, "area": areas.AREA, "from": raw["date"], "box": list(BOX),
             "license": "Road network derived from OpenStreetMap, (c) OpenStreetMap contributors, under the Open Database License (ODbL) 1.0: "
-                       "https://opendatacommons.org/licenses/odbl/1-0/ . Changed: simplified, joined at junctions, US Forest Service and BLM records matched to it.",
+                       "https://opendatacommons.org/licenses/odbl/1-0/ . Changed: simplified, joined at junctions, "
+                       + ("trail classes and closed roads from swisstopo matched to it." if areas.SWITZERLAND else "US Forest Service and BLM records matched to it."),
+            **({"land": "CH"} if areas.SWITZERLAND else {}),
             "tags": [json.loads(k) for k, _ in sorted(rows.items(), key=lambda kv: kv[1])],
             "names": [text[i] for i in used_name], "recs": [json.loads(k) for k in fold],
             "stops": [[index[n], *s] for n, s in stops.items() if n in index],
