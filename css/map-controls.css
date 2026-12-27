@@ -872,3 +872,82 @@
   cursor: pointer;
 }
 .pop .site-link { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Standing on a phone held upright (the owner's ask, 27 Dec 2026): the hills on top, the round map in the lower half.
+   js/around.js sets the class and the height of the card, so the view of the hills ends where the card starts. */
+.stand-big #map {
+  height: auto;
+  bottom: var(--stand-h);
+}
+.standing.stand-big .map-page:not(:has(.spot-menu, .marker-menu)):has(.maplibregl-ctrl-attrib.maplibregl-compact-show) #stand-bar {
+  visibility: visible;
+}
+.stand-big .map-page:has(.spot-menu, .marker-menu) #map {      /* a menu needs the whole screen: the round map waits */
+  bottom: 0;
+}
+.standing.stand-big #stand-bar {
+  --disc: min(100vw - 72px, 47dvh);
+  position: fixed;
+  display: grid;
+  grid-template: auto auto / 1fr;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 8px 10px calc(10px + var(--safe-b));
+  border-radius: 16px 16px 0 0;
+  overflow: hidden;
+}
+.standing.stand-big #stand-bar[hidden] {
+  display: none;
+}
+.standing.stand-big #stand-bar > :not(.around) {
+  grid-column: 1;
+}
+.standing.stand-big #stand-bar .stand-small:not([hidden]) {
+  margin: 0 0 6px;
+  font-size: 12px;
+  line-height: 1.25;
+  text-align: center;
+}
+.standing.stand-big #stand-text {
+  text-align: center;
+}
+.standing.stand-big #stand-bar .around {
+  position: static;
+  grid-column: 1;
+  grid-row: auto;
+  justify-content: center;
+}
+.standing.stand-big #stand-bar .around-disc {
+  width: var(--disc);
+  height: var(--disc);
+}
+.standing.stand-big #stand-bar .around .view3d {
+  position: absolute;
+  right: calc(8px + var(--safe-r));
+  bottom: calc(10px + var(--safe-b));
+  height: var(--disc);
+  display: flex;
+  flex-direction: column;
+}
+.standing.stand-big #stand-bar #around-hide {
+  margin-top: auto;
+}
+.standing.stand-big #stand-bar .tool-row {
+  position: absolute;
+  z-index: 1;
+  left: calc(8px + var(--safe-l));
+  bottom: calc(10px + var(--safe-b));
+  margin: 0;
+}
+.standing.stand-big #stand-bar #stand-phone {
+  width: 76px;
+  min-height: 48px;
+  padding: 4px 6px;
+  font-size: 13.5px;
+  line-height: 1.15;
+  white-space: normal;
+}
