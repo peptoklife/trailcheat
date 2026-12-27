@@ -1112,7 +1112,7 @@
     if (addMark(mine || map.getCenter())) showToast(mine ? 'Pin dropped at your location.' : 'Pin dropped at the middle of the map.');
   });
   geo.on('geolocate', function (event) {
-    pinFix = { lng: event.coords.longitude, lat: event.coords.latitude, at: Date.now() };
+    pinFix = { lng: event.coords.longitude, lat: event.coords.latitude, at: Math.min(Date.now(), event.timestamp || Date.now()) };
     clearTimeout(locateTimer);
     hasFix = true;
     opening = false;
