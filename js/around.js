@@ -304,9 +304,10 @@
     return Math.hypot(b.x - a.x, b.y - a.y) < 16 ? null : Math.atan2(b.y - a.y, b.x - a.x) / RAD;      // on the middle: no direction
   }
   function spin() {
+    if (tap) return;                               // still a tap: when it becomes a drag, the turn counts from where the finger landed
     var was = angle, by;
     angle = heading();
-    if (was === null || angle === null || tap || !view) return;
+    if (was === null || angle === null || !view) return;
     by = ((angle - was + 540) % 360) - 180;
     if (!by) return;
     spun = true;
@@ -335,7 +336,7 @@
       if (!fingers[e.pointerId]) return;
       delete fingers[e.pointerId];
       apart = 0; angle = heading();                // the finger that stays goes on from where it is
-      if (n === 'pointerup' && tap) toward(e.clientX, e.clientY);
+      if (n === 'pointerup' && tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) <= 8) toward(e.clientX, e.clientY);
       tap = null;
       if (spun && !Object.keys(fingers).length) { spun = false; if (view) B.stand.turn(0, true); }
     });
