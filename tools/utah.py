@@ -308,7 +308,7 @@ def park_roads(feats):
     nps.gov/cany/planyourvisit/parkregulations.htm, read 26 Dec 2026), and a motorcycle must be licensed for the road."""
     import fetch_land
     import roads
-    parks = [f["geometry"]["coordinates"] for f in roads.load("land") if f["properties"].get("kind") == "National Park Service land"
+    parks = [f["geometry"]["coordinates"] for f in roads.land_around() if f["properties"].get("kind") == "National Park Service land"
              and any(p in (f["properties"].get("name") or "") for p in PARKS)]
     if not parks:
         return feats

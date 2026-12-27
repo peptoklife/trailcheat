@@ -19,6 +19,23 @@ def load(name):
         return json.load(f)["features"]
 
 
+def land_around():
+    """Land records of this area and of the ones that touch it. Each is cut at its own edge, but a road runs on past the edge:
+    judged by this area's land alone, its last piece would lose the rule of the park it is in."""
+    out, (w, s, e, n) = load("land"), areas.BOX
+    for a, d in areas.AREAS.items():
+        b = d["box"]
+        if a == areas.AREA or a == "granite" or b[0] > e + 0.01 or b[2] < w - 0.01 or b[1] > n + 0.01 or b[3] < s - 0.01:
+            continue
+        path = os.path.join(areas.ROOT, "data", a, "land.geojson")
+        if os.path.exists(path):
+            with open(path) as f:
+                out += json.load(f)["features"]
+        else:
+            print(f"land of {a} is not on this computer: roads that run past the edge into it are judged without it")
+    return out
+
+
 def line_id(f):
     return coords_id(f["geometry"]["coordinates"])
 
