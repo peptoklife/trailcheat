@@ -42,6 +42,14 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   ("Loading roads and trails…") that stays, with "Try again", if they fail. `/map` itself always loads everything at once.
 - `index.html`: the front page (what the site is, apps that open the PDFs, where the data comes from, every
   disclaimer). `map.html` + `js/map.js` + `css/site.css`: the map. `downloads.html`: the offline maps.
+- Pages by state and place (26 Dec 2026): `/places`, `/<state>`, `/<state>/<place>`, made by `~/.cache/trailcheat/venv/bin/python tools/build_state_pages.py` (`--check` tells if they are out of date).
+  Never edit those `index.html` files by hand. The words are in `tools/state_pages_text.py` (`STATES`, `PLACES`; read its first lines before adding one), the extra styles in `css/places.css`.
+  - Run it after areas, ski maps or towns change, then `make_sitemap.py`. It names a state on the map that has no page yet; a new state needs its outline in `data/state_lines.geojson` (US Census) and an entry in `STATES`.
+  - Every number is counted from the layer files by `tools/place_facts.py` and kept in `data/place_facts.json`, so a stored area ("from") keeps its last count. A line counts once, in the square and state of its middle.
+    It counts an area again when its file sizes in `layers/sizes.json` change: run `build_sizes.py` first, or `place_facts.py --all` (5 minutes) after an edit that keeps the size. Raise `RULES` when the way of counting changes.
+  - A place smaller than its squares has a `box` (counted only inside) and `at` (where its button opens). Say what is not on our map: Sand Hollow, Little Sahara and Tillamook have no motor trail records at all, the Rubicon is there under a number.
+    Oregon Dunes: courts limit riding there. Never say what is open; send people to the Siuslaw National Forest page.
+  - "No motor use on record" is the wording for every trail without a motor record, never "hiking trail".
 - `js/legend.js` is the ONE legend: colors and wording for the site and every PDF sheet.
   `tools/make_sheet.py` makes the sheets from it. The owner approved the Granite 3x3 mile
   satellite sheet as the template on 24 Dec 2026. Other sizes and areas may be made once the remaining
