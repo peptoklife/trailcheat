@@ -107,7 +107,7 @@ def by_hand(feats):
         return feats
     with open(path) as fh:
         joins = json.load(fh)["joins"]
-    return feats + [{"type": "Feature", "properties": {"kind": j["kind"]},
+    return feats + [{"type": "Feature", "properties": {"kind": j["kind"], "source": "by hand"},
                      "geometry": {"type": "LineString", "coordinates": j["line"]}} for j in joins]
 
 

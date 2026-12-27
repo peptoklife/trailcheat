@@ -197,6 +197,7 @@ def main():
     print("added:", count, "| motor trails:", sum(bool(f["properties"].get("motor")) for f in out),
           "| in wilderness:", sum(bool(f["properties"].get("wilderness")) for f in out))
     save("trails", out)
+    areas.fetched("trails", fetch_roads.osm_day())
 
 
 if __name__ == "__main__":

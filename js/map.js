@@ -366,7 +366,7 @@
     })(f.geometry.coordinates);
     var at = f.geometry.coordinates;
     while (typeof at[0] !== 'number') at = at[0];
-    k = f.geometry.type + n + '/' + at[0] + ',' + at[1] + '/' + x.toFixed(5) + ',' + y.toFixed(5) + JSON.stringify(f.properties);
+    k = f.geometry.type + n + '/' + at[0] + ',' + at[1] + '/' + x.toFixed(5) + ',' + y.toFixed(5) + JSON.stringify(f.properties).replace(/,?"src":"\w+"/, '');      // one of two neighbors may be older and not say who drew it
     twins.set(f, k);
     return k;
   }
@@ -1215,7 +1215,24 @@
   }
   var ROAD_KIND = { main: LEGEND.roadMain.label, open: LEGEND.roadOpen.label, closed: LEGEND.roadClosed.label,
     unclear: LEGEND.roadUnclear.label, other: LEGEND.roadOther.label };
-  function describe(f, land) {
+  // Who drew a road or trail ("src", from tools/build_layers.py: keep SRC_CODE there in step), and the day it was copied (areas.json).
+  var WHO = { F: 'Forest Service', B: 'BLM', U: 'USGS', O: 'OpenStreetMap', H: 'drawn by hand for this map from the photo', T: 'Forest Service topographic map',
+    WA: 'Washington State', UT: 'Utah UGRC', CO: 'Colorado Parks and Wildlife', AZ: 'Arizona State Parks', NM: 'New Mexico State Parks',
+    SD: 'South Dakota Game, Fish and Parks', NH: 'New Hampshire', VT: 'Vermont E911', OR: 'Oregon Department of Forestry', ED: 'El Dorado County', UB: 'Utah UGRC / BLM' };
+  var KIND = { roads_added: 'roads', trails: 'trails', mvum_roads: 'mvum', mvum_trails: 'mvum', snow_trails: 'snow' };
+  function copied(source, src, at) {          // 'Dec 26, 2026', or '' where the area does not say
+    var days = (AREAS || []).filter(function (x) { return under(x, at) && x.files.indexOf(source) >= 0; }).map(function (a) {
+      return src === 'H' ? '' : src === 'O' ? a.osm : typeof a.got === 'object' ? a.got[KIND[source]] : a.got;
+    });
+    var day = days.every(function (x) { return x === days[0]; }) ? days[0] : '';      // on a border it is not known which area's copy this is
+    var d = /^(\d{4})-(\d\d)-(\d\d)$/.exec(day || '');
+    return d ? new Date(+d[1], +d[2] - 1, +d[3]).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+  }
+  function drawnBy(el, source, src, at) {
+    var day = at && copied(source, src, at), who = KIND[source] === 'mvum' ? 'Forest Service' : WHO[src];
+    if (who) row(el, 'Line from', who + (day ? ', copied ' + day : ''));
+  }
+  function describe(f, land, at) {
     var p = f.properties || {}, el = document.createElement('div');
     el.className = 'pop';
     var h = document.createElement('h3');
@@ -1232,6 +1249,7 @@
       machine(el, 'atv', 'ATVs', dates(p.atv));
       machine(el, 'moto', 'Motorcycles', dates(p.motorcycle));
       if (p.unsure) row(el, 'Warning', 'This record contradicts itself: its dates name more vehicles than its rule allows. The stricter rule is shown. Check the printed map.');
+      drawnBy(el, s, '', at);
       row(el, 'Note', 'The printed Forest Service motor vehicle use map is the legal authority.');
     } else if (s === 'trails') {
       h.textContent = p.name || 'Trail';
@@ -1254,6 +1272,7 @@
       if (p.by) row(el, 'Source', p.by + '. For information only: it does not prove the trail is open.');
       if (p.vehicle || p.by === 'Utah UGRC / BLM' || p.by === 'OpenStreetMap / BLM Utah OHV area') row(el, 'Season', 'No dates listed. Check current closures.');
       if (p.motor) row(el, 'Note', 'Ask the ' + (p.by ? 'land manager' : 'BLM office') + ' for current rules, seasons and vehicle width.');
+      drawnBy(el, s, p.src, at);
     } else if (s === 'roads_added') {
       h.textContent = p.name || (p.id ? 'Road ' + p.id : 'Road');
       if (p.by) {
@@ -1262,6 +1281,7 @@
       }
       row(el, 'Status', ROAD_KIND[p.kind] || ROAD_KIND.other);
       row(el, 'Limit', p.note);
+      drawnBy(el, s, p.src, at);
     } else if (s === 'tax_lots') {
       h.textContent = 'Private property';
       row(el, 'Note', 'Lines are approximate, not a survey.');
@@ -1424,7 +1444,18 @@
     { id: 'winter-park', name: 'Winter Park', state: 'CO', acres: 3081, at: 'ski/winter-park/', box: [-105.80197, 39.83667, -105.75433, 39.89119],
       snotel: '335:CO:SNTL', zone: -8, station: 'Berthoud Summit, 11,300 ft, 3 miles south', report: 'https://www.winterparkresort.com/the-mountain/mountain-report' },
     { id: 'breckenridge', name: 'Breckenridge', state: 'CO', acres: 2908, at: 'ski/breckenridge/', box: [-106.11377, 39.45091, -106.04759, 39.49985],
-      snotel: '415:CO:SNTL', zone: -8, station: 'Copper Mountain, 10,500 ft, 3 miles west', report: 'https://www.breckenridge.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' }];
+      snotel: '415:CO:SNTL', zone: -8, station: 'Copper Mountain, 10,500 ft, 3 miles west', report: 'https://www.breckenridge.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' },
+    { id: 'copper-mountain', name: 'Copper Mountain', state: 'CO', acres: 2538, at: 'ski/copper-mountain/', box: [-106.18412, 39.45562, -106.13642, 39.49972],
+      snotel: '415:CO:SNTL', zone: -8, station: 'Copper Mountain, 10,500 ft', report: 'https://www.coppercolorado.com/the-mountain/trail-lift-info/winter-trail-report/' },
+    { id: 'beaver-creek', name: 'Beaver Creek', state: 'CO', acres: 2082, at: 'ski/beaver-creek/', box: [-106.56423, 39.56608, -106.49339, 39.63359],
+      snotel: '1040:CO:SNTL', zone: -8, station: 'McCoy Park, 9,500 ft', report: 'https://www.beavercreek.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' },
+    { id: 'telluride', name: 'Telluride', state: 'CO', acres: 2000, at: 'ski/telluride/', box: [-107.86473, 37.8841, -107.81364, 37.93939],
+      snotel: '1344:CO:SNTL', zone: -8, station: 'Alta Lakes, 11,290 ft', report: 'https://tellurideskiresort.com/snow-report/' },
+    { id: 'loveland', name: 'Loveland', state: 'CO', acres: 1800, at: 'ski/loveland/', box: [-105.9262, 39.6641, -105.87375, 39.69367],
+      snotel: '602:CO:SNTL', zone: -8, station: 'Loveland Basin, 11,410 ft', report: 'https://skiloveland.com/trail-lift-report/' },
+    { id: 'purgatory', name: 'Purgatory', state: 'CO', acres: 1635, at: 'ski/purgatory/', box: [-107.86124, 37.6159, -107.81089, 37.63479], report: 'https://www.purgatory.ski/mountain/weather-conditions-webcams/' },
+    { id: 'red-lodge', name: 'Red Lodge Mountain', state: 'MT', acres: 1635, at: 'ski/red-lodge/', box: [-109.37715, 45.17808, -109.33587, 45.20139],
+      snotel: '407:MT:SNTL', zone: -8, station: 'Cole Creek, 7,910 ft', report: 'https://www.redlodgemountain.com/mountain/snow-report/' }];
   var SHEETS = [
     { name: 'Granite 3 x 3 miles, satellite (1 ft detail)', file: 'Granite_3x3_Satellite.pdf', mb: 94, set: 'maps-v4', box: [-118.4475, 44.7876, -118.3875, 44.8318] },
     { name: 'Granite 6 x 6 miles, satellite (2 ft detail)', file: 'Granite_6x6_Satellite.pdf', mb: 115, set: 'maps-v4', box: [-118.4774, 44.7655, -118.3575, 44.8539] },
@@ -1799,7 +1830,7 @@
         (lot && { layer: { source: 'none' }, properties: {} });
       if (!top) return null;
     }
-    var node = describe(top, land);
+    var node = describe(top, land, e.lngLat);
     var src = top.layer.source;
     if (node) { node._source = src; node._props = top.properties; }
     if (node && src !== 'tax_lots' && src !== 'wilderness' && src !== 'land' && src !== 'none') {
@@ -1971,7 +2002,7 @@
     if (step === 4 && !legacyNames) {
       var query = placeQuery(findBox.value.trim());
       if (query.ends && AREAS.some(function (area) {
-        return !requestedRegions.has(area.namesIndex) && (area.states || []).some(function (code) {
+        return area.namesIndex && !requestedRegions.has(area.namesIndex) && !lost.has(area.namesIndex) && (area.states || []).some(function (code) {
           return query.states.indexOf(code) >= 0;
         });
       })) loadNames();
@@ -2007,18 +2038,22 @@
     return best.map(function (item) { return item.area; });
   }
   // A regional index uses the same rows as the legacy offline index.
-  var requestedRegions = new Set(), legacyNames = false;
-  function loadLandmarks(get) {
+  // The whole list (layers/names.json) is asked for when the regions near the map have nothing by that name, or with "Look farther out":
+  // a lake or a summit must be found from anywhere without its state.
+  var requestedRegions = new Set(), legacyNames = false, askedAll = '';
+  var lost = new Set();                     // files that did not come: asked for again when Search is opened again, not before
+  function loadLandmarks(get, everywhere) {
     function fallback() {
-      if (legacyNames) return;
+      if (legacyNames || lost.has('all')) return;
       legacyNames = true;
       get('layers/names.json', function (data) {
-        if (data && !data.features) landmarks = data;
-        else legacyNames = false;
+        if (data && !data.features) landmarks = Object.assign({}, data, landmarks);      // a saved copy may be older than what is here
+        else { legacyNames = false; lost.add('all'); }
       });
     }
     if (legacyNames) return;
     if (!landmarks) landmarks = {};
+    if (everywhere) return fallback();
     var query = placeQuery(findBox.value.trim());
     var states = query.ends ? query.states : [];
     var candidates = states.length ? AREAS.filter(function (area) {
@@ -2028,7 +2063,7 @@
     candidates.forEach(function (area) {
       var path = area.namesIndex;
       if (!path || !/^layers\/names\/[a-z0-9_-]+\.json$/i.test(path)) return fallback();
-      if (requestedRegions.has(path)) return;
+      if (requestedRegions.has(path) || lost.has(path)) return;
       if (!regions.has(path)) regions.set(path, []);
       regions.get(path).push(area.id);
     });
@@ -2038,6 +2073,7 @@
       get(path, function (data) {
         if (!data || !ids.every(function (id) { return Array.isArray(data[id]); })) {
           requestedRegions.delete(path);
+          lost.add(path);
           fallback();
           return;
         }
@@ -2045,7 +2081,7 @@
       });
     });
   }
-  function loadNames(farther) {
+  function loadNames(farther, everywhere) {
     if (!AREAS) return;
     var c = map.getCenter(), all = farther ? AREAS.filter(function (a) { return a.files.indexOf('places') >= 0; })
       .sort(function (a, b) { return away(a, c) - away(b, c); }) : nearest();
@@ -2065,7 +2101,7 @@
       if (findBox.value.trim()) search(late);
       else if (missed) findNote.textContent = missed;          // the list of places stays as the visitor left it
     }
-    loadLandmarks(get);
+    loadLandmarks(get, farther || everywhere);
     all.forEach(function (a) {
       lists[a.id] = 'asked';
       get(layerFile(a, 'places'), function (d) {
@@ -2380,6 +2416,11 @@
     if (!late) findList.scrollTop = 0;
     drawn = { text: text, rows: rows };
     var known = AREAS ? AREAS.filter(function (a) { return Array.isArray(lists[a.id]); }).length : 0, rest = AREAS && known < AREAS.length;
+    if (!n && !loading && !c && !legacyNames && step === 4 && text.length > 2 && askedAll !== text) {
+      askedAll = text;                       // once for a text: with no signal it must not ask for ever
+      loadNames(false, true);
+      loading = busy();
+    }
     if (moreNames) {
       var more = entry('More results', 'Include trails, roads and other places', function () {
         theRest();
@@ -2414,6 +2455,8 @@
     clearTimeout(restTimer);
     step = 0;                                 // each opening asks again for what did not come, and for the areas now nearest
     if (!on) return;
+    askedAll = '';
+    lost.clear();
     if (!AREAS && ready) loadAreas();
     search();
     if (listFirst) {                          // the list, not a phone's keyboard over it
@@ -2452,6 +2495,7 @@
     width50: WIDTH50, drawn: groupLayers, cellLevel: cellLevel, ask: ask, sample: function (key) { return sampleLine(S(key)); },
     embed: EMBED, busy: false, actions: [], bars: {}, lines: {}, addMark: addMark, flatBounds: flatBounds, firstOverlay: firstOverlay,
     src: src, held: function (name) { return held[name] && held[name].features; },
+    who: WHO, copied: copied,        // js/files.js
     // js/files.js: may a line of this layer go on past this end? 'waiting': into an area whose file is not here; 'off': past the last area.
     edge: function (name, at) {
       var off = false, waiting = false, d = 0.004;      // about a quarter mile
@@ -2504,7 +2548,9 @@
     setTimeout(tell, 6000);                    // slow map pictures must not hold it up
     // The land and the trails can arrive after that: a popup that knew nothing yet is filled in (a warning such as "Military land"
     // must not be missing), unless the visitor closed it, opened its details or moved on to another spot.
+    var tries = 0;
     var again = function () {
+      if (told && (!mine || tries++ > 40)) { mine = null; map.off('idle', again); return; }
       if (!mine) return;
       var box = mine.getElement && mine.getElement();
       if (spot !== mine || !box || !box.querySelector('h3') || box.querySelector('h3').textContent !== 'Selected location') { mine = null; map.off('idle', again); return; }
