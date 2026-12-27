@@ -244,6 +244,17 @@
     var end = lost ? ' A list of closures did not load: others are not known.' : old ? ' Today’s list could not be read: newer ones are not known.' : '';
     return names.length ? ['Closed or with a rule of its own, on or touching the way: ' + names.join('; ') + '.' + end, true] : end ? ['Closures on the way: ' + end.trim(), true] : ['', false];
   }
+  // Hikes with a permit, a timed entry or a closure on the way (js/permits.js). Not there yet: said as soon as they are.
+  var permitsAsked = '', permitsLost = false;
+  function permits(t) {
+    if (!B.permits) return;
+    var key = JSON.stringify([cur.id, cur.kind, cur.pts]);
+    if (B.permits.ready()) { B.permits.trip(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; })), cur.kind === 'foot' || cur.kind === 'bicycle').forEach(function (s) { note(s, true); }); return; }
+    note(permitsAsked === key && permitsLost ? B.permits.lost.replace('This hike', 'This trip') : 'Not checked yet for permits, timed entry and closures.', true);
+    if (permitsAsked === key) return;
+    permitsAsked = key; permitsLost = false;
+    B.permits.load().then(show, function () { if (permitsAsked === key) { permitsLost = true; show(); } });
+  }
   function note(text, warn) { el('li', text, warn ? 'plan-warn' : '', notes); }
   // Keep the most important findings above the vehicle buttons on a phone.
   function routeWarning(t) {
@@ -327,6 +338,7 @@
         conditions.rel = 'noopener';
       }
       if (gone) note(gone, true);
+      permits(t);
       var s = t.sums, mine = cur.kind === 'foot' ? 'you' : 'your vehicle';
       if (s.norec > 30) note(miles(s.norec) + ': access for ' + mine + ' is unknown.', true);
       if (s.unlisted > 30) note(miles(s.unlisted) + ' on ground where motor vehicles may use only the routes on BLM’s list, and this part is not on it. Ask BLM before you drive it.', true);

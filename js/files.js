@@ -312,9 +312,11 @@
       while (left.length) segs.push(B.line.chain(left.shift().slice(), left, 0.01));       // joined only where they share a point, never across a gap
       if (today.flag && today.flag !== r.flag) r.flag = today.flag + (r.flag ? '; ' + r.flag : '');      // another day is picked: today counts too
       osm = osm || osmToo;
+      var hike = source === 'trails' && !g.props.motor && !g.props.vehicle && B.permits ? c.noPermits ? [B.permits.lost] : B.permits.said(g.props, segs) : [];      // js/permits.js
+      if (hike.length) r.flag = (r.flag ? r.flag + '; ' : '') + (c.noPermits ? 'permits not checked' : 'permit or closure, read the notes');
       if (r.flag && words.indexOf(r.flag) < 0) words.push(r.flag);
       return { name: called + (g.props.id && called.indexOf(g.props.id) < 0 ? ' ' + g.props.id : '') + (r.flag ? ' (' + r.flag + ')' : ''), segs: segs,
-        desc: r.say.concat(more, [from_(source, g.lines) + ' Saved ' + text(t) + ' from trailcheat.com.', CREDITS, osmToo ? OSM + '.' : '', law]).filter(Boolean).join(' ') };
+        desc: hike.concat(r.say, more, [from_(source, g.lines) + ' Saved ' + text(t) + ' from trailcheat.com.', CREDITS, osmToo ? OSM + '.' : '', law]).filter(Boolean).join(' ') };
     });
     if (tracks.length > 1) tracks.forEach(function (k, i) { k.name += ', section ' + (i + 1); });
     var miles = 0, pieces = 0;
@@ -326,8 +328,13 @@
   function run(c) {
     var hidden = B.layers && c.source.indexOf('mvum') < 0 ? B.layers.hiddenAt(c.lngLat) : [];
     c.hiddenRoute = hidden.some(function (x) { return x.source.indexOf('mvum') === 0; });
-    var d = build(c.source, c);
-    if (d.no) B.toast(d.no, true); else B.saveAs(d);
+    function ready() {
+      var d = build(c.source, c);
+      if (d.no) B.toast(d.no, true); else B.saveAs(d);
+    }
+    if (c.source !== 'trails' || c.props.motor || !B.permits) { ready(); return; }
+    if (!B.permits.ready()) B.toast('Looking for permit and closure rules\u2026');
+    B.permits.load().then(ready, function () { c.noPermits = true; ready(); });
   }
   [['Save this road', /road/], ['Save this trail', /trail/]].forEach(function (a) {
     B.actions.push({ icon: 'save', label: a[0], show: function (c) { return !!WORD[c.source] && a[1].test(c.source); }, run: run });

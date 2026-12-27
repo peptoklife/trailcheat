@@ -1723,7 +1723,7 @@
         machine(el, 'moto', 'Motorcycles', /ATVs only/.test(p.note || '') ? 'not said, ask' : p.use === 'Not for motor vehicles' || fits === 'Street-legal' ? 'not listed' : 'listed');
       }
       row(el, /no decision on record/.test(p.note || '') ? 'Riding' : 'Limit', p.note && p.note.replace('Motorcycles only', 'Of motor vehicles, only motorcycles'));      // bicycles and walkers are not kept out
-      if (!p.motor && !p.vehicle) row(el, 'Season', 'Check local closures before you go.');
+      if (!p.motor && !p.vehicle) row(el, 'Season', 'Check permits and local closures before you go.');
       parkSays(el, p.park);
       named(el, p);
       parks(el, p);
@@ -2172,6 +2172,7 @@
     var acts = document.createElement('div');
     acts.className = 'acts';
     row(el, 'Hidden', hiddenHere(lngLat, el._source));
+    if (window.BCM.permits && el._source) window.BCM.permits.show(el, lngLat, el._props, el._source, function () { if (spot && spot.getElement().contains(el)) fitMenu(); });
     if (cell) row(el, 'Cell coverage', cell);
     careHere(el, lngLat);
     if (window.BCM.fires) row(el, 'Active fires', window.BCM.fires.at(lngLat, el._props));
@@ -2580,6 +2581,21 @@
   var step = 0, restTimer = 0, eager = false, farOut = false;
   function busy() { return waiting > 0 || step > 0 && step < 4; }
   var quickRequest, quickFailed = false, destinationWeight = new WeakMap();
+  // Other names people use for well-known hikes ("Half Dome cables"), from layers/permits.json (js/permits.js): area -> rows like the other lists
+  var hikeNames = {}, hikesLost = false;
+  document.addEventListener('bcm:permits', function () {
+    window.BCM.permits.load().then(function (all) {
+      hikeNames = {};
+      all.forEach(function (h) {
+        (h.aka || []).forEach(function (a) {
+          var row = [a[0], 'Hike: read its rules first', a[1], a[2]];
+          destinationWeight.set(row, 90);
+          (hikeNames[h.area] = hikeNames[h.area] || []).push(row);
+        });
+      });
+      if (!find.hidden && findBox.value.trim()) search(true);
+    });
+  });
   function quickNames() {
     if (quickRequest) return quickRequest;
     function read(name) {
@@ -2810,6 +2826,7 @@
       var rows = Array.isArray(lists[a.id]) ? lists[a.id] : (landmarks || {})[a.id] || (towns || {})[a.id] || [];
       var featured = (highlights || {})[a.id];
       if (featured && featured.length) matchRows(featured);
+      if (typeof hikeNames !== 'undefined' && hikeNames[a.id]) matchRows(hikeNames[a.id]);
       matchRows(rows);
       function matchRows(rows) {
         var index = bareNames(rows), names = index.names, joined = index.joined, types = index.kinds;
@@ -2843,7 +2860,7 @@
     return out;
   }
 
-  function mark(lngLat, name, kind) {
+  function mark(lngLat, name, kind, box, area) {
     if (pin) pin.remove();
     if (spot) spot.remove();
     var el = document.createElement('div');
@@ -2852,23 +2869,26 @@
     h.textContent = name;
     el.appendChild(h);
     if (kind) row(el, 'What', kind);
+    if (window.BCM.permits && kind) window.BCM.permits.show(el, lngLat, { name: name, kind: kind, box: box, area: area }, 'search');
     row(el, 'GPS', lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6));
     var marker = new maplibregl.Marker({ color: '#e96929' }).setLngLat(lngLat)
-      .setPopup(new maplibregl.Popup({ maxWidth: '260px', offset: 30 }).setDOMContent(el)).addTo(map);
+      .setPopup(new maplibregl.Popup({ maxWidth: '260px', offset: 30, className: 'find-pin', anchor: 'top', focusAfterOpen: false }).setDOMContent(el)).addTo(map);
     marker.togglePopup();
+    var shut = marker.getPopup().getElement().querySelector('.maplibregl-popup-close-button');
+    if (shut) shut.focus({ preventScroll: true });      // not a link further down
     pin = marker;
   }
-  function go(p) {
+  function go(p, area) {
     var pick = window.BCM.pick;
     if (pick) { window.BCM.pick = null; showFind(false); pick(p.length === 4 ? { lng: p[2], lat: p[3] } : { lng: (p[2] + p[4]) / 2, lat: (p[3] + p[5]) / 2 }, p[0]); return; }      // js/plan.js
     showFind(false);
     var far = toRegion(p.length === 4 ? { lng: p[2], lat: p[3] } : { lng: (p[2] + p[4]) / 2, lat: (p[3] + p[5]) / 2 });
     if (p.length === 4) {
       map[far ? 'jumpTo' : 'flyTo']({ center: [p[2], p[3]], zoom: Math.max(map.getZoom(), 14) });
-      mark(new maplibregl.LngLat(p[2], p[3]), p[0], p[1]);
+      mark(new maplibregl.LngLat(p[2], p[3]), p[0], p[1], null, area);
     } else {
       map.fitBounds([[p[2], p[3]], [p[4], p[5]]], { padding: 70, maxZoom: 16, animate: !far });
-      mark(new maplibregl.LngLat((p[2] + p[4]) / 2, (p[3] + p[5]) / 2), p[0], p[1] + ' (the pin is near its middle)');
+      mark(new maplibregl.LngLat((p[2] + p[4]) / 2, (p[3] + p[5]) / 2), p[0], p[1] + ' (the pin is near its middle)', p.slice(2, 6), area);
     }
   }
   function goCoords(c) {
@@ -3185,6 +3205,7 @@
       return;
     }
     browseHead.hidden = true;
+    if (window.BCM.permits && !late) window.BCM.permits.load().then(function () { hikesLost = false; }, function () { hikesLost = true; if (!find.hidden && findBox.value.trim()) search(true); });      // the next letters ask again
     late = late === true && drawn.text === text;
     var c = readCoords(text), rows = [], skiLater = [], gps = c && inArea(c);
     if (gps) rows.push({ title: c.lat.toFixed(6) + ', ' + c.lng.toFixed(6), sub: 'GPS coordinates: go there', act: function () { goCoords(c); } });
@@ -3219,7 +3240,7 @@
     found.forEach(function (o) {              // which side of a border a name is on is not in the lists: then both states are given
       var area = o.a.name.split(/,| \(/)[0], codes = o.a.states || [];
       rows.push({ o: o, title: o.p[0] + (codes.length === 1 ? ', ' + (stateNames[codes[0]] || codes[0]) : ''),
-        sub: o.p[1] + (area === o.p[0] ? '' : ', ' + area + ' area') + (codes.length > 1 ? ' (' + codes.join(' or ') + ')' : ''), act: function () { go(o.p); } });
+        sub: o.p[1] + (area === o.p[0] ? '' : ', ' + area + ' area') + (codes.length > 1 ? ' (' + codes.join(' or ') + ')' : ''), act: function () { go(o.p, o.a.id); } });
     });
     skiLater.forEach(function (r) { rows.push(r); });
     flights.filter(function (a) { return !a.sure; }).forEach(function (a) { flight(a.airport); });
@@ -3253,6 +3274,7 @@
       : missed ? missed
       : rest ? 'Nothing by that name in the areas looked through so far. Try part of the name, or look farther out.'
       : 'Nothing by that name on this map. Try part of the name, or a road number.';
+    if (!loading && !c && hikesLost) findNote.textContent = findNote.textContent.replace(/\.$/, '') + '. The list of hikes with permits did not load.';
   }
   function showFind(on, listFirst) {
     if (on && spot) spot.remove();
@@ -3293,6 +3315,7 @@
   });
   findBox.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter' || e.isComposing || !findBox.value.trim()) return;
+    e.preventDefault();                       // the same press must not go on to the button of the popup it opens
     if (typingTimer) { clearTimeout(typingTimer); typingTimer = null; search(); }
     var first = findList.querySelector('button:not(.find-farther)');
     if (first) first.click();
@@ -3304,7 +3327,7 @@
   // ---- For js/tools.js (measure, GPX, presets) -------------------------------
   var limits = {};
   window.BCM = {
-    units: units,
+    units: units, bare: bare,
     ski: SKI.map(function (s) {
       var p = SHEETS.filter(function (x) { return x.set === 'ski-v1' && x.name.indexOf(s.name) === 0; })[0];
       return { id: s.id, name: s.name, at: s.at, box: s.box, snotel: s.snotel, zone: s.zone, station: s.station, report: s.report, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };
