@@ -41,6 +41,17 @@ DESTINATIONS = {
     "Golden Bar", "Franconia Ridge", "Mount Washington", "Half Dome", "Clouds Rest",
     "Observation Point", "Mount Whitney", "John Muir Trail", "Pacific Crest Trail", "Tahoe Rim Trail",
 }
+# A name can also belong to a street, lake or other mountain elsewhere.
+# Prefer these documented destinations for visitors searching from far away.
+PREFERRED = {
+    "animas": {"Alpine Loop", "Engineer Pass", "Imogene Pass", "Ophir Pass"},
+    "zion": {"The Narrows", "Observation Point", "Angels Landing", "West Rim Trail"},
+    "whitemountains": {"Mount Washington", "Franconia Ridge", "Franconia Ridge Trail"},
+    "panguitch": {"Queens Garden", "Queens Garden Trail"},
+    "tahoe": {"Rubicon Trail", "Tahoe Rim Trail"},
+    "yosemite": {"John Muir Trail", "Half Dome", "Clouds Rest", "Mist Trail"},
+    "moab": {"White Rim Road", "Hidden Valley", "Slickrock", "Elephant Hill"},
+}
 TRAILS = {"Hiking trail", "Motor trail", "Snowmobile trail", "Road or trail", "Route of several trails"}
 ROUTES = TRAILS | {"Road or street", "Motor route", "Forest road", "BLM route"}
 PRIVATE = re.compile(r"\b(?:private|driveway|house|home|residence|ranch[ -]+road)\b", re.I)
@@ -79,7 +90,7 @@ def long_trails(folder):
                     lengths[key] += distance
                     if distance > longest.get(key, (0,))[0]:
                         longest[key] = (distance, line[len(line) // 2])
-    return {key: longest[key][1] for key, total in lengths.items() if total > 5 * 1609.344}
+    return {key: (longest[key][1], round(total / 1609.344)) for key, total in lengths.items() if total > 5 * 1609.344}
 
 
 def main():
@@ -109,19 +120,24 @@ def main():
             continue
         measured = long_trails(Path(path).parent)
         rows, towns[a], featured = [], [], {}
+        preferred = {plain(name) for name in PREFERRED.get(a, ())}
         with open(path) as f:
             for name, kind, *at in json.load(f):
                 if kind == "Town or place" and [name, kind, *at] not in towns[a]:
                     towns[a].append([name, kind, *at])      # not rounded: the same spot as in the area's own list
                 key = plain(name)
-                if (key in famous or kind in TRAILS and key in measured) and not PRIVATE.search(name) and not roads.home(name):
-                    point = measured.get(key) if kind in TRAILS else None
+                if (key in famous or key in preferred or kind in TRAILS and key in measured) and not PRIVATE.search(name) and not roads.home(name):
+                    point, miles = measured.get(key, (None, 0)) if kind in TRAILS else (None, 0)
                     if not point:
                         point = at if len(at) == 2 else [(at[0] + at[2]) / 2, (at[1] + at[3]) / 2]
                     # One point per trail, even when the places file has many fragments.
-                    priority = 2 if kind in TRAILS else 1 if kind in ROUTES else 0
+                    priority = 3 if kind in TRAILS else 2 if kind in ROUTES else 1 if kind in ("Gap", "Summit", "Ridge") else 0
+                    weight = 100 if key in preferred else min(miles, 99)
                     if key not in featured or priority > featured[key][0]:
-                        featured[key] = (priority, [name, kind, *[round(v, 4) for v in point]])
+                        row = [name, kind, *[round(v, 4) for v in point]]
+                        if weight:
+                            row.append(weight)
+                        featured[key] = (priority, row)
                 if kind not in KINDS:
                     continue
                 if kind not in ("Wilderness", "Lake", "Reservoir", "Park") and len(at) == 4:

@@ -2321,7 +2321,7 @@
   // stop, 3: the rest is on its way, 4: all here (or did not come). eager: the rest is very slow, so show what is here meanwhile.
   var step = 0, restTimer = 0, eager = false, farOut = false;
   function busy() { return waiting > 0 || step > 0 && step < 4; }
-  var quickRequest;
+  var quickRequest, destinationWeight = new WeakMap();
   function quickNames() {
     if (quickRequest) return quickRequest;
     function read(name) {
@@ -2334,7 +2334,13 @@
       towns = data[0];
       highlights = data[1];
       Object.keys(towns).forEach(function (id) { bareNames(towns[id]); });
-      Object.keys(highlights).forEach(function (id) { bareNames(highlights[id]); });
+      Object.keys(highlights).forEach(function (id) {
+        var rows = highlights[id];
+        rows.forEach(function (row) {
+          if (row.length === 5) destinationWeight.set(row, row.pop());
+        });
+        bareNames(rows);
+      });
     });
     return quickRequest;
   }
@@ -2520,7 +2526,8 @@
     return index;
   }
   function byMatch(a, b) {
-    return a.s - b.s || a.p[0].length - b.p[0].length || b.route - a.route || b.town - a.town || a.d - b.d;
+    return a.s - b.s || b.near - a.near || b.weight - a.weight || a.p[0].length - b.p[0].length ||
+      b.route - a.route || b.town - a.town || a.d - b.d;
   }
   function matches(text, states) {
     var words = bare(text).split(' ').filter(Boolean), out = [], q = words.join(' '), run = q.replace(/ /g, ''), c = map.getCenter(), k = Math.cos(c.lat * Math.PI / 180);
@@ -2544,13 +2551,15 @@
           // Common trail names often omit the final word. Keep exact towns first for town lookups.
           if (name === q + ' trail' && /trail/i.test(p[1])) score = 0;
           if (name === q && / pass$/.test(q) && p[1] === 'Gap') rank = 0;
-          var value = score * 10 + rank;
-          if (out.length === 40 && (value > out[39].s || value === out[39].s && p[0].length > out[39].p[0].length)) continue;
+          var weight = destinationWeight.get(p) || 0;
+          var value = score * 10 + (weight === 100 ? 0 : rank);
+          if (out.length === 40 && value > out[39].s) continue;
+          var distance = Math.hypot((p[2] - c.lng) * k, p[3] - c.lat);
           keepBest(out, {
             p: p, a: a, s: value,
             route: types[i].route,
             town: p[1] === 'Town or place' && a.name.split(/,| and | \(/)[0].toLowerCase() === p[0].toLowerCase() ? 1 : 0,
-            d: Math.hypot((p[2] - c.lng) * k, p[3] - c.lat)
+            d: distance, near: distance < 0.25 ? 1 : 0, weight: weight
           }, 40, byMatch);
         }
       }
