@@ -14,7 +14,7 @@
   }
 
   var TOWN = [-118.4175, 44.8097];            // town of Granite (USGS place name point)
-  var AREA = [[-125.2, 36.9], [-101.2, 49.25]]; // every area in layers/areas.json, and a little beyond
+  var AREA = [[-125.2, 36.9], [-70.8, 49.25]]; // every area in layers/areas.json, and a little beyond
 
   var TOPO = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}';
   // Oregon 2024, 1 ft. Asked for in small pieces: big requests come back partly black.
@@ -28,6 +28,7 @@
   var IDAHO = [-117.25, 36.95, -101.2, 49.01];      // and Nevada, Montana, Utah, Wyoming (2024, 2 ft), Colorado (2023, 1 ft) and South Dakota (2025, 1 ft) beside it
   var NEVADA = [-124.6, 32.4, -117.25, 42.0];       // Nevada and California west of that box, south of the Oregon line (2024, 2 ft)
   var WASHINGTON = [-124.9, 45.5, -117.25, 49.01];  // 2023, 2 ft; Oregon's own photo lies over it south of the state line
+  var NEWENGLAND = [-73.45, 42.69, -70.8, 45.65];   // New Hampshire and Vermont (2025, 1 to 2 ft)
   var OREGON = [-124.8, 41.9, -116.35, 46.35];      // the state's photo stops there: nothing is asked of its server elsewhere
   var naipNumber = '', NAIPS = 'naip://{z}/{x}/{y}/{bbox-epsg-3857}', SHARP = 'https://planetarycomputer.microsoft.com/api/data/v1/mosaic/';
   // Ada County's 2025 photo, 3 inches a pixel, from the Ada County Highway District: only when zoomed far in. See-through outside the county.
@@ -144,7 +145,7 @@
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
     { id: 'trails', label: 'Trails', on: true, samples: [S('trailWilderness'), S('trailMotor'), S('trailOther')] },
     { id: 'land', label: 'Public land', on: true,
-      note: 'Who manages the land, from BLM records, in California the USGS Protected Areas Database, in Montana the State Library, in South Dakota also the state’s Game, Fish and Parks, in Utah the Trust Lands Administration, in Washington the Department of Natural Resources. Boundaries are approximate. No shading means private or not recorded: tap to check. Tribal land: you may need the tribe’s permission to be there. In South Dakota it is the whole outline of a reservation, private lots included. In Colorado most state trust land is closed to the public. Tapped military land: access is limited, stay out unless the installation says it is open.',
+      note: 'Who manages the land, from BLM records, in California the USGS Protected Areas Database, in Montana the State Library, in New Hampshire Fish and Game’s public lands list, in South Dakota also the state’s Game, Fish and Parks, in Vermont the state’s protected lands list, in Utah the Trust Lands Administration, in Washington the Department of Natural Resources. Boundaries are approximate. No shading means private or not recorded: tap to check. Tribal land: you may need the tribe’s permission to be there. In South Dakota it is the whole outline of a reservation, private lots included. In Colorado most state trust land is closed to the public. Tapped military land: access is limited, stay out unless the installation says it is open.',
       samples: [S('landForest'), S('landBLM'), S('landState'), S('landTribal'), S('landOther')] },
     { id: 'wilderness', label: 'Wilderness', on: true, samples: [S('wilderness')] },
     { id: 'water', label: 'Rivers, creeks and lakes', on: true, samples: [S('creek'), S('lake')] },
@@ -155,14 +156,14 @@
       note: 'Only the ski areas that have a 3D map here. Unofficial. Runs and lifts open and close daily: follow ski patrol, ropes and signs. Tap the ski area to open its 3D map.',
       samples: [S('skiArea'), S('skiEasy'), S('skiMore'), S('skiMost'), S('skiExpert'), S('skiLift')] },
     { id: 'lots', label: 'Property lines', on: true,
-      note: 'Approximate, not a survey. Shown when zoomed in. In California, Colorado, Idaho, Montana, Utah and Washington: only parcels of about 10 acres or more, in California only Mono and Nevada counties, and in Idaho only Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington counties. None for the rest of California and Idaho, for the states of Nevada, South Dakota and Wyoming, or for these Colorado counties: Alamosa, Chaffee, Conejos, Costilla, Delta, Fremont, Jackson, Las Animas, Mineral and Montrose: there a tap tells who manages the land in general, not where the boundary is.',
+      note: 'Approximate, not a survey. Shown when zoomed in. In California, Colorado, Idaho, Montana, Utah, Vermont and Washington: only parcels of about 10 acres or more, in California only Mono and Nevada counties, and in Idaho only Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington counties. None for the rest of California and Idaho, for the states of Nevada, New Hampshire, South Dakota and Wyoming, or for these Colorado counties: Alamosa, Chaffee, Conejos, Costilla, Delta, Fremont, Jackson, Las Animas, Mineral and Montrose: there a tap tells who manages the land in general, not where the boundary is.',
       samples: [S('lotPrivate'), S('lotPublic')] },
     { id: 'buildings', label: 'Buildings in 3D', on: true,
       note: 'Granite only so far, and only in the 3D and standing views. Shapes and heights are approximate, measured from the air in 2020. Buildings are private property: do not go in without permission.',
       samples: [S('building')] },
     // Reference layers: off until switched on, so the map stays uncluttered.
     { id: 'hunting', label: 'Hunting units and access areas', on: false,
-      note: 'For reference only: the state regulations decide (California Department of Fish and Wildlife, Colorado Parks and Wildlife, Oregon Department of Fish and Wildlife, Idaho Fish and Game, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, South Dakota Game, Fish and Parks, Utah Division of Wildlife Resources, Washington Department of Fish and Wildlife, Wyoming Game and Fish Department). In Montana (deer and elk districts) and Nevada only the units are shown. In Colorado the units are the big game units, and the access areas are state wildlife areas and the state trust lands open to hunters part of the year. In California, Utah and Wyoming the units are for deer, and California’s lines are only approximate; Wyoming’s lines and access areas hide when you zoom in, because they are only good for a wide view. In South Dakota only the state’s game production areas are shown, no units. Tap inside an area for its name.',
+      note: 'For reference only: the state regulations decide (California Department of Fish and Wildlife, Colorado Parks and Wildlife, Oregon Department of Fish and Wildlife, Idaho Fish and Game, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, New Hampshire Fish and Game Department, South Dakota Game, Fish and Parks, Vermont Fish and Wildlife Department, Utah Division of Wildlife Resources, Washington Department of Fish and Wildlife, Wyoming Game and Fish Department). In Montana (deer and elk districts) and Nevada only the units are shown. In Colorado the units are the big game units, and the access areas are state wildlife areas and the state trust lands open to hunters part of the year. In California, Utah and Wyoming the units are for deer, and California’s lines are only approximate; Wyoming’s lines and access areas hide when you zoom in, because they are only good for a wide view. In South Dakota only the state’s game production areas are shown, no units. Tap inside an area for its name.',
       samples: [S('huntUnit'), S('huntTravel'), S('huntAccess')] },
     { id: 'burns', label: 'Past wildfires', on: false,
       note: 'Tap a burn for its name and year. Burned forest has dead trees that fall: take care in wind.',
@@ -183,7 +184,7 @@
       note: 'Rain and snow falling now, from the National Weather Service; needs signal. Mountains block radar beams, and light snow often does not show: no color does not mean it is dry. The pictures run several minutes late.',
       samples: [S('radar1'), S('radar2'), S('radar3'), S('radar4')] },
     { id: 'cell', label: 'Cell coverage', on: false,
-      note: 'What the carriers report to the FCC for 4G data (June 2026), in blocks of about half a mile that are almost all covered. It is not measured: canyons, trees and your phone can leave you with nothing where the map has color. No data yet for California, Colorado, South Dakota, Utah, Washington and Wyoming: no color there means not known. Do not count on it for help.',
+      note: 'What the carriers report to the FCC for 4G data (June 2026), in blocks of about half a mile that are almost all covered. It is not measured: canyons, trees and your phone can leave you with nothing where the map has color. No data yet for California, Colorado, New Hampshire, South Dakota, Utah, Vermont, Washington and Wyoming: no color there means not known. Do not count on it for help.',
       pick: { key: 'cell-who', label: 'Carrier', of: [['any', 'Any'], ['v', 'Verizon'], ['a', 'AT&T'], ['t', 'T-Mobile']], run: function () { cellShow(); } },
       samples: [S('cell2'), S('cell1')] },
     { id: 'gates', label: 'Gates and cattle guards', on: false,
@@ -196,7 +197,7 @@
       note: 'The survey grid used in land descriptions. Shown when zoomed in; tap a spot and open “Location details” for its section.',
       samples: [S('section')] },
     { id: 'snow', label: 'Snowmobile trails', on: false,
-      note: 'Forest Service snow trails. In South Dakota most of the state’s snowmobile trails are missing. Grooming, snow depth and closures are not shown.',
+      note: 'Forest Service snow trails. In South Dakota most of the state’s snowmobile trails are missing. In Vermont only the parts of the VAST trails on public land are here: they need a VAST pass, open when VAST says so between December 16 and April 15, and are not public trails the rest of the year. New Hampshire’s club trails cross private land and are for the snow season only. Grooming, snow depth and closures are not shown.',
       samples: [S('trailSnow')] }
   ];
 
@@ -246,6 +247,8 @@
           attribution: 'California, Idaho, Montana, Nevada, Utah, Wyoming, Colorado and South Dakota imagery: USDA NAIP' },
         naip3: { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: WASHINGTON,
           attribution: 'Washington imagery: USDA NAIP' },
+        naip4: { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: NEWENGLAND,
+          attribution: 'New Hampshire and Vermont imagery: USDA NAIP' },
         ada: { type: 'raster', tiles: ['again://' + ADA], tileSize: 512, minzoom: 17, maxzoom: 20, bounds: [-116.52, 42.99, -115.97, 43.82],
           attribution: 'Ada County 2025, ACHD' },
         sat: {
@@ -260,6 +263,7 @@
         { id: 'naip', type: 'raster', source: 'naip', minzoom: 12, layout: { visibility: 'none' } },          // shown by askNaip()
         { id: 'naip2', type: 'raster', source: 'naip2', minzoom: 12, layout: { visibility: 'none' } },
         { id: 'naip3', type: 'raster', source: 'naip3', minzoom: 12, layout: { visibility: 'none' } },
+        { id: 'naip4', type: 'raster', source: 'naip4', minzoom: 12, layout: { visibility: 'none' } },
         { id: 'ada', type: 'raster', source: 'ada', minzoom: 17, layout: { visibility: base === 'sat' ? 'visible' : 'none' } },
         { id: 'sat', type: 'raster', source: 'sat', layout: { visibility: base === 'sat' ? 'visible' : 'none' } }
       ]
@@ -962,7 +966,7 @@
   function applyBase() {
     if (base === 'sat') checkImagery();
     map.setLayoutProperty('topo', 'visibility', base === 'topo' ? 'visible' : 'none');
-    ['satquick', 'naip', 'naip2', 'naip3', 'ada', 'sat'].forEach(function (id) {
+    ['satquick', 'naip', 'naip2', 'naip3', 'naip4', 'ada', 'sat'].forEach(function (id) {
       map.setLayoutProperty(id, 'visibility', base === 'sat' && (!/^naip/.test(id) || /sharp|backup/.test(naipState)) ? 'visible' : 'none');
     });
     askNaip();
@@ -1000,12 +1004,12 @@
   function naipInView() {
     if (base !== 'sat' || map.getZoom() < 12) return false;
     var b = map.getBounds();
-    return [IDAHO, NEVADA, WASHINGTON].some(function (r) { return b.getEast() > r[0] && b.getWest() < r[2] && b.getNorth() > r[1] && b.getSouth() < r[3]; });
+    return [IDAHO, NEVADA, WASHINGTON, NEWENGLAND].some(function (r) { return b.getEast() > r[0] && b.getWest() < r[2] && b.getNorth() > r[1] && b.getSouth() < r[3]; });
   }
   function showNaip(state, number) {
     var again = !!naipNumber || naipState === 'backup';
     naipState = state; naipNumber = number; naipErrors = 0;
-    if (again) ['naip', 'naip2', 'naip3'].forEach(function (id) { map.getSource(id).setTiles([NAIPS]); });       // pieces asked for before are asked for again
+    if (again) ['naip', 'naip2', 'naip3', 'naip4'].forEach(function (id) { map.getSource(id).setTiles([NAIPS]); });       // pieces asked for before are asked for again
     applyBase();
   }
   function askNaip() {
@@ -1100,7 +1104,17 @@
       showToast('No location yet. Check that location is switched on for your browser, then try again.', true);
     }, 30000);
   });
-  geo.on('geolocate', function () {
+  // The map's limits now hold wide country with no layers yet (between the Black Hills and Vermont): say so once, or it looks broken.
+  var saidBare = false;
+  function sayBare(c, tries) {
+    if (saidBare || EMBED || !c) return;
+    if (!AREAS || !AREAS.length) { if (tries) setTimeout(function () { sayBare(c, tries - 1); }, 1000); return; }
+    if (AREAS.some(function (a) { return c.longitude >= a.box[0] && c.longitude <= a.box[2] && c.latitude >= a.box[1] && c.latitude <= a.box[3]; })) return;
+    saidBare = true;
+    showToast('Only the base map here so far: no trails, land or motor routes yet. Tap the place name at the top to pick a place that has them.');
+  }
+  geo.on('geolocate', function (e) {
+    if (!hasFix) sayBare(e && e.coords, 10);
     clearTimeout(locateTimer);
     hasFix = true;
     opening = false;
@@ -1148,6 +1162,23 @@
     p.appendChild(document.createTextNode(String(v)));
     parent.appendChild(p);
   }
+  // Riding parks that sell a permit and publish their own maps, which we never copy. The files only say which park ("park": "hatfield", written
+  // by the state's tool): the words and the addresses stand here, so nothing in a data file can become a link. A new park needs a line here.
+  var PARKS = {
+    hatfield: { say: 'Hatfield-McCoy trails. This map is partial, and lines may have moved since they were recorded. Every rider needs a permit.',
+      links: [['Current Hatfield-McCoy maps', 'https://trailsheaven.com/trail-maps/'], ['How to get a permit', 'https://trailsheaven.com/how-to-get-a-permit/']] },
+    windrock: { say: 'Windrock Park: private land, pay to ride. This map is partial. Every rider needs a permit.',
+      links: [['Windrock Park: current map', 'https://windrockpark.com/'], ['Windrock permits', 'https://windrockpark.com/permits/']] }
+  };
+  function parkSays(parent, id) {
+    if (!Object.prototype.hasOwnProperty.call(PARKS, id || '')) return;
+    row(parent, 'Permit needed', PARKS[id].say);
+    PARKS[id].links.forEach(function (l) {
+      var a = document.createElement('a');
+      a.href = l[1]; a.textContent = l[0]; a.rel = 'noopener noreferrer'; a.target = '_blank'; a.className = 'site-link';
+      parent.appendChild(a);
+    });
+  }
   var NO = 'not allowed', WIDTH50 = ['7', '8', '16', '17'];       // the MVUM's route types for vehicles 50 inches wide or less
   function dates(d) { return d === '01/01-12/31' ? 'all year' : d ? d.replace(/-/g, ' to ').replace(/,/g, ' and ') : NO; }
   function machine(parent, icon, k, v) {     // a line with the machine's picture, the same one as in "What are you driving?"
@@ -1187,12 +1218,14 @@
         machine(el, 'moto', 'Motorcycles', 'listed');
       }
       row(el, 'Limit', p.note);
+      parkSays(el, p.park);
       if (p.by) row(el, 'Source', p.by + '. For information only: it does not prove the trail is open.');
       if (p.motor) row(el, 'Note', 'Ask the ' + (p.by ? 'land manager' : 'BLM office') + ' for current rules, seasons and vehicle width.');
     } else if (s === 'roads_added') {
       h.textContent = p.name || (p.id ? 'Road ' + p.id : 'Road');
       row(el, 'Status', ROAD_KIND[p.kind] || ROAD_KIND.other);
       row(el, 'Limit', p.note);
+      parkSays(el, p.park);
     } else if (s === 'tax_lots') {
       h.textContent = 'Private property';
       row(el, 'Note', 'Lines are approximate, not a survey.');
@@ -1214,6 +1247,7 @@
       row(el, 'Fee', p.fee);
       row(el, 'Toilets', p.toilets);
       row(el, 'Water', p.water);
+      parkSays(el, p.park);
       [['url', /^https:\/\/www\.blm\.gov\//.test(p.url || '') ? 'BLM page' : 'Forest Service page'], ['reserve', 'Reserve at recreation.gov']].forEach(function (d) {
         if (!p[d[0]] || !/^https:\/\/www\.(fs\.usda|recreation|blm)\.gov\//.test(p[d[0]])) return;
         var a = document.createElement('a');
@@ -1231,7 +1265,7 @@
       h.textContent = p.name || 'Hunting area';
       row(el, 'What', /motorized hunting rule/.test(p.name) ? 'In these dates big game hunters may use motor vehicles only on open, established roads fit for full-sized cars. There are exceptions. It is not a road closure.' : LEGEND[p.kind === 'travel' ? 'huntTravel' : 'huntAccess'].label);
       row(el, 'Area number', p.num);
-      row(el, 'Note', 'For reference only. Dates and rules are in the state regulations: California Department of Fish and Wildlife, Colorado Parks and Wildlife, Oregon Department of Fish and Wildlife, Idaho Fish and Game, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, South Dakota Game, Fish and Parks, Utah Division of Wildlife Resources, Washington Department of Fish and Wildlife, or Wyoming Game and Fish Department.');
+      row(el, 'Note', 'For reference only. Dates and rules are in the state regulations: California Department of Fish and Wildlife, Colorado Parks and Wildlife, Oregon Department of Fish and Wildlife, Idaho Fish and Game, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, New Hampshire Fish and Game Department, South Dakota Game, Fish and Parks, Vermont Fish and Wildlife Department, Utah Division of Wildlife Resources, Washington Department of Fish and Wildlife, or Wyoming Game and Fish Department.');
     } else if (s === 'gates') {
       h.textContent = p.name || p.kind;
       row(el, 'What', p.name ? p.kind : '');
@@ -1272,7 +1306,7 @@
       if (p.kind === 'Tribal land') row(el, 'Access', 'The tribe’s rules apply here, and a state license may not be enough. Get the tribe’s permission before you enter, camp, hunt, fish or ride: ask the tribal office.');
       if (/State Trust Land$/.test(p.name || '')) row(el, 'Access', 'Closed to the public unless Colorado Parks and Wildlife leases it for hunting and fishing. Those pieces are usually open Sept 1 to the end of February, with a license: turn on the hunting layer to see them, and obey the signs.');
       var source = document.createElement('p');
-      source.textContent = 'BLM records or, in California, the USGS Protected Areas Database, in Montana, the State Library, in South Dakota also Game, Fish and Parks, in Utah, the Trust Lands Administration and, in Washington, the Department of Natural Resources · Boundaries are approximate';
+      source.textContent = 'BLM records or, in California, the USGS Protected Areas Database, in Montana, the State Library, in New Hampshire Fish and Game’s public lands list, in South Dakota also Game, Fish and Parks, in Vermont the state’s protected lands list, in Utah, the Trust Lands Administration and, in Washington, the Department of Natural Resources · Boundaries are approximate';
       el.appendChild(source);
     } else if (s === 'none') {
       h.textContent = 'Public land';
@@ -2029,7 +2063,7 @@
   function skiWords(s) { return window.BCM.skiDrawn(s) ? 'Ski runs, lifts and 3D map' : 'Its own 3D map, with runs and lifts'; }
   function skiEntry(s) { entry(s.name + ' ski area', skiWords(s), function () { goSki(s); }); }
   // The manifest puts the primary state first for areas crossing a border.
-  var stateNames = { CA: 'California', CO: 'Colorado', ID: 'Idaho', MT: 'Montana', NV: 'Nevada', OR: 'Oregon', SD: 'South Dakota', UT: 'Utah', WA: 'Washington', WY: 'Wyoming' };
+  var stateNames = { CA: 'California', CO: 'Colorado', ID: 'Idaho', MT: 'Montana', NV: 'Nevada', OR: 'Oregon', SD: 'South Dakota', MA: 'Massachusetts', ME: 'Maine', NH: 'New Hampshire', NY: 'New York', VT: 'Vermont', UT: 'Utah', WA: 'Washington', WY: 'Wyoming' };
   var browseHead = $('browse-head'), browseBack = $('browse-back'), jumps = $('browse-jumps');
   function browse(group) {
     var lists = {}, names = Object.assign({}, stateNames, { other: 'Other areas', ski: 'Ski areas' });

@@ -8,6 +8,7 @@ and gates and cattle guards (-> gates.geojson). Springs come from USGS: fetch_sp
 OpenStreetMap is made by volunteers: every popup says so, and a missing gate does not mean an open road."""
 import json
 import os
+import re
 import time
 import urllib.parse
 import urllib.request
@@ -75,6 +76,8 @@ def main():
             t = el.get("tags", {})
             if t.get("access") in ("private", "no") or t.get("disused") == "yes" or t.get("abandoned") == "yes":
                 continue
+            if icon == "siteMedical" and re.search(r"\bcabins?\b|health lodge|\bcamp\b.*infirmary", t.get("name") or "", re.I):
+                continue                                  # the sick room of a children's camp, not a clinic
             if icon == "siteLookout" and "ookout" not in (t.get("name") or ""):
                 continue                                  # only towers named as lookouts: other towers are radio masts
             p = spot(el)
@@ -99,7 +102,7 @@ def main():
         gates.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": spot(el)},
                       "properties": {"kind": kind, **({"name": t["name"]} if t.get("name") else {}),
                                      **({"state": ". ".join(x for x in (access, locked) if x)} if access or locked else {})}})
-    if areas.IDAHO or areas.MONTANA or areas.WASHINGTON or areas.UTAH or areas.WYOMING or areas.CALIFORNIA or areas.COLORADO or areas.SOUTH_DAKOTA:         # city gates, like city driveways, are left to the base map
+    if areas.IDAHO or areas.MONTANA or areas.WASHINGTON or areas.UTAH or areas.WYOMING or areas.CALIFORNIA or areas.COLORADO or areas.SOUTH_DAKOTA or areas.NEW_HAMPSHIRE or areas.VERMONT:         # city gates, like city driveways, are left to the base map
         gates = [g for g in gates if not areas.in_metro(g["geometry"]["coordinates"])]
     save("gates", gates)
 

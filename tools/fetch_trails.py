@@ -7,6 +7,7 @@ For Granite, whose trails were gathered earlier straight from the Forest Service
     AREA=eaglecap python3 tools/fetch_trails.py
 """
 import json
+import re
 import os
 import urllib.parse
 
@@ -41,9 +42,9 @@ def main():
     # Granite's wilderness and its Forest Service trails were gathered earlier and stay as they are:
     # for Granite this tool only adds trails that file lacks.
     found = roads.load("wilderness") if granite else fetch_roads.arcgis(WILD, 2.0)
-    if areas.IDAHO or areas.NEVADA or areas.MONTANA or areas.WASHINGTON or areas.UTAH or areas.WYOMING or areas.CALIFORNIA or areas.COLORADO or areas.SOUTH_DAKOTA:
+    if areas.IDAHO or areas.NEVADA or areas.MONTANA or areas.WASHINGTON or areas.UTAH or areas.WYOMING or areas.CALIFORNIA or areas.COLORADO or areas.SOUTH_DAKOTA or areas.NEW_HAMPSHIRE or areas.VERMONT:
         found = found + fetch_roads.arcgis(BLM_WILD, 2.0)
-    if areas.WASHINGTON or areas.CALIFORNIA or areas.SOUTH_DAKOTA:
+    if areas.WASHINGTON or areas.CALIFORNIA or areas.SOUTH_DAKOTA or areas.NEW_HAMPSHIRE or areas.VERMONT:
         import washington
         found = found + washington.wilderness()       # the national parks' own
     if areas.CALIFORNIA:
@@ -70,6 +71,11 @@ def main():
     out = roads.load("trails") if granite else []
     cell, motor_cell, note_cell, by_cell, count = {}, {}, {}, {}, {}
 
+    winter = None
+    if areas.NEW_HAMPSHIRE or areas.VERMONT:            # snowmobile routes over private land, open with snow only: fetch_extra.py has them, a hiker must not be sent there
+        import vermont
+        winter = re.compile(vermont.SNOW_ONLY.pattern + "|snowmobile", re.I)
+
     def cells(line):
         return [(round(x * 2000), round(y * 2800)) for x, y in line]          # about 40 m squares
 
@@ -78,6 +84,9 @@ def main():
 
     def add(lines, name, source, motor=False, **more):
         """Adds the lines no earlier source already has. A source is marked only when it is finished."""
+        if winter and source in ("USGS", "OpenStreetMap") and winter.search(name or ""):
+            count["snow season routes left out"] = count.get("snow season routes left out", 0) + 1
+            return
         for line in lines:
             line = [[round(c[0], 6), round(c[1], 6)] for c in line]
             if motor:
@@ -145,6 +154,12 @@ def main():
     if areas.SOUTH_DAKOTA:
         import south_dakota
         south_dakota.trails(add, parts, done)
+    if areas.NEW_HAMPSHIRE:
+        import new_hampshire
+        new_hampshire.trails(add, parts, done)
+    if areas.VERMONT:
+        import vermont
+        vermont.trails(add, parts, done)
     if areas.WASHINGTON:            # the state's trail records; by: a tap then names the state, not BLM
         for p, g in washington.trails():
             if p["name"] or not areas.in_metro(g["coordinates"][0][0]):
@@ -163,7 +178,8 @@ def main():
         if not f["properties"].get("motor") and share(f["geometry"]["coordinates"], motor_cell) > 0.6:
             f["properties"]["motor"] = True
             if share(f["geometry"]["coordinates"], by_cell) > 0.6:
-                f["properties"]["by"] = by_cell[next(iter(by_cell))]          # one source so far
+                who = [by_cell[a + i, b + j] for a, b in cells(f["geometry"]["coordinates"]) for i in (-1, 0, 1) for j in (-1, 0, 1) if (a + i, b + j) in by_cell]
+                f["properties"]["by"] = max(set(who), key=who.count)          # New Hampshire's and Vermont's lists meet in some squares
             uses = [motor_cell[k] for k in cells(f["geometry"]["coordinates"]) if isinstance(motor_cell.get(k), str)]
             if uses:                                    # BLM Idaho's kind of motor trail comes along with it
                 f["properties"]["use"] = max(set(uses), key=uses.count)

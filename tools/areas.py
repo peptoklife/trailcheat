@@ -452,6 +452,21 @@ AREAS = {     # west, south, east, north
     "wallsd": {"name": "Wall, New Underwood and Railroad Buttes", "box": (-103.00, 43.905, -102.20, 44.485), "states": ("SD",)},
     "sagecreek": {"name": "Scenic, Sage Creek and the west Badlands", "box": (-103.00, 43.325, -102.20, 43.905), "states": ("SD",)},
     "interiorsd": {"name": "Interior, Kadoka and the east Badlands", "box": (-102.20, 43.325, -101.40, 43.905), "states": ("SD",)},
+    # New Hampshire and Vermont, same grid (new_hampshire.py, vermont.py). Five squares hold land of both. Maine, New York and Massachusetts have no
+    # sources of their own here yet: their corners show only the national layers and OpenStreetMap.
+    "whitemountains": {"name": "White Mountains: Bretton Woods, Loon, Cannon and Attitash", "box": (-71.80, 43.905, -71.00, 44.485), "states": ("NH", "VT", "ME",)},
+    "winnipesaukee": {"name": "Winnipesaukee, Gunstock and Ossipee", "box": (-71.80, 43.325, -71.00, 43.905), "states": ("NH",)},
+    "cardigan": {"name": "Sunapee, Cardigan, Hanover, Woodstock and Ascutney", "box": (-72.60, 43.325, -71.80, 43.905), "states": ("NH", "VT",)},
+    "berlinnh": {"name": "Berlin, Jericho, Umbagog and the Nulhegan Basin", "box": (-71.80, 44.485, -71.00, 45.065), "states": ("NH", "VT", "ME",)},
+    "pittsburgnh": {"name": "Pittsburg and the Connecticut Lakes", "box": (-71.80, 45.065, -71.00, 45.645), "states": ("NH", "ME",)},
+    "hopkintoneverett": {"name": "Hopkinton-Everett, Bear Brook and Pawtuckaway", "box": (-71.80, 42.745, -71.00, 43.325), "states": ("NH", "MA",)},
+    "monadnock": {"name": "Monadnock, Pisgah, Brattleboro and Bellows Falls", "box": (-72.60, 42.745, -71.80, 43.325), "states": ("NH", "VT",)},
+    "killington": {"name": "Killington, Rutland, Okemo and the Coolidge Range", "box": (-73.40, 43.325, -72.60, 43.905), "states": ("VT", "NY",)},
+    "stratton": {"name": "Stratton, Mount Snow and the southern Green Mountains", "box": (-73.40, 42.745, -72.60, 43.325), "states": ("VT", "NY",)},
+    "sugarbush": {"name": "Sugarbush, Mad River Glen, Camel's Hump and Middlebury", "box": (-73.40, 43.905, -72.60, 44.485), "states": ("VT", "NY",)},
+    "stowe": {"name": "Stowe, Smugglers' Notch, Mount Mansfield and Burlington", "box": (-73.40, 44.485, -72.60, 45.065), "states": ("VT", "NY",)},
+    "jaypeak": {"name": "Jay Peak, Burke, Newport and Willoughby", "box": (-72.60, 44.485, -71.80, 45.065), "states": ("VT",)},
+    "grotonvt": {"name": "Groton State Forest, Barre and the upper Connecticut River", "box": (-72.60, 43.905, -71.80, 44.485), "states": ("VT", "NH",)},
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
 # (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.
@@ -468,6 +483,8 @@ UTAH, WYOMING = "UT" in STATES, "WY" in STATES      # utah.py, wyoming.py, and b
 CALIFORNIA = "CA" in STATES       # california.py, and blm_public.py
 COLORADO = "CO" in STATES        # colorado.py, and blm_public.py
 SOUTH_DAKOTA = "SD" in STATES     # south_dakota.py
+NEW_HAMPSHIRE = "NH" in STATES    # new_hampshire.py
+VERMONT = "VT" in STATES          # vermont.py
 GRIDDED = "states" in AREAS[AREA]        # every area but the first three: town streets and sidewalks are left to the base map there
 WASHINGTON = "WA" in STATES       # its sources are in washington.py
 MISSOULA = (-114.12, 46.80, -113.92, 46.93)          # town streets are left to the base map here too
@@ -498,6 +515,11 @@ TOWNS += ((-103.337, 43.999, -103.111, 44.169), (-103.151, 44.093, -103.037, 44.
           (-100.401, 44.345, -100.269, 44.411), (-98.557, 45.43, -98.392, 45.501), (-97.172, 44.874, -97.042, 44.934),
           (-96.829, 44.253, -96.746, 44.334), (-97.149, 43.989, -97.08, 44.022), (-97.434, 42.866, -97.323, 42.929),
           (-96.529, 42.37, -96.302, 42.562))   # South Dakota: Rapid City; Box Elder; Summerset; Sturgis; Spearfish; Sioux Falls; Brandon; Harrisburg; Tea; Pierre; Aberdeen; Watertown; Brookings; Madison; Yankton; Sioux City
+TOWNS += ((-71.5, 42.89, -71.39, 43.04), (-71.53, 42.7, -71.44, 42.81), (-71.62, 43.18, -71.47, 43.27), (-70.79, 43.03, -70.74, 43.1),
+          (-70.91, 43.16, -70.85, 43.22), (-71.0, 43.28, -70.94, 43.32), (-72.3, 42.92, -72.26, 42.96), (-71.5, 43.51, -71.45, 43.58),
+          (-71.34, 42.86, -71.29, 42.91), (-71.25, 42.76, -71.19, 42.81), (-73.28, 44.41, -73.08, 44.54), (-73.01, 43.59, -72.95, 43.63),
+          (-72.61, 44.23, -72.53, 44.31), (-72.54, 44.18, -72.48, 44.22), (-73.1, 44.79, -73.07, 44.83), (-72.59, 42.83, -72.53, 42.9),
+          (-73.21, 42.85, -73.15, 42.89))   # New Hampshire: Manchester; Nashua; Concord; Portsmouth; Dover; Rochester; Keene; Laconia; Derry; Salem. Vermont: Burlington, South Burlington, Winooski and Essex Junction; Rutland; Montpelier; Barre; St. Albans; Brattleboro; Bennington
 
 
 def in_metro(p):
