@@ -96,7 +96,7 @@
   function box() {                                // closed: a small button stays, and nothing is left out of the map
     var gone = !!here && !!shut[here.id];
     bar.hidden = !here || gone;
-    back.hidden = !gone;
+    if (back) back.hidden = !gone;
     if (gone) back.textContent = here.name + ' ski map';
     else if (here) words();
   }
@@ -107,8 +107,10 @@
     B.layers.changed();
     (yes ? back : $('ski-close')).focus({ preventScroll: true });
   }
-  $('ski-close').addEventListener('click', function () { close(true); });
-  back.addEventListener('click', function () { close(false); });
+  if (back && $('ski-close')) {                   // while a new version goes live the page can still be the older one
+    $('ski-close').addEventListener('click', function () { close(true); });
+    back.addEventListener('click', function () { close(false); });
+  }
   bar.addEventListener('click', function (e) {
     var b = e.target.closest('[data-show]');
     if (!b) return;
