@@ -1186,7 +1186,7 @@
         machine(el, 'atv', 'ATVs', p.use === 'UTV trail' || p.use === 'ATV trail' ? 'listed' : 'not listed');
         machine(el, 'moto', 'Motorcycles', 'listed');
       }
-      row(el, 'Limit', p.note);
+      row(el, /no decision on record/.test(p.note || '') ? 'Riding' : 'Limit', p.note);
       if (p.by) row(el, 'Source', p.by + '. For information only: it does not prove the trail is open.');
       if (p.motor) row(el, 'Note', 'Ask the ' + (p.by ? 'land manager' : 'BLM office') + ' for current rules, seasons and vehicle width.');
     } else if (s === 'roads_added') {
@@ -1341,7 +1341,17 @@
     { id: 'whitefish-mountain', name: 'Whitefish Mountain', state: 'MT', acres: 3000, at: 'ski/whitefish-mountain/', box: [-114.36979, 48.47747, -114.31882, 48.51990], report: 'https://skiwhitefish.com/snowreport/' },
     { id: 'snowbasin', name: 'Snowbasin', state: 'UT', acres: 3000, at: 'ski/snowbasin/', box: [-111.88619, 41.18147, -111.83946, 41.22209], report: 'https://www.snowbasin.com/the-mountain/mountain-report/' },
     { id: 'schweitzer', name: 'Schweitzer', state: 'ID', acres: 2900, at: 'ski/schweitzer/', box: [-116.64652, 48.35685, -116.59519, 48.39915],
-      snotel: '738:ID:SNTL', zone: -8, station: 'Schweitzer Basin, 6,090 ft', report: 'https://www.schweitzer.com/mountain-info/mountain-report' }];
+      snotel: '738:ID:SNTL', zone: -8, station: 'Schweitzer Basin, 6,090 ft', report: 'https://www.schweitzer.com/mountain-info/mountain-report' },
+    { id: 'vail', name: 'Vail', state: 'CO', acres: 5317, at: 'ski/vail/', box: [-106.40169, 39.56307, -106.29979, 39.64287],
+      snotel: '842:CO:SNTL', zone: -8, station: 'Vail Mountain, 10,290 ft', report: 'https://www.vail.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' },
+    { id: 'steamboat', name: 'Steamboat', state: 'CO', acres: 3741, at: 'ski/steamboat/', box: [-106.80395, 40.43382, -106.73788, 40.47706],
+      snotel: '457:CO:SNTL', zone: -8, station: 'Dry Lake, 8,240 ft, 4 miles north', report: 'https://www.steamboat.com/the-mountain/mountain-report' },
+    { id: 'snowmass', name: 'Snowmass', state: 'CO', acres: 3342, at: 'ski/snowmass/', box: [-106.9847, 39.16003, -106.91588, 39.21285], report: 'https://www.aspensnowmass.com/four-mountains/snowmass/snow-and-grooming-report' },
+    { id: 'keystone', name: 'Keystone', state: 'CO', acres: 3149, at: 'ski/keystone/', box: [-105.96157, 39.53776, -105.90715, 39.60584], report: 'https://www.keystoneresort.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' },
+    { id: 'winter-park', name: 'Winter Park', state: 'CO', acres: 3081, at: 'ski/winter-park/', box: [-105.80197, 39.83667, -105.75433, 39.89119],
+      snotel: '335:CO:SNTL', zone: -8, station: 'Berthoud Summit, 11,300 ft, 3 miles south', report: 'https://www.winterparkresort.com/the-mountain/mountain-report' },
+    { id: 'breckenridge', name: 'Breckenridge', state: 'CO', acres: 2908, at: 'ski/breckenridge/', box: [-106.11377, 39.45091, -106.04759, 39.49985],
+      snotel: '415:CO:SNTL', zone: -8, station: 'Copper Mountain, 10,500 ft, 3 miles west', report: 'https://www.breckenridge.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' }];
   var SHEETS = [
     { name: 'Granite 3 x 3 miles, satellite (1 ft detail)', file: 'Granite_3x3_Satellite.pdf', mb: 94, set: 'maps-v4', box: [-118.4475, 44.7876, -118.3875, 44.8318] },
     { name: 'Granite 6 x 6 miles, satellite (2 ft detail)', file: 'Granite_6x6_Satellite.pdf', mb: 115, set: 'maps-v4', box: [-118.4774, 44.7655, -118.3575, 44.8539] },
@@ -1646,12 +1656,16 @@
     coords(e.lngLat, e.point);
   });
   function letGo() { clearTimeout(hold); hold = null; }
+  // The popup opens under the finger: lifting it must not press the button that is there now
+  var lifted = false;
+  document.addEventListener('touchstart', function () { lifted = false; }, { capture: true, passive: true });
+  document.addEventListener('touchend', function (e) { if (lifted && e.cancelable) e.preventDefault(); lifted = false; }, { capture: true, passive: false });
   map.on('touchstart', function (e) {
     letGo();
     if (e.points.length !== 1) return;
     var where = e.lngLat;
     holdAt = e.point;
-    hold = setTimeout(function () { hold = null; heldAt = Date.now(); coords(where, holdAt); }, 600);
+    hold = setTimeout(function () { hold = null; lifted = true; heldAt = Date.now(); coords(where, holdAt); }, 600);
   });
   map.on('touchmove', function (e) {
     if (hold && (e.points.length !== 1 || Math.abs(e.point.x - holdAt.x) + Math.abs(e.point.y - holdAt.y) > 10)) letGo();
@@ -2022,10 +2036,11 @@
     showFind(false);
     if (spot) spot.remove();
     var mid = new maplibregl.LngLat((s.box[0] + s.box[2]) / 2, (s.box[1] + s.box[3]) / 2);
-    map.fitBounds([[s.box[0], s.box[1]], [s.box[2], s.box[3]]], { padding: 10 });
     var told = false, tell = function () { if (!told && !spot && $('ski-bar').hidden && map.getBounds().contains(mid)) coords(mid); told = true; };
-    map.once('idle', tell);
-    setTimeout(tell, 6000);
+    map.stop();                               // a move still going on would end first, and be taken for this one
+    // Only after the move has ended: before that the card is not up yet, and a popup would push the map off the resort and hide the card
+    map.once('moveend', function () { map.once('idle', tell); setTimeout(tell, 6000); });
+    map.fitBounds([[s.box[0], s.box[1]], [s.box[2], s.box[3]]], { padding: 10 });
   }
   function skiWords(s) { return window.BCM.skiDrawn(s) ? 'Ski runs, lifts and 3D map' : 'Its own 3D map, with runs and lifts'; }
   function skiEntry(s) { entry(s.name + ' ski area', skiWords(s), function () { goSki(s); }); }
