@@ -42,7 +42,7 @@ def state_motor(p):
     if not (cycle or small or wide):
         return {}
     when = re.findall(r"\d\d/\d{4}", p.get("sourcedatadecscription") or "")       # "Michigan State Trails Update 06/2025"
-    use = "" if not cycle else "UTV trail" if wide else "ATV trail" if small else ""
+    use = "" if not cycle else "UTV trail" if wide and small else "ATV trail" if small else ""
     only = "State record: motorcycles only" if cycle and p.get("ohvisorunder50inches") == p.get("ohvover50inches") == "N" else ""      # a blank is no "no"
     return {"motor": True, "use": use, "note": only, "by": f"{who} state trail records" + (f" of {when[0]}" if when else "") + ", from USGS"}
 
@@ -238,10 +238,10 @@ def main():
     for f in out:                                       # any copy of a trail BLM lists for motor use is one too
         if f["properties"].get("note", "").endswith(blm_public.NO_DECISION) or "closed to motor vehicles" in f["properties"].get("note", "") or "closed by its travel plan" in f["properties"].get("note", ""):
             continue                                    # beside a motor trail or not: BLM has not decided on this one, or has closed it
-        if f["properties"].get("name") and not f["properties"].get("motor") and {"MN", "WI", "MI"} & set(areas.STATES):
+        if not f["properties"].get("motor") and {"MN", "WI", "MI"} & set(areas.STATES):
             beside = {w for a, b in cells(f["geometry"]["coordinates"]) for i in (-1, 0, 1) for j in (-1, 0, 1) for w in name_cell.get((a + i, b + j), ())}
-            if not beside & name_words(f["properties"]["name"]):
-                continue                                # another name than the motor trail beside it: the paved Mesabi Trail, a riding stable's loop
+            if not beside & name_words(f["properties"].get("name") or ""):
+                continue                                # another name than the motor trail beside it: the paved Mesabi Trail, a riding stable's loop, or a path without one
         if not f["properties"].get("motor") and share(f["geometry"]["coordinates"], motor_cell) > 0.6:
             f["properties"]["motor"] = True
             if share(f["geometry"]["coordinates"], park_cell) > 0.6:
@@ -259,7 +259,7 @@ def main():
                 f["properties"]["note"] = max(set(said), key=said.count)      # and so does its limit, such as winter closing dates
                 if f["properties"]["note"].endswith("BLM has not said which"):          # blm_public.NOT_SAID: then no kind either
                     f["properties"].pop("use", None)
-                elif sum("otorcycles only" in n for n in said) > 0.2 * len(said):      # where kinds are mixed along it, the narrower one (a crossing is no mix)
+                elif not f["properties"]["note"].startswith("State record") and sum("otorcycles only" in n for n in said) > 0.2 * len(said):      # where kinds are mixed along it, the narrower one (a crossing is no mix)
                     f["properties"]["use"] = "Motorcycle single track"
         if not f["properties"].get("motor") and not f["properties"].get("wilderness") and share(f["geometry"]["coordinates"], undecided) > 0.6:
             f["properties"].setdefault("note", "BLM: " + blm_public.NO_DECISION)      # any copy of a trail BLM has not decided on

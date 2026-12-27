@@ -160,7 +160,7 @@ PLACE = {
                             ("Spirit Mountain Loop, the western spur at the bottom.", "Each winter, November 1 to May 1.", "Superior Hiking Trail Association", "2027-05-01")]},
     "black-river-falls": {"read": "December 27, 2026", "links": [("Jackson County Forestry and Parks: trail conditions", "Closures", "https://www.co.jackson.wi.us/forestry-parks")],
                "unread": "Jackson County, Clark County and the Black River State Forest"},
-    "pictured-rocks": {"read": "December 27, 2026", "rule": "Everyone needs an entrance pass. Camping in the backcountry needs a permit booked ahead, all year.",
+    "pictured-rocks": {"read": "December 27, 2026", "rule": "Everyone aged 16 or older needs an entrance pass. Camping in the backcountry needs a permit booked ahead, all year.",
                "links": [("Pictured Rocks: backcountry permits", "Permits", "https://www.nps.gov/piro/planyourvisit/backcountry.htm"), ("Pictured Rocks: current conditions", "Closures", "https://www.nps.gov/piro/planyourvisit/conditions.htm")],
                "closures": [("Munising Falls Trail: closed after storm damage.", "Until further notice, by the park’s notice of April 29, 2025, still on its page on December 27, 2026.", "Pictured Rocks National Lakeshore: hikes", "2027-05-01")]},
     "green-mountains": {"links": [("VASA, the ATV clubs of Vermont", "Permits", "https://www.vtvasa.org/")], "unread": "the Green Mountain National Forest"},
