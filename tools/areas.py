@@ -665,6 +665,7 @@ AREAS = {     # west, south, east, north
     "maggievalley": {"name": "Maggie Valley, Bryson City and the Great Smoky Mountains", "box": (-83.80, 35.205, -83.00, 35.785), "states": ("NC", "TN",)},
     "robbinsville": {"name": "Robbinsville, Joyce Kilmer and Tellico Plains", "box": (-84.60, 35.205, -83.80, 35.785), "states": ("NC", "TN",)},
     "asheville": {"name": "Asheville, Brevard and the Pisgah Ranger District", "box": (-83.00, 35.205, -82.20, 35.785), "states": ("NC",)},
+    "hotspringsnc": {"name": "Max Patch, Hot Springs and Erwin", "box": (-83.00, 35.785, -82.20, 36.365), "states": ("NC", "TN",)},
     "bannerelk": {"name": "Brown Mountain, Linville Gorge, Boone and Roan Mountain", "box": (-82.20, 35.785, -81.40, 36.365), "states": ("NC", "TN",)},
     "royalblue": {"name": "Windrock, Frozen Head, Royal Blue and Oak Ridge", "box": (-84.60, 35.785, -83.80, 36.365), "states": ("TN",)},
     "sundquist": {"name": "North Cumberland, Royal Blue, Sundquist and La Follette", "box": (-84.60, 36.365, -83.80, 36.945), "states": ("TN", "KY",)},
@@ -672,7 +673,8 @@ AREAS = {     # west, south, east, north
     "uwharrie": {"name": "Uwharrie National Forest, Badin Lake and Albemarle", "box": (-80.60, 35.205, -79.80, 35.785), "states": ("NC",)},
     "massanutten": {"name": "Shenandoah National Park, Massanutten and Harrisonburg", "box": (-79.00, 38.105, -78.20, 38.685), "states": ("VA",)},
     "frontroyal": {"name": "Front Royal, Shenandoah National Park North and Sky Meadows", "box": (-78.20, 38.685, -77.40, 39.265), "states": ("VA", "WV", "MD",)},
-    "wintergreen": {"name": "Wintergreen, Charlottesville and the Priest", "box": (-79.00, 37.525, -78.20, 38.105), "states": ("VA",)},
+    "strasburg": {"name": "Shenandoah National Park North, Luray, Strasburg and Signal Knob", "box": (-79.00, 38.685, -78.20, 39.265), "states": ("VA", "WV",)},
+    "wintergreen": {"name": "Wintergreen, Charlottesville and Humpback Rocks", "box": (-79.00, 37.525, -78.20, 38.105), "states": ("VA",)},
     # Arkansas, on the same grid (27 Dec 2026): the Ouachita around Wolf Pen Gap and Hot Springs, and the Buffalo River. Source: arkansas.py.
     "mena": {"name": "Wolf Pen Gap, Caney Creek and the Little Missouri", "box": (-94.20, 34.045, -93.40, 34.625), "states": ("AR",)},
     "hotspringsar": {"name": "Hot Springs, Lake Hamilton and Caddo Gap", "box": (-93.40, 34.045, -92.60, 34.625), "states": ("AR",)},

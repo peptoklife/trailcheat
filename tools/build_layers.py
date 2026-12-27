@@ -328,6 +328,12 @@ def not_motor(trails):
 
     The trail data lists some motor trails too. Drawn in green over the MVUM line they hid its color.
     """
+    def number(v):          # a forest's trail numbers are its own: the same number is the same trail. "Dickey Bell OHV TRBL91" is the MVUM's TR91
+        return (re.search(r"\bTR[A-Z]*\d+[A-Z]?$", v or "") or [""])[0].replace("TRBL", "TR")
+    same, wide = {}, 250.0
+    for f in roads.on_photo(roads.load("mvum_trails")):
+        if number(f["properties"].get("id")):
+            same.setdefault(number(f["properties"]["id"]), []).extend(p for c in lines(f["geometry"]) for p in steps(c))
     cell, near = 30.0, set()
     for name in ("mvum_trails", "mvum_roads"):
         for f in roads.on_photo(roads.load(name)):
@@ -342,6 +348,11 @@ def not_motor(trails):
     keep, gone = [], 0
     for f in trails:
         pts = [p for c in lines(f["geometry"]) for p in steps(c)]
+        name = f["properties"].get("name") or ""                  # the same trail by its number, where it ran in an older record. Only one its own record calls
+        twin = same.get(number(name)) if re.search(r"\bOHV\b", name, re.I) or f["properties"].get("motor") else None      # a motor trail: a neighbor forest may use the number for a path
+        if twin and pts and all(any(abs(x - u) < wide and abs(y - v) < wide for u, v in twin) for x, y in pts):
+            gone += 1
+            continue
         if pts and sum(motor(x, y) for x, y in pts) > 0.8 * len(pts):
             gone += 1
         else:
@@ -455,7 +466,7 @@ def parking_and_boats(sites):
         out = [f for f in out if ontario.keep("sites", f["properties"])]
     for f in out:
         f["properties"]["name"] = roads.site_name(f["properties"].get("name"), f["properties"].get("icon"))
-    return out
+    return [f for f in out if not roads.lived_in(f["properties"].get("name"))]
 
 
 def sound(g):
@@ -806,6 +817,13 @@ def places():
         if two:
             parks.setdefault(two[1] + " OHV riding area", parks[n])
     rows += [[n, "Park"] + [round(v, 5) for v in b] for n, b in parks.items() if n not in city or max(b[2] - b[0], b[3] - b[1]) > 0.012]      # a city's: about a mile or more
+    systems = {}                    # Hatfield-McCoy: one row for each trail system besides its numbered trails, so that "Rockhouse" finds it
+    for n, kind, *b in rows:
+        m = re.match(r"Hatfield-McCoy (.+?) [\w-]*\d[\w-]*$", n) if kind == "Motor trail" else None
+        if m:
+            c = systems.setdefault(m[1] + ", Hatfield-McCoy trails", [b[0], b[1], b[-2], b[-1]])
+            systems[m[1] + ", Hatfield-McCoy trails"] = [min(c[0], b[0]), min(c[1], b[1]), max(c[2], b[-2]), max(c[3], b[-1])]
+    rows += [[n, "Route of several trails", *b] for n, b in systems.items()]
     extra = trail_names.rows(rows)
     best = {trail_names.plain(n) for r in extra for n in (r[0], r[0].split(" (")[0])}           # a well-known trail once, not again as "Road or street"
     rows = [r for r in rows if r[1] not in ("Road or street", "Hiking trail", "Motor trail") or trail_names.plain(r[0]) not in best]
@@ -815,7 +833,7 @@ def places():
     with open(os.path.join(areas.DATA, "places.geojson")) as f:
         for ft in json.load(f)["features"]:
             p, all_c, b = ft["properties"], flat(ft["geometry"]), areas.BOX
-            if roads.home(p["name"]):
+            if roads.home(p["name"]) or roads.lived_in(p["name"]):
                 continue
             if areas.NO_HOMES:
                 import colorado
