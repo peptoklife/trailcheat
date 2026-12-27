@@ -254,6 +254,7 @@ NOT_SOURCES = {
     "maps.apple.com", "www.google.com",                                                # "Directions", only on a tap
     "www.oregon.gov", "www.eldoradocounty.ca.gov",                                     # links to rules on the place pages
     "trailsheaven.com", "windrockpark.com", "dwr.virginia.gov", "www.eregulations.com",      # links to trail systems and rules
+    "www.29palms.marines.mil",                                                         # link to when Johnson Valley is closed for training
     "gis.rcgov.org",                                                                   # only named as not used (south_dakota.py)
     "awesome-ski-maps.vercel.app",                                                     # where the ski project puts its own pages
 }
