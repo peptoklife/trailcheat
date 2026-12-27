@@ -244,13 +244,13 @@
     var end = lost ? ' A list of closures did not load: others are not known.' : old ? ' Today’s list could not be read: newer ones are not known.' : '';
     return names.length ? ['Closed or with a rule of its own, on or touching the way: ' + names.join('; ') + '.' + end, true] : end ? ['Closures on the way: ' + end.trim(), true] : ['', false];
   }
-  // Hikes with a permit, a timed entry or a closure on the way (js/permits.js). Not there yet: said as soon as they are.
+  // Hikes and riding places with a permit, a pass, a timed entry or a closure on the way, and the state's rule for an off-highway vehicle (js/permits.js). Not there yet: said as soon as they are.
   var permitsAsked = '', permitsLost = false;
   function permits(t) {
     if (!B.permits) return;
     var key = JSON.stringify([cur.id, cur.kind, cur.pts]);
-    if (B.permits.ready()) { B.permits.trip(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; })), cur.kind === 'foot' || cur.kind === 'bicycle').forEach(function (s) { note(s, true); }); return; }
-    note(permitsAsked === key && permitsLost ? B.permits.lost.replace('This hike', 'This trip') : 'Not checked yet for permits, timed entry and closures.', true);
+    if (B.permits.ready()) { B.permits.trip(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; })), cur.kind).forEach(function (s) { note(s, true); }); return; }
+    note(permitsAsked === key && permitsLost ? (cur.kind === 'foot' || cur.kind === 'bicycle' ? B.permits.lost.replace('This hike', 'This trip') : B.permits.lostRide.replace('This place', 'This trip')) : 'Not checked yet for permits, timed entry and closures.', true);
     if (permitsAsked === key) return;
     permitsAsked = key; permitsLost = false;
     B.permits.load().then(show, function () { if (permitsAsked === key) { permitsLost = true; show(); } });
@@ -523,7 +523,7 @@
     box.textContent = '';
     B.marks().forEach(function (m, i) { button(m.name || 'Marker ' + (i + 1) + ', ' + spot(m), 'pin', function () { go('main'); if (add(m, m.name || 'Marker ' + (i + 1))) look(); }, box); });
   }
-  B.actions.push({ icon: 'trip', label: 'Add to trip', run: function (c) {
+  B.actions.push({ icon: 'trip', label: 'Add to trip', show: function (c) { return !c.closed; }, run: function (c) {
     var name = c.name || (c.source === 'sites' || c.source === 'lakes' ? c.props.name : '');
     if (!open()) return;
     if (add(c.lngLat, name)) { if (cur.pts.length > 1) look(); else B.toast('Added as the start of the trip. Now add the next place.'); }

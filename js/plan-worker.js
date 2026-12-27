@@ -330,6 +330,15 @@ function dress(g, kind, d) {           // the network as this vehicle meets it o
     if (j) { w.kmh[i] = j.kmh; w.say[i] = j.say; if (j.cost < w.least) w.least = j.cost; }
   }
   w.group = groups(g, function (i) { return w.there[i] < Infinity || w.back[i] < Infinity; }, w.block);
+  // A junction splits a road into edges. Count usable edges once per
+  // connected group, stopping as soon as it exceeds the stub threshold.
+  w.lengths = new Map();
+  for (var e = 0; e < g.e; e++) {
+    var group = w.group[e];
+    if (group < 0) continue;
+    var length = w.lengths.get(group) || 0;
+    if (length <= 150) w.lengths.set(group, length + g.len[e]);
+  }
   w.any = groups(g, function () { return true; }, new Uint8Array(g.n));
   return w;
 }
@@ -362,7 +371,7 @@ function snaps(g, group, p) {
 }
 // One place on the network for each point. Points that can be joined should be: the group of roads that reaches the most of
 // them wins, and among those the nearest. A lone scrap of road beside the point must not spoil the trip.
-function place(all, g) {
+function place(all, lengths) {
   var tally = new Map();
   all.forEach(function (m) { m.forEach(function (s, id) { var t = tally.get(id) || { n: 0, far: 0 }; t.n++; t.far += s.far; tally.set(id, t); }); });
   var order = Array.from(tally.entries()).sort(function (a, b) { return b[1].n - a[1].n || a[1].far - b[1].far; });
@@ -376,7 +385,7 @@ function place(all, g) {
       // across open ground merely because that road connects to another pin.
       // Up to 150 m both pins may still share the next road, and a short stub
       // (a driveway) is weak evidence of the road that was meant.
-      if (near.far <= 15 && connected.far > 150 && g.len[near.e] > 150) return near;
+      if (near.far <= 15 && connected.far > 150 && lengths.get(near.group) > 150) return near;
       return connected;
     }
     return near;
@@ -478,7 +487,7 @@ function tell(g, w, way, a, b) {           // a found way, as the page needs it
 }
 function solve(g, kind, d, pts, straight) {
   if (!g.worn || g.worn.kind !== kind || g.worn.d !== d) g.worn = dress(g, kind, d);
-  var w = g.worn, at = place(pts.map(function (p) { return snaps(g, w.group, p); }), g), legs = [];
+  var w = g.worn, at = place(pts.map(function (p) { return snaps(g, w.group, p); }), w.lengths), legs = [];
   for (var i = 1; i < pts.length; i++) {
     if (straight[i]) { legs.push({ straight: true }); continue; }
     var a = at[i - 1], b = at[i], way = a && b && a.group === b.group ? search(g, w, a, b) : null;
