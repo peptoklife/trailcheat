@@ -86,6 +86,16 @@ def destinations():
     return {plain(name) for name in names}
 
 
+RIDING = "Riding place: read its rules first"      # js/permits.js knows the start of this
+
+
+def riding_places():
+    """Riding places by their official and usual names (data/riding_places.json, kept by hand): area -> rows for famous.json.
+    100: before a town or street that only starts the same. js/permits.js adds the rules; Search does not need them."""
+    with open(os.path.join(areas.ROOT, "data", "riding_places.json")) as f:
+        return {a: [[name, RIDING, x, y, 100] for name, x, y in rows] for a, rows in json.load(f).items()}
+
+
 def long_trails(folder):
     """Measure actual lines, not their bounding boxes. Join named pieces within an area."""
     lengths, longest = Counter(), {}
@@ -171,6 +181,10 @@ def main():
                     rows.append(row)
         out[a] = rows
         highlights[a] = [row for _, row in featured.values()]
+    for a, rows in riding_places().items():
+        if a not in highlights:
+            raise SystemExit(f"data/riding_places.json: {a} is not on the map")
+        highlights[a] = [r for r in highlights[a] if r[1] != RIDING] + rows
     # the same landmarks once more, a file for each state (an area's first one), so that Search loads only what is near:
     # js/map.js finds the file by "namesIndex" in areas.json, and takes names.json when there is none or nothing near fits
     folder, listing = os.path.join(areas.ROOT, "layers", "names"), os.path.join(areas.ROOT, "layers", "areas.json")

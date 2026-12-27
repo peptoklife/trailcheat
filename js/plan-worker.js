@@ -187,7 +187,7 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
   if (/^motorway/.test(cls) && kind !== 'car' && !a.own) return null;
   // On a highway a record of a trail that runs along it says nothing about the highway.
   if (motor && rec && !(big && (rec[0] === 'T' || rec[0] === 'O' || rec[0] === 'B' && !/^(road|open)$/.test(rec[2])))) {
-    var shut = false;
+    var shut = false, named = false;      // named: its agency's list has this vehicle, whatever a note adds
     if (rec[0] === 'X') shut = true;
     else if (rec[0] === 'O') say |= F.unlisted;        // ground where motors may use only the routes on BLM's list, and this one is not on it
     else if (rec[0] === 'B') {
@@ -197,6 +197,7 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
         rec[2] === 'ATV trail' && (kind === 'utv' || kind === 'car');
       listed = !says && !/State record/.test(rec[3] || '') && (rec[2] === 'open' || uses.indexOf(rec[2]) >= 0);      // open: BLM lists the road as open to every motor vehicle. A state's record is no listing by the land's own agency
       if (says === 'width' && sure) say |= F.width;
+      named = !shut && !/State record: motor vehicles allowed/.test(rec[3] || '') && (rec[2] === 'open' || uses.indexOf(rec[2]) >= 0);
     } else {
       var r = rec.r || (rec.r = LISTS.settle({ symbol: rec[2].split('/')[0], car: field(rec, 'car'), motorcycle: field(rec, 'motorcycle'), atv: field(rec, 'atv'), jeep: field(rec, 'jeep'), wide: field(rec, 'wide'), undated: field(rec, 'undated') }));
       var narrow = LISTS.width50.indexOf(r.symbol) >= 0;
@@ -212,7 +213,7 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
     }
     // Idaho Parks' "no" beats a listed "yes" (bars() in tools/build_routes.py)
     var bars = rec[0] === 'B' ? rec[4] : /^[RT]$/.test(rec[0]) ? field(rec, 'bars') : '';
-    if (listed && bars && bars.indexOf({ car: 'c', motorcycle: 'm', atv: 'a', utv: 'u' }[kind]) >= 0) { listed = false; if (sure) { doubt = true; say |= F.doubt; } }
+    if ((listed || named) && bars && bars.indexOf({ car: 'c', motorcycle: 'm', atv: 'a', utv: 'u' }[kind]) >= 0) { listed = false; if (sure) { doubt = true; say = say & ~F.clear | F.doubt; } }
     beside = same === false && (big || rec[0] === 'X' && cls === 'tertiary');
     if (shut && sure && !beside) return null;
     if (shut) say |= F.near;

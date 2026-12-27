@@ -185,6 +185,10 @@ S("utah-wildlife", "UT", "Utah Division of Wildlife Resources and Utah State Par
   "For reference only, as is.", item("e08bbe6e3a2d4144914bc59a15ac7d15"), "Utah Division of Wildlife Resources; Utah State Parks", "December 26, 2026", ("services.arcgis.com/ZzrwjTRez6FJiOq4", "stateparks.utah.gov"), "Lines simplified slightly.")
 S("colorado-wildlife", "CO", "Colorado Parks and Wildlife: big game units, access areas, state park trails, boat ramps", item("168fccb0583f42f1afe57de6c9ce846d"), "The hunting layer, state park trails and boat ramps in Colorado. The brochure decides.",
   "Made for giving its data to the public, as is. The state's separate trail list, COTREX, is not used here: its terms do not allow it.", item("168fccb0583f42f1afe57de6c9ce846d"), "Colorado Parks and Wildlife", "Edition of November 5, 2026", ("services5.arcgis.com/ttNGmDvKQA7oeDQ3",), "Lines simplified slightly.")
+S("dunes-orders", "OR", "Siuslaw National Forest and a federal court: riding hours and closed places at the Oregon Dunes", "https://www.fs.usda.gov/r06/siuslaw/alerts/oregon-dunes-middle-riding-area-curfew",
+  "No motor vehicles from sunset to sunrise in the three riding areas, and two closed places in the Middle Riding Area, said in words: no outline was found.",
+  "Facts from public orders. The Forest Service’s orders 06-12-04-26-13 and 06-12-04-26-14 were read on the forest’s own pages; the court’s interim order of December 22, 2026 (6:24-cv-00930-AA) was read in full in a copy put online by a party to the case.",
+  "https://biologicaldiversity.org/programs/carnivore-conservation/pdfs/154.-Op-and-Order-on-Inj.-Relief.pdf", "Siuslaw National Forest; US District Court, District of Oregon", "December 27, 2026", ("www.fs.usda.gov/r06/siuslaw", "biologicaldiversity.org"), "Typed in by hand, in our own words.", "conditions", "layers/permits.json")
 S("county-passes", "CO", "San Miguel County and San Juan County: mountain passes", "https://www.sanmiguelcountyco.gov/406/Pass-Conditions",
   "Winter closures of Imogene, Black Bear, Ophir, Engineer, Cinnamon and Corkscrew passes, Last Dollar Road and San Juan County’s backcountry roads.",
   "Facts read on the counties’ pages; no terms for such use were found. San Juan County’s list (sanjuancounty.colorado.gov/road) was read on December 27, 2026.",
@@ -296,7 +300,7 @@ S("texas-parks", "TX", "Texas Parks and Wildlife Department: state parks and wil
   "General information, not a survey, no warranty, and “not intended to be used for profit”. This site is free and has no ads.", "https://services1.arcgis.com/1mtXwieMId59thmg/arcgis/rest/services/Texas_State_Parks_Boundaries/FeatureServer", "Texas Parks and Wildlife Department", "December 27, 2026",
   ("services1.arcgis.com/1mtXwieMId59thmg",), "Chinati Mountains, which is not open yet, is left out. Lines simplified slightly.", "conditions", "tools/texas.py")
 
-S("hike-rules", "national", "Permits, fees, timed entry and closures of well-known hikes and riding places, and state rules for off-highway vehicles", "/map", "For about 55 hikes, 15 riding places and 19 states: what the official page asks for, in this site's own words, with a link to that page and the day it was read.",
+S("hike-rules", "national", "Permits, fees, timed entry and closures of well-known hikes and riding places, and state rules for off-highway vehicles", "/map", "For about 55 hikes, 16 riding places and 19 states: what the official page asks for, in this site's own words, with a link to that page and the day it was read.",
   "Facts only, no text or picture is copied. Each popup links to its own page: national parks, BLM, Recreation.gov, state parks and state offices, counties, cities, the Havasupai Tribe and others.", None, "The office named in each popup", "December 27, 2026", (), "Rules change: the official page decides.", "not stated")
 
 # ---------- ski maps ----------

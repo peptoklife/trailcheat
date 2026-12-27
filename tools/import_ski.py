@@ -178,6 +178,9 @@ NAMES = {"alta": {"Collin's Face": "Collins Face"}, "jackson-hole": {"Dicks Ditc
 NO_RESTROOMS = {"snowbird": ["Mid Gad Restaurant"]}
 # "Open today" on the finished page goes to the resort's front page; this is its report (opened in a browser on 27 December 2026)
 REPORTS = {"crystal-mountain": ("https://www.crystalmountainresort.com/", "https://www.crystalmountainresort.com/the-mountain/mountain-report-and-webcams")}
+# A private area has no directions, so its message about the saved map promises none
+NO_WAY = [("""'Saved. The photo, topo map, runs, lifts and directions all work with no signal.'""",
+           """'Saved. The photo, topo map, runs' + (getComputedStyle($('go-dir')).display === 'none' ? ' and lifts' : ', lifts and directions') + ' all work with no signal.'""", 1)]
 LIFTS_KEY = [('<path class="arr lift" d="M36 8 25 3l3 5-3 5z"/></svg>Lift, arrow points up', '</svg>Lift: goes up from B to T', 1),
              ('<script src="/js/explore.js" defer></script>', '<script src="/js/cable.js" defer></script>\n<script src="/js/explore.js" defer></script>', 1)]
 # Along each chairlift, again and again: a chair with as many riders on it as it carries (the owner's ask). js/map.js draws the same one.
@@ -575,7 +578,7 @@ def weather_code():
 
 # The avalanche center that forecasts for a resort's mountains, where we know it. Elsewhere the button leads to avalanche.org, the map of all US centers.
 AVALANCHE = {s: url for url, slugs in {
-    "https://utahavalanchecenter.org/": "snowbird alta park-city deer-valley powder-mountain snowbasin",
+    "https://utahavalanchecenter.org/": "snowbird alta park-city deer-valley powder-mountain snowbasin wasatch-peaks-ranch",
     "https://www.sawtoothavalanche.com/": "sun-valley-bald-mountain sun-valley-dollar-mountain rotarun soldier-mountain",
     "https://payetteavalanche.org/": "brundage little-ski-hill",
     "https://www.idahopanhandleavalanche.org/": "schweitzer",
@@ -756,7 +759,7 @@ def main():
     shutil.copytree(os.path.join(src, "img"), os.path.join(app, "img"), ignore=shutil.ignore_patterns("favicon.svg", "icon-*"))
     write(swap(read(src, "js/route.js"), *LONGEST), app, "js/route.js")
     write(read(src, "js/words.js"), app, "js/words.js")
-    write(swap(read(src, "js/extras.js"), ("'/img/'", "'/ski/app/img/'", 1), *FAR_SAVE), app, "js/extras.js")
+    write(swap(read(src, "js/extras.js"), ("'/img/'", "'/ski/app/img/'", 1), *FAR_SAVE, *NO_WAY), app, "js/extras.js")
     write(swap(read(src, "js/explore.js"), ("'/img/'", "'/ski/app/img/'", 2), *ARROWS_3D, *LIFTS_3D, *FAR_3D, *FACTS, *HOME_3D), app, "js/explore.js")
     write(arrow_lines(swap(read(src, "js/map.js"), ("'/img/'", "'/ski/app/img/'", 1), ("'/vendor/fonts/", "'/ski/app/fonts/", 1), *ARROWS, *LIFTS, *CHAIRS, *FAR_MAP, *BUBBLE)), app, "js/map.js")
     write(read(app, "css/site.css") + KEY_ARROWS + BACK_LINK, app, "css/site.css")

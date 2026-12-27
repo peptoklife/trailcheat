@@ -922,6 +922,9 @@
   width: var(--disc);
   height: var(--disc);
 }
+.standing.stand-big #stand-bar .around-disc :is(circle, path) {
+  vector-effect: non-scaling-stroke;
+}
 .standing.stand-big #stand-bar .around .view3d {
   position: absolute;
   right: calc(8px + var(--safe-r));
