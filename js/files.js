@@ -198,7 +198,10 @@
         else if (p.motor) say.push('The record does not say which vehicles.');
         limit(p.note);
         if (p.motor) say.push('Ask the ' + (p.by ? 'land manager' : 'BLM office') + ' for current rules, seasons and vehicle width.');
-        if (p.by) say.push(p.by + ': for information only, it does not prove the trail is open.');
+        if (p.by) {
+          say.push(p.by + ': for information only, it does not prove the trail is open.');
+          if (p.motor && !flag) flag = 'not confirmed open';      // a GPS may show the name alone
+        }
         if (!flag && who && kind !== 'bicycle') {
           var fits = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail'], atv: ['ATV trail', 'UTV trail'], utv: ['UTV trail'], car: [] }[kind];
           var classes = { motorcycle: ['Motorcycle', 'Trials Bike'], atv: ['Quad'], utv: ['Side By Side'], car: ['4-Wheel Drive'] }[kind];      // as in js/ride.js

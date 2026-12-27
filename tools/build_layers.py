@@ -536,9 +536,10 @@ def places():
             n = f["properties"].get(key)
             if n:
                 xs, ys = zip(*[(p[0], p[1]) for p in flat(f["geometry"])])
+                what = kind
                 if src == "trails" and f["properties"].get("by") in riding.SOURCES:
-                    kind = "Motor trail" if f["properties"].get("motor") else "Hiking trail"
-                named.append((str(n), kind, [min(xs), min(ys), max(xs), max(ys)]))
+                    what = "Motor trail" if f["properties"].get("motor") else "Hiking trail"
+                named.append((str(n), what, [min(xs), min(ys), max(xs), max(ys)]))
     rows, groups = [], {}
     for n, kind, box in named:
         groups.setdefault((n.lower(), kind), []).append([n, list(box)])
