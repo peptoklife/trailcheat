@@ -457,7 +457,7 @@ def main():
             if name.startswith("mvum"):          # a blank for a date means not listed
                 p = {k: v.strip() if isinstance(v, str) else v for k, v in p.items()}
             if name in ("roads_added", "trails", "mvum_roads", "mvum_trails") and p.get("name"):
-                p = {**p, "name": roads.public(p["name"])}
+                p = {**p, "name": roads.public(p["name"], name == "trails")}
             if name in ("roads_added", "trails"):
                 p = {**p, "src": drawn_by(name, p)}
             props = {k: plain(p[k]) for k in keep if p.get(k) not in (None, "")}
