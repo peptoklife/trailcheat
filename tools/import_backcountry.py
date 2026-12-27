@@ -43,6 +43,8 @@ WORDS = [
     ("Ground without color is under 25 degrees, or its color did not load. It is not out of danger:", "Ground without color was measured under 25 degrees, or its color did not load. The colors and the number at a tap can each be several degrees wrong, "
      "and can differ from each other. Ground without color is not out of danger:", 1),
     ("From Dry Fork there is no way in through East Castle: come back in at Point Supreme.", "Alta’s rule for anyone touring in Dry Fork: no access to East Castle, re-enter the ski area by Point Supreme only.", 1),
+    ("The colors and numbers are the real ones.", "The colors and numbers go by the measured shape, not the tall one.", 1),
+    ("Ground flatter than 15 degrees has no color.", "Ground without color was measured flatter than 15 degrees, or its color did not load.", 1),
     ("Slope is measured over about 26 feet (8 meters) on bare ground. Cliffs, rolls and gullies can be steeper than their color.", "Slope is measured over about 26 feet (8 meters) on bare ground, from smoothed heights. Cliffs, rolls and gullies can be steeper than their color.", 1),
     ("Touring ways (OpenStreetMap, Alta) and Forest Service winter trails", "Summer trail and summer road; snowmobile trails. To find your way, not routes to follow", 1),
     ("Only a few touring lines are drawn: the ones OpenStreetMap or the Forest Service mark. We draw no line of our own.",
@@ -54,8 +56,6 @@ WORDS = [
 PLACES = [("UDOT says White Pine stays open when it closes the north side. Check today’s notice.", "UDOT may close the gate to this parking after large storms, and closures change: check today’s notice.", 1)]
 CODE = [
     ("files = box.dataset.files || base,", "files = box.dataset.files ? window.STORAGE + box.dataset.files : base,", 1),
-    # The slope colors end at the map's edge: asking past it said "slope colors may be missing" when none were
-    ("maxzoom: tiles[n][1], bounds: tiles.bounds };", "maxzoom: tiles[n][1], bounds: n === 'slope' || n === 'aspect' ? b : tiles.bounds };", 1),
     # One message for the picture (the sharpest photo is not saved), another for the colors that matter
     ("if (!warned && ['photo', 'topo', 'slope', 'aspect'].indexOf(e.sourceId) >= 0) { warned = true; toast('Part of the picture did not load. The slope colors may be missing in places.', true); }",
      "var color = e.sourceId === 'slope' || e.sourceId === 'aspect'; if (color ? !lost : !warned && /^(photo|topo)$/.test(e.sourceId)) { if (color) { lost = true; toast('Some slope colors did not load. Ground without color can be steep there.', true); } else { warned = true; if (!lost) toast('Part of the picture did not load.'); } }", 1),
@@ -70,12 +70,15 @@ CODE = [
     ("'The slope here could not be read.'", "'The slope here is not known. It can be steep.'", 1),
     ("'Under 25 degrees. Avalanches", "'Measured under 25 degrees. Avalanches", 1),
     # "Saved" only when every file is there (the mark is one more), and when this page's own worker is: the main map's may answer first
-    ("k.length < a[1].files.length ?", "k.length < a[1].files.length + 1 ?", 1),
+    ("return a[0] && a[1] && a[0].v === a[1].v ? caches.open(PRE + a[1].v).then(function (c) { return c.keys(); }).then(function (k) { return k.filter(function (q) { return !/\\/saved\\.json$/.test(q.url); }).length < a[1].files.length ? [null, a[1]] : a; }) : a;",
+     "return a[0] ? caches.open(PRE + a[0].v).then(function (c) { return c.keys(); }).then(function (k) { return k.length < (a[1] && a[0].v === a[1].v ? a[1].files.length : a[0].n || 0) + 1 ? [null, a[1]] : a; }) : a;", 1),
+    ("JSON.stringify({ v: pack.v })", "JSON.stringify({ v: pack.v, n: pack.files.length })", 1),
     ("Promise.race([navigator.serviceWorker.ready,", "Promise.race([mine(),", 1),
-    ("    function save() {", """    function mine() {
+    ("    function save() {", """    function mine(until) {
+      until = until > 0 ? until : Date.now() + 60000;
       return navigator.serviceWorker.getRegistration(base).then(function (r) {
         if (r && r.active && r.scope.indexOf(base.slice(0, -1)) > 0) return r;
-        return new Promise(function (y) { setTimeout(y, 500); }).then(mine);
+        return new Promise(function (y) { setTimeout(y, 500); }).then(function () { if (Date.now() < until) return mine(until); throw new Error('offline part did not start'); });
       });
     }
     function save() {""", 1),
@@ -143,6 +146,8 @@ WORKER = [
   });
 }
 var fromCopy = {};""", 1),
+    # One picture that had to come from the saved map: from then on this page takes all its terrain from it
+    ("if (page && ev.resultingClientId) fromCopy[ev.resultingClientId] = true;", "if (page && ev.resultingClientId) fromCopy[ev.resultingClientId] = true;\n        if (far && ev.clientId) fromCopy[ev.clientId] = true;", 1),
     ("return hit || caches.match(key, { ignoreSearch: true });", "return hit || (far ? terrain(u, key) : caches.match(key, { ignoreSearch: true }));", 1),
 ]
 
@@ -164,6 +169,8 @@ def main():
         raise SystemExit("the page uses another MapLibre than this site: its 3D camera needs the very same version")
 
     before = os.path.join(tempfile.mkdtemp(), slug)          # the map that was here comes back when anything below stops
+    worker = os.path.join(ROOT, "ski", f"{slug}-sw.js")
+    kept = read(worker) if os.path.exists(worker) else None
     if os.path.exists(out):
         shutil.move(out, before)
     try:
@@ -172,6 +179,8 @@ def main():
         shutil.rmtree(out, ignore_errors=True)
         if os.path.exists(before):
             shutil.move(before, out)
+        if kept:
+            write(kept, worker)
         raise
 
 
@@ -203,7 +212,8 @@ def bring(src, html, slug, name, at, out, app):
     # A slope picture that is not there would look like gentle ground
     tiles = json.loads(read(out, "data/tiles.geojson"))
     for k in ("photo", "topo", "slope", "aspect"):
-        w, s, e, n = tiles["map"]
+        w, s, e, n = tiles["shade" if k in ("slope", "aspect") else "map"]          # shade: the ground whose slope colors the page asks for
+        w, s, e, n = w + 1e-7, s + 1e-7, e - 1e-7, n - 1e-7
         for z in range(tiles[k][0], tiles[k][1] + 1):
             (x0, y0), (x1, y1) = tile(w, n, z), tile(e, s, z)
             gone = [t for t in (f"{k}/{z}/{x}/{y}.webp" for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)) if t not in big]

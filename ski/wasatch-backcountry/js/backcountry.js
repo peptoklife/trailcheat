@@ -6,8 +6,15 @@
   var box = $('map'), base = box.dataset.base, files = box.dataset.files ? window.STORAGE + box.dataset.files : base, slug = base.split('/').filter(Boolean).pop();
   var FONT = ['Noto Sans Regular'], calm = matchMedia('(prefers-reduced-motion: reduce)').matches, wideScreen = function () { return innerWidth > 900; };
   var FACE = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
-  var KIND = { peak: 'Peak', pass: 'Pass', ridge: 'Ridge', cliff: 'Cliffs', bowl: 'Basin or bowl', gulch: 'Fork or gulch', couloir: 'Couloir', lake: 'Lake' };
-  var START = { trailhead: 'Trailhead', parking: 'Parking', bus: 'Bus stop', restroom: 'Restrooms' };
+  var KIND = { peak: 'Peak', pass: 'Pass', ridge: 'Ridge', cliff: 'Cliffs', bowl: 'Basin or bowl', gulch: 'Fork or gulch', couloir: 'Couloir', lake: 'Lake', creek: 'Creek', area: 'Open ground', road: 'Road', gully: 'Gully' };
+  var START = { trailhead: 'Trailhead', parking: 'Parking', bus: 'Bus stop', restroom: 'Restrooms', hut: 'Hut or shelter' };
+  // Words that differ from map to map (resorts/<slug>/bc.py). What is not given there is as for the Wasatch map.
+  var WORDS = Object.assign({
+    closureLine: 'UDOT closure area, when announced', closure: 'UDOT may close this ground for avalanche work with explosives: {names}. Check before you go.',
+    private: 'Private land. Ask the owner, and follow signs.',
+    first: 'Sugarloaf Pass', second: ['Catherine Pass', 'Twin Lakes Pass', 'Cardiff Pass', 'Sugarloaf Mountain', 'Mount Superior', 'Flagstaff Mountain'],
+    usfs: 'A Forest Service snowmobile trail, managed from 1 December to 15 April. Not checked for avalanche danger, and not a route we recommend.', alta: 'A road in summer, under snow in winter. The only uphill way Alta approves, and only while Alta says so: ask Alta first. Not a route we recommend.', osm: 'A summer trail and service road, under snow in winter. Not a route we recommend. No ski patrol, and nobody checks it for avalanche danger.'
+  }, JSON.parse(box.dataset.words || '{}'));
   var lasting = '', TALL = 1.5, map, ground = null, height = null, is3d = false, trip = null, open = null, toastTimer;
   function el(tag, text, cls) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
   function feet(v) { return Math.round(v).toLocaleString('en-US') + ' ft'; }
@@ -61,6 +68,7 @@
     parking: ['#1f4fa8', function (g) { g.font = '700 34px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('P', 24, 36); }],
     bus: ['#5b2a86', function (g) { g.beginPath(); g.roundRect(11, 10, 26, 24, 4); g.fill(); g.fillRect(14, 34, 5, 5); g.fillRect(29, 34, 5, 5); g.fillStyle = '#5b2a86'; g.fillRect(14, 14, 20, 9); g.beginPath(); g.arc(17, 29, 2, 0, 7); g.arc(31, 29, 2, 0, 7); g.fill(); }],
     trailhead: ['#2f5d33', function (g) { g.lineWidth = 4; g.strokeStyle = '#fff'; g.lineCap = 'round'; g.beginPath(); g.moveTo(12, 38); g.bezierCurveTo(34, 32, 10, 24, 30, 18); g.stroke(); g.beginPath(); g.moveTo(30, 18); g.lineTo(30, 8); g.stroke(); g.beginPath(); g.moveTo(30, 7); g.lineTo(41, 11); g.lineTo(30, 16); g.fill(); }],
+    hut: ['#7a4a1e', function (g) { g.beginPath(); g.moveTo(24, 9); g.lineTo(41, 25); g.lineTo(36, 25); g.lineTo(36, 38); g.lineTo(12, 38); g.lineTo(12, 25); g.lineTo(7, 25); g.closePath(); g.fill(); g.fillStyle = '#7a4a1e'; g.fillRect(20, 28, 8, 10); }],
     restroom: ['#0a5a6e', function (g) { g.font = '700 21px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('WC', 24, 32); }]
   };
   function sign(kinds) {
@@ -79,7 +87,7 @@
 
   function start(tiles, data) {
     var b = tiles.map, all = new maplibregl.LngLatBounds([b[0], b[1]], [b[2], b[3]]), src = function (d) { return { type: 'geojson', data: d }; };
-    var own = function (n) { return { type: 'raster', tiles: [new URL(files, location.href).href + n + '/{z}/{x}/{y}.webp'], tileSize: 256, minzoom: tiles[n][0], maxzoom: tiles[n][1], bounds: n === 'slope' || n === 'aspect' ? b : tiles.bounds }; };
+    var own = function (n) { return { type: 'raster', tiles: [new URL(files, location.href).href + n + '/{z}/{x}/{y}.webp'], tileSize: 256, minzoom: tiles[n][0], maxzoom: tiles[n][1], bounds: (n === 'slope' || n === 'aspect') && tiles.shade || tiles.bounds }; };
     data.places.features.forEach(function (f) { f.properties.icon = f.properties.kinds.join('-'); });
     map = window.skiMap = new maplibregl.Map({
       container: 'map', hash: 'v', bounds: all, fitBoundsOptions: { padding: 10 }, minZoom: 10.5, maxZoom: 18, maxBounds: [[b[0] - 0.07, b[1] - 0.05], [b[2] + 0.07, b[3] + 0.05]],
@@ -123,16 +131,16 @@
       map.addLayer({ id: 'tours', type: 'line', source: 'tours', minzoom: 12, paint: { 'line-color': ['match', ['get', 'kind'], 'usfs', '#4a5663', '#5b4632'], 'line-width': 1.5, 'line-dasharray': [2.5, 2.5] } });
       map.addLayer({ id: 'hit-tours', type: 'line', source: 'tours', minzoom: 12, paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 24 } });
       var along = function (field, size, away) { return { 'symbol-placement': 'line', 'text-field': field, 'text-font': FONT, 'text-size': size, 'text-offset': [0, away], 'text-max-angle': 35, 'symbol-spacing': 420, 'text-padding': 6 }; };
-      map.addLayer({ id: 'udot-names', type: 'symbol', source: 'zones', minzoom: 12.5, filter: ['==', ['get', 'main'], true], layout: along('UDOT closure area, when announced', 11, 1), paint: Object.assign({ 'text-color': '#a00056' }, halo) });
+      map.addLayer({ id: 'udot-names', type: 'symbol', source: 'zones', minzoom: 12.5, filter: ['==', ['get', 'main'], true], layout: along(WORDS.closureLine, 11, 1), paint: Object.assign({ 'text-color': '#a00056' }, halo) });
       map.addLayer({ id: 'wild-names', type: 'symbol', source: 'zones', minzoom: 12, filter: is('wild'), layout: along(['get', 'name'], 11.5, 1), paint: Object.assign({ 'text-color': '#0b5a31' }, halo) });
       map.addLayer({ id: 'resort-names', type: 'symbol', source: 'zones', minzoom: 11.5, filter: is('resort'), layout: along(['concat', ['get', 'name'], ' boundary'], 12, 1), paint: Object.assign({ 'text-color': '#123c7c' }, halo) });
       map.addLayer({ id: 'tour-names', type: 'symbol', source: 'tours', minzoom: 12, layout: along(['concat', ['get', 'name'], ' (', ['match', ['get', 'kind'], 'usfs', 'snowmobile trail', 'alta', 'summer road', 'summer trail'], ')'], 11, 1), paint: Object.assign({ 'text-color': ['match', ['get', 'kind'], 'usfs', '#3a4551', '#4a3826'] }, halo) });
       map.addLayer({ id: 'lift-names', type: 'symbol', source: 'lifts', minzoom: 14, filter: ['!=', ['get', 'name'], ''], layout: along(['get', 'name'], 11, 0.9), paint: Object.assign({ 'text-color': '#3c454b' }, halo) });
       map.addLayer({ id: 'places', type: 'symbol', source: 'places', minzoom: 11.5, layout: { 'icon-image': ['get', 'icon'], 'icon-size': z(12, 0.55, 15, 0.95), 'icon-padding': 1, 'symbol-sort-key': ['match', ['at', 0, ['get', 'kinds']], 'trailhead', 0, 'parking', 1, 'bus', 2, 3], 'text-field': ['step', ['zoom'], '', 14, ['get', 'name']], 'text-font': FONT, 'text-size': 12, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 2.2, 'text-max-width': 11, 'text-optional': true }, paint: Object.assign({ 'text-color': '#12306b' }, halo) });
-      var italic = ['match', ['get', 'kind'], 'lake', '#0c4f8a', '#22301f'];
+      var italic = ['match', ['get', 'kind'], ['lake', 'creek'], '#0c4f8a', '#22301f'];
       map.addLayer({ id: 'names-area', type: 'symbol', source: 'names', minzoom: 12, filter: ['all', ['!=', ['get', 'kind'], 'peak'], ['!=', ['get', 'kind'], 'pass']], layout: { 'text-field': ['get', 'name'], 'text-font': FONT, 'text-size': z(12, 11.5, 16, 15), 'text-letter-spacing': 0.06, 'text-max-width': 9, 'text-padding': 4 }, paint: Object.assign({ 'text-color': italic }, halo) });
       ['peak', 'pass'].forEach(function (k) {
-        map.addLayer({ id: 'names-' + k, type: 'symbol', source: 'names', minzoom: k === 'pass' ? 10.5 : 11.3, filter: is(k), layout: { 'symbol-sort-key': ['match', ['get', 'name'], 'Sugarloaf Pass', 0, ['Catherine Pass', 'Twin Lakes Pass', 'Cardiff Pass', 'Sugarloaf Mountain', 'Mount Superior', 'Flagstaff Mountain'], 1, 2], 'icon-image': k, 'icon-size': z(11, 0.7, 15, 1), 'text-field': ['step', ['zoom'], ['get', 'name'], 12.6, ['concat', ['get', 'name'], '\n', ['number-format', ['get', 'ft'], { locale: 'en-US' }], ' ft']], 'text-font': FONT, 'text-size': z(11, k === 'pass' ? 12.5 : 11.5, 16, 15), 'text-variable-anchor': k === 'pass' ? ['left', 'right', 'bottom', 'top'] : ['bottom', 'top', 'right', 'left'], 'text-radial-offset': 0.9, 'text-justify': 'auto', 'text-max-width': 9, 'text-padding': 3 }, paint: Object.assign({ 'text-color': '#0d1f14' }, { 'text-halo-color': '#fff', 'text-halo-width': 2.2 }) });
+        map.addLayer({ id: 'names-' + k, type: 'symbol', source: 'names', minzoom: k === 'pass' ? 10.5 : 11.3, filter: is(k), layout: { 'symbol-sort-key': ['match', ['get', 'name'], WORDS.first, 0, WORDS.second, 1, 2], 'icon-image': k, 'icon-size': z(11, 0.7, 15, 1), 'text-field': ['step', ['zoom'], ['get', 'name'], 12.6, ['concat', ['get', 'name'], '\n', ['number-format', ['get', 'ft'], { locale: 'en-US' }], ' ft']], 'text-font': FONT, 'text-size': z(11, k === 'pass' ? 12.5 : 11.5, 16, 15), 'text-variable-anchor': k === 'pass' ? ['left', 'right', 'bottom', 'top'] : ['bottom', 'top', 'right', 'left'], 'text-radial-offset': 0.9, 'text-justify': 'auto', 'text-max-width': 9, 'text-padding': 3 }, paint: Object.assign({ 'text-color': '#0d1f14' }, { 'text-halo-color': '#fff', 'text-halo-width': 2.2 }) });
       });
 
       /* ---------- slope angle, facing, or neither */
@@ -149,7 +157,7 @@
       $('bg').addEventListener('click', function () { background(bg === 'photo' ? 'topo' : 'photo'); });
       /* ---------- switches in the key */
       var SW = { resorts: ['resort-case', 'resort-line', 'resort-names'], lifts: ['lift-lines', 'lift-names'], udot: ['udot-case', 'udot-line', 'udot-names'], wild: ['wild-line', 'wild-names'], priv: ['private', 'private-line'], tours: ['tours-case', 'tours', 'tour-names', 'hit-tours'], places: ['places'], names: ['names-area', 'names-peak', 'names-pass'] };
-      Object.keys(SW).forEach(function (k) { $('sw-' + k).addEventListener('change', function (ev) { SW[k].forEach(function (l) { map.setLayoutProperty(l, 'visibility', ev.target.checked ? 'visible' : 'none'); }); }); });
+      Object.keys(SW).filter(function (k) { return $('sw-' + k); }).forEach(function (k) { $('sw-' + k).addEventListener('change', function (ev) { SW[k].forEach(function (l) { map.setLayoutProperty(l, 'visibility', ev.target.checked ? 'visible' : 'none'); }); }); });
 
       /* ---------- a tap: what is here, how steep, which way it faces, whose rules */
       function here(at, title, lines, ft) {
@@ -159,9 +167,9 @@
         (lines || []).forEach(function (t) { d.appendChild(el('p', t)); });
         var In = data.zones.features.filter(function (f) { return inside(p, f.geometry); }), of = function (k) { return In.filter(function (f) { return f.properties.kind === k; }).map(function (f) { return f.properties.name; }); };
         of('resort').forEach(function (n) { d.appendChild(el('p', 'Inside the ' + n + ' boundary. ' + n + '’s own uphill rules and closures count here.')); });
-        if (of('udot').length) { d.appendChild(el('p', 'UDOT may close this ground for avalanche work with explosives: ' + of('udot').join('; ') + '. Check before you go.')); }
+        if (of('udot').length) { d.appendChild(el('p', WORDS.closure.replace('{names}', of('udot').join('; ')))); }
         if (of('wild').length) d.appendChild(el('p', of('wild')[0] + '.'));
-        if (of('private').length) d.appendChild(el('p', 'Private land. Ask the owner, and follow signs.'));
+        if (of('private').length) d.appendChild(el('p', WORDS.private));
         d.appendChild(el('p', Math.abs(p[1]).toFixed(5) + ', ' + p[0].toFixed(5), 'fine'));
         open = new maplibregl.Popup({ maxWidth: '290px' }).setLngLat(at).setDOMContent(d).addTo(map);
         if (height) height(p).then(function (r) {
@@ -181,7 +189,7 @@
         if (up) map.panBy([0, up], { duration: calm ? 0 : 300 });
       }
       function tourText(k) {
-        return [k === 'usfs' ? 'A Forest Service snowmobile trail, managed from 1 December to 15 April. Not checked for avalanche danger, and not a route we recommend.' : k === 'alta' ? 'A road in summer, under snow in winter. The only uphill way Alta approves, and only while Alta says so: ask Alta first. Not a route we recommend.' : 'A summer trail and service road, under snow in winter. Not a route we recommend. No ski patrol, and nobody checks it for avalanche danger.'];
+        return [WORDS[k]];
       }
       function tell(source, f) {
         var p = f.properties, at = new maplibregl.LngLat(f.geometry.coordinates[0], f.geometry.coordinates[1]);
@@ -291,7 +299,7 @@
     function look() {
       if (!('caches' in window) || !('serviceWorker' in navigator)) { state.textContent = 'This browser cannot save maps. Try Safari on iPhone or Chrome on Android.'; act.hidden = true; return Promise.resolve(); }
       return Promise.all([caches.match(MARK).then(function (r) { return r ? r.json() : null; }), fetch(base + 'pack.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })]).then(function (a) {          // a phone may have cleared some of the saved files: count them
-        return a[0] && a[1] && a[0].v === a[1].v ? caches.open(PRE + a[1].v).then(function (c) { return c.keys(); }).then(function (k) { return k.length < a[1].files.length + 1 ? [null, a[1]] : a; }) : a;
+        return a[0] ? caches.open(PRE + a[0].v).then(function (c) { return c.keys(); }).then(function (k) { return k.length < (a[1] && a[0].v === a[1].v ? a[1].files.length : a[0].n || 0) + 1 ? [null, a[1]] : a; }) : a;
       }).then(function (a) {
         pack = a[1]; var old = a[0] && pack && a[0].v !== pack.v;
         $('go-save').querySelector('span').textContent = a[0] ? 'Saved' : 'Save'; drop.hidden = !a[0]; act.hidden = !pack || !!(a[0] && !old);
@@ -300,10 +308,11 @@
         $('ios').hidden = !(ios && !standalone);
       });
     }
-    function mine() {
+    function mine(until) {
+      until = until > 0 ? until : Date.now() + 60000;
       return navigator.serviceWorker.getRegistration(base).then(function (r) {
         if (r && r.active && r.scope.indexOf(base.slice(0, -1)) > 0) return r;
-        return new Promise(function (y) { setTimeout(y, 500); }).then(mine);
+        return new Promise(function (y) { setTimeout(y, 500); }).then(function () { if (Date.now() < until) return mine(until); throw new Error('offline part did not start'); });
       });
     }
     function save() {
@@ -316,7 +325,7 @@
           .catch(function (e) { bad++; console.error(e); if (e && e.name === 'QuotaExceededError') list = []; }).then(function () { done++; bar.value = done / pack.files.length; return one(); });
       }
       Promise.race([mine(), new Promise(function (y, no) { setTimeout(function () { no(new Error('offline part did not start')); }, 60000); })]).then(function () { return caches.open(name); }).then(function (c) { cache = c; return Promise.all([1, 2, 3, 4].map(one)); })
-        .then(function () { if (bad || done < pack.files.length) throw new Error('some files'); return cache.put(MARK, new Response(JSON.stringify({ v: pack.v }), { headers: { 'Content-Type': 'application/json' } })); })
+        .then(function () { if (bad || done < pack.files.length) throw new Error('some files'); return cache.put(MARK, new Response(JSON.stringify({ v: pack.v, n: pack.files.length }), { headers: { 'Content-Type': 'application/json' } })); })
         .then(function () { return caches.keys(); }).then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf(PRE) === 0 && k !== name; }).map(function (k) { return caches.delete(k); })); })
         .then(look, function () { state.textContent = 'Not everything was saved. Check your signal and free space, then tap again to finish.'; act.textContent = 'Finish saving'; }).then(function () { busy = false; act.disabled = false; bar.hidden = true; });
     }
