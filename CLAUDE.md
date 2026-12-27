@@ -122,8 +122,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   no gap is left. The first Oregon areas keep their lot numbers in `data/` for the fit tools; new ones store the shape alone. Property lines: Grant, Baker and Wallowa counties only.
   The Ochoco, Deschutes and Fremont-Winema forests publish motor routes; the Malheur and the Wallowa-Whitman do not.
 - Western Oregon (26 areas, from the Cascades to the ocean), 26 Dec 2026: 368 areas in all. `areas.TOWNS` holds the Oregon towns whose streets are left to the base map. No property lines there: no county service found that may be used.
-- California (26 Dec 2026): 40 squares, the Sierra from the Kern River north, then Chico, Red Bluff, Lassen, Mount Shasta, Redding, the Trinity Alps, Alturas, Stonyford, Ukiah, Covelo, Eureka and the row along the Oregon line; two are mostly or wholly in Nevada (`reno`, `carsoncity`). Sources and terms: top of `tools/california.py`.
-  Next: the deserts, Big Bear and the south coast; a few squares of the north are still open (Goose Lake, Clear Lake reservoir, Adin, Orick, Garberville, Clearlake). The compass curve holds down to 31 N; the map's limits (`AREA` in `js/map.js`) go to 32.2 N; the south-east of the state also needs the `IDAHO` photo box carried south.
+- California (26 Dec 2026): 54 squares, the deserts and south coast mountains (Ridgecrest, Johnson Valley, Big Bear, the San Gabriels, Ocotillo Wells, the Imperial Sand Dunes), the Sierra from the Kern River north, then Chico, Red Bluff, Lassen, Mount Shasta, Redding, the Trinity Alps, Alturas, Stonyford, Ukiah, Covelo, Eureka and the row along the Oregon line; two are mostly or wholly in Nevada (`reno`, `carsoncity`). Sources and terms: top of `tools/california.py`.
+  BLM's open riding areas there give the BLM land in them their name ("Johnson Valley, an open riding area"), and the popup says the whole area is listed as open, with the advice to ask BLM.
+  Next: the coast from Big Sur to San Diego, the Mojave Preserve, Death Valley, Joshua Tree's east side and the Colorado River; a few squares of the north are still open (Goose Lake, Clear Lake reservoir, Adin, Orick, Garberville, Clearlake). The compass curve holds down to 31 N, the map's limits (`AREA` in `js/map.js`) go to 32.2 N.
 - Moab (26 Dec 2026, the owner's priority): what was changed for it helps every Utah area once its tools are run again.
   - Names: `tools/fetch_names.py` -> `data/<id>/named.geojson` (named routes of OpenStreetMap, the state's trail names) and `sites_services.geojson` (drinking water, toilets).
     `tools/trail_names.py` puts them on lines that have none, by place and heading. `data/trail_names.json` holds the well-known trails: names, permits, fees, and the public pages
@@ -353,6 +354,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Search works on the visitor's device: `layers/towns.json` (every town, read first), `layers/names.json` (landmarks of every area; `tools/build_names.py` writes both, always together) and `layers/<id>/places.json` (every name drawn on the map plus USGS
   place names, `tools/fetch_places.py`) of the 9 areas nearest the middle of the map; "Look farther out" loads 12 more. Pasted GPS coordinates work too. Nothing typed is sent anywhere, and it never picks which file is asked for:
   the lists load after the first letters, always the same ones in the same order (a town's whole name only delays the big ones by 3 seconds). Lists that arrive late never move the rows on the screen.
+- "Check before you go" on the state and place pages (`tools/check_first.py`, 26 Dec 2026): permits, roads, fire rules and closures, with the agencies' own pages. A closure goes in only when the agency's own page said it on the
+  day in `READ`, with its dates; words must stay true when they are old. Pages that refuse scripts (all of `www.fs.usda.gov`) are not used, and the page says whose orders were not read. Run the tool now and then: it names the lines
+  whose day has come, `--links` opens every link. Then `build_state_pages.py`.
 - Live data (the owner asked for snow and weather on 25 Dec 2026 and for active fires on 26 Dec 2026; still no live road or closure feeds). It loads only when used, shows its source and time, and a failure never looks like "no snow" or "no warning".
   - `js/weather.js`: "Weather and snow" in every popup and under Tools. National Weather Service forecast and active warnings (`api.weather.gov`), snow depth at the spot (NOAA NOHRSC `identify`, metres). The spot goes out rounded to 3 decimals.
   - Layer `snowdepth` ("Snow depth today", off; on in the Snow set): NOAA's daily analysis, 1 km squares, colors as in its own legend (inches).
@@ -485,7 +489,7 @@ from town (property lines less).
   Census Bureau's state line; Fish and Wildlife deer zones and access areas (CC BY 4.0, lines only approximate, 2014); 18 sno-parks typed from the State Parks brochure (look for a new one each winter);
   parcels of 10 acres or more, shape only, of Mono County (CC BY-SA 4.0) and Nevada County (CC BY 4.0) only: both services hold addresses, never ask for them. State Parks' own layers may not be altered; no other
   county near the Sierra was found with terms that allow reuse. No FCC coverage files yet: `build_cell.py` needs California's.
-  The MVUM has almost no routes for the Modoc and Six Rivers national forests, and BLM lists almost none in the north of the state: keep the warnings.
+  The MVUM has no routes for the Angeles National Forest and almost none for the Modoc and Six Rivers national forests, and BLM lists almost none in the north of the state: keep the warnings.
 - A copy of the repository may hold only some areas' files (sparse checkout): `build_layers.py` and `build_routes.py --list` leave the entries of the others in `layers/areas.json` as they are.
 - Trip planner roads: OpenStreetMap through Overpass, ODbL 1.0, asked one area at a time (`tools/build_routes.py`). Speeds: OSRM's `profiles/car.lua` (read 25 Dec 2026).
 - Not found yet: a sno-park list (try ODOT) and cell coverage (try the FCC broadband map).

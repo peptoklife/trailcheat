@@ -155,10 +155,11 @@
     function limit(note) {
       if (!note) return;
       say.push('Limit: ' + note.replace(/\.$/, '') + '.');
-      var by = B.closedNote(note, day, 'motorcycle');      // the narrowest machine: only dates can shut it out
-      if (/^Park rule: street-legal/.test(note)) flag = 'street-legal only, no ATVs or UTVs';
-      else if (/closed to (public )?motor vehicles/i.test(note)) flag = 'closed to motor vehicles';      // on foot it may be open: said in the name, not refused
+      var street = /street-legal vehicles only/i.test(note);
+      var by = B.closedNote(note, day, street ? 'car' : 'motorcycle');      // the narrowest machine: only dates can shut it out
+      if (/closed to (public )?motor vehicles/i.test(note)) flag = 'closed to motor vehicles';      // on foot it may be open: said in the name, not refused
       else if (by === 'closed') flag = 'closed on ' + dayText;
+      else if (street && kind !== 'car' && kind !== 'bicycle') flag = /^Park rule/.test(note) ? 'street-legal only, no ATVs or UTVs' : who ? 'not listed for ' + who : 'street-legal vehicles only';
       else if (who && kind !== 'bicycle' && ((kind !== 'motorcycle' && /motorcycles only/i.test(note)) || (kind !== 'atv' && /\bATVs only/i.test(note)) || B.closedNote(note, day, kind) === 'closed')) flag = 'not listed for ' + who;
       else if (who && B.closedNote(note, day, kind) === 'width') flag = 'width limit, a UTV may not fit';
       if (by === 'unclear') { say.push('That limit is in the record\'s own words: ask the land manager whether it is open now.'); if (!flag) flag = 'has limits, read the notes'; }

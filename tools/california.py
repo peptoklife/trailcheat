@@ -19,6 +19,8 @@ Its land() needs the shapely library (~/.cache/trailcheat/venv/bin/python has it
   a license to reuse them. Nevada County (Truckee, Grass Valley): Creative Commons Attribution 4.0. Mono County (Mammoth Lakes,
   Bridgeport): Creative Commons Attribution-ShareAlike 4.0, to be cited "GIS data derived, modified, reduced, and/or processed
   from Mono County source data, available at http://gis.mono.ca.gov". Both layers also hold addresses: never ask for them.
+- BLM's open riding areas, where a whole area is open to motor vehicles and not only its routes: BLM California's off-highway vehicle
+  areas (BLM_CA_OHV), only those marked "Open". Terms: "as is", as BLM's other layers. They only give the land its name in a tap.
 - BLM routes and recreation sites: blm_public.py. BLM California's own words for a limit are put into the site's words here.
 
 Left out on purpose:
@@ -44,6 +46,7 @@ PADUS = "https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Fee_M
 STATE = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/0"
 CDFW = "https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/"
 DEER, ACCESS = CDFW + "biosds342_fpu/FeatureServer/0", CDFW + "biosds3077_fpu/FeatureServer/0"
+OHV = "https://gis.blm.gov/caarcgis/rest/services/transportation/BLM_CA_OHV/FeatureServer/0"
 PARCELS = {     # county -> (service, parcels of 10 acres or more)
     "nevada county": ("https://maps.nevadacountyca.gov/arcgis/rest/services/web_public/Open_Data_Layers_Nevada_County_1/FeatureServer/200", "GISACRES>=10"),
     "mono": ("https://gis.mono.ca.gov/webgis/rest/services/OpenData/Cadastral/MapServer/1", "CalcAcres>=10"),
@@ -146,6 +149,23 @@ def land(out, seen):
             kept += [feature(kind, nm, q) for nm, q in (by_forest(p, name) if kind == "National forest" else [(name, p)])]
     out[:] = kept
 
+    import blm_public
+    riding = []                                    # (its MapServer twin sends these records without their shapes, and no error)
+    for f in montana.everything(OHV, "OHV_AREA_NM", "LUP_OHV_DSGNTN='Open'", maxAllowableOffset=0.0002, geometryPrecision=5):
+        g = blm_public.shape((f.get("geometry") or {}).get("rings") or [])
+        if not g and not f.get("geometry"):
+            raise SystemExit(f"{OHV}: {f['attributes']['OHV_AREA_NM']} came without its shape")
+        if g:
+            riding.append((f["attributes"]["OHV_AREA_NM"], shape(g).buffer(0)))
+
+    def by_riding(p, name):
+        """BLM land, cut at the edge of BLM's open riding areas (Johnson Valley, the Imperial Sand Dunes), which give it their name."""
+        for area, g in riding:
+            if p.intersects(g):
+                yield from ((f"{area}, an open riding area", q) for q in pieces(p.intersection(g), True))
+                p = p.difference(g)
+        yield from ((name, q) for q in pieces(p))
+
     found = {}                                     # the place in MANAGER -> [(kind, name, polygon)]
     order = list(MANAGER)
     for f in montana.everything(PADUS, "Mang_Name,Loc_Own,Unit_Nm,GIS_Acres", batch=10, maxAllowableOffset=0.0002, geometryPrecision=5):
@@ -162,7 +182,8 @@ def land(out, seen):
         for poly in fetch_land.clip((f.get("geometry") or {}).get("rings") or [], areas.BOX):
             for p in pieces(Polygon(poly[0], poly[1:]).buffer(0).intersection(here)):
                 found.setdefault(order.index(who), []).extend(
-                    (kind, nm, q) for nm, q in (by_forest(p, name if name.endswith(("Forest", "Grassland")) else "") if who == "USFS" else [(name, p)]))
+                    (kind, nm, q) for nm, q in (by_forest(p, name if name.endswith(("Forest", "Grassland")) else "") if who == "USFS"
+                    else by_riding(p, name) if who == "BLM" else [(name, p)]))
     rows = []
     for k in sorted(found):                        # neighbouring lots of one owner are one piece
         same = {}
@@ -198,6 +219,8 @@ def blm_words(p):
         p.update(OHV_DSGNTN_LIM_EXPLAIN="", PLAN_ALLOW_MODE_TRNSPRT="STRT_LGL_VEH")
     elif text == "ATV\\UTV":
         p.update(OHV_DSGNTN_LIM_EXPLAIN="", PLAN_ALLOW_MODE_TRNSPRT="MTC_ATV_UTV_SHARED")
+    elif text == "Motorized,No Designation Given" and p.get("PLAN_ALLOW_MODE_TRNSPRT") == "ALL_MOTO_VEH":
+        p["OHV_DSGNTN_LIM_EXPLAIN"] = ""           # the desert plan's words for a motor route with no narrower limit
     elif text == "Motorized,No Designation Given":
         p["OHV_DSGNTN_LIM_EXPLAIN"] = "Used by motor vehicles, but BLM has not said which are allowed"
     return p
