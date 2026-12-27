@@ -37,14 +37,14 @@ KEYS = {
     "mvum_trails": "atv car differ id motorcycle name rule said season seasonal state symbol",
     "plss": "label town",
     "plss_towns": "label",
-    "roads_added": "by differ id kind name note said source src state",
+    "roads_added": "about also by differ differs id kind name nameby note off open part said source src state url",
     "sites": "boat fee icon motor name note on reserve season status toilets url water",
     "ski_lifts": "name resort type",
     "ski_runs": "color drop_ft length_ft name resort",
     "snow_trails": "id name",
     "springs": "name",
     "tax_lots": "private",
-    "trails": "by differ motor name note rating said source src state status use vehicle wilderness",
+    "trails": "about also by differ level motor name nameby note part rating said source src state status url use vehicle wilderness",
     "wilderness": "name",
 }
 
@@ -162,6 +162,8 @@ def dates(value):
 def readable(note):
     if not isinstance(note, str):
         return False
+    if re.fullmatch(r"BLM: closed .*", note):
+        return True
     # js/ride.js reads every closure in the note, with full month names, and these words. Anything left over hides the line.
     for m in CLOSED.finditer(note):
         for month, day in (m.groups()[:2], m.groups()[2:]):
@@ -169,7 +171,7 @@ def readable(note):
                 return False
     if note.endswith("State record: Not for motor vehicles"):
         return True                   # meant to hide it
-    rest = re.sub(r"\b(BLM|State record): |street-legal vehicles only|motorcycles only|only vehicles \d+ inches wide or less", "", CLOSED.sub("", note), flags=re.I)
+    rest = re.sub(r"\b(BLM|State record|Park rule): |street-legal vehicles only(, no ATVs or UTVs)?|motor vehicles allowed, kinds not listed|motorcycles only|only vehicles \d+ inches wide or less", "", CLOSED.sub("", note), flags=re.I)
     return not re.search(r"[a-z0-9]", rest, re.I)
 
 
@@ -247,7 +249,7 @@ class Report:
 
 def properties(r, p, point):
     layer = r.layer
-    for field in ("name", "label", "title", "text", "id", "town", "resort"):
+    for field in ("name", "also", "part", "about", "level", "label", "title", "text", "id", "town", "resort"):
         if field in p:
             sourced = layer in ("mines", "springs") or (
                 layer == "sites" and str(p.get("note", "")).startswith(("From OpenStreetMap", "BLM site")))
@@ -284,6 +286,10 @@ def properties(r, p, point):
         check_blm(r, p.get("use"), p.get("note", "") if p.get("motor") else "")
     elif layer == "roads_added":
         check_blm(r, None, p.get("note", ""))
+        if any(k in p and p[k] is not True for k in ("open", "off", "differs")):
+            r.fail("open/off/differs must be true or left out")
+        if p.get("open") and (p.get("kind") != "open" or p.get("note") or p.get("off") or p.get("differs")):
+            r.fail("a road with a limit or doubt is marked as listed open")
 
 
 def valid_point(p):
@@ -487,7 +493,7 @@ def tables(r, d):
         if rec[0] in ("R", "T"):
             check_mvum(r, rec[2], rec[3:])
         elif rec[0] == "B":
-            check_blm(r, None if rec[2] in ("", "road") else rec[2], rec[3])
+            check_blm(r, None if rec[2] in ("", "road", "open") else rec[2], rec[3])
     r.row = None
     return True
 

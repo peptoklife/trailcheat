@@ -169,9 +169,18 @@ def main():
                                     (areas.in_metro(pts[0]) and not tags.get("name"))):
             continue          # sidewalks and crossings; in the Boise metro box a path must have a name to be a trail
         add([pts], tags.get("name", ""), "OpenStreetMap")
+    if areas.UTAH:                                      # a path on a route BLM closed says so: people may still walk it
+        plan = {s: p["note"] for _, p, g in blm_public.routes("UT") if p["closed"] and "travel plan" in p["note"] for line in utah.parts(g) for s in utah.spread(line)}
+        for f in out:
+            squares = utah.spread(f["geometry"]["coordinates"])
+            if f["properties"]["source"] != "BLM" and "closed" not in f["properties"].get("note", "") and utah.on(squares, plan) > 0.7:
+                for k in ("use", "by"):                 # the state's list may still show it for motor use: BLM's decision comes first
+                    f["properties"].pop(k, None)
+                f["properties"]["motor"] = False
+                f["properties"]["note"] = next((plan[s] for s in squares if s in plan), "BLM: closed to motor vehicles by its travel plan")
     for f in out:                                       # any copy of a trail BLM lists for motor use is one too
-        if f["properties"].get("note", "").endswith(blm_public.NO_DECISION):
-            continue                                    # beside a motor trail or not: BLM has not decided on this one
+        if f["properties"].get("note", "").endswith(blm_public.NO_DECISION) or "closed to motor vehicles" in f["properties"].get("note", "") or "closed by its travel plan" in f["properties"].get("note", ""):
+            continue                                    # beside a motor trail or not: BLM has not decided on this one, or has closed it
         if not f["properties"].get("motor") and share(f["geometry"]["coordinates"], motor_cell) > 0.6:
             f["properties"]["motor"] = True
             if share(f["geometry"]["coordinates"], by_cell) > 0.6:
