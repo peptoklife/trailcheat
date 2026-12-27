@@ -154,7 +154,7 @@
   function find(d, test) {
     var seen = {}, out = [];
     d.closures.concat(d.areas).forEach(function (f) {
-      var c = tidy(f), key = c.name + '|' + c.type;
+      var c = tidy(f), key = [c.name, c.type, c.from, c.to, c.order].join('|');      // the same name with other dates is another closure
       if (!seen[key] && test(f.geometry)) { seen[key] = true; out.push(c); }
     });
     return out;
@@ -272,12 +272,14 @@
             return p[0] > w - 0.001 && p[0] < e + 0.001 && p[1] > s - 0.001 && p[1] < n + 0.001 &&
               (poly ? inside(parts, p[0], p[1]) || parts.some(function (q) { return q.some(function (l) { return metres(l, p[0], p[1]) <= 20; }); }) : parts.some(function (l) { return metres(l, p[0], p[1]) <= 20; }));
           });
-        }), names = [], after = [];
+        }), names = [], after = [], told = [];
         hits.forEach(function (c) {
           var now = force(c), then = force(c, day);
-          (now || then ? names : after).push(named(c.name + ' (' + c.type.toLowerCase() + ')', now, then, c.from));
+          var words = named(c.name + ' (' + c.type.toLowerCase() + ')', now, then, c.from), to = now || then ? names : after;
+          if (now || then) told.push(c);
+          if (to.indexOf(words) < 0) to.push(words);
         });
-        return { names: names, later: after, orders: numbers(hits), fresh: fresh(), date: d === live ? 'read ' + time(live.t) : 'our copy of ' + day(day0(copy.date)) };
+        return { names: names, later: after, orders: numbers(told), fresh: fresh(), date: d === live ? 'read ' + time(live.t) : 'our copy of ' + day(day0(copy.date)) };
       });
     });
   }
