@@ -578,7 +578,7 @@ def weather_code():
 
 # The avalanche center that forecasts for a resort's mountains, where we know it. Elsewhere the button leads to avalanche.org, the map of all US centers.
 AVALANCHE = {s: url for url, slugs in {
-    "https://utahavalanchecenter.org/": "snowbird alta park-city deer-valley powder-mountain snowbasin",
+    "https://utahavalanchecenter.org/": "snowbird alta park-city deer-valley powder-mountain snowbasin wasatch-peaks-ranch",
     "https://www.sawtoothavalanche.com/": "sun-valley-bald-mountain sun-valley-dollar-mountain rotarun soldier-mountain",
     "https://payetteavalanche.org/": "brundage little-ski-hill",
     "https://www.idahopanhandleavalanche.org/": "schweitzer",
