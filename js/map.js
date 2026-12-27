@@ -2472,14 +2472,14 @@
     setTimeout(tell, 6000);                    // slow map pictures must not hold it up
     // The land and the trails can arrive after that: a popup that knew nothing yet is filled in (a warning such as "Military land"
     // must not be missing), unless the visitor closed it, opened its details or moved on to another spot.
-    var again = function () {
+    var fillIn = function () {
       if (!mine) return;
       var box = mine.getElement && mine.getElement();
-      if (spot !== mine || !box || !box.querySelector('h3') || box.querySelector('h3').textContent !== 'Selected location') { mine = null; map.off('idle', again); return; }
+      if (spot !== mine || !box || !box.querySelector('h3') || box.querySelector('h3').textContent !== 'Selected location') { mine = null; map.off('idle', fillIn); return; }
       if (box.querySelector('details[open]') || !whatIs({ lngLat: shared, point: map.project(shared) })) return;
-      coords(shared); mine = null; map.off('idle', again);
+      coords(shared); mine = null; map.off('idle', fillIn);
     };
-    map.on('idle', again);
+    map.on('idle', fillIn);
   }
 
   // The map opens where the visitor is (the owner's ask, 25 Dec 2026): the browser asks them first, and the position stays on
