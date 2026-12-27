@@ -1106,12 +1106,13 @@
     }, 30000);
   });
   var pinFix;
-  $('phone-pin').addEventListener('click', function () {
-    var mine = following && hasFix && pinFix;
-    if (addMark(mine || map.getCenter())) showToast(mine ? 'Pin dropped at your location.' : 'Pin dropped at the map center.');
+  // (a page saved earlier may not have the button yet; a position older than 20 seconds is not "your location")
+  if ($('phone-pin')) $('phone-pin').addEventListener('click', function () {
+    var mine = following && hasFix && pinFix && Date.now() - pinFix.at < 20000 && pinFix;
+    if (addMark(mine || map.getCenter())) showToast(mine ? 'Pin dropped at your location.' : 'Pin dropped at the middle of the map.');
   });
   geo.on('geolocate', function (event) {
-    pinFix = { lng: event.coords.longitude, lat: event.coords.latitude };
+    pinFix = { lng: event.coords.longitude, lat: event.coords.latitude, at: Date.now() };
     clearTimeout(locateTimer);
     hasFix = true;
     opening = false;

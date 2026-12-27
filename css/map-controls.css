@@ -734,7 +734,7 @@
 #panel .layer { padding: 0; }
 .layer.folded > :not(.layer-bar, .layer-failed, .fires-retry) { display: none; }
 /* A layer that is on keeps its warning in sight, also when its group is folded */
-.layer.folded:has(.layer-bar input:checked) > .layer-note,
+.layer.folded:has(.layer-bar input:checked) > .layer-note:not([hidden]),
 .layer.folded:has(.layer-bar input:checked) > #fires-now:not([hidden]) { display: block; }
 .layer-bar, .layer-bar button { display:flex; align-items:center; gap:8px; }
 .layer-bar button {

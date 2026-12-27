@@ -232,12 +232,12 @@ def forest_rows(t):
     return rows, holes
 
 
-def warnings(states, t):
+def warnings(states, t, whitman=True):
     """The warnings the site must always show, in the words that fit these states."""
     names = [STATES[s] for s in states]
     li = ["<strong>A line on the map is not permission.</strong> Roads and trails can be gated, private, washed out or closed for the season. A missing route does not mean open or closed.",
           "<strong>Forest Service motor vehicle use maps are the legal authority</strong> on national forest land. On BLM, state, county or private land, ask that agency or the owner."
-          + (' Whitman Ranger District: <a href="tel:+15415234476">541-523-4476</a>.' if "OR" in states else ""),
+          + (' Whitman Ranger District: <a href="tel:+15415234476">541-523-4476</a>.' if "OR" in states and whitman else ""),
           "<strong>Wilderness is closed to motor vehicles and bicycles.</strong>",
           "<strong>Property lines are approximate.</strong> They are not a survey, and where none are drawn the land can still be private. Respect posted signs.",
           "<strong>Tribal land is not public land.</strong> Get the tribe’s permission first.",
@@ -453,7 +453,7 @@ def place_page(p, index, facts, maps, towns):
         stay += f"\n  <p><strong>OHV parking and staging:</strong> {esc(', '.join(re.sub(r'(?<=[-/( ])(?!of |the |and |on |at |in )[a-z]', lambda m: m[0].upper(), x) for x in ohv[:16]))}{f', and {len(ohv) - 16} more on the map' if len(ohv) > 16 else ''}.</p>"
     if camps:
         shown = sorted(camps, key=lambda c: (-c[1][1], c[0]))[:16]
-        stay += f"\n  <p><strong>Campgrounds from agency lists:</strong> {esc(', '.join(sorted(neat(n) for n, _ in shown)))}{f', and {len(camps) - len(shown)} more on the map' if len(camps) > len(shown) else ''}. Tap one for fees, water and toilets where the agency gives them. Seasons change, so check before you count on one.</p>"
+        stay += f"\n  <p><strong>Campgrounds from agency lists:</strong> {esc(', '.join(sorted(neat(n) for n, _ in shown)))}{f', and {int(t['camp']) - len(shown)} more on the map' if t['camp'] > len(shown) else ''}. Tap one for fees, water and toilets where the agency gives them. Seasons change, so check before you count on one.</p>"
     if stay:
         stay = "\n  <h2>Parking and camping</h2>" + stay
 
@@ -528,7 +528,7 @@ def place_page(p, index, facts, maps, towns):
 {chr(10).join(f'    <a href="/{s["slug"]}/{q["slug"]}">{esc(q["name"])}</a>' for q in siblings)}
   </p>
 
-{warnings(states, t)}
+{warnings(states, t, p['slug'] == 'eagle-cap-wilderness')}
 
 {sources(states)}
 """

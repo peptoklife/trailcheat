@@ -164,7 +164,7 @@
     }, function () { /* the phone said no: low battery, say */ });
   }
   var trackClock;
-  $('phone-record').addEventListener('click', startTrack);
+  if ($('phone-record')) $('phone-record').addEventListener('click', startTrack);
   function stopTrack() {
     clearInterval(trackClock);
     delete $('track-stop').dataset.elapsed;
