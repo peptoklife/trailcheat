@@ -169,13 +169,15 @@ SNOTEL = {"bogus-basin": ("978:ID:SNTL", -8, ""), "brundage": ("370:ID:SNTL", -8
           "grand-targhee": ("1082:WY:SNTL", -8, "Grand Targhee, 9,260 ft"), "crystal-mountain": ("642:WA:SNTL", -8, "Morse Lake, 5,400 ft, 2 miles south"),
           "kirkwood": ("1067:CA:SNTL", -8, "Carson Pass, 8,360 ft, 4 miles north-east")}     # station, its clock, where if not at the resort
 # Summits OpenStreetMap has at a wrong height: feet, the highest ground within 50 m of the mark in USGS 3DEP (looked up 26 Dec 2026)
-PEAKS = {"red-lodge": {"Grizzly Peak": 9417}, "telluride": {"Turkey Creek Mesa": 10816}, "snowbird": {"Red Stack": 11390}, "jackson-hole": {"Apres Vous Peak": 8430}}
+PEAKS = {"red-lodge": {"Grizzly Peak": 9417}, "telluride": {"Turkey Creek Mesa": 10816}, "snowbird": {"Red Stack": 11390, "Hidden Peak": 10966, "Mount Baldy": 11070}, "alta": {"Mount Baldy": 11070, "Point Supreme": 10586}, "jackson-hole": {"Apres Vous Peak": 8430}}
 # Summits on OpenStreetMap that neither the USGS names list nor the resort has at that spot
 NO_PEAKS = {"jackson-hole": ["Apres Vous Mountain"]}
 # Run names spelled as on the resort's own map or pages
 NAMES = {"alta": {"Collin's Face": "Collins Face"}, "jackson-hole": {"Dicks Ditch": "Dick's Ditch", "Rawlin's Bowl": "Rawlins Bowl"}}
 # Places the finished page gives restrooms, but where neither OpenStreetMap nor the resort's own pages mark any
 NO_RESTROOMS = {"snowbird": ["Mid Gad Restaurant"]}
+# "Open today" on the finished page goes to the resort's front page; this is its report (opened in a browser on 27 December 2026)
+REPORTS = {"crystal-mountain": ("https://www.crystalmountainresort.com/", "https://www.crystalmountainresort.com/the-mountain/mountain-report-and-webcams")}
 LIFTS_KEY = [('<path class="arr lift" d="M36 8 25 3l3 5-3 5z"/></svg>Lift, arrow points up', '</svg>Lift: goes up from B to T', 1),
              ('<script src="/js/explore.js" defer></script>', '<script src="/js/cable.js" defer></script>\n<script src="/js/explore.js" defer></script>', 1)]
 # Along each chairlift, again and again: a chair with as many riders on it as it carries (the owner's ask). js/map.js draws the same one.
@@ -452,6 +454,11 @@ def corrections(slug):
         d = json.loads(read(path))
         d["features"] = [f for f in d["features"] if f["properties"]["name"] not in NO_PEAKS[slug]]
         write(json.dumps(d, ensure_ascii=False), path)
+    page = os.path.join(ROOT, "ski", slug, "index.html")
+    if slug in REPORTS and os.path.exists(page):
+        old, new = ('href="%s"' % u for u in REPORTS[slug])
+        if new not in read(page):
+            write(swap(read(page), (old, new, 1)), page)
     for old, new in NAMES.get(slug, {}).items():
         texts = [os.path.join(ROOT, "ski", slug, *n.split("/")) for n in ("data/runs.geojson", "data/info.geojson", "index.html")]
         texts = [t for t in texts if os.path.exists(t)]
@@ -536,6 +543,29 @@ self.addEventListener('fetch', function (ev) {{
     return head + tail
 
 
+def worker(sw, slug, keep, stored):
+    """The finished page's own worker, made to reach only this page: what it always keeps, and a version that changes when any of it does."""
+    at = f"/ski/{slug}/"
+    h = hashlib.sha256()
+    for u in keep:
+        with open(os.path.join(ROOT, u.replace("%20", " ").lstrip("/") + ("index.html" if u == at else "")), "rb") as f:
+            h.update(u.encode() + f.read())
+    sw = re.sub(r"var SHELL = 'shell-[^']+', FILES = \[.*?\];", lambda m: f"var SHELL = 'shell-{slug}-VERSION', FILES = {json.dumps(keep)};", sw, count=1, flags=re.S)
+    sw = swap(sw, ("k.indexOf('shell-')", f"k.indexOf('shell-{slug}-')", 1), ("u.pathname === '/sw.js'", f"u.pathname === '/ski/{slug}-sw.js'", 1),
+              ("caches.match('/')", f"caches.match('{at}')", 1),
+              ("return c.match(r, { ignoreSearch: true }); })", f"return c.match(r.mode === 'navigate' ? '{at}' : r, {{ ignoreSearch: true }}); }})", 1),
+              ("tools/build_site.py fills in", "tools/import_ski.py fills in", 1))
+    if stored:                                       # the same file, from the storage or from this site: one saved copy, under its address here
+        sw = swap(sw, ("'use strict';\n", f"'use strict';\nimportScripts('/js/storage.js');\nvar FAR = STORAGE + 'ski/{slug}/';\n", 1),
+                  ("var r = ev.request, u = new URL(r.url);\n", "var r = ev.request, u = new URL(r.url), far = u.href.indexOf(FAR) === 0;\n"
+                   f"  var key = far ? '{at}' + u.href.slice(FAR.length).replace(/^[0-9a-f]{{12}}\\//, '') : r;\n", 1),
+                  ("|| u.origin !== location.origin ||", "|| (!far && u.origin !== location.origin) ||", 1),
+                  (f"'{at}' : r, {{", f"'{at}' : key, {{", 1), ("caches.match(r, {", "caches.match(key, {", 1))
+    sw = newest(sw, slug)
+    h.update(sw.encode())
+    return swap(sw, ("VERSION'", h.hexdigest()[:12] + "'", 1))
+
+
 def renew(slug):
     """A new version for a page's worker when any file it keeps has changed: the shared code changes for all of them at once."""
     path = os.path.join(ROOT, "ski", f"{slug}-sw.js")
@@ -549,8 +579,14 @@ def renew(slug):
     write(swap(sw, ("VERSION'", h.hexdigest()[:12] + "'", 1)), path)
 
 
-def published():
+def pages():
+    """Every 3D map in ski/: the ski areas and the backcountry maps (tools/import_backcountry.py)."""
     return sorted(d for d in os.listdir(os.path.join(ROOT, "ski")) if os.path.exists(os.path.join(ROOT, "ski", d, "index.html")))
+
+
+def published():
+    """The ski areas only: a backcountry map has no runs, stations, chairs, summit list or patrol."""
+    return [d for d in pages() if 'class="mapview x3d bc"' not in read(ROOT, "ski", d, "index.html")]
 
 
 def chair_svg(n):
@@ -643,7 +679,7 @@ def main():
             towers(d, None)
             corrections(d)
             slopes(d)
-        for d in published():
+        for d in pages():
             renew(d)
         return
     if a.lines:
@@ -756,27 +792,9 @@ def main():
             keep += ["/" + os.path.relpath(os.path.join(folder, n), ROOT).replace(os.sep, "/").replace(" ", "%20")
                      for n in names if n not in ("ground.geojson", "trees.bin", ".DS_Store")]
     keep = sorted(keep)
-    h = hashlib.sha256()
-    for u in keep:
-        with open(os.path.join(ROOT, u.replace("%20", " ").lstrip("/") + ("index.html" if u == at else "")), "rb") as f:
-            h.update(u.encode() + f.read())
-    sw = read(src, "sw.js")
-    sw = re.sub(r"var SHELL = 'shell-[^']+', FILES = \[.*?\];", lambda m: f"var SHELL = 'shell-{slug}-VERSION', FILES = {json.dumps(keep)};", sw, count=1, flags=re.S)
-    sw = swap(sw, ("k.indexOf('shell-')", f"k.indexOf('shell-{slug}-')", 1), ("u.pathname === '/sw.js'", f"u.pathname === '/ski/{slug}-sw.js'", 1),
-              ("caches.match('/')", f"caches.match('{at}')", 1),
-              ("return c.match(r, { ignoreSearch: true }); })", f"return c.match(r.mode === 'navigate' ? '{at}' : r, {{ ignoreSearch: true }}); }})", 1),
-              ("tools/build_site.py fills in", "tools/import_ski.py fills in", 1))
-    if a.store:                                       # the same file, from the storage or from this site: one saved copy, under its address here
-        sw = swap(sw, ("'use strict';\n", f"'use strict';\nimportScripts('/js/storage.js');\nvar FAR = STORAGE + 'ski/{slug}/';\n", 1),
-                  ("var r = ev.request, u = new URL(r.url);\n", "var r = ev.request, u = new URL(r.url), far = u.href.indexOf(FAR) === 0;\n"
-                   f"  var key = far ? '{at}' + u.href.slice(FAR.length).replace(/^[0-9a-f]{{12}}\\//, '') : r;\n", 1),
-                  ("|| u.origin !== location.origin ||", "|| (!far && u.origin !== location.origin) ||", 1),
-                  (f"'{at}' : r, {{", f"'{at}' : key, {{", 1), ("caches.match(r, {", "caches.match(key, {", 1))
-    sw = newest(sw, slug)
-    h.update(sw.encode())
-    write(swap(sw, ("VERSION'", h.hexdigest()[:12] + "'", 1)), ROOT, "ski", f"{slug}-sw.js")
+    write(worker(read(src, "sw.js"), slug, keep, a.store), ROOT, "ski", f"{slug}-sw.js")
 
-    for d in published():
+    for d in pages():
         renew(d)
 
     area = lines(slug, name, a.area)

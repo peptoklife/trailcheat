@@ -107,6 +107,8 @@ def hosts():
                 text = f.read()
             if name == "js/map.js":         # links to the ski areas' own pages
                 text = re.sub(r"report: *'[^']*'", "", text)
+            if name == "tools/import_ski.py":      # the same
+                text = re.sub(r"(?m)^REPORTS = .*$", "", text)
             for m in URL.finditer(text):
                 host, rest = m[1].lower(), (m[2] or "").split("?")[0].strip("/").split("/")
                 if HOSTED.search(host):
