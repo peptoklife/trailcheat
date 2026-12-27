@@ -1258,6 +1258,7 @@
       h.textContent = p.name || (s === 'ski_runs' ? 'Ski run' : 'Ski lift');
       row(el, 'What', s === 'ski_lifts' ? p.type : LEGEND[{ green: 'skiEasy', blue: 'skiMore', expert: 'skiExpert' }[p.color] || 'skiMost'].label);
       row(el, 'Drop', p.drop_ft ? Number(p.drop_ft).toLocaleString('en-US') + ' ft over ' + (p.length_ft / 5280).toFixed(1) + ' miles' : '');
+      row(el, 'Steepness', typeof p.steep === 'number' ? 'average ' + p.avg + '°, steepest 100 ft about ' + p.steep + '°' : '');
       row(el, 'Note', p.resort + ', unofficial. Follow ski patrol, ropes and signs.');
     } else if (s === 'snow_trails') {
       h.textContent = p.name || 'Snowmobile trail';

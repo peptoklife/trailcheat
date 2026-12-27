@@ -100,6 +100,33 @@ CHAIRS = [("map.addImage(k, canvas(48, 48, function (g) { g.drawImage(icons[k], 
           ("layout: { 'symbol-placement': 'line-center', 'icon-image': ['step'", "layout: { 'symbol-placement': 'line', 'symbol-spacing': 130, 'icon-padding': 0, 'icon-image': ['step'", 1),
           ("'icon-size': ['interpolate', ['linear'], ['zoom'], 12.5, 0.7, 16, 1.1], 'icon-allow-overlap'", "'icon-size': ['interpolate', ['linear'], ['zoom'], 11.5, 0.36, 12.5, 0.48, 14, 0.7, 16, 0.95], 'icon-allow-overlap'", 1)]
 
+# A tap on a run opens a bubble with how steep it is (the owner's ask, 26 Dec 2026). The run's own page, with sun and the rest, is one button further.
+BUBBLE = [("    function show1(at, source, f) { if (!(explore && source === 'runs' && explore.run(f.properties.name))) popup(at, source, f); }",
+           "    function show1(at, source, f) { popup(at, source, f, explore && explore.facts && source === 'runs' && explore.facts(f.properties.name)); }", 1),
+          ("    // A named run has a page of its own in the list, anything else gets a small bubble.\n", "    // Every tap gets a small bubble. A named run has a page of its own too: facts are the numbers on it.\n", 1),
+          ("    function popup(at, source, f) {\n", "    function popup(at, source, f, facts) {\n", 1),
+          ("      lines(source, p).forEach(", "      (facts ? facts.lines : lines(source, p)).forEach(", 1),
+          ("      var pr = source === 'runs' && profile(f);", "      var pr = facts || (source === 'runs' && profile(f));", 1),
+          ("        e.textContent = 'Average slope ' + pr.avg + '°, steepest part about ' + pr.deg + '°'; d.appendChild(e);",
+           "        e.textContent = 'Average slope ' + pr.avg + '°, steepest part about ' + pr.deg + '°'; e.className = 'slope'; d.insertBefore(e, g);", 1),
+          ("      open = new maplibregl.Popup({ maxWidth: '280px' }).setLngLat(at).setDOMContent(d).addTo(map);",
+           "      if (facts) {\n        var m = document.createElement('button'); m.type = 'button'; m.className = 'btn'; m.textContent = 'More about this run';\n"
+           "        m.addEventListener('click', function () { explore.run(p.name); }); d.appendChild(m);\n      }\n"
+           "      open = new maplibregl.Popup({ maxWidth: '280px' }).setLngLat(at).setDOMContent(d).addTo(map);\n"
+           "      if (facts) { var mine = open; facts.light(true); open.on('close', function () { if (open === mine) facts.light(false); }); }", 1)]
+FACTS = [("    return { run: run, cable:", """    // What the bubble on a tapped run says: the same numbers as the run's page
+    function facts(n) {
+      var r = info && info[n]; if (!r) return null;
+      if (at !== null) { gone(); if (!$('run').hidden) o.sheet(innerWidth > 900 ? 'list' : null, true); }
+      var out = [WORD[r.c] + (r.mixed ? '. Parts of it are easier.' : ''), 'Drops ' + W.high(r.drop) + ' over ' + far(r.ft)], hi = Math.max.apply(null, r.h), d = 'M0 54';
+      if (r.ids.some(function (id) { return byId[id].properties.harder; })) out.push("The resort's own sources disagree. The harder rating is shown.");
+      if (r.c === 'route') out.push('Not groomed. For experienced skiers only.');
+      if (r.off) out.push("Not on the resort's map. Ask ski patrol first.");
+      r.h.forEach(function (v, k) { d += 'L' + (k / (r.h.length - 1) * 230).toFixed(1) + ' ' + (50 - v / Math.max(30, hi) * 46).toFixed(1); });
+      return { lines: out, path: d + 'L230 54Z', w: 230, h: 54, avg: r.avg, deg: r.max, light: function (yes) { if (yes) pick(r.ids); else if (at === null) pick([]); } };
+    }
+    return { run: run, facts: facts, cable:""", 1)]
+
 
 def dashed(html, runs):
     """The page lists the dashed lines by name. A name that is not drawn is taken out (Schweitzer and Silver Mountain had one each)."""
@@ -167,6 +194,27 @@ def towers(slug, osm):
     print(f"{slug}: {count} of {len(lifts['features'])} lifts hang from their real towers")
 
 
+def slopes(slug):
+    """How steep each named run is, for its popup on the main map: the numbers of the ski page (data/info.geojson)."""
+    name = re.search(r"</a><span>([^<]+)</span></h1>", read(ROOT, "ski", slug, "index.html")).group(1)
+    info = json.loads(read(ROOT, "ski", slug, "data", "info.geojson"))
+    for a in areas.AREAS:
+        for path in (os.path.join(ROOT, "data", *([] if a == "granite" else [a]), "ski_runs.geojson"), os.path.join(ROOT, "layers", a, "ski_runs.json")):
+            if not os.path.exists(path):
+                continue
+            old = read(path)
+            d = json.loads(old)
+            mine = [f["properties"] for f in d["features"] if f["properties"].get("resort") == name]
+            for p in mine:
+                r = info.get(p.get("name"))
+                p.pop("avg", None)
+                p.pop("steep", None)
+                if r:
+                    p.update(avg=r["avg"], steep=r["max"])
+            if mine:
+                write(json.dumps(d, separators=(",", ":")) if path.endswith(".json") else json.dumps(d), path)
+
+
 def renew(slug):
     """A new version for a page's worker when any file it keeps has changed: the shared code changes for all of them at once."""
     path = os.path.join(ROOT, "ski", f"{slug}-sw.js")
@@ -229,6 +277,7 @@ def main():
         shutil.copy(os.path.join(ROOT, "tools", "ski_cable.js"), os.path.join(ROOT, "ski", "app", "js", "cable.js"))
         for d in published():
             towers(d, None)
+            slopes(d)
         for d in published():
             renew(d)
         return
@@ -250,8 +299,8 @@ def main():
     write(swap(read(src, "js/route.js"), *LONGEST), app, "js/route.js")
     write(read(src, "js/words.js"), app, "js/words.js")
     write(swap(read(src, "js/extras.js"), ("'/img/'", "'/ski/app/img/'", 1), *FAR_SAVE), app, "js/extras.js")
-    write(swap(read(src, "js/explore.js"), ("'/img/'", "'/ski/app/img/'", 2), *ARROWS_3D, *LIFTS_3D, *FAR_3D), app, "js/explore.js")
-    write(swap(read(src, "js/map.js"), ("'/img/'", "'/ski/app/img/'", 1), ("'/vendor/fonts/", "'/ski/app/fonts/", 1), *ARROWS, *LIFTS, *CHAIRS, *FAR_MAP), app, "js/map.js")
+    write(swap(read(src, "js/explore.js"), ("'/img/'", "'/ski/app/img/'", 2), *ARROWS_3D, *LIFTS_3D, *FAR_3D, *FACTS), app, "js/explore.js")
+    write(swap(read(src, "js/map.js"), ("'/img/'", "'/ski/app/img/'", 1), ("'/vendor/fonts/", "'/ski/app/fonts/", 1), *ARROWS, *LIFTS, *CHAIRS, *FAR_MAP, *BUBBLE), app, "js/map.js")
     write(read(app, "css/site.css") + KEY_ARROWS + BACK_LINK, app, "css/site.css")
     shutil.copy(os.path.join(ROOT, "tools", "ski_cable.js"), os.path.join(app, "js", "cable.js"))
     shutil.copy(os.path.join(ROOT, "js", "snow.js"), os.path.join(app, "js", "snow.js"))
@@ -366,6 +415,9 @@ def main():
         new = [{"type": "Feature", "properties": {**{p: f["properties"][p] for p in props if f["properties"].get(p)}, "resort": name},
                 "geometry": {"type": f["geometry"]["type"], "coordinates": [c[:2] for c in f["geometry"]["coordinates"]]}} for f in feats]
         write(json.dumps({"type": "FeatureCollection", "features": [f for f in old if f["properties"]["resort"] != name] + new}), path)
+
+    if area:
+        slopes(slug)
 
     # Every script and style a ski page asks for must be here: also in the pages brought in before, which share the code
     for d in sorted(os.listdir(os.path.join(ROOT, "ski"))):

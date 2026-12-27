@@ -34,7 +34,7 @@ KEEP = {
     "burns": ["name", "year", "acres"],
     "mines": ["name", "kind", "ore", "url"],
     "snow_trails": ["name", "id"],
-    "ski_runs": ["name", "color", "drop_ft", "length_ft", "resort"],   # OpenStreetMap, import_ski.py
+    "ski_runs": ["name", "color", "drop_ft", "length_ft", "resort", "avg", "steep"],   # OpenStreetMap, import_ski.py
     "ski_lifts": ["name", "type", "resort"],
     "gates": ["kind", "name", "state"],      # OpenStreetMap, fetch_osm_extra.py
     "springs": ["name"],                    # USGS, fetch_springs.py
