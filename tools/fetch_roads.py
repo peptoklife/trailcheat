@@ -288,10 +288,15 @@ def main():
     if areas.WASHINGTON:
         import washington
         dnr = washington.roads()
+    game = []
+    for roads_of in areas.east("roads"):          # Pennsylvania's state game lands
+        game += roads_of()
     usgs = [("other", "", f["geometry"]) for f in arcgis(USGS, 0.14)]
+    riding = areas.east("hatfield")               # West Virginia: which ways are Hatfield-McCoy trails
     ways = overpass(osm_q)
     osm = [("track" if e.get("tags", {}).get("highway") == "track" else "other", "",
-            {"type": "LineString", "coordinates": [(q["lon"], q["lat"]) for q in e["geometry"]]})
+            {"type": "LineString", "coordinates": [(q["lon"], q["lat"]) for q in e["geometry"]]},
+            {"park": "hatfield"} if riding and riding[0](e.get("tags", {})) else {})
            for e in ways
            # in the Boise metro box, town streets and driveways are left to the base map (areas.METRO)
            if not (areas.GRIDDED and e.get("tags", {}).get("highway") in ("residential", "service")
@@ -303,7 +308,7 @@ def main():
     if areas.UTAH:                   # off: BLM allows motor vehicles only on the routes it lists there, and this one is not listed
         listed, ground = utah.only_listed_routes()
     out = []
-    for source, items in (("Forest Service", fs), ("BLM", blm), ("Washington DNR", dnr), ("USGS", usgs), ("OpenStreetMap", osm)):
+    for source, items in (("Forest Service", fs), ("BLM", blm), ("Washington DNR", dnr), ("Pennsylvania Game Commission", game), ("USGS", usgs), ("OpenStreetMap", osm)):
         miles = 0
         for kind, rid, g, *more in items:
             for line in parts(g):

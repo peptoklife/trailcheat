@@ -223,6 +223,17 @@ def main():
     if areas.NEW_MEXICO:
         import new_mexico
         new_mexico.land(out, seen)
+    if areas.SOUTH_DAKOTA:
+        import south_dakota
+        south_dakota.land(out, seen)
+    if areas.NEW_HAMPSHIRE:
+        import new_hampshire
+        new_hampshire.land(out, seen)
+    if areas.VERMONT:
+        import vermont
+        vermont.land(out, seen)
+    for land in areas.east("land"):
+        land(out, seen)
     with open(os.path.join(areas.DATA, "land.geojson"), "w") as fh:
         json.dump({"type": "FeatureCollection", "features": out}, fh, separators=(",", ":"))
     kinds = {}
