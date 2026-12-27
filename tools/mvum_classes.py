@@ -227,19 +227,21 @@ def split(d, feats):
     becomes several, and each road takes the one whose line it lies on. Nothing else in the packed numbers changes."""
     mine = collections.defaultdict(list)
     for kind, f in feats:
-        new = build_routes.mvum_record(kind, f["properties"])
+        new = build_routes.mvum_record(kind, f["properties"]) if kind in ("R", "T") else build_routes.blm_record(kind, f["properties"])
+        if not new:
+            continue
         mine[json.dumps(bare(new))].append((new, f["geometry"]))
     recs, first, choose, done = [], {}, {}, {}
     for i, r in enumerate(d["recs"]):
         same = json.dumps(bare(r))
-        if r[0] in ("R", "T") and same in done:          # split by an earlier run
+        if r[0] in ("R", "T", "B") and same in done:          # split by an earlier run
             j = done[same]
             first[i] = first[j]
             if j in choose:
                 choose[i] = choose[j]
             continue
         first[i], done[same] = len(recs), i
-        if r[0] not in ("R", "T"):
+        if r[0] not in ("R", "T", "B"):
             recs.append(r)
             continue
         rows = {json.dumps(new): new for new, _ in mine.get(same, ())} or {"": r}
@@ -287,7 +289,9 @@ def split(d, feats):
 
 
 def bare(rec):
-    """A record without the three new fields."""
+    """A record without the three classes and without what Idaho Parks' record shuts out."""
+    if rec[0] == "B":
+        return rec[:4] + (["land"] if "land" in rec[4:] else [])          # not one of the classes: it says whose land it is
     rec = list(rec[:7])
     while len(rec) > 6 and not rec[-1]:
         rec.pop()
@@ -410,7 +414,7 @@ def main():
     total, moved, touched = collections.Counter(), [], []
     for a in index:
         names = [n for n in NAMES if n in a["files"]]
-        if not names or o.areas and a["id"] not in o.areas:
+        if not names and "routes" not in a["files"] or o.areas and a["id"] not in o.areas:
             continue
         here, new, tally, feats = folder(a), {}, collections.Counter(), []
         for n in names:
@@ -428,6 +432,10 @@ def main():
                 raw = f.read()
             build_routes.areas.COLORADO = "CO" in (a.get("states") or ())       # names as the map shows them there
             before = json.loads(raw)
+            for n in ("trails", "roads_added"):          # BLM's lines that Idaho Parks has words on: build_routes.bars()
+                if n in a["files"] and any(r[0] == "B" for r in before["recs"]):
+                    with open(os.path.join(here, n + ".json"), encoding="utf-8") as f:
+                        feats += [(n, f) for f in json.load(f)["features"]]
             d, several = split(before, feats)
             tally["planner records split"] += several
             if d != before:

@@ -240,6 +240,11 @@
         }
       }
     }
+    var doubt = B.doubted(source, p);           // Idaho Parks' record against the agency's, as in the popup and in green or dashed
+    if (doubt) {
+      say.push(B.doubtWords(source, p));
+      if (!flag && kind !== 'bicycle' && (!who || doubt.indexOf({ car: 'c', motorcycle: 'm', atv: 'a', utv: 'u' }[kind]) >= 0)) flag = 'not confirmed open';
+    }
     if (p.about) say.push('Know first: ' + p.about);
     return { say: say.filter(Boolean), flag: flag, src: src, osm: osm };
   }
@@ -311,7 +316,7 @@
     else if (!/^CH/.test(first.props.src || '') && (source === 'roads_added' || source === 'trails')) more.push('Only this record was read: a motor vehicle use map (MVUM) may close part of it.');
     var groups = {}, order = [], law = /^CH/.test(first.props.src || '') ? LAW_CH : LAW;
     open.forEach(function (x) {        // pieces with the same record make one track; another date or limit is another track
-      var p = x.props, k = JSON.stringify([p.id, p.symbol, p.rule, p.car, p.jeep, p.wide, p.undated, p.atv, p.motorcycle, p.kind, p.note, p.use, p.hike, p.by, p.motor, p.wilderness, p.rating, p.vehicle, p.status, p.open, p.off, p.differs, p.via, p.nodates, p.about]);
+      var p = x.props, k = JSON.stringify([p.id, p.symbol, p.rule, p.car, p.jeep, p.wide, p.undated, p.atv, p.motorcycle, p.kind, p.note, p.use, p.hike, p.by, p.motor, p.wilderness, p.rating, p.vehicle, p.status, p.open, p.off, p.differs, p.via, p.nodates, p.about, p.bars]);
       if (!groups[k]) { groups[k] = { props: p, lines: [] }; order.push(k); }
       groups[k].lines.push(x);
     });
@@ -320,11 +325,13 @@
       while (left.length) segs.push(B.line.chain(left.shift().slice(), left, 0.01));       // joined only where they share a point, never across a gap
       if (today.flag && today.flag !== r.flag) r.flag = today.flag + (r.flag ? '; ' + r.flag : '');      // another day is picked: today counts too
       osm = osm || osmToo;
-      var hike = source === 'trails' && !g.props.motor && !g.props.vehicle && B.permits ? c.noPermits ? [B.permits.lost] : B.permits.said(g.props, segs) : [];      // js/permits.js
-      if (hike.length) r.flag = (r.flag ? r.flag + '; ' : '') + (c.noPermits ? 'permits not checked' : 'permit or closure, read the notes');
+      var drives = B.permits && B.permits.motor(source, g.props), asks = B.permits && (source === 'trails' || drives) && !/^CH/.test(g.props.src || '');      // js/permits.js
+      var hike = !asks ? [] : c.noPermits ? [drives ? B.permits.lostRide : B.permits.lost] : B.permits.said(g.props, segs, source);
+      var state = asks && !c.noPermits ? B.permits.state(g.props, segs, source) : [];
+      if (hike.length) r.flag = (r.flag ? r.flag + '; ' : '') + (c.noPermits ? 'permits not checked' : 'permit, fee or closure, read the notes');
       if (r.flag && words.indexOf(r.flag) < 0) words.push(r.flag);
       return { name: called + (g.props.id && called.indexOf(g.props.id) < 0 ? ' ' + g.props.id : '') + (r.flag ? ' (' + r.flag + ')' : ''), segs: segs,
-        desc: hike.concat(r.say, more, [from_(source, g.lines) + ' Saved ' + text(t) + ' from trailcheat.com.', CREDITS, osmToo ? OSM + '.' : '', law]).filter(Boolean).join(' ') };
+        desc: hike.concat(r.say, state, more, [from_(source, g.lines) + ' Saved ' + text(t) + ' from trailcheat.com.', CREDITS, osmToo ? OSM + '.' : '', law]).filter(Boolean).join(' ') };
     });
     if (tracks.length > 1) tracks.forEach(function (k, i) { k.name += ', section ' + (i + 1); });
     var miles = 0, pieces = 0;
@@ -340,7 +347,7 @@
       var d = build(c.source, c);
       if (d.no) B.toast(d.no, true); else B.saveAs(d);
     }
-    if (c.source !== 'trails' || c.props.motor || !B.permits) { ready(); return; }
+    if (c.source === 'snow_trails' || /^CH/.test(c.props.src || '') || !B.permits) { ready(); return; }
     if (!B.permits.ready()) B.toast('Looking for permit and closure rules\u2026');
     B.permits.load().then(ready, function () { c.noPermits = true; ready(); });
   }

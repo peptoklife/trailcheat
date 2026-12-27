@@ -889,7 +889,7 @@
   --disc: min(100vw - 72px, 47dvh);
   position: fixed;
   display: grid;
-  grid-template: auto auto / 1fr;
+  grid-template-columns: minmax(0, 1fr) auto;
   left: 0;
   right: 0;
   bottom: 0;
@@ -908,17 +908,14 @@
 }
 .standing.stand-big #stand-bar .stand-small:not([hidden]) {
   margin: 0 0 6px;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.25;
-  text-align: center;
-}
-.standing.stand-big #stand-text {
-  text-align: center;
+  color: #183d35;
 }
 .standing.stand-big #stand-bar .around {
   position: static;
-  grid-column: 1;
-  grid-row: auto;
+  grid-column: 1 / -1;
+  grid-row: 5;
   justify-content: center;
 }
 .standing.stand-big #stand-bar .around-disc {
@@ -929,25 +926,36 @@
   position: absolute;
   right: calc(8px + var(--safe-r));
   bottom: calc(10px + var(--safe-b));
-  height: var(--disc);
   display: flex;
   flex-direction: column;
+  gap: 8px;
 }
-.standing.stand-big #stand-bar #around-hide {
-  margin-top: auto;
-}
+/* Leave room for the heading and all three notices, even when the fire layer is on. */
 .standing.stand-big #stand-bar .tool-row {
-  position: absolute;
-  z-index: 1;
-  left: calc(8px + var(--safe-l));
-  bottom: calc(10px + var(--safe-b));
-  margin: 0;
+  grid-column: 2;
+  grid-row: 1 / 5;
+  align-self: center;
+  margin: 0 0 6px 8px;
+}
+.standing.stand-big #stand-bar .tool-row:has(#stand-phone[hidden]) {
+  display: none;
 }
 .standing.stand-big #stand-bar #stand-phone {
-  width: 76px;
-  min-height: 48px;
-  padding: 4px 6px;
-  font-size: 13.5px;
+  width: 104px;
+  min-height: 46px;
+  padding: 4px 8px;
+  font-size: 14px;
   line-height: 1.15;
   white-space: normal;
+}
+.standing.stand-big #map .maplibregl-ctrl-attrib:not(.maplibregl-compact-show) {
+  min-width: 44px;
+  min-height: 44px;
+  background: none;
+}
+.standing.stand-big #map .maplibregl-ctrl-attrib-button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background-color: #fff;
 }

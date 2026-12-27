@@ -236,15 +236,46 @@ def same_road(name, number):
     return any(b.endswith(n) or b.startswith(n) or b.rstrip("0") == n.rstrip("0") for n in a)
 
 
+def bars(p):
+    """The vehicles that Idaho Parks' own words on a line shut out: letters of c (cars), m, a, u. As barred() in js/vehicles.js: change both."""
+    out, said = "", p.get("said") or ""
+    dated = any(p.get(k) and p[k] != "01/01-12/31" for k in ("car", "jeep", "wide", "atv", "motorcycle")) or re.search(r"\b(closed|open) \w+ \d", p.get("note") or "", re.I)
+    for s in (p.get("state") or "").split(" / "):
+        out += "cmau" if re.match("Not for motor|Foot and horse", s, re.I) or re.search("part of the year", s, re.I) and not dated else \
+            next((v for k, v in (("Highway-legal", "mau"), ("Motorcycles only", "cau"), ("Vehicles 50", "cu"), ("Wide trail", "c")) if s.lower().startswith(k.lower())), "")
+    if re.search(r"\bOHV use (is )?prohibited", said, re.I):
+        out += "mau"
+    if re.search(r"\bclosed\b|\bclosure\b|authorized[- ]use[- ]only|(non-?motorized|pedestrian)[- ](access |public )?only", said, re.I) or \
+            re.search(r"motorized (& mechanized )?use (is )?prohibited", said, re.I) and not dated:
+        out += "cmau"
+    return "".join(k for k in "cmau" if k in out)
+
+
 def mvum_record(kind, p):
-    """One Forest Service route as the planner keeps it. The last four are left off when they are empty."""
+    """One Forest Service route as the planner keeps it. What is empty at the end is left off."""
     row = [kind, shown(p.get("name") or "") or p.get("id") or "", p.get("symbol", "") + ("/62" if "62 inches" in (p.get("rule") or "") else "")]
     row += [p.get(k) or "" for k in ("car", "motorcycle", "atv", "park", "jeep", "wide", "undated")]
     if p.get("differ"):                     # Idaho Parks lists less: a blank is a "no" there, not a gap (settle() in js/vehicles.js)
         row[-1] = (row[-1] + " parks").strip()
+    row.append(bars(p))
     while len(row) > 6 and not row[-1]:
         row.pop()
     return row
+
+
+def blm_record(name, p):
+    """The same for a line of the trails or roads_added that BLM lists: ["B", name, use, note], then bars where there are any, then "land" where it
+    crosses land that BLM's list does not cover ("via"). None: not such a line. Read them by what they are, not by their place: either can be alone."""
+    if name == "trails":
+        if p.get("status") == "Closed" or not p.get("motor") or p.get("wilderness") or p.get("by"):      # by: a state's list, for information only: no proof of access
+            return None
+        out = ["B", p.get("name", ""), p.get("use", ""), p.get("note", "")]
+    else:
+        land = p.get("via") in ("S", "P", "O")
+        if p.get("kind") == "closed" or p.get("note") or not (p.get("open") or land):
+            return None
+        out = ["B", str(p.get("name") or p.get("id") or ""), "road" if land else "open", ""]
+    return out + ([bars(p)] if bars(p) else []) + (["land"] if p.get("via") in ("S", "P", "O") or name == "trails" and p.get("via") else [])
 
 
 PARK_CLOSED = re.compile(r"Park list, [^:]+: closed\b")          # tennessee.py: trails the Smokies had closed on the day of the copy
@@ -300,8 +331,8 @@ class Records:
                 p = f["properties"]
                 if p.get("status") == "Closed":
                     add(["X", p.get("name") or ""], f["geometry"])
-                elif p.get("motor") and not p.get("wilderness") and not p.get("by"):       # by: a state's list, for information only: no proof of access
-                    add(["B", p.get("name", ""), p.get("use", ""), p.get("note", "")] + (["land"] if p.get("via") else []), f["geometry"])
+                elif blm_record("trails", p):
+                    add(blm_record("trails", p), f["geometry"])
                 elif re.match(r"(Not for motor vehicles|Foot and horse only)[^/]*$", p.get("state") or "") and not p.get("motor"):       # Idaho Parks: it can only take away
                     add(["B", p.get("name", ""), "", "State record: Not for motor vehicles"], f["geometry"])
             for f in layer("roads_added", area):
@@ -310,10 +341,8 @@ class Records:
                     add(["X", str(p.get("id") or p.get("name") or "")], f["geometry"], p.get("id", ""))
                 elif p.get("note"):
                     add(["B", str(p.get("name") or p.get("id") or ""), "road", p["note"]] + (["land"] if p.get("via") in ("S", "P", "O") else []), f["geometry"])
-                elif p.get("via") in ("S", "P", "O"):
-                    add(["B", str(p.get("name") or p.get("id") or ""), "road", "", "land"], f["geometry"])
-                elif p.get("open"):
-                    add(["B", str(p.get("name") or p.get("id") or ""), "open", ""], f["geometry"])
+                elif blm_record("roads_added", p):
+                    add(blm_record("roads_added", p), f["geometry"])
                 elif p.get("off"):           # not on BLM's list, where motors may use only the listed routes: js/plan-worker.js warns, and goes there last
                     add(["O", str(p.get("name") or p.get("id") or "")], f["geometry"])
 
@@ -356,10 +385,10 @@ class Records:
             if share >= MAYBE and (best is None or rank > best[0]):
                 best = (rank, r, sure)
         # BLM's route runs on over state or private land for a part of this road: then the whole piece carries that warning, not "listed"
-        land = [r for r in hits if self.table[r][4:] == ["land"]]
+        land = [r for r in hits if "land" in self.table[r][4:]]
         if land and blm / n >= SURE and (best is None or self.table[best[1]][0] == "B"):
             row = self.table[best[1] if best else max(land, key=lambda r: hits[r][0])]        # the record that fits best says who may use it
-            row = [*row, "land"] if row[4:] != ["land"] else row
+            row = row if "land" in row[4:] else [*row, "land"]
             if row not in self.table:
                 self.table.append(row)
                 self.number.append("")
