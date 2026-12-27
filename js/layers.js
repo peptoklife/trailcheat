@@ -42,6 +42,7 @@
     tax_lots: [[['private', [true], 'lotPrivate']], 'lotPublic'],
     hunt_units: [[], 'huntUnit'], hunt_areas: [[['kind', ['travel'], 'huntTravel']], 'huntAccess'],
     closures: [[], 'shutLine'], closed_areas: [[], 'shutArea'],
+    forest_orders: [[['kind', ['motor'], 'orderMotor'], ['kind', ['snow'], 'orderSnow']], 'orderShut'],
     fires: [[], 'fireEdge'], fire_points: [[], 'fireSpot'],
     cell: null                                        // depends on the carrier picked: B.cellLevel in js/map.js
   };

@@ -179,11 +179,13 @@
     else if (waiting) row(box, 'Closures', 'asking for today’s list…');
     else row(box, 'Closures', 'not known. Today’s list could not be read. ' + src.replace(/\.$/, '') + ', has none at this spot, but newer ones may exist: check with the land manager.');
   }
+  function finger(where) {                   // as wide as a finger on the screen, at most 400 m, so that a tap on the drawn line always finds it
+    var c = map.project(where), e = map.unproject([c.x + 12, c.y]);
+    return Math.max(20, Math.min(400, Math.abs(e.lng - where.lng) * Math.cos(where.lat * Math.PI / 180) * 111320));
+  }
   function box(where) {
     if (!near(where)) return null;
-    var el = document.createElement('div'), c = map.project(where), e = map.unproject([c.x + 12, c.y]);
-    // As wide as a finger on the screen, at most 400 m, so that a tap on the drawn line always finds it.
-    var reach = Math.max(20, Math.min(400, Math.abs(e.lng - where.lng) * Math.cos(where.lat * Math.PI / 180) * 111320));
+    var el = document.createElement('div'), reach = finger(where);
     el.className = 'shut-box';
     fill(el, where, reach, true);
     ourCopy().then(function () {
@@ -194,6 +196,21 @@
     return el;
   }
 
+  function steps(line) {                     // points about every 25 m along a way
+    var pts = [];
+    line.forEach(function (p, i) {
+      var q = line[i - 1], n = q ? Math.min(2000, Math.ceil(Math.hypot((p[0] - q[0]) * 80000, (p[1] - q[1]) * 111000) / 25)) : 1;
+      for (var k = 1; k <= n; k++) pts.push(q ? [q[0] + (p[0] - q[0]) * k / n, q[1] + (p[1] - q[1]) * k / n] : p);
+    });
+    return pts;
+  }
+  // The order numbers written anywhere in these records, as bare digits: js/forest-orders.js leaves out what is here already.
+  function numbers(some) {
+    var out = {};
+    (JSON.stringify(some).match(/\d[\d-]{4,}\d/g) || []).forEach(function (n) { out[n.replace(/-/g, '').replace(/^0+/, '')] = true; });
+    return out;
+  }
+
   // ---- A planned trip (js/plan.js): line, [[lng, lat], ...]. Promise of { names, idaho, fresh, date }
   function along(line) {
     if (!line.some(function (p) { return near({ lng: p[0], lat: p[1] }); })) return Promise.resolve(null);
@@ -202,21 +219,16 @@
       return today().then(function () {
         var d = best();
         if (!d) return { names: [], unknown: true };
-        // Steps of about 25 m along the way. Touching or crossing a closed line counts too: better one warning too many.
-        var pts = [];
-        line.forEach(function (p, i) {
-          var q = line[i - 1], n = q ? Math.min(2000, Math.ceil(Math.hypot((p[0] - q[0]) * 80000, (p[1] - q[1]) * 111000) / 25)) : 1;
-          for (var k = 1; k <= n; k++) pts.push(q ? [q[0] + (p[0] - q[0]) * k / n, q[1] + (p[1] - q[1]) * k / n] : p);
-        });
-        var names = find(d, function (g) {
+        var pts = steps(line);                   // touching or crossing a closed line counts too: better one warning too many
+        var hits = find(d, function (g) {
           var poly = /Polygon/.test(g.type), parts = poly ? (g.type === 'Polygon' ? [g.coordinates] : g.coordinates) : lines(g), w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
           (poly ? parts.map(function (r) { return r[0]; }) : parts).forEach(function (l) { l.forEach(function (p) { w = Math.min(w, p[0]); e = Math.max(e, p[0]); s = Math.min(s, p[1]); n = Math.max(n, p[1]); }); });
           return pts.some(function (p) {
             return p[0] > w - 0.001 && p[0] < e + 0.001 && p[1] > s - 0.001 && p[1] < n + 0.001 &&
               (poly ? inside(parts, p[0], p[1]) : parts.some(function (l) { return metres(l, p[0], p[1]) <= 20; }));
           });
-        }).map(function (c) { return c.name + ' (' + c.type.toLowerCase() + ')'; });
-        return { names: names, fresh: fresh(), date: d === live ? 'read ' + time(live.t) : 'our copy of ' + day(day0(copy.date)) };
+        }), names = hits.map(function (c) { return c.name + ' (' + c.type.toLowerCase() + ')'; });
+        return { names: names, orders: numbers(hits), fresh: fresh(), date: d === live ? 'read ' + time(live.t) : 'our copy of ' + day(day0(copy.date)) };
       });
     });
   }
@@ -224,6 +236,7 @@
   // ---- Drawing. 'shut-anchor' (js/map.js) keeps the place in the drawing order.
   function draw() {
     say();
+    if (B.orders) B.orders.draw();
     if (!on || !best() || !map.getLayer('shut-anchor')) return;
     var d = best(), sets = { closures: { type: 'FeatureCollection', features: d.closures }, closed_areas: { type: 'FeatureCollection', features: d.areas } };
     if (map.getSource('closures')) { map.getSource('closures').setData(sets.closures); map.getSource('closed_areas').setData(sets.closed_areas); return; }
@@ -257,9 +270,26 @@
     if (!on || !idahoShows()) { say(); return; }
     if (copy) say(); else ourCopy().then(function () { draw(); });
   }
-  function turn(want) { on = want; if (on) { draw(); look(); } else say(); }
+  function turn(want) { on = want; if (B.orders) B.orders.turn(want); if (on) { draw(); look(); } else say(); }
   map.on('moveend', look);
-  B.closures = { turn: turn, box: box, along: along };
+  B.closures = { turn: turn, box: box, along: along,
+    // For js/forest-orders.js: the order numbers of what is drawn, with their boxes, those at one spot once today's list has been asked for, and shared helpers.
+    drawn: function () {                     // order number -> the box around all that is drawn for it
+      var d = best(), out = {};
+      (d ? d.closures.concat(d.areas) : []).forEach(function (f) {
+        var pts = f.geometry.coordinates.flat(Infinity), nums = Object.keys(numbers(f.properties));
+        nums.forEach(function (n) {
+          var b = out[n] = out[n] || [Infinity, Infinity, -Infinity, -Infinity];
+          for (var i = 0; i + 1 < pts.length; i += 2) { b[0] = Math.min(b[0], pts[i]); b[1] = Math.min(b[1], pts[i + 1]); b[2] = Math.max(b[2], pts[i]); b[3] = Math.max(b[3], pts[i + 1]); }
+        });
+      });
+      return out;
+    },
+    here: function (where) {
+      if (!near(where)) return Promise.resolve({});
+      return ourCopy().then(function () { return copy && !inIdaho(where) ? null : today(); }).then(function () { return best() ? numbers(at(best(), where, finger(where))) : {}; });
+    },
+    kit: { inside: inside, metres: metres, steps: steps, finger: finger, row: row, safe: safe, day: day, time: time, day0: day0 } };
   var g = B.groups.filter(function (x) { return x.id === 'closures'; })[0];
   if (g.on && map.getLayer('shut-anchor')) turn(true);
 })();

@@ -103,7 +103,7 @@
     var e = LEGEND[key];
     // edge: how the map backs the line. Roads and routes have thin dark edges, trails a white backing.
     return { c: e.color, dash: e.dash, w: e.width, fill: e.fill, t: e.label, key: key, icon: !!e.icon,
-      edge: /^(trail|ski|shutLine)/.test(key) && key !== 'skiExpert' ? 'white' : 'dark' };
+      edge: /^(trail|ski|shutLine|order)/.test(key) && key !== 'skiExpert' ? 'white' : 'dark' };
   }
   // A sample drawn the way the line is drawn on the map, on a patch the color of forest in the photo.
   function sampleLine(s) {
@@ -143,9 +143,9 @@
       note: 'The national forests, but none for the Wallowa-Whitman and the Malheur (Baker City, La Grande, John Day, Burns), and almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis) and the Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), the Modoc (Alturas, Cedarville, Adin, Tulelake) and the Six Rivers (Gasquet, Orleans, Willow Creek, Mad River) in California, none for the Angeles (the San Gabriel Mountains) there, and almost no roads for the Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches) and almost none for the Tonto (Payson, Cave Creek, Four Peaks) in Arizona. Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
     { id: 'trails', label: 'Trails', on: true, samples: [S('trailWilderness'), S('trailMotor'), S('trailOther')] },
-    { id: 'closures', label: 'Closures in Idaho', on: true,
-      note: 'Closures and special areas on the list Idaho Parks and Recreation keeps (trails.idaho.gov). It does not hold every closure, and other states have no such list here: ask the land manager and follow signs.',
-      samples: [S('shutLine'), S('shutArea')] },
+    { id: 'closures', label: 'Closures', on: true,
+      note: 'Two kinds of lists: Idaho Parks and Recreation’s for Idaho (trails.idaho.gov), and the Forest Service’s closure orders for most national forests in Arizona, New Mexico, Nevada, Utah, western Wyoming and southern Idaho. Neither holds every closure. Everywhere else closures are not known here. Camping, fire, food, dog, boat and weight orders are not shown. Ask the land manager and follow signs.',
+      samples: [S('shutLine'), S('shutArea'), S('orderShut'), S('orderMotor'), S('orderSnow')] },
     { id: 'land', label: 'Public land', on: true,
       note: 'Who manages the land, from BLM records, in California the USGS Protected Areas Database, in Montana the State Library, in Utah the Trust Lands Administration, in Washington the Department of Natural Resources. Boundaries are approximate. No shading means private or not recorded: tap to check. Tribal land: you may need the tribe’s permission to be there. In Colorado most state trust land is closed to the public; in Arizona and New Mexico it needs a permit. Tapped military land: access is limited, stay out unless the installation says it is open.',
       samples: [S('landForest'), S('landBLM'), S('landState'), S('landTribal'), S('landMilitary'), S('landOther')] },
@@ -1675,7 +1675,8 @@
     if (cell) row(el, 'Cell coverage', cell);
     if (window.BCM.fires) row(el, 'Active fires', window.BCM.fires.at(lngLat, el._props));
     var shut = window.BCM.closures && window.BCM.closures.box(lngLat);      // js/closures.js: with the layer off too
-    if (shut) el.insertBefore(shut, el.querySelector('h3') ? el.querySelector('h3').nextSibling : el.firstChild);
+    var orders = window.BCM.orders && window.BCM.orders.box(lngLat);        // js/forest-orders.js: the same
+    [orders, shut].forEach(function (b) { if (b) el.insertBefore(b, el.querySelector('h3') ? el.querySelector('h3').nextSibling : el.firstChild); });
     el.appendChild(h); el.appendChild(coordinateStrip(text)); el.appendChild(acts);
     var drop = document.createElement('button');
     drop.type = 'button';

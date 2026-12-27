@@ -233,6 +233,19 @@ def forest_rows(t):
     return rows, holes
 
 
+# Where the map has lists of closures (js/closures.js, js/forest-orders.js). A state that is not here has none.
+CLOSURES = {"AZ": "the national forests in Arizona", "NM": "the national forests in New Mexico", "NV": "the Humboldt-Toiyabe National Forest in Nevada",
+            "UT": "the national forests in Utah except the Ashley", "WY": "the Bridger-Teton and Caribou-Targhee national forests in western Wyoming",
+            "ID": "the national forests of southern Idaho, and Idaho Parks and Recreation’s list for the state"}
+
+
+def closures(states):
+    has = [CLOSURES[s] for s in states if s in CLOSURES]
+    if not has:
+        return "<strong>Closures and road conditions are not shown.</strong>"
+    return f"<strong>Most closures, and road conditions, are not shown.</strong> The map has the Forest Service’s list of closure orders for {'; '.join(has)}. These lists do not hold every closure."
+
+
 def warnings(states, t, whitman=True):
     """The warnings the site must always show, in the words that fit these states."""
     names = [STATES[s] for s in states]
@@ -244,7 +257,7 @@ def warnings(states, t, whitman=True):
           "<strong>Tribal land is not public land.</strong> Get the tribe’s permission first.",
           "<strong>Hunting layers are for reference only.</strong> The regulations decide: " + "; ".join(f"{esc(n['hunt'])} in {n['name']}" for n in names) + ".",
           "<strong>Old mines are dangerous.</strong> Stay out of shafts, tunnels and old buildings.",
-          "<strong>Closures and road conditions are not shown.</strong> Check before you leave, tell someone your plan, and expect no cell signal. The maps can be wrong or out of date: you use them at your own risk."]
+          closures(states) + " Check before you leave, tell someone your plan, and expect no cell signal. The maps can be wrong or out of date: you use them at your own risk."]
     return '  <div class="callout">\n    <strong>Please read before you go</strong>\n    <ul>\n' + "\n".join(f"      <li>{x}</li>" for x in li) + '\n    </ul>\n    <a href="/#map-notes">All map notes</a>\n  </div>'
 
 
