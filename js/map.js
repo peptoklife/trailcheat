@@ -688,8 +688,8 @@
             if (signal.aborted) return;
             if (!wanted[name] || !inView(a) || seen.indexOf(a) < 0) { delete got[key]; return; }   // switched off or left while loading
             got[key] = unsaved ? 'no signal' : 'here';
-            if (name.indexOf('mvum') === 0) d.features.forEach(stricter);
-            if (/^(mvum_|trails$|roads_added$)/.test(name)) d.features.forEach(barred);
+            if (/^(mvum_|trails$|roads_added$)/.test(name)) d.features.forEach(function (f) { VEHICLES.barred(f.properties); });      // both once, as the file arrives, and barred() before
+            if (name.indexOf('mvum') === 0) d.features.forEach(function (f) { VEHICLES.settle(f.properties); });      // once, as the file arrives: colors, popup, filters and saved files agree (js/vehicles.js)
             (parts[name] = parts[name] || {})[a.id] = d.features;
             show(name);
           })
@@ -1307,7 +1307,7 @@
     if (id === 'radar' && window.BCM && window.BCM.radar) window.BCM.radar.turn(on);
     if (id === 'fires' && window.BCM && window.BCM.fires) window.BCM.fires.turn(on);
     if (id === 'airports' && window.BCM && window.BCM.airports) window.BCM.airports.turn(on);
-    if (id === 'closures' && window.BCM && window.BCM.closures) { window.BCM.closures.turn(on); if (window.BCM.county) window.BCM.county.turn(on); }
+    if (id === 'closures' && window.BCM && window.BCM.closures) { window.BCM.closures.turn(on); if (window.BCM.county) window.BCM.county.turn(on); if (window.BCM.alerts) window.BCM.alerts.turn(on); }
     // A layer that is switched off stops loading for new areas; 'land' stays, because it answers taps.
     SOURCES[id].forEach(function (n) { if (on || n === 'land') wanted[n] = true; else delete wanted[n]; });
     if (on || id === 'roads') fill();
@@ -1614,21 +1614,6 @@
     if (typeof v === 'function') p.updateUnits = function () { text.nodeValue = v(); };
     parent.appendChild(p);
   }
-  // A few MVUM records contradict themselves ("open to motorcycles" with dates for ATVs too): the stricter half is shown, and the popup
-  // says so. Done once, as the file arrives, so colors, popup, filters and saved files agree. js/plan-worker.js has the same rule.
-  function stricter(f) {
-    var p = f.properties, s = String(p.symbol), no = s === '9' || s === '10' ? ['car', 'atv'] : WIDTH50.indexOf(s) >= 0 ? ['car'] : s === '3' || s === '4' ? ['atv', 'motorcycle'] : [];
-    no.forEach(function (k) { if (p[k]) { delete p[k]; p.unsure = true; } });
-    // Records with dates missing. "Seasonal" in the rule and no season in the dates (about 500): never "all year", so dashed. "Open to all vehicles, yearlong" with a blank
-    // for some of them (about 700, most in the Prescott National Forest, the Senator Highway too): a blank is not a "no". ask: the vehicles the rule lets in and the dates leave open.
-    var known = { car: 'c', motorcycle: 'm', atv: 'a' }, lets = /^[1256]$/.test(s) ? 'cma' : s === '3' || s === '4' ? 'c' : WIDTH50.indexOf(s) >= 0 ? 'ma' : s === '9' || s === '10' ? 'm' : '';
-    var has = Object.keys(known).filter(function (k) { return p[k]; });
-    if (/Seasonal/.test(p.rule || '') && !has.some(function (k) { return p[k] !== '01/01-12/31'; })) {
-      p.seasonal = p.nodates = true;
-      p.ask = lets || has.map(function (k) { return known[k]; }).join('');
-    } else if (/^[1-6]$/.test(s)) p.ask = lets.split('').filter(function (c) { return !has.some(function (k) { return known[k] === c; }); }).join('');
-    if (!p.ask) delete p.ask;
-  }
   // Riding parks that sell a permit and publish their own maps, which we never copy. The files only say which park ("park": "hatfield", written
   // by the state's tool): the words and the addresses stand here, so nothing in a data file can become a link. A new park needs a line here.
   var PARKS = {
@@ -1678,12 +1663,6 @@
     var name = land && land.properties.name || '';
     if (Object.prototype.hasOwnProperty.call(LAND_RULES, name)) row(parent, 'Park rules', LAND_RULES[name]);
   }
-  var NO = 'not allowed', WIDTH50 = ['7', '8', '16', '17'];       // the MVUM's route types for vehicles 50 inches wide or less
-  function dates(d) { return d === '01/01-12/31' ? 'all year' : d ? d.replace(/-/g, ' to ').replace(/,/g, ' and ') : NO; }
-  function when(p, k) {                      // the dates for one kind of vehicle, or that the record leaves them out (stricter())
-    if ((p.ask || '').indexOf(k.charAt(0)) < 0) return p.nodates && !p.ask ? 'not named in the record' : dates(p[k]);
-    return /Seasonal/.test(p.rule || '') ? 'part of the year, dates not in the record' : 'open by the rule, dates not in the record';
-  }
   function machine(parent, icon, k, v) {     // a line with the machine's picture, the same one as in "What are you driving?"
     row(parent, k, v);
     var p = parent.lastChild, words = document.createElement('span');
@@ -1692,27 +1671,8 @@
     p.className = v.indexOf('not ') === 0 ? 'machine machine-no' : 'machine';
     p.dataset.icon = icon;
   }
-  // Idaho Parks' own words on a line (state, said) that shut out a vehicle, also where BLM or the Forest Service lists it: p.bars, letters of c (cars), m, a, u.
-  // js/ride.js draws such a line dashed, never green. bars() in tools/build_routes.py reads the words the same way for the planner: change both.
-  function barred(f) {
-    var p = f.properties, out = '', said = p.said || '', dated = [p.car, p.atv, p.motorcycle].some(function (v) { return v && v !== '01/01-12/31'; }) || /\b(closed|open) \w+ \d/i.test(p.note || '');
-    if (!p.state && !said) return;
-    String(p.state || '').split(' / ').forEach(function (s) {
-      out += /^(Not for motor|Foot and horse)/i.test(s) || (/part of the year/i.test(s) && !dated) ? 'cmau' : /^Highway-legal/i.test(s) ? 'mau' : /^Motorcycles only/i.test(s) ? 'cau' : /^Vehicles 50/i.test(s) ? 'cu' : /^Wide trail/i.test(s) ? 'c' : '';
-    });
-    if (/\bOHV use (is )?prohibited/i.test(said)) out += 'mau';
-    if (/\bclosed\b|\bclosure\b|authorized[- ]use[- ]only|(non-?motorized|pedestrian)[- ](access |public )?only/i.test(said) || (/motorized (& mechanized )?use (is )?prohibited/i.test(said) && !dated)) out += 'cmau';
-    out = 'cmau'.split('').filter(function (k) { return out.indexOf(k) >= 0; }).join('');
-    if (out) p.bars = out;
-  }
-  // The vehicles of p.bars that the land's own agency does list: only there do the two records disagree.
-  function doubted(s, p) {
-    var b = p.bars || '', lets = s === 'roads_added' ? (p.open ? 'cmau' : '') : s === 'trails' ? (p.motor && !p.by ? { 'Motorcycle single track': 'm', 'ATV trail': 'ma', 'UTV trail': 'mau', 'All vehicles': 'cmau' }[p.use] || '' : '')
-      : (p.car ? 'c' : '') + (p.motorcycle ? 'm' : '') + (p.atv ? 'a' + (WIDTH50.indexOf(p.symbol) < 0 ? 'u' : '') : '');
-    return lets.split('').filter(function (k) { return b.indexOf(k) >= 0; }).join('');
-  }
   function doubtWords(s, p) {
-    var d = doubted(s, p), names = { c: 'jeeps, cars and trucks', m: 'motorcycles', a: 'ATVs', u: 'UTVs' };
+    var d = VEHICLES.doubted(s, p), names = { c: s.indexOf('mvum') === 0 && !p.jeep ? 'passenger cars' : 'jeeps, cars and trucks', m: 'motorcycles', a: 'ATVs', u: 'UTVs' };
     return d ? 'Not certain for ' + d.split('').map(function (k) { return names[k]; }).join(', ') + ': ' + (s.indexOf('mvum') === 0 ? 'the Forest Service' : 'BLM') + ' lists it, but by Idaho Parks’ record it may be closed to them, or closed part of the year. Ask the land manager before you go.' : '';
   }
   // What Idaho Parks and Recreation has on a road or trail (tools/idaho_parks.py). MVUM and BLM records come first; the stricter of two is shown.
@@ -1810,14 +1770,10 @@
       row(el, 'Number', p.name ? p.id : '');
       if (p.name === 'Rubicon Trail' && p.id === '16E75') row(el, 'Source', 'Tahoe National Forest MVUM');
       row(el, 'Rule', p.rule);
-      machine(el, 'jeep', 'Jeeps, cars and trucks', when(p, 'car'));
-      // The records have no word for UTVs. The owner's rule: a 50 inch limit holds for them too; with no width given they go where ATVs go.
-      machine(el, 'utv', 'UTVs', !p.atv && !/a/.test(p.ask || '') ? when(p, 'atv') : WIDTH50.indexOf(p.symbol) >= 0 ? (p.atv === '01/01-12/31' && !p.ask ? '' : when(p, 'atv') + ', ') + 'only 50 inches wide or less' : when(p, 'atv') + (/62 inches/.test(p.rule || '') ? ', only 62 inches wide or less' : ''));
-      machine(el, 'atv', 'ATVs', when(p, 'atv'));
-      machine(el, 'moto', 'Motorcycles', when(p, 'motorcycle'));
-      if (p.unsure) row(el, 'Warning', 'This record contradicts itself: its dates name more vehicles than its rule allows. The stricter rule is shown. Check the printed map.');
+      VEHICLES.words(p).forEach(function (w) { machine(el, w[0], w[1], w[2]); });
+      if (p.unsure) row(el, 'Warning', 'This record contradicts itself: its dates name more vehicles or days than its rule allows. The stricter rule is shown. Check the printed map.');
       if (p.nodates) row(el, 'Warning', 'Open only part of the year by its rule, but the dates are not in the record. Ask the ranger district before you go.');
-      else if (p.ask) row(el, 'Warning', 'The record leaves out some dates. Check the printed map or ask the ranger district.');
+      else if (!p.wide && (p.ask_car || p.ask_atv || p.ask_motorcycle)) row(el, 'Warning', 'The record leaves out some dates. Check the printed map or ask the ranger district.');
       parks(el, p, s);
       parkSays(el, p.park);
       drawnBy(el, s, '', at);
@@ -2108,7 +2064,9 @@
     { id: 'crystal-mountain', name: 'Crystal Mountain', state: 'WA', acres: 2600, at: 'ski/crystal-mountain/', box: [-121.50733, 46.90927, -121.46755, 46.95664],
       snotel: '642:WA:SNTL', zone: -8, station: 'Morse Lake, 5,400 ft, 2 miles south', report: 'https://www.crystalmountainresort.com/the-mountain/mountain-report-and-webcams' },
     { id: 'kirkwood', name: 'Kirkwood', state: 'CA', acres: 2300, at: 'ski/kirkwood/', box: [-120.08631, 38.6579, -120.04301, 38.68979],
-      snotel: '1067:CA:SNTL', zone: -8, station: 'Carson Pass, 8,360 ft, 4 miles north-east', report: 'https://www.kirkwood.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' }];
+      snotel: '1067:CA:SNTL', zone: -8, station: 'Carson Pass, 8,360 ft, 4 miles north-east', report: 'https://www.kirkwood.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' },
+    // Acres: the ski area outline on OpenStreetMap (way 1274871384), measured. No snow station within 5 miles, no page with what is open
+    { id: 'wasatch-peaks-ranch', name: 'Wasatch Peaks Ranch', state: 'UT', closed: 'Private: members and their guests only. No public access.', acres: 1550, at: 'ski/wasatch-peaks-ranch/', box: [-111.8529, 41.0829, -111.8061, 41.1082] }];
   // Backcountry maps (tools/import_backcountry.py): not ski areas, no patrol. beside: the ski areas whose card links to it.
   var BACKCOUNTRY = [{ id: 'wasatch-backcountry', name: 'Wasatch backcountry', state: 'UT', at: 'ski/wasatch-backcountry/', point: [-111.643, 40.609], beside: ['snowbird', 'alta'],
     trailhead: 'White Pine (Forest Service) has its own badge on this map, with directions. Its gate can close after storms.' }];
@@ -2756,8 +2714,9 @@
     window.BCM.permits.load().then(function (all) {
       hikeNames = {};
       all.forEach(function (h) {
+        if (h.ride) return;                  // riding places are in famous.json (data/riding_places.json): found without this list too
         (h.aka || []).forEach(function (a) {
-          var row = [a[0], (h.ride ? 'Riding place' : 'Hike') + ': read its rules first', a[1], a[2]];
+          var row = [a[0], 'Hike: read its rules first', a[1], a[2]];
           destinationWeight.set(row, 90);
           (hikeNames[h.area] = hikeNames[h.area] || []).push(row);
         });
@@ -3007,6 +2966,7 @@
           var score = close ? (name.length - run.length < 3 ? 0 : 1) : name === q ? 0 : name.indexOf(q) === 0 ? 1 : name.indexOf(words[0]) === 0 || name.indexOf(' ' + words[0]) >= 0 ? 2 : 3;
           var p = rows[i], rank = types[i].rank;
           if (rows !== featured && featured && featured.some(function (r) {   // a trail has one row; two valleys may share a name
+            if (r[0] === p[0] && /^Riding place/.test(r[1])) return Math.hypot((r[2] - (p.length > 4 ? (p[2] + p[4]) / 2 : p[2])) * k, r[3] - (p.length > 4 ? (p[3] + p[5]) / 2 : p[3])) < 0.12;      // the riding place, not one of its signs or ramps
             return r[0] === p[0] && r[1] === p[1] && (/trail|road/i.test(p[1]) && !/trailhead/i.test(p[1]) || Math.hypot((r[2] - p[2]) * k, r[3] - p[3]) < 0.01);
           })) continue;
           // Common trail names often omit the final word. Keep exact towns first for town lookups.
@@ -3565,10 +3525,10 @@
       var mid = { lng: (s.box[0] + s.box[2]) / 2, lat: (s.box[1] + s.box[3]) / 2 };
       return !!AREAS && atPoint(mid).some(function (a) { return under(a, mid) && a.files.indexOf('ski_runs') >= 0; });
     },
-    width50: WIDTH50, drawn: groupLayers, cellLevel: cellLevel, ask: ask, sample: function (key) { return sampleLine(S(key)); },
+    width50: VEHICLES.width50, drawn: groupLayers, cellLevel: cellLevel, ask: ask, sample: function (key) { return sampleLine(S(key)); },
     embed: EMBED, busy: false, actions: [], bars: {}, lines: {}, addMark: addMark, flatBounds: flatBounds, firstOverlay: firstOverlay,
     src: src, held: function (name) { return held[name] && held[name].features; },
-    who: WHO, copied: copied, VIA: VIA, doubted: doubted, doubtWords: doubtWords, RUBICON: RUBICON, isRubicon: isRubicon,        // js/files.js
+    who: WHO, copied: copied, VIA: VIA, doubted: VEHICLES.doubted, doubtWords: doubtWords, RUBICON: RUBICON, isRubicon: isRubicon,        // js/files.js
     // The American states a spot can lie in, by the square around it: a square on a border counts for each of its states (js/permits.js)
     statesAt: function (at) {
       var seen = {};

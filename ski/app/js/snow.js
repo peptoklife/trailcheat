@@ -23,7 +23,7 @@ window.SnowReport = function (id, zone, place) {            // zone: the station
       return best ? Math.round(last.v - best.v) : null;
     }
     var a = air.filter(function (x) { return Math.abs(x.t - last.t) <= 3 * HOUR; }).pop();
-    var out = { depth: Math.round(last.v), day: before(24), week: before(168), temp: a ? Math.round(a.v) : null, at: new Date(last.t) };
+    var out = { depth: Math.round(last.v), day: before(24), week: before(168), temp: a ? Math.round(a.v) : null, at: new Date(last.t), snow: snow, air: air };
     out.format = function () {
       var metric = window.BCM && window.BCM.units && window.BCM.units.metric;
       function amount(n) { return metric ? Math.round(n * 2.54) + ' cm' : n + (n === 1 ? ' inch' : ' inches'); }

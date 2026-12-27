@@ -939,6 +939,9 @@
   width: var(--disc);
   height: var(--disc);
 }
+.standing.stand-big #stand-bar .around-disc :is(circle, path) {
+  vector-effect: non-scaling-stroke;
+}
 .standing.stand-big #stand-bar .around .view3d {
   position: absolute;
   right: calc(8px + var(--safe-r));
@@ -983,3 +986,10 @@
   display: none;
 }
 #around-hide { font-size: 13px; padding: 0; }
+
+/* A wide-screen spot card can open directly under the controls. */
+@media (min-width: 701px) {
+  .map-page #map .maplibregl-popup.spot-menu {
+    z-index: 6;
+  }
+}

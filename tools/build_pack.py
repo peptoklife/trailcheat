@@ -143,14 +143,15 @@ def blm(pack, box, ground, taken):
 def dates(p):
     """The limit of a motor vehicle use map route in a few words for the name, and in full; None where no machine is listed."""
     import build_layers
-    names = (("car", "cars and jeeps"), ("atv", "ATVs"), ("motorcycle", "motorcycles"))
-    symbol = str(p.get("symbol"))        # a record that contradicts itself: the stricter half, as stricter() in js/map.js
-    never = {"9": ("car", "atv"), "10": ("car", "atv"), "3": ("atv", "motorcycle"), "4": ("atv", "motorcycle")}.get(symbol, ("car",) if symbol in ("7", "8", "16", "17") else ())
+    names = (("jeep", "jeeps and pickups") if p.get("jeep") else ("car", "cars and jeeps") if p.get("car") or not p.get("wide") else ("wide", "4x4s over 50 inches wide"),
+             ("atv", "ATVs"), ("motorcycle", "motorcycles"))        # as js/vehicles.js
+    symbol = str(p.get("symbol"))        # a record that contradicts itself: the stricter half, as js/vehicles.js
+    never = {"9": ("car", "jeep", "wide", "atv"), "10": ("car", "jeep", "wide", "atv"), "3": ("atv", "motorcycle"), "4": ("atv", "motorcycle")}.get(symbol, ("car", "jeep", "wide") if symbol in ("7", "8", "16", "17") else ())
     on = [(word, p[k].strip()) for k, word in names if k not in never and (p.get(k) or "").strip()]
     if not on:
         return None
     narrow = symbol in ("7", "8", "16", "17") and any(w == "ATVs" for w, _ in on)
-    who = "; ".join(x for x in ("" if len(on) == 3 else "only " + " and ".join(w for w, _ in on), "50 inches wide or less" if narrow else "") if x)
+    who = "; ".join(x for x in ("" if len(on) == 3 and not names[0][0] == "wide" else "only " + " and ".join(w for w, _ in on), "50 inches wide or less" if narrow else "") if x)
     when = {d for _, d in on}
     if len(when) > 1:                                    # each machine has its own dates
         words = "; ".join(f"{w} " + ("all year" if d == "01/01-12/31" else "open " + d.replace(",", " and ")) for w, d in on) + ("; 50 inches wide or less" if narrow else "")
