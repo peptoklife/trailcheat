@@ -41,8 +41,8 @@ STATES = {
                        "Bureau of Indian Affairs (names of tribal lands, for reference only)"]},
     "CA": {"name": "California", "slug": "california", "go": "tahoe", "at": "Lake Tahoe",
            "intro": "The map covers the Sierra Nevada from the Kern River to Lake Tahoe and beyond, the north around Lassen, Mount Shasta, the Trinity Alps, Alturas and Eureka, the hills around the Bay Area, "
-                    "and the riding areas and mountains of the south: Death Valley, Jawbone Canyon, Johnson Valley, Big Bear, Pismo Beach, Ocotillo Wells and the Imperial Sand Dunes. "
-                    "Big Sur, the north of Joshua Tree National Park, the eastern Mojave and most of the Central Valley are not on it yet.",
+                    "and the riding areas and mountains of the south: Death Valley, Jawbone Canyon, Joshua Tree, Johnson Valley, Big Bear, Pismo Beach, Ocotillo Wells and the Imperial Sand Dunes. "
+                    "Big Sur, the eastern Mojave and most of the Central Valley are not on it yet.",
            "motor": "In the Sierra, many forest roads and motor trails close for winter and mud season, and the map carries the dates the Forest Service lists for each kind of vehicle.",
            "gaps": ["BLM lists few routes along the Sierra Nevada and almost none in the north, such as the Chappie-Shasta riding area near Redding. A missing route on BLM land does not mean open or closed.",
                     "The state’s own riding areas (state vehicular recreation areas) have their own maps and hours. Ask at the gate."],
