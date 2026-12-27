@@ -38,7 +38,7 @@
       var a = (MONTHS.indexOf(m1.toLowerCase()) + 1) * 100 + +d1, b = (MONTHS.indexOf(m2.toLowerCase()) + 1) * 100 + +d2;
       if (a < 100 || b < 100 || (a <= b ? d >= a && d <= b : d >= a || d <= b)) shut = true;
       return '';
-    }).replace(/motorcycles only|\d+(:\d+)? ?[ap]\.?m\b\.?/gi, '');
+    }).replace(/(motorcycles|atvs) only|\d+(:\d+)? ?[ap]\.?m\b\.?/gi, '');
     return shut ? 'closed' : /[a-z0-9]/i.test(rest) ? 'unclear' : '';
   }
   B.closedNote = closedNote;
@@ -50,7 +50,7 @@
   }
   function filters() {
     var d = dayNumber(), seen = limitsSeen(), shut = [];
-    Object.keys(seen).forEach(function (n) { if (closedNote(n, d, kind) || (kind !== 'motorcycle' && /motorcycles only/i.test(n))) shut.push(n); });
+    Object.keys(seen).forEach(function (n) { if (closedNote(n, d, kind) || (kind !== 'motorcycle' && /motorcycles only/i.test(n)) || (kind !== 'atv' && /\bATVs only/i.test(n))) shut.push(n); });
     notes = Object.keys(seen).sort().join('|');
     var agency = kind === 'utv' ? ['all', ['!', ['in', ['get', 'symbol'], ['literal', B.width50]]], open('atv', d)] : open(kind, d);
     var uses = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail'], atv: ['ATV trail', 'UTV trail'], utv: ['UTV trail'], car: [] }[kind];
@@ -106,7 +106,7 @@
     Array.prototype.forEach.call(pick.querySelectorAll('[data-ride]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-ride') === kind)); });
     $('ride-legend').hidden = false;
     $('ride-key').hidden = bike;
-    $('ride-unsure-key').hidden = kind === 'car';
+    $('ride-unsure-key').hidden = bike;
     B.layers.changed();
   }
   function folded(yes) {                     small = yes;   // once chosen, a small card at the top leaves the map and its buttons free

@@ -472,6 +472,20 @@ AREAS = {     # west, south, east, north
     "sequoia": {"name": "Camp Nelson, Golden Trout and the Western Divide", "box": (-119.00, 35.785, -118.20, 36.365), "states": ("CA",)},
     "kennedymeadows": {"name": "Kennedy Meadows, Olancha and the South Sierra", "box": (-118.20, 35.785, -117.40, 36.365), "states": ("CA",)},
     "kernriver": {"name": "Kernville, Lake Isabella and the Kern River", "box": (-119.00, 35.205, -118.20, 35.785), "states": ("CA",)},
+    # Arizona and New Mexico, on the same grid (26 Dec 2026): the first squares, the best riding and hiking country. Sources: arizona.py, new_mexico.py.
+    "snowbowlaz": {"name": "Arizona Snowbowl, the San Francisco Peaks and Cinder Hills", "box": (-111.80, 35.205, -111.00, 35.785), "states": ("AZ",)},
+    "sedona": {"name": "Sedona, Flagstaff, Munds Park and Mormon Lake", "box": (-111.80, 34.625, -111.00, 35.205), "states": ("AZ",)},
+    "jerome": {"name": "Jerome, Cottonwood, Chino Valley and Sycamore Canyon", "box": (-112.60, 34.625, -111.80, 35.205), "states": ("AZ",)},
+    "prescott": {"name": "Prescott, Crown King and the Bradshaw Mountains", "box": (-112.60, 34.045, -111.80, 34.625), "states": ("AZ",)},
+    "lakepleasant": {"name": "Lake Pleasant, the Hieroglyphic Mountains and north Phoenix", "box": (-112.60, 33.465, -111.80, 34.045), "states": ("AZ",)},
+    "mountlemmon": {"name": "Mount Lemmon, Oracle and San Manuel", "box": (-111.00, 32.305, -110.20, 32.885), "states": ("AZ",)},
+    "taos": {"name": "Taos Ski Valley, Red River, Questa and Tres Piedras", "box": (-106.20, 36.365, -105.40, 36.995), "states": ("NM",)},
+    "santafenm": {"name": "Ski Santa Fe, Sipapu, the Pecos Wilderness and Espanola", "box": (-106.20, 35.785, -105.40, 36.365), "states": ("NM",)},
+    "jemez": {"name": "Los Alamos, Pajarito Mountain and the Jemez Mountains", "box": (-107.00, 35.785, -106.20, 36.365), "states": ("NM",)},
+    "sandianm": {"name": "Sandia Peak, Bernalillo and San Ysidro", "box": (-107.00, 35.205, -106.20, 35.785), "states": ("NM",)},
+    "cedropeak": {"name": "Albuquerque, Cedro Peak and the Manzano Mountains", "box": (-107.00, 34.625, -106.20, 35.205), "states": ("NM",)},
+    "ruidoso": {"name": "Ruidoso, Ski Apache, Cloudcroft and Tularosa", "box": (-106.20, 32.885, -105.40, 33.465), "states": ("NM",)},
+    "alamogordo": {"name": "Alamogordo, Red Sands and the Sacramento Mountains", "box": (-106.20, 32.305, -105.40, 32.885), "states": ("NM",)},
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
 # (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.
@@ -487,6 +501,7 @@ MONTANA = "MT" in STATES
 UTAH, WYOMING = "UT" in STATES, "WY" in STATES      # utah.py, wyoming.py, and blm_public.py for both
 CALIFORNIA = "CA" in STATES       # california.py, and blm_public.py
 COLORADO = "CO" in STATES        # colorado.py, and blm_public.py
+ARIZONA, NEW_MEXICO = "AZ" in STATES, "NM" in STATES      # arizona.py, new_mexico.py, and blm_public.py for both
 GRIDDED = "states" in AREAS[AREA]        # every area but the first three: town streets and sidewalks are left to the base map there
 WASHINGTON = "WA" in STATES       # its sources are in washington.py
 MISSOULA = (-114.12, 46.80, -113.92, 46.93)          # town streets are left to the base map here too
@@ -513,6 +528,17 @@ TOWNS += ((-112.12, 41.05, -111.92, 41.33), (-112.10, 40.82, -111.86, 41.05), (-
           (-105.20, 39.54, -104.60, 39.98), (-105.11, 39.48, -104.60, 39.54), (-104.93, 39.33, -104.79, 39.48), (-105.24, 39.72, -105.20, 39.80), (-105.285, 39.98, -104.60, 40.13), (-105.13, 40.13, -104.60, 40.66),      # Denver's west side, Highlands Ranch, Castle Rock, Golden; Boulder; Longmont to Fort Collins
           (-104.88, 38.73, -104.60, 39.02), (-104.85, 38.20, -104.60, 38.36),      # Colorado Springs; Pueblo
           (-108.66, 39.045, -108.42, 39.12), (-108.75, 39.14, -108.71, 39.17))      # Grand Junction; Fruita
+
+TOWNS += ((-112.46, 33.12, -111.47, 33.89), (-112.61, 33.39, -112.19, 33.6), (-112.07, 33.03, -111.94, 33.09),
+          (-111.79, 32.84, -111.67, 32.96), (-111.18, 32.06, -110.72, 32.55), (-111.04, 31.78, -110.93, 31.94),
+          (-110.38, 31.42, -110.21, 31.58), (-114.69, 32.62, -114.38, 32.75), (-114.39, 34.44, -114.25, 34.59),
+          (-114.65, 34.96, -114.5, 35.19), (-114.07, 35.18, -113.94, 35.28), (-112.53, 34.51, -112.27, 34.67),
+          (-111.73, 35.12, -111.49, 35.29))   # Arizona: Phoenix, Mesa and Scottsdale; Goodyear and Avondale; Maricopa; Casa Grande; Tucson; Green Valley; Sierra Vista; Yuma; Lake Havasu City; Bullhead City; Kingman; Prescott and Prescott Valley; Flagstaff
+TOWNS += ((-106.762, 34.947, -106.425, 35.359), (-106.667, 31.552, -106.167, 32.057), (-106.84, 32.24, -106.673, 32.408),
+          (-106.123, 35.575, -105.893, 35.736), (-106.733, 34.738, -106.607, 34.875), (-108.288, 36.687, -108.064, 36.798),
+          (-103.213, 32.682, -103.093, 32.784), (-104.577, 33.332, -104.496, 33.452), (-106.108, 35.963, -105.92, 36.056),
+          (-104.268, 32.356, -104.199, 32.465), (-106.011, 32.85, -105.918, 32.948), (-108.853, 35.495, -108.655, 35.548),
+          (-108.294, 32.739, -108.229, 32.842))   # New Mexico: Albuquerque; El Paso; Las Cruces; Santa Fe; Los Lunas; Farmington; Hobbs; Roswell; Espanola; Carlsbad; Alamogordo; Gallup; Silver City
 
 
 def in_metro(p):
