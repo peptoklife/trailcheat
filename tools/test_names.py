@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""Checks of the name rules in roads.py, on names that are or were on the map: python3 tools/test_names.py"""
+import roads
+
+SITES = [("Halfway House", "siteCamp", False), ("Clackamas Lake Ranger House", "siteRanger", False), ("Warm Springs Ranger Cabin", "siteRanger", False),
+         ("Orange Olsen Dwelling", "siteCabin", False), ("Foster Residence Campground", "siteCamp", False), ("Pelican Residence Building", "sitePicnic", True),
+         ("Ranger's Residence", "siteRanger", True), ("9100 Laurel Glen Drive", "siteInfo", True)]
+PLACES = [("Halfway House", True), ("Caretaker's House", True), ("House Rock", False), ("Ice House", False), ("Bear Creek Summer Home Area", False), ("Mountain Home", False)]
+# name, as a road, as a trail (None: no name), in Search
+LINES = [("697 Carr Ave Driveway", None, None, False), ("To Grandma's House", None, None, False), ("Barcellos Private Road", None, "Private trail", False),
+         ("Private - Page and Miller", "Private Road", "Private trail", False), ("Private Road To Electric Lake 5371", "Private Road", "Private Road", False),
+         ("Highlands Private", "Highlands Private", "Private trail", False), ("Old Lesamiz Trail (abandoned)",) + ("Old Lesamiz Trail (abandoned)",) * 2 + (False,),
+         *[(n, n, n, True) for n in ("Trail to Your Mom's House", "Private Idaho", "Private Hill Road", "Trout Creek Driveway 169", "4000 Foot Road", "20 Mule Team Drive",
+                                     "700 East Circle", "House Rock Road", "Residence Club Drive", "La Garita Stock Driveway", "100 Acre Wood Lane")]]
+
+for name, icon, want in SITES:
+    assert roads.home(name, icon) == want, (name, icon)
+for name, want in PLACES:
+    assert roads.home(name) == want, name
+for name, road, trail, search in LINES:
+    assert roads.public(name) == road, (name, roads.public(name))
+    assert roads.public(name, True) == trail, (name, roads.public(name, True))
+    assert roads.hidden(name) != search, name
+print(f"names: {len(SITES) + len(PLACES) + len(LINES)} checks passed")

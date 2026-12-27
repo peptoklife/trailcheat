@@ -13,6 +13,7 @@ import re
 import unicodedata
 
 import areas
+import pack_layers
 
 import roads
 import riding
@@ -435,6 +436,7 @@ def main():
         elif name in EXTRA:
             if not os.path.exists(os.path.join(SRC, name + ".geojson")):
                 if os.path.exists(os.path.join(OUT, name + ".json")):
+                    pack_layers.invalidate(OUT, name)
                     os.remove(os.path.join(OUT, name + ".json"))
                 continue                  # this area has none (fetch_extra.py left it out)
             src = {"features": roads.load(name)}
@@ -479,7 +481,7 @@ def main():
             if name.startswith("mvum"):          # a blank for a date means not listed
                 p = {k: v.strip() if isinstance(v, str) else v for k, v in p.items()}
             if name in ("roads_added", "trails", "mvum_roads", "mvum_trails") and p.get("name"):
-                p = {**p, "name": roads.public(p["name"])}
+                p = {**p, "name": roads.public(p["name"], name == "trails")}
             if name in ("roads_added", "trails"):
                 p = {**p, "src": drawn_by(name, p)}
             props = {k: plain(p[k]) for k in keep if p.get(k) not in (None, "")}
@@ -502,6 +504,7 @@ def main():
             if name != "hunt_units":              # those are kept or left out whole, never cut
                 feats = [{**f, "geometry": g} for f in feats if (g := sound(f["geometry"]))]      # the cut can leave slivers
         path = os.path.join(OUT, name + ".json")
+        pack_layers.invalidate(OUT, name)
         with open(path, "w") as f:
             json.dump({"type": "FeatureCollection", "features": feats}, f,
                       separators=(",", ":"))
@@ -525,7 +528,9 @@ def main():
                           **({"beside": d["beside"]} if d.get("beside") else {}),
                           **({"open": list(d["open"])} if d.get("open") else {}),      # what "go there" shows, where the middle of the square is sea or a border
                           **(copied() if a == areas.AREA else {k: before[a][k] for k in ("got", "osm") if k in before.get(a, {})}),
-                          "files": sorted(n[:-5] for n in os.listdir(folder) if n.endswith(".json"))})
+                          **{k: before[a][k] for k in ("packed", "packHashes", "namesIndex") if k in before.get(a, {})},
+                          "files": sorted(n[:-5] for n in os.listdir(folder) if n.endswith(".json") and not n.endswith(".pack.json"))})
+            pack_layers.reconcile(index[-1], pack_layers.LAYERS / a)
         elif a in before:
             index.append(before[a])         # in another copy of the repository, not on this disk
     with open(f"{path}.{os.getpid()}", "w") as f:       # swapped in whole: another area may be built at the same time
