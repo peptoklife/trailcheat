@@ -149,6 +149,7 @@
         t.road += l.metres; t.secs += l.secs; t.gates += l.gates; t.fords += l.fords;
         Object.keys(l.sums).forEach(function (k) { t.sums[k] = (t.sums[k] || 0) + l.sums[k]; });
         l.seasons.forEach(function (s) { if (t.seasons.indexOf(s) < 0) t.seasons.push(s); });
+        if (l.rubicon) t.rubicon = true;
       } else t.open++;
       t.marks.push(long);
     });
@@ -309,6 +310,7 @@
       if (s.reserve > 30) note(miles(s.reserve) + ' cross a federal wildlife reserve or the National Park: stay on the marked ways and read the signs about dogs and seasons.', true);
       if (s.season > 0) note('Part of it has limits by season or hour' + (t.seasons.length ? ': ' + t.seasons.join('; ') : '') + '.', true);
       if (s.permit > 0) note('Part of it needs a permit.', true);
+      if (t.rubicon) note('Rubicon Trail: ' + B.RUBICON, true);
       if (s.fourwd > 0) note(miles(s.fourwd) + ' are recorded as four-wheel drive only.', true);
       if (s.rough > 0) note(miles(s.rough) + ' are recorded as very rough.', true);
       if (s.narrow > 0) note(miles(s.narrow) + ' of trail for vehicles 62 inches wide or less only. The trail signs do not show the width.', true);

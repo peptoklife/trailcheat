@@ -159,7 +159,7 @@
     { id: 'mvum', label: 'Motor vehicle routes (MVUM)', on: true,
       note: 'The national forests, but none for the Wallowa-Whitman and the Malheur (Baker City, La Grande, John Day, Burns), and almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis) and the Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), the Modoc (Alturas, Cedarville, Adin, Tulelake) and the Six Rivers (Gasquet, Orleans, Willow Creek, Mad River) in California, none for the Angeles (the San Gabriel Mountains) there, and almost no roads for the Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches) and almost none for the Tonto (Payson, Cave Creek, Four Peaks) in Arizona. In the Black Hills most trails drawn in the “special” color are for vehicles 62 inches wide or less. Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
-    { id: 'trails', label: 'Trails', on: true, samples: [S('trailHiking'), S('trailMountain'), S('trailAlpine'), S('trailFerrata'), S('trailUnsigned'), S('trailWilderness'), S('trailMotor'), S('trailOther')] },
+    { id: 'trails', label: 'Trails', on: true, samples: [S('trailHiking'), S('trailMountain'), S('trailAlpine'), S('trailFerrata'), S('trailUnsigned'), S('trailWilderness'), S('trailMotor'), S('trailOther'), S('trailShut')] },
     { id: 'closures', label: 'Closures', on: true,
       note: 'Not every closure is on these lists. They cover Idaho and most national forests in Utah, Nevada, southern Idaho and western Wyoming. Elsewhere closures are not known here, except a few passes in Colorado’s San Juan Mountains. Ask the land manager and follow signs.',
       samples: [S('shutLine'), S('shutArea'), S('orderShut'), S('orderMotor'), S('orderSnow')] },
@@ -1089,7 +1089,8 @@
     trails: function () {
       src('trails');
       var wild = ['==', ['get', 'wilderness'], true];
-      var motor = ['all', ['==', ['get', 'motor'], true], ['!', wild]];
+      var shut = ['==', ['get', 'shut'], true];                 // its own name says closed or abandoned (tools/roads.py): drawn as closed, whatever else it is
+      var motor = ['all', ['==', ['get', 'motor'], true], ['!', wild], ['!', shut]];
       // The Swiss classes (js/legend.js, "only": "CH"): yellow, red, and blue with white for the alpine ones, as they are marked on the ground
       var swissOne = ['in', ['get', 'use'], ['literal', Object.keys(SWISS_KEY)]], ferrata = ['==', ['get', 'use'], 'Via ferrata'], alpine = ['==', ['get', 'use'], 'Alpine hiking trail'];
       var close = ['any', ['!=', ['get', 'use'], 'Path'], ['>=', ['zoom'], 13]];      // paths without signs are so many that they hide the map from farther out
@@ -1102,13 +1103,16 @@
         paint: { 'line-color': '#ffffff', 'line-dasharray': [5, 3.5], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.8, 13, 1.2, 17, 2] } });
       add('trails', { id: 'trails-ferrata', type: 'line', source: 'trails', filter: ferrata,
         paint: { 'line-color': L.trailFerrata, 'line-dasharray': [1, 0.8], 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.2, 13, 3, 17, 5] } });
-      add('trails', { id: 'trails-other', type: 'line', source: 'trails', filter: ['all', ['!', wild], ['!', motor], ['!', swissOne], close],
+      add('trails', { id: 'trails-other', type: 'line', source: 'trails', filter: ['all', ['!', wild], ['!', motor], ['!', shut], ['!', swissOne], close],
         paint: { 'line-color': ['match', ['get', 'use'], 'Path', L.trailUnsigned, L.trailOther], 'line-dasharray': [3, 1.6],
           'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.8, 13, 1.8, 17, 3.2] } });
       add('trails', { id: 'trails-motor', type: 'line', source: 'trails', filter: motor, layout: ROUND,
         paint: { 'line-color': L.trailMotor,
           'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.1, 13, 2.4, 17, 4] } });
-      add('trails', { id: 'trails-wild', type: 'line', source: 'trails', filter: wild, layout: ROUND,
+      add('trails', { id: 'trails-shut', type: 'line', source: 'trails', filter: shut,
+        paint: { 'line-color': L.trailShut, 'line-dasharray': [3, 1.6],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.8, 13, 1.8, 17, 3.2] } });
+      add('trails', { id: 'trails-wild', type: 'line', source: 'trails', filter: ['all', wild, ['!', shut]], layout: ROUND,
         paint: { 'line-color': L.trailWilderness,
           'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.3, 13, 2.8, 17, 4.6] } });
       add('trails', { id: 'trails-label', type: 'symbol', source: 'trails', minzoom: 12,
@@ -1499,9 +1503,10 @@
   // The Rubicon Trail: El Dorado County's and OpenStreetMap's lines (tools/riding.py) and the Forest Service's own piece, 16E75. Read on the county's page on 27 Dec 2026.
   // The county has closed parts of it for the jeep events by a resolution of its own each time (Board of Supervisors, file 12-0652), so no dates are printed here.
   function isRubicon(s, p) { return s === 'trails' ? p.vehicle === '4x4 route' : s === 'mvum_trails' && p.id === '16E75' && p.name === 'Rubicon Trail'; }
+  var RUBICON = 'The county has closed parts of it for organized jeep events in summer, on dates set each time. Ask the county before you go.';      // also in a planned trip and in GPX files
   function rubiconSays(el) {
     row(el, 'Know first', 'El Dorado County calls it a 4-wheel drive route and recommends a short wheelbase with all skid plates in place.');
-    row(el, 'Closures', 'The county has closed parts of it for organized jeep events in summer, on dates set each time. Ask the county before you go.');
+    row(el, 'Closures', RUBICON);
     row(el, 'Note', 'Not a legal statement. Check county rules.');
     var a = document.createElement('a');
     a.href = 'https://www.eldoradocounty.ca.gov/Land-Use/Parks-Trails/Rubicon-Trail'; a.textContent = 'Rubicon Trail (El Dorado County)'; a.rel = 'noopener'; a.target = '_blank'; a.className = 'site-link';
@@ -1705,7 +1710,8 @@
     } else if (s === 'trails') {
       h.textContent = p.name || 'Trail';
       if (!p.motor) hikeSummary(el, at, p);
-      if (p.vehicle) {
+      if (p.shut) row(el, 'Status', 'Its name says closed or abandoned. Do not count on it: ask the land manager.');
+      if (p.shut && !p.vehicle) { /* no word about its use: it is not a trail to plan on */ } else if (p.vehicle) {
         row(el, 'Trail class', p.vehicle);
         row(el, 'Inventory status', p.status);
       } else if (p.by === 'OpenStreetMap / BLM Utah OHV area') {
@@ -1866,7 +1872,7 @@
     } else { return null; }
     return el;
   }
-  var TAP = ['fires-icon', 'ski-icon', 'airport-icon', 'air-gates', 'air-spots', 'air-inside', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'ride-roads', 'ride-open', 'ride-trails', 'ride-blm', 'ride-unsure', 'ride-ask-roads', 'ride-ask-trails', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-swiss', 'trails-ferrata', 'trails-other', 'snow-line', 'ski-lifts', 'ski-runs',
+  var TAP = ['fires-icon', 'ski-icon', 'airport-icon', 'air-gates', 'air-spots', 'air-inside', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'ride-roads', 'ride-open', 'ride-trails', 'ride-blm', 'ride-unsure', 'ride-ask-roads', 'ride-ask-trails', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-swiss', 'trails-ferrata', 'trails-other', 'trails-shut', 'snow-line', 'ski-lifts', 'ski-runs',
     'roads-main', 'roads-solid', 'roads-dash', 'air-terminal', 'creeks-line', 'lakes-fill', 'fires-fill', 'hunt-areas-fill', 'burns-fill', 'lots-fill', 'wild-fill', 'land-fill'];
   // Keyboard: with the map focused, Enter shows what is at the center of the map.
   map.getCanvas().setAttribute('aria-label', 'Trail map. Use arrow keys to pan, plus and minus to zoom, and Enter to inspect the center.');
@@ -3000,7 +3006,7 @@
     (held.trails && held.trails.features || []).forEach(function (feature) {
       var props = feature.properties, geometry = feature.geometry;
       if (props.private || /\b(?:private|driveway|house|home|residence|ranch[ -]+road)\b/i.test(props.name)) return;
-      if (!props.name || geometry.type !== 'LineString' || !window.BCM.layers.shows('trails', props)) return;
+      if (props.shut || !props.name || geometry.type !== 'LineString' || !window.BCM.layers.shows('trails', props)) return;
       var line = geometry.coordinates, length = 0, nearest = Infinity, point;
       for (var i = 0; i < line.length; i++) {
         if (i) length += window.BCM.math.metres(line[i - 1], line[i]);
@@ -3318,7 +3324,7 @@
     width50: WIDTH50, drawn: groupLayers, cellLevel: cellLevel, ask: ask, sample: function (key) { return sampleLine(S(key)); },
     embed: EMBED, busy: false, actions: [], bars: {}, lines: {}, addMark: addMark, flatBounds: flatBounds, firstOverlay: firstOverlay,
     src: src, held: function (name) { return held[name] && held[name].features; },
-    who: WHO, copied: copied, VIA: VIA,        // js/files.js
+    who: WHO, copied: copied, VIA: VIA, RUBICON: RUBICON, isRubicon: isRubicon,        // js/files.js
     // Is this layer's file here for the area at a spot? false: nobody can say what is there. An area without such a file, or outside the United States, has none to wait for.
     loaded: function (name, at) {
       return !!AREAS && AREAS.every(function (a) { return !under(a, at) || (a.country && a.country !== 'United States') || a.files.indexOf(name) < 0 || got[a.id + '/' + name] === 'here'; });

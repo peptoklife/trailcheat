@@ -24,6 +24,7 @@ window.LEGEND =
   "trailAlpine":     { "color": "#1457d9", "dash": false, "width": 5, "only": "CH", "edge": "dark", "mid": "#ffffff", "label": "Alpine hiking trail, white-blue-white marks: for experienced mountaineers only" },
   "trailUnsigned":   { "color": "#6b7480", "dash": true, "only": "CH", "label": "Other path: no signs, difficulty unknown, may be a climb" },
   "trailFerrata":    { "color": "#111111", "dash": true, "width": 4, "only": "CH", "label": "Via ferrata: climbing gear and experience needed" },
+  "trailShut":       { "color": "#ff291f", "dash": true,  "label": "Trail whose own name says closed or abandoned" },
   "trailSnow":       { "color": "#1e40af", "dash": true,  "width": 3, "label": "Snowmobile trail (Forest Service or state)" },
   "skiEasy":         { "color": "#13a04a", "dash": false, "width": 3, "label": "Ski run: easiest" },
   "skiMore":         { "color": "#1f5fe0", "dash": false, "width": 3, "label": "Ski run: more difficult" },
