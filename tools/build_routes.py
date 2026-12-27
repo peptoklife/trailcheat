@@ -390,13 +390,21 @@ def build():
             continue
         if roads.shut(t.get("name")) and not BIG.match(t["highway"]):      # "Rob Brook Trail (Closed)", "Private Drive"
             continue
-        if re.search(r"\bclosed (in |for |during )?(the )?winter", t.get("name", ""), re.I):
-            t.setdefault("seasonal", "closed in winter, by its name")
-        if re.search(r"\bclosed to (motor|vehic|cars\b|traffic|atv|ohv)", t.get("name", ""), re.I):
+        called = t.get("name", "")
+        if re.search(r"\bclosed to (motor|vehic|traffic)", called, re.I):
             t["motor_vehicle"] = "no"
+        elif re.search(r"\bclosed to cars\b", called, re.I):
+            t["motorcar"] = "no"
+        elif re.search(r"\bclosed to ohv", called, re.I):
+            t["ohv"] = t["atv"] = "no"
         street, tags = town and t["highway"] in ("residential", "living_street", "service"), tidy(t)
         if street:
             tags = {**{k: v for k, v in tags.items() if k not in ("smoothness", "tracktype")}, "surface": "paved"}
+        if re.search(r"\bclosed (in |for |during )?(the )?winter", called, re.I):
+            tags.setdefault("seasonal", "closed in winter, by its name")
+            tags["winter"] = "closed"                     # judge() in js/plan-worker.js: December to March, but for a walker
+        if re.search(r"\bclosed to (atv|utv)", called, re.I):
+            tags["noatv"] = "by its name"                 # an ATV or a UTV only: a car or a motorcycle may still go
         if town and t["highway"] in ("footway", "steps", "service") and not t.get("name"):       # city paving: the base map has it
             continue
         row = rows.setdefault(json.dumps([t["highway"], tags]), len(rows))

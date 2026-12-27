@@ -141,6 +141,8 @@ function judge(row, rec, flag, kind, d) {          // null: leave it out. Else w
     if (shut) say |= F.near;
     if (!sure) listed = false;
   }
+  if (t.winter && kind !== 'foot' && !listed && within(1201, 331, d)) return null;      // "(Closed in Winter)" in its name, and no agency record that lists it for the day
+  if (t.noatv && (kind === 'atv' || kind === 'utv')) return null;
   if (kind === 'car' && path && !(a.say > 0 && a.own)) return null;
   if (ohv && path && !(a.say > 0 && a.own) && !listed) return null;
   if (kind === 'bicycle' && /^(footway|steps|bridleway)$/.test(cls) && !a.own) return null;

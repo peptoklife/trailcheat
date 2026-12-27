@@ -17,6 +17,7 @@ import areas
 import roads
 import riding
 import trail_names
+import fetch_lots
 
 if areas.UTAH:
     import utah
@@ -101,6 +102,7 @@ def plain(v):
     return v
 
 
+EASTERN = ("vermont", "virginia", "kentucky", "maryland", "ohio", "pennsylvania")
 PLAIN = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-", "\u2026": "...", "\u00a0": " ",
                        "\u02bb": "'", "\u02bc": "'", "\u0141": "L", "\u0142": "l"})
 
@@ -156,6 +158,54 @@ def rings(poly):
     return [out if len(out) > 3 else poly[0]] + [r for r in (line(x) for x in poly[1:]) if len(r) > 3]
 
 
+def joined(feats):
+    """A square with more than 5 MB of roads (27 Dec 2026): pieces of one road that meet end to end, where nothing else does, become one line, and
+    the lines are drawn to 4 metres. No road is left out: about a fifth fewer bytes for a phone."""
+    out, alike = [], {}
+    for f in feats:
+        c = f["geometry"]["coordinates"]
+        if f["geometry"]["type"] == "LineString" and c[0] != c[-1]:
+            alike.setdefault(json.dumps(f["properties"], sort_keys=True), []).append(f)
+        else:
+            out.append(f)
+    ends = {}
+    for fs in alike.values():
+        for f in fs:
+            for q in (f["geometry"]["coordinates"][0], f["geometry"]["coordinates"][-1]):
+                ends[tuple(q)] = ends.get(tuple(q), 0) + 1
+    for fs in alike.values():
+        lines, at = {i: f["geometry"]["coordinates"] for i, f in enumerate(fs)}, {}
+        for i, c in lines.items():
+            for q in (c[0], c[-1]):
+                at.setdefault(tuple(q), []).append(i)
+        for q in list(at):
+            if len(at[q]) != 2 or at[q][0] == at[q][1] or ends[q] != 2:
+                continue
+            i, k = at[q]
+            a, b = lines[i] if tuple(lines[i][-1]) == q else lines[i][::-1], lines[k] if tuple(lines[k][0]) == q else lines[k][::-1]
+            if a[0] == b[-1]:
+                continue                      # that would close a ring
+            lines[i], far = a + b[1:], tuple(b[-1])
+            del lines[k]
+            at[far] = [i if x == k else x for x in at[far]]
+        out += [{**fs[i], "geometry": {"type": "LineString", "coordinates": c}} for i, c in lines.items()]
+    return [{**f, "geometry": {"type": "LineString", "coordinates": line(f["geometry"]["coordinates"], 4)}} if f["geometry"]["type"] == "LineString" else f for f in out]
+
+
+def in_a_city():
+    """Is a property inside a city, by the Census Bureau (fetch_cities.py)? The owner, 27 Dec 2026: property lines only in the country."""
+    boxes = []
+    for f in roads.load("cities") if areas.AREA != "granite" else ():
+        rings_of = f["geometry"]["coordinates"]
+        xs, ys = zip(*[q[:2] for r in rings_of for q in r])
+        boxes.append((min(xs), min(ys), max(xs), max(ys), rings_of))
+
+    def test(g):
+        x, y = fetch_lots.middle(max(g["coordinates"], key=len))
+        return any(b[0] <= x <= b[2] and b[1] <= y <= b[3] and sum(fetch_lots.inside((x, y), r) for r in b[4]) % 2 for b in boxes)
+    return test
+
+
 def nearby(g, name):
     """A long trail record, or a county's far-apart land in one record, keeps only what lies in or beside this area: the next one has the rest."""
     (w, s, e, n), pad = areas.BOX, 0.03
@@ -188,6 +238,8 @@ def geom(g, fine=False, moved=False):
         c = [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
         c = [line(x, 0.6, 6) for x in c]
         return {"type": g["type"], "coordinates": c[0] if g["type"] == "LineString" else c}
+    if fine == "far":                     # Vermont and the states around West Virginia: surveyed corners by the hundred, 7 MB a square. To about 10 feet
+        return {"type": "Polygon", "coordinates": [r for r in (line(r, 3.0, 5) for r in g["coordinates"]) if len(r) > 3]}
     if fine == "big":                     # a whole state's parcels of 10 acres or more, 200,000 of them: to about 3 feet, or a phone carries megabytes for nothing
         return {"type": "Polygon", "coordinates": [r for r in (line(r, 1.0, 5) for r in g["coordinates"]) if len(r) > 3]}
     if fine:                              # property lines: keep every corner, to about 4 inches
@@ -440,14 +492,14 @@ def main():
                 src["features"] = roads.open_trails(src["features"])
         elif name == "mvum_trails":
             src["features"] = riding.named_mvum(src["features"])
-        feats = []
+        feats, urban = [], name == "tax_lots" and in_a_city()
         for ft in src["features"]:
-            if not ft.get("geometry"):
+            if not ft.get("geometry") or name == "tax_lots" and urban(ft["geometry"]):
                 continue
             whole = (ft.get("properties") or {}).get("whole")      # lines that may not be changed: Oregon's hunting units (fetch_extra.py)
             g = nearby(ft["geometry"], name)
             county = str((ft.get("properties") or {}).get("county"))
-            g = geom(g, name == "tax_lots" and ("big" if county.startswith(("washington", "utah", "colorado", "vermont", "virginia", "kentucky", "maryland", "ohio", "pennsylvania", "navajo")) else True), ft.get("moved")) if g and not whole else g
+            g = geom(g, name == "tax_lots" and ("big" if county.startswith(("washington", "utah", "colorado", "navajo")) else "far" if county.startswith(EASTERN) else True), ft.get("moved")) if g and not whole else g
             g = sound(in_parts(g) if name == "tax_lots" else g) if g and not whole else g
             if not g:
                 continue
@@ -468,6 +520,8 @@ def main():
             feats = not_twice(name, feats, areas.AREAS[areas.AREA]["beside"])
             if name != "hunt_units":              # those are kept or left out whole, never cut
                 feats = [{**f, "geometry": g} for f in feats if (g := sound(f["geometry"]))]      # the cut can leave slivers
+        if name == "roads_added" and areas.GRIDDED and len(json.dumps(feats, separators=(",", ":"))) > 5e6:
+            feats = joined(feats)
         path = os.path.join(OUT, name + ".json")
         with open(path, "w") as f:
             json.dump({"type": "FeatureCollection", "features": feats}, f,
