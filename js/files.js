@@ -154,7 +154,8 @@
       if (!note) return;
       say.push('Limit: ' + note.replace(/\.$/, '') + '.');
       var by = B.closedNote(note, day, 'motorcycle');      // the narrowest machine: only dates can shut it out
-      if (by === 'closed') flag = 'closed on ' + dayText;
+      if (/closed to (public )?motor vehicles/i.test(note)) flag = 'closed to motor vehicles';      // on foot it may be open: said in the name, not refused
+      else if (by === 'closed') flag = 'closed on ' + dayText;
       else if (who && kind !== 'bicycle' && ((kind !== 'motorcycle' && /motorcycles only/i.test(note)) || B.closedNote(note, day, kind) === 'closed')) flag = 'not listed for ' + who;
       if (by === 'unclear') { say.push('That limit is in the record\'s own words: ask the land manager whether it is open now.'); if (!flag) flag = 'has limits, read the notes'; }
     }
@@ -205,7 +206,7 @@
   }
 
   // ---- The whole road or trail: every piece of that name that belongs to the one tapped
-  var FAR = 1609, TOUCH = 40;          // the same name goes on after a gap of up to a mile; another number only where it touches
+  var FAR = 1609;          // the same name goes on after a gap of up to a mile; another number is another route, also where they meet
   function flat(at) { var k = 111320 * Math.cos(at[1] * Math.PI / 180); return function (p, q) { return Math.hypot((p[0] - q[0]) * k, (p[1] - q[1]) * 110950); }; }
   function gap(a, b, m) {              // from the ends of each to the points of the other
     var d = Infinity;
@@ -219,7 +220,7 @@
     for (var i = 0; i < mine.length; i++) {
       rest = rest.filter(function (x) {
         var d = gap(mine[i].line, x.line, m), a = mine[i].props.id, b = x.props.id;
-        if (d > (a && b && a !== b ? TOUCH : FAR)) return true;
+        if (d > FAR || (a && b && a !== b)) return true;
         mine.push(x);
         return false;
       });
@@ -275,7 +276,7 @@
     if (tracks.length > 1) tracks.forEach(function (k, i) { k.name += ', section ' + (i + 1); });
     var miles = 0, pieces = 0;
     tracks.forEach(function (k) { pieces += k.segs.length; k.segs.forEach(function (s) { for (var i = 1; i < s.length; i++) miles += B.math.metres(s[i - 1], s[i]) / 1609.344; }); });
-    return { file: called, name: called, title: 'Save ' + called, osm: osm, tracks: tracks, desc: tracks.length === 1 ? tracks[0].desc : 'Each part has its own dates and limits: read them. ' + (osm ? OSM + '. ' : '') + LAW,
+    return { file: called + (first.props.id && called.indexOf(first.props.id) < 0 ? ' ' + first.props.id : ''), name: called, title: 'Save ' + called, osm: osm, tracks: tracks, desc: tracks.length === 1 ? tracks[0].desc : 'Each part has its own dates and limits: read them. ' + (osm ? OSM + '. ' : '') + LAW,
       words: (miles < 0.1 ? 'Under 0.1' : miles.toFixed(1)) + ' miles' + (pieces > 1 ? ' in ' + pieces + ' pieces, with the gaps left open (some apps draw a line across)' : '') + '. ' +
         (words.length ? 'Part or all of it: ' + words.join('; ') + '. ' : '') + more.join(' ') + (more.length ? ' ' : '') + 'The file carries the rules and the source, but it is not the legal authority: check signs and closures.' };
   }
