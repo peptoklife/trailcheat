@@ -1644,7 +1644,10 @@
     { id: 'arapahoe-basin', name: 'Arapahoe Basin', state: 'CO', acres: 1428, at: 'ski/arapahoe-basin/', box: [-105.89108, 39.61097, -105.86014, 39.64237],
       snotel: '505:CO:SNTL', zone: -8, station: 'Grizzly Peak, 11,110 ft, 1 mile north', report: 'https://www.arapahoebasin.com/snow-report/' },
     { id: 'sugarloaf', name: 'Sugarloaf', state: 'ME', acres: 1360, at: 'ski/sugarloaf/', box: [-70.33549, 45.0301, -70.28218, 45.06694], report: 'https://www.sugarloaf.com/mountain-report' },
-    { id: 'snowbird', name: 'Snowbird', state: 'UT', acres: 2500, at: 'ski/snowbird/', box: [-111.67594, 40.5498, -111.62868, 40.58453], snotel: '766:UT:SNTL', zone: -8, station: 'Snowbird, 9,170 ft', report: 'https://www.snowbird.com/the-mountain/mountain-report/lift-trail-report/' }];
+    { id: 'snowbird', name: 'Snowbird', state: 'UT', acres: 2500, at: 'ski/snowbird/', box: [-111.67594, 40.5498, -111.62868, 40.58453], snotel: '766:UT:SNTL', zone: -8, station: 'Snowbird, 9,170 ft', report: 'https://www.snowbird.com/the-mountain/mountain-report/lift-trail-report/' },
+    { id: 'alta', name: 'Alta', state: 'UT', acres: 2614, at: 'ski/alta/', box: [-111.64884, 40.56696, -111.60005, 40.59312],
+      snotel: '1308:UT:SNTL', zone: -8, station: 'Atwater, 8,750 ft, 1 mile north-west', report: 'https://www.alta.com/lift-terrain-status' },
+    { id: 'jackson-hole', name: 'Jackson Hole', state: 'WY', acres: 2500, at: 'ski/jackson-hole/', box: [-110.87543, 43.57962, -110.82348, 43.61012], report: 'https://www.jacksonhole.com/mountain-report' }];
   var SHEETS = [
     { name: 'Granite 3 x 3 miles, satellite (1 ft detail)', file: 'Granite_3x3_Satellite.pdf', mb: 94, set: 'maps-v4', box: [-118.4475, 44.7876, -118.3875, 44.8318] },
     { name: 'Granite 6 x 6 miles, satellite (2 ft detail)', file: 'Granite_6x6_Satellite.pdf', mb: 115, set: 'maps-v4', box: [-118.4774, 44.7655, -118.3575, 44.8539] },
