@@ -40,7 +40,7 @@ def state_motor(p):
         return {}
     cycle, small, wide = (p.get(k) == "Y" for k in ("motorcycle", "ohvisorunder50inches", "ohvover50inches"))
     if not (cycle or small or wide):
-        return {}
+        return {"nomotor": True} if all(p.get(k) == "N" for k in ("motorcycle", "ohvisorunder50inches", "ohvover50inches")) else {}
     when = re.findall(r"\d\d/\d{4}", p.get("sourcedatadecscription") or "")       # "Michigan State Trails Update 06/2025"
     use = "" if not cycle else "UTV trail" if wide and small else "ATV trail" if small else ""
     only = "State record: motorcycles only" if cycle and p.get("ohvisorunder50inches") == p.get("ohvover50inches") == "N" else ""      # a blank is no "no"
@@ -236,12 +236,14 @@ def main():
                 f["properties"]["motor"] = False
                 f["properties"]["note"] = next((plan[s] for s in squares if s in plan), "BLM: closed to motor vehicles by its travel plan")
     for f in out:                                       # any copy of a trail BLM lists for motor use is one too
+        if f["properties"].pop("nomotor", None):
+            continue                                    # the state's own record says no to every machine: that beats any name or place, such as a foot trail beside the Silver Lake ORV area
         if f["properties"].get("note", "").endswith(blm_public.NO_DECISION) or "closed to motor vehicles" in f["properties"].get("note", "") or "closed by its travel plan" in f["properties"].get("note", ""):
             continue                                    # beside a motor trail or not: BLM has not decided on this one, or has closed it
         if not f["properties"].get("motor") and {"MN", "WI", "MI"} & set(areas.STATES):
             beside = {w for a, b in cells(f["geometry"]["coordinates"]) for i in (-1, 0, 1) for j in (-1, 0, 1) for w in name_cell.get((a + i, b + j), ())}
-            if not beside & name_words(f["properties"].get("name") or ""):
-                continue                                # another name than the motor trail beside it: the paved Mesabi Trail, a riding stable's loop, or a path without one
+            if len(beside & name_words(f["properties"].get("name") or "")) < 2:
+                continue                                # one shared word is no proof ("Silver Lake" stands in every name there), nor another name than the motor trail beside it: the paved Mesabi Trail, a riding stable's loop, or a path without one
         if not f["properties"].get("motor") and share(f["geometry"]["coordinates"], motor_cell) > 0.6:
             f["properties"]["motor"] = True
             if share(f["geometry"]["coordinates"], park_cell) > 0.6:

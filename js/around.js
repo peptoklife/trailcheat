@@ -230,7 +230,7 @@
   function fit() {
     if (!ground) return;
     side = disc.clientWidth;
-    disc.querySelector('circle').setAttribute('r', (650 / Math.max(1, side)).toFixed(2));      // the same dot on a small and a big map
+    disc.querySelector('circle').setAttribute('r', (750 / Math.max(1, side)).toFixed(2));      // the same dot on a small and a big map
     dots = Math.min(2, window.devicePixelRatio || 1);
     [ground, over].forEach(function (c) { c.width = c.height = Math.round(side * dots); });
     request(); paint(); soon();
@@ -275,7 +275,7 @@
     if (now) soon();
   };
 
-  // ---- Zoom, and a tap that turns the view that way
+  // ---- Zoom, a finger that spins the map and the view with it, and a tap that turns the view that way
   function zoomTo(z) {
     z = Math.max(MIN, Math.min(MAX, z));
     if (z === zoom) return;
@@ -291,10 +291,27 @@
     zoomTo(zoom - Math.max(-1, Math.min(1, e.deltaY * (e.deltaMode ? 20 : 1) / 240)));
   }, { passive: false });
 
-  var fingers = {}, tap = null, apart = 0, turning = 0;
+  var fingers = {}, tap = null, apart = 0, angle = null, spun = false, turning = 0;
   function gap() {
     var k = Object.keys(fingers);
     return k.length === 2 ? Math.max(10, Math.hypot(fingers[k[0]].x - fingers[k[1]].x, fingers[k[0]].y - fingers[k[1]].y)) : 0;
+  }
+  // The way the fingers point, clockwise in degrees: one finger seen from the middle of the map, or the line between two.
+  function heading() {
+    var k = Object.keys(fingers), a = fingers[k[0]], b = fingers[k[1]], r;
+    if (!a) return null;
+    if (!b) { r = disc.getBoundingClientRect(); b = a; a = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+    return Math.hypot(b.x - a.x, b.y - a.y) < 16 ? null : Math.atan2(b.y - a.y, b.x - a.x) / RAD;      // on the middle: no direction
+  }
+  function spin() {
+    if (tap) return;                               // still a tap: when it becomes a drag, the turn counts from where the finger landed
+    var was = angle, by;
+    angle = heading();
+    if (was === null || angle === null || !view) return;
+    by = ((angle - was + 540) % 360) - 180;
+    if (!by) return;
+    spun = true;
+    B.stand.turn(-by);                             // the ground follows the finger, so the visitor turns the other way
   }
   disc.addEventListener('pointerdown', function (e) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -302,7 +319,8 @@
     fingers[e.pointerId] = { x: e.clientX, y: e.clientY };
     disc.setPointerCapture(e.pointerId);
     tap = Object.keys(fingers).length === 1 ? { x: e.clientX, y: e.clientY } : null;
-    apart = gap();
+    apart = gap(); angle = heading();
+    stopTurn();
   });
   disc.addEventListener('pointermove', function (e) {
     if (!fingers[e.pointerId]) return;
@@ -311,14 +329,16 @@
     var now = gap();
     if (now && apart) zoomTo(zoom + Math.log(now / apart) / Math.LN2);
     apart = now;
+    spin();
   });
   ['pointerup', 'pointercancel'].forEach(function (n) {
     disc.addEventListener(n, function (e) {
       if (!fingers[e.pointerId]) return;
       delete fingers[e.pointerId];
-      apart = 0;
-      if (n === 'pointerup' && tap) toward(e.clientX, e.clientY);
+      apart = 0; angle = heading();                // the finger that stays goes on from where it is
+      if (n === 'pointerup' && tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) <= 8) toward(e.clientX, e.clientY);
       tap = null;
+      if (spun && !Object.keys(fingers).length) { spun = false; if (view) B.stand.turn(0, true); }
     });
   });
   function toward(x, y) {
