@@ -1451,7 +1451,7 @@
       } else row(el, 'Use', LEGEND[p.wilderness ? 'trailWilderness' : p.motor ? 'trailMotor' : 'trailOther'].label);
       if (p.rating) row(el, 'BLM rating', p.rating);
       var idaho = /^Idaho Parks/.test(p.by || ''), open = /no decision on record/.test(p.note || '') && !p.motor;
-      if (!idaho) row(el, (p.by ? 'State' : 'BLM') + ' lists it as', p.use);
+      if (!idaho) row(el, p.by ? 'State lists it as' : /^State record/.test(p.note || '') ? 'Recorded as' : 'BLM lists it as', p.use);
       if ((p.motor || (idaho && open)) && p.use) {
         var fits = window.BCM.useFits(p), all = fits === 'All vehicles';
         if (all || fits === 'Street-legal') machine(el, 'jeep', 'Jeeps, cars and trucks', 'listed');
@@ -1464,6 +1464,7 @@
       named(el, p);
       parks(el, p);
       if (p.by && !idaho) row(el, 'Source', p.by + '. For information only: it does not prove the trail is open.');
+      else if (/^State record: motor/.test(p.note || '')) row(el, 'Source', 'Only the state’s record says that motor vehicles are allowed: it does not prove the trail is open.');
       if (p.vehicle || p.by === 'Utah UGRC / BLM' || p.by === 'OpenStreetMap / BLM Utah OHV area') row(el, 'Season', 'No dates listed. Check current closures.');
       if (p.motor) row(el, 'Note', 'Ask the ' + (p.by ? 'land manager' : 'BLM office') + ' for current rules, seasons and vehicle width.');
       drawnBy(el, s, p.src, at);
@@ -2787,6 +2788,10 @@
     embed: EMBED, busy: false, actions: [], bars: {}, lines: {}, addMark: addMark, flatBounds: flatBounds, firstOverlay: firstOverlay,
     src: src, held: function (name) { return held[name] && held[name].features; },
     who: WHO, copied: copied,        // js/files.js
+    // Is this layer's file here for the area at a spot? false: nobody can say what is there. An area without such a file, or outside the United States, has none to wait for.
+    loaded: function (name, at) {
+      return !!AREAS && AREAS.every(function (a) { return !under(a, at) || (a.country && a.country !== 'United States') || a.files.indexOf(name) < 0 || got[a.id + '/' + name] === 'here'; });
+    },
     // js/files.js: may a line of this layer go on past this end? 'waiting': into an area whose file is not here; 'off': past the last area.
     edge: function (name, at) {
       var off = false, waiting = false, d = 0.004;      // about a quarter mile

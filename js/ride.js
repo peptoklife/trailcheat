@@ -84,27 +84,96 @@
     var fits = ['!', ['in', note, ['literal', tight]]];
     if (kind === 'utv') maybe.push(['==', ['get', 'use'], 'ATV trail'], ['in', note, ['literal', tight]]);
     var listed = ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]];
+    var stateOnly = ['in', 'State record: motor vehicles allowed', note];      // a state's word alone is dashed, never green, whatever kind is named
+    maybe.push(['all', stateOnly, listed]);
     // BLM has not decided: dashed for every machine, or only for those a state's list names, if one has the trail.
     var asked = ['all', ['!=', ['get', 'motor'], true], ['!=', ['get', 'wilderness'], true], ['in', ASK, note], ['!', ['in', note, ['literal', shut]]], ['any', ['!', ['has', 'use']], listed]];
     // open: BLM's plan lists the road as open to every motor vehicle. Those are drawn green, so they leave the plain roads.
     return { roads: ['all', ['!=', ['get', 'kind'], 'closed'], ['!=', ['get', 'open'], true], ['any', ['!', ['in', note, ['literal', shut]]], ['all', ['==', ['get', 'kind'], 'main'], ['!', ['in', note, ['literal', dated]]]]]],
-      open: ['all', ['==', ['get', 'open'], true], ['==', ['get', 'kind'], 'open'], ['!', ['in', note, ['literal', shut]]], fits], agency: agency, blm: motor.concat([fits, ['!', ['has', 'by']], listed]),
+      open: ['all', ['==', ['get', 'open'], true], ['==', ['get', 'kind'], 'open'], ['!', ['in', note, ['literal', shut]]], fits], agency: agency, blm: motor.concat([fits, ['!', ['has', 'by']], ['!', stateOnly], listed]),
       unsure: ['any', motor.concat([kind === 'car' ? ['any', state, ['all', ['has', 'by'], listed]] : maybe]), kind === 'car' ? asked.concat([['has', 'use']]) : asked] };
   }
+  // ---- A closure wins over a record. The parts of these lines that lie under a closure on our copies of the lists (js/closures.js, js/forest-orders.js), on the
+  // day picked, are covered in red; the closures themselves are drawn above. This works with the closures layer off too. Touching counts.
+  var SHUT = ['mvum_roads', 'mvum_trails', 'trails', 'roads_added'], cuts = new WeakMap(), cutFor = '', shutWas = null, lists = '';
+  function under(line, all) {                // the pieces of a line that a closure covers, a step longer at both ends
+    var kit = B.closures.kit, pts = kit.steps(line), hit = pts.map(function () { return 0; }), out = [];
+    all.forEach(function (c) {
+      var on = pts.map(function (p) {
+        if (p[0] < c.box[0] || p[0] > c.box[2] || p[1] < c.box[1] || p[1] > c.box[3]) return false;
+        return c.line ? kit.metres(c.line, p[0], p[1]) <= 30 : kit.inside(c.polys, p[0], p[1]) || c.polys.some(function (q) { return q.some(function (r) { return kit.metres(r, p[0], p[1]) <= 20; }); });
+      });
+      for (var i = 0, n; i < on.length; i += n || 1) {
+        for (n = 0; on[i + n];) n++;
+        if (n && (!c.line || n > 4 || n === on.length)) for (var k = 0; k < n; k++) hit[i + k] = 1;      // a road that only crosses a closed one stays as it is
+      }
+    });
+    for (var i = 0, n; i < hit.length; i += n || 1) {
+      for (n = 0; hit[i + n];) n++;
+      if (n) out.push(pts.slice(Math.max(0, i - 1), i + n + 1));
+    }
+    return out.filter(function (l) { return l.length > 1; });
+  }
+  function boxOf(lines) {
+    var b = [Infinity, Infinity, -Infinity, -Infinity];
+    lines.forEach(function (l) { l.forEach(function (p) { b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); }); });
+    return b;
+  }
+  function meet(a, b) { return a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1]; }
+  function closures() {                      // the red pieces for what is loaded now
+    if (!on || !kind || kind === 'bicycle' || !map.getSource('ride_shut') || !B.closures) return;
+    var parks = B.closures.inView(), woods = !!B.orders && B.orders.inView(), d = day.value && day.value > today() ? day.value : '';
+    var a = B.closures.closing(d), o = B.orders ? B.orders.closing(d) : null, lost = [];
+    if (parks && !a) lost.push(B.closures); if (woods && !o) lost.push(B.orders);
+    lost.forEach(function (l) { l.copy().then(function (c) { if (c) closures(); else tellShut(true); }); });
+    if (!lost.length) tellShut(false);
+    var all = (a || []).concat(o || []), key = JSON.stringify([d, all.length, B.closures.kit.today('America/Denver'), B.closures.kit.today('America/Los_Angeles')]) + all.map(function (c) { return (c.line || c.polys[0][0])[0]; }).join();
+    if (key !== cutFor) { cuts = new WeakMap(); cutFor = key; }
+    all.forEach(function (c) { c.box = boxOf(c.line ? [c.line] : c.polys.map(function (q) { return q[0]; })); c.box = [c.box[0] - 0.0005, c.box[1] - 0.0004, c.box[2] + 0.0005, c.box[3] + 0.0004]; });
+    var out = [];
+    SHUT.forEach(function (s) {
+      (B.held(s) || []).forEach(function (f) {
+        var p = f.properties, got = cuts.get(f);
+        if (!f.geometry || (s === 'trails' && !p.motor && !p.note) || (s === 'roads_added' && !p.open)) return;
+        if (!got) {
+          var lines = f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : [], b = boxOf(lines), mine = all.filter(function (c) { return meet(c.box, b); });
+          got = [];
+          if (mine.length) lines.forEach(function (l) { got = got.concat(under(l, mine)); });
+          cuts.set(f, got);
+        }
+        if (got.length && B.layers.shows(s, p)) out.push({ type: 'Feature', properties: Object.assign({}, p, { ride_of: s }), geometry: { type: 'MultiLineString', coordinates: got } });
+      });
+    });
+    var now = JSON.stringify(out);
+    if (now !== shutWas) { shutWas = now; map.getSource('ride_shut').setData({ type: 'FeatureCollection', features: out }); }
+  }
+  function tellShut(failed) {
+    lists = failed ? 'The closure lists did not load, so green lines here are not checked against them. ' : '';
+    if ($('ride-shut-out').textContent !== lists) $('ride-shut-out').textContent = lists;
+    $('ride-shut-out').hidden = !lists;
+  }
+  document.addEventListener('bcm:layers', closures);
   var W = ['interpolate', ['linear'], ['zoom'], 9, 2, 12, 3.4, 15, 5, 18, 8], CASE = ['interpolate', ['linear'], ['zoom'], 9, 3.6, 12, 6, 15, 8, 18, 12];
   function layers() {
     ['mvum_roads', 'mvum_trails', 'trails', 'roads_added'].forEach(function (s) { B.src(s); });
     if (map.getLayer('ride-roads')) return;
+    // Below the closures, also those that are switched on later (js/map.js puts them above what is here).
+    var after = ['closures', 'springs', 'gates', 'buildings', 'mines', 'sites', 'airports'].map(function (g) { return (B.drawn[g] || []).filter(function (id) { return map.getLayer(id); })[0]; }).filter(Boolean)[0], names = [];
+    function add(l) { map.addLayer(l, after); }
     var round = { 'line-cap': 'round', 'line-join': 'round' };
     [['ride-open', 'roads_added'], ['ride-roads', 'mvum_roads'], ['ride-trails', 'mvum_trails'], ['ride-blm', 'trails']].forEach(function (l) {
-      map.addLayer({ id: l[0] + '-case', type: 'line', source: l[1], layout: round, paint: { 'line-color': '#ffffff', 'line-width': CASE } });
-      map.addLayer({ id: l[0], type: 'line', source: l[1], layout: round, paint: { 'line-color': OPEN, 'line-width': W } });
-      map.addLayer({ id: l[0] + '-name', type: 'symbol', source: l[1], minzoom: 12, layout: { 'symbol-placement': 'line', 'text-font': B.font, 'text-size': 11,
+      add({ id: l[0] + '-case', type: 'line', source: l[1], layout: round, paint: { 'line-color': '#ffffff', 'line-width': CASE } });
+      add({ id: l[0], type: 'line', source: l[1], layout: round, paint: { 'line-color': OPEN, 'line-width': W } });
+      names.push({ id: l[0] + '-name', type: 'symbol', source: l[1], minzoom: 12, layout: { 'symbol-placement': 'line', 'text-font': B.font, 'text-size': 11,
         'text-offset': [0, 0.9], 'text-field': ['coalesce', ['get', 'name'], ['get', 'id'], ''] },
         paint: { 'text-color': '#0b3d1e', 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.6 } });
     });
-    map.addLayer({ id: 'ride-unsure-case', type: 'line', source: 'trails', layout: round, paint: { 'line-color': '#2b2118', 'line-width': CASE } });
-    map.addLayer({ id: 'ride-unsure', type: 'line', source: 'trails', paint: { 'line-color': UNSURE, 'line-width': W, 'line-dasharray': [2, 1.2] } });
+    add({ id: 'ride-unsure-case', type: 'line', source: 'trails', layout: round, paint: { 'line-color': '#2b2118', 'line-width': CASE } });
+    add({ id: 'ride-unsure', type: 'line', source: 'trails', paint: { 'line-color': UNSURE, 'line-width': W, 'line-dasharray': [2, 1.2] } });
+    if (!map.getSource('ride_shut')) map.addSource('ride_shut', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    add({ id: 'ride-shut-case', type: 'line', source: 'ride_shut', layout: round, paint: { 'line-color': '#ffffff', 'line-width': CASE } });
+    add({ id: 'ride-shut', type: 'line', source: 'ride_shut', layout: round, paint: { 'line-color': window.LEGEND.orderShut.color, 'line-width': W } });
+    names.forEach(add);
   }
   function apply() {
     if (!on || !kind) return;
@@ -116,6 +185,10 @@
       B.limit('ride', 'ride-open' + e, f.open); B.limit('ride', 'ride-roads' + e, f.agency); B.limit('ride', 'ride-trails' + e, f.agency); B.limit('ride', 'ride-blm' + e, f.blm);
     });
     B.limit('ride', 'ride-unsure', f.unsure); B.limit('ride', 'ride-unsure-case', f.unsure);
+    var of = function (s, x) { return ['all', ['==', ['get', 'ride_of'], s], x]; };      // only where a green or dashed line would be
+    var red = ['any', of('roads_added', f.open), of('mvum_roads', f.agency), of('mvum_trails', f.agency), of('trails', f.blm), of('trails', f.unsure)];
+    B.limit('ride', 'ride-shut', red); B.limit('ride', 'ride-shut-case', red);
+    closures();
     B.layers.apply();                         // a part switched off in Layers stays off here too
     map.getLayersOrder().forEach(function (id) {
       if (id.indexOf('ride-') === 0) map.setLayoutProperty(id, 'visibility', 'visible');
@@ -129,11 +202,12 @@
     out.dataset.icon = { car: 'jeep', utv: 'utv', atv: 'atv', motorcycle: 'moto', bicycle: 'bike' }[kind];
     $('ride-short').textContent = bike ? 'Trails in wilderness, or listed for foot and horse only, are hidden: no bicycles there. Check local rules for the rest.' :
       (kind === 'utv' && narrow() ? 'Many Black Hills trails take only vehicles 62 inches wide or less: tap one for its limit. ' : '') +
-      'Routes listed as closed to you are hidden, and so are hiking trails. Dashed trails need confirmation. Check signs.';
+      'Red: under a closure on our lists, which do not hold every one. Routes listed as closed to you are hidden, and so are hiking trails. Dashed trails need confirmation. Check signs.';
     Array.prototype.forEach.call(pick.querySelectorAll('[data-ride]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-ride') === kind)); });
     $('ride-legend').hidden = false;
     $('ride-key').hidden = bike;
     $('ride-unsure-key').hidden = bike;
+    if (bike) tellShut(false);
     B.layers.changed();
   }
   function folded(yes) {                     small = yes;   // once chosen, a small card at the top leaves the map and its buttons free
@@ -187,6 +261,7 @@
   // Another area came in with BLM limits not seen before, or a layer was switched on: work the list out again.
   map.on('idle', function () {
     if (!on || !kind) return;
+    closures();                              // roads or lists that came in since; nothing is drawn again when nothing changed
     var key = map.getLayersOrder().filter(function (id) { return ROADS.concat(WILD).indexOf(id) >= 0; }).join() + (kind === 'utv' && narrow());
     var back = kind !== 'bicycle' && map.getLayersOrder().some(function (id) { return ROUTES.test(id) && map.getLayoutProperty(id, 'visibility') !== 'none'; });
     if (back || key !== had || (kind !== 'bicycle' && Object.keys(limitsSeen()).sort().join('|') !== notes)) { had = key; apply(); }

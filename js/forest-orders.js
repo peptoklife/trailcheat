@@ -104,16 +104,22 @@
   function text(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
   function utc(t) { return new Date(t).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); }
   function iso(t) { return new Date(t).toISOString().slice(0, 10); }
-  function now() { var d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
-  function later(p) { return !!p.startdate && iso(p.startdate) > now() && !(p.enddate && p.startdate >= p.enddate); }
+  // The time zone of the forest, never the visitor's clock: [the one its days start in, the one they end in]. Humboldt-Toiyabe (Nevada, California) goes by
+  // Pacific time, the others of the Intermountain Region by Mountain time. A forest not named here gets both, so in doubt it is closed. The last day counts whole.
+  function zones(p) {
+    var n = p.forestname || '';
+    return /Humboldt|Toiyabe/.test(n) ? ['America/Los_Angeles', 'America/Los_Angeles']
+      : /Ashley|Boise|Bridger|Teton|Caribou|Targhee|Dixie|Fishlake|Manti|Payette|Salmon|Challis|Sawtooth|Uinta|Wasatch/.test(n) ? ['America/Denver', 'America/Denver'] : ['America/Denver', 'America/Los_Angeles'];
+  }
+  function later(p) { return !!p.startdate && iso(p.startdate) > kit.today(zones(p)[0]) && !(p.enddate && p.startdate >= p.enddate); }
   function when(p) {
     if (!p.startdate) return 'the list gives no dates: ask the ranger district';
     if (p.enddate && p.startdate >= p.enddate) return 'the list gives one day only, ' + utc(p.startdate) + ', which cannot be right: go by the rule and the order itself';
     var far = !p.enddate || new Date(p.enddate).getUTCFullYear() > new Date().getFullYear() + 20;
     var s = 'From ' + utc(p.startdate) + (far ? ', until it is withdrawn' : ' until ' + utc(p.enddate));
     if (p.temporaltype === 'Seasonal') s += ' (an order for part of each year)';
-    if (p.rescinddate && iso(p.rescinddate) < now()) return s + '. The list says it was withdrawn on ' + utc(p.rescinddate) + ', but still has it: ask the ranger district';
-    if (!far && iso(p.enddate) < now()) return s + '. That date has passed, but it is still on the list: it may have been renewed';
+    if (p.rescinddate && iso(p.rescinddate) < kit.today(zones(p)[1])) return s + '. The list says it was withdrawn on ' + utc(p.rescinddate) + ', but still has it: ask the ranger district';
+    if (!far && iso(p.enddate) < kit.today(zones(p)[1])) return s + '. That date has passed, but it is still on the list: it may have been renewed';
     return s + (later(p) ? '. Not started yet' : '');
   }
   function rule(p) {
@@ -162,7 +168,7 @@
     box.className = 'shut-box';
     box.hidden = false;
     if (!copy && mine.length) {
-      box.hidden = !forest(where);
+      box.hidden = !forest(where) && B.loaded('land', where);      // no land shapes here: nobody can say that this is not the forest
       row(box, 'Forest Service closures', waiting ? 'looking…' : 'the list did not load, so not known here. Ask the ranger district.');
       return;
     }
@@ -180,6 +186,7 @@
         else if (waiting) row(box, 'Forest Service closures', 'asking for today’s list…');
         else row(box, 'Forest Service closures', 'not known since ' + since(home) + '. ' + kit.lost(live[home]) + '. ' + cap(REGIONS[home].list) + ' had none at this spot then, but newer ones may exist: check with the ranger district.');
       } else if (forest(where)) row(box, 'Forest Service closures', 'not known here. This map has no list of this forest’s closure orders: look at the forest’s own page for alerts, or ask the ranger district.');
+      else if (!B.loaded('land', where)) row(box, 'Forest Service closures', waiting ? 'looking…' : 'not known here. The land records are not loaded, so this map cannot tell whether this is a national forest: look at the forest’s own page for alerts, or ask the ranger district.');
       else box.hidden = true;
       return;
     }
@@ -209,17 +216,22 @@
     row(box, 'Source', cap(used.map(source).join('; ')) + '.' + (waiting ? ' Asking for today’s list…' : used.every(fresh) ? '' : ' ' + kit.lost(live[used[0]]) + ': anything newer is not known.') +
       (used.some(function (r) { return REGIONS[r].legal; }) ? ' It is not a legal document.' : '') + ' It does not hold every order: the signed order and the signs decide.');
   }
+  function landing(where, then) {            // the land shapes are still on their way: look again when they are here, or say after a while that they are not
+    var tries = 0, timer = setInterval(function () { if (B.loaded('land', where) || ++tries > 15) { clearInterval(timer); then(); } }, 700);
+  }
   function box(where) {
-    if (!regions(where).length && !forest(where)) return null;
-    var el = document.createElement('div'), reach = kit.finger(where), idaho = {};
+    if (!regions(where).length && !forest(where) && B.loaded('land', where)) return null;
+    var el = document.createElement('div'), reach = kit.finger(where), idaho = {}, busy = false;
     fill(el, where, reach, true, idaho);
+    if (!B.loaded('land', where)) landing(where, function () { if (!busy) fill(el, where, reach, false, idaho); });
     if (!regions(where).length) return el;
+    busy = true;
     ourCopy().then(function () {
-      if (!copy) { fill(el, where, reach, false, idaho); return; }
+      if (!copy) { busy = false; fill(el, where, reach, false, idaho); return; }
       fill(el, where, reach, true, idaho);
       // Today's list only where it can matter: in a forest that is on it, or where our copy has something.
       var want = regions(where).filter(function (r) { return listed(r, where) || at(r, where, reach).length; });
-      return Promise.all([B.closures.here(where)].concat(want.map(today))).then(function (a) { idaho = a[0]; fill(el, where, reach, false, idaho); });
+      return Promise.all([B.closures.here(where)].concat(want.map(today))).then(function (a) { idaho = a[0]; busy = false; fill(el, where, reach, false, idaho); });
     });
     return el;
   }
@@ -258,6 +270,24 @@
     });
   }
 
+  // For js/ride.js: what these orders close to motors on that day (none: today), as closing() in js/closures.js.
+  // Not among them: 04-12-328, drawn over the whole Payette forest, closes its abandoned mines and not the roads between them. The popup and a trip still name it.
+  var MINES = '412328';
+  function closing(day) {
+    var out = [];
+    if (!copy) return null;
+    Object.keys(REGIONS).forEach(function (r) {
+      best(r).orders.forEach(function (f) {
+        var p = f.properties, a = p.startdate ? iso(p.startdate) : '', z = p.enddate ? iso(p.enddate) : '';
+        if (!p.kind || p.kind === 'snow' || digits(p.ordernum) === MINES) return;
+        var each = p.temporaltype === 'Seasonal' && a && z > a && p.enddate - p.startdate < 366 * 864e5 && day, d = String(day).slice(5), m = a.slice(5), n = z.slice(5);      // the same weeks of a later year too
+        if (!kit.holds(a, z, day, zones(p)) && !(each && day > z && (m <= n ? d >= m && d <= n : d >= m || d <= n))) return;
+        out.push({ polys: polys(f.geometry) });
+      });
+    });
+    return out;
+  }
+
   // ---- Drawing. 'shut-anchor' (js/map.js) keeps the place in the drawing order; the layer's switch is the one of js/closures.js.
   function shapes() {
     var idaho = B.closures.drawn(), out = [];
@@ -277,14 +307,14 @@
     say();
     if (!on || !copy || !map.getLayer('shut-anchor')) return;
     if (map.getSource('forest_orders')) { map.getSource('forest_orders').setData(shapes()); return; }
-    var mine = B.drawn.closures, snow = ['==', ['get', 'kind'], 'snow'], shut = ['==', ['get', 'kind'], 'shut'], soon = ['get', 'later'];
+    var mine = B.drawn.closures, low = 0, snow = ['==', ['get', 'kind'], 'snow'], shut = ['==', ['get', 'kind'], 'shut'], soon = ['get', 'later'];
     var color = ['case', shut, L.orderShut.color, L.orderMotor.color], W = ['interpolate', ['linear'], ['zoom'], 7, 1, 12, 2.2, 16, 3];
     map.addSource('forest_orders', { type: 'geojson', data: shapes(), attribution: 'Closure orders: <a href="/sources#forest-orders" target="_blank">USDA Forest Service, ' + Object.keys(REGIONS).map(function (r) { return REGIONS[r].name; }).join(' and ') + '</a>' });
     [{ id: 'order-fill', type: 'fill', source: 'forest_orders', paint: { 'fill-color': color, 'fill-opacity': ['case', ['any', snow, soon], 0, shut, 0.2, 0.12] } },
       { id: 'order-edge', type: 'line', source: 'forest_orders', filter: ['!', snow], layout: { 'line-join': 'round' }, paint: { 'line-color': color, 'line-width': W, 'line-opacity': ['case', soon, 0.45, 1] } },
       { id: 'order-snow', type: 'line', source: 'forest_orders', filter: snow, layout: { 'line-join': 'round' }, paint: { 'line-color': L.orderSnow.color, 'line-width': W, 'line-dasharray': [4, 2.5], 'line-opacity': ['case', soon, 0.45, 1] } },
       { id: 'order-name', type: 'symbol', source: 'forest_orders', minzoom: 11, layout: { 'text-field': ['get', 'label'], 'text-font': B.font, 'text-size': 11.5, 'text-max-width': 9 },
-        paint: { 'text-color': color, 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.7 } }].forEach(function (l) { l.minzoom = l.minzoom || FAR; map.addLayer(l, map.getLayer('shut-fill') ? 'shut-fill' : 'shut-anchor'); mine.splice(mine.length - 1, 0, l.id); });
+        paint: { 'text-color': color, 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.7 } }].forEach(function (l) { l.minzoom = l.minzoom || FAR; map.addLayer(l, map.getLayer('shut-fill') ? 'shut-fill' : 'shut-anchor'); mine.splice(low++, 0, l.id); });      // the list goes from the lowest up: js/map.js puts other layers below its first
     if (B.layers) B.layers.apply();
   }
   var words = kit.heading('orderShut');
@@ -319,6 +349,6 @@
     say();
   }
   map.on('moveend', look);
-  B.orders = { turn: function (want) { on = want; if (on) draw(); look(); }, draw: draw, box: box, along: along };
+  B.orders = { turn: function (want) { on = want; if (on) draw(); look(); }, draw: draw, box: box, along: along, closing: closing, copy: ourCopy, inView: function () { return shows(2).length > 0; } };
   if (B.groups.filter(function (x) { return x.id === 'closures'; })[0].on && map.getLayer('shut-anchor')) B.orders.turn(true);
 })();

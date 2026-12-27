@@ -186,7 +186,7 @@
       button('Find a road route', 'trip', function () { b.straight = false; changed(); }, li);
     } else if (l.ok) {
       text.textContent = miles(l.metres) + (l.via.length ? ' by ' + l.via.join(', ') : '');
-      var bare = l.sums.norec + l.sums.near, off = l.off.filter(function (o) { return o > 15; });
+      var bare = l.sums.norec + l.sums.near + l.sums.unlisted, off = l.off.filter(function (o) { return o > 15; });
       if (bare > 30) el('p', miles(bare) + ' with no clear record for your vehicle', 'plan-warn', li);
       if (off.length) el('p', off.map(miles).join(' and ') + ' off the road, drawn as a straight line', '', li);
     } else {
@@ -198,7 +198,33 @@
       button('Use a straight line, ' + miles(direct), 'straight', function () { b.straight = true; changed(); }, li);
     }
   }
-  var shut = {};                              // what js/closures.js said about the way now drawn
+  // ---- Closures on the way: js/closures.js (Idaho) and js/forest-orders.js, today's lists where they can be read. One answer for each way, asked for again
+  // after half an hour. After PATIENCE without an answer it reads "not known", and "Follow" and "Save to file" wait no longer; a later answer still comes in.
+  var checks = [], PATIENCE = 15000;
+  function check(line) {                      // { is, forest }: what they said; both missing while the lists are being read
+    if (!B.closures || line.length < 2) return { is: {}, forest: {} };
+    var way = line.join(' '), r = checks.filter(function (c) { return c.way === way; })[0];
+    if (r && !(r.t && Date.now() - r.t > 30 * 60000)) return r;
+    var old = r;
+    checks = checks.filter(function (c) { return c !== r; }).slice(-3);
+    checks.push(r = { way: way, is: old && old.is, forest: old && old.forest });      // while it is asked again, what is known stays
+    var mine = r;
+    function told() { show(); tellWhere(); }
+    setTimeout(function () { if (!mine.t && !mine.is) { mine.is = { unknown: true }; mine.forest = { unknown: true }; mine.slow = true; told(); } }, PATIENCE);
+    B.closures.along(line).catch(function () { return { unknown: true }; }).then(function (a) {
+      var forest = B.orders ? B.orders.along(line, a).catch(function () { return { unknown: true }; }) : null;
+      return Promise.resolve(forest).then(function (o) { mine.t = Date.now(); mine.slow = false; mine.is = a || {}; mine.forest = o || {}; told(); });
+    });
+    return r;
+  }
+  function closuresShort(r) {                 // for the bar while following: [words, is it a warning]
+    if (!r.is) return ['Checking lists of closures…', false];
+    if (r.slow) return ['Closures on the way: not known, the lists did not answer.', true];
+    var both = [r.is, r.forest], names = [], old = false, lost = false;
+    both.forEach(function (x) { names = names.concat(x.names || []); if (x.unknown) lost = true; else if (x.names && !x.fresh) old = true; });
+    var end = lost ? ' A list of closures did not load: others are not known.' : old ? ' Today’s list could not be read: newer ones are not known.' : '';
+    return names.length ? ['Closed or with a rule of its own, on or touching the way: ' + names.join('; ') + '.' + end, true] : end ? ['Closures on the way: ' + end.trim(), true] : ['', false];
+  }
   function note(text, warn) { el('li', text, warn ? 'plan-warn' : '', notes); }
   document.addEventListener('bcm:units', function () { if (!bar.hidden) show(); tellWhere(); });
   function show() {
@@ -235,7 +261,7 @@
     }
     $('plan-help').hidden = n > 1;
     $('plan-help').textContent = n ? 'Now add the next place.' : 'Pick a start, then each place on the way. You can also tap any spot on the map and choose “Add to trip”.';
-    var ok = t && state === 'done', any = ok && (t.road > 0 || t.straight > 0);
+    var checking = false, ok = t && state === 'done', any = ok && (t.road > 0 || t.straight > 0);
     out.hidden = n < 2; sub.hidden = true; sub.textContent = '';
     if (n > 1) {
       out.textContent = state === 'busy' ? 'Finding the way…' : state === 'failed' ? gone : !t ? '' :
@@ -249,6 +275,7 @@
       if (gone) note(gone, true);
       var s = t.sums, mine = cur.kind === 'foot' ? 'you' : 'your vehicle';
       if (s.norec > 30) note(miles(s.norec) + ': no record says whether ' + mine + ' may use it.', true);
+      if (s.unlisted > 30) note(miles(s.unlisted) + ' on ground where motor vehicles may use only the routes on BLM’s list, and this part is not on it. Ask BLM before you drive it.', true);
       if (s.near > 30) note(miles(s.near) + ': beside or partly on a route listed as closed to your vehicle. Check it before you go.', true);
       if (s.highway > 30) note(miles(s.highway) + ' on highways, streets or main roads. An off-highway vehicle may not be allowed there: check state and county rules.', true);
       if (s.ground > 30) note(miles(s.ground) + ' cross ground not recorded as public. It may be private: ask first.', true);
@@ -263,24 +290,19 @@
       if (t.gates) note(t.gates + (t.gates === 1 ? ' gate or barrier is' : ' gates or barriers are') + ' mapped on the way. Others may not be.', true);
       if (t.fords) note(t.fords + (t.fords === 1 ? ' creek crossing without a bridge is' : ' creek crossings without a bridge are') + ' mapped.', true);
       if (B.closures && t.line.length > 1) {       // js/closures.js (Idaho) and js/forest-orders.js: today's lists where they can be read
-        var way = t.line.join(' '), r = shut;
-        if (r.way !== way || (r.t && Date.now() - r.t > 30 * 60000)) {
-          r = shut = { way: way };
-          B.closures.along(t.line).catch(function () { return { unknown: true }; }).then(function (a) {
-            var forest = B.orders ? B.orders.along(t.line, a).catch(function () { return { unknown: true }; }) : null;       // js/forest-orders.js
-            return Promise.resolve(forest).then(function (o) { r.t = Date.now(); r.is = a || {}; r.forest = o || {}; if (shut === r) show(); });
-          });
-        }
+        var r = check(t.line);
         t.shut = r.is;
         t.orders = r.forest;
-        if (!t.shut) note('Checking lists of closures…');
+        checking = !t.shut;
+        if (checking) note('Checking lists of closures… “Follow” and “Save to file” wait for them, at most 15 seconds.');
+        else if (r.slow) note('Closures: not known. The lists did not answer in time. Check for closures yourself before you go.', true);
         else if (t.shut.unknown) note('Idaho’s list of closures did not load. Check for closures yourself before you go.', true);
         else if (t.shut.names) {
           if (t.shut.names.length) note('On or touching the way, on Idaho Parks’ list of closures and special areas: ' + t.shut.names.join('; ') + '. Tap it on the map for the rule and dates.', true);
           if (!t.shut.fresh) note('Closures in Idaho not checked: today’s list could not be read. ' + (t.shut.names.length ? 'What is named here is from ' : 'Nothing on this route is in ') + t.shut.date + ', but newer closures may exist.', true);
           else note((t.shut.names.length ? '' : 'Nothing on this route is on Idaho Parks’ list of closures. ') + 'List ' + t.shut.date + '. It does not hold every closure.');
         }
-        if (t.orders && t.orders.unknown) note('The Forest Service’s closure orders did not load. Check for closures yourself before you go.', true);
+        if (!r.slow && t.orders && t.orders.unknown) note('The Forest Service’s closure orders did not load. Check for closures yourself before you go.', true);
         else if (t.orders && t.orders.names) {
           if (t.orders.names.length) note('On or touching the way, by Forest Service orders: ' + t.orders.names.join('; ') + '. Tap it on the map for the rule and dates.', true);
           var where = t.orders.date.charAt(0).toUpperCase() + t.orders.date.slice(1);
@@ -305,7 +327,8 @@
     k.lastChild.textContent = d[1] ? new Date(+d[0], +d[1] - 1, +d[2]).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
     $('plan-add-marks').hidden = !B.marks().length;
     ['plan-follow', 'plan-climb', 'plan-gpx'].forEach(function (id) { $(id).disabled = !any; });
-    $('plan-follow').disabled = !any || !!t.open;
+    $('plan-follow').disabled = !any || !!t.open || checking;
+    $('plan-gpx').disabled = !any || checking;
     $('plan-send').disabled = $('plan-see').disabled = !n;
     $('plan-keep').hidden = !cur.loose;
     $('plan-trips-open').textContent = trips.length ? 'My trips (' + trips.length + ')' : '';
@@ -538,7 +561,7 @@
     clearInterval(tick);
   }
   function stop() {
-    halt(); going = null; goBar.hidden = true;
+    halt(); going = null; goBar.hidden = true; $('trip-shut').hidden = true;
     try { window.localStorage.removeItem('trip-now'); } catch (e) { /* private mode */ }
     dot(); draw();
   }
@@ -562,8 +585,18 @@
     going.on = [L[best[2] - 1][0] + (L[best[2]][0] - L[best[2] - 1][0]) * best[3], L[best[2] - 1][1] + (L[best[2]][1] - L[best[2] - 1][1]) * best[3]];
   }
   var SIDES = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
+  var warned = '';
+  function tellShut() {                    // also when the answer comes late, and again every half hour
+    var said = closuresShort(check(going.line)), p = $('trip-shut');
+    if (p.textContent !== said[0]) p.textContent = said[0];
+    p.hidden = !said[0];
+    p.classList.toggle('plan-warn', said[1]);
+    if (said[1] && said[0] !== warned && navigator.vibrate) navigator.vibrate(200);
+    warned = said[1] ? said[0] : '';
+  }
   function tellWhere() {
     if (!going) return;
+    tellShut();
     var big = $('trip-out'), small = $('trip-sub'), side = $('trip-side');
     if (!me) { big.textContent = 'Finding you…'; small.textContent = going.name; return; }
     var end = going.marks.length - 1, next = 1, off = going.off > Math.max(50, Math.min(200, me.within * 1.5));

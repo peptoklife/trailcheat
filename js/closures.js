@@ -72,9 +72,24 @@
     var t = d.closures.concat(d.areas).reduce(function (n, f) { return Math.max(n, +f.properties.EditDate || 0); }, 0);
     return t ? ' Idaho Parks last changed it on ' + day(new Date(t)) + '.' : '';
   }
-  function parse(s) {
-    var m = /(\d{1,2})\/(\d{1,2})\/(\d{4}|\d\d)\b/.exec(s || '');
-    return m ? new Date(+m[3] < 100 ? 2000 + +m[3] : +m[3], +m[1] - 1, +m[2], 23, 59) : null;
+  function parse(s) {                        // '2026-12-31', or ''
+    var m = /(\d{1,2})\/(\d{1,2})\/(\d{4}|\d\d)\b/.exec(s || ''), two = function (n) { return ('0' + n).slice(-2); };
+    return m ? (+m[3] < 100 ? 2000 + +m[3] : m[3]) + '-' + two(m[1]) + '-' + two(m[2]) : '';
+  }
+  // The day it is there, never the day on the visitor's clock. Idaho has two time zones and the list does not say which: a closure starts
+  // with the day in the eastern one (Mountain) and lasts to the end of its last day in the western one (Pacific). In doubt it is closed.
+  var ZONES = ['America/Denver', 'America/Los_Angeles'];
+  function today0(zone) {
+    var p = {};
+    new Intl.DateTimeFormat('en-US', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+    return p.year + '-' + p.month + '-' + p.day;
+  }
+  // Is it in force on that day ('2027-06-01'; none: today)? No date, dates that do not fit, or an end that has passed while the list still has it: yes.
+  function holds(from, last, day, zones) {
+    var start = day && day > today0(zones[0]) ? day : today0(zones[0]);
+    if (from && last && from >= last) return true;
+    if (from && from > start) return false;
+    return !(last && day && day > last && last >= today0(zones[1]));
   }
   function known(s) { return s && !/^(unknown|not stated|not determined|none|indefinite)$/i.test(String(s).trim()) ? String(s).trim() : ''; }
   function tidy(f) {
@@ -83,18 +98,30 @@
       from: known(area ? p.Date_Start : p.DateStart), to: area ? p.Date_End : p.DateEnd, order: p.Date_Order_Expires, words: p.Narrative, office: p.OFFICE, phone: area ? p.OFFICE_PHONE : p.PHONE, url: p.URL_1 };
   }
   function when(c) {
-    var a = parse(c.from), z = parse(c.to), o = parse(c.order), now = new Date(), last = z && o ? (z > o ? z : o) : z || o;
+    var a = parse(c.from), z = parse(c.to), o = parse(c.order), last = z > o ? z : o;
     var text = (c.from ? 'From ' + c.from + ', ' : '') + (known(c.to) ? 'until ' + known(c.to).replace(/^until /i, '') : 'no end date given');
-    if (z && o && o.toDateString() !== z.toDateString()) text += '. The order itself runs out ' + o.toLocaleDateString('en-US');
+    if (z && o && o !== z) text += '. The order itself runs out ' + day0(o).toLocaleDateString('en-US');
     if (a && last && a > last) return text + '. These dates do not fit each other: ask the office';
-    if (last && last < now) return text + '. That date has passed, but it is still on the list: it may have been renewed';
-    if (a && a.setHours(0, 0, 0, 0) > now) return text + '. Not started yet';
+    if (last && last < today0(ZONES[1])) return text + '. That date has passed, but it is still on the list: it may have been renewed';
+    if (a > today0(ZONES[0])) return text + '. Not started yet';
     return text;
   }
   function safe(url) {                       // only the agencies' own pages, never a social network or a file somewhere
     var u;
     try { u = new URL(url); } catch (e) { return ''; }
     return u.protocol === 'https:' && /(^|\.)(fs\.usda\.gov|blm\.gov|idaho\.gov)$/.test(u.hostname) ? u.href : '';
+  }
+
+  // For js/ride.js: what this list closes to motors on that day, [{ polys } or { line }, ...]; null: no list. A rule on parking, or to stay on the routes, closes none.
+  function closing(day) {
+    var d = best(), out = [];
+    if (!d) return null;
+    d.closures.concat(d.areas).forEach(function (f) {
+      var c = tidy(f), g = f.geometry, a = parse(c.from), z = parse(c.to), o = parse(c.order), renew = /renew/i.test(c.to + ' ' + c.order);
+      if (/off-route|parking/i.test(c.type + ' ' + c.name) || !holds(a, renew ? '' : z > o ? z : o, day, ZONES)) return;
+      if (/Polygon/.test(g.type)) out.push({ polys: g.type === 'Polygon' ? [g.coordinates] : g.coordinates }); else lines(g).forEach(function (l) { out.push({ line: l }); });
+    });
+    return out;
   }
 
   // ---- What lies here
@@ -286,7 +313,7 @@
   }
   function turn(want) { on = want; if (B.orders) B.orders.turn(want); if (on) { draw(); look(); } else say(); }
   map.on('moveend', look);
-  B.closures = { turn: turn, box: box, along: along,
+  B.closures = { turn: turn, box: box, along: along, closing: closing, copy: ourCopy, inView: idahoShows, dated: function () { return copy && copy.date; },
     // For js/forest-orders.js: the order numbers of the areas drawn, those at one spot once today's list has been asked for, and shared helpers.
     drawn: function () {                     // order number -> the areas drawn for it (lines do not count: the Forest Service's strip around one is wider)
       var d = best(), out = {};
@@ -300,7 +327,7 @@
       if (!near(where)) return Promise.resolve({});
       return ourCopy().then(function () { return copy && !inIdaho(where) ? null : today(); }).then(function () { return best() ? numbers(at(best(), where, finger(where))) : {}; });
     },
-    kit: { missing: missing, lost: lost, heading: heading, inside: inside, metres: metres, steps: steps, finger: finger, row: row, safe: safe, day: day, time: time, day0: day0 } };
+    kit: { missing: missing, lost: lost, heading: heading, inside: inside, metres: metres, steps: steps, finger: finger, row: row, safe: safe, day: day, time: time, day0: day0, today: today0, holds: holds } };
   var g = B.groups.filter(function (x) { return x.id === 'closures'; })[0];
   if (g.on && map.getLayer('shut-anchor')) turn(true);
 })();
