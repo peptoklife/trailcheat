@@ -229,12 +229,14 @@ def lines(g):
 MOTOR_NAME = re.compile(r"(?<!non-)(?<!non )\bmotori[sz]ed\b|\bOHV\b|\bATV\b|\bUTV\b", re.I)
 
 
-def named_motor(feats):
+def named_motor(feats, given=False):
     """"Maverick Motorized 655" is no hiking trail, though its source (USGS, OpenStreetMap, a state list) has no word on motors and the forest's motor route record lacks it.
-    Drawn as a motor trail nobody lists: dashed for a driver, never "listed open". Not in a wilderness."""
+    Drawn as a motor trail nobody lists: dashed for a driver, never "listed open". Not in a wilderness.
+    given: once more for the names that trail_names.put() took from OpenStreetMap, but none that OpenStreetMap itself marks closed or private."""
+    shut = {trail_names.clean(n) for f in (trail_names.load("osm_names") if given else []) for n in [f["properties"].get("name") or ""] if trail_names.ASIDE.search(n)}
     for f in feats:
         p = f["properties"]
-        if not p.get("motor") and not p.get("wilderness") and p.get("source") != "BLM" and MOTOR_NAME.search(p.get("name") or "") and not re.search(r"\bclosed\b|\bprivate\b|\bno motor|\bpropos|\babandon", f"{p.get('name')} {p.get('note')} {p.get('status')}", re.I):
+        if not p.get("motor") and not p.get("wilderness") and p.get("source") != "BLM" and any(MOTOR_NAME.search(n) and n not in shut for n in (p.get("name") or "", given and p.get("also") or "")) and not re.search(r"\bclosed\b|\bprivate\b|\bno motor|\bpropos|\babandon", f"{p.get('name')} {p.get('also')} {p.get('note')} {p.get('status')}", re.I):
             p["motor"], p["by"] = True, p.get("by") or ("USGS trail records" if p.get("source") == "USGS" else p.get("source") or "Trail records")
             p.setdefault("about", "The name says motor vehicles use it. No record here says which ones, or when: ask the ranger district or land manager.")
     return feats
@@ -434,7 +436,7 @@ def main():
         elif name == "tax_lots":      # fitted to the ground in town, see fit_lots.py
             src = {"features": roads.load("tax_lots_fitted") or roads.load("tax_lots")}
         elif name == "trails":
-            src = {"features": trail_names.put(named_motor(not_motor(roads.on_photo(roads.load(name)))), trails=True)}
+            src = {"features": named_motor(trail_names.put(named_motor(not_motor(roads.on_photo(roads.load(name)))), trails=True), True)}
         elif name == "wilderness":
             src = {"features": separate(roads.load(name))}
         elif name in EXTRA:
