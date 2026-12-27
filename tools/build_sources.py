@@ -89,7 +89,7 @@ def hosts():
     for pattern in CODE:
         for path in glob.glob(os.path.join(ROOT, pattern), recursive=True):
             name = os.path.relpath(path, ROOT)
-            if name in ("tools/sources.py", "tools/build_sources.py"):
+            if name in ("tools/sources.py", "tools/build_sources.py", "tools/check_first.py"):      # the last: agencies' pages for people to open, no data
                 continue
             with open(path, encoding="utf-8", errors="ignore") as f:
                 text = f.read()
