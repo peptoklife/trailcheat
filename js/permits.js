@@ -19,7 +19,12 @@
   var hikes = null, asked = null, NEAR = 0.0015;      // a tap may be a little off the line
 
   function sound(h) {
-    return h && Array.isArray(h.names) && Array.isArray(h.box) && h.box.length === 4 && Array.isArray(h.rules) && h.rules.length && /^\d{4}-\d\d-\d\d$/.test(h.read);
+    function words(x) { return typeof x === 'string' && !!x; }
+    function number(x) { return typeof x === 'number' && isFinite(x); }
+    return !!h && Array.isArray(h.names) && h.names.length > 0 && h.names.every(words) && Array.isArray(h.box) && h.box.length === 4 && h.box.every(number) &&
+      Array.isArray(h.rules) && h.rules.length > 0 && h.rules.every(function (r) { return Array.isArray(r) && words(r[0]) && words(r[1]); }) &&
+      words(h.by) && words(h.area) && /^\d{4}-\d\d-\d\d$/.test(h.read) && [h.not, h.long].every(function (l) { return !l || Array.isArray(l) && l.every(words); }) && (!h.more || Array.isArray(h.more) && h.more.every(Array.isArray)) &&
+      (!h.aka || Array.isArray(h.aka) && h.aka.every(function (a) { return Array.isArray(a) && words(a[0]) && number(a[1]) && number(a[2]); }));
   }
   function load() {
     if (hikes) return Promise.resolve(hikes);
@@ -93,16 +98,19 @@
       });
     });
   }
-  // source: the layer tapped, or 'search' for a pin that Search set (props.kind: what Search calls it)
+  // source: the layer tapped, or 'search' for a pin that Search set (props.kind: what Search calls it; props.box: the ground of a long trail)
   function show(el, at, props, source, fit) {
     var p = props || {}, search = source === 'search';
     if (source === 'trails' ? p.motor || p.vehicle : source !== 'sites' && source !== 'land' && !search) return;
-    var hike = source === 'trails' || (search ? /trail|hik|summit/i.test(p.kind || '') : p.icon === 'siteTrailhead');
+    var hike = source === 'trails' || (search ? !/^(Town or place|Road or street|Airport|Motor trail|4x4|ATV|Motorcycle)/.test(p.kind || '') : p.icon === 'siteTrailhead');
     var box = document.createElement('div'), title = el.querySelector('h3');
     box.setAttribute('role', 'status');
+    // A long trail that Search knows only by one point: named in the rule itself, in its own square
+    function far(h) { return search && !p.box && h.area === p.area && (h.long || []).some(function (n) { return B.bare(n) === B.bare(p.name || ''); }); }
     function here() {
       var found = hikes.filter(function (h) {
-        if (!inBox(h.box, [at.lng, at.lat], NEAR)) return false;
+        if (far(h)) return true;
+        if (p.box && search ? p.box[0] > h.box[2] || p.box[2] < h.box[0] || p.box[1] > h.box[3] || p.box[3] < h.box[1] : !inBox(h.box, [at.lng, at.lat], NEAR)) return false;
         return source === 'land' ? !!h.land && h.land === p.name : called(h, p, search);
       });
       if (found.length) fill(box, found); else box.remove();

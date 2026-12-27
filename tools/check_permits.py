@@ -4,7 +4,8 @@
 
 Each hike: "area" (square id), "names" (how the trail's name starts; "*": every hiking trail in the box, with "wild" only those in
 wilderness), "not" (names that start the same and are not meant), "box" (west, south, east, north), "rules" ([what, plain sentence] in our own words), "by" and "link" (the official page),
-"more" (other official pages), "read" (the day a person or tool read it there), "aka" ([name for Search, lng, lat]), "road" (also said to
+"more" (other official pages), "read" (the day a person or tool read it there), "aka" ([name for Search, lng, lat]), "long" (long trails that Search knows by one point
+only: said there too), "road" (also said to
 trips by car), "land" (also said on a tap on the land of this name). A rule that cannot be read on an official page is left out.
 A square whose trails are not on this computer is named and not tested. Rules older than 120 days are listed: read them again.
 """

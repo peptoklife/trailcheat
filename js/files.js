@@ -320,6 +320,7 @@
       if (d.no) B.toast(d.no, true); else B.saveAs(d);
     }
     if (c.source !== 'trails' || c.props.motor || !B.permits) { ready(); return; }
+    if (!B.permits.ready()) B.toast('Looking for permit and closure rules\u2026');
     B.permits.load().then(ready, function () { c.noPermits = true; ready(); });
   }
   [['Save this road', /road/], ['Save this trail', /trail/]].forEach(function (a) {
