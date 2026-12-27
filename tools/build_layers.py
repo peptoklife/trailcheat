@@ -28,12 +28,13 @@ OUT = areas.LAYERS
 
 # file -> attributes to keep
 KEEP = {
+    # state, said, differ (idaho_parks.py): how Idaho Parks lists it, its remark, and what to say where two sources disagree
     # note: BLM's own words where it limits a route. open: BLM lists it as open to every motor vehicle. off: on BLM ground where only listed
     # routes may be driven, and not listed. differs: OpenStreetMap says closed or private. via: whose land a well-known BLM route crosses where BLM has no record. also, part, about, url: trail_names.py
-    "roads_added": ["kind", "id", "name", "note", "open", "off", "differs", "via", "also", "part", "about", "url", "nameby", "by", "hike", "park", "src"],
-    "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park"],
-    "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park"],
-    "trails": ["name", "wilderness", "motor", "rating", "use", "note", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "park", "src"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
+    "roads_added": ["kind", "id", "name", "note", "open", "off", "differs", "via", "also", "part", "about", "url", "nameby", "by", "hike", "park", "src", "state", "said", "differ"],
+    "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park", "state", "said", "differ"],
+    "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park", "state", "said", "differ"],
+    "trails": ["name", "wilderness", "motor", "rating", "use", "note", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "park", "src", "state", "said", "differ"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
     "wilderness": ["name"],
     "creeks": ["name"],
     "lakes": ["name"],
@@ -57,7 +58,7 @@ KEEP = {
 SRC_CODE = {"Forest Service": "F", "BLM": "B", "USGS": "U", "OpenStreetMap": "O", "by hand": "H", "Forest Service topo map": "T",
             "Washington DNR": "WA", "Washington State": "WA", "Utah UGRC": "UT", "Colorado Parks and Wildlife": "CO",
             "Arizona State Parks": "AZ", "New Mexico State Parks": "NM", "South Dakota Game, Fish and Parks": "SD",
-            "New Hampshire": "NH", "Vermont E911": "VT", "Oregon Department of Forestry": "OR", "El Dorado County": "ED",
+            "New Hampshire": "NH", "Vermont E911": "VT", "Oregon Department of Forestry": "OR", "El Dorado County": "ED", "Idaho Parks and Recreation": "ID",
             "Utah UGRC / BLM": "UB", "OpenStreetMap / BLM Utah OHV area": "O", "swisstopo": "CH"}
 
 
@@ -378,6 +379,12 @@ def sound(g):
     return {**g, "coordinates": c} if c else None
 
 
+def in_wilderness(p):
+    for f in separate(roads.load("wilderness")) if not hasattr(in_wilderness, "of") else ():
+        in_wilderness.of = getattr(in_wilderness, "of", []) + ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon" else f["geometry"]["coordinates"])
+    return any(within(p, poly[0]) and not any(within(p, hole) for hole in poly[1:]) for poly in getattr(in_wilderness, "of", []))
+
+
 def in_parts(g):
     """A parcel in several pieces comes as one list of rings. A ring outside the first is ground of its own, not a hole in it:
     left as it came, the map shades only the first piece and a tap on the others finds nothing."""
@@ -410,6 +417,11 @@ def main():
     if not os.path.isdir(OUT) and os.path.exists(path) and any(a["id"] == areas.AREA and a.get("from") for a in json.load(open(path))):
         raise SystemExit(f"layers/{areas.AREA} is only in the storage: put its folder back first, or its cell coverage and trip roads would be lost")
     os.makedirs(OUT, exist_ok=True)
+    parks = None
+    if os.path.exists(os.path.join(SRC, "idaho_parks.geojson")):
+        import idaho_parks
+        parks = idaho_parks.Join(SRC, areas.BOX)
+        ours = roads.roads() + roads.streets() + roads.mains() + roads.routes()
     for name, keep in KEEP.items():
         if name == "roads_added":     # cleaned roads plus named town streets
             src = {"features": roads.roads() + [
@@ -437,7 +449,10 @@ def main():
                 if os.path.exists(more):
                     with open(more) as fh:
                         src["features"] += json.load(fh)["features"]
-            src["features"] = trail_names.places(parking_and_boats(src["features"]))
+            src["features"] = parking_and_boats(src["features"])
+            if parks:                         # trailheads and OHV areas only Idaho Parks lists
+                src["features"] += idaho_parks.new_points(SRC, src["features"])
+            src["features"] = trail_names.places(src["features"])
         else:
             src = {"features": roads.on_photo(roads.load(name))}
         if name in ("roads_added", "trails"):
@@ -446,6 +461,13 @@ def main():
                 src["features"] = roads.open_trails(src["features"])
         elif name == "mvum_trails":
             src["features"] = riding.named_mvum(src["features"])
+        if parks and name in ("roads_added", "mvum_roads", "mvum_trails", "trails"):
+            src["features"] = [{**f, "properties": dict(f.get("properties") or {})} for f in src["features"]]
+            say = parks.mvum if name.startswith("mvum") else parks.road if name == "roads_added" else parks.trail
+            for f in src["features"]:
+                say(f)
+            if not name.startswith("mvum"):
+                src["features"] += parks.missing(ours, name == "trails", in_wilderness)
         feats = []
         for ft in src["features"]:
             if not ft.get("geometry"):
@@ -489,6 +511,8 @@ def main():
             json.dump({"type": "FeatureCollection", "features": feats}, f,
                       separators=(",", ":"))
         print(f"{name}: {len(feats)} features, {os.path.getsize(path) / 1e6:.2f} MB")
+    if parks:
+        print("Idaho Parks:", parks.count)
     places()
     index = []                              # what the site may load, and where each area is
     path = os.path.join(ROOT, "layers", "areas.json")

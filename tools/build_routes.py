@@ -271,6 +271,8 @@ class Records:
                     add(["B", str(p.get("name") or p.get("id") or ""), "road", p["note"]], f["geometry"])
                 elif p.get("open"):
                     add(["B", str(p.get("name") or p.get("id") or ""), "open", ""], f["geometry"])
+                elif p.get("off"):           # not on BLM's list, where motors may use only the listed routes: js/plan-worker.js warns, and goes there last
+                    add(["O", str(p.get("name") or p.get("id") or "")], f["geometry"])
 
     def match(self, line, name):
         """(record, is it sure) for a road, or (None, False). Only a line that runs along the road counts, not one that crosses it."""

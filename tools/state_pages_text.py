@@ -43,10 +43,11 @@ STATES = {
            "motor": "Idaho has two motor records on the map: the Forest Service’s motor vehicle use maps on national forest land, and BLM’s own route list with its limits (such as single track, ATV or UTV) on BLM land.",
            "gaps": ["The motor route data has no routes for the Nez Perce National Forest around Grangeville, and few around Elk City, Riggins and Warren. A missing route there does not mean open or closed. Get that forest’s own motor vehicle use map.",
                     "On Idaho BLM land the map shows what BLM lists, and the BLM field office decides.",
+                    "Closures come from the list Idaho Parks and Recreation keeps at trails.idaho.gov. It does not hold every closure: follow orders and signs.",
                     "Idaho trails carry no difficulty rating: no source that may be reused has one."],
            "lots": "Parcels of about 10 acres or more, from the counties that share them with the state: Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington.",
            "hunt": "Idaho Fish and Game",
-           "credits": ["BLM Idaho (land managers, routes and recreation sites)", "Idaho Fish and Game (hunting units, motorized hunting rule, access sites)",
+           "credits": ["BLM Idaho (land managers, routes and recreation sites)", "Idaho Parks and Recreation, trails.idaho.gov (trail and closure information)", "Idaho Fish and Game (hunting units, motorized hunting rule, access sites)",
                        "State of Idaho public parcel layer (Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington counties)"]},
     "ME": {"name": "Maine", "slug": "maine", "go": "acadia", "at": "Acadia",
            "intro": "Two parts of the state so far: the coast from Camden and Penobscot Bay to Acadia National Park and Schoodic, and Baxter State Park with Katahdin and the last miles of the Appalachian Trail. "

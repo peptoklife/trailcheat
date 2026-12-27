@@ -17,7 +17,7 @@ from html.parser import HTMLParser
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGES = ["map.html", "index.html", "downloads.html"]                    # these, and ALSO: as copySite() in js/offline.js has them
-ALSO = ["vendor/fonts/Noto Sans Regular/0-255.pbf", "js/plan-worker.js"]
+ALSO = ["vendor/fonts/Noto Sans Regular/0-255.pbf", "js/plan-worker.js", "js/idaho-closures.json", "js/forest-orders.json"]
 
 
 def in_git(root):
