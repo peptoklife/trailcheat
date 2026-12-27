@@ -58,7 +58,7 @@ SRC_CODE = {"Forest Service": "F", "BLM": "B", "USGS": "U", "OpenStreetMap": "O"
             "Washington DNR": "WA", "Washington State": "WA", "Utah UGRC": "UT", "Colorado Parks and Wildlife": "CO",
             "Arizona State Parks": "AZ", "New Mexico State Parks": "NM", "South Dakota Game, Fish and Parks": "SD",
             "New Hampshire": "NH", "Vermont E911": "VT", "Oregon Department of Forestry": "OR", "El Dorado County": "ED",
-            "Utah UGRC / BLM": "UB", "OpenStreetMap / BLM Utah OHV area": "O", "swisstopo": "CH"}
+            "Utah UGRC / BLM": "UB", "OpenStreetMap / BLM Utah OHV area": "O", "swisstopo": "CH", "OpenStreetMap, Switzerland": "CHO"}
 
 
 def drawn_by(name, p):
@@ -352,7 +352,9 @@ def parking_and_boats(sites):
         d = min((metres((x, y), q) for i in (-1, 0, 1) for j in (-1, 0, 1) for q in grid.get((int(x * 50) + i, int(y * 50) + j), ())), default=9e9)
         if d < 1609:
             p["motor"] = "right here" if d < 160 else f"about {d / 1609.34:.1f} mi, straight line"
-    return [f for f in out if not roads.home(f["properties"].get("name"), f["properties"].get("icon"))]
+    for f in out:
+        f["properties"]["name"] = roads.site_name(f["properties"].get("name"), f["properties"].get("icon"))
+    return out
 
 
 def sound(g):
@@ -614,7 +616,7 @@ def places():
                 kind = trail_names.KIND["both"] if str(f["properties"].get("about")).startswith("Open to bicycles, motorcycles") else "Motor trail"
             elif src == "trails":
                 kind = f["properties"].get("use") if areas.SWITZERLAND else "Hiking trail"      # there the class: a climbing route is no hiking trail
-            if n:
+            if n and not (src == "sites" and n in roads.PLAIN_SITE.values()):
                 xs, ys = zip(*[(p[0], p[1]) for p in flat(f["geometry"])])
                 what = kind
                 if src == "trails" and f["properties"].get("by") in riding.SOURCES:

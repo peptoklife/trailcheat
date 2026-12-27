@@ -34,6 +34,14 @@ HOME = re.compile(r"\bresidences?\b|\bstaff residen|(?<!cliff )\bdwellings?\b|\b
                   r"|\bstaff tent|^(?!.*\bRV\b).*\b(mobile|manufactured) home\b", re.I)      # a mobile home park without places for campers is no campground
 
 
+PLAIN_SITE = {"sitePicnic": "Picnic site", "siteCamp": "Campground", "siteTrailhead": "Trailhead", "siteRanger": "Ranger station"}
+
+
+def site_name(name, icon):
+    """The name of a badge as the map may show it: a plain word for a building where people live or lived ("Pelican Residence Building" is a "Picnic site"). The badge stays."""
+    return PLAIN_SITE.get(icon, "Public site") if home(name, icon) else name
+
+
 def home(name, icon=None):
     """Is this a place where people live? A plain place name is judged by all of HOME. A badge (it has an icon) is a public site: a camp, trailhead, lookout, ranger station,
     rental. It stays, whatever it is called ("Halfway House" is a backcountry camp near Hoodsport), unless its name is an exact address or says "residence"."""

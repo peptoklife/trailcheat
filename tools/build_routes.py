@@ -99,11 +99,29 @@ def inches(v):
 SAC = {"hiking": 1, "mountain_hiking": 2, "demanding_mountain_hiking": 3, "alpine_hiking": 4, "demanding_alpine_hiking": 5, "difficult_alpine_hiking": 6}
 
 
+CLIMB = re.compile(r"ferrata|klettersteig", re.I)
+APPROACH = re.compile(r"acc[e\u00e8\u00e9]s|accesso|avvicinamento|approche|retour|chemin|sentiero|zugang|zustieg|abstieg|ausstieg|einstieg|\bzur?\b", re.I)
+
+
+def climbs(t):
+    """Is this OpenStreetMap path a climb (1: a via ferrata or a rope-secured route; 0.5: fixed ladders, scale 0; 0: no)? Its own tag or its name says so.
+    "Zustieg Klettersteig" is only the way there."""
+    if t.get("highway") not in ("path", "footway", "steps", "track", "bridleway"):
+        return 0
+    name, scale = t.get("name", ""), t.get("via_ferrata_scale", "").strip()
+    if scale:
+        n = re.match(r"\d+", scale)
+        return 1 if not n or int(n[0]) >= 1 else 0.5              # "3+" is 3, "K2" cannot be read: a climb
+    return 1 if t["highway"] != "track" and CLIMB.search(name) and not APPROACH.search(name) else 0
+
+
 def tidy(t):
     out = {}
     if areas.SWITZERLAND:                # how hard a path is (Swiss Alpine Club scale), and roads for cars only
         if t.get("sac_scale"):
             out["sac"] = max(SAC.get(s.strip(), 6) for s in t["sac_scale"].split(";"))
+        if climbs(t):                    # over 4: never on a route (judgeSwiss in js/plan-worker.js). 4: only where nothing else gets there, and always said
+            out["sac"] = max(out.get("sac", 0), 6 if climbs(t) == 1 else 4)
         if t.get("motorroad") == "yes":
             out["motorroad"] = "yes"
     for k in MODES:

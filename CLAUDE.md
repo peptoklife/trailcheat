@@ -173,6 +173,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - Huts, inns, campgrounds, parking, lift stations and lifts come from swisstopo (`src: "CH"`). No opening times, fees or timetables are on record: the popup says so.
   - Live since the end of December 2026, marked as new: `/switzerland` (made by `switzerland_page()` in `tools/build_state_pages.py`: what is there and what is missing), a line at the top of the layers and one message on the map (`fresh` in `js/abroad.js`). When something missing is added, change all three.
     `data/switzerland_towns.json` (`tools/switzerland.py --towns`): places of 50 people and more; only these go into the search lists of the whole map. Kilometers come with the country: `B.unitsFor(spot)`, called by the map and by a trip link before the map moves.
+  - Climbs: `climbs()` in `tools/build_routes.py` reads OpenStreetMap's `via_ferrata_scale` and names (via ferrata, Klettersteig; not "Zustieg", which is only the way there). A climb is never on a route and is drawn as a via ferrata from OpenStreetMap (`src: "CHO"`), cut out of swisstopo's path; fixed ladders (scale 0) count as alpine.
   - Trip planner: `osm_local.py --make switzerland switzerland liechtenstein` (Geofabrik, both of one day), `"land": "CH"` in `routes.json`, rules in `judgeSwiss()` in `js/plan-worker.js`. Cars, bicycles and walkers only: the American vehicle classes mean nothing there.
     No tracks for cars unless a record says yes (Forest Act, article 15). Via ferratas and routes of grade T5 and T6 are never used, alpine trails only when nothing else gets there, and always said. A trip stays in one country.
   - The map is held in one country at a time (`REGIONS`, `toRegion()` in `js/map.js`; `B.region()`, event `bcm:region`): its limits, base maps and words change together. A new way to move the map to a far spot must call `B.toRegion` first. `js/abroad.js` says which layers have
@@ -416,6 +417,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - `js/snow.js`: hourly depth and temperature at the USDA SNOTEL station at a ski area (`snotel` and `zone` in `SKI`, and `SNOTEL` in `tools/import_ski.py`). Shown on the ski card and the 3D ski page. Bogus Basin publishes no feed: open lifts and runs are a link to its own page.
 
 ## Warnings the site must always show
+- MVUM records with dates missing (27 Dec 2026; `stricter()` in `js/map.js`, the same rule in `js/plan-worker.js`: keep them in step). About 500 records in 50 areas say "Seasonal" and give no season: drawn dashed,
+  "dates not in the record: ask the ranger district", never "all year"; the planner warns. About 700 (most in the Prescott National Forest) say "open to all vehicles" and leave the dates of some vehicles blank: a blank is not "not allowed".
 - Property lines are approximate, not a survey.
 - Forest Service motor vehicle use maps are the legal authority. The MVUM data has NO routes
   for the Whitman or Malheur sides, so a missing route there does not mean open or closed.
