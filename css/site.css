@@ -189,6 +189,7 @@ html:not(.embed-idle):not(.standing) .map-page { --bar-h: calc(var(--header-row)
 .ride-key li { display: flex; align-items: center; gap: 10px; min-height: 24px; }
 .ride-key li[hidden] { display: none; }
 .ride-key i { flex: none; width: 40px; height: 6px; border-radius: 3px; background: #00a651; box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.2px #9aa59d; }
+.ride-key .k-shut { background: #9d0208; }
 .ride-key .k-unsure { background: repeating-linear-gradient(90deg, #e8b500 0 9px, #2b2118 9px 14px); box-shadow: 0 0 0 1.5px #2b2118; }
 /* Over a ski area */
 .ski-head { min-height: 44px; display: flex; align-items: center; justify-content: space-between; margin: -6px 0 4px; }
@@ -366,6 +367,10 @@ html:not(.embed-idle):not(.standing) .map-page { --bar-h: calc(var(--header-row)
 .callout li { margin: 6px 0; }
 .swatch-icon { width: 22px; height: 22px; flex: none; margin: 0 11px; }
 .pop .site-link { display: block; padding: 8px 0; }
+.find-pin .pop { max-height: calc(50vh - 130px); max-height: calc(50dvh - 120px); overflow-y: auto; }
+.pop .permit { margin: 8px 0; padding: 2px 0 2px 10px; border-left: 4px solid var(--warn); }
+.pop .permit .permit-read { font-size: 13px; }
+.pop .permit .site-link { padding: 12px 0; min-height: 44px; box-sizing: border-box; }
 
 /* front page: the live map in a window */
 .mapwin {
@@ -1076,6 +1081,7 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 #plan-out { margin:6px 0 4px; font-size:17px; color:var(--brand); }
 #trip-out { font:700 19px/1.15 Georgia,serif; color:var(--brand); margin-bottom:4px; overflow-wrap:anywhere; }
 #trip-side { margin-bottom:4px; font-size:14px; }
+#trip-shut { max-height:6em; overflow:auto; }
 .plan-list,.plan-notes { list-style:none; margin:0; padding:0; }
 .plan-point { display:flex; align-items:center; min-height:46px; }
 .plan-letter,.plan-pin {
@@ -1217,9 +1223,20 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 #fires-chip { width:fit-content; max-width:100%; min-height:44px; padding:6px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; color:#893713; font:inherit; font-size:13.5px; font-weight:600; text-align:left; pointer-events:auto; cursor:pointer; }
 
 #map-sources, #map-sources a { overflow-wrap: anywhere; }
-/* Closures in Idaho (js/closures.js), in every popup there, and where a road's Idaho Parks record comes from */
+
+/* Another country (js/abroad.js) */
+.not-abroad { display: none !important; }
+:root:not([data-country="CH"]) .samples li[data-only="CH"] { display: none !important; }
+.layer .abroad-only { font-weight: 600; }
+#abroad-note { margin: 0; padding: 8px 12px; border-radius: 10px; background: #fff7e6; color: #5b3b00; font-weight: 600; box-shadow: 0 1px 6px rgba(0,0,0,.25); }
+#abroad-note[hidden] { display: none; }
+#plan-bar[data-land="CH"] :is([data-plan], [data-travel]):is([data-plan="atv"], [data-plan="utv"], [data-plan="motorcycle"], [data-travel="atv"], [data-travel="utv"], [data-travel="motorcycle"]) { display: none; }      /* American vehicle classes */
+
+/* Closures (js/closures.js, js/forest-orders.js), in every popup where there is a list, and where a road's Idaho Parks record comes from */
 .shut-box[hidden] { display:none; }
 .shut-here { margin:6px 0 10px; padding:8px 10px; border:1.5px solid #9d0208; border-left-width:6px; border-radius:8px; background:#fff5f4; }
-.shut-here h4 { margin:0 0 4px; color:#9d0208; font-size:15px; }
+.shut-here h4 { margin:0 0 4px; padding-top:0; border-top:0; color:#9d0208; font-size:15px; }
 .shut-here div + div { margin-top:8px; padding-top:8px; border-top:1px solid #e8b9b5; }
+.pop .shut-box .site-link { display:flex; align-items:center; min-height:44px; padding:0; }
+.layer .samples .sample-head { min-height:0; padding:10px 0 4px; font-size:13.5px; font-weight:600; }
 .parks-credit { font-size:12.5px; }

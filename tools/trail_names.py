@@ -125,7 +125,7 @@ def known():
                 if w < b[2] and e > b[0] and s < b[3] and n > b[1]:
                     trails += part["trails"]
         for t in trails:
-            for name in t.get("lines", []) + [t["name"]] + t.get("also", []):
+            for name in t.get("lines", []) + [t["name"]] + t.get("also", []) + t.get("roads", []):
                 if t not in by.setdefault(plain(clean(name)), []):
                     by[plain(clean(name))].append(t)
         _known = trails, by
@@ -172,16 +172,18 @@ def volunteers():
 
 
 def famous(name, at=None, road=False):
-    """The well-known trail that goes by this name here. box: where a name is used twice, the ground that is meant."""
+    """The well-known trail that goes by this name here. box: where a name is used twice, the ground that is meant.
+    roads: names that mean this trail only on a road (BLM calls a piece of the Hell's Revenge road "Slickrock", after the bike trail beside it)."""
     for t in known()[1].get(plain(clean(name)), ()) if name else ():
         b = t.get("box")
-        if (not b or not at or b[0] <= at[0] <= b[2] and b[1] <= at[1] <= b[3]) and not (road and t["kind"] == "hike"):
+        if (not b or not at or b[0] <= at[0] <= b[2] and b[1] <= at[1] <= b[3]) and not (road and t["kind"] in ("hike", "both")) \
+                and (road or plain(clean(name)) not in map(plain, t.get("roads", ()))):
             return t
 
 
 def core(name):
     """The name without the words that only say what it is: "Hell's Revenge 4x4 Trail" is Hell's Revenge, "Hell's Gate 4x4 Trail" is not."""
-    return plain(re.sub(r"\b(trails?|roads?|route|jeep|safari|4x4|4wd|atv|motorcy\w*|motocycle|single ?track|bike|hiking|loop|the)\b", " ", clean(name), flags=re.I)) or plain(name)
+    return plain(re.sub(r"\(blm \d+\)|\b(trails?|roads?|rd|route|jeep|safari|4x4|4wd|atv|motorcy\w*|motocycle|single ?track|bike|hiking|loop|the)\b", " ", clean(name), flags=re.I)) or plain(name)
 
 
 def usual(name, at=None):
@@ -239,7 +241,7 @@ def put(feats, trails=False):
                     q["nameby"] = "O"
                 t = famous(q.get("name"), here, not trails) or famous(q.get("also"), here, not trails)
                 if t:
-                    if core(q["name"]) == core(t["name"]):
+                    if core(q["name"]) == core(t["name"]) or not trails and q["name"] in t.get("roads", ()):
                         q["name"] = t["name"]
                         if core(q.get("also") or "") == core(t["name"]):
                             q.pop("also", None)
@@ -248,14 +250,65 @@ def put(feats, trails=False):
                     for k in ("about", "url"):
                         if t.get(k):
                             q[k] = t[k]
+                    if trails and t.get("rule") and not re.search("closed", f"{q.get('note')} {q.get('status')}", re.I) and (q["name"] == t["name"] or q["name"] in t["lines"]):
+                        # BLM's page says who may ride the whole trail; its records (and the state's) say it differently piece by piece
+                        q.update(t["rule"])
+                        for k in [k for k, v in q.items() if v is None]:
+                            q.pop(k)
+                        q.pop("also", None)
                 if trails:
-                    level = levels.along(piece) if len(piece) > 1 else [(None, None)]
+                    level = [(None, None)] if t and t.get("rule") else levels.along(piece) if len(piece) > 1 else [(None, None)]
                     most = mostly(level, piece)
                     if most:
                         q["level"] = most
                 out.append({**f, "properties": q, "geometry": {"type": "LineString", "coordinates": piece}})
+    if not trails:
+        whole(out)
     print(f"names: {given} pieces of {'trail' if trails else 'road'} got one; {len(feats)} lines became {len(out)}")
     return out
+
+
+def ground():
+    """A function that says whose land a point is on: S state, P private, B BLM, O other or not known."""
+    import fetch_land
+    polys = [(min(x for x, _ in q[0]), min(y for _, y in q[0]), max(x for x, _ in q[0]), max(y for _, y in q[0]), q, f["properties"].get("kind") or "")
+             for f in load("land") for g in [f["geometry"]] for q in ([g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"])]
+
+    def whose(x, y):
+        for w, s, e, n, q, kind in polys:
+            if w <= x <= e and s <= y <= n and sum(fetch_land.inside((x, y), r) for r in q) % 2:
+                return "S" if kind.startswith("State") else "P" if kind == "Private land" else "B" if kind == "BLM land" else "O"
+        return "O"
+    return whose
+
+
+def whole(feats):
+    """One route, one answer. BLM lists a well-known 4x4 route as open, but its list stops where the route crosses state or private land, and an
+    old line of the route that BLM does not list may lie beside it. "via" says why a piece has no record of its own (never that it is open: the
+    list does not cover it), and a line that is not on BLM's list does not carry the route's name."""
+    routes = {}
+    for f in feats:
+        p, line = f["properties"], lines(f["geometry"])[0] if f.get("geometry") and "Line" in f["geometry"]["type"] else ()
+        t = len(line) > 1 and p.get("kind") != "main" and (famous(p.get("name"), line[len(line) // 2], True) or famous(p.get("also"), line[len(line) // 2], True))
+        if t and t["kind"] == "4x4":
+            routes.setdefault(t["name"], (t, []))[1].append((p, line))
+    whose = None
+    for name, (t, pieces) in routes.items():
+        listed, rest = sum(length(line) for p, line in pieces if p.get("open")), sum(length(line) for p, line in pieces if not p.get("open"))
+        if listed < 1000 or listed < rest:              # BLM's record does not carry this route: every piece says what it says
+            continue
+        for p, line in pieces:
+            if p.get("off") or p.get("kind") == "closed" and p.get("name") != name:
+                for k in ("about", "url", "also"):
+                    p.pop(k, None)
+                if p.get("off"):
+                    p["name"] = None
+            elif p.get("kind") == "other" and not p.get("differs") and (not p.get("note") or p["note"].startswith("OpenStreetMap: ")):
+                whose = whose or ground()
+                p["via"] = whose(*line[len(line) // 2][:2])
+                if p["via"] == "B" and p.get("beside"):      # BLM's own line runs along it, all open: the same road drawn twice
+                    del p["via"]
+                    p.update(kind="open", open=True)
 
 
 def hard():
@@ -269,7 +322,7 @@ def hard():
     return Names(items)
 
 
-KIND = {"4x4": "4x4 road or trail (jeep, UTV)", "moto": "Motorcycle trail", "atv": "ATV trail", "bike": "Bicycle trail", "hike": "Hiking trail"}
+KIND = {"4x4": "4x4 road or trail (jeep, UTV)", "moto": "Motorcycle trail", "atv": "ATV trail", "bike": "Bicycle trail", "both": "Bicycle and motorcycle trail", "hike": "Hiking trail"}
 
 
 def rows(have):
@@ -305,7 +358,7 @@ def rows(have):
             box = join(boxes[t["name"]])
             for name in [t["name"]] + t.get("also", []):
                 if name == t["name"] or core(name) != core(t["name"]) or plain(name) in seen and plain(name) != plain(t["name"]):      # another place may have the short name
-                    out.append([name, KIND[t["kind"]], box])
+                    out.append([t.get("search", name) if name == t["name"] else name, KIND[t["kind"]], box])      # search: the name with the place people look for it under
     done = {plain(r[0]) for r in out}
     for name, bs in ordinary.items():
         if plain(name) not in seen | done and len(name) > 2:

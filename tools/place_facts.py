@@ -322,6 +322,8 @@ def update(detailed, small=None, everything=False):
     HOMES.update((a["id"], storage.home(a, ROOT)) for a in index)
     here = lambda a: HOMES[a["id"]] and all(os.path.exists(os.path.join(HOMES[a["id"]], k + ".json")) for k in a["files"] if k in KINDS)
     for n, a in enumerate(index):
+        if a.get("country"):
+            continue                            # the counting knows American records only
         have, now, more = old.get(a["id"]), mark(a, sizes), a["id"] in detailed
         if have and have["mark"] == now and (not more or "more" in have) and not everything:
             facts[a["id"]] = have

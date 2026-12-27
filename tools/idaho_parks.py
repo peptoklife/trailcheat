@@ -375,6 +375,12 @@ class Join:
                     continue
                 was[k] = old
                 p[k] = text
+        # 50 inches here, no width there: the route type says it, and js/ride.js, the planner and the popup read it from there (WIDTH50 in js/map.js)
+        if v["use"] == NARROW and p.get("atv") and str(p.get("symbol")) not in ("7", "8", "16", "17"):
+            p["symbol"] = "7" if p["atv"] == "01/01-12/31" else "8"
+            self.tally("mvum: now 50 inches")
+            self.told(p, v)
+            p["differ"] = "The Forest Service's data gives no width limit. Idaho Parks lists 50 inches. The stricter is shown."
         if was:
             self.tally("mvum stricter")
             self.told(p, v)
@@ -408,6 +414,8 @@ class Join:
             return
         forest = v["who"] == "Forest Service" and v["office"] not in NO_MVUM
         limit = self.limit(v) if use else ""
+        if v["use"] == "legal":                       # no kind of trail says this: the note does (js/ride.js and the planner read it)
+            limit = "Street-legal vehicles only" + (". " + limit if limit else "")
         if undecided:                                # stays "motor use not confirmed": js/ride.js shows it dashed to these machines only
             p.update(use=use or NOT_MOTOR, by=WHO, differ="This is Idaho Parks' listing, not a BLM decision.")
             if limit and not re.search(r"closed", note, re.I):
@@ -455,11 +463,13 @@ class Join:
     def dates(self, p, v):
         """Dates this list has and BLM's words do not."""
         limit = self.limit(v)
-        if not limit or v["use"] is None:
-            return
         note = p.get("note") or ""
         if re.search(r"closed|open (?!to)", note, re.I):
-            return                                   # BLM gives dates itself: they stay
+            limit = ""                               # BLM gives dates itself: they stay
+        if v["use"] == "legal" and "street-legal" not in note.lower():
+            limit = "Street-legal vehicles only" + (". " + limit if limit else "")
+        if not limit or v["use"] is None:
+            return
         p["note"] = note + (". " if note else "") + "State record: " + limit
         self.tally("dates added to a BLM route")
 

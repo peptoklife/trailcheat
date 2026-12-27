@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"name":"Toilets","icon":"siteToilet","note":"From OpenStreetMap volunteers. It may be shut in winter or gone: check before you count on it."},"geometry":{"type":"Point","coordinates":[-113.306726,39.141827]}}]}

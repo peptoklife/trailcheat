@@ -18,10 +18,12 @@ A new source: read its terms on its OWN page or record first, then add it with S
   needs    a file: the entry is shown only once that file is there (a source that is on its way)
 """
 
+import forest_orders
+
 GROUPS = (("national", "Whole country"), ("imagery", "Photos, topo maps and heights"), ("OR", "Oregon"), ("WA", "Washington"), ("ID", "Idaho"),
           ("MT", "Montana"), ("WY", "Wyoming"), ("NV", "Nevada"), ("UT", "Utah"), ("CO", "Colorado"), ("CA", "California"), ("AZ", "Arizona"),
           ("NM", "New Mexico"), ("SD", "South Dakota"), ("NH", "New Hampshire"), ("VT", "Vermont"), ("ME", "Maine"), ("MA", "Massachusetts"), ("NY", "New York"),
-          ("PA", "Pennsylvania"), ("OH", "Ohio"), ("MD", "Maryland"), ("WV", "West Virginia"), ("VA", "Virginia"), ("KY", "Kentucky"), ("ski", "3D ski maps"), ("software", "Software, lettering and drawings"))
+          ("PA", "Pennsylvania"), ("OH", "Ohio"), ("MD", "Maryland"), ("WV", "West Virginia"), ("VA", "Virginia"), ("KY", "Kentucky"), ("TN", "Tennessee"), ("NC", "North Carolina"), ("AR", "Arkansas"), ("OK", "Oklahoma"), ("TX", "Texas"), ("CH", "Switzerland"), ("ski", "3D ski maps"), ("software", "Software, lettering and drawings"))
 STATES = {k for k, _ in GROUPS if len(k) == 2}
 LIVE = "Live: it loads from their server when you look"
 READ = "December 26, 2026"                    # when the terms below were last read
@@ -54,6 +56,16 @@ S("forest-service", "national", "USDA Forest Service: motor vehicle use maps, ro
   "https://data.fs.usda.gov/geodata/", "Motor routes with their vehicles and dates, forest roads, trails, campgrounds and trailheads, forest names, snow trails.",
   "Public data with no warranty. The service records say that these data and maps “are not legal documents”.",
   "https://apps.fs.usda.gov/arcx/rest/services/EDW", "USDA Forest Service", "December 24 to 26, 2026", ("apps.fs.usda.gov", "www.fs.usda.gov", "www.recreation.gov"), THINNED)
+ORDERS = "https://apps.fs.usda.gov/fsgisx02/rest/services/"
+ORDERS_SAID = {"r4": ("It states no limit on use. It says the list is in development and may not hold every prohibition, and that the forests’ own pages have the current ones. So the signed order decides, and the map says so.",
+                      "USDA Forest Service Intermountain Region, Information Management GIS"),
+               "r3": ("No warranty. The data are not legal documents, may not be used to settle which restrictions are in place, and the user must verify them. So the signed order decides, and the map says so.",
+                      "USDA Forest Service Southwestern Region")}
+for r in forest_orders.SHOW:                    # the Southwestern Region (r3) is off until the owner decides: tools/forest_orders.py
+    S("forest-orders" + ("" if r == "r4" else "-" + r), "national", f"USDA Forest Service: closure orders of the {forest_orders.REGIONS[r][0]}", ORDERS + forest_orders.REGIONS[r][1],
+      f"Closures and motor vehicle bans on {forest_orders.WHERE[r]}. Camping, fire and other rules are left out.", ORDERS_SAID[r][0], ORDERS + forest_orders.REGIONS[r][1], ORDERS_SAID[r][1],
+      "December 26, 2026, and live: today’s list loads when you tap a spot in one of those forests or plan a trip there", ("apps.fs.usda.gov/fsgisx02",),
+      "Shapes simplified to about 65 feet, only the fields the map shows are kept, and each order was sorted by hand into closure, motor vehicle ban, snow machine ban or left out.", "conditions", "tools/forest_orders.py")
 S("blm", "national", "Bureau of Land Management: land records, routes, recreation sites, wilderness, survey grid",
   "https://gbp-blm-egis.hub.arcgis.com/", "Who manages the land, BLM roads and trails with their limits, BLM camps and trailheads, BLM wilderness, townships and sections, tribal land.",
   "As is, not a legal record. BLM asks to be cited and to be told apart from any changes. Its Colorado land records are made for maps of 1:24,000 and smaller. Use here does not mean that BLM endorses this site.",
@@ -113,7 +125,8 @@ S("terrain", "imagery", "Terrain Tiles by Mapzen, on AWS Open Data", "https://re
   "Free to use with the credits of the elevation data in them.", "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
   "Mapzen. United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. "
   "Global ETOPO1 terrain data: U.S. National Oceanic and Atmospheric Administration. "
-  "Canada terrain data contains information licensed under the Open Government Licence – Canada.", LIVE, ("s3.amazonaws.com", "registry.opendata.aws"), mark="conditions")
+  "Canada terrain data contains information licensed under the Open Government Licence – Canada. "
+  "Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers.", LIVE, ("s3.amazonaws.com", "registry.opendata.aws"), mark="conditions")
 S("dogami", "imagery", "Oregon Department of Geology and Mineral Industries: lidar", "https://www.oregon.gov/dogami/lidar/", "Heights and roof shapes of the buildings in Granite, Oregon.",
   NONE, None, "Oregon Department of Geology and Mineral Industries (DOGAMI)", "December 25, 2026 (flown in 2020)", ("gis.dogami.oregon.gov",), "Roof heights read from it.", "not stated")
 
@@ -157,6 +170,14 @@ S("wyoming-snow", "WY", "Wyoming State Trails, published by the Bridger-Teton av
   "No warranty, not a legal document.", item("f14c849c082a4c768fe089ed64d27339"), "Wyoming State Trails", "December 26, 2026 (winter 2020-21)", ("services1.arcgis.com/gGHDlz6USftL5Pau",), "Lines simplified slightly.")
 S("nevada-wildlife", "NV", "Nevada Department of Wildlife: hunt units", "https://www.ndow.org/", "The hunting layer in Nevada. The regulations decide.", "Public information, without restrictions.",
   item("63f5d9da297f4422a646cd8bdf8cd9a5"), "Nevada Department of Wildlife", "December 25, 2026", ("services.arcgis.com/RyxlXSfFi87rAosq",), "Lines simplified slightly.")
+S("douglas-nv", "NV", "Douglas County, Nevada: parcels", item("9d41129c4d1e467291a1e3145fed296d"), "Property lines of about 10 acres or more outside towns, shape only. Not a survey.",
+  "Open data, “a public service for informational purposes only”, no warranty.", item("9d41129c4d1e467291a1e3145fed296d"), "Douglas County, Nevada", "December 27, 2026", ("gisservices.douglasnv.us",), "Small parcels and those in towns left out, lines simplified slightly, no owner fields taken.", needs="tools/nevada.py")
+S("humboldt-nv", "NV", "Humboldt County, Nevada: parcels", item("0240524ede3e4fd1a5fb46862dc5af68"), "Property lines of about 10 acres or more outside towns, shape only. Not a survey.",
+  "“Provided 'as is' without warranty of accuracy, timeliness or completeness.”", item("0240524ede3e4fd1a5fb46862dc5af68"), "Humboldt County, Nevada", "December 27, 2026", ("services7.arcgis.com/cbx6hozJyAREK9DB",), "Small parcels and those in towns left out, lines simplified slightly, no owner fields taken.", needs="tools/nevada.py")
+S("pershing-nv", "NV", "Pershing County, Nevada: parcels", item("ba70b3d86f5e4bbeb7582591f3dde16a"), "Property lines of about 10 acres or more outside towns, shape only. Not a survey.",
+  "“There are no special use restrictions on this information.”", item("ba70b3d86f5e4bbeb7582591f3dde16a"), "Pershing County, NV Assessor's Office", "December 27, 2026", ("services9.arcgis.com/qOD0sKAJC4zVpWPR",), "Small parcels and those in towns left out, lines simplified slightly, no owner fields taken.", needs="tools/nevada.py")
+S("lander-nv", "NV", "Lander County, Nevada: parcels (data of 2023)", item("5086c0444f4e4dd7bc5f4d02cd046055"), "Property lines of about 10 acres or more outside towns, as the county had them in 2023, shape only. Not a survey.",
+  "The county states no terms.", None, "Lander County, Nevada", "December 27, 2026", ("services9.arcgis.com/pO52tJVU1A7DeQKH",), "Small parcels and those in towns left out, lines simplified slightly, no owner fields taken.", "not stated", "tools/nevada.py")
 S("utah-ugrc", "UT", "Utah Geospatial Resource Center (UGRC): trails, trailheads, boat ramps, parcels", "https://gis.utah.gov/products/sgid/", "Trails, trailheads, boat ramps, and property lines of about 10 acres or more in Utah.",
   "Creative Commons Attribution 4.0 (CC BY 4.0).", "https://creativecommons.org/licenses/by/4.0/", "Utah Geospatial Resource Center (UGRC)", "December 26, 2026", ("services1.arcgis.com/99lidPhWCzftIe9K",), "Small parcels left out, no owner fields taken. " + THINNED, "conditions")
 S("utah-land", "UT", "Utah Trust Lands Administration: land ownership", "https://trustlands.utah.gov/", "Who manages the land in Utah.", "For reference only.", "https://gis.trustlands.utah.gov/", "Utah Trust Lands Administration", "December 26, 2026", ("gis.trustlands.utah.gov",), "Lines simplified slightly.")
@@ -164,6 +185,10 @@ S("utah-wildlife", "UT", "Utah Division of Wildlife Resources and Utah State Par
   "For reference only, as is.", item("e08bbe6e3a2d4144914bc59a15ac7d15"), "Utah Division of Wildlife Resources; Utah State Parks", "December 26, 2026", ("services.arcgis.com/ZzrwjTRez6FJiOq4", "stateparks.utah.gov"), "Lines simplified slightly.")
 S("colorado-wildlife", "CO", "Colorado Parks and Wildlife: big game units, access areas, state park trails, boat ramps", item("168fccb0583f42f1afe57de6c9ce846d"), "The hunting layer, state park trails and boat ramps in Colorado. The brochure decides.",
   "Made for giving its data to the public, as is. The state's separate trail list, COTREX, is not used here: its terms do not allow it.", item("168fccb0583f42f1afe57de6c9ce846d"), "Colorado Parks and Wildlife", "Edition of November 5, 2026", ("services5.arcgis.com/ttNGmDvKQA7oeDQ3",), "Lines simplified slightly.")
+S("county-passes", "CO", "San Miguel County and San Juan County: mountain passes", "https://www.sanmiguelcountyco.gov/406/Pass-Conditions",
+  "Winter closures of Imogene, Black Bear, Ophir, Engineer, Cinnamon and Corkscrew passes, Last Dollar Road and San Juan County’s backcountry roads.",
+  "Facts read on the counties’ pages; no terms for such use were found. San Juan County’s list (sanjuancounty.colorado.gov/road) was read on December 27, 2026.",
+  "https://www.sanmiguelcountyco.gov/406/Pass-Conditions", "San Miguel County, Colorado; San Juan County, Colorado", "December 27, 2026", ("www.sanmiguelcountyco.gov", "sanjuancounty.colorado.gov"), "Typed in by hand and joined to the road lines of the Forest Service, BLM and OpenStreetMap; the county’s border is from the US Census Bureau.", "conditions", "tools/county_closures.py")
 S("colorado-parcels", "CO", "State of Colorado: Public parcels", "https://gis.colorado.gov/public/rest/services/Address_and_Parcel", "Property lines of about 10 acres or more, shape only. Not a survey.",
   "“Resale of this data is strictly forbidden.” The credit has to carry the date and the address.", "https://gis.colorado.gov/public/rest/services/Address_and_Parcel",
   "State of Colorado Public parcels, accessed on December 26, 2026 from https://gis.colorado.gov/public/rest/services/Address_and_Parcel", "December 26, 2026", ("gis.colorado.gov",), "Small parcels left out, lines simplified slightly, no owner fields taken.", "conditions")
@@ -236,6 +261,37 @@ S("pennsylvania-state", "PA", "Pennsylvania Spatial Data Access (PASDA): WeConse
 S("kentucky-state", "KY", "Kentucky Division of Geographic Information: parks, forests, preserves, hunting areas, trails, boat ramps, parcels", item("92347af3843f4723a58d2326c225643d"), "Public land, hunting areas, trails, boat ramps, and property lines in Webster County, shape only.",
   "Creative Commons CC0 1.0 (public domain) for most of it, no warranty. Fish and Wildlife asks to be named.", item("92347af3843f4723a58d2326c225643d"),
   "Kentucky Department of Fish and Wildlife Resources (KDFWR), Kentucky State Parks, Division of Forestry, Office of Kentucky Nature Preserves, Webster County PVA, Division of Geographic Information", "December 26, 2026", ("services3.arcgis.com/ghsX9CKghMvyYjBU",), THINNED, "conditions", "tools/kentucky.py")
+S("tennessee-state", "TN", "Tennessee Wildlife Resources Agency and Division of Forestry: boat ramps, state forests", item("b3ab0451494c4d2aaea1c656eed8d2a0"), "Boat ramps, paddling access and state forests in Tennessee.",
+  "“A public resource of general information”; the forests are for public information too. No warranty, not a legal survey.", item("cbae4ca785114a1d99d99c46f0f7df91"), "Tennessee Wildlife Resources Agency (TWRA); Tennessee Department of Agriculture, Division of Forestry", "December 27, 2026",
+  ("services3.arcgis.com/PWXNAH2YKmZY7lBq", "services.arcgis.com/lvPBAGXeSupVUvx2"), THINNED, needs="tools/tennessee.py")
+S("smokies-trails", "TN", "National Park Service: Great Smoky Mountains National Park trails", "https://irma.nps.gov/DataStore/Reference/Profile/2202813", "The park's own trail lines, who may use them, and its list of closed trails on the day it was copied.",
+  "Public domain. Not a legal document, no liability.", "https://irma.nps.gov/DataStore/Reference/Profile/2202813", "National Park Service, Great Smoky Mountains National Park", "December 27, 2026",
+  ("services1.arcgis.com/fBc8EJBxQRMcHlei", "www.nps.gov"), THINNED, needs="tools/tennessee.py")
+S("tennessee-trails", "TN", "Tennessee Wildlife Resources Agency: North Cumberland off-highway trails", "https://www.tn.gov/twra/gis-maps/north-cumberland-ohv-riding-area.html", "Riding trails of Royal Blue, Sundquist and New River. A riding permit is needed.",
+  "No terms stated on the data. The state lets what it posts on tn.gov be copied when it is not misleading, suggests no endorsement, and names the agency.", "https://www.tn.gov/web-policies/linking-policy.html", "Tennessee Wildlife Resources Agency, tn.gov/twra", "December 27, 2026 (trails of November 14, 2024)",
+  ("www.tn.gov", "tn.gov"), "Permit and vehicle words added. " + THINNED, "not stated", "tools/tennessee.py")
+S("north-carolina-wildlife", "NC", "North Carolina Wildlife Resources Commission: game lands, boating access, public fishing areas", item("a70ac04c94f248b2beb261fd411019cc"), "Game lands and boat access in North Carolina, and the deer zone of each county. The regulations decide.",
+  "“For free and unrestricted use”, no warranty. The boundaries may be approximate.", item("a70ac04c94f248b2beb261fd411019cc"), "North Carolina Wildlife Resources Commission", "December 27, 2026", ("services1.arcgis.com/YfqBAUM5nWR3yhGP", "www.ncwildlife.gov"), THINNED, needs="tools/north_carolina.py")
+S("north-carolina-trails", "NC", "North Carolina Division of Parks and Recreation: state trails", item("842c50826fae498bbb5c73871cefcf9f"), "Parts of the Mountains-to-Sea Trail and other state trails.",
+  "Whatever is made from it names the source. No liability for mistakes.", item("842c50826fae498bbb5c73871cefcf9f"), "NC Division of Parks and Recreation, DNCR", "December 27, 2026", ("services6.arcgis.com/nRIB86xC7kq6wavB",), THINNED, "conditions", "tools/north_carolina.py")
+S("north-carolina-parcels", "NC", "NC OneMap: parcels", "https://www.nconemap.gov/", "Property lines of about 20 acres or more, shape only, outside the towns. Not a survey.",
+  "Free and unrestricted use, no warranty.", "https://www.nconemap.gov/pages/terms", "NC OneMap, NC Center for Geographic Information and Analysis, and the counties", "December 27, 2026", ("services.nconemap.gov", "www.nconemap.gov"), "Small parcels left out, lines simplified slightly, no owner fields taken.", needs="tools/north_carolina.py")
+
+S("arkansas-state", "AR", "Arkansas GIS Office: state park and natural area trails, parcels", "https://gis.arkansas.gov/", "Trails in state parks and natural areas, and property lines of 10 acres or more, shape only.",
+  "Trails: a visual representation only, not for legal boundaries or ownership. Parcels: “may be downloaded and utilized in any manner”, as is, no warranty, not a survey.",
+  "https://gis.arkansas.gov/arcgis/rest/services/FEATURESERVICES/Planning_Cadastre/FeatureServer/6/metadata", "Arkansas GIS Office; Arkansas State Parks; Arkansas Natural Heritage Commission; the county assessors", "December 27, 2026",
+  ("gis.arkansas.gov",), "Owners, addresses and parcel numbers are never asked for. " + THINNED, "allowed", "tools/arkansas.py")
+S("arkansas-land", "AR", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview", "Who manages the land in Arkansas.", "Public domain.",
+  "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 27, 2026", ("services.arcgis.com/v01gqwM5QqNysAAi/Fee_Managers_PADUS",), "Lines simplified slightly.", "allowed", "tools/arkansas.py")
+S("oklahoma-wildlife", "OK", "Oklahoma Department of Wildlife Conservation: wildlife management areas", "https://www.wildlifedepartment.com/", "Wildlife management areas and public hunting areas.",
+  "For information only, not for property lines or ownership. No warranty.", "https://services1.arcgis.com/jRf8jjFwxedITdFe/arcgis/rest/services/Public_WMA_Boundaries/FeatureServer", "Oklahoma Department of Wildlife Conservation", "December 27, 2026",
+  ("services1.arcgis.com/jRf8jjFwxedITdFe",), "Areas on private land, or with no owner on record, are in the hunting layer only. Lines simplified slightly.", "allowed", "tools/oklahoma.py")
+S("texas-parks", "TX", "Texas Parks and Wildlife Department: state parks and wildlife management areas", "https://tpwd.texas.gov/", "State parks and wildlife management areas.",
+  "General information, not a survey, no warranty, and “not intended to be used for profit”. This site is free and has no ads.", "https://services1.arcgis.com/1mtXwieMId59thmg/arcgis/rest/services/Texas_State_Parks_Boundaries/FeatureServer", "Texas Parks and Wildlife Department", "December 27, 2026",
+  ("services1.arcgis.com/1mtXwieMId59thmg",), "Chinati Mountains, which is not open yet, is left out. Lines simplified slightly.", "conditions", "tools/texas.py")
+
+S("hike-rules", "national", "Permits, timed entry and closures of well-known hikes", "/map", "For about 55 hikes: what the official page asks for, in this site's own words, with a link to that page and the day it was read.",
+  "Facts only, no text or picture is copied. Each popup links to its own page: national parks, BLM, Recreation.gov, state parks, cities, the Havasupai Tribe and others.", None, "The office named in each popup", "December 27, 2026", (), "Rules change: the official page decides.", "not stated")
 
 # ---------- ski maps ----------
 S("ski-openstreetmap", "ski", "OpenStreetMap: runs, lifts and places", "https://www.openstreetmap.org/copyright", "Every run and lift line, most names, lift towers, food, restrooms and patrol spots.",
@@ -262,10 +318,25 @@ NOT_SOURCES = {
     "trailcheat.com", "files.trailcheat.com", "github.com", "api.cloudflare.com",      # ours, and where its files are kept
     "schema.org", "www.w3.org", "www.sitemaps.org", "www.topografix.com", "www.opengis.net", "www.arcgis.com",      # names of formats; pages about records
     "maps.apple.com", "www.google.com",                                                # "Directions", only on a tap
-    "www.nps.gov",                                                                     # link to hiking information of a national park
+    "www.nps.gov", "tpwd.texas.gov", "hotspringsoffroadpark.com", "www.fws.gov", "www.agfc.com", "www.wildlifedepartment.com",         # links to rules and hiking information of parks and refuges
     "www.oregon.gov", "www.eldoradocounty.ca.gov", "baxterstatepark.org", "dec.ny.gov",                                     # links to rules on the place pages
     "trailsheaven.com", "windrockpark.com", "dwr.virginia.gov", "www.eregulations.com",      # links to trail systems and rules
     "www.29palms.marines.mil",                                                         # link to when Johnson Valley is closed for training
     "gis.rcgov.org",                                                                   # only named as not used (south_dakota.py)
     "awesome-ski-maps.vercel.app",                                                     # where the ski project puts its own pages
 }
+
+# ---------- Switzerland ----------
+S("swisstopo", "CH", "swisstopo, Federal Office of Topography: swissTLM3D, swissNAMES3D, swissBOUNDARIES3D, National Map, SWISSIMAGE",
+  "https://www.swisstopo.admin.ch/en", "Hiking trails and their classes, paths, roads, lifts, huts, campgrounds, parking, streams, lakes, place names and the national border; the topo map and the photo behind them.",
+  "Free to use, share and change, also commercially: “A reference to the source is mandatory.” Heavy use of the picture service can be restricted, and data for offline use should come from the downloads, so this map does not save Swiss pictures for offline.",
+  "https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices", "© swisstopo", "Trails, roads, water, names: December 26, 2026. Topo map and photo: live",
+  ("data.geo.admin.ch", "wmts.geo.admin.ch", "www.swisstopo.admin.ch", "www.geo.admin.ch"),
+  "Picked out by kind, simplified, turned into longitude and latitude, cut into map squares, classes put into English. In the trip planner's files its trail classes are matched to OpenStreetMap's ways.", "conditions")
+S("foen", "CH", "Federal Office for the Environment (FOEN): Federal Inventory of Hunting Ban Reserves, Parks of National Importance",
+  "https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/200a2d0e-afe1-45d8-aeaf-ea3621cc6afe", "Federal wildlife reserves and parks.",
+  "Open use, also commercially; the source must be named with its author, title and link. The parks: https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/b1fb8e29-8387-4081-9976-022ff925823b",
+  "https://opendata.swiss/en/terms-of-use/#terms_by", "Federal Office for the Environment (FOEN)", "December 26, 2026",
+  ("opendata.swiss", "www.geocat.ch", "www.bafu.admin.ch"), "Outlines simplified and cut into map squares, kinds put into English.", "conditions")
+S("swiss-links", "CH", "MeteoSwiss, and the WSL Institute for Snow and Avalanche Research SLF", "https://www.meteoswiss.admin.ch/", "Links only: weather, warnings and the avalanche bulletin. No data of theirs is on this map.",
+  "Links only.", None, "None needed for a link", "None", ("www.meteoswiss.admin.ch", "www.slf.ch"))
