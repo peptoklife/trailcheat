@@ -5,16 +5,16 @@
   'use strict';
   var B = window.BCM;
   if (!B || !B.map || !B.permits) return;
-  var map = B.map, card = document.getElementById('ride-place'), places = null, layer = false, IDS = ['alert-trails', 'alert-marks'], NIGHT = 'No riding from sunset to sunrise';
+  var map = B.map, card = document.getElementById('ride-place'), places = null, layer = false, IDS = ['alert-trails', 'alert-marks'], NIGHT = 'No motor vehicles from sunset to sunrise';
   function inView() {
     var b = map.getBounds();
     return places.filter(function (a) { return a.boxes.some(function (q) { return q[0] <= b.getEast() && q[2] >= b.getWest() && q[1] <= b.getNorth() && q[3] >= b.getSouth(); }); });
   }
   function draw(want) {
     var here = want && inView().length > 0;
-    if (here && !map.getLayer('alert-marks') && map.getLayer('shut-anchor') && B.font) {
+    if (here && !map.getLayer('alert-marks') && B.font) {
       var squares = [].concat.apply([], places.map(function (a) { return a.boxes; })).map(function (q) { return [[[q[0], q[1]], [q[2], q[1]], [q[2], q[3]], [q[0], q[3]], [q[0], q[1]]]]; });
-      var paint = { 'text-color': window.LEGEND.shutLine.color, 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.7 };
+      var paint = { 'text-color': '#5c3d00', 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.7 };
       B.src('mvum_trails');
       map.addSource('place_alerts', { type: 'geojson', data: { type: 'FeatureCollection', features: [].concat.apply([], places.map(function (a) { return a.marks; })).map(function (m) {
         return { type: 'Feature', geometry: { type: 'Point', coordinates: [m[0], m[1]] }, properties: { say: m[2] } }; }) } });
@@ -28,8 +28,8 @@
   function tell() {
     var ride = B.ride && B.ride(), motor = !!ride && ride.kind !== 'bicycle', want = layer || motor;
     if (!want) { if (places) draw(false); card.hidden = true; return; }
-    if (map.getZoom() < 9) { card.hidden = true; return; }
     if (!places) {
+      if (map.getZoom() < 9) { card.hidden = true; return; }
       if (B.region && B.region().id !== 'US') return;
       // The list is small (14 KB) and asked for once, from the zoom where its words can show. If it is not there, a tap and a trip say so.
       B.permits.load().then(function () { places = B.permits.alerts(); tell(); }, function () {
