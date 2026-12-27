@@ -16,7 +16,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import areas
 import build_state_pages
-from sources import GROUPS, NOT_SOURCES, READ, SOURCES, STATES
+from sources import GROUPS, NATIONAL_ONLY, NOT_SOURCES, READ, SOURCES, STATES
 
 ROOT = build_state_pages.ROOT
 PAGE = os.path.join(ROOT, "sources", "index.html")
@@ -116,7 +116,7 @@ def problems():
     if os.path.exists(path):
         with open(path) as f:
             on_map |= {st for a in json.load(f) for st in a["states"]}
-    for st in sorted(on_map - {s["group"] for s in shown()}):
+    for st in sorted(on_map - NATIONAL_ONLY - {s["group"] for s in shown()}):
         bad.append(f"the map has an area in {st}, but no source for that state" + ("" if st in STATES else " (add the state to GROUPS too)"))
     ids = [s["id"] for s in shown()] + [slug(n) for _, n in GROUPS]
     bad += [f"two things on the page are called #{i}" for i in sorted({i for i in ids if ids.count(i) > 1})]

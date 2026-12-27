@@ -20,7 +20,8 @@ A new source: read its terms on its OWN page or record first, then add it with S
 
 GROUPS = (("national", "Whole country"), ("imagery", "Photos, topo maps and heights"), ("OR", "Oregon"), ("WA", "Washington"), ("ID", "Idaho"),
           ("MT", "Montana"), ("WY", "Wyoming"), ("NV", "Nevada"), ("UT", "Utah"), ("CO", "Colorado"), ("CA", "California"), ("AZ", "Arizona"),
-          ("NM", "New Mexico"), ("ski", "3D ski maps"), ("software", "Software, lettering and drawings"))
+          ("NM", "New Mexico"), ("SD", "South Dakota"), ("NH", "New Hampshire"), ("VT", "Vermont"), ("ME", "Maine"), ("MA", "Massachusetts"), ("NY", "New York"),
+          ("PA", "Pennsylvania"), ("OH", "Ohio"), ("MD", "Maryland"), ("WV", "West Virginia"), ("VA", "Virginia"), ("KY", "Kentucky"), ("ski", "3D ski maps"), ("software", "Software, lettering and drawings"))
 STATES = {k for k, _ in GROUPS if len(k) == 2}
 LIVE = "Live: it loads from their server when you look"
 READ = "December 26, 2026"                    # when the terms below were last read
@@ -55,7 +56,7 @@ S("blm", "national", "Bureau of Land Management: land records, routes, recreatio
   "https://gbp-blm-egis.hub.arcgis.com/", "Who manages the land, BLM roads and trails with their limits, BLM camps and trailheads, BLM wilderness, townships and sections, tribal land.",
   "As is, not a legal record. BLM asks to be cited and to be told apart from any changes. Its Colorado land records are made for maps of 1:24,000 and smaller. Use here does not mean that BLM endorses this site.",
   "https://gis.blm.gov/arcgis/rest/services", "Bureau of Land Management", "December 24 to 26, 2026",
-  ("gis.blm.gov", "www.blm.gov", "services1.arcgis.com/KbxwQRRfWyEYLgp4"), THINNED, "conditions")
+  ("gis.blm.gov", "www.blm.gov", "services1.arcgis.com/KbxwQRRfWyEYLgp4", "maps.publiclands.utah.gov"), THINNED, "conditions")
 S("usgs", "national", "US Geological Survey: The National Map (trails, place names, waters)", "https://www.usgs.gov/programs/national-geospatial-program/national-map",
   "Trails, creeks, rivers, lakes, springs and the place names in Search.", "Public domain.",
   "https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map",
@@ -189,6 +190,41 @@ S("tribal-parks-refuges", "national", "Bureau of Indian Affairs, National Park S
   "Tribal land, national parks and wildlife refuges in New Mexico.", "For reference only, no liability.", item("a44f3c5bdf4944cbb25f789e529d99d7"), "Bureau of Indian Affairs; National Park Service; U.S. Fish and Wildlife Service", "December 26, 2026",
   ("biamaps.geoplatform.gov", "services.arcgis.com/QVENGdaPbd4LUkLV", "services1.arcgis.com/fBc8EJBxQRMcHlei"), "Lines simplified slightly.", "allowed", "tools/new_mexico.py")
 
+# South Dakota and the East: shown once their tools are here.
+S("south-dakota-state", "SD", "South Dakota Game, Fish and Parks: public land, park trails, boat ramps, snowmobile parking", "https://gfp.sd.gov/", "Who manages the land, state park trails, boat ramps and snowmobile parking in South Dakota.",
+  "The state's website lets anyone view, copy or pass on its information for personal or informational use. No warranty.", "https://gfp.sd.gov/disclaimer/", "South Dakota Game, Fish and Parks", "December 26, 2026",
+  ("ert.gfp.sd.gov", "services.arcgis.com/jWPBXspaQsJStWX8"), THINNED, "conditions", "tools/south_dakota.py")
+S("new-hampshire-state", "NH", "New Hampshire Fish and Game Department and NH GRANIT: public land, trails, hunting units, water access", item("1de57c4fdac1464f940e543631140ab5"), "Land, trails, wildlife areas, hunting units and boat launches in New Hampshire. The Hunting Digest decides.",
+  "For information and general planning only, not for navigation or legal use.", item("1de57c4fdac1464f940e543631140ab5"), "NH Fish and Game Department, NH GRANIT and contributing agencies", "December 26, 2026", ("services8.arcgis.com/hg1B9Egwk1I5p300",), THINNED, needs="tools/new_hampshire.py")
+S("vermont-anr", "VT", "Vermont Agency of Natural Resources: state land, hunting units, fishing access, recreation sites", "https://anr.vermont.gov/", "State land, wildlife management units, boat access and trailheads in Vermont. The rule book decides.",
+  "“This work is free of known copyright restrictions.”", item("5c9be3e39d9945a0bf1d58e1e812a554"), "Vermont Agency of Natural Resources", "December 26, 2026", ("anrmaps.vermont.gov",), THINNED, needs="tools/vermont.py")
+S("vermont-vcgi", "VT", "Vermont Center for Geographic Information: protected lands, trails, parcels", "https://vcgi.vermont.gov/", "Other public land, trails, and property lines of about 10 acres or more, shape only. Not a survey.",
+  "For planning only, not a legal survey, no warranty.", item("2b5aa3aeff6d479198c4bef7a87423fc"), "Vermont Center for Geographic Information; Vermont Enhanced 911 Board", "December 26, 2026", ("services1.arcgis.com/BkFxaEFNwHqX3tAw",), "Small parcels left out, no owner fields taken. " + THINNED, needs="tools/vermont.py")
+S("vermont-snow", "VT", "Vermont Department of Forests, Parks and Recreation: Vermont Trails (snowmobile trails)", item("63b8e53ad79645d0b419ea77a8c1f92c"), "Some of the snowmobile trails in Vermont.", NONE, None,
+  "Vermont Department of Forests, Parks and Recreation; Vermont Association of Snow Travelers", "December 26, 2026", ("services5.arcgis.com/Uzks6LSde6r23wwG",), "Snowmobile trails only. " + THINNED, "not stated", "tools/vermont.py")
+S("virginia-dcr", "VA", "Virginia Department of Conservation and Recreation: conservation lands, state park trails and sites", item("aae5e3fc5e9848d8b551ce353f78e445"), "Who manages the land, state park trails and boat ramps in Virginia.",
+  "Free for the public; it may not be passed on for profit. No warranty, not a legal document.", item("aae5e3fc5e9848d8b551ce353f78e445"), "Virginia Department of Conservation and Recreation: Division of Natural Heritage, Virginia State Parks", "December 26, 2026",
+  ("services1.arcgis.com/PxUNqSbaWFvFgHnJ",), THINNED, "conditions", "tools/virginia.py")
+S("virginia-vgin", "VA", "Virginia Geographic Information Network: parcels, landmarks", "https://vgin.vdem.virginia.gov/", "Property lines of about 10 acres or more, shape only, and boating access sites. Not a survey.", "Creative Commons CC0 1.0: public domain.",
+  item("29627d7c051a47dc8ce71b4484531ab3"), "Virginia Geographic Information Network (VGIN) and the counties and cities", "December 26, 2026", ("vginmaps.vdem.virginia.gov",), "Small parcels left out, lines simplified slightly.", needs="tools/virginia.py")
+S("virginia-forestry", "VA", "Virginia Department of Forestry: state forests", item("67c6925f95554cab91d05a851dfbff42"), "State forests in Virginia.", "No special restrictions on use, no warranty.", item("67c6925f95554cab91d05a851dfbff42"), "Virginia Department of Forestry", "December 26, 2026",
+  ("services1.arcgis.com/zdPnl7ASQIo6PX54",), "Lines simplified slightly.", needs="tools/virginia.py")
+S("west-virginia-trails", "WV", "West Virginia Trail Inventory: WV GIS Technical Center and WV Division of Highways", "https://wvgis.wvu.edu/data/dataset.php?ID=413", "Hatfield-McCoy trails and their parking, from an older record.", NONE, None, "WVGISTC, WVDOT", "December 26, 2026 (record of October 2021)",
+  ("services.wvgis.wvu.edu", "wvgis.wvu.edu"), THINNED, "not stated", "tools/west_virginia.py")
+S("maryland-imap", "MD", "Maryland iMAP: state and local parks and forests, parcels", item("a5de633b6ebf450b94dcb08b519c3414"), "Public land, and property lines of about 10 acres or more, shape only. Not a survey.",
+  "Free to pass on, as is; anything made from it has to name the State of Maryland.", item("a5de633b6ebf450b94dcb08b519c3414"), "State of Maryland: MD iMAP, Department of Natural Resources, Department of Planning, Department of Assessments and Taxation", "December 26, 2026",
+  ("mdgeodata.md.gov",), "Small parcels left out, no owner fields taken. " + THINNED, "conditions", "tools/maryland.py")
+S("ohio-dnr", "OH", "Ohio Department of Natural Resources: state land, boat and stream access", item("51a04c57b88b481180ea2214460ca21f"), "State land and boat access in Ohio.",
+  "General information only, not for resale, and it has to be named on any map made with it.", item("51a04c57b88b481180ea2214460ca21f"), "Ohio Department of Natural Resources", "December 26, 2026", ("services5.arcgis.com/ajRlmtxbNBjZggOT", "gis.ohiodnr.gov"), THINNED, "conditions", "tools/ohio.py")
+S("ohio-parcels", "OH", "State of Ohio (OGRIP): statewide parcels", item("26ab5fad8d5d4258a7492a14de83bc0e"), "Property lines of about 10 acres or more, shape only. Not a survey.", "For public use, for information only, as is.", item("26ab5fad8d5d4258a7492a14de83bc0e"), "State of Ohio, OGRIP", "December 26, 2026",
+  ("services2.arcgis.com/MlJ0G8iWUyC7jAmu",), "Small parcels left out, lines simplified slightly, no owner fields taken.", needs="tools/ohio.py")
+S("pennsylvania-state", "PA", "Pennsylvania Spatial Data Access (PASDA): WeConservePA land, Game Commission, Fish and Boat Commission, county parcels", "https://www.pasda.psu.edu/", "Who manages the land, trails and roads on state game lands, boat launches, and property lines in some counties, shape only.",
+  "As is. The Fish and Boat Commission asks for a credit and for a word on what was changed. Whoever uses PASDA's data carries the risk of that use.", "https://www.pasda.psu.edu/", "Pennsylvania Fish and Boat Commission; Pennsylvania Game Commission; WeConservePA; the counties; PASDA, Penn State", "December 26, 2026",
+  ("mapservices.pasda.psu.edu",), "Fishing-only spots and small parcels left out. " + THINNED, "conditions", "tools/pennsylvania.py")
+S("kentucky-state", "KY", "Kentucky Division of Geographic Information: parks, forests, preserves, hunting areas, trails, boat ramps, parcels", item("92347af3843f4723a58d2326c225643d"), "Public land, hunting areas, trails, boat ramps, and property lines in Webster County, shape only.",
+  "Creative Commons CC0 1.0 (public domain) for most of it, no warranty. Fish and Wildlife asks to be named.", item("92347af3843f4723a58d2326c225643d"),
+  "Kentucky Department of Fish and Wildlife Resources (KDFWR), Kentucky State Parks, Division of Forestry, Office of Kentucky Nature Preserves, Webster County PVA, Division of Geographic Information", "December 26, 2026", ("services3.arcgis.com/ghsX9CKghMvyYjBU",), THINNED, "conditions", "tools/kentucky.py")
+
 # ---------- ski maps ----------
 S("ski-openstreetmap", "ski", "OpenStreetMap: runs, lifts and places", "https://www.openstreetmap.org/copyright", "Every run and lift line, most names, lift towers, food, restrooms and patrol spots.",
   "Open Database License (ODbL) 1.0. The run and lift files of the ski maps stay under it.", "https://opendatacommons.org/licenses/odbl/1-0/", "© OpenStreetMap contributors", "December 25 and 26, 2026",
@@ -206,11 +242,16 @@ S("noto", "software", "Noto Sans", "https://github.com/notofonts/latin-greek-cyr
   (), "Turned into the picture format the map needs; Latin letters only.")
 S("drawings", "software", "Icons, badges and the logo", "/", "The pictures on buttons, badges and the map.", "Drawn for this site.", None, "Trailcheat", "December 2026")
 
+# States that only the edge of a map square reaches, drawn from the national sources alone (no records of the state's own).
+NATIONAL_ONLY = {"ME", "MA", "NY"}
+
 # Hosts in the code that are not sources of the map: links people tap, our own, and formats' names.
 NOT_SOURCES = {
     "trailcheat.com", "files.trailcheat.com", "github.com", "api.cloudflare.com",      # ours, and where its files are kept
     "schema.org", "www.w3.org", "www.sitemaps.org", "www.topografix.com", "www.opengis.net", "www.arcgis.com",      # names of formats; pages about records
     "maps.apple.com", "www.google.com",                                                # "Directions", only on a tap
     "www.oregon.gov", "www.eldoradocounty.ca.gov",                                     # links to rules on the place pages
+    "trailsheaven.com", "windrockpark.com", "dwr.virginia.gov", "www.eregulations.com",      # links to trail systems and rules
+    "gis.rcgov.org",                                                                   # only named as not used (south_dakota.py)
     "awesome-ski-maps.vercel.app",                                                     # where the ski project puts its own pages
 }
