@@ -167,7 +167,7 @@ SNOTEL = {"bogus-basin": ("978:ID:SNTL", -8, ""), "brundage": ("370:ID:SNTL", -8
           "snowbird": ("766:UT:SNTL", -8, "Snowbird, 9,170 ft"),
           "alta": ("1308:UT:SNTL", -8, "Atwater, 8,750 ft, 1 mile north-west")}     # station, its clock, where if not at the resort
 # Summits OpenStreetMap has at a wrong height: feet, the highest ground within 50 m of the mark in USGS 3DEP (looked up 26 Dec 2026)
-PEAKS = {"red-lodge": {"Grizzly Peak": 9417}, "telluride": {"Turkey Creek Mesa": 10816}, "snowbird": {"Red Stack": 11390}}
+PEAKS = {"red-lodge": {"Grizzly Peak": 9417}, "telluride": {"Turkey Creek Mesa": 10816}, "snowbird": {"Red Stack": 11390}, "jackson-hole": {"Apres Vous Peak": 8430}}
 # Places the finished page gives restrooms, but where neither OpenStreetMap nor the resort's own pages mark any
 NO_RESTROOMS = {"snowbird": ["Mid Gad Restaurant"], "jackson-hole": ["Casper Restaurant"]}
 LIFTS_KEY = [('<path class="arr lift" d="M36 8 25 3l3 5-3 5z"/></svg>Lift, arrow points up', '</svg>Lift: goes up from B to T', 1),
