@@ -1306,7 +1306,7 @@
       links: [['Current Hatfield-McCoy maps', 'https://trailsheaven.com/trail-maps/'], ['How to get a permit', 'https://trailsheaven.com/how-to-get-a-permit/']] },
     windrock: { say: 'Windrock Park: private land, pay to ride. This map is partial. Every rider needs a permit.',
       links: [['Windrock Park: current map', 'https://windrockpark.com/'], ['Windrock permits', 'https://windrockpark.com/permits/']] },
-    northcumberland: { say: 'Since July 1, 2026 one person in every vehicle needs the state\u2019s North Cumberland riding permit, Jeeps and trucks too. Signs at the trailheads say which vehicles may ride.',
+    northcumberland: { say: 'Since July 1, 2026 at least one adult in every vehicle needs the state\u2019s North Cumberland riding permit, Jeeps and trucks too. Signs at the trailheads say which vehicles may ride.',
       links: [['North Cumberland riding area: state page and map', 'https://www.tn.gov/twra/gis-maps/north-cumberland-ohv-riding-area.html'], ['The permit, in the state\u2019s words', 'https://www.tn.gov/twra/news/2026/6/24/new-ohv-permit-requirements-to-take-effect-july-1--2026.html']] }
   };
   // The Black Hills National Forest's own words, read 26 Dec 2026: the permit differs by state, and the trail signs do not show the width.
@@ -1351,7 +1351,7 @@
   var WHO = { F: 'Forest Service', B: 'BLM', U: 'USGS', O: 'OpenStreetMap', H: 'drawn by hand for this map from the photo', T: 'Forest Service topographic map',
     WA: 'Washington State', UT: 'Utah UGRC', CO: 'Colorado Parks and Wildlife', AZ: 'Arizona State Parks', NM: 'New Mexico State Parks',
     SD: 'South Dakota Game, Fish and Parks', NH: 'New Hampshire', VT: 'Vermont E911', WV: 'West Virginia Trail Inventory', VA: 'Virginia State Parks', KY: 'State of Kentucky', TN: 'Tennessee Wildlife Resources Agency', PA: 'Pennsylvania Game Commission',
-    NC: 'North Carolina State Parks', OR: 'Oregon Department of Forestry', ED: 'El Dorado County', UB: 'Utah UGRC / BLM' };
+    NC: 'North Carolina State Parks', NP: 'National Park Service', OR: 'Oregon Department of Forestry', ED: 'El Dorado County', UB: 'Utah UGRC / BLM' };
   var KIND = { roads_added: 'roads', trails: 'trails', mvum_roads: 'mvum', mvum_trails: 'mvum', snow_trails: 'snow' };
   function copied(source, src, at) {          // 'Dec 26, 2026', or '' where the area does not say
     var days = (AREAS || []).filter(function (x) { return under(x, at) && x.files.indexOf(source) >= 0; }).map(function (a) {

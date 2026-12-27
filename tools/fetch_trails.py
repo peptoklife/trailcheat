@@ -124,6 +124,8 @@ def main():
         return f"{name} {num}".strip() if num and num not in name else name
 
     done()
+    for trails in areas.east("first_trails"):           # the Smokies: the park's own lines before USGS's copies
+        trails(add, done)
     for f in fetch_roads.arcgis(TRAILS, 0.25):          # USGS: Forest Service, BLM and state trails
         p = f["properties"]
         if p.get("trailtype") == "Snow Trail":

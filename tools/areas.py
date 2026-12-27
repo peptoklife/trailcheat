@@ -566,6 +566,11 @@ AREAS = {     # west, south, east, north
     "bannerelk": {"name": "Brown Mountain, Linville Gorge, Boone and Roan Mountain", "box": (-82.20, 35.785, -81.40, 36.365), "states": ("NC", "TN",)},
     "royalblue": {"name": "Windrock, Frozen Head, Royal Blue and Oak Ridge", "box": (-84.60, 35.785, -83.80, 36.365), "states": ("TN",)},
     "sundquist": {"name": "North Cumberland, Royal Blue, Sundquist and La Follette", "box": (-84.60, 36.365, -83.80, 36.945), "states": ("TN", "KY",)},
+    # Uwharrie and Shenandoah National Park, same grid (north_carolina.py, virginia.py)
+    "uwharrie": {"name": "Uwharrie National Forest, Badin Lake and Albemarle", "box": (-80.60, 35.205, -79.80, 35.785), "states": ("NC",)},
+    "massanutten": {"name": "Shenandoah National Park, Massanutten and Harrisonburg", "box": (-79.00, 38.105, -78.20, 38.685), "states": ("VA",)},
+    "frontroyal": {"name": "Front Royal, Shenandoah National Park North and Sky Meadows", "box": (-78.20, 38.685, -77.40, 39.265), "states": ("VA", "WV", "MD",)},
+    "wintergreen": {"name": "Wintergreen, Charlottesville and the Priest", "box": (-79.00, 37.525, -78.20, 38.105), "states": ("VA",)},
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
 # (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.
@@ -653,6 +658,7 @@ TOWNS += ((-81.86, 38.27, -81.56, 38.45), (-82.53, 38.38, -82.25, 38.44), (-80.0
           (-77.478, 39.392, -77.345, 39.489), (-77.781, 39.6, -77.672, 39.674), (-78.812, 39.619, -78.711, 39.686), (-78.951, 39.635, -78.901, 39.676),
           (-80.69, 40.34, -80.61, 40.39), (-82.72, 38.5, -82.65, 38.56))   # West Virginia and beside it: Charleston, South Charleston, Dunbar, Nitro and St. Albans; Huntington and Barboursville; Morgantown, Westover and Star City; Fairmont; Clarksburg and Bridgeport; Wheeling; Beckley; Bluefield; Princeton; Martinsburg; Staunton; Ashland; Frederick; Hagerstown; Cumberland; Frostburg; Steubenville; Ironton
 TOWNS += ((-82.67, 35.42, -82.46, 35.66), (-82.5, 35.29, -82.41, 35.36), (-81.71, 36.19, -81.63, 36.23), (-81.58, 35.86, -81.48, 35.97), (-84.16, 35.85, -83.77, 36.07), (-84.23, 35.84, -84.13, 35.91), (-84.02, 35.76, -83.94, 35.87), (-84.08, 35.7, -83.9, 35.78), (-84.35, 35.97, -84.17, 36.06), (-83.61, 35.77, -83.53, 35.83), (-82.3, 36.3, -82.17, 36.38))   # beside the Smokies: Asheville; Hendersonville; Boone; Lenoir; Knoxville; Farragut; Alcoa; Maryville; Oak Ridge; Pigeon Forge; Elizabethton
+TOWNS += ((-80.56, 35.61, -80.44, 35.71), (-79.86, 35.66, -79.77, 35.79), (-80.76, 35.33, -80.52, 35.55), (-78.52, 38.01, -78.45, 38.07), (-78.92, 38.39, -78.82, 38.49), (-79.11, 38.12, -79.01, 38.2), (-78.95, 38.03, -78.86, 38.1), (-78.2, 39.13, -78.14, 39.2), (-79.27, 37.33, -79.08, 37.47), (-77.53, 38.71, -77.42, 38.79), (-77.6, 39.06, -77.51, 39.14))   # beside Uwharrie and Shenandoah: Salisbury; Asheboro; Kannapolis; Charlottesville; Harrisonburg; Staunton; Waynesboro; Winchester; Lynchburg; Manassas; Leesburg
 
 
 def in_metro(p):

@@ -227,6 +227,9 @@ S("kentucky-state", "KY", "Kentucky Division of Geographic Information: parks, f
 S("tennessee-state", "TN", "Tennessee Wildlife Resources Agency and Division of Forestry: boat ramps, state forests", item("b3ab0451494c4d2aaea1c656eed8d2a0"), "Boat ramps, paddling access and state forests in Tennessee.",
   "“A public resource of general information”; the forests are for public information too. No warranty, not a legal survey.", item("cbae4ca785114a1d99d99c46f0f7df91"), "Tennessee Wildlife Resources Agency (TWRA); Tennessee Department of Agriculture, Division of Forestry", "December 27, 2026",
   ("services3.arcgis.com/PWXNAH2YKmZY7lBq", "services.arcgis.com/lvPBAGXeSupVUvx2"), THINNED, needs="tools/tennessee.py")
+S("smokies-trails", "TN", "National Park Service: Great Smoky Mountains National Park trails", "https://irma.nps.gov/DataStore/Reference/Profile/2202813", "The park's own trail lines, who may use them, and its list of closed trails on the day it was copied.",
+  "Public domain. Not a legal document, no liability.", "https://irma.nps.gov/DataStore/Reference/Profile/2202813", "National Park Service, Great Smoky Mountains National Park", "December 27, 2026",
+  ("services1.arcgis.com/fBc8EJBxQRMcHlei",), THINNED, needs="tools/tennessee.py")
 S("tennessee-trails", "TN", "Tennessee Wildlife Resources Agency: North Cumberland off-highway trails", "https://www.tn.gov/twra/gis-maps/north-cumberland-ohv-riding-area.html", "Riding trails of Royal Blue, Sundquist and New River. A riding permit is needed.",
   "No terms stated on the data. The state lets what it posts on tn.gov be copied when it is not misleading, suggests no endorsement, and names the agency.", "https://www.tn.gov/web-policies/linking-policy.html", "Tennessee Wildlife Resources Agency, tn.gov/twra", "December 27, 2026 (trails of November 14, 2024)",
   ("www.tn.gov", "tn.gov"), "Permit and vehicle words added. " + THINNED, "not stated", "tools/tennessee.py")

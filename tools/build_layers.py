@@ -57,7 +57,7 @@ KEEP = {
 SRC_CODE = {"Forest Service": "F", "BLM": "B", "USGS": "U", "OpenStreetMap": "O", "by hand": "H", "Forest Service topo map": "T",
             "Washington DNR": "WA", "Washington State": "WA", "Utah UGRC": "UT", "Colorado Parks and Wildlife": "CO",
             "Arizona State Parks": "AZ", "New Mexico State Parks": "NM", "South Dakota Game, Fish and Parks": "SD",
-            "West Virginia": "WV", "Virginia": "VA", "Kentucky": "KY", "Tennessee": "TN", "Pennsylvania Game Commission": "PA", "North Carolina State Parks": "NC",
+            "National Park Service": "NP", "West Virginia": "WV", "Virginia": "VA", "Kentucky": "KY", "Tennessee": "TN", "Pennsylvania Game Commission": "PA", "North Carolina State Parks": "NC",
             "New Hampshire": "NH", "Vermont E911": "VT", "Oregon Department of Forestry": "OR", "El Dorado County": "ED",
             "Utah UGRC / BLM": "UB", "OpenStreetMap / BLM Utah OHV area": "O"}
 
@@ -194,17 +194,26 @@ def joined(feats):
 
 
 def in_a_city():
-    """Is a property inside a city, by the Census Bureau (fetch_cities.py)? The owner, 27 Dec 2026: property lines only in the country."""
+    """Leaves out what of a property lies inside a city, by the Census Bureau (fetch_cities.py)? The owner, 27 Dec 2026: property lines only in the country."""
     boxes = []
     for f in roads.load("cities") if areas.AREA != "granite" else ():
         rings_of = f["geometry"]["coordinates"]
         xs, ys = zip(*[q[:2] for r in rings_of for q in r])
         boxes.append((min(xs), min(ys), max(xs), max(ys), rings_of))
 
-    def test(g):
-        x, y = fetch_lots.middle(max(g["coordinates"], key=len))
-        return any(b[0] <= x <= b[2] and b[1] <= y <= b[3] and sum(fetch_lots.inside((x, y), r) for r in b[4]) % 2 for b in boxes)
-    return test
+    if not boxes and set(areas.STATES) & {"VT", "VA", "KY", "MD", "OH", "PA", "NC"} and not os.path.exists(os.path.join(SRC, "cities.geojson")):
+        raise SystemExit("no cities.geojson here: run fetch_cities.py first, or the property lines of the cities would be shown")
+
+    def test(r):
+        x, y = fetch_lots.middle(r)
+        return any(b[0] <= x <= b[2] and b[1] <= y <= b[3] and sum(fetch_lots.inside((x, y), c) for c in b[4]) % 2 for b in boxes)
+
+    def country(g):                      # one record can hold pieces far apart: only those in the country stay
+        if not boxes or g["type"] != "Polygon":
+            return g
+        c = [r for r in g["coordinates"] if not test(r)]
+        return {"type": "Polygon", "coordinates": c} if c else None
+    return country
 
 
 def nearby(g, name):
@@ -495,8 +504,11 @@ def main():
             src["features"] = riding.named_mvum(src["features"])
         feats, urban = [], name == "tax_lots" and in_a_city()
         for ft in src["features"]:
-            if not ft.get("geometry") or name == "tax_lots" and urban(ft["geometry"]):
+            if not ft.get("geometry"):
                 continue
+            if urban and not (left := urban(ft["geometry"])):
+                continue
+            ft = {**ft, "geometry": left} if urban else ft
             whole = (ft.get("properties") or {}).get("whole")      # lines that may not be changed: Oregon's hunting units (fetch_extra.py)
             g = nearby(ft["geometry"], name)
             county = str((ft.get("properties") or {}).get("county"))

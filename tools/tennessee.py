@@ -9,6 +9,10 @@ Its land() needs the shapely library: run make_area.py with a Python that has it
   Terms: none stated on the service. The state's linking policy (tn.gov/web-policies/linking-policy.html, read in a search result on 27 Dec 2026, as
   tn.gov refuses programs): what is posted on tn.gov "may be copied so long as it is presented in a non-misleading way", without implying the
   state's endorsement, naming the agency and its web address. Agreed on 27 Dec 2026.
+- Trails of Great Smoky Mountains National Park, both states: National Park Service, GRSM_TRAILS (550 pieces, GPS lines, closures edited 21 Dec 2026).
+  https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/GRSM_TRAILS/FeatureServer/0
+  Terms: public domain (irma.nps.gov/DataStore/Reference/Profile/2202813); no liability, not a legal document. Its closures are as of the day it is
+  fetched: fetch again now and then.
 - State forests: Division of Forestry, Tennessee State Forest Boundaries (16), edited Nov 2026.
   https://services.arcgis.com/lvPBAGXeSupVUvx2/arcgis/rest/services/Tennessee_State_Forest_Boundaries/FeatureServer/0
   Terms: for "planning, management, analysis, and public information purposes", "as is", not a legal survey.
@@ -37,6 +41,7 @@ Left out on purpose:
 - The Statewide Recreation Areas layer: a compilation, with playing fields.
 - Snowmobile trails: no official state list was found, so there is no snow() here.
 """
+import datetime
 import re
 
 import areas
@@ -44,6 +49,7 @@ import blm_public
 import montana
 
 TWRA = "https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/"
+SMOKIES = "https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/GRSM_TRAILS/FeatureServer/0"
 RAMPS, PADDLING, NORTH_CUMBERLAND = (TWRA + n + "/FeatureServer/0" for n in ("Boat_Launch_Sites", "Paddling_Access_Sites", "NorthCumberland_Trails"))
 FORESTS = "https://services.arcgis.com/lvPBAGXeSupVUvx2/arcgis/rest/services/Tennessee_State_Forest_Boundaries/FeatureServer/0"
 PADUS = "https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Fee_Managers_PADUS/FeatureServer/0"
@@ -141,6 +147,27 @@ def land(out, seen):
 
 
 # ---- Trails
+def first_trails(add, done):
+    """The park's own trail lines, before USGS: names, who may use them, and what the park has closed."""
+    counted(SMOKIES, 450)
+    today = datetime.date.today()
+    n = 0
+    for f in montana.everything(SMOKIES, "TRAILNAME,TRLUSE,ACCESS,NOTES", "TRAILSTATUS='Existing'", 100, geometryPrecision=6):
+        a, paths = f["attributes"], (f.get("geometry") or {}).get("paths") or []
+        use, shut, said = words(a["TRLUSE"]), words(a["ACCESS"]), words(a["NOTES"])
+        note = {"Hiker/Horse": "Park list: for hikers and horses", "Hiker": "Park list: for hikers, no horses"}.get(use, "")
+        if shut in ("Closed", "Caution") and "icy" not in said:      # ice is gone before this map is read
+            if "18 months" in said:        # the park's page of 16 Dec 2026 is newer than this line of its list
+                said = "Closed since January 2025 for rehabilitation work. The park expects to open it again sometime in 2027."
+            note = f"Park list, {today:%B} {today.day}, {today.year}: {'closed' if shut == 'Closed' else 'caution'}. {said}".strip()
+        for line in paths:
+            if len(line) > 1:
+                n += 1
+                add([line], words(a["TRAILNAME"]), "National Park Service", note=note)
+    done()
+    print("Great Smoky Mountains National Park's own lines here:", n)
+
+
 CODE = re.compile(r"path|gr|(r|s|sw|swg)\d+", re.I)           # "SW30" and "GR" are the agency's own marks, not names
 
 

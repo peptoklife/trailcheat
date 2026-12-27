@@ -197,8 +197,11 @@ def same_road(name, number):
     return any(b.endswith(n) or b.startswith(n) or b.rstrip("0") == n.rstrip("0") for n in a)
 
 
+PARK_CLOSED = re.compile(r"Park list, [^:]+: closed\b")          # tennessee.py: trails the Smokies had closed on the day of the copy
+
+
 class Records:
-    def __init__(self):
+    def __init__(self, park_closed=False):
         self.table, self.grid, self.number = [], {}, []
         ids = {}
 
@@ -214,6 +217,11 @@ class Records:
                     for k in {(int((ax + (bx - ax) * t / n) // 100), int((ay + (by - ay) * t / n) // 100)) for t in range(n + 1)}:
                         self.grid.setdefault(k, []).append(seg)
 
+        if park_closed:
+            for f in layer("trails"):
+                if PARK_CLOSED.match(f["properties"].get("note") or ""):
+                    add(["X", f["properties"].get("name") or ""], f["geometry"])
+            return
         for area in near_areas():
             for kind, name in (("R", "mvum_roads"), ("T", "mvum_trails")):
                 for f in layer(name, area):
@@ -404,7 +412,7 @@ def build():
             tags.setdefault("seasonal", "closed in winter, by its name")
             tags["winter"] = "closed"                     # judge() in js/plan-worker.js: December to March, but for a walker
         if re.search(r"\bclosed to (atv|utv)", called, re.I):
-            tags["noatv"] = "by its name"                 # an ATV or a UTV only: a car or a motorcycle may still go
+            tags["noatv"] = "both" if re.search(r"\batv", called, re.I) else "utv"      # by its name: a car or a motorcycle may still go
         if town and t["highway"] in ("footway", "steps", "service") and not t.get("name"):       # city paving: the base map has it
             continue
         row = rows.setdefault(json.dumps([t["highway"], tags]), len(rows))
@@ -430,7 +438,7 @@ def build():
     ends.update(n for n, c in used.items() if c > 1)
     ends |= border
 
-    land, wild, recs = Ground(), Ground(), Records()
+    land, wild, recs, park = Ground(), Ground(), Records(), Records(park_closed=True)
     for area in near_areas():
         for f in layer("land", area):
             k = f["properties"].get("kind")
@@ -448,6 +456,9 @@ def build():
             if run[i] not in ends and i < len(run) - 1:
                 continue
             pts = [place[n][:2] for n in run[at:i + 1]]
+            if park.table and park.match(pts, "")[1]:      # closed to everybody, walkers too
+                at = i
+                continue
             rec, sure = recs.match(pts, called[name])
             mids = [pts[len(pts) * k // 6] for k in range(1, 6)] if len(pts) > 5 else \
                 [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] for a, b in zip(pts, pts[1:])]
