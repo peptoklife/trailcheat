@@ -451,3 +451,4 @@ from town (property lines less).
 - Log each work session. On the owner's own computers follow the global work-log rule. In a
   cloud session, append one entry to `AI-WORKLOG.md` in this repo, using the format at the top
   of that file. Remember that file is public.
+- Idaho Parks and Recreation trail data (the owner's decision, 26 Dec 2026): free for everybody, always. Never behind a payment, a paid plan or a login; credit and a link to trails.idaho.gov stay on the map and on the pages that use it.
