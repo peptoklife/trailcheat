@@ -115,16 +115,33 @@ def ski_maps():
             with open(os.path.join(folder, "data", kind + ".geojson")) as f:
                 got = [x["properties"].get("name") for x in json.load(f)["features"]]
             many[kind] = len({n for n in got if n}) if kind == "runs" else len(got)
-        out.append({"id": m[1], "name": m[2][1:-1].replace("\\'", "'"), "states": states, "at": spots[0], **many})
+        shut = re.search(r"closed: '([^']+)'", m[4])
+        out.append({"id": m[1], "name": m[2][1:-1].replace("\\'", "'"), "closed": shut and shut[1], "states": states, "home": m[3], "at": spots[0], **many})
     if len(out) != len(re.findall(r"\bid: '", text)):
         raise SystemExit("a ski map in js/map.js could not be read: look at ski_maps()")
     return sorted(out, key=lambda s: s["name"])
 
 
+def front_page(maps):
+    """The front page is written by hand, all but its list of ski maps."""
+    with open(os.path.join(ROOT, "index.html"), encoding="utf-8") as f:
+        text = f.read()
+    def group(name, rows):
+        return f'  <h4>{name}</h4>\n  <p class="start">\n' + "".join(f'    <a class="btn" href="ski/{m["id"]}/">{esc(m["name"])}{" (private: members and guests only)" if m["closed"] else ""}</a>\n' for m in rows) + "  </p>\n"
+    rows = "".join(group(s["name"], [m for m in maps if m["home"] == c]) for c, s in sorted(STATES.items(), key=lambda x: x[1]["name"]) if any(m["home"] == c for m in maps))
+    lost = [m["id"] for m in maps if m["home"] not in STATES]
+    if lost:
+        raise SystemExit("ski maps in a state without a page: " + ", ".join(lost))
+    new, n = re.subn(r'(<h3 id="ski">.*?<div class="ski-directory">\n).*?(  </div>\n)', lambda m: m[1] + rows + m[2], text, count=1, flags=re.S)
+    if n != 1:
+        raise SystemExit("the list of ski maps in index.html was not found")
+    return new
+
+
 def ski_part(maps):
     if not maps:
         return ""
-    rows = "\n".join(f'    <a href="/ski/{s["id"]}">{esc(s["name"])} <span>{some(s["runs"], "named run")}, {some(s["lifts"], "lift")}</span></a>' for s in maps)
+    rows = "\n".join(f'    <a href="/ski/{s["id"]}">{esc(s["name"])} <span>{s["closed"] + " " if s["closed"] else ""}{some(s["runs"], "named run")}, {some(s["lifts"], "lift")}</span></a>' for s in maps)
     return f"""
   <h2>3D ski maps</h2>
   <p>Runs, lifts, food and restrooms on a mountain you can turn. Unofficial, not made or checked by the resort: follow ski patrol, ropes and signs.</p>
@@ -765,6 +782,7 @@ def main():
     path, text = places_page(done, len(maps))
     out[path] = text
     assert sorted(out) == sorted(paths())
+    out[""] = front_page(maps)
     wrong = 0
     for path, text in out.items():
         file = os.path.join(ROOT, path, "index.html")
