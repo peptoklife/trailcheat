@@ -210,7 +210,7 @@
         if (/^Idaho Parks/.test(p.by || '')) { /* said above, in its own words */ }
         var fitsNote = B.useFits(p);
         if (/^Idaho Parks/.test(p.by || '')) { /* said above, in its own words */ }
-        else if (p.motor && p.use) say.push('Motorcycles: ' + (/not for motor vehicles/i.test(p.note || '') ? 'not listed' : /ATVs only/i.test(p.note || '') ? 'not said, ask' : 'listed') + '. ATVs: ' + (fitsNote === 'ATV trail' || fitsNote === 'UTV trail' ? 'listed' : 'not listed') + '. UTVs: ' + (fitsNote === 'UTV trail' ? 'listed' : fitsNote === 'ATV trail' ? 'not listed, ask about width' : 'not listed') + '.');
+        else if (p.motor && p.use) say.push('Motorcycles: ' + (/not for motor vehicles/i.test(p.note || '') ? 'not listed' : /street-legal vehicles only/i.test(p.note || '') ? 'listed if street legal' : /ATVs only/i.test(p.note || '') ? 'not said, ask' : 'listed') + '. ATVs: ' + (fitsNote === 'ATV trail' || fitsNote === 'UTV trail' ? 'listed' : 'not listed') + '. UTVs: ' + (fitsNote === 'UTV trail' ? 'listed' : fitsNote === 'ATV trail' ? 'not listed, ask about width' : 'not listed') + '.');
         else if (p.motor) say.push('The record does not say which vehicles.');
         limit(p.note);
         if (p.motor) say.push('Ask the ' + (p.by ? 'land manager' : 'BLM office') + ' for current rules, seasons and vehicle width.');

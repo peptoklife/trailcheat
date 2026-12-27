@@ -49,7 +49,7 @@
   // The trail kind that holds once the note is read too: the note is the stricter of the two. For the popup and js/files.js.
   B.useFits = function (p) {
     var note = p.note || '', wide = (note.match(/only vehicles \d+ inches wide or less/gi) || []).map(function (w) { return +/\d+/.exec(w)[0]; });
-    if (/motorcycles only|not for motor vehicles/i.test(note) || (wide.length && Math.min.apply(null, wide) < 50)) return '';
+    if (/motorcycles only|not for motor vehicles|street-legal vehicles only/i.test(note) || (wide.length && Math.min.apply(null, wide) < 50)) return '';
     return (p.use === 'UTV trail' || p.use === 'All vehicles') && (wide.length || /\bATVs only/i.test(note)) ? 'ATV trail' : p.use;
   };
   function limitsSeen() {                    // every BLM limit on the roads and motor trails now loaded

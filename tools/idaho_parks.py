@@ -218,10 +218,19 @@ def slice_():
 CLOSE, TURN, STEP, SURE, SOME = 22, 30, 15, 0.8, 0.15          # metres, degrees, metres, shares of a line
 
 
+WRONG = {"Boise River Greenbelt"}      # drawn through buildings in this list; the map has OpenStreetMap's line of it (photo, 27 Dec 2026)
+
+
 def same_number(a, b):
     """A forest road has a long and a short number: 50084 and 084 are one road, 268M and 268 are not."""
     a, b = (re.sub(r"[^0-9A-Z]", "", str(x or "").upper()).lstrip("0") for x in (a, b))
     return bool(a and b) and (a == b or min(len(a), len(b)) >= 1 and (a.endswith(b.zfill(3)) or b.endswith(a.zfill(3))))
+
+
+def same_name(a, b):
+    """"Bear Creek Trail", "Bear Cr" and "Bear Creek 93.0" (its number) are one trail; "Bear Lake" is another."""
+    a, b = ({"creek" if w in ("cr", "ck", "crk") else w for w in re.findall(r"[a-z0-9]+", re.sub(r"\(fdr\)|\W+#?\d+(\.\d+)?\W*$", " ", str(x or "").lower()))} - {"trail", "tr", "the", "of", "and"} for x in (a, b))
+    return bool(a - {"creek"} and b - {"creek"}) and a ^ b <= {"creek"}
 
 
 class Join:
@@ -255,8 +264,9 @@ class Join:
 
     def nearest(self, grid, x, y, h, close=CLOSE, turn=TURN, skip=None):
         best, who = close, None              # self.off: how far away it was
-        for i in (-1, 0, 1):
-            for j in (-1, 0, 1):
+        reach = range(-math.ceil(close / 80), math.ceil(close / 80) + 1)
+        for i in reach:
+            for j in reach:
                 for ax, ay, bx, by, r in grid.get((int(x // 80) + i, int(y // 80) + j), ()):
                     vx, vy = bx - ax, by - ay
                     u = max(0, min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy or 1)))
@@ -483,6 +493,7 @@ class Join:
             self.tally("roads: now with dates")
         if note:
             p["note"] = note
+            p.pop("open", None)                      # with a limit it is not "open to all" any more
         elif v["use"]:
             self.tally("roads: now with a class")
 
@@ -491,16 +502,17 @@ class Join:
         """Pieces of 150 m and more with nothing of ours within 25 m. drawn: every line the map has. trails: True for trails, False for roads."""
         if not self.rows:
             return []
-        grid, out, miles = {}, [], 0
-        for f in drawn:
+        grid, out, miles, names = {}, [], 0, []
+        for i, f in enumerate(drawn):
+            names.append((f.get("properties") or {}).get("name"))
             for c in parts(f.get("geometry")):
-                self.lay(grid, c, 0)
+                self.lay(grid, c, i)
         w, s, e, n = self.box
         for f in self.rows:
             p = f["properties"]
             k, use = p["kind"], CLASS[p["kind"]][1]
             trail = use in (None, SINGLE, NARROW, WIDE) or k == 90
-            if trail != trails or k in (3, 4) or p.get("who") in ("Private", "Local", "Unknown", "DOD", None) or (k in (15, 16) and p["who"] != "County"):
+            if trail != trails or p.get("name") in WRONG or k in (3, 4) or p.get("who") in ("Private", "Local", "Unknown", "DOD", None) or (k in (15, 16) and p["who"] != "County"):
                 continue
             if re.search(r"private (land|ground|propert)|not validated|authorized[- ]use[- ]only", p.get("said", ""), re.I):
                 continue                             # nobody knows if the public may cross there: not a line to draw for the first time
@@ -522,6 +534,12 @@ class Join:
                     if beside > long / 2:
                         self.tally("left out: beside a line of ours, likely the same one")
                         continue
+                    # Foot trails in this list lie up to 120 m off (seen on photos, 27 Dec 2026): the same name beside it is the same trail.
+                    if use is None and p.get("name"):
+                        other = lambda i: not same_name(p["name"], names[i])
+                        if sum(m for x, y, h, m in self.walk(r) if self.nearest(grid, x, y, h, 120, 60, other) is not None) > long / 2:
+                            self.tally("left out: a trail of ours with this name lies beside it")
+                            continue
                     v = self.verdict([p])
                     name = p.get("name", "")
                     q = {"name": name, "source": WHO, "new": True}
