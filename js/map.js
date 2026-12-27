@@ -1850,7 +1850,7 @@
 
   // The lists of this opening of Search. 0: none asked for yet, 1: the towns are on their way, 2: a short wait for the typing to
   // stop, 3: the rest is on its way, 4: all here (or did not come). eager: the rest is very slow, so show what is here meanwhile.
-  var step = 0, hold = 0, eager = false, farOut = false;
+  var step = 0, restTimer = 0, eager = false, farOut = false;
   function busy() { return waiting > 0 || step > 0 && step < 4; }
   function wantNames(exact) {
     if (!AREAS || find.hidden) return;
@@ -1858,7 +1858,7 @@
       if (landmarks && !waiting && nearest().every(function (a) { return Array.isArray(lists[a.id]); })) { step = 4; return; }
       step = towns || landmarks ? 2 : 1;
       if (step === 1) {
-        hold = setTimeout(theRest, 4000);    // the towns are slow: do not wait for them
+        restTimer = setTimeout(theRest, 4000);    // the towns are slow: do not wait for them
         fresh('layers/towns.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).catch(function () { return null; }).then(function (d) {
           towns = d;
           if (step === 1) step = 2;
@@ -1867,8 +1867,8 @@
       }
     }
     if (step !== 2) return;
-    clearTimeout(hold);
-    hold = setTimeout(theRest, !towns ? 0 : exact ? 3000 : 500);       // a town found by its whole name is mostly all that was wanted
+    clearTimeout(restTimer);
+    restTimer = setTimeout(theRest, !towns ? 0 : exact ? 3000 : 500);       // a town found by its whole name is mostly all that was wanted
   }
   function theRest() {
     if (find.hidden || step > 2) return;
@@ -2122,7 +2122,7 @@
     var text = findBox.value.trim();
     if (!text) {
       if (late === true) return;
-      clearTimeout(hold);
+      clearTimeout(restTimer);
       if (step < 3) step = 0;
       drawn = { text: '', rows: [] };
       findList.textContent = '';
@@ -2189,7 +2189,7 @@
     find.hidden = !on;
     $('area-open').setAttribute('aria-expanded', String(on));
     findOpen.setAttribute('aria-expanded', String(on));
-    clearTimeout(hold);
+    clearTimeout(restTimer);
     step = 0;                                 // each opening asks again for what did not come, and for the areas now nearest
     if (!on) return;
     if (!AREAS && ready) loadAreas();
