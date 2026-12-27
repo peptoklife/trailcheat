@@ -101,7 +101,7 @@ async function site(event, url, stored) {
       // An area that was not saved: no roads there rather than an error. The page says the spot is not saved.
       if (e.name !== 'AbortError' && /\/layers\/[a-z]+\/[a-z_]+\.json$/.test(url.pathname)) {
         await check();
-        if (offline()) return new Response('{"type":"FeatureCollection","features":[]}', { headers: { 'Content-Type': 'application/json' } });
+        if (offline()) return new Response('{"type":"FeatureCollection","features":[]}', { headers: { 'Content-Type': 'application/json', 'X-No-Signal': '1' } });
       }
       return Response.error();
     }

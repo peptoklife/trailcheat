@@ -11,7 +11,7 @@ import areas
 import build_sizes
 
 KINDS = {"Town or place", "Wilderness", "Lake", "Reservoir", "Summit", "Gap", "Range", "Falls", "Campground, trailhead or site",
-         "Arch", "Pillar", "Glacier", "Island", "Beach",
+         "Arch", "Pillar", "Glacier", "Island", "Beach", "Park",
          "4x4 road or trail (jeep, UTV)", "Motorcycle trail", "ATV trail", "Bicycle trail", "Bicycle and motorcycle trail"}      # well-known trails, data/trail_names.json
 
 
@@ -45,7 +45,7 @@ def main():
                     towns[a].append([name, kind, *at])      # not rounded: the same spot as in the area's own list
                 if kind not in KINDS:
                     continue
-                if kind not in ("Wilderness", "Lake", "Reservoir") and len(at) == 4:
+                if kind not in ("Wilderness", "Lake", "Reservoir", "Park") and len(at) == 4:
                     at = [(at[0] + at[2]) / 2, (at[1] + at[3]) / 2]
                 row = [name, kind] + [round(v, 4) for v in at]
                 if tuple(row) not in seen:              # on a border both areas have it

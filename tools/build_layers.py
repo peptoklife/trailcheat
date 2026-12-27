@@ -447,13 +447,15 @@ def main():
             whole = (ft.get("properties") or {}).get("whole")      # lines that may not be changed: Oregon's hunting units (fetch_extra.py)
             g = nearby(ft["geometry"], name)
             county = str((ft.get("properties") or {}).get("county"))
-            g = geom(g, name == "tax_lots" and ("big" if county.startswith(("washington", "utah", "colorado", "vermont", "virginia", "kentucky", "maryland", "ohio", "pennsylvania", "navajo")) else True), ft.get("moved")) if g and not whole else g
+            g = geom(g, name == "tax_lots" and ("big" if county.startswith(("washington", "utah", "colorado", "vermont", "virginia", "kentucky", "maryland", "ohio", "pennsylvania", "navajo", "nevada d", "nevada h", "nevada l", "nevada p")) else True), ft.get("moved")) if g and not whole else g
             g = sound(in_parts(g) if name == "tax_lots" else g) if g and not whole else g
             if not g:
                 continue
             p = ft.get("properties") or {}
             if name.startswith("mvum"):          # a blank for a date means not listed
                 p = {k: v.strip() if isinstance(v, str) else v for k, v in p.items()}
+            if name in ("roads_added", "trails", "mvum_roads", "mvum_trails") and p.get("name"):
+                p = {**p, "name": roads.public(p["name"])}
             if name in ("roads_added", "trails"):
                 p = {**p, "src": drawn_by(name, p)}
             props = {k: plain(p[k]) for k in keep if p.get(k) not in (None, "")}
@@ -495,6 +497,7 @@ def main():
             index.append({"id": a, "name": d["name"], "box": list(d["box"]),
                           "states": list(d.get("shown_as") or d.get("states", ("OR",))),      # the state it is mostly in comes first
                           **({"beside": d["beside"]} if d.get("beside") else {}),
+                          **({"open": list(d["open"])} if d.get("open") else {}),      # what "go there" shows, where the middle of the square is sea or a border
                           **(copied() if a == areas.AREA else {k: before[a][k] for k in ("got", "osm") if k in before.get(a, {})}),
                           "files": sorted(n[:-5] for n in os.listdir(folder) if n.endswith(".json"))})
         elif a in before:
@@ -630,10 +633,25 @@ def places():
                 continue                      # a wilderness comes whole: a part of it far away belongs to another area's list
             n = n.title().replace("Atv", "ATV").replace("Ohv", "OHV") if n.isupper() else n
             rows.append([n, kind] + [round(v, 5) for v in box])
+    parks = {}                                # a park by its own name: "Hollister Hills", "Oceano Dunes"
+    for f in layer("land"):
+        p = f["properties"]
+        name = p.get("name") or ""
+        if name.endswith(", an open riding area") or name == "Johnson Valley Shared Use Area":      # "Johnson Valley OHV" is what people type
+            name = name.replace(", an open riding area", " OHV riding area")
+        elif p.get("kind") not in ("State park", "National Park Service land"):
+            name = ""
+        if name:
+            xs, ys = zip(*[(q[0], q[1]) for q in flat(f["geometry"])])
+            b = parks.setdefault(name, [min(xs), min(ys), max(xs), max(ys)])
+            parks[name] = [min(b[0], *xs), min(b[1], *ys), max(b[2], *xs), max(b[3], *ys)]
+    rows += [[n, "Park"] + [round(v, 5) for v in b] for n, b in parks.items()]
     extra = trail_names.rows(rows)
     best = {trail_names.plain(n) for r in extra for n in (r[0], r[0].split(" (")[0])}           # a well-known trail once, not again as "Road or street"
     rows = [r for r in rows if r[1] not in ("Road or street", "Hiking trail", "Motor trail") or trail_names.plain(r[0]) not in best]
     rows += [[n, kind] + [round(v, 5) for v in box] for n, kind, box in extra]
+    rows = [r for r in rows if not (r[1] in ("Road or street", "Road or trail", "Hiking trail", "Motor trail", "Motor route") and
+                                    roads.hidden(r[0]))]      # what the map leaves out, Search does too
     with open(os.path.join(areas.DATA, "places.geojson")) as f:
         for ft in json.load(f)["features"]:
             p, all_c, b = ft["properties"], flat(ft["geometry"]), areas.BOX
