@@ -666,6 +666,8 @@
   map.on('movestart', function (event) {
     if (event.originalEvent || event.geolocateSource) moved = true;
   });
+  // A search, a button or a list also moves the map, without such an event: whoever has touched the page decides where it stays.
+  ['pointerdown', 'keydown'].forEach(function (n) { document.addEventListener(n, function () { moved = true; }, { capture: true, once: true, passive: true }); });
   readList().then(async function () {
     if (!list.length) return;               // most visitors: nothing saved, nothing more to do
     watch();
