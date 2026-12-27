@@ -178,7 +178,7 @@ STATES = {
            "hunt": "Kentucky Department of Fish and Wildlife Resources",
            "credits": ["USGS Protected Areas Database (PAD-US) 4.1, changed", "Kentucky Division of Geographic Information, Kentucky Department of Fish and Wildlife Resources, Kentucky State Parks, Kentucky Division of Forestry and Office of Kentucky Nature Preserves, changed"]},
     "NC": {"name": "North Carolina", "slug": "north-carolina", "go": "maggievalley", "at": "the Great Smoky Mountains",
-           "intro": "The mountains in the west: the Great Smoky Mountains, the Nantahala and Pisgah national forests around Robbinsville, Waynesville, Brevard and Asheville, Mount Mitchell, Linville Gorge, Brown Mountain and Boone.",
+           "intro": "The mountains in the west: the Great Smoky Mountains, the Nantahala and Pisgah national forests around Robbinsville, Waynesville, Brevard and Asheville, Mount Mitchell, Linville Gorge, Brown Mountain and Boone. Farther east, the Uwharrie National Forest.",
            "motor": "The motor routes are the national forests’. Only a few places are open to off-highway machines, Brown Mountain among them, each with its own season, and riders need a pass.",
            "gaps": ["Hurricane Helene (September 2024) washed out many roads and trails here, and some are still closed. A route on the map is no proof that it is open.",
                     "Most state parks are not shaded, and the trails and roads of the state’s game lands are missing.",

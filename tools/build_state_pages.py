@@ -288,6 +288,7 @@ LISTS = {"AZ": "the national forests in Arizona", "NM": "the national forests in
             "ID": "the national forests of southern Idaho, and Idaho Parks and Recreation’s list for the state"}
 # What js/county-closures.js holds. Not a list of the Forest Service's, so a sentence of its own.
 PASSES = {"CO": "The map has the winter closures of a few passes in the San Juan Mountains near Silverton and Telluride, and no other list of closures for Colorado."}
+SOME = {"TN", "NC", "VA"}       # the pages or the map name a few closures read by hand (Great Smoky Mountains, Old Rag): "not shown" would be wrong
 CLOSURES = {k: v for k, v in LISTS.items() if k in {s for r in forest_orders.SHOW for s in forest_orders.STATES[r]}}
 
 
@@ -295,7 +296,7 @@ def closures(states):
     has = [CLOSURES[s] for s in states if s in CLOSURES]
     also = "".join(" " + PASSES[s] for s in states if s in PASSES)
     if not has:
-        return "<strong>Most closures, and road conditions, are not shown.</strong>" + also if also else "<strong>Closures and road conditions are not shown.</strong>"
+        return "<strong>Most closures, and road conditions, are not shown.</strong>" + also if also or SOME & set(states) else "<strong>Closures and road conditions are not shown.</strong>"
     return f"<strong>Most closures, and road conditions, are not shown.</strong> The map has the Forest Service’s list of closure orders for {'; '.join(has)}. These lists do not hold every closure." + also
 
 
@@ -484,7 +485,7 @@ def place_page(p, index, facts, maps, towns):
     if lines:
         motor = f"""
   <h2>Longer motor trails here</h2>
-  <p>Class and dates as the agency lists them.{' ' + p['alert'] if 'alert' in p else ''} Tap the line on the map for the dates of your own vehicle: they can differ.</p>
+  <p>{"Tap a line on the map for what its record says." if 'alert' in p and not merge(facts, areas, "track") else "Class and dates as the agency lists them. Tap the line on the map for the dates of your own vehicle: they can differ."}{' ' + p['alert'] if 'alert' in p else ''}</p>
   <ul class="lines">
 {chr(10).join('    <li>' + x + '</li>' for _, x in lines)}
   </ul>"""
