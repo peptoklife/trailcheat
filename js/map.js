@@ -4,6 +4,9 @@
 (function () {
   'use strict';
 
+  // The async starter may arrive after this script on a cached page.
+  if (!window.mapStart) window.mapStart = {};
+
   // Inside the front page's window: links open in the whole tab, and the page shows the site name itself.
   var EMBED = window.self !== window.top && /[?&]embed=1/.test(window.location.search);
   if (EMBED) {
@@ -658,8 +661,9 @@
     areasAsked = true;
     areasLost = false;
     roadStatus();
-    var start = window.mapStart, areas = start && start.areas;
-    if (start) start.areas = null;
+    var start = window.mapStart, areas = start.areas;
+    start.claimed = true;
+    start.areas = null;
     Promise.resolve(areas).then(function (list) {
       return list || fresh('layers/areas.json').then(function (r) { if (!r.ok) throw 0; return r.json(); });
     })
@@ -2280,11 +2284,11 @@
   // ---- Search: names already on the map, and GPS coordinates -------------------
   // Everything is looked up on the visitor's device. Nothing typed is sent anywhere, and it never picks which file is asked for:
   // the same lists come in the same order for everyone, a little later while a town's whole name stands in the box.
-  // Three kinds: layers/towns.json, small, with every town; layers/names.json, with the lakes, summits and other landmarks of
+  // Search opens with towns and famous destinations. layers/names.json has the lakes, summits and other landmarks of
   // every area too; and layers/<area>/places.json with every name, only for the areas nearest the middle of the map ("Look
   // farther out" fetches the next ones). Browsing the list of places and pasted coordinates need none of them.
   var find = $('find'), findBox = $('find-box'), findList = $('find-list'), findNote = $('find-note'), findOpen = $('find-open');
-  var pin = null, towns = null, landmarks = null, tried = {}, lists = {}, waiting = 0, missed = '';
+  var pin = null, towns = null, highlights = null, landmarks = null, tried = {}, lists = {}, waiting = 0, missed = '';
   var NEAREST = 9, FARTHER = 12;
   var RANK = { 'Town or place': 0, 'Motor trail': 0, 'Road or trail': 1, '4x4 road or trail (jeep, UTV)': 0, 'Bicycle trail': 0, 'Motorcycle trail': 0, 'ATV trail': 0, 'Hiking trail': 2, 'Route of several trails': 2, 'Wilderness': 1, 'Park': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
   var HELP = 'Search by name, road number or GPS.';
@@ -2317,6 +2321,23 @@
   // stop, 3: the rest is on its way, 4: all here (or did not come). eager: the rest is very slow, so show what is here meanwhile.
   var step = 0, restTimer = 0, eager = false, farOut = false;
   function busy() { return waiting > 0 || step > 0 && step < 4; }
+  var quickRequest;
+  function quickNames() {
+    if (quickRequest) return quickRequest;
+    function read(name) {
+      return fresh('layers/' + name + '.json').then(function (r) {
+        if (!r.ok) throw 0;
+        return r.json();
+      }).catch(function () { return {}; });
+    }
+    quickRequest = Promise.all([read('towns'), read('famous')]).then(function (data) {
+      towns = data[0];
+      highlights = data[1];
+      Object.keys(towns).forEach(function (id) { bareNames(towns[id]); });
+      Object.keys(highlights).forEach(function (id) { bareNames(highlights[id]); });
+    });
+    return quickRequest;
+  }
   function wantNames() {
     if (!AREAS || find.hidden) return;
     if (!step) {
@@ -2324,9 +2345,7 @@
       step = towns || landmarks ? 2 : 1;
       if (step === 1) {
         restTimer = setTimeout(theRest, 4000);    // the towns are slow: do not wait for them
-        fresh('layers/towns.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).catch(function () { return null; }).then(function (d) {
-          towns = d;
-          if (towns) Object.keys(towns).forEach(function (id) { bareNames(towns[id]); });
+        quickNames().then(function () {
           if (step === 1) step = 2;
           if (!find.hidden && findBox.value.trim()) search(true);
         });
@@ -2501,7 +2520,7 @@
     return index;
   }
   function byMatch(a, b) {
-    return a.s - b.s || a.p[0].length - b.p[0].length || b.route - a.route || a.d - b.d;
+    return a.s - b.s || a.p[0].length - b.p[0].length || b.route - a.route || b.town - a.town || a.d - b.d;
   }
   function matches(text, states) {
     var words = bare(text).split(' ').filter(Boolean), out = [], q = words.join(' '), run = q.replace(/ /g, ''), c = map.getCenter(), k = Math.cos(c.lat * Math.PI / 180);
@@ -2509,24 +2528,31 @@
     AREAS.forEach(function (a) {
       if (states && !(a.states || []).some(function (code) { return states.indexOf(code) >= 0; })) return;
       var rows = Array.isArray(lists[a.id]) ? lists[a.id] : (landmarks || {})[a.id] || (towns || {})[a.id] || [];
-      var index = bareNames(rows), names = index.names, joined = index.joined, types = index.kinds;
-      for (var i = 0; i < rows.length; i++) {
-        var name = names[i], ok = true;
-        for (var w = 0; w < words.length && ok; w++) ok = name.indexOf(words[w]) >= 0 || types[i].text.indexOf(words[w]) >= 0;
-        var close = !ok && run.length > 1 && joined[i].indexOf(run) === 0;       // written as one word, or as two
-        if (!ok && !close) continue;
-        var score = close ? (name.length - run.length < 3 ? 0 : 1) : name === q ? 0 : name.indexOf(q) === 0 ? 1 : name.indexOf(words[0]) === 0 || name.indexOf(' ' + words[0]) >= 0 ? 2 : 3;
-        var p = rows[i], rank = types[i].rank;
-        // Common trail names often omit the final word. Keep exact towns first for town lookups.
-        if (name === q + ' trail' && /trail/i.test(p[1])) score = 0;
-        if (name === q && / pass$/.test(q) && p[1] === 'Gap') rank = 0;
-        var value = score * 10 + rank;
-        if (out.length === 40 && (value > out[39].s || value === out[39].s && p[0].length > out[39].p[0].length)) continue;
-        keepBest(out, {
-          p: p, a: a, s: value,
-          route: types[i].route,
-          d: Math.hypot((p[2] - c.lng) * k, p[3] - c.lat)
-        }, 40, byMatch);
+      var featured = (highlights || {})[a.id];
+      if (featured && featured.length) matchRows(featured);
+      matchRows(rows);
+      function matchRows(rows) {
+        var index = bareNames(rows), names = index.names, joined = index.joined, types = index.kinds;
+        for (var i = 0; i < rows.length; i++) {
+          var name = names[i], ok = true;
+          for (var w = 0; w < words.length && ok; w++) ok = name.indexOf(words[w]) >= 0 || types[i].text.indexOf(words[w]) >= 0;
+          var close = !ok && run.length > 1 && joined[i].indexOf(run) === 0;       // written as one word, or as two
+          if (!ok && !close) continue;
+          var score = close ? (name.length - run.length < 3 ? 0 : 1) : name === q ? 0 : name.indexOf(q) === 0 ? 1 : name.indexOf(words[0]) === 0 || name.indexOf(' ' + words[0]) >= 0 ? 2 : 3;
+          var p = rows[i], rank = types[i].rank;
+          if (rows !== featured && featured && featured.some(function (r) { return r[0] === p[0] && r[1] === p[1]; })) continue;
+          // Common trail names often omit the final word. Keep exact towns first for town lookups.
+          if (name === q + ' trail' && /trail/i.test(p[1])) score = 0;
+          if (name === q && / pass$/.test(q) && p[1] === 'Gap') rank = 0;
+          var value = score * 10 + rank;
+          if (out.length === 40 && (value > out[39].s || value === out[39].s && p[0].length > out[39].p[0].length)) continue;
+          keepBest(out, {
+            p: p, a: a, s: value,
+            route: types[i].route,
+            town: p[1] === 'Town or place' && a.name.split(/,| and | \(/)[0].toLowerCase() === p[0].toLowerCase() ? 1 : 0,
+            d: Math.hypot((p[2] - c.lng) * k, p[3] - c.lat)
+          }, 40, byMatch);
+        }
       }
     });
     // Many creeks share a name: the one nearest the middle of the map comes first
@@ -2912,11 +2938,7 @@
     if (!late) findList.scrollTop = 0;
     drawn = { text: text, rows: rows };
     var known = AREAS ? AREAS.filter(function (a) { return Array.isArray(lists[a.id]); }).length : 0, rest = AREAS && known < AREAS.length;
-    // A town or another landmark can share a trail's name in a distant state.
-    var hasRoute = found.some(function (o) {
-      return o.s < 20 && /trail|route|road/i.test(o.p[1]);
-    });
-    if (!hasRoute && !loading && !c && !legacyNames && step === 4 && text.length > 2 && askedAll !== text) {
+    if (!n && !loading && !c && !legacyNames && step === 4 && text.length > 2 && askedAll !== text) {
       askedAll = text;                       // once for a text: with no signal it must not ask for ever
       loadNames(false, true);
       loading = busy();
@@ -2952,6 +2974,7 @@
     askedAll = '';
     lost.clear();
     if (!AREAS && ready) loadAreas();
+    quickNames();
     search();
     if (listFirst) {                          // the list, not a phone's keyboard over it
       var first = findList.querySelector('button');

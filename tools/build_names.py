@@ -1,6 +1,6 @@
 """Write layers/names.json: the landmarks of every area (towns, lakes, summits, campgrounds and so on), so Search knows them all
 over the map without loading every area's full list of names, and layers/towns.json: only the towns, small, which Search reads
-first. The site needs both, always made together. Run it after the areas are built.
+first. The small famous.json list pairs with towns.json. Run it after the areas are built.
 
     python3 tools/build_names.py
 """
@@ -59,7 +59,7 @@ def destinations():
 
 def long_trails(folder):
     """Measure actual lines, not their bounding boxes. Join named pieces within an area."""
-    lengths = Counter()
+    lengths, longest = Counter(), {}
     for source in ("trails", "mvum_trails", "snow_trails"):
         path = folder / (source + ".json")
         if not path.exists():
@@ -70,24 +70,26 @@ def long_trails(folder):
             props = feature["properties"]
             if not props.get("name"):
                 continue
-            distance = 0
             for line in lines(feature["geometry"]):
                 scale = math.cos(math.radians(line[0][1]))
-                distance += sum(math.hypot((a[0] - b[0]) * scale, a[1] - b[1])
+                distance = sum(math.hypot((a[0] - b[0]) * scale, a[1] - b[1])
                                 for a, b in zip(line, line[1:])) * 111195
-            for name in {props["name"], props.get("also"), props.get("part")} - {None}:
-                lengths[plain(name)] += distance
-    return {name for name, distance in lengths.items() if distance > 5 * 1609.344}
+                for name in {props["name"], props.get("also"), props.get("part")} - {None}:
+                    key = plain(name)
+                    lengths[key] += distance
+                    if distance > longest.get(key, (0,))[0]:
+                        longest[key] = (distance, line[len(line) // 2])
+    return {key: longest[key][1] for key, total in lengths.items() if total > 5 * 1609.344}
 
 
 def main():
     famous = destinations()
-    out, towns, seen, old = {}, {}, set(), {}
+    out, towns, highlights, seen, old = {}, {}, {}, set(), {}
     with open(os.path.join(areas.ROOT, "layers", "areas.json")) as f:
         listing_now = json.load(f)
     stored = {x["id"]: x["from"].split(".com/", 1)[-1] for x in listing_now if x.get("from")}
     known = {x["id"] for x in listing_now}
-    for name in ("names", "towns"):
+    for name in ("names", "towns", "famous"):
         path = os.path.join(areas.ROOT, "layers", name + ".json")
         if os.path.exists(path):
             with open(path) as f:
@@ -102,20 +104,26 @@ def main():
                     raise SystemExit(f"{a}: its places.json is not here and layers/names.json has nothing of it")
                 out[a] = [r for r in old["names"].get(a) or [] if tuple(r) not in seen]
                 towns[a] = old["towns"].get(a) or []
+                highlights[a] = old.get("famous", {}).get(a, [])
                 seen.update(map(tuple, out[a]))
             continue
         measured = long_trails(Path(path).parent)
-        rows, towns[a] = [], []
+        rows, towns[a], featured = [], [], {}
         with open(path) as f:
             for name, kind, *at in json.load(f):
                 if kind == "Town or place" and [name, kind, *at] not in towns[a]:
                     towns[a].append([name, kind, *at])      # not rounded: the same spot as in the area's own list
+                key = plain(name)
+                if (key in famous or kind in TRAILS and key in measured) and not PRIVATE.search(name) and not roads.home(name):
+                    point = measured.get(key) if kind in TRAILS else None
+                    if not point:
+                        point = at if len(at) == 2 else [(at[0] + at[2]) / 2, (at[1] + at[3]) / 2]
+                    # One point per trail, even when the places file has many fragments.
+                    priority = 2 if kind in TRAILS else 1 if kind in ROUTES else 0
+                    if key not in featured or priority > featured[key][0]:
+                        featured[key] = (priority, [name, kind, *[round(v, 4) for v in point]])
                 if kind not in KINDS:
-                    if kind not in ROUTES or PRIVATE.search(name) or roads.home(name):
-                        continue
-                    key = plain(name)
-                    if key not in famous and not (kind in TRAILS and key in measured):
-                        continue
+                    continue
                 if kind not in ("Wilderness", "Lake", "Reservoir", "Park") and len(at) == 4:
                     at = [(at[0] + at[2]) / 2, (at[1] + at[3]) / 2]
                 row = [name, kind] + [round(v, 4) for v in at]
@@ -123,6 +131,7 @@ def main():
                     seen.add(tuple(row))
                     rows.append(row)
         out[a] = rows
+        highlights[a] = [row for _, row in featured.values()]
     # the same landmarks once more, a file for each state (an area's first one), so that Search loads only what is near:
     # js/map.js finds the file by "namesIndex" in areas.json, and takes names.json when there is none or nothing near fits
     folder, listing = os.path.join(areas.ROOT, "layers", "names"), os.path.join(areas.ROOT, "layers", "areas.json")
@@ -143,7 +152,7 @@ def main():
     with open(listing + ".new", "w") as f:
         json.dump(listed, f, ensure_ascii=False, separators=(",", ":"))
     os.replace(listing + ".new", listing)
-    for name, d in (("names", out), ("towns", towns)):
+    for name, d in (("names", out), ("towns", towns), ("famous", highlights)):
         path = os.path.join(areas.ROOT, "layers", name + ".json")
         with open(path + ".new", "w") as f:
             json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
