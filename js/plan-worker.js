@@ -115,8 +115,12 @@ function weight(cls, t, kind) {
   if (kind === 'bicycle') return big ? 0.8 + big / 4 : cls === 'path' ? 1.3 : /steps|footway/.test(cls) ? 2 : t.surface === 'rough' ? 1.5 : 1;
   return big || (cls === 'track' || PATH.test(cls) ? 1 : t.surface === 'paved' ? 1.4 : 1.15);
 }
+var NODATES = 'the Forest Service lists a route here as open only part of the year, but the dates are not in the record: ask the ranger district';
+function noSeason(rec) {                           // even numbers and 17: the route types with a season
+  return /^(R|T)$/.test(rec[0]) && /^(2|4|6|8|10|12|17)(\/|$)/.test(String(rec[2])) && ![3, 4, 5].some(function (i) { return rec[i] && rec[i] !== '01/01-12/31'; });
+}
 function judge(row, rec, flag, kind, d) {          // null: leave it out. Else what a metre costs, how fast, and what to say about it
-  var cls = row[0], t = row[1], path = PATH.test(cls), motor = MOTOR[kind], ohv = motor && kind !== 'car', a = access(t, kind, d), say = 0, sure = !(flag & 16), listed = false, land = flag & 3;
+  var cls = row[0], t = row[1], path = PATH.test(cls), motor = MOTOR[kind], ohv = motor && kind !== 'car', a = access(t, kind, d), say = 0, sure = !(flag & 16), listed = false, asked = false, land = flag & 3;
   if (a.say < 0) return null;
   if (/^motorway/.test(cls) && kind !== 'car' && !a.own) return null;
   if (motor && rec && !/^(motorway|trunk|primary|secondary)/.test(cls)) {
@@ -136,13 +140,16 @@ function judge(row, rec, flag, kind, d) {          // null: leave it out. Else w
       // The permit the record names ("park", tools/fetch_mvum.py; its words are PARKS in js/map.js). A car or truck with a plate needs one on South Dakota's trails only.
       if (listed && sure && /^blackhills/.test(rec[6]) && (kind !== 'car' || rec[0] === 'T' && rec[6] !== 'blackhillswy')) say |= F.permit;
       if (listed && sure && kind === 'utv' && /\/62$/.test(rec[2])) say |= F.narrow;                     // Black Hills: 62 inches wide or less
+      // Dates missing, as in stricter(): seasonal with no season is no longer "listed" and warns; open to all all year with a blank for this vehicle is no record, not a "no".
+      if (noSeason(rec)) { listed = false; if (!shut && sure) { asked = true; say |= F.season; } }
+      else if (shut && /^[135]$/.test(s) && !never && !rec[{ car: 3, motorcycle: 4, atv: 5, utv: 5 }[kind]]) shut = false;
     }
     if (shut && sure) return null;
     if (shut) say |= F.near;
     if (!sure) listed = false;
   }
   if (kind === 'car' && path && !(a.say > 0 && a.own)) return null;
-  if (ohv && path && !(a.say > 0 && a.own) && !listed) return null;
+  if (ohv && path && !(a.say > 0 && a.own) && !listed && !asked) return null;
   if (kind === 'bicycle' && /^(footway|steps|bridleway)$/.test(cls) && !a.own) return null;
   if (kind !== 'foot' && flag & 4 && (path || cls === 'track')) return null;            // wilderness: no motors and no bicycles
   if (motor && t.inches) {
@@ -366,7 +373,7 @@ function tell(g, w, way, a, b) {           // a found way, as the page needs it
     out.metres += m;
     out.secs += m / (w.kmh[e] / 3.6);
     Object.keys(F).forEach(function (k) { if (say & F[k]) out.sums[k] += m; });
-    if (say & F.season) { var t = g.rows[g.row[e]][1]; Object.keys(t).forEach(function (k) { if ((/conditional$/.test(k) || k === 'seasonal') && out.seasons.indexOf(t[k]) < 0 && out.seasons.length < 3) out.seasons.push(t[k]); }); }
+    if (say & F.season) { var t = g.rows[g.row[e]][1], r = g.recs[g.rec[e]]; if (r && noSeason(r) && out.seasons.indexOf(NODATES) < 0) out.seasons.unshift(NODATES); Object.keys(t).forEach(function (k) { if ((/conditional$/.test(k) || k === 'seasonal') && out.seasons.indexOf(t[k]) < 0 && out.seasons.length < 3) out.seasons.push(t[k]); }); }
     var bare = !!(say & (F.norec | F.near)), last = out.parts[out.parts.length - 1];
     if (last && last.bare === bare) last.line = last.line.concat(line.slice(1)); else out.parts.push({ bare: bare, line: line });
     if (g.flag[e] & 8) out.fords++;

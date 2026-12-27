@@ -106,6 +106,11 @@ def main():
     def share(line, where):
         return sum(any((a + i, b + j) in where for i in (-1, 0, 1) for j in (-1, 0, 1)) for a, b in cells(line)) / len(line)
 
+    name_cell = {}
+
+    def name_words(name):
+        return {w for w in re.findall(r"[a-z]{3,}", (name or "").lower()) if w not in ("trail", "trails", "state", "system", "loop", "spur", "north", "south", "east", "west", "the", "and")}
+
     def add(lines, name, source, motor=False, **more):
         """Adds the lines no earlier source already has. A source is marked only when it is finished."""
         if winter and source in ("USGS", "OpenStreetMap") and winter.search(name or ""):
@@ -115,6 +120,8 @@ def main():
             line = [[round(c[0], 6), round(c[1], 6)] for c in line]
             if motor:
                 motor_cell.update((k, more.get("use") or 1) for k in cells(line))
+                for k in cells(line):
+                    name_cell.setdefault(k, set()).update(name_words(name))
                 if more.get("by"):
                     by_cell.update((k, more["by"]) for k in cells(line))
                 if more.get("park"):
@@ -229,8 +236,10 @@ def main():
     for f in out:                                       # any copy of a trail BLM lists for motor use is one too
         if f["properties"].get("note", "").endswith(blm_public.NO_DECISION) or "closed to motor vehicles" in f["properties"].get("note", "") or "closed by its travel plan" in f["properties"].get("note", ""):
             continue                                    # beside a motor trail or not: BLM has not decided on this one, or has closed it
-        if not f["properties"].get("motor") and re.search(r"equestrian|horse|hiking|nature trail|snowshoe|\bski\b|\bNCT\b|north country|superior hiking", f["properties"].get("name") or "", re.I) and {"MN", "WI", "MI"} & set(areas.STATES):
-            continue                                    # beside a motor trail, but its own name says it is another one
+        if f["properties"].get("name") and not f["properties"].get("motor") and {"MN", "WI", "MI"} & set(areas.STATES):
+            beside = {w for a, b in cells(f["geometry"]["coordinates"]) for i in (-1, 0, 1) for j in (-1, 0, 1) for w in name_cell.get((a + i, b + j), ())}
+            if not beside & name_words(f["properties"]["name"]):
+                continue                                # another name than the motor trail beside it: the paved Mesabi Trail, a riding stable's loop
         if not f["properties"].get("motor") and share(f["geometry"]["coordinates"], motor_cell) > 0.6:
             f["properties"]["motor"] = True
             if share(f["geometry"]["coordinates"], park_cell) > 0.6:
