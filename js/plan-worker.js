@@ -215,7 +215,7 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
   }
   if (t.winter && kind !== 'foot' && !listed && within(1201, 331, d)) return null;      // "(Closed in Winter)" in its name, and no agency record that lists it for the day
   if (t.noatv && (kind === 'utv' || kind === 'atv' && t.noatv !== 'utv')) return null;
-  if (kind === 'car' && path && !(a.say > 0 && a.own) && !((listed || cross) && rec[2] === 'All vehicles')) return null;
+  if (kind === 'car' && path && !(a.say > 0 && a.own) && !(listed && (rec[0] === 'R' || rec[0] === 'T') || (listed || cross) && rec[2] === 'All vehicles')) return null;
   if (ohv && path && !(a.say > 0 && a.own) && !listed && !doubt && !(cross && uses.indexOf(rec[2]) >= 0)) return null;
   if (kind === 'bicycle' && /^(footway|steps|bridleway)$/.test(cls) && !a.own) return null;
   if (kind !== 'foot' && flag & 4 && (path || cls === 'track')) return null;            // wilderness: no motors and no bicycles
@@ -241,10 +241,10 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
   // A grade 5 track can be a short cut but should not beat a maintained
   // road on a small estimated time difference. Do not inflate the ETA.
   if (kind === 'car' && cls === 'track' && t.tracktype === 'grade5') cost *= 1.25;
-  if (say & F.near && !beside || say & F.unlisted) cost *= 6;                   // perhaps closed: only where nothing else gets there
+  if (say & F.near && !beside || say & F.unlisted || doubt) cost *= 6;          // perhaps closed, or not settled by the record: only where nothing else gets there
   if (a.ends) cost *= 4;                         // for people going to a place on it, not for passing through
   if (say & F.ground) cost *= 1.6;
-  if (say & (F.norec | F.wide)) cost *= 1.25;
+  if (say & F.norec && !doubt) cost *= 1.25;
   if (say & (F.rough | F.military)) cost *= 1.6;
   if (t.oneway && kind !== 'foot' && !(kind === 'bicycle' && t.bikes_both_ways)) return { cost: cost, kmh: kmh, say: say, only: t.oneway === '-1' ? -1 : 1 };
   return { cost: cost, kmh: kmh, say: say, only: 0 };
