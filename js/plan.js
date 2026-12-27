@@ -40,7 +40,7 @@
   }
   function letter(i) { return String.fromCharCode(65 + i); }
   function today() { var d = new Date(), t = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + t(d.getMonth() + 1) + '-' + t(d.getDate()); }
-  function dayOf(t) { return t.day && t.day >= today() ? t.day : today(); }                // a day that has passed means today
+  function dayOf(t) { return t && t.day && t.day >= today() ? t.day : today(); }                // a day that has passed means today
   function clean(s, most) { return String(s == null ? '' : s).replace(/[\u0000-\u001f~]+/g, ' ').trim().slice(0, most); }
   function spot(p) { return p.lat.toFixed(4) + ', ' + p.lng.toFixed(4); }
 
@@ -213,13 +213,13 @@
   // ---- Closures on the way: js/closures.js (Idaho) and js/forest-orders.js, today's lists where they can be read. One answer for each way and day, asked for again
   // after half an hour. After PATIENCE without an answer it reads "not known", and "Follow" and "Save to file" wait no longer; a later answer still comes in.
   var checks = [], PATIENCE = 15000;
-  function check(line) {                      // { is, forest }: what they said; both missing while the lists are being read
+  function check(line, on) {                      // { is, forest }: what they said; both missing while the lists are being read
     if (!B.closures || line.length < 2) return { is: {}, forest: {} };
-    var day = dayOf(cur), way = day + ' ' + line.join(' '), r = checks.filter(function (c) { return c.way === way; })[0];
+    var day = on || dayOf(cur), way = day + ' ' + line.join(' '), r = checks.filter(function (c) { return c.way === way; })[0];
     if (r && !(r.t && Date.now() - r.t > 30 * 60000)) return r;
     var old = r;
     checks = checks.filter(function (c) { return c !== r; }).slice(-3);
-    checks.push(r = { way: way, line: line, is: old && old.is, forest: old && old.forest });      // while it is asked again, what is known stays
+    checks.push(r = { way: way, line: line, day: day, is: old && old.is, forest: old && old.forest });      // while it is asked again, what is known stays
     var mine = r;
     function told() { show(); tellWhere(); }
     setTimeout(function () {
@@ -235,11 +235,11 @@
     });
     return r;
   }
-  function countyNames(line) { return B.county && line && line.length > 1 ? B.county.along(line, dayOf(cur)) : []; }      // js/county-closures.js: no server to wait for
+  function countyNames(line, on) { return B.county && line && line.length > 1 ? B.county.along(line, on || dayOf(cur)) : []; }      // js/county-closures.js: no server to wait for
   function closuresShort(r) {                 // for the bar while following: [words, is it a warning]
     if (!r.is) return ['Checking lists of closures…', false];
-    if (r.slow) return [(countyNames(r.line).length ? 'Closed, by a county: ' + countyNames(r.line).join('; ') + '. Other closures' : 'Closures on the way') + ': not known, the lists did not answer.', true];
-    var both = [r.is, r.forest], names = countyNames(r.line), old = false, lost = false;
+    if (r.slow) return [(countyNames(r.line, r.day).length ? 'Closed, by a county: ' + countyNames(r.line, r.day).join('; ') + '. Other closures' : 'Closures on the way') + ': not known, the lists did not answer.', true];
+    var both = [r.is, r.forest], names = countyNames(r.line, r.day), old = false, lost = false;
     both.forEach(function (x) { names = names.concat(x.names || []); if (x.unknown) lost = true; else if (x.names && !x.fresh) old = true; });
     var end = lost ? ' A list of closures did not load: others are not known.' : old ? ' Today’s list could not be read: newer ones are not known.' : '';
     return names.length ? ['Closed or with a rule of its own, on or touching the way: ' + names.join('; ') + '.' + end, true] : end ? ['Closures on the way: ' + end.trim(), true] : ['', false];
@@ -683,7 +683,7 @@
   var SIDES = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
   var warned = '';
   function tellShut() {                    // also when the answer comes late, and again every half hour
-    var said = landOf(going.line[0]) === 'CH' ? ['Closures here are not known: read the signs.', false] : closuresShort(check(going.line)), p = $('trip-shut');
+    var said = landOf(going.line[0]) === 'CH' ? ['Closures here are not known: read the signs.', false] : closuresShort(check(going.line, today())), p = $('trip-shut');
     if (p.textContent !== said[0]) p.textContent = said[0];
     p.hidden = !said[0];
     p.classList.toggle('plan-warn', said[1]);
