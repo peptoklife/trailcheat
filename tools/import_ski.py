@@ -375,8 +375,31 @@ def housed(walls, line, end, p):
     return None
 
 
+# Lifts whose mapped line stops short of the station in the photo: the end's true place, and what the page says about it
+STRETCH = {"mt-bachelor": {"Skyliner Express": ("bottom", [-121.667026, 44.000493],
+    "OpenStreetMap ends the Skyliner Express about 110 feet short of its bottom station. Here the line goes on to the station, as in the aerial photo.")}}
+
+
+def stretch(slug):
+    """Bring those lifts to their stations, and say so in the page's notes. Safe to run again."""
+    if slug not in STRETCH:
+        return
+    path, page = os.path.join(ROOT, "ski", slug, "data", "lifts.geojson"), os.path.join(ROOT, "ski", slug, "index.html")
+    lifts = json.loads(read(path))
+    here = {f["properties"]["name"]: f["geometry"]["coordinates"] for f in lifts["features"]}
+    for name, (end, at, note) in STRETCH[slug].items():
+        if name not in here:
+            raise SystemExit(f"{slug}: no lift called {name} any more: look at STRETCH")
+        i = 0 if end == "bottom" else -1
+        here[name][i] = at + here[name][i][2:]          # the ground is level there: the same height
+        if os.path.exists(page) and note not in read(page):
+            write(swap(read(page), ("What this map is missing</h2><ul>", f"What this map is missing</h2><ul><li>{note}</li>", 1)), page)
+    write(json.dumps(lifts, ensure_ascii=False, separators=(",", ":")), path)
+
+
 def towers(slug, osm):
     """Give each lift in ski/<slug> its real towers, in the order of its line. They are marked one by one in OpenStreetMap."""
+    stretch(slug)
     path = os.path.join(ROOT, "ski", slug, "data", "lifts.geojson")
     lifts = json.loads(read(path))
     osm = osm or next((p for p in (os.path.join(ROOT, "workshop", d, "resorts", slug, "data", "osm.json") for d in ("ski-maps-overnight", "ski-maps")) if os.path.exists(p)), None)
@@ -699,6 +722,7 @@ def main():
         html = swap(html, (f'data-base="{at}"', f'data-base="{at}" data-files="{far}"', 1),
                     ('<script src="/ski/app/js/words.js" defer></script>', '<script src="/js/storage.js" defer></script>\n<script src="/ski/app/js/words.js" defer></script>', 1))
     write(way_out(html, slug), out, "index.html")
+    stretch(slug)                                    # its note, now that the page is here
     write(json.dumps({"name": f"{name} ski map, Trailcheat", "short_name": name, "start_url": at, "scope": f"/ski/{slug}", "display": "standalone",
                       "background_color": "#1f3a2b", "theme_color": "#1f3a2b",
                       "icons": [{"src": f"/icons/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png"} for n in (192, 512)]}, indent=1),
