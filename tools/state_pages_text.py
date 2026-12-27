@@ -395,7 +395,7 @@ PLACES = [
      "towns": ["Mena"]},
     {"state": "AR", "slug": "hot-springs-lake-ouachita", "name": "Hot Springs and Lake Ouachita", "areas": ["hotspringsar", "lakeouachita"],
      "intro": "Hot Springs National Park, the shores of Lake Ouachita, and the Ouachita National Forest north of it with the Ouachita Trail and the Flatside Wilderness.",
-     "know": "Hiking trails in the national park and around the lake, and Forest Service motor routes in the national forest. Many of those are open only part of the year.",
+     "know": "Hiking trails in the national park and around the lake, and Forest Service roads in the national forest. More than half of those road miles are for highway-legal vehicles only, and a few roads have a season.",
      "official": [("Hot Springs National Park", "https://www.nps.gov/hosp/index.htm"), ("Lake Ouachita State Park", "https://www.arkansas.com/state-parks/parks/lake-ouachita-state-park")],
      "towns": ["Hot Springs", "Jessieville"]},
     {"state": "AR", "slug": "buffalo-river", "name": "Buffalo National River", "areas": ["upperbuffalo", "jasperar", "lowerbuffalo"],
