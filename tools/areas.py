@@ -500,6 +500,12 @@ AREAS = {     # west, south, east, north
     "julian": {"name": "Julian, Palomar Mountain and Escondido", "box": (-117.40, 32.885, -116.60, 33.465), "states": ("CA",)},
     "panamint": {"name": "Trona, Ballarat and the Panamint Mountains", "box": (-117.40, 35.785, -116.60, 36.365), "states": ("CA",)},
     "deathvalley": {"name": "Death Valley, Stovepipe Wells and Beatty", "box": (-117.40, 36.365, -116.60, 36.945), "states": ("CA", "NV")},
+    # the owner's list of the best known places first (27 Dec 2026): Death Valley, Joshua Tree, the coast by Oceano Dunes, Hollister Hills, Big Sur
+    "ubehebe": {"name": "Ubehebe Crater, Eureka Dunes and Saline Valley", "box": (-118.20, 36.945, -117.40, 37.525), "states": ("CA", "NV")},
+    "joshuatree": {"name": "Eastern Joshua Tree, Cottonwood and the Old Dale mines", "box": (-115.80, 33.465, -115.00, 34.045), "states": ("CA",)},
+    "sanluisobispo": {"name": "San Luis Obispo, Montaña de Oro and Morro Bay", "box": (-121.40, 35.205, -120.60, 35.785), "states": ("CA",)},
+    "pinnacles": {"name": "Pinnacles, eastern Hollister Hills and Fremont Peak", "box": (-121.40, 36.365, -120.60, 36.945), "states": ("CA",)},
+    "bigsur": {"name": "Big Sur, the Ventana Wilderness and Silver Peak", "box": (-122.20, 35.785, -121.40, 36.365), "states": ("CA",)},
     # Arizona and New Mexico, on the same grid (26 Dec 2026): the first squares, the best riding and hiking country. Sources: arizona.py, new_mexico.py.
     "snowbowlaz": {"name": "Arizona Snowbowl, the San Francisco Peaks and Cinder Hills", "box": (-111.80, 35.205, -111.00, 35.785), "states": ("AZ",)},
     "sedona": {"name": "Sedona, Flagstaff, Munds Park and Mormon Lake", "box": (-111.80, 34.625, -111.00, 35.205), "states": ("AZ",)},
@@ -647,7 +653,8 @@ TOWNS += ((-115.60, 32.66, -115.47, 32.86), (-120.48, 34.86, -120.38, 35.00), (-
           (-121.94, 37.92, -121.66, 38.03), (-121.99, 37.64, -121.70, 37.80), (-121.50, 37.69, -121.40, 37.79), (-122.52, 37.70, -122.35, 37.81),   # Pittsburg and Antioch; Livermore and Dublin; Tracy; San Francisco
           (-122.50, 37.525, -122.20, 37.70), (-122.56, 37.93, -122.48, 38.12), (-122.40, 37.74, -122.20, 38.03), (-122.28, 38.03, -122.18, 38.15),   # Daly City to San Mateo; San Rafael and Novato; Oakland to Richmond; Vallejo
           (-116.56, 33.77, -116.42, 33.87), (-116.42, 33.68, -116.17, 33.82), (-117.40, 32.99, -117.20, 33.25), (-117.20, 33.08, -117.04, 33.18),   # Palm Springs; Palm Desert to Indio; Oceanside to Encinitas; Escondido
-          (-117.28, 32.70, -117.00, 33.05))   # San Diego and Poway
+          (-117.28, 32.70, -117.00, 33.05),   # San Diego and Poway
+          (-120.675, 35.24, -120.62, 35.30), (-120.70, 35.455, -120.64, 35.51), (-120.71, 35.59, -120.64, 35.66))   # San Luis Obispo; Atascadero; Paso Robles
 
 TOWNS += ((-103.337, 43.999, -103.111, 44.169), (-103.151, 44.093, -103.037, 44.166), (-103.395, 44.169, -103.32, 44.236),
           (-103.564, 44.385, -103.466, 44.425), (-103.93, 44.462, -103.79, 44.533), (-96.847, 43.464, -96.608, 43.624),
