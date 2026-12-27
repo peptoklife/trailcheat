@@ -1888,6 +1888,7 @@
     } else if (s === 'ski_areas') {
       h.textContent = p.name;
       el.setAttribute('data-ski', p.id);
+      closedFirst(el, SKI.find(function (x) { return x.id === p.id; }));
       row(el, 'Note', 'Unofficial. Runs and lifts open and close daily: follow ski patrol, ropes and signs.');
     } else if (s === 'backcountry') {
       return backcountrySays(BACKCOUNTRY.find(function (b) { return b.id === p.id; }));
@@ -1898,6 +1899,7 @@
       row(el, 'Note', 'Timetables are not on record. Many lifts stand still between seasons and in bad weather, and some take skiers only: ask the operator.');
     } else if (s === 'ski_runs' || s === 'ski_lifts') {
       h.textContent = p.name || (s === 'ski_runs' ? 'Ski run' : 'Ski lift');
+      closedFirst(el, SKI.find(function (x) { return x.name === p.resort; }));
       row(el, 'What', s === 'ski_lifts' ? p.type : LEGEND[{ green: 'skiEasy', blue: 'skiMore', expert: 'skiExpert' }[p.color] || 'skiMost'].label);
       row(el, 'Drop', p.drop_ft ? function () { return units.height(p.drop_ft * 0.3048) + ' over ' + units.distance(p.length_ft * 0.3048, 1); } : '');
       row(el, 'Steepness', typeof p.steep === 'number' ? function () { return 'average ' + p.avg + '°, steepest ' + units.height(30.48) + ' about ' + p.steep + '°'; } : '');
@@ -2044,6 +2046,14 @@
   // Backcountry maps (tools/import_backcountry.py): not ski areas, no patrol. beside: the ski areas whose card links to it.
   var BACKCOUNTRY = [{ id: 'wasatch-backcountry', name: 'Wasatch backcountry', state: 'UT', at: 'ski/wasatch-backcountry/', point: [-111.643, 40.609], beside: ['snowbird', 'alta'],
     trailhead: 'White Pine (Forest Service) has its own badge on this map, with directions. Its gate can close after storms.' }];
+  // A private ski area (closed in SKI: the words to say): they come first in every popup of it, and nobody is led there
+  function closedFirst(el, s) {
+    if (!s || !s.closed || el.querySelector('.first-word')) return;
+    var p = document.createElement('p'), h = el.querySelector('h3');
+    p.className = 'first-word';
+    p.textContent = s.closed;
+    el.insertBefore(p, h ? h.nextSibling : el.firstChild);
+  }
   function backcountrySays(b) {
     var el = document.createElement('div'), h = document.createElement('h3'), a = document.createElement('a');
     el.className = 'pop';
@@ -2053,7 +2063,7 @@
     a.className = 'copy ski'; a.href = b.at; a.target = '_top'; a.textContent = 'Open the backcountry 3D map';
     el.appendChild(h);
     row(el, 'Warning', 'Avalanche terrain. No ski patrol. Read the avalanche forecast on the day you go.');
-    el.lastChild.className += ' avalanche';
+    el.lastChild.className += ' first-word';
     el.appendChild(a);
     row(el, 'Shows', 'Slope angle, passes, trailheads and closures. It does not tell you where to go.');
     row(el, 'Trailhead', b.trailhead);
@@ -2270,7 +2280,8 @@
     var orders = window.BCM.orders && window.BCM.orders.box(lngLat);        // js/forest-orders.js: the same
     var county = window.BCM.county && window.BCM.county.box(lngLat);        // js/county-closures.js: the same
     [orders, shut, county].forEach(function (b) { if (b) el.insertBefore(b, el.querySelector('h3') ? el.querySelector('h3').nextSibling : el.firstChild); });
-    if (el._source === 'backcountry') el.insertBefore(el.querySelector('.avalanche'), el.querySelector('h3').nextSibling);      // before any list of closures: the first thing to read
+    var first = el.querySelector('.first-word');
+    if (first && el.querySelector('h3')) el.insertBefore(first, el.querySelector('h3').nextSibling);      // before any list of closures: the first thing to read
     el.appendChild(h); el.appendChild(coordinateStrip(text)); el.appendChild(acts);
     var drop = document.createElement('button');
     drop.type = 'button';
@@ -2288,7 +2299,7 @@
       look.addEventListener('click', function () { if (spot) spot.remove(); window.BCM.stand.here(lngLat); });
       acts.appendChild(look);
     }
-    actionButtons(acts, function () { return { lngLat: lngLat, name: '', source: el._source, props: el._props || {} }; }, function () { if (spot) spot.remove(); });
+    actionButtons(acts, function () { return { lngLat: lngLat, name: '', source: el._source, props: el._props || {}, closed: !!first }; }, function () { if (spot) spot.remove(); });
     var more = document.createElement('details'), title = document.createElement('summary');
     title.textContent = 'More';
     var extras = document.createElement('div');
@@ -2303,6 +2314,7 @@
     SKI.filter(function (s) {
       return el.getAttribute('data-ski') === s.id || lngLat.lng >= s.box[0] && lngLat.lng <= s.box[2] && lngLat.lat >= s.box[1] && lngLat.lat <= s.box[3];
     }).forEach(function (s, i, all) {
+      closedFirst(el, s);
       var a = document.createElement('a');
       a.className = 'copy ski';
       a.href = s.at;
@@ -3049,7 +3061,7 @@
     if (direct) to.duration = 0;                // never an empty "duration": the map would then fly to nowhere
     map[direct ? 'easeTo' : 'flyTo'](to);
   }
-  function skiWords(s) { return window.BCM.skiDrawn(s) ? 'Ski runs, lifts and 3D map' : 'Its own 3D map, with runs and lifts'; }
+  function skiWords(s) { return s.closed ? s.closed + ' 3D map' : window.BCM.skiDrawn(s) ? 'Ski runs, lifts and 3D map' : 'Its own 3D map, with runs and lifts'; }
   function skiEntry(s) { entry(s.name + ' ski area', skiWords(s), function () { goSki(s); }); }
   // The manifest puts the primary state first for areas crossing a border.
   var stateNames = {
@@ -3433,7 +3445,7 @@
     units: units, bare: bare,
     ski: SKI.map(function (s) {
       var p = SHEETS.filter(function (x) { return x.set === 'ski-v1' && x.name.indexOf(s.name) === 0; })[0];
-      return { id: s.id, name: s.name, at: s.at, box: s.box, snotel: s.snotel, zone: s.zone, station: s.station, report: s.report, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };
+      return { id: s.id, name: s.name, at: s.at, box: s.box, closed: s.closed, snotel: s.snotel, zone: s.zone, station: s.station, report: s.report, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };
     }),
     backcountry: BACKCOUNTRY,
     // Are this ski area's runs drawn on this map? Not where the site has no map area yet: there only its badge and its 3D map are.
