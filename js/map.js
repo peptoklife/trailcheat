@@ -1511,6 +1511,10 @@
   }
   var ROAD_KIND = { main: LEGEND.roadMain.label, open: LEGEND.roadOpen.label, closed: LEGEND.roadClosed.label,
     unclear: LEGEND.roadUnclear.label, other: LEGEND.roadOther.label };
+  // A well-known route that BLM lists as open, where a piece has no record of its own (tools/trail_names.py, whole()). Never said to be open.
+  var CROSS = ' BLM\u2019s list does not cover it. Stay on the route, obey the signs, and ask before you go.';
+  var VIA = { S: 'This piece crosses state land.' + CROSS, P: 'This piece crosses private land.' + CROSS,
+    B: 'BLM\u2019s record has a gap here or draws the route a little differently. Obey the signs.', O: 'This piece is on land BLM does not manage.' + CROSS };
   function named(el, p) {                     // what tools/trail_names.py found out about a line's name
     row(el, 'Also called', p.also);
     row(el, 'Part of', p.part);
@@ -1605,7 +1609,7 @@
         machine(el, 'atv', 'ATVs', fits === 'UTV trail' || fits === 'ATV trail' ? 'listed' : 'not listed');
         machine(el, 'moto', 'Motorcycles', /ATVs only/.test(p.note || '') ? 'not said, ask' : 'listed');
       }
-      row(el, /no decision on record/.test(p.note || '') ? 'Riding' : 'Limit', p.note);
+      row(el, /no decision on record/.test(p.note || '') ? 'Riding' : 'Limit', p.note && p.note.replace('Motorcycles only', 'Of motor vehicles, only motorcycles'));      // bicycles and walkers are not kept out
       if (!p.motor && !p.vehicle) row(el, 'Season', 'Check local closures before you go.');
       parkSays(el, p.park);
       named(el, p);
@@ -1619,7 +1623,8 @@
         row(el, 'Source', p.by);
         row(el, 'Access', 'Vehicle classes and season unconfirmed. Check county rules and closures.');
       }
-      row(el, 'Status', p.open ? 'BLM lists it as open to all motor vehicles' : /^Park rule/.test(p.note || '') && p.kind === 'other' ? 'Road in a national park, status unknown' : p.kind === 'closed' && /closed to (public )?motor vehicles/.test(p.note || '') ? 'Closed to motor vehicles' : ROAD_KIND[p.kind] || ROAD_KIND.other);
+      row(el, 'Status', p.open ? 'BLM lists it as open to all motor vehicles' : VIA[p.via] ? 'Part of a route BLM lists as open, but no record for this piece' : /^Park rule/.test(p.note || '') && p.kind === 'other' ? 'Road in a national park, status unknown' : p.kind === 'closed' && /closed to (public )?motor vehicles/.test(p.note || '') ? 'Closed to motor vehicles' : ROAD_KIND[p.kind] || ROAD_KIND.other);
+      if (VIA[p.via]) row(el, 'Why', VIA[p.via]);
       if (p.off) row(el, 'BLM', 'Here motor vehicles may use only the routes on BLM\u2019s list, and this one is not on it. Ask BLM before you drive it.');
       if (p.differs) row(el, 'Doubt', 'OpenStreetMap marks it closed or private. Check the signs and ask the land manager.');
       row(el, 'Limit', p.note);
@@ -2371,7 +2376,7 @@
   var find = $('find'), findBox = $('find-box'), findList = $('find-list'), findNote = $('find-note'), findOpen = $('find-open');
   var pin = null, towns = null, highlights = null, landmarks = null, tried = {}, lists = {}, waiting = 0, missed = '';
   var NEAREST = 9, FARTHER = 12;
-  var RANK = { 'Town or place': 0, 'Motor trail': 0, 'Road or trail': 1, '4x4 road or trail (jeep, UTV)': 0, 'Bicycle trail': 0, 'Motorcycle trail': 0, 'ATV trail': 0, 'Hiking trail': 2, 'Route of several trails': 2, 'Wilderness': 1, 'Park': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
+  var RANK = { 'Town or place': 0, 'Motor trail': 0, 'Road or trail': 1, '4x4 road or trail (jeep, UTV)': 0, 'Bicycle trail': 0, 'Bicycle and motorcycle trail': 0, 'Motorcycle trail': 0, 'ATV trail': 0, 'Hiking trail': 2, 'Route of several trails': 2, 'Wilderness': 1, 'Park': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
   var HELP = 'Search by name, road number or GPS.';
 
   function readCoords(text) {
@@ -2606,7 +2611,7 @@
       var kind = p[1];
       if (!kinds.has(kind)) kinds.set(kind, {
         text: kind.toLowerCase(), rank: RANK[kind] === undefined ? 5 : RANK[kind],
-        route: /^(?:4x4 road or trail|Bicycle trail|Motorcycle trail|ATV trail|Motor trail)/.test(kind) ? 1 : 0
+        route: /^(?:4x4 road or trail|Bicycle trail|Bicycle and motorcycle trail|Motorcycle trail|ATV trail|Motor trail)/.test(kind) ? 1 : 0
       });
       index.names.push(name);
       index.joined.push(name.indexOf(' ') < 0 ? name : name.replace(/ /g, ''));
@@ -3125,7 +3130,7 @@
     width50: WIDTH50, drawn: groupLayers, cellLevel: cellLevel, ask: ask, sample: function (key) { return sampleLine(S(key)); },
     embed: EMBED, busy: false, actions: [], bars: {}, lines: {}, addMark: addMark, flatBounds: flatBounds, firstOverlay: firstOverlay,
     src: src, held: function (name) { return held[name] && held[name].features; },
-    who: WHO, copied: copied,        // js/files.js
+    who: WHO, copied: copied, VIA: VIA,        // js/files.js
     // js/files.js: may a line of this layer go on past this end? 'waiting': into an area whose file is not here; 'off': past the last area.
     edge: function (name, at) {
       var off = false, waiting = false, d = 0.004;      // about a quarter mile
