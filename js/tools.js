@@ -67,6 +67,10 @@
     if (!pts.length) { out.textContent = 'Tap the map to start a line.'; return; }
     if (pts.length === 1) { out.textContent = 'Tap the next point.'; return; }
     var miles = m / 1609.344, last = bearing(pts[pts.length - 2], pts[pts.length - 1]);
+    if (B.units.metric) {
+      out.textContent = B.units.distance(m, 2) + ', straight lines. Last leg heads ' + Math.round(last) + '° true.';
+      return;
+    }
     out.textContent = (miles < 0.2 ? Math.round(m * 3.28084) + ' ft' : miles.toFixed(2) + ' mi') + ' (' +
       (m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(2) + ' km') + '), straight lines. Last leg heads ' + Math.round(last) + '° true.';
   }
@@ -140,11 +144,15 @@
     } catch (e) { map.once('style.load', drawTrack); return; }
     var m = 0;
     trk.segs.forEach(function (s) { for (var i = 1; i < s.length; i++) m += metres(s[i - 1], s[i]); });
-    tout.textContent = (trk.on ? 'Recording: ' : 'Track saved on this device: ') + (m / 1609.344).toFixed(2) + ' mi, ' + count() + (count() === 1 ? ' point.' : ' points.') +
+    tout.textContent = (trk.on ? 'Recording: ' : 'Track saved on this device: ') + B.units.distance(m, 2) + ', ' + count() + (count() === 1 ? ' point.' : ' points.') +
       (trk.on ? ' Keep this page open: recording pauses if the screen locks or you switch apps.' : '');
     if (!trk.on) $('track-stop').textContent = 'Keep recording';
     tbar.hidden = !trk.on && !count();
   }
+  document.addEventListener('bcm:units', function () {
+    if (measuring) draw();
+    if (!tbar.hidden) drawTrack();
+  });
   function awake() {
     if (!trk.on || !navigator.wakeLock || document.visibilityState !== 'visible') return;
     navigator.wakeLock.request('screen').then(function (l) {

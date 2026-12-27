@@ -9,6 +9,7 @@
   var map = B.map, $ = function (id) { return document.getElementById(id); };
   var bar = $('ski-bar'), out = $('ski-name'), pdf = $('ski-pdf'), key = $('ski-key'), more = $('ski-more'), fold = $('ski-fold');
   var month = new Date().getMonth(), show = month >= 10 || month <= 3 ? 'ski' : 'summer';       // November to April
+  var shut = {}, back = $('ski-back');              // ski areas whose box the visitor closed
   var here = null, bare = false, PAD = 0.012;       // bare: its runs are not drawn on this map (no map area there yet)
   var SUMMER = ['roads', 'mvum', 'trails'];
 
@@ -26,7 +27,7 @@
   }
   function both(id, extra) { B.limit('ski', id, extra); }      // the layer's own filter, with ours added
   function draw() {
-    var inside = here && ring(here), noSummer = here && !bare && show === 'ski', noSki = here && !bare && show === 'summer';
+    var inside = here && ring(here), plain = !here || bare || shut[here.id], noSummer = !plain && show === 'ski', noSki = !plain && show === 'summer';
     SUMMER.forEach(function (g) {
       B.drawn[g].forEach(function (id) {
         if (map.getLayer(id)) both(id, noSummer ? ['any', ['==', ['get', 'kind'], 'main'], ['!', ['within', inside]]] : null);
@@ -45,6 +46,7 @@
     if (!a || Date.now() - a.t > 1800000) a = asked[s.id] = { t: Date.now(), get: window.SnowReport(s.snotel, s.zone, s.station) };
     a.get.then(function (r) {
       if (here !== s || !bare && show === 'summer') return;
+      if (r.format) r.format();
       p.textContent = '';
       var b = document.createElement('strong'), l = document.createElement('a');
       b.textContent = r.main; p.appendChild(b); p.appendChild(document.createTextNode('. ' + r.more + '. '));
@@ -52,6 +54,9 @@
       p.hidden = false;
     }, function () { delete asked[s.id]; });
   }
+  document.addEventListener('bcm:units', function () {
+    if (here && !$('ski-snow').hidden) snow();
+  });
   function words() {
     snow();
     out.textContent = here.name;
@@ -83,12 +88,27 @@
     var none = !!now && !B.skiDrawn(now);
     if (now !== here || none !== bare) {
       here = now; bare = none;
-      bar.hidden = !here;
-      if (here) words();
+      box();
       B.layers.changed();
     }
     draw();
   }
+  function box() {                                // closed: a small button stays, and nothing is left out of the map
+    var gone = !!here && !!shut[here.id];
+    bar.hidden = !here || gone;
+    back.hidden = !gone;
+    if (gone) back.textContent = here.name + ' ski map';
+    else if (here) words();
+  }
+  function close(yes) {
+    if (!here) return;
+    shut[here.id] = yes;
+    box(); draw();
+    B.layers.changed();
+    (yes ? back : $('ski-close')).focus({ preventScroll: true });
+  }
+  $('ski-close').addEventListener('click', function () { close(true); });
+  back.addEventListener('click', function () { close(false); });
   bar.addEventListener('click', function (e) {
     var b = e.target.closest('[data-show]');
     if (!b) return;

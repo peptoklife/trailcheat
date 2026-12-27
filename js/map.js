@@ -14,7 +14,7 @@
   }
 
   var TOWN = [-118.4175, 44.8097];            // town of Granite (USGS place name point)
-  var AREA = [[-125.2, 31.6], [-103.9, 49.25]]; // every area in layers/areas.json, and a little beyond
+  var AREA = [[-125.2, 31.6], [-66.7, 49.25]]; // every area in layers/areas.json and every ski map (Vermont and Maine since 26 Dec 2026), and a little beyond
 
   var TOPO = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}';
   // Oregon 2024, 1 ft. Asked for in small pieces: big requests come back partly black.
@@ -283,7 +283,39 @@
   setTimeout(foldCredits, 6000);     // a timer, not the pictures: slow ones must not leave them open
   map.once('click', foldCredits);     // MapLibre itself folds them at the first drag
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-  map.addControl(new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 110 }), 'bottom-left');
+  var scale = new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 110 });
+  map.addControl(scale, 'bottom-left');
+  var unitChoice = $('tool-units');
+  var units = {
+    metric: false,
+    distance: function (metres, digits) {
+      if (this.metric) return metres < 1000 ? Math.round(metres) + ' m' : (metres / 1000).toFixed(digits) + ' km';
+      return (metres / 1609.344).toFixed(digits) + ' mi';
+    },
+    area: function (acres) {
+      var value = this.metric ? acres * 0.40468564224 : acres;
+      var label = this.metric ? 'ha' : 'acre';
+      if (value < 1) return 'less than 1 ' + label;
+      return Math.round(value).toLocaleString('en-US') + ' ' + label + (!this.metric && Math.round(value) !== 1 ? 's' : '');
+    },
+    height: function (metres) {
+      return Math.round(this.metric ? metres : metres / 0.3048).toLocaleString('en-US') + (this.metric ? ' m' : ' ft');
+    }
+  };
+  function setUnits(metric) {
+    units.metric = metric;
+    scale.setUnit(metric ? 'metric' : 'imperial');
+    if (unitChoice) {
+      unitChoice.setAttribute('aria-pressed', String(metric));
+      unitChoice.querySelector('span').textContent = metric ? 'On' : 'Off';
+    }
+    document.querySelectorAll('.pop p').forEach(function (p) { if (p.updateUnits) p.updateUnits(); });
+    document.dispatchEvent(new Event('bcm:units'));
+  }
+  if (unitChoice) unitChoice.addEventListener('click', function () {
+    setUnits(!units.metric);
+    unitChoice.dataset.chosen = 'yes';
+  });
 
   // ---- Overlay layers --------------------------------------------------------
   var groupLayers = {};
@@ -404,7 +436,31 @@
     if (AREAS) fill(); else { tellDetails(); if (ready) loadAreas(); }      // before the style is in, its handler asks
   }
   if (EMBED) new MutationObserver(wake).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  // A brief delay keeps fast loads from flashing a message over the map.
+  var roadTimer;
+  function roadStatus() {
+    var line = $('road-status');
+    if (!line) return;
+    var states = seen.map(function (a) { return got[a.id + '/roads_added']; });
+    var failure = wanted.roads_added && states.indexOf('failed') >= 0;
+    var pending = wanted.roads_added && states.indexOf('asked') >= 0;
+    if (failure || !pending) {
+      clearTimeout(roadTimer);
+      roadTimer = null;
+      line.hidden = !failure;
+      if (failure && line.textContent !== 'Some roads failed to load. Check Layers.') {
+        line.textContent = 'Some roads failed to load. Check Layers.';
+      }
+    } else if (!roadTimer) {
+      line.hidden = true;
+      roadTimer = setTimeout(function () {
+        line.textContent = 'Loading roads…';
+        line.hidden = false;
+      }, 450);
+    }
+  }
   function tellDetails() {
+    roadStatus();
     if (!note) return;
     var keys = Object.keys(got), box = note;
     if (!areasLost && (!AREAS || keys.some(function (k) { return got[k] === 'asked'; }) && !keys.some(function (k) { return got[k] === 'failed'; }))) {
@@ -463,6 +519,10 @@
     var c = map.getCenter(), tag = document.querySelector('.bar .area');
     var here = AREAS.filter(function (a) { return under(a, c); })[0];
     // Border squares can include more than one state. Keep all applicable links.
+    if (here && unitChoice && !unitChoice.dataset.chosen) {
+      var metric = !!here.country && here.country !== 'United States';
+      if (units.metric !== metric) setUnits(metric);
+    }
     var states = here && here.states || [];
     document.querySelectorAll('.tool-links [data-states]').forEach(function (item) {
       item.hidden = !item.dataset.states.split(' ').some(function (code) { return states.indexOf(code) >= 0; });
@@ -516,7 +576,7 @@
             if (!g || failed[g.id]) return;
             failed[g.id] = true;
             markFailed(g.id, true);
-            if (!note) showToast('"' + g.label + '" did not load, so the map is missing it. Open Layers, switch it off and on to try again.', true);
+            if (!note && g.id !== 'roads') showToast('"' + g.label + '" did not load, so the map is missing it. Open Layers, switch it off and on to try again.', true);
           })
           .then(tellDetails);
       });
@@ -960,6 +1020,7 @@
     // A layer that is switched off stops loading for new areas; 'land' stays, because it answers taps.
     SOURCES[id].forEach(function (n) { if (on || n === 'land') wanted[n] = true; else delete wanted[n]; });
     if (on) fill();
+    else if (id === 'roads') roadStatus();
   }
 
   var ready = false;   // true once the style is in; switches used before that are applied then
@@ -1199,7 +1260,9 @@
     var b = document.createElement('strong');
     b.textContent = k + ': ';
     p.appendChild(b);
-    p.appendChild(document.createTextNode(String(v)));
+    var text = document.createTextNode(String(typeof v === 'function' ? v() : v));
+    p.appendChild(text);
+    if (typeof v === 'function') p.updateUnits = function () { text.nodeValue = v(); };
     parent.appendChild(p);
   }
   var NO = 'not allowed', WIDTH50 = ['7', '8', '16', '17'];       // the MVUM's route types for vehicles 50 inches wide or less
@@ -1233,6 +1296,17 @@
   var PARKS_DATE = 'December 26, 2026';      // written by tools/idaho_parks.py --fetch
   var ROAD_KIND = { main: LEGEND.roadMain.label, open: LEGEND.roadOpen.label, closed: LEGEND.roadClosed.label,
     unclear: LEGEND.roadUnclear.label, other: LEGEND.roadOther.label };
+  function named(el, p) {                     // what tools/trail_names.py found out about a line's name
+    row(el, 'Also called', p.also);
+    row(el, 'Part of', p.part);
+    if (p.level) row(el, 'Difficulty', p.level + ' (Utah\u2019s trail list, from the agencies)');
+    row(el, 'Know first', p.about);
+    var host = /^https:\/\/www\.(blm|nps|grandcountyutah)\.(gov|net)\//.exec(p.url || '');
+    if (!host) return;
+    var a = document.createElement('a');
+    a.href = p.url; a.textContent = { blm: 'BLM page', nps: 'Park page', grandcountyutah: 'Grand County page' }[host[1]]; a.rel = 'noopener'; a.target = '_blank'; a.className = 'site-link';
+    el.appendChild(a);
+  }
   // Who drew a road or trail ("src", from tools/build_layers.py: keep SRC_CODE there in step), and the day it was copied (areas.json).
   var WHO = { F: 'Forest Service', B: 'BLM', U: 'USGS', O: 'OpenStreetMap', H: 'drawn by hand for this map from the photo', T: 'Forest Service topographic map',
     WA: 'Washington State', UT: 'Utah UGRC', CO: 'Colorado Parks and Wildlife', AZ: 'Arizona State Parks', NM: 'New Mexico State Parks',
@@ -1285,12 +1359,14 @@
       if (!idaho) row(el, (p.by ? 'State' : 'BLM') + ' lists it as', p.use);
       var yes = idaho ? 'only on Idaho Parks’ list' : 'listed';
       if ((p.motor || (idaho && open)) && p.use) {
-        if (p.use === 'All vehicles') machine(el, 'jeep', 'Jeeps, cars and trucks', yes);
-        machine(el, 'utv', 'UTVs', p.use === 'UTV trail' || p.use === 'All vehicles' ? yes : p.use === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
-        machine(el, 'atv', 'ATVs', /^(ATV trail|UTV trail|All vehicles)$/.test(p.use) ? yes : 'not listed');
-        machine(el, 'moto', 'Motorcycles', /ATVs only/.test(p.note || '') ? 'not said, ask' : p.use === 'Not for motor vehicles' ? 'not listed' : yes);
+        var fits = window.BCM.useFits(p);
+        if (fits === 'All vehicles') machine(el, 'jeep', 'Jeeps, cars and trucks', yes);
+        machine(el, 'utv', 'UTVs', fits === 'UTV trail' || fits === 'All vehicles' ? yes : fits === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
+        machine(el, 'atv', 'ATVs', /^(ATV trail|UTV trail|All vehicles)$/.test(fits) ? yes : 'not listed');
+        machine(el, 'moto', 'Motorcycles', /ATVs only/.test(p.note || '') ? 'not said, ask' : p.use === 'Not for motor vehicles' || /not for motor vehicles/i.test(p.note || '') ? 'not listed' : yes);
       }
       row(el, /no decision on record/.test(p.note || '') ? 'Riding' : 'Limit', p.note);
+      named(el, p);
       parks(el, p);
       if (p.by && !idaho) row(el, 'Source', p.by + '. For information only: it does not prove the trail is open.');
       if (p.vehicle || p.by === 'Utah UGRC / BLM' || p.by === 'OpenStreetMap / BLM Utah OHV area') row(el, 'Season', 'No dates listed. Check current closures.');
@@ -1302,8 +1378,11 @@
         row(el, 'Source', p.by);
         row(el, 'Access', 'Vehicle classes and season unconfirmed. Check county rules and closures.');
       }
-      row(el, 'Status', ROAD_KIND[p.kind] || ROAD_KIND.other);
+      row(el, 'Status', p.open ? 'BLM lists it as open to all motor vehicles' : /^Park rule/.test(p.note || '') && p.kind === 'other' ? 'Road in a national park, status unknown' : p.kind === 'closed' && /closed to (public )?motor vehicles/.test(p.note || '') ? 'Closed to motor vehicles' : ROAD_KIND[p.kind] || ROAD_KIND.other);
+      if (p.off) row(el, 'BLM', 'Here motor vehicles may use only the routes on BLM\u2019s list, and this one is not on it. Ask BLM before you drive it.');
+      if (p.differs) row(el, 'Doubt', 'OpenStreetMap marks it closed or private. Check the signs and ask the land manager.');
       row(el, 'Limit', p.note);
+      named(el, p);
       parks(el, p);
       drawnBy(el, s, p.src, at);
     } else if (s === 'tax_lots') {
@@ -1327,8 +1406,8 @@
       row(el, 'Fee', p.fee);
       row(el, 'Toilets', p.toilets);
       row(el, 'Water', p.water);
-      [['url', /^https:\/\/www\.blm\.gov\//.test(p.url || '') ? 'BLM page' : 'Forest Service page'], ['reserve', 'Reserve at recreation.gov']].forEach(function (d) {
-        if (!p[d[0]] || !/^https:\/\/www\.(fs\.usda|recreation|blm)\.gov\//.test(p[d[0]])) return;
+      [['url', /^https:\/\/www\.blm\.gov\//.test(p.url || '') ? 'BLM page' : /^https:\/\/www\.nps\.gov\//.test(p.url || '') ? 'Park page' : /^https:\/\/www\.grandcountyutah\.net\//.test(p.url || '') ? 'Grand County page' : 'Forest Service page'], ['reserve', 'Reserve at recreation.gov']].forEach(function (d) {
+        if (!p[d[0]] || !/^https:\/\/www\.((fs\.usda|recreation|blm|nps)\.gov|grandcountyutah\.net)\//.test(p[d[0]])) return;
         var a = document.createElement('a');
         a.href = p[d[0]]; a.textContent = d[1]; a.rel = 'noopener'; a.target = '_blank'; a.className = 'site-link';
         el.appendChild(a);
@@ -1338,7 +1417,7 @@
       window.BCM.fires.describe(el, h, row, p);
     } else if (s === 'burns') {
       h.textContent = (p.name || 'Unnamed') + ' fire, ' + p.year;
-      row(el, 'Burned', p.acres ? Number(p.acres).toLocaleString('en-US') + ' acres in all' : '');
+      row(el, 'Burned', p.acres ? function () { return units.area(p.acres) + ' in all'; } : '');
       row(el, 'Note', 'From the interagency fire history. Burned forest has dead trees that fall: take care in wind.');
     } else if (s === 'hunt_areas') {
       h.textContent = p.name || 'Hunting area';
@@ -1370,8 +1449,8 @@
     } else if (s === 'ski_runs' || s === 'ski_lifts') {
       h.textContent = p.name || (s === 'ski_runs' ? 'Ski run' : 'Ski lift');
       row(el, 'What', s === 'ski_lifts' ? p.type : LEGEND[{ green: 'skiEasy', blue: 'skiMore', expert: 'skiExpert' }[p.color] || 'skiMost'].label);
-      row(el, 'Drop', p.drop_ft ? Number(p.drop_ft).toLocaleString('en-US') + ' ft over ' + (p.length_ft / 5280).toFixed(1) + ' miles' : '');
-      row(el, 'Steepness', typeof p.steep === 'number' ? 'average ' + p.avg + '°, steepest 100 ft about ' + p.steep + '°' : '');
+      row(el, 'Drop', p.drop_ft ? function () { return units.height(p.drop_ft * 0.3048) + ' over ' + units.distance(p.length_ft * 0.3048, 1); } : '');
+      row(el, 'Steepness', typeof p.steep === 'number' ? function () { return 'average ' + p.avg + '°, steepest ' + units.height(30.48) + ' about ' + p.steep + '°'; } : '');
       row(el, 'Note', p.resort + ', unofficial. Follow ski patrol, ropes and signs.');
     } else if (s === 'snow_trails') {
       h.textContent = p.name || 'Snowmobile trail';
@@ -1396,7 +1475,7 @@
     } else { return null; }
     return el;
   }
-  var TAP = ['fires-icon', 'ski-icon', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'ride-roads', 'ride-trails', 'ride-blm', 'ride-unsure', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-other', 'snow-line', 'ski-lifts', 'ski-runs',
+  var TAP = ['fires-icon', 'ski-icon', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'ride-roads', 'ride-open', 'ride-trails', 'ride-blm', 'ride-unsure', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-other', 'snow-line', 'ski-lifts', 'ski-runs',
     'roads-main', 'roads-solid', 'roads-dash', 'creeks-line', 'lakes-fill', 'fires-fill', 'hunt-areas-fill', 'burns-fill', 'lots-fill', 'wild-fill', 'land-fill'];
   // Keyboard: with the map focused, Enter shows what is at the center of the map.
   map.getCanvas().setAttribute('aria-label', 'Trail map. Use arrow keys to pan, plus and minus to zoom, and Enter to inspect the center.');
@@ -1480,7 +1559,17 @@
       snotel: '602:CO:SNTL', zone: -8, station: 'Loveland Basin, 11,410 ft', report: 'https://skiloveland.com/trail-lift-report/' },
     { id: 'purgatory', name: 'Purgatory', state: 'CO', acres: 1635, at: 'ski/purgatory/', box: [-107.86124, 37.6159, -107.81089, 37.63479], report: 'https://www.purgatory.ski/mountain/weather-conditions-webcams/' },
     { id: 'red-lodge', name: 'Red Lodge Mountain', state: 'MT', acres: 1635, at: 'ski/red-lodge/', box: [-109.37715, 45.17808, -109.33587, 45.20139],
-      snotel: '407:MT:SNTL', zone: -8, station: 'Cole Creek, 7,910 ft', report: 'https://www.redlodgemountain.com/mountain/snow-report/' }];
+      snotel: '407:MT:SNTL', zone: -8, station: 'Cole Creek, 7,910 ft', report: 'https://www.redlodgemountain.com/mountain/snow-report/' },
+    { id: 'wolf-creek', name: 'Wolf Creek', state: 'CO', acres: 1600, at: 'ski/wolf-creek/', box: [-106.8065, 37.44982, -106.76964, 37.47861],
+      snotel: '874:CO:SNTL', zone: -8, station: 'Wolf Creek Summit, 10,930 ft', report: 'https://wolfcreekski.com/wcs-snow-report/' },
+    { id: 'powderhorn', name: 'Powderhorn', state: 'CO', acres: 1600, at: 'ski/powderhorn/', box: [-108.17001, 39.05276, -108.13806, 39.0696], report: 'https://www.powderhorn.com/conditions/' },
+    { id: 'crested-butte', name: 'Crested Butte', state: 'CO', acres: 1547, at: 'ski/crested-butte/', box: [-106.9663, 38.8796, -106.92099, 38.91432],
+      snotel: '380:CO:SNTL', zone: -8, station: 'Butte, 10,190 ft', report: 'https://www.skicb.com/the-mountain/mountain-conditions/lift-and-terrain-status.aspx' },
+    { id: 'killington', name: 'Killington', state: 'VT', acres: 1509, at: 'ski/killington/', box: [-72.82093, 43.5917, -72.7568, 43.63089], report: 'https://killington.com/lifts-and-trails-status' },
+    { id: 'arapahoe-basin', name: 'Arapahoe Basin', state: 'CO', acres: 1428, at: 'ski/arapahoe-basin/', box: [-105.89108, 39.61097, -105.86014, 39.64237],
+      snotel: '505:CO:SNTL', zone: -8, station: 'Grizzly Peak, 11,110 ft, 1 mile north', report: 'https://www.arapahoebasin.com/snow-report/' },
+    { id: 'sugarloaf', name: 'Sugarloaf', state: 'ME', acres: 1360, at: 'ski/sugarloaf/', box: [-70.33549, 45.0301, -70.28218, 45.06694], report: 'https://www.sugarloaf.com/mountain-report' },
+    { id: 'snowbird', name: 'Snowbird', state: 'UT', acres: 2500, at: 'ski/snowbird/', box: [-111.67594, 40.5498, -111.62868, 40.58453], snotel: '766:UT:SNTL', zone: -8, station: 'Snowbird, 9,170 ft', report: 'https://www.snowbird.com/the-mountain/mountain-report/lift-trail-report/' }];
   var SHEETS = [
     { name: 'Granite 3 x 3 miles, satellite (1 ft detail)', file: 'Granite_3x3_Satellite.pdf', mb: 94, set: 'maps-v4', box: [-118.4475, 44.7876, -118.3875, 44.8318] },
     { name: 'Granite 6 x 6 miles, satellite (2 ft detail)', file: 'Granite_6x6_Satellite.pdf', mb: 115, set: 'maps-v4', box: [-118.4774, 44.7655, -118.3575, 44.8539] },
@@ -1636,6 +1725,17 @@
     var y = k * (M + N * t * (A * A / 2 + (5 - T + 9 * C + 4 * C * C) * Math.pow(A, 4) / 24 + (61 - 58 * T + T * T + 600 * C - 330 * ep) * Math.pow(A, 6) / 720));
     return zone + ' N  ' + Math.round(x) + ' E  ' + Math.round(y) + ' N';
   }
+  // Canyon country around Moab: one line on a road or trail, and BLM's camping rule on BLM ground (BLM Moab visitor guide, republished December 2025)
+  var CANYONS = [-111, 37.5, -109, 39.27], MOAB = [-110.2, 38.1, -109.05, 39.27];
+  function careHere(el, at) {
+    function within(b) { return at.lng > b[0] && at.lng < b[2] && at.lat > b[1] && at.lat < b[3]; }
+    if (/^(roads_added|trails|mvum_roads|mvum_trails)$/.test(el._source) && within(CANYONS)) {
+      row(el, 'Take care', 'Flash floods, quicksand and heat: a gallon of water a person a day. Phones often have no signal. Stay on the route: the dark crust on the soil is alive.');
+    }
+    if (within(MOAB) && el._land === 'BLM land') {
+      row(el, 'Camping', 'Near Moab only in campgrounds, or at sites marked with a tent on a brown post. Farther out only where people camped before. Bring a portable toilet. 14 days at most.');
+    }
+  }
   function moreHere(lngLat, point) {
     var d = document.createElement('details'), t = document.createElement('summary');
     t.dataset.icon = 'info';
@@ -1674,6 +1774,7 @@
     acts.className = 'acts';
     row(el, 'Hidden', hiddenHere(lngLat, el._source));
     if (cell) row(el, 'Cell coverage', cell);
+    careHere(el, lngLat);
     if (window.BCM.fires) row(el, 'Active fires', window.BCM.fires.at(lngLat, el._props));
     var shut = window.BCM.closures && window.BCM.closures.box(lngLat);      // js/closures.js: with the layer off too
     if (shut) el.insertBefore(shut, el.querySelector('h3') ? el.querySelector('h3').nextSibling : el.firstChild);
@@ -1791,6 +1892,7 @@
       marker.remove();
       map.off('resize', fitMenu);
       document.removeEventListener('keydown', dismiss);
+      if (spot === selected) spot = null;                 // closed is closed: goSki and a shared link ask whether one is open
     });
     fitMenu();
   }
@@ -1859,7 +1961,7 @@
     }
     var node = describe(top, land, e.lngLat);
     var src = top.layer.source;
-    if (node) { node._source = src; node._props = top.properties; }
+    if (node) { node._source = src; node._props = top.properties; node._land = lot && lot.properties.private ? '' : land ? land.properties.kind : ''; }
     if (node && src !== 'tax_lots' && src !== 'wilderness' && src !== 'land' && src !== 'none') {
       // a road, trail or creek: also say whose land it crosses at this spot
       var wild = has('wild-fill');
@@ -1950,6 +2052,12 @@
       }
       var t = document.createElement('span');
       t.textContent = s.t;
+      if (/^snow[1-6]$/.test(s.key)) {
+        var labels = ['Up to 10 cm', '10 to 25 cm', '25 to 51 cm', '51 to 99 cm', '99 to 150 cm', 'Over 152 cm'];
+        var update = function () { t.textContent = units.metric ? labels[Number(s.key.slice(-1)) - 1] : s.t; };
+        update();
+        document.addEventListener('bcm:units', update);
+      }
       li.appendChild(sw); li.appendChild(t);
       ul.appendChild(li);
     });
@@ -1981,7 +2089,7 @@
   var find = $('find'), findBox = $('find-box'), findList = $('find-list'), findNote = $('find-note'), findOpen = $('find-open');
   var pin = null, towns = null, landmarks = null, tried = {}, lists = {}, waiting = 0, missed = '';
   var NEAREST = 9, FARTHER = 12;
-  var RANK = { 'Town or place': 0, 'Wilderness': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
+  var RANK = { 'Town or place': 0, '4x4 road or trail (jeep, UTV)': 0, 'Bicycle trail': 0, 'Motorcycle trail': 0, 'ATV trail': 0, 'Hiking trail': 2, 'Route of several trails': 2, 'Wilderness': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
   var HELP = 'Search by name, road number or GPS.';
 
   function readCoords(text) {
@@ -2173,20 +2281,29 @@
       return seen[k] ? false : seen[k] = true;
     }).slice(0, 40);
   }
+  // "Hells Revenge" finds Hell's Revenge, "fins & things" Fins and Things, "steelbender" Steel Bender, "3d" 3-D
+  function bare(s) { return s.toLowerCase().replace(/['\u2018\u2019`.]/g, '').replace(/\s*&\s*/g, ' and ').replace(/[-\u2013\/,()]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+  var BARE = new Map();                       // a list of names -> its names in bare letters, worked out once
+  function bareNames(rows) {
+    if (!BARE.has(rows)) BARE.set(rows, rows.map(function (p) { return bare(p[0]); }));
+    return BARE.get(rows);
+  }
   function byMatch(a, b) {
     return a.s - b.s || a.p[0].length - b.p[0].length || a.d - b.d;
   }
   function matches(text, states) {
-    var words = text.toLowerCase().split(/\s+/).filter(Boolean), out = [], q = words.join(' '), c = map.getCenter(), k = Math.cos(c.lat * Math.PI / 180);
+    var words = bare(text).split(' ').filter(Boolean), out = [], q = words.join(' '), run = q.replace(/ /g, ''), c = map.getCenter(), k = Math.cos(c.lat * Math.PI / 180);
     if (!AREAS || !words.length) return out;
     AREAS.forEach(function (a) {
       if (states && !(a.states || []).some(function (code) { return states.indexOf(code) >= 0; })) return;
       var rows = Array.isArray(lists[a.id]) ? lists[a.id] : (landmarks || {})[a.id] || (towns || {})[a.id] || [];
+      var names = bareNames(rows);
       for (var i = 0; i < rows.length; i++) {
-        var p = rows[i], name = p[0].toLowerCase(), hay = name + ' ' + p[1].toLowerCase(), ok = true;
+        var p = rows[i], name = names[i], hay = name + ' ' + p[1].toLowerCase(), ok = true;
         for (var w = 0; w < words.length && ok; w++) ok = hay.indexOf(words[w]) >= 0;
-        if (!ok) continue;
-        var score = name === q ? 0 : name.indexOf(q) === 0 ? 1 : (' ' + name).indexOf(' ' + words[0]) >= 0 ? 2 : 3;
+        var close = !ok && run.length > 1 && name.replace(/ /g, '').indexOf(run) === 0;       // written as one word, or as two
+        if (!ok && !close) continue;
+        var score = close ? (name.length - run.length < 3 ? 0 : 1) : name === q ? 0 : name.indexOf(q) === 0 ? 1 : (' ' + name).indexOf(' ' + words[0]) >= 0 ? 2 : 3;
         keepBest(out, {
           p: p, a: a, s: score * 10 + (RANK[p[1]] === undefined ? 5 : RANK[p[1]]),
           d: Math.hypot((p[2] - c.lng) * k, p[3] - c.lat)
@@ -2417,7 +2534,8 @@
     });
     if (!gps) {
       var town = placesFor(text, true)[0];
-      var moreNames = wantNames(!!town && town.s === 0);
+      // A town far from the map on screen may share its name with a trail right here (Flat Iron Mesa, Top of the World): then the trails are asked for too
+      var moreNames = wantNames(!!town && town.s === 0 && (town.d < 2 || map.getZoom() < 8));
     }
     var loading = !gps && (busy() || !AREAS), found = placesFor(text, loading && !eager && step < 4);
     if (late) {
@@ -2510,6 +2628,7 @@
   // ---- For js/tools.js (measure, GPX, presets) -------------------------------
   var limits = {};
   window.BCM = {
+    units: units,
     ski: SKI.map(function (s) {
       var p = SHEETS.filter(function (x) { return x.set === 'ski-v1' && x.name.indexOf(s.name) === 0; })[0];
       return { id: s.id, name: s.name, at: s.at, box: s.box, snotel: s.snotel, zone: s.zone, station: s.station, report: s.report, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };

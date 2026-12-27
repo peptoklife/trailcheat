@@ -10,6 +10,7 @@
   var NAMES = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
   function toward(deg) { return NAMES[Math.round(deg / 45) % 8]; }
   function far(m) {
+    if (B.units.metric) return B.units.distance(m, 2);
     var mi = m / 1609.344;
     return mi < 0.2 ? Math.round(m * FT / 10) * 10 + ' ft' : mi.toFixed(mi < 10 ? 2 : 1) + ' mi';
   }
@@ -40,7 +41,7 @@
     timer = setTimeout(end, 30000);
   }
   B.whereAmI = whereAmI;
-  function within(m) { return 'within about ' + num(Math.max(10, m * FT)) + ' ft'; }
+  function within(m) { if (B.units.metric) return 'within about ' + B.units.height(Math.max(3, m)); return 'within about ' + num(Math.max(10, m * FT)) + ' ft'; }
 
   // ---- Way back: an arrow and a distance to a marked spot ---------------------
   var bar = $('way-bar'), out = $('way-out'), sub = $('way-sub'), needle = $('way-needle'), turn = $('way-compass');
@@ -59,6 +60,10 @@
       map.addLayer({ id: 'wayback-line', type: 'line', source: 'wayback', paint: { 'line-color': '#d7263d', 'line-width': 3, 'line-dasharray': [2, 1.4] } });
     } catch (e) { map.once('style.load', line); }
   }
+  document.addEventListener('bcm:units', function () {
+    say();
+    if (shape && !cbar.hidden) { drawChart(); told(); pointAt(shape.i || 0); }
+  });
   function say() {
     if (!goal) return;
     var compass = B.compass && B.compass.on() && B.compass.heading() !== null;
@@ -288,21 +293,23 @@
     // At least 300 ft from bottom to top, so that a flat road does not look like a mountain
     var mid = (shape.low + shape.high) / 2, half = Math.max(46, (shape.high - shape.low) / 2 * 1.08);
     shape.lo = mid - half; shape.hi = mid + half;
-    var ft = half * 2 * FT, gap = [50, 100, 200, 250, 500, 1000, 2000, 2500, 5000].filter(function (g) { return ft / g <= 4; })[0] || 10000;
-    var s = '', f = Math.ceil(shape.lo * FT / gap) * gap;
-    for (; f <= shape.hi * FT; f += gap) {
-      var y = Y(f / FT).toFixed(1);
+    var factor = B.units.metric ? 1 : FT;
+    var ft = half * 2 * factor, gap = [50, 100, 200, 250, 500, 1000, 2000, 2500, 5000].filter(function (g) { return ft / g <= 4; })[0] || 10000;
+    var s = '', f = Math.ceil(shape.lo * factor / gap) * gap;
+    for (; f <= shape.hi * factor; f += gap) {
+      var y = Y(f / factor).toFixed(1);
       s += '<line class="grid" x1="' + LEFT + '" x2="' + (W - RIGHT) + '" y1="' + y + '" y2="' + y + '"/><text x="' + (LEFT - 6) + '" y="' + (+y + 4) + '" text-anchor="end">' + f.toLocaleString('en-US') + '</text>';
     }
     var d = shape.h.map(function (m, i) { return (i ? 'L' : 'M') + X(shape.dist[i]).toFixed(1) + ' ' + Y(m).toFixed(1); }).join('');
     s += '<path class="ground" d="' + d + 'L' + X(shape.total).toFixed(1) + ' ' + (H - BASE) + 'L' + LEFT + ' ' + (H - BASE) + 'Z"/><path class="top" d="' + d + '"/>';
-    var mi = shape.total / 1609.344;
+    var unit = B.units.metric ? 1000 : 1609.344;
+    var mi = shape.total / unit;
     [0, mi / 2, mi].forEach(function (v, i) {
-      s += '<text x="' + X(v * 1609.344).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="' + ['start', 'middle', 'end'][i] + '">' + (i ? v.toFixed(v < 10 ? 1 : 0) + ' mi' : '0') + '</text>';
+      s += '<text x="' + X(v * unit).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="' + ['start', 'middle', 'end'][i] + '">' + (i ? v.toFixed(v < 10 ? 1 : 0) + (B.units.metric ? ' km' : ' mi') : '0') + '</text>';
     });
     s += '<g id="climb-cursor" visibility="hidden"><line class="cursor" y1="' + TOP + '" y2="' + (H - BASE) + '"/><circle r="5"/></g>';
     chart.innerHTML = s;                              // numbers only: nothing here comes from a file or a page
-    chart.setAttribute('aria-label', 'Height along the route, from ' + num(shape.h[0] * FT) + ' ft to ' + num(shape.h[shape.h.length - 1] * FT) + ' ft. Use the left and right arrow keys to read it.');
+    chart.setAttribute('aria-label', 'Height along the route, from ' + B.units.height(shape.h[0]) + ' to ' + B.units.height(shape.h[shape.h.length - 1]) + '. Use the left and right arrow keys to read it.');
   }
   function grade(i) {
     var a = i, b = i;
@@ -316,7 +323,7 @@
     c.setAttribute('visibility', 'visible');
     c.firstChild.setAttribute('x1', x); c.firstChild.setAttribute('x2', x);
     c.lastChild.setAttribute('cx', x); c.lastChild.setAttribute('cy', Y(shape.h[i]).toFixed(1));
-    read.textContent = 'At ' + (shape.dist[i] / 1609.344).toFixed(2) + ' mi: ' + num(shape.h[i] * FT) + ' ft, ' +
+    read.textContent = 'At ' + B.units.distance(shape.dist[i], 2) + ': ' + B.units.height(shape.h[i]) + ', ' +
       (Math.abs(g) < 0.015 ? 'about level' : Math.round(Math.abs(g) * 100) + '% ' + (g > 0 ? 'up' : 'down'));
     if (!dot) {
       var el = document.createElement('div');
@@ -348,8 +355,8 @@
   }
   function told() {
     var deg = Math.round(Math.atan(shape.steep) * 180 / Math.PI);
-    cout.textContent = shape.name + ': ' + (shape.total / 1609.344).toFixed(1) + ' mi. Climbs ' + num(shape.up * FT) + ' ft, drops ' + num(shape.down * FT) +
-      ' ft. Steepest 300 ft: ' + Math.round(shape.steep * 100) + '% (' + deg + '°).';
+    cout.textContent = shape.name + ': ' + B.units.distance(shape.total, 1) + '. Climbs ' + B.units.height(shape.up) + ', drops ' + B.units.height(shape.down) +
+      '. Steepest ' + (B.units.metric ? '91 m' : '300 ft') + ': ' + Math.round(shape.steep * 100) + '% (' + deg + '°).';
   }
   function climb(lines, name) {
     var mine = ++job;
@@ -364,7 +371,7 @@
       if (mine !== job || cbar.hidden) return;
       shape = s; shape.name = name;
       told(); drawChart();
-      read.textContent = 'High point ' + num(s.high * FT) + ' ft, low point ' + num(s.low * FT) + ' ft. Slide along the chart to read any place.';
+      read.textContent = 'High point ' + B.units.height(s.high) + ', low point ' + B.units.height(s.low) + '. Slide along the chart to read any place.';
       var x = s.pts.map(function (p) { return p[0]; }), y = s.pts.map(function (p) { return p[1]; });
       map.fitBounds([[Math.min.apply(null, x), Math.min.apply(null, y)], [Math.max.apply(null, x), Math.max.apply(null, y)]],
         { padding: { top: 90, left: 40, right: 70, bottom: 290 }, maxZoom: 16 });

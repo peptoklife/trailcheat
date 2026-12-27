@@ -146,17 +146,29 @@ WRONG = {
         (-107.82589, 37.90454), (-107.84799, 37.91044)],
     "loveland": [(-105.88312, 39.68449), (-105.88245, 39.68569)],
     "purgatory": [(-107.81316, 37.62265), (-107.81083, 37.62557), (-107.81444, 37.62943), (-107.81160, 37.62335)],
-    "red-lodge": [(-109.34374, 45.19361)]
+    "red-lodge": [(-109.34374, 45.19361)],
+    "wolf-creek": [(-106.79533, 37.47305), (-106.79213, 37.47572), (-106.80506, 37.45919), (-106.79205, 37.47200)],
+    "powderhorn": [(-108.15899, 39.07080), (-108.14969, 39.06972)],
+    "arapahoe-basin": [(-105.87147, 39.64253)],
+    "crested-butte": [(-106.93398, 38.88817), (-106.96354, 38.90159), (-106.96648, 38.89772), (-106.93174, 38.89789), (-106.94702, 38.91367),
+        (-106.96357, 38.90192), (-106.94428, 38.90514), (-106.96587, 38.89921)],
+    "killington": [(-72.80379, 43.61849), (-72.80396, 43.61861), (-72.80285, 43.61713), (-72.77728, 43.60057), (-72.76715, 43.61551),
+        (-72.79839, 43.62176), (-72.79789, 43.62547), (-72.82005, 43.60453), (-72.79401, 43.60142), (-72.77947, 43.63042)],
+    "sugarloaf": [(-70.30678, 45.05564), (-70.31074, 45.06416), (-70.32454, 45.05995), (-70.31451, 45.04488), (-70.30119, 45.05422),
+        (-70.31518, 45.03188), (-70.30658, 45.05612), (-70.32949, 45.06134)],
+    "snowbird": [(-111.62999, 40.55034), (-111.65309, 40.58446), (-111.64324, 40.56552), (-111.65444, 40.58365), (-111.67422, 40.55777),
+        (-111.64880, 40.55202)]
 }
 
 # How far from a lift or run (metres) a building may stand: 600, but less where a town of houses reaches the runs
 NEAR = {"mammoth-mountain": 150, "northstar": 150, "whitefish-mountain": 150, "schweitzer": 150,
         "vail": 150, "steamboat": 150, "snowmass": 150, "keystone": 150, "winter-park": 150, "breckenridge": 150,
-        "copper-mountain": 150, "beaver-creek": 150, "telluride": 150}
+        "copper-mountain": 150, "beaver-creek": 150, "telluride": 150,
+        "crested-butte": 150, "killington": 150, "sugarloaf": 150}
 
 # A big town makes the page heavy: its mapped houses farther than this from every lift and run (metres) are left out
 TOWN = {"vail": 1500, "steamboat": 1500, "snowmass": 1500, "keystone": 1500, "winter-park": 1500, "breckenridge": 1500,
-        "copper-mountain": 1500, "beaver-creek": 1500, "telluride": 1500}
+        "copper-mountain": 1500, "beaver-creek": 1500, "telluride": 1500, "crested-butte": 1500}
 
 
 def close(features, metres, area, far):

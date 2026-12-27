@@ -117,6 +117,10 @@
       <input type="file" id="tool-gpx-file" hidden aria-label="GPX or KML file">
     </div>
     <p class="hint">For Garmin, onX, Gaia, Avenza, Google Earth and others. To save a road or trail, tap it on the map. Files stay on your device: nothing is uploaded.</p>
+    <h3>Distance and elevation</h3>
+    <div class="tool-row">
+      <button type="button" id="tool-units" aria-pressed="false">Kilometres and metres <span aria-hidden="true">Off</span></button>
+    </div>
     <h3>Official alerts and resources</h3>
     <ul class="tool-links">
       <li data-states="CA" hidden><a href="https://quickmap.dot.ca.gov/" target="_blank" rel="noopener noreferrer">California roads (QuickMap)</a></li>
@@ -142,6 +146,7 @@
   <button type="button" id="phone-pin" data-icon="pin">Drop pin</button>
 </div>
 <div id="top-bars" class="top-bars">
+  <p id="road-status" role="status" hidden></p>
   <div id="coverage" hidden>
     <span role="status"></span>
     <button type="button" id="nearest-area"></button>
@@ -160,7 +165,7 @@
   <p class="bar-small" id="radar-note">Weather radar. Mountains block it: no color does not mean dry.</p>
 </div>
 <div id="ski-bar" class="measure-bar top-bar" role="region" aria-label="Ski area" hidden>
-  <div class="ski-head"><p id="ski-name"></p><button type="button" id="ski-fold" aria-expanded="false" aria-controls="ski-more">Show key</button></div>
+  <div class="ski-head"><p id="ski-name"></p><button type="button" id="ski-fold" aria-expanded="false" aria-controls="ski-more">Show key</button><button type="button" id="ski-close" aria-label="Close the ski box">✕</button></div>
   <div class="tool-row ski-open">
     <a id="ski-3d" class="tool-btn" target="_top">3D ski map</a>
     <a id="ski-pdf" class="tool-btn ghost" target="_blank" rel="noopener">PDF map</a>
@@ -171,6 +176,7 @@
   </div>
   <div id="ski-more"><ul id="ski-key" class="ski-key"></ul><p id="ski-note" class="bar-small"></p></div>
 </div>
+<button type="button" id="ski-back" class="ski-back" hidden></button>
 <div id="track-bar" class="measure-bar top-bar" role="region" aria-label="Your track" hidden>
   <p id="track-out">No track yet.</p>
   <div class="tool-row">
@@ -228,7 +234,7 @@
   <p id="climb-out" role="status" aria-live="polite"></p>
   <svg id="climb-chart" class="climb-chart" viewBox="0 0 420 132" role="img" tabindex="0" aria-label="Height along the route"></svg>
   <p id="climb-read" class="bar-small"></p>
-  <p class="bar-small">Heights in feet, approximate. Short steep pitches, road cuts and washouts are missed.</p>
+  <p class="bar-small">Heights are approximate. Short steep pitches, road cuts and washouts are missed.</p>
   <div class="tool-row">
     <button type="button" id="climb-turn">Other direction</button>
     <button type="button" id="climb-close">Close</button>
@@ -292,7 +298,7 @@
   <div id="ride-legend" hidden>
     <ul class="ride-key" id="ride-key">
       <li><i class="k-open"></i>Listed open to it that day</li>
-      <li id="ride-unsure-key"><i class="k-unsure"></i>Motor trail, not certain for this machine: no machine or width is named, only a state list has it, or BLM has not decided yet</li>
+      <li id="ride-unsure-key"><i class="k-unsure"></i>Motor trail, not certain for this machine: no machine or width is named, BLM has a width limit it may not fit, only a state list has it, or BLM has not decided yet</li>
     </ul>
     <p class="bar-small" id="ride-short">Records only: signs, closure orders and snow decide.</p>
     <p class="bar-small" id="ride-words">From Forest Service and BLM records, and in Idaho also Idaho Parks’ list, which can only add limits or a dashed line, never a green one. Routes they list as closed to you that day are hidden. The topo background may still print them faintly. Highways and streets stay, but may need a street-legal machine. Not green does not mean closed: the data has no routes for the Whitman and Malheur forests or for the Nez Perce forest around Grangeville, few for the rest of the Nez Perce, and almost none for the Beaverhead-Deerlodge and the Custer Gallatin. Fire closures, snow and new orders are not shown. The motor vehicle use map and posted signs decide.</p>
