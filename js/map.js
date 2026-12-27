@@ -2573,6 +2573,11 @@
     var q = placeQuery(text);
     // "Iron Ore" is a name before it is the start of Oregon
     var stateFirst = q.states.length && (q.ends || text.indexOf(',') >= 0);
+    // "Mount Washington" is a whole name, not a place called "Mount" in Washington; "Moab Utah" is Moab
+    if (stateFirst && text.indexOf(',') < 0) {
+      var inState = matches(q.place, q.states)[0], named = matches(q.name)[0];
+      if (named && named.s < 10 && bare(named.p[0]) === bare(q.name) && !(inState && bare(inState.p[0]) === bare(q.place))) stateFirst = false;
+    }
     if (sure) {
       var top = results || (stateFirst ? matches(q.place, q.states) : matches(q.name || text)), best = top.length ? top[0].s : -1;
       return best === 0 || best === 10 ? top.filter(function (o) { return o.s === best; }) : [];
