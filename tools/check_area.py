@@ -121,6 +121,8 @@ LAND = {
     "Bureau of Reclamation land", "National Park Service land", "National wildlife refuge",
     "Army Corps of Engineers land", "US Fish and Wildlife Service land", "Other federal land",
     "Department of Energy land",
+    # Ontario (tools/ontario.py)
+    "Crown land", "Provincial park", "Provincial park, no staff or services", "Conservation reserve", "Conservation area or local forest", "First Nation land",
     # Switzerland (tools/switzerland.py); "No data" is the ground past the border
     "Federal wildlife reserve", "Federal wildlife reserve, partly protected", "No data", *(
         k + e for k in ("Swiss national park", "Regional nature park", "Nature discovery park", "National park") for e in ("", ", planned")),
@@ -506,7 +508,7 @@ def tables(r, d):
         if isinstance(rec, list) and rec[:1] == ["S"] and len(rec) == 3 and rec[1] in range(5) and rec[2] in range(4):
             continue                    # Switzerland: class of the trail, limit on vehicles
         if (not isinstance(rec, list) or not rec or not all(isinstance(v, str) for v in rec)
-                or len(rec) not in {"R": range(6, 11), "T": range(6, 11), "B": (4,), "X": (2,)}.get(rec[0], ())):
+                or len(rec) not in {"R": range(6, 11), "T": range(6, 11), "B": (4,), "X": (2,), "O": (2,)}.get(rec[0], ())):
             r.fail("invalid agency record")
             continue
         check_name(r, rec[1])
@@ -672,6 +674,11 @@ def coverage(area, definition, r, neighbours):
     required = REQUIRED.copy()
     if "CH" in definition.get("states", ()):      # its own few layers, no US square to compare with
         for r.layer in sorted((required | {"ski_lifts"}) - r.files):
+            r.fail("required file missing")
+        r.layer = ""
+        return
+    if "ON" in definition.get("states", ()):      # no US square to compare with either; no property lines and no wilderness on record there
+        for r.layer in sorted((required | {"gates", "hunt_units", "routes"}) - r.files):
             r.fail("required file missing")
         r.layer = ""
         return

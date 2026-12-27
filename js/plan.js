@@ -16,6 +16,8 @@
     'Signs and the Forest Service motor vehicle use map decide. Carry the offline map.';
   var WORDS_CH = 'Planned from OpenStreetMap records, with the trail classes of swisstopo, not checked on the ground. Weather, snow, detours and closures are not known, nor whether huts and lifts are open. ' +
     'The signs decide: look up closures and the avalanche bulletin before you go, and carry a map.';
+  var WORDS_ON = 'Planned from OpenStreetMap records, with the Ontario Trail Network and the Ministry of Natural Resources’ roads, not checked on the ground. Gates, snow, washouts and closures are not known. ' +
+    'Many trails ask for a pass or permit. The signs, the land manager and the municipality decide. Carry a map.';
   var WIDER = {};      // as in tools/build_routes.py
   var trips = [], cur = null, view = 'main', adding = false, legs = null, state = '', quiet = false, pins = [], gone = null, again = false;
 
@@ -48,7 +50,7 @@
   function landOf(q) { var r = q && B.regionAt(q); return r ? r.id : ''; }
   function land() { return cur && cur.pts.length ? landOf(cur.pts[0]) : B.region().id; }
   function fits(kind, where) { return !ONLY[where] || ONLY[where].indexOf(kind) >= 0; }
-  function words() { return land() === 'CH' ? WORDS_CH : WORDS; }
+  function words() { return land() === 'CH' ? WORDS_CH : land() === 'ON' ? WORDS_ON : WORDS; }
   function called2(kind) { return land() === 'CH' && kind === 'car' ? 'Car' : KINDS[kind][0]; }
   function read(p) {                     // from storage or a link: only what is sound
     if (!p || !Array.isArray(p.pts)) return null;
@@ -346,16 +348,17 @@
       permits(t);
       var s = t.sums, mine = cur.kind === 'foot' ? 'you' : 'your vehicle';
       if (s.norec > 30) note(miles(s.norec) + ': access for ' + mine + ' is unknown.', true);
-      if (s.unlisted > 30) note(miles(s.unlisted) + ' on ground where motor vehicles may use only the routes on BLM’s list, and this part is not on it. Ask BLM before you drive it.', true);
+      if (s.unlisted > 30 && land() === 'ON') note(miles(s.unlisted) + ' on roads the ministry lists with limits, without saying which. Read the signs.', true);
+      else if (s.unlisted > 30) note(miles(s.unlisted) + ' on ground where motor vehicles may use only the routes on BLM’s list, and this part is not on it. Ask BLM before you drive it.', true);
       if (s.doubt > 0) note(miles(s.doubt) + ' where the land’s own agency lists your vehicle, but by Idaho Parks’ record it may be closed to it, or closed part of the year. Ask the land manager before you go.', true);
       if (land() === 'CH' && s.near > 0) note(miles(s.near) + ': beside or partly on a way recorded as closed. Check it before you go.', true);
       else if (s.near > 30) note(miles(s.near) + ': beside or partly on a route listed as closed to your vehicle. Check it before you go.', true);
-      if (s.highway > 30) note(miles(s.highway) + ' on main roads. Check local OHV rules.', true);
+      if (s.highway > 30) note(miles(s.highway) + ' on main roads. ' + (land() === 'ON' ? 'Rules differ by municipality (Ontario Regulation 316/03): ask it.' : 'Check local OHV rules.'), true);
       if (s.ground > 30) note(miles(s.ground) + ' may cross private land. Ask first.', true);
       if (land() === 'CH') {
         if (s.tribal > 0) note(miles(s.tribal) + ' have a limit on traffic on record, by hours, weight, width or kind of vehicle: read the signs.', true);
         if (s.listed > 0) note(miles(s.listed) + ' are only for people who live there or visit someone or something on that road (“Zubringerdienst”). Do not use them to drive through.', true);
-      } else if (s.tribal > 30) note(miles(s.tribal) + ' cross tribal land: ask the tribe first.', true);
+      } else if (s.tribal > 30) note(miles(s.tribal) + (land() === 'ON' ? ' cross First Nation land: ask the First Nation first.' : ' cross tribal land: ask the tribe first.'), true);
       if (s.military > 30) note(miles(s.military) + ' cross military or other restricted federal land. It can be closed to you, also without notice.', true);
       if (s.alpine > 0) note(miles(s.alpine) + ' of alpine hiking trail (white-blue-white marks) or as hard: snow, glaciers, scree and climbing are possible. Only for experienced mountaineers with the right gear.', true);
       if (s.mountain > 30) note(miles(s.mountain) + ' of mountain hiking trail (white-red-white marks) or as hard: steep, narrow and exposed in places. For sure-footed hikers with good boots.', true);
@@ -373,6 +376,7 @@
       if (t.gates) note(t.gates + (t.gates === 1 ? ' mapped gate or barrier.' : ' mapped gates or barriers.') + ' Others may exist.', true);
       if (t.fords) note(t.fords + (t.fords === 1 ? ' creek crossing without a bridge is' : ' creek crossings without a bridge are') + ' mapped.', true);
       if (land() === 'CH') note('Closed trails and roads in Switzerland are not on this map: read the signs, and ask before you go.', true);
+      else if (land() === 'ON') note('Closures in Ontario are not on this map: ask the park, forest or club before you go, and read the signs.', true);
       else if (B.closures && t.line.length > 1) {       // js/closures.js (Idaho) and js/forest-orders.js: today's lists where they can be read
         var r = check(t.line);
         t.shut = r.is;
@@ -398,7 +402,8 @@
           else note((t.orders.names.length ? '' : t.orders.also ? 'The Forest Service lists the same order. ' : 'None of the Forest Service closure orders on its list closes this route ' + when() + '. ') + where + '. It does not hold every order, and other forests on the way are not known.');
         }
       }
-      if (s.listed > 30 && land() !== 'CH') note(miles(s.listed) + ' listed for your vehicle. Orders and signs can differ.');
+      if (s.listed > 30 && land() === 'ON') note(miles(s.listed) + ' on trails recorded for your kind of vehicle. That does not say they are open: tap the trail for its pass and season.');
+      else if (s.listed > 30 && land() !== 'CH') note(miles(s.listed) + ' listed for your vehicle. Orders and signs can differ.');
     }
     notes.hidden = !notes.childNodes.length;
     $('plan-key').hidden = !any;
@@ -457,7 +462,7 @@
     if (v === 'marks') listMarks();
     if (v === 'kind') {
       bar.querySelector('[data-plan=car] span').textContent = land() === 'CH' ? 'Car' : 'Jeep or truck';
-      $('plan-kind-words').textContent = land() === 'CH' ? 'Ways marked private or closed are left out, where the records say so. Cars keep to roads: forest roads are closed to motor vehicles by federal law, so tracks are left out too, unless a record says that cars may use them. Climbing routes are left out for everybody.' : KIND_WORDS;
+      $('plan-kind-words').textContent = land() === 'CH' ? 'Ways marked private or closed are left out, where the records say so. Cars keep to roads: forest roads are closed to motor vehicles by federal law, so tracks are left out too, unless a record says that cars may use them. Climbing routes are left out for everybody.' : land() === 'ON' ? 'Roads marked private, closed or not for your vehicle are left out, where the records say so. ATVs, side-by-sides and dirt bikes get a trail only where that use is on record. Some trails are closed to motors for part of the year: pick the day you go.' : KIND_WORDS;
       Array.prototype.forEach.call(bar.querySelectorAll('[data-plan]'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.plan === cur.kind)); });
       $('plan-day').value = dayOf(cur); $('plan-day').min = today();
     }
@@ -589,7 +594,7 @@
   $('plan-gpx').addEventListener('click', function () {
     var t = whole(), d = dayOf(cur), said = Array.prototype.map.call(notes.children, function (n) { return n.textContent; }).join(' ');
     var about = 'Planned for: ' + called2(cur.kind) + (d ? ', ' + d : '') + '. ' + said + (said ? ' ' : '') + words() + ' This is not the legal authority. ' +
-      'Roads © OpenStreetMap contributors, Open Database License (ODbL) 1.0, opendatacommons.org/licenses/odbl/1-0/, with ' + (land() === 'CH' ? 'trail classes © swisstopo' : 'Forest Service and BLM records') + ' where they match.';
+      'Roads © OpenStreetMap contributors, Open Database License (ODbL) 1.0, opendatacommons.org/licenses/odbl/1-0/, with ' + (land() === 'CH' ? 'trail classes © swisstopo' : land() === 'ON' ? 'Ontario Trail Network and Ministry of Natural Resources records (Open Government Licence – Ontario)' : 'Forest Service and BLM records') + ' where they match.';
     B.saveAs({ file: cur.name || 'trip', name: called(), desc: about, osm: true, words: 'Your points and the route, with its warnings. ' + (t.open ? 'A leg without a route is not in it.' : ''),
       points: cur.pts.map(function (p, i) { return { at: xy(p), name: letter(i) + (p.name ? ' ' + p.name : '') }; }),
       tracks: (t.roads.length ? [{ name: called(), desc: about, segs: t.roads }] : []).concat(t.lines.length ? [{ name: 'Straight lines, not a road or trail', segs: t.lines }] : []) });
@@ -600,7 +605,7 @@
     }).join('~');
   }
   $('plan-send').addEventListener('click', function () {
-    var at = link(), full = called() + ', planned on Trailcheat. Not checked on the ground: ' + (land() === 'CH' ? 'the signs decide' : 'signs and the motor vehicle use map decide') + '.\n' + at;
+    var at = link(), full = called() + ', planned on Trailcheat. Not checked on the ground: ' + (/^(CH|ON)$/.test(land()) ? 'the signs decide' : 'signs and the motor vehicle use map decide') + '.\n' + at;
     function copy() {
       if (!navigator.clipboard) { window.prompt('Copy this:', at); return; }
       navigator.clipboard.writeText(full).then(function () { B.toast('Copied: a link that holds every point of this trip. Anyone with the link can see them.'); }, function () { window.prompt('Copy this:', at); });
@@ -686,7 +691,7 @@
   var SIDES = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
   var warned = '';
   function tellShut() {                    // also when the answer comes late, and again every half hour
-    var said = landOf(going.line[0]) === 'CH' ? ['Closures here are not known: read the signs.', false] : closuresShort(check(going.line, today())), p = $('trip-shut');
+    var said = /^(CH|ON)$/.test(landOf(going.line[0])) ? ['Closures here are not known: read the signs.', false] : closuresShort(check(going.line, today())), p = $('trip-shut');
     if (p.textContent !== said[0]) p.textContent = said[0];
     p.hidden = !said[0];
     p.classList.toggle('plan-warn', said[1]);
@@ -703,7 +708,7 @@
     var there = end && going.marks[end] - along < Math.max(30, Math.min(60, me.within)) && !off;
     big.textContent = there ? 'You are at the end of the trip.' : miles(going.marks[next] - along) + ' to ' + letter(next) + (going.names[next] ? ', ' + going.names[next] : '');
     small.textContent = (there || next === end ? '' : miles(going.marks[end] - along) + ' to the end. ') + (Date.now() - me.when > 30000 ? 'Your position is ' + Math.round((Date.now() - me.when) / 1000) + ' seconds old. ' : '') +
-      'Not turn-by-turn, and not checked on the ground: ' + (landOf(going.pts[0]) === 'CH' ? 'the signs decide.' : 'signs and the motor vehicle use map decide.');
+      'Not turn-by-turn, and not checked on the ground: ' + (/^(CH|ON)$/.test(landOf(going.pts[0])) ? 'the signs decide.' : 'signs and the motor vehicle use map decide.');
     var words = off ? 'Off the route: it is ' + miles(going.off) + ' to the ' + SIDES[Math.round(B.math.bearing(me.at, going.on) / 45) % 8] + '.' : 'On the route.';
     if (side.textContent !== words) side.textContent = words;
     side.classList.toggle('plan-warn', off);

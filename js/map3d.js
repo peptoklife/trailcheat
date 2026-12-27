@@ -111,7 +111,7 @@
         // Two copies on purpose: MapLibre draws poorly when shading and terrain share one source.
         ['dem', 'dem-shade'].forEach(function (id) {
           map.addSource(id, { type: 'raster-dem', tiles: [DEM], encoding: 'terrarium', tileSize: 256, minzoom: 6, maxzoom: 13,
-            attribution: B.region().id === 'CH' ? CREDIT.replace('USGS 3DEP', 'Copernicus EU-DEM (European Union)') : CREDIT });
+            attribution: B.region().id === 'CH' ? CREDIT.replace('USGS 3DEP', 'Copernicus EU-DEM (European Union)') : B.region().id === 'ON' ? CREDIT.replace('USGS 3DEP', 'Natural Resources Canada CDEM') : CREDIT });
         });
       }
       if (!map.getLayer('hillshade')) {
