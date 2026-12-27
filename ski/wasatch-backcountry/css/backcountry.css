@@ -21,4 +21,6 @@
 /* Trailcheat: the bar at the bottom covered the credits and the scale on a wide screen */
 .x3d .stop p{margin:6px 0 0}
 .x3d .maplibregl-popup{z-index:4}
+#note{background:#fffffff2;border-radius:12px;padding:5px 10px;font-size:12.5px;line-height:1.25;max-width:330px;box-shadow:0 2px 8px #0004}#note p{margin:2px 0}#note a{display:inline-block;padding:14px 0;margin:-13px 0;position:relative}
+#lost{background:#7a1010;color:#fff;font-weight:600;border-radius:8px;padding:5px 9px}
 @media(min-width:901px){.x3d .maplibregl-ctrl-bottom-right,.x3d .maplibregl-ctrl-bottom-left{bottom:100px}}

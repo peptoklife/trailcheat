@@ -31,6 +31,7 @@ STEEPER = "The height grid smooths small cliffs and rolls, so real slopes can be
 HEIGHTS = {"wasatch-backcountry": {**ski.PEAKS["snowbird"], **ski.PEAKS["alta"]}}
 
 WORDS = [
+    ('stroke="#123c7c" stroke-width="2.6"/></svg><span>Ski area boundaries</span>', 'stroke="#123c7c" stroke-width="2.6" stroke-dasharray="12 3 2 3 2 3"/></svg><span>Ski area boundaries, not a way to go</span>', 1),
     ("nobody makes the snow safer for you", "nobody treats the slopes", 1),
     ("Snowbird safety page", "Snowbird’s own rules", 1), ("Brighton safety page", "Brighton’s own rules", 1), ("Town of Alta public safety", "Town of Alta: closures and interlodge", 1),
     ("<li>Trailhead parking in the canyons is closed from 10 pm to 6 am in winter.</li>", "<li>Trailhead parking in the canyons is closed from 10 pm to 6 am in winter.</li><li>From 1 November to 15 May there is no parking "
@@ -52,6 +53,14 @@ WORDS = [
     ("<li>Summer trails are not drawn.", "<li>Other summer trails are not drawn.", 1),
     ('<path d="M1 4h36" stroke="#007a87" stroke-width="3" stroke-dasharray="5 3"/><path d="M1 11h36" stroke="#6a3d9a" stroke-width="3" stroke-dasharray="5 3"/>',
      '<path d="M1 4h36" stroke="#5b4632" stroke-width="1.8" stroke-dasharray="3 3"/><path d="M1 11h36" stroke="#4a5663" stroke-width="1.8" stroke-dasharray="3 3"/>', 1),
+    # What the map knows nothing about comes before the button that opens it
+    ('<div class="go"><a class="btn main"', '<p><b>This map knows nothing about the snow, and it does not tell you where to go.</b> It shows the shape of the ground.</p><div class="go"><a class="btn main"', 1),
+    ("<p>This map shows the shape of the ground. It knows nothing about the snow, and it does not tell you where to go. The height grid", "<p>The height grid", 1),
+    ("Only the largest two areas are drawn; a tap names the smaller ones.", "The five areas UDOT has published inside this map are drawn, the smaller ones with short dashes, as in UDOT’s file of 7 December 2026.", 1),
+    ('stroke-dasharray="6 3"/></svg><span>UDOT avalanche closure areas, when announced</span>', 'stroke-dasharray="6 3"/><path d="M1 12.5h36" stroke="#d0006f" stroke-width="1.8" stroke-dasharray="2 2"/></svg><span>UDOT avalanche closure areas, when announced: large, and smaller ones</span>', 1),
+    ('<path d="M1 4h36" stroke="#5b4632" stroke-width="1.8" stroke-dasharray="3 3"/><path d="M1 11h36" stroke="#4a5663" stroke-width="1.8" stroke-dasharray="3 3"/>', '<path d="M1 4h36" stroke="#544b42" stroke-width="1.2" stroke-dasharray="3 3"/><path d="M1 11h36" stroke="#4b5054" stroke-width="1.2" stroke-dasharray="3 3"/>', 1),
+    ("Summer trail and summer road; snowmobile trails. To find your way, not routes to follow", "Summer trail and summer road, unverified, drawn by volunteers; Forest Service snowmobile trails. Not routes to follow", 1),
+    ("NW</li></ul></div></div>", """NW</li></ul><div id="note"><p id="lost" role="alert" hidden>Some slope or facing colors did not load. Ground without color there can be steep.</p><p id="limit"></p><p>Gray past the black edge: no slope data here.</p><p>Pink: UDOT closure areas as of Dec 7, 2026. Status can change: <a href="https://cottonwoodcanyons.udot.utah.gov/avalanche-information" target="_blank" rel="noopener">ask UDOT ↗</a></p><p>Thin dashes: unverified trails, not routes.</p></div></div></div>""", 1),
 ]
 PLACES = [("UDOT says White Pine stays open when it closes the north side. Check today’s notice.", "UDOT may close the gate to this parking after large storms, and closures change: check today’s notice.", 1)]
 CODE = [
@@ -59,10 +68,7 @@ CODE = [
     # One message for the picture (the sharpest photo is not saved), another for the colors that matter
     ("if (!warned && ['photo', 'topo', 'slope', 'aspect'].indexOf(e.sourceId) >= 0) { warned = true; toast('Part of the picture did not load. The slope colors may be missing in places.', true); }",
      "var color = e.sourceId === 'slope' || e.sourceId === 'aspect'; if (color ? !lost : !warned && /^(photo|topo)$/.test(e.sourceId)) { if (color) { lost = true; toast('Some slope colors did not load. Ground without color can be steep there.', true); } else { warned = true; if (!lost) toast('Part of the picture did not load.'); } }", 1),
-    ("var warned = false;", "var warned = false, lost = false;", 1),
-    # A lasting message comes back after a short one
-    ("toastTimer = setTimeout(function () { $('toast').hidden = true; }, 6000); }", "toastTimer = setTimeout(function () { if (lasting) $('toast').textContent = lasting; else $('toast').hidden = true; }, 6000); else lasting = t; }", 1),
-    ("var TALL = 1.5,", "var lasting = '', TALL = 1.5,", 1),
+    ("var warned = false;", "var warned = false;", 1),
     ("if (quiet) return;", "if (id === 'about') $(id).scrollTop = 0;\n    if (quiet) return;", 1),
     # The number and its warning go by the same rounded degrees
     (".then(function (r) {\n          num.textContent", ".then(function (r) {\n          r.deg = Math.round(r.deg); num.textContent", 1),
@@ -109,6 +115,9 @@ CODE = [
   }
   signal(); setInterval(function () { if (!document.hidden) signal(); }, 60000);
   addEventListener('online', signal); addEventListener('offline', signal);""", 1),
+    # A ski area's edge follows ridges from pass to pass: dash and dots like a border, never a solid line that could be taken for a way
+    ("'line-color': '#123c7c', 'line-width': 1.7 }", "'line-color': '#123c7c', 'line-width': 1.9, 'line-dasharray': [7, 2, 1.2, 2, 1.2, 2] }", 1),
+    ("filter: is('resort'), paint: { 'line-color': '#fff', 'line-width': 3.6, 'line-opacity': 0.75 }", "filter: is('resort'), paint: { 'line-color': '#fff', 'line-width': 3.4, 'line-opacity': 0.55 }", 1),
     # Never drawn where its name is not
     ("map.addLayer({ id: 'tours-case', type: 'line', source: 'tours',", "map.addLayer({ id: 'tours-case', type: 'line', source: 'tours', minzoom: 12,", 1),
     ("map.addLayer({ id: 'tours', type: 'line', source: 'tours',", "map.addLayer({ id: 'tours', type: 'line', source: 'tours', minzoom: 12,", 1),
@@ -131,11 +140,43 @@ CODE = [
       }
       function tourText(k) {""", 1),
     ("The avalanche forecast and closures do not: read them before you leave.'", "The avalanche forecast and closures of today are not saved: get them before you leave.'", 2),
+    # ---- The five points of the second outside review, 27 December 2026 ----
+    # 1. Past the slope pictures nothing is known: a gray veil, an edge and words, or bare photo there reads as low ground
+    ("      map.addLayer({ id: 'private', type: 'fill', source: 'zones',", """      var m = tiles.map, ring = [[m[0], m[1]], [m[2], m[1]], [m[2], m[3]], [m[0], m[3]], [m[0], m[1]]], far = [[-112.6, 40], [-110.6, 40], [-110.6, 41.2], [-112.6, 41.2], [-112.6, 40]];
+      var gaps = []; for (var gx = m[0] - 0.12; gx < m[2] + 0.12; gx += 0.03) for (var gy = m[1] - 0.09; gy < m[3] + 0.09; gy += 0.02) if (gx < m[0] - 0.008 || gx > m[2] + 0.008 || gy < m[1] - 0.006 || gy > m[3] + 0.006) gaps.push({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [gx, gy] } });
+      map.addSource('cover', src({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: { k: 'out' }, geometry: { type: 'Polygon', coordinates: [far, ring.slice().reverse()] } }, { type: 'Feature', properties: { k: 'edge' }, geometry: { type: 'LineString', coordinates: ring } }] }));
+      map.addSource('gaps', src({ type: 'FeatureCollection', features: gaps }));
+      map.addLayer({ id: 'cover', type: 'fill', source: 'cover', filter: ['==', ['get', 'k'], 'out'], paint: { 'fill-color': '#5f666b', 'fill-opacity': 0.6 } });
+      map.addLayer({ id: 'cover-edge', type: 'line', source: 'cover', filter: ['==', ['get', 'k'], 'edge'], paint: { 'line-color': '#111', 'line-width': 2.4 } });
+      map.addLayer({ id: 'private', type: 'fill', source: 'zones',""", 1),
+    ("      map.addLayer({ id: 'udot-names',", "      map.addLayer({ id: 'cover-names', type: 'symbol', source: 'gaps', layout: { 'text-field': 'no slope data here', 'text-font': FONT, 'text-size': 12, 'text-max-width': 7, 'text-padding': 12 }, paint: { 'text-color': '#fff', 'text-halo-color': '#22282c', 'text-halo-width': 1.6 } });\n      map.addLayer({ id: 'udot-names',", 1),
+    ("        if (height) height(p).then(", """        var known = p[0] >= tiles.map[0] && p[0] <= tiles.map[2] && p[1] >= tiles.map[1] && p[1] <= tiles.map[3];
+        if (!known) num.textContent = 'No slope data here. It can be steep.';
+        if (height && known) height(p).then(""", 1),
+    # 2. A lost slope or facing picture is said for as long as the page is open, in its own place, in every view
+    ("var color = e.sourceId === 'slope' || e.sourceId === 'aspect'; if (color ? !lost : !warned && /^(photo|topo)$/.test(e.sourceId)) { if (color) { lost = true; toast('Some slope colors did not load. Ground without color can be steep there.', true); } else { warned = true; if (!lost) toast('Part of the picture did not load.'); } }",
+     "if (e.sourceId === 'slope' || e.sourceId === 'aspect') $('lost').hidden = false; else if (!warned && /^(photo|topo)$/.test(e.sourceId)) { warned = true; toast('Part of the picture did not load.'); }", 1),
+    ("      function shade(k) {", """      var LIMIT = { slope: 'No color: measured under 25°, not out of danger.', aspect: 'These colors show the way the ground faces, not how steep it is.', none: 'Colors are off: steep ground is not marked.' };
+      function shade(k) { $('limit').textContent = LIMIT[k];""", 1),
+    # 3. All five closure areas, the smaller ones thinner, each with its name
+    ("filter: ['==', ['get', 'main'], true], paint: { 'line-color': '#fff', 'line-width': 4.4, 'line-opacity': 0.8 }", "filter: is('udot'), paint: { 'line-color': '#fff', 'line-width': ['case', ['get', 'main'], 4.4, 3.4], 'line-opacity': 0.8 }", 1),
+    ("      map.addLayer({ id: 'udot-line', type: 'line', source: 'zones', filter: ['==', ['get', 'main'], true],", "      map.addLayer({ id: 'udot-small', type: 'line', source: 'zones', filter: ['==', ['get', 'main'], false], paint: { 'line-color': '#d0006f', 'line-width': 1.8, 'line-dasharray': [1.2, 1.2] } });\n      map.addLayer({ id: 'udot-line', type: 'line', source: 'zones', filter: ['==', ['get', 'main'], true],", 1),
+    ("minzoom: 12.5, filter: ['==', ['get', 'main'], true], layout: along(WORDS.closureLine, 11, 1)", "minzoom: 12, filter: is('udot'), layout: along(['concat', 'UDOT closure area, when announced: ', ['get', 'name']], 11, 1)", 1),
+    ("['udot-case', 'udot-line', 'udot-names']", "['udot-case', 'udot-line', 'udot-small', 'udot-names']", 1),
+    # 4. The few ways are duller and thinner than any closure edge, and say on the map what they are worth
+    ("'line-width': 2.6, 'line-opacity': 0.4 } });", "'line-width': 2, 'line-opacity': 0.2 } });", 1),
+    ("'#4a5663', '#5b4632'], 'line-width': 1.5, 'line-dasharray': [2.5, 2.5]", "'#4b5054', '#544b42'], 'line-width': 1.1, 'line-opacity': 0.8, 'line-dasharray': [3, 3]", 1),
+    ("'usfs', 'snowmobile trail', 'alta', 'summer road', 'summer trail'], ')']", "'usfs', 'Forest Service snowmobile trail, unverified', 'alta', 'summer road, unverified, drawn by volunteers', 'summer trail, unverified, drawn by volunteers'], ')']", 1),
+    # 5. Two places can share a name (a bus stop and a parking lot at Albion Base): found by number
+    ("    data.places.features.forEach(function (f) { f.properties.icon", "    ['names', 'places'].forEach(function (k) { data[k].features.forEach(function (f, i) { f.properties.n = i; }); });\n    data.places.features.forEach(function (f) { f.properties.icon", 1),
+    ("var f = data[hit.source].features.filter(function (f) { return f.properties.name === hit.properties.name; })[0]; return tell(hit.source, f);", "return tell(hit.source, data[hit.source].features[hit.properties.n]);", 1),
 ]
 STYLE = """
 /* Trailcheat: the bar at the bottom covered the credits and the scale on a wide screen */
 .x3d .stop p{margin:6px 0 0}
 .x3d .maplibregl-popup{z-index:4}
+#note{background:#fffffff2;border-radius:12px;padding:5px 10px;font-size:12.5px;line-height:1.25;max-width:330px;box-shadow:0 2px 8px #0004}#note p{margin:2px 0}#note a{display:inline-block;padding:14px 0;margin:-13px 0;position:relative}
+#lost{background:#7a1010;color:#fff;font-weight:600;border-radius:8px;padding:5px 9px}
 @media(min-width:901px){.x3d .maplibregl-ctrl-bottom-right,.x3d .maplibregl-ctrl-bottom-left{bottom:100px}}
 """
 

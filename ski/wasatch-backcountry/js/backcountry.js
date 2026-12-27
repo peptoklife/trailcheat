@@ -15,10 +15,10 @@
     first: 'Sugarloaf Pass', second: ['Catherine Pass', 'Twin Lakes Pass', 'Cardiff Pass', 'Sugarloaf Mountain', 'Mount Superior', 'Flagstaff Mountain'],
     usfs: 'A Forest Service snowmobile trail, managed from 1 December to 15 April. Not checked for avalanche danger, and not a route we recommend.', alta: 'A road in summer, under snow in winter. The only uphill way Alta approves, and only while Alta says so: ask Alta first. Not a route we recommend.', osm: 'A summer trail and service road, under snow in winter. Not a route we recommend. No ski patrol, and nobody checks it for avalanche danger.'
   }, JSON.parse(box.dataset.words || '{}'));
-  var lasting = '', TALL = 1.5, map, ground = null, height = null, is3d = false, trip = null, open = null, toastTimer;
+  var TALL = 1.5, map, ground = null, height = null, is3d = false, trip = null, open = null, toastTimer;
   function el(tag, text, cls) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
   function feet(v) { return Math.round(v).toLocaleString('en-US') + ' ft'; }
-  function toast(t, stay) { clearTimeout(toastTimer); $('toast').textContent = t; $('toast').hidden = false; if (!stay) toastTimer = setTimeout(function () { if (lasting) $('toast').textContent = lasting; else $('toast').hidden = true; }, 6000); else lasting = t; }
+  function toast(t, stay) { clearTimeout(toastTimer); $('toast').textContent = t; $('toast').hidden = false; if (!stay) toastTimer = setTimeout(function () { $('toast').hidden = true; }, 6000); }
 
   /* ---------- sheets: one at a time. Beside a wide map there is always one open. */
   var SHEETS = ['about', 'list', 'save', 'find'], shown = null;
@@ -88,6 +88,7 @@
   function start(tiles, data) {
     var b = tiles.map, all = new maplibregl.LngLatBounds([b[0], b[1]], [b[2], b[3]]), src = function (d) { return { type: 'geojson', data: d }; };
     var own = function (n) { return { type: 'raster', tiles: [new URL(files, location.href).href + n + '/{z}/{x}/{y}.webp'], tileSize: 256, minzoom: tiles[n][0], maxzoom: tiles[n][1], bounds: (n === 'slope' || n === 'aspect') && tiles.shade || tiles.bounds }; };
+    ['names', 'places'].forEach(function (k) { data[k].features.forEach(function (f, i) { f.properties.n = i; }); });
     data.places.features.forEach(function (f) { f.properties.icon = f.properties.kinds.join('-'); });
     map = window.skiMap = new maplibregl.Map({
       container: 'map', hash: 'v', bounds: all, fitBoundsOptions: { padding: 10 }, minZoom: 10.5, maxZoom: 18, maxBounds: [[b[0] - 0.07, b[1] - 0.05], [b[2] + 0.07, b[3] + 0.05]],
@@ -103,8 +104,8 @@
     geo.on('error', function (e) { toast(e.code === 1 ? 'Location is turned off for this site.' : 'Your location could not be found.'); });
     geo.on('outofmaxbounds', function () { toast('You are outside this map.'); });
     map.addControl(geo, 'top-right'); map.addControl(new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 100 }), 'bottom-left');
-    var warned = false, lost = false;
-    map.on('error', function (e) { if (e.sourceId === 'far') return; console.error(e.error || e); var color = e.sourceId === 'slope' || e.sourceId === 'aspect'; if (color ? !lost : !warned && /^(photo|topo)$/.test(e.sourceId)) { if (color) { lost = true; toast('Some slope colors did not load. Ground without color can be steep there.', true); } else { warned = true; if (!lost) toast('Part of the picture did not load.'); } } });
+    var warned = false;
+    map.on('error', function (e) { if (e.sourceId === 'far') return; console.error(e.error || e); if (e.sourceId === 'slope' || e.sourceId === 'aspect') $('lost').hidden = false; else if (!warned && /^(photo|topo)$/.test(e.sourceId)) { warned = true; toast('Part of the picture did not load.'); } });
 
     map.once('style.load', function () {
       var halo = { 'text-halo-color': '#fff', 'text-halo-width': 1.8 }, is = function (k) { return ['==', ['get', 'kind'], k]; }, z = function (a, p, c, q) { return ['interpolate', ['linear'], ['zoom'], a, p, c, q]; }, topo = { visibility: 'none' }, gk = function (k) { return ['==', ['get', 'k'], k]; };
@@ -119,22 +120,30 @@
       map.addLayer({ id: 'contour-names', type: 'symbol', source: 'ground', minzoom: 13.5, filter: gk('major'), layout: { visibility: 'none', 'symbol-placement': 'line', 'symbol-spacing': 420, 'text-field': ['concat', ['number-format', ['get', 'ft'], { locale: 'en-US' }], ' ft'], 'text-font': FONT, 'text-size': 11 }, paint: Object.assign({ 'text-color': '#7a5a36' }, halo) });
       map.addLayer({ id: 'slope', type: 'raster', source: 'slope', paint: { 'raster-opacity': 0.62, 'raster-resampling': 'nearest', 'raster-fade-duration': 0 } });
       map.addLayer({ id: 'aspect', type: 'raster', source: 'aspect', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.55, 'raster-resampling': 'nearest', 'raster-fade-duration': 0 } });
+      var m = tiles.map, ring = [[m[0], m[1]], [m[2], m[1]], [m[2], m[3]], [m[0], m[3]], [m[0], m[1]]], far = [[-112.6, 40], [-110.6, 40], [-110.6, 41.2], [-112.6, 41.2], [-112.6, 40]];
+      var gaps = []; for (var gx = m[0] - 0.12; gx < m[2] + 0.12; gx += 0.03) for (var gy = m[1] - 0.09; gy < m[3] + 0.09; gy += 0.02) if (gx < m[0] - 0.008 || gx > m[2] + 0.008 || gy < m[1] - 0.006 || gy > m[3] + 0.006) gaps.push({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [gx, gy] } });
+      map.addSource('cover', src({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: { k: 'out' }, geometry: { type: 'Polygon', coordinates: [far, ring.slice().reverse()] } }, { type: 'Feature', properties: { k: 'edge' }, geometry: { type: 'LineString', coordinates: ring } }] }));
+      map.addSource('gaps', src({ type: 'FeatureCollection', features: gaps }));
+      map.addLayer({ id: 'cover', type: 'fill', source: 'cover', filter: ['==', ['get', 'k'], 'out'], paint: { 'fill-color': '#5f666b', 'fill-opacity': 0.6 } });
+      map.addLayer({ id: 'cover-edge', type: 'line', source: 'cover', filter: ['==', ['get', 'k'], 'edge'], paint: { 'line-color': '#111', 'line-width': 2.4 } });
       map.addLayer({ id: 'private', type: 'fill', source: 'zones', filter: is('private'), paint: { 'fill-color': '#ffffff', 'fill-opacity': 0.2 } });
       map.addLayer({ id: 'private-line', type: 'line', source: 'zones', filter: is('private'), paint: { 'line-color': '#5a4632', 'line-width': 0.9, 'line-opacity': 0.8, 'line-dasharray': [2, 2] } });
       map.addLayer({ id: 'wild-line', type: 'line', source: 'zones', filter: is('wild'), paint: { 'line-color': '#0d6b3a', 'line-width': 2.4, 'line-dasharray': [5, 1.5, 1, 1.5] } });
-      map.addLayer({ id: 'udot-case', type: 'line', source: 'zones', filter: ['==', ['get', 'main'], true], paint: { 'line-color': '#fff', 'line-width': 4.4, 'line-opacity': 0.8 } });
+      map.addLayer({ id: 'udot-case', type: 'line', source: 'zones', filter: is('udot'), paint: { 'line-color': '#fff', 'line-width': ['case', ['get', 'main'], 4.4, 3.4], 'line-opacity': 0.8 } });
+      map.addLayer({ id: 'udot-small', type: 'line', source: 'zones', filter: ['==', ['get', 'main'], false], paint: { 'line-color': '#d0006f', 'line-width': 1.8, 'line-dasharray': [1.2, 1.2] } });
       map.addLayer({ id: 'udot-line', type: 'line', source: 'zones', filter: ['==', ['get', 'main'], true], paint: { 'line-color': '#d0006f', 'line-width': 2.2, 'line-dasharray': [3, 1.6] } });
-      map.addLayer({ id: 'resort-case', type: 'line', source: 'zones', filter: is('resort'), paint: { 'line-color': '#fff', 'line-width': 3.6, 'line-opacity': 0.75 } });
-      map.addLayer({ id: 'resort-line', type: 'line', source: 'zones', filter: is('resort'), paint: { 'line-color': '#123c7c', 'line-width': 1.7 } });
+      map.addLayer({ id: 'resort-case', type: 'line', source: 'zones', filter: is('resort'), paint: { 'line-color': '#fff', 'line-width': 3.4, 'line-opacity': 0.55 } });
+      map.addLayer({ id: 'resort-line', type: 'line', source: 'zones', filter: is('resort'), paint: { 'line-color': '#123c7c', 'line-width': 1.9, 'line-dasharray': [7, 2, 1.2, 2, 1.2, 2] } });
       map.addLayer({ id: 'lift-lines', type: 'line', source: 'lifts', paint: { 'line-color': '#3c454b', 'line-width': z(12, 0.8, 16, 1.8), 'line-opacity': 0.75 } });
-      map.addLayer({ id: 'tours-case', type: 'line', source: 'tours', minzoom: 12, paint: { 'line-color': '#fff', 'line-width': 2.6, 'line-opacity': 0.4 } });
-      map.addLayer({ id: 'tours', type: 'line', source: 'tours', minzoom: 12, paint: { 'line-color': ['match', ['get', 'kind'], 'usfs', '#4a5663', '#5b4632'], 'line-width': 1.5, 'line-dasharray': [2.5, 2.5] } });
+      map.addLayer({ id: 'tours-case', type: 'line', source: 'tours', minzoom: 12, paint: { 'line-color': '#fff', 'line-width': 2, 'line-opacity': 0.2 } });
+      map.addLayer({ id: 'tours', type: 'line', source: 'tours', minzoom: 12, paint: { 'line-color': ['match', ['get', 'kind'], 'usfs', '#4b5054', '#544b42'], 'line-width': 1.1, 'line-opacity': 0.8, 'line-dasharray': [3, 3] } });
       map.addLayer({ id: 'hit-tours', type: 'line', source: 'tours', minzoom: 12, paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 24 } });
       var along = function (field, size, away) { return { 'symbol-placement': 'line', 'text-field': field, 'text-font': FONT, 'text-size': size, 'text-offset': [0, away], 'text-max-angle': 35, 'symbol-spacing': 420, 'text-padding': 6 }; };
-      map.addLayer({ id: 'udot-names', type: 'symbol', source: 'zones', minzoom: 12.5, filter: ['==', ['get', 'main'], true], layout: along(WORDS.closureLine, 11, 1), paint: Object.assign({ 'text-color': '#a00056' }, halo) });
+      map.addLayer({ id: 'cover-names', type: 'symbol', source: 'gaps', layout: { 'text-field': 'no slope data here', 'text-font': FONT, 'text-size': 12, 'text-max-width': 7, 'text-padding': 12 }, paint: { 'text-color': '#fff', 'text-halo-color': '#22282c', 'text-halo-width': 1.6 } });
+      map.addLayer({ id: 'udot-names', type: 'symbol', source: 'zones', minzoom: 12, filter: is('udot'), layout: along(['concat', 'UDOT closure area, when announced: ', ['get', 'name']], 11, 1), paint: Object.assign({ 'text-color': '#a00056' }, halo) });
       map.addLayer({ id: 'wild-names', type: 'symbol', source: 'zones', minzoom: 12, filter: is('wild'), layout: along(['get', 'name'], 11.5, 1), paint: Object.assign({ 'text-color': '#0b5a31' }, halo) });
       map.addLayer({ id: 'resort-names', type: 'symbol', source: 'zones', minzoom: 11.5, filter: is('resort'), layout: along(['concat', ['get', 'name'], ' boundary'], 12, 1), paint: Object.assign({ 'text-color': '#123c7c' }, halo) });
-      map.addLayer({ id: 'tour-names', type: 'symbol', source: 'tours', minzoom: 12, layout: along(['concat', ['get', 'name'], ' (', ['match', ['get', 'kind'], 'usfs', 'snowmobile trail', 'alta', 'summer road', 'summer trail'], ')'], 11, 1), paint: Object.assign({ 'text-color': ['match', ['get', 'kind'], 'usfs', '#3a4551', '#4a3826'] }, halo) });
+      map.addLayer({ id: 'tour-names', type: 'symbol', source: 'tours', minzoom: 12, layout: along(['concat', ['get', 'name'], ' (', ['match', ['get', 'kind'], 'usfs', 'Forest Service snowmobile trail, unverified', 'alta', 'summer road, unverified, drawn by volunteers', 'summer trail, unverified, drawn by volunteers'], ')'], 11, 1), paint: Object.assign({ 'text-color': ['match', ['get', 'kind'], 'usfs', '#3a4551', '#4a3826'] }, halo) });
       map.addLayer({ id: 'lift-names', type: 'symbol', source: 'lifts', minzoom: 14, filter: ['!=', ['get', 'name'], ''], layout: along(['get', 'name'], 11, 0.9), paint: Object.assign({ 'text-color': '#3c454b' }, halo) });
       map.addLayer({ id: 'places', type: 'symbol', source: 'places', minzoom: 11.5, layout: { 'icon-image': ['get', 'icon'], 'icon-size': z(12, 0.55, 15, 0.95), 'icon-padding': 1, 'symbol-sort-key': ['match', ['at', 0, ['get', 'kinds']], 'trailhead', 0, 'parking', 1, 'bus', 2, 3], 'text-field': ['step', ['zoom'], '', 14, ['get', 'name']], 'text-font': FONT, 'text-size': 12, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 2.2, 'text-max-width': 11, 'text-optional': true }, paint: Object.assign({ 'text-color': '#12306b' }, halo) });
       var italic = ['match', ['get', 'kind'], ['lake', 'creek'], '#0c4f8a', '#22301f'];
@@ -144,7 +153,8 @@
       });
 
       /* ---------- slope angle, facing, or neither */
-      function shade(k) { ['slope', 'aspect', 'none'].forEach(function (n) { $('by-' + n).setAttribute('aria-pressed', String(n === k)); if (map.getLayer(n)) map.setLayoutProperty(n, 'visibility', n === k ? 'visible' : 'none'); $('mini-' + n) && ($('mini-' + n).hidden = n !== k); }); }
+      var LIMIT = { slope: 'No color: measured under 25°, not out of danger.', aspect: 'These colors show the way the ground faces, not how steep it is.', none: 'Colors are off: steep ground is not marked.' };
+      function shade(k) { $('limit').textContent = LIMIT[k]; ['slope', 'aspect', 'none'].forEach(function (n) { $('by-' + n).setAttribute('aria-pressed', String(n === k)); if (map.getLayer(n)) map.setLayoutProperty(n, 'visibility', n === k ? 'visible' : 'none'); $('mini-' + n) && ($('mini-' + n).hidden = n !== k); }); }
       ['slope', 'aspect', 'none'].forEach(function (k) { $('by-' + k).addEventListener('click', function () { shade(k); }); }); shade('slope');
       /* ---------- photo or topo */
       var bg = 'photo', have = false;
@@ -156,7 +166,7 @@
       }
       $('bg').addEventListener('click', function () { background(bg === 'photo' ? 'topo' : 'photo'); });
       /* ---------- switches in the key */
-      var SW = { resorts: ['resort-case', 'resort-line', 'resort-names'], lifts: ['lift-lines', 'lift-names'], udot: ['udot-case', 'udot-line', 'udot-names'], wild: ['wild-line', 'wild-names'], priv: ['private', 'private-line'], tours: ['tours-case', 'tours', 'tour-names', 'hit-tours'], places: ['places'], names: ['names-area', 'names-peak', 'names-pass'] };
+      var SW = { resorts: ['resort-case', 'resort-line', 'resort-names'], lifts: ['lift-lines', 'lift-names'], udot: ['udot-case', 'udot-line', 'udot-small', 'udot-names'], wild: ['wild-line', 'wild-names'], priv: ['private', 'private-line'], tours: ['tours-case', 'tours', 'tour-names', 'hit-tours'], places: ['places'], names: ['names-area', 'names-peak', 'names-pass'] };
       Object.keys(SW).filter(function (k) { return $('sw-' + k); }).forEach(function (k) { $('sw-' + k).addEventListener('change', function (ev) { SW[k].forEach(function (l) { map.setLayoutProperty(l, 'visibility', ev.target.checked ? 'visible' : 'none'); }); }); });
 
       /* ---------- a tap: what is here, how steep, which way it faces, whose rules */
@@ -172,14 +182,16 @@
         if (of('private').length) d.appendChild(el('p', WORDS.private));
         d.appendChild(el('p', Math.abs(p[1]).toFixed(5) + ', ' + p[0].toFixed(5), 'fine'));
         open = new maplibregl.Popup({ maxWidth: '290px' }).setLngLat(at).setDOMContent(d).addTo(map);
-        if (height) height(p).then(function (r) {
+        var known = p[0] >= tiles.map[0] && p[0] <= tiles.map[2] && p[1] >= tiles.map[1] && p[1] <= tiles.map[3];
+        if (!known) num.textContent = 'No slope data here. It can be steep.';
+        if (height && known) height(p).then(function (r) {
           r.deg = Math.round(r.deg); num.textContent = feet(ft || r.h * 3.28084) + ' high. About ' + Math.round(r.deg) + '° steep' + (r.deg >= 15 ? ', faces ' + FACE[Math.round(r.face / 45) % 8] : '') + '.';
           var w = el('p', r.deg >= 45 ? 'Very steep: avalanches, cliffs and long falls.' : r.deg >= 30 ? 'Steep enough to avalanche.' : r.deg >= 25 ? 'Close to the angle where most slab avalanches start, and the map can be some degrees wrong.' : 'Measured under 25 degrees. Avalanches from steeper ground above can still run out onto it.', 'risk'); d.insertBefore(w, num.nextSibling); d.insertBefore(el('p', 'Small cliffs and rolls are smoothed away: the real slope can be steeper.'), w.nextSibling); inView();
         }).catch(function () { num.textContent = 'The slope here is not known. It can be steep.'; });
       }
       map.on('click', function (ev) {
         var q = ev.point, pad = 9, hit = map.queryRenderedFeatures([[q.x - pad, q.y - pad], [q.x + pad, q.y + pad]], { layers: ['places', 'names-pass', 'names-peak', 'names-area'].filter(function (l) { return map.getLayoutProperty(l, 'visibility') !== 'none'; }) })[0];
-        if (hit) { var f = data[hit.source].features.filter(function (f) { return f.properties.name === hit.properties.name; })[0]; return tell(hit.source, f); }
+        if (hit) { return tell(hit.source, data[hit.source].features[hit.properties.n]); }
         hit = map.getLayoutProperty('tours', 'visibility') !== 'none' && map.queryRenderedFeatures(q, { layers: ['hit-tours'] })[0];
         here(ev.lngLat, hit && hit.properties.name, hit && tourText(hit.properties.kind));
       });
