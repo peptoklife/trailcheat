@@ -38,12 +38,12 @@
     });
   }
   var asked = {};
-  function snow() {                               // the snow station at the resort, asked at most every half hour
+  function snow() {                               // the snow station at the resort, or NOAA's estimate where there is none, asked at most every half hour
     var s = here, p = $('ski-snow');
     p.hidden = true;
-    if (!s.snotel || !bare && show === 'summer') return;
+    if (!bare && show === 'summer' || !s.snotel && !window.SnowEstimate) return;      // an older saved snow.js has no estimate
     var a = asked[s.id];
-    if (!a || Date.now() - a.t > 1800000) a = asked[s.id] = { t: Date.now(), get: window.SnowReport(s.snotel, s.zone, s.station) };
+    if (!a || Date.now() - a.t > 1800000) a = asked[s.id] = { t: Date.now(), get: s.snotel ? window.SnowReport(s.snotel, s.zone, s.station) : window.SnowEstimate((s.box[0] + s.box[2]) / 2, (s.box[1] + s.box[3]) / 2) };
     a.get.then(function (r) {
       if (here !== s || !bare && show === 'summer') return;
       if (r.format) r.format();
@@ -96,7 +96,7 @@
   function box() {                                // closed: a small button stays, and nothing is left out of the map
     var gone = !!here && !!shut[here.id];
     bar.hidden = !here || gone;
-    back.hidden = !gone;
+    if (back) back.hidden = !gone;
     if (gone) back.textContent = here.name + ' ski map';
     else if (here) words();
   }
@@ -107,8 +107,10 @@
     B.layers.changed();
     (yes ? back : $('ski-close')).focus({ preventScroll: true });
   }
-  $('ski-close').addEventListener('click', function () { close(true); });
-  back.addEventListener('click', function () { close(false); });
+  if (back && $('ski-close')) {                   // while a new version goes live the page can still be the older one
+    $('ski-close').addEventListener('click', function () { close(true); });
+    back.addEventListener('click', function () { close(false); });
+  }
   bar.addEventListener('click', function (e) {
     var b = e.target.closest('[data-show]');
     if (!b) return;
