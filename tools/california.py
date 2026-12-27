@@ -52,7 +52,13 @@ OHV = "https://gis.blm.gov/caarcgis/rest/services/transportation/BLM_CA_OHV/Feat
 PARCELS = {     # county -> (service, parcels of 10 acres or more)
     "nevada county": ("https://maps.nevadacountyca.gov/arcgis/rest/services/web_public/Open_Data_Layers_Nevada_County_1/FeatureServer/200", "GISACRES>=10"),
     "mono": ("https://gis.mono.ca.gov/webgis/rest/services/OpenData/Cadastral/MapServer/1", "CalcAcres>=10"),
+    # Its own acres are empty for half of them, and it measures in map metres, half as big again here: 59,000 is about 10 acres.
+    # Los Angeles County also allows reuse, but whoever uses its lines must agree to "indemnify, defend and hold harmless" the county: the owner's to decide (27 Dec 2026)
+    "san bernardino": ("https://services.arcgis.com/aA3snZwJfFkVyDuP/arcgis/rest/services/Parcels_for_San_Bernardino_County/FeatureServer/0", "Shape__Area>=59000"),
 }
+IN_TOWN = ((-117.80, 33.90, -117.02, 34.17), (-117.46, 34.36, -117.15, 34.60), (-117.10, 34.85, -116.95, 34.92), (-117.00, 34.225, -116.80, 34.27),
+           (-116.50, 34.09, -116.36, 34.15), (-116.34, 34.12, -116.28, 34.15), (-116.10, 34.11, -116.00, 34.16), (-114.63, 34.81, -114.58, 34.86))
+#          San Bernardino and its valley, Victorville, Barstow, Big Bear Lake, Yucca Valley, Joshua Tree, Twentynine Palms, Needles: no lots in towns (the owner)
 
 # ---- Land
 MANAGER = {        # PAD-US manager -> the kind on the map. Where two records overlap, the one higher in this list wins.
@@ -306,12 +312,15 @@ def lots(have, on_public, added):
             if not rings or str(rings) in twins:      # a parcel with several owners is listed once for each
                 continue
             twins.add(str(rings))
+            big = max(rings, key=len)
+            x, y = (min(p[0] for p in big) + max(p[0] for p in big)) / 2, (min(p[1] for p in big) + max(p[1] for p in big)) / 2
+            if any(w < x < e and s < y < n for w, s, e, n in IN_TOWN):
+                continue
             if key not in have:
-                big = max(rings, key=len)
                 added[key] = {"type": "Feature", "properties": {"lot": key[2], "map": "", "county": key[0],
                                                                 "private": not mostly_public(big, on_public)},
                               "geometry": {"type": "Polygon", "coordinates": rings}}
-        print(f"california, {county}: {count} parcels of 10 acres or more in the area")
+        print(f"california, {county}: {count} parcels of about 10 acres or more in the area, towns left out")
 
 
 # ---- Hunting
