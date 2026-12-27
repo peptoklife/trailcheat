@@ -81,7 +81,7 @@ def main():
     if areas.NEW_HAMPSHIRE or areas.VERMONT:            # snowmobile routes over private land, open with snow only: fetch_extra.py has them, a hiker must not be sent there
         import vermont
         winter = re.compile(vermont.SNOW_ONLY.pattern + "|snowmobile", re.I)
-    elif {"ME", "NY"} & set(areas.STATES):          # the same for Maine's ITS routes, and trails that are not built yet
+    elif {"ME", "NY", "MN"} & set(areas.STATES):    # the same for Maine's ITS routes, and trails that are not built yet
         winter = re.compile(r"snowmobile|\bits ?\d|^future\b|under construction", re.I)
 
     def cells(line):

@@ -29,6 +29,7 @@
   var NEVADA = [-124.6, 32.4, -117.25, 42.0];       // Nevada and California west of that box, south of the Oregon line (2024, 2 ft)
   var WASHINGTON = [-124.9, 45.5, -117.25, 49.01];  // 2023, 2 ft; Oregon's own photo lies over it south of the state line
   var NEWENGLAND = [-75.05, 42.69, -67.75, 46.27];  // New Hampshire and Vermont (2025, 1 to 2 ft), Maine (2023, 1 ft) and the Adirondacks (2024, 2 ft)
+  var LAKES = [-92.65, 46.75, -89.35, 48.6];        // northeastern Minnesota (2025, 2 ft)
   var EAST = [-83.05, 36.9, -77.35, 40.47];         // West Virginia (2022, 2 ft) and its neighbors beside it (2022 to 2025, 1 to 2 ft)
   var OREGON = [-124.8, 41.9, -116.35, 46.35];      // the state's photo stops there: nothing is asked of its server elsewhere
   var naipNumber = '', NAIPS = 'naip://{z}/{x}/{y}/{bbox-epsg-3857}', SHARP = 'https://planetarycomputer.microsoft.com/api/data/v1/mosaic/';
@@ -255,6 +256,8 @@
           attribution: 'Maine, New Hampshire, New York and Vermont imagery: USDA NAIP' },
         naip5: { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: EAST,
           attribution: 'West Virginia, Virginia, Kentucky, Maryland, Ohio and Pennsylvania imagery: USDA NAIP' },
+        naip6: { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: LAKES,
+          attribution: 'Minnesota imagery: USDA NAIP' },
         ada: { type: 'raster', tiles: ['again://' + ADA], tileSize: 512, minzoom: 17, maxzoom: 20, bounds: [-116.52, 42.99, -115.97, 43.82],
           attribution: 'Ada County 2025, ACHD, GeoTerra, Inc.' },
         sat: {
@@ -271,6 +274,7 @@
         { id: 'naip3', type: 'raster', source: 'naip3', minzoom: 12, layout: { visibility: 'none' } },
         { id: 'naip4', type: 'raster', source: 'naip4', minzoom: 12, layout: { visibility: 'none' } },
         { id: 'naip5', type: 'raster', source: 'naip5', minzoom: 12, layout: { visibility: 'none' } },
+        { id: 'naip6', type: 'raster', source: 'naip6', minzoom: 12, layout: { visibility: 'none' } },
         { id: 'ada', type: 'raster', source: 'ada', minzoom: 17, layout: { visibility: base === 'sat' ? 'visible' : 'none' } },
         { id: 'sat', type: 'raster', source: 'sat', layout: { visibility: base === 'sat' ? 'visible' : 'none' } }
       ]
@@ -1155,7 +1159,7 @@
   function applyBase() {
     if (base === 'sat') checkImagery();
     map.setLayoutProperty('topo', 'visibility', base === 'topo' ? 'visible' : 'none');
-    ['satquick', 'naip', 'naip2', 'naip3', 'naip4', 'naip5', 'ada', 'sat'].forEach(function (id) {
+    ['satquick', 'naip', 'naip2', 'naip3', 'naip4', 'naip5', 'naip6', 'ada', 'sat'].forEach(function (id) {
       map.setLayoutProperty(id, 'visibility', base === 'sat' && (!/^naip/.test(id) || /sharp|backup/.test(naipState)) ? 'visible' : 'none');
     });
     askNaip();
@@ -1193,12 +1197,12 @@
   function naipInView() {
     if (base !== 'sat' || map.getZoom() < 12) return false;
     var b = map.getBounds();
-    return [IDAHO, NEVADA, WASHINGTON, NEWENGLAND, EAST].some(function (r) { return b.getEast() > r[0] && b.getWest() < r[2] && b.getNorth() > r[1] && b.getSouth() < r[3]; });
+    return [IDAHO, NEVADA, WASHINGTON, NEWENGLAND, LAKES, EAST].some(function (r) { return b.getEast() > r[0] && b.getWest() < r[2] && b.getNorth() > r[1] && b.getSouth() < r[3]; });
   }
   function showNaip(state, number) {
     var again = !!naipNumber || naipState === 'backup';
     naipState = state; naipNumber = number; naipErrors = 0;
-    if (again) ['naip', 'naip2', 'naip3', 'naip4', 'naip5'].forEach(function (id) { map.getSource(id).setTiles([NAIPS]); });       // pieces asked for before are asked for again
+    if (again) ['naip', 'naip2', 'naip3', 'naip4', 'naip5', 'naip6'].forEach(function (id) { map.getSource(id).setTiles([NAIPS]); });       // pieces asked for before are asked for again
     applyBase();
   }
   function askNaip() {
@@ -1400,7 +1404,7 @@
     });
   }
   // Who says who manages the land, by state; all others: BLM records. Only the state tapped is named (both, in a square that holds two). The full list: /sources.
-  var LAND_FROM = { CA: 'USGS Protected Areas Database', ME: 'the state’s conserved lands list', MT: 'the State Library', NH: 'Fish and Game’s public lands list',
+  var LAND_FROM = { CA: 'USGS Protected Areas Database', ME: 'the state’s conserved lands list', MN: 'USGS Protected Areas Database, state land as it was in 2015', MT: 'the State Library', NH: 'Fish and Game’s public lands list',
     NY: 'USGS Protected Areas Database, as it was in 2021', SD: 'BLM records and Game, Fish and Parks', UT: 'BLM records and the Trust Lands Administration',
     VT: 'the state’s protected lands list', WA: 'the Department of Natural Resources' };
   function landFrom(at) {

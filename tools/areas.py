@@ -577,6 +577,16 @@ AREAS = {     # west, south, east, north
     "baxter": {"name": "Baxter State Park, Katahdin and the 100-Mile Wilderness", "box": (-69.40, 45.645, -68.60, 46.225), "states": ("ME",)},
     "highpeaks": {"name": "Adirondack High Peaks, Lake Placid and Keene Valley", "box": (-74.20, 43.905, -73.40, 44.485), "states": ("NY", "VT",)},
     "saranac": {"name": "Saranac Lake, Tupper Lake and Long Lake", "box": (-75.00, 43.905, -74.20, 44.485), "states": ("NY",)},
+    # Minnesota, same grid (minnesota.py): the Boundary Waters and the Superior Hiking Trail from Duluth to the Canadian border.
+    "cranelake": {"name": "Crane Lake, Voyageurs and the western Boundary Waters", "box": (-92.60, 47.965, -91.80, 48.545), "states": ("MN",)},
+    "elymn": {"name": "Ely and the Boundary Waters: Basswood, Snowbank and Kekekabic", "box": (-91.80, 47.965, -91.00, 48.545), "states": ("MN",)},
+    "gunflint": {"name": "Gunflint Trail and the Boundary Waters: Saganaga to Brule Lake", "box": (-91.00, 47.965, -90.20, 48.545), "states": ("MN",)},
+    "grandportage": {"name": "Grand Portage, Border Route and the end of the Superior Hiking Trail", "box": (-90.20, 47.965, -89.40, 48.545), "states": ("MN",)},
+    "towermn": {"name": "Tower, Lake Vermilion, Virginia and the Giants Ridge country", "box": (-92.60, 47.385, -91.80, 47.965), "states": ("MN",)},
+    "silverbay": {"name": "Isabella, Finland and the Sawtooth Mountains", "box": (-91.80, 47.385, -91.00, 47.965), "states": ("MN",)},
+    "lutsen": {"name": "Lutsen, Tofte, Grand Marais and Eagle Mountain", "box": (-91.00, 47.385, -90.20, 47.965), "states": ("MN",)},
+    "duluth": {"name": "Duluth, the North Shore and Cloquet Valley", "box": (-92.60, 46.805, -91.80, 47.385), "states": ("MN",)},
+    "twoharbors": {"name": "Two Harbors, Gooseberry Falls, Split Rock and Tettegouche", "box": (-91.80, 46.805, -91.00, 47.385), "states": ("MN",)},
     # West Virginia, same grid (west_virginia.py). Seventeen of them reach into Virginia, Kentucky, Maryland, Ohio or Pennsylvania, whose own sources
     # are used for their side (virginia.py and so on): those states' other squares are still to come.
     "snowshoe": {"name": "Snowshoe, Cass and Seneca State Forest", "box": (-80.60, 38.105, -79.80, 38.685), "states": ("WV", "VA",)},
@@ -619,7 +629,7 @@ ARIZONA, NEW_MEXICO = "AZ" in STATES, "NM" in STATES      # arizona.py, new_mexi
 SOUTH_DAKOTA = "SD" in STATES     # south_dakota.py
 NEW_HAMPSHIRE = "NH" in STATES    # new_hampshire.py
 VERMONT = "VT" in STATES          # vermont.py
-EAST = [m for code, m in (("WV", "west_virginia"), ("VA", "virginia"), ("KY", "kentucky"), ("MD", "maryland"), ("OH", "ohio"), ("PA", "pennsylvania"), ("ME", "maine"), ("NY", "new_york")) if code in STATES]
+EAST = [m for code, m in (("WV", "west_virginia"), ("VA", "virginia"), ("KY", "kentucky"), ("MD", "maryland"), ("OH", "ohio"), ("PA", "pennsylvania"), ("ME", "maine"), ("NY", "new_york"), ("MN", "minnesota")) if code in STATES]
 
 
 def east(what):
@@ -655,6 +665,7 @@ TOWNS += ((-112.12, 41.05, -111.92, 41.33), (-112.10, 40.82, -111.86, 41.05), (-
           (-104.88, 38.73, -104.60, 39.02), (-104.85, 38.20, -104.60, 38.36),      # Colorado Springs; Pueblo
           (-108.66, 39.045, -108.42, 39.12), (-108.75, 39.14, -108.71, 39.17))      # Grand Junction; Fruita
 
+TOWNS += ((-92.35, 46.70, -91.98, 46.87), (-92.58, 47.49, -92.48, 47.55))      # Duluth; Virginia, Minnesota
 TOWNS += ((-112.46, 33.12, -111.47, 33.89), (-112.61, 33.39, -112.19, 33.6), (-112.07, 33.03, -111.94, 33.09),
           (-111.79, 32.84, -111.67, 32.96), (-111.18, 32.06, -110.72, 32.55), (-111.04, 31.78, -110.93, 31.94),
           (-110.38, 31.42, -110.21, 31.58), (-114.69, 32.62, -114.38, 32.75), (-114.39, 34.44, -114.25, 34.59),
