@@ -14,7 +14,7 @@
   }
 
   var TOWN = [-118.4175, 44.8097];            // town of Granite (USGS place name point)
-  var AREA = [[-125.2, 32.2], [-103.9, 49.25]]; // every area in layers/areas.json, and a little beyond
+  var AREA = [[-125.2, 31.6], [-103.9, 49.25]]; // every area in layers/areas.json, and a little beyond
 
   var TOPO = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}';
   // Oregon 2024, 1 ft. Asked for in small pieces: big requests come back partly black.
@@ -1287,7 +1287,7 @@
       row(el, 'Note', 'Lines are approximate, not a survey.');
     } else if (s === 'wilderness') {
       h.textContent = p.name || 'Wilderness';
-      row(el, 'Land', land && land.properties.name);
+      row(el, 'Land', land && (land.properties.name || '').replace(/, an open riding area$/, ''));      // open to riding outside the wilderness only
       row(el, 'Rule', 'No motor vehicles or bicycles.');
     } else if (s === 'creeks' || s === 'lakes') {
       h.textContent = p.name || (s === 'lakes' ? 'Lake or pond' : 'Creek');
@@ -2244,15 +2244,43 @@
     WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming'
   };
   var browseHead = $('browse-head'), browseBack = $('browse-back'), jumps = $('browse-jumps');
+  var browseCountry = '';
   function browse(group) {
+    var countries = new Map();
+    (AREAS || []).forEach(function (area) {
+      if (area.beside) return;
+      var country = area.country || 'United States';
+      countries.set(country, (countries.get(country) || 0) + 1);
+    });
+    var international = countries.size > 1 || !countries.has('United States') && countries.size > 0;
+    if (!group) browseCountry = '';
+    if (group && group.indexOf('country-') === 0) {
+      browseCountry = group.slice(8);
+      group = undefined;
+    }
+    var countryList = international && !browseCountry && !group;
     var lists = {}, names = Object.assign({}, stateNames, { other: 'Other areas', ski: 'Ski areas' });
     (AREAS || []).forEach(function (a) {
-      if (a.beside) return;
+      if (a.beside || countryList || browseCountry && (a.country || 'United States') !== browseCountry) return;
       var code = a.states && a.states[0];
+      if (a.region) {
+        code = 'region-' + a.region;
+        names[code] = a.region;
+        (lists[code] || (lists[code] = [])).push(a);
+        return;
+      }
       if (!Object.prototype.hasOwnProperty.call(stateNames, code)) code = 'other';
       (lists[code] || (lists[code] = [])).push(a);
     });
-    lists.ski = SKI.slice();
+    if (countryList) {
+      names = { ski: 'Ski areas' };
+      Array.from(countries.keys()).sort().forEach(function (country) {
+        var key = 'country-' + country;
+        names[key] = country;
+        lists[key] = { length: countries.get(country) };
+      });
+    }
+    lists.ski = browseCountry && !group ? [] : SKI.slice();
     var skiState = group && group.indexOf('ski-') === 0;
     if (group === 'ski' || skiState) {
       // Ski-only states do not belong in the general map directory.
@@ -2265,16 +2293,16 @@
       });
       names.ski = 'Ski areas';
     }
-    browseBack.textContent = skiState ? 'Ski areas' : 'States';
+    browseBack.textContent = skiState ? 'Ski areas' : browseCountry && group ? browseCountry : international ? 'Countries' : 'States';
     browseHead.hidden = false;
-    browseBack.hidden = !group;
+    browseBack.hidden = !group && !browseCountry;
     browseBack.dataset.group = group || '';
-    $('browse-title').textContent = names[group] || 'Browse by state';
+    $('browse-title').textContent = names[group] || browseCountry || (countryList ? 'Browse by country' : 'Browse by state');
     jumps.textContent = '';
     findList.textContent = '';
     findList.scrollTop = 0;
     // Saved maps from before state tags still get one alphabetical list.
-    if (!group && lists.other && Object.keys(lists).length === 2) {
+    if (!international && !group && lists.other && Object.keys(lists).length === 2) {
       browseHead.hidden = true;
       lists.other.sort(function (a, b) { return a.name.localeCompare(b.name, 'en'); });
       lists.other.forEach(function (a) { entry(a.name, '', function () { goArea(a); }); });
@@ -2326,8 +2354,12 @@
   }
   browseBack.addEventListener('click', function () {
     var code = browseBack.dataset.group;
-    browse(code.indexOf('ski-') === 0 ? 'ski' : undefined);
-    var row = findList.querySelector('[data-group="' + code + '"]');
+    var parent = browseCountry && code ? 'country-' + browseCountry : undefined;
+    if (!code && browseCountry) code = 'country-' + browseCountry;
+    browse(code.indexOf('ski-') === 0 ? 'ski' : parent);
+    var row = Array.from(findList.querySelectorAll('[data-group]')).find(function (item) {
+      return item.dataset.group === code;
+    });
     if (row) row.focus();
   });
   // late: lists came in for the same text. Rows already on the screen stay where they are, and the new ones go under them.
@@ -2512,21 +2544,26 @@
     var shared = new maplibregl.LngLat(+at[2], +at[1]);
     map.jumpTo({ center: shared, zoom: 14 });
     var told = false, mine = null;
-    var tell = function () { if (!told && !spot) { coords(shared); mine = spot; } told = true; };
+    var first = '', tell = function () { if (!told && !spot) { first = words(); coords(shared); mine = spot; } told = true; };
     map.once('idle', tell);
     setTimeout(tell, 6000);                    // slow map pictures must not hold it up
-    // The land and the trails can arrive after that: a popup that knew nothing yet is filled in (a warning such as "Military land"
-    // must not be missing), unless the visitor closed it, opened its details or moved on to another spot.
-    var tries = 0;
-    var again = function () {
-      if (told && (!mine || tries++ > 40)) { mine = null; map.off('idle', again); return; }
-      if (!mine) return;
-      var box = mine.getElement && mine.getElement();
-      if (spot !== mine || !box || !box.querySelector('h3') || box.querySelector('h3').textContent !== 'Selected location') { mine = null; map.off('idle', again); return; }
-      if (box.querySelector('details[open]') || !whatIs({ lngLat: shared, point: map.project(shared) })) return;
-      coords(shared); mine = null; map.off('idle', again);
+    // The land, wilderness and trails can arrive after that, one by one: while the visitor leaves the map and the popup alone, the
+    // popup is written again when there is more to say (a warning such as "Military land" or "No motor vehicles" must not be missing).
+    var tries = 0, words = function () { var w = whatIs({ lngLat: shared, point: map.project(shared) }); return w ? w.textContent : ''; };
+    var stopFill = function () { mine = null; map.off('idle', fillIn); map.off('movestart', moved); };
+    var moved = function (e) { if (e.originalEvent) stopFill(); };
+    var fillIn = function () {
+      if (!told) return;
+      var box = mine && mine.getElement && mine.getElement();
+      if (!box || spot !== mine || tries++ > 40 || box.querySelector('details[open]')) { stopFill(); return; }
+      var now = words();
+      if (!now || now === first) return;
+      first = now;
+      coords(shared);
+      mine = spot;
     };
-    map.on('idle', again);
+    map.on('idle', fillIn);
+    map.on('movestart', moved);
   }
 
   // The map opens where the visitor is (the owner's ask, 25 Dec 2026): the browser asks them first, and the position stays on

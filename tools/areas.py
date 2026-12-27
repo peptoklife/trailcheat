@@ -514,6 +514,18 @@ AREAS = {     # west, south, east, north
     "cedropeak": {"name": "Albuquerque, Cedro Peak and the Manzano Mountains", "box": (-107.00, 34.625, -106.20, 35.205), "states": ("NM",)},
     "ruidoso": {"name": "Ruidoso, Ski Apache, Cloudcroft and Tularosa", "box": (-106.20, 32.885, -105.40, 33.465), "states": ("NM",)},
     "alamogordo": {"name": "Alamogordo, Red Sands and the Sacramento Mountains", "box": (-106.20, 32.305, -105.40, 32.885), "states": ("NM",)},
+    "phoenix": {"name": "Phoenix, the Sierra Estrella and the Maricopa Mountains", "box": (-112.60, 32.885, -111.80, 33.465), "states": ("AZ",)},
+    "superstitions": {"name": "The Superstition Mountains, Superior and Florence", "box": (-111.80, 32.885, -111.00, 33.465), "states": ("AZ",)},
+    "fourpeaks": {"name": "Four Peaks, Roosevelt Lake and Bartlett Lake", "box": (-111.80, 33.465, -111.00, 34.045), "states": ("AZ",)},
+    "payson": {"name": "Payson, Camp Verde and the Mogollon Rim", "box": (-111.80, 34.045, -111.00, 34.625), "states": ("AZ",)},
+    "tucson": {"name": "Tucson, the Rincon Mountains and the Santa Rita Mountains", "box": (-111.00, 31.725, -110.20, 32.305), "states": ("AZ",)},
+    "grandcanyon": {"name": "Grand Canyon, Tusayan and the North Rim", "box": (-112.60, 35.785, -111.80, 36.365), "states": ("AZ",)},
+    "pecosnm": {"name": "Santa Fe, Glorieta and Pecos", "box": (-106.20, 35.205, -105.40, 35.785), "states": ("NM",)},
+    "angelfire": {"name": "Angel Fire, Eagle Nest, Cimarron and Valle Vidal", "box": (-105.40, 36.365, -104.60, 36.995), "states": ("NM",)},
+    "gila": {"name": "The Gila Wilderness and Lake Roberts", "box": (-108.60, 32.885, -107.80, 33.465), "states": ("NM",)},
+    "silvercitynm": {"name": "Silver City, Pinos Altos and the Burro Mountains", "box": (-108.60, 32.305, -107.80, 32.885), "states": ("NM",)},
+    "farmington": {"name": "Farmington, Glade Run, the Dunes and Aztec", "box": (-108.60, 36.365, -107.80, 36.995), "states": ("NM",)},
+    "robledo": {"name": "The Robledo Mountains, Hatch and White Sands", "box": (-107.00, 32.305, -106.20, 32.885), "states": ("NM",)},
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
 # (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.

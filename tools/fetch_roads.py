@@ -65,7 +65,7 @@ def osm_day():
     if os.environ.get("OSM") == "skip":
         return ""
     if osm_local.ready():
-        with open(osm_local.region().replace(".osm.pbf", ".json")) as f:      # beside the file that holds this area's states
+        with open(osm_local.region().replace(".osm.pbf", ".json")) as f:
             return json.load(f)["date"][:10]
     return datetime.date.today().isoformat()
 

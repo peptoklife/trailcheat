@@ -75,10 +75,13 @@ def nearby(g):
         return g
     runs = []
     for line in lines:
-        for near, part in groupby(range(len(line)), lambda i: w <= line[i][0] <= e and s <= line[i][1] <= n):
+        def touches(i):                                # the piece from point i to the next: also one that crosses with both ends outside
+            (x0, y0), (x1, y1) = line[i][:2], line[i + 1][:2]
+            return min(x0, x1) <= e and max(x0, x1) >= w and min(y0, y1) <= n and max(y0, y1) >= s
+        for near, part in groupby(range(len(line) - 1), touches):
             part = list(part)
-            if near:                                   # one point more at each end, so the line still leaves the picture
-                runs.append(line[max(part[0] - 1, 0):part[-1] + 2])
+            if near:
+                runs.append(line[part[0]:part[-1] + 2])
     runs = [r for r in runs if len(r) > 1]
     if not runs:
         return g
