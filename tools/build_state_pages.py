@@ -288,7 +288,7 @@ def state_page(code, index, facts, maps):
     squares = [a for a in index if code in a["states"] and a["id"] in facts and code in facts[a["id"]]["st"]]
     t = total(f["st"][code] for k, f in facts.items() if code in f.get("st", {}))
     share = t["sq_mi"] / facts["states"][code]
-    covers = "practically all of the state" if share > 0.975 else f"about {round(share * 20) * 5} percent of the state"
+    covers = "practically all of the state" if share > 0.975 else f"about {max(1, round(share * 100)) if share < 0.05 else round(share * 20) * 5} percent of the state"
     lots = sum(1 for a in squares if facts[a["id"]]["st"][code].get("lots"))
     cell = sum(1 for a in squares if "cell" in a["files"])
     ski = [m for m in maps if code in m["states"]]

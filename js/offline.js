@@ -260,8 +260,16 @@
   }
 
   // ---- The site's own files, as one whole copy: a half-made copy is never used, and a new one replaces the old at once.
+  function sparing() {                       // the browser says: save data, a phone network, or slow. Most say nothing
+    var n = navigator.connection;
+    return !!n && (n.saveData === true || n.type === 'cellular' || /2g|3g/.test(n.effectiveType || ''));
+  }
   async function copySite(job) {
-    var name = 'bcm-site-' + Date.now(), c = await caches.open(name), files = [FONT, 'js/plan-worker.js', 'js/pack-worker.js', 'js/idaho-closures.json', 'js/forest-orders.json'], seen = {};
+    var name = 'bcm-site-' + Date.now(), c = await caches.open(name), files = [FONT, 'js/plan-worker.js', 'js/pack-worker.js'], seen = {};
+    // The closure lists (about 950 KB) only for a saved area where they say something. On a metered or slow connection the lists saved before stay.
+    var lists = [['js/idaho-closures.json', B.closures], ['js/forest-orders.json', B.orders]].filter(function (l) {
+      return !l[1] || list.concat(job.rec || []).some(function (r) { return l[1].covers([r.box[0] - 0.3, r.box[1] - 0.3, r.box[2] + 0.3, r.box[3] + 0.3]); });
+    }).map(function (l) { return ROOT + l[0]; });
     try {
       var pages = ['map.html', 'index.html', 'downloads.html'];
       for (var i = 0; i < pages.length; i++) {
@@ -273,7 +281,12 @@
           .forEach(function (n) { files.push(n.getAttribute('src') || n.getAttribute('href')); });
       }
       files = files.map(function (f) { return new URL(f, ROOT).href; }).filter(function (u) { return u.indexOf(ROOT) === 0 && !seen[u] && (seen[u] = true); });
+      files = files.concat(lists);
       await each(files, async function (u) {
+        if (!job.rec && lists.indexOf(u) >= 0 && sparing()) {
+          var had = await caches.match(u);
+          if (had) { await c.put(u, had); return; }
+        }
         var f = await get(u, job, true);
         if (!f) throw new Error('site');
         await put(c, u, f);
