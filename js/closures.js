@@ -112,13 +112,18 @@
     return u.protocol === 'https:' && /(^|\.)(fs\.usda\.gov|blm\.gov|idaho\.gov)$/.test(u.hostname) ? u.href : '';
   }
 
+  // Is this closure in force on that day (none: today)? A list that says it may be renewed has no end.
+  function force(c, day) {
+    var z = parse(c.to), o = parse(c.order), renew = /renew/i.test(c.to + ' ' + c.order);
+    return holds(parse(c.from), renew ? '' : z > o ? z : o, day, ZONES);
+  }
   // For js/ride.js: what this list closes to motors on that day, [{ polys } or { line }, ...]; null: no list. A rule on parking, or to stay on the routes, closes none.
   function closing(day) {
     var d = best(), out = [];
     if (!d) return null;
     d.closures.concat(d.areas).forEach(function (f) {
-      var c = tidy(f), g = f.geometry, a = parse(c.from), z = parse(c.to), o = parse(c.order), renew = /renew/i.test(c.to + ' ' + c.order);
-      if (/off-route|parking/i.test(c.type + ' ' + c.name) || !holds(a, renew ? '' : z > o ? z : o, day, ZONES)) return;
+      var c = tidy(f), g = f.geometry;
+      if (/off-route|parking/i.test(c.type + ' ' + c.name) || !force(c, day)) return;
       if (/Polygon/.test(g.type)) out.push({ polys: g.type === 'Polygon' ? [g.coordinates] : g.coordinates }); else lines(g).forEach(function (l) { out.push({ line: l }); });
     });
     return out;
@@ -245,8 +250,14 @@
     return out;
   }
 
-  // ---- A planned trip (js/plan.js): line, [[lng, lat], ...]. Promise of { names, idaho, fresh, date }
-  function along(line) {
+  // How a closure is named for a trip on that day: today counts too, and one that starts only after the day is said to.
+  function named(name, now, then, from) {
+    return name + (now && !then ? ', in force today, on the list to end before your day' : !now && then ? ', from ' + (from || 'a day before your trip') : !now ? ', only from ' + (from || 'a later day') : '');
+  }
+
+  // ---- A planned trip (js/plan.js): line, [[lng, lat], ...], and its day ('2027-06-01'). Promise of { names, later, orders, fresh, date }; names: closed
+  // today or on that day. later: starts only after it.
+  function along(line, day) {
     if (!steps(line).some(function (p) { return near({ lng: p[0], lat: p[1] }); })) return Promise.resolve(null);
     var pts = steps(line);                       // touching or crossing a closed line counts too: better one warning too many
     return ourCopy().then(function () {
@@ -261,8 +272,12 @@
             return p[0] > w - 0.001 && p[0] < e + 0.001 && p[1] > s - 0.001 && p[1] < n + 0.001 &&
               (poly ? inside(parts, p[0], p[1]) || parts.some(function (q) { return q.some(function (l) { return metres(l, p[0], p[1]) <= 20; }); }) : parts.some(function (l) { return metres(l, p[0], p[1]) <= 20; }));
           });
-        }), names = hits.map(function (c) { return c.name + ' (' + c.type.toLowerCase() + ')'; });
-        return { names: names, orders: numbers(hits), fresh: fresh(), date: d === live ? 'read ' + time(live.t) : 'our copy of ' + day(day0(copy.date)) };
+        }), names = [], after = [];
+        hits.forEach(function (c) {
+          var now = force(c), then = force(c, day);
+          (now || then ? names : after).push(named(c.name + ' (' + c.type.toLowerCase() + ')', now, then, c.from));
+        });
+        return { names: names, later: after, orders: numbers(hits), fresh: fresh(), date: d === live ? 'read ' + time(live.t) : 'our copy of ' + day(day0(copy.date)) };
       });
     });
   }
@@ -313,7 +328,7 @@
   }
   function turn(want) { on = want; if (B.orders) B.orders.turn(want); if (on) { draw(); look(); } else say(); }
   map.on('moveend', look);
-  B.closures = { turn: turn, box: box, along: along, closing: closing, copy: ourCopy, inView: idahoShows, dated: function () { return copy && copy.date; },
+  B.closures = { turn: turn, box: box, along: along, closing: closing, covers: function (b) { return b[0] < -111 && b[2] > -117.3 && b[1] < 49.05 && b[3] > 41.95; }, copy: ourCopy, inView: idahoShows, dated: function () { return copy && copy.date; },
     // For js/forest-orders.js: the order numbers of the areas drawn, those at one spot once today's list has been asked for, and shared helpers.
     drawn: function () {                     // order number -> the areas drawn for it (lines do not count: the Forest Service's strip around one is wider)
       var d = best(), out = {};
@@ -327,7 +342,7 @@
       if (!near(where)) return Promise.resolve({});
       return ourCopy().then(function () { return copy && !inIdaho(where) ? null : today(); }).then(function () { return best() ? numbers(at(best(), where, finger(where))) : {}; });
     },
-    kit: { missing: missing, lost: lost, heading: heading, inside: inside, metres: metres, steps: steps, finger: finger, row: row, safe: safe, day: day, time: time, day0: day0, today: today0, holds: holds } };
+    kit: { missing: missing, lost: lost, heading: heading, inside: inside, metres: metres, steps: steps, finger: finger, row: row, safe: safe, day: day, time: time, day0: day0, today: today0, holds: holds, named: named } };
   var g = B.groups.filter(function (x) { return x.id === 'closures'; })[0];
   if (g.on && map.getLayer('shut-anchor')) turn(true);
 })();
