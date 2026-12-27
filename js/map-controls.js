@@ -251,9 +251,9 @@ if (document.documentElement.classList.contains('embed')) {
     heading.after(block);
   }
   for (const [id, label] of Object.entries({
-    plan: 'Plan trip',
+    plan: 'Plan a trip',
     offline: 'Save offline',
-    ride: 'Vehicles',
+    ride: 'Vehicle rules',
     weather: 'Weather',
     track: 'Record track',
     truck: 'Mark camp or car',

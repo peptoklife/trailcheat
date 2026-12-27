@@ -34,7 +34,7 @@
       });
     });
     B.drawn.ski.forEach(function (id) {
-      if (id !== 'ski-icon' && map.getLayer(id)) both(id, noSki ? ['!=', ['get', 'resort'], here.resort || here.name] : null);
+      if (id !== 'ski-icon' && id !== 'backcountry-icon' && map.getLayer(id)) both(id, noSki ? ['!=', ['get', 'resort'], here.resort || here.name] : null);
     });
   }
   var asked = {};
@@ -68,8 +68,22 @@
     }
     priv.textContent = here.closed;
   }
+  var beyond = null;                              // the link to a backcountry map beside this ski area
+  function wild() {
+    var b = (B.backcountry || []).filter(function (b) { return b.beside.indexOf(here.id) >= 0; })[0];
+    if (beyond) beyond.hidden = !b;
+    if (!b) return;
+    if (!beyond) {
+      beyond = document.createElement('a');
+      beyond.className = 'ski-beyond';
+      beyond.target = '_top';
+      $('ski-snow').parentNode.insertBefore(beyond, $('ski-snow').nextSibling);
+    }
+    beyond.href = b.at;
+    beyond.textContent = 'Backcountry map: avalanche terrain';
+  }
   function words() {
-    closedFirst(); snow();
+    closedFirst(); snow(); wild();
     out.textContent = here.name;
     $('ski-3d').href = here.at;
     pdf.hidden = !here.pdf;
