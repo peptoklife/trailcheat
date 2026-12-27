@@ -38,12 +38,12 @@
     });
   }
   var asked = {};
-  function snow() {                               // the snow station at the resort, asked at most every half hour
+  function snow() {                               // the snow station at the resort, or NOAA's estimate where there is none, asked at most every half hour
     var s = here, p = $('ski-snow');
     p.hidden = true;
-    if (!s.snotel || !bare && show === 'summer') return;
+    if (!bare && show === 'summer' || !s.snotel && !window.SnowEstimate) return;      // an older saved snow.js has no estimate
     var a = asked[s.id];
-    if (!a || Date.now() - a.t > 1800000) a = asked[s.id] = { t: Date.now(), get: window.SnowReport(s.snotel, s.zone, s.station) };
+    if (!a || Date.now() - a.t > 1800000) a = asked[s.id] = { t: Date.now(), get: s.snotel ? window.SnowReport(s.snotel, s.zone, s.station) : window.SnowEstimate((s.box[0] + s.box[2]) / 2, (s.box[1] + s.box[3]) / 2) };
     a.get.then(function (r) {
       if (here !== s || !bare && show === 'summer') return;
       if (r.format) r.format();
