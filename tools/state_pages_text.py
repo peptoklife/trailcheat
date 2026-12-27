@@ -20,8 +20,8 @@ STATES = {
     "TX": {"name": "Texas", "slug": "texas", "go": "chisos", "at": "Big Bend",
            "intro": "Six parts of the state: Big Bend National Park with Big Bend Ranch State Park, Terlingua, Lajitas and the River Road to Presidio; the Guadalupe Mountains, with the New Mexico side and Carlsbad Caverns next to them; the Franklin Mountains at El Paso; Palo Duro Canyon near Amarillo; Enchanted Rock near Fredericksburg; and the Sam Houston National Forest between Huntsville and Conroe. "
                     "The rest of the state is not on the map yet.",
-           "motor": "The motor routes are the Forest Service’s, from the Sam Houston National Forest. Its motor trails are for machines up to 50 inches wide.",
-           "gaps": ["The map has an agency record of motor routes only for the Sam Houston National Forest. Big Bend National Park allows only street-legal vehicles, on its roads only.",
+           "motor": "The motor routes are the Forest Service’s. The motor trails are all in the Sam Houston National Forest, for machines up to 50 inches wide. For the edge of the Davy Crockett National Forest that the map reaches, the record names roads only.",
+           "gaps": ["The map has an agency record of motor routes only for the Sam Houston National Forest and a small part of the Davy Crockett National Forest. Big Bend National Park allows only street-legal vehicles, on its roads only.",
                     "Nearly all of Texas is private land, and the map draws no property lines here. Take a plain spot on the map as private.",
                     "Land the state leases out is not shaded, nor is Chinati Mountains State Natural Area, which is not open yet."],
            "lots": "The counties’ parcels were not looked into.",
