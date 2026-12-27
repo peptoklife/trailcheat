@@ -110,7 +110,7 @@ PLACE = {
                "links": [("Acadia National Park: vehicle reservations", "Permits", "https://www.nps.gov/acad/planyourvisit/vehicle_reservations.htm"), ("Acadia National Park: current conditions", "Closures", "https://www.nps.gov/acad/planyourvisit/conditions.htm"),
                          ("Acadia National Park: winter", "Closures", "https://www.nps.gov/acad/planyourvisit/winter.htm")],
                "closures": [("Park Loop Road and the road up Cadillac Mountain: closed to cars, except two short parts at Jordan Pond and by Sand Beach.", "Each winter, December 1 to April 14.", "Acadia National Park: winter", "2027-04-14")]},
-    "baxter-state-park": {"read": "December 27, 2026", "rule": "Only cars with a reservation are sure of a place at the Katahdin trailheads from June to mid-October.",
+    "baxter-state-park": {"read": "December 27, 2026", "rule": "Only cars with a reservation are sure of a place at the Katahdin trailheads from June to mid-October, and only if they are in line at the Togue Pond Gate by 7 a.m.",
                "links": [("Baxter State Park: day use and passes", "Permits", "https://baxterstatepark.org/general-info/"), ("Baxter State Park: conditions report", "Closures", "https://baxterstatepark.org/conditions-report/")],
                "closures": [("All park roads: closed to vehicles.", "For the season, by the park’s notice of December 9, 2026. It gives no opening day.", "Baxter State Park", "2027-05-01")]},
     "adirondack-high-peaks": {"rule": "The trails that start at the Adirondack Mountain Reserve (Ausable Club) need a reservation from May 1 to October 31, and no dogs are allowed there.",

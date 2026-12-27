@@ -29,7 +29,7 @@
   var NEVADA = [-124.6, 32.4, -117.25, 42.0];       // Nevada and California west of that box, south of the Oregon line (2024, 2 ft)
   var WASHINGTON = [-124.9, 45.5, -117.25, 49.01];  // 2023, 2 ft; Oregon's own photo lies over it south of the state line
   var NEWENGLAND = [-75.05, 42.69, -67.75, 46.27];  // New Hampshire and Vermont (2025, 1 to 2 ft), Maine (2023, 1 ft) and the Adirondacks (2024, 2 ft)
-  var LAKES = [-92.65, 46.75, -89.35, 48.6];        // northeastern Minnesota (2025, 2 ft)
+  var LAKES = [-92.65, 43.85, -85.35, 48.6];        // Minnesota (2025, 2 ft), Wisconsin and Michigan's Upper Peninsula (2024, 2 ft)
   var EAST = [-83.05, 36.9, -77.35, 40.47];         // West Virginia (2022, 2 ft) and its neighbors beside it (2022 to 2025, 1 to 2 ft)
   var OREGON = [-124.8, 41.9, -116.35, 46.35];      // the state's photo stops there: nothing is asked of its server elsewhere
   var naipNumber = '', NAIPS = 'naip://{z}/{x}/{y}/{bbox-epsg-3857}', SHARP = 'https://planetarycomputer.microsoft.com/api/data/v1/mosaic/';
@@ -257,7 +257,7 @@
         naip5: { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: EAST,
           attribution: 'West Virginia, Virginia, Kentucky, Maryland, Ohio and Pennsylvania imagery: USDA NAIP' },
         naip6: { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: LAKES,
-          attribution: 'Minnesota imagery: USDA NAIP' },
+          attribution: 'Michigan, Minnesota and Wisconsin imagery: USDA NAIP' },
         ada: { type: 'raster', tiles: ['again://' + ADA], tileSize: 512, minzoom: 17, maxzoom: 20, bounds: [-116.52, 42.99, -115.97, 43.82],
           attribution: 'Ada County 2025, ACHD, GeoTerra, Inc.' },
         sat: {
@@ -1406,7 +1406,7 @@
   // Who says who manages the land, by state; all others: BLM records. Only the state tapped is named (both, in a square that holds two). The full list: /sources.
   var LAND_FROM = { CA: 'USGS Protected Areas Database', ME: 'the state’s conserved lands list', MN: 'USGS Protected Areas Database, state land as it was in 2015', MT: 'the State Library', NH: 'Fish and Game’s public lands list',
     NY: 'USGS Protected Areas Database, as it was in 2021', SD: 'BLM records and Game, Fish and Parks', UT: 'BLM records and the Trust Lands Administration',
-    VT: 'the state’s protected lands list', WA: 'the Department of Natural Resources' };
+    VT: 'the state’s protected lands list', WA: 'the Department of Natural Resources', MI: 'USGS Protected Areas Database, state land as it was in 2007 to 2016', WI: 'USGS Protected Areas Database, state land as it was in 2022' };
   function landFrom(at) {
     var states = {}, said;
     if (at) (AREAS || []).forEach(function (a) { if (under(a, at)) (a.states || []).forEach(function (code) { states[code] = 1; }); });
@@ -1417,7 +1417,7 @@
   // Rules of a park that hold on all of its ground, by the name of the land: said on a tap on the land, and on a road or trail there. Read
   // 27 Dec 2026 in the park's own rules (Baxter State Park rules of 2024, sections 3 to 5, and baxterstatepark.org/general-info; nps.gov/acad, bicycling).
   var LAND_RULES = {
-    'Baxter State Park': 'No pets. No ATVs or trail bikes (on a few lakes only when they are frozen), and no motorcycles past the gatehouses. Bicycles only on maintained roads and the Dwelley Pond Trail. No vehicle over 9 ft high, 7 ft wide or 22 ft long (44 ft with a trailer). From June to mid-October, book a Katahdin Trailhead Pass to be sure of parking at the Katahdin trailheads, unless you camped in the park the night before. Check the park’s own rules: baxterstatepark.org.',
+    'Baxter State Park': 'No pets. No trail bikes, and no motorcycles past the gatehouses. ATVs only on the frozen surface of Matagamon, Nesowadnehunk and Webster Lakes and Lower Togue Pond. Bicycles only on maintained roads and the Dwelley Pond Trail, and from December 1 to April 1 on the Abol Stream Trail. No vehicle over 9 ft high, 7 ft wide or 22 ft long (44 ft with a trailer). From June to mid-October, book a Katahdin Trailhead Pass to be sure of parking at the Katahdin trailheads, unless you camped in the park the night before. The pass is lost if you are not in line at the Togue Pond Gate by 7 a.m. Check the park’s own rules: baxterstatepark.org.',
     'Acadia National Park': 'No bicycles on hiking trails or on the privately owned carriage roads. Check closures with the park: nps.gov/acad.'
   };
   function landRule(parent, land) {

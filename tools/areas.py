@@ -572,8 +572,8 @@ AREAS = {     # west, south, east, north
     "jaypeak": {"name": "Jay Peak, Burke, Newport and Willoughby", "box": (-72.60, 44.485, -71.80, 45.065), "states": ("VT",)},
     "grotonvt": {"name": "Groton State Forest, Barre and the upper Connecticut River", "box": (-72.60, 43.905, -71.80, 44.485), "states": ("VT", "NH",)},
     # Maine and New York, same grid (maine.py, new_york.py): only the squares around Acadia, Baxter State Park and the Adirondack High Peaks so far.
-    "acadia": {"name": "Acadia: Mount Desert Island, Bar Harbor and Schoodic", "box": (-68.60, 43.905, -67.80, 44.485), "states": ("ME",)},
-    "isleauhaut": {"name": "Isle au Haut, Camden Hills and Penobscot Bay", "box": (-69.40, 43.905, -68.60, 44.485), "states": ("ME",)},
+    "acadia": {"name": "Acadia: Mount Desert Island, Bar Harbor and Schoodic", "box": (-68.60, 43.905, -67.80, 44.485), "open": (-68.45, 44.21, -68.13, 44.45), "states": ("ME",)},
+    "isleauhaut": {"name": "Isle au Haut, Camden Hills and Penobscot Bay", "box": (-69.40, 43.905, -68.60, 44.485), "open": (-69.12, 43.98, -68.60, 44.30), "states": ("ME",)},
     "baxter": {"name": "Baxter State Park, Katahdin and the 100-Mile Wilderness", "box": (-69.40, 45.645, -68.60, 46.225), "states": ("ME",)},
     "highpeaks": {"name": "Adirondack High Peaks, Lake Placid and Keene Valley", "box": (-74.20, 43.905, -73.40, 44.485), "states": ("NY", "VT",)},
     "saranac": {"name": "Saranac Lake, Tupper Lake and Long Lake", "box": (-75.00, 43.905, -74.20, 44.485), "states": ("NY",)},
@@ -587,6 +587,12 @@ AREAS = {     # west, south, east, north
     "lutsen": {"name": "Lutsen, Tofte, Grand Marais and Eagle Mountain", "box": (-91.00, 47.385, -90.20, 47.965), "states": ("MN",)},
     "duluth": {"name": "Duluth, the North Shore and Cloquet Valley", "box": (-92.60, 46.805, -91.80, 47.385), "states": ("MN",)},
     "twoharbors": {"name": "Two Harbors, Gooseberry Falls, Split Rock and Tettegouche", "box": (-91.80, 46.805, -91.00, 47.385), "states": ("MN",)},
+    # Wisconsin, same grid (wisconsin.py): the riding country around Black River Falls and north of it.
+    "blackriver": {"name": "Black River Falls, Millston and Levis Mound", "box": (-91.00, 43.905, -90.20, 44.485), "states": ("WI",)},
+    "neillsville": {"name": "Neillsville, the Clark County Forest and Marshfield", "box": (-91.00, 44.485, -90.20, 45.065), "states": ("WI",)},
+    # Michigan, same grid (michigan.py): Pictured Rocks only so far.
+    "picturedrocks": {"name": "Pictured Rocks, Munising and Grand Island", "box": (-87.00, 46.225, -86.20, 46.805), "open": (-86.72, 46.36, -86.32, 46.60), "states": ("MI",)},
+    "grandmarais": {"name": "Grand Marais, Grand Sable Dunes and Seney", "box": (-86.20, 46.225, -85.40, 46.805), "open": (-86.20, 46.40, -85.80, 46.70), "states": ("MI",)},
     # West Virginia, same grid (west_virginia.py). Seventeen of them reach into Virginia, Kentucky, Maryland, Ohio or Pennsylvania, whose own sources
     # are used for their side (virginia.py and so on): those states' other squares are still to come.
     "snowshoe": {"name": "Snowshoe, Cass and Seneca State Forest", "box": (-80.60, 38.105, -79.80, 38.685), "states": ("WV", "VA",)},
@@ -629,7 +635,7 @@ ARIZONA, NEW_MEXICO = "AZ" in STATES, "NM" in STATES      # arizona.py, new_mexi
 SOUTH_DAKOTA = "SD" in STATES     # south_dakota.py
 NEW_HAMPSHIRE = "NH" in STATES    # new_hampshire.py
 VERMONT = "VT" in STATES          # vermont.py
-EAST = [m for code, m in (("WV", "west_virginia"), ("VA", "virginia"), ("KY", "kentucky"), ("MD", "maryland"), ("OH", "ohio"), ("PA", "pennsylvania"), ("ME", "maine"), ("NY", "new_york"), ("MN", "minnesota")) if code in STATES]
+EAST = [m for code, m in (("WV", "west_virginia"), ("VA", "virginia"), ("KY", "kentucky"), ("MD", "maryland"), ("OH", "ohio"), ("PA", "pennsylvania"), ("ME", "maine"), ("NY", "new_york"), ("MN", "minnesota"), ("WI", "wisconsin"), ("MI", "michigan")) if code in STATES]
 
 
 def east(what):
