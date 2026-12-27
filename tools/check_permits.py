@@ -1,4 +1,4 @@
-"""Test layers/permits.json, the hikes with permits, timed entry and closures that js/permits.js shows. The file is written by hand.
+"""Test layers/permits.json, the hikes and riding places with permits, fees, timed entry and closures that js/permits.js shows. The file is written by hand.
 
     python3 tools/check_permits.py [--store <folder with layers/<id>/<version>/>]
 
@@ -6,7 +6,11 @@ Each hike: "area" (square id), "names" (how the trail's name starts; "*": every 
 wilderness), "not" (names that start the same and are not meant), "box" (west, south, east, north), "rules" ([what, plain sentence] in our own words), "by" and "link" (the official page),
 "more" (other official pages), "read" (the day a person or tool read it there), "aka" ([name for Search, lng, lat]), "long" (long trails that Search knows by one point
 only: said there too), "road" (also said to
-trips by car), "land" (also said on a tap on the land of this name). A rule that cannot be read on an official page is left out.
+trips by car), "land" (also said on a tap on land of these names or, where it has none, of this kind), "parts" (several boxes for a long place; "box" is the one around them).
+"ride": a riding place. It is said on motor trails, motor routes and roads and to trips with a motor; with "foot" also on hiking trails and to
+walkers and cyclists, with "bike" also to trips by bicycle.
+"states": what a state asks of an off-highway vehicle, one sentence each ("say", "by", "link", "more", "read"). A state that is not there gets
+the words "could not be read" from js/permits.js. A rule that cannot be read on an official page is left out.
 A square whose trails are not on this computer is named and not tested. Rules older than 120 days are listed: read them again.
 """
 import datetime
@@ -17,6 +21,8 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FORBIDDEN = r"you may go|no permit (is )?(needed|required)"
+MOTOR = ("trails", "mvum_trails", "mvum_roads", "roads_added")
 
 
 def bare(s):                                                # as bare() in js/map.js
@@ -25,29 +31,48 @@ def bare(s):                                                # as bare() in js/ma
     return re.sub(r"\s+", " ", s).strip()
 
 
-def trails(area, store):
-    tries = [os.path.join(ROOT, "layers", area["id"], "trails.json")]
+def lines_of(area, store, name):
+    """The lines of one layer of a square: [] when it has no such layer, None when its file is not here."""
+    if name not in area["files"]:
+        return []
+    tries = [os.path.join(ROOT, "layers", area["id"], name + ".json")]
     if area.get("from") and store:
         folder = os.path.join(store, "layers", area["id"])
-        tries += [os.path.join(folder, v, "trails.json") for v in sorted(os.listdir(folder)) if v in area["from"]] if os.path.isdir(folder) else []
+        tries += [os.path.join(folder, v, name + ".json") for v in sorted(os.listdir(folder)) if v in area["from"]] if os.path.isdir(folder) else []
     for path in tries:
         if os.path.exists(path):
             with open(path) as f:
                 return json.load(f)["features"]
-    out = subprocess.run(["git", "-C", ROOT, "show", f"HEAD:layers/{area['id']}/trails.json"], capture_output=True)
+    out = subprocess.run(["git", "-C", ROOT, "show", f"HEAD:layers/{area['id']}/{name}.json"], capture_output=True)
     return json.loads(out.stdout)["features"] if out.returncode == 0 else None
 
 
 def main():
     store = sys.argv[sys.argv.index("--store") + 1] if "--store" in sys.argv else None
     with open(os.path.join(ROOT, "layers", "permits.json")) as f:
-        hikes = json.load(f)["hikes"]
+        data = json.load(f)
+    hikes = data["hikes"]
     with open(os.path.join(ROOT, "layers", "areas.json")) as f:
         areas = json.load(f)
     areas = {a["id"]: a for a in (areas["areas"] if isinstance(areas, dict) else areas)}
     with open(os.path.join(ROOT, "js", "permits.js")) as f:
         hosts = set(re.findall(r"'([a-z0-9.-]+\.[a-z]+)'", f.read().split("HOSTS = [")[1].split("]")[0]))
     bad, old, untested, seen, kept = [], [], [], set(), {}
+    known = {c for a in areas.values() if a.get("country", "United States") == "United States" for c in a.get("states", [])}
+    for code, s in data["states"].items():
+        if code not in known:
+            bad.append(f"{code}: no square of this state")
+        for url in [s["link"]] + [m[1] for m in s.get("more", [])]:
+            if url.split("/")[2] not in hosts:
+                bad.append(f"{code}: {url} is not on a host js/permits.js allows")
+        if s["say"].count(". ") or re.search(FORBIDDEN, s["say"], re.I):
+            bad.append(f"{code}: one sentence, and never that people may go")
+        day = datetime.date.fromisoformat(s["read"])
+        if day > datetime.date.today():
+            bad.append(f"{code}: was read in the future")
+        if (datetime.date.today() - day).days > 120:
+            old.append(code)
+    print("No state rule, so the map says it could not be read:", ", ".join(sorted(known - set(data["states"]))))
     for h in hikes:
         def wrong(what):
             bad.append(f"{h['id']}: {what}")
@@ -57,11 +82,18 @@ def main():
         w, s, e, n = h["box"]
         if not (w < e and s < n):
             wrong("the box is empty")
+        parts = h.get("parts", [h["box"]])
+        if any(not (b[0] < b[2] and b[1] < b[3]) for b in parts) or [f(b[i] for b in parts) for i, f in enumerate((min, min, max, max))] != h["box"]:
+            wrong("its parts do not fit its box")
+        if any(h.get(k, 1) != 1 for k in ("ride", "foot", "bike", "road", "wild")):
+            wrong("a switch is 1 or not there")
+        if (h.get("foot") or h.get("bike") or h.get("parts")) and not h.get("ride"):
+            wrong("foot, bike and parts are for riding places")
         for url in [h["link"]] + [m[1] for m in h.get("more", [])]:
             if not re.match(r"https://[a-z0-9.-]+/", url) or url.split("/")[2] not in hosts:
                 wrong(f"{url} is not on a host js/permits.js allows")
         for kind, words in h["rules"]:
-            if re.search(r"you may go|no permit (is )?(needed|required)", words, re.I):
+            if re.search(FORBIDDEN, words, re.I):
                 wrong("says that people may go: say what the official page asks for")
         read = datetime.date.fromisoformat(h["read"])
         if read > datetime.date.today():
@@ -69,39 +101,44 @@ def main():
         if (datetime.date.today() - read).days > 120:
             old.append(h["id"])
         for name, x, y in h.get("aka", []):
-            if not (w <= x <= e and s <= y <= n):
+            if not any(b[0] <= x <= b[2] and b[1] <= y <= b[3] for b in parts):
                 wrong(f"{name} is outside the box")
         if h["area"] not in areas:
             wrong(f"no square {h['area']}")
             continue
-        if h["area"] not in kept:
-            kept[h["area"]] = trails(areas[h["area"]], store)
-        if kept[h["area"]] is None:
-            untested.append(h["area"])
+        found = []
+        for name in MOTOR if h.get("ride") else ("trails",):
+            key = h["area"], name
+            if key not in kept:
+                kept[key] = lines_of(areas[h["area"]], store, name)
+            if kept[key] is None:
+                untested.append("/".join(key))
+            found += [(t, name != "trails" or bool(t["properties"].get("motor") or t["properties"].get("vehicle"))) for t in kept[key] or []]
+        if not found:
             continue
         hit = {}
-        for t in kept[h["area"]]:
+        for t, motor in found:
             p, g = t["properties"], t["geometry"]
-            if p.get("motor") or p.get("vehicle"):
+            if motor != bool(h.get("ride")) and not (h.get("foot") and not motor):
                 continue
             lines = [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
-            if not any(w <= c[0] <= e and s <= c[1] <= n for line in lines for c in line):
+            if not any(b[0] <= c[0] <= b[2] and b[1] <= c[1] <= b[3] for b in parts for line in lines for c in line):
                 continue
             mine = [bare(p[k]) for k in ("name", "part", "also") if p.get(k)]
             if any((m + " ").startswith(bare(name) + " ") for m in mine for name in h.get("not", [])):
                 continue
             for name in h["names"]:
-                if name == "*" and (not h.get("wild") or p.get("wilderness")) or any((m + " ").startswith(bare(name) + " ") for m in mine):
+                if name == "*" and (not h.get("wild") or p.get("wilderness")) and not (h.get("ride") and p.get("kind") == "main") or any((m + " ").startswith(bare(name) + " ") for m in mine):
                     hit.setdefault(name, set()).add(p.get("name"))
         if not hit:
-            wrong(f"no trail in {h['area']} by these names in the box")
+            wrong(f"no {'road or trail' if h.get('ride') else 'trail'} in {h['area']} by these names in the box")
         elif "-v" in sys.argv:
             print(h["id"], {k: sorted(str(x) for x in v)[:6] for k, v in hit.items()}, "| no trail:", [x for x in h["names"] if x not in hit])
     if untested:
         print("Not tested, their trails are not here:", ", ".join(sorted(set(untested))))
     if old:
         print("Read these again, over 120 days old:", ", ".join(old))
-    print("\n".join(bad) if bad else f"{len(hikes)} hikes: right")
+    print("\n".join(bad) if bad else f"{sum(not h.get('ride') for h in hikes)} hikes, {sum(bool(h.get('ride')) for h in hikes)} riding places, {len(data['states'])} states: right")
     return 1 if bad else 0
 
 

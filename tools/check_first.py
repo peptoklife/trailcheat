@@ -101,6 +101,8 @@ STATE = {
     "TN": {"rule": "Riding in the North Cumberland Wildlife Management Area needs the state’s own permit since July 1, 2026, for at least one adult in each vehicle.",
            "links": [("SmartWay, Tennessee Department of Transportation", "Roads", "https://smartway.tn.gov/")],
            "unread": "the Tennessee Wildlife Resources Agency, whose pages do not open for programs, and the Cherokee National Forest"},
+    "TX": {"rule": "Texas asks for its OHV decal on public land that is open to off-highway vehicles, and at places the state helped pay for. The decal opens no land that is closed to them. The state’s page does not say what visitors need, so ask before you haul a machine there.",
+           "links": [("Texas Parks and Wildlife: Off-Highway Vehicle Program", "Permits", "https://tpwd.texas.gov/state-parks/texas-off-highway-program"), ("DriveTexas, Texas Department of Transportation", "Roads", "https://drivetexas.org/")]},
     "UT": {"rule": "Utah asks visitors for a permit for each machine, since September 8, 2026 also for most street-legal ones. Everyone who drives an off-highway vehicle on public land, residents and visitors, first needs Utah’s education certificate.",
            "links": [("Utah Outdoor Recreation: registration and permits", "Permits", "https://recreation.utah.gov/off-highway-vehicles/ohv-registration-and-permits/"),
                      ("Utah Outdoor Recreation: visitors’ permits", "Permits", "https://recreation.utah.gov/off-highway-vehicles/ohv-registration-and-permits/non-resident-ohv-permits/"),
@@ -133,6 +135,17 @@ RUBY = "Ruby Lake National Wildlife Refuge"
 GMUG = "Grand Mesa, Uncompahgre and Gunnison"
 
 PLACE = {
+    "big-bend": {"rule": "Every vehicle in the national park needs a registration and a plate for public highways. ATVs, UTVs and the Texas off-highway plate are not allowed, and nobody may drive off the roads. For Big Bend Ranch State Park ask at Barton Warnock, 432-424-3327, or Fort Leaton, 432-229-3613.",
+                 "links": [("Big Bend National Park: current conditions", "Roads", "https://www.nps.gov/bibe/planyourvisit/conditions.htm"), ("Big Bend National Park: the superintendent’s rules", "Rules", "https://www.nps.gov/bibe/learn/management/superintendents-compendium.htm"),
+                           ("Big Bend Ranch State Park", "Permits", "https://tpwd.texas.gov/state-parks/big-bend-ranch")],
+                 "closures": [("Black Gap Road: closed, unsafe since the flash floods of 2025.", "The park’s page of December 10, 2026. Until further notice.", "Big Bend National Park: current conditions", "")],
+                 "read": "December 27, 2026"},
+    "guadalupe-mountains": {"rule": "Carlsbad Cavern lets people in by timed ticket. The park advises booking ahead. For closed trails call Guadalupe Mountains at 915-828-3251 and Carlsbad Caverns at 575-236-1309.",
+                            "links": [("Guadalupe Mountains National Park: current conditions", "Closures", "https://www.nps.gov/gumo/planyourvisit/conditions.htm"), ("Carlsbad Caverns National Park: current conditions", "Closures", "https://www.nps.gov/cave/planyourvisit/conditions.htm")],
+                            "closures": [("Carlsbad Caverns: Walnut Canyon Desert Drive, Rattlesnake Canyon, Juniper Ridge, and Guadalupe Ridge from the visitor center to the Slaughter Canyon Trail were closed after a flood.", "The park’s page of May 5, 2025. No end date.", "Carlsbad Caverns National Park: current conditions", "")],
+                            "read": "December 27, 2026", "unread": "the Lincoln National Forest"},
+    "little-sahara-oklahoma": {"rule": "Drivers and passengers pay by the day; children under 10 ride free. Each vehicle needs a whip that reaches 10 feet above the ground, with a solid orange flag of 6 by 12 inches near its tip. Riders under 18 need a helmet unless the vehicle has a roll cage. Walking in the riding area is not allowed. The park’s number is 580-824-1471.",
+                               "links": [("Little Sahara State Park: fees and riding rules", "Rules", "https://www.travelok.com/state-parks/little-sahara-state-park")]},
     "wolf-pen-gap": {"rule": "The trails have riding seasons, and the map shows the dates of the Forest Service’s motor vehicle use records. A trail can also close for wet ground or repairs, which the map does not know: call the Mena Ranger District at 479-394-2382 before you go.",
                      "unread": "the Ouachita National Forest"},
     "buffalo-river": {"rule": "For closed trails, high water and road conditions call the park at 870-439-2502.",

@@ -46,7 +46,8 @@ def site(root):
 def airports(root):
     """The airports' files (tools/fetch_airports.py), named airports/<code>: they belong to no area."""
     folder = os.path.join(root, "layers", "airports")
-    return sorted("airports/" + n[:-5] for n in os.listdir(folder) if n.endswith(".json")) if os.path.isdir(folder) else []
+    names = os.listdir(folder) if os.path.isdir(folder) else [p.rsplit("/", 1)[1] for p in in_git(root) if p.startswith("layers/airports/")]     # a copy with only some folders on disk: git knows them
+    return sorted("airports/" + n[:-5] for n in names if n.endswith(".json"))
 
 
 def sizes(root=ROOT):

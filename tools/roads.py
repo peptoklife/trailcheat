@@ -36,7 +36,7 @@ HOME = re.compile(r"\bresidences?\b|\bstaff residen|(?<!cliff )\bdwellings?\b|\b
 
 # Badges that go altogether (the owner's side decided it on 27 Dec 2026): care brought to people's homes, sober and group houses, and mobile home parks that do not say they take
 # travellers. OpenStreetMap lists many of them as clinics or camps. "Mountain Home" is a town in Idaho. A hospital, a clinic, a park with "RV", "campground" or "travel" in its name stays.
-LIVED_IN = re.compile(r"(?<!mountain )\bhome ?(health|care|hospice|infusion|dialysis)|\bin-home\b|\bhospice\b|\b(davita|dialysis)\b.*\bat home$|\bsober\b|\b(loyalty|arapahoe) house\b"
+LIVED_IN = re.compile(r"(?<!mountain )\bhome ?(health|care|hospice|infusion|dialysis)|\bin-home\b|\bhospice\b|\b(davita|dialysis)\b.*\bat home$|\bsober (living|house|home)|\b(loyalty|arapahoe) house\b"
                       r"|\bprovidence (heritage|sunshine) house\b|\bmobile (homes?|estates|manor)\b|\bmanufactured homes?\b|\bapartments\b|\b\d ?bed \d ?bath", re.I)
 TRAVELLERS = re.compile(r"\b(clinic|inpatient|hospital|trail|trailhead)\b|\br\.? ?v\b|\bcamp(ing|grounds?|sites?)?\b|\btravel\b|\bresort\b", re.I)
 # Looked up one by one, 27 Dec 2026: a house, a trailer park whose record says no caravans and no tents, and Forest Service houses with no public use found
@@ -49,7 +49,7 @@ def lived_in(name):
     return n.lower() in NO_BADGE or bool(LIVED_IN.search(n)) and not TRAVELLERS.search(n)
 
 
-# Places for children, treatment or care, and juvenile facilities: no badge and no row in Search (27 Dec 2026, so far in California and Nevada). Hospitals and ordinary clinics
+# Places for children, treatment or care, and juvenile facilities: no badge and no row in Search (27 Dec 2026). Hospitals and ordinary clinics
 # stay, a children's hospital too: people need them in an emergency.
 CARE = re.compile(r"\bbehavioral\b|\bmental health\b|\bpsychiatr(y|ic)\b|\baddiction\b|\bdetox\b|\b(treatment|recovery|crisis) (center|walk-in)|\bcrisis\b|\bjuvenile\b|\bdetention\b|\bjail\b|\bprison\b"
                   r"|\bchildren['’]?s (assessment )?center\b|\bchildren services\b|\bschool\b(?!house)|\bday ?care\b|\bcollege student health\b|\bconvalescent\b|\bnursing home\b|\bhospice\b|\bmemory care\b|\bassisted living\b"
@@ -59,7 +59,7 @@ CARE = re.compile(r"\bbehavioral\b|\bmental health\b|\bpsychiatr(y|ic)\b|\baddic
 def care(name, icon):
     """Is this badge such a place? A campground or trailhead named after an old school is not."""
     name = (name or "").strip()
-    return bool(CARE.search(name)) and (icon in ("siteMedical", "siteInfo", "siteFuel") and not re.search(r"\bsame.day care\b|\bmedical and behavioral\b", name, re.I) or name.lower() == "los prietos boys camp")
+    return bool(CARE.search(name)) and (icon in ("siteMedical", "siteInfo", "siteFuel") and not re.search(r"\bsame.day care\b|\bmedical and behavioral\b|\bmedical, dental\b|\bpain treatment\b|\blice removal\b", name, re.I) or name.lower() == "los prietos boys camp")
 
 
 PLAIN_SITE = {"sitePicnic": "Picnic site", "siteCamp": "Campground", "siteTrailhead": "Trailhead", "siteRanger": "Ranger station"}

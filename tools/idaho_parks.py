@@ -350,12 +350,12 @@ class Join:
         if v["use"] == "":
             return
         lets = {None: (), "legal": ("car", "motorcycle"), SINGLE: ("motorcycle",), NARROW: ("motorcycle", "atv"), WIDE: ("car", "motorcycle", "atv"), ALL: ("car", "motorcycle", "atv")}[v["use"]]
-        for k in ("car", "motorcycle", "atv"):
+        for k in ("car", "jeep", "wide", "motorcycle", "atv"):         # jeep, wide: fetch_mvum.classes(), only where the record says something of its own
             old = (p.get(k) or "").strip()
             have = days(old) if old else frozenset()
             if have is None:
                 continue
-            new = have if k in lets else frozenset()
+            new = have if ("car" if k in ("jeep", "wide") else k) in lets else frozenset()
             new = new & v["open"]
             # one day more or less at the end of a season is a way of writing, not another rule
             if len(have - new) > 3:
@@ -364,6 +364,10 @@ class Join:
                     continue
                 was[k] = old
                 p[k] = text
+                if not text and k in ("jeep", "wide"):
+                    del p[k]
+                    if k == "jeep" and p.get("car"):           # or settle() in js/vehicles.js would take the sedans' dates for a jeep
+                        p["undated"] = " ".join(dict.fromkeys((p.get("undated", "") + " high").split()))
         # 50 inches here, no width there: the route type says it, and js/ride.js, the planner and the popup read it from there (WIDTH50 in js/map.js)
         if v["use"] == NARROW and p.get("atv") and str(p.get("symbol")) not in ("7", "8", "16", "17"):
             p["symbol"] = "7" if p["atv"] == "01/01-12/31" else "8"
@@ -375,7 +379,7 @@ class Join:
             self.told(p, v)
             when = {t for t in was.values()}
             p["differ"] = "The Forest Service's data lists " + ", ".join(
-                {"car": "cars", "motorcycle": "motorcycles", "atv": "ATVs"}[k] + (" all year" if t == "01/01-12/31" else " " + t.replace("-", " to ").replace(",", " and ")) for k, t in was.items()
+                {"car": "cars", "jeep": "jeeps, SUVs and pickups", "wide": "4x4s over 50 inches", "motorcycle": "motorcycles", "atv": "ATVs"}[k] + (" all year" if t == "01/01-12/31" else " " + t.replace("-", " to ").replace(",", " and ")) for k, t in was.items()
             ) + ". Idaho Parks lists less. The stricter is shown."
 
     def trail(self, f):

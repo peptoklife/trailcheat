@@ -549,7 +549,7 @@ class Sheet:
             return L["mvumAll"] if s in ("5", "6") else L["mvumTrail50"] if s in ("7", "8", "16", "17") else L["mvumMoto"] if s in ("9", "10") else L["mvumSpecial"]
 
         def seasonal(p):
-            return any(p.get(k) and p[k] != "01/01-12/31" for k in ("car", "motorcycle", "atv"))
+            return any(p.get(k) and p[k] != "01/01-12/31" for k in build_layers.VEHICLES)
 
         groups = {}
         for p, parts, kind in mv:
@@ -576,7 +576,7 @@ class Sheet:
                 self.label(name, parts, 10.5, WHITE, gap=4.0)
         self.seasons = {}
         for p, parts, kind in mv:
-            for use, word in (("car", "car or jeep"), ("atv", "ATV"), ("motorcycle", "motorcycle")):
+            for use, word in (("jeep", "jeep or pickup") if p.get("jeep") else ("car", "car or jeep"), ("wide", "4x4 over 50 in wide"), ("atv", "ATV"), ("motorcycle", "motorcycle")):
                 if p.get(use) and p[use] != "01/01-12/31" and (p.get("name") or p.get("id")):
                     self.seasons.setdefault((p.get("name") or p.get("id"), p[use]), []).append(word)
         byday = {}
@@ -585,7 +585,7 @@ class Sheet:
         self.seasons = byday
         for p, parts, kind in mv:
             text = p.get("name") or p.get("id") or ""
-            dates = sorted({p[k] for k in ("car", "motorcycle", "atv") if p.get(k) and p[k] != "01/01-12/31"})
+            dates = sorted({p[k] for k in build_layers.VEHICLES if p.get(k) and p[k] != "01/01-12/31"})
             if dates:
                 text += "  open " + ", ".join(d.replace("-", " to ") for d in dates)
             if text and not self.label(text, parts, 9.5, (1.0, 0.93, 0.80), gap=4.0) and self.place and dates:

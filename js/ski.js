@@ -34,7 +34,7 @@
       });
     });
     B.drawn.ski.forEach(function (id) {
-      if (id !== 'ski-icon' && map.getLayer(id)) both(id, noSki ? ['!=', ['get', 'resort'], here.resort || here.name] : null);
+      if (id !== 'ski-icon' && id !== 'backcountry-icon' && map.getLayer(id)) both(id, noSki ? ['!=', ['get', 'resort'], here.resort || here.name] : null);
     });
   }
   var asked = {};
@@ -50,15 +50,40 @@
       p.textContent = '';
       var b = document.createElement('strong'), l = document.createElement('a');
       b.textContent = r.main; p.appendChild(b); p.appendChild(document.createTextNode('. ' + r.more + '. '));
-      l.href = s.report; l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'What is open'; p.appendChild(l);
+      if (s.report) { l.href = s.report; l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'What is open'; p.appendChild(l); }
       p.hidden = false;
     }, function () { delete asked[s.id]; });
   }
   document.addEventListener('bcm:units', function () {
     if (here && !$('ski-snow').hidden) snow();
   });
+  var priv = null;                                // a private ski area says so first
+  function closedFirst() {
+    if (priv) priv.hidden = !here.closed;
+    if (!here.closed) return;
+    if (!priv) {
+      priv = document.createElement('p');
+      priv.className = 'first-word';
+      bar.insertBefore(priv, bar.querySelector('.ski-open'));
+    }
+    priv.textContent = here.closed;
+  }
+  var beyond = null;                              // the link to a backcountry map beside this ski area
+  function wild() {
+    var b = (B.backcountry || []).filter(function (b) { return b.beside.indexOf(here.id) >= 0; })[0];
+    if (beyond) beyond.hidden = !b;
+    if (!b) return;
+    if (!beyond) {
+      beyond = document.createElement('a');
+      beyond.className = 'ski-beyond';
+      beyond.target = '_top';
+      $('ski-snow').parentNode.insertBefore(beyond, $('ski-snow').nextSibling);
+    }
+    beyond.href = b.at;
+    beyond.textContent = 'Backcountry map: avalanche terrain';
+  }
   function words() {
-    snow();
+    closedFirst(); snow(); wild();
     out.textContent = here.name;
     $('ski-3d').href = here.at;
     pdf.hidden = !here.pdf;
