@@ -1230,6 +1230,7 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 /* Another country (js/abroad.js) */
 .not-abroad { display: none !important; }
 :root:not([data-country="CH"]) .samples li[data-only="CH"] { display: none !important; }
+:root[data-country="CH"] .samples li[data-only="US"] { display: none !important; }
 .layer .abroad-only { font-weight: 600; }
 #abroad-note { margin: 0; padding: 8px 12px; border-radius: 10px; background: #fff7e6; color: #5b3b00; font-weight: 600; box-shadow: 0 1px 6px rgba(0,0,0,.25); }
 #abroad-note[hidden] { display: none; }
