@@ -257,6 +257,7 @@ class Records:
             for f in layer("trails"):
                 if PARK_CLOSED.match(f["properties"].get("note") or ""):
                     add(["X", f["properties"].get("name") or ""], f["geometry"])
+            return
         if areas.SWITZERLAND:                                  # nothing of the US records fits: the class of the signs, and roads closed to vehicles
             classes = {"Hiking trail": 1, "Mountain hiking trail": 2, "Alpine hiking trail": 3, "Via ferrata": 4}
             def limit(p):
