@@ -71,7 +71,9 @@ def main():
         elif t.get("highway") in MAIN:
             kind = "main"
         elif t.get("highway") in ("path", "footway", "bridleway", "cycleway", "steps"):
-            continue  # trails come from the trails layer
+            if not t.get("name"):
+                continue
+            kind = "path"  # trails come from the trails layer; tools/trail_names.py takes their names from here
         else:
             kind = "street"
         props = {"kind": kind}
@@ -79,6 +81,10 @@ def main():
             props["name"] = t["name"]
         if t.get("ref"):
             props["ref"] = t["ref"]
+        if t.get("highway") == "track":
+            props["track"] = True   # a road over open ground: fetch_roads.py finds its line, agencies first; only its name comes from here
+        if kind in ("street", "path") and t.get("alt_name"):
+            props["also"] = t["alt_name"]
         feats.append({"type": "Feature", "properties": props,
                       "geometry": {"type": "LineString", "coordinates": pts}})
     if areas.GRIDDED:

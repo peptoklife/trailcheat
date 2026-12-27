@@ -30,7 +30,13 @@
 
   function choose(p, b) {
     Array.prototype.forEach.call(list.children, function (c) { c.setAttribute('aria-pressed', String(c === b)); });
-    detail.textContent = p.name + ': ' + (p.detailedForecast || p.shortForecast);
+    detail.textContent = p.name + ': ' + wind(p.detailedForecast || p.shortForecast);
+  }
+  var forecast, depthMetres;
+  function wind(speed) {
+    return B.units.metric ? speed.replace(/([0-9]+)(?: to ([0-9]+))? mph/g, function (_, a, b) {
+      return Math.round(a * 1.609344) + (b ? ' to ' + Math.round(b * 1.609344) : '') + ' km/h';
+    }) : speed;
   }
   function days(periods) {
     list.textContent = '';
@@ -40,7 +46,7 @@
       el('strong', '', p.name, b);
       el('span', 'wx-temp', (p.isDaytime ? 'High ' : 'Low ') + p.temperature + '°' + (p.temperatureUnit || 'F'), b);
       el('span', '', p.shortForecast, b);
-      el('small', '', [rain(p) && 'Rain or snow ' + rain(p), p.windSpeed && 'Wind ' + p.windSpeed].filter(Boolean).join(' · '), b);
+      el('small', '', [rain(p) && 'Rain or snow ' + rain(p), p.windSpeed && 'Wind ' + wind(p.windSpeed)].filter(Boolean).join(' · '), b);
       b.addEventListener('click', function () { choose(p, b); });
       if (!i) choose(p, b);
     });
@@ -53,12 +59,31 @@
       if (me !== job) return;
       var a = r.results && r.results[0] && r.results[0].attributes, m = a ? parseFloat(a['Service Pixel Value']) : NaN;
       if (!isFinite(m) || m < 0 || m > 25) return;           // no answer: say nothing rather than "no snow"
-      var inches = m * 39.37;
-      snow.textContent = 'Snow on the ground: ' + (inches < 0.4 ? 'none, or a trace' : inches < 1.5 ? 'about 1 in' : 'about ' + Math.round(inches) + ' in') + ' (NOAA daily estimate, averaged over about half a mile)';
+      depthMetres = m;
+      showDepth();
       snow.hidden = false;
     }, function () { if (me === job) { snow.textContent = 'Snow depth did not load.'; snow.hidden = false; } });
   }
+  function showDepth() {
+    var inches = depthMetres * 39.37;
+    var amount = inches < 0.4 ? 'none, or a trace' : B.units.metric ? 'about ' + Math.round(depthMetres * 100) + ' cm' :
+      inches < 1.5 ? 'about 1 in' : 'about ' + Math.round(inches) + ' in';
+    snow.textContent = 'Snow on the ground: ' + amount + ' (NOAA daily estimate, averaged over about ' + (B.units.metric ? '800 m' : 'half a mile') + ')';
+  }
+  function showForecast(P) {
+    var up = P.elevation && P.elevation.value, made = new Date(P.updateTime || P.generatedAt);
+    sub.textContent = (typeof up === 'number' ? 'For about ' + (B.units.metric ? B.units.height(Math.round(up / 10) * 10) : (Math.round(up * 3.28084 / 50) * 50).toLocaleString('en-US') + ' ft') + '. ' : '') +
+      'National Weather Service' + (isFinite(made) ? ', updated ' + made.toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '') + '.';
+    var chosen = Array.from(list.children).findIndex(function (b) { return b.getAttribute('aria-pressed') === 'true'; });
+    days(P.periods);
+    if (chosen > 0 && list.children[chosen]) choose(P.periods[chosen], list.children[chosen]);
+  }
+  document.addEventListener('bcm:units', function () {
+    if (forecast) showForecast(forecast);
+    if (typeof depthMetres === 'number') showDepth();
+  });
   function load(at) {
+    forecast = depthMetres = null;
     drop();
     var me = ++job, spot = at.lat.toFixed(3) + ',' + at.lng.toFixed(3);
     last = at;
@@ -81,12 +106,11 @@
       return get(url, 3);
     }).then(function (f) {
       if (!f || me !== job) return;
-      var P = f.properties, up = P.elevation && P.elevation.value, made = new Date(P.updateTime || P.generatedAt);
+      var P = f.properties;
       if (!P.periods || !P.periods.length) throw new Error('empty forecast');
       out.textContent = 'Weather here';
-      sub.textContent = (typeof up === 'number' ? 'For about ' + (Math.round(up * 3.28084 / 50) * 50).toLocaleString('en-US') + ' ft. ' : '') +
-        'National Weather Service' + (isFinite(made) ? ', updated ' + made.toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '') + '.';
-      days(P.periods);
+      forecast = P;
+      showForecast(P);
     }).catch(function (e) {
       if (me !== job) return;
       out.textContent = e.status === 404 ? 'No National Weather Service forecast for this spot.' : 'The forecast did not load.';

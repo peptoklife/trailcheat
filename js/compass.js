@@ -1,6 +1,6 @@
 /* Trailcheat: the compass button. In 3D: a tap turns the map north up, a double tap looks straight down (and
    a second double tap tilts again). On the flat map, on phones and tablets: a tap shows which way the device faces.
-   The map never turns with the phone. Phones measure from magnetic north, about 13 degrees off here, so the reading is
+   The map never turns with the phone. Phones measure from magnetic north, up to 15 degrees off, so the reading is
    corrected to true north for the spot on the map. Everything is worked out on the device; nothing is sent. */
 (function () {
   'use strict';
@@ -11,17 +11,19 @@
   var NAMES = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
   var on = false, got = false, smooth = null, here = null, frame = 0, timer = null, poor = false, told = false;
 
-  // Magnetic north to true north, degrees east. A curve through NOAA's World Magnetic Model 2025 for 32 to 50 N,
-  // 125 to 103.5 W, 2025 to 2029: within 0.08 degree of the model there, 0.01 on average; checked to hold as well to 31 N and 102 W. Work it out again when the 2030 model is out.
+  // Magnetic north to true north, degrees east (minus: west). A curve through NOAA's World Magnetic Model 2025 for the whole country but
+  // Alaska and Hawaii: 24 to 50 N, 125.5 to 66 W, 2025 to 2029, within 0.1 degree of the model there (fitted 26 Dec 2026: + 13 in
+  // Oregon, + 7 in the Black Hills, - 14 in New Hampshire). Work it out again when the 2030 model is out.
+  var CURVE = [2.0121, -0.045016, -6.6585, -0.053122, -1.0867, -0.64138, -0.083678, -0.11717, 0.071197, 0.27413, -0.001813, -0.053659, -0.030507, 0.085682,
+    0.054541, -0.0025021, -0.0083359, 0.0034778, 0.0031389, -0.0017568, -0.0058172, -0.0013436, 0.00077916, 0.00059432, 0.003491, 0.00047292, -0.0029137, -0.0018233];
   function declination(lat, lng) {
     if (lng > 5 && lng < 12) {       // Switzerland, 45.6 to 48 N, 5.6 to 10.8 E, 2025 to 2030: within 0.05 degree of the same model
       var n = lat - 46.8, e = lng - 8.2, d = new Date();
       return 3.624 + 0.04076 * n + 0.22142 * e + 0.009594 * n * e + 0.1232 * (d.getFullYear() + d.getMonth() / 12 - 2027.5);
     }
-    var a = lat - 41, o = lng + 114.5, now = new Date(), t = now.getFullYear() + now.getMonth() / 12 - 2027.5;
-    return 11.559 + 0.17251 * a - 0.31501 * o + 0.00044286 * a * a - 0.0061012 * a * o - 0.010664 * o * o +
-      1.0625e-05 * a * a * a - 1.9157e-05 * a * a * o - 0.00025467 * a * o * o - 6.0566e-05 * o * o * o +
-      t * (-0.091989 - 0.0020216 * a + 0.0012397 * o);
+    var a = (lat - 38) / 10, o = (lng + 96) / 10, now = new Date(), t = now.getFullYear() + now.getMonth() / 12 - 2027, sum = 0, k = 0;
+    for (var d = 0; d <= 6; d++) for (var i = d; i >= 0; i--) sum += CURVE[k++] * Math.pow(a, i) * Math.pow(o, d - i);
+    return sum + t * (-0.06572 + 0.023669 * a + 0.025669 * o + 0.0042154 * a * a + 0.022291 * a * o + 0.0058309 * o * o);
   }
 
   // ---- The button, the reading beside it, and the arrow on the visitor's dot

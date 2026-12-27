@@ -172,3 +172,156 @@ def access(add):
     for f in montana.everything(SNOW_HEADS, "Name", "Name IS NOT NULL", 200, geometryPrecision=6):
         g, name = f["geometry"], f["attributes"]["Name"].strip()
         add([g["x"], g["y"]], "Snowmobile trailhead" if name.lower() == "site" else name, "siteSno", "Utah state parks list of snowmobile trailheads, 2019. Ask the land manager what is there now.")
+
+
+# ---- BLM's travel decisions, route by route, closed ones too: the national layers above list only what is open to the public.
+# Read 26 Dec 2026. A decision holds until BLM signs another one: look again before every rebuild.
+# - Labyrinth Rims/Gemini Bridges (north and west of Moab), signed 28 Sep 2023. BLM's own copy (eplanning.blm.gov, layer
+#   "..._Travel_Management_Plan_Final_Decision") did not answer; this is the same BLM file as kept by the State of Utah (credit: BLM Moab
+#   Field Office; no warranty). BLM is looking at the closed routes again since 24 Sep 2025: "All 2023 ... route designations will remain in
+#   effect during the reassessment" (blm.gov/announcement/blm-reassesses-routes-labyrinthgemini-bridges-area). No new decision was found.
+# - San Rafael Swell, signed 31 Dec 2024 (BLM's own layer). Two court cases against it are open; no ruling against it was found.
+# Not on any public layer found: the closed routes of Canyon Rims (2021), San Rafael Desert (2020) and Henry Mountains (2025).
+PLANS = (
+    ("https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "decision",
+     "BLM: closed to motor vehicles by the 2023 travel plan", False),
+    ("https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/SRS_Travel_Network_12312024/FeatureServer/0", "Rev_AltE",
+     "BLM: closed to motor vehicles by the 2024 travel plan", True),       # True: newer than the national layers, so its open routes count too
+)
+DIFFER = "BLM: closed by its travel plan, though a newer BLM list shows it open. Ask BLM first"
+OHV_AREAS = "https://gis.blm.gov/utarcgis/rest/services/transportation/BLM_UT_OHV/MapServer/0"
+
+
+def spread(line, cell=0.0002):
+    """The squares of about 20 m a line runs through."""
+    out = []
+    for a, b in zip(line, line[1:]):
+        n = max(1, int(max(abs(b[0] - a[0]), abs(b[1] - a[1])) / cell * 2))
+        out += [(int((a[0] + (b[0] - a[0]) * i / n) // cell), int((a[1] + (b[1] - a[1]) * i / n) // cell)) for i in range(n + 1)]
+    return out
+
+
+def on(squares, there):
+    """How much of a line lies on others, within 20 to 40 m."""
+    return sum(any((x + i, y + j) in there for i in (-1, 0, 1) for j in (-1, 0, 1)) for x, y in squares) / max(1, len(squares))
+
+
+def parts(g):
+    return [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
+
+
+def decided(out):
+    """BLM's list of routes with BLM's travel decisions laid over it. What a decision closes is closed, whatever the list says."""
+    shut, more, close, fresh = set(), [], [], set()
+    for url, field, words, newer in PLANS:
+        for f in montana.everything(url, field, "1=1", 200, geometryPrecision=6):
+            says, paths = f["attributes"][field] or "", [p for p in (f.get("geometry") or {}).get("paths") or [] if len(p) > 1]
+            if not paths:
+                continue
+            g = {"type": "MultiLineString", "coordinates": paths}
+            row = {"name": "", "use": "", "motor": False, "closed": False, "open": False, "note": ""}
+            if says.startswith("Closed") or re.search("e-?bike|aircraft", says, re.I):
+                close.append((False, {**row, "closed": True, "note": words + (". Bicycles are allowed" if "bike use authorized" in says else "")}, g))
+                shut.update(s for p in paths for s in spread(p))
+            elif newer and says.startswith(("Open", "L")):
+                width = re.search(r"(\d\d) inch", says)
+                use = blm_public.SINGLE if "Sgl Trk" in says else "UTV trail" if width else ""
+                note = "Motorcycles only" if "Sgl Trk" in says else f"Only vehicles {width.group(1)} inches wide or less" if width else \
+                    "Closed part of the year, dates not listed" if "Seasonal" in says else ""
+                more.append((bool(use), {**row, "use": use, "motor": bool(use), "open": says == "Open", "note": "BLM: " + note if note else ""}, g))
+                fresh.update(s for p in paths for s in spread(p))
+    if not close and not more:
+        return out
+    kept, differ = [], 0
+    for trail, p, g in out:
+        bad, good = [], []                              # one record can hold several lines, and a decision close only some of them
+        for line in parts(g):
+            squares = spread(line)
+            closed = on(squares, shut)
+            (bad if not p["closed"] and closed > 0.6 and closed > on(squares, fresh) else good).append(line)
+        if good:
+            kept.append((trail, p, {"type": "MultiLineString", "coordinates": good}))
+        if bad:
+            differ += 1
+            kept.append((False, {**p, "motor": False, "use": "", "closed": True, "open": False, "note": DIFFER}, {"type": "MultiLineString", "coordinates": bad}))
+    names = [(p["name"], g) for _, p, g in out if p["name"]]
+    known = {}
+    for name, g in names:
+        for line in parts(g):
+            known.update((s, name) for s in spread(line))
+    for _, p, g in more + close:                    # the decision's file has no names: take the list's, where it has the same route
+        squares = [s for line in parts(g) for s in spread(line)]
+        got = [known[s] for s in squares if s in known]
+        if len(got) > 0.6 * len(squares):
+            p["name"] = max(set(got), key=got.count)
+    print(f"BLM travel plans: {len(close)} closed routes, {len(more)} from a plan newer than the list; {differ} listed open but closed by the plan: shown as closed")
+    # A newer plan's line first, then the list: fetch_roads.py and fetch_trails.py keep the first they get for a stretch
+    return close + more + kept
+
+
+def unlisted(line, listed, ground):
+    """On BLM land where motor vehicles must stay on BLM's listed routes, and this one is not listed."""
+    some = line[::max(1, len(line) // 12)]
+    return sum(map(ground, some)) > 0.7 * len(some) and on(spread(line), listed) < 0.4
+
+
+def only_listed_routes():
+    """(squares of every route BLM lists here, a test for "BLM land where only listed routes may be driven")."""
+    import fetch_land
+    import roads
+    listed = {s for _, p, g in blm_public.routes("UT") for line in parts(g) for s in spread(line)}
+    land = [f["geometry"] for f in roads.load("land") if f["properties"].get("kind") == "BLM land"]
+    land = [(min(x for x, _ in r), min(y for _, y in r), max(x for x, _ in r), max(y for _, y in r), g["coordinates"])
+            for g in land for r in [g["coordinates"][0]]]
+    limited = [g for a, g in blm_public.shapes(OHV_AREAS, "LUP_OHV_DSGNTN,OHV_LMTN_CD", "LUP_OHV_DSGNTN='Closed' OR OHV_LMTN_CD='Designated'", 0.00005)]
+    limited = [poly for g in limited for poly in (g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]])]
+
+    def within(p, poly):
+        return sum(fetch_land.inside(p, r) for r in poly) % 2
+
+    def ground(p):
+        return any(b[0] <= p[0] <= b[2] and b[1] <= p[1] <= b[3] and within(p, b[4]) for b in land) and any(within(p, poly) for poly in limited)
+    return listed, ground
+
+
+def named():
+    """The state's names for trails, and for the roads trails and jeep routes run on: for fetch_names.py. OrbitalView surveyed for the state;
+    lines the state took from OpenStreetMap, clubs, races and bike parks are left out. How hard a trail is comes only from an agency's own entry."""
+    where = "Status='EXISTING' AND (OtherRestrictions IS NULL OR OtherRestrictions<>'Known Private Access')"
+    for f in montana.everything(TRAILS, "PrimaryName,SystemName,HikeDifficulty,BikeDifficulty,DataSource,CartoCode", where, 200, geometryPrecision=6):
+        a, paths = f["attributes"], [p for p in (f.get("geometry") or {}).get("paths") or [] if len(p) > 1]
+        source = a["DataSource"] or ""
+        if not paths or re.search(r"OSM|OpenStreetMap|KML|\.com|\.org|Foundation", source, re.I):
+            continue
+        name, system = " ".join((a["PrimaryName"] or "").split()), " ".join((a["SystemName"] or "").split())
+        name = "" if name.lower() in blm_public.NO_NAME else name
+        agency = source and source != "OrbitalView" and not (a["CartoCode"] or "").startswith("4")
+        yield ({"name": name, "route": system, "from": "Utah UGRC", "hike": (a["HikeDifficulty"] or "").strip() if agency else "",
+                "bike": (a["BikeDifficulty"] or "").strip() if agency else ""}, paths)
+
+
+PARKS = ("Arches", "Canyonlands")
+
+
+def park_roads(feats):
+    """In Arches and Canyonlands no ATV or UTV may be driven, street-legal or not (nps.gov/arch/planyourvisit/regulations.htm and
+    nps.gov/cany/planyourvisit/parkregulations.htm, read 26 Dec 2026), and a motorcycle must be licensed for the road."""
+    import fetch_land
+    import roads
+    parks = [f["geometry"]["coordinates"] for f in roads.land_around() if f["properties"].get("kind") == "National Park Service land"
+             and any(p in (f["properties"].get("name") or "") for p in PARKS)]
+    if not parks:
+        return feats
+    boxes = [(min(x for x, _ in p[0]), min(y for _, y in p[0]), max(x for x, _ in p[0]), max(y for _, y in p[0]), p) for p in parks]
+
+    def within(q):
+        return any(b[0] <= q[0] <= b[2] and b[1] <= q[1] <= b[3] and sum(fetch_land.inside(q, r) for r in b[4]) % 2 for b in boxes)
+    out = []
+    for f in feats:
+        c = f["geometry"]["coordinates"] if f["geometry"]["type"] == "LineString" else f["geometry"]["coordinates"][0]
+        some = c[::max(1, len(c) // 8)]
+        if f["properties"].get("kind") != "closed" and sum(map(within, some)) > 0.6 * len(some):
+            p = {k: v for k, v in f["properties"].items() if k not in ("open", "off")}
+            f = {**f, "properties": {**p, "kind": "other" if p["kind"] in ("open", "unclear") and not p.get("differs") else p["kind"], "note": "Park rule: street-legal vehicles only, no ATVs or UTVs"}}
+        out.append(f)
+    return out

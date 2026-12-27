@@ -425,11 +425,18 @@
     if (fresh) x.focus();
   }
 
+  function squareSize(n) {
+    var side = B.units.metric ? (n * 1.609344).toFixed(1) : n;
+    return side + ' × ' + side + (B.units.metric ? ' km' : ' mi');
+  }
+  document.addEventListener('bcm:units', function () {
+    if (!card.hidden && (view === 'choose' || view === 'list')) show(view);
+  });
   function choose(body) {
     if (!center) center = map.getCenter();
     el('p', IOS && !HOME ? 'Move the map to place the box.' : 'Move the map to place the box. What is inside it is saved on this device, with every layer and the 3D heights.', 'hint', body);
     var row = el('div', '', 'tool-row pick', body);
-    SIZES.forEach(function (n) { btn(n + ' × ' + n + ' mi', function () { miles = n; show('choose'); frame(); }, row, miles === n); });
+    SIZES.forEach(function (n) { btn(squareSize(n), function () { miles = n; show('choose'); frame(); }, row, miles === n); });
     row = el('div', '', 'tool-row pick', body);
     [['Topo', ['topo']], ['Satellite', ['sat']], ['Both', ['topo', 'sat']]].forEach(function (d) {
       btn(d[0], function () { bases = d[1]; show('choose'); }, row, kinds(bases) === kinds(d[1]));
@@ -509,7 +516,7 @@
     if (!list.length) el('p', 'Nothing is saved on this device.', 'hint', body);
     list.forEach(function (rec) {
       var d = el('div', '', 'offline-item', body);
-      el('h3', rec.name + ', ' + rec.miles + ' × ' + rec.miles + ' miles', '', d);
+      el('h3', rec.name + ', ' + squareSize(rec.miles), '', d);
       el('p', kinds(rec.bases).replace(/^./, function (c) { return c.toUpperCase(); }) + ', ' + mb(rec.bytes) + ' of pictures, ' +
         new Date(rec.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }), '', d);
       el('p', state(rec), rec.whole ? 'offline-ok' : 'offline-bad', d);

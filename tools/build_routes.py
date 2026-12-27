@@ -15,7 +15,7 @@ What is in it: js/plan-worker.js reads it, see unpack() there.
   tags    each different set of OSM tags once: [class, {tag: value}]
   names   road names and numbers
   recs    agency records: ["R" or "T", name, symbol, car, motorcycle, atv]  Forest Service MVUM (dates, "" = not listed)
-                          ["B", name, use, note]  BLM motor trail    ["X", name]  listed closed (Forest Service level 1, or BLM)
+                          ["B", name, use, note]  BLM motor trail; use "road": a road with a limit, "open": a road BLM lists as open to all    ["X", name]  listed closed (Forest Service level 1, or BLM)
                           ["S", class, shut]  Switzerland (swisstopo): 1 hiking, 2 mountain, 3 alpine trail, 4 via ferrata, 0 none; shut: 1 = closed to vehicles, 2 = traffic limited in some way, 3 = closed
   land    "CH" for a Swiss square: js/plan-worker.js then goes by the rules there (judgeSwiss)
   nodes   ends and junctions; edges run between them. Numbers are packed (variable length, base64).
@@ -258,6 +258,8 @@ class Records:
                     add(["X", str(p.get("id") or p.get("name") or "")], f["geometry"], p.get("id", ""))
                 elif p.get("note"):
                     add(["B", str(p.get("name") or p.get("id") or ""), "road", p["note"]], f["geometry"])
+                elif p.get("open"):
+                    add(["B", str(p.get("name") or p.get("id") or ""), "open", ""], f["geometry"])
 
     def match(self, line, name):
         """(record, is it sure) for a road, or (None, False). Only a line that runs along the road counts, not one that crosses it."""

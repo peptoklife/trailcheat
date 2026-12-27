@@ -19,6 +19,23 @@ def load(name):
         return json.load(f)["features"]
 
 
+def land_around():
+    """Land records of this area and of the ones that touch it. Each is cut at its own edge, but a road runs on past the edge:
+    judged by this area's land alone, its last piece would lose the rule of the park it is in."""
+    out, (w, s, e, n) = load("land"), areas.BOX
+    for a, d in areas.AREAS.items():
+        b = d["box"]
+        if a == areas.AREA or a == "granite" or b[0] > e + 0.01 or b[2] < w - 0.01 or b[1] > n + 0.01 or b[3] < s - 0.01:
+            continue
+        path = os.path.join(areas.ROOT, "data", a, "land.geojson")
+        if os.path.exists(path):
+            with open(path) as f:
+                out += json.load(f)["features"]
+        else:
+            print(f"land of {a} is not on this computer: roads that run past the edge into it are judged without it")
+    return out
+
+
 def line_id(f):
     return coords_id(f["geometry"]["coordinates"])
 
@@ -57,9 +74,12 @@ def on_photo(feats):
     return out
 
 
+def is_street(p):
+    return p["kind"] == "street" and not p.get("track") and bool(STREET.search(p.get("name") or ""))
+
+
 def streets(fitted=True):
-    return [f for f in names(fitted)
-            if f["properties"]["kind"] == "street" and STREET.search(f["properties"].get("name") or "")]
+    return [f for f in names(fitted) if is_street(f["properties"])]
 
 
 def mains(fitted=True):
@@ -72,7 +92,7 @@ def roads(more=True, fitted=True):
     cell, index = 25.0, set()
     for f in load("osm_names"):
         p = f["properties"]
-        if p["kind"] != "main" and not STREET.search(p.get("name") or ""):
+        if p["kind"] != "main" and not is_street(p):
             continue
         c = f["geometry"]["coordinates"]
         for a, b in zip(c, c[1:]):

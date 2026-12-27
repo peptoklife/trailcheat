@@ -6,7 +6,7 @@
 window.LEGEND =
 {
   "roadMain":        { "color": "#ffffff", "dash": false, "width": 5, "label": "Main road" },
-  "roadOpen":        { "color": "#ffffff", "dash": false, "label": "Forest road, listed open" },
+  "roadOpen":        { "color": "#ffffff", "dash": false, "label": "Forest or BLM road, listed open" },
   "roadClosed":      { "color": "#ff291f", "dash": true,  "label": "Closed road (Forest Service level 1, BLM or state)" },
   "roadUnclear":     { "color": "#ffed26", "dash": true,  "label": "High-clearance road, public access not confirmed" },
   "roadOther":       { "color": "#edd19e", "dash": false, "label": "Other road or street (county, town, private), status unknown" },
@@ -74,6 +74,8 @@ window.LEGEND =
   "cell2": { "color": "#5b21b6", "dash": false, "width": 1, "fill": "rgba(91,33,182,0.5)", "label": "Outdoors and in a moving vehicle" },
   "cell1": { "color": "#a78bfa", "dash": false, "width": 1, "fill": "rgba(167,139,250,0.45)", "label": "Outdoors only" },
   "siteFuel": { "color": "#b45309", "label": "Fuel", "icon": [[[2.6,2.2],[6,2.2],[6,7.8],[2.6,7.8]],[[6.5,3],[7.8,4.2],[7.8,7],[7,7],[7,4.7],[6,3.8]]] },
+  "siteWater": { "color": "#0369a1", "label": "Drinking water (OpenStreetMap)", "icon": [[[5,1.8],[6.9,4.7],[7.4,6],[7,7.3],[6,8.1],[5,8.3],[4,8.1],[3,7.3],[2.6,6],[3.1,4.7]]] },
+  "siteToilet": { "color": "#4338ca", "label": "Public toilet (OpenStreetMap)", "icon": [[[2.6,2],[3.8,2],[3.8,3.1],[2.6,3.1]],[[2.1,3.5],[4.3,3.5],[4.3,5.8],[3.8,5.8],[3.8,8],[2.6,8],[2.6,5.8],[2.1,5.8]],[[6.2,2],[7.4,2],[7.4,3.1],[6.2,3.1]],[[6.3,3.5],[7.3,3.5],[8.3,6.2],[7.4,6.2],[7.4,8],[6.2,8],[6.2,6.2],[5.3,6.2]]] },
   "siteMedical": { "color": "#be123c", "label": "Hospital or clinic", "icon": [[[4.2,2],[5.8,2],[5.8,4.2],[8,4.2],[8,5.8],[5.8,5.8],[5.8,8],[4.2,8],[4.2,5.8],[2,5.8],[2,4.2],[4.2,4.2]]] },
   "siteRanger": { "color": "#4d7c0f", "label": "Ranger station", "icon": [[[2.4,2.4],[7.6,2.4],[7.6,5],[5,8.2],[2.4,5]]] },
   "siteLookout": { "color": "#78350f", "label": "Fire lookout", "icon": [[[3,2.2],[7,2.2],[7,4.2],[3,4.2]],[[3.6,4.2],[4.4,4.2],[3.4,8],[2.5,8]],[[5.6,4.2],[6.4,4.2],[7.5,8],[6.6,8]]] },
