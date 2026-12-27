@@ -19,7 +19,7 @@ import warnings
 import numpy as np
 import storage
 from shapely import STRtree
-from shapely.geometry import LineString, Polygon, mapping, shape
+from shapely.geometry import LineString, Point, Polygon, mapping, shape
 from shapely.ops import transform
 
 warnings.filterwarnings("ignore", category=DeprecationWarning)
@@ -157,7 +157,26 @@ WRONG = {
     "sugarloaf": [(-70.30678, 45.05564), (-70.31074, 45.06416), (-70.32454, 45.05995), (-70.31451, 45.04488), (-70.30119, 45.05422),
         (-70.31518, 45.03188), (-70.30658, 45.05612), (-70.32949, 45.06134)],
     "snowbird": [(-111.62999, 40.55034), (-111.65309, 40.58446), (-111.64324, 40.56552), (-111.65444, 40.58365), (-111.67422, 40.55777),
-        (-111.64880, 40.55202)]
+        (-111.64880, 40.55202)],
+    "alta": [(-111.61384, 40.57685), (-111.63481, 40.57844), (-111.64753, 40.58777), (-111.59798, 40.56800), (-111.64706, 40.58752)],
+    "jackson-hole": [(-110.82733, 43.58821), (-110.82831, 43.58675), (-110.86070, 43.59520), (-110.82567, 43.59784), (-110.82719, 43.60604), (-110.82867, 43.58706),
+        (-110.83144, 43.58787), (-110.82516, 43.58778), (-110.86070, 43.57916), (-110.83136, 43.58752), (-110.83109, 43.58798), (-110.84160, 43.60821), (-110.82281, 43.59059), (-110.82796, 43.58914)],
+}
+
+# A mapped outline at a lift's end with no such building there in the photo (or one drawn beside the lift's real station): a point inside each.
+# It is taken off the map, and tools/ski_cable.js draws the station (tools/check_lift_ends.py --look shows them)
+GONE = {
+    # Sublette, Eagle's Rest and the Sweetwater Gondola (bottom, middle, top): outlines newer than the photo, which shows none of them
+    "jackson-hole": [(-110.82990, 43.58996), (-110.85480, 43.58939), (-110.82807, 43.58927), (-110.83278, 43.59286), (-110.83909, 43.59766)],
+    "heavenly": [(-119.90648, 38.93836)],                              # Big Easy, top
+    "mt-bachelor": [(-121.66725, 44.00030)],                           # Skyliner Express, bottom
+    "northstar": [(-120.12968, 39.26666)],                             # The Big Easy, top
+    "palisades-tahoe": [(-120.23793, 39.18931)],                       # Exhibition, top
+    "snowbasin": [(-111.85542, 41.21276)],                             # Becker, bottom
+}
+# A mapped building whose height is known to be wrong: a point inside it, and its measured height (metres)
+TALL = {
+    "killington": [((-72.75675, 43.61435), 7.0)],                      # Skyeship base: Vermont's 2023 lidar, surface minus ground
 }
 
 # How far from a lift or run (metres) a building may stand: 600, but less where a town of houses reaches the runs
@@ -179,6 +198,36 @@ def close(features, metres, area, far):
             keep = len(tree.query(metres(shape(f["geometry"])), predicate="dwithin", distance=far)) > 0
         if keep:
             out.append(f)
+    return out
+
+
+def mend(slug, features):
+    """Without the buildings in GONE, and those in TALL at their measured height. Each building is its walls, then its roof parts, in that order."""
+    gone, tall = [Point(p) for p in GONE.get(slug, [])], [(Point(p), h) for p, h in TALL.get(slug, [])]
+    groups = []
+    for f in features:
+        if f["properties"]["k"] == "wall" or not groups:
+            groups.append([])
+        groups[-1].append(f)
+    out, met = [], set()
+    for one in groups:
+        g = shape(one[0]["geometry"])
+        hit = [p for p in gone if g.contains(p)]
+        met.update(map(id, hit))
+        if hit:
+            continue
+        for p, h in tall:
+            if g.contains(p):
+                met.add(id(p))
+                full, top = max(f["properties"]["hi"] for f in one), 3          # as below: at most 3 m of roof on the walls
+                foot = one[0]["properties"]["hi"]
+                for f in one:
+                    q = f["properties"]
+                    q["lo"], q["hi"] = (round(v if v == 0 else h - top + (v - foot) / (full - foot) * top, 2) for v in (q["lo"], q["hi"]))
+        out += one
+    for p in gone + [p for p, _ in tall]:
+        if id(p) not in met:
+            print(f"{slug}: no mapped building at {p.x}, {p.y} (GONE, TALL): already taken off, or the point is wrong")
     return out
 
 
@@ -215,6 +264,7 @@ def main():
     metres = lambda g: transform(lambda x, y, z=None: ((x - lon) * kx, (y - lat) * ky), g)
     back = lambda g: transform(lambda x, y: (np.round(x / kx + lon, 7), np.round(y / ky + lat, 7)), g)
     old = [f for f in built["features"] if "usa" not in f["properties"]]
+    old = mend(a.slug, old)
     area = [metres(shape(f["geometry"])) for f in lifts + runs]
     if a.slug in TOWN:
         old = close(old, metres, area, TOWN[a.slug])
@@ -225,13 +275,13 @@ def main():
         if "arpet" in t:
             continue
         n = f["properties"].get("seats")
-        long = 26 if "ondola" in t or "ram" in t else 4.5 if not n else 21 if "igh-speed" in t or n >= 8 else 10      # as kind() in ski_cable.js
+        long = 26 if "ondola" in t or "ram" in t else 5.5 if not n else 21 if "igh-speed" in t or n >= 8 else 12      # as kind() in ski_cable.js
         for p, q in ((c[0], c[1]), (c[-1], c[-2])):
             line = metres(LineString([p[:2], q[:2]]))
             stations.append(LineString([line.interpolate(0), line.interpolate(min(long, line.length))]).buffer(4))
     ends = [p for g in area for p in (g.bounds,)]
     box = (min(p[0] for p in ends) / kx + lon - 0.002, min(p[1] for p in ends) / ky + lat - 0.002, max(p[2] for p in ends) / kx + lon + 0.002, max(p[3] for p in ends) / ky + lat + 0.002)
-    wrong = [metres(shape({"type": "Point", "coordinates": p})) for p in WRONG.get(a.slug, [])]
+    wrong = [metres(shape({"type": "Point", "coordinates": p})) for p in WRONG.get(a.slug, []) + GONE.get(a.slug, [])]
     new, at_lift, away = [], 0, 0
     for f in ask(box):
         g = metres(shape(f["geometry"]))

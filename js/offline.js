@@ -70,12 +70,18 @@
     });
     return out.sort(function (a, b) { return a.z - b.z; });      // wide views first: a part-saved area is still a map
   }
-  var AREAS = null;
+  var AREAS = null, AIRPORTS = 'layers/airports/index.json';
   async function areas() {
     if (!AREAS) {
       var r = await timed('layers/areas.json', 20000);
       if (!r.ok) throw new Error('areas');
-      AREAS = JSON.parse(await r.body.text());
+      var got = JSON.parse(await r.body.text());
+      r = await timed(AIRPORTS, 20000);          // which airports there are: a save without them would miss a terminal without a word
+      if (!r.ok) throw new Error('airports');
+      var a = JSON.parse(await r.body.text()).airports;
+      if (!Array.isArray(a)) throw new Error('airports');      // the empty answer sw.js gives with no signal
+      airports = a;
+      AREAS = got;                               // last, so a try that failed half way is made again
     }
     return AREAS;
   }
@@ -83,18 +89,55 @@
     function hit(a) { return a.box[0] < box[2] && a.box[2] > box[0] && a.box[1] < box[3] && a.box[3] > box[1]; }
     return all.filter(function (a) { return hit(a) || all.some(function (o) { return o.beside === a.id && hit(o); }); });
   }
+  var airports = [];
   var NAMES = 'layers/names.json', TOWNS = 'layers/towns.json', WEIGHTS = 'layers/sizes.json';
+  // Keep the extra fonts beside the saved layers, only for ranges used by these areas.
+  var ranges = [256, 512, 768, 5120, 5376, 5632, 8192];
+  function glyphFile(start) {
+    return FONT.replace('0-255', start + '-' + (start + 255));
+  }
   function layerFiles(all, recs) {
     var out = ['layers/areas.json'];
     // Search: the landmarks of every area, and every name within about 35 miles (also the summits named in the standing view)
-    out.push(NAMES, TOWNS, WEIGHTS);
+    out.push(NAMES, TOWNS, WEIGHTS, AIRPORTS);
+    airports.forEach(function (a) {              // the terminal of an airport in the saved square (js/airports.js)
+      if (recs.some(function (r) { return a.box[0] < r.box[2] && a.box[2] > r.box[0] && a.box[1] < r.box[3] && a.box[3] > r.box[1]; })) out.push('layers/airports/' + a.id + '.json');
+    });
     all.filter(function (a) {
       return recs.some(function (r) { return a.box[0] < r.box[2] + 0.75 && a.box[2] > r.box[0] - 0.75 && a.box[1] < r.box[3] + 0.51 && a.box[3] > r.box[1] - 0.51; });
     }).forEach(function (a) { out.push('layers/' + a.id + '/places.json'); });
     all.filter(function (a) { return recs.some(function (r) { return r.layers.indexOf(a.id) >= 0; }); }).forEach(function (a) {
       a.files.forEach(function (f) { if (f !== 'places') out.push('layers/' + a.id + '/' + f + '.json'); });
     });
+    recs.forEach(function (rec) {
+      (rec.glyphs || []).forEach(function (start) {
+        var file = glyphFile(start);
+        if (ranges.indexOf(start) >= 0 && out.indexOf(file) < 0) out.push(file);
+      });
+    });
     return out;
+  }
+  async function saveGlyphs(cache, rec, job) {
+    var needed = new Set(), keys = await cache.keys();
+    for (var i = 0; i < rec.layers.length; i++) {
+      var prefix = ROOT + 'layers/' + rec.layers[i] + '/';
+      for (var j = 0; j < keys.length; j++) {
+        var key = keys[j];
+        if (key.url.indexOf(prefix) !== 0 || !/\.json$/.test(key.url)) continue;
+        var response = await cache.match(key);
+        if (!response) continue;
+        var text = await response.text();
+        var marks = /[\u0100-\u024f\u0300-\u036f\u1400-\u167f\u2000-\u20ff]/g, mark;
+        while ((mark = marks.exec(text))) needed.add(mark[0].charCodeAt(0) & ~255);
+      }
+    }
+    rec.glyphs = Array.from(needed);
+    var lost = 0;
+    await each(rec.glyphs, async function (start) {
+      var file = glyphFile(start);
+      if (!(await cache.match(ROOT + file)) && !(await saveLayer(cache, [], file, job))) lost++;
+    });
+    return lost;
   }
   // What each file takes once it is stored (tools/build_sizes.py), and what is stored already. Read when the card opens.
   // Never from Content-Length: that is the size sent, and the files are sent packed and stored unpacked.
@@ -114,8 +157,8 @@
     held = have; siteHeld = whole;
   }
   function weightOf(file) {                 // bytes, or null when the list does not say
-    var p = file.slice(7, -5).split('/');
-    var n = !weights ? null : p.length < 2 ? weights.files[p[0]] : (weights.areas[p[0]] || [])[weights.kinds.indexOf(p[1])];
+    var name = file.slice(7, -5), p = name.split('/');
+    var n = !weights ? null : p.length < 2 || p[0] === 'airports' ? weights.files[name] : (weights.areas[p[0]] || [])[weights.kinds.indexOf(p[1])];
     return n > 0 ? n : null;
   }
 
@@ -255,6 +298,7 @@
       await each(files, async function (f) {
         if (await saveLayer(lc, all, f, job)) { job.done++; draw(); } else if (f !== NAMES && f !== TOWNS && f !== WEIGHTS) lost++;
       });
+      lost += await saveGlyphs(lc, rec, job);
       if (!layersAt) layersAt = Date.now();
       rec.layersLost = lost;
       rec.name = await nameOf(rec) || rec.name;
@@ -313,6 +357,8 @@
     await writeList();
     var lc = await caches.open('bcm-layers'), all = await lc.match(ROOT + 'layers/areas.json');
     if (!all) return;
+    var fields = await lc.match(ROOT + AIRPORTS);
+    if (fields && !airports.length) airports = (await fields.json()).airports || [];
     var keep = layerFiles(await all.json(), list).map(function (f) { return ROOT + f; });
     await Promise.all((await lc.keys()).filter(function (k) { return keep.indexOf(k.url) < 0; }).map(function (k) { return lc.delete(k); }));
   }
@@ -627,8 +673,13 @@
   }
 
   if (!CAN) return;
-  var moved = false;
-  map.on('movestart', function () { moved = true; });
+  // Initial layout and a resized map can generate move events before the saved list is read.
+  var moved = /^#(go|at|trip)=/.test(location.hash);
+  map.on('movestart', function (event) {
+    if (event.originalEvent || event.geolocateSource) moved = true;
+  });
+  // A search, a button or a list also moves the map, without such an event: whoever has touched the page decides where it stays.
+  ['pointerdown', 'keydown'].forEach(function (n) { document.addEventListener(n, function () { moved = true; }, { capture: true, once: true, passive: true }); });
   readList().then(async function () {
     if (!list.length) return;               // most visitors: nothing saved, nothing more to do
     watch();

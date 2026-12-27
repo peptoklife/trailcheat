@@ -164,11 +164,12 @@ SNOTEL = {"bogus-basin": ("978:ID:SNTL", -8, ""), "brundage": ("370:ID:SNTL", -8
           "red-lodge": ("407:MT:SNTL", -8, "Cole Creek, 7,910 ft"),
           "wolf-creek": ("874:CO:SNTL", -8, "Wolf Creek Summit, 10,930 ft"), "crested-butte": ("380:CO:SNTL", -8, "Butte, 10,190 ft"),
           "arapahoe-basin": ("505:CO:SNTL", -8, "Grizzly Peak, 11,110 ft, 1 mile north"),
-          "snowbird": ("766:UT:SNTL", -8, "Snowbird, 9,170 ft")}     # station, its clock, where if not at the resort
+          "snowbird": ("766:UT:SNTL", -8, "Snowbird, 9,170 ft"),
+          "alta": ("1308:UT:SNTL", -8, "Atwater, 8,750 ft, 1 mile north-west")}     # station, its clock, where if not at the resort
 # Summits OpenStreetMap has at a wrong height: feet, the highest ground within 50 m of the mark in USGS 3DEP (looked up 26 Dec 2026)
-PEAKS = {"red-lodge": {"Grizzly Peak": 9417}, "telluride": {"Turkey Creek Mesa": 10816}, "snowbird": {"Red Stack": 11390}}
+PEAKS = {"red-lodge": {"Grizzly Peak": 9417}, "telluride": {"Turkey Creek Mesa": 10816}, "snowbird": {"Red Stack": 11390}, "jackson-hole": {"Apres Vous Peak": 8430}}
 # Places the finished page gives restrooms, but where neither OpenStreetMap nor the resort's own pages mark any
-NO_RESTROOMS = {"snowbird": ["Mid Gad Restaurant"]}
+NO_RESTROOMS = {"snowbird": ["Mid Gad Restaurant"], "jackson-hole": ["Casper Restaurant"]}
 LIFTS_KEY = [('<path class="arr lift" d="M36 8 25 3l3 5-3 5z"/></svg>Lift, arrow points up', '</svg>Lift: goes up from B to T', 1),
              ('<script src="/js/explore.js" defer></script>', '<script src="/js/cable.js" defer></script>\n<script src="/js/explore.js" defer></script>', 1)]
 # Along each chairlift, again and again: a chair with as many riders on it as it carries (the owner's ask). js/map.js draws the same one.
@@ -226,6 +227,58 @@ ARROW_LINES = [("      map.addLayer({ id: 'run-arrows', type: 'symbol', source: 
 """, 1)]
 
 
+# Signs, letters, names and arrows kept clear of each other at every zoom (asked for 27 Dec 2026 after a look at phones: Killington from far, Wolf Creek
+# and Crested Butte close by). MapLibre gives room to the last layer first: places, summits, lift ends, lift names, run names, run arrows. So the lift ends are
+# pictures now, not circles, which know nothing of other labels. The chairs in the air keep clear of all of these by themselves: tools/ski_cable.js.
+LABELS = [("""      map.addLayer({ id: 'ends', type: 'circle', source: 'ends', minzoom: 13,
+        paint: { 'circle-radius': 8, 'circle-color': ['match', ['get', 'end'], 'B', '#fff', COLOR.lift], 'circle-stroke-width': 2, 'circle-stroke-color': ['match', ['get', 'end'], 'B', COLOR.lift, '#fff'],
+          'circle-opacity': ['step', ['zoom'], ['case', ['get', 'chair'], 1, 0], 15.5, 1], 'circle-stroke-opacity': ['step', ['zoom'], ['case', ['get', 'chair'], 1, 0], 15.5, 1] } });
+      map.addLayer({ id: 'end-names', type: 'symbol', source: 'ends', minzoom: 13,
+        layout: { 'text-field': ['step', ['zoom'], ['case', ['get', 'chair'], ['get', 'end'], ''], 15.5, ['get', 'end']], 'text-font': FONT, 'text-size': 11, 'text-allow-overlap': true, 'text-ignore-placement': true },
+        paint: { 'text-color': ['match', ['get', 'end'], 'B', COLOR.lift, '#fff'] } });
+""", """      ['B', 'T'].forEach(function (k) {
+        map.addImage('end-' + k, canvas(40, 40, function (g) {
+          g.beginPath(); g.arc(20, 20, 17, 0, 7); g.fillStyle = k === 'B' ? '#fff' : COLOR.lift; g.fill(); g.lineWidth = 4; g.strokeStyle = k === 'B' ? COLOR.lift : '#fff'; g.stroke();
+          g.fillStyle = k === 'B' ? COLOR.lift : '#fff'; g.font = '600 22px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(k, 20, 28);
+        }), { pixelRatio: 2 });
+      });
+      map.addLayer({ id: 'ends', type: 'symbol', source: 'ends', minzoom: 13,
+        layout: { 'icon-image': ['step', ['zoom'], ['case', ['get', 'chair'], ['concat', 'end-', ['get', 'end']], ''], 15.5, ['concat', 'end-', ['get', 'end']]], 'icon-allow-overlap': ['step', ['zoom'], false, 16.5, true] } });
+""", 1),
+          ("'icon-allow-overlap': ['step', ['zoom'], false, 13.5, true] } });", "'icon-allow-overlap': false } });", 1),
+          ("'symbol-placement': 'line', 'symbol-spacing': 130, 'icon-padding': 0,", "'symbol-placement': 'line', 'symbol-spacing': 220,", 1),
+          ("arrows, { 'symbol-placement': 'line-center' }) });", "arrows, { 'symbol-placement': 'line-center', 'icon-allow-overlap': false, 'icon-ignore-placement': false, 'symbol-sort-key': ['+', ['get', 'z'], ['*', 50, ['get', 'spare']]], 'icon-padding': ['match', ['get', 'spare'], 1, ['literal', [20]], ['literal', [2]]] }) });", 1),
+          # An arrow with a name in its place gives way. So each has two spare ones, a little up and down the run, that show only where there is room.
+          ("filter: ['>=', ['zoom'], ['get', 'z']],", "filter: ['all', ['>=', ['zoom'], ['get', 'z']], ['<', ['zoom'], ['get', 'end']]],", 1),
+          ("      function put(m) {\n        var key = Math.round(m); if (seen[key]) return; seen[key] = 1;", "      function put(m, spare) {\n        var key = Math.round(m); if (seen[key] && !spare) return; if (!spare) seen[key] = 1;", 1),
+          ("length_ft: f.properties.length_ft, z: z }", "length_ft: f.properties.length_ft, z: z, spare: spare ? 1 : 0, end: spare ? z + 1 : 99 }", 1),
+          ("        put(all / 2);\n        for (k = 1; k * gap < all / 2 - gap * 0.15; k++) { put(all / 2 - k * gap); put(all / 2 + k * gap); }",
+           "        for (k = 0; k * gap < all / 2 - (k ? gap * 0.15 : 0); k++) (k ? [-k, k] : [0]).forEach(function (n) {\n          put(all / 2 + n * gap);\n"
+           "          [-0.17, 0.17, -0.34, 0.34].forEach(function (u) { var m = all / 2 + (n + u) * gap; if (m > gap * 0.06 && m < all - gap * 0.06) put(m, true); });\n        });", 1),
+          # A name on a line broke in two where the line crossed the edge of a map tile (the same fault as with the arrows): its own source has tiles so large that this is rare.
+          ("      map.addLayer({ id: 'run-names', type: 'symbol', source: 'runs',", "      ['runs', 'lifts'].forEach(function (k) { map.addSource(k + '-text', Object.assign(src(data[k]), { maxzoom: 11 })); });\n"
+           "      map.addLayer({ id: 'run-names', type: 'symbol', source: 'runs-text',", 1),
+          ("id: 'lift-names', type: 'symbol', source: 'lifts',", "id: 'lift-names', type: 'symbol', source: 'lifts-text',", 1)]
+LABELS_3D = [("'lift-signs', 'ends', 'end-names']", "'lift-signs', 'ends']", 1),
+             ("'text-halo-color': '#fff', 'text-halo-width': 2 } });\n    }).catch", "'text-halo-color': '#fff', 'text-halo-width': 2 } }, 'places');\n    }).catch", 1)]
+# On a phone a whole first run shows in the list, above the bar (the same look, 27 Dec 2026). Everything to tap stays 44 px high.
+LIST_ROOM = (".x3d #list{padding-top:8px}@media(max-width:900px){.x3d #list>label{margin:0;line-height:44px}.x3d #list #q{min-height:44px;margin:0}"
+             "#lists .two{margin:6px 0}#lists .two .btn{min-height:44px;padding:4px 10px}#lists .tabs{margin:6px 0}#pane-runs .cap{margin:4px 0;line-height:1.2}#pane-runs #steeps+.cap{display:none}"
+             "#steeps button{padding:5px 2px;gap:2px;min-height:44px}#steeps .sl{height:9px}#chips{flex-wrap:nowrap;overflow-x:auto;margin:6px -16px 4px 0;padding-right:16px}#chips .chip{flex:none;padding:0 10px}"
+             "#pane-runs .sorter select{min-height:44px;padding:2px 8px}#pane-runs .rows{margin:2px 0}}\n")
+
+
+def labels(app):
+    """LABELS and LIST_ROOM in the shared code of the ski pages; code that has them already stays as it is."""
+    path = os.path.join(app, "js", "map.js")
+    if "'end-' + k" not in read(path):
+        write(swap(read(path), *LABELS), path)
+        path = os.path.join(app, "js", "explore.js")
+        write(swap(read(path), *LABELS_3D), path)
+    path = os.path.join(app, "css", "explore.css")
+    write(re.sub(r"(?m)^\.x3d #list\{padding-top:8px\}.*\n", "", read(path)) + LIST_ROOM, path)
+
+
 def arrow_lines(js):
     """map.js of the ski pages with ARROW_LINES in it; one that has them already stays as it is."""
     return js if "function arrowLines(" in js else swap(js, *ARROW_LINES)
@@ -275,30 +328,78 @@ def dashed(html, runs):
     return re.sub(r"Dashed lines \((.*?)\) are", names, html)
 
 
-def housed(walls, line, end):
-    """Is a mapped building already standing where this end of a lift has its station? Then none is drawn there (tools/ski_cable.js)."""
+# A mapped building lower than this (metres) cannot hold a lift's station: the station is drawn as well
+LOW = 3.2
+
+
+def station(p):
+    """How long the drawn station of a lift is, in metres (as kind() in tools/ski_cable.js), and the ground (square metres) a mapped building needs to stand for it."""
+    t, n = p.get("type") or "", p.get("seats")
+    return (26, 56) if re.search("gondola|tram", t, re.I) else (5.5, 8) if not n else (21, 56) if re.search("high-speed", t, re.I) or n >= 8 else (12, 56)
+
+
+def buildings(walls):
+    """The parts of each building together: its outer ring, its full height and its ground. In the file a wall comes first, then the steps of its roof."""
+    out = []
+    for f in walls:
+        p, g = f["properties"], f["geometry"]["coordinates"]
+        if p.get("k") == "wall" or not out:
+            rings = [q[0] for q in (g if f["geometry"]["type"] == "MultiPolygon" else [g])]
+            out.append({"rings": rings, "hi": 0, "area": max(abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip([(x - r[0][0], y - r[0][1]) for x, y, *_ in r], [(x - r[0][0], y - r[0][1]) for x, y, *_ in r[1:]]))) / 2 * 111320 * 110950 * math.cos(math.radians(r[0][1])) for r in rings), "parts": []})
+        out[-1]["hi"] = max(out[-1]["hi"], p.get("hi") or 0)
+        out[-1]["parts"].append(f)
+    return out
+
+
+def housed(walls, line, end, p):
+    """Is a mapped building already standing where this end of a lift has its station? Then none is drawn there (tools/ski_cable.js). A hut or a very low one does not count."""
     a, b = (line[-1], line[-2]) if end else (line[0], line[1])
     kx, ky = 111320 * math.cos(math.radians(a[1])), 110950
     dx, dy = (b[0] - a[0]) * kx, (b[1] - a[1]) * ky
     long = math.hypot(dx, dy) or 1
     spots = [(dx / long * s, dy / long * s) for s in (0, 4, 8)]
-    outer = [g[0] for f in walls for g in (f["geometry"]["coordinates"] if f["geometry"]["type"] == "MultiPolygon" else [f["geometry"]["coordinates"]])]
-    for ring in outer:                              # a courtyard counts as building: no station is drawn in one either
-        if abs(ring[0][0] - a[0]) * kx > 150 or abs(ring[0][1] - a[1]) * ky > 150:
+    for one in walls:
+        if one["hi"] < LOW or one["area"] < station(p)[1]:
             continue
-        p = [((x - a[0]) * kx, (y - a[1]) * ky) for x, y in ring]
-        for x, y in spots:
-            inside = False
-            for (x0, y0), (x1, y1) in zip(p, p[1:]):
-                if (y0 > y) != (y1 > y) and x < (x1 - x0) * (y - y0) / (y1 - y0) + x0:
-                    inside = not inside
-            if inside:
-                return True
-    return False
+        for ring in one["rings"]:                   # a courtyard counts as building: no station is drawn in one either
+            if abs(ring[0][0] - a[0]) * kx > 150 or abs(ring[0][1] - a[1]) * ky > 150:
+                continue
+            q = [((c[0] - a[0]) * kx, (c[1] - a[1]) * ky) for c in ring]
+            for x, y in spots:
+                inside = False
+                for (x0, y0), (x1, y1) in zip(q, q[1:]):
+                    if (y0 > y) != (y1 > y) and x < (x1 - x0) * (y - y0) / (y1 - y0) + x0:
+                        inside = not inside
+                if inside:
+                    return one
+    return None
+
+
+# Lifts whose mapped line stops short of the station in the photo: the end's true place, and what the page says about it
+STRETCH = {"mt-bachelor": {"Skyliner Express": ("bottom", [-121.667026, 44.000493],
+    "OpenStreetMap ends the Skyliner Express about 110 feet short of its bottom station. Here the line goes on to the station, as in the aerial photo.")}}
+
+
+def stretch(slug):
+    """Bring those lifts to their stations, and say so in the page's notes. Safe to run again."""
+    if slug not in STRETCH:
+        return
+    path, page = os.path.join(ROOT, "ski", slug, "data", "lifts.geojson"), os.path.join(ROOT, "ski", slug, "index.html")
+    lifts = json.loads(read(path))
+    here = {f["properties"]["name"]: f["geometry"]["coordinates"] for f in lifts["features"]}
+    for name, (end, at, note) in STRETCH[slug].items():
+        if name not in here:
+            raise SystemExit(f"{slug}: no lift called {name} any more: look at STRETCH")
+        i = 0 if end == "bottom" else -1
+        here[name][i] = at + here[name][i][2:]          # the ground is level there: the same height
+        if os.path.exists(page) and note not in read(page):
+            write(swap(read(page), ("What this map is missing</h2><ul>", f"What this map is missing</h2><ul><li>{note}</li>", 1)), page)
+    write(json.dumps(lifts, ensure_ascii=False, separators=(",", ":")), path)
 
 
 def towers(slug, osm):
     """Give each lift in ski/<slug> its real towers, in the order of its line. They are marked one by one in OpenStreetMap."""
+    stretch(slug)
     path = os.path.join(ROOT, "ski", slug, "data", "lifts.geojson")
     lifts = json.loads(read(path))
     osm = osm or next((p for p in (os.path.join(ROOT, "workshop", d, "resorts", slug, "data", "osm.json") for d in ("ski-maps-overnight", "ski-maps")) if os.path.exists(p)), None)
@@ -307,10 +408,10 @@ def towers(slug, osm):
     every = json.loads(read(osm))["elements"]
     pylons = {e["id"]: [round(e["lon"], 6), round(e["lat"], 6)] for e in every if e["type"] == "node" and (e.get("tags") or {}).get("aerialway") == "pylon"}
     ways = {e["id"]: e for e in every if e["type"] == "way"}
-    count, walls = 0, json.loads(storage.big(slug, "data/buildings.geojson"))["features"]
+    count, walls = 0, buildings(json.loads(storage.big(slug, "data/buildings.geojson"))["features"])
     for f in lifts["features"]:
         f["properties"].pop("towers", None)
-        f["properties"]["housed"] = [housed(walls, f["geometry"]["coordinates"], end) for end in (0, 1)]
+        f["properties"]["housed"] = [bool(housed(walls, f["geometry"]["coordinates"], end, f["properties"])) for end in (0, 1)]
         way, line = ways.get(f["properties"].get("osm_id")), f["geometry"]["coordinates"]
         if not way:
             continue
@@ -515,6 +616,7 @@ def main():
         shutil.copy(os.path.join(ROOT, "tools", "ski_cable.js"), os.path.join(ROOT, "ski", "app", "js", "cable.js"))
         js = os.path.join(ROOT, "ski", "app", "js", "map.js")
         write(arrow_lines(read(js)), js)
+        labels(os.path.join(ROOT, "ski", "app"))
         css = os.path.join(ROOT, "ski", "app", "css", "site.css")
         write(re.sub(r"\n(?:%s|\.x3d \.top h1\{display:flex[^\n]*\n)" % re.escape(OLD_BACK_LINK), lambda m: "\n" + BACK_LINK, read(css), count=1), css)
         for d in published():
@@ -553,6 +655,7 @@ def main():
     write(swap(read(src, "js/explore.js"), ("'/img/'", "'/ski/app/img/'", 2), *ARROWS_3D, *LIFTS_3D, *FAR_3D, *FACTS, *HOME_3D), app, "js/explore.js")
     write(arrow_lines(swap(read(src, "js/map.js"), ("'/img/'", "'/ski/app/img/'", 1), ("'/vendor/fonts/", "'/ski/app/fonts/", 1), *ARROWS, *LIFTS, *CHAIRS, *FAR_MAP, *BUBBLE)), app, "js/map.js")
     write(read(app, "css/site.css") + KEY_ARROWS + BACK_LINK, app, "css/site.css")
+    labels(app)
     shutil.copy(os.path.join(ROOT, "tools", "ski_cable.js"), os.path.join(app, "js", "cable.js"))
     shutil.copy(os.path.join(ROOT, "js", "snow.js"), os.path.join(app, "js", "snow.js"))
     for n in (1, 2, 3, 4, 6, 8):
@@ -619,6 +722,7 @@ def main():
         html = swap(html, (f'data-base="{at}"', f'data-base="{at}" data-files="{far}"', 1),
                     ('<script src="/ski/app/js/words.js" defer></script>', '<script src="/js/storage.js" defer></script>\n<script src="/ski/app/js/words.js" defer></script>', 1))
     write(way_out(html, slug), out, "index.html")
+    stretch(slug)                                    # its note, now that the page is here
     write(json.dumps({"name": f"{name} ski map, Trailcheat", "short_name": name, "start_url": at, "scope": f"/ski/{slug}", "display": "standalone",
                       "background_color": "#1f3a2b", "theme_color": "#1f3a2b",
                       "icons": [{"src": f"/icons/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png"} for n in (192, 512)]}, indent=1),

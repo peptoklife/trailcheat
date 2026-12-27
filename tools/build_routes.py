@@ -123,9 +123,16 @@ def tidy(t):
     return out
 
 
+def shown(name):
+    """The name as the map shows it: in Colorado, none that leads to somebody's home (colorado.py)."""
+    if areas.COLORADO and name:
+        import colorado
+        return colorado.public_name(name)
+    return name
+
+
 def name_of(t):
-    n, r = " ".join(t.get("name", "").replace(">", " to ").replace("<", " ").split())[:60], " ".join(t.get("ref", "").replace(";", ", ").split())[:24]
-    n = "" if roads.ADDRESS.match(n) else n
+    n, r = " ".join(shown(t.get("name", "")).replace(">", " to ").replace("<", " ").split())[:60], " ".join(t.get("ref", "").replace(";", ", ").split())[:24]
     return f"{n} ({r})" if n and r and r not in n else n or r
 
 
@@ -219,7 +226,7 @@ class Records:
             for kind, name in (("R", "mvum_roads"), ("T", "mvum_trails")):
                 for f in layer(name, area):
                     p = f["properties"]
-                    add([kind, p.get("name") or p.get("id") or "", p.get("symbol", "") + ("/62" if "62 inches" in (p.get("rule") or "") else ""), p.get("car", ""), p.get("motorcycle", ""), p.get("atv", "")]
+                    add([kind, shown(p.get("name") or "") or p.get("id") or "", p.get("symbol", "") + ("/62" if "62 inches" in (p.get("rule") or "") else ""), p.get("car", ""), p.get("motorcycle", ""), p.get("atv", "")]
                         + ([p["park"]] if p.get("park") else []), f["geometry"], p.get("id") if kind == "R" else "")
             for f in layer("trails", area):
                 p = f["properties"]
@@ -391,6 +398,10 @@ def build():
             continue
         if roads.shut(t.get("name")) and not BIG.match(t["highway"]):      # "Rob Brook Trail (Closed)", "Private Drive"
             continue
+        if t.get("name") and roads.public(t["name"]) != t["name"]:      # it leads to one house: the road stays, without its name
+            t["name"] = roads.public(t["name"])
+            if not t["name"]:
+                t.pop("name")
         if re.search(r"\bclosed (in |for |during )?(the )?winter", t.get("name", ""), re.I):
             t.setdefault("seasonal", "closed in winter, by its name")
         if re.search(r"\bclosed to (motor|vehic|cars\b|traffic|atv|ohv)", t.get("name", ""), re.I):
