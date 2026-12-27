@@ -117,7 +117,10 @@ def main():
         name = tidy(p.get("name"), p.get("trailnumber") if p.get("name") else "")
         if areas.WASHINGTON and washington.GENERIC.fullmatch(name):
             name = ""                                   # "State Government Trail" is no name
-        add(parts(f["geometry"]), name, "USGS")
+        lines = parts(f["geometry"])
+        if areas.GRIDDED and not name and lines and areas.in_metro(lines[0][0]):
+            continue                                    # around Denver the USGS list holds 13,000 sidewalks and park paths
+        add(lines, name, "USGS")
     done()
     for f in (fetch_roads.arcgis(BLM, 0.25) if areas.OREGON else []):      # BLM's inventory, which also holds forest trails
         p = f["properties"]

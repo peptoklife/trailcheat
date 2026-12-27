@@ -355,7 +355,7 @@ AREAS = {     # west, south, east, north
     "paonia": {"name": "Paonia, Redstone and Marble", "box": (-107.80, 38.685, -107.00, 39.265), "states": ("CO",)},
     "durango": {"name": "Durango, Mancos and Mesa Verde", "box": (-108.60, 36.995, -107.80, 37.525), "states": ("CO",)},
     # Second batch: the Front Range, the southern ranges and the western slope to the Utah line.
-    "estes": {"name": "Boulder, Lyons and Loveland", "box": (-105.40, 39.845, -104.60, 40.425), "states": ("CO",)},
+    "lyons": {"name": "Boulder, Lyons and Loveland", "box": (-105.40, 39.845, -104.60, 40.425), "states": ("CO",)},
     "poudre": {"name": "Fort Collins, Poudre Canyon and Livermore", "box": (-105.40, 40.425, -104.60, 40.995), "states": ("CO",)},
     "northpark": {"name": "Cameron Pass, Red Feather Lakes and North Park", "box": (-106.20, 40.425, -105.40, 40.995), "states": ("CO",)},
     "evergreen": {"name": "Evergreen, Golden and the Rampart Range", "box": (-105.40, 39.265, -104.60, 39.845), "states": ("CO",)},
@@ -480,7 +480,7 @@ TOWNS += ((-112.12, 41.05, -111.92, 41.33), (-112.10, 40.82, -111.86, 41.05), (-
           (-105.56, 44.25, -105.45, 44.32), (-109.28, 41.56, -109.17, 41.63), (-107.00, 44.76, -106.92, 44.83),   # Gillette; Rock Springs; Sheridan
           (-119.92, 39.43, -119.66, 39.62), (-119.80, 39.12, -119.71, 39.20), (-121.42, 38.66, -121.20, 38.84),   # Reno and Sparks; Carson City; Roseville and Rocklin
           (-107.91, 37.22, -107.84, 37.32),   # Durango
-          (-105.20, 39.54, -104.60, 39.98), (-105.285, 39.98, -104.60, 40.13), (-105.13, 40.13, -104.60, 40.66),      # Denver's west side; Boulder; Longmont to Fort Collins
+          (-105.20, 39.54, -104.60, 39.98), (-105.11, 39.48, -104.60, 39.54), (-104.93, 39.33, -104.79, 39.48), (-105.24, 39.72, -105.20, 39.80), (-105.285, 39.98, -104.60, 40.13), (-105.13, 40.13, -104.60, 40.66),      # Denver's west side, Highlands Ranch, Castle Rock, Golden; Boulder; Longmont to Fort Collins
           (-104.88, 38.73, -104.60, 39.02), (-104.85, 38.20, -104.60, 38.36),      # Colorado Springs; Pueblo
           (-108.66, 39.045, -108.42, 39.12), (-108.75, 39.14, -108.71, 39.17))      # Grand Junction; Fruita
 
