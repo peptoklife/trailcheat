@@ -211,6 +211,16 @@ S("virginia-vgin", "VA", "Virginia Geographic Information Network: parcels, land
   item("29627d7c051a47dc8ce71b4484531ab3"), "Virginia Geographic Information Network (VGIN) and the counties and cities", "December 26, 2026", ("vginmaps.vdem.virginia.gov",), "Small parcels left out, lines simplified slightly.", needs="tools/virginia.py")
 S("virginia-forestry", "VA", "Virginia Department of Forestry: state forests", item("67c6925f95554cab91d05a851dfbff42"), "State forests in Virginia.", "No special restrictions on use, no warranty.", item("67c6925f95554cab91d05a851dfbff42"), "Virginia Department of Forestry", "December 26, 2026",
   ("services1.arcgis.com/zdPnl7ASQIo6PX54",), "Lines simplified slightly.", needs="tools/virginia.py")
+S("new-york-land", "NY", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview", "Who manages the land in New York, and the state’s wilderness areas, as recorded in 2021. New York’s own trail, land and hunting layers may not be passed on, so they are not here.", "Public domain.",
+  "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 27, 2026", ("services.arcgis.com/v01gqwM5QqNysAAi/Fee_Managers_PADUS",), "Lines simplified slightly.", needs="tools/new_york.py")
+S("maine-land", "ME", "Maine Conserved Lands: Department of Agriculture, Conservation and Forestry", item("ad59f27a21f24f19bb005868a04b65a3"), "Who manages the public land in Maine.",
+  "Not legal boundaries and not a survey. “Access to these lands is not implied.”", item("ad59f27a21f24f19bb005868a04b65a3"), "Maine Department of Agriculture, Conservation and Forestry", "December 27, 2026", ("services1.arcgis.com/RbMX0mRVOFNTdLzd",), "Easements and private conservation land left out. " + THINNED, needs="tools/maine.py")
+S("maine-hunting", "ME", "Maine Department of Inland Fisheries and Wildlife: wildlife management districts", item("23d48d9e32294c8d9bf86d52a877b2f2"), "Hunting districts in Maine. The written descriptions and the law book decide.",
+  "May be used and passed on without written permission, but may not be sold. For reference only.", item("23d48d9e32294c8d9bf86d52a877b2f2"), "Maine Department of Inland Fisheries and Wildlife", "December 27, 2026", ("services1.arcgis.com/RbMX0mRVOFNTdLzd/WMD",), THINNED, "conditions", "tools/maine.py")
+S("maine-boats", "ME", "Maine Boat Launches: Bureau of Parks and Lands, Maine GeoLibrary", item("cd972a435f8644eb94ad89e582f6a4f8"), "Public boat launches in Maine.",
+  "“Public use. Users assume any risks associated with use of this data.”", item("cd972a435f8644eb94ad89e582f6a4f8"), "Maine Bureau of Parks and Lands, Maine Department of Inland Fisheries and Wildlife", "December 27, 2026 (list of 2021)", ("services1.arcgis.com/RbMX0mRVOFNTdLzd/Maine_GeoLibrary_Structure",), THINNED, needs="tools/maine.py")
+S("maine-parcels", "ME", "Maine parcels: Maine GeoLibrary (towns) and Maine Revenue Services (unorganized townships)", item("346131b710a645ffb624f448a9cba6d4"), "Property lines of about 10 acres or more in Maine, shape only. Not a survey.",
+  "Free to use with attribution; for assessing and planning only, and parts can be more than twenty years old. The unorganized townships: public domain.", item("346131b710a645ffb624f448a9cba6d4"), "Maine GeoLibrary, MaineIT GIS; Maine Revenue Services", "December 27, 2026", ("services1.arcgis.com/RbMX0mRVOFNTdLzd/Maine_Parcels_Organized_Towns", "services1.arcgis.com/RbMX0mRVOFNTdLzd/Maine_Unorganized_Parcel_Layers_view"), "Small parcels left out, no owner fields or addresses taken, lines simplified slightly.", needs="tools/maine.py")
 S("west-virginia-trails", "WV", "West Virginia Trail Inventory: WV GIS Technical Center and WV Division of Highways", "https://wvgis.wvu.edu/data/dataset.php?ID=413", "Hatfield-McCoy trails and their parking, from an older record.", NONE, None, "WVGISTC, WVDOT", "December 26, 2026 (record of October 2021)",
   ("services.wvgis.wvu.edu", "wvgis.wvu.edu"), THINNED, "not stated", "tools/west_virginia.py")
 S("maryland-imap", "MD", "Maryland iMAP: state and local parks and forests, parcels", item("a5de633b6ebf450b94dcb08b519c3414"), "Public land, and property lines of about 10 acres or more, shape only. Not a survey.",
@@ -260,15 +270,17 @@ S("noto", "software", "Noto Sans", "https://github.com/notofonts/latin-greek-cyr
 S("drawings", "software", "Icons, badges and the logo", "/", "The pictures on buttons, badges and the map.", "Drawn for this site.", None, "Trailcheat", "December 2026")
 
 # States that only the edge of a map square reaches, drawn from the national sources alone (no records of the state's own).
-NATIONAL_ONLY = {"ME", "MA", "NY"}
+NATIONAL_ONLY = {"MA"}
 
 # Hosts in the code that are not sources of the map: links people tap, our own, and formats' names.
 NOT_SOURCES = {
     "trailcheat.com", "files.trailcheat.com", "github.com", "api.cloudflare.com",      # ours, and where its files are kept
     "schema.org", "www.w3.org", "www.sitemaps.org", "www.topografix.com", "www.opengis.net", "www.arcgis.com",      # names of formats; pages about records
     "maps.apple.com", "www.google.com",                                                # "Directions", only on a tap
-    "www.oregon.gov", "www.eldoradocounty.ca.gov",                                     # links to rules on the place pages
+    "www.nps.gov",                                                                     # link to hiking information of a national park
+    "www.oregon.gov", "www.eldoradocounty.ca.gov", "baxterstatepark.org", "dec.ny.gov",                                     # links to rules on the place pages
     "trailsheaven.com", "windrockpark.com", "dwr.virginia.gov", "www.eregulations.com",      # links to trail systems and rules
+    "www.29palms.marines.mil",                                                         # link to when Johnson Valley is closed for training
     "gis.rcgov.org",                                                                   # only named as not used (south_dakota.py)
     "awesome-ski-maps.vercel.app",                                                     # where the ski project puts its own pages
 }

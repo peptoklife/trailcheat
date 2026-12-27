@@ -297,6 +297,13 @@ def state_page(code, index, facts, maps):
   </p>
 
 """ if places else ""              # a new state may have no pages of its own places yet
+    forests = f"""  <h2>Motor routes by national forest</h2>
+  <p>Miles on the Forest Service’s motor vehicle use maps, as the public data holds them. “Almost none” means the public data is thin there. It is not a sign that a forest is open or closed.</p>
+  <ul class="lines">
+{chr(10).join(rows)}
+  </ul>
+
+""" if rows else ""        # Maine and New York have no national forest on the map
     body = f"""
   <h1>{s['name']} trail map</h1>
   <p>{s['intro']} The map covers {covers}, free, with no account and no ads.</p>
@@ -308,13 +315,7 @@ def state_page(code, index, facts, maps):
 
 {check_first.section(check_first.STATE[code], esc)}
 
-{listed}  <h2>Motor routes by national forest</h2>
-  <p>Miles on the Forest Service’s motor vehicle use maps, as the public data holds them. “Almost none” means the public data is thin there. It is not a sign that a forest is open or closed.</p>
-  <ul class="lines">
-{chr(10).join(rows)}
-  </ul>
-
-  <h2>What is missing in {s['name']}</h2>
+{listed}{forests}  <h2>What is missing in {s['name']}</h2>
   <ul>
 {chr(10).join('    <li>' + g + '</li>' for g in gaps)}
   </ul>

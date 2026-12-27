@@ -124,8 +124,8 @@ def tidy(t):
 
 
 def shown(name):
-    """The name as the map shows it: in Colorado and the eastern states, none that leads to somebody's home (colorado.py)."""
-    if (areas.COLORADO or areas.EAST or areas.VERMONT or areas.NEW_HAMPSHIRE) and name:
+    """The name as the map shows it: in Colorado, none that leads to somebody's home (colorado.py)."""
+    if areas.COLORADO and name:
         import colorado
         return colorado.public_name(name)
     return name
@@ -406,6 +406,10 @@ def build():
             continue
         if roads.shut(t.get("name")) and not BIG.match(t["highway"]):      # "Rob Brook Trail (Closed)", "Private Drive"
             continue
+        if t.get("name") and roads.public(t["name"]) != t["name"]:      # it leads to one house: the road stays, without its name
+            t["name"] = roads.public(t["name"])
+            if not t["name"]:
+                t.pop("name")
         called = t.get("name", "")
         if re.search(r"\bclosed to (motor|vehic|traffic)", called, re.I):
             t["motor_vehicle"] = "no"
