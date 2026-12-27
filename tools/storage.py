@@ -127,7 +127,7 @@ def set_address(new):
     json.loads(rules)
     write(rules, "vercel.json")
     import import_ski
-    for d in import_ski.published():
+    for d in import_ski.pages():
         import_ski.renew(d)
     print(f"storage: {new}")
 

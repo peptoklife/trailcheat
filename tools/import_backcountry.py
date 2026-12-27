@@ -1,0 +1,185 @@
+"""Bring a finished backcountry map (slope angle, closures, trailheads: no ski area) into ski/<slug>/ of this site.
+
+    python3 tools/import_backcountry.py <finished page>
+
+Not import_ski.py: this page has no runs, ratings, directions, stations, chairs, snow station, "open today" or patrol phone, and must
+never get them. It uses the ski maps' style, fonts and MapLibre, and has its own code in its own folder. The big files go to the storage
+(workshop/storage-files/, then tools/upload_files.py). Never edit ski/ by hand: every wording below is changed here.
+
+It is the one map where a mistake can kill. Its rules (the owner's, 27 December 2026):
+- The red avalanche line stays, and the danger sheet opens at every visit.
+- No forecast is copied and none is guessed. With no signal it says so.
+- No line may look like a route we recommend: each drawn way says what it is. No "safe", "easy" or "open" as our own word.
+- It says that the height grid smooths small cliffs and rolls, so real slopes can be steeper.
+- The rules of the ski areas and UDOT were read on the date the page gives: read them again each autumn.
+"""
+import argparse
+import json
+import math
+import os
+import re
+import shutil
+
+import import_ski as ski
+import storage
+from import_ski import ROOT, read, swap, write
+
+NO_SIGNAL = "No signal: forecast not known, get it before you leave."
+STEEPER = "The height grid smooths small cliffs and rolls, so real slopes can be steeper"
+# Heights: the highest ground at the summit in the USGS 3D Elevation Program, the same as on the ski maps next door
+HEIGHTS = {"wasatch-backcountry": {**ski.PEAKS["snowbird"], **ski.PEAKS["alta"]}}
+
+WORDS = [
+    ("nobody makes the snow safer for you", "nobody treats the slopes", 1),
+    ("Snowbird safety page", "Snowbird’s own rules", 1), ("Brighton safety page", "Brighton’s own rules", 1), ("Town of Alta public safety", "Town of Alta: closures and interlodge", 1),
+    ("<li>Trailhead parking in the canyons is closed from 10 pm to 6 am in winter.</li>", "<li>Trailhead parking in the canyons is closed from 10 pm to 6 am in winter.</li><li>From 1 November to 15 May there is no parking "
+     "in the marked avalanche zones, on both sides of the road (UDOT). After large storms UDOT may close the gate to the White Pine parking.</li>", 1),
+    ("says if uphill is allowed: red means no.", "says if uphill is allowed: red means no, yellow means caution.", 1),
+    ("Explosives are fired above the road.</div>", f'Explosives are fired above the road.<p id="no-signal" hidden><b>{NO_SIGNAL}</b></p></div>', 1),
+    ("and it does not tell you where to go.</p>", f"and it does not tell you where to go. {STEEPER} than the map shows.</p>", 1),
+    ("</ul><p>Most slab avalanches start", f"</ul><p><b>{STEEPER} than their color.</b> The steepest few feet close to a spot were typically 10 degrees steeper than the map says, and sometimes more than 15, when we "
+     "compared it with finer USGS heights.</p><p>Most slab avalanches start", 1),
+    ("Slope is measured over about 26 feet (8 meters) on bare ground. Cliffs, rolls and gullies can be steeper than their color.", "Slope is measured over about 26 feet (8 meters) on bare ground, from smoothed heights. Cliffs, rolls and gullies can be steeper than their color.", 1),
+    ("Touring ways (OpenStreetMap, Alta) and Forest Service winter trails", "Summer trail and summer road; snowmobile trails. To find your way, not routes to follow", 1),
+    ("Only a few touring lines are drawn: the ones OpenStreetMap or the Forest Service mark. We draw no line of our own.",
+     "The dashed lines are not routes we recommend. They are a summer trail (White Pine), Alta’s Summer Road and two Forest Service snowmobile trails, drawn so you can tell where you are. No touring route is drawn.", 1),
+    ("<li>Summer trails are not drawn.", "<li>Other summer trails are not drawn.", 1),
+    ('<path d="M1 4h36" stroke="#007a87" stroke-width="3" stroke-dasharray="5 3"/><path d="M1 11h36" stroke="#6a3d9a" stroke-width="3" stroke-dasharray="5 3"/>',
+     '<path d="M1 4h36" stroke="#5b4632" stroke-width="1.8" stroke-dasharray="3 3"/><path d="M1 11h36" stroke="#4a5663" stroke-width="1.8" stroke-dasharray="3 3"/>', 1),
+]
+PLACES = [("UDOT says White Pine stays open when it closes the north side. Check today’s notice.", "UDOT may close the gate to this parking after large storms, and closures change: check today’s notice.", 1)]
+CODE = [
+    ("files = box.dataset.files || base,", "files = box.dataset.files ? window.STORAGE + box.dataset.files : base,", 1),
+    # The slope colors end at the map's edge: asking past it said "slope colors may be missing" when none were
+    ("maxzoom: tiles[n][1], bounds: tiles.bounds };", "maxzoom: tiles[n][1], bounds: n === 'slope' || n === 'aspect' ? b : tiles.bounds };", 1),
+    # One message for the picture (the sharpest photo is not saved), another for the colors that matter
+    ("if (!warned && ['photo', 'topo', 'slope', 'aspect'].indexOf(e.sourceId) >= 0) { warned = true; toast('Part of the picture did not load. The slope colors may be missing in places.', true); }",
+     "var color = e.sourceId === 'slope' || e.sourceId === 'aspect'; if (color ? !lost : !warned && /^(photo|topo)$/.test(e.sourceId)) { if (color) { lost = true; toast('Some slope colors did not load. Ground without color can be steep there.', true); } else { warned = true; if (!lost) toast('Part of the picture did not load.'); } }", 1),
+    ("var warned = false;", "var warned = false, lost = false;", 1),
+    ("location.origin + '/vendor/fonts/", "location.origin + '/ski/app/fonts/", 1),
+    # The danger sheet again when the page comes back from the browser's memory, or after two hours out of sight: a new visit
+    ("sheet('about', true);          // the warnings are the first thing on the page, on every visit",
+     """sheet('about', true);          // the warnings are the first thing on the page, on every visit
+  var left = Date.now();
+  addEventListener('pageshow', function (e) { if (e.persisted) sheet('about', true); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) left = Date.now(); else { if (Date.now() - left > 7200000) sheet('about', true); signal(); }
+  });
+  // No forecast is kept or guessed. With no signal the page says that nobody knows it. Asked of the network itself, never of the saved copy.
+  function signal() {
+    var ask = navigator.onLine === false ? Promise.resolve(false) : Promise.race([
+      fetch('/favicon.svg?signal', { cache: 'no-store' }).then(function (r) { return r.ok; }, function () { return false; }),
+      new Promise(function (y) { setTimeout(function () { y(false); }, 8000); })]);
+    return ask.then(function (yes) { $('forecast').hidden = !yes; $('forecast-none').hidden = $('no-signal').hidden = yes; });
+  }
+  signal(); setInterval(function () { if (!document.hidden) signal(); }, 60000);
+  addEventListener('online', signal); addEventListener('offline', signal);""", 1),
+    # Thin and earth-colored, each with its kind in its name: nothing that looks like the way to go
+    ("paint: { 'line-color': '#fff', 'line-width': 5 } });", "paint: { 'line-color': '#fff', 'line-width': 2.6, 'line-opacity': 0.7 } });", 1),
+    ("'line-color': ['match', ['get', 'kind'], 'usfs', '#6a3d9a', '#007a87'], 'line-width': 2.6, 'line-dasharray': [2.2, 1.2]", "'line-color': ['match', ['get', 'kind'], 'usfs', '#4a5663', '#5b4632'], 'line-width': 1.5, 'line-dasharray': [2.5, 2.5]", 1),
+    ("minzoom: 12, layout: along(['get', 'name'], 12, 1), paint: Object.assign({ 'text-color': ['match', ['get', 'kind'], 'usfs', '#55307d', '#005c66'] }, halo)",
+     "minzoom: 12, layout: along(['concat', ['get', 'name'], ' (', ['match', ['get', 'kind'], 'usfs', 'snowmobile trail', 'alta', 'summer road', 'summer trail'], ')'], 11, 1), paint: Object.assign({ 'text-color': ['match', ['get', 'kind'], 'usfs', '#3a4551', '#4a3826'] }, halo)", 1),
+    ("'A Forest Service winter trail, managed for snowmobiles", "'A Forest Service snowmobile trail, managed", 1),
+    ("'Alta’s Summer Road is the only uphill way Alta approves, and only while Alta says it is open.'", "'A road in summer, under snow in winter. The only uphill way Alta approves, and only while Alta says so: ask Alta first. Not a route we recommend.'", 1),
+    ("'Marked as a touring way on OpenStreetMap by volunteers. It is not a recommendation.'", "'A summer trail and service road, under snow in winter. Not a route we recommend. No ski patrol, and nobody checks it for avalanche danger.'", 1),
+    ("Not marked or checked for avalanche danger here.'", "Not checked for avalanche danger, and not a route we recommend.'", 1),
+    ("d.insertBefore(w, num.nextSibling);", "d.insertBefore(w, num.nextSibling); d.insertBefore(el('p', 'Small cliffs and rolls are smoothed away: the real slope can be steeper.'), w.nextSibling);", 1),
+    ("The avalanche forecast and closures do not: read them before you leave.'", "The avalanche forecast and closures are not saved: get them before you leave.'", 2),
+]
+STYLE = """
+/* Trailcheat: the bar at the bottom covered the credits and the scale on a wide screen */
+.x3d .stop p{margin:6px 0 0}
+@media(min-width:901px){.x3d .maplibregl-ctrl-bottom-right,.x3d .maplibregl-ctrl-bottom-left{bottom:100px}}
+"""
+
+
+def tile(lng, lat, z):
+    n = 2 ** z
+    return int((lng + 180) / 360 * n), int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("source")
+    src = ap.parse_args().source
+    html = read(src, "index.html")
+    slug = re.search(r'data-base="/([a-z0-9-]+)/"', html)[1]
+    name = re.search(r"</a><span>([^<]+)</span></h1>", html)[1]
+    at, out, app = f"/ski/{slug}/", os.path.join(ROOT, "ski", slug), os.path.join(ROOT, "ski", "app")
+    if read(src, "vendor/maplibre-gl/maplibre-gl.js") != read(ROOT, "vendor/maplibre-gl/maplibre-gl.js"):
+        raise SystemExit("the page uses another MapLibre than this site: its 3D camera needs the very same version")
+
+    shutil.rmtree(out, ignore_errors=True)
+    kinds = ("data", "dem", "photo", "topo", "slope", "aspect")
+    for k in kinds:
+        shutil.copytree(os.path.join(src, slug, k), os.path.join(out, k))
+    write(swap(read(out, "data/places.geojson"), *PLACES), out, "data/places.geojson")
+    names = json.loads(read(out, "data/names.geojson"))
+    here = {f["properties"]["name"]: f["properties"] for f in names["features"]}
+    for n, ft in HEIGHTS.get(slug, {}).items():
+        if n in here:
+            here[n]["ft"] = ft
+    write(json.dumps(names, ensure_ascii=False, separators=(",", ":")), out, "data/names.geojson")
+    os.makedirs(os.path.join(out, "js"))
+    os.makedirs(os.path.join(out, "css"))
+    write(read(src, "js/ground.js"), out, "js/ground.js")
+    write(swap(read(src, "js/backcountry.js"), *CODE), out, "js/backcountry.js")
+    write(read(src, "css/backcountry.css") + STYLE, out, "css/backcountry.css")
+
+    # The big files go to the storage; the page keeps its small lists
+    pack = json.loads(read(src, slug, "pack.json"))
+    big = [n for n in storage.files_in(out) if n.split("/")[0] in kinds[1:] or n in ("data/ground.geojson", "data/trees.bin", "data/buildings.geojson")]
+    far = storage.stage(out, big, "ski", slug)
+    files = ["/ski" + f for f in pack["files"]]
+    lost = {f[len(at):] for f in files} - set(big)
+    if lost:
+        raise SystemExit(f"to be saved, but not among the stored files: {sorted(lost)[:5]}")
+    # A slope picture that is not there would look like gentle ground
+    tiles = json.loads(read(out, "data/tiles.geojson"))
+    for k in ("photo", "topo", "slope", "aspect"):
+        w, s, e, n = tiles["map"]
+        for z in range(tiles[k][0], tiles[k][1] + 1):
+            (x0, y0), (x1, y1) = tile(w, n, z), tile(e, s, z)
+            gone = [t for t in (f"{k}/{z}/{x}/{y}.webp" for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)) if t not in big]
+            gone += [t for t in (f"{k}/{z}/{x}/{y}.webp" for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)) if at + t not in files and (k, z) != ("photo", 17)]          # the sharpest photo is for a signal only
+            if gone:
+                raise SystemExit(f"{len(gone)} pictures are missing or would not be saved: {gone[:4]}")
+    pack = {"v": far.split("/")[2], "bytes": sum(os.path.getsize(os.path.join(out, f[len(at):])) for f in files), "files": files}
+    for n in big:
+        os.remove(os.path.join(out, n))
+    for k in kinds[1:]:
+        shutil.rmtree(os.path.join(out, k))
+    write(json.dumps(pack, separators=(",", ":")), out, "pack.json")
+
+    html = swap(html, *WORDS)
+    html = swap(html, (f'data-base="/{slug}/"', f'data-base="{at}" data-files="{far}"', 1), ('"/img/favicon.svg"', '"/favicon.svg"', 1), ('"/img/icon-180.png"', '"/icons/icon-180.png"', 1),
+                ('"/manifest.webmanifest"', f'"{at}manifest.webmanifest"', 1), ('"/css/backcountry.css"', f'"{at}css/backcountry.css"', 1), ('"/css/', '"/ski/app/css/', 2),
+                ('<script src="/js/app.js" defer></script>', '<script src="/js/storage.js" defer></script>\n<script src="/ski/app/js/app.js" defer></script>', 1),
+                ('"/js/ground.js"', f'"{at}js/ground.js"', 1), ('"/js/backcountry.js"', f'"{at}js/backcountry.js"', 1),
+                ('<a href="https://awesome-ski-maps.vercel.app/">Awesome Ski Maps</a>', f'<a href="/map#go={slug}">‹ Trailcheat map</a>', 1), ('<meta name="robots" content="noindex">\n', "", 1))
+    html, n = re.subn(r'(<p class="strip">Avalanche terrain\. No ski patrol\. )(<a [^>]*>[^<]*</a>)</p>', rf'\1<span id="forecast">\2</span><span id="forecast-none" hidden>{NO_SIGNAL}</span></p>', html)
+    if n != 1:
+        raise SystemExit("the red avalanche line has changed: look before importing")
+    write(ski.way_out(html, slug), out, "index.html")
+    write(json.dumps({"name": f"{name}, Trailcheat", "short_name": name, "start_url": at, "scope": f"/ski/{slug}", "display": "standalone", "background_color": "#1f3a2b", "theme_color": "#1f3a2b",
+                      "icons": [{"src": f"/icons/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png"} for n in (192, 512)]}, indent=1), out, "manifest.webmanifest")
+
+    keep = [at, "/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/vendor/maplibre-gl/maplibre-gl.js", "/vendor/maplibre-gl/maplibre-gl.css", "/js/storage.js",
+            "/ski/app/css/site.css", "/ski/app/css/explore.css", "/ski/app/js/app.js"]
+    keep += ["/ski/app/fonts/" + n.replace(" ", "%20") for n in storage.files_in(os.path.join(app, "fonts"))]
+    keep += [at + n for n in storage.files_in(out) if n not in ("index.html", "pack.json")]
+    write(ski.worker(read(src, "sw.js"), slug, sorted(keep), True), ROOT, "ski", f"{slug}-sw.js")
+    ski.renew(slug)
+
+    # Words and addresses that must not be there
+    for n in storage.files_in(out):
+        text = read(out, n)
+        seen = re.sub(r'https?://[^\s"<>]+', "", text)
+        bad = ski.PRIVATE.search(text) or re.search(r"""["'(]/(img|css|js(?!/storage\.js)|%s|vendor/fonts)/""" % slug, text) or re.search(r"\bsafe(r|ly|ty|st)?\b|\beas(y|ier|iest)\b", seen, re.I)
+        if bad:
+            raise SystemExit(f"{bad.group()!r} in ski/{slug}/{n}")
+    print(f"{name}: ski/{slug}, {len(big)} big files for the storage in {far}, {pack['bytes'] / 1e6:.0f} MB to save on a phone")
+
+
+if __name__ == "__main__":
+    main()
