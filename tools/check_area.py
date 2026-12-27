@@ -134,7 +134,7 @@ MONTHS = "january february march april may june july august september october no
 DAYS = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
 VEHICLES = ("car", "motorcycle", "atv")
 USES = ("Motorcycle single track", "ATV trail", "UTV trail")
-SYMBOLS = {str(i) for i in range(1, 13)} | {"16", "17"}
+SYMBOLS = {str(i) for i in range(1, 13)} | {"16", "17", "11/62", "12/62"}
 # fetch_places can return MultiPoints for these USGS classes. build_layers
 # uses the first vertex, even if a different vertex was inside the query.
 GEOGRAPHIC = {"Town or place", "Spring", "Valley", "Flat", "Summit", "Lake", "Reservoir",

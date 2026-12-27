@@ -14,7 +14,7 @@
   }
 
   var TOWN = [-118.4175, 44.8097];            // town of Granite (USGS place name point)
-  var AREA = [[-125.2, 36.9], [-103.9, 49.25]]; // every area in layers/areas.json, and a little beyond
+  var AREA = [[-125.2, 36.9], [-101.2, 49.25]]; // every area in layers/areas.json, and a little beyond
 
   var TOPO = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}';
   // Oregon 2024, 1 ft. Asked for in small pieces: big requests come back partly black.
@@ -25,7 +25,7 @@
   var NAIP = 'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage' +
     '?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=jpgpng&f=image';
   // A plain box, not the state's outline: nothing is asked for west of Idaho's westmost point.
-  var IDAHO = [-117.25, 36.95, -103.95, 49.01];     // and Nevada, Montana, Utah, Wyoming (2024, 2 ft) and Colorado (2023, 1 ft) beside it
+  var IDAHO = [-117.25, 36.95, -101.2, 49.01];      // and Nevada, Montana, Utah, Wyoming (2024, 2 ft), Colorado (2023, 1 ft) and South Dakota (2025, 1 ft) beside it
   var NEVADA = [-124.6, 32.4, -117.25, 42.0];       // Nevada and California west of that box, south of the Oregon line (2024, 2 ft)
   var WASHINGTON = [-124.9, 45.5, -117.25, 49.01];  // 2023, 2 ft; Oregon's own photo lies over it south of the state line
   var OREGON = [-124.8, 41.9, -116.35, 46.35];      // the state's photo stops there: nothing is asked of its server elsewhere
@@ -140,11 +140,11 @@
     { id: 'roads', label: 'Roads', on: true,
       samples: [S('roadMain'), S('roadOpen'), S('roadClosed'), S('roadUnclear'), S('roadOther')] },
     { id: 'mvum', label: 'Motor vehicle routes (MVUM)', on: true,
-      note: 'The national forests, but none for the Wallowa-Whitman and the Malheur (Baker City, La Grande, John Day, Burns), and almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis) and the Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), the Modoc (Alturas, Cedarville, Adin, Tulelake) and the Six Rivers (Gasquet, Orleans, Willow Creek, Mad River) in California, and almost no roads for the Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches). Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
+      note: 'The national forests, but none for the Wallowa-Whitman and the Malheur (Baker City, La Grande, John Day, Burns), and almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis) and the Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), the Modoc (Alturas, Cedarville, Adin, Tulelake) and the Six Rivers (Gasquet, Orleans, Willow Creek, Mad River) in California, and almost no roads for the Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches). In the Black Hills most trails drawn in the “special” color are for vehicles 62 inches wide or less. Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
     { id: 'trails', label: 'Trails', on: true, samples: [S('trailWilderness'), S('trailMotor'), S('trailOther')] },
     { id: 'land', label: 'Public land', on: true,
-      note: 'Who manages the land, from BLM records, in California the USGS Protected Areas Database, in Montana the State Library, in Utah the Trust Lands Administration, in Washington the Department of Natural Resources. Boundaries are approximate. No shading means private or not recorded: tap to check. Tribal land: you may need the tribe’s permission to be there. In Colorado most state trust land is closed to the public. Tapped military land: access is limited, stay out unless the installation says it is open.',
+      note: 'Who manages the land, from BLM records, in California the USGS Protected Areas Database, in Montana the State Library, in South Dakota also the state’s Game, Fish and Parks, in Utah the Trust Lands Administration, in Washington the Department of Natural Resources. Boundaries are approximate. No shading means private or not recorded: tap to check. Tribal land: you may need the tribe’s permission to be there. In South Dakota it is the whole outline of a reservation, private lots included. In Colorado most state trust land is closed to the public. Tapped military land: access is limited, stay out unless the installation says it is open.',
       samples: [S('landForest'), S('landBLM'), S('landState'), S('landTribal'), S('landOther')] },
     { id: 'wilderness', label: 'Wilderness', on: true, samples: [S('wilderness')] },
     { id: 'water', label: 'Rivers, creeks and lakes', on: true, samples: [S('creek'), S('lake')] },
@@ -155,14 +155,14 @@
       note: 'Only the ski areas that have a 3D map here. Unofficial. Runs and lifts open and close daily: follow ski patrol, ropes and signs. Tap the ski area to open its 3D map.',
       samples: [S('skiArea'), S('skiEasy'), S('skiMore'), S('skiMost'), S('skiExpert'), S('skiLift')] },
     { id: 'lots', label: 'Property lines', on: true,
-      note: 'Approximate, not a survey. Shown when zoomed in. In California, Colorado, Idaho, Montana, Utah and Washington: only parcels of about 10 acres or more, in California only Mono and Nevada counties, and in Idaho only Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington counties. None for the rest of California and Idaho, for the states of Nevada and Wyoming, or for these Colorado counties: Alamosa, Chaffee, Conejos, Costilla, Delta, Fremont, Jackson, Las Animas, Mineral and Montrose: there a tap tells who manages the land in general, not where the boundary is.',
+      note: 'Approximate, not a survey. Shown when zoomed in. In California, Colorado, Idaho, Montana, Utah and Washington: only parcels of about 10 acres or more, in California only Mono and Nevada counties, and in Idaho only Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington counties. None for the rest of California and Idaho, for the states of Nevada, South Dakota and Wyoming, or for these Colorado counties: Alamosa, Chaffee, Conejos, Costilla, Delta, Fremont, Jackson, Las Animas, Mineral and Montrose: there a tap tells who manages the land in general, not where the boundary is.',
       samples: [S('lotPrivate'), S('lotPublic')] },
     { id: 'buildings', label: 'Buildings in 3D', on: true,
       note: 'Granite only so far, and only in the 3D and standing views. Shapes and heights are approximate, measured from the air in 2020. Buildings are private property: do not go in without permission.',
       samples: [S('building')] },
     // Reference layers: off until switched on, so the map stays uncluttered.
     { id: 'hunting', label: 'Hunting units and access areas', on: false,
-      note: 'For reference only: the state regulations decide (California Department of Fish and Wildlife, Colorado Parks and Wildlife, Oregon Department of Fish and Wildlife, Idaho Fish and Game, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, Utah Division of Wildlife Resources, Washington Department of Fish and Wildlife, Wyoming Game and Fish Department). In Montana (deer and elk districts) and Nevada only the units are shown. In Colorado the units are the big game units, and the access areas are state wildlife areas and the state trust lands open to hunters part of the year. In California, Utah and Wyoming the units are for deer, and California’s lines are only approximate; Wyoming’s lines and access areas hide when you zoom in, because they are only good for a wide view. Tap inside an area for its name.',
+      note: 'For reference only: the state regulations decide (California Department of Fish and Wildlife, Colorado Parks and Wildlife, Oregon Department of Fish and Wildlife, Idaho Fish and Game, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, South Dakota Game, Fish and Parks, Utah Division of Wildlife Resources, Washington Department of Fish and Wildlife, Wyoming Game and Fish Department). In Montana (deer and elk districts) and Nevada only the units are shown. In Colorado the units are the big game units, and the access areas are state wildlife areas and the state trust lands open to hunters part of the year. In California, Utah and Wyoming the units are for deer, and California’s lines are only approximate; Wyoming’s lines and access areas hide when you zoom in, because they are only good for a wide view. In South Dakota only the state’s game production areas are shown, no units. Tap inside an area for its name.',
       samples: [S('huntUnit'), S('huntTravel'), S('huntAccess')] },
     { id: 'burns', label: 'Past wildfires', on: false,
       note: 'Tap a burn for its name and year. Burned forest has dead trees that fall: take care in wind.',
@@ -183,7 +183,7 @@
       note: 'Rain and snow falling now, from the National Weather Service; needs signal. Mountains block radar beams, and light snow often does not show: no color does not mean it is dry. The pictures run several minutes late.',
       samples: [S('radar1'), S('radar2'), S('radar3'), S('radar4')] },
     { id: 'cell', label: 'Cell coverage', on: false,
-      note: 'What the carriers report to the FCC for 4G data (June 2026), in blocks of about half a mile that are almost all covered. It is not measured: canyons, trees and your phone can leave you with nothing where the map has color. No data yet for California, Colorado, Utah, Washington and Wyoming: no color there means not known. Do not count on it for help.',
+      note: 'What the carriers report to the FCC for 4G data (June 2026), in blocks of about half a mile that are almost all covered. It is not measured: canyons, trees and your phone can leave you with nothing where the map has color. No data yet for California, Colorado, South Dakota, Utah, Washington and Wyoming: no color there means not known. Do not count on it for help.',
       pick: { key: 'cell-who', label: 'Carrier', of: [['any', 'Any'], ['v', 'Verizon'], ['a', 'AT&T'], ['t', 'T-Mobile']], run: function () { cellShow(); } },
       samples: [S('cell2'), S('cell1')] },
     { id: 'gates', label: 'Gates and cattle guards', on: false,
@@ -196,7 +196,7 @@
       note: 'The survey grid used in land descriptions. Shown when zoomed in; tap a spot and open “Location details” for its section.',
       samples: [S('section')] },
     { id: 'snow', label: 'Snowmobile trails', on: false,
-      note: 'Forest Service snow trails. Grooming, snow depth and closures are not shown.',
+      note: 'Forest Service snow trails. In South Dakota most of the state’s snowmobile trails are missing. Grooming, snow depth and closures are not shown.',
       samples: [S('trailSnow')] }
   ];
 
@@ -241,9 +241,9 @@
         // The state's 1 ft photo takes several seconds a piece; this quick, softer one shows until it arrives.
         satquick: { type: 'raster', tiles: [USGS_SAT], tileSize: 256, maxzoom: 16, attribution: 'USGS The National Map' },
         naip: { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: IDAHO,
-          attribution: 'California, Idaho, Montana, Nevada, Utah, Wyoming and Colorado imagery: USDA NAIP' },
+          attribution: 'California, Idaho, Montana, Nevada, Utah, Wyoming, Colorado and South Dakota imagery: USDA NAIP' },
         naip2: { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: NEVADA,
-          attribution: 'California, Idaho, Montana, Nevada, Utah, Wyoming and Colorado imagery: USDA NAIP' },
+          attribution: 'California, Idaho, Montana, Nevada, Utah, Wyoming, Colorado and South Dakota imagery: USDA NAIP' },
         naip3: { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: WASHINGTON,
           attribution: 'Washington imagery: USDA NAIP' },
         ada: { type: 'raster', tiles: ['again://' + ADA], tileSize: 512, minzoom: 17, maxzoom: 20, bounds: [-116.52, 42.99, -115.97, 43.82],
@@ -1172,7 +1172,7 @@
       row(el, 'Rule', p.rule);
       machine(el, 'jeep', 'Jeeps, cars and trucks', dates(p.car));
       // The records have no word for UTVs. The owner's rule: a 50 inch limit holds for them too; with no width given they go where ATVs go.
-      machine(el, 'utv', 'UTVs', !p.atv ? NO : WIDTH50.indexOf(p.symbol) >= 0 ? (p.atv === '01/01-12/31' ? '' : dates(p.atv) + ', ') + 'only 50 inches wide or less' : dates(p.atv));
+      machine(el, 'utv', 'UTVs', !p.atv ? NO : WIDTH50.indexOf(p.symbol) >= 0 ? (p.atv === '01/01-12/31' ? '' : dates(p.atv) + ', ') + 'only 50 inches wide or less' : dates(p.atv) + (/62 inches/.test(p.rule || '') ? ', only 62 inches wide or less' : ''));
       machine(el, 'atv', 'ATVs', dates(p.atv));
       machine(el, 'moto', 'Motorcycles', dates(p.motorcycle));
       row(el, 'Note', 'The printed Forest Service motor vehicle use map is the legal authority.');
@@ -1231,7 +1231,7 @@
       h.textContent = p.name || 'Hunting area';
       row(el, 'What', /motorized hunting rule/.test(p.name) ? 'In these dates big game hunters may use motor vehicles only on open, established roads fit for full-sized cars. There are exceptions. It is not a road closure.' : LEGEND[p.kind === 'travel' ? 'huntTravel' : 'huntAccess'].label);
       row(el, 'Area number', p.num);
-      row(el, 'Note', 'For reference only. Dates and rules are in the state regulations: California Department of Fish and Wildlife, Colorado Parks and Wildlife, Oregon Department of Fish and Wildlife, Idaho Fish and Game, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, Utah Division of Wildlife Resources, Washington Department of Fish and Wildlife, or Wyoming Game and Fish Department.');
+      row(el, 'Note', 'For reference only. Dates and rules are in the state regulations: California Department of Fish and Wildlife, Colorado Parks and Wildlife, Oregon Department of Fish and Wildlife, Idaho Fish and Game, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, South Dakota Game, Fish and Parks, Utah Division of Wildlife Resources, Washington Department of Fish and Wildlife, or Wyoming Game and Fish Department.');
     } else if (s === 'gates') {
       h.textContent = p.name || p.kind;
       row(el, 'What', p.name ? p.kind : '');
@@ -1272,7 +1272,7 @@
       if (p.kind === 'Tribal land') row(el, 'Access', 'The tribe’s rules apply here, and a state license may not be enough. Get the tribe’s permission before you enter, camp, hunt, fish or ride: ask the tribal office.');
       if (/State Trust Land$/.test(p.name || '')) row(el, 'Access', 'Closed to the public unless Colorado Parks and Wildlife leases it for hunting and fishing. Those pieces are usually open Sept 1 to the end of February, with a license: turn on the hunting layer to see them, and obey the signs.');
       var source = document.createElement('p');
-      source.textContent = 'BLM records or, in California, the USGS Protected Areas Database, in Montana, the State Library, in Utah, the Trust Lands Administration and, in Washington, the Department of Natural Resources · Boundaries are approximate';
+      source.textContent = 'BLM records or, in California, the USGS Protected Areas Database, in Montana, the State Library, in South Dakota also Game, Fish and Parks, in Utah, the Trust Lands Administration and, in Washington, the Department of Natural Resources · Boundaries are approximate';
       el.appendChild(source);
     } else if (s === 'none') {
       h.textContent = 'Public land';
@@ -2029,7 +2029,7 @@
   function skiWords(s) { return window.BCM.skiDrawn(s) ? 'Ski runs, lifts and 3D map' : 'Its own 3D map, with runs and lifts'; }
   function skiEntry(s) { entry(s.name + ' ski area', skiWords(s), function () { goSki(s); }); }
   // The manifest puts the primary state first for areas crossing a border.
-  var stateNames = { CA: 'California', CO: 'Colorado', ID: 'Idaho', MT: 'Montana', NV: 'Nevada', OR: 'Oregon', UT: 'Utah', WA: 'Washington', WY: 'Wyoming' };
+  var stateNames = { CA: 'California', CO: 'Colorado', ID: 'Idaho', MT: 'Montana', NV: 'Nevada', OR: 'Oregon', SD: 'South Dakota', UT: 'Utah', WA: 'Washington', WY: 'Wyoming' };
   var browseHead = $('browse-head'), browseBack = $('browse-back'), jumps = $('browse-jumps');
   function browse(group) {
     var lists = {}, names = Object.assign({}, stateNames, { other: 'Other areas', ski: 'Ski areas' });

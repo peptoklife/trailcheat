@@ -443,6 +443,15 @@ AREAS = {     # west, south, east, north
     "trinityalps": {"name": "Willow Creek, Hayfork and the Trinity Alps", "box": (-123.80, 40.425, -123.00, 41.005), "states": ("CA",)},
     "alturas": {"name": "Alturas, Cedar Pass and the South Warner Mountains", "box": (-120.60, 41.005, -120.01, 41.585), "states": ("CA",)},
     "samoadunes": {"name": "Eureka, Samoa Dunes and Trinidad", "box": (-124.60, 40.425, -123.80, 41.005), "states": ("CA",)},
+    # South Dakota, on the same grid (26 Dec 2026): the Black Hills and the Badlands first. Source: south_dakota.py. The first column is narrow: Wyoming's squares end at -104.05.
+    "terrypeak": {"name": "Terry Peak, Spearfish Canyon and O'Neil Pass", "box": (-104.05, 43.905, -103.80, 44.485), "states": ("SD",)},
+    "deadwood": {"name": "Deadwood, Sturgis, Rapid City and Pactola Lake", "box": (-103.80, 43.905, -103.00, 44.485), "states": ("SD",)},
+    "jewelcave": {"name": "Jewel Cave, Elk Mountain and the Limestone Plateau", "box": (-104.05, 43.325, -103.80, 43.905), "states": ("SD",)},
+    "custersd": {"name": "Custer, Hill City, Hot Springs and Custer State Park", "box": (-103.80, 43.325, -103.00, 43.905), "states": ("SD",)},
+    "bellefourche": {"name": "Belle Fourche, Newell and Orman Dam", "box": (-104.05, 44.485, -103.00, 45.065), "states": ("SD",)},
+    "wallsd": {"name": "Wall, New Underwood and Railroad Buttes", "box": (-103.00, 43.905, -102.20, 44.485), "states": ("SD",)},
+    "sagecreek": {"name": "Scenic, Sage Creek and the west Badlands", "box": (-103.00, 43.325, -102.20, 43.905), "states": ("SD",)},
+    "interiorsd": {"name": "Interior, Kadoka and the east Badlands", "box": (-102.20, 43.325, -101.40, 43.905), "states": ("SD",)},
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
 # (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.
@@ -458,6 +467,7 @@ MONTANA = "MT" in STATES
 UTAH, WYOMING = "UT" in STATES, "WY" in STATES      # utah.py, wyoming.py, and blm_public.py for both
 CALIFORNIA = "CA" in STATES       # california.py, and blm_public.py
 COLORADO = "CO" in STATES        # colorado.py, and blm_public.py
+SOUTH_DAKOTA = "SD" in STATES     # south_dakota.py
 GRIDDED = "states" in AREAS[AREA]        # every area but the first three: town streets and sidewalks are left to the base map there
 WASHINGTON = "WA" in STATES       # its sources are in washington.py
 MISSOULA = (-114.12, 46.80, -113.92, 46.93)          # town streets are left to the base map here too
@@ -481,6 +491,13 @@ TOWNS += ((-112.12, 41.05, -111.92, 41.33), (-112.10, 40.82, -111.86, 41.05), (-
           (-107.91, 37.22, -107.84, 37.32),   # Durango
           (-121.42, 38.54, -121.04, 38.685), (-121.42, 38.36, -121.30, 38.46), (-121.32, 38.10, -121.24, 38.17),   # Rancho Cordova and Folsom; Elk Grove; Lodi
           (-122.44, 40.51, -122.29, 40.65), (-124.21, 40.73, -124.10, 40.81))   # Redding; Eureka
+
+TOWNS += ((-103.337, 43.999, -103.111, 44.169), (-103.151, 44.093, -103.037, 44.166), (-103.395, 44.169, -103.32, 44.236),
+          (-103.564, 44.385, -103.466, 44.425), (-103.93, 44.462, -103.79, 44.533), (-96.847, 43.464, -96.608, 43.624),
+          (-96.625, 43.567, -96.534, 43.628), (-96.728, 43.417, -96.688, 43.446), (-96.846, 43.439, -96.798, 43.468),
+          (-100.401, 44.345, -100.269, 44.411), (-98.557, 45.43, -98.392, 45.501), (-97.172, 44.874, -97.042, 44.934),
+          (-96.829, 44.253, -96.746, 44.334), (-97.149, 43.989, -97.08, 44.022), (-97.434, 42.866, -97.323, 42.929),
+          (-96.529, 42.37, -96.302, 42.562))   # South Dakota: Rapid City; Box Elder; Summerset; Sturgis; Spearfish; Sioux Falls; Brandon; Harrisburg; Tea; Pierre; Aberdeen; Watertown; Brookings; Madison; Yankton; Sioux City
 
 
 def in_metro(p):

@@ -14,7 +14,7 @@ License (ODbL) 1.0. The answers from Overpass are kept in $OSM_CACHE (default ~/
 What is in it: js/plan-worker.js reads it, see unpack() there.
   tags    each different set of OSM tags once: [class, {tag: value}]
   names   road names and numbers
-  recs    agency records: ["R" or "T", name, symbol, car, motorcycle, atv]  Forest Service MVUM (dates, "" = not listed)
+  recs    agency records: ["R" or "T", name, symbol, car, motorcycle, atv]  Forest Service MVUM (dates, "" = not listed; symbol "12/62": 62 inches wide or less)
                           ["B", name, use, note]  BLM motor trail    ["X", name]  listed closed (Forest Service level 1, or BLM)
   nodes   ends and junctions; edges run between them. Numbers are packed (variable length, base64).
   stops   gates, fords and barriers on the road: [node, what, {tag: value}]
@@ -216,7 +216,7 @@ class Records:
             for kind, name in (("R", "mvum_roads"), ("T", "mvum_trails")):
                 for f in layer(name, area):
                     p = f["properties"]
-                    add([kind, p.get("name") or p.get("id") or "", p.get("symbol", ""), p.get("car", ""), p.get("motorcycle", ""), p.get("atv", "")], f["geometry"], p.get("id") if kind == "R" else "")
+                    add([kind, p.get("name") or p.get("id") or "", p.get("symbol", "") + ("/62" if "62 inches" in (p.get("rule") or "") else ""), p.get("car", ""), p.get("motorcycle", ""), p.get("atv", "")], f["geometry"], p.get("id") if kind == "R" else "")
             for f in layer("trails", area):
                 p = f["properties"]
                 if p.get("motor") and not p.get("wilderness") and not p.get("by"):       # by: a state's list, for information only: no proof of access

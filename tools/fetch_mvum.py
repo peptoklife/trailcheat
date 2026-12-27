@@ -27,6 +27,15 @@ def dates(text):
     return ",".join("%02d/%02d-%02d/%02d" % (a, b, c, min(d, last[c - 1])) for a, b, c, d in found)
 
 
+def rule(p):
+    """The Black Hills National Forest uses "Special Designation" for trails open to vehicles 62 inches wide or less (its own page of
+    questions about the motor vehicle use map, fs.usda.gov/r02/blackhills/maps-guides/faqs-mvum, 26 Dec 2026): the record does not say so."""
+    text = p.get("mvum_symbol_name")
+    if (p.get("forestname") or "") == "Black Hills National Forest" and str(p.get("symbol")) in ("11", "12"):
+        return (text or "Special Designation").replace("Special Designation", "Special Designation: 62 inches wide or less")
+    return text
+
+
 def main():
     if areas.AREA == "granite":
         raise SystemExit("Granite's MVUM files are kept as they are.")
@@ -46,7 +55,7 @@ def main():
             seen.add(key)
             out.append({"type": "Feature", "geometry": g, "properties": {
                 "id": p.get("id"), "name": p.get("name"), "symbol": str(p.get("symbol") or ""),
-                "rule": p.get("mvum_symbol_name"), "car": dates(p.get("passengervehicle_datesopen")),
+                "rule": rule(p), "car": dates(p.get("passengervehicle_datesopen")),
                 "motorcycle": dates(p.get("motorcycle_datesopen")), "atv": dates(p.get("atv_datesopen"))}})
         path = os.path.join(areas.DATA, name + ".geojson")
         if out:

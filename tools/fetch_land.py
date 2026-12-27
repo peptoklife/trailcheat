@@ -217,6 +217,9 @@ def main():
     if areas.COLORADO:
         import colorado
         colorado.land(out, seen)
+    if areas.SOUTH_DAKOTA:
+        import south_dakota
+        south_dakota.land(out, seen)
     with open(os.path.join(areas.DATA, "land.geojson"), "w") as fh:
         json.dump({"type": "FeatureCollection", "features": out}, fh, separators=(",", ":"))
     kinds = {}

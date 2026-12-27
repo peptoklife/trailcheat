@@ -45,6 +45,9 @@
     (B.held('roads_added') || []).forEach(function (f) { if (f.properties.note) seen[f.properties.note] = 1; });
     return seen;
   }
+  function narrow() {                        // are routes with the Black Hills' 62 inch limit loaded?
+    return (B.held('mvum_trails') || []).some(function (f) { return /62 inches/.test(f.properties.rule || ''); });
+  }
   function filters() {
     var d = dayNumber(), seen = limitsSeen(), shut = [];
     Object.keys(seen).forEach(function (n) { if (closedNote(n, d) || (kind !== 'motorcycle' && /motorcycles only/i.test(n))) shut.push(n); });
@@ -97,6 +100,7 @@
     out.textContent = WORDS[kind] + (bike ? '' : ', ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
     out.dataset.icon = { car: 'jeep', utv: 'utv', atv: 'atv', motorcycle: 'moto', bicycle: 'bike' }[kind];
     $('ride-short').textContent = bike ? 'Wilderness trails are hidden: no bicycles there. Check local rules for the rest.' :
+      (kind === 'utv' && narrow() ? 'Black Hills trails: only vehicles 62 inches wide or less, tap one for its limit. ' : '') +
       'Routes listed as closed to you are hidden, and so are hiking trails. Other colors: no record, check signs.';
     Array.prototype.forEach.call(pick.querySelectorAll('[data-ride]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-ride') === kind)); });
     $('ride-legend').hidden = false;
@@ -155,7 +159,7 @@
   // Another area came in with BLM limits not seen before, or a layer was switched on: work the list out again.
   map.on('idle', function () {
     if (!on || !kind) return;
-    var key = map.getLayersOrder().filter(function (id) { return ROADS.concat(WILD).indexOf(id) >= 0; }).join();
+    var key = map.getLayersOrder().filter(function (id) { return ROADS.concat(WILD).indexOf(id) >= 0; }).join() + (kind === 'utv' && narrow());
     var back = kind !== 'bicycle' && map.getLayersOrder().some(function (id) { return ROUTES.test(id) && map.getLayoutProperty(id, 'visibility') !== 'none'; });
     if (back || key !== had || (kind !== 'bicycle' && Object.keys(limitsSeen()).sort().join('|') !== notes)) { had = key; apply(); }
   });

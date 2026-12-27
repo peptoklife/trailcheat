@@ -6,6 +6,7 @@
   Idaho Fish and Game, Fishing and Boating Access Sites (terms: best representation only).
   Washington: Fish and Wildlife water access sites and State Parks sno-parks (terms: see washington.py).
   California: State Parks sno-parks (see california.py).
+  South Dakota: Game, Fish and Parks boat ramps and snowmobile parking (see south_dakota.py).
   Forest Service recreation opportunities: trailheads listed for OHV riding.
   OpenStreetMap: OHV parking, boat ramps, docks beside a ramp, marinas, campsites and RV parks. Private ones are left out.
 
@@ -95,6 +96,9 @@ def main():
     if areas.COLORADO:
         import colorado
         colorado.access(add)
+    if areas.SOUTH_DAKOTA:
+        import south_dakota
+        south_dakota.access(add)
     if areas.WASHINGTON:
         import washington
         washington.access(add)
