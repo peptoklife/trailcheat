@@ -432,6 +432,27 @@
     });
     box.appendChild(again);
   }
+  var outsideFix;
+  function nearestArea(point) {
+    return AREAS.reduce(function (best, area) {
+      if (area.beside) return best;
+      return !best || away(area, point) < away(best, point) ? area : best;
+    }, null);
+  }
+  function coverage(point) {
+    var notice = $('coverage');
+    if (!notice || !AREAS) return;
+    var nearest = point && nearestArea(point);
+    notice.hidden = !nearest;
+    if (!nearest) return;
+    var message = outsideFix ? 'No Trailcheat map at your location yet.' : 'No Trailcheat map here yet.';
+    var status = notice.querySelector('span');
+    if (status.textContent !== message) status.textContent = message;
+    var button = $('nearest-area');
+    button.textContent = 'Nearest map · ' + nearest.name;
+    button.onclick = function () { outsideFix = null; goArea(nearest); };
+  }
+  map.on('movestart', function () { outsideFix = null; });
   function fill() {
     if (!AREAS) return;
     var c = map.getCenter(), tag = document.querySelector('.bar .area');
@@ -442,6 +463,7 @@
       item.hidden = !item.dataset.states.split(' ').some(function (code) { return states.indexOf(code) >= 0; });
     });
     var hill = !here && SKI.filter(function (s) { return c.lng >= s.box[0] - 0.05 && c.lng <= s.box[2] + 0.05 && c.lat >= s.box[1] - 0.05 && c.lat <= s.box[3] + 0.05; })[0];      // a little past its edge: an open popup moves the map
+    coverage(outsideFix || (!here && !hill ? c : null));
     if (tag && !here) {                      // no map area here: a ski area with only its 3D map, or nothing yet. Never the name of the place just left
       tag.textContent = tag.parentElement.title = hill ? hill.name : 'Pick a place';
       tag.parentElement.setAttribute('aria-label', 'Go to a place.' + (hill ? ' Current area: ' + hill.name : ''));
@@ -1133,10 +1155,12 @@
     following = false;
     locateState('My location', false);
   });
-  geo.on('outofmaxbounds', function () {
+  geo.on('outofmaxbounds', function (event) {
     setTimeout(stopTracking, 0);   // after the control has finished handling this position
-    if (!opening) showToast('You are outside the area this map covers.');
-    else if (!EMBED) showToast('You are outside the area this map covers. Tap the place name at the top to pick a place.');
+    if (event.coords) {
+      outsideFix = { lat: event.coords.latitude, lng: event.coords.longitude };
+      coverage(outsideFix);
+    } else showToast('No Trailcheat map at your location yet.');
     opening = false;
   });
   geo.on('error', function (err) {
@@ -1559,6 +1583,9 @@
     h.textContent = el ? 'GPS coordinates' : 'Selected location';
     if (el) h.className = 'sr-only';
     if (!el) { el = document.createElement('div'); el.className = 'pop'; }
+    if (AREAS && !AREAS.some(function (a) { return under(a, lngLat); })) {
+      row(el, 'Coverage', 'No Trailcheat map at this spot yet.');
+    }
     var acts = document.createElement('div');
     acts.className = 'acts';
     row(el, 'Hidden', hiddenHere(lngLat, el._source));
