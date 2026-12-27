@@ -121,10 +121,12 @@ S("odfw", "OR", "Oregon Department of Fish and Wildlife: hunting units, travel m
   "Around Granite the hunting unit lines are the agency's own, point for point. Elsewhere in Oregon our copy still leaves out some points. Access and travel areas are simplified slightly.", "conditions")
 S("oregon-boating", "OR", "Oregon State Marine Board: boating access sites", item("63176689a50541b8863b530b29f9ea36"), "Boat ramps and launches in Oregon.",
   "It asks to be cited, with any changes described. Use here does not mean that it endorses this site.", item("63176689a50541b8863b530b29f9ea36"), "Oregon State Marine Board (OSMB)", "December 25 and 26, 2026",
-  ("services.arcgis.com/uUvqNMGPm7axC2dD",), "Only name, place and what is there are kept; joined with other lists of the same place.", "conditions")
+  ("services.arcgis.com/uUvqNMGPm7axC2dD/Boating_Access_Sites_OA",), "Only name, place and what is there are kept; joined with other lists of the same place.", "conditions")
 S("oregon-lots", "OR", "Grant, Baker and Wallowa counties: tax lots", item("72293c1517c444e5930dcb9b77f03641"), "Property lines. The map gets their shape only, no owners and no lot numbers. Not a survey.", NONE, None,
   "Grant, Baker and Wallowa counties, Oregon", "December 24, 2026", ("services3.arcgis.com/e3KSI9Py4B7m3xu6", "services3.arcgis.com/QNL6ESLaMOiSE2DQ", "services8.arcgis.com/IMdJDKFYUN1k5T2P"),
   "Around Granite, lots were moved in blocks to fit the photo.", "not stated")
+S("oregon-forestry", "OR", "Oregon Department of Forestry: State Forests recreation inventory", "https://www.oregon.gov/odf/recreation/pages/motorizedtrails.aspx", "Motor trails in the Tillamook State Forest.",
+  AS_IS + " Closures are not in it: they are on the department's own page.", item("f2ebb90992334ea9b7f83cbde0b6942d"), "ODF State Forests GIS", "December 26, 2026", ("services.arcgis.com/uUvqNMGPm7axC2dD/Recreation_Inventory_Public_View",), THINNED, needs="tools/fetch_riding.py")
 S("washington-dnr", "WA", "Washington Department of Natural Resources: public land, roads, recreation sites", "https://data-wadnr.opendata.arcgis.com/", "Land managers, state forest roads, camps and trailheads in Washington.",
   AS_IS, "https://gis.dnr.wa.gov/site3/rest/services", "Washington State Department of Natural Resources", "December 26, 2026", ("gis.dnr.wa.gov",), THINNED)
 S("washington-trails", "WA", "Washington State Recreation and Conservation Office: trails database", item("a8e9bf1b77644e9bbff6996a27030f5a"), "Trails in Washington.",
@@ -175,6 +177,8 @@ S("nevada-county", "CA", "Nevada County, California: parcels", item("8f06e50a475
 S("mono-county", "CA", "Mono County, California: parcels", item("d2af6617c12e4c769ddb1e1c4c3f3fe2"), "Property lines of about 10 acres or more, shape only. Not a survey.",
   "Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0). Our changed copy of these lines is offered under the same license.", "https://creativecommons.org/licenses/by-sa/4.0/",
   "GIS data derived, modified, reduced, and/or processed from Mono County source data, available at http://gis.mono.ca.gov. Copyright Mono County 2012.", "December 26, 2026", ("gis.mono.ca.gov",), "Small parcels left out, lines simplified slightly.", "conditions")
+S("el-dorado", "CA", "El Dorado County, California: Rubicon Trail", "https://www.eldoradocounty.ca.gov/Land-Use/Parks-Trails/Rubicon-Trail/Information-to-the-Rubicon-Trail", "The line of the Rubicon Trail.", NONE, None,
+  "El Dorado County, California", "December 26, 2026", ("services.arcgis.com/UHg8l1wC48WQyDSO",), THINNED, "not stated", "tools/fetch_riding.py")
 S("arizona-state", "AZ", "Arizona: State Parks and Trails (Trails of Arizona), State Land Department, Navajo County", "https://azstateparks.com/", "Trails, who manages the land (through BLM), and property lines in Navajo County.",
   "Trails: as is, cite the agency. Navajo County parcels: CC BY 4.0.", item("93cfac76378f4e66b6a0616718a41e32"), "Arizona State Parks and Trails; Arizona State Land Department (ALRIS), BLM; Navajo County", "December 26, 2026",
   ("services2.arcgis.com/gdcQ6sUWKP8qwBmV", "services.arcgis.com/cghC2lEIpJ2TRrs5"), THINNED, "conditions", "tools/arizona.py")
