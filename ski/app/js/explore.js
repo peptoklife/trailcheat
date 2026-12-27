@@ -376,6 +376,18 @@
     under(); addEventListener('resize', under);
     paint('rating'); tab('runs');
     if (innerWidth > 900) o.sheet('list', true);
-    return { run: run, cable: function (p, at) { return is3d && cables ? cables.hit(p, at) : null; } };
+    // What the bubble on a tapped run says: the same numbers as the run's page
+    function facts(n) {
+      var r = info && info[n]; if (!r) return null;
+      if (at !== null) { gone(); if (!$('run').hidden) o.sheet(innerWidth > 900 ? 'list' : null, true); }
+      var out = [WORD[r.c] + (r.mixed ? '. Parts of it are easier.' : ''), 'Drops ' + W.high(r.drop) + ' over ' + far(r.ft)], hi = Math.max.apply(null, r.h), d = 'M0 54';
+      if (r.ids.some(function (id) { return byId[id].properties.harder; })) out.push("The resort's own sources disagree. The harder rating is shown.");
+      if (r.c === 'route') out.push('Not groomed. For experienced skiers only.');
+      if (r.off) out.push("Not on the resort's map. Ask ski patrol first.");
+      if (r.ids.length > r.way.length) out.push('Mapped in ' + r.ids.length + ' pieces. The numbers are for the longest way down.');
+      r.h.forEach(function (v, k) { d += 'L' + (k / (r.h.length - 1) * 230).toFixed(1) + ' ' + (50 - v / Math.max(30, hi) * 46).toFixed(1); });
+      return { lines: out, path: d + 'L230 54Z', w: 230, h: 54, park: r.c === 'park', avg: r.avg, deg: r.max, light: function (yes) { if (yes) pick(r.ids); else if (at === null) pick([]); } };
+    }
+    return { run: run, facts: facts, cable: function (p, at) { return is3d && cables ? cables.hit(p, at) : null; } };
   };
 })();

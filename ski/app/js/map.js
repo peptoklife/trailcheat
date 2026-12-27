@@ -241,8 +241,8 @@
     });
 
     var open, extras, explore;
-    // A named run has a page of its own in the list, anything else gets a small bubble.
-    function show1(at, source, f) { if (!(explore && source === 'runs' && explore.run(f.properties.name))) popup(at, source, f); }
+    // Every tap gets a small bubble. A named run has a page of its own too: facts are the numbers on it.
+    function show1(at, source, f) { popup(at, source, f, explore && explore.facts && source === 'runs' && explore.facts(f.properties.name)); }
     function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
     function lines(source, p) {
       if (source === 'lifts') return [p.type, 'Bottom ' + W.high(p.bottom_ft) + ', top ' + W.high(p.top_ft)];
@@ -278,24 +278,29 @@
       for (i = 0; i <= 40; i++) s += 'L' + x(L * i / 40) + ' ' + y(at(L * i / 40));
       return { path: s + 'L' + W + ' ' + H + 'Z', deg: Math.round(Math.atan(max) * 180 / Math.PI), avg: Math.round(Math.atan((c[0][2] - c[c.length - 1][2]) / L) * 180 / Math.PI), w: W, h: H };
     }
-    function popup(at, source, f) {
+    function popup(at, source, f, facts) {
       var p = f.properties;
       if (open) open.remove();
       var d = document.createElement('div'), h = document.createElement('strong');
       h.textContent = p.name || (source === 'runs' ? 'Unnamed run' : 'Unnamed area'); d.appendChild(h);
-      lines(source, p).forEach(function (t) { var e = document.createElement('p'); e.textContent = t; d.appendChild(e); });
-      var pr = source === 'runs' && profile(f);
+      (facts ? facts.lines : lines(source, p)).forEach(function (t) { var e = document.createElement('p'); e.textContent = t; d.appendChild(e); });
+      var pr = facts || (source === 'runs' && profile(f));
       if (pr) {
         var NS = 'http://www.w3.org/2000/svg', g = document.createElementNS(NS, 'svg'), q = document.createElementNS(NS, 'path'), e = document.createElement('p');
         g.setAttribute('viewBox', '0 0 ' + pr.w + ' ' + pr.h); g.setAttribute('class', 'profile ' + p.color); g.setAttribute('aria-hidden', 'true'); g.setAttribute('preserveAspectRatio', 'none');
         q.setAttribute('d', pr.path); g.appendChild(q); d.appendChild(g);
-        e.textContent = 'Average slope ' + pr.avg + '°, steepest part about ' + pr.deg + '°'; d.appendChild(e);
+        e.textContent = 'Average slope ' + pr.avg + '°, steepest part about ' + pr.deg + '°'; e.className = 'slope'; d.insertBefore(e, g);
       }
-      if (source !== 'areas' && extras.canReach(source, f)) {
+      if (source !== 'areas' && !(facts && facts.park) && extras.canReach(source, f)) {
         var b = document.createElement('button'); b.type = 'button'; b.className = 'btn main'; b.textContent = 'Directions here';
         b.addEventListener('click', function () { open.remove(); extras.goTo(source, f); }); d.appendChild(b);
       }
+      if (facts) {
+        var m = document.createElement('button'); m.type = 'button'; m.className = 'btn'; m.textContent = 'More about this run';
+        m.addEventListener('click', function () { explore.run(p.name); }); d.appendChild(m);
+      }
       open = new maplibregl.Popup({ maxWidth: '280px' }).setLngLat(at).setDOMContent(d).addTo(map);
+      if (facts) { var mine = open; facts.light(true); open.on('close', function () { if (open === mine) facts.light(false); }); }
     }
 
     function search() {

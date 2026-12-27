@@ -140,7 +140,7 @@
     { id: 'roads', label: 'Roads', on: true,
       samples: [S('roadMain'), S('roadOpen'), S('roadClosed'), S('roadUnclear'), S('roadOther')] },
     { id: 'mvum', label: 'Motor vehicle routes (MVUM)', on: true,
-      note: 'The national forests, but none for the Wallowa-Whitman and the Malheur (Baker City, La Grande, John Day, Burns), and almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis) and the Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), and almost no roads for the Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches). Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
+      note: 'The national forests, but none for the Wallowa-Whitman and the Malheur (Baker City, La Grande, John Day, Burns), and almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis) and the Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), the Modoc (Alturas, Cedarville, Adin, Tulelake) and the Six Rivers (Gasquet, Orleans, Willow Creek, Mad River) in California, and almost no roads for the Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches). Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
     { id: 'trails', label: 'Trails', on: true, samples: [S('trailWilderness'), S('trailMotor'), S('trailOther')] },
     { id: 'land', label: 'Public land', on: true,
@@ -1258,6 +1258,7 @@
       h.textContent = p.name || (s === 'ski_runs' ? 'Ski run' : 'Ski lift');
       row(el, 'What', s === 'ski_lifts' ? p.type : LEGEND[{ green: 'skiEasy', blue: 'skiMore', expert: 'skiExpert' }[p.color] || 'skiMost'].label);
       row(el, 'Drop', p.drop_ft ? Number(p.drop_ft).toLocaleString('en-US') + ' ft over ' + (p.length_ft / 5280).toFixed(1) + ' miles' : '');
+      row(el, 'Steepness', typeof p.steep === 'number' ? 'average ' + p.avg + '°, steepest 100 ft about ' + p.steep + '°' : '');
       row(el, 'Note', p.resort + ', unofficial. Follow ski patrol, ropes and signs.');
     } else if (s === 'snow_trails') {
       h.textContent = p.name || 'Snowmobile trail';
@@ -1859,7 +1860,7 @@
 
   // The lists of this opening of Search. 0: none asked for yet, 1: the towns are on their way, 2: a short wait for the typing to
   // stop, 3: the rest is on its way, 4: all here (or did not come). eager: the rest is very slow, so show what is here meanwhile.
-  var step = 0, hold = 0, eager = false, farOut = false;
+  var step = 0, restTimer = 0, eager = false, farOut = false;
   function busy() { return waiting > 0 || step > 0 && step < 4; }
   function wantNames(exact) {
     if (!AREAS || find.hidden) return;
@@ -1867,7 +1868,7 @@
       if (landmarks && !waiting && nearest().every(function (a) { return Array.isArray(lists[a.id]); })) { step = 4; return; }
       step = towns || landmarks ? 2 : 1;
       if (step === 1) {
-        hold = setTimeout(theRest, 4000);    // the towns are slow: do not wait for them
+        restTimer = setTimeout(theRest, 4000);    // the towns are slow: do not wait for them
         fresh('layers/towns.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).catch(function () { return null; }).then(function (d) {
           towns = d;
           if (step === 1) step = 2;
@@ -1876,8 +1877,8 @@
       }
     }
     if (step !== 2) return;
-    clearTimeout(hold);
-    hold = setTimeout(theRest, !towns ? 0 : exact ? 3000 : 500);       // a town found by its whole name is mostly all that was wanted
+    clearTimeout(restTimer);
+    restTimer = setTimeout(theRest, !towns ? 0 : exact ? 3000 : 500);       // a town found by its whole name is mostly all that was wanted
   }
   function theRest() {
     if (find.hidden || step > 2) return;
@@ -2030,10 +2031,10 @@
     showFind(false);
     if (spot) spot.remove();
     var mid = new maplibregl.LngLat((s.box[0] + s.box[2]) / 2, (s.box[1] + s.box[3]) / 2);
-    map.fitBounds([[s.box[0], s.box[1]], [s.box[2], s.box[3]]], { padding: 10 });
     var told = false, tell = function () { if (!told && !spot && $('ski-bar').hidden && map.getBounds().contains(mid)) coords(mid); told = true; };
-    map.once('idle', tell);
-    setTimeout(tell, 6000);
+    // Only after the move has ended: before that the card is not up yet, and a popup would push the map off the resort and hide the card
+    map.once('moveend', function () { map.once('idle', tell); setTimeout(tell, 6000); });
+    map.fitBounds([[s.box[0], s.box[1]], [s.box[2], s.box[3]]], { padding: 10 });
   }
   function skiWords(s) { return window.BCM.skiDrawn(s) ? 'Ski runs, lifts and 3D map' : 'Its own 3D map, with runs and lifts'; }
   function skiEntry(s) { entry(s.name + ' ski area', skiWords(s), function () { goSki(s); }); }
@@ -2131,7 +2132,7 @@
     var text = findBox.value.trim();
     if (!text) {
       if (late === true) return;
-      clearTimeout(hold);
+      clearTimeout(restTimer);
       if (step < 3) step = 0;
       drawn = { text: '', rows: [] };
       findList.textContent = '';
@@ -2198,7 +2199,7 @@
     find.hidden = !on;
     $('area-open').setAttribute('aria-expanded', String(on));
     findOpen.setAttribute('aria-expanded', String(on));
-    clearTimeout(hold);
+    clearTimeout(restTimer);
     step = 0;                                 // each opening asks again for what did not come, and for the areas now nearest
     if (!on) return;
     if (!AREAS && ready) loadAreas();

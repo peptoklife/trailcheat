@@ -121,11 +121,12 @@
 
   // Layer files are always kept under their address on this site, also those that come from the storage (js/storage.js), so an
   // area saved before its files moved, or before the storage moved, still opens. X-From says which version the copy is.
-  async function saveLayer(lc, all, f, job) {
+  async function saveLayer(lc, all, f, job, renewing) {
     var m = /^layers\/([^/]+)\/(.+)\.json$/.exec(f), a = m && all.filter(function (o) { return o.id === m[1]; })[0];
     var from = a && a.from ? layerFile(a, m[2]) : '', had = from && await lc.match(ROOT + f);
     if (had && had.headers.get('X-From') === from) return true;
     var r = await get(from || ROOT + f, job, true);
+    if (renewing && !list.length) return false;       // the last saved area was deleted meanwhile: do not bring its files back
     if (r) await put(lc, ROOT + f, r, from);
     return !!r;
   }
@@ -309,7 +310,7 @@
       AREAS = null;
       var lc = await caches.open('bcm-layers');
       var all = await areas();
-      await each(layerFiles(all, list), async function (f) { if (list.length) await saveLayer(lc, all, f, quiet); });
+      await each(layerFiles(all, list), async function (f) { if (list.length) await saveLayer(lc, all, f, quiet, true); });
       if (list.length) { layersAt = Date.now(); await writeList(); }
     } catch (e) { /* the copy already saved still works */ }
   }

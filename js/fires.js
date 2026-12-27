@@ -167,6 +167,8 @@
   retry.textContent = 'Try again';
   now.appendChild(retry);
   chip.id = 'fires-chip';
+  chip.setAttribute('aria-live', 'polite');
+  chip.setAttribute('aria-atomic', 'true');
   chip.hidden = true;
   [retry, chip].forEach(function (b) { b.addEventListener('click', function () { if (!busy) { tries = 0; load(); } }); });
   $('sec-fires').insertBefore(now, $('failed-fires').nextSibling);
@@ -189,8 +191,8 @@
     retry.hidden = !trouble;
     retry.disabled = busy;
     // On the map itself too, as long as something is wrong or not in yet: the panel is closed most of the time.
-    put(chip, !bad ? (data ? '' : 'Getting active fires…') : busy ? 'Active fires: trying again…' : !data ? (trouble === 'signal' ? 'Active fires need signal' : 'Active fires did not load') + '. Tap to try again.'
-      : data.missing && !old() ? 'Active fires: list not whole. Tap to try again.' : !trouble && !old() ? 'Active fires: the source has not changed since ' + clock(data.newest) + '. Tap to ask again.' : 'Active fires: old list, ' + clock(data.t) + '. Tap to renew.');
+    put(chip, !bad ? (data ? '' : 'Getting active fires…') : busy ? 'Active fires: trying again…' : !data ? (trouble === 'signal' ? 'Active fires need signal' : 'Active fires did not load') + '. Fires may be missing. Tap to retry.'
+      : data.missing && !old() ? 'Active fire list incomplete. Fires may be missing. Tap to retry.' : !trouble && !old() ? 'Active fire data unchanged since ' + clock(data.newest) + '. Fires may be missing. Tap to retry.' : 'Active fires: old list, ' + clock(data.t) + '. Fires may be missing. Tap to refresh.');
   }
 
   // ---- Drawing. 'fires-anchor' (js/map.js) keeps the place in the drawing order; the edges go right under it, the badges on top of everything.
