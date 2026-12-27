@@ -145,7 +145,7 @@
     if (parks && !a) lost.push(B.closures); if (woods && !o) lost.push(B.orders);
     lost.forEach(function (l) { l.copy().then(function (c) { if (c) closures(); else tellShut(true); }); });
     if (!lost.length) tellShut(false);
-    var all = (a || []).concat(o || []), key = all.map(function (c) { return idOf(c.line || c.polys[0]); }).join();
+    var all = (a || []).concat(o || [], B.county ? both(B.county) : []), key = all.map(function (c) { return idOf(c.line || c.polys[0]); }).join();
     if (key !== cutFor) { cuts = new WeakMap(); cutFor = key; }
     all.forEach(function (c) { c.box = boxOf(c.line ? [c.line] : c.polys.map(function (q) { return q[0]; })); c.box = [c.box[0] - 0.0005, c.box[1] - 0.0004, c.box[2] + 0.0005, c.box[3] + 0.0004]; });
     var out = [];

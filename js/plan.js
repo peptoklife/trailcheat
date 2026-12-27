@@ -207,7 +207,7 @@
     if (r && !(r.t && Date.now() - r.t > 30 * 60000)) return r;
     var old = r;
     checks = checks.filter(function (c) { return c !== r; }).slice(-3);
-    checks.push(r = { way: way, is: old && old.is, forest: old && old.forest });      // while it is asked again, what is known stays
+    checks.push(r = { way: way, line: line, is: old && old.is, forest: old && old.forest });      // while it is asked again, what is known stays
     var mine = r;
     function told() { show(); tellWhere(); }
     setTimeout(function () {
@@ -223,10 +223,11 @@
     });
     return r;
   }
+  function countyNames(line) { return B.county && line && line.length > 1 ? B.county.along(line, dayOf(cur)) : []; }      // js/county-closures.js: no server to wait for
   function closuresShort(r) {                 // for the bar while following: [words, is it a warning]
     if (!r.is) return ['Checking lists of closures…', false];
-    if (r.slow) return ['Closures on the way: not known, the lists did not answer.', true];
-    var both = [r.is, r.forest], names = [], old = false, lost = false;
+    if (r.slow) return [(countyNames(r.line).length ? 'Closed, by a county: ' + countyNames(r.line).join('; ') + '. Other closures' : 'Closures on the way') + ': not known, the lists did not answer.', true];
+    var both = [r.is, r.forest], names = countyNames(r.line), old = false, lost = false;
     both.forEach(function (x) { names = names.concat(x.names || []); if (x.unknown) lost = true; else if (x.names && !x.fresh) old = true; });
     var end = lost ? ' A list of closures did not load: others are not known.' : old ? ' Today’s list could not be read: newer ones are not known.' : '';
     return names.length ? ['Closed or with a rule of its own, on or touching the way: ' + names.join('; ') + '.' + end, true] : end ? ['Closures on the way: ' + end.trim(), true] : ['', false];
@@ -300,6 +301,8 @@
         t.shut = r.is;
         t.orders = r.forest;
         checking = !t.shut;
+        var passes = countyNames(t.line);
+        if (passes.length) note('On or touching the way, closed by what a county says: ' + passes.join('; ') + '. Tap it on the map for the dates and the county’s page.', true);
         if (checking) note('Checking lists of closures… “Follow” and “Save to file” wait for them, at most 15 seconds.');
         else if (r.slow) note('Closures: not known. The lists did not answer in time. Check for closures yourself before you go.', true);
         else if (t.shut.unknown) note('Idaho’s list of closures did not load. Check for closures yourself before you go.', true);

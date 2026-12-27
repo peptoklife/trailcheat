@@ -413,6 +413,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
     picnic loop would close US 160. A record "O" (`off` in `roads_added`: not on BLM's list where only listed routes may be used) warns and is used last. A state's record alone is never "listed".
   - Test: `private/test-tools/site/closures.js <url>/` (hosts blocked, 503, hanging, answering and then gone, no copy at all), which also runs `closures-safe.js` and `closed-roads.js` (all of the above).
   - "Closures and road conditions are not shown" stands only on pages of states without any list (`CLOSURES` in `tools/build_state_pages.py`).
+- Colorado passes closed for the winter (`tools/county_closures.py` -> `js/county-closures.js`, 27 Dec 2026): typed in by hand from San Miguel County's page, because the MVUM says "all year" there. San Juan County's site refuses
+  scripts: its passes are drawn, but said to be "not confirmed" until a person has read https://sanjuancounty.colorado.gov/road (then `"seen": True`). They stay closed until somebody reads that they are open: `check_first.py` reminds on 15 May 2027.
 - Live data (the owner asked for snow and weather on 25 Dec 2026 and for active fires on 26 Dec 2026; closures since 26 Dec 2026, see above; still no live road feeds). It loads only when used, shows its source and time, and a failure never looks like "no snow" or "no warning".
   - `js/weather.js`: "Weather and snow" in every popup and under Tools. National Weather Service forecast and active warnings (`api.weather.gov`), snow depth at the spot (NOAA NOHRSC `identify`, metres). The spot goes out rounded to 3 decimals.
   - Layer `snowdepth` ("Snow depth today", off; on in the Snow set): NOAA's daily analysis, 1 km squares, colors as in its own legend (inches).

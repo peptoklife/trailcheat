@@ -41,7 +41,7 @@
     ski_runs: [[['color', ['green'], 'skiEasy'], ['color', ['blue'], 'skiMore'], ['color', ['expert'], 'skiExpert']], 'skiMost'],
     tax_lots: [[['private', [true], 'lotPrivate']], 'lotPublic'],
     hunt_units: [[], 'huntUnit'], hunt_areas: [[['kind', ['travel'], 'huntTravel']], 'huntAccess'],
-    closures: [[], 'shutLine'], closed_areas: [[], 'shutArea'],
+    closures: [[], 'shutLine'], closed_areas: [[], 'shutArea'], county_shut: [[['area', [true], 'shutArea']], 'shutLine'],
     forest_orders: [[['kind', ['motor'], 'orderMotor'], ['kind', ['snow'], 'orderSnow']], 'orderShut'],
     fires: [[], 'fireEdge'], fire_points: [[], 'fireSpot'],
     airports: [[], 'airport'], airport_shapes: [[], 'airTerminal'],

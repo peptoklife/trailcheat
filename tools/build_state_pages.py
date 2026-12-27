@@ -239,14 +239,17 @@ def forest_rows(t):
 LISTS = {"AZ": "the national forests in Arizona", "NM": "the national forests in New Mexico", "NV": "the Humboldt-Toiyabe National Forest in Nevada",
             "UT": "the national forests in Utah except the Ashley", "WY": "the Bridger-Teton and Caribou-Targhee national forests in western Wyoming",
             "ID": "the national forests of southern Idaho, and Idaho Parks and Recreation’s list for the state"}
+# What js/county-closures.js holds. Not a list of the Forest Service's, so a sentence of its own.
+PASSES = {"CO": "The map has the winter closures of a few passes in the San Juan Mountains near Silverton and Telluride, and no other list of closures for Colorado."}
 CLOSURES = {k: v for k, v in LISTS.items() if k in {s for r in forest_orders.SHOW for s in forest_orders.STATES[r]}}
 
 
 def closures(states):
     has = [CLOSURES[s] for s in states if s in CLOSURES]
+    also = "".join(" " + PASSES[s] for s in states if s in PASSES)
     if not has:
-        return "<strong>Closures and road conditions are not shown.</strong>"
-    return f"<strong>Most closures, and road conditions, are not shown.</strong> The map has the Forest Service’s list of closure orders for {'; '.join(has)}. These lists do not hold every closure."
+        return "<strong>Most closures, and road conditions, are not shown.</strong>" + also if also else "<strong>Closures and road conditions are not shown.</strong>"
+    return f"<strong>Most closures, and road conditions, are not shown.</strong> The map has the Forest Service’s list of closure orders for {'; '.join(has)}. These lists do not hold every closure." + also
 
 
 def warnings(states, t, whitman=True):
