@@ -119,16 +119,28 @@
     <p class="hint">For Garmin, onX, Gaia, Avenza, Google Earth and others. To save a road or trail, tap it on the map. Files stay on your device: nothing is uploaded.</p>
     <h3>Official alerts and resources</h3>
     <ul class="tool-links">
-      <li><a href="https://inciweb.wildfire.gov/" target="_blank" rel="noopener">Wildfires burning now (InciWeb)</a></li>
-      <li><a href="https://www.fs.usda.gov/r06/wallowa-whitman/alerts" target="_blank" rel="noopener">Wallowa-Whitman forest alerts and closures</a></li>
-      <li><a href="https://www.fs.usda.gov/r06/umatilla/alerts" target="_blank" rel="noopener">Umatilla forest alerts and closures</a></li>
-      <li><a href="https://www.fs.usda.gov/r04/boise/alerts" target="_blank" rel="noopener">Boise forest alerts and closures</a></li>
-      <li><a href="https://www.tripcheck.com/" target="_blank" rel="noopener">Oregon highway conditions (TripCheck)</a></li>
-      <li><a href="https://511.idaho.gov/" target="_blank" rel="noopener">Idaho highway conditions (511)</a></li>
+      <li data-states="CA" hidden><a href="https://quickmap.dot.ca.gov/" target="_blank" rel="noopener noreferrer">California roads (QuickMap)</a></li>
+      <li data-states="CO" hidden><a href="https://www.cotrip.org/" target="_blank" rel="noopener noreferrer">Colorado roads (COtrip)</a></li>
+      <li data-states="ID" hidden><a href="https://511.idaho.gov/" target="_blank" rel="noopener noreferrer">Idaho roads (511)</a></li>
+      <li data-states="MT" hidden><a href="https://www.511mt.net/" target="_blank" rel="noopener noreferrer">Montana roads (511)</a></li>
+      <li data-states="NV" hidden><a href="https://www.nvroads.com/" target="_blank" rel="noopener noreferrer">Nevada roads (511)</a></li>
+      <li data-states="OR" hidden><a href="https://www.tripcheck.com/" target="_blank" rel="noopener noreferrer">Oregon roads (TripCheck)</a></li>
+      <li data-states="UT" hidden><a href="https://www.udottraffic.utah.gov/" target="_blank" rel="noopener noreferrer">Utah roads (UDOT Traffic)</a></li>
+      <li data-states="WA" hidden><a href="https://wsdot.com/Travel/Real-time/Map/" target="_blank" rel="noopener noreferrer">Washington roads (WSDOT)</a></li>
+      <li data-states="WY" hidden><a href="https://www.wyoroad.info/" target="_blank" rel="noopener noreferrer">Wyoming roads (511)</a></li>
+      <li><a href="https://inciweb.wildfire.gov/" target="_blank" rel="noopener noreferrer">Wildfires and incidents (InciWeb)</a></li>
+      <li><a href="https://www.weather.gov/" target="_blank" rel="noopener noreferrer">Weather alerts (National Weather Service)</a></li>
+      <li data-states="OR ID" hidden><a href="https://www.fs.usda.gov/r06/wallowa-whitman/alerts" target="_blank" rel="noopener noreferrer">Wallowa-Whitman forest alerts and closures</a></li>
+      <li data-states="OR WA" hidden><a href="https://www.fs.usda.gov/r06/umatilla/alerts" target="_blank" rel="noopener noreferrer">Umatilla forest alerts and closures</a></li>
+      <li data-states="ID" hidden><a href="https://www.fs.usda.gov/r04/boise/alerts" target="_blank" rel="noopener noreferrer">Boise forest alerts and closures</a></li>
     </ul>
   </div>
 </section>
 
+<div id="phone-actions">
+  <button type="button" id="phone-record"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#aa4119" stroke-width="1.8"/><circle cx="12" cy="12" r="5" fill="#aa4119"/></svg>Record</button>
+  <button type="button" id="phone-pin" data-icon="pin">Drop pin</button>
+</div>
 <div id="top-bars" class="top-bars">
   <span id="quick-filter" hidden></span>
   <p id="cell-source" hidden>What carriers report · 4G data</p>
@@ -376,7 +388,7 @@
   <div class="panel-body">
     <details class="map-help">
       <summary data-icon="info">How to read the map</summary>
-      <p class="hint">Switch layers on or off. The samples show how each feature appears. Tap, right-click or hold a spot for details, GPS coordinates and offline maps. With the map focused, press Enter to inspect its center.</p>
+      <p class="hint">Tap a layer name for its legend and filters. Opening this guide expands all legends. Use the switches to change the map. Tap, right-click or hold a spot for details, GPS coordinates and offline maps. With the map focused, press Enter to inspect its center.</p>
     </details>
     <button type="button" id="panel-ride" class="panel-ride" data-icon="jeep">What are you driving?</button>
     <div id="layer-list"></div>

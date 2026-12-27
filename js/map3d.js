@@ -92,6 +92,8 @@
     on = yes;
     ui.b3d.setAttribute('aria-pressed', String(yes));
     ui.b3d.setAttribute('aria-label', yes ? 'Back to the flat map' : 'Show the hills in 3D');
+    ui.b3d.textContent = yes ? 'Exit\n3D' : '3D';
+    ui.b3d.style.cssText = yes ? 'font-size:13px;line-height:1.15;white-space:pre-line' : '';
     ui.b3d.title = ui.b3d.getAttribute('aria-label');
     note.hidden = !yes;
     document.documentElement.classList.toggle('in-3d', yes);   // hides the scale bar: near and far differ in a tilted view
