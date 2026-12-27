@@ -29,6 +29,35 @@ def dates(text):
     return ",".join("%02d/%02d-%02d/%02d" % (a, b, c, min(d, last[c - 1])) for a, b, c, d in found)
 
 
+def classes(p):
+    """The dates each kind of vehicle may use a route, from the service's own fields. What the classes mean is in the Forest Service's description
+    of the data (data.fs.usda.gov/geodata/edw/edw_resources/meta/S_USA.Road_MVUM.xml and S_USA.Trail_MVUM.xml, read 27 Dec 2026):
+    car       passenger vehicles: "sedans, and other typical low clearance vehicles"
+    jeep      high clearance vehicles: "sport utility vehicles (SUV), light trucks ... designed for operation on rough terrain". Only written where
+              it is not the same as car. This is the class of a jeep. ("Truck" is over 10,000 pounds, a log truck: it says nothing about a jeep.)
+    wide      four wheel drive vehicles over 50 inches wide, only written where the record has no dates for car and jeep, or none for ATVs. For trails the class is an
+              "off-highway vehicle": a side-by-side is in it too, and the record never says how wide is too wide. So it is no proof for either.
+    undated   the classes the record does name as open, but with no dates, or dates we cannot read: unknown, not "not allowed".
+              "high" in it: passenger cars have dates, and the high clearance class has none. So a jeep is not listed, though a sedan is."""
+    def field(k):
+        return dates(p.get(k + "_datesopen"))
+
+    def named(k, flag=None):
+        return (p.get(flag or k) or "").strip().lower() == "open" or bool(re.search(r"\d|open", p.get(k + "_datesopen") or "", re.I))
+
+    out = {"car": field("passengervehicle"), "motorcycle": field("motorcycle"), "atv": field("atv")}
+    high, wide = field("highclearancevehicle"), field("fourwd_gt50")
+    if high and high != out["car"]:
+        out["jeep"] = high
+    if wide and not (out["atv"] and (high or out["car"])) and "62 inches" not in (rule(p) or ""):      # the Black Hills' limit keeps a jeep out
+        out["wide"] = wide
+    undated = [k for k, blank in (("high", out["car"] and not high), ("car", not high and not out["car"] and (named("passengervehicle") or named("highclearancevehicle"))),
+                                  ("atv", not out["atv"] and named("atv")), ("motorcycle", not out["motorcycle"] and named("motorcycle"))) if blank]
+    if undated:
+        out["undated"] = " ".join(undated)
+    return out
+
+
 def rule(p):
     """The Black Hills National Forest's own page of questions (https://www.fs.usda.gov/r02/blackhills/maps-guides/faqs-mvum, read 26 Dec 2026, no date
     on the page), under "What do you mean by vehicle class?": "Special Designation (Trails open to vehicles 62 inches or less in width (UTV, ATV,
@@ -78,9 +107,7 @@ def main():
             seen.add(key)
             out.append({"type": "Feature", "geometry": g, "properties": {
                 "id": p.get("id"), "name": p.get("name"), "symbol": str(p.get("symbol") or ""),
-                "rule": rule(p), "car": dates(p.get("passengervehicle_datesopen")),
-                "motorcycle": dates(p.get("motorcycle_datesopen")), "atv": dates(p.get("atv_datesopen")),
-                **permit(p, layer, g)}})
+                "rule": rule(p), **classes(p), **permit(p, layer, g)}})
             if areas.ARKANSAS and layer == 2:
                 import arkansas
                 out[-1]["properties"] = arkansas.wolf_pen(out[-1]["properties"])

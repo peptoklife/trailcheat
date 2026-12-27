@@ -234,7 +234,7 @@
         drop.hidden = !a[0];
         act.hidden = !pack || !!(a[0] && !old);
         act.textContent = old ? 'Update the saved map (' + mb(pack.bytes) + ')' : pack ? 'Save this map (' + mb(pack.bytes) + ')' : '';
-        state.textContent = a[0] ? (old ? 'Saved on this phone. A newer map is ready.' : 'Saved. The photo, topo map, runs, lifts and directions all work with no signal.') : pack ? 'Save it at home or in the lodge, then use it on the hill with no signal.' : 'You need a signal to save this map.';
+        state.textContent = a[0] ? (old ? 'Saved on this phone. A newer map is ready.' : 'Saved. The photo, topo map, runs' + (getComputedStyle($('go-dir')).display === 'none' ? ' and lifts' : ', lifts and directions') + ' all work with no signal.') : pack ? 'Save it at home or in the lodge, then use it on the hill with no signal.' : 'You need a signal to save this map.';
         $('ios').hidden = !(ios && !home);
       });
     }

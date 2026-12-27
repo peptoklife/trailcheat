@@ -7,6 +7,8 @@ wilderness), "not" (names that start the same and are not meant), "box" (west, s
 "more" (other official pages), "read" (the day a person or tool read it there), "aka" ([name for Search, lng, lat]), "long" (long trails that Search knows by one point
 only: said there too), "road" (also said to
 trips by car), "land" (also said on a tap on land of these names or, where it has none, of this kind), "parts" (several boxes for a long place; "box" is the one around them).
+"from": whose words these are, where it was not simply an official page read by us (said instead of "Read on the official page"); "alert": one sentence
+for hours or closed ground without an outline, and "marks" ([lng, lat, words] at a staging area): js/place-alerts.js puts them on the map and on the riding card.
 "ride": a riding place. It is said on motor trails, motor routes and roads and to trips with a motor; with "foot" also on hiking trails and to
 walkers and cyclists, with "bike" also to trips by bicycle.
 "states": what a state asks of an off-highway vehicle, one sentence each ("say", "by", "link", "more", "read"). A state that is not there gets
@@ -54,6 +56,8 @@ def main():
     hikes = data["hikes"]
     with open(os.path.join(ROOT, "layers", "areas.json")) as f:
         areas = json.load(f)
+    with open(os.path.join(ROOT, "data", "riding_places.json")) as f:
+        riding = json.load(f)
     areas = {a["id"]: a for a in (areas["areas"] if isinstance(areas, dict) else areas)}
     with open(os.path.join(ROOT, "js", "permits.js")) as f:
         hosts = set(re.findall(r"'([a-z0-9.-]+\.[a-z]+)'", f.read().split("HOSTS = [")[1].split("]")[0]))
@@ -101,6 +105,8 @@ def main():
         if (datetime.date.today() - read).days > 120:
             old.append(h["id"])
         for name, x, y in h.get("aka", []):
+            if h.get("ride") and [name, x, y] not in riding.get(h["area"], []):
+                wrong(f"{name} is not in data/riding_places.json: Search would not find it")
             if not any(b[0] <= x <= b[2] and b[1] <= y <= b[3] for b in parts):
                 wrong(f"{name} is outside the box")
         if h["area"] not in areas:
