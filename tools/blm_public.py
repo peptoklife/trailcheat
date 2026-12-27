@@ -20,6 +20,7 @@ ALLOWED = {"MTC_ONLY": SINGLE, "TECH_MTC_ONLY": SINGLE, "MTC_SHARED": SINGLE, "M
            "MTC_ATV_SHARED": "ATV trail", "MTC_ATV_UTV_ONLY": "UTV trail", "MTC_ATV_UTV_SHARED": "UTV trail"}
 SEEN = {"ATV": "ATV trail", "UTV": "UTV trail", "MOTORIZED SINGLE-TRACK": SINGLE, "MOTORIZED SINGLE TRACK": SINGLE}
 NOT_SAID = "Limited to some vehicles, but BLM has not said which"
+NO_DECISION = "People ride here, but BLM has no decision on record yet. Check with the field office"      # js/ride.js knows these words
 NOT_PUBLIC = re.compile(r"authorized use only|\buser(admin|ranch|mine|other)|aircraft|transhorse|transhike|e-?bike|"
                         r"non-motorized bike", re.I)
 NARROW = re.compile(r"single ?track|sgl trk|motorcycle route|2 wheeled", re.I)
