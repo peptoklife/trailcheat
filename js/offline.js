@@ -430,6 +430,8 @@
     $('tools-close').click();
     if (!CAN) { B.toast('This browser cannot save the map. A private window cannot either. The Downloads page has maps that work offline.', true); return; }
     if (job) { show('saving'); return; }
+    // swisstopo's terms: data for offline use comes from its downloads, not from its picture service
+    if (B.region().id !== 'US') { if (list.length) show('list'); B.toast('Saving for offline does not work in ' + B.region().name + ' yet.', true); return; }
     await pick();
   }
   async function readRoom() { try { room = await navigator.storage.estimate(); } catch (e) { room = null; } }
@@ -615,7 +617,7 @@
       map.addLayer({ id: 'offline-pick', type: 'line', source: 'offline-box', filter: ['has', 'pick'], paint: { 'line-color': '#111827', 'line-width': 3 } });
     } catch (e) { map.once('style.load', drawBoxes); }
   }
-  function goTo(rec) { map.fitBounds([[rec.box[0], rec.box[1]], [rec.box[2], rec.box[3]]], { padding: 24, duration: 0 }); }
+  function goTo(rec) { B.toRegion({ lng: (rec.box[0] + rec.box[2]) / 2, lat: (rec.box[1] + rec.box[3]) / 2 }); map.fitBounds([[rec.box[0], rec.box[1]], [rec.box[2], rec.box[3]]], { padding: 24, duration: 0 }); }
 
   // ---- With no signal: say so, and say where the saved map is
   var online = true, wasOff = false, poll = null;

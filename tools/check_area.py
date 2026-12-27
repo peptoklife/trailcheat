@@ -39,9 +39,9 @@ KEYS = {
     "mvum_trails": "atv car id motorcycle name rule season seasonal symbol park",
     "plss": "label town",
     "plss_towns": "label",
-    "roads_added": "about also by differs id kind name nameby note off open park part src url",
-    "sites": "boat fee icon motor name note on reserve season status toilets url water park",
-    "ski_lifts": "name resort type",
+    "roads_added": "about also by differs hike id kind name nameby note off open park part src url",
+    "sites": "boat fee icon motor name note on park reserve season src status toilets url water what",
+    "ski_lifts": "name resort src type",
     "ski_runs": "color drop_ft length_ft name resort",
     "snow_trails": "id name",
     "springs": "name",
@@ -121,6 +121,9 @@ LAND = {
     "Bureau of Reclamation land", "National Park Service land", "National wildlife refuge",
     "Army Corps of Engineers land", "US Fish and Wildlife Service land", "Other federal land",
     "Department of Energy land",
+    # Switzerland (tools/switzerland.py); "No data" is the ground past the border
+    "Federal wildlife reserve", "Federal wildlife reserve, partly protected", "No data", *(
+        k + e for k in ("Swiss national park", "Regional nature park", "Nature discovery park", "National park") for e in ("", ", planned")),
 }
 # Review prompts only. Presence is not evidence of complete reservation coverage.
 RESERVATIONS = set("santarosa mountaincity jarbidge paradise elko grasmere potlatch stmaries "
@@ -136,6 +139,7 @@ MONTHS = "january february march april may june july august september october no
 DAYS = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
 VEHICLES = ("car", "motorcycle", "atv")
 USES = ("Motorcycle single track", "ATV trail", "UTV trail")
+SWISS = ("Hiking trail", "Mountain hiking trail", "Alpine hiking trail", "Via ferrata", "Path")
 SYMBOLS = {str(i) for i in range(1, 13)} | {"16", "17", "11/62", "12/62"}
 # fetch_places can return MultiPoints for these USGS classes. build_layers
 # uses the first vertex, even if a different vertex was inside the query.
@@ -194,7 +198,7 @@ def check_mvum(report, symbol, values):
 
 
 def check_blm(report, use, note):
-    if use is not None and use not in USES:
+    if use is not None and use not in USES + SWISS:
         report.look("unreadable motor trail use")
     if note != "" and not readable(note):
         report.look("unreadable BLM limit")
@@ -492,9 +496,11 @@ def tables(r, d):
     for r.row, row in enumerate(d["tags"], 1):
         if (not isinstance(row, list) or len(row) != 2 or not isinstance(row[0], str)
                 or not isinstance(row[1], dict) or any(
-                    type(v) is not (int if k == "inches" else str) for k, v in row[1].items())):
+                    type(v) is not (int if k in ("inches", "sac") else str) for k, v in row[1].items())):
             r.fail("invalid tags row")
     for r.row, rec in enumerate(d["recs"], 1):
+        if isinstance(rec, list) and rec[:1] == ["S"] and len(rec) == 3 and rec[1] in range(5) and rec[2] in range(4):
+            continue                    # Switzerland: class of the trail, limit on vehicles
         if (not isinstance(rec, list) or not rec or not all(isinstance(v, str) for v in rec)
                 or len(rec) not in {"R": (6, 7), "T": (6, 7), "B": (4,), "X": (2,)}.get(rec[0], ())):
             r.fail("invalid agency record")
@@ -660,6 +666,11 @@ def country(area, definition, r):
 def coverage(area, definition, r, neighbours):
     group = country(area, definition, r)
     required = REQUIRED.copy()
+    if "CH" in definition.get("states", ()):      # its own few layers, no US square to compare with
+        for r.layer in sorted((required | {"ski_lifts"}) - r.files):
+            r.fail("required file missing")
+        r.layer = ""
+        return
     if area == "granite":
         required.add("buildings")
     ski = {"ski_lifts", "ski_runs"}

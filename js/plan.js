@@ -9,9 +9,13 @@
   var map = B.map, MI = 1609.344, MOST = 25, TRIPS = 30;
   function $(id) { return document.getElementById(id); }
   var bar = $('plan-bar'), out = $('plan-out'), sub = $('plan-sub'), list = $('plan-list'), notes = $('plan-notes'), title = $('plan-name');
+  // Where a trip is: one country, each with its own machines and its own words. The American vehicle classes and records mean nothing abroad.
+  var ONLY = { CH: ['car', 'bicycle', 'foot'] };
   var KINDS = { car: ['Jeep, truck or car', 'jeep'], atv: ['ATV, 50 in or less', 'atv'], utv: ['UTV, over 50 in', 'utv'], motorcycle: ['Dirt bike', 'moto'], bicycle: ['Bicycle', 'bike'], foot: ['On foot', 'hiker'] };
   var WORDS = 'Planned from OpenStreetMap records, not checked on the ground. Gates, snow, washouts, seasons and closures are not known. ' +
     'Signs and the Forest Service motor vehicle use map decide. Carry the offline map.';
+  var WORDS_CH = 'Planned from OpenStreetMap records, with the trail classes of swisstopo, not checked on the ground. Weather, snow, detours and closures are not known, nor whether huts and lifts are open. ' +
+    'The signs decide: look up closures and the avalanche bulletin before you go, and carry a map.';
   var WIDER = {};      // as in tools/build_routes.py
   var trips = [], cur = null, view = 'main', adding = false, legs = null, state = '', quiet = false, pins = [], gone = null, again = false;
 
@@ -41,12 +45,17 @@
   function spot(p) { return p.lat.toFixed(4) + ', ' + p.lng.toFixed(4); }
 
   // ---- Kept on this device
+  function landOf(q) { var r = q && B.regionAt(q); return r ? r.id : ''; }
+  function land() { return cur && cur.pts.length ? landOf(cur.pts[0]) : B.region().id; }
+  function fits(kind, where) { return !ONLY[where] || ONLY[where].indexOf(kind) >= 0; }
+  function words() { return land() === 'CH' ? WORDS_CH : WORDS; }
+  function called2(kind) { return land() === 'CH' && kind === 'car' ? 'Car' : KINDS[kind][0]; }
   function read(p) {                     // from storage or a link: only what is sound
     if (!p || !Array.isArray(p.pts)) return null;
-    var pts = p.pts.filter(function (q) { return q && isFinite(q.lat) && isFinite(q.lng) && B.inArea(q); }).slice(0, MOST).map(function (q) {
+    var pts = p.pts.filter(function (q) { return q && isFinite(q.lat) && isFinite(q.lng) && landOf(q); }).filter(function (q, i, all) { return landOf(q) === landOf(all[0]); }).slice(0, MOST).map(function (q) {
       return { lat: +(+q.lat).toFixed(5), lng: +(+q.lng).toFixed(5), name: clean(q.name, 60), straight: !!q.straight };
     });
-    return { id: clean(p.id, 20) || Date.now().toString(36), name: clean(p.name, 60), kind: KINDS[p.kind] ? p.kind : 'car', day: /^\d{4}-\d\d-\d\d$/.test(p.day) ? p.day : '', pts: pts };
+    return { id: clean(p.id, 20) || Date.now().toString(36), name: clean(p.name, 60), kind: !KINDS[p.kind] ? 'car' : fits(p.kind, landOf(pts[0])) ? p.kind : 'foot', day: /^\d{4}-\d\d-\d\d$/.test(p.day) ? p.day : '', pts: pts };
   }
   function keep() {
     if (!cur) return;
@@ -65,6 +74,7 @@
   } catch (e) { trips = []; }
   function fresh() {
     var ride = B.ride && B.ride();
+    if (B.region().id === 'CH') return { id: Date.now().toString(36), name: '', kind: cur && land() === 'CH' ? cur.kind : 'foot', day: '', pts: [] };
     return { id: Date.now().toString(36), name: '', kind: B.mode || (ride && KINDS[ride.kind] ? ride.kind : cur ? cur.kind : 'car'), day: ride && ride.day > today() ? ride.day : '', pts: [] };
   }
 
@@ -173,6 +183,7 @@
     again = state === 'busy';           // once more when the way is found: the card and the route take more room then
     var x0 = 180, y0 = 90, x1 = -180, y1 = -90, t = whole();
     (t ? t.line : []).concat(cur.pts.map(xy)).forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); });
+    B.toRegion(cur.pts[0]);
     var room = map.getContainer(), low = bar.hidden ? 90 : Math.min(room.clientHeight * 0.68, bar.offsetHeight + 34), wide = room.clientWidth > 1100 && !bar.hidden, dock = !bar.hidden && room.clientWidth >= 700 && bar.getBoundingClientRect().left > room.clientWidth * 0.4;     // tablets: the card is at the right
     map.fitBounds([[x0, y0], [x1, y1]], { padding: dock ? { top: 60, left: 50, right: bar.offsetWidth + 90, bottom: 150 } : wide ? { top: 60, left: bar.offsetWidth + 50, right: 80, bottom: 80 } : { top: 46, left: 40, right: 66, bottom: low }, maxZoom: 15 });
   }
@@ -192,7 +203,7 @@
     } else {
       var who = l.end === 0 ? letter(i) : letter(i + 1);
       el('p', l.why === 'far' ? 'No connected route. ' + who + ' is over a mile from any road or trail in the records that ' + (cur.kind === 'foot' ? 'you can walk.' : 'your vehicle could use.')
-        : l.why === 'shut' ? 'No connected route for you. There are roads, but the records mark part of the way private or closed to your vehicle, or do not list it.'
+        : l.why === 'shut' ? 'No connected route for you. There are roads, but the records mark part of the way private, closed to your vehicle or closed on this date, or do not list it.'
         : l.why === 'none' ? 'No road records here.' : 'No connected route. No road or trail in the records joins these two points.', 'plan-warn', li);
       text.remove();
       button('Use a straight line, ' + miles(direct), 'straight', function () { b.straight = true; changed(); }, li);
@@ -248,11 +259,19 @@
       if (gone) note(gone, true);
       var s = t.sums, mine = cur.kind === 'foot' ? 'you' : 'your vehicle';
       if (s.norec > 30) note(miles(s.norec) + ': no record says whether ' + mine + ' may use it.', true);
-      if (s.near > 30) note(miles(s.near) + ': beside or partly on a route listed as closed to your vehicle. Check it before you go.', true);
+      if (land() === 'CH' && s.near > 0) note(miles(s.near) + ': beside or partly on a way recorded as closed. Check it before you go.', true);
+      else if (s.near > 30) note(miles(s.near) + ': beside or partly on a route listed as closed to your vehicle. Check it before you go.', true);
       if (s.highway > 30) note(miles(s.highway) + ' on highways, streets or main roads. An off-highway vehicle may not be allowed there: check state and county rules.', true);
       if (s.ground > 30) note(miles(s.ground) + ' cross ground not recorded as public. It may be private: ask first.', true);
-      if (s.tribal > 30) note(miles(s.tribal) + ' cross tribal land: ask the tribe first.', true);
+      if (land() === 'CH') {
+        if (s.tribal > 0) note(miles(s.tribal) + ' have a limit on traffic on record, by hours, weight, width or kind of vehicle: read the signs.', true);
+        if (s.listed > 0) note(miles(s.listed) + ' are only for people who live there or visit someone or something on that road (“Zubringerdienst”). Do not use them to drive through.', true);
+      } else if (s.tribal > 30) note(miles(s.tribal) + ' cross tribal land: ask the tribe first.', true);
       if (s.military > 30) note(miles(s.military) + ' cross military or other restricted federal land. It can be closed to you, also without notice.', true);
+      if (s.alpine > 0) note(miles(s.alpine) + ' of alpine hiking trail (white-blue-white marks) or as hard: snow, glaciers, scree and climbing are possible. Only for experienced mountaineers with the right gear.', true);
+      if (s.mountain > 30) note(miles(s.mountain) + ' of mountain hiking trail (white-red-white marks) or as hard: steep, narrow and exposed in places. For sure-footed hikers with good boots.', true);
+      if (s.unsigned > 30) note(miles(s.unsigned) + ' of path without signs or a difficulty on record.', true);
+      if (s.reserve > 30) note(miles(s.reserve) + ' cross a federal wildlife reserve or the National Park: stay on the marked ways and read the signs about dogs and seasons.', true);
       if (s.season > 0) note('Part of it has limits by season or hour' + (t.seasons.length ? ': ' + t.seasons.join('; ') : '') + '.', true);
       if (s.permit > 0) note('Part of it needs a permit.', true);
       if (s.fourwd > 0) note(miles(s.fourwd) + ' are recorded as four-wheel drive only.', true);
@@ -261,7 +280,7 @@
       if (s.width > 30) note(miles(s.width) + ' of trail with no recorded width: a wide machine may not fit.', true);
       if (t.gates) note(t.gates + (t.gates === 1 ? ' gate or barrier is' : ' gates or barriers are') + ' mapped on the way. Others may not be.', true);
       if (t.fords) note(t.fords + (t.fords === 1 ? ' creek crossing without a bridge is' : ' creek crossings without a bridge are') + ' mapped.', true);
-      if (s.listed > 30) note(miles(s.listed) + ' follow a route in Forest Service or BLM records that lists your vehicle for that day. Orders and signs can differ.');
+      if (s.listed > 30 && land() !== 'CH') note(miles(s.listed) + ' follow a route in Forest Service or BLM records that lists your vehicle for that day. Orders and signs can differ.');
     }
     notes.hidden = !notes.childNodes.length;
     $('plan-key').hidden = !any;
@@ -271,9 +290,13 @@
       Array.prototype.forEach.call($('plan-key').children, function (li) { li.hidden = !has[li.dataset.kind]; });
     }
     $('plan-words').hidden = n < 2;
+    $('plan-words').textContent = words() + ' This is a plan to follow on the map, not turn-by-turn or voice navigation.';
+    var hard = bar.querySelector('#plan-key [data-kind=bare]');
+    hard.lastChild.textContent = land() === 'CH' ? 'Alpine trail, or no clear record: read the notes first' : 'No clear record for your vehicle: check first';
     var k = $('plan-vehicle');
     k.dataset.icon = KINDS[cur.kind][1];
-    k.firstChild.textContent = KINDS[cur.kind][0];
+    k.firstChild.textContent = called2(cur.kind);
+    bar.dataset.land = land();                             // css/site.css leaves out the machines of another country
     var d = dayOf(cur).split('-');
     k.lastChild.textContent = d[1] ? new Date(+d[0], +d[1] - 1, +d[2]).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
     $('plan-add-marks').hidden = !B.marks().length;
@@ -301,16 +324,21 @@
     if (!cur) cur = fresh();
     if (cur.pts.length >= MOST) { B.toast(MOST + ' points is the most for one trip.', true); return false; }
     if (!B.inArea(p)) { B.toast('That place is outside this map.', true); return false; }
+    if (cur.pts.length && landOf(p) !== land()) { B.toast('A trip stays in one country. Plan a new trip for the other one.', true); return false; }
+    if (!fits(cur.kind, landOf(p))) cur.kind = 'foot';      // the first point is in a country without records for that machine
     cur.pts.push({ lat: +p.lat.toFixed(5), lng: +p.lng.toFixed(5), name: clean(name, 60), straight: false });
     changed();
     return true;
   }
+  var KIND_WORDS = $('plan-kind-words').textContent;
   function go(v) {
     if (adding && v !== 'main') tapping(false);
     view = v;
     if (v === 'trips') listTrips();
     if (v === 'marks') listMarks();
     if (v === 'kind') {
+      bar.querySelector('[data-plan=car] span').textContent = land() === 'CH' ? 'Car' : 'Jeep or truck';
+      $('plan-kind-words').textContent = land() === 'CH' ? 'Ways marked private or closed are left out, where the records say so. Cars keep to roads: forest roads are closed to motor vehicles by federal law, so tracks are left out too, unless a record says that cars may use them. Climbing routes are left out for everybody.' : KIND_WORDS;
       Array.prototype.forEach.call(bar.querySelectorAll('[data-plan]'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.plan === cur.kind)); });
       $('plan-day').value = dayOf(cur); $('plan-day').min = today();
     }
@@ -323,6 +351,7 @@
     B.only('plan');
     if (!cur) cur = fresh();
     else if (B.mode && !cur.pts.length) cur.kind = B.mode;      // nothing planned yet: a trip with points keeps its own
+    if (!cur.pts.length && !fits(cur.kind, land())) cur.kind = 'foot';
     bar.hidden = false; quiet = false; adding = false;
     go('main');
     if (!legs && cur.pts.length > 1) find(); else draw();
@@ -388,9 +417,9 @@
     box.textContent = '';
     trips.forEach(function (t) {
       var row = el('div', '', 'plan-trip', box);
-      var b = button(t.name || (t.pts[0].name || 'Trip') + (t.pts.length > 1 ? ' to ' + (t.pts[t.pts.length - 1].name || spot(t.pts[t.pts.length - 1])) : ''), 'trip', function () { cur = t; legs = null; keep(); go('main'); find(); look(); }, row);
+      var b = button(t.name || (t.pts[0].name || 'Trip') + (t.pts.length > 1 ? ' to ' + (t.pts[t.pts.length - 1].name || spot(t.pts[t.pts.length - 1])) : ''), 'trip', function () { cur = t; legs = null; if (t.pts.length) B.unitsFor(t.pts[0]); keep(); go('main'); find(); look(); }, row);
       if (cur && t.id === cur.id) b.setAttribute('aria-current', 'true');
-      el('small', t.pts.length + (t.pts.length === 1 ? ' point' : ' points') + ', ' + KINDS[t.kind][0].replace(/,.*/, ''), '', b);
+      el('small', t.pts.length + (t.pts.length === 1 ? ' point' : ' points') + ', ' + (landOf(t.pts[0]) === 'CH' && t.kind === 'car' ? 'Car' : KINDS[t.kind][0].replace(/,.*/, '')), '', b);
       var x = button('', 'remove', function () {
         if (sure !== t) { sure = t; x.classList.add('plan-sure'); x.setAttribute('aria-label', 'Tap again to delete this trip'); B.toast('Tap the bin again to delete “' + b.firstChild.textContent + '”.'); return; }
         trips.splice(trips.indexOf(t), 1);
@@ -440,8 +469,8 @@
   $('plan-climb').addEventListener('click', function () { var t = whole(); B.climb(t.roads.length ? t.roads : t.lines, called()); });
   $('plan-gpx').addEventListener('click', function () {
     var t = whole(), d = dayOf(cur), said = Array.prototype.map.call(notes.children, function (n) { return n.textContent; }).join(' ');
-    var about = 'Planned for: ' + KINDS[cur.kind][0] + (d ? ', ' + d : '') + '. ' + said + (said ? ' ' : '') + WORDS + ' This is not the legal authority. ' +
-      'Roads © OpenStreetMap contributors, Open Database License (ODbL) 1.0, opendatacommons.org/licenses/odbl/1-0/, with Forest Service and BLM records where they match.';
+    var about = 'Planned for: ' + called2(cur.kind) + (d ? ', ' + d : '') + '. ' + said + (said ? ' ' : '') + words() + ' This is not the legal authority. ' +
+      'Roads © OpenStreetMap contributors, Open Database License (ODbL) 1.0, opendatacommons.org/licenses/odbl/1-0/, with ' + (land() === 'CH' ? 'trail classes © swisstopo' : 'Forest Service and BLM records') + ' where they match.';
     B.saveAs({ file: cur.name || 'trip', name: called(), desc: about, osm: true, words: 'Your points and the route, with its warnings. ' + (t.open ? 'A leg without a route is not in it.' : ''),
       points: cur.pts.map(function (p, i) { return { at: xy(p), name: letter(i) + (p.name ? ' ' + p.name : '') }; }),
       tracks: (t.roads.length ? [{ name: called(), desc: about, segs: t.roads }] : []).concat(t.lines.length ? [{ name: 'Straight lines, not a road or trail', segs: t.lines }] : []) });
@@ -452,7 +481,7 @@
     }).join('~');
   }
   $('plan-send').addEventListener('click', function () {
-    var at = link(), full = called() + ', planned on Trailcheat. Not checked on the ground: signs and the motor vehicle use map decide.\n' + at;
+    var at = link(), full = called() + ', planned on Trailcheat. Not checked on the ground: ' + (land() === 'CH' ? 'the signs decide' : 'signs and the motor vehicle use map decide') + '.\n' + at;
     function copy() {
       if (!navigator.clipboard) { window.prompt('Copy this:', at); return; }
       navigator.clipboard.writeText(full).then(function () { B.toast('Copied: a link that holds every point of this trip. Anyone with the link can see them.'); }, function () { window.prompt('Copy this:', at); });
@@ -470,6 +499,7 @@
       t.loose = true;
       var lost = f.length - 2 - t.pts.length;
       cur = t; legs = null;
+      B.unitsFor(t.pts[0]);
       if (open()) look();
       if (lost > 0) B.toast((lost === 1 ? 'One point' : lost + ' points') + ' of that trip could not be used: damaged, outside this map, or over ' + MOST + '. The trip is not complete.', true);
     } catch (e) { B.toast('That trip link is damaged, or its places are outside this map.', true); }
@@ -544,7 +574,7 @@
     var there = end && going.marks[end] - along < Math.max(30, Math.min(60, me.within)) && !off;
     big.textContent = there ? 'You are at the end of the trip.' : miles(going.marks[next] - along) + ' to ' + letter(next) + (going.names[next] ? ', ' + going.names[next] : '');
     small.textContent = (there || next === end ? '' : miles(going.marks[end] - along) + ' to the end. ') + (Date.now() - me.when > 30000 ? 'Your position is ' + Math.round((Date.now() - me.when) / 1000) + ' seconds old. ' : '') +
-      'Not turn-by-turn, and not checked on the ground: signs and the motor vehicle use map decide.';
+      'Not turn-by-turn, and not checked on the ground: ' + (landOf(going.pts[0]) === 'CH' ? 'the signs decide.' : 'signs and the motor vehicle use map decide.');
     var words = off ? 'Off the route: it is ' + miles(going.off) + ' to the ' + SIDES[Math.round(B.math.bearing(me.at, going.on) / 45) % 8] + '.' : 'On the route.';
     if (side.textContent !== words) side.textContent = words;
     side.classList.toggle('plan-warn', off);

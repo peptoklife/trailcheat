@@ -133,6 +133,8 @@
       <li data-states="UT" hidden><a href="https://www.udottraffic.utah.gov/" target="_blank" rel="noopener noreferrer">Utah roads (UDOT Traffic)</a></li>
       <li data-states="WA" hidden><a href="https://wsdot.com/Travel/Real-time/Map/" target="_blank" rel="noopener noreferrer">Washington roads (WSDOT)</a></li>
       <li data-states="WY" hidden><a href="https://www.wyoroad.info/" target="_blank" rel="noopener noreferrer">Wyoming roads (511)</a></li>
+      <li data-states="CH" hidden><a href="https://www.meteoswiss.admin.ch/" target="_blank" rel="noopener noreferrer">Swiss weather and warnings (MeteoSwiss)</a></li>
+      <li data-states="CH" hidden><a href="https://www.slf.ch/en/avalanche-bulletin-and-snow-situation/" target="_blank" rel="noopener noreferrer">Swiss avalanche bulletin (SLF)</a></li>
       <li><a href="https://inciweb.wildfire.gov/" target="_blank" rel="noopener noreferrer">Wildfires and incidents (InciWeb)</a></li>
       <li><a href="https://www.weather.gov/" target="_blank" rel="noopener noreferrer">Weather alerts (National Weather Service)</a></li>
       <li data-states="OR ID" hidden><a href="https://www.fs.usda.gov/r06/wallowa-whitman/alerts" target="_blank" rel="noopener noreferrer">Wallowa-Whitman forest alerts and closures</a></li>
@@ -152,6 +154,7 @@
     <span role="status"></span>
     <button type="button" id="nearest-area"></button>
   </div>
+  <p id="abroad-note" class="layer-note" role="status" hidden></p>
   <span id="quick-filter" hidden></span>
   <p id="cell-source" hidden>What carriers report · 4G data</p>
 <div id="radar-bar" class="measure-bar top-bar" role="region" aria-label="Weather radar" hidden>
@@ -373,7 +376,7 @@
       <button type="button" data-plan="foot" aria-pressed="false" data-icon="hiker"><span>On foot</span></button>
     </div>
     <label class="ride-day">Day <input type="date" id="plan-day"></label>
-    <p class="bar-small">Roads marked private, closed or not for your vehicle are left out, where the records say so. Some Forest Service and BLM routes have dates: pick the day you go.</p>
+    <p id="plan-kind-words" class="bar-small">Roads marked private, closed or not for your vehicle are left out, where the records say so. Some Forest Service and BLM routes have dates: pick the day you go.</p>
     <div class="tool-row"><button type="button" class="plan-back">Back</button></div>
   </div>
 </div>
@@ -441,7 +444,7 @@
 <div id="around" class="around" role="group" aria-label="Small map around you: ahead is up" hidden>
   <div id="around-disc" class="around-disc">
     <svg viewBox="-50 -50 100 100" aria-hidden="true"><path id="around-wedge"/><circle r="4.5"/></svg>
-    <small>USGS topo</small>
+    <small id="around-from">USGS topo</small>
   </div>
   <div class="view3d">
     <button type="button" id="around-in" aria-label="Small map: zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -480,5 +483,6 @@
 <script src="js/me.js"></script>
 <script src="js/layer-controls.js"></script>
 <script src="js/map-controls.js"></script>
+<script src="js/abroad.js"></script>
 </body>
 </html>

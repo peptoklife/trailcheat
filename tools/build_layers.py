@@ -30,21 +30,21 @@ OUT = areas.LAYERS
 KEEP = {
     # note: BLM's own words where it limits a route. open: BLM lists it as open to every motor vehicle. off: on BLM ground where only listed
     # routes may be driven, and not listed. differs: OpenStreetMap says closed or private. via: whose land a well-known BLM route crosses where BLM has no record. also, part, about, url: trail_names.py
-    "roads_added": ["kind", "id", "name", "note", "open", "off", "differs", "via", "also", "part", "about", "url", "nameby", "by", "park", "src"],
+    "roads_added": ["kind", "id", "name", "note", "open", "off", "differs", "via", "also", "part", "about", "url", "nameby", "by", "hike", "park", "src"],
     "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park"],
     "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park"],
     "trails": ["name", "wilderness", "motor", "rating", "use", "note", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "park", "src"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
     "wilderness": ["name"],
     "creeks": ["name"],
     "lakes": ["name"],
-    "sites": ["name", "icon", "fee", "toilets", "water", "url", "reserve", "note", "status", "boat", "on", "season", "motor", "park"],   # campgrounds, trailheads, cabins
+    "sites": ["name", "icon", "fee", "toilets", "water", "url", "reserve", "note", "status", "boat", "on", "season", "motor", "what", "park", "src"],   # campgrounds, trailheads, cabins
     "hunt_units": ["name", "num", "far"],         # ODFW wildlife management units, Idaho Fish and Game units
     "hunt_areas": ["kind", "name", "num", "unit", "far"],
     "burns": ["name", "year", "acres"],
     "mines": ["name", "kind", "ore", "url"],
     "snow_trails": ["name", "id"],
     "ski_runs": ["name", "color", "drop_ft", "length_ft", "resort", "avg", "steep"],   # OpenStreetMap, import_ski.py
-    "ski_lifts": ["name", "type", "resort"],
+    "ski_lifts": ["name", "type", "resort", "src"],      # src: only Switzerland's (switzerland.py)
     "gates": ["kind", "name", "state"],      # OpenStreetMap, fetch_osm_extra.py
     "springs": ["name"],                    # USGS, fetch_springs.py
     "plss": ["label", "town"],               # sections, fetch_plss.py
@@ -58,7 +58,7 @@ SRC_CODE = {"Forest Service": "F", "BLM": "B", "USGS": "U", "OpenStreetMap": "O"
             "Washington DNR": "WA", "Washington State": "WA", "Utah UGRC": "UT", "Colorado Parks and Wildlife": "CO",
             "Arizona State Parks": "AZ", "New Mexico State Parks": "NM", "South Dakota Game, Fish and Parks": "SD",
             "New Hampshire": "NH", "Vermont E911": "VT", "Oregon Department of Forestry": "OR", "El Dorado County": "ED",
-            "Utah UGRC / BLM": "UB", "OpenStreetMap / BLM Utah OHV area": "O"}
+            "Utah UGRC / BLM": "UB", "OpenStreetMap / BLM Utah OHV area": "O", "swisstopo": "CH"}
 
 
 def drawn_by(name, p):
@@ -504,6 +504,7 @@ def main():
             index.append({"id": a, "name": d["name"], "box": list(d["box"]),
                           "states": list(d.get("shown_as") or d.get("states", ("OR",))),      # the state it is mostly in comes first
                           **({"beside": d["beside"]} if d.get("beside") else {}),
+                          **({"country": d["country"], "region": d["regions"][0], "regions": list(d["regions"])} if d.get("country") else {}),
                           **({"open": list(d["open"])} if d.get("open") else {}),      # what "go there" shows, where the middle of the square is sea or a border
                           **(copied() if a == areas.AREA else {k: before[a][k] for k in ("got", "osm") if k in before.get(a, {})}),
                           **{k: before[a][k] for k in ("packed", "packHashes", "namesIndex") if k in before.get(a, {})},
@@ -605,6 +606,8 @@ def places():
                            ("ski_runs", "name", "Ski run"), ("ski_lifts", "name", "Ski lift")):
         for f in layer(src):
             n = f["properties"].get(key)
+            if src == "sites" and f["properties"].get("src") == "CH" and (f["properties"]["icon"] != "siteParking" or n == "Public parking"):
+                continue                     # Switzerland's own list of names has the huts, camps and stations already
             if src == "roads_added" and key == "id" and trail_names.CODE.fullmatch(str(n or "")):
                 kind = "BLM route"
             elif src == "roads_added" and key == "id":
@@ -612,7 +615,7 @@ def places():
             if src == "trails" and f["properties"].get("motor"):
                 kind = trail_names.KIND["both"] if str(f["properties"].get("about")).startswith("Open to bicycles, motorcycles") else "Motor trail"
             elif src == "trails":
-                kind = "Hiking trail"
+                kind = f["properties"].get("use") if areas.SWITZERLAND else "Hiking trail"      # there the class: a climbing route is no hiking trail
             if n and not (src == "sites" and n in roads.PLAIN_SITE.values()):
                 xs, ys = zip(*[(p[0], p[1]) for p in flat(f["geometry"])])
                 what = kind

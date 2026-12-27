@@ -21,7 +21,7 @@ A new source: read its terms on its OWN page or record first, then add it with S
 GROUPS = (("national", "Whole country"), ("imagery", "Photos, topo maps and heights"), ("OR", "Oregon"), ("WA", "Washington"), ("ID", "Idaho"),
           ("MT", "Montana"), ("WY", "Wyoming"), ("NV", "Nevada"), ("UT", "Utah"), ("CO", "Colorado"), ("CA", "California"), ("AZ", "Arizona"),
           ("NM", "New Mexico"), ("SD", "South Dakota"), ("NH", "New Hampshire"), ("VT", "Vermont"), ("ME", "Maine"), ("MA", "Massachusetts"), ("NY", "New York"),
-          ("PA", "Pennsylvania"), ("OH", "Ohio"), ("MD", "Maryland"), ("WV", "West Virginia"), ("VA", "Virginia"), ("KY", "Kentucky"), ("ski", "3D ski maps"), ("software", "Software, lettering and drawings"))
+          ("PA", "Pennsylvania"), ("OH", "Ohio"), ("MD", "Maryland"), ("WV", "West Virginia"), ("VA", "Virginia"), ("KY", "Kentucky"), ("CH", "Switzerland"), ("ski", "3D ski maps"), ("software", "Software, lettering and drawings"))
 STATES = {k for k, _ in GROUPS if len(k) == 2}
 LIVE = "Live: it loads from their server when you look"
 READ = "December 26, 2026"                    # when the terms below were last read
@@ -113,7 +113,8 @@ S("terrain", "imagery", "Terrain Tiles by Mapzen, on AWS Open Data", "https://re
   "Free to use with the credits of the elevation data in them.", "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
   "Mapzen. United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. "
   "Global ETOPO1 terrain data: U.S. National Oceanic and Atmospheric Administration. "
-  "Canada terrain data contains information licensed under the Open Government Licence – Canada.", LIVE, ("s3.amazonaws.com", "registry.opendata.aws"), mark="conditions")
+  "Canada terrain data contains information licensed under the Open Government Licence – Canada. "
+  "Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers.", LIVE, ("s3.amazonaws.com", "registry.opendata.aws"), mark="conditions")
 S("dogami", "imagery", "Oregon Department of Geology and Mineral Industries: lidar", "https://www.oregon.gov/dogami/lidar/", "Heights and roof shapes of the buildings in Granite, Oregon.",
   NONE, None, "Oregon Department of Geology and Mineral Industries (DOGAMI)", "December 25, 2026 (flown in 2020)", ("gis.dogami.oregon.gov",), "Roof heights read from it.", "not stated")
 
@@ -269,3 +270,18 @@ NOT_SOURCES = {
     "gis.rcgov.org",                                                                   # only named as not used (south_dakota.py)
     "awesome-ski-maps.vercel.app",                                                     # where the ski project puts its own pages
 }
+
+# ---------- Switzerland ----------
+S("swisstopo", "CH", "swisstopo, Federal Office of Topography: swissTLM3D, swissNAMES3D, swissBOUNDARIES3D, National Map, SWISSIMAGE",
+  "https://www.swisstopo.admin.ch/en", "Hiking trails and their classes, paths, roads, lifts, huts, campgrounds, parking, streams, lakes, place names and the national border; the topo map and the photo behind them.",
+  "Free to use, share and change, also commercially: “A reference to the source is mandatory.” Heavy use of the picture service can be restricted, and data for offline use should come from the downloads, so this map does not save Swiss pictures for offline.",
+  "https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices", "© swisstopo", "Trails, roads, water, names: December 26, 2026. Topo map and photo: live",
+  ("data.geo.admin.ch", "wmts.geo.admin.ch", "www.swisstopo.admin.ch", "www.geo.admin.ch"),
+  "Picked out by kind, simplified, turned into longitude and latitude, cut into map squares, classes put into English. In the trip planner's files its trail classes are matched to OpenStreetMap's ways.", "conditions")
+S("foen", "CH", "Federal Office for the Environment (FOEN): Federal Inventory of Hunting Ban Reserves, Parks of National Importance",
+  "https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/200a2d0e-afe1-45d8-aeaf-ea3621cc6afe", "Federal wildlife reserves and parks.",
+  "Open use, also commercially; the source must be named with its author, title and link. The parks: https://www.geocat.ch/geonetwork/srv/eng/catalog.search#/metadata/b1fb8e29-8387-4081-9976-022ff925823b",
+  "https://opendata.swiss/en/terms-of-use/#terms_by", "Federal Office for the Environment (FOEN)", "December 26, 2026",
+  ("opendata.swiss", "www.geocat.ch", "www.bafu.admin.ch"), "Outlines simplified and cut into map squares, kinds put into English.", "conditions")
+S("swiss-links", "CH", "MeteoSwiss, and the WSL Institute for Snow and Avalanche Research SLF", "https://www.meteoswiss.admin.ch/", "Links only: weather, warnings and the avalanche bulletin. No data of theirs is on this map.",
+  "Links only.", None, "None needed for a link", "None", ("www.meteoswiss.admin.ch", "www.slf.ch"))

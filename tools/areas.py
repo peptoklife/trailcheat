@@ -565,6 +565,30 @@ AREAS = {     # west, south, east, north
     "showlow": {"name": "Pinetop, Show Low and Greens Peak", "box": (-110.20, 34.045, -109.40, 34.625), "states": ("AZ",)},
     "redrocknv": {"name": "Las Vegas, Red Rock Canyon and Mount Charleston", "box": (-115.80, 35.785, -115.00, 36.365), "states": ("NV",)},
     "valleyoffire": {"name": "Valley of Fire, Logandale Trails and Overton", "box": (-115.00, 36.365, -114.20, 36.995), "states": ("NV",)},
+    # Switzerland (26 Dec 2026): the first country outside the United States. Squares of the same size, on a grid of their own from 5.95 E, 45.81 N;
+    # a few are longer or shorter at the border, so that no scrap of the country needs a square of its own. regions: the cantons, the one with the
+    # most ground first (js/map.js lists a square under each of them).
+    "geneva": {"name": "Geneva, Nyon and Carouge", "box": (5.95, 45.81, 6.75, 46.39), "open": (6.02, 46.13, 6.28, 46.28), "states": ("CH",), "country": "Switzerland", "regions": ("Geneva",)},
+    "martigny": {"name": "Martigny, Sion, Verbier and Crans-Montana", "box": (6.75, 45.81, 7.55, 46.39), "states": ("CH",), "country": "Switzerland", "regions": ("Valais", "Vaud",)},
+    "zermatt": {"name": "Zermatt, Saas-Fee, Visp and Brig", "box": (7.55, 45.81, 8.35, 46.39), "open": (7.62, 45.93, 7.87, 46.11), "states": ("CH",), "country": "Switzerland", "regions": ("Valais",)},
+    "ticino": {"name": "Lugano, Locarno and Bellinzona", "box": (8.35, 45.81, 9.15, 46.39), "open": (8.83, 45.9, 9.08, 46.1), "states": ("CH",), "country": "Switzerland", "regions": ("Ticino",)},
+    "bregaglia": {"name": "Val Bregaglia and the southern Mesolcina", "box": (9.15, 45.81, 9.95, 46.39), "open": (9.42, 46.27, 9.7, 46.39), "states": ("CH",), "country": "Switzerland", "regions": ("Graubünden",)},
+    "poschiavo": {"name": "Val Poschiavo and the Bernina Pass", "box": (9.95, 45.81, 10.75, 46.39), "open": (9.98, 46.25, 10.18, 46.39), "states": ("CH",), "country": "Switzerland", "regions": ("Graubünden",)},
+    "lausanne": {"name": "Lausanne, Yverdon and the Vallée de Joux", "box": (5.95, 46.39, 6.75, 46.97), "open": (6.5, 46.46, 6.75, 46.62), "states": ("CH",), "country": "Switzerland", "regions": ("Vaud", "Neuchâtel",)},
+    "fribourg": {"name": "Bern, Fribourg, Bulle, Montreux and Gstaad", "box": (6.75, 46.39, 7.55, 46.97), "states": ("CH",), "country": "Switzerland", "regions": ("Fribourg", "Bern", "Vaud", "Neuchâtel",)},
+    "interlaken": {"name": "Interlaken, Thun, Grindelwald and Sarnen", "box": (7.55, 46.39, 8.35, 46.97), "open": (7.75, 46.55, 8.08, 46.76), "states": ("CH",), "country": "Switzerland", "regions": ("Bern", "Obwalden", "Lucerne", "Valais",)},
+    "gotthard": {"name": "Andermatt, Altdorf, Engelberg and the Gotthard", "box": (8.35, 46.39, 9.15, 46.97), "open": (8.45, 46.53, 8.75, 46.74), "states": ("CH",), "country": "Switzerland", "regions": ("Uri", "Ticino", "Graubünden", "Nidwalden", "Obwalden", "Glarus",)},
+    "chur": {"name": "Chur, Davos, St. Moritz and the Hinterrhein", "box": (9.15, 46.39, 9.95, 46.97), "states": ("CH",), "country": "Switzerland", "regions": ("Graubünden",)},
+    "engadin": {"name": "Scuol, Zernez, Samnaun and the Swiss National Park", "box": (9.95, 46.39, 10.75, 47.10), "open": (10.17, 46.7, 10.43, 46.9), "states": ("CH",), "country": "Switzerland", "regions": ("Graubünden",)},
+    "biel": {"name": "Biel, Solothurn, Neuchâtel and Delémont", "box": (6.35, 46.97, 7.55, 47.55), "open": (7.1, 47.05, 7.4, 47.23), "states": ("CH",), "country": "Switzerland", "regions": ("Bern", "Jura", "Neuchâtel", "Solothurn", "Basel-Landschaft",)},
+    "aarau": {"name": "Aarau, Olten, Liestal and Baden", "box": (7.55, 47.25, 8.35, 47.55), "states": ("CH",), "country": "Switzerland", "regions": ("Aargau", "Solothurn", "Basel-Landschaft",)},
+    "lucerne": {"name": "Lucerne, Sursee, Burgdorf and Langenthal", "box": (7.55, 46.97, 8.35, 47.25), "states": ("CH",), "country": "Switzerland", "regions": ("Lucerne", "Bern", "Solothurn",)},
+    "zurich": {"name": "Zurich, Winterthur, Uster and Wil", "box": (8.35, 47.25, 9.15, 47.55), "states": ("CH",), "country": "Switzerland", "regions": ("Zurich", "St. Gallen", "Thurgau",)},
+    "zug": {"name": "Zug, Schwyz, Einsiedeln and Glarus", "box": (8.35, 46.97, 9.15, 47.25), "states": ("CH",), "country": "Switzerland", "regions": ("Schwyz", "Zug", "Glarus", "St. Gallen",)},
+    "stgallen": {"name": "St. Gallen, Appenzell, Bad Ragaz and Liechtenstein", "box": (9.15, 46.97, 9.95, 47.55), "open": (9.28, 47.22, 9.53, 47.44), "states": ("CH",), "country": "Switzerland", "regions": ("St. Gallen", "Appenzell Ausserrhoden", "Appenzell Innerrhoden", "Thurgau",)},
+    "basel": {"name": "Basel, Rheinfelden and Bad Zurzach", "box": (7.45, 47.55, 8.35, 47.90), "open": (7.5, 47.5, 7.7, 47.615), "states": ("CH",), "country": "Switzerland", "regions": ("Basel-Stadt", "Aargau",)},
+    "schaffhausen": {"name": "Schaffhausen, Frauenfeld and Stein am Rhein", "box": (8.35, 47.55, 9.15, 47.90), "open": (8.52, 47.6, 8.76, 47.79), "states": ("CH",), "country": "Switzerland", "regions": ("Schaffhausen", "Thurgau", "Zurich",)},
+    "kreuzlingen": {"name": "Kreuzlingen and Romanshorn", "box": (9.15, 47.55, 9.95, 47.90), "open": (9.05, 47.56, 9.32, 47.72), "states": ("CH",), "country": "Switzerland", "regions": ("Thurgau",)},
     # South Dakota, on the same grid (26 Dec 2026): the Black Hills and the Badlands first. Source: south_dakota.py. The first column is narrow: Wyoming's squares end at -104.05.
     "terrypeak": {"name": "Terry Peak, Spearfish Canyon and O'Neil Pass", "box": (-104.05, 43.905, -103.80, 44.485), "states": ("SD",)},
     "deadwood": {"name": "Deadwood, Sturgis, Rapid City and Pactola Lake", "box": (-103.80, 43.905, -103.00, 44.485), "states": ("SD",)},
@@ -647,6 +671,7 @@ def east(what):
 
 
 GRIDDED = "states" in AREAS[AREA]        # every area but the first three: town streets and sidewalks are left to the base map there
+SWITZERLAND = "CH" in STATES      # every source is in switzerland.py; none of the fetch_* tools are run there
 WASHINGTON = "WA" in STATES       # its sources are in washington.py
 MISSOULA = (-114.12, 46.80, -113.92, 46.93)          # town streets are left to the base map here too
 TOWNS = (METRO, MISSOULA, (-117.05, 47.64, -116.72, 47.80), (-117.05, 46.37, -116.95, 46.44),       # Coeur d'Alene and Post Falls; Lewiston

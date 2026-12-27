@@ -177,6 +177,7 @@ if (document.documentElement.classList.contains('embed')) {
     );
     const button = document.createElement('button');
     button.type = 'button';
+    button.dataset.travel = mode;
     button.dataset.icon = target.dataset.icon;
     button.textContent = label;
     if (['atv', 'utv'].includes(mode)) {

@@ -15,6 +15,7 @@
   function $(id) { return document.getElementById(id); }
   var COPIED = 'in December 2026';    // for an area whose files do not give the day yet (every area was first fetched in December 2026)
   var LAW = 'This is not the legal authority. Before you go, check the current motor vehicle use map, closure orders and signs. Gates, snow, washouts and new closures are not in this file.';
+  var LAW_CH = 'This is not the legal authority. Before you go, check closures, warnings and signs. Snow, rockfall, washouts and new closures are not in this file.';
   var CREDITS = 'Lines simplified; every source, license and credit: trailcheat.com/sources (Utah trails: Utah Geospatial Resource Center (UGRC), CC BY 4.0, changed).';
   var OSM = '© OpenStreetMap contributors, Open Database License (ODbL) 1.0, opendatacommons.org/licenses/odbl/1-0/';
 
@@ -180,6 +181,11 @@
       src = 'Forest Service or state snowmobile trail records';
       say.push('Snowmobile trail, over snow only. Grooming, snow depth and closures are not known: ask the ranger district.');
       if (who) flag = 'over snow only';
+    } else if (p.src === 'CH') {
+      B.swiss(source, p).forEach(function (r) { say.push(r[0] + ': ' + r[1].replace(/\.$/, '') + '.'); });
+      if (/^(Alpine|Via)/.test((source === 'trails' ? p.use : p.hike) || '')) flag = 'experts only';
+      if (/closed/i.test(p.note || '')) flag = 'closed';
+      else if (!flag && who && source === 'trails') flag = 'no vehicles on record';
     } else {
       osm = p.src ? p.src === 'O' || p.src === 'T' || !!p.nameby || !!p.differs : !(source === 'roads_added' && (p.kind === 'unclear' || p.kind === 'open') && !p.open && !p.off && !p.differs && !p.also && !p.part && !p.nameby);      // T: some names on those lines are OpenStreetMap's
       src = p.src ? '' : osm ? 'Forest Service, BLM, state, USGS and OpenStreetMap records, put together: this map does not keep which of them drew this line' : 'Forest Service road records';
@@ -229,7 +235,7 @@
       var s = p.src === 'H' ? 'a short piece ' + B.who.H : (B.who[p.src] || rules(source, p, null, 101, '').src) + ', copied ' + (day ? 'on ' + day : COPIED);
       if (said.indexOf(s) < 0) said.push(s);
     });
-    var p = lines[0].props, note = /^(BLM|State record): /.exec(p.note || ''), rule = p.by || (note ? (note[1] === 'BLM' ? 'BLM' : 'the state') : p.motor || p.use || p.rating ? 'BLM' : '');
+    var p = lines[0].props, note = /^(BLM|State record): /.exec(p.note || ''), rule = p.src === 'CH' ? '' : p.by || (note ? (note[1] === 'BLM' ? 'BLM' : 'the state') : p.motor || p.use || p.rating ? 'BLM' : '');
     var same = lines.every(function (x) { return x.props.src && (B.who[x.props.src] === rule || (rule === 'the state' && x.props.src.length === 2)); });
     return 'Source: ' + said.join('; ') + '.' + (rule && !same ? ' Vehicles and limits: ' + rule + (note || p.by ? '' : ' records') + '.' : '');
   }
@@ -287,10 +293,10 @@
     if (ends.waiting) more.push('It reaches an area of the map that is not loaded, so the file may stop there. To get the rest, move the map that way and save it again.');
     else if (ends.off) more.push('It reaches the edge of this map, so the file may stop there.');
     if (c.hiddenRoute) more.push('A motor vehicle route (MVUM) runs here too: its rule and dates decide, not this record.');
-    else if (source === 'roads_added' || source === 'trails') more.push('Only this record was read: a motor vehicle use map (MVUM) may close part of it.');
-    var groups = {}, order = [];
+    else if (first.props.src !== 'CH' && (source === 'roads_added' || source === 'trails')) more.push('Only this record was read: a motor vehicle use map (MVUM) may close part of it.');
+    var groups = {}, order = [], law = first.props.src === 'CH' ? LAW_CH : LAW;
     open.forEach(function (x) {        // pieces with the same record make one track; another date or limit is another track
-      var p = x.props, k = JSON.stringify([p.id, p.symbol, p.rule, p.car, p.atv, p.motorcycle, p.kind, p.note, p.use, p.by, p.motor, p.wilderness, p.rating, p.vehicle, p.status, p.open, p.off, p.differs, p.via, p.about]);
+      var p = x.props, k = JSON.stringify([p.id, p.symbol, p.rule, p.car, p.atv, p.motorcycle, p.kind, p.note, p.use, p.hike, p.by, p.motor, p.wilderness, p.rating, p.vehicle, p.status, p.open, p.off, p.differs, p.via, p.about]);
       if (!groups[k]) { groups[k] = { props: p, lines: [] }; order.push(k); }
       groups[k].lines.push(x);
     });
@@ -301,12 +307,12 @@
       osm = osm || osmToo;
       if (r.flag && words.indexOf(r.flag) < 0) words.push(r.flag);
       return { name: called + (g.props.id && called.indexOf(g.props.id) < 0 ? ' ' + g.props.id : '') + (r.flag ? ' (' + r.flag + ')' : ''), segs: segs,
-        desc: r.say.concat(more, [from_(source, g.lines) + ' Saved ' + text(t) + ' from trailcheat.com.', CREDITS, osmToo ? OSM + '.' : '', LAW]).filter(Boolean).join(' ') };
+        desc: r.say.concat(more, [from_(source, g.lines) + ' Saved ' + text(t) + ' from trailcheat.com.', CREDITS, osmToo ? OSM + '.' : '', law]).filter(Boolean).join(' ') };
     });
     if (tracks.length > 1) tracks.forEach(function (k, i) { k.name += ', section ' + (i + 1); });
     var miles = 0, pieces = 0;
     tracks.forEach(function (k) { pieces += k.segs.length; k.segs.forEach(function (s) { for (var i = 1; i < s.length; i++) miles += B.math.metres(s[i - 1], s[i]) / 1609.344; }); });
-    return { file: called + (first.props.id && called.indexOf(first.props.id) < 0 ? ' ' + first.props.id : ''), name: called, title: 'Save ' + called, osm: osm, tracks: tracks, desc: tracks.length === 1 ? tracks[0].desc : 'Each part has its own dates and limits: read them. ' + (osm ? OSM + '. ' : '') + LAW,
+    return { file: called + (first.props.id && called.indexOf(first.props.id) < 0 ? ' ' + first.props.id : ''), name: called, title: 'Save ' + called, osm: osm, tracks: tracks, desc: tracks.length === 1 ? tracks[0].desc : 'Each part has its own dates and limits: read them. ' + (osm ? OSM + '. ' : '') + law,
       words: (B.units.metric ? B.units.distance(miles * 1609.344, 1) : (miles < 0.1 ? 'Under 0.1' : miles.toFixed(1)) + ' miles') + (pieces > 1 ? ' in ' + pieces + ' pieces, with the gaps left open (some apps draw a line across)' : '') + '. ' +
         (words.length ? 'Part or all of it: ' + words.join('; ') + '. ' : '') + more.join(' ') + (more.length ? ' ' : '') + 'The file carries the rules and the source, but it is not the legal authority: check signs and closures.' };
   }

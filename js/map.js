@@ -18,6 +18,13 @@
 
   var TOWN = [-118.4175, 44.8097];            // town of Granite (USGS place name point)
   var AREA = [[-125.2, 31.2], [-66.7, 49.25]]; // every area in layers/areas.json and every ski map (Vermont and Maine since 26 Dec 2026), and a little beyond
+  // Countries. The map is held inside one of them at a time (hold: a little past its border); going to a place in another one switches (toRegion).
+  // The first is where the map opens. A new country needs its own map pictures, words (abroad()) and js/abroad.js.
+  var REGIONS = [{ id: 'US', box: AREA, hold: AREA },
+    { id: 'CH', name: 'Switzerland', box: [[5.9, 45.8], [10.55, 47.85]], hold: [[5.15, 45.4], [11.47, 48.23]] }];
+  var region = REGIONS[0], AMERICA = [-180, 15, -50, 75];      // US picture servers are not asked for ground on another continent
+  // swisstopo, Switzerland's federal map office: free to use with its credit. Past the border it answers with white pieces when zoomed in.
+  var SWISS = 'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.{layer}/default/current/3857/{z}/{x}/{y}.jpeg';
 
   var TOPO = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}';
   // Oregon 2024, 1 ft. Asked for in small pieces: big requests come back partly black.
@@ -89,6 +96,10 @@
   var LEGEND = window.LEGEND || {};
   var L = {};                                   // key -> color, from js/legend.js
   Object.keys(LEGEND).forEach(function (k) { L[k] = LEGEND[k].color; });
+  var SWISS_KEY = { 'Hiking trail': 'trailHiking', 'Mountain hiking trail': 'trailMountain', 'Alpine hiking trail': 'trailAlpine', 'Via ferrata': 'trailFerrata' };
+  function swissColor(field) {
+    return ['match', ['get', field]].concat(Object.keys(SWISS_KEY).reduce(function (all, w) { return all.concat(w, L[SWISS_KEY[w]]); }, []), L.trailOther);
+  }
   var SITES = Object.keys(LEGEND).filter(function (k) { return LEGEND[k].icon && k.indexOf('site') === 0; });
   // A site's badge: a colored disc with a white picture, from js/legend.js. The map, the panel and the PDFs draw the same one.
   function badge(key, px) {
@@ -107,8 +118,8 @@
   function S(key) {                             // legend sample for the panel
     var e = LEGEND[key];
     // edge: how the map backs the line. Roads and routes have thin dark edges, trails a white backing.
-    return { c: e.color, dash: e.dash, w: e.width, fill: e.fill, t: e.label, key: key, icon: !!e.icon,
-      edge: /^(trail|ski)/.test(key) && key !== 'skiExpert' ? 'white' : 'dark' };
+    return { c: e.color, dash: e.dash, w: e.width, fill: e.fill, t: e.label, key: key, icon: !!e.icon, only: e.only, mid: e.mid,
+      edge: e.edge || key === 'lift' && 'white' || /^(trail|ski)/.test(key) && key !== 'skiExpert' ? 'white' : 'dark' };
   }
   // A sample drawn the way the line is drawn on the map, on a patch the color of forest in the photo.
   function sampleLine(s) {
@@ -131,6 +142,7 @@
     var line = { x1: 3, x2: 41, y1: 9, y2: 9, stroke: s.c, 'stroke-width': w, 'stroke-opacity': s.edge === 'white' ? 1 : 0.8 };
     if (s.dash) line['stroke-dasharray'] = (w * 2.6) + ' ' + (w * 1.5);
     put('line', line);
+    if (s.mid) put('line', { x1: 5, x2: 41, y1: 9, y2: 9, stroke: s.mid, 'stroke-width': w * 0.36, 'stroke-dasharray': '6 4' });
     if (s.key === 'skiLift') {             // the chair on it, with its riders
       put('rect', { x: 11, y: 2, width: 22, height: 14, rx: 2.5, fill: '#fff', stroke: s.c, 'stroke-width': 1.6 });
       [16, 22, 28].forEach(function (x) { put('circle', { cx: x, cy: 6.5, r: 1.8, fill: '#18222b' }); put('rect', { x: x - 2, y: 9, width: 4, height: 4.5, rx: 1.2, fill: '#18222b' }); });
@@ -147,7 +159,7 @@
     { id: 'mvum', label: 'Motor vehicle routes (MVUM)', on: true,
       note: 'The national forests, but none for the Wallowa-Whitman and the Malheur (Baker City, La Grande, John Day, Burns), and almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis) and the Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), the Modoc (Alturas, Cedarville, Adin, Tulelake) and the Six Rivers (Gasquet, Orleans, Willow Creek, Mad River) in California, none for the Angeles (the San Gabriel Mountains) there, and almost no roads for the Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches) and almost none for the Tonto (Payson, Cave Creek, Four Peaks) in Arizona. In the Black Hills most trails drawn in the “special” color are for vehicles 62 inches wide or less. Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
-    { id: 'trails', label: 'Trails', on: true, samples: [S('trailWilderness'), S('trailMotor'), S('trailOther')] },
+    { id: 'trails', label: 'Trails', on: true, samples: [S('trailHiking'), S('trailMountain'), S('trailAlpine'), S('trailFerrata'), S('trailUnsigned'), S('trailWilderness'), S('trailMotor'), S('trailOther')] },
     { id: 'land', label: 'Public land', on: true,
       note: 'Who manages the land, from BLM or state records: tap the land to see whose, the full list is on the Sources page. Boundaries are approximate. New York’s is as it was in 2021. No shading means private or not recorded: tap to check. Tribal land: you may need the tribe’s permission to be there. In South Dakota it is the whole outline of a reservation, private lots included. In Colorado most state trust land is closed to the public; in Arizona and New Mexico it needs a permit. Tapped military land: access is limited, stay out unless the installation says it is open.',
       samples: [S('landForest'), S('landBLM'), S('landState'), S('landTribal'), S('landMilitary'), S('landOther')] },
@@ -158,7 +170,7 @@
       samples: SITES.map(S) },
     { id: 'ski', label: 'Ski areas', on: true,
       note: 'Only the ski areas that have a 3D map here. Unofficial. Runs and lifts open and close daily: follow ski patrol, ropes and signs. Tap the ski area to open its 3D map.',
-      samples: [S('skiArea'), S('skiEasy'), S('skiMore'), S('skiMost'), S('skiExpert'), S('skiLift')] },
+      samples: [S('skiArea'), S('skiEasy'), S('skiMore'), S('skiMost'), S('skiExpert'), S('skiLift'), S('lift')] },
     { id: 'airports', label: 'Airports', on: true,
       note: 'Airports with airline service inside this map. Zoom in for the terminal. From OpenStreetMap volunteers, so things are missing or out of date, and all floors are drawn together: tap a place for its level. Gates are shown only where the number mapped comes to at least 8 of 10 of the number the airport gives. Gates change: check your airline or the signs.',
       samples: [S('airport'), S('airTerminal'), S('airGate'), S('airSecurity'), S('airBags'), S('airToilet'), S('airFood'), S('airParking'), S('airRental'), S('airCurb')] },
@@ -403,6 +415,9 @@
   }
   // A big screen zoomed out can touch more areas than it can hold: the nearest ones win (and a "beside" pair stays together).
   var AT_MOST = 16, seen = [];
+  // Switzerland draws every path: up to 18 MB a square. Zoomed out, a phone would have to hold eight of them.
+  var DENSE = 11;
+  function dense(a, name) { return a.country === 'Switzerland' && (name === 'trails' || name === 'roads_added'); }
   function inReach(c) {
     var view = { center: c, zoom: map.getZoom(), bounds: map.getPitch() || map.getBearing() ? flatBounds() : map.getBounds() };
     var visible = new Set();
@@ -566,8 +581,7 @@
     var here = AREAS.filter(function (a) { return under(a, c); })[0];
     // Border squares can include more than one state. Keep all applicable links.
     if (here && unitChoice && !unitChoice.dataset.chosen) {
-      var metric = !!here.country && here.country !== 'United States';
-      if (units.metric !== metric) setUnits(metric);
+      unitsFor(c);
     }
     var states = here && here.states || [];
     document.querySelectorAll('.tool-links [data-states]').forEach(function (item) {
@@ -612,6 +626,7 @@
         if (got[key] || a.files.indexOf(name) < 0) return;
         if (asleep && LIGHT.indexOf(name) < 0) return;
         if (name === 'tax_lots' && map.getZoom() < 11.5) return;   // the biggest file, and drawn only close in
+        if (dense(a, name) && map.getZoom() < DENSE) return;       // js/abroad.js says so on the map
         if (name === 'buildings' && !(window.BCM.view3d && window.BCM.view3d.on())) return;   // not needed on the flat map
         got[key] = 'asked';
         var unsaved = false;
@@ -796,7 +811,9 @@
         var c = badge(k, 52);
         map.addImage(k, c.getContext('2d').getImageData(0, 0, 52, 52), { pixelRatio: 2 });
       });
+      // Switzerland has thousands of huts, stations and parking areas: they come in one kind after the other, the closer the map is
       add('sites', { id: 'sites-icon', type: 'symbol', source: 'sites', minzoom: 8,
+        filter: ['>=', ['zoom'], ['match', ['get', 'icon'], 'siteHut', ['case', ['==', ['get', 'what'], 'Mountain hut'], 10, 13], 'siteLift', 12, 'siteParking', 13, 0]],
         layout: { 'icon-image': ['get', 'icon'],
           'icon-allow-overlap': ['step', ['zoom'], false, 11.5, true],
           'icon-padding': ['interpolate', ['linear'], ['zoom'], 8, 9, 11.5, 2],
@@ -812,7 +829,8 @@
           'State land', state, 'State park', state, 'State wildlife area', state, 'Local government land', state, 'Tribal land', tribal, 'Military land', military, other];
       };
       // BLM Idaho's records also say where land is private: kept so a tap can say so, never shaded
-      var shown = function (v) { return ['case', ['==', ['get', 'kind'], 'Private land'], 0, v]; };
+      // 'No data': past the Swiss border
+      var shown = function (v) { return ['case', ['in', ['get', 'kind'], ['literal', ['Private land', 'No data']]], 0, v]; };
       add('land', { id: 'pub-fill', type: 'fill', source: 'land',
         paint: { 'fill-color': by(L.landForest, L.landBLM, L.landState, L.landTribal, L.landMilitary, L.landOther),
           'fill-opacity': shown(by(0.16, 0.24, 0.24, 0.3, 0.34, 0.24)),
@@ -866,13 +884,13 @@
     },
     steep: function () {
       if (!map.getSource('steep')) {
-        map.addSource('steep', { type: 'raster', tiles: [STEEP], tileSize: 512, minzoom: 11, maxzoom: 16, attribution: 'Steepness: USGS 3DEP' });
+        map.addSource('steep', { type: 'raster', tiles: [STEEP], tileSize: 512, minzoom: 11, maxzoom: 16, bounds: AMERICA, attribution: 'Steepness: USGS 3DEP' });
       }
       add('steep', { id: 'steep-pic', type: 'raster', source: 'steep', minzoom: 11, paint: { 'raster-opacity': 0.5 } });
     },
     snowdepth: function () {
       if (!map.getSource('snowdepth')) {
-        map.addSource('snowdepth', { type: 'raster', tiles: ['again://' + SNOWDEPTH], tileSize: 512, maxzoom: 10, attribution: 'Snow depth: NOAA' });
+        map.addSource('snowdepth', { type: 'raster', tiles: ['again://' + SNOWDEPTH], tileSize: 512, maxzoom: 10, bounds: AMERICA, attribution: 'Snow depth: NOAA' });
       }
       add('snowdepth', { id: 'snowdepth-pic', type: 'raster', source: 'snowdepth', paint: { 'raster-opacity': 0.6 } });
     },
@@ -959,7 +977,7 @@
       add('ski', { id: 'ski-runs', type: 'line', source: 'ski_runs', minzoom: 10, layout: ROUND,
         paint: { 'line-color': ['match', ['get', 'color'], 'green', L.skiEasy, 'blue', L.skiMore, 'expert', L.skiExpert, L.skiMost], 'line-width': w(1) } });
       add('ski', { id: 'ski-lift-case', type: 'line', source: 'ski_lifts', minzoom: 10, paint: { 'line-color': '#fff', 'line-opacity': 0.9, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 3.5, 12, 7] } });
-      add('ski', { id: 'ski-lifts', type: 'line', source: 'ski_lifts', minzoom: 10, paint: { 'line-color': L.skiLift, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2, 12, 4] } });          // a lift: a plain red line of one width, with chairs on it; a run has arrows that point downhill
+      add('ski', { id: 'ski-lifts', type: 'line', source: 'ski_lifts', minzoom: 10, paint: { 'line-color': ['match', ['get', 'src'], 'CH', L.lift, L.skiLift], 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2, 12, 4] } });          // a lift: a plain red line of one width, with chairs on it; a run has arrows that point downhill
       ['light', 'dark'].forEach(function (k) {
         if (map.hasImage('run-' + k)) return;
         var c = document.createElement('canvas'), g = c.getContext('2d');
@@ -990,7 +1008,7 @@
           'icon-size': ['interpolate', ['linear'], ['zoom'], 11.5, 0.36, 13, 0.55, 15, 0.8, 17, 1] } });
       add('ski', { id: 'ski-lift-label', type: 'symbol', source: 'ski_lifts', minzoom: 12.8, filter: ['has', 'name'],
         layout: label({ 'text-field': ['concat', 'Lift: ', ['get', 'name']], 'text-size': 12, 'text-offset': [0, -1.1], 'symbol-spacing': 420 }),
-        paint: { 'text-color': '#a30d18', 'text-halo-color': 'rgba(255,255,255,0.97)', 'text-halo-width': 2 } });
+        paint: { 'text-color': ['match', ['get', 'src'], 'CH', '#111111', '#a30d18'], 'text-halo-color': 'rgba(255,255,255,0.97)', 'text-halo-width': 2 } });
       add('ski', { id: 'ski-label', type: 'symbol', source: 'ski_runs', minzoom: 13.5, filter: ['has', 'name'],
         layout: label({ 'text-field': ['get', 'name'] }),
         paint: { 'text-color': '#111827', 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.6 } });
@@ -1035,6 +1053,9 @@
       add('roads', { id: 'roads-dash', type: 'line', source: 'roads_added',
         filter: ['in', ['get', 'kind'], ['literal', ['closed', 'unclear']]],
         paint: { 'line-color': color, 'line-width': width, 'line-opacity': SEE_DASH, 'line-dasharray': [3, 1.5] } });
+      // Switzerland: a signed hiking trail that follows a road shows as a line inside it (js/layers.js switches it with the trail classes)
+      add('roads', { id: 'roads-hike', type: 'line', source: 'roads_added', minzoom: 11, filter: ['has', 'hike'], layout: ROUND,
+        paint: { 'line-color': swissColor('hike'), 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.9, 15, 1.7, 18, 3] } });
       add('roads', { id: 'roads-label', type: 'symbol', source: 'roads_added', minzoom: 13.5,
         filter: ['has', 'id'], layout: label({ 'text-field': ['get', 'id'], 'text-size': 10 }), paint: HALO });
       add('roads', { id: 'streets-label', type: 'symbol', source: 'roads_added', minzoom: 14.5,
@@ -1065,11 +1086,20 @@
       src('trails');
       var wild = ['==', ['get', 'wilderness'], true];
       var motor = ['all', ['==', ['get', 'motor'], true], ['!', wild]];
-      add('trails', { id: 'trails-case', type: 'line', source: 'trails', layout: ROUND,
-        paint: { 'line-color': '#ffffff', 'line-opacity': 0.8,
+      // The Swiss classes (js/legend.js, "only": "CH"): yellow, red, and blue with white for the alpine ones, as they are marked on the ground
+      var swissOne = ['in', ['get', 'use'], ['literal', Object.keys(SWISS_KEY)]], ferrata = ['==', ['get', 'use'], 'Via ferrata'], alpine = ['==', ['get', 'use'], 'Alpine hiking trail'];
+      var close = ['any', ['!=', ['get', 'use'], 'Path'], ['>=', ['zoom'], 13]];      // paths without signs are so many that they hide the map from farther out
+      add('trails', { id: 'trails-case', type: 'line', source: 'trails', filter: close, layout: ROUND,
+        paint: { 'line-color': ['match', ['get', 'use'], ['Hiking trail', 'Alpine hiking trail'], '#2b2118', '#ffffff'], 'line-opacity': 0.8,
           'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.6, 13, 3.6, 17, 6.5] } });
-      add('trails', { id: 'trails-other', type: 'line', source: 'trails', filter: ['all', ['!', wild], ['!', motor]],
-        paint: { 'line-color': L.trailOther, 'line-dasharray': [3, 1.6],
+      add('trails', { id: 'trails-swiss', type: 'line', source: 'trails', filter: ['all', swissOne, ['!', ferrata]], layout: ROUND,
+        paint: { 'line-color': swissColor('use'), 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.9, 13, ['case', alpine, 3, 2.2], 17, ['case', alpine, 5.2, 4]] } });
+      add('trails', { id: 'trails-swiss-mid', type: 'line', source: 'trails', minzoom: 11, filter: alpine,
+        paint: { 'line-color': '#ffffff', 'line-dasharray': [5, 3.5], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.8, 13, 1.2, 17, 2] } });
+      add('trails', { id: 'trails-ferrata', type: 'line', source: 'trails', filter: ferrata,
+        paint: { 'line-color': L.trailFerrata, 'line-dasharray': [1, 0.8], 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.2, 13, 3, 17, 5] } });
+      add('trails', { id: 'trails-other', type: 'line', source: 'trails', filter: ['all', ['!', wild], ['!', motor], ['!', swissOne], close],
+        paint: { 'line-color': ['match', ['get', 'use'], 'Path', L.trailUnsigned, L.trailOther], 'line-dasharray': [3, 1.6],
           'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.8, 13, 1.8, 17, 3.2] } });
       add('trails', { id: 'trails-motor', type: 'line', source: 'trails', filter: motor, layout: ROUND,
         paint: { 'line-color': L.trailMotor,
@@ -1079,7 +1109,7 @@
           'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.3, 13, 2.8, 17, 4.6] } });
       add('trails', { id: 'trails-label', type: 'symbol', source: 'trails', minzoom: 12,
         filter: ['has', 'name'], layout: label({ 'text-field': ['get', 'name'] }),
-        paint: { 'text-color': '#0b5c1c', 'text-halo-color': 'rgba(255,255,255,0.92)', 'text-halo-width': 1.6 } });
+        paint: { 'text-color': ['match', ['get', 'use'], Object.keys(SWISS_KEY).concat('Path'), '#333333', '#0b5c1c'], 'text-halo-color': 'rgba(255,255,255,0.92)', 'text-halo-width': 1.6 } });
     }
   };
   // Small badges from OpenStreetMap: gates and springs.
@@ -1229,7 +1259,22 @@
     probe.onerror = function () { done(false); };
     probe.src = OSIP.replace('{bbox-epsg-3857}', '-13182000,5592600,-13181500,5593100').replace('512,512', '64,64');
   }
+  // Each country has its own pictures. Those of the others are hidden, so nothing is asked of their servers and no credit is shown for them.
+  var SWISS_BASE = { chtopo: ['pixelkarte-farbe', 17], chsat: ['swissimage', 18] };
   function applyBase() {
+    var swiss = region.id === 'CH', chosen = base;
+    if (swiss) Object.keys(SWISS_BASE).forEach(function (id) {
+      if (map.getSource(id)) return;
+      map.addSource(id, { type: 'raster', tiles: [SWISS.replace('{layer}', SWISS_BASE[id][0])], tileSize: 256, maxzoom: SWISS_BASE[id][1], bounds: [5.15, 45.4, 11.47, 48.23],
+        attribution: '<a href="https://www.swisstopo.admin.ch/en" target="_blank" rel="noopener">© swisstopo</a>, protected areas: FOEN' });
+      map.addLayer({ id: id, type: 'raster', source: id }, 'topo');
+    });
+    Object.keys(SWISS_BASE).forEach(function (id) {
+      if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', swiss && id === (chosen === 'topo' ? 'chtopo' : 'chsat') ? 'visible' : 'none');
+    });
+    drawBase(swiss ? '' : base);
+  }
+  function drawBase(base) {
     if (base === 'sat') checkImagery();
     map.setLayoutProperty('topo', 'visibility', base === 'topo' ? 'visible' : 'none');
     ['satquick', 'naip', 'naip2', 'naip3', 'naip4', 'naip5', 'ada', 'sat'].forEach(function (id) {
@@ -1260,15 +1305,15 @@
     map.addSource('sat', { type: 'raster', tiles: [USGS_SAT], tileSize: 256, maxzoom: 16,
       attribution: 'Imagery: USGS The National Map' });
     map.addLayer({ id: 'sat', type: 'raster', source: 'sat',
-      layout: { visibility: base === 'sat' ? 'visible' : 'none' } }, 'naip');   // under the Idaho photo
-    showToast('Oregon 2024 imagery is not answering. Showing lower-detail USGS imagery instead.');
+      layout: { visibility: base === 'sat' && region.id === 'US' ? 'visible' : 'none' } }, 'naip');   // under the Idaho photo
+    if (region.id === 'US') showToast('Oregon 2024 imagery is not answering. Showing lower-detail USGS imagery instead.');
   }
   // Idaho's sharp photo: the 2025 federal one, 1 ft a pixel, from Microsoft's Planetary Computer (open, no key, no account).
   // Its server first hands out a number for "the newest photo everywhere"; the pieces are then asked for with that number.
   // Asked only when Idaho is on screen and zoomed in. No number, or pieces that keep failing: the USGS copy, about 2 ft.
   var naipState = '', naipAsked = 0, naipErrors = 0;
   function naipInView() {
-    if (base !== 'sat' || map.getZoom() < 12) return false;
+    if (base !== 'sat' || region.id !== 'US' || map.getZoom() < 12) return false;
     var b = map.getBounds();
     return [IDAHO, NEVADA, WASHINGTON, NEWENGLAND, EAST].some(function (r) { return b.getEast() > r[0] && b.getWest() < r[2] && b.getNorth() > r[1] && b.getSouth() < r[3]; });
   }
@@ -1400,6 +1445,16 @@
     locateState('My location', false);
   });
   geo.on('outofmaxbounds', function (event) {
+    var there = event.coords && { lat: event.coords.latitude, lng: event.coords.longitude };
+    if (there && inArea(there) && !following) { setTimeout(stopTracking, 0); opening = false; return; }      // looking at another country by choice: stay there
+    if (there && inArea(there)) {    // in another country of this map: go there, then look again, now inside the limits
+      setTimeout(function () {
+        stopTracking();
+        opening = false;
+        if (toRegion(there)) { map.jumpTo({ center: there, zoom: 14 }); geo.trigger(); }
+      }, 0);
+      return;
+    }
     setTimeout(stopTracking, 0);   // after the control has finished handling this position
     if (event.coords) {
       outsideFix = { lat: event.coords.latitude, lng: event.coords.longitude };
@@ -1551,7 +1606,7 @@
   // Who drew a road or trail ("src", from tools/build_layers.py: keep SRC_CODE there in step), and the day it was copied (areas.json).
   var WHO = { F: 'Forest Service', B: 'BLM', U: 'USGS', O: 'OpenStreetMap', H: 'drawn by hand for this map from the photo', T: 'Forest Service topographic map',
     WA: 'Washington State', UT: 'Utah UGRC', CO: 'Colorado Parks and Wildlife', AZ: 'Arizona State Parks', NM: 'New Mexico State Parks',
-    SD: 'South Dakota Game, Fish and Parks', NH: 'New Hampshire', VT: 'Vermont E911', OR: 'Oregon Department of Forestry', ED: 'El Dorado County', UB: 'Utah UGRC / BLM' };
+    SD: 'South Dakota Game, Fish and Parks', NH: 'New Hampshire', VT: 'Vermont E911', OR: 'Oregon Department of Forestry', CH: 'swisstopo', ED: 'El Dorado County', UB: 'Utah UGRC / BLM' };
   var KIND = { roads_added: 'roads', trails: 'trails', mvum_roads: 'mvum', mvum_trails: 'mvum', snow_trails: 'snow' };
   function copied(source, src, at) {          // 'Dec 26, 2026', or '' where the area does not say
     var days = (AREAS || []).filter(function (x) { return under(x, at) && x.files.indexOf(source) >= 0; }).map(function (a) {
@@ -1564,6 +1619,16 @@
   function drawnBy(el, source, src, at) {
     var day = at && copied(source, src, at), who = KIND[source] === 'mvum' ? 'Forest Service' : WHO[src];
     if (who) row(el, 'Line from', who + (day ? ', copied ' + day : ''));
+  }
+  // Swiss records have their own classes and none of the US words fit: the lines of the popup, also used by js/files.js.
+  var SWISS_CLASS = { 'Hiking trail': 'Signed hiking trail (yellow signs)', 'Mountain hiking trail': 'Mountain hiking trail (white-red-white marks): can be steep, narrow and exposed. For sure-footed hikers',
+    'Alpine hiking trail': 'Alpine hiking trail (white-blue-white marks): can cross snow, glaciers, scree and rock with climbing. Only for experienced mountaineers with the right gear',
+    'Via ferrata': 'Via ferrata: a secured climbing route. Climbing gear and experience needed', Path: 'Path, not a signed hiking route' };
+  function swiss(source, p) {
+    var road = source === 'roads_added', signed = SWISS_CLASS[road ? p.hike : p.use];
+    return [road ? ['Status', p.kind === 'closed' ? 'Closed to vehicles' : p.kind === 'main' ? 'Main road' : 'Road or track. Whether you may drive it is not on record'] : ['Class', signed || p.use],
+      road && signed ? ['Follows this road', signed] : null, p.note ? ['Limit', p.note] : null,
+      ['Note', 'This map does not know what is open today, and many tracks here are closed to private cars: obey the signs.']].filter(Boolean);
   }
   function hikeSummary(el, at, props) {
     var summary = window.BCM.line && window.BCM.line.summary(at, props);
@@ -1613,6 +1678,10 @@
       drawnBy(el, s, '', at);
       row(el, 'Note', 'The printed Forest Service motor vehicle use map is the legal authority.');
       if (isRubicon(s, p)) rubiconSays(el);
+    } else if ((s === 'trails' || s === 'roads_added') && p.src === 'CH') {
+      h.textContent = p.name || (s === 'trails' ? p.use || 'Trail' : 'Road');
+      swiss(s, p).forEach(function (r) { row(el, r[0], r[1]); });
+      drawnBy(el, s, p.src, at);
     } else if (s === 'trails') {
       h.textContent = p.name || 'Trail';
       if (!p.motor) hikeSummary(el, at, p);
@@ -1666,6 +1735,12 @@
     } else if (s === 'creeks' || s === 'lakes') {
       h.textContent = p.name || (s === 'lakes' ? 'Lake or pond' : 'Creek');
       row(el, 'Water', s === 'lakes' ? 'Lake, pond or reservoir' : 'Creek or river');
+    } else if (s === 'sites' && p.src === 'CH') {
+      h.textContent = p.name;
+      row(el, 'What', p.what || LEGEND[p.icon].label);
+      row(el, 'Source', 'swisstopo');
+      row(el, 'Note', { siteHut: 'Opening times, beds and prices are not on record. Many huts are closed or have no staff outside the season: call ahead.', siteCamp: 'Season, fees and rules are not on record: ask before you go.',
+        siteLift: 'Timetables are not on record. Many lifts stand still between seasons and in bad weather: ask the operator.' }[p.icon] || 'Fees, time limits and winter closures are not on record: read the signs.');
     } else if (s === 'sites') {
       h.textContent = p.name;
       row(el, 'What', LEGEND[p.icon] && LEGEND[p.icon].label);
@@ -1720,6 +1795,11 @@
       h.textContent = p.name;
       el.setAttribute('data-ski', p.id);
       row(el, 'Note', 'Unofficial. Runs and lifts open and close daily: follow ski patrol, ropes and signs.');
+    } else if (s === 'ski_lifts' && p.src === 'CH') {
+      h.textContent = p.name || p.type;
+      row(el, 'What', p.name ? p.type : '');
+      row(el, 'Source', 'swisstopo');
+      row(el, 'Note', 'Timetables are not on record. Many lifts stand still between seasons and in bad weather, and some take skiers only: ask the operator.');
     } else if (s === 'ski_runs' || s === 'ski_lifts') {
       h.textContent = p.name || (s === 'ski_runs' ? 'Ski run' : 'Ski lift');
       row(el, 'What', s === 'ski_lifts' ? p.type : LEGEND[{ green: 'skiEasy', blue: 'skiMore', expert: 'skiExpert' }[p.color] || 'skiMost'].label);
@@ -1731,6 +1811,15 @@
       row(el, 'Number', p.id);
       row(el, 'Use', LEGEND.trailSnow.label);
       row(el, 'Note', 'Grooming, snow depth and closures are not shown. Ask the ranger district.');
+    } else if (s === 'land' && region.id === 'CH') {
+      h.textContent = p.name || p.kind;
+      if (p.kind === 'No data') row(el, 'Note', 'This map has no roads, trails or protected areas here, only the map pictures. Close in, the topo map is empty too: switch to Satellite.');
+      else {
+        row(el, 'Protected area', p.kind);
+        if (/wildlife reserve/.test(p.kind)) row(el, 'Rules', 'Stay on the marked and permitted ways, and in winter on the marked routes only. Dogs and other uses can be limited: read the signs and ask the canton.');
+        if (/national park/i.test(p.kind)) row(el, 'Rules', 'Leaving the marked paths is forbidden, dogs are not allowed even on a lead, and the park is closed in winter. From the park’s own rules (nationalpark.ch, read December 26, 2026).');
+        row(el, 'Source', 'Federal Office for the Environment (FOEN). Boundaries are approximate. Cantonal and local reserves and wildlife quiet zones are not on this map.');
+      }
     } else if (s === 'land') {
       h.textContent = p.name || p.kind;
       if (p.name && String(p.name).toLowerCase().indexOf(String(p.kind).toLowerCase()) < 0) row(el, 'Land', p.kind);
@@ -1752,7 +1841,7 @@
     } else { return null; }
     return el;
   }
-  var TAP = ['fires-icon', 'ski-icon', 'airport-icon', 'air-gates', 'air-spots', 'air-inside', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'ride-roads', 'ride-open', 'ride-trails', 'ride-blm', 'ride-unsure', 'ride-ask-roads', 'ride-ask-trails', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-other', 'snow-line', 'ski-lifts', 'ski-runs',
+  var TAP = ['fires-icon', 'ski-icon', 'airport-icon', 'air-gates', 'air-spots', 'air-inside', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'ride-roads', 'ride-open', 'ride-trails', 'ride-blm', 'ride-unsure', 'ride-ask-roads', 'ride-ask-trails', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-swiss', 'trails-ferrata', 'trails-other', 'snow-line', 'ski-lifts', 'ski-runs',
     'roads-main', 'roads-solid', 'roads-dash', 'air-terminal', 'creeks-line', 'lakes-fill', 'fires-fill', 'hunt-areas-fill', 'burns-fill', 'lots-fill', 'wild-fill', 'land-fill'];
   // Keyboard: with the map focused, Enter shows what is at the center of the map.
   map.getCanvas().setAttribute('aria-label', 'Trail map. Use arrow keys to pan, plus and minus to zoom, and Enter to inspect the center.');
@@ -2348,6 +2437,7 @@
     g.samples.forEach(function (s) {
       var li = document.createElement('li');
       li.dataset.key = s.key;
+      if (s.only) li.dataset.only = s.only;      // of one country: hidden in the others (css/site.css)
       var sw;
       if (s.icon) {
         sw = badge(s.key, 44);
@@ -2421,11 +2511,41 @@
     else if (!letters.length && Math.abs(lat) > 90) { lat = vals[1]; lng = vals[0]; }
     if (letters.indexOf('S') >= 0) lat = -Math.abs(lat);
     if (letters.indexOf('W') >= 0) lng = -Math.abs(lng);
-    else if (letters.indexOf('E') < 0 && lng > 0) lng = -lng;      // this map is all west of Greenwich
+    else if (letters.indexOf('E') < 0 && lng > 0 && !abroadAt({ lat: lat, lng: lng })) lng = -lng;      // the US is all west of Greenwich: a forgotten minus
     if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
     return { lat: lat, lng: lng };
   }
-  function inArea(c) { return c.lng >= AREA[0][0] && c.lng <= AREA[1][0] && c.lat >= AREA[0][1] && c.lat <= AREA[1][1]; }
+  function regionAt(c) {
+    return REGIONS.filter(function (r) { return c.lng >= r.box[0][0] && c.lng <= r.box[1][0] && c.lat >= r.box[0][1] && c.lat <= r.box[1][1]; })[0];
+  }
+  function inArea(c) { return !!regionAt(c); }
+  function abroadAt(c) { var r = regionAt(c); return !!r && r.id !== 'US'; }
+  // Kilometers from the first moment of a trip in another country, before the map has moved there and its list of squares is in.
+  function unitsFor(c) {
+    var metric = abroadAt(c);
+    if (unitChoice && !unitChoice.dataset.chosen && units.metric !== metric) setUnits(metric);
+  }
+  var radarWas = false;
+  function radarOn() { return GROUPS.some(function (g) { return g.id === 'radar' && g.on; }); }
+  // Before going to a spot: in another country the map's limits and pictures change first. True when they did: then jump, do not fly.
+  function toRegion(c) {
+    var r = regionAt(c);
+    if (!r || r === region) return false;
+    var B = window.BCM;
+    if (B && B.view3d && B.view3d.on()) B.view3d.flat();      // also ends the standing view. Its credit and heights belong to the other country
+    if (geo._watchState !== 'OFF') stopTracking();            // the visitor is not there: their position would pull the map back
+    // The radar covers the US only, and it gives back the limits it found: off first, and on again after the way back.
+    if (B && radarOn()) { B.setGroup('radar', false); store.set('layer:radar', '1'); radarWas = true; }
+    if (spot) spot.remove();
+    region = r;
+    unitsFor(c);
+    map.stop();
+    map.setMaxBounds(r.hold);
+    if (ready) applyBase();
+    if (B && r.id === 'US' && radarWas) { radarWas = false; B.setGroup('radar', true); }
+    document.dispatchEvent(new CustomEvent('bcm:region'));
+    return true;
+  }
 
   // The lists of this opening of Search. 0: none asked for yet, 1: the towns are on their way, 2: a short wait for the typing to
   // stop, 3: the rest is on its way, 4: all here (or did not come). eager: the rest is very slow, so show what is here meanwhile.
@@ -2595,6 +2715,7 @@
     var words = text.toLowerCase().split(/[,\s]+/).filter(Boolean), out = { name: words.join(' '), place: '', states: [], ends: false };
     Object.keys(stateNames).forEach(function (code) {
       [code, stateNames[code]].forEach(function (full, i) {
+        if (full === 'CH') return;                       // not a code people type, and the start of many names
         var end = full.toLowerCase().split(' '), n = end.length;
         if (words.length <= n) return;
         var typed = words.slice(-n).join(' '), whole = typed === end.join(' ');
@@ -2713,11 +2834,12 @@
     var pick = window.BCM.pick;
     if (pick) { window.BCM.pick = null; showFind(false); pick(p.length === 4 ? { lng: p[2], lat: p[3] } : { lng: (p[2] + p[4]) / 2, lat: (p[3] + p[5]) / 2 }, p[0]); return; }      // js/plan.js
     showFind(false);
+    var far = toRegion(p.length === 4 ? { lng: p[2], lat: p[3] } : { lng: (p[2] + p[4]) / 2, lat: (p[3] + p[5]) / 2 });
     if (p.length === 4) {
-      map.flyTo({ center: [p[2], p[3]], zoom: Math.max(map.getZoom(), 14) });
+      map[far ? 'jumpTo' : 'flyTo']({ center: [p[2], p[3]], zoom: Math.max(map.getZoom(), 14) });
       mark(new maplibregl.LngLat(p[2], p[3]), p[0], p[1]);
     } else {
-      map.fitBounds([[p[2], p[3]], [p[4], p[5]]], { padding: 70, maxZoom: 16 });
+      map.fitBounds([[p[2], p[3]], [p[4], p[5]]], { padding: 70, maxZoom: 16, animate: !far });
       mark(new maplibregl.LngLat((p[2] + p[4]) / 2, (p[3] + p[5]) / 2), p[0], p[1] + ' (the pin is near its middle)');
     }
   }
@@ -2725,7 +2847,7 @@
     var pick = window.BCM.pick;
     if (pick) { window.BCM.pick = null; showFind(false); pick(c, ''); return; }
     showFind(false);
-    map.flyTo({ center: [c.lng, c.lat], zoom: Math.max(map.getZoom(), 15) });
+    map[toRegion(c) ? 'jumpTo' : 'flyTo']({ center: [c.lng, c.lat], zoom: Math.max(map.getZoom(), 15) });
     mark(new maplibregl.LngLat(c.lng, c.lat), 'Coordinates', '');
   }
   function entry(title, sub, act) {
@@ -2740,6 +2862,7 @@
   }
   function goArea(a, direct) {
     showFind(false);
+    if (toRegion({ lng: (a.box[0] + a.box[2]) / 2, lat: (a.box[1] + a.box[3]) / 2 })) direct = true;
     var b = a.open || a.box;                         // open: where to look when the middle of the square is sea
     map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 10, maxZoom: 11, animate: !direct });
   }
@@ -2748,6 +2871,7 @@
     if (spot) spot.remove();
     var mid = new maplibregl.LngLat((s.box[0] + s.box[2]) / 2, (s.box[1] + s.box[3]) / 2);
     var told = false, tell = function () { if (!told && !spot && $('ski-bar').hidden && map.getBounds().contains(mid)) coords(mid); told = true; };
+    if (toRegion(mid)) direct = true;
     map.stop();                               // a move still going on would end first, and be taken for this one
     // Only after the move has ended: before that the card is not up yet, and a popup would push the map off the resort and hide the card
     map.once('moveend', function () { map.once('idle', tell); setTimeout(tell, 6000); });
@@ -2758,6 +2882,7 @@
     showFind(false);
     if (spot) spot.remove();
     var mid = new maplibregl.LngLat(a.at[0], a.at[1]), told = false;
+    if (toRegion(mid)) direct = true;
     var off = function () { told = true; };      // the visitor is on to something else: no card over it
     var tell = function () {
       ['pointerdown', 'keydown', 'wheel'].forEach(function (n) { document.removeEventListener(n, off, true); });
@@ -2789,7 +2914,8 @@
     NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota',
     OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina',
     SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia',
-    WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming'
+    WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming',
+    CH: 'Switzerland'
   };
   var browseHead = $('browse-head'), browseBack = $('browse-back'), jumps = $('browse-jumps');
   var browseCountry = '';
@@ -2900,9 +3026,11 @@
       if (a.beside || countryList || browseCountry && (a.country || 'United States') !== browseCountry) return;
       var code = a.states && a.states[0];
       if (a.region) {
-        code = 'region-' + a.region;
-        names[code] = a.region;
-        (lists[code] || (lists[code] = [])).push(a);
+        (a.regions || [a.region]).forEach(function (region) {      // a square on a border is listed under each of its regions
+          code = 'region-' + region;
+          names[code] = region;
+          (lists[code] || (lists[code] = [])).push(a);
+        });
         return;
       }
       if (!Object.prototype.hasOwnProperty.call(stateNames, code)) code = 'other';
@@ -2974,9 +3102,10 @@
         keys.sort(function (a, b) { return names[a].localeCompare(names[b], 'en'); });
       }
       keys = keys.filter(function (code) { return lists[code] && lists[code].length; });
+      if (browseCountry && keys.some(function (key) { return key.indexOf('region-') === 0; })) keys.sort(function (a, b) { return names[a].localeCompare(names[b], 'en'); });
       if (!group && keys.indexOf('ski') >= 0) keys.unshift(keys.splice(keys.indexOf('ski'), 1)[0]);
       keys.forEach(function (code) {
-        var row = entry(names[code], String(lists[code].length), function () {
+        var row = entry(names[code], (code === 'country-Switzerland' ? 'New · ' : '') + lists[code].length, function () {
           browse(code);
           browseBack.focus();
         });
@@ -3190,7 +3319,9 @@
     },
     map: map, geo: geo, groups: GROUPS, badge: badge, font: FONT, toast: showToast, measuring: false,
     marks: function () { return marks.slice(); },
-    fill: fill, inArea: inArea, goAirport: goAirport, closeSpot: function () { if (spot) spot.remove(); },
+    fill: fill, inArea: inArea, regionAt: regionAt, goAirport: goAirport, toRegion: toRegion, unitsFor: unitsFor, region: function () { return region; }, swiss: swiss,
+    topoTile: function () { return region.id === 'CH' ? SWISS.replace('{layer}', SWISS_BASE.chtopo[0]) : map.getStyle().sources.topo.tiles[0]; },
+    closeSpot: function () { if (spot) spot.remove(); },
     spotAt: function () { return spot && spot.isOpen() ? spot.getLngLat() : null; },
     setGroup: function (id, on) {
       var g = GROUPS.filter(function (x) { return x.id === id; })[0];
@@ -3204,8 +3335,9 @@
 
   // A link someone shared: open the map at that spot and say what is there.
   var at = /^#at=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(window.location.hash);
-  if (at && +at[1] > AREA[0][1] && +at[1] < AREA[1][1] && +at[2] > AREA[0][0] && +at[2] < AREA[1][0]) {
+  if (at && inArea({ lat: +at[1], lng: +at[2] })) {
     var shared = new maplibregl.LngLat(+at[2], +at[1]);
+    toRegion(shared);
     map.jumpTo({ center: shared, zoom: 14 });
     var told = false, mine = null;
     var first = '', tell = function () { if (!told && !spot) { first = words(); coords(shared); mine = spot; } told = true; };
