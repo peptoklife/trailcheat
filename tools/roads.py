@@ -93,6 +93,11 @@ def public(name, trail=False):
     "Private Road To Electric Lake 5371") is only "Private Road", and a hiking trail that says so anywhere is only "Private trail". The line always stays.
     Every area's build uses it; tools/clean_names.py does the same to squares already built."""
     n = (name or "").strip()
+    number = re.match(r"\d{4,5}(?:-LV)?: +(\D.*)", n, re.I | re.S)          # BLM Nevada: "95006: Turtlehead Peak"
+    if number:
+        name = n = number[1].strip()
+    if re.fullmatch(r"LV\d{4,}[A-Z]?", n, re.I):                          # and "LV0001070P", a record's own code
+        return None
     if n.lower().replace("’", "'") in ALLOW:
         return name
     if re.match("private road( to |$)", n, re.I):               # the first: an agency's trail

@@ -3752,6 +3752,168 @@
      ]
     }
    ]
+  },
+  {
+   "id": "valleyoffire",
+   "box": [
+    -114.6,
+    36.37,
+    -114.4,
+    36.62
+   ],
+   "trails": [
+    {
+     "name": "White Domes Trail",
+     "also": [
+      "White Domes Loop",
+      "White Domes Trail / Prospect Trail"
+     ],
+     "kind": "hike",
+     "about": "Closed every year May 15 to September 30: deaths and rescues in the heat. The whole park closes December 1 to 14.",
+     "url": "https://parks.nv.gov/parks/valley-of-fire",
+     "pages": [
+      [
+       "https://parks.nv.gov/parks/valley-of-fire",
+       "2026-12-27"
+      ]
+     ]
+    },
+    {
+     "name": "Fire Wave Trail",
+     "also": [
+      "Fire Wave/ Seven Wonders Loop"
+     ],
+     "kind": "hike",
+     "about": "Closed every year May 15 to September 30: deaths and rescues in the heat. The whole park closes December 1 to 14.",
+     "url": "https://parks.nv.gov/parks/valley-of-fire",
+     "pages": [
+      [
+       "https://parks.nv.gov/parks/valley-of-fire",
+       "2026-12-27"
+      ]
+     ]
+    },
+    {
+     "name": "Seven Wonders Trail",
+     "also": [
+      "Seven Wonders Alt Trail",
+      "White Domes - 7 Wonders - Interlink"
+     ],
+     "kind": "hike",
+     "about": "Closed every year May 15 to September 30: deaths and rescues in the heat. The whole park closes December 1 to 14.",
+     "url": "https://parks.nv.gov/parks/valley-of-fire",
+     "pages": [
+      [
+       "https://parks.nv.gov/parks/valley-of-fire",
+       "2026-12-27"
+      ]
+     ]
+    },
+    {
+     "name": "Pinnacles Loop",
+     "also": [],
+     "kind": "hike",
+     "about": "Closed every year May 15 to September 30: deaths and rescues in the heat. The whole park closes December 1 to 14.",
+     "url": "https://parks.nv.gov/parks/valley-of-fire",
+     "pages": [
+      [
+       "https://parks.nv.gov/parks/valley-of-fire",
+       "2026-12-27"
+      ]
+     ]
+    },
+    {
+     "name": "Prospect Trail",
+     "also": [],
+     "kind": "hike",
+     "about": "Closed every year May 15 to September 30: deaths and rescues in the heat. The whole park closes December 1 to 14.",
+     "url": "https://parks.nv.gov/parks/valley-of-fire",
+     "pages": [
+      [
+       "https://parks.nv.gov/parks/valley-of-fire",
+       "2026-12-27"
+      ]
+     ]
+    },
+    {
+     "name": "Arrowhead Trail",
+     "also": [],
+     "kind": "hike",
+     "about": "Closed every year May 15 to September 30: deaths and rescues in the heat. The whole park closes December 1 to 14.",
+     "url": "https://parks.nv.gov/parks/valley-of-fire",
+     "pages": [
+      [
+       "https://parks.nv.gov/parks/valley-of-fire",
+       "2026-12-27"
+      ]
+     ]
+    },
+    {
+     "name": "Natural Arches Trail",
+     "also": [
+      "Natural Arch Trail"
+     ],
+     "kind": "hike",
+     "about": "Closed every year May 15 to September 30: deaths and rescues in the heat. The whole park closes December 1 to 14. Arch Rock itself stays open in summer.",
+     "url": "https://parks.nv.gov/parks/valley-of-fire",
+     "pages": [
+      [
+       "https://parks.nv.gov/parks/valley-of-fire",
+       "2026-12-27"
+      ]
+     ]
+    },
+    {
+     "name": "Charlie's Spring Trail",
+     "also": [
+      "Charlie's Spring"
+     ],
+     "kind": "hike",
+     "about": "Closed every year May 15 to September 30: deaths and rescues in the heat. The whole park closes December 1 to 14.",
+     "url": "https://parks.nv.gov/parks/valley-of-fire",
+     "pages": [
+      [
+       "https://parks.nv.gov/parks/valley-of-fire",
+       "2026-12-27"
+      ]
+     ]
+    },
+    {
+     "name": "Petroglyph Canyon Trail",
+     "also": [
+      "Mouse's Tank Trail"
+     ],
+     "kind": "hike",
+     "about": "The way to Mouse's Tank. The whole park closes December 1 to 14.",
+     "url": "https://parks.nv.gov/parks/valley-of-fire",
+     "pages": [
+      [
+       "https://parks.nv.gov/parks/valley-of-fire",
+       "2026-12-27"
+      ],
+      [
+       "https://parks.nv.gov/uploads/documents/Valley_of_Fire_Brochure_2025.pdf",
+       "2026-12-27"
+      ]
+     ]
+    }
+   ],
+   "sites": [
+    {
+     "match": "Logandale",
+     "icons": [
+      "siteTrailhead"
+     ],
+     "name": "Logandale Trails (OHV area)",
+     "url": "https://www.blm.gov/visit/logandale-trails",
+     "pages": [
+      [
+       "https://www.blm.gov/visit/logandale-trails",
+       "2026-12-27"
+      ]
+     ]
+    }
+   ]
   }
  ]
 }

@@ -226,6 +226,20 @@ def lines(g):
     return [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"] if g["type"] == "MultiLineString" else []
 
 
+MOTOR_NAME = re.compile(r"(?<!non-)(?<!non )\bmotori[sz]ed\b|\bOHV\b|\bATV\b|\bUTV\b", re.I)
+
+
+def named_motor(feats):
+    """"Maverick Motorized 655" is no hiking trail, though its source (USGS, OpenStreetMap, a state list) has no word on motors and the forest's motor route record lacks it.
+    Drawn as a motor trail nobody lists: dashed for a driver, never "listed open". Not in a wilderness."""
+    for f in feats:
+        p = f["properties"]
+        if not p.get("motor") and not p.get("wilderness") and p.get("source") != "BLM" and MOTOR_NAME.search(p.get("name") or "") and not re.search(r"\bclosed\b", str(p.get("note")), re.I):
+            p["motor"], p["by"] = True, p.get("by") or ("OpenStreetMap" if p.get("source") == "OpenStreetMap" else "USGS trail records")
+            p.setdefault("about", "The name says motor vehicles use it. No record here says which ones, or when: ask the ranger district or land manager.")
+    return feats
+
+
 def not_motor(trails):
     """Hiking trails only: a trail that is also a motor route on the MVUM is drawn once, as the motor route.
 
@@ -418,7 +432,7 @@ def main():
         elif name == "tax_lots":      # fitted to the ground in town, see fit_lots.py
             src = {"features": roads.load("tax_lots_fitted") or roads.load("tax_lots")}
         elif name == "trails":
-            src = {"features": trail_names.put(not_motor(roads.on_photo(roads.load(name))), trails=True)}
+            src = {"features": named_motor(trail_names.put(not_motor(roads.on_photo(roads.load(name))), trails=True))}
         elif name == "wilderness":
             src = {"features": separate(roads.load(name))}
         elif name in EXTRA:

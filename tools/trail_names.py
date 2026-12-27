@@ -416,5 +416,5 @@ def places(sites):
                 continue
             for rule in r.get("sites", []):
                 if re.fullmatch(rule["match"], p.get("name", ""), re.I) and p.get("icon") in rule["icons"]:
-                    p.update({k: rule[k] for k in ("fee", "url", "reserve", "status", "season", "water", "toilets") if rule.get(k)})
+                    p.update({k: rule[k] for k in ("name", "fee", "url", "reserve", "status", "season", "water", "toilets") if rule.get(k)})
     return out

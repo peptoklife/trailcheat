@@ -1524,10 +1524,10 @@
     row(el, 'Part of', p.part);
     if (p.level) row(el, 'Difficulty', p.level + ' (Utah\u2019s trail list, from the agencies)');
     row(el, 'Know first', p.about);
-    var host = /^https:\/\/(?:www\.)?(?:(blm|nps|recreation)\.gov|(grandcountyutah)\.net|(azstateparks)\.com)\//.exec(p.url || '');
+    var host = /^https:\/\/(?:www\.)?(?:(blm|nps|recreation)\.gov|(grandcountyutah)\.net|(azstateparks)\.com|(parks)\.nv\.gov)\//.exec(p.url || '');
     if (!host) return;
     var a = document.createElement('a');
-    a.href = p.url; a.textContent = { blm: 'BLM page', nps: 'Park page', grandcountyutah: 'Grand County page', recreation: 'Permit page', azstateparks: 'Arizona State Parks page' }[host[1] || host[2] || host[3]]; a.rel = 'noopener'; a.target = '_blank'; a.className = 'site-link';
+    a.href = p.url; a.textContent = { blm: 'BLM page', nps: 'Park page', grandcountyutah: 'Grand County page', recreation: 'Permit page', azstateparks: 'Arizona State Parks page', parks: 'Nevada State Parks page' }[host[1] || host[2] || host[3] || host[4]]; a.rel = 'noopener'; a.target = '_blank'; a.className = 'site-link';
     el.appendChild(a);
   }
   // Who drew a road or trail ("src", from tools/build_layers.py: keep SRC_CODE there in step), and the day it was copied (areas.json).
