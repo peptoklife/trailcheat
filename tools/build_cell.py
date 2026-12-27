@@ -73,6 +73,7 @@ def main():
     code = {"16": "ID", "30": "MT", "32": "NV", "41": "OR"}
     have = {code[x] for x in STATES}
     wanted = sys.argv[1:] or [a for a, d in areas.AREAS.items() if set(d.get("states", ("OR",))) <= have]
+    built = set()
     for a in wanted:
         d = areas.AREAS[a]
         if not set(d.get("states", ("OR",))) <= have:
@@ -99,6 +100,7 @@ def main():
         with open(path, "w") as f:
             json.dump({"type": "FeatureCollection", "features": feats}, f, separators=(",", ":"))
         size += os.path.getsize(path)
+        built.add(a)
         print(f"{a}: {len(feats)} shapes, {os.path.getsize(path) / 1e3:.0f} KB")
     print(f"{size / 1e6:.1f} MB in all")
     path = os.path.join(ROOT, "layers", "areas.json")
@@ -106,6 +108,8 @@ def main():
     for x in index:
         if os.path.exists(os.path.join(ROOT, "layers", x["id"], "cell.json")):
             x["files"] = sorted(set(x["files"]) | {"cell"})
+        if x["id"] in built:
+            x.pop("from", None)               # what was just built is not in the storage yet (tools/storage.py)
     with open(path, "w") as f:
         json.dump(index, f, separators=(",", ":"))
     build_sizes.write()

@@ -173,16 +173,16 @@
       mark('flat', on ? null : '1');
       if (!quiet) map.easeTo(on ? { pitch: 60, duration: calm ? 0 : 900 } : { pitch: 0, bearing: 0, duration: calm ? 0 : 500 });
     }
-    get('dem').then(function (have) { return heights(o.base, have); }).then(function (g) {
+    get('dem').then(function (have) { return heights(o.files, have); }).then(function (g) {
       ground = function (p) { return g(p) * TALL; };
       map.addSource('dem', { type: 'raster-dem', tiles: ['dem://{z}/{x}/{y}'], tileSize: 512, encoding: 'terrarium', minzoom: 9, maxzoom: 14 });
       // Light and shadow on the slopes, under the lines.
       map.addSource('shade', { type: 'raster-dem', tiles: ['dem://{z}/{x}/{y}'], tileSize: 512, encoding: 'terrarium', minzoom: 9, maxzoom: 14 });
       map.addLayer({ id: 'shade', type: 'hillshade', source: 'shade', paint: { 'hillshade-exaggeration': 0.32, 'hillshade-shadow-color': '#0b1a26', 'hillshade-highlight-color': '#fff6e0', 'hillshade-accent-color': '#16242c', 'hillshade-illumination-anchor': 'map' } }, 'areas');
-      map.addLayer(trees(o.base, get('trees'), TALL), 'run-arrows');
+      map.addLayer(trees(o.files, get('trees'), TALL), 'run-arrows');
       cables = window.SkiCable({ map: map, lifts: o.data.lifts.features, ground: ground, color: W.lift.line, signs: '/ski/app/img/' });
       map.addLayer(cables, 'lift-names');
-      map.addSource('built', { type: 'geojson', data: o.base + 'data/buildings.geojson', tolerance: 0, maxzoom: 17 });
+      map.addSource('built', { type: 'geojson', data: o.files + 'data/buildings.geojson', tolerance: 0, maxzoom: 17 });
       [['walls', 'wall', '#e3bd86'], ['roofs', 'roof', '#7a4a35']].forEach(function (b) {
         map.addLayer({ id: b[0], type: 'fill-extrusion', source: 'built', minzoom: 12.5, filter: ['==', ['get', 'k'], b[1]], paint: { 'fill-extrusion-color': b[2], 'fill-extrusion-base': ['get', 'lo'], 'fill-extrusion-height': ['get', 'hi'], 'fill-extrusion-vertical-gradient': b[1] === 'wall' } }, 'run-arrows');
       });
@@ -376,6 +376,18 @@
     under(); addEventListener('resize', under);
     paint('rating'); tab('runs');
     if (innerWidth > 900) o.sheet('list', true);
-    return { run: run, cable: function (p, at) { return is3d && cables ? cables.hit(p, at) : null; } };
+    // What the bubble on a tapped run says: the same numbers as the run's page
+    function facts(n) {
+      var r = info && info[n]; if (!r) return null;
+      if (at !== null) { gone(); if (!$('run').hidden) o.sheet(innerWidth > 900 ? 'list' : null, true); }
+      var out = [WORD[r.c] + (r.mixed ? '. Parts of it are easier.' : ''), 'Drops ' + W.high(r.drop) + ' over ' + far(r.ft)], hi = Math.max.apply(null, r.h), d = 'M0 54';
+      if (r.ids.some(function (id) { return byId[id].properties.harder; })) out.push("The resort's own sources disagree. The harder rating is shown.");
+      if (r.c === 'route') out.push('Not groomed. For experienced skiers only.');
+      if (r.off) out.push("Not on the resort's map. Ask ski patrol first.");
+      if (r.ids.length > r.way.length) out.push('Mapped in ' + r.ids.length + ' pieces. The numbers are for the longest way down.');
+      r.h.forEach(function (v, k) { d += 'L' + (k / (r.h.length - 1) * 230).toFixed(1) + ' ' + (50 - v / Math.max(30, hi) * 46).toFixed(1); });
+      return { lines: out, path: d + 'L230 54Z', w: 230, h: 54, park: r.c === 'park', avg: r.avg, deg: r.max, light: function (yes) { if (yes) pick(r.ids); else if (at === null) pick([]); } };
+    }
+    return { run: run, facts: facts, cable: function (p, at) { return is3d && cables ? cables.hit(p, at) : null; } };
   };
 })();

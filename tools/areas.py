@@ -429,6 +429,20 @@ AREAS = {     # west, south, east, north
     "auburn": {"name": "Auburn, Placerville and Foresthill", "box": (-121.40, 38.685, -120.60, 39.265), "states": ("CA",)},
     "downieville": {"name": "Downieville, Nevada City and Sierra City", "box": (-121.40, 39.265, -120.60, 39.845), "states": ("CA",)},
     "huntingtonlake": {"name": "Huntington Lake, Shaver Lake and China Peak", "box": (-119.80, 36.945, -119.00, 37.525), "states": ("CA",)},
+    "bishop": {"name": "Bishop, Rock Creek and the Buttermilk", "box": (-119.00, 36.945, -118.20, 37.525), "states": ("CA",)},
+    "amador": {"name": "Jackson, San Andreas and Pardee Reservoir", "box": (-121.40, 38.105, -120.60, 38.685), "states": ("CA",)},
+    "quincy": {"name": "Quincy, Lake Almanor and Bucks Lake", "box": (-121.40, 39.845, -120.60, 40.425), "states": ("CA",)},
+    "frenchmanlake": {"name": "Portola, Frenchman Lake and Honey Lake", "box": (-120.60, 39.845, -120.01, 40.425), "states": ("CA",)},
+    "susanville": {"name": "Susanville, Eagle Lake and Westwood", "box": (-121.40, 40.425, -120.60, 41.005), "states": ("CA",)},
+    "lassen": {"name": "Lassen Volcanic, Burney and Hat Creek", "box": (-122.20, 40.425, -121.40, 41.005), "states": ("CA",)},
+    "buttemeadows": {"name": "Butte Meadows, Mineral and the Ishi Wilderness", "box": (-122.20, 39.845, -121.40, 40.425), "states": ("CA",)},
+    "mccloud": {"name": "McCloud, Mount Shasta and Medicine Lake", "box": (-122.20, 41.005, -121.40, 41.585), "states": ("CA",)},
+    "mountshasta": {"name": "Mount Shasta City, Weed and Trinity Lake", "box": (-123.00, 41.005, -122.20, 41.585), "states": ("CA",)},
+    "redding": {"name": "Redding, Shasta Lake and Weaverville", "box": (-123.00, 40.425, -122.20, 41.005), "states": ("CA",)},
+    "stonyford": {"name": "Stonyford, Fouts Springs and Lake Pillsbury", "box": (-123.00, 39.265, -122.20, 39.845), "states": ("CA",)},
+    "trinityalps": {"name": "Willow Creek, Hayfork and the Trinity Alps", "box": (-123.80, 40.425, -123.00, 41.005), "states": ("CA",)},
+    "alturas": {"name": "Alturas, Cedar Pass and the South Warner Mountains", "box": (-120.60, 41.005, -120.01, 41.585), "states": ("CA",)},
+    "samoadunes": {"name": "Eureka, Samoa Dunes and Trinidad", "box": (-124.60, 40.425, -123.80, 41.005), "states": ("CA",)},
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
 # (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.
@@ -464,7 +478,9 @@ TOWNS += ((-112.12, 41.05, -111.92, 41.33), (-112.10, 40.82, -111.86, 41.05), (-
           (-104.88, 41.09, -104.73, 41.20), (-106.42, 42.80, -106.22, 42.88), (-105.63, 41.28, -105.54, 41.35),   # Cheyenne; Casper; Laramie
           (-105.56, 44.25, -105.45, 44.32), (-109.28, 41.56, -109.17, 41.63), (-107.00, 44.76, -106.92, 44.83),   # Gillette; Rock Springs; Sheridan
           (-119.92, 39.43, -119.66, 39.62), (-119.80, 39.12, -119.71, 39.20), (-121.42, 38.66, -121.20, 38.84),   # Reno and Sparks; Carson City; Roseville and Rocklin
-          (-107.91, 37.22, -107.84, 37.32))   # Durango
+          (-107.91, 37.22, -107.84, 37.32),   # Durango
+          (-121.42, 38.54, -121.04, 38.685), (-121.42, 38.36, -121.30, 38.46), (-121.32, 38.10, -121.24, 38.17),   # Rancho Cordova and Folsom; Elk Grove; Lodi
+          (-122.44, 40.51, -122.29, 40.65), (-124.21, 40.73, -124.10, 40.81))   # Redding; Eureka
 
 
 def in_metro(p):
