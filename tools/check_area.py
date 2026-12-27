@@ -279,7 +279,10 @@ def properties(r, p, point):
     elif layer == "trails":
         if any(k in p and type(p[k]) is not bool for k in ("motor", "wilderness")):
             r.fail("motor/wilderness must be boolean")
-        if "vehicle" in p and (p.get("by") != "Oregon Department of Forestry" or
+        if p.get("vehicle") == "4x4 route":          # the Rubicon Trail (tools/riding.py): never with a status, no record gives one
+            if p.get("by") not in ("El Dorado County", "OpenStreetMap") or "status" in p or p.get("motor") is not True:
+                r.fail("invalid 4x4 route")
+        elif "vehicle" in p and (p.get("by") != "Oregon Department of Forestry" or
                                p["vehicle"] not in ("Motorcycle", "Quad", "4-Wheel Drive", "Trials Bike", "Side By Side") or
                                p.get("status") not in ("Open", "Closed", "Undesignated") or p.get("motor") is not True):
             r.fail("invalid Oregon trail class or status")

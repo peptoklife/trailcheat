@@ -74,12 +74,16 @@
     var agency = kind === 'utv' ? ['all', ['!', ['in', ['get', 'symbol'], ['literal', B.width50]]], open('atv', d)] : open(kind, d);
     var uses = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail', 'All vehicles'], atv: ['ATV trail', 'UTV trail', 'All vehicles'],
       utv: ['UTV trail', 'All vehicles'], car: ['All vehicles'] }[kind];
+    // Forest Service records with dates missing (stricter() in js/map.js): dashed, not green and not hidden.
+    var asks = ['in', { car: 'c', motorcycle: 'm', atv: 'a', utv: 'a' }[kind], ['coalesce', ['get', 'ask'], '']], ask = kind === 'utv' ? ['all', ['!', ['in', ['get', 'symbol'], ['literal', B.width50]]], asks] : asks;
+    agency = ['all', agency, ['!', asks]];
     var motor = ['all', ['==', ['get', 'motor'], true], ['!=', ['get', 'wilderness'], true], ['!', ['in', ['coalesce', ['get', 'note'], ''], ['literal', shut]]]];
     var note = ['coalesce', ['get', 'note'], ''];
     // Dashed: no machine named, or only a state's list has it (by: for information, never "listed open"). Never compare two plain
     // words in a filter (['==', 'atv', 'utv']): the map library then reads the whole filter the old way and hiking trails come through.
     var classes = { motorcycle: ['Motorcycle', 'Trials Bike'], atv: ['Quad'], utv: ['Side By Side'], car: ['4-Wheel Drive'] };
-    var state = ['all', ['==', ['get', 'status'], 'Open'], ['in', ['coalesce', ['get', 'vehicle'], ''], ['literal', classes[kind]]]];
+    // The Rubicon Trail (tools/riding.py): its county names no classes, so it is dashed for every machine.
+    var state = ['any', ['in', ['coalesce', ['get', 'vehicle'], ''], ['literal', ['4x4 route']]], ['all', ['==', ['get', 'status'], 'Open'], ['in', ['coalesce', ['get', 'vehicle'], ''], ['literal', classes[kind]]]]];
     var maybe = ['any', state, ['all', ['!', ['has', 'use']], ['!', ['has', 'vehicle']]], ['all', ['has', 'by'], ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]];
     var fits = ['!', ['in', note, ['literal', tight]]];
     if (kind === 'utv') maybe.push(['==', ['get', 'use'], 'ATV trail'], ['in', note, ['literal', tight]]);
@@ -90,7 +94,7 @@
     var asked = ['all', ['!=', ['get', 'motor'], true], ['!=', ['get', 'wilderness'], true], ['in', ASK, note], ['!', ['in', note, ['literal', shut]]], ['any', ['!', ['has', 'use']], listed]];
     // open: BLM's plan lists the road as open to every motor vehicle. Those are drawn green, so they leave the plain roads.
     return { roads: ['all', ['!=', ['get', 'kind'], 'closed'], ['!=', ['get', 'open'], true], ['any', ['!', ['in', note, ['literal', shut]]], ['all', ['==', ['get', 'kind'], 'main'], ['!', ['in', note, ['literal', dated]]]]]],
-      open: ['all', ['==', ['get', 'open'], true], ['==', ['get', 'kind'], 'open'], ['!', ['in', note, ['literal', shut]]], fits], agency: agency, blm: motor.concat([fits, ['!', ['has', 'by']], ['!', stateOnly], listed]),
+      open: ['all', ['==', ['get', 'open'], true], ['==', ['get', 'kind'], 'open'], ['!', ['in', note, ['literal', shut]]], fits], agency: agency, ask: ask, blm: motor.concat([fits, ['!', ['has', 'by']], ['!', stateOnly], listed]),
       unsure: ['any', motor.concat([kind === 'car' ? ['any', state, ['all', ['has', 'by'], listed]] : maybe]), kind === 'car' ? asked.concat([['has', 'use']]) : asked] };
   }
   // ---- A closure wins over a record. The parts of these lines that lie under a closure on our copies of the lists (js/closures.js, js/forest-orders.js), on the
@@ -186,6 +190,13 @@
         'text-offset': [0, 0.9], 'text-field': ['coalesce', ['get', 'name'], ['get', 'id'], ''] },
         paint: { 'text-color': '#0b3d1e', 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.6 } });
     });
+    [['ride-ask-roads', 'mvum_roads'], ['ride-ask-trails', 'mvum_trails']].forEach(function (l) {
+      add({ id: l[0] + '-case', type: 'line', source: l[1], layout: round, paint: { 'line-color': '#2b2118', 'line-width': CASE } });
+      add({ id: l[0], type: 'line', source: l[1], paint: { 'line-color': UNSURE, 'line-width': W, 'line-dasharray': [2, 1.2] } });
+      add({ id: l[0] + '-name', type: 'symbol', source: l[1], minzoom: 12, layout: { 'symbol-placement': 'line', 'text-font': B.font, 'text-size': 11,
+        'text-offset': [0, 0.9], 'text-field': ['coalesce', ['get', 'name'], ['get', 'id'], ''] },
+        paint: { 'text-color': '#4a3a00', 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.6 } });
+    });
     add({ id: 'ride-unsure-case', type: 'line', source: 'trails', layout: round, paint: { 'line-color': '#2b2118', 'line-width': CASE } });
     add({ id: 'ride-unsure', type: 'line', source: 'trails', paint: { 'line-color': UNSURE, 'line-width': W, 'line-dasharray': [2, 1.2] } });
     if (!map.getSource('ride_shut')) map.addSource('ride_shut', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
@@ -202,9 +213,10 @@
     ['', '-case', '-name'].forEach(function (e) {
       B.limit('ride', 'ride-open' + e, f.open); B.limit('ride', 'ride-roads' + e, f.agency); B.limit('ride', 'ride-trails' + e, f.agency); B.limit('ride', 'ride-blm' + e, f.blm);
     });
+    ['roads', 'trails'].forEach(function (s) { ['', '-case', '-name'].forEach(function (e) { B.limit('ride', 'ride-ask-' + s + e, f.ask); }); });
     B.limit('ride', 'ride-unsure', f.unsure); B.limit('ride', 'ride-unsure-case', f.unsure);
     var of = function (s, x) { return ['all', ['==', ['get', 'ride_of'], s], x]; };      // only where a green or dashed line would be
-    var red = ['any', of('roads_added', f.open), of('mvum_roads', f.agency), of('mvum_trails', f.agency), of('trails', f.blm), of('trails', f.unsure)];
+    var red = ['any', of('roads_added', f.open), of('mvum_roads', f.agency), of('mvum_trails', f.agency), of('mvum_roads', f.ask), of('mvum_trails', f.ask), of('trails', f.blm), of('trails', f.unsure)];
     B.limit('ride', 'ride-shut', red); B.limit('ride', 'ride-shut-case', red);
     closures();
     B.layers.apply();                         // a part switched off in Layers stays off here too
@@ -220,7 +232,7 @@
     out.dataset.icon = { car: 'jeep', utv: 'utv', atv: 'atv', motorcycle: 'moto', bicycle: 'bike' }[kind];
     $('ride-short').textContent = bike ? 'Trails in wilderness, or listed for foot and horse only, are hidden: no bicycles there. Check local rules for the rest.' :
       (kind === 'utv' && narrow() ? 'Many Black Hills trails take only vehicles 62 inches wide or less: tap one for its limit. ' : '') +
-      'Red: under a closure on our lists, which do not hold every one. Routes listed as closed to you are hidden, and so are hiking trails. Dashed trails need confirmation. Check signs.';
+      'Red: under a closure on our lists, which do not hold every one. Routes listed as closed to you are hidden, and so are hiking trails. Dashed routes need confirmation. Check signs.';
     Array.prototype.forEach.call(pick.querySelectorAll('[data-ride]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-ride') === kind)); });
     $('ride-legend').hidden = false;
     $('ride-key').hidden = bike;

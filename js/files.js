@@ -199,7 +199,8 @@
       } else {
         say.push(LEGEND[p.motor ? 'trailMotor' : 'trailOther'].label + '.');
         if (p.rating) say.push('BLM rating: ' + p.rating + '.');
-        if (p.vehicle) say.push('Trail class in its inventory: ' + p.vehicle + '. Inventory status: ' + (p.status || 'not given') + '. No dates or width limits are listed.');
+        if (p.vehicle === '4x4 route') say.push('El Dorado County calls it a 4-wheel drive route. No vehicle classes or dates are listed. Not a legal statement: check county rules.');
+        else if (p.vehicle) say.push('Trail class in its inventory: ' + p.vehicle + '. Inventory status: ' + (p.status || 'not given') + '. No dates or width limits are listed.');
         if (p.vehicle && p.status !== 'Open') flag = 'not confirmed open';
         var state = p.by || /^State record/.test(p.note || '');      // only the state has it: no listing by BLM
         if (p.use) say.push((p.by ? 'The state lists it as' : state ? 'Only the state’s record says motor vehicles are allowed. Recorded as' : 'BLM lists it as') + ': ' + p.use + '.');

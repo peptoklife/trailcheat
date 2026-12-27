@@ -107,7 +107,7 @@ def main():
                 old[name] = json.load(f)
     for a in areas.AREAS:
         path = os.path.join(areas.ROOT, "layers", a, "places.json")
-        if not os.path.exists(path) and a in stored:    # the copy made for the storage, when it is on this computer
+        if a in stored:                                 # only the copy made for the storage, by its version: a folder left in layers/ may be old
             path = os.path.join(areas.ROOT, "workshop", "storage-files", stored[a], "places.json")
         if not os.path.exists(path):
             if a in known:                              # not on this computer (in the storage, or a copy with only some areas): keep what the list had
