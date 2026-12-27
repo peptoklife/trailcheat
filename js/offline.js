@@ -70,12 +70,18 @@
     });
     return out.sort(function (a, b) { return a.z - b.z; });      // wide views first: a part-saved area is still a map
   }
-  var AREAS = null;
+  var AREAS = null, AIRPORTS = 'layers/airports/index.json';
   async function areas() {
     if (!AREAS) {
       var r = await timed('layers/areas.json', 20000);
       if (!r.ok) throw new Error('areas');
-      AREAS = JSON.parse(await r.body.text());
+      var got = JSON.parse(await r.body.text());
+      r = await timed(AIRPORTS, 20000);          // which airports there are: a save without them would miss a terminal without a word
+      if (!r.ok) throw new Error('airports');
+      var a = JSON.parse(await r.body.text()).airports;
+      if (!Array.isArray(a)) throw new Error('airports');      // the empty answer sw.js gives with no signal
+      airports = a;
+      AREAS = got;                               // last, so a try that failed half way is made again
     }
     return AREAS;
   }
@@ -83,6 +89,7 @@
     function hit(a) { return a.box[0] < box[2] && a.box[2] > box[0] && a.box[1] < box[3] && a.box[3] > box[1]; }
     return all.filter(function (a) { return hit(a) || all.some(function (o) { return o.beside === a.id && hit(o); }); });
   }
+  var airports = [];
   var NAMES = 'layers/names.json', TOWNS = 'layers/towns.json', WEIGHTS = 'layers/sizes.json';
   // Keep the extra fonts beside the saved layers, only for ranges used by these areas.
   var ranges = [256, 512, 768, 5120, 5376, 5632, 8192];
@@ -92,7 +99,10 @@
   function layerFiles(all, recs) {
     var out = ['layers/areas.json'];
     // Search: the landmarks of every area, and every name within about 35 miles (also the summits named in the standing view)
-    out.push(NAMES, TOWNS, WEIGHTS);
+    out.push(NAMES, TOWNS, WEIGHTS, AIRPORTS);
+    airports.forEach(function (a) {              // the terminal of an airport in the saved square (js/airports.js)
+      if (recs.some(function (r) { return a.box[0] < r.box[2] && a.box[2] > r.box[0] && a.box[1] < r.box[3] && a.box[3] > r.box[1]; })) out.push('layers/airports/' + a.id + '.json');
+    });
     all.filter(function (a) {
       return recs.some(function (r) { return a.box[0] < r.box[2] + 0.75 && a.box[2] > r.box[0] - 0.75 && a.box[1] < r.box[3] + 0.51 && a.box[3] > r.box[1] - 0.51; });
     }).forEach(function (a) { out.push('layers/' + a.id + '/places.json'); });
@@ -147,8 +157,8 @@
     held = have; siteHeld = whole;
   }
   function weightOf(file) {                 // bytes, or null when the list does not say
-    var p = file.slice(7, -5).split('/');
-    var n = !weights ? null : p.length < 2 ? weights.files[p[0]] : (weights.areas[p[0]] || [])[weights.kinds.indexOf(p[1])];
+    var name = file.slice(7, -5), p = name.split('/');
+    var n = !weights ? null : p.length < 2 || p[0] === 'airports' ? weights.files[name] : (weights.areas[p[0]] || [])[weights.kinds.indexOf(p[1])];
     return n > 0 ? n : null;
   }
 
@@ -347,6 +357,8 @@
     await writeList();
     var lc = await caches.open('bcm-layers'), all = await lc.match(ROOT + 'layers/areas.json');
     if (!all) return;
+    var fields = await lc.match(ROOT + AIRPORTS);
+    if (fields && !airports.length) airports = (await fields.json()).airports || [];
     var keep = layerFiles(await all.json(), list).map(function (f) { return ROOT + f; });
     await Promise.all((await lc.keys()).filter(function (k) { return keep.indexOf(k.url) < 0; }).map(function (k) { return lc.delete(k); }));
   }
