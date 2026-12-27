@@ -9,6 +9,10 @@
   pieces are closed (State Land Department's questions and answers). So the name says "permit needed", and js/map.js adds the rest on a tap.
 - Names for that land: national park units, wildlife refuges and reservations from the national outlines in new_mexico.py; BLM's monuments
   and conservation areas from MONUMENTS (BLM, "as is"); national forests from the Forest Service's own outlines.
+- City and county parks (27 Dec 2026): the land records call several of them private (Camelback, the Phoenix Sonoran Preserve, the McDowell Sonoran Preserve). Phoenix: "Parks Boundaries",
+  phoenixopendata.com, Creative Commons Attribution, credit "City of Phoenix". Maricopa and Pinal County's regional parks and the rest: USGS Protected Areas Database (california.PADUS, public
+  domain), outlines of 2005 for many, so Scottsdale's newer preserve land still says private. Only private and local land is relabelled: federal, state and tribal records stay.
+  Scottsdale's own "Preserve Boundary" layer states no terms, Maricopa County's is for its own use only: not used.
 - Trails: Arizona State Parks & Trails, "TRAZ - TRails of AriZona", last changed 16 Dec 2026, updated twice a year. Terms:
   "as is", check with each trail's manager; commercial use must cite Arizona State Parks & Trails as the original provider, and
   changes must be put down to whoever made them. Credit: "Arizona State Parks & Trails, changed" (thinned and sorted here).
@@ -45,6 +49,7 @@ import montana
 LAND = "https://gis.blm.gov/azarcgis/rest/services/lands/BLM_AZ_SMA/FeatureServer/0"
 MONUMENTS = "https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_NLCS_NM_NCA_poly/MapServer/1"
 TRAILS = "https://services2.arcgis.com/gdcQ6sUWKP8qwBmV/arcgis/rest/services/TRAZ_Trails_of_Arizona/FeatureServer/0"
+PHOENIX = "https://maps.phoenix.gov/pub/rest/services/Public/ParksOpenData/MapServer/10"
 NAVAJO = "https://services.arcgis.com/cghC2lEIpJ2TRrs5/arcgis/rest/services/Parcels/FeatureServer/0"
 
 LAND_KIND = {"BLM": "BLM land", "USFS": "National forest", "PVT": "Private land", "ST": "State land", "STL": "State land",
@@ -110,6 +115,78 @@ def land(out, seen):
                 out.append({"type": "Feature", "properties": {"kind": kind, "name": name}, "geometry": {"type": "Polygon", "coordinates": piece}})
     if not had:
         raise SystemExit("BLM Arizona sent no land records: they cover the state, so ask again")
+    parks(out)
+
+
+NOT_A_PARK = ("Golf Course", "Stadium", "Event Space", "Cemetery", "Museum", "Mixed Use", "Educational", "Undeveloped Site", "Other")
+USUAL = {"South Mountain": "South Mountain Park", "Echo Canyon Camelback Mountain": "Camelback Mountain and Echo Canyon", "Stoney Mountain": "Stoney Mountain", "Papago Park I": "Papago Park",
+         "Buckeye Hills Regioutstanding Natural Areal Park": "Buckeye Hills Regional Park", "Mcdowell Sonoran Preserve": "McDowell Sonoran Preserve"}
+OTHER_PARKS = ("State_Nm='AZ' AND Mang_Type IN ('LOC','DIST') AND Pub_Access IN ('OA','RA') AND GIS_Acres>=100 AND (Unit_Nm LIKE '%Regional Park' OR Unit_Nm LIKE 'Buckeye Hills Reg%' OR "
+               "Unit_Nm LIKE 'M%onoran Preserve' OR Unit_Nm='Thunderbird Park' OR Unit_Nm='Sunrise Mountain Preserve')")
+
+
+def parks(out):
+    """City and county parks get their name, and lose "Private land" where the land records have it wrong."""
+    import california
+    from shapely.geometry import Polygon, mapping, shape
+    from shapely.ops import unary_union
+    from shapely.strtree import STRtree
+    got = {}
+
+    def add(name, f):
+        for ring in (f.get("geometry") or {}).get("rings") or []:
+            if len(ring) > 3:
+                got.setdefault(name, []).append(Polygon(ring).buffer(0))
+    for f in montana.everything(PHOENIX, "PROPERTY_NAME,PROPERTY_TYPE,PARK_TYPE,PARK_ACRES", maxAllowableOffset=0.00015, geometryPrecision=6):
+        a = f["attributes"]
+        if a["PROPERTY_TYPE"] != "Non-Park" and a["PARK_TYPE"] not in NOT_A_PARK and (a["PARK_ACRES"] or 0) >= 10 and a["PROPERTY_NAME"]:
+            name = " ".join(a["PROPERTY_NAME"].split())
+            add(USUAL.get(name, name) + " (City of Phoenix)", f)
+    first = set(got)
+    for f in montana.everything(california.PADUS, "Unit_Nm,Mang_Type,Mang_Name,Loc_Mang", OTHER_PARKS, 10, maxAllowableOffset=0.0001, geometryPrecision=6):
+        a = f["attributes"]
+        who = "City of Scottsdale" if "onoran" in a["Unit_Nm"] else a["Loc_Mang"] if (a["Loc_Mang"] or "").startswith(("City of", "Town of")) else "county park" if a["Mang_Type"] == "DIST" else ""
+        if a["Loc_Mang"] != "City of Phoenix" and a["Unit_Nm"] != "Regional Park":
+            add(USUAL.get(a["Unit_Nm"], a["Unit_Nm"]) + (f" ({who})" if who else ""), f)
+    if not got:
+        return
+    box = Polygon([(areas.BOX[0], areas.BOX[1]), (areas.BOX[2], areas.BOX[1]), (areas.BOX[2], areas.BOX[3]), (areas.BOX[0], areas.BOX[3])])
+    # one ring inside another is a hole: symmetric difference of the rings keeps it out
+    whole = {}
+    for name, rings in got.items():
+        g = Polygon()
+        for ring in sorted(rings, key=lambda r: -r.area):
+            g = g.symmetric_difference(ring)
+        g = g.buffer(0).intersection(box)
+        if not g.is_empty:
+            whole[name] = g
+    land = [(f, shape(f["geometry"]).buffer(0)) for f in out]
+    kept = [(f, g) for f, g in land if f["properties"]["kind"] not in ("Private land", "Local government land")]
+    tree, taken = STRtree([g for _, g in kept]), Polygon()
+    ready = []
+    for name in sorted(whole, key=lambda n: (n not in first, whole[n].area)):      # Phoenix's own outline before the national one, a small park before the big one around it
+        g = whole[name].difference(taken)
+        near = [kept[i][1] for i in tree.query(g)]
+        g = (g.difference(unary_union(near)) if near else g).buffer(-0.00002, join_style="mitre").buffer(0.00002, join_style="mitre")       # no slivers along a border
+        if g.area > 1e-6:                                                    # about 2.5 acres
+            ready.append((name, g))
+            taken = taken.union(g)
+
+    def pieces(g):
+        return [p for p in getattr(g, "geoms", [g]) if p.geom_type == "Polygon" and p.area > 2e-8]
+
+    def put(kind, name, p):
+        rings = [[[round(x, 5), round(y, 5)] for x, y in r] for r in mapping(p)["coordinates"]]
+        out.append({"type": "Feature", "properties": {"kind": kind, "name": name}, "geometry": {"type": "Polygon", "coordinates": rings}})
+    for f, g in land:
+        if f["properties"]["kind"] in ("Private land", "Local government land") and g.intersects(taken):
+            out.remove(f)
+            for p in pieces(g.difference(taken)):
+                put(f["properties"]["kind"], f["properties"]["name"], p)
+    for name, g in ready:
+        for p in pieces(g):
+            put("Local government land", name, p)
+    print("city and county parks:", ", ".join(name for name, _ in ready))
 
 
 def blm_words(p):
