@@ -17,8 +17,8 @@ STATES = {
                        "California State Parks sno-parks (2025)", "BLM California (routes and recreation sites)", "Nevada County, California parcels, CC BY 4.0, changed",
                        "Mono County parcels: GIS data derived, modified, reduced, and/or processed from Mono County source data, available at gis.mono.ca.gov, CC BY-SA 4.0"]},
     "CO": {"name": "Colorado", "slug": "colorado", "go": "animas", "at": "Silverton and Ouray",
-           "intro": "The map covers most of Colorado’s mountains, from the Front Range to the Utah line: Rocky Mountain National Park, Steamboat Springs, Winter Park, Breckenridge, Vail, Aspen, Crested Butte, Pikes Peak, Salida, the Great Sand Dunes, Silverton, Telluride, Durango, Grand Mesa and Fruita. "
-                    "The plains, Creede, most of the San Luis Valley, Craig and Rangely are not on it yet.",
+           "intro": "The map covers all of Colorado’s mountains and the west of the state, from the Front Range to the Utah line: Rocky Mountain National Park, Steamboat Springs, Winter Park, Breckenridge, Vail, Aspen, Crested Butte, Pikes Peak, Salida, the Great Sand Dunes, Silverton, Telluride, Durango, Grand Mesa and Fruita. "
+                    "The eastern plains are not on it.",
            "motor": "More than half of the forest road miles the map shows here carry dates: snow closes the high passes for a good part of the year.",
            "gaps": ["The Forest Service publishes almost no motor trails for the White River National Forest (Vail, Breckenridge, Aspen, Glenwood Springs), only its roads. A missing motor trail there does not mean open or closed. Get that forest’s own motor vehicle use map.",
                     "Most Colorado state trust land is closed to the public. Only the pieces leased for hunting and fishing can be used, part of the year, with a license.",
