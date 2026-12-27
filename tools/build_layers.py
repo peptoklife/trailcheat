@@ -10,6 +10,7 @@ import json
 import math
 import os
 import re
+import unicodedata
 
 import areas
 
@@ -54,10 +55,13 @@ def plain(v):
     if isinstance(v, str):              # "Keg Knoll <Null>", a stray backspace, "Shoulder < 4": an agency's own slips
         v = " ".join(re.sub(r"<null>|[<>\x00-\x1f\x7f-\x9f]", " ", v, flags=re.I).split()).translate(PLAIN)
         v = re.sub(r"\bOhv\b", "OHV", re.sub(r"(?<=[a-z])'S\b", "'s", v))         # "King'S Canyon", "Sand Pit Ohv Area": a capital too many or too few
+        # "Gosg\u0105": the font has no such letter, and one letter it lacks can cost a whole piece of map its names. Letter and mark apart: the letter is drawn
+        v = "".join(unicodedata.normalize("NFD", c) if "\u0100" <= c <= "\u024f" else c for c in v)
     return v
 
 
-PLAIN = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-", "\u2026": "...", "\u00a0": " "})
+PLAIN = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-", "\u2026": "...", "\u00a0": " ",
+                       "\u02bb": "'", "\u02bc": "'", "\u0141": "L", "\u0142": "l"})
 
 
 def seasonal(props):
@@ -394,7 +398,7 @@ def main():
                 continue
             g = nearby(ft["geometry"], name)
             county = str((ft.get("properties") or {}).get("county"))
-            g = geom(g, name == "tax_lots" and ("big" if county.startswith(("washington", "utah", "colorado")) else True), ft.get("moved")) if g else None
+            g = geom(g, name == "tax_lots" and ("big" if county.startswith(("washington", "utah", "colorado", "navajo")) else True), ft.get("moved")) if g else None
             g = sound(in_parts(g) if name == "tax_lots" else g) if g else None
             if not g:
                 continue

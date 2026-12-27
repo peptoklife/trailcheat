@@ -114,7 +114,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   The Ochoco, Deschutes and Fremont-Winema forests publish motor routes; the Malheur and the Wallowa-Whitman do not.
 - Western Oregon (26 areas, from the Cascades to the ocean), 26 Dec 2026: 368 areas in all. `areas.TOWNS` holds the Oregon towns whose streets are left to the base map. No property lines there: no county service found that may be used.
 - California (26 Dec 2026): 26 squares, the Sierra from Bishop and Huntington Lake north, then Lassen, Mount Shasta, Redding, the Trinity Alps, Alturas, Stonyford and Eureka; two are mostly or wholly in Nevada (`reno`, `carsoncity`). Sources and terms: top of `tools/california.py`.
-  Next: what is left of the north (the row along the Oregon line, Mendocino, the Sacramento Valley's west side), then the south. South of latitude 37 the compass curve must be fitted again and the map's limits (`AREA` in `js/map.js`) widened; the south-east of the state also needs the `IDAHO` photo box carried south.
+  Next: what is left of the north (the row along the Oregon line, Mendocino, the Sacramento Valley's west side), then the south. The compass curve is good to 31 N (within 0.1 degree, checked 26 Dec 2026).
 - Utah and Wyoming (26 Dec 2026): 120 areas (309 in all with the ones below). Sources, terms and what was left out: top of `tools/utah.py`, `tools/wyoming.py` and `tools/blm_public.py`.
   - Wyoming has no parcels (no layer that may be reused was found). BLM lists routes for only part of Wyoming, mostly the Bighorn Basin: keep the warning.
   - Wyoming's hunting units may not be used closer than 1:100,000: they carry `far`, and `js/map.js` hides their lines and names from zoom 11.
@@ -125,6 +125,17 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - `build_layers.py` and `build_routes.py` keep an area's line in `layers/areas.json` when its folder is not on disk (a partial copy of the repository). To take an area off the site, take it out of `areas.py`.
   - Photo: NAIP 2024, 2 ft, in the box called `IDAHO` in `js/map.js`. No cell coverage yet: the FCC's files are not here.
   - An empty or uneven answer can be right (no hunting in Yellowstone, no forest near Recluse, a shape half a metre outside the box): the tools check the server's own count before they accept it.
+- Arizona and New Mexico (26 Dec 2026): the first 13 squares: `snowbowlaz`, `sedona`, `jerome`, `prescott`, `lakepleasant`, `mountlemmon`; `taos`, `santafenm`, `jemez`, `sandianm`, `cedropeak`, `ruidoso`, `alamogordo`.
+  Sources, terms and what was left out: top of `tools/arizona.py` and `tools/new_mexico.py` (both need shapely). 91 more squares are worked out in `workshop/state-prep/arizona` and `.../new-mexico` (`squares.json`, `notes.md`).
+  - Their `data/<id>/` and `layers/<id>/` are NOT in this repository: only in the storage and on the owner's computer.
+  - OpenStreetMap: `~/.cache/trailcheat/southwest.osm.pbf` holds these two states (`tools/osm_local.py --make southwest arizona new-mexico`). A square that also touches another state needs that state in the same file.
+  - State Trust land needs a permit in both states. The names `Arizona state land, ...` and `New Mexico State Trust land ...` make the tap say so (`js/map.js`): keep those beginnings. BLM Arizona does not tell trust land from the little other state land.
+  - Tribal land carries the tribe's name (Bureau of Indian Affairs outlines, for reference only). A piece where two reservations meet has no name; the tap still says to ask the tribe.
+  - The MVUM service has almost no routes for the Tonto and Apache-Sitgreaves national forests: keep the warning. Name the Apache-Sitgreaves too when its squares are added.
+  - BLM New Mexico calls nearly every trail "motorized", the Continental Divide Trail too: only trails whose record names machines, or that belong to a riding area, are motor trails here.
+  - No hunting layer in Arizona: Game and Fish forbids copies without a written agreement. No property lines yet in either state: only Navajo County's may be used, and none of its land is in these squares.
+  - A snow trail is drawn only when the Forest Service's record opens it to snowmobiles: most there are ski trails.
+  - For the next squares the south edge of `AREA` in `js/map.js` (32.2) goes to 31.2 and its east edge to -102.9; the photo box and the compass curve already reach that far.
 - `data/` holds source GeoJSON (WGS84). `python3 tools/build_layers.py` writes the trimmed
   files the site loads from `layers/`. Edit `data/`, rerun the tool, commit both.
 - Visitors' phones must not query agency servers for vector layers. Fetch once, simplify,
@@ -241,7 +252,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Lifts are plain red lines of one width with "Lift:" names and, along the line, a chair with as many riders on it as it carries (never run-style arrows, the owner's ask; the 3D ski map gets the same from `tools/import_ski.py`, where `tools/ski_cable.js` hangs them in the air as straight cables); runs have downhill arrows (checked against elevations; none under 20 ft of drop). The choice is not stored.
 - Compass (`js/compass.js`, 25 Dec 2026): one button. In 3D a tap turns north up and a double tap looks straight down (again: tilts back),
   as the owner asked. On the flat map, touch devices only, a tap shows the way the device faces (iPhones ask permission first). North is always up on the flat map: it never turns with the phone. An arrow on the location dot shows the way the visitor faces. Readings are
-  corrected from magnetic to true north on the device, from a curve fitted to NOAA's World Magnetic Model 2025 (37 to 50 N, 125 to 104 W);
+  corrected from magnetic to true north on the device, from a curve fitted to NOAA's World Magnetic Model 2025 (31 to 50 N, 125 to 102 W);
   fit it again if the site grows past that box or when the 2030 model is out.
 - Saving an area for offline (`js/offline.js`, `sw.js`, 25 Dec 2026): Tools, "Save this area for offline", 3, 6 or 12 miles square, on the device only.
   Saved: USGS topo and imagery to zoom 16, 3D heights, wider views out to 50 miles (`REACH`, so the standing view has its far hills), the areas' layer files and the site's own files. Not saved: OSIP (its service states no

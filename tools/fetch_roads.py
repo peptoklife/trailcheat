@@ -220,7 +220,7 @@ def main():
         import montana
         blm += [("closed" if p["closed"] else "other", "", g, {k: p[k] for k in ("name", "note") if p[k]})
                 for trail, p, g in montana.routes() if not trail]
-    for state in [s for s in ("UT", "WY", "CA", "CO") if s in areas.STATES]:
+    for state in [s for s in ("UT", "WY", "CA", "CO", "AZ", "NM") if s in areas.STATES]:
         import blm_public
         blm += blm_public.road_items(state)
     dnr = []
