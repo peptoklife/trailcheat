@@ -14,7 +14,7 @@
   }
 
   var TOWN = [-118.4175, 44.8097];            // town of Granite (USGS place name point)
-  var AREA = [[-125.2, 36.9], [-103.9, 49.25]]; // every area in layers/areas.json, and a little beyond
+  var AREA = [[-125.2, 35.1], [-103.9, 49.25]]; // every area in layers/areas.json, and a little beyond
 
   var TOPO = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}';
   // Oregon 2024, 1 ft. Asked for in small pieces: big requests come back partly black.
@@ -1878,7 +1878,8 @@
     }
     if (step !== 2) return;
     clearTimeout(restTimer);
-    restTimer = setTimeout(theRest, !towns ? 0 : exact ? 3000 : 500);       // a town found by its whole name is mostly all that was wanted
+    if (towns && exact) return true;  // Wait for an explicit request for non-town results.
+    restTimer = setTimeout(theRest, towns ? 500 : 0);
   }
   function theRest() {
     if (find.hidden || step > 2) return;
@@ -2150,7 +2151,7 @@
     });
     if (!gps) {
       var town = placesFor(text, true)[0];
-      wantNames(!!town && town.s === 0);
+      var moreNames = wantNames(!!town && town.s === 0);
     }
     var loading = !gps && (busy() || !AREAS), found = placesFor(text, loading && !eager && step < 4);
     if (late) {
@@ -2176,7 +2177,15 @@
     if (!late) findList.scrollTop = 0;
     drawn = { text: text, rows: rows };
     var known = AREAS ? AREAS.filter(function (a) { return Array.isArray(lists[a.id]); }).length : 0, rest = AREAS && known < AREAS.length;
-    if (!c && rest && !loading) {
+    if (moreNames) {
+      var more = entry('More results', 'Include trails, roads and other places', function () {
+        theRest();
+        search(true);
+        $('find-close').focus();
+      });
+      more.className = 'find-farther';
+      more.dataset.icon = 'search';
+    } else if (!c && rest && !loading) {
       var farther = entry('Look farther out', 'Search more areas for roads, trails and creeks. ' + known + ' of ' + AREAS.length + ' areas loaded.', function () {
         farOut = true;
         loadNames(true);
@@ -2186,7 +2195,7 @@
       farther.className = 'find-farther';
       farther.dataset.icon = 'search';
     }
-    findNote.textContent = n && loading ? n + ' so far. Loading more names…'
+    findNote.textContent = moreNames ? 'Exact match found.' : n && loading ? n + ' so far. Loading more names…'
       : n ? n + (n === 1 ? ' result' : n >= 40 ? ' results or more: keep typing to narrow it' : ' results')
       : loading ? 'Loading the lists of names…'
       : c ? 'Those coordinates are outside this map.'

@@ -17,6 +17,12 @@ def rings(g):
     return [[[round(x, 5), round(y, 5)] for x, y in (p[:2] for p in poly[0])] for poly in polys]     # outer rings only
 
 
+def grant(ring):
+    """An unnumbered block wider than a township (6 miles) is an old land grant or unsurveyed ground, not a section.
+    BLM repeats it under every township it touches, so a tap there would name the wrong one."""
+    return any(max(v) - min(v) > 0.15 for v in zip(*ring))
+
+
 def main():
     towns, edges, out, seen = {}, [], [], set()
     for f in fetch_roads.arcgis(PLSS + "1", 0.5):
@@ -28,6 +34,8 @@ def main():
     for f in fetch_roads.arcgis(PLSS + "2", 0.25):
         p, g = f["properties"], f.get("geometry")
         if not g or p.get("FRSTDIVID") in seen or p.get("FRSTDIVTYP") != "SN":
+            continue
+        if not (p.get("FRSTDIVNO") or "").strip("0 ") and grant(rings(g)[0]):
             continue
         seen.add(p.get("FRSTDIVID"))
         out.append({"type": "Feature", "properties": {"label": (p.get("FRSTDIVNO") or "").lstrip("0"),

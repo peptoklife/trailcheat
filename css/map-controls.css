@@ -710,3 +710,23 @@
   line-height: 1.35;
   box-shadow: 0 2px 6px #123c3326;
 }
+
+/* Leave the map free for positioning an offline square. */
+.map-page:has(.offline-card:not([hidden]) .pick) :is(#fresh, #base, #map .maplibregl-ctrl-top-right) {
+  visibility: hidden;
+}
+.offline-card .tools-body .tool-row.pick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.offline-card .tools-body .tool-row.pick button {
+  justify-content: center;
+  text-align: center;
+  padding-inline: 2px;
+  min-height: 44px;
+  font-size: 14px;
+}
+@media (min-width: 1000px) and (pointer: coarse) {
+  .map-page #plan-bar { right: calc(84px + var(--safe-r)); }
+}
