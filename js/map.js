@@ -2254,6 +2254,16 @@
     width50: WIDTH50, drawn: groupLayers, cellLevel: cellLevel, ask: ask, sample: function (key) { return sampleLine(S(key)); },
     embed: EMBED, busy: false, actions: [], bars: {}, lines: {}, addMark: addMark, flatBounds: flatBounds, firstOverlay: firstOverlay,
     src: src, held: function (name) { return held[name] && held[name].features; },
+    // js/files.js: may a line of this layer go on past this end? 'waiting': into an area whose file is not here; 'off': past the last area.
+    edge: function (name, at) {
+      var off = false, waiting = false, d = 0.004;      // about a quarter mile
+      [[0, 0], [d, 0], [-d, 0], [0, d], [0, -d]].forEach(function (s) {
+        var on = (AREAS || []).filter(function (a) { return under(a, { lng: at[0] + s[0], lat: at[1] + s[1] }); });
+        if (!on.length) off = true;
+        if (on.some(function (a) { return a.files.indexOf(name) >= 0 && got[a.id + '/' + name] !== 'here'; })) waiting = true;
+      });
+      return waiting ? 'waiting' : off ? 'off' : '';
+    },
     letGo: function (name) { var g = groupOf(name); if (g && !g.on) delete wanted[name]; },
     // Several tools may thin out the same layer (the ski card, "What are you driving?"): each keeps its own condition, and all of them hold.
     limit: function (who, id, extra) {

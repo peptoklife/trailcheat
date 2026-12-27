@@ -108,15 +108,15 @@
     <h3>Track and measure</h3>
     <div class="tool-row"><button type="button" id="tool-track"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M8 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8 6h10a3 3 0 1 1 0 6H6a3 3 0 1 0 0 6h10"/></svg>Record my track</button><button type="button" id="tool-measure"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 16L16 2l6 6L8 22zM6 12l3 3m1-7 2 2m2-6 3 3"/></svg>Measure a distance</button></div>
     <p class="hint">How much does it climb? Tap a road or trail on the map, or measure a line, then “How much it climbs”.</p>
-    <h3>GPX files</h3>
+    <h3>GPX and KML files</h3>
     <div class="tool-row">
       <button type="button" id="tool-gpx-out"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v12m-5-5 5 5 5-5M3 15v6h18v-6"/></svg>Save my markers</button>
-      <button type="button" id="tool-gpx-in"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 15V3m-5 5 5-5 5 5M3 15v6h18v-6"/></svg>Show a GPX file</button>
+      <button type="button" id="tool-gpx-in"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 15V3m-5 5 5-5 5 5M3 15v6h18v-6"/></svg>Show a GPX or KML file</button>
       <button type="button" id="tool-gpx-climb" hidden><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 20l7-12 3 5 4-8 6 15z"/></svg>How much it climbs</button>
-      <button type="button" id="tool-gpx-clear" hidden><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 5l14 14M5 19 19 5"/></svg>Clear the GPX file</button>
-      <input type="file" id="tool-gpx-file" hidden aria-label="GPX file">
+      <button type="button" id="tool-gpx-clear" hidden><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 5l14 14M5 19 19 5"/></svg>Clear the shown file</button>
+      <input type="file" id="tool-gpx-file" hidden aria-label="GPX or KML file">
     </div>
-    <p class="hint">Files stay on your device: nothing is uploaded.</p>
+    <p class="hint">For Garmin, onX, Gaia, Avenza, Google Earth and others. To save a road or trail, tap it on the map. Files stay on your device: nothing is uploaded.</p>
     <h3>Official alerts and resources</h3>
     <ul class="tool-links">
       <li><a href="https://inciweb.wildfire.gov/" target="_blank" rel="noopener">Wildfires burning now (InciWeb)</a></li>
@@ -159,7 +159,7 @@
   <p id="track-out">No track yet.</p>
   <div class="tool-row">
     <button type="button" id="track-stop">Stop</button>
-    <button type="button" id="track-save">Save GPX</button>
+    <button type="button" id="track-save">Save to file</button>
     <button type="button" id="track-climb">Climb</button>
     <button type="button" id="track-delete">Delete</button>
   </div>
@@ -321,7 +321,7 @@
       <button type="button" id="plan-follow" class="go">Follow</button>
       <button type="button" id="plan-see">Show all</button>
       <button type="button" id="plan-climb">Climb</button>
-      <button type="button" id="plan-gpx">Save GPX</button>
+      <button type="button" id="plan-gpx">Save to file</button>
       <button type="button" id="plan-send">Share</button>
       <button type="button" id="plan-keep" hidden>Keep this trip</button>
       <button type="button" id="plan-close">Close</button>
@@ -353,6 +353,17 @@
     <p class="bar-small">Roads marked private, closed or not for your vehicle are left out, where the records say so. Some Forest Service and BLM routes have dates: pick the day you go.</p>
     <div class="tool-row"><button type="button" class="plan-back">Back</button></div>
   </div>
+</div>
+
+<div id="file-bar" class="measure-bar" role="region" aria-label="Save as a file" hidden>
+  <p id="file-name"></p>
+  <p id="file-words" class="bar-small"></p>
+  <div class="tool-row">
+    <button type="button" id="file-gpx">GPX</button>
+    <button type="button" id="file-kml">KML for Google Earth</button>
+    <button type="button" id="file-close">Close</button>
+  </div>
+  <p class="bar-small file-which">GPX is for Garmin, onX, Gaia, Avenza and most other apps and GPS units.</p>
 </div>
 
 <p id="toast" class="toast" role="status" aria-live="polite" hidden></p>
@@ -431,6 +442,7 @@
 <script src="js/around.js"></script>
 <script src="js/heights.js"></script>
 <script src="js/trip.js"></script>
+<script src="js/files.js"></script>
 <script src="js/sun.js"></script>
 <script src="js/ride.js"></script>
 <script src="js/plan.js"></script>

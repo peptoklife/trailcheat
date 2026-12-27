@@ -27,7 +27,8 @@
   }
   // BLM words like "Closed March 1 - June 15". A closure for part of the day counts as closed: better left out than wrong.
   // Every closure in the note counts. Words these lines cannot read: left out, not guessed. ("Motorcycles only" is for filters().)
-  function closedNote(note, d) {
+  // Also for js/files.js: 'closed', 'unclear' or ''.
+  function closedNote(note, d, kind) {
     var shut = false, width = { motorcycle: 0, atv: 50 };
     var rest = note.replace(/^(BLM|State record): /, '').replace(/only vehicles (\d+) inches wide or less/gi, function (all, inches) {
       if (+inches < (kind in width ? width[kind] : 999)) shut = true;        // a car or a UTV over 50 in: its width is not known here
@@ -37,8 +38,9 @@
       if (a < 100 || b < 100 || (a <= b ? d >= a && d <= b : d >= a || d <= b)) shut = true;
       return '';
     }).replace(/motorcycles only|\d+(:\d+)? ?[ap]\.?m\b\.?/gi, '');
-    return shut || /[a-z0-9]/i.test(rest);
+    return shut ? 'closed' : /[a-z0-9]/i.test(rest) ? 'unclear' : '';
   }
+  B.closedNote = closedNote;
   function limitsSeen() {                    // every BLM limit on the roads and motor trails now loaded
     var seen = {};
     (B.held('trails') || []).forEach(function (f) { var p = f.properties; if (p.motor && p.note) seen[p.note] = 1; });
@@ -47,7 +49,7 @@
   }
   function filters() {
     var d = dayNumber(), seen = limitsSeen(), shut = [];
-    Object.keys(seen).forEach(function (n) { if (closedNote(n, d) || (kind !== 'motorcycle' && /motorcycles only/i.test(n))) shut.push(n); });
+    Object.keys(seen).forEach(function (n) { if (closedNote(n, d, kind) || (kind !== 'motorcycle' && /motorcycles only/i.test(n))) shut.push(n); });
     notes = Object.keys(seen).sort().join('|');
     var agency = kind === 'utv' ? ['all', ['!', ['in', ['get', 'symbol'], ['literal', B.width50]]], open('atv', d)] : open(kind, d);
     var uses = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail'], atv: ['ATV trail', 'UTV trail'], utv: ['UTV trail'], car: [] }[kind];
