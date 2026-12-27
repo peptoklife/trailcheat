@@ -21,6 +21,7 @@ import urllib.parse
 import urllib.request
 
 import blm_public
+import roads
 
 ITEM = "https://www.arcgis.com/sharing/rest/content/items/5a08280a853b41b69115a3fc0abbd2bc?f=json"
 SERVICE = "https://services1.arcgis.com/CNPdEkvnGl65jCX8/arcgis/rest/services/Idaho_Recreation_Trails/FeatureServer"
@@ -514,6 +515,8 @@ class Join:
             trail = use in (None, SINGLE, NARROW, WIDE) or k == 90
             if trail != trails or p.get("name") in WRONG or k in (3, 4) or p.get("who") in ("Private", "Local", "Unknown", "DOD", None) or (k in (15, 16) and p["who"] != "County"):
                 continue
+            if roads.shut(p.get("name")):
+                continue                             # its own name says that it is closed, private or only proposed
             if re.search(r"private (land|ground|propert)|not validated|authorized[- ]use[- ]only", p.get("said", ""), re.I):
                 continue                             # nobody knows if the public may cross there: not a line to draw for the first time
             for c in parts(f["geometry"]):
@@ -541,7 +544,7 @@ class Join:
                             self.tally("left out: a trail of ours with this name lies beside it")
                             continue
                     v = self.verdict([p])
-                    name = p.get("name", "")
+                    name = "" if roads.home(p.get("name")) else p.get("name", "")
                     q = {"name": name, "source": WHO, "new": True}
                     self.told(q, v)
                     limit = self.limit(v) if use else ""
@@ -604,7 +607,7 @@ def new_points(folder, sites):
     if not os.path.exists(path):
         return []
     with open(path) as f:
-        mine = json.load(f)["features"]
+        mine = [x for x in json.load(f)["features"] if not roads.home(x["properties"].get("name"))]
     words = lambda t: set(re.findall(r"[a-z]{4,}", t.lower())) - {"trailhead", "trail", "head", "area", "campground", "creek", "lake", "upper", "lower", "north", "south", "east", "west", "recreation"}
     def far(a, b):
         return math.hypot((a[0] - b[0]) * math.cos(math.radians(a[1])), a[1] - b[1]) * 111320

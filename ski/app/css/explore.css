@@ -54,3 +54,4 @@
 .x3d #list,.x3d #find{max-height:68vh;max-height:68dvh}.x3d #run{max-height:46vh;max-height:46dvh}
 .x3d #bar button{font-size:13px}#over>button{padding:0 12px}.seg button{padding:0 11px}
 }
+.x3d #list{padding-top:8px}@media(max-width:900px){.x3d #list>label{margin:0;line-height:44px}.x3d #list #q{min-height:44px;margin:0}#lists .two{margin:6px 0}#lists .two .btn{min-height:44px;padding:4px 10px}#lists .tabs{margin:6px 0}#pane-runs .cap{margin:4px 0;line-height:1.2}#pane-runs #steeps+.cap{display:none}#steeps button{padding:5px 2px;gap:2px;min-height:44px}#steeps .sl{height:9px}#chips{flex-wrap:nowrap;overflow-x:auto;margin:6px -16px 4px 0;padding-right:16px}#chips .chip{flex:none;padding:0 10px}#pane-runs .sorter select{min-height:44px;padding:2px 8px}#pane-runs .rows{margin:2px 0}}

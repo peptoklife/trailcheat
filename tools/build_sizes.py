@@ -45,6 +45,12 @@ def site(root):
     return sum(os.path.getsize(os.path.join(root, f)) for f in files)
 
 
+def airports(root):
+    """The airports' files (tools/fetch_airports.py), named airports/<code>: they belong to no area."""
+    folder = os.path.join(root, "layers", "airports")
+    return sorted("airports/" + n[:-5] for n in os.listdir(folder) if n.endswith(".json")) if os.path.isdir(folder) else []
+
+
 def sizes(root=ROOT):
     git = None
     # Some sparse copies have only the index and size table for stored areas.
@@ -85,7 +91,7 @@ def sizes(root=ROOT):
             was = json.load(f)
         before = {f"layers/{a['id']}/{k}.json": n for a in index if a.get("from") for k, n in zip(was["kinds"], was["areas"].get(a["id"]) or []) if n is not None}
     kinds = sorted({k for a in index for k in a["files"]})
-    return {"v": 1, "site": site(root), "files": {n: size(f"layers/{n}.json") for n in ("areas", "names", "towns")}, "kinds": kinds,
+    return {"v": 1, "site": site(root), "files": {n: size(f"layers/{n}.json") for n in ("areas", "names", "towns", *airports(root))}, "kinds": kinds,
             "areas": {a["id"]: [size(f"layers/{a['id']}/{k}.json") if k in a["files"] else None for k in kinds] for a in index}}
 
 

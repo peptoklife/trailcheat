@@ -74,6 +74,71 @@ FAR_MAP = [("base = box.dataset.base;", "base = box.dataset.base, files = box.da
            ("data: data, base: base,", "data: data, base: base, files: files,", 2)]
 FAR_3D = [("return heights(o.base, have);", "return heights(o.files, have);", 1), ("trees(o.base, get('trees'), TALL)", "trees(o.files, get('trees'), TALL)", 1),
           ("data: o.base + 'data/buildings.geojson'", "data: o.files + 'data/buildings.geojson'", 1)]
+# The first view (and the home button): from below the mountain, but a ridge on the near side of the valley must not stand in front of the lifts (Snowbird, 27 Dec 2026).
+# If a lift's end is hidden by ground or off the picture, less tilt and other directions are tried. tools/check_ski_view.js tests every map.
+HOME_3D = [("      fly({ center: c.center, zoom: is3d ? fit - 0.08 : c.zoom, pitch: is3d ? 58 : 0, bearing: turn, duration: calm ? 0 : ms }, (is3d ? 45 : 0) + (innerWidth > 900 ? 35 : 0));",
+            "      if (is3d) { var v = clearView({ center: c.center, zoom: fit - 0.08, pitch: 58, bearing: turn }, 45 + (innerWidth > 900 ? 35 : 0)); fly({ center: v.center, zoom: v.zoom, pitch: v.pitch, bearing: v.bearing, duration: calm ? 0 : ms }, 0); }\n"
+            "      else fly({ center: c.center, zoom: c.zoom, pitch: 0, bearing: 0, duration: calm ? 0 : ms }, innerWidth > 900 ? 35 : 0);", 1),
+           ("    function home(ms) {", """    // How bad is a view: 8 for each lift end that ground hides or that is off the picture, 4 for one under a button. Worked out with the camera's own numbers, before the map moves.
+    var ends = [], all = [], known = {};
+    // The buttons that lie over the map, as boxes in the picture
+    function buttons() {
+      var m = $('map').getBoundingClientRect();
+      return [$('over'), $('bar'), document.querySelector('.maplibregl-ctrl-top-right')].filter(Boolean).map(function (e) { var b = e.getBoundingClientRect(); return [b.left - m.left - 6, b.top - m.top - 6, b.right - m.left + 6, b.bottom - m.top + 6]; });
+    }
+    function sight(v, only, most) {
+      var t = map.transform, D = t.cameraToCenterDistance, size = 512 * Math.pow(2, v.zoom), m = maplibregl.MercatorCoordinate.fromLngLat(v.center), up = size * m.meterInMercatorCoordinateUnits(), h0 = ground(v.center);
+      var a = v.bearing * Math.PI / 180, s = Math.sin(a), c = Math.cos(a), p = v.pitch * Math.PI / 180, sp = Math.sin(p), cp = Math.cos(p);
+      var over = only ? buttons() : [], r = { bad: 0, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 }, eye = [m.x - s * D * sp / size, m.y + c * D * sp / size, h0 + D * cp / up];
+      (only || all).forEach(function (q) {
+        if (r.bad >= most) return;                                             // already worse than the best one
+        var dx = (q.x - m.x) * size, dy = (q.y - m.y) * size, z = (q.h - h0) * up, f = dx * s - dy * c, far = D + f * sp - z * cp;
+        var x = t.width / 2 + (dx * c + dy * s) * D / far, y = t.height / 2 - (f * cp + z * sp) * D / far;
+        if (far <= 0) { r.bad += 8; return; }
+        r.x0 = Math.min(r.x0, x); r.x1 = Math.max(r.x1, x); r.y0 = Math.min(r.y0, y); r.y1 = Math.max(r.y1, y);
+        if (!only) return;
+        var gone = x < 8 || y < 8 || x > t.width - 8 || y > t.height - 8, h = q.h + 6;
+        for (var i = 1; i < 160 && !gone; i++) { var u = i * i / 25600; gone = ground(new maplibregl.MercatorCoordinate(q.x + (eye[0] - q.x) * u, q.y + (eye[1] - q.y) * u, 0).toLngLat()) > h + (eye[2] - h) * u; }
+        if (gone) r.bad += 8; else if (over.some(function (b) { return x > b[0] && x < b[2] && y > b[1] && y < b[3]; })) r.bad += 4;
+      });
+      return r;
+    }
+    // Move and zoom until the whole ski area is in the picture, clear of the buttons.
+    function framed(v) {
+      var t = map.transform, bar = $('bar').getBoundingClientRect(), map0 = $('map').getBoundingClientRect(), top = 74, side = 26, low = Math.max(44, map0.bottom - bar.top + 18);
+      // The library keeps the picture inside the map's limits: no wider, and no nearer to the edge, than it allows
+      var B = map.getMaxBounds(), sw = maplibregl.MercatorCoordinate.fromLngLat(B.getSouthWest()), ne = maplibregl.MercatorCoordinate.fromLngLat(B.getNorthEast());
+      var least = Math.max(map.getMinZoom(), Math.log2(t.width / 512 / (ne.x - sw.x)), Math.log2(t.height / 512 / (sw.y - ne.y)));
+      function kept(n, a, b, half) { return Math.max(a + half, Math.min(b - half, n)); }
+      for (var i = 0; i < 8; i++) {
+        var r = sight(v), fit = Math.log2(Math.min((t.width - 2 * side) / Math.max(1, r.x1 - r.x0), Math.max(60, t.height - top - low) / Math.max(1, r.y1 - r.y0)));
+        v.zoom = Math.max(least, Math.min(16, v.zoom + Math.max(-0.5, Math.min(0.5, fit))));
+        var size = 512 * Math.pow(2, v.zoom), a = v.bearing * Math.PI / 180, x = ((r.x0 + r.x1) / 2 - t.width / 2) / size, y = ((r.y0 + r.y1) / 2 - (top + t.height - low) / 2) / size / Math.cos(v.pitch * Math.PI / 180), m = maplibregl.MercatorCoordinate.fromLngLat(v.center);
+        v.center = new maplibregl.MercatorCoordinate(kept(m.x + x * Math.cos(a) - y * Math.sin(a), sw.x, ne.x, t.width / 2 / size), kept(m.y + x * Math.sin(a) + y * Math.cos(a), ne.y, sw.y, t.height / 2 / size), 0).toLngLat();
+      }
+      return v;
+    }
+    function clearView(v, up) {
+      var key = map.transform.width + 'x' + map.transform.height;
+      if (known[key]) return known[key];
+      if (!all.length) {
+        var spot = function (c) { var m = maplibregl.MercatorCoordinate.fromLngLat([c[0], c[1]]); return { x: m.x, y: m.y, h: ground({ lng: c[0], lat: c[1] }) }; };
+        o.data.lifts.features.forEach(function (f) { var c = f.geometry.coordinates; ends.push(spot(c[0]), spot(c[c.length - 1])); });
+        all = ends.slice();
+        o.data.runs.features.forEach(function (f) { var c = f.geometry.coordinates; if (f.geometry.type === 'LineString') all.push(spot(c[0]), spot(c[c.length >> 1]), spot(c[c.length - 1])); });
+      }
+      var w = maplibregl.MercatorCoordinate.fromLngLat(v.center), a = v.bearing * Math.PI / 180, d = up / (512 * Math.pow(2, v.zoom)) / Math.cos(v.pitch * Math.PI / 180);
+      v.center = new maplibregl.MercatorCoordinate(w.x - Math.sin(a) * d, w.y + Math.cos(a) * d, 0).toLngLat();
+      var best = v, cost = sight(v, ends).bad, tries = [], began = performance.now();
+      [58, 54, 50, 46, 42, 38, 34, 30].forEach(function (p) { [0, 20, -20, 40, -40, 60, -60, 90, -90, 120, -120, 150, -150, 180].forEach(function (b) { tries.push([(58 - p) * 0.4 + Math.abs(b) * 0.12, p, b]); }); });
+      tries.sort(function (x, y) { return x[0] - y[0]; }).some(function (q) {
+        if (q[0] >= cost || performance.now() - began > 500) return true;                 // a slow phone takes the best one found so far
+        var n = framed({ center: v.center, zoom: v.zoom, pitch: q[1], bearing: v.bearing + q[2] }), much = q[0] + sight(n, ends, cost - q[0]).bad;
+        if (much < cost) { cost = much; best = n; }
+      });
+      return (known[key] = best);
+    }
+    function home(ms) {""", 1)]
 # Saved files keep their address on this site as their name, wherever they came from. The version is the one the list of files (pack.json) names:
 # a page the worker kept from an older visit would else save its own old pictures under the new version's mark.
 FAR_SAVE = [("return fetch(u, { cache: 'no-store' })", "return fetch(o.files === o.base ? u : u.replace(o.base, o.files.replace(/[^/]+\\/$/, pack.v + '/')), { cache: 'no-store' })", 1)]
@@ -159,6 +224,58 @@ ARROW_LINES = [("      map.addLayer({ id: 'run-arrows', type: 'symbol', source: 
   }
   function arrow(fill, edge) {
 """, 1)]
+
+
+# Signs, letters, names and arrows kept clear of each other at every zoom (asked for 27 Dec 2026 after a look at phones: Killington from far, Wolf Creek
+# and Crested Butte close by). MapLibre gives room to the last layer first: places, summits, lift ends, lift names, run names, run arrows. So the lift ends are
+# pictures now, not circles, which know nothing of other labels. The chairs in the air keep clear of all of these by themselves: tools/ski_cable.js.
+LABELS = [("""      map.addLayer({ id: 'ends', type: 'circle', source: 'ends', minzoom: 13,
+        paint: { 'circle-radius': 8, 'circle-color': ['match', ['get', 'end'], 'B', '#fff', COLOR.lift], 'circle-stroke-width': 2, 'circle-stroke-color': ['match', ['get', 'end'], 'B', COLOR.lift, '#fff'],
+          'circle-opacity': ['step', ['zoom'], ['case', ['get', 'chair'], 1, 0], 15.5, 1], 'circle-stroke-opacity': ['step', ['zoom'], ['case', ['get', 'chair'], 1, 0], 15.5, 1] } });
+      map.addLayer({ id: 'end-names', type: 'symbol', source: 'ends', minzoom: 13,
+        layout: { 'text-field': ['step', ['zoom'], ['case', ['get', 'chair'], ['get', 'end'], ''], 15.5, ['get', 'end']], 'text-font': FONT, 'text-size': 11, 'text-allow-overlap': true, 'text-ignore-placement': true },
+        paint: { 'text-color': ['match', ['get', 'end'], 'B', COLOR.lift, '#fff'] } });
+""", """      ['B', 'T'].forEach(function (k) {
+        map.addImage('end-' + k, canvas(40, 40, function (g) {
+          g.beginPath(); g.arc(20, 20, 17, 0, 7); g.fillStyle = k === 'B' ? '#fff' : COLOR.lift; g.fill(); g.lineWidth = 4; g.strokeStyle = k === 'B' ? COLOR.lift : '#fff'; g.stroke();
+          g.fillStyle = k === 'B' ? COLOR.lift : '#fff'; g.font = '600 22px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(k, 20, 28);
+        }), { pixelRatio: 2 });
+      });
+      map.addLayer({ id: 'ends', type: 'symbol', source: 'ends', minzoom: 13,
+        layout: { 'icon-image': ['step', ['zoom'], ['case', ['get', 'chair'], ['concat', 'end-', ['get', 'end']], ''], 15.5, ['concat', 'end-', ['get', 'end']]], 'icon-allow-overlap': ['step', ['zoom'], false, 16.5, true] } });
+""", 1),
+          ("'icon-allow-overlap': ['step', ['zoom'], false, 13.5, true] } });", "'icon-allow-overlap': false } });", 1),
+          ("'symbol-placement': 'line', 'symbol-spacing': 130, 'icon-padding': 0,", "'symbol-placement': 'line', 'symbol-spacing': 220,", 1),
+          ("arrows, { 'symbol-placement': 'line-center' }) });", "arrows, { 'symbol-placement': 'line-center', 'icon-allow-overlap': false, 'icon-ignore-placement': false, 'symbol-sort-key': ['+', ['get', 'z'], ['*', 50, ['get', 'spare']]], 'icon-padding': ['match', ['get', 'spare'], 1, ['literal', [20]], ['literal', [2]]] }) });", 1),
+          # An arrow with a name in its place gives way. So each has two spare ones, a little up and down the run, that show only where there is room.
+          ("filter: ['>=', ['zoom'], ['get', 'z']],", "filter: ['all', ['>=', ['zoom'], ['get', 'z']], ['<', ['zoom'], ['get', 'end']]],", 1),
+          ("      function put(m) {\n        var key = Math.round(m); if (seen[key]) return; seen[key] = 1;", "      function put(m, spare) {\n        var key = Math.round(m); if (seen[key] && !spare) return; if (!spare) seen[key] = 1;", 1),
+          ("length_ft: f.properties.length_ft, z: z }", "length_ft: f.properties.length_ft, z: z, spare: spare ? 1 : 0, end: spare ? z + 1 : 99 }", 1),
+          ("        put(all / 2);\n        for (k = 1; k * gap < all / 2 - gap * 0.15; k++) { put(all / 2 - k * gap); put(all / 2 + k * gap); }",
+           "        for (k = 0; k * gap < all / 2 - (k ? gap * 0.15 : 0); k++) (k ? [-k, k] : [0]).forEach(function (n) {\n          put(all / 2 + n * gap);\n"
+           "          [-0.17, 0.17, -0.34, 0.34].forEach(function (u) { var m = all / 2 + (n + u) * gap; if (m > gap * 0.06 && m < all - gap * 0.06) put(m, true); });\n        });", 1),
+          # A name on a line broke in two where the line crossed the edge of a map tile (the same fault as with the arrows): its own source has tiles so large that this is rare.
+          ("      map.addLayer({ id: 'run-names', type: 'symbol', source: 'runs',", "      ['runs', 'lifts'].forEach(function (k) { map.addSource(k + '-text', Object.assign(src(data[k]), { maxzoom: 11 })); });\n"
+           "      map.addLayer({ id: 'run-names', type: 'symbol', source: 'runs-text',", 1),
+          ("id: 'lift-names', type: 'symbol', source: 'lifts',", "id: 'lift-names', type: 'symbol', source: 'lifts-text',", 1)]
+LABELS_3D = [("'lift-signs', 'ends', 'end-names']", "'lift-signs', 'ends']", 1),
+             ("'text-halo-color': '#fff', 'text-halo-width': 2 } });\n    }).catch", "'text-halo-color': '#fff', 'text-halo-width': 2 } }, 'places');\n    }).catch", 1)]
+# On a phone a whole first run shows in the list, above the bar (the same look, 27 Dec 2026). Everything to tap stays 44 px high.
+LIST_ROOM = (".x3d #list{padding-top:8px}@media(max-width:900px){.x3d #list>label{margin:0;line-height:44px}.x3d #list #q{min-height:44px;margin:0}"
+             "#lists .two{margin:6px 0}#lists .two .btn{min-height:44px;padding:4px 10px}#lists .tabs{margin:6px 0}#pane-runs .cap{margin:4px 0;line-height:1.2}#pane-runs #steeps+.cap{display:none}"
+             "#steeps button{padding:5px 2px;gap:2px;min-height:44px}#steeps .sl{height:9px}#chips{flex-wrap:nowrap;overflow-x:auto;margin:6px -16px 4px 0;padding-right:16px}#chips .chip{flex:none;padding:0 10px}"
+             "#pane-runs .sorter select{min-height:44px;padding:2px 8px}#pane-runs .rows{margin:2px 0}}\n")
+
+
+def labels(app):
+    """LABELS and LIST_ROOM in the shared code of the ski pages; code that has them already stays as it is."""
+    path = os.path.join(app, "js", "map.js")
+    if "'end-' + k" not in read(path):
+        write(swap(read(path), *LABELS), path)
+        path = os.path.join(app, "js", "explore.js")
+        write(swap(read(path), *LABELS_3D), path)
+    path = os.path.join(app, "css", "explore.css")
+    write(re.sub(r"(?m)^\.x3d #list\{padding-top:8px\}.*\n", "", read(path)) + LIST_ROOM, path)
 
 
 def arrow_lines(js):
@@ -298,10 +415,65 @@ def slopes(slug):
                 write(json.dumps(d, separators=(",", ":")) if path.endswith(".json") else json.dumps(d), path)
 
 
+def newest(sw, slug):
+    """The page and its files come from the network first; the saved copy is for no signal, or a very weak one. A page opened from
+    the copy takes all its files from it, never a mix. Before 27 December 2026 the copy came first, so visitors kept seeing old pages:
+    a page opened by such a worker is loaded again, once, when this one takes over."""
+    if "function first(" in sw:
+        return sw
+    far = "FAR" in sw
+    head, tail = sw.split("self.addEventListener('activate'", 1)
+    tail = f"""self.addEventListener('activate', function (ev) {{
+  ev.waitUntil(caches.keys().then(function (ks) {{
+    var old = ks.filter(function (k) {{ return k.indexOf('shell-{slug}-') === 0 && k !== SHELL; }});
+    return caches.open(SHELL).then(function (c) {{ return c.put('/net-first', new Response('1')); }})
+      .then(function () {{ return Promise.all(old.map(function (k) {{ return caches.open(k).then(function (c) {{ return c.match('/net-first'); }}); }})); }})
+      .then(function (marks) {{
+        var again = marks.some(function (m) {{ return !m; }});
+        return Promise.all(old.map(function (k) {{ return caches.delete(k); }})).then(function () {{ return self.clients.claim(); }})
+          .then(function () {{ return again ? self.clients.matchAll({{ type: 'window' }}) : []; }})
+          .then(function (w) {{ w.forEach(function (c) {{ if (/^\\/ski\\/{slug}\\/?$/.test(new URL(c.url).pathname)) c.navigate('/ski/{slug}').catch(function () {{}}); }}); }});
+      }});
+  }}));
+}});
+var fromCopy = {{}};                                // pages opened from the saved copy
+function whole(r) {{                              // all of it, not only its first bytes: a weak signal can stall half way
+  if (!r.ok || !r.body || r.redirected || r.status !== 200) return r;
+  return r.blob().then(function (b) {{ return new Response(b, {{ status: r.status, statusText: r.statusText, headers: r.headers }}); }});
+}}
+function first(ask, copy, wait) {{                  // the network's answer, or the copy when it fails or takes too long
+  return new Promise(function (done) {{
+    var t = setTimeout(function () {{ done(copy()); }}, wait);
+    ask.then(whole).then(function (r) {{ clearTimeout(t); done(r.status >= 500 ? copy() : r); }}, function () {{ clearTimeout(t); done(copy()); }});
+  }});
+}}
+self.addEventListener('fetch', function (ev) {{
+  var r = ev.request, u = new URL(r.url){", far = u.href.indexOf(FAR) === 0" if far else ""};
+  var key = {f"far ? '/ski/{slug}/' + u.href.slice(FAR.length).replace(/^[0-9a-f]{{12}}" + chr(92) + "//, '') : r" if far else "r"}, page = r.mode === 'navigate';
+  if (r.method !== 'GET' || {"(!far && u.origin !== location.origin)" if far else "u.origin !== location.origin"} || u.pathname === '/ski/{slug}-sw.js' || /\\/pack\\.json$|\\.pdf$/.test(u.pathname)) return;
+  // Saving a map asks with no-store: that must reach the server, not an older saved copy. (Reloading a page uses other words, and must work with no signal.)
+  if (r.cache === 'no-store') return;
+  ev.respondWith(caches.open(SHELL).then(function (c) {{ return c.match(page ? '/ski/{slug}/' : key, {{ ignoreSearch: true }}); }})
+    .then(function (hit) {{ return hit || caches.match(key, {{ ignoreSearch: true }}); }})
+    .then(function (hit) {{
+      function copy() {{
+        if (page && ev.resultingClientId) fromCopy[ev.resultingClientId] = true;
+        return hit;
+      }}
+      if (!hit) return fetch(r);
+      if (!page && (fromCopy[ev.clientId] || u.pathname.indexOf('/vendor/') === 0)) return hit;
+      return first(fetch({'far ? r : ' if far else ''}new Request(r, {{ cache: 'no-cache' }})), copy, page ? 5000 : 25000);      // a new page waits long for its own files: old ones may not fit it
+    }}));
+}});
+"""
+    return head + tail
+
+
 def renew(slug):
     """A new version for a page's worker when any file it keeps has changed: the shared code changes for all of them at once."""
     path = os.path.join(ROOT, "ski", f"{slug}-sw.js")
     sw = re.sub(rf"'shell-{slug}-[0-9a-f]{{12}}'", f"'shell-{slug}-VERSION'", read(path), count=1)
+    sw = newest(sw, slug)
     h = hashlib.sha256()
     for u in json.loads(re.search(r"FILES = (\[.*?\]);", sw, re.S)[1]):
         with open(os.path.join(ROOT, u.replace("%20", " ").lstrip("/") + ("index.html" if u.endswith("/") else "")), "rb") as f:
@@ -395,6 +567,7 @@ def main():
         shutil.copy(os.path.join(ROOT, "tools", "ski_cable.js"), os.path.join(ROOT, "ski", "app", "js", "cable.js"))
         js = os.path.join(ROOT, "ski", "app", "js", "map.js")
         write(arrow_lines(read(js)), js)
+        labels(os.path.join(ROOT, "ski", "app"))
         css = os.path.join(ROOT, "ski", "app", "css", "site.css")
         write(re.sub(r"\n(?:%s|\.x3d \.top h1\{display:flex[^\n]*\n)" % re.escape(OLD_BACK_LINK), lambda m: "\n" + BACK_LINK, read(css), count=1), css)
         for d in published():
@@ -430,9 +603,10 @@ def main():
     write(swap(read(src, "js/route.js"), *LONGEST), app, "js/route.js")
     write(read(src, "js/words.js"), app, "js/words.js")
     write(swap(read(src, "js/extras.js"), ("'/img/'", "'/ski/app/img/'", 1), *FAR_SAVE), app, "js/extras.js")
-    write(swap(read(src, "js/explore.js"), ("'/img/'", "'/ski/app/img/'", 2), *ARROWS_3D, *LIFTS_3D, *FAR_3D, *FACTS), app, "js/explore.js")
+    write(swap(read(src, "js/explore.js"), ("'/img/'", "'/ski/app/img/'", 2), *ARROWS_3D, *LIFTS_3D, *FAR_3D, *FACTS, *HOME_3D), app, "js/explore.js")
     write(arrow_lines(swap(read(src, "js/map.js"), ("'/img/'", "'/ski/app/img/'", 1), ("'/vendor/fonts/", "'/ski/app/fonts/", 1), *ARROWS, *LIFTS, *CHAIRS, *FAR_MAP, *BUBBLE)), app, "js/map.js")
     write(read(app, "css/site.css") + KEY_ARROWS + BACK_LINK, app, "css/site.css")
+    labels(app)
     shutil.copy(os.path.join(ROOT, "tools", "ski_cable.js"), os.path.join(app, "js", "cable.js"))
     shutil.copy(os.path.join(ROOT, "js", "snow.js"), os.path.join(app, "js", "snow.js"))
     for n in (1, 2, 3, 4, 6, 8):
@@ -529,6 +703,7 @@ def main():
                    f"  var key = far ? '{at}' + u.href.slice(FAR.length).replace(/^[0-9a-f]{{12}}\\//, '') : r;\n", 1),
                   ("|| u.origin !== location.origin ||", "|| (!far && u.origin !== location.origin) ||", 1),
                   (f"'{at}' : r, {{", f"'{at}' : key, {{", 1), ("caches.match(r, {", "caches.match(key, {", 1))
+    sw = newest(sw, slug)
     h.update(sw.encode())
     write(swap(sw, ("VERSION'", h.hexdigest()[:12] + "'", 1)), ROOT, "ski", f"{slug}-sw.js")
 

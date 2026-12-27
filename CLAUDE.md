@@ -140,7 +140,11 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Utah and Wyoming (26 Dec 2026): 120 areas (309 in all with the ones below). Sources, terms and what was left out: top of `tools/utah.py`, `tools/wyoming.py` and `tools/blm_public.py`.
   - Wyoming has no parcels (no layer that may be reused was found). BLM lists routes for only part of Wyoming, mostly the Bighorn Basin: keep the warning.
   - Wyoming's hunting units may not be used closer than 1:100,000: they carry `far`, and `js/map.js` hides their lines and names from zoom 11.
-- Colorado (26 Dec 2026): the first 14 squares, those with the big ski areas and their neighbors; then 14 more: `lyons`, `poudre`, `northpark`, `evergreen`, `pikespeak`, `salida`, `sanddunes`, `wetmountains`, `flattops`, `grandmesa`, `bluemesa`, `uncompahgre`, `fruita`, `gateway` (their files are not in git). Still to do: Creede, Pagosa Springs, the San Luis Valley, Craig, Rangely and the far south; the plains last or not at all. Check a square's name against `places.geojson` before building: Estes Park and Rocky Mountain National Park are in `fraser`. Sources, terms and what was left out: top of `tools/colorado.py`.
+- Colorado (26 Dec 2026): the first 14 squares, those with the big ski areas and their neighbors; then 14 more: `lyons`, `poudre`, `northpark`, `evergreen`, `pikespeak`, `salida`, `sanddunes`, `wetmountains`, `flattops`, `grandmesa`, `bluemesa`, `uncompahgre`, `fruita`, `gateway`; then the last 14 west of the plains: `creede`, `pagosa`, `alamosa`, `spanishpeaks`, `walsenburg`, `craig`, `meeker`, `debeque`, `maybell`, `lodore`, `rangely`, `douglaspass`, `dovecreek`, `utemountain` (the files of the last 28 are not in git). Only the plains east of -104.60 are not on the map: last or not at all.
+  - BLM's Colorado land records list some leases and easements (hunting, fishing, conservation) as public land: `colorado.manager()` leaves them out, because the ground is private.
+  - A name that leads to somebody's home (a residence, summer homes, a person's driveway, a house number) is not shown or searched: `colorado.public_name()`, used by `build_layers.py` and `build_routes.py`.
+    The road stays, with its number. Cattle trails called "Stock Driveway", street names and rental buildings keep their names.
+  - Check a square's name against `places.geojson` before building: Estes Park and Rocky Mountain National Park are in `fraser`. Sources, terms and what was left out: top of `tools/colorado.py`.
   - COTREX (the state's trail list) is NOT used: its terms forbid copying it or adding it to another data set. Ask Colorado Parks and Wildlife before using it, also the copy inside their public GIS service.
   - Most state trust land is closed to the public there. A name ending in "State Trust Land" makes the tap say so (`js/map.js`): keep that ending.
   - The MVUM service has almost no motor trails for the White River National Forest (Vail, Breckenridge, Aspen): keep the warning. Parcels are missing for ten mountain and western counties (`MISSING` in `colorado.py`).
@@ -158,6 +162,18 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - No hunting layer in Arizona: Game and Fish forbids copies without a written agreement. No property lines yet in either state: only Navajo County's may be used, and none of its land is in these squares.
   - A snow trail is drawn only when the Forest Service's record opens it to snowmobiles: most there are ski trails.
   - For the next squares the south edge of `AREA` in `js/map.js` (31.6) goes to 31.2 and its east edge to -102.9; the photo box and the compass curve already reach that far.
+- South Dakota (26 Dec 2026): the first 8 squares, the Black Hills and the Badlands. Sources, terms and what was left out: top of `tools/south_dakota.py`.
+  - The Black Hills National Forest's "Special Designation" trails (MVUM symbols 11 and 12) are for vehicles 62 inches wide or less: `fetch_mvum.py` writes that into `rule`, the trip roads carry the symbol as `11/62` and `12/62`.
+    "What are you driving?" shows them green for UTVs with the limit in words. The forest's own page says so (quoted in `fetch_mvum.rule()`), only for this forest. `park` ("blackhills", "blackhillsroad", "blackhillswy", "blackhillsboth") gives the popup the permit for that side of the state line.
+  - Tribal land there is the whole outline of a reservation, private lots included: the name says so. No parcels, no hunting units, few snowmobile trails: the state keeps those to its own maps.
+  - `edgemont` (Angostura, the southern Buffalo Gap) waits for Nebraska: 44 percent of its box is there.
+- New Hampshire and Vermont (26 Dec 2026): 13 squares, five of them with land of both. Sources, terms and what was left out: top of `tools/new_hampshire.py` and `tools/vermont.py`.
+  - Their corners in Maine, New York and Massachusetts have no state records. No property lines in New Hampshire; Vermont's are 10 acres and up.
+  - State trail records carry `by`: drawn dashed in "What are you driving?", never "listed open". Vermont's ATV club trails are nearly all missing.
+  - The photo there is the `naip4` source (`NEWENGLAND` in `js/map.js`). `sayBare()` tells a visitor who opens the map where there are no layers yet.
+- Riding parks that sell permits (Hatfield-McCoy, Windrock; the owner's decision, 26 Dec 2026): never their own maps, only public records and OpenStreetMap. The feature carries `park` ("hatfield"), `PARKS` in `js/map.js`
+  holds the words and the fixed links to the park's own maps. A trail, a road and a site can carry it.
+- OpenStreetMap files: `osm_local.py --make states-east <states>` makes a file of its own for some states; the first file that holds every state of an area is read.
 - `data/` holds source GeoJSON (WGS84). `python3 tools/build_layers.py` writes the trimmed
   files the site loads from `layers/`. Edit `data/`, rerun the tool, commit both.
 - Visitors' phones must not query agency servers for vector layers. Fetch once, simplify,
@@ -254,6 +270,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - Files kept on a phone are named by their address on this site, wherever they came from, so older saved maps keep working. Never change that in `sw.js`, `js/offline.js` or the ski workers. Saving asks with `no-store`: that is how a worker knows to stay out of the way.
   - A live ski map that moves needs a rewrite in `vercel.json` from its old photo addresses to the storage: a visitor's old worker shows the old page once more, and it asks this site.
   - The bucket needs the CORS rule in `tools/storage-cors.json`, a cache rule (JSON is not cached by default) and a rule that always sets `Access-Control-Allow-Origin: *`, or an answer cached without it would block the site.
+- First view of a 3D ski map, also the home button (27 Dec 2026, after a ridge hid Snowbird's base): from below the mountain at 58 degrees; if ground hides a lift's end, or it is off the picture
+  or under a button, less tilt and other directions are tried on the device (`HOME_3D` in `tools/import_ski.py`). Test every new ski map at a phone, a tablet and a desktop size with `tools/check_ski_view.js`: nothing may be hidden.
 - Lift towers on the 3D ski maps (25 Dec 2026, asked for by the owner): `tools/import_ski.py` gives each lift its real towers from the resort's OpenStreetMap file (`towers` in `data/lifts.geojson`; nodes marked
   `aerialway=pylon`), and `tools/ski_cable.js` hangs the cable from them and draws the posts. Their places are real, their heights are not mapped: a usual height is drawn. A lift with no mapped towers gets the older guess and no posts.
   After a change to `ski_cable.js`: `python3 tools/import_ski.py --towers` (refreshes every ski page and its worker's version).
@@ -326,6 +344,12 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Written to `~/.cache/trailcheat/packs`, never into the site: publishing or linking one is the owner's decision. It stops when the state's module does not lay BLM's travel plans over BLM's national list (`decided()`), because that list still shows closed routes as open.
   - Tracks only, never routes (Garmin cuts a route to 200 points), 10,000 points a track at most (`MOST`), no tags outside the schema (CalTopo may refuse them), a note over 4 MB (onX). Do not promise Polaris Ride Command: its makers do not say it takes other files.
   - Shown files (`js/tools.js`): GPX or KML up to 20 MB, lines and points only. Links and pictures in a KML are never opened; a file with a DOCTYPE and a KMZ are refused.
+- Airports (`js/airports.js`, `tools/fetch_airports.py` -> `layers/airports/index.json` and one file an airport, 27 Dec 2026, asked for by the owner): layer `airports`, on by default. Every airport with
+  airline service inside the covered areas: a badge, a line in Search, `map#go=<code>`, and close in the terminal, gates, security, baggage claim, restrooms, food, parking, rental cars and curbs, from OpenStreetMap (ODbL).
+  - `tools/airports.json` is the list, written by hand: the airport's own page and how many gates it says it has, with where that was read. The airports' terminal maps are their own work: link to them, never copy or trace one.
+  - Gates are drawn only where at least 80 percent of the airport's own number are mapped; the popup gives both numbers and names what is not mapped. Keep "Gates change: check your airline or the signs".
+  - All floors are drawn on top of each other, so a level on record is said in the label and the popup; none on record is said too.
+  - A new area: add its airports to `airports.json`, run the tool (OpenStreetMap is asked once for twelve airports; `--cached` uses the kept answers), then `build_sizes.py`. Look at the gate numbers again now and then.
 - Plan a trip (`js/plan.js`, `js/plan-worker.js`, `tools/build_routes.py` -> `layers/<id>/routes.json`, 25 Dec 2026, the owner's ask): start, end and points between, one route along
   real roads and trails, saved trips, GPX, a link (`#trip=`, after the `#`), and following it with distances. Tools, "Plan a trip"; "Add to trip" in every popup.
   - Built for all 32 areas on 25 Dec 2026: 0.04 to 1.1 MB an area, `boise` 1.5 MB (0.8 MB sent).

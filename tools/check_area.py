@@ -17,6 +17,7 @@ import re
 import sys
 
 import build_sizes
+import roads
 
 # Snapshot of the 32 live areas, Dec 2026. Do not learn the allowlist or
 # thresholds from the candidate tree. These are the unions of properties.keys()
@@ -33,18 +34,18 @@ KEYS = {
     "lakes": "name",
     "land": "kind name",
     "mines": "kind name ore url",
-    "mvum_roads": "atv car differ id motorcycle name rule said season seasonal state symbol",
-    "mvum_trails": "atv car differ id motorcycle name rule said season seasonal state symbol",
+    "mvum_roads": "atv car differ id motorcycle name park rule said season seasonal state symbol",
+    "mvum_trails": "atv car differ id motorcycle name park rule said season seasonal state symbol",
     "plss": "label town",
     "plss_towns": "label",
-    "roads_added": "about also by differ differs id kind name nameby note off open part said source src state url",
-    "sites": "boat fee icon motor name note on reserve season status toilets url water",
+    "roads_added": "about also by differ differs id kind name nameby note off open park part said source src state url",
+    "sites": "boat fee icon motor name note on park reserve season status toilets url water",
     "ski_lifts": "name resort type",
     "ski_runs": "color drop_ft length_ft name resort",
     "snow_trails": "id name",
     "springs": "name",
     "tax_lots": "private",
-    "trails": "about also by differ level motor name nameby note part rating said source src state status url use vehicle wilderness",
+    "trails": "about also by differ level motor name nameby note park part rating said source src state status url use vehicle wilderness",
     "wilderness": "name",
 }
 
@@ -134,7 +135,7 @@ MONTHS = "january february march april may june july august september october no
 DAYS = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
 VEHICLES = ("car", "motorcycle", "atv")
 USES = ("Motorcycle single track", "ATV trail", "UTV trail", "All vehicles", "Not for motor vehicles")      # the last two only from Idaho Parks
-SYMBOLS = {str(i) for i in range(1, 13)} | {"16", "17"}
+SYMBOLS = {str(i) for i in range(1, 13)} | {"16", "17", "11/62", "12/62"}
 # fetch_places can return MultiPoints for these USGS classes. build_layers
 # uses the first vertex, even if a different vertex was inside the query.
 GEOGRAPHIC = {"Town or place", "Spring", "Valley", "Flat", "Summit", "Lake", "Reservoir",
@@ -254,6 +255,8 @@ def properties(r, p, point):
             sourced = layer in ("mines", "springs") or (
                 layer == "sites" and str(p.get("note", "")).startswith(("From OpenStreetMap", "BLM site")))
             check_name(r, p[field], point, sourced)
+    if layer == "sites" and roads.home(p.get("name"), p.get("icon")):
+        r.fail("a home on the map")
     if layer == "tax_lots":
         if "private" in p and type(p["private"]) is not bool:
             r.fail("private field must be boolean")
@@ -436,6 +439,8 @@ def places(r, data, box):
         if not isinstance(row, list) or len(row) not in (4, 6):
             r.fail("invalid search row")
             continue
+        if row[1] == "Town or place" and roads.home(row[0]):
+            r.fail("a home in Search")
         p, q = row[2:4], row[-2:]
         point = p == q
         geographic = len(row) == 4 and isinstance(row[1], str) and row[1] in GEOGRAPHIC
@@ -486,12 +491,12 @@ def tables(r, d):
             r.fail("invalid tags row")
     for r.row, rec in enumerate(d["recs"], 1):
         if (not isinstance(rec, list) or not rec or not all(isinstance(v, str) for v in rec)
-                or len(rec) != {"R": 6, "T": 6, "B": 4, "X": 2}.get(rec[0])):
+                or len(rec) not in {"R": (6, 7), "T": (6, 7), "B": (4,), "X": (2,)}.get(rec[0], ())):
             r.fail("invalid agency record")
             continue
         check_name(r, rec[1])
         if rec[0] in ("R", "T"):
-            check_mvum(r, rec[2], rec[3:])
+            check_mvum(r, rec[2], rec[3:6])
         elif rec[0] == "B":
             check_blm(r, None if rec[2] in ("", "road", "open") else rec[2], rec[3])
     r.row = None
