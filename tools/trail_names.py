@@ -304,7 +304,7 @@ def rows(have):
         if t["name"] in boxes:
             box = join(boxes[t["name"]])
             for name in [t["name"]] + t.get("also", []):
-                if name == t["name"] or core(name) != core(t["name"]):
+                if name == t["name"] or core(name) != core(t["name"]) or plain(name) in seen and plain(name) != plain(t["name"]):      # another place may have the short name
                     out.append([name, KIND[t["kind"]], box])
     done = {plain(r[0]) for r in out}
     for name, bs in ordinary.items():
