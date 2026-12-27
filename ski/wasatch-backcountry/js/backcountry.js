@@ -293,18 +293,23 @@
 
   /* ---------- keeping the map for no signal, and sharing the view */
   (function () {
-    var state = $('save-state'), act = $('save-now'), drop = $('save-drop'), pack = null, busy = false, MARK = base + 'saved.json', PRE = 'map-' + slug + '-';
+    var state = $('save-state'), act = $('save-now'), drop = $('save-drop'), pack = null, busy = false, MARK = base + 'saved.json', PRE = 'map-' + slug + '-', VER = files.split('/').slice(-2)[0], stale = false;
     var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
     function mb(b) { return Math.max(1, Math.round(b / 1e6)) + ' MB'; }
     function look() {
       if (!('caches' in window) || !('serviceWorker' in navigator)) { state.textContent = 'This browser cannot save maps. Try Safari on iPhone or Chrome on Android.'; act.hidden = true; return Promise.resolve(); }
       return Promise.all([caches.match(MARK).then(function (r) { return r ? r.json() : null; }), fetch(base + 'pack.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })]).then(function (a) {          // a phone may have cleared some of the saved files: count them
-        return a[0] ? caches.open(PRE + a[0].v).then(function (c) { return c.keys(); }).then(function (k) { return k.length < (a[1] && a[0].v === a[1].v ? a[1].files.length : a[0].n || 0) + 1 ? [null, a[1]] : a; }) : a;
+        return caches.has(PRE + VER).then(function (yes) { return yes ? caches.open(PRE + VER) : null; }).then(function (c) {
+          return c ? Promise.all([c.match(MARK).then(function (r) { return r ? r.json() : null; }), c.keys()]) : [null, []];
+        }).then(function (m) {
+          stale = !!a[0] && !m[0];
+          return [m[0] && m[0].n && m[1].length >= m[0].n + 1 ? m[0] : null, a[1]];
+        });
       }).then(function (a) {
         pack = a[1]; var old = a[0] && pack && a[0].v !== pack.v;
-        $('go-save').querySelector('span').textContent = a[0] ? 'Saved' : 'Save'; drop.hidden = !a[0]; act.hidden = !pack || !!(a[0] && !old);
+        $('go-save').querySelector('span').textContent = a[0] ? 'Saved' : 'Save'; drop.hidden = !a[0] && !stale; act.hidden = !pack || !!(a[0] && !old);
         act.textContent = old ? 'Update the saved map (' + mb(pack.bytes) + ')' : pack ? 'Save this map (' + mb(pack.bytes) + ')' : '';
-        state.textContent = a[0] ? (old ? 'Saved on this phone. A newer map is ready.' : 'Saved. The map works with no signal. The avalanche forecast and closures of today are not saved: get them before you leave.') : pack ? 'Save it at home. The map then works with no signal. The avalanche forecast and closures of today are not saved: get them before you leave.' : 'You need a signal to save this map.';
+        state.textContent = stale && !a[0] ? 'The map saved on this phone is from before an update and does not work with this page. ' + (pack ? 'Save it again before you leave.' : 'You need a signal to save it again.') : a[0] ? (old ? 'Saved on this phone. A newer map is ready.' : 'Saved. The map works with no signal. The avalanche forecast and closures of today are not saved: get them before you leave.') : pack ? 'Save it at home. The map then works with no signal. The avalanche forecast and closures of today are not saved: get them before you leave.' : 'You need a signal to save this map.';
         $('ios').hidden = !(ios && !standalone);
       });
     }

@@ -71,7 +71,15 @@ CODE = [
     ("'Under 25 degrees. Avalanches", "'Measured under 25 degrees. Avalanches", 1),
     # "Saved" only when every file is there (the mark is one more), and when this page's own worker is: the main map's may answer first
     ("return a[0] && a[1] && a[0].v === a[1].v ? caches.open(PRE + a[1].v).then(function (c) { return c.keys(); }).then(function (k) { return k.filter(function (q) { return !/\\/saved\\.json$/.test(q.url); }).length < a[1].files.length ? [null, a[1]] : a; }) : a;",
-     "return a[0] ? caches.open(PRE + a[0].v).then(function (c) { return c.keys(); }).then(function (k) { return k.length < (a[1] && a[0].v === a[1].v ? a[1].files.length : a[0].n || 0) + 1 ? [null, a[1]] : a; }) : a;", 1),
+     """return caches.has(PRE + VER).then(function (yes) { return yes ? caches.open(PRE + VER) : null; }).then(function (c) {
+          return c ? Promise.all([c.match(MARK).then(function (r) { return r ? r.json() : null; }), c.keys()]) : [null, []];
+        }).then(function (m) {
+          stale = !!a[0] && !m[0];
+          return [m[0] && m[0].n && m[1].length >= m[0].n + 1 ? m[0] : null, a[1]];
+        });""", 1),
+    ("PRE = 'map-' + slug + '-';", "PRE = 'map-' + slug + '-', VER = files.split('/').slice(-2)[0], stale = false;", 1),
+    ("drop.hidden = !a[0];", "drop.hidden = !a[0] && !stale;", 1),
+    ("state.textContent = a[0] ? (old", "state.textContent = stale && !a[0] ? 'The map saved on this phone is from before an update and does not work with this page. ' + (pack ? 'Save it again before you leave.' : 'You need a signal to save it again.') : a[0] ? (old", 1),
     ("JSON.stringify({ v: pack.v })", "JSON.stringify({ v: pack.v, n: pack.files.length })", 1),
     ("Promise.race([navigator.serviceWorker.ready,", "Promise.race([mine(),", 1),
     ("    function save() {", """    function mine(until) {
@@ -132,22 +140,14 @@ STYLE = """
 """
 
 
-# Terrain from one saved version only, never a mix: this version when all of it is saved, else the older one that is complete
+# Terrain from the network or from a saved copy of exactly the version this page asks for. Never another version's: its colors could sit beside
+# this one's numbers. So new big files make a saved map useless until it is saved again, and the page says so (look() in CODE).
 WORKER = [
     ("var fromCopy = {};", """function terrain(u, key) {
-  var PRE = 'map-SLUG-', mine = PRE + u.href.slice(FAR.length, FAR.length + 12);
-  return caches.keys().then(function (ks) {
-    ks = ks.filter(function (k) { return k.indexOf(PRE) === 0; });
-    return Promise.all(ks.map(function (k) { return caches.open(k).then(function (c) { return c.match('/ski/SLUG/saved.json'); }).then(function (m) { return m ? k : ''; }); })).then(function (done) {
-      done = done.filter(Boolean);
-      var from = done.indexOf(mine) >= 0 || !done.length ? mine : done[0];
-      return ks.indexOf(from) < 0 ? undefined : caches.open(from).then(function (c) { return c.match(key); });
-    });
-  });
+  var name = 'map-SLUG-' + u.href.slice(FAR.length, FAR.length + 12);
+  return caches.has(name).then(function (yes) { return yes ? caches.open(name).then(function (c) { return c.match(key); }) : undefined; });
 }
 var fromCopy = {};""", 1),
-    # One picture that had to come from the saved map: from then on this page takes all its terrain from it
-    ("if (page && ev.resultingClientId) fromCopy[ev.resultingClientId] = true;", "if (page && ev.resultingClientId) fromCopy[ev.resultingClientId] = true;\n        if (far && ev.clientId) fromCopy[ev.clientId] = true;", 1),
     ("return hit || caches.match(key, { ignoreSearch: true });", "return hit || (far ? terrain(u, key) : caches.match(key, { ignoreSearch: true }));", 1),
 ]
 
@@ -181,6 +181,8 @@ def main():
             shutil.move(before, out)
         if kept:
             write(kept, worker)
+        elif os.path.exists(worker):
+            os.remove(worker)
         raise
 
 
