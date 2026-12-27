@@ -280,7 +280,32 @@
   setTimeout(foldCredits, 6000);     // a timer, not the pictures: slow ones must not leave them open
   map.once('click', foldCredits);     // MapLibre itself folds them at the first drag
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-  map.addControl(new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 110 }), 'bottom-left');
+  var scale = new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 110 });
+  map.addControl(scale, 'bottom-left');
+  var unitChoice = $('tool-units');
+  var units = {
+    metric: false,
+    distance: function (metres, digits) {
+      if (this.metric) return metres < 1000 ? Math.round(metres) + ' m' : (metres / 1000).toFixed(digits) + ' km';
+      return (metres / 1609.344).toFixed(digits) + ' mi';
+    },
+    height: function (metres) {
+      return Math.round(this.metric ? metres : metres / 0.3048).toLocaleString('en-US') + (this.metric ? ' m' : ' ft');
+    }
+  };
+  function setUnits(metric) {
+    units.metric = metric;
+    scale.setUnit(metric ? 'metric' : 'imperial');
+    if (unitChoice) {
+      unitChoice.setAttribute('aria-pressed', String(metric));
+      unitChoice.querySelector('span').textContent = metric ? 'On' : 'Off';
+    }
+    document.dispatchEvent(new Event('bcm:units'));
+  }
+  if (unitChoice) unitChoice.addEventListener('click', function () {
+    setUnits(!units.metric);
+    unitChoice.dataset.chosen = 'yes';
+  });
 
   // ---- Overlay layers --------------------------------------------------------
   var groupLayers = {};
@@ -460,6 +485,10 @@
     var c = map.getCenter(), tag = document.querySelector('.bar .area');
     var here = AREAS.filter(function (a) { return under(a, c); })[0];
     // Border squares can include more than one state. Keep all applicable links.
+    if (here && unitChoice && !unitChoice.dataset.chosen) {
+      var metric = !!here.country && here.country !== 'United States';
+      if (units.metric !== metric) setUnits(metric);
+    }
     var states = here && here.states || [];
     document.querySelectorAll('.tool-links [data-states]').forEach(function (item) {
       item.hidden = !item.dataset.states.split(' ').some(function (code) { return states.indexOf(code) >= 0; });
@@ -1346,7 +1375,7 @@
     } else if (s === 'ski_runs' || s === 'ski_lifts') {
       h.textContent = p.name || (s === 'ski_runs' ? 'Ski run' : 'Ski lift');
       row(el, 'What', s === 'ski_lifts' ? p.type : LEGEND[{ green: 'skiEasy', blue: 'skiMore', expert: 'skiExpert' }[p.color] || 'skiMost'].label);
-      row(el, 'Drop', p.drop_ft ? Number(p.drop_ft).toLocaleString('en-US') + ' ft over ' + (p.length_ft / 5280).toFixed(1) + ' miles' : '');
+      row(el, 'Drop', p.drop_ft ? units.height(p.drop_ft * 0.3048) + ' over ' + units.distance(p.length_ft * 0.3048, 1) : '');
       row(el, 'Steepness', typeof p.steep === 'number' ? 'average ' + p.avg + '°, steepest 100 ft about ' + p.steep + '°' : '');
       row(el, 'Note', p.resort + ', unofficial. Follow ski patrol, ropes and signs.');
     } else if (s === 'snow_trails') {
@@ -2484,6 +2513,7 @@
   // ---- For js/tools.js (measure, GPX, presets) -------------------------------
   var limits = {};
   window.BCM = {
+    units: units,
     ski: SKI.map(function (s) {
       var p = SHEETS.filter(function (x) { return x.set === 'ski-v1' && x.name.indexOf(s.name) === 0; })[0];
       return { id: s.id, name: s.name, at: s.at, box: s.box, snotel: s.snotel, zone: s.zone, station: s.station, report: s.report, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };

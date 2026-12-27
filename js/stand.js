@@ -29,10 +29,12 @@
   bar.setAttribute('role', 'region');
   bar.setAttribute('aria-label', 'Standing view');
   bar.hidden = true;
-  bar.innerHTML = '<p id="stand-text"><span></span><span></span></p><p class="stand-small">Hills at their real height, seen from about ' + Math.round(EYE * 3.28084) +
-    ' ft up. Bare ground: real trees can hide what shows here.</p><p id="stand-hidden" class="stand-small" hidden></p><p id="stand-fires" class="stand-small" hidden>Active fires are not drawn in this view.</p><div class="tool-row">' +
+  bar.innerHTML = '<p id="stand-text"><span></span><span></span></p><p class="stand-small">Hills at their real height, seen from about <span id="eye-height"></span> up. Bare ground: real trees can hide what shows here.</p><p id="stand-hidden" class="stand-small" hidden></p><p id="stand-fires" class="stand-small" hidden>Active fires are not drawn in this view.</p><div class="tool-row">' +
     '<button type="button" id="stand-phone" aria-pressed="false" hidden>Turn with my phone</button></div>';
   document.body.appendChild(bar);
+  function eyeHeight() { $('eye-height').textContent = B.units.height(EYE); }
+  eyeHeight();
+  document.addEventListener('bcm:units', eyeHeight);
   var peaksBox = document.createElement('div');
   peaksBox.className = 'stand-peaks';
   peaksBox.setAttribute('aria-hidden', 'true');
@@ -215,13 +217,17 @@
       if (s.el) return;
       s.el = document.createElement('div');
       s.el.className = 'stand-peak';
-      var mi = s.d / 1609.344;
+
       s.el.innerHTML = '<b></b><span></span><i></i>';
       s.el.firstChild.textContent = s.name;
-      s.el.childNodes[1].textContent = (mi < 10 ? mi.toFixed(1) : Math.round(mi)) + ' mi';
+
     });
     peaksBox.textContent = '';
-    shown.forEach(function (s) { s.el.style.display = ''; peaksBox.appendChild(s.el); });
+    shown.forEach(function (s) {
+      s.el.childNodes[1].textContent = B.units.distance(s.d, s.d < 16093 ? 1 : 0);
+      s.el.style.display = '';
+      peaksBox.appendChild(s.el);
+    });
     shown.forEach(function (s) { s.w = s.el.offsetWidth; });
     names();
     tell();

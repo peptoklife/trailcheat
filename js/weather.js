@@ -76,7 +76,7 @@
       var P = f.properties, up = P.elevation && P.elevation.value, made = new Date(P.updateTime || P.generatedAt);
       if (!P.periods || !P.periods.length) throw new Error('empty forecast');
       out.textContent = 'Weather here';
-      sub.textContent = (typeof up === 'number' ? 'For about ' + (Math.round(up * 3.28084 / 50) * 50).toLocaleString('en-US') + ' ft. ' : '') +
+      sub.textContent = (typeof up === 'number' ? 'For about ' + (B.units.metric ? B.units.height(Math.round(up / 10) * 10) : (Math.round(up * 3.28084 / 50) * 50).toLocaleString('en-US') + ' ft') + '. ' : '') +
         'National Weather Service' + (isFinite(made) ? ', updated ' + made.toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '') + '.';
       days(P.periods);
     }).catch(function (e) {

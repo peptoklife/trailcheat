@@ -29,7 +29,7 @@
     b.addEventListener('click', act);
     return b;
   }
-  function miles(m) { var v = m / MI; return v < 0.095 ? Math.max(10, Math.round(m * 3.28084 / 10) * 10) + ' ft' : v.toFixed(1) + ' mi'; }
+  function miles(m) { if (B.units.metric) return B.units.distance(m, 1); var v = m / MI; return v < 0.095 ? Math.max(10, Math.round(m * 3.28084 / 10) * 10) + ' ft' : v.toFixed(1) + ' mi'; }
   function hours(s) {
     var m = Math.max(5, Math.round(s / 300) * 5), h = Math.floor(m / 60);
     return (h ? h + ' h' : '') + (h && m % 60 ? ' ' : '') + (m % 60 ? m % 60 + ' min' : '');
@@ -199,6 +199,7 @@
     }
   }
   function note(text, warn) { el('li', text, warn ? 'plan-warn' : '', notes); }
+  document.addEventListener('bcm:units', function () { if (!bar.hidden) show(); });
   function show() {
     if (bar.hidden || !cur) return;
     ['main', 'trips', 'marks', 'kind'].forEach(function (v) { $('plan-' + v).hidden = view !== v || adding; });
