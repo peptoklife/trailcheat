@@ -18,6 +18,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import place_facts
+from sources import NATIONAL_ONLY
 from state_pages_text import PLACES, STATES
 
 ROOT = place_facts.ROOT
@@ -564,7 +565,7 @@ def places_page(done, ski):
   </p>
 """
     return "places", page("places", "Trail Maps by State and Place | Trailcheat",
-                          f"Free trail maps for {len(STATES)} western states and {len(PLACES)} riding, hiking and ski areas: miles of trail, motor routes with dates, wilderness, and what is missing.",
+                          f"Free trail maps for {len(STATES)} states and {len(PLACES)} riding, hiking and ski areas: miles of trail, motor routes with dates, wilderness, and what is missing.",
                           [("Home", ""), ("Places", "places")], body)
 
 
@@ -584,7 +585,7 @@ def main():
     for x in [p["areas"][0] for p in PLACES] + [a for p in PLACES for a in p["areas"]] + [s["go"] for s in STATES.values()]:
         if x not in ids:
             raise SystemExit(f"state_pages_text.py names the map square {x}, which layers/areas.json does not have")
-    new = {c for a in index for c in a["states"]} - set(STATES)
+    new = {c for a in index for c in a["states"]} - set(STATES) - NATIONAL_ONLY
     if new:
         print("The map has squares in states without a page: " + ", ".join(sorted(new)) + ". Add them to state_pages_text.py.")
     maps, out, done = ski_maps(), {}, {}
