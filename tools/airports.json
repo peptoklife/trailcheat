@@ -62,7 +62,6 @@
 {"code": "GJT", "name": "Grand Junction Regional Airport", "town": "Grand Junction", "state": "CO", "near": [-108.529, 39.123], "page": "https://gjairport.com/", "map": false},
 {"code": "GUC", "name": "Gunnison-Crested Butte Regional Airport", "town": "Gunnison", "state": "CO", "near": [-106.93, 38.533], "page": "https://www.gunnisoncounty.org/131/Airport", "map": false, "page_not_opened": true},
 {"code": "MTJ", "name": "Montrose Regional Airport", "town": "Montrose", "state": "CO", "near": [-107.896, 38.512], "page": "https://www.flymontrose.com/", "map": false, "page_not_opened": true},
-{"code": "FNL", "name": "Northern Colorado Regional Airport", "town": "Loveland", "state": "CO", "near": [-105.011, 40.447], "page": "https://www.flynoco.com/faq/", "map": false},
 {"code": "TEX", "name": "Telluride Regional Airport", "town": "Telluride", "state": "CO", "near": [-107.907, 37.954], "page": "https://tellurideairport.com/", "map": false},
 {"code": "FLG", "name": "Flagstaff Pulliam Airport", "town": "Flagstaff", "state": "AZ", "near": [-111.669, 35.14], "page": "https://flyflagstaffaz.com/travelers/terminal-map/", "map": true},
 {"code": "AZA", "name": "Mesa Gateway Airport", "town": "Mesa", "state": "AZ", "near": [-111.657, 33.306], "page": "https://www.gatewayairport.com/terminal-map/", "map": true, "gates": ["1", "1A", "2", "3", "4", "5", "6", "7", "8", "9", "10"], "gates_from": "https://www.gatewayairport.com/terminal-map/", "gates_words": "Terminal map page states 11 gates and lists Gate 1, 1A and 2 to 10."},

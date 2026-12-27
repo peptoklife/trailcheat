@@ -2464,11 +2464,11 @@
     var mid = new maplibregl.LngLat(a.at[0], a.at[1]), told = false;
     var off = function () { told = true; };      // the visitor is on to something else: no card over it
     var tell = function () {
-      ['pointerdown', 'keydown'].forEach(function (n) { document.removeEventListener(n, off, true); });
+      ['pointerdown', 'keydown', 'wheel'].forEach(function (n) { document.removeEventListener(n, off, true); });
       if (!told && !spot && map.getBounds().contains(mid)) coords(mid, null, card());
       told = true;
     };
-    ['pointerdown', 'keydown'].forEach(function (n) { document.addEventListener(n, off, true); });
+    ['pointerdown', 'keydown', 'wheel'].forEach(function (n) { document.addEventListener(n, off, { capture: true, passive: true }); });
     map.stop();
     map.once('moveend', function () { map.once('idle', tell); setTimeout(tell, 6000); });
     // Close enough to read the gates (their names start at zoom 15), also where the whole terminal does not fit.

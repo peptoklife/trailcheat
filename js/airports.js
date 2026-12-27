@@ -176,5 +176,6 @@
   map.on('movestart', function (e) { if (e.originalEvent) wanted = ''; });      // the visitor went on by hand: a late list must not pull the map away
   if (B.embed) new MutationObserver(look).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   if (map.getSource('airports')) B.airports.turn(B.groups.filter(function (g) { return g.id === 'airports'; })[0].on);      // the map was ready before this file
+  ['pointerdown', 'keydown', 'wheel'].forEach(function (n) { document.addEventListener(n, function () { wanted = ''; }, { capture: true, passive: true }); });      // a search picked meanwhile wins
   if (B.airportLink) { B.airports.link(B.airportLink); delete B.airportLink; }
 })();
