@@ -222,7 +222,7 @@ def mend(slug, features):
         out += one
     for p in gone + [p for p, _ in tall]:
         if id(p) not in met:
-            print(f"{slug}: no mapped building at {p.x}, {p.y} any more (GONE, TALL)")
+            print(f"{slug}: no mapped building at {p.x}, {p.y} (GONE, TALL): already taken off, or the point is wrong")
     return out
 
 
@@ -276,7 +276,7 @@ def main():
             stations.append(LineString([line.interpolate(0), line.interpolate(min(long, line.length))]).buffer(4))
     ends = [p for g in area for p in (g.bounds,)]
     box = (min(p[0] for p in ends) / kx + lon - 0.002, min(p[1] for p in ends) / ky + lat - 0.002, max(p[2] for p in ends) / kx + lon + 0.002, max(p[3] for p in ends) / ky + lat + 0.002)
-    wrong = [metres(shape({"type": "Point", "coordinates": p})) for p in WRONG.get(a.slug, [])]
+    wrong = [metres(shape({"type": "Point", "coordinates": p})) for p in WRONG.get(a.slug, []) + GONE.get(a.slug, [])]
     new, at_lift, away = [], 0, 0
     for f in ask(box):
         g = metres(shape(f["geometry"]))

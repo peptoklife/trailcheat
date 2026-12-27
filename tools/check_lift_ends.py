@@ -4,7 +4,7 @@
 
 Fails when an end has neither. --look draws every end that stands in a mapped building on the page's own photo, lift in red and buildings in green:
 look at each. Where the photo shows no building, put a point inside the outline in GONE in tools/ski_buildings.py and run that: the station is then drawn.
-Moving carpets have no stations. Lifts too short for any station are listed.
+Moving carpets have no stations. A lift too short for any station fails too, unless buildings stand at its ends.
 """
 import argparse
 import concurrent.futures as cf
@@ -42,6 +42,8 @@ def one(slug):
                 bad.append(f"{p['name']} {WHERE[end]}: the page is out of step with its buildings (import_ski.py --towers)")
             if is_housed:
                 inside.append((p["name"], WHERE[end], line, end))
+            elif short and short[-1][0] == p["name"]:
+                bad.append(f"{p['name']} {WHERE[end]}: the lift is too short for a drawn station, and no building stands there")
             else:
                 drawn += 1
     return slug, walls, lifts, bad, inside, short, drawn
