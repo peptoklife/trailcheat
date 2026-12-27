@@ -685,7 +685,7 @@ AREAS = {     # west, south, east, north
     "paloduro": {"name": "Palo Duro Canyon, Canyon and Amarillo", "box": (-102.20, 34.625, -101.40, 35.205), "states": ("TX",)},
     "samhouston": {"name": "Sam Houston National Forest, Huntsville and Lake Conroe", "box": (-95.80, 30.565, -95.00, 31.145), "states": ("TX",)},
     "newwaverly": {"name": "Sam Houston OHV trails, New Waverly and Conroe", "box": (-95.80, 29.985, -95.00, 30.565), "states": ("TX",)},
-    "enchantedrock": {"name": "Enchanted Rock, Fredericksburg and Llano", "box": (-99.00, 29.985, -98.20, 30.565), "states": ("TX",)},
+    "enchantedrock": {"name": "Enchanted Rock, Fredericksburg and Johnson City", "box": (-99.00, 29.985, -98.20, 30.565), "states": ("TX",)},
     "lakeouachita": {"name": "Lake Ouachita north, Flatside and the Ouachita Trail", "box": (-93.40, 34.625, -92.60, 35.205), "states": ("AR",)},
     "littlesaharaok": {"name": "Little Sahara, Waynoka and Alva", "box": (-99.00, 36.365, -98.20, 36.945), "states": ("OK",)},
     # Texas and New Mexico, on the same grid: no OpenStreetMap file here holds both states, so these two ask Overpass, like lascruces.
