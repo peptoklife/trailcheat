@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+"""The words and links of "Check before you go" on the state and place pages (build_state_pages.py puts them there).
+
+Rules: a link goes in only when a person or a tool has opened the page itself; a closure only when the agency's own page or order said it
+on the day in READ, with its dates. Every line must still be true when it is old: say when it was read, never "now" or "today".
+A page that refuses scripts is left out, and "unread" says whose orders are missing.
+
+    python3 tools/check_first.py            closures whose day has come: read the agency's page again, then change or take out the line
+    python3 tools/check_first.py --links    also opens every link once and lists the ones that do not answer
+"""
+
+import datetime
+import sys
+import urllib.error
+import urllib.request
+
+READ = "December 26, 2026"
+
+BLM_FIRE = "https://www.blm.gov/programs/fire/regional-info/"
+BLM_ID = ("BLM Idaho: advisories and closures", "Closures", "https://www.blm.gov/idaho/advisories-and-closures")
+BLM_OR = ("BLM Oregon and Washington: closures and fire rules", "Closures", BLM_FIRE + "oregon-washington/fire-restrictions")
+BLM_CO = ("BLM Colorado: closures and fire rules", "Closures", BLM_FIRE + "colorado/fire-restrictions")
+BLM_CA = ("BLM California: closures and fire rules", "Closures", BLM_FIRE + "california/fire-restrictions")
+BLM_UT = ("BLM Utah: fire rules", "Fire", BLM_FIRE + "utah/fire-restrictions")
+
+# "rule": who needs a sticker or permit, in the agency's sense and without prices (they change). "links": (whose page, what it is for, address).
+# "closures": (what, dates, whose page, the day to read that page again as YYYY-MM-DD: the last day,
+# or for a season the earliest it may end, or "" when the order gives none). "again": the same for dated words that stand elsewhere. "unread": whose own orders could not be read.
+STATE = {
+    "AZ": {"rule": "Arizona asks for an off-highway vehicle decal, bought new each year, on machines of 2,500 pounds or less built mainly for unimproved ground. The state’s page does not say what visitors from other states need, so ask before you haul a machine there.",
+           "links": [("Arizona State Parks and Trails: OHV decal", "Permits", "https://azstateparks.com/ohv-registration"), ("Arizona 511", "Roads", "https://az511.gov/")]},
+    "CA": {"rule": "A California machine without highway plates needs the state’s OHV sticker. A visitor with a valid registration from home generally needs no California permit, unless the home state makes Californians buy one. Riding seasons for red sticker machines apply to visitors too.",
+           "links": [("California State Parks: OHV stickers and visitors’ permits", "Permits", "https://ohv.parks.ca.gov/?page_id=26294"), ("Caltrans: road information", "Roads", "https://roads.dot.ca.gov/"), BLM_CA],
+           "closures": [("BLM land burned in the Rock Fire and the Cinder Complex, Inyo County: no public access, except to pass through on county roads that are not closed.", "Since July 30, 2026. The order gives no end date.", BLM_CA[0], ""),
+                        ("BLM land in California: a campfire or stove outside a developed campground needs a California campfire permit, a shovel and a cleared circle.", "All year. BLM says the order stays in place until 2030.", BLM_CA[0], "2030-01-01")]},
+    "CO": {"rule": "Colorado asks every off-highway vehicle for its registration or its OHV permit, visitors included. A plated, street-legal vehicle needs the permit too on designated OHV trails.",
+           "links": [("Colorado Parks and Wildlife: OHV registration and permits", "Permits", "https://cpw.state.co.us/register-off-highway-vehicle"), ("COtrip, Colorado Department of Transportation", "Roads", "https://www.cotrip.org/"),
+                     ("Colorado Emergency Management: fire restrictions by county", "Fire", "https://www.coemergency.com/p/fire-bans-danger.html"), BLM_CO]},
+    "ID": {"rule": "Idaho asks for a sticker on every motorbike, ATV, UTV and specialty off-highway vehicle, on public and private land alike. Visitors need the nonresident certificate, which runs from January 1 to December 31.",
+           "links": [("Idaho Parks and Recreation: ATVs, UTVs and motorbikes", "Permits", "https://parksandrecreation.idaho.gov/park-activity/atvs-utvs-motorbikes/"),
+                     ("Idaho Code 67-7124: visitors’ certificate", "Permits", "https://legislature.idaho.gov/statutesrules/idstat/title67/t67ch71/sect67-7124/"), ("Idaho 511", "Roads", "https://511.idaho.gov/"),
+                     ("Idaho Department of Lands: fire restrictions finder", "Fire", "https://www.idl.idaho.gov/fire-management/fire-restrictions-finder/"), BLM_ID],
+           "closures": [("Stinking Springs, near the South Fork of the Snake River: closed to vehicles and to people on foot, for wintering deer.", "December 15, 2026 to sunrise on May 1, 2027. BLM says the last day can move with the weather.", BLM_ID[0], "2027-05-01"),
+                        ("Challis area, no motor vehicles: Birch Creek, Carlson Hills, Donkey Hills, Old Stage Road and Second Spring, Willow Creek Summit.", "December 16 to April 30, every winter.", BLM_ID[0], "2027-04-30"),
+                        ("Agency Creek, Salmon area: primitive roads closed to motor vehicles, snowmobiles too. The Lewis and Clark byway is not part of it.", "December 16 to April 30, every winter.", BLM_ID[0], "2027-04-30"),
+                        ("Chinese Peak and Blackrock Canyon trails, Pocatello: closed to motor vehicles and bicycles.", "November 16 to April 14, every winter; longer in a wet spring.", BLM_ID[0], "2027-04-14"),
+                        ("Big Southern Butte: the road to the top closed to vehicles, washed out.", "Since October 1, 2026, until it is repaired.", BLM_ID[0], "")],
+           "more": "The BLM page lists more winter closures than these."},
+    "MT": {"rule": "Montana asks visitors for its Nonresident Temporary Use Permit, good for the calendar year and for trails only: on public roads the machine must be street legal. Residents need registration and, for the trails the state names, a trail pass.",
+           "links": [("Montana Fish, Wildlife & Parks: off-highway vehicles", "Permits", "https://fwp.mt.gov/activities/off-highway-vehicles"), ("Montana 511", "Roads", "https://www.511mt.net/"),
+                     ("Montana fire restrictions", "Fire", "https://www.mtfireinfo.org/pages/restrictions"), ("Montana Fish, Wildlife & Parks: restrictions and closures", "Closures", "https://fwp.mt.gov/news/current-closures-restrictions")]},
+    "NM": {"rule": "New Mexico residents register the machines they use on public land. Visitors need no New Mexico permit if they carry proof of a valid OHV registration; those from a state that has none must buy one.",
+           "links": [("New Mexico Department of Wildlife: visitors", "Permits", "https://ridenm.dgf.nm.gov/non-residents/"), ("New Mexico Department of Wildlife: residents", "Permits", "https://ridenm.dgf.nm.gov/new-mexico-residents/"),
+                     ("BLM New Mexico: fire rules", "Fire", BLM_FIRE + "new-mexico/fire-restrictions")]},
+    "NV": {"rule": "Nevada asks for registration and a decal on most machines over 70 cc built in 1976 or later. One registered in another state needs neither if it stays no more than 15 days.",
+           "links": [("Nevada DMV: off-highway vehicles", "Permits", "https://dmv.nv.gov/ohv.htm"), ("Off Road Nevada: questions and answers", "Permits", "https://ohv.nv.gov/faq"), ("Nevada 511", "Roads", "https://www.nvroads.com/"),
+                     ("Nevada Fire Info: restrictions", "Fire", "https://www.nevadafireinfo.org/restrictions")]},
+    "OR": {"rule": "Oregon asks for its ATV permit on land where ATVs are allowed. It accepts the permits of some states, California, Nevada and New Mexico among them, but not those of Arizona, Colorado, Idaho, Montana, Utah, Washington or Wyoming: riders from there buy Oregon’s.",
+           "links": [("Oregon Parks and Recreation: ATV permits", "Permits", "https://www.oregon.gov/oprd/atv/pages/atv-permits.aspx"), ("TripCheck, Oregon Department of Transportation", "Roads", "https://tripcheck.com/"),
+                     ("Oregon Department of Forestry: restrictions and closures", "Fire", "https://www.oregon.gov/odf/fire/pages/restrictions.aspx"), BLM_OR],
+           "closures": [("Spring Recreation Site near the Snake River: campground closed after the Fox Fire. The day use area and boat ramp are not part of it.", "Order of September 3, 2026, until repairs are done.", BLM_OR[0], ""),
+                        ("John Day Crossing, Gilliam County: dispersed camping area closed after a wildfire.", "Order of October 16, 2026. It gives no end date.", BLM_OR[0], "")]},
+    "UT": {"rule": "Utah asks visitors for a permit for each machine, since September 8, 2026 also for most street-legal ones. Everyone who drives an off-highway vehicle on public land, residents and visitors, first needs Utah’s education certificate.",
+           "links": [("Utah Outdoor Recreation: registration and permits", "Permits", "https://recreation.utah.gov/off-highway-vehicles/ohv-registration-and-permits/"),
+                     ("Utah Outdoor Recreation: visitors’ permits", "Permits", "https://recreation.utah.gov/off-highway-vehicles/ohv-registration-and-permits/non-resident-ohv-permits/"),
+                     ("UDOT Traffic", "Roads", "https://www.udottraffic.utah.gov/"), ("Utah Forestry, Fire and State Lands", "Fire", "https://ffsl.utah.gov/wildland-fire/"), BLM_UT],
+           "closures": [("BLM land in Utah: no fireworks, explosives or exploding targets (order UT914-25-001).", "Since June 18, 2025, until BLM withdraws it.", BLM_UT[0], "")]},
+    "WA": {"rule": "Washington asks for ORV registration, renewed every year. For visitors the state has a vehicle ORV permit that is good for 60 days.",
+           "links": [("Washington Department of Licensing: ORV registration", "Permits", "https://dol.wa.gov/vehicles-and-boats/vehicles/vehicle-registration/register-road-vehicles/registering-road-vehicles-and-motorcycles"),
+                     ("Washington: vehicle ORV permit for visitors", "Permits", "https://www.oria.wa.gov/site/alias__oria/mid__12357/403/handbook-entry?ItemID=2162"), ("Washington State Department of Transportation", "Roads", "https://wsdot.wa.gov/travel"),
+                     ("Washington Department of Natural Resources: burn restrictions", "Fire", "https://dnr.wa.gov/wildfire-resources/outdoor-burning/burn-restrictions"),
+                     ("Washington Department of Natural Resources: recreation sites by region", "Closures", "https://www.dnr.wa.gov/open"), BLM_OR]},
+    "WY": {"rule": "Wyoming State Parks looks after the state’s ORV permits. Its page did not answer when this was written, so ask there which permit your machine needs.",
+           "links": [("Wyoming 511", "Roads", "https://www.wyoroad.info/"), ("Wyoming State Forestry Division: fire restrictions by county", "Fire", "https://wsfd.wyo.gov/fire/fire-management/"),
+                     ("BLM Wyoming: fire rules", "Fire", BLM_FIRE + "wyoming/fire-restrictions")]},
+}
+
+CANY = "Canyonlands National Park: road conditions"
+YOSE = "Yosemite National Park: current conditions"
+RAIN, RAIN_ROAD = "Mount Rainier National Park: alerts", "Mount Rainier National Park: road status"
+NOCA, NOCA_FIRE = "North Cascades National Park: road conditions", "North Cascades National Park: fire closures"
+RUBY = "Ruby Lake National Wildlife Refuge"
+GMUG = "Grand Mesa, Uncompahgre and Gunnison"
+
+PLACE = {
+    "moab": {"rule": "Canyonlands does not allow ATVs, UTVs or other off-highway vehicles on its backcountry roads, and a motorcycle must be licensed for the highway. You need a permit by day for the White Rim, Elephant Hill, Lavender Canyon and Peekaboo and Horse Canyon roads, and for any night in the backcountry.",
+             "links": [("BLM: Moab Field Office", "Rules", "https://www.blm.gov/office/moab-field-office"), (CANY, "Roads", "https://www.nps.gov/cany/planyourvisit/road-conditions.htm"),
+                       ("Canyonlands National Park: day permits and vehicles", "Permits", "https://www.nps.gov/cany/planyourvisit/dayusepermits.htm"), ("Canyonlands National Park: overnight permits", "Permits", "https://www.nps.gov/cany/planyourvisit/backcountrypermits.htm")],
+             "closures": [("Needles district: the Colorado River Overlook Road was closed to vehicles, and so was the way to the Confluence by Elephant Hill. Salt Creek, Horse Canyon, Peekaboo and Lavender Canyon could not be driven after rain.", "The park’s report of December 14, 2026. No end date.", CANY, "")],
+             "unread": "the Manti-La Sal National Forest"},
+    "sand-hollow": {"links": [("Sand Hollow State Park: current conditions", "Closures", "https://stateparks.utah.gov/parks/sand-hollow/current-conditions/"), ("BLM: St. George Field Office", "Rules", "https://www.blm.gov/office/st-george-field-office")],
+                    "closures": [("The whole state park closes for a race: campgrounds, day use and boat ramp.", "March 4 to 7, 2027.", "Sand Hollow State Park", "2027-03-07")]},
+    "little-sahara": {"links": [("BLM: Fillmore Field Office", "Rules", "https://www.blm.gov/office/fillmore-field-office"), BLM_UT],
+                      "closures": [("Visitor center closed for the winter. Water fill stations, dump stations and flush toilets were closed too: bring your own water.", "Visitor center from November 8, 2026 until spring 2027. No date for the rest.", "BLM: Little Sahara Recreation Area", "2027-03-20")]},
+    "paiute-atv-trail": {"links": [("BLM: Paiute Trail", "Rules", "https://www.blm.gov/visit/paiute-trail"), ("BLM: Richfield Field Office", "Rules", "https://www.blm.gov/office/richfield-field-office")],
+                         "unread": "the Fishlake National Forest, which manages much of the trail"},
+    "oregon-dunes": {"rule": "The closed areas and the night curfew are described at the top of this page, with their dates and the Forest Service’s own pages.",
+                     "again": [("the closed areas and the curfew in state_pages_text.py", "2027-01-15")]},
+    "tillamook-state-forest": {"rule": "When fire danger is high, the state stops riding here from 1 p.m. to 8 p.m. When it is extreme, riding is restricted further. Look up the fire danger before a summer trip.",
+                               "links": [("Oregon Department of Forestry: restrictions and closures", "Fire", "https://www.oregon.gov/odf/fire/pages/restrictions.aspx"),
+                                         ("Tillamook State Forest: OHV trail status and maps", "Closures", "https://tillamookstateforest.blogspot.com/p/ohv-trails.html")]},
+    "alpine-loop": {"links": [BLM_CO, ("BLM: closure order COS06-26-06 (PDF)", "Closures", "https://www.blm.gov/sites/default/files/docs/2026-08/GFO_Updated%20Closure%20Order%20COS06-26-06_Aug25.2026%201.pdf"),
+                              ("BLM: Gunnison Field Office", "Rules", "https://www.blm.gov/office/gunnison-field-office")],
+                    "closures": [("BLM land north of the Bear Creek Trail and the Ridge Stock Driveway, and some west of Highway 149, in Ouray and Hinsdale counties: no public entry after a wildfire (order COS06-26-06).",
+                                  "August 25 to December 31, 2026, or sooner if BLM withdraws it.", BLM_CO[0], "2026-12-31")],
+                    "unread": "San Juan and Hinsdale counties, which look after much of the loop, and the San Juan and " + GMUG + " national forests"},
+    "taylor-park": {"links": [BLM_CO], "unread": f"the {GMUG} National Forests, which manage most of the land here"},
+    "rubicon-trail": {"rule": "Spider Lake is closed to off-highway vehicles. An open fire needs a California campfire permit.",
+                      "links": [("El Dorado County: Rubicon Trail reports and contacts", "Rules", "https://www.eldoradocounty.ca.gov/Land-Use/Parks-Trails/Rubicon-Trail")],
+                      "unread": "the Eldorado National Forest and the Lake Tahoe Basin Management Unit"},
+    "st-anthony-sand-dunes": {"links": [("BLM: winter closures of December 8, 2026", "Closures", "https://www.blm.gov/press-release/stinking-springs-and-egin-areas-seasonal-winter-closure-provides-protection-and"), BLM_ID],
+                              "closures": [("Egin-Hamer winter closure: closed to people on foot as well as vehicles, for wintering deer, elk and moose. The smaller dunes from Egin Lakes Campground east to Red Road are not part of it, as the top of this page says.",
+                                            "From January 1, 2027: south of the Egin-Hamer Road until April 1, north of it until May 1.", "BLM: winter closures of December 8, 2026", "2027-05-01")]},
+    "eagle-cap-wilderness": {"links": [BLM_OR, ("BLM: Baker Field Office", "Rules", "https://www.blm.gov/office/baker-field-office"), ("BLM: Virtue Flat OHV Area", "Rules", "https://www.blm.gov/visit/virtue-flat-ohv-area")],
+                             "unread": "the Wallowa-Whitman and Payette national forests"},
+    "frank-church-wilderness": {"links": [BLM_ID], "unread": "the Payette and Salmon-Challis national forests, which manage most of the land here"},
+    "sawtooth-white-clouds": {"links": [BLM_ID, ("BLM: Challis Field Office", "Rules", "https://www.blm.gov/office/challis-field-office")], "unread": "the Sawtooth National Forest"},
+    "high-uintas": {"links": [("UDOT Traffic", "Roads", "https://www.udottraffic.utah.gov/")], "unread": "the Uinta-Wasatch-Cache and Ashley national forests, which manage most of the land here"},
+    "bob-marshall-wilderness": {"links": [("Glacier National Park: current conditions", "Roads", "https://www.nps.gov/glac/planyourvisit/conditions.htm"),
+                                          ("Montana Fish, Wildlife & Parks: restrictions and closures", "Closures", "https://fwp.mt.gov/news/current-closures-restrictions")],
+                                "unread": "the Flathead, Helena-Lewis and Clark, and Lolo national forests, which manage most of the land here"},
+    "wind-river-range": {"links": [("Bureau of Indian Affairs: Wind River Agency, contacts", "Reservation", "https://www.bia.gov/regional-offices/rocky-mountain/wind-river-agency"),
+                                   ("BLM: Pinedale Field Office", "Rules", "https://www.blm.gov/office/pinedale-field-office"), ("BLM: Lander Field Office", "Rules", "https://www.blm.gov/office/lander-field-office")],
+                         "unread": "the Bridger-Teton and Shoshone national forests"},
+    "ruby-mountains": {"rule": "In the Ruby Lake refuge, off-road vehicles are not allowed on any refuge road east of Ruby Valley Road. Harrison Pass is not kept clear all year: the refuge suggests Secret Pass in winter.",
+                       "links": [(RUBY, "Rules", "https://www.fws.gov/refuge/ruby-lake"), ("BLM: Elko District", "Rules", "https://www.blm.gov/office/elko-district-office")],
+                       "unread": "the Humboldt-Toiyabe National Forest"},
+    "yosemite-mammoth-lakes": {"links": [(YOSE, "Roads", "https://www.nps.gov/yose/planyourvisit/conditions.htm"), ("Yosemite National Park: wilderness permits", "Permits", "https://www.nps.gov/yose/planyourvisit/wildpermits.htm"),
+                                         ("Devils Postpile National Monument: conditions", "Roads", "https://www.nps.gov/depo/planyourvisit/conditions.htm"), ("BLM: Bishop Field Office", "Rules", "https://www.blm.gov/office/bishop-field-office")],
+                               "closures": [("Tioga Road, and Glacier Point Road beyond Badger Pass: closed for the season because of snow.", "The park says they usually reopen in late May or June.", YOSE, "2027-05-01"),
+                                            ("Reds Meadow Road, the only road to Devils Postpile: closed for the season.", "Since October 30, 2026. It reopened in June or July in most recent years.", "Devils Postpile National Monument: conditions", "2027-05-15")],
+                               "unread": "the Inyo National Forest"},
+    "mount-rainier-goat-rocks": {"rule": "Every night in the park’s backcountry needs a permit, all year. From November 1 to May 1 every vehicle in the park must carry tire chains.",
+                                 "links": [(RAIN_ROAD, "Roads", "https://www.nps.gov/mora/planyourvisit/road-status.htm"), (RAIN, "Closures", "https://www.nps.gov/mora/planyourvisit/conditions.htm"),
+                                           ("Mount Rainier National Park: wilderness permits", "Permits", "https://www.nps.gov/mora/planyourvisit/wilderness-permit.htm")],
+                                 "closures": [("Carbon River and Mowich Lake: no public access from SR 165, on foot either. The bridge is closed and there is no other way in.", "No end date.", RAIN_ROAD, ""),
+                                              ("Wonderland Trail from the Carbon River suspension bridge to White River Campground, the Northern Loop Trail and all trails around Grand Park: closed because of fires.", "Until further notice.", RAIN, ""),
+                                              ("Cayuse Pass, Chinook Pass, Stevens Canyon Road and the Sunrise and White River roads: closed for the season.", "The park’s report of December 14, 2026.", RAIN_ROAD, "2027-04-15"),
+                                              ("Summerland Trailhead: closed while the Fryingpan Creek bridge is rebuilt.", "Through 2029.", RAIN_ROAD, "2029-12-31"),
+                                              ("Grove of the Patriarchs: closed since the flood of November 2021.", "Until the bridge is replaced; the park plans that for 2027 and 2028.", RAIN, "")],
+                                 "unread": "the Gifford Pinchot, Mt. Baker-Snoqualmie and Okanogan-Wenatchee national forests"},
+    "pasayten-north-cascades": {"rule": "Every overnight trip in the national park needs a backcountry permit, all year.",
+                                "links": [(NOCA, "Roads", "https://www.nps.gov/noca/planyourvisit/road-conditions.htm"), (NOCA_FIRE, "Closures", "https://www.nps.gov/noca/planyourvisit/fire-closures.htm"),
+                                          ("North Cascades National Park: trail conditions", "Trails", "https://www.nps.gov/noca/planyourvisit/trail-conditions.htm"), ("Washington State Department of Transportation", "Roads", "https://wsdot.wa.gov/travel")],
+                                "closures": [("North Cascades Highway (State Route 20): closed for the winter at milepost 134, Ross Dam Trailhead.", "The park’s report of November 26, 2026. It usually reopens in April or early May.", NOCA, "2027-04-01"),
+                                             ("Hozomeen at the north end of Ross Lake, with the Desolation Lookout, Willow Lake and Hozomeen Lake trails: closed after a fire.", "The park’s page of October 6, 2026. No end date.", NOCA_FIRE, ""),
+                                             ("Big Beaver Trail from Big Beaver Stock Camp to Stillwell Camp: closed after a fire.", "The park’s page of October 6, 2026. No end date.", NOCA_FIRE, "")],
+                                "unread": "the Okanogan-Wenatchee National Forest, which manages the Pasayten Wilderness"},
+}
+
+
+def section(own, esc, state=None):
+    """The part of a page. state: (name, slug) of the state a place lies in, for the way to its permits."""
+    out = ['  <h2 id="check">Check before you go</h2>',
+           "  <p>Closures, permits and fire rules change, and this page does not follow them day by day. For the state of things on the day you go, use the agency’s own page.</p>"]
+    if own.get("rule"):
+        out.append(f"  <p>{own['rule']}</p>")
+    links = [f'    <a href="{esc(url)}" rel="noopener">{esc(name)} <span>{kind}</span></a>' for name, kind, url in own.get("links", [])]
+    if state:
+        links.append(f'    <a href="/{state[1]}#check">{esc(state[0])}: vehicle permits, roads and fire rules <span>On this site</span></a>')
+    out += ['  <p class="region-links">'] + links + ["  </p>"]
+    if own.get("closures"):
+        out += [f"  <p><strong>Read on {READ}, and it may have changed since:</strong></p>", '  <ul class="lines">']
+        out += [f"    <li>{esc(what)}<small>{esc(dates)} Source: {esc(source)}</small></li>" for what, dates, source, _ in own["closures"]]
+        out.append("  </ul>")
+        out.append(f"  <p class=\"small\">{own.get('more', 'This is not a full list.')} A place that is not named here can be closed too.</p>")
+    if own.get("unread"):
+        out.append(f"  <p><strong>Not read for this page:</strong> the closure orders of {esc(own['unread'])}. Ask there before you go.</p>")
+    return "\n".join(out)
+
+
+def every():
+    return [("state " + k, v) for k, v in STATE.items()] + [("place " + k, v) for k, v in PLACE.items()]
+
+
+def main():
+    today, bad = datetime.date.today().isoformat(), 0
+    for where, own in every():
+        for what, _, source, last in own.get("closures", []):
+            if last and last < today:
+                bad += 1
+                print(f"{where}: due {last}, read {source} again: {what}")
+        for what, last in own.get("again", []):
+            if last < today:
+                bad += 1
+                print(f"{where}: due {last}, read the agency’s page again: {what}")
+    if "--links" in sys.argv:
+        urls = sorted({url for _, own in every() for _, _, url in own.get("links", [])})
+        for url in urls:
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; link-check)", "Accept": "text/html,*/*"}), timeout=20) as r:
+                    r.read(2000)
+            except (OSError, ValueError) as e:
+                bad += 1
+                print(f"no answer: {url} ({e})")
+        print(f"{len(urls)} links opened")
+    print(f"{bad} to look at")
+    return int(bool(bad))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
