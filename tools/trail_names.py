@@ -24,7 +24,7 @@ ASIDE = re.compile(r"\s*\((?:[^()]*\b(?:closed|permit|private|do not enter|no mo
 
 def clean(name):
     """OpenStreetMap writes "(Closed)" and "(Permit Required)" into names: that is no name, and the agency's record decides."""
-    return " ".join(ASIDE.sub("", name or "").split())
+    return " ".join(re.sub(r"^(?:95\d{3}|\d{4}-LV|4104): +", "", ASIDE.sub("", (name or "").strip().split("\r\n")[0]), flags=re.I).split())      # BLM Nevada's numbers, as in roads.public()
 
 
 def plain(name):
@@ -362,7 +362,7 @@ def rows(have):
         xs, ys = [p[0] for p in line], [p[1] for p in line]
         store.setdefault(key, []).append([min(xs), min(ys), max(xs), max(ys)])
 
-    own = [(f["properties"]["name"], line) for f in load("trails") + load("roads_more") if f["properties"].get("name") for line in lines(f["geometry"])]
+    own = [(clean(f["properties"]["name"]), line) for f in load("trails") + load("roads_more") if f["properties"].get("name") for line in lines(f["geometry"])]
     for name, line in own + trail + part:
         if any(b[0] <= p[0] <= b[2] and b[1] <= p[1] <= b[3] for p in line):
             t = famous(name, line[len(line) // 2])

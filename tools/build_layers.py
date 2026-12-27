@@ -665,6 +665,8 @@ def places():
         name = p.get("name") or ""
         if name.endswith(", an open riding area") or name == "Johnson Valley Shared Use Area":      # "Johnson Valley OHV" is what people type
             name = name.replace(", an open riding area", " OHV riding area")
+        elif p.get("kind") == "BLM land" and name.endswith((" National Conservation Area", " National Monument")):      # "Red Rock Canyon"
+            pass
         elif p.get("kind") not in ("State park", "National Park Service land"):
             name = ""
         if name:
