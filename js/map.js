@@ -4,6 +4,9 @@
 (function () {
   'use strict';
 
+  // The async starter may arrive after this script on a cached page.
+  if (!window.mapStart) window.mapStart = {};
+
   // Inside the front page's window: links open in the whole tab, and the page shows the site name itself.
   var EMBED = window.self !== window.top && /[?&]embed=1/.test(window.location.search);
   if (EMBED) {
@@ -600,8 +603,14 @@
         show(name);
       });
     });
+    // Let roads start before the two heaviest competing downloads. Recheck
+    // the current view on success, failure or when roads are switched off.
+    var first = seen[0];
+    var roadsFirst = first && wanted.roads_added && first.files.indexOf('roads_added') >= 0 &&
+      !asleep && (!got[first.id + '/roads_added'] || got[first.id + '/roads_added'] === 'asked');
     seen.forEach(function (a) {
       Object.keys(wanted).forEach(function (name) {
+        if (roadsFirst && (name === 'tax_lots' || name === 'creeks')) return;
         var key = a.id + '/' + name;
         if (got[key] || a.files.indexOf(name) < 0) return;
         if (asleep && LIGHT.indexOf(name) < 0) return;
@@ -625,7 +634,10 @@
             markFailed(g.id, true);
             if (!note && g.id !== 'roads') showToast('"' + g.label + '" did not load, so the map is missing it. Open Layers, switch it off and on to try again.', true);
           })
-          .then(tellDetails);
+          .then(function () {
+            if (roadsFirst && name === 'roads_added') fill();
+            else tellDetails();
+          });
       });
     });
     tellDetails();
@@ -637,6 +649,12 @@
   });
   // Ask whether the file changed (a tiny answer when it has not); with no signal, use the copy the phone kept.
   function fresh(url) {
+    var start = window.mapStart;
+    if (start && start.url === url && start.roads) {
+      var roads = start.roads;
+      start.roads = null;
+      return roads.then(function (r) { return r || fresh(url); });
+    }
     if (url.indexOf(STORAGE) === 0) return fetch(url);        // a stored file never changes under the same name (js/storage.js)
     return fetch(url, { cache: 'no-cache' }).catch(function () { return fetch(url, { cache: 'force-cache' }); });
   }
@@ -646,7 +664,12 @@
     areasAsked = true;
     areasLost = false;
     roadStatus();
-    fresh('layers/areas.json').then(function (r) { if (!r.ok) throw 0; return r.json(); })
+    var start = window.mapStart, areas = start.areas;
+    start.claimed = true;
+    start.areas = null;
+    Promise.resolve(areas).then(function (list) {
+      return list || fresh('layers/areas.json').then(function (r) { if (!r.ok) throw 0; return r.json(); });
+    })
       .then(function (d) {
         AREAS = d;
         if (!find.hidden) search();                             // Search was opened first: its list of areas can show now
@@ -1110,7 +1133,7 @@
     if (id === 'closures' && window.BCM && window.BCM.closures) { window.BCM.closures.turn(on); if (window.BCM.county) window.BCM.county.turn(on); }
     // A layer that is switched off stops loading for new areas; 'land' stays, because it answers taps.
     SOURCES[id].forEach(function (n) { if (on || n === 'land') wanted[n] = true; else delete wanted[n]; });
-    if (on) fill();
+    if (on || id === 'roads') fill();
     else roadStatus();
   }
 
@@ -2313,11 +2336,11 @@
   // ---- Search: names already on the map, and GPS coordinates -------------------
   // Everything is looked up on the visitor's device. Nothing typed is sent anywhere, and it never picks which file is asked for:
   // the same lists come in the same order for everyone, a little later while a town's whole name stands in the box.
-  // Three kinds: layers/towns.json, small, with every town; layers/names.json, with the lakes, summits and other landmarks of
+  // Search opens with towns and famous destinations. layers/names.json has the lakes, summits and other landmarks of
   // every area too; and layers/<area>/places.json with every name, only for the areas nearest the middle of the map ("Look
   // farther out" fetches the next ones). Browsing the list of places and pasted coordinates need none of them.
   var find = $('find'), findBox = $('find-box'), findList = $('find-list'), findNote = $('find-note'), findOpen = $('find-open');
-  var pin = null, towns = null, landmarks = null, tried = {}, lists = {}, waiting = 0, missed = '';
+  var pin = null, towns = null, highlights = null, landmarks = null, tried = {}, lists = {}, waiting = 0, missed = '';
   var NEAREST = 9, FARTHER = 12;
   var RANK = { 'Town or place': 0, 'Motor trail': 0, 'Road or trail': 1, '4x4 road or trail (jeep, UTV)': 0, 'Bicycle trail': 0, 'Motorcycle trail': 0, 'ATV trail': 0, 'Hiking trail': 2, 'Route of several trails': 2, 'Wilderness': 1, 'Park': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
   var HELP = 'Search by name, road number or GPS.';
@@ -2350,16 +2373,46 @@
   // stop, 3: the rest is on its way, 4: all here (or did not come). eager: the rest is very slow, so show what is here meanwhile.
   var step = 0, restTimer = 0, eager = false, farOut = false;
   function busy() { return waiting > 0 || step > 0 && step < 4; }
-  function wantNames(exact) {
+  var quickRequest, quickFailed = false, destinationWeight = new WeakMap();
+  function quickNames() {
+    if (quickRequest) return quickRequest;
+    function read(name) {
+      return fresh('layers/' + name + '.json').then(function (r) {
+        if (!r.ok || r.headers.get('X-No-Signal')) throw 0;
+        return r.json();
+      }).catch(function () { quickFailed = true; return null; });
+    }
+    quickFailed = false;
+    quickRequest = Promise.all([read('towns'), read('famous')]).then(function (data) {
+      towns = data[0] || towns || {};
+      highlights = data[1] || highlights || {};
+      Object.keys(towns).forEach(function (id) { bareNames(towns[id]); });
+      Object.keys(highlights).forEach(function (id) {
+        var rows = highlights[id];
+        rows.forEach(function (row) {
+          if (row.length === 5) destinationWeight.set(row, row.pop());
+        });
+        bareNames(rows);
+      });
+    });
+    return quickRequest;
+  }
+  // A list that did not arrive is asked for again when Search opens again or the signal is back.
+  function quickAgain() {
+    if (!quickFailed || find.hidden) return;
+    quickRequest = null;
+    quickNames().then(function () { if (!find.hidden && findBox.value.trim()) search(true); });
+  }
+  window.addEventListener('online', quickAgain);
+  $('find-open').addEventListener('click', function () { setTimeout(quickAgain, 0); });
+  function wantNames() {
     if (!AREAS || find.hidden) return;
     if (!step) {
       if (landmarks && !waiting && nearest().every(function (a) { return Array.isArray(lists[a.id]); })) { step = 4; return; }
       step = towns || landmarks ? 2 : 1;
       if (step === 1) {
         restTimer = setTimeout(theRest, 4000);    // the towns are slow: do not wait for them
-        fresh('layers/towns.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).catch(function () { return null; }).then(function (d) {
-          towns = d;
-          if (towns) Object.keys(towns).forEach(function (id) { bareNames(towns[id]); });
+        quickNames().then(function () {
           if (step === 1) step = 2;
           if (!find.hidden && findBox.value.trim()) search(true);
         });
@@ -2375,7 +2428,6 @@
     }
     if (step !== 2) return;
     clearTimeout(restTimer);
-    if (towns && exact) return true;  // Wait for an explicit request for non-town results.
     restTimer = setTimeout(theRest, towns ? 500 : 0);
   }
   function theRest() {
@@ -2535,7 +2587,8 @@
     return index;
   }
   function byMatch(a, b) {
-    return a.s - b.s || a.p[0].length - b.p[0].length || b.route - a.route || a.d - b.d;
+    return a.s - b.s || b.near - a.near || b.weight - a.weight || a.p[0].length - b.p[0].length ||
+      b.route - a.route || b.town - a.town || a.d - b.d;
   }
   function matches(text, states) {
     var words = bare(text).split(' ').filter(Boolean), out = [], q = words.join(' '), run = q.replace(/ /g, ''), c = map.getCenter(), k = Math.cos(c.lat * Math.PI / 180);
@@ -2543,24 +2596,35 @@
     AREAS.forEach(function (a) {
       if (states && !(a.states || []).some(function (code) { return states.indexOf(code) >= 0; })) return;
       var rows = Array.isArray(lists[a.id]) ? lists[a.id] : (landmarks || {})[a.id] || (towns || {})[a.id] || [];
-      var index = bareNames(rows), names = index.names, joined = index.joined, types = index.kinds;
-      for (var i = 0; i < rows.length; i++) {
-        var name = names[i], ok = true;
-        for (var w = 0; w < words.length && ok; w++) ok = name.indexOf(words[w]) >= 0 || types[i].text.indexOf(words[w]) >= 0;
-        var close = !ok && run.length > 1 && joined[i].indexOf(run) === 0;       // written as one word, or as two
-        if (!ok && !close) continue;
-        var score = close ? (name.length - run.length < 3 ? 0 : 1) : name === q ? 0 : name.indexOf(q) === 0 ? 1 : name.indexOf(words[0]) === 0 || name.indexOf(' ' + words[0]) >= 0 ? 2 : 3;
-        var p = rows[i], rank = types[i].rank;
-        // Common trail names often omit the final word. Keep exact towns first for town lookups.
-        if (name === q + ' trail' && /trail/i.test(p[1])) score = 0;
-        if (name === q && / pass$/.test(q) && p[1] === 'Gap') rank = 0;
-        var value = score * 10 + rank;
-        if (out.length === 40 && (value > out[39].s || value === out[39].s && p[0].length > out[39].p[0].length)) continue;
-        keepBest(out, {
-          p: p, a: a, s: value,
-          route: types[i].route,
-          d: Math.hypot((p[2] - c.lng) * k, p[3] - c.lat)
-        }, 40, byMatch);
+      var featured = (highlights || {})[a.id];
+      if (featured && featured.length) matchRows(featured);
+      matchRows(rows);
+      function matchRows(rows) {
+        var index = bareNames(rows), names = index.names, joined = index.joined, types = index.kinds;
+        for (var i = 0; i < rows.length; i++) {
+          var name = names[i], ok = true;
+          for (var w = 0; w < words.length && ok; w++) ok = name.indexOf(words[w]) >= 0 || types[i].text.indexOf(words[w]) >= 0;
+          var close = !ok && run.length > 1 && joined[i].indexOf(run) === 0;       // written as one word, or as two
+          if (!ok && !close) continue;
+          var score = close ? (name.length - run.length < 3 ? 0 : 1) : name === q ? 0 : name.indexOf(q) === 0 ? 1 : name.indexOf(words[0]) === 0 || name.indexOf(' ' + words[0]) >= 0 ? 2 : 3;
+          var p = rows[i], rank = types[i].rank;
+          if (rows !== featured && featured && featured.some(function (r) {   // a trail has one row; two valleys may share a name
+            return r[0] === p[0] && r[1] === p[1] && (/trail|road/i.test(p[1]) && !/trailhead/i.test(p[1]) || Math.hypot((r[2] - p[2]) * k, r[3] - p[3]) < 0.01);
+          })) continue;
+          // Common trail names often omit the final word. Keep exact towns first for town lookups.
+          if (name === q + ' trail' && /trail/i.test(p[1])) score = 0;
+          if (name === q && / pass$/.test(q) && p[1] === 'Gap') rank = 0;
+          var weight = destinationWeight.get(p) || 0;
+          var value = score * 10 + (weight === 100 ? 0 : rank);
+          if (out.length === 40 && value > out[39].s) continue;
+          var distance = Math.hypot((p[2] - c.lng) * k, p[3] - c.lat);
+          keepBest(out, {
+            p: p, a: a, s: value,
+            route: types[i].route,
+            town: p[1] === 'Town or place' && a.name.split(/,| and | \(/)[0].toLowerCase() === p[0].toLowerCase() ? 1 : 0,
+            d: distance, near: distance < 0.25 ? 1 : 0, weight: weight
+          }, 40, byMatch);
+        }
       }
     });
     // Many creeks share a name: the one nearest the middle of the map comes first
@@ -2917,9 +2981,7 @@
     flights.filter(function (a) { return a.sure; }).forEach(function (a) { flight(a.airport); });
     if (!gps) {
       var found = placesFor(text, false);
-      var town = placesFor(text, true, found)[0];
-      // A town far from the map on screen may share its name with a trail right here (Flat Iron Mesa, Top of the World): then the trails are asked for too
-      var moreNames = wantNames(!!town && town.s === 0 && (town.d < 2 || map.getZoom() < 8));
+      wantNames();
     }
     var loading = !gps && (busy() || !AREAS);
     if (gps) found = [];
@@ -2953,15 +3015,7 @@
       loadNames(false, true);
       loading = busy();
     }
-    if (moreNames) {
-      var more = entry('More results', 'Include trails, roads and other places', function () {
-        theRest();
-        search(true);
-        $('find-close').focus();
-      });
-      more.className = 'find-farther';
-      more.dataset.icon = 'search';
-    } else if (!c && rest && !loading) {
+    if (!c && rest && !loading) {
       var farther = entry('Look farther out', 'Search more areas for roads, trails and creeks. ' + known + ' of ' + AREAS.length + ' areas loaded.', function () {
         farOut = true;
         loadNames(true);
@@ -2971,7 +3025,7 @@
       farther.className = 'find-farther';
       farther.dataset.icon = 'search';
     }
-    findNote.textContent = moreNames ? 'Exact match found.' : n && loading ? n + ' so far. Loading more names…'
+    findNote.textContent = n && loading ? n + ' so far. Loading more names…'
       : n ? n + (n === 1 ? ' result' : n >= 40 ? ' results or more: keep typing to narrow it' : ' results')
       : loading ? 'Loading the lists of names…'
       : c ? 'Those coordinates are outside this map.'
@@ -2992,6 +3046,7 @@
     askedAll = '';
     lost.clear();
     if (!AREAS && ready) loadAreas();
+    quickNames();
     search();
     if (listFirst) {                          // the list, not a phone's keyboard over it
       var first = findList.querySelector('button');
