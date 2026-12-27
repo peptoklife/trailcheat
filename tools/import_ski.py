@@ -33,7 +33,7 @@ import areas
 import storage
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PRIVATE = re.compile(r"/Users/|awesome|vercel\.app|\b" + re.escape(getpass.getuser()) + r"\b", re.I)
+PRIVATE = re.compile(r"/Users/|awesome[ -]?ski|vercel\.app|\b" + re.escape(getpass.getuser()) + r"\b", re.I)
 
 # Arrows that can be read through goggles on bright snow (the owner's ask, 25 Dec 2026): large, turned to face the reader in 3D
 # instead of lying flat on the slope, in the rating's color inside a thick white rim and a black one (yellow: black only), so they stand out by
@@ -93,7 +93,10 @@ SNOTEL = {"bogus-basin": ("978:ID:SNTL", -8, ""), "brundage": ("370:ID:SNTL", -8
           "schweitzer": ("738:ID:SNTL", -8, "Schweitzer Basin, 6,090 ft"),
           "vail": ("842:CO:SNTL", -8, "Vail Mountain, 10,290 ft"), "steamboat": ("457:CO:SNTL", -8, "Dry Lake, 8,240 ft, 4 miles north"),
           "winter-park": ("335:CO:SNTL", -8, "Berthoud Summit, 11,300 ft, 3 miles south"),
-          "breckenridge": ("415:CO:SNTL", -8, "Copper Mountain, 10,500 ft, 3 miles west")}     # station, its clock, where if not at the resort
+          "breckenridge": ("415:CO:SNTL", -8, "Copper Mountain, 10,500 ft, 3 miles west"),
+          "copper-mountain": ("415:CO:SNTL", -8, "Copper Mountain, 10,500 ft"), "beaver-creek": ("1040:CO:SNTL", -8, "McCoy Park, 9,500 ft"),
+          "telluride": ("1344:CO:SNTL", -8, "Alta Lakes, 11,290 ft"), "loveland": ("602:CO:SNTL", -8, "Loveland Basin, 11,410 ft"),
+          "red-lodge": ("407:MT:SNTL", -8, "Cole Creek, 7,910 ft")}     # station, its clock, where if not at the resort
 LIFTS_KEY = [('<path class="arr lift" d="M36 8 25 3l3 5-3 5z"/></svg>Lift, arrow points up', '</svg>Lift: goes up from B to T', 1),
              ('<script src="/js/explore.js" defer></script>', '<script src="/js/cable.js" defer></script>\n<script src="/js/explore.js" defer></script>', 1)]
 # Along each chairlift, again and again: a chair with as many riders on it as it carries (the owner's ask). js/map.js draws the same one.
