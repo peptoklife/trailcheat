@@ -170,6 +170,7 @@
       say.push(p.rule ? p.rule + '.' : '');
       if (noDates(p)) { say.push('The record gives no dates and no vehicles: ask the ranger district.'); flag = 'no dates in the record'; } else say.push('Jeeps, cars and trucks: ' + dates(p.car) + '.', 'UTVs: ' + (p.atv && narrow ? (p.atv === '01/01-12/31' ? '' : dates(p.atv) + ', ') + 'only 50 inches wide or less' : dates(p.atv)) + '.',
         'ATVs: ' + dates(p.atv) + '.', 'Motorcycles: ' + dates(p.motorcycle) + '.');
+      if (B.isRubicon(source, p)) say.push(B.RUBICON);
       if (flag) { /* nothing to compare */ } else if (!inSeason(p.car, day) && !inSeason(p.atv, day) && !inSeason(p.motorcycle, day)) flag = 'closed on ' + dayText;
       else if (who && kind !== 'bicycle') {
         var v = kind === 'utv' ? !narrow && p.atv : p[kind];
@@ -191,6 +192,10 @@
         if (p.differs) { say.push('Records differ: OpenStreetMap marks it closed or private. Check the signs and ask the land manager.'); flag = flag || 'records differ, may be closed'; }
         if (p.kind !== 'main' && !p.open && !B.VIA[p.via]) say.push('No record here says that the public may use it. It may be private or cross private land: ask first.');
         limit(p.note);
+      } else if (p.shut) {
+        say.push('Its name says closed or abandoned. Do not count on it: ask the land manager.');
+        limit(p.note);
+        flag = 'its name says closed or abandoned';
       } else if (p.wilderness) {
         say.push('In wilderness: foot and horse only. No motor vehicles or bicycles.');
         limit(p.note);
@@ -198,7 +203,7 @@
       } else {
         say.push(LEGEND[p.motor ? 'trailMotor' : 'trailOther'].label + '.');
         if (p.rating) say.push('BLM rating: ' + p.rating + '.');
-        if (p.vehicle === '4x4 route') say.push('El Dorado County calls it a 4-wheel drive route. No vehicle classes or dates are listed. Not a legal statement: check county rules.');
+        if (p.vehicle === '4x4 route') say.push('El Dorado County calls it a 4-wheel drive route. No vehicle classes or dates are listed. Not a legal statement: check county rules.', B.RUBICON);
         else if (p.vehicle) say.push('Trail class in its inventory: ' + p.vehicle + '. Inventory status: ' + (p.status || 'not given') + '. No dates or width limits are listed.');
         if (p.vehicle && p.status !== 'Open') flag = 'not confirmed open';
         if (p.use) say.push((p.by ? 'The state' : 'BLM') + ' lists it as: ' + p.use + '.');

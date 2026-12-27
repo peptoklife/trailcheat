@@ -5,7 +5,8 @@ but for places of care for children or patients in California and Nevada (roads.
   python3 tools/clean_names.py <area> ...          writes layers/<area>/*.json
   python3 tools/clean_names.py --look <area> ...   only says what it would change
 
-The rules are in roads.py (public, hidden, ALLOW), the same ones every build uses. Trails that their own name calls closed or abandoned stay as they are.
+The rules are in roads.py (public, hidden, ALLOW), the same ones every build uses. Trails that their own name calls closed or abandoned
+stay, drawn as closed.
 It can be run twice. Afterwards: tools/storage.py --layers for squares in the storage, build_names.py, build_sizes.py.
 """
 import json
@@ -75,6 +76,10 @@ def clean(area, look=False):
                         p["name"] = now
                 if "name" in p and not p["name"]:
                     del p["name"]
+                if layer == "trails" and roads.closed_name(old):
+                    if not p.get("shut"):
+                        say(old, "drawn as closed", layer)
+                    p["shut"] = True
                 new["features"].append({**ft, "properties": p})
         if new != d and not look:
             pack_layers.invalidate(os.path.dirname(path), layer)

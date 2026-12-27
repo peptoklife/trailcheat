@@ -383,6 +383,8 @@ function tell(g, w, way, a, b) {           // a found way, as the page needs it
     }
     var name = g.names[g.name[e]];
     if (name) names.set(name, (names.get(name) || 0) + m);
+    // The Rubicon Trail near Lake Tahoe (there is another one in Utah): js/plan.js adds the county's event closures
+    if (/^Rubicon Trail( \(FR|$)/.test(name) && line[0][0] > -120.34 && line[0][0] < -120.16 && line[0][1] > 38.99 && line[0][1] < 39.06) out.rubicon = true;
   });
   var most = Array.from(names.entries()).sort(function (x, y) { return y[1] - x[1]; }).slice(0, 3).filter(function (x) { return x[1] > out.metres * 0.08; }).map(function (x) { return x[0]; });
   names.forEach(function (m, n) { if (most.indexOf(n) >= 0) out.via.push(n); });           // in the order they are reached

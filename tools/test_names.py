@@ -16,6 +16,9 @@ LINES = [("697 Carr Ave Driveway", None, None, False), ("To Grandma's House", No
 for name, icon, want in SITES:
     assert roads.home(name, icon) == want, (name, icon)
 assert roads.site_name("Pelican Residence Building", "sitePicnic") == "Picnic site" and roads.site_name("Halfway House", "siteCamp") == "Halfway House"
+for name, want in [("Tin Can (Starker closed)", True), ("Plunger (abandoned?)", True), ("abandoned trail", True), ("Decommissioned NF-144", True), ("Abandoned Railroad Bed", False),
+                   ("Abandoned Beaver Colony Boardwalk", False), ("abandoned road visible from air", False), ("Highlands Private", False), ("Bear Trail (closed to ATVs)", False)]:
+    assert roads.closed_name(name) == want, name
 for name, icon, want in [("Jeannette Prandi Children's Center", "siteMedical", True), ("West Oakland Middle School Health Center", "siteMedical", True), ("Berkeley Mental Health", "siteMedical", True),
                          ("UCSF Benioff Children's Hospital San Francisco", "siteMedical", False), ("Schoolhouse Campground", "siteCamp", False), ("Children's Forest Trailhead", "siteTrailhead", False),
                          ("National Children's Forest", "siteInfo", False), ("Terry Reilly Medical and Behavioral Health", "siteMedical", False), ("Banner Same-Day Care", "siteMedical", False)]:
@@ -26,4 +29,4 @@ for name, road, trail, search in LINES:
     assert roads.public(name) == road, (name, roads.public(name))
     assert roads.public(name, True) == trail, (name, roads.public(name, True))
     assert roads.hidden(name) != search, name
-print(f"names: {len(SITES) + len(PLACES) + len(LINES) + 10} checks passed")
+print(f"names: {len(SITES) + len(PLACES) + len(LINES) + 19} checks passed")

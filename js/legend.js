@@ -19,6 +19,7 @@ window.LEGEND =
   "trailWilderness": { "color": "#0f9d2c", "dash": false, "width": 4, "label": "Hiking trail in wilderness: foot and horse only" },
   "trailMotor":      { "color": "#b45309", "dash": false, "width": 3, "label": "Motor trail or OHV area track: tap for class and closures" },
   "trailOther":      { "color": "#35c152", "dash": true,  "label": "Other trail: motor use not confirmed" },
+  "trailShut":       { "color": "#ff291f", "dash": true,  "label": "Trail whose own name says closed or abandoned" },
   "trailSnow":       { "color": "#1e40af", "dash": true,  "width": 3, "label": "Snowmobile trail (Forest Service or state)" },
   "skiEasy":         { "color": "#13a04a", "dash": false, "width": 3, "label": "Ski run: easiest" },
   "skiMore":         { "color": "#1f5fe0", "dash": false, "width": 3, "label": "Ski run: more difficult" },
