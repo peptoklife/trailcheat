@@ -3425,6 +3425,510 @@
      ]
     }
    ]
+  },
+  {
+   "id": "sedona",
+   "box": [
+    -112.06,
+    34.72,
+    -111.6,
+    35.0
+   ],
+   "trails": [
+    {
+     "name": "Diamondback Gulch",
+     "also": [
+      "Diamondback Gulch OHV Route"
+     ],
+     "kind": "4x4",
+     "mvum": [
+      "152A",
+      "9513"
+     ],
+     "near": [
+      -111.935,
+      34.84,
+      -111.85,
+      34.9
+     ],
+     "about": "One of the Forest Service's Sedona OHV routes, a 6 mile loop. High clearance and four-wheel drive. The north part (152A) can be too slick to drive after rain.",
+     "url": "https://azstateparks.com/northern-az-ohv-trailheads",
+     "pages": [
+      [
+       "https://azstateparks.com/northern-az-ohv-trailheads",
+       "2026-12-27"
+      ],
+      [
+       "https://www.fs.usda.gov/r03/coconino/recreation/sedona-area-ohv-routes",
+       "2026-12-27"
+      ]
+     ]
+    },
+    {
+     "name": "Outlaw OHV Route",
+     "also": [
+      "Outlaw Trail",
+      "Outlaw"
+     ],
+     "kind": "4x4",
+     "mvum": [
+      "9549",
+      "9549B",
+      "9551"
+     ],
+     "near": [
+      -111.965,
+      34.79,
+      -111.62,
+      34.99
+     ],
+     "about": "One of the Forest Service's Sedona OHV routes. High clearance and four-wheel drive.",
+     "url": "https://azstateparks.com/northern-az-ohv-trailheads",
+     "pages": [
+      [
+       "https://azstateparks.com/northern-az-ohv-trailheads",
+       "2026-12-27"
+      ],
+      [
+       "https://www.fs.usda.gov/r03/coconino/recreation/sedona-area-ohv-routes",
+       "2026-12-27"
+      ]
+     ]
+    },
+    {
+     "name": "Broken Arrow OHV Route",
+     "also": [
+      "Broken Arrow 4x4",
+      "Broken Arrow Jeep Trail"
+     ],
+     "kind": "4x4",
+     "mvum": [
+      "179F",
+      "179E"
+     ],
+     "near": [
+      -111.965,
+      34.79,
+      -111.62,
+      34.99
+     ],
+     "about": "One of the Forest Service's Sedona OHV routes, 4 miles there and back. Very hard: Arizona State Parks advises against it for stock vehicles.",
+     "url": "https://azstateparks.com/northern-az-ohv-trailheads",
+     "pages": [
+      [
+       "https://azstateparks.com/northern-az-ohv-trailheads",
+       "2026-12-27"
+      ],
+      [
+       "https://www.fs.usda.gov/r03/coconino/recreation/sedona-area-ohv-routes",
+       "2026-12-27"
+      ]
+     ]
+    },
+    {
+     "name": "Soldier Pass OHV Route",
+     "also": [
+      "Soldiers Pass OHV Route",
+      "Soldier Pass Road 4x4"
+     ],
+     "kind": "4x4",
+     "mvum": [
+      "9904",
+      "9904B"
+     ],
+     "near": [
+      -111.965,
+      34.79,
+      -111.62,
+      34.99
+     ],
+     "about": "Permit needed for every motor vehicle, at least 72 hours ahead: 12 a day, 8 a.m. to 6 p.m. The permit does not cover parking at the trailhead.",
+     "url": "https://www.recreation.gov/permits/4251901",
+     "pages": [
+      [
+       "https://www.recreation.gov/permits/4251901",
+       "2026-12-27"
+      ],
+      [
+       "https://azstateparks.com/northern-az-ohv-trailheads",
+       "2026-12-27"
+      ],
+      [
+       "https://www.fs.usda.gov/r03/coconino/recreation/sedona-area-ohv-routes",
+       "2026-12-27"
+      ]
+     ]
+    },
+    {
+     "name": "Cliffhanger OHV Route",
+     "also": [
+      "Cliffhanger"
+     ],
+     "kind": "4x4",
+     "mvum": [
+      "9845",
+      "9845A",
+      "9845H",
+      "9845N"
+     ],
+     "near": [
+      -111.965,
+      34.79,
+      -111.62,
+      34.99
+     ],
+     "about": "One of the Forest Service's Sedona OHV routes, 5.5 miles one way. High clearance and four-wheel drive.",
+     "url": "https://azstateparks.com/northern-az-ohv-trailheads",
+     "pages": [
+      [
+       "https://azstateparks.com/northern-az-ohv-trailheads",
+       "2026-12-27"
+      ],
+      [
+       "https://www.fs.usda.gov/r03/coconino/recreation/sedona-area-ohv-routes",
+       "2026-12-27"
+      ]
+     ]
+    },
+    {
+     "name": "Ranch Loop",
+     "also": [
+      "Ranch Loop OHV Route"
+     ],
+     "kind": "road",
+     "mvum": [
+      "525",
+      "761B",
+      "761",
+      "525A"
+     ],
+     "near": [
+      -112.06,
+      34.72,
+      -111.6,
+      35.0
+     ],
+     "about": "One of the Forest Service's Sedona OHV routes, a 6.5 mile loop. High clearance is best. Parts of it are for street-legal vehicles only: check the rule on each road.",
+     "url": "https://azstateparks.com/northern-az-ohv-trailheads",
+     "pages": [
+      [
+       "https://azstateparks.com/northern-az-ohv-trailheads",
+       "2026-12-27"
+      ],
+      [
+       "https://www.fs.usda.gov/r03/coconino/recreation/sedona-area-ohv-routes",
+       "2026-12-27"
+      ]
+     ],
+     "frame": [
+      -111.97,
+      34.81,
+      -111.9,
+      34.89
+     ],
+     "partly": [
+      "525",
+      "761",
+      "761B"
+     ]
+    },
+    {
+     "name": "Powerline OHV Route",
+     "also": [
+      "Powerline OHV Trail"
+     ],
+     "kind": "4x4",
+     "mvum": [
+      "9524"
+     ],
+     "near": [
+      -112.06,
+      34.72,
+      -111.6,
+      35.0
+     ],
+     "about": "One of the Forest Service's Sedona OHV routes, 6.5 miles one way. High clearance and four-wheel drive. Close the gates behind you.",
+     "url": "https://azstateparks.com/northern-az-ohv-trailheads",
+     "pages": [
+      [
+       "https://azstateparks.com/northern-az-ohv-trailheads",
+       "2026-12-27"
+      ],
+      [
+       "https://www.fs.usda.gov/r03/coconino/recreation/sedona-area-ohv-routes",
+       "2026-12-27"
+      ]
+     ]
+    },
+    {
+     "name": "Vultee Arch Road",
+     "kind": "4x4",
+     "mvum": [
+      "152"
+     ],
+     "near": [
+      -111.965,
+      34.79,
+      -111.62,
+      34.99
+     ],
+     "about": "One of the Forest Service's Sedona OHV routes, 4 miles one way. High clearance and four-wheel drive. People walk on this road.",
+     "url": "https://azstateparks.com/northern-az-ohv-trailheads",
+     "pages": [
+      [
+       "https://azstateparks.com/northern-az-ohv-trailheads",
+       "2026-12-27"
+      ],
+      [
+       "https://www.fs.usda.gov/r03/coconino/recreation/sedona-area-ohv-routes",
+       "2026-12-27"
+      ]
+     ]
+    },
+    {
+     "name": "Schnebly Hill Road",
+     "kind": "road",
+     "mvum": [
+      "153"
+     ],
+     "near": [
+      -111.965,
+      34.79,
+      -111.62,
+      34.99
+     ],
+     "about": "One of the Forest Service's Sedona OHV routes, 11 miles one way. High clearance and four-wheel drive. The route map lists it for street-legal vehicles only.",
+     "url": "https://azstateparks.com/northern-az-ohv-trailheads",
+     "pages": [
+      [
+       "https://azstateparks.com/northern-az-ohv-trailheads",
+       "2026-12-27"
+      ],
+      [
+       "https://www.fs.usda.gov/r03/coconino/recreation/sedona-area-ohv-routes",
+       "2026-12-27"
+      ]
+     ]
+    },
+    {
+     "name": "Casner Mountain Trail",
+     "also": [
+      "Casner Mountain OHV Route"
+     ],
+     "kind": "atv",
+     "mvum": [
+      "8"
+     ],
+     "near": [
+      -112.06,
+      34.72,
+      -111.6,
+      35.0
+     ],
+     "about": "The gates stay closed. The Forest Service lists it for ATVs and motorcycles: ask about the width limit. Larger vehicles need a permit from the ranger district, mid-May to mid-October: 928-203-2912.",
+     "url": "https://azstateparks.com/northern-az-ohv-trailheads",
+     "pages": [
+      [
+       "https://azstateparks.com/northern-az-ohv-trailheads",
+       "2026-12-27"
+      ],
+      [
+       "https://www.fs.usda.gov/r03/coconino/recreation/sedona-area-ohv-routes",
+       "2026-12-27"
+      ]
+     ]
+    },
+    {
+     "name": "Smasher Canyon",
+     "also": [
+      "Lower Smasher"
+     ],
+     "kind": "4x4",
+     "mvum": [
+      "88"
+     ],
+     "near": [
+      -112.06,
+      34.72,
+      -111.6,
+      35.0
+     ],
+     "about": "Extremely hard: only for expert drivers in heavily modified rock crawlers. Stock vehicles are not allowed.",
+     "url": "https://azstateparks.com/northern-az-ohv-trailheads",
+     "pages": [
+      [
+       "https://azstateparks.com/northern-az-ohv-trailheads",
+       "2026-12-27"
+      ],
+      [
+       "https://www.fs.usda.gov/r03/coconino/recreation/sedona-area-ohv-routes",
+       "2026-12-27"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "valleyoffire",
+   "box": [
+    -114.6,
+    36.37,
+    -114.4,
+    36.62
+   ],
+   "trails": [
+    {
+     "name": "White Domes Trail",
+     "also": [
+      "White Domes Loop",
+      "White Domes Trail / Prospect Trail"
+     ],
+     "kind": "hike",
+     "about": "Closed every year May 15 to September 30: deaths and rescues in the heat. The whole park closes December 1 to 14.",
+     "url": "https://parks.nv.gov/parks/valley-of-fire",
+     "pages": [
+      [
+       "https://parks.nv.gov/parks/valley-of-fire",
+       "2026-12-27"
+      ]
+     ]
+    },
+    {
+     "name": "Fire Wave Trail",
+     "also": [
+      "Fire Wave/ Seven Wonders Loop"
+     ],
+     "kind": "hike",
+     "about": "Closed every year May 15 to September 30: deaths and rescues in the heat. The whole park closes December 1 to 14.",
+     "url": "https://parks.nv.gov/parks/valley-of-fire",
+     "pages": [
+      [
+       "https://parks.nv.gov/parks/valley-of-fire",
+       "2026-12-27"
+      ]
+     ]
+    },
+    {
+     "name": "Seven Wonders Trail",
+     "also": [
+      "Seven Wonders Alt Trail",
+      "White Domes - 7 Wonders - Interlink"
+     ],
+     "kind": "hike",
+     "about": "Closed every year May 15 to September 30: deaths and rescues in the heat. The whole park closes December 1 to 14.",
+     "url": "https://parks.nv.gov/parks/valley-of-fire",
+     "pages": [
+      [
+       "https://parks.nv.gov/parks/valley-of-fire",
+       "2026-12-27"
+      ]
+     ]
+    },
+    {
+     "name": "Pinnacles Loop",
+     "also": [],
+     "kind": "hike",
+     "about": "Closed every year May 15 to September 30: deaths and rescues in the heat. The whole park closes December 1 to 14.",
+     "url": "https://parks.nv.gov/parks/valley-of-fire",
+     "pages": [
+      [
+       "https://parks.nv.gov/parks/valley-of-fire",
+       "2026-12-27"
+      ]
+     ]
+    },
+    {
+     "name": "Prospect Trail",
+     "also": [],
+     "kind": "hike",
+     "about": "Closed every year May 15 to September 30: deaths and rescues in the heat. The whole park closes December 1 to 14.",
+     "url": "https://parks.nv.gov/parks/valley-of-fire",
+     "pages": [
+      [
+       "https://parks.nv.gov/parks/valley-of-fire",
+       "2026-12-27"
+      ]
+     ]
+    },
+    {
+     "name": "Arrowhead Trail",
+     "also": [],
+     "kind": "hike",
+     "about": "Closed every year May 15 to September 30: deaths and rescues in the heat. The whole park closes December 1 to 14.",
+     "url": "https://parks.nv.gov/parks/valley-of-fire",
+     "pages": [
+      [
+       "https://parks.nv.gov/parks/valley-of-fire",
+       "2026-12-27"
+      ]
+     ]
+    },
+    {
+     "name": "Natural Arches Trail",
+     "also": [
+      "Natural Arch Trail"
+     ],
+     "kind": "hike",
+     "about": "Closed every year May 15 to September 30: deaths and rescues in the heat. The whole park closes December 1 to 14. Arch Rock itself stays open in summer.",
+     "url": "https://parks.nv.gov/parks/valley-of-fire",
+     "pages": [
+      [
+       "https://parks.nv.gov/parks/valley-of-fire",
+       "2026-12-27"
+      ]
+     ]
+    },
+    {
+     "name": "Charlie's Spring Trail",
+     "also": [
+      "Charlie's Spring"
+     ],
+     "kind": "hike",
+     "about": "Closed every year May 15 to September 30: deaths and rescues in the heat. The whole park closes December 1 to 14.",
+     "url": "https://parks.nv.gov/parks/valley-of-fire",
+     "pages": [
+      [
+       "https://parks.nv.gov/parks/valley-of-fire",
+       "2026-12-27"
+      ]
+     ]
+    },
+    {
+     "name": "Petroglyph Canyon Trail",
+     "also": [
+      "Mouse's Tank Trail"
+     ],
+     "kind": "hike",
+     "about": "The way to Mouse's Tank. The whole park closes December 1 to 14.",
+     "url": "https://parks.nv.gov/parks/valley-of-fire",
+     "pages": [
+      [
+       "https://parks.nv.gov/parks/valley-of-fire",
+       "2026-12-27"
+      ],
+      [
+       "https://parks.nv.gov/uploads/documents/Valley_of_Fire_Brochure_2025.pdf",
+       "2026-12-27"
+      ]
+     ]
+    }
+   ],
+   "sites": [
+    {
+     "match": "Logandale",
+     "icons": [
+      "siteTrailhead"
+     ],
+     "name": "Logandale Trails (OHV area)",
+     "url": "https://www.blm.gov/visit/logandale-trails",
+     "pages": [
+      [
+       "https://www.blm.gov/visit/logandale-trails",
+       "2026-12-27"
+      ]
+     ]
+    }
+   ]
   }
  ]
 }

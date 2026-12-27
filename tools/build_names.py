@@ -18,7 +18,7 @@ from trail_names import lines, plain
 
 KINDS = {"Town or place", "Wilderness", "Lake", "Reservoir", "Summit", "Gap", "Range", "Falls", "Campground, trailhead or site",
          "Arch", "Pillar", "Glacier", "Island", "Beach", "Park",
-         "4x4 road or trail (jeep, UTV)", "Motorcycle trail", "ATV trail", "Bicycle trail", "Bicycle and motorcycle trail"}      # well-known trails, data/trail_names.json
+         "4x4 road or trail (jeep, UTV)", "Rough road (street-legal vehicles)", "Motorcycle trail", "ATV trail", "Bicycle trail", "Bicycle and motorcycle trail"}      # well-known trails, data/trail_names.json
 
 
 # Public destinations not yet in the trail catalog. Only index actual place
@@ -74,6 +74,15 @@ PREFERRED = {
     "niagara": {"Bruce Trail", "Niagara Glen Nature Reserve"},
     "ganaraska": {"Ganaraska Hiking Trail", "Ganaraska Forest"},
     "northumberland": {"Northumberland Forest Trails", "Hastings Heritage Trail"},
+    "redrocknv": {"Calico Tanks Trail", "Calico Hills Trail", "Turtlehead Peak Trail", "Ice Box Canyon Trail", "Keystone Thrust Trail", "Pine Creek Canyon Trail", "La Madre Spring Trail",
+                  "Cathedral Rock Trail", "Mary Jane Falls Trail", "Upper Bristlecone Trail", "Red Rock Scenic Drive", "Cottonwood Pass", "Red Rock Canyon National Conservation Area"},
+    "valleyoffire": {"Old Arrowhead Road", "Rainbow Vista Trail", "Elephant Rock Trail", "Valley of Fire State Park"},
+    "showlow": {"Maverick OHV Trail", "Los Burros Trail", "Country Club Trail", "Panorama Trail"},
+    "sunriseaz": {"West Baldy Trail #94", "East Baldy Trail #95", "Railroad Grade Trail", "Thompson Trail"},
+    "alpineaz": {"Escudilla National Recreation Trail #308", "Bear Wallow Trail"},
+    "grandcanyon": {"Bright Angel Trail", "South Kaibab Trail", "North Kaibab Trail", "Hermit Trail"},
+    "lakepleasant": {"Toms Thumb Trail", "Camelback Mountain", "Piestewa Peak"}, "phoenix": {"South Mountain Park"}, "superstitions": {"Peralta Canyon Trail", "Siphon Draw Trail"}, "mountlemmon": {"Romero Trail"},
+    "cedropeak": {"La Luz 05137"}, "robledo": {"Dripping Springs Trail", "Organ Needle Trail"}, "lakehavasu": {"Crack-In-The-Mountain-Trail (Yellow)"},
     "moab": {"White Rim Road", "Hidden Valley", "Slickrock", "Elephant Hill"},
 }
 TRAILS = {"Hiking trail", "Motor trail", "Snowmobile trail", "Road or trail", "Route of several trails"}

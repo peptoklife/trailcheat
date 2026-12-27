@@ -39,15 +39,15 @@ STATES = {
            "hunt": "Arkansas Game and Fish Commission",
            "credits": ["U.S. Geological Survey, Protected Areas Database (PAD-US) 4.1 (land managers)", "Arkansas GIS Office, with Arkansas State Parks and the Arkansas Natural Heritage Commission (trails)", "Arkansas GIS Office and the county assessors (property lines)"]},
     "AZ": {"name": "Arizona", "slug": "arizona", "go": "sedona", "at": "Sedona",
-           "intro": "From the Arizona Strip and the Kaibab Plateau to the Mexican border: the Grand Canyon, Flagstaff and the San Francisco Peaks, Sedona, Jerome, Prescott, Payson and the Mogollon Rim, Phoenix with Four Peaks and the Superstition Mountains, Tucson with Mount Lemmon and the Santa Rita Mountains, Patagonia and the Huachuca Mountains, the Chiricahuas, Sunrise Park in the White Mountains, and the Colorado River from Lake Havasu past Quartzsite to Yuma. "
-                    "The rest of the White Mountains, Kingman, Wickenburg, Lake Mead, Page and the southwest around Ajo are not on it yet.",
+           "intro": "From the Arizona Strip and the Kaibab Plateau to the Mexican border: the Grand Canyon, Flagstaff and the San Francisco Peaks, Sedona, Jerome, Prescott, Payson and the Mogollon Rim, Phoenix with Four Peaks and the Superstition Mountains, Tucson with Mount Lemmon and the Santa Rita Mountains, Patagonia and the Huachuca Mountains, the Chiricahuas, the White Mountains from Show Low and Pinetop to Greer, Sunrise Park and Alpine, and the Colorado River from Lake Havasu past Parker and Quartzsite to Yuma. "
+                    "Kingman, Wickenburg, Lake Mead, Page and the southwest around Ajo are not on it yet.",
            "motor": "The Coconino, Prescott, Kaibab and Coronado national forests publish their motor routes, and few of those carry dates. On BLM land the map shows the routes BLM lists.",
            "gaps": ["The Forest Service publishes almost no routes in this data for the Tonto National Forest (north and east of Phoenix) and the Apache-Sitgreaves National Forests (the White Mountains, and the Mogollon Rim east of Payson). A missing route there does not mean open or closed. Get that forest’s own motor vehicle use map.",
                     "State Trust land is not public land. Its managers ask for a recreation permit, and an off-highway vehicle decal covers only crossing it, on existing roads and trails. A tap on the map says when you are on state land.",
                     "There is no hunting layer here: the state does not allow copies of its unit map without a written agreement."],
            "lots": "The counties mapped so far do not allow reuse of their parcels, or do not say. A tap tells who manages the land in general.",
            "hunt": "Arizona Game and Fish Department",
-           "credits": ["BLM Arizona, with the Arizona State Land Department (land records)", "BLM (routes and recreation sites)", "Arizona State Parks & Trails, changed (trails)",
+           "credits": ["BLM Arizona, with the Arizona State Land Department (land records)", "BLM (routes and recreation sites)", "Arizona State Parks & Trails, changed (trails)", "City of Phoenix park boundaries, CC BY, changed", "USGS Protected Areas Database (PAD-US) 4.1 (county and other city parks), changed",
                        "Bureau of Indian Affairs (names of tribal lands, for reference only)"]},
     "CA": {"name": "California", "slug": "california", "go": "tahoe", "at": "Lake Tahoe",
            "intro": "The map covers the Sierra Nevada from the Kern River to Lake Tahoe and beyond, the north around Lassen, Mount Shasta, the Trinity Alps, Alturas and Eureka, the hills around the Bay Area, "
@@ -144,13 +144,13 @@ STATES = {
            "credits": ["BLM New Mexico (land records)", "BLM (routes and recreation sites)", "New Mexico Department of Wildlife (game management units, wildlife lands, Open Gate properties and boat ramps, retrieved December 26, 2026)",
                        "New Mexico State Parks (outlines, trails and visitor centers)", "Bureau of Indian Affairs (names of tribal lands, for reference only)"]},
     "NV": {"name": "Nevada", "slug": "nevada", "go": "elko", "at": "Elko and the Ruby Mountains",
-           "intro": "Northern Nevada, from Reno, Carson City and Lake Tahoe’s east shore across the Black Rock Desert to Elko, the Ruby Mountains and Jarbidge. "
-                    "Central and southern Nevada are not on the map yet.",
-           "motor": "Most of the country here is BLM land, where the map shows roads without a record of who may drive them. Motor routes with a record are the ones on the Humboldt-Toiyabe National Forest.",
-           "gaps": ["BLM publishes no route records for this part of the state, so a missing road or trail there says nothing about access."],
+           "intro": "Northern Nevada, from Reno, Carson City and Lake Tahoe’s east shore across the Black Rock Desert to Elko, the Ruby Mountains and Jarbidge; and in the south Las Vegas with Red Rock Canyon and the Spring Mountains, Valley of Fire and Logandale. "
+                    "Central Nevada, Lake Mead’s south end and Laughlin are not on the map yet.",
+           "motor": "Motor routes with a record are the ones on the Humboldt-Toiyabe National Forest, and in the south the ones BLM lists around Logandale and Valley of Fire, for many without saying which vehicles may use them. Around Las Vegas BLM lists almost none. On BLM land in the north the map shows roads without a record of who may drive them.",
+           "gaps": ["BLM publishes no route records for the north of the state, so a missing road or trail there says nothing about access."],
            "lots": "Property lines come from Douglas, Humboldt, Lander (as of 2023) and Pershing counties only, for parcels of about 10 acres or more outside the towns. The state’s parcel layer may not be copied, and the other counties do not allow it or offer no public service.",
            "hunt": "Nevada Department of Wildlife",
-           "credits": ["BLM Nevada (land records, which are known to be off in places)", "Nevada Department of Wildlife (hunt units)", "Douglas, Humboldt, Lander and Pershing counties (parcels, changed)"]},
+           "credits": ["BLM Nevada (land records, which are known to be off in places)", "BLM (routes in the south, and recreation sites)", "Nevada Department of Wildlife (hunt units)", "Douglas, Humboldt, Lander and Pershing counties (parcels, changed)"]},
     "NY": {"name": "New York", "slug": "new-york", "go": "highpeaks", "at": "the Adirondack High Peaks",
            "intro": "The middle of the Adirondacks: the High Peaks, Lake Placid, Keene Valley, Saranac Lake, Tupper Lake, Long Lake and the west shore of Lake Champlain. "
                     "The rest of the Adirondacks, the Catskills and the rest of the state are not on the map yet.",
