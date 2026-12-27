@@ -1,0 +1,615 @@
+"""Make the pages about states and places: /places, /oregon, /oregon/<place> and so on.
+
+    python3 tools/build_state_pages.py            write the pages (needs shapely only when squares have to be counted again:
+                                                  then run it with ~/.cache/trailcheat/venv/bin/python)
+    python3 tools/build_state_pages.py --check    only say whether a page on disk differs from what the tool would write
+
+Run it after map squares or ski maps are added, then tools/make_sitemap.py. The words are in state_pages_text.py, the
+counting in place_facts.py (numbers kept in data/place_facts.json, also for squares that live in the storage).
+Never edit the pages by hand: the next run writes over them.
+"""
+import collections
+import html
+import json
+import math
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import place_facts
+from state_pages_text import PLACES, STATES
+
+ROOT = place_facts.ROOT
+SITE = "https://trailcheat.com"
+MONTHS = "January February March April May June July August September October November December".split()
+esc = html.escape
+
+
+def wanted():
+    """The squares whose trails and camps are listed by name on a page."""
+    return {a for p in PLACES if "box" not in p for a in p["areas"]}
+
+
+def small():
+    """The places counted inside their own box, not over whole squares."""
+    return {p["slug"]: (p["areas"], p["box"]) for p in PLACES if "box" in p}
+
+
+# ---------- numbers ----------
+
+def num(v):
+    """A count of miles the way a person would say it: 7, 340, 1,240, 23,900."""
+    step = 1 if v < 1000 else 10 if v < 10000 else 100
+    return f"{int(round(v / step) * step):,}"
+
+
+def some(n, one, many=None):
+    return f"{n:,} {one if n == 1 else many or one + 's'}"
+
+
+def total(parts):
+    """Add up what the squares hold: numbers, and lists of numbers by name."""
+    out = {"forest": {}, "wild": {}, "sites": {}, "plain": {}, "motor_use": {}, "track_kind": {}}
+    for part in parts:
+        for k, v in part.items():
+            if not isinstance(v, dict):
+                out[k] = out.get(k, 0) + v
+                continue
+            for name, x in v.items():
+                if isinstance(x, list):
+                    was = out[k].setdefault(name, [0] * len(x))
+                    out[k][name] = [a + b for a, b in zip(was, x)]
+                else:
+                    out[k][name] = out[k].get(name, 0) + x
+    return collections.defaultdict(float, out)
+
+
+def day(text):
+    """'04/11' -> 'April 11'"""
+    return re.sub(r"(\d\d)/(\d\d)", lambda m: f"{MONTHS[int(m[1]) - 1]} {int(m[2])}", text)
+
+
+def dates(seasons):
+    """What the Forest Service lists as dates for a trail, from {season: miles}."""
+    if len(seasons) > 1:
+        return "dates differ from section to section"
+    only = next(iter(seasons))
+    return "listed " + day(only) if only else "no season listed"
+
+
+# ---------- ski maps ----------
+
+def inside(shape, x, y):
+    polys = shape["coordinates"] if shape["type"] == "MultiPolygon" else [shape["coordinates"]]
+    hit = False
+    for rings in polys:
+        for ring in rings:
+            for (x1, y1), (x2, y2) in zip(ring, ring[1:]):
+                if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+                    hit = not hit
+    return hit
+
+
+def ski_maps():
+    """Every 3D ski map: from the list in js/map.js, with the runs and lifts in its own files."""
+    with open(os.path.join(ROOT, "js", "map.js"), encoding="utf-8") as f:
+        text = f.read()
+    text = text[text.index("var SKI = ["):]
+    text = text[:text.index("}];") + 1]
+    with open(os.path.join(ROOT, "data", "state_lines.geojson")) as f:
+        lines = {x["properties"]["state"]: x["geometry"] for x in json.load(f)["features"]}
+    out = []
+    for m in re.finditer(r"\{ ?id: '([^']+)', name: ('(?:[^'\\]|\\.)*'|\"[^\"]*\"), state: '(\w\w)'(.*?)box: \[([^\]]+)\]", text, re.S):
+        box = [float(v) for v in m[5].split(",")]
+        folder = os.path.join(ROOT, "ski", m[1])
+        if not os.path.exists(os.path.join(folder, "index.html")):
+            raise SystemExit(f"js/map.js names the ski map {m[1]}, but ski/{m[1]} is not here")
+        spots = [((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)] + [(x, y) for x in (box[0], box[2]) for y in (box[1], box[3])]
+        states = {m[3]} | {s for s, g in lines.items() if any(inside(g, *p) for p in spots)}
+        many = {}
+        for kind in ("runs", "lifts"):
+            with open(os.path.join(folder, "data", kind + ".geojson")) as f:
+                got = [x["properties"].get("name") for x in json.load(f)["features"]]
+            many[kind] = len({n for n in got if n}) if kind == "runs" else len(got)
+        out.append({"id": m[1], "name": m[2][1:-1].replace("\\'", "'"), "states": states, "at": spots[0], **many})
+    if len(out) != len(re.findall(r"\bid: '", text)):
+        raise SystemExit("a ski map in js/map.js could not be read: look at ski_maps()")
+    return sorted(out, key=lambda s: s["name"])
+
+
+def ski_part(maps):
+    if not maps:
+        return ""
+    rows = "\n".join(f'    <a href="/ski/{s["id"]}">{esc(s["name"])} <span>{some(s["runs"], "named run")}, {some(s["lifts"], "lift")}</span></a>' for s in maps)
+    return f"""
+  <h2>3D ski maps</h2>
+  <p>Runs, lifts, food and restrooms on a mountain you can turn. Unofficial, not made or checked by the resort: follow ski patrol, ropes and signs.</p>
+  <p class="region-links">
+{rows}
+  </p>"""
+
+
+# ---------- parts of a page ----------
+
+def page(path, title, about, crumbs, body):
+    """A whole page. crumbs: [(name, path)] from the front page down, the last one is this page."""
+    url = f"{SITE}/{path}"
+    if len(title) > 68 or len(about) > 175:
+        print(f"  long for a search result: /{path} title {len(title)}, description {len(about)}")
+    data = {"@context": "https://schema.org", "@type": "BreadcrumbList",
+            "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "item": f"{SITE}/{p}"} for i, (n, p) in enumerate(crumbs)]}
+    trail = " ".join(f'<a href="/{p}">{esc(n)}</a>' for n, p in crumbs[:-1]) + f' <span aria-current="page">{esc(crumbs[-1][0])}</span>'
+    return f"""<!DOCTYPE html>
+<!-- Made by tools/build_state_pages.py. Do not edit: the next run writes over it. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{esc(title)}</title>
+<meta name="description" content="{esc(about)}">
+<link rel="canonical" href="{url}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Trailcheat">
+<meta property="og:title" content="{esc(title)}">
+<meta property="og:description" content="{esc(about)}">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{SITE}/icons/icon-512.png">
+<meta property="og:image:alt" content="Trailcheat mountain and trail logo">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#123c33">
+<link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/css/places.css">
+<script type="application/ld+json">{json.dumps(data, ensure_ascii=False).replace("<", chr(92) + "u003c")}</script>
+</head>
+<body class="site places">
+<header class="bar">
+  <a class="home" href="/"><img class="wordmark" src="/assets/brand/trailcheat.svg" width="190" height="40" alt="Trailcheat"></a>
+  <a class="bar-link" href="/map">Open the map</a>
+</header>
+<main class="doc">
+  <nav class="trail" aria-label="Where this page sits">{trail}</nav>
+{body.strip(chr(10))}
+</main>
+</body>
+</html>
+"""
+
+
+def fact_list(t, state=None):
+    """The counts at the top. Only what is there gets a line."""
+    rows = []
+
+    def row(n, words):
+        rows.append(f"    <div><dt>{words}</dt><dd>{n}</dd></div>")
+    if t["road"] >= 1:
+        row(num(t["road"]) + " mi", "of roads on the Forest Service’s motor vehicle use maps" + (f", {num(t['road_dates'])} of them with dates" if t["road_dates"] >= 1 else "")
+            + (f"; {num(t['road_street'])} are for highway-legal vehicles only" if t["road_street"] >= 0.1 * t["road"] else ""))
+    if t["track"] >= 1:
+        kinds = [(k, v) for k, v in sorted(t["track_kind"].items(), key=lambda x: -x[1]) if v >= 0.5]
+        row(num(t["track"]) + " mi", "of Forest Service motor trails: " + ", ".join(f"{num(v)} {k}" for k, v in kinds) + (f". {some(round(t['track_dates']), 'mile carries', 'miles carry')} dates" if t["track_dates"] >= 1 else ""))
+    if t["motor"] >= 1:
+        use = [(k.lower().replace("atv", "ATV").replace("utv", "UTV") if k else "kind not given", v) for k, v in sorted(t["motor_use"].items(), key=lambda x: -x[1]) if v >= 0.5]
+        kinds = "" if [k for k, _ in use] in ([], ["kind not given"]) else ": " + ", ".join(f"{num(v)} on {k}s" if k.endswith("trail") else f"{num(v)} {k}" for k, v in use)
+        row(num(t["motor"]) + " mi", "of other motor trails, from BLM, state and volunteer records" + kinds)
+    if t["hike"] >= 1:
+        wild = sum(v[1] for v in t["wild"].values())
+        row(num(t["hike"]) + " mi", "of other trails, with no motor use on record" + (f"; {num(wild)} of them inside wilderness" if wild >= 1 else ""))
+    if t["wild"]:
+        row(str(len(t["wild"])), "wilderness" + ("es" if len(t["wild"]) > 1 else "") + ", closed to motor vehicles and bicycles")
+    if t["camp"] + t["camp_osm"]:
+        row(f"{int(t['camp'] + t['camp_osm']):,}", "campgrounds, camp spots and RV parks" + (f": {int(t['camp']):,} from agency lists, {int(t['camp_osm']):,} from OpenStreetMap volunteers" if t["camp"] and t["camp_osm"] else
+                                                                      " from agency lists" if t["camp"] else " from OpenStreetMap volunteers"))
+    n = t["sites"].get("siteTrailhead", 0) + t["plain"].get("siteTrailhead", 0)
+    ohv = t["sites"].get("siteOhv", 0) + t["plain"].get("siteOhv", 0)
+    if n:
+        row(f"{n:,}", "trailheads" + (f", and {some(ohv, 'OHV parking or staging area')}" if ohv else ""))
+    boat = t["sites"].get("siteBoat", 0) + t["plain"].get("siteBoat", 0)
+    if boat:
+        row(f"{boat:,}", "boat ramps and launches")
+    if t["snow"] >= 1:
+        row(num(t["snow"]) + " mi", "of winter trails, mostly for snowmobiles (off until you switch them on)")
+    if t["closed"] >= 20:
+        row(num(t["closed"]) + " mi", "of roads the agencies list as closed, drawn as closed so you do not mistake them for a way through")
+    return '  <dl class="facts">\n' + "\n".join(rows) + "\n  </dl>"
+
+
+def forest_rows(t):
+    """National forests with what the motor route data holds for each, and which of them are holes in it."""
+    rows, holes = [], []
+    for name, (size, road, track) in sorted(t["forest"].items(), key=lambda x: -(x[1][1] + x[1][2])):
+        if size < 25:
+            continue
+        hole = size > 100 and (road + track) / size < 0.1
+        if hole:
+            holes.append(name)
+        what = (f"almost none in the public data ({num(road + track)} mi for {num(size)} square miles of forest)" if hole and road + track >= 1 else "none in the public data" if hole or road + track < 1 else
+                " and ".join([f"{num(road)} mi of roads"] * (road >= 1) + [f"{num(track)} mi of motor trails" if track >= 1 else "no motor trails listed"]))
+        rows.append(f"    <li>{esc(name)}<small>{what}</small></li>")
+    return rows, holes
+
+
+def warnings(states, t, whitman=True):
+    """The warnings the site must always show, in the words that fit these states."""
+    names = [STATES[s] for s in states]
+    li = ["<strong>A line on the map is not permission.</strong> Roads and trails can be gated, private, washed out or closed for the season. A missing route does not mean open or closed.",
+          "<strong>Forest Service motor vehicle use maps are the legal authority</strong> on national forest land. On BLM, state, county or private land, ask that agency or the owner."
+          + (' Whitman Ranger District: <a href="tel:+15415234476">541-523-4476</a>.' if "OR" in states and whitman else ""),
+          "<strong>Wilderness is closed to motor vehicles and bicycles.</strong>",
+          "<strong>Property lines are approximate.</strong> They are not a survey, and where none are drawn the land can still be private. Respect posted signs.",
+          "<strong>Tribal land is not public land.</strong> Get the tribe’s permission first.",
+          "<strong>Hunting layers are for reference only.</strong> The regulations decide: " + "; ".join(f"{esc(n['hunt'])} in {n['name']}" for n in names) + ".",
+          "<strong>Old mines are dangerous.</strong> Stay out of shafts, tunnels and old buildings.",
+          "<strong>Closures and road conditions are not shown.</strong> Check before you leave, tell someone your plan, and expect no cell signal. The maps can be wrong or out of date: you use them at your own risk."]
+    return '  <div class="callout">\n    <strong>Please read before you go</strong>\n    <ul>\n' + "\n".join(f"      <li>{x}</li>" for x in li) + '\n    </ul>\n    <a href="/#map-notes">All map notes</a>\n  </div>'
+
+
+def sources(states):
+    own = [c for s in states for c in STATES[s]["credits"]]
+    common = ["US Forest Service (motor vehicle use maps, trails, recreation sites, snow trails)", "US Geological Survey (topo maps, trails, place names, mines, waters)", "Bureau of Land Management",
+              "Wilderness Connect at the University of Montana (wilderness)", "USDA NAIP imagery", "US Census Bureau (state lines)"]
+    return ('  <details class="fold sources">\n    <summary>Sources and how this page counts</summary>\n'
+            "    <p>The numbers are counted from the map’s own files. Miles are miles of line as drawn: where two agencies draw the same trail side by side, both count, and lines are slightly simplified. "
+            "Counts change when the map is updated. They say what the public records hold, not what is on the ground today.</p>\n"
+            f"    <p>Sources: {esc('; '.join(common + own))}; © OpenStreetMap contributors, whose data is available under the Open Database License "
+            '(<a href="https://www.openstreetmap.org/copyright" rel="noopener">openstreetmap.org/copyright</a>). Each source keeps its own terms. This site is a volunteer public service and is not connected with any of those agencies.</p>\n'
+            '    <p><a href="/#map-notes">Notes on the whole map</a></p>\n  </details>')
+
+
+# ---------- the pages ----------
+
+def state_page(code, index, facts, maps):
+    s = STATES[code]
+    squares = [a for a in index if code in a["states"] and a["id"] in facts and code in facts[a["id"]]["st"]]
+    t = total(f["st"][code] for k, f in facts.items() if code in f.get("st", {}))
+    share = t["sq_mi"] / facts["states"][code]
+    covers = "practically all of the state" if share > 0.975 else f"about {round(share * 20) * 5} percent of the state"
+    lots = sum(1 for a in squares if facts[a["id"]]["st"][code].get("lots"))
+    cell = sum(1 for a in squares if "cell" in a["files"])
+    ski = [m for m in maps if code in m["states"]]
+    places = [p for p in PLACES if p["state"] == code]
+    rows, holes = forest_rows(t)
+    n = len(squares)
+    gaps = [f"<strong>Motor routes.</strong> {g}" if i == 0 else g for i, g in enumerate(s["gaps"])]
+    gaps.append(f"<strong>Property lines</strong> are on {lots} of the {n} map squares. {s['lots']}" if lots else f"<strong>There are no property lines.</strong> {s['lots']}")
+    gaps.append(f"<strong>Cell coverage</strong>, as the carriers report it to the FCC, is on {'all' if cell == n else cell} {'' if cell == n else 'of the '}{n} map squares. Expect less in the canyons." if cell else
+                "<strong>Cell coverage</strong> is not on the map for this state yet.")
+    wild = sorted(t["wild"].items(), key=lambda x: (-x[1][1], x[0]))
+    wild_rows = "\n".join(f"    <li>{esc(k)}<small>{num(v[1]) + ' mi of trail drawn inside' if v[1] >= 1 else 'less than a mile of trail drawn inside' if v[1] > 0 else 'no trail drawn inside'}</small></li>" for k, v in wild)
+
+    def square(a):
+        f = facts[a["id"]]["st"][code]
+        bits = [f"{num(f['road'] + f['track'] + f['motor'])} mi motor routes"] * (f["road"] + f["track"] + f["motor"] >= 1) + [f"{num(f['hike'])} mi other trails"] * (f["hike"] >= 1)
+        return f'      <a href="/map#go={a["id"]}"><b>{esc(a["name"])}</b> <span>{", ".join(bits) or "roads and land only"}</span></a>'
+    near = "\n".join(f'    <a href="/{s["slug"]}/{p["slug"]}">{esc(p["name"])}</a>' for p in places)
+    others = " ".join(f'<a class="btn" href="/map#go={p["areas"][0]}">{esc(p["name"])}</a>' for p in places if p["areas"][0] != s["go"])
+    body = f"""
+  <h1>{s['name']} trail map</h1>
+  <p>{s['intro']} The map covers {covers}, free, with no account and no ads.</p>
+  <p class="start"><a class="btn" href="/map#go={s['go']}">Open the map at {esc(s['at'])}</a></p>
+
+  <h2>What the map shows in {s['name']}</h2>
+{fact_list(t)}
+  <p>{s['motor']}</p>
+
+  <h2>Places in {s['name']}</h2>
+  <p>Trails by name with their dates, campgrounds and what to know first:</p>
+  <p class="region-links">
+{near}
+  </p>
+
+  <h2>Motor routes by national forest</h2>
+  <p>Miles on the Forest Service’s motor vehicle use maps, as the public data holds them. “Almost none” means the public data is thin there. It is not a sign that a forest is open or closed.</p>
+  <ul class="lines">
+{chr(10).join(rows)}
+  </ul>
+
+  <h2>What is missing in {s['name']}</h2>
+  <ul>
+{chr(10).join('    <li>' + g + '</li>' for g in gaps)}
+  </ul>
+"""
+    if wild:
+        body += f"""
+  <details class="fold">
+    <summary>{some(len(wild), 'wilderness', 'wildernesses')} on the {s['name']} map</summary>
+    <ul class="lines">
+{wild_rows}
+    </ul>
+  </details>
+"""
+    body += f"""
+  <details class="fold">
+    <summary>All {n} map squares with land in {s['name']}</summary>
+    <p>The map loads one square at a time, each about 40 miles across. Miles count only the {s['name']} side of a square on the state line, and the totals above also hold the few miles that reach in from squares of the states next door.</p>
+    <p class="region-links">
+{chr(10).join(square(a) for a in sorted(squares, key=lambda a: re.sub('^The ', '', a['name'])))}
+    </p>
+  </details>
+{ski_part(ski)}
+
+{warnings([code], t)}
+
+{sources([code])}
+"""
+    about = f"Free {s['name']} trail map: {num(t['road'] + t['track'] + t['motor'])} miles of motor routes, {num(t['hike'])} miles of other trails, campgrounds, public land and wilderness. See what is missing, too."
+    return s["slug"], page(s["slug"], f"{s['name']} Trail Map: OHV Routes and Hiking | Trailcheat", about, [("Home", ""), ("Places", "places"), (s["name"], s["slug"])], body), t, holes, ski
+
+
+def same(name):
+    """Two spellings of one trail, such as 'Wilhite' and 'Wilhite Trail 3957', give one key."""
+    return re.sub(r"\b(trail|loop|nst|nrt|national|recreation|scenic|the|\d+[a-z]?)\b|[^a-z]", " ", name.lower()).split().__str__()
+
+
+def merge(facts, areas, kind):
+    out = {}
+    for a in areas:
+        for name, v in facts[a]["more"][kind].items():
+            if name not in out:
+                out[name] = json.loads(json.dumps(v))
+            else:
+                out[name][0] += v[0]
+                for x, y in zip(out[name][1:], v[1:]):
+                    if isinstance(x, dict):
+                        for d, m in y.items():
+                            x[d] = x.get(d, 0) + m
+    return sorted(out.items(), key=lambda x: (-x[1][0], x[0]))
+
+
+def miles(a, b):
+    return math.hypot((a[0] - b[0]) * math.cos(math.radians((a[1] + b[1]) / 2)), a[1] - b[1]) * 69.09
+
+
+def short(season):
+    """A season of a few days is a slip in the record, or the leftover of a longer one: not worth a line."""
+    m = re.fullmatch(r"(\d\d)/(\d\d) to (\d\d)/(\d\d)", season)
+    return bool(m) and 0 <= (int(m[3]) - int(m[1])) * 30 + int(m[4]) - int(m[2]) < 14
+
+
+def neat(name):
+    """Short forms the agencies use, written out for a reader."""
+    for a, b in ((r"\bCdnst( CDNST)?\b", "Continental Divide Trail"), (r"\bNst\b", "National Scenic Trail"), (r"\bNrt\b", "National Recreation Trail"), (r"\bAtv\b", "ATV"), (r" \((mt|id|or|wa|wy|ut|ca|co|nv)\)$", "")):
+        name = re.sub(a, b, name)
+    return name
+
+
+def number_only(name):
+    name = neat(name)
+    return "Trail " + name if re.match(r"^[\d.]+[A-Z]?\d*$|^\d+[A-Z]\d+$", name) else name
+
+
+def place_page(p, index, facts, maps, towns):
+    s, areas = STATES[p["state"]], p["areas"]
+    boxes = {a["id"]: a for a in index}
+    if "box" in p:
+        facts = facts["@" + p["slug"]]["in"]
+    t = total(v for a in areas for v in facts[a]["st"].values())
+    size = total([{"sq_mi": sum(v.get("sq_mi", 0) for v in facts[a]["st"].values())} for a in areas])["sq_mi"]
+    states = [p["state"]] + sorted({c for a in areas for c, v in facts[a]["st"].items() if c != p["state"] and v.get("sq_mi", 0) > 0.03 * size})
+    path = f"{s['slug']}/{p['slug']}"
+    main = areas[0]
+    spot = f"at={p['at'][0]:.4f},{p['at'][1]:.4f}" if "at" in p else "go=" + main
+    buttons = f'<a class="btn" href="/map#{spot}">Open the map here</a>'
+    more_buttons = "".join(f'\n    <a href="/map#go={a}">{esc(boxes[a]["name"])} <span>Open the map</span></a>' for a in areas) if len(areas) > 1 or "at" in p else ""
+
+    # motor trails: Forest Service first, then BLM and state records
+    lines = []
+    for key, (mi, seasons) in merge(facts, areas, "track"):
+        name, kind = key.split("|")
+        lines.append((mi, f"{esc(number_only(name))}<small>{num(max(mi, 1))} mi, {esc(kind)}, {dates(seasons)}. Forest Service</small>"))
+    for key, (mi,) in merge(facts, areas, "motor"):
+        name, use, note = key.split("|", 2)
+        limit = re.sub(r"^BLM: ", "", note or "")
+        limit = "kinds of vehicle not listed" if "kinds not" in limit else limit[:1].lower() + limit[1:] if limit else ""
+        what = ", ".join(x for x in ((use or "motor trail").replace("Motorcycle", "motorcycle"), limit) if x)
+        lines.append((mi, f"{esc(number_only(name))}<small>{num(max(mi, 1))} mi, {esc(what)}. BLM or state record</small>"))
+    lines = [x for x in sorted(lines, key=lambda x: -x[0]) if x[0] >= 1][:12]
+    motor = ""
+    if lines:
+        motor = f"""
+  <h2>Longer motor trails here</h2>
+  <p>Class and dates as the agency lists them.{' ' + p['alert'] if 'alert' in p else ''} Tap the line on the map for the dates of your own vehicle: they can differ.</p>
+  <ul class="lines">
+{chr(10).join('    <li>' + x + '</li>' for _, x in lines)}
+  </ul>"""
+    roads = [(k.split("|"), v) for k, v in merge(facts, areas, "road") if v[0] >= 3 and not any(short(d) for d in v[1]) and not re.fullmatch(r"[\d.A-Z-]+|RIF|Spur .*", k.split("|")[1])][:6]
+    if roads and len(lines) < 9:
+        motor += f"""
+  <h2>Forest roads that carry dates</h2>
+  <ul class="lines">
+{chr(10).join(f'    <li>{esc(name)} ({esc(no)})<small>{num(v[0])} mi, {dates(v[1])}</small></li>' for (no, name), v in roads)}
+  </ul>"""
+
+    # other trails, one line for each name
+    numbers = {n for x in areas for k in facts[x]["more"]["track"] for n in re.findall(r"\d{2,}[A-Z]?\d*", k.split("|")[0])}
+    seen, hikes = set(), []
+    for name, (mi,) in merge(facts, areas, "hike"):
+        name = neat(name)
+        k = same(name)
+        if mi >= 2 and re.search("[A-Za-z]{3}", name) and k not in seen and len(name) < 60 and not numbers & set(re.findall(r"\d{2,}[A-Z]?\d*", name)):
+            seen.add(k)
+            hikes.append(f"    <li>{esc(name)}<small>{num(mi)} mi drawn here</small></li>")
+    hike = f"""
+  <h2>Longer trails with no motor use on record</h2>
+  <p>{p.get("hike_note", "That does not say who may use them: some are for walking only, and bicycles may not go into wilderness.")} Only the part inside the counted area is given.</p>
+  <ul class="lines">
+{chr(10).join(hikes[:10])}
+  </ul>""" if len(hikes) >= 3 else ""
+    wild = sorted(((k, v) for k, v in t["wild"].items() if v[0] >= 2), key=lambda x: (-x[1][1], x[0]))
+    if wild:
+        hike += f"""
+  <h2>Wilderness on this map</h2>
+  <ul class="lines">
+{chr(10).join(f"    <li>{esc(k)}<small>{num(v[1]) + ' mi of trail drawn inside' if v[1] >= 1 else 'less than a mile of trail drawn inside' if v[1] > 0 else 'no trail drawn inside'}</small></li>" for k, v in wild)}
+  </ul>"""
+
+    camps = sorted({n: v for a in areas for n, v in facts[a]["more"]["camp"].items()}.items())
+    ohv = sorted({n.lower(): n for a in areas for n in map(neat, facts[a]["more"]["ohv"])}.values())
+    stay = ""
+    if ohv:
+        stay += f"\n  <p><strong>OHV parking and staging:</strong> {esc(', '.join(re.sub(r'(?<=[-/( ])(?!of |the |and |on |at |in )[a-z]', lambda m: m[0].upper(), x) for x in ohv[:16]))}{f', and {len(ohv) - 16} more on the map' if len(ohv) > 16 else ''}.</p>"
+    if camps:
+        shown = sorted(camps, key=lambda c: (-c[1][1], c[0]))[:16]
+        stay += f"\n  <p><strong>Campgrounds from agency lists:</strong> {esc(', '.join(sorted(neat(n) for n, _ in shown)))}{f', and {int(t['camp']) - len(shown)} more on the map' if t['camp'] > len(shown) else ''}. Tap one for fees, water and toilets where the agency gives them. Seasons change, so check before you count on one.</p>"
+    if stay:
+        stay = "\n  <h2>Parking and camping</h2>" + stay
+
+    fuel = [f for a in areas for f in facts[a]["more"]["fuel"]]
+    named = {}
+    for a in areas:
+        for x in towns.get(a, []):
+            named.setdefault(x[0], x[2:4] if isinstance(x[1], str) else x[1:3])
+    rows = []
+    for town in p["towns"]:
+        if town not in named:
+            raise SystemExit(f"{path}: {town} is not a town in layers/towns.json for {', '.join(areas)}")
+        n = sum(1 for f in fuel if miles(f, named[town]) < 3)
+        rows.append(f"    <li>{esc(town.replace('Saint ', 'St. '))}<small>{some(n, 'fuel station') + ' on the map within 3 miles' if n else 'no fuel station on the map within 3 miles'}</small></li>")
+
+    forests, holes = forest_rows(t)
+    gaps = []
+    if holes:
+        gaps.append(f"<strong>Few or no motor routes for the {esc(' and the '.join(holes))}.</strong> The public data has almost none for a forest that size, so many are probably missing. That does not mean open or closed: get the forest’s own motor vehicle use map.")
+    if not t["track"] and not t["motor"]:
+        gaps.append("<strong>No motor trails are listed here.</strong> The records the map uses name none, which is not proof that there are none.")
+    if t["other"] >= 200 or not (t["road"] + t["track"] + t["motor"]):
+        gaps.append(f"<strong>{num(t['other'])} miles of other roads and streets</strong> have no record of who may drive them. They are drawn plain, and a tap says that the status is unknown.")
+    lots = {c: any(facts[a]["st"].get(c, {}).get("lots") for a in areas) for c in states}
+    for c in states:
+        gaps.append(f"<strong>Property lines{' in ' + STATES[c]['name'] if len(states) > 1 else ''}:</strong> " + (f"drawn here, faintly and only when you zoom in, where a county’s parcels may be used. A blank is not public land. {STATES[c]['lots']}" if lots[c] else f"none here, or next to none. {STATES[c]['lots']}"))
+    if not all("cell" in boxes[a]["files"] for a in areas):
+        gaps.append("<strong>Cell coverage</strong> is not on the map here yet.")
+    ski = [m for m in maps if any(b[0] <= m["at"][0] < b[2] and b[1] <= m["at"][1] < b[3] for b in (boxes[a]["box"] for a in areas)) and (not (b := p.get("box")) or b[0] <= m["at"][0] < b[2] and b[1] <= m["at"][1] < b[3])]
+    siblings = [q for q in PLACES if q["state"] == p["state"] and q is not p]
+    pdf = f'\n  <p>{p["zoom"]} <a href="/downloads#{p["pdf"]}">Download the PDFs</a></p>' if p.get("pdf") else ""
+    many = f"a box about {num(miles((p['box'][0], p['box'][1]), (p['box'][2], p['box'][1])))} by {num(miles(p['box'][:2], (p['box'][0], p['box'][3])))} miles around the place" if "box" in p else "one map square" if len(areas) == 1 else f"{len(areas)} map squares"
+    if "official" in p:
+        pdf += '\n  <p class="region-links">' + "".join(f'\n    <a href="{u}" rel="noopener">{esc(n)} <span>Official page</span></a>' for n, u in p["official"]) + "\n  </p>"
+    body = f"""
+  <h1>{esc(p['name'])}{'' if p['name'].endswith('Trail') else ' trail'} map</h1>
+  <p>{p['intro']}</p>
+  <p class="start">{buttons}</p>
+
+  <h2>What to know first</h2>
+  <p>{p['know']}</p>{pdf}
+
+  <h2>What the map shows here</h2>
+  <p class="small">Counted over {many}, about {num(size)} square miles{' in ' + ' and '.join(STATES[c]['name'] for c in states) if len(states) > 1 else ''}.</p>
+{fact_list(t)}
+{motor}
+{hike}
+{stay}
+
+  <h2>Towns</h2>
+  <p>Fuel stations come from OpenStreetMap. Call ahead: small-town pumps close early or for good.</p>
+  <ul class="lines">
+{chr(10).join(rows)}
+  </ul>
+
+  <h2>What is missing here</h2>
+  <ul>
+{chr(10).join('    <li>' + g + '</li>' for g in gaps)}
+  </ul>
+{ski_part(ski)}
+"""
+    if more_buttons:
+        body += f"""
+  <h2>Open a whole map square</h2>
+  <p class="region-links">{more_buttons}
+  </p>
+"""
+    body += f"""
+  <h2>More of {s['name']}</h2>
+  <p class="region-links">
+    <a href="/{s['slug']}">{s['name']} <span>The whole state</span></a>
+{chr(10).join(f'    <a href="/{s["slug"]}/{q["slug"]}">{esc(q["name"])}</a>' for q in siblings)}
+  </p>
+
+{warnings(states, t, p['slug'] == 'eagle-cap-wilderness')}
+
+{sources(states)}
+"""
+    bits = [f"{num(t['road'] + t['track'] + t['motor'])} miles of motor routes"] * (t["road"] + t["track"] + t["motor"] >= 1) + [f"{num(t['hike'])} miles of other trails"]
+    about = f"Free map of {p['name']}, {s['name']}: {' and '.join(bits)}, campgrounds, fuel and what is missing."
+    kind = "Map" if p["name"].endswith("Trail") else "Trail Map"
+    title = next((x for x in (f"{p['name']} {kind}, {s['name']} | Trailcheat", f"{p['name']} {kind} | Trailcheat") if len(x) <= 66), f"{p['name']} | Trailcheat")
+    return path, page(path, title, about, [("Home", ""), ("Places", "places"), (s["name"], s["slug"]), (p["name"], path)], body), t
+
+
+def places_page(done, ski):
+    body = """
+  <h1>States and places on the map</h1>
+  <p>What the map holds for each state and for some of the riding, hiking and winter areas on it, counted from its own files, with what is missing said just as plainly.</p>
+  <p class="start"><a class="btn" href="/map">Open the map</a></p>
+"""
+    for code, s in sorted(STATES.items(), key=lambda x: x[1]["name"]):
+        t = done[code]
+        body += f"""
+  <h2>{s['name']}</h2>
+  <p class="region-links">
+    <a href="/{s['slug']}">All of {s['name']} <span>{num(t['road'] + t['track'] + t['motor'])} mi motor routes, {num(t['hike'])} mi other trails</span></a>
+""" + "".join(f'    <a href="/{s["slug"]}/{p["slug"]}">{esc(p["name"])}</a>\n' for p in PLACES if p["state"] == code) + "  </p>\n"
+    body += f"""
+  <p>A line on the map is not permission: read the map notes before you go.</p>
+  <p class="region-links">
+    <a href="/#ski">3D ski maps <span>{ski} mountains</span></a>
+    <a href="/downloads">PDF maps to download</a>
+    <a href="/#map-notes">Map notes</a>
+  </p>
+"""
+    return "places", page("places", "Trail Maps by State and Place | Trailcheat",
+                          f"Free trail maps for {len(STATES)} western states and {len(PLACES)} riding, hiking and ski areas: miles of trail, motor routes with dates, wilderness, and what is missing.",
+                          [("Home", ""), ("Places", "places")], body)
+
+
+def paths():
+    """Every address this tool makes, for tools/make_sitemap.py."""
+    out = ["places"]
+    for code, s in sorted(STATES.items(), key=lambda x: x[1]["name"]):
+        out += [s["slug"]] + [f"{s['slug']}/{p['slug']}" for p in PLACES if p["state"] == code]
+    return out
+
+
+def main():
+    index, facts = place_facts.update(wanted(), small())
+    with open(os.path.join(ROOT, "layers", "towns.json")) as f:
+        towns = json.load(f)
+    ids = {a["id"] for a in index}
+    for x in [p["areas"][0] for p in PLACES] + [a for p in PLACES for a in p["areas"]] + [s["go"] for s in STATES.values()]:
+        if x not in ids:
+            raise SystemExit(f"state_pages_text.py names the map square {x}, which layers/areas.json does not have")
+    new = {c for a in index for c in a["states"]} - set(STATES)
+    if new:
+        print("The map has squares in states without a page: " + ", ".join(sorted(new)) + ". Add them to state_pages_text.py.")
+    maps, out, done = ski_maps(), {}, {}
+    for code in STATES:
+        path, text, t, holes, ski = state_page(code, index, facts, maps)
+        out[path], done[code] = text, t
+    for p in PLACES:
+        path, text, t = place_page(p, index, facts, maps, towns)
+        out[path] = text
+    path, text = places_page(done, len(maps))
+    out[path] = text
+    assert sorted(out) == sorted(paths())
+    wrong = 0
+    for path, text in out.items():
+        file = os.path.join(ROOT, path, "index.html")
+        old = open(file, encoding="utf-8").read() if os.path.exists(file) else None
+        if old == text:
+            continue
+        wrong += 1
+        if "--check" in sys.argv:
+            print("out of date: /" + path)
+            continue
+        os.makedirs(os.path.dirname(file), exist_ok=True)
+        with open(file, "w", encoding="utf-8") as f:
+            f.write(text)
+    print(f"{len(out)} pages, {wrong} " + ("out of date" if "--check" in sys.argv else "written"))
+    return int(bool(wrong)) if "--check" in sys.argv else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

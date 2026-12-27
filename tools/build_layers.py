@@ -22,8 +22,8 @@ OUT = areas.LAYERS
 # file -> attributes to keep
 KEEP = {
     "roads_added": ["kind", "id", "name", "note", "park"],     # note: BLM's own words where it limits a route
-    "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
-    "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
+    "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park"],
+    "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park"],
     "trails": ["name", "wilderness", "motor", "rating", "use", "note", "by", "park"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
     "wilderness": ["name"],
     "creeks": ["name"],

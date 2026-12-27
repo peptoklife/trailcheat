@@ -28,12 +28,21 @@ def dates(text):
 
 
 def rule(p):
-    """The Black Hills National Forest uses "Special Designation" for trails open to vehicles 62 inches wide or less (its own page of
-    questions about the motor vehicle use map, fs.usda.gov/r02/blackhills/maps-guides/faqs-mvum, 26 Dec 2026): the record does not say so."""
+    """The Black Hills National Forest's own page of questions (https://www.fs.usda.gov/r02/blackhills/maps-guides/faqs-mvum, read 26 Dec 2026, no date
+    on the page), under "What do you mean by vehicle class?": "Special Designation (Trails open to vehicles 62 inches or less in width (UTV, ATV,
+    motorcycle, etc.)". The record does not say so. Only in this forest: elsewhere "Special Designation" means something else."""
     text = p.get("mvum_symbol_name")
     if (p.get("forestname") or "") == "Black Hills National Forest" and str(p.get("symbol")) in ("11", "12"):
         return (text or "Special Designation").replace("Special Designation", "Special Designation: 62 inches wide or less")
     return text
+
+
+def permit(p, layer, line):
+    """Which permit words the popup shows (PARKS in js/map.js), for the Black Hills only: https://www.fs.usda.gov/r02/blackhills/recreation/ohv-information,
+    read 26 Dec 2026. Every motorized trail, and the roads open to all vehicles (an unlicensed one needs it there); the rule changes at the state line."""
+    if p.get("forestname") != "Black Hills National Forest" or (layer == 1 and str(p.get("symbol")) not in ("1", "2")):
+        return {}
+    return {"park": "blackhillswy" if line[len(line) // 2][0] < -104.0545 else "blackhillsroad" if layer == 1 else "blackhills"}
 
 
 def main():
@@ -56,7 +65,8 @@ def main():
             out.append({"type": "Feature", "geometry": g, "properties": {
                 "id": p.get("id"), "name": p.get("name"), "symbol": str(p.get("symbol") or ""),
                 "rule": rule(p), "car": dates(p.get("passengervehicle_datesopen")),
-                "motorcycle": dates(p.get("motorcycle_datesopen")), "atv": dates(p.get("atv_datesopen"))}})
+                "motorcycle": dates(p.get("motorcycle_datesopen")), "atv": dates(p.get("atv_datesopen")),
+                **permit(p, layer, g["coordinates"][0] if g["type"] == "MultiLineString" else g["coordinates"])}})
         path = os.path.join(areas.DATA, name + ".geojson")
         if out:
             with open(path, "w") as fh:

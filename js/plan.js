@@ -256,7 +256,8 @@
       if (s.permit > 0) note('Part of it needs a permit.', true);
       if (s.fourwd > 0) note(miles(s.fourwd) + ' are recorded as four-wheel drive only.', true);
       if (s.rough > 0) note(miles(s.rough) + ' are recorded as very rough.', true);
-      if (s.width > 30) note(miles(s.width) + ' of trail with a width limit (62 inches in the Black Hills) or no recorded width: a wide machine may not fit.', true);
+      if (s.narrow > 0) note(miles(s.narrow) + ' of trail for vehicles 62 inches wide or less only. The trail signs do not show the width.', true);
+      if (s.width > 30) note(miles(s.width) + ' of trail with no recorded width: a wide machine may not fit.', true);
       if (t.gates) note(t.gates + (t.gates === 1 ? ' gate or barrier is' : ' gates or barriers are') + ' mapped on the way. Others may not be.', true);
       if (t.fords) note(t.fords + (t.fords === 1 ? ' creek crossing without a bridge is' : ' creek crossings without a bridge are') + ' mapped.', true);
       if (s.listed > 30) note(miles(s.listed) + ' follow a route in Forest Service or BLM records that lists your vehicle for that day. Orders and signs can differ.');

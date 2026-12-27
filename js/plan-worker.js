@@ -78,7 +78,7 @@ function access(t, kind, d) {
 }
 var PATH = /^(path|footway|bridleway|cycleway|steps)$/, BIG = /^(motorway|trunk|primary|secondary|tertiary)/, MOTOR = { car: 1, utv: 1, atv: 1, motorcycle: 1 };
 // What a stretch is said to be. The words for each are in js/plan.js.
-var F = { norec: 1, highway: 2, ground: 4, near: 8, season: 16, permit: 32, fourwd: 64, rough: 128, width: 256, tribal: 512, military: 1024, listed: 2048 };
+var F = { norec: 1, highway: 2, ground: 4, near: 8, season: 16, permit: 32, fourwd: 64, rough: 128, width: 256, tribal: 512, military: 1024, listed: 2048, narrow: 4096 };
 
 // Speeds in km/h, for a car or truck: the published table of OSRM, a widely used open route finder (profiles/car.lua, read
 // 25 Dec 2026), by road class, surface, track grade and smoothness; the slowest of the four holds. It has no figure for a
@@ -113,7 +113,7 @@ function judge(row, rec, flag, kind, d) {          // null: leave it out. Else w
     } else {
       listed = kind === 'utv' ? WIDTH50.indexOf(rec[2]) < 0 && openOn(rec[5], d) : openOn(rec[{ car: 3, motorcycle: 4, atv: 5 }[kind]], d);
       shut = !listed;
-      if (listed && sure && kind === 'utv' && /\/62$/.test(rec[2])) say |= F.width;      // Black Hills: 62 inches wide or less
+      if (listed && sure && kind === 'utv' && /\/62$/.test(rec[2])) say |= F.narrow | F.permit;      // Black Hills: 62 inches wide or less, and a permit
     }
     if (shut && sure) return null;
     if (shut) say |= F.near;
