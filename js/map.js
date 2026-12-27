@@ -656,7 +656,11 @@
     var start = window.mapStart;
     var first = name === 'roads_added' && a.id === 'granite' && a.firstRoads === a.packHashes[name] &&
       start.roads && start.url === layerFile(a, name + '.first.pack');
-    var preview = first ? packText(start.url).then(function (text) {
+    // Both requests spend the same first-byte budget. A stalled preview must
+    // leave no second wait before the original GeoJSON can start.
+    var early = start && start.roads && (first || start.url === layerFile(a, name + '.pack'));
+    var deadline = (early && start.roadStarted || performance.now()) + 8000;
+    var preview = first ? packText(start.url, deadline, true).then(function (text) {
       return window.unpackLayer(text, a.id + '/roads_added.first', a.firstRoads);
     }).then(function (data) {
       // Draw only. The full source remains authoritative for taps, search and export.
@@ -664,14 +668,22 @@
         map.getSource('roads_added').setData(data);
       }
     }).catch(function () { /* A missing preview must never block the full roads. */ }) : Promise.resolve();
-    return preview.then(function () { return packText(layerFile(a, name + '.pack')); }).then(function (text) {
+    return preview.then(function () { return packText(layerFile(a, name + '.pack'), deadline); }).then(function (text) {
       return window.unpackLayer(text, a.id + '/' + name, a.packHashes[name]);
     }).catch(function () { return original(true); });
   }
   // Headers alone do not mean the body is moving. Once it starts, allow a slow download.
-  async function packText(url) {
+  async function packText(url, deadline, preview) {
+    var remaining = deadline - performance.now();
+    if (remaining <= 0) {
+      if (window.mapStart && window.mapStart.url === url && window.mapStart.roads) {
+        window.mapStart.stop();
+        window.mapStart.roads = null;
+      }
+      throw new Error('Slow pack');
+    }
     var controller = new AbortController();
-    var timer = setTimeout(function () { controller.abort(); }, 8000);
+    var timer = setTimeout(function () { controller.abort(); }, remaining);
     var late = new Promise(function (_, no) { controller.signal.addEventListener('abort', function () { if (early) start.stop(); no(new Error('Slow pack')); }); });
     late.catch(function () {});
     var start = window.mapStart, early = start && start.url === url ? start.roads : null;     // js/map-start.js may have asked already
@@ -683,7 +695,7 @@
       for (;;) {
         var part = await (timer ? Promise.race([reader.read(), late]) : reader.read());
         if (part.done) return text + decoder.decode();
-        if (timer && part.value.length) {
+        if (!preview && timer && part.value.length) {
           clearTimeout(timer);
           timer = null;
         }
