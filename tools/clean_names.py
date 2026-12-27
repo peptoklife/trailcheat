@@ -35,7 +35,7 @@ def clean(area, look=False):
         if name == "places":
             new = []
             for r in d:
-                if r[0] in homes and r[1] not in KINDS or r[1] in KINDS and roads.hidden(r[0]) and (r[1] == "Hiking trail" or roads.public(r[0]) != r[0]):
+                if r[0] in homes and r[1] not in KINDS or r[1] == "Town or place" and roads.home(r[0]) or r[1] in KINDS and roads.hidden(r[0]) and (r[1] == "Hiking trail" or roads.public(r[0]) != r[0]):
                     note(r[0], "", name)
                 else:
                     new.append(r)
@@ -63,6 +63,8 @@ def clean(area, look=False):
                         del p["name"]
                 feats.append({**ft, "properties": p})
             new = {**d, "features": feats}
+        if name == "sites":              # a rental that keeps its badge stays in Search too
+            homes -= {f["properties"].get("name") for f in new["features"]}
         if new != d and not look:
             ascii_only = text.isascii()
             with open(path, "w") as f:
