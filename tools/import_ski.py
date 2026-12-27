@@ -334,7 +334,7 @@ LOW = 3.2
 def station(p):
     """How long the drawn station of a lift is, in metres (as kind() in tools/ski_cable.js), and the ground (square metres) a mapped building needs to stand for it."""
     t, n = p.get("type") or "", p.get("seats")
-    return (26, 45) if re.search("gondola|tram", t, re.I) else (4.5, 8) if not n else (21, 45) if re.search("high-speed", t, re.I) or n >= 8 else (10, 25)
+    return (26, 56) if re.search("gondola|tram", t, re.I) else (5.5, 8) if not n else (21, 56) if re.search("high-speed", t, re.I) or n >= 8 else (12, 56)
 
 
 def buildings(walls):

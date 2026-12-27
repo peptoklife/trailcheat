@@ -270,7 +270,7 @@ def main():
         if "arpet" in t:
             continue
         n = f["properties"].get("seats")
-        long = 26 if "ondola" in t or "ram" in t else 4.5 if not n else 21 if "igh-speed" in t or n >= 8 else 10      # as kind() in ski_cable.js
+        long = 26 if "ondola" in t or "ram" in t else 5.5 if not n else 21 if "igh-speed" in t or n >= 8 else 12      # as kind() in ski_cable.js
         for p, q in ((c[0], c[1]), (c[-1], c[-2])):
             line = metres(LineString([p[:2], q[:2]]))
             stations.append(LineString([line.interpolate(0), line.interpolate(min(long, line.length))]).buffer(4))

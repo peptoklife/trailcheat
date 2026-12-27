@@ -4,7 +4,7 @@
 
 Fails when an end has neither. --look draws every end that stands in a mapped building on the page's own photo, lift in red and buildings in green:
 look at each. Where the photo shows no building, put a point inside the outline in GONE in tools/ski_buildings.py and run that: the station is then drawn.
-Moving carpets have no stations. Lifts too short for a full station (3 station lengths) are listed.
+Moving carpets have no stations. Lifts too short for any station are listed.
 """
 import argparse
 import concurrent.futures as cf
@@ -33,7 +33,8 @@ def one(slug):
         p, line = l["properties"], l["geometry"]["coordinates"]
         if "arpet" in (p.get("type") or ""):
             continue
-        if length(line) < ski.station(p)[0] * 3:
+        full = ski.station(p)[0]                      # a shorter lift gets a smaller station, not under half size: too short for that one, none is drawn
+        if length(line) < full * max(0.5, min(1, length(line) / (full * 3))) * 2.4:
             short.append((p["name"], p.get("type"), round(length(line))))
         for end in (0, 1):
             is_housed = bool(ski.housed(walls, line, end, p))
