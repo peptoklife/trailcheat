@@ -125,6 +125,7 @@ def tidy(t):
 
 def name_of(t):
     n, r = " ".join(t.get("name", "").replace(">", " to ").replace("<", " ").split())[:60], " ".join(t.get("ref", "").replace(";", ", ").split())[:24]
+    n = "" if roads.ADDRESS.match(n) else n
     return f"{n} ({r})" if n and r and r not in n else n or r
 
 

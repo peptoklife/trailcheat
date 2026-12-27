@@ -21,6 +21,8 @@ SHUT = re.compile(r"\((closed|abandoned|proposed|private)\b|\([^)]*\b(closed|aba
 PARTLY = re.compile(r"\bclosed (to (?!all\b|(the )?public|every)|(in |for |during )?(the )?(winter|season|mud|spring)|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d\d?[/-]))", re.I)
 NO_NAME = re.compile(r"^(no name|unknown( trail( name)?| section)?|unnamed( trail)?|secondary)$", re.I)      # what a list writes where it has no name
 
+ADDRESS = re.compile(r"^\d+\w? .+ (road|rd|street|st|avenue|ave|lane|ln|drive|dr|way) driveway\b", re.I)      # "12 Some Road Driveway": a house's address, never shown as a name
+
 
 def shut(name):
     name = (name or "").strip()
@@ -45,7 +47,7 @@ def open_trails(features):
         name = f["properties"].get("name") or ""
         if shut(name):
             continue
-        out.append({**f, "properties": {**f["properties"], "name": None}} if NO_NAME.match(name.strip()) else f)
+        out.append({**f, "properties": {**f["properties"], "name": None}} if NO_NAME.match(name.strip()) or ADDRESS.match(name.strip()) else f)
     return out
 
 
