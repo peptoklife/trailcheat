@@ -772,6 +772,10 @@ def places():
             xs, ys = zip(*[(q[0], q[1]) for q in flat(f["geometry"])])
             b = parks.setdefault(name, [min(xs), min(ys), max(xs), max(ys)])
             parks[name] = [min(b[0], *xs), min(b[1], *ys), max(b[2], *xs), max(b[3], *ys)]
+    for n in list(parks):                     # "Sand Mountain (Sand Hollow) OHV riding area": found by its second name too
+        two = re.fullmatch(r".+ \((.+)\) OHV riding area", n)
+        if two:
+            parks.setdefault(two[1] + " OHV riding area", parks[n])
     rows += [[n, "Park"] + [round(v, 5) for v in b] for n, b in parks.items()]
     extra = trail_names.rows(rows)
     best = {trail_names.plain(n) for r in extra for n in (r[0], r[0].split(" (")[0])}           # a well-known trail once, not again as "Road or street"
