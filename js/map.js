@@ -1375,6 +1375,15 @@
   function stricter(f) {
     var p = f.properties, s = String(p.symbol), no = s === '9' || s === '10' ? ['car', 'atv'] : WIDTH50.indexOf(s) >= 0 ? ['car'] : s === '3' || s === '4' ? ['atv', 'motorcycle'] : [];
     no.forEach(function (k) { if (p[k]) { delete p[k]; p.unsure = true; } });
+    // Records with dates missing. "Seasonal" in the rule and no season in the dates (about 500): never "all year", so dashed. "Open to all vehicles, yearlong" with a blank
+    // for some of them (about 700, most in the Prescott National Forest, the Senator Highway too): a blank is not a "no". ask: the vehicles the rule lets in and the dates leave open.
+    var known = { car: 'c', motorcycle: 'm', atv: 'a' }, lets = /^[1256]$/.test(s) ? 'cma' : s === '3' || s === '4' ? 'c' : WIDTH50.indexOf(s) >= 0 ? 'ma' : s === '9' || s === '10' ? 'm' : '';
+    var has = Object.keys(known).filter(function (k) { return p[k]; });
+    if (/Seasonal/.test(p.rule || '') && !has.some(function (k) { return p[k] !== '01/01-12/31'; })) {
+      p.seasonal = p.nodates = true;
+      p.ask = lets || has.map(function (k) { return known[k]; }).join('');
+    } else if (/^[1-6]$/.test(s)) p.ask = lets.split('').filter(function (c) { return !has.some(function (k) { return known[k] === c; }); }).join('');
+    if (!p.ask) delete p.ask;
   }
   // Riding parks that sell a permit and publish their own maps, which we never copy. The files only say which park ("park": "hatfield", written
   // by the state's tool): the words and the addresses stand here, so nothing in a data file can become a link. A new park needs a line here.
@@ -1422,6 +1431,10 @@
   }
   var NO = 'not allowed', WIDTH50 = ['7', '8', '16', '17'];       // the MVUM's route types for vehicles 50 inches wide or less
   function dates(d) { return d === '01/01-12/31' ? 'all year' : d ? d.replace(/-/g, ' to ').replace(/,/g, ' and ') : NO; }
+  function when(p, k) {                      // the dates for one kind of vehicle, or that the record leaves them out (stricter())
+    if ((p.ask || '').indexOf(k.charAt(0)) < 0) return p.nodates && !p.ask ? 'not named in the record' : dates(p[k]);
+    return /Seasonal/.test(p.rule || '') ? 'part of the year, dates not in the record' : 'open by the rule, dates not in the record';
+  }
   function machine(parent, icon, k, v) {     // a line with the machine's picture, the same one as in "What are you driving?"
     row(parent, k, v);
     var p = parent.lastChild, words = document.createElement('span');
@@ -1497,12 +1510,14 @@
       row(el, 'Number', p.name ? p.id : '');
       if (p.name === 'Rubicon Trail' && p.id === '16E75') row(el, 'Source', 'Tahoe National Forest MVUM');
       row(el, 'Rule', p.rule);
-      machine(el, 'jeep', 'Jeeps, cars and trucks', dates(p.car));
+      machine(el, 'jeep', 'Jeeps, cars and trucks', when(p, 'car'));
       // The records have no word for UTVs. The owner's rule: a 50 inch limit holds for them too; with no width given they go where ATVs go.
-      machine(el, 'utv', 'UTVs', !p.atv ? NO : WIDTH50.indexOf(p.symbol) >= 0 ? (p.atv === '01/01-12/31' ? '' : dates(p.atv) + ', ') + 'only 50 inches wide or less' : dates(p.atv) + (/62 inches/.test(p.rule || '') ? ', only 62 inches wide or less' : ''));
-      machine(el, 'atv', 'ATVs', dates(p.atv));
-      machine(el, 'moto', 'Motorcycles', dates(p.motorcycle));
+      machine(el, 'utv', 'UTVs', !p.atv && !/a/.test(p.ask || '') ? when(p, 'atv') : WIDTH50.indexOf(p.symbol) >= 0 ? (p.atv === '01/01-12/31' && !p.ask ? '' : when(p, 'atv') + ', ') + 'only 50 inches wide or less' : when(p, 'atv') + (/62 inches/.test(p.rule || '') ? ', only 62 inches wide or less' : ''));
+      machine(el, 'atv', 'ATVs', when(p, 'atv'));
+      machine(el, 'moto', 'Motorcycles', when(p, 'motorcycle'));
       parkSays(el, p.park); if (p.unsure) row(el, 'Warning', 'This record contradicts itself: its dates name more vehicles than its rule allows. The stricter rule is shown. Check the printed map.');
+      if (p.nodates) row(el, 'Warning', 'Open only part of the year by its rule, but the dates are not in the record. Ask the ranger district before you go.');
+      else if (p.ask) row(el, 'Warning', 'The record leaves out some dates. Check the printed map or ask the ranger district.');
       drawnBy(el, s, '', at);
       row(el, 'Note', 'The printed Forest Service motor vehicle use map is the legal authority.');
     } else if (s === 'trails') {
@@ -1642,7 +1657,7 @@
     } else { return null; }
     return el;
   }
-  var TAP = ['fires-icon', 'ski-icon', 'airport-icon', 'air-gates', 'air-spots', 'air-inside', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'ride-roads', 'ride-open', 'ride-trails', 'ride-blm', 'ride-unsure', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-other', 'snow-line', 'ski-lifts', 'ski-runs',
+  var TAP = ['fires-icon', 'ski-icon', 'airport-icon', 'air-gates', 'air-spots', 'air-inside', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'ride-roads', 'ride-open', 'ride-trails', 'ride-blm', 'ride-unsure', 'ride-ask-roads', 'ride-ask-trails', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-other', 'snow-line', 'ski-lifts', 'ski-runs',
     'roads-main', 'roads-solid', 'roads-dash', 'air-terminal', 'creeks-line', 'lakes-fill', 'fires-fill', 'hunt-areas-fill', 'burns-fill', 'lots-fill', 'wild-fill', 'land-fill'];
   // Keyboard: with the map focused, Enter shows what is at the center of the map.
   map.getCanvas().setAttribute('aria-label', 'Trail map. Use arrow keys to pan, plus and minus to zoom, and Enter to inspect the center.');
