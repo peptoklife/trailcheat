@@ -47,6 +47,8 @@ function openOn(dates, d) {
   });
 }
 function closedNote(note, d, kind) {       // BLM's words, as in js/ride.js: a limit that cannot be read counts as closed
+  var wide = /only vehicles (\d+) inches wide or less/i.exec(note);
+  if (wide && +wide[1] < ({ motorcycle: 0, atv: 50 }[kind] === undefined ? 999 : { motorcycle: 0, atv: 50 }[kind])) return true;      // as in js/ride.js
   if (kind && kind !== 'car' && /street-legal vehicles only/i.test(note)) return true;
   if (kind === 'car' && /street-legal vehicles only/i.test(note)) {      // for a car that is no limit: the rest of the note counts
     note = note.replace(/street-legal vehicles only/i, '');
