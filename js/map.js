@@ -2019,6 +2019,7 @@
     a.className = 'copy ski'; a.href = b.at; a.target = '_top'; a.textContent = 'Open the backcountry 3D map';
     el.appendChild(h);
     row(el, 'Warning', 'Avalanche terrain. No ski patrol. Read the avalanche forecast on the day you go.');
+    el.lastChild.className += ' avalanche';
     el.appendChild(a);
     row(el, 'Shows', 'Slope angle, passes, trailheads and closures. It does not tell you where to go.');
     return el;
@@ -2234,6 +2235,7 @@
     var orders = window.BCM.orders && window.BCM.orders.box(lngLat);        // js/forest-orders.js: the same
     var county = window.BCM.county && window.BCM.county.box(lngLat);        // js/county-closures.js: the same
     [orders, shut, county].forEach(function (b) { if (b) el.insertBefore(b, el.querySelector('h3') ? el.querySelector('h3').nextSibling : el.firstChild); });
+    if (el._source === 'backcountry') el.insertBefore(el.querySelector('.avalanche'), el.querySelector('h3').nextSibling);      // before any list of closures: the first thing to read
     el.appendChild(h); el.appendChild(coordinateStrip(text)); el.appendChild(acts);
     var drop = document.createElement('button');
     drop.type = 'button';
