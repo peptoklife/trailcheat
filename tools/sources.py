@@ -23,7 +23,7 @@ import forest_orders
 GROUPS = (("national", "Whole country"), ("imagery", "Photos, topo maps and heights"), ("OR", "Oregon"), ("WA", "Washington"), ("ID", "Idaho"),
           ("MT", "Montana"), ("WY", "Wyoming"), ("NV", "Nevada"), ("UT", "Utah"), ("CO", "Colorado"), ("CA", "California"), ("AZ", "Arizona"),
           ("NM", "New Mexico"), ("SD", "South Dakota"), ("NH", "New Hampshire"), ("VT", "Vermont"), ("ME", "Maine"), ("MA", "Massachusetts"), ("NY", "New York"),
-          ("PA", "Pennsylvania"), ("OH", "Ohio"), ("MD", "Maryland"), ("WV", "West Virginia"), ("VA", "Virginia"), ("KY", "Kentucky"), ("TN", "Tennessee"), ("NC", "North Carolina"), ("CH", "Switzerland"), ("ski", "3D ski maps"), ("software", "Software, lettering and drawings"))
+          ("PA", "Pennsylvania"), ("OH", "Ohio"), ("MD", "Maryland"), ("WV", "West Virginia"), ("VA", "Virginia"), ("KY", "Kentucky"), ("TN", "Tennessee"), ("NC", "North Carolina"), ("AR", "Arkansas"), ("OK", "Oklahoma"), ("TX", "Texas"), ("CH", "Switzerland"), ("ski", "3D ski maps"), ("software", "Software, lettering and drawings"))
 STATES = {k for k, _ in GROUPS if len(k) == 2}
 LIVE = "Live: it loads from their server when you look"
 READ = "December 26, 2026"                    # when the terms below were last read
@@ -170,6 +170,14 @@ S("wyoming-snow", "WY", "Wyoming State Trails, published by the Bridger-Teton av
   "No warranty, not a legal document.", item("f14c849c082a4c768fe089ed64d27339"), "Wyoming State Trails", "December 26, 2026 (winter 2020-21)", ("services1.arcgis.com/gGHDlz6USftL5Pau",), "Lines simplified slightly.")
 S("nevada-wildlife", "NV", "Nevada Department of Wildlife: hunt units", "https://www.ndow.org/", "The hunting layer in Nevada. The regulations decide.", "Public information, without restrictions.",
   item("63f5d9da297f4422a646cd8bdf8cd9a5"), "Nevada Department of Wildlife", "December 25, 2026", ("services.arcgis.com/RyxlXSfFi87rAosq",), "Lines simplified slightly.")
+S("douglas-nv", "NV", "Douglas County, Nevada: parcels", item("9d41129c4d1e467291a1e3145fed296d"), "Property lines of about 10 acres or more outside towns, shape only. Not a survey.",
+  "Open data, “a public service for informational purposes only”, no warranty.", item("9d41129c4d1e467291a1e3145fed296d"), "Douglas County, Nevada", "December 27, 2026", ("gisservices.douglasnv.us",), "Small parcels and those in towns left out, lines simplified slightly, no owner fields taken.", needs="tools/nevada.py")
+S("humboldt-nv", "NV", "Humboldt County, Nevada: parcels", item("0240524ede3e4fd1a5fb46862dc5af68"), "Property lines of about 10 acres or more outside towns, shape only. Not a survey.",
+  "“Provided 'as is' without warranty of accuracy, timeliness or completeness.”", item("0240524ede3e4fd1a5fb46862dc5af68"), "Humboldt County, Nevada", "December 27, 2026", ("services7.arcgis.com/cbx6hozJyAREK9DB",), "Small parcels and those in towns left out, lines simplified slightly, no owner fields taken.", needs="tools/nevada.py")
+S("pershing-nv", "NV", "Pershing County, Nevada: parcels", item("ba70b3d86f5e4bbeb7582591f3dde16a"), "Property lines of about 10 acres or more outside towns, shape only. Not a survey.",
+  "“There are no special use restrictions on this information.”", item("ba70b3d86f5e4bbeb7582591f3dde16a"), "Pershing County, NV Assessor's Office", "December 27, 2026", ("services9.arcgis.com/qOD0sKAJC4zVpWPR",), "Small parcels and those in towns left out, lines simplified slightly, no owner fields taken.", needs="tools/nevada.py")
+S("lander-nv", "NV", "Lander County, Nevada: parcels (data of 2023)", item("5086c0444f4e4dd7bc5f4d02cd046055"), "Property lines of about 10 acres or more outside towns, as the county had them in 2023, shape only. Not a survey.",
+  "The county states no terms.", None, "Lander County, Nevada", "December 27, 2026", ("services9.arcgis.com/pO52tJVU1A7DeQKH",), "Small parcels and those in towns left out, lines simplified slightly, no owner fields taken.", "not stated", "tools/nevada.py")
 S("utah-ugrc", "UT", "Utah Geospatial Resource Center (UGRC): trails, trailheads, boat ramps, parcels", "https://gis.utah.gov/products/sgid/", "Trails, trailheads, boat ramps, and property lines of about 10 acres or more in Utah.",
   "Creative Commons Attribution 4.0 (CC BY 4.0).", "https://creativecommons.org/licenses/by/4.0/", "Utah Geospatial Resource Center (UGRC)", "December 26, 2026", ("services1.arcgis.com/99lidPhWCzftIe9K",), "Small parcels left out, no owner fields taken. " + THINNED, "conditions")
 S("utah-land", "UT", "Utah Trust Lands Administration: land ownership", "https://trustlands.utah.gov/", "Who manages the land in Utah.", "For reference only.", "https://gis.trustlands.utah.gov/", "Utah Trust Lands Administration", "December 26, 2026", ("gis.trustlands.utah.gov",), "Lines simplified slightly.")
@@ -269,6 +277,19 @@ S("north-carolina-trails", "NC", "North Carolina Division of Parks and Recreatio
 S("north-carolina-parcels", "NC", "NC OneMap: parcels", "https://www.nconemap.gov/", "Property lines of about 20 acres or more, shape only, outside the towns. Not a survey.",
   "Free and unrestricted use, no warranty.", "https://www.nconemap.gov/pages/terms", "NC OneMap, NC Center for Geographic Information and Analysis, and the counties", "December 27, 2026", ("services.nconemap.gov", "www.nconemap.gov"), "Small parcels left out, lines simplified slightly, no owner fields taken.", needs="tools/north_carolina.py")
 
+S("arkansas-state", "AR", "Arkansas GIS Office: state park and natural area trails, parcels", "https://gis.arkansas.gov/", "Trails in state parks and natural areas, and property lines of 10 acres or more, shape only.",
+  "Trails: a visual representation only, not for legal boundaries or ownership. Parcels: “may be downloaded and utilized in any manner”, as is, no warranty, not a survey.",
+  "https://gis.arkansas.gov/arcgis/rest/services/FEATURESERVICES/Planning_Cadastre/FeatureServer/6/metadata", "Arkansas GIS Office; Arkansas State Parks; Arkansas Natural Heritage Commission; the county assessors", "December 27, 2026",
+  ("gis.arkansas.gov",), "Owners, addresses and parcel numbers are never asked for. " + THINNED, "allowed", "tools/arkansas.py")
+S("arkansas-land", "AR", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview", "Who manages the land in Arkansas.", "Public domain.",
+  "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 27, 2026", ("services.arcgis.com/v01gqwM5QqNysAAi/Fee_Managers_PADUS",), "Lines simplified slightly.", "allowed", "tools/arkansas.py")
+S("oklahoma-wildlife", "OK", "Oklahoma Department of Wildlife Conservation: wildlife management areas", "https://www.wildlifedepartment.com/", "Wildlife management areas and public hunting areas.",
+  "For information only, not for property lines or ownership. No warranty.", "https://services1.arcgis.com/jRf8jjFwxedITdFe/arcgis/rest/services/Public_WMA_Boundaries/FeatureServer", "Oklahoma Department of Wildlife Conservation", "December 27, 2026",
+  ("services1.arcgis.com/jRf8jjFwxedITdFe",), "Areas on private land, or with no owner on record, are in the hunting layer only. Lines simplified slightly.", "allowed", "tools/oklahoma.py")
+S("texas-parks", "TX", "Texas Parks and Wildlife Department: state parks and wildlife management areas", "https://tpwd.texas.gov/", "State parks and wildlife management areas.",
+  "General information, not a survey, no warranty, and “not intended to be used for profit”. This site is free and has no ads.", "https://services1.arcgis.com/1mtXwieMId59thmg/arcgis/rest/services/Texas_State_Parks_Boundaries/FeatureServer", "Texas Parks and Wildlife Department", "December 27, 2026",
+  ("services1.arcgis.com/1mtXwieMId59thmg",), "Chinati Mountains, which is not open yet, is left out. Lines simplified slightly.", "conditions", "tools/texas.py")
+
 # ---------- ski maps ----------
 S("ski-openstreetmap", "ski", "OpenStreetMap: runs, lifts and places", "https://www.openstreetmap.org/copyright", "Every run and lift line, most names, lift towers, food, restrooms and patrol spots.",
   "Open Database License (ODbL) 1.0. The run and lift files of the ski maps stay under it.", "https://opendatacommons.org/licenses/odbl/1-0/", "© OpenStreetMap contributors", "December 25 and 26, 2026",
@@ -294,7 +315,7 @@ NOT_SOURCES = {
     "trailcheat.com", "files.trailcheat.com", "github.com", "api.cloudflare.com",      # ours, and where its files are kept
     "schema.org", "www.w3.org", "www.sitemaps.org", "www.topografix.com", "www.opengis.net", "www.arcgis.com",      # names of formats; pages about records
     "maps.apple.com", "www.google.com",                                                # "Directions", only on a tap
-    "www.nps.gov",                                                                     # link to hiking information of a national park
+    "www.nps.gov", "tpwd.texas.gov", "hotspringsoffroadpark.com", "www.fws.gov", "www.agfc.com", "www.wildlifedepartment.com",         # links to rules and hiking information of parks and refuges
     "www.oregon.gov", "www.eldoradocounty.ca.gov", "baxterstatepark.org", "dec.ny.gov",                                     # links to rules on the place pages
     "trailsheaven.com", "windrockpark.com", "dwr.virginia.gov", "www.eregulations.com",      # links to trail systems and rules
     "www.29palms.marines.mil",                                                         # link to when Johnson Valley is closed for training

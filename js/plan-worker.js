@@ -187,10 +187,11 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
     if (rec[0] === 'X') shut = true;
     else if (rec[0] === 'O') say |= F.unlisted;        // ground where motors may use only the routes on BLM's list, and this one is not on it
     else if (rec[0] === 'B') {
-      var uses = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail'], atv: ['ATV trail', 'UTV trail'], utv: ['UTV trail'], car: [] }[kind];
+      var uses = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail', 'All vehicles'], atv: ['ATV trail', 'UTV trail', 'All vehicles'], utv: ['UTV trail', 'All vehicles'], car: ['All vehicles'] }[kind];
       var says = rec[3] ? closedNote(rec[3], d, kind) : '';
-      shut = says === 'shut' || rec[2] === 'Motorcycle single track' && kind !== 'motorcycle';
-      listed = !says && !/^State record/.test(rec[3] || '') && (rec[2] === 'open' || uses.indexOf(rec[2]) >= 0);      // open: BLM lists the road as open to every motor vehicle. A state's record is no listing by the land's own agency
+      shut = says === 'shut' || rec[2] === 'Motorcycle single track' && kind !== 'motorcycle' ||
+        rec[2] === 'ATV trail' && (kind === 'utv' || kind === 'car');
+      listed = !says && !/State record/.test(rec[3] || '') && (rec[2] === 'open' || uses.indexOf(rec[2]) >= 0);      // open: BLM lists the road as open to every motor vehicle. A state's record is no listing by the land's own agency
       if (says === 'width' && sure) say |= F.width;
     } else {
       var r = rec.r || (rec.r = LISTS.settle({ symbol: rec[2].split('/')[0], car: rec[3], motorcycle: rec[4], atv: rec[5], jeep: rec[7], wide: rec[8], undated: rec[9] }));
@@ -212,7 +213,7 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
   }
   if (t.winter && kind !== 'foot' && !listed && within(1201, 331, d)) return null;      // "(Closed in Winter)" in its name, and no agency record that lists it for the day
   if (t.noatv && (kind === 'utv' || kind === 'atv' && t.noatv !== 'utv')) return null;
-  if (kind === 'car' && path && !(a.say > 0 && a.own)) return null;
+  if (kind === 'car' && path && !(a.say > 0 && a.own) && !(listed && rec[2] === 'All vehicles')) return null;
   if (ohv && path && !(a.say > 0 && a.own) && !listed && !doubt) return null;
   if (kind === 'bicycle' && /^(footway|steps|bridleway)$/.test(cls) && !a.own) return null;
   if (kind !== 'foot' && flag & 4 && (path || cls === 'track')) return null;            // wilderness: no motors and no bicycles

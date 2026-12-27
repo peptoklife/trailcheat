@@ -22,6 +22,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -30,6 +31,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+import arkansas
 import build_layers
 import build_routes
 import fetch_mvum
@@ -108,6 +110,8 @@ class Lines:
         self.says = []
         for f in feats:
             says, g = fetch_mvum.classes(f["properties"]), f.get("geometry")
+            if re.match(r"WP\d", f["properties"].get("id") or ""):          # Wolf Pen Gap: its dates were made one, so they are here too
+                says = arkansas.wolf_pen({"id": f["properties"]["id"], "name": "", **says})
             if not g:
                 continue
             own = {k: says[k] for k in OWN if k in says}

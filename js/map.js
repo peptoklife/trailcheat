@@ -674,22 +674,35 @@
     var start = window.mapStart;
     var first = name === 'roads_added' && a.id === 'granite' && a.firstRoads === a.packHashes[name] &&
       start.roads && start.url === layerFile(a, name + '.first.pack');
-    var preview = first ? packText(start.url).then(function (text) {
+    // Both requests spend the same first-byte budget. A stalled preview must
+    // leave no second wait before the original GeoJSON can start.
+    var early = start && start.roads && (first || start.url === layerFile(a, name + '.pack'));
+    var deadline = (early && start.roadStarted || performance.now()) + 8000;
+    var preview = first ? packText(start.url, deadline, true).then(function (text) {
       return window.unpackLayer(text, a.id + '/roads_added.first', a.firstRoads);
     }).then(function (data) {
       // Draw only. The full source remains authoritative for taps, search and export.
       if (wanted.roads_added && inView(a) && got[a.id + '/roads_added'] === 'asked') {
-        map.getSource('roads_added').setData(data);
+        var beside = Object.keys(parts.roads_added || {}).reduce(function (all, id) { return id === a.id ? all : all.concat(parts.roads_added[id]); }, []);
+        map.getSource('roads_added').setData({ type: 'FeatureCollection', features: data.features.concat(beside) });
       }
     }).catch(function () { /* A missing preview must never block the full roads. */ }) : Promise.resolve();
-    return preview.then(function () { return packText(layerFile(a, name + '.pack')); }).then(function (text) {
+    return preview.then(function () { return packText(layerFile(a, name + '.pack'), deadline); }).then(function (text) {
       return window.unpackLayer(text, a.id + '/' + name, a.packHashes[name]);
-    }).catch(function () { return original(true); });
+    }).catch(function () { return original(true); }).catch(function (e) { if (first) show(name); throw e; });      // nothing came: the preview goes too
   }
   // Headers alone do not mean the body is moving. Once it starts, allow a slow download.
-  async function packText(url) {
+  async function packText(url, deadline, preview) {
+    var remaining = deadline - performance.now();
+    if (remaining <= 0) {
+      if (window.mapStart && window.mapStart.url === url && window.mapStart.roads) {
+        window.mapStart.stop();
+        window.mapStart.roads = null;
+      }
+      throw new Error('Slow pack');
+    }
     var controller = new AbortController();
-    var timer = setTimeout(function () { controller.abort(); }, 8000);
+    var timer = setTimeout(function () { controller.abort(); }, remaining);
     var late = new Promise(function (_, no) { controller.signal.addEventListener('abort', function () { if (early) start.stop(); no(new Error('Slow pack')); }); });
     late.catch(function () {});
     var start = window.mapStart, early = start && start.url === url ? start.roads : null;     // js/map-start.js may have asked already
@@ -701,7 +714,7 @@
       for (;;) {
         var part = await (timer ? Promise.race([reader.read(), late]) : reader.read());
         if (part.done) return text + decoder.decode();
-        if (timer && part.value.length) {
+        if (!preview && timer && part.value.length) {
           clearTimeout(timer);
           timer = null;
         }
@@ -1539,9 +1552,11 @@
   PARKS.blackhillsroad = { say: 'None for a vehicle with a valid state plate. Any other vehicle needs the Black Hills National Forest Motorized Trail Permit.', links: HILLS };
   PARKS.blackhillswy = { say: 'An off-road vehicle needs a Wyoming State ORV Permit here. No Black Hills permit needed on the Wyoming side.', links: HILLS };
   PARKS.blackhillsboth = { say: 'This route crosses the state line. In South Dakota: the Black Hills National Forest Motorized Trail Permit (on a road, not for a vehicle with a valid state plate). In Wyoming: a Wyoming State ORV Permit for an off-road vehicle.', links: HILLS };
+  // Read 27 Dec 2026 in the Forest Service's motor vehicle use data: ATVs and motorcycles have different dates on one and the same trail (tools/arkansas.py).
+  PARKS.wolfpen = { row: 'Wolf Pen Gap', say: 'Where the Forest Service’s data gives ATVs and motorcycles different dates, the shorter season is shown for both. Ask the Mena Ranger District, 479-394-2382.', links: [] };
   function parkSays(parent, id) {
     if (!Object.prototype.hasOwnProperty.call(PARKS, id || '')) return;
-    row(parent, 'Permit', PARKS[id].say);
+    row(parent, PARKS[id].row || 'Permit', PARKS[id].say);
     PARKS[id].links.forEach(function (l) {
       var a = document.createElement('a');
       a.href = l[1]; a.textContent = l[0]; a.rel = 'noopener noreferrer'; a.target = '_blank'; a.className = 'site-link';
@@ -1549,9 +1564,9 @@
     });
   }
   // Who says who manages the land, by state; all others: BLM records. Only the state tapped is named (both, in a square that holds two). The full list: /sources.
-  var LAND_FROM = { CA: 'USGS Protected Areas Database', ME: 'the state’s conserved lands list', MT: 'the State Library', NH: 'Fish and Game’s public lands list',
+  var LAND_FROM = { AR: 'USGS Protected Areas Database', CA: 'USGS Protected Areas Database', ME: 'the state’s conserved lands list', MT: 'the State Library', NH: 'Fish and Game’s public lands list',
     KY: 'the USGS Protected Areas Database and the state’s lists', NC: 'the USGS Protected Areas Database and the state’s game lands', TN: 'the USGS Protected Areas Database and the state forests',
-    NY: 'USGS Protected Areas Database, as it was in 2021', SD: 'BLM records and Game, Fish and Parks', UT: 'BLM records and the Trust Lands Administration',
+    NY: 'USGS Protected Areas Database, as it was in 2021', OK: 'USGS Protected Areas Database and the Department of Wildlife Conservation', SD: 'BLM records and Game, Fish and Parks', UT: 'BLM records and the Trust Lands Administration',
     VT: 'the state’s protected lands list', WA: 'the Department of Natural Resources' };
   function landFrom(at) {
     var states = {}, said;
@@ -1611,7 +1626,7 @@
   // Who drew a road or trail ("src", from tools/build_layers.py: keep SRC_CODE there in step), and the day it was copied (areas.json).
   var WHO = { F: 'Forest Service', B: 'BLM', U: 'USGS', O: 'OpenStreetMap', H: 'drawn by hand for this map from the photo', T: 'Forest Service topographic map',
     WA: 'Washington State', UT: 'Utah UGRC', CO: 'Colorado Parks and Wildlife', AZ: 'Arizona State Parks', NM: 'New Mexico State Parks',
-    SD: 'South Dakota Game, Fish and Parks', NH: 'New Hampshire', VT: 'Vermont E911', WV: 'West Virginia Trail Inventory', VA: 'Virginia State Parks', KY: 'State of Kentucky', TN: 'Tennessee Wildlife Resources Agency', PA: 'Pennsylvania Game Commission', NC: 'North Carolina State Parks', NP: 'National Park Service', OR: 'Oregon Department of Forestry', CH: 'swisstopo', CHO: 'OpenStreetMap', ED: 'El Dorado County', ID: 'Idaho Parks and Recreation', UB: 'Utah UGRC / BLM' };
+    SD: 'South Dakota Game, Fish and Parks', NH: 'New Hampshire', VT: 'Vermont E911', WV: 'West Virginia Trail Inventory', VA: 'Virginia State Parks', KY: 'State of Kentucky', TN: 'Tennessee Wildlife Resources Agency', PA: 'Pennsylvania Game Commission', NC: 'North Carolina State Parks', NP: 'National Park Service', OR: 'Oregon Department of Forestry', CH: 'swisstopo', CHO: 'OpenStreetMap', ED: 'El Dorado County', ID: 'Idaho Parks and Recreation', UB: 'Utah UGRC / BLM', AR: 'Arkansas State Parks and Natural Heritage Commission' };
   var KIND = { roads_added: 'roads', trails: 'trails', mvum_roads: 'mvum', mvum_trails: 'mvum', snow_trails: 'snow' };
   function copied(source, src, at) {          // 'Dec 26, 2026', or '' where the area does not say
     var days = (AREAS || []).filter(function (x) { return under(x, at) && x.files.indexOf(source) >= 0; }).map(function (a) {
