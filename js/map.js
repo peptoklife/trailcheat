@@ -443,6 +443,7 @@
       });
       held[name] = { type: 'FeatureCollection', features: all };
       if (map.getSource(name)) map.getSource(name).setData(held[name]);
+      if (name === 'trails' && !find.hidden && !findBox.value.trim() && browseBack.hidden && !findList.querySelector('[data-group="nearby"]') && document.activeElement === findBox) search();      // the trails came after Search was opened
     }, 60);
   }
   // The front page's window: until it is tapped only the light layers load, over the real base map. The first tap loads the rest,
@@ -604,10 +605,11 @@
         if (name === 'tax_lots' && map.getZoom() < 11.5) return;   // the biggest file, and drawn only close in
         if (name === 'buildings' && !(window.BCM.view3d && window.BCM.view3d.on())) return;   // not needed on the flat map
         got[key] = 'asked';
-        fresh(layerFile(a, name)).then(function (r) { if (!r.ok) throw new Error(key); return r.json(); })
+        var unsaved = false;                    // sw.js had no signal and no copy: empty now, asked for again when the signal is back
+        fresh(layerFile(a, name)).then(function (r) { if (!r.ok) throw new Error(key); if (r.headers.get('X-No-Signal')) unsaved = true; return r.json(); })
           .then(function (d) {
             if (!wanted[name] || !inView(a) || seen.indexOf(a) < 0) { delete got[key]; return; }   // switched off or left while loading
-            got[key] = 'here';
+            got[key] = unsaved ? 'no signal' : 'here';
             if (name.indexOf('mvum') === 0) d.features.forEach(stricter);
             (parts[name] = parts[name] || {})[a.id] = d.features;
             show(name);
@@ -625,6 +627,11 @@
     });
     tellDetails();
   }
+  window.addEventListener('online', function () {
+    Object.keys(got).forEach(function (k) { if (got[k] === 'failed' || got[k] === 'no signal') delete got[k]; });
+    Object.keys(failed).forEach(function (id) { if (failed[id]) { failed[id] = false; markFailed(id, false); } });
+    if (AREAS) fill();
+  });
   // Ask whether the file changed (a tiny answer when it has not); with no signal, use the copy the phone kept.
   function fresh(url) {
     if (url.indexOf(STORAGE) === 0) return fetch(url);        // a stored file never changes under the same name (js/storage.js)
@@ -1075,7 +1082,7 @@
     if (on && failed[id]) {
       failed[id] = false;
       markFailed(id, false);
-      Object.keys(got).forEach(function (k) { if (got[k] === 'failed') delete got[k]; });
+      Object.keys(got).forEach(function (k) { if (got[k] === 'failed' && SOURCES[id].indexOf(k.split('/')[1]) >= 0) delete got[k]; });
       if (AREAS) fill(); else loadAreas();
     }
     if (on && !loaded[id]) {
@@ -2757,7 +2764,7 @@
       jumps.appendChild(jump);
     }
     if (!group || group === 'ski') {
-      if (!group && !browseCountry && held.trails && held.trails.features.length && window.BCM.layers.get('trails')) {
+      if (!group && !browseCountry && held.trails && window.BCM.layers.get('trails') && nearbyTrails().length) {
         var area = AREAS.find(function (a) { return under(a, map.getCenter()); });
         if (area) {
           var nearby = entry('Trails near here', area.name, showNearby);
@@ -2811,6 +2818,7 @@
   var typingTimer;
   function search(late) {
     if (typingTimer) return;
+    findList.inert = false;
     var text = findBox.value.trim();
     if (!text) {
       if (late === true) return;
@@ -2931,6 +2939,7 @@
     clearTimeout(typingTimer);
     typingTimer = null;
     if (!findBox.value.trim()) return search();
+    findList.inert = true;                      // the rows still belong to the letters before: no tap on them
     typingTimer = setTimeout(function () {
       typingTimer = null;
       search();
