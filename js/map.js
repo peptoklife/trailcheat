@@ -436,6 +436,7 @@
     var all = AREAS.filter(function (a) { return visible.has(a.id); }).sort(function (a, b) { return away(a, c) - away(b, c); }), first = all.slice(0, AT_MOST);
     return all.filter(function (a, i) { return i < AT_MOST || first.some(function (o) { return o.beside === a.id || a.beside === o.id; }); });
   }
+  var requests = new Map();  // One cancellation signal for the area while it is on screen.
   var parts = {}, redraw = {};      // parts[name][area] = features; a source shows the areas now held
   // Each area's file holds the whole of a shape that crosses its edge, so neighbours bring the same wilderness, and see-through
   // shades would add up. This tells whether two are the same: same properties, same shape. Worked out once a feature.
@@ -611,13 +612,16 @@
       tag.parentElement.setAttribute('aria-label', 'Go to a place. Current area: ' + here.name);
     }
     seen = inReach(c);
-    // A phone cannot hold every area at once: an area that has left the screen is let go.
-    AREAS.forEach(function (a) {
+    // Release only areas that were actually in use. A distant jump must not
+    // leave their downloads competing with the new view on a slow connection.
+    requests.forEach(function (controller, a) {
       if (seen.indexOf(a) >= 0) return;
-      Object.keys(parts).forEach(function (name) {
-        if (!parts[name][a.id]) return;
-        delete parts[name][a.id];
+      controller.abort();
+      requests.delete(a);
+      a.files.forEach(function (name) {
         delete got[a.id + '/' + name];
+        if (!parts[name] || !parts[name][a.id]) return;
+        delete parts[name][a.id];
         show(name);
       });
     });
@@ -636,9 +640,11 @@
         if (dense(a, name) && map.getZoom() < DENSE) return;       // js/abroad.js says so on the map
         if (name === 'buildings' && !(window.BCM.view3d && window.BCM.view3d.on())) return;   // not needed on the flat map
         got[key] = 'asked';
-        var unsaved = false;
-        readLayer(a, name, function () { unsaved = true; })
+        if (!requests.has(a)) requests.set(a, new AbortController());
+        var signal = requests.get(a).signal, unsaved = false;
+        readLayer(a, name, function () { unsaved = true; }, signal)
           .then(function (d) {
+            if (signal.aborted) return;
             if (!wanted[name] || !inView(a) || seen.indexOf(a) < 0) { delete got[key]; return; }   // switched off or left while loading
             got[key] = unsaved ? 'no signal' : 'here';
             if (name.indexOf('mvum') === 0) d.features.forEach(stricter);
@@ -646,6 +652,7 @@
             show(name);
           })
           .catch(function () {
+            if (signal.aborted) return;
             got[key] = 'failed';            // not asked for again until the switch is turned off and on
             var g = groupOf(name);
             if (!g || failed[g.id]) return;
@@ -654,6 +661,7 @@
             if (!note && g.id !== 'roads') showToast('"' + g.label + '" did not load, so the map is missing it. Open Layers, switch it off and on to try again.', true);
           })
           .then(function () {
+            if (signal.aborted) return;
             if (roadsFirst && name === 'roads_added') fill();
             else tellDetails();
           });
@@ -661,7 +669,7 @@
     });
     tellDetails();
   }
-  function readLayer(a, name, noSignal) {
+  function readLayer(a, name, noSignal, signal) {
     function answer(r) {
       if (!r.ok) throw new Error(name);
       if (r.headers.get('X-No-Signal')) {
@@ -671,7 +679,8 @@
     }
     function original(fallback) {
       var url = layerFile(a, name);
-      var request = fallback ? fetch(url, { cache: 'no-cache' }) : fresh(url);
+      if (signal && signal.aborted) throw new Error('Area left view');
+      var request = fallback ? fetch(url, { cache: 'no-cache', signal: signal }) : fresh(url, signal);
       return request.then(function (r) { return answer(r) || r.json(); });
     }
     if (!window.unpackLayer || !a.packed || a.packed.indexOf(name) < 0 || !a.packHashes || !a.packHashes[name]) return original();
@@ -682,21 +691,22 @@
     // leave no second wait before the original GeoJSON can start.
     var early = start && start.roads && (first || start.url === layerFile(a, name + '.pack'));
     var deadline = (early && start.roadStarted || performance.now()) + 8000;
-    var preview = first ? packText(start.url, deadline, true).then(function (text) {
+    var preview = first ? packText(start.url, deadline, true, signal).then(function (text) {
       return window.unpackLayer(text, a.id + '/roads_added.first', a.firstRoads);
     }).then(function (data) {
       // Draw only. The full source remains authoritative for taps, search and export.
-      if (wanted.roads_added && inView(a) && got[a.id + '/roads_added'] === 'asked') {
+      if (!(signal && signal.aborted) && wanted.roads_added && inView(a) && got[a.id + '/roads_added'] === 'asked') {
         var beside = Object.keys(parts.roads_added || {}).reduce(function (all, id) { return id === a.id ? all : all.concat(parts.roads_added[id]); }, []);
         map.getSource('roads_added').setData({ type: 'FeatureCollection', features: data.features.concat(beside) });
       }
     }).catch(function () { /* A missing preview must never block the full roads. */ }) : Promise.resolve();
-    return preview.then(function () { return packText(layerFile(a, name + '.pack'), deadline); }).then(function (text) {
+    return preview.then(function () { return packText(layerFile(a, name + '.pack'), deadline, false, signal); }).then(function (text) {
       return window.unpackLayer(text, a.id + '/' + name, a.packHashes[name]);
-    }).catch(function () { return original(true); }).catch(function (e) { if (first) show(name); throw e; });      // nothing came: the preview goes too
+    }).catch(function () { return original(true); }).catch(function (e) { if (first && !(signal && signal.aborted)) show(name); throw e; });      // nothing came: the preview goes too
   }
   // Headers alone do not mean the body is moving. Once it starts, allow a slow download.
-  async function packText(url, deadline, preview) {
+  async function packText(url, deadline, preview, signal) {
+    if (signal && signal.aborted) throw new Error('Area left view');
     var remaining = deadline - performance.now();
     if (remaining <= 0) {
       if (window.mapStart && window.mapStart.url === url && window.mapStart.roads) {
@@ -706,7 +716,9 @@
       throw new Error('Slow pack');
     }
     var controller = new AbortController();
-    var timer = setTimeout(function () { controller.abort(); }, remaining);
+    function cancel() { controller.abort(); }
+    if (signal) signal.addEventListener('abort', cancel);
+    var timer = setTimeout(cancel, remaining);
     var late = new Promise(function (_, no) { controller.signal.addEventListener('abort', function () { if (early) start.stop(); no(new Error('Slow pack')); }); });
     late.catch(function () {});
     var start = window.mapStart, early = start && start.url === url ? start.roads : null;     // js/map-start.js may have asked already
@@ -726,6 +738,7 @@
       }
     } finally {
       clearTimeout(timer);
+      if (signal) signal.removeEventListener('abort', cancel);
     }
   }
   window.addEventListener('online', function () {
@@ -734,15 +747,18 @@
     if (AREAS) fill();
   });
   // Ask whether the file changed (a tiny answer when it has not); with no signal, use the copy the phone kept.
-  function fresh(url) {
+  function fresh(url, signal) {
     var start = window.mapStart;
     if (start && start.url === url && start.roads) {
       var roads = start.roads;
       start.roads = null;
       return roads.then(function (r) { return r || fresh(url); });
     }
-    if (url.indexOf(STORAGE) === 0) return fetch(url);        // a stored file never changes under the same name (js/storage.js)
-    return fetch(url, { cache: 'no-cache' }).catch(function () { return fetch(url, { cache: 'force-cache' }); });
+    if (url.indexOf(STORAGE) === 0) return fetch(url, { signal: signal });        // a stored file never changes under the same name (js/storage.js)
+    return fetch(url, { cache: 'no-cache', signal: signal }).catch(function (error) {
+      if (signal && signal.aborted) throw error;
+      return fetch(url, { cache: 'force-cache', signal: signal });
+    });
   }
   var areasAsked = false;                    // the start of the map and Search can both ask: one answer only
   function loadAreas() {
