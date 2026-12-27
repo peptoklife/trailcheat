@@ -52,6 +52,8 @@ def main():
     if areas.CALIFORNIA:
         import california
         found = california.wilderness(found)
+    for more in areas.east("wilderness"):             # New York's own wilderness areas
+        found = found + more()
     for f in found:
         g, name = f.get("geometry"), (f["properties"].get("wildernessname") or f["properties"].get("name")
                                       or f["properties"].get("NLCS_NAME"))
@@ -62,13 +64,15 @@ def main():
             poly = [[[round(x, 5), round(y, 5)] for x, y in (p[:2] for p in r)] for r in poly]
             for r in poly:               # separate areas are sometimes stored as extra rings: test each
                 xs, ys = zip(*r)
-                rings.append((min(xs), min(ys), max(xs), max(ys), r))
+                rings.append((min(xs), min(ys), max(xs), max(ys), r, poly[1:] if f.get("holes") else ()))
+                if f.get("holes"):
+                    break                    # its other rings are holes, private land inside the wilderness
             wild.append({"type": "Feature", "properties": {"name": name}, "geometry": {"type": "Polygon", "coordinates": poly}})
     if not granite:
         save("wilderness", wild)
 
     def in_wild(p):
-        return any(b[0] <= p[0] <= b[2] and b[1] <= p[1] <= b[3] and inside(p, b[4]) for b in rings)
+        return any(b[0] <= p[0] <= b[2] and b[1] <= p[1] <= b[3] and inside(p, b[4]) and not any(inside(p, h) for h in b[5]) for b in rings)
 
     out = roads.load("trails") if granite else []
     cell, motor_cell, note_cell, by_cell, park_cell, undecided, count, foot_cell = {}, {}, {}, {}, {}, {}, {}, {}
@@ -77,6 +81,8 @@ def main():
     if areas.NEW_HAMPSHIRE or areas.VERMONT:            # snowmobile routes over private land, open with snow only: fetch_extra.py has them, a hiker must not be sent there
         import vermont
         winter = re.compile(vermont.SNOW_ONLY.pattern + "|snowmobile", re.I)
+    elif {"ME", "NY"} & set(areas.STATES):          # the same for Maine's ITS routes, and trails that are not built yet
+        winter = re.compile(r"snowmobile|\bits ?\d|^future\b|under construction", re.I)
 
     def cells(line):
         return [(round(x * 2000), round(y * 2800)) for x, y in line]          # about 40 m squares
@@ -87,7 +93,7 @@ def main():
     def add(lines, name, source, motor=False, **more):
         """Adds the lines no earlier source already has. A source is marked only when it is finished."""
         if winter and source in ("USGS", "OpenStreetMap") and winter.search(name or ""):
-            count["snow season routes left out"] = count.get("snow season routes left out", 0) + 1
+            count["snow season or unfinished routes left out"] = count.get("snow season or unfinished routes left out", 0) + 1
             return
         for line in lines:
             line = [[round(c[0], 6), round(c[1], 6)] for c in line]
