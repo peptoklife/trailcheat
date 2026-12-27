@@ -2959,8 +2959,8 @@
       return seen[k] ? false : seen[k] = true;
     }).slice(0, 40);
   }
-  // "Hells Revenge" finds Hell's Revenge, "fins & things" Fins and Things, "steelbender" Steel Bender, "3d" 3-D
-  function bare(s) { return s.toLowerCase().replace(/['\u2018\u2019`.]/g, '').replace(/\s*&\s*/g, ' and ').replace(/[-\u2013\/,()]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+  // "Hells Revenge" finds Hell's Revenge, "fins & things" Fins and Things, "steelbender" Steel Bender, "3d" 3-D, "mount manuel" Mt. Manuel
+  function bare(s) { return s.toLowerCase().replace(/['\u2018\u2019`.]/g, '').replace(/\s*&\s*/g, ' and ').replace(/[-\u2013\/,()]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/\bmt\b/g, 'mount'); }
   var kinds = new Map();
   var BARE = new WeakMap();                       // a list of names -> its names in bare letters, worked out once
   function bareNames(rows) {
