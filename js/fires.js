@@ -259,7 +259,7 @@
     head.textContent = p.title;
     row(el, 'What', p.complex ? 'Several wildfires managed as one' : 'Wildfire on the national list of current fires');
     row(el, 'Part of', p.part);
-    row(el, 'Size', typeof p.acres !== 'number' ? 'not given' : p.acres < 1 ? 'less than 1 acre' : Math.round(p.acres).toLocaleString('en-US') + (Math.round(p.acres) === 1 ? ' acre' : ' acres'));
+    row(el, 'Size', typeof p.acres !== 'number' ? 'not given' : function () { return B.units.area(p.acres); });
     row(el, 'Contained', typeof p.contained !== 'number' ? 'not given' : Math.round(p.contained) + ' percent' + (p.contained >= 100 ? ', but not declared out' : ''));
     row(el, 'Found', p.found && day(p.found));
     row(el, 'Last updated', p.changed ? ago(p.changed) + ' (' + clock(p.changed) + ')' : 'not given');
