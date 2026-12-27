@@ -661,8 +661,11 @@
   }
 
   if (!CAN) return;
-  var moved = false;
-  map.on('movestart', function () { moved = true; });
+  // Initial layout and a resized map can generate move events before the saved list is read.
+  var moved = /^#(go|at|trip)=/.test(location.hash);
+  map.on('movestart', function (event) {
+    if (event.originalEvent || event.geolocateSource) moved = true;
+  });
   readList().then(async function () {
     if (!list.length) return;               // most visitors: nothing saved, nothing more to do
     watch();
