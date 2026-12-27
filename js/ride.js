@@ -11,6 +11,7 @@
   var WORDS = { motorcycle: 'Dirt bike', atv: 'ATV, 50 in or less', utv: 'UTV, over 50 in', car: 'Jeep, truck or car', bicycle: 'Bicycle' };
   var ROADS = ['roads-case', 'roads-solid', 'roads-main-case', 'roads-main', 'roads-dash', 'roads-label', 'streets-label'];
   var WILD = ['trails-case', 'trails-wild', 'trails-label'], ROUTES = /^(mvr|mvt|trails)-/;
+  var ASK = 'BLM: People ride here, but BLM has no decision on record yet. Check with the field office';      // tools/blm_public.py writes it
   var MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
   function today() { var d = new Date(), t = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + t(d.getMonth() + 1) + '-' + t(d.getDate()); }
   function dayNumber() { var p = (day.value || today()).split('-'); return +p[1] * 100 + +p[2]; }
@@ -58,7 +59,7 @@
     var maybe = ['any', ['!', ['has', 'use']], ['all', ['has', 'by'], ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]];
     if (kind === 'utv') maybe.push(['==', ['get', 'use'], 'ATV trail']);
     return { roads: ['all', ['!=', ['get', 'kind'], 'closed'], ['!', ['in', note, ['literal', shut]]]], agency: agency, blm: motor.concat([['!', ['has', 'by']], ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]),
-      unsure: kind === 'car' ? ['literal', false] : motor.concat([maybe]) };
+      unsure: kind === 'car' ? ['literal', false] : ['any', motor.concat([maybe]), ['all', ['!=', ['get', 'wilderness'], true], ['==', note, ASK]]] };
   }
   var W = ['interpolate', ['linear'], ['zoom'], 9, 2, 12, 3.4, 15, 5, 18, 8], CASE = ['interpolate', ['linear'], ['zoom'], 9, 3.6, 12, 6, 15, 8, 18, 12];
   function layers() {
