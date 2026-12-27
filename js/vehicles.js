@@ -65,8 +65,8 @@ var VEHICLES = (function () {
   }
   // The vehicles of p.bars that the land's own agency does list: only there do the two records disagree. s: the layer; for a Forest Service route after settle().
   function doubted(s, p) {
-    var b = p.bars || '', lets = s === 'roads_added' ? (p.open ? 'cmau' : '') : s === 'trails' ? (p.motor && !p.by && !/State record/.test(p.note || '') ? { 'Motorcycle single track': 'm', 'ATV trail': 'ma', 'UTV trail': 'mau', 'All vehicles': 'cmau' }[p.use] || '' : '')
-      : (p.jeep ? 'c' : '') + (p.motorcycle ? 'm' : '') + (p.atv ? 'a' + (WIDTH50.indexOf(String(p.symbol)) < 0 ? 'u' : '') : '');
+    var b = p.bars || '', lets = s === 'roads_added' ? (p.open ? 'cmau' : '') : s === 'trails' ? (p.motor && !p.by && !/State record: motor vehicles allowed/.test(p.note || '') ? { 'Motorcycle single track': 'm', 'ATV trail': 'ma', 'UTV trail': 'mau', 'All vehicles': 'cmau' }[p.use] || '' : '')
+      : (p.jeep || p.car ? 'c' : '') + (p.motorcycle ? 'm' : '') + (p.atv ? 'a' + (WIDTH50.indexOf(String(p.symbol)) < 0 ? 'u' : '') : '');
     return lets.split('').filter(function (k) { return b.indexOf(k) >= 0; }).join('');
   }
 

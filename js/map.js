@@ -1672,7 +1672,7 @@
     p.dataset.icon = icon;
   }
   function doubtWords(s, p) {
-    var d = VEHICLES.doubted(s, p), names = { c: 'jeeps, cars and trucks', m: 'motorcycles', a: 'ATVs', u: 'UTVs' };
+    var d = VEHICLES.doubted(s, p), names = { c: s.indexOf('mvum') === 0 && !p.jeep ? 'passenger cars' : 'jeeps, cars and trucks', m: 'motorcycles', a: 'ATVs', u: 'UTVs' };
     return d ? 'Not certain for ' + d.split('').map(function (k) { return names[k]; }).join(', ') + ': ' + (s.indexOf('mvum') === 0 ? 'the Forest Service' : 'BLM') + ' lists it, but by Idaho Parks’ record it may be closed to them, or closed part of the year. Ask the land manager before you go.' : '';
   }
   // What Idaho Parks and Recreation has on a road or trail (tools/idaho_parks.py). MVUM and BLM records come first; the stricter of two is shown.

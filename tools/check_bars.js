@@ -29,6 +29,7 @@ areas.forEach(a => {
     Object.keys(kinds).forEach(k => [115, 520, 715, 1110].forEach(d => ['track', 'path', 'primary'].forEach(cls => {
       const j = W.judge([cls, {}], r, 1, k, d);
       if (bars.includes(kinds[k]) && j && j.say & F.listed) say('listed though Idaho Parks shuts it', a.id, k, d, cls, JSON.stringify(r));
+      if (bars.includes(kinds[k]) && j && j.say & F.clear) say('called listed for high clearance', a.id, k, d, JSON.stringify(r));
       const free = r.slice(0, r[0] === 'B' ? 4 : 10), was = W.judge([cls, {}], free, 1, k, d);
       if (cls === 'track' && bars.includes(kinds[k]) && was && was.say & F.listed && !(j && j.say & F.doubt && !(j.say & F.wide) && j.cost > 3 * was.cost)) say('no doubt said', a.id, k, d, JSON.stringify(r));
       if (!bars.includes(kinds[k]) && JSON.stringify(j) !== JSON.stringify(was)) say('another vehicle touched', a.id, k, d, JSON.stringify(r));
@@ -42,3 +43,12 @@ const bits = Object.entries(F).filter(([n]) => n !== 'limit' && n !== 'ends').ma
 if (new Set(bits).size !== bits.length) say('two flags share a bit');
 console.log(lines.length + ' lines with words of Idaho Parks, ' + seen + ' shut a vehicle out; ' + carried + ' planner records carry it: ' + (bad ? bad + ' BAD' : 'OK'));
 process.exitCode = bad ? 1 : 0;
+// Kept because a review found them: a note with a season on a line Idaho Parks shuts, dates for high clearance only, passenger cars only
+{
+  const t = (n, ok) => { if (!ok) { console.log('BAD', n); process.exitCode = 1; } };
+  let j = W.judge(['track', { motorcycle: 'yes' }], ['B', '', 'All vehicles', 'State record: Closed January 1 - July 31', 'cmau'], 1, 'motorcycle', 815);
+  t('a season in the note hides the doubt', j && j.say & F.doubt && !(j.say & F.listed));
+  j = W.judge(['track', {}], ['R', 'A', '1', '', '', '', '', '01/01-12/31', '', '', 'c'], 1, 'car', 715);
+  t('high clearance called listed', j && j.say & F.doubt && !(j.say & F.clear));
+  t('passenger cars without the warning', V.doubted('mvum_roads', V.settle(V.barred({ symbol: '1', car: '01/01-12/31', undated: 'high', state: 'Wide trail: UTVs, ATVs and motorcycles' }))) === 'c');
+}
