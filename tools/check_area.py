@@ -37,14 +37,14 @@ KEYS = {
     "mvum_trails": "atv car id motorcycle name rule season seasonal symbol",
     "plss": "label town",
     "plss_towns": "label",
-    "roads_added": "about also differs id kind name nameby note off open part url",
+    "roads_added": "about also by differs id kind name nameby note off open part src url",
     "sites": "boat fee icon motor name note on reserve season status toilets url water",
     "ski_lifts": "name resort type",
     "ski_runs": "color drop_ft length_ft name resort",
     "snow_trails": "id name",
     "springs": "name",
     "tax_lots": "private",
-    "trails": "about also level motor name nameby note part rating url use wilderness",
+    "trails": "about also by level motor name nameby note part rating src status url use vehicle wilderness",
     "wilderness": "name",
 }
 
@@ -276,7 +276,11 @@ def properties(r, p, point):
     elif layer == "trails":
         if any(k in p and type(p[k]) is not bool for k in ("motor", "wilderness")):
             r.fail("motor/wilderness must be boolean")
-        if p.get("motor") and "use" not in p:
+        if "vehicle" in p and (p.get("by") != "Oregon Department of Forestry" or
+                               p["vehicle"] not in ("Motorcycle", "Quad", "4-Wheel Drive", "Trials Bike", "Side By Side") or
+                               p.get("status") not in ("Open", "Closed", "Undesignated") or p.get("motor") is not True):
+            r.fail("invalid Oregon trail class or status")
+        if p.get("motor") and "use" not in p and "vehicle" not in p and not p.get("by"):
             r.look("motor trail with no vehicle class")
         if "use" in p and p["use"] is None:
             r.fail("null vehicle use")
@@ -768,6 +772,7 @@ def check_index(area, r, rows, definition, box):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--serial", action="store_true", help="scan one area at a time in this process")
     parser.add_argument("ids", nargs="*")
     args = parser.parse_args()
     layers = args.root / "layers"
@@ -821,8 +826,11 @@ def main():
             needed[b] = None
             pairs.append((a, b))
     jobs = [(layers / a, a, boxes.get(a)) for a in needed]
-    with ProcessPoolExecutor(max_workers=min(len(jobs), os.cpu_count() or 2, 8)) as pool:
-        reports = dict(zip(needed, pool.map(scan, jobs)))
+    if args.serial:
+        reports = dict(zip(needed, map(scan, jobs)))
+    else:
+        with ProcessPoolExecutor(max_workers=min(len(jobs), os.cpu_count() or 2, 8)) as pool:
+            reports = dict(zip(needed, pool.map(scan, jobs)))
     neighbours = defaultdict(list)
     for a, b in pairs:
         seam(a, b, boxes, reports)

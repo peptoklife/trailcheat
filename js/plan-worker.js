@@ -62,6 +62,9 @@ function closedNote(note, d, kind) {       // BLM's words, the same reading as i
   }).replace(/motorcycles only/gi, function () {
     if (kind !== 'motorcycle') shut = true;
     return '';
+  }).replace(/\bATVs only/gi, function () {
+    if (kind !== 'atv') shut = true;
+    return '';
   }).replace(/motor vehicles allowed, kinds not listed|\d+(:\d+)? ?[ap]\.?m\b\.?/gi, '');
   return shut || /[a-z0-9]/i.test(rest) ? 'shut' : tight ? 'width' : '';
 }
@@ -126,7 +129,9 @@ function judge(row, rec, flag, kind, d) {          // null: leave it out. Else w
       listed = !says && (rec[2] === 'open' || uses.indexOf(rec[2]) >= 0);      // open: BLM lists the road as open to every motor vehicle
       if (says === 'width' && sure) say |= F.width;
     } else {
-      listed = kind === 'utv' ? WIDTH50.indexOf(rec[2]) < 0 && openOn(rec[5], d) : openOn(rec[{ car: 3, motorcycle: 4, atv: 5 }[kind]], d);
+      var s = String(rec[2]);          // a record that contradicts itself: the stricter half, as stricter() in js/map.js
+      var never = s === '9' || s === '10' ? kind !== 'motorcycle' : s === '3' || s === '4' ? kind !== 'car' : WIDTH50.indexOf(s) >= 0 && kind === 'car';
+      listed = !never && (kind === 'utv' ? WIDTH50.indexOf(rec[2]) < 0 && openOn(rec[5], d) : openOn(rec[{ car: 3, motorcycle: 4, atv: 5 }[kind]], d));
       shut = !listed;
     }
     if (shut && sure) return null;

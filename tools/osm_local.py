@@ -4,6 +4,7 @@ public Overpass servers (often full). fetch_roads.overpass() and fetch_osm_extra
 region file holds every state of the area; without it they ask Overpass as before.
 
     python3 tools/osm_local.py --make      join ~/.cache/trailcheat/pbf/<state>/<state>-latest.osm.pbf into the region file
+    python3 tools/osm_local.py --make southwest arizona new-mexico      only these states, into a file of their own (southwest.osm.pbf)
     AREA=<id> python3 tools/osm_local.py   how many of each kind the area holds
 
 The state files are Geofabrik's daily copies of OpenStreetMap (https://download.geofabrik.de/north-america/us.html,
@@ -24,8 +25,9 @@ import tempfile
 import areas
 
 HOME = os.path.expanduser("~/.cache/trailcheat")
-REGION, ABOUT = os.path.join(HOME, "region.osm.pbf"), os.path.join(HOME, "region.json")
-CODE = {"idaho": "ID", "montana": "MT", "oregon": "OR", "nevada": "NV", "washington": "WA", "utah": "UT", "wyoming": "WY", "california": "CA", "colorado": "CO"}
+FILES = ("region", "southwest")          # <name>.osm.pbf, and <name>.json that says which states it holds: the first that holds them all is read
+CODE = {"idaho": "ID", "montana": "MT", "oregon": "OR", "nevada": "NV", "washington": "WA", "utah": "UT", "wyoming": "WY", "california": "CA", "colorado": "CO",
+        "arizona": "AZ", "new-mexico": "NM"}
 # every tag a question may start from; the points and lines these are made of come along
 KEEP = ["w/highway", "w/waterway=river,stream", "nwr/leisure=slipway,marina", "nwr/man_made=pier,tower",
         "nwr/tourism=camp_site,caravan_site", "nwr/amenity=fuel,hospital,clinic,ranger_station,parking",
@@ -33,18 +35,28 @@ KEEP = ["w/highway", "w/waterway=river,stream", "nwr/leisure=slipway,marina", "n
 MARGIN = 0.05            # degrees around the area: a road with no point inside it can still cross a corner
 
 
+def region():
+    """The file that holds every state of this area, or None."""
+    for name in FILES:
+        path, about = os.path.join(HOME, name + ".osm.pbf"), os.path.join(HOME, name + ".json")
+        if os.path.exists(path) and os.path.exists(about):
+            with open(about) as f:
+                if set(areas.STATES) <= set(json.load(f)["states"]):
+                    return path
+
+
 def ready():
-    """Does the region file hold every state of this area?"""
-    if os.environ.get("OSM") == "overpass" or not (os.path.exists(REGION) and os.path.exists(ABOUT)):
-        return False
-    with open(ABOUT) as f:
-        return set(areas.STATES) <= set(json.load(f)["states"])
+    return os.environ.get("OSM") != "overpass" and region() is not None
 
 
-def make():
-    files = {CODE[os.path.basename(p)[:-15]]: p for p in glob.glob(os.path.join(HOME, "pbf", "*", "*-latest.osm.pbf"))}
-    if not files:
-        raise SystemExit("no state files in " + os.path.join(HOME, "pbf"))
+def make(name="region", states=()):
+    if name not in FILES:
+        raise SystemExit(f"{name}: not one of {FILES}")
+    here = {os.path.basename(p)[:-15]: p for p in glob.glob(os.path.join(HOME, "pbf", "*", "*-latest.osm.pbf"))}
+    lost = [s for s in states if s not in here or s not in CODE]
+    if lost or not here:
+        raise SystemExit(f"no state files for {lost or 'any state'} in " + os.path.join(HOME, "pbf"))
+    files = {CODE[s]: p for s, p in here.items() if (s in states if states else s in CODE)}
     dates = {s: subprocess.run(["osmium", "fileinfo", "-g", "header.option.osmosis_replication_timestamp", p], check=True,
                                capture_output=True, text=True).stdout.strip() for s, p in files.items()}
     if len(set(dates.values())) > 1:          # one road in two versions would come out twice
@@ -54,12 +66,12 @@ def make():
         for s, p in files.items():
             small.append(os.path.join(tmp, s + ".osm.pbf"))
             subprocess.run(["osmium", "tags-filter", "--no-progress", "-o", small[-1], p, *KEEP], check=True)
-        out = os.path.join(tmp, "region.osm.pbf")
+        out, path = os.path.join(tmp, "out.osm.pbf"), os.path.join(HOME, name + ".osm.pbf")
         subprocess.run(["osmium", "merge", "--no-progress", "-o", out, *small], check=True)
-        os.replace(out, REGION)
-    with open(ABOUT, "w") as f:
+        os.replace(out, path)
+    with open(os.path.join(HOME, name + ".json"), "w") as f:
         json.dump({"states": sorted(files), "date": next(iter(dates.values())), "made": datetime.date.today().isoformat()}, f)
-    print("region file:", sorted(files), next(iter(dates.values())), f"{os.path.getsize(REGION) / 1e6:.0f} MB")
+    print(name, "file:", sorted(files), next(iter(dates.values())), f"{os.path.getsize(path) / 1e6:.0f} MB")
 
 
 ESC = re.compile(r"%([0-9a-f]+)%")
@@ -102,7 +114,7 @@ def read(box, source=None):
     with tempfile.TemporaryDirectory(dir=HOME) as tmp:
         cut = os.path.join(tmp, "cut.opl")
         subprocess.run(["osmium", "extract", "--no-progress", "-s", "smart", "-b", f"{w - MARGIN},{s - MARGIN},{e + MARGIN},{n + MARGIN}",
-                        "-o", cut, "-f", "opl,add_metadata=false", source or REGION], check=True)
+                        "-o", cut, "-f", "opl,add_metadata=false", source or region()], check=True)
         with open(cut, encoding="utf-8") as f:
             for line in f:
                 kind = {"n": "node", "w": "way", "r": "relation"}.get(line[0])
@@ -244,8 +256,8 @@ def answer(query):
 
 
 if __name__ == "__main__":
-    if "--make" in sys.argv:
-        make()
+    if sys.argv[1:2] == ["--make"]:
+        make(*sys.argv[2:3], states=sys.argv[3:])
     else:
         w, s, e, n = areas.BOX
         found = data((w, s, e, n))

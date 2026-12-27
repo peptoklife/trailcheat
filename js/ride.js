@@ -42,7 +42,7 @@
       var a = (MONTHS.indexOf(m1.toLowerCase()) + 1) * 100 + +d1, b = (MONTHS.indexOf(m2.toLowerCase()) + 1) * 100 + +d2;
       if (a < 100 || b < 100 || (a <= b ? d >= a && d <= b : d >= a || d <= b)) shut = true;
       return '';
-    }).replace(/motorcycles only|motor vehicles allowed, kinds not listed|\d+(:\d+)? ?[ap]\.?m\b\.?/gi, '');
+    }).replace(/(motorcycles|atvs) only|motor vehicles allowed, kinds not listed|\d+(:\d+)? ?[ap]\.?m\b\.?/gi, '');
     return shut ? 'closed' : /[a-z0-9]/i.test(rest) ? 'unclear' : tight ? 'width' : '';
   }
   B.closedNote = closedNote;
@@ -56,7 +56,7 @@
     var d = dayNumber(), seen = limitsSeen(), shut = [], tight = [];
     Object.keys(seen).forEach(function (n) {
       var says = closedNote(n, d, kind);
-      if (says === 'closed' || says === 'unclear' || (kind !== 'motorcycle' && /motorcycles only/i.test(n))) shut.push(n); else if (says) tight.push(n);
+      if (says === 'closed' || says === 'unclear' || (kind !== 'motorcycle' && /motorcycles only/i.test(n)) || (kind !== 'atv' && /\bATVs only/i.test(n))) shut.push(n); else if (says) tight.push(n);
     });
     notes = Object.keys(seen).sort().join('|');
     var agency = kind === 'utv' ? ['all', ['!', ['in', ['get', 'symbol'], ['literal', B.width50]]], open('atv', d)] : open(kind, d);
@@ -65,12 +65,14 @@
     var note = ['coalesce', ['get', 'note'], ''];
     // Dashed: no machine named, or only a state's list has it (by: for information, never "listed open"). Never compare two plain
     // words in a filter (['==', 'atv', 'utv']): the map library then reads the whole filter the old way and hiking trails come through.
-    var maybe = ['any', ['!', ['has', 'use']], ['all', ['has', 'by'], ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]];
+    var classes = { motorcycle: ['Motorcycle', 'Trials Bike'], atv: ['Quad'], utv: ['Side By Side'], car: ['4-Wheel Drive'] };
+    var state = ['all', ['==', ['get', 'status'], 'Open'], ['in', ['coalesce', ['get', 'vehicle'], ''], ['literal', classes[kind]]]];
+    var maybe = ['any', state, ['all', ['!', ['has', 'use']], ['!', ['has', 'vehicle']]], ['all', ['has', 'by'], ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]];
     var fits = ['!', ['in', note, ['literal', tight]]];
     if (kind === 'utv') maybe.push(['==', ['get', 'use'], 'ATV trail'], ['in', note, ['literal', tight]]);
     // open: BLM's plan lists the road as open to every motor vehicle. Those are drawn green, so they leave the plain roads.
     return { roads: ['all', ['!=', ['get', 'kind'], 'closed'], ['!=', ['get', 'open'], true], ['!', ['in', note, ['literal', shut]]]], open: ['all', ['==', ['get', 'open'], true], ['==', ['get', 'kind'], 'open'], ['==', note, '']], agency: agency, blm: motor.concat([fits, ['!', ['has', 'by']], ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]),
-      unsure: kind === 'car' ? ['literal', false] : ['any', motor.concat([maybe]), ['all', ['!=', ['get', 'wilderness'], true], ['==', note, ASK]]] };
+      unsure: kind === 'car' ? motor.concat([state]) : ['any', motor.concat([maybe]), ['all', ['!=', ['get', 'wilderness'], true], ['==', note, ASK]]] };
   }
   var W = ['interpolate', ['linear'], ['zoom'], 9, 2, 12, 3.4, 15, 5, 18, 8], CASE = ['interpolate', ['linear'], ['zoom'], 9, 3.6, 12, 6, 15, 8, 18, 12];
   function layers() {
@@ -109,11 +111,11 @@
     out.textContent = WORDS[kind] + (bike ? '' : ', ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
     out.dataset.icon = { car: 'jeep', utv: 'utv', atv: 'atv', motorcycle: 'moto', bicycle: 'bike' }[kind];
     $('ride-short').textContent = bike ? 'Wilderness trails are hidden: no bicycles there. Check local rules for the rest.' :
-      'Routes listed as closed to you are hidden, and so are hiking trails. Other colors: no record, check signs.';
+      'Routes listed as closed to you are hidden, and so are hiking trails. Dashed trails need confirmation. Check signs.';
     Array.prototype.forEach.call(pick.querySelectorAll('[data-ride]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-ride') === kind)); });
     $('ride-legend').hidden = false;
     $('ride-key').hidden = bike;
-    $('ride-unsure-key').hidden = kind === 'car';
+    $('ride-unsure-key').hidden = bike;
     B.layers.changed();
   }
   function folded(yes) {                     small = yes;   // once chosen, a small card at the top leaves the map and its buttons free

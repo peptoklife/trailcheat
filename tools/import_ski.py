@@ -33,7 +33,7 @@ import areas
 import storage
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PRIVATE = re.compile(r"/Users/|awesome|vercel\.app|\b" + re.escape(getpass.getuser()) + r"\b", re.I)
+PRIVATE = re.compile(r"/Users/|awesome[ -]?ski|vercel\.app|\b" + re.escape(getpass.getuser()) + r"\b", re.I)
 
 # Arrows that can be read through goggles on bright snow (the owner's ask, 25 Dec 2026): large, turned to face the reader in 3D
 # instead of lying flat on the slope, in the rating's color inside a thick white rim and a black one (yellow: black only), so they stand out by
@@ -93,7 +93,10 @@ SNOTEL = {"bogus-basin": ("978:ID:SNTL", -8, ""), "brundage": ("370:ID:SNTL", -8
           "schweitzer": ("738:ID:SNTL", -8, "Schweitzer Basin, 6,090 ft"),
           "vail": ("842:CO:SNTL", -8, "Vail Mountain, 10,290 ft"), "steamboat": ("457:CO:SNTL", -8, "Dry Lake, 8,240 ft, 4 miles north"),
           "winter-park": ("335:CO:SNTL", -8, "Berthoud Summit, 11,300 ft, 3 miles south"),
-          "breckenridge": ("415:CO:SNTL", -8, "Copper Mountain, 10,500 ft, 3 miles west")}     # station, its clock, where if not at the resort
+          "breckenridge": ("415:CO:SNTL", -8, "Copper Mountain, 10,500 ft, 3 miles west"),
+          "copper-mountain": ("415:CO:SNTL", -8, "Copper Mountain, 10,500 ft"), "beaver-creek": ("1040:CO:SNTL", -8, "McCoy Park, 9,500 ft"),
+          "telluride": ("1344:CO:SNTL", -8, "Alta Lakes, 11,290 ft"), "loveland": ("602:CO:SNTL", -8, "Loveland Basin, 11,410 ft"),
+          "red-lodge": ("407:MT:SNTL", -8, "Cole Creek, 7,910 ft")}     # station, its clock, where if not at the resort
 LIFTS_KEY = [('<path class="arr lift" d="M36 8 25 3l3 5-3 5z"/></svg>Lift, arrow points up', '</svg>Lift: goes up from B to T', 1),
              ('<script src="/js/explore.js" defer></script>', '<script src="/js/cable.js" defer></script>\n<script src="/js/explore.js" defer></script>', 1)]
 # Along each chairlift, again and again: a chair with as many riders on it as it carries (the owner's ask). js/map.js draws the same one.
@@ -102,6 +105,59 @@ CHAIRS = [("map.addImage(k, canvas(48, 48, function (g) { g.drawImage(icons[k], 
            "        map.addImage(k, canvas(w * z, h * z, function (g) { g.drawImage(icons[k], 0, 0, w * z, h * z); }), { pixelRatio: 2 });", 1),
           ("layout: { 'symbol-placement': 'line-center', 'icon-image': ['step'", "layout: { 'symbol-placement': 'line', 'symbol-spacing': 130, 'icon-padding': 0, 'icon-image': ['step'", 1),
           ("'icon-size': ['interpolate', ['linear'], ['zoom'], 12.5, 0.7, 16, 1.1], 'icon-allow-overlap'", "'icon-size': ['interpolate', ['linear'], ['zoom'], 11.5, 0.36, 12.5, 0.48, 14, 0.7, 16, 0.95], 'icon-allow-overlap'", 1)]
+
+# MapLibre points an arrow on a line away from the line's point before it. In 3D it asks the ground's height for that point, and gets 0 when the
+# point lies on or past the edge of a map tile: far below the hill, so the arrow points straight up the screen (the owner's find at Chipmunk Hill,
+# 26 Dec 2026). So every arrow gets a short line of its own that never touches a tile's edge: the source stops at zoom 14 (EDGE), whose edges are
+# also those of every wider zoom, and an arrow near one moves a little along the run. One in the middle of a run, then more with every zoom.
+ARROW_LINES = [("      map.addLayer({ id: 'run-arrows', type: 'symbol', source: 'runs', minzoom: 13, filter: ['==', ['get', 'arrow'], true],\n", """      map.addSource('arrows', Object.assign(src({ type: 'FeatureCollection', features: arrowLines(data.runs.features) }), { maxzoom: EDGE }));
+      map.addLayer({ id: 'run-arrows', type: 'symbol', source: 'arrows', minzoom: 13, filter: ['>=', ['zoom'], ['get', 'z']],
+""", 1), ("'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.55, 16, 0.95] }, arrows) });",
+          "'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.55, 16, 0.95] }, arrows, { 'symbol-placement': 'line-center' }) });", 1),
+         ("  function arrow(fill, edge) {\n", """  var EDGE = 14;
+  function tileOf(c) {                               // the map tile a spot is in
+    var n = Math.pow(2, EDGE), s = Math.sin(c[1] * Math.PI / 180);
+    return Math.floor((c[0] + 180) / 360 * n) + '/' + Math.floor((0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n);
+  }
+  function arrowLines(runs) {
+    var out = [], M = window.SkiRoute.metres;
+    runs.forEach(function (f) {
+      if (f.properties.arrow !== true) return;
+      var c = f.geometry.coordinates, d = [0], i;
+      for (i = 1; i < c.length; i++) d.push(d[i - 1] + M(c[i - 1], c[i]));
+      var all = d[d.length - 1], px = 78271.5 * Math.cos(c[0][1] * Math.PI / 180), seen = {}, z, k, gap;
+      function at(m) {                               // the spot so many metres down the run
+        m = Math.max(0, Math.min(all, m));
+        for (var j = 1; j < c.length - 1 && d[j] < m; j++);
+        var u = d[j] > d[j - 1] ? (m - d[j - 1]) / (d[j] - d[j - 1]) : 0;
+        return [c[j - 1][0] + (c[j][0] - c[j - 1][0]) * u, c[j - 1][1] + (c[j][1] - c[j - 1][1]) * u];
+      }
+      function put(m) {
+        var key = Math.round(m); if (seen[key]) return; seen[key] = 1;
+        for (var n = 0; n < 17; n++) {               // where it belongs, or up to 40 m along when a tile ends there
+          var q = m + (n % 2 ? 5 : -5) * Math.ceil(n / 2), p = at(q), a = at(q - 6), b = at(q + 6), w = M(a, b), x = (b[0] - a[0]) / w * 10, y = (b[1] - a[1]) / w * 10;
+          if (q < 0 || q > all || w < 1) continue;        // the way the run goes there, drawn 10 m to both sides
+          if (tileOf([p[0] - x * 1.1, p[1] - y * 1.1]) === tileOf([p[0] + x * 1.1, p[1] + y * 1.1])) break;
+        }
+        if (n < 17) out.push({ type: 'Feature', properties: { color: f.properties.color, length_ft: f.properties.length_ft, z: z }, geometry: { type: 'LineString', coordinates: [[p[0] - x, p[1] - y], [p[0] + x, p[1] + y]] } });
+      }
+      for (z = 11; z <= 18; z++) {
+        gap = 250 * px / Math.pow(2, z);             // 250 pixels apart at this zoom; half as far at the next, so none ever moves
+        if (all < gap / 10) continue;                // too short to see an arrow on
+        put(all / 2);
+        for (k = 1; k * gap < all / 2 - gap * 0.15; k++) { put(all / 2 - k * gap); put(all / 2 + k * gap); }
+      }
+    });
+    return out;
+  }
+  function arrow(fill, edge) {
+""", 1)]
+
+
+def arrow_lines(js):
+    """map.js of the ski pages with ARROW_LINES in it; one that has them already stays as it is."""
+    return js if "function arrowLines(" in js else swap(js, *ARROW_LINES)
+
 
 # A tap on a run opens a bubble with how steep it is (the owner's ask, 26 Dec 2026). The run's own page, with sun and the rest, is one button further.
 BUBBLE = [("if (source !== 'areas' && extras.canReach(source, f)) {", "if (source !== 'areas' && !(facts && facts.park) && extras.canReach(source, f)) {", 1),
@@ -255,7 +311,11 @@ BACK_LINK = (".x3d .top h1{display:flex;align-items:center;gap:12px;min-width:0}
 
 
 def way_out(html, slug):
-    """The button that leaves the 3D map, at the top left of every ski page."""
+    """The button that leaves the 3D map, at the top left of every ski page, and the link to every source after its credits."""
+    if "/sources#3d-ski-maps" not in html:
+        html, n = re.subn(r'(Meta and World Resources Institute</a>.*?)</p>', r'\1 <a href="/sources#3d-ski-maps">All sources</a>.</p>', html, count=1, flags=re.S)
+        if not n:
+            print(f"{slug}: no credits found, so no link to /sources was added: look at the page")
     return re.sub(r'<h1><a href="/map#go=%s"[^>]*>.*?</a>' % slug, f'<h1><a href="/map#go={slug}" aria-label="Exit the 3D map, back to the Trailcheat map">'
                   '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>'
                   '<b>Exit<i> 3D map</i></b></a>', html, count=1, flags=re.S)
@@ -311,6 +371,8 @@ def main():
     a = ap.parse_args()
     if a.towers:
         shutil.copy(os.path.join(ROOT, "tools", "ski_cable.js"), os.path.join(ROOT, "ski", "app", "js", "cable.js"))
+        js = os.path.join(ROOT, "ski", "app", "js", "map.js")
+        write(arrow_lines(read(js)), js)
         css = os.path.join(ROOT, "ski", "app", "css", "site.css")
         write(re.sub(r"\n(?:%s|\.x3d \.top h1\{display:flex[^\n]*\n)" % re.escape(OLD_BACK_LINK), lambda m: "\n" + BACK_LINK, read(css), count=1), css)
         for d in published():
@@ -346,7 +408,7 @@ def main():
     write(read(src, "js/words.js"), app, "js/words.js")
     write(swap(read(src, "js/extras.js"), ("'/img/'", "'/ski/app/img/'", 1), *FAR_SAVE), app, "js/extras.js")
     write(swap(read(src, "js/explore.js"), ("'/img/'", "'/ski/app/img/'", 2), *ARROWS_3D, *LIFTS_3D, *FAR_3D, *FACTS), app, "js/explore.js")
-    write(swap(read(src, "js/map.js"), ("'/img/'", "'/ski/app/img/'", 1), ("'/vendor/fonts/", "'/ski/app/fonts/", 1), *ARROWS, *LIFTS, *CHAIRS, *FAR_MAP, *BUBBLE), app, "js/map.js")
+    write(arrow_lines(swap(read(src, "js/map.js"), ("'/img/'", "'/ski/app/img/'", 1), ("'/vendor/fonts/", "'/ski/app/fonts/", 1), *ARROWS, *LIFTS, *CHAIRS, *FAR_MAP, *BUBBLE)), app, "js/map.js")
     write(read(app, "css/site.css") + KEY_ARROWS + BACK_LINK, app, "css/site.css")
     shutil.copy(os.path.join(ROOT, "tools", "ski_cable.js"), os.path.join(app, "js", "cable.js"))
     shutil.copy(os.path.join(ROOT, "js", "snow.js"), os.path.join(app, "js", "snow.js"))

@@ -70,6 +70,42 @@
     var g = c.getContext('2d'); draw(g);
     return g.getImageData(0, 0, w, h);
   }
+  var EDGE = 14;
+  function tileOf(c) {                               // the map tile a spot is in
+    var n = Math.pow(2, EDGE), s = Math.sin(c[1] * Math.PI / 180);
+    return Math.floor((c[0] + 180) / 360 * n) + '/' + Math.floor((0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n);
+  }
+  function arrowLines(runs) {
+    var out = [], M = window.SkiRoute.metres;
+    runs.forEach(function (f) {
+      if (f.properties.arrow !== true) return;
+      var c = f.geometry.coordinates, d = [0], i;
+      for (i = 1; i < c.length; i++) d.push(d[i - 1] + M(c[i - 1], c[i]));
+      var all = d[d.length - 1], px = 78271.5 * Math.cos(c[0][1] * Math.PI / 180), seen = {}, z, k, gap;
+      function at(m) {                               // the spot so many metres down the run
+        m = Math.max(0, Math.min(all, m));
+        for (var j = 1; j < c.length - 1 && d[j] < m; j++);
+        var u = d[j] > d[j - 1] ? (m - d[j - 1]) / (d[j] - d[j - 1]) : 0;
+        return [c[j - 1][0] + (c[j][0] - c[j - 1][0]) * u, c[j - 1][1] + (c[j][1] - c[j - 1][1]) * u];
+      }
+      function put(m) {
+        var key = Math.round(m); if (seen[key]) return; seen[key] = 1;
+        for (var n = 0; n < 17; n++) {               // where it belongs, or up to 40 m along when a tile ends there
+          var q = m + (n % 2 ? 5 : -5) * Math.ceil(n / 2), p = at(q), a = at(q - 6), b = at(q + 6), w = M(a, b), x = (b[0] - a[0]) / w * 10, y = (b[1] - a[1]) / w * 10;
+          if (q < 0 || q > all || w < 1) continue;        // the way the run goes there, drawn 10 m to both sides
+          if (tileOf([p[0] - x * 1.1, p[1] - y * 1.1]) === tileOf([p[0] + x * 1.1, p[1] + y * 1.1])) break;
+        }
+        if (n < 17) out.push({ type: 'Feature', properties: { color: f.properties.color, length_ft: f.properties.length_ft, z: z }, geometry: { type: 'LineString', coordinates: [[p[0] - x, p[1] - y], [p[0] + x, p[1] + y]] } });
+      }
+      for (z = 11; z <= 18; z++) {
+        gap = 250 * px / Math.pow(2, z);             // 250 pixels apart at this zoom; half as far at the next, so none ever moves
+        if (all < gap / 10) continue;                // too short to see an arrow on
+        put(all / 2);
+        for (k = 1; k * gap < all / 2 - gap * 0.15; k++) { put(all / 2 - k * gap); put(all / 2 + k * gap); }
+      }
+    });
+    return out;
+  }
   function arrow(fill, edge) {
     return canvas(88, 88, function (g) {
       g.beginPath(); g.moveTo(76, 44); g.lineTo(16, 15); g.lineTo(30, 44); g.lineTo(16, 73); g.closePath(); g.lineJoin = 'round';
@@ -182,8 +218,9 @@
       map.addLayer({ id: 'hit-lifts', type: 'line', source: 'lifts', paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 26 } });
 
       var arrows = { 'symbol-placement': 'line', 'symbol-spacing': 300, 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'viewport', 'icon-allow-overlap': true, 'icon-ignore-placement': true };
-      map.addLayer({ id: 'run-arrows', type: 'symbol', source: 'runs', minzoom: 13, filter: ['==', ['get', 'arrow'], true],
-        layout: Object.assign({ 'icon-image': ['step', ['zoom'], ['case', ['>=', ['coalesce', ['get', 'length_ft'], 0], 1500], ['concat', 'arrow-', ['get', 'color']], ''], 14, ['concat', 'arrow-', ['get', 'color']]], 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.55, 16, 0.95] }, arrows) });
+      map.addSource('arrows', Object.assign(src({ type: 'FeatureCollection', features: arrowLines(data.runs.features) }), { maxzoom: EDGE }));
+      map.addLayer({ id: 'run-arrows', type: 'symbol', source: 'arrows', minzoom: 13, filter: ['>=', ['zoom'], ['get', 'z']],
+        layout: Object.assign({ 'icon-image': ['step', ['zoom'], ['case', ['>=', ['coalesce', ['get', 'length_ft'], 0], 1500], ['concat', 'arrow-', ['get', 'color']], ''], 14, ['concat', 'arrow-', ['get', 'color']]], 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.55, 16, 0.95] }, arrows, { 'symbol-placement': 'line-center' }) });
       map.addLayer({ id: 'lift-arrows', type: 'symbol', source: 'lifts', minzoom: 12.5,
         layout: Object.assign({ visibility: 'none', 'icon-image': 'arrow-lift', 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.7, 16, 1.2] }, arrows) });
       // Later layers get label room first, so the order below is areas, runs, lifts, places.
