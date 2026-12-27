@@ -96,6 +96,8 @@ def plain(v):
         v = " ".join(re.sub(r"<null>|[<>\x00-\x1f\x7f-\x9f]", " ", v, flags=re.I).split()).translate(PLAIN)
         v = re.sub(r"\bOhv\b", "OHV", re.sub(r"(?<=[a-z])'S\b", "'s", v))         # "King'S Canyon", "Sand Pit Ohv Area": a capital too many or too few
         v = re.sub(r"(Wilderness) \((AZ|NM)\)$", r"\1", v.replace("R\u00eco ", "R\u00edo "))      # "Granite Mountain Wilderness (AZ)"; an accent the wrong way round
+        # "17\u215c Street" (Yuma) -> "17 3/8 Street": the font has no eighths or thirds
+        v = re.sub(r" ?([\u2150-\u215e])", lambda m: " " + unicodedata.normalize("NFKC", m[1]).replace("\u2044", "/"), v).strip()
         # "Gosg\u0105": the font has no such letter, and one letter it lacks can cost a whole piece of map its names. Letter and mark apart: the letter is drawn
         v = "".join(unicodedata.normalize("NFD", c) if "\u0100" <= c <= "\u024f" else c for c in v)
     return v

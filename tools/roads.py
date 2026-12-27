@@ -30,7 +30,8 @@ def shut(name):
 # Where a ranger, a caretaker or the staff live. A home is never labelled (CLAUDE.md), whoever lists it. Not "Gila Cliff Dwellings" or "Conestoga Quarters RV Park".
 HOME = re.compile(r"\bresidences?\b|\bstaff residen|(?<!cliff )\bdwellings?\b|\b(crew|ranger|staff|employee|living|officers?) quarters\b|\bquarters$|\bcaretaker('?s)?( (house|home|cabin|lodge|cottage))?$"
                   r"|\b(staff|employee|crew|seasonal) hous(e|ing)\b|\b(ranger|warden|caretaker|host|manager|superintendent|keeper)('?s)? (house|home|cabin|cottage)$"
-                  r"|\bprivate (home|house|cabin)\b|\bmother.?s house\b|\bgroup home\b|\bshelter for\b|\bhalfway house$|['’]s (house|home|cabin)$", re.I)
+                  r"|\bprivate (home|house|cabin)\b|\bmother.?s house\b|\bgroup home\b|\bshelter for\b|\bhalfway house$|['’]s (house|home|cabin)$"
+                  r"|\bstaff tent|^(?!.*\bRV\b).*\b(mobile|manufactured) home\b", re.I)      # a mobile home park without places for campers is no campground
 
 
 def home(name, icon=None):
