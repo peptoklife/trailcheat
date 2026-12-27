@@ -39,6 +39,32 @@ window.SnowReport = function (id, zone, place) {            // zone: the station
     return out;
   }).catch(function (e) { clearTimeout(timer); throw e; });
 };
+/* Where no such station stands near a ski area: NOAA's daily estimate for the middle of it (NOHRSC, 1 km squares). Natural snow only: resorts make and groom more.
+   Asked for the resort's own middle, nothing about the visitor. No answer is said as nothing, never as "no snow". */
+window.SnowEstimate = function (lng, lat) {
+  'use strict';
+  var d = 0.05, stop = window.AbortController ? new AbortController() : null;
+  var url = 'https://mapservices.weather.noaa.gov/raster/rest/services/snow/NOHRSC_Snow_Analysis/MapServer/identify?f=json&geometryType=esriGeometryPoint&sr=4326&layers=all:3&tolerance=1' +
+    '&returnGeometry=false&imageDisplay=400,400,96&geometry=' + lng.toFixed(4) + ',' + lat.toFixed(4) + '&mapExtent=' + [lng - d, lat - d, lng + d, lat + d].map(function (v) { return v.toFixed(3); }).join(',');
+  function ask(tries) {                               // their server often fails once and then answers
+    return fetch(url, { credentials: 'omit', signal: stop ? stop.signal : undefined }).then(function (r) { if (!r.ok) throw new Error('snow estimate ' + r.status); return r.json(); })
+      .catch(function (e) { if (tries < 2 || stop && stop.signal.aborted) throw e; return new Promise(function (ok) { setTimeout(ok, 900); }).then(function () { return ask(tries - 1); }); });
+  }
+  var timer = setTimeout(function () { if (stop) stop.abort(); }, 20000);
+  return ask(3).then(function (r) {
+    clearTimeout(timer);
+    var a = r.results && r.results[0] && r.results[0].attributes, m = a ? parseFloat(a['Service Pixel Value']) : NaN;
+    if (!isFinite(m) || m < 0 || m > 25) throw new Error('no snow estimate');
+    var out = {};
+    out.format = function () {
+      var metric = window.BCM && window.BCM.units && window.BCM.units.metric, n = Math.round(m * 39.37);
+      out.main = n < 1 ? 'Little or no natural snow' : 'About ' + (metric ? Math.round(m * 100) + ' cm' : n + ' in') + ' of natural snow';
+      out.more = 'NOAA’s estimate for the middle of the ski area. Runs with man-made snow can have more';
+    };
+    out.format();
+    return out;
+  }).catch(function (e) { clearTimeout(timer); throw e; });
+};
 // On a ski page: a line that fills itself in, <p data-snotel="978:ID:SNTL" data-zone="-8" hidden>.
 document.addEventListener('DOMContentLoaded', function () {
   'use strict';
