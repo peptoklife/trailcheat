@@ -46,18 +46,18 @@ function openOn(dates, d) {
     return s.length === 11 && within(+s.slice(0, 2) * 100 + +s.slice(3, 5), +s.slice(6, 8) * 100 + +s.slice(9, 11), d);
   });
 }
-function closedNote(note, d, kind) {       // BLM's words, as in js/ride.js: a limit that cannot be read counts as closed
-  var wide = /only vehicles (\d+) inches wide or less/i.exec(note);
-  if (wide && +wide[1] < ({ motorcycle: 0, atv: 50 }[kind] === undefined ? 999 : { motorcycle: 0, atv: 50 }[kind])) return true;      // as in js/ride.js
-  if (kind && kind !== 'car' && /street-legal vehicles only/i.test(note)) return true;
-  if (kind === 'car' && /street-legal vehicles only/i.test(note)) {      // for a car that is no limit: the rest of the note counts
-    note = note.replace(/street-legal vehicles only/i, '');
-    if (!/[a-z0-9]/i.test(note.replace(/^(BLM|State record): /, ''))) return false;
-  }
-  var m = /Closed (\w+) (\d+) - (\w+) (\d+)/i.exec(note);
-  if (!m) return !/(motorcycles|atvs) only/i.test(note);
-  var a = (MONTHS.indexOf(m[1].slice(0, 3).toLowerCase()) + 1) * 100 + +m[2], b = (MONTHS.indexOf(m[3].slice(0, 3).toLowerCase()) + 1) * 100 + +m[4];
-  return a < 100 || b < 100 || within(a, b, d);
+function closedNote(note, d, kind) {       // the same words as in js/ride.js: change both. A limit that cannot be read counts as closed
+  var shut = false, width = { motorcycle: 0, atv: 50 };
+  if (/street-legal vehicles only/i.test(note) && kind !== 'car') shut = true;
+  var rest = note.replace(/\b(BLM|State record): /g, '').replace(/street-legal vehicles only/gi, '').replace(/only vehicles (\d+) inches wide or less/gi, function (all, inches) {
+    if (+inches < (kind in width ? width[kind] : 999)) shut = true;        // a car or a UTV over 50 in: its width is not known here
+    return '';
+  }).replace(/closed (\w+) (\d+) - (\w+) (\d+)/gi, function (all, m1, d1, m2, d2) {
+    var a = (MONTHS.indexOf(m1.slice(0, 3).toLowerCase()) + 1) * 100 + +d1, b = (MONTHS.indexOf(m2.slice(0, 3).toLowerCase()) + 1) * 100 + +d2;
+    if (a < 100 || b < 100 || (a <= b ? d >= a && d <= b : d >= a || d <= b)) shut = true;
+    return '';
+  }).replace(/(motorcycles|atvs) only|\d+(:\d+)? ?[ap]\.?m\b\.?/gi, '');
+  return shut || /[a-z0-9]/i.test(rest);
 }
 var KEYS = { car: ['motorcar', 'motor_vehicle', 'vehicle', 'access'], utv: ['ohv', 'motor_vehicle', 'vehicle', 'access'], atv: ['atv', 'ohv', 'motor_vehicle', 'vehicle', 'access'],
   motorcycle: ['motorcycle', 'ohv', 'motor_vehicle', 'vehicle', 'access'], bicycle: ['bicycle', 'vehicle', 'access'], foot: ['foot', 'access'] };

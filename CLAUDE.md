@@ -345,6 +345,12 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - "Check before you go" on the state and place pages (`tools/check_first.py`, 26 Dec 2026): permits, roads, fire rules and closures, with the agencies' own pages. A closure goes in only when the agency's own page said it on the
   day in `READ`, with its dates; words must stay true when they are old. Pages that refuse scripts (all of `www.fs.usda.gov`) are not used, and the page says whose orders were not read. Run the tool now and then: it names the lines
   whose day has come, `--links` opens every link. Then `build_state_pages.py`.
+- Idaho Parks and Recreation's trail list (`tools/idaho_parks.py`, 26 Dec 2026): `--fetch` takes the whole list (counts checked, terms compared with the ones read: it stops when they change), writes `js/idaho-closures.json` and
+  the date of the copy on the pages. Then, for each Idaho area: `AREA=<id> tools/idaho_parks.py` (writes `data/<id>/idaho_parks.geojson` and `sites_idaho.geojson`), `build_layers.py`, `check_area.py`, `build_routes.py` last.
+  - `idaho_parks.Join` matches by position, heading and (for MVUM) number, never by name alone. MVUM and BLM stay first: the list can only add a limit, or a class where we had none, and then `by` keeps it dashed, never green.
+    Two sources disagree: the stricter is shown and `differ` says so in the popup. A trail BLM has not decided on stays undecided. New lines are drawn only where nothing of ours lies beside them.
+  - The words in `note` ("State record: ...") are read by `closedNote()` in `js/ride.js` AND `js/plan-worker.js`: change both, and `readable()` in `tools/check_area.py`.
+  - Closures (`js/closures.js`, layer `closures`, on by default): drawn from the dated copy; a tap in Idaho or a planned trip there reads today's whole list (never the place), at most every 30 minutes. A list that could not be read says "not known", never "none".
 - Live data (the owner asked for snow and weather on 25 Dec 2026 and for active fires on 26 Dec 2026; still no live road or closure feeds). It loads only when used, shows its source and time, and a failure never looks like "no snow" or "no warning".
   - `js/weather.js`: "Weather and snow" in every popup and under Tools. National Weather Service forecast and active warnings (`api.weather.gov`), snow depth at the spot (NOAA NOHRSC `identify`, metres). The spot goes out rounded to 3 decimals.
   - Layer `snowdepth` ("Snow depth today", off; on in the Snow set): NOAA's daily analysis, 1 km squares, colors as in its own legend (inches).
@@ -457,10 +463,12 @@ from town (property lines less).
     mailing lists (Idaho Code 74-120). The layer has owner fields: never ask for them.
   - Left out: Gem, Elmore, Owyhee, Payette and Adams county parcels (their services are locked, "for reference only"); Canyon County
     (no public service found); Malheur County, Oregon (not checked); an Idaho Transportation Department copy of several counties'
-    parcels (no terms, not the counties' own). Idaho Parks and Recreation's "Idaho Trails" app and its Idaho_Recreation_Trails
-    service (the owner's pointer): its terms allow reuse only for permit holders' personal use, "no third-party use without prior
-    approval": ask maps@idpr.idaho.gov before using it. It is the only source found with Idaho trail difficulty and vehicle-width
-    classes, so Idaho trails carry no difficulty rating. BLM Idaho recreation areas (management-area outlines) are not drawn.
+    parcels (no terms, not the counties' own). 
+  - Idaho Parks and Recreation, "Idaho Recreation Trails" (item 5a08280a853b41b69115a3fc0abbd2bc, https://services1.arcgis.com/CNPdEkvnGl65jCX8/arcgis/rest/services/Idaho_Recreation_Trails/FeatureServer):
+    used since 26 Dec 2026, the owner's decision (`tools/idaho_parks.py`). Terms as read that day: public geodata, "available for public uses"; not for commercial use; never behind a paywall; credit and a link back to
+    trails.idaho.gov in the product and on its pages; no liability; they may change or withdraw it without notice, so the date of our copy is kept and shown. The item also asks organizations that build it into
+    their own maps to inquire first: the owner decided to use it without that. Read the terms again before each new copy.
+    The Forest Service's MVUM and BLM's own record stay the first authority: this list never loosens them. BLM Idaho recreation areas (management-area outlines) are not drawn.
 - Colorado sources (checked 26 Dec 2026, addresses and terms in `tools/colorado.py`): BLM Colorado (land), Colorado Parks and Wildlife (big game units, access areas, state park trails, boat ramps; new units every February,
   new properties every August), State of Colorado Public Parcels (shape only; the layer has owner fields: never ask for them; keep the credit sentence with its date and address).
 - Montana sources (checked 25 Dec 2026, addresses in `tools/montana.py`): State Library cadastral (parcels of 10 acres or more, shape only, never ask for the owner fields; land managers;
@@ -490,3 +498,5 @@ from town (property lines less).
 - Log each work session. On the owner's own computers follow the global work-log rule. In a
   cloud session, append one entry to `AI-WORKLOG.md` in this repo, using the format at the top
   of that file. Remember that file is public.
+- Idaho Parks and Recreation trail data (the owner's decision, 26 Dec 2026): free for everybody, always. Never behind a payment, a paid plan or a login; credit and a link to trails.idaho.gov stay on the map and on the pages that use it.
+  PDFs of Idaho that hold this data are offered free too, always, with the credit, trails.idaho.gov and the date of the data printed on the sheet. (No new PDFs until the online maps are done.)
