@@ -185,6 +185,7 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
   var cls = row[0], t = row[1], path = PATH.test(cls), motor = MOTOR[kind], ohv = motor && kind !== 'car', a = access(t, kind, d), say = 0, sure = !(flag & 16), listed = false, doubt = false, land = flag & 3, big = /^(motorway|trunk|primary|secondary)/.test(cls), beside = false;
   if (a.say < 0) return null;
   if (/^motorway/.test(cls) && kind !== 'car' && !a.own) return null;
+  if (rec && rec[0] === 'X' && rec[2] === 'all' && sure && path && same !== false) return null;       // a trail that is closed or abandoned by its own name
   // On a highway a record of a trail that runs along it says nothing about the highway.
   if (motor && rec && !(big && (rec[0] === 'T' || rec[0] === 'O' || rec[0] === 'B' && !/^(road|open)$/.test(rec[2])))) {
     var shut = false;

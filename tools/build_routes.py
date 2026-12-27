@@ -17,6 +17,7 @@ What is in it: js/plan-worker.js reads it, see unpack() there.
   recs    agency records: ["R" or "T", name, symbol, car, motorcycle, atv]  Forest Service MVUM (dates, "" = not listed; symbol "12/62": 62 inches wide or less),
                           then, as far as there is something to say: park (which permit), jeep, wide, undated (fetch_mvum.classes(); judge() in js/plan-worker.js)
                           ["B", name, use, note]  BLM motor trail; use "road": a road with a limit, "open": a road BLM lists as open to all    ["X", name]  listed closed (Forest Service level 1, or BLM)
+                          ["X", name, "all"]  a trail whose own name says closed or abandoned: on no route, for walkers neither
                           ["S", class, shut]  Switzerland (swisstopo): 1 hiking, 2 mountain, 3 alpine trail, 4 via ferrata, 0 none; shut: 1 = closed to vehicles, 2 = traffic limited in some way, 3 = closed
   land    "CH" for a Swiss square: js/plan-worker.js then goes by the rules there (judgeSwiss)
   nodes   ends and junctions; edges run between them. Numbers are packed (variable length, base64).
@@ -279,6 +280,9 @@ def blm_record(name, p):
 PARK_CLOSED = re.compile(r"Park list, [^:]+: closed\b")          # tennessee.py: trails the Smokies had closed on the day of the copy
 
 
+CLOSED_ROAD = re.compile(r"\b(road|rd|NF|FS|FR|FSR|NFD|camp)\b", re.I)      # "Forest Road 206 (Closed)": closed to motors, people may still walk there
+
+
 class Records:
     def __init__(self, park_closed=False):
         self.table, self.grid, self.number = [], {}, []
@@ -327,7 +331,10 @@ class Records:
                     add(mvum_record(kind, p), f["geometry"], p.get("id") if kind == "R" else "")
             for f in layer("trails", area):
                 p = f["properties"]
-                if p.get("status") == "Closed":
+                if p.get("shut"):                          # closed or abandoned by its own name (roads.closed_name), and drawn so
+                    name = p.get("name") or ""
+                    add(["X", name] if CLOSED_ROAD.search(name) else ["X", name, "all"], f["geometry"])
+                elif p.get("status") == "Closed":
                     add(["X", p.get("name") or ""], f["geometry"])
                 elif blm_record("trails", p):
                     add(blm_record("trails", p), f["geometry"])
