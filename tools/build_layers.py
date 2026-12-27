@@ -306,7 +306,9 @@ def not_motor(trails):
 
     The trail data lists some motor trails too. Drawn in green over the MVUM line they hid its color.
     """
-    number = lambda v: re.sub(r"^TR(BL)?", "", (re.search(r"\bTR[A-Z]*\d+[A-Z]?$", v or "") or [""])[0])      # "Dickey Bell OHV TRBL91" is the MVUM's TR91
+    def number(v):          # a forest's trail numbers are its own: the same number is the same trail. "Dickey Bell OHV TRBL91" is the MVUM's TR91
+        n = (re.search(r"\bTR[A-Z]*\d+[A-Z]?$", v or "") or [""])[0]
+        return n.replace("TRBL", "TR") if re.search(r"\bOHV\b", v or "", re.I) else n
     same, wide = {}, 250.0
     for f in roads.on_photo(roads.load("mvum_trails")):
         if number(f["properties"].get("id")):
@@ -746,6 +748,13 @@ def places():
             b = parks.setdefault(name, [min(xs), min(ys), max(xs), max(ys)])
             parks[name] = [min(b[0], *xs), min(b[1], *ys), max(b[2], *xs), max(b[3], *ys)]
     rows += [[n, "Park"] + [round(v, 5) for v in b] for n, b in parks.items()]
+    systems = {}                    # Hatfield-McCoy: one row for each trail system besides its numbered trails, so that "Rockhouse" finds it
+    for n, kind, *b in rows:
+        m = re.match(r"Hatfield-McCoy (.+?) [\w-]*\d[\w-]*$", n) if kind == "Motor trail" else None
+        if m:
+            c = systems.setdefault(m[1] + ", Hatfield-McCoy trails", [b[0], b[1], b[-2], b[-1]])
+            systems[m[1] + ", Hatfield-McCoy trails"] = [min(c[0], b[0]), min(c[1], b[1]), max(c[2], b[-2]), max(c[3], b[-1])]
+    rows += [[n, "Route of several trails", *b] for n, b in systems.items()]
     extra = trail_names.rows(rows)
     best = {trail_names.plain(n) for r in extra for n in (r[0], r[0].split(" (")[0])}           # a well-known trail once, not again as "Road or street"
     rows = [r for r in rows if r[1] not in ("Road or street", "Hiking trail", "Motor trail") or trail_names.plain(r[0]) not in best]

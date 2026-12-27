@@ -20,7 +20,7 @@ for name in ("Assured Home Health", "Comfort Keepers Home Care", "A Compassionat
              "Missile Drive Manufactured Home Community", "W.O.W. cottage 3Bed 2Bath", "6th street house"):
     assert roads.lived_in(name), name
 for name in ("Hines RV & Mobile Home Park", "Burton's Mobile Home & R.V. Park", "Alburgh Travel Trailer Park", "Mountain Home Health Clinic", "Mountain Home", "Homestead #2", "Halfway House", "Diamond Lake Trailer Court",
-             "Clackamas Lake Ranger House", "Tamarisk Mobile Home Park & Campground (Cyclists Welcome)", "Ogden Rehabilitation Hospital", None):
+             "Clackamas Lake Ranger House", "Tamarisk Mobile Home Park & Campground (Cyclists Welcome)", "Ogden Rehabilitation Hospital", "Hospice of the Valley Inpatient Unit", "Home Health Clinic", "Apartments Trailhead", None):
     assert not roads.lived_in(name), name
 for name, want in PLACES:
     assert roads.home(name) == want, name

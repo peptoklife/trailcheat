@@ -329,7 +329,7 @@ PLACES = [
      "towns": ["Oliver Springs", "Caryville", "LaFollette", "Oak Ridge"]},
     {"state": "WV", "slug": "hatfield-mccoy", "name": "Hatfield-McCoy country", "areas": ["loganwv", "cabwaylingo", "welchwv", "bramwell", "kanawha"],
      "intro": "The riding country of southern West Virginia: Bearwallow, Rockhouse, Buffalo Mountain, Devil Anse, Cabwaylingo, Pinnacle Creek, Warrior, Indian Ridge and Pocahontas, with the towns that let riders in.",
-     "know": "Ride by the trail authority’s own map, not by this one: the lines here are the state’s from 2015 to 2020, and trails have been moved, closed and added since. Every rider needs a permit, good until December 31.",
+     "know": "Ride by the trail authority’s own map, not by this one: most lines here are the state’s from 2015 to 2020, others are OpenStreetMap volunteers’, and trails have been moved, closed and added since. Every rider needs a permit, good until December 31.",
      "official": [("Hatfield-McCoy Trails: maps", "https://trailsheaven.com/trail-maps/"), ("Hatfield-McCoy Trails: permits", "https://trailsheaven.com/how-to-get-a-permit/")],
      "towns": ["Logan", "Gilbert", "Matewan", "Welch", "Bramwell"]},
     {"state": "VA", "slug": "shenandoah", "name": "Shenandoah National Park", "areas": ["massanutten", "strasburg", "frontroyal", "wintergreen"],

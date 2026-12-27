@@ -1598,7 +1598,7 @@
       row(el, 'Rule', p.rule);
       machine(el, 'jeep', 'Jeeps, cars and trucks', when(p, 'car'));
       // The records have no word for UTVs. The owner's rule: a 50 inch limit holds for them too; with no width given they go where ATVs go.
-      machine(el, 'utv', 'UTVs', !p.atv && !/a/.test(p.ask || '') ? when(p, 'atv') : WIDTH50.indexOf(p.symbol) >= 0 ? (p.atv === '01/01-12/31' && !p.ask ? '' : when(p, 'atv') + ', ') + 'only 50 inches wide or less' : when(p, 'atv') + (/62 inches/.test(p.rule || '') ? ', only 62 inches wide or less' : ''));
+      machine(el, 'utv', 'UTVs', !p.atv && !/a/.test(p.ask || '') ? when(p, 'atv') : WIDTH50.indexOf(p.symbol) >= 0 ? (p.atv === '01/01-12/31' && !p.ask ? '' : when(p, 'atv') + ', ') + 'only 50 inches wide or less' : when(p, 'atv') + (/62 inches/.test(p.rule || '') ? ', only 62 inches wide or less' : '') + (/^TRBM\d/.test(p.id || '') ? ', the ATV dates: width limit not confirmed' : ''));
       machine(el, 'atv', 'ATVs', when(p, 'atv'));
       machine(el, 'moto', 'Motorcycles', when(p, 'motorcycle'));
       parkSays(el, p.park); if (p.unsure) row(el, 'Warning', 'This record contradicts itself: its dates name more vehicles than its rule allows. The stricter rule is shown. Check the printed map.');
