@@ -74,6 +74,71 @@ FAR_MAP = [("base = box.dataset.base;", "base = box.dataset.base, files = box.da
            ("data: data, base: base,", "data: data, base: base, files: files,", 2)]
 FAR_3D = [("return heights(o.base, have);", "return heights(o.files, have);", 1), ("trees(o.base, get('trees'), TALL)", "trees(o.files, get('trees'), TALL)", 1),
           ("data: o.base + 'data/buildings.geojson'", "data: o.files + 'data/buildings.geojson'", 1)]
+# The first view (and the home button): from below the mountain, but a ridge on the near side of the valley must not stand in front of the lifts (Snowbird, 27 Dec 2026).
+# If a lift's end is hidden by ground or off the picture, less tilt and other directions are tried. tools/check_ski_view.js tests every map.
+HOME_3D = [("      fly({ center: c.center, zoom: is3d ? fit - 0.08 : c.zoom, pitch: is3d ? 58 : 0, bearing: turn, duration: calm ? 0 : ms }, (is3d ? 45 : 0) + (innerWidth > 900 ? 35 : 0));",
+            "      if (is3d) { var v = clearView({ center: c.center, zoom: fit - 0.08, pitch: 58, bearing: turn }, 45 + (innerWidth > 900 ? 35 : 0)); fly({ center: v.center, zoom: v.zoom, pitch: v.pitch, bearing: v.bearing, duration: calm ? 0 : ms }, 0); }\n"
+            "      else fly({ center: c.center, zoom: c.zoom, pitch: 0, bearing: 0, duration: calm ? 0 : ms }, innerWidth > 900 ? 35 : 0);", 1),
+           ("    function home(ms) {", """    // How bad is a view: 8 for each lift end that ground hides or that is off the picture, 4 for one under a button. Worked out with the camera's own numbers, before the map moves.
+    var ends = [], all = [], known = {};
+    // The buttons that lie over the map, as boxes in the picture
+    function buttons() {
+      var m = $('map').getBoundingClientRect();
+      return [$('over'), $('bar'), document.querySelector('.maplibregl-ctrl-top-right')].filter(Boolean).map(function (e) { var b = e.getBoundingClientRect(); return [b.left - m.left - 6, b.top - m.top - 6, b.right - m.left + 6, b.bottom - m.top + 6]; });
+    }
+    function sight(v, only, most) {
+      var t = map.transform, D = t.cameraToCenterDistance, size = 512 * Math.pow(2, v.zoom), m = maplibregl.MercatorCoordinate.fromLngLat(v.center), up = size * m.meterInMercatorCoordinateUnits(), h0 = ground(v.center);
+      var a = v.bearing * Math.PI / 180, s = Math.sin(a), c = Math.cos(a), p = v.pitch * Math.PI / 180, sp = Math.sin(p), cp = Math.cos(p);
+      var over = only ? buttons() : [], r = { bad: 0, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 }, eye = [m.x - s * D * sp / size, m.y + c * D * sp / size, h0 + D * cp / up];
+      (only || all).forEach(function (q) {
+        if (r.bad >= most) return;                                             // already worse than the best one
+        var dx = (q.x - m.x) * size, dy = (q.y - m.y) * size, z = (q.h - h0) * up, f = dx * s - dy * c, far = D + f * sp - z * cp;
+        var x = t.width / 2 + (dx * c + dy * s) * D / far, y = t.height / 2 - (f * cp + z * sp) * D / far;
+        if (far <= 0) { r.bad += 8; return; }
+        r.x0 = Math.min(r.x0, x); r.x1 = Math.max(r.x1, x); r.y0 = Math.min(r.y0, y); r.y1 = Math.max(r.y1, y);
+        if (!only) return;
+        var gone = x < 8 || y < 8 || x > t.width - 8 || y > t.height - 8, h = q.h + 6;
+        for (var i = 1; i < 160 && !gone; i++) { var u = i * i / 25600; gone = ground(new maplibregl.MercatorCoordinate(q.x + (eye[0] - q.x) * u, q.y + (eye[1] - q.y) * u, 0).toLngLat()) > h + (eye[2] - h) * u; }
+        if (gone) r.bad += 8; else if (over.some(function (b) { return x > b[0] && x < b[2] && y > b[1] && y < b[3]; })) r.bad += 4;
+      });
+      return r;
+    }
+    // Move and zoom until the whole ski area is in the picture, clear of the buttons.
+    function framed(v) {
+      var t = map.transform, bar = $('bar').getBoundingClientRect(), map0 = $('map').getBoundingClientRect(), top = 74, side = 26, low = Math.max(44, map0.bottom - bar.top + 18);
+      // The library keeps the picture inside the map's limits: no wider, and no nearer to the edge, than it allows
+      var B = map.getMaxBounds(), sw = maplibregl.MercatorCoordinate.fromLngLat(B.getSouthWest()), ne = maplibregl.MercatorCoordinate.fromLngLat(B.getNorthEast());
+      var least = Math.max(map.getMinZoom(), Math.log2(t.width / 512 / (ne.x - sw.x)), Math.log2(t.height / 512 / (sw.y - ne.y)));
+      function kept(n, a, b, half) { return Math.max(a + half, Math.min(b - half, n)); }
+      for (var i = 0; i < 8; i++) {
+        var r = sight(v), fit = Math.log2(Math.min((t.width - 2 * side) / Math.max(1, r.x1 - r.x0), Math.max(60, t.height - top - low) / Math.max(1, r.y1 - r.y0)));
+        v.zoom = Math.max(least, Math.min(16, v.zoom + Math.max(-0.5, Math.min(0.5, fit))));
+        var size = 512 * Math.pow(2, v.zoom), a = v.bearing * Math.PI / 180, x = ((r.x0 + r.x1) / 2 - t.width / 2) / size, y = ((r.y0 + r.y1) / 2 - (top + t.height - low) / 2) / size / Math.cos(v.pitch * Math.PI / 180), m = maplibregl.MercatorCoordinate.fromLngLat(v.center);
+        v.center = new maplibregl.MercatorCoordinate(kept(m.x + x * Math.cos(a) - y * Math.sin(a), sw.x, ne.x, t.width / 2 / size), kept(m.y + x * Math.sin(a) + y * Math.cos(a), ne.y, sw.y, t.height / 2 / size), 0).toLngLat();
+      }
+      return v;
+    }
+    function clearView(v, up) {
+      var key = map.transform.width + 'x' + map.transform.height;
+      if (known[key]) return known[key];
+      if (!all.length) {
+        var spot = function (c) { var m = maplibregl.MercatorCoordinate.fromLngLat([c[0], c[1]]); return { x: m.x, y: m.y, h: ground({ lng: c[0], lat: c[1] }) }; };
+        o.data.lifts.features.forEach(function (f) { var c = f.geometry.coordinates; ends.push(spot(c[0]), spot(c[c.length - 1])); });
+        all = ends.slice();
+        o.data.runs.features.forEach(function (f) { var c = f.geometry.coordinates; if (f.geometry.type === 'LineString') all.push(spot(c[0]), spot(c[c.length >> 1]), spot(c[c.length - 1])); });
+      }
+      var w = maplibregl.MercatorCoordinate.fromLngLat(v.center), a = v.bearing * Math.PI / 180, d = up / (512 * Math.pow(2, v.zoom)) / Math.cos(v.pitch * Math.PI / 180);
+      v.center = new maplibregl.MercatorCoordinate(w.x - Math.sin(a) * d, w.y + Math.cos(a) * d, 0).toLngLat();
+      var best = v, cost = sight(v, ends).bad, tries = [], began = performance.now();
+      [58, 54, 50, 46, 42, 38, 34, 30].forEach(function (p) { [0, 20, -20, 40, -40, 60, -60, 90, -90, 120, -120, 150, -150, 180].forEach(function (b) { tries.push([(58 - p) * 0.4 + Math.abs(b) * 0.12, p, b]); }); });
+      tries.sort(function (x, y) { return x[0] - y[0]; }).some(function (q) {
+        if (q[0] >= cost || performance.now() - began > 500) return true;                 // a slow phone takes the best one found so far
+        var n = framed({ center: v.center, zoom: v.zoom, pitch: q[1], bearing: v.bearing + q[2] }), much = q[0] + sight(n, ends, cost - q[0]).bad;
+        if (much < cost) { cost = much; best = n; }
+      });
+      return (known[key] = best);
+    }
+    function home(ms) {""", 1)]
 # Saved files keep their address on this site as their name, wherever they came from. The version is the one the list of files (pack.json) names:
 # a page the worker kept from an older visit would else save its own old pictures under the new version's mark.
 FAR_SAVE = [("return fetch(u, { cache: 'no-store' })", "return fetch(o.files === o.base ? u : u.replace(o.base, o.files.replace(/[^/]+\\/$/, pack.v + '/')), { cache: 'no-store' })", 1)]
@@ -430,7 +495,7 @@ def main():
     write(swap(read(src, "js/route.js"), *LONGEST), app, "js/route.js")
     write(read(src, "js/words.js"), app, "js/words.js")
     write(swap(read(src, "js/extras.js"), ("'/img/'", "'/ski/app/img/'", 1), *FAR_SAVE), app, "js/extras.js")
-    write(swap(read(src, "js/explore.js"), ("'/img/'", "'/ski/app/img/'", 2), *ARROWS_3D, *LIFTS_3D, *FAR_3D, *FACTS), app, "js/explore.js")
+    write(swap(read(src, "js/explore.js"), ("'/img/'", "'/ski/app/img/'", 2), *ARROWS_3D, *LIFTS_3D, *FAR_3D, *FACTS, *HOME_3D), app, "js/explore.js")
     write(arrow_lines(swap(read(src, "js/map.js"), ("'/img/'", "'/ski/app/img/'", 1), ("'/vendor/fonts/", "'/ski/app/fonts/", 1), *ARROWS, *LIFTS, *CHAIRS, *FAR_MAP, *BUBBLE)), app, "js/map.js")
     write(read(app, "css/site.css") + KEY_ARROWS + BACK_LINK, app, "css/site.css")
     shutil.copy(os.path.join(ROOT, "tools", "ski_cable.js"), os.path.join(app, "js", "cable.js"))
