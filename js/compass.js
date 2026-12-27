@@ -11,13 +11,13 @@
   var NAMES = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
   var on = false, got = false, smooth = null, here = null, frame = 0, timer = null, poor = false, told = false;
 
-  // Magnetic north to true north, degrees east. A curve through NOAA's World Magnetic Model 2025 for 37 to 50 N,
-  // 125 to 104 W, 2025 to 2029: within 0.05 degree of the model there. Work it out again when the 2030 model is out.
+  // Magnetic north to true north, degrees east. A curve through NOAA's World Magnetic Model 2025 for 32 to 50 N,
+  // 125 to 103.5 W, 2025 to 2029: within 0.08 degree of the model there, 0.01 on average. Work it out again when the 2030 model is out.
   function declination(lat, lng) {
-    var a = lat - 44, o = lng + 115, now = new Date(), t = now.getFullYear() + now.getMonth() / 12 - 2027;
-    return 12.292 + 0.18048 * a - 0.32283 * o + 0.00057967 * a * a - 0.0059288 * a * o - 0.01132 * o * o +
-      1.6063e-5 * a * a * a - 3.8988e-5 * a * a * o - 0.00028153 * a * o * o - 5.9126e-5 * o * o * o +
-      t * (-0.098885 - 0.002225 * a + 0.0016872 * o);
+    var a = lat - 41, o = lng + 114.5, now = new Date(), t = now.getFullYear() + now.getMonth() / 12 - 2027.5;
+    return 11.559 + 0.17251 * a - 0.31501 * o + 0.00044286 * a * a - 0.0061012 * a * o - 0.010664 * o * o +
+      1.0625e-05 * a * a * a - 1.9157e-05 * a * a * o - 0.00025467 * a * o * o - 6.0566e-05 * o * o * o +
+      t * (-0.091989 - 0.0020216 * a + 0.0012397 * o);
   }
 
   // ---- The button, the reading beside it, and the arrow on the visitor's dot
