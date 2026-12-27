@@ -20,7 +20,7 @@ import build_sizes
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STEPS = os.path.expanduser("~/.cache/trailcheat/steps")
-AGENCIES = "fetch_land fetch_lakes fetch_sites fetch_places fetch_creeks fetch_mvum fetch_extra fetch_plss fetch_springs fetch_lots".split()
+AGENCIES = "fetch_land fetch_lakes fetch_sites fetch_places fetch_creeks fetch_mvum fetch_extra fetch_plss fetch_springs fetch_lots fetch_cities".split()
 IN_ORDER = "fetch_trails fetch_osm_names fetch_names fetch_osm_extra fetch_access fetch_roads".split()
 ONLY = []
 BUILD = "build_layers build_routes".split()          # these write layers/areas.json: one area at a time

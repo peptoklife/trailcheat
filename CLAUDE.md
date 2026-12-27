@@ -189,6 +189,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - Their corners in Maine, New York and Massachusetts have no state records yet. No property lines in New Hampshire; Vermont's are 10 acres and up.
   - State trail records carry `by`: drawn dashed in "What are you driving?", never "listed open". Vermont's ATV club trails are nearly all missing.
   - The photo there is the `naip4` source (`NEWENGLAND` in `js/map.js`). `sayBare()` tells a visitor who opens the map where there are no layers yet.
+- Tennessee and North Carolina (27 Dec 2026): Great Smoky Mountains, Royal Blue, Pisgah and Brown Mountain. Sources, terms and what was left out: top of `tools/tennessee.py` and `tools/north_carolina.py`.
+  The park's own trail lines (`GRSM_TRAILS`) come before USGS's copies and say what the park has closed: fetch them again now and then; the trip planner leaves the closed ones out (`PARK_CLOSED` in `build_routes.py`).
+  North Cumberland's trails are drawn from the state's published list, with its permit words (`PARKS` in `js/map.js`). Windrock is a private park: a badge and a link, its map is never copied.
 - Maine and New York (27 Dec 2026): five squares only, around Acadia (`acadia`, `isleauhaut`), Baxter State Park (`baxter`) and the Adirondack High Peaks (`highpeaks`, `saranac`). Sources, terms and what was left out:
   top of `tools/maine.py` and `tools/new_york.py`, both called through `areas.east()`.
   - New York's agencies do not let their trail, land and hunting layers be passed on, so its land and its state wilderness come from PAD-US (as of 2021), and there are no hunting units and no parcels. data.ny.gov and State Parks'

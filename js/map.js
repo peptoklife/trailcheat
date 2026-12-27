@@ -39,7 +39,7 @@
   var NEVADA = [-124.6, 32.4, -117.25, 42.0];       // Nevada and California west of that box, south of the Oregon line (2024, 2 ft)
   var WASHINGTON = [-124.9, 45.5, -117.25, 49.01];  // 2023, 2 ft; Oregon's own photo lies over it south of the state line
   var NEWENGLAND = [-75.05, 42.69, -67.75, 46.27];  // New Hampshire and Vermont (2025, 1 to 2 ft), Maine (2023, 1 ft) and the Adirondacks (2024, 2 ft)
-  var EAST = [-83.05, 36.9, -77.35, 40.47];         // West Virginia (2022, 2 ft) and its neighbors beside it (2022 to 2025, 1 to 2 ft)
+  var EAST = [-84.65, 35.15, -77.35, 40.47];        // Tennessee and North Carolina, West Virginia (2022, 2 ft) and its neighbors beside it (2022 to 2025, 1 to 2 ft)
   var OREGON = [-124.8, 41.9, -116.35, 46.35];      // the state's photo stops there: nothing is asked of its server elsewhere
   var naipNumber = '', NAIPS = 'naip://{z}/{x}/{y}/{bbox-epsg-3857}', SHARP = 'https://planetarycomputer.microsoft.com/api/data/v1/mosaic/';
   // Ada County's 2025 photo, 3 inches a pixel, from the Ada County Highway District: only when zoomed far in. See-through outside the county.
@@ -178,14 +178,14 @@
       note: 'Airports with airline service inside this map. Zoom in for the terminal. From OpenStreetMap volunteers, so things are missing or out of date, and all floors are drawn together: tap a place for its level. Gates are shown only where the number mapped comes to at least 8 of 10 of the number the airport gives. Gates change: check your airline or the signs.',
       samples: [S('airport'), S('airTerminal'), S('airGate'), S('airSecurity'), S('airBags'), S('airToilet'), S('airFood'), S('airParking'), S('airRental'), S('airCurb')] },
     { id: 'lots', label: 'Property lines', on: true,
-      note: 'Approximate, not a survey. Shown when zoomed in. In California, Colorado, Idaho, Maine, Montana, Nevada, Utah, Vermont and Washington: only parcels of about 10 acres or more, in California only Mono and Nevada counties, in the state of Nevada only Douglas, Humboldt, Lander (as of 2023) and Pershing counties and not inside towns, in Colorado not inside the larger towns, and in Idaho only Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington counties. None for the rest of California, Idaho and Nevada, for the states of New Hampshire, New Mexico, New York, South Dakota and Wyoming, for Arizona so far, or for these Colorado counties: Alamosa, Chaffee, Conejos, Costilla, Delta, Fremont, Jackson, Las Animas, Mineral and Montrose: there a tap tells who manages the land in general, not where the boundary is.',
+      note: 'Approximate, not a survey. Shown when zoomed in. In California, Colorado, Idaho, Maine, Montana, Nevada, North Carolina, Utah, Vermont and Washington: only parcels of about 10 acres or more, in North Carolina 20 acres or more, there and in Vermont not inside the towns, in California only Mono and Nevada counties, in the state of Nevada only Douglas, Humboldt, Lander (as of 2023) and Pershing counties and not inside towns, in Colorado not inside the larger towns, and in Idaho only Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington counties. None for the rest of California, Idaho and Nevada, for the states of Kentucky, New Hampshire, New Mexico, New York, South Dakota, Tennessee and Wyoming, for Arizona so far, or for these Colorado counties: Alamosa, Chaffee, Conejos, Costilla, Delta, Fremont, Jackson, Las Animas, Mineral and Montrose: there a tap tells who manages the land in general, not where the boundary is.',
       samples: [S('lotPrivate'), S('lotPublic')] },
     { id: 'buildings', label: 'Buildings in 3D', on: true,
       note: 'Granite only so far, and only in the 3D and standing views. Shapes and heights are approximate, measured from the air in 2020. Buildings are private property: do not go in without permission.',
       samples: [S('building')] },
     // Reference layers: off until switched on, so the map stays uncluttered.
     { id: 'hunting', label: 'Hunting units and access areas', on: false,
-      note: 'For reference only: the state regulations decide (California Department of Fish and Wildlife, Colorado Parks and Wildlife, Oregon Department of Fish and Wildlife, Idaho Fish and Game, Maine Department of Inland Fisheries and Wildlife, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, New Mexico Department of Wildlife, New Hampshire Fish and Game Department, South Dakota Game, Fish and Parks, Vermont Fish and Wildlife Department, Utah Division of Wildlife Resources, Washington Department of Fish and Wildlife, Wyoming Game and Fish Department). Arizona and New York have nothing here: they do not allow copies of their hunting maps. In Maine only the wildlife management districts are shown. In New Mexico the access areas are state wildlife lands and Open Gate properties, private land leased for licensed hunters and anglers. In Montana (deer and elk districts) and Nevada only the units are shown. In Colorado the units are the big game units, and the access areas are state wildlife areas and the state trust lands open to hunters part of the year. In California, Utah and Wyoming the units are for deer, and California’s lines are only approximate; Wyoming’s lines and access areas hide when you zoom in, because they are only good for a wide view. In South Dakota only the state’s game production areas are shown, no units. Tap inside an area for its name.',
+      note: 'For reference only: the state regulations decide (California Department of Fish and Wildlife, Colorado Parks and Wildlife, Oregon Department of Fish and Wildlife, Idaho Fish and Game, Maine Department of Inland Fisheries and Wildlife, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, New Mexico Department of Wildlife, New Hampshire Fish and Game Department, North Carolina Wildlife Resources Commission, South Dakota Game, Fish and Parks, Vermont Fish and Wildlife Department, Utah Division of Wildlife Resources, Washington Department of Fish and Wildlife, Wyoming Game and Fish Department). Arizona and New York have nothing here: they do not allow copies of their hunting maps. In Maine only the wildlife management districts are shown. In New Mexico the access areas are state wildlife lands and Open Gate properties, private land leased for licensed hunters and anglers. In Montana (deer and elk districts) and Nevada only the units are shown. In Colorado the units are the big game units, and the access areas are state wildlife areas and the state trust lands open to hunters part of the year. In California, Utah and Wyoming the units are for deer, and California’s lines are only approximate; Wyoming’s lines and access areas hide when you zoom in, because they are only good for a wide view. In South Dakota only the state’s game production areas are shown, no units. In North Carolina deer seasons go by county: the counties are drawn, each with its zone. Tennessee has no hunting layers here. Tap inside an area for its name.',
       samples: [S('huntUnit'), S('huntTravel'), S('huntAccess')] },
     { id: 'burns', label: 'Past wildfires', on: false,
       note: 'Tap a burn for its name and year. Burned forest has dead trees that fall: take care in wind.',
@@ -206,7 +206,7 @@
       note: 'Rain and snow falling now, from the National Weather Service; needs signal. Mountains block radar beams, and light snow often does not show: no color does not mean it is dry. The pictures run several minutes late.',
       samples: [S('radar1'), S('radar2'), S('radar3'), S('radar4')] },
     { id: 'cell', label: 'Cell coverage', on: false,
-      note: 'What the carriers report to the FCC for 4G data (June 2026), in blocks of about half a mile that are almost all covered. It is not measured: canyons, trees and your phone can leave you with nothing where the map has color. No data yet for Arizona, California, Colorado, New Mexico, New Hampshire, South Dakota, Utah, Vermont, Washington and Wyoming: no color there means not known. Do not count on it for help.',
+      note: 'What the carriers report to the FCC for 4G data (June 2026), in blocks of about half a mile that are almost all covered. It is not measured: canyons, trees and your phone can leave you with nothing where the map has color. No data yet for Arizona, California, Colorado, New Mexico, New Hampshire, North Carolina, South Dakota, Tennessee, Utah, Vermont, Washington and Wyoming: no color there means not known. Do not count on it for help.',
       pick: { key: 'cell-who', label: 'Carrier', of: [['any', 'Any'], ['v', 'Verizon'], ['a', 'AT&T'], ['t', 'T-Mobile']], run: function () { cellShow(); } },
       samples: [S('cell2'), S('cell1')] },
     { id: 'gates', label: 'Gates and cattle guards', on: false,
@@ -272,7 +272,7 @@
         naip4: { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: NEWENGLAND,
           attribution: 'Maine, New Hampshire, New York and Vermont imagery: USDA NAIP' },
         naip5: { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: EAST,
-          attribution: 'West Virginia, Virginia, Kentucky, Maryland, Ohio and Pennsylvania imagery: USDA NAIP' },
+          attribution: 'West Virginia, Virginia, Kentucky, Maryland, Ohio, Pennsylvania, Tennessee and North Carolina imagery: USDA NAIP' },
         ada: { type: 'raster', tiles: ['again://' + ADA], tileSize: 512, minzoom: 17, maxzoom: 20, bounds: [-116.52, 42.99, -115.97, 43.82],
           attribution: 'Ada County 2025, ACHD, GeoTerra, Inc.' },
         sat: {
@@ -1543,8 +1543,10 @@
   var PARKS = {
     hatfield: { say: 'Hatfield-McCoy trails. This map is partial, and lines may have moved since they were recorded. Every rider needs a permit.',
       links: [['Current Hatfield-McCoy maps', 'https://trailsheaven.com/trail-maps/'], ['How to get a permit', 'https://trailsheaven.com/how-to-get-a-permit/']] },
-    windrock: { say: 'Windrock Park: private land, pay to ride. This map is partial. Every rider needs a permit.',
-      links: [['Windrock Park: current map', 'https://windrockpark.com/'], ['Windrock permits', 'https://windrockpark.com/permits/']] }
+    windrock: { say: 'Windrock Park: private land, pay to ride. Its trails are not on this map. Every rider needs a permit.',
+      links: [['Windrock Park: current map', 'https://windrockpark.com/'], ['Windrock permits', 'https://windrockpark.com/permits/']] },
+    northcumberland: { say: 'Since July 1, 2026 at least one adult in every vehicle needs the state\u2019s North Cumberland riding permit, Jeeps and trucks too. Signs at the trailheads say which vehicles may ride.',
+      links: [['North Cumberland riding area: state page and map', 'https://www.tn.gov/twra/gis-maps/north-cumberland-ohv-riding-area.html'], ['The permit, in the state\u2019s words', 'https://www.tn.gov/twra/news/2026/6/24/new-ohv-permit-requirements-to-take-effect-july-1--2026.html']] }
   };
   // The Black Hills National Forest's own words, read 26 Dec 2026: the permit differs by state, and the trail signs do not show the width.
   var HILLS = [['Black Hills permits and rules', 'https://www.fs.usda.gov/r02/blackhills/recreation/ohv-information'], ['Questions about the route map', 'https://www.fs.usda.gov/r02/blackhills/maps-guides/faqs-mvum']];
@@ -1563,6 +1565,7 @@
   }
   // Who says who manages the land, by state; all others: BLM records. Only the state tapped is named (both, in a square that holds two). The full list: /sources.
   var LAND_FROM = { CA: 'USGS Protected Areas Database', ME: 'the state’s conserved lands list', MT: 'the State Library', NH: 'Fish and Game’s public lands list',
+    KY: 'the USGS Protected Areas Database and the state’s lists', NC: 'the USGS Protected Areas Database and the state’s game lands', TN: 'the USGS Protected Areas Database and the state forests',
     NY: 'USGS Protected Areas Database, as it was in 2021', SD: 'BLM records and Game, Fish and Parks', UT: 'BLM records and the Trust Lands Administration',
     VT: 'the state’s protected lands list', WA: 'the Department of Natural Resources' };
   function landFrom(at) {
@@ -1629,7 +1632,7 @@
   // Who drew a road or trail ("src", from tools/build_layers.py: keep SRC_CODE there in step), and the day it was copied (areas.json).
   var WHO = { F: 'Forest Service', B: 'BLM', U: 'USGS', O: 'OpenStreetMap', H: 'drawn by hand for this map from the photo', T: 'Forest Service topographic map',
     WA: 'Washington State', UT: 'Utah UGRC', CO: 'Colorado Parks and Wildlife', AZ: 'Arizona State Parks', NM: 'New Mexico State Parks',
-    SD: 'South Dakota Game, Fish and Parks', NH: 'New Hampshire', VT: 'Vermont E911', OR: 'Oregon Department of Forestry', CH: 'swisstopo', CHO: 'OpenStreetMap', ED: 'El Dorado County', ID: 'Idaho Parks and Recreation', UB: 'Utah UGRC / BLM' };
+    SD: 'South Dakota Game, Fish and Parks', NH: 'New Hampshire', VT: 'Vermont E911', WV: 'West Virginia Trail Inventory', VA: 'Virginia State Parks', KY: 'State of Kentucky', TN: 'Tennessee Wildlife Resources Agency', PA: 'Pennsylvania Game Commission', NC: 'North Carolina State Parks', NP: 'National Park Service', OR: 'Oregon Department of Forestry', CH: 'swisstopo', CHO: 'OpenStreetMap', ED: 'El Dorado County', ID: 'Idaho Parks and Recreation', UB: 'Utah UGRC / BLM' };
   var KIND = { roads_added: 'roads', trails: 'trails', mvum_roads: 'mvum', mvum_trails: 'mvum', snow_trails: 'snow' };
   function copied(source, src, at) {          // 'Dec 26, 2026', or '' where the area does not say
     var days = (AREAS || []).filter(function (x) { return under(x, at) && x.files.indexOf(source) >= 0; }).map(function (a) {
@@ -1718,7 +1721,7 @@
         row(el, 'Use', 'Mapped track in a BLM OHV area. Vehicle access on this track is unconfirmed.');
       } else if (p.by === 'Utah UGRC / BLM' && p.motor) {
         row(el, 'Use', 'OHV route. Vehicle classes and width limits are unconfirmed.');
-      } else row(el, 'Use', LEGEND[p.wilderness ? 'trailWilderness' : p.motor ? 'trailMotor' : 'trailOther'].label);
+      } else row(el, 'Use', p.src === 'NP' ? 'National park trail: not for motor vehicles' : LEGEND[p.wilderness ? 'trailWilderness' : p.motor ? 'trailMotor' : 'trailOther'].label);
       if (p.rating) row(el, 'BLM rating', p.rating);
       var idaho = /^Idaho Parks/.test(p.by || ''), open = /no decision on record/.test(p.note || '') && !p.motor;
       if (!idaho) row(el, p.by ? 'State lists it as' : /^State record/.test(p.note || '') ? 'Recorded as' : 'BLM lists it as', p.use);
@@ -1803,7 +1806,7 @@
       h.textContent = p.name || 'Hunting area';
       row(el, 'What', /motorized hunting rule/.test(p.name) ? 'In these dates big game hunters may use motor vehicles only on open, established roads fit for full-sized cars. There are exceptions. It is not a road closure.' : LEGEND[p.kind === 'travel' ? 'huntTravel' : 'huntAccess'].label);
       row(el, 'Area number', p.num);
-      row(el, 'Note', 'For reference only. Dates and rules are in the state regulations: California Department of Fish and Wildlife, Colorado Parks and Wildlife, Oregon Department of Fish and Wildlife, Idaho Fish and Game, Maine Department of Inland Fisheries and Wildlife, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, New Mexico Department of Wildlife, New Hampshire Fish and Game Department, South Dakota Game, Fish and Parks, Vermont Fish and Wildlife Department, Utah Division of Wildlife Resources, Washington Department of Fish and Wildlife, or Wyoming Game and Fish Department.');
+      row(el, 'Note', 'For reference only. Dates and rules are in the state regulations: California Department of Fish and Wildlife, Colorado Parks and Wildlife, Oregon Department of Fish and Wildlife, Idaho Fish and Game, Maine Department of Inland Fisheries and Wildlife, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, New Mexico Department of Wildlife, New Hampshire Fish and Game Department, North Carolina Wildlife Resources Commission, South Dakota Game, Fish and Parks, Vermont Fish and Wildlife Department, Utah Division of Wildlife Resources, Washington Department of Fish and Wildlife, or Wyoming Game and Fish Department.');
     } else if (s === 'gates') {
       h.textContent = p.name || p.kind;
       row(el, 'What', p.name ? p.kind : '');

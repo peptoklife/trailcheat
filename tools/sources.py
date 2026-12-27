@@ -23,7 +23,7 @@ import forest_orders
 GROUPS = (("national", "Whole country"), ("imagery", "Photos, topo maps and heights"), ("OR", "Oregon"), ("WA", "Washington"), ("ID", "Idaho"),
           ("MT", "Montana"), ("WY", "Wyoming"), ("NV", "Nevada"), ("UT", "Utah"), ("CO", "Colorado"), ("CA", "California"), ("AZ", "Arizona"),
           ("NM", "New Mexico"), ("SD", "South Dakota"), ("NH", "New Hampshire"), ("VT", "Vermont"), ("ME", "Maine"), ("MA", "Massachusetts"), ("NY", "New York"),
-          ("PA", "Pennsylvania"), ("OH", "Ohio"), ("MD", "Maryland"), ("WV", "West Virginia"), ("VA", "Virginia"), ("KY", "Kentucky"), ("CH", "Switzerland"), ("ski", "3D ski maps"), ("software", "Software, lettering and drawings"))
+          ("PA", "Pennsylvania"), ("OH", "Ohio"), ("MD", "Maryland"), ("WV", "West Virginia"), ("VA", "Virginia"), ("KY", "Kentucky"), ("TN", "Tennessee"), ("NC", "North Carolina"), ("CH", "Switzerland"), ("ski", "3D ski maps"), ("software", "Software, lettering and drawings"))
 STATES = {k for k, _ in GROUPS if len(k) == 2}
 LIVE = "Live: it loads from their server when you look"
 READ = "December 26, 2026"                    # when the terms below were last read
@@ -253,6 +253,21 @@ S("pennsylvania-state", "PA", "Pennsylvania Spatial Data Access (PASDA): WeConse
 S("kentucky-state", "KY", "Kentucky Division of Geographic Information: parks, forests, preserves, hunting areas, trails, boat ramps, parcels", item("92347af3843f4723a58d2326c225643d"), "Public land, hunting areas, trails, boat ramps, and property lines in Webster County, shape only.",
   "Creative Commons CC0 1.0 (public domain) for most of it, no warranty. Fish and Wildlife asks to be named.", item("92347af3843f4723a58d2326c225643d"),
   "Kentucky Department of Fish and Wildlife Resources (KDFWR), Kentucky State Parks, Division of Forestry, Office of Kentucky Nature Preserves, Webster County PVA, Division of Geographic Information", "December 26, 2026", ("services3.arcgis.com/ghsX9CKghMvyYjBU",), THINNED, "conditions", "tools/kentucky.py")
+S("tennessee-state", "TN", "Tennessee Wildlife Resources Agency and Division of Forestry: boat ramps, state forests", item("b3ab0451494c4d2aaea1c656eed8d2a0"), "Boat ramps, paddling access and state forests in Tennessee.",
+  "“A public resource of general information”; the forests are for public information too. No warranty, not a legal survey.", item("cbae4ca785114a1d99d99c46f0f7df91"), "Tennessee Wildlife Resources Agency (TWRA); Tennessee Department of Agriculture, Division of Forestry", "December 27, 2026",
+  ("services3.arcgis.com/PWXNAH2YKmZY7lBq", "services.arcgis.com/lvPBAGXeSupVUvx2"), THINNED, needs="tools/tennessee.py")
+S("smokies-trails", "TN", "National Park Service: Great Smoky Mountains National Park trails", "https://irma.nps.gov/DataStore/Reference/Profile/2202813", "The park's own trail lines, who may use them, and its list of closed trails on the day it was copied.",
+  "Public domain. Not a legal document, no liability.", "https://irma.nps.gov/DataStore/Reference/Profile/2202813", "National Park Service, Great Smoky Mountains National Park", "December 27, 2026",
+  ("services1.arcgis.com/fBc8EJBxQRMcHlei", "www.nps.gov"), THINNED, needs="tools/tennessee.py")
+S("tennessee-trails", "TN", "Tennessee Wildlife Resources Agency: North Cumberland off-highway trails", "https://www.tn.gov/twra/gis-maps/north-cumberland-ohv-riding-area.html", "Riding trails of Royal Blue, Sundquist and New River. A riding permit is needed.",
+  "No terms stated on the data. The state lets what it posts on tn.gov be copied when it is not misleading, suggests no endorsement, and names the agency.", "https://www.tn.gov/web-policies/linking-policy.html", "Tennessee Wildlife Resources Agency, tn.gov/twra", "December 27, 2026 (trails of November 14, 2024)",
+  ("www.tn.gov", "tn.gov"), "Permit and vehicle words added. " + THINNED, "not stated", "tools/tennessee.py")
+S("north-carolina-wildlife", "NC", "North Carolina Wildlife Resources Commission: game lands, boating access, public fishing areas", item("a70ac04c94f248b2beb261fd411019cc"), "Game lands and boat access in North Carolina, and the deer zone of each county. The regulations decide.",
+  "“For free and unrestricted use”, no warranty. The boundaries may be approximate.", item("a70ac04c94f248b2beb261fd411019cc"), "North Carolina Wildlife Resources Commission", "December 27, 2026", ("services1.arcgis.com/YfqBAUM5nWR3yhGP", "www.ncwildlife.gov"), THINNED, needs="tools/north_carolina.py")
+S("north-carolina-trails", "NC", "North Carolina Division of Parks and Recreation: state trails", item("842c50826fae498bbb5c73871cefcf9f"), "Parts of the Mountains-to-Sea Trail and other state trails.",
+  "Whatever is made from it names the source. No liability for mistakes.", item("842c50826fae498bbb5c73871cefcf9f"), "NC Division of Parks and Recreation, DNCR", "December 27, 2026", ("services6.arcgis.com/nRIB86xC7kq6wavB",), THINNED, "conditions", "tools/north_carolina.py")
+S("north-carolina-parcels", "NC", "NC OneMap: parcels", "https://www.nconemap.gov/", "Property lines of about 20 acres or more, shape only, outside the towns. Not a survey.",
+  "Free and unrestricted use, no warranty.", "https://www.nconemap.gov/pages/terms", "NC OneMap, NC Center for Geographic Information and Analysis, and the counties", "December 27, 2026", ("services.nconemap.gov", "www.nconemap.gov"), "Small parcels left out, lines simplified slightly, no owner fields taken.", needs="tools/north_carolina.py")
 
 # ---------- ski maps ----------
 S("ski-openstreetmap", "ski", "OpenStreetMap: runs, lifts and places", "https://www.openstreetmap.org/copyright", "Every run and lift line, most names, lift towers, food, restrooms and patrol spots.",

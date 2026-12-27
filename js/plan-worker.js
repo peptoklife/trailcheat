@@ -211,6 +211,8 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
     if (shut) say |= F.near;
     if (!sure || big) listed = false;                  // a highway keeps its own warning for off-highway vehicles
   }
+  if (t.winter && kind !== 'foot' && !listed && within(1201, 331, d)) return null;      // "(Closed in Winter)" in its name, and no agency record that lists it for the day
+  if (t.noatv && (kind === 'utv' || kind === 'atv' && t.noatv !== 'utv')) return null;
   if (kind === 'car' && path && !(a.say > 0 && a.own)) return null;
   if (ohv && path && !(a.say > 0 && a.own) && !listed && !asked) return null;
   if (kind === 'bicycle' && /^(footway|steps|bridleway)$/.test(cls) && !a.own) return null;
