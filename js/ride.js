@@ -95,7 +95,7 @@
     // open: BLM's plan lists the road as open to every motor vehicle. Those are drawn green, so they leave the plain roads.
     return { roads: ['all', ['!=', ['get', 'kind'], 'closed'], ['!=', ['get', 'open'], true], ['any', ['!', ['in', note, ['literal', shut]]], ['all', ['==', ['get', 'kind'], 'main'], ['!', ['in', note, ['literal', dated]]]]]],
       open: ['all', ['==', ['get', 'open'], true], ['==', ['get', 'kind'], 'open'], ['!', ['in', note, ['literal', shut]]], fits], agency: agency, ask: ask, blm: motor.concat([fits, ['!', ['has', 'by']], ['!', ['has', 'via']], ['!', stateOnly], listed]),
-      unsure: ['any', motor.concat([kind === 'car' ? ['any', state, ['all', ['has', 'by'], listed]] : maybe]), kind === 'car' ? asked.concat([['has', 'use']]) : asked] };
+      unsure: ['any', motor.concat([kind === 'car' ? ['any', state, ['all', ['any', ['has', 'by'], ['has', 'via']], listed]] : maybe]), kind === 'car' ? asked.concat([['has', 'use']]) : asked] };
   }
   // ---- A closure wins over a record. The parts of these lines that lie under a closure on our copies of the lists (js/closures.js, js/forest-orders.js), on the
   // day picked, are covered in red; the closures themselves are drawn above. This works with the closures layer off too. Touching counts.

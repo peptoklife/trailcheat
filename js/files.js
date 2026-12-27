@@ -194,7 +194,7 @@
       if (source === 'roads_added') {
         var label = (LEGEND[{ main: 'roadMain', open: 'roadOpen', unclear: 'roadUnclear' }[p.kind]] || LEGEND.roadOther).label;
         say.push('Status: ' + (p.open ? 'BLM lists it as open to all motor vehicles' : B.VIA[p.via] ? 'Part of a route BLM lists as open' + (p.via === 'B' ? ', but no record for this piece' : ', but not listed open here') : label) + '.');
-        if (B.VIA[p.via]) say.push(B.VIA[p.via]);
+        if (B.VIA[p.via]) { say.push(B.VIA[p.via]); if (p.via !== 'B') flag = 'not on BLM land here, not listed'; }
         if (p.off) { say.push('On this BLM ground motor vehicles may use only the routes on BLM\u2019s list, and this one is not on it. Ask BLM before you drive it.'); flag = 'not on BLM\u2019s list'; }
         if (p.differs) { say.push('Records differ: OpenStreetMap marks it closed or private. Check the signs and ask the land manager.'); flag = flag || 'records differ, may be closed'; }
         if (p.kind !== 'main' && !p.open && !B.VIA[p.via]) say.push('No record here says that the public may use it. It may be private or cross private land: ask first.');

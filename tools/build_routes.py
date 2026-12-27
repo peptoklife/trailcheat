@@ -346,7 +346,12 @@ class Records:
         # BLM's route runs on over state or private land for a part of this road: then the whole piece carries that warning, not "listed"
         land = [r for r in hits if self.table[r][4:] == ["land"]]
         if land and blm / n >= SURE and (best is None or self.table[best[1]][0] == "B"):
-            return max(land, key=lambda r: hits[r][0]), True
+            row = self.table[best[1] if best else max(land, key=lambda r: hits[r][0])]        # the record that fits best says who may use it
+            row = [*row, "land"] if row[4:] != ["land"] else row
+            if row not in self.table:
+                self.table.append(row)
+                self.number.append("")
+            return self.table.index(row), True
         return (best[1], best[2]) if best else (None, False)
 
 
