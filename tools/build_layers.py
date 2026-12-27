@@ -429,6 +429,8 @@ def main():
             src = {"features": roads.on_photo(roads.load(name))}
         if name in ("roads_added", "trails"):
             src["features"] = riding.merge(src["features"], name)
+            if name == "trails":
+                src["features"] = roads.open_trails(src["features"])
         elif name == "mvum_trails":
             src["features"] = riding.named_mvum(src["features"])
         feats = []

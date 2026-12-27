@@ -11,6 +11,26 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STREET = re.compile(r"(Street|Avenue|Lane|Drive|Court|Way|Place|Loop)$")
 
 
+# A trail whose own name says that it is no trail for the public: "(closed)", "Rob Brook Trail (Closed)", "Trail 1 (Proposed 2016)", "private", "Private Way".
+SHUT = re.compile(r"\((closed|abandoned|proposed|private)\b|^(closed|abandoned|proposed|private)\b[\s()\d*.]*$|^abandoned\b|^private (trail|way|path|road|drive)$", re.I)
+NO_NAME = re.compile(r"^(no name|unknown( trail( name)?| section)?|unnamed( trail)?|secondary)$", re.I)      # what a list writes where it has no name
+
+
+def shut(name):
+    return bool(SHUT.search((name or "").strip()))
+
+
+def open_trails(features):
+    """Without the trails their own source calls closed, abandoned, private or only proposed (26 Dec 2026), and without words that only stand in for a name."""
+    out = []
+    for f in features:
+        name = f["properties"].get("name") or ""
+        if shut(name):
+            continue
+        out.append({**f, "properties": {**f["properties"], "name": None}} if NO_NAME.match(name.strip()) else f)
+    return out
+
+
 def load(name):
     path = os.path.join(areas.DATA, name + ".geojson")
     if not os.path.exists(path) and areas.AREA != "granite":

@@ -17,8 +17,10 @@ KINDS = {"Town or place", "Wilderness", "Lake", "Reservoir", "Summit", "Gap", "R
 def main():
     out, towns, seen, old = {}, {}, set(), {}
     with open(os.path.join(areas.ROOT, "layers", "areas.json")) as f:
-        stored = {x["id"]: x["from"].split(".com/", 1)[-1] for x in json.load(f) if x.get("from")}
-    if stored:
+        index = json.load(f)
+    stored = {x["id"]: x["from"].split(".com/", 1)[-1] for x in index if x.get("from")}
+    listed_ids = {x["id"] for x in index}
+    if any(not os.path.exists(os.path.join(areas.ROOT, "layers", a, "places.json")) for a in listed_ids):
         for name in ("names", "towns"):
             with open(os.path.join(areas.ROOT, "layers", name + ".json")) as f:
                 old[name] = json.load(f)
@@ -27,7 +29,7 @@ def main():
         if not os.path.exists(path) and a in stored:    # the copy made for the storage, when it is on this computer
             path = os.path.join(areas.ROOT, "workshop", "storage-files", stored[a], "places.json")
         if not os.path.exists(path):
-            if a in stored:                             # only in the storage, not on this computer: keep what the list had
+            if a in listed_ids:                         # only in the storage, or in git but not in this checkout: keep what the list had
                 out[a] = [r for r in old["names"].get(a) or [] if tuple(r) not in seen]
                 towns[a] = old["towns"].get(a) or []
                 seen.update(map(tuple, out[a]))

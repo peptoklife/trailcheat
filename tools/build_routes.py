@@ -29,6 +29,7 @@ import re
 import sys
 
 import areas
+import roads
 
 CLASSES = ("motorway trunk primary secondary tertiary unclassified residential living_street road service track path footway "
            "bridleway cycleway steps motorway_link trunk_link primary_link secondary_link tertiary_link").split()
@@ -358,6 +359,8 @@ def build():
         snow = t["highway"] == "path" and (t.get("snowmobile") in ("yes", "designated") or t.get("piste:type")) and not any(
             t.get(k) in ("yes", "designated", "permissive") for k in MODES)
         if len(line) < 2 or snow or t.get("motorroad") == "never" or (town and t.get("service") == "driveway"):
+            continue
+        if t["highway"] in ("path", "track", "footway", "bridleway", "cycleway", "steps") and roads.shut(t.get("name")):      # "Rob Brook Trail (Closed)"
             continue
         street, tags = town and t["highway"] in ("residential", "living_street", "service"), tidy(t)
         if street:
