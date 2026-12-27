@@ -13,7 +13,7 @@
   if (!B || !B.map) return;
   var map = B.map, LEGEND = window.LEGEND;
   function $(id) { return document.getElementById(id); }
-  var COPIED = 'December 2026';       // when the records were last fetched from the agencies: change it when the layers are fetched again
+  var COPIED = 'in December 2026';    // for an area whose files do not give the day yet (every area was first fetched in December 2026)
   var LAW = 'This is not the legal authority. Before you go, check the current motor vehicle use map, closure orders and signs. Gates, snow, washouts and new closures are not in this file.';
   var OSM = '© OpenStreetMap contributors, Open Database License (ODbL) 1.0, opendatacommons.org/licenses/odbl/1-0/';
 
@@ -175,8 +175,8 @@
       say.push('Snowmobile trail, over snow only. Grooming, snow depth and closures are not known: ask the ranger district.');
       if (who) flag = 'over snow only';
     } else {
-      osm = !(source === 'roads_added' && (p.kind === 'unclear' || p.kind === 'open'));
-      src = osm ? 'Forest Service, BLM, state, USGS and OpenStreetMap records, put together: this map does not keep which of them drew this line' : 'Forest Service road records';
+      osm = p.src ? p.src === 'O' || p.src === 'T' || p.nameby === 'O' : !(source === 'roads_added' && (p.kind === 'unclear' || p.kind === 'open'));      // T: some names on those lines are OpenStreetMap's
+      src = p.src ? '' : osm ? 'Forest Service, BLM, state, USGS and OpenStreetMap records, put together: this map does not keep which of them drew this line' : 'Forest Service road records';
       if (source === 'roads_added') {
         var label = (LEGEND[{ main: 'roadMain', open: 'roadOpen', unclear: 'roadUnclear' }[p.kind]] || LEGEND.roadOther).label;
         say.push('Status: ' + label + '.');
@@ -202,6 +202,17 @@
       }
     }
     return { say: say.filter(Boolean), flag: flag, src: src, osm: osm };
+  }
+  function from_(source, lines) {     // who drew the pieces of one track, and the day each was copied
+    var said = [];
+    lines.forEach(function (x) {
+      var p = x.props, mid = x.line[x.line.length >> 1], day = B.copied(source, p.src, { lng: mid[0], lat: mid[1] });
+      var s = p.src === 'H' ? 'a short piece ' + B.who.H : (B.who[p.src] || rules(source, p, null, 101, '').src) + ', copied ' + (day ? 'on ' + day : COPIED);
+      if (said.indexOf(s) < 0) said.push(s);
+    });
+    var p = lines[0].props, note = /^(BLM|State record): /.exec(p.note || ''), rule = p.by || (note ? (note[1] === 'BLM' ? 'BLM' : 'the state') : p.motor || p.use || p.rating ? 'BLM' : '');
+    var same = lines.every(function (x) { return x.props.src && (B.who[x.props.src] === rule || (rule === 'the state' && x.props.src.length === 2)); });
+    return 'Source: ' + said.join('; ') + '.' + (rule && !same ? ' Vehicles and limits: ' + rule + (note || p.by ? '' : ' records') + '.' : '');
   }
 
   // ---- The whole road or trail: every piece of that name that belongs to the one tapped
@@ -261,16 +272,16 @@
     open.forEach(function (x) {        // pieces with the same record make one track; another date or limit is another track
       var p = x.props, k = JSON.stringify([p.id, p.symbol, p.rule, p.car, p.atv, p.motorcycle, p.kind, p.note, p.use, p.by, p.motor, p.wilderness, p.rating]);
       if (!groups[k]) { groups[k] = { props: p, lines: [] }; order.push(k); }
-      groups[k].lines.push(x.line);
+      groups[k].lines.push(x);
     });
     var tracks = order.map(function (k) {
-      var g = groups[k], r = rules(source, g.props, ride, dayNumber, dayText), today = rules(source, g.props, null, todayNumber, text(t)), left = once(g.lines), segs = [];
+      var g = groups[k], r = rules(source, g.props, ride, dayNumber, dayText), osmToo = g.lines.some(function (x) { return rules(source, x.props, null, dayNumber, dayText).osm; }), today = rules(source, g.props, null, todayNumber, text(t)), left = once(g.lines.map(function (x) { return x.line; })), segs = [];
       while (left.length) segs.push(B.line.chain(left.shift().slice(), left, 0.01));       // joined only where they share a point, never across a gap
       if (today.flag && today.flag !== r.flag) r.flag = today.flag + (r.flag ? '; ' + r.flag : '');      // another day is picked: today counts too
-      osm = osm || r.osm;
+      osm = osm || osmToo;
       if (r.flag && words.indexOf(r.flag) < 0) words.push(r.flag);
       return { name: called + (g.props.id && called.indexOf(g.props.id) < 0 ? ' ' + g.props.id : '') + (r.flag ? ' (' + r.flag + ')' : ''), segs: segs,
-        desc: r.say.concat(more, ['Source: ' + r.src + ', copied in ' + COPIED + '. Saved ' + text(t) + ' from trailcheat.com.', r.osm ? OSM + '.' : '', LAW]).filter(Boolean).join(' ') };
+        desc: r.say.concat(more, [from_(source, g.lines) + ' Saved ' + text(t) + ' from trailcheat.com.', osmToo ? OSM + '.' : '', LAW]).filter(Boolean).join(' ') };
     });
     if (tracks.length > 1) tracks.forEach(function (k, i) { k.name += ', section ' + (i + 1); });
     var miles = 0, pieces = 0;

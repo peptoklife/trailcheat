@@ -505,3 +505,22 @@ BOX_TEXT = ",".join(str(v) for v in BOX)
 DATA = os.path.join(ROOT, "data") if AREA == "granite" else os.path.join(ROOT, "data", AREA)
 LAYERS = os.path.join(ROOT, "layers", AREA)
 os.makedirs(DATA, exist_ok=True)
+
+
+def fetched(what, osm=""):
+    """A fetch tool calls this when its file is written: the day the agencies were asked, and the day of the OpenStreetMap copy it used.
+    data/<area>/fetched.json; build_layers.py puts the days into layers/areas.json for the popup and the saved files."""
+    import datetime
+    import fcntl
+    import json
+    import tempfile
+    path, days = os.path.join(DATA, "fetched.json"), {}
+    with open(os.path.join(tempfile.gettempdir(), "trailcheat-fetched.lock"), "w") as lock:       # several fetch tools run at once
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if os.path.exists(path):
+            with open(path) as f:
+                days = json.load(f)
+        days[what] = {"day": datetime.date.today().isoformat(), **({"osm": osm} if osm else {})}
+        with open(path + ".new", "w") as f:
+            json.dump(days, f, indent=1, sort_keys=True)
+        os.replace(path + ".new", path)      # swapped in whole: a build may be reading it

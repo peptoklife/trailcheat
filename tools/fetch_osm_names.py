@@ -56,6 +56,7 @@ def main():
     for ft in feats:
         kinds[ft["properties"]["kind"]] = kinds.get(ft["properties"]["kind"], 0) + 1
     print(len(feats), "features", kinds, f"{os.path.getsize(out) / 1e6:.2f} MB")
+    areas.fetched("names", fetch_roads.osm_day())
 
 
 if __name__ == "__main__":

@@ -37,14 +37,14 @@ KEYS = {
     "mvum_trails": "atv car id motorcycle name rule season seasonal symbol",
     "plss": "label town",
     "plss_towns": "label",
-    "roads_added": "id kind name note",
+    "roads_added": "id kind name note src",
     "sites": "boat fee icon motor name note on reserve season status toilets url water",
     "ski_lifts": "name resort type",
     "ski_runs": "color drop_ft length_ft name resort",
     "snow_trails": "id name",
     "springs": "name",
     "tax_lots": "private",
-    "trails": "motor name note rating use wilderness",
+    "trails": "motor name note rating src use wilderness",
     "wilderness": "name",
 }
 
