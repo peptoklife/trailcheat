@@ -26,9 +26,21 @@ HOSTED = re.compile(r"services\d*\.arcgis\.com$")
 esc = html.escape
 
 
-def shown():
-    """The entries whose data is here: one with "needs" waits for its tool."""
+def known():
+    """The entries whose tool is here."""
     return [s for s in SOURCES if not s["needs"] or os.path.exists(os.path.join(ROOT, s["needs"]))]
+
+
+def listed():
+    """The states that layers/areas.json has a square in."""
+    with open(os.path.join(ROOT, "layers", "areas.json")) as f:
+        return {st for a in json.load(f) for st in a["states"]}
+
+
+def shown():
+    """The entries on the page: a state's tool can be here before its first square is, and then nothing on the map comes from it yet."""
+    here = listed()
+    return [s for s in known() if not s["needs"] or s["group"] not in STATES or s["group"] in here]
 
 
 def slug(name):
@@ -107,7 +119,7 @@ def hosts():
 
 def problems():
     bad = []
-    named = [h for s in shown() for h in s["hosts"]]
+    named = [h for s in known() for h in s["hosts"]]
     for host, files in sorted(hosts().items()):
         if host not in NOT_SOURCES and not any(host == n or host.startswith(n + "/") or n.startswith(host + "/") for n in named):      # the last: the code fills the service in later
             bad.append(f"no entry in tools/sources.py names {host} ({', '.join(sorted(files))})")
@@ -116,7 +128,7 @@ def problems():
     if os.path.exists(path):
         with open(path) as f:
             on_map |= {st for a in json.load(f) for st in a["states"]}
-    for st in sorted(on_map - NATIONAL_ONLY - {s["group"] for s in shown()}):
+    for st in sorted(on_map - NATIONAL_ONLY - {s["group"] for s in known()}):
         bad.append(f"the map has an area in {st}, but no source for that state" + ("" if st in STATES else " (add the state to GROUPS too)"))
     ids = [s["id"] for s in shown()] + [slug(n) for _, n in GROUPS]
     bad += [f"two things on the page are called #{i}" for i in sorted({i for i in ids if ids.count(i) > 1})]
