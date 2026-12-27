@@ -245,8 +245,20 @@ def chair_svg(n):
 
 
 KEY_ARROWS = "\n.sw{overflow:visible}.arr{stroke-width:2.6;paint-order:stroke;filter:drop-shadow(0 0 .7px #111) drop-shadow(0 0 .5px #111)}\n"
-# The way back to the main map is small print: a finger gets the title under it too (44 px and more).
-BACK_LINK = ".x3d h1{position:relative}.x3d h1 a::after{content:\"\";position:absolute;inset:-6px -16px -6px -12px}\n"
+# The way out of the 3D map: a real button, not small print (asked for by the owner, 26 Dec 2026)
+OLD_BACK_LINK = '.x3d h1{position:relative}.x3d h1 a::after{content:"";position:absolute;inset:-6px -16px -6px -12px}\n'
+BACK_LINK = (".x3d .top h1{display:flex;align-items:center;gap:12px;min-width:0}"
+             ".x3d .top h1 a{display:inline-flex;align-items:center;gap:8px;flex:none;min-height:46px;padding:0 18px;border-radius:23px;background:#fffcf4;color:#1f3a2b;"
+             "font-size:16px;font-weight:700;line-height:1;white-space:nowrap;opacity:1}.x3d .top h1 a:hover{background:#fff}.x3d .top h1 a svg{flex:none}.x3d .top h1 a i{font-style:normal}"
+             ".x3d .top h1 span{min-width:0;overflow:hidden;text-overflow:ellipsis}"
+             "@media (max-width:560px){.x3d .top h1 a{padding:0 14px}.x3d .top h1 a i{display:none}.x3d .top h1 span{font-size:16px;line-height:1.15;white-space:normal}}\n")
+
+
+def way_out(html, slug):
+    """The button that leaves the 3D map, at the top left of every ski page."""
+    return re.sub(r'<h1><a href="/map#go=%s"[^>]*>.*?</a>' % slug, f'<h1><a href="/map#go={slug}" aria-label="Exit the 3D map, back to the Trailcheat map">'
+                  '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>'
+                  '<b>Exit<i> 3D map</i></b></a>', html, count=1, flags=re.S)
 
 
 def swap(text, *pairs):
@@ -299,7 +311,11 @@ def main():
     a = ap.parse_args()
     if a.towers:
         shutil.copy(os.path.join(ROOT, "tools", "ski_cable.js"), os.path.join(ROOT, "ski", "app", "js", "cable.js"))
+        css = os.path.join(ROOT, "ski", "app", "css", "site.css")
+        write(re.sub(r"\n(?:%s|\.x3d \.top h1\{display:flex[^\n]*\n)" % re.escape(OLD_BACK_LINK), lambda m: "\n" + BACK_LINK, read(css), count=1), css)
         for d in published():
+            page = os.path.join(ROOT, "ski", d, "index.html")
+            write(way_out(read(page), d), page)
             towers(d, None)
             slopes(d)
         for d in published():
@@ -396,7 +412,7 @@ def main():
             shutil.rmtree(os.path.join(out, k))
         html = swap(html, (f'data-base="{at}"', f'data-base="{at}" data-files="{far}"', 1),
                     ('<script src="/ski/app/js/words.js" defer></script>', '<script src="/js/storage.js" defer></script>\n<script src="/ski/app/js/words.js" defer></script>', 1))
-    write(html, out, "index.html")
+    write(way_out(html, slug), out, "index.html")
     write(json.dumps({"name": f"{name} ski map, Trailcheat", "short_name": name, "start_url": at, "scope": f"/ski/{slug}", "display": "standalone",
                       "background_color": "#1f3a2b", "theme_color": "#1f3a2b",
                       "icons": [{"src": f"/icons/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png"} for n in (192, 512)]}, indent=1),
