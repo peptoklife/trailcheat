@@ -4,7 +4,7 @@
    A jeep is not a passenger car: the record has a class of its own for "sport utility vehicles, light trucks", high clearance ("jeep").
    Where only "four wheel drive over 50 inches" is listed ("wide"), the record does not say if a width limit keeps a full-size jeep or a wide
    UTV out. That, and a class the rule allows but the record gives no dates for, is unknown: never "not allowed", never "open". */
-self.VEHICLES = (function () {
+var VEHICLES = (function () {
   'use strict';
   var YEAR = '01/01-12/31', NO = 'not allowed', UNKNOWN = 'unknown, the record gives no dates';
   var WIDTH50 = ['7', '8', '16', '17'];       // the MVUM's route types for vehicles 50 inches wide or less
@@ -57,3 +57,4 @@ self.VEHICLES = (function () {
   }
   return { width50: WIDTH50, dates: dates, settle: settle, words: words };
 })();
+if (typeof module !== 'undefined') module.exports = VEHICLES;        // for tests with node

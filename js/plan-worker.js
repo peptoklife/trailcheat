@@ -6,7 +6,8 @@
 'use strict';
 
 var REACH = 1600;                    // metres: a point farther than this from any road or trail it could use has no route
-importScripts('vehicles.js');           // which vehicles a Forest Service record lists
+if (typeof importScripts === 'function') importScripts('vehicles.js');           // which vehicles a Forest Service record lists
+var LISTS = typeof VEHICLES !== 'undefined' ? VEHICLES : require('./vehicles.js');        // the second: tests with node
 var RAD = Math.PI / 180, MY = 111132, ROUND = 1e5;
 
 // ---- The file: see tools/build_routes.py
@@ -94,7 +95,7 @@ function access(t, kind, d) {
 }
 var PATH = /^(path|footway|bridleway|cycleway|steps)$/, BIG = /^(motorway|trunk|primary|secondary|tertiary)/, MOTOR = { car: 1, utv: 1, atv: 1, motorcycle: 1 };
 // What a stretch is said to be. The words for each are in js/plan.js.
-var F = { norec: 1, highway: 2, ground: 4, near: 8, season: 16, permit: 32, fourwd: 64, rough: 128, width: 256, tribal: 512, military: 1024, listed: 2048, narrow: 4096, wide: 8192, clear: 16384 };
+var F = { norec: 1, highway: 2, ground: 4, near: 8, season: 16, permit: 32, fourwd: 64, rough: 128, width: 256, tribal: 512, military: 1024, listed: 2048, narrow: 4096, wide: 16384, clear: 32768 };
 
 // Speeds in km/h, for a car or truck: the published table of OSRM, a widely used open route finder (profiles/car.lua, read
 // 25 Dec 2026), by road class, surface, track grade and smoothness; the slowest of the four holds. It has no figure for a
@@ -129,8 +130,8 @@ function judge(row, rec, flag, kind, d) {          // null: leave it out. Else w
       listed = !says && (rec[2] === 'open' || uses.indexOf(rec[2]) >= 0);      // open: BLM lists the road as open to every motor vehicle
       if (says === 'width' && sure) say |= F.width;
     } else {
-      var r = rec.r || (rec.r = self.VEHICLES.settle({ symbol: rec[2].split('/')[0], car: rec[3], motorcycle: rec[4], atv: rec[5], jeep: rec[7], wide: rec[8], undated: rec[9] }));
-      var narrow = self.VEHICLES.width50.indexOf(r.symbol) >= 0;
+      var r = rec.r || (rec.r = LISTS.settle({ symbol: rec[2].split('/')[0], car: rec[3], motorcycle: rec[4], atv: rec[5], jeep: rec[7], wide: rec[8], undated: rec[9] }));
+      var narrow = LISTS.width50.indexOf(r.symbol) >= 0;
       listed = kind === 'utv' ? !narrow && openOn(r.atv, d) : openOn(r[kind === 'car' ? 'jeep' : kind], d);
       doubt = !listed && openOn(r['ask_' + kind], d);          // the record does not settle it: used, and said
       shut = !listed && !doubt;
