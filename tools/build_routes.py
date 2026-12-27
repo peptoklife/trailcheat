@@ -15,7 +15,7 @@ What is in it: js/plan-worker.js reads it, see unpack() there.
   tags    each different set of OSM tags once: [class, {tag: value}]
   names   road names and numbers
   recs    agency records: ["R" or "T", name, symbol, car, motorcycle, atv]  Forest Service MVUM (dates, "" = not listed; symbol "12/62": 62 inches wide or less),
-                          and, where a permit is needed, which one: the "park" of the record (judge() in js/plan-worker.js)
+                          then, as far as there is something to say: park (which permit), jeep, wide, undated (fetch_mvum.classes(); judge() in js/plan-worker.js)
                           ["B", name, use, note]  BLM motor trail; use "road": a road with a limit, "open": a road BLM lists as open to all    ["X", name]  listed closed (Forest Service level 1, or BLM)
                           ["S", class, shut]  Switzerland (swisstopo): 1 hiking, 2 mountain, 3 alpine trail, 4 via ferrata, 0 none; shut: 1 = closed to vehicles, 2 = traffic limited in some way, 3 = closed
   land    "CH" for a Swiss square: js/plan-worker.js then goes by the rules there (judgeSwiss)
@@ -236,6 +236,17 @@ def same_road(name, number):
     return any(b.endswith(n) or b.startswith(n) or b.rstrip("0") == n.rstrip("0") for n in a)
 
 
+def mvum_record(kind, p):
+    """One Forest Service route as the planner keeps it. The last four are left off when they are empty."""
+    row = [kind, shown(p.get("name") or "") or p.get("id") or "", p.get("symbol", "") + ("/62" if "62 inches" in (p.get("rule") or "") else "")]
+    row += [p.get(k) or "" for k in ("car", "motorcycle", "atv", "park", "jeep", "wide", "undated")]
+    if p.get("differ"):                     # Idaho Parks lists less: a blank is a "no" there, not a gap (settle() in js/vehicles.js)
+        row[-1] = (row[-1] + " parks").strip()
+    while len(row) > 6 and not row[-1]:
+        row.pop()
+    return row
+
+
 PARK_CLOSED = re.compile(r"Park list, [^:]+: closed\b")          # tennessee.py: trails the Smokies had closed on the day of the copy
 
 
@@ -284,8 +295,7 @@ class Records:
             for kind, name in (("R", "mvum_roads"), ("T", "mvum_trails")):
                 for f in layer(name, area):
                     p = f["properties"]
-                    add([kind, shown(p.get("name") or "") or p.get("id") or "", p.get("symbol", "") + ("/62" if "62 inches" in (p.get("rule") or "") else ""), p.get("car", ""), p.get("motorcycle", ""), p.get("atv", "")]
-                        + ([p["park"]] if p.get("park") else []), f["geometry"], p.get("id") if kind == "R" else "")
+                    add(mvum_record(kind, p), f["geometry"], p.get("id") if kind == "R" else "")
             for f in layer("trails", area):
                 p = f["properties"]
                 if p.get("status") == "Closed":
