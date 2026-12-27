@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Take the names that lead to somebody's door out of squares that are already built, without building them again. Only names change: every line and badge stays.
+"""Take the names that lead to somebody's door out of squares that are already built, without building them again. Only names change: every line and badge stays,
+but for places of care for children or patients in California and Nevada (roads.care), whose badge goes too.
 
   python3 tools/clean_names.py <area> ...          writes layers/<area>/*.json
   python3 tools/clean_names.py --look <area> ...   only says what it would change
 
-The rules are in roads.py (public, hidden, ALLOW), the same ones every build uses. Trails that their own name calls closed or abandoned stay as they are.
+The rules are in roads.py (public, hidden, ALLOW), the same ones every build uses. Trails that their own name calls closed or abandoned
+stay, drawn as closed.
 It can be run twice. Afterwards: tools/storage.py --layers for squares in the storage, build_names.py, build_sizes.py.
 """
 import json
@@ -33,36 +35,54 @@ def in_search(name, kind):
 
 
 def clean(area, look=False):
-    said = {}
-    for name in LINES + ("places", "routes"):
-        path = os.path.join(areas.ROOT, "layers", area, name + ".json")
+    said, cared = {}, set()          # what changes, and the names of the badges that go
+    west = set(areas.AREAS[area].get("states", ("OR",))) & {"CA", "NV"}
+
+    def say(old, now, layer):
+        said.setdefault((old, now), set()).add(layer)
+
+    for layer in LINES + ("places", "routes"):
+        path = os.path.join(areas.ROOT, "layers", area, layer + ".json")
         if not os.path.exists(path):
             continue
         with open(path) as f:
             text = f.read()
         d = json.loads(text)
-        if name == "places":
-            new = [r for r in d if in_search(r[0], r[1])]
+        if layer == "places":
+            new = []
             for r in d:
-                if not in_search(r[0], r[1]):
-                    said.setdefault((r[0], "not in Search"), set()).add(name)
+                if r[1] == "Campground, trailhead or site" and r[0] in cared or not in_search(r[0], r[1]):
+                    say(r[0], "not in Search", layer)
+                else:
+                    new.append(r)
+        elif layer == "routes":
+            new = {**d, "names": [roads.public(n) or "" if n else n for n in d["names"]]}
+            for old, now in zip(d["names"], new["names"]):
+                if old != now:
+                    say(old, now or "no name", layer)
         else:
-            def put(old, icon=None):
-                now = roads.site_name(old, icon) if name == "sites" else roads.public(old, name == "trails") if old else old
-                if now != old:
-                    said.setdefault((old, now or "no name"), set()).add(name)
-                return now
-            if name == "routes":
-                new = {**d, "names": [put(n) or "" for n in d["names"]]}
-            else:
-                new = {**d, "features": []}
-                for ft in d["features"]:
-                    p = {k: put(v, ft["properties"].get("icon")) if k == "name" else v for k, v in ft["properties"].items()}
-                    if "name" in p and not p["name"]:
-                        del p["name"]
-                    new["features"].append({**ft, "properties": p})
+            new = {**d, "features": []}
+            for ft in d["features"]:
+                p = dict(ft["properties"])
+                old = p.get("name")
+                if layer == "sites" and west and roads.care(old, p.get("icon")):
+                    cared.add(old)
+                    say(old, "no badge", layer)
+                    continue
+                if old:
+                    now = roads.site_name(old, p.get("icon")) if layer == "sites" else roads.public(old, layer == "trails")
+                    if now != old:
+                        say(old, now or "no name", layer)
+                        p["name"] = now
+                if "name" in p and not p["name"]:
+                    del p["name"]
+                if layer == "trails" and roads.closed_name(old):
+                    if not p.get("shut"):
+                        say(old, "drawn as closed", layer)
+                    p["shut"] = True
+                new["features"].append({**ft, "properties": p})
         if new != d and not look:
-            pack_layers.invalidate(os.path.dirname(path), name)
+            pack_layers.invalidate(os.path.dirname(path), layer)
             with open(path, "w") as f:
                 json.dump(new, f, separators=(",", ":"), ensure_ascii=text.isascii())
     return said

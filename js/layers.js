@@ -31,16 +31,19 @@
     roads_added: [[['kind', ['main'], 'roadMain'], ['kind', ['open'], 'roadOpen'], ['kind', ['closed'], 'roadClosed'], ['kind', ['unclear'], 'roadUnclear']], 'roadOther'],
     mvum_roads: [[['symbol', ['3', '4'], 'mvumHighway'], ['symbol', ['11', '12'], 'mvumSpecial']], 'mvumAll'],
     mvum_trails: [[['symbol', ['5', '6'], 'mvumAll'], ['symbol', ['7', '8', '16', '17'], 'mvumTrail50'], ['symbol', ['9', '10'], 'mvumMoto']], 'mvumSpecial'],
-    trails: [[['wilderness', [true], 'trailWilderness'], ['motor', [true], 'trailMotor']], 'trailOther'],
+    trails: [[['use', ['Hiking trail'], 'trailHiking'], ['use', ['Mountain hiking trail'], 'trailMountain'], ['use', ['Alpine hiking trail'], 'trailAlpine'], ['use', ['Via ferrata'], 'trailFerrata'], ['use', ['Path'], 'trailUnsigned'],      // Switzerland
+      ['shut', [true], 'trailShut'], ['wilderness', [true], 'trailWilderness'], ['motor', [true], 'trailMotor']], 'trailOther'],
     land: [[['kind', ['National forest'], 'landForest'], ['kind', ['BLM land'], 'landBLM'],
       ['kind', ['State land', 'State park', 'State wildlife area', 'Local government land'], 'landState'],
-      ['kind', ['Tribal land'], 'landTribal'], ['kind', ['Military land'], 'landMilitary'], ['kind', ['Private land'], '']], 'landOther'],
+      ['kind', ['Tribal land'], 'landTribal'], ['kind', ['Military land'], 'landMilitary'], ['kind', ['Private land', 'No data'], '']], 'landOther'],
     creeks: [[], 'creek'], lakes: [[], 'lake'],
     sites: [Object.keys(LEGEND).filter(function (k) { return LEGEND[k].icon && k.indexOf('site') === 0; }).map(function (k) { return ['icon', [k], k]; }), ''],
-    ski_areas: [[], 'skiArea'], backcountry: [[], 'backcountry'], ski_lifts: [[], 'skiLift'],
+    ski_areas: [[], 'skiArea'], backcountry: [[], 'backcountry'], ski_lifts: [[['src', ['CH'], 'lift']], 'skiLift'],
     ski_runs: [[['color', ['green'], 'skiEasy'], ['color', ['blue'], 'skiMore'], ['color', ['expert'], 'skiExpert']], 'skiMost'],
     tax_lots: [[['private', [true], 'lotPrivate']], 'lotPublic'],
     hunt_units: [[], 'huntUnit'], hunt_areas: [[['kind', ['travel'], 'huntTravel']], 'huntAccess'],
+    closures: [[], 'shutLine'], closed_areas: [[], 'shutArea'], county_shut: [[['area', [true], 'shutArea']], 'shutLine'],
+    forest_orders: [[['kind', ['motor'], 'orderMotor'], ['kind', ['snow'], 'orderSnow']], 'orderShut'],
     fires: [[], 'fireEdge'], fire_points: [[], 'fireSpot'],
     airports: [[], 'airport'], airport_shapes: [[], 'airTerminal'],
     airport_spots: [['airGate', 'airSecurity', 'airBags', 'airToilet', 'airFood', 'airParking', 'airRental'].map(function (k) { return ['icon', [k], k]; }), 'airCurb'],
@@ -65,6 +68,11 @@
       if (state[k] !== '0' && !(state[k] === 'only' && k === SEASON)) state[k] = '1';
     });
   });
+  // A part of another country ("only" in js/legend.js), or one that this country has none of (js/abroad.js), is not counted as switched off
+  function here(key) {
+    var r = B.region ? B.region().id : 'US', only = LEGEND[key].only;
+    return only ? only === r : r === 'US' || !B.abroadHas || B.abroadHas(GROUP[key].id, key);
+  }
   function group(id) { return B.groups.filter(function (g) { return g.id === id; })[0]; }
   function put(key, v) {
     state[key] = v;
@@ -100,6 +108,11 @@
     map.getLayersOrder().forEach(function (id) {
       var source = map.getLayer(id).source;
       if (!(source in KINDS) || ANSWERS.indexOf(id) >= 0) return;
+      if (id === 'roads-hike') {                      // the trail class along a road: a part of the trails, drawn from the roads
+        var hidden = KINDS.trails[0].filter(function (t) { return t[0] === 'use' && state[t[2]] === '0'; }).map(function (t) { return t[1][0]; });
+        B.limit('parts', id, !group('trails').on ? ['literal', false] : hidden.length ? ['!', ['in', ['get', 'hike'], ['literal', hidden]]] : null);
+        return;
+      }
       if (!(source in rules)) rules[source] = rule(source);
       B.limit('parts', id, rules[source]);
     });
@@ -179,9 +192,10 @@
     var ride = (g.id === 'mvum' || g.id === 'trails') && B.ride && B.ride();
     return g.on || !!(ride && ride.kind !== 'bicycle');
   }
-  function off(id) { return PARTS[id].filter(function (k) { return state[k] !== '1'; }).length; }
+  function off(id) { return PARTS[id].filter(function (k) { return here(k) && state[k] !== '1'; }).length; }
   function empty(id) {                                // nothing at all of it can show
-    return PARTS[id].length > 0 && PARTS[id].every(function (k) { return k === SEASON || state[k] === '0'; });
+    var mine = PARTS[id].filter(here);
+    return mine.length > 0 && mine.every(function (k) { return k === SEASON || state[k] === '0'; });
   }
   var told = false;
   function changed() {
@@ -205,7 +219,7 @@
     parts: function (id) {
       if (!PARTS[id] || !PARTS[id].length) return [];
       var n = counts(id);
-      return PARTS[id].map(function (k) {
+      return PARTS[id].filter(here).map(function (k) {
         var p = { key: k, label: LEGEND[k].label, on: state[k] !== '0', count: n && k !== 'skiArea' && k !== 'backcountry' ? n[k] || 0 : null };
         if (state[k] === 'only') p.only = true;
         return p;
@@ -220,7 +234,7 @@
     only: function (key) {
       var g = GROUP[key];
       if (!g) return;
-      PARTS[g.id].forEach(function (k) { put(k, key === SEASON ? (k === SEASON ? 'only' : '1') : k === key || k === SEASON ? '1' : '0'); });
+      PARTS[g.id].filter(here).forEach(function (k) { put(k, key === SEASON ? (k === SEASON ? 'only' : '1') : k === key || k === SEASON ? '1' : '0'); });
       if (!g.on) B.setGroup(g.id, true); else done();
     },
     all: function (id) {
@@ -232,6 +246,7 @@
       if (id) return PARTS[id] ? off(id) : 0;
       return B.groups.reduce(function (n, g) { return n + (live(g) ? off(g.id) : 0); }, 0);
     },
+    size: function (id) { return PARTS[id] ? PARTS[id].filter(here).length : 0; },      // how many parts it has here
     // For the other scripts, not for buttons
     apply: apply, changed: changed, shows: shows, hiddenAt: hiddenAt
   };
@@ -245,7 +260,7 @@
     note.className = 'layer-note';
     note.setAttribute('role', 'status');
     sec.insertBefore(note, sec.querySelector('.samples'));
-    Array.prototype.forEach.call(sec.querySelectorAll('.samples li'), function (li) {
+    Array.prototype.forEach.call(sec.querySelectorAll('.samples li[data-key]'), function (li) {
       var key = li.dataset.key, lab = document.createElement('label'), cb = document.createElement('input');
       lab.className = 'switch';
       lab.style.flex = '1';
@@ -268,6 +283,7 @@
     });
   }
   document.addEventListener('bcm:layers', panel);
+  document.addEventListener('bcm:region', changed);
   panel();
   if (map.getLayer('land-fill')) apply();             // the map was ready before this file
 })();

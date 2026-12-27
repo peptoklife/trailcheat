@@ -13,7 +13,7 @@ STREET = re.compile(r"(Street|Avenue|Lane|Drive|Court|Way|Place|Loop)$")
 
 # A trail whose own name says that it is no trail for the public: "(closed)", "Rob Brook Trail (Closed)", "Trail 1 (Proposed 2016)", "private", "Private Way".
 # "Sawmill Road (private)", "Church Pond Loop Trail (Section Closed)", "Private Drive" too. Not "Private Hill Road", and not "(on Private Land)".
-SHUT = re.compile(r"\((closed|abandoned|proposed|private)\b|\([^)]*\b(closed|abandoned|proposed)\b|^(closed|abandoned|proposed|temporarily closed)\b[\s()\d*.]*$|^abandoned\b|^closed *-"
+SHUT = re.compile(r"\((closed|abandoned|proposed|private)\b|\([^)]*\b(closed|abandoned|proposed)\b|^(closed|abandoned|proposed|temporarily closed)\b[\s()\d*.]*$|^abandoned\b(?! (rail\w*|beaver|mines?|mining|logging|tram\w*|town|homestead|quarry|canal)\b)|^closed *-"
                   r"|\bclosed( indefinitely| permanently| \d{4})?$|\b(decommissioned|discontinued|no trespass\w*|do not (use|enter))\b"
                   r"|^\W*private\b(?! (arch|idaho|hills?|lake|pond|reserve|ridges?|rows|stock|treaty|mccarron|fork|view|place|road to)\b)"      # "Private owned", "Private - X", "[private] X"
                   r"|\bprivate( (road|rd|drive|dr|driveway|way|lane|ln|trails?( \d+)?|open space))?$", re.I)
@@ -32,6 +32,19 @@ HOME = re.compile(r"\bresidences?\b|\bstaff residen|(?<!cliff )\bdwellings?\b|\b
                   r"|\b(staff|employee|crew|seasonal) hous(e|ing)\b|\b(ranger|warden|caretaker|host|manager|superintendent|keeper)('?s)? (house|home|cabin|cottage)$"
                   r"|\bprivate (home|house|cabin)\b|\bmother.?s house\b|\bgroup home\b|\bshelter for\b|\bhalfway house$|['’]s (house|home|cabin)$"
                   r"|\bstaff tent|^(?!.*\bRV\b).*\b(mobile|manufactured) home\b", re.I)      # a mobile home park without places for campers is no campground
+
+
+# Places for children, treatment or care, and juvenile facilities: no badge and no row in Search (27 Dec 2026, so far in California and Nevada). Hospitals and ordinary clinics
+# stay, a children's hospital too: people need them in an emergency.
+CARE = re.compile(r"\bbehavioral\b|\bmental health\b|\bpsychiatr(y|ic)\b|\baddiction\b|\bdetox\b|\b(treatment|recovery|crisis) (center|walk-in)|\bcrisis\b|\bjuvenile\b|\bdetention\b|\bjail\b|\bprison\b"
+                  r"|\bchildren['’]?s (assessment )?center\b|\bchildren services\b|\bschool\b(?!house)|\bday ?care\b|\bcollege student health\b|\bconvalescent\b|\bnursing home\b|\bhospice\b|\bmemory care\b|\bassisted living\b"
+                  r"|^totally kids rehabilitation|^los prietos boys camp$", re.I)      # children live in the first; the second was a county's juvenile camp, closed since
+
+
+def care(name, icon):
+    """Is this badge such a place? A campground or trailhead named after an old school is not."""
+    name = (name or "").strip()
+    return bool(CARE.search(name)) and (icon in ("siteMedical", "siteInfo", "siteFuel") and not re.search(r"\bsame.day care\b|\bmedical and behavioral\b", name, re.I) or name.lower() == "los prietos boys camp")
 
 
 PLAIN_SITE = {"sitePicnic": "Picnic site", "siteCamp": "Campground", "siteTrailhead": "Trailhead", "siteRanger": "Ranger station"}
@@ -98,13 +111,24 @@ def hidden(name):
     return n.lower().replace("’", "'") not in ALLOW and (door(n) or shut(n) or public(n, True) in ("Private Road", "Private trail") or bool(NO_NAME.match(n)))
 
 
+def closed_name(name):
+    """A trail whose own name says it is closed or abandoned ("Tin Can (Starker closed)", "Plunger (abandoned?)"). It stays on the map, drawn as closed (27 Dec 2026)."""
+    return shut(name) and not private(name) and not NOT_THERE.search(name)
+
+
+# Only planned, taken out, or only seen on a photo from the air: not drawn by a new build
+NOT_THERE = re.compile(r"\bproposed\b|\bobliterated\b|\bvisible from (the )?air\b", re.I)
+
+
 def open_trails(features):
-    """Without the trails their own source calls closed, abandoned or only proposed (26 Dec 2026), and without words that only stand in for a name."""
+    """The trails without those that are not there (NOT_THERE), with "shut" on those whose own name says closed, and without words that only stand in for a name."""
     out = []
     for f in features:
         name = f["properties"].get("name") or ""
-        if shut(name) and not private(name):          # a private one keeps its line, as "Private trail" (public)
+        if NOT_THERE.search(name):
             continue
+        if closed_name(name):
+            f = {**f, "properties": {**f["properties"], "shut": True}}
         out.append({**f, "properties": {**f["properties"], "name": None}} if NO_NAME.match(name.strip()) else f)
     return out
 
@@ -214,6 +238,8 @@ def roads(more=True, fitted=True):
                 continue
         out.append(f)
     out += load("roads_more") if more else []
+    if areas.SWITZERLAND:                  # one source, whose lines meet at their junctions: a gap there is real
+        return out
     return by_hand(rejoin(meet(on_photo(out)))) if fitted else out
 
 

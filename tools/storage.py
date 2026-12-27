@@ -3,6 +3,8 @@
     python3 tools/storage.py --at https://files.trailcheat.com/    say where the storage is: js/storage.js, vercel.json, ski workers
     python3 tools/storage.py --layers boise elko                   get these areas ready to move
     python3 tools/storage.py --check                               before publishing: is everything the site points at really there?
+    python3 tools/storage.py --stage-packs moab --source PATH       prepare new versions without changing the manifest
+    python3 tools/storage.py --activate-packs                      verify every uploaded object, then switch the manifest
 
 How files get there: import_ski.py --store and --layers put them in workshop/storage-files/ (never in the repository), then
 tools/upload_files.py sends that folder. Each ski map and area sits under a version made from its contents, so a file never changes
@@ -24,6 +26,9 @@ import subprocess
 import tempfile
 import urllib.error
 import urllib.request
+from pathlib import Path
+
+import pack_layers
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STAGE = os.path.join(ROOT, "workshop", "storage-files")
@@ -132,14 +137,73 @@ def set_address(new):
     print(f"storage: {new}")
 
 
+def layer_names(area):
+    names = [n + ".json" for n in area["files"]]
+    names.extend(n + ".pack.json" for n in area.get("packed", []))
+    if area.get("firstRoads"):
+        names.append(pack_layers.FIRST)
+    return names
+
+
+def stage_packs(ids, source, pending):
+    """Stage immutable versions, keeping the published manifest untouched."""
+    raw = read("layers", "areas.json")
+    index = {a["id"]: a for a in json.loads(raw)}
+    changes = []
+    for name in dict.fromkeys(ids):
+        if name not in index:
+            raise SystemExit(f"Unknown area {name}")
+        area = index[name]
+        folder = Path(source) / area["from"] if area.get("from") else Path(ROOT) / "layers" / name
+        with tempfile.TemporaryDirectory() as temp:
+            work = Path(temp)
+            for n in area["files"]:
+                filename = n + ".json"
+                shutil.copyfile(folder / filename, work / filename)
+            pack_layers.update(area, folder=work)
+            pack_layers.check_area(area, work)
+            names = layer_names(area)
+            area["from"] = stage(work, names, "layers", name)
+            changes.append(area)
+            print(f"{name}: {len(area.get('packed', []))} packs -> {area['from']}", flush=True)
+    manifest = {"base": hashlib.sha256(raw.encode()).hexdigest(), "areas": changes}
+    pack_layers.write(Path(pending), json.dumps(manifest, separators=(",", ":")).encode())
+
+
+def activate_packs(pending):
+    """Only update the manifest after every staged object is verified remotely."""
+    manifest = json.loads(Path(pending).read_bytes())
+    raw = read("layers", "areas.json")
+    if hashlib.sha256(raw.encode()).hexdigest() != manifest["base"]:
+        raise SystemExit("Manifest changed since staging. Stage again.")
+    updated = {a["id"]: a for a in manifest["areas"]}
+    for area in updated.values():
+        folder = Path(STAGE) / area["from"]
+        pack_layers.check_area(area, folder)
+        names = layer_names(area)
+        if area["from"] != f"layers/{area['id']}/{version(folder, names)}/":
+            raise SystemExit("Staged version changed")
+        with concurrent.futures.ThreadPoolExecutor(8) as pool:
+            for name, problem in zip(names, pool.map(look, [address() + area["from"] + n for n in names])):
+                if problem:
+                    raise SystemExit(f"{area['id']}/{name}: {problem}")
+    if read("layers", "areas.json") != raw:
+        raise SystemExit("Manifest changed during verification")
+    rows = [updated.get(a["id"], a) for a in json.loads(raw)]
+    pack_layers.write(Path(ROOT) / "layers/areas.json", json.dumps(rows, separators=(",", ":"), ensure_ascii=False).encode())
+
+
 def move_layers(ids):
     index = json.loads(read("layers", "areas.json"))
     for i in ids:
         a = next((x for x in index if x["id"] == i), None)
         folder = os.path.join(ROOT, "layers", i)
-        names = [n + ".json" for n in a["files"]] if a else []
+        if a and a.get("packed"):
+            raise SystemExit(f"{i}: use --stage-packs, then --activate-packs after upload")
+        names = layer_names(a) if a else []
         if not a or not all(os.path.exists(os.path.join(folder, n)) for n in names):
             raise SystemExit(f"{i}: not all of its files are in layers/{i}")
+        pack_layers.check_area(a, Path(folder))
         a["from"] = stage(folder, names, "layers", i)
         print(f"{i}: {len(names)} files -> {a['from']}")
     write(json.dumps(index, separators=(",", ":")), "layers", "areas.json")
@@ -159,7 +223,7 @@ def stored():
                 out += [m[1] + n for n in files_in(os.path.join(STAGE, m[1]))]
     for a in json.loads(read("layers", "areas.json")):
         if a.get("from"):
-            out += [a["from"] + n + ".json" for n in a["files"]]
+            out += [a["from"] + n for n in layer_names(a)]
     return sorted(set(out))
 
 
@@ -211,8 +275,16 @@ if __name__ == "__main__":
     ap.add_argument("--at")
     ap.add_argument("--layers", nargs="+", metavar="AREA")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--stage-packs", nargs="+", metavar="AREA")
+    ap.add_argument("--activate-packs", action="store_true")
+    ap.add_argument("--source", default=STAGE)
+    ap.add_argument("--pending", default=os.path.join(ROOT, "workshop", "pending-packs.json"))
     a = ap.parse_args()
-    if not (a.at or a.layers or a.check):
+    if a.stage_packs:
+        stage_packs(a.stage_packs, a.source, a.pending)
+    if a.activate_packs:
+        activate_packs(a.pending)
+    if not (a.at or a.layers or a.check or a.stage_packs or a.activate_packs):
         ap.error("say what to do")
     if a.at:
         set_address(a.at)

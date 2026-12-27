@@ -47,7 +47,7 @@ TRIBES = {"Southern Ute Tribe": "Southern Ute Indian Reservation", "Ute Mountain
 # Names that lead to somebody's home: the road stays, the name goes (CLAUDE.md: no home is ever labelled). Forest roads keep their number.
 # "Stock Driveway" is a cattle trail, and a street called "Homestead Drive" or "Bob's Place" in a town is only a street: those stay.
 HOME = re.compile(r"\bresidences?\b|\bsummer homes?\b|\b(rec|recreation)\.? ?cabins\b|^(trail cr(eek)?|sundog) homes?\b|\bdriveway to\b|driveway t0"
-                  r"|^(?!private|long|stock)\S+ driveway$|^fye'?s place\b|^horse access to cabin$|^(1395|8500|9000) \D+ (drive|road)$", re.I)
+                  r"|^(?!private|long|stock)\S+ driveway$|^fye'?s place\b|^horse access to cabin$|^(1395|8500|9000) \D+ (drive|road)$|\bremoved\b.*\bprivate\b", re.I)
 LIVE_IN = re.compile(r"^Tennyson Center for Children")       # a place where people may live, listed as a clinic: not marked at all
 
 

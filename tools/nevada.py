@@ -8,16 +8,26 @@
 - Recreation sites: BLM's national recreation site points.
 - Names for that land: BLM's conservation areas and monuments, national park units, refuges and reservations from the outlines in
   arizona.py and new_mexico.py; state parks from the USGS Protected Areas Database (california.PADUS, public domain).
+- Parcels of 10 acres or more, from the four counties whose own service may be used (checked 27 Dec 2026). Only the shape is asked for.
+  Douglas: open data, "a public service for informational purposes only", no warranty. Humboldt: "provided 'as is' ... do not represent a
+  survey". Pershing: "There are no special use restrictions on this information." Lander: states no terms (data of 2023).
 
 Left out on purpose:
-- Parcels. The state's layer (Division of Water Resources, from the State Demographer) says it may not be copied or
-  shared (Nevada Revised Statutes chapter 250). Copies others have posted are not used either, and no public service run by
-  a northern Nevada county was found. A tap still says "Private land", from the land records above.
+- Parcels of the counties not in PARCELS below (checked 27 Dec 2026). The state's layer (Division of Water Resources, from the State
+  Demographer) says it may not be copied or shared (Nevada Revised Statutes chapter 250). Copies others have posted are not used either.
+  Churchill: "You are not given any rights to transfer the data obtained to any third parties" (on the county's own parcel map; its parcel
+  service itself says nothing). Washoe: its Data License Agreement restricts "mass copying or reproduction for distribution"; the City of
+  Reno passes on the same parcels. Clark: "User shall not disclose, lease, sell, distribute" without written consent. Nye: a signed agreement,
+  a fee, "internal use". Carson City: reuse with credit, but the user must agree to "defend, indemnify and hold harmless" the city: the owner's
+  decision. Lyon: its server refuses. White Pine: only on a private company's account. Eureka: its page could not be read. Elko: no
+  public service, and its map sheets forbid other uses. Lake Tahoe's planning agency: not for commercial use (CC BY-NC).
+  A tap there still says "Private land", from the land records above.
 - BLM routes in the north: BLM's national route layer (BLM_Natl_GTLF_Public_Display) had none there on 25 Dec 2026, so nothing says which are
   open. The south has them (some 2,300 around Logandale and Valley of Fire, 27 Dec 2026): blm_public.py reads them, blm_words() here its words.
 - State trust land has no layer of its own: the land records show "State land".
 """
 import json
+import math
 import os
 import re
 import time
@@ -38,6 +48,16 @@ SITE_KIND = (("Campground", "siteCamp"), ("Campsite", "siteCamp"), ("Trail Head"
              ("OHV", "siteTrailhead"), ("Boat", "siteBoat"), ("Picnic", "sitePicnic"), ("Group Shelter", "sitePicnic"),
              ("Interpretive", "siteInfo"), ("Point of Interest", "siteInfo"), ("Scenic Overlook", "siteInfo"),
              ("Visitor Center", "siteInfo"))
+
+PARCELS = {     # county -> (service, its record number, a first cut by size in the service's own units; lots() then measures each shape)
+    "douglas": ("https://gisservices.douglasnv.us/server/rest/services/OpenData/Parcels_Open_Data/FeatureServer/0", "OBJECTID", "PACRES>=9"),
+    "humboldt": ("https://services7.arcgis.com/cbx6hozJyAREK9DB/arcgis/rest/services/SidwellParcels/FeatureServer/0", "FID", "Shape__Area>=400000"),
+    "pershing": ("https://services9.arcgis.com/qOD0sKAJC4zVpWPR/arcgis/rest/services/Landbase_view/FeatureServer/5", "OBJECTID", "1=1"),
+    "lander": ("https://services9.arcgis.com/pO52tJVU1A7DeQKH/arcgis/rest/services/Parcels/FeatureServer/0", "OBJECTID_1", "Shape__Area>=60000"),
+}
+IN_TOWN = ((-119.80, 38.90, -119.70, 38.975), (-119.96, 38.945, -119.915, 38.985), (-117.78, 40.935, -117.69, 41.00), (-116.98, 40.61, -116.90, 40.66),
+           (-118.50, 40.165, -118.45, 40.20))      # Minden and Gardnerville; Stateline; Winnemucca; Battle Mountain; Lovelock: no lots in towns (the owner, 27 Dec 2026)
+TEN_ACRES = 40000      # square metres: a little under 10 acres, as in Idaho
 
 
 def post(url, **q):
@@ -204,3 +224,37 @@ def sites(out, seen, skipped):
                  "note": "BLM site (%s). From BLM records. Seasons, fees and closures change: check before you go." % sub.lower()}
         out.append({"type": "Feature", "properties": {k: v for k, v in props.items() if v},
                     "geometry": {"type": "Point", "coordinates": [g["x"], g["y"]]}})
+
+
+def size(rings):
+    """Square metres, near enough for a parcel: holes count against it."""
+    total = 0
+    for r in rings:
+        k = 111320 * 110950 * math.cos(math.radians(r[0][1]))
+        total += sum((a[0] - r[0][0]) * (b[1] - r[0][1]) - (b[0] - r[0][0]) * (a[1] - r[0][1]) for a, b in zip(r, r[1:])) / 2 * k
+    return abs(total)
+
+
+def lots(have, on_public, added):
+    """The four counties' parcels of 10 acres or more: shape and record number only."""
+    import california
+    import fetch_lots
+    import montana
+    for county, (service, oid, where) in PARCELS.items():
+        count, twins = 0, set()
+        for ft in montana.everything(service, oid, where, 100, geometryPrecision=6):
+            key = ("nevada " + county, "", str(ft["attributes"][oid]))
+            rings = [[[round(x, 6), round(y, 6)] for x, y in r] for r in (ft.get("geometry") or {}).get("rings") or [] if len(r) > 3]
+            if not rings or size(rings) < TEN_ACRES or str(rings) in twins:      # a parcel with several owners is listed once for each
+                continue
+            twins.add(str(rings))
+            big = max(rings, key=len)
+            x, y = fetch_lots.middle(big)
+            if any(w < x < e and s < y < n for w, s, e, n in IN_TOWN):
+                continue
+            count += 1
+            if key not in have:
+                added[key] = {"type": "Feature", "properties": {"lot": key[2], "map": "", "county": key[0],
+                                                                "private": not california.mostly_public(big, on_public)},
+                              "geometry": {"type": "Polygon", "coordinates": rings}}
+        print(f"nevada, {county}: {count} parcels of 10 acres or more in the area, towns left out")

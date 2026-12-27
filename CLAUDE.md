@@ -94,7 +94,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   `paradise`, `tuscarora`, `elko` (`tools/nevada.py`).
   - A server can send an empty answer without an error: every fetch must check it against the server's own count.
   - The MVUM service has almost no routes for the Beaverhead-Deerlodge National Forest (`philipsburg`, `anaconda`, `butte`, `pioneer`): keep the warning.
-  - Nevada has no property lines (the state's parcel layer forbids copying; no public county service found) and no BLM route records.
+  - Nevada has property lines only in Douglas, Humboldt, Lander and Pershing counties (27 Dec 2026: 10 acres or more, none in towns, shape only). The state's layer and the other counties forbid it, ask for more than the owner has agreed to, or have no service: each with its words in `tools/nevada.py`. No BLM route records.
   - "Tribal land" has its own color and tells people to ask the tribe. It is not in the printed legend yet: add it there before the first sheet that touches a reservation.
   - USGS lists routes over snow among its trails (`trailtype` "Snow Trail"): `fetch_trails.py` leaves them out, or they would show as hiking trails.
   - A route can have two seasons (`01/01-10/14,12/02-12/31`): `js/ride.js` reads one or two. Checked for all 366 days.
@@ -142,6 +142,12 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Utah and Wyoming (26 Dec 2026): 120 areas (309 in all with the ones below). Sources, terms and what was left out: top of `tools/utah.py`, `tools/wyoming.py` and `tools/blm_public.py`.
   - Wyoming has no parcels (no layer that may be reused was found). BLM lists routes for only part of Wyoming, mostly the Bighorn Basin: keep the warning.
   - Wyoming's hunting units may not be used closer than 1:100,000: they carry `far`, and `js/map.js` hides their lines and names from zoom 11.
+- Arkansas and Oklahoma (27 Dec 2026): `mena`, `brokenbow` (holds the town of Mena; OK and AR), `hotspringsar`, `upperbuffalo`, `jasperar`, `lowerbuffalo`, `talimena` (OK and AR), `wichitaok`. Sources and terms: `tools/arkansas.py`, `tools/oklahoma.py`
+  (land from USGS PAD-US). Both are in `areas.NO_HOMES`, like Colorado: names that lead to a home are left out.
+  - Wildlife areas that are leased timber land (`LEASED`, `TIMBER`) are never shaded as public, whatever the data says: the agencies' own pages say private. They are in the hunting layer with "private timber land".
+  - Oklahoma: no school land (leased to farmers), no tribal shading (the public outlines are census areas), no property lines.
+  - Wolf Pen Gap: the record gives ATVs and motorcycles different dates on one trail; the shorter season stands for both (`arkansas.wolf_pen()`). `fetch_mvum.dates()` joins a season over New Year that is written as four periods.
+  - Hot Springs Off-Road Park is private: a badge by hand, its trails are not on the map.
 - Colorado (26 Dec 2026): the first 14 squares, those with the big ski areas and their neighbors; then 14 more: `lyons`, `poudre`, `northpark`, `evergreen`, `pikespeak`, `salida`, `sanddunes`, `wetmountains`, `flattops`, `grandmesa`, `bluemesa`, `uncompahgre`, `fruita`, `gateway`; then the last 14 west of the plains: `creede`, `pagosa`, `alamosa`, `spanishpeaks`, `walsenburg`, `craig`, `meeker`, `debeque`, `maybell`, `lodore`, `rangely`, `douglaspass`, `dovecreek`, `utemountain` (the files of the last 28 are not in git). Only the plains east of -104.60 are not on the map: last or not at all.
   - BLM's Colorado land records list some leases and easements (hunting, fishing, conservation) as public land: `colorado.manager()` leaves them out, because the ground is private.
   - A name that leads to somebody's home (a residence, summer homes, a person's driveway, a house number) is not shown or searched: `colorado.public_name()`, used by `build_layers.py` and `build_routes.py`.
@@ -165,6 +171,21 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - No hunting layer in Arizona: Game and Fish forbids copies without a written agreement. No property lines yet in either state: only Navajo County's may be used, and none of its land is in these squares.
   - A snow trail is drawn only when the Forest Service's record opens it to snowmobiles: most there are ski trails.
   - `AREA` in `js/map.js` reaches 31.2 N and 103.2 W; the photo box ends at 102.9 W.
+- Switzerland (26 Dec 2026, the first country outside the US): 21 squares for the whole country and Liechtenstein, `"states": ("CH",)`, `"country"`, `"regions"` (cantons; the list of places shows a square under each). Sources and terms: top of `tools/switzerland.py` and `/sources`. `AREA=<id>` with the venv Python: `tools/switzerland.py` (reads whole-country files kept in
+  `~/.cache/trailcheat/switzerland`, about 0.85 GB; writes all of `data/<id>/`), then `build_layers.py`, then `build_routes.py`. Not `make_area.py`. Two squares at once at most, but `build_layers.py` and `build_routes.py` one after the other (both write `areas.json`).
+  Squares of 0.80 x 0.58 degrees from 5.95 E, 45.81 N, the crowded ones cut in two. Their files are not in the repository. Inside places of 2,000 people or more, small streets and paths without signs are left to the base map.
+  - Trail classes have their own legend keys (`"only": "CH"` in `js/legend.js`: never in the US legend, never on a sheet): hiking yellow, mountain red, alpine blue with white dashes, via ferrata black dashes, a path without signs gray (never the US green: the way up the Matterhorn is one).
+    A signed trail on a road is a thin line inside the road (`hike` in `roads_added`). A new key needs `KINDS` in `js/layers.js`, `show` in `js/abroad.js` and `js/around.js` too.
+  - Huts, inns, campgrounds, parking, lift stations and lifts come from swisstopo (`src: "CH"`). No opening times, fees or timetables are on record: the popup says so.
+  - Live since the end of December 2026, marked as new: `/switzerland` (made by `switzerland_page()` in `tools/build_state_pages.py`: what is there and what is missing), a line at the top of the layers and one message on the map (`fresh` in `js/abroad.js`). When something missing is added, change all three.
+    `data/switzerland_towns.json` (`tools/switzerland.py --towns`): places of 50 people and more; only these go into the search lists of the whole map. Kilometers come with the country: `B.unitsFor(spot)`, called by the map and by a trip link before the map moves.
+  - Climbs: `climbs()` in `tools/build_routes.py` reads OpenStreetMap's `via_ferrata_scale` and names (via ferrata, Klettersteig; not "Zustieg", which is only the way there). A climb is never on a route and is drawn as a via ferrata from OpenStreetMap (`src: "CHO"`), cut out of swisstopo's path; fixed ladders (scale 0) count as alpine.
+  - Trip planner: `osm_local.py --make switzerland switzerland liechtenstein` (Geofabrik, both of one day), `"land": "CH"` in `routes.json`, rules in `judgeSwiss()` in `js/plan-worker.js`. Cars, bicycles and walkers only: the American vehicle classes mean nothing there.
+    No tracks for cars unless a record says yes (Forest Act, article 15). Via ferratas and routes of grade T5 and T6 are never used, alpine trails only when nothing else gets there, and always said. A trip stays in one country.
+  - The map is held in one country at a time (`REGIONS`, `toRegion()` in `js/map.js`; `B.region()`, event `bcm:region`): its limits, base maps and words change together. A new way to move the map to a far spot must call `B.toRegion` first. `js/abroad.js` says which layers have
+    nothing there and swaps the legend's words. An American service must never seem to answer for another country ("no fires", "no warning"): radar, forecast, "What are you driving?" and offline saving refuse there and say so.
+  - swisstopo's pictures are not saved for offline: its terms send offline use to the downloads. "No data" in `land` is the ground past the border: never shaded, a tap says so. Zoomed in, the topo map is white there.
+  - The popup, the saved files and the planner say the class in words: an alpine trail (white-blue-white) is for experienced mountaineers only. Heights are the EU's 30 m model: less exact in 3D, standing and climb.
 - South Dakota (26 Dec 2026): the first 8 squares, the Black Hills and the Badlands. Sources, terms and what was left out: top of `tools/south_dakota.py`.
   - The Black Hills National Forest's "Special Designation" trails (MVUM symbols 11 and 12) are for vehicles 62 inches wide or less: `fetch_mvum.py` writes that into `rule`, the trip roads carry the symbol as `11/62` and `12/62`.
     "What are you driving?" shows them green for UTVs with the limit in words. The forest's own page says so (quoted in `fetch_mvum.rule()`), only for this forest. `park` ("blackhills", "blackhillsroad", "blackhillswy", "blackhillsboth") gives the popup the permit for that side of the state line.
@@ -174,6 +195,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - Their corners in Maine, New York and Massachusetts have no state records yet. No property lines in New Hampshire; Vermont's are 10 acres and up.
   - State trail records carry `by`: drawn dashed in "What are you driving?", never "listed open". Vermont's ATV club trails are nearly all missing.
   - The photo there is the `naip4` source (`NEWENGLAND` in `js/map.js`). `sayBare()` tells a visitor who opens the map where there are no layers yet.
+- Tennessee and North Carolina (27 Dec 2026): Great Smoky Mountains, Royal Blue, Pisgah and Brown Mountain. Sources, terms and what was left out: top of `tools/tennessee.py` and `tools/north_carolina.py`.
+  The park's own trail lines (`GRSM_TRAILS`) come before USGS's copies and say what the park has closed: fetch them again now and then; the trip planner leaves the closed ones out (`PARK_CLOSED` in `build_routes.py`).
+  North Cumberland's trails are drawn from the state's published list, with its permit words (`PARKS` in `js/map.js`). Windrock is a private park: a badge and a link, its map is never copied.
 - Maine and New York (27 Dec 2026): five squares only, around Acadia (`acadia`, `isleauhaut`), Baxter State Park (`baxter`) and the Adirondack High Peaks (`highpeaks`, `saranac`). Sources, terms and what was left out:
   top of `tools/maine.py` and `tools/new_york.py`, both called through `areas.east()`.
   - New York's agencies do not let their trail, land and hunting layers be passed on, so its land and its state wilderness come from PAD-US (as of 2021), and there are no hunting units and no parcels. data.ny.gov and State Parks'
@@ -216,6 +240,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Property shading very light.
 - Every layer has a switch, and its samples in the panel are the legend. Keep them in step: a sample
   is drawn the way the line is drawn on the map, and no line may appear that has no sample.
+- Names (27 Dec 2026): the rules are in `tools/roads.py`, checked by `tools/test_names.py`; `tools/clean_names.py <area>` applies them to a built square. A name that leads to one house goes, the line stays.
+  A trail that calls itself private is "Private trail", not in Search. A trail whose own name says closed or abandoned stays, in dashed red (`shut`, `trailShut`); only planned or taken-out ones are left out of a new build.
+  Badges of public sites always stay, but for places of care for children or patients and juvenile facilities (`roads.care`, so far California and Nevada). A name kept against the rules goes in `ALLOW` with the reason.
 - A route is drawn once. A trail that the MVUM shows as a motor route is left out of the hiking trails
   (`tools/build_layers.py`), or the green line hides the motor color.
 - Public land is shaded by who manages it (national forest, BLM, state, other federal), with its own switch.
@@ -397,7 +424,32 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - "Check before you go" on the state and place pages (`tools/check_first.py`, 26 Dec 2026): permits, roads, fire rules and closures, with the agencies' own pages. A closure goes in only when the agency's own page said it on the
   day in `READ`, with its dates; words must stay true when they are old. Pages that refuse scripts (all of `www.fs.usda.gov`) are not used, and the page says whose orders were not read. Run the tool now and then: it names the lines
   whose day has come, `--links` opens every link. Then `build_state_pages.py`.
-- Live data (the owner asked for snow and weather on 25 Dec 2026 and for active fires on 26 Dec 2026; still no live road or closure feeds). It loads only when used, shows its source and time, and a failure never looks like "no snow" or "no warning".
+- Idaho Parks and Recreation's trail list (`tools/idaho_parks.py`, 26 Dec 2026): `--fetch` takes the whole list (counts checked, terms compared with the ones read: it stops when they change), writes `js/idaho-closures.json` and
+  the date of the copy on the pages. Then, for each Idaho area: `AREA=<id> tools/idaho_parks.py` (writes `data/<id>/idaho_parks.geojson` and `sites_idaho.geojson`), `build_layers.py`, `check_area.py`, `build_routes.py` last.
+  - `idaho_parks.Join` matches by position, heading and (for MVUM) number, never by name alone. MVUM and BLM stay first: the list can only add a limit, or a class where we had none, and then `by` keeps it dashed, never green.
+    Two sources disagree: the stricter is shown and `differ` says so in the popup. A trail BLM has not decided on stays undecided. New lines are drawn only where nothing of ours lies beside them.
+  - The words in `note` ("State record: ...") are read by `closedNote()` in `js/ride.js` AND `js/plan-worker.js`: change both, and `readable()` in `tools/check_area.py`.
+  - Closures (`js/closures.js`, layer `closures`, on by default): drawn from the dated copy; a tap in Idaho or a planned trip there reads today's whole list (never the place), at most every 30 minutes. A list that could not be read says "not known", never "none".
+- Forest Service closure orders (`js/forest-orders.js`, `tools/forest_orders.py` -> `js/forest-orders.json`, 26 Dec 2026): the Intermountain Region (R4). The Southwestern (R3) is ready but OFF: its terms say the data may not settle which restrictions are in place, and the owner decides. `SHOW` in the tool is the one setting (its comment lists what to run after); same layer `closures`,
+  same rules as the Idaho list. Elsewhere on a national forest the popup says "not known here": never drop that. Run the tool now and then: it stops when the terms change and marks orders nobody sorted yet with NEW.
+  - The service's own order types cannot be trusted ("Safety Closure" holds a nudity rule for a whole forest), so `RULES` sorts by hand into closed, no motor vehicles, no snow machines, or left out (camping, fire, food, dogs, boats, weight).
+    `kind()` in the tool and `kindOf()` in the script are the same rule: change both. An order in no rule goes by its type, and in doubt it is shown.
+  - Only what is drawn is asked for on a tap (`skip` in the copy; the names under those numbers are read too, and a new one is asked for in full), always for the whole region, never for the place. An order Idaho Parks lists too (same number) is said once.
+  - The copy (0.75 MB) loads only when an order can be on the screen (zoom 7 and closer), or for a tap or a trip in a listed forest: `cells`, small squares the tool writes into the script. Between its markers the tool also writes the regions and the sentences
+    that name them (`js/map.js`, `map.html`, `index.html`): never edit those by hand. It is saved with every offline area; without signal the popup says "not known since <date>". A reading is shown with its day and clock time, only after an answer has come; never "just now".
+  - A closure wins over a record (27 Dec 2026, after an outside review): in "What are you driving?" the pieces of green or dashed lines under a closure on our copies are covered in red (`ride-shut` in `js/ride.js`,
+    from `closing(day)` in both files), also with the closures layer off, and the closures are always drawn above the ride lines. Lists that did not load are said there. Order 04-12-328 (abandoned mines, drawn over
+    the whole Payette forest) closes no road and is left out of the red. Orders "except on designated routes" do count: we do not know which routes those are.
+  - Days go by the forest's own time zone (`zones()`, `kit.holds()`), never the visitor's clock; the last day counts whole; dates that do not fit mean closed. Idaho Parks' list: begins by Mountain, ends by Pacific time.
+  - Trips: "Follow" and "Save to file" wait for the lists, at most 15 seconds, then "not known"; the bar while following shows closures too, also when the answer comes late (`check()` in `js/plan.js`).
+  - `B.loaded('land', spot)` false = the land file is not here: say "not known", never leave the line out.
+  - Planner and records on main roads (`judge()` in `js/plan-worker.js`): a closed or out-of-season record about that very road (`sameRoad()`: name or number) leaves it out; one about another road beside it only warns, or a
+    picnic loop would close US 160. A record "O" (`off` in `roads_added`: not on BLM's list where only listed routes may be used) warns and is used last. A state's record alone is never "listed".
+  - Test: `private/test-tools/site/closures.js <url>/` (hosts blocked, 503, hanging, answering and then gone, no copy at all), which also runs `closures-safe.js` and `closed-roads.js` (all of the above).
+  - "Closures and road conditions are not shown" stands only on pages of states without any list (`CLOSURES` in `tools/build_state_pages.py`).
+- Colorado passes closed for the winter (`tools/county_closures.py` -> `js/county-closures.js`, 27 Dec 2026): typed in by hand from San Miguel County's page, because the MVUM says "all year" there. San Juan County's site refuses
+  scripts: its passes are drawn, but said to be "not confirmed" until a person has read https://sanjuancounty.colorado.gov/road (then `"seen": True`). They stay closed until somebody reads that they are open: `check_first.py` reminds on 15 May 2027.
+- Live data (the owner asked for snow and weather on 25 Dec 2026 and for active fires on 26 Dec 2026; closures since 26 Dec 2026, see above; still no live road feeds). It loads only when used, shows its source and time, and a failure never looks like "no snow" or "no warning".
   - `js/weather.js`: "Weather and snow" in every popup and under Tools. National Weather Service forecast and active warnings (`api.weather.gov`), snow depth at the spot (NOAA NOHRSC `identify`, metres). The spot goes out rounded to 3 decimals.
   - Layer `snowdepth` ("Snow depth today", off; on in the Snow set): NOAA's daily analysis, 1 km squares, colors as in its own legend (inches).
   - Layer `fires` ("Active fires", `js/fires.js`, 26 Dec 2026; off, and in no layer set): the NIFC's current wildfires, badges (`WFIGS_Incident_Locations_Current`) and mapped edges (`WFIGS_Interagency_Perimeters_Current`).
@@ -405,6 +457,12 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
     Never "no fires", only "No fires in this source for this view". Use the point's geometry, not `InitialLatitude`: that one can be hundreds of miles off. Prescribed burns and fires declared out are left out; fully contained ones stay and say so.
     Terms (read 26 Dec 2026): no warranty, not a legal document, no limit on use stated. Not saved for offline, not in the standing view, not on the sheets.
   - `js/snow.js`: hourly depth and temperature at the USDA SNOTEL station at a ski area (`snotel` and `zone` in `SKI`, and `SNOTEL` in `tools/import_ski.py`). Shown on the ski card and the 3D ski page. Bogus Basin publishes no feed: open lifts and runs are a link to its own page.
+
+- Hikes with a permit, timed entry, a season or a closure (27 Dec 2026, asked for by the owner): `layers/permits.json`, written by hand, and `js/permits.js`. Asked for only when a trail is tapped,
+  saved or planned, or Search is used. Shown at the top of the popup and on Search's pin, and said in the GPX and KML files and under a planned trip. `aka` holds names people search for ("Half Dome cables").
+  Every rule is read on its official page first, put in our own words, and carries the link and the day (`read`); a page that refuses scripts (fs.usda.gov) is left out. Never "you may go", never "no permit needed";
+  a list that did not load says so. A new host goes in `HOSTS` in `js/permits.js`. After a change: `tools/check_permits.py`, then `tools/build_sizes.py`. Over 120 days old the popup says it may be out of date:
+  read the pages again before that, first those with "on the day this was read" and the dates of 2026. Havasupai is tribal land: draw nothing new there.
 
 ## Warnings the site must always show
 - MVUM records with dates missing (27 Dec 2026; `stricter()` in `js/map.js`, the same rule in `js/plan-worker.js`: keep them in step). About 500 records in 50 areas say "Seasonal" and give no season: drawn dashed,
@@ -511,10 +569,12 @@ from town (property lines less).
     mailing lists (Idaho Code 74-120). The layer has owner fields: never ask for them.
   - Left out: Gem, Elmore, Owyhee, Payette and Adams county parcels (their services are locked, "for reference only"); Canyon County
     (no public service found); Malheur County, Oregon (not checked); an Idaho Transportation Department copy of several counties'
-    parcels (no terms, not the counties' own). Idaho Parks and Recreation's "Idaho Trails" app and its Idaho_Recreation_Trails
-    service (the owner's pointer): its terms allow reuse only for permit holders' personal use, "no third-party use without prior
-    approval": ask maps@idpr.idaho.gov before using it. It is the only source found with Idaho trail difficulty and vehicle-width
-    classes, so Idaho trails carry no difficulty rating. BLM Idaho recreation areas (management-area outlines) are not drawn.
+    parcels (no terms, not the counties' own). 
+  - Idaho Parks and Recreation, "Idaho Recreation Trails" (item 5a08280a853b41b69115a3fc0abbd2bc, https://services1.arcgis.com/CNPdEkvnGl65jCX8/arcgis/rest/services/Idaho_Recreation_Trails/FeatureServer):
+    used since 26 Dec 2026, the owner's decision (`tools/idaho_parks.py`). Terms as read that day: public geodata, "available for public uses"; not for commercial use; never behind a paywall; credit and a link back to
+    trails.idaho.gov in the product and on its pages; no liability; they may change or withdraw it without notice, so the date of our copy is kept and shown. The item also asks organizations that build it into
+    their own maps to inquire first: the owner decided to use it without that. Read the terms again before each new copy.
+    The Forest Service's MVUM and BLM's own record stay the first authority: this list never loosens them. BLM Idaho recreation areas (management-area outlines) are not drawn.
 - Colorado sources (checked 26 Dec 2026, addresses and terms in `tools/colorado.py`): BLM Colorado (land), Colorado Parks and Wildlife (big game units, access areas, state park trails, boat ramps; new units every February,
   new properties every August), State of Colorado Public Parcels (shape only; the layer has owner fields: never ask for them; keep the credit sentence with its date and address).
 - Montana sources (checked 25 Dec 2026, addresses in `tools/montana.py`): State Library cadastral (parcels of 10 acres or more, shape only, never ask for the owner fields; land managers;
@@ -544,3 +604,5 @@ from town (property lines less).
 - Log each work session. On the owner's own computers follow the global work-log rule. In a
   cloud session, append one entry to `AI-WORKLOG.md` in this repo, using the format at the top
   of that file. Remember that file is public.
+- Idaho Parks and Recreation trail data (the owner's decision, 26 Dec 2026): free for everybody, always. Never behind a payment, a paid plan or a login; credit and a link to trails.idaho.gov stay on the map and on the pages that use it.
+  PDFs of Idaho that hold this data are offered free too, always, with the credit, trails.idaho.gov and the date of the data printed on the sheet. (No new PDFs until the online maps are done.)
