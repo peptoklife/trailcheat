@@ -57,6 +57,7 @@ KEEP = {
 SRC_CODE = {"Forest Service": "F", "BLM": "B", "USGS": "U", "OpenStreetMap": "O", "by hand": "H", "Forest Service topo map": "T",
             "Washington DNR": "WA", "Washington State": "WA", "Utah UGRC": "UT", "Colorado Parks and Wildlife": "CO",
             "Arizona State Parks": "AZ", "New Mexico State Parks": "NM", "South Dakota Game, Fish and Parks": "SD",
+            "West Virginia": "WV", "Virginia": "VA", "Kentucky": "KY", "Tennessee": "TN", "Pennsylvania Game Commission": "PA", "North Carolina State Parks": "NC",
             "New Hampshire": "NH", "Vermont E911": "VT", "Oregon Department of Forestry": "OR", "El Dorado County": "ED",
             "Utah UGRC / BLM": "UB", "OpenStreetMap / BLM Utah OHV area": "O"}
 
@@ -102,7 +103,7 @@ def plain(v):
     return v
 
 
-EASTERN = ("vermont", "virginia", "kentucky", "maryland", "ohio", "pennsylvania")
+EASTERN = ("vermont", "virginia", "kentucky", "maryland", "ohio", "pennsylvania", "north carolina")
 PLAIN = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-", "\u2026": "...", "\u00a0": " ",
                        "\u02bb": "'", "\u02bc": "'", "\u0141": "L", "\u0142": "l"})
 

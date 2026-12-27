@@ -559,6 +559,13 @@ AREAS = {     # west, south, east, north
     "lewiswetzel": {"name": "Lewis Wetzel and Mountwood Park", "box": (-81.40, 39.265, -80.60, 39.845), "states": ("WV", "OH",)},
     "beechfork": {"name": "Beech Fork Lake and Huntington", "box": (-83.00, 38.105, -82.20, 38.685), "states": ("WV", "KY", "OH",)},
     "oglebay": {"name": "Wheeling and Oglebay", "box": (-81.40, 39.845, -80.60, 40.425), "states": ("WV", "OH",)},
+    # The Smokies, Asheville, Brown Mountain, Windrock and Royal Blue, same grid (north_carolina.py, tennessee.py, kentucky.py)
+    "maggievalley": {"name": "Maggie Valley, Bryson City and the Great Smoky Mountains", "box": (-83.80, 35.205, -83.00, 35.785), "states": ("NC", "TN",)},
+    "robbinsville": {"name": "Robbinsville, Joyce Kilmer and Tellico Plains", "box": (-84.60, 35.205, -83.80, 35.785), "states": ("NC", "TN",)},
+    "asheville": {"name": "Asheville, Brevard and the Pisgah Ranger District", "box": (-83.00, 35.205, -82.20, 35.785), "states": ("NC",)},
+    "bannerelk": {"name": "Brown Mountain, Linville Gorge, Boone and Roan Mountain", "box": (-82.20, 35.785, -81.40, 36.365), "states": ("NC", "TN",)},
+    "royalblue": {"name": "Windrock, Frozen Head, Royal Blue and Oak Ridge", "box": (-84.60, 35.785, -83.80, 36.365), "states": ("TN",)},
+    "sundquist": {"name": "North Cumberland, Royal Blue, Sundquist and La Follette", "box": (-84.60, 36.365, -83.80, 36.945), "states": ("TN", "KY",)},
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
 # (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.
@@ -578,7 +585,8 @@ ARIZONA, NEW_MEXICO = "AZ" in STATES, "NM" in STATES      # arizona.py, new_mexi
 SOUTH_DAKOTA = "SD" in STATES     # south_dakota.py
 NEW_HAMPSHIRE = "NH" in STATES    # new_hampshire.py
 VERMONT = "VT" in STATES          # vermont.py
-EAST = [m for code, m in (("WV", "west_virginia"), ("VA", "virginia"), ("KY", "kentucky"), ("MD", "maryland"), ("OH", "ohio"), ("PA", "pennsylvania")) if code in STATES]
+EAST = [m for code, m in (("WV", "west_virginia"), ("VA", "virginia"), ("KY", "kentucky"), ("MD", "maryland"), ("OH", "ohio"), ("PA", "pennsylvania"), ("TN", "tennessee"),
+                          ("NC", "north_carolina")) if code in STATES]
 
 
 def east(what):
@@ -644,6 +652,7 @@ TOWNS += ((-81.86, 38.27, -81.56, 38.45), (-82.53, 38.38, -82.25, 38.44), (-80.0
           (-81.12, 37.35, -81.07, 37.39), (-78.02, 39.44, -77.94, 39.49), (-79.11, 38.12, -79.01, 38.2), (-82.68, 38.43, -82.61, 38.5),
           (-77.478, 39.392, -77.345, 39.489), (-77.781, 39.6, -77.672, 39.674), (-78.812, 39.619, -78.711, 39.686), (-78.951, 39.635, -78.901, 39.676),
           (-80.69, 40.34, -80.61, 40.39), (-82.72, 38.5, -82.65, 38.56))   # West Virginia and beside it: Charleston, South Charleston, Dunbar, Nitro and St. Albans; Huntington and Barboursville; Morgantown, Westover and Star City; Fairmont; Clarksburg and Bridgeport; Wheeling; Beckley; Bluefield; Princeton; Martinsburg; Staunton; Ashland; Frederick; Hagerstown; Cumberland; Frostburg; Steubenville; Ironton
+TOWNS += ((-82.67, 35.42, -82.46, 35.66), (-82.5, 35.29, -82.41, 35.36), (-81.71, 36.19, -81.63, 36.23), (-81.58, 35.86, -81.48, 35.97), (-84.16, 35.85, -83.77, 36.07), (-84.23, 35.84, -84.13, 35.91), (-84.02, 35.76, -83.94, 35.87), (-84.08, 35.7, -83.9, 35.78), (-84.35, 35.97, -84.17, 36.06), (-83.61, 35.77, -83.53, 35.83), (-82.3, 36.3, -82.17, 36.38))   # beside the Smokies: Asheville; Hendersonville; Boone; Lenoir; Knoxville; Farragut; Alcoa; Maryville; Oak Ridge; Pigeon Forge; Elizabethton
 
 
 def in_metro(p):
