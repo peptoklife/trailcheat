@@ -198,10 +198,6 @@ def blm_words(p):
         p.update(OHV_DSGNTN_LIM_EXPLAIN="", PLAN_ALLOW_MODE_TRNSPRT="STRT_LGL_VEH")
     elif text == "ATV\\UTV":
         p.update(OHV_DSGNTN_LIM_EXPLAIN="", PLAN_ALLOW_MODE_TRNSPRT="MTC_ATV_UTV_SHARED")
-    elif not text and p.get("PLAN_OHV_ROUTE_DSGNTN") == "Limited" and (p.get("PLAN_ALLOW_MODE_TRNSPRT") or "UNK") == "UNK" \
-            and re.search(r"^(ATV|UTV|MOTORIZED|4WD)", p.get("OBSRVE_ROUTE_USE_CLASS") or "", re.I):
-        # what BLM saw on a trail (Cow Mountain: hundreds of them) is not what it allows there: this must not turn green
-        p["OHV_DSGNTN_LIM_EXPLAIN"] = "Limited to some vehicles, but BLM has not said which"
     elif text == "Motorized,No Designation Given":
         p["OHV_DSGNTN_LIM_EXPLAIN"] = "Used by motor vehicles, but BLM has not said which are allowed"
     return p
