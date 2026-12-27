@@ -44,6 +44,20 @@ LAND_KIND = {"BLM": "BLM land", "USFS": "National forest", "USFS_NG": "National 
              "STA": "State land", "LOCAL": "Local government land", "BIA": "Tribal land", "NPS": "National Park Service land",
              "BOR": "Bureau of Reclamation land", "USFW": "US Fish and Wildlife Service land", "DOD": "Military land", "OTHER": "Other federal land"}
 TRIBES = {"Southern Ute Tribe": "Southern Ute Indian Reservation", "Ute Mountain Ute Tribe": "Ute Mountain Ute Reservation"}
+# Names that lead to somebody's home: the road stays, the name goes (CLAUDE.md: no home is ever labelled). Forest roads keep their number.
+# "Stock Driveway" is a cattle trail, and a street called "Homestead Drive" or "Bob's Place" in a town is only a street: those stay.
+HOME = re.compile(r"\bresidences?\b|\bsummer homes?\b|\b(rec|recreation)\.? ?cabins\b|^(trail cr(eek)?|sundog) homes?\b|\bdriveway to\b|driveway t0"
+                  r"|^(?!private|long|stock)\S+ driveway$|^fye'?s place\b|^horse access to cabin$|^(1395|8500|9000) \D+ (drive|road)$", re.I)
+LIVE_IN = re.compile(r"^Tennyson Center for Children")       # a place where people may live, listed as a clinic: not marked at all
+
+
+def public_name(name):
+    """The name to show for a road or place: "" when it would lead to a home."""
+    if re.search(r"\bprivate drive\b", name, re.I) and not re.fullmatch(r"private drive", name, re.I):
+        return "Private Drive"           # "too short, private drive", or with a house number: only the warning stays
+    return "" if HOME.search(name) else name
+
+
 SPELLING = {"Sout Republican": "South Republican", "Picenance": "Piceance", "Resrvoir": "Reservoir", "Russel Lakes": "Russell Lakes",
             "National National": "National", "Aresenal": "Arsenal", "Arkasas": "Arkansas", "Arkansas headwaters": "Arkansas Headwaters",
             "Park&": "Park &", "Wildlfe": "Wildlife", "Michican": "Michigan", "Long Mesa State": "Lone Mesa State"}
@@ -69,8 +83,8 @@ def manager(code, name, acres):
     if not kind:
         return None, code
     if code in ("STA", "LOCAL"):               # Parks and Wildlife's own places are listed under either
-        if "Hunting Lease" in name:
-            return None, "private land leased for hunting"
+        if re.search(r"\b(Hunting|Fishing) Lease|\bEase?ment", name):      # a right to hunt or fish on somebody's land
+            return None, "private land under a lease or easement"
         if WILDLIFE.search(name):
             return "State wildlife area", name
         if PARK.search(name):

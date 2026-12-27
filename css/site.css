@@ -200,6 +200,10 @@ html:not(.embed-idle):not(.standing) .map-page { --bar-h: calc(var(--header-row)
 .tool-btn.ghost { background: #fff; color: var(--brand); border: 1.5px solid var(--brand); }
 .ski-show[hidden] { display: none; }
 .ski-head button[hidden] { display: none; }
+.ski-head #ski-name { flex: 1; min-width: 0; }
+.ski-head #ski-close { min-width: 44px; margin-right: -10px; color: var(--brand); font-size: 20px; line-height: 1; }
+.ski-back { align-self: flex-start; min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: #fffcf4; color: var(--brand); font: inherit; font-size: 14px; font-weight: 600; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); cursor: pointer; pointer-events: auto; }
+.ski-back[hidden] { display: none; }
 .ski-show { display: flex; margin-top: 8px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .ski-show button { flex: 1 1 auto; min-height: 44px; border: 0; background: #fff; color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; }
 .ski-show button + button { border-left: 1px solid var(--line); }

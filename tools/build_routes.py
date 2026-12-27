@@ -14,7 +14,8 @@ License (ODbL) 1.0. The answers from Overpass are kept in $OSM_CACHE (default ~/
 What is in it: js/plan-worker.js reads it, see unpack() there.
   tags    each different set of OSM tags once: [class, {tag: value}]
   names   road names and numbers
-  recs    agency records: ["R" or "T", name, symbol, car, motorcycle, atv]  Forest Service MVUM (dates, "" = not listed)
+  recs    agency records: ["R" or "T", name, symbol, car, motorcycle, atv]  Forest Service MVUM (dates, "" = not listed; symbol "12/62": 62 inches wide or less),
+                          and, where a permit is needed, which one: the "park" of the record (judge() in js/plan-worker.js)
                           ["B", name, use, note]  BLM motor trail; use "road": a road with a limit, "open": a road BLM lists as open to all    ["X", name]  listed closed (Forest Service level 1, or BLM)
                           ["S", class, shut]  Switzerland (swisstopo): 1 hiking, 2 mountain, 3 alpine trail, 4 via ferrata, 0 none; shut: 1 = closed to vehicles, 2 = traffic limited in some way, 3 = closed
   land    "CH" for a Swiss square: js/plan-worker.js then goes by the rules there (judgeSwiss)
@@ -31,6 +32,7 @@ import re
 import sys
 
 import areas
+import roads
 
 CLASSES = ("motorway trunk primary secondary tertiary unclassified residential living_street road service track path footway "
            "bridleway cycleway steps motorway_link trunk_link primary_link secondary_link tertiary_link").split()
@@ -131,8 +133,16 @@ def tidy(t):
     return out
 
 
+def shown(name):
+    """The name as the map shows it: in Colorado, none that leads to somebody's home (colorado.py)."""
+    if areas.COLORADO and name:
+        import colorado
+        return colorado.public_name(name)
+    return name
+
+
 def name_of(t):
-    n, r = " ".join(t.get("name", "").replace(">", " to ").replace("<", " ").split())[:60], " ".join(t.get("ref", "").replace(";", ", ").split())[:24]
+    n, r = " ".join(shown(t.get("name", "")).replace(">", " to ").replace("<", " ").split())[:60], " ".join(t.get("ref", "").replace(";", ", ").split())[:24]
     return f"{n} ({r})" if n and r and r not in n else n or r
 
 
@@ -245,7 +255,8 @@ class Records:
             for kind, name in (("R", "mvum_roads"), ("T", "mvum_trails")):
                 for f in layer(name, area):
                     p = f["properties"]
-                    add([kind, p.get("name") or p.get("id") or "", p.get("symbol", ""), p.get("car", ""), p.get("motorcycle", ""), p.get("atv", "")], f["geometry"], p.get("id") if kind == "R" else "")
+                    add([kind, shown(p.get("name") or "") or p.get("id") or "", p.get("symbol", "") + ("/62" if "62 inches" in (p.get("rule") or "") else ""), p.get("car", ""), p.get("motorcycle", ""), p.get("atv", "")]
+                        + ([p["park"]] if p.get("park") else []), f["geometry"], p.get("id") if kind == "R" else "")
             for f in layer("trails", area):
                 p = f["properties"]
                 if p.get("status") == "Closed":
@@ -369,6 +380,32 @@ def mend(edges, oneways, kept):
     return [e for e in edges if e]
 
 
+OPEN = ("yes", "designated", "permissive")
+BIG = re.compile("motorway|trunk|primary|secondary|tertiary")
+SNOW_NAME = re.compile(r"\bVAST\b|\bsno(w|-)?mobile\b|^corridor \d|^primary \d+", re.I)          # Vermont's and New Hampshire's snowmobile trails
+
+
+def for_snow(t):
+    """A line that is only there when snow is: a snowmobile trail or a ski run, with no word that anybody may use it in summer. A track is left in when
+    something says that it is a road: a road's name or number, a hard surface, the census. Where only a walker or a bicycle is let on it, no motor may."""
+    sled = t.get("snowmobile") in OPEN or "snowmobile" in t.get("route", "")
+    marked = sled or t.get("piste:type")
+    called = bool(SNOW_NAME.search(t.get("name", "")))
+    if t["highway"] == "path":
+        return bool(marked or called) and not any(t.get(k) in OPEN for k in MODES)
+    if t["highway"] not in ("track", "service") or not (marked or called):
+        return False
+    road = not called and (t["highway"] == "service" or t.get("ref") or t.get("tiger:cfcc") or t.get("tracktype") in ("grade1", "grade2", "grade3")
+                           or t.get("surface") in PAVED | GRAVEL or re.search(r"\b(road|rd|street|lane|drive|avenue|highway|(FR|FS|NF|FSR) ?\d+)\b", t.get("name", ""), re.I))
+    if road:
+        return False
+    if (sled or called) and not any(t.get(k) in OPEN for k in MODES):
+        return True                                       # a ski trail on a track stays for walkers and bicycles
+    if not any(t.get(k) in OPEN for k in MODES[:3]):
+        t.setdefault("motor_vehicle", "no")               # an ATV or a motorcycle with a word of its own keeps it
+    return False
+
+
 def nobody(t):
     """Private or closed for a walker, a bicycle and a car alike."""
     def shut(*keys):
@@ -405,10 +442,14 @@ def build():
         town = in_town(place[line[0]]) if line else False
         if areas.SWITZERLAND and (nobody(t) or t.get("service") in ("driveway", "parking")):
             continue
-        snow = t["highway"] == "path" and (t.get("snowmobile") in ("yes", "designated") or t.get("piste:type")) and not any(
-            t.get(k) in ("yes", "designated", "permissive") for k in MODES)
-        if len(line) < 2 or snow or t.get("motorroad") == "never" or (town and t.get("service") == "driveway"):
+        if len(line) < 2 or for_snow(t) or t.get("motorroad") == "never" or (town and t.get("service") == "driveway"):
             continue
+        if roads.shut(t.get("name")) and not BIG.match(t["highway"]):      # "Rob Brook Trail (Closed)", "Private Drive"
+            continue
+        if re.search(r"\bclosed (in |for |during )?(the )?winter", t.get("name", ""), re.I):
+            t.setdefault("seasonal", "closed in winter, by its name")
+        if re.search(r"\bclosed to (motor|vehic|cars\b|traffic|atv|ohv)", t.get("name", ""), re.I):
+            t["motor_vehicle"] = "no"
         street, tags = town and t["highway"] in ("residential", "living_street", "service"), tidy(t)
         if street and not areas.SWITZERLAND:
             tags = {**{k: v for k, v in tags.items() if k not in ("smoothness", "tracktype")}, "surface": "paved"}

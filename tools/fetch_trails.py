@@ -6,7 +6,9 @@ For Granite, whose trails were gathered earlier straight from the Forest Service
 
     AREA=eaglecap python3 tools/fetch_trails.py
 """
+import importlib
 import json
+import re
 import os
 import urllib.parse
 
@@ -42,9 +44,9 @@ def main():
     # Granite's wilderness and its Forest Service trails were gathered earlier and stay as they are:
     # for Granite this tool only adds trails that file lacks.
     found = roads.load("wilderness") if granite else fetch_roads.arcgis(WILD, 2.0)
-    if areas.IDAHO or areas.NEVADA or areas.MONTANA or areas.WASHINGTON or areas.UTAH or areas.WYOMING or areas.CALIFORNIA or areas.COLORADO or areas.ARIZONA or areas.NEW_MEXICO:
+    if areas.IDAHO or areas.NEVADA or areas.MONTANA or areas.WASHINGTON or areas.UTAH or areas.WYOMING or areas.CALIFORNIA or areas.COLORADO or areas.ARIZONA or areas.NEW_MEXICO or areas.SOUTH_DAKOTA or areas.NEW_HAMPSHIRE or areas.VERMONT or areas.EAST:
         found = found + fetch_roads.arcgis(BLM_WILD, 2.0)
-    if areas.WASHINGTON or areas.CALIFORNIA or areas.ARIZONA or areas.NEW_MEXICO:
+    if areas.WASHINGTON or areas.CALIFORNIA or areas.ARIZONA or areas.NEW_MEXICO or areas.SOUTH_DAKOTA or areas.NEW_HAMPSHIRE or areas.VERMONT or areas.EAST:
         import washington
         found = found + washington.wilderness()       # the national parks' and refuges' own
     if areas.CALIFORNIA:
@@ -69,7 +71,12 @@ def main():
         return any(b[0] <= p[0] <= b[2] and b[1] <= p[1] <= b[3] and inside(p, b[4]) for b in rings)
 
     out = roads.load("trails") if granite else []
-    cell, motor_cell, note_cell, by_cell, undecided, count, foot_cell = {}, {}, {}, {}, {}, {}, {}
+    cell, motor_cell, note_cell, by_cell, park_cell, undecided, count, foot_cell = {}, {}, {}, {}, {}, {}, {}, {}
+
+    winter = None
+    if areas.NEW_HAMPSHIRE or areas.VERMONT:            # snowmobile routes over private land, open with snow only: fetch_extra.py has them, a hiker must not be sent there
+        import vermont
+        winter = re.compile(vermont.SNOW_ONLY.pattern + "|snowmobile", re.I)
 
     def cells(line):
         return [(round(x * 2000), round(y * 2800)) for x, y in line]          # about 40 m squares
@@ -79,12 +86,17 @@ def main():
 
     def add(lines, name, source, motor=False, **more):
         """Adds the lines no earlier source already has. A source is marked only when it is finished."""
+        if winter and source in ("USGS", "OpenStreetMap") and winter.search(name or ""):
+            count["snow season routes left out"] = count.get("snow season routes left out", 0) + 1
+            return
         for line in lines:
             line = [[round(c[0], 6), round(c[1], 6)] for c in line]
             if motor:
                 motor_cell.update((k, more.get("use") or 1) for k in cells(line))
                 if more.get("by"):
                     by_cell.update((k, more["by"]) for k in cells(line))
+                if more.get("park"):
+                    park_cell.update((k, more["park"]) for k in cells(line))
                 if more.get("note"):
                     note_cell.update((k, more["note"]) for k in cells(line))
             elif more.get("note", "").endswith(blm_public.NO_DECISION):
@@ -155,6 +167,17 @@ def main():
     if areas.NEW_MEXICO:
         import new_mexico
         new_mexico.trails(add, parts, done)
+    if areas.SOUTH_DAKOTA:
+        import south_dakota
+        south_dakota.trails(add, parts, done)
+    if areas.NEW_HAMPSHIRE:
+        import new_hampshire
+        new_hampshire.trails(add, parts, done)
+    if areas.VERMONT:
+        import vermont
+        vermont.trails(add, parts, done)
+    for trails in areas.east("trails"):
+        trails(add, parts, done)
     if areas.WASHINGTON:            # the state's trail records; by: a tap then names the state, not BLM
         for p, g in washington.trails():
             if p["name"] or not areas.in_metro(g["coordinates"][0][0]):
@@ -168,7 +191,10 @@ def main():
         if areas.GRIDDED and pts and ((tags.get("highway") == "footway" and tags.get("footway")) or
                                     (areas.in_metro(pts[0]) and not tags.get("name"))):
             continue          # sidewalks and crossings; in the Boise metro box a path must have a name to be a trail
-        add([pts], tags.get("name", ""), "OpenStreetMap")
+        if tags.get("foot") == "no" and tags.get("snowmobile") in ("yes", "designated"):
+            continue          # a snowmobile trail without a name
+        riding = "west_virginia" in areas.EAST and importlib.import_module("west_virginia").hatfield(tags)
+        add([pts], tags.get("name", ""), "OpenStreetMap", **({"park": "hatfield"} if riding else {}))
     if areas.UTAH:                                      # a path on a route BLM closed says so: people may still walk it
         plan = {s: p["note"] for _, p, g in blm_public.routes("UT") if p["closed"] and "travel plan" in p["note"] for line in utah.parts(g) for s in utah.spread(line)}
         for f in out:
@@ -183,8 +209,12 @@ def main():
             continue                                    # beside a motor trail or not: BLM has not decided on this one, or has closed it
         if not f["properties"].get("motor") and share(f["geometry"]["coordinates"], motor_cell) > 0.6:
             f["properties"]["motor"] = True
-            if share(f["geometry"]["coordinates"], by_cell) > 0.6:
-                f["properties"]["by"] = by_cell[next(iter(by_cell))]          # one source so far
+            if share(f["geometry"]["coordinates"], park_cell) > 0.6:
+                f["properties"]["park"] = next(iter(park_cell.values()))
+                f["properties"]["by"] = next(by_cell[k] for k in park_cell if k in by_cell)      # so it is never taken for BLM's, nor for listed open
+            if not f["properties"].get("by") and share(f["geometry"]["coordinates"], by_cell) > 0.6:
+                who = [by_cell[a + i, b + j] for a, b in cells(f["geometry"]["coordinates"]) for i in (-1, 0, 1) for j in (-1, 0, 1) if (a + i, b + j) in by_cell]
+                f["properties"]["by"] = max(set(who), key=who.count)          # New Hampshire's and Vermont's lists meet in some squares
             uses = [motor_cell[k] for k in cells(f["geometry"]["coordinates"]) if isinstance(motor_cell.get(k), str)]
             if uses:                                    # BLM Idaho's kind of motor trail comes along with it
                 f["properties"]["use"] = max(set(uses), key=uses.count)
