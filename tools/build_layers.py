@@ -343,7 +343,7 @@ def parking_and_boats(sites):
         d = min((metres((x, y), q) for i in (-1, 0, 1) for j in (-1, 0, 1) for q in grid.get((int(x * 50) + i, int(y * 50) + j), ())), default=9e9)
         if d < 1609:
             p["motor"] = "right here" if d < 160 else f"about {d / 1609.34:.1f} mi, straight line"
-    return out
+    return [f for f in out if not roads.home(f["properties"].get("name"), f["properties"].get("icon"))]
 
 
 def sound(g):
@@ -611,6 +611,8 @@ def places():
     with open(os.path.join(areas.DATA, "places.geojson")) as f:
         for ft in json.load(f)["features"]:
             p, all_c, b = ft["properties"], flat(ft["geometry"]), areas.BOX
+            if roads.home(p["name"]):
+                continue
             # a creek's entry holds several spots, its mouth first: take the first that lies in this area
             c = next((q for q in all_c if b[0] <= q[0] <= b[2] and b[1] <= q[1] <= b[3]), all_c[0])
             if p["kind"] not in ("Lake", "Reservoir") or not any(r[0] == p["name"] and r[1] == "Lake" for r in rows):

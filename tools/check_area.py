@@ -17,6 +17,7 @@ import re
 import sys
 
 import build_sizes
+import roads
 
 # Snapshot of the 32 live areas, Dec 2026. Do not learn the allowlist or
 # thresholds from the candidate tree. These are the unions of properties.keys()
@@ -253,6 +254,8 @@ def properties(r, p, point):
             sourced = layer in ("mines", "springs") or (
                 layer == "sites" and str(p.get("note", "")).startswith(("From OpenStreetMap", "BLM site")))
             check_name(r, p[field], point, sourced)
+    if layer == "sites" and roads.home(p.get("name"), p.get("icon")):
+        r.fail("a home on the map")
     if layer == "tax_lots":
         if "private" in p and type(p["private"]) is not bool:
             r.fail("private field must be boolean")
@@ -431,6 +434,8 @@ def places(r, data, box):
         if not isinstance(row, list) or len(row) not in (4, 6):
             r.fail("invalid search row")
             continue
+        if row[1] == "Town or place" and roads.home(row[0]):
+            r.fail("a home in Search")
         p, q = row[2:4], row[-2:]
         point = p == q
         geographic = len(row) == 4 and isinstance(row[1], str) and row[1] in GEOGRAPHIC
@@ -481,12 +486,12 @@ def tables(r, d):
             r.fail("invalid tags row")
     for r.row, rec in enumerate(d["recs"], 1):
         if (not isinstance(rec, list) or not rec or not all(isinstance(v, str) for v in rec)
-                or len(rec) != {"R": 6, "T": 6, "B": 4, "X": 2}.get(rec[0])):
+                or len(rec) not in {"R": (6, 7), "T": (6, 7), "B": (4,), "X": (2,)}.get(rec[0], ())):
             r.fail("invalid agency record")
             continue
         check_name(r, rec[1])
         if rec[0] in ("R", "T"):
-            check_mvum(r, rec[2], rec[3:])
+            check_mvum(r, rec[2], rec[3:6])
         elif rec[0] == "B":
             check_blm(r, None if rec[2] in ("", "road") else rec[2], rec[3])
     r.row = None

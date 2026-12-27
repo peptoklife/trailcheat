@@ -122,7 +122,9 @@ function judge(row, rec, flag, kind, d) {          // null: leave it out. Else w
       var never = s === '9' || s === '10' ? kind !== 'motorcycle' : s === '3' || s === '4' ? kind !== 'car' : WIDTH50.indexOf(s) >= 0 && kind === 'car';
       listed = !never && (kind === 'utv' ? WIDTH50.indexOf(rec[2]) < 0 && openOn(rec[5], d) : openOn(rec[{ car: 3, motorcycle: 4, atv: 5 }[kind]], d));
       shut = !listed;
-      if (listed && sure && /\/62$/.test(rec[2])) say |= F.permit | (kind === 'utv' ? F.narrow : 0);      // Black Hills: 62 inches wide or less, and a permit
+      // The permit the record names ("park", tools/fetch_mvum.py; its words are PARKS in js/map.js). A car or truck with a plate needs one on South Dakota's trails only.
+      if (listed && sure && /^blackhills/.test(rec[6]) && (kind !== 'car' || rec[0] === 'T' && rec[6] !== 'blackhillswy')) say |= F.permit;
+      if (listed && sure && kind === 'utv' && /\/62$/.test(rec[2])) say |= F.narrow;                     // Black Hills: 62 inches wide or less
     }
     if (shut && sure) return null;
     if (shut) say |= F.near;
