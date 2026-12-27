@@ -1920,7 +1920,7 @@
       if (Math.abs(dx) + Math.abs(dy) > 1) map.panBy([dx, dy], { duration: 200 });
     }
     function dismiss(e) {
-      if (e.key !== 'Escape' || !menu.contains(e.target)) return;
+      if (e.key !== 'Escape' || !(menu.contains(e.target) || e.target === document.body || e.target === map.getCanvas())) return;      // also after the map was dragged
       e.preventDefault();
       e.stopImmediatePropagation();
       selected.remove();
