@@ -461,6 +461,8 @@ def main():
             if name in ("roads_added", "trails"):
                 p = {**p, "src": drawn_by(name, p)}
             props = {k: plain(p[k]) for k in keep if p.get(k) not in (None, "")}
+            if "Rcreation" in props.get("name", ""):      # BLM's own typing error at Little Sahara; its page has it right
+                props["name"] = props["name"].replace("Rcreation", "Recreation")
             if name == "mines" and re.fullmatch(r"(the )?(home|cabins?)", props.get("name", ""), re.I):      # a mine called Cabin must not read as somebody's
                 del props["name"]
             if areas.COLORADO and props.get("name"):      # no name that leads to somebody's home

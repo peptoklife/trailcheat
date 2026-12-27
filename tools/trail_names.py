@@ -336,6 +336,8 @@ def rows(have):
         store.setdefault(key, []).append([min(xs), min(ys), max(xs), max(ys)])
 
     own = [(f["properties"]["name"], line) for f in load("trails") + load("roads_more") if f["properties"].get("name") for line in lines(f["geometry"])]
+    own += [(f["properties"]["name"], line) for f in load("mvum_trails") + load("mvum_roads")      # the Paiute ATV Trail is only in the motor vehicle use map
+            if famous(f["properties"].get("name")) for line in lines(f["geometry"])]
     for name, line in own + trail + part:
         if any(b[0] <= p[0] <= b[2] and b[1] <= p[1] <= b[3] for p in line):
             t = famous(name, line[len(line) // 2])

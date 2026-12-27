@@ -1539,7 +1539,7 @@
         row(el, 'Trail class', p.vehicle);
         row(el, 'Inventory status', p.status);
       } else if (p.by === 'OpenStreetMap / BLM Utah OHV area') {
-        row(el, 'Use', 'Mapped track in a BLM OHV area. Vehicle access on this track is unconfirmed.');
+        row(el, 'Use', land && /an open riding area$/.test(land.properties.name || '') ? 'Mapped track in an area BLM lists as open to motor vehicles, on and off the tracks' : 'Mapped track in a BLM OHV area. Vehicle access on this track is unconfirmed.');
       } else if (p.by === 'Utah UGRC / BLM' && p.motor) {
         row(el, 'Use', 'OHV route. Vehicle classes and width limits are unconfirmed.');
       } else row(el, 'Use', LEGEND[p.wilderness ? 'trailWilderness' : p.motor ? 'trailMotor' : 'trailOther'].label);
@@ -2167,22 +2167,26 @@
     var spotHits = ask(e.point, ids).filter(close);
     var has = function (id) { return spotHits.filter(function (f) { return f.layer.id === id; })[0]; };
     var lot = has('lots-fill'), land = has('land-fill'), top = hits[0];
+    // A lot counts as private when its middle lies outside the public land on record: at this very spot the land record itself knows better.
+    var ours = land && land.properties.kind !== 'Private land', split = !!(lot && lot.properties.private && ours);
+    var isPrivate = !!(lot && lot.properties.private && !ours);        // private, and no public land on record at the spot
     if (top.layer.id === 'lots-fill' || top.layer.id === 'wild-fill' || top.layer.id === 'land-fill') {
       // private lot first, then wilderness, then whoever manages the land
-      top = (lot && lot.properties.private && lot) || has('wild-fill') || land ||
+      top = (isPrivate && lot) || has('wild-fill') || land ||
         (lot && { layer: { source: 'none' }, properties: {} });
       if (!top) return null;
     }
     var node = describe(top, land, e.lngLat);
     var src = top.layer.source;
-    if (node) { node._source = src; node._props = top.properties; node._land = lot && lot.properties.private ? '' : land ? land.properties.kind : ''; }
+    if (node) { node._source = src; node._props = top.properties; node._land = isPrivate ? '' : land ? land.properties.kind : ''; }
+    if (node && split && src !== 'none' && src.indexOf('airport') !== 0) row(node, 'Property', 'A lot that is mostly private reaches this spot, and the land record says public. Check the signs.');
     if (node && src !== 'tax_lots' && src !== 'wilderness' && src !== 'land' && src !== 'none' && src.indexOf('airport') !== 0) {
       // a road, trail or creek: also say whose land it crosses at this spot
       var wild = has('wild-fill');
-      row(node, 'Land here', lot && lot.properties.private ? 'Private property'
+      row(node, 'Land here', isPrivate ? 'Private property'
         : wild ? (wild.properties.name || 'Wilderness') : land ? (land.properties.name || land.properties.kind) : '');
-      if (!(lot && lot.properties.private)) landRule(node, land);
-      if (src === 'trails' && land && !(lot && lot.properties.private)) {
+      if (!isPrivate) landRule(node, land);
+      if (src === 'trails' && land && !isPrivate) {
         var official = node.querySelector('.site-link');
         if (!official && land.properties.name === 'Canyonlands National Park') {
           official = document.createElement('a');
