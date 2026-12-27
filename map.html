@@ -165,7 +165,7 @@
   <p class="bar-small" id="radar-note">Weather radar. Mountains block it: no color does not mean dry.</p>
 </div>
 <div id="ski-bar" class="measure-bar top-bar" role="region" aria-label="Ski area" hidden>
-  <div class="ski-head"><p id="ski-name"></p><button type="button" id="ski-fold" aria-expanded="false" aria-controls="ski-more">Show key</button></div>
+  <div class="ski-head"><p id="ski-name"></p><button type="button" id="ski-fold" aria-expanded="false" aria-controls="ski-more">Show key</button><button type="button" id="ski-close" aria-label="Close the ski box">✕</button></div>
   <div class="tool-row ski-open">
     <a id="ski-3d" class="tool-btn" target="_top">3D ski map</a>
     <a id="ski-pdf" class="tool-btn ghost" target="_blank" rel="noopener">PDF map</a>
@@ -176,6 +176,7 @@
   </div>
   <div id="ski-more"><ul id="ski-key" class="ski-key"></ul><p id="ski-note" class="bar-small"></p></div>
 </div>
+<button type="button" id="ski-back" class="ski-back" hidden></button>
 <div id="track-bar" class="measure-bar top-bar" role="region" aria-label="Your track" hidden>
   <p id="track-out">No track yet.</p>
   <div class="tool-row">
