@@ -199,7 +199,7 @@
   function steps(line) {                     // points about every 25 m along a way
     var pts = [];
     line.forEach(function (p, i) {
-      var q = line[i - 1], n = q ? Math.min(2000, Math.ceil(Math.hypot((p[0] - q[0]) * 80000, (p[1] - q[1]) * 111000) / 25)) : 1;
+      var q = line[i - 1], n = q ? Math.min(40000, Math.ceil(Math.hypot((p[0] - q[0]) * 80000, (p[1] - q[1]) * 111000) / 25)) : 1;
       for (var k = 1; k <= n; k++) pts.push(q ? [q[0] + (p[0] - q[0]) * k / n, q[1] + (p[1] - q[1]) * k / n] : p);
     });
     return pts;
@@ -225,7 +225,7 @@
           (poly ? parts.map(function (r) { return r[0]; }) : parts).forEach(function (l) { l.forEach(function (p) { w = Math.min(w, p[0]); e = Math.max(e, p[0]); s = Math.min(s, p[1]); n = Math.max(n, p[1]); }); });
           return pts.some(function (p) {
             return p[0] > w - 0.001 && p[0] < e + 0.001 && p[1] > s - 0.001 && p[1] < n + 0.001 &&
-              (poly ? inside(parts, p[0], p[1]) : parts.some(function (l) { return metres(l, p[0], p[1]) <= 20; }));
+              (poly ? inside(parts, p[0], p[1]) || parts.some(function (q) { return q.some(function (l) { return metres(l, p[0], p[1]) <= 20; }); }) : parts.some(function (l) { return metres(l, p[0], p[1]) <= 20; }));
           });
         }), names = hits.map(function (c) { return c.name + ' (' + c.type.toLowerCase() + ')'; });
         return { names: names, orders: numbers(hits), fresh: fresh(), date: d === live ? 'read ' + time(live.t) : 'our copy of ' + day(day0(copy.date)) };
@@ -273,15 +273,12 @@
   function turn(want) { on = want; if (B.orders) B.orders.turn(want); if (on) { draw(); look(); } else say(); }
   map.on('moveend', look);
   B.closures = { turn: turn, box: box, along: along,
-    // For js/forest-orders.js: the order numbers of what is drawn, with their boxes, those at one spot once today's list has been asked for, and shared helpers.
-    drawn: function () {                     // order number -> the box around all that is drawn for it
+    // For js/forest-orders.js: the order numbers of the areas drawn, those at one spot once today's list has been asked for, and shared helpers.
+    drawn: function () {                     // order number -> the areas drawn for it (lines do not count: the Forest Service's strip around one is wider)
       var d = best(), out = {};
-      (d ? d.closures.concat(d.areas) : []).forEach(function (f) {
-        var pts = f.geometry.coordinates.flat(Infinity), nums = Object.keys(numbers(f.properties));
-        nums.forEach(function (n) {
-          var b = out[n] = out[n] || [Infinity, Infinity, -Infinity, -Infinity];
-          for (var i = 0; i + 1 < pts.length; i += 2) { b[0] = Math.min(b[0], pts[i]); b[1] = Math.min(b[1], pts[i + 1]); b[2] = Math.max(b[2], pts[i]); b[3] = Math.max(b[3], pts[i + 1]); }
-        });
+      (d ? d.areas : []).forEach(function (f) {
+        var g = f.geometry;
+        Object.keys(numbers(f.properties)).forEach(function (n) { out[n] = (out[n] || []).concat(g.type === 'Polygon' ? [g.coordinates] : g.coordinates); });
       });
       return out;
     },

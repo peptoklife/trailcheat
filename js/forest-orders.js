@@ -43,7 +43,7 @@
   function digits(n) { return String(n || '').replace(/\D/g, '').replace(/^0+/, ''); }
   function kindOf(p) {                       // kind() in tools/forest_orders.py: change both
     var n = digits(p.ordernum), words = p.ordername + ' ' + p.description;
-    for (var i = 0; i < copy.rules.length; i++) if (copy.rules[i][0] === n && words.indexOf(copy.rules[i][1]) >= 0) return copy.rules[i][2];
+    if (!p.unseen) for (var i = 0; i < copy.rules.length; i++) if (copy.rules[i][0] === n && words.indexOf(copy.rules[i][1]) >= 0) return copy.rules[i][2];
     if (p.ordertype === 'Motor Vehicle Use Prohibition') return 'motor';
     if (/Firearm|Fire Restriction/.test(p.ordertype)) return '';
     return /\bclos(ed|ure|ures)\b/i.test(p.ordertype + ' ' + p.ordername) ? 'shut' : '';
@@ -62,12 +62,27 @@
     if (navigator.onLine === false) { failed[r] = Date.now(); return Promise.resolve(); }
     var stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, WAIT);
     // Without the orders that are never drawn: they are four fifths of the size.
-    var url = REGIONS[r].server + ASK + '&where=' + encodeURIComponent('ordernum IS NULL OR ordernum NOT IN (' + copy.regions[r].skip.map(function (n) { return "'" + n + "'"; }).join(',') + ')');
-    asking[r] = Promise.all([ask(url + '&f=geojson', stop.signal), ask(url + '&f=json&returnCountOnly=true', stop.signal)]).then(function (a) {
-      var all = a[0].features, n = a[1].count;
+    var url = REGIONS[r].server + ASK + '&where=' + encodeURIComponent('ordernum IS NULL OR ordernum NOT IN (' + Object.keys(copy.regions[r].skip).map(function (n) { return "'" + n + "'"; }).join(',') + ')');
+    // But a new order can come under one of their numbers: their names are read too, and one nobody has sorted yet is asked for in full.
+    var skip = copy.regions[r].skip, q = function (a) { return a.map(function (n) { return "'" + String(n).replace(/'/g, "''") + "'"; }).join(','); };
+    var names = REGIONS[r].server + '/query?returnGeometry=false&f=json&outFields=ordernum,ordername,ordertype&where=' + encodeURIComponent('ordernum IN (' + q(Object.keys(skip)) + ')');
+    function unseen(p) { return !!skip[p.ordernum] && skip[p.ordernum].indexOf((p.ordername || '') + '|' + (p.ordertype || '')) < 0; }
+    asking[r] = Promise.all([ask(url + '&f=geojson', stop.signal), ask(url + '&f=json&returnCountOnly=true', stop.signal), ask(names, stop.signal).then(function (d) {
+      if (!Array.isArray(d.features) || d.exceededTransferLimit) throw new Error('orders: not all the names');
+      var odd = {};
+      d.features.forEach(function (f) { if (unseen(f.attributes)) odd[f.attributes.ordernum] = true; });
+      odd = Object.keys(odd);
+      return !odd.length ? [] : ask(REGIONS[r].server + ASK + '&f=geojson&where=' + encodeURIComponent('ordernum IN (' + q(odd) + ')'), stop.signal).then(function (d) {
+        var own = d.features.filter(function (f) { return unseen(f.properties); });
+        if (!own.length) throw new Error('orders: the new one did not come');
+        own.forEach(function (f) { f.properties.unseen = true; });
+        return own;
+      });
+    })]).then(function (a) {
+      var all = a[0].features, n = a[1].count, more = a[2];
       // Neither list has ever been empty: an empty one is a fault at the source, and so is an order without its shape.
-      if (!Array.isArray(all) || !n || all.length !== n || !all.every(function (f) { return f.geometry && f.geometry.coordinates && f.geometry.coordinates.length; })) throw new Error('orders: not the whole list');
-      live[r] = { orders: sort(all), t: Date.now() }; failed[r] = 0;
+      if (!Array.isArray(all) || !n || all.length !== n || !all.concat(more).every(function (f) { return f.geometry && f.geometry.coordinates && f.geometry.coordinates.length; })) throw new Error('orders: not the whole list');
+      live[r] = { orders: sort(all.concat(more)), t: Date.now() }; failed[r] = 0;
       draw();
     }).catch(function () { failed[r] = Date.now(); }).then(function () { clearTimeout(timer); asking[r] = null; say(); });
     return asking[r];
@@ -242,9 +257,9 @@
       best(r).orders.forEach(function (f) {
         var p = f.properties;
         if (!p.kind) return;
-        // The same order, drawn from Idaho Parks' list already: left out here, unless ours reaches farther than theirs.
+        // The same order, drawn as an area from Idaho Parks' list already: left out here, unless ours reaches farther than theirs.
         var i = idaho[digits(p.ordernum)];
-        if (i && polys(f.geometry).every(function (q) { return q[0].every(function (c) { return c[0] > i[0] - 0.003 && c[0] < i[2] + 0.003 && c[1] > i[1] - 0.003 && c[1] < i[3] + 0.003; }); })) return;
+        if (i && polys(f.geometry).every(function (q) { return q[0].every(function (c) { return kit.inside(i, c[0], c[1]) || i.some(function (a) { return kit.metres(a[0], c[0], c[1]) <= 60; }); }); })) return;
         out.push({ type: 'Feature', geometry: f.geometry, properties: { kind: p.kind, later: later(p), label: text(p.ordername) + (later(p) ? ' (from ' + utc(p.startdate) + ')' : '') } });
       });
     });
@@ -272,12 +287,25 @@
     var v = B.flatBounds();
     return Object.keys(REGIONS).filter(function (r) { return level(r, v.getWest(), v.getSouth(), v.getEast(), v.getNorth()) >= want; });
   }
+  // Once a list is here, what it really has in view counts, not the squares.
+  function inView() {
+    if (!copy) return shows(2);
+    var v = B.flatBounds();
+    return Object.keys(REGIONS).filter(function (r) {
+      return best(r).orders.some(function (f) {
+        var w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+        if (!f.properties.kind) return false;
+        polys(f.geometry).forEach(function (q) { q[0].forEach(function (p) { w = Math.min(w, p[0]); e = Math.max(e, p[0]); s = Math.min(s, p[1]); n = Math.max(n, p[1]); }); });
+        return w < v.getEast() && e > v.getWest() && s < v.getNorth() && n > v.getSouth();
+      });
+    });
+  }
   function say() {
-    var mine = shows(2), far = map.getZoom() < FAR;
+    var here = inView(), mine = here, far = map.getZoom() < FAR;
     if (!mine.length) mine = shows(1);
     words.hidden = !on || !mine.length;
     words.textContent = far ? 'Zoom in to see closures by Forest Service orders.'
-      : !shows(2).length ? 'No order on ' + mine.map(function (r) { return REGIONS[r].list; }).join(' or ') + ' (' + kit.day(kit.day0(COPIED)) + ') lies in this view. It does not hold every order. Tap a spot to read today’s list.'
+      : !here.length ? 'No order on ' + mine.map(function (r) { return copy ? source(r) : REGIONS[r].list + ' (' + kit.day(kit.day0(COPIED)) + ')'; }).join(' or ') + (copy ? ', lies' : ' lies') + ' in this view. It does not hold every order. Tap a spot to read today’s list.'
       : !copy ? (getting ? 'Getting the Forest Service’s orders…' : 'The Forest Service’s orders did not load. None are drawn: that does not mean there are none.')
       : 'Forest Service orders: ' + mine.map(source).join('; ') + '. Tap a spot in a national forest to read today’s list. Paler: not started yet.';
   }

@@ -50,8 +50,9 @@
     return seen;
   }
   function filters() {
-    var d = dayNumber(), seen = limitsSeen(), shut = [];
+    var d = dayNumber(), seen = limitsSeen(), shut = [], dated = [];
     Object.keys(seen).forEach(function (n) { if (closedNote(n, d, kind) || (kind !== 'motorcycle' && /motorcycles only/i.test(n)) || (kind !== 'atv' && /\bATVs only/i.test(n))) shut.push(n); });
+    Object.keys(seen).forEach(function (n) { if (shut.indexOf(n) >= 0 && closedNote(n.replace(/street-legal vehicles only/gi, ''), d, kind)) dated.push(n); });
     notes = Object.keys(seen).sort().join('|');
     var agency = kind === 'utv' ? ['all', ['!', ['in', ['get', 'symbol'], ['literal', B.width50]]], open('atv', d)] : open(kind, d);
     var uses = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail', 'All vehicles'], atv: ['ATV trail', 'UTV trail', 'All vehicles'],
@@ -67,8 +68,8 @@
     var listed = ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]];
     // BLM has not decided: dashed for every machine, or only for those a state's list names, if one has the trail.
     var asked = ['all', ['!=', ['get', 'motor'], true], ['!=', ['get', 'wilderness'], true], ['in', ASK, note], ['!', ['in', note, ['literal', shut]]], ['any', ['!', ['has', 'use']], listed]];
-    // Main roads stay, to find your way by: a tap says which are for street-legal vehicles only.
-    return { roads: ['all', ['!=', ['get', 'kind'], 'closed'], ['any', ['==', ['get', 'kind'], 'main'], ['!', ['in', note, ['literal', shut]]]]], agency: agency, blm: motor.concat([['!', ['has', 'by']], ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]),
+    // Main roads for street-legal vehicles only stay, to find your way by (a tap says so); one closed on that day does not.
+    return { roads: ['all', ['!=', ['get', 'kind'], 'closed'], ['!', ['in', note, ['case', ['==', ['get', 'kind'], 'main'], ['literal', dated], ['literal', shut]]]]], agency: agency, blm: motor.concat([['!', ['has', 'by']], ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]),
       unsure: ['any', motor.concat([kind === 'car' ? ['any', state, ['all', ['has', 'by'], listed]] : maybe]), kind === 'car' ? asked.concat([['has', 'use']]) : asked] };
   }
   var W = ['interpolate', ['linear'], ['zoom'], 9, 2, 12, 3.4, 15, 5, 18, 8], CASE = ['interpolate', ['linear'], ['zoom'], 9, 3.6, 12, 6, 15, 8, 18, 12];

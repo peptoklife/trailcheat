@@ -135,7 +135,7 @@ def edges(codes):
     return sorted(p["properties"]["forestname"] for p in d["features"]), out
 
 
-CELL = 0.25                                   # degrees
+CELL = 0.125                                  # degrees
 
 
 def cells(orders, zone):
@@ -228,7 +228,7 @@ def main():
             raise SystemExit(f"{r}: a quote mark in an order number")
         codes = {f["properties"]["unitid"][:4] for f in feats} - {"04", "03"}
         names, zone = edges(codes)
-        out["regions"][r] = {"name": name, "skip": skip, "forests": names, "zone": zone, "orders": keep}
+        out["regions"][r] = {"name": name, "skip": {n: sorted({f"{f['properties']['ordername'] or ''}|{f['properties']['ordertype'] or ''}" for f in feats if f["properties"]["ordernum"] == n}) for n in skip}, "forests": names, "zone": zone, "orders": keep}
         print(r, len(feats), "orders,", len(keep), "drawn;", len(names), "forests, outline", sum(len(p[0]) for p in zone), "points")
         time.sleep(1)
     if look:
