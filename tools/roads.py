@@ -34,6 +34,19 @@ HOME = re.compile(r"\bresidences?\b|\bstaff residen|(?<!cliff )\bdwellings?\b|\b
                   r"|\bstaff tent|^(?!.*\bRV\b).*\b(mobile|manufactured) home\b", re.I)      # a mobile home park without places for campers is no campground
 
 
+# Places for children, treatment or care, and juvenile facilities: no badge and no row in Search (27 Dec 2026, so far in California and Nevada). Hospitals and ordinary clinics
+# stay, a children's hospital too: people need them in an emergency.
+CARE = re.compile(r"\bbehavioral\b|\bmental health\b|\bpsychiatr(y|ic)\b|\baddiction\b|\bdetox\b|\b(treatment|recovery|crisis) (center|walk-in)|\bcrisis\b|\bjuvenile\b|\bdetention\b|\bjail\b|\bprison\b"
+                  r"|\bchildren['’]?s (assessment )?center\b|\bchildren services\b|\bschool\b(?!house)|\bday ?care\b|\bcollege student health\b|\bconvalescent\b|\bnursing home\b|\bhospice\b|\bmemory care\b|\bassisted living\b"
+                  r"|^totally kids rehabilitation|^los prietos boys camp$", re.I)      # children live in the first; the second was a county's juvenile camp, closed since
+
+
+def care(name, icon):
+    """Is this badge such a place? A campground or trailhead named after an old school is not."""
+    name = (name or "").strip()
+    return bool(CARE.search(name)) and (icon in ("siteMedical", "siteInfo", "siteFuel") and not re.search(r"\bsame.day care\b|\bmedical and behavioral\b", name, re.I) or name.lower() == "los prietos boys camp")
+
+
 PLAIN_SITE = {"sitePicnic": "Picnic site", "siteCamp": "Campground", "siteTrailhead": "Trailhead", "siteRanger": "Ranger station"}
 
 
