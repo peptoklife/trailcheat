@@ -236,6 +236,9 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
   if (ohv && !listed && !(minor || dirt) && !(a.say > 0 && a.own)) say |= F.highway;
   if (!land && minor && !(a.say > 0)) say |= F.ground;
   var kmh = speed(cls, t), cost = kind === 'car' ? 20 / kmh : weight(cls, t, kind);
+  // A grade 5 track can be a short cut but should not beat a maintained
+  // road on a small estimated time difference. Do not inflate the ETA.
+  if (kind === 'car' && cls === 'track' && t.tracktype === 'grade5') cost *= 1.25;
   if (say & F.near && !beside || say & F.unlisted) cost *= 6;                   // perhaps closed: only where nothing else gets there
   if (a.ends) cost *= 4;                         // for people going to a place on it, not for passing through
   if (say & F.ground) cost *= 1.6;
@@ -359,7 +362,14 @@ function place(all) {
   return all.map(function (m) {
     var near = null;
     m.forEach(function (s) { if (!near || s.far < near.far) near = s; });
-    for (var i = 0; i < order.length && order[i][1].n > 1; i++) if (m.has(order[i][0])) return m.get(order[i][0]);
+    for (var i = 0; i < order.length && order[i][1].n > 1; i++) {
+      var connected = m.get(order[i][0]);
+      if (!connected) continue;
+      // A point already on a usable road must not jump to a different road
+      // across open ground merely because that road connects to another pin.
+      if (near.far <= 15 && connected.far > 150) return near;      // up to 150 m both pins may still share the next road
+      return connected;
+    }
     return near;
   });
 }
