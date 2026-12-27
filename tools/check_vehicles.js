@@ -29,8 +29,10 @@ function run(e, p) {
   if (!says[e[0]]) throw new Error('operator ' + e[0]);
   return says[e[0]](e.slice(1).map(x => run(x, p)));
 }
+const LETTER = { jeep: 'c', sedan: 'c', motorcycle: 'm', atv: 'a', utv: 'u' };
 const NARROW = ['7', '8', '16', '17'];
 function filter(p, kind, d) {                   // as filters() in js/ride.js
+  if ((p.bars || '').includes(LETTER[kind] || 'c') && filter({ ...p, bars: '' }, kind, d) === 'open') return 'unknown';      // doubt in filters(): dashed
   if (kind === 'utv') return !NARROW.includes(p.symbol) && run(expr('atv', d), p) ? 'open' : run(expr('ask_utv', d), p) ? 'unknown' : 'closed';
   const f = (kind === 'jeep' && before > 0) || kind === 'sedan' ? 'car' : kind;
   if (run(expr(f, d), p)) return 'open';
@@ -48,7 +50,7 @@ function layer(area, name) {
 }
 function planner(rec, kind, d, cls) {           // on a plain track in the national forest
   const j = box.judge([cls || 'track', {}], rec, 1, kind === 'jeep' ? 'car' : kind, d), F = box.F;
-  return !j ? 'closed' : j.say & F.listed ? 'open' : j.say & (F.norec | F.wide) ? 'unknown' : 'said nothing';
+  return !j ? 'closed' : j.say & F.listed ? 'open' : j.say & (F.norec | F.wide | (F.doubt || 0)) ? 'unknown' : 'said nothing';
 }
 
 // ---- The record itself
@@ -80,7 +82,11 @@ function said(r, kind, d) {
   const v = get(kind);
   return v !== null ? word(v) : every || narrow || isOpen(kind) || (kind === 'motorcycle' && bikes) ? 'unknown' : 'closed';
 }
-function popup(p, kind, d) {
+function popup(p, kind, d) {                    // its lines, and the warning that Idaho Parks' record shuts this vehicle out
+  const v = lines(p, kind, d);
+  return before < 0 && v === 'open' && box.VEHICLES.doubted('mvum_roads', p).includes(LETTER[kind]) ? 'unknown' : v;
+}
+function lines(p, kind, d) {
   if (before > 0) { const v = on(p[kind === 'jeep' || kind === 'sedan' ? 'car' : kind], d); return v ? 'open' : 'closed'; }
   const w = box.VEHICLES.words(p), one = n => (w.find(x => n.test(x[1])) || [])[2];
   const t = kind === 'jeep' ? one(/^Jeeps/) : kind === 'sedan' ? one(/^Passenger cars/) || one(/^Jeeps, cars/) : one(kind === 'utv' ? /^UTVs/ : kind === 'atv' ? /^ATVs/ : /^Motorcycles/);
@@ -99,9 +105,9 @@ sample.forEach(s => {
   const old = s.ours;
   if (old.id !== raw.id || old.symbol !== raw.symbol || old.name !== raw.name) throw new Error('the sample is of other files');
   if (before > 0) { const no = ['9', '10'].includes(p.symbol) ? ['car', 'atv'] : NARROW.includes(p.symbol) ? ['car'] : ['3', '4'].includes(p.symbol) ? ['atv', 'motorcycle'] : []; no.forEach(k => delete p[k]); }
-  else box.VEHICLES.settle(p);
+  else box.VEHICLES.settle(box.VEHICLES.barred(p));
   const kinds = ['jeep', 'sedan', 'atv', 'motorcycle'], rows = layer(s.area, 'routes').recs;
-  const six = [s.layer === 'mvum_roads' ? 'R' : 'T', null, null, raw.car || '', raw.motorcycle || '', raw.atv || '', raw.park || '', raw.jeep || '', raw.wide || '', raw.undated || ''];
+  const six = [s.layer === 'mvum_roads' ? 'R' : 'T', null, null, raw.car || '', raw.motorcycle || '', raw.atv || '', raw.park || '', raw.jeep || '', raw.wide || '', raw.undated || ''];      // without bars: they are on Idaho's records only
   const rec = rows.find(r => r[0] === six[0] && (r[1] === (raw.name || '') || r[1] === raw.id) && r[2].split('/')[0] === raw.symbol && six.every((v, i) => i < 3 || (r[i] || '') === v));
   asked++;
   const bad = {};
@@ -128,13 +134,13 @@ console.log(asked + ' routes compared, ' + none + ' with no record of that numbe
 console.log(routes); console.log(wrong);
 
 // ---- The kept records, and the three against each other
-const recOf = (l, p) => [l === 'mvum_roads' ? 'R' : 'T', p.name || p.id || '', p.symbol + (/62 inches/.test(p.rule || '') ? '/62' : ''), p.car || '', p.motorcycle || '', p.atv || '', p.park || '', p.jeep || '', p.wide || '', [p.undated, p.differ ? 'parks' : ''].filter(Boolean).join(' ')];
+const recOf = (l, p) => [l === 'mvum_roads' ? 'R' : 'T', p.name || p.id || '', p.symbol + (/62 inches/.test(p.rule || '') ? '/62' : ''), p.car || '', p.motorcycle || '', p.atv || '', p.park || '', p.jeep || '', p.wide || '', [p.undated, p.differ ? 'parks' : ''].filter(Boolean).join(' '), box.VEHICLES.barred({ ...p }).bars || ''];
 let split = 0, cases = 0, seen = new Set();
 function agree(l, raw, where) {
-  const key = JSON.stringify([raw.symbol, raw.rule, raw.car, raw.motorcycle, raw.atv, raw.jeep, raw.wide, raw.undated, !!raw.differ]);
+  const key = JSON.stringify([raw.symbol, raw.rule, raw.car, raw.motorcycle, raw.atv, raw.jeep, raw.wide, raw.undated, !!raw.differ, raw.state, raw.said, raw.note]);
   if (seen.has(key)) return;
   seen.add(key);
-  const p = box.VEHICLES.settle({ ...raw }), rec = recOf(l, raw);
+  const p = box.VEHICLES.settle(box.VEHICLES.barred({ ...raw })), rec = recOf(l, raw);
   ['jeep', 'utv', 'atv', 'motorcycle'].forEach(kind => DAYS.forEach(d => {
     const got = [popup(p, kind, d), filter(p, kind, d), planner(rec, kind, d)], path = planner(rec, kind, d, 'path');
     // A jeep on a path that no record settles stays refused; everything else on a path is as on a track

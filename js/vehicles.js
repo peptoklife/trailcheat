@@ -48,6 +48,28 @@ var VEHICLES = (function () {
     return p;
   }
 
+  // Idaho Parks' own words on a line (state, said) that shut out a vehicle, also where BLM or the Forest Service lists it: p.bars, letters of c (cars), m, a, u.
+  // Its "no" beats a listed "yes": dashed, never green. For every kind of line, once, before settle(). bars() in tools/build_routes.py reads the words the
+  // same way for the planner: change both.
+  function barred(p) {
+    var out = '', said = p.said || '', dated = CLASSES.some(function (k) { return p[k] && p[k] !== YEAR; }) || /\b(closed|open) \w+ \d/i.test(p.note || '');
+    if (!p.state && !said) return p;
+    String(p.state || '').split(' / ').forEach(function (s) {
+      out += /^(Not for motor|Foot and horse)/i.test(s) || (/part of the year/i.test(s) && !dated) ? 'cmau' : /^Highway-legal/i.test(s) ? 'mau' : /^Motorcycles only/i.test(s) ? 'cau' : /^Vehicles 50/i.test(s) ? 'cu' : /^Wide trail/i.test(s) ? 'c' : '';
+    });
+    if (/\bOHV use (is )?prohibited/i.test(said)) out += 'mau';
+    if (/\bclosed\b|\bclosure\b|authorized[- ]use[- ]only|(non-?motorized|pedestrian)[- ](access |public )?only/i.test(said) || (/motorized (& mechanized )?use (is )?prohibited/i.test(said) && !dated)) out += 'cmau';
+    out = 'cmau'.split('').filter(function (k) { return out.indexOf(k) >= 0; }).join('');
+    if (out) p.bars = out;
+    return p;
+  }
+  // The vehicles of p.bars that the land's own agency does list: only there do the two records disagree. s: the layer; for a Forest Service route after settle().
+  function doubted(s, p) {
+    var b = p.bars || '', lets = s === 'roads_added' ? (p.open ? 'cmau' : '') : s === 'trails' ? (p.motor && !p.by ? { 'Motorcycle single track': 'm', 'ATV trail': 'ma', 'UTV trail': 'mau', 'All vehicles': 'cmau' }[p.use] || '' : '')
+      : (p.jeep || p.car ? 'c' : '') + (p.motorcycle ? 'm' : '') + (p.atv ? 'a' + (WIDTH50.indexOf(String(p.symbol)) < 0 ? 'u' : '') : '');
+    return lets.split('').filter(function (k) { return b.indexOf(k) >= 0; }).join('');
+  }
+
   // The lines of the popup, after settle(): [picture, who, what]
   function words(p) {
     if (p.nodates) return [['jeep', 'Jeeps, cars and trucks', 'car'], ['utv', 'UTVs', 'utv'], ['atv', 'ATVs', 'atv'], ['moto', 'Motorcycles', 'motorcycle']].map(function (r) {
@@ -77,6 +99,6 @@ var VEHICLES = (function () {
     out.push(['moto', 'Motorcycles', p.motorcycle ? dates(p.motorcycle) : p.ask_motorcycle ? blank('motorcycle') : NO]);
     return out;
   }
-  return { width50: WIDTH50, dates: dates, settle: settle, words: words };
+  return { width50: WIDTH50, dates: dates, settle: settle, words: words, barred: barred, doubted: doubted };
 })();
 if (typeof module !== 'undefined') module.exports = VEHICLES;        // for tests with node

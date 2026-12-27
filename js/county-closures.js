@@ -52,12 +52,12 @@
     return el;
   }
 
-  // ---- A planned trip (js/plan.js): the names of those on or touching the way that day
+  // ---- A planned trip (js/plan.js): the names of those on or touching the way, closed today or on its day
   function along(line, day) {
     var pts = kit.steps(line).filter(function (p) { return p[0] > -108.1 && p[0] < -107.2 && p[1] > 37.5 && p[1] < 38.2; });
     if (!pts.length) return [];
-    return LIST.filter(function (c) { return holds(c, day) && pts.some(function (p) { return on_(c, { lng: p[0], lat: p[1] }, 20); }); })
-      .map(function (c) { return c.name + (c.seen ? '' : ' (not confirmed)'); });
+    return LIST.filter(function (c) { return (holds(c) || holds(c, day)) && pts.some(function (p) { return on_(c, { lng: p[0], lat: p[1] }, 20); }); })
+      .map(function (c) { return kit.named(c.name + (c.seen ? '' : ' (not confirmed)'), holds(c), holds(c, day), ''); });
   }
   // For js/ride.js, as closing() in js/closures.js.
   function closing(day) {
