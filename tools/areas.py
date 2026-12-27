@@ -526,6 +526,53 @@ AREAS = {     # west, south, east, north
     "silvercitynm": {"name": "Silver City, Pinos Altos and the Burro Mountains", "box": (-108.60, 32.305, -107.80, 32.885), "states": ("NM",)},
     "farmington": {"name": "Farmington, Glade Run, the Dunes and Aztec", "box": (-108.60, 36.365, -107.80, 36.995), "states": ("NM",)},
     "robledo": {"name": "The Robledo Mountains, Hatch and White Sands", "box": (-107.00, 32.305, -106.20, 32.885), "states": ("NM",)},
+    # South Dakota, on the same grid (26 Dec 2026): the Black Hills and the Badlands first. Source: south_dakota.py. The first column is narrow: Wyoming's squares end at -104.05.
+    "terrypeak": {"name": "Terry Peak, Spearfish Canyon and O'Neil Pass", "box": (-104.05, 43.905, -103.80, 44.485), "states": ("SD",)},
+    "deadwood": {"name": "Deadwood, Sturgis, Rapid City and Pactola Lake", "box": (-103.80, 43.905, -103.00, 44.485), "states": ("SD",)},
+    "jewelcave": {"name": "Jewel Cave, Elk Mountain and the Limestone Plateau", "box": (-104.05, 43.325, -103.80, 43.905), "states": ("SD",)},
+    "custersd": {"name": "Custer, Hill City, Hot Springs and Custer State Park", "box": (-103.80, 43.325, -103.00, 43.905), "states": ("SD",)},
+    "bellefourche": {"name": "Belle Fourche, Newell and Orman Dam", "box": (-104.05, 44.485, -103.00, 45.065), "states": ("SD",)},
+    "wallsd": {"name": "Wall, New Underwood and Railroad Buttes", "box": (-103.00, 43.905, -102.20, 44.485), "states": ("SD",)},
+    "sagecreek": {"name": "Scenic, Sage Creek and the west Badlands", "box": (-103.00, 43.325, -102.20, 43.905), "states": ("SD",)},
+    "interiorsd": {"name": "Interior, Kadoka and the east Badlands", "box": (-102.20, 43.325, -101.40, 43.905), "states": ("SD",)},
+    # New Hampshire and Vermont, same grid (new_hampshire.py, vermont.py). Five squares hold land of both. Maine, New York and Massachusetts have no
+    # sources of their own here yet: their corners show only the national layers and OpenStreetMap.
+    "whitemountains": {"name": "White Mountains: Bretton Woods, Loon, Cannon and Attitash", "box": (-71.80, 43.905, -71.00, 44.485), "states": ("NH", "VT", "ME",)},
+    "winnipesaukee": {"name": "Winnipesaukee, Gunstock and Ossipee", "box": (-71.80, 43.325, -71.00, 43.905), "states": ("NH",)},
+    "cardigan": {"name": "Sunapee, Cardigan, Hanover, Woodstock and Ascutney", "box": (-72.60, 43.325, -71.80, 43.905), "states": ("NH", "VT",)},
+    "berlinnh": {"name": "Berlin, Jericho, Umbagog and the Nulhegan Basin", "box": (-71.80, 44.485, -71.00, 45.065), "states": ("NH", "VT", "ME",)},
+    "pittsburgnh": {"name": "Pittsburg and the Connecticut Lakes", "box": (-71.80, 45.065, -71.00, 45.645), "states": ("NH", "ME",)},
+    "hopkintoneverett": {"name": "Hopkinton-Everett, Bear Brook and Pawtuckaway", "box": (-71.80, 42.745, -71.00, 43.325), "states": ("NH", "MA",)},
+    "monadnock": {"name": "Monadnock, Pisgah, Brattleboro and Bellows Falls", "box": (-72.60, 42.745, -71.80, 43.325), "states": ("NH", "VT",)},
+    "killington": {"name": "Killington, Rutland, Okemo and the Coolidge Range", "box": (-73.40, 43.325, -72.60, 43.905), "states": ("VT", "NY",)},
+    "stratton": {"name": "Stratton, Mount Snow and the southern Green Mountains", "box": (-73.40, 42.745, -72.60, 43.325), "states": ("VT", "NY",)},
+    "sugarbush": {"name": "Sugarbush, Mad River Glen, Camel's Hump and Middlebury", "box": (-73.40, 43.905, -72.60, 44.485), "states": ("VT", "NY",)},
+    "stowe": {"name": "Stowe, Smugglers' Notch, Mount Mansfield and Burlington", "box": (-73.40, 44.485, -72.60, 45.065), "states": ("VT", "NY",)},
+    "jaypeak": {"name": "Jay Peak, Burke, Newport and Willoughby", "box": (-72.60, 44.485, -71.80, 45.065), "states": ("VT",)},
+    "grotonvt": {"name": "Groton State Forest, Barre and the upper Connecticut River", "box": (-72.60, 43.905, -71.80, 44.485), "states": ("VT", "NH",)},
+    # West Virginia, same grid (west_virginia.py). Seventeen of them reach into Virginia, Kentucky, Maryland, Ohio or Pennsylvania, whose own sources
+    # are used for their side (virginia.py and so on): those states' other squares are still to come.
+    "snowshoe": {"name": "Snowshoe, Cass and Seneca State Forest", "box": (-80.60, 38.105, -79.80, 38.685), "states": ("WV", "VA",)},
+    "canaanwv": {"name": "Canaan Valley, Dolly Sods and Seneca Rocks", "box": (-79.80, 38.685, -79.00, 39.265), "states": ("WV", "VA", "MD",)},
+    "beckley": {"name": "Beckley, New River Gorge and Winterplace", "box": (-81.40, 37.525, -80.60, 38.105), "states": ("WV",)},
+    "loganwv": {"name": "Logan, Man and Gilbert", "box": (-82.20, 37.525, -81.40, 38.105), "states": ("WV", "KY",)},
+    "bramwell": {"name": "Bramwell, Pocahontas and Bluestone Lake", "box": (-81.40, 36.945, -80.60, 37.525), "states": ("WV", "VA",)},
+    "welchwv": {"name": "Welch, War and Panther", "box": (-82.20, 36.945, -81.40, 37.525), "states": ("WV", "VA", "KY",)},
+    "cabwaylingo": {"name": "Cabwaylingo, Matewan and East Lynn Lake", "box": (-83.00, 37.525, -82.20, 38.105), "states": ("WV", "KY",)},
+    "kanawha": {"name": "Kanawha State Forest and Coal River", "box": (-82.20, 38.105, -81.40, 38.685), "states": ("WV", "OH",)},
+    "watoga": {"name": "Watoga, Marlinton and Lewisburg", "box": (-80.60, 37.525, -79.80, 38.105), "states": ("WV", "VA",)},
+    "spruceknob": {"name": "Spruce Knob and Franklin", "box": (-79.80, 38.105, -79.00, 38.685), "states": ("WV", "VA",)},
+    "lostriver": {"name": "Lost River, Moorefield and Wardensville", "box": (-79.00, 38.685, -78.20, 39.265), "states": ("WV", "VA",)},
+    "elkinswv": {"name": "Elkins, Buckhannon and Stonewall Jackson Lake", "box": (-80.60, 38.685, -79.80, 39.265), "states": ("WV",)},
+    "gauley": {"name": "Gauley River, Summersville and Fayetteville", "box": (-81.40, 38.105, -80.60, 38.685), "states": ("WV",)},
+    "coopersrock": {"name": "Coopers Rock, Cheat Canyon and Cathedral", "box": (-79.80, 39.265, -79.00, 39.845), "states": ("WV", "MD", "PA",)},
+    "sleepycreek": {"name": "Sleepy Creek, Berkeley Springs and Harpers Ferry", "box": (-78.20, 39.265, -77.40, 39.845), "states": ("WV", "MD", "PA", "VA",)},
+    "cacapon": {"name": "Cacapon, Romney and Paw Paw", "box": (-79.00, 39.265, -78.20, 39.845), "states": ("WV", "MD", "PA", "VA",)},
+    "tygart": {"name": "Morgantown, Tygart Lake and Deckers Creek", "box": (-80.60, 39.265, -79.80, 39.845), "states": ("WV", "PA",)},
+    "northbendwv": {"name": "North Bend, Hughes River and Burnsville", "box": (-81.40, 38.685, -80.60, 39.265), "states": ("WV",)},
+    "lewiswetzel": {"name": "Lewis Wetzel and Mountwood Park", "box": (-81.40, 39.265, -80.60, 39.845), "states": ("WV", "OH",)},
+    "beechfork": {"name": "Beech Fork Lake and Huntington", "box": (-83.00, 38.105, -82.20, 38.685), "states": ("WV", "KY", "OH",)},
+    "oglebay": {"name": "Wheeling and Oglebay", "box": (-81.40, 39.845, -80.60, 40.425), "states": ("WV", "OH",)},
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
 # (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.
@@ -542,6 +589,18 @@ UTAH, WYOMING = "UT" in STATES, "WY" in STATES      # utah.py, wyoming.py, and b
 CALIFORNIA = "CA" in STATES       # california.py, and blm_public.py
 COLORADO = "CO" in STATES        # colorado.py, and blm_public.py
 ARIZONA, NEW_MEXICO = "AZ" in STATES, "NM" in STATES      # arizona.py, new_mexico.py, and blm_public.py for both
+SOUTH_DAKOTA = "SD" in STATES     # south_dakota.py
+NEW_HAMPSHIRE = "NH" in STATES    # new_hampshire.py
+VERMONT = "VT" in STATES          # vermont.py
+EAST = [m for code, m in (("WV", "west_virginia"), ("VA", "virginia"), ("KY", "kentucky"), ("MD", "maryland"), ("OH", "ohio"), ("PA", "pennsylvania")) if code in STATES]
+
+
+def east(what):
+    """The functions of that name (land, trails, lots ...) in the tools of the eastern states this area lies in. Not every state has every one."""
+    import importlib
+    return [getattr(m, what) for m in map(importlib.import_module, EAST) if hasattr(m, what)]
+
+
 GRIDDED = "states" in AREAS[AREA]        # every area but the first three: town streets and sidewalks are left to the base map there
 WASHINGTON = "WA" in STATES       # its sources are in washington.py
 MISSOULA = (-114.12, 46.80, -113.92, 46.93)          # town streets are left to the base map here too
@@ -589,6 +648,23 @@ TOWNS += ((-115.60, 32.66, -115.47, 32.86), (-120.48, 34.86, -120.38, 35.00), (-
           (-122.50, 37.525, -122.20, 37.70), (-122.56, 37.93, -122.48, 38.12), (-122.40, 37.74, -122.20, 38.03), (-122.28, 38.03, -122.18, 38.15),   # Daly City to San Mateo; San Rafael and Novato; Oakland to Richmond; Vallejo
           (-116.56, 33.77, -116.42, 33.87), (-116.42, 33.68, -116.17, 33.82), (-117.40, 32.99, -117.20, 33.25), (-117.20, 33.08, -117.04, 33.18),   # Palm Springs; Palm Desert to Indio; Oceanside to Encinitas; Escondido
           (-117.28, 32.70, -117.00, 33.05))   # San Diego and Poway
+
+TOWNS += ((-103.337, 43.999, -103.111, 44.169), (-103.151, 44.093, -103.037, 44.166), (-103.395, 44.169, -103.32, 44.236),
+          (-103.564, 44.385, -103.466, 44.425), (-103.93, 44.462, -103.79, 44.533), (-96.847, 43.464, -96.608, 43.624),
+          (-96.625, 43.567, -96.534, 43.628), (-96.728, 43.417, -96.688, 43.446), (-96.846, 43.439, -96.798, 43.468),
+          (-100.401, 44.345, -100.269, 44.411), (-98.557, 45.43, -98.392, 45.501), (-97.172, 44.874, -97.042, 44.934),
+          (-96.829, 44.253, -96.746, 44.334), (-97.149, 43.989, -97.08, 44.022), (-97.434, 42.866, -97.323, 42.929),
+          (-96.529, 42.37, -96.302, 42.562))   # South Dakota: Rapid City; Box Elder; Summerset; Sturgis; Spearfish; Sioux Falls; Brandon; Harrisburg; Tea; Pierre; Aberdeen; Watertown; Brookings; Madison; Yankton; Sioux City
+TOWNS += ((-71.5, 42.89, -71.39, 43.04), (-71.53, 42.7, -71.44, 42.81), (-71.62, 43.18, -71.47, 43.27), (-70.79, 43.03, -70.74, 43.1),
+          (-70.91, 43.16, -70.85, 43.22), (-71.0, 43.28, -70.94, 43.32), (-72.3, 42.92, -72.26, 42.96), (-71.5, 43.51, -71.45, 43.58),
+          (-71.34, 42.86, -71.29, 42.91), (-71.25, 42.76, -71.19, 42.81), (-73.28, 44.41, -73.08, 44.54), (-73.01, 43.59, -72.95, 43.63),
+          (-72.61, 44.23, -72.53, 44.31), (-72.54, 44.18, -72.48, 44.22), (-73.1, 44.79, -73.07, 44.83), (-72.59, 42.83, -72.53, 42.9),
+          (-73.21, 42.85, -73.15, 42.89))   # New Hampshire: Manchester; Nashua; Concord; Portsmouth; Dover; Rochester; Keene; Laconia; Derry; Salem. Vermont: Burlington, South Burlington, Winooski and Essex Junction; Rutland; Montpelier; Barre; St. Albans; Brattleboro; Bennington
+TOWNS += ((-81.86, 38.27, -81.56, 38.45), (-82.53, 38.38, -82.25, 38.44), (-80.04, 39.58, -79.9, 39.67), (-80.21, 39.43, -80.1, 39.51),
+          (-80.4, 39.25, -80.2, 39.35), (-80.74, 40.02, -80.64, 40.15), (-81.22, 37.76, -81.14, 37.82), (-81.27, 37.23, -81.09, 37.29),
+          (-81.12, 37.35, -81.07, 37.39), (-78.02, 39.44, -77.94, 39.49), (-79.11, 38.12, -79.01, 38.2), (-82.68, 38.43, -82.61, 38.5),
+          (-77.478, 39.392, -77.345, 39.489), (-77.781, 39.6, -77.672, 39.674), (-78.812, 39.619, -78.711, 39.686), (-78.951, 39.635, -78.901, 39.676),
+          (-80.69, 40.34, -80.61, 40.39), (-82.72, 38.5, -82.65, 38.56))   # West Virginia and beside it: Charleston, South Charleston, Dunbar, Nitro and St. Albans; Huntington and Barboursville; Morgantown, Westover and Star City; Fairmont; Clarksburg and Bridgeport; Wheeling; Beckley; Bluefield; Princeton; Martinsburg; Staunton; Ashland; Frederick; Hagerstown; Cumberland; Frostburg; Steubenville; Ironton
 
 
 def in_metro(p):

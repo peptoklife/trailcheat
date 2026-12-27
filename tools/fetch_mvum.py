@@ -27,6 +27,36 @@ def dates(text):
     return ",".join("%02d/%02d-%02d/%02d" % (a, b, c, min(d, last[c - 1])) for a, b, c, d in found)
 
 
+def rule(p):
+    """The Black Hills National Forest's own page of questions (https://www.fs.usda.gov/r02/blackhills/maps-guides/faqs-mvum, read 26 Dec 2026, no date
+    on the page), under "What do you mean by vehicle class?": "Special Designation (Trails open to vehicles 62 inches or less in width (UTV, ATV,
+    motorcycle, etc.)". The record does not say so. Only in this forest: elsewhere "Special Designation" means something else."""
+    text = p.get("mvum_symbol_name")
+    if (p.get("forestname") or "") == "Black Hills National Forest" and str(p.get("symbol")) in ("11", "12"):
+        return (text or "Special Designation").replace("Special Designation", "Special Designation: 62 inches wide or less")
+    return text
+
+
+# Where Wyoming meets South Dakota, every 0.2 degree from 43 N up (US Census Bureau, TIGERweb)
+STATE_LINE = (-104.05303, -104.05378, -104.05464, -104.05491, -104.05528, -104.05469, -104.05472, -104.05565, -104.05584, -104.05621, -104.05757)
+
+
+def permit(p, layer, g):
+    """Which permit words the popup shows (PARKS in js/map.js), for the Black Hills only: https://www.fs.usda.gov/r02/blackhills/recreation/ohv-information,
+    read 26 Dec 2026. Every motorized trail, and the roads open to all vehicles (an unlicensed one needs it there); the rule changes at the state line."""
+    if p.get("forestname") != "Black Hills National Forest" or (layer == 1 and str(p.get("symbol")) not in ("1", "2")):
+        return {}
+    def past(q):                                          # degrees east of the state line
+        k = min(max(int((q[1] - 43) / 0.2), 0), len(STATE_LINE) - 2)
+        a, b = STATE_LINE[k:k + 2]
+        return q[0] - a - (b - a) * ((q[1] - 43) / 0.2 - k)
+
+    west = [past(q) for line in (g["coordinates"] if g["type"] == "MultiLineString" else [g["coordinates"]]) for q in line]
+    if min(west) < -0.0004 and max(west) > 0.0004:        # it crosses
+        return {"park": "blackhillsboth"}
+    return {"park": "blackhillswy" if sum(west) < 0 else "blackhillsroad" if layer == 1 else "blackhills"}
+
+
 def main():
     if areas.AREA == "granite":
         raise SystemExit("Granite's MVUM files are kept as they are.")
@@ -46,8 +76,9 @@ def main():
             seen.add(key)
             out.append({"type": "Feature", "geometry": g, "properties": {
                 "id": p.get("id"), "name": p.get("name"), "symbol": str(p.get("symbol") or ""),
-                "rule": p.get("mvum_symbol_name"), "car": dates(p.get("passengervehicle_datesopen")),
-                "motorcycle": dates(p.get("motorcycle_datesopen")), "atv": dates(p.get("atv_datesopen"))}})
+                "rule": rule(p), "car": dates(p.get("passengervehicle_datesopen")),
+                "motorcycle": dates(p.get("motorcycle_datesopen")), "atv": dates(p.get("atv_datesopen")),
+                **permit(p, layer, g)}})
         path = os.path.join(areas.DATA, name + ".geojson")
         if out:
             with open(path, "w") as fh:

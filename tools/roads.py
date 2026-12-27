@@ -11,6 +11,56 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STREET = re.compile(r"(Street|Avenue|Lane|Drive|Court|Way|Place|Loop)$")
 
 
+# A trail whose own name says that it is no trail for the public: "(closed)", "Rob Brook Trail (Closed)", "Trail 1 (Proposed 2016)", "private", "Private Way".
+# "Sawmill Road (private)", "Church Pond Loop Trail (Section Closed)", "Private Drive" too. Not "Private Hill Road", and not "(on Private Land)".
+SHUT = re.compile(r"\((closed|abandoned|proposed|private)\b|\([^)]*\b(closed|abandoned|proposed)\b|^(closed|abandoned|proposed|temporarily closed)\b[\s()\d*.]*$|^abandoned\b|^closed *-"
+                  r"|\bclosed( indefinitely| permanently| \d{4})?$|\b(decommissioned|discontinued|no trespass\w*|do not (use|enter))\b"
+                  r"|^private( (access|beach|dead end|road|rd|drive|dr|driveway|way|lane|ln|path|trail|north|south|east|west))?( access| \d+)?$|^private \("
+                  r"|\bprivate( (road|rd|drive|dr|driveway|way|lane|ln))?$", re.I)
+# "Slippery Brook Road (Closed in Winter)" and "(closed to ATVs)" are open to others or at other times: no reason to leave them out
+PARTLY = re.compile(r"\bclosed (to (?!all\b|(the )?public|every)|(in |for |during )?(the )?(winter|season|mud|spring)|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d\d?[/-]))", re.I)
+NO_NAME = re.compile(r"^(no name|unknown( trail( name)?| section)?|unnamed( trail)?|secondary)$", re.I)      # what a list writes where it has no name
+
+
+def shut(name):
+    name = (name or "").strip()
+    return bool(SHUT.search(name)) and not (PARTLY.search(name) and not re.search(r"\bprivate\b|\babandoned\b", name, re.I))
+
+
+# Where a ranger, a caretaker or the staff live. A home is never labelled (CLAUDE.md), whoever lists it. Not "Gila Cliff Dwellings" or "Conestoga Quarters RV Park".
+HOME = re.compile(r"\bresidences?\b|\bstaff residen|(?<!cliff )\bdwellings?\b|\b(crew|ranger|staff|employee|living|officers?) quarters\b|\bquarters$|\bcaretaker('?s)?( (house|home|cabin|lodge|cottage))?$"
+                  r"|\b(staff|employee|crew|seasonal) hous(e|ing)\b|\b(ranger|warden|caretaker|host|manager|superintendent|keeper)('?s)? (house|home|cabin|cottage)$"
+                  r"|\bprivate (home|house|cabin)\b|\bmother.?s house\b|\bgroup home\b|\bshelter for\b|\bhalfway house$|['’]s (house|home|cabin)$", re.I)
+
+
+def home(name, icon=None):
+    """Is this a place where people live? The Forest Service's own rentals (siteCabin) are for the public, also when they are called a ranger house."""
+    name = (name or "").strip()
+    return icon != "siteCabin" and bool(HOME.search(name)) and not re.search(r"\b(camp|campgrounds?|campsites?|trailhead|picnic area|day use( area)?)$", name, re.I)      # "Foster Residence Campground"
+
+
+# A road's name that leads to one door: "697 Carr Ave Driveway", "31595 Luring Pines Drive", "Donahue Driveway", "HIRZ RESIDENCE", "Barcellos Private Road". The line stays on
+# the map, the name does not. Not "4000 Foot Road", "176 Avenue Road", "16001 Canebrake Road" (a road number) or "Residence Club Drive".
+DOOR = re.compile(r"(?<!stock )(?<!sheep )(?<!cattle )(?<!snowslide )(?<!boardman )(?<!circular )\bdriveway( entrance| for\b.*| \d+)?$|\bresidences?( (road|rd))?$|\w.* private (road|rd|drive|dr|lane|ln|way)$"
+                  r"|^\d[\d/-]*\d\d (?!foot\b|mile\b|acre\b|(north|south|east|west|n|s|e|w) \d)(?!(avenue|street|st|th|rd|nd)\b)[a-z].*\b(drive|dr|ave|avenue|lane|ln|court|ct|way|circle|cir|terrace|place|pl|access path)$", re.I)
+# In Idaho a stock or sheep driveway is where herds were driven, and often a trail today: those names stay.
+
+
+def door(name):
+    return bool(DOOR.search((name or "").strip()))
+
+
+def open_trails(features):
+    """Without the trails their own source calls closed, abandoned, private or only proposed (26 Dec 2026), and without words that only stand in for a name."""
+    out = []
+    for f in features:
+        name = f["properties"].get("name") or ""
+        if shut(name):
+            continue
+        out.append({**f, "properties": {**f["properties"], "name": None}} if NO_NAME.match(name.strip()) else f)
+    return out
+
+
 def load(name):
     path = os.path.join(areas.DATA, name + ".geojson")
     if not os.path.exists(path) and areas.AREA != "granite":
