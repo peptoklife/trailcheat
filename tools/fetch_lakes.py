@@ -33,6 +33,19 @@ def ask(x, y, X, Y, deep=0):
     return [f for s in ((x, y, a, b), (a, y, X, b), (x, b, a, Y), (a, b, X, Y)) for f in ask(*s, deep + 1)]
 
 
+def cut(f):
+    """A lake that reaches far past the square (Lake Superior: 3 MB in each of ten squares) is cut at its edge. Every other lake stays whole."""
+    def points(c):
+        return [c] if isinstance(c[0], (int, float)) else [p for x in c for p in points(x)]
+    w, s, e, n = areas.BOX
+    xs, ys = zip(*(p[:2] for p in points(f["geometry"]["coordinates"])))
+    if min(xs) > w - 0.4 and max(xs) < e + 0.4 and min(ys) > s - 0.4 and max(ys) < n + 0.4:
+        return [f]
+    from shapely.geometry import box, mapping, shape          # only here: run make_area.py with ~/.cache/trailcheat/venv/bin/python
+    g = shape(f["geometry"]).buffer(0).intersection(box(w, s, e, n))
+    return [{**f, "geometry": json.loads(json.dumps(mapping(p)))} for p in getattr(g, "geoms", [g]) if p.geom_type == "Polygon" and not p.is_empty]
+
+
 def main():
     w, s, e, n = areas.BOX
     d, seen, step = {"features": []}, set(), 0.21
@@ -53,6 +66,7 @@ def main():
         name = (p.get("gnis_name") or "").strip()
         if f.get("geometry") and (name or (p.get("areasqkm") or 0) >= 0.004):
             out.append({"type": "Feature", "properties": {"name": name} if name else {}, "geometry": f["geometry"]})
+    out = [g for f in out for g in cut(f)]
     with open(os.path.join(areas.DATA, "lakes.geojson"), "w") as fh:
         json.dump({"type": "FeatureCollection", "features": out}, fh, separators=(",", ":"))
     named = sorted({f["properties"]["name"] for f in out if f["properties"]})
