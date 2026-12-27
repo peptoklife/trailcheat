@@ -1657,15 +1657,15 @@
   });
   function letGo() { clearTimeout(hold); hold = null; }
   // The popup opens under the finger: lifting it must not press the button that is there now
-  var held = false;
-  document.addEventListener('touchstart', function () { held = false; }, { capture: true, passive: true });
-  document.addEventListener('touchend', function (e) { if (held && e.cancelable) e.preventDefault(); held = false; }, { capture: true, passive: false });
+  var lifted = false;
+  document.addEventListener('touchstart', function () { lifted = false; }, { capture: true, passive: true });
+  document.addEventListener('touchend', function (e) { if (lifted && e.cancelable) e.preventDefault(); lifted = false; }, { capture: true, passive: false });
   map.on('touchstart', function (e) {
     letGo();
     if (e.points.length !== 1) return;
     var where = e.lngLat;
     holdAt = e.point;
-    hold = setTimeout(function () { hold = null; held = true; heldAt = Date.now(); coords(where, holdAt); }, 600);
+    hold = setTimeout(function () { hold = null; lifted = true; heldAt = Date.now(); coords(where, holdAt); }, 600);
   });
   map.on('touchmove', function (e) {
     if (hold && (e.points.length !== 1 || Math.abs(e.point.x - holdAt.x) + Math.abs(e.point.y - holdAt.y) > 10)) letGo();
