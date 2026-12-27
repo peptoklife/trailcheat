@@ -2544,21 +2544,26 @@
     var shared = new maplibregl.LngLat(+at[2], +at[1]);
     map.jumpTo({ center: shared, zoom: 14 });
     var told = false, mine = null;
-    var tell = function () { if (!told && !spot) { coords(shared); mine = spot; } told = true; };
+    var first = '', tell = function () { if (!told && !spot) { first = words(); coords(shared); mine = spot; } told = true; };
     map.once('idle', tell);
     setTimeout(tell, 6000);                    // slow map pictures must not hold it up
-    // The land and the trails can arrive after that: a popup that knew nothing yet is filled in (a warning such as "Military land"
-    // must not be missing), unless the visitor closed it, opened its details or moved on to another spot.
-    var tries = 0;
+    // The land, wilderness and trails can arrive after that, one by one: while the visitor leaves the map and the popup alone, the
+    // popup is written again when there is more to say (a warning such as "Military land" or "No motor vehicles" must not be missing).
+    var tries = 0, words = function () { var w = whatIs({ lngLat: shared, point: map.project(shared) }); return w ? w.textContent : ''; };
+    var stopFill = function () { mine = null; map.off('idle', fillIn); map.off('movestart', moved); };
+    var moved = function (e) { if (e.originalEvent) stopFill(); };
     var fillIn = function () {
-      if (told && (!mine || tries++ > 40)) { mine = null; map.off('idle', fillIn); return; }
-      if (!mine) return;
-      var box = mine.getElement && mine.getElement();
-      if (spot !== mine || !box || !box.querySelector('h3') || box.querySelector('h3').textContent !== 'Selected location') { mine = null; map.off('idle', fillIn); return; }
-      if (box.querySelector('details[open]') || !whatIs({ lngLat: shared, point: map.project(shared) })) return;
-      coords(shared); mine = null; map.off('idle', fillIn);
+      if (!told) return;
+      var box = mine && mine.getElement && mine.getElement();
+      if (!box || spot !== mine || tries++ > 40 || box.querySelector('details[open]')) { stopFill(); return; }
+      var now = words();
+      if (!now || now === first) return;
+      first = now;
+      coords(shared);
+      mine = spot;
     };
     map.on('idle', fillIn);
+    map.on('movestart', moved);
   }
 
   // The map opens where the visitor is (the owner's ask, 25 Dec 2026): the browser asks them first, and the position stays on
