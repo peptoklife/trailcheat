@@ -53,7 +53,7 @@ def clean(area, look=False):
                     note(old, "(no badge)", name)
                     homes.add(old)
                     continue
-                if old and name == "trails" and roads.shut(old):
+                if old and name == "trails" and roads.shut(old) and old != "Private Road":      # that one was named by an earlier run
                     note(old, "(no longer a trail)", name)
                     continue
                 if old and name != "sites" and roads.public(old) != old:
