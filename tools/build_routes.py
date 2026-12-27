@@ -152,8 +152,8 @@ def tidy(t):
 
 
 def shown(name):
-    """The name as the map shows it: in Colorado, none that leads to somebody's home (colorado.py)."""
-    if areas.COLORADO and name:
+    """The name as the map shows it: in the states of areas.NO_HOMES, none that leads to somebody's home (colorado.py)."""
+    if areas.NO_HOMES and name:
         import colorado
         return colorado.public_name(name)
     return name

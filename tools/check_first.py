@@ -28,6 +28,11 @@ BLM_UT = ("BLM Utah: fire rules", "Fire", BLM_FIRE + "utah/fire-restrictions")
 # "closures": (what, dates, whose page, the day to read that page again as YYYY-MM-DD: the last day,
 # or for a season the earliest it may end, or "" when the order gives none). "again": the same for dated words that stand elsewhere. "unread": whose own orders could not be read. "read": the day, when it is not READ.
 STATE = {
+    "AR": {"rule": "Arkansas law has owners register their three-, four- and six-wheeled ATVs with the state, which gives a decal. The law as we read it does not say what visitors need, so ask before you haul a machine there.",
+           "links": [("Arkansas Code 27-20-202: registering an ATV (FindLaw copy, as of 2024)", "Permits", "https://codes.findlaw.com/ar/title-27-transportation/ar-code-sect-27-20-202/"),
+                     ("Buffalo National River: hiking trails and camping rules", "Closures", "https://www.nps.gov/buff/planyourvisit/hiking-trails.htm"),
+                     ("Hot Springs Off-Road Park (private)", "Permits", "https://hotspringsoffroadpark.com/")],
+           "unread": "the Ouachita and the Ozark-St. Francis national forests"},
     "AZ": {"rule": "Arizona asks for an off-highway vehicle decal, bought new each year, on machines of 2,500 pounds or less built mainly for unimproved ground. The state’s page does not say what visitors from other states need, so ask before you haul a machine there.",
            "links": [("Arizona State Parks and Trails: OHV decal", "Permits", "https://azstateparks.com/ohv-registration"), ("Arizona 511", "Roads", "https://az511.gov/")]},
     "CA": {"rule": "A California machine without highway plates needs the state’s OHV sticker. A visitor with a valid registration from home generally needs no California permit, unless the home state makes Californians buy one. Riding seasons for red sticker machines apply to visitors too.",
@@ -68,6 +73,10 @@ STATE = {
     "NY": {"rule": "New York asks for ATV registration and liability insurance, and honors a valid registration from another state. ATVs may use public land only where signs allow them.",
            "links": [("New York DMV: ATV registration", "Permits", "https://dmv.ny.gov/registration/register-atv"), ("511NY", "Roads", "https://511ny.org/"),
                      ("New York DEC: High Peaks Wilderness Complex", "Closures", "https://dec.ny.gov/places/high-peaks-wilderness-complex")]},
+    "OK": {"rule": "Oklahoma has owners title and register ATVs, utility vehicles and off-road motorcycles once, and gives a decal. The rule as we read it does not say what visitors need, so ask before you haul a machine there.",
+           "links": [("Oklahoma Administrative Code 260:135-7-144: registering off-road vehicles (Cornell copy)", "Permits", "https://www.law.cornell.edu/regulations/oklahoma/OAC-260-135-7-144"),
+                     ("Wichita Mountains Wildlife Refuge", "Closures", "https://www.fws.gov/refuge/wichita-mountains")],
+           "unread": "the Ouachita National Forest and Fort Sill"},
     "OR": {"rule": "Oregon asks for its ATV permit on land where ATVs are allowed. It accepts the permits of some states, California, Nevada and New Mexico among them, but not those of Arizona, Colorado, Idaho, Montana, Utah, Washington or Wyoming: riders from there buy Oregon’s.",
            "links": [("Oregon Parks and Recreation: ATV permits", "Permits", "https://www.oregon.gov/oprd/atv/pages/atv-permits.aspx"), ("TripCheck, Oregon Department of Transportation", "Roads", "https://tripcheck.com/"),
                      ("Oregon Department of Forestry: restrictions and closures", "Fire", "https://www.oregon.gov/odf/fire/pages/restrictions.aspx"), BLM_OR],
@@ -111,6 +120,15 @@ RUBY = "Ruby Lake National Wildlife Refuge"
 GMUG = "Grand Mesa, Uncompahgre and Gunnison"
 
 PLACE = {
+    "wolf-pen-gap": {"rule": "The trails have riding seasons, and the map shows the dates of the Forest Service’s motor vehicle use records. A trail can also close for wet ground or repairs, which the map does not know: call the Mena Ranger District at 479-394-2382 before you go.",
+                     "unread": "the Ouachita National Forest"},
+    "buffalo-river": {"rule": "For closed trails, high water and road conditions call the park at 870-439-2502.",
+                      "links": [("Buffalo National River: hiking trails and camping rules", "Rules", "https://www.nps.gov/buff/planyourvisit/hiking-trails.htm"),
+                                ("Buffalo National River: current conditions", "Closures", "https://www.nps.gov/buff/planyourvisit/conditions.htm")],
+                      "unread": "the Ozark-St. Francis National Forests, which manage much of the land here"},
+    "wichita-mountains": {"rule": "All camping in the refuge needs a reservation. Do not walk up to the bison or the longhorns. The refuge’s number is 580-429-3222.",
+                          "links": [("Wichita Mountains Wildlife Refuge", "Rules", "https://www.fws.gov/refuge/wichita-mountains")],
+                          "unread": "Fort Sill"},
     "black-hills": {"rule": "Every vehicle on a motor trail needs the Black Hills National Forest Motorized Trail Permit on the South Dakota side, and a Wyoming State ORV Permit on the Wyoming side.",
                     "links": [("Black Hills National Forest: permits and rules", "Permits", "https://www.fs.usda.gov/r02/blackhills/recreation/ohv-information")],
                     "unread": "the Black Hills National Forest"},
