@@ -88,20 +88,22 @@
         var u = d[j] > d[j - 1] ? (m - d[j - 1]) / (d[j] - d[j - 1]) : 0;
         return [c[j - 1][0] + (c[j][0] - c[j - 1][0]) * u, c[j - 1][1] + (c[j][1] - c[j - 1][1]) * u];
       }
-      function put(m) {
-        var key = Math.round(m); if (seen[key]) return; seen[key] = 1;
+      function put(m, spare) {
+        var key = Math.round(m); if (seen[key] && !spare) return; if (!spare) seen[key] = 1;
         for (var n = 0; n < 17; n++) {               // where it belongs, or up to 40 m along when a tile ends there
           var q = m + (n % 2 ? 5 : -5) * Math.ceil(n / 2), p = at(q), a = at(q - 6), b = at(q + 6), w = M(a, b), x = (b[0] - a[0]) / w * 10, y = (b[1] - a[1]) / w * 10;
           if (q < 0 || q > all || w < 1) continue;        // the way the run goes there, drawn 10 m to both sides
           if (tileOf([p[0] - x * 1.1, p[1] - y * 1.1]) === tileOf([p[0] + x * 1.1, p[1] + y * 1.1])) break;
         }
-        if (n < 17) out.push({ type: 'Feature', properties: { color: f.properties.color, length_ft: f.properties.length_ft, z: z }, geometry: { type: 'LineString', coordinates: [[p[0] - x, p[1] - y], [p[0] + x, p[1] + y]] } });
+        if (n < 17) out.push({ type: 'Feature', properties: { color: f.properties.color, length_ft: f.properties.length_ft, z: z, spare: spare ? 1 : 0, end: spare ? z + 1 : 99 }, geometry: { type: 'LineString', coordinates: [[p[0] - x, p[1] - y], [p[0] + x, p[1] + y]] } });
       }
       for (z = 11; z <= 18; z++) {
         gap = 250 * px / Math.pow(2, z);             // 250 pixels apart at this zoom; half as far at the next, so none ever moves
         if (all < gap / 10) continue;                // too short to see an arrow on
-        put(all / 2);
-        for (k = 1; k * gap < all / 2 - gap * 0.15; k++) { put(all / 2 - k * gap); put(all / 2 + k * gap); }
+        for (k = 0; k * gap < all / 2 - (k ? gap * 0.15 : 0); k++) (k ? [-k, k] : [0]).forEach(function (n) {
+          put(all / 2 + n * gap);
+          [-0.17, 0.17, -0.34, 0.34].forEach(function (u) { var m = all / 2 + (n + u) * gap; if (m > gap * 0.06 && m < all - gap * 0.06) put(m, true); });
+        });
       }
     });
     return out;
@@ -219,24 +221,27 @@
 
       var arrows = { 'symbol-placement': 'line', 'symbol-spacing': 300, 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'viewport', 'icon-allow-overlap': true, 'icon-ignore-placement': true };
       map.addSource('arrows', Object.assign(src({ type: 'FeatureCollection', features: arrowLines(data.runs.features) }), { maxzoom: EDGE }));
-      map.addLayer({ id: 'run-arrows', type: 'symbol', source: 'arrows', minzoom: 13, filter: ['>=', ['zoom'], ['get', 'z']],
-        layout: Object.assign({ 'icon-image': ['step', ['zoom'], ['case', ['>=', ['coalesce', ['get', 'length_ft'], 0], 1500], ['concat', 'arrow-', ['get', 'color']], ''], 14, ['concat', 'arrow-', ['get', 'color']]], 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.55, 16, 0.95] }, arrows, { 'symbol-placement': 'line-center' }) });
+      map.addLayer({ id: 'run-arrows', type: 'symbol', source: 'arrows', minzoom: 13, filter: ['all', ['>=', ['zoom'], ['get', 'z']], ['<', ['zoom'], ['get', 'end']]],
+        layout: Object.assign({ 'icon-image': ['step', ['zoom'], ['case', ['>=', ['coalesce', ['get', 'length_ft'], 0], 1500], ['concat', 'arrow-', ['get', 'color']], ''], 14, ['concat', 'arrow-', ['get', 'color']]], 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.55, 16, 0.95] }, arrows, { 'symbol-placement': 'line-center', 'icon-allow-overlap': false, 'icon-ignore-placement': false, 'symbol-sort-key': ['+', ['get', 'z'], ['*', 50, ['get', 'spare']]], 'icon-padding': ['match', ['get', 'spare'], 1, ['literal', [20]], ['literal', [2]]] }) });
       map.addLayer({ id: 'lift-arrows', type: 'symbol', source: 'lifts', minzoom: 12.5,
         layout: Object.assign({ visibility: 'none', 'icon-image': 'arrow-lift', 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.7, 16, 1.2] }, arrows) });
       // Later layers get label room first, so the order below is areas, runs, lifts, places.
       map.addLayer({ id: 'area-names', type: 'symbol', source: 'areas', minzoom: 15, layout: { 'text-field': ['get', 'name'], 'text-font': FONT, 'text-size': 12 }, paint: Object.assign({ 'text-color': '#5b3a00' }, halo) });
-      map.addLayer({ id: 'run-names', type: 'symbol', source: 'runs', minzoom: 13.5, filter: ['!=', ['get', 'name'], null],
+      ['runs', 'lifts'].forEach(function (k) { map.addSource(k + '-text', Object.assign(src(data[k]), { maxzoom: 11 })); });
+      map.addLayer({ id: 'run-names', type: 'symbol', source: 'runs-text', minzoom: 13.5, filter: ['!=', ['get', 'name'], null],
         layout: name(W.eu ? ['coalesce', ['get', 'label'], ['get', 'name']] : ['get', 'name'], ['interpolate', ['linear'], ['zoom'], 13.5, 10, 17, 14], 1.1), paint: Object.assign({ 'text-color': '#111' }, halo) });
-      map.addLayer({ id: 'lift-names', type: 'symbol', source: 'lifts', minzoom: 12,
+      map.addLayer({ id: 'lift-names', type: 'symbol', source: 'lifts-text', minzoom: 12,
         layout: name(['concat', ['get', 'name'], ', ', ['get', 'short']], ['interpolate', ['linear'], ['zoom'], 12, 10, 17, 15], -1.2), paint: Object.assign({ 'text-color': W.lift.text }, halo) });
       map.addLayer({ id: 'lift-signs', type: 'symbol', source: 'lifts', minzoom: 12.5,
-        layout: { 'symbol-placement': 'line', 'symbol-spacing': 130, 'icon-padding': 0, 'icon-image': ['step', ['zoom'], ['case', ['!=', ['get', 'seats'], null], ['get', 'sign'], ''], 15.5, ['get', 'sign']], 'icon-rotation-alignment': 'viewport', 'icon-size': ['interpolate', ['linear'], ['zoom'], 11.5, 0.36, 12.5, 0.48, 14, 0.7, 16, 0.95], 'icon-allow-overlap': ['step', ['zoom'], false, 13.5, true] } });
-      map.addLayer({ id: 'ends', type: 'circle', source: 'ends', minzoom: 13,
-        paint: { 'circle-radius': 8, 'circle-color': ['match', ['get', 'end'], 'B', '#fff', COLOR.lift], 'circle-stroke-width': 2, 'circle-stroke-color': ['match', ['get', 'end'], 'B', COLOR.lift, '#fff'],
-          'circle-opacity': ['step', ['zoom'], ['case', ['get', 'chair'], 1, 0], 15.5, 1], 'circle-stroke-opacity': ['step', ['zoom'], ['case', ['get', 'chair'], 1, 0], 15.5, 1] } });
-      map.addLayer({ id: 'end-names', type: 'symbol', source: 'ends', minzoom: 13,
-        layout: { 'text-field': ['step', ['zoom'], ['case', ['get', 'chair'], ['get', 'end'], ''], 15.5, ['get', 'end']], 'text-font': FONT, 'text-size': 11, 'text-allow-overlap': true, 'text-ignore-placement': true },
-        paint: { 'text-color': ['match', ['get', 'end'], 'B', COLOR.lift, '#fff'] } });
+        layout: { 'symbol-placement': 'line', 'symbol-spacing': 220, 'icon-image': ['step', ['zoom'], ['case', ['!=', ['get', 'seats'], null], ['get', 'sign'], ''], 15.5, ['get', 'sign']], 'icon-rotation-alignment': 'viewport', 'icon-size': ['interpolate', ['linear'], ['zoom'], 11.5, 0.36, 12.5, 0.48, 14, 0.7, 16, 0.95], 'icon-allow-overlap': false } });
+      ['B', 'T'].forEach(function (k) {
+        map.addImage('end-' + k, canvas(40, 40, function (g) {
+          g.beginPath(); g.arc(20, 20, 17, 0, 7); g.fillStyle = k === 'B' ? '#fff' : COLOR.lift; g.fill(); g.lineWidth = 4; g.strokeStyle = k === 'B' ? COLOR.lift : '#fff'; g.stroke();
+          g.fillStyle = k === 'B' ? COLOR.lift : '#fff'; g.font = '600 22px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(k, 20, 28);
+        }), { pixelRatio: 2 });
+      });
+      map.addLayer({ id: 'ends', type: 'symbol', source: 'ends', minzoom: 13,
+        layout: { 'icon-image': ['step', ['zoom'], ['case', ['get', 'chair'], ['concat', 'end-', ['get', 'end']], ''], 15.5, ['concat', 'end-', ['get', 'end']]], 'icon-allow-overlap': ['step', ['zoom'], false, 16.5, true] } });
       map.addLayer({ id: 'places', type: 'symbol', source: 'places',
         layout: { 'icon-image': ['get', 'icon'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 12, 0.6, 16, 1], 'symbol-sort-key': ['get', 'sort'], 'icon-padding': 0,
           'text-field': ['step', ['zoom'], '', 14.5, ['get', 'name']], 'text-font': FONT, 'text-size': 12, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 2.4, 'text-max-width': 12, 'text-optional': true },
