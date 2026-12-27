@@ -262,6 +262,9 @@ def access(add):
         add([x, y], name, "siteOhv", "On the state's list of designated OHV areas. " + (limit + " " if limit else "") +
             f"The point is the middle of the area, not its entrance. Checked {OHV_CHECKED}: read BLM's page before you go.",
             url="https://www.blm.gov/visit/" + page)
+    add([-105.2047, 36.7703], "Valle Vidal: closed part of the year for elk", "siteInfo", "Carson National Forest. The west side is closed May 1 to June 30, the east side "
+        f"January 1 to March 31. The main forest roads through it have their own rules. The point is near Cimarron Campground, not a gate. Checked {OHV_CHECKED}: read the forest's closure notice before you go.",
+        url="https://www.fs.usda.gov/r03/carson/alerts/valle-vidal-annual-closures")
     for f in montana.everything(CENTERS, "Name", "Name IS NOT NULL", 200, geometryPrecision=6):
         g = f.get("geometry")
         if g and words(f["attributes"]["Name"]):
