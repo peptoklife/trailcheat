@@ -266,6 +266,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - Files kept on a phone are named by their address on this site, wherever they came from, so older saved maps keep working. Never change that in `sw.js`, `js/offline.js` or the ski workers. Saving asks with `no-store`: that is how a worker knows to stay out of the way.
   - A live ski map that moves needs a rewrite in `vercel.json` from its old photo addresses to the storage: a visitor's old worker shows the old page once more, and it asks this site.
   - The bucket needs the CORS rule in `tools/storage-cors.json`, a cache rule (JSON is not cached by default) and a rule that always sets `Access-Control-Allow-Origin: *`, or an answer cached without it would block the site.
+- First view of a 3D ski map, also the home button (27 Dec 2026, after a ridge hid Snowbird's base): from below the mountain at 58 degrees; if ground hides a lift's end, or it is off the picture
+  or under a button, less tilt and other directions are tried on the device (`HOME_3D` in `tools/import_ski.py`). Test every new ski map at a phone, a tablet and a desktop size with `tools/check_ski_view.js`: nothing may be hidden.
 - Lift towers on the 3D ski maps (25 Dec 2026, asked for by the owner): `tools/import_ski.py` gives each lift its real towers from the resort's OpenStreetMap file (`towers` in `data/lifts.geojson`; nodes marked
   `aerialway=pylon`), and `tools/ski_cable.js` hangs the cable from them and draws the posts. Their places are real, their heights are not mapped: a usual height is drawn. A lift with no mapped towers gets the older guess and no posts.
   After a change to `ski_cable.js`: `python3 tools/import_ski.py --towers` (refreshes every ski page and its worker's version).
