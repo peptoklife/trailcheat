@@ -17,6 +17,7 @@ import re
 import sys
 
 import build_sizes
+import pack_layers
 import roads
 
 # Snapshot of the 32 live areas, Dec 2026. Do not learn the allowlist or
@@ -604,7 +605,7 @@ def scan(job):
     folder, area, box = job
     r = Report()
     try:
-        files = sorted(p for p in folder.iterdir() if p.suffix == ".json" and p.is_file())
+        files = sorted(p for p in folder.iterdir() if p.suffix == ".json" and not p.name.endswith(".pack.json") and p.is_file())
     except OSError:
         r.fail("missing or unreadable layer folder")
         return r
@@ -849,6 +850,11 @@ def main():
         r = reports[a]
         definition = config[a] if a in boxes else {}
         check_index(a, r, index[a], definition, boxes.get(a))
+        for row in index[a]:
+            try:
+                pack_layers.check_area(row, layers / a)
+            except (OSError, ValueError, TypeError, KeyError, IndexError) as exc:
+                r.fail(f"pack: {exc}")
         if r.files:
             coverage(a, definition, r, neighbours[a])
         failed |= r.show(a)

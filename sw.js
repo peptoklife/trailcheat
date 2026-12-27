@@ -68,7 +68,7 @@ function keyOf(url) {
 }
 // A layer file that has moved to the storage (js/storage.js) is kept, and looked for, under its address on this site.
 function home(url) {
-  var all = STORAGE + 'layers/', m = url.href.indexOf(all) === 0 && /^([a-z0-9-]+)\/[0-9a-f]{12}\/([a-z_]+\.json)$/.exec(url.href.slice(all.length));
+  var all = STORAGE + 'layers/', m = url.href.indexOf(all) === 0 && /^([a-z0-9-]+)\/[0-9a-f]{12}\/([a-z_]+(?:\.pack)?\.json)$/.exec(url.href.slice(all.length));
   return m ? new URL(ROOT + 'layers/' + m[1] + '/' + m[2]) : null;
 }
 async function saved(key) {
@@ -96,6 +96,12 @@ async function site(event, url, stored) {
     return copy;
   }
   if (!copy) {
+    // Offline saves keep the original GeoJSON. Let map.js ask for it immediately.
+    if (/\.pack\.json$/.test(url.pathname)) {
+      if (offline() || fromCopy[event.clientId]) return new Response(null, { status: 404 });
+      // The page times the first body byte. A failed pack goes straight to GeoJSON.
+      return fetch(req).catch(function () { return Response.error(); });
+    }
     try { var r = await within(fetch(req), offline() ? WEAK_WAIT : 60000); heard(true); return r; }
     catch (e) {
       // An area that was not saved: no roads there rather than an error. The page says the spot is not saved.

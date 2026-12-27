@@ -614,8 +614,8 @@
         if (name === 'tax_lots' && map.getZoom() < 11.5) return;   // the biggest file, and drawn only close in
         if (name === 'buildings' && !(window.BCM.view3d && window.BCM.view3d.on())) return;   // not needed on the flat map
         got[key] = 'asked';
-        var unsaved = false;                    // sw.js had no signal and no copy: empty now, asked for again when the signal is back
-        fresh(layerFile(a, name)).then(function (r) { if (!r.ok) throw new Error(key); if (r.headers.get('X-No-Signal')) unsaved = true; return r.json(); })
+        var unsaved = false;
+        readLayer(a, name, function () { unsaved = true; })
           .then(function (d) {
             if (!wanted[name] || !inView(a) || seen.indexOf(a) < 0) { delete got[key]; return; }   // switched off or left while loading
             got[key] = unsaved ? 'no signal' : 'here';
@@ -638,6 +638,49 @@
       });
     });
     tellDetails();
+  }
+  function readLayer(a, name, noSignal) {
+    function answer(r) {
+      if (!r.ok) throw new Error(name);
+      if (r.headers.get('X-No-Signal')) {
+        noSignal();
+        return { type: 'FeatureCollection', features: [] };
+      }
+    }
+    function original(fallback) {
+      var url = layerFile(a, name);
+      var request = fallback ? fetch(url, { cache: 'no-cache' }) : fresh(url);
+      return request.then(function (r) { return answer(r) || r.json(); });
+    }
+    if (!window.unpackLayer || !a.packed || a.packed.indexOf(name) < 0 || !a.packHashes || !a.packHashes[name]) return original();
+    return packText(layerFile(a, name + '.pack')).then(function (text) {
+      return window.unpackLayer(text, a.id + '/' + name, a.packHashes[name]);
+    }).catch(function () { return original(true); });
+  }
+  // Headers alone do not mean the body is moving. Once it starts, allow a slow download.
+  async function packText(url) {
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, 8000);
+    var late = new Promise(function (_, no) { controller.signal.addEventListener('abort', function () { if (early) start.stop(); no(new Error('Slow pack')); }); });
+    late.catch(function () {});
+    var start = window.mapStart, early = start && start.url === url ? start.roads : null;     // js/map-start.js may have asked already
+    if (early) start.roads = null;
+    try {
+      var response = (early && await Promise.race([early, late])) || await fetch(url, { cache: 'no-cache', signal: controller.signal });
+      if (!response.ok || !response.body || response.headers.get('X-No-Signal')) throw new Error('No pack');
+      var reader = response.body.getReader(), decoder = new TextDecoder(), text = '';
+      for (;;) {
+        var part = await (timer ? Promise.race([reader.read(), late]) : reader.read());
+        if (part.done) return text + decoder.decode();
+        if (timer && part.value.length) {
+          clearTimeout(timer);
+          timer = null;
+        }
+        text += decoder.decode(part.value, { stream: true });
+      }
+    } finally {
+      clearTimeout(timer);
+    }
   }
   window.addEventListener('online', function () {
     Object.keys(got).forEach(function (k) { if (got[k] === 'failed' || got[k] === 'no signal') delete got[k]; });
