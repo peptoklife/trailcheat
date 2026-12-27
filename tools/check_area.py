@@ -34,18 +34,18 @@ KEYS = {
     "lakes": "name",
     "land": "kind name",
     "mines": "kind name ore url",
-    "mvum_roads": "atv car id motorcycle name rule season seasonal symbol park",
-    "mvum_trails": "atv car id motorcycle name rule season seasonal symbol park",
+    "mvum_roads": "atv car differ id motorcycle name park rule said season seasonal state symbol",
+    "mvum_trails": "atv car differ id motorcycle name park rule said season seasonal state symbol",
     "plss": "label town",
     "plss_towns": "label",
-    "roads_added": "about also by differs id kind name nameby note off open park part src url",
-    "sites": "boat fee icon motor name note on reserve season status toilets url water park",
+    "roads_added": "about also by differ differs id kind name nameby note off open park part said source src state url",
+    "sites": "boat fee icon motor name note on park reserve season status toilets url water",
     "ski_lifts": "name resort type",
     "ski_runs": "color drop_ft length_ft name resort",
     "snow_trails": "id name",
     "springs": "name",
     "tax_lots": "private",
-    "trails": "about also by level motor name nameby note park part rating src status url use vehicle wilderness",
+    "trails": "about also by differ level motor name nameby note park part rating said source src state status url use vehicle wilderness",
     "wilderness": "name",
 }
 
@@ -134,7 +134,7 @@ CLOSED = re.compile(r"Closed (\w+) (\d+) - (\w+) (\d+)", re.I | re.ASCII)
 MONTHS = "january february march april may june july august september october november december".split()
 DAYS = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
 VEHICLES = ("car", "motorcycle", "atv")
-USES = ("Motorcycle single track", "ATV trail", "UTV trail")
+USES = ("Motorcycle single track", "ATV trail", "UTV trail", "All vehicles", "Not for motor vehicles")      # the last two only from Idaho Parks
 SYMBOLS = {str(i) for i in range(1, 13)} | {"16", "17", "11/62", "12/62"}
 # fetch_places can return MultiPoints for these USGS classes. build_layers
 # uses the first vertex, even if a different vertex was inside the query.
@@ -163,18 +163,17 @@ def dates(value):
 def readable(note):
     if not isinstance(note, str):
         return False
-    if re.fullmatch(r"(State record: motor vehicles allowed, kinds not listed|Park rule: street-legal vehicles only, no ATVs or UTVs|BLM: (Only vehicles \d+ inches wide or less|Street-legal vehicles only|closed .*))", note):
+    if re.fullmatch(r"BLM: closed .*", note):
         return True
-    m = CLOSED.search(note)
-    if not m:
-        return "motorcycles only" in note.lower()
-    # ride.js only sees the first closure, and requires full month names.
-    if CLOSED.search(note, m.end()):
-        return False
-    for month, day in (m.groups()[:2], m.groups()[2:]):
-        if month.lower() not in MONTHS or len(day) > 2 or not valid_day(MONTHS.index(month.lower()) + 1, int(day)):
-            return False
-    return True
+    # js/ride.js reads every closure in the note, with full month names, and these words. Anything left over hides the line.
+    for m in CLOSED.finditer(note):
+        for month, day in (m.groups()[:2], m.groups()[2:]):
+            if month.lower() not in MONTHS or len(day) > 2 or not valid_day(MONTHS.index(month.lower()) + 1, int(day)):
+                return False
+    if note.endswith("State record: Not for motor vehicles"):
+        return True                   # meant to hide it
+    rest = re.sub(r"\b(BLM|State record|Park rule): |street-legal vehicles only(, no ATVs or UTVs)?|motor vehicles allowed, kinds not listed|motorcycles only|only vehicles \d+ inches wide or less", "", CLOSED.sub("", note), flags=re.I)
+    return not re.search(r"[a-z0-9]", rest, re.I)
 
 
 def check_mvum(report, symbol, values):

@@ -105,7 +105,7 @@
     var e = LEGEND[key];
     // edge: how the map backs the line. Roads and routes have thin dark edges, trails a white backing.
     return { c: e.color, dash: e.dash, w: e.width, fill: e.fill, t: e.label, key: key, icon: !!e.icon,
-      edge: /^(trail|ski)/.test(key) && key !== 'skiExpert' ? 'white' : 'dark' };
+      edge: /^(trail|ski|shutLine|order)/.test(key) && key !== 'skiExpert' ? 'white' : 'dark' };
   }
   // A sample drawn the way the line is drawn on the map, on a patch the color of forest in the photo.
   function sampleLine(s) {
@@ -145,6 +145,9 @@
       note: 'The national forests, but none for the Wallowa-Whitman and the Malheur (Baker City, La Grande, John Day, Burns), and almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis) and the Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), the Modoc (Alturas, Cedarville, Adin, Tulelake) and the Six Rivers (Gasquet, Orleans, Willow Creek, Mad River) in California, none for the Angeles (the San Gabriel Mountains) there, and almost no roads for the Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches) and almost none for the Tonto (Payson, Cave Creek, Four Peaks) in Arizona. In the Black Hills most trails drawn in the “special” color are for vehicles 62 inches wide or less. Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
     { id: 'trails', label: 'Trails', on: true, samples: [S('trailWilderness'), S('trailMotor'), S('trailOther')] },
+    { id: 'closures', label: 'Closures', on: true,
+      note: 'Not every closure is on these lists. They cover Idaho and most national forests in Utah, Nevada, southern Idaho and western Wyoming. Elsewhere closures are not known here. Ask the land manager and follow signs.',
+      samples: [S('shutLine'), S('shutArea'), S('orderShut'), S('orderMotor'), S('orderSnow')] },
     { id: 'land', label: 'Public land', on: true,
       note: 'Who manages the land, from BLM records, in California the USGS Protected Areas Database, in Montana the State Library, in New Hampshire Fish and Game’s public lands list, in South Dakota also the state’s Game, Fish and Parks, in Vermont the state’s protected lands list, in Utah the Trust Lands Administration, in Washington the Department of Natural Resources. Boundaries are approximate. No shading means private or not recorded: tap to check. Tribal land: you may need the tribe’s permission to be there. In South Dakota it is the whole outline of a reservation, private lots included. In Colorado most state trust land is closed to the public; in Arizona and New Mexico it needs a permit. Tapped military land: access is limited, stay out unless the installation says it is open.',
       samples: [S('landForest'), S('landBLM'), S('landState'), S('landTribal'), S('landMilitary'), S('landOther')] },
@@ -280,7 +283,7 @@
   map.addControl(new maplibregl.AttributionControl({
     compact: true,
     customAttribution: ['<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>', '<a href="/sources" target="_blank">All sources</a>',
-      'USFS, BLM, ODFW, Idaho Fish and Game, Montana Fish, Wildlife & Parks, Montana State Library, Nevada Department of Wildlife, Oregon and Idaho counties']
+      'USFS, BLM, ODFW, Idaho Fish and Game, <a href="https://trails.idaho.gov/" target="_blank" rel="noopener">Idaho Parks and Recreation (trails.idaho.gov)</a>, Montana Fish, Wildlife & Parks, Montana State Library, Nevada Department of Wildlife, Oregon and Idaho counties']
   }), 'bottom-right');
   // The complete credits remain available from the information button.
   if (EMBED) map.once('idle', function () { window.parent.postMessage('mapwin-ready', window.location.origin); });
@@ -346,7 +349,7 @@
   var loaded = {}, failed = {};
   var SOURCES = { roads: ['roads_added'], mvum: ['mvum_roads', 'mvum_trails'], trails: ['trails'],
     land: ['land'], wilderness: ['wilderness'], water: ['creeks', 'lakes'], sites: ['sites'], lots: ['tax_lots'],
-    hunting: ['hunt_units', 'hunt_areas'], burns: ['burns'], fires: [], mines: ['mines'], snow: ['snow_trails'], ski: ['ski_runs', 'ski_lifts'],
+    hunting: ['hunt_units', 'hunt_areas'], burns: ['burns'], fires: [], closures: [], mines: ['mines'], snow: ['snow_trails'], ski: ['ski_runs', 'ski_lifts'],
     gates: ['gates'], springs: ['springs'], plss: ['plss', 'plss_towns'], steep: [], snowdepth: [], radar: [], airports: [], cell: ['cell'], buildings: ['buildings'] };
   function markFailed(id, on) {
     var n = $('failed-' + id);
@@ -771,6 +774,7 @@
     },
     // Only a place in the drawing order: js/radar.js puts the pictures, one layer for each moment, right under it.
     radar: function () { add('radar', { id: 'radar-anchor', type: 'background', paint: { 'background-opacity': 0 } }); },
+    closures: function () { add('closures', { id: 'shut-anchor', type: 'background', paint: { 'background-opacity': 0 } }); },      // js/closures.js draws under it
     fires: function () { add('fires', { id: 'fires-anchor', type: 'background', paint: { 'background-opacity': 0 } }); },      // js/fires.js draws around it
     cell: function () {
       src('cell', 0.2);
@@ -990,7 +994,7 @@
   }
 
   // Drawing order, bottom to top.
-  var ORDER = ['snowdepth', 'steep', 'land', 'burns', 'cell', 'radar', 'plss', 'lots', 'wilderness', 'hunting', 'fires', 'water', 'roads', 'mvum', 'snow', 'ski', 'trails', 'springs', 'gates', 'buildings', 'mines', 'sites', 'airports'];
+  var ORDER = ['snowdepth', 'steep', 'land', 'burns', 'cell', 'radar', 'plss', 'lots', 'wilderness', 'hunting', 'fires', 'water', 'roads', 'mvum', 'snow', 'ski', 'trails', 'closures', 'springs', 'gates', 'buildings', 'mines', 'sites', 'airports'];
 
   // Cell coverage: for each carrier 2 = also in a moving vehicle, 1 = outdoors only, absent = nothing reported (tools/build_cell.py).
   var CELL = { v: 'Verizon', a: 'AT&T', t: 'T-Mobile' };
@@ -1073,6 +1077,7 @@
     if (id === 'radar' && window.BCM && window.BCM.radar) window.BCM.radar.turn(on);
     if (id === 'fires' && window.BCM && window.BCM.fires) window.BCM.fires.turn(on);
     if (id === 'airports' && window.BCM && window.BCM.airports) window.BCM.airports.turn(on);
+    if (id === 'closures' && window.BCM && window.BCM.closures) window.BCM.closures.turn(on);
     // A layer that is switched off stops loading for new areas; 'land' stays, because it answers taps.
     SOURCES[id].forEach(function (n) { if (on || n === 'land') wanted[n] = true; else delete wanted[n]; });
     if (on) fill();
@@ -1370,6 +1375,19 @@
     p.className = v.indexOf('not ') === 0 ? 'machine machine-no' : 'machine';
     p.dataset.icon = icon;
   }
+  // What Idaho Parks and Recreation has on a road or trail (tools/idaho_parks.py). MVUM and BLM records come first; the stricter of two is shown.
+  function parks(el, p) {
+    if (!p.state && !p.said && !/^Idaho Parks/.test(p.by || p.source || '')) return;
+    row(el, 'Idaho Parks lists it as', p.state);
+    row(el, 'Sources disagree', p.differ);
+    row(el, 'Remark from Idaho Parks', p.said);
+    var n = document.createElement('p'), a = document.createElement('a');
+    a.href = 'https://trails.idaho.gov/'; a.textContent = 'trails.idaho.gov'; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    n.className = 'parks-credit';
+    n.append('Idaho Parks and Recreation, ', a, ', copy of ' + PARKS_DATE + '. For information: it does not prove a route is open.');
+    el.appendChild(n);
+  }
+  var PARKS_DATE = 'December 26, 2026';      // written by tools/idaho_parks.py --fetch
   var ROAD_KIND = { main: LEGEND.roadMain.label, open: LEGEND.roadOpen.label, closed: LEGEND.roadClosed.label,
     unclear: LEGEND.roadUnclear.label, other: LEGEND.roadOther.label };
   function named(el, p) {                     // what tools/trail_names.py found out about a line's name
@@ -1386,11 +1404,11 @@
   // Who drew a road or trail ("src", from tools/build_layers.py: keep SRC_CODE there in step), and the day it was copied (areas.json).
   var WHO = { F: 'Forest Service', B: 'BLM', U: 'USGS', O: 'OpenStreetMap', H: 'drawn by hand for this map from the photo', T: 'Forest Service topographic map',
     WA: 'Washington State', UT: 'Utah UGRC', CO: 'Colorado Parks and Wildlife', AZ: 'Arizona State Parks', NM: 'New Mexico State Parks',
-    SD: 'South Dakota Game, Fish and Parks', NH: 'New Hampshire', VT: 'Vermont E911', OR: 'Oregon Department of Forestry', ED: 'El Dorado County', UB: 'Utah UGRC / BLM' };
+    SD: 'South Dakota Game, Fish and Parks', NH: 'New Hampshire', VT: 'Vermont E911', OR: 'Oregon Department of Forestry', ED: 'El Dorado County', ID: 'Idaho Parks and Recreation', UB: 'Utah UGRC / BLM' };
   var KIND = { roads_added: 'roads', trails: 'trails', mvum_roads: 'mvum', mvum_trails: 'mvum', snow_trails: 'snow' };
   function copied(source, src, at) {          // 'Dec 26, 2026', or '' where the area does not say
     var days = (AREAS || []).filter(function (x) { return under(x, at) && x.files.indexOf(source) >= 0; }).map(function (a) {
-      return src === 'H' ? '' : src === 'O' ? a.osm : typeof a.got === 'object' ? a.got[KIND[source]] : a.got;
+      return src === 'H' || src === 'ID' ? '' : src === 'O' ? a.osm : typeof a.got === 'object' ? a.got[KIND[source]] : a.got;
     });
     var day = days.every(function (x) { return x === days[0]; }) ? days[0] : '';      // on a border it is not known which area's copy this is
     var d = /^(\d{4})-(\d\d)-(\d\d)$/.exec(day || '');
@@ -1416,7 +1434,9 @@
       machine(el, 'utv', 'UTVs', !p.atv ? NO : WIDTH50.indexOf(p.symbol) >= 0 ? (p.atv === '01/01-12/31' ? '' : dates(p.atv) + ', ') + 'only 50 inches wide or less' : dates(p.atv) + (/62 inches/.test(p.rule || '') ? ', only 62 inches wide or less' : ''));
       machine(el, 'atv', 'ATVs', dates(p.atv));
       machine(el, 'moto', 'Motorcycles', dates(p.motorcycle));
-      parkSays(el, p.park); if (p.unsure) row(el, 'Warning', 'This record contradicts itself: its dates name more vehicles than its rule allows. The stricter rule is shown. Check the printed map.');
+      if (p.unsure) row(el, 'Warning', 'This record contradicts itself: its dates name more vehicles than its rule allows. The stricter rule is shown. Check the printed map.');
+      parks(el, p);
+      parkSays(el, p.park);
       drawnBy(el, s, '', at);
       row(el, 'Note', 'The printed Forest Service motor vehicle use map is the legal authority.');
     } else if (s === 'trails') {
@@ -1430,17 +1450,20 @@
         row(el, 'Use', 'OHV route. Vehicle classes and width limits are unconfirmed.');
       } else row(el, 'Use', LEGEND[p.wilderness ? 'trailWilderness' : p.motor ? 'trailMotor' : 'trailOther'].label);
       if (p.rating) row(el, 'BLM rating', p.rating);
-      row(el, (p.by ? 'State' : 'BLM') + ' lists it as', p.use);
-      if (p.motor && p.use) {
-        var fits = window.BCM.useFits(p);
-        machine(el, 'utv', 'UTVs', fits === 'UTV trail' ? 'listed' : fits === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
-        machine(el, 'atv', 'ATVs', fits === 'UTV trail' || fits === 'ATV trail' ? 'listed' : 'not listed');
-        machine(el, 'moto', 'Motorcycles', /ATVs only/.test(p.note || '') ? 'not said, ask' : 'listed');
+      var idaho = /^Idaho Parks/.test(p.by || ''), open = /no decision on record/.test(p.note || '') && !p.motor;
+      if (!idaho) row(el, (p.by ? 'State' : 'BLM') + ' lists it as', p.use);
+      if ((p.motor || (idaho && open)) && p.use) {
+        var fits = window.BCM.useFits(p), all = fits === 'All vehicles';
+        if (all || fits === 'Street-legal') machine(el, 'jeep', 'Jeeps, cars and trucks', 'listed');
+        machine(el, 'utv', 'UTVs', fits === 'UTV trail' || all ? 'listed' : fits === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
+        machine(el, 'atv', 'ATVs', fits === 'UTV trail' || fits === 'ATV trail' || all ? 'listed' : 'not listed');
+        machine(el, 'moto', 'Motorcycles', /ATVs only/.test(p.note || '') ? 'not said, ask' : p.use === 'Not for motor vehicles' || fits === 'Street-legal' ? 'not listed' : 'listed');
       }
       row(el, /no decision on record/.test(p.note || '') ? 'Riding' : 'Limit', p.note);
       parkSays(el, p.park);
       named(el, p);
-      if (p.by) row(el, 'Source', p.by + '. For information only: it does not prove the trail is open.');
+      parks(el, p);
+      if (p.by && !idaho) row(el, 'Source', p.by + '. For information only: it does not prove the trail is open.');
       if (p.vehicle || p.by === 'Utah UGRC / BLM' || p.by === 'OpenStreetMap / BLM Utah OHV area') row(el, 'Season', 'No dates listed. Check current closures.');
       if (p.motor) row(el, 'Note', 'Ask the ' + (p.by ? 'land manager' : 'BLM office') + ' for current rules, seasons and vehicle width.');
       drawnBy(el, s, p.src, at);
@@ -1454,6 +1477,7 @@
       if (p.off) row(el, 'BLM', 'Here motor vehicles may use only the routes on BLM\u2019s list, and this one is not on it. Ask BLM before you drive it.');
       if (p.differs) row(el, 'Doubt', 'OpenStreetMap marks it closed or private. Check the signs and ask the land manager.');
       row(el, 'Limit', p.note);
+      parks(el, p);
       parkSays(el, p.park);
       named(el, p);
       drawnBy(el, s, p.src, at);
@@ -1851,6 +1875,9 @@
     if (cell) row(el, 'Cell coverage', cell);
     careHere(el, lngLat);
     if (window.BCM.fires) row(el, 'Active fires', window.BCM.fires.at(lngLat, el._props));
+    var shut = window.BCM.closures && window.BCM.closures.box(lngLat);      // js/closures.js: with the layer off too
+    var orders = window.BCM.orders && window.BCM.orders.box(lngLat);        // js/forest-orders.js: the same
+    [orders, shut].forEach(function (b) { if (b) el.insertBefore(b, el.querySelector('h3') ? el.querySelector('h3').nextSibling : el.firstChild); });
     el.appendChild(h); el.appendChild(coordinateStrip(text)); el.appendChild(acts);
     var drop = document.createElement('button');
     drop.type = 'button';

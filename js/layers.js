@@ -41,6 +41,8 @@
     ski_runs: [[['color', ['green'], 'skiEasy'], ['color', ['blue'], 'skiMore'], ['color', ['expert'], 'skiExpert']], 'skiMost'],
     tax_lots: [[['private', [true], 'lotPrivate']], 'lotPublic'],
     hunt_units: [[], 'huntUnit'], hunt_areas: [[['kind', ['travel'], 'huntTravel']], 'huntAccess'],
+    closures: [[], 'shutLine'], closed_areas: [[], 'shutArea'],
+    forest_orders: [[['kind', ['motor'], 'orderMotor'], ['kind', ['snow'], 'orderSnow']], 'orderShut'],
     fires: [[], 'fireEdge'], fire_points: [[], 'fireSpot'],
     airports: [[], 'airport'], airport_shapes: [[], 'airTerminal'],
     airport_spots: [['airGate', 'airSecurity', 'airBags', 'airToilet', 'airFood', 'airParking', 'airRental'].map(function (k) { return ['icon', [k], k]; }), 'airCurb'],
@@ -245,7 +247,7 @@
     note.className = 'layer-note';
     note.setAttribute('role', 'status');
     sec.insertBefore(note, sec.querySelector('.samples'));
-    Array.prototype.forEach.call(sec.querySelectorAll('.samples li'), function (li) {
+    Array.prototype.forEach.call(sec.querySelectorAll('.samples li[data-key]'), function (li) {
       var key = li.dataset.key, lab = document.createElement('label'), cb = document.createElement('input');
       lab.className = 'switch';
       lab.style.flex = '1';

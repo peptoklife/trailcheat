@@ -48,7 +48,7 @@ function openOn(dates, d) {
 }
 function closedNote(note, d, kind) {       // BLM's words, the same reading as in js/ride.js: 'shut' (also when it cannot be read), 'width' (a UTV may not fit) or ''
   var shut = false, tight = false, width = { motorcycle: 0, atv: 50, utv: 51 };
-  var rest = note.replace(/^(BLM|State record|Park rule): /, '').replace(/only vehicles (\d+) inches wide or less/gi, function (all, inches) {
+  var rest = note.replace(/\b(BLM|State record|Park rule): /g, '').replace(/only vehicles (\d+) inches wide or less/gi, function (all, inches) {
     if (+inches < (kind in width ? width[kind] : 999)) shut = true;
     else if (kind === 'utv') tight = true;
     return '';

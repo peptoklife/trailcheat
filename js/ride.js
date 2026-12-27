@@ -11,7 +11,7 @@
   var WORDS = { motorcycle: 'Dirt bike', atv: 'ATV, 50 in or less', utv: 'UTV, over 50 in', car: 'Jeep, truck or car', bicycle: 'Bicycle' };
   var ROADS = ['roads-case', 'roads-solid', 'roads-main-case', 'roads-main', 'roads-dash', 'roads-label', 'streets-label'];
   var WILD = ['trails-case', 'trails-wild', 'trails-label'], ROUTES = /^(mvr|mvt|trails)-/;
-  var ASK = 'BLM: People ride here, but BLM has no decision on record yet. Check with the field office';      // tools/blm_public.py writes it
+  var ASK = 'People ride here, but BLM has no decision on record yet. Check with the field office';      // tools/blm_public.py writes it
   var MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
   function today() { var d = new Date(), t = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + t(d.getMonth() + 1) + '-' + t(d.getDate()); }
   function dayNumber() { var p = (day.value || today()).split('-'); return +p[1] * 100 + +p[2]; }
@@ -31,7 +31,7 @@
   // Also for js/files.js: 'closed', 'unclear' (words it cannot read), 'width' (a UTV over 50 in: it may or may not fit) or ''. js/plan-worker.js reads them the same way.
   function closedNote(note, d, kind) {
     var shut = false, tight = false, width = { motorcycle: 0, atv: 50, utv: 51 };
-    var rest = note.replace(/^(BLM|State record|Park rule): /, '').replace(/only vehicles (\d+) inches wide or less/gi, function (all, inches) {
+    var rest = note.replace(/\b(BLM|State record|Park rule): /g, '').replace(ASK, '').replace(/only vehicles (\d+) inches wide or less/gi, function (all, inches) {
       if (+inches < (kind in width ? width[kind] : 999)) shut = true;        // no car is known to fit
       else if (kind === 'utv') tight = true;
       return '';
@@ -50,11 +50,12 @@
   B.useFits = function (p) {
     var note = p.note || '', wide = /only vehicles (\d+) inches wide or less/i.exec(note);
     if (/motorcycles only/i.test(note) || (wide && +wide[1] < 50)) return '';
-    return p.use === 'UTV trail' && (wide || /\bATVs only/i.test(note)) ? 'ATV trail' : p.use;
+    if (/street-legal vehicles only/i.test(note)) return 'Street-legal';
+    return (p.use === 'UTV trail' || p.use === 'All vehicles') && (wide || /\bATVs only/i.test(note)) ? 'ATV trail' : p.use;
   };
   function limitsSeen() {                    // every BLM limit on the roads and motor trails now loaded
     var seen = {};
-    (B.held('trails') || []).forEach(function (f) { var p = f.properties; if (p.motor && p.note) seen[p.note] = 1; });
+    (B.held('trails') || []).forEach(function (f) { var p = f.properties; if (p.note && (p.motor || p.note.indexOf(ASK) >= 0)) seen[p.note] = 1; });
     (B.held('roads_added') || []).forEach(function (f) { if (f.properties.note) seen[f.properties.note] = 1; });
     return seen;
   }
@@ -62,14 +63,17 @@
     return (B.held('mvum_trails') || []).some(function (f) { return /62 inches/.test(f.properties.rule || ''); });
   }
   function filters() {
-    var d = dayNumber(), seen = limitsSeen(), shut = [], tight = [];
+    var d = dayNumber(), seen = limitsSeen(), shut = [], tight = [], dated = [];
     Object.keys(seen).forEach(function (n) {
       var says = closedNote(n, d, kind);
       if (says === 'closed' || says === 'unclear' || (kind !== 'motorcycle' && /motorcycles only/i.test(n)) || (kind !== 'atv' && /\bATVs only/i.test(n))) shut.push(n); else if (says) tight.push(n);
+      // Main roads the state lists for street-legal vehicles only stay, to find your way by (a tap says so); one closed on that day does not.
+      if (shut.indexOf(n) >= 0) { says = closedNote(n.replace(/(State record: )street-legal vehicles only/i, '$1'), d, kind); if (says === 'closed' || says === 'unclear' || /(motorcycles|\bATVs) only/i.test(n)) dated.push(n); }
     });
     notes = Object.keys(seen).sort().join('|');
     var agency = kind === 'utv' ? ['all', ['!', ['in', ['get', 'symbol'], ['literal', B.width50]]], open('atv', d)] : open(kind, d);
-    var uses = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail'], atv: ['ATV trail', 'UTV trail'], utv: ['UTV trail'], car: [] }[kind];
+    var uses = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail', 'All vehicles'], atv: ['ATV trail', 'UTV trail', 'All vehicles'],
+      utv: ['UTV trail', 'All vehicles'], car: ['All vehicles'] }[kind];
     var motor = ['all', ['==', ['get', 'motor'], true], ['!=', ['get', 'wilderness'], true], ['!', ['in', ['coalesce', ['get', 'note'], ''], ['literal', shut]]]];
     var note = ['coalesce', ['get', 'note'], ''];
     // Dashed: no machine named, or only a state's list has it (by: for information, never "listed open"). Never compare two plain
@@ -79,9 +83,13 @@
     var maybe = ['any', state, ['all', ['!', ['has', 'use']], ['!', ['has', 'vehicle']]], ['all', ['has', 'by'], ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]];
     var fits = ['!', ['in', note, ['literal', tight]]];
     if (kind === 'utv') maybe.push(['==', ['get', 'use'], 'ATV trail'], ['in', note, ['literal', tight]]);
+    var listed = ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]];
+    // BLM has not decided: dashed for every machine, or only for those a state's list names, if one has the trail.
+    var asked = ['all', ['!=', ['get', 'motor'], true], ['!=', ['get', 'wilderness'], true], ['in', ASK, note], ['!', ['in', note, ['literal', shut]]], ['any', ['!', ['has', 'use']], listed]];
     // open: BLM's plan lists the road as open to every motor vehicle. Those are drawn green, so they leave the plain roads.
-    return { roads: ['all', ['!=', ['get', 'kind'], 'closed'], ['!=', ['get', 'open'], true], ['!', ['in', note, ['literal', shut]]]], open: ['all', ['==', ['get', 'open'], true], ['==', ['get', 'kind'], 'open'], ['!', ['in', note, ['literal', shut]]], fits], agency: agency, blm: motor.concat([fits, ['!', ['has', 'by']], ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]),
-      unsure: kind === 'car' ? motor.concat([state]) : ['any', motor.concat([maybe]), ['all', ['!=', ['get', 'wilderness'], true], ['==', note, ASK]]] };
+    return { roads: ['all', ['!=', ['get', 'kind'], 'closed'], ['!=', ['get', 'open'], true], ['any', ['!', ['in', note, ['literal', shut]]], ['all', ['==', ['get', 'kind'], 'main'], ['!', ['in', note, ['literal', dated]]]]]],
+      open: ['all', ['==', ['get', 'open'], true], ['==', ['get', 'kind'], 'open'], ['!', ['in', note, ['literal', shut]]], fits], agency: agency, blm: motor.concat([fits, ['!', ['has', 'by']], listed]),
+      unsure: ['any', motor.concat([kind === 'car' ? ['any', state, ['all', ['has', 'by'], listed]] : maybe]), kind === 'car' ? asked.concat([['has', 'use']]) : asked] };
   }
   var W = ['interpolate', ['linear'], ['zoom'], 9, 2, 12, 3.4, 15, 5, 18, 8], CASE = ['interpolate', ['linear'], ['zoom'], 9, 3.6, 12, 6, 15, 8, 18, 12];
   function layers() {
@@ -115,11 +123,11 @@
     });
     }
     ROADS.forEach(function (id) { B.limit('ride', id, bike ? null : f.roads); });
-    WILD.forEach(function (id) { B.limit('ride', id, bike ? ['!=', ['get', 'wilderness'], true] : null); });   // no bicycles in wilderness: federal law
+    WILD.forEach(function (id) { B.limit('ride', id, bike ? ['all', ['!=', ['get', 'wilderness'], true], ['!', ['in', 'no bicycles', ['coalesce', ['get', 'state'], '']]]] : null); });   // no bicycles in wilderness: federal law; nor where Idaho Parks lists foot and horse only
     var p = (day.value || today()).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
     out.textContent = WORDS[kind] + (bike ? '' : ', ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
     out.dataset.icon = { car: 'jeep', utv: 'utv', atv: 'atv', motorcycle: 'moto', bicycle: 'bike' }[kind];
-    $('ride-short').textContent = bike ? 'Wilderness trails are hidden: no bicycles there. Check local rules for the rest.' :
+    $('ride-short').textContent = bike ? 'Trails in wilderness, or listed for foot and horse only, are hidden: no bicycles there. Check local rules for the rest.' :
       (kind === 'utv' && narrow() ? 'Many Black Hills trails take only vehicles 62 inches wide or less: tap one for its limit. ' : '') +
       'Routes listed as closed to you are hidden, and so are hiking trails. Dashed trails need confirmation. Check signs.';
     Array.prototype.forEach.call(pick.querySelectorAll('[data-ride]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-ride') === kind)); });

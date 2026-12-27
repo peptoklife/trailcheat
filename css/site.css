@@ -1217,3 +1217,11 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 #fires-chip { width:fit-content; max-width:100%; min-height:44px; padding:6px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; color:#893713; font:inherit; font-size:13.5px; font-weight:600; text-align:left; pointer-events:auto; cursor:pointer; }
 
 #map-sources, #map-sources a { overflow-wrap: anywhere; }
+/* Closures (js/closures.js, js/forest-orders.js), in every popup where there is a list, and where a road's Idaho Parks record comes from */
+.shut-box[hidden] { display:none; }
+.shut-here { margin:6px 0 10px; padding:8px 10px; border:1.5px solid #9d0208; border-left-width:6px; border-radius:8px; background:#fff5f4; }
+.shut-here h4 { margin:0 0 4px; padding-top:0; border-top:0; color:#9d0208; font-size:15px; }
+.shut-here div + div { margin-top:8px; padding-top:8px; border-top:1px solid #e8b9b5; }
+.pop .shut-box .site-link { display:flex; align-items:center; min-height:44px; padding:0; }
+.layer .samples .sample-head { min-height:0; padding:10px 0 4px; font-size:13.5px; font-weight:600; }
+.parks-credit { font-size:12.5px; }

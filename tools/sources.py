@@ -18,6 +18,8 @@ A new source: read its terms on its OWN page or record first, then add it with S
   needs    a file: the entry is shown only once that file is there (a source that is on its way)
 """
 
+import forest_orders
+
 GROUPS = (("national", "Whole country"), ("imagery", "Photos, topo maps and heights"), ("OR", "Oregon"), ("WA", "Washington"), ("ID", "Idaho"),
           ("MT", "Montana"), ("WY", "Wyoming"), ("NV", "Nevada"), ("UT", "Utah"), ("CO", "Colorado"), ("CA", "California"), ("AZ", "Arizona"),
           ("NM", "New Mexico"), ("SD", "South Dakota"), ("NH", "New Hampshire"), ("VT", "Vermont"), ("ME", "Maine"), ("MA", "Massachusetts"), ("NY", "New York"),
@@ -54,6 +56,16 @@ S("forest-service", "national", "USDA Forest Service: motor vehicle use maps, ro
   "https://data.fs.usda.gov/geodata/", "Motor routes with their vehicles and dates, forest roads, trails, campgrounds and trailheads, forest names, snow trails.",
   "Public data with no warranty. The service records say that these data and maps “are not legal documents”.",
   "https://apps.fs.usda.gov/arcx/rest/services/EDW", "USDA Forest Service", "December 24 to 26, 2026", ("apps.fs.usda.gov", "www.fs.usda.gov", "www.recreation.gov"), THINNED)
+ORDERS = "https://apps.fs.usda.gov/fsgisx02/rest/services/"
+ORDERS_SAID = {"r4": ("It states no limit on use. It says the list is in development and may not hold every prohibition, and that the forests’ own pages have the current ones. So the signed order decides, and the map says so.",
+                      "USDA Forest Service Intermountain Region, Information Management GIS"),
+               "r3": ("No warranty. The data are not legal documents, may not be used to settle which restrictions are in place, and the user must verify them. So the signed order decides, and the map says so.",
+                      "USDA Forest Service Southwestern Region")}
+for r in forest_orders.SHOW:                    # the Southwestern Region (r3) is off until the owner decides: tools/forest_orders.py
+    S("forest-orders" + ("" if r == "r4" else "-" + r), "national", f"USDA Forest Service: closure orders of the {forest_orders.REGIONS[r][0]}", ORDERS + forest_orders.REGIONS[r][1],
+      f"Closures and motor vehicle bans on {forest_orders.WHERE[r]}. Camping, fire and other rules are left out.", ORDERS_SAID[r][0], ORDERS + forest_orders.REGIONS[r][1], ORDERS_SAID[r][1],
+      "December 26, 2026, and live: today’s list loads when you tap a spot in one of those forests or plan a trip there", ("apps.fs.usda.gov/fsgisx02",),
+      "Shapes simplified to about 65 feet, only the fields the map shows are kept, and each order was sorted by hand into closure, motor vehicle ban, snow machine ban or left out.", "conditions", "tools/forest_orders.py")
 S("blm", "national", "Bureau of Land Management: land records, routes, recreation sites, wilderness, survey grid",
   "https://gbp-blm-egis.hub.arcgis.com/", "Who manages the land, BLM roads and trails with their limits, BLM camps and trailheads, BLM wilderness, townships and sections, tribal land.",
   "As is, not a legal record. BLM asks to be cited and to be told apart from any changes. Its Colorado land records are made for maps of 1:24,000 and smaller. Use here does not mean that BLM endorses this site.",
@@ -146,7 +158,7 @@ S("idaho-parcels", "ID", "State of Idaho: Public Idaho Parcels", item("65a3f7c6d
   "No warranty, and not for mailing lists (Idaho Code 74-120).", item("65a3f7c6d4ca404ba6ab677913953b35"), "State of Idaho and the counties", "December 25 and 26, 2026", ("services1.arcgis.com/CNPdEkvnGl65jCX8/Public_Idaho_Parcels_",), "Small parcels left out, lines simplified slightly, no owner fields taken.", "conditions")
 S("idaho-parks", "ID", "Idaho Parks and Recreation: Idaho Recreation Trails", "https://trails.idaho.gov/", "Who may use a route in Idaho and when, closures and trailheads.",
   "For public use, never for sale and never behind a paywall, with credit and a link. They may change or withdraw it. These records are free on this site for everybody, always.",
-  item("5a08280a853b41b69115a3fc0abbd2bc"), "Idaho Department of Parks and Recreation, trails.idaho.gov", "December 26, 2026", ("services1.arcgis.com/CNPdEkvnGl65jCX8/Idaho_Recreation_Trails",), THINNED, "conditions", "tools/idaho_parks.py")
+  item("5a08280a853b41b69115a3fc0abbd2bc"), "Idaho Department of Parks and Recreation, trails.idaho.gov", "December 26, 2026", ("services1.arcgis.com/CNPdEkvnGl65jCX8/Idaho_Recreation_Trails", "trails.idaho.gov"), THINNED, "conditions", "tools/idaho_parks.py")
 S("montana-library", "MT", "Montana State Library: cadastral records and land managers", "https://msl.mt.gov/geoinfo/msdi/cadastral/", "Property lines of about 10 acres or more, shape only, and who manages the land. Not a survey.",
   "For information only, not a survey, and not for mailing lists.", item("f161a98b347b4cf29d371a6d7697912a"), "Montana State Library", "December 25 and 26, 2026", ("services.arcgis.com/qnjIrwR8z5Izc0ij",), "Small parcels left out, lines simplified slightly, no owner fields taken.", "conditions")
 S("montana-wildlife", "MT", "Montana Fish, Wildlife & Parks: hunting districts", "https://gis-mtfwp.hub.arcgis.com/", "The hunting layer in Montana. The regulations decide.",
