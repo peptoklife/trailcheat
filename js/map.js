@@ -1948,6 +1948,7 @@
         if (words.length <= n) return;
         var typed = words.slice(-n).join(' '), whole = typed === end.join(' ');
         if (!whole && !(i && n === 1 && typed.length >= 3 && end[0].indexOf(typed) === 0)) return;
+        if (whole && n > 1) out.states = [];
         out.states.push(code);
         out.ends = out.ends || whole;
         out.place = words.slice(0, -n).join(' ');
@@ -2051,7 +2052,17 @@
   function skiWords(s) { return window.BCM.skiDrawn(s) ? 'Ski runs, lifts and 3D map' : 'Its own 3D map, with runs and lifts'; }
   function skiEntry(s) { entry(s.name + ' ski area', skiWords(s), function () { goSki(s); }); }
   // The manifest puts the primary state first for areas crossing a border.
-  var stateNames = { CA: 'California', CO: 'Colorado', ID: 'Idaho', MT: 'Montana', NV: 'Nevada', OR: 'Oregon', UT: 'Utah', WA: 'Washington', WY: 'Wyoming' };
+  var stateNames = {
+    AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado',
+    CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia',
+    HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky',
+    LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota',
+    MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire',
+    NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota',
+    OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina',
+    SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia',
+    WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming'
+  };
   var browseHead = $('browse-head'), browseBack = $('browse-back'), jumps = $('browse-jumps');
   function browse(group) {
     var lists = {}, names = Object.assign({}, stateNames, { other: 'Other areas', ski: 'Ski areas' });
@@ -2066,7 +2077,7 @@
     if (group === 'ski' || skiState) {
       // Ski-only states do not belong in the general map directory.
       names = {};
-      var skiNames = Object.assign({ CA: 'California', CO: 'Colorado', other: 'Other areas' }, stateNames);
+      var skiNames = Object.assign({ other: 'Other areas' }, stateNames);
       SKI.forEach(function (s) {
         var code = s.state || 'other', key = 'ski-' + code;
         names[key] = skiNames[code] || code;
@@ -2090,30 +2101,9 @@
       lists.ski.forEach(skiEntry);
       return;
     }
-    if (!group || group === 'ski') {
-      var keys = Object.keys(names);
-      if (group === 'ski') {
-        keys = keys.filter(function (key) { return key !== 'ski'; });
-        keys.sort(function (a, b) { return names[a].localeCompare(names[b], 'en'); });
-      }
-      keys.forEach(function (code) {
-        if (!lists[code] || !lists[code].length) return;
-        var row = entry(names[code], String(lists[code].length), function () {
-          browse(code);
-          browseBack.focus();
-        });
-        row.className = 'browse-group';
-        row.dataset.group = code;
-      });
-      return;
-    }
-    var items = lists[group], lastRange;
-    items.sort(function (a, b) { return a.name.localeCompare(b.name, 'en'); });
-    items.forEach(function (item) {
-      var row = skiState ? entry(item.name, skiWords(item), function () { goSki(item); })
-        : entry(item.name, '', function () { goArea(item); });
-      if (items.length <= 16) return;
-      var first = item.name[0].toUpperCase();
+    var lastRange;
+    function addJump(name, row) {
+      var first = name[0].toUpperCase();
       var range = first < 'G' ? 'A–F' : first < 'M' ? 'G–L' : first < 'S' ? 'M–R' : 'S–Z';
       if (range === lastRange) return;
       lastRange = range;
@@ -2125,6 +2115,33 @@
         findList.scrollTop += row.getBoundingClientRect().top - findList.getBoundingClientRect().top;
       });
       jumps.appendChild(jump);
+    }
+    if (!group || group === 'ski') {
+      var keys = Object.keys(names);
+      if (group === 'ski') {
+        keys = keys.filter(function (key) { return key !== 'ski'; });
+        keys.sort(function (a, b) { return names[a].localeCompare(names[b], 'en'); });
+      }
+      keys = keys.filter(function (code) { return lists[code] && lists[code].length; });
+      if (!group && keys.indexOf('ski') >= 0) keys.unshift(keys.splice(keys.indexOf('ski'), 1)[0]);
+      keys.forEach(function (code) {
+        var row = entry(names[code], String(lists[code].length), function () {
+          browse(code);
+          browseBack.focus();
+        });
+        row.className = 'browse-group';
+        row.dataset.group = code;
+        if (keys.length > 12 && code !== 'ski' && code !== 'other') addJump(names[code], row);
+      });
+      return;
+    }
+    var items = lists[group];
+    items.sort(function (a, b) { return a.name.localeCompare(b.name, 'en'); });
+    items.forEach(function (item) {
+      var row = skiState ? entry(item.name, skiWords(item), function () { goSki(item); })
+        : entry(item.name, '', function () { goArea(item); });
+      if (items.length <= 16) return;
+      addJump(item.name, row);
     });
   }
   browseBack.addEventListener('click', function () {
