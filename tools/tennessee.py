@@ -147,6 +147,10 @@ def land(out, seen):
 
 
 # ---- Trails
+# Closed on the park's page (nps.gov/grsm/planyourvisit/temproadclose.htm, 16 Dec 2026), and still open in its trail list
+CLOSED_ON_PAGE = {"Spruce Mountain Trail": "Closed to hikers after Hurricane Helene, says the park's page of December 16, 2026."}
+
+
 def first_trails(add, done):
     """The park's own trail lines, before USGS: names, who may use them, and what the park has closed."""
     counted(SMOKIES, 450)
@@ -156,6 +160,8 @@ def first_trails(add, done):
         a, paths = f["attributes"], (f.get("geometry") or {}).get("paths") or []
         use, shut, said = words(a["TRLUSE"]), words(a["ACCESS"]), words(a["NOTES"])
         note = {"Hiker/Horse": "Park list: for hikers and horses", "Hiker": "Park list: for hikers, no horses"}.get(use, "")
+        if words(a["TRAILNAME"]) in CLOSED_ON_PAGE:
+            shut, said = "Closed", CLOSED_ON_PAGE[words(a["TRAILNAME"])]
         if shut in ("Closed", "Caution") and "icy" not in said:      # ice is gone before this map is read
             if "18 months" in said:        # the park's page of 16 Dec 2026 is newer than this line of its list
                 said = "Closed since January 2025 for rehabilitation work. The park expects to open it again sometime in 2027."
@@ -163,7 +169,7 @@ def first_trails(add, done):
         for line in paths:
             if len(line) > 1:
                 n += 1
-                add([line], words(a["TRAILNAME"]), "National Park Service", note=note)
+                add([line], words(a["TRAILNAME"]), "National Park Service", note=note, status="Closed" if shut == "Closed" and "icy" not in said else "")
     done()
     print("Great Smoky Mountains National Park's own lines here:", n)
 

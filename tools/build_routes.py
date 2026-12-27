@@ -123,8 +123,16 @@ def tidy(t):
     return out
 
 
+def shown(name):
+    """The name as the map shows it: in Colorado and the eastern states, none that leads to somebody's home (colorado.py)."""
+    if (areas.COLORADO or areas.EAST or areas.VERMONT or areas.NEW_HAMPSHIRE) and name:
+        import colorado
+        return colorado.public_name(name)
+    return name
+
+
 def name_of(t):
-    n, r = " ".join(t.get("name", "").replace(">", " to ").replace("<", " ").split())[:60], " ".join(t.get("ref", "").replace(";", ", ").split())[:24]
+    n, r = " ".join(shown(t.get("name", "")).replace(">", " to ").replace("<", " ").split())[:60], " ".join(t.get("ref", "").replace(";", ", ").split())[:24]
     return f"{n} ({r})" if n and r and r not in n else n or r
 
 
@@ -226,7 +234,7 @@ class Records:
             for kind, name in (("R", "mvum_roads"), ("T", "mvum_trails")):
                 for f in layer(name, area):
                     p = f["properties"]
-                    add([kind, p.get("name") or p.get("id") or "", p.get("symbol", "") + ("/62" if "62 inches" in (p.get("rule") or "") else ""), p.get("car", ""), p.get("motorcycle", ""), p.get("atv", "")]
+                    add([kind, shown(p.get("name") or "") or p.get("id") or "", p.get("symbol", "") + ("/62" if "62 inches" in (p.get("rule") or "") else ""), p.get("car", ""), p.get("motorcycle", ""), p.get("atv", "")]
                         + ([p["park"]] if p.get("park") else []), f["geometry"], p.get("id") if kind == "R" else "")
             for f in layer("trails", area):
                 p = f["properties"]

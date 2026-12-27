@@ -193,6 +193,14 @@ def joined(feats):
     return [{**f, "geometry": {"type": "LineString", "coordinates": line(f["geometry"]["coordinates"], 4)}} if f["geometry"]["type"] == "LineString" else f for f in out]
 
 
+def acres(g):
+    """Of a parcel in one flat list of rings, holes among them: near enough to sort the big from the small."""
+    def of(r):
+        kx = 111320 * math.cos(math.radians(r[0][1]))
+        return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip([[(p[0] - r[0][0]) * kx, (p[1] - r[0][1]) * 111132] for p in r], [[(p[0] - r[0][0]) * kx, (p[1] - r[0][1]) * 111132] for p in r[1:]]))) / 2 / 4046.86
+    return sum(of(r) for r in g["coordinates"]) if g["type"] == "Polygon" else 1e9
+
+
 def in_a_city():
     """Leaves out what of a property lies inside a city, by the Census Bureau (fetch_cities.py)? The owner, 27 Dec 2026: property lines only in the country."""
     boxes = []
@@ -211,7 +219,12 @@ def in_a_city():
     def country(g):                      # one record can hold pieces far apart: only those in the country stay
         if not boxes or g["type"] != "Polygon":
             return g
-        c = [r for r in g["coordinates"] if not test(r)]
+        rings_of, up = g["coordinates"], {}
+        for i, r in enumerate(rings_of):                        # a hole (inside an odd number of rings) goes or stays with the piece around it
+            around = [k for k, o in enumerate(rings_of) if k != i and len(rings_of) > 1 and fetch_lots.inside(r[0], o)]
+            up[i] = min(around, key=lambda k: max(p[0] for p in rings_of[k]) - min(p[0] for p in rings_of[k])) if len(around) % 2 else i
+        gone = {i: test(r) for i, r in enumerate(rings_of) if up[i] == i}
+        c = [r for i, r in enumerate(rings_of) if not gone.get(up[i])]
         return {"type": "Polygon", "coordinates": c} if c else None
     return country
 
@@ -508,6 +521,8 @@ def main():
                 continue
             if urban and not (left := urban(ft["geometry"])):
                 continue
+            if urban and str((ft.get("properties") or {}).get("county")).startswith("north carolina") and acres(left) < 20:
+                continue                      # so many farms and lots that a square took 9 MB
             ft = {**ft, "geometry": left} if urban else ft
             whole = (ft.get("properties") or {}).get("whole")      # lines that may not be changed: Oregon's hunting units (fetch_extra.py)
             g = nearby(ft["geometry"], name)
@@ -524,6 +539,13 @@ def main():
             props = {k: plain(p[k]) for k in keep if p.get(k) not in (None, "")}
             if name == "mines" and re.fullmatch(r"(the )?(home|cabins?)", props.get("name", ""), re.I):      # a mine called Cabin must not read as somebody's
                 del props["name"]
+            if (areas.COLORADO or areas.EAST or areas.VERMONT or areas.NEW_HAMPSHIRE) and props.get("name"):      # no name that leads to somebody's home
+                import colorado
+                if name == "sites" and colorado.LIVE_IN.search(props["name"]):
+                    continue
+                props["name"] = colorado.public_name(props["name"])
+                if not props["name"]:
+                    del props["name"]
             if name.startswith("mvum"):
                 props["seasonal"] = seasonal(p)
                 if props["seasonal"]:
@@ -699,6 +721,10 @@ def places():
             p, all_c, b = ft["properties"], flat(ft["geometry"]), areas.BOX
             if roads.home(p["name"]):
                 continue
+            if areas.COLORADO or areas.EAST or areas.VERMONT or areas.NEW_HAMPSHIRE:
+                import colorado
+                if not colorado.public_name(p["name"]):
+                    continue
             # a creek's entry holds several spots, its mouth first: take the first that lies in this area
             c = next((q for q in all_c if b[0] <= q[0] <= b[2] and b[1] <= q[1] <= b[3]), all_c[0])
             if p["kind"] not in ("Lake", "Reservoir") or not any(r[0] == p["name"] and r[1] == "Lake" for r in rows):

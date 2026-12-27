@@ -19,7 +19,7 @@ Its land() needs the shapely library: run make_area.py with a Python that has it
   (https://www.ncwildlife.gov/regulations/2026-2027-season-dates-glance/download), read 26 Dec 2026: read it again each summer.
   County shapes: Census Bureau's TIGERweb (a U.S. government work, no terms on the service page).
   https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1
-- Parcels: NC OneMap, all 100 counties. Terms (https://www.nconemap.gov/pages/terms): "at no charge", a "free and unrestricted use policy",
+- Parcels: NC OneMap, all 100 counties (fetched from 10 acres, drawn from 20: build_layers.py). Terms (https://www.nconemap.gov/pages/terms): "at no charge", a "free and unrestricted use policy",
   no written release needed, no warranty; "Any sale of this data must not violate applicable state laws". This site sells nothing.
   https://services.nconemap.gov/secure/rest/services/NC1Map_Parcels/MapServer/1
   The layer holds owner names, addresses, values and parcel numbers: ask for the shape and the service's own record number, never for those.

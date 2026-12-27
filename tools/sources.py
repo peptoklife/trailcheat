@@ -43,11 +43,13 @@ def item(i):
 
 # ---------- whole country ----------
 S("openstreetmap", "national", "OpenStreetMap", "https://www.openstreetmap.org/copyright",
-  "Roads, paths, gates, fuel, clinics, lookouts, hot springs and names; the roads “Plan a trip” follows; runs and lifts on the ski maps.",
-  "Open Database License (ODbL) 1.0. Data made from it, such as the trip planner's road files, stays under the same license.",
-  "https://opendatacommons.org/licenses/odbl/1-0/", "© OpenStreetMap contributors", "December 24 to 26, 2026",
+  "Roads, paths, gates, fuel, clinics, lookouts, hot springs and names; the roads “Plan a trip” follows; runs and lifts on the ski maps; airport terminals, gates and what is in them.",
+  "Open Database License (ODbL) 1.0. Data made from it, such as the trip planner's road files and the airport files, stays under the same license.",
+  "https://opendatacommons.org/licenses/odbl/1-0/", "© OpenStreetMap contributors", "December 24 to 27, 2026",
   ("overpass-api.de", "overpass.private.coffee", "maps.mail.ru", "download.geofabrik.de", "www.openstreetmap.org", "opendatacommons.org"),
   "Picked out by kind, simplified, joined with agency records and cut into map squares.", "conditions")
+S("airports", "national", "The airports' own public pages", "/map", "How many gates an airport has, to see whether enough of them are mapped to show. The card of each airport links to its page.",
+  "Facts only: no terminal map, picture or text is copied. The names belong to the airports, which have not made, checked or approved this map.", None, "The airport named on each card", "December 27, 2026", (), mark="not stated")
 S("forest-service", "national", "USDA Forest Service: motor vehicle use maps, roads, trails, recreation sites, forest boundaries, snow trails",
   "https://data.fs.usda.gov/geodata/", "Motor routes with their vehicles and dates, forest roads, trails, campgrounds and trailheads, forest names, snow trails.",
   "Public data with no warranty. The service records say that these data and maps “are not legal documents”.",
@@ -229,7 +231,7 @@ S("tennessee-state", "TN", "Tennessee Wildlife Resources Agency and Division of 
   ("services3.arcgis.com/PWXNAH2YKmZY7lBq", "services.arcgis.com/lvPBAGXeSupVUvx2"), THINNED, needs="tools/tennessee.py")
 S("smokies-trails", "TN", "National Park Service: Great Smoky Mountains National Park trails", "https://irma.nps.gov/DataStore/Reference/Profile/2202813", "The park's own trail lines, who may use them, and its list of closed trails on the day it was copied.",
   "Public domain. Not a legal document, no liability.", "https://irma.nps.gov/DataStore/Reference/Profile/2202813", "National Park Service, Great Smoky Mountains National Park", "December 27, 2026",
-  ("services1.arcgis.com/fBc8EJBxQRMcHlei",), THINNED, needs="tools/tennessee.py")
+  ("services1.arcgis.com/fBc8EJBxQRMcHlei", "www.nps.gov"), THINNED, needs="tools/tennessee.py")
 S("tennessee-trails", "TN", "Tennessee Wildlife Resources Agency: North Cumberland off-highway trails", "https://www.tn.gov/twra/gis-maps/north-cumberland-ohv-riding-area.html", "Riding trails of Royal Blue, Sundquist and New River. A riding permit is needed.",
   "No terms stated on the data. The state lets what it posts on tn.gov be copied when it is not misleading, suggests no endorsement, and names the agency.", "https://www.tn.gov/web-policies/linking-policy.html", "Tennessee Wildlife Resources Agency, tn.gov/twra", "December 27, 2026 (trails of November 14, 2024)",
   ("www.tn.gov", "tn.gov"), "Permit and vehicle words added. " + THINNED, "not stated", "tools/tennessee.py")
@@ -237,7 +239,7 @@ S("north-carolina-wildlife", "NC", "North Carolina Wildlife Resources Commission
   "“For free and unrestricted use”, no warranty. The boundaries may be approximate.", item("a70ac04c94f248b2beb261fd411019cc"), "North Carolina Wildlife Resources Commission", "December 27, 2026", ("services1.arcgis.com/YfqBAUM5nWR3yhGP", "www.ncwildlife.gov"), THINNED, needs="tools/north_carolina.py")
 S("north-carolina-trails", "NC", "North Carolina Division of Parks and Recreation: state trails", item("842c50826fae498bbb5c73871cefcf9f"), "Parts of the Mountains-to-Sea Trail and other state trails.",
   "Whatever is made from it names the source. No liability for mistakes.", item("842c50826fae498bbb5c73871cefcf9f"), "NC Division of Parks and Recreation, DNCR", "December 27, 2026", ("services6.arcgis.com/nRIB86xC7kq6wavB",), THINNED, "conditions", "tools/north_carolina.py")
-S("north-carolina-parcels", "NC", "NC OneMap: parcels", "https://www.nconemap.gov/", "Property lines of about 10 acres or more, shape only, outside the towns. Not a survey.",
+S("north-carolina-parcels", "NC", "NC OneMap: parcels", "https://www.nconemap.gov/", "Property lines of about 20 acres or more, shape only, outside the towns. Not a survey.",
   "Free and unrestricted use, no warranty.", "https://www.nconemap.gov/pages/terms", "NC OneMap, NC Center for Geographic Information and Analysis, and the counties", "December 27, 2026", ("services.nconemap.gov", "www.nconemap.gov"), "Small parcels left out, lines simplified slightly, no owner fields taken.", needs="tools/north_carolina.py")
 
 # ---------- ski maps ----------
