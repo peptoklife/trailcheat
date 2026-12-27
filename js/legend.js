@@ -31,6 +31,7 @@ window.LEGEND =
   "landBLM":         { "color": "#ff8c1a", "dash": false, "width": 1.5, "fill": "rgba(255,140,26,0.24)", "label": "BLM land" },
   "landState":       { "color": "#3d8bff", "dash": false, "width": 1.5, "fill": "rgba(61,139,255,0.24)", "label": "State or local land, park or wildlife area" },
   "landTribal":      { "color": "#8b1e3f", "dash": false, "width": 1.5, "fill": "rgba(139,30,63,0.3)", "label": "Tribal land: ask the tribe first" },
+  "landMilitary":    { "color": "#3f4a5a", "dash": false, "width": 1.5, "fill": "rgba(63,74,90,0.34)", "label": "Military land: stay out unless it says open" },
   "landOther":       { "color": "#b06cf0", "dash": false, "width": 1.5, "fill": "rgba(176,108,240,0.24)", "label": "Other federal land" },
   "lotPrivate":      { "color": "#1d6fa5", "dash": false, "width": 1.5, "fill": "rgba(255,196,0,0.18)", "label": "Private property (lines approximate)" },
   "lotPublic":       { "color": "#1d6fa5", "dash": false, "width": 1.5, "fill": "transparent", "label": "Public land (lot lines)" },

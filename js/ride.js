@@ -38,7 +38,7 @@
       var a = (MONTHS.indexOf(m1.toLowerCase()) + 1) * 100 + +d1, b = (MONTHS.indexOf(m2.toLowerCase()) + 1) * 100 + +d2;
       if (a < 100 || b < 100 || (a <= b ? d >= a && d <= b : d >= a || d <= b)) shut = true;
       return '';
-    }).replace(/motorcycles only|\d+(:\d+)? ?[ap]\.?m\b\.?/gi, '');
+    }).replace(/(motorcycles|atvs) only|\d+(:\d+)? ?[ap]\.?m\b\.?/gi, '');
     return shut ? 'closed' : /[a-z0-9]/i.test(rest) ? 'unclear' : '';
   }
   B.closedNote = closedNote;
@@ -106,7 +106,7 @@
     Array.prototype.forEach.call(pick.querySelectorAll('[data-ride]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-ride') === kind)); });
     $('ride-legend').hidden = false;
     $('ride-key').hidden = bike;
-    $('ride-unsure-key').hidden = kind === 'car';
+    $('ride-unsure-key').hidden = bike;
     B.layers.changed();
   }
   function folded(yes) {                     small = yes;   // once chosen, a small card at the top leaves the map and its buttons free

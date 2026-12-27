@@ -48,7 +48,7 @@ function openOn(dates, d) {
 }
 function closedNote(note, d) {       // BLM's words, as in js/ride.js: a limit that cannot be read counts as closed
   var m = /Closed (\w+) (\d+) - (\w+) (\d+)/i.exec(note);
-  if (!m) return !/motorcycles only/i.test(note);
+  if (!m) return !/(motorcycles|atvs) only/i.test(note);
   var a = (MONTHS.indexOf(m[1].slice(0, 3).toLowerCase()) + 1) * 100 + +m[2], b = (MONTHS.indexOf(m[3].slice(0, 3).toLowerCase()) + 1) * 100 + +m[4];
   return a < 100 || b < 100 || within(a, b, d);
 }
@@ -111,7 +111,9 @@ function judge(row, rec, flag, kind, d) {          // null: leave it out. Else w
       shut = !!rec[3] && (closedNote(rec[3], d) || (kind !== 'motorcycle' && /motorcycles only/i.test(rec[3])) || (kind !== 'atv' && /\bATVs only/i.test(rec[3])));
       listed = !shut && uses.indexOf(rec[2]) >= 0;
     } else {
-      listed = kind === 'utv' ? WIDTH50.indexOf(rec[2]) < 0 && openOn(rec[5], d) : openOn(rec[{ car: 3, motorcycle: 4, atv: 5 }[kind]], d);
+      var s = String(rec[2]);          // a record that contradicts itself: the stricter half, as stricter() in js/map.js
+      var never = s === '9' || s === '10' ? kind !== 'motorcycle' : s === '3' || s === '4' ? kind !== 'car' : WIDTH50.indexOf(s) >= 0 && kind === 'car';
+      listed = !never && (kind === 'utv' ? WIDTH50.indexOf(rec[2]) < 0 && openOn(rec[5], d) : openOn(rec[{ car: 3, motorcycle: 4, atv: 5 }[kind]], d));
       shut = !listed;
     }
     if (shut && sure) return null;
