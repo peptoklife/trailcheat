@@ -42,7 +42,7 @@
 <main id="map" aria-label="Trail map"></main>
 
 <nav class="actions" aria-label="Map controls">
-  <button type="button" id="find-open" class="pill" aria-expanded="false" aria-controls="find" aria-label="Search the map">
+  <button type="button" id="find-open" class="pill" aria-expanded="false" aria-controls="find" aria-label="Search trails, places or GPS">
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     <span class="wide-only">Search</span>
   </button>
@@ -66,7 +66,7 @@
 
 <div id="find" class="find" role="search" hidden>
   <div class="find-row">
-    <label class="sr-only" for="find-box">Search for a town, road, creek, peak or GPS coordinates</label>
+    <label class="sr-only" for="find-box">Search trails, places or GPS</label>
     <input id="find-box" type="search" placeholder="Search places or GPS" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
     <button type="button" id="find-close" class="icon-btn" aria-label="Close search">✕</button>
   </div>
@@ -108,15 +108,15 @@
     <h3>Track and measure</h3>
     <div class="tool-row"><button type="button" id="tool-track"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M8 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8 6h10a3 3 0 1 1 0 6H6a3 3 0 1 0 0 6h10"/></svg>Record my track</button><button type="button" id="tool-measure"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 16L16 2l6 6L8 22zM6 12l3 3m1-7 2 2m2-6 3 3"/></svg>Measure a distance</button></div>
     <p class="hint">How much does it climb? Tap a road or trail on the map, or measure a line, then “How much it climbs”.</p>
-    <h3>GPX files</h3>
+    <h3>GPX and KML files</h3>
     <div class="tool-row">
       <button type="button" id="tool-gpx-out"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v12m-5-5 5 5 5-5M3 15v6h18v-6"/></svg>Save my markers</button>
-      <button type="button" id="tool-gpx-in"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 15V3m-5 5 5-5 5 5M3 15v6h18v-6"/></svg>Show a GPX file</button>
+      <button type="button" id="tool-gpx-in"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 15V3m-5 5 5-5 5 5M3 15v6h18v-6"/></svg>Show a GPX or KML file</button>
       <button type="button" id="tool-gpx-climb" hidden><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 20l7-12 3 5 4-8 6 15z"/></svg>How much it climbs</button>
-      <button type="button" id="tool-gpx-clear" hidden><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 5l14 14M5 19 19 5"/></svg>Clear the GPX file</button>
-      <input type="file" id="tool-gpx-file" hidden aria-label="GPX file">
+      <button type="button" id="tool-gpx-clear" hidden><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 5l14 14M5 19 19 5"/></svg>Clear the shown file</button>
+      <input type="file" id="tool-gpx-file" hidden aria-label="GPX or KML file">
     </div>
-    <p class="hint">Files stay on your device: nothing is uploaded.</p>
+    <p class="hint">For Garmin, onX, Gaia, Avenza, Google Earth and others. To save a road or trail, tap it on the map. Files stay on your device: nothing is uploaded.</p>
     <h3>Official alerts and resources</h3>
     <ul class="tool-links">
       <li data-states="CA" hidden><a href="https://quickmap.dot.ca.gov/" target="_blank" rel="noopener noreferrer">California roads (QuickMap)</a></li>
@@ -142,6 +142,10 @@
   <button type="button" id="phone-pin" data-icon="pin">Drop pin</button>
 </div>
 <div id="top-bars" class="top-bars">
+  <div id="coverage" hidden>
+    <span role="status"></span>
+    <button type="button" id="nearest-area"></button>
+  </div>
   <span id="quick-filter" hidden></span>
   <p id="cell-source" hidden>What carriers report · 4G data</p>
 <div id="radar-bar" class="measure-bar top-bar" role="region" aria-label="Weather radar" hidden>
@@ -171,7 +175,7 @@
   <p id="track-out">No track yet.</p>
   <div class="tool-row">
     <button type="button" id="track-stop">Stop</button>
-    <button type="button" id="track-save">Save GPX</button>
+    <button type="button" id="track-save">Save to file</button>
     <button type="button" id="track-climb">Climb</button>
     <button type="button" id="track-delete">Delete</button>
   </div>
@@ -288,7 +292,7 @@
   <div id="ride-legend" hidden>
     <ul class="ride-key" id="ride-key">
       <li><i class="k-open"></i>Listed open to it that day</li>
-      <li id="ride-unsure-key"><i class="k-unsure"></i>Motor trail, not certain for this machine: no machine or width is named, or only a state list has it</li>
+      <li id="ride-unsure-key"><i class="k-unsure"></i>Motor trail, not certain for this machine: no machine or width is named, only a state list has it, or BLM has not decided yet</li>
     </ul>
     <p class="bar-small" id="ride-short">Records only: signs, closure orders and snow decide.</p>
     <p class="bar-small" id="ride-words">From Forest Service and BLM records. Routes they list as closed to you that day are hidden. The topo background may still print them faintly. Highways and streets stay, but may need a street-legal machine. Not green does not mean closed: the data has no routes for the Whitman and Malheur forests or for the Nez Perce forest around Grangeville, few for the rest of the Nez Perce, and almost none for the Beaverhead-Deerlodge and the Custer Gallatin. Fire closures, snow and new orders are not shown. In the Black Hills most motor trails take vehicles up to 62 inches wide and need a permit. The motor vehicle use map and posted signs decide.</p>
@@ -333,7 +337,7 @@
       <button type="button" id="plan-follow" class="go">Follow</button>
       <button type="button" id="plan-see">Show all</button>
       <button type="button" id="plan-climb">Climb</button>
-      <button type="button" id="plan-gpx">Save GPX</button>
+      <button type="button" id="plan-gpx">Save to file</button>
       <button type="button" id="plan-send">Share</button>
       <button type="button" id="plan-keep" hidden>Keep this trip</button>
       <button type="button" id="plan-close">Close</button>
@@ -365,6 +369,17 @@
     <p class="bar-small">Roads marked private, closed or not for your vehicle are left out, where the records say so. Some Forest Service and BLM routes have dates: pick the day you go.</p>
     <div class="tool-row"><button type="button" class="plan-back">Back</button></div>
   </div>
+</div>
+
+<div id="file-bar" class="measure-bar" role="region" aria-label="Save as a file" hidden>
+  <p id="file-name"></p>
+  <p id="file-words" class="bar-small"></p>
+  <div class="tool-row">
+    <button type="button" id="file-gpx">GPX</button>
+    <button type="button" id="file-kml">KML for Google Earth</button>
+    <button type="button" id="file-close">Close</button>
+  </div>
+  <p class="bar-small file-which">GPX is for Garmin, onX, Gaia, Avenza and most other apps and GPS units.</p>
 </div>
 
 <p id="toast" class="toast" role="status" aria-live="polite" hidden></p>
@@ -443,6 +458,7 @@
 <script src="js/around.js"></script>
 <script src="js/heights.js"></script>
 <script src="js/trip.js"></script>
+<script src="js/files.js"></script>
 <script src="js/sun.js"></script>
 <script src="js/ride.js"></script>
 <script src="js/plan.js"></script>

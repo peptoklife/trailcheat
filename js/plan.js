@@ -56,7 +56,7 @@
       if (!cur.pts.length && i >= 0 && !cur.name) trips.splice(i, 1);
     }
     try { window.localStorage.setItem('trips', JSON.stringify({ now: cur.id, list: trips })); }
-    catch (e) { B.toast('This browser could not save the trip. Save it as a GPX file before you close the page.', true); }
+    catch (e) { B.toast('This browser could not save the trip. Save it to a file before you close the page.', true); }
   }
   try {
     var had = JSON.parse(window.localStorage.getItem('trips') || 'null');
@@ -434,19 +434,16 @@
     if (open()) { if (cur.pts.length) look(); $(cur.pts.length ? 'plan-vehicle' : 'plan-add-tap').focus({ preventScroll: true }); bar.scrollTop = 0; }
   });
 
-  // ---- Climb, GPX, a link
+  // ---- Climb, a file, a link
   function called() { return cur.name || 'Trip'; }
   $('plan-climb').addEventListener('click', function () { var t = whole(); B.climb(t.roads.length ? t.roads : t.lines, called()); });
   $('plan-gpx').addEventListener('click', function () {
-    var t = whole(), esc = B.esc, year = new Date().getFullYear();
-    function seg(l) { return '    <trkseg>' + l.map(function (p) { return '<trkpt lat="' + p[1].toFixed(6) + '" lon="' + p[0].toFixed(6) + '"/>'; }).join('') + '</trkseg>'; }
-    var body = '  <metadata><name>' + esc(called()) + '</name><desc>' + esc(WORDS) + '</desc><copyright author="OpenStreetMap contributors"><year>' + year +
-      '</year><license>https://opendatacommons.org/licenses/odbl/1-0/</license></copyright></metadata>\n' +
-      cur.pts.map(function (p, i) { return '  <wpt lat="' + p.lat.toFixed(6) + '" lon="' + p.lng.toFixed(6) + '"><name>' + esc(letter(i) + (p.name ? ' ' + p.name : '')) + '</name></wpt>'; }).join('\n') +
-      (t.roads.length ? '\n  <trk><name>' + esc(called()) + '</name>\n' + t.roads.map(seg).join('\n') + '\n  </trk>' : '') +
-      (t.lines.length ? '\n  <trk><name>Straight lines, not a road or trail</name>\n' + t.lines.map(seg).join('\n') + '\n  </trk>' : '');
-    B.saveFile('trailcheat-' + (cur.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'trip') + '.gpx', body);
-    B.toast('Saved as a GPX file with your points and the route. ' + (t.open ? 'A leg without a route is not in it. ' : '') + 'Open it in Avenza, Gaia, onX or any GPS app.');
+    var t = whole(), d = dayOf(cur), said = Array.prototype.map.call(notes.children, function (n) { return n.textContent; }).join(' ');
+    var about = 'Planned for: ' + KINDS[cur.kind][0] + (d ? ', ' + d : '') + '. ' + said + (said ? ' ' : '') + WORDS + ' This is not the legal authority. ' +
+      'Roads © OpenStreetMap contributors, Open Database License (ODbL) 1.0, opendatacommons.org/licenses/odbl/1-0/, with Forest Service and BLM records where they match.';
+    B.saveAs({ file: cur.name || 'trip', name: called(), desc: about, osm: true, words: 'Your points and the route, with its warnings. ' + (t.open ? 'A leg without a route is not in it.' : ''),
+      points: cur.pts.map(function (p, i) { return { at: xy(p), name: letter(i) + (p.name ? ' ' + p.name : '') }; }),
+      tracks: (t.roads.length ? [{ name: called(), desc: about, segs: t.roads }] : []).concat(t.lines.length ? [{ name: 'Straight lines, not a road or trail', segs: t.lines }] : []) });
   });
   function link() {                      // after the #: never reaches a server
     return window.location.origin + '/map#trip=1~' + cur.kind + '~' + encodeURIComponent(cur.name) + '~' + cur.pts.map(function (p) {
