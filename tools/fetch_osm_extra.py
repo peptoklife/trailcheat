@@ -8,6 +8,7 @@ and gates and cattle guards (-> gates.geojson). Springs come from USGS: fetch_sp
 OpenStreetMap is made by volunteers: every popup says so, and a missing gate does not mean an open road."""
 import json
 import os
+import re
 import time
 import urllib.parse
 import urllib.request
@@ -77,6 +78,8 @@ def main():
                 continue
             if icon == "siteLookout" and "ookout" not in (t.get("name") or ""):
                 continue                                  # only towers named as lookouts: other towers are radio masts
+            if re.search(r"\bresiden(ce|tial)\b|\bdwelling|\bquarters\b|caretaker|staff hous", t.get("name") or "", re.I) or t.get("building") in ("house", "residential", "detached"):
+                continue                                  # where a ranger or the staff live: a home is never marked
             p = spot(el)
             if not p:
                 continue
