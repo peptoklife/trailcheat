@@ -72,8 +72,9 @@ def sort_of(a):
     return None
 
 
-def fill(state, sort, out, seen, least, label):
-    """PAD-US records of one state into out, each cut where a better record already has the ground. Used by oklahoma.py and texas.py too."""
+def fill(state, sort, out, seen, least, label, more=()):
+    """PAD-US records of one state into out, each cut where a better record already has the ground. more: the state's own records,
+    as ((rank, kind, name), date, polygon). Used by oklahoma.py too."""
     try:
         from shapely import set_precision
         from shapely.ops import unary_union
@@ -83,7 +84,7 @@ def fill(state, sort, out, seen, least, label):
     from kentucky import rings
     if (montana.ask(PADUS, where=f"State_Nm='{state}'", returnCountOnly="true").get("count") or 0) < least:
         raise SystemExit(f"PAD-US does not hold {label}'s whole list: ask again")
-    found = []
+    found = list(more)
     for f in montana.everything(PADUS, FIELDS, f"State_Nm='{state}'", 20, **THIN):
         a = f["attributes"]
         kind = sort(a)

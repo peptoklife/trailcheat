@@ -5,6 +5,16 @@ superlatives, no private places, nobody's name. "gaps" and "know" say what is mi
 """
 
 STATES = {
+    "AR": {"name": "Arkansas", "slug": "arkansas", "go": "mena", "at": "Mena and Wolf Pen Gap",
+           "intro": "Two parts of the state: the Ouachita Mountains around Mena, Wolf Pen Gap, the Cossatot River and Hot Springs, and the Buffalo National River from its headwaters past Ponca and Jasper to the White River, with the Ozark National Forest beside it. "
+                    "The rest of the state is not on the map yet.",
+           "motor": "The motor routes are the Forest Service’s, from the Ouachita and the Ozark-St. Francis national forests. Many are open only part of the year, and the dates can differ by vehicle: tap a line to read them.",
+           "gaps": ["Hot Springs Off-Road Park is private ground that sells trail passes. No agency has a record of its trails, so the map shows only what OpenStreetMap has. Get the park’s own map.",
+                    "The outlines of state parks and wildlife management areas are old, from 2008. Follow the signs on the ground.",
+                    "There are no deer zones here: the state’s open data has only large management units, not the zones the season dates go by."],
+           "lots": "Parcels of 10 acres or more, shape only.",
+           "hunt": "Arkansas Game and Fish Commission",
+           "credits": ["U.S. Geological Survey, Protected Areas Database (PAD-US) 4.1 (land managers)", "Arkansas GIS Office, with Arkansas State Parks and the Arkansas Natural Heritage Commission (trails)", "Arkansas GIS Office and the county assessors (property lines)"]},
     "AZ": {"name": "Arizona", "slug": "arizona", "go": "sedona", "at": "Sedona",
            "intro": "The middle of the state and Tucson: the Grand Canyon, Flagstaff and the San Francisco Peaks, Sedona, Jerome, Prescott, Payson and the Mogollon Rim, Phoenix with Four Peaks and the Superstition Mountains, and Tucson with Mount Lemmon and the Santa Rita Mountains. "
                     "The Kaibab Plateau north of the canyon, the White Mountains, the Arizona Strip, the Colorado River side and the far south are not on it yet.",
@@ -238,6 +248,15 @@ PLACES = [
      "intro": "The Methow Valley’s head, Harts Pass, Ross Lake and the Pasayten Wilderness along the Canadian border.",
      "know": "This is walking and stock country in summer and snowmobile country in winter. The Okanogan-Wenatchee National Forest is almost missing from the motor route data, so the map has next to nothing to say about driving its roads.",
      "towns": ["Mazama", "Diablo", "Newhalem"]},
+    {"state": "AR", "slug": "wolf-pen-gap", "name": "Wolf Pen Gap", "areas": ["mena"],
+     "intro": "The Wolf Pen Gap trail complex in the Ouachita National Forest southeast of Mena, with the Caney Creek Wilderness, the Cossatot River and the forest roads between them.",
+     "know": "Most trails here have dates, and they are not the same for every kind of vehicle: the forest’s record names a season from March to the end of October, a few days in late November and the days around New Year. Tap the line before you unload.",
+     "towns": ["Mena"]},
+    {"state": "AR", "slug": "buffalo-river", "name": "Buffalo National River", "areas": ["upperbuffalo", "jasperar", "lowerbuffalo"],
+     "intro": "The river from its headwaters in the Upper Buffalo Wilderness past Boxley Valley, Ponca, Jasper and Tyler Bend to Buffalo Point and the White River.",
+     "know": "Walking and paddling country. Backcountry camping is not permitted on the Lost Valley, Indian Rockhouse, Tyler Bend campground and Buffalo Point campground trails, says the park. Water levels decide which part of the river can be paddled: look at the gauges first.",
+     "official": [("Buffalo National River: hiking trails", "https://www.nps.gov/buff/planyourvisit/hiking-trails.htm")],
+     "towns": ["Jasper", "Ponca", "Yellville"]},
     {"state": "SD", "slug": "black-hills", "name": "Black Hills", "areas": ["deadwood", "custersd", "terrypeak", "jewelcave"],
      "intro": "The Black Hills National Forest from Spearfish Canyon and Deadwood to Custer, Hill City and Jewel Cave, with Custer State Park, Wind Cave and the Black Elk Wilderness.",
      "know": "Most motor trails here are for vehicles 62 inches wide or less, which many side-by-sides are not. The signs on the trails do not show the width, so tap the line on the map first. Every vehicle on a motor trail needs a Black Hills National Forest Motorized Trail Permit; on the Wyoming side of the forest it is a Wyoming State ORV Permit instead. Most forest roads are for highway-legal vehicles only.",

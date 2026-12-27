@@ -28,6 +28,11 @@ BLM_UT = ("BLM Utah: fire rules", "Fire", BLM_FIRE + "utah/fire-restrictions")
 # "closures": (what, dates, whose page, the day to read that page again as YYYY-MM-DD: the last day,
 # or for a season the earliest it may end, or "" when the order gives none). "again": the same for dated words that stand elsewhere. "unread": whose own orders could not be read.
 STATE = {
+    "AR": {"rule": "Arkansas law has owners register their three-, four- and six-wheeled ATVs with the state, which gives a decal. The law as we read it does not say what visitors need, so ask before you haul a machine there.",
+           "links": [("Arkansas Code 27-20-202: registering an ATV (FindLaw copy, as of 2024)", "Permits", "https://codes.findlaw.com/ar/title-27-transportation/ar-code-sect-27-20-202/"),
+                     ("Buffalo National River: hiking trails and camping rules", "Closures", "https://www.nps.gov/buff/planyourvisit/hiking-trails.htm"),
+                     ("Hot Springs Off-Road Park (private)", "Permits", "https://www.arkansas.com/hot-springs/outdoor-recreation/hot-springs-road-park")],
+           "unread": "the Ouachita and the Ozark-St. Francis national forests"},
     "AZ": {"rule": "Arizona asks for an off-highway vehicle decal, bought new each year, on machines of 2,500 pounds or less built mainly for unimproved ground. The state’s page does not say what visitors from other states need, so ask before you haul a machine there.",
            "links": [("Arizona State Parks and Trails: OHV decal", "Permits", "https://azstateparks.com/ohv-registration"), ("Arizona 511", "Roads", "https://az511.gov/")]},
     "CA": {"rule": "A California machine without highway plates needs the state’s OHV sticker. A visitor with a valid registration from home generally needs no California permit, unless the home state makes Californians buy one. Riding seasons for red sticker machines apply to visitors too.",
