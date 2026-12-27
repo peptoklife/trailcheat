@@ -427,7 +427,9 @@ def parking_and_boats(sites):
         d = min((metres((x, y), q) for i in (-1, 0, 1) for j in (-1, 0, 1) for q in grid.get((int(x * 50) + i, int(y * 50) + j), ())), default=9e9)
         if d < 1609:
             p["motor"] = "right here" if d < 160 else f"about {d / 1609.34:.1f} mi, straight line"
-    return [f for f in out if not roads.home(f["properties"].get("name"), f["properties"].get("icon"))]
+    for f in out:
+        f["properties"]["name"] = roads.site_name(f["properties"].get("name"), f["properties"].get("icon"))
+    return out
 
 
 def sound(g):
@@ -693,7 +695,7 @@ def places():
                 kind = trail_names.KIND["both"] if str(f["properties"].get("about")).startswith("Open to bicycles, motorcycles") else "Motor trail"
             elif src == "trails":
                 kind = "Hiking trail"
-            if n:
+            if n and not (src == "sites" and n in roads.PLAIN_SITE.values()):
                 xs, ys = zip(*[(p[0], p[1]) for p in flat(f["geometry"])])
                 what = kind
                 if src == "trails" and f["properties"].get("by") in riding.SOURCES:
