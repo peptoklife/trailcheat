@@ -614,8 +614,8 @@
         if (name === 'tax_lots' && map.getZoom() < 11.5) return;   // the biggest file, and drawn only close in
         if (name === 'buildings' && !(window.BCM.view3d && window.BCM.view3d.on())) return;   // not needed on the flat map
         got[key] = 'asked';
-        var unsaved = false;                    // sw.js had no signal and no copy: empty now, asked for again when the signal is back
-        fresh(layerFile(a, name)).then(function (r) { if (!r.ok) throw new Error(key); if (r.headers.get('X-No-Signal')) unsaved = true; return r.json(); })
+        var unsaved = false;
+        readLayer(a, name, function () { unsaved = true; })
           .then(function (d) {
             if (!wanted[name] || !inView(a) || seen.indexOf(a) < 0) { delete got[key]; return; }   // switched off or left while loading
             got[key] = unsaved ? 'no signal' : 'here';
@@ -638,6 +638,49 @@
       });
     });
     tellDetails();
+  }
+  function readLayer(a, name, noSignal) {
+    function answer(r) {
+      if (!r.ok) throw new Error(name);
+      if (r.headers.get('X-No-Signal')) {
+        noSignal();
+        return { type: 'FeatureCollection', features: [] };
+      }
+    }
+    function original(fallback) {
+      var url = layerFile(a, name);
+      var request = fallback ? fetch(url, { cache: 'no-cache' }) : fresh(url);
+      return request.then(function (r) { return answer(r) || r.json(); });
+    }
+    if (!window.unpackLayer || !a.packed || a.packed.indexOf(name) < 0 || !a.packHashes || !a.packHashes[name]) return original();
+    return packText(layerFile(a, name + '.pack')).then(function (text) {
+      return window.unpackLayer(text, a.id + '/' + name, a.packHashes[name]);
+    }).catch(function () { return original(true); });
+  }
+  // Headers alone do not mean the body is moving. Once it starts, allow a slow download.
+  async function packText(url) {
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, 8000);
+    var late = new Promise(function (_, no) { controller.signal.addEventListener('abort', function () { if (early) start.stop(); no(new Error('Slow pack')); }); });
+    late.catch(function () {});
+    var start = window.mapStart, early = start && start.url === url ? start.roads : null;     // js/map-start.js may have asked already
+    if (early) start.roads = null;
+    try {
+      var response = (early && await Promise.race([early, late])) || await fetch(url, { cache: 'no-cache', signal: controller.signal });
+      if (!response.ok || !response.body || response.headers.get('X-No-Signal')) throw new Error('No pack');
+      var reader = response.body.getReader(), decoder = new TextDecoder(), text = '';
+      for (;;) {
+        var part = await (timer ? Promise.race([reader.read(), late]) : reader.read());
+        if (part.done) return text + decoder.decode();
+        if (timer && part.value.length) {
+          clearTimeout(timer);
+          timer = null;
+        }
+        text += decoder.decode(part.value, { stream: true });
+      }
+    } finally {
+      clearTimeout(timer);
+    }
   }
   window.addEventListener('online', function () {
     Object.keys(got).forEach(function (k) { if (got[k] === 'failed' || got[k] === 'no signal') delete got[k]; });
@@ -1467,6 +1510,10 @@
   }
   var ROAD_KIND = { main: LEGEND.roadMain.label, open: LEGEND.roadOpen.label, closed: LEGEND.roadClosed.label,
     unclear: LEGEND.roadUnclear.label, other: LEGEND.roadOther.label };
+  // A well-known route that BLM lists as open, where a piece has no record of its own (tools/trail_names.py, whole()). Never said to be open.
+  var CROSS = ' BLM\u2019s list does not cover it. Stay on the route, obey the signs, and ask before you go.';
+  var VIA = { S: 'This piece crosses state land.' + CROSS, P: 'This piece crosses private land.' + CROSS,
+    B: 'BLM\u2019s record has a gap here or draws the route a little differently. Obey the signs.', O: 'This piece is on land BLM does not manage.' + CROSS };
   function named(el, p) {                     // what tools/trail_names.py found out about a line's name
     row(el, 'Also called', p.also);
     row(el, 'Part of', p.part);
@@ -1559,7 +1606,7 @@
         machine(el, 'atv', 'ATVs', fits === 'UTV trail' || fits === 'ATV trail' ? 'listed' : 'not listed');
         machine(el, 'moto', 'Motorcycles', /ATVs only/.test(p.note || '') ? 'not said, ask' : 'listed');
       }
-      row(el, /no decision on record/.test(p.note || '') ? 'Riding' : 'Limit', p.note);
+      row(el, /no decision on record/.test(p.note || '') ? 'Riding' : 'Limit', p.note && p.note.replace('Motorcycles only', 'Of motor vehicles, only motorcycles'));      // bicycles and walkers are not kept out
       if (!p.motor && !p.vehicle) row(el, 'Season', 'Check local closures before you go.');
       parkSays(el, p.park);
       named(el, p);
@@ -1573,7 +1620,8 @@
         row(el, 'Source', p.by);
         row(el, 'Access', 'Vehicle classes and season unconfirmed. Check county rules and closures.');
       }
-      row(el, 'Status', p.open ? 'BLM lists it as open to all motor vehicles' : /^Park rule/.test(p.note || '') && p.kind === 'other' ? 'Road in a national park, status unknown' : p.kind === 'closed' && /closed to (public )?motor vehicles/.test(p.note || '') ? 'Closed to motor vehicles' : ROAD_KIND[p.kind] || ROAD_KIND.other);
+      row(el, 'Status', p.open ? 'BLM lists it as open to all motor vehicles' : VIA[p.via] ? 'Part of a route BLM lists as open, but no record for this piece' : /^Park rule/.test(p.note || '') && p.kind === 'other' ? 'Road in a national park, status unknown' : p.kind === 'closed' && /closed to (public )?motor vehicles/.test(p.note || '') ? 'Closed to motor vehicles' : ROAD_KIND[p.kind] || ROAD_KIND.other);
+      if (VIA[p.via]) row(el, 'Why', VIA[p.via]);
       if (p.off) row(el, 'BLM', 'Here motor vehicles may use only the routes on BLM\u2019s list, and this one is not on it. Ask BLM before you drive it.');
       if (p.differs) row(el, 'Doubt', 'OpenStreetMap marks it closed or private. Check the signs and ask the land manager.');
       row(el, 'Limit', p.note);
@@ -2342,7 +2390,7 @@
   var find = $('find'), findBox = $('find-box'), findList = $('find-list'), findNote = $('find-note'), findOpen = $('find-open');
   var pin = null, towns = null, highlights = null, landmarks = null, tried = {}, lists = {}, waiting = 0, missed = '';
   var NEAREST = 9, FARTHER = 12;
-  var RANK = { 'Town or place': 0, 'Motor trail': 0, 'Road or trail': 1, '4x4 road or trail (jeep, UTV)': 0, 'Bicycle trail': 0, 'Motorcycle trail': 0, 'ATV trail': 0, 'Hiking trail': 2, 'Route of several trails': 2, 'Wilderness': 1, 'Park': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
+  var RANK = { 'Town or place': 0, 'Motor trail': 0, 'Road or trail': 1, '4x4 road or trail (jeep, UTV)': 0, 'Bicycle trail': 0, 'Bicycle and motorcycle trail': 0, 'Motorcycle trail': 0, 'ATV trail': 0, 'Hiking trail': 2, 'Route of several trails': 2, 'Wilderness': 1, 'Park': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
   var HELP = 'Search by name, road number or GPS.';
 
   function readCoords(text) {
@@ -2554,6 +2602,11 @@
     var q = placeQuery(text);
     // "Iron Ore" is a name before it is the start of Oregon
     var stateFirst = q.states.length && (q.ends || text.indexOf(',') >= 0);
+    // "Mount Washington" is a whole name, not a place called "Mount" in Washington; "Moab Utah" is Moab
+    if (stateFirst && text.indexOf(',') < 0) {
+      var inState = matches(q.place, q.states)[0], named = matches(q.name)[0];
+      if (named && named.s < 10 && bare(named.p[0]) === bare(q.name) && !(inState && bare(inState.p[0]) === bare(q.place))) stateFirst = false;
+    }
     if (sure) {
       var top = results || (stateFirst ? matches(q.place, q.states) : matches(q.name || text)), best = top.length ? top[0].s : -1;
       return best === 0 || best === 10 ? top.filter(function (o) { return o.s === best; }) : [];
@@ -2577,7 +2630,7 @@
       var kind = p[1];
       if (!kinds.has(kind)) kinds.set(kind, {
         text: kind.toLowerCase(), rank: RANK[kind] === undefined ? 5 : RANK[kind],
-        route: /^(?:4x4 road or trail|Bicycle trail|Motorcycle trail|ATV trail|Motor trail)/.test(kind) ? 1 : 0
+        route: /^(?:4x4 road or trail|Bicycle trail|Bicycle and motorcycle trail|Motorcycle trail|ATV trail|Motor trail)/.test(kind) ? 1 : 0
       });
       index.names.push(name);
       index.joined.push(name.indexOf(' ') < 0 ? name : name.replace(/ /g, ''));
@@ -2974,11 +3027,11 @@
     }
     browseHead.hidden = true;
     late = late === true && drawn.text === text;
-    var c = readCoords(text), rows = [], gps = c && inArea(c);
+    var c = readCoords(text), rows = [], skiLater = [], gps = c && inArea(c);
     if (gps) rows.push({ title: c.lat.toFixed(6) + ', ' + c.lng.toFixed(6), sub: 'GPS coordinates: go there', act: function () { goCoords(c); } });
     SKI.forEach(function (s) {
       var hay = (s.name + ' ski area resort lift skiing, ' + (stateNames[s.state] || '') + ' ' + s.state).toLowerCase();
-      if (text.toLowerCase().split(/[,\s]+/).every(function (t) { return hay.indexOf(t) >= 0; })) rows.push({ title: s.name + ' ski area', sub: skiWords(s), act: function () { goSki(s); } });
+      if (text.toLowerCase().split(/[,\s]+/).every(function (t) { return hay.indexOf(t) >= 0; })) (bare(s.name).indexOf(bare(placeQuery(text).place || text)) === 0 ? rows : skiLater).push({ title: s.name + ' ski area', sub: skiWords(s), act: function () { goSki(s); } });      // "Mount Washington" is not Crystal Mountain, Washington
     });
     BACKCOUNTRY.forEach(function (b) {
       var hay = (b.name + ' ski touring avalanche slope angle, ' + stateNames[b.state] + ' ' + b.state).toLowerCase();
@@ -3013,6 +3066,7 @@
       rows.push({ o: o, title: o.p[0] + (codes.length === 1 ? ', ' + (stateNames[codes[0]] || codes[0]) : ''),
         sub: o.p[1] + (area === o.p[0] ? '' : ', ' + area + ' area') + (codes.length > 1 ? ' (' + codes.join(' or ') + ')' : ''), act: function () { go(o.p); } });
     });
+    skiLater.forEach(function (r) { rows.push(r); });
     flights.filter(function (a) { return !a.sure; }).forEach(function (a) { flight(a.airport); });
     // Rows that stay are not made again: a finger already down on one still opens it.
     var same = 0, n = rows.length;
@@ -3109,7 +3163,7 @@
     width50: WIDTH50, drawn: groupLayers, cellLevel: cellLevel, ask: ask, sample: function (key) { return sampleLine(S(key)); },
     embed: EMBED, busy: false, actions: [], bars: {}, lines: {}, addMark: addMark, flatBounds: flatBounds, firstOverlay: firstOverlay,
     src: src, held: function (name) { return held[name] && held[name].features; },
-    who: WHO, copied: copied,        // js/files.js
+    who: WHO, copied: copied, VIA: VIA,        // js/files.js
     // js/files.js: may a line of this layer go on past this end? 'waiting': into an area whose file is not here; 'off': past the last area.
     edge: function (name, at) {
       var off = false, waiting = false, d = 0.004;      // about a quarter mile
