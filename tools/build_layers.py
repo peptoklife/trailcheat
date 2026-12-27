@@ -602,6 +602,8 @@ def places():
                         gs[a][1] = [min(A[0], B[0]), min(A[1], B[1]), max(A[2], B[2]), max(A[3], B[3])]
                         joined = True
         for n, box in gs:
+            if kind == "Wilderness" and not near(box, areas.BOX):
+                continue                      # a wilderness comes whole: a part of it far away belongs to another area's list
             n = n.title().replace("Atv", "ATV").replace("Ohv", "OHV") if n.isupper() else n
             rows.append([n, kind] + [round(v, 5) for v in box])
     with open(os.path.join(areas.DATA, "places.geojson")) as f:

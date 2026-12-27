@@ -17,6 +17,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import check_first
 import place_facts
 from sources import NATIONAL_ONLY
 from state_pages_text import PLACES, STATES
@@ -305,6 +306,8 @@ def state_page(code, index, facts, maps):
 {fact_list(t)}
   <p>{s['motor']}</p>
 
+{check_first.section(check_first.STATE[code], esc)}
+
 {listed}  <h2>Motor routes by national forest</h2>
   <p>Miles on the Forest Service’s motor vehicle use maps, as the public data holds them. “Almost none” means the public data is thin there. It is not a sign that a forest is open or closed.</p>
   <ul class="lines">
@@ -500,6 +503,8 @@ def place_page(p, index, facts, maps, towns):
   <h2>What to know first</h2>
   <p>{p['know']}</p>{pdf}
 
+{check_first.section(check_first.PLACE[p['slug']], esc, (s['name'], s['slug']))}
+
   <h2>What the map shows here</h2>
   <p class="small">Counted over {many}, about {num(size)} square miles{' in ' + ' and '.join(STATES[c]['name'] for c in states) if len(states) > 1 else ''}.</p>
 {fact_list(t)}
@@ -588,6 +593,9 @@ def main():
     new = {c for a in index for c in a["states"]} - set(STATES) - NATIONAL_ONLY
     if new:
         print("The map has squares in states without a page: " + ", ".join(sorted(new)) + ". Add them to state_pages_text.py.")
+    lost = sorted(set(STATES) - set(check_first.STATE)) + sorted({p["slug"] for p in PLACES} - set(check_first.PLACE))
+    if lost:
+        raise SystemExit("tools/check_first.py has nothing to check before you go for " + ", ".join(lost))
     maps, out, done = ski_maps(), {}, {}
     for code in STATES:
         path, text, t, holes, ski = state_page(code, index, facts, maps)
