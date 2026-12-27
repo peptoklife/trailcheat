@@ -59,8 +59,9 @@ def main():
             x["namesIndex"] = f"layers/names/{code}.json"
     os.makedirs(folder, exist_ok=True)
     for code, d in regions.items():
-        with open(os.path.join(folder, code + ".json"), "w") as f:
+        with open(os.path.join(folder, code + ".json.new"), "w") as f:
             json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
+        os.replace(os.path.join(folder, code + ".json.new"), os.path.join(folder, code + ".json"))
     print(f"names/: {len(regions)} states, the largest {max(os.path.getsize(os.path.join(folder, c + '.json')) for c in regions) / 1e6:.2f} MB")
     with open(listing + ".new", "w") as f:
         json.dump(listed, f, ensure_ascii=False, separators=(",", ":"))

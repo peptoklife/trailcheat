@@ -22,6 +22,8 @@ def named_mvum(features):
 
 def merge(features, layer):
     if not (Path(areas.DATA) / 'riding.geojson').exists():         # roads.load() stops for Granite when a file is not there
+        if areas.AREA in ('tahoe', 'stgeorge', 'zion', 'delta', 'vernonia', 'mcminnville'):
+            raise SystemExit(areas.AREA + ': data/' + areas.AREA + '/riding.geojson is missing: without it the riding trails and their limits would be lost')
         return features
     inventory = roads.load('riding')
     if not inventory:

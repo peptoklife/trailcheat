@@ -1221,8 +1221,10 @@
     SD: 'South Dakota Game, Fish and Parks', NH: 'New Hampshire', VT: 'Vermont E911', OR: 'Oregon Department of Forestry', ED: 'El Dorado County', UB: 'Utah UGRC / BLM' };
   var KIND = { roads_added: 'roads', trails: 'trails', mvum_roads: 'mvum', mvum_trails: 'mvum', snow_trails: 'snow' };
   function copied(source, src, at) {          // 'Dec 26, 2026', or '' where the area does not say
-    var a = (AREAS || []).filter(function (x) { return under(x, at) && x.files.indexOf(source) >= 0; })[0];
-    var day = !a || src === 'H' ? '' : src === 'O' ? a.osm : typeof a.got === 'object' ? a.got[KIND[source]] : a.got;
+    var days = (AREAS || []).filter(function (x) { return under(x, at) && x.files.indexOf(source) >= 0; }).map(function (a) {
+      return src === 'H' ? '' : src === 'O' ? a.osm : typeof a.got === 'object' ? a.got[KIND[source]] : a.got;
+    });
+    var day = days.every(function (x) { return x === days[0]; }) ? days[0] : '';      // on a border it is not known which area's copy this is
     var d = /^(\d{4})-(\d\d)-(\d\d)$/.exec(day || '');
     return d ? new Date(+d[1], +d[2] - 1, +d[3]).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
   }
@@ -2000,7 +2002,7 @@
     if (step === 4 && !legacyNames) {
       var query = placeQuery(findBox.value.trim());
       if (query.ends && AREAS.some(function (area) {
-        return !requestedRegions.has(area.namesIndex) && (area.states || []).some(function (code) {
+        return area.namesIndex && !requestedRegions.has(area.namesIndex) && !lost.has(area.namesIndex) && (area.states || []).some(function (code) {
           return query.states.indexOf(code) >= 0;
         });
       })) loadNames();
@@ -2039,13 +2041,14 @@
   // The whole list (layers/names.json) is asked for when the regions near the map have nothing by that name, or with "Look farther out":
   // a lake or a summit must be found from anywhere without its state.
   var requestedRegions = new Set(), legacyNames = false, askedAll = '';
+  var lost = new Set();                     // files that did not come: asked for again when Search is opened again, not before
   function loadLandmarks(get, everywhere) {
     function fallback() {
-      if (legacyNames) return;
+      if (legacyNames || lost.has('all')) return;
       legacyNames = true;
       get('layers/names.json', function (data) {
-        if (data && !data.features) landmarks = data;
-        else legacyNames = false;
+        if (data && !data.features) landmarks = Object.assign({}, data, landmarks);      // a saved copy may be older than what is here
+        else { legacyNames = false; lost.add('all'); }
       });
     }
     if (legacyNames) return;
@@ -2060,7 +2063,7 @@
     candidates.forEach(function (area) {
       var path = area.namesIndex;
       if (!path || !/^layers\/names\/[a-z0-9_-]+\.json$/i.test(path)) return fallback();
-      if (requestedRegions.has(path)) return;
+      if (requestedRegions.has(path) || lost.has(path)) return;
       if (!regions.has(path)) regions.set(path, []);
       regions.get(path).push(area.id);
     });
@@ -2070,6 +2073,7 @@
       get(path, function (data) {
         if (!data || !ids.every(function (id) { return Array.isArray(data[id]); })) {
           requestedRegions.delete(path);
+          lost.add(path);
           fallback();
           return;
         }
@@ -2419,6 +2423,8 @@
     clearTimeout(restTimer);
     step = 0;                                 // each opening asks again for what did not come, and for the areas now nearest
     if (!on) return;
+    askedAll = '';
+    lost.clear();
     if (!AREAS && ready) loadAreas();
     search();
     if (listFirst) {                          // the list, not a phone's keyboard over it
@@ -2510,7 +2516,9 @@
     setTimeout(tell, 6000);                    // slow map pictures must not hold it up
     // The land and the trails can arrive after that: a popup that knew nothing yet is filled in (a warning such as "Military land"
     // must not be missing), unless the visitor closed it, opened its details or moved on to another spot.
+    var tries = 0;
     var again = function () {
+      if (told && (!mine || tries++ > 40)) { mine = null; map.off('idle', again); return; }
       if (!mine) return;
       var box = mine.getElement && mine.getElement();
       if (spot !== mine || !box || !box.querySelector('h3') || box.querySelector('h3').textContent !== 'Selected location') { mine = null; map.off('idle', again); return; }
