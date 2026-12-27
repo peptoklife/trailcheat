@@ -713,7 +713,7 @@ def places():
         for n, box in gs:
             if kind == "Wilderness" and not near(box, areas.BOX):
                 continue                      # a wilderness comes whole: a part of it far away belongs to another area's list
-            n = n.title().replace("Atv", "ATV").replace("Ohv", "OHV") if n.isupper() else n
+            n = n.title().replace("Atv", "ATV").replace("Ohv", "OHV").replace("'S ", "'s ") if n.isupper() else n
             rows.append([n, kind] + [round(v, 5) for v in box])
     parks = {}                                # a park by its own name: "Hollister Hills", "Oceano Dunes"
     for f in layer("land"):
