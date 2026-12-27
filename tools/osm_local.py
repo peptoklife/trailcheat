@@ -41,7 +41,7 @@ def region():
         path, about = os.path.join(HOME, name + ".osm.pbf"), os.path.join(HOME, name + ".json")
         if os.path.exists(path) and os.path.exists(about):
             with open(about) as f:
-                if set(areas.STATES) <= set(json.load(f)["states"]):
+                if set(areas.AREAS[areas.AREA].get("osm_states", areas.STATES)) <= set(json.load(f)["states"]):
                     return path
 
 

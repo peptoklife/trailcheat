@@ -483,9 +483,9 @@ AREAS = {     # west, south, east, north
     "idyllwild": {"name": "Idyllwild, the San Jacinto Mountains and Temecula", "box": (-117.40, 33.465, -116.60, 34.045), "states": ("CA",)},
     "ocotillowells": {"name": "Ocotillo Wells, Borrego Springs and Salton City", "box": (-116.60, 32.885, -115.80, 33.465), "states": ("CA",)},
     "glamis": {"name": "Brawley, Glamis and the north Imperial Sand Dunes", "box": (-115.80, 32.885, -115.00, 33.465), "states": ("CA",)},
-    "picacho": {"name": "Picacho, the Chocolate Mountains and Cibola", "box": (-115.00, 32.885, -114.20, 33.465), "states": ("CA",)},
+    "picacho": {"name": "Picacho, the Chocolate Mountains and Cibola", "box": (-115.00, 32.885, -114.20, 33.465), "states": ("CA", "AZ")},
     "jacumba": {"name": "Mount Laguna, Corral Canyon and Plaster City", "box": (-116.60, 32.500, -115.80, 32.885), "states": ("CA",)},
-    "buttercup": {"name": "Buttercup, Winterhaven and the south Imperial Sand Dunes", "box": (-115.00, 32.500, -114.20, 32.885), "states": ("CA",)},
+    "buttercup": {"name": "Buttercup, Winterhaven and the south Imperial Sand Dunes", "box": (-115.00, 32.500, -114.20, 32.885), "states": ("CA", "AZ")},
     # Arizona and New Mexico, on the same grid (26 Dec 2026): the first squares, the best riding and hiking country. Sources: arizona.py, new_mexico.py.
     "snowbowlaz": {"name": "Arizona Snowbowl, the San Francisco Peaks and Cinder Hills", "box": (-111.80, 35.205, -111.00, 35.785), "states": ("AZ",)},
     "sedona": {"name": "Sedona, Flagstaff, Munds Park and Mormon Lake", "box": (-111.80, 34.625, -111.00, 35.205), "states": ("AZ",)},
@@ -512,6 +512,19 @@ AREAS = {     # west, south, east, north
     "silvercitynm": {"name": "Silver City, Pinos Altos and the Burro Mountains", "box": (-108.60, 32.305, -107.80, 32.885), "states": ("NM",)},
     "farmington": {"name": "Farmington, Glade Run, the Dunes and Aztec", "box": (-108.60, 36.365, -107.80, 36.995), "states": ("NM",)},
     "robledo": {"name": "The Robledo Mountains, Hatch and White Sands", "box": (-107.00, 32.305, -106.20, 32.885), "states": ("NM",)},
+    # The third dozen. patagonia and lascruces end at the border with Mexico.
+    "sunriseaz": {"name": "Sunrise Park, Greer and Mount Baldy", "box": (-110.20, 33.465, -109.40, 34.045), "states": ("AZ",)},
+    "jacoblake": {"name": "Jacob Lake, Fredonia and the Kaibab Plateau", "box": (-112.60, 36.365, -111.80, 36.995), "states": ("AZ",)},
+    "arizonastrip": {"name": "The Arizona Strip, Mount Bangs and the Virgin River Gorge", "box": (-114.20, 36.365, -113.40, 36.995), "states": ("AZ", "NV")},
+    "lakehavasu": {"name": "Lake Havasu City, Parker and the Colorado River", "box": (-115.00, 34.045, -114.20, 34.625), "states": ("AZ", "CA")},
+    "quartzsite": {"name": "Quartzsite, Ehrenberg and the Dome Rock Mountains", "box": (-115.00, 33.465, -114.20, 34.045), "states": ("AZ", "CA")},
+    "patagonia": {"name": "Patagonia, Nogales and the Huachuca Mountains", "box": (-111.00, 31.332, -110.20, 31.725), "states": ("AZ",)},
+    "chiricahuas": {"name": "The Chiricahua Mountains and Portal", "box": (-109.40, 31.725, -108.60, 32.305), "states": ("AZ", "NM")},
+    "lascruces": {"name": "Las Cruces, the Organ Mountains and the Potrillos", "box": (-107.00, 31.784, -106.20, 32.305), "states": ("NM",), "osm_states": ("NM", "TX")},
+    "chama": {"name": "Chama, Tierra Amarilla and El Vado", "box": (-107.00, 36.365, -106.20, 36.995), "states": ("NM",)},
+    "mounttaylor": {"name": "Grants, Mount Taylor and the Rio Puerco", "box": (-107.80, 35.205, -107.00, 35.785), "states": ("NM",)},
+    "socorro": {"name": "Socorro, Gordy's Hill and Sevilleta", "box": (-107.00, 34.045, -106.20, 34.625), "states": ("NM",)},
+    "carlsbad": {"name": "Carlsbad, Hackberry Lake and Artesia", "box": (-104.60, 32.305, -103.80, 32.885), "states": ("NM",)},
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
 # (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.

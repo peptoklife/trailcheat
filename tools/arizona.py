@@ -136,7 +136,7 @@ def blm_words(p):
     elif low == "high ground clearance vehicles":
         say(PLAN_ALLOW_MODE_TRNSPRT="TECH_HI_CLEAR_VEH_ONLY")
     elif low == "modified 4-wheel drive vehicles only":
-        say("Modified four-wheel-drive vehicles only")
+        say("Modified four-wheel-drive vehicles only", OBSRVE_ROUTE_USE_CLASS="")      # what BLM saw there (single track) is not what it allows
     elif low == "street legal vehicles":
         say(PLAN_ALLOW_MODE_TRNSPRT="STRT_LGL_VEH")
     elif low.startswith(("close during drought", "closed during drought")):
