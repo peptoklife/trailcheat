@@ -1,5 +1,7 @@
-/* Trailcheat: Forest Service closure orders, for the two regions that publish a list this map can read: the Intermountain Region
-   (Utah, Nevada, southern Idaho, western Wyoming) and the Southwestern Region (Arizona, New Mexico).
+/* Trailcheat: Forest Service closure orders, for the regions in REGIONS below: the Intermountain Region (Utah, Nevada, southern Idaho,
+   western Wyoming). The Southwestern Region is ready in tools/forest_orders.py but switched off there (SHOW) until the owner decides.
+   The copy is big, so it loads only where one of its orders can be on the screen, or for a tap or a trip in a forest that has a list: "cells"
+   below says where that is.
    Drawn from our own dated copy (js/forest-orders.json, made by tools/forest_orders.py: which order is a closure, and which is only a
    camping or fire rule, is decided there). Works like js/closures.js, with its helpers: somebody who taps a spot in one of those forests, or
    plans a trip there, also gets today's list, always the whole region's and never the place, checked against the server's own count.
@@ -11,12 +13,14 @@
   if (!B || !B.map || !B.closures) return;
   var map = B.map, L = window.LEGEND, kit = B.closures.kit, row = kit.row, $ = function (id) { return document.getElementById(id); };
   var KEEP = 30 * 60000, WAIT = 15000, AGAIN = 60000;
-  // Fields and shapes as in tools/forest_orders.py: change them together. box: around the forests and orders of the region.
+  // Fields and shapes as in tools/forest_orders.py: change them together.
   var ASK = '/query?outSR=4326&geometryPrecision=5&maxAllowableOffset=0.0002&outFields=forestname,unitid,ordername,ordernum,ordertype,description,temporaltype,startdate,enddate,rescinddate,hyperlink,pub_date';
-  var REGIONS = {
-    r4: { server: 'https://apps.fs.usda.gov/fsgisx02/rest/services/r04/R04_Alerts_And_Closures_01/MapServer/0', box: [-120.3, 35.8, -108.8, 45.8], list: 'the Forest Service’s list for its Intermountain Region' },
-    r3: { server: 'https://apps.fs.usda.gov/fsgisx02/rest/services/r03/r03_ForestOrder_01/MapServer/1', box: [-113.2, 31.2, -99.4, 37.1], list: 'the Forest Service’s list for its Southwestern Region' }
+  var CELL = 0.25, COPIED = '2026-12-26';                           // cells: squares of so many degrees from corner (counted in squares), rows from south to north
+  var REGIONS = {      // written by tools/forest_orders.py
+    r4: { server: 'https://apps.fs.usda.gov/fsgisx02/rest/services/r04/R04_Alerts_And_Closures_01/MapServer/0', list: 'the Forest Service’s list for its Intermountain Region', name: 'Intermountain Region', legal: false, corner: [-481, 143],
+      cells: '0000000000000000001100000000000000000000000000 0000000000000000011100000000000000000000000000 0000000000000000112000000000000000000000000000 0000000000000000110000000000000000000000000000 0000000000000000000000000000000000000000000000 0000000000000000000000000011000000000000000000 0000000000000000000000000112011110000000000000 0000000000000000000000001112111111100000011100 0000000000000000011000000000011111111000111100 0011111100001110011100000000001211221000000000 0111111100001110001100000000001211120000000111 0211110000111111100000000000001221220000001110 0211100001111111101110000000001221211000000000 0100000001111111001111111000000120211000000000 1110000000011111001101111000000221111000000000 2110000000001100000000100000000011111100000000 0000000000000000000000100000001101211100000000 0000000000000000001100000000001100111100000000 0000000000000000001100000000001001212200000000 0000000000000000001110000000001102212110000000 0000000000000000000110000000000002201222100000 0000000000000000000011000000000002111011000000 0000000001100000110000000000000012211001000000 0000000001110000111110000000000011211000000000 0000000000110000111111011011100012220010000000 0000000000000000000000011110111010110120000000 0000000000000000000000011111111110111221000011 0000000000000000000000000000011110111211100111 0000000000000000000000000000001110011221021110 0000000000000000000100000000000000012222111000 0000000000000000011111110000000000222222211000 0000000000000000222211111111100001222222210000 0000000000000000122221111111120000122222220000 0000000000000001111111111111222010222222222000 0000000000002202211111111112222222221000220000 0000000000002222222111121111101111121000000000 0000000000000222222222111111100000010000000000 0000000000000222222222211111000000000000000000 0000000000000022222222111110000000000000000000 0000000000000000000221111100000000000000000000'.split(' ') }
   };
+  var FAR = 7;                               // farther out an order is less than a dot: nothing is drawn, and the copy is not loaded
   var KIND = { shut: 'closed by an order', motor: 'closed to motor vehicles by an order', snow: 'closed to snow machines by an order' };
   // copy: our dated file. live, failed, asking: for each region today's orders with t, when they came; when the last try failed; the request on its way.
   var copy = null, getting = null, live = {}, failed = {}, asking = {}, on = false;
@@ -97,7 +101,15 @@
 
   // ---- What lies here
   function polys(g) { return g.type === 'Polygon' ? [g.coordinates] : g.coordinates; }
-  function near(r, x, y) { var b = REGIONS[r].box; return x > b[0] && x < b[2] && y > b[1] && y < b[3]; }
+  // How much of the list can lie in this box: 2 an order, 1 only a forest that has a list, 0 nothing.
+  function level(r, w, s, e, n) {
+    var g = REGIONS[r], out = 0;
+    for (var y = Math.max(0, Math.floor(s / CELL) - g.corner[1]); y <= Math.min(g.cells.length - 1, Math.floor(n / CELL) - g.corner[1]); y++) {
+      for (var x = Math.max(0, Math.floor(w / CELL) - g.corner[0]); x <= Math.min(g.cells[y].length - 1, Math.floor(e / CELL) - g.corner[0]); x++) out = Math.max(out, +g.cells[y][x]);
+    }
+    return out;
+  }
+  function near(r, x, y) { return level(r, x - 0.006, y - 0.006, x + 0.006, y + 0.006) > 0; }      // a finger's reach (400 m) beyond the square
   function regions(where) { return Object.keys(REGIONS).filter(function (r) { return near(r, where.lng, where.lat); }); }
   function listed(r, where) { return kit.inside(copy.regions[r].zone, where.lng, where.lat); }      // in a forest that has orders on the list
   function at(r, where, reach) {
@@ -119,6 +131,7 @@
 
   // ---- Every popup on a national forest, with the layer on or off. The box is there at once and fills in.
   function source(r) { return best(r) === live[r] ? REGIONS[r].list + ', read ' + kit.time(live[r].t) : 'our copy of ' + REGIONS[r].list + ', from ' + kit.day(kit.day0(copy.date)); }
+  function since(r) { return best(r) === live[r] ? kit.time(live[r].t).replace(/^on /, '') : kit.day(kit.day0(copy.date)); }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function fill(box, where, reach, waiting, idaho) {
     var mine = regions(where);
@@ -142,7 +155,7 @@
       if (home) {
         if (fresh(home)) row(box, 'Forest Service closures', 'none listed at this spot. ' + cap(source(home)) + '. It does not hold every order, and camping, fire and other rules are left out here: check with the ranger district.');
         else if (waiting) row(box, 'Forest Service closures', 'asking for today’s list…');
-        else row(box, 'Forest Service closures', 'not known. Today’s list could not be read. ' + cap(source(home)) + ', has none at this spot, but newer ones may exist: check with the ranger district.');
+        else row(box, 'Forest Service closures', 'not known since ' + since(home) + '. Today’s list could not be read. ' + cap(REGIONS[home].list) + ' had none at this spot then, but newer ones may exist: check with the ranger district.');
       } else if (forest(where)) row(box, 'Forest Service closures', 'not known here. This map has no list of this forest’s closure orders: look at the forest’s own page for alerts, or ask the ranger district.');
       else box.hidden = true;
       return;
@@ -170,8 +183,8 @@
     });
     // The same order on Idaho Parks' list is in the box above; the dates of the two lists can differ, so ours are said.
     also.forEach(function (p) { row(box, 'Also on the Forest Service’s list', text(p.ordername) + ' (' + text(p.ordernum) + '). ' + when(p) + '.'); });
-    row(box, 'Source', cap(used.map(source).join('; ')) + '.' + (waiting ? ' Asking for today’s list…' : used.every(fresh) ? '' : ' Today’s list could not be read, so newer orders may be missing.') +
-      ' It is not a legal document and does not hold every order: the signed order and the signs decide.');
+    row(box, 'Source', cap(used.map(source).join('; ')) + '.' + (waiting ? ' Asking for today’s list…' : used.every(fresh) ? '' : ' Today’s list could not be read: anything newer is not known.') +
+      (used.some(function (r) { return REGIONS[r].legal; }) ? ' It is not a legal document.' : '') + ' It does not hold every order: the signed order and the signs decide.');
   }
   function box(where) {
     if (!regions(where).length && !forest(where)) return null;
@@ -243,30 +256,33 @@
     if (map.getSource('forest_orders')) { map.getSource('forest_orders').setData(shapes()); return; }
     var mine = B.drawn.closures, snow = ['==', ['get', 'kind'], 'snow'], shut = ['==', ['get', 'kind'], 'shut'], soon = ['get', 'later'];
     var color = ['case', shut, L.orderShut.color, L.orderMotor.color], W = ['interpolate', ['linear'], ['zoom'], 7, 1, 12, 2.2, 16, 3];
-    map.addSource('forest_orders', { type: 'geojson', data: shapes(), attribution: 'Closure orders: <a href="/sources#forest-orders" target="_blank">USDA Forest Service, Intermountain and Southwestern Regions</a>' });
+    map.addSource('forest_orders', { type: 'geojson', data: shapes(), attribution: 'Closure orders: <a href="/sources#forest-orders" target="_blank">USDA Forest Service, ' + Object.keys(REGIONS).map(function (r) { return REGIONS[r].name; }).join(' and ') + '</a>' });
     [{ id: 'order-fill', type: 'fill', source: 'forest_orders', paint: { 'fill-color': color, 'fill-opacity': ['case', ['any', snow, soon], 0, shut, 0.2, 0.12] } },
       { id: 'order-edge', type: 'line', source: 'forest_orders', filter: ['!', snow], layout: { 'line-join': 'round' }, paint: { 'line-color': color, 'line-width': W, 'line-opacity': ['case', soon, 0.45, 1] } },
       { id: 'order-snow', type: 'line', source: 'forest_orders', filter: snow, layout: { 'line-join': 'round' }, paint: { 'line-color': L.orderSnow.color, 'line-width': W, 'line-dasharray': [4, 2.5], 'line-opacity': ['case', soon, 0.45, 1] } },
       { id: 'order-name', type: 'symbol', source: 'forest_orders', minzoom: 11, layout: { 'text-field': ['get', 'label'], 'text-font': B.font, 'text-size': 11.5, 'text-max-width': 9 },
-        paint: { 'text-color': color, 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.7 } }].forEach(function (l) { map.addLayer(l, map.getLayer('shut-fill') ? 'shut-fill' : 'shut-anchor'); mine.splice(mine.length - 1, 0, l.id); });
+        paint: { 'text-color': color, 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.7 } }].forEach(function (l) { l.minzoom = l.minzoom || FAR; map.addLayer(l, map.getLayer('shut-fill') ? 'shut-fill' : 'shut-anchor'); mine.splice(mine.length - 1, 0, l.id); });
     if (B.layers) B.layers.apply();
   }
   var words = document.createElement('p');
   words.className = 'layer-note';
   words.setAttribute('role', 'status');
   $('sec-closures').insertBefore(words, $('failed-closures').nextSibling);
-  function shows() {
+  function shows(want) {                     // the regions of which something can be in view
     var v = B.flatBounds();
-    return Object.keys(REGIONS).filter(function (r) { var b = REGIONS[r].box; return v.getWest() < b[2] && v.getEast() > b[0] && v.getSouth() < b[3] && v.getNorth() > b[1]; });
+    return Object.keys(REGIONS).filter(function (r) { return level(r, v.getWest(), v.getSouth(), v.getEast(), v.getNorth()) >= want; });
   }
   function say() {
-    var mine = shows();
+    var mine = shows(2), far = map.getZoom() < FAR;
+    if (!mine.length) mine = shows(1);
     words.hidden = !on || !mine.length;
-    words.textContent = !copy ? (getting ? 'Getting the Forest Service’s orders…' : 'The Forest Service’s orders did not load. None are drawn: that does not mean there are none.')
+    words.textContent = far ? 'Zoom in to see closures by Forest Service orders.'
+      : !shows(2).length ? 'No order on ' + mine.map(function (r) { return REGIONS[r].list; }).join(' or ') + ' (' + kit.day(kit.day0(COPIED)) + ') lies in this view. It does not hold every order. Tap a spot to read today’s list.'
+      : !copy ? (getting ? 'Getting the Forest Service’s orders…' : 'The Forest Service’s orders did not load. None are drawn: that does not mean there are none.')
       : 'Forest Service orders: ' + mine.map(source).join('; ') + '. Tap a spot in a national forest to read today’s list. Paler: not started yet.';
   }
   function look() {
-    if (!on || !shows().length || copy) { say(); return; }
+    if (!on || copy || map.getZoom() < FAR || !shows(2).length) { say(); return; }
     ourCopy().then(say);
     say();
   }

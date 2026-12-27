@@ -18,6 +18,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check_first
+import forest_orders
 import place_facts
 from state_pages_text import PLACES, STATES
 
@@ -234,9 +235,10 @@ def forest_rows(t):
 
 
 # Where the map has lists of closures (js/closures.js, js/forest-orders.js). A state that is not here has none.
-CLOSURES = {"AZ": "the national forests in Arizona", "NM": "the national forests in New Mexico", "NV": "the Humboldt-Toiyabe National Forest in Nevada",
+LISTS = {"AZ": "the national forests in Arizona", "NM": "the national forests in New Mexico", "NV": "the Humboldt-Toiyabe National Forest in Nevada",
             "UT": "the national forests in Utah except the Ashley", "WY": "the Bridger-Teton and Caribou-Targhee national forests in western Wyoming",
             "ID": "the national forests of southern Idaho, and Idaho Parks and Recreation’s list for the state"}
+CLOSURES = {k: v for k, v in LISTS.items() if k in {s for r in forest_orders.SHOW for s in forest_orders.STATES[r]}}
 
 
 def closures(states):

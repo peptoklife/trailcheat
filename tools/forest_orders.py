@@ -5,7 +5,7 @@ js/forest-orders.js draws it and, when somebody taps a spot or plans a trip ther
 and the rules in kind() together with it.
 
     python3 tools/forest_orders.py            take a new copy (about 15 requests, one at a time)
-    python3 tools/forest_orders.py --list     take nothing, write nothing: every order and what the map makes of it, to look through
+    python3 tools/forest_orders.py --list     write nothing: every order of every region, shown or not, and what the map makes of it
 
 Terms (read December 26, 2026 on the services' own pages). R4 states no limit on use; it says the list is in development, may not hold
 every prohibition, and that the forests' own pages have the current ones. R3 carries the Forest Service's usual words: no warranty, not a
@@ -33,6 +33,13 @@ import urllib.request
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "js", "forest-orders.json")
 SERVER = "https://apps.fs.usda.gov/fsgisx02/rest/services/"
+# THE ONE SETTING: the regions the site shows. R3's own words say its data may not be used to determine which restrictions are in place, so it
+# stays off until the owner has decided (asked December 26, 2026): not in the copy, never asked for, and Arizona and New Mexico say "not known".
+# To turn it on: SHOW = ("r4", "r3"), then run this tool, build_state_pages.py, build_sources.py and build_sizes.py. Nothing is edited by hand:
+# this tool also writes the regions into js/forest-orders.js and the sentences that name them into js/map.js, map.html and index.html.
+SHOW = ("r4",)
+STATES = {"r4": ("NV", "UT", "WY", "ID"), "r3": ("AZ", "NM")}
+WHERE = {"r4": "most national forests in Utah, Nevada, southern Idaho and western Wyoming", "r3": "the national forests in Arizona and New Mexico"}
 REGIONS = {"r4": ("Intermountain Region", "r04/R04_Alerts_And_Closures_01/MapServer", 0, "90d78aaeca101c13"),
            "r3": ("Southwestern Region", "r03/r03_ForestOrder_01/MapServer", 1, "5005f06d4d59e0ac")}
 FOREST_EDGES = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_ForestSystemBoundaries_01/MapServer/0"
@@ -62,6 +69,10 @@ SEEN = "2026-12-26"                           # orders published after this day 
 
 def digits(n):
     return re.sub(r"\D", "", n or "").lstrip("0")
+
+
+def region(n):
+    return "r3" if n.startswith(("03-", "10-")) else "r4"
 
 
 def kind(p):
@@ -124,20 +135,89 @@ def edges(codes):
     return sorted(p["properties"]["forestname"] for p in d["features"]), out
 
 
+CELL = 0.25                                   # degrees
+
+
+def cells(orders, zone):
+    """Where a phone needs the copy at all: rows of squares from the south-west corner, "2" where an order lies, "1" where there is only a forest
+    with a list, "0" elsewhere. It sits in js/forest-orders.js, so nobody loads the copy who is nowhere near."""
+    marks = {}
+
+    def mark(polys, v):
+        for rings in polys:
+            ring = rings[0]
+            for (x1, y1), (x2, y2) in zip(ring, ring[1:]):
+                n = max(1, int(max(abs(x2 - x1), abs(y2 - y1)) / 0.02))
+                for i in range(n + 1):
+                    k = (int((x1 + (x2 - x1) * i / n) // CELL), int((y1 + (y2 - y1) * i / n) // CELL))
+                    marks[k] = max(v, marks.get(k, 0))
+            # A square wholly inside is crossed by no edge: its middle says so.
+            xs, ys = [p[0] for p in ring], [p[1] for p in ring]
+            for i in range(int(min(xs) // CELL), int(max(xs) // CELL) + 1):
+                for j in range(int(min(ys) // CELL), int(max(ys) // CELL) + 1):
+                    x, y, inside = (i + .5) * CELL, (j + .5) * CELL, False
+                    for (x1, y1), (x2, y2) in zip(ring, ring[1:]):
+                        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+                            inside = not inside
+                    if inside:
+                        marks[(i, j)] = max(v, marks.get((i, j), 0))
+
+    mark(zone, 1)
+    for f in orders:
+        g = f["geometry"]
+        mark([g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"], 2)
+    x0, x1 = min(k[0] for k in marks), max(k[0] for k in marks)
+    y0, y1 = min(k[1] for k in marks), max(k[1] for k in marks)
+    return [x0, y0], ["".join(str(marks.get((x, y), 0)) for x in range(x0, x1 + 1)) for y in range(y0, y1 + 1)]
+
+
+def between(path, a, b, text):
+    path = os.path.join(ROOT, path)
+    with open(path, encoding="utf-8") as f:
+        s = f.read()
+    if s.count(a) != 1 or b not in s[s.index(a):]:
+        raise SystemExit(f"{path}: the words {a!r} are gone")
+    i = s.index(a) + len(a)
+    s = s[:i] + text + s[s.index(b, i):]
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(s)
+
+
+def words(out):
+    """The regions and the sentences that name them, in the site's own files."""
+    rows = []
+    for r in SHOW:
+        name, path, layer, _ = REGIONS[r]
+        corner, rows_ = cells(out["regions"][r]["orders"], out["regions"][r]["zone"])
+        rows.append(f"    {r}: {{ server: '{SERVER}{path}/{layer}', list: 'the Forest Service’s list for its {name}', name: '{name}', legal: {str(r == 'r3').lower()}, corner: {corner},\n"
+                    f"      cells: '{' '.join(rows_)}'.split(' ') }}")
+    between("js/forest-orders.js", "var REGIONS = {      // written by tools/forest_orders.py\n", "\n  };", ",\n".join(rows))
+    between("js/forest-orders.js", "var CELL = ", ";", f"{CELL}, COPIED = '{out['date']}'")
+    where = ", and ".join(WHERE[r] for r in SHOW)
+    between("js/map.js", "the Forest Service’s closure orders for ", ". Neither holds", where)
+    between("index.html", "the Forest Service’s closure orders for ", "; and Idaho Parks", where)
+    one = len(SHOW) == 1
+    between("map.html", "They come from the Forest Service’s own ", ". Only closures", ("list" if one else "lists") + " for its " + ", and for its ".join(f"{REGIONS[r][0]} ({WHERE[r]})" for r in SHOW))
+    between("map.html", "does not learn where you are looking.<!-- orders -->", "Where the map says “not known”", " The list does not hold every order: the signed order, the signs and the ranger district decide. "
+            + ("The Southwestern Region’s data is not a legal document and may not be used to settle which restrictions are in place. " if "r3" in SHOW else ""))
+
+
 def main():
-    out = {"date": datetime.date.today().isoformat(), "rules": [[digits(n), has, k] for n, has, k in RULES], "regions": {}}
-    for r, (name, path, layer, mark) in REGIONS.items():
+    look = "--list" in sys.argv
+    out = {"date": datetime.date.today().isoformat(), "rules": [[digits(n), has, k] for n, has, k in RULES if region(n) in SHOW], "regions": {}}
+    for r in REGIONS if look else SHOW:
+        name, path, layer, mark = REGIONS[r]
         d = get(f"{SERVER}{path}", f="json")
-        words = plain(d.get("description")) + " | " + plain(d.get("copyrightText"))
-        now = hashlib.sha256(words.encode()).hexdigest()[:16]
+        terms = plain(d.get("description")) + " | " + plain(d.get("copyrightText"))
+        now = hashlib.sha256(terms.encode()).hexdigest()[:16]
         if now != mark:
-            raise SystemExit(f"{r}: the terms are not the ones that were read. Read them, then set the mark to {now}:\n{words}")
+            raise SystemExit(f"{r}: the terms are not the ones that were read. Read them, then set the mark to {now}:\n{terms}")
         feats, keep = orders(path, layer), []
         for f in sorted(feats, key=lambda f: [str(f["properties"][k] or "") for k in ("ordernum", "ordername", "description", "startdate")]):
             p = f["properties"]
             k = kind(p)
             new = datetime.datetime.fromtimestamp((p["pub_date"] or 0) / 1000, datetime.timezone.utc).date().isoformat() > SEEN
-            if "--list" in sys.argv or new:
+            if look or new:
                 print(("NEW " if new else "") + f"{k or '-':6}{p['ordernum'] or '':18}{p['ordertype'][:22]:24}{plain(p['ordername'])[:60]:62}{plain(p['description'])[:90]}")
             if k:
                 keep.append(f)
@@ -151,10 +231,11 @@ def main():
         out["regions"][r] = {"name": name, "skip": skip, "forests": names, "zone": zone, "orders": keep}
         print(r, len(feats), "orders,", len(keep), "drawn;", len(names), "forests, outline", sum(len(p[0]) for p in zone), "points")
         time.sleep(1)
-    if "--list" in sys.argv:
+    if look:
         return
     with open(OUT, "w") as f:
         json.dump(out, f, separators=(",", ":"), ensure_ascii=False)
+    words(out)
     print(f"{os.path.getsize(OUT) / 1e6:.2f} MB")
 
 

@@ -177,7 +177,7 @@
     if (found.length) row(box, 'Source', src + changed(d) + state);
     else if (fresh()) row(box, 'Closures', 'none listed at this spot. ' + src + ' It does not hold every closure: check with the land manager.');
     else if (waiting) row(box, 'Closures', 'asking for today’s list…');
-    else row(box, 'Closures', 'not known. Today’s list could not be read. ' + src.replace(/\.$/, '') + ', has none at this spot, but newer ones may exist: check with the land manager.');
+    else row(box, 'Closures', 'not known since ' + (d === live ? time(live.t).replace(/^on /, '') : day(day0(copy.date))) + '. Today’s list could not be read. Idaho Parks’ list had none at this spot then, but newer ones may exist: check with the land manager.');
   }
   function finger(where) {                   // as wide as a finger on the screen, at most 400 m, so that a tap on the drawn line always finds it
     var c = map.project(where), e = map.unproject([c.x + 12, c.y]);

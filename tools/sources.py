@@ -18,6 +18,8 @@ A new source: read its terms on its OWN page or record first, then add it with S
   needs    a file: the entry is shown only once that file is there (a source that is on its way)
 """
 
+import forest_orders
+
 GROUPS = (("national", "Whole country"), ("imagery", "Photos, topo maps and heights"), ("OR", "Oregon"), ("WA", "Washington"), ("ID", "Idaho"),
           ("MT", "Montana"), ("WY", "Wyoming"), ("NV", "Nevada"), ("UT", "Utah"), ("CO", "Colorado"), ("CA", "California"), ("AZ", "Arizona"),
           ("NM", "New Mexico"), ("SD", "South Dakota"), ("NH", "New Hampshire"), ("VT", "Vermont"), ("ME", "Maine"), ("MA", "Massachusetts"), ("NY", "New York"),
@@ -52,10 +54,14 @@ S("forest-service", "national", "USDA Forest Service: motor vehicle use maps, ro
   "https://data.fs.usda.gov/geodata/", "Motor routes with their vehicles and dates, forest roads, trails, campgrounds and trailheads, forest names, snow trails.",
   "Public data with no warranty. The service records say that these data and maps “are not legal documents”.",
   "https://apps.fs.usda.gov/arcx/rest/services/EDW", "USDA Forest Service", "December 24 to 26, 2026", ("apps.fs.usda.gov", "www.fs.usda.gov", "www.recreation.gov"), THINNED)
-S("forest-orders", "national", "USDA Forest Service: closure orders of the Intermountain Region (R4) and the Southwestern Region (R3)",
-  "https://apps.fs.usda.gov/fsgisx02/rest/services/r04/R04_Alerts_And_Closures_01/MapServer", "Closures and motor vehicle bans on national forests in Utah, Nevada, southern Idaho, western Wyoming, Arizona and New Mexico. Camping, fire and other rules are left out.",
-  "The Intermountain Region states no limit on use; it says its list is in development and may not hold every prohibition. The Southwestern Region gives no warranty: its data are not legal documents, may not be used to settle which restrictions are in place, and the user must verify them. So the signed order decides, and the map says so.",
-  "https://apps.fs.usda.gov/fsgisx02/rest/services/r03/r03_ForestOrder_01/MapServer", "USDA Forest Service Intermountain Region, Information Management GIS; USDA Forest Service Southwestern Region",
+R3 = "r3" in forest_orders.SHOW                 # the Southwestern Region: off until the owner decides (tools/forest_orders.py)
+S("forest-orders", "national", "USDA Forest Service: closure orders of the Intermountain Region (R4)" + (" and the Southwestern Region (R3)" if R3 else ""),
+  "https://apps.fs.usda.gov/fsgisx02/rest/services/r04/R04_Alerts_And_Closures_01/MapServer",
+  "Closures and motor vehicle bans on " + ", and ".join(forest_orders.WHERE[r] for r in forest_orders.SHOW) + ". Camping, fire and other rules are left out.",
+  "It states no limit on use. It says the list is in development and may not hold every prohibition, and that the forests’ own pages have the current ones. So the signed order decides, and the map says so."
+  + (" The Southwestern Region gives no warranty: its data are not legal documents, may not be used to settle which restrictions are in place, and the user must verify them." if R3 else ""),
+  "https://apps.fs.usda.gov/fsgisx02/rest/services/r04/R04_Alerts_And_Closures_01/MapServer",
+  "USDA Forest Service Intermountain Region, Information Management GIS" + ("; USDA Forest Service Southwestern Region" if R3 else ""),
   "December 26, 2026, and live: today’s list loads when you tap a spot in one of those forests or plan a trip there", ("apps.fs.usda.gov/fsgisx02",),
   "Shapes simplified to about 65 feet, only the fields the map shows are kept, and each order was sorted by hand into closure, motor vehicle ban, snow machine ban or left out.", "conditions", "tools/forest_orders.py")
 S("blm", "national", "Bureau of Land Management: land records, routes, recreation sites, wilderness, survey grid",
