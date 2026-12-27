@@ -597,8 +597,14 @@
         show(name);
       });
     });
+    // Let roads start before the two heaviest competing downloads. Recheck
+    // the current view on success, failure or when roads are switched off.
+    var first = seen[0];
+    var roadsFirst = first && wanted.roads_added && first.files.indexOf('roads_added') >= 0 &&
+      !asleep && (!got[first.id + '/roads_added'] || got[first.id + '/roads_added'] === 'asked');
     seen.forEach(function (a) {
       Object.keys(wanted).forEach(function (name) {
+        if (roadsFirst && (name === 'tax_lots' || name === 'creeks')) return;
         var key = a.id + '/' + name;
         if (got[key] || a.files.indexOf(name) < 0) return;
         if (asleep && LIGHT.indexOf(name) < 0) return;
@@ -622,7 +628,10 @@
             markFailed(g.id, true);
             if (!note && g.id !== 'roads') showToast('"' + g.label + '" did not load, so the map is missing it. Open Layers, switch it off and on to try again.', true);
           })
-          .then(tellDetails);
+          .then(function () {
+            if (roadsFirst && name === 'roads_added') fill();
+            else tellDetails();
+          });
       });
     });
     tellDetails();
@@ -634,6 +643,12 @@
   });
   // Ask whether the file changed (a tiny answer when it has not); with no signal, use the copy the phone kept.
   function fresh(url) {
+    var start = window.mapStart;
+    if (start && start.url === url && start.roads) {
+      var roads = start.roads;
+      start.roads = null;
+      return roads.then(function (r) { return r || fresh(url); });
+    }
     if (url.indexOf(STORAGE) === 0) return fetch(url);        // a stored file never changes under the same name (js/storage.js)
     return fetch(url, { cache: 'no-cache' }).catch(function () { return fetch(url, { cache: 'force-cache' }); });
   }
@@ -643,7 +658,11 @@
     areasAsked = true;
     areasLost = false;
     roadStatus();
-    fresh('layers/areas.json').then(function (r) { if (!r.ok) throw 0; return r.json(); })
+    var start = window.mapStart, areas = start && start.areas;
+    if (start) start.areas = null;
+    Promise.resolve(areas).then(function (list) {
+      return list || fresh('layers/areas.json').then(function (r) { if (!r.ok) throw 0; return r.json(); });
+    })
       .then(function (d) {
         AREAS = d;
         if (!find.hidden) search();                             // Search was opened first: its list of areas can show now
@@ -1105,7 +1124,7 @@
     if (id === 'airports' && window.BCM && window.BCM.airports) window.BCM.airports.turn(on);
     // A layer that is switched off stops loading for new areas; 'land' stays, because it answers taps.
     SOURCES[id].forEach(function (n) { if (on || n === 'land') wanted[n] = true; else delete wanted[n]; });
-    if (on) fill();
+    if (on || id === 'roads') fill();
     else roadStatus();
   }
 
