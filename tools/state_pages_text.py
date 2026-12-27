@@ -17,8 +17,9 @@ STATES = {
            "credits": ["BLM Arizona, with the Arizona State Land Department (land records)", "BLM (routes and recreation sites)", "Arizona State Parks & Trails, changed (trails)",
                        "Bureau of Indian Affairs (names of tribal lands, for reference only)"]},
     "CA": {"name": "California", "slug": "california", "go": "tahoe", "at": "Lake Tahoe",
-           "intro": "The map covers northern California: the Sierra Nevada from Bishop and Huntington Lake north past Yosemite and Lake Tahoe, then Lassen, Mount Shasta, the Trinity Alps, Alturas and the coast around Eureka. "
-                    "The south of the state, the Bay Area and most of the Central Valley are not on it yet.",
+           "intro": "The map covers the Sierra Nevada from the Kern River to Lake Tahoe and beyond, the north around Lassen, Mount Shasta, the Trinity Alps, Alturas and Eureka, the hills around the Bay Area, "
+                    "and the riding areas and mountains of the south: Death Valley, Jawbone Canyon, Johnson Valley, Big Bear, Pismo Beach, Ocotillo Wells and the Imperial Sand Dunes. "
+                    "Big Sur, the north of Joshua Tree National Park, the eastern Mojave and most of the Central Valley are not on it yet.",
            "motor": "In the Sierra, many forest roads and motor trails close for winter and mud season, and the map carries the dates the Forest Service lists for each kind of vehicle.",
            "gaps": ["BLM lists few routes along the Sierra Nevada and almost none in the north, such as the Chappie-Shasta riding area near Redding. A missing route on BLM land does not mean open or closed.",
                     "The state’s own riding areas (state vehicular recreation areas) have their own maps and hours. Ask at the gate."],
@@ -93,9 +94,9 @@ STATES = {
                     "Central and southern Nevada are not on the map yet.",
            "motor": "Most of the country here is BLM land, where the map shows roads without a record of who may drive them. Motor routes with a record are the ones on the Humboldt-Toiyabe National Forest.",
            "gaps": ["BLM publishes no route records for this part of the state, so a missing road or trail there says nothing about access."],
-           "lots": "The state’s parcel layer may not be copied, and no public county service was found.",
+           "lots": "Property lines come from Douglas, Humboldt, Lander (as of 2023) and Pershing counties only, for parcels of about 10 acres or more outside the towns. The state’s parcel layer may not be copied, and the other counties do not allow it or offer no public service.",
            "hunt": "Nevada Department of Wildlife",
-           "credits": ["BLM Nevada (land records, which are known to be off in places)", "Nevada Department of Wildlife (hunt units)"]},
+           "credits": ["BLM Nevada (land records, which are known to be off in places)", "Nevada Department of Wildlife (hunt units)", "Douglas, Humboldt, Lander and Pershing counties (parcels, changed)"]},
     "NY": {"name": "New York", "slug": "new-york", "go": "highpeaks", "at": "the Adirondack High Peaks",
            "intro": "The middle of the Adirondacks: the High Peaks, Lake Placid, Keene Valley, Saranac Lake, Tupper Lake, Long Lake and the west shore of Lake Champlain. "
                     "The rest of the Adirondacks, the Catskills and the rest of the state are not on the map yet.",

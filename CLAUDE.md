@@ -94,7 +94,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   `paradise`, `tuscarora`, `elko` (`tools/nevada.py`).
   - A server can send an empty answer without an error: every fetch must check it against the server's own count.
   - The MVUM service has almost no routes for the Beaverhead-Deerlodge National Forest (`philipsburg`, `anaconda`, `butte`, `pioneer`): keep the warning.
-  - Nevada has no property lines (the state's parcel layer forbids copying; no public county service found) and no BLM route records.
+  - Nevada has property lines only in Douglas, Humboldt, Lander and Pershing counties (27 Dec 2026: 10 acres or more, none in towns, shape only). The state's layer and the other counties forbid it, ask for more than the owner has agreed to, or have no service: each with its words in `tools/nevada.py`. No BLM route records.
   - "Tribal land" has its own color and tells people to ask the tribe. It is not in the printed legend yet: add it there before the first sheet that touches a reservation.
   - USGS lists routes over snow among its trails (`trailtype` "Snow Trail"): `fetch_trails.py` leaves them out, or they would show as hiking trails.
   - A route can have two seasons (`01/01-10/14,12/02-12/31`): `js/ride.js` reads one or two. Checked for all 366 days.
