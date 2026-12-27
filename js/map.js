@@ -2280,6 +2280,7 @@
         restTimer = setTimeout(theRest, 4000);    // the towns are slow: do not wait for them
         fresh('layers/towns.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).catch(function () { return null; }).then(function (d) {
           towns = d;
+          if (towns) Object.keys(towns).forEach(function (id) { bareNames(towns[id]); });
           if (step === 1) step = 2;
           if (!find.hidden && findBox.value.trim()) search(true);
         });
@@ -2363,6 +2364,7 @@
           fallback();
           return;
         }
+        ids.forEach(function (id) { bareNames(data[id]); });
         Object.assign(landmarks, data);
       });
     });
@@ -2391,7 +2393,7 @@
     all.forEach(function (a) {
       lists[a.id] = 'asked';
       get(layerFile(a, 'places'), function (d) {
-        if (Array.isArray(d)) { lists[a.id] = d; return; }
+        if (Array.isArray(d)) { lists[a.id] = d; bareNames(d); return; }
         delete lists[a.id];                  // asked for again when Search is opened again
         tried[a.id] = true;                  // but "Look farther out" goes past it first: with no signal, saved areas may lie beyond
         missed = d ? 'No signal: Search knows every name only in the areas you saved.'       // sw.js hands out an empty layer
@@ -2417,12 +2419,12 @@
     return out;
   }
   // sure: only the rows at the top that no list still on its way can come before: towns by their whole name, or else by its start
-  function placesFor(text, sure) {
+  function placesFor(text, sure, results) {
     var q = placeQuery(text);
     // "Iron Ore" is a name before it is the start of Oregon
     var stateFirst = q.states.length && (q.ends || text.indexOf(',') >= 0);
     if (sure) {
-      var top = stateFirst ? matches(q.place, q.states) : matches(q.name || text), best = top.length ? top[0].s : -1;
+      var top = results || (stateFirst ? matches(q.place, q.states) : matches(q.name || text)), best = top.length ? top[0].s : -1;
       return best === 0 || best === 10 ? top.filter(function (o) { return o.s === best; }) : [];
     }
     if (!q.states.length) return matches(q.name || text);
@@ -2434,10 +2436,24 @@
   }
   // "Hells Revenge" finds Hell's Revenge, "fins & things" Fins and Things, "steelbender" Steel Bender, "3d" 3-D
   function bare(s) { return s.toLowerCase().replace(/['\u2018\u2019`.]/g, '').replace(/\s*&\s*/g, ' and ').replace(/[-\u2013\/,()]+/g, ' ').replace(/\s+/g, ' ').trim(); }
-  var BARE = new Map();                       // a list of names -> its names in bare letters, worked out once
+  var kinds = new Map();
+  var BARE = new WeakMap();                       // a list of names -> its names in bare letters, worked out once
   function bareNames(rows) {
-    if (!BARE.has(rows)) BARE.set(rows, rows.map(function (p) { return bare(p[0]); }));
-    return BARE.get(rows);
+    if (BARE.has(rows)) return BARE.get(rows);
+    var index = { names: [], joined: [], kinds: [] };
+    rows.forEach(function (p) {
+      var name = bare(p[0]);
+      var kind = p[1];
+      if (!kinds.has(kind)) kinds.set(kind, {
+        text: kind.toLowerCase(), rank: RANK[kind] === undefined ? 5 : RANK[kind],
+        route: /^(?:4x4 road or trail|Bicycle trail|Motorcycle trail|ATV trail|Motor trail)/.test(kind) ? 1 : 0
+      });
+      index.names.push(name);
+      index.joined.push(name.indexOf(' ') < 0 ? name : name.replace(/ /g, ''));
+      index.kinds.push(kinds.get(kind));
+    });
+    BARE.set(rows, index);
+    return index;
   }
   function byMatch(a, b) {
     return a.s - b.s || a.p[0].length - b.p[0].length || b.route - a.route || a.d - b.d;
@@ -2448,20 +2464,22 @@
     AREAS.forEach(function (a) {
       if (states && !(a.states || []).some(function (code) { return states.indexOf(code) >= 0; })) return;
       var rows = Array.isArray(lists[a.id]) ? lists[a.id] : (landmarks || {})[a.id] || (towns || {})[a.id] || [];
-      var names = bareNames(rows);
+      var index = bareNames(rows), names = index.names, joined = index.joined, types = index.kinds;
       for (var i = 0; i < rows.length; i++) {
-        var p = rows[i], name = names[i], hay = name + ' ' + p[1].toLowerCase(), ok = true;
-        for (var w = 0; w < words.length && ok; w++) ok = hay.indexOf(words[w]) >= 0;
-        var close = !ok && run.length > 1 && name.replace(/ /g, '').indexOf(run) === 0;       // written as one word, or as two
+        var name = names[i], ok = true;
+        for (var w = 0; w < words.length && ok; w++) ok = name.indexOf(words[w]) >= 0 || types[i].text.indexOf(words[w]) >= 0;
+        var close = !ok && run.length > 1 && joined[i].indexOf(run) === 0;       // written as one word, or as two
         if (!ok && !close) continue;
-        var score = close ? (name.length - run.length < 3 ? 0 : 1) : name === q ? 0 : name.indexOf(q) === 0 ? 1 : (' ' + name).indexOf(' ' + words[0]) >= 0 ? 2 : 3;
-        var rank = RANK[p[1]] === undefined ? 5 : RANK[p[1]];
+        var score = close ? (name.length - run.length < 3 ? 0 : 1) : name === q ? 0 : name.indexOf(q) === 0 ? 1 : name.indexOf(words[0]) === 0 || name.indexOf(' ' + words[0]) >= 0 ? 2 : 3;
+        var p = rows[i], rank = types[i].rank;
         // Common trail names often omit the final word. Keep exact towns first for town lookups.
         if (name === q + ' trail' && /trail/i.test(p[1])) score = 0;
         if (name === q && / pass$/.test(q) && p[1] === 'Gap') rank = 0;
+        var value = score * 10 + rank;
+        if (out.length === 40 && (value > out[39].s || value === out[39].s && p[0].length > out[39].p[0].length)) continue;
         keepBest(out, {
-          p: p, a: a, s: score * 10 + rank,
-          route: /^(?:4x4 road or trail|Bicycle trail|Motorcycle trail|ATV trail|Motor trail)/.test(p[1]) ? 1 : 0,
+          p: p, a: a, s: value,
+          route: types[i].route,
           d: Math.hypot((p[2] - c.lng) * k, p[3] - c.lat)
         }, 40, byMatch);
       }
@@ -2787,7 +2805,9 @@
     while (n < drawn.rows.length && findList.children[n] && findList.children[n].getBoundingClientRect().top < end) n++;
     return drawn.rows.slice(0, n);
   }
+  var typingTimer;
   function search(late) {
+    if (typingTimer) return;
     var text = findBox.value.trim();
     if (!text) {
       if (late === true) return;
@@ -2815,11 +2835,14 @@
     }
     flights.filter(function (a) { return a.sure; }).forEach(function (a) { flight(a.airport); });
     if (!gps) {
-      var town = placesFor(text, true)[0];
+      var found = placesFor(text, false);
+      var town = placesFor(text, true, found)[0];
       // A town far from the map on screen may share its name with a trail right here (Flat Iron Mesa, Top of the World): then the trails are asked for too
       var moreNames = wantNames(!!town && town.s === 0 && (town.d < 2 || map.getZoom() < 8));
     }
-    var loading = !gps && (busy() || !AREAS), found = placesFor(text, loading && !eager && step < 4);
+    var loading = !gps && (busy() || !AREAS);
+    if (gps) found = [];
+    else if (loading && !eager && step < 4) found = placesFor(text, true, found);
     if (late) {
       var first = onScreenRows().filter(function (r) { return r.o; }).map(function (r) {
         for (var i = 0; i < found.length; i++) {
@@ -2880,6 +2903,8 @@
     find.hidden = !on;
     $('area-open').setAttribute('aria-expanded', String(on));
     findOpen.setAttribute('aria-expanded', String(on));
+    clearTimeout(typingTimer);
+    typingTimer = null;
     clearTimeout(restTimer);
     step = 0;                                 // each opening asks again for what did not come, and for the areas now nearest
     if (!on) return;
@@ -2899,9 +2924,18 @@
   findOpen.addEventListener('click', function () { showFind(find.hidden); });
   $('area-open').addEventListener('click', function () { findBox.value = ''; showFind(find.hidden, true); });
   $('find-close').addEventListener('click', function () { showFind(false); findOpen.focus(); });
-  findBox.addEventListener('input', function () { search(); });
+  findBox.addEventListener('input', function () {
+    clearTimeout(typingTimer);
+    typingTimer = null;
+    if (!findBox.value.trim()) return search();
+    typingTimer = setTimeout(function () {
+      typingTimer = null;
+      search();
+    }, 120);
+  });
   findBox.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter' || e.isComposing || !findBox.value.trim()) return;
+    if (typingTimer) { clearTimeout(typingTimer); typingTimer = null; search(); }
     var first = findList.querySelector('button:not(.find-farther)');
     if (first) first.click();
   });
