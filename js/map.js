@@ -1215,6 +1215,7 @@
     if (s === 'mvum_roads' || s === 'mvum_trails') {
       h.textContent = (s === 'mvum_roads' ? 'MVUM road ' : 'MVUM trail ') + (p.name || p.id || '');
       row(el, 'Number', p.name ? p.id : '');
+      if (p.name === 'Rubicon Trail' && p.id === '16E75') row(el, 'Source', 'Tahoe National Forest MVUM');
       row(el, 'Rule', p.rule);
       machine(el, 'jeep', 'Jeeps, cars and trucks', dates(p.car));
       // The records have no word for UTVs. The owner's rule: a 50 inch limit holds for them too; with no width given they go where ATVs go.
@@ -1224,7 +1225,14 @@
       row(el, 'Note', 'The printed Forest Service motor vehicle use map is the legal authority.');
     } else if (s === 'trails') {
       h.textContent = p.name || 'Trail';
-      row(el, 'Use', LEGEND[p.wilderness ? 'trailWilderness' : p.motor ? 'trailMotor' : 'trailOther'].label);
+      if (p.vehicle) {
+        row(el, 'Trail class', p.vehicle);
+        row(el, 'Inventory status', p.status);
+      } else if (p.by === 'OpenStreetMap / BLM Utah OHV area') {
+        row(el, 'Use', 'Mapped track in a BLM OHV area. Vehicle access on this track is unconfirmed.');
+      } else if (p.by === 'Utah UGRC / BLM' && p.motor) {
+        row(el, 'Use', 'OHV route. Vehicle classes and width limits are unconfirmed.');
+      } else row(el, 'Use', LEGEND[p.wilderness ? 'trailWilderness' : p.motor ? 'trailMotor' : 'trailOther'].label);
       if (p.rating) row(el, 'BLM rating', p.rating);
       row(el, (p.by ? 'State' : 'BLM') + ' lists it as', p.use);
       if (p.motor && p.use) {
@@ -1234,9 +1242,14 @@
       }
       row(el, /no decision on record/.test(p.note || '') ? 'Riding' : 'Limit', p.note);
       if (p.by) row(el, 'Source', p.by + '. For information only: it does not prove the trail is open.');
+      if (p.vehicle || p.by === 'Utah UGRC / BLM' || p.by === 'OpenStreetMap / BLM Utah OHV area') row(el, 'Season', 'No dates listed. Check current closures.');
       if (p.motor) row(el, 'Note', 'Ask the ' + (p.by ? 'land manager' : 'BLM office') + ' for current rules, seasons and vehicle width.');
     } else if (s === 'roads_added') {
       h.textContent = p.name || (p.id ? 'Road ' + p.id : 'Road');
+      if (p.by) {
+        row(el, 'Source', p.by);
+        row(el, 'Access', 'Vehicle classes and season unconfirmed. Check county rules and closures.');
+      }
       row(el, 'Status', ROAD_KIND[p.kind] || ROAD_KIND.other);
       row(el, 'Limit', p.note);
     } else if (s === 'tax_lots') {

@@ -144,6 +144,7 @@
   }
   function shutToAll(source, p) {      // why it cannot be saved, or ''
     if (source === 'roads_added' && (p.kind === 'closed' || /closed to (public )?motor vehicles/i.test(p.note || ''))) return 'The records list this road as closed';
+    if (source === 'trails' && p.status === 'Closed') return (p.by || 'The agency') + ' lists this trail as closed';
     if (source.indexOf('mvum') === 0 && noDates(p) && !/\bopen to\b/i.test(p.rule || '')) return 'The motor vehicle use map data lists this route as open to none of the vehicles this map knows';
     return '';
   }
@@ -190,6 +191,8 @@
       } else {
         say.push(LEGEND[p.motor ? 'trailMotor' : 'trailOther'].label + '.');
         if (p.rating) say.push('BLM rating: ' + p.rating + '.');
+        if (p.vehicle) say.push('Trail class in its inventory: ' + p.vehicle + '. Inventory status: ' + (p.status || 'not given') + '. No dates or width limits are listed.');
+        if (p.vehicle && p.status !== 'Open') flag = 'not confirmed open';
         if (p.use) say.push((p.by ? 'The state' : 'BLM') + ' lists it as: ' + p.use + '.');
         if (p.motor && p.use) say.push('Motorcycles: listed. ATVs: ' + (p.use === 'ATV trail' || p.use === 'UTV trail' ? 'listed' : 'not listed') + '. UTVs: ' + (p.use === 'UTV trail' ? 'listed' : p.use === 'ATV trail' ? 'not listed, ask about width' : 'not listed') + '.');
         else if (p.motor) say.push('The record does not say which vehicles.');
@@ -198,7 +201,8 @@
         if (p.by) say.push(p.by + ': for information only, it does not prove the trail is open.');
         if (!flag && who && kind !== 'bicycle') {
           var fits = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail'], atv: ['ATV trail', 'UTV trail'], utv: ['UTV trail'], car: [] }[kind];
-          if (!p.motor || fits.indexOf(p.use) < 0) flag = 'not listed for ' + who;
+          var classes = { motorcycle: ['Motorcycle', 'Trials Bike'], atv: ['Quad'], utv: ['Side By Side'], car: ['4-Wheel Drive'] }[kind];      // as in js/ride.js
+          if (!p.motor || (fits.indexOf(p.use) < 0 && classes.indexOf(p.vehicle) < 0)) flag = 'not listed for ' + who;
         }
       }
     }
@@ -261,7 +265,7 @@
     else if (source === 'roads_added' || source === 'trails') more.push('Only this record was read: a motor vehicle use map (MVUM) may close part of it.');
     var groups = {}, order = [];
     open.forEach(function (x) {        // pieces with the same record make one track; another date or limit is another track
-      var p = x.props, k = JSON.stringify([p.id, p.symbol, p.rule, p.car, p.atv, p.motorcycle, p.kind, p.note, p.use, p.by, p.motor, p.wilderness, p.rating]);
+      var p = x.props, k = JSON.stringify([p.id, p.symbol, p.rule, p.car, p.atv, p.motorcycle, p.kind, p.note, p.use, p.by, p.motor, p.wilderness, p.rating, p.vehicle, p.status]);
       if (!groups[k]) { groups[k] = { props: p, lines: [] }; order.push(k); }
       groups[k].lines.push(x.line);
     });
