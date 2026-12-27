@@ -475,6 +475,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Every rule is read on its official page first, put in our own words, and carries the link and the day (`read`); a page that refuses scripts (fs.usda.gov) is left out. Never "you may go", never "no permit needed";
   a list that did not load says so. A new host goes in `HOSTS` in `js/permits.js`. After a change: `tools/check_permits.py`, then `tools/build_sizes.py`. Over 120 days old the popup says it may be out of date:
   read the pages again before that, first those with "on the day this was read" and the dates of 2026. Havasupai is tribal land: draw nothing new there.
+  - Riding places (27 Dec 2026): the same file, marked `ride` (Sand Flats, Glamis, Oceano Dunes, Little Sahara and others). Said on motor trails, MVUM routes and roads, on the ground named in `land`, and to trips with a motor; `foot`: also to
+    walkers and cyclists, `bike`: also to cyclists. Hiking rules never show on a motor route. `states` holds one sentence a state on its OHV sticker, registration or visitors' permit, said on motor routes, in their files and
+    under ATV, UTV and dirt bike trips. A state whose page refused or did not answer (Wyoming, New Hampshire, Tennessee, Massachusetts), or says nothing on ATVs that we found (Arkansas, North Carolina), is not in it: the map then says that its rule could not be read. Never fill it from another site.
 
 ## Warnings the site must always show
 - MVUM records with dates missing (27 Dec 2026; `stricter()` in `js/map.js`, the same rule in `js/plan-worker.js`: keep them in step). About 500 records in 50 areas say "Seasonal" and give no season: drawn dashed,
