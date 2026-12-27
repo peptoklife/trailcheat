@@ -220,13 +220,17 @@
     var MARK = o.base + 'saved.json', PRE = 'map-' + slug + '-';
     var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     var home = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+    function ways() { var b = $('go-dir'); return !!b && getComputedStyle(b).display !== 'none'; }          // some maps come without directions
     function mb(b) { return Math.max(1, Math.round(b / 1e6)) + ' MB'; }
     function savedVersion() {
       return caches.match(MARK).then(function (r) { return r ? r.json() : null; });
     }
     function look() {
       if (!('caches' in window) || !('serviceWorker' in navigator)) { state.textContent = 'This browser cannot save maps. Try Safari on iPhone or Chrome on Android.'; act.hidden = true; return Promise.resolve(); }
-      return Promise.all([savedVersion(), fetch(o.base + 'pack.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })]).then(function (a) {
+      return Promise.all([savedVersion(), fetch(o.base + 'pack.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })]).then(function (a) {          // a phone may have cleared some of the saved files: count them, without the marker itself
+        if (!a[0] || !a[1] || a[0].v !== a[1].v) return a;
+        return caches.open(PRE + a[1].v).then(function (c) { return c.keys(); }).then(function (k) { return k.filter(function (q) { return !/\/saved\.json$/.test(q.url); }).length < a[1].files.length ? [null, a[1]] : a; });
+      }).then(function (a) {
         pack = a[1];
         var old = a[0] && pack && a[0].v !== pack.v;
         document.body.classList.toggle('is-saved', !!a[0]);
@@ -234,7 +238,7 @@
         drop.hidden = !a[0];
         act.hidden = !pack || !!(a[0] && !old);
         act.textContent = old ? 'Update the saved map (' + mb(pack.bytes) + ')' : pack ? 'Save this map (' + mb(pack.bytes) + ')' : '';
-        state.textContent = a[0] ? (old ? 'Saved on this phone. A newer map is ready.' : 'Saved. The photo, topo map, runs, lifts and directions all work with no signal.') : pack ? 'Save it at home or in the lodge, then use it on the hill with no signal.' : 'You need a signal to save this map.';
+        state.textContent = a[0] ? (old ? 'Saved on this phone. A newer map is ready.' : 'Saved. The photo, topo map, runs' + (ways() ? ', lifts and directions' : ' and lifts') + ' all work with no signal.') : pack ? 'Save it at home or in the lodge, then use it on the hill with no signal.' : 'You need a signal to save this map.';
         $('ios').hidden = !(ios && !home);
       });
     }

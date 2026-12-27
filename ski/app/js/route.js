@@ -199,7 +199,7 @@
         if (e.kind === 'lift') return;
         if (e.kind === 'run' && (net.RANK[e.f.properties.color] > max || net.nodes[e.to][2] > net.nodes[u][2] + 2)) return;
         if (e.kind === 'walk') {
-          if (ends[e.to]) { if (!b) b = { m: 0, e: e }; return; }
+          if (ends[e.to]) { if (!b && e.m <= 90) b = { m: 0, e: e }; return; }
           if (e.m > 30) return;
         }
         var n = from(e.to);
