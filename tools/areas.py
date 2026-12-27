@@ -369,6 +369,21 @@ AREAS = {     # west, south, east, north
     "uncompahgre": {"name": "Montrose, Norwood and the Uncompahgre Plateau", "box": (-108.60, 38.105, -107.80, 38.685), "states": ("CO",)},
     "fruita": {"name": "Fruita, Rabbit Valley and Glade Park", "box": (-109.05, 38.685, -108.60, 39.265), "states": ("CO",)},
     "gateway": {"name": "Gateway, Paradox Valley and Nucla", "box": (-109.05, 38.105, -108.60, 38.685), "states": ("CO",)},
+    # Third batch: what was left of the mountains and the west. Only the plains east of -104.60 are not listed.
+    "creede": {"name": "Creede, South Fork and the La Garita Mountains", "box": (-107.00, 37.525, -106.20, 38.105), "states": ("CO",)},
+    "pagosa": {"name": "Pagosa Springs, Bayfield and Vallecito", "box": (-107.80, 36.995, -107.00, 37.525), "states": ("CO",)},
+    "alamosa": {"name": "Alamosa, San Luis and Antonito", "box": (-106.20, 36.995, -105.40, 37.525), "states": ("CO",)},
+    "spanishpeaks": {"name": "Cuchara, La Veta and the Spanish Peaks", "box": (-105.40, 36.995, -104.60, 37.525), "states": ("CO",)},
+    "walsenburg": {"name": "Walsenburg, Rye and Greenhorn Mountain", "box": (-105.40, 37.525, -104.60, 38.105), "states": ("CO",)},
+    "craig": {"name": "Craig, Hayden and the Elkhead Mountains", "box": (-107.80, 40.425, -107.00, 40.995), "states": ("CO",)},
+    "meeker": {"name": "Meeker, the White River and Piceance Creek", "box": (-108.60, 39.845, -107.80, 40.425), "states": ("CO",)},
+    "debeque": {"name": "De Beque, Parachute and the Roan Plateau", "box": (-108.60, 39.265, -107.80, 39.845), "states": ("CO",)},
+    "maybell": {"name": "Maybell, Cross Mountain and Sand Wash Basin", "box": (-108.60, 40.425, -107.80, 40.995), "states": ("CO",)},
+    "lodore": {"name": "The Gates of Lodore and Cold Spring Mountain", "box": (-109.05, 40.425, -108.60, 41.005), "states": ("CO",)},
+    "rangely": {"name": "Rangely, Dinosaur and Blue Mountain", "box": (-109.05, 39.845, -108.60, 40.425), "states": ("CO",)},
+    "douglaspass": {"name": "Douglas Pass, Baxter Pass and the Book Cliffs", "box": (-109.05, 39.265, -108.60, 39.845), "states": ("CO",)},
+    "dovecreek": {"name": "Dove Creek, Egnar and Slick Rock", "box": (-109.05, 37.525, -108.60, 38.105), "states": ("CO",)},
+    "utemountain": {"name": "Ute Mountain, Towaoc and Canyons of the Ancients", "box": (-109.05, 36.995, -108.60, 37.525), "states": ("CO",)},
     "cambridge": {"name": "Cambridge and Brownlee Reservoir", "box": (-117.40, 44.485, -116.45, 44.70), "states": ("ID", "OR")},      # the strip between weiser, eaglecap and mccall
     # Washington, on the same grid, best riding and hiking first, the east side first. "WA" picks its sources (tools/washington.py).
     # Idaho's western squares stop at -117.05, so the strip from there to the grid line at -117.40 is six narrow squares of its own.
