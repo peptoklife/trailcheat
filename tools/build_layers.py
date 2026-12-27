@@ -15,6 +15,7 @@ import unicodedata
 import areas
 
 import roads
+import riding
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = areas.DATA
@@ -22,10 +23,10 @@ OUT = areas.LAYERS
 
 # file -> attributes to keep
 KEEP = {
-    "roads_added": ["kind", "id", "name", "note"],     # note: BLM's own words where it limits a route
+    "roads_added": ["kind", "id", "name", "note", "by"],     # note: BLM's own words where it limits a route
     "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
     "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
-    "trails": ["name", "wilderness", "motor", "rating", "use", "note", "by"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
+    "trails": ["name", "wilderness", "motor", "rating", "use", "note", "by", "vehicle", "status"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
     "wilderness": ["name"],
     "creeks": ["name"],
     "lakes": ["name"],
@@ -393,14 +394,19 @@ def main():
             src["features"] = parking_and_boats(src["features"])
         else:
             src = {"features": roads.on_photo(roads.load(name))}
+        if name in ("roads_added", "trails"):
+            src["features"] = riding.merge(src["features"], name)
+        elif name == "mvum_trails":
+            src["features"] = riding.named_mvum(src["features"])
         feats = []
         for ft in src["features"]:
             if not ft.get("geometry"):
                 continue
+            whole = (ft.get("properties") or {}).get("whole")      # lines that may not be changed: Oregon's hunting units (fetch_extra.py)
             g = nearby(ft["geometry"], name)
             county = str((ft.get("properties") or {}).get("county"))
-            g = geom(g, name == "tax_lots" and ("big" if county.startswith(("washington", "utah", "colorado", "navajo")) else True), ft.get("moved")) if g else None
-            g = sound(in_parts(g) if name == "tax_lots" else g) if g else None
+            g = geom(g, name == "tax_lots" and ("big" if county.startswith(("washington", "utah", "colorado", "navajo")) else True), ft.get("moved")) if g and not whole else g
+            g = sound(in_parts(g) if name == "tax_lots" else g) if g and not whole else g
             if not g:
                 continue
             p = ft.get("properties") or {}
@@ -416,7 +422,8 @@ def main():
             feats.append({"type": "Feature", "properties": props, "geometry": g})
         if areas.AREAS[areas.AREA].get("beside"):
             feats = not_twice(name, feats, areas.AREAS[areas.AREA]["beside"])
-            feats = [{**f, "geometry": g} for f in feats if (g := sound(f["geometry"]))]      # the cut can leave slivers
+            if name != "hunt_units":              # those are kept or left out whole, never cut
+                feats = [{**f, "geometry": g} for f in feats if (g := sound(f["geometry"]))]      # the cut can leave slivers
         path = os.path.join(OUT, name + ".json")
         with open(path, "w") as f:
             json.dump({"type": "FeatureCollection", "features": feats}, f,
@@ -536,7 +543,10 @@ def places():
             n = f["properties"].get(key)
             if n:
                 xs, ys = zip(*[(p[0], p[1]) for p in flat(f["geometry"])])
-                named.append((str(n), kind, [min(xs), min(ys), max(xs), max(ys)]))
+                what = kind
+                if src == "trails" and f["properties"].get("by") in riding.SOURCES:
+                    what = "Motor trail" if f["properties"].get("motor") else "Hiking trail"
+                named.append((str(n), what, [min(xs), min(ys), max(xs), max(ys)]))
     rows, groups = [], {}
     for n, kind, box in named:
         groups.setdefault((n.lower(), kind), []).append([n, list(box)])

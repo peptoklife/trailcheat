@@ -28,13 +28,13 @@ STATES = {
                        "California State Parks sno-parks (2025)", "BLM California (routes and recreation sites)", "Nevada County, California parcels, CC BY 4.0, changed",
                        "Mono County parcels: GIS data derived, modified, reduced, and/or processed from Mono County source data, available at gis.mono.ca.gov, CC BY-SA 4.0"]},
     "CO": {"name": "Colorado", "slug": "colorado", "go": "animas", "at": "Silverton and Ouray",
-           "intro": "The map covers Colorado’s ski country and the mountains around it: Steamboat Springs, Winter Park, Breckenridge, Vail, Aspen, Crested Butte, Gunnison, Silverton, Telluride and Durango. "
-                    "The Front Range cities, the plains, the San Luis Valley and the far west of the state are not on it yet.",
+           "intro": "The map covers most of Colorado’s mountains, from the Front Range to the Utah line: Rocky Mountain National Park, Steamboat Springs, Winter Park, Breckenridge, Vail, Aspen, Crested Butte, Pikes Peak, Salida, the Great Sand Dunes, Silverton, Telluride, Durango, Grand Mesa and Fruita. "
+                    "The plains, Creede, most of the San Luis Valley, Craig and Rangely are not on it yet.",
            "motor": "More than half of the forest road miles the map shows here carry dates: snow closes the high passes for a good part of the year.",
            "gaps": ["The Forest Service publishes almost no motor trails for the White River National Forest (Vail, Breckenridge, Aspen, Glenwood Springs), only its roads. A missing motor trail there does not mean open or closed. Get that forest’s own motor vehicle use map.",
                     "Most Colorado state trust land is closed to the public. Only the pieces leased for hunting and fishing can be used, part of the year, with a license.",
                     "Colorado’s own trail list (COTREX) is not used, because its terms do not allow it."],
-           "lots": "Parcels are missing for Alamosa, Chaffee, Conejos, Costilla, Delta, Fremont, Jackson, Las Animas, Mineral and Montrose counties.",
+           "lots": "Parcels are missing for Alamosa, Chaffee, Conejos, Costilla, Delta, Fremont, Jackson, Las Animas, Mineral and Montrose counties, and left out inside the larger towns.",
            "hunt": "Colorado Parks and Wildlife",
            "credits": ["BLM Colorado (land records, routes and recreation sites)", "Colorado Parks and Wildlife (big game units, access areas, state park trails and boat ramps, edition of November 5, 2026)",
                        "State of Colorado Public parcels (accessed on December 26, 2026 from https://gis.colorado.gov/public/rest/services/Address_and_Parcel)"]},

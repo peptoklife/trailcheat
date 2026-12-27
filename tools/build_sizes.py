@@ -45,6 +45,14 @@ def site(root):
 
 def sizes(root=ROOT):
     git = None
+    # Some sparse copies have only the index and size table for stored areas.
+    # Carry those sizes forward only for whole absent folders.
+    prior = {}
+    table = os.path.join(root, "layers", "sizes.json")
+    if os.path.exists(table):
+        with open(table) as f:
+            old = json.load(f)
+        prior = {a: dict(zip(old["kinds"], row)) for a, row in old["areas"].items()}
 
     def size(path):
         nonlocal git
@@ -56,6 +64,11 @@ def sizes(root=ROOT):
         if git is None:
             git = in_git(root)
         if path not in git:
+            folder, filename = os.path.split(path)
+            area = os.path.basename(folder)
+            cached = prior.get(area, {}).get(filename[:-5])
+            if not os.path.isdir(os.path.join(root, folder)) and type(cached) is int and cached > 0:
+                return cached
             raise SystemExit(f"{path} is neither on disk nor in git: build it, or take it out of layers/areas.json")
         return git[path]
 

@@ -11,6 +11,7 @@ import os
 import urllib.parse
 
 import areas
+import blm_public
 import fetch_roads
 import roads
 
@@ -68,7 +69,7 @@ def main():
         return any(b[0] <= p[0] <= b[2] and b[1] <= p[1] <= b[3] and inside(p, b[4]) for b in rings)
 
     out = roads.load("trails") if granite else []
-    cell, motor_cell, note_cell, by_cell, count, foot_cell = {}, {}, {}, {}, {}, {}
+    cell, motor_cell, note_cell, by_cell, undecided, count, foot_cell = {}, {}, {}, {}, {}, {}, {}
 
     def cells(line):
         return [(round(x * 2000), round(y * 2800)) for x, y in line]          # about 40 m squares
@@ -86,6 +87,8 @@ def main():
                     by_cell.update((k, more["by"]) for k in cells(line))
                 if more.get("note"):
                     note_cell.update((k, more["note"]) for k in cells(line))
+            elif more.get("note", "").endswith(blm_public.NO_DECISION):
+                undecided.update((k, 1) for k in cells(line))
             elif more.get("note") and (areas.ARIZONA or areas.NEW_MEXICO):
                 foot_cell.update((k, more["note"]) for k in cells(line))
             if len(line) > 1 and share(line, cell) <= 0.6:
@@ -119,7 +122,10 @@ def main():
         name = tidy(p.get("name"), p.get("trailnumber") if p.get("name") else "")
         if areas.WASHINGTON and washington.GENERIC.fullmatch(name):
             name = ""                                   # "State Government Trail" is no name
-        add(parts(f["geometry"]), name, "USGS")
+        lines = parts(f["geometry"])
+        if areas.GRIDDED and not name and lines and areas.in_metro(lines[0][0]):
+            continue                                    # around Denver the USGS list holds 13,000 sidewalks and park paths
+        add(lines, name, "USGS")
     done()
     for f in (fetch_roads.arcgis(BLM, 0.25) if areas.OREGON else []):      # BLM's inventory, which also holds forest trails
         p = f["properties"]
@@ -139,7 +145,6 @@ def main():
         import utah
         utah.trails(add, parts, done)
     for state in [s for s in ("WY", "CA") if s in areas.STATES]:
-        import blm_public
         blm_public.add_trails(state, add, parts)
     if areas.COLORADO:
         import colorado
@@ -165,6 +170,8 @@ def main():
             continue          # sidewalks and crossings; in the Boise metro box a path must have a name to be a trail
         add([pts], tags.get("name", ""), "OpenStreetMap")
     for f in out:                                       # any copy of a trail BLM lists for motor use is one too
+        if f["properties"].get("note", "").endswith(blm_public.NO_DECISION):
+            continue                                    # beside a motor trail or not: BLM has not decided on this one
         if not f["properties"].get("motor") and share(f["geometry"]["coordinates"], motor_cell) > 0.6:
             f["properties"]["motor"] = True
             if share(f["geometry"]["coordinates"], by_cell) > 0.6:
@@ -177,8 +184,10 @@ def main():
                 f["properties"]["note"] = max(set(said), key=said.count)      # and so does its limit, such as winter closing dates
                 if f["properties"]["note"].endswith("BLM has not said which"):          # blm_public.NOT_SAID: then no kind either
                     f["properties"].pop("use", None)
-                if any("otorcycles only" in n for n in said):                 # where kinds are mixed along it, the narrower one
+                elif sum("otorcycles only" in n for n in said) > 0.2 * len(said):      # where kinds are mixed along it, the narrower one (a crossing is no mix)
                     f["properties"]["use"] = "Motorcycle single track"
+        if not f["properties"].get("motor") and not f["properties"].get("wilderness") and share(f["geometry"]["coordinates"], undecided) > 0.6:
+            f["properties"].setdefault("note", "BLM: " + blm_public.NO_DECISION)      # any copy of a trail BLM has not decided on
     for f in out:                                       # a season or a limit is kept when an earlier source has already drawn the trail
         line = f["geometry"]["coordinates"]
         if foot_cell and not f["properties"].get("motor") and not f["properties"].get("note") and share(line, foot_cell) > 0.6:

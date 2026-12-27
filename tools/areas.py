@@ -342,7 +342,7 @@ AREAS = {     # west, south, east, north
     # squares start, but at 41.005 west of -108.60. The rest of the mountains and the western slope come next.
     "minturn": {"name": "Vail, Beaver Creek and Eagle", "box": (-107.00, 39.265, -106.20, 39.845), "states": ("CO",)},
     "frisco": {"name": "Breckenridge, Keystone and Loveland Pass", "box": (-106.20, 39.265, -105.40, 39.845), "states": ("CO",)},
-    "fraser": {"name": "Winter Park, Grand Lake and Eldora", "box": (-106.20, 39.845, -105.40, 40.425), "states": ("CO",)},
+    "fraser": {"name": "Winter Park, Estes Park and Rocky Mountain National Park", "box": (-106.20, 39.845, -105.40, 40.425), "states": ("CO",)},
     "hahnspeak": {"name": "Steamboat Springs, Hahns Peak and Rabbit Ears Pass", "box": (-107.00, 40.425, -106.20, 40.995), "states": ("CO",)},
     "roaringfork": {"name": "Aspen, Snowmass and Crested Butte", "box": (-107.00, 38.685, -106.20, 39.265), "states": ("CO",)},
     "ophir": {"name": "Telluride, Rico and Purgatory", "box": (-108.60, 37.525, -107.80, 38.105), "states": ("CO",)},
@@ -354,6 +354,21 @@ AREAS = {     # west, south, east, north
     "glenwood": {"name": "Glenwood Springs, Carbondale and Rifle", "box": (-107.80, 39.265, -107.00, 39.845), "states": ("CO",)},
     "paonia": {"name": "Paonia, Redstone and Marble", "box": (-107.80, 38.685, -107.00, 39.265), "states": ("CO",)},
     "durango": {"name": "Durango, Mancos and Mesa Verde", "box": (-108.60, 36.995, -107.80, 37.525), "states": ("CO",)},
+    # Second batch: the Front Range, the southern ranges and the western slope to the Utah line.
+    "lyons": {"name": "Boulder, Lyons and Loveland", "box": (-105.40, 39.845, -104.60, 40.425), "states": ("CO",)},
+    "poudre": {"name": "Fort Collins, Poudre Canyon and Livermore", "box": (-105.40, 40.425, -104.60, 40.995), "states": ("CO",)},
+    "northpark": {"name": "Cameron Pass, Red Feather Lakes and North Park", "box": (-106.20, 40.425, -105.40, 40.995), "states": ("CO",)},
+    "evergreen": {"name": "Evergreen, Golden and the Rampart Range", "box": (-105.40, 39.265, -104.60, 39.845), "states": ("CO",)},
+    "pikespeak": {"name": "Pikes Peak, Woodland Park and Colorado Springs", "box": (-105.40, 38.685, -104.60, 39.265), "states": ("CO",)},
+    "salida": {"name": "Salida, Westcliffe and the northern Sangre de Cristo", "box": (-106.20, 38.105, -105.40, 38.685), "states": ("CO",)},
+    "sanddunes": {"name": "Great Sand Dunes, Crestone and Blanca Peak", "box": (-106.20, 37.525, -105.40, 38.105), "states": ("CO",)},
+    "wetmountains": {"name": "Cañon City, the Wet Mountains and Pueblo", "box": (-105.40, 38.105, -104.60, 38.685), "states": ("CO",)},
+    "flattops": {"name": "The Flat Tops, Trappers Lake and Buford", "box": (-107.80, 39.845, -107.00, 40.425), "states": ("CO",)},
+    "grandmesa": {"name": "Grand Mesa, Delta and Grand Junction", "box": (-108.60, 38.685, -107.80, 39.265), "states": ("CO",)},
+    "bluemesa": {"name": "Blue Mesa, Cimarron and the Black Canyon", "box": (-107.80, 38.105, -107.00, 38.685), "states": ("CO",)},
+    "uncompahgre": {"name": "Montrose, Norwood and the Uncompahgre Plateau", "box": (-108.60, 38.105, -107.80, 38.685), "states": ("CO",)},
+    "fruita": {"name": "Fruita, Rabbit Valley and Glade Park", "box": (-109.05, 38.685, -108.60, 39.265), "states": ("CO",)},
+    "gateway": {"name": "Gateway, Paradox Valley and Nucla", "box": (-109.05, 38.105, -108.60, 38.685), "states": ("CO",)},
     "cambridge": {"name": "Cambridge and Brownlee Reservoir", "box": (-117.40, 44.485, -116.45, 44.70), "states": ("ID", "OR")},      # the strip between weiser, eaglecap and mccall
     # Washington, on the same grid, best riding and hiking first, the east side first. "WA" picks its sources (tools/washington.py).
     # Idaho's western squares stop at -117.05, so the strip from there to the grid line at -117.40 is six narrow squares of its own.
@@ -521,7 +536,10 @@ TOWNS += ((-112.12, 41.05, -111.92, 41.33), (-112.10, 40.82, -111.86, 41.05), (-
           (-119.92, 39.43, -119.66, 39.62), (-119.80, 39.12, -119.71, 39.20), (-121.42, 38.66, -121.20, 38.84),   # Reno and Sparks; Carson City; Roseville and Rocklin
           (-121.42, 38.54, -121.04, 38.685), (-121.42, 38.36, -121.30, 38.46), (-121.32, 38.10, -121.24, 38.17),   # Rancho Cordova and Folsom; Elk Grove; Lodi
           (-122.44, 40.51, -122.29, 40.65), (-124.21, 40.73, -124.10, 40.81), (-121.90, 39.68, -121.76, 39.79), (-119.20, 35.25, -118.86, 35.46),   # Redding; Eureka; Chico; Bakersfield
-          (-107.91, 37.22, -107.84, 37.32))   # Durango
+          (-107.91, 37.22, -107.84, 37.32),   # Durango
+          (-105.20, 39.54, -104.60, 39.98), (-105.11, 39.48, -104.60, 39.54), (-104.93, 39.33, -104.79, 39.48), (-105.24, 39.72, -105.20, 39.80), (-105.285, 39.98, -104.60, 40.13), (-105.13, 40.13, -104.60, 40.66),      # Denver's west side, Highlands Ranch, Castle Rock, Golden; Boulder; Longmont to Fort Collins
+          (-104.88, 38.73, -104.60, 39.02), (-104.85, 38.20, -104.60, 38.36),      # Colorado Springs; Pueblo
+          (-108.66, 39.045, -108.42, 39.12), (-108.75, 39.14, -108.71, 39.17))      # Grand Junction; Fruita
 
 TOWNS += ((-112.46, 33.12, -111.47, 33.89), (-112.61, 33.39, -112.19, 33.6), (-112.07, 33.03, -111.94, 33.09),
           (-111.79, 32.84, -111.67, 32.96), (-111.18, 32.06, -110.72, 32.55), (-111.04, 31.78, -110.93, 31.94),
