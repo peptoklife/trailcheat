@@ -492,6 +492,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - Riding places (27 Dec 2026): the same file, marked `ride` (Sand Flats, Glamis, Oceano Dunes, Little Sahara and others). Said on motor trails, MVUM routes and roads, on the ground named in `land`, and to trips with a motor; `foot`: also to
     walkers and cyclists, `bike`: also to cyclists. Hiking rules never show on a motor route. `states` holds one sentence a state on its OHV sticker, registration or visitors' permit, said on motor routes, in their files and
     under ATV, UTV and dirt bike trips. A state whose page refused or did not answer (Wyoming, New Hampshire, Tennessee, Massachusetts), or says nothing on ATVs that we found (Arkansas, North Carolina), is not in it: the map then says that its rule could not be read. Never fill it from another site.
+  - Search finds the riding places by `data/riding_places.json` (official and usual names, square, point), which `tools/build_names.py` puts into `layers/famous.json`: so it finds them without the permits list too. The `aka` of a riding place there must be
+    in that file as well (`check_permits.py` says so); run `build_names.py` after a change.
 
 ## Warnings the site must always show
 - MVUM records with dates missing (27 Dec 2026; `nodates` and the `ask_` fields of `settle()` in `js/vehicles.js`, for the map, saved files and the planner alike). About 500 records in 50 areas say "Seasonal" and give no season: drawn dashed,
