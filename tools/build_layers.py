@@ -402,10 +402,11 @@ def main():
         for ft in src["features"]:
             if not ft.get("geometry"):
                 continue
+            whole = (ft.get("properties") or {}).get("whole")      # lines that may not be changed: Oregon's hunting units (fetch_extra.py)
             g = nearby(ft["geometry"], name)
             county = str((ft.get("properties") or {}).get("county"))
-            g = geom(g, name == "tax_lots" and ("big" if county.startswith(("washington", "utah", "colorado", "navajo")) else True), ft.get("moved")) if g else None
-            g = sound(in_parts(g) if name == "tax_lots" else g) if g else None
+            g = geom(g, name == "tax_lots" and ("big" if county.startswith(("washington", "utah", "colorado", "navajo")) else True), ft.get("moved")) if g and not whole else g
+            g = sound(in_parts(g) if name == "tax_lots" else g) if g and not whole else g
             if not g:
                 continue
             p = ft.get("properties") or {}
@@ -421,7 +422,8 @@ def main():
             feats.append({"type": "Feature", "properties": props, "geometry": g})
         if areas.AREAS[areas.AREA].get("beside"):
             feats = not_twice(name, feats, areas.AREAS[areas.AREA]["beside"])
-            feats = [{**f, "geometry": g} for f in feats if (g := sound(f["geometry"]))]      # the cut can leave slivers
+            if name != "hunt_units":              # those are kept or left out whole, never cut
+                feats = [{**f, "geometry": g} for f in feats if (g := sound(f["geometry"]))]      # the cut can leave slivers
         path = os.path.join(OUT, name + ".json")
         with open(path, "w") as f:
             json.dump({"type": "FeatureCollection", "features": feats}, f,

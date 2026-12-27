@@ -15,6 +15,7 @@
   function $(id) { return document.getElementById(id); }
   var COPIED = 'December 2026';       // when the records were last fetched from the agencies: change it when the layers are fetched again
   var LAW = 'This is not the legal authority. Before you go, check the current motor vehicle use map, closure orders and signs. Gates, snow, washouts and new closures are not in this file.';
+  var CREDITS = 'Lines simplified; every source, license and credit: trailcheat.com/sources (Utah trails: Utah Geospatial Resource Center (UGRC), CC BY 4.0, changed).';
   var OSM = '© OpenStreetMap contributors, Open Database License (ODbL) 1.0, opendatacommons.org/licenses/odbl/1-0/';
 
   // ---- Writing. Text can come from a shared trip link or an agency's record: only plain characters go in
@@ -280,7 +281,7 @@
       osm = osm || r.osm;
       if (r.flag && words.indexOf(r.flag) < 0) words.push(r.flag);
       return { name: called + (g.props.id && called.indexOf(g.props.id) < 0 ? ' ' + g.props.id : '') + (r.flag ? ' (' + r.flag + ')' : ''), segs: segs,
-        desc: r.say.concat(more, ['Source: ' + r.src + ', copied in ' + COPIED + '. Saved ' + text(t) + ' from trailcheat.com.', r.osm ? OSM + '.' : '', LAW]).filter(Boolean).join(' ') };
+        desc: r.say.concat(more, ['Source: ' + r.src + ', copied in ' + COPIED + '. Saved ' + text(t) + ' from trailcheat.com.', CREDITS, r.osm ? OSM + '.' : '', LAW]).filter(Boolean).join(' ') };
     });
     if (tracks.length > 1) tracks.forEach(function (k, i) { k.name += ', section ' + (i + 1); });
     var miles = 0, pieces = 0;

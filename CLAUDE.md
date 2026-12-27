@@ -394,6 +394,13 @@ from town (property lines less).
 6. Roads: fitting to the photo (9 x 9 miles around town, 24 Dec 2026) moves lines onto the road but does not join
    the cut-off groups; those come from two agencies drawing one junction apart and need a junction rule.
 
+## Sources, terms and credits (26 Dec 2026, asked for by the owner)
+- `tools/sources.py` is the one list of sources: link, use, terms, credit, date of our copy, what we changed. `tools/build_sources.py` makes `/sources` from it; never edit that page by hand.
+- A new source or a fresh copy: read the terms on the source's own page, add or date its entry, run `build_sources.py`, then `build_sources.py --check` before every merge. It fails when a tool or script asks a host no entry
+  names, or when the map has an area in a state with no entry. An entry with `needs` appears once that tool is here (Idaho Parks, Arizona, New Mexico).
+- Oregon's hunting unit lines may not be altered without the agency's permission: `fetch_extra.py` takes them whole (`"whole": true`) and `build_layers.py` leaves them alone. Never thin, round or cut them.
+- The map's own credits start open; on phones they fold after 6 seconds or a touch (OpenStreetMap asks for at least 5). Its credit stays on the map, with its link.
+
 ## Data sources (checked 24 Dec 2026 unless noted)
 - Satellite: https://imagery.oregonexplorer.info/arcgis/rest/services/OSIP_2024/OSIP_2024_WM/ImageServer
 - Topo: USGS National Map, https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer
