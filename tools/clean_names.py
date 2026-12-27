@@ -5,7 +5,7 @@
   python3 tools/clean_names.py --look <area> ...   only says what it would change
 
 The rules are roads.public() and roads.hidden(), the same ones every build uses. A hiking trail whose own name says it is private is left out of the trails
-(as roads.open_trails does); a road stays, without the name. Afterwards: tools/storage.py --layers for squares in the storage, build_names.py, build_sizes.py.
+(as roads.open_trails does); a road stays, without the name. A badge on a place where people live goes (roads.home). Afterwards: tools/storage.py --layers for squares in the storage, build_names.py, build_sizes.py.
 """
 import json
 import os
@@ -24,7 +24,8 @@ def clean(area, look=False):
     def note(old, new, where):
         said.setdefault((old, new), set()).add(where)
 
-    for name in LINES + ("places", "routes"):
+    homes = set()
+    for name in LINES + ("sites", "places", "routes"):
         path = os.path.join(areas.ROOT, "layers", area, name + ".json")
         if not os.path.exists(path):
             continue
@@ -34,7 +35,7 @@ def clean(area, look=False):
         if name == "places":
             new = []
             for r in d:
-                if r[1] in KINDS and roads.hidden(r[0]) and roads.public(r[0]) != r[0]:
+                if r[0] in homes and r[1] not in KINDS or r[1] == "Town or place" and roads.home(r[0]) or r[1] in KINDS and roads.hidden(r[0]) and (r[1] == "Hiking trail" or roads.public(r[0]) != r[0]):
                     note(r[0], "", name)
                 else:
                     new.append(r)
@@ -48,16 +49,22 @@ def clean(area, look=False):
             for ft in d["features"]:
                 p = dict(ft["properties"])
                 old = p.get("name")
-                if old and name == "trails" and roads.shut(old):
+                if name == "sites" and roads.home(old, p.get("icon")):
+                    note(old, "(no badge)", name)
+                    homes.add(old)
+                    continue
+                if old and name == "trails" and roads.shut(old) and old != "Private Road":      # that one was named by an earlier run
                     note(old, "(no longer a trail)", name)
                     continue
-                if old and roads.public(old) != old:
+                if old and name != "sites" and roads.public(old) != old:
                     p["name"] = roads.public(old)
                     note(old, p["name"] or "", name)
                     if not p["name"]:
                         del p["name"]
                 feats.append({**ft, "properties": p})
             new = {**d, "features": feats}
+        if name == "sites":              # a rental that keeps its badge stays in Search too
+            homes -= {f["properties"].get("name") for f in new["features"]}
         if new != d and not look:
             ascii_only = text.isascii()
             with open(path, "w") as f:

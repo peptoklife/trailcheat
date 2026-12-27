@@ -168,9 +168,15 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - Tribal land there is the whole outline of a reservation, private lots included: the name says so. No parcels, no hunting units, few snowmobile trails: the state keeps those to its own maps.
   - `edgemont` (Angostura, the southern Buffalo Gap) waits for Nebraska: 44 percent of its box is there.
 - New Hampshire and Vermont (26 Dec 2026): 13 squares, five of them with land of both. Sources, terms and what was left out: top of `tools/new_hampshire.py` and `tools/vermont.py`.
-  - Their corners in Maine, New York and Massachusetts have no state records. No property lines in New Hampshire; Vermont's are 10 acres and up.
+  - Their corners in Maine, New York and Massachusetts have no state records yet. No property lines in New Hampshire; Vermont's are 10 acres and up.
   - State trail records carry `by`: drawn dashed in "What are you driving?", never "listed open". Vermont's ATV club trails are nearly all missing.
   - The photo there is the `naip4` source (`NEWENGLAND` in `js/map.js`). `sayBare()` tells a visitor who opens the map where there are no layers yet.
+- Maine and New York (27 Dec 2026): five squares only, around Acadia (`acadia`, `isleauhaut`), Baxter State Park (`baxter`) and the Adirondack High Peaks (`highpeaks`, `saranac`). Sources, terms and what was left out:
+  top of `tools/maine.py` and `tools/new_york.py`, both called through `areas.east()`.
+  - New York's agencies do not let their trail, land and hunting layers be passed on, so its land and its state wilderness come from PAD-US (as of 2021), and there are no hunting units and no parcels. data.ny.gov and State Parks'
+    layers bind whoever uses them to a contract: the owner decides, not a tool. `new_york.wilderness()` puts the state's wilderness in the wilderness layer, because bicycles are not allowed there (6 NYCRR 196.7).
+  - Trails are USGS's and OpenStreetMap's in both states; no snowmobile or ATV trails were found that may be used. `LAND_RULES` in `js/map.js` says the rules of Baxter and Acadia on every tap there: read the parks' pages again each spring.
+  - The Maine and New York corners of the New Hampshire and Vermont squares get these records when those squares are fetched again.
 - Riding parks that sell permits (Hatfield-McCoy, Windrock; the owner's decision, 26 Dec 2026): never their own maps, only public records and OpenStreetMap. The feature carries `park` ("hatfield"), `PARKS` in `js/map.js`
   holds the words and the fixed links to the park's own maps. A trail, a road and a site can carry it.
 - OpenStreetMap files: `osm_local.py --make states-east <states>` makes a file of its own for some states; the first file that holds every state of an area is read.
