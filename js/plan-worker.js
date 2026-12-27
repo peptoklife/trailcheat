@@ -367,7 +367,7 @@ function place(all) {
       if (!connected) continue;
       // A point already on a usable road must not jump to a different road
       // across open ground merely because that road connects to another pin.
-      if (near.far <= 15 && connected.far > 30) return near;
+      if (near.far <= 15 && connected.far > 150) return near;      // up to 150 m both pins may still share the next road
       return connected;
     }
     return near;
