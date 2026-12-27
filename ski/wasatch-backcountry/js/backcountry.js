@@ -194,7 +194,7 @@
         var known = p[0] >= tiles.map[0] && p[0] <= tiles.map[2] && p[1] >= tiles.map[1] && p[1] <= tiles.map[3];
         if (!known) num.textContent = 'No slope data here. It can be steep.';
         if (height && known) height(p).then(function (r) {
-          r.deg = Math.round(r.deg); num.textContent = feet(ft || r.h * 3.28084) + ' high. About ' + Math.round(r.deg) + '° steep' + (r.deg >= 15 ? ', faces ' + FACE[Math.round(r.face / 45) % 8] : '') + '.';
+          r.deg = Math.floor(r.deg); num.textContent = feet(ft || r.h * 3.28084) + ' high. About ' + Math.round(r.deg) + '° steep' + (r.deg >= 15 ? ', faces ' + FACE[Math.round(r.face / 45) % 8] : '') + '.';
           var w = el('p', r.deg >= 45 ? 'Very steep: avalanches, cliffs and long falls.' : r.deg >= 30 ? 'Steep enough to avalanche.' : r.deg >= 25 ? 'Close to the angle where most slab avalanches start, and the map can be some degrees wrong.' : 'Measured under 25 degrees. Avalanches from steeper ground above can still run out onto it.', 'risk'); d.insertBefore(w, num.nextSibling); d.insertBefore(el('p', 'Small cliffs and rolls are smoothed away: the real slope can be steeper.'), w.nextSibling); inView();
         }).catch(function () { num.textContent = 'The slope here is not known. It can be steep.'; inView(); }); else inView();
       }

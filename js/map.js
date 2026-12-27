@@ -436,6 +436,7 @@
     var all = AREAS.filter(function (a) { return visible.has(a.id); }).sort(function (a, b) { return away(a, c) - away(b, c); }), first = all.slice(0, AT_MOST);
     return all.filter(function (a, i) { return i < AT_MOST || first.some(function (o) { return o.beside === a.id || a.beside === o.id; }); });
   }
+  var sketched = false;      // Granite's quick first roads are drawn, the full file is not here yet
   var requests = new Map();  // One cancellation signal for the area while it is on screen.
   var parts = {}, redraw = {};      // parts[name][area] = features; a source shows the areas now held
   // Each area's file holds the whole of a shape that crosses its edge, so neighbours bring the same wilderness, and see-through
@@ -620,7 +621,10 @@
       requests.delete(a);
       a.files.forEach(function (name) {
         delete got[a.id + '/' + name];
-        if (!parts[name] || !parts[name][a.id]) return;
+        if (!parts[name] || !parts[name][a.id]) {
+          if (sketched && name === 'roads_added') { sketched = false; show(name); }      // the quick first roads go with their area
+          return;
+        }
         delete parts[name][a.id];
         show(name);
       });
@@ -698,6 +702,7 @@
       if (!(signal && signal.aborted) && wanted.roads_added && inView(a) && got[a.id + '/roads_added'] === 'asked') {
         var beside = Object.keys(parts.roads_added || {}).reduce(function (all, id) { return id === a.id ? all : all.concat(parts.roads_added[id]); }, []);
         map.getSource('roads_added').setData({ type: 'FeatureCollection', features: data.features.concat(beside) });
+        sketched = true;
       }
     }).catch(function () { /* A missing preview must never block the full roads. */ }) : Promise.resolve();
     return preview.then(function () { return packText(layerFile(a, name + '.pack'), deadline, false, signal); }).then(function (text) {

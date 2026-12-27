@@ -31,6 +31,8 @@ STEEPER = "The height grid smooths small cliffs and rolls, so real slopes can be
 HEIGHTS = {"wasatch-backcountry": {**ski.PEAKS["snowbird"], **ski.PEAKS["alta"]}}
 
 WORDS = [
+    # Each border once. The pictures change color at exactly 30, 35, 40 and 45, the border itself in the steeper color
+    ('25 to 30°</li>', '25 to 29°</li>', 2), ('30 to 35°</li>', '30 to 34°</li>', 2), ('35 to 40°</li>', '35 to 39°</li>', 2), ('40 to 45°</li>', '40 to 44°</li>', 2), ('over 45°</li>', '45° and over</li>', 2),
     ('stroke="#123c7c" stroke-width="2.6"/></svg><span>Ski area boundaries</span>', 'stroke="#123c7c" stroke-width="2.6" stroke-dasharray="12 3 2 3 2 3"/></svg><span>Ski area boundaries, not a way to go</span>', 1),
     ("nobody makes the snow safer for you", "nobody treats the slopes", 1),
     ("Snowbird safety page", "Snowbird’s own rules", 1), ("Brighton safety page", "Brighton’s own rules", 1), ("Town of Alta public safety", "Town of Alta: closures and interlodge", 1),
@@ -69,8 +71,8 @@ CODE = [
     ("if (!warned && ['photo', 'topo', 'slope', 'aspect'].indexOf(e.sourceId) >= 0) { warned = true; toast('Part of the picture did not load. The slope colors may be missing in places.', true); }",
      "var color = e.sourceId === 'slope' || e.sourceId === 'aspect'; if (color ? !lost : !warned && /^(photo|topo)$/.test(e.sourceId)) { if (color) { lost = true; toast('Some slope colors did not load. Ground without color can be steep there.', true); } else { warned = true; if (!lost) toast('Part of the picture did not load.'); } }", 1),
     ("if (quiet) return;", "if (id === 'about') $(id).scrollTop = 0;\n    if (quiet) return;", 1),
-    # The number and its warning go by the same rounded degrees
-    (".then(function (r) {\n          num.textContent", ".then(function (r) {\n          r.deg = Math.round(r.deg); num.textContent", 1),
+    # The number, its warning and the color go by whole degrees: 29.6 is 29 and yellow, 30.0 is 30 and orange, as in the pictures and the key
+    (".then(function (r) {\n          num.textContent", ".then(function (r) {\n          r.deg = Math.floor(r.deg); num.textContent", 1),
     ("height ? 'Reading the slope…' : ''", "height ? 'Reading the slope…' : 'The slope is still loading: tap again in a moment.'", 1),
     ("'The slope here could not be read.'", "'The slope here is not known. It can be steep.'", 1),
     ("'Under 25 degrees. Avalanches", "'Measured under 25 degrees. Avalanches", 1),
