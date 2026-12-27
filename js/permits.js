@@ -22,6 +22,7 @@
     'parksandrecreation.idaho.gov', 'www.oregon.gov', 'dol.wa.gov', 'app.leg.wa.gov', 'www.oria.wa.gov', 'fwp.mt.gov', 'ridenm.dgf.nm.gov', 'dor.sd.gov', 'dmv.ny.gov', 'legislature.maine.gov', 'legislature.vermont.gov', 'www.legislature.mi.gov', 'www.dnr.state.mn.us', 'docs.legis.wisconsin.gov', 'drive.ky.gov', 'oklahoma.gov'];
   var LOST = 'The list of hikes with permits, timed entry and closures did not load. This hike may need a permit or be closed: check with the land manager.';
   var LOSTRIDE = 'The list of permits, passes and state rules for riding did not load. This place may need one or be closed: check with the land manager and the state.';
+  var LOSTLAND = 'The list of permits, fees and closures did not load. This place may need a permit or be closed: check with the land manager.';
   var hikes = null, states = {}, asked = null, NEAR = 0.0015;      // a tap may be a little off the line
 
   function words(x) { return typeof x === 'string' && !!x; }
@@ -182,9 +183,11 @@
     else if (state) { below.className = 'permit permit-state'; line(below, 'Permit', 'Looking for permit and state rules\u2026'); }
     load().then(here, function () {
       if (state || drives) { below.className = 'permit permit-state'; below.textContent = ''; line(below, 'Permit', LOSTRIDE); if (!below.parentNode) el.appendChild(below); }
-      if (!hike) { box.remove(); return; }
+      var ground = source === 'land' && !state && !/^Private/.test(p.kind || p.name || '');
+      if (!hike && !ground) { box.remove(); return; }
+      box.className = 'permit';
       box.textContent = '';
-      line(box, 'Permit', LOST);
+      line(box, 'Permit', ground ? LOSTLAND : LOST);
     }).then(function () { if (fit && el.isConnected) fit(); });
   }
 
