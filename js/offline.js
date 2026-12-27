@@ -90,7 +90,7 @@
     return all.filter(function (a) { return hit(a) || all.some(function (o) { return o.beside === a.id && hit(o); }); });
   }
   var airports = [];
-  var NAMES = 'layers/names.json', TOWNS = 'layers/towns.json', WEIGHTS = 'layers/sizes.json';
+  var NAMES = 'layers/names.json', TOWNS = 'layers/towns.json', FAMOUS = 'layers/famous.json', WEIGHTS = 'layers/sizes.json';
   // Keep the extra fonts beside the saved layers, only for ranges used by these areas.
   var ranges = [256, 512, 768, 5120, 5376, 5632, 8192];
   function glyphFile(start) {
@@ -99,7 +99,7 @@
   function layerFiles(all, recs) {
     var out = ['layers/areas.json'];
     // Search: the landmarks of every area, and every name within about 35 miles (also the summits named in the standing view)
-    out.push(NAMES, TOWNS, WEIGHTS, AIRPORTS);
+    out.push(NAMES, TOWNS, FAMOUS, WEIGHTS, AIRPORTS);
     airports.forEach(function (a) {              // the terminal of an airport in the saved square (js/airports.js)
       if (recs.some(function (r) { return a.box[0] < r.box[2] && a.box[2] > r.box[0] && a.box[1] < r.box[3] && a.box[3] > r.box[1]; })) out.push('layers/airports/' + a.id + '.json');
     });
@@ -245,7 +245,7 @@
 
   // ---- The site's own files, as one whole copy: a half-made copy is never used, and a new one replaces the old at once.
   async function copySite(job) {
-    var name = 'bcm-site-' + Date.now(), c = await caches.open(name), files = [FONT, 'js/plan-worker.js'], seen = {};
+    var name = 'bcm-site-' + Date.now(), c = await caches.open(name), files = [FONT, 'js/plan-worker.js', 'js/pack-worker.js'], seen = {};
     try {
       var pages = ['map.html', 'index.html', 'downloads.html'];
       for (var i = 0; i < pages.length; i++) {
@@ -296,7 +296,7 @@
       var all = await areas(), lc = await caches.open('bcm-layers'), files = layerFiles(all, [rec]), lost = 0;
       job.all = files.length;
       await each(files, async function (f) {
-        if (await saveLayer(lc, all, f, job)) { job.done++; draw(); } else if (f !== NAMES && f !== TOWNS && f !== WEIGHTS) lost++;
+        if (await saveLayer(lc, all, f, job)) { job.done++; draw(); } else if (f !== NAMES && f !== TOWNS && f !== FAMOUS && f !== WEIGHTS) lost++;
       });
       lost += await saveGlyphs(lc, rec, job);
       if (!layersAt) layersAt = Date.now();
