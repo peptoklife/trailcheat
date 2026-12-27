@@ -58,6 +58,18 @@ def one_at_a_time():
         yield                                    # closing the file, or the program ending, lets the next one in
 
 
+def osm_day():
+    """The day of the OpenStreetMap copy overpass() answers from."""
+    import datetime
+    import osm_local
+    if os.environ.get("OSM") == "skip":
+        return ""
+    if osm_local.ready():
+        with open(osm_local.ABOUT) as f:
+            return json.load(f)["date"][:10]
+    return datetime.date.today().isoformat()
+
+
 def overpass(query, tries=12):
     """Ask OpenStreetMap's Overpass server, which is often full: wait and ask again, for up to about 20 minutes."""
     if os.environ.get("OSM") == "skip":      # a first build from agency data alone, while Overpass is down: run again without it
@@ -296,6 +308,7 @@ def main():
     with open(path, "w") as f:
         json.dump({"type": "FeatureCollection", "features": out}, f, separators=(",", ":"))
     print(len(out), "pieces,", f"{os.path.getsize(path) / 1e6:.2f} MB")
+    areas.fetched("roads", osm_day())
 
 
 if __name__ == "__main__":
