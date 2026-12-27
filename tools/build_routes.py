@@ -398,6 +398,8 @@ def build():
             continue
         if roads.shut(t.get("name")) and not BIG.match(t["highway"]):      # "Rob Brook Trail (Closed)", "Private Drive"
             continue
+        if roads.door(t.get("name")):
+            t.pop("name")                                     # it leads to one house: the road stays, without its name
         if re.search(r"\bclosed (in |for |during )?(the )?winter", t.get("name", ""), re.I):
             t.setdefault("seasonal", "closed in winter, by its name")
         if re.search(r"\bclosed to (motor|vehic|cars\b|traffic|atv|ohv)", t.get("name", ""), re.I):

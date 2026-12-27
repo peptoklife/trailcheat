@@ -454,6 +454,8 @@ def main():
             p = ft.get("properties") or {}
             if name.startswith("mvum"):          # a blank for a date means not listed
                 p = {k: v.strip() if isinstance(v, str) else v for k, v in p.items()}
+            if name in ("roads_added", "trails", "mvum_roads", "mvum_trails") and roads.door(p.get("name")):
+                p = {**p, "name": None}
             if name in ("roads_added", "trails"):
                 p = {**p, "src": drawn_by(name, p)}
             props = {k: plain(p[k]) for k in keep if p.get(k) not in (None, "")}
@@ -630,10 +632,20 @@ def places():
                 continue                      # a wilderness comes whole: a part of it far away belongs to another area's list
             n = n.title().replace("Atv", "ATV").replace("Ohv", "OHV") if n.isupper() else n
             rows.append([n, kind] + [round(v, 5) for v in box])
+    parks = {}                                # a park by its own name: "Hollister Hills", "Oceano Dunes"
+    for f in layer("land"):
+        p = f["properties"]
+        if p.get("name") and p.get("kind") in ("State park", "National Park Service land"):
+            xs, ys = zip(*[(q[0], q[1]) for q in flat(f["geometry"])])
+            b = parks.setdefault(p["name"], [min(xs), min(ys), max(xs), max(ys)])
+            parks[p["name"]] = [min(b[0], *xs), min(b[1], *ys), max(b[2], *xs), max(b[3], *ys)]
+    rows += [[n, "Park"] + [round(v, 5) for v in b] for n, b in parks.items()]
     extra = trail_names.rows(rows)
     best = {trail_names.plain(r[0]) for r in extra}           # a well-known trail once, not again as "Road or street"
     rows = [r for r in rows if r[1] not in ("Road or street", "Hiking trail", "Motor trail") or trail_names.plain(r[0]) not in best]
     rows += [[n, kind] + [round(v, 5) for v in box] for n, kind, box in extra]
+    rows = [r for r in rows if not (r[1] in ("Road or street", "Road or trail", "Hiking trail", "Motor trail", "Motor route") and
+                                    (roads.door(r[0]) or roads.shut(r[0]) or roads.NO_NAME.match(r[0])))]      # what the map leaves out, Search does too
     with open(os.path.join(areas.DATA, "places.geojson")) as f:
         for ft in json.load(f)["features"]:
             p, all_c, b = ft["properties"], flat(ft["geometry"]), areas.BOX

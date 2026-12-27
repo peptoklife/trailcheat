@@ -501,6 +501,26 @@ AREAS = {     # west, south, east, north
     "picacho": {"name": "Picacho, the Chocolate Mountains and Cibola", "box": (-115.00, 32.885, -114.20, 33.465), "states": ("CA",)},
     "jacumba": {"name": "Mount Laguna, Corral Canyon and Plaster City", "box": (-116.60, 32.500, -115.80, 32.885), "states": ("CA",)},
     "buttercup": {"name": "Buttercup, Winterhaven and the south Imperial Sand Dunes", "box": (-115.00, 32.500, -114.20, 32.885), "states": ("CA",)},
+    "elcentro": {"name": "El Centro, Gordons Well and the south Imperial Sand Dunes", "box": (-115.80, 32.500, -115.00, 32.885), "states": ("CA",)},
+    "oceanodunes": {"name": "Oceano Dunes, Pismo Beach and Lompoc", "box": (-121.40, 34.625, -120.60, 35.205), "states": ("CA",)},
+    "pozo": {"name": "Pozo, La Panza and the northern Carrizo Plain", "box": (-120.60, 35.205, -119.80, 35.785), "states": ("CA",)},
+    "ballinger": {"name": "Ballinger Canyon, Cuyama and Mount Pinos", "box": (-119.80, 34.625, -119.00, 35.205), "states": ("CA",)},
+    "ojai": {"name": "Ojai, Ventura and the Sespe", "box": (-119.80, 34.045, -119.00, 34.625), "states": ("CA",)},
+    "hollister": {"name": "Hollister Hills, Monterey and Salinas", "box": (-122.20, 36.365, -121.40, 36.945), "states": ("CA",)},
+    "carnegie": {"name": "Carnegie, Mount Diablo and Livermore", "box": (-122.20, 37.525, -121.40, 38.105), "states": ("CA",)},
+    "pointreyes": {"name": "Point Reyes, Mount Tamalpais and San Francisco", "box": (-123.00, 37.525, -122.20, 38.105), "states": ("CA",)},
+    "clearlake": {"name": "Clear Lake, Knoxville and Lake Berryessa", "box": (-123.00, 38.685, -122.20, 39.265), "states": ("CA",)},
+    "rasor": {"name": "Rasor, Afton Canyon and Ludlow", "box": (-116.60, 34.625, -115.80, 35.205), "states": ("CA",)},
+    "palmsprings": {"name": "Palm Springs, Indio and southern Joshua Tree", "box": (-116.60, 33.465, -115.80, 34.045), "states": ("CA",)},
+    "julian": {"name": "Julian, Palomar Mountain and Escondido", "box": (-117.40, 32.885, -116.60, 33.465), "states": ("CA",)},
+    "panamint": {"name": "Trona, Ballarat and the Panamint Mountains", "box": (-117.40, 35.785, -116.60, 36.365), "states": ("CA",)},
+    "deathvalley": {"name": "Death Valley, Stovepipe Wells and Beatty", "box": (-117.40, 36.365, -116.60, 36.945), "states": ("CA", "NV")},
+    # the owner's list of the best known places first (27 Dec 2026): Death Valley, Joshua Tree, the coast by Oceano Dunes, Hollister Hills, Big Sur
+    "ubehebe": {"name": "Ubehebe Crater, Eureka Dunes and Saline Valley", "box": (-118.20, 36.945, -117.40, 37.525), "states": ("CA", "NV")},
+    "joshuatree": {"name": "Eastern Joshua Tree, Cottonwood and the Old Dale mines", "box": (-115.80, 33.465, -115.00, 34.045), "states": ("CA",)},
+    "sanluisobispo": {"name": "San Luis Obispo, Montaña de Oro and Morro Bay", "box": (-121.40, 35.205, -120.60, 35.785), "states": ("CA",)},
+    "pinnacles": {"name": "Pinnacles, eastern Hollister Hills and Fremont Peak", "box": (-121.40, 36.365, -120.60, 36.945), "states": ("CA",)},
+    "bigsur": {"name": "Big Sur, the Ventana Wilderness and Silver Peak", "box": (-122.20, 35.785, -121.40, 36.365), "states": ("CA",)},
     # Arizona and New Mexico, on the same grid (26 Dec 2026): the first squares, the best riding and hiking country. Sources: arizona.py, new_mexico.py.
     "snowbowlaz": {"name": "Arizona Snowbowl, the San Francisco Peaks and Cinder Hills", "box": (-111.80, 35.205, -111.00, 35.785), "states": ("AZ",)},
     "sedona": {"name": "Sedona, Flagstaff, Munds Park and Mormon Lake", "box": (-111.80, 34.625, -111.00, 35.205), "states": ("AZ",)},
@@ -642,6 +662,14 @@ TOWNS += ((-106.762, 34.947, -106.425, 35.359), (-106.667, 31.552, -106.167, 32.
 TOWNS += ((-118.20, 34.045, -117.40, 34.20), (-117.40, 34.045, -117.12, 34.22), (-117.12, 34.045, -117.00, 34.08), (-117.47, 34.36, -117.18, 34.58),   # Los Angeles to Rancho Cucamonga; San Bernardino; Yucaipa; Victorville and Hesperia
           (-118.28, 34.53, -118.00, 34.74), (-117.40, 33.72, -117.10, 34.045), (-117.10, 33.70, -116.90, 33.78), (-117.30, 33.465, -117.05, 33.68),   # Palmdale and Lancaster; Riverside and Moreno Valley; Hemet; Temecula and Murrieta
           (-117.71, 35.59, -117.63, 35.66), (-117.08, 34.86, -116.96, 34.92))   # California: Ridgecrest; Barstow
+TOWNS += ((-115.60, 32.66, -115.47, 32.86), (-120.48, 34.86, -120.38, 35.00), (-120.66, 35.09, -120.55, 35.15),   # El Centro and Calexico; Santa Maria; Arroyo Grande
+          (-119.33, 34.13, -119.00, 34.32), (-119.90, 34.39, -119.62, 34.48), (-121.70, 36.62, -121.58, 36.74), (-121.96, 36.56, -121.80, 36.65),   # Ventura and Oxnard; Santa Barbara; Salinas; Monterey
+          (-121.43, 36.82, -121.37, 36.88), (-121.82, 36.88, -121.72, 36.95), (-122.20, 37.525, -121.93, 37.74), (-122.10, 37.86, -121.94, 38.04),   # Hollister; Watsonville; Hayward and Fremont; Concord
+          (-121.94, 37.92, -121.66, 38.03), (-121.99, 37.64, -121.70, 37.80), (-121.50, 37.69, -121.40, 37.79), (-122.52, 37.70, -122.35, 37.81),   # Pittsburg and Antioch; Livermore and Dublin; Tracy; San Francisco
+          (-122.50, 37.525, -122.20, 37.70), (-122.56, 37.93, -122.48, 38.12), (-122.40, 37.74, -122.20, 38.03), (-122.28, 38.03, -122.18, 38.15),   # Daly City to San Mateo; San Rafael and Novato; Oakland to Richmond; Vallejo
+          (-116.56, 33.77, -116.42, 33.87), (-116.42, 33.68, -116.17, 33.82), (-117.40, 32.99, -117.20, 33.25), (-117.20, 33.08, -117.04, 33.18),   # Palm Springs; Palm Desert to Indio; Oceanside to Encinitas; Escondido
+          (-117.28, 32.70, -117.00, 33.05),   # San Diego and Poway
+          (-120.675, 35.24, -120.62, 35.30), (-120.70, 35.455, -120.64, 35.51), (-120.71, 35.59, -120.64, 35.66))   # San Luis Obispo; Atascadero; Paso Robles
 
 TOWNS += ((-103.337, 43.999, -103.111, 44.169), (-103.151, 44.093, -103.037, 44.166), (-103.395, 44.169, -103.32, 44.236),
           (-103.564, 44.385, -103.466, 44.425), (-103.93, 44.462, -103.79, 44.533), (-96.847, 43.464, -96.608, 43.624),

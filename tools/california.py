@@ -46,6 +46,8 @@ PADUS = "https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Fee_M
 STATE = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/0"
 CDFW = "https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/"
 DEER, ACCESS = CDFW + "biosds342_fpu/FeatureServer/0", CDFW + "biosds3077_fpu/FeatureServer/0"
+SHARED = "https://gis.blm.gov/arcgis/rest/services/recreation/BLM_Natl_Recreation/MapServer/9"
+SHARED_NAME = "Johnson Valley Shared Use Area"                      # js/map.js knows it by this name
 OHV = "https://gis.blm.gov/caarcgis/rest/services/transportation/BLM_CA_OHV/FeatureServer/0"
 PARCELS = {     # county -> (service, parcels of 10 acres or more)
     "nevada county": ("https://maps.nevadacountyca.gov/arcgis/rest/services/web_public/Open_Data_Layers_Nevada_County_1/FeatureServer/200", "GISACRES>=10"),
@@ -108,6 +110,30 @@ def pieces(g, thin=False):
 def feature(kind, name, p):
     rings = [[[round(x, 5), round(y, 5)] for x, y in r.coords] for r in (p.exterior, *p.interiors)]
     return {"type": "Feature", "properties": {"kind": kind, "name": name}, "geometry": {"type": "Polygon", "coordinates": rings}}
+
+
+def shared(out):
+    """The part of Johnson Valley the public shares with the Marines gets a name of its own (the military list calls it all the base).
+    BLM's record, read 27 Dec 2026: "open to public recreation use for 10 months and for two months by the DOD for military training purposes".
+    It stays "Military land", so a trip still warns; the tap says how it is shared. The rest of the base stays as it is."""
+    import blm_public
+    from shapely.geometry import shape
+    from shapely.ops import unary_union
+    near = [i for i, f in enumerate(out) if f["properties"]["kind"] == "Military land" and "Twentynine Palms" in (f["properties"]["name"] or "")]
+    if not near:
+        return
+    got = montana.everything(SHARED, "FET_NAME", "FET_NAME='Johnson Valley Shared'", geometryPrecision=5)
+    rings = [blm_public.shape((f.get("geometry") or {}).get("rings") or []) for f in got]
+    if not any(rings):
+        print("  Johnson Valley's shared part does not reach this square")
+        return
+    g = unary_union([shape(r).buffer(0) for r in rings if r])
+    new = []
+    for i in near:
+        p, was = shape(out[i]["geometry"]).buffer(0), out[i]["properties"]
+        new += [feature(was["kind"], was["name"], q) for q in pieces(p.difference(g), True)]
+        new += [feature(was["kind"], SHARED_NAME, q) for q in pieces(p.intersection(g), True)]
+    out[:] = [f for i, f in enumerate(out) if i not in near] + new
 
 
 def land(out, seen):
@@ -199,6 +225,7 @@ def land(out, seen):
         over = [rows[j][2] for j in tree.query(p, predicate="intersects") if j < i]
         rest = p.difference(unary_union(over)) if over else p
         out += [feature(kind, name, q) for q in pieces(rest, bool(over))]
+    shared(out)
 
 
 # ---- BLM's routes: California's words for a limit -> the ones blm_public.limits() reads

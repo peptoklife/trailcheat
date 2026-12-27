@@ -1320,6 +1320,9 @@
   });
 
   // ---- Tap for details -------------------------------------------------------
+  // The part of Johnson Valley that the public shares with the Marines (tools/california.py gives it this name)
+  var SHARED = 'Johnson Valley Shared Use Area',
+    SHARED_SAYS = 'Shared with the Marines: closed to the public during military training (about two months a year, in BLM’s record). Check the Marine Corps’ dates before you go, obey the signs, and never touch anything that may be ammunition.';
   function row(parent, k, v) {
     if (v === undefined || v === null || v === '') return;
     var p = document.createElement('p');
@@ -1535,7 +1538,12 @@
     } else if (s === 'land') {
       h.textContent = p.name || p.kind;
       if (p.name && String(p.name).toLowerCase().indexOf(String(p.kind).toLowerCase()) < 0) row(el, 'Land', p.kind);
-      if (p.kind === 'Military land') row(el, 'Warning', 'Access is limited and can be dangerous (live firing). Stay out unless the installation says it is open, and obey what is posted.');
+      if (p.name === SHARED) {
+        row(el, 'Warning', SHARED_SAYS);
+        var dates = document.createElement('a');
+        dates.href = 'https://www.29palms.marines.mil/johnsonvalley/'; dates.textContent = 'Closure dates (Marine Corps)'; dates.rel = 'noopener'; dates.target = '_blank'; dates.className = 'site-link';
+        el.appendChild(dates);
+      } else if (p.kind === 'Military land') row(el, 'Warning', 'Access is limited and can be dangerous (live firing). Stay out unless the installation says it is open, and obey what is posted.');
       if (p.kind === 'Tribal land') row(el, 'Access', 'The tribe’s rules apply here, and a state license may not be enough. Get the tribe’s permission before you enter, camp, hunt, fish or ride: ask the tribal office.');
       if (/an open riding area$/.test(p.name || '')) row(el, 'Riding', 'BLM lists the whole area as open to motor vehicles, not only its routes. Parts can be closed, and rules on permits and flags differ: ask BLM and follow the signs.');
       if (/State Trust Land$/.test(p.name || '')) row(el, 'Access', 'Closed to the public unless Colorado Parks and Wildlife leases it for hunting and fishing. Those pieces are usually open Sept 1 to the end of February, with a license: turn on the hunting layer to see them, and obey the signs.');
@@ -2056,7 +2064,7 @@
       row(node, 'Land here', lot && lot.properties.private ? 'Private property'
         : wild ? (wild.properties.name || 'Wilderness') : land ? (land.properties.name || land.properties.kind) : '');
       if (land && land.properties.kind === 'Tribal land') row(node, 'Access', 'Tribal land: the tribe’s rules apply. Ask the tribal office before you enter.');
-      if (land && land.properties.kind === 'Military land') row(node, 'Warning', 'Military land: stay out unless the installation says it is open.');
+      if (land && land.properties.kind === 'Military land') row(node, 'Warning', land.properties.name === SHARED ? SHARED_SAYS : 'Military land: stay out unless the installation says it is open.');
     }
     if (node && map.getLayer('hunt-fill') && map.getLayoutProperty('hunt-fill', 'visibility') !== 'none') {
       var unit = ask(e.point, ['hunt-fill'])[0];
@@ -2177,7 +2185,7 @@
   var find = $('find'), findBox = $('find-box'), findList = $('find-list'), findNote = $('find-note'), findOpen = $('find-open');
   var pin = null, towns = null, landmarks = null, tried = {}, lists = {}, waiting = 0, missed = '';
   var NEAREST = 9, FARTHER = 12;
-  var RANK = { 'Town or place': 0, '4x4 road or trail (jeep, UTV)': 0, 'Bicycle trail': 0, 'Motorcycle trail': 0, 'ATV trail': 0, 'Hiking trail': 2, 'Route of several trails': 2, 'Wilderness': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
+  var RANK = { 'Town or place': 0, '4x4 road or trail (jeep, UTV)': 0, 'Bicycle trail': 0, 'Motorcycle trail': 0, 'ATV trail': 0, 'Hiking trail': 2, 'Route of several trails': 2, 'Wilderness': 1, 'Park': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
   var HELP = 'Search by name, road number or GPS.';
 
   function readCoords(text) {
