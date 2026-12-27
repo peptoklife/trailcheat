@@ -153,6 +153,7 @@
 
   // ---- Every popup on a national forest, with the layer on or off. The box is there at once and fills in.
   function source(r) { return best(r) === live[r] ? REGIONS[r].list + ', read ' + kit.time(live[r].t) : 'our copy of ' + REGIONS[r].list + ', from ' + kit.day(kit.day0(copy.date)); }
+  function dated(r) { return (best(r) === live[r] ? 'list read ' + kit.time(live[r].t) : 'our copy of ' + kit.day(kit.day0(copy.date))) + (failed[r] && !fresh(r) ? '. ' + kit.lost(live[r]) : ''); }
   function since(r) { return best(r) === live[r] ? kit.time(live[r].t).replace(/^on /, '') : kit.day(kit.day0(copy.date)); }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function fill(box, where, reach, waiting, idaho) {
@@ -177,7 +178,7 @@
       if (home) {
         if (fresh(home)) row(box, 'Forest Service closures', 'none listed at this spot. ' + cap(source(home)) + '. It does not hold every order, and camping, fire and other rules are left out here: check with the ranger district.');
         else if (waiting) row(box, 'Forest Service closures', 'asking for today’s list…');
-        else row(box, 'Forest Service closures', 'not known since ' + since(home) + '. Today’s list could not be read. ' + cap(REGIONS[home].list) + ' had none at this spot then, but newer ones may exist: check with the ranger district.');
+        else row(box, 'Forest Service closures', 'not known since ' + since(home) + '. ' + kit.lost(live[home]) + '. ' + cap(REGIONS[home].list) + ' had none at this spot then, but newer ones may exist: check with the ranger district.');
       } else if (forest(where)) row(box, 'Forest Service closures', 'not known here. This map has no list of this forest’s closure orders: look at the forest’s own page for alerts, or ask the ranger district.');
       else box.hidden = true;
       return;
@@ -205,7 +206,7 @@
     });
     // The same order on Idaho Parks' list is in the box above; the dates of the two lists can differ, so ours are said.
     also.forEach(function (p) { row(box, 'Also on the Forest Service’s list', text(p.ordername) + ' (' + text(p.ordernum) + '). ' + when(p) + '.'); });
-    row(box, 'Source', cap(used.map(source).join('; ')) + '.' + (waiting ? ' Asking for today’s list…' : used.every(fresh) ? '' : ' Today’s list could not be read: anything newer is not known.') +
+    row(box, 'Source', cap(used.map(source).join('; ')) + '.' + (waiting ? ' Asking for today’s list…' : used.every(fresh) ? '' : ' ' + kit.lost(live[used[0]]) + ': anything newer is not known.') +
       (used.some(function (r) { return REGIONS[r].legal; }) ? ' It is not a legal document.' : '') + ' It does not hold every order: the signed order and the signs decide.');
   }
   function box(where) {
@@ -286,10 +287,7 @@
         paint: { 'text-color': color, 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.7 } }].forEach(function (l) { l.minzoom = l.minzoom || FAR; map.addLayer(l, map.getLayer('shut-fill') ? 'shut-fill' : 'shut-anchor'); mine.splice(mine.length - 1, 0, l.id); });
     if (B.layers) B.layers.apply();
   }
-  var words = document.createElement('p');
-  words.className = 'layer-note';
-  words.setAttribute('role', 'status');
-  $('sec-closures').insertBefore(words, $('failed-closures').nextSibling);
+  var words = kit.heading('orderShut');
   function shows(want) {                     // the regions of which something can be in view
     var v = B.flatBounds();
     return Object.keys(REGIONS).filter(function (r) { return level(r, v.getWest(), v.getSouth(), v.getEast(), v.getNorth()) >= want; });
@@ -310,11 +308,10 @@
   function say() {
     var here = inView(), mine = here, far = map.getZoom() < FAR;
     if (!mine.length) mine = shows(1);
-    words.hidden = !on || !mine.length;
-    words.textContent = far ? 'Zoom in to see closures by Forest Service orders.'
-      : !here.length ? 'No order on ' + mine.map(function (r) { return copy ? source(r) : REGIONS[r].list + ' (' + kit.day(kit.day0(COPIED)) + ')'; }).join(' or ') + (copy ? ', lies' : ' lies') + ' in this view. It does not hold every order. Tap a spot to read today’s list.'
-      : !copy ? (getting ? 'Getting the Forest Service’s orders…' : 'The Forest Service’s orders did not load. None are drawn: that does not mean there are none.')
-      : 'Forest Service orders: ' + mine.map(source).join('; ') + '. Tap a spot in a national forest to read today’s list. Paler: not started yet.';
+    kit.missing('orders', on && !far && !!here.length && !copy && !getting);
+    words.textContent = 'Forest Service' + (!on || !mine.length ? '' : ': ') + (!on || !mine.length ? '' : far ? 'zoom in to see the orders.'
+      : (copy ? mine.map(dated).join('; ') : getting ? 'getting the orders…' : here.length ? 'the orders did not load. None are drawn: that does not mean there are none.' : 'our copy of ' + kit.day(kit.day0(COPIED)))
+        + (!here.length ? '. No order in this view, but not every order is listed.' : copy ? '. Paler: not started yet.' : ''));
   }
   function look() {
     if (!on || copy || map.getZoom() < FAR || !shows(2).length) { say(); return; }

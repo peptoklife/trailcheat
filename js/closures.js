@@ -65,8 +65,10 @@
   function day(d) { return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }); }
   function time(t) {
     var d = new Date(t), c = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-    return Date.now() - t < 120000 ? 'just now' : d.toDateString() === new Date().toDateString() ? 'at ' + c : 'on ' + day(d) + ', ' + c;
+    // The clock, never "just now": the words stay on the screen while the time goes on, or after the signal is gone.
+    return d.toDateString() === new Date().toDateString() ? 'today at ' + c : 'on ' + day(d) + ', ' + c;
   }
+  function lost(l) { return l ? 'The list could not be read again after that' : 'Today’s list could not be read'; }      // l: an earlier answer of this visit
   function changed(d) {
     var t = d.closures.concat(d.areas).reduce(function (n, f) { return Math.max(n, +f.properties.EditDate || 0); }, 0);
     return t ? ' Idaho Parks last changed it on ' + day(new Date(t)) + '.' : '';
@@ -164,7 +166,13 @@
       row(one, c.name, c.type);
       row(one, 'When', when(c));
       row(one, 'Rule', c.words);
-      row(one, 'Ask', [c.office, c.phone].filter(Boolean).join(', '));
+      row(one, 'Ask', c.office || (c.phone ? 'the office' : ''));
+      var tel = /^\D*1?\D*(\d{3})\D*(\d{3})\D*(\d{4})\D*$/.exec(c.phone || '');
+      if (tel) {
+        var call = document.createElement('a');
+        call.href = 'tel:+1' + tel[1] + tel[2] + tel[3]; call.textContent = 'Call ' + tel[1] + '-' + tel[2] + '-' + tel[3]; call.className = 'site-link shut-call';
+        one.appendChild(call);
+      } else row(one, 'Phone', c.phone);
       if (safe(c.url)) {
         var a = document.createElement('a');
         a.href = safe(c.url); a.textContent = 'The order or notice'; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.className = 'site-link';
@@ -173,11 +181,11 @@
       box.appendChild(one);
     });
     var src = d === live ? 'Idaho Parks’ list, read ' + time(live.t) + '.' : 'Our copy of Idaho Parks’ list, from ' + day(day0(copy.date)) + '.';
-    var state = waiting ? ' Asking for today’s list…' : fresh() ? '' : ' Today’s list could not be read, so newer closures may be missing.';
+    var state = waiting ? ' Asking for today’s list…' : fresh() ? '' : ' ' + lost(live) + ', so newer closures may be missing.';
     if (found.length) row(box, 'Source', src + changed(d) + state);
     else if (fresh()) row(box, 'Closures', 'none listed at this spot. ' + src + ' It does not hold every closure: check with the land manager.');
     else if (waiting) row(box, 'Closures', 'asking for today’s list…');
-    else row(box, 'Closures', 'not known since ' + (d === live ? time(live.t).replace(/^on /, '') : day(day0(copy.date))) + '. Today’s list could not be read. Idaho Parks’ list had none at this spot then, but newer ones may exist: check with the land manager.');
+    else row(box, 'Closures', 'not known since ' + (d === live ? time(live.t).replace(/^on /, '') : day(day0(copy.date))) + '. ' + lost(live) + '. Idaho Parks’ list had none at this spot then, but newer ones may exist: check with the land manager.');
   }
   function finger(where) {                   // as wide as a finger on the screen, at most 400 m, so that a tap on the drawn line always finds it
     var c = map.project(where), e = map.unproject([c.x + 12, c.y]);
@@ -252,19 +260,26 @@
         paint: { 'text-color': L.shutLine.color, 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.7 } }].forEach(function (l) { map.addLayer(l, 'shut-anchor'); mine.splice(mine.length - 1, 0, l.id); });
     if (B.layers) B.layers.apply();
   }
-  var words = document.createElement('p');
-  words.className = 'layer-note';
-  words.setAttribute('role', 'status');
-  $('sec-closures').insertBefore(words, $('failed-closures').nextSibling);
+  // Whose list it is and from when, once, as the heading of its samples.
+  function heading(key) {
+    var li = document.createElement('li'), span = document.createElement('span'), first = $('sec-closures').querySelector('.samples li[data-key="' + key + '"]');
+    li.className = 'sample-head';
+    span.setAttribute('role', 'status');
+    li.appendChild(span);
+    first.parentNode.insertBefore(li, first);
+    return span;
+  }
+  var words = heading('shutLine'), gone = {};
+  function missing(who, is) { gone[who] = is; $('failed-closures').hidden = !Object.keys(gone).some(function (k) { return gone[k]; }); }      // said also when the samples are folded
   function idahoShows() {
     var v = B.flatBounds();
     return v.getWest() < -111 && v.getEast() > -117.3 && v.getSouth() < 49.05 && v.getNorth() > 41.95;
   }
   function say() {
     var d = best();
-    words.hidden = !on || !idahoShows();
-    words.textContent = !d ? (getting ? 'Getting the list…' : 'The list did not load. No closures are drawn: that does not mean there are none.')
-      : d === live ? 'Drawn from Idaho Parks’ list, read ' + time(live.t) + '.' : 'Drawn from our copy of ' + day(day0(copy.date)) + '. Tap a spot in Idaho to read today’s list.';
+    missing('idaho', on && idahoShows() && !d && !getting);
+    words.textContent = 'Idaho Parks' + (!on || !idahoShows() ? '' : ': ') + (!on || !idahoShows() ? '' : !d ? (getting ? 'getting the list…' : 'the list did not load. None are drawn: that does not mean there are none.')
+      : (d === live ? 'list read ' + time(live.t) : 'our copy of ' + day(day0(copy.date))) + (failed && !fresh() ? '. ' + lost(live) : ''));
   }
   function look() {
     if (!on || !idahoShows()) { say(); return; }
@@ -286,7 +301,7 @@
       if (!near(where)) return Promise.resolve({});
       return ourCopy().then(function () { return copy && !inIdaho(where) ? null : today(); }).then(function () { return best() ? numbers(at(best(), where, finger(where))) : {}; });
     },
-    kit: { inside: inside, metres: metres, steps: steps, finger: finger, row: row, safe: safe, day: day, time: time, day0: day0 } };
+    kit: { missing: missing, lost: lost, heading: heading, inside: inside, metres: metres, steps: steps, finger: finger, row: row, safe: safe, day: day, time: time, day0: day0 } };
   var g = B.groups.filter(function (x) { return x.id === 'closures'; })[0];
   if (g.on && map.getLayer('shut-anchor')) turn(true);
 })();

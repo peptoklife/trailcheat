@@ -144,7 +144,7 @@
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
     { id: 'trails', label: 'Trails', on: true, samples: [S('trailWilderness'), S('trailMotor'), S('trailOther')] },
     { id: 'closures', label: 'Closures', on: true,
-      note: 'Two kinds of lists: Idaho Parks and Recreation’s for Idaho (trails.idaho.gov), and the Forest Service’s closure orders for most national forests in Utah, Nevada, southern Idaho and western Wyoming. Neither holds every closure. Everywhere else closures are not known here. Camping, fire, food, dog, boat and weight orders are not shown. Ask the land manager and follow signs.',
+      note: 'Not every closure is on these lists. They cover Idaho and most national forests in Utah, Nevada, southern Idaho and western Wyoming. Elsewhere closures are not known here. Ask the land manager and follow signs.',
       samples: [S('shutLine'), S('shutArea'), S('orderShut'), S('orderMotor'), S('orderSnow')] },
     { id: 'land', label: 'Public land', on: true,
       note: 'Who manages the land, from BLM records, in California the USGS Protected Areas Database, in Montana the State Library, in Utah the Trust Lands Administration, in Washington the Department of Natural Resources. Boundaries are approximate. No shading means private or not recorded: tap to check. Tribal land: you may need the tribe’s permission to be there. In Colorado most state trust land is closed to the public; in Arizona and New Mexico it needs a permit. Tapped military land: access is limited, stay out unless the installation says it is open.',
@@ -1333,7 +1333,7 @@
       var idaho = /^Idaho Parks/.test(p.by || ''), open = /no decision on record/.test(p.note || '') && !p.motor;
       if (!idaho) row(el, (p.by ? 'State' : 'BLM') + ' lists it as', p.use);
       if ((p.motor || (idaho && open)) && p.use) {
-        var fits = B.useFits(p), all = fits === 'All vehicles';
+        var fits = window.BCM.useFits(p), all = fits === 'All vehicles';
         if (all || fits === 'Street-legal') machine(el, 'jeep', 'Jeeps, cars and trucks', 'listed');
         machine(el, 'utv', 'UTVs', fits === 'UTV trail' || all ? 'listed' : fits === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
         machine(el, 'atv', 'ATVs', fits === 'UTV trail' || fits === 'ATV trail' || all ? 'listed' : 'not listed');

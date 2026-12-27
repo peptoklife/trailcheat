@@ -202,7 +202,7 @@ def words(out):
     between("js/forest-orders.js", "var REGIONS = {      // written by tools/forest_orders.py\n", "\n  };", ",\n".join(rows))
     between("js/forest-orders.js", "var CELL = ", ";", f"{CELL}, COPIED = '{out['date']}'")
     where = ", and ".join(WHERE[r] for r in SHOW)
-    between("js/map.js", "the Forest Service’s closure orders for ", ". Neither holds", where)
+    between("js/map.js", "They cover Idaho and ", ". Elsewhere closures", where)
     between("index.html", "the Forest Service’s closure orders for ", "; and Idaho Parks", where)
     one = len(SHOW) == 1
     between("map.html", "They come from the Forest Service’s own ", ". Only closures", ("list" if one else "lists") + " for its " + ", and for its ".join(f"{REGIONS[r][0]} ({WHERE[r]})" for r in SHOW))

@@ -245,7 +245,7 @@
     note.className = 'layer-note';
     note.setAttribute('role', 'status');
     sec.insertBefore(note, sec.querySelector('.samples'));
-    Array.prototype.forEach.call(sec.querySelectorAll('.samples li'), function (li) {
+    Array.prototype.forEach.call(sec.querySelectorAll('.samples li[data-key]'), function (li) {
       var key = li.dataset.key, lab = document.createElement('label'), cb = document.createElement('input');
       lab.className = 'switch';
       lab.style.flex = '1';
