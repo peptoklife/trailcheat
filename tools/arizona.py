@@ -76,7 +76,7 @@ MONTHS = montana.MONTHS
 
 def monument(name):
     name = " ".join((name or "").replace(" - ", "-").split())
-    kind = "National Conservation Area" if re.search(r"Riparian|Las Cienegas", name) else "National Monument"
+    kind = "National Conservation Area" if re.search(r"Riparian|Las Cienegas|Red Rock|Sloan|Black Rock", name) else "National Monument"
     return name if re.search(r"National (Monument|Conservation Area)$", name) else (name + " " + kind if name else "")
 
 

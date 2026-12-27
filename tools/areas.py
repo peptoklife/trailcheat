@@ -525,6 +525,11 @@ AREAS = {     # west, south, east, north
     "mounttaylor": {"name": "Grants, Mount Taylor and the Rio Puerco", "box": (-107.80, 35.205, -107.00, 35.785), "states": ("NM",)},
     "socorro": {"name": "Socorro, Gordy's Hill and Sevilleta", "box": (-107.00, 34.045, -106.20, 34.625), "states": ("NM",)},
     "carlsbad": {"name": "Carlsbad, Hackberry Lake and Artesia", "box": (-104.60, 32.305, -103.80, 32.885), "states": ("NM",)},
+    # The White Mountains of Arizona, and Las Vegas: Red Rock Canyon, Mount Charleston, Valley of Fire and Logandale (27 Dec 2026).
+    "alpineaz": {"name": "Alpine, Hannagan Meadow and the Blue Range", "box": (-109.40, 33.465, -108.60, 34.045), "states": ("AZ", "NM")},
+    "showlow": {"name": "Pinetop, Show Low and Greens Peak", "box": (-110.20, 34.045, -109.40, 34.625), "states": ("AZ",)},
+    "redrocknv": {"name": "Las Vegas, Red Rock Canyon and Mount Charleston", "box": (-115.80, 35.785, -115.00, 36.365), "states": ("NV",)},
+    "valleyoffire": {"name": "Valley of Fire, Logandale Trails and Overton", "box": (-115.00, 36.365, -114.20, 36.995), "states": ("NV",)},
     # South Dakota, on the same grid (26 Dec 2026): the Black Hills and the Badlands first. Source: south_dakota.py. The first column is narrow: Wyoming's squares end at -104.05.
     "terrypeak": {"name": "Terry Peak, Spearfish Canyon and O'Neil Pass", "box": (-104.05, 43.905, -103.80, 44.485), "states": ("SD",)},
     "deadwood": {"name": "Deadwood, Sturgis, Rapid City and Pactola Lake", "box": (-103.80, 43.905, -103.00, 44.485), "states": ("SD",)},
@@ -657,6 +662,8 @@ TOWNS += ((-81.86, 38.27, -81.56, 38.45), (-82.53, 38.38, -82.25, 38.44), (-80.0
           (-81.12, 37.35, -81.07, 37.39), (-78.02, 39.44, -77.94, 39.49), (-79.11, 38.12, -79.01, 38.2), (-82.68, 38.43, -82.61, 38.5),
           (-77.478, 39.392, -77.345, 39.489), (-77.781, 39.6, -77.672, 39.674), (-78.812, 39.619, -78.711, 39.686), (-78.951, 39.635, -78.901, 39.676),
           (-80.69, 40.34, -80.61, 40.39), (-82.72, 38.5, -82.65, 38.56))   # West Virginia and beside it: Charleston, South Charleston, Dunbar, Nitro and St. Albans; Huntington and Barboursville; Morgantown, Westover and Star City; Fairmont; Clarksburg and Bridgeport; Wheeling; Beckley; Bluefield; Princeton; Martinsburg; Staunton; Ashland; Frederick; Hagerstown; Cumberland; Frostburg; Steubenville; Ironton
+
+TOWNS += ((-115.36, 36.00, -114.93, 36.34),)   # Nevada: Las Vegas, North Las Vegas and Henderson
 
 
 def in_metro(p):

@@ -156,7 +156,7 @@ def main():
     if areas.UTAH:
         import utah
         utah.trails(add, parts, done)
-    for state in [s for s in ("WY", "CA") if s in areas.STATES]:
+    for state in [s for s in ("WY", "CA", "NV") if s in areas.STATES]:
         blm_public.add_trails(state, add, parts)
     if areas.COLORADO:
         import colorado

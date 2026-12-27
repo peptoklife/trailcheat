@@ -69,7 +69,7 @@ STATES = {
     "NM": {"name": "New Mexico", "slug": "new-mexico", "go": "taos", "at": "Taos",
            "intro": "The mountains of the north and much of the south: Chama, Taos, Red River, Angel Fire and the Carson forest, Santa Fe and the Pecos Wilderness, Los Alamos and the Jemez Mountains, Albuquerque with the Sandia and Manzano mountains, Mount Taylor, Farmington, and in the south Socorro, Ruidoso, Cloudcroft, Alamogordo, Las Cruces with the Organ and Robledo mountains, Silver City, the Gila Wilderness, Carlsbad and Hackberry Lake. "
                     "The Guadalupe Mountains, Truth or Consequences, Gallup, El Malpais, Roswell, Raton and the eastern plains are not on it yet.",
-           "motor": "The Carson, Santa Fe, Cibola, Lincoln and Gila national forests publish their motor routes, and about a fifth of the forest road miles counted here carry dates.",
+           "motor": "The Carson, Santa Fe, Cibola, Lincoln and Gila national forests publish their motor routes, and nearly a quarter of the forest road miles counted here carry dates.",
            "gaps": ["BLM lists few routes in New Mexico, and has not assessed most of its trails, so for those the map says that motor use is not recorded. A missing route on BLM land does not mean open or closed.",
                     "State Trust land is not public land. The State Land Office asks for a recreational access permit, and driving off the roads is not allowed there. A tap on the map says when you are on it."],
            "lots": "No parcel layer that may be reused was found. A tap tells who manages the land in general.",
