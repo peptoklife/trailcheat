@@ -30,7 +30,10 @@ window.SnowReport = function (id, zone, place) {            // zone: the station
       function change(n, when) { return n === null ? '' : n === 0 ? 'no change ' + when : (n > 0 ? 'up ' : 'down ') + amount(Math.abs(n)) + ' ' + when; }
       var parts = [change(out.day, 'since yesterday'), change(out.week, 'in a week')].filter(Boolean).join(', ');
       out.main = (metric ? amount(out.depth) : out.depth + ' in') + ' of snow' + (out.temp === null ? '' : ', ' + out.temp + '°F');
-      out.more = (parts ? parts.charAt(0).toUpperCase() + parts.slice(1) + '. ' : '') + 'Snow station' + (place ? ' at ' + place : '') + ', ' + out.at.toLocaleString('en-US', { weekday: 'short', hour: 'numeric', timeZoneName: 'short' });
+      var station = metric && place ? place.replace(/([\d,]+) ft\b/g, function (_, feet) {
+        return window.BCM.units.height(Number(feet.replace(/,/g, '')) * 0.3048);
+      }) : place;
+      out.more = (parts ? parts.charAt(0).toUpperCase() + parts.slice(1) + '. ' : '') + 'Snow station' + (station ? ' at ' + station : '') + ', ' + out.at.toLocaleString('en-US', { weekday: 'short', hour: 'numeric', timeZoneName: 'short' });
     };
     out.format();
     return out;
