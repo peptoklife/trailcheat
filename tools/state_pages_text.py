@@ -118,7 +118,7 @@ STATES = {
 PLACES = [
     {"state": "UT", "slug": "moab", "name": "Moab and the La Sal Mountains", "areas": ["moab", "lasal", "cisco"],
      "intro": "Slickrock, the Colorado River canyons, Canyonlands’ Island in the Sky and Needles, Fisher Towers and the La Sal Mountains.",
-     "know": "Moab’s jeep roads are mostly in the map’s plain road layer, because they are BLM and county roads, not trails. No motor record means no green line for them in “What are you driving?”. The class and season shown are for the single track, ATV and UTV trails.",
+     "know": "In “What are you driving?” a green jeep road is one BLM lists as open to all motor vehicles. Routes BLM closed in its 2023 travel plan are hidden there. BLM is looking at that plan again, so ask its Moab office before you go. County roads and roads with no record stay plain.",
      "towns": ["Moab", "Castle Valley", "La Sal"]},
     {"state": "UT", "slug": "sand-hollow", "name": "Sand Hollow and Sand Mountain", "areas": ["zion", "stgeorge"], "box": (-113.45, 37.03, -113.30, 37.16), "at": (37.10, -113.37),
      "intro": "The reservoir and state park near Hurricane, with the red dunes and slickrock of Sand Mountain behind them.",

@@ -45,6 +45,7 @@
     if (!a || Date.now() - a.t > 1800000) a = asked[s.id] = { t: Date.now(), get: window.SnowReport(s.snotel, s.zone, s.station) };
     a.get.then(function (r) {
       if (here !== s || !bare && show === 'summer') return;
+      if (r.format) r.format();
       p.textContent = '';
       var b = document.createElement('strong'), l = document.createElement('a');
       b.textContent = r.main; p.appendChild(b); p.appendChild(document.createTextNode('. ' + r.more + '. '));
@@ -52,6 +53,9 @@
       p.hidden = false;
     }, function () { delete asked[s.id]; });
   }
+  document.addEventListener('bcm:units', function () {
+    if (here && !$('ski-snow').hidden) snow();
+  });
   function words() {
     snow();
     out.textContent = here.name;
