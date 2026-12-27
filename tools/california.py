@@ -58,13 +58,12 @@ MANAGER = {        # PAD-US manager -> the kind on the map. Where two records ov
     "JNT": "Local government land", "CITY": "Local government land"}
 # PAD-US keeps the names from before forests were joined
 TODAY = {f"{old} National Forest": f"{now} National Forest" for old, now in (
-    ("Toiyabe", "Humboldt-Toiyabe"), ("Humboldt", "Humboldt-Toiyabe"), ("Shasta", "Shasta-Trinity"), ("Trinity", "Shasta-Trinity"),
-    ("Rogue River", "Rogue River-Siskiyou"), ("Siskiyou", "Rogue River-Siskiyou"))}
+    ("Toiyabe", "Humboldt-Toiyabe"), ("Humboldt", "Humboldt-Toiyabe"), ("Shasta", "Shasta-Trinity"), ("Trinity", "Shasta-Trinity"))} | {f"{old} National Forest": "Rogue River-Siskiyou National Forests" for old in ("Rogue River", "Siskiyou")}      # as the Forest Service writes it
 LOCAL_ACRES = 10            # state and local ground: town lots (the Tahoe Conservancy has some 1,800) and ball fields are left to the base map
 LOCAL = ("State land", "Local government land")
 NO_PLACE = re.compile(r"^(unnamed|unknown)|\b(field office|holding \d+|outliers|purchase unit|other|usfs|usa|cemetery|school|fields?|golf|proposed|united states)\b"
                       r"|^(blm|(city )?open space|flood control|wetlands?|welands|regional park|city park.*)$", re.I)
-NOT_NOW = ("McClellan Air Force Base",)      # closed in 2001, a business park now
+NOT_NOW = ("McClellan Air Force Base", "Point Arena Air Force Station")      # closed long ago: a business park, and grazing land
 
 
 def owner_name(owner):
@@ -199,6 +198,10 @@ def blm_words(p):
         p.update(OHV_DSGNTN_LIM_EXPLAIN="", PLAN_ALLOW_MODE_TRNSPRT="STRT_LGL_VEH")
     elif text == "ATV\\UTV":
         p.update(OHV_DSGNTN_LIM_EXPLAIN="", PLAN_ALLOW_MODE_TRNSPRT="MTC_ATV_UTV_SHARED")
+    elif not text and p.get("PLAN_OHV_ROUTE_DSGNTN") == "Limited" and (p.get("PLAN_ALLOW_MODE_TRNSPRT") or "UNK") == "UNK" \
+            and re.search(r"^(ATV|UTV|MOTORIZED|4WD)", p.get("OBSRVE_ROUTE_USE_CLASS") or "", re.I):
+        # what BLM saw on a trail (Cow Mountain: hundreds of them) is not what it allows there: this must not turn green
+        p["OHV_DSGNTN_LIM_EXPLAIN"] = "Limited to some vehicles, but BLM has not said which"
     elif text == "Motorized,No Designation Given":
         p["OHV_DSGNTN_LIM_EXPLAIN"] = "Used by motor vehicles, but BLM has not said which are allowed"
     return p
