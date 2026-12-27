@@ -16,6 +16,7 @@ import json
 import os
 import re
 import struct
+import sys
 import urllib.request
 import zipfile
 import zlib
@@ -366,7 +367,29 @@ def main():
     areas.fetched("trails")
 
 
+VILLAGE = TOWN | {"1'000 bis 1'999", "100 bis 999", "50 bis 99"}
+
+
+def villages():
+    """data/switzerland_towns.json: places of 50 people and more. Only they go into the lists of the whole map (build_names.py): with every
+    farm and city quarter (58,000) each visitor's search would load 3 MB more. A square's own list has them all."""
+    import pyproj
+    back, got = pyproj.Transformer.from_crs(2056, 4326, always_xy=True), {}
+    with zipfile.ZipFile(whole(NAMES)) as z:
+        for which in ("PKT", "PLY"):
+            with z.open(f"swissNAMES3D_{which}.csv") as f:
+                for r in csv.DictReader(io.TextIOWrapper(f, "utf-8-sig"), delimiter=";"):
+                    if r["OBJEKTART"] == "Ort" and r["EINWOHNERKATEGORIE"] in VILLAGE and said(r["NAME"]):
+                        got.setdefault(said(r["NAME"]), set()).add(tuple(round(v, 4) for v in back.transform(float(r["E"]), float(r["N"]))))
+    with open(os.path.join(areas.ROOT, "data", "switzerland_towns.json"), "w") as f:
+        json.dump({k: sorted(v) for k, v in sorted(got.items())}, f, ensure_ascii=False, separators=(",", ":"))
+    print(len(got), "towns and villages")
+
+
 if __name__ == "__main__":
+    if "--towns" in sys.argv:
+        villages()
+        raise SystemExit
     if not areas.SWITZERLAND:
         raise SystemExit("AREA is not a square in Switzerland")
     main()

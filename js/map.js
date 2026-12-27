@@ -578,8 +578,7 @@
     var here = AREAS.filter(function (a) { return under(a, c); })[0];
     // Border squares can include more than one state. Keep all applicable links.
     if (here && unitChoice && !unitChoice.dataset.chosen) {
-      var metric = !!here.country && here.country !== 'United States';
-      if (units.metric !== metric) setUnits(metric);
+      unitsFor(c);
     }
     var states = here && here.states || [];
     document.querySelectorAll('.tool-links [data-states]').forEach(function (item) {
@@ -1829,7 +1828,13 @@
     { id: 'snowbird', name: 'Snowbird', state: 'UT', acres: 2500, at: 'ski/snowbird/', box: [-111.67594, 40.5498, -111.62868, 40.58453], snotel: '766:UT:SNTL', zone: -8, station: 'Snowbird, 9,170 ft', report: 'https://www.snowbird.com/the-mountain/mountain-report/lift-trail-report/' },
     { id: 'alta', name: 'Alta', state: 'UT', acres: 2614, at: 'ski/alta/', box: [-111.64884, 40.56696, -111.60005, 40.59312],
       snotel: '1308:UT:SNTL', zone: -8, station: 'Atwater, 8,750 ft, 1 mile north-west', report: 'https://www.alta.com/lift-terrain-status' },
-    { id: 'jackson-hole', name: 'Jackson Hole', state: 'WY', acres: 2500, at: 'ski/jackson-hole/', box: [-110.87543, 43.57962, -110.82348, 43.61012], report: 'https://www.jacksonhole.com/mountain-report' }];
+    { id: 'jackson-hole', name: 'Jackson Hole', state: 'WY', acres: 2500, at: 'ski/jackson-hole/', box: [-110.87543, 43.57962, -110.82348, 43.61012], report: 'https://www.jacksonhole.com/mountain-report' },
+    { id: 'grand-targhee', name: 'Grand Targhee', state: 'WY', acres: 2602, at: 'ski/grand-targhee/', box: [-110.95905, 43.76481, -110.92379, 43.80203],
+      snotel: '1082:WY:SNTL', zone: -8, station: 'Grand Targhee, 9,260 ft', report: 'https://www.grandtarghee.com/mountain/reports-hours/lifts-trails-report' },
+    { id: 'crystal-mountain', name: 'Crystal Mountain', state: 'WA', acres: 2600, at: 'ski/crystal-mountain/', box: [-121.50733, 46.90927, -121.46755, 46.95664],
+      snotel: '642:WA:SNTL', zone: -8, station: 'Morse Lake, 5,400 ft, 2 miles south', report: 'https://www.crystalmountainresort.com/' },
+    { id: 'kirkwood', name: 'Kirkwood', state: 'CA', acres: 2300, at: 'ski/kirkwood/', box: [-120.08631, 38.6579, -120.04301, 38.68979],
+      snotel: '1067:CA:SNTL', zone: -8, station: 'Carson Pass, 8,360 ft, 4 miles north-east', report: 'https://www.kirkwood.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' }];
   var SHEETS = [
     { name: 'Granite 3 x 3 miles, satellite (1 ft detail)', file: 'Granite_3x3_Satellite.pdf', mb: 94, set: 'maps-v4', box: [-118.4475, 44.7876, -118.3875, 44.8318] },
     { name: 'Granite 6 x 6 miles, satellite (2 ft detail)', file: 'Granite_6x6_Satellite.pdf', mb: 115, set: 'maps-v4', box: [-118.4774, 44.7655, -118.3575, 44.8539] },
@@ -2405,6 +2410,11 @@
   }
   function inArea(c) { return !!regionAt(c); }
   function abroadAt(c) { var r = regionAt(c); return !!r && r.id !== 'US'; }
+  // Kilometers from the first moment of a trip in another country, before the map has moved there and its list of squares is in.
+  function unitsFor(c) {
+    var metric = abroadAt(c);
+    if (unitChoice && !unitChoice.dataset.chosen && units.metric !== metric) setUnits(metric);
+  }
   var radarWas = false;
   function radarOn() { return GROUPS.some(function (g) { return g.id === 'radar' && g.on; }); }
   // Before going to a spot: in another country the map's limits and pictures change first. True when they did: then jump, do not fly.
@@ -2418,6 +2428,7 @@
     if (B && radarOn()) { B.setGroup('radar', false); store.set('layer:radar', '1'); radarWas = true; }
     if (spot) spot.remove();
     region = r;
+    unitsFor(c);
     map.stop();
     map.setMaxBounds(r.hold);
     if (ready) applyBase();
@@ -2938,7 +2949,7 @@
       if (browseCountry && keys.some(function (key) { return key.indexOf('region-') === 0; })) keys.sort(function (a, b) { return names[a].localeCompare(names[b], 'en'); });
       if (!group && keys.indexOf('ski') >= 0) keys.unshift(keys.splice(keys.indexOf('ski'), 1)[0]);
       keys.forEach(function (code) {
-        var row = entry(names[code], String(lists[code].length), function () {
+        var row = entry(names[code], (code === 'country-Switzerland' ? 'New · ' : '') + lists[code].length, function () {
           browse(code);
           browseBack.focus();
         });
@@ -3160,7 +3171,7 @@
     },
     map: map, geo: geo, groups: GROUPS, badge: badge, font: FONT, toast: showToast, measuring: false,
     marks: function () { return marks.slice(); },
-    fill: fill, inArea: inArea, regionAt: regionAt, goAirport: goAirport, toRegion: toRegion, region: function () { return region; }, swiss: swiss,
+    fill: fill, inArea: inArea, regionAt: regionAt, goAirport: goAirport, toRegion: toRegion, unitsFor: unitsFor, region: function () { return region; }, swiss: swiss,
     topoTile: function () { return region.id === 'CH' ? SWISS.replace('{layer}', SWISS_BASE.chtopo[0]) : map.getStyle().sources.topo.tiles[0]; },
     closeSpot: function () { if (spot) spot.remove(); },
     spotAt: function () { return spot && spot.isOpen() ? spot.getLngLat() : null; },

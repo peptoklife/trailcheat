@@ -9,6 +9,7 @@
   var ONLY_US = ['mvum', 'wilderness', 'lots', 'hunting', 'burns', 'fires', 'mines', 'snow', 'gates', 'springs', 'plss', 'steep', 'snowdepth', 'radar', 'cell'];
   var LIVE = ['steep', 'snowdepth', 'fires', 'hunting', 'burns', 'cell', 'snow'];     // off at first: switched on, they would be taken for an answer
   var WORDS = { CH: { topo: 'swisstopo', at: 'In Switzerland: ',
+    fresh: 'Switzerland is new on this map. Not here yet: closed trails, ski runs, cantonal reserves and quiet zones, and saving map pictures for offline.', page: '/switzerland',
     notes: { trails: 'inside towns only signed trails are drawn. The classes are those of the signs. Red ones are steep, blue ones are for experienced mountaineers, and a gray path can be anything, also a climb: read the class before you go. Gray paths show when you zoom in. A signed trail that follows a road shows as a thin line inside the road, so keep Roads on too.', roads: 'roads and tracks. Small streets in towns are left to the base map. Whether you may drive one is not on record.',
       sites: 'from swisstopo. Opening times, fees and timetables are not on record: ask before you count on one. Zoom in for inns, stations and parking.', ski: 'from swisstopo. There are no ski runs here yet. Many lifts stand still between seasons and in bad weather: ask the operator.',
       land: 'federal wildlife reserves and parks. Cantonal and local reserves and wildlife quiet zones are missing.' },
@@ -31,6 +32,21 @@
     if (note.textContent !== text) note.textContent = text;
     note.hidden = !text;
   }
+  var told = false;
+  // A new country says so: once on the map, and always at the top of the layers.
+  function fresh(w) {
+    var list = document.getElementById('sec-' + B.groups[0].id), p, a;
+    if (list) {
+      p = document.createElement('p'); a = document.createElement('a');
+      p.className = 'layer-note abroad-only abroad-new';
+      p.textContent = w.fresh + ' ';
+      a.href = w.page; a.textContent = 'What is missing';
+      p.appendChild(a);
+      list.parentNode.insertBefore(p, list);
+    }
+    if (!told) B.toast(w.fresh, true);
+    told = true;
+  }
   function look() {
     var r = B.region(), w = WORDS[r.id];
     document.documentElement.dataset.country = r.id;      // css/site.css: legend samples of one country only
@@ -40,6 +56,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('.not-abroad'), function (n) { n.classList.remove('not-abroad'); });
     if (w) {
       put(from, w.topo);
+      if (w.fresh) fresh(w);
       B.groups.forEach(function (g) {
         var sec = document.getElementById('sec-' + g.id), text = ONLY_US.indexOf(g.id) >= 0 ? 'no data yet, this layer covers the United States only.' : w.notes[g.id];
         if (!sec || !text) return;

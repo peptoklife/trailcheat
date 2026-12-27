@@ -26,7 +26,10 @@ def main():
         if os.path.exists(path):
             with open(path) as f:
                 old[name] = json.load(f)
+    with open(os.path.join(areas.ROOT, "data", "switzerland_towns.json")) as f:
+        villages = json.load(f)                         # tools/switzerland.py --towns
     for a in areas.AREAS:
+        abroad = areas.AREAS[a].get("country") == "Switzerland"
         path = os.path.join(areas.ROOT, "layers", a, "places.json")
         if not os.path.exists(path) and a in stored:    # the copy made for the storage, when it is on this computer
             path = os.path.join(areas.ROOT, "workshop", "storage-files", stored[a], "places.json")
@@ -41,6 +44,8 @@ def main():
         rows, towns[a] = [], []
         with open(path) as f:
             for name, kind, *at in json.load(f):
+                if abroad and kind == "Town or place" and not any(abs(x - at[0]) < 0.001 and abs(y - at[1]) < 0.001 for x, y in villages.get(name, ())):
+                    continue                            # a farm or a city quarter: only in the square's own list
                 if kind == "Town or place" and [name, kind, *at] not in towns[a]:
                     towns[a].append([name, kind, *at])      # not rounded: the same spot as in the area's own list
                 if kind not in KINDS:

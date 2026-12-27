@@ -417,7 +417,7 @@
     box.textContent = '';
     trips.forEach(function (t) {
       var row = el('div', '', 'plan-trip', box);
-      var b = button(t.name || (t.pts[0].name || 'Trip') + (t.pts.length > 1 ? ' to ' + (t.pts[t.pts.length - 1].name || spot(t.pts[t.pts.length - 1])) : ''), 'trip', function () { cur = t; legs = null; keep(); go('main'); find(); look(); }, row);
+      var b = button(t.name || (t.pts[0].name || 'Trip') + (t.pts.length > 1 ? ' to ' + (t.pts[t.pts.length - 1].name || spot(t.pts[t.pts.length - 1])) : ''), 'trip', function () { cur = t; legs = null; if (t.pts.length) B.unitsFor(t.pts[0]); keep(); go('main'); find(); look(); }, row);
       if (cur && t.id === cur.id) b.setAttribute('aria-current', 'true');
       el('small', t.pts.length + (t.pts.length === 1 ? ' point' : ' points') + ', ' + (landOf(t.pts[0]) === 'CH' && t.kind === 'car' ? 'Car' : KINDS[t.kind][0].replace(/,.*/, '')), '', b);
       var x = button('', 'remove', function () {
@@ -499,6 +499,7 @@
       t.loose = true;
       var lost = f.length - 2 - t.pts.length;
       cur = t; legs = null;
+      B.unitsFor(t.pts[0]);
       if (open()) look();
       if (lost > 0) B.toast((lost === 1 ? 'One point' : lost + ' points') + ' of that trip could not be used: damaged, outside this map, or over ' + MOST + '. The trip is not complete.', true);
     } catch (e) { B.toast('That trip link is damaged, or its places are outside this map.', true); }
