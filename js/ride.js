@@ -50,7 +50,7 @@
   }
   function filters() {
     var d = dayNumber(), seen = limitsSeen(), shut = [];
-    Object.keys(seen).forEach(function (n) { if (closedNote(n, d, kind) || (kind !== 'motorcycle' && /motorcycles only/i.test(n))) shut.push(n); });
+    Object.keys(seen).forEach(function (n) { if (closedNote(n, d, kind) || (kind !== 'motorcycle' && /motorcycles only/i.test(n)) || (kind !== 'atv' && /\bATVs only/i.test(n))) shut.push(n); });
     notes = Object.keys(seen).sort().join('|');
     var agency = kind === 'utv' ? ['all', ['!', ['in', ['get', 'symbol'], ['literal', B.width50]]], open('atv', d)] : open(kind, d);
     var uses = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail'], atv: ['ATV trail', 'UTV trail'], utv: ['UTV trail'], car: [] }[kind];

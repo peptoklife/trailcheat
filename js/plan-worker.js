@@ -108,7 +108,7 @@ function judge(row, rec, flag, kind, d) {          // null: leave it out. Else w
     if (rec[0] === 'X') shut = cls !== 'tertiary';
     else if (rec[0] === 'B') {
       var uses = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail'], atv: ['ATV trail', 'UTV trail'], utv: ['UTV trail'], car: [] }[kind];
-      shut = !!rec[3] && (closedNote(rec[3], d) || (kind !== 'motorcycle' && /motorcycles only/i.test(rec[3])));
+      shut = !!rec[3] && (closedNote(rec[3], d) || (kind !== 'motorcycle' && /motorcycles only/i.test(rec[3])) || (kind !== 'atv' && /\bATVs only/i.test(rec[3])));
       listed = !shut && uses.indexOf(rec[2]) >= 0;
     } else {
       listed = kind === 'utv' ? WIDTH50.indexOf(rec[2]) < 0 && openOn(rec[5], d) : openOn(rec[{ car: 3, motorcycle: 4, atv: 5 }[kind]], d);

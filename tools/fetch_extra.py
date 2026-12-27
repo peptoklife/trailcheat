@@ -126,6 +126,10 @@ def main():
         import colorado
         units += colorado.hunt_units(feature)
         spots += colorado.hunt_areas(feature)
+    if areas.NEW_MEXICO:   # Arizona: Game and Fish does not allow copies of its layers, see arizona.py
+        import new_mexico
+        units += new_mexico.hunt_units(feature)
+        spots += new_mexico.hunt_areas(feature)
     if areas.WASHINGTON:
         import washington
         units += [feature(p, g) for p, g in washington.units()]
@@ -179,13 +183,15 @@ def main():
     save("mines", mines)
 
     snow = []
-    for f in ask(SNOW, where="trail_type='SNOW'", fields="trail_name,trail_no"):
+    if areas.ARIZONA or areas.NEW_MEXICO:              # most of the snow trails there are for skis, with snowmobiles kept off by the record
+        import new_mexico
+    for f in ask(SNOW, where=new_mexico.SNOW_WHERE if areas.ARIZONA or areas.NEW_MEXICO else "trail_type='SNOW'", fields="trail_name,trail_no"):
         p = f["properties"]
         if f.get("geometry"):
             name = tidy(p.get("trail_name"))
             name = re.sub(r"\bSnomo\b", "Snowmobile trail", name)
             snow.append(feature({"name": name, "id": p.get("trail_no")}, f["geometry"]))
-    if areas.UTAH or areas.WYOMING or areas.CALIFORNIA or areas.COLORADO:          # the layer says "snowmobile trail": a ski trail does not belong in it
+    if areas.UTAH or areas.WYOMING or areas.CALIFORNIA or areas.COLORADO:          # Arizona and New Mexico ask by the record (SNOW_WHERE). The layer says "snowmobile trail": a ski trail does not belong in it
         snow = [f for f in snow if not re.search(r"\b(xc|x-c|ski|nordic|snowshoe)\b", f["properties"].get("name", ""), re.I)]
     if areas.WYOMING:
         snow += wyoming.snow(snow, feature)
