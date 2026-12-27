@@ -87,14 +87,14 @@ def merge(features, layer):
             keep.append(f)
         elif line.length - start > .00002:
             keep.append({**f, 'geometry': mapping(substring(line, start, line.length))})
-    if county == (layer == 'roads_added'):
+    if layer == 'trails':
         for f, line in zip(inventory[:own], lines):
             p = f['properties']
             props = dict(name=p.get('name'), by=p['by'])
-            if county:
-                props.update(kind='other')
+            props.update(motor=True, wilderness=False)
+            if county:                      # the Rubicon: the county calls it a 4-wheel drive route; no record gives classes or dates (rubiconSays in js/map.js)
+                props.update(vehicle='4x4 route')
             else:
-                props.update(motor=True, wilderness=False)
                 if p['code'] != 'OHV':
                     props.update(vehicle=VEHICLES[p['code']], status=STATUS[p['status']])
                 elif areas.AREA == 'delta':

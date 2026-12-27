@@ -16,7 +16,7 @@ import pack_layers
 import roads
 
 SITE = "Campground, trailhead or site"
-LINES = ("roads_added", "trails", "mvum_roads", "mvum_trails")
+LINES = ("roads_added", "trails", "mvum_roads", "mvum_trails", "sites")
 KINDS = ("Road or street", "Road or trail", "Hiking trail", "Motor trail", "Motor route", "Route of several trails")
 
 
@@ -24,6 +24,8 @@ def in_search(name, kind):
     """Does this row stay in Search?"""
     if kind == "Town or place":
         return not roads.home(name)
+    if kind == "Campground, trailhead or site":
+        return roads.site_name(name, "badge") == name
     if kind not in KINDS or not roads.hidden(name):
         return True
     if roads.NO_NAME.match(name.strip()):
@@ -59,8 +61,8 @@ def clean(area, look=False):
                 if not in_search(r[0], r[1]):
                     said.setdefault((r[0], "not in Search"), set()).add(name)
         else:
-            def put(old):
-                now = roads.public(old, name == "trails") if old else old
+            def put(old, icon=None):
+                now = roads.site_name(old, icon) if name == "sites" else roads.public(old, name == "trails") if old else old
                 if now != old:
                     said.setdefault((old, now or "no name"), set()).add(name)
                 return now
@@ -69,7 +71,7 @@ def clean(area, look=False):
             else:
                 new = {**d, "features": []}
                 for ft in d["features"]:
-                    p = {k: put(v) if k == "name" else v for k, v in ft["properties"].items()}
+                    p = {k: put(v, ft["properties"].get("icon")) if k == "name" else v for k, v in ft["properties"].items()}
                     if "name" in p and not p["name"]:
                         del p["name"]
                     new["features"].append({**ft, "properties": p})

@@ -1425,6 +1425,17 @@
     a.href = 'https://www.29palms.marines.mil/johnsonvalley/'; a.textContent = 'Closure dates (Marine Corps)'; a.rel = 'noopener'; a.target = '_blank'; a.className = 'site-link';
     el.appendChild(a);
   }
+  // The Rubicon Trail: El Dorado County's and OpenStreetMap's lines (tools/riding.py) and the Forest Service's own piece, 16E75. Read on the county's page on 27 Dec 2026.
+  // The county has closed parts of it for the jeep events by a resolution of its own each time (Board of Supervisors, file 12-0652), so no dates are printed here.
+  function isRubicon(s, p) { return s === 'trails' ? p.vehicle === '4x4 route' : s === 'mvum_trails' && p.id === '16E75' && p.name === 'Rubicon Trail'; }
+  function rubiconSays(el) {
+    row(el, 'Know first', 'El Dorado County calls it a 4-wheel drive route and recommends a short wheelbase with all skid plates in place.');
+    row(el, 'Closures', 'The county has closed parts of it for organized jeep events in summer, on dates set each time. Ask the county before you go.');
+    row(el, 'Note', 'Not a legal statement. Check county rules.');
+    var a = document.createElement('a');
+    a.href = 'https://www.eldoradocounty.ca.gov/Land-Use/Parks-Trails/Rubicon-Trail'; a.textContent = 'Rubicon Trail (El Dorado County)'; a.rel = 'noopener'; a.target = '_blank'; a.className = 'site-link';
+    el.appendChild(a);
+  }
   function row(parent, k, v) {
     if (v === undefined || v === null || v === '') return;
     var p = document.createElement('p');
@@ -1594,6 +1605,7 @@
       else if (p.ask) row(el, 'Warning', 'The record leaves out some dates. Check the printed map or ask the ranger district.');
       drawnBy(el, s, '', at);
       row(el, 'Note', 'The printed Forest Service motor vehicle use map is the legal authority.');
+      if (isRubicon(s, p)) rubiconSays(el);
     } else if (s === 'trails') {
       h.textContent = p.name || 'Trail';
       if (!p.motor) hikeSummary(el, at, p);
@@ -1619,7 +1631,8 @@
       named(el, p);
       if (p.by) row(el, 'Source', p.by + '. For information only: it does not prove the trail is open.');
       if (p.vehicle || p.by === 'Utah UGRC / BLM' || p.by === 'OpenStreetMap / BLM Utah OHV area') row(el, 'Season', 'No dates listed. Check current closures.');
-      if (p.motor) row(el, 'Note', 'Ask the ' + (p.by ? 'land manager' : 'BLM office') + ' for current rules, seasons and vehicle width.');
+      if (isRubicon(s, p)) rubiconSays(el);
+      else if (p.motor) row(el, 'Note', 'Ask the ' + (p.by ? 'land manager' : 'BLM office') + ' for current rules, seasons and vehicle width.');
       drawnBy(el, s, p.src, at);
     } else if (s === 'roads_added') {
       h.textContent = p.name || (p.id ? 'Road ' + p.id : 'Road');
@@ -2592,6 +2605,11 @@
     var q = placeQuery(text);
     // "Iron Ore" is a name before it is the start of Oregon
     var stateFirst = q.states.length && (q.ends || text.indexOf(',') >= 0);
+    // "Mount Washington" is a whole name, not a place called "Mount" in Washington; "Moab Utah" is Moab
+    if (stateFirst && text.indexOf(',') < 0) {
+      var inState = matches(q.place, q.states)[0], named = matches(q.name)[0];
+      if (named && named.s < 10 && bare(named.p[0]) === bare(q.name) && !(inState && bare(inState.p[0]) === bare(q.place))) stateFirst = false;
+    }
     if (sure) {
       var top = results || (stateFirst ? matches(q.place, q.states) : matches(q.name || text)), best = top.length ? top[0].s : -1;
       return best === 0 || best === 10 ? top.filter(function (o) { return o.s === best; }) : [];
@@ -3004,11 +3022,11 @@
     }
     browseHead.hidden = true;
     late = late === true && drawn.text === text;
-    var c = readCoords(text), rows = [], gps = c && inArea(c);
+    var c = readCoords(text), rows = [], skiLater = [], gps = c && inArea(c);
     if (gps) rows.push({ title: c.lat.toFixed(6) + ', ' + c.lng.toFixed(6), sub: 'GPS coordinates: go there', act: function () { goCoords(c); } });
     SKI.forEach(function (s) {
       var hay = (s.name + ' ski area resort lift skiing, ' + (stateNames[s.state] || '') + ' ' + s.state).toLowerCase();
-      if (text.toLowerCase().split(/[,\s]+/).every(function (t) { return hay.indexOf(t) >= 0; })) rows.push({ title: s.name + ' ski area', sub: skiWords(s), act: function () { goSki(s); } });
+      if (text.toLowerCase().split(/[,\s]+/).every(function (t) { return hay.indexOf(t) >= 0; })) (bare(s.name).indexOf(bare(placeQuery(text).place || text)) === 0 ? rows : skiLater).push({ title: s.name + ' ski area', sub: skiWords(s), act: function () { goSki(s); } });      // "Mount Washington" is not Crystal Mountain, Washington
     });
     var flights = !gps && window.BCM.airports ? window.BCM.airports.match(text) : [];
     function flight(a) {
@@ -3039,6 +3057,7 @@
       rows.push({ o: o, title: o.p[0] + (codes.length === 1 ? ', ' + (stateNames[codes[0]] || codes[0]) : ''),
         sub: o.p[1] + (area === o.p[0] ? '' : ', ' + area + ' area') + (codes.length > 1 ? ' (' + codes.join(' or ') + ')' : ''), act: function () { go(o.p); } });
     });
+    skiLater.forEach(function (r) { rows.push(r); });
     flights.filter(function (a) { return !a.sure; }).forEach(function (a) { flight(a.airport); });
     // Rows that stay are not made again: a finger already down on one still opens it.
     var same = 0, n = rows.length;
