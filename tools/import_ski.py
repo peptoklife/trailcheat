@@ -388,6 +388,34 @@ STRETCH = {"mt-bachelor": {"Skyliner Express": ("bottom", [-121.667026, 44.00049
     "OpenStreetMap ends the Skyliner Express about 110 feet short of its bottom station. Here the line goes on to the station, as in the aerial photo.")}}
 
 
+# Lifts by their number in OpenStreetMap, named and described as the resort itself does (their own pages, read on 27 December 2026).
+LIFT_FACTS = {
+    "alta": {10136602: {"type": "High-speed 6-person chair"}},                                  # alta.com: timeline and lift status
+    "jackson-hole": {15779211: {"type": "High-speed 4-person chair"},                           # jacksonhole.com: the new, detachable Thunder
+                     1528570923: {"name": "Sweetwater Gondola, lower section"}, 1125559595: {"name": "Sweetwater Gondola, upper section"}},
+    "crystal-mountain": {49962026: {"name": "Green Valley Express", "type": "High-speed 4-person chair"}},      # its table of lifts
+    "kirkwood": {130101297: {"name": "#12 Ski School Magic Carpet"}, 258132361: {"name": "#13 Public Magic Carpet"}}}      # its lift status
+# Left out on purpose: a hotel's own lift (Directions would send everybody over it), and a tow that OpenStreetMap does not name (Jackson Hole, way 1363486566).
+LIFT_NOTES = {"alta": ("The tow and chair that belong to hotels are not drawn.", "The Rustler Lift and the Alta Lodge tow, which serve hotels, are not drawn.")}
+
+
+def lift_facts(slug):
+    """LIFT_FACTS and LIFT_NOTES into the page. Safe to run again."""
+    path, page = os.path.join(ROOT, "ski", slug, "data", "lifts.geojson"), os.path.join(ROOT, "ski", slug, "index.html")
+    if slug in LIFT_NOTES and os.path.exists(page) and LIFT_NOTES[slug][1] not in read(page):
+        write(swap(read(page), (*LIFT_NOTES[slug], 1)), page)
+    if slug not in LIFT_FACTS:
+        return
+    d = json.loads(read(path))
+    here = {f["properties"]["osm_id"]: f["properties"] for f in d["features"]}
+    for i, facts in LIFT_FACTS.get(slug, {}).items():
+        if i not in here:
+            raise SystemExit(f"{slug}: no lift with the number {i} any more: look at LIFT_FACTS")
+        here[i].update(facts)
+    d["features"].sort(key=lambda f: f["properties"]["name"])
+    write(json.dumps(d, ensure_ascii=False, separators=(",", ":")), path)
+
+
 def stretch(slug):
     """Bring those lifts to their stations, and say so in the page's notes. Safe to run again."""
     if slug not in STRETCH:
@@ -407,6 +435,7 @@ def stretch(slug):
 
 def towers(slug, osm):
     """Give each lift in ski/<slug> its real towers, in the order of its line. They are marked one by one in OpenStreetMap."""
+    lift_facts(slug)
     stretch(slug)
     path = os.path.join(ROOT, "ski", slug, "data", "lifts.geojson")
     lifts = json.loads(read(path))
