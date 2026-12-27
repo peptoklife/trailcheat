@@ -2243,15 +2243,43 @@
     WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming'
   };
   var browseHead = $('browse-head'), browseBack = $('browse-back'), jumps = $('browse-jumps');
+  var browseCountry = '';
   function browse(group) {
+    var countries = new Map();
+    (AREAS || []).forEach(function (area) {
+      if (area.beside) return;
+      var country = area.country || 'United States';
+      countries.set(country, (countries.get(country) || 0) + 1);
+    });
+    var international = countries.size > 1 || !countries.has('United States') && countries.size > 0;
+    if (!group) browseCountry = '';
+    if (group && group.indexOf('country-') === 0) {
+      browseCountry = group.slice(8);
+      group = undefined;
+    }
+    var countryList = international && !browseCountry && !group;
     var lists = {}, names = Object.assign({}, stateNames, { other: 'Other areas', ski: 'Ski areas' });
     (AREAS || []).forEach(function (a) {
-      if (a.beside) return;
+      if (a.beside || countryList || browseCountry && (a.country || 'United States') !== browseCountry) return;
       var code = a.states && a.states[0];
+      if (a.region) {
+        code = 'region-' + a.region;
+        names[code] = a.region;
+        (lists[code] || (lists[code] = [])).push(a);
+        return;
+      }
       if (!Object.prototype.hasOwnProperty.call(stateNames, code)) code = 'other';
       (lists[code] || (lists[code] = [])).push(a);
     });
-    lists.ski = SKI.slice();
+    if (countryList) {
+      names = { ski: 'Ski areas' };
+      Array.from(countries.keys()).sort().forEach(function (country) {
+        var key = 'country-' + country;
+        names[key] = country;
+        lists[key] = { length: countries.get(country) };
+      });
+    }
+    lists.ski = browseCountry && !group ? [] : SKI.slice();
     var skiState = group && group.indexOf('ski-') === 0;
     if (group === 'ski' || skiState) {
       // Ski-only states do not belong in the general map directory.
@@ -2264,16 +2292,16 @@
       });
       names.ski = 'Ski areas';
     }
-    browseBack.textContent = skiState ? 'Ski areas' : 'States';
+    browseBack.textContent = skiState ? 'Ski areas' : browseCountry && group ? browseCountry : international ? 'Countries' : 'States';
     browseHead.hidden = false;
-    browseBack.hidden = !group;
+    browseBack.hidden = !group && !browseCountry;
     browseBack.dataset.group = group || '';
-    $('browse-title').textContent = names[group] || 'Browse by state';
+    $('browse-title').textContent = names[group] || browseCountry || (countryList ? 'Browse by country' : 'Browse by state');
     jumps.textContent = '';
     findList.textContent = '';
     findList.scrollTop = 0;
     // Saved maps from before state tags still get one alphabetical list.
-    if (!group && lists.other && Object.keys(lists).length === 2) {
+    if (!international && !group && lists.other && Object.keys(lists).length === 2) {
       browseHead.hidden = true;
       lists.other.sort(function (a, b) { return a.name.localeCompare(b.name, 'en'); });
       lists.other.forEach(function (a) { entry(a.name, '', function () { goArea(a); }); });
@@ -2325,8 +2353,12 @@
   }
   browseBack.addEventListener('click', function () {
     var code = browseBack.dataset.group;
-    browse(code.indexOf('ski-') === 0 ? 'ski' : undefined);
-    var row = findList.querySelector('[data-group="' + code + '"]');
+    var parent = browseCountry && code ? 'country-' + browseCountry : undefined;
+    if (!code && browseCountry) code = 'country-' + browseCountry;
+    browse(code.indexOf('ski-') === 0 ? 'ski' : parent);
+    var row = Array.from(findList.querySelectorAll('[data-group]')).find(function (item) {
+      return item.dataset.group === code;
+    });
     if (row) row.focus();
   });
   // late: lists came in for the same text. Rows already on the screen stay where they are, and the new ones go under them.
