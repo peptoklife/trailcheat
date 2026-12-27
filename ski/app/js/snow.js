@@ -24,10 +24,18 @@ window.SnowReport = function (id, zone, place) {            // zone: the station
     }
     var a = air.filter(function (x) { return Math.abs(x.t - last.t) <= 3 * HOUR; }).pop();
     var out = { depth: Math.round(last.v), day: before(24), week: before(168), temp: a ? Math.round(a.v) : null, at: new Date(last.t) };
-    function change(n, when) { return n === null ? '' : n === 0 ? 'no change ' + when : (n > 0 ? 'up ' : 'down ') + Math.abs(n) + (Math.abs(n) === 1 ? ' inch ' : ' inches ') + when; }
-    var parts = [change(out.day, 'since yesterday'), change(out.week, 'in a week')].filter(Boolean).join(', ');
-    out.main = out.depth + ' in of snow' + (out.temp === null ? '' : ', ' + out.temp + '°F');
-    out.more = (parts ? parts.charAt(0).toUpperCase() + parts.slice(1) + '. ' : '') + 'Snow station' + (place ? ' at ' + place : '') + ', ' + out.at.toLocaleString('en-US', { weekday: 'short', hour: 'numeric', timeZoneName: 'short' });
+    out.format = function () {
+      var metric = window.BCM && window.BCM.units && window.BCM.units.metric;
+      function amount(n) { return metric ? Math.round(n * 2.54) + ' cm' : n + (n === 1 ? ' inch' : ' inches'); }
+      function change(n, when) { return n === null ? '' : n === 0 ? 'no change ' + when : (n > 0 ? 'up ' : 'down ') + amount(Math.abs(n)) + ' ' + when; }
+      var parts = [change(out.day, 'since yesterday'), change(out.week, 'in a week')].filter(Boolean).join(', ');
+      out.main = (metric ? amount(out.depth) : out.depth + ' in') + ' of snow' + (out.temp === null ? '' : ', ' + out.temp + '°F');
+      var station = metric && place ? place.replace(/([\d,]+) ft\b/g, function (_, feet) {
+        return window.BCM.units.height(Number(feet.replace(/,/g, '')) * 0.3048);
+      }) : place;
+      out.more = (parts ? parts.charAt(0).toUpperCase() + parts.slice(1) + '. ' : '') + 'Snow station' + (station ? ' at ' + station : '') + ', ' + out.at.toLocaleString('en-US', { weekday: 'short', hour: 'numeric', timeZoneName: 'short' });
+    };
+    out.format();
     return out;
   }).catch(function (e) { clearTimeout(timer); throw e; });
 };
