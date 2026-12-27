@@ -126,7 +126,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Utah and Wyoming (26 Dec 2026): 120 areas (309 in all with the ones below). Sources, terms and what was left out: top of `tools/utah.py`, `tools/wyoming.py` and `tools/blm_public.py`.
   - Wyoming has no parcels (no layer that may be reused was found). BLM lists routes for only part of Wyoming, mostly the Bighorn Basin: keep the warning.
   - Wyoming's hunting units may not be used closer than 1:100,000: they carry `far`, and `js/map.js` hides their lines and names from zoom 11.
-- Colorado (26 Dec 2026): the first 14 squares, those with the big ski areas and their neighbors. Sources, terms and what was left out: top of `tools/colorado.py`.
+- Colorado (26 Dec 2026): the first 14 squares, those with the big ski areas and their neighbors; then 14 more: `lyons`, `poudre`, `northpark`, `evergreen`, `pikespeak`, `salida`, `sanddunes`, `wetmountains`, `flattops`, `grandmesa`, `bluemesa`, `uncompahgre`, `fruita`, `gateway` (their files are not in git). Still to do: Creede, Pagosa Springs, the San Luis Valley, Craig, Rangely and the far south; the plains last or not at all. Check a square's name against `places.geojson` before building: Estes Park and Rocky Mountain National Park are in `fraser`. Sources, terms and what was left out: top of `tools/colorado.py`.
   - COTREX (the state's trail list) is NOT used: its terms forbid copying it or adding it to another data set. Ask Colorado Parks and Wildlife before using it, also the copy inside their public GIS service.
   - Most state trust land is closed to the public there. A name ending in "State Trust Land" makes the tap say so (`js/map.js`): keep that ending.
   - The MVUM service has almost no motor trails for the White River National Forest (Vail, Breckenridge, Aspen): keep the warning. Parcels are missing for ten mountain and western counties (`MISSING` in `colorado.py`).
@@ -285,6 +285,15 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
     joined by name, a measured line, the track, a GPX file; heights averaged over about 300 ft, checked against ski runs with known drops: 2 to 5 percent low).
   - `js/sun.js`: sun position (matches the astral library within 0.01 degree on four dates), sun times at the pin (hills to 30 km), shade map (hills to 20 km). No trees.
   - `js/heights.js` reads the 3D view's height tiles on the device, only when climb or sun is opened. Works offline inside a saved area.
+- Files for other apps and GPS units (`js/files.js`, 26 Dec 2026, the owner's idea): "Save this road / trail" in every road or trail popup (`B.actions`), and GPX or KML for a trip, the track and the markers. One question
+  (`B.saveAs(doc)`), one writer for each format, all on the device; iPhones and iPads get the share sheet, the rest a download. Checked against the GPX 1.1 and KML 2.2 schemas: run that check again after a change to a writer.
+  - The whole road or trail of that name, joined only where pieces share a point (`B.line` in `js/trip.js`, also used by climb); a gap stays a gap. The name may go on after up to a mile, another number only where it touches.
+    `B.edge()` in `js/map.js` tells when it runs into an area that is not loaded, and the visitor and the file are told.
+  - Each piece with another record is its own track, with its dates, limits, source and "not the legal authority" in the description. Closed on the day, or not for the machine picked, goes in the NAME: many units show nothing else.
+    Closed roads, MVUM routes that list no vehicle, and unnamed roads on private ground are refused. The words follow `describe()` in `js/map.js` and the filter in `js/ride.js` (`B.closedNote`): change them together.
+  - The layer files do not keep which source drew a road or trail, so those files always carry the OpenStreetMap credit and ODbL line; MVUM files do not. `COPIED` is the month the records were fetched: change it with the layers.
+  - Tracks only, never routes (Garmin cuts a route to 200 points), 10,000 points a track at most (`MOST`), no tags outside the schema (CalTopo may refuse them), a note over 4 MB (onX). Do not promise Polaris Ride Command: its makers do not say it takes other files.
+  - Shown files (`js/tools.js`): GPX or KML up to 20 MB, lines and points only. Links and pictures in a KML are never opened; a file with a DOCTYPE and a KMZ are refused.
 - Plan a trip (`js/plan.js`, `js/plan-worker.js`, `tools/build_routes.py` -> `layers/<id>/routes.json`, 25 Dec 2026, the owner's ask): start, end and points between, one route along
   real roads and trails, saved trips, GPX, a link (`#trip=`, after the `#`), and following it with distances. Tools, "Plan a trip"; "Add to trip" in every popup.
   - Built for all 32 areas on 25 Dec 2026: 0.04 to 1.1 MB an area, `boise` 1.5 MB (0.8 MB sent).
