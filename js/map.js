@@ -2007,8 +2007,10 @@
     return best.map(function (item) { return item.area; });
   }
   // A regional index uses the same rows as the legacy offline index.
-  var requestedRegions = new Set(), legacyNames = false;
-  function loadLandmarks(get) {
+  // The whole list (layers/names.json) is asked for when the regions near the map have nothing by that name, or with "Look farther out":
+  // a lake or a summit must be found from anywhere without its state.
+  var requestedRegions = new Set(), legacyNames = false, askedAll = '';
+  function loadLandmarks(get, everywhere) {
     function fallback() {
       if (legacyNames) return;
       legacyNames = true;
@@ -2019,6 +2021,7 @@
     }
     if (legacyNames) return;
     if (!landmarks) landmarks = {};
+    if (everywhere) return fallback();
     var query = placeQuery(findBox.value.trim());
     var states = query.ends ? query.states : [];
     var candidates = states.length ? AREAS.filter(function (area) {
@@ -2045,7 +2048,7 @@
       });
     });
   }
-  function loadNames(farther) {
+  function loadNames(farther, everywhere) {
     if (!AREAS) return;
     var c = map.getCenter(), all = farther ? AREAS.filter(function (a) { return a.files.indexOf('places') >= 0; })
       .sort(function (a, b) { return away(a, c) - away(b, c); }) : nearest();
@@ -2065,7 +2068,7 @@
       if (findBox.value.trim()) search(late);
       else if (missed) findNote.textContent = missed;          // the list of places stays as the visitor left it
     }
-    loadLandmarks(get);
+    loadLandmarks(get, farther || everywhere);
     all.forEach(function (a) {
       lists[a.id] = 'asked';
       get(layerFile(a, 'places'), function (d) {
@@ -2348,6 +2351,11 @@
     if (!late) findList.scrollTop = 0;
     drawn = { text: text, rows: rows };
     var known = AREAS ? AREAS.filter(function (a) { return Array.isArray(lists[a.id]); }).length : 0, rest = AREAS && known < AREAS.length;
+    if (!n && !loading && !c && !legacyNames && step === 4 && text.length > 2 && askedAll !== text) {
+      askedAll = text;                       // once for a text: with no signal it must not ask for ever
+      loadNames(false, true);
+      loading = busy();
+    }
     if (moreNames) {
       var more = entry('More results', 'Include trails, roads and other places', function () {
         theRest();

@@ -43,6 +43,25 @@ def main():
                     seen.add(tuple(row))
                     rows.append(row)
         out[a] = rows
+    # the same landmarks once more, a file for each state (an area's first one), so that Search loads only what is near:
+    # js/map.js finds the file by "namesIndex" in areas.json, and takes names.json when there is none or nothing near fits
+    folder, listing = os.path.join(areas.ROOT, "layers", "names"), os.path.join(areas.ROOT, "layers", "areas.json")
+    with open(listing) as f:
+        listed = json.load(f)
+    regions = {}
+    for x in listed:
+        if x["id"] in out:
+            code = (x.get("states") or ["OR"])[0]
+            regions.setdefault(code, {})[x["id"]] = out[x["id"]]
+            x["namesIndex"] = f"layers/names/{code}.json"
+    os.makedirs(folder, exist_ok=True)
+    for code, d in regions.items():
+        with open(os.path.join(folder, code + ".json"), "w") as f:
+            json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
+    print(f"names/: {len(regions)} states, the largest {max(os.path.getsize(os.path.join(folder, c + '.json')) for c in regions) / 1e6:.2f} MB")
+    with open(listing + ".new", "w") as f:
+        json.dump(listed, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(listing + ".new", listing)
     for name, d in (("names", out), ("towns", towns)):
         path = os.path.join(areas.ROOT, "layers", name + ".json")
         with open(path + ".new", "w") as f:
