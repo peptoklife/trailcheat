@@ -65,8 +65,7 @@
   function day(d) { return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }); }
   function time(t) {
     var d = new Date(t), c = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-    // The clock, never "just now": the words stay on the screen while the time goes on, or after the signal is gone.
-    return d.toDateString() === new Date().toDateString() ? 'today at ' + c : 'on ' + day(d) + ', ' + c;
+    return 'on ' + day(d) + ', ' + c;          // never "just now" or "today": the words stay on the screen while the time goes on
   }
   function lost(l) { return l ? 'The list could not be read again after that' : 'Today’s list could not be read'; }      // l: an earlier answer of this visit
   function changed(d) {
