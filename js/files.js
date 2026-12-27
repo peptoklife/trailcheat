@@ -156,10 +156,12 @@
       if (!note) return;
       say.push('Limit: ' + note.replace(/\.$/, '') + '.');
       var street = /street-legal vehicles only/i.test(note);
-      var by = B.closedNote(note, day, street && kind === 'car' ? 'car' : 'motorcycle');      // the narrowest machine: only dates can shut it out
+      var by = B.closedNote(note, day, street ? 'car' : 'motorcycle');      // the narrowest machine: only dates can shut it out
       if (/closed to (public )?motor vehicles/i.test(note)) flag = 'closed to motor vehicles';      // on foot it may be open: said in the name, not refused
       else if (by === 'closed') flag = 'closed on ' + dayText;
-      else if (who && kind !== 'bicycle' && ((kind !== 'motorcycle' && /motorcycles only/i.test(note)) || (kind !== 'atv' && /\bATVs only/i.test(note)) || (street && kind !== 'car') || B.closedNote(note, day, kind) === 'closed')) flag = 'not listed for ' + who;
+      else if (street && kind !== 'car' && kind !== 'bicycle') flag = /^Park rule/.test(note) ? 'street-legal only, no ATVs or UTVs' : who ? 'not listed for ' + who : 'street-legal vehicles only';
+      else if (who && kind !== 'bicycle' && ((kind !== 'motorcycle' && /motorcycles only/i.test(note)) || (kind !== 'atv' && /\bATVs only/i.test(note)) || B.closedNote(note, day, kind) === 'closed')) flag = 'not listed for ' + who;
+      else if (who && B.closedNote(note, day, kind) === 'width') flag = 'width limit, a UTV may not fit';
       if (by === 'unclear') { say.push('That limit is in the record\'s own words: ask the land manager whether it is open now.'); if (!flag) flag = 'has limits, read the notes'; }
     }
     if (source.indexOf('mvum') === 0) {
@@ -179,12 +181,14 @@
       say.push('Snowmobile trail, over snow only. Grooming, snow depth and closures are not known: ask the ranger district.');
       if (who) flag = 'over snow only';
     } else {
-      osm = p.src ? p.src === 'O' || p.src === 'T' || !!p.nameby || !!p.differs : !(source === 'roads_added' && (p.kind === 'unclear' || p.kind === 'open'));      // T: some names on those lines are OpenStreetMap's
+      osm = p.src ? p.src === 'O' || p.src === 'T' || !!p.nameby || !!p.differs : !(source === 'roads_added' && (p.kind === 'unclear' || p.kind === 'open') && !p.open && !p.off && !p.differs && !p.also && !p.part && !p.nameby);      // T: some names on those lines are OpenStreetMap's
       src = p.src ? '' : osm ? 'Forest Service, BLM, state, USGS and OpenStreetMap records, put together: this map does not keep which of them drew this line' : 'Forest Service road records';
       if (source === 'roads_added') {
         var label = (LEGEND[{ main: 'roadMain', open: 'roadOpen', unclear: 'roadUnclear' }[p.kind]] || LEGEND.roadOther).label;
-        say.push('Status: ' + label + '.');
-        if (p.kind !== 'main') say.push('No record here says that the public may use it. It may be private or cross private land: ask first.');
+        say.push('Status: ' + (p.open ? 'BLM lists it as open to all motor vehicles' : label) + '.');
+        if (p.off) { say.push('On this BLM ground motor vehicles may use only the routes on BLM\u2019s list, and this one is not on it. Ask BLM before you drive it.'); flag = 'not on BLM\u2019s list'; }
+        if (p.differs) { say.push('Records differ: OpenStreetMap marks it closed or private. Check the signs and ask the land manager.'); flag = flag || 'records differ, may be closed'; }
+        if (p.kind !== 'main' && !p.open) say.push('No record here says that the public may use it. It may be private or cross private land: ask first.');
         limit(p.note);
       } else if (p.wilderness) {
         say.push('In wilderness: foot and horse only. No motor vehicles or bicycles.');
@@ -196,7 +200,8 @@
         if (p.vehicle) say.push('Trail class in its inventory: ' + p.vehicle + '. Inventory status: ' + (p.status || 'not given') + '. No dates or width limits are listed.');
         if (p.vehicle && p.status !== 'Open') flag = 'not confirmed open';
         if (p.use) say.push((p.by ? 'The state' : 'BLM') + ' lists it as: ' + p.use + '.');
-        if (p.motor && p.use) say.push('Motorcycles: ' + (/ATVs only/i.test(p.note || '') ? 'not said, ask' : 'listed') + '. ATVs: ' + (p.use === 'ATV trail' || p.use === 'UTV trail' ? 'listed' : 'not listed') + '. UTVs: ' + (p.use === 'UTV trail' ? 'listed' : p.use === 'ATV trail' ? 'not listed, ask about width' : 'not listed') + '.');
+        var fitsNote = /motorcycles only/i.test(p.note || '') ? '' : p.use;      // the note is the stricter of the two
+        if (p.motor && p.use) say.push('Motorcycles: ' + (/ATVs only/i.test(p.note || '') ? 'not said, ask' : 'listed') + '. ATVs: ' + (fitsNote === 'ATV trail' || fitsNote === 'UTV trail' ? 'listed' : 'not listed') + '. UTVs: ' + (fitsNote === 'UTV trail' ? 'listed' : fitsNote === 'ATV trail' ? 'not listed, ask about width' : 'not listed') + '.');
         else if (p.motor) say.push('The record does not say which vehicles.');
         limit(p.note);
         if (p.motor) say.push('Ask the ' + (p.by ? 'land manager' : 'BLM office') + ' for current rules, seasons and vehicle width.');
@@ -212,6 +217,7 @@
         }
       }
     }
+    if (p.about) say.push('Know first: ' + p.about);
     return { say: say.filter(Boolean), flag: flag, src: src, osm: osm };
   }
   function from_(source, lines) {     // who drew the pieces of one track, and the day each was copied
@@ -282,7 +288,7 @@
     else if (source === 'roads_added' || source === 'trails') more.push('Only this record was read: a motor vehicle use map (MVUM) may close part of it.');
     var groups = {}, order = [];
     open.forEach(function (x) {        // pieces with the same record make one track; another date or limit is another track
-      var p = x.props, k = JSON.stringify([p.id, p.symbol, p.rule, p.car, p.atv, p.motorcycle, p.kind, p.note, p.use, p.by, p.motor, p.wilderness, p.rating, p.vehicle, p.status]);
+      var p = x.props, k = JSON.stringify([p.id, p.symbol, p.rule, p.car, p.atv, p.motorcycle, p.kind, p.note, p.use, p.by, p.motor, p.wilderness, p.rating, p.vehicle, p.status, p.open, p.off, p.differs, p.about]);
       if (!groups[k]) { groups[k] = { props: p, lines: [] }; order.push(k); }
       groups[k].lines.push(x);
     });

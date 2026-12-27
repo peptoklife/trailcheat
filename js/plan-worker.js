@@ -46,18 +46,27 @@ function openOn(dates, d) {
     return s.length === 11 && within(+s.slice(0, 2) * 100 + +s.slice(3, 5), +s.slice(6, 8) * 100 + +s.slice(9, 11), d);
   });
 }
-function closedNote(note, d, kind) {       // BLM's words, as in js/ride.js: a limit that cannot be read counts as closed
-  var wide = /only vehicles (\d+) inches wide or less/i.exec(note);
-  if (wide && +wide[1] < ({ motorcycle: 0, atv: 50 }[kind] === undefined ? 999 : { motorcycle: 0, atv: 50 }[kind])) return true;      // as in js/ride.js
-  if (kind && kind !== 'car' && /street-legal vehicles only/i.test(note)) return true;
-  if (kind === 'car' && /street-legal vehicles only/i.test(note)) {      // for a car that is no limit: the rest of the note counts
-    note = note.replace(/street-legal vehicles only/i, '');
-    if (!/[a-z0-9]/i.test(note.replace(/^(BLM|State record): /, ''))) return false;
-  }
-  var m = /Closed (\w+) (\d+) - (\w+) (\d+)/i.exec(note);
-  if (!m) return !/(motorcycles|atvs) only/i.test(note);
-  var a = (MONTHS.indexOf(m[1].slice(0, 3).toLowerCase()) + 1) * 100 + +m[2], b = (MONTHS.indexOf(m[3].slice(0, 3).toLowerCase()) + 1) * 100 + +m[4];
-  return a < 100 || b < 100 || within(a, b, d);
+function closedNote(note, d, kind) {       // BLM's words, the same reading as in js/ride.js: 'shut' (also when it cannot be read), 'width' (a UTV may not fit) or ''
+  var shut = false, tight = false, width = { motorcycle: 0, atv: 50, utv: 51 };
+  var rest = note.replace(/^(BLM|State record|Park rule): /, '').replace(/only vehicles (\d+) inches wide or less/gi, function (all, inches) {
+    if (+inches < (kind in width ? width[kind] : 999)) shut = true;
+    else if (kind === 'utv') tight = true;
+    return '';
+  }).replace(/street-legal vehicles only(, no ATVs or UTVs)?/gi, function () {
+    if (kind !== 'car') shut = true;
+    return '';
+  }).replace(/closed (\w+) (\d+) - (\w+) (\d+)/gi, function (all, m1, d1, m2, d2) {
+    var a = (MONTHS.indexOf(m1.slice(0, 3).toLowerCase()) + 1) * 100 + +d1, b = (MONTHS.indexOf(m2.slice(0, 3).toLowerCase()) + 1) * 100 + +d2;
+    if (a < 100 || b < 100 || within(a, b, d)) shut = true;
+    return '';
+  }).replace(/motorcycles only/gi, function () {
+    if (kind !== 'motorcycle') shut = true;
+    return '';
+  }).replace(/\bATVs only/gi, function () {
+    if (kind !== 'atv') shut = true;
+    return '';
+  }).replace(/motor vehicles allowed, kinds not listed|\d+(:\d+)? ?[ap]\.?m\b\.?/gi, '');
+  return shut || /[a-z0-9]/i.test(rest) ? 'shut' : tight ? 'width' : '';
 }
 var KEYS = { car: ['motorcar', 'motor_vehicle', 'vehicle', 'access'], utv: ['ohv', 'motor_vehicle', 'vehicle', 'access'], atv: ['atv', 'ohv', 'motor_vehicle', 'vehicle', 'access'],
   motorcycle: ['motorcycle', 'ohv', 'motor_vehicle', 'vehicle', 'access'], bicycle: ['bicycle', 'vehicle', 'access'], foot: ['foot', 'access'] };
@@ -115,8 +124,10 @@ function judge(row, rec, flag, kind, d) {          // null: leave it out. Else w
     if (rec[0] === 'X') shut = cls !== 'tertiary';
     else if (rec[0] === 'B') {
       var uses = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail'], atv: ['ATV trail', 'UTV trail'], utv: ['UTV trail'], car: [] }[kind];
-      shut = !!rec[3] && (closedNote(rec[3], d, kind) || (kind !== 'motorcycle' && /motorcycles only/i.test(rec[3])) || (kind !== 'atv' && /\bATVs only/i.test(rec[3])));
-      listed = !shut && uses.indexOf(rec[2]) >= 0;
+      var says = rec[3] ? closedNote(rec[3], d, kind) : '';
+      shut = says === 'shut' || rec[2] === 'Motorcycle single track' && kind !== 'motorcycle';
+      listed = !says && (rec[2] === 'open' || uses.indexOf(rec[2]) >= 0);      // open: BLM lists the road as open to every motor vehicle
+      if (says === 'width' && sure) say |= F.width;
     } else {
       var s = String(rec[2]);          // a record that contradicts itself: the stricter half, as stricter() in js/map.js
       var never = s === '9' || s === '10' ? kind !== 'motorcycle' : s === '3' || s === '4' ? kind !== 'car' : WIDTH50.indexOf(s) >= 0 && kind === 'car';
