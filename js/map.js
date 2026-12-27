@@ -1968,6 +1968,14 @@
         });
       }
     }
+    if (step === 4 && !legacyNames) {
+      var query = placeQuery(findBox.value.trim());
+      if (query.ends && AREAS.some(function (area) {
+        return !requestedRegions.has(area.namesIndex) && (area.states || []).some(function (code) {
+          return query.states.indexOf(code) >= 0;
+        });
+      })) loadNames();
+    }
     if (step !== 2) return;
     clearTimeout(restTimer);
     if (towns && exact) return true;  // Wait for an explicit request for non-town results.
@@ -1998,6 +2006,45 @@
     });
     return best.map(function (item) { return item.area; });
   }
+  // A regional index uses the same rows as the legacy offline index.
+  var requestedRegions = new Set(), legacyNames = false;
+  function loadLandmarks(get) {
+    function fallback() {
+      if (legacyNames) return;
+      legacyNames = true;
+      get('layers/names.json', function (data) {
+        if (data && !data.features) landmarks = data;
+        else legacyNames = false;
+      });
+    }
+    if (legacyNames) return;
+    if (!landmarks) landmarks = {};
+    var query = placeQuery(findBox.value.trim());
+    var states = query.ends ? query.states : [];
+    var candidates = states.length ? AREAS.filter(function (area) {
+      return (area.states || []).some(function (code) { return states.indexOf(code) >= 0; });
+    }) : nearest();
+    var regions = new Map();
+    candidates.forEach(function (area) {
+      var path = area.namesIndex;
+      if (!path || !/^layers\/names\/[a-z0-9_-]+\.json$/i.test(path)) return fallback();
+      if (requestedRegions.has(path)) return;
+      if (!regions.has(path)) regions.set(path, []);
+      regions.get(path).push(area.id);
+    });
+    if (legacyNames) return;
+    regions.forEach(function (ids, path) {
+      requestedRegions.add(path);
+      get(path, function (data) {
+        if (!data || !ids.every(function (id) { return Array.isArray(data[id]); })) {
+          requestedRegions.delete(path);
+          fallback();
+          return;
+        }
+        Object.assign(landmarks, data);
+      });
+    });
+  }
   function loadNames(farther) {
     if (!AREAS) return;
     var c = map.getCenter(), all = farther ? AREAS.filter(function (a) { return a.files.indexOf('places') >= 0; })
@@ -2018,10 +2065,7 @@
       if (findBox.value.trim()) search(late);
       else if (missed) findNote.textContent = missed;          // the list of places stays as the visitor left it
     }
-    if (!landmarks) {
-      landmarks = {};
-      get('layers/names.json', function (d) { landmarks = d && !d.features ? d : null; });      // an extra: without it Search knows the areas below
-    }
+    loadLandmarks(get);
     all.forEach(function (a) {
       lists[a.id] = 'asked';
       get(layerFile(a, 'places'), function (d) {
