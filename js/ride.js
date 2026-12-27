@@ -96,6 +96,21 @@
   // ---- A closure wins over a record. The parts of these lines that lie under a closure on our copies of the lists (js/closures.js, js/forest-orders.js), on the
   // day picked, are covered in red; the closures themselves are drawn above. This works with the closures layer off too. Touching counts.
   var SHUT = ['mvum_roads', 'mvum_trails', 'trails', 'roads_added'], cuts = new WeakMap(), cutFor = '', shutWas = null, lists = '';
+  function along(line, a, b) {               // does the way from a to b run with this line (within 40 degrees), or only across it?
+    var k = Math.cos(a[1] * Math.PI / 180), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, vx = (b[0] - a[0]) * k, vy = b[1] - a[1];
+    return line.some(function (q, i) {
+      var p = line[i - 1], wx, wy;
+      if (!p || B.closures.kit.metres([p, q], x, y) > 30) return false;
+      wx = (q[0] - p[0]) * k; wy = q[1] - p[1];
+      return Math.abs(vx * wx + vy * wy) >= 0.766 * Math.hypot(vx, vy) * Math.hypot(wx, wy);
+    });
+  }
+  function longer(pts, i, j, m) {
+    for (var d = 0, k = Math.cos(pts[i][1] * Math.PI / 180) * 111320; i < j; i++) { d += Math.hypot((pts[i + 1][0] - pts[i][0]) * k, (pts[i + 1][1] - pts[i][1]) * 110574); if (d > m) return true; }
+    return false;
+  }
+  var ids = new WeakMap(), last = 0;
+  function idOf(shape) { if (!ids.has(shape)) ids.set(shape, ++last); return ids.get(shape); }
   function under(line, all) {                // the pieces of a line that a closure covers, a step longer at both ends
     var kit = B.closures.kit, pts = kit.steps(line), hit = pts.map(function () { return 0; }), out = [];
     all.forEach(function (c) {
@@ -105,7 +120,7 @@
       });
       for (var i = 0, n; i < on.length; i += n || 1) {
         for (n = 0; on[i + n];) n++;
-        if (n && (!c.line || n > 4 || n === on.length)) for (var k = 0; k < n; k++) hit[i + k] = 1;      // a road that only crosses a closed one stays as it is
+        if (n && (!c.line || longer(pts, i, i + n - 1, 100) || n === on.length || along(c.line, pts[Math.max(0, i - 1)], pts[Math.min(pts.length - 1, i + n)]))) for (var k = 0; k < n; k++) hit[i + k] = 1;      // a road that only crosses a closed one stays as it is
       }
     });
     for (var i = 0, n; i < hit.length; i += n || 1) {
@@ -122,12 +137,15 @@
   function meet(a, b) { return a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1]; }
   function closures() {                      // the red pieces for what is loaded now
     if (!on || !kind || kind === 'bicycle' || !map.getSource('ride_shut') || !B.closures) return;
-    var parks = B.closures.inView(), woods = !!B.orders && B.orders.inView(), d = day.value && day.value > today() ? day.value : '';
-    var a = B.closures.closing(d), o = B.orders ? B.orders.closing(d) : null, lost = [];
+    var parks = B.closures.inView(), woods = !!B.orders && B.orders.inView();
+    // The visitor's today can be the forest's yesterday or tomorrow: what is closed on either counts.
+    var days = !day.value || day.value < today() ? [''] : day.value > today() ? [day.value] : ['', day.value];
+    function both(l) { var got = days.map(function (d) { return l.closing(d); }); return got[0] && [].concat.apply([], got); }
+    var a = both(B.closures), o = B.orders ? both(B.orders) : null, lost = [];
     if (parks && !a) lost.push(B.closures); if (woods && !o) lost.push(B.orders);
     lost.forEach(function (l) { l.copy().then(function (c) { if (c) closures(); else tellShut(true); }); });
     if (!lost.length) tellShut(false);
-    var all = (a || []).concat(o || []), key = JSON.stringify([d, all.length, B.closures.kit.today('America/Denver'), B.closures.kit.today('America/Los_Angeles')]) + all.map(function (c) { return (c.line || c.polys[0][0])[0]; }).join();
+    var all = (a || []).concat(o || []), key = all.map(function (c) { return idOf(c.line || c.polys[0]); }).join();
     if (key !== cutFor) { cuts = new WeakMap(); cutFor = key; }
     all.forEach(function (c) { c.box = boxOf(c.line ? [c.line] : c.polys.map(function (q) { return q[0]; })); c.box = [c.box[0] - 0.0005, c.box[1] - 0.0004, c.box[2] + 0.0005, c.box[3] + 0.0004]; });
     var out = [];

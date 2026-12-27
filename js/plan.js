@@ -210,7 +210,13 @@
     checks.push(r = { way: way, is: old && old.is, forest: old && old.forest });      // while it is asked again, what is known stays
     var mine = r;
     function told() { show(); tellWhere(); }
-    setTimeout(function () { if (!mine.t && !mine.is) { mine.is = { unknown: true }; mine.forest = { unknown: true }; mine.slow = true; told(); } }, PATIENCE);
+    setTimeout(function () {
+      if (mine.t) return;
+      if (!mine.is) { mine.is = { unknown: true }; mine.forest = { unknown: true }; mine.slow = true; }
+      else { mine.is = Object.assign({}, mine.is, { fresh: false }); mine.forest = Object.assign({}, mine.forest, { fresh: false }); }      // an older answer: said to be old
+      mine.t = Date.now() - 25 * 60000;      // asked again in five minutes, should this never come back
+      told();
+    }, PATIENCE);
     B.closures.along(line).catch(function () { return { unknown: true }; }).then(function (a) {
       var forest = B.orders ? B.orders.along(line, a).catch(function () { return { unknown: true }; }) : null;
       return Promise.resolve(forest).then(function (o) { mine.t = Date.now(); mine.slow = false; mine.is = a || {}; mine.forest = o || {}; told(); });

@@ -120,6 +120,9 @@ function weight(cls, t, kind) {
 var COMMON = /^(road|roads|highway|forest|national|development|service|scenic|byway|loop|route|trail|street|avenue|drive|lane|north|south|east|west|river|creek|county|state|main|park|canyon|lake|mountain|parking|campground)$/;
 function sameRoad(name, rec) {
   var words = function (s) { return String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(function (w) { return (w.length > 3 || /\d\d/.test(w)) && !COMMON.test(w); }); }, a = words(name), own = String(rec[1] || '').toLowerCase();
+  // OpenStreetMap often has only the last three digits (NF 350 is 5450350), or the main number: as same_road() in tools/build_routes.py
+  var no = /^\d{4,7}/.exec(own), nos = String(name).match(/\b(?:NF|NFD|FS|FR|FSR|USFS|Road)[ -]*#?\d{3,7}\b/gi) || [];
+  if (no && nos.some(function (n) { n = /\d+$/.exec(n)[0]; return no[0].slice(-n.length) === n || no[0].indexOf(n) === 0 || no[0].replace(/0+$/, '') === n.replace(/0+$/, ''); })) return true;
   return (own.length > 3 && String(name).toLowerCase().indexOf(own) >= 0) || (rec[0] === 'R' && /\b(NF|NFD|FS|FR|FSR|USFS|Forest (Service )?Road|Development Road)[ -]*#?\d/i.test(name)) || words(rec[1]).some(function (w) { return a.indexOf(w) >= 0; });
 }
 // same: false when a record on a main road is about another road beside it (sameRoad), which is only worth a warning
