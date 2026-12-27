@@ -189,10 +189,19 @@ def usual(name, at=None):
     return t["name"] if t else name
 
 
+def mostly(runs, line):
+    """What holds for more than half of the line."""
+    far = {}
+    for name, piece in runs:
+        far[name] = far.get(name, 0) + length(piece or ())
+    best = max(far, key=far.get)
+    return best if far[best] > 0.5 * length(line) else None
+
+
 def put(feats, trails=False):
     """Names on the road pieces (or the trails) that have none, or only a number."""
     road, trail, part = sources()
-    if not road and not part:
+    if not (trail if trails else road) and not part:
         return feats
     names, routes, levels = Names(trail if trails else road), Names(part), hard() if trails else None
     out, given = [], 0
@@ -221,7 +230,7 @@ def put(feats, trails=False):
                 elif old:
                     q["name"] = old
                 at = routes.along(piece) if len(piece) > 1 else [(None, None)]
-                most = max(at, key=lambda r: length(r[1] or ()))[0]
+                most = mostly(at, piece)
                 here = piece[len(piece) // 2]
                 if most and usual(most, here) != usual(q.get("name") or "", here) and core(most) != core(q.get("name") or ""):
                     q["part"] = usual(most, here)
@@ -241,7 +250,7 @@ def put(feats, trails=False):
                             q[k] = t[k]
                 if trails:
                     level = levels.along(piece) if len(piece) > 1 else [(None, None)]
-                    most = max(level, key=lambda r: length(r[1] or ()))[0]
+                    most = mostly(level, piece)
                     if most:
                         q["level"] = most
                 out.append({**f, "properties": q, "geometry": {"type": "LineString", "coordinates": piece}})

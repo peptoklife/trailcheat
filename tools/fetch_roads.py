@@ -186,6 +186,30 @@ def key(p):
     return int(p[0] * KX // CELL), int(p[1] * KY // CELL)
 
 
+def where_barred(line, barred):
+    """The line cut where OpenStreetMap starts or stops calling it closed or private, for stretches of 300 m or more."""
+    import utah
+    runs = []                                            # [barred?, first, last point]
+    for i in range(len(line) - 1):
+        shut_here = utah.on(utah.spread(line[i:i + 2]), barred) > 0.5
+        if runs and runs[-1][0] == shut_here:
+            runs[-1][2] = i + 1
+        else:
+            runs.append([shut_here, i, i + 1])
+    for r in runs:
+        if (r[2] - r[1]) * STEP < 300:
+            r[0] = None                                  # too short to say: goes with what comes before it
+    cut = []
+    for r in runs:
+        if cut and (r[0] is None or r[0] == cut[-1][0]):
+            cut[-1][2] = r[2]
+        elif cut and cut[-1][0] is None:
+            cut[-1] = [r[0], cut[-1][1], r[2]]
+        else:
+            cut.append(list(r))
+    return [line[a:b + 1] for _, a, b in cut]
+
+
 def main():
     drawn = {}        # grid square -> points of lines already on the map
 
@@ -296,6 +320,8 @@ def main():
                 for r in whole:
                     if len(r) * STEP >= SHORTEST:
                         new.append(join(pts, r[0], -1)[::-1] + [pts[k] for k in r] + join(pts, r[-1], 1))
+                if source == "BLM" and kind != "closed" and barred:
+                    new = [part for r in new for part in where_barred(r, barred)]
                 for r in new:
                     miles += len(r) * STEP / 1609
                     keep = r[::3] + ([r[-1]] if (len(r) - 1) % 3 else [])

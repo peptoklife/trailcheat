@@ -234,12 +234,16 @@ def decided(out):
         return out
     kept, differ = [], 0
     for trail, p, g in out:
-        squares = [s for line in parts(g) for s in spread(line)]
-        if not p["closed"] and on(squares, shut) > 0.6 and on(squares, fresh) < 0.6:
+        bad, good = [], []                              # one record can hold several lines, and a decision close only some of them
+        for line in parts(g):
+            squares = spread(line)
+            closed = on(squares, shut)
+            (bad if not p["closed"] and closed > 0.6 and closed > on(squares, fresh) else good).append(line)
+        if good:
+            kept.append((trail, p, {"type": "MultiLineString", "coordinates": good}))
+        if bad:
             differ += 1
-            p = {**p, "motor": False, "use": "", "closed": True, "open": False, "note": DIFFER}
-            trail = False
-        kept.append((trail, p, g))
+            kept.append((False, {**p, "motor": False, "use": "", "closed": True, "open": False, "note": DIFFER}, {"type": "MultiLineString", "coordinates": bad}))
     names = [(p["name"], g) for _, p, g in out if p["name"]]
     known = {}
     for name, g in names:
