@@ -93,7 +93,7 @@ def limits(p):
         read = read or bool(re.search("seasonal", text, re.I))
     if text and not read:
         notes.append(text[:100])
-    elif not text and p.get("PLAN_OHV_ROUTE_DSGNTN") == "Limited" and not notes and not use and (allow != "ALL_MOTO_VEH" or "ype of Vehicle" in kind):      # "limited" to this route, open to all
+    elif not text and p.get("PLAN_OHV_ROUTE_DSGNTN") == "Limited" and not notes and not use and (allow != "ALL_MOTO_VEH" or re.search("type of vehicle|other", kind, re.I)):      # "limited" to this route, open to all
         notes.append(NOT_SAID if only_seen(p) else "Limited to some vehicles, not listed" if "ype of Vehicle" in kind else "Limited, details not listed")
     if (p.get("OBSRVE_ROUTE_USE_CLASS") or "") == "Impassable":
         notes.append("Listed as impassable")

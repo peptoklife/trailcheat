@@ -1287,7 +1287,7 @@
       row(el, 'Note', 'Lines are approximate, not a survey.');
     } else if (s === 'wilderness') {
       h.textContent = p.name || 'Wilderness';
-      row(el, 'Land', land && land.properties.name);
+      row(el, 'Land', land && (land.properties.name || '').replace(/, an open riding area$/, ''));      // open to riding outside the wilderness only
       row(el, 'Rule', 'No motor vehicles or bicycles.');
     } else if (s === 'creeks' || s === 'lakes') {
       h.textContent = p.name || (s === 'lakes' ? 'Lake or pond' : 'Creek');
