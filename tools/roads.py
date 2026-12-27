@@ -19,7 +19,7 @@ SHUT = re.compile(r"\((closed|abandoned|proposed|private)\b|\([^)]*\b(closed|aba
                   r"|\bprivate( (road|rd|drive|dr|driveway|way|lane|ln|trails?( \d+)?|open space))?$", re.I)
 # "Slippery Brook Road (Closed in Winter)" and "(closed to ATVs)" are open to others or at other times: no reason to leave them out
 PARTLY = re.compile(r"\bclosed (to (?!all\b|(the )?public|every)|(in |for |during )?(the )?(winter|season|mud|spring)|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d\d?[/-]))", re.I)
-NO_NAME = re.compile(r"^(no name|unknown( trail( name)?| section)?|unnamed( trail)?|secondary)$", re.I)      # what a list writes where it has no name
+NO_NAME = re.compile(r"^(no name|unknown( trail( name)?| section)?|unnamed( trail)?|secondary|[■●♦ ]+)$", re.I)      # what a list writes where it has no name
 
 
 def shut(name):
@@ -99,11 +99,19 @@ def private(name):
     return bool(re.search(r"\bprivate\b", n, re.I)) and shut(n) and not re.search(r"\b(closed|abandoned|proposed|decommissioned|discontinued)\b", n, re.I)
 
 
+MARKS = re.compile(r"^[■●♦ ]+|[■●♦ ]+$")      # "■ Chert Road ■": the sign for how hard it is, drawn into the name. The map's font has no such letters
+AT_HOUSE = re.compile(r"\b(from|to|at|near|behind) \d{3,5} (?!foot\b|mile\b)\w.*\b(lane|ln|road|rd|street|st|drive|dr|avenue|ave|court|ct|way)\b", re.I)      # "access from 3420 Toro Lane"
+
+
 def public(name, trail=False):
     """The name of a road or trail as the map may show it: none when it leads to one door. A road that starts by saying it is private ("Private - Moon Ranch",
     "Private Road To Electric Lake 5371") is only "Private Road", and a hiking trail that says so anywhere is only "Private trail". The line always stays.
     Every area's build uses it; tools/clean_names.py does the same to squares already built."""
     n = (name or "").strip()
+    if MARKS.search(n):
+        name = n = MARKS.sub("", n) or None
+        if not n:
+            return None
     if n.lower().replace("’", "'") in ALLOW:
         return name
     if re.match("private road( to |$)", n, re.I):               # the first: an agency's trail
@@ -112,13 +120,13 @@ def public(name, trail=False):
         return "Private trail"
     if re.match(r"\W*private\b", n, re.I) and private(n):
         return "Private Road"
-    return None if door(n) else name
+    return None if door(n) or AT_HOUSE.search(n) else name
 
 
 def hidden(name):
     """No row in Search for such a road or trail."""
     n = (name or "").strip()
-    return n.lower().replace("’", "'") not in ALLOW and (door(n) or shut(n) or public(n, True) in ("Private Road", "Private trail") or bool(NO_NAME.match(n)))
+    return n.lower().replace("’", "'") not in ALLOW and (door(n) or bool(AT_HOUSE.search(n)) or shut(n) or public(n, True) in ("Private Road", "Private trail") or bool(NO_NAME.match(n)))
 
 
 def closed_name(name):
