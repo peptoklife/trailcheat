@@ -21,7 +21,7 @@ A new source: read its terms on its OWN page or record first, then add it with S
 GROUPS = (("national", "Whole country"), ("imagery", "Photos, topo maps and heights"), ("OR", "Oregon"), ("WA", "Washington"), ("ID", "Idaho"),
           ("MT", "Montana"), ("WY", "Wyoming"), ("NV", "Nevada"), ("UT", "Utah"), ("CO", "Colorado"), ("CA", "California"), ("AZ", "Arizona"),
           ("NM", "New Mexico"), ("SD", "South Dakota"), ("NH", "New Hampshire"), ("VT", "Vermont"), ("ME", "Maine"), ("MA", "Massachusetts"), ("NY", "New York"),
-          ("PA", "Pennsylvania"), ("OH", "Ohio"), ("MD", "Maryland"), ("WV", "West Virginia"), ("VA", "Virginia"), ("KY", "Kentucky"), ("AR", "Arkansas"), ("OK", "Oklahoma"), ("ski", "3D ski maps"), ("software", "Software, lettering and drawings"))
+          ("PA", "Pennsylvania"), ("OH", "Ohio"), ("MD", "Maryland"), ("WV", "West Virginia"), ("VA", "Virginia"), ("KY", "Kentucky"), ("AR", "Arkansas"), ("OK", "Oklahoma"), ("TX", "Texas"), ("ski", "3D ski maps"), ("software", "Software, lettering and drawings"))
 STATES = {k for k, _ in GROUPS if len(k) == 2}
 LIVE = "Live: it loads from their server when you look"
 READ = "December 26, 2026"                    # when the terms below were last read
@@ -236,6 +236,9 @@ S("arkansas-land", "AR", "US Geological Survey: Protected Areas Database (PAD-US
 S("oklahoma-wildlife", "OK", "Oklahoma Department of Wildlife Conservation: wildlife management areas", "https://www.wildlifedepartment.com/", "Wildlife management areas and public hunting areas.",
   "For information only, not for property lines or ownership. No warranty.", "https://services1.arcgis.com/jRf8jjFwxedITdFe/arcgis/rest/services/Public_WMA_Boundaries/FeatureServer", "Oklahoma Department of Wildlife Conservation", "December 27, 2026",
   ("services1.arcgis.com/jRf8jjFwxedITdFe",), "Areas on private land, or with no owner on record, are in the hunting layer only. Lines simplified slightly.", "allowed", "tools/oklahoma.py")
+S("texas-parks", "TX", "Texas Parks and Wildlife Department: state parks and wildlife management areas", "https://tpwd.texas.gov/", "State parks and wildlife management areas.",
+  "General information, not a survey, no warranty, and “not intended to be used for profit”. This site is free and has no ads.", "https://services1.arcgis.com/1mtXwieMId59thmg/arcgis/rest/services/Texas_State_Parks_Boundaries/FeatureServer", "Texas Parks and Wildlife Department", "December 27, 2026",
+  ("services1.arcgis.com/1mtXwieMId59thmg",), "Chinati Mountains, which is not open yet, is left out. Lines simplified slightly.", "conditions", "tools/texas.py")
 
 # ---------- ski maps ----------
 S("ski-openstreetmap", "ski", "OpenStreetMap: runs, lifts and places", "https://www.openstreetmap.org/copyright", "Every run and lift line, most names, lift towers, food, restrooms and patrol spots.",
@@ -262,7 +265,7 @@ NOT_SOURCES = {
     "trailcheat.com", "files.trailcheat.com", "github.com", "api.cloudflare.com",      # ours, and where its files are kept
     "schema.org", "www.w3.org", "www.sitemaps.org", "www.topografix.com", "www.opengis.net", "www.arcgis.com",      # names of formats; pages about records
     "maps.apple.com", "www.google.com",                                                # "Directions", only on a tap
-    "www.oregon.gov", "www.eldoradocounty.ca.gov", "www.nps.gov",                                   # links to rules on the place pages
+    "www.oregon.gov", "www.eldoradocounty.ca.gov", "www.nps.gov", "tpwd.texas.gov",                                   # links to rules on the place pages
     "trailsheaven.com", "windrockpark.com", "dwr.virginia.gov", "www.eregulations.com",      # links to trail systems and rules
     "gis.rcgov.org",                                                                   # only named as not used (south_dakota.py)
     "awesome-ski-maps.vercel.app",                                                     # where the ski project puts its own pages
