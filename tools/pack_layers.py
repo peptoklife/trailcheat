@@ -211,8 +211,8 @@ def check_area(area, folder):
     return len(listed)
 
 
-def build(area, listed_only=False):
-    folder = LAYERS / area["id"]
+def build(area, listed_only=False, folder=None):
+    folder = Path(folder) if folder else LAYERS / area["id"]
     packed = {}
     files = [n for n in area["files"] if not n.endswith(".pack")]
     eligible = set(files) - {"places", "routes"}
@@ -244,8 +244,8 @@ def build(area, listed_only=False):
     return files, packed
 
 
-def update(area, listed_only=False):
-    area["files"], hashes = build(area, listed_only)
+def update(area, listed_only=False, folder=None):
+    area["files"], hashes = build(area, listed_only, folder)
     set_packs(area, hashes)
 
 
@@ -276,12 +276,20 @@ def main():
                     raise ValueError(f"unknown area: {path}")
             selected = [a for a in index if (LAYERS / a["id"]).is_dir() or a.get("packed")
                         or a.get("packHashes") or any(n.endswith(".pack") for n in a["files"])]
-        count = sum(check_area(a, LAYERS / a["id"]) for a in selected)
+        def folder_for(a):
+            if a.get("from") and a.get("packed"):
+                return LAYERS.parent / "workshop/storage-files" / a["from"]
+            return LAYERS / a["id"]
+        count = sum(check_area(a, folder_for(a)) for a in selected)
         print(f"{count} packs verified in {len(selected)} areas")
         return
     if not args.list:
         parser.error("use --list to write packs and update areas.json together")
     for area in selected:
+        if area.get("from"):
+            if ids:
+                raise ValueError("Use storage.py --stage-packs for stored areas")
+            continue
         update(area)
     if path.read_bytes() != raw:
         raise SystemExit("areas.json changed during packing, run again")
