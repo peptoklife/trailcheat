@@ -87,6 +87,14 @@ def kind(p):
     return "shut" if re.search(SHUT, f"{p['ordertype']} {p['ordername']}", re.I) else ""
 
 
+def stamp(p):
+    """Name, type and rule as one number, as in js/forest-orders.js: when it changes there, the order counts as new and is asked for in full."""
+    h, s = 5381, "|".join(p[k] or "" for k in ("ordername", "ordertype", "description")).encode("utf-16-le")
+    for i in range(0, len(s), 2):
+        h = (h * 33 + s[i] + 256 * s[i + 1]) % 4294967296
+    return h
+
+
 def get(url, **q):
     err = None
     if q:
@@ -228,7 +236,7 @@ def main():
             raise SystemExit(f"{r}: a quote mark in an order number")
         codes = {f["properties"]["unitid"][:4] for f in feats} - {"04", "03"}
         names, zone = edges(codes)
-        out["regions"][r] = {"name": name, "skip": {n: sorted({f"{f['properties']['ordername'] or ''}|{f['properties']['ordertype'] or ''}" for f in feats if f["properties"]["ordernum"] == n}) for n in skip}, "forests": names, "zone": zone, "orders": keep}
+        out["regions"][r] = {"name": name, "skip": {n: sorted({stamp(f["properties"]) for f in feats if f["properties"]["ordernum"] == n}) for n in skip}, "forests": names, "zone": zone, "orders": keep}
         print(r, len(feats), "orders,", len(keep), "drawn;", len(names), "forests, outline", sum(len(p[0]) for p in zone), "points")
         time.sleep(1)
     if look:

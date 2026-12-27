@@ -364,6 +364,12 @@ class Join:
                     continue
                 was[k] = old
                 p[k] = text
+        # 50 inches here, no width there: the route type says it, and js/ride.js, the planner and the popup read it from there (WIDTH50 in js/map.js)
+        if v["use"] == NARROW and p.get("atv") and str(p.get("symbol")) not in ("7", "8", "16", "17"):
+            p["symbol"] = "7" if p["atv"] == "01/01-12/31" else "8"
+            self.tally("mvum: now 50 inches")
+            self.told(p, v)
+            p["differ"] = "The Forest Service's data gives no width limit. Idaho Parks lists 50 inches. The stricter is shown."
         if was:
             self.tally("mvum stricter")
             self.told(p, v)

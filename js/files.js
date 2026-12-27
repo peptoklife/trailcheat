@@ -202,7 +202,7 @@
         if (p.vehicle && p.status !== 'Open') flag = 'not confirmed open';
         if (p.use) say.push((p.by ? 'The state' : 'BLM') + ' lists it as: ' + p.use + '.');
         var fitsNote = B.useFits(p);
-        if (p.motor && p.use) say.push('Motorcycles: ' + (/ATVs only/i.test(p.note || '') ? 'not said, ask' : 'listed') + '. ATVs: ' + (fitsNote === 'ATV trail' || fitsNote === 'UTV trail' ? 'listed' : 'not listed') + '. UTVs: ' + (fitsNote === 'UTV trail' ? 'listed' : fitsNote === 'ATV trail' ? 'not listed, ask about width' : 'not listed') + '.');
+        if (p.motor && p.use) say.push('Motorcycles: ' + (/ATVs only/i.test(p.note || '') ? 'not said, ask' : fitsNote === 'Street-legal' || p.use === 'Not for motor vehicles' ? 'not listed' : 'listed') + '. ATVs: ' + (fitsNote === 'ATV trail' || fitsNote === 'UTV trail' || fitsNote === 'All vehicles' ? 'listed' : 'not listed') + '. UTVs: ' + (fitsNote === 'UTV trail' || fitsNote === 'All vehicles' ? 'listed' : fitsNote === 'ATV trail' ? 'not listed, ask about width' : 'not listed') + '.');
         else if (p.motor) say.push('The record does not say which vehicles.');
         limit(p.note);
         if (p.motor) say.push('Ask the ' + (p.by ? 'land manager' : 'BLM office') + ' for current rules, seasons and vehicle width.');
@@ -212,7 +212,7 @@
         }
         if (p.motor && !p.use && !p.vehicle && !flag) flag = 'vehicles not listed';
         if (!flag && who && kind !== 'bicycle') {
-          var fits = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail'], atv: ['ATV trail', 'UTV trail'], utv: ['UTV trail'], car: [] }[kind];
+          var fits = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail', 'All vehicles'], atv: ['ATV trail', 'UTV trail', 'All vehicles'], utv: ['UTV trail', 'All vehicles'], car: ['All vehicles', 'Street-legal'] }[kind];
           var classes = { motorcycle: ['Motorcycle', 'Trials Bike'], atv: ['Quad'], utv: ['Side By Side'], car: ['4-Wheel Drive'] }[kind];      // as in js/ride.js
           if (!p.motor || (fits.indexOf(p.use) < 0 && classes.indexOf(p.vehicle) < 0)) flag = 'not listed for ' + who;
         }

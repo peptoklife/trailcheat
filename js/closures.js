@@ -213,13 +213,13 @@
 
   // ---- A planned trip (js/plan.js): line, [[lng, lat], ...]. Promise of { names, idaho, fresh, date }
   function along(line) {
-    if (!line.some(function (p) { return near({ lng: p[0], lat: p[1] }); })) return Promise.resolve(null);
+    if (!steps(line).some(function (p) { return near({ lng: p[0], lat: p[1] }); })) return Promise.resolve(null);
+    var pts = steps(line);                       // touching or crossing a closed line counts too: better one warning too many
     return ourCopy().then(function () {
-      if (copy && !line.some(function (p) { return inIdaho({ lng: p[0], lat: p[1] }); })) return null;
+      if (copy && !pts.some(function (p) { return inIdaho({ lng: p[0], lat: p[1] }); })) return null;
       return today().then(function () {
         var d = best();
         if (!d) return { names: [], unknown: true };
-        var pts = steps(line);                   // touching or crossing a closed line counts too: better one warning too many
         var hits = find(d, function (g) {
           var poly = /Polygon/.test(g.type), parts = poly ? (g.type === 'Polygon' ? [g.coordinates] : g.coordinates) : lines(g), w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
           (poly ? parts.map(function (r) { return r[0]; }) : parts).forEach(function (l) { l.forEach(function (p) { w = Math.min(w, p[0]); e = Math.max(e, p[0]); s = Math.min(s, p[1]); n = Math.max(n, p[1]); }); });

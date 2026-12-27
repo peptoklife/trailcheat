@@ -65,16 +65,22 @@
     var url = REGIONS[r].server + ASK + '&where=' + encodeURIComponent('ordernum IS NULL OR ordernum NOT IN (' + Object.keys(copy.regions[r].skip).map(function (n) { return "'" + n + "'"; }).join(',') + ')');
     // But a new order can come under one of their numbers: their names are read too, and one nobody has sorted yet is asked for in full.
     var skip = copy.regions[r].skip, q = function (a) { return a.map(function (n) { return "'" + String(n).replace(/'/g, "''") + "'"; }).join(','); };
-    var names = REGIONS[r].server + '/query?returnGeometry=false&f=json&outFields=ordernum,ordername,ordertype&where=' + encodeURIComponent('ordernum IN (' + q(Object.keys(skip)) + ')');
-    function unseen(p) { return !!skip[p.ordernum] && skip[p.ordernum].indexOf((p.ordername || '') + '|' + (p.ordertype || '')) < 0; }
+    var names = REGIONS[r].server + '/query?returnGeometry=false&f=json&outFields=ordernum,ordername,ordertype,description&where=' + encodeURIComponent('ordernum IN (' + q(Object.keys(skip)) + ')');
+    // Name, type and rule as one number, as stamp() in tools/forest_orders.py: a rule that was changed counts as new.
+    function mark(p) {
+      var h = 5381, s = (p.ordername || '') + '|' + (p.ordertype || '') + '|' + (p.description || '');
+      for (var i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) % 4294967296;
+      return h;
+    }
+    function unseen(p) { return !!skip[p.ordernum] && skip[p.ordernum].indexOf(mark(p)) < 0; }
     asking[r] = Promise.all([ask(url + '&f=geojson', stop.signal), ask(url + '&f=json&returnCountOnly=true', stop.signal), ask(names, stop.signal).then(function (d) {
       if (!Array.isArray(d.features) || d.exceededTransferLimit) throw new Error('orders: not all the names');
-      var odd = {};
+      var odd = {}, many = d.features.filter(function (f) { return unseen(f.attributes); }).length;
       d.features.forEach(function (f) { if (unseen(f.attributes)) odd[f.attributes.ordernum] = true; });
       odd = Object.keys(odd);
       return !odd.length ? [] : ask(REGIONS[r].server + ASK + '&f=geojson&where=' + encodeURIComponent('ordernum IN (' + q(odd) + ')'), stop.signal).then(function (d) {
         var own = d.features.filter(function (f) { return unseen(f.properties); });
-        if (!own.length) throw new Error('orders: the new one did not come');
+        if (own.length !== many) throw new Error('orders: the new ones did not all come');
         own.forEach(function (f) { f.properties.unseen = true; });
         return own;
       });
