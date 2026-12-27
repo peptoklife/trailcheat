@@ -281,7 +281,7 @@ def forest_rows(t):
 
 
 # Where the map has lists of closures (js/closures.js, js/forest-orders.js). A state that is not here has none.
-LISTS = {"AZ": "the national forests in Arizona", "NM": "the national forests in New Mexico", "NV": "the Humboldt-Toiyabe National Forest in Nevada",
+LISTS = {"AZ": "the national forests in Arizona", "NM": "the national forests in New Mexico", "OR": "fire and other emergency closures in Oregon’s national forests", "WA": "fire and other emergency closures in Washington’s national forests", "NV": "the Humboldt-Toiyabe National Forest in Nevada",
             "UT": "the national forests in Utah except the Ashley", "WY": "the Bridger-Teton and Caribou-Targhee national forests in western Wyoming",
             "ID": "the national forests of southern Idaho, and Idaho Parks and Recreation’s list for the state"}
 # What js/county-closures.js holds. Not a list of the Forest Service's, so a sentence of its own.

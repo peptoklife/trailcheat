@@ -1,5 +1,5 @@
 /* Trailcheat: riding places with hours (no riding at night) or closed ground whose outline nobody gives us: "alert" and "marks" in layers/permits.json.
-   Hours are not a closure, so nothing is drawn in red and no outline is made up: words at the staging areas and along the motor trails, with the
+   Hours are not a closure, so nothing is drawn in red and no outline is made up: words at the staging areas and, for a place with "along" (closed from sunset to sunrise), along the motor trails, with the
    closures layer or "What are you driving?" on, and a line on the card of the latter. The popup, files and trips say it through js/permits.js. */
 (function () {
   'use strict';
@@ -13,7 +13,7 @@
   function draw(want) {
     var here = want && inView().length > 0;
     if (here && !map.getLayer('alert-marks') && B.font) {
-      var squares = [].concat.apply([], places.map(function (a) { return a.boxes; })).map(function (q) { return [[[q[0], q[1]], [q[2], q[1]], [q[2], q[3]], [q[0], q[3]], [q[0], q[1]]]]; });
+      var squares = [].concat.apply([], places.filter(function (a) { return a.along; }).map(function (a) { return a.boxes; })).map(function (q) { return [[[q[0], q[1]], [q[2], q[1]], [q[2], q[3]], [q[0], q[3]], [q[0], q[1]]]]; });
       var paint = { 'text-color': '#5c3d00', 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.7 };
       B.src('mvum_trails');
       map.addSource('place_alerts', { type: 'geojson', data: { type: 'FeatureCollection', features: [].concat.apply([], places.map(function (a) { return a.marks; })).map(function (m) {
