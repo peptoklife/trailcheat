@@ -2172,7 +2172,7 @@
   var find = $('find'), findBox = $('find-box'), findList = $('find-list'), findNote = $('find-note'), findOpen = $('find-open');
   var pin = null, towns = null, landmarks = null, tried = {}, lists = {}, waiting = 0, missed = '';
   var NEAREST = 9, FARTHER = 12;
-  var RANK = { 'Town or place': 0, '4x4 road or trail (jeep, UTV)': 0, 'Bicycle trail': 0, 'Motorcycle trail': 0, 'ATV trail': 0, 'Hiking trail': 2, 'Route of several trails': 2, 'Wilderness': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
+  var RANK = { 'Town or place': 0, 'Motor trail': 0, 'Road or trail': 1, '4x4 road or trail (jeep, UTV)': 0, 'Bicycle trail': 0, 'Motorcycle trail': 0, 'ATV trail': 0, 'Hiking trail': 2, 'Route of several trails': 2, 'Wilderness': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
   var HELP = 'Search by name, road number or GPS.';
 
   function readCoords(text) {
@@ -2372,7 +2372,7 @@
     return BARE.get(rows);
   }
   function byMatch(a, b) {
-    return a.s - b.s || a.p[0].length - b.p[0].length || a.d - b.d;
+    return a.s - b.s || a.p[0].length - b.p[0].length || b.route - a.route || a.d - b.d;
   }
   function matches(text, states) {
     var words = bare(text).split(' ').filter(Boolean), out = [], q = words.join(' '), run = q.replace(/ /g, ''), c = map.getCenter(), k = Math.cos(c.lat * Math.PI / 180);
@@ -2387,8 +2387,13 @@
         var close = !ok && run.length > 1 && name.replace(/ /g, '').indexOf(run) === 0;       // written as one word, or as two
         if (!ok && !close) continue;
         var score = close ? (name.length - run.length < 3 ? 0 : 1) : name === q ? 0 : name.indexOf(q) === 0 ? 1 : (' ' + name).indexOf(' ' + words[0]) >= 0 ? 2 : 3;
+        var rank = RANK[p[1]] === undefined ? 5 : RANK[p[1]];
+        // Common trail names often omit the final word. Keep exact towns first for town lookups.
+        if (name === q + ' trail' && /trail/i.test(p[1])) score = 0;
+        if (name === q && / pass$/.test(q) && p[1] === 'Gap') rank = 0;
         keepBest(out, {
-          p: p, a: a, s: score * 10 + (RANK[p[1]] === undefined ? 5 : RANK[p[1]]),
+          p: p, a: a, s: score * 10 + rank,
+          route: /^(?:4x4 road or trail|Bicycle trail|Motorcycle trail|ATV trail|Motor trail)/.test(p[1]) ? 1 : 0,
           d: Math.hypot((p[2] - c.lng) * k, p[3] - c.lat)
         }, 40, byMatch);
       }
