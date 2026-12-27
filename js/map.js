@@ -539,11 +539,12 @@
         // Resolve direct links before requesting the default town's layers.
         var go = /^#go=([a-z0-9-]+)$/.exec(window.location.hash);
         var destination = go && d.find(function (a) { return a.id === go[1]; });
-        if (destination) goArea(destination, true);
+        var resort = go && SKI.find(function (s) { return s.id === go[1]; });
+        if (resort) goSki(resort, true);
+        else if (destination) goArea(destination, true);
         fill();
         document.dispatchEvent(new CustomEvent('bcm:areas'));          // js/ski.js: now it is known which ski areas are drawn here
         if (go) {
-          SKI.forEach(function (s) { if (s.id === go[1]) goSki(s); });
           window.history.replaceState(null, '', window.location.pathname + window.location.search);
         }
       })
@@ -1953,10 +1954,22 @@
     if (!waiting) { step = 4; search(true); return; }
     setTimeout(function () { if (step === 3 && !find.hidden) { eager = true; search(true); } }, 10000);
   }
+  // Keep only the best few entries. Equal entries retain manifest order.
+  function keepBest(rows, item, limit, compare) {
+    var index = rows.length;
+    if (index === limit && compare(item, rows[index - 1]) >= 0) return;
+    while (index && compare(item, rows[index - 1]) < 0) index--;
+    rows.splice(index, 0, item);
+    if (rows.length > limit) rows.pop();
+  }
+  function byDistance(a, b) { return a.distance - b.distance; }
   function nearest() {
-    var c = map.getCenter();
-    return AREAS.filter(function (a) { return a.files.indexOf('places') >= 0; })
-      .sort(function (a, b) { return away(a, c) - away(b, c); }).slice(0, NEAREST);
+    var c = map.getCenter(), best = [];
+    AREAS.forEach(function (area) {
+      if (area.files.indexOf('places') < 0) return;
+      keepBest(best, { area: area, distance: away(area, c) }, NEAREST, byDistance);
+    });
+    return best.map(function (item) { return item.area; });
   }
   function loadNames(farther) {
     if (!AREAS) return;
@@ -2026,6 +2039,9 @@
       return seen[k] ? false : seen[k] = true;
     }).slice(0, 40);
   }
+  function byMatch(a, b) {
+    return a.s - b.s || a.p[0].length - b.p[0].length || a.d - b.d;
+  }
   function matches(text, states) {
     var words = text.toLowerCase().split(/\s+/).filter(Boolean), out = [], q = words.join(' '), c = map.getCenter(), k = Math.cos(c.lat * Math.PI / 180);
     if (!AREAS || !words.length) return out;
@@ -2037,12 +2053,14 @@
         for (var w = 0; w < words.length && ok; w++) ok = hay.indexOf(words[w]) >= 0;
         if (!ok) continue;
         var score = name === q ? 0 : name.indexOf(q) === 0 ? 1 : (' ' + name).indexOf(' ' + words[0]) >= 0 ? 2 : 3;
-        out.push({ p: p, a: a, s: score * 10 + (RANK[p[1]] === undefined ? 5 : RANK[p[1]]), d: Math.hypot((p[2] - c.lng) * k, p[3] - c.lat) });
+        keepBest(out, {
+          p: p, a: a, s: score * 10 + (RANK[p[1]] === undefined ? 5 : RANK[p[1]]),
+          d: Math.hypot((p[2] - c.lng) * k, p[3] - c.lat)
+        }, 40, byMatch);
       }
     });
     // Many creeks share a name: the one nearest the middle of the map comes first
-    out.sort(function (a, b) { return a.s - b.s || a.p[0].length - b.p[0].length || a.d - b.d; });
-    return out.slice(0, 40);
+    return out;
   }
 
   function mark(lngLat, name, kind) {
@@ -2093,7 +2111,7 @@
     showFind(false);
     map.fitBounds([[a.box[0], a.box[1]], [a.box[2], a.box[3]]], { padding: 10, maxZoom: 11, animate: !direct });
   }
-  function goSki(s) {                         // to the ski area on this map, with the way into its 3D map open
+  function goSki(s, direct) {                         // to the ski area on this map, with the way into its 3D map open
     showFind(false);
     if (spot) spot.remove();
     var mid = new maplibregl.LngLat((s.box[0] + s.box[2]) / 2, (s.box[1] + s.box[3]) / 2);
@@ -2101,7 +2119,7 @@
     map.stop();                               // a move still going on would end first, and be taken for this one
     // Only after the move has ended: before that the card is not up yet, and a popup would push the map off the resort and hide the card
     map.once('moveend', function () { map.once('idle', tell); setTimeout(tell, 6000); });
-    map.fitBounds([[s.box[0], s.box[1]], [s.box[2], s.box[3]]], { padding: 10 });
+    map.fitBounds([[s.box[0], s.box[1]], [s.box[2], s.box[3]]], { padding: 10, animate: !direct });
   }
   function skiWords(s) { return window.BCM.skiDrawn(s) ? 'Ski runs, lifts and 3D map' : 'Its own 3D map, with runs and lifts'; }
   function skiEntry(s) { entry(s.name + ' ski area', skiWords(s), function () { goSki(s); }); }
