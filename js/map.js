@@ -247,7 +247,7 @@
         naip3: { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: WASHINGTON,
           attribution: 'Washington imagery: USDA NAIP' },
         ada: { type: 'raster', tiles: ['again://' + ADA], tileSize: 512, minzoom: 17, maxzoom: 20, bounds: [-116.52, 42.99, -115.97, 43.82],
-          attribution: 'Ada County 2025, ACHD' },
+          attribution: 'Ada County 2025, ACHD, GeoTerra, Inc.' },
         sat: {
           type: 'raster', tiles: [OSIP], tileSize: 512, maxzoom: 18, bounds: OREGON,
           attribution: 'Imagery: <a href="https://imagery.oregonexplorer.info/">Oregon Statewide Imagery Program 2024</a>'
@@ -268,15 +268,17 @@
   map.touchZoomRotate.disableRotation();
   map.addControl(new maplibregl.AttributionControl({
     compact: true,
-    customAttribution: 'USFS, BLM, ODFW, Idaho Fish and Game, Montana Fish, Wildlife & Parks, Montana State Library, Nevada Department of Wildlife, Oregon and Idaho counties, © OpenStreetMap contributors'
+    customAttribution: ['<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>', '<a href="/sources" target="_blank">All sources</a>',
+      'USFS, BLM, ODFW, Idaho Fish and Game, Montana Fish, Wildlife & Parks, Montana State Library, Nevada Department of Wildlife, Oregon and Idaho counties']
   }), 'bottom-right');
-  // Start with the credits folded away on small screens; the full list is in the panel.
+  // On small screens the credits fold away after a few seconds or at the first touch of the map (OpenStreetMap asks for at least that); the full list is in the panel.
   if (EMBED) map.once('idle', function () { window.parent.postMessage('mapwin-ready', window.location.origin); });
   function foldCredits() {
     var a = document.querySelector('.maplibregl-ctrl-attrib');
     if (a && window.innerWidth < 800) { a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); }
   }
-  ['styledata', 'load'].forEach(function (n) { map.once(n, foldCredits); });     // slow pictures must not leave them open
+  setTimeout(foldCredits, 6000);     // a timer, not the pictures: slow ones must not leave them open
+  map.once('click', foldCredits);     // MapLibre itself folds them at the first drag
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
   map.addControl(new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 110 }), 'bottom-left');
 
@@ -587,7 +589,7 @@
           'fill-antialias': false } });      // the records come in square-mile pieces: no outlines, or they draw a grid
     },
     hunting: function () {
-      src('hunt_units', 2); src('hunt_areas');
+      src('hunt_units', 0.4); src('hunt_areas');      // under half a pixel: Oregon's unit lines may not be altered
       // far: Wyoming's units and access areas may not be used closer than 1:100,000, about zoom 11 (tools/wyoming.py)
       var wide = function (v) { return ['step', ['zoom'], v, 11, ['case', ['==', ['get', 'far'], true], 0, v]]; };
       var kind = function (travel, access) { return ['match', ['get', 'kind'], 'travel', travel, access]; };

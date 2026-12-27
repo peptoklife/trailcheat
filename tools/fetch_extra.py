@@ -44,8 +44,8 @@ ORE = {"AU": "gold", "AG": "silver", "CU": "copper", "PB": "lead", "ZN": "zinc",
 PITS = {"stone", "sand and gravel", "limestone", "clay", "silica", "pumice"}
 
 
-def ask(url, where="1=1", fields="*", offset_deg=None):
-    """Every feature in the area's box, a page at a time."""
+def ask(url, where="1=1", fields="*", offset_deg=None, whole=False):
+    """Every feature in the area's box, a page at a time. whole: its lines exactly as the service has them, no point left out or rounded."""
     with urllib.request.urlopen(url + "?f=json", timeout=60) as r:
         order = json.load(r).get("objectIdField") or "OBJECTID"      # a fixed order, so pages cannot overlap
     out, start = [], 0
@@ -54,6 +54,8 @@ def ask(url, where="1=1", fields="*", offset_deg=None):
                  outFields=fields, geometryPrecision=6, orderByFields=order, resultOffset=start, resultRecordCount=1000, f="geojson")
         if offset_deg:
             q["maxAllowableOffset"] = offset_deg
+        if whole:
+            del q["geometryPrecision"]
         with urllib.request.urlopen(url + "/query?" + urllib.parse.urlencode(q), timeout=180) as r:
             d = json.load(r)
         if "features" not in d:
@@ -94,9 +96,10 @@ def feature(props, geometry):
 
 
 def main():
-    # Hunting units: big shapes, so the service thins them to about 20 m.
-    units = [feature({"name": tidy(f["properties"].get("UNIT_NAME")), "num": f["properties"].get("UNIT_NUM")}, f["geometry"])
-             for f in ask(UNITS, fields="UNIT_NUM,UNIT_NAME", offset_deg=0.0002) if f.get("geometry")] if areas.OREGON else []
+    # Hunting units: big shapes, so the services thin them to about 20 m. Not Oregon's: "Boundaries may not be altered without permission of the
+    # Oregon Department of Fish and Wildlife" (its terms, read 26 Dec 2026). "whole" tells build_layers.py to leave their lines alone too.
+    units = [feature({"name": tidy(f["properties"].get("UNIT_NAME")), "num": f["properties"].get("UNIT_NUM"), "whole": True}, f["geometry"])
+             for f in ask(UNITS, fields="UNIT_NUM,UNIT_NAME", whole=True) if f.get("geometry")] if areas.OREGON else []
     spots = []
     if areas.IDAHO:        # Idaho game management units, named by their elk zone, and the units with the motorized hunting rule
         units += [feature({"name": tidy(f["properties"].get("Elk_Zone")) + " zone", "num": f["properties"].get("NAME")}, f["geometry"])

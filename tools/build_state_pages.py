@@ -251,11 +251,13 @@ def sources(states):
     own = [c for s in states for c in STATES[s]["credits"]]
     common = ["US Forest Service (motor vehicle use maps, trails, recreation sites, snow trails)", "US Geological Survey (topo maps, trails, place names, mines, waters)", "Bureau of Land Management",
               "Wilderness Connect at the University of Montana (wilderness)", "USDA NAIP imagery", "US Census Bureau (state lines)"]
+    links = ", ".join(f'<a href="/sources#{STATES[s]["slug"]}">{esc(STATES[s]["name"])}</a>' for s in states)
     return ('  <details class="fold sources">\n    <summary>Sources and how this page counts</summary>\n'
             "    <p>The numbers are counted from the map’s own files. Miles are miles of line as drawn: where two agencies draw the same trail side by side, both count, and lines are slightly simplified. "
             "Counts change when the map is updated. They say what the public records hold, not what is on the ground today.</p>\n"
             f"    <p>Sources: {esc('; '.join(common + own))}; © OpenStreetMap contributors, whose data is available under the Open Database License "
             '(<a href="https://www.openstreetmap.org/copyright" rel="noopener">openstreetmap.org/copyright</a>). Each source keeps its own terms. This site is a volunteer public service and is not connected with any of those agencies.</p>\n'
+            f'    <p>All sources, with links, licenses and dates: <a href="/sources">the whole map</a>, {links}</p>\n'
             '    <p><a href="/#map-notes">Notes on the whole map</a></p>\n  </details>')
 
 
