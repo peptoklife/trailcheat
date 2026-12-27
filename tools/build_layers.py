@@ -311,8 +311,7 @@ def not_motor(trails):
     The trail data lists some motor trails too. Drawn in green over the MVUM line they hid its color.
     """
     def number(v):          # a forest's trail numbers are its own: the same number is the same trail. "Dickey Bell OHV TRBL91" is the MVUM's TR91
-        n = (re.search(r"\bTR[A-Z]*\d+[A-Z]?$", v or "") or [""])[0]
-        return n.replace("TRBL", "TR") if re.search(r"\bOHV\b", v or "", re.I) else n
+        return (re.search(r"\bTR[A-Z]*\d+[A-Z]?$", v or "") or [""])[0].replace("TRBL", "TR")
     same, wide = {}, 250.0
     for f in roads.on_photo(roads.load("mvum_trails")):
         if number(f["properties"].get("id")):
@@ -331,7 +330,8 @@ def not_motor(trails):
     keep, gone = [], 0
     for f in trails:
         pts = [p for c in lines(f["geometry"]) for p in steps(c)]
-        twin = same.get(number(f["properties"].get("name")))      # the same trail by its number, where it ran in an older record
+        name = f["properties"].get("name") or ""                  # the same trail by its number, where it ran in an older record. Only one its own record calls
+        twin = same.get(number(name)) if re.search(r"\bOHV\b", name, re.I) or f["properties"].get("motor") else None      # a motor trail: a neighbor forest may use the number for a path
         if twin and pts and all(any(abs(x - u) < wide and abs(y - v) < wide for u, v in twin) for x, y in pts):
             gone += 1
             continue
