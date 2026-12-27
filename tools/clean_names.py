@@ -1,31 +1,37 @@
 #!/usr/bin/env python3
-"""Take the names that lead to somebody's door out of squares that are already built, without building them again: only names change, every line stays.
+"""Take the names that lead to somebody's door out of squares that are already built, without building them again. Only names change: every line and badge stays.
 
   python3 tools/clean_names.py <area> ...          writes layers/<area>/*.json
   python3 tools/clean_names.py --look <area> ...   only says what it would change
 
-The rules are roads.public() and roads.hidden(), the same ones every build uses. A hiking trail whose own name says it is private is left out of the trails
-(as roads.open_trails does); a road stays, without the name. A badge on a place where people live goes (roads.home). Afterwards: tools/storage.py --layers for squares in the storage, build_names.py, build_sizes.py.
+The rules are in roads.py (public, hidden, ALLOW), the same ones every build uses. Trails that their own name calls closed or abandoned stay as they are.
+It can be run twice. Afterwards: tools/storage.py --layers for squares in the storage, build_names.py, build_sizes.py.
 """
 import json
 import os
 import sys
 
-import roads
 import areas
+import roads
 
 LINES = ("roads_added", "trails", "mvum_roads", "mvum_trails")
 KINDS = ("Road or street", "Road or trail", "Hiking trail", "Motor trail", "Motor route", "Route of several trails")
 
 
+def in_search(name, kind):
+    """Does this row stay in Search?"""
+    if kind == "Town or place":
+        return not roads.home(name)
+    if kind not in KINDS or not roads.hidden(name):
+        return True
+    if roads.NO_NAME.match(name.strip()):
+        return False
+    return roads.public(name, True) == name            # closed and abandoned ones stay
+
+
 def clean(area, look=False):
     said = {}
-
-    def note(old, new, where):
-        said.setdefault((old, new), set()).add(where)
-
-    homes = set()
-    for name in LINES + ("sites", "places", "routes"):
+    for name in LINES + ("places", "routes"):
         path = os.path.join(areas.ROOT, "layers", area, name + ".json")
         if not os.path.exists(path):
             continue
@@ -33,47 +39,37 @@ def clean(area, look=False):
             text = f.read()
         d = json.loads(text)
         if name == "places":
-            new = []
+            new = [r for r in d if in_search(r[0], r[1])]
             for r in d:
-                if r[0] in homes and r[1] not in KINDS or r[1] == "Town or place" and roads.home(r[0]) or r[1] in KINDS and roads.hidden(r[0]) and (r[1] == "Hiking trail" or roads.public(r[0]) != r[0]):
-                    note(r[0], "", name)
-                else:
-                    new.append(r)
-        elif name == "routes":
-            new = {**d, "names": [n if not n or roads.public(n) == n else roads.public(n) or "" for n in d["names"]]}
-            for a, b in zip(d["names"], new["names"]):
-                if a != b:
-                    note(a, b, name)
+                if not in_search(r[0], r[1]):
+                    said.setdefault((r[0], "not in Search"), set()).add(name)
         else:
-            feats = []
-            for ft in d["features"]:
-                p = dict(ft["properties"])
-                old = p.get("name")
-                if name == "sites" and roads.home(old, p.get("icon")):
-                    note(old, "(no badge)", name)
-                    homes.add(old)
-                    continue
-                if old and name == "trails" and roads.shut(old) and old != "Private Road":      # that one was named by an earlier run
-                    note(old, "(no longer a trail)", name)
-                    continue
-                if old and name != "sites" and roads.public(old) != old:
-                    p["name"] = roads.public(old)
-                    note(old, p["name"] or "", name)
-                    if not p["name"]:
+            def put(old):
+                now = roads.public(old, name == "trails") if old else old
+                if now != old:
+                    said.setdefault((old, now or "no name"), set()).add(name)
+                return now
+            if name == "routes":
+                new = {**d, "names": [put(n) or "" for n in d["names"]]}
+            else:
+                new = {**d, "features": []}
+                for ft in d["features"]:
+                    p = {k: put(v) if k == "name" else v for k, v in ft["properties"].items()}
+                    if "name" in p and not p["name"]:
                         del p["name"]
-                feats.append({**ft, "properties": p})
-            new = {**d, "features": feats}
-        if name == "sites":              # a rental that keeps its badge stays in Search too
-            homes -= {f["properties"].get("name") for f in new["features"]}
+                    new["features"].append({**ft, "properties": p})
         if new != d and not look:
-            ascii_only = text.isascii()
             with open(path, "w") as f:
-                json.dump(new, f, separators=(",", ":"), ensure_ascii=ascii_only)
+                json.dump(new, f, separators=(",", ":"), ensure_ascii=text.isascii())
     return said
 
 
 if __name__ == "__main__":
-    look = "--look" in sys.argv
-    for a in [x for x in sys.argv[1:] if x != "--look"]:
-        for (old, new), where in sorted(clean(a, look).items()):
-            print(f"{a}: {old} -> {new or 'no name'} ({', '.join(sorted(where))})")
+    flags = {x for x in sys.argv[1:] if x.startswith("--")}
+    if flags - {"--look"}:
+        raise SystemExit(__doc__)
+    for a in [x for x in sys.argv[1:] if x not in flags]:
+        if not os.path.isdir(os.path.join(areas.ROOT, "layers", a)):
+            raise SystemExit(f"layers/{a} is not on this computer")
+        for (old, new), where in sorted(clean(a, "--look" in flags).items()):
+            print(f"{a}: {old} -> {new} ({', '.join(sorted(where))})")
