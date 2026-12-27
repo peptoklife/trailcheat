@@ -6,10 +6,10 @@ superlatives, no private places, nobody's name. "gaps" and "know" say what is mi
 
 STATES = {
     "AZ": {"name": "Arizona", "slug": "arizona", "go": "sedona", "at": "Sedona",
-           "intro": "The middle of the state and Tucson: the Grand Canyon, Flagstaff and the San Francisco Peaks, Sedona, Jerome, Prescott, Payson and the Mogollon Rim, Phoenix with Four Peaks and the Superstition Mountains, and Tucson with Mount Lemmon and the Santa Rita Mountains. "
-                    "The Kaibab Plateau north of the canyon, the White Mountains, the Arizona Strip, the Colorado River side and the far south are not on it yet.",
+           "intro": "From the Arizona Strip and the Kaibab Plateau to the Mexican border: the Grand Canyon, Flagstaff and the San Francisco Peaks, Sedona, Jerome, Prescott, Payson and the Mogollon Rim, Phoenix with Four Peaks and the Superstition Mountains, Tucson with Mount Lemmon and the Santa Rita Mountains, Patagonia and the Huachuca Mountains, the Chiricahuas, Sunrise Park in the White Mountains, and the Colorado River from Lake Havasu past Quartzsite to Yuma. "
+                    "The rest of the White Mountains, Kingman, Wickenburg, Lake Mead, Page and the southwest around Ajo are not on it yet.",
            "motor": "The Coconino, Prescott, Kaibab and Coronado national forests publish their motor routes, and few of those carry dates. On BLM land the map shows the routes BLM lists.",
-           "gaps": ["The Forest Service publishes almost no routes in this data for the Tonto National Forest (north and east of Phoenix) and the Apache-Sitgreaves National Forests (their corner on the Mogollon Rim east of Payson). A missing route there does not mean open or closed. Get that forest’s own motor vehicle use map.",
+           "gaps": ["The Forest Service publishes almost no routes in this data for the Tonto National Forest (north and east of Phoenix) and the Apache-Sitgreaves National Forests (the White Mountains, and the Mogollon Rim east of Payson). A missing route there does not mean open or closed. Get that forest’s own motor vehicle use map.",
                     "State Trust land is not public land. Its managers ask for a recreation permit, and an off-highway vehicle decal covers only crossing it, on existing roads and trails. A tap on the map says when you are on state land.",
                     "There is no hunting layer here: the state does not allow copies of its unit map without a written agreement."],
            "lots": "The counties mapped so far do not allow reuse of their parcels, or do not say. A tap tells who manages the land in general.",
@@ -48,6 +48,17 @@ STATES = {
            "hunt": "Idaho Fish and Game",
            "credits": ["BLM Idaho (land managers, routes and recreation sites)", "Idaho Fish and Game (hunting units, motorized hunting rule, access sites)",
                        "State of Idaho public parcel layer (Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington counties)"]},
+    "ME": {"name": "Maine", "slug": "maine", "go": "acadia", "at": "Acadia",
+           "intro": "Two parts of the state so far: the coast from Camden and Penobscot Bay to Acadia National Park and Schoodic, and Baxter State Park with Katahdin and the last miles of the Appalachian Trail. "
+                    "Western Maine, Moosehead Lake, the Allagash and the coast east of Schoodic and south of Rockland are not on the map yet.",
+           "motor": "No agency publishes a list of motor routes for these parts of Maine that this map may use, so no trail here is shown as open to machines.",
+           "gaps": ["Snowmobile and ATV trails are missing. Their clubs keep the maps, and most of the trails cross private land by the owner’s leave.",
+                    "Land held by private trusts and land under easements is not shaded, also where the public is welcome. Ask its owner.",
+                    "The timber company roads around Baxter are private roads. Some charge at a gate, and trucks have the right of way."],
+           "lots": "Parcels of about 10 acres or more. Some towns’ records are more than twenty years old.",
+           "hunt": "Maine Department of Inland Fisheries and Wildlife",
+           "credits": ["Maine Department of Agriculture, Conservation and Forestry (conserved lands and boat launches), changed", "Maine Department of Inland Fisheries and Wildlife (wildlife management districts), changed",
+                       "Maine GeoLibrary and Maine Revenue Services (parcels), changed"]},
     "MT": {"name": "Montana", "slug": "montana", "go": "missoula", "at": "Missoula",
            "intro": "The western part of the state, from the Idaho line east to about Livingston, White Sulphur Springs and Fort Benton: Glacier, the Bob Marshall country, the Bitterroot, Butte, Helena, Great Falls, Bozeman and Big Sky. "
                     "Eastern Montana is not on the map yet.",
@@ -67,9 +78,9 @@ STATES = {
            "hunt": "New Hampshire Fish and Game Department",
            "credits": ["NH Fish and Game Department, NH GRANIT and contributing agencies, changed (public land, trails, snowmobile trails, wildlife management units and areas, water access)"]},
     "NM": {"name": "New Mexico", "slug": "new-mexico", "go": "taos", "at": "Taos",
-           "intro": "The mountains of the north and parts of the south: Taos, Red River, Angel Fire and the Carson forest, Santa Fe and the Pecos Wilderness, Los Alamos and the Jemez Mountains, Albuquerque with the Sandia and Manzano mountains, Farmington, and in the south Ruidoso, Cloudcroft, Alamogordo, the Robledo Mountains near Las Cruces, Silver City and the Gila Wilderness. "
-                    "Chama, Mount Taylor, the Organ Mountains, Socorro, Carlsbad and the eastern plains are not on it yet.",
-           "motor": "The Carson, Santa Fe, Cibola, Lincoln and Gila national forests publish their motor routes, and about a fifth of the forest road miles counted here carry dates.",
+           "intro": "The mountains of the north and much of the south: Chama, Taos, Red River, Angel Fire and the Carson forest, Santa Fe and the Pecos Wilderness, Los Alamos and the Jemez Mountains, Albuquerque with the Sandia and Manzano mountains, Mount Taylor, Farmington, and in the south Socorro, Ruidoso, Cloudcroft, Alamogordo, Las Cruces with the Organ and Robledo mountains, Silver City, the Gila Wilderness, Carlsbad and Hackberry Lake. "
+                    "The Guadalupe Mountains, Truth or Consequences, Gallup, El Malpais, Roswell, Raton and the eastern plains are not on it yet.",
+           "motor": "The Carson, Santa Fe, Cibola, Lincoln and Gila national forests publish their motor routes, and nearly a quarter of the forest road miles counted here carry dates.",
            "gaps": ["BLM lists few routes in New Mexico, and has not assessed most of its trails, so for those the map says that motor use is not recorded. A missing route on BLM land does not mean open or closed.",
                     "State Trust land is not public land. The State Land Office asks for a recreational access permit, and driving off the roads is not allowed there. A tap on the map says when you are on it."],
            "lots": "No parcel layer that may be reused was found. A tap tells who manages the land in general.",
@@ -84,6 +95,16 @@ STATES = {
            "lots": "The state’s parcel layer may not be copied, and no public county service was found.",
            "hunt": "Nevada Department of Wildlife",
            "credits": ["BLM Nevada (land records, which are known to be off in places)", "Nevada Department of Wildlife (hunt units)"]},
+    "NY": {"name": "New York", "slug": "new-york", "go": "highpeaks", "at": "the Adirondack High Peaks",
+           "intro": "The middle of the Adirondacks: the High Peaks, Lake Placid, Keene Valley, Saranac Lake, Tupper Lake, Long Lake and the west shore of Lake Champlain. "
+                    "The rest of the Adirondacks, the Catskills and the rest of the state are not on the map yet.",
+           "motor": "No agency publishes a list of motor routes here that this map may use, so no trail is shown as open to machines. In the state’s wilderness areas no motor vehicle or bicycle is allowed.",
+           "gaps": ["The state does not let other maps pass on its trail, land and hunting layers. The trails here come from USGS and OpenStreetMap, and there are no hunting units.",
+                    "State land and wilderness are shown as they were recorded in 2021. Land the state bought or changed since then can be missing.",
+                    "Snowmobile and ATV trails are missing."],
+           "lots": "The counties here are not in the state’s public parcel file, so there are no property lines. Much of the land between the state’s pieces is private.",
+           "hunt": "New York State Department of Environmental Conservation",
+           "credits": ["New York land managers and wilderness: USGS Protected Areas Database (PAD-US) 4.1, changed"]},
     "OR": {"name": "Oregon", "slug": "oregon", "go": "eaglecap", "at": "the Eagle Cap Wilderness",
            "intro": "The whole state is on the map: the coast and its dunes, the Cascades, the Ochocos, the Blue Mountains and Wallowas, and the desert from Steens Mountain to the Owyhee. "
                     "The satellite photo is the state’s own from 2024, with about one foot of detail.",
@@ -252,4 +273,19 @@ PLACES = [
      "intro": "The Green Mountain National Forest and the ridge the Long Trail follows, from Camel’s Hump over Sugarbush, Killington and Okemo to Stratton and Mount Snow.",
      "know": "The forest’s motor routes are nearly all roads, and most carry dates. Nearly all ATV club trails are missing from the map, so an empty map does not mean there is no riding.",
      "towns": ["Rutland", "Warren", "Stratton"]},
+    {"state": "ME", "slug": "acadia", "name": "Acadia", "areas": ["acadia"],
+     "intro": "Mount Desert Island with Cadillac Mountain, Jordan Pond, the Beehive and the Precipice, the carriage roads, Bar Harbor, and Schoodic across the bay. The park’s part of Isle au Haut is on the next square of the map.",
+     "know": "Bicycles are not allowed on the hiking trails or on the privately owned carriage roads; the park’s own carriage roads are for them. Several cliff trails, the Precipice among them, close in spring and summer while peregrine falcons nest. The map does not show those closures: look at the park’s page first.",
+     "official": [("Acadia National Park: current conditions", "https://www.nps.gov/acad/planyourvisit/conditions.htm"), ("Acadia National Park: bicycling", "https://www.nps.gov/acad/planyourvisit/bicycling.htm")],
+     "towns": ["Bar Harbor", "Southwest Harbor", "Northeast Harbor"]},
+    {"state": "ME", "slug": "baxter-state-park", "name": "Baxter State Park and Katahdin", "areas": ["baxter"],
+     "intro": "Katahdin and the Knife Edge, Chimney Pond, Doubletop, South Turner and the Traveler, with the Appalachian Trail coming in from the south and Katahdin Woods and Waters National Monument to the east.",
+     "know": "The park has its own rules: no pets, no trail bikes, ATVs only on four named lakes and ponds when frozen, bicycles only on maintained roads and the Dwelley Pond Trail, and from December 1 to April 1 on the Abol Stream Trail. Book a Katahdin Trailhead Pass to be sure of parking at the Katahdin trailheads, and be in line at the Togue Pond Gate by 7 a.m. or the pass is lost. The park says when the trails above the trees are closed; this map does not.",
+     "official": [("Baxter State Park", "https://baxterstatepark.org/"), ("Baxter State Park: conditions report", "https://baxterstatepark.org/conditions-report/")],
+     "towns": ["Millinocket"]},
+    {"state": "NY", "slug": "adirondack-high-peaks", "name": "Adirondack High Peaks", "areas": ["highpeaks", "saranac"],
+     "intro": "Mount Marcy, Algonquin, Giant, Whiteface and their neighbors, with Lake Placid, Keene Valley, Saranac Lake, Tupper Lake and the Northville-Placid Trail to the west.",
+     "know": "Bicycles and motor vehicles are not allowed in the High Peaks Wilderness. In its Eastern Zone the state allows no campfires, requires a bear canister for overnight campers from April 1 to November 30 and a leash for dogs, and limits groups to 15 by day and 8 overnight. With 8 inches of snow or more, skis or snowshoes are required.",
+     "official": [("New York DEC: High Peaks Wilderness Complex", "https://dec.ny.gov/places/high-peaks-wilderness-complex")],
+     "towns": ["Lake Placid", "Keene Valley", "Saranac Lake"]},
 ]
