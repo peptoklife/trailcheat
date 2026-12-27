@@ -185,10 +185,11 @@
       src = p.src ? '' : osm ? 'Forest Service, BLM, state, USGS and OpenStreetMap records, put together: this map does not keep which of them drew this line' : 'Forest Service road records';
       if (source === 'roads_added') {
         var label = (LEGEND[{ main: 'roadMain', open: 'roadOpen', unclear: 'roadUnclear' }[p.kind]] || LEGEND.roadOther).label;
-        say.push('Status: ' + (p.open ? 'BLM lists it as open to all motor vehicles' : label) + '.');
+        say.push('Status: ' + (p.open ? 'BLM lists it as open to all motor vehicles' : B.VIA[p.via] ? 'Part of a route BLM lists as open, but no record for this piece' : label) + '.');
+        if (B.VIA[p.via]) say.push(B.VIA[p.via]);
         if (p.off) { say.push('On this BLM ground motor vehicles may use only the routes on BLM\u2019s list, and this one is not on it. Ask BLM before you drive it.'); flag = 'not on BLM\u2019s list'; }
         if (p.differs) { say.push('Records differ: OpenStreetMap marks it closed or private. Check the signs and ask the land manager.'); flag = flag || 'records differ, may be closed'; }
-        if (p.kind !== 'main' && !p.open) say.push('No record here says that the public may use it. It may be private or cross private land: ask first.');
+        if (p.kind !== 'main' && !p.open && !B.VIA[p.via]) say.push('No record here says that the public may use it. It may be private or cross private land: ask first.');
         limit(p.note);
       } else if (p.wilderness) {
         say.push('In wilderness: foot and horse only. No motor vehicles or bicycles.');
@@ -289,7 +290,7 @@
     else if (source === 'roads_added' || source === 'trails') more.push('Only this record was read: a motor vehicle use map (MVUM) may close part of it.');
     var groups = {}, order = [];
     open.forEach(function (x) {        // pieces with the same record make one track; another date or limit is another track
-      var p = x.props, k = JSON.stringify([p.id, p.symbol, p.rule, p.car, p.atv, p.motorcycle, p.kind, p.note, p.use, p.by, p.motor, p.wilderness, p.rating, p.vehicle, p.status, p.open, p.off, p.differs, p.about]);
+      var p = x.props, k = JSON.stringify([p.id, p.symbol, p.rule, p.car, p.atv, p.motorcycle, p.kind, p.note, p.use, p.by, p.motor, p.wilderness, p.rating, p.vehicle, p.status, p.open, p.off, p.differs, p.via, p.about]);
       if (!groups[k]) { groups[k] = { props: p, lines: [] }; order.push(k); }
       groups[k].lines.push(x);
     });

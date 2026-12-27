@@ -157,6 +157,15 @@
       ["https://www.blm.gov/visit/hells-revenge-trailhead", "2026-12-26"],
       ["https://www.utah.com/destinations/cities-towns/moab/things-to-do/atv-offroad-trails/hells-revenge/", "2026-12-26"],
       ["https://www.blm.gov/sites/default/files/docs/2023-10/BLMMFO_MotorizedTravelMap2023_0.pdf", "2026-12-26"]
+     ],
+     "box": [
+      -109.56,
+      38.54,
+      -109.42,
+      38.66
+     ],
+     "roads": [
+      "Slickrock"
      ]
     },
     {
@@ -1461,25 +1470,37 @@
      ],
      "lines": [
       "Slickrock Trail",
-      "Slickrock"
+      "Slickrock",
+      "Slickrock Mountain Bike Trail",
+      "Slickrock Alternate"
      ],
-     "kind": "bike",
+     "kind": "both",
      "box": [
       -109.56,
       38.54,
       -109.42,
       38.66
      ],
-     "about": "In Sand Flats Recreation Area: entrance fee. Bicycles, motorcycles and walkers. No four-wheeled vehicles.",
+     "about": "Open to bicycles, motorcycles and walkers. Closed to all four-wheeled vehicles (BLM). In Sand Flats Recreation Area: entrance fee.",
      "url": "https://www.blm.gov/visit/slickrock-bike-trail-trailhead",
      "pages": [
       ["https://www.grandcountyutah.net/654/Slickrock-Bike-Trail", "2026-12-26"],
-      ["https://www.blm.gov/visit/slickrock-bike-trail-trailhead", "2026-12-26"],
-      ["https://www.blm.gov/visit/slickrock-national-recreation-trail", "2026-12-26"],
+      ["https://www.blm.gov/visit/slickrock-bike-trail-trailhead", "2026-12-27"],
+      ["https://www.blm.gov/visit/slickrock-national-recreation-trail", "2026-12-27"],
       ["https://www.utah.com/destinations/cities-towns/moab/things-to-do/mountain-biking/slickrock-moab-bike-trails/", "2026-12-26"],
       ["https://en.wikipedia.org/wiki/Slickrock_Trail", "2026-12-26"],
       ["https://www.blm.gov/sites/default/files/documents/files/MountainBikeTrailsSlickrock.pdf", "2026-12-26"]
-     ]
+     ],
+     "rule": {
+      "use": "Motorcycle single track",
+      "note": "BLM: Motorcycles only",
+      "motor": true,
+      "level": null,
+      "by": null,
+      "vehicle": null,
+      "status": null,
+      "rating": null
+     }
     },
     {
      "name": "Slickrock Practice Loop",
@@ -1489,19 +1510,30 @@
      "lines": [
       "Slickrock Practice Loop"
      ],
-     "kind": "bike",
+     "kind": "both",
      "box": [
       -109.56,
       38.54,
       -109.42,
       38.66
      ],
-     "about": "In Sand Flats Recreation Area: entrance fee.",
-     "url": "https://www.grandcountyutah.net/654/Slickrock-Bike-Trail",
+     "about": "Part of the Slickrock Bike Trail: open to bicycles, motorcycles and walkers, closed to all four-wheeled vehicles (BLM). As hard as the trail itself, only shorter. In Sand Flats Recreation Area: entrance fee.",
+     "url": "https://www.blm.gov/visit/slickrock-bike-trail-trailhead",
      "pages": [
       ["https://www.grandcountyutah.net/654/Slickrock-Bike-Trail", "2026-12-26"],
-      ["https://www.discovermoab.com/attractions/off-roading/motorcycle-trail-riding/", "2026-12-26"]
-     ]
+      ["https://www.discovermoab.com/attractions/off-roading/motorcycle-trail-riding/", "2026-12-26"],
+      ["https://www.blm.gov/visit/slickrock-bike-trail-trailhead", "2026-12-27"]
+     ],
+     "rule": {
+      "use": "Motorcycle single track",
+      "note": "BLM: Motorcycles only",
+      "motor": true,
+      "level": null,
+      "by": null,
+      "vehicle": null,
+      "status": null,
+      "rating": null
+     }
     },
     {
      "name": "Captain Ahab",
@@ -3347,6 +3379,34 @@
      "pages": [
       ["https://www.moabhappenings.com/Archives/ScenicRoads1003ChickenCorners.htm", "2026-12-26"],
       ["https://www.utah.com/destinations/cities-towns/moab/things-to-do/atv-offroad-trails/cliff-hanger/", "2026-12-26"]
+     ]
+    },
+    {
+     "name": "Behind the Reef",
+     "search": "Behind the Reef (San Rafael Swell)",
+     "also": [
+      "Behind the Reef Trail",
+      "Behind the Reef Road"
+     ],
+     "lines": [
+      "Behind The Reef Rd",
+      "Behind The Reef Road",
+      "Behind The Reef ATV Trail",
+      "Behind The Reef 4x4 Trail (BLM 851)",
+      "Behind The Reef 4x4 Trail"
+     ],
+     "kind": "4x4",
+     "box": [
+      -111.0,
+      38.5,
+      -110.6,
+      38.72
+     ],
+     "about": "In the San Rafael Swell. BLM's page: the main trail turns into a trail for vehicles 52 inches wide or less, which comes out near the Hidden Splendor Mine. BLM's 2024 travel plan says 66 inches there: ask BLM before you take anything wider than 52.",
+     "url": "https://www.blm.gov/visit/behind-reef-trail",
+     "pages": [
+      ["https://www.blm.gov/visit/behind-reef-trail", "2026-12-27"],
+      ["https://www.recreation.gov/camping/poi/257044", "2026-12-27"]
      ]
     }
    ]
