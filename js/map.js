@@ -17,7 +17,7 @@
   }
 
   var TOWN = [-118.4175, 44.8097];            // town of Granite (USGS place name point)
-  var AREA = [[-125.2, 31.2], [-66.7, 49.25]]; // every area in layers/areas.json and every ski map (Vermont and Maine since 26 Dec 2026), and a little beyond
+  var AREA = [[-125.2, 28.5], [-66.7, 49.25]]; // every area in layers/areas.json and every ski map (Vermont and Maine since 26 Dec 2026), and a little beyond
   // Countries. The map is held inside one of them at a time (hold: a little past its border); going to a place in another one switches (toRegion).
   // The first is where the map opens. A new country needs its own map pictures, words (abroad()) and js/abroad.js.
   var REGIONS = [{ id: 'US', box: AREA, hold: AREA },
@@ -383,7 +383,42 @@
   }
   // ---- Areas. The site covers several areas; each has its own layer files (layers/<area>/, listed in
   // layers/areas.json). A phone loads an area's files only when that area is on screen.
-  var AREAS = null, held = {}, got = {}, wanted = {};
+  var AREAS = null, areaGrid, held = {}, got = {}, wanted = {};
+  // Coarse cells narrow the candidates only. The existing exact tests still
+  // decide boundaries, zoom rules, tilted views and companion squares.
+  function indexAreas(list) {
+    var cells = new Map(), byId = new Map(), companions = new Map();
+    function visit(box, fn) {
+      var left = Math.floor(box[0] / 2), right = Math.floor(box[2] / 2);
+      var bottom = Math.floor(box[1] / 2), top = Math.floor(box[3] / 2);
+      for (var x = left; x <= right; x++) {
+        for (var y = bottom; y <= top; y++) fn(x * 1000 + y);
+      }
+    }
+    list.forEach(function (a, i) {
+      byId.set(a.id, a);
+      if (a.beside) {
+        if (!companions.has(a.beside)) companions.set(a.beside, []);
+        companions.get(a.beside).push(a);
+      }
+      visit(a.box, function (key) {
+        if (!cells.has(key)) cells.set(key, []);
+        cells.get(key).push(i);
+      });
+    });
+    function query(box) {
+      var found = new Set();
+      visit(box, function (key) {
+        var cell = cells.get(key);
+        if (cell) cell.forEach(function (i) { found.add(i); });
+      });
+      return Array.from(found).sort(function (a, b) { return a - b; }).map(function (i) { return list[i]; });
+    }
+    return { query: query, byId: byId, companions: companions };
+  }
+  function atPoint(c) {
+    return areaGrid ? areaGrid.query([c.lng, c.lat, c.lng, c.lat]) : [];
+  }
   function src(name, tolerance) {
     if (!map.getSource(name)) {
       held[name] = { type: 'FeatureCollection', features: [] };
@@ -397,7 +432,7 @@
   }
   // An area that leans on a neighbour ("beside") leaves out what the neighbour draws, so the two load together.
   function inView(a) {
-    return onScreen(a) || AREAS.some(function (o) { return o.beside === a.id && onScreen(o); });
+    return onScreen(a) || (areaGrid.companions.get(a.id) || []).some(function (o) { return onScreen(o); });
   }
   function flatBounds() {
     var c = map.getCenter(), el = map.getContainer(), world = 512 * Math.pow(2, map.getZoom());
@@ -427,13 +462,15 @@
   function dense(a, name) { return a.country === 'Switzerland' && (name === 'trails' || name === 'roads_added'); }
   function inReach(c) {
     var view = { center: c, zoom: map.getZoom(), bounds: map.getPitch() || map.getBearing() ? flatBounds() : map.getBounds() };
-    var visible = new Set();
-    AREAS.forEach(function (a) {
+    var visible = new Set(), b = view.bounds;
+    var candidates = view.zoom < 8.5 ? atPoint(c) :
+      areaGrid.query([b.getWest() - 0.05, b.getSouth() - 0.05, b.getEast() + 0.05, b.getNorth() + 0.05]);
+    candidates.forEach(function (a) {
       if (!onScreen(a, view)) return;
-      visible.add(a.id);
-      if (a.beside) visible.add(a.beside);
+      visible.add(a);
+      if (a.beside && areaGrid.byId.has(a.beside)) visible.add(areaGrid.byId.get(a.beside));
     });
-    var all = AREAS.filter(function (a) { return visible.has(a.id); }).sort(function (a, b) { return away(a, c) - away(b, c); }), first = all.slice(0, AT_MOST);
+    var all = Array.from(visible).sort(function (a, b) { return away(a, c) - away(b, c); }), first = all.slice(0, AT_MOST);
     return all.filter(function (a, i) { return i < AT_MOST || first.some(function (o) { return o.beside === a.id || a.beside === o.id; }); });
   }
   var sketched = false;      // Granite's quick first roads are drawn, the full file is not here yet
@@ -587,7 +624,7 @@
   function fill() {
     if (!AREAS) return;
     var c = map.getCenter(), tag = document.querySelector('.bar .area');
-    var here = AREAS.filter(function (a) { return under(a, c); })[0];
+    var here = atPoint(c).find(function (a) { return under(a, c); });
     // Border squares can include more than one state. Keep all applicable links.
     if (here && unitChoice && !unitChoice.dataset.chosen) {
       unitsFor(c);
@@ -652,6 +689,7 @@
             if (!wanted[name] || !inView(a) || seen.indexOf(a) < 0) { delete got[key]; return; }   // switched off or left while loading
             got[key] = unsaved ? 'no signal' : 'here';
             if (name.indexOf('mvum') === 0) d.features.forEach(stricter);
+            if (/^(mvum_|trails$|roads_added$)/.test(name)) d.features.forEach(barred);
             (parts[name] = parts[name] || {})[a.id] = d.features;
             show(name);
           })
@@ -779,6 +817,7 @@
     })
       .then(function (d) {
         AREAS = d;
+        areaGrid = indexAreas(d);
         if (!find.hidden) search();                             // Search was opened first: its list of areas can show now
         GROUPS.forEach(function (g) {        // no area has this layer yet: no switch for it
           if (!SOURCES[g.id].length) return;
@@ -1221,7 +1260,7 @@
   function cellWords() {
     var el = $('cell-source');
     if (!el || !AREAS) return;
-    var b = map.getBounds(), seen = AREAS.filter(function (a) { return b.getEast() > a.box[0] && b.getWest() < a.box[2] && b.getNorth() > a.box[1] && b.getSouth() < a.box[3]; });
+    var b = map.getBounds(), seen = areaGrid.query([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]).filter(function (a) { return b.getEast() > a.box[0] && b.getWest() < a.box[2] && b.getNorth() > a.box[1] && b.getSouth() < a.box[3]; });
     var gap = cellGap(seen), some = seen.some(function (a) { return a.files.indexOf('cell') >= 0 && got[a.id + '/cell'] !== 'here'; });
     el.textContent = 'What carriers report · 4G data' + (gap ? ' · No data yet for ' + gap : '') + (some ? ' · Not all loaded: zoom in' : '');
   }
@@ -1232,7 +1271,7 @@
   function cellAt(at) {
     var g = GROUPS.filter(function (x) { return x.id === 'cell'; })[0];
     if (!g.on || !AREAS) return '';
-    var here = AREAS.filter(function (a) { return a.files.indexOf('cell') >= 0 && at.lng >= a.box[0] && at.lng <= a.box[2] && at.lat >= a.box[1] && at.lat <= a.box[3]; });
+    var here = atPoint(at).filter(function (a) { return a.files.indexOf('cell') >= 0 && at.lng >= a.box[0] && at.lng <= a.box[2] && at.lat >= a.box[1] && at.lat <= a.box[3]; });
     if (!here.length) return 'no data for this place yet, so unknown';
     if (!here.some(function (a) { return got[a.id + '/cell'] === 'here'; })) return 'not loaded yet, so unknown';
     var f = ((held.cell && held.cell.features) || []).filter(function (x) { return x.geometry.coordinates.some(function (p) { return inside(p, at.lng, at.lat); }); })[0];
@@ -1620,11 +1659,11 @@
   // Who says who manages the land, by state; all others: BLM records. Only the state tapped is named (both, in a square that holds two). The full list: /sources.
   var LAND_FROM = { AR: 'USGS Protected Areas Database', CA: 'USGS Protected Areas Database', ME: 'the state’s conserved lands list', MN: 'USGS Protected Areas Database, state land as it was in 2015', MT: 'the State Library', NH: 'Fish and Game’s public lands list',
     KY: 'the USGS Protected Areas Database and the state’s lists', NC: 'the USGS Protected Areas Database and the state’s game lands', TN: 'the USGS Protected Areas Database and the state forests',
-    NY: 'USGS Protected Areas Database, as it was in 2021', OK: 'USGS Protected Areas Database and the Department of Wildlife Conservation', SD: 'BLM records and Game, Fish and Parks', UT: 'BLM records and the Trust Lands Administration',
+    NY: 'USGS Protected Areas Database, as it was in 2021', OK: 'USGS Protected Areas Database and the Department of Wildlife Conservation', SD: 'BLM records and Game, Fish and Parks', TX: 'Texas Parks and Wildlife and the USGS Protected Areas Database', UT: 'BLM records and the Trust Lands Administration',
     VT: 'the state’s protected lands list', WA: 'the Department of Natural Resources', MI: 'USGS Protected Areas Database, state land as it was in 2007 to 2016', WI: 'USGS Protected Areas Database, state land as it was in 2022' };
   function landFrom(at) {
     var states = {}, said;
-    if (at) (AREAS || []).forEach(function (a) { if (under(a, at)) (a.states || []).forEach(function (code) { states[code] = 1; }); });
+    if (at) atPoint(at).forEach(function (a) { if (under(a, at)) (a.states || []).forEach(function (code) { states[code] = 1; }); });
     said = Object.keys(states).filter(function (code) { return LAND_FROM[code]; }).map(function (code) { return stateNames[code] + ': ' + LAND_FROM[code]; });
     if (said.length < Object.keys(states).length || !said.length) said.push(said.length ? 'elsewhere here: BLM records' : 'BLM records');
     return 'From ' + said.join('; ');
@@ -1653,11 +1692,35 @@
     p.className = v.indexOf('not ') === 0 ? 'machine machine-no' : 'machine';
     p.dataset.icon = icon;
   }
+  // Idaho Parks' own words on a line (state, said) that shut out a vehicle, also where BLM or the Forest Service lists it: p.bars, letters of c (cars), m, a, u.
+  // js/ride.js draws such a line dashed, never green. bars() in tools/build_routes.py reads the words the same way for the planner: change both.
+  function barred(f) {
+    var p = f.properties, out = '', said = p.said || '', dated = [p.car, p.atv, p.motorcycle].some(function (v) { return v && v !== '01/01-12/31'; }) || /\b(closed|open) \w+ \d/i.test(p.note || '');
+    if (!p.state && !said) return;
+    String(p.state || '').split(' / ').forEach(function (s) {
+      out += /^(Not for motor|Foot and horse)/i.test(s) || (/part of the year/i.test(s) && !dated) ? 'cmau' : /^Highway-legal/i.test(s) ? 'mau' : /^Motorcycles only/i.test(s) ? 'cau' : /^Vehicles 50/i.test(s) ? 'cu' : /^Wide trail/i.test(s) ? 'c' : '';
+    });
+    if (/\bOHV use (is )?prohibited/i.test(said)) out += 'mau';
+    if (/\bclosed\b|\bclosure\b|authorized[- ]use[- ]only|(non-?motorized|pedestrian)[- ](access |public )?only/i.test(said) || (/motorized (& mechanized )?use (is )?prohibited/i.test(said) && !dated)) out += 'cmau';
+    out = 'cmau'.split('').filter(function (k) { return out.indexOf(k) >= 0; }).join('');
+    if (out) p.bars = out;
+  }
+  // The vehicles of p.bars that the land's own agency does list: only there do the two records disagree.
+  function doubted(s, p) {
+    var b = p.bars || '', lets = s === 'roads_added' ? (p.open ? 'cmau' : '') : s === 'trails' ? (p.motor && !p.by ? { 'Motorcycle single track': 'm', 'ATV trail': 'ma', 'UTV trail': 'mau', 'All vehicles': 'cmau' }[p.use] || '' : '')
+      : (p.car ? 'c' : '') + (p.motorcycle ? 'm' : '') + (p.atv ? 'a' + (WIDTH50.indexOf(p.symbol) < 0 ? 'u' : '') : '');
+    return lets.split('').filter(function (k) { return b.indexOf(k) >= 0; }).join('');
+  }
+  function doubtWords(s, p) {
+    var d = doubted(s, p), names = { c: 'jeeps, cars and trucks', m: 'motorcycles', a: 'ATVs', u: 'UTVs' };
+    return d ? 'Not certain for ' + d.split('').map(function (k) { return names[k]; }).join(', ') + ': ' + (s.indexOf('mvum') === 0 ? 'the Forest Service' : 'BLM') + ' lists it, but by Idaho Parks’ record it may be closed to them, or closed part of the year. Ask the land manager before you go.' : '';
+  }
   // What Idaho Parks and Recreation has on a road or trail (tools/idaho_parks.py). MVUM and BLM records come first; the stricter of two is shown.
-  function parks(el, p) {
+  function parks(el, p, s) {
     if (!p.state && !p.said && !/^Idaho Parks/.test(p.by || p.source || '')) return;
     row(el, 'Idaho Parks lists it as', p.state);
     row(el, 'Sources disagree', p.differ);
+    row(el, 'Warning', doubtWords(s, p));
     row(el, 'Remark from Idaho Parks', p.said);
     var n = document.createElement('p'), a = document.createElement('a');
     a.href = 'https://trails.idaho.gov/'; a.textContent = 'trails.idaho.gov'; a.target = '_blank'; a.rel = 'noopener noreferrer';
@@ -1689,7 +1752,7 @@
     SD: 'South Dakota Game, Fish and Parks', NH: 'New Hampshire', VT: 'Vermont E911', WV: 'West Virginia Trail Inventory', VA: 'Virginia State Parks', KY: 'State of Kentucky', TN: 'Tennessee Wildlife Resources Agency', PA: 'Pennsylvania Game Commission', NC: 'North Carolina State Parks', NP: 'National Park Service', OR: 'Oregon Department of Forestry', CH: 'swisstopo', CHO: 'OpenStreetMap', ED: 'El Dorado County', ID: 'Idaho Parks and Recreation', UB: 'Utah UGRC / BLM', AR: 'Arkansas State Parks and Natural Heritage Commission' };
   var KIND = { roads_added: 'roads', trails: 'trails', mvum_roads: 'mvum', mvum_trails: 'mvum', snow_trails: 'snow' };
   function copied(source, src, at) {          // 'Dec 26, 2026', or '' where the area does not say
-    var days = (AREAS || []).filter(function (x) { return under(x, at) && x.files.indexOf(source) >= 0; }).map(function (a) {
+    var days = atPoint(at).filter(function (x) { return under(x, at) && x.files.indexOf(source) >= 0; }).map(function (a) {
       return src === 'H' || src === 'ID' ? '' : src === 'O' || src === 'CHO' ? a.osm : typeof a.got === 'object' ? a.got[KIND[source]] : a.got;
     });
     var day = days.every(function (x) { return x === days[0]; }) ? days[0] : '';      // on a border it is not known which area's copy this is
@@ -1755,7 +1818,7 @@
       if (p.unsure) row(el, 'Warning', 'This record contradicts itself: its dates name more vehicles than its rule allows. The stricter rule is shown. Check the printed map.');
       if (p.nodates) row(el, 'Warning', 'Open only part of the year by its rule, but the dates are not in the record. Ask the ranger district before you go.');
       else if (p.ask) row(el, 'Warning', 'The record leaves out some dates. Check the printed map or ask the ranger district.');
-      parks(el, p);
+      parks(el, p, s);
       parkSays(el, p.park);
       drawnBy(el, s, '', at);
       row(el, 'Note', 'The printed Forest Service motor vehicle use map is the legal authority.');
@@ -1790,7 +1853,7 @@
       if (!p.motor && !p.vehicle) row(el, 'Season', 'Check permits and local closures before you go.');
       parkSays(el, p.park);
       named(el, p);
-      parks(el, p);
+      parks(el, p, s);
       if (p.by && !idaho) row(el, 'Source', p.by + '. For information only: it does not prove the trail is open.');
       else if (/^State record: motor/.test(p.note || '')) row(el, 'Source', 'Only the state’s record says that motor vehicles are allowed: it does not prove the trail is open.');
       var dnr = p.by && DNR[p.by.split(' state trail records')[0]];
@@ -1814,7 +1877,7 @@
       if (p.off) row(el, 'BLM', 'Here motor vehicles may use only the routes on BLM\u2019s list, and this one is not on it. Ask BLM before you drive it.');
       if (p.differs) row(el, 'Doubt', 'OpenStreetMap marks it closed or private. Check the signs and ask the land manager.');
       row(el, 'Limit', p.note);
-      parks(el, p);
+      parks(el, p, s);
       if (!p.motor && !p.vehicle) row(el, 'Season', 'Check local closures before you go.');
       parkSays(el, p.park);
       named(el, p);
@@ -1939,7 +2002,7 @@
     } else { return null; }
     return el;
   }
-  var TAP = ['fires-icon', 'backcountry-icon', 'ski-icon', 'airport-icon', 'air-gates', 'air-spots', 'air-inside', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'ride-roads', 'ride-open', 'ride-trails', 'ride-blm', 'ride-unsure', 'ride-ask-roads', 'ride-ask-trails', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-swiss', 'trails-ferrata', 'trails-other', 'trails-shut', 'snow-line', 'ski-lifts', 'ski-runs',
+  var TAP = ['fires-icon', 'backcountry-icon', 'ski-icon', 'airport-icon', 'air-gates', 'air-spots', 'air-inside', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'ride-roads', 'ride-open', 'ride-trails', 'ride-blm', 'ride-unsure', 'ride-ask-roads', 'ride-ask-trails', 'ride-ask-open', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-swiss', 'trails-ferrata', 'trails-other', 'trails-shut', 'snow-line', 'ski-lifts', 'ski-runs',
     'roads-main', 'roads-solid', 'roads-dash', 'air-terminal', 'creeks-line', 'lakes-fill', 'fires-fill', 'hunt-areas-fill', 'burns-fill', 'lots-fill', 'wild-fill', 'land-fill'];
   // Keyboard: with the map focused, Enter shows what is at the center of the map.
   map.getCanvas().setAttribute('aria-label', 'Trail map. Use arrow keys to pan, plus and minus to zoom, and Enter to inspect the center.');
@@ -2266,7 +2329,7 @@
     h.textContent = el ? 'GPS coordinates' : 'Selected location';
     if (el) h.className = 'sr-only';
     if (!el) { el = document.createElement('div'); el.className = 'pop'; }
-    if (AREAS && !AREAS.some(function (a) { return under(a, lngLat); })) {
+    if (AREAS && !atPoint(lngLat).some(function (a) { return under(a, lngLat); })) {
       row(el, 'Coverage', 'No Trailcheat map at this spot yet.');
     }
     var acts = document.createElement('div');
@@ -2691,7 +2754,7 @@
       hikeNames = {};
       all.forEach(function (h) {
         (h.aka || []).forEach(function (a) {
-          var row = [a[0], 'Hike: read its rules first', a[1], a[2]];
+          var row = [a[0], (h.ride ? 'Riding place' : 'Hike') + ': read its rules first', a[1], a[2]];
           destinationWeight.set(row, 90);
           (hikeNames[h.area] = hikeNames[h.area] || []).push(row);
         });
@@ -3077,7 +3140,28 @@
     CH: 'Switzerland'
   };
   var browseHead = $('browse-head'), browseBack = $('browse-back'), jumps = $('browse-jumps');
-  var browseCountry = '';
+  var browseCountry = '', directory = null;
+  function placeDirectory() {
+    if (directory && directory.source === AREAS) return directory;
+    var countries = new Map(), byCountry = new Map(), byName = new Map();
+    (AREAS || []).forEach(function (a) {
+      if (a.beside) return;
+      var country = a.country || 'United States';
+      [a.name, a.name.split(/, | and | \(/)[0]].forEach(function (name) {
+        var key = bare(name);
+        if (!byName.has(key)) byName.set(key, new Set());
+        byName.get(key).add(a);
+      });
+      countries.set(country, (countries.get(country) || 0) + 1);
+      if (!byCountry.has(country)) byCountry.set(country, {});
+      var groups = byCountry.get(country);
+      var codes = a.region ? (a.regions || [a.region]).map(function (r) { return 'region-' + r; })
+        : [a.states && Object.prototype.hasOwnProperty.call(stateNames, a.states[0]) ? a.states[0] : 'other'];
+      codes.forEach(function (code) { (groups[code] || (groups[code] = [])).push(a); });
+    });
+    directory = { source: AREAS, countries: countries, groups: byCountry, byName: byName };
+    return directory;
+  }
   // Check the entire section, including crossings between vertices. Use loaded
   // polygons so the result does not depend on zoom or a visible parcel switch.
   function privateGround() {
@@ -3154,6 +3238,7 @@
     browseBack.hidden = false;
     browseBack.textContent = 'Places';
     browseBack.dataset.group = 'nearby';
+    delete browseBack.dataset.page;
     $('browse-title').textContent = 'Trails near here';
     jumps.textContent = '';
     findList.textContent = '';
@@ -3166,13 +3251,8 @@
       });
     });
   }
-  function browse(group) {
-    var countries = new Map();
-    (AREAS || []).forEach(function (area) {
-      if (area.beside) return;
-      var country = area.country || 'United States';
-      countries.set(country, (countries.get(country) || 0) + 1);
-    });
+  function browse(group, page) {
+    var catalog = placeDirectory(), countries = catalog.countries;
     var international = countries.size > 1 || !countries.has('United States') && countries.size > 0;
     if (!group) browseCountry = '';
     if (group && group.indexOf('country-') === 0) {
@@ -3181,20 +3261,13 @@
     }
     var countryList = international && !browseCountry && !group;
     var lists = {}, names = Object.assign({}, stateNames, { other: 'Other areas', ski: 'Ski areas' });
-    (AREAS || []).forEach(function (a) {
-      if (a.beside || countryList || browseCountry && (a.country || 'United States') !== browseCountry) return;
-      var code = a.states && a.states[0];
-      if (a.region) {
-        (a.regions || [a.region]).forEach(function (region) {      // a square on a border is listed under each of its regions
-          code = 'region-' + region;
-          names[code] = region;
-          (lists[code] || (lists[code] = [])).push(a);
-        });
-        return;
-      }
-      if (!Object.prototype.hasOwnProperty.call(stateNames, code)) code = 'other';
-      (lists[code] || (lists[code] = [])).push(a);
-    });
+    if (!countryList) {
+      var groups = catalog.groups.get(browseCountry || 'United States') || {};
+      Object.keys(groups).forEach(function (code) {
+        lists[code] = groups[code];
+        if (code.indexOf('region-') === 0) names[code] = code.slice(7);
+      });
+    }
     if (countryList) {
       names = { ski: 'Ski areas' };
       Array.from(countries.keys()).sort().forEach(function (country) {
@@ -3220,6 +3293,7 @@
     browseHead.hidden = false;
     browseBack.hidden = !group && !browseCountry;
     browseBack.dataset.group = group || '';
+    delete browseBack.dataset.page;
     $('browse-title').textContent = names[group] || browseCountry || (countryList ? 'Browse by country' : 'Browse by state');
     jumps.textContent = '';
     findList.textContent = '';
@@ -3249,7 +3323,7 @@
     }
     if (!group || group === 'ski') {
       if (!group && !browseCountry && held.trails && window.BCM.layers.get('trails') && nearbyTrails().length) {
-        var area = AREAS.find(function (a) { return under(a, map.getCenter()); });
+        var area = atPoint(map.getCenter()).find(function (a) { return under(a, map.getCenter()); });
         if (area) {
           var nearby = entry('Trails near here', area.name, showNearby);
           nearby.dataset.group = 'nearby';
@@ -3276,6 +3350,23 @@
     }
     var items = lists[group];
     items.sort(function (a, b) { return a.name.localeCompare(b.name, 'en'); });
+    if (items.length > 100 && page === undefined) {
+      // Large states open in alphabetical ranges, so the phone never has to
+      // lay out hundreds of rows. Search still uses the complete directory.
+      for (var i = 0; i < items.length; i += 60) {
+        (function (offset) {
+          var first = items[offset].name, last = items[Math.min(offset + 59, items.length - 1)].name;
+          var range = entry(first, 'Through ' + last, function () { browse(group, offset); browseBack.focus(); });
+          range.dataset.offset = String(offset);
+        })(i);
+      }
+      return;
+    }
+    if (page !== undefined) {
+      browseBack.dataset.page = String(page);
+      browseBack.textContent = names[group];
+      items = items.slice(page, page + 60);
+    } else delete browseBack.dataset.page;
     items.forEach(function (item) {
       var row = skiState ? entry(item.name, skiWords(item), function () { goSki(item); })
         : entry(item.name, '', function () { goArea(item); });
@@ -3285,6 +3376,13 @@
   }
   browseBack.addEventListener('click', function () {
     var code = browseBack.dataset.group;
+    if (browseBack.dataset.page !== undefined) {
+      var offset = browseBack.dataset.page;
+      browse(code);
+      var range = findList.querySelector('[data-offset="' + offset + '"]');
+      if (range) range.focus();
+      return;
+    }
     var parent = browseCountry && code ? 'country-' + browseCountry : undefined;
     if (!code && browseCountry) code = 'country-' + browseCountry;
     browse(code.indexOf('ski-') === 0 ? 'ski' : parent);
@@ -3357,6 +3455,17 @@
       rows.push({ o: o, title: o.p[0] + (codes.length === 1 ? ', ' + (stateNames[codes[0]] || codes[0]) : ''),
         sub: o.p[1] + (area === o.p[0] ? '' : ', ' + area + ' area') + (codes.length > 1 ? ' (' + codes.join(' or ') + ')' : ''), act: function () { go(o.p, o.a.id); } });
     });
+    // An area title can be absent from the town and landmark lists. Keep a
+    // direct directory result available even when those files cannot load.
+    if (!gps && AREAS && !window.BCM.pick) {
+      var query = placeQuery(text), directoryNames = placeDirectory().byName;
+      var matchesArea = directoryNames.get(bare(text)) || directoryNames.get(bare(query.place));
+      if (matchesArea) matchesArea.forEach(function (a) {
+        if (query.ends && query.states.length && !(a.states || []).some(function (s) { return query.states.indexOf(s) >= 0; })) return;
+        if (found.some(function (o) { return o.a === a && bare(o.p[0]) === bare(query.place || text); })) return;
+        rows.push({ title: a.name, sub: 'Open map area', act: function () { goArea(a); } });
+      });
+    }
     skiLater.forEach(function (r) { rows.push(r); });
     flights.filter(function (a) { return !a.sure; }).forEach(function (a) { flight(a.airport); });
     // Rows that stay are not made again: a finger already down on one still opens it.
@@ -3389,7 +3498,7 @@
       : missed ? missed
       : rest ? 'Nothing by that name in the areas looked through so far. Try part of the name, or look farther out.'
       : 'Nothing by that name on this map. Try part of the name, or a road number.';
-    if (!loading && !c && hikesLost) findNote.textContent = findNote.textContent.replace(/\.$/, '') + '. The list of hikes with permits did not load.';
+    if (!loading && !c && hikesLost) findNote.textContent = findNote.textContent.replace(/\.$/, '') + '. The list of hikes and riding places with permits did not load.';
   }
   function showFind(on, listFirst) {
     if (on && spot) spot.remove();
@@ -3442,7 +3551,7 @@
   // ---- For js/tools.js (measure, GPX, presets) -------------------------------
   var limits = {};
   window.BCM = {
-    units: units, bare: bare,
+    units: units, bare: bare, indexAreas: indexAreas,
     ski: SKI.map(function (s) {
       var p = SHEETS.filter(function (x) { return x.set === 'ski-v1' && x.name.indexOf(s.name) === 0; })[0];
       return { id: s.id, name: s.name, at: s.at, box: s.box, closed: s.closed, snotel: s.snotel, zone: s.zone, station: s.station, report: s.report, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };
@@ -3451,21 +3560,28 @@
     // Are this ski area's runs drawn on this map? Not where the site has no map area yet: there only its badge and its 3D map are.
     skiDrawn: function (s) {
       var mid = { lng: (s.box[0] + s.box[2]) / 2, lat: (s.box[1] + s.box[3]) / 2 };
-      return !!AREAS && AREAS.some(function (a) { return under(a, mid) && a.files.indexOf('ski_runs') >= 0; });
+      return !!AREAS && atPoint(mid).some(function (a) { return under(a, mid) && a.files.indexOf('ski_runs') >= 0; });
     },
     width50: WIDTH50, drawn: groupLayers, cellLevel: cellLevel, ask: ask, sample: function (key) { return sampleLine(S(key)); },
     embed: EMBED, busy: false, actions: [], bars: {}, lines: {}, addMark: addMark, flatBounds: flatBounds, firstOverlay: firstOverlay,
     src: src, held: function (name) { return held[name] && held[name].features; },
-    who: WHO, copied: copied, VIA: VIA, RUBICON: RUBICON, isRubicon: isRubicon,        // js/files.js
+    who: WHO, copied: copied, VIA: VIA, doubted: doubted, doubtWords: doubtWords, RUBICON: RUBICON, isRubicon: isRubicon,        // js/files.js
+    // The American states a spot can lie in, by the square around it: a square on a border counts for each of its states (js/permits.js)
+    statesAt: function (at) {
+      var seen = {};
+      (AREAS || []).forEach(function (a) { if ((!a.country || a.country === 'United States') && under(a, { lng: at[0], lat: at[1] })) (a.states || []).forEach(function (c) { seen[c] = 1; }); });
+      return Object.keys(seen).map(function (c) { return { code: c, name: stateNames[c] || c }; });
+    },
     // Is this layer's file here for the area at a spot? false: nobody can say what is there. An area without such a file, or outside the United States, has none to wait for.
     loaded: function (name, at) {
-      return !!AREAS && AREAS.every(function (a) { return !under(a, at) || (a.country && a.country !== 'United States') || a.files.indexOf(name) < 0 || got[a.id + '/' + name] === 'here'; });
+      return !!AREAS && atPoint(at).every(function (a) { return !under(a, at) || (a.country && a.country !== 'United States') || a.files.indexOf(name) < 0 || got[a.id + '/' + name] === 'here'; });
     },
     // js/files.js: may a line of this layer go on past this end? 'waiting': into an area whose file is not here; 'off': past the last area.
     edge: function (name, at) {
       var off = false, waiting = false, d = 0.004;      // about a quarter mile
       [[0, 0], [d, 0], [-d, 0], [0, d], [0, -d]].forEach(function (s) {
-        var on = (AREAS || []).filter(function (a) { return under(a, { lng: at[0] + s[0], lat: at[1] + s[1] }); });
+        var point = { lng: at[0] + s[0], lat: at[1] + s[1] };
+        var on = atPoint(point).filter(function (a) { return under(a, point); });
         if (!on.length) off = true;
         if (on.some(function (a) { return a.files.indexOf(name) >= 0 && got[a.id + '/' + name] !== 'here'; })) waiting = true;
       });

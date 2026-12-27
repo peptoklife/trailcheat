@@ -85,9 +85,19 @@
     }
     return AREAS;
   }
+  var indexes = new WeakMap();
+  function gridFor(all) {
+    if (!indexes.has(all)) indexes.set(all, B.indexAreas(all));
+    return indexes.get(all);
+  }
   function areasIn(all, box) {
-    function hit(a) { return a.box[0] < box[2] && a.box[2] > box[0] && a.box[1] < box[3] && a.box[3] > box[1]; }
-    return all.filter(function (a) { return hit(a) || all.some(function (o) { return o.beside === a.id && hit(o); }); });
+    var grid = gridFor(all), selected = new Set();
+    grid.query(box).forEach(function (a) {
+      if (a.box[0] >= box[2] || a.box[2] <= box[0] || a.box[1] >= box[3] || a.box[3] <= box[1]) return;
+      selected.add(a);
+      if (a.beside && grid.byId.has(a.beside)) selected.add(grid.byId.get(a.beside));
+    });
+    return Array.from(selected);
   }
   var airports = [];
   var NAMES = 'layers/names.json', TOWNS = 'layers/towns.json', FAMOUS = 'layers/famous.json', WEIGHTS = 'layers/sizes.json', PERMITS = 'layers/permits.json';
@@ -103,11 +113,17 @@
     airports.forEach(function (a) {              // the terminal of an airport in the saved square (js/airports.js)
       if (recs.some(function (r) { return a.box[0] < r.box[2] && a.box[2] > r.box[0] && a.box[1] < r.box[3] && a.box[3] > r.box[1]; })) out.push('layers/airports/' + a.id + '.json');
     });
-    all.filter(function (a) {
-      return recs.some(function (r) { return a.box[0] < r.box[2] + 0.75 && a.box[2] > r.box[0] - 0.75 && a.box[1] < r.box[3] + 0.51 && a.box[3] > r.box[1] - 0.51; });
-    }).forEach(function (a) { out.push('layers/' + a.id + '/places.json'); });
-    all.filter(function (a) { return recs.some(function (r) { return r.layers.indexOf(a.id) >= 0; }); }).forEach(function (a) {
-      a.files.forEach(function (f) { if (f !== 'places') out.push('layers/' + a.id + '/' + f + '.json'); });
+    var grid = gridFor(all), places = new Set(), layers = new Set();
+    recs.forEach(function (r) {
+      var box = [r.box[0] - 0.75, r.box[1] - 0.51, r.box[2] + 0.75, r.box[3] + 0.51];
+      grid.query(box).forEach(function (a) {
+        if (a.box[0] < box[2] && a.box[2] > box[0] && a.box[1] < box[3] && a.box[3] > box[1]) places.add(a.id);
+      });
+      r.layers.forEach(function (id) { if (grid.byId.has(id)) layers.add(id); });
+    });
+    places.forEach(function (id) { out.push('layers/' + id + '/places.json'); });
+    layers.forEach(function (id) {
+      grid.byId.get(id).files.forEach(function (f) { if (f !== 'places') out.push('layers/' + id + '/' + f + '.json'); });
     });
     recs.forEach(function (rec) {
       (rec.glyphs || []).forEach(function (start) {
@@ -244,8 +260,16 @@
   }
 
   // ---- The site's own files, as one whole copy: a half-made copy is never used, and a new one replaces the old at once.
+  function sparing() {                       // the browser says: save data, a phone network, or slow. Most say nothing
+    var n = navigator.connection;
+    return !!n && (n.saveData === true || n.type === 'cellular' || /2g|3g/.test(n.effectiveType || ''));
+  }
   async function copySite(job) {
-    var name = 'bcm-site-' + Date.now(), c = await caches.open(name), files = [FONT, 'js/plan-worker.js', 'js/pack-worker.js', 'js/idaho-closures.json', 'js/forest-orders.json'], seen = {};
+    var name = 'bcm-site-' + Date.now(), c = await caches.open(name), files = [FONT, 'js/plan-worker.js', 'js/pack-worker.js'], seen = {};
+    // The closure lists (about 950 KB) only for a saved area where they say something. On a metered or slow connection the lists saved before stay.
+    var lists = [['js/idaho-closures.json', B.closures], ['js/forest-orders.json', B.orders]].filter(function (l) {
+      return !l[1] || list.concat(job.rec || []).some(function (r) { return l[1].covers([r.box[0] - 0.3, r.box[1] - 0.3, r.box[2] + 0.3, r.box[3] + 0.3]); });
+    }).map(function (l) { return ROOT + l[0]; });
     try {
       var pages = ['map.html', 'index.html', 'downloads.html'];
       for (var i = 0; i < pages.length; i++) {
@@ -257,7 +281,12 @@
           .forEach(function (n) { files.push(n.getAttribute('src') || n.getAttribute('href')); });
       }
       files = files.map(function (f) { return new URL(f, ROOT).href; }).filter(function (u) { return u.indexOf(ROOT) === 0 && !seen[u] && (seen[u] = true); });
+      files = files.concat(lists);
       await each(files, async function (u) {
+        if (!job.rec && lists.indexOf(u) >= 0 && sparing()) {
+          var had = await caches.match(u);
+          if (had) { await c.put(u, had); return; }
+        }
         var f = await get(u, job, true);
         if (!f) throw new Error('site');
         await put(c, u, f);

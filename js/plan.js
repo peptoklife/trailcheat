@@ -40,7 +40,7 @@
   }
   function letter(i) { return String.fromCharCode(65 + i); }
   function today() { var d = new Date(), t = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + t(d.getMonth() + 1) + '-' + t(d.getDate()); }
-  function dayOf(t) { return t.day && t.day >= today() ? t.day : today(); }                // a day that has passed means today
+  function dayOf(t) { return t && t.day && t.day >= today() ? t.day : today(); }                // a day that has passed means today
   function clean(s, most) { return String(s == null ? '' : s).replace(/[\u0000-\u001f~]+/g, ' ').trim().slice(0, most); }
   function spot(p) { return p.lat.toFixed(4) + ', ' + p.lng.toFixed(4); }
 
@@ -198,7 +198,7 @@
       button('Find a road route', 'trip', function () { b.straight = false; changed(); }, li);
     } else if (l.ok) {
       text.textContent = miles(l.metres) + (l.via.length ? ' by ' + l.via.join(', ') : '');
-      var bare = l.sums.norec + l.sums.near + l.sums.unlisted, off = l.off.filter(function (o) { return o > 15; });
+      var bare = l.sums.norec + l.sums.near + l.sums.unlisted + l.sums.doubt, off = l.off.filter(function (o) { return o > 15; });
       if (bare > 30) el('p', miles(bare) + ' with no clear record for your vehicle', 'plan-warn', li);
       if (off.length) el('p', off.map(miles).join(' and ') + ' off the road, drawn as a straight line', '', li);
     } else {
@@ -210,16 +210,16 @@
       button('Use a straight line, ' + miles(direct), 'straight', function () { b.straight = true; changed(); }, li);
     }
   }
-  // ---- Closures on the way: js/closures.js (Idaho) and js/forest-orders.js, today's lists where they can be read. One answer for each way, asked for again
+  // ---- Closures on the way: js/closures.js (Idaho) and js/forest-orders.js, today's lists where they can be read. One answer for each way and day, asked for again
   // after half an hour. After PATIENCE without an answer it reads "not known", and "Follow" and "Save to file" wait no longer; a later answer still comes in.
   var checks = [], PATIENCE = 15000;
-  function check(line) {                      // { is, forest }: what they said; both missing while the lists are being read
+  function check(line, on) {                      // { is, forest }: what they said; both missing while the lists are being read
     if (!B.closures || line.length < 2) return { is: {}, forest: {} };
-    var way = line.join(' '), r = checks.filter(function (c) { return c.way === way; })[0];
+    var day = on || dayOf(cur), way = day + ' ' + line.join(' '), r = checks.filter(function (c) { return c.way === way; })[0];
     if (r && !(r.t && Date.now() - r.t > 30 * 60000)) return r;
     var old = r;
     checks = checks.filter(function (c) { return c !== r; }).slice(-3);
-    checks.push(r = { way: way, line: line, is: old && old.is, forest: old && old.forest });      // while it is asked again, what is known stays
+    checks.push(r = { way: way, line: line, day: day, is: old && old.is, forest: old && old.forest });      // while it is asked again, what is known stays
     var mine = r;
     function told() { show(); tellWhere(); }
     setTimeout(function () {
@@ -229,31 +229,35 @@
       mine.t = Date.now() - 25 * 60000;      // asked again in five minutes, should this never come back
       told();
     }, PATIENCE);
-    B.closures.along(line).catch(function () { return { unknown: true }; }).then(function (a) {
-      var forest = B.orders ? B.orders.along(line, a).catch(function () { return { unknown: true }; }) : null;
+    B.closures.along(line, day).catch(function () { return { unknown: true }; }).then(function (a) {
+      var forest = B.orders ? B.orders.along(line, a, day).catch(function () { return { unknown: true }; }) : null;
       return Promise.resolve(forest).then(function (o) { mine.t = Date.now(); mine.slow = false; mine.is = a || {}; mine.forest = o || {}; told(); });
     });
     return r;
   }
-  function countyNames(line) { return B.county && line && line.length > 1 ? B.county.along(line, dayOf(cur)) : []; }      // js/county-closures.js: no server to wait for
+  function countyNames(line, on) { return B.county && line && line.length > 1 ? B.county.along(line, on || dayOf(cur)) : []; }      // js/county-closures.js: no server to wait for
   function closuresShort(r) {                 // for the bar while following: [words, is it a warning]
     if (!r.is) return ['Checking lists of closures…', false];
-    if (r.slow) return [(countyNames(r.line).length ? 'Closed, by a county: ' + countyNames(r.line).join('; ') + '. Other closures' : 'Closures on the way') + ': not known, the lists did not answer.', true];
-    var both = [r.is, r.forest], names = countyNames(r.line), old = false, lost = false;
+    if (r.slow) return [(countyNames(r.line, r.day).length ? 'Closed, by a county: ' + countyNames(r.line, r.day).join('; ') + '. Other closures' : 'Closures on the way') + ': not known, the lists did not answer.', true];
+    var both = [r.is, r.forest], names = countyNames(r.line, r.day), old = false, lost = false;
     both.forEach(function (x) { names = names.concat(x.names || []); if (x.unknown) lost = true; else if (x.names && !x.fresh) old = true; });
     var end = lost ? ' A list of closures did not load: others are not known.' : old ? ' Today’s list could not be read: newer ones are not known.' : '';
     return names.length ? ['Closed or with a rule of its own, on or touching the way: ' + names.join('; ') + '.' + end, true] : end ? ['Closures on the way: ' + end.trim(), true] : ['', false];
   }
-  // Hikes with a permit, a timed entry or a closure on the way (js/permits.js). Not there yet: said as soon as they are.
+  // Hikes and riding places with a permit, a pass, a timed entry or a closure on the way, and the state's rule for an off-highway vehicle (js/permits.js). Not there yet: said as soon as they are.
   var permitsAsked = '', permitsLost = false;
   function permits(t) {
     if (!B.permits) return;
     var key = JSON.stringify([cur.id, cur.kind, cur.pts]);
-    if (B.permits.ready()) { B.permits.trip(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; })), cur.kind === 'foot' || cur.kind === 'bicycle').forEach(function (s) { note(s, true); }); return; }
-    note(permitsAsked === key && permitsLost ? B.permits.lost.replace('This hike', 'This trip') : 'Not checked yet for permits, timed entry and closures.', true);
+    if (B.permits.ready()) { B.permits.trip(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; })), cur.kind).forEach(function (s) { note(s, true); }); return; }
+    note(permitsAsked === key && permitsLost ? (cur.kind === 'foot' || cur.kind === 'bicycle' ? B.permits.lost.replace('This hike', 'This trip') : B.permits.lostRide.replace('This place', 'This trip')) : 'Not checked yet for permits, timed entry and closures.', true);
     if (permitsAsked === key) return;
     permitsAsked = key; permitsLost = false;
     B.permits.load().then(show, function () { if (permitsAsked === key) { permitsLost = true; show(); } });
+  }
+  function when() {                           // 'today', or 'today or on Jul 10, 2027': the days the closures were looked at for
+    var d = dayOf(cur), p = d.split('-');
+    return d === today() ? 'today' : 'today or on ' + new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   }
   function note(text, warn) { el('li', text, warn ? 'plan-warn' : '', notes); }
   // Keep the most important findings above the vehicle buttons on a phone.
@@ -274,7 +278,7 @@
     if (s.near > 0) messages.push('Possible closure.');
     if (t.off > 0) messages.push(miles(t.off) + ' off route. Move the point to a connected road or trail to enable Follow.');
     if (s.ground > 30 || s.tribal > 30 || s.military > 30) messages.push('Check land access.');
-    if (s.unlisted > 0 || s.norec > 30 || s.highway > 30) messages.push('Check vehicle access.');
+    if (s.unlisted > 0 || s.doubt > 0 || s.norec > 30 || s.highway > 30) messages.push('Check vehicle access.');
     if (s.permit > 0) messages.push('Permit required.');
     return messages.join(' ');
   }
@@ -342,6 +346,7 @@
       var s = t.sums, mine = cur.kind === 'foot' ? 'you' : 'your vehicle';
       if (s.norec > 30) note(miles(s.norec) + ': access for ' + mine + ' is unknown.', true);
       if (s.unlisted > 30) note(miles(s.unlisted) + ' on ground where motor vehicles may use only the routes on BLM’s list, and this part is not on it. Ask BLM before you drive it.', true);
+      if (s.doubt > 0) note(miles(s.doubt) + ' where the land’s own agency lists your vehicle, but by Idaho Parks’ record it may be closed to it, or closed part of the year. Ask the land manager before you go.', true);
       if (land() === 'CH' && s.near > 0) note(miles(s.near) + ': beside or partly on a way recorded as closed. Check it before you go.', true);
       else if (s.near > 30) note(miles(s.near) + ': beside or partly on a route listed as closed to your vehicle. Check it before you go.', true);
       if (s.highway > 30) note(miles(s.highway) + ' on main roads. Check local OHV rules.', true);
@@ -371,21 +376,23 @@
         t.orders = r.forest;
         checking = !t.shut;
         var passes = countyNames(t.line);
-        if (passes.length) note('On or touching the way, closed by what a county says: ' + passes.join('; ') + '. Tap it on the map for the dates and the county’s page.', true);
+        if (passes.length) note('On or touching the way, closed ' + when() + ' by what a county says: ' + passes.join('; ') + '. Tap it on the map for the dates and the county’s page.', true);
         if (checking) note('Checking lists of closures… “Follow” and “Save to file” wait for them, at most 15 seconds.');
         else if (r.slow) note('Closures: not known. The lists did not answer in time. Check for closures yourself before you go.', true);
         else if (t.shut.unknown) note('Idaho’s list of closures did not load. Check for closures yourself before you go.', true);
         else if (t.shut.names) {
-          if (t.shut.names.length) note('On or touching the way, on Idaho Parks’ list of closures and special areas: ' + t.shut.names.join('; ') + '. Tap it on the map for the rule and dates.', true);
-          if (!t.shut.fresh) note('Closures in Idaho not checked: today’s list could not be read. ' + (t.shut.names.length ? 'What is named here is from ' : 'Nothing on this route is in ') + t.shut.date + ', but newer closures may exist.', true);
-          else note((t.shut.names.length ? '' : 'Nothing on this route is on Idaho Parks’ list of closures. ') + 'List ' + t.shut.date + '. It does not hold every closure.');
+          if (t.shut.names.length) note('On or touching the way, closed or with a rule of its own ' + when() + ', on Idaho Parks’ list: ' + t.shut.names.join('; ') + '. Tap it on the map for the rule and dates.', true);
+          if (!t.shut.fresh) note('Closures in Idaho not checked: today’s list could not be read. ' + (t.shut.names.length ? 'What is named here is from ' : 'Nothing on this route is closed ' + when() + ' in ') + t.shut.date + ', but newer closures may exist.', true);
+          else note((t.shut.names.length ? '' : 'Nothing on this route is closed ' + when() + ' on Idaho Parks’ list. ') + 'List ' + t.shut.date + '. It does not hold every closure.');
         }
+        var after = ((t.shut && t.shut.later) || []).concat((t.orders && t.orders.later) || []);
+        if (after.length) note('Starts after your day: ' + after.join('; ') + '.');
         if (!r.slow && t.orders && t.orders.unknown) note('The Forest Service’s closure orders did not load. Check for closures yourself before you go.', true);
         else if (t.orders && t.orders.names) {
-          if (t.orders.names.length) note('On or touching the way, by Forest Service orders: ' + t.orders.names.join('; ') + '. Tap it on the map for the rule and dates.', true);
+          if (t.orders.names.length) note('On or touching the way, closed ' + when() + ' by Forest Service orders: ' + t.orders.names.join('; ') + '. Tap it on the map for the rule and dates.', true);
           var where = t.orders.date.charAt(0).toUpperCase() + t.orders.date.slice(1);
-          if (!t.orders.fresh) note('Forest Service orders not checked: today’s list could not be read. ' + (t.orders.names.length || t.orders.also ? 'What is named here is from ' + t.orders.date : where + ', has none on this route') + ', but newer orders may exist.', true);
-          else note((t.orders.names.length ? '' : t.orders.also ? 'The Forest Service lists the same order. ' : 'None of the Forest Service closure orders on its list is on this route. ') + where + '. It does not hold every order, and other forests on the way are not known.');
+          if (!t.orders.fresh) note('Forest Service orders not checked: today’s list could not be read. ' + (t.orders.names.length || t.orders.also ? 'What is named here is from ' + t.orders.date : where + ', has none on this route for ' + when()) + ', but newer orders may exist.', true);
+          else note((t.orders.names.length ? '' : t.orders.also ? 'The Forest Service lists the same order. ' : 'None of the Forest Service closure orders on its list closes this route ' + when() + '. ') + where + '. It does not hold every order, and other forests on the way are not known.');
         }
       }
       if (s.listed > 30 && land() !== 'CH') note(miles(s.listed) + ' listed for your vehicle. Orders and signs can differ.');
@@ -676,7 +683,7 @@
   var SIDES = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
   var warned = '';
   function tellShut() {                    // also when the answer comes late, and again every half hour
-    var said = landOf(going.line[0]) === 'CH' ? ['Closures here are not known: read the signs.', false] : closuresShort(check(going.line)), p = $('trip-shut');
+    var said = landOf(going.line[0]) === 'CH' ? ['Closures here are not known: read the signs.', false] : closuresShort(check(going.line, today())), p = $('trip-shut');
     if (p.textContent !== said[0]) p.textContent = said[0];
     p.hidden = !said[0];
     p.classList.toggle('plan-warn', said[1]);

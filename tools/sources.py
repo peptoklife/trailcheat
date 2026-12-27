@@ -296,8 +296,8 @@ S("texas-parks", "TX", "Texas Parks and Wildlife Department: state parks and wil
   "General information, not a survey, no warranty, and “not intended to be used for profit”. This site is free and has no ads.", "https://services1.arcgis.com/1mtXwieMId59thmg/arcgis/rest/services/Texas_State_Parks_Boundaries/FeatureServer", "Texas Parks and Wildlife Department", "December 27, 2026",
   ("services1.arcgis.com/1mtXwieMId59thmg",), "Chinati Mountains, which is not open yet, is left out. Lines simplified slightly.", "conditions", "tools/texas.py")
 
-S("hike-rules", "national", "Permits, timed entry and closures of well-known hikes", "/map", "For about 55 hikes: what the official page asks for, in this site's own words, with a link to that page and the day it was read.",
-  "Facts only, no text or picture is copied. Each popup links to its own page: national parks, BLM, Recreation.gov, state parks, cities, the Havasupai Tribe and others.", None, "The office named in each popup", "December 27, 2026", (), "Rules change: the official page decides.", "not stated")
+S("hike-rules", "national", "Permits, fees, timed entry and closures of well-known hikes and riding places, and state rules for off-highway vehicles", "/map", "For about 55 hikes, 15 riding places and 19 states: what the official page asks for, in this site's own words, with a link to that page and the day it was read.",
+  "Facts only, no text or picture is copied. Each popup links to its own page: national parks, BLM, Recreation.gov, state parks and state offices, counties, cities, the Havasupai Tribe and others.", None, "The office named in each popup", "December 27, 2026", (), "Rules change: the official page decides.", "not stated")
 
 # ---------- ski maps ----------
 S("ski-openstreetmap", "ski", "OpenStreetMap: runs, lifts and places", "https://www.openstreetmap.org/copyright", "Every run and lift line, most names, lift towers, food, restrooms and patrol spots.",
@@ -326,7 +326,7 @@ NOT_SOURCES = {
     "trailcheat.com", "files.trailcheat.com", "github.com", "api.cloudflare.com",      # ours, and where its files are kept
     "schema.org", "www.w3.org", "www.sitemaps.org", "www.topografix.com", "www.opengis.net", "www.arcgis.com",      # names of formats; pages about records
     "maps.apple.com", "www.google.com",                                                # "Directions", only on a tap
-    "www.nps.gov", "tpwd.texas.gov", "hotspringsoffroadpark.com", "www.fws.gov", "www.agfc.com", "www.wildlifedepartment.com",         # links to rules and hiking information of parks and refuges
+    "www.nps.gov", "tpwd.texas.gov", "hotspringsoffroadpark.com", "www.fws.gov", "www.agfc.com", "www.wildlifedepartment.com", "www.travelok.com", "drivetexas.org",         # links to rules and hiking information of parks and refuges
     "www.oregon.gov", "www.eldoradocounty.ca.gov", "baxterstatepark.org", "dec.ny.gov",                                     # links to rules on the place pages
     "www.michigan.gov", "dnr.wisconsin.gov", "www.dnr.state.mn.us", "superiorhiking.org", "www.co.jackson.wi.us",      # links to the states', county's and club's own trail pages
     "trailsheaven.com", "windrockpark.com", "dwr.virginia.gov", "www.eregulations.com",      # links to trail systems and rules

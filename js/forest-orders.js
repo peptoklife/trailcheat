@@ -237,8 +237,8 @@
   }
 
   // ---- A planned trip (js/plan.js): line, [[lng, lat], ...]; idaho: what B.closures.along said. Promise of null (no such forest on the way) or
-  // { names, also, fresh, date }; also: orders the Idaho list has named already. Snow machine orders are left out: the planner has no such machine.
-  function along(line, idaho) {
+  // { names, later, also, fresh, date }; day: the trip's; names: closed today or on that day; later: starts only after it; also: orders the Idaho list has named already. Snow machine orders are left out: the planner has no such machine.
+  function along(line, idaho, day) {
     var pts = kit.steps(line), mine = Object.keys(REGIONS).filter(function (r) { return pts.some(function (p) { return near(r, p[0], p[1]); }); });
     if (!mine.length) return Promise.resolve(null);
     return ourCopy().then(function () {
@@ -261,11 +261,14 @@
       mine = mine.filter(function (r) { return pts.some(function (p) { return near(r, p[0], p[1]) && kit.inside(copy.regions[r].zone, p[0], p[1]); }) || hits(r).length; });
       if (!mine.length) return null;
       return Promise.all(mine.map(today)).then(function () {
-        var names = {}, also = {};
+        var names = {}, also = {}, after = {};
         mine.forEach(function (r) {
-          hits(r).forEach(function (f) { var p = f.properties; (known[digits(p.ordernum)] ? also : names)[text(p.ordername) + ' (' + KIND[p.kind] + (later(p) ? ', from ' + utc(p.startdate) : '') + ')'] = true; });
+          hits(r).forEach(function (f) {
+            var p = f.properties, now = force(p), then = force(p, day);
+            (known[digits(p.ordernum)] ? also : now || then ? names : after)[kit.named(text(p.ordername) + ' (' + KIND[p.kind] + ')', now, then, p.startdate && later(p) ? utc(p.startdate) : '')] = true;
+          });
         });
-        return { names: Object.keys(names), also: Object.keys(also).length, fresh: mine.every(fresh), date: mine.map(source).join('; ') };
+        return { names: Object.keys(names), later: Object.keys(after), also: Object.keys(also).length, fresh: mine.every(fresh), date: mine.map(source).join('; ') };
       });
     });
   }
@@ -273,15 +276,19 @@
   // For js/ride.js: what these orders close to motors on that day (none: today), as closing() in js/closures.js.
   // Not among them: 04-12-328, drawn over the whole Payette forest, closes its abandoned mines and not the roads between them. The popup and a trip still name it.
   var MINES = '412328';
+  function force(p, day) {                   // is it in force on that day (none: today)?
+    var a = p.startdate ? iso(p.startdate) : '', z = p.enddate ? iso(p.enddate) : '';
+    var each = p.temporaltype === 'Seasonal' && a && z > a && p.enddate - p.startdate < 366 * 864e5 && day, d = String(day).slice(5), m = a.slice(5), n = z.slice(5);      // the same weeks of a later year too
+    return kit.holds(a, z, day, zones(p)) || !!(each && day > z && (m <= n ? d >= m && d <= n : d >= m || d <= n));
+  }
   function closing(day) {
     var out = [];
     if (!copy) return null;
     Object.keys(REGIONS).forEach(function (r) {
       best(r).orders.forEach(function (f) {
-        var p = f.properties, a = p.startdate ? iso(p.startdate) : '', z = p.enddate ? iso(p.enddate) : '';
+        var p = f.properties;
         if (!p.kind || p.kind === 'snow' || digits(p.ordernum) === MINES) return;
-        var each = p.temporaltype === 'Seasonal' && a && z > a && p.enddate - p.startdate < 366 * 864e5 && day, d = String(day).slice(5), m = a.slice(5), n = z.slice(5);      // the same weeks of a later year too
-        if (!kit.holds(a, z, day, zones(p)) && !(each && day > z && (m <= n ? d >= m && d <= n : d >= m || d <= n))) return;
+        if (!force(p, day)) return;
         out.push({ polys: polys(f.geometry) });
       });
     });
@@ -349,6 +356,6 @@
     say();
   }
   map.on('moveend', look);
-  B.orders = { turn: function (want) { on = want; if (on) draw(); look(); }, draw: draw, box: box, along: along, closing: closing, copy: ourCopy, inView: function () { return shows(2).length > 0; } };
+  B.orders = { turn: function (want) { on = want; if (on) draw(); look(); }, draw: draw, box: box, along: along, closing: closing, covers: function (b) { return Object.keys(REGIONS).some(function (r) { return level(r, b[0], b[1], b[2], b[3]) > 0; }); }, copy: ourCopy, inView: function () { return shows(2).length > 0; } };
   if (B.groups.filter(function (x) { return x.id === 'closures'; })[0].on && map.getLayer('shut-anchor')) B.orders.turn(true);
 })();

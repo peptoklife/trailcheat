@@ -96,7 +96,7 @@ var PATH = /^(path|footway|bridleway|cycleway|steps)$/, BIG = /^(motorway|trunk|
 // What a stretch is said to be. The words for each are in js/plan.js.
 var F = { norec: 1, highway: 2, ground: 4, near: 8, season: 16, permit: 32, fourwd: 64, rough: 128, width: 256, tribal: 512, military: 1024, listed: 2048, narrow: 4096,
   mountain: 8192, alpine: 16384, unsigned: 32768, reserve: 65536,      // these four: Switzerland
-  unlisted: 131072 };
+  unlisted: 131072, doubt: 262144 };      // doubt: listed by its agency, but Idaho Parks' record shuts this vehicle out
 F.limit = F.tribal; F.ends = F.listed;             // two that mean nothing there: a limit on traffic, and a road only for those who live on it or visit
 
 // Speeds in km/h, for a car or truck: the published table of OSRM, a widely used open route finder (profiles/car.lua, read
@@ -207,6 +207,9 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
       if (noSeason(rec)) { listed = false; if (!shut && sure) { asked = true; say |= F.season; } }
       else if (shut && /^[135]$/.test(s) && !never && !rec[{ car: 3, motorcycle: 4, atv: 5, utv: 5 }[kind]]) shut = false;
     }
+    // The letters of bars() in tools/build_routes.py, last in the record.
+    var bars = rec[0] === 'B' ? rec[4] : /^[RT]$/.test(rec[0]) ? rec[7] : '';
+    if (listed && bars && bars.indexOf({ car: 'c', motorcycle: 'm', atv: 'a', utv: 'u' }[kind]) >= 0) { listed = false; if (sure) { asked = true; say |= F.doubt; } }
     beside = same === false && (big || rec[0] === 'X' && cls === 'tertiary');
     if (shut && sure && !beside) return null;
     if (shut) say |= F.near;
@@ -230,7 +233,7 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
   if (land === 3) say |= F.military;
   var minor = path || /^(track|service|road)$/.test(cls), dirt = /^(unclassified|residential)$/.test(cls) && t.surface !== 'paved';
   if (listed) say |= F.listed;
-  else if (a.say <= 0 && !(say & F.unlisted)) {
+  else if (a.say <= 0 && !(say & (F.unlisted | F.doubt))) {
     if (ohv ? minor || dirt : kind === 'car' ? minor || dirt && land === 1 : kind === 'bicycle' && cls === 'path') say |= F.norec;
   }
   if (ohv && !listed && !(minor || dirt) && !(a.say > 0 && a.own)) say |= F.highway;
@@ -239,7 +242,7 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
   // A grade 5 track can be a short cut but should not beat a maintained
   // road on a small estimated time difference. Do not inflate the ETA.
   if (kind === 'car' && cls === 'track' && t.tracktype === 'grade5') cost *= 1.25;
-  if (say & F.near && !beside || say & F.unlisted) cost *= 6;                   // perhaps closed: only where nothing else gets there
+  if (say & F.near && !beside || say & (F.unlisted | F.doubt)) cost *= 6;                   // perhaps closed: only where nothing else gets there
   if (a.ends) cost *= 4;                         // for people going to a place on it, not for passing through
   if (say & F.ground) cost *= 1.6;
   if (say & F.norec) cost *= 1.25;
@@ -323,6 +326,15 @@ function dress(g, kind, d) {           // the network as this vehicle meets it o
     if (j) { w.kmh[i] = j.kmh; w.say[i] = j.say; if (j.cost < w.least) w.least = j.cost; }
   }
   w.group = groups(g, function (i) { return w.there[i] < Infinity || w.back[i] < Infinity; }, w.block);
+  // A junction splits a road into edges. Count usable edges once per
+  // connected group, stopping as soon as it exceeds the stub threshold.
+  w.lengths = new Map();
+  for (var e = 0; e < g.e; e++) {
+    var group = w.group[e];
+    if (group < 0) continue;
+    var length = w.lengths.get(group) || 0;
+    if (length <= 150) w.lengths.set(group, length + g.len[e]);
+  }
   w.any = groups(g, function () { return true; }, new Uint8Array(g.n));
   return w;
 }
@@ -355,7 +367,7 @@ function snaps(g, group, p) {
 }
 // One place on the network for each point. Points that can be joined should be: the group of roads that reaches the most of
 // them wins, and among those the nearest. A lone scrap of road beside the point must not spoil the trip.
-function place(all, g) {
+function place(all, lengths) {
   var tally = new Map();
   all.forEach(function (m) { m.forEach(function (s, id) { var t = tally.get(id) || { n: 0, far: 0 }; t.n++; t.far += s.far; tally.set(id, t); }); });
   var order = Array.from(tally.entries()).sort(function (a, b) { return b[1].n - a[1].n || a[1].far - b[1].far; });
@@ -369,7 +381,7 @@ function place(all, g) {
       // across open ground merely because that road connects to another pin.
       // Up to 150 m both pins may still share the next road, and a short stub
       // (a driveway) is weak evidence of the road that was meant.
-      if (near.far <= 15 && connected.far > 150 && g.len[near.e] > 150) return near;
+      if (near.far <= 15 && connected.far > 150 && lengths.get(near.group) > 150) return near;
       return connected;
     }
     return near;
@@ -453,7 +465,7 @@ function tell(g, w, way, a, b) {           // a found way, as the page needs it
     out.secs += m / (w.kmh[e] / 3.6);
     Object.keys(F).forEach(function (k) { if (say & F[k]) out.sums[k] += m; });
     if (say & F.season) { var t = g.rows[g.row[e]][1], r = g.recs[g.rec[e]]; if (r && noSeason(r) && out.seasons.indexOf(NODATES) < 0) out.seasons.unshift(NODATES); Object.keys(t).forEach(function (k) { if ((/conditional$/.test(k) || k === 'seasonal') && out.seasons.indexOf(t[k]) < 0 && out.seasons.length < 3) out.seasons.push(t[k]); }); }
-    var bare = !!(say & (F.norec | F.near | F.alpine | F.unlisted)), last = out.parts[out.parts.length - 1];
+    var bare = !!(say & (F.norec | F.near | F.alpine | F.unlisted | F.doubt)), last = out.parts[out.parts.length - 1];
     if (last && last.bare === bare) last.line = last.line.concat(line.slice(1)); else out.parts.push({ bare: bare, line: line });
     if (g.flag[e] & 8) out.fords++;
     if (n < way.length - 1) {
@@ -471,7 +483,7 @@ function tell(g, w, way, a, b) {           // a found way, as the page needs it
 }
 function solve(g, kind, d, pts, straight) {
   if (!g.worn || g.worn.kind !== kind || g.worn.d !== d) g.worn = dress(g, kind, d);
-  var w = g.worn, at = place(pts.map(function (p) { return snaps(g, w.group, p); }), g), legs = [];
+  var w = g.worn, at = place(pts.map(function (p) { return snaps(g, w.group, p); }), w.lengths), legs = [];
   for (var i = 1; i < pts.length; i++) {
     if (straight[i]) { legs.push({ straight: true }); continue; }
     var a = at[i - 1], b = at[i], way = a && b && a.group === b.group ? search(g, w, a, b) : null;

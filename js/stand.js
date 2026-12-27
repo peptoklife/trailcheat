@@ -29,7 +29,7 @@
   bar.setAttribute('role', 'region');
   bar.setAttribute('aria-label', 'Standing view');
   bar.hidden = true;
-  bar.innerHTML = '<p id="stand-text"><span></span><span></span></p><p class="stand-small">Hills at their real height, seen from about <span id="eye-height"></span> up. Bare ground: real trees can hide what shows here.</p><p id="stand-hidden" class="stand-small" hidden></p><p id="stand-fires" class="stand-small" hidden>Active fires are not drawn in this view.</p><div class="tool-row">' +
+  bar.innerHTML = '<p id="stand-text"><span></span><span></span></p><p class="stand-small">Real heights, seen from about <span id="eye-height"></span> up. Trees may block the view.</p><p id="stand-hidden" class="stand-small" hidden></p><p id="stand-fires" class="stand-small" hidden>Active fires are not drawn in this view.</p><div class="tool-row">' +
     '<button type="button" id="stand-phone" aria-pressed="false" hidden>Turn with my phone</button></div>';
   document.body.appendChild(bar);
   function eyeHeight() { $('eye-height').textContent = B.units.height(EYE); }
@@ -363,6 +363,10 @@
     arriving = false;
     eye.alt = g + EYE;
     place();
+    if (document.documentElement.classList.contains('stand-big')) {      // over the big round map: level ground above the middle, so less sky, but clear of the dial
+      var up = Math.max(0.44, Math.min(0.55, 135 / cam.h));
+      look = Math.atan((up - 0.5) * cam.h / cam.f) / RAD;
+    }
     limits(true);
     map.terrain.pointCoordinate = function (p) { return pick(p).at; };
     place(true);
