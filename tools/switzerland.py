@@ -277,7 +277,26 @@ def main():
                    ("source", "swisstopo"))] += lines
     if not trails or not roads:
         raise SystemExit("no trails or no roads: is this square in Switzerland?")
-    write("trails", joined(trails))
+    climbs, osm = climbing(), []
+    if climbs:
+        cut = defaultdict(list)
+        for key, some in trails.items():
+            for line in some:
+                for _, _, way in climbs:                          # swisstopo's path on the same ground: OpenStreetMap knows that it is a climb
+                    if line.distance(way) < 15:
+                        on = line.intersection(way.buffer(15, cap_style="flat"))
+                        for piece in getattr(on, "geoms", [on]):
+                            if piece.geom_type == "LineString" and piece.length > min(35, 0.6 * way.length):      # shorter: it only crosses
+                                line = line.difference(piece.buffer(0.01))
+                cut[key] += [x for x in getattr(line, "geoms", [line]) if x.geom_type == "LineString" and x.length > 1]
+        trails = {k: v for k, v in cut.items() if v}
+        for name, full, way in climbs:
+            for x in getattr(way.intersection(square), "geoms", [way.intersection(square)]):
+                if x.geom_type == "LineString" and x.length > 1:
+                    osm.append(({**({"name": name} if name else {}), "use": "Via ferrata" if full else "Alpine hiking trail",
+                                 **({} if full else {"note": "Fixed ladders on the way, by OpenStreetMap's record"}), "source": "OpenStreetMap, Switzerland"}, deg(x)))
+        print(f"  climbs from OpenStreetMap: {len(osm)}")
+    write("trails", joined(trails) + osm)
     write("roads_added", joined(roads))
 
     # ---- waters: named rivers, creeks and the old irrigation channels (Suonen, bisses), where they run above ground
@@ -365,6 +384,21 @@ def main():
     write("ski_lifts", lifts)
     areas.fetched("roads")
     areas.fetched("trails")
+
+
+def climbing():
+    """Paths that OpenStreetMap records as a via ferrata or as fixed ladders: (name, a climb?, line in Swiss metres). build_routes.climbs() decides, for the trip planner too."""
+    import build_routes
+    import pyproj
+    from shapely.geometry import LineString
+    got, there = build_routes.fetch(), pyproj.Transformer.from_crs(4326, 2056, always_xy=True)
+    out = []
+    for w in got["ways"].values():
+        kind, t = build_routes.climbs(w["tags"]), w["tags"]
+        pts = [there.transform(*got["nodes"][str(n)][:2]) for n in w["nodes"] if str(n) in got["nodes"]] if kind else []
+        if len(pts) > 1:
+            out.append((t.get("name", ""), kind == 1, LineString(pts)))
+    return out
 
 
 VILLAGE = TOWN | {"1'000 bis 1'999", "100 bis 999", "50 bis 99"}

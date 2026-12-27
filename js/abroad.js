@@ -6,7 +6,7 @@
   var B = window.BCM;
   if (!B || !B.region) return;
   var note = document.getElementById('abroad-note'), from = document.getElementById('around-from');
-  var ONLY_US = ['mvum', 'closures', 'wilderness', 'lots', 'hunting', 'burns', 'fires', 'mines', 'snow', 'gates', 'springs', 'plss', 'steep', 'snowdepth', 'radar', 'cell'];
+  var ONLY_US = ['mvum', 'closures', 'wilderness', 'lots', 'hunting', 'burns', 'fires', 'mines', 'snow', 'gates', 'springs', 'plss', 'steep', 'snowdepth', 'radar', 'cell', 'airports', 'buildings'];
   var LIVE = ['steep', 'snowdepth', 'fires', 'hunting', 'burns', 'cell', 'snow'];     // off at first: switched on, they would be taken for an answer
   var WORDS = { CH: { topo: 'swisstopo', at: 'In Switzerland: ',
     fresh: 'Switzerland is new on this map. Not here yet: closed trails, ski runs, cantonal reserves and quiet zones, and saving map pictures for offline.', page: '/switzerland',
@@ -43,6 +43,10 @@
       a.href = w.page; a.textContent = 'What is missing';
       p.appendChild(a);
       list.parentNode.insertBefore(p, list);
+      p = document.createElement('p');                 // every layer without data here by name, those that are on by default too
+      p.className = 'layer-note abroad-only abroad-none';
+      p.textContent = 'No data here for: ' + B.groups.filter(function (g) { return ONLY_US.indexOf(g.id) >= 0; }).map(function (g) { return g.label; }).join(', ') + '. An empty map says nothing about them.';
+      list.parentNode.insertBefore(p, list);
     }
     if (!told) B.toast(w.fresh, true);
     told = true;
@@ -58,7 +62,7 @@
       put(from, w.topo);
       if (w.fresh) fresh(w);
       B.groups.forEach(function (g) {
-        var sec = document.getElementById('sec-' + g.id), text = ONLY_US.indexOf(g.id) >= 0 ? 'no data yet, this layer covers the United States only.' : w.notes[g.id];
+        var sec = document.getElementById('sec-' + g.id), text = ONLY_US.indexOf(g.id) >= 0 ? 'no data here, this layer covers the United States only.' : w.notes[g.id];
         if (!sec || !text) return;
         Array.prototype.forEach.call(sec.querySelectorAll('.layer-note:not([role]):not(.layer-failed)'), function (n) { n.classList.add('not-abroad'); });      // about US agencies
         var p = document.createElement('p');
