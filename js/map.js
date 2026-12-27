@@ -1838,20 +1838,21 @@
         row(el, 'Trail class', p.vehicle);
         row(el, 'Inventory status', p.status);
       } else if (p.by === 'OpenStreetMap / BLM Utah OHV area') {
-        row(el, 'Use', 'Mapped track in a BLM OHV area. Vehicle access on this track is unconfirmed.');
+        row(el, 'Use', land && /an open riding area$/.test(land.properties.name || '') ? 'Mapped track in an area BLM lists as open to motor vehicles, on and off the tracks' : 'Mapped track in a BLM OHV area. Vehicle access on this track is unconfirmed.');
       } else if (p.by === 'Utah UGRC / BLM' && p.motor) {
         row(el, 'Use', 'OHV route. Vehicle classes and width limits are unconfirmed.');
       } else row(el, 'Use', p.src === 'NP' ? 'National park trail: not for motor vehicles' : LEGEND[p.wilderness ? 'trailWilderness' : p.motor ? 'trailMotor' : 'trailOther'].label);
       if (p.rating) row(el, 'BLM rating', p.rating);
       var idaho = /^Idaho Parks/.test(p.by || ''), open = /no decision on record/.test(p.note || '') && !p.motor;
-      if (!idaho) row(el, p.by ? 'State lists it as' : /^State record/.test(p.note || '') ? 'Recorded as' : 'BLM lists it as', p.use);
+      if (!idaho) row(el, p.by ? 'State lists it as' : /^State record/.test(p.note || '') ? 'Recorded as' : VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as', p.use);
       if ((p.motor || (idaho && open)) && p.use) {
-        var fits = window.BCM.useFits(p), all = fits === 'All vehicles';
-        if (all || fits === 'Street-legal') machine(el, 'jeep', 'Jeeps, cars and trucks', 'listed');
-        machine(el, 'utv', 'UTVs', fits === 'UTV trail' || all ? 'listed' : fits === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
-        machine(el, 'atv', 'ATVs', fits === 'UTV trail' || fits === 'ATV trail' || all ? 'listed' : 'not listed');
-        machine(el, 'moto', 'Motorcycles', /ATVs only/.test(p.note || '') ? 'not said, ask' : p.use === 'Not for motor vehicles' || fits === 'Street-legal' ? 'not listed' : 'listed');
+        var fits = window.BCM.useFits(p), all = fits === 'All vehicles', yes = VIA[p.via] ? 'not listed here' : 'listed';
+        if (all || fits === 'Street-legal') machine(el, 'jeep', 'Jeeps, cars and trucks', yes);
+        machine(el, 'utv', 'UTVs', fits === 'UTV trail' || all ? yes : fits === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
+        machine(el, 'atv', 'ATVs', fits === 'UTV trail' || fits === 'ATV trail' || all ? yes : 'not listed');
+        machine(el, 'moto', 'Motorcycles', /ATVs only/.test(p.note || '') ? 'not said, ask' : p.use === 'Not for motor vehicles' || fits === 'Street-legal' ? 'not listed' : yes);
       }
+      if (p.motor && VIA[p.via]) row(el, 'Why', VIA[p.via]);
       row(el, /no decision on record/.test(p.note || '') ? 'Riding' : 'Limit', p.note && p.note.replace('Motorcycles only', 'Of motor vehicles, only motorcycles'));      // bicycles and walkers are not kept out
       if (!p.motor && !p.vehicle) row(el, 'Season', 'Check permits and local closures before you go.');
       parkSays(el, p.park);
@@ -1875,7 +1876,7 @@
         row(el, 'Source', p.by);
         row(el, 'Access', 'Vehicle classes and season unconfirmed. Check county rules and closures.');
       }
-      row(el, 'Status', p.open ? 'BLM lists it as open to all motor vehicles' : VIA[p.via] ? 'Part of a route BLM lists as open, but no record for this piece' : /^Park rule/.test(p.note || '') && p.kind === 'other' ? 'Road in a national park, status unknown' : p.kind === 'closed' && /closed to (public )?motor vehicles/.test(p.note || '') ? 'Closed to motor vehicles' : ROAD_KIND[p.kind] || ROAD_KIND.other);
+      row(el, 'Status', p.open ? 'BLM lists it as open to all motor vehicles' : VIA[p.via] ? 'Part of a route BLM lists as open' + (p.via === 'B' ? ', but no record for this piece' : ', but not listed open here') : /^Park rule/.test(p.note || '') && p.kind === 'other' ? 'Road in a national park, status unknown' : p.kind === 'closed' && /closed to (public )?motor vehicles/.test(p.note || '') ? 'Closed to motor vehicles' : ROAD_KIND[p.kind] || ROAD_KIND.other);
       if (VIA[p.via]) row(el, 'Why', VIA[p.via]);
       if (p.off) row(el, 'BLM', 'Here motor vehicles may use only the routes on BLM\u2019s list, and this one is not on it. Ask BLM before you drive it.');
       if (p.differs) row(el, 'Doubt', 'OpenStreetMap marks it closed or private. Check the signs and ask the land manager.');
@@ -2547,22 +2548,26 @@
     var spotHits = ask(e.point, ids).filter(close);
     var has = function (id) { return spotHits.filter(function (f) { return f.layer.id === id; })[0]; };
     var lot = has('lots-fill'), land = has('land-fill'), top = hits[0];
+    // A lot counts as private when its middle lies outside the public land on record: at this very spot the land record itself knows better.
+    var ours = land && land.properties.kind !== 'Private land', split = !!(lot && lot.properties.private && ours);
+    var isPrivate = !!(lot && lot.properties.private && !ours);        // private, and no public land on record at the spot
     if (top.layer.id === 'lots-fill' || top.layer.id === 'wild-fill' || top.layer.id === 'land-fill') {
       // private lot first, then wilderness, then whoever manages the land
-      top = (lot && lot.properties.private && lot) || has('wild-fill') || land ||
+      top = (isPrivate && lot) || has('wild-fill') || land ||
         (lot && { layer: { source: 'none' }, properties: {} });
       if (!top) return null;
     }
     var node = describe(top, land, e.lngLat);
     var src = top.layer.source;
-    if (node) { node._source = src; node._props = top.properties; node._land = lot && lot.properties.private ? '' : land ? land.properties.kind : ''; }
+    if (node) { node._source = src; node._props = top.properties; node._land = isPrivate ? '' : land ? land.properties.kind : ''; }
+    if (node && split && src !== 'none' && src.indexOf('airport') !== 0) row(node, 'Property', 'A lot that is mostly private reaches this spot, and the land record says public. Check the signs.');
     if (node && src !== 'tax_lots' && src !== 'wilderness' && src !== 'land' && src !== 'none' && src.indexOf('airport') !== 0) {
       // a road, trail or creek: also say whose land it crosses at this spot
       var wild = has('wild-fill');
-      row(node, 'Land here', lot && lot.properties.private ? 'Private property'
+      row(node, 'Land here', isPrivate ? 'Private property'
         : wild ? (wild.properties.name || 'Wilderness') : land ? (land.properties.name || land.properties.kind) : '');
-      if (!(lot && lot.properties.private)) landRule(node, land);
-      if (src === 'trails' && land && !(lot && lot.properties.private)) {
+      if (!isPrivate) landRule(node, land);
+      if (src === 'trails' && land && !isPrivate) {
         var official = node.querySelector('.site-link');
         if (!official && land.properties.name === 'Canyonlands National Park') {
           official = document.createElement('a');

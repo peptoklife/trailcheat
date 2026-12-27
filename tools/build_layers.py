@@ -31,11 +31,11 @@ OUT = areas.LAYERS
 KEEP = {
     # state, said, differ (idaho_parks.py): how Idaho Parks lists it, its remark, and what to say where two sources disagree
     # note: BLM's own words where it limits a route. open: BLM lists it as open to every motor vehicle. off: on BLM ground where only listed
-    # routes may be driven, and not listed. differs: OpenStreetMap says closed or private. via: whose land a well-known BLM route crosses where BLM has no record. also, part, about, url: trail_names.py
+    # routes may be driven, and not listed. differs: OpenStreetMap says closed or private. via: whose land a route on BLM's list crosses where that list does not speak (state S, private P, other O), or B: a gap in the list. also, part, about, url: trail_names.py
     "roads_added": ["mnr", "kind", "id", "name", "note", "open", "off", "differs", "via", "also", "part", "about", "url", "nameby", "by", "hike", "park", "src", "state", "said", "differ"],
     "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "jeep", "wide", "undated", "park", "state", "said", "differ"],
     "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "jeep", "wide", "undated", "park", "state", "said", "differ"],
-    "trails": ["uses", "org", "web", "onroad", "name", "wilderness", "motor", "shut", "rating", "use", "note", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "park", "src", "state", "said", "differ"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
+    "trails": ["uses", "org", "web", "onroad", "name", "wilderness", "motor", "shut", "rating", "use", "note", "via", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "park", "src", "state", "said", "differ"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
     "wilderness": ["name"],
     "creeks": ["name"],
     "lakes": ["name"],
@@ -512,11 +512,11 @@ def main():
                 {"type": "Feature", "geometry": f["geometry"], "moved": f.get("moved"),
                  "properties": {"kind": kind, "name": f["properties"].get("name") or f["properties"].get("ref"), "source": "OpenStreetMap"}}
                 for kind, group in (("other", roads.streets()), ("main", roads.mains())) for f in group]}
-            src["features"] = trail_names.put(utah.park_roads(src["features"]) if areas.UTAH else src["features"])
+            src["features"] = trail_names.whole(trail_names.across(trail_names.put(utah.park_roads(src["features"]) if areas.UTAH else src["features"])))
         elif name == "tax_lots":      # fitted to the ground in town, see fit_lots.py
             src = {"features": roads.load("tax_lots_fitted") or roads.load("tax_lots")}
         elif name == "trails":
-            src = {"features": trail_names.put(not_motor(roads.on_photo(roads.load(name))), trails=True)}
+            src = {"features": trail_names.across(trail_names.put(not_motor(roads.on_photo(roads.load(name))), trails=True), trails=True)}
         elif name == "wilderness":
             src = {"features": separate(roads.load(name))}
         elif name in EXTRA:
@@ -576,6 +576,8 @@ def main():
             if name in ("roads_added", "trails"):
                 p = {**p, "src": drawn_by(name, p)}
             props = {k: plain(p[k]) for k in keep if p.get(k) not in (None, "")}
+            if "Rcreation" in props.get("name", ""):      # BLM's own typing error at Little Sahara; its page has it right
+                props["name"] = props["name"].replace("Rcreation", "Recreation")
             if name == "mines" and re.fullmatch(r"(the )?(home|cabins?)", props.get("name", ""), re.I):      # a mine called Cabin must not read as somebody's
                 del props["name"]
             if name == "trails" and areas.ARKANSAS and re.match("Wolf Pen Gap", p.get("name") or ""):       # motor trails, all of them: the motor route layer has those in use
@@ -776,6 +778,10 @@ def places():
             xs, ys = zip(*[(q[0], q[1]) for q in flat(f["geometry"])])
             b = parks.setdefault(name, [min(xs), min(ys), max(xs), max(ys)])
             parks[name] = [min(b[0], *xs), min(b[1], *ys), max(b[2], *xs), max(b[3], *ys)]
+    for n in list(parks):                     # "Sand Mountain (Sand Hollow) OHV riding area": found by its second name too
+        two = re.fullmatch(r".+ \((.+)\) OHV riding area", n)
+        if two:
+            parks.setdefault(two[1] + " OHV riding area", parks[n])
     rows += [[n, "Park"] + [round(v, 5) for v in b] for n, b in parks.items()]
     extra = trail_names.rows(rows)
     best = {trail_names.plain(n) for r in extra for n in (r[0], r[0].split(" (")[0])}           # a well-known trail once, not again as "Road or street"

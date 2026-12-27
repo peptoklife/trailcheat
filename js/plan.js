@@ -348,6 +348,7 @@
       permits(t);
       var s = t.sums, mine = cur.kind === 'foot' ? 'you' : 'your vehicle';
       if (s.norec > 30) note(miles(s.norec) + ': access for ' + mine + ' is unknown.', true);
+      if (s.cross > 30) note(miles(s.cross) + ' of a route on BLM\u2019s list cross or touch state, private or other land, which the list does not cover: obey the signs, and ask before you go.', true);
       if (s.unlisted > 30 && land() === 'ON') note(miles(s.unlisted) + ' on roads the ministry lists with limits, without saying which. Read the signs.', true);
       else if (s.unlisted > 30) note(miles(s.unlisted) + ' on ground where motor vehicles may use only the routes on BLM’s list, and this part is not on it. Ask BLM before you drive it.', true);
       if (s.doubt > 0) note(miles(s.doubt) + ' where the land’s own agency lists your vehicle, but by Idaho Parks’ record it may be closed to it, or closed part of the year. Ask the land manager before you go.', true);

@@ -46,7 +46,7 @@ KEYS = {
     "snow_trails": "id name",
     "springs": "name",
     "tax_lots": "private",
-    "trails": "about also by differ level motor name nameby note park part rating said shut source src state status url use vehicle wilderness",
+    "trails": "about also by differ level motor name nameby note park part rating said shut source src state status url use vehicle via wilderness",
     "wilderness": "name",
 }
 
@@ -304,6 +304,8 @@ def properties(r, p, point):
         check_blm(r, p.get("use"), p.get("note", "") if p.get("motor") else "")
     elif layer == "roads_added":
         check_blm(r, None, p.get("note", ""))
+        if p.get("open") and p.get("via"):
+            r.fail("a road on land that BLM's list does not cover is marked as listed open")
         if any(k in p and p[k] is not True for k in ("open", "off", "differs")):
             r.fail("open/off/differs must be true or left out")
         if p.get("open") and (p.get("kind") != "open" or p.get("note") or p.get("off") or p.get("differs")):
@@ -508,13 +510,18 @@ def tables(r, d):
         if isinstance(rec, list) and rec[:1] == ["S"] and len(rec) == 3 and rec[1] in range(5) and rec[2] in range(4):
             continue                    # Switzerland: class of the trail, limit on vehicles
         if (not isinstance(rec, list) or not rec or not all(isinstance(v, str) for v in rec)
-                or len(rec) not in {"R": range(6, 11), "T": range(6, 11), "B": (4,), "X": (2,), "O": (2,)}.get(rec[0], ())):
+                or len(rec) not in {"R": range(6, 12), "T": range(6, 12), "B": (4, 5, 6), "X": (2,), "O": (2,)}.get(rec[0], ())):
             r.fail("invalid agency record")
             continue
         check_name(r, rec[1])
         if rec[0] in ("R", "T"):
-            check_mvum(r, rec[2], rec[3:6] + (rec[7:9] + ["", ""])[:2], "".join(rec[9:]))
+            check_mvum(r, rec[2], rec[3:6] + (rec[7:9] + ["", ""])[:2], "".join(rec[9:10]))
+            if rec[10:] and not re.fullmatch("c?m?a?u?", rec[10]):
+                r.fail("invalid agency record")
         elif rec[0] == "B":
+            bars = [w for w in rec[4:] if w != "land"]          # Idaho Parks shuts these vehicles out; land: not BLM's own (build_routes.blm_record())
+            if len(bars) > 1 or bars and not re.fullmatch("(?=.)c?m?a?u?", bars[0]) or "land" in rec[4:-1]:
+                r.fail("invalid agency record")
             check_blm(r, None if rec[2] in ("", "road", "open") else rec[2], rec[3])
     r.row = None
     return True
