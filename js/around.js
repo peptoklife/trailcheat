@@ -230,7 +230,7 @@
   function fit() {
     if (!ground) return;
     side = disc.clientWidth;
-    disc.querySelector('circle').setAttribute('r', (650 / Math.max(1, side)).toFixed(2));      // the same dot on a small and a big map
+    disc.querySelector('circle').setAttribute('r', (750 / Math.max(1, side)).toFixed(2));      // the same dot on a small and a big map
     dots = Math.min(2, window.devicePixelRatio || 1);
     [ground, over].forEach(function (c) { c.width = c.height = Math.round(side * dots); });
     request(); paint(); soon();
