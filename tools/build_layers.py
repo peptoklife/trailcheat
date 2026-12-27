@@ -603,7 +603,7 @@ def places():
             elif src == "roads_added" and key == "id":
                 kind = "Forest road"
             if src == "trails" and f["properties"].get("motor"):
-                kind = "Motor trail"
+                kind = trail_names.KIND["both"] if str(f["properties"].get("about")).startswith("Open to bicycles, motorcycles") else "Motor trail"
             elif src == "trails":
                 kind = "Hiking trail"
             if n:
