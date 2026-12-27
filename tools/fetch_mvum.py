@@ -18,6 +18,8 @@ def dates(text):
     text = " ".join((text or "").split())
     found = re.findall(r"(\d{1,2})/(\d{1,2}) ?- ?(\d{1,2})/(\d{1,2})", text)
     rest = re.sub(r"\d{1,2}/\d{1,2} ?- ?\d{1,2}/\d{1,2}", "", text)
+    if len(found) == 4 and found[0][:2] in (("01", "01"), ("1", "1")) and found[-1][2:] == ("12", "31"):       # one season over New Year, written as two (Wolf Pen Gap, Arkansas)
+        found = found[1:-1] + [found[-1][:2] + found[0][2:]]
     if not 1 <= len(found) <= 3 or rest.strip(" ,;") or any(not (1 <= int(a) <= 12 and 1 <= int(b) <= 31) for f in found for a, b in (f[:2], f[2:])):
         return ""
     last = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)     # "09/31" in the data can only mean the end of September
@@ -79,6 +81,9 @@ def main():
                 "rule": rule(p), "car": dates(p.get("passengervehicle_datesopen")),
                 "motorcycle": dates(p.get("motorcycle_datesopen")), "atv": dates(p.get("atv_datesopen")),
                 **permit(p, layer, g)}})
+            if areas.ARKANSAS and layer == 2:
+                import arkansas
+                out[-1]["properties"] = arkansas.wolf_pen(out[-1]["properties"])
         path = os.path.join(areas.DATA, name + ".geojson")
         if out:
             with open(path, "w") as fh:

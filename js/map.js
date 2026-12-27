@@ -39,7 +39,7 @@
   var NEVADA = [-124.6, 32.4, -117.25, 42.0];       // Nevada and California west of that box, south of the Oregon line (2024, 2 ft)
   var WASHINGTON = [-124.9, 45.5, -117.25, 49.01];  // 2023, 2 ft; Oregon's own photo lies over it south of the state line
   var NEWENGLAND = [-75.05, 42.69, -67.75, 46.27];  // New Hampshire and Vermont (2025, 1 to 2 ft), Maine (2023, 1 ft) and the Adirondacks (2024, 2 ft)
-  var EAST = [-83.05, 36.9, -77.35, 40.47];         // West Virginia (2022, 2 ft) and its neighbors beside it (2022 to 2025, 1 to 2 ft)
+  var EAST = [-84.65, 35.15, -77.35, 40.47];        // Tennessee and North Carolina, West Virginia (2022, 2 ft) and its neighbors beside it (2022 to 2025, 1 to 2 ft)
   var OREGON = [-124.8, 41.9, -116.35, 46.35];      // the state's photo stops there: nothing is asked of its server elsewhere
   var naipNumber = '', NAIPS = 'naip://{z}/{x}/{y}/{bbox-epsg-3857}', SHARP = 'https://planetarycomputer.microsoft.com/api/data/v1/mosaic/';
   // Ada County's 2025 photo, 3 inches a pixel, from the Ada County Highway District: only when zoomed far in. See-through outside the county.
@@ -159,7 +159,7 @@
     { id: 'mvum', label: 'Motor vehicle routes (MVUM)', on: true,
       note: 'The national forests, but none for the Wallowa-Whitman and the Malheur (Baker City, La Grande, John Day, Burns), and almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis) and the Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), the Modoc (Alturas, Cedarville, Adin, Tulelake) and the Six Rivers (Gasquet, Orleans, Willow Creek, Mad River) in California, none for the Angeles (the San Gabriel Mountains) there, and almost no roads for the Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches) and almost none for the Tonto (Payson, Cave Creek, Four Peaks) in Arizona. In the Black Hills most trails drawn in the “special” color are for vehicles 62 inches wide or less. Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
-    { id: 'trails', label: 'Trails', on: true, samples: [S('trailHiking'), S('trailMountain'), S('trailAlpine'), S('trailFerrata'), S('trailUnsigned'), S('trailWilderness'), S('trailMotor'), S('trailOther')] },
+    { id: 'trails', label: 'Trails', on: true, samples: [S('trailHiking'), S('trailMountain'), S('trailAlpine'), S('trailFerrata'), S('trailUnsigned'), S('trailWilderness'), S('trailMotor'), S('trailOther'), S('trailShut')] },
     { id: 'closures', label: 'Closures', on: true,
       note: 'Not every closure is on these lists. They cover Idaho and most national forests in Utah, Nevada, southern Idaho and western Wyoming. Elsewhere closures are not known here, except a few passes in Colorado’s San Juan Mountains. Ask the land manager and follow signs.',
       samples: [S('shutLine'), S('shutArea'), S('orderShut'), S('orderMotor'), S('orderSnow')] },
@@ -178,14 +178,14 @@
       note: 'Airports with airline service inside this map. Zoom in for the terminal. From OpenStreetMap volunteers, so things are missing or out of date, and all floors are drawn together: tap a place for its level. Gates are shown only where the number mapped comes to at least 8 of 10 of the number the airport gives. Gates change: check your airline or the signs.',
       samples: [S('airport'), S('airTerminal'), S('airGate'), S('airSecurity'), S('airBags'), S('airToilet'), S('airFood'), S('airParking'), S('airRental'), S('airCurb')] },
     { id: 'lots', label: 'Property lines', on: true,
-      note: 'Approximate, not a survey. Shown when zoomed in. In California, Colorado, Idaho, Maine, Montana, Nevada, Utah, Vermont and Washington: only parcels of about 10 acres or more, in California only Mono and Nevada counties, in the state of Nevada only Douglas, Humboldt, Lander (as of 2023) and Pershing counties and not inside towns, in Colorado not inside the larger towns, and in Idaho only Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington counties. None for the rest of California, Idaho and Nevada, for the states of New Hampshire, New Mexico, New York, South Dakota and Wyoming, for Arizona so far, or for these Colorado counties: Alamosa, Chaffee, Conejos, Costilla, Delta, Fremont, Jackson, Las Animas, Mineral and Montrose: there a tap tells who manages the land in general, not where the boundary is.',
+      note: 'Approximate, not a survey. Shown when zoomed in. In California, Colorado, Idaho, Maine, Montana, Nevada, North Carolina, Utah, Vermont and Washington: only parcels of about 10 acres or more, in North Carolina 20 acres or more, there and in Vermont not inside the towns, in California only Mono and Nevada counties, in the state of Nevada only Douglas, Humboldt, Lander (as of 2023) and Pershing counties and not inside towns, in Colorado not inside the larger towns, and in Idaho only Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington counties. None for the rest of California, Idaho and Nevada, for the states of Kentucky, New Hampshire, New Mexico, New York, South Dakota, Tennessee and Wyoming, for Arizona so far, or for these Colorado counties: Alamosa, Chaffee, Conejos, Costilla, Delta, Fremont, Jackson, Las Animas, Mineral and Montrose: there a tap tells who manages the land in general, not where the boundary is.',
       samples: [S('lotPrivate'), S('lotPublic')] },
     { id: 'buildings', label: 'Buildings in 3D', on: true,
       note: 'Granite only so far, and only in the 3D and standing views. Shapes and heights are approximate, measured from the air in 2020. Buildings are private property: do not go in without permission.',
       samples: [S('building')] },
     // Reference layers: off until switched on, so the map stays uncluttered.
     { id: 'hunting', label: 'Hunting units and access areas', on: false,
-      note: 'For reference only: the state regulations decide (California Department of Fish and Wildlife, Colorado Parks and Wildlife, Oregon Department of Fish and Wildlife, Idaho Fish and Game, Maine Department of Inland Fisheries and Wildlife, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, New Mexico Department of Wildlife, New Hampshire Fish and Game Department, South Dakota Game, Fish and Parks, Vermont Fish and Wildlife Department, Utah Division of Wildlife Resources, Washington Department of Fish and Wildlife, Wyoming Game and Fish Department). Arizona and New York have nothing here: they do not allow copies of their hunting maps. In Maine only the wildlife management districts are shown. In New Mexico the access areas are state wildlife lands and Open Gate properties, private land leased for licensed hunters and anglers. In Montana (deer and elk districts) and Nevada only the units are shown. In Colorado the units are the big game units, and the access areas are state wildlife areas and the state trust lands open to hunters part of the year. In California, Utah and Wyoming the units are for deer, and California’s lines are only approximate; Wyoming’s lines and access areas hide when you zoom in, because they are only good for a wide view. In South Dakota only the state’s game production areas are shown, no units. Tap inside an area for its name.',
+      note: 'For reference only: the state regulations decide (California Department of Fish and Wildlife, Colorado Parks and Wildlife, Oregon Department of Fish and Wildlife, Idaho Fish and Game, Maine Department of Inland Fisheries and Wildlife, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, New Mexico Department of Wildlife, New Hampshire Fish and Game Department, North Carolina Wildlife Resources Commission, South Dakota Game, Fish and Parks, Vermont Fish and Wildlife Department, Utah Division of Wildlife Resources, Washington Department of Fish and Wildlife, Wyoming Game and Fish Department). Arizona and New York have nothing here: they do not allow copies of their hunting maps. In Maine only the wildlife management districts are shown. In New Mexico the access areas are state wildlife lands and Open Gate properties, private land leased for licensed hunters and anglers. In Montana (deer and elk districts) and Nevada only the units are shown. In Colorado the units are the big game units, and the access areas are state wildlife areas and the state trust lands open to hunters part of the year. In California, Utah and Wyoming the units are for deer, and California’s lines are only approximate; Wyoming’s lines and access areas hide when you zoom in, because they are only good for a wide view. In South Dakota only the state’s game production areas are shown, no units. In North Carolina deer seasons go by county: the counties are drawn, each with its zone. Tennessee has no hunting layers here. Tap inside an area for its name.',
       samples: [S('huntUnit'), S('huntTravel'), S('huntAccess')] },
     { id: 'burns', label: 'Past wildfires', on: false,
       note: 'Tap a burn for its name and year. Burned forest has dead trees that fall: take care in wind.',
@@ -206,7 +206,7 @@
       note: 'Rain and snow falling now, from the National Weather Service; needs signal. Mountains block radar beams, and light snow often does not show: no color does not mean it is dry. The pictures run several minutes late.',
       samples: [S('radar1'), S('radar2'), S('radar3'), S('radar4')] },
     { id: 'cell', label: 'Cell coverage', on: false,
-      note: 'What the carriers report to the FCC for 4G data (June 2026), in blocks of about half a mile that are almost all covered. It is not measured: canyons, trees and your phone can leave you with nothing where the map has color. No data yet for Arizona, California, Colorado, New Mexico, New Hampshire, South Dakota, Utah, Vermont, Washington and Wyoming: no color there means not known. Do not count on it for help.',
+      note: 'What the carriers report to the FCC for 4G data (June 2026), in blocks of about half a mile that are almost all covered. It is not measured: canyons, trees and your phone can leave you with nothing where the map has color. No data yet for Arizona, California, Colorado, New Mexico, New Hampshire, North Carolina, South Dakota, Tennessee, Utah, Vermont, Washington and Wyoming: no color there means not known. Do not count on it for help.',
       pick: { key: 'cell-who', label: 'Carrier', of: [['any', 'Any'], ['v', 'Verizon'], ['a', 'AT&T'], ['t', 'T-Mobile']], run: function () { cellShow(); } },
       samples: [S('cell2'), S('cell1')] },
     { id: 'gates', label: 'Gates and cattle guards', on: false,
@@ -272,7 +272,7 @@
         naip4: { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: NEWENGLAND,
           attribution: 'Maine, New Hampshire, New York and Vermont imagery: USDA NAIP' },
         naip5: { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: EAST,
-          attribution: 'West Virginia, Virginia, Kentucky, Maryland, Ohio and Pennsylvania imagery: USDA NAIP' },
+          attribution: 'West Virginia, Virginia, Kentucky, Maryland, Ohio, Pennsylvania, Tennessee and North Carolina imagery: USDA NAIP' },
         ada: { type: 'raster', tiles: ['again://' + ADA], tileSize: 512, minzoom: 17, maxzoom: 20, bounds: [-116.52, 42.99, -115.97, 43.82],
           attribution: 'Ada County 2025, ACHD, GeoTerra, Inc.' },
         sat: {
@@ -674,22 +674,35 @@
     var start = window.mapStart;
     var first = name === 'roads_added' && a.id === 'granite' && a.firstRoads === a.packHashes[name] &&
       start.roads && start.url === layerFile(a, name + '.first.pack');
-    var preview = first ? packText(start.url).then(function (text) {
+    // Both requests spend the same first-byte budget. A stalled preview must
+    // leave no second wait before the original GeoJSON can start.
+    var early = start && start.roads && (first || start.url === layerFile(a, name + '.pack'));
+    var deadline = (early && start.roadStarted || performance.now()) + 8000;
+    var preview = first ? packText(start.url, deadline, true).then(function (text) {
       return window.unpackLayer(text, a.id + '/roads_added.first', a.firstRoads);
     }).then(function (data) {
       // Draw only. The full source remains authoritative for taps, search and export.
       if (wanted.roads_added && inView(a) && got[a.id + '/roads_added'] === 'asked') {
-        map.getSource('roads_added').setData(data);
+        var beside = Object.keys(parts.roads_added || {}).reduce(function (all, id) { return id === a.id ? all : all.concat(parts.roads_added[id]); }, []);
+        map.getSource('roads_added').setData({ type: 'FeatureCollection', features: data.features.concat(beside) });
       }
     }).catch(function () { /* A missing preview must never block the full roads. */ }) : Promise.resolve();
-    return preview.then(function () { return packText(layerFile(a, name + '.pack')); }).then(function (text) {
+    return preview.then(function () { return packText(layerFile(a, name + '.pack'), deadline); }).then(function (text) {
       return window.unpackLayer(text, a.id + '/' + name, a.packHashes[name]);
-    }).catch(function () { return original(true); });
+    }).catch(function () { return original(true); }).catch(function (e) { if (first) show(name); throw e; });      // nothing came: the preview goes too
   }
   // Headers alone do not mean the body is moving. Once it starts, allow a slow download.
-  async function packText(url) {
+  async function packText(url, deadline, preview) {
+    var remaining = deadline - performance.now();
+    if (remaining <= 0) {
+      if (window.mapStart && window.mapStart.url === url && window.mapStart.roads) {
+        window.mapStart.stop();
+        window.mapStart.roads = null;
+      }
+      throw new Error('Slow pack');
+    }
     var controller = new AbortController();
-    var timer = setTimeout(function () { controller.abort(); }, 8000);
+    var timer = setTimeout(function () { controller.abort(); }, remaining);
     var late = new Promise(function (_, no) { controller.signal.addEventListener('abort', function () { if (early) start.stop(); no(new Error('Slow pack')); }); });
     late.catch(function () {});
     var start = window.mapStart, early = start && start.url === url ? start.roads : null;     // js/map-start.js may have asked already
@@ -701,7 +714,7 @@
       for (;;) {
         var part = await (timer ? Promise.race([reader.read(), late]) : reader.read());
         if (part.done) return text + decoder.decode();
-        if (timer && part.value.length) {
+        if (!preview && timer && part.value.length) {
           clearTimeout(timer);
           timer = null;
         }
@@ -1089,7 +1102,8 @@
     trails: function () {
       src('trails');
       var wild = ['==', ['get', 'wilderness'], true];
-      var motor = ['all', ['==', ['get', 'motor'], true], ['!', wild]];
+      var shut = ['==', ['get', 'shut'], true];                 // its own name says closed or abandoned (tools/roads.py): drawn as closed, whatever else it is
+      var motor = ['all', ['==', ['get', 'motor'], true], ['!', wild], ['!', shut]];
       // The Swiss classes (js/legend.js, "only": "CH"): yellow, red, and blue with white for the alpine ones, as they are marked on the ground
       var swissOne = ['in', ['get', 'use'], ['literal', Object.keys(SWISS_KEY)]], ferrata = ['==', ['get', 'use'], 'Via ferrata'], alpine = ['==', ['get', 'use'], 'Alpine hiking trail'];
       var close = ['any', ['!=', ['get', 'use'], 'Path'], ['>=', ['zoom'], 13]];      // paths without signs are so many that they hide the map from farther out
@@ -1102,13 +1116,16 @@
         paint: { 'line-color': '#ffffff', 'line-dasharray': [5, 3.5], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.8, 13, 1.2, 17, 2] } });
       add('trails', { id: 'trails-ferrata', type: 'line', source: 'trails', filter: ferrata,
         paint: { 'line-color': L.trailFerrata, 'line-dasharray': [1, 0.8], 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.2, 13, 3, 17, 5] } });
-      add('trails', { id: 'trails-other', type: 'line', source: 'trails', filter: ['all', ['!', wild], ['!', motor], ['!', swissOne], close],
+      add('trails', { id: 'trails-other', type: 'line', source: 'trails', filter: ['all', ['!', wild], ['!', motor], ['!', shut], ['!', swissOne], close],
         paint: { 'line-color': ['match', ['get', 'use'], 'Path', L.trailUnsigned, L.trailOther], 'line-dasharray': [3, 1.6],
           'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.8, 13, 1.8, 17, 3.2] } });
       add('trails', { id: 'trails-motor', type: 'line', source: 'trails', filter: motor, layout: ROUND,
         paint: { 'line-color': L.trailMotor,
           'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.1, 13, 2.4, 17, 4] } });
-      add('trails', { id: 'trails-wild', type: 'line', source: 'trails', filter: wild, layout: ROUND,
+      add('trails', { id: 'trails-shut', type: 'line', source: 'trails', filter: shut,
+        paint: { 'line-color': L.trailShut, 'line-dasharray': [3, 1.6],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.8, 13, 1.8, 17, 3.2] } });
+      add('trails', { id: 'trails-wild', type: 'line', source: 'trails', filter: ['all', wild, ['!', shut]], layout: ROUND,
         paint: { 'line-color': L.trailWilderness,
           'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.3, 13, 2.8, 17, 4.6] } });
       add('trails', { id: 'trails-label', type: 'symbol', source: 'trails', minzoom: 12,
@@ -1499,9 +1516,10 @@
   // The Rubicon Trail: El Dorado County's and OpenStreetMap's lines (tools/riding.py) and the Forest Service's own piece, 16E75. Read on the county's page on 27 Dec 2026.
   // The county has closed parts of it for the jeep events by a resolution of its own each time (Board of Supervisors, file 12-0652), so no dates are printed here.
   function isRubicon(s, p) { return s === 'trails' ? p.vehicle === '4x4 route' : s === 'mvum_trails' && p.id === '16E75' && p.name === 'Rubicon Trail'; }
+  var RUBICON = 'The county has closed parts of it for organized jeep events in summer, on dates set each time. Ask the county before you go.';      // also in a planned trip and in GPX files
   function rubiconSays(el) {
     row(el, 'Know first', 'El Dorado County calls it a 4-wheel drive route and recommends a short wheelbase with all skid plates in place.');
-    row(el, 'Closures', 'The county has closed parts of it for organized jeep events in summer, on dates set each time. Ask the county before you go.');
+    row(el, 'Closures', RUBICON);
     row(el, 'Note', 'Not a legal statement. Check county rules.');
     var a = document.createElement('a');
     a.href = 'https://www.eldoradocounty.ca.gov/Land-Use/Parks-Trails/Rubicon-Trail'; a.textContent = 'Rubicon Trail (El Dorado County)'; a.rel = 'noopener'; a.target = '_blank'; a.className = 'site-link';
@@ -1538,8 +1556,10 @@
   var PARKS = {
     hatfield: { say: 'Hatfield-McCoy trails. This map is partial, and lines may have moved since they were recorded. Every rider needs a permit.',
       links: [['Current Hatfield-McCoy maps', 'https://trailsheaven.com/trail-maps/'], ['How to get a permit', 'https://trailsheaven.com/how-to-get-a-permit/']] },
-    windrock: { say: 'Windrock Park: private land, pay to ride. This map is partial. Every rider needs a permit.',
-      links: [['Windrock Park: current map', 'https://windrockpark.com/'], ['Windrock permits', 'https://windrockpark.com/permits/']] }
+    windrock: { say: 'Windrock Park: private land, pay to ride. Its trails are not on this map. Every rider needs a permit.',
+      links: [['Windrock Park: current map', 'https://windrockpark.com/'], ['Windrock permits', 'https://windrockpark.com/permits/']] },
+    northcumberland: { say: 'Since July 1, 2026 at least one adult in every vehicle needs the state\u2019s North Cumberland riding permit, Jeeps and trucks too. Signs at the trailheads say which vehicles may ride.',
+      links: [['North Cumberland riding area: state page and map', 'https://www.tn.gov/twra/gis-maps/north-cumberland-ohv-riding-area.html'], ['The permit, in the state\u2019s words', 'https://www.tn.gov/twra/news/2026/6/24/new-ohv-permit-requirements-to-take-effect-july-1--2026.html']] }
   };
   // The Black Hills National Forest's own words, read 26 Dec 2026: the permit differs by state, and the trail signs do not show the width.
   var HILLS = [['Black Hills permits and rules', 'https://www.fs.usda.gov/r02/blackhills/recreation/ohv-information'], ['Questions about the route map', 'https://www.fs.usda.gov/r02/blackhills/maps-guides/faqs-mvum']];
@@ -1547,9 +1567,11 @@
   PARKS.blackhillsroad = { say: 'None for a vehicle with a valid state plate. Any other vehicle needs the Black Hills National Forest Motorized Trail Permit.', links: HILLS };
   PARKS.blackhillswy = { say: 'An off-road vehicle needs a Wyoming State ORV Permit here. No Black Hills permit needed on the Wyoming side.', links: HILLS };
   PARKS.blackhillsboth = { say: 'This route crosses the state line. In South Dakota: the Black Hills National Forest Motorized Trail Permit (on a road, not for a vehicle with a valid state plate). In Wyoming: a Wyoming State ORV Permit for an off-road vehicle.', links: HILLS };
+  // Read 27 Dec 2026 in the Forest Service's motor vehicle use data: ATVs and motorcycles have different dates on one and the same trail (tools/arkansas.py).
+  PARKS.wolfpen = { row: 'Wolf Pen Gap', say: 'Where the Forest Service’s data gives ATVs and motorcycles different dates, the shorter season is shown for both. Ask the Mena Ranger District, 479-394-2382.', links: [] };
   function parkSays(parent, id) {
     if (!Object.prototype.hasOwnProperty.call(PARKS, id || '')) return;
-    row(parent, 'Permit', PARKS[id].say);
+    row(parent, PARKS[id].row || 'Permit', PARKS[id].say);
     PARKS[id].links.forEach(function (l) {
       var a = document.createElement('a');
       a.href = l[1]; a.textContent = l[0]; a.rel = 'noopener noreferrer'; a.target = '_blank'; a.className = 'site-link';
@@ -1557,8 +1579,9 @@
     });
   }
   // Who says who manages the land, by state; all others: BLM records. Only the state tapped is named (both, in a square that holds two). The full list: /sources.
-  var LAND_FROM = { CA: 'USGS Protected Areas Database', ME: 'the state’s conserved lands list', MT: 'the State Library', NH: 'Fish and Game’s public lands list',
-    NY: 'USGS Protected Areas Database, as it was in 2021', SD: 'BLM records and Game, Fish and Parks', UT: 'BLM records and the Trust Lands Administration',
+  var LAND_FROM = { AR: 'USGS Protected Areas Database', CA: 'USGS Protected Areas Database', ME: 'the state’s conserved lands list', MT: 'the State Library', NH: 'Fish and Game’s public lands list',
+    KY: 'the USGS Protected Areas Database and the state’s lists', NC: 'the USGS Protected Areas Database and the state’s game lands', TN: 'the USGS Protected Areas Database and the state forests',
+    NY: 'USGS Protected Areas Database, as it was in 2021', OK: 'USGS Protected Areas Database and the Department of Wildlife Conservation', SD: 'BLM records and Game, Fish and Parks', UT: 'BLM records and the Trust Lands Administration',
     VT: 'the state’s protected lands list', WA: 'the Department of Natural Resources' };
   function landFrom(at) {
     var states = {}, said;
@@ -1624,7 +1647,7 @@
   // Who drew a road or trail ("src", from tools/build_layers.py: keep SRC_CODE there in step), and the day it was copied (areas.json).
   var WHO = { F: 'Forest Service', B: 'BLM', U: 'USGS', O: 'OpenStreetMap', H: 'drawn by hand for this map from the photo', T: 'Forest Service topographic map',
     WA: 'Washington State', UT: 'Utah UGRC', CO: 'Colorado Parks and Wildlife', AZ: 'Arizona State Parks', NM: 'New Mexico State Parks',
-    SD: 'South Dakota Game, Fish and Parks', NH: 'New Hampshire', VT: 'Vermont E911', OR: 'Oregon Department of Forestry', CH: 'swisstopo', CHO: 'OpenStreetMap', ED: 'El Dorado County', ID: 'Idaho Parks and Recreation', UB: 'Utah UGRC / BLM' };
+    SD: 'South Dakota Game, Fish and Parks', NH: 'New Hampshire', VT: 'Vermont E911', WV: 'West Virginia Trail Inventory', VA: 'Virginia State Parks', KY: 'State of Kentucky', TN: 'Tennessee Wildlife Resources Agency', PA: 'Pennsylvania Game Commission', NC: 'North Carolina State Parks', NP: 'National Park Service', OR: 'Oregon Department of Forestry', CH: 'swisstopo', CHO: 'OpenStreetMap', ED: 'El Dorado County', ID: 'Idaho Parks and Recreation', UB: 'Utah UGRC / BLM', AR: 'Arkansas State Parks and Natural Heritage Commission' };
   var KIND = { roads_added: 'roads', trails: 'trails', mvum_roads: 'mvum', mvum_trails: 'mvum', snow_trails: 'snow' };
   function copied(source, src, at) {          // 'Dec 26, 2026', or '' where the area does not say
     var days = (AREAS || []).filter(function (x) { return under(x, at) && x.files.indexOf(source) >= 0; }).map(function (a) {
@@ -1705,14 +1728,15 @@
     } else if (s === 'trails') {
       h.textContent = p.name || 'Trail';
       if (!p.motor) hikeSummary(el, at, p);
-      if (p.vehicle) {
+      if (p.shut) row(el, 'Status', 'Its name says closed or abandoned. Do not count on it: ask the land manager.');
+      if (p.shut && !p.vehicle) { /* no word about its use: it is not a trail to plan on */ } else if (p.vehicle) {
         row(el, 'Trail class', p.vehicle);
         row(el, 'Inventory status', p.status);
       } else if (p.by === 'OpenStreetMap / BLM Utah OHV area') {
         row(el, 'Use', 'Mapped track in a BLM OHV area. Vehicle access on this track is unconfirmed.');
       } else if (p.by === 'Utah UGRC / BLM' && p.motor) {
         row(el, 'Use', 'OHV route. Vehicle classes and width limits are unconfirmed.');
-      } else row(el, 'Use', LEGEND[p.wilderness ? 'trailWilderness' : p.motor ? 'trailMotor' : 'trailOther'].label);
+      } else row(el, 'Use', p.src === 'NP' ? 'National park trail: not for motor vehicles' : LEGEND[p.wilderness ? 'trailWilderness' : p.motor ? 'trailMotor' : 'trailOther'].label);
       if (p.rating) row(el, 'BLM rating', p.rating);
       var idaho = /^Idaho Parks/.test(p.by || ''), open = /no decision on record/.test(p.note || '') && !p.motor;
       if (!idaho) row(el, p.by ? 'State lists it as' : /^State record/.test(p.note || '') ? 'Recorded as' : 'BLM lists it as', p.use);
@@ -1724,7 +1748,7 @@
         machine(el, 'moto', 'Motorcycles', /ATVs only/.test(p.note || '') ? 'not said, ask' : p.use === 'Not for motor vehicles' || fits === 'Street-legal' ? 'not listed' : 'listed');
       }
       row(el, /no decision on record/.test(p.note || '') ? 'Riding' : 'Limit', p.note && p.note.replace('Motorcycles only', 'Of motor vehicles, only motorcycles'));      // bicycles and walkers are not kept out
-      if (!p.motor && !p.vehicle) row(el, 'Season', 'Check local closures before you go.');
+      if (!p.motor && !p.vehicle) row(el, 'Season', 'Check permits and local closures before you go.');
       parkSays(el, p.park);
       named(el, p);
       parks(el, p);
@@ -1797,7 +1821,7 @@
       h.textContent = p.name || 'Hunting area';
       row(el, 'What', /motorized hunting rule/.test(p.name) ? 'In these dates big game hunters may use motor vehicles only on open, established roads fit for full-sized cars. There are exceptions. It is not a road closure.' : LEGEND[p.kind === 'travel' ? 'huntTravel' : 'huntAccess'].label);
       row(el, 'Area number', p.num);
-      row(el, 'Note', 'For reference only. Dates and rules are in the state regulations: California Department of Fish and Wildlife, Colorado Parks and Wildlife, Oregon Department of Fish and Wildlife, Idaho Fish and Game, Maine Department of Inland Fisheries and Wildlife, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, New Mexico Department of Wildlife, New Hampshire Fish and Game Department, South Dakota Game, Fish and Parks, Vermont Fish and Wildlife Department, Utah Division of Wildlife Resources, Washington Department of Fish and Wildlife, or Wyoming Game and Fish Department.');
+      row(el, 'Note', 'For reference only. Dates and rules are in the state regulations: California Department of Fish and Wildlife, Colorado Parks and Wildlife, Oregon Department of Fish and Wildlife, Idaho Fish and Game, Maine Department of Inland Fisheries and Wildlife, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, New Mexico Department of Wildlife, New Hampshire Fish and Game Department, North Carolina Wildlife Resources Commission, South Dakota Game, Fish and Parks, Vermont Fish and Wildlife Department, Utah Division of Wildlife Resources, Washington Department of Fish and Wildlife, or Wyoming Game and Fish Department.');
     } else if (s === 'gates') {
       h.textContent = p.name || p.kind;
       row(el, 'What', p.name ? p.kind : '');
@@ -1866,7 +1890,7 @@
     } else { return null; }
     return el;
   }
-  var TAP = ['fires-icon', 'ski-icon', 'airport-icon', 'air-gates', 'air-spots', 'air-inside', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'ride-roads', 'ride-open', 'ride-trails', 'ride-blm', 'ride-unsure', 'ride-ask-roads', 'ride-ask-trails', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-swiss', 'trails-ferrata', 'trails-other', 'snow-line', 'ski-lifts', 'ski-runs',
+  var TAP = ['fires-icon', 'ski-icon', 'airport-icon', 'air-gates', 'air-spots', 'air-inside', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'ride-roads', 'ride-open', 'ride-trails', 'ride-blm', 'ride-unsure', 'ride-ask-roads', 'ride-ask-trails', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-swiss', 'trails-ferrata', 'trails-other', 'trails-shut', 'snow-line', 'ski-lifts', 'ski-runs',
     'roads-main', 'roads-solid', 'roads-dash', 'air-terminal', 'creeks-line', 'lakes-fill', 'fires-fill', 'hunt-areas-fill', 'burns-fill', 'lots-fill', 'wild-fill', 'land-fill'];
   // Keyboard: with the map focused, Enter shows what is at the center of the map.
   map.getCanvas().setAttribute('aria-label', 'Trail map. Use arrow keys to pan, plus and minus to zoom, and Enter to inspect the center.');
@@ -2173,6 +2197,7 @@
     var acts = document.createElement('div');
     acts.className = 'acts';
     row(el, 'Hidden', hiddenHere(lngLat, el._source));
+    if (window.BCM.permits && el._source) window.BCM.permits.show(el, lngLat, el._props, el._source, function () { if (spot && spot.getElement().contains(el)) fitMenu(); });
     if (cell) row(el, 'Cell coverage', cell);
     careHere(el, lngLat);
     if (window.BCM.fires) row(el, 'Active fires', window.BCM.fires.at(lngLat, el._props));
@@ -2581,6 +2606,21 @@
   var step = 0, restTimer = 0, eager = false, farOut = false;
   function busy() { return waiting > 0 || step > 0 && step < 4; }
   var quickRequest, quickFailed = false, destinationWeight = new WeakMap();
+  // Other names people use for well-known hikes ("Half Dome cables"), from layers/permits.json (js/permits.js): area -> rows like the other lists
+  var hikeNames = {}, hikesLost = false;
+  document.addEventListener('bcm:permits', function () {
+    window.BCM.permits.load().then(function (all) {
+      hikeNames = {};
+      all.forEach(function (h) {
+        (h.aka || []).forEach(function (a) {
+          var row = [a[0], 'Hike: read its rules first', a[1], a[2]];
+          destinationWeight.set(row, 90);
+          (hikeNames[h.area] = hikeNames[h.area] || []).push(row);
+        });
+      });
+      if (!find.hidden && findBox.value.trim()) search(true);
+    });
+  });
   function quickNames() {
     if (quickRequest) return quickRequest;
     function read(name) {
@@ -2811,6 +2851,7 @@
       var rows = Array.isArray(lists[a.id]) ? lists[a.id] : (landmarks || {})[a.id] || (towns || {})[a.id] || [];
       var featured = (highlights || {})[a.id];
       if (featured && featured.length) matchRows(featured);
+      if (typeof hikeNames !== 'undefined' && hikeNames[a.id]) matchRows(hikeNames[a.id]);
       matchRows(rows);
       function matchRows(rows) {
         var index = bareNames(rows), names = index.names, joined = index.joined, types = index.kinds;
@@ -2844,7 +2885,7 @@
     return out;
   }
 
-  function mark(lngLat, name, kind) {
+  function mark(lngLat, name, kind, box, area) {
     if (pin) pin.remove();
     if (spot) spot.remove();
     var el = document.createElement('div');
@@ -2853,23 +2894,26 @@
     h.textContent = name;
     el.appendChild(h);
     if (kind) row(el, 'What', kind);
+    if (window.BCM.permits && kind) window.BCM.permits.show(el, lngLat, { name: name, kind: kind, box: box, area: area }, 'search');
     row(el, 'GPS', lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6));
     var marker = new maplibregl.Marker({ color: '#e96929' }).setLngLat(lngLat)
-      .setPopup(new maplibregl.Popup({ maxWidth: '260px', offset: 30 }).setDOMContent(el)).addTo(map);
+      .setPopup(new maplibregl.Popup({ maxWidth: '260px', offset: 30, className: 'find-pin', anchor: 'top', focusAfterOpen: false }).setDOMContent(el)).addTo(map);
     marker.togglePopup();
+    var shut = marker.getPopup().getElement().querySelector('.maplibregl-popup-close-button');
+    if (shut) shut.focus({ preventScroll: true });      // not a link further down
     pin = marker;
   }
-  function go(p) {
+  function go(p, area) {
     var pick = window.BCM.pick;
     if (pick) { window.BCM.pick = null; showFind(false); pick(p.length === 4 ? { lng: p[2], lat: p[3] } : { lng: (p[2] + p[4]) / 2, lat: (p[3] + p[5]) / 2 }, p[0]); return; }      // js/plan.js
     showFind(false);
     var far = toRegion(p.length === 4 ? { lng: p[2], lat: p[3] } : { lng: (p[2] + p[4]) / 2, lat: (p[3] + p[5]) / 2 });
     if (p.length === 4) {
       map[far ? 'jumpTo' : 'flyTo']({ center: [p[2], p[3]], zoom: Math.max(map.getZoom(), 14) });
-      mark(new maplibregl.LngLat(p[2], p[3]), p[0], p[1]);
+      mark(new maplibregl.LngLat(p[2], p[3]), p[0], p[1], null, area);
     } else {
       map.fitBounds([[p[2], p[3]], [p[4], p[5]]], { padding: 70, maxZoom: 16, animate: !far });
-      mark(new maplibregl.LngLat((p[2] + p[4]) / 2, (p[3] + p[5]) / 2), p[0], p[1] + ' (the pin is near its middle)');
+      mark(new maplibregl.LngLat((p[2] + p[4]) / 2, (p[3] + p[5]) / 2), p[0], p[1] + ' (the pin is near its middle)', p.slice(2, 6), area);
     }
   }
   function goCoords(c) {
@@ -3000,7 +3044,7 @@
     (held.trails && held.trails.features || []).forEach(function (feature) {
       var props = feature.properties, geometry = feature.geometry;
       if (props.private || /\b(?:private|driveway|house|home|residence|ranch[ -]+road)\b/i.test(props.name)) return;
-      if (!props.name || geometry.type !== 'LineString' || !window.BCM.layers.shows('trails', props)) return;
+      if (props.shut || !props.name || geometry.type !== 'LineString' || !window.BCM.layers.shows('trails', props)) return;
       var line = geometry.coordinates, length = 0, nearest = Infinity, point;
       for (var i = 0; i < line.length; i++) {
         if (i) length += window.BCM.math.metres(line[i - 1], line[i]);
@@ -3186,6 +3230,7 @@
       return;
     }
     browseHead.hidden = true;
+    if (window.BCM.permits && !late) window.BCM.permits.load().then(function () { hikesLost = false; }, function () { hikesLost = true; if (!find.hidden && findBox.value.trim()) search(true); });      // the next letters ask again
     late = late === true && drawn.text === text;
     var c = readCoords(text), rows = [], skiLater = [], gps = c && inArea(c);
     if (gps) rows.push({ title: c.lat.toFixed(6) + ', ' + c.lng.toFixed(6), sub: 'GPS coordinates: go there', act: function () { goCoords(c); } });
@@ -3220,7 +3265,7 @@
     found.forEach(function (o) {              // which side of a border a name is on is not in the lists: then both states are given
       var area = o.a.name.split(/,| \(/)[0], codes = o.a.states || [];
       rows.push({ o: o, title: o.p[0] + (codes.length === 1 ? ', ' + (stateNames[codes[0]] || codes[0]) : ''),
-        sub: o.p[1] + (area === o.p[0] ? '' : ', ' + area + ' area') + (codes.length > 1 ? ' (' + codes.join(' or ') + ')' : ''), act: function () { go(o.p); } });
+        sub: o.p[1] + (area === o.p[0] ? '' : ', ' + area + ' area') + (codes.length > 1 ? ' (' + codes.join(' or ') + ')' : ''), act: function () { go(o.p, o.a.id); } });
     });
     skiLater.forEach(function (r) { rows.push(r); });
     flights.filter(function (a) { return !a.sure; }).forEach(function (a) { flight(a.airport); });
@@ -3254,6 +3299,7 @@
       : missed ? missed
       : rest ? 'Nothing by that name in the areas looked through so far. Try part of the name, or look farther out.'
       : 'Nothing by that name on this map. Try part of the name, or a road number.';
+    if (!loading && !c && hikesLost) findNote.textContent = findNote.textContent.replace(/\.$/, '') + '. The list of hikes with permits did not load.';
   }
   function showFind(on, listFirst) {
     if (on && spot) spot.remove();
@@ -3294,6 +3340,7 @@
   });
   findBox.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter' || e.isComposing || !findBox.value.trim()) return;
+    e.preventDefault();                       // the same press must not go on to the button of the popup it opens
     if (typingTimer) { clearTimeout(typingTimer); typingTimer = null; search(); }
     var first = findList.querySelector('button:not(.find-farther)');
     if (first) first.click();
@@ -3305,7 +3352,7 @@
   // ---- For js/tools.js (measure, GPX, presets) -------------------------------
   var limits = {};
   window.BCM = {
-    units: units,
+    units: units, bare: bare,
     ski: SKI.map(function (s) {
       var p = SHEETS.filter(function (x) { return x.set === 'ski-v1' && x.name.indexOf(s.name) === 0; })[0];
       return { id: s.id, name: s.name, at: s.at, box: s.box, snotel: s.snotel, zone: s.zone, station: s.station, report: s.report, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };
@@ -3318,7 +3365,7 @@
     width50: WIDTH50, drawn: groupLayers, cellLevel: cellLevel, ask: ask, sample: function (key) { return sampleLine(S(key)); },
     embed: EMBED, busy: false, actions: [], bars: {}, lines: {}, addMark: addMark, flatBounds: flatBounds, firstOverlay: firstOverlay,
     src: src, held: function (name) { return held[name] && held[name].features; },
-    who: WHO, copied: copied, VIA: VIA,        // js/files.js
+    who: WHO, copied: copied, VIA: VIA, RUBICON: RUBICON, isRubicon: isRubicon,        // js/files.js
     // Is this layer's file here for the area at a spot? false: nobody can say what is there. An area without such a file, or outside the United States, has none to wait for.
     loaded: function (name, at) {
       return !!AREAS && AREAS.every(function (a) { return !under(a, at) || (a.country && a.country !== 'United States') || a.files.indexOf(name) < 0 || got[a.id + '/' + name] === 'here'; });

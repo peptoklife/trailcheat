@@ -46,7 +46,7 @@ KEYS = {
     "snow_trails": "id name",
     "springs": "name",
     "tax_lots": "private",
-    "trails": "about also by differ level motor name nameby note park part rating said source src state status url use vehicle wilderness",
+    "trails": "about also by differ level motor name nameby note park part rating said shut source src state status url use vehicle wilderness",
     "wilderness": "name",
 }
 
@@ -281,8 +281,10 @@ def properties(r, p, point):
             if p.get("seasonal") is not bool(seasons) or p.get("season", "") != label:
                 r.fail("season label or seasonal flag disagrees with dates")
     elif layer == "trails":
-        if any(k in p and type(p[k]) is not bool for k in ("motor", "wilderness")):
-            r.fail("motor/wilderness must be boolean")
+        if any(k in p and type(p[k]) is not bool for k in ("motor", "wilderness", "shut")):
+            r.fail("motor/wilderness/shut must be boolean")
+        if roads.closed_name(p.get("name")) != bool(p.get("shut")):
+            r.look("a trail named closed is not drawn as closed, or the other way round (tools/clean_names.py)")
         if p.get("vehicle") == "4x4 route":          # the Rubicon Trail (tools/riding.py): never with a status, no record gives one
             if p.get("by") not in ("El Dorado County", "OpenStreetMap") or "status" in p or p.get("motor") is not True:
                 r.fail("invalid 4x4 route")

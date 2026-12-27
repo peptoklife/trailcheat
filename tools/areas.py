@@ -642,6 +642,34 @@ AREAS = {     # west, south, east, north
     "lewiswetzel": {"name": "Lewis Wetzel and Mountwood Park", "box": (-81.40, 39.265, -80.60, 39.845), "states": ("WV", "OH",)},
     "beechfork": {"name": "Beech Fork Lake and Huntington", "box": (-83.00, 38.105, -82.20, 38.685), "states": ("WV", "KY", "OH",)},
     "oglebay": {"name": "Wheeling and Oglebay", "box": (-81.40, 39.845, -80.60, 40.425), "states": ("WV", "OH",)},
+    # The Smokies, Asheville, Brown Mountain, Windrock and Royal Blue, same grid (north_carolina.py, tennessee.py, kentucky.py)
+    "maggievalley": {"name": "Maggie Valley, Bryson City and the Great Smoky Mountains", "box": (-83.80, 35.205, -83.00, 35.785), "states": ("NC", "TN",)},
+    "robbinsville": {"name": "Robbinsville, Joyce Kilmer and Tellico Plains", "box": (-84.60, 35.205, -83.80, 35.785), "states": ("NC", "TN",)},
+    "asheville": {"name": "Asheville, Brevard and the Pisgah Ranger District", "box": (-83.00, 35.205, -82.20, 35.785), "states": ("NC",)},
+    "bannerelk": {"name": "Brown Mountain, Linville Gorge, Boone and Roan Mountain", "box": (-82.20, 35.785, -81.40, 36.365), "states": ("NC", "TN",)},
+    "royalblue": {"name": "Windrock, Frozen Head, Royal Blue and Oak Ridge", "box": (-84.60, 35.785, -83.80, 36.365), "states": ("TN",)},
+    "sundquist": {"name": "North Cumberland, Royal Blue, Sundquist and La Follette", "box": (-84.60, 36.365, -83.80, 36.945), "states": ("TN", "KY",)},
+    # Uwharrie and Shenandoah National Park, same grid (north_carolina.py, virginia.py)
+    "uwharrie": {"name": "Uwharrie National Forest, Badin Lake and Albemarle", "box": (-80.60, 35.205, -79.80, 35.785), "states": ("NC",)},
+    "massanutten": {"name": "Shenandoah National Park, Massanutten and Harrisonburg", "box": (-79.00, 38.105, -78.20, 38.685), "states": ("VA",)},
+    "frontroyal": {"name": "Front Royal, Shenandoah National Park North and Sky Meadows", "box": (-78.20, 38.685, -77.40, 39.265), "states": ("VA", "WV", "MD",)},
+    "wintergreen": {"name": "Wintergreen, Charlottesville and the Priest", "box": (-79.00, 37.525, -78.20, 38.105), "states": ("VA",)},
+    # Arkansas, on the same grid (27 Dec 2026): the Ouachita around Wolf Pen Gap and Hot Springs, and the Buffalo River. Source: arkansas.py.
+    "mena": {"name": "Wolf Pen Gap, Caney Creek and the Little Missouri", "box": (-94.20, 34.045, -93.40, 34.625), "states": ("AR",)},
+    "hotspringsar": {"name": "Hot Springs, Lake Hamilton and Caddo Gap", "box": (-93.40, 34.045, -92.60, 34.625), "states": ("AR",)},
+    "upperbuffalo": {"name": "Upper Buffalo, Boxley Valley and Huntsville", "box": (-94.20, 35.785, -93.40, 36.365), "states": ("AR",)},
+    "jasperar": {"name": "Ponca, Jasper and the middle Buffalo River", "box": (-93.40, 35.785, -92.60, 36.365), "states": ("AR",)},
+    "lowerbuffalo": {"name": "Lower Buffalo River, Yellville and Mountain Home", "box": (-92.60, 35.785, -91.80, 36.365), "states": ("AR",)},
+    # Oklahoma, on the same grid (27 Dec 2026). Source: oklahoma.py.
+    "wichitaok": {"name": "Wichita Mountains, Lawton and Fort Cobb", "box": (-99.00, 34.625, -98.20, 35.205), "states": ("OK",)},
+    "brokenbow": {"name": "Mena, Broken Bow Lake and the Kiamichi Mountains", "box": (-95.00, 34.045, -94.20, 34.625), "states": ("OK", "AR",)},
+    "talimena": {"name": "Talimena Drive, Winding Stair and Queen Wilhelmina", "box": (-95.00, 34.625, -94.20, 35.205), "states": ("OK", "AR",)},
+    # Texas, on the same grid (27 Dec 2026): Big Bend. Source: texas.py. South of the Rio Grande is Mexico, with nothing of ours on it.
+    "chisos": {"name": "Big Bend: the Chisos, Santa Elena and Terlingua", "box": (-103.80, 28.825, -103.00, 29.405), "states": ("TX",)},
+    "boquillas": {"name": "Big Bend: Boquillas, Rio Grande Village and Black Gap", "box": (-103.00, 28.825, -102.20, 29.405), "states": ("TX",)},
+    "persimmongap": {"name": "Big Bend north: Persimmon Gap and the Rosillos Mountains", "box": (-103.80, 29.405, -103.00, 29.985), "states": ("TX",)},
+    "bigbendranch": {"name": "Big Bend Ranch, Presidio and Sauceda", "box": (-104.60, 29.405, -103.80, 29.985), "states": ("TX",)},
+    "riverroadtx": {"name": "Big Bend Ranch south and the River Road", "box": (-104.60, 28.825, -103.80, 29.405), "states": ("TX",)},
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
 # (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.
@@ -661,15 +689,18 @@ ARIZONA, NEW_MEXICO = "AZ" in STATES, "NM" in STATES      # arizona.py, new_mexi
 SOUTH_DAKOTA = "SD" in STATES     # south_dakota.py
 NEW_HAMPSHIRE = "NH" in STATES    # new_hampshire.py
 VERMONT = "VT" in STATES          # vermont.py
-EAST = [m for code, m in (("WV", "west_virginia"), ("VA", "virginia"), ("KY", "kentucky"), ("MD", "maryland"), ("OH", "ohio"), ("PA", "pennsylvania"), ("ME", "maine"), ("NY", "new_york")) if code in STATES]
+ARKANSAS = "AR" in STATES         # arkansas.py, through EAST below
+EAST = [m for code, m in (("WV", "west_virginia"), ("VA", "virginia"), ("KY", "kentucky"), ("MD", "maryland"), ("OH", "ohio"), ("PA", "pennsylvania"), ("TN", "tennessee"),
+                          ("NC", "north_carolina"), ("AR", "arkansas"), ("OK", "oklahoma"), ("TX", "texas"), ("ME", "maine"), ("NY", "new_york")) if code in STATES]
 
 
 def east(what):
-    """The functions of that name (land, trails, lots ...) in the tools of the eastern states this area lies in. Not every state has every one."""
+    """The functions of that name (land, trails, lots ...) in the tools of the eastern states (and Arkansas) this area lies in. Not every state has every one."""
     import importlib
     return [getattr(m, what) for m in map(importlib.import_module, EAST) if hasattr(m, what)]
 
 
+NO_HOMES = bool({"CO", "AR", "OK", "TX"} & set(STATES))        # names that lead to somebody's home are left out (colorado.public_name)
 GRIDDED = "states" in AREAS[AREA]        # every area but the first three: town streets and sidewalks are left to the base map there
 SWITZERLAND = "CH" in STATES      # every source is in switzerland.py; none of the fetch_* tools are run there
 WASHINGTON = "WA" in STATES       # its sources are in washington.py
@@ -696,7 +727,8 @@ TOWNS += ((-112.12, 41.05, -111.92, 41.33), (-112.10, 40.82, -111.86, 41.05), (-
           (-107.91, 37.22, -107.84, 37.32),   # Durango
           (-105.20, 39.54, -104.60, 39.98), (-105.11, 39.48, -104.60, 39.54), (-104.93, 39.33, -104.79, 39.48), (-105.24, 39.72, -105.20, 39.80), (-105.285, 39.98, -104.60, 40.13), (-105.13, 40.13, -104.60, 40.66),      # Denver's west side, Highlands Ranch, Castle Rock, Golden; Boulder; Longmont to Fort Collins
           (-104.88, 38.73, -104.60, 39.02), (-104.85, 38.20, -104.60, 38.36),      # Colorado Springs; Pueblo
-          (-108.66, 39.045, -108.42, 39.12), (-108.75, 39.14, -108.71, 39.17))      # Grand Junction; Fruita
+          (-108.66, 39.045, -108.42, 39.12), (-108.75, 39.14, -108.71, 39.17),      # Grand Junction; Fruita
+          (-93.10, 34.43, -93.00, 34.525), (-94.26, 35.99, -94.06, 36.40))      # Hot Springs; Fayetteville to Rogers, Arkansas
 
 TOWNS += ((-112.46, 33.12, -111.47, 33.89), (-112.61, 33.39, -112.19, 33.6), (-112.07, 33.03, -111.94, 33.09),
           (-111.79, 32.84, -111.67, 32.96), (-111.18, 32.06, -110.72, 32.55), (-111.04, 31.78, -110.93, 31.94),
@@ -736,6 +768,8 @@ TOWNS += ((-81.86, 38.27, -81.56, 38.45), (-82.53, 38.38, -82.25, 38.44), (-80.0
           (-81.12, 37.35, -81.07, 37.39), (-78.02, 39.44, -77.94, 39.49), (-79.11, 38.12, -79.01, 38.2), (-82.68, 38.43, -82.61, 38.5),
           (-77.478, 39.392, -77.345, 39.489), (-77.781, 39.6, -77.672, 39.674), (-78.812, 39.619, -78.711, 39.686), (-78.951, 39.635, -78.901, 39.676),
           (-80.69, 40.34, -80.61, 40.39), (-82.72, 38.5, -82.65, 38.56))   # West Virginia and beside it: Charleston, South Charleston, Dunbar, Nitro and St. Albans; Huntington and Barboursville; Morgantown, Westover and Star City; Fairmont; Clarksburg and Bridgeport; Wheeling; Beckley; Bluefield; Princeton; Martinsburg; Staunton; Ashland; Frederick; Hagerstown; Cumberland; Frostburg; Steubenville; Ironton
+TOWNS += ((-82.67, 35.42, -82.46, 35.66), (-82.5, 35.29, -82.41, 35.36), (-81.71, 36.19, -81.63, 36.23), (-81.58, 35.86, -81.48, 35.97), (-84.16, 35.85, -83.77, 36.07), (-84.23, 35.84, -84.13, 35.91), (-84.02, 35.76, -83.94, 35.87), (-84.08, 35.7, -83.9, 35.78), (-84.35, 35.97, -84.17, 36.06), (-83.61, 35.77, -83.53, 35.83), (-82.3, 36.3, -82.17, 36.38))   # beside the Smokies: Asheville; Hendersonville; Boone; Lenoir; Knoxville; Farragut; Alcoa; Maryville; Oak Ridge; Pigeon Forge; Elizabethton
+TOWNS += ((-80.56, 35.61, -80.44, 35.71), (-79.86, 35.66, -79.77, 35.79), (-80.76, 35.33, -80.52, 35.55), (-78.52, 38.01, -78.45, 38.07), (-78.92, 38.39, -78.82, 38.49), (-79.11, 38.12, -79.01, 38.2), (-78.95, 38.03, -78.86, 38.1), (-78.2, 39.13, -78.14, 39.2), (-79.27, 37.33, -79.08, 37.47), (-77.53, 38.71, -77.42, 38.79), (-77.6, 39.06, -77.51, 39.14))   # beside Uwharrie and Shenandoah: Salisbury; Asheboro; Kannapolis; Charlottesville; Harrisonburg; Staunton; Waynesboro; Winchester; Lynchburg; Manassas; Leesburg
 
 TOWNS += ((-115.36, 36.00, -114.93, 36.34),)   # Nevada: Las Vegas, North Las Vegas and Henderson
 

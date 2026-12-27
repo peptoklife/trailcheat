@@ -100,7 +100,8 @@ SAC = {"hiking": 1, "mountain_hiking": 2, "demanding_mountain_hiking": 3, "alpin
 
 
 CLIMB = re.compile(r"ferrata|klettersteig", re.I)
-APPROACH = re.compile(r"acc[e\u00e8\u00e9]s|accesso|avvicinamento|approche|retour|chemin|sentiero|zugang|zustieg|abstieg|ausstieg|einstieg|\bzur?\b", re.I)
+APPROACH = re.compile(r"(acc[e\u00e8\u00e9]s|accesso|avvicinamento|approche|retour|chemin|sentiero|zugang|zustieg|abstieg|ausstieg|einstieg|\bzur?\b).*(ferrata|klettersteig)"
+                      r"|klettersteig.*(zugang|zustieg|abstieg|ausstieg|einstieg)", re.I)
 
 
 def climbs(t):
@@ -109,10 +110,12 @@ def climbs(t):
     if t.get("highway") not in ("path", "footway", "steps", "track", "bridleway"):
         return 0
     name, scale = t.get("name", ""), t.get("via_ferrata_scale", "").strip()
+    if CLIMB.search(name) and not APPROACH.search(name):
+        return 1
     if scale:
         n = re.match(r"\d+", scale)
         return 1 if not n or int(n[0]) >= 1 else 0.5              # "3+" is 3, "K2" cannot be read: a climb
-    return 1 if t["highway"] != "track" and CLIMB.search(name) and not APPROACH.search(name) else 0
+    return 0
 
 
 def tidy(t):
@@ -152,8 +155,8 @@ def tidy(t):
 
 
 def shown(name):
-    """The name as the map shows it: in Colorado, none that leads to somebody's home (colorado.py)."""
-    if areas.COLORADO and name:
+    """The name as the map shows it: in the states of areas.NO_HOMES, none that leads to somebody's home (colorado.py)."""
+    if areas.NO_HOMES and name:
         import colorado
         return colorado.public_name(name)
     return name
@@ -233,8 +236,11 @@ def same_road(name, number):
     return any(b.endswith(n) or b.startswith(n) or b.rstrip("0") == n.rstrip("0") for n in a)
 
 
+PARK_CLOSED = re.compile(r"Park list, [^:]+: closed\b")          # tennessee.py: trails the Smokies had closed on the day of the copy
+
+
 class Records:
-    def __init__(self):
+    def __init__(self, park_closed=False):
         self.table, self.grid, self.number = [], {}, []
         ids = {}
 
@@ -250,6 +256,11 @@ class Records:
                     for k in {(int((ax + (bx - ax) * t / n) // 100), int((ay + (by - ay) * t / n) // 100)) for t in range(n + 1)}:
                         self.grid.setdefault(k, []).append(seg)
 
+        if park_closed:
+            for f in layer("trails"):
+                if PARK_CLOSED.match(f["properties"].get("note") or ""):
+                    add(["X", f["properties"].get("name") or ""], f["geometry"])
+            return
         if areas.SWITZERLAND:                                  # nothing of the US records fits: the class of the signs, and roads closed to vehicles
             classes = {"Hiking trail": 1, "Mountain hiking trail": 2, "Alpine hiking trail": 3, "Via ferrata": 4}
             def limit(p):
@@ -260,7 +271,7 @@ class Records:
                 p = f["properties"]
                 sign, shut = classes.get(p.get("use"), 0), limit(p)
                 if "climbing" in p.get("note", ""):
-                    sign = 3 if sign else 4
+                    sign = 3 if sign in (1, 2, 3) else 4           # a via ferrata stays one: never on a route
                 if sign or shut:
                     add(["S", sign, shut], f["geometry"])
             for f in layer("roads_added"):
@@ -470,13 +481,21 @@ def build():
             t["name"] = roads.public(t["name"])
             if not t["name"]:
                 t.pop("name")
-        if re.search(r"\bclosed (in |for |during )?(the )?winter", t.get("name", ""), re.I):
-            t.setdefault("seasonal", "closed in winter, by its name")
-        if re.search(r"\bclosed to (motor|vehic|cars\b|traffic|atv|ohv)", t.get("name", ""), re.I):
+        called = t.get("name", "")
+        if re.search(r"\bclosed to (motor|vehic|traffic)", called, re.I):
             t["motor_vehicle"] = "no"
+        elif re.search(r"\bclosed to cars\b", called, re.I):
+            t["motorcar"] = "no"
+        elif re.search(r"\bclosed to ohv", called, re.I):
+            t["ohv"] = t["atv"] = "no"
         street, tags = town and t["highway"] in ("residential", "living_street", "service"), tidy(t)
         if street and not areas.SWITZERLAND:
             tags = {**{k: v for k, v in tags.items() if k not in ("smoothness", "tracktype")}, "surface": "paved"}
+        if re.search(r"\bclosed (in |for |during )?(the )?winter", called, re.I):
+            tags.setdefault("seasonal", "closed in winter, by its name")
+            tags["winter"] = "closed"                     # judge() in js/plan-worker.js: December to March, but for a walker
+        if re.search(r"\bclosed to (atv|utv)", called, re.I):
+            tags["noatv"] = "both" if re.search(r"\batv", called, re.I) else "utv"      # by its name: a car or a motorcycle may still go
         if town and not areas.SWITZERLAND and t["highway"] in ("footway", "steps", "service") and not t.get("name"):       # city paving: the base map has it
             continue
         row = rows.setdefault(json.dumps([t["highway"], tags]), len(rows))
@@ -502,7 +521,7 @@ def build():
     ends.update(n for n, c in used.items() if c > 1)
     ends |= border
 
-    land, wild, recs = Ground(), Ground(), Records()
+    land, wild, recs, park = Ground(), Ground(), Records(), Records(park_closed=True)
     for area in near_areas():
         for f in layer("land", area):
             k = f["properties"].get("kind")
@@ -523,6 +542,9 @@ def build():
             if run[i] not in ends and i < len(run) - 1:
                 continue
             pts = [place[n][:2] for n in run[at:i + 1]]
+            if park.table and park.match(pts, "")[1]:      # closed to everybody, walkers too
+                at = i
+                continue
             rec, sure = recs.match(pts, called[name])
             mids = [pts[len(pts) * k // 6] for k in range(1, 6)] if len(pts) > 5 else \
                 [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] for a, b in zip(pts, pts[1:])]

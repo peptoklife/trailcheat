@@ -94,7 +94,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   `paradise`, `tuscarora`, `elko` (`tools/nevada.py`).
   - A server can send an empty answer without an error: every fetch must check it against the server's own count.
   - The MVUM service has almost no routes for the Beaverhead-Deerlodge National Forest (`philipsburg`, `anaconda`, `butte`, `pioneer`): keep the warning.
-  - Nevada has no property lines (the state's parcel layer forbids copying; no public county service found) and no BLM route records.
+  - Nevada has property lines only in Douglas, Humboldt, Lander and Pershing counties (27 Dec 2026: 10 acres or more, none in towns, shape only). The state's layer and the other counties forbid it, ask for more than the owner has agreed to, or have no service: each with its words in `tools/nevada.py`. No BLM route records.
   - "Tribal land" has its own color and tells people to ask the tribe. It is not in the printed legend yet: add it there before the first sheet that touches a reservation.
   - USGS lists routes over snow among its trails (`trailtype` "Snow Trail"): `fetch_trails.py` leaves them out, or they would show as hiking trails.
   - A route can have two seasons (`01/01-10/14,12/02-12/31`): `js/ride.js` reads one or two. Checked for all 366 days.
@@ -142,6 +142,12 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Utah and Wyoming (26 Dec 2026): 120 areas (309 in all with the ones below). Sources, terms and what was left out: top of `tools/utah.py`, `tools/wyoming.py` and `tools/blm_public.py`.
   - Wyoming has no parcels (no layer that may be reused was found). BLM lists routes for only part of Wyoming, mostly the Bighorn Basin: keep the warning.
   - Wyoming's hunting units may not be used closer than 1:100,000: they carry `far`, and `js/map.js` hides their lines and names from zoom 11.
+- Arkansas and Oklahoma (27 Dec 2026): `mena`, `brokenbow` (holds the town of Mena; OK and AR), `hotspringsar`, `upperbuffalo`, `jasperar`, `lowerbuffalo`, `talimena` (OK and AR), `wichitaok`. Sources and terms: `tools/arkansas.py`, `tools/oklahoma.py`
+  (land from USGS PAD-US). Both are in `areas.NO_HOMES`, like Colorado: names that lead to a home are left out.
+  - Wildlife areas that are leased timber land (`LEASED`, `TIMBER`) are never shaded as public, whatever the data says: the agencies' own pages say private. They are in the hunting layer with "private timber land".
+  - Oklahoma: no school land (leased to farmers), no tribal shading (the public outlines are census areas), no property lines.
+  - Wolf Pen Gap: the record gives ATVs and motorcycles different dates on one trail; the shorter season stands for both (`arkansas.wolf_pen()`). `fetch_mvum.dates()` joins a season over New Year that is written as four periods.
+  - Hot Springs Off-Road Park is private: a badge by hand, its trails are not on the map.
 - Colorado (26 Dec 2026): the first 14 squares, those with the big ski areas and their neighbors; then 14 more: `lyons`, `poudre`, `northpark`, `evergreen`, `pikespeak`, `salida`, `sanddunes`, `wetmountains`, `flattops`, `grandmesa`, `bluemesa`, `uncompahgre`, `fruita`, `gateway`; then the last 14 west of the plains: `creede`, `pagosa`, `alamosa`, `spanishpeaks`, `walsenburg`, `craig`, `meeker`, `debeque`, `maybell`, `lodore`, `rangely`, `douglaspass`, `dovecreek`, `utemountain` (the files of the last 28 are not in git). Only the plains east of -104.60 are not on the map: last or not at all.
   - BLM's Colorado land records list some leases and easements (hunting, fishing, conservation) as public land: `colorado.manager()` leaves them out, because the ground is private.
   - A name that leads to somebody's home (a residence, summer homes, a person's driveway, a house number) is not shown or searched: `colorado.public_name()`, used by `build_layers.py` and `build_routes.py`.
@@ -189,6 +195,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - Their corners in Maine, New York and Massachusetts have no state records yet. No property lines in New Hampshire; Vermont's are 10 acres and up.
   - State trail records carry `by`: drawn dashed in "What are you driving?", never "listed open". Vermont's ATV club trails are nearly all missing.
   - The photo there is the `naip4` source (`NEWENGLAND` in `js/map.js`). `sayBare()` tells a visitor who opens the map where there are no layers yet.
+- Tennessee and North Carolina (27 Dec 2026): Great Smoky Mountains, Royal Blue, Pisgah and Brown Mountain. Sources, terms and what was left out: top of `tools/tennessee.py` and `tools/north_carolina.py`.
+  The park's own trail lines (`GRSM_TRAILS`) come before USGS's copies and say what the park has closed: fetch them again now and then; the trip planner leaves the closed ones out (`PARK_CLOSED` in `build_routes.py`).
+  North Cumberland's trails are drawn from the state's published list, with its permit words (`PARKS` in `js/map.js`). Windrock is a private park: a badge and a link, its map is never copied.
 - Maine and New York (27 Dec 2026): five squares only, around Acadia (`acadia`, `isleauhaut`), Baxter State Park (`baxter`) and the Adirondack High Peaks (`highpeaks`, `saranac`). Sources, terms and what was left out:
   top of `tools/maine.py` and `tools/new_york.py`, both called through `areas.east()`.
   - New York's agencies do not let their trail, land and hunting layers be passed on, so its land and its state wilderness come from PAD-US (as of 2021), and there are no hunting units and no parcels. data.ny.gov and State Parks'
@@ -231,6 +240,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Property shading very light.
 - Every layer has a switch, and its samples in the panel are the legend. Keep them in step: a sample
   is drawn the way the line is drawn on the map, and no line may appear that has no sample.
+- Names (27 Dec 2026): the rules are in `tools/roads.py`, checked by `tools/test_names.py`; `tools/clean_names.py <area>` applies them to a built square. A name that leads to one house goes, the line stays.
+  A trail that calls itself private is "Private trail", not in Search. A trail whose own name says closed or abandoned stays, in dashed red (`shut`, `trailShut`); only planned or taken-out ones are left out of a new build.
+  Badges of public sites always stay, but for places of care for children or patients and juvenile facilities (`roads.care`, so far California and Nevada). A name kept against the rules goes in `ALLOW` with the reason.
 - A route is drawn once. A trail that the MVUM shows as a motor route is left out of the hiking trails
   (`tools/build_layers.py`), or the green line hides the motor color.
 - Public land is shaded by who manages it (national forest, BLM, state, other federal), with its own switch.
@@ -445,6 +457,12 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
     Never "no fires", only "No fires in this source for this view". Use the point's geometry, not `InitialLatitude`: that one can be hundreds of miles off. Prescribed burns and fires declared out are left out; fully contained ones stay and say so.
     Terms (read 26 Dec 2026): no warranty, not a legal document, no limit on use stated. Not saved for offline, not in the standing view, not on the sheets.
   - `js/snow.js`: hourly depth and temperature at the USDA SNOTEL station at a ski area (`snotel` and `zone` in `SKI`, and `SNOTEL` in `tools/import_ski.py`). Shown on the ski card and the 3D ski page. Bogus Basin publishes no feed: open lifts and runs are a link to its own page.
+
+- Hikes with a permit, timed entry, a season or a closure (27 Dec 2026, asked for by the owner): `layers/permits.json`, written by hand, and `js/permits.js`. Asked for only when a trail is tapped,
+  saved or planned, or Search is used. Shown at the top of the popup and on Search's pin, and said in the GPX and KML files and under a planned trip. `aka` holds names people search for ("Half Dome cables").
+  Every rule is read on its official page first, put in our own words, and carries the link and the day (`read`); a page that refuses scripts (fs.usda.gov) is left out. Never "you may go", never "no permit needed";
+  a list that did not load says so. A new host goes in `HOSTS` in `js/permits.js`. After a change: `tools/check_permits.py`, then `tools/build_sizes.py`. Over 120 days old the popup says it may be out of date:
+  read the pages again before that, first those with "on the day this was read" and the dates of 2026. Havasupai is tribal land: draw nothing new there.
 
 ## Warnings the site must always show
 - MVUM records with dates missing (27 Dec 2026; `stricter()` in `js/map.js`, the same rule in `js/plan-worker.js`: keep them in step). About 500 records in 50 areas say "Seasonal" and give no season: drawn dashed,

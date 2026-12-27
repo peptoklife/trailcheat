@@ -5,7 +5,7 @@ region file holds every state of the area; without it they ask Overpass as befor
 
     python3 tools/osm_local.py --make      join ~/.cache/trailcheat/pbf/<state>/<state>-latest.osm.pbf into the region file
     python3 tools/osm_local.py --make southwest arizona new-mexico      only these states, into a file of their own (southwest.osm.pbf)
-    python3 tools/osm_local.py --make states-east south-dakota new-hampshire vermont maine new-york massachusetts west-virginia virginia kentucky maryland ohio pennsylvania
+    python3 tools/osm_local.py --make states-east south-dakota new-hampshire vermont maine new-york massachusetts west-virginia virginia kentucky maryland ohio pennsylvania tennessee north-carolina
     python3 tools/osm_local.py --make states-south arkansas oklahoma texas tennessee north-carolina      (and states-lakes michigan minnesota wisconsin)
     AREA=<id> python3 tools/osm_local.py   how many of each kind the area holds
 

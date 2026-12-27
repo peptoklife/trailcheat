@@ -172,6 +172,7 @@
       say.push(p.rule ? p.rule + '.' : '');
       if (noDates(p)) { say.push('The record gives no dates and no vehicles: ask the ranger district.'); flag = 'no dates in the record'; } else say.push('Jeeps, cars and trucks: ' + dates(p.car) + '.', 'UTVs: ' + (p.atv && narrow ? (p.atv === '01/01-12/31' ? '' : dates(p.atv) + ', ') + 'only 50 inches wide or less' : dates(p.atv)) + '.',
         'ATVs: ' + dates(p.atv) + '.', 'Motorcycles: ' + dates(p.motorcycle) + '.');
+      if (B.isRubicon(source, p)) say.push(B.RUBICON);
       if (flag) { /* nothing to compare */ } else if (!inSeason(p.car, day) && !inSeason(p.atv, day) && !inSeason(p.motorcycle, day)) flag = 'closed on ' + dayText;
       else if (who && kind !== 'bicycle') {
         var v = kind === 'utv' ? !narrow && p.atv : p[kind];
@@ -198,6 +199,10 @@
         if (p.differs) { say.push('Records differ: OpenStreetMap marks it closed or private. Check the signs and ask the land manager.'); flag = flag || 'records differ, may be closed'; }
         if (p.kind !== 'main' && !p.open && !B.VIA[p.via]) say.push('No record here says that the public may use it. It may be private or cross private land: ask first.');
         limit(p.note);
+      } else if (p.shut) {
+        say.push('Its name says closed or abandoned. Do not count on it: ask the land manager.');
+        limit(p.note);
+        flag = 'its name says closed or abandoned';
       } else if (p.wilderness) {
         say.push('In wilderness: foot and horse only. No motor vehicles or bicycles.');
         limit(p.note);
@@ -205,7 +210,7 @@
       } else {
         say.push(LEGEND[p.motor ? 'trailMotor' : 'trailOther'].label + '.');
         if (p.rating) say.push('BLM rating: ' + p.rating + '.');
-        if (p.vehicle === '4x4 route') say.push('El Dorado County calls it a 4-wheel drive route. No vehicle classes or dates are listed. Not a legal statement: check county rules.');
+        if (p.vehicle === '4x4 route') say.push('El Dorado County calls it a 4-wheel drive route. No vehicle classes or dates are listed. Not a legal statement: check county rules.', B.RUBICON);
         else if (p.vehicle) say.push('Trail class in its inventory: ' + p.vehicle + '. Inventory status: ' + (p.status || 'not given') + '. No dates or width limits are listed.');
         if (p.vehicle && p.status !== 'Open') flag = 'not confirmed open';
         var state = p.by || /^State record/.test(p.note || '');      // only the state has it: no listing by BLM
@@ -307,9 +312,11 @@
       while (left.length) segs.push(B.line.chain(left.shift().slice(), left, 0.01));       // joined only where they share a point, never across a gap
       if (today.flag && today.flag !== r.flag) r.flag = today.flag + (r.flag ? '; ' + r.flag : '');      // another day is picked: today counts too
       osm = osm || osmToo;
+      var hike = source === 'trails' && !g.props.motor && !g.props.vehicle && B.permits ? c.noPermits ? [B.permits.lost] : B.permits.said(g.props, segs) : [];      // js/permits.js
+      if (hike.length) r.flag = (r.flag ? r.flag + '; ' : '') + (c.noPermits ? 'permits not checked' : 'permit or closure, read the notes');
       if (r.flag && words.indexOf(r.flag) < 0) words.push(r.flag);
       return { name: called + (g.props.id && called.indexOf(g.props.id) < 0 ? ' ' + g.props.id : '') + (r.flag ? ' (' + r.flag + ')' : ''), segs: segs,
-        desc: r.say.concat(more, [from_(source, g.lines) + ' Saved ' + text(t) + ' from trailcheat.com.', CREDITS, osmToo ? OSM + '.' : '', law]).filter(Boolean).join(' ') };
+        desc: hike.concat(r.say, more, [from_(source, g.lines) + ' Saved ' + text(t) + ' from trailcheat.com.', CREDITS, osmToo ? OSM + '.' : '', law]).filter(Boolean).join(' ') };
     });
     if (tracks.length > 1) tracks.forEach(function (k, i) { k.name += ', section ' + (i + 1); });
     var miles = 0, pieces = 0;
@@ -321,8 +328,13 @@
   function run(c) {
     var hidden = B.layers && c.source.indexOf('mvum') < 0 ? B.layers.hiddenAt(c.lngLat) : [];
     c.hiddenRoute = hidden.some(function (x) { return x.source.indexOf('mvum') === 0; });
-    var d = build(c.source, c);
-    if (d.no) B.toast(d.no, true); else B.saveAs(d);
+    function ready() {
+      var d = build(c.source, c);
+      if (d.no) B.toast(d.no, true); else B.saveAs(d);
+    }
+    if (c.source !== 'trails' || c.props.motor || !B.permits) { ready(); return; }
+    if (!B.permits.ready()) B.toast('Looking for permit and closure rules\u2026');
+    B.permits.load().then(ready, function () { c.noPermits = true; ready(); });
   }
   [['Save this road', /road/], ['Save this trail', /trail/]].forEach(function (a) {
     B.actions.push({ icon: 'save', label: a[0], show: function (c) { return !!WORD[c.source] && a[1].test(c.source); }, run: run });

@@ -31,6 +31,7 @@
     start.url = 'layers/granite/roads_added' + (first ? '.first.pack' : packed ? '.pack' : '') + '.json';
     var stop = new AbortController();
     start.stop = function () { stop.abort(); };
+    start.roadStarted = performance.now();
     start.roads = fetch(start.url, { cache: 'no-cache', priority: 'high', signal: stop.signal }).catch(function () { return null; });
   }).catch(function () { /* The ordinary map loader handles unavailable browser APIs. */ });
 }());

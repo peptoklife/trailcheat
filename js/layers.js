@@ -32,7 +32,7 @@
     mvum_roads: [[['symbol', ['3', '4'], 'mvumHighway'], ['symbol', ['11', '12'], 'mvumSpecial']], 'mvumAll'],
     mvum_trails: [[['symbol', ['5', '6'], 'mvumAll'], ['symbol', ['7', '8', '16', '17'], 'mvumTrail50'], ['symbol', ['9', '10'], 'mvumMoto']], 'mvumSpecial'],
     trails: [[['use', ['Hiking trail'], 'trailHiking'], ['use', ['Mountain hiking trail'], 'trailMountain'], ['use', ['Alpine hiking trail'], 'trailAlpine'], ['use', ['Via ferrata'], 'trailFerrata'], ['use', ['Path'], 'trailUnsigned'],      // Switzerland
-      ['wilderness', [true], 'trailWilderness'], ['motor', [true], 'trailMotor']], 'trailOther'],
+      ['shut', [true], 'trailShut'], ['wilderness', [true], 'trailWilderness'], ['motor', [true], 'trailMotor']], 'trailOther'],
     land: [[['kind', ['National forest'], 'landForest'], ['kind', ['BLM land'], 'landBLM'],
       ['kind', ['State land', 'State park', 'State wildlife area', 'Local government land'], 'landState'],
       ['kind', ['Tribal land'], 'landTribal'], ['kind', ['Military land'], 'landMilitary'], ['kind', ['Private land', 'No data'], '']], 'landOther'],

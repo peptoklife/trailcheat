@@ -189,10 +189,11 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
     if (rec[0] === 'X') shut = true;
     else if (rec[0] === 'O') say |= F.unlisted;        // ground where motors may use only the routes on BLM's list, and this one is not on it
     else if (rec[0] === 'B') {
-      var uses = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail'], atv: ['ATV trail', 'UTV trail'], utv: ['UTV trail'], car: [] }[kind];
+      var uses = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail', 'All vehicles'], atv: ['ATV trail', 'UTV trail', 'All vehicles'], utv: ['UTV trail', 'All vehicles'], car: ['All vehicles'] }[kind];
       var says = rec[3] ? closedNote(rec[3], d, kind) : '';
-      shut = says === 'shut' || rec[2] === 'Motorcycle single track' && kind !== 'motorcycle';
-      listed = !says && !/^State record/.test(rec[3] || '') && (rec[2] === 'open' || uses.indexOf(rec[2]) >= 0);      // open: BLM lists the road as open to every motor vehicle. A state's record is no listing by the land's own agency
+      shut = says === 'shut' || rec[2] === 'Motorcycle single track' && kind !== 'motorcycle' ||
+        rec[2] === 'ATV trail' && (kind === 'utv' || kind === 'car');
+      listed = !says && !/State record/.test(rec[3] || '') && (rec[2] === 'open' || uses.indexOf(rec[2]) >= 0);      // open: BLM lists the road as open to every motor vehicle. A state's record is no listing by the land's own agency
       if (says === 'width' && sure) say |= F.width;
     } else {
       var s = String(rec[2]);          // a record that contradicts itself: the stricter half, as stricter() in js/map.js
@@ -211,7 +212,9 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
     if (shut) say |= F.near;
     if (!sure || big) listed = false;                  // a highway keeps its own warning for off-highway vehicles
   }
-  if (kind === 'car' && path && !(a.say > 0 && a.own)) return null;
+  if (t.winter && kind !== 'foot' && !listed && within(1201, 331, d)) return null;      // "(Closed in Winter)" in its name, and no agency record that lists it for the day
+  if (t.noatv && (kind === 'utv' || kind === 'atv' && t.noatv !== 'utv')) return null;
+  if (kind === 'car' && path && !(a.say > 0 && a.own) && !(listed && rec[2] === 'All vehicles')) return null;
   if (ohv && path && !(a.say > 0 && a.own) && !listed && !asked) return null;
   if (kind === 'bicycle' && /^(footway|steps|bridleway)$/.test(cls) && !a.own) return null;
   if (kind !== 'foot' && flag & 4 && (path || cls === 'track')) return null;            // wilderness: no motors and no bicycles
@@ -447,6 +450,8 @@ function tell(g, w, way, a, b) {           // a found way, as the page needs it
     }
     var name = g.names[g.name[e]];
     if (name) names.set(name, (names.get(name) || 0) + m);
+    // The Rubicon Trail near Lake Tahoe (there is another one in Utah): js/plan.js adds the county's event closures
+    if (/^Rubicon Trail( \(FR|$)/.test(name) && line[0][0] > -120.34 && line[0][0] < -120.16 && line[0][1] > 38.99 && line[0][1] < 39.06) out.rubicon = true;
   });
   var most = Array.from(names.entries()).sort(function (x, y) { return y[1] - x[1]; }).slice(0, 3).filter(function (x) { return x[1] > out.metres * 0.08; }).map(function (x) { return x[0]; });
   names.forEach(function (m, n) { if (most.indexOf(n) >= 0) out.via.push(n); });           // in the order they are reached
