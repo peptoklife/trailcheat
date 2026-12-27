@@ -73,7 +73,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   ratings onto trails (Virtue Flat OHV area, inside `eaglecap`); `data/<id>/sites_more.geojson` holds sites added by hand
   from an agency's own map (the Virtue Flat staging area).
   A new area: add it to `areas.py`, run `fetch_trails`, `fetch_land`, `fetch_lakes`, `fetch_sites`,
-  `fetch_places`, `fetch_osm_names`, `fetch_creeks`, `fetch_roads`, `fetch_lots`, then `build_layers`, and
+  `fetch_places`, `fetch_osm_names`, `fetch_names`, `fetch_creeks`, `fetch_roads`, `fetch_lots`, then `build_layers`, and
   widen `AREA` (the map's limits) in `js/map.js`. The fit tools (`fit_*.py`) are for Granite only so far.
 - Boise, Idaho, 60 miles each way (added 25 Dec 2026): nine areas of about 40 x 40 miles in `areas.py`
   (`weiser`, `cascade`, `lowman`, `homedale`, `boise`, `atlanta`, `silvercity`, `murphy`, `bruneau`), each marked
@@ -125,6 +125,18 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - California (26 Dec 2026): 54 squares, the deserts and south coast mountains (Ridgecrest, Johnson Valley, Big Bear, the San Gabriels, Ocotillo Wells, the Imperial Sand Dunes), the Sierra from the Kern River north, then Chico, Red Bluff, Lassen, Mount Shasta, Redding, the Trinity Alps, Alturas, Stonyford, Ukiah, Covelo, Eureka and the row along the Oregon line; two are mostly or wholly in Nevada (`reno`, `carsoncity`). Sources and terms: top of `tools/california.py`.
   BLM's open riding areas there give the BLM land in them their name ("Johnson Valley, an open riding area"), and the popup says the whole area is listed as open, with the advice to ask BLM.
   Next: the coast from Big Sur to San Diego, the Mojave Preserve, Death Valley, Joshua Tree's east side and the Colorado River; a few squares of the north are still open (Goose Lake, Clear Lake reservoir, Adin, Orick, Garberville, Clearlake). The compass curve holds down to 31 N, the map's limits (`AREA` in `js/map.js`) go to 31.6 N.
+- Moab (26 Dec 2026, the owner's priority): what was changed for it helps every Utah area once its tools are run again.
+  - Names: `tools/fetch_names.py` -> `data/<id>/named.geojson` (named routes of OpenStreetMap, the state's trail names) and `sites_services.geojson` (drinking water, toilets).
+    `tools/trail_names.py` puts them on lines that have none, by place and heading. `data/trail_names.json` holds the well-known trails: names, permits, fees, and the public pages
+    where each name was seen on two pages. Facts only: never a line, rating or description from a guidebook, app or club. `box` where a name is used twice.
+    `also`, `part`, `about`, `url`, `level` on a line come from there. `nameby: "O"` means the name is OpenStreetMap's on another source's line: keep the credit. `source` must pass through.
+  - Closures: `utah.decided()` lays BLM's travel plans (`utah.PLANS`: Labyrinth Rims / Gemini Bridges 2023, San Rafael Swell 2024) over BLM's national list. What a plan closes is closed, whatever
+    the list says. BLM was looking at the 2023 plan again in 2026: check for a new decision before each refetch. `tools/build_pack.py` uses `blm_public.routes("UT")` and `utah.decided`: keep the names.
+  - On `roads_added`: `open` = BLM lists it as open to every motor vehicle (green in "What are you driving?"; never with a note), `off` = BLM ground where only listed routes may be driven and this one
+    is not listed, `differs` = BLM and OpenStreetMap disagree. `check_area.py` fails a road that is open and also has a limit.
+  - Arches and Canyonlands roads carry "Park rule: street-legal vehicles only, no ATVs or UTVs". `closedNote` in `js/ride.js` and `js/plan-worker.js` must read notes the same way.
+  - No jeep or bicycle rating list that may be reused was found (BLM has none): `level` is only the state's words where an agency gave them.
+  - An area whose `osm_names` is fetched again needs `fetch_roads` again too: tracks are now in it.
 - Utah and Wyoming (26 Dec 2026): 120 areas (309 in all with the ones below). Sources, terms and what was left out: top of `tools/utah.py`, `tools/wyoming.py` and `tools/blm_public.py`.
   - Wyoming has no parcels (no layer that may be reused was found). BLM lists routes for only part of Wyoming, mostly the Bighorn Basin: keep the warning.
   - Wyoming's hunting units may not be used closer than 1:100,000: they carry `far`, and `js/map.js` hides their lines and names from zoom 11.
