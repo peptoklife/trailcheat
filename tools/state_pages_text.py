@@ -81,9 +81,9 @@ STATES = {
                     "Central and southern Nevada are not on the map yet.",
            "motor": "Most of the country here is BLM land, where the map shows roads without a record of who may drive them. Motor routes with a record are the ones on the Humboldt-Toiyabe National Forest.",
            "gaps": ["BLM publishes no route records for this part of the state, so a missing road or trail there says nothing about access."],
-           "lots": "The state’s parcel layer may not be copied, and no public county service was found.",
+           "lots": "Property lines come from Douglas, Humboldt, Lander (as of 2023) and Pershing counties only, for parcels of about 10 acres or more outside the towns. The state’s parcel layer may not be copied, and the other counties do not allow it or offer no public service.",
            "hunt": "Nevada Department of Wildlife",
-           "credits": ["BLM Nevada (land records, which are known to be off in places)", "Nevada Department of Wildlife (hunt units)"]},
+           "credits": ["BLM Nevada (land records, which are known to be off in places)", "Nevada Department of Wildlife (hunt units)", "Douglas, Humboldt, Lander and Pershing counties (parcels, changed)"]},
     "OR": {"name": "Oregon", "slug": "oregon", "go": "eaglecap", "at": "the Eagle Cap Wilderness",
            "intro": "The whole state is on the map: the coast and its dunes, the Cascades, the Ochocos, the Blue Mountains and Wallowas, and the desert from Steens Mountain to the Owyhee. "
                     "The satellite photo is the state’s own from 2024, with about one foot of detail.",
