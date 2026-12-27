@@ -683,9 +683,13 @@ AREAS = {     # west, south, east, north
     "wichitaok": {"name": "Wichita Mountains, Lawton and Fort Cobb", "box": (-99.00, 34.625, -98.20, 35.205), "states": ("OK",)},
     "brokenbow": {"name": "Mena, Broken Bow Lake and the Kiamichi Mountains", "box": (-95.00, 34.045, -94.20, 34.625), "states": ("OK", "AR",)},
     "talimena": {"name": "Talimena Drive, Winding Stair and Queen Wilhelmina", "box": (-95.00, 34.625, -94.20, 35.205), "states": ("OK", "AR",)},
+    "littlesaharaok": {"name": "Little Sahara, Waynoka and Alva", "box": (-99.00, 36.365, -98.20, 36.945), "states": ("OK",)},
+    # Texas and New Mexico, on the same grid: no OpenStreetMap file here holds both states, so these two ask Overpass, like lascruces.
+    "guadalupe": {"name": "Guadalupe Mountains, McKittrick Canyon and Dog Canyon", "box": (-105.40, 31.725, -104.60, 32.305), "states": ("TX", "NM")},
+    "caverns": {"name": "Carlsbad Caverns and White’s City", "box": (-104.60, 31.725, -103.80, 32.305), "states": ("NM", "TX")},
     # Texas, on the same grid (27 Dec 2026): Big Bend. Source: texas.py. South of the Rio Grande is Mexico, with nothing of ours on it.
     "chisos": {"name": "Big Bend: the Chisos, Santa Elena and Terlingua", "box": (-103.80, 28.825, -103.00, 29.405), "states": ("TX",)},
-    "boquillas": {"name": "Big Bend: Boquillas, Rio Grande Village and Black Gap", "box": (-103.00, 28.825, -102.20, 29.405), "states": ("TX",)},
+    "boquillas": {"name": "Big Bend: Boquillas and Rio Grande Village", "box": (-103.00, 28.825, -102.20, 29.405), "states": ("TX",)},
     "persimmongap": {"name": "Big Bend north: Persimmon Gap and the Rosillos Mountains", "box": (-103.80, 29.405, -103.00, 29.985), "states": ("TX",)},
     "bigbendranch": {"name": "Big Bend Ranch, Presidio and Sauceda", "box": (-104.60, 29.405, -103.80, 29.985), "states": ("TX",)},
     "riverroadtx": {"name": "Big Bend Ranch south and the River Road", "box": (-104.60, 28.825, -103.80, 29.405), "states": ("TX",)},

@@ -76,6 +76,10 @@
       utv: ['UTV trail', 'All vehicles'], car: ['All vehicles'] }[kind];
     // Forest Service records that do not settle it for this machine, or not the days (settle() in js/vehicles.js): dashed, not green and not hidden.
     var ask = open('ask_' + kind, d);
+    // Idaho Parks' record shuts this vehicle out (p.bars, barred() in js/vehicles.js): dashed too, whatever the agency lists.
+    var doubt = ['in', { car: 'c', motorcycle: 'm', atv: 'a', utv: 'u' }[kind], ['coalesce', ['get', 'bars'], '']], sure = ['!', doubt];
+    ask = ['any', ask, ['all', agency, doubt]];
+    agency = ['all', agency, sure];
     var motor = ['all', ['==', ['get', 'motor'], true], ['!=', ['get', 'shut'], true], ['!=', ['get', 'wilderness'], true], ['!', ['in', ['coalesce', ['get', 'note'], ''], ['literal', shut]]]];
     var note = ['coalesce', ['get', 'note'], ''];
     // Dashed: no machine named, or only a state's list has it (by: for information, never "listed open"). Never compare two plain
@@ -84,7 +88,7 @@
     // The Rubicon Trail (tools/riding.py): its county names no classes, so it is dashed for every machine.
     var state = ['any', ['in', ['coalesce', ['get', 'vehicle'], ''], ['literal', ['4x4 route']]], ['all', ['==', ['get', 'status'], 'Open'], ['in', ['coalesce', ['get', 'vehicle'], ''], ['literal', classes[kind]]]]];
     var maybe = ['any', state, ['all', ['!', ['has', 'use']], ['!', ['has', 'vehicle']]], ['all', ['has', 'by'], ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]];
-    var fits = ['!', ['in', note, ['literal', tight]]];
+    var fits = ['!', ['in', note, ['literal', tight]]], greenRoad = ['all', ['==', ['get', 'open'], true], ['==', ['get', 'kind'], 'open'], ['!', ['in', note, ['literal', shut]]], fits];
     if (kind === 'utv') maybe.push(['==', ['get', 'use'], 'ATV trail'], ['in', note, ['literal', tight]]);
     var listed = ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]];
     var stateOnly = ['in', 'State record: motor vehicles allowed', note];      // a state's word alone is dashed, never green, whatever kind is named
@@ -93,8 +97,8 @@
     var asked = ['all', ['!=', ['get', 'motor'], true], ['!=', ['get', 'wilderness'], true], ['in', ASK, note], ['!', ['in', note, ['literal', shut]]], ['any', ['!', ['has', 'use']], listed]];
     // open: BLM's plan lists the road as open to every motor vehicle. Those are drawn green, so they leave the plain roads.
     return { roads: ['all', ['!=', ['get', 'kind'], 'closed'], ['!=', ['get', 'open'], true], ['any', ['!', ['in', note, ['literal', shut]]], ['all', ['==', ['get', 'kind'], 'main'], ['!', ['in', note, ['literal', dated]]]]]],
-      open: ['all', ['==', ['get', 'open'], true], ['==', ['get', 'kind'], 'open'], ['!', ['in', note, ['literal', shut]]], fits], agency: agency, ask: ask, blm: motor.concat([fits, ['!', ['has', 'by']], ['!', stateOnly], listed]),
-      unsure: ['any', motor.concat([kind === 'car' ? ['any', state, ['all', ['has', 'by'], listed]] : maybe]), kind === 'car' ? asked.concat([['has', 'use']]) : asked] };
+      open: greenRoad.concat([sure]), askOpen: greenRoad.concat([doubt]), agency: agency, ask: ask, blm: motor.concat([fits, ['!', ['has', 'by']], ['!', stateOnly], listed, sure]),
+      unsure: ['any', motor.concat([['!', ['has', 'by']], listed, doubt]), motor.concat([kind === 'car' ? ['any', state, ['all', ['has', 'by'], listed]] : maybe]), kind === 'car' ? asked.concat([['has', 'use']]) : asked] };
   }
   // ---- A closure wins over a record. The parts of these lines that lie under a closure on our copies of the lists (js/closures.js, js/forest-orders.js), on the
   // day picked, are covered in red; the closures themselves are drawn above. This works with the closures layer off too. Touching counts.
@@ -190,7 +194,7 @@
         'text-offset': [0, 0.9], 'text-field': ['coalesce', ['get', 'name'], ['get', 'id'], ''] },
         paint: { 'text-color': '#0b3d1e', 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.6 } });
     });
-    [['ride-ask-roads', 'mvum_roads'], ['ride-ask-trails', 'mvum_trails']].forEach(function (l) {
+    [['ride-ask-roads', 'mvum_roads'], ['ride-ask-trails', 'mvum_trails'], ['ride-ask-open', 'roads_added']].forEach(function (l) {
       add({ id: l[0] + '-case', type: 'line', source: l[1], layout: round, paint: { 'line-color': '#2b2118', 'line-width': CASE } });
       add({ id: l[0], type: 'line', source: l[1], paint: { 'line-color': UNSURE, 'line-width': W, 'line-dasharray': [2, 1.2] } });
       add({ id: l[0] + '-name', type: 'symbol', source: l[1], minzoom: 12, layout: { 'symbol-placement': 'line', 'text-font': B.font, 'text-size': 11,
@@ -214,9 +218,10 @@
       B.limit('ride', 'ride-open' + e, f.open); B.limit('ride', 'ride-roads' + e, f.agency); B.limit('ride', 'ride-trails' + e, f.agency); B.limit('ride', 'ride-blm' + e, f.blm);
     });
     ['roads', 'trails'].forEach(function (s) { ['', '-case', '-name'].forEach(function (e) { B.limit('ride', 'ride-ask-' + s + e, f.ask); }); });
+    ['', '-case', '-name'].forEach(function (e) { B.limit('ride', 'ride-ask-open' + e, f.askOpen); });
     B.limit('ride', 'ride-unsure', f.unsure); B.limit('ride', 'ride-unsure-case', f.unsure);
     var of = function (s, x) { return ['all', ['==', ['get', 'ride_of'], s], x]; };      // only where a green or dashed line would be
-    var red = ['any', of('roads_added', f.open), of('mvum_roads', f.agency), of('mvum_trails', f.agency), of('mvum_roads', f.ask), of('mvum_trails', f.ask), of('trails', f.blm), of('trails', f.unsure)];
+    var red = ['any', of('roads_added', f.open), of('roads_added', f.askOpen), of('mvum_roads', f.agency), of('mvum_trails', f.agency), of('mvum_roads', f.ask), of('mvum_trails', f.ask), of('trails', f.blm), of('trails', f.unsure)];
     B.limit('ride', 'ride-shut', red); B.limit('ride', 'ride-shut-case', red);
     closures();
     B.layers.apply();                         // a part switched off in Layers stays off here too
