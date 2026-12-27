@@ -403,6 +403,8 @@ class Join:
             return
         forest = v["who"] == "Forest Service" and v["office"] not in NO_MVUM
         limit = self.limit(v) if use else ""
+        if v["use"] == "legal":                       # no kind of trail says this: the note does (js/ride.js and the planner read it)
+            limit = "Street-legal vehicles only" + (". " + limit if limit else "")
         if undecided:                                # stays "motor use not confirmed": js/ride.js shows it dashed to these machines only
             p.update(use=use or NOT_MOTOR, by=WHO, differ="This is Idaho Parks' listing, not a BLM decision.")
             if limit and not re.search(r"closed", note, re.I):
@@ -448,11 +450,13 @@ class Join:
     def dates(self, p, v):
         """Dates this list has and BLM's words do not."""
         limit = self.limit(v)
-        if not limit or v["use"] is None:
-            return
         note = p.get("note") or ""
         if re.search(r"closed|open (?!to)", note, re.I):
-            return                                   # BLM gives dates itself: they stay
+            limit = ""                               # BLM gives dates itself: they stay
+        if v["use"] == "legal" and "street-legal" not in note.lower():
+            limit = "Street-legal vehicles only" + (". " + limit if limit else "")
+        if not limit or v["use"] is None:
+            return
         p["note"] = note + (". " if note else "") + "State record: " + limit
         self.tally("dates added to a BLM route")
 

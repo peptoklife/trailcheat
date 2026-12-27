@@ -46,6 +46,7 @@
     if (!p.unseen) for (var i = 0; i < copy.rules.length; i++) if (copy.rules[i][0] === n && words.indexOf(copy.rules[i][1]) >= 0) return copy.rules[i][2];
     if (p.ordertype === 'Motor Vehicle Use Prohibition') return 'motor';
     if (/Firearm|Fire Restriction/.test(p.ordertype)) return '';
+    if (p.unseen && /clos(ed|ure|ing)|vehicle|enter|entry|travel/i.test(p.description)) return 'shut';      // new or changed, and nobody has read it yet: in doubt it is shown
     return /\bclos(ed|ure|ures)\b/i.test(p.ordertype + ' ' + p.ordername) ? 'shut' : '';
   }
   function sort(orders) { orders.forEach(function (f) { f.properties.kind = kindOf(f.properties); }); return orders.filter(function (f) { return f.properties.kind; }); }
