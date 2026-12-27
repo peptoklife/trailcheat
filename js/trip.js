@@ -221,9 +221,47 @@
     });
     return best;
   }
+  // Only measure a single path. Exact shared vertices join pieces, while a gap
+  // ends the section. A repeated edge in either direction counts just once.
+  function trailSection(pieces, selected) {
+    var links = new Map();
+    function connect(a, b) {
+      var key = String(a);
+      if (!links.has(key)) links.set(key, new Map());
+      links.get(key).set(String(b), b);
+    }
+    pieces.forEach(function (line) {
+      for (var i = 1; i < line.length; i++) {
+        var a = line[i - 1], b = line[i];
+        if (String(a) === String(b)) continue;
+        connect(a, b);
+        connect(b, a);
+      }
+    });
+    var path = [pieces[selected][0]], visited = new Set([String(path[0])]);
+    for (var end = 0; end < 2; end++) {
+      var previous = path.length > 1 ? String(path[path.length - 2]) : null;
+      while (true) {
+        var tip = String(path[path.length - 1]), next = links.get(tip);
+        if (!next || next.size > 2) return null;
+        var point = null;
+        next.forEach(function (value, key) {
+          if (key !== previous) point = value;
+        });
+        if (!point) break;
+        if (visited.has(String(point))) return null;
+        visited.add(String(point));
+        path.push(point);
+        previous = tip;
+      }
+      path.reverse();
+    }
+    return path;
+  }
   function wholeLine(source, lngLat, props) {
     var pieces = piecesOf(source, props).map(function (x) { return x.line; }), best = nearest(pieces, [lngLat.lng, lngLat.lat]);
     if (best < 0) return null;
+    if (source === 'trails') return trailSection(pieces, best);
     var whole = pieces.splice(best, 1)[0].slice();
     return keyOf(props) ? chain(whole, pieces, 40) : whole;
   }
@@ -247,6 +285,14 @@
     return whole;
   }
   B.line = { named: named, key: keyOf, pieces: piecesOf, nearest: nearest, chain: chain };       // js/files.js
+  // Use the same connected line and elevation samples as the full profile.
+  B.line.summary = function (at, props) {
+    var line = wholeLine('trails', at, props);
+    if (!line) return null;
+    var length = 0;
+    for (var i = 1; i < line.length; i++) length += metres(line[i - 1], line[i]);
+    return { length: length, climb: function () { return measureUp([line]); } };
+  };
   function measureUp(lines) {
     lines = lines.filter(function (l) { return l.length > 1; });
     var total = 0;
@@ -396,7 +442,7 @@
   B.actions.push({ icon: 'climb', label: 'Elevation profile', show: function (c) { return !!LINES[c.source]; }, run: function (c) {
     var l = wholeLine(c.source, c.lngLat, c.props);
     if (l) climb([l], c.props.name || (LINES[c.source] + (c.props.id ? ' ' + c.props.id : '')));
-    else B.toast('That line is not loaded any more. Tap it again.', true);
+    else B.toast(c.source === 'trails' ? 'Choose a single trail section or draw a line to see its profile.' : 'That line is not loaded any more. Tap it again.', true);
   } });
   $('measure-climb').addEventListener('click', function () {
     var l = B.lines.measure();
