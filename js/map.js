@@ -2543,6 +2543,41 @@
   };
   var browseHead = $('browse-head'), browseBack = $('browse-back'), jumps = $('browse-jumps');
   var browseCountry = '';
+  function nearbyTrails() {
+    var center = map.getCenter(), choices = new Map();
+    (held.trails && held.trails.features || []).forEach(function (feature) {
+      var props = feature.properties, geometry = feature.geometry;
+      if (!props.name || geometry.type !== 'LineString' || !window.BCM.layers.shows('trails', props)) return;
+      var line = geometry.coordinates, length = 0, nearest = Infinity, point;
+      for (var i = 0; i < line.length; i++) {
+        if (i) length += window.BCM.math.metres(line[i - 1], line[i]);
+        var distance = window.BCM.math.metres([center.lng, center.lat], line[i]);
+        if (distance < nearest) { nearest = distance; point = line[i]; }
+      }
+      var old = choices.get(props.name);
+      if (length && (!old || nearest < old.distance)) {
+        choices.set(props.name, { name: props.name, point: point, distance: nearest, length: length,
+          kind: props.motor ? 'Motor trail' : props.wilderness ? 'Wilderness trail' : 'Trail' });
+      }
+    });
+    return Array.from(choices.values()).sort(function (a, b) { return a.distance - b.distance; }).slice(0, 3);
+  }
+  function showNearby() {
+    browseBack.hidden = false;
+    browseBack.textContent = 'Places';
+    browseBack.dataset.group = 'nearby';
+    $('browse-title').textContent = 'Trails near here';
+    jumps.textContent = '';
+    findList.textContent = '';
+    findList.scrollTop = 0;
+    nearbyTrails().forEach(function (trail) {
+      var land = ask(map.project(trail.point), ['land-fill'])[0];
+      var manager = land && (land.properties.name || land.properties.kind) || 'Manager unknown';
+      entry(trail.name, units.distance(trail.length, 1) + ' section · ' + trail.kind + ' · ' + manager, function () {
+        go([trail.name, trail.kind, trail.point[0], trail.point[1]]);
+      });
+    });
+  }
   function browse(group) {
     var countries = new Map();
     (AREAS || []).forEach(function (area) {
@@ -2623,6 +2658,13 @@
       jumps.appendChild(jump);
     }
     if (!group || group === 'ski') {
+      if (!group && !browseCountry && held.trails && held.trails.features.length && window.BCM.layers.get('trails')) {
+        var area = AREAS.find(function (a) { return under(a, map.getCenter()); });
+        if (area) {
+          var nearby = entry('Trails near here', area.name, showNearby);
+          nearby.dataset.group = 'nearby';
+        }
+      }
       var keys = Object.keys(names);
       if (group === 'ski') {
         keys = keys.filter(function (key) { return key !== 'ski'; });
