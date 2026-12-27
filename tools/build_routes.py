@@ -280,7 +280,11 @@ def blm_record(name, p):
 PARK_CLOSED = re.compile(r"Park list, [^:]+: closed\b")          # tennessee.py: trails the Smokies had closed on the day of the copy
 
 
-CLOSED_ROAD = re.compile(r"\b(road|rd|NF|FS|FR|FSR|NFD|camp)\b", re.I)      # "Forest Road 206 (Closed)": closed to motors, people may still walk there
+CLOSED_ROAD = re.compile(r"^(?!.*\btrail\b).*\b(road|rd|NF|FS|FR|FSR|NFD|\d+[NSEW]\d+)\b", re.I)      # "Forest Road 206 (Closed)": closed to motors, people may still walk there
+
+
+def words(name):
+    return set(re.findall(r"[a-z0-9]{3,}", name.lower())) - {"trail", "road", "loop", "the", "old", "closed", "abandoned"}
 
 
 class Records:
@@ -592,6 +596,8 @@ def build():
                 at = i
                 continue
             rec, sure = recs.match(pts, called[name])
+            if rec is not None and recs.table[rec][2:] == ["all"] and called[name] and not words(called[name]) & words(recs.table[rec][1]):
+                sure = False                                # an open trail of another name beside the closed one
             mids = [pts[len(pts) * k // 6] for k in range(1, 6)] if len(pts) > 5 else \
                 [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] for a, b in zip(pts, pts[1:])]
             kinds = [land.at(p) for p in mids]

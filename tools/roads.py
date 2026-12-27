@@ -100,7 +100,7 @@ def private(name):
 
 
 MARKS = re.compile(r"^[■●♦ ]+|[■●♦ ]+$")      # "■ Chert Road ■": the sign for how hard it is, drawn into the name. The map's font has no such letters
-AT_HOUSE = re.compile(r"\b(from|to|at|near|behind) \d{3,5} (?!foot\b|mile\b)\w.*\b(lane|ln|road|rd|street|st|drive|dr|avenue|ave|court|ct|way)\b", re.I)      # "access from 3420 Toro Lane"
+AT_HOUSE = re.compile(r"\b(from|to|at|near|behind) \d{3,5} (?!foot\b|mile\b)\w.*\b(lane|ln|road|rd|street|st|drive|dr|avenue|ave|court|ct|way|place|circle|terrace|boulevard|blvd)\b", re.I)      # "access from 3420 Toro Lane"
 
 
 def public(name, trail=False):

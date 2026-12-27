@@ -143,7 +143,7 @@ def sources():
         osm = [(f["properties"], line) for f in load("osm_names") for line in lines(f["geometry"])]
         for p, line in osm:
             name = clean(p.get("name"))
-            if name and p["kind"] in ("street", "path") and not roads.NOT_THERE.search(name):      # the line of a planned trail names no real one beside it
+            if name and p["kind"] in ("street", "path") and not roads.NOT_THERE.search(p["name"]):      # the line of a planned trail names no real one beside it
                 road.append((name, line))
                 trail.append((name, line))
         for f in load("named"):
