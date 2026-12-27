@@ -472,6 +472,20 @@ AREAS = {     # west, south, east, north
     "sequoia": {"name": "Camp Nelson, Golden Trout and the Western Divide", "box": (-119.00, 35.785, -118.20, 36.365), "states": ("CA",)},
     "kennedymeadows": {"name": "Kennedy Meadows, Olancha and the South Sierra", "box": (-118.20, 35.785, -117.40, 36.365), "states": ("CA",)},
     "kernriver": {"name": "Kernville, Lake Isabella and the Kern River", "box": (-119.00, 35.205, -118.20, 35.785), "states": ("CA",)},
+    "ridgecrest": {"name": "Ridgecrest, Jawbone Canyon and Spangler Hills", "box": (-118.20, 35.205, -117.40, 35.785), "states": ("CA",)},
+    "elmirage": {"name": "Mojave, Boron and El Mirage", "box": (-118.20, 34.625, -117.40, 35.205), "states": ("CA",)},
+    "stoddardvalley": {"name": "Barstow, Stoddard Valley and Calico", "box": (-117.40, 34.625, -116.60, 35.205), "states": ("CA",)},
+    "dumontdunes": {"name": "Baker, Dumont Dunes and Tecopa", "box": (-116.60, 35.205, -115.80, 35.785), "states": ("CA",)},
+    "bigbear": {"name": "Big Bear Lake, Lake Arrowhead and Lucerne Valley", "box": (-117.40, 34.045, -116.60, 34.625), "states": ("CA",)},
+    "johnsonvalley": {"name": "Johnson Valley, Landers and Joshua Tree", "box": (-116.60, 34.045, -115.80, 34.625), "states": ("CA",)},
+    "hungryvalley": {"name": "Hungry Valley, Gorman and Tehachapi", "box": (-119.00, 34.625, -118.20, 35.205), "states": ("CA",)},
+    "sangabriels": {"name": "The San Gabriel Mountains, Wrightwood and Palmdale", "box": (-118.20, 34.045, -117.40, 34.625), "states": ("CA",)},
+    "idyllwild": {"name": "Idyllwild, the San Jacinto Mountains and Temecula", "box": (-117.40, 33.465, -116.60, 34.045), "states": ("CA",)},
+    "ocotillowells": {"name": "Ocotillo Wells, Borrego Springs and Salton City", "box": (-116.60, 32.885, -115.80, 33.465), "states": ("CA",)},
+    "glamis": {"name": "Brawley, Glamis and the north Imperial Sand Dunes", "box": (-115.80, 32.885, -115.00, 33.465), "states": ("CA",)},
+    "picacho": {"name": "Picacho, the Chocolate Mountains and Cibola", "box": (-115.00, 32.885, -114.20, 33.465), "states": ("CA",)},
+    "jacumba": {"name": "Mount Laguna, Corral Canyon and Plaster City", "box": (-116.60, 32.500, -115.80, 32.885), "states": ("CA",)},
+    "buttercup": {"name": "Buttercup, Winterhaven and the south Imperial Sand Dunes", "box": (-115.00, 32.500, -114.20, 32.885), "states": ("CA",)},
     # Arizona and New Mexico, on the same grid (26 Dec 2026): the first squares, the best riding and hiking country. Sources: arizona.py, new_mexico.py.
     "snowbowlaz": {"name": "Arizona Snowbowl, the San Francisco Peaks and Cinder Hills", "box": (-111.80, 35.205, -111.00, 35.785), "states": ("AZ",)},
     "sedona": {"name": "Sedona, Flagstaff, Munds Park and Mormon Lake", "box": (-111.80, 34.625, -111.00, 35.205), "states": ("AZ",)},
@@ -486,6 +500,18 @@ AREAS = {     # west, south, east, north
     "cedropeak": {"name": "Albuquerque, Cedro Peak and the Manzano Mountains", "box": (-107.00, 34.625, -106.20, 35.205), "states": ("NM",)},
     "ruidoso": {"name": "Ruidoso, Ski Apache, Cloudcroft and Tularosa", "box": (-106.20, 32.885, -105.40, 33.465), "states": ("NM",)},
     "alamogordo": {"name": "Alamogordo, Red Sands and the Sacramento Mountains", "box": (-106.20, 32.305, -105.40, 32.885), "states": ("NM",)},
+    "phoenix": {"name": "Phoenix, the Sierra Estrella and the Maricopa Mountains", "box": (-112.60, 32.885, -111.80, 33.465), "states": ("AZ",)},
+    "superstitions": {"name": "The Superstition Mountains, Superior and Florence", "box": (-111.80, 32.885, -111.00, 33.465), "states": ("AZ",)},
+    "fourpeaks": {"name": "Four Peaks, Roosevelt Lake and Bartlett Lake", "box": (-111.80, 33.465, -111.00, 34.045), "states": ("AZ",)},
+    "payson": {"name": "Payson, Camp Verde and the Mogollon Rim", "box": (-111.80, 34.045, -111.00, 34.625), "states": ("AZ",)},
+    "tucson": {"name": "Tucson, the Rincon Mountains and the Santa Rita Mountains", "box": (-111.00, 31.725, -110.20, 32.305), "states": ("AZ",)},
+    "grandcanyon": {"name": "Grand Canyon, Tusayan and the North Rim", "box": (-112.60, 35.785, -111.80, 36.365), "states": ("AZ",)},
+    "pecosnm": {"name": "Santa Fe, Glorieta and Pecos", "box": (-106.20, 35.205, -105.40, 35.785), "states": ("NM",)},
+    "angelfire": {"name": "Angel Fire, Eagle Nest, Cimarron and Valle Vidal", "box": (-105.40, 36.365, -104.60, 36.995), "states": ("NM",)},
+    "gila": {"name": "The Gila Wilderness and Lake Roberts", "box": (-108.60, 32.885, -107.80, 33.465), "states": ("NM",)},
+    "silvercitynm": {"name": "Silver City, Pinos Altos and the Burro Mountains", "box": (-108.60, 32.305, -107.80, 32.885), "states": ("NM",)},
+    "farmington": {"name": "Farmington, Glade Run, the Dunes and Aztec", "box": (-108.60, 36.365, -107.80, 36.995), "states": ("NM",)},
+    "robledo": {"name": "The Robledo Mountains, Hatch and White Sands", "box": (-107.00, 32.305, -106.20, 32.885), "states": ("NM",)},
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
 # (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.
@@ -539,6 +565,9 @@ TOWNS += ((-106.762, 34.947, -106.425, 35.359), (-106.667, 31.552, -106.167, 32.
           (-103.213, 32.682, -103.093, 32.784), (-104.577, 33.332, -104.496, 33.452), (-106.108, 35.963, -105.92, 36.056),
           (-104.268, 32.356, -104.199, 32.465), (-106.011, 32.85, -105.918, 32.948), (-108.853, 35.495, -108.655, 35.548),
           (-108.294, 32.739, -108.229, 32.842))   # New Mexico: Albuquerque; El Paso; Las Cruces; Santa Fe; Los Lunas; Farmington; Hobbs; Roswell; Espanola; Carlsbad; Alamogordo; Gallup; Silver City
+TOWNS += ((-118.20, 34.045, -117.40, 34.20), (-117.40, 34.045, -117.12, 34.22), (-117.12, 34.045, -117.00, 34.08), (-117.47, 34.36, -117.18, 34.58),   # Los Angeles to Rancho Cucamonga; San Bernardino; Yucaipa; Victorville and Hesperia
+          (-118.28, 34.53, -118.00, 34.74), (-117.40, 33.72, -117.10, 34.045), (-117.10, 33.70, -116.90, 33.78), (-117.30, 33.465, -117.05, 33.68),   # Palmdale and Lancaster; Riverside and Moreno Valley; Hemet; Temecula and Murrieta
+          (-117.71, 35.59, -117.63, 35.66), (-117.08, 34.86, -116.96, 34.92))   # California: Ridgecrest; Barstow
 
 
 def in_metro(p):
