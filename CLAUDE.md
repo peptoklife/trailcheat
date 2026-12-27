@@ -308,6 +308,11 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   the ground's height as 0 on an edge and past it, and turned the arrow straight up. Never go back to `symbol-placement: line` for arrows in 3D. The main map's arrows lie on the ground and do not have the fault.
 - A tap on a ski run (26 Dec 2026, asked for by the owner): a bubble with how steep it is and its slope, on the 3D ski maps (`BUBBLE` and `FACTS` in `tools/import_ski.py`); "More about this run" opens the run's own page. On the main map
   the popup has a "Steepness" line (`avg` and `steep` in `ski_runs`, written by `slopes()` on every import and by `--towers`). Never let the page take the place of the bubble again.
+- "Watch the weather" on the 3D ski maps (`tools/ski_weather.js` and `.css`, 27 Dec 2026, asked for by the owner): the forecast of a day falling on the mountain. Edit it there, then
+  `python3 tools/import_ski.py --weather` (copies it to `ski/app/`, puts the button on every US page, renews the workers). Nothing is asked before the tap. National Weather Service grid at the highest and lowest lift end.
+  - Hours that are over show only what the snow station measured. A missing amount is "not known" or "no amount", never zero or "dry". Several-hour amounts are spread evenly and said so.
+  - Never say that a lift runs: the chairs, lights, clouds and white ground are decoration, and "About this" says it. The map stands still; everything that moves is on one flat canvas, 30 pictures a second.
+  - `AVALANCHE` in the import tool names the avalanche center for a resort; elsewhere the link goes to avalanche.org. A new resort: add it there when its center is known.
 - Weather radar (`js/radar.js`, 25 Dec 2026, asked for by the owner): layer `radar`, off until switched on, also under Tools. National Weather Service pictures (`radar_base_reflectivity_time`), the last
   hour to play, each picture locked to one moment by its number. The time stays on screen; a failure must never look like dry weather. While it is on, the map zooms out to the whole Northwest.
 - Cell coverage (`tools/build_cell.py` -> `layers/<id>/cell.json`, 25 Dec 2026, asked for by the owner): layer `cell`, off until switched on, with a carrier picker. From the FCC National Broadband Map: 4G LTE hexagon files
