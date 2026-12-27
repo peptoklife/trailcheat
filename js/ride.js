@@ -38,6 +38,7 @@
       if (a < 100 || b < 100 || (a <= b ? d >= a && d <= b : d >= a || d <= b)) shut = true;
       return '';
     }).replace(/motorcycles only|\d+(:\d+)? ?[ap]\.?m\b\.?/gi, '');
+    if (kind === 'car') rest = rest.replace(/street-legal vehicles only/i, '');      // such a road stays for a Jeep, in its own color
     return shut || /[a-z0-9]/i.test(rest);
   }
   function limitsSeen() {                    // every BLM limit on the roads and motor trails now loaded

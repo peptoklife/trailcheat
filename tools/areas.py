@@ -457,6 +457,20 @@ AREAS = {     # west, south, east, north
     "sequoia": {"name": "Camp Nelson, Golden Trout and the Western Divide", "box": (-119.00, 35.785, -118.20, 36.365), "states": ("CA",)},
     "kennedymeadows": {"name": "Kennedy Meadows, Olancha and the South Sierra", "box": (-118.20, 35.785, -117.40, 36.365), "states": ("CA",)},
     "kernriver": {"name": "Kernville, Lake Isabella and the Kern River", "box": (-119.00, 35.205, -118.20, 35.785), "states": ("CA",)},
+    "ridgecrest": {"name": "Ridgecrest, Jawbone Canyon and Spangler Hills", "box": (-118.20, 35.205, -117.40, 35.785), "states": ("CA",)},
+    "elmirage": {"name": "Mojave, Boron and El Mirage", "box": (-118.20, 34.625, -117.40, 35.205), "states": ("CA",)},
+    "stoddardvalley": {"name": "Barstow, Stoddard Valley and Calico", "box": (-117.40, 34.625, -116.60, 35.205), "states": ("CA",)},
+    "dumontdunes": {"name": "Baker, Dumont Dunes and Tecopa", "box": (-116.60, 35.205, -115.80, 35.785), "states": ("CA",)},
+    "bigbear": {"name": "Big Bear Lake, Lake Arrowhead and Lucerne Valley", "box": (-117.40, 34.045, -116.60, 34.625), "states": ("CA",)},
+    "johnsonvalley": {"name": "Johnson Valley, Landers and Joshua Tree", "box": (-116.60, 34.045, -115.80, 34.625), "states": ("CA",)},
+    "hungryvalley": {"name": "Hungry Valley, Gorman and Tehachapi", "box": (-119.00, 34.625, -118.20, 35.205), "states": ("CA",)},
+    "sangabriels": {"name": "The San Gabriel Mountains, Wrightwood and Palmdale", "box": (-118.20, 34.045, -117.40, 34.625), "states": ("CA",)},
+    "idyllwild": {"name": "Idyllwild, the San Jacinto Mountains and Temecula", "box": (-117.40, 33.465, -116.60, 34.045), "states": ("CA",)},
+    "ocotillowells": {"name": "Ocotillo Wells, Borrego Springs and Salton City", "box": (-116.60, 32.885, -115.80, 33.465), "states": ("CA",)},
+    "glamis": {"name": "Brawley, Glamis and the north Imperial Sand Dunes", "box": (-115.80, 32.885, -115.00, 33.465), "states": ("CA",)},
+    "picacho": {"name": "Picacho, the Chocolate Mountains and Cibola", "box": (-115.00, 32.885, -114.20, 33.465), "states": ("CA",)},
+    "jacumba": {"name": "Mount Laguna, Corral Canyon and Plaster City", "box": (-116.60, 32.500, -115.80, 32.885), "states": ("CA",)},
+    "buttercup": {"name": "Buttercup, Winterhaven and the south Imperial Sand Dunes", "box": (-115.00, 32.500, -114.20, 32.885), "states": ("CA",)},
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
 # (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.
@@ -494,7 +508,10 @@ TOWNS += ((-112.12, 41.05, -111.92, 41.33), (-112.10, 40.82, -111.86, 41.05), (-
           (-119.92, 39.43, -119.66, 39.62), (-119.80, 39.12, -119.71, 39.20), (-121.42, 38.66, -121.20, 38.84),   # Reno and Sparks; Carson City; Roseville and Rocklin
           (-121.42, 38.54, -121.04, 38.685), (-121.42, 38.36, -121.30, 38.46), (-121.32, 38.10, -121.24, 38.17),   # Rancho Cordova and Folsom; Elk Grove; Lodi
           (-122.44, 40.51, -122.29, 40.65), (-124.21, 40.73, -124.10, 40.81), (-121.90, 39.68, -121.76, 39.79), (-119.20, 35.25, -118.86, 35.46),   # Redding; Eureka; Chico; Bakersfield
-          (-107.91, 37.22, -107.84, 37.32))   # Durango
+          (-107.91, 37.22, -107.84, 37.32),   # Durango
+          (-118.20, 34.045, -117.40, 34.20), (-117.40, 34.045, -117.12, 34.22), (-117.12, 34.045, -117.00, 34.08), (-117.47, 34.36, -117.18, 34.58),   # Los Angeles to Rancho Cucamonga; San Bernardino; Yucaipa; Victorville and Hesperia
+          (-118.28, 34.53, -118.00, 34.74), (-117.40, 33.72, -117.10, 34.045), (-117.10, 33.70, -116.90, 33.78), (-117.30, 33.465, -117.05, 33.68),   # Palmdale and Lancaster; Riverside and Moreno Valley; Hemet; Temecula and Murrieta
+          (-117.71, 35.59, -117.63, 35.66), (-117.08, 34.86, -116.96, 34.92))   # Ridgecrest; Barstow
 
 
 def in_metro(p):

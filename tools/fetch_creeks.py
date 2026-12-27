@@ -13,6 +13,7 @@ import time
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from itertools import groupby
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 URL = "https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/6/query"
@@ -66,6 +67,24 @@ def trim(c):
     return simplify(out) if isinstance(out[0][0], float) else out
 
 
+def nearby(g):
+    """A line that runs far past the area (the Los Angeles Aqueduct is one record of 30 miles) keeps what is in or near it."""
+    w, s, e, n = BOX[0] - 0.1, BOX[1] - 0.1, BOX[2] + 0.1, BOX[3] + 0.1
+    lines = g["coordinates"] if g["type"] == "MultiLineString" else [g["coordinates"]]
+    if all(w <= p[0] <= e and s <= p[1] <= n for line in lines for p in line):
+        return g
+    runs = []
+    for line in lines:
+        for near, part in groupby(range(len(line)), lambda i: w <= line[i][0] <= e and s <= line[i][1] <= n):
+            part = list(part)
+            if near:                                   # one point more at each end, so the line still leaves the picture
+                runs.append(line[max(part[0] - 1, 0):part[-1] + 2])
+    runs = [r for r in runs if len(r) > 1]
+    if not runs:
+        return g
+    return {"type": "LineString", "coordinates": runs[0]} if len(runs) == 1 else {"type": "MultiLineString", "coordinates": runs}
+
+
 def main():
     cells, y = [], BOX[1]
     while y < BOX[3]:
@@ -81,8 +100,8 @@ def main():
                 p = {k.lower(): v for k, v in f["properties"].items()}
                 if f.get("geometry"):
                     found[p["objectid"]] = {"type": "Feature", "properties": {"name": p["gnis_name"]},
-                                            "geometry": {"type": f["geometry"]["type"],
-                                                         "coordinates": trim(f["geometry"]["coordinates"])}}
+                                            "geometry": nearby({"type": f["geometry"]["type"],
+                                                                "coordinates": trim(f["geometry"]["coordinates"])})}
     out = os.path.join(areas.DATA, "creeks.geojson")
     with open(out, "w") as f:
         json.dump({"type": "FeatureCollection", "features": [found[k] for k in sorted(found)]}, f, separators=(",", ":"))
