@@ -2990,11 +2990,11 @@
     }
     browseHead.hidden = true;
     late = late === true && drawn.text === text;
-    var c = readCoords(text), rows = [], gps = c && inArea(c);
+    var c = readCoords(text), rows = [], skiLater = [], gps = c && inArea(c);
     if (gps) rows.push({ title: c.lat.toFixed(6) + ', ' + c.lng.toFixed(6), sub: 'GPS coordinates: go there', act: function () { goCoords(c); } });
     SKI.forEach(function (s) {
       var hay = (s.name + ' ski area resort lift skiing, ' + (stateNames[s.state] || '') + ' ' + s.state).toLowerCase();
-      if (text.toLowerCase().split(/[,\s]+/).every(function (t) { return hay.indexOf(t) >= 0; })) rows.push({ title: s.name + ' ski area', sub: skiWords(s), act: function () { goSki(s); } });
+      if (text.toLowerCase().split(/[,\s]+/).every(function (t) { return hay.indexOf(t) >= 0; })) (bare(s.name).indexOf(bare(placeQuery(text).place || text)) === 0 ? rows : skiLater).push({ title: s.name + ' ski area', sub: skiWords(s), act: function () { goSki(s); } });      // "Mount Washington" is not Crystal Mountain, Washington
     });
     var flights = !gps && window.BCM.airports ? window.BCM.airports.match(text) : [];
     function flight(a) {
@@ -3025,6 +3025,7 @@
       rows.push({ o: o, title: o.p[0] + (codes.length === 1 ? ', ' + (stateNames[codes[0]] || codes[0]) : ''),
         sub: o.p[1] + (area === o.p[0] ? '' : ', ' + area + ' area') + (codes.length > 1 ? ' (' + codes.join(' or ') + ')' : ''), act: function () { go(o.p); } });
     });
+    skiLater.forEach(function (r) { rows.push(r); });
     flights.filter(function (a) { return !a.sure; }).forEach(function (a) { flight(a.airport); });
     // Rows that stay are not made again: a finger already down on one still opens it.
     var same = 0, n = rows.length;
