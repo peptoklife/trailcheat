@@ -21,7 +21,8 @@ for name, want in [("Tin Can (Starker closed)", True), ("Plunger (abandoned?)", 
     assert roads.closed_name(name) == want, name
 for name, icon, want in [("Jeannette Prandi Children's Center", "siteMedical", True), ("West Oakland Middle School Health Center", "siteMedical", True), ("Berkeley Mental Health", "siteMedical", True),
                          ("UCSF Benioff Children's Hospital San Francisco", "siteMedical", False), ("Schoolhouse Campground", "siteCamp", False), ("Children's Forest Trailhead", "siteTrailhead", False),
-                         ("National Children's Forest", "siteInfo", False), ("Terry Reilly Medical and Behavioral Health", "siteMedical", False), ("Banner Same-Day Care", "siteMedical", False)]:
+                         ("National Children's Forest", "siteInfo", False), ("Terry Reilly Medical and Behavioral Health", "siteMedical", False), ("Banner Same-Day Care", "siteMedical", False),
+                         ("Purgatory Jail", "siteFuel", True), ("Arizona Pain Treatment Centers", "siteMedical", False), ("CVCH Chelan Medical, Dental, & Behavioral", "siteMedical", False)]:
     assert roads.care(name, icon) == want, name
 for name, want in PLACES:
     assert roads.home(name) == want, name
