@@ -1,27 +1,106 @@
 """Write layers/names.json: the landmarks of every area (towns, lakes, summits, campgrounds and so on), so Search knows them all
 over the map without loading every area's full list of names, and layers/towns.json: only the towns, small, which Search reads
-first. The site needs both, always made together. Run it after the areas are built.
+first. The small famous.json list pairs with towns.json. Run it after the areas are built.
 
     python3 tools/build_names.py
 """
 import json
+import math
 import os
+import re
+from collections import Counter
+from pathlib import Path
 
 import areas
 import build_sizes
+import roads
+from trail_names import lines, plain
 
 KINDS = {"Town or place", "Wilderness", "Lake", "Reservoir", "Summit", "Gap", "Range", "Falls", "Campground, trailhead or site",
          "Arch", "Pillar", "Glacier", "Island", "Beach", "Park",
          "4x4 road or trail (jeep, UTV)", "Motorcycle trail", "ATV trail", "Bicycle trail"}      # well-known trails, data/trail_names.json
 
 
+# Public destinations not yet in the trail catalog. Only index actual place
+# rows, never manufacture a point from the destination name.
+DESTINATIONS = {
+    "Rubicon Trail", "Abrams Falls", "Grotto Falls", "Trillium Gap Trail", "Laurel Falls",
+    "Rainbow Falls", "Alum Cave Trail", "Chimney Tops", "Forney Ridge Trail", "Charlies Bunion",
+    "Appalachian Trail", "Ramsey Cascades", "Roaring Fork Motor Nature Trail", "Bearwallow",
+    "Big Coal River", "Braveheart", "Buffalo Mountain", "Cabwaylingo", "Devil Anse", "Indian Ridge",
+    "Ivy Branch", "Pinnacle Creek", "Pocahontas", "Rockhouse", "Tornado", "Warrior", "Dickey Bell",
+    "Dutch John", "Falls Dam", "Rocky Mountain Loop", "Slab Pile", "Wolf Den",
+    "Uwharrie National Recreation Trail", "Angleworm", "Powwow", "Border Route", "Eagle Mountain",
+    "Brule Lake", "Caribou Rock", "Kekekabic", "Sioux-Hustler", "Herriman Lake",
+    "Superior Hiking Trail", "Cadillac North Ridge", "Cadillac South Ridge", "Jordan Pond Path",
+    "Ocean Path", "Beehive Loop", "Gorham Mountain Loop", "Precipice", "Jordan Cliffs",
+    "North Bubble", "South Bubble", "Bubble Rock", "Gorge Path", "Deep Creek Trail",
+    "Natural Bridge Road", "Eagle Mountain Trail", "Hidden Valley", "Echo Canyon",
+    "Mist Trail", "Alpine Loop", "Navajo Loop", "Queens Garden", "Black Bear Pass",
+    "Engineer Pass", "Ophir Pass", "Imogene Pass", "The Narrows", "Angels Landing",
+    "Golden Bar", "Franconia Ridge", "Mount Washington", "Half Dome", "Clouds Rest",
+    "Observation Point", "Mount Whitney", "John Muir Trail", "Pacific Crest Trail", "Tahoe Rim Trail",
+}
+# A name can also belong to a street, lake or other mountain elsewhere.
+# Prefer these documented destinations for visitors searching from far away.
+PREFERRED = {
+    "animas": {"Alpine Loop", "Engineer Pass", "Imogene Pass", "Ophir Pass"},
+    "zion": {"The Narrows", "Observation Point", "Angels Landing", "West Rim Trail"},
+    "whitemountains": {"Mount Washington", "Franconia Ridge", "Franconia Ridge Trail"},
+    "panguitch": {"Queens Garden", "Queens Garden Trail"},
+    "tahoe": {"Rubicon Trail", "Tahoe Rim Trail"},
+    "yosemite": {"John Muir Trail", "Half Dome", "Clouds Rest", "Mist Trail"},
+    "moab": {"White Rim Road", "Hidden Valley", "Slickrock", "Elephant Hill"},
+}
+TRAILS = {"Hiking trail", "Motor trail", "Snowmobile trail", "Road or trail", "Route of several trails"}
+ROUTES = TRAILS | {"Road or street", "Motor route", "Forest road", "BLM route"}
+PRIVATE = re.compile(r"\b(?:private|driveway|house|home|residence|ranch[ -]+road)\b", re.I)
+
+
+def destinations():
+    with open(os.path.join(areas.ROOT, "data", "trail_names.json")) as f:
+        catalog = json.load(f)
+    names = set(DESTINATIONS)
+    for region in catalog["regions"]:
+        for trail in region["trails"]:
+            names.add(trail["name"])
+            names.update(trail.get("also", []))
+    return {plain(name) for name in names}
+
+
+def long_trails(folder):
+    """Measure actual lines, not their bounding boxes. Join named pieces within an area."""
+    lengths, longest = Counter(), {}
+    for source in ("trails", "mvum_trails", "snow_trails"):
+        path = folder / (source + ".json")
+        if not path.exists():
+            continue
+        with path.open() as f:
+            features = json.load(f)["features"]
+        for feature in features:
+            props = feature["properties"]
+            if not props.get("name"):
+                continue
+            for line in lines(feature["geometry"]):
+                scale = math.cos(math.radians(line[0][1]))
+                distance = sum(math.hypot((a[0] - b[0]) * scale, a[1] - b[1])
+                                for a, b in zip(line, line[1:])) * 111195
+                for name in {props["name"], props.get("also"), props.get("part")} - {None}:
+                    key = plain(name)
+                    lengths[key] += distance
+                    if distance > longest.get(key, (0,))[0]:
+                        longest[key] = (distance, line[len(line) // 2])
+    return {key: (longest[key][1], round(total / 1609.344)) for key, total in lengths.items() if total > 5 * 1609.344}
+
+
 def main():
-    out, towns, seen, old = {}, {}, set(), {}
+    famous = destinations()
+    out, towns, highlights, seen, old = {}, {}, {}, set(), {}
     with open(os.path.join(areas.ROOT, "layers", "areas.json")) as f:
         listing_now = json.load(f)
     stored = {x["id"]: x["from"].split(".com/", 1)[-1] for x in listing_now if x.get("from")}
     known = {x["id"] for x in listing_now}
-    for name in ("names", "towns"):
+    for name in ("names", "towns", "famous"):
         path = os.path.join(areas.ROOT, "layers", name + ".json")
         if os.path.exists(path):
             with open(path) as f:
@@ -36,13 +115,29 @@ def main():
                     raise SystemExit(f"{a}: its places.json is not here and layers/names.json has nothing of it")
                 out[a] = [r for r in old["names"].get(a) or [] if tuple(r) not in seen]
                 towns[a] = old["towns"].get(a) or []
+                highlights[a] = old.get("famous", {}).get(a, [])
                 seen.update(map(tuple, out[a]))
             continue
-        rows, towns[a] = [], []
+        measured = long_trails(Path(path).parent)
+        rows, towns[a], featured = [], [], {}
+        preferred = {plain(name) for name in PREFERRED.get(a, ())}
         with open(path) as f:
             for name, kind, *at in json.load(f):
                 if kind == "Town or place" and [name, kind, *at] not in towns[a]:
                     towns[a].append([name, kind, *at])      # not rounded: the same spot as in the area's own list
+                key = plain(name)
+                if (key in famous or key in preferred or kind in TRAILS and key in measured) and not PRIVATE.search(name) and not roads.home(name):
+                    point, miles = measured.get(key, (None, 0)) if kind in TRAILS else (None, 0)
+                    if not point:
+                        point = at if len(at) == 2 else [(at[0] + at[2]) / 2, (at[1] + at[3]) / 2]
+                    # One point per trail, even when the places file has many fragments.
+                    priority = 3 if kind in TRAILS else 2 if kind in ROUTES else 1 if kind in ("Gap", "Summit", "Ridge") else 0
+                    weight = 100 if key in preferred else min(miles, 99)
+                    if key not in featured or priority > featured[key][0]:
+                        row = [name, kind, *[round(v, 4) for v in point]]
+                        if weight:
+                            row.append(weight)
+                        featured[key] = (priority, row)
                 if kind not in KINDS:
                     continue
                 if kind not in ("Wilderness", "Lake", "Reservoir", "Park") and len(at) == 4:
@@ -52,6 +147,7 @@ def main():
                     seen.add(tuple(row))
                     rows.append(row)
         out[a] = rows
+        highlights[a] = [row for _, row in featured.values()]
     # the same landmarks once more, a file for each state (an area's first one), so that Search loads only what is near:
     # js/map.js finds the file by "namesIndex" in areas.json, and takes names.json when there is none or nothing near fits
     folder, listing = os.path.join(areas.ROOT, "layers", "names"), os.path.join(areas.ROOT, "layers", "areas.json")
@@ -72,7 +168,7 @@ def main():
     with open(listing + ".new", "w") as f:
         json.dump(listed, f, ensure_ascii=False, separators=(",", ":"))
     os.replace(listing + ".new", listing)
-    for name, d in (("names", out), ("towns", towns)):
+    for name, d in (("names", out), ("towns", towns), ("famous", highlights)):
         path = os.path.join(areas.ROOT, "layers", name + ".json")
         with open(path + ".new", "w") as f:
             json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
