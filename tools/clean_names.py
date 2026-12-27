@@ -22,9 +22,9 @@ KINDS = ("Road or street", "Road or trail", "Hiking trail", "Motor trail", "Moto
 def in_search(name, kind):
     """Does this row stay in Search?"""
     if kind == "Town or place":
-        return not roads.home(name)
+        return not roads.home(name) and not roads.lived_in(name)
     if kind == "Campground, trailhead or site":
-        return roads.site_name(name, "badge") == name
+        return roads.site_name(name, "badge") == name and not roads.lived_in(name)
     if kind not in KINDS or not roads.hidden(name):
         return True
     if roads.NO_NAME.match(name.strip()):
@@ -57,6 +57,9 @@ def clean(area, look=False):
             else:
                 new = {**d, "features": []}
                 for ft in d["features"]:
+                    if name == "sites" and roads.lived_in(ft["properties"].get("name")):
+                        said.setdefault((ft["properties"]["name"], "no badge"), set()).add(name)
+                        continue
                     p = {k: put(v, ft["properties"].get("icon")) if k == "name" else v for k, v in ft["properties"].items()}
                     if "name" in p and not p["name"]:
                         del p["name"]

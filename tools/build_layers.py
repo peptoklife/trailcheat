@@ -306,6 +306,11 @@ def not_motor(trails):
 
     The trail data lists some motor trails too. Drawn in green over the MVUM line they hid its color.
     """
+    number = lambda v: re.sub(r"^TR(BL)?", "", (re.search(r"\bTR[A-Z]*\d+[A-Z]?$", v or "") or [""])[0])      # "Dickey Bell OHV TRBL91" is the MVUM's TR91
+    same, wide = {}, 250.0
+    for f in roads.on_photo(roads.load("mvum_trails")):
+        if number(f["properties"].get("id")):
+            same.setdefault(number(f["properties"]["id"]), []).extend(p for c in lines(f["geometry"]) for p in steps(c))
     cell, near = 30.0, set()
     for name in ("mvum_trails", "mvum_roads"):
         for f in roads.on_photo(roads.load(name)):
@@ -320,6 +325,10 @@ def not_motor(trails):
     keep, gone = [], 0
     for f in trails:
         pts = [p for c in lines(f["geometry"]) for p in steps(c)]
+        twin = same.get(number(f["properties"].get("name")))      # the same trail by its number, where it ran in an older record
+        if twin and pts and all(any(abs(x - u) < wide and abs(y - v) < wide for u, v in twin) for x, y in pts):
+            gone += 1
+            continue
         if pts and sum(motor(x, y) for x, y in pts) > 0.8 * len(pts):
             gone += 1
         else:
@@ -429,7 +438,7 @@ def parking_and_boats(sites):
             p["motor"] = "right here" if d < 160 else f"about {d / 1609.34:.1f} mi, straight line"
     for f in out:
         f["properties"]["name"] = roads.site_name(f["properties"].get("name"), f["properties"].get("icon"))
-    return out
+    return [f for f in out if not roads.lived_in(f["properties"].get("name"))]
 
 
 def sound(g):
@@ -746,7 +755,7 @@ def places():
     with open(os.path.join(areas.DATA, "places.geojson")) as f:
         for ft in json.load(f)["features"]:
             p, all_c, b = ft["properties"], flat(ft["geometry"]), areas.BOX
-            if roads.home(p["name"]):
+            if roads.home(p["name"]) or roads.lived_in(p["name"]):
                 continue
             if areas.COLORADO:
                 import colorado

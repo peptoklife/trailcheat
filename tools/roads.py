@@ -34,6 +34,21 @@ HOME = re.compile(r"\bresidences?\b|\bstaff residen|(?<!cliff )\bdwellings?\b|\b
                   r"|\bstaff tent|^(?!.*\bRV\b).*\b(mobile|manufactured) home\b", re.I)      # a mobile home park without places for campers is no campground
 
 
+# Badges that go altogether (the owner's side decided it on 27 Dec 2026): care brought to people's homes, sober and group houses, and mobile home parks that do not say they take
+# travellers. OpenStreetMap lists many of them as clinics or camps. "Mountain Home" is a town in Idaho. A hospital, a clinic, a park with "RV", "campground" or "travel" in its name stays.
+LIVED_IN = re.compile(r"(?<!mountain )\bhome ?(health|care|hospice|infusion|dialysis)|\bin-home\b|\bhospice\b|\b(davita|dialysis)\b.*\bat home$|\bsober\b|\b(loyalty|arapahoe) house\b"
+                      r"|\bprovidence (heritage|sunshine) house\b|\bmobile (homes?|estates|manor)\b|\bmanufactured homes?\b|\bapartments\b|\b\d ?bed \d ?bath", re.I)
+TRAVELLERS = re.compile(r"\br\.? ?v\b|\bcamp(ing|grounds?|sites?)?\b|\btravel\b|\bresort\b", re.I)
+# Looked up one by one, 27 Dec 2026: a house, a trailer park whose record says no caravans and no tents, and Forest Service houses with no public use found
+NO_BADGE = {"6th street house", "roadrunner trailer park", "tusayan ranger house", "saguache bunkhouse", "warm springs ranger cabin"}
+
+
+def lived_in(name):
+    """No badge and no row in Search: people live there, or are cared for at home, and nobody on a trip has business there."""
+    n = (name or "").strip()
+    return n.lower() in NO_BADGE or bool(LIVED_IN.search(n)) and not TRAVELLERS.search(n)
+
+
 PLAIN_SITE = {"sitePicnic": "Picnic site", "siteCamp": "Campground", "siteTrailhead": "Trailhead", "siteRanger": "Ranger station"}
 
 

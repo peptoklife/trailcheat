@@ -81,6 +81,8 @@ def main():
                 continue                                  # the sick room of a children's camp, not a clinic
             if icon == "siteLookout" and "ookout" not in (t.get("name") or ""):
                 continue                                  # only towers named as lookouts: other towers are radio masts
+            if roads.lived_in(t.get("name")) or t.get("caravans") == t.get("tents") == "no" and icon == "siteCamp":
+                continue                                  # a mobile home park, or care brought to homes
             if roads.home(t.get("name"), icon) or t.get("building") in ("house", "residential", "detached"):
                 continue                                  # where a ranger or the staff live: a home is never marked
             p = spot(el)

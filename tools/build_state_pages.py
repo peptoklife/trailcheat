@@ -20,6 +20,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check_first
 import place_facts
 from sources import NATIONAL_ONLY
+
+LATER = {"OH", "MD"}          # only corners of squares reach into them
 from state_pages_text import PLACES, STATES
 
 ROOT = place_facts.ROOT
@@ -591,7 +593,7 @@ def main():
     for x in [p["areas"][0] for p in PLACES] + [a for p in PLACES for a in p["areas"]] + [s["go"] for s in STATES.values()]:
         if x not in ids:
             raise SystemExit(f"state_pages_text.py names the map square {x}, which layers/areas.json does not have")
-    new = {c for a in index for c in a["states"]} - set(STATES) - NATIONAL_ONLY
+    new = {c for a in index for c in a["states"]} - set(STATES) - NATIONAL_ONLY - LATER
     if new:
         print("The map has squares in states without a page: " + ", ".join(sorted(new)) + ". Add them to state_pages_text.py.")
     lost = sorted(set(STATES) - set(check_first.STATE)) + sorted({p["slug"] for p in PLACES} - set(check_first.PLACE))

@@ -16,6 +16,12 @@ LINES = [("697 Carr Ave Driveway", None, None, False), ("To Grandma's House", No
 for name, icon, want in SITES:
     assert roads.home(name, icon) == want, (name, icon)
 assert roads.site_name("Pelican Residence Building", "sitePicnic") == "Picnic site" and roads.site_name("Halfway House", "siteCamp") == "Halfway House"
+for name in ("Assured Home Health", "Comfort Keepers Home Care", "A Compassionate In-Home Care", "Pnrs Home Dialysis", "Phoenix Loyalty House", "Magic Valley Mobile Home Estates", "Four Winds Mobile Estates",
+             "Missile Drive Manufactured Home Community", "W.O.W. cottage 3Bed 2Bath", "6th street house"):
+    assert roads.lived_in(name), name
+for name in ("Hines RV & Mobile Home Park", "Burton's Mobile Home & R.V. Park", "Alburgh Travel Trailer Park", "Mountain Home Health Clinic", "Mountain Home", "Homestead #2", "Halfway House", "Diamond Lake Trailer Court",
+             "Clackamas Lake Ranger House", "Tamarisk Mobile Home Park & Campground (Cyclists Welcome)", "Ogden Rehabilitation Hospital", None):
+    assert not roads.lived_in(name), name
 for name, want in PLACES:
     assert roads.home(name) == want, name
 for name, road, trail, search in LINES:
