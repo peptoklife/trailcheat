@@ -2568,10 +2568,58 @@
   };
   var browseHead = $('browse-head'), browseBack = $('browse-back'), jumps = $('browse-jumps');
   var browseCountry = '';
+  // Check the entire section, including crossings between vertices. Use loaded
+  // polygons so the result does not depend on zoom or a visible parcel switch.
+  function privateGround() {
+    var polygons = [];
+    ['land', 'tax_lots'].forEach(function (source) {
+      (held[source] && held[source].features || []).forEach(function (f) {
+        if (!f.properties.private && f.properties.kind !== 'Private land') return;
+        var g = f.geometry;
+        (g.type === 'Polygon' ? [g.coordinates] : g.coordinates).forEach(function (rings) {
+          var box = [Infinity, Infinity, -Infinity, -Infinity];
+          rings[0].forEach(function (p) {
+            box[0] = Math.min(box[0], p[0]);
+            box[1] = Math.min(box[1], p[1]);
+            box[2] = Math.max(box[2], p[0]);
+            box[3] = Math.max(box[3], p[1]);
+          });
+          polygons.push({ rings: rings, box: box });
+        });
+      });
+    });
+    return polygons;
+  }
+  function crossesPrivate(line, polygons) {
+    function side(a, b, p) {
+      return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+    }
+    function outside(a, b, box) {
+      return Math.max(a[0], b[0]) < box[0] || Math.min(a[0], b[0]) > box[2] ||
+        Math.max(a[1], b[1]) < box[1] || Math.min(a[1], b[1]) > box[3];
+    }
+    return polygons.some(function (poly) {
+      if (inside(poly.rings, line[0][0], line[0][1])) return true;
+      for (var i = 1; i < line.length; i++) {
+        var a = line[i - 1], b = line[i];
+        if (outside(a, b, poly.box)) continue;
+        for (var r = 0; r < poly.rings.length; r++) {
+          var ring = poly.rings[r];
+          for (var j = 1; j < ring.length; j++) {
+            var c = ring[j - 1], d = ring[j];
+            if (side(a, b, c) * side(a, b, d) <= 0 && side(c, d, a) * side(c, d, b) <= 0 &&
+                !outside(a, b, [Math.min(c[0], d[0]), Math.min(c[1], d[1]), Math.max(c[0], d[0]), Math.max(c[1], d[1])])) return true;
+          }
+        }
+      }
+      return false;
+    });
+  }
   function nearbyTrails() {
-    var center = map.getCenter(), choices = new Map();
+    var center = map.getCenter(), choices = new Map(), polygons = privateGround();
     (held.trails && held.trails.features || []).forEach(function (feature) {
       var props = feature.properties, geometry = feature.geometry;
+      if (props.private || /\b(?:private|driveway|house|home|residence|ranch[ -]+road)\b/i.test(props.name)) return;
       if (!props.name || geometry.type !== 'LineString' || !window.BCM.layers.shows('trails', props)) return;
       var line = geometry.coordinates, length = 0, nearest = Infinity, point;
       for (var i = 0; i < line.length; i++) {
@@ -2581,11 +2629,16 @@
       }
       var old = choices.get(props.name);
       if (length && (!old || nearest < old.distance)) {
-        choices.set(props.name, { name: props.name, point: point, distance: nearest, length: length,
+        choices.set(props.name, { name: props.name, point: point, distance: nearest, length: length, line: line,
           kind: props.motor ? 'Motor trail' : props.wilderness ? 'Wilderness trail' : 'Trail' });
       }
     });
-    return Array.from(choices.values()).sort(function (a, b) { return a.distance - b.distance; }).slice(0, 3);
+    var sorted = Array.from(choices.values()).sort(function (a, b) { return a.distance - b.distance; });
+    var nearby = [];
+    for (var i = 0; i < sorted.length && nearby.length < 3; i++) {
+      if (!crossesPrivate(sorted[i].line, polygons)) nearby.push(sorted[i]);
+    }
+    return nearby;
   }
   function showNearby() {
     browseBack.hidden = false;
