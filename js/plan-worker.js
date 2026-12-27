@@ -355,7 +355,7 @@ function snaps(g, group, p) {
 }
 // One place on the network for each point. Points that can be joined should be: the group of roads that reaches the most of
 // them wins, and among those the nearest. A lone scrap of road beside the point must not spoil the trip.
-function place(all) {
+function place(all, g) {
   var tally = new Map();
   all.forEach(function (m) { m.forEach(function (s, id) { var t = tally.get(id) || { n: 0, far: 0 }; t.n++; t.far += s.far; tally.set(id, t); }); });
   var order = Array.from(tally.entries()).sort(function (a, b) { return b[1].n - a[1].n || a[1].far - b[1].far; });
@@ -367,7 +367,9 @@ function place(all) {
       if (!connected) continue;
       // A point already on a usable road must not jump to a different road
       // across open ground merely because that road connects to another pin.
-      if (near.far <= 15 && connected.far > 30) return near;
+      // An isolated driveway stub is weak evidence of the intended road.
+      // Preserve a precise pin on a substantial section, not on a short stub.
+      if (near.far <= 15 && connected.far > 30 && g.len[near.e] > 150) return near;
       return connected;
     }
     return near;
@@ -469,7 +471,7 @@ function tell(g, w, way, a, b) {           // a found way, as the page needs it
 }
 function solve(g, kind, d, pts, straight) {
   if (!g.worn || g.worn.kind !== kind || g.worn.d !== d) g.worn = dress(g, kind, d);
-  var w = g.worn, at = place(pts.map(function (p) { return snaps(g, w.group, p); })), legs = [];
+  var w = g.worn, at = place(pts.map(function (p) { return snaps(g, w.group, p); }), g), legs = [];
   for (var i = 1; i < pts.length; i++) {
     if (straight[i]) { legs.push({ straight: true }); continue; }
     var a = at[i - 1], b = at[i], way = a && b && a.group === b.group ? search(g, w, a, b) : null;
