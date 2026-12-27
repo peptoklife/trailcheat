@@ -21,10 +21,17 @@
   // Countries. The map is held inside one of them at a time (hold: a little past its border); going to a place in another one switches (toRegion).
   // The first is where the map opens. A new country needs its own map pictures, words (abroad()) and js/abroad.js.
   var REGIONS = [{ id: 'US', box: AREA, hold: AREA },
-    { id: 'CH', name: 'Switzerland', box: [[5.9, 45.8], [10.55, 47.85]], hold: [[5.15, 45.4], [11.47, 48.23]] }];
+    { id: 'CH', name: 'Switzerland', box: [[5.9, 45.8], [10.55, 47.85]], hold: [[5.15, 45.4], [11.47, 48.23]] },
+    // Beside the United States: which side of the border a spot is on says the outline in js/ontario.js, and the map changes sides by itself (crossed())
+    { id: 'ON', name: 'Ontario', box: [[-95.2, 41.6], [-74.3, 56.95]], hold: [[-97, 40.5], [-72.5, 57.5]], is: window.ONTARIO.inside }];
   var region = REGIONS[0], AMERICA = [-180, 15, -50, 75];      // US picture servers are not asked for ground on another continent
   // swisstopo, Switzerland's federal map office: free to use with its credit. Past the border it answers with white pieces when zoomed in.
   var SWISS = 'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.{layer}/default/current/3857/{z}/{x}/{y}.jpeg';
+
+  // Ontario's own pictures (Land Information Ontario, Open Government Licence - Ontario). Backup for the topo map: Natural Resources Canada.
+  var LIO = 'https://ws.lioservices.lrc.gov.on.ca/', ON_BASE = { ontopo: [LIO + 'arcgis1/rest/services/LIO_Cartographic/LIO_Topographic/MapServer/tile/{z}/{y}/{x}', 17],
+    onsat: [LIO + 'arcgis2/rest/services/LIO_Imagery/Ontario_Imagery_Web_Map_Service/MapServer/tile/{z}/{y}/{x}', 19] };
+  var CBMT = 'https://maps-cartes.services.geo.ca/server2_serveur2/rest/services/BaseMaps/CBMT_CBCT_GEOM_3857/MapServer/tile/{z}/{y}/{x}';
 
   var TOPO = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}';
   // Oregon 2024, 1 ft. Asked for in small pieces: big requests come back partly black.
@@ -166,7 +173,7 @@
       samples: [S('shutLine'), S('shutArea'), S('orderShut'), S('orderMotor'), S('orderSnow')] },
     { id: 'land', label: 'Public land', on: true,
       note: 'Who manages the land, from BLM or state records: tap the land to see whose, the full list is on the Sources page. Boundaries are approximate. New York’s is as it was in 2021, Wisconsin’s 2022, Minnesota’s 2015 and Michigan’s 2007 to 2016. No shading means private or not recorded: tap to check. Tribal land: you may need the tribe’s permission to be there. In South Dakota it is the whole outline of a reservation, private lots included. In Colorado most state trust land is closed to the public; in Arizona and New Mexico it needs a permit. Tapped military land: access is limited, stay out unless the installation says it is open.',
-      samples: [S('landForest'), S('landBLM'), S('landState'), S('landTribal'), S('landMilitary'), S('landOther')] },
+      samples: [S('landForest'), S('landBLM'), S('landState'), S('landCrown'), S('landProvPark'), S('landLocal'), S('landTribal'), S('landMilitary'), S('landOther')] },
     { id: 'wilderness', label: 'Wilderness', on: true, samples: [S('wilderness')] },
     { id: 'water', label: 'Rivers, creeks and lakes', on: true, samples: [S('creek'), S('lake')] },
     { id: 'sites', label: 'Camping, OHV parking, boats and services', on: true,
@@ -905,16 +912,17 @@
     },
     land: function () {
       // forest, BLM, state, anything else federal: one color each, light enough for the photo to show
-      var by = function (forest, blm, state, tribal, military, other) {
+      var by = function (forest, blm, state, crown, park, local, tribal, military, other) {
         return ['match', ['get', 'kind'], 'National forest', forest, 'BLM land', blm,
-          'State land', state, 'State park', state, 'State wildlife area', state, 'Local government land', state, 'Tribal land', tribal, 'Military land', military, other];
+          'State land', state, 'State park', state, 'State wildlife area', state, 'Local government land', state, 'Crown land', crown, 'Provincial park', park, 'Provincial park, no staff or services', park, 'Conservation reserve', park, 'Conservation area or local forest', local,
+          'Tribal land', tribal, 'First Nation land', tribal, 'Military land', military, other];
       };
       // BLM Idaho's records also say where land is private: kept so a tap can say so, never shaded
-      // 'No data': past the Swiss border
+      // 'No data': past the Swiss border, or Ontario's
       var shown = function (v) { return ['case', ['in', ['get', 'kind'], ['literal', ['Private land', 'No data']]], 0, v]; };
       add('land', { id: 'pub-fill', type: 'fill', source: 'land',
-        paint: { 'fill-color': by(L.landForest, L.landBLM, L.landState, L.landTribal, L.landMilitary, L.landOther),
-          'fill-opacity': shown(by(0.16, 0.24, 0.24, 0.3, 0.34, 0.24)),
+        paint: { 'fill-color': by(L.landForest, L.landBLM, L.landState, L.landCrown, L.landProvPark, L.landLocal, L.landTribal, L.landMilitary, L.landOther),
+          'fill-opacity': shown(by(0.16, 0.24, 0.24, 0.2, 0.24, 0.24, 0.3, 0.34, 0.24)),
           'fill-antialias': false } });      // the records come in square-mile pieces: no outlines, or they draw a grid
     },
     hunting: function () {
@@ -1360,7 +1368,7 @@
   // Each country has its own pictures. Those of the others are hidden, so nothing is asked of their servers and no credit is shown for them.
   var SWISS_BASE = { chtopo: ['pixelkarte-farbe', 17], chsat: ['swissimage', 18] };
   function applyBase() {
-    var swiss = region.id === 'CH', chosen = base;
+    var swiss = region.id === 'CH', ontario = region.id === 'ON', chosen = base;
     if (swiss) Object.keys(SWISS_BASE).forEach(function (id) {
       if (map.getSource(id)) return;
       map.addSource(id, { type: 'raster', tiles: [SWISS.replace('{layer}', SWISS_BASE[id][0])], tileSize: 256, maxzoom: SWISS_BASE[id][1], bounds: [5.15, 45.4, 11.47, 48.23],
@@ -1370,8 +1378,33 @@
     Object.keys(SWISS_BASE).forEach(function (id) {
       if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', swiss && id === (chosen === 'topo' ? 'chtopo' : 'chsat') ? 'visible' : 'none');
     });
-    drawBase(swiss ? '' : base);
+    if (ontario) Object.keys(ON_BASE).forEach(function (id) {
+      if (map.getSource(id)) return;
+      map.addSource(id, { type: 'raster', tiles: [ON_BASE[id][0]], tileSize: 256, maxzoom: ON_BASE[id][1], bounds: [-95.3, 41.5, -74.2, 57],
+        attribution: 'Contains information licensed under the <a href="https://www.ontario.ca/page/open-government-licence-ontario" target="_blank" rel="noopener">Open Government Licence – Ontario</a>' });
+      map.addLayer({ id: id, type: 'raster', source: id }, 'naip');
+    });
+    Object.keys(ON_BASE).forEach(function (id) {
+      if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', ontario && id === (chosen === 'topo' ? 'ontopo' : 'onsat') ? 'visible' : 'none');
+    });
+    drawBase(swiss || ontario ? '' : base);
+    map.setLayerZoomRange('satquick', 0, ontario && onErrors.onsat < 8 ? 12 : 24);          // farther north it has no close pictures
+    if (ontario && chosen === 'sat') map.setLayoutProperty('satquick', 'visibility', 'visible');      // past the border, and until the sharper one is in
   }
+  // The province's topo map does not answer: the federal one, which stops at zoom 15. The photo: the softer USGS one stays under it.
+  var onErrors = { ontopo: 0, onsat: 0 };
+  map.on('error', function (e) {
+    var id = e && e.sourceId;
+    if (!Object.prototype.hasOwnProperty.call(onErrors, id) || navigator.onLine === false || ++onErrors[id] !== 8) return;
+    if (id === 'ontopo') {
+      map.removeLayer(id); map.removeSource(id);
+      map.addSource(id, { type: 'raster', tiles: [CBMT], tileSize: 256, maxzoom: 15, bounds: [-95.3, 41.5, -74.2, 57],
+        attribution: 'Contains information licensed under the <a href="https://open.canada.ca/en/open-government-licence-canada" target="_blank" rel="noopener">Open Government Licence – Canada</a>' });
+      map.addLayer({ id: id, type: 'raster', source: id, layout: { visibility: region.id === 'ON' && base === 'topo' ? 'visible' : 'none' } }, 'naip');
+    }
+    if (id === 'onsat') map.setLayerZoomRange('satquick', 0, 24);
+    if (region.id === 'ON') showToast(id === 'ontopo' ? 'Ontario’s topo map is not answering. Showing Canada’s simpler one instead.' : 'Ontario’s photo is not answering. Showing a softer USGS one.');
+  });
   function drawBase(base) {
     if (base === 'sat') checkImagery();
     map.setLayoutProperty('topo', 'visibility', base === 'topo' ? 'visible' : 'none');
@@ -1709,11 +1742,11 @@
   // Who drew a road or trail ("src", from tools/build_layers.py: keep SRC_CODE there in step), and the day it was copied (areas.json).
   var WHO = { F: 'Forest Service', B: 'BLM', U: 'USGS', O: 'OpenStreetMap', H: 'drawn by hand for this map from the photo', T: 'Forest Service topographic map',
     WA: 'Washington State', UT: 'Utah UGRC', CO: 'Colorado Parks and Wildlife', AZ: 'Arizona State Parks', NM: 'New Mexico State Parks',
-    SD: 'South Dakota Game, Fish and Parks', NH: 'New Hampshire', VT: 'Vermont E911', WV: 'West Virginia Trail Inventory', VA: 'Virginia State Parks', KY: 'State of Kentucky', TN: 'Tennessee Wildlife Resources Agency', PA: 'Pennsylvania Game Commission', NC: 'North Carolina State Parks', NP: 'National Park Service', OR: 'Oregon Department of Forestry', CH: 'swisstopo', CHO: 'OpenStreetMap', ED: 'El Dorado County', ID: 'Idaho Parks and Recreation', UB: 'Utah UGRC / BLM', AR: 'Arkansas State Parks and Natural Heritage Commission' };
+    SD: 'South Dakota Game, Fish and Parks', NH: 'New Hampshire', VT: 'Vermont E911', WV: 'West Virginia Trail Inventory', VA: 'Virginia State Parks', KY: 'State of Kentucky', TN: 'Tennessee Wildlife Resources Agency', PA: 'Pennsylvania Game Commission', NC: 'North Carolina State Parks', NP: 'National Park Service', OR: 'Oregon Department of Forestry', CH: 'swisstopo', CHO: 'OpenStreetMap', ONO: 'OpenStreetMap', ONT: 'Ontario Trail Network', ONM: 'Ontario Ministry of Natural Resources', ED: 'El Dorado County', ID: 'Idaho Parks and Recreation', UB: 'Utah UGRC / BLM', AR: 'Arkansas State Parks and Natural Heritage Commission' };
   var KIND = { roads_added: 'roads', trails: 'trails', mvum_roads: 'mvum', mvum_trails: 'mvum', snow_trails: 'snow' };
   function copied(source, src, at) {          // 'Dec 26, 2026', or '' where the area does not say
     var days = atPoint(at).filter(function (x) { return under(x, at) && x.files.indexOf(source) >= 0; }).map(function (a) {
-      return src === 'H' || src === 'ID' ? '' : src === 'O' || src === 'CHO' ? a.osm : typeof a.got === 'object' ? a.got[KIND[source]] : a.got;
+      return src === 'H' || src === 'ID' ? '' : src === 'O' || src === 'CHO' || src === 'ONO' ? a.osm : typeof a.got === 'object' ? a.got[KIND[source]] : a.got;
     });
     var day = days.every(function (x) { return x === days[0]; }) ? days[0] : '';      // on a border it is not known which area's copy this is
     var d = /^(\d{4})-(\d\d)-(\d\d)$/.exec(day || '');
@@ -1759,6 +1792,15 @@
     });
     el.appendChild(button);
   }
+  function ontarioRows(el, rows) {            // [label, words, link, the link's words] from js/ontario.js
+    rows.forEach(function (r) {
+      row(el, r[0], r[1]);
+      if (!r[2]) return;
+      var a = document.createElement('a');
+      a.href = r[2]; a.textContent = r[3]; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.className = 'site-link';
+      el.appendChild(a);
+    });
+  }
   function describe(f, land, at) {
     var p = f.properties || {}, el = document.createElement('div');
     el.className = 'pop';
@@ -1782,6 +1824,11 @@
     } else if ((s === 'trails' || s === 'roads_added') && /^CH/.test(p.src || '')) {
       h.textContent = p.name || (s === 'trails' ? p.use || 'Trail' : 'Road');
       swiss(s, p).forEach(function (r) { row(el, r[0], r[1]); });
+      drawnBy(el, s, p.src, at);
+    } else if ((s === 'trails' || s === 'roads_added') && /^ON/.test(p.src || '')) {
+      h.textContent = p.name || (s === 'trails' ? 'Trail' : 'Road');
+      if (s === 'trails' && !p.motor) hikeSummary(el, at, p);
+      ontarioRows(el, window.ONTARIO.lines(s, p));
       drawnBy(el, s, p.src, at);
     } else if (s === 'trails') {
       h.textContent = p.name || 'Trail';
@@ -1854,6 +1901,12 @@
       row(el, 'Source', 'swisstopo');
       row(el, 'Note', { siteHut: 'Opening times, beds and prices are not on record. Many huts are closed or have no staff outside the season: call ahead.', siteCamp: 'Season, fees and rules are not on record: ask before you go.',
         siteLift: 'Timetables are not on record. Many lifts stand still between seasons and in bad weather: ask the operator.' }[p.icon] || 'Fees, time limits and winter closures are not on record: read the signs.');
+    } else if (s === 'sites' && p.src === 'ON') {
+      h.textContent = p.name;
+      row(el, 'What', p.what || LEGEND[p.icon].label);
+      row(el, 'Fee', p.fee);
+      row(el, 'Source', p.by === 'O' ? 'OpenStreetMap volunteers' : 'Province of Ontario (Land Information Ontario)');
+      row(el, 'Note', 'It may be closed, full, or need a reservation or a fee: check before you go, and obey the signs.');
     } else if (s === 'sites') {
       h.textContent = p.name;
       row(el, 'What', LEGEND[p.icon] && LEGEND[p.icon].label);
@@ -1890,7 +1943,7 @@
       h.textContent = p.name || p.kind;
       row(el, 'What', p.name ? p.kind : '');
       row(el, 'Access', p.state);
-      row(el, 'Note', 'From OpenStreetMap volunteers. It may be open, locked or gone: obey what is posted.');
+      row(el, 'Note', (p.src === 'ON' ? 'From the province’s list of road barriers.' : 'From OpenStreetMap volunteers.') + ' It may be open, locked or gone: obey what is posted.');
     } else if (s === 'springs') {
       h.textContent = p.name || 'Spring';
       row(el, 'Note', 'From USGS records. It can be dry, and the water is not tested: treat it before drinking.');
@@ -1937,6 +1990,9 @@
         if (/national park/i.test(p.kind)) row(el, 'Rules', 'Leaving the marked paths is forbidden, dogs are not allowed even on a lead, and the park is closed in winter. From the park’s own rules (nationalpark.ch, read December 26, 2026).');
         row(el, 'Source', 'Federal Office for the Environment (FOEN). Boundaries are approximate. Cantonal and local reserves and wildlife quiet zones are not on this map.');
       }
+    } else if (s === 'land' && (((at && regionAt(at)) || region).id === 'ON' || p.kind === 'No data')) {
+      h.textContent = p.name || p.kind;
+      ontarioRows(el, window.ONTARIO.land(p));
     } else if (s === 'land') {
       h.textContent = p.name || p.kind;
       if (p.name && String(p.name).toLowerCase().indexOf(String(p.kind).toLowerCase()) < 0) row(el, 'Land', p.kind);
@@ -2669,7 +2725,8 @@
     return { lat: lat, lng: lng };
   }
   function regionAt(c) {
-    return REGIONS.filter(function (r) { return c.lng >= r.box[0][0] && c.lng <= r.box[1][0] && c.lat >= r.box[0][1] && c.lat <= r.box[1][1]; })[0];
+    var own = REGIONS.filter(function (r) { return r.is && r.is(c); })[0];
+    return own || REGIONS.filter(function (r) { return !r.is && c.lng >= r.box[0][0] && c.lng <= r.box[1][0] && c.lat >= r.box[0][1] && c.lat <= r.box[1][1]; })[0];
   }
   function inArea(c) { return !!regionAt(c); }
   function abroadAt(c) { var r = regionAt(c); return !!r && r.id !== 'US'; }
@@ -2681,8 +2738,8 @@
   var radarWas = false;
   function radarOn() { return GROUPS.some(function (g) { return g.id === 'radar' && g.on; }); }
   // Before going to a spot: in another country the map's limits and pictures change first. True when they did: then jump, do not fly.
-  function toRegion(c) {
-    var r = regionAt(c);
+  function toRegion(c, id) {
+    var r = id ? REGIONS.filter(function (x) { return x.id === id; })[0] : regionAt(c);
     if (!r || r === region) return false;
     var B = window.BCM;
     if (B && B.view3d && B.view3d.on()) B.view3d.flat();      // also ends the standing view. Its credit and heights belong to the other country
@@ -2690,15 +2747,30 @@
     // The radar covers the US only, and it gives back the limits it found: off first, and on again after the way back.
     if (B && radarOn()) { B.setGroup('radar', false); store.set('layer:radar', '1'); radarWas = true; }
     if (spot) spot.remove();
+    map.stop();                 // before the change: the end of a flight still belongs to the country it was in (crossed())
     region = r;
     unitsFor(c);
-    map.stop();
     map.setMaxBounds(r.hold);
     if (ready) applyBase();
     if (B && r.id === 'US' && radarWas) { radarWas = false; B.setGroup('radar', true); }
     document.dispatchEvent(new CustomEvent('bcm:region'));
     return true;
   }
+
+  // Over the border between Ontario and the United States by moving the map: its pictures, units and words follow, and nothing else stops.
+  function crossed() {
+    var r = regionAt(map.getCenter());
+    if (!r || r === region || !(r.is || region.is) || !ready || map.isMoving()) return;
+    var B = window.BCM;
+    if (B && radarOn()) { B.setGroup('radar', false); store.set('layer:radar', '1'); radarWas = true; }
+    region = r;
+    unitsFor(map.getCenter());
+    map.setMaxBounds(r.hold);
+    applyBase();
+    if (B && r.id === 'US' && radarWas) { radarWas = false; B.setGroup('radar', true); }
+    document.dispatchEvent(new CustomEvent('bcm:region'));
+  }
+  map.on('moveend', crossed);
 
   // The lists of this opening of Search. 0: none asked for yet, 1: the towns are on their way, 2: a short wait for the typing to
   // stop, 3: the rest is on its way, 4: all here (or did not come). eager: the rest is very slow, so show what is here meanwhile.
@@ -3097,7 +3169,7 @@
     OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina',
     SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia',
     WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming',
-    CH: 'Switzerland'
+    CH: 'Switzerland', ON: 'Ontario'
   };
   var browseHead = $('browse-head'), browseBack = $('browse-back'), jumps = $('browse-jumps');
   var browseCountry = '', directory = null;
@@ -3567,7 +3639,7 @@
     map: map, geo: geo, groups: GROUPS, badge: badge, font: FONT, toast: showToast, measuring: false,
     marks: function () { return marks.slice(); },
     fill: fill, inArea: inArea, regionAt: regionAt, goAirport: goAirport, toRegion: toRegion, unitsFor: unitsFor, region: function () { return region; }, swiss: swiss,
-    topoTile: function () { return region.id === 'CH' ? SWISS.replace('{layer}', SWISS_BASE.chtopo[0]) : map.getStyle().sources.topo.tiles[0]; },
+    topoTile: function () { return region.id === 'CH' ? SWISS.replace('{layer}', SWISS_BASE.chtopo[0]) : region.id === 'ON' ? ON_BASE.ontopo[0] : map.getStyle().sources.topo.tiles[0]; },
     closeSpot: function () { if (spot) spot.remove(); },
     spotAt: function () { return spot && spot.isOpen() ? spot.getLngLat() : null; },
     setGroup: function (id, on) {

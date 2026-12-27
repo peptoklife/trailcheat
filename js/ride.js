@@ -254,6 +254,7 @@
   }
   function start() {
     if (B.stand && B.stand.on()) { B.toast('Leave the standing view first.', true); return; }
+    if (B.region().id === 'ON') { B.toast('This works in the United States only. In Ontario, solid brown trails have motor use on record: tap one to see for which machines, and its pass.', true); return; }
     if (B.region().id !== 'US') { B.toast('There are no records of which vehicles may use the roads and trails in ' + B.region().name + '. This works in the United States only.', true); return; }
     B.only('ride');
     on = true;

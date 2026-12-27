@@ -23,7 +23,7 @@ import forest_orders
 GROUPS = (("national", "Whole country"), ("imagery", "Photos, topo maps and heights"), ("OR", "Oregon"), ("WA", "Washington"), ("ID", "Idaho"),
           ("MT", "Montana"), ("WY", "Wyoming"), ("NV", "Nevada"), ("UT", "Utah"), ("CO", "Colorado"), ("CA", "California"), ("AZ", "Arizona"),
           ("NM", "New Mexico"), ("SD", "South Dakota"), ("NH", "New Hampshire"), ("VT", "Vermont"), ("ME", "Maine"), ("MA", "Massachusetts"), ("NY", "New York"), ("MI", "Michigan"), ("MN", "Minnesota"), ("WI", "Wisconsin"),
-          ("PA", "Pennsylvania"), ("OH", "Ohio"), ("MD", "Maryland"), ("WV", "West Virginia"), ("VA", "Virginia"), ("KY", "Kentucky"), ("TN", "Tennessee"), ("NC", "North Carolina"), ("AR", "Arkansas"), ("OK", "Oklahoma"), ("TX", "Texas"), ("CH", "Switzerland"), ("ski", "3D ski maps"), ("software", "Software, lettering and drawings"))
+          ("PA", "Pennsylvania"), ("OH", "Ohio"), ("MD", "Maryland"), ("WV", "West Virginia"), ("VA", "Virginia"), ("KY", "Kentucky"), ("TN", "Tennessee"), ("NC", "North Carolina"), ("AR", "Arkansas"), ("OK", "Oklahoma"), ("TX", "Texas"), ("ON", "Ontario, Canada"), ("CH", "Switzerland"), ("ski", "3D ski maps"), ("software", "Software, lettering and drawings"))
 STATES = {k for k, _ in GROUPS if len(k) == 2}
 LIVE = "Live: it loads from their server when you look"
 READ = "December 26, 2026"                    # when the terms below were last read
@@ -341,6 +341,24 @@ NOT_SOURCES = {
     "gis.rcgov.org",                                                                   # only named as not used (south_dakota.py)
     "awesome-ski-maps.vercel.app",                                                     # where the ski project puts its own pages
 }
+
+# ---------- Ontario ----------
+OGL_ON = "Open Government Licence – Ontario: free to copy, change and share, also commercially, with its credit line; no warranty, and no hint that the province endorses this site."
+S("ontario-lio", "ON", "Province of Ontario, Land Information Ontario: Ontario Trail Network, MNR roads and barriers, Crown land, parks, waters, names",
+  "https://geohub.lio.gov.on.ca/", "Trails with their uses and who runs them, resource roads, road barriers, Crown land, provincial parks, conservation reserves, federal and First Nation land, fishing access and boat launches, Wildlife Management Units, lakes, streams and place names.",
+  OGL_ON, "https://www.ontario.ca/page/open-government-licence-ontario", "Contains information licensed under the Open Government Licence – Ontario.", "December 27, 2026",
+  ("ws.lioservices.lrc.gov.on.ca", "geohub.lio.gov.on.ca", "www.ontario.ca"),
+  "Picked out by kind, simplified, cut into map squares and put into this site's own words. No property lines and no names of owners were taken.", "conditions")
+S("ontario-maps", "ON", "Province of Ontario: topographic map and imagery", "https://geohub.lio.gov.on.ca/", "The topo map and the photo in Ontario. The photo is put together from several years, so some of it is old.",
+  OGL_ON, "https://www.ontario.ca/page/open-government-licence-ontario", "Contains information licensed under the Open Government Licence – Ontario.", LIVE, ("ws.lioservices.lrc.gov.on.ca",), mark="conditions")
+S("canada-basemap", "ON", "Natural Resources Canada: Canada Base Map (CBMT)", "https://open.canada.ca/data/en/dataset/296de17c-001c-4435-8f9a-f5acab61e85c", "Backup when the province's topo map does not answer.",
+  "Open Government Licence – Canada: free to use with its credit line; no warranty.", "https://open.canada.ca/en/open-government-licence-canada", "Contains information licensed under the Open Government Licence – Canada.", LIVE,
+  ("maps-cartes.services.geo.ca", "open.canada.ca"), mark="conditions")
+S("canada-weather", "ON", "Environment and Climate Change Canada: forecasts and alerts", "https://weather.gc.ca/", "“Weather and snow” in Ontario: the forecast of the nearest town, and the alerts that hold at the spot.",
+  "Data Server End-use Licence: free to use with its credit line. Alerts must be passed on unaltered. Use here does not mean that the department endorses this site.", "https://eccc-msc.github.io/open-data/licence/readme_en/",
+  "Contains information licenced under the Data Server End-use Licence of Environment and Climate Change Canada.", LIVE, ("api.weather.gc.ca", "weather.gc.ca", "eccc-msc.github.io"), mark="conditions")
+S("ontario-links", "ON", "Ontario Parks, Parks Canada, the forests, clubs and road information", "https://www.ontarioparks.ca/", "Links only: passes, permits, closures, fire bans and road conditions. No map data of the clubs or of the Bruce Trail Conservancy is on this map.",
+  "Links only.", None, "None needed for a link", "None", ("www.ontarioparks.ca", "parks.canada.ca", "grca.on.ca", "www.northumberland.ca", "www.thetrail.ca", "www.ottawavalleytrail.com", "www.kawarthalakes.ca", "ofatv.org", "511on.ca", "www.lioapplications.lrc.gov.on.ca", "www.ofsc.on.ca", "brucetrail.org"))
 
 # ---------- Switzerland ----------
 S("swisstopo", "CH", "swisstopo, Federal Office of Topography: swissTLM3D, swissNAMES3D, swissBOUNDARIES3D, National Map, SWISSIMAGE",
