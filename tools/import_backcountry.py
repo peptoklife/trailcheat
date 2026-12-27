@@ -157,9 +157,9 @@ CODE = [
     ("    var own = function (n) { return {", """    var missing = {};
     function miss(u, yes) { if (yes) missing[u] = true; else delete missing[u]; $('lost').hidden = !Object.keys(missing).length; }
     maplibregl.addProtocol('shade', function (q, stop) {
-      var u = q.url.slice(8), late = setTimeout(function () { miss(u, true); }, 6000);
+      var u = q.url.slice(8), before = !!missing[u], late = setTimeout(function () { miss(u, true); }, 6000);
       return fetch(new URL(files, location.href).href + u, { signal: stop.signal }).then(function (r) { if (!r.ok) throw new Error('slope picture ' + r.status); return r.arrayBuffer(); })
-        .then(function (b) { clearTimeout(late); miss(u, false); return { data: b }; }, function (e) { clearTimeout(late); miss(u, !stop.signal.aborted); throw e; });
+        .then(function (b) { clearTimeout(late); miss(u, false); return { data: b }; }, function (e) { clearTimeout(late); miss(u, before || !stop.signal.aborted); throw e; });
     });
     var own = function (n) { var color = n === 'slope' || n === 'aspect'; return {""", 1),
     ("tiles: [new URL(files, location.href).href + n + '/{z}/{x}/{y}.webp']", "tiles: [(color ? 'shade://' : new URL(files, location.href).href) + n + '/{z}/{x}/{y}.webp']", 1),
