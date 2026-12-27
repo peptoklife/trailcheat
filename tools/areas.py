@@ -682,6 +682,9 @@ AREAS = {     # west, south, east, north
     "wichitaok": {"name": "Wichita Mountains, Lawton and Fort Cobb", "box": (-99.00, 34.625, -98.20, 35.205), "states": ("OK",)},
     "brokenbow": {"name": "Mena, Broken Bow Lake and the Kiamichi Mountains", "box": (-95.00, 34.045, -94.20, 34.625), "states": ("OK", "AR",)},
     "talimena": {"name": "Talimena Drive, Winding Stair and Queen Wilhelmina", "box": (-95.00, 34.625, -94.20, 35.205), "states": ("OK", "AR",)},
+    "paloduro": {"name": "Palo Duro Canyon, Canyon and Amarillo", "box": (-102.20, 34.625, -101.40, 35.205), "states": ("TX",)},
+    "samhouston": {"name": "Sam Houston National Forest, Huntsville and Lake Conroe", "box": (-95.80, 30.565, -95.00, 31.145), "states": ("TX",)},
+    "newwaverly": {"name": "Sam Houston OHV trails, New Waverly and Conroe", "box": (-95.80, 29.985, -95.00, 30.565), "states": ("TX",)},
     "littlesaharaok": {"name": "Little Sahara, Waynoka and Alva", "box": (-99.00, 36.365, -98.20, 36.945), "states": ("OK",)},
     # Texas and New Mexico, on the same grid: no OpenStreetMap file here holds both states, so these two ask Overpass, like lascruces.
     "guadalupe": {"name": "Guadalupe Mountains, McKittrick Canyon and Dog Canyon", "box": (-105.40, 31.725, -104.60, 32.305), "states": ("TX", "NM")},
