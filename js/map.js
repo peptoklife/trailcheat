@@ -323,14 +323,14 @@
     var lng = (w * cos + h * sin) / 2 / world * 360, lat = (w * sin + h * cos) / 2 / world * 360 * Math.cos(c.lat * Math.PI / 180);
     return new maplibregl.LngLatBounds([c.lng - lng, c.lat - lat], [c.lng + lng, c.lat + lat]);
   }
-  function onScreen(a) {
-    var b = map.getBounds(), c = map.getCenter(), x = a.box;
+  function onScreen(a, view) {
+    var b = view ? view.bounds : map.getBounds(), c = view ? view.center : map.getCenter(), x = a.box;
     // Tilted (3D), the view reaches far toward the horizon: count only the ground a flat map would show here,
     // so 3D never loads more areas than the flat map does.
-    if (map.getPitch() > 0 || map.getBearing()) b = flatBounds();
+    if (!view && (map.getPitch() > 0 || map.getBearing())) b = flatBounds();
     var pad = 0.05, hit = x[0] < b.getEast() + pad && x[2] > b.getWest() - pad && x[1] < b.getNorth() + pad && x[3] > b.getSouth() - pad;
     // zoomed far out, only the area under the middle of the screen loads
-    return hit && (map.getZoom() >= 8.5 || under(a, c));
+    return hit && ((view ? view.zoom : map.getZoom()) >= 8.5 || under(a, c));
   }
   // Each area owns its west and south edge, so a point on a line between areas, or on a corner, is in one of them.
   function under(a, c) { return c.lng >= a.box[0] && c.lng < a.box[2] && c.lat >= a.box[1] && c.lat < a.box[3]; }
@@ -341,7 +341,14 @@
   // A big screen zoomed out can touch more areas than it can hold: the nearest ones win (and a "beside" pair stays together).
   var AT_MOST = 16, seen = [];
   function inReach(c) {
-    var all = AREAS.filter(inView).sort(function (a, b) { return away(a, c) - away(b, c); }), first = all.slice(0, AT_MOST);
+    var view = { center: c, zoom: map.getZoom(), bounds: map.getPitch() || map.getBearing() ? flatBounds() : map.getBounds() };
+    var visible = new Set();
+    AREAS.forEach(function (a) {
+      if (!onScreen(a, view)) return;
+      visible.add(a.id);
+      if (a.beside) visible.add(a.beside);
+    });
+    var all = AREAS.filter(function (a) { return visible.has(a.id); }).sort(function (a, b) { return away(a, c) - away(b, c); }), first = all.slice(0, AT_MOST);
     return all.filter(function (a, i) { return i < AT_MOST || first.some(function (o) { return o.beside === a.id || a.beside === o.id; }); });
   }
   var parts = {}, redraw = {};      // parts[name][area] = features; a source shows the areas now held
@@ -507,12 +514,14 @@
           var sec = $('sec-' + g.id);
           if (sec) sec.hidden = !some;
         });
+        // Resolve direct links before requesting the default town's layers.
+        var go = /^#go=([a-z0-9-]+)$/.exec(window.location.hash);
+        var destination = go && d.find(function (a) { return a.id === go[1]; });
+        if (destination) goArea(destination, true);
         fill();
         document.dispatchEvent(new CustomEvent('bcm:areas'));          // js/ski.js: now it is known which ski areas are drawn here
-        var go = /^#go=([a-z0-9-]+)$/.exec(window.location.hash);      // a link straight to a place (front page, ski maps)
         if (go) {
           SKI.forEach(function (s) { if (s.id === go[1]) goSki(s); });
-          d.forEach(function (a) { if (a.id === go[1]) goArea(a); });
           window.history.replaceState(null, '', window.location.pathname + window.location.search);
         }
       })
@@ -2047,9 +2056,9 @@
     findList.appendChild(li);
     return b;
   }
-  function goArea(a) {
+  function goArea(a, direct) {
     showFind(false);
-    map.fitBounds([[a.box[0], a.box[1]], [a.box[2], a.box[3]]], { padding: 10, maxZoom: 11 });
+    map.fitBounds([[a.box[0], a.box[1]], [a.box[2], a.box[3]]], { padding: 10, maxZoom: 11, animate: !direct });
   }
   function goSki(s) {                         // to the ski area on this map, with the way into its 3D map open
     showFind(false);
