@@ -1413,7 +1413,7 @@
   // Rules of a park that hold on all of its ground, by the name of the land: said on a tap on the land, and on a road or trail there. Read
   // 27 Dec 2026 in the park's own rules (Baxter State Park rules of 2024, sections 3 to 5, and baxterstatepark.org/general-info; nps.gov/acad, bicycling).
   var LAND_RULES = {
-    'Baxter State Park': 'No pets. No ATVs or trail bikes (on a few lakes only when they are frozen), and no motorcycles past the gatehouses. Bicycles only on maintained roads and the Dwelley Pond Trail. No vehicle over 9 ft high, 7 ft wide or 22 ft long (44 ft with a trailer). From June to mid-October, book a Katahdin Trailhead Pass to be sure of parking at the Katahdin trailheads, unless you camped in the park the night before. Check the park’s own rules: baxterstatepark.org.',
+    'Baxter State Park': 'No pets. No trail bikes, and no motorcycles past the gatehouses. ATVs only on the frozen surface of Matagamon, Nesowadnehunk and Webster Lakes and Lower Togue Pond. Bicycles only on maintained roads and the Dwelley Pond Trail, and from December 1 to April 1 on the Abol Stream Trail. No vehicle over 9 ft high, 7 ft wide or 22 ft long (44 ft with a trailer). From June to mid-October, book a Katahdin Trailhead Pass to be sure of parking at the Katahdin trailheads, unless you camped in the park the night before. The pass is lost if you are not in line at the Togue Pond Gate by 7 a.m. Check the park’s own rules: baxterstatepark.org.',
     'Acadia National Park': 'No bicycles on hiking trails or on the privately owned carriage roads. Check closures with the park: nps.gov/acad.'
   };
   function landRule(parent, land) {
