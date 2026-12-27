@@ -21,7 +21,7 @@
   sheet.addEventListener('keydown', function (e) { if (e.key === 'Escape') { show(false); open.focus(); } });
 
   // ---- Presets: one tap sets the layer switches -------------------------------
-  var BASIC = ['roads', 'land', 'wilderness', 'water', 'sites', 'buildings', 'ski', 'airports'];
+  var BASIC = ['roads', 'land', 'wilderness', 'water', 'sites', 'buildings', 'ski', 'closures', 'airports'];
   var PRESETS = {
     rider: BASIC.concat(['mvum', 'trails', 'gates']),
     hiker: BASIC.concat(['trails', 'springs']),
@@ -293,6 +293,7 @@
       $('tool-gpx-clear').hidden = false;
       shownLines = feats.filter(function (f) { return f.geometry.type === 'LineString'; }).map(function (f) { return f.geometry.coordinates; });
       $('tool-gpx-climb').hidden = !shownLines.length;
+      B.toRegion({ lng: (box[0] + box[2]) / 2, lat: (box[1] + box[3]) / 2 });
       map.fitBounds([[box[0], box[1]], [box[2], box[3]]], { padding: 60, maxZoom: 15 });
       show(false);
       B.toast('Showing ' + f.name.slice(0, 40) + ' in purple. It stays on this device and is gone when you close the page.');

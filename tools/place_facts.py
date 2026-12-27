@@ -314,6 +314,8 @@ def update(detailed, small=None, everything=False):
             old = json.load(f)
     facts, count, lost = {}, None, []
     for n, a in enumerate(index):
+        if a.get("country"):
+            continue                            # the counting knows American records only
         have, now, more = old.get(a["id"]), mark(a, sizes), a["id"] in detailed
         if have and have["mark"] == now and (not more or "more" in have) and not everything:
             facts[a["id"]] = have
