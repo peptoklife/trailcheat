@@ -164,9 +164,16 @@ SNOTEL = {"bogus-basin": ("978:ID:SNTL", -8, ""), "brundage": ("370:ID:SNTL", -8
           "red-lodge": ("407:MT:SNTL", -8, "Cole Creek, 7,910 ft"),
           "wolf-creek": ("874:CO:SNTL", -8, "Wolf Creek Summit, 10,930 ft"), "crested-butte": ("380:CO:SNTL", -8, "Butte, 10,190 ft"),
           "arapahoe-basin": ("505:CO:SNTL", -8, "Grizzly Peak, 11,110 ft, 1 mile north"),
-          "snowbird": ("766:UT:SNTL", -8, "Snowbird, 9,170 ft")}     # station, its clock, where if not at the resort
+          "snowbird": ("766:UT:SNTL", -8, "Snowbird, 9,170 ft"),
+          "alta": ("1308:UT:SNTL", -8, "Atwater, 8,750 ft, 1 mile north-west"),
+          "grand-targhee": ("1082:WY:SNTL", -8, "Grand Targhee, 9,260 ft"), "crystal-mountain": ("642:WA:SNTL", -8, "Morse Lake, 5,400 ft, 2 miles south"),
+          "kirkwood": ("1067:CA:SNTL", -8, "Carson Pass, 8,360 ft, 4 miles north-east")}     # station, its clock, where if not at the resort
 # Summits OpenStreetMap has at a wrong height: feet, the highest ground within 50 m of the mark in USGS 3DEP (looked up 26 Dec 2026)
-PEAKS = {"red-lodge": {"Grizzly Peak": 9417}, "telluride": {"Turkey Creek Mesa": 10816}, "snowbird": {"Red Stack": 11390}}
+PEAKS = {"red-lodge": {"Grizzly Peak": 9417}, "telluride": {"Turkey Creek Mesa": 10816}, "snowbird": {"Red Stack": 11390}, "jackson-hole": {"Apres Vous Peak": 8430}}
+# Summits on OpenStreetMap that neither the USGS names list nor the resort has at that spot
+NO_PEAKS = {"jackson-hole": ["Apres Vous Mountain"]}
+# Run names spelled as on the resort's own map or pages
+NAMES = {"alta": {"Collin's Face": "Collins Face"}, "jackson-hole": {"Dicks Ditch": "Dick's Ditch", "Rawlin's Bowl": "Rawlins Bowl"}}
 # Places the finished page gives restrooms, but where neither OpenStreetMap nor the resort's own pages mark any
 NO_RESTROOMS = {"snowbird": ["Mid Gad Restaurant"]}
 LIFTS_KEY = [('<path class="arr lift" d="M36 8 25 3l3 5-3 5z"/></svg>Lift, arrow points up', '</svg>Lift: goes up from B to T', 1),
@@ -374,8 +381,31 @@ def housed(walls, line, end, p):
     return None
 
 
+# Lifts whose mapped line stops short of the station in the photo: the end's true place, and what the page says about it
+STRETCH = {"mt-bachelor": {"Skyliner Express": ("bottom", [-121.667026, 44.000493],
+    "OpenStreetMap ends the Skyliner Express about 110 feet short of its bottom station. Here the line goes on to the station, as in the aerial photo.")}}
+
+
+def stretch(slug):
+    """Bring those lifts to their stations, and say so in the page's notes. Safe to run again."""
+    if slug not in STRETCH:
+        return
+    path, page = os.path.join(ROOT, "ski", slug, "data", "lifts.geojson"), os.path.join(ROOT, "ski", slug, "index.html")
+    lifts = json.loads(read(path))
+    here = {f["properties"]["name"]: f["geometry"]["coordinates"] for f in lifts["features"]}
+    for name, (end, at, note) in STRETCH[slug].items():
+        if name not in here:
+            raise SystemExit(f"{slug}: no lift called {name} any more: look at STRETCH")
+        i = 0 if end == "bottom" else -1
+        here[name][i] = at + here[name][i][2:]          # the ground is level there: the same height
+        if os.path.exists(page) and note not in read(page):
+            write(swap(read(page), ("What this map is missing</h2><ul>", f"What this map is missing</h2><ul><li>{note}</li>", 1)), page)
+    write(json.dumps(lifts, ensure_ascii=False, separators=(",", ":")), path)
+
+
 def towers(slug, osm):
     """Give each lift in ski/<slug> its real towers, in the order of its line. They are marked one by one in OpenStreetMap."""
+    stretch(slug)
     path = os.path.join(ROOT, "ski", slug, "data", "lifts.geojson")
     lifts = json.loads(read(path))
     osm = osm or next((p for p in (os.path.join(ROOT, "workshop", d, "resorts", slug, "data", "osm.json") for d in ("ski-maps-overnight", "ski-maps")) if os.path.exists(p)), None)
@@ -417,6 +447,18 @@ def corrections(slug):
                 raise SystemExit(f"{slug}: nothing called {name} in {n} any more: look at PEAKS and NO_RESTROOMS")
             here[name][put] = value
         write(json.dumps(d, ensure_ascii=False), path)
+    if slug in NO_PEAKS:
+        path = os.path.join(ROOT, "ski", slug, "data", "peaks.geojson")
+        d = json.loads(read(path))
+        d["features"] = [f for f in d["features"] if f["properties"]["name"] not in NO_PEAKS[slug]]
+        write(json.dumps(d, ensure_ascii=False), path)
+    for old, new in NAMES.get(slug, {}).items():
+        texts = [os.path.join(ROOT, "ski", slug, *n.split("/")) for n in ("data/runs.geojson", "data/info.geojson", "index.html")]
+        texts = [t for t in texts if os.path.exists(t)]
+        if not any(old in read(t) or new in read(t) for t in texts):
+            raise SystemExit(f"{slug}: no run called {old} any more: look at NAMES")
+        for t in texts:
+            write(read(t).replace(old, new), t)
 
 
 def slopes(slug):
@@ -698,6 +740,8 @@ def main():
         html = swap(html, (f'data-base="{at}"', f'data-base="{at}" data-files="{far}"', 1),
                     ('<script src="/ski/app/js/words.js" defer></script>', '<script src="/js/storage.js" defer></script>\n<script src="/ski/app/js/words.js" defer></script>', 1))
     write(way_out(html, slug), out, "index.html")
+    stretch(slug)                                    # its note, now that the page is here
+    corrections(slug)                                # and the names in its words
     write(json.dumps({"name": f"{name} ski map, Trailcheat", "short_name": name, "start_url": at, "scope": f"/ski/{slug}", "display": "standalone",
                       "background_color": "#1f3a2b", "theme_color": "#1f3a2b",
                       "icons": [{"src": f"/icons/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png"} for n in (192, 512)]}, indent=1),

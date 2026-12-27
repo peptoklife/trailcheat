@@ -13,6 +13,7 @@ import re
 import unicodedata
 
 import areas
+import pack_layers
 
 import roads
 import riding
@@ -28,8 +29,8 @@ OUT = areas.LAYERS
 # file -> attributes to keep
 KEEP = {
     # note: BLM's own words where it limits a route. open: BLM lists it as open to every motor vehicle. off: on BLM ground where only listed
-    # routes may be driven, and not listed. differs: OpenStreetMap says closed or private. also, part, about, url: trail_names.py
-    "roads_added": ["kind", "id", "name", "note", "open", "off", "differs", "also", "part", "about", "url", "nameby", "by", "park", "src"],
+    # routes may be driven, and not listed. differs: OpenStreetMap says closed or private. via: whose land a well-known BLM route crosses where BLM has no record. also, part, about, url: trail_names.py
+    "roads_added": ["kind", "id", "name", "note", "open", "off", "differs", "via", "also", "part", "about", "url", "nameby", "by", "park", "src"],
     "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park"],
     "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park"],
     "trails": ["name", "wilderness", "motor", "rating", "use", "note", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "park", "src"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
@@ -96,6 +97,8 @@ def plain(v):
         v = " ".join(re.sub(r"<null>|[<>\x00-\x1f\x7f-\x9f]", " ", v, flags=re.I).split()).translate(PLAIN)
         v = re.sub(r"\bOhv\b", "OHV", re.sub(r"(?<=[a-z])'S\b", "'s", v))         # "King'S Canyon", "Sand Pit Ohv Area": a capital too many or too few
         v = re.sub(r"(Wilderness) \((AZ|NM)\)$", r"\1", v.replace("R\u00eco ", "R\u00edo "))      # "Granite Mountain Wilderness (AZ)"; an accent the wrong way round
+        # "17\u215c Street" (Yuma) -> "17 3/8 Street": the font has no eighths or thirds
+        v = re.sub(r" ?([\u2150-\u215e])", lambda m: " " + unicodedata.normalize("NFKC", m[1]).replace("\u2044", "/"), v).strip()
         # "Gosg\u0105": the font has no such letter, and one letter it lacks can cost a whole piece of map its names. Letter and mark apart: the letter is drawn
         v = "".join(unicodedata.normalize("NFD", c) if "\u0100" <= c <= "\u024f" else c for c in v)
     return v
@@ -421,6 +424,7 @@ def main():
         elif name in EXTRA:
             if not os.path.exists(os.path.join(SRC, name + ".geojson")):
                 if os.path.exists(os.path.join(OUT, name + ".json")):
+                    pack_layers.invalidate(OUT, name)
                     os.remove(os.path.join(OUT, name + ".json"))
                 continue                  # this area has none (fetch_extra.py left it out)
             src = {"features": roads.load(name)}
@@ -447,13 +451,15 @@ def main():
             whole = (ft.get("properties") or {}).get("whole")      # lines that may not be changed: Oregon's hunting units (fetch_extra.py)
             g = nearby(ft["geometry"], name)
             county = str((ft.get("properties") or {}).get("county"))
-            g = geom(g, name == "tax_lots" and ("big" if county.startswith(("washington", "utah", "colorado", "vermont", "virginia", "kentucky", "maryland", "ohio", "pennsylvania", "arkansas", "navajo")) else True), ft.get("moved")) if g and not whole else g
+            g = geom(g, name == "tax_lots" and ("big" if county.startswith(("washington", "utah", "colorado", "vermont", "virginia", "kentucky", "maryland", "ohio", "pennsylvania", "maine", "arkansas", "navajo", "nevada d", "nevada h", "nevada l", "nevada p")) else True), ft.get("moved")) if g and not whole else g
             g = sound(in_parts(g) if name == "tax_lots" else g) if g and not whole else g
             if not g:
                 continue
             p = ft.get("properties") or {}
             if name.startswith("mvum"):          # a blank for a date means not listed
                 p = {k: v.strip() if isinstance(v, str) else v for k, v in p.items()}
+            if name in ("roads_added", "trails", "mvum_roads", "mvum_trails") and p.get("name"):
+                p = {**p, "name": roads.public(p["name"], name == "trails")}
             if name in ("roads_added", "trails"):
                 p = {**p, "src": drawn_by(name, p)}
             props = {k: plain(p[k]) for k in keep if p.get(k) not in (None, "")}
@@ -478,6 +484,7 @@ def main():
             if name != "hunt_units":              # those are kept or left out whole, never cut
                 feats = [{**f, "geometry": g} for f in feats if (g := sound(f["geometry"]))]      # the cut can leave slivers
         path = os.path.join(OUT, name + ".json")
+        pack_layers.invalidate(OUT, name)
         with open(path, "w") as f:
             json.dump({"type": "FeatureCollection", "features": feats}, f,
                       separators=(",", ":"))
@@ -497,8 +504,11 @@ def main():
             index.append({"id": a, "name": d["name"], "box": list(d["box"]),
                           "states": list(d.get("shown_as") or d.get("states", ("OR",))),      # the state it is mostly in comes first
                           **({"beside": d["beside"]} if d.get("beside") else {}),
+                          **({"open": list(d["open"])} if d.get("open") else {}),      # what "go there" shows, where the middle of the square is sea or a border
                           **(copied() if a == areas.AREA else {k: before[a][k] for k in ("got", "osm") if k in before.get(a, {})}),
-                          "files": sorted(n[:-5] for n in os.listdir(folder) if n.endswith(".json"))})
+                          **{k: before[a][k] for k in ("packed", "packHashes", "namesIndex") if k in before.get(a, {})},
+                          "files": sorted(n[:-5] for n in os.listdir(folder) if n.endswith(".json") and not n.endswith(".pack.json"))})
+            pack_layers.reconcile(index[-1], pack_layers.LAYERS / a)
         elif a in before:
             index.append(before[a])         # in another copy of the repository, not on this disk
     with open(f"{path}.{os.getpid()}", "w") as f:       # swapped in whole: another area may be built at the same time
@@ -600,7 +610,7 @@ def places():
             elif src == "roads_added" and key == "id":
                 kind = "Forest road"
             if src == "trails" and f["properties"].get("motor"):
-                kind = "Motor trail"
+                kind = trail_names.KIND["both"] if str(f["properties"].get("about")).startswith("Open to bicycles, motorcycles") else "Motor trail"
             elif src == "trails":
                 kind = "Hiking trail"
             if n:
@@ -632,10 +642,25 @@ def places():
                 continue                      # a wilderness comes whole: a part of it far away belongs to another area's list
             n = n.title().replace("Atv", "ATV").replace("Ohv", "OHV") if n.isupper() else n
             rows.append([n, kind] + [round(v, 5) for v in box])
+    parks = {}                                # a park by its own name: "Hollister Hills", "Oceano Dunes"
+    for f in layer("land"):
+        p = f["properties"]
+        name = p.get("name") or ""
+        if name.endswith(", an open riding area") or name == "Johnson Valley Shared Use Area":      # "Johnson Valley OHV" is what people type
+            name = name.replace(", an open riding area", " OHV riding area")
+        elif p.get("kind") not in ("State park", "National Park Service land"):
+            name = ""
+        if name:
+            xs, ys = zip(*[(q[0], q[1]) for q in flat(f["geometry"])])
+            b = parks.setdefault(name, [min(xs), min(ys), max(xs), max(ys)])
+            parks[name] = [min(b[0], *xs), min(b[1], *ys), max(b[2], *xs), max(b[3], *ys)]
+    rows += [[n, "Park"] + [round(v, 5) for v in b] for n, b in parks.items()]
     extra = trail_names.rows(rows)
-    best = {trail_names.plain(r[0]) for r in extra}           # a well-known trail once, not again as "Road or street"
+    best = {trail_names.plain(n) for r in extra for n in (r[0], r[0].split(" (")[0])}           # a well-known trail once, not again as "Road or street"
     rows = [r for r in rows if r[1] not in ("Road or street", "Hiking trail", "Motor trail") or trail_names.plain(r[0]) not in best]
     rows += [[n, kind] + [round(v, 5) for v in box] for n, kind, box in extra]
+    rows = [r for r in rows if not (r[1] in ("Road or street", "Road or trail", "Hiking trail", "Motor trail", "Motor route") and
+                                    roads.hidden(r[0]))]      # what the map leaves out, Search does too
     with open(os.path.join(areas.DATA, "places.geojson")) as f:
         for ft in json.load(f)["features"]:
             p, all_c, b = ft["properties"], flat(ft["geometry"]), areas.BOX

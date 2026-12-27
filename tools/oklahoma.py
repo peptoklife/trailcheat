@@ -29,6 +29,11 @@ AREAS = "https://services1.arcgis.com/jRf8jjFwxedITdFe/arcgis/rest/services/Publ
 PUBLIC = ("ODWC", "COE", "USACE", "USACE COE", "CORP", "OWC")       # the state, the Army Corps, the state's water agency; forest and refuge land has better records
 
 
+# The department's own page says private timber companies own these, though its file says "ODWC" (read 27 Dec 2026):
+# https://www.wildlifedepartment.com/hunting/wma/southeast/honobia-creek-wma
+TIMBER = ("Honobia Creek", "Three Rivers")
+
+
 def name_of(a):
     name = words(a["WMANAME"]).replace(" - Leflore", " - LeFlore")
     return name + {"PFA": " Public Fishing Area", "PHA": " Public Hunting Area", "PFHA": " Public Fishing and Hunting Area"}.get(a["WMATYPE"], "") \
@@ -52,7 +57,7 @@ def land(out, seen):
     more = []
     for f in records():
         a = f["attributes"]
-        if words(a["OWNERSHIP"]).upper() not in PUBLIC:
+        if words(a["OWNERSHIP"]).upper() not in PUBLIC or words(a["WMANAME"]).startswith(TIMBER):
             seen["wildlife area on private land, or its owner not on record"] = seen.get("wildlife area on private land, or its owner not on record", 0) + 1
             continue
         more += [((4, "State wildlife area", name_of(a)), "2026", p) for p in pieces(f)]
@@ -67,6 +72,7 @@ def hunt_areas(feature):
         a, ps = f["attributes"], list(pieces(f))
         g = as_shape(unary_union(ps)) if ps else None
         if g and a["WMATYPE"] != "PFA":                     # fishing only
+            timber = words(a["WMANAME"]).startswith(TIMBER)
             private = words(a["OWNERSHIP"]).startswith("Herron")
-            out.append(feature({"kind": "access", "name": name_of(a) + (" (private land, open to hunters under its own rules)" if private else "")}, g))
+            out.append(feature({"kind": "access", "name": name_of(a) + (" (private timber land, permit needed)" if timber else " (private land, open to hunters under its own rules)" if private else "")}, g))
     return out

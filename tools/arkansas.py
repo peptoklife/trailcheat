@@ -37,6 +37,12 @@ FIX = {"Queen Wihelmina": "Queen Wilhelmina", "Gene Rush/buffalo River": "Gene R
        "De Gray State Park": "DeGray Lake Resort State Park", "Crater Of": "Crater of", "State Park - Natural Area": "State Park-Natural Area"}
 
 
+# Private timber land the Game and Fish Commission leases for hunting; its page "Leased Land Permits", read 27 Dec 2026. PAD-US calls it state
+# land. Not shaded as public land; in the hunting layer with LEASE_NOTE behind the name. https://www.agfc.com/hunting/where-to-hunt/leased-land-permits/
+LEASED = re.compile(r"^(Big Timber|Casey Jones|Cedar Mountain|Cherokee|Jim Kress|Gum Flats|Howard County|Jack Mountain|Lafayette County|Lake Greeson|Provo)\b")
+LEASE_NOTE = " (private timber land, leased for hunting, permit needed)"
+
+
 def name_of(a):
     name = words(a["Unit_Nm"])
     for wrong, right in FIX.items():
@@ -60,6 +66,8 @@ def sort_of(a):
     if who == "OTHS" and name.endswith("Natural Area"):
         return 3, "State land", name
     if who in ("SFW", "SDNR") and use == "SCA":
+        if LEASED.search(name):
+            return None
         return 4, "State wildlife area", name if name.endswith("Wildlife Management Area") else name + " Wildlife Management Area"
     if who == "USACE":
         return 5, "Army Corps of Engineers land", name.replace("Dequeen", "De Queen").replace(" Recreation Area", " Lake")
@@ -152,8 +160,13 @@ def trails(add, parts, done):
 
 # ---- Hunting
 def hunt_areas(feature):
-    """Wildlife management areas, from PAD-US."""
-    return wildlife("AR", sort_of, feature)
+    """Wildlife management areas, from PAD-US, the leased timber land too."""
+    def sort(a):
+        name = name_of(a)
+        if LEASED.search(name) and a["Des_Tp"] == "SCA":
+            return 4, "State wildlife area", (name if name.endswith("Wildlife Management Area") else name + " Wildlife Management Area") + LEASE_NOTE
+        return sort_of(a)
+    return wildlife("AR", sort, feature)
 
 
 def wildlife(state, sort, feature):
