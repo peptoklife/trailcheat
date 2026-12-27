@@ -730,3 +730,21 @@
 @media (min-width: 1000px) and (pointer: coarse) {
   .map-page #plan-bar { right: calc(84px + var(--safe-r)); }
 }
+
+#panel .layer { padding: 0; }
+.layer.folded > :not(.layer-bar, .layer-failed, .fires-retry) { display: none; }
+.layer-bar, .layer-bar button { display:flex; align-items:center; gap:8px; }
+.layer-bar button {
+  flex:1; min-height:48px; padding:4px 6px 4px 0; text-align:left;
+  border:0; background:none; color:var(--brand); font:inherit; font-weight:600; cursor:pointer;
+}
+.layer-bar small { margin-left:auto; white-space:nowrap; color:var(--muted); font-weight:400; }
+.layer-bar button::after {
+  content:''; flex:0 0 7px; height:7px; border:solid currentColor;
+  border-width:0 1.5px 1.5px 0; transform:rotate(45deg);
+}
+.layer-bar button[aria-expanded=false]::after { transform:rotate(-45deg); }
+.layer-bar .switch { min-height:44px; min-width:44px; }
+.spot-sheet .pop > details > summary:not([data-icon])::before {
+  content:'•••'; letter-spacing:1px; width:20px; margin-right:10px;
+}
