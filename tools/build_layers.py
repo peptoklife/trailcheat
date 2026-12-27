@@ -33,8 +33,8 @@ KEEP = {
     # note: BLM's own words where it limits a route. open: BLM lists it as open to every motor vehicle. off: on BLM ground where only listed
     # routes may be driven, and not listed. differs: OpenStreetMap says closed or private. via: whose land a well-known BLM route crosses where BLM has no record. also, part, about, url: trail_names.py
     "roads_added": ["kind", "id", "name", "note", "open", "off", "differs", "via", "also", "part", "about", "url", "nameby", "by", "hike", "park", "src", "state", "said", "differ"],
-    "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park", "state", "said", "differ"],
-    "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park", "state", "said", "differ"],
+    "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "jeep", "wide", "undated", "park", "state", "said", "differ"],
+    "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "jeep", "wide", "undated", "park", "state", "said", "differ"],
     "trails": ["name", "wilderness", "motor", "shut", "rating", "use", "note", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "park", "src", "state", "said", "differ"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
     "wilderness": ["name"],
     "creeks": ["name"],
@@ -112,14 +112,17 @@ PLAIN = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"
                        "\u02bb": "'", "\u02bc": "'", "\u0141": "L", "\u0142": "l"})
 
 
+VEHICLES = ("car", "motorcycle", "atv", "jeep", "wide")
+
+
 def seasonal(props):
     """True when any vehicle class has dates other than all year."""
-    dates = [props.get(k) for k in ("car", "motorcycle", "atv")]
+    dates = [props.get(k) for k in VEHICLES]
     return any(d and d != "01/01-12/31" for d in dates)
 
 
 def season_text(props):
-    dates = sorted({d for d in (props.get(k) for k in ("car", "motorcycle", "atv"))
+    dates = sorted({d for d in (props.get(k) for k in VEHICLES)
                     if d and d != "01/01-12/31"})
     return ", ".join(d.replace("-", " to ").replace(",", " and ") for d in dates)      # two seasons on one route
 

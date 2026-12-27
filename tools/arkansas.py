@@ -133,7 +133,7 @@ def wolf_pen(p):
     if differ and len(kinds) != 1:
         raise SystemExit(f"Wolf Pen Gap {p['id']}: two different seasons, {kinds}: read them before they go on the map")
     if differ:
-        p = {**p, "atv": kinds[0], "motorcycle": kinds[0]}
+        p = {**p, "atv": kinds[0], "motorcycle": kinds[0], **({"wide": kinds[0]} if p.get("wide") else {})}
     return {**p, "name": p["name"] or "Wolf Pen Gap " + p["id"][2:], "park": "wolfpen"}
 
 

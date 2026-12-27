@@ -641,7 +641,7 @@
           .then(function (d) {
             if (!wanted[name] || !inView(a) || seen.indexOf(a) < 0) { delete got[key]; return; }   // switched off or left while loading
             got[key] = unsaved ? 'no signal' : 'here';
-            if (name.indexOf('mvum') === 0) d.features.forEach(stricter);
+            if (name.indexOf('mvum') === 0) d.features.forEach(function (f) { VEHICLES.settle(f.properties); });      // once, as the file arrives: colors, popup, filters and saved files agree (js/vehicles.js)
             (parts[name] = parts[name] || {})[a.id] = d.features;
             show(name);
           })
@@ -1542,21 +1542,6 @@
     if (typeof v === 'function') p.updateUnits = function () { text.nodeValue = v(); };
     parent.appendChild(p);
   }
-  // A few MVUM records contradict themselves ("open to motorcycles" with dates for ATVs too): the stricter half is shown, and the popup
-  // says so. Done once, as the file arrives, so colors, popup, filters and saved files agree. js/plan-worker.js has the same rule.
-  function stricter(f) {
-    var p = f.properties, s = String(p.symbol), no = s === '9' || s === '10' ? ['car', 'atv'] : WIDTH50.indexOf(s) >= 0 ? ['car'] : s === '3' || s === '4' ? ['atv', 'motorcycle'] : [];
-    no.forEach(function (k) { if (p[k]) { delete p[k]; p.unsure = true; } });
-    // Records with dates missing. "Seasonal" in the rule and no season in the dates (about 500): never "all year", so dashed. "Open to all vehicles, yearlong" with a blank
-    // for some of them (about 700, most in the Prescott National Forest, the Senator Highway too): a blank is not a "no". ask: the vehicles the rule lets in and the dates leave open.
-    var known = { car: 'c', motorcycle: 'm', atv: 'a' }, lets = /^[1256]$/.test(s) ? 'cma' : s === '3' || s === '4' ? 'c' : WIDTH50.indexOf(s) >= 0 ? 'ma' : s === '9' || s === '10' ? 'm' : '';
-    var has = Object.keys(known).filter(function (k) { return p[k]; });
-    if (/Seasonal/.test(p.rule || '') && !has.some(function (k) { return p[k] !== '01/01-12/31'; })) {
-      p.seasonal = p.nodates = true;
-      p.ask = lets || has.map(function (k) { return known[k]; }).join('');
-    } else if (/^[1-6]$/.test(s)) p.ask = lets.split('').filter(function (c) { return !has.some(function (k) { return known[k] === c; }); }).join('');
-    if (!p.ask) delete p.ask;
-  }
   // Riding parks that sell a permit and publish their own maps, which we never copy. The files only say which park ("park": "hatfield", written
   // by the state's tool): the words and the addresses stand here, so nothing in a data file can become a link. A new park needs a line here.
   var PARKS = {
@@ -1605,12 +1590,6 @@
   function landRule(parent, land) {
     var name = land && land.properties.name || '';
     if (Object.prototype.hasOwnProperty.call(LAND_RULES, name)) row(parent, 'Park rules', LAND_RULES[name]);
-  }
-  var NO = 'not allowed', WIDTH50 = ['7', '8', '16', '17'];       // the MVUM's route types for vehicles 50 inches wide or less
-  function dates(d) { return d === '01/01-12/31' ? 'all year' : d ? d.replace(/-/g, ' to ').replace(/,/g, ' and ') : NO; }
-  function when(p, k) {                      // the dates for one kind of vehicle, or that the record leaves them out (stricter())
-    if ((p.ask || '').indexOf(k.charAt(0)) < 0) return p.nodates && !p.ask ? 'not named in the record' : dates(p[k]);
-    return /Seasonal/.test(p.rule || '') ? 'part of the year, dates not in the record' : 'open by the rule, dates not in the record';
   }
   function machine(parent, icon, k, v) {     // a line with the machine's picture, the same one as in "What are you driving?"
     row(parent, k, v);
@@ -1714,14 +1693,10 @@
       row(el, 'Number', p.name ? p.id : '');
       if (p.name === 'Rubicon Trail' && p.id === '16E75') row(el, 'Source', 'Tahoe National Forest MVUM');
       row(el, 'Rule', p.rule);
-      machine(el, 'jeep', 'Jeeps, cars and trucks', when(p, 'car'));
-      // The records have no word for UTVs. The owner's rule: a 50 inch limit holds for them too; with no width given they go where ATVs go.
-      machine(el, 'utv', 'UTVs', !p.atv && !/a/.test(p.ask || '') ? when(p, 'atv') : WIDTH50.indexOf(p.symbol) >= 0 ? (p.atv === '01/01-12/31' && !p.ask ? '' : when(p, 'atv') + ', ') + 'only 50 inches wide or less' : when(p, 'atv') + (/62 inches/.test(p.rule || '') ? ', only 62 inches wide or less' : ''));
-      machine(el, 'atv', 'ATVs', when(p, 'atv'));
-      machine(el, 'moto', 'Motorcycles', when(p, 'motorcycle'));
-      if (p.unsure) row(el, 'Warning', 'This record contradicts itself: its dates name more vehicles than its rule allows. The stricter rule is shown. Check the printed map.');
+      VEHICLES.words(p).forEach(function (w) { machine(el, w[0], w[1], w[2]); });
+      if (p.unsure) row(el, 'Warning', 'This record contradicts itself: its dates name more vehicles or days than its rule allows. The stricter rule is shown. Check the printed map.');
       if (p.nodates) row(el, 'Warning', 'Open only part of the year by its rule, but the dates are not in the record. Ask the ranger district before you go.');
-      else if (p.ask) row(el, 'Warning', 'The record leaves out some dates. Check the printed map or ask the ranger district.');
+      else if (!p.wide && (p.ask_car || p.ask_atv || p.ask_motorcycle)) row(el, 'Warning', 'The record leaves out some dates. Check the printed map or ask the ranger district.');
       parks(el, p);
       parkSays(el, p.park);
       drawnBy(el, s, '', at);
@@ -3374,7 +3349,7 @@
       var mid = { lng: (s.box[0] + s.box[2]) / 2, lat: (s.box[1] + s.box[3]) / 2 };
       return !!AREAS && AREAS.some(function (a) { return under(a, mid) && a.files.indexOf('ski_runs') >= 0; });
     },
-    width50: WIDTH50, drawn: groupLayers, cellLevel: cellLevel, ask: ask, sample: function (key) { return sampleLine(S(key)); },
+    width50: VEHICLES.width50, drawn: groupLayers, cellLevel: cellLevel, ask: ask, sample: function (key) { return sampleLine(S(key)); },
     embed: EMBED, busy: false, actions: [], bars: {}, lines: {}, addMark: addMark, flatBounds: flatBounds, firstOverlay: firstOverlay,
     src: src, held: function (name) { return held[name] && held[name].features; },
     who: WHO, copied: copied, VIA: VIA, RUBICON: RUBICON, isRubicon: isRubicon,        // js/files.js
