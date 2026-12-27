@@ -115,4 +115,4 @@ noscript .warn{position:fixed;top:120px;left:16px;right:16px}
 [data-rating=eu] .core.park,[data-rating=eu] .arr.park{stroke-dasharray:none}[data-rating=eu] .core.park{stroke:var(--park)}[data-rating=eu] .arr.park{fill:var(--park);stroke:#fff}
 
 .sw{overflow:visible}.arr{stroke-width:2.6;paint-order:stroke;filter:drop-shadow(0 0 .7px #111) drop-shadow(0 0 .5px #111)}
-.x3d h1{position:relative}.x3d h1 a::after{content:"";position:absolute;inset:-6px -16px -6px -12px}
+.x3d .top h1{display:flex;align-items:center;gap:12px;min-width:0}.x3d .top h1 a{display:inline-flex;align-items:center;gap:8px;flex:none;min-height:46px;padding:0 18px;border-radius:23px;background:#fffcf4;color:#1f3a2b;font-size:16px;font-weight:700;line-height:1;white-space:nowrap;opacity:1}.x3d .top h1 a:hover{background:#fff}.x3d .top h1 a svg{flex:none}.x3d .top h1 a i{font-style:normal}.x3d .top h1 span{min-width:0;overflow:hidden;text-overflow:ellipsis}@media (max-width:560px){.x3d .top h1 a{padding:0 14px}.x3d .top h1 a i{display:none}.x3d .top h1 span{font-size:16px;line-height:1.15;white-space:normal}}

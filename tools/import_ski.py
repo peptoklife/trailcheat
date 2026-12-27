@@ -106,6 +106,59 @@ CHAIRS = [("map.addImage(k, canvas(48, 48, function (g) { g.drawImage(icons[k], 
           ("layout: { 'symbol-placement': 'line-center', 'icon-image': ['step'", "layout: { 'symbol-placement': 'line', 'symbol-spacing': 130, 'icon-padding': 0, 'icon-image': ['step'", 1),
           ("'icon-size': ['interpolate', ['linear'], ['zoom'], 12.5, 0.7, 16, 1.1], 'icon-allow-overlap'", "'icon-size': ['interpolate', ['linear'], ['zoom'], 11.5, 0.36, 12.5, 0.48, 14, 0.7, 16, 0.95], 'icon-allow-overlap'", 1)]
 
+# MapLibre points an arrow on a line away from the line's point before it. In 3D it asks the ground's height for that point, and gets 0 when the
+# point lies on or past the edge of a map tile: far below the hill, so the arrow points straight up the screen (the owner's find at Chipmunk Hill,
+# 26 Dec 2026). So every arrow gets a short line of its own that never touches a tile's edge: the source stops at zoom 14 (EDGE), whose edges are
+# also those of every wider zoom, and an arrow near one moves a little along the run. One in the middle of a run, then more with every zoom.
+ARROW_LINES = [("      map.addLayer({ id: 'run-arrows', type: 'symbol', source: 'runs', minzoom: 13, filter: ['==', ['get', 'arrow'], true],\n", """      map.addSource('arrows', Object.assign(src({ type: 'FeatureCollection', features: arrowLines(data.runs.features) }), { maxzoom: EDGE }));
+      map.addLayer({ id: 'run-arrows', type: 'symbol', source: 'arrows', minzoom: 13, filter: ['>=', ['zoom'], ['get', 'z']],
+""", 1), ("'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.55, 16, 0.95] }, arrows) });",
+          "'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.55, 16, 0.95] }, arrows, { 'symbol-placement': 'line-center' }) });", 1),
+         ("  function arrow(fill, edge) {\n", """  var EDGE = 14;
+  function tileOf(c) {                               // the map tile a spot is in
+    var n = Math.pow(2, EDGE), s = Math.sin(c[1] * Math.PI / 180);
+    return Math.floor((c[0] + 180) / 360 * n) + '/' + Math.floor((0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n);
+  }
+  function arrowLines(runs) {
+    var out = [], M = window.SkiRoute.metres;
+    runs.forEach(function (f) {
+      if (f.properties.arrow !== true) return;
+      var c = f.geometry.coordinates, d = [0], i;
+      for (i = 1; i < c.length; i++) d.push(d[i - 1] + M(c[i - 1], c[i]));
+      var all = d[d.length - 1], px = 78271.5 * Math.cos(c[0][1] * Math.PI / 180), seen = {}, z, k, gap;
+      function at(m) {                               // the spot so many metres down the run
+        m = Math.max(0, Math.min(all, m));
+        for (var j = 1; j < c.length - 1 && d[j] < m; j++);
+        var u = d[j] > d[j - 1] ? (m - d[j - 1]) / (d[j] - d[j - 1]) : 0;
+        return [c[j - 1][0] + (c[j][0] - c[j - 1][0]) * u, c[j - 1][1] + (c[j][1] - c[j - 1][1]) * u];
+      }
+      function put(m) {
+        var key = Math.round(m); if (seen[key]) return; seen[key] = 1;
+        for (var n = 0; n < 17; n++) {               // where it belongs, or up to 40 m along when a tile ends there
+          var q = m + (n % 2 ? 5 : -5) * Math.ceil(n / 2), p = at(q), a = at(q - 15), b = at(q + 15), x = (b[0] - a[0]) / 2, y = (b[1] - a[1]) / 2;
+          if (q < 0 || q > all || !(x || y)) continue;
+          if (tileOf([p[0] - x * 1.1, p[1] - y * 1.1]) === tileOf([p[0] + x * 1.1, p[1] + y * 1.1])) break;
+        }
+        if (n < 17) out.push({ type: 'Feature', properties: { color: f.properties.color, length_ft: f.properties.length_ft, z: z }, geometry: { type: 'LineString', coordinates: [[p[0] - x, p[1] - y], [p[0] + x, p[1] + y]] } });
+      }
+      for (z = 11; z <= 18; z++) {
+        gap = 250 * px / Math.pow(2, z);             // 250 pixels apart at this zoom; half as far at the next, so none ever moves
+        if (all < gap / 10) continue;                // too short to see an arrow on
+        put(all / 2);
+        for (k = 1; k * gap < all / 2 - gap * 0.15; k++) { put(all / 2 - k * gap); put(all / 2 + k * gap); }
+      }
+    });
+    return out;
+  }
+  function arrow(fill, edge) {
+""", 1)]
+
+
+def arrow_lines(js):
+    """map.js of the ski pages with ARROW_LINES in it; one that has them already stays as it is."""
+    return js if "function arrowLines(" in js else swap(js, *ARROW_LINES)
+
+
 # A tap on a run opens a bubble with how steep it is (the owner's ask, 26 Dec 2026). The run's own page, with sun and the rest, is one button further.
 BUBBLE = [("if (source !== 'areas' && extras.canReach(source, f)) {", "if (source !== 'areas' && !(facts && facts.park) && extras.canReach(source, f)) {", 1),
           ("    function show1(at, source, f) { if (!(explore && source === 'runs' && explore.run(f.properties.name))) popup(at, source, f); }",
@@ -248,8 +301,20 @@ def chair_svg(n):
 
 
 KEY_ARROWS = "\n.sw{overflow:visible}.arr{stroke-width:2.6;paint-order:stroke;filter:drop-shadow(0 0 .7px #111) drop-shadow(0 0 .5px #111)}\n"
-# The way back to the main map is small print: a finger gets the title under it too (44 px and more).
-BACK_LINK = ".x3d h1{position:relative}.x3d h1 a::after{content:\"\";position:absolute;inset:-6px -16px -6px -12px}\n"
+# The way out of the 3D map: a real button, not small print (asked for by the owner, 26 Dec 2026)
+OLD_BACK_LINK = '.x3d h1{position:relative}.x3d h1 a::after{content:"";position:absolute;inset:-6px -16px -6px -12px}\n'
+BACK_LINK = (".x3d .top h1{display:flex;align-items:center;gap:12px;min-width:0}"
+             ".x3d .top h1 a{display:inline-flex;align-items:center;gap:8px;flex:none;min-height:46px;padding:0 18px;border-radius:23px;background:#fffcf4;color:#1f3a2b;"
+             "font-size:16px;font-weight:700;line-height:1;white-space:nowrap;opacity:1}.x3d .top h1 a:hover{background:#fff}.x3d .top h1 a svg{flex:none}.x3d .top h1 a i{font-style:normal}"
+             ".x3d .top h1 span{min-width:0;overflow:hidden;text-overflow:ellipsis}"
+             "@media (max-width:560px){.x3d .top h1 a{padding:0 14px}.x3d .top h1 a i{display:none}.x3d .top h1 span{font-size:16px;line-height:1.15;white-space:normal}}\n")
+
+
+def way_out(html, slug):
+    """The button that leaves the 3D map, at the top left of every ski page."""
+    return re.sub(r'<h1><a href="/map#go=%s"[^>]*>.*?</a>' % slug, f'<h1><a href="/map#go={slug}" aria-label="Exit the 3D map, back to the Trailcheat map">'
+                  '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>'
+                  '<b>Exit<i> 3D map</i></b></a>', html, count=1, flags=re.S)
 
 
 def swap(text, *pairs):
@@ -302,7 +367,13 @@ def main():
     a = ap.parse_args()
     if a.towers:
         shutil.copy(os.path.join(ROOT, "tools", "ski_cable.js"), os.path.join(ROOT, "ski", "app", "js", "cable.js"))
+        js = os.path.join(ROOT, "ski", "app", "js", "map.js")
+        write(arrow_lines(read(js)), js)
+        css = os.path.join(ROOT, "ski", "app", "css", "site.css")
+        write(re.sub(r"\n(?:%s|\.x3d \.top h1\{display:flex[^\n]*\n)" % re.escape(OLD_BACK_LINK), lambda m: "\n" + BACK_LINK, read(css), count=1), css)
         for d in published():
+            page = os.path.join(ROOT, "ski", d, "index.html")
+            write(way_out(read(page), d), page)
             towers(d, None)
             slopes(d)
         for d in published():
@@ -333,7 +404,7 @@ def main():
     write(read(src, "js/words.js"), app, "js/words.js")
     write(swap(read(src, "js/extras.js"), ("'/img/'", "'/ski/app/img/'", 1), *FAR_SAVE), app, "js/extras.js")
     write(swap(read(src, "js/explore.js"), ("'/img/'", "'/ski/app/img/'", 2), *ARROWS_3D, *LIFTS_3D, *FAR_3D, *FACTS), app, "js/explore.js")
-    write(swap(read(src, "js/map.js"), ("'/img/'", "'/ski/app/img/'", 1), ("'/vendor/fonts/", "'/ski/app/fonts/", 1), *ARROWS, *LIFTS, *CHAIRS, *FAR_MAP, *BUBBLE), app, "js/map.js")
+    write(arrow_lines(swap(read(src, "js/map.js"), ("'/img/'", "'/ski/app/img/'", 1), ("'/vendor/fonts/", "'/ski/app/fonts/", 1), *ARROWS, *LIFTS, *CHAIRS, *FAR_MAP, *BUBBLE)), app, "js/map.js")
     write(read(app, "css/site.css") + KEY_ARROWS + BACK_LINK, app, "css/site.css")
     shutil.copy(os.path.join(ROOT, "tools", "ski_cable.js"), os.path.join(app, "js", "cable.js"))
     shutil.copy(os.path.join(ROOT, "js", "snow.js"), os.path.join(app, "js", "snow.js"))
@@ -399,7 +470,7 @@ def main():
             shutil.rmtree(os.path.join(out, k))
         html = swap(html, (f'data-base="{at}"', f'data-base="{at}" data-files="{far}"', 1),
                     ('<script src="/ski/app/js/words.js" defer></script>', '<script src="/js/storage.js" defer></script>\n<script src="/ski/app/js/words.js" defer></script>', 1))
-    write(html, out, "index.html")
+    write(way_out(html, slug), out, "index.html")
     write(json.dumps({"name": f"{name} ski map, Trailcheat", "short_name": name, "start_url": at, "scope": f"/ski/{slug}", "display": "standalone",
                       "background_color": "#1f3a2b", "theme_color": "#1f3a2b",
                       "icons": [{"src": f"/icons/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png"} for n in (192, 512)]}, indent=1),

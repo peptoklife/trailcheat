@@ -42,6 +42,14 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   ("Loading roads and trails…") that stays, with "Try again", if they fail. `/map` itself always loads everything at once.
 - `index.html`: the front page (what the site is, apps that open the PDFs, where the data comes from, every
   disclaimer). `map.html` + `js/map.js` + `css/site.css`: the map. `downloads.html`: the offline maps.
+- Pages by state and place (26 Dec 2026): `/places`, `/<state>`, `/<state>/<place>`, made by `~/.cache/trailcheat/venv/bin/python tools/build_state_pages.py` (`--check` tells if they are out of date).
+  Never edit those `index.html` files by hand. The words are in `tools/state_pages_text.py` (`STATES`, `PLACES`; read its first lines before adding one), the extra styles in `css/places.css`.
+  - Run it after areas, ski maps or towns change, then `make_sitemap.py`. It names a state on the map that has no page yet; a new state needs its outline in `data/state_lines.geojson` (US Census) and an entry in `STATES`.
+  - Every number is counted from the layer files by `tools/place_facts.py` and kept in `data/place_facts.json`, so a stored area ("from") keeps its last count. A line counts once, in the square and state of its middle.
+    It counts an area again when its file sizes in `layers/sizes.json` change: run `build_sizes.py` first, or `place_facts.py --all` (5 minutes) after an edit that keeps the size. Raise `RULES` when the way of counting changes.
+  - A place smaller than its squares has a `box` (counted only inside) and `at` (where its button opens). Say what is not on our map: Sand Hollow, Little Sahara and Tillamook have no motor trail records at all, the Rubicon is there under a number.
+    Oregon Dunes: courts limit riding there. Never say what is open; send people to the Siuslaw National Forest page.
+  - "No motor use on record" is the wording for every trail without a motor record, never "hiking trail".
 - `js/legend.js` is the ONE legend: colors and wording for the site and every PDF sheet.
   `tools/make_sheet.py` makes the sheets from it. The owner approved the Granite 3x3 mile
   satellite sheet as the template on 24 Dec 2026. Other sizes and areas may be made once the remaining
@@ -227,6 +235,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Lift stations and missing buildings on the 3D ski maps (26 Dec 2026, asked for by the owner): `tools/ski_cable.js` draws a station at both ends of every lift, except where a mapped building already stands
   (`housed` in `data/lifts.geojson`, set by `import_ski.py --towers`). Place and direction are real, the shape is a usual one for that kind of lift. `tools/ski_buildings.py <slug>` adds buildings OpenStreetMap lacks from
   USA Structures (CC BY 4.0, keep the credit on the page): run it with `--look` first and check every new outline on the photo. `NEAR` and `TOWN` there leave out a big town's houses far from the runs. The checks for every ski mountain are in the skill `ski-map`.
+- Arrows on the 3D ski maps (26 Dec 2026, the owner's find: one pointed uphill at Chipmunk Hill): `ARROW_LINES` in `tools/import_ski.py` gives each its own short line that never touches the edge of a map tile. MapLibre 4.7.1 takes
+  the ground's height as 0 on an edge and past it, and turned the arrow straight up. Never go back to `symbol-placement: line` for arrows in 3D. The main map's arrows lie on the ground and do not have the fault.
 - A tap on a ski run (26 Dec 2026, asked for by the owner): a bubble with how steep it is and its slope, on the 3D ski maps (`BUBBLE` and `FACTS` in `tools/import_ski.py`); "More about this run" opens the run's own page. On the main map
   the popup has a "Steepness" line (`avg` and `steep` in `ski_runs`, written by `slopes()` on every import and by `--towers`). Never let the page take the place of the bubble again.
 - Weather radar (`js/radar.js`, 25 Dec 2026, asked for by the owner): layer `radar`, off until switched on, also under Tools. National Weather Service pictures (`radar_base_reflectivity_time`), the last
