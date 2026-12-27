@@ -257,7 +257,7 @@
 
   // ---- A planned trip (js/plan.js): line, [[lng, lat], ...], and its day ('2027-06-01'). Promise of { names, later, orders, fresh, date }; names: closed
   // today or on that day. later: starts only after it.
-  function along(line, day) {
+  function along(line, trip) {
     if (!steps(line).some(function (p) { return near({ lng: p[0], lat: p[1] }); })) return Promise.resolve(null);
     var pts = steps(line);                       // touching or crossing a closed line counts too: better one warning too many
     return ourCopy().then(function () {
@@ -274,7 +274,7 @@
           });
         }), names = [], after = [], told = [];
         hits.forEach(function (c) {
-          var now = force(c), then = force(c, day);
+          var now = force(c), then = force(c, trip);
           var words = named(c.name + ' (' + c.type.toLowerCase() + ')', now, then, c.from), to = now || then ? names : after;
           if (now || then) told.push(c);
           if (to.indexOf(words) < 0) to.push(words);
