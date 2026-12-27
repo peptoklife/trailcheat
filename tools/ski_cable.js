@@ -7,12 +7,13 @@
 (function () {
   'use strict';
   var LINE = 4, EDGE = 1.5;                       // pixels: the red line, and the white on each side of it
+  var SPACE = 170;                                // pixels between two chairs of one lift
   function shader(gl, type, text) { var s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); return s; }
 
   // o: map, lifts (features), ground (a place on the map to metres, as drawn), color, signs (address of the pictures)
   window.SkiCable = function (o) {
     var map = o.map, gl, prog, buf, tex, at, unit, M = new Float64Array(16), W = 1, H = 1, on = false, u = {};
-    var rows = {}, sheetW = 512, sheetH = 0, verts = [];
+    var rows = {}, sheetW = 512, sheetH = 0, verts = [], shown = [], asked = null;
 
     function plan(f) {                            // the lift seen from above, without the small kinks of a hand-drawn line
       var c = f.geometry.coordinates.map(function (p) { var m = maplibregl.MercatorCoordinate.fromLngLat([p[0], p[1]], 0); return [(m.x - at.x) / unit, (m.y - at.y) / unit]; });
@@ -164,6 +165,41 @@
       for (i = 1; i < s.length; i++) if (z < s[i][0]) return s[i - 1][1] + (s[i][1] - s[i - 1][1]) * (z - s[i - 1][0]) / (s[i][0] - s[i - 1][0]);
       return s[s.length - 1][1];
     }
+    function spot(L, d) {                         // on the screen, so many metres up the lift
+      var P = L.pts;
+      for (var j = 1; j < P.length - 1 && P[j][3] < d; j++);
+      return clip(mix(P[j - 1], P[j], (d - P[j - 1][3]) / (P[j][3] - P[j - 1][3])));
+    }
+    /* Which chairs are drawn: none over a name, a badge, a run arrow or another chair. MapLibre keeps a list of the room its own labels take
+       (style.placement, looked up in version 4.7.1; without it only chairs keep clear of chairs). It is asked once for each new list, so chairs do
+       not flicker while the map moves. The places along a lift are fixed (halfway, then halfway again): a chair never slides along when you zoom. */
+    function choose(near, size) {
+      var now = map.style && map.style.placement, grid = now && now.collisionIndex && now.collisionIndex.grid, had = {}, spots = [], taken = [];
+      if (now && now === asked) return;
+      asked = now; shown.forEach(function (k) { had[k.id] = 1; });
+      lifts.forEach(function (L, n) {
+        if (!L.chair) return;
+        var all = L.pts[L.pts.length - 1][3], lo = L.cut ? L.cut[0] : 0, hi = all - (L.cut ? L.cut[1] : 0);          // none inside a station
+        (function put(d0, d1, deep, id) {
+          var a = spot(L, d0), m = spot(L, (d0 + d1) / 2), b = spot(L, d1), room, s;
+          if (m[3] > near) {
+            s = px(m);
+            room = Math.min(a[3] > near ? Math.hypot(px(a)[0] - s[0], px(a)[1] - s[1]) : 1e4, b[3] > near ? Math.hypot(px(b)[0] - s[0], px(b)[1] - s[1]) : 1e4);
+            if (deep && room < 24) return;
+            if (s[0] > -80 && s[0] < W + 80 && s[1] > -80 && s[1] < H + 80) spots.push({ L: L, d: (d0 + d1) / 2, id: n + id, deep: deep, x: s[0], y: s[1], w: rows[L.chair].w * size / 2 + 3, h: 40 * size / 2 + 3 });
+          }
+          if (deep < 8) { put(d0, (d0 + d1) / 2, deep + 1, id + 'a'); put((d0 + d1) / 2, d1, deep + 1, id + 'b'); }
+        })(lo, hi, 0, ':');
+      });
+      spots.sort(function (a, b) { return (had[b.id] || 0) - (had[a.id] || 0) || a.deep - b.deep; });       // those already there stay if they can
+      shown = spots.filter(function (k) {
+        var free = taken.every(function (t) {
+          return (Math.abs(t.x - k.x) > t.w + k.w || Math.abs(t.y - k.y) > t.h + k.h) && (t.L !== k.L || Math.hypot(t.x - k.x, t.y - k.y) >= SPACE);
+        }) && !(grid && grid.hitTest(k.x - k.w + 100, k.y - k.h + 100, k.x + k.w + 100, k.y + k.h + 100, 'never'));      // the list starts 100 pixels outside the screen
+        if (free) taken.push(k);
+        return free;
+      });
+    }
     function build() {
       var cam = map.transform.cameraToCenterDistance, half = LINE / 2 + EDGE, size = scale(), near = 1e-3 * cam, seen = [];
       verts = [];
@@ -191,20 +227,13 @@
           nx = -(q[1] - p[1]) / len * half; ny = (q[0] - p[0]) / len * half;
           quad(a, b, nx, ny, nx, ny, 10 / cam, [-half, 0, half, 0, 0]);
         }
-        if (!L.chair) return;
-        var P = L.pts, all = P[P.length - 1][3], r = rows[L.chair], w = r.w * size, h = 40 * size;
-        function spot(d) { for (var j = 1; j < P.length - 1 && P[j][3] < d; j++); return clip(mix(P[j - 1], P[j], (d - P[j - 1][3]) / (P[j][3] - P[j - 1][3]))); }
-        // Halfway, then halfway again while there is room on the screen: a chair never slides along when you zoom.
-        (function put(d0, d1, deep) {
-          var a = spot(d0), m = spot((d0 + d1) / 2), b = spot(d1), room, s;
-          if (m[3] > near) {
-            s = px(m);
-            room = Math.min(a[3] > near ? Math.hypot(px(a)[0] - s[0], px(a)[1] - s[1]) : 1e4, b[3] > near ? Math.hypot(px(b)[0] - s[0], px(b)[1] - s[1]) : 1e4);
-            if (room < (deep ? 95 : 0)) return;
-            if (s[0] > -80 && s[0] < W + 80 && s[1] > -80 && s[1] < H + 80) seen.push([m, w, h, r]);
-          }
-          if (deep < 7) { put(d0, (d0 + d1) / 2, deep + 1); put((d0 + d1) / 2, d1, deep + 1); }
-        })(L.cut ? L.cut[0] : 0, all - (L.cut ? L.cut[1] : 0), 0);     // none inside a station
+      });
+      choose(near, size);
+      shown.forEach(function (k) {
+        var m = spot(k.L, k.d), r = rows[k.L.chair], s;
+        if (m[3] <= near) return;
+        s = px(m);
+        if (s[0] > -80 && s[0] < W + 80 && s[1] > -80 && s[1] < H + 80) seen.push([m, r.w * size, 40 * size, r]);
       });
       seen.sort(function (a, b) { return b[0][3] - a[0][3]; });          // far ones first
       seen.forEach(function (s) {
@@ -271,7 +300,7 @@
           lifts = o.lifts.map(hang); build3d(m); if (m.painter) m.painter.context.setDirty(); m.triggerRepaint();
         });
       },
-      show: function (yes) { on = yes; if (map.getLayer('stations')) map.setLayoutProperty('stations', 'visibility', on ? 'visible' : 'none'); map.triggerRepaint(); },
+      show: function (yes) { on = yes; asked = null; if (map.getLayer('stations')) map.setLayoutProperty('stations', 'visibility', on ? 'visible' : 'none'); map.triggerRepaint(); },
       render: function (g, m) {
         if (!on || !lifts) return;
         W = map.transform.width; H = map.transform.height; matrix(m); build();
