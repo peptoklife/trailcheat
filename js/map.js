@@ -1442,7 +1442,18 @@
     { id: 'winter-park', name: 'Winter Park', state: 'CO', acres: 3081, at: 'ski/winter-park/', box: [-105.80197, 39.83667, -105.75433, 39.89119],
       snotel: '335:CO:SNTL', zone: -8, station: 'Berthoud Summit, 11,300 ft, 3 miles south', report: 'https://www.winterparkresort.com/the-mountain/mountain-report' },
     { id: 'breckenridge', name: 'Breckenridge', state: 'CO', acres: 2908, at: 'ski/breckenridge/', box: [-106.11377, 39.45091, -106.04759, 39.49985],
-      snotel: '415:CO:SNTL', zone: -8, station: 'Copper Mountain, 10,500 ft, 3 miles west', report: 'https://www.breckenridge.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' }];
+      snotel: '415:CO:SNTL', zone: -8, station: 'Copper Mountain, 10,500 ft, 3 miles west', report: 'https://www.breckenridge.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' },
+    { id: 'copper-mountain', name: 'Copper Mountain', state: 'CO', acres: 2538, at: 'ski/copper-mountain/', box: [-106.18412, 39.45562, -106.13642, 39.49972],
+      snotel: '415:CO:SNTL', zone: -8, station: 'Copper Mountain, 10,500 ft', report: 'https://www.coppercolorado.com/the-mountain/trail-lift-info/winter-trail-report/' },
+    { id: 'beaver-creek', name: 'Beaver Creek', state: 'CO', acres: 2082, at: 'ski/beaver-creek/', box: [-106.56423, 39.56608, -106.49339, 39.63359],
+      snotel: '1040:CO:SNTL', zone: -8, station: 'McCoy Park, 9,500 ft', report: 'https://www.beavercreek.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' },
+    { id: 'telluride', name: 'Telluride', state: 'CO', acres: 2000, at: 'ski/telluride/', box: [-107.86473, 37.8841, -107.81364, 37.93939],
+      snotel: '1344:CO:SNTL', zone: -8, station: 'Alta Lakes, 11,290 ft', report: 'https://tellurideskiresort.com/snow-report/' },
+    { id: 'loveland', name: 'Loveland', state: 'CO', acres: 1800, at: 'ski/loveland/', box: [-105.9262, 39.6641, -105.87375, 39.69367],
+      snotel: '602:CO:SNTL', zone: -8, station: 'Loveland Basin, 11,410 ft', report: 'https://skiloveland.com/trail-lift-report/' },
+    { id: 'purgatory', name: 'Purgatory', state: 'CO', acres: 1635, at: 'ski/purgatory/', box: [-107.86124, 37.6159, -107.81089, 37.63479], report: 'https://www.purgatory.ski/mountain/weather-conditions-webcams/' },
+    { id: 'red-lodge', name: 'Red Lodge Mountain', state: 'MT', acres: 1635, at: 'ski/red-lodge/', box: [-109.37715, 45.17808, -109.33587, 45.20139],
+      snotel: '407:MT:SNTL', zone: -8, station: 'Cole Creek, 7,910 ft', report: 'https://www.redlodgemountain.com/mountain/snow-report/' }];
   var SHEETS = [
     { name: 'Granite 3 x 3 miles, satellite (1 ft detail)', file: 'Granite_3x3_Satellite.pdf', mb: 94, set: 'maps-v4', box: [-118.4475, 44.7876, -118.3875, 44.8318] },
     { name: 'Granite 6 x 6 miles, satellite (2 ft detail)', file: 'Granite_6x6_Satellite.pdf', mb: 115, set: 'maps-v4', box: [-118.4774, 44.7655, -118.3575, 44.8539] },
