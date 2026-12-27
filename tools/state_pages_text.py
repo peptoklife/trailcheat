@@ -6,10 +6,10 @@ superlatives, no private places, nobody's name. "gaps" and "know" say what is mi
 
 STATES = {
     "AZ": {"name": "Arizona", "slug": "arizona", "go": "sedona", "at": "Sedona",
-           "intro": "The first parts of the state: Flagstaff and the San Francisco Peaks, Sedona, Jerome, Prescott and the Bradshaw Mountains, Lake Pleasant with the north side of Phoenix, and Mount Lemmon north of Tucson. "
-                    "The Grand Canyon, the White Mountains, the Arizona Strip, the Colorado River side and the far south are not on the map yet.",
-           "motor": "The Coconino, Prescott and Kaibab national forests publish their motor routes, and few of those carry dates. On BLM land the map shows the routes BLM lists.",
-           "gaps": ["The Forest Service publishes almost no routes in this data for the Tonto National Forest (north and east of Phoenix). A missing route there does not mean open or closed. Get that forest’s own motor vehicle use map.",
+           "intro": "The middle of the state and Tucson: the Grand Canyon, Flagstaff and the San Francisco Peaks, Sedona, Jerome, Prescott, Payson and the Mogollon Rim, Phoenix with Four Peaks and the Superstition Mountains, and Tucson with Mount Lemmon and the Santa Rita Mountains. "
+                    "The Kaibab Plateau north of the canyon, the White Mountains, the Arizona Strip, the Colorado River side and the far south are not on it yet.",
+           "motor": "The Coconino, Prescott, Kaibab and Coronado national forests publish their motor routes, and few of those carry dates. On BLM land the map shows the routes BLM lists.",
+           "gaps": ["The Forest Service publishes almost no routes in this data for the Tonto National Forest (north and east of Phoenix) and the Apache-Sitgreaves National Forests (their corner on the Mogollon Rim east of Payson). A missing route there does not mean open or closed. Get that forest’s own motor vehicle use map.",
                     "State Trust land is not public land. Its managers ask for a recreation permit, and an off-highway vehicle decal covers only crossing it, on existing roads and trails. A tap on the map says when you are on state land.",
                     "There is no hunting layer here: the state does not allow copies of its unit map without a written agreement."],
            "lots": "The counties mapped so far do not allow reuse of their parcels, or do not say. A tap tells who manages the land in general.",
@@ -57,9 +57,9 @@ STATES = {
            "hunt": "Montana Fish, Wildlife & Parks",
            "credits": ["Montana State Library (land managers and parcels)", "Montana Fish, Wildlife & Parks (hunting districts)", "BLM (roads, trails and recreation sites)"]},
     "NM": {"name": "New Mexico", "slug": "new-mexico", "go": "taos", "at": "Taos",
-           "intro": "The first parts of the state: Taos, Red River and the Carson forest, the Pecos Wilderness, Los Alamos and the Jemez Mountains, Albuquerque with the Sandia and Manzano mountains, and in the south Ruidoso, Cloudcroft and Alamogordo. "
-                    "The Gila, the northwest around Farmington, Las Cruces, Carlsbad and the eastern plains are not on the map yet.",
-           "motor": "The Carson, Santa Fe, Cibola and Lincoln national forests publish their motor routes, and more than a quarter of the forest road miles counted here carry dates.",
+           "intro": "The mountains of the north and parts of the south: Taos, Red River, Angel Fire and the Carson forest, Santa Fe and the Pecos Wilderness, Los Alamos and the Jemez Mountains, Albuquerque with the Sandia and Manzano mountains, Farmington, and in the south Ruidoso, Cloudcroft, Alamogordo, the Robledo Mountains near Las Cruces, Silver City and the Gila Wilderness. "
+                    "Chama, Mount Taylor, the Organ Mountains, Socorro, Carlsbad and the eastern plains are not on it yet.",
+           "motor": "The Carson, Santa Fe, Cibola, Lincoln and Gila national forests publish their motor routes, and about a fifth of the forest road miles counted here carry dates.",
            "gaps": ["BLM lists few routes in New Mexico, and has not assessed most of its trails, so for those the map says that motor use is not recorded. A missing route on BLM land does not mean open or closed.",
                     "State Trust land is not public land. The State Land Office asks for a recreational access permit, and driving off the roads is not allowed there. A tap on the map says when you are on it."],
            "lots": "No parcel layer that may be reused was found. A tap tells who manages the land in general.",
