@@ -41,7 +41,7 @@ def home(name, icon=None):
 
 # A road's name that leads to one door: "697 Carr Ave Driveway", "31595 Luring Pines Drive", "Donahue Driveway", "HIRZ RESIDENCE", "Barcellos Private Road". The line stays on
 # the map, the name does not. Not "4000 Foot Road", "176 Avenue Road", "16001 Canebrake Road" (a road number) or "Residence Club Drive".
-DOOR = re.compile(r"(?<!stock )(?<!sheep )(?<!cattle )(?<!snowslide )(?<!boardman )(?<!circular )(?<!stockmans )(?<!creek )(?<!fork )(?<!ridge )(?<!springs )(?<!spring )(?<!ashley )(?<!\(fremont\) )\bdriveway( entrance| for\b.*)?$|^driveway \d\d?$|^driveway (to|for|no)\b|\bresidences?( (road|rd))?( \([^)]*\)|-[a-z])?$|\w.* private (road|rd|drive|dr|lane|ln|way)$"
+DOOR = re.compile(r"(?<!stock )(?<!sheep )(?<!cattle )(?<!snowslide )(?<!boardman )(?<!circular )(?<!stockmans )(?<!creek )(?<!fork )(?<!ridge )(?<!springs )(?<!spring )(?<!ashley )(?<!\(fremont\) )\bdriveway( entrance| for\b.*)?$|^driveway \d\d?$|^\d+\w? .+ (road|rd|street|st|avenue|ave|lane|ln|drive|dr|way) driveway\b|^driveway (to|for|no)\b|\bresidences?( (road|rd))?( \([^)]*\)|-[a-z])?$|\w.* private (road|rd|drive|dr|lane|ln|way)$"
                   r"|\w['’]s (house|home)$|^\d[\d/-]*\d\d (?!foot\b|mile\b|acre\b|(north|south|east|west|n|s|e|w) \d)(?!(avenue|street|st|th|rd|nd)\b)(?!(north|south)?(east|west)? ?(avenue|lane|court|circle|drive)$)(?!.*\btrail\b)[a-z].*\b(drive|dr|ave|avenue|lane|ln|court|ct|way|circle|cir|terrace|place|pl|access path)$", re.I)
 # In the West a stock driveway is where herds were driven, and often a trail today: "Trout Creek Driveway 169", "Ashley Driveway" stay.
 
