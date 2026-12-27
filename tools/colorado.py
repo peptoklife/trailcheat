@@ -69,8 +69,8 @@ def manager(code, name, acres):
     if not kind:
         return None, code
     if code in ("STA", "LOCAL"):               # Parks and Wildlife's own places are listed under either
-        if "Hunting Lease" in name:
-            return None, "private land leased for hunting"
+        if re.search(r"\b(Hunting|Fishing) Lease|\bEase?ment", name):      # a right to hunt or fish on somebody's land
+            return None, "private land under a lease or easement"
         if WILDLIFE.search(name):
             return "State wildlife area", name
         if PARK.search(name):
