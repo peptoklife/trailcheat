@@ -21,10 +21,11 @@ OUT = areas.LAYERS
 
 # file -> attributes to keep
 KEEP = {
-    "roads_added": ["kind", "id", "name", "note"],     # note: BLM's own words where it limits a route
-    "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
-    "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
-    "trails": ["name", "wilderness", "motor", "rating", "use", "note", "by"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
+    # state, said, differ (idaho_parks.py): how Idaho Parks lists it, its remark, and what to say where two sources disagree
+    "roads_added": ["kind", "id", "name", "note", "state", "said", "differ"],     # note: BLM's own words where it limits a route
+    "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "state", "said", "differ"],
+    "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "state", "said", "differ"],
+    "trails": ["name", "wilderness", "motor", "rating", "use", "note", "by", "state", "said", "differ"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
     "wilderness": ["name"],
     "creeks": ["name"],
     "lakes": ["name"],
@@ -328,6 +329,12 @@ def sound(g):
     return {**g, "coordinates": c} if c else None
 
 
+def in_wilderness(p):
+    for f in separate(roads.load("wilderness")) if not hasattr(in_wilderness, "of") else ():
+        in_wilderness.of = getattr(in_wilderness, "of", []) + ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon" else f["geometry"]["coordinates"])
+    return any(within(p, poly[0]) and not any(within(p, hole) for hole in poly[1:]) for poly in getattr(in_wilderness, "of", []))
+
+
 def in_parts(g):
     """A parcel in several pieces comes as one list of rings. A ring outside the first is ground of its own, not a hole in it:
     left as it came, the map shades only the first piece and a tap on the others finds nothing."""
@@ -360,6 +367,11 @@ def main():
     if not os.path.isdir(OUT) and os.path.exists(path) and any(a["id"] == areas.AREA and a.get("from") for a in json.load(open(path))):
         raise SystemExit(f"layers/{areas.AREA} is only in the storage: put its folder back first, or its cell coverage and trip roads would be lost")
     os.makedirs(OUT, exist_ok=True)
+    parks = None
+    if os.path.exists(os.path.join(SRC, "idaho_parks.geojson")):
+        import idaho_parks
+        parks = idaho_parks.Join(SRC, areas.BOX)
+        ours = roads.roads() + roads.streets() + roads.mains() + roads.routes()
     for name, keep in KEEP.items():
         if name == "roads_added":     # cleaned roads plus named town streets
             src = {"features": roads.roads() + [
@@ -388,6 +400,13 @@ def main():
             src["features"] = parking_and_boats(src["features"])
         else:
             src = {"features": roads.on_photo(roads.load(name))}
+        if parks and name in ("roads_added", "mvum_roads", "mvum_trails", "trails"):
+            src["features"] = [{**f, "properties": dict(f.get("properties") or {})} for f in src["features"]]
+            say = parks.mvum if name.startswith("mvum") else parks.road if name == "roads_added" else parks.trail
+            for f in src["features"]:
+                say(f)
+            if not name.startswith("mvum"):
+                src["features"] += parks.missing(ours, name == "trails", in_wilderness)
         feats = []
         for ft in src["features"]:
             if not ft.get("geometry"):
@@ -417,6 +436,8 @@ def main():
             json.dump({"type": "FeatureCollection", "features": feats}, f,
                       separators=(",", ":"))
         print(f"{name}: {len(feats)} features, {os.path.getsize(path) / 1e6:.2f} MB")
+    if parks:
+        print("Idaho Parks:", parks.count)
     places()
     index = []                              # what the site may load, and where each area is
     path = os.path.join(ROOT, "layers", "areas.json")

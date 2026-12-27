@@ -418,10 +418,12 @@ from town (property lines less).
     mailing lists (Idaho Code 74-120). The layer has owner fields: never ask for them.
   - Left out: Gem, Elmore, Owyhee, Payette and Adams county parcels (their services are locked, "for reference only"); Canyon County
     (no public service found); Malheur County, Oregon (not checked); an Idaho Transportation Department copy of several counties'
-    parcels (no terms, not the counties' own). Idaho Parks and Recreation's "Idaho Trails" app and its Idaho_Recreation_Trails
-    service (the owner's pointer): its terms allow reuse only for permit holders' personal use, "no third-party use without prior
-    approval": ask maps@idpr.idaho.gov before using it. It is the only source found with Idaho trail difficulty and vehicle-width
-    classes, so Idaho trails carry no difficulty rating. BLM Idaho recreation areas (management-area outlines) are not drawn.
+    parcels (no terms, not the counties' own). 
+  - Idaho Parks and Recreation, "Idaho Recreation Trails" (item 5a08280a853b41b69115a3fc0abbd2bc, https://services1.arcgis.com/CNPdEkvnGl65jCX8/arcgis/rest/services/Idaho_Recreation_Trails/FeatureServer):
+    used since 26 Dec 2026, the owner's decision (`tools/idaho_parks.py`). Terms as read that day: public geodata, "available for public uses"; not for commercial use; never behind a paywall; credit and a link back to
+    trails.idaho.gov in the product and on its pages; no liability; they may change or withdraw it without notice, so the date of our copy is kept and shown. The item also asks organizations that build it into
+    their own maps to inquire first: the owner decided to use it without that. Read the terms again before each new copy.
+    The Forest Service's MVUM and BLM's own record stay the first authority: this list never loosens them. BLM Idaho recreation areas (management-area outlines) are not drawn.
 - Colorado sources (checked 26 Dec 2026, addresses and terms in `tools/colorado.py`): BLM Colorado (land), Colorado Parks and Wildlife (big game units, access areas, state park trails, boat ramps; new units every February,
   new properties every August), State of Colorado Public Parcels (shape only; the layer has owner fields: never ask for them; keep the credit sentence with its date and address).
 - Montana sources (checked 25 Dec 2026, addresses in `tools/montana.py`): State Library cadastral (parcels of 10 acres or more, shape only, never ask for the owner fields; land managers;
@@ -452,3 +454,4 @@ from town (property lines less).
   cloud session, append one entry to `AI-WORKLOG.md` in this repo, using the format at the top
   of that file. Remember that file is public.
 - Idaho Parks and Recreation trail data (the owner's decision, 26 Dec 2026): free for everybody, always. Never behind a payment, a paid plan or a login; credit and a link to trails.idaho.gov stay on the map and on the pages that use it.
+  PDFs of Idaho that hold this data are offered free too, always, with the credit, trails.idaho.gov and the date of the data printed on the sheet. (No new PDFs until the online maps are done.)
