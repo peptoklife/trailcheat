@@ -101,7 +101,8 @@ CHAIRS = [("map.addImage(k, canvas(48, 48, function (g) { g.drawImage(icons[k], 
           ("'icon-size': ['interpolate', ['linear'], ['zoom'], 12.5, 0.7, 16, 1.1], 'icon-allow-overlap'", "'icon-size': ['interpolate', ['linear'], ['zoom'], 11.5, 0.36, 12.5, 0.48, 14, 0.7, 16, 0.95], 'icon-allow-overlap'", 1)]
 
 # A tap on a run opens a bubble with how steep it is (the owner's ask, 26 Dec 2026). The run's own page, with sun and the rest, is one button further.
-BUBBLE = [("    function show1(at, source, f) { if (!(explore && source === 'runs' && explore.run(f.properties.name))) popup(at, source, f); }",
+BUBBLE = [("if (source !== 'areas' && extras.canReach(source, f)) {", "if (source !== 'areas' && !(facts && facts.park) && extras.canReach(source, f)) {", 1),
+          ("    function show1(at, source, f) { if (!(explore && source === 'runs' && explore.run(f.properties.name))) popup(at, source, f); }",
            "    function show1(at, source, f) { popup(at, source, f, explore && explore.facts && source === 'runs' && explore.facts(f.properties.name)); }", 1),
           ("    // A named run has a page of its own in the list, anything else gets a small bubble.\n", "    // Every tap gets a small bubble. A named run has a page of its own too: facts are the numbers on it.\n", 1),
           ("    function popup(at, source, f) {\n", "    function popup(at, source, f, facts) {\n", 1),
@@ -122,8 +123,9 @@ FACTS = [("    return { run: run, cable:", """    // What the bubble on a tapped
       if (r.ids.some(function (id) { return byId[id].properties.harder; })) out.push("The resort's own sources disagree. The harder rating is shown.");
       if (r.c === 'route') out.push('Not groomed. For experienced skiers only.');
       if (r.off) out.push("Not on the resort's map. Ask ski patrol first.");
+      if (r.ids.length > r.way.length) out.push('Mapped in ' + r.ids.length + ' pieces. The numbers are for the longest way down.');
       r.h.forEach(function (v, k) { d += 'L' + (k / (r.h.length - 1) * 230).toFixed(1) + ' ' + (50 - v / Math.max(30, hi) * 46).toFixed(1); });
-      return { lines: out, path: d + 'L230 54Z', w: 230, h: 54, avg: r.avg, deg: r.max, light: function (yes) { if (yes) pick(r.ids); else if (at === null) pick([]); } };
+      return { lines: out, path: d + 'L230 54Z', w: 230, h: 54, park: r.c === 'park', avg: r.avg, deg: r.max, light: function (yes) { if (yes) pick(r.ids); else if (at === null) pick([]); } };
     }
     return { run: run, facts: facts, cable:""", 1)]
 

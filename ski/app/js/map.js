@@ -291,7 +291,7 @@
         q.setAttribute('d', pr.path); g.appendChild(q); d.appendChild(g);
         e.textContent = 'Average slope ' + pr.avg + '°, steepest part about ' + pr.deg + '°'; e.className = 'slope'; d.insertBefore(e, g);
       }
-      if (source !== 'areas' && extras.canReach(source, f)) {
+      if (source !== 'areas' && !(facts && facts.park) && extras.canReach(source, f)) {
         var b = document.createElement('button'); b.type = 'button'; b.className = 'btn main'; b.textContent = 'Directions here';
         b.addEventListener('click', function () { open.remove(); extras.goTo(source, f); }); d.appendChild(b);
       }

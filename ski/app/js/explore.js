@@ -384,8 +384,9 @@
       if (r.ids.some(function (id) { return byId[id].properties.harder; })) out.push("The resort's own sources disagree. The harder rating is shown.");
       if (r.c === 'route') out.push('Not groomed. For experienced skiers only.');
       if (r.off) out.push("Not on the resort's map. Ask ski patrol first.");
+      if (r.ids.length > r.way.length) out.push('Mapped in ' + r.ids.length + ' pieces. The numbers are for the longest way down.');
       r.h.forEach(function (v, k) { d += 'L' + (k / (r.h.length - 1) * 230).toFixed(1) + ' ' + (50 - v / Math.max(30, hi) * 46).toFixed(1); });
-      return { lines: out, path: d + 'L230 54Z', w: 230, h: 54, avg: r.avg, deg: r.max, light: function (yes) { if (yes) pick(r.ids); else if (at === null) pick([]); } };
+      return { lines: out, path: d + 'L230 54Z', w: 230, h: 54, park: r.c === 'park', avg: r.avg, deg: r.max, light: function (yes) { if (yes) pick(r.ids); else if (at === null) pick([]); } };
     }
     return { run: run, facts: facts, cable: function (p, at) { return is3d && cables ? cables.hit(p, at) : null; } };
   };
