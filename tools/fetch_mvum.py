@@ -81,6 +81,9 @@ def main():
                 "rule": rule(p), "car": dates(p.get("passengervehicle_datesopen")),
                 "motorcycle": dates(p.get("motorcycle_datesopen")), "atv": dates(p.get("atv_datesopen")),
                 **permit(p, layer, g)}})
+            if areas.ARKANSAS and layer == 2:
+                import arkansas
+                out[-1]["properties"] = arkansas.wolf_pen(out[-1]["properties"])
         path = os.path.join(areas.DATA, name + ".geojson")
         if out:
             with open(path, "w") as fh:

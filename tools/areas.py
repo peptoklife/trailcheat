@@ -608,6 +608,7 @@ ARIZONA, NEW_MEXICO = "AZ" in STATES, "NM" in STATES      # arizona.py, new_mexi
 SOUTH_DAKOTA = "SD" in STATES     # south_dakota.py
 NEW_HAMPSHIRE = "NH" in STATES    # new_hampshire.py
 VERMONT = "VT" in STATES          # vermont.py
+ARKANSAS = "AR" in STATES         # arkansas.py, through EAST below
 EAST = [m for code, m in (("WV", "west_virginia"), ("VA", "virginia"), ("KY", "kentucky"), ("MD", "maryland"), ("OH", "ohio"), ("PA", "pennsylvania"), ("AR", "arkansas"), ("OK", "oklahoma"), ("TX", "texas")) if code in STATES]
 
 
@@ -617,6 +618,7 @@ def east(what):
     return [getattr(m, what) for m in map(importlib.import_module, EAST) if hasattr(m, what)]
 
 
+NO_HOMES = bool({"CO", "AR", "OK", "TX"} & set(STATES))        # names that lead to somebody's home are left out (colorado.public_name)
 GRIDDED = "states" in AREAS[AREA]        # every area but the first three: town streets and sidewalks are left to the base map there
 WASHINGTON = "WA" in STATES       # its sources are in washington.py
 MISSOULA = (-114.12, 46.80, -113.92, 46.93)          # town streets are left to the base map here too
@@ -643,7 +645,7 @@ TOWNS += ((-112.12, 41.05, -111.92, 41.33), (-112.10, 40.82, -111.86, 41.05), (-
           (-105.20, 39.54, -104.60, 39.98), (-105.11, 39.48, -104.60, 39.54), (-104.93, 39.33, -104.79, 39.48), (-105.24, 39.72, -105.20, 39.80), (-105.285, 39.98, -104.60, 40.13), (-105.13, 40.13, -104.60, 40.66),      # Denver's west side, Highlands Ranch, Castle Rock, Golden; Boulder; Longmont to Fort Collins
           (-104.88, 38.73, -104.60, 39.02), (-104.85, 38.20, -104.60, 38.36),      # Colorado Springs; Pueblo
           (-108.66, 39.045, -108.42, 39.12), (-108.75, 39.14, -108.71, 39.17),      # Grand Junction; Fruita
-          (-93.10, 34.43, -93.00, 34.525))      # Hot Springs, Arkansas
+          (-93.10, 34.43, -93.00, 34.525), (-94.26, 35.99, -94.06, 36.40))      # Hot Springs; Fayetteville to Rogers, Arkansas
 
 TOWNS += ((-112.46, 33.12, -111.47, 33.89), (-112.61, 33.39, -112.19, 33.6), (-112.07, 33.03, -111.94, 33.09),
           (-111.79, 32.84, -111.67, 32.96), (-111.18, 32.06, -110.72, 32.55), (-111.04, 31.78, -110.93, 31.94),

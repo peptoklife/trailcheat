@@ -56,7 +56,7 @@ KEEP = {
 SRC_CODE = {"Forest Service": "F", "BLM": "B", "USGS": "U", "OpenStreetMap": "O", "by hand": "H", "Forest Service topo map": "T",
             "Washington DNR": "WA", "Washington State": "WA", "Utah UGRC": "UT", "Colorado Parks and Wildlife": "CO",
             "Arizona State Parks": "AZ", "New Mexico State Parks": "NM", "South Dakota Game, Fish and Parks": "SD",
-            "New Hampshire": "NH", "Vermont E911": "VT", "Oregon Department of Forestry": "OR", "El Dorado County": "ED",
+            "New Hampshire": "NH", "Vermont E911": "VT", "Oregon Department of Forestry": "OR", "El Dorado County": "ED", "Arkansas State Parks": "AR",
             "Utah UGRC / BLM": "UB", "OpenStreetMap / BLM Utah OHV area": "O"}
 
 
@@ -459,7 +459,9 @@ def main():
             props = {k: plain(p[k]) for k in keep if p.get(k) not in (None, "")}
             if name == "mines" and re.fullmatch(r"(the )?(home|cabins?)", props.get("name", ""), re.I):      # a mine called Cabin must not read as somebody's
                 del props["name"]
-            if areas.COLORADO and props.get("name"):      # no name that leads to somebody's home
+            if name == "trails" and areas.ARKANSAS and re.match("Wolf Pen Gap", p.get("name") or ""):       # motor trails, all of them: the motor route layer has those in use
+                continue
+            if areas.NO_HOMES and props.get("name"):      # no name that leads to somebody's home
                 import colorado
                 if name == "sites" and colorado.LIVE_IN.search(props["name"]):
                     continue
@@ -639,7 +641,7 @@ def places():
             p, all_c, b = ft["properties"], flat(ft["geometry"]), areas.BOX
             if roads.home(p["name"]):
                 continue
-            if areas.COLORADO:
+            if areas.NO_HOMES:
                 import colorado
                 if not colorado.public_name(p["name"]):
                     continue
@@ -647,6 +649,9 @@ def places():
             c = next((q for q in all_c if b[0] <= q[0] <= b[2] and b[1] <= q[1] <= b[3]), all_c[0])
             if p["kind"] not in ("Lake", "Reservoir") or not any(r[0] == p["name"] and r[1] == "Lake" for r in rows):
                 rows.append([p["name"], p["kind"], round(c[0], 5), round(c[1], 5)])
+    if areas.NO_HOMES:                       # the names that came straight from OpenStreetMap too
+        import colorado
+        rows = [r for r in rows if colorado.public_name(r[0]) == r[0]]
     rows.sort(key=lambda r: r[0].lower())
     path = os.path.join(OUT, "places.json")
     with open(path, "w") as f:

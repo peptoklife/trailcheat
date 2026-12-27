@@ -5,8 +5,18 @@ superlatives, no private places, nobody's name. "gaps" and "know" say what is mi
 """
 
 STATES = {
+    "OK": {"name": "Oklahoma", "slug": "oklahoma", "go": "wichitaok", "at": "the Wichita Mountains",
+           "intro": "Two parts of the state: the Wichita Mountains with Lawton, Fort Sill and Medicine Park, and the Talimena Scenic Drive with Winding Stair Mountain, Cedar Lake and the Ouachita National Forest near Talihina and Heavener. "
+                    "The rest of the state is not on the map yet.",
+           "motor": "The motor routes are the Forest Service’s, from the Ouachita National Forest in the east of the state. The map has no motor routes for the Wichita Mountains.",
+           "gaps": ["The state’s school land, more than three million acres, is leased to farmers and ranchers. The map does not shade it, because it is not open ground to walk or ride on.",
+                    "Tribal land is not shown. The public outlines are census areas that cover whole counties, with private land and towns inside them.",
+                    "Fort Sill lies right beside the Wichita Mountains refuge and has firing ranges. The map shades it as military land. Ask the post before you go in."],
+           "lots": "The state has no statewide layer of parcels that may be reused.",
+           "hunt": "Oklahoma Department of Wildlife Conservation",
+           "credits": ["U.S. Geological Survey, Protected Areas Database (PAD-US) 4.1 (land managers)", "Oklahoma Department of Wildlife Conservation (wildlife management areas)"]},
     "AR": {"name": "Arkansas", "slug": "arkansas", "go": "mena", "at": "Mena and Wolf Pen Gap",
-           "intro": "Two parts of the state: the Ouachita Mountains around Mena, Wolf Pen Gap, the Cossatot River and Hot Springs, and the Buffalo National River from its headwaters past Ponca and Jasper to the White River, with the Ozark National Forest beside it. "
+           "intro": "Two parts of the state: the Ouachita Mountains around Mena, Wolf Pen Gap, Queen Wilhelmina, the Cossatot River and Hot Springs, and the Buffalo National River from its headwaters past Ponca and Jasper to the White River, with the Ozark National Forest beside it. "
                     "The rest of the state is not on the map yet.",
            "motor": "The motor routes are the Forest Service’s, from the Ouachita and the Ozark-St. Francis national forests. Many are open only part of the year, and the dates can differ by vehicle: tap a line to read them.",
            "gaps": ["Hot Springs Off-Road Park is private ground that sells trail passes. No agency has a record of its trails, so the map shows only what OpenStreetMap has. Get the park’s own map.",
@@ -248,6 +258,11 @@ PLACES = [
      "intro": "The Methow Valley’s head, Harts Pass, Ross Lake and the Pasayten Wilderness along the Canadian border.",
      "know": "This is walking and stock country in summer and snowmobile country in winter. The Okanogan-Wenatchee National Forest is almost missing from the motor route data, so the map has next to nothing to say about driving its roads.",
      "towns": ["Mazama", "Diablo", "Newhalem"]},
+    {"state": "OK", "slug": "wichita-mountains", "name": "Wichita Mountains", "areas": ["wichitaok"],
+     "intro": "The granite hills northwest of Lawton: the Wichita Mountains Wildlife Refuge with Mount Scott, Elk Mountain and the Charons Garden Wilderness, and Medicine Park, Great Plains State Park and Fort Cobb around them.",
+     "know": "Walking and climbing country: the records list no motor trails here. Bison and longhorns roam the refuge. Fort Sill, next door, is an army post with firing ranges.",
+     "official": [("Wichita Mountains Wildlife Refuge", "https://www.fws.gov/refuge/wichita-mountains")],
+     "towns": ["Lawton", "Medicine Park"]},
     {"state": "AR", "slug": "wolf-pen-gap", "name": "Wolf Pen Gap", "areas": ["mena"],
      "intro": "The Wolf Pen Gap trail complex in the Ouachita National Forest southeast of Mena, with the Caney Creek Wilderness, the Cossatot River and the forest roads between them.",
      "know": "Most trails here have dates, and they are not the same for every kind of vehicle: the forest’s record names a season from March to the end of October, a few days in late November and the days around New Year. Tap the line before you unload.",

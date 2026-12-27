@@ -265,7 +265,7 @@ NOT_SOURCES = {
     "trailcheat.com", "files.trailcheat.com", "github.com", "api.cloudflare.com",      # ours, and where its files are kept
     "schema.org", "www.w3.org", "www.sitemaps.org", "www.topografix.com", "www.opengis.net", "www.arcgis.com",      # names of formats; pages about records
     "maps.apple.com", "www.google.com",                                                # "Directions", only on a tap
-    "www.oregon.gov", "www.eldoradocounty.ca.gov", "www.nps.gov", "tpwd.texas.gov",                                   # links to rules on the place pages
+    "www.oregon.gov", "www.eldoradocounty.ca.gov", "www.nps.gov", "tpwd.texas.gov", "hotspringsoffroadpark.com", "www.fws.gov",                                   # links to rules on the place pages
     "trailsheaven.com", "windrockpark.com", "dwr.virginia.gov", "www.eregulations.com",      # links to trail systems and rules
     "gis.rcgov.org",                                                                   # only named as not used (south_dakota.py)
     "awesome-ski-maps.vercel.app",                                                     # where the ski project puts its own pages

@@ -113,6 +113,22 @@ def fill(state, sort, out, seen, least, label, more=()):
     print(f"{label}: {len(found)} pieces, {cut} cut where a better record already had the ground")
 
 
+# ---- Wolf Pen Gap
+def wolf_pen(p):
+    """The Forest Service's file gives one trail different dates for ATVs and for motorcycles: WP8 all year for motorcycles and a season for
+    ATVs, WP3 the other way round, though the trail's own rule says "Seasonal". The shorter season stands for both (fetch_mvum.py), the
+    popup says so ("park": "wolfpen", PARKS in js/map.js), and the trail gets its name, which the file leaves out."""
+    if not re.match(r"WP\d", p["id"] or ""):
+        return p
+    kinds = [p[k] for k in ("atv", "motorcycle") if p[k] and p[k] != "01/01-12/31"]
+    differ = p["atv"] and p["motorcycle"] and p["atv"] != p["motorcycle"]
+    if differ and len(kinds) != 1:
+        raise SystemExit(f"Wolf Pen Gap {p['id']}: two different seasons, {kinds}: read them before they go on the map")
+    if differ:
+        p = {**p, "atv": kinds[0], "motorcycle": kinds[0]}
+    return {**p, "name": p["name"] or "Wolf Pen Gap " + p["id"][2:], "park": "wolfpen"}
+
+
 def land(out, seen):
     fill("AR", sort_of, out, seen, 700, "Arkansas")
 
@@ -129,7 +145,7 @@ def trails(add, parts, done):
             left += 1
             continue
         name = re.sub(r"\s*\((ADPT|Hwy [^)]*)\)$", "", name)
-        add(paths, "" if name.lower() in blm_public.NO_NAME or name == "Access Trail" else name, "Arkansas State Parks and Natural Heritage Commission")
+        add(paths, "" if name.lower() in blm_public.NO_NAME or name == "Access Trail" else name, "Arkansas State Parks")
     if left:
         print(f"Arkansas: {left} trail records left out (on water, or empty)")
 
