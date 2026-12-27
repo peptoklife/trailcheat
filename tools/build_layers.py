@@ -594,7 +594,7 @@ def places():
             if src == "trails" and f["properties"].get("motor"):
                 kind = "Motor trail"
             elif src == "trails":
-                kind = "Hiking trail"
+                kind = f["properties"].get("use") if areas.SWITZERLAND else "Hiking trail"      # there the class: a climbing route is no hiking trail
             if n:
                 xs, ys = zip(*[(p[0], p[1]) for p in flat(f["geometry"])])
                 what = kind

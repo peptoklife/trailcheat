@@ -130,7 +130,7 @@ function judgeSwiss(row, rec, flag, kind, d) {
   if (kind === 'car') {
     if ((path || cls === 'track') && !(a.say > 0 && (a.own || !path && /^(yes|designated|permissive|destination|permit)$/.test(t.motor_vehicle || t.vehicle || '')))) return null;      // "access=yes" says nothing about cars
     if (t.inches && t.inches < 87) return null;              // 2.2 m, with the mirrors
-    if (shut === 1 && !a.own) { if (sure) return null; say |= F.near; }
+    if (shut === 1) { if (sure) return null; say |= F.near; }
     if (/horrible|impassable/.test(t.smoothness || '')) return null;
     if (t['4wd_only']) say |= F.fourwd;
     if (shut === 2) say |= F.limit;
@@ -138,6 +138,8 @@ function judgeSwiss(row, rec, flag, kind, d) {
     if ((cls === 'service' || shut === 2 && !BIG.test(cls)) && a.say <= 0) say |= F.norec;
   } else if (kind === 'bicycle') {
     if (t.bicycle === 'dismount') return null;                 // a rider would have to walk
+    if (hard > 2 || t.sac > 3) return null;                    // alpine ground, also where the record allows bicycles
+    if (hard === 2 || t.sac > 1) say |= F.mountain;
     if (/^(footway|steps|bridleway)$/.test(cls) && !a.own || t.smoothness === 'impassable') return null;
     if (path && cls !== 'cycleway' && !a.own) { if (hard > 1 || t.sac > 1) return null; say |= F.norec; }      // hiking trails are not made for bicycles
     if (shut === 1 && !a.own) say |= F.norec;
