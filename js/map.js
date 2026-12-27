@@ -3155,7 +3155,7 @@
     width50: WIDTH50, drawn: groupLayers, cellLevel: cellLevel, ask: ask, sample: function (key) { return sampleLine(S(key)); },
     embed: EMBED, busy: false, actions: [], bars: {}, lines: {}, addMark: addMark, flatBounds: flatBounds, firstOverlay: firstOverlay,
     src: src, held: function (name) { return held[name] && held[name].features; },
-    who: WHO, copied: copied, VIA: VIA,        // js/files.js
+    who: WHO, copied: copied, VIA: VIA, RUBICON: RUBICON, isRubicon: isRubicon,        // js/files.js
     // js/files.js: may a line of this layer go on past this end? 'waiting': into an area whose file is not here; 'off': past the last area.
     edge: function (name, at) {
       var off = false, waiting = false, d = 0.004;      // about a quarter mile
