@@ -26,7 +26,7 @@ BLM_UT = ("BLM Utah: fire rules", "Fire", BLM_FIRE + "utah/fire-restrictions")
 
 # "rule": who needs a sticker or permit, in the agency's sense and without prices (they change). "links": (whose page, what it is for, address).
 # "closures": (what, dates, whose page, the day to read that page again as YYYY-MM-DD: the last day,
-# or for a season the earliest it may end, or "" when the order gives none). "again": the same for dated words that stand elsewhere. "unread": whose own orders could not be read.
+# or for a season the earliest it may end, or "" when the order gives none). "again": the same for dated words that stand elsewhere. "unread": whose own orders could not be read. "read": the day, when it is not READ.
 STATE = {
     "AZ": {"rule": "Arizona asks for an off-highway vehicle decal, bought new each year, on machines of 2,500 pounds or less built mainly for unimproved ground. The state’s page does not say what visitors from other states need, so ask before you haul a machine there.",
            "links": [("Arizona State Parks and Trails: OHV decal", "Permits", "https://azstateparks.com/ohv-registration"), ("Arizona 511", "Roads", "https://az511.gov/")]},
@@ -50,6 +50,9 @@ STATE = {
     "MT": {"rule": "Montana asks visitors for its Nonresident Temporary Use Permit, good for the calendar year and for trails only: on public roads the machine must be street legal. Residents need registration and, for the trails the state names, a trail pass.",
            "links": [("Montana Fish, Wildlife & Parks: off-highway vehicles", "Permits", "https://fwp.mt.gov/activities/off-highway-vehicles"), ("Montana 511", "Roads", "https://www.511mt.net/"),
                      ("Montana fire restrictions", "Fire", "https://www.mtfireinfo.org/pages/restrictions"), ("Montana Fish, Wildlife & Parks: restrictions and closures", "Closures", "https://fwp.mt.gov/news/current-closures-restrictions")]},
+    "ME": {"rule": "Maine asks for an ATV registration of its own, also from visitors, who can buy one for seven days or a year. It is not permission to ride on anybody’s land.",
+           "links": [("Maine law, title 12, section 13155: ATV registration", "Permits", "https://legislature.maine.gov/statutes/12/title12sec13155.html"), ("New England 511", "Roads", "https://newengland511.org/")],
+           "unread": "the Maine Forest Service and Maine Inland Fisheries and Wildlife"},
     "NH": {"rule": "New Hampshire calls ATVs, UTVs and trail bikes OHRVs, and riders need the state’s registration for them. Its trail page says which club and state trails are open, trail by trail.",
            "links": [NH_TRAILS, ("New England 511", "Roads", "https://newengland511.org/")],
            "closures": [("Most ATV club trails in the north of the state were listed as closed, among them those around Pittsburg, Colebrook, Millsfield, North Stratford and Milan, and the Success Trail.", "The state’s list as read on December 26, 2026. It gives no reopening dates.", NH_TRAILS[0], "2027-05-01"),
@@ -61,6 +64,9 @@ STATE = {
     "NV": {"rule": "Nevada asks for registration and a decal on most machines over 70 cc built in 1976 or later. One registered in another state needs neither if it stays no more than 15 days.",
            "links": [("Nevada DMV: off-highway vehicles", "Permits", "https://dmv.nv.gov/ohv.htm"), ("Off Road Nevada: questions and answers", "Permits", "https://ohv.nv.gov/faq"), ("Nevada 511", "Roads", "https://www.nvroads.com/"),
                      ("Nevada Fire Info: restrictions", "Fire", "https://www.nevadafireinfo.org/restrictions")]},
+    "NY": {"rule": "New York asks for ATV registration and liability insurance, and honors a valid registration from another state. ATVs may use public land only where signs allow them.",
+           "links": [("New York DMV: ATV registration", "Permits", "https://dmv.ny.gov/registration/register-atv"), ("511NY", "Roads", "https://511ny.org/"),
+                     ("New York DEC: High Peaks Wilderness Complex", "Closures", "https://dec.ny.gov/places/high-peaks-wilderness-complex")]},
     "OR": {"rule": "Oregon asks for its ATV permit on land where ATVs are allowed. It accepts the permits of some states, California, Nevada and New Mexico among them, but not those of Arizona, Colorado, Idaho, Montana, Utah, Washington or Wyoming: riders from there buy Oregon’s.",
            "links": [("Oregon Parks and Recreation: ATV permits", "Permits", "https://www.oregon.gov/oprd/atv/pages/atv-permits.aspx"), ("TripCheck, Oregon Department of Transportation", "Roads", "https://tripcheck.com/"),
                      ("Oregon Department of Forestry: restrictions and closures", "Fire", "https://www.oregon.gov/odf/fire/pages/restrictions.aspx"), BLM_OR],
@@ -100,6 +106,15 @@ PLACE = {
                     "links": [("Black Hills National Forest: permits and rules", "Permits", "https://www.fs.usda.gov/r02/blackhills/recreation/ohv-information")],
                     "unread": "the Black Hills National Forest"},
     "white-mountains": {"links": [NH_TRAILS], "unread": "the White Mountain National Forest"},
+    "acadia": {"read": "December 27, 2026", "rule": "A car needs a reservation for the Cadillac Summit Road in the season (May 20 to October 25 in 2026), besides the park’s entrance pass.",
+               "links": [("Acadia National Park: vehicle reservations", "Permits", "https://www.nps.gov/acad/planyourvisit/vehicle_reservations.htm"), ("Acadia National Park: current conditions", "Closures", "https://www.nps.gov/acad/planyourvisit/conditions.htm"),
+                         ("Acadia National Park: winter", "Closures", "https://www.nps.gov/acad/planyourvisit/winter.htm")],
+               "closures": [("Park Loop Road and the road up Cadillac Mountain: closed to cars, except two short parts at Jordan Pond and by Sand Beach.", "Each winter, December 1 to April 14.", "Acadia National Park: winter", "2027-04-14")]},
+    "baxter-state-park": {"read": "December 27, 2026", "rule": "Only cars with a reservation are sure of a place at the Katahdin trailheads from June to mid-October, and only if they are in line at the Togue Pond Gate by 7 a.m.",
+               "links": [("Baxter State Park: day use and passes", "Permits", "https://baxterstatepark.org/general-info/"), ("Baxter State Park: conditions report", "Closures", "https://baxterstatepark.org/conditions-report/")],
+               "closures": [("All park roads: closed to vehicles.", "For the season, by the park’s notice of December 9, 2026. It gives no opening day.", "Baxter State Park", "2027-05-01")]},
+    "adirondack-high-peaks": {"rule": "The trails that start at the Adirondack Mountain Reserve (Ausable Club) need a reservation from May 1 to October 31, and no dogs are allowed there.",
+               "links": [("New York DEC: High Peaks Wilderness Complex", "Closures", "https://dec.ny.gov/places/high-peaks-wilderness-complex")]},
     "green-mountains": {"links": [("VASA, the ATV clubs of Vermont", "Permits", "https://www.vtvasa.org/")], "unread": "the Green Mountain National Forest"},
     "moab": {"rule": "Canyonlands does not allow ATVs, UTVs or other off-highway vehicles on its backcountry roads, and a motorcycle must be licensed for the highway. You need a permit by day for the White Rim, Elephant Hill, Lavender Canyon and Peekaboo and Horse Canyon roads, and for any night in the backcountry.",
              "links": [("BLM: Moab Field Office", "Rules", "https://www.blm.gov/office/moab-field-office"), (CANY, "Roads", "https://www.nps.gov/cany/planyourvisit/road-conditions.htm"),
@@ -178,7 +193,7 @@ def section(own, esc, state=None):
         links.append(f'    <a href="/{state[1]}#check">{esc(state[0])}: vehicle permits, roads and fire rules <span>On this site</span></a>')
     out += ['  <p class="region-links">'] + links + ["  </p>"]
     if own.get("closures"):
-        out += [f"  <p><strong>Read on {READ}, and it may have changed since:</strong></p>", '  <ul class="lines">']
+        out += [f"  <p><strong>Read on {own.get('read', READ)}, and it may have changed since:</strong></p>", '  <ul class="lines">']
         out += [f"    <li>{esc(what)}<small>{esc(dates)} Source: {esc(source)}</small></li>" for what, dates, source, _ in own["closures"]]
         out.append("  </ul>")
         out.append(f"  <p class=\"small\">{own.get('more', 'This is not a full list.')} A place that is not named here can be closed too.</p>")
