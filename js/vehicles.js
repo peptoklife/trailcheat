@@ -1,0 +1,82 @@
+/* Trailcheat: which vehicles a Forest Service motor route lists, from the classes of its record (tools/fetch_mvum.py, classes()). The one place
+   for this: the popup and the saved files (js/map.js, js/files.js), "What are you driving?" (js/ride.js) and the trip planner
+   (js/plan-worker.js, a worker without a page: so nothing here may touch window or document).
+   A jeep is not a passenger car: the record has a class of its own for "sport utility vehicles, light trucks", high clearance ("jeep").
+   Where only "four wheel drive over 50 inches" is listed ("wide"), the record does not say if a width limit keeps a full-size jeep or a wide
+   UTV out, also where the rule says "open to all vehicles". That, and a class the rule allows but the record gives no dates for, is unknown: never "not allowed", never "open". */
+var VEHICLES = (function () {
+  'use strict';
+  var YEAR = '01/01-12/31', NO = 'not allowed', UNKNOWN = 'unknown, the record gives no dates';
+  var SOMETIME = 'part of the year, dates not in the record', CLASSES = ['car', 'jeep', 'wide', 'atv', 'motorcycle'];
+  var WIDTH50 = ['7', '8', '16', '17'];       // the MVUM's route types for vehicles 50 inches wide or less
+  function dates(d) { return d === YEAR ? 'all year' : d ? d.replace(/-/g, ' to ').replace(/,/g, ' and ') : NO; }
+
+  // Done once for each route. Afterwards: car, jeep, atv, motorcycle hold the days it is listed for them; ask_car (a jeep), ask_utv, ask_atv and
+  // ask_motorcycle the days it may be open, but the record does not settle it. A UTV over 50 inches goes where ATVs go, except on 50 inch routes.
+  function settle(p) {
+    var s = String(p.symbol), narrow = WIDTH50.indexOf(s) >= 0, single = s === '9' || s === '10', street = s === '3' || s === '4', every = /^[1256]$/.test(s);
+    // A few records contradict themselves ("open to motorcycles" with dates for ATVs too): the stricter half is shown, and the popup says so.
+    (single ? ['car', 'jeep', 'wide', 'atv'] : narrow ? ['car', 'jeep', 'wide'] : street ? ['atv', 'motorcycle'] : []).forEach(function (k) {
+      if (p[k]) { delete p[k]; p.unsure = true; }
+    });
+    var lost = ' ' + (p.undated || '') + ' ', named = function (k) { return lost.indexOf(' ' + k + ' ') >= 0; };
+    // high: sedans have dates, the jeep's own class has none. Not listed is not open: unsettled, for the days a sedan may go.
+    if (!p.jeep) p.jeep = named('high') ? '' : p.car || '';
+    // A road that is open for a season by its rule and to jeeps, but "all year" to sedans (the Eldorado forest): the season holds for both.
+    if (/^(2|4|6|12)$/.test(s) && p.car === YEAR && p.jeep && p.jeep !== YEAR) { p.car = p.jeep; p.unsure = true; }
+    // Idaho Parks lists less than the Forest Service ("differ", tools/idaho_parks.py; "parks" in a planner record): there a blank is a "no", the stricter of the two
+    if (p.differ || named('parks')) every = single = street = false;
+    var lets = narrow && !p.differ && !named('parks');       // a 50 inch route lets ATVs and motorcycles in
+    // "Seasonal" in the rule and no season in the dates (about 500 records): never "all year". Every class the rule lets in, or the record names, may be
+    // open on any day, and none is listed for sure.
+    if ((/^(2|4|6|8|10|12|17)$/.test(s) || /Seasonal/.test(p.rule || '')) && !CLASSES.some(function (k) { return p[k] && p[k] !== YEAR; })) {
+      p.seasonal = p.nodates = true;
+      if (every || street || p.jeep || p.car || p.wide || named('car')) p.ask_car = YEAR;
+      if (every || lets || p.atv || named('atv')) p.ask_atv = YEAR;
+      if (!narrow && (p.ask_atv || p.wide)) p.ask_utv = YEAR;
+      if (every || lets || single || p.motorcycle || named('motorcycle')) p.ask_motorcycle = YEAR;
+      CLASSES.forEach(function (k) { delete p[k]; });
+      return p;
+    }
+    // No dates for this class: those of the others where they all agree, else all year
+    var known = [p.car, p.jeep, p.wide, p.atv, p.motorcycle].filter(Boolean), any = known.length && known.every(function (d) { return d === known[0]; }) ? known[0] : YEAR;
+    function ask(k, yes) { if (yes) p[k] = yes; else delete p[k]; }
+    ask('ask_car', !p.jeep && !narrow && !single && (p.car || p.wide || ((every || street || named('car')) && any)));
+    ask('ask_atv', !p.atv && !single && !street && (every || lets || named('atv')) && any);
+    ask('ask_utv', !p.atv && !narrow && !street && (p.wide || p.ask_atv));
+    ask('ask_motorcycle', !p.motorcycle && !street && (every || lets || single || named('motorcycle')) && any);
+    return p;
+  }
+
+  // The lines of the popup, after settle(): [picture, who, what]
+  function words(p) {
+    if (p.nodates) return [['jeep', 'Jeeps, cars and trucks', 'car'], ['utv', 'UTVs', 'utv'], ['atv', 'ATVs', 'atv'], ['moto', 'Motorcycles', 'motorcycle']].map(function (r) {
+      var tight = r[2] !== 'utv' ? '' : WIDTH50.indexOf(String(p.symbol)) >= 0 ? ', only 50 inches wide or less' : / 62 inches/.test(p.rule || '') ? ', only 62 inches wide or less' : '';
+      return [r[0], r[1], p['ask_' + (tight ? 'atv' : r[2])] ? SOMETIME + tight : p.ask_car || p.ask_atv || p.ask_motorcycle ? NO : 'not named in the record'];
+    });
+    // A blank, and the days the others have where they all agree: outside them the filter hides it and the planner keeps off
+    function blank(k, what) { return (what || (/Seasonal/.test(p.rule || '') ? SOMETIME : UNKNOWN)) + (p['ask_' + k] !== YEAR ? '. For others: ' + dates(p['ask_' + k]) : ''); }
+    var out = [], narrow = WIDTH50.indexOf(String(p.symbol)) >= 0, limit = / 62 inches/.test(p.rule || '') ? ', only 62 inches wide or less' : '';
+    var wide = p.wide && dates(p.wide) + ' for 4x4s over 50 inches wide. The record does not say if a width limit applies: check the printed map';
+    var low = /Seasonal/.test(p.rule || '') ? SOMETIME : UNKNOWN;
+    if (p.jeep && p.jeep === p.car) out.push(['jeep', 'Jeeps, cars and trucks', dates(p.car)]);
+    else if (p.jeep) {
+      out.push(['jeep', 'Jeeps, SUVs and pickups', dates(p.jeep)]);
+      out.push(['jeep', 'Passenger cars', p.car ? dates(p.car) : /^[1-6]$/.test(String(p.symbol)) ? low : NO]);
+    } else if (p.ask_car && p.wide && !p.car) {
+      out.push(['jeep', 'Jeeps and other 4x4s', wide]);
+      out.push(['jeep', 'Passenger cars', /^[1-6]$/.test(String(p.symbol)) ? low : NO]);
+    } else if (p.ask_car && p.car) {
+      out.push(['jeep', 'Jeeps, SUVs and pickups', blank('car', 'unknown, the record lists passenger cars only')]);
+      out.push(['jeep', 'Passenger cars', dates(p.car)]);
+    } else out.push(['jeep', 'Jeeps, cars and trucks', p.ask_car ? blank('car') : NO]);
+    // The records have no word for UTVs. The owner's rule: a 50 inch limit holds for them too; with no width given they go where ATVs go.
+    out.push(['utv', 'UTVs', narrow && (p.atv || p.ask_atv) ? (p.atv && p.atv !== YEAR ? dates(p.atv) + ', ' : '') + 'only 50 inches wide or less' :
+      p.atv ? dates(p.atv) + limit : p.ask_utv ? (p.wide ? wide : blank('utv')) : NO]);
+    out.push(['atv', 'ATVs', p.atv ? dates(p.atv) : p.ask_atv ? blank('atv') : NO]);
+    out.push(['moto', 'Motorcycles', p.motorcycle ? dates(p.motorcycle) : p.ask_motorcycle ? blank('motorcycle') : NO]);
+    return out;
+  }
+  return { width50: WIDTH50, dates: dates, settle: settle, words: words };
+})();
+if (typeof module !== 'undefined') module.exports = VEHICLES;        // for tests with node

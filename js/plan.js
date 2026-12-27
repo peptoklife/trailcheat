@@ -198,7 +198,7 @@
       button('Find a road route', 'trip', function () { b.straight = false; changed(); }, li);
     } else if (l.ok) {
       text.textContent = miles(l.metres) + (l.via.length ? ' by ' + l.via.join(', ') : '');
-      var bare = l.sums.norec + l.sums.near + l.sums.unlisted, off = l.off.filter(function (o) { return o > 15; });
+      var bare = l.sums.norec + l.sums.near + l.sums.unlisted + l.sums.wide, off = l.off.filter(function (o) { return o > 15; });
       if (bare > 30) el('p', miles(bare) + ' with no clear record for your vehicle', 'plan-warn', li);
       if (off.length) el('p', off.map(miles).join(' and ') + ' off the road, drawn as a straight line', '', li);
     } else {
@@ -341,6 +341,7 @@
       permits(t);
       var s = t.sums, mine = cur.kind === 'foot' ? 'you' : 'your vehicle';
       if (s.norec > 30) note(miles(s.norec) + ': access for ' + mine + ' is unknown.', true);
+      if (s.cross > 30) note(miles(s.cross) + ' of a route on BLM\u2019s list cross or touch state, private or other land, which the list does not cover: obey the signs, and ask before you go.', true);
       if (s.unlisted > 30) note(miles(s.unlisted) + ' on ground where motor vehicles may use only the routes on BLM’s list, and this part is not on it. Ask BLM before you drive it.', true);
       if (land() === 'CH' && s.near > 0) note(miles(s.near) + ': beside or partly on a way recorded as closed. Check it before you go.', true);
       else if (s.near > 30) note(miles(s.near) + ': beside or partly on a route listed as closed to your vehicle. Check it before you go.', true);
@@ -361,6 +362,8 @@
       if (s.fourwd > 0) note(miles(s.fourwd) + ' are recorded as four-wheel drive only.', true);
       if (s.rough > 0) note(miles(s.rough) + ' are recorded as very rough.', true);
       if (s.narrow > 0) note(miles(s.narrow) + ' of trail for vehicles 62 inches wide or less only. The trail signs do not show the width.', true);
+      if (s.wide > 0) note(miles(s.wide) + ' follow a route that the Forest Service lists only for 4x4s over 50 inches wide. A width limit may keep yours out: check the printed map.', true);
+      if (s.clear > 0) note(miles(s.clear) + ' are listed for high-clearance vehicles that day, not for low passenger cars.', true);
       if (s.width > 30) note(miles(s.width) + ' of trail with no recorded width: a wide machine may not fit.', true);
       if (t.gates) note(t.gates + (t.gates === 1 ? ' mapped gate or barrier.' : ' mapped gates or barriers.') + ' Others may exist.', true);
       if (t.fords) note(t.fords + (t.fords === 1 ? ' creek crossing without a bridge is' : ' creek crossings without a bridge are') + ' mapped.', true);

@@ -201,6 +201,10 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Maine and New York (27 Dec 2026): five squares only, around Acadia (`acadia`, `isleauhaut`), Baxter State Park (`baxter`) and the Adirondack High Peaks (`highpeaks`, `saranac`). Sources, terms and what was left out:
   top of `tools/maine.py` and `tools/new_york.py`, both called through `areas.east()`.
   - New York's agencies do not let their trail, land and hunting layers be passed on, so its land and its state wilderness come from PAD-US (as of 2021), and there are no hunting units and no parcels. data.ny.gov and State Parks'
+- Minnesota, Wisconsin, Michigan (27 Dec 2026): 15 squares (Boundary Waters and the whole Superior Hiking Trail; Black River Falls; Pictured Rocks). Land is PAD-US through `tools/padus.py`, one tool for states whose own layers bind their user.
+  - Nothing is taken from the three state DNRs' own services: using Minnesota's and Wisconsin's data counts as accepting their terms, and Michigan's asks for a promise to pay the State's costs. Only the owner can accept those. The pages say what is missing.
+  - USGS's trail list (public domain) carries dated copies of the states' trail records: `state_motor()` in `tools/fetch_trails.py` reads the machines from them. Always "for information", with the date, never listed open; the popup links to the state's own maps (`DNR` in `js/map.js`).
+  - `fetch_lakes.py` cuts a lake that reaches far past the square (Lake Superior) at the square's edge.
     layers bind whoever uses them to a contract: the owner decides, not a tool. `new_york.wilderness()` puts the state's wilderness in the wilderness layer, because bicycles are not allowed there (6 NYCRR 196.7).
   - Trails are USGS's and OpenStreetMap's in both states; no snowmobile or ATV trails were found that may be used. `LAND_RULES` in `js/map.js` says the rules of Baxter and Acadia on every tap there: read the parks' pages again each spring.
   - The Maine and New York corners of the New Hampshire and Vermont squares get these records when those squares are fetched again.
@@ -261,6 +265,12 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - Land and lots still answer a tap when their shading or lines are off. A road tapped where a hidden MVUM route runs says so: its own record must not stand in for the rule.
   - Parts off must be shown as off ("3 of 5"), never look like "nothing here". A layer set makes the layers it names whole again. Search, routes and offline saving never look at the parts.
 - "Directions" (`js/trip.js`): opens Apple Maps on iPhones, Google Maps elsewhere, only on a tap. No routing of our own: the roads still have gaps where two agencies' lines do not meet.
+- Vehicle classes on Forest Service routes (`js/vehicles.js`, 27 Dec 2026): the ONE place that says which vehicles a record lists, for the popup, saved files, "What are you driving?" and the planner. A jeep follows
+  the record's high clearance class (`jeep`; `car` is sedans; "truck" is over 10,000 lb and says nothing about jeeps). A class the rule allows but the record gives no dates for (`undated`), and a route listed only for
+  "4WD over 50 inches" (`wide`), are unsettled: dashed, said in words, never "not allowed" and never green. `fetch_mvum.classes()` writes the fields; `tools/mvum_classes.py` adds them to finished areas (run it again after a
+  merge that brings older layer files; it changes nothing twice). The planner takes an unsettled route only where
+  nothing else gets there (six times the cost). Test: `tools/check_vehicles.py --ask sample.json`, then `node tools/check_vehicles.js sample.json`: it also checks that popup, filter and planner agree on every record, and the
+  kept records in `tools/check_vehicles_cases.json` (add one whenever a record turns out wrong).
 - Reference layers, added 25 Dec 2026 and OFF until switched on: hunting units with travel management and access
   areas (ODFW), past wildfires (100 acres or more since 1985), old mines and prospects (USGS MRDS; bare mineral
   "occurrences" and gravel pits left out), snowmobile trails (Forest Service snow trails). `tools/fetch_extra.py`
@@ -462,7 +472,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   read the pages again before that, first those with "on the day this was read" and the dates of 2026. Havasupai is tribal land: draw nothing new there.
 
 ## Warnings the site must always show
-- MVUM records with dates missing (27 Dec 2026; `stricter()` in `js/map.js`, the same rule in `js/plan-worker.js`: keep them in step). About 500 records in 50 areas say "Seasonal" and give no season: drawn dashed,
+- MVUM records with dates missing (27 Dec 2026; `nodates` and the `ask_` fields of `settle()` in `js/vehicles.js`, for the map, saved files and the planner alike). About 500 records in 50 areas say "Seasonal" and give no season: drawn dashed,
   "dates not in the record: ask the ranger district", never "all year"; the planner warns. About 700 (most in the Prescott National Forest) say "open to all vehicles" and leave the dates of some vehicles blank: a blank is not "not allowed".
 - Property lines are approximate, not a survey.
 - Forest Service motor vehicle use maps are the legal authority. The MVUM data has NO routes

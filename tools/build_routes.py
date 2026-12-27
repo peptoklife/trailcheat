@@ -15,7 +15,7 @@ What is in it: js/plan-worker.js reads it, see unpack() there.
   tags    each different set of OSM tags once: [class, {tag: value}]
   names   road names and numbers
   recs    agency records: ["R" or "T", name, symbol, car, motorcycle, atv]  Forest Service MVUM (dates, "" = not listed; symbol "12/62": 62 inches wide or less),
-                          and, where a permit is needed, which one: the "park" of the record (judge() in js/plan-worker.js)
+                          then, as far as there is something to say: park (which permit), jeep, wide, undated (fetch_mvum.classes(); judge() in js/plan-worker.js)
                           ["B", name, use, note]  BLM motor trail; use "road": a road with a limit, "open": a road BLM lists as open to all    ["X", name]  listed closed (Forest Service level 1, or BLM)
                           ["S", class, shut]  Switzerland (swisstopo): 1 hiking, 2 mountain, 3 alpine trail, 4 via ferrata, 0 none; shut: 1 = closed to vehicles, 2 = traffic limited in some way, 3 = closed
   land    "CH" for a Swiss square: js/plan-worker.js then goes by the rules there (judgeSwiss)
@@ -236,6 +236,17 @@ def same_road(name, number):
     return any(b.endswith(n) or b.startswith(n) or b.rstrip("0") == n.rstrip("0") for n in a)
 
 
+def mvum_record(kind, p):
+    """One Forest Service route as the planner keeps it. The last four are left off when they are empty."""
+    row = [kind, shown(p.get("name") or "") or p.get("id") or "", p.get("symbol", "") + ("/62" if "62 inches" in (p.get("rule") or "") else "")]
+    row += [p.get(k) or "" for k in ("car", "motorcycle", "atv", "park", "jeep", "wide", "undated")]
+    if p.get("differ"):                     # Idaho Parks lists less: a blank is a "no" there, not a gap (settle() in js/vehicles.js)
+        row[-1] = (row[-1] + " parks").strip()
+    while len(row) > 6 and not row[-1]:
+        row.pop()
+    return row
+
+
 PARK_CLOSED = re.compile(r"Park list, [^:]+: closed\b")          # tennessee.py: trails the Smokies had closed on the day of the copy
 
 
@@ -284,14 +295,13 @@ class Records:
             for kind, name in (("R", "mvum_roads"), ("T", "mvum_trails")):
                 for f in layer(name, area):
                     p = f["properties"]
-                    add([kind, shown(p.get("name") or "") or p.get("id") or "", p.get("symbol", "") + ("/62" if "62 inches" in (p.get("rule") or "") else ""), p.get("car", ""), p.get("motorcycle", ""), p.get("atv", "")]
-                        + ([p["park"]] if p.get("park") else []), f["geometry"], p.get("id") if kind == "R" else "")
+                    add(mvum_record(kind, p), f["geometry"], p.get("id") if kind == "R" else "")
             for f in layer("trails", area):
                 p = f["properties"]
                 if p.get("status") == "Closed":
                     add(["X", p.get("name") or ""], f["geometry"])
                 elif p.get("motor") and not p.get("wilderness") and not p.get("by"):       # by: a state's list, for information only: no proof of access
-                    add(["B", p.get("name", ""), p.get("use", ""), p.get("note", "")], f["geometry"])
+                    add(["B", p.get("name", ""), p.get("use", ""), p.get("note", "")] + (["land"] if p.get("via") else []), f["geometry"])
                 elif re.match(r"(Not for motor vehicles|Foot and horse only)[^/]*$", p.get("state") or "") and not p.get("motor"):       # Idaho Parks: it can only take away
                     add(["B", p.get("name", ""), "", "State record: Not for motor vehicles"], f["geometry"])
             for f in layer("roads_added", area):
@@ -299,7 +309,9 @@ class Records:
                 if p.get("kind") == "closed":
                     add(["X", str(p.get("id") or p.get("name") or "")], f["geometry"], p.get("id", ""))
                 elif p.get("note"):
-                    add(["B", str(p.get("name") or p.get("id") or ""), "road", p["note"]], f["geometry"])
+                    add(["B", str(p.get("name") or p.get("id") or ""), "road", p["note"]] + (["land"] if p.get("via") in ("S", "P", "O") else []), f["geometry"])
+                elif p.get("via") in ("S", "P", "O"):
+                    add(["B", str(p.get("name") or p.get("id") or ""), "road", "", "land"], f["geometry"])
                 elif p.get("open"):
                     add(["B", str(p.get("name") or p.get("id") or ""), "open", ""], f["geometry"])
                 elif p.get("off"):           # not on BLM's list, where motors may use only the listed routes: js/plan-worker.js warns, and goes there last
@@ -307,10 +319,10 @@ class Records:
 
     def match(self, line, name):
         """(record, is it sure) for a road, or (None, False). Only a line that runs along the road counts, not one that crosses it."""
-        hits, n, best = {}, 0, None
+        hits, n, best, blm = {}, 0, None, 0
         pts = [(p[0] * KX, p[1] * KY) for p in line]
         total = sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
-        step, left = max(STEP, total / 80), 0
+        step, left = max(STEP, total / 400), 0      # fine enough on a long road not to step over a short crossing of private land
         left = step / 2 if total > step else total / 2
         for a, b in zip(pts, pts[1:]):
             d = math.dist(a, b)
@@ -329,6 +341,7 @@ class Records:
                             turn = abs(math.degrees(math.atan2(vy, vx) - heading)) % 180
                             if min(turn, 180 - turn) <= TURN:
                                 here[r] = off
+                blm += any(self.table[r][0] == "B" for r in here)
                 for r, off in here.items():
                     h = hits.setdefault(r, [0, 0])
                     h[0] += 1
@@ -342,6 +355,15 @@ class Records:
             rank = (sure, self.table[r][0] in "RT", share, -off / count)
             if share >= MAYBE and (best is None or rank > best[0]):
                 best = (rank, r, sure)
+        # BLM's route runs on over state or private land for a part of this road: then the whole piece carries that warning, not "listed"
+        land = [r for r in hits if self.table[r][4:] == ["land"]]
+        if land and blm / n >= SURE and (best is None or self.table[best[1]][0] == "B"):
+            row = self.table[best[1] if best else max(land, key=lambda r: hits[r][0])]        # the record that fits best says who may use it
+            row = [*row, "land"] if row[4:] != ["land"] else row
+            if row not in self.table:
+                self.table.append(row)
+                self.number.append("")
+            return self.table.index(row), True
         return (best[1], best[2]) if best else (None, False)
 
 
