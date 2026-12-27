@@ -100,7 +100,34 @@ def write(path, data):
     os.replace(temp, path)
 
 
+FIRST = "roads_added.first.pack.json"
+
+
+def first_roads(source, digest):
+    """Whole features intersecting the default town view, with room for wide screens."""
+    x, y = -118.4175, 44.8097
+    subset = []
+    for feature in source["features"]:
+        geo = feature["geometry"]
+        lines = [geo["coordinates"]] if geo["type"] == "LineString" else geo["coordinates"]
+        for line in lines:
+            xs, ys = zip(*line)
+            if min(xs) <= x + 0.07 and max(xs) >= x - 0.07 and min(ys) <= y + 0.05 and max(ys) >= y - 0.05:
+                subset.append(feature)
+                break
+    if not subset:
+        raise ValueError("empty Granite first view")
+    preview = {"type": "FeatureCollection", "features": subset}
+    data = encode(preview, "granite/roads_added.first", digest)
+    verify(data, preview, "granite/roads_added.first", digest)
+    return data
+
+
 def set_packs(area, hashes):
+    if area["id"] == "granite" and "roads_added" in hashes:
+        area["firstRoads"] = hashes["roads_added"]
+    else:
+        area.pop("firstRoads", None)
     if hashes:
         area["packed"] = list(hashes)
         area["packHashes"] = hashes
@@ -121,6 +148,8 @@ def reconcile(area, folder):
             if digest == area.get("packHashes", {}).get(name):
                 hashes[name] = digest
     for target in folder.glob("*.pack.json"):
+        if target.name == FIRST and area["id"] == "granite" and "roads_added" in hashes:
+            continue
         if target.name.removesuffix(".pack.json") not in hashes:
             target.unlink()
     set_packs(area, hashes)
@@ -143,6 +172,8 @@ def invalidate(folder, name):
                 write(path, json.dumps(index, separators=(",", ":")).encode())
             break
     target.unlink(missing_ok=True)
+    if folder.name == "granite" and name == "roads_added":
+        (folder / FIRST).unlink(missing_ok=True)
 
 
 def check_area(area, folder):
@@ -156,6 +187,12 @@ def check_area(area, folder):
             or any(n.endswith(".pack") for n in files)):
         raise ValueError(f"{folder}: invalid pack list")
     actual = {p.name.removesuffix(".pack.json") for p in folder.glob("*.pack.json")}
+    if area["id"] == "granite" and "roads_added" in listed:
+        if area.get("firstRoads") != hashes["roads_added"] or "roads_added.first" not in actual:
+            raise ValueError("Granite first view missing or stale")
+        actual.remove("roads_added.first")
+    elif "firstRoads" in area:
+        raise ValueError("unexpected first view")
     if actual != set(listed):
         raise ValueError(f"{folder}: missing or orphan sidecars: {sorted(actual ^ set(listed))}")
     for name in listed:
@@ -169,11 +206,13 @@ def check_area(area, folder):
         verify(data, source, identity, digest)
         if data != encode(source, identity, digest):
             raise ValueError(f"{identity}: pack differs from rebuilt bytes")
+        if identity == "granite/roads_added" and (folder / FIRST).read_bytes() != first_roads(source, digest):
+            raise ValueError("Granite first view differs from rebuilt bytes")
     return len(listed)
 
 
-def build(area, listed_only=False):
-    folder = LAYERS / area["id"]
+def build(area, listed_only=False, folder=None):
+    folder = Path(folder) if folder else LAYERS / area["id"]
     packed = {}
     files = [n for n in area["files"] if not n.endswith(".pack")]
     eligible = set(files) - {"places", "routes"}
@@ -197,14 +236,16 @@ def build(area, listed_only=False):
         if after * 100 <= before * 85:
             packed[name] = digest
             write(target, data)
+            if identity == "granite/roads_added":
+                write(folder / FIRST, first_roads(source, digest))
         else:
             target.unlink(missing_ok=True)
         print(identity, before, after, "packed" if name in packed else "skip")
     return files, packed
 
 
-def update(area, listed_only=False):
-    area["files"], hashes = build(area, listed_only)
+def update(area, listed_only=False, folder=None):
+    area["files"], hashes = build(area, listed_only, folder)
     set_packs(area, hashes)
 
 
@@ -235,12 +276,20 @@ def main():
                     raise ValueError(f"unknown area: {path}")
             selected = [a for a in index if (LAYERS / a["id"]).is_dir() or a.get("packed")
                         or a.get("packHashes") or any(n.endswith(".pack") for n in a["files"])]
-        count = sum(check_area(a, LAYERS / a["id"]) for a in selected)
+        def folder_for(a):
+            if a.get("from") and a.get("packed"):
+                return LAYERS.parent / "workshop/storage-files" / a["from"]
+            return LAYERS / a["id"]
+        count = sum(check_area(a, folder_for(a)) for a in selected)
         print(f"{count} packs verified in {len(selected)} areas")
         return
     if not args.list:
         parser.error("use --list to write packs and update areas.json together")
     for area in selected:
+        if area.get("from"):
+            if ids:
+                raise ValueError("Use storage.py --stage-packs for stored areas")
+            continue
         update(area)
     if path.read_bytes() != raw:
         raise SystemExit("areas.json changed during packing, run again")

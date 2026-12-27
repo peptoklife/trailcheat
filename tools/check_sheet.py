@@ -95,7 +95,7 @@ def tribal_here():
 
 # military land: the sheets still draw it as "Other federal land"; give it its own color there before the first sheet that touches some
 skip = ("steep", "building", "ski", "fire", "landMilitary") + (() if m and tribal_here() else ("landTribal",))
-missing = [v["label"] for k, v in load_legend().items() if not k.startswith(skip) and not page.search_for(v["label"][:18])]
+missing = [v["label"] for k, v in load_legend().items() if not k.startswith(skip) and not v.get("only") and not page.search_for(v["label"][:18])]
 check(not missing, "legend matches js/legend.js" + (f": missing {missing}" if missing else ""))
 local = ((re.search(r"\d{3}-\d{3}-\d{4}", sheet_places.PLACES[a.place]["ask"]).group(), "Idaho Fish and Game regulations decide", "the owner's permission", "USGS The National Map" if a.base == "topo" else "USDA NAIP")
          if a.place else ("541-523-4476", "ODFW regulations decide", "USGS The National Map" if a.base == "topo" else "Oregon Statewide Imagery"))

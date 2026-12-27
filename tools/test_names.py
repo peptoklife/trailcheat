@@ -16,10 +16,19 @@ LINES = [("697 Carr Ave Driveway", None, None, False), ("To Grandma's House", No
 for name, icon, want in SITES:
     assert roads.home(name, icon) == want, (name, icon)
 assert roads.site_name("Pelican Residence Building", "sitePicnic") == "Picnic site" and roads.site_name("Halfway House", "siteCamp") == "Halfway House"
+for name, want in [("Tin Can (Starker closed)", True), ("Plunger (abandoned?)", True), ("abandoned trail", True), ("Decommissioned NF-144", True), ("Abandoned Railroad Bed", False),
+                   ("Abandoned Beaver Colony Boardwalk", False), ("abandoned road visible from air", False), ("Highlands Private", False), ("Bear Trail (closed to ATVs)", False)]:
+    assert roads.closed_name(name) == want, name
+for name, icon, want in [("Jeannette Prandi Children's Center", "siteMedical", True), ("West Oakland Middle School Health Center", "siteMedical", True), ("Berkeley Mental Health", "siteMedical", True),
+                         ("UCSF Benioff Children's Hospital San Francisco", "siteMedical", False), ("Schoolhouse Campground", "siteCamp", False), ("Children's Forest Trailhead", "siteTrailhead", False),
+                         ("National Children's Forest", "siteInfo", False), ("Terry Reilly Medical and Behavioral Health", "siteMedical", False), ("Banner Same-Day Care", "siteMedical", False),
+                         ("Purgatory Jail", "siteFuel", True), ("Arizona Pain Treatment Centers", "siteMedical", False), ("CVCH Chelan Medical, Dental, & Behavioral", "siteMedical", False),
+                         ('Sunrise Recovery', 'siteMedical', True), ('Center for Eating Disorders', 'siteMedical', True), ('Little Steps Child Care', 'siteInfo', True), ('Bright Start Preschool', 'siteInfo', True), ('Desert Autism Clinic', 'siteMedical', True), ('Mesa Nursing Home', 'siteMedical', True), ("East Valley Children's Center", 'siteMedical', True), ("Women's Health Clinic", 'siteMedical', True), ('Valley OB/GYN', 'siteMedical', True), ('Pregnancy Care Center', 'siteMedical', True), ('Arizona Fertility', 'siteMedical', True), ('Family Planning Clinic', 'siteMedical', True), ("Banner Women's Hospital", 'siteMedical', False), ('Encompass Health Rehabilitation Hospital', 'siteMedical', False), ('Summit Physical Therapy', 'siteMedical', False), ('Student Medical & Counseling Clinic', 'siteMedical', False), ('Radiation Therapy', 'siteMedical', False), ('One Medical Seniors', 'siteMedical', False), ('Seattle Cancer Treatment and Wellness Center', 'siteMedical', False), ('Snohomish County Radiation Treatment', 'siteMedical', False), ('Soldier Recovery Unit Health Clinic', 'siteMedical', False), ("Women's Emergency Center", 'siteMedical', False), ('Pioneer Women Monument', 'siteInfo', False)]:
+    assert roads.care(name, icon) == want, name
 for name, want in PLACES:
     assert roads.home(name) == want, name
 for name, road, trail, search in LINES:
     assert roads.public(name) == road, (name, roads.public(name))
     assert roads.public(name, True) == trail, (name, roads.public(name, True))
     assert roads.hidden(name) != search, name
-print(f"names: {len(SITES) + len(PLACES) + len(LINES)} checks passed")
+print(f"names: {len(SITES) + len(PLACES) + len(LINES) + 42} checks passed")
