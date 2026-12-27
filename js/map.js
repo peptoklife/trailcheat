@@ -1667,12 +1667,16 @@
     coords(e.lngLat, e.point);
   });
   function letGo() { clearTimeout(hold); hold = null; }
+  // The popup opens under the finger: lifting it must not press the button that is there now
+  var lifted = false;
+  document.addEventListener('touchstart', function () { lifted = false; }, { capture: true, passive: true });
+  document.addEventListener('touchend', function (e) { if (lifted && e.cancelable) e.preventDefault(); lifted = false; }, { capture: true, passive: false });
   map.on('touchstart', function (e) {
     letGo();
     if (e.points.length !== 1) return;
     var where = e.lngLat;
     holdAt = e.point;
-    hold = setTimeout(function () { hold = null; heldAt = Date.now(); coords(where, holdAt); }, 600);
+    hold = setTimeout(function () { hold = null; lifted = true; heldAt = Date.now(); coords(where, holdAt); }, 600);
   });
   map.on('touchmove', function (e) {
     if (hold && (e.points.length !== 1 || Math.abs(e.point.x - holdAt.x) + Math.abs(e.point.y - holdAt.y) > 10)) letGo();
@@ -2044,6 +2048,7 @@
     if (spot) spot.remove();
     var mid = new maplibregl.LngLat((s.box[0] + s.box[2]) / 2, (s.box[1] + s.box[3]) / 2);
     var told = false, tell = function () { if (!told && !spot && $('ski-bar').hidden && map.getBounds().contains(mid)) coords(mid); told = true; };
+    map.stop();                               // a move still going on would end first, and be taken for this one
     // Only after the move has ended: before that the card is not up yet, and a popup would push the map off the resort and hide the card
     map.once('moveend', function () { map.once('idle', tell); setTimeout(tell, 6000); });
     map.fitBounds([[s.box[0], s.box[1]], [s.box[2], s.box[3]]], { padding: 10 });
