@@ -237,6 +237,9 @@ S("kentucky-state", "KY", "Kentucky Division of Geographic Information: parks, f
   "Creative Commons CC0 1.0 (public domain) for most of it, no warranty. Fish and Wildlife asks to be named.", item("92347af3843f4723a58d2326c225643d"),
   "Kentucky Department of Fish and Wildlife Resources (KDFWR), Kentucky State Parks, Division of Forestry, Office of Kentucky Nature Preserves, Webster County PVA, Division of Geographic Information", "December 26, 2026", ("services3.arcgis.com/ghsX9CKghMvyYjBU",), THINNED, "conditions", "tools/kentucky.py")
 
+S("hike-rules", "national", "Permits, timed entry and closures of well-known hikes", "/map", "For about 55 hikes: what the official page asks for, in this site's own words, with a link to that page and the day it was read.",
+  "Facts only, no text or picture is copied. Each popup links to its own page: national parks, BLM, Recreation.gov, state parks, cities, the Havasupai Tribe and others.", None, "The office named in each popup", "December 27, 2026", (), "Rules change: the official page decides.", "not stated")
+
 # ---------- ski maps ----------
 S("ski-openstreetmap", "ski", "OpenStreetMap: runs, lifts and places", "https://www.openstreetmap.org/copyright", "Every run and lift line, most names, lift towers, food, restrooms and patrol spots.",
   "Open Database License (ODbL) 1.0. The run and lift files of the ski maps stay under it.", "https://opendatacommons.org/licenses/odbl/1-0/", "© OpenStreetMap contributors", "December 25 and 26, 2026",

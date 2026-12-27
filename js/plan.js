@@ -198,6 +198,17 @@
       button('Use a straight line, ' + miles(direct), 'straight', function () { b.straight = true; changed(); }, li);
     }
   }
+  // Hikes with a permit, a timed entry or a closure on the way (js/permits.js). Not there yet: said as soon as they are.
+  var permitsAsked = '', permitsLost = false;
+  function permits(t) {
+    if (!B.permits) return;
+    var key = JSON.stringify([cur.id, cur.kind, cur.pts]);
+    if (B.permits.ready()) { B.permits.trip([t.line], cur.kind === 'foot' || cur.kind === 'bicycle').forEach(function (s) { note(s, true); }); return; }
+    note(permitsAsked === key && permitsLost ? B.permits.lost.replace('This hike', 'This trip') : 'Not checked yet for permits, timed entry and closures.', true);
+    if (permitsAsked === key) return;
+    permitsAsked = key; permitsLost = false;
+    B.permits.load().then(show, function () { if (permitsAsked === key) { permitsLost = true; show(); } });
+  }
   function note(text, warn) { el('li', text, warn ? 'plan-warn' : '', notes); }
   document.addEventListener('bcm:units', function () { if (!bar.hidden) show(); tellWhere(); });
   function show() {
@@ -246,6 +257,7 @@
     }
     if (ok) {
       if (gone) note(gone, true);
+      permits(t);
       var s = t.sums, mine = cur.kind === 'foot' ? 'you' : 'your vehicle';
       if (s.norec > 30) note(miles(s.norec) + ': no record says whether ' + mine + ' may use it.', true);
       if (s.near > 30) note(miles(s.near) + ': beside or partly on a route listed as closed to your vehicle. Check it before you go.', true);
