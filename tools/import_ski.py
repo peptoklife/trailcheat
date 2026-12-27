@@ -98,9 +98,12 @@ SNOTEL = {"bogus-basin": ("978:ID:SNTL", -8, ""), "brundage": ("370:ID:SNTL", -8
           "telluride": ("1344:CO:SNTL", -8, "Alta Lakes, 11,290 ft"), "loveland": ("602:CO:SNTL", -8, "Loveland Basin, 11,410 ft"),
           "red-lodge": ("407:MT:SNTL", -8, "Cole Creek, 7,910 ft"),
           "wolf-creek": ("874:CO:SNTL", -8, "Wolf Creek Summit, 10,930 ft"), "crested-butte": ("380:CO:SNTL", -8, "Butte, 10,190 ft"),
-          "arapahoe-basin": ("505:CO:SNTL", -8, "Grizzly Peak, 11,110 ft, 1 mile north")}     # station, its clock, where if not at the resort
+          "arapahoe-basin": ("505:CO:SNTL", -8, "Grizzly Peak, 11,110 ft, 1 mile north"),
+          "snowbird": ("766:UT:SNTL", -8, "Snowbird, 9,170 ft")}     # station, its clock, where if not at the resort
 # Summits OpenStreetMap has at a wrong height: feet, the highest ground within 50 m of the mark in USGS 3DEP (looked up 26 Dec 2026)
-PEAKS = {"red-lodge": {"Grizzly Peak": 9417}, "telluride": {"Turkey Creek Mesa": 10816}}
+PEAKS = {"red-lodge": {"Grizzly Peak": 9417}, "telluride": {"Turkey Creek Mesa": 10816}, "snowbird": {"Red Stack": 11390}}
+# Places the finished page gives restrooms, but where neither OpenStreetMap nor the resort's own pages mark any
+NO_RESTROOMS = {"snowbird": ["Mid Gad Restaurant"]}
 LIFTS_KEY = [('<path class="arr lift" d="M36 8 25 3l3 5-3 5z"/></svg>Lift, arrow points up', '</svg>Lift: goes up from B to T', 1),
              ('<script src="/js/explore.js" defer></script>', '<script src="/js/cable.js" defer></script>\n<script src="/js/explore.js" defer></script>', 1)]
 # Along each chairlift, again and again: a chair with as many riders on it as it carries (the owner's ask). js/map.js draws the same one.
@@ -259,18 +262,19 @@ def towers(slug, osm):
     print(f"{slug}: {count} of {len(lifts['features'])} lifts hang from their real towers")
 
 
-def peaks(slug):
-    """The summits whose height is wrong in the source, put right (PEAKS). Stops if one is no longer there: look again then."""
-    if slug not in PEAKS:
-        return
-    path = os.path.join(ROOT, "ski", slug, "data", "peaks.geojson")
-    d = json.loads(read(path))
-    here = {f["properties"]["name"]: f["properties"] for f in d["features"]}
-    for name, ft in PEAKS[slug].items():
-        if name not in here:
-            raise SystemExit(f"{slug}: no summit called {name} any more: look at PEAKS")
-        here[name]["ft"] = ft
-    write(json.dumps(d, ensure_ascii=False), path)
+def corrections(slug):
+    """What the finished page has wrong, put right: summit heights (PEAKS) and restrooms no source marks. Stops if one is no longer there: look again then."""
+    for n, wrong, put in (("peaks", PEAKS.get(slug, {}), "ft"), ("places", dict.fromkeys(NO_RESTROOMS.get(slug, []), False), "restrooms")):
+        if not wrong:
+            continue
+        path = os.path.join(ROOT, "ski", slug, "data", n + ".geojson")
+        d = json.loads(read(path))
+        here = {f["properties"]["name"]: f["properties"] for f in d["features"]}
+        for name, value in wrong.items():
+            if name not in here:
+                raise SystemExit(f"{slug}: nothing called {name} in {n} any more: look at PEAKS and NO_RESTROOMS")
+            here[name][put] = value
+        write(json.dumps(d, ensure_ascii=False), path)
 
 
 def slopes(slug):
@@ -294,10 +298,65 @@ def slopes(slug):
                 write(json.dumps(d, separators=(",", ":")) if path.endswith(".json") else json.dumps(d), path)
 
 
+def newest(sw, slug):
+    """The page and its files come from the network first; the saved copy is for no signal, or a very weak one. A page opened from
+    the copy takes all its files from it, never a mix. Before 27 December 2026 the copy came first, so visitors kept seeing old pages:
+    a page opened by such a worker is loaded again, once, when this one takes over."""
+    if "function first(" in sw:
+        return sw
+    far = "FAR" in sw
+    head, tail = sw.split("self.addEventListener('activate'", 1)
+    tail = f"""self.addEventListener('activate', function (ev) {{
+  ev.waitUntil(caches.keys().then(function (ks) {{
+    var old = ks.filter(function (k) {{ return k.indexOf('shell-{slug}-') === 0 && k !== SHELL; }});
+    return caches.open(SHELL).then(function (c) {{ return c.put('/net-first', new Response('1')); }})
+      .then(function () {{ return Promise.all(old.map(function (k) {{ return caches.open(k).then(function (c) {{ return c.match('/net-first'); }}); }})); }})
+      .then(function (marks) {{
+        var again = marks.some(function (m) {{ return !m; }});
+        return Promise.all(old.map(function (k) {{ return caches.delete(k); }})).then(function () {{ return self.clients.claim(); }})
+          .then(function () {{ return again ? self.clients.matchAll({{ type: 'window' }}) : []; }})
+          .then(function (w) {{ w.forEach(function (c) {{ if (/^\\/ski\\/{slug}\\/?$/.test(new URL(c.url).pathname)) c.navigate('/ski/{slug}').catch(function () {{}}); }}); }});
+      }});
+  }}));
+}});
+var fromCopy = {{}};                                // pages opened from the saved copy
+function whole(r) {{                              // all of it, not only its first bytes: a weak signal can stall half way
+  if (!r.ok || !r.body || r.redirected || r.status !== 200) return r;
+  return r.blob().then(function (b) {{ return new Response(b, {{ status: r.status, statusText: r.statusText, headers: r.headers }}); }});
+}}
+function first(ask, copy, wait) {{                  // the network's answer, or the copy when it fails or takes too long
+  return new Promise(function (done) {{
+    var t = setTimeout(function () {{ done(copy()); }}, wait);
+    ask.then(whole).then(function (r) {{ clearTimeout(t); done(r.status >= 500 ? copy() : r); }}, function () {{ clearTimeout(t); done(copy()); }});
+  }});
+}}
+self.addEventListener('fetch', function (ev) {{
+  var r = ev.request, u = new URL(r.url){", far = u.href.indexOf(FAR) === 0" if far else ""};
+  var key = {f"far ? '/ski/{slug}/' + u.href.slice(FAR.length).replace(/^[0-9a-f]{{12}}" + chr(92) + "//, '') : r" if far else "r"}, page = r.mode === 'navigate';
+  if (r.method !== 'GET' || {"(!far && u.origin !== location.origin)" if far else "u.origin !== location.origin"} || u.pathname === '/ski/{slug}-sw.js' || /\\/pack\\.json$|\\.pdf$/.test(u.pathname)) return;
+  // Saving a map asks with no-store: that must reach the server, not an older saved copy. (Reloading a page uses other words, and must work with no signal.)
+  if (r.cache === 'no-store') return;
+  ev.respondWith(caches.open(SHELL).then(function (c) {{ return c.match(page ? '/ski/{slug}/' : key, {{ ignoreSearch: true }}); }})
+    .then(function (hit) {{ return hit || caches.match(key, {{ ignoreSearch: true }}); }})
+    .then(function (hit) {{
+      function copy() {{
+        if (page && ev.resultingClientId) fromCopy[ev.resultingClientId] = true;
+        return hit;
+      }}
+      if (!hit) return fetch(r);
+      if (!page && (fromCopy[ev.clientId] || u.pathname.indexOf('/vendor/') === 0)) return hit;
+      return first(fetch({'far ? r : ' if far else ''}new Request(r, {{ cache: 'no-cache' }})), copy, page ? 5000 : 25000);      // a new page waits long for its own files: old ones may not fit it
+    }}));
+}});
+"""
+    return head + tail
+
+
 def renew(slug):
     """A new version for a page's worker when any file it keeps has changed: the shared code changes for all of them at once."""
     path = os.path.join(ROOT, "ski", f"{slug}-sw.js")
     sw = re.sub(rf"'shell-{slug}-[0-9a-f]{{12}}'", f"'shell-{slug}-VERSION'", read(path), count=1)
+    sw = newest(sw, slug)
     h = hashlib.sha256()
     for u in json.loads(re.search(r"FILES = (\[.*?\]);", sw, re.S)[1]):
         with open(os.path.join(ROOT, u.replace("%20", " ").lstrip("/") + ("index.html" if u.endswith("/") else "")), "rb") as f:
@@ -397,7 +456,7 @@ def main():
             page = os.path.join(ROOT, "ski", d, "index.html")
             write(way_out(read(page), d), page)
             towers(d, None)
-            peaks(d)
+            corrections(d)
             slopes(d)
         for d in published():
             renew(d)
@@ -476,7 +535,7 @@ def main():
     for k in ("data", "dem", "photo", "topo"):
         shutil.copytree(os.path.join(src, slug, k), os.path.join(out, k))
     towers(slug, a.osm)
-    peaks(slug)
+    corrections(slug)
     pack = json.loads(read(src, slug, "pack.json"))
     pack["files"] = ["/ski" + f for f in pack["files"]]
     if a.store:
@@ -525,6 +584,7 @@ def main():
                    f"  var key = far ? '{at}' + u.href.slice(FAR.length).replace(/^[0-9a-f]{{12}}\\//, '') : r;\n", 1),
                   ("|| u.origin !== location.origin ||", "|| (!far && u.origin !== location.origin) ||", 1),
                   (f"'{at}' : r, {{", f"'{at}' : key, {{", 1), ("caches.match(r, {", "caches.match(key, {", 1))
+    sw = newest(sw, slug)
     h.update(sw.encode())
     write(swap(sw, ("VERSION'", h.hexdigest()[:12] + "'", 1)), ROOT, "ski", f"{slug}-sw.js")
 
