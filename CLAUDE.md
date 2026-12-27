@@ -242,7 +242,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   is drawn the way the line is drawn on the map, and no line may appear that has no sample.
 - Names (27 Dec 2026): the rules are in `tools/roads.py`, checked by `tools/test_names.py`; `tools/clean_names.py <area>` applies them to a built square. A name that leads to one house goes, the line stays.
   A trail that calls itself private is "Private trail", not in Search. A trail whose own name says closed or abandoned stays, in dashed red (`shut`, `trailShut`); only planned or taken-out ones are left out of a new build.
-  Badges of public sites always stay, but for places of care for children or patients and juvenile facilities (`roads.care`, so far California and Nevada). A name kept against the rules goes in `ALLOW` with the reason.
+  Badges of public sites always stay, but for places of care for children or patients and juvenile facilities (`roads.care`). A name kept against the rules goes in `ALLOW` with the reason.
 - A route is drawn once. A trail that the MVUM shows as a motor route is left out of the hiking trails
   (`tools/build_layers.py`), or the green line hides the motor color.
 - Public land is shaded by who manages it (national forest, BLM, state, other federal), with its own switch.
