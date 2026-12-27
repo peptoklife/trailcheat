@@ -164,11 +164,12 @@ SNOTEL = {"bogus-basin": ("978:ID:SNTL", -8, ""), "brundage": ("370:ID:SNTL", -8
           "red-lodge": ("407:MT:SNTL", -8, "Cole Creek, 7,910 ft"),
           "wolf-creek": ("874:CO:SNTL", -8, "Wolf Creek Summit, 10,930 ft"), "crested-butte": ("380:CO:SNTL", -8, "Butte, 10,190 ft"),
           "arapahoe-basin": ("505:CO:SNTL", -8, "Grizzly Peak, 11,110 ft, 1 mile north"),
-          "snowbird": ("766:UT:SNTL", -8, "Snowbird, 9,170 ft")}     # station, its clock, where if not at the resort
+          "snowbird": ("766:UT:SNTL", -8, "Snowbird, 9,170 ft"),
+          "alta": ("1308:UT:SNTL", -8, "Atwater, 8,750 ft, 1 mile north-west")}     # station, its clock, where if not at the resort
 # Summits OpenStreetMap has at a wrong height: feet, the highest ground within 50 m of the mark in USGS 3DEP (looked up 26 Dec 2026)
 PEAKS = {"red-lodge": {"Grizzly Peak": 9417}, "telluride": {"Turkey Creek Mesa": 10816}, "snowbird": {"Red Stack": 11390}}
 # Places the finished page gives restrooms, but where neither OpenStreetMap nor the resort's own pages mark any
-NO_RESTROOMS = {"snowbird": ["Mid Gad Restaurant"]}
+NO_RESTROOMS = {"snowbird": ["Mid Gad Restaurant"], "jackson-hole": ["Casper Restaurant"]}
 LIFTS_KEY = [('<path class="arr lift" d="M36 8 25 3l3 5-3 5z"/></svg>Lift, arrow points up', '</svg>Lift: goes up from B to T', 1),
              ('<script src="/js/explore.js" defer></script>', '<script src="/js/cable.js" defer></script>\n<script src="/js/explore.js" defer></script>', 1)]
 # Along each chairlift, again and again: a chair with as many riders on it as it carries (the owner's ask). js/map.js draws the same one.
