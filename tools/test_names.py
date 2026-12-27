@@ -15,6 +15,7 @@ LINES = [("697 Carr Ave Driveway", None, None, False), ("To Grandma's House", No
 
 for name, icon, want in SITES:
     assert roads.home(name, icon) == want, (name, icon)
+assert roads.site_name("Pelican Residence Building", "sitePicnic") == "Picnic site" and roads.site_name("Halfway House", "siteCamp") == "Halfway House"
 for name, want in PLACES:
     assert roads.home(name) == want, name
 for name, road, trail, search in LINES:
