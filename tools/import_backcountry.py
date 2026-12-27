@@ -68,7 +68,6 @@ CODE = [
     # One message for the picture (the sharpest photo is not saved), another for the colors that matter
     ("if (!warned && ['photo', 'topo', 'slope', 'aspect'].indexOf(e.sourceId) >= 0) { warned = true; toast('Part of the picture did not load. The slope colors may be missing in places.', true); }",
      "var color = e.sourceId === 'slope' || e.sourceId === 'aspect'; if (color ? !lost : !warned && /^(photo|topo)$/.test(e.sourceId)) { if (color) { lost = true; toast('Some slope colors did not load. Ground without color can be steep there.', true); } else { warned = true; if (!lost) toast('Part of the picture did not load.'); } }", 1),
-    ("var warned = false;", "var warned = false;", 1),
     ("if (quiet) return;", "if (id === 'about') $(id).scrollTop = 0;\n    if (quiet) return;", 1),
     # The number and its warning go by the same rounded degrees
     (".then(function (r) {\n          num.textContent", ".then(function (r) {\n          r.deg = Math.round(r.deg); num.textContent", 1),
@@ -154,9 +153,19 @@ CODE = [
         if (!known) num.textContent = 'No slope data here. It can be steep.';
         if (height && known) height(p).then(""", 1),
     # 2. A lost slope or facing picture is said for as long as the page is open, in its own place, in every view
+    # The map library says nothing when a picture answers 404, so these pictures are fetched here: one that fails, or takes over 6 seconds, is missing until it comes
+    ("    var own = function (n) { return {", """    var missing = {};
+    function miss(u, yes) { if (yes) missing[u] = true; else delete missing[u]; $('lost').hidden = !Object.keys(missing).length; }
+    maplibregl.addProtocol('shade', function (q, stop) {
+      var u = q.url.slice(8), late = setTimeout(function () { miss(u, true); }, 6000);
+      return fetch(new URL(files, location.href).href + u, { signal: stop.signal }).then(function (r) { if (!r.ok) throw new Error('slope picture ' + r.status); return r.arrayBuffer(); })
+        .then(function (b) { clearTimeout(late); miss(u, false); return { data: b }; }, function (e) { clearTimeout(late); miss(u, !stop.signal.aborted); throw e; });
+    });
+    var own = function (n) { var color = n === 'slope' || n === 'aspect'; return {""", 1),
+    ("tiles: [new URL(files, location.href).href + n + '/{z}/{x}/{y}.webp']", "tiles: [(color ? 'shade://' : new URL(files, location.href).href) + n + '/{z}/{x}/{y}.webp']", 1),
     ("var color = e.sourceId === 'slope' || e.sourceId === 'aspect'; if (color ? !lost : !warned && /^(photo|topo)$/.test(e.sourceId)) { if (color) { lost = true; toast('Some slope colors did not load. Ground without color can be steep there.', true); } else { warned = true; if (!lost) toast('Part of the picture did not load.'); } }",
-     "if (e.sourceId === 'slope' || e.sourceId === 'aspect') $('lost').hidden = false; else if (!warned && /^(photo|topo)$/.test(e.sourceId)) { warned = true; toast('Part of the picture did not load.'); }", 1),
-    ("      function shade(k) {", """      var LIMIT = { slope: 'No color: measured under 25°, not out of danger.', aspect: 'These colors show the way the ground faces, not how steep it is.', none: 'Colors are off: steep ground is not marked.' };
+     "if (!warned && /^(photo|topo)$/.test(e.sourceId)) { warned = true; toast('Part of the picture did not load.'); }", 1),
+    ("      function shade(k) {", """      var LIMIT = { slope: 'No color: measured under 25°, or not loaded. Not out of danger.', aspect: 'These colors show the way the ground faces, not how steep it is.', none: 'Colors are off: steep ground is not marked.' };
       function shade(k) { $('limit').textContent = LIMIT[k];""", 1),
     # 3. All five closure areas, the smaller ones thinner, each with its name
     ("filter: ['==', ['get', 'main'], true], paint: { 'line-color': '#fff', 'line-width': 4.4, 'line-opacity': 0.8 }", "filter: is('udot'), paint: { 'line-color': '#fff', 'line-width': ['case', ['get', 'main'], 4.4, 3.4], 'line-opacity': 0.8 }", 1),
@@ -169,6 +178,7 @@ CODE = [
     ("'usfs', 'snowmobile trail', 'alta', 'summer road', 'summer trail'], ')']", "'usfs', 'Forest Service snowmobile trail, unverified', 'alta', 'summer road, unverified, drawn by volunteers', 'summer trail, unverified, drawn by volunteers'], ')']", 1),
     # 5. Two places can share a name (a bus stop and a parking lot at Albion Base): found by number
     ("    data.places.features.forEach(function (f) { f.properties.icon", "    ['names', 'places'].forEach(function (k) { data[k].features.forEach(function (f, i) { f.properties.n = i; }); });\n    data.places.features.forEach(function (f) { f.properties.icon", 1),
+    ("        var q = ev.point, pad = 9,", "        var t = ev.lngLat, m = tiles.map; if (t.lng < m[0] || t.lng > m[2] || t.lat < m[1] || t.lat > m[3]) return here(t);\n        var q = ev.point, pad = 9,", 1),
     ("var f = data[hit.source].features.filter(function (f) { return f.properties.name === hit.properties.name; })[0]; return tell(hit.source, f);", "return tell(hit.source, data[hit.source].features[hit.properties.n]);", 1),
 ]
 STYLE = """
