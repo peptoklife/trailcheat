@@ -73,8 +73,14 @@ def main():
             if not got:
                 raise SystemExit(f"{name}: no line for {values} in {kind}. Was the area built anew? Nothing written.")
         out.append({"id": id, "name": name, **who, "words": words, "weeks": weeks, "lines": lines})
-    with urllib.request.urlopen(urllib.request.Request(BORDER, headers={"User-Agent": "map-build"}), timeout=60) as r:
-        border = json.load(r)["features"]
+    try:
+        with urllib.request.urlopen(urllib.request.Request(BORDER, headers={"User-Agent": "map-build"}), timeout=60) as r:
+            border = json.load(r)["features"]
+    except OSError as e:                     # a border does not move: keep the one in the file
+        with open(OUT, encoding="utf-8") as f:
+            old = json.loads(re.search(r"LIST = (\[.*\]);$", f.read(), re.M)[1])
+        border = [{"geometry": {"type": "Polygon", "coordinates": c["poly"]}} for c in old if c.get("poly")]
+        print(f"Census: {e}. The border already in the file is kept.")
     if len(border) != 1 or border[0]["geometry"]["type"] != "Polygon":
         raise SystemExit("The county's border did not come. Nothing written.")
     id, name, who, words, weeks = AREA
