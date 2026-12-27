@@ -233,22 +233,24 @@ class Records:
                 if p.get("status") == "Closed":
                     add(["X", p.get("name") or ""], f["geometry"])
                 elif p.get("motor") and not p.get("wilderness") and not p.get("by"):       # by: a state's list, for information only: no proof of access
-                    add(["B", p.get("name", ""), p.get("use", ""), p.get("note", "")], f["geometry"])
+                    add(["B", p.get("name", ""), p.get("use", ""), p.get("note", "")] + (["land"] if p.get("via") else []), f["geometry"])
             for f in layer("roads_added", area):
                 p = f["properties"]
                 if p.get("kind") == "closed":
                     add(["X", str(p.get("id") or p.get("name") or "")], f["geometry"], p.get("id", ""))
                 elif p.get("note"):
-                    add(["B", str(p.get("name") or p.get("id") or ""), "road", p["note"]], f["geometry"])
+                    add(["B", str(p.get("name") or p.get("id") or ""), "road", p["note"]] + (["land"] if p.get("via") in ("S", "P", "O") else []), f["geometry"])
+                elif p.get("via") in ("S", "P", "O"):
+                    add(["B", str(p.get("name") or p.get("id") or ""), "road", "", "land"], f["geometry"])
                 elif p.get("open"):
                     add(["B", str(p.get("name") or p.get("id") or ""), "open", ""], f["geometry"])
 
     def match(self, line, name):
         """(record, is it sure) for a road, or (None, False). Only a line that runs along the road counts, not one that crosses it."""
-        hits, n, best = {}, 0, None
+        hits, n, best, blm = {}, 0, None, 0
         pts = [(p[0] * KX, p[1] * KY) for p in line]
         total = sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
-        step, left = max(STEP, total / 80), 0
+        step, left = max(STEP, total / 400), 0      # fine enough on a long road not to step over a short crossing of private land
         left = step / 2 if total > step else total / 2
         for a, b in zip(pts, pts[1:]):
             d = math.dist(a, b)
@@ -267,6 +269,7 @@ class Records:
                             turn = abs(math.degrees(math.atan2(vy, vx) - heading)) % 180
                             if min(turn, 180 - turn) <= TURN:
                                 here[r] = off
+                blm += any(self.table[r][0] == "B" for r in here)
                 for r, off in here.items():
                     h = hits.setdefault(r, [0, 0])
                     h[0] += 1
@@ -280,6 +283,10 @@ class Records:
             rank = (sure, self.table[r][0] in "RT", share, -off / count)
             if share >= MAYBE and (best is None or rank > best[0]):
                 best = (rank, r, sure)
+        # BLM's route runs on over state or private land for a part of this road: then the whole piece carries that warning, not "listed"
+        land = [r for r in hits if self.table[r][4:] == ["land"]]
+        if land and blm / n >= SURE and (best is None or self.table[best[1]][0] == "B"):
+            return max(land, key=lambda r: hits[r][0]), True
         return (best[1], best[2]) if best else (None, False)
 
 

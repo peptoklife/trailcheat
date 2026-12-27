@@ -248,6 +248,7 @@
       if (gone) note(gone, true);
       var s = t.sums, mine = cur.kind === 'foot' ? 'you' : 'your vehicle';
       if (s.norec > 30) note(miles(s.norec) + ': no record says whether ' + mine + ' may use it.', true);
+      if (s.cross > 30) note(miles(s.cross) + ' of a route on BLM\u2019s list cross or touch state, private or other land, which the list does not cover: obey the signs, and ask before you go.', true);
       if (s.near > 30) note(miles(s.near) + ': beside or partly on a route listed as closed to your vehicle. Check it before you go.', true);
       if (s.highway > 30) note(miles(s.highway) + ' on highways, streets or main roads. An off-highway vehicle may not be allowed there: check state and county rules.', true);
       if (s.ground > 30) note(miles(s.ground) + ' cross ground not recorded as public. It may be private: ask first.', true);

@@ -94,7 +94,7 @@ function access(t, kind, d) {
 }
 var PATH = /^(path|footway|bridleway|cycleway|steps)$/, BIG = /^(motorway|trunk|primary|secondary|tertiary)/, MOTOR = { car: 1, utv: 1, atv: 1, motorcycle: 1 };
 // What a stretch is said to be. The words for each are in js/plan.js.
-var F = { norec: 1, highway: 2, ground: 4, near: 8, season: 16, permit: 32, fourwd: 64, rough: 128, width: 256, tribal: 512, military: 1024, listed: 2048, narrow: 4096 };
+var F = { norec: 1, highway: 2, ground: 4, near: 8, season: 16, permit: 32, fourwd: 64, rough: 128, width: 256, tribal: 512, military: 1024, listed: 2048, narrow: 4096, cross: 8192 };
 
 // Speeds in km/h, for a car or truck: the published table of OSRM, a widely used open route finder (profiles/car.lua, read
 // 25 Dec 2026), by road class, surface, track grade and smoothness; the slowest of the four holds. It has no figure for a
@@ -116,7 +116,7 @@ function weight(cls, t, kind) {
   return big || (cls === 'track' || PATH.test(cls) ? 1 : t.surface === 'paved' ? 1.4 : 1.15);
 }
 function judge(row, rec, flag, kind, d) {          // null: leave it out. Else what a metre costs, how fast, and what to say about it
-  var cls = row[0], t = row[1], path = PATH.test(cls), motor = MOTOR[kind], ohv = motor && kind !== 'car', a = access(t, kind, d), say = 0, sure = !(flag & 16), listed = false, land = flag & 3;
+  var cls = row[0], t = row[1], path = PATH.test(cls), motor = MOTOR[kind], ohv = motor && kind !== 'car', a = access(t, kind, d), say = 0, cross = false, sure = !(flag & 16), listed = false, land = flag & 3;
   if (a.say < 0) return null;
   if (/^motorway/.test(cls) && kind !== 'car' && !a.own) return null;
   if (motor && rec && !/^(motorway|trunk|primary|secondary)/.test(cls)) {
@@ -128,6 +128,7 @@ function judge(row, rec, flag, kind, d) {          // null: leave it out. Else w
       shut = says === 'shut' || rec[2] === 'Motorcycle single track' && kind !== 'motorcycle';
       listed = !says && (rec[2] === 'open' || uses.indexOf(rec[2]) >= 0);      // open: BLM lists the road as open to every motor vehicle
       if (says === 'width' && sure) say |= F.width;
+      cross = rec[4] === 'land' && !shut;                // BLM's list has the route, and here it crosses land that the list does not cover
     } else {
       var s = String(rec[2]);          // a record that contradicts itself: the stricter half, as stricter() in js/map.js
       var never = s === '9' || s === '10' ? kind !== 'motorcycle' : s === '3' || s === '4' ? kind !== 'car' : WIDTH50.indexOf(s) >= 0 && kind === 'car';
@@ -139,10 +140,11 @@ function judge(row, rec, flag, kind, d) {          // null: leave it out. Else w
     }
     if (shut && sure) return null;
     if (shut) say |= F.near;
-    if (!sure) listed = false;
+    if (!sure) listed = cross = false;
+    if (cross) { listed = false; say |= F.cross; }
   }
   if (kind === 'car' && path && !(a.say > 0 && a.own)) return null;
-  if (ohv && path && !(a.say > 0 && a.own) && !listed) return null;
+  if (ohv && path && !(a.say > 0 && a.own) && !listed && !(cross && uses.indexOf(rec[2]) >= 0)) return null;
   if (kind === 'bicycle' && /^(footway|steps|bridleway)$/.test(cls) && !a.own) return null;
   if (kind !== 'foot' && flag & 4 && (path || cls === 'track')) return null;            // wilderness: no motors and no bicycles
   if (motor && t.inches) {
@@ -367,7 +369,7 @@ function tell(g, w, way, a, b) {           // a found way, as the page needs it
     out.secs += m / (w.kmh[e] / 3.6);
     Object.keys(F).forEach(function (k) { if (say & F[k]) out.sums[k] += m; });
     if (say & F.season) { var t = g.rows[g.row[e]][1]; Object.keys(t).forEach(function (k) { if ((/conditional$/.test(k) || k === 'seasonal') && out.seasons.indexOf(t[k]) < 0 && out.seasons.length < 3) out.seasons.push(t[k]); }); }
-    var bare = !!(say & (F.norec | F.near)), last = out.parts[out.parts.length - 1];
+    var bare = !!(say & (F.norec | F.near | F.cross)), last = out.parts[out.parts.length - 1];
     if (last && last.bare === bare) last.line = last.line.concat(line.slice(1)); else out.parts.push({ bare: bare, line: line });
     if (g.flag[e] & 8) out.fords++;
     if (n < way.length - 1) {

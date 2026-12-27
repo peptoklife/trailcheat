@@ -46,7 +46,7 @@ KEYS = {
     "snow_trails": "id name",
     "springs": "name",
     "tax_lots": "private",
-    "trails": "about also by level motor name nameby note park part rating src status url use vehicle wilderness",
+    "trails": "about also by level motor name nameby note park part rating src status url use vehicle via wilderness",
     "wilderness": "name",
 }
 
@@ -291,6 +291,8 @@ def properties(r, p, point):
         check_blm(r, p.get("use"), p.get("note", "") if p.get("motor") else "")
     elif layer == "roads_added":
         check_blm(r, None, p.get("note", ""))
+        if p.get("open") and p.get("via"):
+            r.fail("a road on land that BLM's list does not cover is marked as listed open")
         if any(k in p and p[k] is not True for k in ("open", "off", "differs")):
             r.fail("open/off/differs must be true or left out")
         if p.get("open") and (p.get("kind") != "open" or p.get("note") or p.get("off") or p.get("differs")):
@@ -493,13 +495,15 @@ def tables(r, d):
             r.fail("invalid tags row")
     for r.row, rec in enumerate(d["recs"], 1):
         if (not isinstance(rec, list) or not rec or not all(isinstance(v, str) for v in rec)
-                or len(rec) not in {"R": (6, 7), "T": (6, 7), "B": (4,), "X": (2,)}.get(rec[0], ())):
+                or len(rec) not in {"R": (6, 7), "T": (6, 7), "B": (4, 5), "X": (2,)}.get(rec[0], ())):
             r.fail("invalid agency record")
             continue
         check_name(r, rec[1])
         if rec[0] in ("R", "T"):
             check_mvum(r, rec[2], rec[3:6])
         elif rec[0] == "B":
+            if rec[4:] not in ([], ["land"]):
+                r.fail("invalid agency record")
             check_blm(r, None if rec[2] in ("", "road", "open") else rec[2], rec[3])
     r.row = None
     return True
