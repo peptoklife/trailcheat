@@ -258,6 +258,7 @@
     if (ends.waiting) more.push('It reaches an area of the map that is not loaded, so the file may stop there. To get the rest, move the map that way and save it again.');
     else if (ends.off) more.push('It reaches the edge of this map, so the file may stop there.');
     if (c.hiddenRoute) more.push('A motor vehicle route (MVUM) runs here too: its rule and dates decide, not this record.');
+    else if (source === 'roads_added' || source === 'trails') more.push('Only this record was read: a motor vehicle use map (MVUM) may close part of it.');
     var groups = {}, order = [];
     open.forEach(function (x) {        // pieces with the same record make one track; another date or limit is another track
       var p = x.props, k = JSON.stringify([p.id, p.symbol, p.rule, p.car, p.atv, p.motorcycle, p.kind, p.note, p.use, p.by, p.motor, p.wilderness, p.rating]);
