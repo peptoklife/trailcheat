@@ -157,6 +157,7 @@
       say.push('Limit: ' + note.replace(/\.$/, '') + '.');
       var street = /street-legal vehicles only/i.test(note);
       var by = B.closedNote(note, day, street ? 'car' : 'motorcycle');      // the narrowest machine: only dates can shut it out
+      if (/not for motor vehicles/i.test(note)) { flag = 'not for motor vehicles'; return; }
       if (/closed to (public )?motor vehicles/i.test(note)) flag = 'closed to motor vehicles';      // on foot it may be open: said in the name, not refused
       else if (by === 'closed') flag = 'closed on ' + dayText;
       else if (who && kind !== 'bicycle' && ((kind !== 'motorcycle' && /motorcycles only/i.test(note)) || (kind !== 'atv' && /\bATVs only/i.test(note)) || (street && kind !== 'car') || B.closedNote(note, day, kind) === 'closed')) flag = 'not listed for ' + who;
@@ -167,6 +168,7 @@
       var narrow = B.width50.indexOf(p.symbol) >= 0;
       src = 'Forest Service motor vehicle use map data';
       say.push(p.rule ? p.rule + '.' : '');
+      if (p.differ) say.push(p.differ);
       if (noDates(p)) { say.push('The record gives no dates and no vehicles: ask the ranger district.'); flag = 'no dates in the record'; } else say.push('Jeeps, cars and trucks: ' + dates(p.car) + '.', 'UTVs: ' + (p.atv && narrow ? (p.atv === '01/01-12/31' ? '' : dates(p.atv) + ', ') + 'only 50 inches wide or less' : dates(p.atv)) + '.',
         'ATVs: ' + dates(p.atv) + '.', 'Motorcycles: ' + dates(p.motorcycle) + '.');
       if (flag) { /* nothing to compare */ } else if (!inSeason(p.car, day) && !inSeason(p.atv, day) && !inSeason(p.motorcycle, day)) flag = 'closed on ' + dayText;
@@ -186,6 +188,8 @@
         var label = (LEGEND[{ main: 'roadMain', open: 'roadOpen', unclear: 'roadUnclear' }[p.kind]] || LEGEND.roadOther).label;
         say.push('Status: ' + label + '.');
         if (p.kind !== 'main') say.push('No record here says that the public may use it. It may be private or cross private land: ask first.');
+        if (p.state) say.push('Idaho Parks and Recreation (trails.idaho.gov) lists it as: ' + p.state + '.');
+        if (p.differ) say.push(p.differ);
         limit(p.note);
       } else if (p.wilderness) {
         say.push('In wilderness: foot and horse only. No motor vehicles or bicycles.');
@@ -196,8 +200,11 @@
         if (p.rating) say.push('BLM rating: ' + p.rating + '.');
         if (p.vehicle) say.push('Trail class in its inventory: ' + p.vehicle + '. Inventory status: ' + (p.status || 'not given') + '. No dates or width limits are listed.');
         if (p.vehicle && p.status !== 'Open') flag = 'not confirmed open';
-        if (p.use) say.push((p.by ? 'The state' : 'BLM') + ' lists it as: ' + p.use + '.');
-        if (p.motor && p.use) say.push('Motorcycles: ' + (/ATVs only/i.test(p.note || '') ? 'not said, ask' : 'listed') + '. ATVs: ' + (p.use === 'ATV trail' || p.use === 'UTV trail' ? 'listed' : 'not listed') + '. UTVs: ' + (p.use === 'UTV trail' ? 'listed' : p.use === 'ATV trail' ? 'not listed, ask about width' : 'not listed') + '.');
+        if (p.use && !p.state) say.push((p.by ? 'The state' : 'BLM') + ' lists it as: ' + p.use + '.');
+        if (p.state) say.push('Idaho Parks and Recreation (trails.idaho.gov) lists it as: ' + p.state + '.');
+        if (p.differ) say.push(p.differ);
+        if (/^Idaho Parks/.test(p.by || '')) { /* said above, in its own words */ }
+        else if (p.motor && p.use) say.push('Motorcycles: ' + (/ATVs only/i.test(p.note || '') ? 'not said, ask' : 'listed') + '. ATVs: ' + (p.use === 'ATV trail' || p.use === 'UTV trail' ? 'listed' : 'not listed') + '. UTVs: ' + (p.use === 'UTV trail' ? 'listed' : p.use === 'ATV trail' ? 'not listed, ask about width' : 'not listed') + '.');
         else if (p.motor) say.push('The record does not say which vehicles.');
         limit(p.note);
         if (p.motor) say.push('Ask the ' + (p.by ? 'land manager' : 'BLM office') + ' for current rules, seasons and vehicle width.');
@@ -207,7 +214,7 @@
         }
         if (p.motor && !p.use && !p.vehicle && !flag) flag = 'vehicles not listed';
         if (!flag && who && kind !== 'bicycle') {
-          var fits = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail'], atv: ['ATV trail', 'UTV trail'], utv: ['UTV trail'], car: [] }[kind];
+          var fits = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail', 'All vehicles'], atv: ['ATV trail', 'UTV trail', 'All vehicles'], utv: ['UTV trail', 'All vehicles'], car: ['All vehicles'] }[kind];
           var classes = { motorcycle: ['Motorcycle', 'Trials Bike'], atv: ['Quad'], utv: ['Side By Side'], car: ['4-Wheel Drive'] }[kind];      // as in js/ride.js
           if (!p.motor || (fits.indexOf(p.use) < 0 && classes.indexOf(p.vehicle) < 0)) flag = 'not listed for ' + who;
         }

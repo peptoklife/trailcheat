@@ -411,6 +411,8 @@ class Join:
                     p.pop("use")
                 else:
                     p["use"] = use
+                    # Also in words: the planner goes by the note, or its own road records could still let a wider machine through
+                    p["note"] = note + (". " if note else "") + "State record: " + {SINGLE: "Motorcycles only", NARROW: "Only vehicles 50 inches wide or less"}[use]
             elif RANK[use] > RANK[p["use"]]:
                 p["differ"] = "Idaho Parks lists it for more vehicles than BLM does. BLM's record, the stricter, is shown."
                 self.tally("trails: wider here than BLM, BLM's kept")

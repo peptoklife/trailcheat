@@ -67,8 +67,9 @@
     var listed = ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]];
     // BLM has not decided: dashed for every machine, or only for those a state's list names, if one has the trail.
     var asked = ['all', ['!=', ['get', 'motor'], true], ['!=', ['get', 'wilderness'], true], ['in', ASK, note], ['!', ['in', note, ['literal', shut]]], ['any', ['!', ['has', 'use']], listed]];
-    // Main roads stay, to find your way by: a tap says which are for street-legal vehicles only.
-    return { roads: ['all', ['!=', ['get', 'kind'], 'closed'], ['any', ['==', ['get', 'kind'], 'main'], ['!', ['in', note, ['literal', shut]]]]], agency: agency, blm: motor.concat([['!', ['has', 'by']], ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]),
+    // Main roads for street-legal vehicles only stay, to find your way by: a tap says so. A main road closed that day goes, like any other.
+    var legal = shut.filter(function (n) { return /street-legal vehicles only/i.test(n) && !closedNote(n, d, 'car'); });
+    return { roads: ['all', ['!=', ['get', 'kind'], 'closed'], ['any', ['all', ['==', ['get', 'kind'], 'main'], ['in', note, ['literal', legal]]], ['!', ['in', note, ['literal', shut]]]]], agency: agency, blm: motor.concat([['!', ['has', 'by']], ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]),
       unsure: ['any', motor.concat([kind === 'car' ? ['any', state, ['all', ['has', 'by'], listed]] : maybe]), kind === 'car' ? asked.concat([['has', 'use']]) : asked] };
   }
   var W = ['interpolate', ['linear'], ['zoom'], 9, 2, 12, 3.4, 15, 5, 18, 8], CASE = ['interpolate', ['linear'], ['zoom'], 9, 3.6, 12, 6, 15, 8, 18, 12];

@@ -223,6 +223,8 @@ class Records:
                     add(["X", p.get("name") or ""], f["geometry"])
                 elif p.get("motor") and not p.get("wilderness") and not p.get("by"):       # by: a state's list, for information only: no proof of access
                     add(["B", p.get("name", ""), p.get("use", ""), p.get("note", "")], f["geometry"])
+                elif re.match(r"(Not for motor vehicles|Foot and horse only)[^/]*$", p.get("state") or "") and not p.get("motor"):       # Idaho Parks: it can only take away
+                    add(["B", p.get("name", ""), "", "State record: Not for motor vehicles"], f["geometry"])
             for f in layer("roads_added", area):
                 p = f["properties"]
                 if p.get("kind") == "closed":
