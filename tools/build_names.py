@@ -18,17 +18,22 @@ KINDS = {"Town or place", "Wilderness", "Lake", "Reservoir", "Summit", "Gap", "R
 def main():
     out, towns, seen, old = {}, {}, set(), {}
     with open(os.path.join(areas.ROOT, "layers", "areas.json")) as f:
-        stored = {x["id"]: x["from"].split(".com/", 1)[-1] for x in json.load(f) if x.get("from")}
-    if stored:
-        for name in ("names", "towns"):
-            with open(os.path.join(areas.ROOT, "layers", name + ".json")) as f:
+        listing_now = json.load(f)
+    stored = {x["id"]: x["from"].split(".com/", 1)[-1] for x in listing_now if x.get("from")}
+    known = {x["id"] for x in listing_now}
+    for name in ("names", "towns"):
+        path = os.path.join(areas.ROOT, "layers", name + ".json")
+        if os.path.exists(path):
+            with open(path) as f:
                 old[name] = json.load(f)
     for a in areas.AREAS:
         path = os.path.join(areas.ROOT, "layers", a, "places.json")
         if not os.path.exists(path) and a in stored:    # the copy made for the storage, when it is on this computer
             path = os.path.join(areas.ROOT, "workshop", "storage-files", stored[a], "places.json")
         if not os.path.exists(path):
-            if a in stored:                             # only in the storage, not on this computer: keep what the list had
+            if a in known:                              # not on this computer (in the storage, or a copy with only some areas): keep what the list had
+                if a not in old.get("names", {}):
+                    raise SystemExit(f"{a}: its places.json is not here and layers/names.json has nothing of it")
                 out[a] = [r for r in old["names"].get(a) or [] if tuple(r) not in seen]
                 towns[a] = old["towns"].get(a) or []
                 seen.update(map(tuple, out[a]))
