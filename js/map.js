@@ -661,12 +661,16 @@
   async function packText(url) {
     var controller = new AbortController();
     var timer = setTimeout(function () { controller.abort(); }, 8000);
+    var late = new Promise(function (_, no) { controller.signal.addEventListener('abort', function () { no(new Error('Slow pack')); }); });
+    late.catch(function () {});
+    var start = window.mapStart, early = start && start.url === url ? start.roads : null;     // js/map-start.js may have asked already
+    if (early) start.roads = null;
     try {
-      var response = await fetch(url, { cache: 'no-cache', signal: controller.signal });
+      var response = (early && await Promise.race([early, late])) || await fetch(url, { cache: 'no-cache', signal: controller.signal });
       if (!response.ok || !response.body || response.headers.get('X-No-Signal')) throw new Error('No pack');
       var reader = response.body.getReader(), decoder = new TextDecoder(), text = '';
       for (;;) {
-        var part = await reader.read();
+        var part = await (timer ? Promise.race([reader.read(), late]) : reader.read());
         if (part.done) return text + decoder.decode();
         if (timer && part.value.length) {
           clearTimeout(timer);
