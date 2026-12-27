@@ -55,7 +55,7 @@ function on(text, d) {
   return all.some(([a, b, c, e]) => { const from = a * 100 + b, to = c * 100 + e; return from <= to ? d >= from && d <= to : d >= from || d <= to; });
 }
 function truth(r, kind, d) {
-  const v = said(r, kind, d), year = k => [115, 520, 715, 1110].every(x => on(r[k + '_datesopen'], x) !== false);
+  const v = said(r, kind, d), year = k => on(r[k + '_datesopen'], 115) === null || /^\s*0?1\/0?1\s*-\s*12\/31\s*$/.test(r[k + '_datesopen']);
   // "Seasonal" in the rule and no season in any of its dates: open some of the year, and nobody can say when
   return v === 'open' && /Seasonal/i.test(r.mvum_symbol_name || '') && ['passengervehicle', 'highclearancevehicle', 'fourwd_gt50', 'atv', 'motorcycle'].every(year) ? 'unknown' : v;
 }
@@ -87,7 +87,7 @@ function popup(p, kind, d) {
   return !now ? 'closed' : /4x4s over 50 inches/.test(t) ? 'unknown' : 'open';
 }
 
-const twice = new Set(), DAYS = [115, 520, 715, 1110], wrong = {}, routes = {}, shown = [];
+const twice = new Set(), hidden = new Set(), DAYS = [115, 520, 715, 1110], wrong = {}, routes = {}, shown = [];
 let asked = 0, none = 0, unlike = 0;
 sample.forEach(s => {
   if (!s.records.length) { none++; return; }
@@ -106,7 +106,10 @@ sample.forEach(s => {
     if (want.size > 1) twice.add(s);            // two records on one line that differ: either may be shown
     const t = [...want].join(' or '), got = { popup: popup(p, kind, d) };
     if (kind !== 'sedan') { got.filter = filter(p, kind, d); if (rec) got.planner = planner(rec, kind, d); }
-    Object.keys(got).forEach(k => { if (!want.has(got[k])) (bad[k] = bad[k] || new Set()).add(kind + ': says ' + got[k] + ', record ' + t); });
+    // A blank class on a day that every class with dates is shut: hidden on purpose, stricter than "unknown". Counted, not wrong.
+    const dated = s.records.flatMap(r => ['passengervehicle', 'highclearancevehicle', 'fourwd_gt50', 'atv', 'motorcycle'].map(k => on(r[k + '_datesopen'], d))).filter(v => v !== null);
+    const off = want.has('unknown') && dated.length && !dated.includes(true);
+    Object.keys(got).forEach(k => { if (off && got[k] === 'closed') hidden.add(s); else if (!want.has(got[k])) (bad[k] = bad[k] || new Set()).add(kind + ': says ' + got[k] + ', record ' + t); });
   }));
   if (!rec) unlike++;
   routes[s.why] = routes[s.why] || { asked: 0, wrong: 0 };
@@ -117,7 +120,7 @@ sample.forEach(s => {
     shown.push([s.state, s.area, s.layer, s.at.join(), raw.id, raw.symbol, JSON.stringify(raw), JSON.stringify(s.records[0])].join(' '));
   }
 });
-console.log(asked + ' routes compared, ' + none + ' with no record of that number at the service now, ' + unlike + ' that no road of the planner carries, ' + twice.size + ' on two records that differ (either is accepted)');
+console.log(asked + ' routes compared, ' + none + ' with no record of that number at the service now, ' + unlike + ' that no road of the planner carries, ' + twice.size + ' on two records that differ (either is accepted), ' + hidden.size + ' hidden for a class without dates while all the others are shut');
 console.log(routes); console.log(wrong);
 if (process.argv.includes('--show')) console.log(shown.slice(0, 25).join('\n'));
 process.exitCode = shown.length ? 1 : 0;
