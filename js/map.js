@@ -155,7 +155,7 @@
       samples: SITES.map(S) },
     { id: 'ski', label: 'Ski areas', on: true,
       note: 'Only the ski areas that have a 3D map here. Unofficial. Runs and lifts open and close daily: follow ski patrol, ropes and signs. Tap the ski area to open its 3D map.',
-      samples: [S('skiArea'), S('backcountry'), S('skiEasy'), S('skiMore'), S('skiMost'), S('skiExpert'), S('skiLift')] },
+      samples: [S('skiArea')].concat(LEGEND.backcountry ? [S('backcountry')] : [], [S('skiEasy'), S('skiMore'), S('skiMost'), S('skiExpert'), S('skiLift')]) },
     { id: 'airports', label: 'Airports', on: true,
       note: 'Airports with airline service inside this map. Zoom in for the terminal. From OpenStreetMap volunteers, so things are missing or out of date, and all floors are drawn together: tap a place for its level. Gates are shown only where the number mapped comes to at least 8 of 10 of the number the airport gives. Gates change: check your airline or the signs.',
       samples: [S('airport'), S('airTerminal'), S('airGate'), S('airSecurity'), S('airBags'), S('airToilet'), S('airFood'), S('airParking'), S('airRental'), S('airCurb')] },
@@ -930,6 +930,7 @@
         layout: { 'icon-image': 'skiArea', 'icon-allow-overlap': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], 6, 0.8, 12, 1.2],
           'text-field': ['get', 'name'], 'text-font': FONT, 'text-size': 12.5, 'text-offset': [0, 1.4], 'text-anchor': 'top', 'text-optional': true, 'text-max-width': 9 },
         paint: { 'text-color': L.skiArea, 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.8 } });
+      if (!LEGEND.backcountry) return;          // an older saved js/legend.js
       if (!map.getSource('backcountry')) {
         map.addSource('backcountry', { type: 'geojson', data: { type: 'FeatureCollection', features: BACKCOUNTRY.map(function (b) {
           return { type: 'Feature', properties: { name: b.name, id: b.id }, geometry: { type: 'Point', coordinates: b.point } };
@@ -938,7 +939,7 @@
       }
       add('ski', { id: 'backcountry-icon', type: 'symbol', source: 'backcountry', minzoom: 8.5,
         layout: { 'icon-image': 'backcountry', 'icon-allow-overlap': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], 8.5, 0.8, 12, 1.2],
-          'text-field': 'Backcountry: avalanche terrain', 'text-font': FONT, 'text-size': 12.5, 'text-offset': [0, 1.4], 'text-anchor': 'top', 'text-optional': true, 'text-max-width': 9 },
+          'text-field': 'Backcountry: avalanche terrain', 'text-font': FONT, 'text-size': 12.5, 'text-offset': [0, 1.4], 'text-anchor': 'top', 'text-allow-overlap': true, 'text-max-width': 9 },
         paint: { 'text-color': L.backcountry, 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.8 } });
     },
     wilderness: function () {
@@ -1746,8 +1747,9 @@
     el.setAttribute('data-backcountry', b.id);      // css/site.css: on a phone the ski area's card makes room for this warning
     h.textContent = b.name;
     a.className = 'copy ski'; a.href = b.at; a.target = '_top'; a.textContent = 'Open the backcountry 3D map';
-    el.appendChild(h); el.appendChild(a);
+    el.appendChild(h);
     row(el, 'Warning', 'Avalanche terrain. No ski patrol. Read the avalanche forecast on the day you go.');
+    el.appendChild(a);
     row(el, 'Shows', 'Slope angle, passes, trailheads and closures. It does not tell you where to go.');
     return el;
   }

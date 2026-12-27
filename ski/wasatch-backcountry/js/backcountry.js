@@ -8,10 +8,10 @@
   var FACE = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
   var KIND = { peak: 'Peak', pass: 'Pass', ridge: 'Ridge', cliff: 'Cliffs', bowl: 'Basin or bowl', gulch: 'Fork or gulch', couloir: 'Couloir', lake: 'Lake' };
   var START = { trailhead: 'Trailhead', parking: 'Parking', bus: 'Bus stop', restroom: 'Restrooms' };
-  var TALL = 1.5, map, ground = null, height = null, is3d = false, trip = null, open = null, toastTimer;
+  var lasting = '', TALL = 1.5, map, ground = null, height = null, is3d = false, trip = null, open = null, toastTimer;
   function el(tag, text, cls) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
   function feet(v) { return Math.round(v).toLocaleString('en-US') + ' ft'; }
-  function toast(t, stay) { clearTimeout(toastTimer); $('toast').textContent = t; $('toast').hidden = false; if (!stay) toastTimer = setTimeout(function () { $('toast').hidden = true; }, 6000); }
+  function toast(t, stay) { clearTimeout(toastTimer); $('toast').textContent = t; $('toast').hidden = false; if (!stay) toastTimer = setTimeout(function () { if (lasting) $('toast').textContent = lasting; else $('toast').hidden = true; }, 6000); else lasting = t; }
 
   /* ---------- sheets: one at a time. Beside a wide map there is always one open. */
   var SHEETS = ['about', 'list', 'save', 'find'], shown = null;
@@ -21,6 +21,7 @@
     shown = id;
     SHEETS.forEach(function (s) { $(s).hidden = s !== id; if ($('go-' + s)) $('go-' + s).setAttribute('aria-expanded', String(s === id)); });
     document.body.classList.toggle('sheeted', !!id);
+    if (id === 'about') $(id).scrollTop = 0;
     if (quiet) return;
     if (id) $(id).querySelector('.close').focus(); else if (was) $('go-' + was).focus();
   }
@@ -39,11 +40,12 @@
     if (document.hidden) left = Date.now(); else { if (Date.now() - left > 7200000) sheet('about', true); signal(); }
   });
   // No forecast is kept or guessed. With no signal the page says that nobody knows it. Asked of the network itself, never of the saved copy.
+  var asking = 0;
   function signal() {
-    var ask = navigator.onLine === false ? Promise.resolve(false) : Promise.race([
+    var n = ++asking, ask = navigator.onLine === false ? Promise.resolve(false) : Promise.race([
       fetch('/favicon.svg?signal', { cache: 'no-store' }).then(function (r) { return r.ok; }, function () { return false; }),
       new Promise(function (y) { setTimeout(function () { y(false); }, 8000); })]);
-    return ask.then(function (yes) { $('forecast').hidden = !yes; $('forecast-none').hidden = $('no-signal').hidden = yes; });
+    return ask.then(function (yes) { if (n !== asking) return; $('forecast').hidden = !yes; $('forecast-none').hidden = $('no-signal').hidden = yes; });
   }
   signal(); setInterval(function () { if (!document.hidden) signal(); }, 60000);
   addEventListener('online', signal); addEventListener('offline', signal);
@@ -117,9 +119,9 @@
       map.addLayer({ id: 'resort-case', type: 'line', source: 'zones', filter: is('resort'), paint: { 'line-color': '#fff', 'line-width': 3.6, 'line-opacity': 0.75 } });
       map.addLayer({ id: 'resort-line', type: 'line', source: 'zones', filter: is('resort'), paint: { 'line-color': '#123c7c', 'line-width': 1.7 } });
       map.addLayer({ id: 'lift-lines', type: 'line', source: 'lifts', paint: { 'line-color': '#3c454b', 'line-width': z(12, 0.8, 16, 1.8), 'line-opacity': 0.75 } });
-      map.addLayer({ id: 'tours-case', type: 'line', source: 'tours', paint: { 'line-color': '#fff', 'line-width': 2.6, 'line-opacity': 0.7 } });
-      map.addLayer({ id: 'tours', type: 'line', source: 'tours', paint: { 'line-color': ['match', ['get', 'kind'], 'usfs', '#4a5663', '#5b4632'], 'line-width': 1.5, 'line-dasharray': [2.5, 2.5] } });
-      map.addLayer({ id: 'hit-tours', type: 'line', source: 'tours', paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 24 } });
+      map.addLayer({ id: 'tours-case', type: 'line', source: 'tours', minzoom: 12, paint: { 'line-color': '#fff', 'line-width': 2.6, 'line-opacity': 0.4 } });
+      map.addLayer({ id: 'tours', type: 'line', source: 'tours', minzoom: 12, paint: { 'line-color': ['match', ['get', 'kind'], 'usfs', '#4a5663', '#5b4632'], 'line-width': 1.5, 'line-dasharray': [2.5, 2.5] } });
+      map.addLayer({ id: 'hit-tours', type: 'line', source: 'tours', minzoom: 12, paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 24 } });
       var along = function (field, size, away) { return { 'symbol-placement': 'line', 'text-field': field, 'text-font': FONT, 'text-size': size, 'text-offset': [0, away], 'text-max-angle': 35, 'symbol-spacing': 420, 'text-padding': 6 }; };
       map.addLayer({ id: 'udot-names', type: 'symbol', source: 'zones', minzoom: 12.5, filter: ['==', ['get', 'main'], true], layout: along('UDOT closure area, when announced', 11, 1), paint: Object.assign({ 'text-color': '#a00056' }, halo) });
       map.addLayer({ id: 'wild-names', type: 'symbol', source: 'zones', minzoom: 12, filter: is('wild'), layout: along(['get', 'name'], 11.5, 1), paint: Object.assign({ 'text-color': '#0b5a31' }, halo) });
@@ -153,7 +155,7 @@
       function here(at, title, lines, ft) {
         if (open) open.remove();
         var p = [at.lng, at.lat], d = el('div'); d.appendChild(el('strong', title || 'This spot'));
-        var num = el('p', height ? 'Reading the slope…' : '', 'slope'); d.appendChild(num);
+        var num = el('p', height ? 'Reading the slope…' : 'The slope is still loading: tap again in a moment.', 'slope'); d.appendChild(num);
         (lines || []).forEach(function (t) { d.appendChild(el('p', t)); });
         var In = data.zones.features.filter(function (f) { return inside(p, f.geometry); }), of = function (k) { return In.filter(function (f) { return f.properties.kind === k; }).map(function (f) { return f.properties.name; }); };
         of('resort').forEach(function (n) { d.appendChild(el('p', 'Inside the ' + n + ' boundary. ' + n + '’s own uphill rules and closures count here.')); });
@@ -163,9 +165,9 @@
         d.appendChild(el('p', Math.abs(p[1]).toFixed(5) + ', ' + p[0].toFixed(5), 'fine'));
         open = new maplibregl.Popup({ maxWidth: '290px' }).setLngLat(at).setDOMContent(d).addTo(map);
         if (height) height(p).then(function (r) {
-          num.textContent = feet(ft || r.h * 3.28084) + ' high. About ' + Math.round(r.deg) + '° steep' + (r.deg >= 15 ? ', faces ' + FACE[Math.round(r.face / 45) % 8] : '') + '.';
-          var w = el('p', r.deg >= 45 ? 'Very steep: avalanches, cliffs and long falls.' : r.deg >= 30 ? 'Steep enough to avalanche.' : r.deg >= 25 ? 'Close to the angle where most slab avalanches start, and the map can be some degrees wrong.' : 'Under 25 degrees. Avalanches from steeper ground above can still run out onto it.', 'risk'); d.insertBefore(w, num.nextSibling); d.insertBefore(el('p', 'Small cliffs and rolls are smoothed away: the real slope can be steeper.'), w.nextSibling);
-        }).catch(function () { num.textContent = 'The slope here could not be read.'; });
+          r.deg = Math.round(r.deg); num.textContent = feet(ft || r.h * 3.28084) + ' high. About ' + Math.round(r.deg) + '° steep' + (r.deg >= 15 ? ', faces ' + FACE[Math.round(r.face / 45) % 8] : '') + '.';
+          var w = el('p', r.deg >= 45 ? 'Very steep: avalanches, cliffs and long falls.' : r.deg >= 30 ? 'Steep enough to avalanche.' : r.deg >= 25 ? 'Close to the angle where most slab avalanches start, and the map can be some degrees wrong.' : 'Measured under 25 degrees. Avalanches from steeper ground above can still run out onto it.', 'risk'); d.insertBefore(w, num.nextSibling); d.insertBefore(el('p', 'Small cliffs and rolls are smoothed away: the real slope can be steeper.'), w.nextSibling); inView();
+        }).catch(function () { num.textContent = 'The slope here is not known. It can be steep.'; });
       }
       map.on('click', function (ev) {
         var q = ev.point, pad = 9, hit = map.queryRenderedFeatures([[q.x - pad, q.y - pad], [q.x + pad, q.y + pad]], { layers: ['places', 'names-pass', 'names-peak', 'names-area'].filter(function (l) { return map.getLayoutProperty(l, 'visibility') !== 'none'; }) })[0];
@@ -173,6 +175,11 @@
         hit = map.getLayoutProperty('tours', 'visibility') !== 'none' && map.queryRenderedFeatures(q, { layers: ['hit-tours'] })[0];
         here(ev.lngLat, hit && hit.properties.name, hit && tourText(hit.properties.kind));
       });
+      function inView() {
+        var e = open && open.getElement(); if (!e) return;
+        var r = e.getBoundingClientRect(), m = box.getBoundingClientRect(), up = r.top < m.top + 6 ? r.top - m.top - 6 : r.bottom > m.bottom - 6 ? Math.min(r.bottom - m.bottom + 6, r.top - m.top - 6) : 0;
+        if (up) map.panBy([0, up], { duration: calm ? 0 : 300 });
+      }
       function tourText(k) {
         return [k === 'usfs' ? 'A Forest Service snowmobile trail, managed from 1 December to 15 April. Not checked for avalanche danger, and not a route we recommend.' : k === 'alta' ? 'A road in summer, under snow in winter. The only uphill way Alta approves, and only while Alta says so: ask Alta first. Not a route we recommend.' : 'A summer trail and service road, under snow in winter. Not a route we recommend. No ski patrol, and nobody checks it for avalanche danger.'];
       }
@@ -284,13 +291,19 @@
     function look() {
       if (!('caches' in window) || !('serviceWorker' in navigator)) { state.textContent = 'This browser cannot save maps. Try Safari on iPhone or Chrome on Android.'; act.hidden = true; return Promise.resolve(); }
       return Promise.all([caches.match(MARK).then(function (r) { return r ? r.json() : null; }), fetch(base + 'pack.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })]).then(function (a) {          // a phone may have cleared some of the saved files: count them
-        return a[0] && a[1] && a[0].v === a[1].v ? caches.open(PRE + a[1].v).then(function (c) { return c.keys(); }).then(function (k) { return k.length < a[1].files.length ? [null, a[1]] : a; }) : a;
+        return a[0] && a[1] && a[0].v === a[1].v ? caches.open(PRE + a[1].v).then(function (c) { return c.keys(); }).then(function (k) { return k.length < a[1].files.length + 1 ? [null, a[1]] : a; }) : a;
       }).then(function (a) {
         pack = a[1]; var old = a[0] && pack && a[0].v !== pack.v;
         $('go-save').querySelector('span').textContent = a[0] ? 'Saved' : 'Save'; drop.hidden = !a[0]; act.hidden = !pack || !!(a[0] && !old);
         act.textContent = old ? 'Update the saved map (' + mb(pack.bytes) + ')' : pack ? 'Save this map (' + mb(pack.bytes) + ')' : '';
-        state.textContent = a[0] ? (old ? 'Saved on this phone. A newer map is ready.' : 'Saved. The map works with no signal. The avalanche forecast and closures are not saved: get them before you leave.') : pack ? 'Save it at home. The map then works with no signal. The avalanche forecast and closures are not saved: get them before you leave.' : 'You need a signal to save this map.';
+        state.textContent = a[0] ? (old ? 'Saved on this phone. A newer map is ready.' : 'Saved. The map works with no signal. The avalanche forecast and closures of today are not saved: get them before you leave.') : pack ? 'Save it at home. The map then works with no signal. The avalanche forecast and closures of today are not saved: get them before you leave.' : 'You need a signal to save this map.';
         $('ios').hidden = !(ios && !standalone);
+      });
+    }
+    function mine() {
+      return navigator.serviceWorker.getRegistration(base).then(function (r) {
+        if (r && r.active && r.scope.indexOf(base.slice(0, -1)) > 0) return r;
+        return new Promise(function (y) { setTimeout(y, 500); }).then(mine);
       });
     }
     function save() {
@@ -302,7 +315,7 @@
         return cache.match(u).then(function (hit) { if (hit) return; return fetch(files === base ? u : u.replace(base, files.replace(/[^/]+\/$/, pack.v + '/')), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return cache.put(u, r); }); })
           .catch(function (e) { bad++; console.error(e); if (e && e.name === 'QuotaExceededError') list = []; }).then(function () { done++; bar.value = done / pack.files.length; return one(); });
       }
-      Promise.race([navigator.serviceWorker.ready, new Promise(function (y, no) { setTimeout(function () { no(new Error('offline part did not start')); }, 60000); })]).then(function () { return caches.open(name); }).then(function (c) { cache = c; return Promise.all([1, 2, 3, 4].map(one)); })
+      Promise.race([mine(), new Promise(function (y, no) { setTimeout(function () { no(new Error('offline part did not start')); }, 60000); })]).then(function () { return caches.open(name); }).then(function (c) { cache = c; return Promise.all([1, 2, 3, 4].map(one)); })
         .then(function () { if (bad || done < pack.files.length) throw new Error('some files'); return cache.put(MARK, new Response(JSON.stringify({ v: pack.v }), { headers: { 'Content-Type': 'application/json' } })); })
         .then(function () { return caches.keys(); }).then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf(PRE) === 0 && k !== name; }).map(function (k) { return caches.delete(k); })); })
         .then(look, function () { state.textContent = 'Not everything was saved. Check your signal and free space, then tap again to finish.'; act.textContent = 'Finish saving'; }).then(function () { busy = false; act.disabled = false; bar.hidden = true; });

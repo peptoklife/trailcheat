@@ -19,6 +19,7 @@ import math
 import os
 import re
 import shutil
+import tempfile
 
 import import_ski as ski
 import storage
@@ -37,8 +38,11 @@ WORDS = [
     ("says if uphill is allowed: red means no.", "says if uphill is allowed: red means no, yellow means caution.", 1),
     ("Explosives are fired above the road.</div>", f'Explosives are fired above the road.<p id="no-signal" hidden><b>{NO_SIGNAL}</b></p></div>', 1),
     ("and it does not tell you where to go.</p>", f"and it does not tell you where to go. {STEEPER} than the map shows.</p>", 1),
-    ("</ul><p>Most slab avalanches start", f"</ul><p><b>{STEEPER} than their color.</b> The steepest few feet close to a spot were typically 10 degrees steeper than the map says, and sometimes more than 15, when we "
-     "compared it with finer USGS heights.</p><p>Most slab avalanches start", 1),
+    ("</ul><p>Most slab avalanches start", f"</ul><p><b>{STEEPER} than their color.</b> We compared 279 random spots with finer USGS heights: the steepest few feet within 26 feet were typically 8 degrees steeper than the "
+     "map says, and at one spot in ten 16 degrees or more.</p><p>Most slab avalanches start", 1),
+    ("Ground without color is under 25 degrees, or its color did not load. It is not out of danger:", "Ground without color was measured under 25 degrees, or its color did not load. The colors and the number at a tap can each be several degrees wrong, "
+     "and can differ from each other. Ground without color is not out of danger:", 1),
+    ("From Dry Fork there is no way in through East Castle: come back in at Point Supreme.", "Alta’s rule for anyone touring in Dry Fork: no access to East Castle, re-enter the ski area by Point Supreme only.", 1),
     ("Slope is measured over about 26 feet (8 meters) on bare ground. Cliffs, rolls and gullies can be steeper than their color.", "Slope is measured over about 26 feet (8 meters) on bare ground, from smoothed heights. Cliffs, rolls and gullies can be steeper than their color.", 1),
     ("Touring ways (OpenStreetMap, Alta) and Forest Service winter trails", "Summer trail and summer road; snowmobile trails. To find your way, not routes to follow", 1),
     ("Only a few touring lines are drawn: the ones OpenStreetMap or the Forest Service mark. We draw no line of our own.",
@@ -56,6 +60,25 @@ CODE = [
     ("if (!warned && ['photo', 'topo', 'slope', 'aspect'].indexOf(e.sourceId) >= 0) { warned = true; toast('Part of the picture did not load. The slope colors may be missing in places.', true); }",
      "var color = e.sourceId === 'slope' || e.sourceId === 'aspect'; if (color ? !lost : !warned && /^(photo|topo)$/.test(e.sourceId)) { if (color) { lost = true; toast('Some slope colors did not load. Ground without color can be steep there.', true); } else { warned = true; if (!lost) toast('Part of the picture did not load.'); } }", 1),
     ("var warned = false;", "var warned = false, lost = false;", 1),
+    # A lasting message comes back after a short one
+    ("toastTimer = setTimeout(function () { $('toast').hidden = true; }, 6000); }", "toastTimer = setTimeout(function () { if (lasting) $('toast').textContent = lasting; else $('toast').hidden = true; }, 6000); else lasting = t; }", 1),
+    ("var TALL = 1.5,", "var lasting = '', TALL = 1.5,", 1),
+    ("if (quiet) return;", "if (id === 'about') $(id).scrollTop = 0;\n    if (quiet) return;", 1),
+    # The number and its warning go by the same rounded degrees
+    (".then(function (r) {\n          num.textContent", ".then(function (r) {\n          r.deg = Math.round(r.deg); num.textContent", 1),
+    ("height ? 'Reading the slope…' : ''", "height ? 'Reading the slope…' : 'The slope is still loading: tap again in a moment.'", 1),
+    ("'The slope here could not be read.'", "'The slope here is not known. It can be steep.'", 1),
+    ("'Under 25 degrees. Avalanches", "'Measured under 25 degrees. Avalanches", 1),
+    # "Saved" only when every file is there (the mark is one more), and when this page's own worker is: the main map's may answer first
+    ("k.length < a[1].files.length ?", "k.length < a[1].files.length + 1 ?", 1),
+    ("Promise.race([navigator.serviceWorker.ready,", "Promise.race([mine(),", 1),
+    ("    function save() {", """    function mine() {
+      return navigator.serviceWorker.getRegistration(base).then(function (r) {
+        if (r && r.active && r.scope.indexOf(base.slice(0, -1)) > 0) return r;
+        return new Promise(function (y) { setTimeout(y, 500); }).then(mine);
+      });
+    }
+    function save() {""", 1),
     ("location.origin + '/vendor/fonts/", "location.origin + '/ski/app/fonts/", 1),
     # The danger sheet again when the page comes back from the browser's memory, or after two hours out of sight: a new visit
     ("sheet('about', true);          // the warnings are the first thing on the page, on every visit",
@@ -66,31 +89,62 @@ CODE = [
     if (document.hidden) left = Date.now(); else { if (Date.now() - left > 7200000) sheet('about', true); signal(); }
   });
   // No forecast is kept or guessed. With no signal the page says that nobody knows it. Asked of the network itself, never of the saved copy.
+  var asking = 0;
   function signal() {
-    var ask = navigator.onLine === false ? Promise.resolve(false) : Promise.race([
+    var n = ++asking, ask = navigator.onLine === false ? Promise.resolve(false) : Promise.race([
       fetch('/favicon.svg?signal', { cache: 'no-store' }).then(function (r) { return r.ok; }, function () { return false; }),
       new Promise(function (y) { setTimeout(function () { y(false); }, 8000); })]);
-    return ask.then(function (yes) { $('forecast').hidden = !yes; $('forecast-none').hidden = $('no-signal').hidden = yes; });
+    return ask.then(function (yes) { if (n !== asking) return; $('forecast').hidden = !yes; $('forecast-none').hidden = $('no-signal').hidden = yes; });
   }
   signal(); setInterval(function () { if (!document.hidden) signal(); }, 60000);
   addEventListener('online', signal); addEventListener('offline', signal);""", 1),
+    # Never drawn where its name is not
+    ("map.addLayer({ id: 'tours-case', type: 'line', source: 'tours',", "map.addLayer({ id: 'tours-case', type: 'line', source: 'tours', minzoom: 12,", 1),
+    ("map.addLayer({ id: 'tours', type: 'line', source: 'tours',", "map.addLayer({ id: 'tours', type: 'line', source: 'tours', minzoom: 12,", 1),
+    ("map.addLayer({ id: 'hit-tours', type: 'line', source: 'tours',", "map.addLayer({ id: 'hit-tours', type: 'line', source: 'tours', minzoom: 12,", 1),
     # Thin and earth-colored, each with its kind in its name: nothing that looks like the way to go
-    ("paint: { 'line-color': '#fff', 'line-width': 5 } });", "paint: { 'line-color': '#fff', 'line-width': 2.6, 'line-opacity': 0.7 } });", 1),
+    ("paint: { 'line-color': '#fff', 'line-width': 5 } });", "paint: { 'line-color': '#fff', 'line-width': 2.6, 'line-opacity': 0.4 } });", 1),
     ("'line-color': ['match', ['get', 'kind'], 'usfs', '#6a3d9a', '#007a87'], 'line-width': 2.6, 'line-dasharray': [2.2, 1.2]", "'line-color': ['match', ['get', 'kind'], 'usfs', '#4a5663', '#5b4632'], 'line-width': 1.5, 'line-dasharray': [2.5, 2.5]", 1),
-    ("minzoom: 12, layout: along(['get', 'name'], 12, 1), paint: Object.assign({ 'text-color': ['match', ['get', 'kind'], 'usfs', '#55307d', '#005c66'] }, halo)",
-     "minzoom: 12, layout: along(['concat', ['get', 'name'], ' (', ['match', ['get', 'kind'], 'usfs', 'snowmobile trail', 'alta', 'summer road', 'summer trail'], ')'], 11, 1), paint: Object.assign({ 'text-color': ['match', ['get', 'kind'], 'usfs', '#3a4551', '#4a3826'] }, halo)", 1),
+    ("source: 'tours', minzoom: 12, layout: along(['get', 'name'], 12, 1), paint: Object.assign({ 'text-color': ['match', ['get', 'kind'], 'usfs', '#55307d', '#005c66'] }, halo)",
+     "source: 'tours', minzoom: 12, layout: along(['concat', ['get', 'name'], ' (', ['match', ['get', 'kind'], 'usfs', 'snowmobile trail', 'alta', 'summer road', 'summer trail'], ')'], 11, 1), paint: Object.assign({ 'text-color': ['match', ['get', 'kind'], 'usfs', '#3a4551', '#4a3826'] }, halo)", 1),
     ("'A Forest Service winter trail, managed for snowmobiles", "'A Forest Service snowmobile trail, managed", 1),
     ("'Alta’s Summer Road is the only uphill way Alta approves, and only while Alta says it is open.'", "'A road in summer, under snow in winter. The only uphill way Alta approves, and only while Alta says so: ask Alta first. Not a route we recommend.'", 1),
     ("'Marked as a touring way on OpenStreetMap by volunteers. It is not a recommendation.'", "'A summer trail and service road, under snow in winter. Not a route we recommend. No ski patrol, and nobody checks it for avalanche danger.'", 1),
     ("Not marked or checked for avalanche danger here.'", "Not checked for avalanche danger, and not a route we recommend.'", 1),
-    ("d.insertBefore(w, num.nextSibling);", "d.insertBefore(w, num.nextSibling); d.insertBefore(el('p', 'Small cliffs and rolls are smoothed away: the real slope can be steeper.'), w.nextSibling);", 1),
-    ("The avalanche forecast and closures do not: read them before you leave.'", "The avalanche forecast and closures are not saved: get them before you leave.'", 2),
+    # The slope and its warning are what the tap is for: they must be on the screen, not above its edge
+    ("d.insertBefore(w, num.nextSibling);", "d.insertBefore(w, num.nextSibling); d.insertBefore(el('p', 'Small cliffs and rolls are smoothed away: the real slope can be steeper.'), w.nextSibling); inView();", 1),
+    ("      function tourText(k) {", """      function inView() {
+        var e = open && open.getElement(); if (!e) return;
+        var r = e.getBoundingClientRect(), m = box.getBoundingClientRect(), up = r.top < m.top + 6 ? r.top - m.top - 6 : r.bottom > m.bottom - 6 ? Math.min(r.bottom - m.bottom + 6, r.top - m.top - 6) : 0;
+        if (up) map.panBy([0, up], { duration: calm ? 0 : 300 });
+      }
+      function tourText(k) {""", 1),
+    ("The avalanche forecast and closures do not: read them before you leave.'", "The avalanche forecast and closures of today are not saved: get them before you leave.'", 2),
 ]
 STYLE = """
 /* Trailcheat: the bar at the bottom covered the credits and the scale on a wide screen */
 .x3d .stop p{margin:6px 0 0}
+.x3d .maplibregl-popup{z-index:4}
 @media(min-width:901px){.x3d .maplibregl-ctrl-bottom-right,.x3d .maplibregl-ctrl-bottom-left{bottom:100px}}
 """
+
+
+# Terrain from one saved version only, never a mix: this version when all of it is saved, else the older one that is complete
+WORKER = [
+    ("var fromCopy = {};", """function terrain(u, key) {
+  var PRE = 'map-SLUG-', mine = PRE + u.href.slice(FAR.length, FAR.length + 12);
+  return caches.keys().then(function (ks) {
+    ks = ks.filter(function (k) { return k.indexOf(PRE) === 0; });
+    return Promise.all(ks.map(function (k) { return caches.open(k).then(function (c) { return c.match('/ski/SLUG/saved.json'); }).then(function (m) { return m ? k : ''; }); })).then(function (done) {
+      done = done.filter(Boolean);
+      var from = done.indexOf(mine) >= 0 || !done.length ? mine : done[0];
+      return ks.indexOf(from) < 0 ? undefined : caches.open(from).then(function (c) { return c.match(key); });
+    });
+  });
+}
+var fromCopy = {};""", 1),
+    ("return hit || caches.match(key, { ignoreSearch: true });", "return hit || (far ? terrain(u, key) : caches.match(key, { ignoreSearch: true }));", 1),
+]
 
 
 def tile(lng, lat, z):
@@ -109,7 +163,19 @@ def main():
     if read(src, "vendor/maplibre-gl/maplibre-gl.js") != read(ROOT, "vendor/maplibre-gl/maplibre-gl.js"):
         raise SystemExit("the page uses another MapLibre than this site: its 3D camera needs the very same version")
 
-    shutil.rmtree(out, ignore_errors=True)
+    before = os.path.join(tempfile.mkdtemp(), slug)          # the map that was here comes back when anything below stops
+    if os.path.exists(out):
+        shutil.move(out, before)
+    try:
+        bring(src, html, slug, name, at, out, app)
+    except BaseException:
+        shutil.rmtree(out, ignore_errors=True)
+        if os.path.exists(before):
+            shutil.move(before, out)
+        raise
+
+
+def bring(src, html, slug, name, at, out, app):
     kinds = ("data", "dem", "photo", "topo", "slope", "aspect")
     for k in kinds:
         shutil.copytree(os.path.join(src, slug, k), os.path.join(out, k))
@@ -168,7 +234,7 @@ def main():
             "/ski/app/css/site.css", "/ski/app/css/explore.css", "/ski/app/js/app.js"]
     keep += ["/ski/app/fonts/" + n.replace(" ", "%20") for n in storage.files_in(os.path.join(app, "fonts"))]
     keep += [at + n for n in storage.files_in(out) if n not in ("index.html", "pack.json")]
-    write(ski.worker(read(src, "sw.js"), slug, sorted(keep), True), ROOT, "ski", f"{slug}-sw.js")
+    write(swap(ski.worker(read(src, "sw.js"), slug, sorted(keep), True), *((a, b.replace("SLUG", slug), n) for a, b, n in WORKER)), ROOT, "ski", f"{slug}-sw.js")
     ski.renew(slug)
 
     # Words and addresses that must not be there

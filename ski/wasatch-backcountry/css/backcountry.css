@@ -20,4 +20,5 @@
 
 /* Trailcheat: the bar at the bottom covered the credits and the scale on a wide screen */
 .x3d .stop p{margin:6px 0 0}
+.x3d .maplibregl-popup{z-index:4}
 @media(min-width:901px){.x3d .maplibregl-ctrl-bottom-right,.x3d .maplibregl-ctrl-bottom-left{bottom:100px}}

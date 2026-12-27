@@ -2,7 +2,7 @@
 'use strict';
 importScripts('/js/storage.js');
 var FAR = STORAGE + 'ski/wasatch-backcountry/';
-var SHELL = 'shell-wasatch-backcountry-f6cf4396a6b1', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/js/storage.js", "/ski/app/css/explore.css", "/ski/app/css/site.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/js/app.js", "/ski/wasatch-backcountry/", "/ski/wasatch-backcountry/css/backcountry.css", "/ski/wasatch-backcountry/data/dem.geojson", "/ski/wasatch-backcountry/data/lifts.geojson", "/ski/wasatch-backcountry/data/names.geojson", "/ski/wasatch-backcountry/data/places.geojson", "/ski/wasatch-backcountry/data/tiles.geojson", "/ski/wasatch-backcountry/data/tours.geojson", "/ski/wasatch-backcountry/data/trees.geojson", "/ski/wasatch-backcountry/data/zones.geojson", "/ski/wasatch-backcountry/js/backcountry.js", "/ski/wasatch-backcountry/js/ground.js", "/ski/wasatch-backcountry/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
+var SHELL = 'shell-wasatch-backcountry-f8a3fe7db448', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/js/storage.js", "/ski/app/css/explore.css", "/ski/app/css/site.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/js/app.js", "/ski/wasatch-backcountry/", "/ski/wasatch-backcountry/css/backcountry.css", "/ski/wasatch-backcountry/data/dem.geojson", "/ski/wasatch-backcountry/data/lifts.geojson", "/ski/wasatch-backcountry/data/names.geojson", "/ski/wasatch-backcountry/data/places.geojson", "/ski/wasatch-backcountry/data/tiles.geojson", "/ski/wasatch-backcountry/data/tours.geojson", "/ski/wasatch-backcountry/data/trees.geojson", "/ski/wasatch-backcountry/data/zones.geojson", "/ski/wasatch-backcountry/js/backcountry.js", "/ski/wasatch-backcountry/js/ground.js", "/ski/wasatch-backcountry/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
 
 self.addEventListener('install', function (ev) {
   ev.waitUntil(caches.open(SHELL).then(function (c) {
@@ -22,6 +22,17 @@ self.addEventListener('activate', function (ev) {
       });
   }));
 });
+function terrain(u, key) {
+  var PRE = 'map-wasatch-backcountry-', mine = PRE + u.href.slice(FAR.length, FAR.length + 12);
+  return caches.keys().then(function (ks) {
+    ks = ks.filter(function (k) { return k.indexOf(PRE) === 0; });
+    return Promise.all(ks.map(function (k) { return caches.open(k).then(function (c) { return c.match('/ski/wasatch-backcountry/saved.json'); }).then(function (m) { return m ? k : ''; }); })).then(function (done) {
+      done = done.filter(Boolean);
+      var from = done.indexOf(mine) >= 0 || !done.length ? mine : done[0];
+      return ks.indexOf(from) < 0 ? undefined : caches.open(from).then(function (c) { return c.match(key); });
+    });
+  });
+}
 var fromCopy = {};                                // pages opened from the saved copy
 function whole(r) {                              // all of it, not only its first bytes: a weak signal can stall half way
   if (!r.ok || !r.body || r.redirected || r.status !== 200) return r;
@@ -40,7 +51,7 @@ self.addEventListener('fetch', function (ev) {
   // Saving a map asks with no-store: that must reach the server, not an older saved copy. (Reloading a page uses other words, and must work with no signal.)
   if (r.cache === 'no-store') return;
   ev.respondWith(caches.open(SHELL).then(function (c) { return c.match(page ? '/ski/wasatch-backcountry/' : key, { ignoreSearch: true }); })
-    .then(function (hit) { return hit || caches.match(key, { ignoreSearch: true }); })
+    .then(function (hit) { return hit || (far ? terrain(u, key) : caches.match(key, { ignoreSearch: true })); })
     .then(function (hit) {
       function copy() {
         if (page && ev.resultingClientId) fromCopy[ev.resultingClientId] = true;
