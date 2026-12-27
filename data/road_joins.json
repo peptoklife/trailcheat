@@ -150,6 +150,8 @@
      44.843395
     ]
    ]
-  }
+  },
+  {"kind": "unclear", "note": "Continuous road seen in OSIP 2024 aerial imagery, checked 26 Dec 2026", "line": [[-118.02706, 44.91935], [-118.0270382, 44.9196309]]},
+  {"kind": "unclear", "note": "Continuous road seen in OSIP 2024 aerial imagery, checked 26 Dec 2026", "line": [[-118.19858, 44.6965], [-118.19818, 44.6965]]}
  ]
 }
