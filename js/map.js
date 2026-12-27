@@ -2613,7 +2613,7 @@
       hikeNames = {};
       all.forEach(function (h) {
         (h.aka || []).forEach(function (a) {
-          var row = [a[0], 'Hike: read its rules first', a[1], a[2]];
+          var row = [a[0], (h.ride ? 'Riding place' : 'Hike') + ': read its rules first', a[1], a[2]];
           destinationWeight.set(row, 90);
           (hikeNames[h.area] = hikeNames[h.area] || []).push(row);
         });
@@ -3299,7 +3299,7 @@
       : missed ? missed
       : rest ? 'Nothing by that name in the areas looked through so far. Try part of the name, or look farther out.'
       : 'Nothing by that name on this map. Try part of the name, or a road number.';
-    if (!loading && !c && hikesLost) findNote.textContent = findNote.textContent.replace(/\.$/, '') + '. The list of hikes with permits did not load.';
+    if (!loading && !c && hikesLost) findNote.textContent = findNote.textContent.replace(/\.$/, '') + '. The list of hikes and riding places with permits did not load.';
   }
   function showFind(on, listFirst) {
     if (on && spot) spot.remove();
@@ -3366,6 +3366,12 @@
     embed: EMBED, busy: false, actions: [], bars: {}, lines: {}, addMark: addMark, flatBounds: flatBounds, firstOverlay: firstOverlay,
     src: src, held: function (name) { return held[name] && held[name].features; },
     who: WHO, copied: copied, VIA: VIA, RUBICON: RUBICON, isRubicon: isRubicon,        // js/files.js
+    // The American states a spot can lie in, by the square around it: a square on a border counts for each of its states (js/permits.js)
+    statesAt: function (at) {
+      var seen = {};
+      (AREAS || []).forEach(function (a) { if ((!a.country || a.country === 'United States') && under(a, { lng: at[0], lat: at[1] })) (a.states || []).forEach(function (c) { seen[c] = 1; }); });
+      return Object.keys(seen).map(function (c) { return { code: c, name: stateNames[c] || c }; });
+    },
     // Is this layer's file here for the area at a spot? false: nobody can say what is there. An area without such a file, or outside the United States, has none to wait for.
     loaded: function (name, at) {
       return !!AREAS && AREAS.every(function (a) { return !under(a, at) || (a.country && a.country !== 'United States') || a.files.indexOf(name) < 0 || got[a.id + '/' + name] === 'here'; });
