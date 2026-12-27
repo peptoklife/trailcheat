@@ -1829,7 +1829,10 @@
       drawnBy(el, s, p.src, at);
     } else if (s === 'trails') {
       h.textContent = p.name || 'Trail';
-      if (!p.motor) hikeSummary(el, at, p);
+      if (!p.motor) {
+        hikeSummary(el, at, p);
+        window.BCM.mode = 'foot';
+      }
       if (p.shut) row(el, 'Status', 'Its name says closed or abandoned. Do not count on it: ask the land manager.');
       if (p.shut && !p.vehicle) { /* no word about its use: it is not a trail to plan on */ } else if (p.vehicle) {
         row(el, 'Trail class', p.vehicle);

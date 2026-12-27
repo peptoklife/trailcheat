@@ -409,6 +409,10 @@
     var hard = bar.querySelector('#plan-key [data-kind=bare]');
     hard.lastChild.textContent = land() === 'CH' ? 'Alpine trail, or no clear record: read the notes first' : 'No clear record for your vehicle: check first';
     var k = $('plan-vehicle');
+    k.toggleAttribute('data-choose', !!cur.choose);
+    ['plan-add-tap', 'plan-add-search', 'plan-add-me', 'plan-add-marks'].forEach(function (id) {
+      $(id).disabled = !!cur.choose;
+    });
     k.dataset.icon = KINDS[cur.kind][1];
     k.firstChild.textContent = called2(cur.kind);
     bar.dataset.land = land();                             // css/site.css leaves out the machines of another country
@@ -465,8 +469,14 @@
   function open() {
     if (B.stand && B.stand.on()) { B.toast('Leave the standing view first.', true); return false; }
     B.only('plan');
-    if (!cur) cur = fresh();
-    else if (B.mode && !cur.pts.length) cur.kind = B.mode;      // nothing planned yet: a trip with points keeps its own
+    if (!cur) {
+      cur = fresh();
+      cur.choose = !B.mode;
+    }
+    if (B.mode && !cur.pts.length) {
+      cur.choose = false;
+      cur.kind = B.mode;
+    }
     if (!cur.pts.length && !fits(cur.kind, land())) cur.kind = 'foot';
     bar.hidden = false; quiet = false; adding = false;
     go('main');
@@ -549,7 +559,8 @@
   $('plan-trips-open').addEventListener('click', function () { go('trips'); });
   $('plan-new').addEventListener('click', function () {
     if (trips.length >= TRIPS) { B.toast(TRIPS + ' trips is the most this map keeps. Delete one first.', true); return; }
-    cur = fresh(); legs = null; go('main'); find(); $('plan-add-tap').focus();
+    cur = fresh(); cur.choose = !B.mode; legs = null; go('main'); find();
+    (cur.choose ? $('trip-activities').firstElementChild : $('plan-add-tap')).focus();
   });
   $('plan-keep').addEventListener('click', function () {
     if (trips.length >= TRIPS) { B.toast(TRIPS + ' trips is the most this map keeps. Delete one first.', true); return; }
@@ -564,7 +575,7 @@
   bar.addEventListener('click', function (e) {
     var b = e.target.closest('[data-plan]');
     if (!b) return;
-    cur.kind = b.dataset.plan; B.mode = null;
+    cur.kind = b.dataset.plan; cur.choose = false; B.mode = null;
     go('main'); changed(); $('plan-vehicle').focus();
   });
   $('plan-day').addEventListener('change', function () { cur.day = $('plan-day').value; changed(); });
@@ -577,7 +588,7 @@
   $('plan-see').addEventListener('click', look);
   $('tool-plan').addEventListener('click', function () {
     B.tools(false);
-    if (open()) { if (cur.pts.length) look(); $(cur.pts.length ? 'plan-vehicle' : 'plan-add-tap').focus({ preventScroll: true }); bar.scrollTop = 0; }
+    if (open()) { if (cur.pts.length) look(); (cur.choose ? $('trip-activities').firstElementChild : $(cur.pts.length ? 'plan-vehicle' : 'plan-add-tap')).focus({ preventScroll: true }); bar.scrollTop = 0; }
   });
 
   // ---- Climb, a file, a link
