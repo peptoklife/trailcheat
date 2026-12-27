@@ -855,3 +855,18 @@
   white-space: nowrap;
   pointer-events: auto;
 }
+
+.pop .hike-climb {
+  min-height: 44px;
+  width: 100%;
+  border: 0;
+  border-radius: 10px;
+  background: #e5efe6;
+  color: #103c32;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+.pop .site-link { display: inline-flex; align-items: center; min-height: 44px; }

@@ -247,6 +247,14 @@
     return whole;
   }
   B.line = { named: named, key: keyOf, pieces: piecesOf, nearest: nearest, chain: chain };       // js/files.js
+  // Use the same connected line and elevation samples as the full profile.
+  B.line.summary = function (at, props) {
+    var line = wholeLine('trails', at, props);
+    if (!line) return null;
+    var length = 0;
+    for (var i = 1; i < line.length; i++) length += metres(line[i - 1], line[i]);
+    return { length: length, climb: function () { return measureUp([line]); } };
+  };
   function measureUp(lines) {
     lines = lines.filter(function (l) { return l.length > 1; });
     var total = 0;

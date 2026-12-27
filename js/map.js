@@ -329,7 +329,7 @@
       unitChoice.setAttribute('aria-pressed', String(metric));
       unitChoice.querySelector('span').textContent = metric ? 'On' : 'Off';
     }
-    document.querySelectorAll('.pop p').forEach(function (p) { if (p.updateUnits) p.updateUnits(); });
+    document.querySelectorAll('.pop p, .hike-climb').forEach(function (p) { if (p.updateUnits) p.updateUnits(); });
     document.dispatchEvent(new Event('bcm:units'));
   }
   if (unitChoice) unitChoice.addEventListener('click', function () {
@@ -1364,6 +1364,32 @@
     var day = at && copied(source, src, at), who = KIND[source] === 'mvum' ? 'Forest Service' : WHO[src];
     if (who) row(el, 'Line from', who + (day ? ', copied ' + day : ''));
   }
+  function hikeSummary(el, at, props) {
+    var summary = window.BCM.line && window.BCM.line.summary(at, props);
+    if (!summary) return;
+    var button = document.createElement('button'), result;
+    button.type = 'button';
+    button.className = 'hike-climb';
+    function update() {
+      button.textContent = units.distance(summary.length, 1) + ' · ' + (result ?
+        'Climb ' + units.height(result.up) + ' · Descent ' + units.height(result.down) : 'Check climb');
+    }
+    update();
+    button.updateUnits = update;
+    button.addEventListener('click', function () {
+      if (result || button.disabled) return;
+      button.disabled = true;
+      button.textContent = 'Measuring climb…';
+      summary.climb().then(function (profile) {
+        result = profile;
+        update();
+      }, function () {
+        button.disabled = false;
+        button.textContent = 'Climb unavailable · Try again';
+      });
+    });
+    el.appendChild(button);
+  }
   function describe(f, land, at) {
     var p = f.properties || {}, el = document.createElement('div');
     el.className = 'pop';
@@ -1385,6 +1411,7 @@
       row(el, 'Note', 'The printed Forest Service motor vehicle use map is the legal authority.');
     } else if (s === 'trails') {
       h.textContent = p.name || 'Trail';
+      if (!p.motor) hikeSummary(el, at, p);
       if (p.vehicle) {
         row(el, 'Trail class', p.vehicle);
         row(el, 'Inventory status', p.status);
@@ -1402,6 +1429,7 @@
         machine(el, 'moto', 'Motorcycles', /ATVs only/.test(p.note || '') ? 'not said, ask' : 'listed');
       }
       row(el, /no decision on record/.test(p.note || '') ? 'Riding' : 'Limit', p.note);
+      if (!p.motor && !p.vehicle) row(el, 'Season', 'Check local closures before you go.');
       parkSays(el, p.park);
       named(el, p);
       if (p.by) row(el, 'Source', p.by + '. For information only: it does not prove the trail is open.');
@@ -1418,6 +1446,7 @@
       if (p.off) row(el, 'BLM', 'Here motor vehicles may use only the routes on BLM\u2019s list, and this one is not on it. Ask BLM before you drive it.');
       if (p.differs) row(el, 'Doubt', 'OpenStreetMap marks it closed or private. Check the signs and ask the land manager.');
       row(el, 'Limit', p.note);
+      if (!p.motor && !p.vehicle) row(el, 'Season', 'Check local closures before you go.');
       parkSays(el, p.park);
       named(el, p);
       drawnBy(el, s, p.src, at);
@@ -2009,6 +2038,18 @@
       var wild = has('wild-fill');
       row(node, 'Land here', lot && lot.properties.private ? 'Private property'
         : wild ? (wild.properties.name || 'Wilderness') : land ? (land.properties.name || land.properties.kind) : '');
+      if (src === 'trails' && land && !(lot && lot.properties.private)) {
+        var official = node.querySelector('.site-link');
+        if (!official && land.properties.name === 'Canyonlands National Park') {
+          official = document.createElement('a');
+          official.className = 'site-link';
+          official.href = 'https://www.nps.gov/cany/planyourvisit/hiking.htm';
+          official.textContent = 'Canyonlands hiking information';
+          official.target = '_blank';
+          official.rel = 'noopener noreferrer';
+        }
+        if (official) node.appendChild(official);
+      }
       if (land && land.properties.kind === 'Tribal land') row(node, 'Access', 'Tribal land: the tribe’s rules apply. Ask the tribal office before you enter.');
       if (land && land.properties.kind === 'Military land') row(node, 'Warning', 'Military land: stay out unless the installation says it is open.');
     }
