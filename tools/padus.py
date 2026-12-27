@@ -15,6 +15,11 @@ NOT_GROUND = re.compile(r"school|elementary|water|arena|field|rink|playground|ce
 
 def tidy(v):
     v = re.sub(r"\s*\([^)]*\)$", "", words(v))
+    for wrong, right in (("Foreset", "Forest"), ("Willdlife", "Wildlife"), ("Towhship", "Township"), ("Mc Millan", "McMillan"), ("Mcmillan", "McMillan")):      # the record's own typing errors
+        v = v.replace(wrong, right)
+    v = re.sub(r"\s*-\s*(Wd|Iansr)$", "", v)
+    if re.match(r"Rem-|MNRTF Parcel|Statewide |Scattered |Stream Bank Protection", v):
+        return ""                                    # the office's word for a leftover or a program, no name
     return "" if v in DULL else re.sub(r"\bOf\b", "of", v)
 
 
@@ -39,7 +44,7 @@ def sort_of(a, state_sources):
         return 4, "State wildlife area" if re.search(r"Wildlife (Management )?Area", name) else "State land", name
     if who == "CNTY" and re.search(r"\bforest\b", name, re.I):
         return 5, "Local government land", name      # Wisconsin's county forests
-    if who in ("CITY", "CNTY", "REG") and a["Pub_Access"] == "OA" and (a["GIS_Acres"] or 0) >= 10 and name and not NOT_GROUND.search(name):
+    if who in ("CITY", "CNTY", "REG") and "National Wildlife" not in name and a["Pub_Access"] == "OA" and (a["GIS_Acres"] or 0) >= 10 and name and not NOT_GROUND.search(name):
         return 5, "Local government land", name
     return None
 

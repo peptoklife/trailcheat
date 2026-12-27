@@ -603,7 +603,9 @@ AREAS = {     # west, south, east, north
     "towermn": {"name": "Tower, Lake Vermilion, Virginia and the Giants Ridge country", "box": (-92.60, 47.385, -91.80, 47.965), "states": ("MN",)},
     "silverbay": {"name": "Isabella, Finland and the Sawtooth Mountains", "box": (-91.80, 47.385, -91.00, 47.965), "states": ("MN",)},
     "lutsen": {"name": "Lutsen, Tofte, Grand Marais and Eagle Mountain", "box": (-91.00, 47.385, -90.20, 47.965), "open": (-90.80, 47.60, -90.25, 47.90), "states": ("MN",)},
-    "duluth": {"name": "Duluth, the North Shore and Cloquet Valley", "box": (-92.60, 46.805, -91.80, 47.385), "states": ("MN",)},
+    "duluth": {"name": "The North Shore above Duluth and the Cloquet Valley", "box": (-92.60, 46.805, -91.80, 47.385), "states": ("MN",)},
+    "hovland": {"name": "Hovland, Judge Magney and Grand Portage Bay", "box": (-90.20, 47.385, -89.40, 47.965), "open": (-90.19, 47.75, -89.65, 47.965), "states": ("MN",)},
+    "jaycooke": {"name": "Duluth, Superior, Jay Cooke and the start of the Superior Hiking Trail", "box": (-92.60, 46.225, -91.80, 46.805), "open": (-92.45, 46.58, -91.95, 46.805), "states": ("MN", "WI",)},
     "twoharbors": {"name": "Two Harbors, Gooseberry Falls, Split Rock and Tettegouche", "box": (-91.80, 46.805, -91.00, 47.385), "open": (-91.75, 46.98, -91.20, 47.38), "states": ("MN",)},
     # Wisconsin, same grid (wisconsin.py): the riding country around Black River Falls and north of it.
     "blackriver": {"name": "Black River Falls, Millston and Levis Mound", "box": (-91.00, 43.905, -90.20, 44.485), "states": ("WI",)},

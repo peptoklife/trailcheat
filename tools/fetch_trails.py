@@ -33,7 +33,7 @@ def inside(p, ring):
 
 def state_motor(p):
     """Minnesota, Michigan and Wisconsin: the state's own trail records come with USGS's list, which is public domain, and say which machines.
-    by: shown as the state's list, for information, never as listed open. Left without a kind where the record names ATVs but not motorcycles."""
+    by: shown as the state's list, for information, never as listed open. Left without a kind where the record names only ATVs, or only motorcycles (it does not say single track)."""
     who = {"Minnesota Department of Natural Resources": "Minnesota", "Michigan Department of Natural Resources": "Michigan",
            "Wisconsin Department of Natural Resources": "Wisconsin"}.get(p.get("sourceoriginator"))
     if not who or not {"MN", "WI", "MI"} & set(areas.STATES):
@@ -42,8 +42,9 @@ def state_motor(p):
     if not (cycle or small or wide):
         return {}
     when = re.findall(r"\d\d/\d{4}", p.get("sourcedatadecscription") or "")       # "Michigan State Trails Update 06/2025"
-    use = "" if not cycle else "UTV trail" if wide else "ATV trail" if small else "Motorcycle single track"
-    return {"motor": True, "use": use, "by": f"{who} state trail records" + (f" of {when[0]}" if when else "") + ", from USGS"}
+    use = "" if not cycle else "UTV trail" if wide else "ATV trail" if small else ""
+    only = "State record: motorcycles only" if cycle and p.get("ohvisorunder50inches") == p.get("ohvover50inches") == "N" else ""      # a blank is no "no"
+    return {"motor": True, "use": use, "note": only, "by": f"{who} state trail records" + (f" of {when[0]}" if when else "") + ", from USGS"}
 
 
 def save(name, feats):
@@ -228,6 +229,8 @@ def main():
     for f in out:                                       # any copy of a trail BLM lists for motor use is one too
         if f["properties"].get("note", "").endswith(blm_public.NO_DECISION) or "closed to motor vehicles" in f["properties"].get("note", "") or "closed by its travel plan" in f["properties"].get("note", ""):
             continue                                    # beside a motor trail or not: BLM has not decided on this one, or has closed it
+        if not f["properties"].get("motor") and re.search(r"equestrian|horse|hiking|nature trail|snowshoe|\bski\b|\bNCT\b|north country|superior hiking", f["properties"].get("name") or "", re.I) and {"MN", "WI", "MI"} & set(areas.STATES):
+            continue                                    # beside a motor trail, but its own name says it is another one
         if not f["properties"].get("motor") and share(f["geometry"]["coordinates"], motor_cell) > 0.6:
             f["properties"]["motor"] = True
             if share(f["geometry"]["coordinates"], park_cell) > 0.6:
