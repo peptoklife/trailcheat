@@ -143,7 +143,7 @@
     });
   }
   function shutToAll(source, p) {      // why it cannot be saved, or ''
-    if (source === 'roads_added' && (p.kind === 'closed' || /closed to (public )?motor/i.test(p.note || ''))) return 'The records list this road as closed';
+    if (source === 'roads_added' && (p.kind === 'closed' || /closed to (public )?motor vehicles/i.test(p.note || ''))) return 'The records list this road as closed';
     if (source.indexOf('mvum') === 0 && noDates(p) && !/\bopen to\b/i.test(p.rule || '')) return 'The motor vehicle use map data lists this route as open to none of the vehicles this map knows';
     return '';
   }
@@ -156,7 +156,7 @@
       var by = B.closedNote(note, day, 'motorcycle');      // the narrowest machine: only dates can shut it out
       if (by === 'closed') flag = 'closed on ' + dayText;
       else if (who && kind !== 'bicycle' && ((kind !== 'motorcycle' && /motorcycles only/i.test(note)) || B.closedNote(note, day, kind) === 'closed')) flag = 'not listed for ' + who;
-      if (by === 'unclear') say.push('The record does not say more: ask the land manager.');
+      if (by === 'unclear') { say.push('That limit is in the record\'s own words: ask the land manager whether it is open now.'); if (!flag) flag = 'has limits, read the notes'; }
     }
     if (source.indexOf('mvum') === 0) {
       var narrow = B.width50.indexOf(p.symbol) >= 0;
