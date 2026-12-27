@@ -1213,11 +1213,12 @@
       if (p.rating) row(el, 'BLM rating', p.rating);
       var idaho = /^Idaho Parks/.test(p.by || ''), open = /no decision on record/.test(p.note || '') && !p.motor;
       if (!idaho) row(el, (p.by ? 'State' : 'BLM') + ' lists it as', p.use);
+      var yes = open ? 'only on Idaho Parks’ list' : 'listed';
       if ((p.motor || (idaho && open)) && p.use) {
-        if (p.use === 'All vehicles') machine(el, 'jeep', 'Jeeps, cars and trucks', 'listed');
-        machine(el, 'utv', 'UTVs', p.use === 'UTV trail' || p.use === 'All vehicles' ? 'listed' : p.use === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
-        machine(el, 'atv', 'ATVs', /^(ATV trail|UTV trail|All vehicles)$/.test(p.use) ? 'listed' : 'not listed');
-        machine(el, 'moto', 'Motorcycles', p.use === 'Not for motor vehicles' ? 'not listed' : 'listed');
+        if (p.use === 'All vehicles') machine(el, 'jeep', 'Jeeps, cars and trucks', yes);
+        machine(el, 'utv', 'UTVs', p.use === 'UTV trail' || p.use === 'All vehicles' ? yes : p.use === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
+        machine(el, 'atv', 'ATVs', /^(ATV trail|UTV trail|All vehicles)$/.test(p.use) ? yes : 'not listed');
+        machine(el, 'moto', 'Motorcycles', p.use === 'Not for motor vehicles' ? 'not listed' : yes);
       }
       row(el, /no decision on record/.test(p.note || '') ? 'Riding' : 'Limit', p.note);
       parks(el, p);

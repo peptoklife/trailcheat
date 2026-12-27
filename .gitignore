@@ -8,3 +8,6 @@ node_modules/
 *.tgz
 __pycache__/
 /workshop/
+# Idaho Parks slices, made again by tools/idaho_parks.py from its raw copy: on the owner's computer only (murphy, boise and stanley came in before this rule)
+/data/*/idaho_parks.geojson
+/data/*/sites_idaho.geojson
