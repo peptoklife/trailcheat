@@ -402,6 +402,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - `js/snow.js`: hourly depth and temperature at the USDA SNOTEL station at a ski area (`snotel` and `zone` in `SKI`, and `SNOTEL` in `tools/import_ski.py`). Shown on the ski card and the 3D ski page. Bogus Basin publishes no feed: open lifts and runs are a link to its own page.
 
 ## Warnings the site must always show
+- MVUM records with dates missing (27 Dec 2026; `stricter()` in `js/map.js`, the same rule in `js/plan-worker.js`: keep them in step). About 500 records in 50 areas say "Seasonal" and give no season: drawn dashed,
+  "dates not in the record: ask the ranger district", never "all year"; the planner warns. About 700 (most in the Prescott National Forest) say "open to all vehicles" and leave the dates of some vehicles blank: a blank is not "not allowed".
 - Property lines are approximate, not a survey.
 - Forest Service motor vehicle use maps are the legal authority. The MVUM data has NO routes
   for the Whitman or Malheur sides, so a missing route there does not mean open or closed.
