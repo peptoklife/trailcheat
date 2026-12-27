@@ -194,7 +194,7 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
       var uses = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail', 'All vehicles'], atv: ['ATV trail', 'UTV trail', 'All vehicles'], utv: ['UTV trail', 'All vehicles'], car: ['All vehicles'] }[kind];
       var says = rec[3] ? closedNote(rec[3], d, kind) : '';
       shut = says === 'shut' || rec[2] === 'Motorcycle single track' && kind !== 'motorcycle' ||
-        rec[2] === 'ATV trail' && (kind === 'utv' || kind === 'car');
+        rec[2] === 'ATV trail' && (kind === 'utv' || kind === 'car') || rec[2] === 'UTV trail' && kind === 'car';
       listed = !says && !/State record/.test(rec[3] || '') && (rec[2] === 'open' || uses.indexOf(rec[2]) >= 0);      // open: BLM lists the road as open to every motor vehicle. A state's record is no listing by the land's own agency
       if (says === 'width' && sure) say |= F.width;
       named = !shut && !/State record: motor vehicles allowed/.test(rec[3] || '') && (rec[2] === 'open' || uses.indexOf(rec[2]) >= 0);
