@@ -123,7 +123,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   The Ochoco, Deschutes and Fremont-Winema forests publish motor routes; the Malheur and the Wallowa-Whitman do not.
 - Western Oregon (26 areas, from the Cascades to the ocean), 26 Dec 2026: 368 areas in all. `areas.TOWNS` holds the Oregon towns whose streets are left to the base map. No property lines there: no county service found that may be used.
 - California (26 Dec 2026): 40 squares, the Sierra from the Kern River north, then Chico, Red Bluff, Lassen, Mount Shasta, Redding, the Trinity Alps, Alturas, Stonyford, Ukiah, Covelo, Eureka and the row along the Oregon line; two are mostly or wholly in Nevada (`reno`, `carsoncity`). Sources and terms: top of `tools/california.py`.
-  Next: the deserts, Big Bear and the south coast; a few squares of the north are still open (Goose Lake, Clear Lake reservoir, Adin, Orick, Garberville, Clearlake). The compass curve holds down to 31 N; the map's limits (`AREA` in `js/map.js`) go to 32.2 N; the south-east of the state also needs the `IDAHO` photo box carried south.
+  Next: the deserts, Big Bear and the south coast; a few squares of the north are still open (Goose Lake, Clear Lake reservoir, Adin, Orick, Garberville, Clearlake). The compass curve holds down to 31 N; the map's limits (`AREA` in `js/map.js`) go to 31.6 N; the south-east of the state also needs the `IDAHO` photo box carried south.
 - Utah and Wyoming (26 Dec 2026): 120 areas (309 in all with the ones below). Sources, terms and what was left out: top of `tools/utah.py`, `tools/wyoming.py` and `tools/blm_public.py`.
   - Wyoming has no parcels (no layer that may be reused was found). BLM lists routes for only part of Wyoming, mostly the Bighorn Basin: keep the warning.
   - Wyoming's hunting units may not be used closer than 1:100,000: they carry `far`, and `js/map.js` hides their lines and names from zoom 11.
@@ -134,8 +134,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - `build_layers.py` and `build_routes.py` keep an area's line in `layers/areas.json` when its folder is not on disk (a partial copy of the repository). To take an area off the site, take it out of `areas.py`.
   - Photo: NAIP 2024, 2 ft, in the box called `IDAHO` in `js/map.js`. No cell coverage yet: the FCC's files are not here.
   - An empty or uneven answer can be right (no hunting in Yellowstone, no forest near Recluse, a shape half a metre outside the box): the tools check the server's own count before they accept it.
-- Arizona and New Mexico (26 Dec 2026): the first 13 squares: `snowbowlaz`, `sedona`, `jerome`, `prescott`, `lakepleasant`, `mountlemmon`; `taos`, `santafenm`, `jemez`, `sandianm`, `cedropeak`, `ruidoso`, `alamogordo`.
-  Sources, terms and what was left out: top of `tools/arizona.py` and `tools/new_mexico.py` (both need shapely). 91 more squares are worked out in `workshop/state-prep/arizona` and `.../new-mexico` (`squares.json`, `notes.md`).
+- Arizona and New Mexico (26 Dec 2026): 25 squares: `snowbowlaz`, `sedona`, `jerome`, `prescott`, `lakepleasant`, `mountlemmon`; `taos`, `santafenm`, `jemez`, `sandianm`, `cedropeak`, `ruidoso`, `alamogordo`; and the second dozen `phoenix`, `superstitions`, `fourpeaks`, `payson`, `tucson`, `grandcanyon`, `pecosnm`, `angelfire`, `gila`, `silvercitynm`, `farmington`, `robledo`.
+  Sources, terms and what was left out: top of `tools/arizona.py` and `tools/new_mexico.py` (both need shapely). 79 more squares are worked out in `workshop/state-prep/arizona` and `.../new-mexico` (`squares.json`, `notes.md`).
   - Their `data/<id>/` and `layers/<id>/` are NOT in this repository: only in the storage (`from` in `layers/areas.json`) and on the owner's computer. `build_sizes.py` keeps the last sizes of a stored area that is not on this computer.
   - OpenStreetMap: `~/.cache/trailcheat/southwest.osm.pbf` holds these two states (`tools/osm_local.py --make southwest arizona new-mexico`). A square that also touches another state needs that state in the same file.
   - State Trust land needs a permit in both states. The names `Arizona state land, ...` and `New Mexico State Trust land ...` make the tap say so (`js/map.js`): keep those beginnings. BLM Arizona does not tell trust land from the little other state land.
@@ -144,7 +144,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - BLM New Mexico calls nearly every trail "motorized", the Continental Divide Trail too: only trails whose record names machines, or that belong to a riding area, are motor trails here.
   - No hunting layer in Arizona: Game and Fish forbids copies without a written agreement. No property lines yet in either state: only Navajo County's may be used, and none of its land is in these squares.
   - A snow trail is drawn only when the Forest Service's record opens it to snowmobiles: most there are ski trails.
-  - For the next squares the south edge of `AREA` in `js/map.js` (32.2) goes to 31.2 and its east edge to -102.9; the photo box and the compass curve already reach that far.
+  - For the next squares the south edge of `AREA` in `js/map.js` (31.6) goes to 31.2 and its east edge to -102.9; the photo box and the compass curve already reach that far.
 - `data/` holds source GeoJSON (WGS84). `python3 tools/build_layers.py` writes the trimmed
   files the site loads from `layers/`. Edit `data/`, rerun the tool, commit both.
 - Visitors' phones must not query agency servers for vector layers. Fetch once, simplify,
