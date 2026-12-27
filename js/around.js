@@ -229,6 +229,7 @@
   function fit() {
     if (!ground) return;
     side = disc.clientWidth;
+    disc.querySelector('circle').setAttribute('r', (650 / Math.max(1, side)).toFixed(2));      // the same dot on a small and a big map
     dots = Math.min(2, window.devicePixelRatio || 1);
     [ground, over].forEach(function (c) { c.width = c.height = Math.round(side * dots); });
     request(); paint(); soon();
@@ -246,8 +247,20 @@
     show.hidden = !small;
     bar.classList.toggle('with-map', !box.hidden);
     if (box.hidden) unmake(); else if (!ground) make();
+    tall();
     steps();
   }
+  // A phone held upright: the round map takes the lower half, and the view of the hills ends where its card starts.
+  var upright = window.matchMedia('(max-width: 699px) and (min-height: 520px) and (orientation: portrait)'), root = document.documentElement;
+  function tall() {
+    var yes = !!view && !small && upright.matches, was = root.classList.contains('stand-big');
+    root.classList.toggle('stand-big', yes);
+    if (yes) root.style.setProperty('--stand-h', Math.max(0, bar.offsetHeight - 14) + 'px');      // the hills reach under its round corners
+    if (yes || was) map.resize();
+    if (view && yes !== was) fit();
+  }
+  new ResizeObserver(function () { if (view) tall(); }).observe(bar);
+  upright.addEventListener('change', tall);
   function steps() { more.disabled = zoom >= MAX; less.disabled = zoom <= MIN; }
 
   // js/stand.js calls this at each change of its view, and with null when standing ends.

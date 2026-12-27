@@ -17,7 +17,7 @@
   }
 
   var TOWN = [-118.4175, 44.8097];            // town of Granite (USGS place name point)
-  var AREA = [[-125.2, 31.2], [-66.7, 49.25]]; // every area in layers/areas.json and every ski map (Vermont and Maine since 26 Dec 2026), and a little beyond
+  var AREA = [[-125.2, 28.5], [-66.7, 49.25]]; // every area in layers/areas.json and every ski map (Vermont and Maine since 26 Dec 2026), and a little beyond
   // Countries. The map is held inside one of them at a time (hold: a little past its border); going to a place in another one switches (toRegion).
   // The first is where the map opens. A new country needs its own map pictures, words (abroad()) and js/abroad.js.
   var REGIONS = [{ id: 'US', box: AREA, hold: AREA },
@@ -1621,7 +1621,7 @@
   // Who says who manages the land, by state; all others: BLM records. Only the state tapped is named (both, in a square that holds two). The full list: /sources.
   var LAND_FROM = { AR: 'USGS Protected Areas Database', CA: 'USGS Protected Areas Database', ME: 'the state’s conserved lands list', MN: 'USGS Protected Areas Database, state land as it was in 2015', MT: 'the State Library', NH: 'Fish and Game’s public lands list',
     KY: 'the USGS Protected Areas Database and the state’s lists', NC: 'the USGS Protected Areas Database and the state’s game lands', TN: 'the USGS Protected Areas Database and the state forests',
-    NY: 'USGS Protected Areas Database, as it was in 2021', OK: 'USGS Protected Areas Database and the Department of Wildlife Conservation', SD: 'BLM records and Game, Fish and Parks', UT: 'BLM records and the Trust Lands Administration',
+    NY: 'USGS Protected Areas Database, as it was in 2021', OK: 'USGS Protected Areas Database and the Department of Wildlife Conservation', SD: 'BLM records and Game, Fish and Parks', TX: 'Texas Parks and Wildlife and the USGS Protected Areas Database', UT: 'BLM records and the Trust Lands Administration',
     VT: 'the state’s protected lands list', WA: 'the Department of Natural Resources', MI: 'USGS Protected Areas Database, state land as it was in 2007 to 2016', WI: 'USGS Protected Areas Database, state land as it was in 2022' };
   function landFrom(at) {
     var states = {}, said;

@@ -394,7 +394,7 @@
       B.toast('Drag to look around.');
     } else { limits(false); normalCamera(); }
     eye = { lng: lngLat.lng, lat: lngLat.lat, x: c.x, y: c.y, alt: 0, m: ROUND * Math.cos(lngLat.lat * RAD) };
-    look = lens() * 0.15; fix = 0; shown = []; summits = []; lookedAt = null;
+    look = lens() * (document.documentElement.classList.contains('stand-big') ? 0.06 : 0.15); fix = 0; shown = []; summits = []; lookedAt = null;
     peaksBox.textContent = '';
     arriving = true;
     phoneButton();
