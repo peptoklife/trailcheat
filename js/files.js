@@ -156,10 +156,11 @@
     function limit(note) {
       if (!note) return;
       say.push('Limit: ' + note.replace(/\.$/, '') + '.');
-      var by = B.closedNote(note, day, 'motorcycle');      // the narrowest machine: only dates can shut it out
+      var street = /street-legal vehicles only/i.test(note);
+      var by = B.closedNote(note, day, street && kind === 'car' ? 'car' : 'motorcycle');      // the narrowest machine: only dates can shut it out
       if (/closed to (public )?motor vehicles/i.test(note)) flag = 'closed to motor vehicles';      // on foot it may be open: said in the name, not refused
       else if (by === 'closed') flag = 'closed on ' + dayText;
-      else if (who && kind !== 'bicycle' && ((kind !== 'motorcycle' && /motorcycles only/i.test(note)) || (kind !== 'atv' && /\bATVs only/i.test(note)) || B.closedNote(note, day, kind) === 'closed')) flag = 'not listed for ' + who;
+      else if (who && kind !== 'bicycle' && ((kind !== 'motorcycle' && /motorcycles only/i.test(note)) || (kind !== 'atv' && /\bATVs only/i.test(note)) || (street && kind !== 'car') || B.closedNote(note, day, kind) === 'closed')) flag = 'not listed for ' + who;
       if (by === 'unclear') { say.push('That limit is in the record\'s own words: ask the land manager whether it is open now.'); if (!flag) flag = 'has limits, read the notes'; }
     }
     if (source.indexOf('mvum') === 0) {
