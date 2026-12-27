@@ -236,6 +236,9 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
   if (ohv && !listed && !(minor || dirt) && !(a.say > 0 && a.own)) say |= F.highway;
   if (!land && minor && !(a.say > 0)) say |= F.ground;
   var kmh = speed(cls, t), cost = kind === 'car' ? 20 / kmh : weight(cls, t, kind);
+  // A grade 5 track can be a short cut but should not beat a maintained
+  // road on a small estimated time difference. Do not inflate the ETA.
+  if (kind === 'car' && cls === 'track' && t.tracktype === 'grade5') cost *= 1.25;
   if (say & F.near && !beside || say & F.unlisted) cost *= 6;                   // perhaps closed: only where nothing else gets there
   if (a.ends) cost *= 4;                         // for people going to a place on it, not for passing through
   if (say & F.ground) cost *= 1.6;
@@ -352,14 +355,23 @@ function snaps(g, group, p) {
 }
 // One place on the network for each point. Points that can be joined should be: the group of roads that reaches the most of
 // them wins, and among those the nearest. A lone scrap of road beside the point must not spoil the trip.
-function place(all) {
+function place(all, g) {
   var tally = new Map();
   all.forEach(function (m) { m.forEach(function (s, id) { var t = tally.get(id) || { n: 0, far: 0 }; t.n++; t.far += s.far; tally.set(id, t); }); });
   var order = Array.from(tally.entries()).sort(function (a, b) { return b[1].n - a[1].n || a[1].far - b[1].far; });
   return all.map(function (m) {
     var near = null;
     m.forEach(function (s) { if (!near || s.far < near.far) near = s; });
-    for (var i = 0; i < order.length && order[i][1].n > 1; i++) if (m.has(order[i][0])) return m.get(order[i][0]);
+    for (var i = 0; i < order.length && order[i][1].n > 1; i++) {
+      var connected = m.get(order[i][0]);
+      if (!connected) continue;
+      // A point already on a usable road must not jump to a different road
+      // across open ground merely because that road connects to another pin.
+      // Up to 150 m both pins may still share the next road, and a short stub
+      // (a driveway) is weak evidence of the road that was meant.
+      if (near.far <= 15 && connected.far > 150 && g.len[near.e] > 150) return near;
+      return connected;
+    }
     return near;
   });
 }
@@ -459,7 +471,7 @@ function tell(g, w, way, a, b) {           // a found way, as the page needs it
 }
 function solve(g, kind, d, pts, straight) {
   if (!g.worn || g.worn.kind !== kind || g.worn.d !== d) g.worn = dress(g, kind, d);
-  var w = g.worn, at = place(pts.map(function (p) { return snaps(g, w.group, p); })), legs = [];
+  var w = g.worn, at = place(pts.map(function (p) { return snaps(g, w.group, p); }), g), legs = [];
   for (var i = 1; i < pts.length; i++) {
     if (straight[i]) { legs.push({ straight: true }); continue; }
     var a = at[i - 1], b = at[i], way = a && b && a.group === b.group ? search(g, w, a, b) : null;
