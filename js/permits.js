@@ -21,9 +21,9 @@
   function sound(h) {
     function words(x) { return typeof x === 'string' && !!x; }
     function number(x) { return typeof x === 'number' && isFinite(x); }
-    return !!h && Array.isArray(h.names) && h.names.length > 0 && h.names.every(words) && Array.isArray(h.box) && h.box.length === 4 && h.box.every(number) &&
+    return !!h && Array.isArray(h.names) && h.names.length > 0 && h.names.every(words) && Array.isArray(h.box) && h.box.length === 4 && h.box.every(number) && h.box[0] < h.box[2] && h.box[1] < h.box[3] &&
       Array.isArray(h.rules) && h.rules.length > 0 && h.rules.every(function (r) { return Array.isArray(r) && words(r[0]) && words(r[1]); }) &&
-      words(h.by) && words(h.area) && /^\d{4}-\d\d-\d\d$/.test(h.read) && [h.not, h.long].every(function (l) { return !l || Array.isArray(l) && l.every(words); }) && (!h.more || Array.isArray(h.more) && h.more.every(Array.isArray)) &&
+      words(h.by) && words(h.area) && /^\d{4}-\d\d-\d\d$/.test(h.read) && [h.not, h.long].every(function (l) { return !l || Array.isArray(l) && l.every(words); }) && (!h.more || Array.isArray(h.more) && h.more.every(function (l) { return Array.isArray(l) && words(l[0]) && words(l[1]); })) &&
       (!h.aka || Array.isArray(h.aka) && h.aka.every(function (a) { return Array.isArray(a) && words(a[0]) && number(a[1]) && number(a[2]); }));
   }
   function load() {
