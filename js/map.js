@@ -653,7 +653,18 @@
       return request.then(function (r) { return answer(r) || r.json(); });
     }
     if (!window.unpackLayer || !a.packed || a.packed.indexOf(name) < 0 || !a.packHashes || !a.packHashes[name]) return original();
-    return packText(layerFile(a, name + '.pack')).then(function (text) {
+    var start = window.mapStart;
+    var first = name === 'roads_added' && a.id === 'granite' && a.firstRoads === a.packHashes[name] &&
+      start.roads && start.url === layerFile(a, name + '.first.pack');
+    var preview = first ? packText(start.url).then(function (text) {
+      return window.unpackLayer(text, a.id + '/roads_added.first', a.firstRoads);
+    }).then(function (data) {
+      // Draw only. The full source remains authoritative for taps, search and export.
+      if (wanted.roads_added && inView(a) && got[a.id + '/roads_added'] === 'asked') {
+        map.getSource('roads_added').setData(data);
+      }
+    }).catch(function () { /* A missing preview must never block the full roads. */ }) : Promise.resolve();
+    return preview.then(function () { return packText(layerFile(a, name + '.pack')); }).then(function (text) {
       return window.unpackLayer(text, a.id + '/' + name, a.packHashes[name]);
     }).catch(function () { return original(true); });
   }

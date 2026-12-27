@@ -27,7 +27,8 @@
     var area = areas && areas.find(function (a) { return a.id === 'granite'; });
     if (!area || area.from || !area.files.includes('roads_added')) return;
     var packed = area.packed && area.packed.includes('roads_added') && area.packHashes && area.packHashes.roads_added;
-    start.url = 'layers/granite/roads_added' + (packed ? '.pack' : '') + '.json';
+    var first = packed && area.firstRoads === area.packHashes.roads_added;
+    start.url = 'layers/granite/roads_added' + (first ? '.first.pack' : packed ? '.pack' : '') + '.json';
     var stop = new AbortController();
     start.stop = function () { stop.abort(); };
     start.roads = fetch(start.url, { cache: 'no-cache', priority: 'high', signal: stop.signal }).catch(function () { return null; });
