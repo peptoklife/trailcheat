@@ -23,10 +23,10 @@ OUT = areas.LAYERS
 
 # file -> attributes to keep
 KEEP = {
-    "roads_added": ["kind", "id", "name", "note", "by", "park"],     # note: BLM's own words where it limits a route
+    "roads_added": ["kind", "id", "name", "note", "by", "park", "src"],     # note: BLM's own words where it limits a route
     "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park"],
     "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park"],
-    "trails": ["name", "wilderness", "motor", "rating", "use", "note", "by", "vehicle", "status", "park"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
+    "trails": ["name", "wilderness", "motor", "rating", "use", "note", "by", "vehicle", "status", "park", "src"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
     "wilderness": ["name"],
     "creeks": ["name"],
     "lakes": ["name"],
@@ -45,6 +45,39 @@ KEEP = {
     "land": ["kind", "name"],     # who manages public land: for "what is this?" on a tap, not drawn
     "tax_lots": ["private"],  # lines only: no lot numbers, never owner names
 }
+
+# "source" in data/ -> "src" in the layer file: who drew the line. The words are in js/map.js (WHO): keep the two in step.
+SRC_CODE = {"Forest Service": "F", "BLM": "B", "USGS": "U", "OpenStreetMap": "O", "by hand": "H", "Forest Service topo map": "T",
+            "Washington DNR": "WA", "Washington State": "WA", "Utah UGRC": "UT", "Colorado Parks and Wildlife": "CO",
+            "Arizona State Parks": "AZ", "New Mexico State Parks": "NM", "South Dakota Game, Fish and Parks": "SD",
+            "New Hampshire": "NH", "Vermont E911": "VT", "Oregon Department of Forestry": "OR", "El Dorado County": "ED",
+            "Utah UGRC / BLM": "UB", "OpenStreetMap / BLM Utah OHV area": "O"}
+
+
+def drawn_by(name, p):
+    """The code for one line. Granite's first files (24 Dec 2026) have no source in them, but the program that made them is known: its
+    numbered roads are the Forest Service's and the others USGS's; its trails were traced from the Forest Service's topographic maps,
+    with names from the Forest Service, USGS and OpenStreetMap."""
+    said = p.get("source") or p.get("by")          # riding.py gives only "by"
+    if not said and areas.AREA == "granite":
+        said = "Forest Service topo map" if name == "trails" else "Forest Service" if p.get("id") else "USGS"
+    if said not in SRC_CODE:
+        raise SystemExit(f"{name}: a line from {said!r}: give it a code in SRC_CODE, and its words in js/map.js")
+    return SRC_CODE[said]
+
+
+def copied():
+    """The days this area's lines were copied from their sources, for areas.json. got: one day, or one for each kind where they differ;
+    osm: the day of the OpenStreetMap copy (the oldest, where there are several). An area not fetched since 26 Dec 2026 has neither."""
+    path = os.path.join(SRC, "fetched.json")
+    if not os.path.exists(path):
+        return {}
+    with open(path) as f:
+        days = json.load(f)
+    got = {k: days[k]["day"] for k in ("roads", "trails", "mvum", "snow") if k in days}
+    osm = [days[k]["osm"] for k in ("roads", "trails", "names") if days.get(k, {}).get("osm")]
+    return {**({"got": got if len(set(got.values())) > 1 or len(got) < 4 else got["roads"]} if got else {}), **({"osm": min(osm)} if osm else {})}
+
 
 EXTRA = ("hunt_units", "hunt_areas", "burns", "mines", "snow_trails",     # from fetch_extra.py
          "ski_runs", "ski_lifts",                                   # from import_ski.py
@@ -370,7 +403,7 @@ def main():
         if name == "roads_added":     # cleaned roads plus named town streets
             src = {"features": roads.roads() + [
                 {"type": "Feature", "geometry": f["geometry"], "moved": f.get("moved"),
-                 "properties": {"kind": kind, "name": f["properties"].get("name") or f["properties"].get("ref")}}
+                 "properties": {"kind": kind, "name": f["properties"].get("name") or f["properties"].get("ref"), "source": "OpenStreetMap"}}
                 for kind, group in (("other", roads.streets()), ("main", roads.mains())) for f in group]}
         elif name == "tax_lots":      # fitted to the ground in town, see fit_lots.py
             src = {"features": roads.load("tax_lots_fitted") or roads.load("tax_lots")}
@@ -412,6 +445,8 @@ def main():
             p = ft.get("properties") or {}
             if name.startswith("mvum"):          # a blank for a date means not listed
                 p = {k: v.strip() if isinstance(v, str) else v for k, v in p.items()}
+            if name in ("roads_added", "trails"):
+                p = {**p, "src": drawn_by(name, p)}
             props = {k: plain(p[k]) for k in keep if p.get(k) not in (None, "")}
             if name == "mines" and re.fullmatch(r"(the )?(home|cabins?)", props.get("name", ""), re.I):      # a mine called Cabin must not read as somebody's
                 del props["name"]
@@ -444,6 +479,7 @@ def main():
             index.append({"id": a, "name": d["name"], "box": list(d["box"]),
                           "states": list(d.get("shown_as") or d.get("states", ("OR",))),      # the state it is mostly in comes first
                           **({"beside": d["beside"]} if d.get("beside") else {}),
+                          **(copied() if a == areas.AREA else {k: before[a][k] for k in ("got", "osm") if k in before.get(a, {})}),
                           "files": sorted(n[:-5] for n in os.listdir(folder) if n.endswith(".json"))})
         elif a in before:
             index.append(before[a])         # in another copy of the repository, not on this disk

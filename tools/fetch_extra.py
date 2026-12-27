@@ -226,6 +226,7 @@ def main():
         snow = [f for f in snow if not washington.SKI.search(f["properties"]["name"] or "")]      # the forest's list holds ski trails too
         snow += [feature(p, g) for p, g in washington.snow_trails(snow)]
     save("snow_trails", snow)
+    areas.fetched("snow")
 
 
 if __name__ == "__main__":
