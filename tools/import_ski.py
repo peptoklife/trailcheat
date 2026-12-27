@@ -96,7 +96,11 @@ SNOTEL = {"bogus-basin": ("978:ID:SNTL", -8, ""), "brundage": ("370:ID:SNTL", -8
           "breckenridge": ("415:CO:SNTL", -8, "Copper Mountain, 10,500 ft, 3 miles west"),
           "copper-mountain": ("415:CO:SNTL", -8, "Copper Mountain, 10,500 ft"), "beaver-creek": ("1040:CO:SNTL", -8, "McCoy Park, 9,500 ft"),
           "telluride": ("1344:CO:SNTL", -8, "Alta Lakes, 11,290 ft"), "loveland": ("602:CO:SNTL", -8, "Loveland Basin, 11,410 ft"),
-          "red-lodge": ("407:MT:SNTL", -8, "Cole Creek, 7,910 ft")}     # station, its clock, where if not at the resort
+          "red-lodge": ("407:MT:SNTL", -8, "Cole Creek, 7,910 ft"),
+          "wolf-creek": ("874:CO:SNTL", -8, "Wolf Creek Summit, 10,930 ft"), "crested-butte": ("380:CO:SNTL", -8, "Butte, 10,190 ft"),
+          "arapahoe-basin": ("505:CO:SNTL", -8, "Grizzly Peak, 11,110 ft, 1 mile north")}     # station, its clock, where if not at the resort
+# Summits OpenStreetMap has at a wrong height: feet, the highest ground within 50 m of the mark in USGS 3DEP (looked up 26 Dec 2026)
+PEAKS = {"red-lodge": {"Grizzly Peak": 9417}, "telluride": {"Turkey Creek Mesa": 10816}}
 LIFTS_KEY = [('<path class="arr lift" d="M36 8 25 3l3 5-3 5z"/></svg>Lift, arrow points up', '</svg>Lift: goes up from B to T', 1),
              ('<script src="/js/explore.js" defer></script>', '<script src="/js/cable.js" defer></script>\n<script src="/js/explore.js" defer></script>', 1)]
 # Along each chairlift, again and again: a chair with as many riders on it as it carries (the owner's ask). js/map.js draws the same one.
@@ -255,6 +259,20 @@ def towers(slug, osm):
     print(f"{slug}: {count} of {len(lifts['features'])} lifts hang from their real towers")
 
 
+def peaks(slug):
+    """The summits whose height is wrong in the source, put right (PEAKS). Stops if one is no longer there: look again then."""
+    if slug not in PEAKS:
+        return
+    path = os.path.join(ROOT, "ski", slug, "data", "peaks.geojson")
+    d = json.loads(read(path))
+    here = {f["properties"]["name"]: f["properties"] for f in d["features"]}
+    for name, ft in PEAKS[slug].items():
+        if name not in here:
+            raise SystemExit(f"{slug}: no summit called {name} any more: look at PEAKS")
+        here[name]["ft"] = ft
+    write(json.dumps(d, ensure_ascii=False), path)
+
+
 def slopes(slug):
     """How steep each named run is, for its popup on the main map: the numbers of the ski page (data/info.geojson)."""
     name = re.search(r"</a><span>([^<]+)</span></h1>", read(ROOT, "ski", slug, "index.html")).group(1)
@@ -379,6 +397,7 @@ def main():
             page = os.path.join(ROOT, "ski", d, "index.html")
             write(way_out(read(page), d), page)
             towers(d, None)
+            peaks(d)
             slopes(d)
         for d in published():
             renew(d)
@@ -457,6 +476,7 @@ def main():
     for k in ("data", "dem", "photo", "topo"):
         shutil.copytree(os.path.join(src, slug, k), os.path.join(out, k))
     towers(slug, a.osm)
+    peaks(slug)
     pack = json.loads(read(src, slug, "pack.json"))
     pack["files"] = ["/ski" + f for f in pack["files"]]
     if a.store:
