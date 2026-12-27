@@ -76,7 +76,7 @@ MONTHS = montana.MONTHS
 
 def monument(name):
     name = " ".join((name or "").replace(" - ", "-").split())
-    kind = "National Conservation Area" if re.search(r"Riparian|Las Cienegas", name) else "National Monument"
+    kind = "National Conservation Area" if re.search(r"Riparian|Las Cienegas|Red Rock|Sloan|Black Rock", name) else "National Monument"
     return name if re.search(r"National (Monument|Conservation Area)$", name) else (name + " " + kind if name else "")
 
 
@@ -136,7 +136,7 @@ def blm_words(p):
     elif low == "high ground clearance vehicles":
         say(PLAN_ALLOW_MODE_TRNSPRT="TECH_HI_CLEAR_VEH_ONLY")
     elif low == "modified 4-wheel drive vehicles only":
-        say("Modified four-wheel-drive vehicles only")
+        say("Modified four-wheel-drive vehicles only", OBSRVE_ROUTE_USE_CLASS="")      # what BLM saw there (single track) is not what it allows
     elif low == "street legal vehicles":
         say(PLAN_ALLOW_MODE_TRNSPRT="STRT_LGL_VEH")
     elif low.startswith(("close during drought", "closed during drought")):

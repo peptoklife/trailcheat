@@ -125,6 +125,10 @@ def routes(state):
                 if state == "CA":
                     import california
                     p = california.blm_words(p)
+                if state == "NV":
+                    import nevada
+                    p = nevada.blm_words(p)
+                    name = re.sub(r"^\d+(-LV)?: *", "", name, flags=re.I)          # "4049-LV: Cottonwood Pass"
                 if state in ("AZ", "NM"):
                     import arizona
                     p = arizona.blm_words(p)

@@ -6,17 +6,20 @@
 - Hunting units: Nevada Department of Wildlife, "public information ... available for download without restrictions";
   no warranty. The state regulations decide.
 - Recreation sites: BLM's national recreation site points.
+- Names for that land: BLM's conservation areas and monuments, national park units, refuges and reservations from the outlines in
+  arizona.py and new_mexico.py; state parks from the USGS Protected Areas Database (california.PADUS, public domain).
 
 Left out on purpose:
 - Parcels. The state's layer (Division of Water Resources, from the State Demographer) says it may not be copied or
   shared (Nevada Revised Statutes chapter 250). Copies others have posted are not used either, and no public service run by
   a northern Nevada county was found. A tap still says "Private land", from the land records above.
-- BLM routes. BLM's national route layer (BLM_Natl_GTLF_Public_Display) has none for northern Nevada, so its roads and
-  trails come from the Forest Service, USGS and OpenStreetMap alone, and nothing here says which BLM routes are open.
+- BLM routes in the north: BLM's national route layer (BLM_Natl_GTLF_Public_Display) had none there on 25 Dec 2026, so nothing says which are
+  open. The south has them (some 2,300 around Logandale and Valley of Fire, 27 Dec 2026): blm_public.py reads them, blm_words() here its words.
 - State trust land has no layer of its own: the land records show "State land".
 """
 import json
 import os
+import re
 import time
 import urllib.parse
 import urllib.request
@@ -98,8 +101,60 @@ def north(out):
             out.remove(f)
 
 
+TRIBE = {"Moapa": "Moapa Band of Paiute Indians", "Moapa River": "Moapa Band of Paiute Indians", "Las Vegas": "Las Vegas Paiute Tribe"}
+
+
+def named(abbr):
+    """[(name, shape)] that give one agency's land its names. Asked for only when the area holds such land."""
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    import arizona
+    import california
+    import montana
+    import new_mexico
+
+    def shape_of(rings):                       # outer rings run clockwise, holes the other way
+        turn = [sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(r, r[1:])) for r in rings]
+        return unary_union([Polygon(r).buffer(0) for r, t in zip(rings, turn) if t <= 0]).difference(
+            unary_union([Polygon(r).buffer(0) for r, t in zip(rings, turn) if t > 0]))
+
+    if abbr == "NVST":
+        got = [(" ".join(f["attributes"]["Unit_Nm"].split()), (f.get("geometry") or {}).get("rings") or [])
+               for f in montana.everything(california.PADUS, "Unit_Nm,Mang_Name,State_Nm", "State_Nm='NV' AND Mang_Name='SPR'", 10, maxAllowableOffset=0.0002, geometryPrecision=5)]
+        got = [g for g in got if re.search(r"State (Park|Recreation Area|Historic)", g[0])]
+    elif abbr == "BIA":
+        got = new_mexico.outlines(new_mexico.TRIBES, "LARNAME", clean=lambda v: TRIBE.get(new_mexico.words(v), ""))
+    else:
+        got = arizona.names_for({"BLM": "BLM", "NPS": "NPS", "FWS": "USFWS"}.get(abbr, ""))
+    return [(name, shape_of(rings)) for name, rings in got if rings]
+
+
+def by_name(poly, names):
+    """One piece of land, cut where a named place begins: Red Rock Canyon is a corner of one great piece of BLM land."""
+    from shapely.geometry import shape
+    import california
+    rest = shape({"type": "Polygon", "coordinates": poly}).buffer(0)
+    for name, g in names:
+        if rest.intersects(g):
+            yield from ((name, q) for q in california.pieces(rest.intersection(g), True))
+            rest = rest.difference(g)
+    yield from (("", q) for q in california.pieces(rest, True))
+
+
+def blm_words(p):
+    """BLM Nevada's words for a limit, in the form blm_public.limits() reads. "Limited to designated routes" is said of the ground:
+    this line is one of those routes, and where the plan allows all motor vehicles on it, what BLM once saw there is no limit."""
+    text = " ".join((p.get("OHV_DSGNTN_LIM_EXPLAIN") or "").split())
+    if re.fullmatch(r"limited to designated (routes|roads|roads and trails)\.?", text, re.I):
+        p = dict(p, OHV_DSGNTN_LIM_EXPLAIN="", OHV_ROUTE_DSGNTN_LIM="")
+    if p.get("PLAN_ALLOW_MODE_TRNSPRT") == "ALL_MOTO_VEH":
+        p = dict(p, OBSRVE_ROUTE_USE_CLASS="")
+    return p
+
+
 def land(out, seen):
     import fetch_land
+    from shapely.geometry import mapping
     north(out)
     w, s, e, n = areas.BOX
     for abbr, rings in statewide().items():
@@ -110,9 +165,15 @@ def land(out, seen):
         if abbr not in LAND_KIND:
             seen[abbr] = seen.get(abbr, 0) + len(near)
             continue
+        names = named(abbr) if abbr in ("BLM", "NPS", "FWS", "BIA", "NVST") else []
         for poly in fetch_land.clip(near, areas.BOX):
-            out.append({"type": "Feature", "properties": {"kind": LAND_KIND[abbr], "name": FOREST if abbr == "FS" else ""},
-                        "geometry": {"type": "Polygon", "coordinates": poly}})
+            if not names:
+                out.append({"type": "Feature", "properties": {"kind": LAND_KIND[abbr], "name": FOREST if abbr == "FS" else ""},
+                            "geometry": {"type": "Polygon", "coordinates": poly}})
+                continue
+            for name, q in by_name(poly, names):
+                out.append({"type": "Feature", "properties": {"kind": "State park" if abbr == "NVST" and name else LAND_KIND[abbr], "name": name},
+                            "geometry": {"type": "Polygon", "coordinates": [[[round(x, 5), round(y, 5)] for x, y in r] for r in mapping(q)["coordinates"]]}})
 
 
 def hunt_units(ask, feature):
