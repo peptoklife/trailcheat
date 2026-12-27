@@ -775,7 +775,7 @@ def places():
                 continue                      # a wilderness comes whole: a part of it far away belongs to another area's list
             n = n.title().replace("Atv", "ATV").replace("Ohv", "OHV").replace("'S ", "'s ") if n.isupper() else n
             rows.append([n, kind] + [round(v, 5) for v in box])
-    parks = {}                                # a park by its own name: "Hollister Hills", "Oceano Dunes"
+    parks, city = {}, set()                   # a park by its own name: "Hollister Hills", "Oceano Dunes"
     for f in layer("land"):
         p = f["properties"]
         name = p.get("name") or ""
@@ -783,13 +783,16 @@ def places():
             name = name.replace(", an open riding area", " OHV riding area")
         elif p.get("kind") == "BLM land" and name.endswith((" National Conservation Area", " National Monument")):      # "Red Rock Canyon"
             pass
+        elif p.get("kind") == "Local government land" and name.endswith((" (City of Phoenix)", " (City of Scottsdale)", " (county park)")):      # tools/arizona.py, parks()
+            name = name.rsplit(" (", 1)[0]
+            city.add(name)
         elif p.get("kind") not in ("State park", "National Park Service land"):
             name = ""
         if name:
             xs, ys = zip(*[(q[0], q[1]) for q in flat(f["geometry"])])
             b = parks.setdefault(name, [min(xs), min(ys), max(xs), max(ys)])
             parks[name] = [min(b[0], *xs), min(b[1], *ys), max(b[2], *xs), max(b[3], *ys)]
-    rows += [[n, "Park"] + [round(v, 5) for v in b] for n, b in parks.items()]
+    rows += [[n, "Park"] + [round(v, 5) for v in b] for n, b in parks.items() if n not in city or max(b[2] - b[0], b[3] - b[1]) > 0.012]      # a city's: about a mile or more
     extra = trail_names.rows(rows)
     best = {trail_names.plain(n) for r in extra for n in (r[0], r[0].split(" (")[0])}           # a well-known trail once, not again as "Road or street"
     rows = [r for r in rows if r[1] not in ("Road or street", "Hiking trail", "Motor trail") or trail_names.plain(r[0]) not in best]
