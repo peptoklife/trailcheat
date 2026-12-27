@@ -118,10 +118,10 @@
     return { snow: s ? s[2] / 25.4 / ((s[1] - s[0]) / HOUR) : null, wet: w ? w[2] / 25.4 / ((w[1] - w[0]) / HOUR) : null, span: s ? Math.round((s[1] - s[0]) / HOUR) : 0, all: s ? s[2] / 25.4 : null };
   }
   function passed(t) { return t + HOUR <= Date.now(); }       // that hour is over
-  function reading(rows, t) { var b = null; (rows || []).forEach(function (v) { if (Math.abs(v.t - t) <= HOUR && (!b || Math.abs(v.t - t) < Math.abs(b.t - t))) b = v; }); return b; }
+  function reading(rows, t, off) { off = off || HOUR; var b = null; (rows || []).forEach(function (v) { if (Math.abs(v.t - t) <= off && (!b || Math.abs(v.t - t) < Math.abs(b.t - t))) b = v; }); return b; }
   function measured(t) {
     if (!D.station) return null;
-    var a = reading(D.station.snow, t), b = reading(D.station.snow, t - 3 * HOUR), k = reading(D.station.air, t);
+    var a = reading(D.station.snow, t), b = a && reading(D.station.snow, a.t - 3 * HOUR, HOUR / 2), k = reading(D.station.air, t);
     return a ? { depth: a.v, rise: b ? a.v - b.v : null, temp: k ? k.v : null } : null;
   }
   function begin() {
@@ -129,7 +129,7 @@
     list = [];
     for (i = 0; i < 7 && (!i || t + 12 * HOUR < last); i++) { n = midnight(t + 26 * HOUR); list.push({ from: t, to: n }); t = n; }
     day = 0; now = Math.max(list[0].from, Math.min(Date.now(), list[0].to - 1));
-    show(); days(); choose(0, now); play(!calm); fit();
+    hour = 0; show(); days(); choose(0, now); play(!calm); fit();
   }
   function total(d) {                                         // inches from now to the end of the day. part: hours with no amount
     var sum = 0, part = 0, n = 0, t;
@@ -171,7 +171,7 @@
     } else {
       o.level = val(c.level, h);
       o.snow = Math.max(f.snow || 0, g.snow || 0); o.rain = Math.max(f.wet || 0, g.wet || 0);
-      if (o.level === null && f.snow > 0 && !g.snow && g.wet > 0) o.level = (D.ends.top.ft + D.ends.base.ft) * 0.1524;          // snow at the top, rain at the base, and no level given: half way
+      if (o.level === null && f.snow > 0 && g.snow === 0 && g.wet > 0 && val(b.temp, h) > 0) o.level = (D.ends.top.ft + D.ends.base.ft) * 0.1524;          // snow at the top, rain at the base, and no level given: half way
       if (o.level === null) o.level = o.snow ? -1e4 : (val(c.temp, h) || 0) > 1 ? 1e4 : -1e4;
       if (o.level < D.ends.top.ft * 0.3048 && !o.snow) o.snow = o.rain * 10;                 // a little that falls as snow, too little for an amount
       if (o.level < D.ends.base.ft * 0.3048) o.rain = 0;
@@ -224,7 +224,8 @@
     });
     lines.forEach(function (L) { L.at.forEach(function (a) { a.s = put(a.p); if (settled) a.off = hidden(a.p); }); });
     lamps.forEach(function (a) { a.s = put(a.p); if (settled) a.off = hidden(a.p); });
-    if (settled) { grid = []; for (j = 0; j < GY; j++) for (i = 0; i < GX; i++) grid.push(seen((i + 0.5) * W / GX, (j + 0.5) * H / GY)); }
+    if (settled) { grid = []; for (j = 0; j < GY; j++) for (i = 0; i < GX; i++) grid.push(seen((i + 0.5) * W / GX, (j + 0.5) * H / GY)); 
+      for (i = GX * (GY - 1) - 1; i >= 0; i--) grid[i] = grid[i] === 1e5 ? grid[i + GX] : Math.max(grid[i], grid[i + GX]); }          // the air over a summit is as high as the summit, also where a far valley shows behind it
     label(settled);
   }
   function label(settled) {                                   // names of the longest lifts that have room
@@ -237,7 +238,7 @@
       function place(k) {
         var a = t.L.at[Math.round((t.L.at.length - 1) * k)], b = a && a.s; if (!b || a.off || b[2] <= 0) return null;
         var r = [b[0] - t.w / 2, b[1] - 40, b[0] + t.w / 2, b[1] - 10];
-        return r[0] > 6 && r[2] < W - 6 && r[1] > top.bottom - m.top - 14 && r[3] < H - 30 && taken.every(function (q) { return r[0] > q[2] + 6 || r[2] < q[0] - 6 || r[1] > q[3] + 12 || r[3] < q[1] - 12; }) ? r : null;
+        return r[0] > 6 && r[2] < W - 6 && r[1] > top.bottom - m.top + 2 && r[3] < H - 30 && taken.every(function (q) { return r[0] > q[2] + 6 || r[2] < q[0] - 6 || r[1] > q[3] + 12 || r[3] < q[1] - 12; }) ? r : null;
       }
       var r = null;
       if (settled) { t.on = n < most && [0.5, 0.66, 0.34, 0.8, 0.2].some(function (k) { t.k = k; r = place(k); return r; }); }
@@ -372,7 +373,7 @@
   function say(t) { $('wx-say').textContent = t; $('wx-say').hidden = !t; }
 
   /* ---------- the panel */
-  var drag = false, told1 = '';
+  var drag = false, told1 = '', hour = 0;
   function days() {
     var ul = $('wx-days'); ul.textContent = '';
     list.forEach(function (d, i) {
@@ -414,6 +415,11 @@
   function mph(v) { return Math.round(v / 1.609344); }
   function tick(force) {
     if (!D || D.state !== 'ok') return;
+    var real = Math.floor(Date.now() / HOUR), at0 = $('wx-days').scrollLeft;
+    if (real !== hour) {                                      // an hour is over: what is still to come today is less. A new day: a new forecast
+      if (hour && Date.now() >= list[0].to) { hour = 0; load(); return; }
+      hour = real; days(); $('wx-days').scrollLeft = at0; bars(); force = true;
+    }
     var d = list[day], u = (now - d.from) / (d.to - d.from), step = Math.floor((now - d.from) / 600000), key = day + ':' + step + spot, h = now - now % HOUR, c = here(), f = fall(c, h), over = passed(h), m = over && measured(h);
     $('wx-knob').style.left = (u * 100).toFixed(2) + '%';
     if (key === told1 && !force) return;
@@ -429,7 +435,7 @@
     } else {
       k = val(c.temp, h); if (k !== null) k = k * 1.8 + 32;
       var chance = val(c.chance, h), wet = f.wet || 0, warm = val(c.level, h) !== null && c.up ? val(c.level, h) > c.up : k > 34;
-      main = f.snow === 0 && f.wet === null && !(chance < 25 && chance !== null) ? 'Rain or snow not known' : f.snow === null ? (wet > 0.004 && !warm ? 'Snow, amount not given' : wet > 0.004 ? 'Rain ' + wet.toFixed(2) + ' in an hour' : 'Snow: no amount yet') : f.snow > 0 ? f.snow < 0.1 ? 'Snow under 0.1 in' : 'Snow ' + f.snow.toFixed(1) + ' in an hour' : wet > 0.004 ? (warm ? (wet < 0.01 ? 'A little rain' : 'Rain ' + wet.toFixed(2) + ' in an hour') : 'A trace of snow') : chance >= 25 ? 'Little or nothing' : 'Dry';
+      main = f.snow === 0 && f.wet === null ? 'No snow, rain not known' : f.snow === null ? (wet > 0.004 && !warm ? 'Snow, no amount' : wet > 0.004 ? 'Rain ' + wet.toFixed(2) + ' in an hour' : 'Snow: no amount yet') : f.snow > 0 ? f.snow < 0.1 ? 'Snow under 0.1 in' : 'Snow ' + f.snow.toFixed(1) + ' in an hour' : wet > 0.004 ? (warm ? (wet < 0.01 ? 'A little rain' : 'Rain ' + wet.toFixed(2) + ' in an hour') : 'A trace of snow') : chance >= 25 ? 'Little or nothing' : 'Dry';
       more = chance === null ? '' : 'Chance ' + Math.round(chance) + '%';
       sub = 'Forecast' + (f.snow > 0 && f.span > 1 ? ', by ' + f.span + '-hour amounts (' + inches(f.all) + ')' : '');
     }
@@ -457,10 +463,10 @@
       $('wx-fail-2').textContent = (wait ? 'From the National Weather Service.' : 'The picture shows no weather now. That does not mean it is clear or dry up there.') + (D.station ? ' Measured: ' + D.station.main + '. ' + D.station.more + ' (USDA).' : '');
       return;
     }
-    var old = (Date.now() - D.top.made) / HOUR, c = here();
+    var c = here(), old = (Date.now() - c.made) / HOUR;
     $('wx-for').textContent = D.one || !D.base ? 'Forecast for ' + (height(c) || 'the top') : 'Forecast for ' + height(c);
-    $('wx-src').textContent = 'National Weather Service, ' + (isFinite(D.top.made) ? 'made ' + told(D.top.made, { weekday: 'short' }) + ' ' + told(D.top.made, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }) : 'time not given') + (old > 12 ? '. This forecast is ' + Math.round(old) + ' hours old.' : '');
-    ['top', 'base'].forEach(function (k) { $('wx-at-' + k).setAttribute('aria-pressed', String(k === spot)); });
+    $('wx-src').textContent = 'National Weather Service, ' + (isFinite(c.made) ? 'made ' + told(c.made, { weekday: 'short' }) + ' ' + told(c.made, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }) : 'time not given') + (old > 12 ? '. This forecast is ' + Math.round(old) + ' hours old.' : '');
+    ['top', 'base'].forEach(function (k) { $('wx-at-' + k).setAttribute('aria-pressed', String(k === (here() === D.top ? 'top' : 'base'))); });
     about();
   }
   function about() {
@@ -481,7 +487,7 @@
     name = (document.querySelector('.top h1 span') || {}).textContent || 'Ski map';
     var a = document.querySelector('#run a.btn[target]') || document.querySelector('#lists a.btn:not(.pdf)[target]') || document.querySelector('#pane-places a[href^="http"]'), avy = go.getAttribute('data-avalanche') || 'https://avalanche.org/';
     var t = el('section', '', '', $('stage')); t.id = 'wx-top'; t.setAttribute('aria-label', 'Weather at ' + name);
-    t.innerHTML = '<div class="wx-left"><button id="wx-exit" type="button"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><b>Exit weather</b></button><h2></h2><p id="wx-for"></p></div>' +
+    t.innerHTML = '<div class="wx-left"><button id="wx-exit" type="button" aria-label="Exit weather, back to the ski map"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><b>Exit<i> weather</i></b></button><h2></h2><p id="wx-for"></p></div>' +
       '<div class="wx-right"><p id="wx-temp"></p><p id="wx-main"></p><p id="wx-more"></p><p id="wx-wind"></p></div>';
     t.querySelector('h2').textContent = name;
     var p = el('section', ''); p.id = 'wx-panel'; p.setAttribute('aria-label', 'Day and hour'); document.body.insertBefore(p, $('bar'));
@@ -561,7 +567,7 @@
     try { $('home').click(); } finally { delete map.easeTo; if (map.easeTo !== ease) map.easeTo = ease; }
     if (!v) return;
     W = box.clientWidth; H = box.clientHeight;
-    var pts = [], high = Math.min(H * 0.42, $('wx-top').querySelector('.wx-left').getBoundingClientRect().bottom + 14), low = H - 38, side = W > 700 ? 60 : 24, left = innerWidth > 900 ? $('wx-panel').getBoundingClientRect().right + 40 : side;
+    var pts = [], high = Math.min(H * 0.42, $('wx-top').querySelector('.wx-left').getBoundingClientRect().bottom + 14), low = H - 38, side = W > 700 ? 60 : 24, left = innerWidth > 900 && W === innerWidth ? $('wx-panel').getBoundingClientRect().right + 40 : side;
     cables.spans().forEach(function (L) { L.pts.forEach(function (p) { pts.push(p); }); });
     t = map.transform.clone(); t.lngRange = t.latRange = null; t.pitch = v.pitch; t.bearing = v.bearing; t.zoom = v.zoom; t.center = maplibregl.LngLat.convert(v.center);
     for (i = 0; i < 9; i++) {
@@ -576,7 +582,7 @@
   }
   function close() {
     if (!on) return;
-    on = false; job++; asked.forEach(function (a) { a.abort(); }); asked = []; play(false); cancelAnimationFrame(frame); frame = 0; drag = asleep = false; say(''); $('wx-about').hidden = true;
+    on = false; job++; asked.forEach(function (a) { a.abort(); }); asked = []; play(false); cancelAnimationFrame(frame); frame = 0; drag = asleep = false; say(''); $('wx-about').hidden = true; $('wx-info').setAttribute('aria-expanded', 'false');
     map.off('move', moving); map.off('moveend', still); map.off('resize', still);
     document.removeEventListener('visibilitychange', hidePage); document.removeEventListener('keydown', keys, true); box.removeEventListener('click', noTap, true);
     ['pointerdown', 'keydown'].forEach(function (k) { document.removeEventListener(k, run); });

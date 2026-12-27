@@ -90,10 +90,10 @@ S("fires", "national", "National Interagency Fire Center: active fires and past 
 S("weather", "national", "National Weather Service and NOAA: forecasts, warnings, radar, snow depth", "https://www.weather.gov/",
   "“Weather and snow”, “Watch the weather” on the ski maps, the radar layer and “Snow depth today” (National Operational Hydrologic Remote Sensing Center).",
   "Public domain. It may not be shown as anyone else's own work, or changed and then shown as official.", "https://www.weather.gov/disclaimer",
-  "NOAA, National Weather Service; snow depth: NOAA NOHRSC", LIVE, ("api.weather.gov", "forecast.weather.gov", "mapservices.weather.noaa.gov"))
+  "NOAA, National Weather Service; snow depth: NOAA NOHRSC", LIVE, ("www.weather.gov", "api.weather.gov", "forecast.weather.gov", "mapservices.weather.noaa.gov"))
 S("snotel", "national", "USDA Natural Resources Conservation Service: SNOTEL snow stations", "https://www.nrcs.usda.gov/wps/portal/wcc/home/",
   "Snow depth and temperature at a station near a ski area.", "Public domain unless marked otherwise.", "https://www.usda.gov/policies-and-links",
-  "U.S. Department of Agriculture", LIVE, ("wcc.sc.egov.usda.gov",))
+  "U.S. Department of Agriculture", LIVE, ("wcc.sc.egov.usda.gov", "www.nrcs.usda.gov"))
 S("compass", "national", "NOAA and the British Geological Survey: World Magnetic Model 2025", "https://www.ncei.noaa.gov/products/world-magnetic-model",
   "The compass: the difference between magnetic and true north.", "Public domain.", "https://doi.org/10.25921/aqfd-sd83",
   "NOAA NCEI Geomagnetic Modeling Team; British Geological Survey. 2024: World Magnetic Model 2025", "December 2026", (), "A simple curve fitted to the model for the area this map covers.")
@@ -322,6 +322,9 @@ NOT_SOURCES = {
     "www.oregon.gov", "www.eldoradocounty.ca.gov", "baxterstatepark.org", "dec.ny.gov",                                     # links to rules on the place pages
     "trailsheaven.com", "windrockpark.com", "dwr.virginia.gov", "www.eregulations.com",      # links to trail systems and rules
     "www.29palms.marines.mil",                                                         # link to when Johnson Valley is closed for training
+    "avalanche.org", "utahavalanchecenter.org", "www.sawtoothavalanche.com", "payetteavalanche.org", "www.idahopanhandleavalanche.org", "www.flatheadavalanche.org", "missoulaavalanche.org",
+    "www.mtavalanche.com", "bridgertetonavalanchecenter.org", "avalanche.state.co.us", "www.sierraavalanchecenter.org", "www.esavalanche.org", "nwac.us", "www.coavalanche.org",
+    "wallowaavalanchecenter.org",                                                      # links to the avalanche centers on the ski maps: nothing is taken from them
     "gis.rcgov.org",                                                                   # only named as not used (south_dakota.py)
     "awesome-ski-maps.vercel.app",                                                     # where the ski project puts its own pages
 }
