@@ -6,7 +6,7 @@
 'use strict';
 
 var REACH = 1600;                    // metres: a point farther than this from any road or trail it could use has no route
-var WIDTH50 = ['7', '8', '16', '17'];         // the MVUM's route types for vehicles 50 inches wide or less, as in js/map.js
+importScripts('vehicles.js');           // which vehicles a Forest Service record lists
 var RAD = Math.PI / 180, MY = 111132, ROUND = 1e5;
 
 // ---- The file: see tools/build_routes.py
@@ -94,7 +94,7 @@ function access(t, kind, d) {
 }
 var PATH = /^(path|footway|bridleway|cycleway|steps)$/, BIG = /^(motorway|trunk|primary|secondary|tertiary)/, MOTOR = { car: 1, utv: 1, atv: 1, motorcycle: 1 };
 // What a stretch is said to be. The words for each are in js/plan.js.
-var F = { norec: 1, highway: 2, ground: 4, near: 8, season: 16, permit: 32, fourwd: 64, rough: 128, width: 256, tribal: 512, military: 1024, listed: 2048, narrow: 4096 };
+var F = { norec: 1, highway: 2, ground: 4, near: 8, season: 16, permit: 32, fourwd: 64, rough: 128, width: 256, tribal: 512, military: 1024, listed: 2048, narrow: 4096, wide: 8192, clear: 16384 };
 
 // Speeds in km/h, for a car or truck: the published table of OSRM, a widely used open route finder (profiles/car.lua, read
 // 25 Dec 2026), by road class, surface, track grade and smoothness; the slowest of the four holds. It has no figure for a
@@ -116,7 +116,7 @@ function weight(cls, t, kind) {
   return big || (cls === 'track' || PATH.test(cls) ? 1 : t.surface === 'paved' ? 1.4 : 1.15);
 }
 function judge(row, rec, flag, kind, d) {          // null: leave it out. Else what a metre costs, how fast, and what to say about it
-  var cls = row[0], t = row[1], path = PATH.test(cls), motor = MOTOR[kind], ohv = motor && kind !== 'car', a = access(t, kind, d), say = 0, sure = !(flag & 16), listed = false, land = flag & 3;
+  var cls = row[0], t = row[1], path = PATH.test(cls), motor = MOTOR[kind], ohv = motor && kind !== 'car', a = access(t, kind, d), say = 0, sure = !(flag & 16), listed = false, doubt = false, land = flag & 3;
   if (a.say < 0) return null;
   if (/^motorway/.test(cls) && kind !== 'car' && !a.own) return null;
   if (motor && rec && !/^(motorway|trunk|primary|secondary)/.test(cls)) {
@@ -129,20 +129,23 @@ function judge(row, rec, flag, kind, d) {          // null: leave it out. Else w
       listed = !says && (rec[2] === 'open' || uses.indexOf(rec[2]) >= 0);      // open: BLM lists the road as open to every motor vehicle
       if (says === 'width' && sure) say |= F.width;
     } else {
-      var s = String(rec[2]);          // a record that contradicts itself: the stricter half, as stricter() in js/map.js
-      var never = s === '9' || s === '10' ? kind !== 'motorcycle' : s === '3' || s === '4' ? kind !== 'car' : WIDTH50.indexOf(s) >= 0 && kind === 'car';
-      listed = !never && (kind === 'utv' ? WIDTH50.indexOf(rec[2]) < 0 && openOn(rec[5], d) : openOn(rec[{ car: 3, motorcycle: 4, atv: 5 }[kind]], d));
-      shut = !listed;
+      var r = rec.r || (rec.r = self.VEHICLES.settle({ symbol: rec[2].split('/')[0], car: rec[3], motorcycle: rec[4], atv: rec[5], jeep: rec[7], wide: rec[8], undated: rec[9] }));
+      var narrow = self.VEHICLES.width50.indexOf(r.symbol) >= 0;
+      listed = kind === 'utv' ? !narrow && openOn(r.atv, d) : openOn(r[kind === 'car' ? 'jeep' : kind], d);
+      doubt = !listed && openOn(r['ask_' + kind], d);          // the record does not settle it: used, and said
+      shut = !listed && !doubt;
+      if (doubt && sure && r.wide && (kind === 'car' ? !r.car : kind === 'utv')) say |= F.wide;
+      if (listed && sure && kind === 'car' && !openOn(r.car, d)) say |= F.clear;
       // The permit the record names ("park", tools/fetch_mvum.py; its words are PARKS in js/map.js). A car or truck with a plate needs one on South Dakota's trails only.
       if (listed && sure && /^blackhills/.test(rec[6]) && (kind !== 'car' || rec[0] === 'T' && rec[6] !== 'blackhillswy')) say |= F.permit;
       if (listed && sure && kind === 'utv' && /\/62$/.test(rec[2])) say |= F.narrow;                     // Black Hills: 62 inches wide or less
     }
     if (shut && sure) return null;
     if (shut) say |= F.near;
-    if (!sure) listed = false;
+    if (!sure) listed = doubt = false;
   }
   if (kind === 'car' && path && !(a.say > 0 && a.own)) return null;
-  if (ohv && path && !(a.say > 0 && a.own) && !listed) return null;
+  if (ohv && path && !(a.say > 0 && a.own) && !listed && !doubt) return null;
   if (kind === 'bicycle' && /^(footway|steps|bridleway)$/.test(cls) && !a.own) return null;
   if (kind !== 'foot' && flag & 4 && (path || cls === 'track')) return null;            // wilderness: no motors and no bicycles
   if (motor && t.inches) {
@@ -157,6 +160,7 @@ function judge(row, rec, flag, kind, d) {          // null: leave it out. Else w
   if (land === 3) say |= F.military;
   var minor = path || /^(track|service|road)$/.test(cls), dirt = /^(unclassified|residential)$/.test(cls) && t.surface !== 'paved';
   if (listed) say |= F.listed;
+  else if (doubt) say |= say & F.wide ? 0 : F.norec;
   else if (a.say <= 0) {
     if (ohv ? minor || dirt : kind === 'car' ? minor || dirt && land === 1 : kind === 'bicycle' && cls === 'path') say |= F.norec;
   }
@@ -166,7 +170,7 @@ function judge(row, rec, flag, kind, d) {          // null: leave it out. Else w
   if (say & F.near) cost *= 6;                   // perhaps closed: only where nothing else gets there
   if (a.ends) cost *= 4;                         // for people going to a place on it, not for passing through
   if (say & F.ground) cost *= 1.6;
-  if (say & F.norec) cost *= 1.25;
+  if (say & (F.norec | F.wide)) cost *= 1.25;
   if (say & (F.rough | F.military)) cost *= 1.6;
   if (t.oneway && kind !== 'foot' && !(kind === 'bicycle' && t.bikes_both_ways)) return { cost: cost, kmh: kmh, say: say, only: t.oneway === '-1' ? -1 : 1 };
   return { cost: cost, kmh: kmh, say: say, only: 0 };
@@ -367,7 +371,7 @@ function tell(g, w, way, a, b) {           // a found way, as the page needs it
     out.secs += m / (w.kmh[e] / 3.6);
     Object.keys(F).forEach(function (k) { if (say & F[k]) out.sums[k] += m; });
     if (say & F.season) { var t = g.rows[g.row[e]][1]; Object.keys(t).forEach(function (k) { if ((/conditional$/.test(k) || k === 'seasonal') && out.seasons.indexOf(t[k]) < 0 && out.seasons.length < 3) out.seasons.push(t[k]); }); }
-    var bare = !!(say & (F.norec | F.near)), last = out.parts[out.parts.length - 1];
+    var bare = !!(say & (F.norec | F.near | F.wide)), last = out.parts[out.parts.length - 1];
     if (last && last.bare === bare) last.line = last.line.concat(line.slice(1)); else out.parts.push({ bare: bare, line: line });
     if (g.flag[e] & 8) out.fords++;
     if (n < way.length - 1) {
