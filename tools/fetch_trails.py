@@ -31,6 +31,20 @@ def inside(p, ring):
     return c
 
 
+def state_motor(p):
+    """Minnesota and Wisconsin: the state's own trail records come with USGS's list, which is public domain, and say which machines.
+    by: shown as the state's list, for information, never as listed open. Left without a kind where the record names ATVs but not motorcycles."""
+    who = {"Minnesota Department of Natural Resources": "Minnesota",
+           "Wisconsin Department of Natural Resources": "Wisconsin"}.get(p.get("sourceoriginator"))
+    if not who or not {"MN", "WI"} & set(areas.STATES):
+        return {}
+    cycle, small, wide = (p.get(k) == "Y" for k in ("motorcycle", "ohvisorunder50inches", "ohvover50inches"))
+    if not (cycle or small or wide):
+        return {}
+    use = "" if not cycle else "UTV trail" if wide else "ATV trail" if small else "Motorcycle single track"
+    return {"motor": True, "use": use, "by": who + " trail records, as USGS has them"}
+
+
 def save(name, feats):
     path = os.path.join(areas.DATA, name + ".geojson")
     with open(path, "w") as f:
@@ -137,13 +151,15 @@ def main():
         if p.get("trailtype") == "Water Trail" or ((p.get("nationaltraildesignation") or "").startswith("NHT") and not p.get("hikerpedestrian")
                                                    and "Washington State" in (p.get("sourceoriginator") or "")):
             continue                                    # a way for boats, or the line of an old journey: neither is a trail to walk
+        if "MI" in areas.STATES and "Michigan Department of Natural Resources" in (p.get("sourceoriginator") or ""):
+            continue                                    # until the owner has answered on the Michigan DNR's terms (michigan.py)
         name = tidy(p.get("name"), p.get("trailnumber") if p.get("name") else "")
         if areas.WASHINGTON and washington.GENERIC.fullmatch(name):
             name = ""                                   # "State Government Trail" is no name
         lines = parts(f["geometry"])
         if areas.GRIDDED and not name and lines and areas.in_metro(lines[0][0]):
             continue                                    # around Denver the USGS list holds 13,000 sidewalks and park paths
-        add(lines, name, "USGS")
+        add(lines, name, "USGS", **state_motor(p))
     done()
     for f in (fetch_roads.arcgis(BLM, 0.25) if areas.OREGON else []):      # BLM's inventory, which also holds forest trails
         p = f["properties"]

@@ -9,7 +9,7 @@ Motor routes, roads and trails come from the Forest Service, the National Park S
 Left out on purpose:
 - Everything of the Michigan DNR (ORV routes and trails, motorcycle and snowmobile trails, scramble areas, forest roads, boat access, deer units).
   It may be passed on freely, but the terms on each layer also say "You must defend, indemnify and hold the State ... harmless". That is a
-  promise only the owner of the site can make. Until then the pages say that the state's ORV trails are missing and link to michigan.gov/orvtrails.
+  promise only the owner of the site can make. USGS's trail list carries copies of the DNR's records: fetch_trails.py leaves those out too. Until then the pages say that the state's ORV trails are missing and link to michigan.gov/orvtrails.
 """
 import padus
 
