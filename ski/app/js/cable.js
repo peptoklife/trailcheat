@@ -13,6 +13,7 @@
   // o: map, lifts (features), ground (a place on the map to metres, as drawn), color, signs (address of the pictures)
   window.SkiCable = function (o) {
     var map = o.map, gl, prog, buf, tex, at, unit, M = new Float64Array(16), W = 1, H = 1, on = false, u = {};
+    var bare = false;                             // no chairs: js/weather.js draws its own
     var rows = {}, sheetW = 512, sheetH = 0, verts = [], shown = [], asked = null;
 
     function plan(f) {                            // the lift seen from above, without the small kinks of a hand-drawn line
@@ -192,6 +193,7 @@
        not flicker while the map moves. The places along a lift are fixed (halfway, then halfway again): a chair never slides along when you zoom. */
     function choose(near, size) {
       var now = map.style && map.style.placement, grid = now && now.collisionIndex && now.collisionIndex.grid, had = {}, spots = [], taken = [];
+      if (bare) { shown = []; asked = null; return; }
       if (now && now === asked) return;
       shown.forEach(function (k) { had[k.id] = 1; });
       lifts.forEach(function (L, n) {
@@ -294,7 +296,7 @@
     }
 
     return {
-      id: 'cables', type: 'custom', renderingMode: '3d', hit: hit, spans: function () { return lifts; },
+      id: 'cables', type: 'custom', renderingMode: '3d', hit: hit, spans: function () { return lifts; }, bare: function (yes) { bare = yes; asked = null; map.triggerRepaint(); },
       onAdd: function (m, g) {
         gl = g;
         var first = o.lifts[0].geometry.coordinates[0], rgb = [1, 3, 5].map(function (i) { return parseInt(o.color.substr(i, 2), 16) / 255; });

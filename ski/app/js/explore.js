@@ -163,7 +163,7 @@
       map.setLayoutProperty('run-arrows', 'icon-size', ['interpolate', ['linear'], ['zoom'], 12, 0.27, 13, 0.38, 14, 0.54, 16, 0.74]);
       map.setLayoutProperty('lift-arrows', 'icon-size', ['interpolate', ['linear'], ['zoom'], 12, 0.24, 13, 0.32, 14, 0.42, 16, 0.6]);
       // The whole mountain on a phone is a far view: the arrows must still be there.
-      ['run-arrows', 'lift-arrows', 'lift-signs', 'ends'].forEach(function (l) { map.setLayerZoomRange(l, 11.5, 24); });
+      ['run-arrows', 'lift-arrows', 'lift-signs', 'ends', 'end-names'].forEach(function (l) { map.setLayerZoomRange(l, 11.5, 24); });
       $('go-3d').querySelector('span').textContent = on ? 'Flat' : '3D';
       $('go-3d').setAttribute('aria-label', on ? 'Switch to the flat map' : 'Switch to the 3D view');
       ['shade', 'trees', 'walls', 'roofs'].forEach(function (l) { map.setLayoutProperty(l, 'visibility', on ? 'visible' : 'none'); });
@@ -283,7 +283,7 @@
 
     get('peaks').then(function (g) {
       map.addSource('peaks', { type: 'geojson', data: g });
-      map.addLayer({ id: 'peaks', type: 'symbol', source: 'peaks', layout: { 'text-field': ['concat', ['get', 'name'], '\n', ['number-format', ['get', W.eu ? 'm' : 'ft'], { locale: 'en-US' }], W.eu ? ' m' : ' ft'], 'text-font': ['Noto Sans Regular'], 'text-size': 13, 'text-anchor': 'bottom', 'text-offset': [0, -1.6] }, paint: { 'text-color': '#0d2233', 'text-halo-color': '#fff', 'text-halo-width': 2 } }, 'places');
+      map.addLayer({ id: 'peaks', type: 'symbol', source: 'peaks', layout: { 'text-field': ['concat', ['get', 'name'], '\n', ['number-format', ['get', W.eu ? 'm' : 'ft'], { locale: 'en-US' }], W.eu ? ' m' : ' ft'], 'text-font': ['Noto Sans Regular'], 'text-size': 13, 'text-anchor': 'bottom', 'text-offset': [0, -1.6] }, paint: { 'text-color': '#0d2233', 'text-halo-color': '#fff', 'text-halo-width': 2 } });
     }).catch(function (e) { console.error(e); });
 
     /* ---------- lists */

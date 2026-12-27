@@ -28,6 +28,8 @@ LIST = "https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/USA_S
 CREDIT = "Some outlines: USA Structures (FEMA, ORNL), CC BY 4.0. "
 ON_PAGE = ' Some buildings: USA Structures (FEMA, ORNL), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.'
 LOOK = os.path.expanduser("~/.cache/trailcheat/ski-buildings")
+# Private ground: no houses, whatever a list of buildings has (the owner's rule for every map)
+NO_HOUSES = {"wasatch-peaks-ranch"}
 # Looked at on the photo and not a building, or not sure: a point inside each.
 WRONG = {
     "bogus-basin": [(-116.10507, 43.76517), (-116.10319, 43.76373), (-116.10892, 43.76661), (-116.10177, 43.76496)],
@@ -284,6 +286,8 @@ def main():
     ap.add_argument("slug")
     ap.add_argument("--look", action="store_true", help="only draw what would be added on the photo, change nothing")
     a = ap.parse_args()
+    if a.slug in NO_HOUSES:
+        raise SystemExit(f"{a.slug} is private ground: no houses are added to it")
     data = os.path.join(ROOT, "ski", a.slug, "data")
     def load(name):
         with open(os.path.join(data, name), encoding="utf-8") as f:

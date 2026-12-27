@@ -211,7 +211,7 @@
     Object.keys(tops).forEach(function (t) {
       t = +t;
       net.edges[t].forEach(function (e) {
-        if (e.kind !== 'walk' || ends[e.to] || net.edges[e.to].length === 0) return;
+        if (e.kind !== 'walk' || e.m > 90 || ends[e.to] || net.edges[e.to].length === 0) return;
         var n = from(e.to);
         if (n && (!top || n.m > top.m)) top = { m: n.m, t: t, first: e };
       });
