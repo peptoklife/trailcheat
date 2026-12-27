@@ -1836,9 +1836,14 @@
       className: 'spot-menu', maxWidth: '326px', anchor: side, offset: 34, focusAfterOpen: false
     }).setLngLat(lngLat).setDOMContent(sheet).addTo(map);
     var selected = spot, menu = spot.getElement();
-    menu.setAttribute('role', 'region');
-    menu.setAttribute('aria-label', 'Selected location');
-    menu.querySelector('.maplibregl-popup-close-button').focus({ preventScroll: true });
+    menu.setAttribute('role', 'dialog');
+    if (heading) {
+      heading.id = 'spot-title';
+      menu.setAttribute('aria-labelledby', heading.id);
+    } else menu.setAttribute('aria-label', 'Selected location');
+    var closeButton = menu.querySelector('.maplibregl-popup-close-button');
+    closeButton.setAttribute('aria-label', 'Close ' + (heading ? heading.textContent : 'selected location'));
+    closeButton.focus({ preventScroll: true });
     function fitMenu() {
       if (!menu.isConnected) return;
       if (standing()) { menu.classList.add('in-view'); return; }
@@ -1856,16 +1861,18 @@
       if (Math.abs(dx) + Math.abs(dy) > 1) map.panBy([dx, dy], { duration: 200 });
     }
     function dismiss(e) {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || !menu.contains(e.target)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
       selected.remove();
       map.getCanvas().focus({ preventScroll: true });
     }
     map.on('resize', fitMenu);
-    document.addEventListener('keydown', dismiss);
+    document.addEventListener('keydown', dismiss, true);
     spot.on('close', function () {
       marker.remove();
       map.off('resize', fitMenu);
-      document.removeEventListener('keydown', dismiss);
+      document.removeEventListener('keydown', dismiss, true);
       if (spot === selected) spot = null;                 // closed is closed: goSki and a shared link ask whether one is open
     });
     fitMenu();
