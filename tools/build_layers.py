@@ -28,8 +28,8 @@ OUT = areas.LAYERS
 # file -> attributes to keep
 KEEP = {
     # note: BLM's own words where it limits a route. open: BLM lists it as open to every motor vehicle. off: on BLM ground where only listed
-    # routes may be driven, and not listed. differs: OpenStreetMap says closed or private. also, part, about, url: trail_names.py
-    "roads_added": ["kind", "id", "name", "note", "open", "off", "differs", "also", "part", "about", "url", "nameby", "by", "park", "src"],
+    # routes may be driven, and not listed. differs: OpenStreetMap says closed or private. via: whose land a well-known BLM route crosses where BLM has no record. also, part, about, url: trail_names.py
+    "roads_added": ["kind", "id", "name", "note", "open", "off", "differs", "via", "also", "part", "about", "url", "nameby", "by", "park", "src"],
     "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park"],
     "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park"],
     "trails": ["name", "wilderness", "motor", "rating", "use", "note", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "park", "src"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
@@ -631,7 +631,7 @@ def places():
             n = n.title().replace("Atv", "ATV").replace("Ohv", "OHV") if n.isupper() else n
             rows.append([n, kind] + [round(v, 5) for v in box])
     extra = trail_names.rows(rows)
-    best = {trail_names.plain(r[0]) for r in extra}           # a well-known trail once, not again as "Road or street"
+    best = {trail_names.plain(n) for r in extra for n in (r[0], r[0].split(" (")[0])}           # a well-known trail once, not again as "Road or street"
     rows = [r for r in rows if r[1] not in ("Road or street", "Hiking trail", "Motor trail") or trail_names.plain(r[0]) not in best]
     rows += [[n, kind] + [round(v, 5) for v in box] for n, kind, box in extra]
     with open(os.path.join(areas.DATA, "places.geojson")) as f:

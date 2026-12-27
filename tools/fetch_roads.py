@@ -182,6 +182,25 @@ def shut(t):
     return says in ("no", "private")
 
 
+def narrow(t):
+    """OpenStreetMap says no cars, but ATVs or motorcycles: a narrow trail, not a closed one (Behind the Reef)."""
+    return shut(t) and t.get("access") not in ("no", "private") and t.get("motorcycle") != "no" and any(t.get(k) in ("yes", "designated") for k in ("atv", "ohv"))
+
+
+_beside = None
+
+
+def next_door(p):
+    """Is this point past the square's own edge, in another square of the map?"""
+    global _beside
+    if BOX[0] - 0.0005 <= p[0] <= BOX[2] + 0.0005 and BOX[1] - 0.0005 <= p[1] <= BOX[3] + 0.0005:
+        return False
+    if _beside is None:
+        with open(os.path.join(areas.ROOT, "layers", "areas.json")) as f:
+            _beside = [a["box"] for a in json.load(f) if a["id"] != areas.AREA]
+    return any(w <= p[0] <= e and s <= p[1] <= n for w, s, e, n in _beside)
+
+
 def parts(g):
     return [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
 
@@ -296,11 +315,29 @@ def main():
     ways = overpass(osm_q)
     osm = [("track" if e.get("tags", {}).get("highway") == "track" else "other", "",
             {"type": "LineString", "coordinates": [(q["lon"], q["lat"]) for q in e["geometry"]]},
-            {"park": "hatfield"} if riding and riding[0](e.get("tags", {})) else {})
+            {"park": "hatfield"} if riding and riding[0](e.get("tags", {})) else
+            {"note": "OpenStreetMap: ATVs and motorcycles only, no cars"} if areas.UTAH and narrow(e.get("tags", {})) else {})
            for e in ways
            # in the Boise metro box, town streets and driveways are left to the base map (areas.METRO)
            if not (areas.GRIDDED and e.get("tags", {}).get("highway") in ("residential", "service")
                    and areas.in_metro((e["geometry"][0]["lon"], e["geometry"][0]["lat"])))]
+
+    free, closed = {}, {}             # Utah: points of the roads BLM lists as open to every motor vehicle, and of those it closed
+    for kind, _, g, *more in blm if areas.UTAH else ():
+        if kind == "closed" or more and more[0].get("open"):
+            for line in parts(g):
+                for p in dense(line):
+                    (closed if kind == "closed" else free).setdefault((int(p[0] * KX // 35), int(p[1] * KY // 35)), []).append((p[0] * KX, p[1] * KY))
+
+    def beside(line):
+        """How far, in metres, nine of ten points of this line stay from BLM's open roads. It is no road of its own then: the two only draw it differently."""
+        far = []
+        for x, y in ((p[0] * KX, p[1] * KY) for p in line):
+            i, j = int(x // 35), int(y // 35)
+            if any((i + m, j + n) in closed for m in (-1, 0, 1) for n in (-1, 0, 1)):
+                return 1e9                            # a closed route is near: nothing is taken over
+            far.append(min((math.hypot(x - a, y - b) for m in (-1, 0, 1) for n in (-1, 0, 1) for a, b in free.get((i + m, j + n), ())), default=1e9))
+        return sorted(far)[int(0.9 * (len(far) - 1))]
 
     listed = ground = None
     import utah
@@ -309,7 +346,7 @@ def main():
         listed, ground = utah.only_listed_routes()
     out = []
     for source, items in (("Forest Service", fs), ("BLM", blm), ("Washington DNR", dnr), ("Pennsylvania Game Commission", game), ("USGS", usgs), ("OpenStreetMap", osm)):
-        miles = 0
+        miles, short = 0, source == "BLM" and areas.UTAH
         for kind, rid, g, *more in items:
             for line in parts(g):
                 xs, ys = [c[0] for c in line], [c[1] for c in line]
@@ -317,7 +354,8 @@ def main():
                     continue          # one Forest Service record can hold pieces far apart (one here had a piece in Virginia)
                 run, runs, new, pts = [], [], [], dense(line)
                 for i, p in enumerate(pts + [None]):
-                    if p is not None and not covered(p):
+                    # past the square's edge the next square draws the road, with what its agency says about it
+                    if p is not None and not covered(p) and not (areas.UTAH and source in ("USGS", "OpenStreetMap") and next_door(p)):
                         run.append(i)
                     elif run:
                         runs.append(run)
@@ -335,7 +373,8 @@ def main():
                     else:
                         whole.append(list(r))
                 for r in whole:
-                    if len(r) * STEP >= SHORTEST:
+                    # Utah: BLM cuts its routes into short records, and leaving those out made holes in a route it lists from end to end
+                    if len(r) * STEP >= SHORTEST or short and len(r) * STEP >= 28 and (kind == "closed" or len(r) >= 0.6 * len(pts)):
                         new.append(join(pts, r[0], -1)[::-1] + [pts[k] for k in r] + join(pts, r[-1], 1))
                 if source == "BLM" and kind != "closed" and barred:
                     new = [part for r in new for part in where_barred(r, barred)]
@@ -346,7 +385,9 @@ def main():
                     p = {"kind": "unclear" if off else "other" if kind == "track" else kind, "id": rid, "source": source, **(more[0] if more else {})}
                     if off:
                         p["off"] = True
-                    if source in ("BLM", "OpenStreetMap") and kind != "closed" and utah.on(utah.spread(keep), barred) > 0.7:
+                    elif free and source in ("USGS", "OpenStreetMap") and p["kind"] == "other" and not p.get("note") and len(r) * STEP < 500 and beside(keep) <= 35:
+                        p["beside"] = True       # tools/trail_names.py, whole(): on a well-known route BLM's answer holds for this drawing of it too
+                    if source in ("BLM", "OpenStreetMap") and kind != "closed" and "no cars" not in p.get("note", "") and utah.on(utah.spread(keep), barred) > 0.7:
                         p["differs"] = True      # BLM's list and OpenStreetMap do not agree: never shown as listed open
                         p["kind"] = "unclear"
                         p.pop("open", None)
