@@ -134,8 +134,8 @@ STATES = {
            "hunt": "New Hampshire Fish and Game Department",
            "credits": ["NH Fish and Game Department, NH GRANIT and contributing agencies, changed (public land, trails, snowmobile trails, wildlife management units and areas, water access)"]},
     "NM": {"name": "New Mexico", "slug": "new-mexico", "go": "taos", "at": "Taos",
-           "intro": "The mountains of the north and much of the south: Chama, Taos, Red River, Angel Fire and the Carson forest, Santa Fe and the Pecos Wilderness, Los Alamos and the Jemez Mountains, Albuquerque with the Sandia and Manzano mountains, Mount Taylor, Farmington, and in the south Socorro, Ruidoso, Cloudcroft, Alamogordo, Las Cruces with the Organ and Robledo mountains, Silver City, the Gila Wilderness, Carlsbad and Hackberry Lake. "
-                    "The Guadalupe Mountains, Truth or Consequences, Gallup, El Malpais, Roswell, Raton and the eastern plains are not on it yet.",
+           "intro": "The mountains of the north and much of the south: Chama, Taos, Red River, Angel Fire and the Carson forest, Santa Fe and the Pecos Wilderness, Los Alamos and the Jemez Mountains, Albuquerque with the Sandia and Manzano mountains, Mount Taylor, Farmington, and in the south Socorro, Ruidoso, Cloudcroft, Alamogordo, Las Cruces with the Organ and Robledo mountains, Silver City, the Gila Wilderness, Carlsbad, Hackberry Lake, and the Guadalupe Mountains with Carlsbad Caverns. "
+                    "Truth or Consequences, Gallup, El Malpais, Roswell, Raton and the eastern plains are not on it yet.",
            "motor": "The Carson, Santa Fe, Cibola, Lincoln and Gila national forests publish their motor routes, and nearly a quarter of the forest road miles counted here carry dates.",
            "gaps": ["BLM lists few routes in New Mexico, and has not assessed most of its trails, so for those the map says that motor use is not recorded. A missing route on BLM land does not mean open or closed.",
                     "State Trust land is not public land. The State Land Office asks for a recreational access permit, and driving off the roads is not allowed there. A tap on the map says when you are on it."],
@@ -362,7 +362,7 @@ PLACES = [
      "towns": ["Whites City"]},
     {"state": "OK", "slug": "little-sahara-oklahoma", "name": "Little Sahara State Park", "areas": ["littlesaharaok"],
      "intro": "Sand dunes beside the Cimarron River south of Waynoka, more than 1,600 acres open to ATVs, dune buggies and four-wheel drives.",
-     "know": "The dunes are open riding, so the map has no trail lines on them. Stay inside the posted park boundary: the land around it is private.",
+     "know": "The dunes are open riding, so the map has no trail lines on them. Stay inside the posted park boundary: most of the land around it is private.",
      "official": [("Little Sahara State Park", "https://www.travelok.com/state-parks/little-sahara-state-park")],
      "towns": ["Waynoka", "Alva"]},
     {"state": "OK", "slug": "wichita-mountains", "name": "Wichita Mountains", "areas": ["wichitaok"],
