@@ -1338,7 +1338,7 @@
       if (p.rating) row(el, 'BLM rating', p.rating);
       row(el, (p.by ? 'State' : 'BLM') + ' lists it as', p.use);
       if (p.motor && p.use) {
-        var fits = B.useFits(p);
+        var fits = window.BCM.useFits(p);
         machine(el, 'utv', 'UTVs', fits === 'UTV trail' ? 'listed' : fits === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
         machine(el, 'atv', 'ATVs', fits === 'UTV trail' || fits === 'ATV trail' ? 'listed' : 'not listed');
         machine(el, 'moto', 'Motorcycles', /ATVs only/.test(p.note || '') ? 'not said, ask' : 'listed');
