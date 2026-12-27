@@ -323,14 +323,14 @@
     var lng = (w * cos + h * sin) / 2 / world * 360, lat = (w * sin + h * cos) / 2 / world * 360 * Math.cos(c.lat * Math.PI / 180);
     return new maplibregl.LngLatBounds([c.lng - lng, c.lat - lat], [c.lng + lng, c.lat + lat]);
   }
-  function onScreen(a) {
-    var b = map.getBounds(), c = map.getCenter(), x = a.box;
+  function onScreen(a, view) {
+    var b = view ? view.bounds : map.getBounds(), c = view ? view.center : map.getCenter(), x = a.box;
     // Tilted (3D), the view reaches far toward the horizon: count only the ground a flat map would show here,
     // so 3D never loads more areas than the flat map does.
-    if (map.getPitch() > 0 || map.getBearing()) b = flatBounds();
+    if (!view && (map.getPitch() > 0 || map.getBearing())) b = flatBounds();
     var pad = 0.05, hit = x[0] < b.getEast() + pad && x[2] > b.getWest() - pad && x[1] < b.getNorth() + pad && x[3] > b.getSouth() - pad;
     // zoomed far out, only the area under the middle of the screen loads
-    return hit && (map.getZoom() >= 8.5 || under(a, c));
+    return hit && ((view ? view.zoom : map.getZoom()) >= 8.5 || under(a, c));
   }
   // Each area owns its west and south edge, so a point on a line between areas, or on a corner, is in one of them.
   function under(a, c) { return c.lng >= a.box[0] && c.lng < a.box[2] && c.lat >= a.box[1] && c.lat < a.box[3]; }
@@ -341,7 +341,14 @@
   // A big screen zoomed out can touch more areas than it can hold: the nearest ones win (and a "beside" pair stays together).
   var AT_MOST = 16, seen = [];
   function inReach(c) {
-    var all = AREAS.filter(inView).sort(function (a, b) { return away(a, c) - away(b, c); }), first = all.slice(0, AT_MOST);
+    var view = { center: c, zoom: map.getZoom(), bounds: map.getPitch() || map.getBearing() ? flatBounds() : map.getBounds() };
+    var visible = new Set();
+    AREAS.forEach(function (a) {
+      if (!onScreen(a, view)) return;
+      visible.add(a.id);
+      if (a.beside) visible.add(a.beside);
+    });
+    var all = AREAS.filter(function (a) { return visible.has(a.id); }).sort(function (a, b) { return away(a, c) - away(b, c); }), first = all.slice(0, AT_MOST);
     return all.filter(function (a, i) { return i < AT_MOST || first.some(function (o) { return o.beside === a.id || a.beside === o.id; }); });
   }
   var parts = {}, redraw = {};      // parts[name][area] = features; a source shows the areas now held
@@ -429,6 +436,11 @@
     if (!AREAS) return;
     var c = map.getCenter(), tag = document.querySelector('.bar .area');
     var here = AREAS.filter(function (a) { return under(a, c); })[0];
+    // Border squares can include more than one state. Keep all applicable links.
+    var states = here && here.states || [];
+    document.querySelectorAll('.tool-links [data-states]').forEach(function (item) {
+      item.hidden = !item.dataset.states.split(' ').some(function (code) { return states.indexOf(code) >= 0; });
+    });
     var hill = !here && SKI.filter(function (s) { return c.lng >= s.box[0] - 0.05 && c.lng <= s.box[2] + 0.05 && c.lat >= s.box[1] - 0.05 && c.lat <= s.box[3] + 0.05; })[0];      // a little past its edge: an open popup moves the map
     if (tag && !here) {                      // no map area here: a ski area with only its 3D map, or nothing yet. Never the name of the place just left
       tag.textContent = tag.parentElement.title = hill ? hill.name : 'Pick a place';
@@ -502,12 +514,14 @@
           var sec = $('sec-' + g.id);
           if (sec) sec.hidden = !some;
         });
+        // Resolve direct links before requesting the default town's layers.
+        var go = /^#go=([a-z0-9-]+)$/.exec(window.location.hash);
+        var destination = go && d.find(function (a) { return a.id === go[1]; });
+        if (destination) goArea(destination, true);
         fill();
         document.dispatchEvent(new CustomEvent('bcm:areas'));          // js/ski.js: now it is known which ski areas are drawn here
-        var go = /^#go=([a-z0-9-]+)$/.exec(window.location.hash);      // a link straight to a place (front page, ski maps)
         if (go) {
           SKI.forEach(function (s) { if (s.id === go[1]) goSki(s); });
-          d.forEach(function (a) { if (a.id === go[1]) goArea(a); });
           window.history.replaceState(null, '', window.location.pathname + window.location.search);
         }
       })
@@ -1100,7 +1114,14 @@
       showToast('No location yet. Check that location is switched on for your browser, then try again.', true);
     }, 30000);
   });
-  geo.on('geolocate', function () {
+  var pinFix;
+  // (a page saved earlier may not have the button yet; a position older than 20 seconds is not "your location")
+  if ($('phone-pin')) $('phone-pin').addEventListener('click', function () {
+    var mine = following && hasFix && pinFix && Date.now() - pinFix.at < 20000 && pinFix;
+    if (addMark(mine || map.getCenter())) showToast(mine ? 'Pin dropped at your location.' : 'Pin dropped at the middle of the map.');
+  });
+  geo.on('geolocate', function (event) {
+    pinFix = { lng: event.coords.longitude, lat: event.coords.latitude, at: Math.min(Date.now(), event.timestamp || Date.now()) };
     clearTimeout(locateTimer);
     hasFix = true;
     opening = false;
@@ -1588,6 +1609,17 @@
       acts.appendChild(look);
     }
     actionButtons(acts, function () { return { lngLat: lngLat, name: '', source: el._source, props: el._props || {} }; }, function () { if (spot) spot.remove(); });
+    var more = document.createElement('details'), title = document.createElement('summary');
+    title.textContent = 'More';
+    var extras = document.createElement('div');
+    extras.className = 'acts';
+    while (acts.firstChild) extras.appendChild(acts.firstChild);
+    ['pin', 'directions', 'back', 'weather'].forEach(function (icon) {
+      var button = extras.querySelector('[data-icon="' + icon + '"]');
+      if (button) acts.appendChild(button);
+    });
+    more.append(title, extras);
+    if (extras.children.length) el.appendChild(more);
     SKI.filter(function (s) {
       return el.getAttribute('data-ski') === s.id || lngLat.lng >= s.box[0] && lngLat.lng <= s.box[2] && lngLat.lat >= s.box[1] && lngLat.lat <= s.box[3];
     }).forEach(function (s, i, all) {
@@ -1603,12 +1635,7 @@
     });
     var box = document.createElement('details'), t = document.createElement('summary');
     t.dataset.icon = 'map';
-    t.textContent = here.length ? 'Offline maps' : 'No offline maps here yet';
-    if (here.length) {
-      var count = document.createElement('span');
-      count.textContent = here.length;
-      t.appendChild(count);
-    }
+    t.textContent = here.length ? 'Offline PDF maps here (' + here.length + ')' : 'No offline PDF maps here yet';
     box.appendChild(t);
     el.appendChild(box);
     el.insertBefore(moreHere(lngLat, point || map.project(lngLat)), box);
@@ -1969,6 +1996,7 @@
         if (words.length <= n) return;
         var typed = words.slice(-n).join(' '), whole = typed === end.join(' ');
         if (!whole && !(i && n === 1 && typed.length >= 3 && end[0].indexOf(typed) === 0)) return;
+        if (whole && n > 1) out.states = [];
         out.states.push(code);
         out.ends = out.ends || whole;
         out.place = words.slice(0, -n).join(' ');
@@ -2064,9 +2092,9 @@
     findList.appendChild(li);
     return b;
   }
-  function goArea(a) {
+  function goArea(a, direct) {
     showFind(false);
-    map.fitBounds([[a.box[0], a.box[1]], [a.box[2], a.box[3]]], { padding: 10, maxZoom: 11 });
+    map.fitBounds([[a.box[0], a.box[1]], [a.box[2], a.box[3]]], { padding: 10, maxZoom: 11, animate: !direct });
   }
   function goSki(s) {                         // to the ski area on this map, with the way into its 3D map open
     showFind(false);
@@ -2081,7 +2109,17 @@
   function skiWords(s) { return window.BCM.skiDrawn(s) ? 'Ski runs, lifts and 3D map' : 'Its own 3D map, with runs and lifts'; }
   function skiEntry(s) { entry(s.name + ' ski area', skiWords(s), function () { goSki(s); }); }
   // The manifest puts the primary state first for areas crossing a border.
-  var stateNames = { CA: 'California', CO: 'Colorado', ID: 'Idaho', MT: 'Montana', NV: 'Nevada', OR: 'Oregon', UT: 'Utah', WA: 'Washington', WY: 'Wyoming' };
+  var stateNames = {
+    AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado',
+    CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia',
+    HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky',
+    LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota',
+    MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire',
+    NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota',
+    OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina',
+    SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia',
+    WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming'
+  };
   var browseHead = $('browse-head'), browseBack = $('browse-back'), jumps = $('browse-jumps');
   function browse(group) {
     var lists = {}, names = Object.assign({}, stateNames, { other: 'Other areas', ski: 'Ski areas' });
@@ -2096,7 +2134,7 @@
     if (group === 'ski' || skiState) {
       // Ski-only states do not belong in the general map directory.
       names = {};
-      var skiNames = Object.assign({ CA: 'California', CO: 'Colorado', other: 'Other areas' }, stateNames);
+      var skiNames = Object.assign({ other: 'Other areas' }, stateNames);
       SKI.forEach(function (s) {
         var code = s.state || 'other', key = 'ski-' + code;
         names[key] = skiNames[code] || code;
@@ -2120,30 +2158,9 @@
       lists.ski.forEach(skiEntry);
       return;
     }
-    if (!group || group === 'ski') {
-      var keys = Object.keys(names);
-      if (group === 'ski') {
-        keys = keys.filter(function (key) { return key !== 'ski'; });
-        keys.sort(function (a, b) { return names[a].localeCompare(names[b], 'en'); });
-      }
-      keys.forEach(function (code) {
-        if (!lists[code] || !lists[code].length) return;
-        var row = entry(names[code], String(lists[code].length), function () {
-          browse(code);
-          browseBack.focus();
-        });
-        row.className = 'browse-group';
-        row.dataset.group = code;
-      });
-      return;
-    }
-    var items = lists[group], lastRange;
-    items.sort(function (a, b) { return a.name.localeCompare(b.name, 'en'); });
-    items.forEach(function (item) {
-      var row = skiState ? entry(item.name, skiWords(item), function () { goSki(item); })
-        : entry(item.name, '', function () { goArea(item); });
-      if (items.length <= 16) return;
-      var first = item.name[0].toUpperCase();
+    var lastRange;
+    function addJump(name, row) {
+      var first = name[0].toUpperCase();
       var range = first < 'G' ? 'A–F' : first < 'M' ? 'G–L' : first < 'S' ? 'M–R' : 'S–Z';
       if (range === lastRange) return;
       lastRange = range;
@@ -2155,6 +2172,33 @@
         findList.scrollTop += row.getBoundingClientRect().top - findList.getBoundingClientRect().top;
       });
       jumps.appendChild(jump);
+    }
+    if (!group || group === 'ski') {
+      var keys = Object.keys(names);
+      if (group === 'ski') {
+        keys = keys.filter(function (key) { return key !== 'ski'; });
+        keys.sort(function (a, b) { return names[a].localeCompare(names[b], 'en'); });
+      }
+      keys = keys.filter(function (code) { return lists[code] && lists[code].length; });
+      if (!group && keys.indexOf('ski') >= 0) keys.unshift(keys.splice(keys.indexOf('ski'), 1)[0]);
+      keys.forEach(function (code) {
+        var row = entry(names[code], String(lists[code].length), function () {
+          browse(code);
+          browseBack.focus();
+        });
+        row.className = 'browse-group';
+        row.dataset.group = code;
+        if (keys.length > 12 && code !== 'ski' && code !== 'other') addJump(names[code], row);
+      });
+      return;
+    }
+    var items = lists[group];
+    items.sort(function (a, b) { return a.name.localeCompare(b.name, 'en'); });
+    items.forEach(function (item) {
+      var row = skiState ? entry(item.name, skiWords(item), function () { goSki(item); })
+        : entry(item.name, '', function () { goArea(item); });
+      if (items.length <= 16) return;
+      addJump(item.name, row);
     });
   }
   browseBack.addEventListener('click', function () {
