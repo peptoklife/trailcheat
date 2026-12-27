@@ -198,6 +198,7 @@
       button('Use a straight line, ' + miles(direct), 'straight', function () { b.straight = true; changed(); }, li);
     }
   }
+  var shut = {};                              // what js/closures.js said about the way now drawn
   function note(text, warn) { el('li', text, warn ? 'plan-warn' : '', notes); }
   function show() {
     if (bar.hidden || !cur) return;
@@ -259,6 +260,21 @@
       if (s.width > 30) note(miles(s.width) + ' of trail with no recorded width: a wide machine may not fit.', true);
       if (t.gates) note(t.gates + (t.gates === 1 ? ' gate or barrier is' : ' gates or barriers are') + ' mapped on the way. Others may not be.', true);
       if (t.fords) note(t.fords + (t.fords === 1 ? ' creek crossing without a bridge is' : ' creek crossings without a bridge are') + ' mapped.', true);
+      if (B.closures && t.line.length > 1) {       // js/closures.js: Idaho only, today's list where it can be read
+        var way = t.line.join(' '), r = shut;
+        if (r.way !== way || (r.t && Date.now() - r.t > 30 * 60000)) {
+          r = shut = { way: way };
+          B.closures.along(t.line).catch(function () { return { unknown: true }; }).then(function (a) { r.t = Date.now(); r.is = a || {}; if (shut === r) show(); });
+        }
+        t.shut = r.is;
+        if (!t.shut) note('Checking Idaho closures…');
+        else if (t.shut.unknown) note('Idaho’s list of closures did not load. Check for closures yourself before you go.', true);
+        else if (t.shut.names) {
+          if (t.shut.names.length) note('On or touching the way, on Idaho Parks’ list of closures and special areas: ' + t.shut.names.join('; ') + '. Tap it on the map for the rule and dates.', true);
+          if (!t.shut.fresh) note('Closures in Idaho not checked: today’s list could not be read. ' + (t.shut.names.length ? 'What is named here is from ' : 'Nothing on this route is in ') + t.shut.date + ', but newer closures may exist.', true);
+          else note((t.shut.names.length ? '' : 'Nothing on this route is on Idaho Parks’ list of closures. ') + 'List ' + t.shut.date + '. It does not hold every closure.');
+        }
+      }
       if (s.listed > 30) note(miles(s.listed) + ' follow a route in Forest Service or BLM records that lists your vehicle for that day. Orders and signs can differ.');
     }
     notes.hidden = !notes.childNodes.length;

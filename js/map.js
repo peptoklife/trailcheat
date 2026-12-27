@@ -103,7 +103,7 @@
     var e = LEGEND[key];
     // edge: how the map backs the line. Roads and routes have thin dark edges, trails a white backing.
     return { c: e.color, dash: e.dash, w: e.width, fill: e.fill, t: e.label, key: key, icon: !!e.icon,
-      edge: /^(trail|ski)/.test(key) && key !== 'skiExpert' ? 'white' : 'dark' };
+      edge: /^(trail|ski|shutLine)/.test(key) && key !== 'skiExpert' ? 'white' : 'dark' };
   }
   // A sample drawn the way the line is drawn on the map, on a patch the color of forest in the photo.
   function sampleLine(s) {
@@ -143,6 +143,9 @@
       note: 'The national forests, but none for the Wallowa-Whitman and the Malheur (Baker City, La Grande, John Day, Burns), and almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis) and the Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), the Modoc (Alturas, Cedarville, Adin, Tulelake) and the Six Rivers (Gasquet, Orleans, Willow Creek, Mad River) in California, and almost no roads for the Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches). Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
     { id: 'trails', label: 'Trails', on: true, samples: [S('trailWilderness'), S('trailMotor'), S('trailOther')] },
+    { id: 'closures', label: 'Closures in Idaho', on: true,
+      note: 'Closures and special areas on the list Idaho Parks and Recreation keeps (trails.idaho.gov). It does not hold every closure, and other states have no such list here: ask the land manager and follow signs.',
+      samples: [S('shutLine'), S('shutArea')] },
     { id: 'land', label: 'Public land', on: true,
       note: 'Who manages the land, from BLM records, in California the USGS Protected Areas Database, in Montana the State Library, in Utah the Trust Lands Administration, in Washington the Department of Natural Resources. Boundaries are approximate. No shading means private or not recorded: tap to check. Tribal land: you may need the tribe’s permission to be there. In Colorado most state trust land is closed to the public. Tapped military land: access is limited, stay out unless the installation says it is open.',
       samples: [S('landForest'), S('landBLM'), S('landState'), S('landTribal'), S('landOther')] },
@@ -268,7 +271,7 @@
   map.touchZoomRotate.disableRotation();
   map.addControl(new maplibregl.AttributionControl({
     compact: true,
-    customAttribution: 'USFS, BLM, ODFW, Idaho Fish and Game, Montana Fish, Wildlife & Parks, Montana State Library, Nevada Department of Wildlife, Oregon and Idaho counties, © OpenStreetMap contributors'
+    customAttribution: 'USFS, BLM, ODFW, Idaho Fish and Game, <a href="https://trails.idaho.gov/">Idaho Parks and Recreation (trails.idaho.gov)</a>, Montana Fish, Wildlife & Parks, Montana State Library, Nevada Department of Wildlife, Oregon and Idaho counties, © OpenStreetMap contributors'
   }), 'bottom-right');
   // Start with the credits folded away on small screens; the full list is in the panel.
   if (EMBED) map.once('idle', function () { window.parent.postMessage('mapwin-ready', window.location.origin); });
@@ -286,7 +289,7 @@
   var loaded = {}, failed = {};
   var SOURCES = { roads: ['roads_added'], mvum: ['mvum_roads', 'mvum_trails'], trails: ['trails'],
     land: ['land'], wilderness: ['wilderness'], water: ['creeks', 'lakes'], sites: ['sites'], lots: ['tax_lots'],
-    hunting: ['hunt_units', 'hunt_areas'], burns: ['burns'], fires: [], mines: ['mines'], snow: ['snow_trails'], ski: ['ski_runs', 'ski_lifts'],
+    hunting: ['hunt_units', 'hunt_areas'], burns: ['burns'], fires: [], closures: [], mines: ['mines'], snow: ['snow_trails'], ski: ['ski_runs', 'ski_lifts'],
     gates: ['gates'], springs: ['springs'], plss: ['plss', 'plss_towns'], steep: [], snowdepth: [], radar: [], cell: ['cell'], buildings: ['buildings'] };
   function markFailed(id, on) {
     var n = $('failed-' + id);
@@ -646,6 +649,7 @@
     },
     // Only a place in the drawing order: js/radar.js puts the pictures, one layer for each moment, right under it.
     radar: function () { add('radar', { id: 'radar-anchor', type: 'background', paint: { 'background-opacity': 0 } }); },
+    closures: function () { add('closures', { id: 'shut-anchor', type: 'background', paint: { 'background-opacity': 0 } }); },      // js/closures.js draws under it
     fires: function () { add('fires', { id: 'fires-anchor', type: 'background', paint: { 'background-opacity': 0 } }); },      // js/fires.js draws around it
     cell: function () {
       src('cell', 0.2);
@@ -835,7 +839,7 @@
   }
 
   // Drawing order, bottom to top.
-  var ORDER = ['snowdepth', 'steep', 'land', 'burns', 'cell', 'radar', 'plss', 'lots', 'wilderness', 'hunting', 'fires', 'water', 'roads', 'mvum', 'snow', 'ski', 'trails', 'springs', 'gates', 'buildings', 'mines', 'sites'];
+  var ORDER = ['snowdepth', 'steep', 'land', 'burns', 'cell', 'radar', 'plss', 'lots', 'wilderness', 'hunting', 'fires', 'water', 'roads', 'mvum', 'snow', 'ski', 'trails', 'closures', 'springs', 'gates', 'buildings', 'mines', 'sites'];
 
   // Cell coverage: for each carrier 2 = also in a moving vehicle, 1 = outdoors only, absent = nothing reported (tools/build_cell.py).
   var CELL = { v: 'Verizon', a: 'AT&T', t: 'T-Mobile' };
@@ -917,6 +921,7 @@
     });
     if (id === 'radar' && window.BCM && window.BCM.radar) window.BCM.radar.turn(on);
     if (id === 'fires' && window.BCM && window.BCM.fires) window.BCM.fires.turn(on);
+    if (id === 'closures' && window.BCM && window.BCM.closures) window.BCM.closures.turn(on);
     // A layer that is switched off stops loading for new areas; 'land' stays, because it answers taps.
     SOURCES[id].forEach(function (n) { if (on || n === 'land') wanted[n] = true; else delete wanted[n]; });
     if (on) fill();
@@ -1170,6 +1175,19 @@
     p.className = v.indexOf('not ') === 0 ? 'machine machine-no' : 'machine';
     p.dataset.icon = icon;
   }
+  // What Idaho Parks and Recreation has on a road or trail (tools/idaho_parks.py). MVUM and BLM records come first; the stricter of two is shown.
+  function parks(el, p) {
+    if (!p.state && !p.said && !/^Idaho Parks/.test(p.by || p.source || '')) return;
+    row(el, 'Idaho Parks lists it as', p.state);
+    row(el, 'Sources disagree', p.differ);
+    row(el, 'Remark from Idaho Parks', p.said);
+    var n = document.createElement('p'), a = document.createElement('a');
+    a.href = 'https://trails.idaho.gov/'; a.textContent = 'trails.idaho.gov'; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    n.className = 'parks-credit';
+    n.append('Idaho Parks and Recreation, ', a, ', copy of ' + PARKS_DATE + '. For information: it does not prove a route is open.');
+    el.appendChild(n);
+  }
+  var PARKS_DATE = 'December 26, 2026';      // written by tools/idaho_parks.py --fetch
   var ROAD_KIND = { main: LEGEND.roadMain.label, open: LEGEND.roadOpen.label, closed: LEGEND.roadClosed.label,
     unclear: LEGEND.roadUnclear.label, other: LEGEND.roadOther.label };
   function describe(f, land) {
@@ -1187,24 +1205,29 @@
       machine(el, 'utv', 'UTVs', !p.atv ? NO : WIDTH50.indexOf(p.symbol) >= 0 ? (p.atv === '01/01-12/31' ? '' : dates(p.atv) + ', ') + 'only 50 inches wide or less' : dates(p.atv));
       machine(el, 'atv', 'ATVs', dates(p.atv));
       machine(el, 'moto', 'Motorcycles', dates(p.motorcycle));
+      parks(el, p);
       row(el, 'Note', 'The printed Forest Service motor vehicle use map is the legal authority.');
     } else if (s === 'trails') {
       h.textContent = p.name || 'Trail';
       row(el, 'Use', LEGEND[p.wilderness ? 'trailWilderness' : p.motor ? 'trailMotor' : 'trailOther'].label);
       if (p.rating) row(el, 'BLM rating', p.rating);
-      row(el, (p.by ? 'State' : 'BLM') + ' lists it as', p.use);
-      if (p.motor && p.use) {
-        machine(el, 'utv', 'UTVs', p.use === 'UTV trail' ? 'listed' : p.use === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
-        machine(el, 'atv', 'ATVs', p.use === 'UTV trail' || p.use === 'ATV trail' ? 'listed' : 'not listed');
-        machine(el, 'moto', 'Motorcycles', 'listed');
+      var idaho = /^Idaho Parks/.test(p.by || ''), open = /no decision on record/.test(p.note || '') && !p.motor;
+      if (!idaho) row(el, (p.by ? 'State' : 'BLM') + ' lists it as', p.use);
+      if ((p.motor || (idaho && open)) && p.use) {
+        if (p.use === 'All vehicles') machine(el, 'jeep', 'Jeeps, cars and trucks', 'listed');
+        machine(el, 'utv', 'UTVs', p.use === 'UTV trail' || p.use === 'All vehicles' ? 'listed' : p.use === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
+        machine(el, 'atv', 'ATVs', /^(ATV trail|UTV trail|All vehicles)$/.test(p.use) ? 'listed' : 'not listed');
+        machine(el, 'moto', 'Motorcycles', p.use === 'Not for motor vehicles' ? 'not listed' : 'listed');
       }
       row(el, /no decision on record/.test(p.note || '') ? 'Riding' : 'Limit', p.note);
-      if (p.by) row(el, 'Source', p.by + '. For information only: it does not prove the trail is open.');
+      parks(el, p);
+      if (p.by && !idaho) row(el, 'Source', p.by + '. For information only: it does not prove the trail is open.');
       if (p.motor) row(el, 'Note', 'Ask the ' + (p.by ? 'land manager' : 'BLM office') + ' for current rules, seasons and vehicle width.');
     } else if (s === 'roads_added') {
       h.textContent = p.name || (p.id ? 'Road ' + p.id : 'Road');
       row(el, 'Status', ROAD_KIND[p.kind] || ROAD_KIND.other);
       row(el, 'Limit', p.note);
+      parks(el, p);
     } else if (s === 'tax_lots') {
       h.textContent = 'Private property';
       row(el, 'Note', 'Lines are approximate, not a survey.');
@@ -1555,6 +1578,8 @@
     row(el, 'Hidden', hiddenHere(lngLat, el._source));
     if (cell) row(el, 'Cell coverage', cell);
     if (window.BCM.fires) row(el, 'Active fires', window.BCM.fires.at(lngLat, el._props));
+    var shut = window.BCM.closures && window.BCM.closures.box(lngLat);      // js/closures.js: with the layer off too
+    if (shut) el.insertBefore(shut, el.querySelector('h3') ? el.querySelector('h3').nextSibling : el.firstChild);
     el.appendChild(h); el.appendChild(coordinateStrip(text)); el.appendChild(acts);
     var drop = document.createElement('button');
     drop.type = 'button';

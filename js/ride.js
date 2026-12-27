@@ -11,7 +11,7 @@
   var WORDS = { motorcycle: 'Dirt bike', atv: 'ATV, 50 in or less', utv: 'UTV, over 50 in', car: 'Jeep, truck or car', bicycle: 'Bicycle' };
   var ROADS = ['roads-case', 'roads-solid', 'roads-main-case', 'roads-main', 'roads-dash', 'roads-label', 'streets-label'];
   var WILD = ['trails-case', 'trails-wild', 'trails-label'], ROUTES = /^(mvr|mvt|trails)-/;
-  var ASK = 'BLM: People ride here, but BLM has no decision on record yet. Check with the field office';      // tools/blm_public.py writes it
+  var ASK = 'People ride here, but BLM has no decision on record yet. Check with the field office';      // tools/blm_public.py writes it
   var MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
   function today() { var d = new Date(), t = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + t(d.getMonth() + 1) + '-' + t(d.getDate()); }
   function dayNumber() { var p = (day.value || today()).split('-'); return +p[1] * 100 + +p[2]; }
@@ -28,9 +28,10 @@
   }
   // BLM words like "Closed March 1 - June 15". A closure for part of the day counts as closed: better left out than wrong.
   // Every closure in the note counts. Words these lines cannot read: left out, not guessed. ("Motorcycles only" is for filters().)
-  function closedNote(note, d) {
+  function closedNote(note, d) {             // the same words in js/plan-worker.js: change both
     var shut = false, width = { motorcycle: 0, atv: 50 };
-    var rest = note.replace(/^(BLM|State record): /, '').replace(/only vehicles (\d+) inches wide or less/gi, function (all, inches) {
+    if (/street-legal vehicles only/i.test(note) && kind !== 'car') shut = true;      // a dirt bike as sold is not street legal
+    var rest = note.replace(/\b(BLM|State record): /g, '').replace(ASK, '').replace(/street-legal vehicles only/gi, '').replace(/only vehicles (\d+) inches wide or less/gi, function (all, inches) {
       if (+inches < (kind in width ? width[kind] : 999)) shut = true;        // a car or a UTV over 50 in: its width is not known here
       return '';
     }).replace(/closed (\w+) (\d+) - (\w+) (\d+)/gi, function (all, m1, d1, m2, d2) {
@@ -42,7 +43,7 @@
   }
   function limitsSeen() {                    // every BLM limit on the roads and motor trails now loaded
     var seen = {};
-    (B.held('trails') || []).forEach(function (f) { var p = f.properties; if (p.motor && p.note) seen[p.note] = 1; });
+    (B.held('trails') || []).forEach(function (f) { var p = f.properties; if (p.note && (p.motor || p.note.indexOf(ASK) >= 0)) seen[p.note] = 1; });
     (B.held('roads_added') || []).forEach(function (f) { if (f.properties.note) seen[f.properties.note] = 1; });
     return seen;
   }
@@ -51,15 +52,20 @@
     Object.keys(seen).forEach(function (n) { if (closedNote(n, d) || (kind !== 'motorcycle' && /motorcycles only/i.test(n))) shut.push(n); });
     notes = Object.keys(seen).sort().join('|');
     var agency = kind === 'utv' ? ['all', ['!', ['in', ['get', 'symbol'], ['literal', B.width50]]], open('atv', d)] : open(kind, d);
-    var uses = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail'], atv: ['ATV trail', 'UTV trail'], utv: ['UTV trail'], car: [] }[kind];
+    var uses = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail', 'All vehicles'], atv: ['ATV trail', 'UTV trail', 'All vehicles'],
+      utv: ['UTV trail', 'All vehicles'], car: ['All vehicles'] }[kind];
     var motor = ['all', ['==', ['get', 'motor'], true], ['!=', ['get', 'wilderness'], true], ['!', ['in', ['coalesce', ['get', 'note'], ''], ['literal', shut]]]];
     var note = ['coalesce', ['get', 'note'], ''];
     // Dashed: no machine named, or only a state's list has it (by: for information, never "listed open"). Never compare two plain
     // words in a filter (['==', 'atv', 'utv']): the map library then reads the whole filter the old way and hiking trails come through.
     var maybe = ['any', ['!', ['has', 'use']], ['all', ['has', 'by'], ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]];
     if (kind === 'utv') maybe.push(['==', ['get', 'use'], 'ATV trail']);
-    return { roads: ['all', ['!=', ['get', 'kind'], 'closed'], ['!', ['in', note, ['literal', shut]]]], agency: agency, blm: motor.concat([['!', ['has', 'by']], ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]),
-      unsure: kind === 'car' ? ['literal', false] : ['any', motor.concat([maybe]), ['all', ['!=', ['get', 'wilderness'], true], ['==', note, ASK]]] };
+    var listed = ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]];
+    // BLM has not decided: dashed for every machine, or only for those a state's list names, if one has the trail.
+    var asked = ['all', ['!=', ['get', 'motor'], true], ['!=', ['get', 'wilderness'], true], ['in', ASK, note], ['!', ['in', note, ['literal', shut]]], ['any', ['!', ['has', 'use']], listed]];
+    // Main roads stay, to find your way by: a tap says which are for street-legal vehicles only.
+    return { roads: ['all', ['!=', ['get', 'kind'], 'closed'], ['any', ['==', ['get', 'kind'], 'main'], ['!', ['in', note, ['literal', shut]]]]], agency: agency, blm: motor.concat([['!', ['has', 'by']], ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]),
+      unsure: ['any', motor.concat([kind === 'car' ? ['all', ['has', 'by'], listed] : maybe]), kind === 'car' ? asked.concat([['has', 'use']]) : asked] };
   }
   var W = ['interpolate', ['linear'], ['zoom'], 9, 2, 12, 3.4, 15, 5, 18, 8], CASE = ['interpolate', ['linear'], ['zoom'], 9, 3.6, 12, 6, 15, 8, 18, 12];
   function layers() {
@@ -93,16 +99,16 @@
     });
     }
     ROADS.forEach(function (id) { B.limit('ride', id, bike ? null : f.roads); });
-    WILD.forEach(function (id) { B.limit('ride', id, bike ? ['!=', ['get', 'wilderness'], true] : null); });   // no bicycles in wilderness: federal law
+    WILD.forEach(function (id) { B.limit('ride', id, bike ? ['all', ['!=', ['get', 'wilderness'], true], ['!', ['in', 'no bicycles', ['coalesce', ['get', 'state'], '']]]] : null); });   // no bicycles in wilderness: federal law; nor where Idaho Parks lists foot and horse only
     var p = (day.value || today()).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
     out.textContent = WORDS[kind] + (bike ? '' : ', ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
     out.dataset.icon = { car: 'jeep', utv: 'utv', atv: 'atv', motorcycle: 'moto', bicycle: 'bike' }[kind];
-    $('ride-short').textContent = bike ? 'Wilderness trails are hidden: no bicycles there. Check local rules for the rest.' :
+    $('ride-short').textContent = bike ? 'Trails in wilderness, or listed for foot and horse only, are hidden: no bicycles there. Check local rules for the rest.' :
       'Routes listed as closed to you are hidden, and so are hiking trails. Other colors: no record, check signs.';
     Array.prototype.forEach.call(pick.querySelectorAll('[data-ride]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-ride') === kind)); });
     $('ride-legend').hidden = false;
     $('ride-key').hidden = bike;
-    $('ride-unsure-key').hidden = kind === 'car';
+    $('ride-unsure-key').hidden = bike;
     B.layers.changed();
   }
   function folded(yes) {                     small = yes;   // once chosen, a small card at the top leaves the map and its buttons free

@@ -398,6 +398,8 @@ def main():
                     with open(more) as fh:
                         src["features"] += json.load(fh)["features"]
             src["features"] = parking_and_boats(src["features"])
+            if parks:                         # trailheads and OHV areas only Idaho Parks lists
+                src["features"] += idaho_parks.new_points(SRC, src["features"])
         else:
             src = {"features": roads.on_photo(roads.load(name))}
         if parks and name in ("roads_added", "mvum_roads", "mvum_trails", "trails"):

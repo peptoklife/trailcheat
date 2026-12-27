@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Idaho Parks and Recreation's "Idaho Recreation Trails": who may use a route and when, closures, routes and trailheads the map lacks.
 
-    python3 tools/idaho_parks.py --fetch            take a new copy of the whole list (about 40 requests, one at a time)
+    python3 tools/idaho_parks.py --fetch            take a new copy of the whole list (about 40 requests, one at a time), write js/idaho-closures.json
     AREA=murphy ~/.cache/trailcheat/venv/bin/python tools/idaho_parks.py       write that area's files from the copy
 
 The copy stays in ~/.cache/trailcheat/idaho-parks, never in the repository. Its date is shown on the map: they change the list every day.
@@ -19,6 +19,8 @@ import sys
 import time
 import urllib.parse
 import urllib.request
+
+import blm_public
 
 ITEM = "https://www.arcgis.com/sharing/rest/content/items/5a08280a853b41b69115a3fc0abbd2bc?f=json"
 SERVICE = "https://services1.arcgis.com/CNPdEkvnGl65jCX8/arcgis/rest/services/Idaho_Recreation_Trails/FeatureServer"
@@ -95,11 +97,12 @@ CLASS = {0: ("Not for motor vehicles", None), 51: ("Foot and horse only: no moto
          1: ("Road, all vehicles", ALL), 2: ("Road, all vehicles, part of the year", ALL),
          3: ("Highway-legal vehicles only: no OHVs", "legal"), 4: ("Highway-legal vehicles only, part of the year: no OHVs", "legal"),
          5: ("High-clearance route, all vehicles", ALL), 6: ("High-clearance route, all vehicles, part of the year", ALL),
-         18: ("UTVs, ATVs and motorcycles", WIDE), 19: ("UTVs, ATVs and motorcycles, part of the year", WIDE),
+         18: ("Wide trail: UTVs, ATVs and motorcycles", WIDE), 19: ("Wide trail: UTVs, ATVs and motorcycles, part of the year", WIDE),      # says nothing about cars: some are open to them
          7: ("Vehicles 50 inches wide or less", NARROW), 8: ("Vehicles 50 inches wide or less, part of the year", NARROW),
          9: ("Motorcycles only", SINGLE), 10: ("Motorcycles only, part of the year", SINGLE),
          15: ("Other road, use not stated", ""), 16: ("Other road, part of the year, use not stated", ""),
          90: ("No designation: who may use it is not known", ""), 30: ("Long-distance route: see each road on it", "")}
+NOT_MOTOR = "Not for motor vehicles"
 RANK = {None: 0, SINGLE: 1, NARROW: 2, WIDE: 3, ALL: 4}
 # Ranger districts whose motor routes the Forest Service's national data does not hold at all (counted 26 Dec 2026: Salmon River,
 # Red River, Moose Creek and Hells Canyon 0 to 7 percent, every other one nearly all). Only there may this list say which machines a
@@ -251,7 +254,7 @@ class Join:
                 yield ax + (bx - ax) * (t + .5) / n, ay + (by - ay) * (t + .5) / n, math.atan2(by - ay, bx - ax), d / n
 
     def nearest(self, grid, x, y, h, close=CLOSE, turn=TURN, skip=None):
-        best, who = close, None
+        best, who = close, None              # self.off: how far away it was
         for i in (-1, 0, 1):
             for j in (-1, 0, 1):
                 for ax, ay, bx, by, r in grid.get((int(x // 80) + i, int(y // 80) + j), ()):
@@ -262,12 +265,14 @@ class Join:
                         t = abs(math.degrees(math.atan2(vy, vx) - h)) % 180
                         if min(t, 180 - t) <= turn:
                             best, who = off, r
+        self.off = best
         return who
 
-    def on(self, g, number=None):
+    def on(self, g, number=None, road=None):
         """The list's routes that run along this line: [properties], the longest first, or [] when less than 80 percent of it is covered.
-        number: only routes with this forest number, for the Forest Service's own lines."""
-        hits, all_ = {}, 0
+        number: only routes with this forest number, for the Forest Service's own lines.
+        road: is our line a road? A path beside a road is not the road, nor the other way round: those two must lie on each other."""
+        hits, far, all_ = {}, {}, 0
         skip = (lambda r: not same_number(number, self.rows[r]["properties"].get("id"))) if number else None
         for c in parts(g):
             for x, y, h, m in self.walk(c):
@@ -275,6 +280,10 @@ class Join:
                 r = self.nearest(self.grid, x, y, h, skip=skip)
                 if r is not None:
                     hits[r] = hits.get(r, 0) + m
+                    far[r] = far.get(r, 0) + m * self.off
+        if road is not None:
+            path = lambda r: CLASS[self.rows[r]["properties"]["kind"]][1] in (None, SINGLE, NARROW)
+            hits = {r: m for r, m in hits.items() if m and (path(r) != road or far[r] / m <= 8)}
         if not all_ or sum(hits.values()) < SURE * all_:
             return []
         kinds, order = {}, sorted(hits, key=hits.get, reverse=True)
@@ -340,7 +349,7 @@ class Join:
         v, was = self.verdict(rows), {}
         if v["use"] == "":
             return
-        lets = {None: (), "legal": ("car", "motorcycle"), SINGLE: ("motorcycle",), NARROW: ("motorcycle", "atv"), WIDE: ("motorcycle", "atv"), ALL: ("car", "motorcycle", "atv")}[v["use"]]
+        lets = {None: (), "legal": ("car", "motorcycle"), SINGLE: ("motorcycle",), NARROW: ("motorcycle", "atv"), WIDE: ("car", "motorcycle", "atv"), ALL: ("car", "motorcycle", "atv")}[v["use"]]
         for k in ("car", "motorcycle", "atv"):
             old = (p.get(k) or "").strip()
             have = days(old) if old else frozenset()
@@ -365,15 +374,20 @@ class Join:
 
     def trail(self, f):
         p = f["properties"]
-        rows = self.on(f["geometry"])
+        rows = self.on(f["geometry"], road=False)
         if not rows:
             return
         self.tally("trails matched")
         v = self.verdict(rows)
         use = ALL if v["use"] == "legal" else v["use"]
-        note, undecided = p.get("note") or "", bool(re.search(r"not (assessed|decided)|no decision|has not said", p.get("note") or "", re.I))
+        note = p.get("note") or ""
+        # BLM saw riders and has decided nothing (most of these: the Grand View plan, which BLM cancelled in April 2024), or limits
+        # the trail to some vehicles and does not say which. This list's class is then its own listing, never a BLM decision.
+        undecided, unsaid = note.endswith(blm_public.NO_DECISION), note.endswith(blm_public.NOT_SAID)
         if p.get("by"):
             return                                   # another state's record, on the border: Idaho's list says nothing there
+        if use == "" and not v["said"]:
+            return
         self.told(p, v)
         if use == "":
             return
@@ -382,7 +396,13 @@ class Join:
                 p.pop("state"), p.pop("said", None)       # no motor vehicles in wilderness, whatever a line beside it says
             return
         forest = v["who"] == "Forest Service" and v["office"] not in NO_MVUM
-        if p.get("motor") and p.get("use") and not undecided:       # BLM's own record names the machines
+        limit = self.limit(v) if use else ""
+        if undecided:                                # stays "motor use not confirmed": js/ride.js shows it dashed to these machines only
+            p.update(use=use or NOT_MOTOR, by=WHO, differ="This is Idaho Parks' listing, not a BLM decision.")
+            if limit and not re.search(r"closed", note, re.I):
+                p["note"] = "State record: " + limit + ". " + note
+            self.tally("trails: BLM undecided, listed here " + ("for motors" if use else "as not for motors"))
+        elif p.get("motor") and p.get("use"):         # BLM's own record names the machines
             if RANK[use] < RANK[p["use"]]:
                 p["differ"] = f"BLM lists it as: {p['use']}. Idaho Parks lists less. The stricter is shown."
                 self.tally("trails: BLM's record narrowed")
@@ -391,18 +411,21 @@ class Join:
                     p.pop("use")
                 else:
                     p["use"] = use
+            elif RANK[use] > RANK[p["use"]]:
+                p["differ"] = "Idaho Parks lists it for more vehicles than BLM does. BLM's record, the stricter, is shown."
+                self.tally("trails: wider here than BLM, BLM's kept")
             self.dates(p, v)
-        elif p.get("motor") and not undecided:       # BLM limits it, or gives no kind: its words stay, the list only adds what it says
+        elif p.get("motor") and not unsaid:           # BLM gives no kind, or a limit of its own: its words stay, the list only adds dates
             self.dates(p, v)
         elif not p.get("motor") and "closed to" in note:
             if use:
                 p["differ"] = "Idaho Parks lists it for motor vehicles, BLM as closed to them. The stricter is shown."
                 self.tally("trails: closed by BLM, open here")
         elif use is None:
-            if p.get("motor"):                       # seen used by motors, not decided by BLM, and not for motors on this list
+            if p.get("motor"):                       # limited by BLM, which has not said to whom
                 p["motor"] = False
-                p.pop("use", None)
-                p["differ"] = "BLM has seen motor vehicles here but has not decided. Idaho Parks lists it as not for them. The stricter is shown."
+                p.pop("note", None)
+                p["differ"] = "BLM limits it to some vehicles and has not said which. Idaho Parks lists it as not for motor vehicles. The stricter is shown."
             self.tally("trails: now known as not for motors")
         elif forest:
             p["differ"] = "The Forest Service's motor route data does not show it as a motor route. The printed motor vehicle use map decides."
@@ -410,9 +433,8 @@ class Join:
         else:
             self.tally("trails: now with a class")
             p.update(motor=True, use=use, by=WHO)
-            if undecided:
-                p["differ"] = "BLM has not decided who may use it."
-            limit = self.limit(v)
+            if unsaid:
+                p["differ"] = "BLM limits it to some vehicles and has not said which."
             p.pop("note", None)
             if limit:
                 p["note"] = "State record: " + limit
@@ -432,7 +454,7 @@ class Join:
         p = f["properties"]
         if p.get("kind") == "main" and not p.get("name"):
             return
-        rows = self.on(f["geometry"])
+        rows = self.on(f["geometry"], road=True)
         if not rows:
             return
         self.tally("roads matched")
@@ -445,7 +467,7 @@ class Join:
                 p["differ"] = "Listed as closed by the Forest Service or BLM, but not by Idaho Parks. The stricter is shown."
                 self.tally("roads: closed on ours, open here")
             return
-        words = {"legal": "Street-legal vehicles only", None: "Not for motor vehicles", SINGLE: "Motorcycles only", NARROW: "Only vehicles 50 inches wide or less"}.get(v["use"], "")
+        words = {"legal": "Street-legal vehicles only", None: NOT_MOTOR, SINGLE: "Motorcycles only", NARROW: "Only vehicles 50 inches wide or less"}.get(v["use"], "")
         if p.get("kind") == "main" and v["use"] != "legal":
             words = ""                               # a street is not a trail because one runs beside it
             v["open"] = YEAR
@@ -494,6 +516,10 @@ class Join:
                     long = sum(math.hypot((b[0] - a[0]) * self.kx, (b[1] - a[1]) * self.ky) for a, b in zip(r, r[1:]))
                     if long < 150:
                         continue
+                    beside = sum(m for x, y, h, m in self.walk(r) if self.nearest(grid, x, y, h, 50, 25) is not None)
+                    if beside > long / 2:
+                        self.tally("left out: beside a line of ours, likely the same one")
+                        continue
                     v = self.verdict([p])
                     name = p.get("name", "")
                     q = {"name": name, "source": WHO, "new": True}
@@ -522,8 +548,120 @@ class Join:
         return out
 
 
+# ---- Trailheads, OHV areas and access notes -> data/<area>/sites_idaho.geojson
+def points():
+    """The list's fire lookouts are left out: they are the Forest Fire Lookout Association's, most of them gone. So are its links to maps and plans."""
+    import areas
+    w, s, e, n = areas.BOX
+    out = []
+    for f in read("points"):
+        p, (x, y) = f["properties"], f["geometry"]["coordinates"][:2]
+        name, said, kind = clean(p["SITE_NAME"]), clean(p["Narrative"]), p["SITE_TYPE"]
+        icon = {"Trailhead": "siteTrailhead", "OHV Area": "siteOhv"}.get(kind)
+        if kind == "Information" and re.search(r"access restriction|inholding|permit required", name, re.I):
+            icon = "siteInfo"
+        if not icon or not (w <= x < e and s <= y < n):
+            continue
+        name, said = (re.sub(r"\s*\bcabins?\b", "", t, flags=re.I).strip() for t in (name, said))      # the word is never printed (CLAUDE.md)
+        if icon == "siteTrailhead" and not re.search(r"trail ?head|\bTH\b|area", name, re.I):
+            name += " Trailhead"
+        q = {"name": name, "icon": icon, "note": (said[:300].rstrip(". ") + ". " if said else "") + f"From {WHO} (trails.idaho.gov): check before you go."}
+        if re.match(r"https://www\.(blm|fs\.usda)\.gov/", p["URL_1"] or "") and "web.archive" not in p["URL_1"]:
+            q["url"] = p["URL_1"]
+        out.append({"type": "Feature", "properties": q, "geometry": {"type": "Point", "coordinates": [round(x, 6), round(y, 6)]}})
+    path = os.path.join(areas.DATA, "sites_idaho.geojson")
+    if out:
+        with open(path, "w") as f:
+            json.dump({"type": "FeatureCollection", "features": out}, f, separators=(",", ":"))
+    elif os.path.exists(path):
+        os.remove(path)
+    print(areas.AREA, len(out), "places")
+
+
+def new_points(folder, sites):
+    """Those the map does not have: no trailhead, parking area or camp of the same name within 800 m, nor any trailhead within 200 m."""
+    path = os.path.join(folder, "sites_idaho.geojson")
+    if not os.path.exists(path):
+        return []
+    with open(path) as f:
+        mine = json.load(f)["features"]
+    words = lambda t: set(re.findall(r"[a-z]{4,}", t.lower())) - {"trailhead", "trail", "head", "area", "campground", "creek", "lake", "upper", "lower", "north", "south", "east", "west", "recreation"}
+    def far(a, b):
+        return math.hypot((a[0] - b[0]) * math.cos(math.radians(a[1])), a[1] - b[1]) * 111320
+    out = []
+    for f in mine:
+        p, at, twin = f["properties"], f["geometry"]["coordinates"], False
+        for g in sites + out:
+            q = g["properties"]
+            if g["geometry"]["type"] != "Point" or q.get("icon") not in ("siteTrailhead", "siteOhv", "siteCamp", "siteInfo", "siteSno"):
+                continue
+            d = far(at, g["geometry"]["coordinates"])
+            if (d < 800 and words(p["name"]) & words(q.get("name") or "")) or (d < 200 and p["icon"] != "siteInfo" and q.get("icon") in ("siteTrailhead", "siteOhv")):
+                twin = True
+                break
+        if not twin:
+            out.append(f)
+    return out
+
+
+# ---- Closures and restricted areas: one dated copy for the whole state, js/idaho-closures.json. js/closures.js draws it and, when
+# somebody taps a spot in Idaho, asks the service for today's list. Field names stay as they are there, so both read alike.
+FIELDS = {"closures": "ID,NAME,OFFICE,PHONE,Date_Order_Signed,Date_Order_Expires,DateStart,DateEnd,Narrative,URL_1,EditDate",
+          "areas": "Restricted_Area_Name,Restricted_Area_Type,OFFICE,OFFICE_PHONE,Date_Order_Signed,Date_Order_Expires,Date_Start,Date_End,Narrative,URL_1,EditDate"}
+
+
+def stamp(iso):
+    """The date of the copy, in the words of the site."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    words = datetime.date.fromisoformat(iso).strftime("%B %-d, %Y")
+    for name, before in (("js/map.js", "PARKS_DATE = '"), ("map.html", "trails.idaho.gov</a>, copy of "), ("index.html", "trails.idaho.gov</a>, copy of ")):
+        with open(os.path.join(root, name), encoding="utf-8") as f:
+            text = f.read()
+        new, n = re.subn(re.escape(before) + r"[A-Z][a-z]+ \d+, \d{4}", before + words, text)
+        if not n:
+            raise SystemExit(f"{name}: no place for the date of the copy")
+        with open(os.path.join(root, name), "w", encoding="utf-8") as f:
+            f.write(new)
+
+
+def closures():
+    from build_layers import line
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(RAW, "meta.json")) as f:
+        meta = json.load(f)
+    out = {"date": meta["date"], "changed": {k: v["changed"] for k, v in meta["layers"].items()}}
+    for name, fields in FIELDS.items():
+        out[name] = []
+        for f in read(name):
+            p, g = f["properties"], f["geometry"]
+            if name == "closures":
+                c = [c for c in (line(c, 4.0) for c in parts(g)) if len(c) > 1]
+                g = {"type": "MultiLineString", "coordinates": c}
+            else:
+                polys = [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]
+                g = {"type": "MultiPolygon", "coordinates": [[r for r in (line(r, 6.0) for r in poly) if len(r) > 3] for poly in polys]}
+                g["coordinates"] = [poly for poly in g["coordinates"] if poly]
+            out[name].append({"type": "Feature", "properties": {k: p[k] for k in fields.split(",") if p.get(k) not in (None, "", " ")}, "geometry": g})
+        if len(out[name]) != meta["layers"][name]["count"]:
+            raise SystemExit(f"{name}: some are missing")
+    # Where the list speaks at all: Idaho's outline (US Census), to about a mile, so that a tap in Montana does not say "no closure"
+    with open(os.path.join(root, "data", "state_lines.geojson")) as f:
+        idaho = [x for x in json.load(f)["features"] if "Idaho" in x["properties"].values() or "ID" in x["properties"].values()][0]["geometry"]
+    polys = [idaho["coordinates"]] if idaho["type"] == "Polygon" else idaho["coordinates"]
+    out["idaho"] = line(max((p[0] for p in polys), key=len), 700.0, 3)
+    path = os.path.join(root, "js", "idaho-closures.json")
+    with open(path, "w") as f:
+        json.dump(out, f, separators=(",", ":"), ensure_ascii=False)
+    stamp(meta["date"])
+    print("closures", len(out["closures"]), "areas", len(out["areas"]), "outline", len(out["idaho"]), f"{os.path.getsize(path) / 1e3:.0f} kB")
+
+
 if __name__ == "__main__":
     if "--fetch" in sys.argv:
         fetch()
+        closures()
+    elif "--closures" in sys.argv:
+        closures()
     else:
         slice_()
+        points()
