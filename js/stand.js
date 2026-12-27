@@ -34,7 +34,10 @@
   document.body.appendChild(bar);
   function eyeHeight() { $('eye-height').textContent = B.units.height(EYE); }
   eyeHeight();
-  document.addEventListener('bcm:units', eyeHeight);
+  document.addEventListener('bcm:units', function () {
+    eyeHeight();
+    shown.forEach(function (s) { s.el.childNodes[1].textContent = B.units.distance(s.d, s.d < 16093 ? 1 : 0); });
+  });
   var peaksBox = document.createElement('div');
   peaksBox.className = 'stand-peaks';
   peaksBox.setAttribute('aria-hidden', 'true');
