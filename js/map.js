@@ -160,7 +160,7 @@
       note: 'Airports with airline service inside this map. Zoom in for the terminal. From OpenStreetMap volunteers, so things are missing or out of date, and all floors are drawn together: tap a place for its level. Gates are shown only where the number mapped comes to at least 8 of 10 of the number the airport gives. Gates change: check your airline or the signs.',
       samples: [S('airport'), S('airTerminal'), S('airGate'), S('airSecurity'), S('airBags'), S('airToilet'), S('airFood'), S('airParking'), S('airRental'), S('airCurb')] },
     { id: 'lots', label: 'Property lines', on: true,
-      note: 'Approximate, not a survey. Shown when zoomed in. In California, Colorado, Idaho, Montana, Utah, Vermont and Washington: only parcels of about 10 acres or more, in California only Mono and Nevada counties, in Colorado not inside the larger towns, and in Idaho only Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington counties. None for the rest of California and Idaho, for the states of Nevada, New Hampshire, New Mexico, South Dakota and Wyoming, for Arizona so far, or for these Colorado counties: Alamosa, Chaffee, Conejos, Costilla, Delta, Fremont, Jackson, Las Animas, Mineral and Montrose: there a tap tells who manages the land in general, not where the boundary is.',
+      note: 'Approximate, not a survey. Shown when zoomed in. In California, Colorado, Idaho, Montana, Nevada, Utah, Vermont and Washington: only parcels of about 10 acres or more, in California only Mono and Nevada counties, in the state of Nevada only Douglas, Humboldt, Lander (as of 2023) and Pershing counties and not inside towns, in Colorado not inside the larger towns, and in Idaho only Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington counties. None for the rest of California, Idaho and Nevada, for the states of New Hampshire, New Mexico, South Dakota and Wyoming, for Arizona so far, or for these Colorado counties: Alamosa, Chaffee, Conejos, Costilla, Delta, Fremont, Jackson, Las Animas, Mineral and Montrose: there a tap tells who manages the land in general, not where the boundary is.',
       samples: [S('lotPrivate'), S('lotPublic')] },
     { id: 'buildings', label: 'Buildings in 3D', on: true,
       note: 'Granite only so far, and only in the 3D and standing views. Shapes and heights are approximate, measured from the air in 2020. Buildings are private property: do not go in without permission.',
@@ -1351,6 +1351,14 @@
   });
 
   // ---- Tap for details -------------------------------------------------------
+  // The part of Johnson Valley that the public shares with the Marines (tools/california.py gives it this name)
+  var SHARED = 'Johnson Valley Shared Use Area';
+  function sharedSays(el) {
+    row(el, 'Warning', 'Shared with the Marines: closed to the public during military training (about two months a year, in BLM’s record). Check the Marine Corps’ dates before you go, obey the signs, and never touch anything that may be ammunition.');
+    var a = document.createElement('a');
+    a.href = 'https://www.29palms.marines.mil/johnsonvalley/'; a.textContent = 'Closure dates (Marine Corps)'; a.rel = 'noopener'; a.target = '_blank'; a.className = 'site-link';
+    el.appendChild(a);
+  }
   function row(parent, k, v) {
     if (v === undefined || v === null || v === '') return;
     var p = document.createElement('p');
@@ -1595,7 +1603,9 @@
     } else if (s === 'land') {
       h.textContent = p.name || p.kind;
       if (p.name && String(p.name).toLowerCase().indexOf(String(p.kind).toLowerCase()) < 0) row(el, 'Land', p.kind);
-      if (p.kind === 'Military land') row(el, 'Warning', 'Access is limited and can be dangerous (live firing). Stay out unless the installation says it is open, and obey what is posted.');
+      if (p.name === SHARED) {
+        sharedSays(el);
+      } else if (p.kind === 'Military land') row(el, 'Warning', 'Access is limited and can be dangerous (live firing). Stay out unless the installation says it is open, and obey what is posted.');
       if (p.kind === 'Tribal land') row(el, 'Access', 'The tribe’s rules apply here, and a state license may not be enough. Get the tribe’s permission before you enter, camp, hunt, fish or ride: ask the tribal office.');
       if (/an open riding area$/.test(p.name || '')) row(el, 'Riding', 'BLM lists the whole area as open to motor vehicles, not only its routes. Parts can be closed, and rules on permits and flags differ: ask BLM and follow the signs.');
       if (/State Trust Land$/.test(p.name || '')) row(el, 'Access', 'Closed to the public unless Colorado Parks and Wildlife leases it for hunting and fishing. Those pieces are usually open Sept 1 to the end of February, with a license: turn on the hunting layer to see them, and obey the signs.');
@@ -2134,7 +2144,8 @@
         if (official) node.appendChild(official);
       }
       if (land && land.properties.kind === 'Tribal land') row(node, 'Access', 'Tribal land: the tribe’s rules apply. Ask the tribal office before you enter.');
-      if (land && land.properties.kind === 'Military land') row(node, 'Warning', 'Military land: stay out unless the installation says it is open.');
+      if (land && land.properties.name === SHARED) sharedSays(node);
+      else if (land && land.properties.kind === 'Military land') row(node, 'Warning', 'Military land: stay out unless the installation says it is open.');
     }
     if (node && map.getLayer('hunt-fill') && map.getLayoutProperty('hunt-fill', 'visibility') !== 'none') {
       var unit = ask(e.point, ['hunt-fill'])[0];
@@ -2256,7 +2267,7 @@
   var find = $('find'), findBox = $('find-box'), findList = $('find-list'), findNote = $('find-note'), findOpen = $('find-open');
   var pin = null, towns = null, landmarks = null, tried = {}, lists = {}, waiting = 0, missed = '';
   var NEAREST = 9, FARTHER = 12;
-  var RANK = { 'Town or place': 0, 'Motor trail': 0, 'Road or trail': 1, '4x4 road or trail (jeep, UTV)': 0, 'Bicycle trail': 0, 'Motorcycle trail': 0, 'ATV trail': 0, 'Hiking trail': 2, 'Route of several trails': 2, 'Wilderness': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
+  var RANK = { 'Town or place': 0, 'Motor trail': 0, 'Road or trail': 1, '4x4 road or trail (jeep, UTV)': 0, 'Bicycle trail': 0, 'Motorcycle trail': 0, 'ATV trail': 0, 'Hiking trail': 2, 'Route of several trails': 2, 'Wilderness': 1, 'Park': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
   var HELP = 'Search by name, road number or GPS.';
 
   function readCoords(text) {
@@ -2550,7 +2561,8 @@
   }
   function goArea(a, direct) {
     showFind(false);
-    map.fitBounds([[a.box[0], a.box[1]], [a.box[2], a.box[3]]], { padding: 10, maxZoom: 11, animate: !direct });
+    var b = a.open || a.box;                         // open: where to look when the middle of the square is sea
+    map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 10, maxZoom: 11, animate: !direct });
   }
   function goSki(s, direct) {                         // to the ski area on this map, with the way into its 3D map open
     showFind(false);
