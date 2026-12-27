@@ -1,4 +1,4 @@
-"""What Utah, Wyoming, California and Colorado (utah.py, wyoming.py, california.py, colorado.py) share: BLM's national routes and recreation points, and small helpers.
+"""What Utah, Wyoming, California, Colorado, Arizona and New Mexico (utah.py, wyoming.py, california.py, colorado.py, arizona.py, new_mexico.py) share: BLM's national routes and recreation points, and small helpers.
 
 - Routes: BLM's national Ground Transportation layers, the ones montana.py reads. Terms: "as is", not a legal record, cite
   BLM and say what was changed (here: lines thinned, limits put into the site's own words). They hold the routes BLM lists
@@ -20,6 +20,7 @@ ALLOWED = {"MTC_ONLY": SINGLE, "TECH_MTC_ONLY": SINGLE, "MTC_SHARED": SINGLE, "M
            "MTC_ATV_SHARED": "ATV trail", "MTC_ATV_UTV_ONLY": "UTV trail", "MTC_ATV_UTV_SHARED": "UTV trail"}
 SEEN = {"ATV": "ATV trail", "UTV": "UTV trail", "MOTORIZED SINGLE-TRACK": SINGLE, "MOTORIZED SINGLE TRACK": SINGLE}
 NOT_SAID = "Limited to some vehicles, but BLM has not said which"
+NO_DECISION = "People ride here, but BLM has no decision on record yet. Check with the field office"      # js/ride.js knows these words
 NOT_PUBLIC = re.compile(r"authorized use only|\buser(admin|ranch|mine|other)|aircraft|transhorse|transhike|e-?bike|"
                         r"non-motorized bike", re.I)
 NARROW = re.compile(r"single ?track|sgl trk|motorcycle route|2 wheeled", re.I)
@@ -75,8 +76,11 @@ def limits(p):
         notes.append("Motorcycles only")
     if allow == "STRT_LGL_VEH":
         notes.append("Street-legal vehicles only")
-    opened = re.search(r"limited to (\d+)/(\d+) *- *(\d+)/(\d+)", text, re.I)
-    shut = re.search(r"closed from (\w+) (\d+) *- *(\w+) (\d+)", text, re.I)
+    if allow.startswith("TECH_") and "MTC" not in allow and p.get("ADMIN_ST") in ("AZ", "NM"):
+        notes.append("High-clearance vehicles only" if "HI_CLEAR" in allow else "Listed for technical vehicles")
+    find = re.fullmatch if p.get("ADMIN_ST") in ("AZ", "NM") else re.search      # there a date with more words around it is shown as written
+    opened = find(r"limited to (\d+)/(\d+) *- *(\d+)/(\d+)", text, re.I)
+    shut = find(r"closed from (\w+) (\d+) *- *(\w+) (\d+)", text, re.I)
     if opened:
         notes.append(closed_outside(*map(int, opened.groups())))
         read = True
@@ -120,6 +124,9 @@ def routes(state):
                 if state == "CA":
                     import california
                     p = california.blm_words(p)
+                if state in ("AZ", "NM"):
+                    import arizona
+                    p = arizona.blm_words(p)
                 shut, use, note = limits(p)
                 plan, mode = p.get("PLAN_OHV_ROUTE_DSGNTN") or "", (p.get("PLAN_MODE_TRNSPRT") or "").upper()
                 motor = not shut and mode == "MOTORIZED" and plan in ("Open", "Limited")

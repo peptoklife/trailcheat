@@ -311,7 +311,11 @@ BACK_LINK = (".x3d .top h1{display:flex;align-items:center;gap:12px;min-width:0}
 
 
 def way_out(html, slug):
-    """The button that leaves the 3D map, at the top left of every ski page."""
+    """The button that leaves the 3D map, at the top left of every ski page, and the link to every source after its credits."""
+    if "/sources#3d-ski-maps" not in html:
+        html, n = re.subn(r'(Meta and World Resources Institute</a>.*?)</p>', r'\1 <a href="/sources#3d-ski-maps">All sources</a>.</p>', html, count=1, flags=re.S)
+        if not n:
+            print(f"{slug}: no credits found, so no link to /sources was added: look at the page")
     return re.sub(r'<h1><a href="/map#go=%s"[^>]*>.*?</a>' % slug, f'<h1><a href="/map#go={slug}" aria-label="Exit the 3D map, back to the Trailcheat map">'
                   '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>'
                   '<b>Exit<i> 3D map</i></b></a>', html, count=1, flags=re.S)

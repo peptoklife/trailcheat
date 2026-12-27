@@ -157,6 +157,8 @@ html:not(.embed-idle):not(.standing) .map-page { --bar-h: calc(var(--header-row)
 #ride-bar:not(.top-bar) #ride-short { display: none; }
 .standing .top-bars { display: none; }
 .measure-bar p { margin: 0 0 10px; font-weight: 600; }
+#file-bar .file-which { margin: 10px 0 0; }
+#file-gpx, #file-kml { min-width: 84px; }
 /* Way back, share, climb, sun and shade, ride today */
 .measure-bar { max-height: 70vh; max-height: 70dvh; overflow-y: auto; }
 .measure-bar .bar-small { font-size: 13px; font-weight: 400; color: #55605a; line-height: 1.35; }
@@ -826,6 +828,9 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 [data-icon="share"] {
   --symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M12 15V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2'/%3E%3C/svg%3E");
 }
+[data-icon="save"] {
+  --symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M12 3v12m-5-5 5 5 5-5M3 15v6h18v-6'/%3E%3C/svg%3E");
+}
 [data-icon="climb"] {
   --symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M2 20l7-12 3 5 4-8 6 15z'/%3E%3C/svg%3E");
 }
@@ -1206,3 +1211,5 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 .layer .fires-retry { min-height:44px; margin:0 0 8px; padding:0 16px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--brand); font:inherit; font-weight:600; cursor:pointer; }
 #fires-now [hidden], #fires-now[hidden], #fires-chip[hidden] { display:none; }
 #fires-chip { width:fit-content; max-width:100%; min-height:44px; padding:6px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; color:#893713; font:inherit; font-size:13.5px; font-weight:600; text-align:left; pointer-events:auto; cursor:pointer; }
+
+#map-sources, #map-sources a { overflow-wrap: anywhere; }

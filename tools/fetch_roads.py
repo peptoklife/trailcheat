@@ -129,7 +129,9 @@ def idaho_routes():
     A trail is what BLM saw used as single track, ATV or UTV trail or on foot, or planned as a trail.
     name: BLM's route name. use: the kind of motor trail. closed: BLM's plan closes it to motor vehicles.
     note: BLM's own words where a route is limited ("Closed January 15 - July 31").
-    What BLM allows comes before what it saw: a limited route that names no vehicle gets no kind (blm_public.only_seen)."""
+    What BLM allows comes before what it saw: a limited route that names no vehicle gets no kind (blm_public.only_seen).
+    Where BLM saw riders and has decided nothing (some 4,200 records, most of them in the Grand View plan south of Boise, which
+    BLM cancelled in April 2024), the trail is no motor trail and says so."""
     import blm_public
     out = []
     for f in arcgis(BLM_ID, 0.14):
@@ -140,16 +142,25 @@ def idaho_routes():
         name = " ".join((p.get("ROUTE_PRMRY_NM") or "").split())
         name = "" if name.lower() in ("unknown", "unnamed", "none", "n/a") else name.title() if name.isupper() else name
         motor = (seen in ("MOTORIZED SINGLE TRACK", "UTV", "ATV") or
-                 (seen == "UNKNOWN" and (p.get("PLAN_MODE_TRNSPRT") or "").upper() == "MOTORIZED")) and not allow.startswith(("NON_MOTO", "EQU"))
+                 (seen == "UNKNOWN" and (p.get("PLAN_MODE_TRNSPRT") or "").upper() == "MOTORIZED")) and \
+            not allow.startswith(("NON_MOTO", "EQU", "HIK", "BIKE")) and not (p.get("PLAN_MODE_TRNSPRT") or "").upper().startswith("NON")
         limit = " ".join((p.get("OHV_DSGNTN_LIM_EXPLAIN") or "").split())
         use = ID_TRAIL.get(seen, "") if motor else ""
         if use and allow in blm_public.ALLOWED:
             use = blm_public.narrower(use, blm_public.ALLOWED[allow])
         elif use and blm_public.only_seen(p):
             use, limit = "", limit or blm_public.NOT_SAID
+        elif use and allow not in ("", "UNK", "ALL_MOTO_VEH"):          # street-legal vehicles only, and the like: not for every machine seen there
+            use, limit = "", limit or ("Street-legal vehicles only" if allow == "STRT_LGL_VEH" else blm_public.NOT_SAID)
+        if use == "UTV trail" and p.get("COORD_SRC2") == "TMP - Murphy":
+            # BLM's Murphy Subregion Travel Map (2012, still the one its trail pages point to) draws these as ATV trails, "50 inches
+            # wide or less. UTV and vehicles wider than 50 inches are prohibited"; its route records say UTV. The stricter one counts.
+            use, limit = "ATV trail", ". ".join(x for x in ("Only vehicles 50 inches wide or less", limit) if x)
+        if trail and motor and (p.get("PLAN_OHV_ROUTE_DSGNTN") or "UNKNOWN").upper() == "UNKNOWN":
+            motor, use, limit = False, "", ". ".join(x for x in (limit, blm_public.NO_DECISION) if x)
         out.append((trail, {"name": name, "use": use, "motor": motor,
                             "closed": (p.get("PLAN_OHV_ROUTE_DSGNTN") or "").upper() == "CLOSED",
-                            "note": ("BLM: " + limit[:160]) if limit else ""}, f["geometry"]))
+                            "note": ("BLM: " + limit[:200]) if limit else ""}, f["geometry"]))
     return out
 
 
@@ -228,7 +239,7 @@ def main():
         import montana
         blm += [("closed" if p["closed"] else "other", "", g, {k: p[k] for k in ("name", "note") if p[k]})
                 for trail, p, g in montana.routes() if not trail]
-    for state in [s for s in ("UT", "WY", "CA", "CO") if s in areas.STATES]:
+    for state in [s for s in ("UT", "WY", "CA", "CO", "AZ", "NM") if s in areas.STATES]:
         import blm_public
         blm += blm_public.road_items(state)
     dnr = []

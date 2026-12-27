@@ -88,6 +88,8 @@ def manager(code, name, acres):
         name = re.split(r" - |Department of", name)[0]
     elif code == "USFW" and "Refuge" in name:
         kind = "National wildlife refuge"
+    elif code == "USFW" and "Conservation Area" in name:      # mostly easements on private ranches: the record does not say which these are
+        return None, "conservation area, owner not clear"
     elif code == "BIA":
         name = TRIBES.get(name, "")
     elif code == "DOD" and "Cemetery" in name:
@@ -207,24 +209,31 @@ def snow(have, feature):
 def lots(have, on_public, added):
     import california
     w, s, e, n = areas.BOX
-    if montana.ask(PARCELS, where="1=1", geometry=areas.BOX_TEXT, geometryType="esriGeometryEnvelope", inSR=4326, returnCountOnly="true").get("count", 0) < 100:
-        raise SystemExit("Colorado's parcels did not come: ask again")
     # Several counties leave the acres empty, so the shape's own area is asked for. The service measures it in square degrees.
     least = 40470 / (111132 * 111320 * math.cos(math.radians((s + n) / 2)))
     count, twins = 0, set()
-    for ft in montana.everything(PARCELS, "OBJECTID", f"Shape__Area>={least:.10f}", 200, geometryPrecision=6):
-        count += 1
+    tiles = [f"{w + (e - w) * i / 8:.6f},{s + (n - s) * j / 8:.6f},{w + (e - w) * (i + 1) / 8:.6f},{s + (n - s) * (j + 1) / 8:.6f}" for i in range(8) for j in range(8)]
+    asked = set()                              # the service gives up on a whole square of the Front Range at once: 64 pieces, up to 16 seconds each
+    for ft in (f for part in tiles for f in montana.everything(PARCELS, "OBJECTID", f"Shape__Area>={least:.10f}", 200, part, geometryPrecision=6)):
         key = ("colorado", "", str(ft["attributes"]["OBJECTID"]))
+        if key in asked:
+            continue                           # it lies in two of the pieces
+        asked.add(key)
+        count += 1
         rings = [[[round(x, 6), round(y, 6)] for x, y in r] for r in (ft.get("geometry") or {}).get("rings") or [] if len(r) > 3]
         xs, ys = [p[0] for r in rings for p in r], [p[1] for r in rings for p in r]
         if not rings or str(rings) in twins or max(xs) < w or min(xs) > e or max(ys) < s or min(ys) > n:
             continue                           # one shape is listed several times where it has several owners
         twins.add(str(rings))
+        if areas.in_metro(((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2)):
+            continue                           # in town: schools, malls and strips of common ground, by the thousand around Denver
         if key in have:
             continue
         added[key] = {"type": "Feature", "properties": {"lot": key[2], "map": "", "county": "colorado",
                                                         "private": not california.mostly_public(max(rings, key=len), on_public)},
                       "geometry": {"type": "Polygon", "coordinates": rings}}
+    if count < 100:
+        raise SystemExit("Colorado's parcels did not come: ask again")
     print(f"colorado: {count} parcels of about 10 acres or more in the area")
 
 
