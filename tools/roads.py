@@ -15,8 +15,8 @@ STREET = re.compile(r"(Street|Avenue|Lane|Drive|Court|Way|Place|Loop)$")
 # "Sawmill Road (private)", "Church Pond Loop Trail (Section Closed)", "Private Drive" too. Not "Private Hill Road", and not "(on Private Land)".
 SHUT = re.compile(r"\((closed|abandoned|proposed|private)\b|\([^)]*\b(closed|abandoned|proposed)\b|^(closed|abandoned|proposed|temporarily closed)\b[\s()\d*.]*$|^abandoned\b|^closed *-"
                   r"|\bclosed( indefinitely| permanently| \d{4})?$|\b(decommissioned|discontinued|no trespass\w*|do not (use|enter))\b"
-                  r"|^\W*private\b(?! (arch|idaho|hills?|lake|pond|reserve|ridges?|rows|stock|treaty|mccarron|fork|view|place)\b)"      # "Private owned", "Private - X", "[private] X"
-                  r"|\bprivate( (road|rd|drive|dr|driveway|way|lane|ln))?$", re.I)
+                  r"|^\W*private\b(?! (arch|idaho|hills?|lake|pond|reserve|ridges?|rows|stock|treaty|mccarron|fork|view|place|road to)\b)"      # "Private owned", "Private - X", "[private] X"
+                  r"|\bprivate( (road|rd|drive|dr|driveway|way|lane|ln|trails?( \d+)?|open space))?$", re.I)
 # "Slippery Brook Road (Closed in Winter)" and "(closed to ATVs)" are open to others or at other times: no reason to leave them out
 PARTLY = re.compile(r"\bclosed (to (?!all\b|(the )?public|every)|(in |for |during )?(the )?(winter|season|mud|spring)|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d\d?[/-]))", re.I)
 NO_NAME = re.compile(r"^(no name|unknown( trail( name)?| section)?|unnamed( trail)?|secondary)$", re.I)      # what a list writes where it has no name
@@ -41,7 +41,7 @@ def home(name, icon=None):
 
 # A road's name that leads to one door: "697 Carr Ave Driveway", "31595 Luring Pines Drive", "Donahue Driveway", "HIRZ RESIDENCE", "Barcellos Private Road". The line stays on
 # the map, the name does not. Not "4000 Foot Road", "176 Avenue Road", "16001 Canebrake Road" (a road number) or "Residence Club Drive".
-DOOR = re.compile(r"(?<!stock )(?<!sheep )(?<!cattle )(?<!snowslide )(?<!boardman )(?<!circular )(?<!stockmans )(?<!creek )(?<!fork )(?<!ridge )(?<!springs )(?<!spring )(?<!ashley )(?<!\(fremont\) )\bdriveway( entrance| for\b.*)?$|^driveway \d+$|\bresidences?( (road|rd))?$|\w.* private (road|rd|drive|dr|lane|ln|way)$"
+DOOR = re.compile(r"(?<!stock )(?<!sheep )(?<!cattle )(?<!snowslide )(?<!boardman )(?<!circular )(?<!stockmans )(?<!creek )(?<!fork )(?<!ridge )(?<!springs )(?<!spring )(?<!ashley )(?<!\(fremont\) )\bdriveway( entrance| for\b.*)?$|^driveway \d\d?$|^driveway (to|for|no)\b|\bresidences?( (road|rd))?( \([^)]*\)|-[a-z])?$|\w.* private (road|rd|drive|dr|lane|ln|way)$"
                   r"|\w['’]s (house|home)$|^\d[\d/-]*\d\d (?!foot\b|mile\b|acre\b|(north|south|east|west|n|s|e|w) \d)(?!(avenue|street|st|th|rd|nd)\b)(?!(north|south)?(east|west)? ?(avenue|lane|court|circle|drive)$)(?!.*\btrail\b)[a-z].*\b(drive|dr|ave|avenue|lane|ln|court|ct|way|circle|cir|terrace|place|pl|access path)$", re.I)
 # In the West a stock driveway is where herds were driven, and often a trail today: "Trout Creek Driveway 169", "Ashley Driveway" stay.
 
@@ -54,14 +54,14 @@ def public(name):
     """The name of a road or trail as the map may show it: none when it leads to one door, only "Private Road" when it starts by saying it is private
     ("Private - Page and Miller", "Private Road To Electric Lake 5371"). Every area's build uses it; tools/clean_names.py does the same to squares already built."""
     n = (name or "").strip()
-    if re.match(r"\W*private\b", n, re.I) and shut(n):
+    if re.match(r"\W*private\b", n, re.I) and (shut(n) or re.match("private road to ", n, re.I)):      # the last: an agency's trail, its line stays
         return "Private Road"
     return None if door(n) else name
 
 
 def hidden(name):
     """No row in Search for such a road or trail."""
-    return door(name) or shut(name) or bool(NO_NAME.match((name or "").strip()))
+    return door(name) or shut(name) or (public(name) == "Private Road") or bool(NO_NAME.match((name or "").strip()))
 
 
 def open_trails(features):
