@@ -48,6 +48,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
     An edit that keeps a file's size (one letter for another) is not counted again: take that square's line out of `data/place_facts.json` first.
   - Every number is counted from the layer files by `tools/place_facts.py` and kept in `data/place_facts.json`, so a stored area ("from") keeps its last count. A line counts once, in the square and state of its middle.
     It counts an area again when its file sizes in `layers/sizes.json` change: run `build_sizes.py` first, or `place_facts.py --all` (5 minutes) after an edit that keeps the size. Raise `RULES` when the way of counting changes.
+  - Granite uses optional `.pack.json` sidecars online. Keep only GeoJSON names in `files` for offline saves. After a rebuild, run `python3 tools/pack_layers.py granite --list` to restore eligible packs, then `python3 tools/build_sizes.py`. Gate releases with `python3 tools/pack_layers.py --check`.
+
   - A place smaller than its squares has a `box` (counted only inside) and `at` (where its button opens). Say what is not on our map: Sand Hollow, Little Sahara and Tillamook have no motor trail records at all, the Rubicon is there under a number.
     Oregon Dunes: courts limit riding there. Never say what is open; send people to the Siuslaw National Forest page.
   - "No motor use on record" is the wording for every trail without a motor record, never "hiking trail".

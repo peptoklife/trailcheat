@@ -13,6 +13,7 @@ import sys
 
 import roads
 import areas
+import pack_layers
 
 LINES = ("roads_added", "trails", "mvum_roads", "mvum_trails")
 KINDS = ("Road or street", "Road or trail", "Hiking trail", "Motor trail", "Motor route", "Route of several trails")
@@ -59,6 +60,7 @@ def clean(area, look=False):
                 feats.append({**ft, "properties": p})
             new = {**d, "features": feats}
         if new != d and not look:
+            pack_layers.invalidate(os.path.dirname(path), name)
             ascii_only = text.isascii()
             with open(path, "w") as f:
                 json.dump(new, f, separators=(",", ":"), ensure_ascii=ascii_only)
