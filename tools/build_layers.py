@@ -29,14 +29,14 @@ OUT = areas.LAYERS
 KEEP = {
     # note: BLM's own words where it limits a route. open: BLM lists it as open to every motor vehicle. off: on BLM ground where only listed
     # routes may be driven, and not listed. differs: OpenStreetMap says closed or private. also, part, about, url: trail_names.py
-    "roads_added": ["kind", "id", "name", "note", "open", "off", "differs", "also", "part", "about", "url", "nameby", "by", "src"],
-    "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
-    "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
-    "trails": ["name", "wilderness", "motor", "rating", "use", "note", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "src"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
+    "roads_added": ["kind", "id", "name", "note", "open", "off", "differs", "also", "part", "about", "url", "nameby", "by", "park", "src"],
+    "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park"],
+    "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park"],
+    "trails": ["name", "wilderness", "motor", "rating", "use", "note", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "park", "src"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
     "wilderness": ["name"],
     "creeks": ["name"],
     "lakes": ["name"],
-    "sites": ["name", "icon", "fee", "toilets", "water", "url", "reserve", "note", "status", "boat", "on", "season", "motor"],   # campgrounds, trailheads, cabins
+    "sites": ["name", "icon", "fee", "toilets", "water", "url", "reserve", "note", "status", "boat", "on", "season", "motor", "park"],   # campgrounds, trailheads, cabins
     "hunt_units": ["name", "num", "far"],         # ODFW wildlife management units, Idaho Fish and Game units
     "hunt_areas": ["kind", "name", "num", "unit", "far"],
     "burns": ["name", "year", "acres"],
@@ -351,7 +351,7 @@ def parking_and_boats(sites):
         d = min((metres((x, y), q) for i in (-1, 0, 1) for j in (-1, 0, 1) for q in grid.get((int(x * 50) + i, int(y * 50) + j), ())), default=9e9)
         if d < 1609:
             p["motor"] = "right here" if d < 160 else f"about {d / 1609.34:.1f} mi, straight line"
-    return out
+    return [f for f in out if not roads.home(f["properties"].get("name"), f["properties"].get("icon"))]
 
 
 def sound(g):
@@ -438,6 +438,8 @@ def main():
             src = {"features": roads.on_photo(roads.load(name))}
         if name in ("roads_added", "trails"):
             src["features"] = riding.merge(src["features"], name)
+            if name == "trails":
+                src["features"] = roads.open_trails(src["features"])
         elif name == "mvum_trails":
             src["features"] = riding.named_mvum(src["features"])
         feats = []
@@ -447,7 +449,7 @@ def main():
             whole = (ft.get("properties") or {}).get("whole")      # lines that may not be changed: Oregon's hunting units (fetch_extra.py)
             g = nearby(ft["geometry"], name)
             county = str((ft.get("properties") or {}).get("county"))
-            g = geom(g, name == "tax_lots" and ("big" if county.startswith(("washington", "utah", "colorado", "navajo")) else True), ft.get("moved")) if g and not whole else g
+            g = geom(g, name == "tax_lots" and ("big" if county.startswith(("washington", "utah", "colorado", "vermont", "virginia", "kentucky", "maryland", "ohio", "pennsylvania", "navajo")) else True), ft.get("moved")) if g and not whole else g
             g = sound(in_parts(g) if name == "tax_lots" else g) if g and not whole else g
             if not g:
                 continue
@@ -630,6 +632,8 @@ def places():
     with open(os.path.join(areas.DATA, "places.geojson")) as f:
         for ft in json.load(f)["features"]:
             p, all_c, b = ft["properties"], flat(ft["geometry"]), areas.BOX
+            if roads.home(p["name"]):
+                continue
             # a creek's entry holds several spots, its mouth first: take the first that lies in this area
             c = next((q for q in all_c if b[0] <= q[0] <= b[2] and b[1] <= q[1] <= b[3]), all_c[0])
             if p["kind"] not in ("Lake", "Reservoir") or not any(r[0] == p["name"] and r[1] == "Lake" for r in rows):
