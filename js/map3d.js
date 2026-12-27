@@ -8,6 +8,7 @@
   var map = B.map;
   function $(id) { return document.getElementById(id); }
 
+  // (in Switzerland from the EU's 30 m model, so less exact)
   // Terrain Tiles on AWS Open Data (Mapzen): here they are made from USGS 3DEP elevations, about 10 m apart.
   // Finer tiles than zoom 13 exist but add no real detail here, only downloads.
   var DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
@@ -61,6 +62,7 @@
       map.easeTo({ pitch: 0, bearing: 0, duration: 700 }, QUIET);
     },
     changed: null,
+    flat: function () { flat(); },
     // For js/stand.js: heights as they are and a level camera while it stands; then as before, or off if 3D was off.
     stand: function (yes, keep) {
       if (yes) {
@@ -109,7 +111,7 @@
         // Two copies on purpose: MapLibre draws poorly when shading and terrain share one source.
         ['dem', 'dem-shade'].forEach(function (id) {
           map.addSource(id, { type: 'raster-dem', tiles: [DEM], encoding: 'terrarium', tileSize: 256, minzoom: 6, maxzoom: 13,
-            attribution: CREDIT });
+            attribution: B.region().id === 'CH' ? CREDIT.replace('USGS 3DEP', 'Copernicus EU-DEM (European Union)') : CREDIT });
         });
       }
       if (!map.getLayer('hillshade')) {

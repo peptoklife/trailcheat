@@ -111,8 +111,8 @@ def land(out, seen):
                         "geometry": {"type": "Polygon", "coordinates": poly}})
 
 
-# ---- Trails. js/ride.js reads "Closed April 1 - May 23" and "only vehicles 50 inches wide or less"; words it cannot read hide a trail there.
-MUD = "Closed April 1 - May 23"             # the rule says "from April": the snow may go sooner or later
+# ---- Trails. js/ride.js reads "Closed March 1 - May 22" and "only vehicles 50 inches wide or less"; words it cannot read hide a trail there.
+MUD = "Closed March 1 - May 22"             # no date for the start: "from April or loss of continuous snow cover", so from March here. Opens May 23 (the Bureau's list, read 27 Dec 2026)
 W50, W65 = ("only vehicles %d inches wide or less" % n for n in (50, 65))
 SYSTEM = (       # as the Bureau of Trails lists them: system -> (kind, note)
     ("hopkinton-everett lakes ohrv", "ATV trail", f"{W50}. {MUD}"), ("pisgah state park", "ATV trail", f"{W50}. {MUD}"),
@@ -145,7 +145,7 @@ def trails(add, parts, done):
             walk.append((paths, name or name_of(system)))
             continue
         use, note = next(((u, n) for s, u, n in SYSTEM if low.startswith(s)), ("", UNSURE))
-        add(paths, name or name_of(system), "New Hampshire", True, use=use, note="State record: " + note, by=BY + (". The spring closure begins when the snow goes, which can be before April" if MUD in note else ""))
+        add(paths, name or name_of(system), "New Hampshire", True, use=use, note="State record: " + note, by=BY + (". The spring closure begins when the snow cover ends, which can be in March or April; the state opens these trails on May 23" if MUD in note else ""))
     done()
     for paths, name in walk:
         add(paths, name, "New Hampshire")
