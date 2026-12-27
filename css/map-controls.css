@@ -745,3 +745,6 @@
 }
 .layer-bar button[aria-expanded=false]::after { transform:rotate(-45deg); }
 .layer-bar .switch { min-height:44px; min-width:44px; }
+.spot-sheet .pop > details > summary:not([data-icon])::before {
+  content:'•••'; letter-spacing:1px; width:20px; margin-right:10px;
+}

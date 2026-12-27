@@ -1561,6 +1561,17 @@
       acts.appendChild(look);
     }
     actionButtons(acts, function () { return { lngLat: lngLat, name: '', source: el._source, props: el._props || {} }; }, function () { if (spot) spot.remove(); });
+    var more = document.createElement('details'), title = document.createElement('summary');
+    title.textContent = 'More';
+    var extras = document.createElement('div');
+    extras.className = 'acts';
+    while (acts.firstChild) extras.appendChild(acts.firstChild);
+    ['pin', 'directions', 'back', 'weather'].forEach(function (icon) {
+      var button = extras.querySelector('[data-icon="' + icon + '"]');
+      if (button) acts.appendChild(button);
+    });
+    more.append(title, extras);
+    if (extras.children.length) el.appendChild(more);
     SKI.filter(function (s) {
       return el.getAttribute('data-ski') === s.id || lngLat.lng >= s.box[0] && lngLat.lng <= s.box[2] && lngLat.lat >= s.box[1] && lngLat.lat <= s.box[3];
     }).forEach(function (s, i, all) {
@@ -1576,12 +1587,7 @@
     });
     var box = document.createElement('details'), t = document.createElement('summary');
     t.dataset.icon = 'map';
-    t.textContent = here.length ? 'Offline maps' : 'No offline maps here yet';
-    if (here.length) {
-      var count = document.createElement('span');
-      count.textContent = here.length;
-      t.appendChild(count);
-    }
+    t.textContent = here.length ? 'Offline PDF maps here (' + here.length + ')' : 'No offline PDF maps here yet';
     box.appendChild(t);
     el.appendChild(box);
     el.insertBefore(moreHere(lngLat, point || map.project(lngLat)), box);
