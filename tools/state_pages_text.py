@@ -6,10 +6,10 @@ superlatives, no private places, nobody's name. "gaps" and "know" say what is mi
 
 STATES = {
     "AZ": {"name": "Arizona", "slug": "arizona", "go": "sedona", "at": "Sedona",
-           "intro": "The middle of the state and Tucson: the Grand Canyon, Flagstaff and the San Francisco Peaks, Sedona, Jerome, Prescott, Payson and the Mogollon Rim, Phoenix with Four Peaks and the Superstition Mountains, and Tucson with Mount Lemmon and the Santa Rita Mountains. "
-                    "The Kaibab Plateau north of the canyon, the White Mountains, the Arizona Strip, the Colorado River side and the far south are not on it yet.",
+           "intro": "From the Arizona Strip and the Kaibab Plateau to the Mexican border: the Grand Canyon, Flagstaff and the San Francisco Peaks, Sedona, Jerome, Prescott, Payson and the Mogollon Rim, Phoenix with Four Peaks and the Superstition Mountains, Tucson with Mount Lemmon and the Santa Rita Mountains, Patagonia and the Huachuca Mountains, the Chiricahuas, Sunrise Park in the White Mountains, and the Colorado River from Lake Havasu past Quartzsite to Yuma. "
+                    "The rest of the White Mountains, Kingman, Wickenburg, Lake Mead, Page and the southwest around Ajo are not on it yet.",
            "motor": "The Coconino, Prescott, Kaibab and Coronado national forests publish their motor routes, and few of those carry dates. On BLM land the map shows the routes BLM lists.",
-           "gaps": ["The Forest Service publishes almost no routes in this data for the Tonto National Forest (north and east of Phoenix) and the Apache-Sitgreaves National Forests (their corner on the Mogollon Rim east of Payson). A missing route there does not mean open or closed. Get that forest’s own motor vehicle use map.",
+           "gaps": ["The Forest Service publishes almost no routes in this data for the Tonto National Forest (north and east of Phoenix) and the Apache-Sitgreaves National Forests (the White Mountains, and the Mogollon Rim east of Payson). A missing route there does not mean open or closed. Get that forest’s own motor vehicle use map.",
                     "State Trust land is not public land. Its managers ask for a recreation permit, and an off-highway vehicle decal covers only crossing it, on existing roads and trails. A tap on the map says when you are on state land.",
                     "There is no hunting layer here: the state does not allow copies of its unit map without a written agreement."],
            "lots": "The counties mapped so far do not allow reuse of their parcels, or do not say. A tap tells who manages the land in general.",
@@ -62,9 +62,9 @@ STATES = {
     "MI": {"name": "Michigan", "slug": "michigan", "go": "picturedrocks", "at": "Pictured Rocks",
            "intro": "One part of the Upper Peninsula so far: Pictured Rocks National Lakeshore, Munising, Grand Island, Grand Marais and the Hiawatha National Forest around them. "
                     "Drummond Island, Silver Lake Dunes and the rest of the state are not on the map yet.",
-           "motor": "These are the Hiawatha National Forest’s motor routes. <strong>The state’s own ORV trails and routes are missing from this map.</strong> Look them up with the "
+           "motor": "These are the Hiawatha National Forest’s motor routes. The state’s ORV and motorcycle trails are here only as far as the US Geological Survey lists them, for information, some from records years old: <strong>most are missing</strong>. The state’s own maps decide. Look them up with the "
                     '<a href="https://www.michigan.gov/orvtrails" rel="noopener">Michigan DNR’s ORV maps</a>.',
-           "gaps": ["The Michigan DNR’s ORV routes, ORV trails, motorcycle trails, scramble areas, snowmobile trails and forest roads are missing, because its terms ask a promise of whoever uses the data. A road or trail with no motor record here can be one of them.",
+           "gaps": ["Most of the Michigan DNR’s ORV routes and trails are missing, and all its scramble areas, snowmobile trails and forest roads, because its terms ask a promise of whoever uses the data. A road or trail with no motor record here can be one of them.",
                     "State land is shown as it was recorded between 2007 and 2016. Land bought, sold or traded since then is wrong or missing.",
                     "Boat launches come from volunteers, and there are no deer units."],
            "lots": "No public parcel file for the counties here was found.",
@@ -99,9 +99,9 @@ STATES = {
            "hunt": "New Hampshire Fish and Game Department",
            "credits": ["NH Fish and Game Department, NH GRANIT and contributing agencies, changed (public land, trails, snowmobile trails, wildlife management units and areas, water access)"]},
     "NM": {"name": "New Mexico", "slug": "new-mexico", "go": "taos", "at": "Taos",
-           "intro": "The mountains of the north and parts of the south: Taos, Red River, Angel Fire and the Carson forest, Santa Fe and the Pecos Wilderness, Los Alamos and the Jemez Mountains, Albuquerque with the Sandia and Manzano mountains, Farmington, and in the south Ruidoso, Cloudcroft, Alamogordo, the Robledo Mountains near Las Cruces, Silver City and the Gila Wilderness. "
-                    "Chama, Mount Taylor, the Organ Mountains, Socorro, Carlsbad and the eastern plains are not on it yet.",
-           "motor": "The Carson, Santa Fe, Cibola, Lincoln and Gila national forests publish their motor routes, and about a fifth of the forest road miles counted here carry dates.",
+           "intro": "The mountains of the north and much of the south: Chama, Taos, Red River, Angel Fire and the Carson forest, Santa Fe and the Pecos Wilderness, Los Alamos and the Jemez Mountains, Albuquerque with the Sandia and Manzano mountains, Mount Taylor, Farmington, and in the south Socorro, Ruidoso, Cloudcroft, Alamogordo, Las Cruces with the Organ and Robledo mountains, Silver City, the Gila Wilderness, Carlsbad and Hackberry Lake. "
+                    "The Guadalupe Mountains, Truth or Consequences, Gallup, El Malpais, Roswell, Raton and the eastern plains are not on it yet.",
+           "motor": "The Carson, Santa Fe, Cibola, Lincoln and Gila national forests publish their motor routes, and nearly a quarter of the forest road miles counted here carry dates.",
            "gaps": ["BLM lists few routes in New Mexico, and has not assessed most of its trails, so for those the map says that motor use is not recorded. A missing route on BLM land does not mean open or closed.",
                     "State Trust land is not public land. The State Land Office asks for a recreational access permit, and driving off the roads is not allowed there. A tap on the map says when you are on it."],
            "lots": "No parcel layer that may be reused was found. A tap tells who manages the land in general.",
@@ -335,7 +335,7 @@ PLACES = [
      "towns": ["Black River Falls", "Neillsville"]},
     {"state": "MI", "slug": "pictured-rocks", "name": "Pictured Rocks", "areas": ["picturedrocks", "grandmarais"],
      "intro": "The cliffs, beaches and falls of Pictured Rocks National Lakeshore from Munising to Grand Marais: Miners Castle, Mosquito and Chapel, Twelvemile Beach and the Grand Sable Dunes, with Grand Island offshore and the Hiawatha National Forest behind.",
-     "know": "Bicycles are not allowed on the park’s trails. Dogs are allowed on a short leash in a few places only, never on the Lakeshore Trail or the Chapel and Mosquito trails. The state’s own ORV trails near here are missing from this map: look them up with the Michigan DNR.",
+     "know": "Bicycles are not allowed on the park’s trails. Dogs are allowed on a short leash in a few places only, never on the Lakeshore Trail or the Chapel and Mosquito trails. Most of the state’s own ORV trails near here are missing from this map: look them up with the Michigan DNR.",
      "official": [("Pictured Rocks National Lakeshore: hikes", "https://www.nps.gov/piro/planyourvisit/hikes.htm"), ("Pictured Rocks National Lakeshore: pets", "https://www.nps.gov/piro/planyourvisit/pets.htm"), ("Michigan DNR: ORV trails and maps", "https://www.michigan.gov/orvtrails")],
      "towns": ["Munising", "Grand Marais"]},
 ]

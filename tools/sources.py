@@ -270,6 +270,7 @@ NOT_SOURCES = {
     "maps.apple.com", "www.google.com",                                                # "Directions", only on a tap
     "www.nps.gov",                                                                     # link to hiking information of a national park
     "www.oregon.gov", "www.eldoradocounty.ca.gov", "baxterstatepark.org", "dec.ny.gov",                                     # links to rules on the place pages
+    "www.michigan.gov", "dnr.wisconsin.gov", "www.dnr.state.mn.us", "superiorhiking.org", "www.co.jackson.wi.us",      # links to the states', county's and club's own trail pages
     "trailsheaven.com", "windrockpark.com", "dwr.virginia.gov", "www.eregulations.com",      # links to trail systems and rules
     "www.29palms.marines.mil",                                                         # link to when Johnson Valley is closed for training
     "gis.rcgov.org",                                                                   # only named as not used (south_dakota.py)

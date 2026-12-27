@@ -252,13 +252,13 @@ AREAS = {     # west, south, east, north
     "alvord": {"name": "Steens Mountain, Fields and the Alvord Desert", "box": (-119.0, 42.165, -118.2, 42.745), "states": ("OR",)},
     "whitehorse": {"name": "Whitehorse, Rome and the Trout Creek Mountains", "box": (-118.2, 42.165, -117.4, 42.745), "states": ("OR",)},
     # Western Oregon, from the Cascades to the ocean.
-    "astoria": {"name": "Astoria, Seaside and Cannon Beach", "box": (-124.6, 45.645, -123.8, 46.225), "states": ("OR",)},
+    "astoria": {"name": "Astoria, Seaside and Cannon Beach", "box": (-124.6, 45.645, -123.8, 46.225), "open": (-124.01, 45.88, -123.92, 45.97), "states": ("OR",)},
     "vernonia": {"name": "Vernonia, Clatskanie and Saddle Mountain", "box": (-123.8, 45.645, -123.0, 46.225), "states": ("OR",)},
-    "tillamook": {"name": "Tillamook, Pacific City and Nehalem Bay", "box": (-124.6, 45.065, -123.8, 45.645), "states": ("OR",)},
+    "tillamook": {"name": "Tillamook, Pacific City and Nehalem Bay", "box": (-124.6, 45.065, -123.8, 45.645), "open": (-124.01, 45.30, -123.92, 45.38), "states": ("OR",)},
     "mcminnville": {"name": "McMinnville, Forest Grove and the Tillamook State Forest", "box": (-123.8, 45.065, -123.0, 45.645), "states": ("OR",)},
     "estacada": {"name": "Portland, Estacada and the Clackamas River", "box": (-123.0, 45.065, -122.2, 45.645), "states": ("OR",)},
     "mounthood": {"name": "Mount Hood, Government Camp and Lost Lake", "box": (-122.2, 45.065, -121.4, 45.645), "states": ("OR",)},
-    "newport": {"name": "Newport, Lincoln City and Siletz", "box": (-124.6, 44.485, -123.8, 45.065), "states": ("OR",)},
+    "newport": {"name": "Newport, Lincoln City and Siletz", "box": (-124.6, 44.485, -123.8, 45.065), "open": (-124.10, 44.71, -124.01, 44.80), "states": ("OR",)},
     "corvallis": {"name": "Corvallis, Salem and Marys Peak", "box": (-123.8, 44.485, -123.0, 45.065), "states": ("OR",)},
     "santiam": {"name": "Stayton, Silver Falls and the Santiam Canyon", "box": (-123.0, 44.485, -122.2, 45.065), "states": ("OR",)},
     "mountjefferson": {"name": "Mount Jefferson, Detroit and Olallie Lake", "box": (-122.2, 44.485, -121.4, 45.065), "states": ("OR",)},
@@ -436,7 +436,7 @@ AREAS = {     # west, south, east, north
     "yacolt": {"name": "Yacolt, Battle Ground and Kalama", "box": (-123.00, 45.645, -122.20, 46.225), "states": ("WA", "OR")},
     "kitsap": {"name": "Seattle, Bremerton and Belfair", "box": (-123.00, 47.385, -122.20, 47.965), "states": ("WA",)},
     "hoodsport": {"name": "Hoodsport, Lake Cushman and Mount Olympus", "box": (-123.80, 47.385, -123.00, 47.965), "states": ("WA",)},
-    "portangeles": {"name": "Port Angeles, Sequim and Hurricane Ridge", "box": (-123.80, 47.965, -123.00, 48.545), "states": ("WA",)},
+    "portangeles": {"name": "Port Angeles, Sequim and Hurricane Ridge", "box": (-123.80, 47.965, -123.00, 48.545), "open": (-123.58, 47.96, -123.40, 48.06), "states": ("WA",)},
     "forks": {"name": "Forks, La Push and Quinault", "box": (-124.75, 47.385, -123.80, 47.965), "states": ("WA",)},
     "neahbay": {"name": "Neah Bay, Clallam Bay and Ozette", "box": (-124.75, 47.965, -123.80, 48.545), "states": ("WA",)},
     "morton": {"name": "Morton, Chehalis and Castle Rock", "box": (-123.00, 46.225, -122.20, 46.805), "states": ("WA",)},
@@ -445,7 +445,7 @@ AREAS = {     # west, south, east, north
     "bellingham": {"name": "Bellingham, Lynden and Orcas Island", "box": (-123.25, 48.545, -122.20, 49.00), "states": ("WA",)},
     "raymond": {"name": "Raymond, Pe Ell and the Willapa Hills", "box": (-123.80, 46.225, -123.00, 46.805), "states": ("WA",)},
     "graysharbor": {"name": "Aberdeen, Westport and Ocean Shores", "box": (-124.60, 46.805, -123.80, 47.385), "states": ("WA",)},
-    "longbeach": {"name": "Long Beach, Ilwaco and Willapa Bay", "box": (-124.60, 46.225, -123.80, 46.805), "states": ("WA",)},
+    "longbeach": {"name": "Long Beach, Ilwaco and Willapa Bay", "box": (-124.60, 46.225, -123.80, 46.805), "open": (-124.11, 46.26, -124.01, 46.34), "states": ("WA",)},
     # California and the Nevada side of Lake Tahoe, on the same grid. California's own sources are in california.py.
     "tahoe": {"name": "Lake Tahoe, Palisades Tahoe and Kirkwood", "box": (-120.60, 38.685, -119.80, 39.265), "states": ("CA", "NV")},
     "truckee": {"name": "Truckee, Donner Summit and Mount Rose", "box": (-120.60, 39.265, -119.80, 39.845), "states": ("CA", "NV")},
@@ -498,9 +498,9 @@ AREAS = {     # west, south, east, north
     "idyllwild": {"name": "Idyllwild, the San Jacinto Mountains and Temecula", "box": (-117.40, 33.465, -116.60, 34.045), "states": ("CA",)},
     "ocotillowells": {"name": "Ocotillo Wells, Borrego Springs and Salton City", "box": (-116.60, 32.885, -115.80, 33.465), "states": ("CA",)},
     "glamis": {"name": "Brawley, Glamis and the north Imperial Sand Dunes", "box": (-115.80, 32.885, -115.00, 33.465), "states": ("CA",)},
-    "picacho": {"name": "Picacho, the Chocolate Mountains and Cibola", "box": (-115.00, 32.885, -114.20, 33.465), "states": ("CA",)},
+    "picacho": {"name": "Picacho, the Chocolate Mountains and Cibola", "box": (-115.00, 32.885, -114.20, 33.465), "states": ("CA", "AZ")},
     "jacumba": {"name": "Mount Laguna, Corral Canyon and Plaster City", "box": (-116.60, 32.500, -115.80, 32.885), "states": ("CA",)},
-    "buttercup": {"name": "Buttercup, Winterhaven and the south Imperial Sand Dunes", "box": (-115.00, 32.500, -114.20, 32.885), "states": ("CA",)},
+    "buttercup": {"name": "Buttercup, Winterhaven and the south Imperial Sand Dunes", "box": (-115.00, 32.500, -114.20, 32.885), "states": ("CA", "AZ")},
     "elcentro": {"name": "El Centro, Gordons Well and the south Imperial Sand Dunes", "box": (-115.80, 32.500, -115.00, 32.885), "open": (-115.20, 32.70, -115.00, 32.885), "states": ("CA",)},
     "oceanodunes": {"name": "Oceano Dunes, Pismo Beach and Lompoc", "box": (-121.40, 34.625, -120.60, 35.205), "open": (-120.72, 35.00, -120.56, 35.14), "states": ("CA",)},
     "pozo": {"name": "Pozo, La Panza and the northern Carrizo Plain", "box": (-120.60, 35.205, -119.80, 35.785), "states": ("CA",)},
@@ -547,6 +547,24 @@ AREAS = {     # west, south, east, north
     "silvercitynm": {"name": "Silver City, Pinos Altos and the Burro Mountains", "box": (-108.60, 32.305, -107.80, 32.885), "states": ("NM",)},
     "farmington": {"name": "Farmington, Glade Run, the Dunes and Aztec", "box": (-108.60, 36.365, -107.80, 36.995), "states": ("NM",)},
     "robledo": {"name": "The Robledo Mountains, Hatch and White Sands", "box": (-107.00, 32.305, -106.20, 32.885), "states": ("NM",)},
+    # The third dozen. patagonia and lascruces end at the border with Mexico.
+    "sunriseaz": {"name": "Sunrise Park, Greer and Mount Baldy", "box": (-110.20, 33.465, -109.40, 34.045), "states": ("AZ",)},
+    "jacoblake": {"name": "Jacob Lake, Fredonia and the Kaibab Plateau", "box": (-112.60, 36.365, -111.80, 36.995), "states": ("AZ",)},
+    "arizonastrip": {"name": "The Arizona Strip, Mount Bangs and the Virgin River Gorge", "box": (-114.20, 36.365, -113.40, 36.995), "states": ("AZ", "NV")},
+    "lakehavasu": {"name": "Lake Havasu City, Parker and the Colorado River", "box": (-115.00, 34.045, -114.20, 34.625), "states": ("AZ", "CA")},
+    "quartzsite": {"name": "Quartzsite, Ehrenberg and the Dome Rock Mountains", "box": (-115.00, 33.465, -114.20, 34.045), "states": ("AZ", "CA")},
+    "patagonia": {"name": "Patagonia, Nogales and the Huachuca Mountains", "box": (-111.00, 31.332, -110.20, 31.725), "states": ("AZ",)},
+    "chiricahuas": {"name": "The Chiricahua Mountains and Portal", "box": (-109.40, 31.725, -108.60, 32.305), "states": ("AZ", "NM")},
+    "lascruces": {"name": "Las Cruces, the Organ Mountains and the Potrillos", "box": (-107.00, 31.784, -106.20, 32.305), "states": ("NM",), "osm_states": ("NM", "TX")},
+    "chama": {"name": "Chama, Tierra Amarilla and El Vado", "box": (-107.00, 36.365, -106.20, 36.995), "states": ("NM",)},
+    "mounttaylor": {"name": "Grants, Mount Taylor and the Rio Puerco", "box": (-107.80, 35.205, -107.00, 35.785), "states": ("NM",)},
+    "socorro": {"name": "Socorro, Gordy's Hill and Sevilleta", "box": (-107.00, 34.045, -106.20, 34.625), "states": ("NM",)},
+    "carlsbad": {"name": "Carlsbad, Hackberry Lake and Artesia", "box": (-104.60, 32.305, -103.80, 32.885), "states": ("NM",)},
+    # The White Mountains of Arizona, and Las Vegas: Red Rock Canyon, Mount Charleston, Valley of Fire and Logandale (27 Dec 2026).
+    "alpineaz": {"name": "Alpine, Hannagan Meadow and the Blue Range", "box": (-109.40, 33.465, -108.60, 34.045), "states": ("AZ", "NM")},
+    "showlow": {"name": "Pinetop, Show Low and Greens Peak", "box": (-110.20, 34.045, -109.40, 34.625), "states": ("AZ",)},
+    "redrocknv": {"name": "Las Vegas, Red Rock Canyon and Mount Charleston", "box": (-115.80, 35.785, -115.00, 36.365), "states": ("NV",)},
+    "valleyoffire": {"name": "Valley of Fire, Logandale Trails and Overton", "box": (-115.00, 36.365, -114.20, 36.995), "states": ("NV",)},
     # South Dakota, on the same grid (26 Dec 2026): the Black Hills and the Badlands first. Source: south_dakota.py. The first column is narrow: Wyoming's squares end at -104.05.
     "terrypeak": {"name": "Terry Peak, Spearfish Canyon and O'Neil Pass", "box": (-104.05, 43.905, -103.80, 44.485), "states": ("SD",)},
     "deadwood": {"name": "Deadwood, Sturgis, Rapid City and Pactola Lake", "box": (-103.80, 43.905, -103.00, 44.485), "states": ("SD",)},
@@ -710,6 +728,8 @@ TOWNS += ((-81.86, 38.27, -81.56, 38.45), (-82.53, 38.38, -82.25, 38.44), (-80.0
           (-81.12, 37.35, -81.07, 37.39), (-78.02, 39.44, -77.94, 39.49), (-79.11, 38.12, -79.01, 38.2), (-82.68, 38.43, -82.61, 38.5),
           (-77.478, 39.392, -77.345, 39.489), (-77.781, 39.6, -77.672, 39.674), (-78.812, 39.619, -78.711, 39.686), (-78.951, 39.635, -78.901, 39.676),
           (-80.69, 40.34, -80.61, 40.39), (-82.72, 38.5, -82.65, 38.56))   # West Virginia and beside it: Charleston, South Charleston, Dunbar, Nitro and St. Albans; Huntington and Barboursville; Morgantown, Westover and Star City; Fairmont; Clarksburg and Bridgeport; Wheeling; Beckley; Bluefield; Princeton; Martinsburg; Staunton; Ashland; Frederick; Hagerstown; Cumberland; Frostburg; Steubenville; Ironton
+
+TOWNS += ((-115.36, 36.00, -114.93, 36.34),)   # Nevada: Las Vegas, North Las Vegas and Henderson
 
 
 def in_metro(p):
