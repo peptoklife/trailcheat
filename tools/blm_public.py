@@ -19,6 +19,7 @@ SINGLE = "Motorcycle single track"
 ALLOWED = {"MTC_ONLY": SINGLE, "TECH_MTC_ONLY": SINGLE, "MTC_SHARED": SINGLE, "MTC_ATV_ONLY": "ATV trail",
            "MTC_ATV_SHARED": "ATV trail", "MTC_ATV_UTV_ONLY": "UTV trail", "MTC_ATV_UTV_SHARED": "UTV trail"}
 SEEN = {"ATV": "ATV trail", "UTV": "UTV trail", "MOTORIZED SINGLE-TRACK": SINGLE, "MOTORIZED SINGLE TRACK": SINGLE}
+NOT_SAID = "Limited to some vehicles, but BLM has not said which"
 NOT_PUBLIC = re.compile(r"authorized use only|\buser(admin|ranch|mine|other)|aircraft|transhorse|transhike|e-?bike|"
                         r"non-motorized bike", re.I)
 NARROW = re.compile(r"single ?track|sgl trk|motorcycle route|2 wheeled", re.I)
@@ -37,6 +38,18 @@ def closed_outside(a, b, c, d):
     return closed_from(c, d, a, b)
 
 
+def only_seen(p):
+    """BLM limits the route and does not say to whom. What it saw there is not what it allows (Cow Mountain has hundreds of
+    these): such a route names no vehicle, or js/ride.js would show it as listed open."""
+    return ((p.get("PLAN_OHV_ROUTE_DSGNTN") or "").upper() == "LIMITED" and (p.get("PLAN_ALLOW_MODE_TRNSPRT") or "UNK").upper() == "UNK"
+            and bool(re.match("ATV|UTV|MOTORIZED|4WD", p.get("OBSRVE_ROUTE_USE_CLASS") or "", re.I)))
+
+
+def narrower(a, b):
+    """The kind of trail with room for fewer machines."""
+    return min(a, b, key=(SINGLE, "ATV trail", "UTV trail").index)
+
+
 def limits(p):
     """BLM's record of one route -> (closed to the public's motor vehicles, kind of motor trail, note)."""
     text = " ".join((p.get("OHV_DSGNTN_LIM_EXPLAIN") or "").split())
@@ -48,6 +61,8 @@ def limits(p):
             re.match("authorized|admin", p.get("PLAN_ACCESS_RSTRCT") or "", re.I):
         return True, "", "BLM: closed to public motor vehicles"
     use, notes, read = ALLOWED.get(allow) or SEEN.get((p.get("OBSRVE_ROUTE_USE_CLASS") or "").upper(), ""), [], False
+    if only_seen(p):
+        use = ""
     width = re.search(r"(\d\d) ?(?:inch|\")", text) or re.search(r"TransUnder(\d\d)", text)
     if NARROW.search(text):
         use, read = SINGLE, True
@@ -78,7 +93,7 @@ def limits(p):
     if text and not read:
         notes.append(text[:100])
     elif not text and p.get("PLAN_OHV_ROUTE_DSGNTN") == "Limited" and not notes and not use:
-        notes.append("Limited to some vehicles, not listed" if "ype of Vehicle" in kind else "Limited, details not listed")
+        notes.append(NOT_SAID if only_seen(p) else "Limited to some vehicles, not listed" if "ype of Vehicle" in kind else "Limited, details not listed")
     if (p.get("OBSRVE_ROUTE_USE_CLASS") or "") == "Impassable":
         notes.append("Listed as impassable")
     return False, use, "BLM: " + ". ".join(notes) if notes else ""
@@ -114,7 +129,7 @@ def routes(state):
                 shut, use, note = limits(p)
                 plan, mode = p.get("PLAN_OHV_ROUTE_DSGNTN") or "", (p.get("PLAN_MODE_TRNSPRT") or "").upper()
                 motor = not shut and mode == "MOTORIZED" and plan in ("Open", "Limited")
-                is_trail = trail or (motor and bool(use))
+                is_trail = trail or (motor and bool(use or SEEN.get((p.get("OBSRVE_ROUTE_USE_CLASS") or "").upper())))
                 if is_trail and not motor:
                     use = ""
                     note = "BLM: closed to motor vehicles" if shut or plan == "Closed" else \

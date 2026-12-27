@@ -429,6 +429,11 @@
     if (!AREAS) return;
     var c = map.getCenter(), tag = document.querySelector('.bar .area');
     var here = AREAS.filter(function (a) { return under(a, c); })[0];
+    // Border squares can include more than one state. Keep all applicable links.
+    var states = here && here.states || [];
+    document.querySelectorAll('.tool-links [data-states]').forEach(function (item) {
+      item.hidden = !item.dataset.states.split(' ').some(function (code) { return states.indexOf(code) >= 0; });
+    });
     var hill = !here && SKI.filter(function (s) { return c.lng >= s.box[0] - 0.05 && c.lng <= s.box[2] + 0.05 && c.lat >= s.box[1] - 0.05 && c.lat <= s.box[3] + 0.05; })[0];      // a little past its edge: an open popup moves the map
     if (tag && !here) {                      // no map area here: a ski area with only its 3D map, or nothing yet. Never the name of the place just left
       tag.textContent = tag.parentElement.title = hill ? hill.name : 'Pick a place';
@@ -1100,7 +1105,14 @@
       showToast('No location yet. Check that location is switched on for your browser, then try again.', true);
     }, 30000);
   });
-  geo.on('geolocate', function () {
+  var pinFix;
+  // (a page saved earlier may not have the button yet; a position older than 20 seconds is not "your location")
+  if ($('phone-pin')) $('phone-pin').addEventListener('click', function () {
+    var mine = following && hasFix && pinFix && Date.now() - pinFix.at < 20000 && pinFix;
+    if (addMark(mine || map.getCenter())) showToast(mine ? 'Pin dropped at your location.' : 'Pin dropped at the middle of the map.');
+  });
+  geo.on('geolocate', function (event) {
+    pinFix = { lng: event.coords.longitude, lat: event.coords.latitude, at: Math.min(Date.now(), event.timestamp || Date.now()) };
     clearTimeout(locateTimer);
     hasFix = true;
     opening = false;
@@ -1343,7 +1355,17 @@
     { id: 'whitefish-mountain', name: 'Whitefish Mountain', state: 'MT', acres: 3000, at: 'ski/whitefish-mountain/', box: [-114.36979, 48.47747, -114.31882, 48.51990], report: 'https://skiwhitefish.com/snowreport/' },
     { id: 'snowbasin', name: 'Snowbasin', state: 'UT', acres: 3000, at: 'ski/snowbasin/', box: [-111.88619, 41.18147, -111.83946, 41.22209], report: 'https://www.snowbasin.com/the-mountain/mountain-report/' },
     { id: 'schweitzer', name: 'Schweitzer', state: 'ID', acres: 2900, at: 'ski/schweitzer/', box: [-116.64652, 48.35685, -116.59519, 48.39915],
-      snotel: '738:ID:SNTL', zone: -8, station: 'Schweitzer Basin, 6,090 ft', report: 'https://www.schweitzer.com/mountain-info/mountain-report' }];
+      snotel: '738:ID:SNTL', zone: -8, station: 'Schweitzer Basin, 6,090 ft', report: 'https://www.schweitzer.com/mountain-info/mountain-report' },
+    { id: 'vail', name: 'Vail', state: 'CO', acres: 5317, at: 'ski/vail/', box: [-106.40169, 39.56307, -106.29979, 39.64287],
+      snotel: '842:CO:SNTL', zone: -8, station: 'Vail Mountain, 10,290 ft', report: 'https://www.vail.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' },
+    { id: 'steamboat', name: 'Steamboat', state: 'CO', acres: 3741, at: 'ski/steamboat/', box: [-106.80395, 40.43382, -106.73788, 40.47706],
+      snotel: '457:CO:SNTL', zone: -8, station: 'Dry Lake, 8,240 ft, 4 miles north', report: 'https://www.steamboat.com/the-mountain/mountain-report' },
+    { id: 'snowmass', name: 'Snowmass', state: 'CO', acres: 3342, at: 'ski/snowmass/', box: [-106.9847, 39.16003, -106.91588, 39.21285], report: 'https://www.aspensnowmass.com/four-mountains/snowmass/snow-and-grooming-report' },
+    { id: 'keystone', name: 'Keystone', state: 'CO', acres: 3149, at: 'ski/keystone/', box: [-105.96157, 39.53776, -105.90715, 39.60584], report: 'https://www.keystoneresort.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' },
+    { id: 'winter-park', name: 'Winter Park', state: 'CO', acres: 3081, at: 'ski/winter-park/', box: [-105.80197, 39.83667, -105.75433, 39.89119],
+      snotel: '335:CO:SNTL', zone: -8, station: 'Berthoud Summit, 11,300 ft, 3 miles south', report: 'https://www.winterparkresort.com/the-mountain/mountain-report' },
+    { id: 'breckenridge', name: 'Breckenridge', state: 'CO', acres: 2908, at: 'ski/breckenridge/', box: [-106.11377, 39.45091, -106.04759, 39.49985],
+      snotel: '415:CO:SNTL', zone: -8, station: 'Copper Mountain, 10,500 ft, 3 miles west', report: 'https://www.breckenridge.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' }];
   var SHEETS = [
     { name: 'Granite 3 x 3 miles, satellite (1 ft detail)', file: 'Granite_3x3_Satellite.pdf', mb: 94, set: 'maps-v4', box: [-118.4475, 44.7876, -118.3875, 44.8318] },
     { name: 'Granite 6 x 6 miles, satellite (2 ft detail)', file: 'Granite_6x6_Satellite.pdf', mb: 115, set: 'maps-v4', box: [-118.4774, 44.7655, -118.3575, 44.8539] },
@@ -1553,6 +1575,17 @@
       acts.appendChild(look);
     }
     actionButtons(acts, function () { return { lngLat: lngLat, name: '', source: el._source, props: el._props || {} }; }, function () { if (spot) spot.remove(); });
+    var more = document.createElement('details'), title = document.createElement('summary');
+    title.textContent = 'More';
+    var extras = document.createElement('div');
+    extras.className = 'acts';
+    while (acts.firstChild) extras.appendChild(acts.firstChild);
+    ['pin', 'directions', 'back', 'weather'].forEach(function (icon) {
+      var button = extras.querySelector('[data-icon="' + icon + '"]');
+      if (button) acts.appendChild(button);
+    });
+    more.append(title, extras);
+    if (extras.children.length) el.appendChild(more);
     SKI.filter(function (s) {
       return el.getAttribute('data-ski') === s.id || lngLat.lng >= s.box[0] && lngLat.lng <= s.box[2] && lngLat.lat >= s.box[1] && lngLat.lat <= s.box[3];
     }).forEach(function (s, i, all) {
@@ -1568,12 +1601,7 @@
     });
     var box = document.createElement('details'), t = document.createElement('summary');
     t.dataset.icon = 'map';
-    t.textContent = here.length ? 'Offline maps' : 'No offline maps here yet';
-    if (here.length) {
-      var count = document.createElement('span');
-      count.textContent = here.length;
-      t.appendChild(count);
-    }
+    t.textContent = here.length ? 'Offline PDF maps here (' + here.length + ')' : 'No offline PDF maps here yet';
     box.appendChild(t);
     el.appendChild(box);
     el.insertBefore(moreHere(lngLat, point || map.project(lngLat)), box);
@@ -1648,12 +1676,16 @@
     coords(e.lngLat, e.point);
   });
   function letGo() { clearTimeout(hold); hold = null; }
+  // The popup opens under the finger: lifting it must not press the button that is there now
+  var lifted = false;
+  document.addEventListener('touchstart', function () { lifted = false; }, { capture: true, passive: true });
+  document.addEventListener('touchend', function (e) { if (lifted && e.cancelable) e.preventDefault(); lifted = false; }, { capture: true, passive: false });
   map.on('touchstart', function (e) {
     letGo();
     if (e.points.length !== 1) return;
     var where = e.lngLat;
     holdAt = e.point;
-    hold = setTimeout(function () { hold = null; heldAt = Date.now(); coords(where, holdAt); }, 600);
+    hold = setTimeout(function () { hold = null; lifted = true; heldAt = Date.now(); coords(where, holdAt); }, 600);
   });
   map.on('touchmove', function (e) {
     if (hold && (e.points.length !== 1 || Math.abs(e.point.x - holdAt.x) + Math.abs(e.point.y - holdAt.y) > 10)) letGo();
@@ -1854,7 +1886,7 @@
 
   // The lists of this opening of Search. 0: none asked for yet, 1: the towns are on their way, 2: a short wait for the typing to
   // stop, 3: the rest is on its way, 4: all here (or did not come). eager: the rest is very slow, so show what is here meanwhile.
-  var step = 0, hold = 0, eager = false, farOut = false;
+  var step = 0, restTimer = 0, eager = false, farOut = false;
   function busy() { return waiting > 0 || step > 0 && step < 4; }
   function wantNames(exact) {
     if (!AREAS || find.hidden) return;
@@ -1862,7 +1894,7 @@
       if (landmarks && !waiting && nearest().every(function (a) { return Array.isArray(lists[a.id]); })) { step = 4; return; }
       step = towns || landmarks ? 2 : 1;
       if (step === 1) {
-        hold = setTimeout(theRest, 4000);    // the towns are slow: do not wait for them
+        restTimer = setTimeout(theRest, 4000);    // the towns are slow: do not wait for them
         fresh('layers/towns.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).catch(function () { return null; }).then(function (d) {
           towns = d;
           if (step === 1) step = 2;
@@ -1871,8 +1903,9 @@
       }
     }
     if (step !== 2) return;
-    clearTimeout(hold);
-    hold = setTimeout(theRest, !towns ? 0 : exact ? 3000 : 500);       // a town found by its whole name is mostly all that was wanted
+    clearTimeout(restTimer);
+    if (towns && exact) return true;  // Wait for an explicit request for non-town results.
+    restTimer = setTimeout(theRest, towns ? 500 : 0);
   }
   function theRest() {
     if (find.hidden || step > 2) return;
@@ -1931,6 +1964,7 @@
         if (words.length <= n) return;
         var typed = words.slice(-n).join(' '), whole = typed === end.join(' ');
         if (!whole && !(i && n === 1 && typed.length >= 3 && end[0].indexOf(typed) === 0)) return;
+        if (whole && n > 1) out.states = [];
         out.states.push(code);
         out.ends = out.ends || whole;
         out.place = words.slice(0, -n).join(' ');
@@ -2025,15 +2059,26 @@
     showFind(false);
     if (spot) spot.remove();
     var mid = new maplibregl.LngLat((s.box[0] + s.box[2]) / 2, (s.box[1] + s.box[3]) / 2);
-    map.fitBounds([[s.box[0], s.box[1]], [s.box[2], s.box[3]]], { padding: 10 });
     var told = false, tell = function () { if (!told && !spot && $('ski-bar').hidden && map.getBounds().contains(mid)) coords(mid); told = true; };
-    map.once('idle', tell);
-    setTimeout(tell, 6000);
+    map.stop();                               // a move still going on would end first, and be taken for this one
+    // Only after the move has ended: before that the card is not up yet, and a popup would push the map off the resort and hide the card
+    map.once('moveend', function () { map.once('idle', tell); setTimeout(tell, 6000); });
+    map.fitBounds([[s.box[0], s.box[1]], [s.box[2], s.box[3]]], { padding: 10 });
   }
   function skiWords(s) { return window.BCM.skiDrawn(s) ? 'Ski runs, lifts and 3D map' : 'Its own 3D map, with runs and lifts'; }
   function skiEntry(s) { entry(s.name + ' ski area', skiWords(s), function () { goSki(s); }); }
   // The manifest puts the primary state first for areas crossing a border.
-  var stateNames = { AZ: 'Arizona', CA: 'California', CO: 'Colorado', ID: 'Idaho', MT: 'Montana', NM: 'New Mexico', NV: 'Nevada', OR: 'Oregon', UT: 'Utah', WA: 'Washington', WY: 'Wyoming' };
+  var stateNames = {
+    AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado',
+    CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia',
+    HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky',
+    LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota',
+    MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire',
+    NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota',
+    OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina',
+    SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia',
+    WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming'
+  };
   var browseHead = $('browse-head'), browseBack = $('browse-back'), jumps = $('browse-jumps');
   function browse(group) {
     var lists = {}, names = Object.assign({}, stateNames, { other: 'Other areas', ski: 'Ski areas' });
@@ -2048,7 +2093,7 @@
     if (group === 'ski' || skiState) {
       // Ski-only states do not belong in the general map directory.
       names = {};
-      var skiNames = Object.assign({ CA: 'California', CO: 'Colorado', other: 'Other areas' }, stateNames);
+      var skiNames = Object.assign({ other: 'Other areas' }, stateNames);
       SKI.forEach(function (s) {
         var code = s.state || 'other', key = 'ski-' + code;
         names[key] = skiNames[code] || code;
@@ -2072,30 +2117,9 @@
       lists.ski.forEach(skiEntry);
       return;
     }
-    if (!group || group === 'ski') {
-      var keys = Object.keys(names);
-      if (group === 'ski') {
-        keys = keys.filter(function (key) { return key !== 'ski'; });
-        keys.sort(function (a, b) { return names[a].localeCompare(names[b], 'en'); });
-      }
-      keys.forEach(function (code) {
-        if (!lists[code] || !lists[code].length) return;
-        var row = entry(names[code], String(lists[code].length), function () {
-          browse(code);
-          browseBack.focus();
-        });
-        row.className = 'browse-group';
-        row.dataset.group = code;
-      });
-      return;
-    }
-    var items = lists[group], lastRange;
-    items.sort(function (a, b) { return a.name.localeCompare(b.name, 'en'); });
-    items.forEach(function (item) {
-      var row = skiState ? entry(item.name, skiWords(item), function () { goSki(item); })
-        : entry(item.name, '', function () { goArea(item); });
-      if (items.length <= 16) return;
-      var first = item.name[0].toUpperCase();
+    var lastRange;
+    function addJump(name, row) {
+      var first = name[0].toUpperCase();
       var range = first < 'G' ? 'A–F' : first < 'M' ? 'G–L' : first < 'S' ? 'M–R' : 'S–Z';
       if (range === lastRange) return;
       lastRange = range;
@@ -2107,6 +2131,33 @@
         findList.scrollTop += row.getBoundingClientRect().top - findList.getBoundingClientRect().top;
       });
       jumps.appendChild(jump);
+    }
+    if (!group || group === 'ski') {
+      var keys = Object.keys(names);
+      if (group === 'ski') {
+        keys = keys.filter(function (key) { return key !== 'ski'; });
+        keys.sort(function (a, b) { return names[a].localeCompare(names[b], 'en'); });
+      }
+      keys = keys.filter(function (code) { return lists[code] && lists[code].length; });
+      if (!group && keys.indexOf('ski') >= 0) keys.unshift(keys.splice(keys.indexOf('ski'), 1)[0]);
+      keys.forEach(function (code) {
+        var row = entry(names[code], String(lists[code].length), function () {
+          browse(code);
+          browseBack.focus();
+        });
+        row.className = 'browse-group';
+        row.dataset.group = code;
+        if (keys.length > 12 && code !== 'ski' && code !== 'other') addJump(names[code], row);
+      });
+      return;
+    }
+    var items = lists[group];
+    items.sort(function (a, b) { return a.name.localeCompare(b.name, 'en'); });
+    items.forEach(function (item) {
+      var row = skiState ? entry(item.name, skiWords(item), function () { goSki(item); })
+        : entry(item.name, '', function () { goArea(item); });
+      if (items.length <= 16) return;
+      addJump(item.name, row);
     });
   }
   browseBack.addEventListener('click', function () {
@@ -2126,7 +2177,7 @@
     var text = findBox.value.trim();
     if (!text) {
       if (late === true) return;
-      clearTimeout(hold);
+      clearTimeout(restTimer);
       if (step < 3) step = 0;
       drawn = { text: '', rows: [] };
       findList.textContent = '';
@@ -2144,7 +2195,7 @@
     });
     if (!gps) {
       var town = placesFor(text, true)[0];
-      wantNames(!!town && town.s === 0);
+      var moreNames = wantNames(!!town && town.s === 0);
     }
     var loading = !gps && (busy() || !AREAS), found = placesFor(text, loading && !eager && step < 4);
     if (late) {
@@ -2170,7 +2221,15 @@
     if (!late) findList.scrollTop = 0;
     drawn = { text: text, rows: rows };
     var known = AREAS ? AREAS.filter(function (a) { return Array.isArray(lists[a.id]); }).length : 0, rest = AREAS && known < AREAS.length;
-    if (!c && rest && !loading) {
+    if (moreNames) {
+      var more = entry('More results', 'Include trails, roads and other places', function () {
+        theRest();
+        search(true);
+        $('find-close').focus();
+      });
+      more.className = 'find-farther';
+      more.dataset.icon = 'search';
+    } else if (!c && rest && !loading) {
       var farther = entry('Look farther out', 'Search more areas for roads, trails and creeks. ' + known + ' of ' + AREAS.length + ' areas loaded.', function () {
         farOut = true;
         loadNames(true);
@@ -2180,7 +2239,7 @@
       farther.className = 'find-farther';
       farther.dataset.icon = 'search';
     }
-    findNote.textContent = n && loading ? n + ' so far. Loading more names…'
+    findNote.textContent = moreNames ? 'Exact match found.' : n && loading ? n + ' so far. Loading more names…'
       : n ? n + (n === 1 ? ' result' : n >= 40 ? ' results or more: keep typing to narrow it' : ' results')
       : loading ? 'Loading the lists of names…'
       : c ? 'Those coordinates are outside this map.'
@@ -2193,7 +2252,7 @@
     find.hidden = !on;
     $('area-open').setAttribute('aria-expanded', String(on));
     findOpen.setAttribute('aria-expanded', String(on));
-    clearTimeout(hold);
+    clearTimeout(restTimer);
     step = 0;                                 // each opening asks again for what did not come, and for the areas now nearest
     if (!on) return;
     if (!AREAS && ready) loadAreas();

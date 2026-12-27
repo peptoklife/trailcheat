@@ -1,0 +1,21 @@
+/* The pages about states and places (tools/build_state_pages.py). Everything else comes from site.css. */
+.places .home { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; min-height: 44px; }
+.places .doc { padding-top: 24px; }
+.places .doc h1 { margin: 6px 0 8px; font: bold clamp(28px, 3.3vw, 42px)/1.12 Georgia, serif; letter-spacing: -.02em; color: var(--brand); overflow-wrap: anywhere; }
+.places .doc h2 { font-size: 23px; margin: 34px 0 6px; }
+.places .trail { display: flex; flex-wrap: wrap; align-items: center; margin: 0 0 4px; color: var(--muted); font-size: 15px; }
+.places .trail a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+.places .trail a + *::before, .places .trail span::before { content: '/'; margin: 0 8px; color: var(--muted); }
+.places .trail span { display: inline-flex; align-items: center; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 0 24px; margin: 12px 0; }
+.facts div { border-top: 1px solid var(--line); padding: 10px 0; display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.facts dt { color: var(--muted); font-size: 15px; line-height: 1.4; }
+.facts dd { margin: 0; font-size: 24px; font-weight: 650; color: var(--brand); }
+.lines { list-style: none; margin: 10px 0; padding: 0; }
+.lines li { border-top: 1px solid var(--line); padding: 9px 0; overflow-wrap: anywhere; }
+.lines small { display: block; color: var(--muted); font-size: 14.5px; }
+.places .small { color: var(--muted); font-size: 14.5px; }
+.places .callout a, .places .sources a { display: inline-flex; align-items: center; min-height: 44px; }
+.places .region-links a > b { font-weight: 600; }
+.places .fold p, .places .lines li { overflow-wrap: anywhere; }
+.places a[href^="tel:"] { display: inline-block; padding: 13px 4px; margin: -13px 0; }

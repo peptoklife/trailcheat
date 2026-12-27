@@ -443,6 +443,20 @@ AREAS = {     # west, south, east, north
     "trinityalps": {"name": "Willow Creek, Hayfork and the Trinity Alps", "box": (-123.80, 40.425, -123.00, 41.005), "states": ("CA",)},
     "alturas": {"name": "Alturas, Cedar Pass and the South Warner Mountains", "box": (-120.60, 41.005, -120.01, 41.585), "states": ("CA",)},
     "samoadunes": {"name": "Eureka, Samoa Dunes and Trinidad", "box": (-124.60, 40.425, -123.80, 41.005), "states": ("CA",)},
+    "crescentcity": {"name": "Crescent City, Gasquet and the Smith River", "box": (-124.60, 41.585, -123.80, 41.995), "states": ("CA",)},
+    "happycamp": {"name": "Happy Camp, Seiad Valley and the Marble Mountains", "box": (-123.80, 41.585, -123.00, 41.995), "states": ("CA",)},
+    "yreka": {"name": "Yreka, Fort Jones and the Shasta Valley", "box": (-123.00, 41.585, -122.20, 41.995), "states": ("CA",)},
+    "tulelake": {"name": "Tulelake, Lava Beds and Butte Valley", "box": (-122.20, 41.585, -121.40, 41.995), "states": ("CA",)},
+    "orleans": {"name": "Orleans, Forks of Salmon and Somes Bar", "box": (-123.80, 41.005, -123.00, 41.585), "states": ("CA",)},
+    "redbluff": {"name": "Red Bluff, Paskenta and the Yolla Bolly Mountains", "box": (-123.00, 39.845, -122.20, 40.425), "states": ("CA",)},
+    "covelo": {"name": "Covelo, Willits and Fort Bragg", "box": (-123.90, 39.265, -123.00, 39.845), "states": ("CA",)},      # a little wider than the grid: the coast ends just past it
+    "cowmountain": {"name": "Ukiah, Cow Mountain and Point Arena", "box": (-123.80, 38.685, -123.00, 39.265), "states": ("CA",)},
+    "chico": {"name": "Chico, Oroville and Paradise", "box": (-122.20, 39.265, -121.40, 39.845), "states": ("CA",)},
+    "kingscanyon": {"name": "Kings Canyon, Giant Forest and Mineral King", "box": (-119.00, 36.365, -118.20, 36.945), "states": ("CA",)},
+    "lonepine": {"name": "Lone Pine, Mount Whitney Portal and Cerro Gordo", "box": (-118.20, 36.365, -117.40, 36.945), "states": ("CA",)},
+    "sequoia": {"name": "Camp Nelson, Golden Trout and the Western Divide", "box": (-119.00, 35.785, -118.20, 36.365), "states": ("CA",)},
+    "kennedymeadows": {"name": "Kennedy Meadows, Olancha and the South Sierra", "box": (-118.20, 35.785, -117.40, 36.365), "states": ("CA",)},
+    "kernriver": {"name": "Kernville, Lake Isabella and the Kern River", "box": (-119.00, 35.205, -118.20, 35.785), "states": ("CA",)},
     # Arizona and New Mexico, on the same grid (26 Dec 2026): the first squares, the best riding and hiking country. Sources: arizona.py, new_mexico.py.
     "snowbowlaz": {"name": "Arizona Snowbowl, the San Francisco Peaks and Cinder Hills", "box": (-111.80, 35.205, -111.00, 35.785), "states": ("AZ",)},
     "sedona": {"name": "Sedona, Flagstaff, Munds Park and Mormon Lake", "box": (-111.80, 34.625, -111.00, 35.205), "states": ("AZ",)},
@@ -493,9 +507,9 @@ TOWNS += ((-112.12, 41.05, -111.92, 41.33), (-112.10, 40.82, -111.86, 41.05), (-
           (-104.88, 41.09, -104.73, 41.20), (-106.42, 42.80, -106.22, 42.88), (-105.63, 41.28, -105.54, 41.35),   # Cheyenne; Casper; Laramie
           (-105.56, 44.25, -105.45, 44.32), (-109.28, 41.56, -109.17, 41.63), (-107.00, 44.76, -106.92, 44.83),   # Gillette; Rock Springs; Sheridan
           (-119.92, 39.43, -119.66, 39.62), (-119.80, 39.12, -119.71, 39.20), (-121.42, 38.66, -121.20, 38.84),   # Reno and Sparks; Carson City; Roseville and Rocklin
-          (-107.91, 37.22, -107.84, 37.32),   # Durango
           (-121.42, 38.54, -121.04, 38.685), (-121.42, 38.36, -121.30, 38.46), (-121.32, 38.10, -121.24, 38.17),   # Rancho Cordova and Folsom; Elk Grove; Lodi
-          (-122.44, 40.51, -122.29, 40.65), (-124.21, 40.73, -124.10, 40.81))   # Redding; Eureka
+          (-122.44, 40.51, -122.29, 40.65), (-124.21, 40.73, -124.10, 40.81), (-121.90, 39.68, -121.76, 39.79), (-119.20, 35.25, -118.86, 35.46),   # Redding; Eureka; Chico; Bakersfield
+          (-107.91, 37.22, -107.84, 37.32))   # Durango
 
 TOWNS += ((-112.46, 33.12, -111.47, 33.89), (-112.61, 33.39, -112.19, 33.6), (-112.07, 33.03, -111.94, 33.09),
           (-111.79, 32.84, -111.67, 32.96), (-111.18, 32.06, -110.72, 32.55), (-111.04, 31.78, -110.93, 31.94),

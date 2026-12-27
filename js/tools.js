@@ -152,9 +152,9 @@
     } catch (e) { map.once('style.load', drawTrack); return; }
     var m = 0;
     trk.segs.forEach(function (s) { for (var i = 1; i < s.length; i++) m += metres(s[i - 1], s[i]); });
-    tout.textContent = (trk.on ? 'Recording: ' : 'Track saved on this device: ') + (m / 1609.344).toFixed(2) + ' mi, ' + count() + ' points.' +
+    tout.textContent = (trk.on ? 'Recording: ' : 'Track saved on this device: ') + (m / 1609.344).toFixed(2) + ' mi, ' + count() + (count() === 1 ? ' point.' : ' points.') +
       (trk.on ? ' Keep this page open: recording pauses if the screen locks or you switch apps.' : '');
-    $('track-stop').textContent = trk.on ? 'Stop' : 'Keep recording';
+    if (!trk.on) $('track-stop').textContent = 'Keep recording';
     tbar.hidden = !trk.on && !count();
   }
   function awake() {
@@ -163,7 +163,11 @@
       if (trk.on) trk.lock = l; else l.release();
     }, function () { /* the phone said no: low battery, say */ });
   }
+  var trackClock;
+  if ($('phone-record')) $('phone-record').addEventListener('click', startTrack);
   function stopTrack() {
+    clearInterval(trackClock);
+    delete $('track-stop').dataset.elapsed;
     trk.on = false;
     if (trk.watch !== null) navigator.geolocation.clearWatch(trk.watch);
     trk.watch = null;
@@ -176,6 +180,13 @@
     if (trk.on) return;
     if (!navigator.geolocation) { B.toast('This device does not share its location with web pages.', true); return; }
     trk.on = true;
+    $('track-stop').textContent = 'Stop';
+    $('track-stop').dataset.elapsed = '0:00';
+    var started = Date.now();
+    trackClock = setInterval(function () {
+      var seconds = Math.floor((Date.now() - started) / 1000);
+      $('track-stop').dataset.elapsed = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    }, 1000);
     trk.segs.push([]);
     trk.watch = navigator.geolocation.watchPosition(function (g) {
       if (!trk.on || !trk.segs.length) return;                       // a late answer after Stop or Delete

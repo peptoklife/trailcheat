@@ -175,6 +175,8 @@ def main():
             said = [note_cell[k] for k in cells(f["geometry"]["coordinates"]) if k in note_cell]
             if said and not f["properties"].get("note") and share(f["geometry"]["coordinates"], note_cell) > 0.6:
                 f["properties"]["note"] = max(set(said), key=said.count)      # and so does its limit, such as winter closing dates
+                if f["properties"]["note"].endswith("BLM has not said which"):          # blm_public.NOT_SAID: then no kind either
+                    f["properties"].pop("use", None)
                 if any("otorcycles only" in n for n in said):                 # where kinds are mixed along it, the narrower one
                     f["properties"]["use"] = "Motorcycle single track"
     for f in out:                                       # a season or a limit is kept when an earlier source has already drawn the trail

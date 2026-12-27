@@ -146,11 +146,27 @@
   function stopped() { var e = new Error('stopped'); e.name = 'AbortError'; return e; }
   var nextStart = 0;
   async function get(url, job, own) {
+    // Match the worker's saved-picture lookup before reserving a network slot.
+    // The caller still writes an independent copy in the destination area.
+    if (!own && !job.stop.signal.aborted) {
+      try {
+        var hit = await caches.match(url, { ignoreVary: true });
+        if (hit && hit.status === 200) {
+          var body = await hit.blob();
+          if (!job.stop.signal.aborted && body.size && /^image\//.test(body.type)) {
+            return { ok: true, status: hit.status, headers: hit.headers, body: body };
+          }
+        }
+      } catch (e) { /* A cache read failure takes the normal fetch path. */ }
+    }
     for (var n = 1; ; n++) {
+      // Recheck after waking so delayed timers cannot send a burst.
+      while (nextStart > performance.now()) {
+        if (job.stop.signal.aborted) throw stopped();
+        await sleep(Math.ceil(nextStart - performance.now()));
+      }
       if (job.stop.signal.aborted) throw stopped();
-      var wait = Math.max(0, nextStart - Date.now());
-      nextStart = Math.max(nextStart, Date.now()) + GAP;
-      await sleep(wait);
+      nextStart = performance.now() + GAP;
       var r = null;
       try { r = await timed(url, 60000, !own ? {} : url.indexOf(ROOT) === 0 ? { headers: OURS, cache: 'no-cache' } : { cache: 'no-store' }, job.stop.signal); } catch (e) { /* below */ }
       if (job.stop.signal.aborted) throw stopped();

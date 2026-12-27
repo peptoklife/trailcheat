@@ -128,19 +128,27 @@ def idaho_routes():
     """BLM Idaho's inventory, sorted into roads and trails: (is a trail, properties, geometry) for each line.
     A trail is what BLM saw used as single track, ATV or UTV trail or on foot, or planned as a trail.
     name: BLM's route name. use: the kind of motor trail. closed: BLM's plan closes it to motor vehicles.
-    note: BLM's own words where a route is limited ("Closed January 15 - July 31")."""
+    note: BLM's own words where a route is limited ("Closed January 15 - July 31").
+    What BLM allows comes before what it saw: a limited route that names no vehicle gets no kind (blm_public.only_seen)."""
+    import blm_public
     out = []
     for f in arcgis(BLM_ID, 0.14):
         p = f["properties"]
-        seen, plan = p.get("OBSRVE_ROUTE_USE_CLASS") or "", p.get("PLAN_ASSET_CLASS") or ""
+        seen, plan = (p.get("OBSRVE_ROUTE_USE_CLASS") or "").upper(), (p.get("PLAN_ASSET_CLASS") or "").upper()      # some records are in small letters
+        allow = (p.get("PLAN_ALLOW_MODE_TRNSPRT") or "").upper()
         trail = seen in ID_TRAIL or (seen == "UNKNOWN" and plan.endswith("TRAIL"))
         name = " ".join((p.get("ROUTE_PRMRY_NM") or "").split())
         name = "" if name.lower() in ("unknown", "unnamed", "none", "n/a") else name.title() if name.isupper() else name
         motor = (seen in ("MOTORIZED SINGLE TRACK", "UTV", "ATV") or
-                 (seen == "UNKNOWN" and p.get("PLAN_MODE_TRNSPRT") == "MOTORIZED"))
+                 (seen == "UNKNOWN" and (p.get("PLAN_MODE_TRNSPRT") or "").upper() == "MOTORIZED")) and not allow.startswith(("NON_MOTO", "EQU"))
         limit = " ".join((p.get("OHV_DSGNTN_LIM_EXPLAIN") or "").split())
-        out.append((trail, {"name": name, "use": ID_TRAIL.get(seen, ""), "motor": motor,
-                            "closed": p.get("PLAN_OHV_ROUTE_DSGNTN") == "CLOSED",
+        use = ID_TRAIL.get(seen, "") if motor else ""
+        if use and allow in blm_public.ALLOWED:
+            use = blm_public.narrower(use, blm_public.ALLOWED[allow])
+        elif use and blm_public.only_seen(p):
+            use, limit = "", limit or blm_public.NOT_SAID
+        out.append((trail, {"name": name, "use": use, "motor": motor,
+                            "closed": (p.get("PLAN_OHV_ROUTE_DSGNTN") or "").upper() == "CLOSED",
                             "note": ("BLM: " + limit[:160]) if limit else ""}, f["geometry"]))
     return out
 
