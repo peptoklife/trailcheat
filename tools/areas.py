@@ -521,8 +521,8 @@ AREAS = {     # west, south, east, north
     "wallsd": {"name": "Wall, New Underwood and Railroad Buttes", "box": (-103.00, 43.905, -102.20, 44.485), "states": ("SD",)},
     "sagecreek": {"name": "Scenic, Sage Creek and the west Badlands", "box": (-103.00, 43.325, -102.20, 43.905), "states": ("SD",)},
     "interiorsd": {"name": "Interior, Kadoka and the east Badlands", "box": (-102.20, 43.325, -101.40, 43.905), "states": ("SD",)},
-    # New Hampshire and Vermont, same grid (new_hampshire.py, vermont.py). Five squares hold land of both. Maine, New York and Massachusetts have no
-    # sources of their own here yet: their corners show only the national layers and OpenStreetMap.
+    # New Hampshire and Vermont, same grid (new_hampshire.py, vermont.py). Five squares hold land of both. Massachusetts has no
+    # sources of its own here yet; the corners in Maine and New York get theirs (maine.py, new_york.py) when a square is fetched again.
     "whitemountains": {"name": "White Mountains: Bretton Woods, Loon, Cannon and Attitash", "box": (-71.80, 43.905, -71.00, 44.485), "states": ("NH", "VT", "ME",)},
     "winnipesaukee": {"name": "Winnipesaukee, Gunstock and Ossipee", "box": (-71.80, 43.325, -71.00, 43.905), "states": ("NH",)},
     "cardigan": {"name": "Sunapee, Cardigan, Hanover, Woodstock and Ascutney", "box": (-72.60, 43.325, -71.80, 43.905), "states": ("NH", "VT",)},
@@ -536,6 +536,12 @@ AREAS = {     # west, south, east, north
     "stowe": {"name": "Stowe, Smugglers' Notch, Mount Mansfield and Burlington", "box": (-73.40, 44.485, -72.60, 45.065), "states": ("VT", "NY",)},
     "jaypeak": {"name": "Jay Peak, Burke, Newport and Willoughby", "box": (-72.60, 44.485, -71.80, 45.065), "states": ("VT",)},
     "grotonvt": {"name": "Groton State Forest, Barre and the upper Connecticut River", "box": (-72.60, 43.905, -71.80, 44.485), "states": ("VT", "NH",)},
+    # Maine and New York, same grid (maine.py, new_york.py): only the squares around Acadia, Baxter State Park and the Adirondack High Peaks so far.
+    "acadia": {"name": "Acadia: Mount Desert Island, Bar Harbor and Schoodic", "box": (-68.60, 43.905, -67.80, 44.485), "states": ("ME",)},
+    "isleauhaut": {"name": "Isle au Haut, Camden Hills and Penobscot Bay", "box": (-69.40, 43.905, -68.60, 44.485), "states": ("ME",)},
+    "baxter": {"name": "Baxter State Park, Katahdin and the 100-Mile Wilderness", "box": (-69.40, 45.645, -68.60, 46.225), "states": ("ME",)},
+    "highpeaks": {"name": "Adirondack High Peaks, Lake Placid and Keene Valley", "box": (-74.20, 43.905, -73.40, 44.485), "states": ("NY", "VT",)},
+    "saranac": {"name": "Saranac Lake, Tupper Lake and Long Lake", "box": (-75.00, 43.905, -74.20, 44.485), "states": ("NY",)},
     # West Virginia, same grid (west_virginia.py). Seventeen of them reach into Virginia, Kentucky, Maryland, Ohio or Pennsylvania, whose own sources
     # are used for their side (virginia.py and so on): those states' other squares are still to come.
     "snowshoe": {"name": "Snowshoe, Cass and Seneca State Forest", "box": (-80.60, 38.105, -79.80, 38.685), "states": ("WV", "VA",)},
@@ -578,7 +584,7 @@ ARIZONA, NEW_MEXICO = "AZ" in STATES, "NM" in STATES      # arizona.py, new_mexi
 SOUTH_DAKOTA = "SD" in STATES     # south_dakota.py
 NEW_HAMPSHIRE = "NH" in STATES    # new_hampshire.py
 VERMONT = "VT" in STATES          # vermont.py
-EAST = [m for code, m in (("WV", "west_virginia"), ("VA", "virginia"), ("KY", "kentucky"), ("MD", "maryland"), ("OH", "ohio"), ("PA", "pennsylvania")) if code in STATES]
+EAST = [m for code, m in (("WV", "west_virginia"), ("VA", "virginia"), ("KY", "kentucky"), ("MD", "maryland"), ("OH", "ohio"), ("PA", "pennsylvania"), ("ME", "maine"), ("NY", "new_york")) if code in STATES]
 
 
 def east(what):
