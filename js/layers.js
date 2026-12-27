@@ -42,6 +42,8 @@
     tax_lots: [[['private', [true], 'lotPrivate']], 'lotPublic'],
     hunt_units: [[], 'huntUnit'], hunt_areas: [[['kind', ['travel'], 'huntTravel']], 'huntAccess'],
     fires: [[], 'fireEdge'], fire_points: [[], 'fireSpot'],
+    airports: [[], 'airport'], airport_shapes: [[], 'airTerminal'],
+    airport_spots: [['airGate', 'airSecurity', 'airBags', 'airToilet', 'airFood', 'airParking', 'airRental'].map(function (k) { return ['icon', [k], k]; }), 'airCurb'],
     cell: null                                        // depends on the carrier picked: B.cellLevel in js/map.js
   };
   var MVUM = ['mvum_roads', 'mvum_trails'];

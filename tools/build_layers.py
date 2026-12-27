@@ -461,6 +461,13 @@ def main():
             props = {k: plain(p[k]) for k in keep if p.get(k) not in (None, "")}
             if name == "mines" and re.fullmatch(r"(the )?(home|cabins?)", props.get("name", ""), re.I):      # a mine called Cabin must not read as somebody's
                 del props["name"]
+            if areas.COLORADO and props.get("name"):      # no name that leads to somebody's home
+                import colorado
+                if name == "sites" and colorado.LIVE_IN.search(props["name"]):
+                    continue
+                props["name"] = colorado.public_name(props["name"])
+                if not props["name"]:
+                    del props["name"]
             if name.startswith("mvum"):
                 props["seasonal"] = seasonal(p)
                 if props["seasonal"]:
@@ -644,6 +651,10 @@ def places():
             p, all_c, b = ft["properties"], flat(ft["geometry"]), areas.BOX
             if roads.home(p["name"]):
                 continue
+            if areas.COLORADO:
+                import colorado
+                if not colorado.public_name(p["name"]):
+                    continue
             # a creek's entry holds several spots, its mouth first: take the first that lies in this area
             c = next((q for q in all_c if b[0] <= q[0] <= b[2] and b[1] <= q[1] <= b[3]), all_c[0])
             if p["kind"] not in ("Lake", "Reservoir") or not any(r[0] == p["name"] and r[1] == "Lake" for r in rows):

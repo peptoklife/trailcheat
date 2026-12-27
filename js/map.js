@@ -156,6 +156,9 @@
     { id: 'ski', label: 'Ski areas', on: true,
       note: 'Only the ski areas that have a 3D map here. Unofficial. Runs and lifts open and close daily: follow ski patrol, ropes and signs. Tap the ski area to open its 3D map.',
       samples: [S('skiArea'), S('skiEasy'), S('skiMore'), S('skiMost'), S('skiExpert'), S('skiLift')] },
+    { id: 'airports', label: 'Airports', on: true,
+      note: 'Airports with airline service inside this map. Zoom in for the terminal. From OpenStreetMap volunteers, so things are missing or out of date, and all floors are drawn together: tap a place for its level. Gates are shown only where the number mapped comes to at least 8 of 10 of the number the airport gives. Gates change: check your airline or the signs.',
+      samples: [S('airport'), S('airTerminal'), S('airGate'), S('airSecurity'), S('airBags'), S('airToilet'), S('airFood'), S('airParking'), S('airRental'), S('airCurb')] },
     { id: 'lots', label: 'Property lines', on: true,
       note: 'Approximate, not a survey. Shown when zoomed in. In California, Colorado, Idaho, Montana, Utah, Vermont and Washington: only parcels of about 10 acres or more, in California only Mono and Nevada counties, in Colorado not inside the larger towns, and in Idaho only Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington counties. None for the rest of California and Idaho, for the states of Nevada, New Hampshire, New Mexico, South Dakota and Wyoming, for Arizona so far, or for these Colorado counties: Alamosa, Chaffee, Conejos, Costilla, Delta, Fremont, Jackson, Las Animas, Mineral and Montrose: there a tap tells who manages the land in general, not where the boundary is.',
       samples: [S('lotPrivate'), S('lotPublic')] },
@@ -279,14 +282,29 @@
     customAttribution: ['<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>', '<a href="/sources" target="_blank">All sources</a>',
       'USFS, BLM, ODFW, Idaho Fish and Game, Montana Fish, Wildlife & Parks, Montana State Library, Nevada Department of Wildlife, Oregon and Idaho counties']
   }), 'bottom-right');
-  // On small screens the credits fold away after a few seconds or at the first touch of the map (OpenStreetMap asks for at least that); the full list is in the panel.
+  // The complete credits remain available from the information button.
   if (EMBED) map.once('idle', function () { window.parent.postMessage('mapwin-ready', window.location.origin); });
-  function foldCredits() {
-    var a = document.querySelector('.maplibregl-ctrl-attrib');
-    if (a && window.innerWidth < 800) { a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); }
+  if (window.innerWidth < 800) {
+    var credits = document.querySelector('.maplibregl-ctrl-attrib');
+    var intro = document.createElement('a');
+    intro.className = 'credit-intro';
+    intro.href = 'https://www.openstreetmap.org/copyright';
+    intro.target = '_blank';
+    intro.rel = 'noopener';
+    intro.textContent = '© OpenStreetMap contributors';
+    credits.parentNode.insertBefore(intro, credits);
+    function foldCredits() {
+      credits.classList.remove('maplibregl-compact-show');
+      credits.removeAttribute('open');
+    }
+    foldCredits();
+    map.once('styledata', foldCredits);
+    function removeIntro() { intro.remove(); }
+    setTimeout(removeIntro, 5000);
+    map.once('click', removeIntro);
+    map.once('dragstart', removeIntro);
+    credits.addEventListener('click', removeIntro);
   }
-  setTimeout(foldCredits, 6000);     // a timer, not the pictures: slow ones must not leave them open
-  map.once('click', foldCredits);     // MapLibre itself folds them at the first drag
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
   var scale = new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 110 });
   map.addControl(scale, 'bottom-left');
@@ -329,7 +347,7 @@
   var SOURCES = { roads: ['roads_added'], mvum: ['mvum_roads', 'mvum_trails'], trails: ['trails'],
     land: ['land'], wilderness: ['wilderness'], water: ['creeks', 'lakes'], sites: ['sites'], lots: ['tax_lots'],
     hunting: ['hunt_units', 'hunt_areas'], burns: ['burns'], fires: [], mines: ['mines'], snow: ['snow_trails'], ski: ['ski_runs', 'ski_lifts'],
-    gates: ['gates'], springs: ['springs'], plss: ['plss', 'plss_towns'], steep: [], snowdepth: [], radar: [], cell: ['cell'], buildings: ['buildings'] };
+    gates: ['gates'], springs: ['springs'], plss: ['plss', 'plss_towns'], steep: [], snowdepth: [], radar: [], airports: [], cell: ['cell'], buildings: ['buildings'] };
   function markFailed(id, on) {
     var n = $('failed-' + id);
     if (n) n.hidden = !on;
@@ -613,6 +631,8 @@
         var resort = go && SKI.find(function (s) { return s.id === go[1]; });
         if (resort) goSki(resort, true);
         else if (destination) goArea(destination, true);
+        else if (go && window.BCM.airports) window.BCM.airports.link(go[1]);
+        else if (go) window.BCM.airportLink = go[1];                   // js/airports.js is not here yet: it takes the link when it is
         fill();
         document.dispatchEvent(new CustomEvent('bcm:areas'));          // js/ski.js: now it is known which ski areas are drawn here
         if (go) {
@@ -670,7 +690,9 @@
         map.addImage(k, c.getContext('2d').getImageData(0, 0, 52, 52), { pixelRatio: 2 });
       });
       add('sites', { id: 'sites-icon', type: 'symbol', source: 'sites', minzoom: 8,
-        layout: { 'icon-image': ['get', 'icon'], 'icon-allow-overlap': true,
+        layout: { 'icon-image': ['get', 'icon'],
+          'icon-allow-overlap': ['step', ['zoom'], false, 11.5, true],
+          'icon-padding': ['interpolate', ['linear'], ['zoom'], 8, 9, 11.5, 2],
           'icon-size': ['interpolate', ['linear'], ['zoom'], 8, 0.6, 12, 1],
           'text-field': ['step', ['zoom'], '', 11.5, ['get', 'name']], 'text-font': FONT, 'text-size': 11.5,
           'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-optional': true, 'text-max-width': 9 },
@@ -764,6 +786,36 @@
         'fill-extrusion-color': ['case', ['==', ['get', 'c'], 'wall'], L.building, ['get', 'c']],
         'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-vertical-gradient': false } });
       map.setLight({ anchor: 'map', position: [1.5, 200, 35], intensity: 0.14 });      // soft, or the steps of a pitched roof show as stripes
+    },
+    airports: function () {                    // js/airports.js brings the data: every badge at once, a terminal only when it is on screen
+      ['airports', 'airport_shapes', 'airport_spots'].forEach(function (s) {
+        map.addSource(s, { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, tolerance: 0.1 });
+      });
+      ['airport', 'airGate', 'airSecurity', 'airBags', 'airToilet', 'airFood', 'airParking', 'airRental', 'airCurb'].forEach(function (k) {
+        map.addImage(k, badge(k, 52).getContext('2d').getImageData(0, 0, 52, 52), { pixelRatio: 2 });
+      });
+      var dark = { 'text-color': '#1c1917', 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.6 };
+      var inside = ['in', ['get', 'icon'], ['literal', ['airToilet', 'airFood']]];
+      function spots(id, from, filter, size, named, words) {
+        add('airports', { id: id, type: 'symbol', source: 'airport_spots', minzoom: from, filter: filter,
+          layout: { 'icon-image': ['get', 'icon'], 'icon-allow-overlap': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], from, size * 0.65, 18, size],
+            'text-field': ['step', ['zoom'], '', named, words], 'text-font': FONT, 'text-size': 11.5,
+            'text-variable-anchor': ['top', 'bottom', 'left', 'right'], 'text-radial-offset': 0.9, 'text-optional': true, 'text-max-width': 9 }, paint: dark });
+      }
+      // Floors lie on top of each other here: a floor that is on record stands in the label too.
+      var words = ['concat', ['coalesce', ['get', 'name'], ''], ['case', ['has', 'level'], ['concat', ['case', ['has', 'name'], '\n', ''], 'level ', ['get', 'level']], '']];
+      add('airports', { id: 'air-terminal', type: 'fill', source: 'airport_shapes', minzoom: 12, paint: { 'fill-color': '#608cc8', 'fill-opacity': 0.35 } });
+      add('airports', { id: 'air-edge', type: 'line', source: 'airport_shapes', minzoom: 12, paint: { 'line-color': L.airTerminal, 'line-width': 2 } });
+      spots('air-inside', 16, inside, 0.75, 17, words);        // names start at whole zooms: the map library lays letters out once a zoom
+      spots('air-spots', 14.5, ['all', ['!', inside], ['!=', ['get', 'icon'], 'airGate']], 0.95, 16, words);
+      spots('air-gates', 14.5, ['==', ['get', 'icon'], 'airGate'], 0.6, 15, ['get', 'name']);
+      add('airports', { id: 'air-names', type: 'symbol', source: 'airport_shapes', minzoom: 14.5, filter: ['has', 'name'],
+        layout: { 'text-field': ['get', 'name'], 'text-font': FONT, 'text-size': 13, 'text-max-width': 9 },
+        paint: { 'text-color': L.airTerminal, 'text-halo-color': 'rgba(255,255,255,0.97)', 'text-halo-width': 2 } });
+      add('airports', { id: 'airport-icon', type: 'symbol', source: 'airports', maxzoom: 14.5,
+        layout: { 'icon-image': 'airport', 'icon-allow-overlap': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], 8, 0.8, 12, 1.1],
+          'text-field': ['step', ['zoom'], ['get', 'code'], 10, ['get', 'name']], 'text-font': FONT, 'text-size': 12, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-optional': true, 'text-max-width': 10 },
+        paint: { 'text-color': L.airport, 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.8 } });
     },
     gates: function () { points('gates', 'gate', 11.5); },
     springs: function () { points('springs', 'spring', 11); },
@@ -938,7 +990,7 @@
   }
 
   // Drawing order, bottom to top.
-  var ORDER = ['snowdepth', 'steep', 'land', 'burns', 'cell', 'radar', 'plss', 'lots', 'wilderness', 'hunting', 'fires', 'water', 'roads', 'mvum', 'snow', 'ski', 'trails', 'springs', 'gates', 'buildings', 'mines', 'sites'];
+  var ORDER = ['snowdepth', 'steep', 'land', 'burns', 'cell', 'radar', 'plss', 'lots', 'wilderness', 'hunting', 'fires', 'water', 'roads', 'mvum', 'snow', 'ski', 'trails', 'springs', 'gates', 'buildings', 'mines', 'sites', 'airports'];
 
   // Cell coverage: for each carrier 2 = also in a moving vehicle, 1 = outdoors only, absent = nothing reported (tools/build_cell.py).
   var CELL = { v: 'Verizon', a: 'AT&T', t: 'T-Mobile' };
@@ -1020,6 +1072,7 @@
     });
     if (id === 'radar' && window.BCM && window.BCM.radar) window.BCM.radar.turn(on);
     if (id === 'fires' && window.BCM && window.BCM.fires) window.BCM.fires.turn(on);
+    if (id === 'airports' && window.BCM && window.BCM.airports) window.BCM.airports.turn(on);
     // A layer that is switched off stops loading for new areas; 'land' stays, because it answers taps.
     SOURCES[id].forEach(function (n) { if (on || n === 'land') wanted[n] = true; else delete wanted[n]; });
     if (on) fill();
@@ -1267,6 +1320,9 @@
   });
 
   // ---- Tap for details -------------------------------------------------------
+  // The part of Johnson Valley that the public shares with the Marines (tools/california.py gives it this name)
+  var SHARED = 'Johnson Valley Shared Use Area',
+    SHARED_SAYS = 'Shared with the Marines: closed to the public during military training (about two months a year, in BLM’s record). Check the Marine Corps’ dates before you go, obey the signs, and never touch anything that may be ammunition.';
   function row(parent, k, v) {
     if (v === undefined || v === null || v === '') return;
     var p = document.createElement('p');
@@ -1435,6 +1491,8 @@
       row(el, 'Note', p.note || 'From Forest Service records. Seasons, fees and closures change: check before you go.');
     } else if (s === 'fires' || s === 'fire_points') {
       window.BCM.fires.describe(el, h, row, p);
+    } else if (s.indexOf('airport') === 0) {
+      window.BCM.airports.describe(el, h, row, p, s);
     } else if (s === 'burns') {
       h.textContent = (p.name || 'Unnamed') + ' fire, ' + p.year;
       row(el, 'Burned', p.acres ? function () { return units.area(p.acres) + ' in all'; } : '');
@@ -1480,7 +1538,12 @@
     } else if (s === 'land') {
       h.textContent = p.name || p.kind;
       if (p.name && String(p.name).toLowerCase().indexOf(String(p.kind).toLowerCase()) < 0) row(el, 'Land', p.kind);
-      if (p.kind === 'Military land') row(el, 'Warning', 'Access is limited and can be dangerous (live firing). Stay out unless the installation says it is open, and obey what is posted.');
+      if (p.name === SHARED) {
+        row(el, 'Warning', SHARED_SAYS);
+        var dates = document.createElement('a');
+        dates.href = 'https://www.29palms.marines.mil/johnsonvalley/'; dates.textContent = 'Closure dates (Marine Corps)'; dates.rel = 'noopener'; dates.target = '_blank'; dates.className = 'site-link';
+        el.appendChild(dates);
+      } else if (p.kind === 'Military land') row(el, 'Warning', 'Access is limited and can be dangerous (live firing). Stay out unless the installation says it is open, and obey what is posted.');
       if (p.kind === 'Tribal land') row(el, 'Access', 'The tribe’s rules apply here, and a state license may not be enough. Get the tribe’s permission before you enter, camp, hunt, fish or ride: ask the tribal office.');
       if (/an open riding area$/.test(p.name || '')) row(el, 'Riding', 'BLM lists the whole area as open to motor vehicles, not only its routes. Parts can be closed, and rules on permits and flags differ: ask BLM and follow the signs.');
       if (/State Trust Land$/.test(p.name || '')) row(el, 'Access', 'Closed to the public unless Colorado Parks and Wildlife leases it for hunting and fishing. Those pieces are usually open Sept 1 to the end of February, with a license: turn on the hunting layer to see them, and obey the signs.');
@@ -1495,8 +1558,8 @@
     } else { return null; }
     return el;
   }
-  var TAP = ['fires-icon', 'ski-icon', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'ride-roads', 'ride-open', 'ride-trails', 'ride-blm', 'ride-unsure', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-other', 'snow-line', 'ski-lifts', 'ski-runs',
-    'roads-main', 'roads-solid', 'roads-dash', 'creeks-line', 'lakes-fill', 'fires-fill', 'hunt-areas-fill', 'burns-fill', 'lots-fill', 'wild-fill', 'land-fill'];
+  var TAP = ['fires-icon', 'ski-icon', 'airport-icon', 'air-gates', 'air-spots', 'air-inside', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'ride-roads', 'ride-open', 'ride-trails', 'ride-blm', 'ride-unsure', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-other', 'snow-line', 'ski-lifts', 'ski-runs',
+    'roads-main', 'roads-solid', 'roads-dash', 'air-terminal', 'creeks-line', 'lakes-fill', 'fires-fill', 'hunt-areas-fill', 'burns-fill', 'lots-fill', 'wild-fill', 'land-fill'];
   // Keyboard: with the map focused, Enter shows what is at the center of the map.
   map.getCanvas().setAttribute('aria-label', 'Trail map. Use arrow keys to pan, plus and minus to zoom, and Enter to inspect the center.');
   document.addEventListener('keydown', function (ev) {
@@ -1777,11 +1840,11 @@
     return d;
   }
   function standing() { return !!(window.BCM && window.BCM.stand && window.BCM.stand.on()); }     // js/stand.js
-  function coords(lngLat, point) {
+  function coords(lngLat, point, given) {          // given: what to say, instead of what is drawn there
     if (window.BCM && (window.BCM.measuring || window.BCM.busy)) return;      // the measuring line, or sun and shade, has the taps
     if (standing() && window.BCM.stand.skyAt(point || map.project(lngLat))) return;
     var text = lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6);
-    var el = whatIs({ lngLat: lngLat, point: point || map.project(lngLat) });
+    var el = given || whatIs({ lngLat: lngLat, point: point || map.project(lngLat) });
     var cell = cellAt(lngLat);
     var h = document.createElement(el ? 'h4' : 'h3');
     h.textContent = el ? 'GPS coordinates' : 'Selected location';
@@ -1880,9 +1943,14 @@
       className: 'spot-menu', maxWidth: '326px', anchor: side, offset: 34, focusAfterOpen: false
     }).setLngLat(lngLat).setDOMContent(sheet).addTo(map);
     var selected = spot, menu = spot.getElement();
-    menu.setAttribute('role', 'region');
-    menu.setAttribute('aria-label', 'Selected location');
-    menu.querySelector('.maplibregl-popup-close-button').focus({ preventScroll: true });
+    menu.setAttribute('role', 'dialog');
+    if (heading) {
+      heading.id = 'spot-title';
+      menu.setAttribute('aria-labelledby', heading.id);
+    } else menu.setAttribute('aria-label', 'Selected location');
+    var closeButton = menu.querySelector('.maplibregl-popup-close-button');
+    closeButton.setAttribute('aria-label', 'Close ' + (heading ? heading.textContent : 'selected location'));
+    closeButton.focus({ preventScroll: true });
     function fitMenu() {
       if (!menu.isConnected) return;
       if (standing()) { menu.classList.add('in-view'); return; }
@@ -1900,16 +1968,18 @@
       if (Math.abs(dx) + Math.abs(dy) > 1) map.panBy([dx, dy], { duration: 200 });
     }
     function dismiss(e) {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || !(menu.contains(e.target) || e.target === document.body || e.target === map.getCanvas())) return;      // also after the map was dragged
+      e.preventDefault();
+      e.stopImmediatePropagation();
       selected.remove();
       map.getCanvas().focus({ preventScroll: true });
     }
     map.on('resize', fitMenu);
-    document.addEventListener('keydown', dismiss);
+    document.addEventListener('keydown', dismiss, true);
     spot.on('close', function () {
       marker.remove();
       map.off('resize', fitMenu);
-      document.removeEventListener('keydown', dismiss);
+      document.removeEventListener('keydown', dismiss, true);
       if (spot === selected) spot = null;                 // closed is closed: goSki and a shared link ask whether one is open
     });
     fitMenu();
@@ -1967,6 +2037,11 @@
     var hits = ask(box, ids).filter(close);
     if (!hits.length) return null;
     hits.sort(function (a, b) { return TAP.indexOf(a.layer.id) - TAP.indexOf(b.layer.id); });
+    // Badges in a terminal stand close together: the one under the finger comes before a gate or airport beside it
+    if (/^air/.test(hits[0].layer.id)) {
+      var under = ask(e.point, ids).filter(function (f) { return f.layer.type === 'symbol'; }).sort(function (a, b) { return TAP.indexOf(a.layer.id) - TAP.indexOf(b.layer.id); })[0];
+      if (under) hits.unshift(under);
+    }
     // Land is judged at the very spot tapped, not in the wider box used for thin lines.
     var spotHits = ask(e.point, ids).filter(close);
     var has = function (id) { return spotHits.filter(function (f) { return f.layer.id === id; })[0]; };
@@ -1980,13 +2055,13 @@
     var node = describe(top, land, e.lngLat);
     var src = top.layer.source;
     if (node) { node._source = src; node._props = top.properties; node._land = lot && lot.properties.private ? '' : land ? land.properties.kind : ''; }
-    if (node && src !== 'tax_lots' && src !== 'wilderness' && src !== 'land' && src !== 'none') {
+    if (node && src !== 'tax_lots' && src !== 'wilderness' && src !== 'land' && src !== 'none' && src.indexOf('airport') !== 0) {
       // a road, trail or creek: also say whose land it crosses at this spot
       var wild = has('wild-fill');
       row(node, 'Land here', lot && lot.properties.private ? 'Private property'
         : wild ? (wild.properties.name || 'Wilderness') : land ? (land.properties.name || land.properties.kind) : '');
       if (land && land.properties.kind === 'Tribal land') row(node, 'Access', 'Tribal land: the tribe’s rules apply. Ask the tribal office before you enter.');
-      if (land && land.properties.kind === 'Military land') row(node, 'Warning', 'Military land: stay out unless the installation says it is open.');
+      if (land && land.properties.kind === 'Military land') row(node, 'Warning', land.properties.name === SHARED ? SHARED_SAYS : 'Military land: stay out unless the installation says it is open.');
     }
     if (node && map.getLayer('hunt-fill') && map.getLayoutProperty('hunt-fill', 'visibility') !== 'none') {
       var unit = ask(e.point, ['hunt-fill'])[0];
@@ -2390,6 +2465,30 @@
     map.once('moveend', function () { map.once('idle', tell); setTimeout(tell, 6000); });
     map.fitBounds([[s.box[0], s.box[1]], [s.box[2], s.box[3]]], { padding: 10, animate: !direct });
   }
+  // To an airport's terminal, with its popup open (js/airports.js). card: makes what the popup says.
+  function goAirport(a, card, direct) {
+    showFind(false);
+    if (spot) spot.remove();
+    var mid = new maplibregl.LngLat(a.at[0], a.at[1]), told = false;
+    var off = function () { told = true; };      // the visitor is on to something else: no card over it
+    var tell = function () {
+      ['pointerdown', 'keydown', 'wheel'].forEach(function (n) { document.removeEventListener(n, off, true); });
+      if (!told && !spot && map.getBounds().contains(mid)) coords(mid, null, card());
+      told = true;
+    };
+    ['pointerdown', 'keydown', 'wheel'].forEach(function (n) { document.addEventListener(n, off, { capture: true, passive: true }); });
+    map.stop();
+    map.once('moveend', function () { map.once('idle', tell); setTimeout(tell, 6000); });
+    // Close enough to read the gates (their names start at zoom 15), also where the whole terminal does not fit.
+    // On a phone the card would push the terminal under the menu: where gates are drawn they come first, and a tap opens the card.
+    var phone = window.innerWidth < 700, h = a.hall || [a.at[0], a.at[1], a.at[0], a.at[1]];
+    if (phone && a.gates) off();
+    var room = phone ? { top: 190, bottom: 130, left: 20, right: 70 } : { top: 60, bottom: 60, left: 60, right: 60 };
+    var fit = map.cameraForBounds([[h[0], h[1]], [h[2], h[3]]], { padding: room, maxZoom: 16.5 }), z = Math.max(15.1, fit ? fit.zoom : 0);
+    var to = { center: [(h[0] + h[2]) / 2, (h[1] + h[3]) / 2], zoom: z, offset: phone ? [-25, 30] : [0, 0] };
+    if (direct) to.duration = 0;                // never an empty "duration": the map would then fly to nowhere
+    map[direct ? 'easeTo' : 'flyTo'](to);
+  }
   function skiWords(s) { return window.BCM.skiDrawn(s) ? 'Ski runs, lifts and 3D map' : 'Its own 3D map, with runs and lifts'; }
   function skiEntry(s) { entry(s.name + ' ski area', skiWords(s), function () { goSki(s); }); }
   // The manifest puts the primary state first for areas crossing a border.
@@ -2550,6 +2649,13 @@
       var hay = (s.name + ' ski area resort lift skiing, ' + (stateNames[s.state] || '') + ' ' + s.state).toLowerCase();
       if (text.toLowerCase().split(/[,\s]+/).every(function (t) { return hay.indexOf(t) >= 0; })) rows.push({ title: s.name + ' ski area', sub: skiWords(s), act: function () { goSki(s); } });
     });
+    var flights = !gps && window.BCM.airports ? window.BCM.airports.match(text) : [];
+    function flight(a) {
+      rows.push({ title: a.name + ' (' + a.code + ')', sub: 'Airport, ' + a.town + ', ' + (stateNames[a.state] || a.state), act: function () {
+        if (window.BCM.pick) go([a.name, 'Airport', a.at[0], a.at[1]]); else window.BCM.airports.go(a);
+      } });
+    }
+    flights.filter(function (a) { return a.sure; }).forEach(function (a) { flight(a.airport); });
     if (!gps) {
       var town = placesFor(text, true)[0];
       // A town far from the map on screen may share its name with a trail right here (Flat Iron Mesa, Top of the World): then the trails are asked for too
@@ -2571,6 +2677,7 @@
       rows.push({ o: o, title: o.p[0] + (codes.length === 1 ? ', ' + (stateNames[codes[0]] || codes[0]) : ''),
         sub: o.p[1] + (area === o.p[0] ? '' : ', ' + area + ' area') + (codes.length > 1 ? ' (' + codes.join(' or ') + ')' : ''), act: function () { go(o.p); } });
     });
+    flights.filter(function (a) { return !a.sure; }).forEach(function (a) { flight(a.airport); });
     // Rows that stay are not made again: a finger already down on one still opens it.
     var same = 0, n = rows.length;
     while (late && same < n && drawn.rows[same] && drawn.rows[same].title === rows[same].title && drawn.rows[same].sub === rows[same].sub) same++;
@@ -2630,6 +2737,7 @@
     findBox.focus();
     findBox.select();
   }
+  document.addEventListener('bcm:airports', function () { if (!find.hidden && findBox.value.trim()) search(true); });
   findOpen.addEventListener('click', function () { showFind(find.hidden); });
   $('area-open').addEventListener('click', function () { findBox.value = ''; showFind(find.hidden, true); });
   $('find-close').addEventListener('click', function () { showFind(false); findOpen.focus(); });
@@ -2689,7 +2797,7 @@
     },
     map: map, geo: geo, groups: GROUPS, badge: badge, font: FONT, toast: showToast, measuring: false,
     marks: function () { return marks.slice(); },
-    fill: fill, inArea: inArea, closeSpot: function () { if (spot) spot.remove(); },
+    fill: fill, inArea: inArea, goAirport: goAirport, closeSpot: function () { if (spot) spot.remove(); },
     spotAt: function () { return spot && spot.isOpen() ? spot.getLngLat() : null; },
     setGroup: function (id, on) {
       var g = GROUPS.filter(function (x) { return x.id === id; })[0];
