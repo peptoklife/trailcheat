@@ -31,7 +31,7 @@ var VEHICLES = (function () {
     // open on any day, and none is listed for sure.
     if ((/^(2|4|6|8|10|12|17)$/.test(s) || /Seasonal/.test(p.rule || '')) && !CLASSES.some(function (k) { return p[k] && p[k] !== YEAR; })) {
       p.seasonal = p.nodates = true;
-      if (every || street || p.jeep || p.car || p.wide || named('car')) p.ask_car = YEAR;
+      if (!narrow && (every || street || p.jeep || p.car || p.wide || named('car'))) p.ask_car = YEAR;
       if (every || lets || p.atv || named('atv')) p.ask_atv = YEAR;
       if (!narrow && (p.ask_atv || p.wide)) p.ask_utv = YEAR;
       if (every || lets || single || p.motorcycle || named('motorcycle')) p.ask_motorcycle = YEAR;
@@ -65,8 +65,8 @@ var VEHICLES = (function () {
   }
   // The vehicles of p.bars that the land's own agency does list: only there do the two records disagree. s: the layer; for a Forest Service route after settle().
   function doubted(s, p) {
-    var b = p.bars || '', lets = s === 'roads_added' ? (p.open ? 'cmau' : '') : s === 'trails' ? (p.motor && !p.by ? { 'Motorcycle single track': 'm', 'ATV trail': 'ma', 'UTV trail': 'mau', 'All vehicles': 'cmau' }[p.use] || '' : '')
-      : (p.jeep || p.car ? 'c' : '') + (p.motorcycle ? 'm' : '') + (p.atv ? 'a' + (WIDTH50.indexOf(String(p.symbol)) < 0 ? 'u' : '') : '');
+    var b = p.bars || '', lets = s === 'roads_added' ? (p.open ? 'cmau' : '') : s === 'trails' ? (p.motor && !p.by && !/State record/.test(p.note || '') ? { 'Motorcycle single track': 'm', 'ATV trail': 'ma', 'UTV trail': 'mau', 'All vehicles': 'cmau' }[p.use] || '' : '')
+      : (p.jeep ? 'c' : '') + (p.motorcycle ? 'm' : '') + (p.atv ? 'a' + (WIDTH50.indexOf(String(p.symbol)) < 0 ? 'u' : '') : '');
     return lets.split('').filter(function (k) { return b.indexOf(k) >= 0; }).join('');
   }
 

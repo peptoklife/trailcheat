@@ -566,13 +566,54 @@ def worker(sw, slug, keep, stored):
     return swap(sw, ("VERSION'", h.hexdigest()[:12] + "'", 1))
 
 
+def weather_code():
+    """"Watch the weather" (tools/ski_weather.js and .css), with the two shared files it leans on."""
+    app = os.path.join(ROOT, "ski", "app")
+    for here, there in (("tools/ski_weather.js", "js/weather.js"), ("tools/ski_weather.css", "css/weather.css"), ("tools/ski_cable.js", "js/cable.js"), ("js/snow.js", "js/snow.js")):
+        shutil.copy(os.path.join(ROOT, here), os.path.join(app, there))
+
+
+# The avalanche center that forecasts for a resort's mountains, where we know it. Elsewhere the button leads to avalanche.org, the map of all US centers.
+AVALANCHE = {s: url for url, slugs in {
+    "https://utahavalanchecenter.org/": "snowbird alta park-city deer-valley powder-mountain snowbasin",
+    "https://www.sawtoothavalanche.com/": "sun-valley-bald-mountain sun-valley-dollar-mountain rotarun soldier-mountain",
+    "https://payetteavalanche.org/": "brundage little-ski-hill",
+    "https://www.idahopanhandleavalanche.org/": "schweitzer",
+    "https://www.flatheadavalanche.org/": "whitefish-mountain",
+    "https://missoulaavalanche.org/": "montana-snowbowl",
+    "https://www.mtavalanche.com/": "big-sky",
+    "https://bridgertetonavalanchecenter.org/": "jackson-hole grand-targhee",
+    "https://avalanche.state.co.us/": "arapahoe-basin beaver-creek breckenridge copper-mountain crested-butte keystone loveland powderhorn purgatory snowmass steamboat telluride vail winter-park wolf-creek",
+    "https://www.sierraavalanchecenter.org/": "palisades-tahoe northstar heavenly kirkwood",
+    "https://www.esavalanche.org/": "mammoth-mountain",
+    "https://nwac.us/": "crystal-mountain",
+    "https://www.coavalanche.org/": "mt-bachelor",
+    "https://wallowaavalanchecenter.org/": "anthony-lakes ferguson-ridge"}.items() for s in slugs.split()}
+
+
+def weather(html, slug):
+    """The weather button and its files on a page. Only for the United States (the National Weather Service covers nothing else): those pages carry the USDA's photo."""
+    html = re.sub(r'\n<script src="/ski/app/js/weather.js" defer></script>|\n<link rel="stylesheet" href="/ski/app/css/weather.css">|<button id="go-weather".*?</button>\n?', "", html, flags=re.S)
+    if "USDA NAIP" not in html or 'data-rating="eu"' in html:
+        return html
+    avy = f' data-avalanche="{AVALANCHE[slug]}"' if slug in AVALANCHE else ""
+    return swap(html, ('<script src="/ski/app/js/cable.js" defer></script>', '<script src="/ski/app/js/cable.js" defer></script>\n<script src="/ski/app/js/weather.js" defer></script>', 1),
+                ('<link rel="stylesheet" href="/ski/app/css/explore.css">', '<link rel="stylesheet" href="/ski/app/css/explore.css">\n<link rel="stylesheet" href="/ski/app/css/weather.css">', 1),
+                ('<button id="go-save"', f'<button id="go-weather" type="button" aria-label="Watch the weather"{avy} disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.3A3.4 3.4 0 0 1 17.5 14.5M8 18v.01M12 16v.01M12 20.5v.01M16 18v.01"/></svg><span>Weather</span></button>\n<button id="go-save"', 1))
+
+
 def renew(slug):
     """A new version for a page's worker when any file it keeps has changed: the shared code changes for all of them at once."""
     path = os.path.join(ROOT, "ski", f"{slug}-sw.js")
     sw = re.sub(rf"'shell-{slug}-[0-9a-f]{{12}}'", f"'shell-{slug}-VERSION'", read(path), count=1)
     sw = newest(sw, slug)
     h = hashlib.sha256()
-    for u in json.loads(re.search(r"FILES = (\[.*?\]);", sw, re.S)[1]):
+    files = json.loads(re.search(r"FILES = (\[.*?\]);", sw, re.S)[1])
+    new = [u for u in ("/ski/app/css/weather.css", "/ski/app/js/weather.js") if u not in files and u in read(ROOT, "ski", slug, "index.html")]
+    if new:
+        files = sorted(files + new)
+        sw = re.sub(r"FILES = \[.*?\];", lambda m: f"FILES = {json.dumps(files)};", sw, count=1, flags=re.S)
+    for u in files:
         with open(os.path.join(ROOT, u.replace("%20", " ").lstrip("/") + ("index.html" if u.endswith("/") else "")), "rb") as f:
             h.update(u.encode() + f.read())
     h.update(sw.encode())
@@ -660,13 +701,23 @@ def main():
     ap.add_argument("source", nargs="?")
     ap.add_argument("--osm", help="the resort's OpenStreetMap file, if it is not in the ski project")
     ap.add_argument("--towers", action="store_true", help="no import: give the pages already here their real lift towers and the newest cable code")
+    ap.add_argument("--weather", action="store_true", help="no import: give the pages already here the newest weather view")
     ap.add_argument("--lines", metavar="SLUG", help="no import: only put the runs and lifts of a page already here on the main map (its area came later)")
     ap.add_argument("--pdf")
     ap.add_argument("--mb", type=int)
     ap.add_argument("--area", help="the map area the resort will be in, when tools/areas.py does not list it yet")
     ap.add_argument("--store", action="store_true", help="the big files go to the storage, not into the repository")
     a = ap.parse_args()
+    if a.weather:
+        weather_code()
+        for d in published():
+            page = os.path.join(ROOT, "ski", d, "index.html")
+            write(weather(read(page), d), page)
+        for d in pages():                                # the backcountry maps too: they keep the shared code
+            renew(d)
+        return
     if a.towers:
+        weather_code()
         shutil.copy(os.path.join(ROOT, "tools", "ski_cable.js"), os.path.join(ROOT, "ski", "app", "js", "cable.js"))
         js = os.path.join(ROOT, "ski", "app", "js", "map.js")
         write(arrow_lines(read(js)), js)
@@ -675,7 +726,7 @@ def main():
         write(re.sub(r"\n(?:%s|\.x3d \.top h1\{display:flex[^\n]*\n)" % re.escape(OLD_BACK_LINK), lambda m: "\n" + BACK_LINK, read(css), count=1), css)
         for d in published():
             page = os.path.join(ROOT, "ski", d, "index.html")
-            write(way_out(read(page), d), page)
+            write(weather(way_out(read(page), d), d), page)
             towers(d, None)
             corrections(d)
             slopes(d)
@@ -712,6 +763,7 @@ def main():
     labels(app)
     shutil.copy(os.path.join(ROOT, "tools", "ski_cable.js"), os.path.join(app, "js", "cable.js"))
     shutil.copy(os.path.join(ROOT, "js", "snow.js"), os.path.join(app, "js", "snow.js"))
+    weather_code()
     for n in (1, 2, 3, 4, 6, 8):
         write(chair_svg(n), app, "img", f"lift-{n}.svg")
     # The worker's own name and reach. Its script sits beside the folder, so that it also covers the address without a last slash.
@@ -775,7 +827,7 @@ def main():
             shutil.rmtree(os.path.join(out, k))
         html = swap(html, (f'data-base="{at}"', f'data-base="{at}" data-files="{far}"', 1),
                     ('<script src="/ski/app/js/words.js" defer></script>', '<script src="/js/storage.js" defer></script>\n<script src="/ski/app/js/words.js" defer></script>', 1))
-    write(way_out(html, slug), out, "index.html")
+    write(weather(way_out(html, slug), slug), out, "index.html")
     stretch(slug)                                    # its note, now that the page is here
     corrections(slug)                                # and the names in its words
     write(json.dumps({"name": f"{name} ski map, Trailcheat", "short_name": name, "start_url": at, "scope": f"/ski/{slug}", "display": "standalone",
