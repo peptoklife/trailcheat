@@ -56,11 +56,14 @@ MANAGER = {        # PAD-US manager -> the kind on the map. Where two records ov
     "USACE": "Army Corps of Engineers land", "OTHF": "Other federal land", "SDNR": "State land", "SDC": "State land", "SDOL": "State land",
     "OTHS": "State land", "CNTY": "Local government land", "REG": "Local government land", "RWD": "Local government land",
     "JNT": "Local government land", "CITY": "Local government land"}
+# PAD-US keeps the names from before forests were joined
+TODAY = {f"{old} National Forest": f"{now} National Forest" for old, now in (
+    ("Toiyabe", "Humboldt-Toiyabe"), ("Humboldt", "Humboldt-Toiyabe"), ("Shasta", "Shasta-Trinity"), ("Trinity", "Shasta-Trinity"))} | {f"{old} National Forest": "Rogue River-Siskiyou National Forests" for old in ("Rogue River", "Siskiyou")}      # as the Forest Service writes it
 LOCAL_ACRES = 10            # state and local ground: town lots (the Tahoe Conservancy has some 1,800) and ball fields are left to the base map
 LOCAL = ("State land", "Local government land")
-NO_PLACE = re.compile(r"^(unnamed|unknown)|\b(field office|holding \d+|outliers|purchase unit|other|usfs|usa|cemetery|school|fields?|golf|proposed)\b"
+NO_PLACE = re.compile(r"^(unnamed|unknown)|\b(field office|holding \d+|outliers|purchase unit|other|usfs|usa|cemetery|school|fields?|golf|proposed|united states)\b"
                       r"|^(blm|(city )?open space|flood control|wetlands?|welands|regional park|city park.*)$", re.I)
-NOT_NOW = ("McClellan Air Force Base",)      # closed in 2001, a business park now
+NOT_NOW = ("McClellan Air Force Base", "Point Arena Air Force Station")      # closed long ago: a business park, and grazing land
 
 
 def owner_name(owner):
@@ -134,7 +137,7 @@ def land(out, seen):
                 yield forest, q
             rest = rest.difference(g)
         for q in pieces(rest, True):               # outside every administrative line: the record's own name, if it is a forest's
-            yield (name.replace("Toiyabe", "Humboldt-Toiyabe") if name.endswith("National Forest") and "Humboldt" not in name else name), q
+            yield TODAY.get(name, name), q
 
     kept = []
     for f in out:                                  # the neighbours' land

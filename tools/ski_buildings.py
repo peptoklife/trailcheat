@@ -17,6 +17,8 @@ import urllib.request
 import warnings
 
 import numpy as np
+import storage
+from shapely import STRtree
 from shapely.geometry import LineString, Polygon, mapping, shape
 from shapely.ops import transform
 
@@ -92,7 +94,62 @@ WRONG = {
         (-116.11938, 44.67946), (-116.12326, 44.67068), (-116.12308, 44.67038), (-116.12868, 44.69886), (-116.12355, 44.66823),
         (-116.15011, 44.68244), (-116.12807, 44.67717), (-116.11934, 44.67932), (-116.12291, 44.671), (-116.12219, 44.67168), (-116.12133, 44.67877),
         (-116.12872, 44.69909), (-116.12306, 44.67125)],
+    "mt-bachelor": [(-121.66081, 43.99217), (-121.68180, 43.99433), (-121.67392, 44.00287), (-121.66615, 43.99580), (-121.67959, 43.99016)],
+    "mammoth-mountain": [(-119.03874, 37.65097), (-119.03023, 37.64210), (-119.03501, 37.64077), (-118.99672, 37.64596), (-119.00049, 37.64334),
+        (-119.04350, 37.64619), (-119.03283, 37.63486), (-118.99040, 37.64690), (-119.02717, 37.65186), (-119.01698, 37.64319),
+        (-119.04273, 37.64709), (-119.03680, 37.64248), (-119.03534, 37.64032), (-119.04095, 37.65139), (-119.03971, 37.65088),
+        (-118.99901, 37.64871), (-119.02456, 37.64999), (-119.02341, 37.64139), (-119.04382, 37.64615), (-118.98947, 37.63785),
+        (-119.03162, 37.64120), (-119.04152, 37.65144), (-118.99576, 37.64934), (-119.02075, 37.64258), (-119.00492, 37.64737),
+        (-119.03287, 37.63468)],
+    "northstar": [(-120.11931, 39.26015), (-120.13973, 39.25460), (-120.12633, 39.27164), (-120.12788, 39.26669), (-120.12485, 39.27465),
+        (-120.12653, 39.27159), (-120.12351, 39.26432), (-120.12386, 39.27451), (-120.12490, 39.27059), (-120.12796, 39.27148),
+        (-120.12154, 39.26429), (-120.12649, 39.27176)],
+    "whitefish-mountain": [(-114.36474, 48.48125), (-114.35557, 48.48376), (-114.35337, 48.48379), (-114.35347, 48.48392),
+        (-114.34158, 48.50252), (-114.35201, 48.48052), (-114.36799, 48.48222), (-114.35407, 48.48226), (-114.34209, 48.49253),
+        (-114.34806, 48.48256), (-114.34773, 48.48260), (-114.35599, 48.48439), (-114.34885, 48.48051), (-114.36727, 48.48132),
+        (-114.35737, 48.48057), (-114.34332, 48.49930), (-114.34772, 48.48240)],
+    "snowbasin": [(-111.86868, 41.20018), (-111.85216, 41.20994), (-111.85952, 41.21650), (-111.85947, 41.20776), (-111.85977, 41.19941),
+        (-111.88197, 41.19981), (-111.85840, 41.19718), (-111.86395, 41.21693), (-111.85968, 41.21676), (-111.85435, 41.22162)],
+    "schweitzer": [(-116.62481, 48.36672), (-116.61916, 48.36558), (-116.62053, 48.36819), (-116.61404, 48.38138), (-116.60677, 48.38263),
+        (-116.64463, 48.36648), (-116.63518, 48.37976), (-116.63242, 48.36442), (-116.61593, 48.36399)],
+    "vail": [(-106.38416, 39.63995), (-106.38415, 39.64009), (-106.32888, 39.56737), (-106.32896, 39.56716), (-106.37099, 39.60666),
+        (-106.37966, 39.63617), (-106.37242, 39.62717), (-106.39763, 39.64095), (-106.38589, 39.63973), (-106.35609, 39.60444),
+        (-106.38891, 39.64209), (-106.34800, 39.62310), (-106.38089, 39.63942), (-106.38410, 39.61857), (-106.36607, 39.61439),
+        (-106.38003, 39.61764), (-106.40072, 39.63953), (-106.38327, 39.61876), (-106.37975, 39.63941), (-106.33110, 39.60297),
+        (-106.32329, 39.60628), (-106.37072, 39.60521), (-106.38382, 39.61875), (-106.37231, 39.62962), (-106.37225, 39.62922),
+        (-106.37207, 39.62919), (-106.36825, 39.62123), (-106.37015, 39.63844), (-106.35888, 39.60550), (-106.38267, 39.64047),
+        (-106.39183, 39.62255), (-106.38345, 39.62020), (-106.38522, 39.61803)],
+    "steamboat": [(-106.80291, 40.45735), (-106.80215, 40.45731), (-106.75871, 40.43889), (-106.77198, 40.45263), (-106.76685, 40.45625),
+        (-106.79088, 40.46378)],
+    "snowmass": [(-106.94928, 39.20614), (-106.94418, 39.20251), (-106.92590, 39.20550), (-106.95396, 39.20379), (-106.95972, 39.20390),
+        (-106.95052, 39.20899), (-106.94979, 39.20538), (-106.94819, 39.20240), (-106.95493, 39.20305), (-106.94610, 39.20412),
+        (-106.94729, 39.19781)],
+    "keystone": [(-105.93982, 39.54792), (-105.94267, 39.60627), (-105.94310, 39.60633), (-105.94152, 39.60615), (-105.95086, 39.56436),
+        (-105.93632, 39.56941), (-105.94195, 39.57975)],
+    "winter-park": [(-105.76200, 39.88662), (-105.76228, 39.88650), (-105.77541, 39.87495), (-105.77610, 39.87456), (-105.76068, 39.87487),
+        (-105.76018, 39.87197), (-105.76361, 39.88692), (-105.79671, 39.88750), (-105.77154, 39.88866), (-105.75827, 39.88286),
+        (-105.75599, 39.88283)],
+    "breckenridge": [(-106.06848, 39.47618), (-106.04835, 39.48004), (-106.10877, 39.49458), (-106.05164, 39.48038), (-106.04730, 39.47719),
+        (-106.06552, 39.48031)]
 }
+
+# How far from a lift or run (metres) a building may stand: 600, but less where a town of houses reaches the runs
+NEAR = {"mammoth-mountain": 150, "northstar": 150, "whitefish-mountain": 150, "schweitzer": 150,
+        "vail": 150, "steamboat": 150, "snowmass": 150, "keystone": 150, "winter-park": 150, "breckenridge": 150}
+
+# A big town makes the page heavy: its mapped houses farther than this from every lift and run (metres) are left out
+TOWN = {"vail": 1500, "steamboat": 1500, "snowmass": 1500, "keystone": 1500, "winter-park": 1500, "breckenridge": 1500}
+
+
+def close(features, metres, area, far):
+    """Without the buildings farther than `far`. Each building is its walls, then its roof parts, in that order."""
+    tree, out, keep = STRtree(area), [], True
+    for f in features:
+        if f["properties"]["k"] == "wall":
+            keep = len(tree.query(metres(shape(f["geometry"])), predicate="dwithin", distance=far)) > 0
+        if keep:
+            out.append(f)
+    return out
 
 
 def ask(box):
@@ -122,14 +179,16 @@ def main():
     def load(name):
         with open(os.path.join(data, name), encoding="utf-8") as f:
             return json.load(f)
-    built, lifts, runs = load("buildings.geojson"), load("lifts.geojson")["features"], load("runs.geojson")["features"]
+    built, lifts, runs = json.loads(storage.big(a.slug, "data/buildings.geojson")), load("lifts.geojson")["features"], load("runs.geojson")["features"]
     lon, lat = lifts[0]["geometry"]["coordinates"][0][:2]
     kx, ky = 111320 * math.cos(math.radians(lat)), 111000
     metres = lambda g: transform(lambda x, y, z=None: ((x - lon) * kx, (y - lat) * ky), g)
     back = lambda g: transform(lambda x, y: (np.round(x / kx + lon, 7), np.round(y / ky + lat, 7)), g)
     old = [f for f in built["features"] if "usa" not in f["properties"]]
-    have = [metres(shape(f["geometry"])) for f in old]
     area = [metres(shape(f["geometry"])) for f in lifts + runs]
+    if a.slug in TOWN:
+        old = close(old, metres, area, TOWN[a.slug])
+    have = [metres(shape(f["geometry"])) for f in old]
     stations = []
     for f in lifts:
         c, t = f["geometry"]["coordinates"], f["properties"].get("type", "")
@@ -143,7 +202,7 @@ def main():
     ends = [p for g in area for p in (g.bounds,)]
     box = (min(p[0] for p in ends) / kx + lon - 0.002, min(p[1] for p in ends) / ky + lat - 0.002, max(p[2] for p in ends) / kx + lon + 0.002, max(p[3] for p in ends) / ky + lat + 0.002)
     wrong = [metres(shape({"type": "Point", "coordinates": p})) for p in WRONG.get(a.slug, [])]
-    new, at_lift = [], 0
+    new, at_lift, away = [], 0, 0
     for f in ask(box):
         g = metres(shape(f["geometry"]))
         for g in getattr(g, "geoms", [g]):
@@ -153,10 +212,11 @@ def main():
             if g.area < 400 and any(g.distance(s) < 1 for s in stations):
                 at_lift += 1
                 continue
-            if min(g.distance(r) for r in area) > 600:          # the next town is not the ski area
+            if min(g.distance(r) for r in area) > NEAR.get(a.slug, 600):          # the next town is not the ski area
+                away += 1
                 continue
             new.append((g, f["properties"].get("HEIGHT")))
-    print(f"{a.slug}: {sum(f['properties']['k'] == 'wall' for f in old)} mapped, {len(new)} more in the national list, {at_lift} left to the lift stations")
+    print(f"{a.slug}: {sum(f['properties']['k'] == 'wall' for f in old)} mapped, {len(new)} more in the national list, {at_lift} left to the lift stations, {away} too far away")
     if a.look:
         look(a.slug, new, have, back)
         return
@@ -181,16 +241,21 @@ def main():
         if html.count("Elevation: USGS.") != 1:
             raise SystemExit("no place found for the credit: the ski page has changed")
         html = html.replace("Elevation: USGS.", "Elevation: USGS." + ON_PAGE)
+    text = json.dumps(built, ensure_ascii=False, separators=(",", ":"))
+    if storage.far(a.slug):
+        storage.change(a.slug, "data/buildings.geojson", text, html)
+        return
     with open(page, "w", encoding="utf-8") as f:
         f.write(html)
     with open(os.path.join(data, "buildings.geojson"), "w", encoding="utf-8") as f:
-        json.dump(built, f, ensure_ascii=False, separators=(",", ":"))
+        f.write(text)
 
 
 def look(slug, new, have, back):
     from PIL import Image, ImageDraw
-    photo = os.path.join(ROOT, "ski", slug, "photo")
-    z = max(int(d) for d in os.listdir(photo) if d.isdigit())
+    from io import BytesIO
+    photo = next((p for p in (os.path.join(ROOT, "ski", slug, "photo"), os.path.join(storage.STAGE, storage.far(slug), "photo")) if os.path.isdir(p)), "")
+    z = max(int(d) for d in os.listdir(photo) if d.isdigit()) if photo else 17          # 17: the closest of every map so far
     n, size, shots = 2 ** z, 420, []
     def spot(x, y):
         return (x + 180) / 360 * n * 512, (1 - math.asinh(math.tan(math.radians(y))) / math.pi) / 2 * n * 512
@@ -201,9 +266,9 @@ def look(slug, new, have, back):
         for x in range(x0 // 512, (x0 + 210) // 512 + 1):
             for y in range(y0 // 512, (y0 + 210) // 512 + 1):
                 for ext in ("webp", "jpg", "png"):
-                    p = os.path.join(photo, str(z), str(x), f"{y}.{ext}")
-                    if os.path.exists(p):
-                        im.paste(Image.open(p).convert("RGB").resize((512, 512)), (x * 512 - x0, y * 512 - y0))
+                    p = storage.big(slug, f"photo/{z}/{x}/{y}.{ext}")
+                    if p:
+                        im.paste(Image.open(BytesIO(p)).convert("RGB").resize((512, 512)), (x * 512 - x0, y * 512 - y0))
         im = im.resize((size, size), Image.LANCZOS)
         d = ImageDraw.Draw(im)
         for shapes, color in ((have, "#00e05a"), ([q for q, _ in new], "#ff2020")):

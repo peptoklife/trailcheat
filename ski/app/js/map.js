@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var box = $('map'), base = box.dataset.base;
+  var box = $('map'), base = box.dataset.base, files = box.dataset.files ? window.STORAGE + box.dataset.files : base;
   var FONT = ['Noto Sans Regular'];
   var COLOR = { green: '#13a04a', blue: '#1f5fe0', black: '#111111', expert: '#f2c400', park: '#f08a0c', red: '#d5101f', route: '#d5101f', lift: window.SkiWords.lift.line };
   var W = window.SkiWords;
@@ -33,7 +33,7 @@
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && shown) sheet(null); });
 
   function getJSON(name) {
-    return fetch(base + 'data/' + name + '.geojson').then(function (r) {
+    return fetch((name === 'ground' ? files : base) + 'data/' + name + '.geojson').then(function (r) {
       if (!r.ok) throw new Error(name + ' ' + r.status);
       return r.json();
     });
@@ -96,7 +96,7 @@
     var src = function (d) { return { type: 'geojson', data: d }; };
     // Our own pictures. They are 512 px, so a sharp screen gets the next closer one.
     var own = function (name) {
-      return { type: 'raster', tiles: [location.origin + base + name + '/{z}/{x}/{y}.webp'], tileSize: devicePixelRatio > 1.4 || threeD ? 256 : 512, minzoom: tiles[name][0], maxzoom: tiles[name][1], bounds: tiles.bounds };
+      return { type: 'raster', tiles: [new URL(files, location.href).href + name + '/{z}/{x}/{y}.webp'], tileSize: devicePixelRatio > 1.4 || threeD ? 256 : 512, minzoom: tiles[name][0], maxzoom: tiles[name][1], bounds: tiles.bounds };
     };
     var bg = 'photo';
     try { if (localStorage.getItem('bg') === 'topo') bg = 'topo'; } catch (e) { /* private mode */ }
@@ -235,14 +235,14 @@
       }
       background(bg);
       $('bg').addEventListener('click', function () { background(bg === 'photo' ? 'topo' : 'photo'); });
-      extras = window.SkiExtras({ map: map, data: data, base: base, geo: geo, toast: toast, sheet: sheet, boundsOf: boundsOf });
-      if (window.SkiExplore) explore = window.SkiExplore({ map: map, data: data, base: base, toast: toast, sheet: sheet, boundsOf: boundsOf, extras: extras, go: go, closePopup: function () { if (open) open.remove(); } });
+      extras = window.SkiExtras({ map: map, data: data, base: base, files: files, geo: geo, toast: toast, sheet: sheet, boundsOf: boundsOf });
+      if (window.SkiExplore) explore = window.SkiExplore({ map: map, data: data, base: base, files: files, toast: toast, sheet: sheet, boundsOf: boundsOf, extras: extras, go: go, closePopup: function () { if (open) open.remove(); } });
       box.dataset.ready = 'true';
     });
 
     var open, extras, explore;
-    // A named run has a page of its own in the list, anything else gets a small bubble.
-    function show1(at, source, f) { if (!(explore && source === 'runs' && explore.run(f.properties.name))) popup(at, source, f); }
+    // Every tap gets a small bubble. A named run has a page of its own too: facts are the numbers on it.
+    function show1(at, source, f) { popup(at, source, f, explore && explore.facts && source === 'runs' && explore.facts(f.properties.name)); }
     function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
     function lines(source, p) {
       if (source === 'lifts') return [p.type, 'Bottom ' + W.high(p.bottom_ft) + ', top ' + W.high(p.top_ft)];
@@ -278,24 +278,29 @@
       for (i = 0; i <= 40; i++) s += 'L' + x(L * i / 40) + ' ' + y(at(L * i / 40));
       return { path: s + 'L' + W + ' ' + H + 'Z', deg: Math.round(Math.atan(max) * 180 / Math.PI), avg: Math.round(Math.atan((c[0][2] - c[c.length - 1][2]) / L) * 180 / Math.PI), w: W, h: H };
     }
-    function popup(at, source, f) {
+    function popup(at, source, f, facts) {
       var p = f.properties;
       if (open) open.remove();
       var d = document.createElement('div'), h = document.createElement('strong');
       h.textContent = p.name || (source === 'runs' ? 'Unnamed run' : 'Unnamed area'); d.appendChild(h);
-      lines(source, p).forEach(function (t) { var e = document.createElement('p'); e.textContent = t; d.appendChild(e); });
-      var pr = source === 'runs' && profile(f);
+      (facts ? facts.lines : lines(source, p)).forEach(function (t) { var e = document.createElement('p'); e.textContent = t; d.appendChild(e); });
+      var pr = facts || (source === 'runs' && profile(f));
       if (pr) {
         var NS = 'http://www.w3.org/2000/svg', g = document.createElementNS(NS, 'svg'), q = document.createElementNS(NS, 'path'), e = document.createElement('p');
         g.setAttribute('viewBox', '0 0 ' + pr.w + ' ' + pr.h); g.setAttribute('class', 'profile ' + p.color); g.setAttribute('aria-hidden', 'true'); g.setAttribute('preserveAspectRatio', 'none');
         q.setAttribute('d', pr.path); g.appendChild(q); d.appendChild(g);
-        e.textContent = 'Average slope ' + pr.avg + '°, steepest part about ' + pr.deg + '°'; d.appendChild(e);
+        e.textContent = 'Average slope ' + pr.avg + '°, steepest part about ' + pr.deg + '°'; e.className = 'slope'; d.insertBefore(e, g);
       }
-      if (source !== 'areas' && extras.canReach(source, f)) {
+      if (source !== 'areas' && !(facts && facts.park) && extras.canReach(source, f)) {
         var b = document.createElement('button'); b.type = 'button'; b.className = 'btn main'; b.textContent = 'Directions here';
         b.addEventListener('click', function () { open.remove(); extras.goTo(source, f); }); d.appendChild(b);
       }
+      if (facts) {
+        var m = document.createElement('button'); m.type = 'button'; m.className = 'btn'; m.textContent = 'More about this run';
+        m.addEventListener('click', function () { explore.run(p.name); }); d.appendChild(m);
+      }
       open = new maplibregl.Popup({ maxWidth: '280px' }).setLngLat(at).setDOMContent(d).addTo(map);
+      if (facts) { var mine = open; facts.light(true); open.on('close', function () { if (open === mine) facts.light(false); }); }
     }
 
     function search() {

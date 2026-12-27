@@ -155,7 +155,7 @@
   // ---- Names of the summits in view. The names are the ones search uses (layers/<area>/places.json, USGS place names).
   var lists = {}, summits = [], shown = [], stale = true, lookedAt = null, thinking = 0;
   function getJson(url) {
-    return fetch(url, { cache: 'no-cache' }).catch(function () { return fetch(url, { cache: 'force-cache' }); })
+    return (url.indexOf(STORAGE) === 0 ? fetch(url) : fetch(url, { cache: 'no-cache' }).catch(function () { return fetch(url, { cache: 'force-cache' }); }))
       .then(function (r) { if (!r.ok) throw new Error(url); return r.json(); });
   }
   function nearSummits() {
@@ -166,7 +166,7 @@
         return a.box[0] < here.lng + padLng && a.box[2] > here.lng - padLng && a.box[1] < here.lat + padLat && a.box[3] > here.lat - padLat;
       }).map(function (a) {
         if (!lists[a.id]) {
-          lists[a.id] = getJson('layers/' + a.id + '/places.json').then(function (all) {
+          lists[a.id] = getJson(layerFile(a, 'places')).then(function (all) {
             return all.filter(function (p) { return p[1] === 'Summit' && p.length === 4; });
           });
           lists[a.id].catch(function () { delete lists[a.id]; });

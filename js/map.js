@@ -14,7 +14,7 @@
   }
 
   var TOWN = [-118.4175, 44.8097];            // town of Granite (USGS place name point)
-  var AREA = [[-125.2, 36.9], [-103.9, 49.25]]; // every area in layers/areas.json, and a little beyond
+  var AREA = [[-125.2, 35.1], [-103.9, 49.25]]; // every area in layers/areas.json, and a little beyond
 
   var TOPO = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}';
   // Oregon 2024, 1 ft. Asked for in small pieces: big requests come back partly black.
@@ -140,7 +140,7 @@
     { id: 'roads', label: 'Roads', on: true,
       samples: [S('roadMain'), S('roadOpen'), S('roadClosed'), S('roadUnclear'), S('roadOther')] },
     { id: 'mvum', label: 'Motor vehicle routes (MVUM)', on: true,
-      note: 'The national forests, but none for the Wallowa-Whitman and the Malheur (Baker City, La Grande, John Day, Burns), and almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis) and the Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), and almost no roads for the Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches). Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
+      note: 'The national forests, but none for the Wallowa-Whitman and the Malheur (Baker City, La Grande, John Day, Burns), and almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis) and the Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), the Modoc (Alturas, Cedarville, Adin, Tulelake) and the Six Rivers (Gasquet, Orleans, Willow Creek, Mad River) in California, and almost no roads for the Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches). Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
     { id: 'trails', label: 'Trails', on: true, samples: [S('trailWilderness'), S('trailMotor'), S('trailOther')] },
     { id: 'land', label: 'Public land', on: true,
@@ -463,7 +463,7 @@
         if (name === 'tax_lots' && map.getZoom() < 11.5) return;   // the biggest file, and drawn only close in
         if (name === 'buildings' && !(window.BCM.view3d && window.BCM.view3d.on())) return;   // not needed on the flat map
         got[key] = 'asked';
-        fresh('layers/' + key + '.json').then(function (r) { if (!r.ok) throw new Error(key); return r.json(); })
+        fresh(layerFile(a, name)).then(function (r) { if (!r.ok) throw new Error(key); return r.json(); })
           .then(function (d) {
             if (!wanted[name] || !inView(a) || seen.indexOf(a) < 0) { delete got[key]; return; }   // switched off or left while loading
             got[key] = 'here';
@@ -485,6 +485,7 @@
   }
   // Ask whether the file changed (a tiny answer when it has not); with no signal, use the copy the phone kept.
   function fresh(url) {
+    if (url.indexOf(STORAGE) === 0) return fetch(url);        // a stored file never changes under the same name (js/storage.js)
     return fetch(url, { cache: 'no-cache' }).catch(function () { return fetch(url, { cache: 'force-cache' }); });
   }
   var areasAsked = false;                    // the start of the map and Search can both ask: one answer only
@@ -1257,6 +1258,7 @@
       h.textContent = p.name || (s === 'ski_runs' ? 'Ski run' : 'Ski lift');
       row(el, 'What', s === 'ski_lifts' ? p.type : LEGEND[{ green: 'skiEasy', blue: 'skiMore', expert: 'skiExpert' }[p.color] || 'skiMost'].label);
       row(el, 'Drop', p.drop_ft ? Number(p.drop_ft).toLocaleString('en-US') + ' ft over ' + (p.length_ft / 5280).toFixed(1) + ' miles' : '');
+      row(el, 'Steepness', typeof p.steep === 'number' ? 'average ' + p.avg + '°, steepest 100 ft about ' + p.steep + '°' : '');
       row(el, 'Note', p.resort + ', unofficial. Follow ski patrol, ropes and signs.');
     } else if (s === 'snow_trails') {
       h.textContent = p.name || 'Snowmobile trail';
@@ -1332,7 +1334,24 @@
     { id: 'heavenly', name: 'Heavenly', state: 'CA', acres: 4800, at: 'ski/heavenly/', box: [-119.94433, 38.91215, -119.87959, 38.96728],
       snotel: '518:CA:SNTL', zone: -8, station: 'Heavenly Valley, 8,540 ft', report: 'https://www.skiheavenly.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' },
     { id: 'deer-valley', name: 'Deer Valley', state: 'UT', acres: 4500, at: 'ski/deer-valley/', box: [-111.52903, 40.58702, -111.43730, 40.64300],
-      snotel: '814:UT:SNTL', zone: -8, station: 'Thaynes Canyon, 9,260 ft, 3 miles west', report: 'https://www.deervalley.com/explore-the-mountain/mountain-report' }];
+      snotel: '814:UT:SNTL', zone: -8, station: 'Thaynes Canyon, 9,260 ft, 3 miles west', report: 'https://www.deervalley.com/explore-the-mountain/mountain-report' },
+    { id: 'mt-bachelor', name: 'Mt. Bachelor', state: 'OR', acres: 4323, at: 'ski/mt-bachelor/', box: [-121.71938, 43.96394, -121.64826, 44.00447], report: 'https://www.mtbachelor.com/the-mountain/lift-trail-report/' },
+    { id: 'mammoth-mountain', name: 'Mammoth Mountain', state: 'CA', acres: 3500, at: 'ski/mammoth-mountain/', box: [-119.05719, 37.62320, -118.98378, 37.65503], report: 'https://www.mammothmountain.com/on-the-mountain/mountain-report' },
+    { id: 'northstar', name: 'Northstar California', state: 'CA', acres: 3170, at: 'ski/northstar/', box: [-120.15835, 39.23604, -120.11594, 39.28156], report: 'https://www.northstarcalifornia.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' },
+    { id: 'whitefish-mountain', name: 'Whitefish Mountain', state: 'MT', acres: 3000, at: 'ski/whitefish-mountain/', box: [-114.36979, 48.47747, -114.31882, 48.51990], report: 'https://skiwhitefish.com/snowreport/' },
+    { id: 'snowbasin', name: 'Snowbasin', state: 'UT', acres: 3000, at: 'ski/snowbasin/', box: [-111.88619, 41.18147, -111.83946, 41.22209], report: 'https://www.snowbasin.com/the-mountain/mountain-report/' },
+    { id: 'schweitzer', name: 'Schweitzer', state: 'ID', acres: 2900, at: 'ski/schweitzer/', box: [-116.64652, 48.35685, -116.59519, 48.39915],
+      snotel: '738:ID:SNTL', zone: -8, station: 'Schweitzer Basin, 6,090 ft', report: 'https://www.schweitzer.com/mountain-info/mountain-report' },
+    { id: 'vail', name: 'Vail', state: 'CO', acres: 5317, at: 'ski/vail/', box: [-106.40169, 39.56307, -106.29979, 39.64287],
+      snotel: '842:CO:SNTL', zone: -8, station: 'Vail Mountain, 10,290 ft', report: 'https://www.vail.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' },
+    { id: 'steamboat', name: 'Steamboat', state: 'CO', acres: 3741, at: 'ski/steamboat/', box: [-106.80395, 40.43382, -106.73788, 40.47706],
+      snotel: '457:CO:SNTL', zone: -8, station: 'Dry Lake, 8,240 ft, 4 miles north', report: 'https://www.steamboat.com/the-mountain/mountain-report' },
+    { id: 'snowmass', name: 'Snowmass', state: 'CO', acres: 3342, at: 'ski/snowmass/', box: [-106.9847, 39.16003, -106.91588, 39.21285], report: 'https://www.aspensnowmass.com/four-mountains/snowmass/snow-and-grooming-report' },
+    { id: 'keystone', name: 'Keystone', state: 'CO', acres: 3149, at: 'ski/keystone/', box: [-105.96157, 39.53776, -105.90715, 39.60584], report: 'https://www.keystoneresort.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' },
+    { id: 'winter-park', name: 'Winter Park', state: 'CO', acres: 3081, at: 'ski/winter-park/', box: [-105.80197, 39.83667, -105.75433, 39.89119],
+      snotel: '335:CO:SNTL', zone: -8, station: 'Berthoud Summit, 11,300 ft, 3 miles south', report: 'https://www.winterparkresort.com/the-mountain/mountain-report' },
+    { id: 'breckenridge', name: 'Breckenridge', state: 'CO', acres: 2908, at: 'ski/breckenridge/', box: [-106.11377, 39.45091, -106.04759, 39.49985],
+      snotel: '415:CO:SNTL', zone: -8, station: 'Copper Mountain, 10,500 ft, 3 miles west', report: 'https://www.breckenridge.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' }];
   var SHEETS = [
     { name: 'Granite 3 x 3 miles, satellite (1 ft detail)', file: 'Granite_3x3_Satellite.pdf', mb: 94, set: 'maps-v4', box: [-118.4475, 44.7876, -118.3875, 44.8318] },
     { name: 'Granite 6 x 6 miles, satellite (2 ft detail)', file: 'Granite_6x6_Satellite.pdf', mb: 115, set: 'maps-v4', box: [-118.4774, 44.7655, -118.3575, 44.8539] },
@@ -1637,12 +1656,16 @@
     coords(e.lngLat, e.point);
   });
   function letGo() { clearTimeout(hold); hold = null; }
+  // The popup opens under the finger: lifting it must not press the button that is there now
+  var lifted = false;
+  document.addEventListener('touchstart', function () { lifted = false; }, { capture: true, passive: true });
+  document.addEventListener('touchend', function (e) { if (lifted && e.cancelable) e.preventDefault(); lifted = false; }, { capture: true, passive: false });
   map.on('touchstart', function (e) {
     letGo();
     if (e.points.length !== 1) return;
     var where = e.lngLat;
     holdAt = e.point;
-    hold = setTimeout(function () { hold = null; heldAt = Date.now(); coords(where, holdAt); }, 600);
+    hold = setTimeout(function () { hold = null; lifted = true; heldAt = Date.now(); coords(where, holdAt); }, 600);
   });
   map.on('touchmove', function (e) {
     if (hold && (e.points.length !== 1 || Math.abs(e.point.x - holdAt.x) + Math.abs(e.point.y - holdAt.y) > 10)) letGo();
@@ -1841,7 +1864,7 @@
 
   // The lists of this opening of Search. 0: none asked for yet, 1: the towns are on their way, 2: a short wait for the typing to
   // stop, 3: the rest is on its way, 4: all here (or did not come). eager: the rest is very slow, so show what is here meanwhile.
-  var step = 0, hold = 0, eager = false, farOut = false;
+  var step = 0, restTimer = 0, eager = false, farOut = false;
   function busy() { return waiting > 0 || step > 0 && step < 4; }
   function wantNames(exact) {
     if (!AREAS || find.hidden) return;
@@ -1849,7 +1872,7 @@
       if (landmarks && !waiting && nearest().every(function (a) { return Array.isArray(lists[a.id]); })) { step = 4; return; }
       step = towns || landmarks ? 2 : 1;
       if (step === 1) {
-        hold = setTimeout(theRest, 4000);    // the towns are slow: do not wait for them
+        restTimer = setTimeout(theRest, 4000);    // the towns are slow: do not wait for them
         fresh('layers/towns.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).catch(function () { return null; }).then(function (d) {
           towns = d;
           if (step === 1) step = 2;
@@ -1858,8 +1881,9 @@
       }
     }
     if (step !== 2) return;
-    clearTimeout(hold);
-    hold = setTimeout(theRest, !towns ? 0 : exact ? 3000 : 500);       // a town found by its whole name is mostly all that was wanted
+    clearTimeout(restTimer);
+    if (towns && exact) return true;  // Wait for an explicit request for non-town results.
+    restTimer = setTimeout(theRest, towns ? 500 : 0);
   }
   function theRest() {
     if (find.hidden || step > 2) return;
@@ -1900,7 +1924,7 @@
     }
     all.forEach(function (a) {
       lists[a.id] = 'asked';
-      get('layers/' + a.id + '/places.json', function (d) {
+      get(layerFile(a, 'places'), function (d) {
         if (Array.isArray(d)) { lists[a.id] = d; return; }
         delete lists[a.id];                  // asked for again when Search is opened again
         tried[a.id] = true;                  // but "Look farther out" goes past it first: with no signal, saved areas may lie beyond
@@ -2012,10 +2036,11 @@
     showFind(false);
     if (spot) spot.remove();
     var mid = new maplibregl.LngLat((s.box[0] + s.box[2]) / 2, (s.box[1] + s.box[3]) / 2);
-    map.fitBounds([[s.box[0], s.box[1]], [s.box[2], s.box[3]]], { padding: 10 });
     var told = false, tell = function () { if (!told && !spot && $('ski-bar').hidden && map.getBounds().contains(mid)) coords(mid); told = true; };
-    map.once('idle', tell);
-    setTimeout(tell, 6000);
+    map.stop();                               // a move still going on would end first, and be taken for this one
+    // Only after the move has ended: before that the card is not up yet, and a popup would push the map off the resort and hide the card
+    map.once('moveend', function () { map.once('idle', tell); setTimeout(tell, 6000); });
+    map.fitBounds([[s.box[0], s.box[1]], [s.box[2], s.box[3]]], { padding: 10 });
   }
   function skiWords(s) { return window.BCM.skiDrawn(s) ? 'Ski runs, lifts and 3D map' : 'Its own 3D map, with runs and lifts'; }
   function skiEntry(s) { entry(s.name + ' ski area', skiWords(s), function () { goSki(s); }); }
@@ -2113,7 +2138,7 @@
     var text = findBox.value.trim();
     if (!text) {
       if (late === true) return;
-      clearTimeout(hold);
+      clearTimeout(restTimer);
       if (step < 3) step = 0;
       drawn = { text: '', rows: [] };
       findList.textContent = '';
@@ -2131,7 +2156,7 @@
     });
     if (!gps) {
       var town = placesFor(text, true)[0];
-      wantNames(!!town && town.s === 0);
+      var moreNames = wantNames(!!town && town.s === 0);
     }
     var loading = !gps && (busy() || !AREAS), found = placesFor(text, loading && !eager && step < 4);
     if (late) {
@@ -2157,7 +2182,15 @@
     if (!late) findList.scrollTop = 0;
     drawn = { text: text, rows: rows };
     var known = AREAS ? AREAS.filter(function (a) { return Array.isArray(lists[a.id]); }).length : 0, rest = AREAS && known < AREAS.length;
-    if (!c && rest && !loading) {
+    if (moreNames) {
+      var more = entry('More results', 'Include trails, roads and other places', function () {
+        theRest();
+        search(true);
+        $('find-close').focus();
+      });
+      more.className = 'find-farther';
+      more.dataset.icon = 'search';
+    } else if (!c && rest && !loading) {
       var farther = entry('Look farther out', 'Search more areas for roads, trails and creeks. ' + known + ' of ' + AREAS.length + ' areas loaded.', function () {
         farOut = true;
         loadNames(true);
@@ -2167,7 +2200,7 @@
       farther.className = 'find-farther';
       farther.dataset.icon = 'search';
     }
-    findNote.textContent = n && loading ? n + ' so far. Loading more names…'
+    findNote.textContent = moreNames ? 'Exact match found.' : n && loading ? n + ' so far. Loading more names…'
       : n ? n + (n === 1 ? ' result' : n >= 40 ? ' results or more: keep typing to narrow it' : ' results')
       : loading ? 'Loading the lists of names…'
       : c ? 'Those coordinates are outside this map.'
@@ -2180,7 +2213,7 @@
     find.hidden = !on;
     $('area-open').setAttribute('aria-expanded', String(on));
     findOpen.setAttribute('aria-expanded', String(on));
-    clearTimeout(hold);
+    clearTimeout(restTimer);
     step = 0;                                 // each opening asks again for what did not come, and for the areas now nearest
     if (!on) return;
     if (!AREAS && ready) loadAreas();
