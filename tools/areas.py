@@ -574,6 +574,12 @@ AREAS = {     # west, south, east, north
     "lewiswetzel": {"name": "Lewis Wetzel and Mountwood Park", "box": (-81.40, 39.265, -80.60, 39.845), "states": ("WV", "OH",)},
     "beechfork": {"name": "Beech Fork Lake and Huntington", "box": (-83.00, 38.105, -82.20, 38.685), "states": ("WV", "KY", "OH",)},
     "oglebay": {"name": "Wheeling and Oglebay", "box": (-81.40, 39.845, -80.60, 40.425), "states": ("WV", "OH",)},
+    # Arkansas, on the same grid (27 Dec 2026): the Ouachita around Wolf Pen Gap and Hot Springs, and the Buffalo River. Source: arkansas.py.
+    "mena": {"name": "Mena, Wolf Pen Gap and the Cossatot River", "box": (-94.20, 34.045, -93.40, 34.625), "states": ("AR",)},
+    "hotspringsar": {"name": "Hot Springs, Lake Hamilton and Caddo Gap", "box": (-93.40, 34.045, -92.60, 34.625), "states": ("AR",)},
+    "upperbuffalo": {"name": "Upper Buffalo, Boxley Valley and Huntsville", "box": (-94.20, 35.785, -93.40, 36.365), "states": ("AR",)},
+    "jasperar": {"name": "Ponca, Jasper and the middle Buffalo River", "box": (-93.40, 35.785, -92.60, 36.365), "states": ("AR",)},
+    "lowerbuffalo": {"name": "Lower Buffalo River, Yellville and Mountain Home", "box": (-92.60, 35.785, -91.80, 36.365), "states": ("AR",)},
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
 # (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.
@@ -593,11 +599,11 @@ ARIZONA, NEW_MEXICO = "AZ" in STATES, "NM" in STATES      # arizona.py, new_mexi
 SOUTH_DAKOTA = "SD" in STATES     # south_dakota.py
 NEW_HAMPSHIRE = "NH" in STATES    # new_hampshire.py
 VERMONT = "VT" in STATES          # vermont.py
-EAST = [m for code, m in (("WV", "west_virginia"), ("VA", "virginia"), ("KY", "kentucky"), ("MD", "maryland"), ("OH", "ohio"), ("PA", "pennsylvania")) if code in STATES]
+EAST = [m for code, m in (("WV", "west_virginia"), ("VA", "virginia"), ("KY", "kentucky"), ("MD", "maryland"), ("OH", "ohio"), ("PA", "pennsylvania"), ("AR", "arkansas")) if code in STATES]
 
 
 def east(what):
-    """The functions of that name (land, trails, lots ...) in the tools of the eastern states this area lies in. Not every state has every one."""
+    """The functions of that name (land, trails, lots ...) in the tools of the eastern states (and Arkansas) this area lies in. Not every state has every one."""
     import importlib
     return [getattr(m, what) for m in map(importlib.import_module, EAST) if hasattr(m, what)]
 
@@ -627,7 +633,8 @@ TOWNS += ((-112.12, 41.05, -111.92, 41.33), (-112.10, 40.82, -111.86, 41.05), (-
           (-107.91, 37.22, -107.84, 37.32),   # Durango
           (-105.20, 39.54, -104.60, 39.98), (-105.11, 39.48, -104.60, 39.54), (-104.93, 39.33, -104.79, 39.48), (-105.24, 39.72, -105.20, 39.80), (-105.285, 39.98, -104.60, 40.13), (-105.13, 40.13, -104.60, 40.66),      # Denver's west side, Highlands Ranch, Castle Rock, Golden; Boulder; Longmont to Fort Collins
           (-104.88, 38.73, -104.60, 39.02), (-104.85, 38.20, -104.60, 38.36),      # Colorado Springs; Pueblo
-          (-108.66, 39.045, -108.42, 39.12), (-108.75, 39.14, -108.71, 39.17))      # Grand Junction; Fruita
+          (-108.66, 39.045, -108.42, 39.12), (-108.75, 39.14, -108.71, 39.17),      # Grand Junction; Fruita
+          (-93.10, 34.43, -93.00, 34.525))      # Hot Springs, Arkansas
 
 TOWNS += ((-112.46, 33.12, -111.47, 33.89), (-112.61, 33.39, -112.19, 33.6), (-112.07, 33.03, -111.94, 33.09),
           (-111.79, 32.84, -111.67, 32.96), (-111.18, 32.06, -110.72, 32.55), (-111.04, 31.78, -110.93, 31.94),

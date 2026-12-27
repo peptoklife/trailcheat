@@ -30,7 +30,7 @@ FILES = ("region", "southwest", "states-east")          # <name>.osm.pbf, and <n
 CODE = {"idaho": "ID", "montana": "MT", "oregon": "OR", "nevada": "NV", "washington": "WA", "utah": "UT", "wyoming": "WY", "california": "CA", "colorado": "CO",
         "arizona": "AZ", "new-mexico": "NM",
         "south-dakota": "SD", "new-hampshire": "NH", "vermont": "VT", "west-virginia": "WV", "maine": "ME", "new-york": "NY", "massachusetts": "MA",
-        "virginia": "VA", "kentucky": "KY", "maryland": "MD", "ohio": "OH", "pennsylvania": "PA"}
+        "virginia": "VA", "kentucky": "KY", "maryland": "MD", "ohio": "OH", "pennsylvania": "PA", "arkansas": "AR", "oklahoma": "OK", "texas": "TX"}
 # every tag a question may start from; the points and lines these are made of come along
 KEEP = ["w/highway", "w/waterway=river,stream", "nwr/leisure=slipway,marina", "nwr/man_made=pier,tower",
         "nwr/tourism=camp_site,caravan_site", "nwr/amenity=fuel,hospital,clinic,ranger_station,parking",
