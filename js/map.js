@@ -632,6 +632,7 @@
         if (resort) goSki(resort, true);
         else if (destination) goArea(destination, true);
         else if (go && window.BCM.airports) window.BCM.airports.link(go[1]);
+        else if (go) window.BCM.airportLink = go[1];                   // js/airports.js is not here yet: it takes the link when it is
         fill();
         document.dispatchEvent(new CustomEvent('bcm:areas'));          // js/ski.js: now it is known which ski areas are drawn here
         if (go) {
@@ -2470,9 +2471,15 @@
     ['pointerdown', 'keydown'].forEach(function (n) { document.addEventListener(n, off, true); });
     map.stop();
     map.once('moveend', function () { map.once('idle', tell); setTimeout(tell, 6000); });
-    // Close enough to read the gates (their names start at zoom 15), also where the whole terminal does not fit
-    var fit = map.cameraForBounds([[a.hall[0], a.hall[1]], [a.hall[2], a.hall[3]]], { padding: 50, maxZoom: 16.5 }), z = Math.max(15.1, fit ? fit.zoom : 0);
-    map[direct ? 'jumpTo' : 'flyTo']({ center: mid, zoom: z });
+    // Close enough to read the gates (their names start at zoom 15), also where the whole terminal does not fit.
+    // On a phone the card would push the terminal under the menu: where gates are drawn they come first, and a tap opens the card.
+    var phone = window.innerWidth < 700, h = a.hall || [a.at[0], a.at[1], a.at[0], a.at[1]];
+    if (phone && a.gates) off();
+    var room = phone ? { top: 190, bottom: 130, left: 20, right: 70 } : { top: 60, bottom: 60, left: 60, right: 60 };
+    var fit = map.cameraForBounds([[h[0], h[1]], [h[2], h[3]]], { padding: room, maxZoom: 16.5 }), z = Math.max(15.1, fit ? fit.zoom : 0);
+    var to = { center: [(h[0] + h[2]) / 2, (h[1] + h[3]) / 2], zoom: z, offset: phone ? [-25, 30] : [0, 0] };
+    if (direct) to.duration = 0;                // never an empty "duration": the map would then fly to nowhere
+    map[direct ? 'easeTo' : 'flyTo'](to);
   }
   function skiWords(s) { return window.BCM.skiDrawn(s) ? 'Ski runs, lifts and 3D map' : 'Its own 3D map, with runs and lifts'; }
   function skiEntry(s) { entry(s.name + ' ski area', skiWords(s), function () { goSki(s); }); }
