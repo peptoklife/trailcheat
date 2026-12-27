@@ -149,18 +149,20 @@ def orders(path, layer):
 
 def north():
     """R6's list as R4's: active orders that have not ended, one shape of areas and one of lines for each order and its dates."""
-    out, today = {}, datetime.date.today().isoformat()
+    new_of = {digits(k): v for k, v in NEWER.items()}
+    gone, out = {digits(k) for k in GONE}, {}
+    today = (datetime.date.today() - datetime.timedelta(days=1)).isoformat()      # a day of slack for time zones: the phone drops the ended ones itself
     for layer in (2, 1):
         url = f"{R6_SERVER}{REGIONS['r6'][1]}/{layer}/query"
         d = get(url, where="ClosureStatus='Active'", outFields=R6_FIELDS, outSR=4326, f="geojson", geometryPrecision=5, maxAllowableOffset=OFFSET)
         n = get(url, where="ClosureStatus='Active'", returnCountOnly="true", f="json")["count"]      # none at all is possible here, in spring
-        if len(d["features"]) != n:
+        if len(d["features"]) != n or d.get("exceededTransferLimit") or (d.get("properties") or {}).get("exceededTransferLimit"):
             raise SystemExit(f"r6: {len(d['features'])} came, the server counts {n}. Run it again")
         for f in d["features"]:
             a, g = f["properties"], f.get("geometry") or {}
             num, last = plain(a["ClosureOrderNumber"]), a["ClosureEndDate"]
-            new = NEWER.get(num)
-            if num in GONE or (new[4] if new else last and day_of(last) or today) < today:
+            new = new_of.get(digits(num))
+            if digits(num) in gone or (new[4] if new else last and day_of(last) or today) < today:
                 continue
             if not g.get("coordinates"):
                 raise SystemExit(f"r6: order {num} has no shape")

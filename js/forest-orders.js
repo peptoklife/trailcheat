@@ -68,11 +68,11 @@
     }))).then(function (a) {
       var out = {};
       [a[0], a[2]].forEach(function (d, i) {
-        if (!Array.isArray(d.features) || d.features.length !== a[2 * i + 1].count) throw new Error('orders: not the whole list');
+        if (!Array.isArray(d.features) || d.features.length !== a[2 * i + 1].count || d.exceededTransferLimit || (d.properties || {}).exceededTransferLimit) throw new Error('orders: not the whole list');
         d.features.forEach(function (f) {
           var o = f.properties, g = f.geometry, num = text(o.ClosureOrderNumber), now = old[digits(num)], say = text(o.ClosureDescription);
           if (!day(o.ClosureStartDate) || !day(o.ClosureEndDate)) throw new Error('orders: other dates');
-          if (now === 0) return;
+          if (now === 0 || (now ? now[4] : o.ClosureEndDate || Date.now()) < Date.now() - 2 * 864e5) return;      // gone, or ended: orders() below is exact about the last day
           if (!g || !g.coordinates || !g.coordinates.length) throw new Error('orders: an order without a shape');
           var p = now ? { ordernum: now[0], ordername: now[1], description: now[2], startdate: now[3], enddate: now[4], hyperlink: now[5] }
             : { ordernum: num, ordername: text(o.ClosureOrderName) || text(o.FireName), description: say.length > 60 ? say : '', startdate: o.ClosureStartDate, enddate: o.ClosureEndDate, hyperlink: (o.ClosureURLlink || '').split('?')[0] };
@@ -150,7 +150,7 @@
   }
   function later(p) { return !!p.startdate && iso(p.startdate) > kit.today(zones(p)[0]) && !(p.enddate && p.startdate >= p.enddate); }
   function when(p) {
-    if (!p.startdate && p.enddate) return 'Until ' + utc(p.enddate) + '. The list gives no first day';
+    if (!p.startdate && p.enddate && p.unitid === '06') return 'Until ' + utc(p.enddate) + '. The list gives no first day';
     if (!p.startdate) return 'the list gives no dates: ask the ranger district';
     if (p.enddate && p.startdate >= p.enddate) return 'the list gives one day only, ' + utc(p.startdate) + ', which cannot be right: go by the rule and the order itself';
     var far = !p.enddate || new Date(p.enddate).getUTCFullYear() > new Date().getFullYear() + 20;
@@ -225,7 +225,7 @@
       if (home) {
         if (fresh(home)) row(box, 'Forest Service closures', 'none listed at this spot. ' + cap(source(home)) + '. It does not hold every order, and camping, fire and other rules are left out here: ' + (REGIONS[home].old ? 'it is mostly fire closures and can be weeks behind, so look at the forest’s own page for alerts.' : 'check with the ranger district.'));
         else if (waiting) row(box, 'Forest Service closures', 'asking for today’s list…');
-        else row(box, 'Forest Service closures', 'not known since ' + since(home) + '. ' + kit.lost(live[home]) + '. ' + cap(REGIONS[home].list) + ' had none at this spot then, but newer ones may exist: ' + (REGIONS[home].old ? 'look at the forest’s own page for alerts.' : 'check with the ranger district.'));
+        else row(box, 'Forest Service closures', 'not known since ' + since(home) + '. ' + kit.lost(live[home]) + '. ' + cap(REGIONS[home].list) + (REGIONS[home].old ? ' as read then has none in force at this spot today' : ' had none at this spot then') + ', but newer ones may exist: ' + (REGIONS[home].old ? 'look at the forest’s own page for alerts.' : 'check with the ranger district.'));
       } else if (forest(where)) row(box, 'Forest Service closures', 'not known here. This map has no list of this forest’s closure orders: look at the forest’s own page for alerts, or ask the ranger district.');
       else if (!B.loaded('land', where)) row(box, 'Forest Service closures', waiting ? 'looking…' : 'not known here. The land records are not loaded, so this map cannot tell whether this is a national forest: look at the forest’s own page for alerts, or ask the ranger district.');
       else box.hidden = true;
@@ -351,9 +351,10 @@
     });
     return { type: 'FeatureCollection', features: out };
   }
+  function days() { return kit.today('America/Denver') + kit.today('America/Los_Angeles'); }
   function draw() {
     say();
-    painted = new Date().toDateString();
+    painted = days();
     if (!on || !copy || !map.getLayer('shut-anchor')) return;
     if (map.getSource('forest_orders')) { map.getSource('forest_orders').setData(shapes()); return; }
     var mine = B.drawn.closures, low = 0, snow = ['==', ['get', 'kind'], 'snow'], shut = ['==', ['get', 'kind'], 'shut'], soon = ['get', 'later'];
@@ -393,7 +394,7 @@
         + (!here.length ? '. No order in this view, but not every order is listed.' : copy ? '. Paler: not started yet.' : ''));
   }
   function look() {
-    if (on && copy && painted !== new Date().toDateString()) draw();      // a new day: an order may have begun or ended
+    if (on && copy && painted !== days()) draw();      // a new day: an order may have begun or ended
     if (!on || copy || map.getZoom() < FAR || !shows(2).length) { say(); return; }
     ourCopy().then(say);
     say();
