@@ -86,6 +86,8 @@ def place_name(kind, unit, owner):
         return unit if re.search(r"national (monument|conservation area)|reserve$", unit, re.I) else ""
     if not unit or NO_PLACE.search(unit) or unit == owner:
         return owner_name(owner)
+    if " " not in unit and re.search(r"Water District", owner or ""):      # ranches a water district bought keep the name of who had them: name the district
+        return " ".join(owner.split())
     return unit
 
 
