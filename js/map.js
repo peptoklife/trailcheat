@@ -2344,18 +2344,19 @@
   // stop, 3: the rest is on its way, 4: all here (or did not come). eager: the rest is very slow, so show what is here meanwhile.
   var step = 0, restTimer = 0, eager = false, farOut = false;
   function busy() { return waiting > 0 || step > 0 && step < 4; }
-  var quickRequest, destinationWeight = new WeakMap();
+  var quickRequest, quickFailed = false, destinationWeight = new WeakMap();
   function quickNames() {
     if (quickRequest) return quickRequest;
     function read(name) {
       return fresh('layers/' + name + '.json').then(function (r) {
-        if (!r.ok) throw 0;
+        if (!r.ok || r.headers.get('X-No-Signal')) throw 0;
         return r.json();
-      }).catch(function () { return {}; });
+      }).catch(function () { quickFailed = true; return null; });
     }
+    quickFailed = false;
     quickRequest = Promise.all([read('towns'), read('famous')]).then(function (data) {
-      towns = data[0];
-      highlights = data[1];
+      towns = data[0] || towns || {};
+      highlights = data[1] || highlights || {};
       Object.keys(towns).forEach(function (id) { bareNames(towns[id]); });
       Object.keys(highlights).forEach(function (id) {
         var rows = highlights[id];
@@ -2367,6 +2368,14 @@
     });
     return quickRequest;
   }
+  // A list that did not arrive is asked for again when Search opens again or the signal is back.
+  function quickAgain() {
+    if (!quickFailed || find.hidden) return;
+    quickRequest = null;
+    quickNames().then(function () { if (!find.hidden && findBox.value.trim()) search(true); });
+  }
+  window.addEventListener('online', quickAgain);
+  $('find-open').addEventListener('click', function () { setTimeout(quickAgain, 0); });
   function wantNames() {
     if (!AREAS || find.hidden) return;
     if (!step) {
@@ -2570,7 +2579,9 @@
           if (!ok && !close) continue;
           var score = close ? (name.length - run.length < 3 ? 0 : 1) : name === q ? 0 : name.indexOf(q) === 0 ? 1 : name.indexOf(words[0]) === 0 || name.indexOf(' ' + words[0]) >= 0 ? 2 : 3;
           var p = rows[i], rank = types[i].rank;
-          if (rows !== featured && featured && featured.some(function (r) { return r[0] === p[0] && r[1] === p[1]; })) continue;
+          if (rows !== featured && featured && featured.some(function (r) {   // a trail has one row; two valleys may share a name
+            return r[0] === p[0] && r[1] === p[1] && (/trail|road/i.test(p[1]) && !/trailhead/i.test(p[1]) || Math.hypot((r[2] - p[2]) * k, r[3] - p[3]) < 0.01);
+          })) continue;
           // Common trail names often omit the final word. Keep exact towns first for town lookups.
           if (name === q + ' trail' && /trail/i.test(p[1])) score = 0;
           if (name === q && / pass$/.test(q) && p[1] === 'Gap') rank = 0;
