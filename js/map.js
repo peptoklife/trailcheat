@@ -1105,7 +1105,13 @@
       showToast('No location yet. Check that location is switched on for your browser, then try again.', true);
     }, 30000);
   });
-  geo.on('geolocate', function () {
+  var pinFix;
+  $('phone-pin').addEventListener('click', function () {
+    var mine = following && hasFix && pinFix;
+    if (addMark(mine || map.getCenter())) showToast(mine ? 'Pin dropped at your location.' : 'Pin dropped at the map center.');
+  });
+  geo.on('geolocate', function (event) {
+    pinFix = { lng: event.coords.longitude, lat: event.coords.latitude };
     clearTimeout(locateTimer);
     hasFix = true;
     opening = false;
