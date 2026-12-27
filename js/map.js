@@ -1186,7 +1186,7 @@
         machine(el, 'atv', 'ATVs', p.use === 'UTV trail' || p.use === 'ATV trail' ? 'listed' : 'not listed');
         machine(el, 'moto', 'Motorcycles', 'listed');
       }
-      row(el, 'Limit', p.note);
+      row(el, /no decision on record/.test(p.note || '') ? 'Riding' : 'Limit', p.note);
       if (p.by) row(el, 'Source', p.by + '. For information only: it does not prove the trail is open.');
       if (p.motor) row(el, 'Note', 'Ask the ' + (p.by ? 'land manager' : 'BLM office') + ' for current rules, seasons and vehicle width.');
     } else if (s === 'roads_added') {
