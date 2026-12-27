@@ -84,7 +84,7 @@
     // BLM has not decided: dashed for every machine, or only for those a state's list names, if one has the trail.
     var asked = ['all', ['!=', ['get', 'motor'], true], ['!=', ['get', 'wilderness'], true], ['in', ASK, note], ['!', ['in', note, ['literal', shut]]], ['any', ['!', ['has', 'use']], listed]];
     // open: BLM's plan lists the road as open to every motor vehicle. Those are drawn green, so they leave the plain roads.
-    return { roads: ['all', ['!=', ['get', 'kind'], 'closed'], ['!=', ['get', 'open'], true], ['!', ['in', note, ['case', ['==', ['get', 'kind'], 'main'], ['literal', dated], ['literal', shut]]]]],
+    return { roads: ['all', ['!=', ['get', 'kind'], 'closed'], ['!=', ['get', 'open'], true], ['any', ['!', ['in', note, ['literal', shut]]], ['all', ['==', ['get', 'kind'], 'main'], ['!', ['in', note, ['literal', dated]]]]]],
       open: ['all', ['==', ['get', 'open'], true], ['==', ['get', 'kind'], 'open'], ['!', ['in', note, ['literal', shut]]], fits], agency: agency, blm: motor.concat([fits, ['!', ['has', 'by']], listed]),
       unsure: ['any', motor.concat([kind === 'car' ? ['any', state, ['all', ['has', 'by'], listed]] : maybe]), kind === 'car' ? asked.concat([['has', 'use']]) : asked] };
   }
