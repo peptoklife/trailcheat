@@ -164,11 +164,12 @@ SNOTEL = {"bogus-basin": ("978:ID:SNTL", -8, ""), "brundage": ("370:ID:SNTL", -8
           "red-lodge": ("407:MT:SNTL", -8, "Cole Creek, 7,910 ft"),
           "wolf-creek": ("874:CO:SNTL", -8, "Wolf Creek Summit, 10,930 ft"), "crested-butte": ("380:CO:SNTL", -8, "Butte, 10,190 ft"),
           "arapahoe-basin": ("505:CO:SNTL", -8, "Grizzly Peak, 11,110 ft, 1 mile north"),
-          "snowbird": ("766:UT:SNTL", -8, "Snowbird, 9,170 ft")}     # station, its clock, where if not at the resort
+          "snowbird": ("766:UT:SNTL", -8, "Snowbird, 9,170 ft"),
+          "alta": ("1308:UT:SNTL", -8, "Atwater, 8,750 ft, 1 mile north-west")}     # station, its clock, where if not at the resort
 # Summits OpenStreetMap has at a wrong height: feet, the highest ground within 50 m of the mark in USGS 3DEP (looked up 26 Dec 2026)
-PEAKS = {"red-lodge": {"Grizzly Peak": 9417}, "telluride": {"Turkey Creek Mesa": 10816}, "snowbird": {"Red Stack": 11390}}
+PEAKS = {"red-lodge": {"Grizzly Peak": 9417}, "telluride": {"Turkey Creek Mesa": 10816}, "snowbird": {"Red Stack": 11390}, "jackson-hole": {"Apres Vous Peak": 8430}}
 # Places the finished page gives restrooms, but where neither OpenStreetMap nor the resort's own pages mark any
-NO_RESTROOMS = {"snowbird": ["Mid Gad Restaurant"]}
+NO_RESTROOMS = {"snowbird": ["Mid Gad Restaurant"], "jackson-hole": ["Casper Restaurant"]}
 LIFTS_KEY = [('<path class="arr lift" d="M36 8 25 3l3 5-3 5z"/></svg>Lift, arrow points up', '</svg>Lift: goes up from B to T', 1),
              ('<script src="/js/explore.js" defer></script>', '<script src="/js/cable.js" defer></script>\n<script src="/js/explore.js" defer></script>', 1)]
 # Along each chairlift, again and again: a chair with as many riders on it as it carries (the owner's ask). js/map.js draws the same one.
@@ -327,30 +328,78 @@ def dashed(html, runs):
     return re.sub(r"Dashed lines \((.*?)\) are", names, html)
 
 
-def housed(walls, line, end):
-    """Is a mapped building already standing where this end of a lift has its station? Then none is drawn there (tools/ski_cable.js)."""
+# A mapped building lower than this (metres) cannot hold a lift's station: the station is drawn as well
+LOW = 3.2
+
+
+def station(p):
+    """How long the drawn station of a lift is, in metres (as kind() in tools/ski_cable.js), and the ground (square metres) a mapped building needs to stand for it."""
+    t, n = p.get("type") or "", p.get("seats")
+    return (26, 56) if re.search("gondola|tram", t, re.I) else (5.5, 8) if not n else (21, 56) if re.search("high-speed", t, re.I) or n >= 8 else (12, 56)
+
+
+def buildings(walls):
+    """The parts of each building together: its outer ring, its full height and its ground. In the file a wall comes first, then the steps of its roof."""
+    out = []
+    for f in walls:
+        p, g = f["properties"], f["geometry"]["coordinates"]
+        if p.get("k") == "wall" or not out:
+            rings = [q[0] for q in (g if f["geometry"]["type"] == "MultiPolygon" else [g])]
+            out.append({"rings": rings, "hi": 0, "area": max(abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip([(x - r[0][0], y - r[0][1]) for x, y, *_ in r], [(x - r[0][0], y - r[0][1]) for x, y, *_ in r[1:]]))) / 2 * 111320 * 110950 * math.cos(math.radians(r[0][1])) for r in rings), "parts": []})
+        out[-1]["hi"] = max(out[-1]["hi"], p.get("hi") or 0)
+        out[-1]["parts"].append(f)
+    return out
+
+
+def housed(walls, line, end, p):
+    """Is a mapped building already standing where this end of a lift has its station? Then none is drawn there (tools/ski_cable.js). A hut or a very low one does not count."""
     a, b = (line[-1], line[-2]) if end else (line[0], line[1])
     kx, ky = 111320 * math.cos(math.radians(a[1])), 110950
     dx, dy = (b[0] - a[0]) * kx, (b[1] - a[1]) * ky
     long = math.hypot(dx, dy) or 1
     spots = [(dx / long * s, dy / long * s) for s in (0, 4, 8)]
-    outer = [g[0] for f in walls for g in (f["geometry"]["coordinates"] if f["geometry"]["type"] == "MultiPolygon" else [f["geometry"]["coordinates"]])]
-    for ring in outer:                              # a courtyard counts as building: no station is drawn in one either
-        if abs(ring[0][0] - a[0]) * kx > 150 or abs(ring[0][1] - a[1]) * ky > 150:
+    for one in walls:
+        if one["hi"] < LOW or one["area"] < station(p)[1]:
             continue
-        p = [((x - a[0]) * kx, (y - a[1]) * ky) for x, y in ring]
-        for x, y in spots:
-            inside = False
-            for (x0, y0), (x1, y1) in zip(p, p[1:]):
-                if (y0 > y) != (y1 > y) and x < (x1 - x0) * (y - y0) / (y1 - y0) + x0:
-                    inside = not inside
-            if inside:
-                return True
-    return False
+        for ring in one["rings"]:                   # a courtyard counts as building: no station is drawn in one either
+            if abs(ring[0][0] - a[0]) * kx > 150 or abs(ring[0][1] - a[1]) * ky > 150:
+                continue
+            q = [((c[0] - a[0]) * kx, (c[1] - a[1]) * ky) for c in ring]
+            for x, y in spots:
+                inside = False
+                for (x0, y0), (x1, y1) in zip(q, q[1:]):
+                    if (y0 > y) != (y1 > y) and x < (x1 - x0) * (y - y0) / (y1 - y0) + x0:
+                        inside = not inside
+                if inside:
+                    return one
+    return None
+
+
+# Lifts whose mapped line stops short of the station in the photo: the end's true place, and what the page says about it
+STRETCH = {"mt-bachelor": {"Skyliner Express": ("bottom", [-121.667026, 44.000493],
+    "OpenStreetMap ends the Skyliner Express about 110 feet short of its bottom station. Here the line goes on to the station, as in the aerial photo.")}}
+
+
+def stretch(slug):
+    """Bring those lifts to their stations, and say so in the page's notes. Safe to run again."""
+    if slug not in STRETCH:
+        return
+    path, page = os.path.join(ROOT, "ski", slug, "data", "lifts.geojson"), os.path.join(ROOT, "ski", slug, "index.html")
+    lifts = json.loads(read(path))
+    here = {f["properties"]["name"]: f["geometry"]["coordinates"] for f in lifts["features"]}
+    for name, (end, at, note) in STRETCH[slug].items():
+        if name not in here:
+            raise SystemExit(f"{slug}: no lift called {name} any more: look at STRETCH")
+        i = 0 if end == "bottom" else -1
+        here[name][i] = at + here[name][i][2:]          # the ground is level there: the same height
+        if os.path.exists(page) and note not in read(page):
+            write(swap(read(page), ("What this map is missing</h2><ul>", f"What this map is missing</h2><ul><li>{note}</li>", 1)), page)
+    write(json.dumps(lifts, ensure_ascii=False, separators=(",", ":")), path)
 
 
 def towers(slug, osm):
     """Give each lift in ski/<slug> its real towers, in the order of its line. They are marked one by one in OpenStreetMap."""
+    stretch(slug)
     path = os.path.join(ROOT, "ski", slug, "data", "lifts.geojson")
     lifts = json.loads(read(path))
     osm = osm or next((p for p in (os.path.join(ROOT, "workshop", d, "resorts", slug, "data", "osm.json") for d in ("ski-maps-overnight", "ski-maps")) if os.path.exists(p)), None)
@@ -359,10 +408,10 @@ def towers(slug, osm):
     every = json.loads(read(osm))["elements"]
     pylons = {e["id"]: [round(e["lon"], 6), round(e["lat"], 6)] for e in every if e["type"] == "node" and (e.get("tags") or {}).get("aerialway") == "pylon"}
     ways = {e["id"]: e for e in every if e["type"] == "way"}
-    count, walls = 0, json.loads(storage.big(slug, "data/buildings.geojson"))["features"]
+    count, walls = 0, buildings(json.loads(storage.big(slug, "data/buildings.geojson"))["features"])
     for f in lifts["features"]:
         f["properties"].pop("towers", None)
-        f["properties"]["housed"] = [housed(walls, f["geometry"]["coordinates"], end) for end in (0, 1)]
+        f["properties"]["housed"] = [bool(housed(walls, f["geometry"]["coordinates"], end, f["properties"])) for end in (0, 1)]
         way, line = ways.get(f["properties"].get("osm_id")), f["geometry"]["coordinates"]
         if not way:
             continue
@@ -673,6 +722,7 @@ def main():
         html = swap(html, (f'data-base="{at}"', f'data-base="{at}" data-files="{far}"', 1),
                     ('<script src="/ski/app/js/words.js" defer></script>', '<script src="/js/storage.js" defer></script>\n<script src="/ski/app/js/words.js" defer></script>', 1))
     write(way_out(html, slug), out, "index.html")
+    stretch(slug)                                    # its note, now that the page is here
     write(json.dumps({"name": f"{name} ski map, Trailcheat", "short_name": name, "start_url": at, "scope": f"/ski/{slug}", "display": "standalone",
                       "background_color": "#1f3a2b", "theme_color": "#1f3a2b",
                       "icons": [{"src": f"/icons/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png"} for n in (192, 512)]}, indent=1),
