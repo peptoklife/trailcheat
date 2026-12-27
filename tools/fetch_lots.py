@@ -121,15 +121,12 @@ def main():
         vermont.lots(have, on_public, added)
     for lots in areas.east("lots"):
         lots(have, on_public, added)
-    if areas.NEVADA:                          # Douglas, Humboldt, Lander and Pershing counties only, the same way
-        import nevada
-        nevada.lots(have, on_public, added)
     if areas.WASHINGTON:                      # the state's Current Parcels, the same way
         import washington
         state_lots("washington", washington, have, on_public, added)
     for county, (url, sheet) in COUNTIES.items():
         if not (areas.IDAHO if county == "idaho" else areas.OREGON):
-            continue                          # Idaho areas ask the state layer; Oregon areas ask the counties
+            continue                          # Idaho areas ask the state layer; Oregon areas ask the counties; Nevada: see nevada.py
         idaho = county == "idaho"
         oid = "FID" if county == "baker" else "OBJECTID"        # what the service calls its record number
         bare = idaho or areas.AREA not in ("granite", "winom", "eaglecap")      # the shape alone: no lot or sheet number
