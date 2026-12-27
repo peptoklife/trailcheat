@@ -10,19 +10,22 @@ import os
 import areas
 import build_sizes
 
-KINDS = {"Town or place", "Wilderness", "Lake", "Reservoir", "Summit", "Gap", "Range", "Falls", "Campground, trailhead or site"}
+KINDS = {"Town or place", "Wilderness", "Lake", "Reservoir", "Summit", "Gap", "Range", "Falls", "Campground, trailhead or site",
+         "Arch", "Pillar", "Glacier", "Island", "Beach"}
 
 
 def main():
     out, towns, seen, old = {}, {}, set(), {}
     with open(os.path.join(areas.ROOT, "layers", "areas.json")) as f:
-        stored = {x["id"] for x in json.load(f) if x.get("from")}
+        stored = {x["id"]: x["from"].split(".com/", 1)[-1] for x in json.load(f) if x.get("from")}
     if stored:
         for name in ("names", "towns"):
             with open(os.path.join(areas.ROOT, "layers", name + ".json")) as f:
                 old[name] = json.load(f)
     for a in areas.AREAS:
         path = os.path.join(areas.ROOT, "layers", a, "places.json")
+        if not os.path.exists(path) and a in stored:    # the copy made for the storage, when it is on this computer
+            path = os.path.join(areas.ROOT, "workshop", "storage-files", stored[a], "places.json")
         if not os.path.exists(path):
             if a in stored:                             # only in the storage, not on this computer: keep what the list had
                 out[a] = [r for r in old["names"].get(a) or [] if tuple(r) not in seen]
@@ -43,6 +46,26 @@ def main():
                     seen.add(tuple(row))
                     rows.append(row)
         out[a] = rows
+    # the same landmarks once more, a file for each state (an area's first one), so that Search loads only what is near:
+    # js/map.js finds the file by "namesIndex" in areas.json, and takes names.json when there is none or nothing near fits
+    folder, listing = os.path.join(areas.ROOT, "layers", "names"), os.path.join(areas.ROOT, "layers", "areas.json")
+    with open(listing) as f:
+        listed = json.load(f)
+    regions = {}
+    for x in listed:
+        if x["id"] in out:
+            code = (x.get("states") or ["OR"])[0]
+            regions.setdefault(code, {})[x["id"]] = out[x["id"]]
+            x["namesIndex"] = f"layers/names/{code}.json"
+    os.makedirs(folder, exist_ok=True)
+    for code, d in regions.items():
+        with open(os.path.join(folder, code + ".json.new"), "w") as f:
+            json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
+        os.replace(os.path.join(folder, code + ".json.new"), os.path.join(folder, code + ".json"))
+    print(f"names/: {len(regions)} states, the largest {max(os.path.getsize(os.path.join(folder, c + '.json')) for c in regions) / 1e6:.2f} MB")
+    with open(listing + ".new", "w") as f:
+        json.dump(listed, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(listing + ".new", listing)
     for name, d in (("names", out), ("towns", towns)):
         path = os.path.join(areas.ROOT, "layers", name + ".json")
         with open(path + ".new", "w") as f:

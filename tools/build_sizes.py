@@ -45,20 +45,40 @@ def site(root):
 
 def sizes(root=ROOT):
     git = None
+    # Some sparse copies have only the index and size table for stored areas.
+    # Carry those sizes forward only for whole absent folders.
+    prior = {}
+    table = os.path.join(root, "layers", "sizes.json")
+    if os.path.exists(table):
+        with open(table) as f:
+            old = json.load(f)
+        prior = {a: dict(zip(old["kinds"], row)) for a, row in old["areas"].items()}
 
     def size(path):
         nonlocal git
         full = os.path.join(root, path)
         if os.path.exists(full):
             return os.path.getsize(full)
+        if path in before:                                  # only in the storage: its files never change under their version, so the size stays
+            return before[path]
         if git is None:
             git = in_git(root)
         if path not in git:
+            folder, filename = os.path.split(path)
+            area = os.path.basename(folder)
+            cached = prior.get(area, {}).get(filename[:-5])
+            if not os.path.isdir(os.path.join(root, folder)) and type(cached) is int and cached > 0:
+                return cached
             raise SystemExit(f"{path} is neither on disk nor in git: build it, or take it out of layers/areas.json")
         return git[path]
 
     with open(os.path.join(root, "layers", "areas.json")) as f:
         index = json.load(f)
+    before = {}
+    if any(a.get("from") for a in index):
+        with open(os.path.join(root, "layers", "sizes.json")) as f:
+            was = json.load(f)
+        before = {f"layers/{a['id']}/{k}.json": n for a in index if a.get("from") for k, n in zip(was["kinds"], was["areas"].get(a["id"]) or []) if n is not None}
     kinds = sorted({k for a in index for k in a["files"]})
     return {"v": 1, "site": site(root), "files": {n: size(f"layers/{n}.json") for n in ("areas", "names", "towns")}, "kinds": kinds,
             "areas": {a["id"]: [size(f"layers/{a['id']}/{k}.json") if k in a["files"] else None for k in kinds] for a in index}}

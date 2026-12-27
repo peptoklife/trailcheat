@@ -1,4 +1,4 @@
-"""What Utah, Wyoming, California and Colorado (utah.py, wyoming.py, california.py, colorado.py) share: BLM's national routes and recreation points, and small helpers.
+"""What Utah, Wyoming, California, Colorado, Arizona and New Mexico (utah.py, wyoming.py, california.py, colorado.py, arizona.py, new_mexico.py) share: BLM's national routes and recreation points, and small helpers.
 
 - Routes: BLM's national Ground Transportation layers, the ones montana.py reads. Terms: "as is", not a legal record, cite
   BLM and say what was changed (here: lines thinned, limits put into the site's own words). They hold the routes BLM lists
@@ -76,8 +76,11 @@ def limits(p):
         notes.append("Motorcycles only")
     if allow == "STRT_LGL_VEH":
         notes.append("Street-legal vehicles only")
-    opened = re.search(r"limited to (\d+)/(\d+) *- *(\d+)/(\d+)", text, re.I)
-    shut = re.search(r"closed from (\w+) (\d+) *- *(\w+) (\d+)", text, re.I)
+    if allow.startswith("TECH_") and "MTC" not in allow and p.get("ADMIN_ST") in ("AZ", "NM"):
+        notes.append("High-clearance vehicles only" if "HI_CLEAR" in allow else "Listed for technical vehicles")
+    find = re.fullmatch if p.get("ADMIN_ST") in ("AZ", "NM") else re.search      # there a date with more words around it is shown as written
+    opened = find(r"limited to (\d+)/(\d+) *- *(\d+)/(\d+)", text, re.I)
+    shut = find(r"closed from (\w+) (\d+) *- *(\w+) (\d+)", text, re.I)
     if opened:
         notes.append(closed_outside(*map(int, opened.groups())))
         read = True
@@ -90,7 +93,7 @@ def limits(p):
         read = read or bool(re.search("seasonal", text, re.I))
     if text and not read:
         notes.append(text[:100])
-    elif not text and p.get("PLAN_OHV_ROUTE_DSGNTN") == "Limited" and not notes and not use:
+    elif not text and p.get("PLAN_OHV_ROUTE_DSGNTN") == "Limited" and not notes and not use and (allow != "ALL_MOTO_VEH" or re.search("type of vehicle|other", kind, re.I)):      # "limited" to this route, open to all
         notes.append(NOT_SAID if only_seen(p) else "Limited to some vehicles, not listed" if "ype of Vehicle" in kind else "Limited, details not listed")
     if (p.get("OBSRVE_ROUTE_USE_CLASS") or "") == "Impassable":
         notes.append("Listed as impassable")
@@ -121,6 +124,9 @@ def routes(state):
                 if state == "CA":
                     import california
                     p = california.blm_words(p)
+                if state in ("AZ", "NM"):
+                    import arizona
+                    p = arizona.blm_words(p)
                 shut, use, note = limits(p)
                 plan, mode = p.get("PLAN_OHV_ROUTE_DSGNTN") or "", (p.get("PLAN_MODE_TRNSPRT") or "").upper()
                 motor = not shut and mode == "MOTORIZED" and plan in ("Open", "Limited")

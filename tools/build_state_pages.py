@@ -17,6 +17,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import check_first
 import place_facts
 from state_pages_text import PLACES, STATES
 
@@ -251,11 +252,13 @@ def sources(states):
     own = [c for s in states for c in STATES[s]["credits"]]
     common = ["US Forest Service (motor vehicle use maps, trails, recreation sites, snow trails)", "US Geological Survey (topo maps, trails, place names, mines, waters)", "Bureau of Land Management",
               "Wilderness Connect at the University of Montana (wilderness)", "USDA NAIP imagery", "US Census Bureau (state lines)"]
+    links = ", ".join(f'<a href="/sources#{STATES[s]["slug"]}">{esc(STATES[s]["name"])}</a>' for s in states)
     return ('  <details class="fold sources">\n    <summary>Sources and how this page counts</summary>\n'
             "    <p>The numbers are counted from the map’s own files. Miles are miles of line as drawn: where two agencies draw the same trail side by side, both count, and lines are slightly simplified. "
             "Counts change when the map is updated. They say what the public records hold, not what is on the ground today.</p>\n"
             f"    <p>Sources: {esc('; '.join(common + own))}; © OpenStreetMap contributors, whose data is available under the Open Database License "
             '(<a href="https://www.openstreetmap.org/copyright" rel="noopener">openstreetmap.org/copyright</a>). Each source keeps its own terms. This site is a volunteer public service and is not connected with any of those agencies.</p>\n'
+            f'    <p>All sources, with links, licenses and dates: <a href="/sources">the whole map</a>, {links}</p>\n'
             '    <p><a href="/#map-notes">Notes on the whole map</a></p>\n  </details>')
 
 
@@ -286,6 +289,13 @@ def state_page(code, index, facts, maps):
         return f'      <a href="/map#go={a["id"]}"><b>{esc(a["name"])}</b> <span>{", ".join(bits) or "roads and land only"}</span></a>'
     near = "\n".join(f'    <a href="/{s["slug"]}/{p["slug"]}">{esc(p["name"])}</a>' for p in places)
     others = " ".join(f'<a class="btn" href="/map#go={p["areas"][0]}">{esc(p["name"])}</a>' for p in places if p["areas"][0] != s["go"])
+    listed = f"""  <h2>Places in {s['name']}</h2>
+  <p>Trails by name with their dates, campgrounds and what to know first:</p>
+  <p class="region-links">
+{near}
+  </p>
+
+""" if places else ""              # a new state may have no pages of its own places yet
     body = f"""
   <h1>{s['name']} trail map</h1>
   <p>{s['intro']} The map covers {covers}, free, with no account and no ads.</p>
@@ -295,13 +305,9 @@ def state_page(code, index, facts, maps):
 {fact_list(t)}
   <p>{s['motor']}</p>
 
-  <h2>Places in {s['name']}</h2>
-  <p>Trails by name with their dates, campgrounds and what to know first:</p>
-  <p class="region-links">
-{near}
-  </p>
+{check_first.section(check_first.STATE[code], esc)}
 
-  <h2>Motor routes by national forest</h2>
+{listed}  <h2>Motor routes by national forest</h2>
   <p>Miles on the Forest Service’s motor vehicle use maps, as the public data holds them. “Almost none” means the public data is thin there. It is not a sign that a forest is open or closed.</p>
   <ul class="lines">
 {chr(10).join(rows)}
@@ -496,6 +502,8 @@ def place_page(p, index, facts, maps, towns):
   <h2>What to know first</h2>
   <p>{p['know']}</p>{pdf}
 
+{check_first.section(check_first.PLACE[p['slug']], esc, (s['name'], s['slug']))}
+
   <h2>What the map shows here</h2>
   <p class="small">Counted over {many}, about {num(size)} square miles{' in ' + ' and '.join(STATES[c]['name'] for c in states) if len(states) > 1 else ''}.</p>
 {fact_list(t)}
@@ -584,6 +592,9 @@ def main():
     new = {c for a in index for c in a["states"]} - set(STATES)
     if new:
         print("The map has squares in states without a page: " + ", ".join(sorted(new)) + ". Add them to state_pages_text.py.")
+    lost = sorted(set(STATES) - set(check_first.STATE)) + sorted({p["slug"] for p in PLACES} - set(check_first.PLACE))
+    if lost:
+        raise SystemExit("tools/check_first.py has nothing to check before you go for " + ", ".join(lost))
     maps, out, done = ski_maps(), {}, {}
     for code in STATES:
         path, text, t, holes, ski = state_page(code, index, facts, maps)

@@ -56,7 +56,7 @@ function closedNote(note, d, kind) {       // the same words as in js/ride.js: c
     var a = (MONTHS.indexOf(m1.slice(0, 3).toLowerCase()) + 1) * 100 + +d1, b = (MONTHS.indexOf(m2.slice(0, 3).toLowerCase()) + 1) * 100 + +d2;
     if (a < 100 || b < 100 || (a <= b ? d >= a && d <= b : d >= a || d <= b)) shut = true;
     return '';
-  }).replace(/motorcycles only|\d+(:\d+)? ?[ap]\.?m\b\.?/gi, '');
+  }).replace(/(motorcycles|atvs) only|\d+(:\d+)? ?[ap]\.?m\b\.?/gi, '');
   return shut || /[a-z0-9]/i.test(rest);
 }
 var KEYS = { car: ['motorcar', 'motor_vehicle', 'vehicle', 'access'], utv: ['ohv', 'motor_vehicle', 'vehicle', 'access'], atv: ['atv', 'ohv', 'motor_vehicle', 'vehicle', 'access'],
@@ -115,10 +115,12 @@ function judge(row, rec, flag, kind, d) {          // null: leave it out. Else w
     if (rec[0] === 'X') shut = cls !== 'tertiary';
     else if (rec[0] === 'B') {
       var uses = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail'], atv: ['ATV trail', 'UTV trail'], utv: ['UTV trail'], car: [] }[kind];
-      shut = !!rec[3] && (closedNote(rec[3], d, kind) || (kind !== 'motorcycle' && /motorcycles only/i.test(rec[3])));
+      shut = !!rec[3] && (closedNote(rec[3], d, kind) || (kind !== 'motorcycle' && /motorcycles only/i.test(rec[3])) || (kind !== 'atv' && /\bATVs only/i.test(rec[3])));
       listed = !shut && uses.indexOf(rec[2]) >= 0;
     } else {
-      listed = kind === 'utv' ? WIDTH50.indexOf(rec[2]) < 0 && openOn(rec[5], d) : openOn(rec[{ car: 3, motorcycle: 4, atv: 5 }[kind]], d);
+      var s = String(rec[2]);          // a record that contradicts itself: the stricter half, as stricter() in js/map.js
+      var never = s === '9' || s === '10' ? kind !== 'motorcycle' : s === '3' || s === '4' ? kind !== 'car' : WIDTH50.indexOf(s) >= 0 && kind === 'car';
+      listed = !never && (kind === 'utv' ? WIDTH50.indexOf(rec[2]) < 0 && openOn(rec[5], d) : openOn(rec[{ car: 3, motorcycle: 4, atv: 5 }[kind]], d));
       shut = !listed;
     }
     if (shut && sure) return null;
