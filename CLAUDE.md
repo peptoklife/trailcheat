@@ -44,7 +44,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   disclaimer). `map.html` + `js/map.js` + `css/site.css`: the map. `downloads.html`: the offline maps.
 - Pages by state and place (26 Dec 2026): `/places`, `/<state>`, `/<state>/<place>`, made by `~/.cache/trailcheat/venv/bin/python tools/build_state_pages.py` (`--check` tells if they are out of date).
   Never edit those `index.html` files by hand. The words are in `tools/state_pages_text.py` (`STATES`, `PLACES`; read its first lines before adding one), the extra styles in `css/places.css`.
-  - Run it after areas, ski maps or towns change, then `make_sitemap.py`. It names a state on the map that has no page yet; a new state needs its outline in `data/state_lines.geojson` (US Census) and an entry in `STATES`.
+  - Run it after areas, ski maps or towns change, then `make_sitemap.py`. It names a state on the map that has no page yet; a new state needs its outline in `data/state_lines.geojson` (US Census) and an entry in `STATES`. A state without places of its own (Arizona, New Mexico) shows no list of places.
+    An edit that keeps a file's size (one letter for another) is not counted again: take that square's line out of `data/place_facts.json` first.
   - Every number is counted from the layer files by `tools/place_facts.py` and kept in `data/place_facts.json`, so a stored area ("from") keeps its last count. A line counts once, in the square and state of its middle.
     It counts an area again when its file sizes in `layers/sizes.json` change: run `build_sizes.py` first, or `place_facts.py --all` (5 minutes) after an edit that keeps the size. Raise `RULES` when the way of counting changes.
   - A place smaller than its squares has a `box` (counted only inside) and `at` (where its button opens). Say what is not on our map: Sand Hollow, Little Sahara and Tillamook have no motor trail records at all, the Rubicon is there under a number.

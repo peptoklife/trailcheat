@@ -286,6 +286,13 @@ def state_page(code, index, facts, maps):
         return f'      <a href="/map#go={a["id"]}"><b>{esc(a["name"])}</b> <span>{", ".join(bits) or "roads and land only"}</span></a>'
     near = "\n".join(f'    <a href="/{s["slug"]}/{p["slug"]}">{esc(p["name"])}</a>' for p in places)
     others = " ".join(f'<a class="btn" href="/map#go={p["areas"][0]}">{esc(p["name"])}</a>' for p in places if p["areas"][0] != s["go"])
+    listed = f"""  <h2>Places in {s['name']}</h2>
+  <p>Trails by name with their dates, campgrounds and what to know first:</p>
+  <p class="region-links">
+{near}
+  </p>
+
+""" if places else ""              # a new state may have no pages of its own places yet
     body = f"""
   <h1>{s['name']} trail map</h1>
   <p>{s['intro']} The map covers {covers}, free, with no account and no ads.</p>
@@ -295,13 +302,7 @@ def state_page(code, index, facts, maps):
 {fact_list(t)}
   <p>{s['motor']}</p>
 
-  <h2>Places in {s['name']}</h2>
-  <p>Trails by name with their dates, campgrounds and what to know first:</p>
-  <p class="region-links">
-{near}
-  </p>
-
-  <h2>Motor routes by national forest</h2>
+{listed}  <h2>Motor routes by national forest</h2>
   <p>Miles on the Forest Service’s motor vehicle use maps, as the public data holds them. “Almost none” means the public data is thin there. It is not a sign that a forest is open or closed.</p>
   <ul class="lines">
 {chr(10).join(rows)}
