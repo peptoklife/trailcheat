@@ -198,7 +198,7 @@ html:not(.embed-idle):not(.standing) .map-page { --bar-h: calc(var(--header-row)
 .ski-open { flex-wrap: nowrap; }
 .ski-open .tool-btn { flex: 1; justify-content: center; white-space: nowrap; padding: 0 8px; }
 .ski-open .tool-btn[hidden] { display: none; }
-.first-word { color: #a3201a; font-weight: 600; }
+.first-word, .pop p.first-word { color: #a3201a; font-weight: 700; }
 .tool-btn.ghost { background: #fff; color: var(--brand); border: 1.5px solid var(--brand); }
 .ski-show[hidden] { display: none; }
 .ski-head button[hidden] { display: none; }
