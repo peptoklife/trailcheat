@@ -86,7 +86,7 @@ def sizes(root=ROOT):
             was = json.load(f)
         before = {f"layers/{a['id']}/{k}.json": n for a in index if a.get("from") for k, n in zip(was["kinds"], was["areas"].get(a["id"]) or []) if n is not None}
     kinds = sorted({k for a in index for k in a["files"]})
-    return {"v": 1, "site": site(root), "files": {n: size(f"layers/{n}.json") for n in ("areas", "names", "towns", *airports(root))}, "kinds": kinds,
+    return {"v": 1, "site": site(root), "files": {n: size(f"layers/{n}.json") for n in ("areas", "names", "towns", "famous", *airports(root))}, "kinds": kinds,
             "areas": {a["id"]: [size(f"layers/{a['id']}/{k}.json") if k in a["files"] else None for k in kinds] for a in index}}
 
 
