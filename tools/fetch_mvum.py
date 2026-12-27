@@ -55,6 +55,7 @@ def main():
         elif os.path.exists(path):
             os.remove(path)
         print(name, len(out))
+    areas.fetched("mvum")
 
 
 if __name__ == "__main__":

@@ -21,6 +21,8 @@ def named_mvum(features):
 
 
 def merge(features, layer):
+    if not (Path(areas.DATA) / 'riding.geojson').exists():         # roads.load() stops for Granite when a file is not there
+        return features
     inventory = roads.load('riding')
     if not inventory:
         return features
