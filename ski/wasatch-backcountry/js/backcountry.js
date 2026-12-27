@@ -161,7 +161,9 @@
 
       /* ---------- slope angle, facing, or neither */
       var LIMIT = { slope: 'No color: measured under 25°, or not loaded. Not out of danger.', aspect: 'These colors show the way the ground faces, not how steep it is.', none: 'Colors are off: steep ground is not marked.' };
-      function shade(k) { $('limit').textContent = LIMIT[k]; ['slope', 'aspect', 'none'].forEach(function (n) { $('by-' + n).setAttribute('aria-pressed', String(n === k)); if (map.getLayer(n)) map.setLayoutProperty(n, 'visibility', n === k ? 'visible' : 'none'); $('mini-' + n) && ($('mini-' + n).hidden = n !== k); }); }
+      function fold(yes) { $('over').classList.toggle('folded', yes); $('fold').setAttribute('aria-expanded', !yes); }
+      $('fold').addEventListener('click', function () { fold($('fold').getAttribute('aria-expanded') === 'true'); });
+      function shade(k) { fold(false); $('limit').textContent = LIMIT[k]; ['slope', 'aspect', 'none'].forEach(function (n) { $('by-' + n).setAttribute('aria-pressed', String(n === k)); if (map.getLayer(n)) map.setLayoutProperty(n, 'visibility', n === k ? 'visible' : 'none'); $('mini-' + n) && ($('mini-' + n).hidden = n !== k); }); }
       ['slope', 'aspect', 'none'].forEach(function (k) { $('by-' + k).addEventListener('click', function () { shade(k); }); }); shade('slope');
       /* ---------- photo or topo */
       var bg = 'photo', have = false;
@@ -192,7 +194,7 @@
         var known = p[0] >= tiles.map[0] && p[0] <= tiles.map[2] && p[1] >= tiles.map[1] && p[1] <= tiles.map[3];
         if (!known) num.textContent = 'No slope data here. It can be steep.';
         if (height && known) height(p).then(function (r) {
-          r.deg = Math.round(r.deg); num.textContent = feet(ft || r.h * 3.28084) + ' high. About ' + Math.round(r.deg) + '° steep' + (r.deg >= 15 ? ', faces ' + FACE[Math.round(r.face / 45) % 8] : '') + '.';
+          r.deg = Math.floor(r.deg); num.textContent = feet(ft || r.h * 3.28084) + ' high. About ' + Math.round(r.deg) + '° steep' + (r.deg >= 15 ? ', faces ' + FACE[Math.round(r.face / 45) % 8] : '') + '.';
           var w = el('p', r.deg >= 45 ? 'Very steep: avalanches, cliffs and long falls.' : r.deg >= 30 ? 'Steep enough to avalanche.' : r.deg >= 25 ? 'Close to the angle where most slab avalanches start, and the map can be some degrees wrong.' : 'Measured under 25 degrees. Avalanches from steeper ground above can still run out onto it.', 'risk'); d.insertBefore(w, num.nextSibling); d.insertBefore(el('p', 'Small cliffs and rolls are smoothed away: the real slope can be steeper.'), w.nextSibling); inView();
         }).catch(function () { num.textContent = 'The slope here is not known. It can be steep.'; inView(); }); else inView();
       }
