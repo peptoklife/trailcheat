@@ -25,15 +25,16 @@ var VEHICLES = (function () {
     // A road that is open for a season by its rule and to jeeps, but "all year" to sedans (the Eldorado forest): the season holds for both.
     if (/^(2|4|6|12)$/.test(s) && p.car === YEAR && p.jeep && p.jeep !== YEAR) { p.car = p.jeep; p.unsure = true; }
     // Idaho Parks lists less than the Forest Service ("differ", tools/idaho_parks.py; "parks" in a planner record): there a blank is a "no", the stricter of the two
-    if (p.differ || named('parks')) every = narrow = single = street = false;
+    if (p.differ || named('parks')) every = single = street = false;
+    var lets = narrow && !p.differ && !named('parks');       // a 50 inch route lets ATVs and motorcycles in
     // "Seasonal" in the rule and no season in the dates (about 500 records): never "all year". Every class the rule lets in, or the record names, may be
     // open on any day, and none is listed for sure.
     if ((/^(2|4|6|8|10|12|17)$/.test(s) || /Seasonal/.test(p.rule || '')) && !CLASSES.some(function (k) { return p[k] && p[k] !== YEAR; })) {
       p.seasonal = p.nodates = true;
       if (every || street || p.jeep || p.car || p.wide || named('car')) p.ask_car = YEAR;
-      if (every || narrow || p.atv || named('atv')) p.ask_atv = YEAR;
+      if (every || lets || p.atv || named('atv')) p.ask_atv = YEAR;
       if (!narrow && (p.ask_atv || p.wide)) p.ask_utv = YEAR;
-      if (every || narrow || single || p.motorcycle || named('motorcycle')) p.ask_motorcycle = YEAR;
+      if (every || lets || single || p.motorcycle || named('motorcycle')) p.ask_motorcycle = YEAR;
       CLASSES.forEach(function (k) { delete p[k]; });
       return p;
     }
@@ -41,9 +42,9 @@ var VEHICLES = (function () {
     var known = [p.car, p.jeep, p.wide, p.atv, p.motorcycle].filter(Boolean), any = known.length && known.every(function (d) { return d === known[0]; }) ? known[0] : YEAR;
     function ask(k, yes) { if (yes) p[k] = yes; else delete p[k]; }
     ask('ask_car', !p.jeep && !narrow && !single && (p.car || p.wide || ((every || street || named('car')) && any)));
-    ask('ask_atv', !p.atv && !single && !street && (every || narrow || named('atv')) && any);
+    ask('ask_atv', !p.atv && !single && !street && (every || lets || named('atv')) && any);
     ask('ask_utv', !p.atv && !narrow && !street && (p.wide || p.ask_atv));
-    ask('ask_motorcycle', !p.motorcycle && !street && (every || narrow || single || named('motorcycle')) && any);
+    ask('ask_motorcycle', !p.motorcycle && !street && (every || lets || single || named('motorcycle')) && any);
     return p;
   }
 
