@@ -212,7 +212,9 @@ def parts(g):
 
 def decided(out):
     """BLM's list of routes with BLM's travel decisions laid over it. What a decision closes is closed, whatever the list says."""
-    shut, more, close, fresh = set(), [], [], set()
+    shut, more, close, fresh, silent = set(), [], [], set(), []
+    listed = {s for _, _, g in out for line in parts(g) for s in spread(line)}
+    barred = {s for _, p, g in out if p["closed"] for line in parts(g) for s in spread(line)}
     for url, field, words, newer in PLANS:
         for f in montana.everything(url, field, "1=1", 200, geometryPrecision=6):
             says, paths = f["attributes"][field] or "", [p for p in (f.get("geometry") or {}).get("paths") or [] if len(p) > 1]
@@ -223,6 +225,12 @@ def decided(out):
             if says.startswith("Closed") or re.search("e-?bike|aircraft", says, re.I):
                 close.append((False, {**row, "closed": True, "note": words + (". Bicycles are allowed" if "bike use authorized" in says else "")}, g))
                 shut.update(s for p in paths for s in spread(p))
+            elif not newer and says == "Open":
+                # BLM's list leaves out routes that its own signed plan opens (Poison Spider Mesa and Blue Hills Road, 160 km around Moab):
+                # not on the list is then a hole in the list. Where the list has a record, the list is the newer word.
+                left = [p for p in paths if on(spread(p), listed) < 0.4]
+                if left:
+                    silent.append((False, {**row, "open": True}, {"type": "MultiLineString", "coordinates": left}))
             elif newer and says.startswith(("Open", "L")):
                 width = re.search(r"(\d\d) inch", says)
                 use = blm_public.SINGLE if "Sgl Trk" in says else "UTV trail" if width else ""
@@ -254,9 +262,12 @@ def decided(out):
         got = [known[s] for s in squares if s in known]
         if len(got) > 0.6 * len(squares):
             p["name"] = max(set(got), key=got.count)
-    print(f"BLM travel plans: {len(close)} closed routes, {len(more)} from a plan newer than the list; {differ} listed open but closed by the plan: shown as closed")
+    for item in silent:                             # never open where any decision closes it
+        item[2]["coordinates"] = [p for p in item[2]["coordinates"] if on(spread(p), shut) < 0.3 and on(spread(p), barred) < 0.1]
+    silent = [item for item in silent if item[2]["coordinates"]]
+    print(f"BLM travel plans: {len(silent)} open routes that the list leaves out, {len(close)} closed routes, {len(more)} from a plan newer than the list; {differ} listed open but closed by the plan: shown as closed")
     # A newer plan's line first, then the list: fetch_roads.py and fetch_trails.py keep the first they get for a stretch
-    return close + more + kept
+    return close + more + kept + silent
 
 
 def unlisted(line, listed, ground):

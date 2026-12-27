@@ -30,8 +30,8 @@ OUT = areas.LAYERS
 KEEP = {
     # state, said, differ (idaho_parks.py): how Idaho Parks lists it, its remark, and what to say where two sources disagree
     # note: BLM's own words where it limits a route. open: BLM lists it as open to every motor vehicle. off: on BLM ground where only listed
-    # routes may be driven, and not listed. differs: OpenStreetMap says closed or private. also, part, about, url: trail_names.py
-    "roads_added": ["kind", "id", "name", "note", "open", "off", "differs", "also", "part", "about", "url", "nameby", "by", "park", "src", "state", "said", "differ"],
+    # routes may be driven, and not listed. differs: OpenStreetMap says closed or private. via: whose land a well-known BLM route crosses where BLM has no record. also, part, about, url: trail_names.py
+    "roads_added": ["kind", "id", "name", "note", "open", "off", "differs", "via", "also", "part", "about", "url", "nameby", "by", "park", "src", "state", "said", "differ"],
     "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park", "state", "said", "differ"],
     "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park", "state", "said", "differ"],
     "trails": ["name", "wilderness", "motor", "rating", "use", "note", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "park", "src", "state", "said", "differ"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
@@ -632,7 +632,7 @@ def places():
             elif src == "roads_added" and key == "id":
                 kind = "Forest road"
             if src == "trails" and f["properties"].get("motor"):
-                kind = "Motor trail"
+                kind = trail_names.KIND["both"] if str(f["properties"].get("about")).startswith("Open to bicycles, motorcycles") else "Motor trail"
             elif src == "trails":
                 kind = "Hiking trail"
             if n:
@@ -678,7 +678,7 @@ def places():
             parks[name] = [min(b[0], *xs), min(b[1], *ys), max(b[2], *xs), max(b[3], *ys)]
     rows += [[n, "Park"] + [round(v, 5) for v in b] for n, b in parks.items()]
     extra = trail_names.rows(rows)
-    best = {trail_names.plain(r[0]) for r in extra}           # a well-known trail once, not again as "Road or street"
+    best = {trail_names.plain(n) for r in extra for n in (r[0], r[0].split(" (")[0])}           # a well-known trail once, not again as "Road or street"
     rows = [r for r in rows if r[1] not in ("Road or street", "Hiking trail", "Motor trail") or trail_names.plain(r[0]) not in best]
     rows += [[n, kind] + [round(v, 5) for v in box] for n, kind, box in extra]
     rows = [r for r in rows if not (r[1] in ("Road or street", "Road or trail", "Hiking trail", "Motor trail", "Motor route") and
