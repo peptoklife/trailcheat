@@ -122,8 +122,33 @@ def ski_maps():
     return sorted(out, key=lambda s: s["name"])
 
 
+def backcountry_maps():
+    """The backcountry maps in js/map.js: never among the ski areas."""
+    with open(os.path.join(ROOT, "js", "map.js"), encoding="utf-8") as f:
+        text = f.read()
+    text = text[text.index("var BACKCOUNTRY = ["):]
+    text = text[:text.index("}];") + 1]
+    out = [{"id": m[1], "name": m[2], "states": {m[3]}, "at": (float(m[4]), float(m[5]))}
+           for m in re.finditer(r"\{ id: '([^']+)', name: '([^']+)', state: '(\w\w)', at: '[^']+', point: \[([-\d.]+), ([-\d.]+)\]", text)]
+    if len(out) != len(re.findall(r"\bid: '", text)):
+        raise SystemExit("a backcountry map in js/map.js could not be read: look at backcountry_maps()")
+    return sorted(out, key=lambda s: s["name"])
+
+
+def backcountry_part(maps):
+    if not maps:
+        return ""
+    rows = "\n".join(f'    <a href="/ski/{s["id"]}">{esc(s["name"])} <span>Slope angle in 3D</span></a>' for s in maps)
+    return f"""
+  <h2>Backcountry</h2>
+  <p><strong>Avalanche terrain. No ski patrol.</strong> Read the avalanche forecast on the day you go. These maps show how steep the ground is. They know nothing about the snow and do not tell you where to go.</p>
+  <p class="region-links">
+{rows}
+  </p>"""
+
+
 def front_page(maps):
-    """The front page is written by hand, all but its list of ski maps."""
+    """The front page is written by hand, all but its list of ski and backcountry maps."""
     with open(os.path.join(ROOT, "index.html"), encoding="utf-8") as f:
         text = f.read()
     def group(name, rows):
@@ -132,7 +157,10 @@ def front_page(maps):
     lost = [m["id"] for m in maps if m["home"] not in STATES]
     if lost:
         raise SystemExit("ski maps in a state without a page: " + ", ".join(lost))
-    new, n = re.subn(r'(<h3 id="ski">.*?<div class="ski-directory">\n).*?(  </div>\n)', lambda m: m[1] + rows + m[2], text, count=1, flags=re.S)
+    back = ('  <h3 id="backcountry">Backcountry</h3>\n  <p><strong>Avalanche terrain. No ski patrol.</strong> Read the avalanche forecast on the day you go. These maps show how steep the ground is. '
+            'They know nothing about the snow and do not tell you where to go.</p>\n  <div class="ski-directory">\n  <p class="start">\n'
+            + "".join(f'    <a class="btn" href="ski/{m["id"]}/">{esc(m["name"])}, {" and ".join(STATES[c]["name"] for c in sorted(m["states"]))}</a>\n' for m in backcountry_maps()) + "  </p>\n  </div>\n")
+    new, n = re.subn(r'(<h3 id="ski">.*?<div class="ski-directory">\n).*?(  </div>\n)(?:  <h3 id="backcountry">.*?  </div>\n)?', lambda m: m[1] + rows + m[2] + back, text, count=1, flags=re.S)
     if n != 1:
         raise SystemExit("the list of ski maps in index.html was not found")
     return new
@@ -305,7 +333,7 @@ def state_page(code, index, facts, maps):
     squares = [a for a in index if code in a["states"] and a["id"] in facts and code in facts[a["id"]]["st"]]
     t = total(f["st"][code] for k, f in facts.items() if code in f.get("st", {}))
     share = t["sq_mi"] / facts["states"][code]
-    covers = "practically all of the state" if share > 0.975 else f"about {round(share * 20) * 5} percent of the state"
+    covers = "practically all of the state" if share > 0.975 else f"about {max(1, round(share * 100)) if share < 0.05 else round(share * 20) * 5} percent of the state"
     lots = sum(1 for a in squares if facts[a["id"]]["st"][code].get("lots"))
     cell = sum(1 for a in squares if "cell" in a["files"])
     ski = [m for m in maps if code in m["states"]]
@@ -372,7 +400,7 @@ def state_page(code, index, facts, maps):
 {chr(10).join(square(a) for a in sorted(squares, key=lambda a: re.sub('^The ', '', a['name'])))}
     </p>
   </details>
-{ski_part(ski)}
+{ski_part(ski)}{backcountry_part([m for m in backcountry_maps() if code in m["states"]])}
 
 {warnings([code], t)}
 
@@ -737,6 +765,7 @@ def places_page(done, ski):
   <p>A line on the map is not permission: read the map notes before you go.</p>
   <p class="region-links">
     <a href="/#ski">3D ski maps <span>{ski} mountains</span></a>
+    <a href="/#backcountry">Backcountry <span>Avalanche terrain. No ski patrol.</span></a>
     <a href="/downloads">PDF maps to download</a>
     <a href="/#map-notes">Map notes</a>
   </p>

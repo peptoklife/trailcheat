@@ -433,8 +433,7 @@ def parking_and_boats(sites):
         d = min((metres((x, y), q) for i in (-1, 0, 1) for j in (-1, 0, 1) for q in grid.get((int(x * 50) + i, int(y * 50) + j), ())), default=9e9)
         if d < 1609:
             p["motor"] = "right here" if d < 160 else f"about {d / 1000:.1f} km, straight line" if areas.ONTARIO else f"about {d / 1609.34:.1f} mi, straight line"
-    if areas.CALIFORNIA or areas.NEVADA or areas.ONTARIO:
-        out = [f for f in out if not roads.care(f["properties"].get("name"), f["properties"].get("icon"))]
+    out = [f for f in out if not roads.care(f["properties"].get("name"), f["properties"].get("icon"))]
     if areas.ONTARIO:
         import ontario
         out = [f for f in out if ontario.keep("sites", f["properties"])]

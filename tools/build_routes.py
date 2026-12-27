@@ -236,15 +236,44 @@ def same_road(name, number):
     return any(b.endswith(n) or b.startswith(n) or b.rstrip("0") == n.rstrip("0") for n in a)
 
 
+def bars(p):
+    """The vehicles that Idaho Parks' own words on a line shut out: letters of c (cars), m, a, u. As barred() in js/vehicles.js: change both."""
+    out, said = "", p.get("said") or ""
+    dated = any(p.get(k) and p[k] != "01/01-12/31" for k in ("car", "jeep", "wide", "atv", "motorcycle")) or re.search(r"\b(closed|open) \w+ \d", p.get("note") or "", re.I)
+    for s in (p.get("state") or "").split(" / "):
+        out += "cmau" if re.match("Not for motor|Foot and horse", s, re.I) or re.search("part of the year", s, re.I) and not dated else \
+            next((v for k, v in (("Highway-legal", "mau"), ("Motorcycles only", "cau"), ("Vehicles 50", "cu"), ("Wide trail", "c")) if s.lower().startswith(k.lower())), "")
+    if re.search(r"\bOHV use (is )?prohibited", said, re.I):
+        out += "mau"
+    if re.search(r"\bclosed\b|\bclosure\b|authorized[- ]use[- ]only|(non-?motorized|pedestrian)[- ](access |public )?only", said, re.I) or \
+            re.search(r"motorized (& mechanized )?use (is )?prohibited", said, re.I) and not dated:
+        out += "cmau"
+    return "".join(k for k in "cmau" if k in out)
+
+
 def mvum_record(kind, p):
-    """One Forest Service route as the planner keeps it. The last four are left off when they are empty."""
+    """One Forest Service route as the planner keeps it. What is empty at the end is left off."""
     row = [kind, shown(p.get("name") or "") or p.get("id") or "", p.get("symbol", "") + ("/62" if "62 inches" in (p.get("rule") or "") else "")]
     row += [p.get(k) or "" for k in ("car", "motorcycle", "atv", "park", "jeep", "wide", "undated")]
     if p.get("differ"):                     # Idaho Parks lists less: a blank is a "no" there, not a gap (settle() in js/vehicles.js)
         row[-1] = (row[-1] + " parks").strip()
+    row.append(bars(p))
     while len(row) > 6 and not row[-1]:
         row.pop()
     return row
+
+
+def blm_record(name, p):
+    """The same for a line of the trails or roads_added that BLM lists: ["B", name, use, note], and bars where there are any. None: not such a line."""
+    if name == "trails":
+        if p.get("status") == "Closed" or not p.get("motor") or p.get("wilderness") or p.get("by"):      # by: a state's list, for information only: no proof of access
+            return None
+        out = ["B", p.get("name", ""), p.get("use", ""), p.get("note", "")]
+    else:
+        if p.get("kind") == "closed" or p.get("note") or not p.get("open"):
+            return None
+        out = ["B", str(p.get("name") or p.get("id") or ""), "open", ""]
+    return out + ([bars(p)] if bars(p) else [])
 
 
 PARK_CLOSED = re.compile(r"Park list, [^:]+: closed\b")          # tennessee.py: trails the Smokies had closed on the day of the copy
@@ -300,8 +329,8 @@ class Records:
                 p = f["properties"]
                 if p.get("status") == "Closed":
                     add(["X", p.get("name") or ""], f["geometry"])
-                elif p.get("motor") and not p.get("wilderness") and not p.get("by") and (not areas.ONTARIO or p.get("src") == "ONT"):       # by: a state's list, for information only: no proof of access
-                    add(["B", p.get("name", ""), p.get("use", ""), p.get("note", "")], f["geometry"])
+                elif (not areas.ONTARIO or p.get("src") == "ONT") and blm_record("trails", p):
+                    add(blm_record("trails", p), f["geometry"])
             for f in layer("roads_added", area):
                 p = f["properties"]
                 if p.get("kind") == "closed":
@@ -313,8 +342,8 @@ class Records:
                         add(["O", str(p.get("name") or "")], f["geometry"])
                 elif p.get("note"):
                     add(["B", str(p.get("name") or p.get("id") or ""), "road", p["note"]], f["geometry"])
-                elif p.get("open"):
-                    add(["B", str(p.get("name") or p.get("id") or ""), "open", ""], f["geometry"])
+                elif blm_record("roads_added", p):
+                    add(blm_record("roads_added", p), f["geometry"])
                 elif p.get("off"):           # not on BLM's list, where motors may use only the listed routes: js/plan-worker.js warns, and goes there last
                     add(["O", str(p.get("name") or p.get("id") or "")], f["geometry"])
 

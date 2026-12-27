@@ -39,7 +39,7 @@
       ['kind', ['Tribal land', 'First Nation land'], 'landTribal'], ['kind', ['Military land'], 'landMilitary'], ['kind', ['Private land', 'No data'], '']], 'landOther'],
     creeks: [[], 'creek'], lakes: [[], 'lake'],
     sites: [Object.keys(LEGEND).filter(function (k) { return LEGEND[k].icon && k.indexOf('site') === 0; }).map(function (k) { return ['icon', [k], k]; }), ''],
-    ski_areas: [[], 'skiArea'], ski_lifts: [[['src', ['CH'], 'lift']], 'skiLift'],
+    ski_areas: [[], 'skiArea'], backcountry: [[], 'backcountry'], ski_lifts: [[['src', ['CH'], 'lift']], 'skiLift'],
     ski_runs: [[['color', ['green'], 'skiEasy'], ['color', ['blue'], 'skiMore'], ['color', ['expert'], 'skiExpert']], 'skiMost'],
     tax_lots: [[['private', [true], 'lotPrivate']], 'lotPublic'],
     hunt_units: [[], 'huntUnit'], hunt_areas: [[['kind', ['travel'], 'huntTravel']], 'huntAccess'],
@@ -221,7 +221,7 @@
       if (!PARTS[id] || !PARTS[id].length) return [];
       var n = counts(id);
       return PARTS[id].filter(here).map(function (k) {
-        var p = { key: k, label: LEGEND[k].label, on: state[k] !== '0', count: n && k !== 'skiArea' ? n[k] || 0 : null };
+        var p = { key: k, label: LEGEND[k].label, on: state[k] !== '0', count: n && k !== 'skiArea' && k !== 'backcountry' ? n[k] || 0 : null };
         if (state[k] === 'only') p.only = true;
         return p;
       });

@@ -31,6 +31,7 @@ window.LEGEND =
   "skiMost":         { "color": "#111111", "dash": false, "width": 3, "label": "Ski run: most difficult" },
   "skiExpert":       { "color": "#f2c400", "dash": false, "width": 3, "label": "Ski run: experts only" },
   "skiLift":         { "color": "#d5101f", "dash": false, "width": 3, "label": "Ski lift" },
+  "backcountry": { "color": "#b3261e", "only": "US", "label": "Backcountry map: avalanche terrain", "icon": [[[4.2,1.2],[5.8,1.2],[5.45,6],[4.55,6]],[[4.2,7],[5.8,7],[5.8,8.6],[4.2,8.6]]] },
   "lift":            { "color": "#111111", "dash": false, "width": 3, "only": "CH", "label": "Cable car, chairlift or ski lift" },
   "skiArea": { "color": "#0b3d91", "label": "Ski area with its own 3D map", "icon": [[[2,2.4],[2.9,1.8],[8,7.6],[7.1,8.2]],[[8,2.4],[7.1,1.8],[2,7.6],[2.9,8.2]]] },
   "wilderness":      { "color": "#2e9e44", "dash": true,  "fill": "rgba(46,158,68,0.28)", "label": "Wilderness: no motor vehicles or bicycles" },

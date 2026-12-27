@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Take the names that lead to somebody's door out of squares that are already built, without building them again. Only names change: every line and badge stays,
-but for places of care for children or patients in California and Nevada (roads.care), whose badge goes too.
+but for places of care for children or patients (roads.care), whose badge goes too.
 
   python3 tools/clean_names.py <area> ...          writes layers/<area>/*.json
   python3 tools/clean_names.py --look <area> ...   only says what it would change
@@ -36,7 +36,6 @@ def in_search(name, kind):
 
 def clean(area, look=False):
     said, cared = {}, set()          # what changes, and the names of the badges that go
-    west = set(areas.AREAS[area].get("states", ("OR",))) & {"CA", "NV"}
 
     def say(old, now, layer):
         said.setdefault((old, now), set()).add(layer)
@@ -65,7 +64,7 @@ def clean(area, look=False):
             for ft in d["features"]:
                 p = dict(ft["properties"])
                 old = p.get("name")
-                if layer == "sites" and west and roads.care(old, p.get("icon")):
+                if layer == "sites" and roads.care(old, p.get("icon")):
                     cared.add(old)
                     say(old, "no badge", layer)
                     continue
