@@ -157,7 +157,7 @@
       note: 'Only the ski areas that have a 3D map here. Unofficial. Runs and lifts open and close daily: follow ski patrol, ropes and signs. Tap the ski area to open its 3D map.',
       samples: [S('skiArea'), S('skiEasy'), S('skiMore'), S('skiMost'), S('skiExpert'), S('skiLift')] },
     { id: 'airports', label: 'Airports', on: true,
-      note: 'Airports with airline service inside this map. Zoom in for the terminal. From OpenStreetMap volunteers, so things are missing or out of date, and all floors are drawn together: tap a place for its level. Gates are shown only where at least 8 of 10 of the airport’s own gates are mapped. Gates change: check your airline or the signs.',
+      note: 'Airports with airline service inside this map. Zoom in for the terminal. From OpenStreetMap volunteers, so things are missing or out of date, and all floors are drawn together: tap a place for its level. Gates are shown only where the number mapped comes to at least 8 of 10 of the number the airport gives. Gates change: check your airline or the signs.',
       samples: [S('airport'), S('airTerminal'), S('airGate'), S('airSecurity'), S('airBags'), S('airToilet'), S('airFood'), S('airParking'), S('airRental'), S('airCurb')] },
     { id: 'lots', label: 'Property lines', on: true,
       note: 'Approximate, not a survey. Shown when zoomed in. In California, Colorado, Idaho, Montana, Utah, Vermont and Washington: only parcels of about 10 acres or more, in California only Mono and Nevada counties, in Colorado not inside the larger towns, and in Idaho only Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington counties. None for the rest of California and Idaho, for the states of Nevada, New Hampshire, New Mexico, South Dakota and Wyoming, for Arizona so far, or for these Colorado counties: Alamosa, Chaffee, Conejos, Costilla, Delta, Fremont, Jackson, Las Animas, Mineral and Montrose: there a tap tells who manages the land in general, not where the boundary is.',
@@ -2028,6 +2028,11 @@
     var hits = ask(box, ids).filter(close);
     if (!hits.length) return null;
     hits.sort(function (a, b) { return TAP.indexOf(a.layer.id) - TAP.indexOf(b.layer.id); });
+    // Badges in a terminal stand close together: the one under the finger comes before a gate or airport beside it
+    if (/^air/.test(hits[0].layer.id)) {
+      var under = ask(e.point, ids).filter(function (f) { return f.layer.type === 'symbol'; }).sort(function (a, b) { return TAP.indexOf(a.layer.id) - TAP.indexOf(b.layer.id); })[0];
+      if (under) hits.unshift(under);
+    }
     // Land is judged at the very spot tapped, not in the wider box used for thin lines.
     var spotHits = ask(e.point, ids).filter(close);
     var has = function (id) { return spotHits.filter(function (f) { return f.layer.id === id; })[0]; };
@@ -2456,7 +2461,13 @@
     showFind(false);
     if (spot) spot.remove();
     var mid = new maplibregl.LngLat(a.at[0], a.at[1]), told = false;
-    var tell = function () { if (!told && !spot && map.getBounds().contains(mid)) coords(mid, null, card()); told = true; };
+    var off = function () { told = true; };      // the visitor is on to something else: no card over it
+    var tell = function () {
+      ['pointerdown', 'keydown'].forEach(function (n) { document.removeEventListener(n, off, true); });
+      if (!told && !spot && map.getBounds().contains(mid)) coords(mid, null, card());
+      told = true;
+    };
+    ['pointerdown', 'keydown'].forEach(function (n) { document.addEventListener(n, off, true); });
     map.stop();
     map.once('moveend', function () { map.once('idle', tell); setTimeout(tell, 6000); });
     // Close enough to read the gates (their names start at zoom 15), also where the whole terminal does not fit

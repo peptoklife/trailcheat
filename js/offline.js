@@ -78,7 +78,9 @@
       var got = JSON.parse(await r.body.text());
       r = await timed(AIRPORTS, 20000);          // which airports there are: a save without them would miss a terminal without a word
       if (!r.ok) throw new Error('airports');
-      airports = JSON.parse(await r.body.text()).airports || [];
+      var a = JSON.parse(await r.body.text()).airports;
+      if (!Array.isArray(a)) throw new Error('airports');      // the empty answer sw.js gives with no signal
+      airports = a;
       AREAS = got;                               // last, so a try that failed half way is made again
     }
     return AREAS;
@@ -356,7 +358,7 @@
     var lc = await caches.open('bcm-layers'), all = await lc.match(ROOT + 'layers/areas.json');
     if (!all) return;
     var fields = await lc.match(ROOT + AIRPORTS);
-    if (fields) airports = (await fields.json()).airports || [];
+    if (fields && !airports.length) airports = (await fields.json()).airports || [];
     var keep = layerFiles(await all.json(), list).map(function (f) { return ROOT + f; });
     await Promise.all((await lc.keys()).filter(function (k) { return keep.indexOf(k.url) < 0; }).map(function (k) { return lc.delete(k); }));
   }

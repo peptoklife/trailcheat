@@ -216,7 +216,7 @@ def build(r, els):
         if (g.geom_type == "Point" or g.area > 300) and not any(n == name and s.distance(spot) < 400 for n, s in drawn):
             drawn.append((name, spot))
             put("parking", spot, name)
-    curbs, ends = {}, []
+    curbs, ends, roads = {}, [], {"dropoff": 0, "pickup": 0}
     for _, t, g in here:
         n = clean(t.get("name"))
         if "highway" in t and g.geom_type == "LineString" and inside.distance(g) < 150 and re.search(r"\b(arrivals?|departures?|pick.?up|drop.?off)\b", n, re.I):
@@ -227,6 +227,9 @@ def build(r, els):
         if not any(way == w and s.distance(spot) < 80 for w, s in ends):
             ends.append((way, spot))
             put("curb", spot, n)
+        if not re.search(r"\bTNC\b", n):        # a zone for ride apps alone is not everybody's road
+            roads["pickup"] += bool(re.search(r"arrival|pick.?up", n, re.I))
+            roads["dropoff"] += bool(re.search(r"departure|drop.?off", n, re.I))
 
     pts = [c for f in features for c in corners(f["geometry"]["coordinates"])]
     lng, lat = [c[0] for c in pts], [c[1] for c in pts]
@@ -234,6 +237,7 @@ def build(r, els):
     about = {"id": r["code"].lower(), "code": r["code"], "name": r["name"], "town": r["town"], "state": r["state"], "at": [round(mid.x, 5), round(mid.y, 5)],
              "box": [round(v, 4) for v in (min(lng) - 0.002, min(lat) - 0.002, max(lng) + 0.002, max(lat) + 0.002)], "page": r["page"], "map": r["map"],
              "gates": len(gates) if whole else 0, "has": mapped, "says": total, "named": bool(names)}
+    about.update(roads)
     about["hall"] = [round(v, 5) for v in at.deg(inside).bounds]
     for k in ("security", "bags", "toilet", "food", "parking", "rental", "curb"):
         about[k] = sum(f["properties"]["kind"] == k for f in features)

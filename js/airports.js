@@ -12,7 +12,7 @@
   if (!B || !B.map) return;
   var map = B.map, LEGEND = window.LEGEND, FROM = 13, INDEX = 'layers/airports/index.json';
   var ICON = { gate: 'airGate', security: 'airSecurity', bags: 'airBags', toilet: 'airToilet', food: 'airFood', parking: 'airParking', rental: 'airRental', curb: 'airCurb' };
-  var MISSING = [['security', 'security'], ['bags', 'baggage claim'], ['toilet', 'restrooms'], ['food', 'food'], ['parking', 'parking'], ['rental', 'rental cars'], ['curb', 'drop-off and pick-up roads']];
+  var MISSING = [['security', 'security'], ['bags', 'baggage claim'], ['toilet', 'restrooms'], ['food', 'food'], ['parking', 'parking'], ['rental', 'rental cars'], ['dropoff', 'the drop-off road'], ['pickup', 'the pick-up road']];
   // held: airport -> its features, 'asked' or 'failed'. wanted: a link or Search asked for an airport before the list was here.
   var on = false, all = null, asking = false, copied = '', held = {}, tried = {}, wanted = '', triedList = 0;
 
@@ -34,7 +34,7 @@
       document.dispatchEvent(new CustomEvent('bcm:airports'));
       if (wanted) { var a = byId(wanted); wanted = ''; if (a) go(a, true); }
       look();
-    }).catch(function () { failed(true); }).then(function () { asking = false; });
+    }).catch(function () { failed(true); wanted = ''; }).then(function () { asking = false; });
   }
   function failed(yes) { var n = document.getElementById('failed-airports'); if (n) n.hidden = !yes; }
   function byId(id) { return (all || []).filter(function (a) { return a.id === id; })[0]; }
@@ -66,12 +66,13 @@
     all.forEach(function (a) {
       var seen = close && a.box[0] < v.getEast() && a.box[2] > v.getWest() && a.box[1] < v.getNorth() && a.box[3] > v.getSouth();
       if (!seen) { if (held[a.id]) { gone = gone || Array.isArray(held[a.id]); delete held[a.id]; } return; }
-      if (held[a.id] && !(held[a.id] === 'failed' && Date.now() - tried[a.id] > 15000)) return;
+      if (held[a.id] && !(held[a.id] === 'failed' && Date.now() - tried[a.id].at > 15000)) return;
       held[a.id] = 'asked';
-      tried[a.id] = Date.now();
+      var mine = tried[a.id] = {}, now = Date.now();      // each try its own: an older answer must not speak for a newer one
+      mine.at = now;
       get('layers/airports/' + a.id + '.json').then(function (d) {
         if (!d || d.id !== a.id || !Array.isArray(d.features)) throw new Error(a.id);
-        if (held[a.id] !== 'asked') return;                                   // left while it was on its way
+        if (held[a.id] !== 'asked' || tried[a.id] !== mine) return;           // left while it was on its way
         d.features.forEach(function (f) {
           f.properties.air = a.id;
           if (ICON[f.properties.kind]) f.properties.icon = ICON[f.properties.kind];
@@ -79,7 +80,7 @@
         held[a.id] = d.features;
         terminals();
       }).catch(function () {
-        if (held[a.id] !== 'asked') return;
+        if (held[a.id] !== 'asked' || tried[a.id] !== mine) return;
         held[a.id] = 'failed';
         B.toast('The terminal of ' + a.name + ' did not load, so the map is missing it. Move the map to try again.', true);
       });
@@ -96,7 +97,7 @@
   }
   function gatesOf(a) {
     if (!a.gates) return 'Not shown: too few of them are mapped, or the airport’s own list was not found to compare with. ' + (a.page ? 'Use the airport’s own page.' : 'Use the signs.');
-    return a.gates + ' gate names are shown. The airport ' + (a.named ? 'names ' : 'says it has ') + a.says + (a.has < a.says ? ', so some are missing here.' : '. Some may be missing or renamed.');
+    return a.gates + ' gate names are mapped here. The airport ' + (a.named ? 'names ' : 'says it has ') + a.says + (a.has < a.says ? ', so some are missing here.' : '. Some may be missing or renamed.');
   }
   function describe(el, h, row, p, source) {
     var a = byId(p.air || p.id), whole = source !== 'airport_spots';
@@ -112,7 +113,7 @@
       h.textContent = p.kind === 'gate' ? 'Gate ' + p.name : p.name || LEGEND[p.icon].label;
       if (p.kind !== 'gate' && p.name) row(el, 'What', LEGEND[p.icon].label);
       row(el, 'Airport', a.name + ' (' + a.code + ')');
-      if (['parking', 'curb'].indexOf(p.kind) < 0) row(el, 'Level', p.level ? p.level + ' in OpenStreetMap. The signs may count the floors differently.' : 'not on record. Follow the signs.');
+      if (['parking', 'curb'].indexOf(p.kind) < 0) row(el, 'Level', p.level ? p.level + ' in OpenStreetMap. The signs may count the floors differently.' : 'not known. Follow the signs.');
     }
     link(el, a);
     row(el, 'Note', 'Gates change: check your airline or the signs.' + (p.kind === 'parking' || p.kind === 'curb' ? ' Lots and roads change too.' : ''));
@@ -172,6 +173,7 @@
     }
   };
   map.on('moveend', look);
+  map.on('movestart', function (e) { if (e.originalEvent) wanted = ''; });      // the visitor went on by hand: a late list must not pull the map away
   if (B.embed) new MutationObserver(look).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   if (map.getSource('airports')) B.airports.turn(B.groups.filter(function (g) { return g.id === 'airports'; })[0].on);      // the map was ready before this file
 })();
