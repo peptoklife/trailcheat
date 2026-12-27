@@ -16,4 +16,5 @@ download for offline use. A public service: no ads, no charge, no tracking.
 
 ## Credits
 USFS, USGS, BLM, ODFW, Oregon Explorer / OSIP 2024, Grant and Baker counties,
-© OpenStreetMap contributors. Map display: [MapLibre GL JS](https://maplibre.org) (BSD 3-Clause).
+© OpenStreetMap contributors. Every source, with its license and the date of our copy:
+[trailcheat.com/sources](https://trailcheat.com/sources), made from `tools/sources.py`. Map display: [MapLibre GL JS](https://maplibre.org) (BSD 3-Clause).

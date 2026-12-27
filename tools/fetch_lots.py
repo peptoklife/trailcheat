@@ -110,6 +110,9 @@ def main():
     if areas.COLORADO:                        # the state's own collection of county parcels, the same way
         import colorado
         colorado.lots(have, on_public, added)
+    if areas.ARIZONA:                         # Navajo County only, the same way. New Mexico: no parcels that may be used
+        import arizona
+        arizona.lots(have, on_public, added)
     if areas.NEW_HAMPSHIRE:
         import new_hampshire
         new_hampshire.lots(have, on_public, added)

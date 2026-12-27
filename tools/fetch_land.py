@@ -217,6 +217,12 @@ def main():
     if areas.COLORADO:
         import colorado
         colorado.land(out, seen)
+    if areas.ARIZONA:                            # after Nevada and California, whose cuts would take Arizona's land away
+        import arizona
+        arizona.land(out, seen)
+    if areas.NEW_MEXICO:
+        import new_mexico
+        new_mexico.land(out, seen)
     if areas.SOUTH_DAKOTA:
         import south_dakota
         south_dakota.land(out, seen)
