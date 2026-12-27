@@ -125,6 +125,8 @@ def known():
                 if w < b[2] and e > b[0] and s < b[3] and n > b[1]:
                     trails += part["trails"]
         for t in trails:
+            if t.get("mvum"):                    # known by its road numbers only: the town street "Soldier Pass Road" needs no permit
+                continue
             for name in t.get("lines", []) + [t["name"]] + t.get("also", []) + t.get("roads", []):
                 if t not in by.setdefault(plain(clean(name)), []):
                     by[plain(clean(name))].append(t)
@@ -311,6 +313,31 @@ def whole(feats):
                     p.update(kind="open", open=True)
 
 
+def numbered(feats):
+    """Official routes an agency lists by Forest Road number ("mvum" in data/trail_names.json): said on the MVUM lines with those numbers.
+    "near": a number used for other pieces too counts only where the piece lies wholly inside that box. partly: the road goes on past the route."""
+    for f in feats:
+        for t in known()[0]:
+            if on_route(t, f):
+                p = f["properties"]
+                p.update({"part": t["name"] + (" (this road also goes on past the route)" if number(p) in t.get("partly", []) else "")})
+                for k in ("about", "url"):
+                    if t.get(k):
+                        p[k] = t[k]
+    return feats
+
+
+def number(p):
+    return str(p.get("id") or "").strip().lstrip("0")
+
+
+def on_route(t, f):
+    if number(f["properties"]) not in t.get("mvum", ()) or not f.get("geometry"):
+        return False
+    w, s, e, n = t["near"]
+    return all(w <= x <= e and s <= y <= n for line in lines(f["geometry"]) for x, y, *_ in line)
+
+
 def hard():
     """How hard a trail is, from the state's list, only where a land agency gave the entry (utah.named())."""
     items = []
@@ -322,7 +349,7 @@ def hard():
     return Names(items)
 
 
-KIND = {"4x4": "4x4 road or trail (jeep, UTV)", "moto": "Motorcycle trail", "atv": "ATV trail", "bike": "Bicycle trail", "both": "Bicycle and motorcycle trail", "hike": "Hiking trail"}
+KIND = {"4x4": "4x4 road or trail (jeep, UTV)", "moto": "Motorcycle trail", "atv": "ATV trail", "road": "Rough road (street-legal vehicles)", "bike": "Bicycle trail", "both": "Bicycle and motorcycle trail", "hike": "Hiking trail"}
 
 
 def rows(have):
@@ -340,6 +367,14 @@ def rows(have):
         if any(b[0] <= p[0] <= b[2] and b[1] <= p[1] <= b[3] for p in line):
             t = famous(name, line[len(line) // 2])
             grow(boxes if t else ordinary, t["name"] if t else name, line)
+    for f in load("mvum_roads") + load("mvum_trails"):
+        for t in known()[0]:
+            if on_route(t, f):
+                for line in lines(f["geometry"]):
+                    w, s, e, n = t.get("frame") or t["near"]
+                    here = [p for p in line if w <= p[0] <= e and s <= p[1] <= n]
+                    if here:
+                        grow(boxes, t["name"], here)
     routes = {name for name, _ in part}
     seen = {plain(n) for n, *_ in have}
 

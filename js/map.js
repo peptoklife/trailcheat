@@ -1441,14 +1441,18 @@
   function stricter(f) {
     var p = f.properties, s = String(p.symbol), no = s === '9' || s === '10' ? ['car', 'atv'] : WIDTH50.indexOf(s) >= 0 ? ['car'] : s === '3' || s === '4' ? ['atv', 'motorcycle'] : [];
     no.forEach(function (k) { if (p[k]) { delete p[k]; p.unsure = true; } });
-    // Records with dates missing. "Seasonal" in the rule and no season in the dates (about 500): never "all year", so dashed. "Open to all vehicles, yearlong" with a blank
-    // for some of them (about 700, most in the Prescott National Forest, the Senator Highway too): a blank is not a "no". ask: the vehicles the rule lets in and the dates leave open.
-    var known = { car: 'c', motorcycle: 'm', atv: 'a' }, lets = /^[1256]$/.test(s) ? 'cma' : s === '3' || s === '4' ? 'c' : WIDTH50.indexOf(s) >= 0 ? 'ma' : s === '9' || s === '10' ? 'm' : '';
+    // Records with dates missing, judged vehicle by vehicle. The rule lets it in and its own dates are blank: a blank is not a "no" (the Senator Highway for jeeps, Republic road
+    // 2148000 for ATVs). "Seasonal" in the rule and no season in any date: never "all year". ask: the vehicles this holds for. js/plan-worker.js has the same rule.
+    var known = { car: 'c', motorcycle: 'm', atv: 'a' }, lets = /62 inches/.test(p.rule || '') ? 'ma' : /^[1256]$/.test(s) ? 'cma' : s === '3' || s === '4' ? 'c' : WIDTH50.indexOf(s) >= 0 ? 'ma' : s === '9' || s === '10' ? 'm' : '';
     var has = Object.keys(known).filter(function (k) { return p[k]; });
-    if (/Seasonal/.test(p.rule || '') && !has.some(function (k) { return p[k] !== '01/01-12/31'; })) {
-      p.seasonal = p.nodates = true;
-      p.ask = lets || has.map(function (k) { return known[k]; }).join('');
-    } else if (/^[1-6]$/.test(s)) p.ask = lets.split('').filter(function (c) { return !has.some(function (k) { return known[k] === c; }); }).join('');
+    p.ask = lets.split('').filter(function (c) { return !has.some(function (k) { return known[k] === c; }); }).join('');
+    if (/Seasonal/.test(p.rule || '')) {
+      if (!has.some(function (k) { return p[k] !== '01/01-12/31'; })) {
+        p.nodates = true;
+        p.ask = lets || has.map(function (k) { return known[k]; }).join('');
+      }
+      p.seasonal = true;
+    }
     if (!p.ask) delete p.ask;
   }
   // Riding parks that sell a permit and publish their own maps, which we never copy. The files only say which park ("park": "hatfield", written
@@ -1520,10 +1524,10 @@
     row(el, 'Part of', p.part);
     if (p.level) row(el, 'Difficulty', p.level + ' (Utah\u2019s trail list, from the agencies)');
     row(el, 'Know first', p.about);
-    var host = /^https:\/\/www\.(blm|nps|grandcountyutah)\.(gov|net)\//.exec(p.url || '');
+    var host = /^https:\/\/(?:www\.)?(?:(blm|nps|recreation)\.gov|(grandcountyutah)\.net|(azstateparks)\.com)\//.exec(p.url || '');
     if (!host) return;
     var a = document.createElement('a');
-    a.href = p.url; a.textContent = { blm: 'BLM page', nps: 'Park page', grandcountyutah: 'Grand County page' }[host[1]]; a.rel = 'noopener'; a.target = '_blank'; a.className = 'site-link';
+    a.href = p.url; a.textContent = { blm: 'BLM page', nps: 'Park page', grandcountyutah: 'Grand County page', recreation: 'Permit page', azstateparks: 'Arizona State Parks page' }[host[1] || host[2] || host[3]]; a.rel = 'noopener'; a.target = '_blank'; a.className = 'site-link';
     el.appendChild(a);
   }
   // Who drew a road or trail ("src", from tools/build_layers.py: keep SRC_CODE there in step), and the day it was copied (areas.json).
@@ -1585,7 +1589,7 @@
       machine(el, 'utv', 'UTVs', !p.atv && !/a/.test(p.ask || '') ? when(p, 'atv') : WIDTH50.indexOf(p.symbol) >= 0 ? (p.atv === '01/01-12/31' && !p.ask ? '' : when(p, 'atv') + ', ') + 'only 50 inches wide or less' : when(p, 'atv') + (/62 inches/.test(p.rule || '') ? ', only 62 inches wide or less' : ''));
       machine(el, 'atv', 'ATVs', when(p, 'atv'));
       machine(el, 'moto', 'Motorcycles', when(p, 'motorcycle'));
-      parkSays(el, p.park); if (p.unsure) row(el, 'Warning', 'This record contradicts itself: its dates name more vehicles than its rule allows. The stricter rule is shown. Check the printed map.');
+      named(el, p); parkSays(el, p.park); if (p.unsure) row(el, 'Warning', 'This record contradicts itself: its dates name more vehicles than its rule allows. The stricter rule is shown. Check the printed map.');
       if (p.nodates) row(el, 'Warning', 'Open only part of the year by its rule, but the dates are not in the record. Ask the ranger district before you go.');
       else if (p.ask) row(el, 'Warning', 'The record leaves out some dates. Check the printed map or ask the ranger district.');
       drawnBy(el, s, '', at);
@@ -2376,7 +2380,7 @@
   var find = $('find'), findBox = $('find-box'), findList = $('find-list'), findNote = $('find-note'), findOpen = $('find-open');
   var pin = null, towns = null, highlights = null, landmarks = null, tried = {}, lists = {}, waiting = 0, missed = '';
   var NEAREST = 9, FARTHER = 12;
-  var RANK = { 'Town or place': 0, 'Motor trail': 0, 'Road or trail': 1, '4x4 road or trail (jeep, UTV)': 0, 'Bicycle trail': 0, 'Bicycle and motorcycle trail': 0, 'Motorcycle trail': 0, 'ATV trail': 0, 'Hiking trail': 2, 'Route of several trails': 2, 'Wilderness': 1, 'Park': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
+  var RANK = { 'Town or place': 0, 'Motor trail': 0, 'Road or trail': 1, '4x4 road or trail (jeep, UTV)': 0, 'Rough road (street-legal vehicles)': 0, 'Bicycle trail': 0, 'Bicycle and motorcycle trail': 0, 'Motorcycle trail': 0, 'ATV trail': 0, 'Hiking trail': 2, 'Route of several trails': 2, 'Wilderness': 1, 'Park': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
   var HELP = 'Search by name, road number or GPS.';
 
   function readCoords(text) {

@@ -31,8 +31,8 @@ KEEP = {
     # note: BLM's own words where it limits a route. open: BLM lists it as open to every motor vehicle. off: on BLM ground where only listed
     # routes may be driven, and not listed. differs: OpenStreetMap says closed or private. via: whose land a well-known BLM route crosses where BLM has no record. also, part, about, url: trail_names.py
     "roads_added": ["kind", "id", "name", "note", "open", "off", "differs", "via", "also", "part", "about", "url", "nameby", "by", "park", "src"],
-    "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park"],
-    "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park"],
+    "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park", "part", "about", "url"],
+    "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "park", "part", "about", "url"],
     "trails": ["name", "wilderness", "motor", "rating", "use", "note", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "park", "src"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
     "wilderness": ["name"],
     "creeks": ["name"],
@@ -435,6 +435,7 @@ def main():
                 if os.path.exists(more):
                     with open(more) as fh:
                         src["features"] += json.load(fh)["features"]
+            src["features"] = [f for f in src["features"] if not roads.care(f["properties"].get("name"), f["properties"].get("icon"))]
             src["features"] = trail_names.places(parking_and_boats(src["features"]))
         else:
             src = {"features": roads.on_photo(roads.load(name))}
@@ -444,6 +445,8 @@ def main():
                 src["features"] = roads.open_trails(src["features"])
         elif name == "mvum_trails":
             src["features"] = riding.named_mvum(src["features"])
+        if name.startswith("mvum"):
+            src["features"] = trail_names.numbered(src["features"])
         feats = []
         for ft in src["features"]:
             if not ft.get("geometry"):

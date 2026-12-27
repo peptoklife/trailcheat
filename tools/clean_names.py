@@ -15,6 +15,7 @@ import areas
 import pack_layers
 import roads
 
+SITE = "Campground, trailhead or site"
 LINES = ("roads_added", "trails", "mvum_roads", "mvum_trails")
 KINDS = ("Road or street", "Road or trail", "Hiking trail", "Motor trail", "Motor route", "Route of several trails")
 
@@ -32,6 +33,19 @@ def in_search(name, kind):
 
 def clean(area, look=False):
     said = {}
+    gone, spots = set(), os.path.join(areas.ROOT, "layers", area, "sites.json")      # clinics that get no badge (roads.care): off the map and out of Search
+    if os.path.exists(spots):
+        with open(spots) as f:
+            text = f.read()
+        d = json.loads(text)
+        keep = [ft for ft in d["features"] if not roads.care(ft["properties"].get("name"), ft["properties"].get("icon"))]
+        gone = {ft["properties"]["name"] for ft in d["features"] if ft not in keep}
+        for n in gone:
+            said.setdefault((n, "no badge"), set()).add("sites")
+        if gone and not look:
+            pack_layers.invalidate(os.path.dirname(spots), "sites")
+            with open(spots, "w") as f:
+                json.dump({**d, "features": keep}, f, separators=(",", ":"), ensure_ascii=text.isascii())
     for name in LINES + ("places", "routes"):
         path = os.path.join(areas.ROOT, "layers", area, name + ".json")
         if not os.path.exists(path):
@@ -40,7 +54,7 @@ def clean(area, look=False):
             text = f.read()
         d = json.loads(text)
         if name == "places":
-            new = [r for r in d if in_search(r[0], r[1])]
+            new = [r for r in d if in_search(r[0], r[1]) and not (r[1] == SITE and r[0] in gone)]
             for r in d:
                 if not in_search(r[0], r[1]):
                     said.setdefault((r[0], "not in Search"), set()).add(name)

@@ -403,7 +403,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 
 ## Warnings the site must always show
 - MVUM records with dates missing (27 Dec 2026; `stricter()` in `js/map.js`, the same rule in `js/plan-worker.js`: keep them in step). About 500 records in 50 areas say "Seasonal" and give no season: drawn dashed,
-  "dates not in the record: ask the ranger district", never "all year"; the planner warns. About 700 (most in the Prescott National Forest) say "open to all vehicles" and leave the dates of some vehicles blank: a blank is not "not allowed".
+  "dates not in the record: ask the ranger district", never "all year"; the planner warns. About 700 (most in the Prescott National Forest) say "open to all vehicles" and leave the dates of some vehicles blank: a blank is not "not allowed". Judged vehicle by vehicle: let in by the rule and its own dates blank = asked for, dashed, never green (on a seasonal route: "part of the year, dates not in the record"); left out by the rule = "not allowed"; known dates that leave the day out = closed.
 - Property lines are approximate, not a survey.
 - Forest Service motor vehicle use maps are the legal authority. The MVUM data has NO routes
   for the Whitman or Malheur sides, so a missing route there does not mean open or closed.

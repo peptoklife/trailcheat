@@ -45,6 +45,26 @@ def home(name, icon=None):
     return bool(HOME.search(name))
 
 
+# Badges for hospitals and clinics are there for somebody hurt on a trail. Not for these: people live or are looked after there, they serve one group, or the visit is nobody's
+# business (27 Dec 2026): schools, day-care, children's homes, shelters, treatment for addiction or the mind, nursing homes, rehabilitation, women's clinics.
+CARE = re.compile(r"\bschool\b|\bday[ -]?care\b(?<!same day care)|\bchild ?care\b|\bpre-?school|\bkindergarten|\bmontessori|\bautism\b|\bhead start\b|\bchild(ren)?(['’]?s)? (center|centre|home|village|crisis|advocacy)\b"
+                  r"|\bfamily (&|and) child|\bfoster\b|\bshelter\b|\bcrisis\b|\bsafe house\b|\bgroup home\b|\bhalfway house\b|\bsober\b|\btransitional\b|\bresidential\b|\bjuvenile\b|\bdetention\b|\bcorrection"
+                  r"|\bbehaviou?ral\b|\bmental\b|\bOCD\b|\bvalley hope\b|\bpsych|\bcounsel|\btherap(y|ies|ists?)\b|\baddictions?\b|\brecovery\b|\bdetox|\bmethadone\b|\bsuboxone\b|\btreatment\b|\beating disorder|\brehab|\bcommunity protection\b"
+                  r"|\bhospice\b|\bnursing\b|\bpost.?acute\b|\bassisted\b|\bmemory care\b|\bsenior(s|['’]s)?\b|\blife care center\b|\bskilled care\b"
+                  r"|\bwom[ae]n['’]?s?\b|\bob.?/?gyn\b|\bmidwi|\breproductive\b|\bplanned parenthood\b|\bfamily planning\b|\babortion|\bpregnan|\bfertility\b|\bbirth", re.I)
+
+
+def care(name, icon):
+    """A clinic that gets no badge and no row in Search. A hospital with "women" or "children" in its name stays: it may have an emergency room."""
+    name = (name or "").strip()
+    if icon == "siteFuel":
+        return bool(re.search(r"\bschool district\b", name, re.I))
+    if icon != "siteMedical" or not CARE.search(name):
+        return False
+    rest = re.sub(r"\bwom[ae]n['’]?s?\b|\bchild(ren)?['’]?s?\b", "", name, flags=re.I)
+    return bool(CARE.search(rest)) or not re.search(r"\bho(sp|ps)ital|\bemergency\b|\burgent\b", name, re.I)
+
+
 # A road's name that leads to one door: "697 Carr Ave Driveway", "31595 Luring Pines Drive", "Donahue Driveway", "HIRZ RESIDENCE", "Barcellos Private Road". The line stays on
 # the map, the name does not. Not "4000 Foot Road", "176 Avenue Road", "16001 Canebrake Road" (a road number) or "Residence Club Drive".
 DOOR = re.compile(r"(?<!stock )(?<!sheep )(?<!cattle )(?<!snowslide )(?<!boardman )(?<!circular )(?<!stockmans )(?<!creek )(?<!fork )(?<!ridge )(?<!springs )(?<!spring )(?<!ashley )(?<!\(fremont\) )\bdriveway( entrance| for\b.*)?$|^driveway \d\d?$|^\d+\w? .+ (road|rd|street|st|avenue|ave|lane|ln|drive|dr|way) driveway\b|^driveway (to|for|no)\b|\bresidences?( (road|rd))?( \([^)]*\)|-[a-z])?$|\w.* private (road|rd|drive|dr|lane|ln|way)$"
