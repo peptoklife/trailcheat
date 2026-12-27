@@ -80,14 +80,17 @@
       var t = f.properties.type || '', n = f.properties.seats;
       if (/carpet/i.test(t)) return null;                                   // a moving carpet lies on the snow
       if (/gondola|tram/i.test(t)) return { long: 26, wide: 12, tall: 7, hall: true };
-      if (n) return /high-speed/i.test(t) || n >= 8 ? { long: 21, wide: 7.5, tall: 5 } : { long: 10, wide: 5, tall: 3.6 };
-      return { long: 4.5, wide: 2.8, tall: 2.6 };                             // rope tows, platters, T-bars
+      if (n) return /high-speed/i.test(t) || n >= 8 ? { long: 21, wide: 7.5, tall: 5 } : { long: 12, wide: 5.6, tall: 3.6, open: true };
+      return { long: 5.5, wide: 3.2, tall: 2.6, open: true };                             // rope tows, platters, T-bars
     }
     function stations() {
       var out = [];
       lifts.forEach(function (L) {
         var k = kind(L.f), P = L.pts, had = L.f.properties.housed || [];
-        if (!k || P[P.length - 1][3] < k.long * 3) return;
+        if (!k) return;
+        var small = Math.max(0.5, Math.min(1, P[P.length - 1][3] / (k.long * 3)));      // a short lift gets a smaller station
+        k.long *= small; k.wide *= small; k.tall *= small;
+        if (P[P.length - 1][3] < k.long * 2.4) return;
         [[P[0], P[1]], [P[P.length - 1], P[P.length - 2]]].forEach(function (e, end) {
           if (had[end]) return;
           L.cut = L.cut || [0, 0]; L.cut[end] = k.long - k.wide / 2 - 1;            // the drawn cable starts at the mouth of the station
@@ -111,13 +114,27 @@
             for (i = 0; i <= 6; i++) q.push([-Math.sin(Math.PI * i / 6) * w, Math.cos(Math.PI * i / 6) * w]);
             return q;
           }
-          var lo = z - k.tall / 2, hi = z + k.tall / 2, body = k.long - back, leg = Math.max(0.45, k.wide * 0.1);
-          if (k.hall) block('house', round(0), null, hi);
-          else {
-            [0, body - k.wide * 0.35].forEach(function (s) { block('leg', box(s - leg, s + leg, leg * 1.5), null, z); });
-            block('house', round(0), lo, hi);
+          function disc(at, r) { var q = [], i; for (i = 0; i < 16; i++) q.push([at + Math.cos(Math.PI * i / 8) * r, Math.sin(Math.PI * i / 8) * r]); return q; }
+          // As they look on the aerial photos: a white shell with a dark band under it. The red stripe and the dark rim are ours, to tell it from a house and from pale ground.
+          var lo = z - k.tall / 2, hi = z + k.tall / 2, body = k.long - back, leg = Math.max(0.45, k.wide * 0.1), rim = Math.max(0.3, k.tall * 0.08);
+          function shell(shape, from, to) {
+            block('glass', shape(-0.2), from, from === null ? to - k.tall * 0.62 : from + k.tall * 0.38);
+            var mid = (from === null ? to - k.tall : from) + k.tall * 0.38;
+            block('stripe', shape(0.12), mid, mid + k.tall * 0.16);
+            block('house', shape(0), mid + k.tall * 0.16, to);
+            block('rim', shape(0.5), to, to + rim); block('roof', shape(0.05), to + rim, to + rim * 2.4);
           }
-          block('roof', round(0.35), hi, hi + Math.max(0.5, k.tall * 0.16));
+          if (k.hall) { shell(round, null, hi); return; }
+          if (k.open) {                                                     // a fixed chair or a tow: the wheel lies open at the end, the motor sits behind it
+            var wheel = k.wide * 0.52;
+            block('leg', box(-leg * 1.3, leg * 1.3, leg * 1.3), null, z - 0.3);
+            block('leg', box(body - leg * 3, body - leg, leg * 1.6), null, z);
+            block('rim', disc(0, wheel), z - 0.45, z + 0.1); block('stripe', disc(0, wheel * 0.86), z + 0.1, z + 0.45); block('roof', disc(0, wheel * 0.3), z + 0.45, z + 0.9);
+            shell(function (grow) { return box(wheel * 0.75 - grow, body + grow, k.wide * 0.4 + grow); }, lo, hi);
+          } else {
+            [0, body - k.wide * 0.35].forEach(function (s) { [-1, 1].forEach(function (e) { var w = e * k.wide * 0.26; block('leg', [[s - leg, w - leg], [s + leg, w - leg], [s + leg, w + leg], [s - leg, w + leg]], null, z); }); });
+            shell(round, lo, hi);
+          }
         });
       });
       return { type: 'FeatureCollection', features: out };
@@ -127,14 +144,14 @@
       if (!cut) return P;
       function on(d) { for (var j = 1; j < n && P[j][3] < d; j++); return mix(P[j - 1], P[j], (d - P[j - 1][3]) / (P[j][3] - P[j - 1][3])); }
       out = P.filter(function (p) { return p[3] > cut[0] && p[3] < all - cut[1]; });
-      if (cut[0]) out.unshift(on(cut[0])); else out.unshift(P[0]);
-      if (cut[1]) out.push(on(all - cut[1])); else out.push(P[n]);
+      function mouth(d, end) { var q = on(d).slice(); q[2] = end[2]; return q; }          // it leaves the station level with the wheel, also where the lift climbs steeply
+      out.unshift(cut[0] ? mouth(cut[0], P[0]) : P[0]); out.push(cut[1] ? mouth(all - cut[1], P[n]) : P[n]);
       return out;
     }
     function build3d(m) {                         // real blocks with light on them, just under the cables
       m.addSource('stations', { type: 'geojson', data: stations(), tolerance: 0, maxzoom: 17 });
       m.addLayer({ id: 'stations', type: 'fill-extrusion', source: 'stations', minzoom: 12.5, layout: { visibility: on ? 'visible' : 'none' }, paint: {
-        'fill-extrusion-color': ['match', ['get', 'part'], 'leg', '#59636d', 'roof', '#33404c', '#eef1f3'],
+        'fill-extrusion-color': ['match', ['get', 'part'], 'leg', '#454f59', 'glass', '#2b3742', 'stripe', o.color, 'rim', '#2b3742', '#ffffff'],
         'fill-extrusion-base': ['get', 'lo'], 'fill-extrusion-height': ['get', 'hi'], 'fill-extrusion-vertical-gradient': true } }, 'cables');
     }
 
@@ -171,12 +188,12 @@
       return clip(mix(P[j - 1], P[j], (d - P[j - 1][3]) / (P[j][3] - P[j - 1][3])));
     }
     /* Which chairs are drawn: none over a name, a badge, a run arrow or another chair. MapLibre keeps a list of the room its own labels take
-       (style.placement, looked up in version 4.7.1; without it only chairs keep clear of chairs). It is asked once for each new list, so chairs do
+       (style.placement, looked up in version 4.7.1; a place in the argument list there: 'never' means nothing may overlap). It is asked once for each new list, so chairs do
        not flicker while the map moves. The places along a lift are fixed (halfway, then halfway again): a chair never slides along when you zoom. */
     function choose(near, size) {
       var now = map.style && map.style.placement, grid = now && now.collisionIndex && now.collisionIndex.grid, had = {}, spots = [], taken = [];
       if (now && now === asked) return;
-      asked = now; shown.forEach(function (k) { had[k.id] = 1; });
+      shown.forEach(function (k) { had[k.id] = 1; });
       lifts.forEach(function (L, n) {
         if (!L.chair) return;
         var all = L.pts[L.pts.length - 1][3], lo = L.cut ? L.cut[0] : 0, hi = all - (L.cut ? L.cut[1] : 0);          // none inside a station
@@ -199,6 +216,7 @@
         if (free) taken.push(k);
         return free;
       });
+      asked = now;
     }
     function build() {
       var cam = map.transform.cameraToCenterDistance, half = LINE / 2 + EDGE, size = scale(), near = 1e-3 * cam, seen = [];
