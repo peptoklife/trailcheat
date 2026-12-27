@@ -14,7 +14,7 @@
   }
 
   var TOWN = [-118.4175, 44.8097];            // town of Granite (USGS place name point)
-  var AREA = [[-125.2, 32.2], [-103.9, 49.25]]; // every area in layers/areas.json, and a little beyond
+  var AREA = [[-125.2, 32.2], [-66.7, 49.25]]; // every area in layers/areas.json and every ski map (Vermont and Maine since 26 Dec 2026), and a little beyond
 
   var TOPO = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}';
   // Oregon 2024, 1 ft. Asked for in small pieces: big requests come back partly black.
@@ -1455,7 +1455,16 @@
       snotel: '602:CO:SNTL', zone: -8, station: 'Loveland Basin, 11,410 ft', report: 'https://skiloveland.com/trail-lift-report/' },
     { id: 'purgatory', name: 'Purgatory', state: 'CO', acres: 1635, at: 'ski/purgatory/', box: [-107.86124, 37.6159, -107.81089, 37.63479], report: 'https://www.purgatory.ski/mountain/weather-conditions-webcams/' },
     { id: 'red-lodge', name: 'Red Lodge Mountain', state: 'MT', acres: 1635, at: 'ski/red-lodge/', box: [-109.37715, 45.17808, -109.33587, 45.20139],
-      snotel: '407:MT:SNTL', zone: -8, station: 'Cole Creek, 7,910 ft', report: 'https://www.redlodgemountain.com/mountain/snow-report/' }];
+      snotel: '407:MT:SNTL', zone: -8, station: 'Cole Creek, 7,910 ft', report: 'https://www.redlodgemountain.com/mountain/snow-report/' },
+    { id: 'wolf-creek', name: 'Wolf Creek', state: 'CO', acres: 1600, at: 'ski/wolf-creek/', box: [-106.8065, 37.44982, -106.76964, 37.47861],
+      snotel: '874:CO:SNTL', zone: -8, station: 'Wolf Creek Summit, 10,930 ft', report: 'https://wolfcreekski.com/wcs-snow-report/' },
+    { id: 'powderhorn', name: 'Powderhorn', state: 'CO', acres: 1600, at: 'ski/powderhorn/', box: [-108.17001, 39.05276, -108.13806, 39.0696], report: 'https://www.powderhorn.com/conditions/' },
+    { id: 'crested-butte', name: 'Crested Butte', state: 'CO', acres: 1547, at: 'ski/crested-butte/', box: [-106.9663, 38.8796, -106.92099, 38.91432],
+      snotel: '380:CO:SNTL', zone: -8, station: 'Butte, 10,190 ft', report: 'https://www.skicb.com/the-mountain/mountain-conditions/lift-and-terrain-status.aspx' },
+    { id: 'killington', name: 'Killington', state: 'VT', acres: 1509, at: 'ski/killington/', box: [-72.82093, 43.5917, -72.7568, 43.63089], report: 'https://killington.com/lifts-and-trails-status' },
+    { id: 'arapahoe-basin', name: 'Arapahoe Basin', state: 'CO', acres: 1428, at: 'ski/arapahoe-basin/', box: [-105.89108, 39.61097, -105.86014, 39.64237],
+      snotel: '505:CO:SNTL', zone: -8, station: 'Grizzly Peak, 11,110 ft, 1 mile north', report: 'https://www.arapahoebasin.com/snow-report/' },
+    { id: 'sugarloaf', name: 'Sugarloaf', state: 'ME', acres: 1360, at: 'ski/sugarloaf/', box: [-70.33549, 45.0301, -70.28218, 45.06694], report: 'https://www.sugarloaf.com/mountain-report' }];
   var SHEETS = [
     { name: 'Granite 3 x 3 miles, satellite (1 ft detail)', file: 'Granite_3x3_Satellite.pdf', mb: 94, set: 'maps-v4', box: [-118.4475, 44.7876, -118.3875, 44.8318] },
     { name: 'Granite 6 x 6 miles, satellite (2 ft detail)', file: 'Granite_6x6_Satellite.pdf', mb: 115, set: 'maps-v4', box: [-118.4774, 44.7655, -118.3575, 44.8539] },
@@ -1764,6 +1773,7 @@
       marker.remove();
       map.off('resize', fitMenu);
       document.removeEventListener('keydown', dismiss);
+      if (spot === selected) spot = null;                 // closed is closed: goSki and a shared link ask whether one is open
     });
     fitMenu();
   }
