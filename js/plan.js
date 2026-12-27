@@ -198,7 +198,7 @@
       button('Find a road route', 'trip', function () { b.straight = false; changed(); }, li);
     } else if (l.ok) {
       text.textContent = miles(l.metres) + (l.via.length ? ' by ' + l.via.join(', ') : '');
-      var bare = l.sums.norec + l.sums.near + l.sums.unlisted + l.sums.doubt, off = l.off.filter(function (o) { return o > 15; });
+      var bare = l.sums.norec + l.sums.near + l.sums.unlisted + l.sums.wide + l.sums.doubt, off = l.off.filter(function (o) { return o > 15; });
       if (bare > 30) el('p', miles(bare) + ' with no clear record for your vehicle', 'plan-warn', li);
       if (off.length) el('p', off.map(miles).join(' and ') + ' off the road, drawn as a straight line', '', li);
     } else {
@@ -244,13 +244,13 @@
     var end = lost ? ' A list of closures did not load: others are not known.' : old ? ' Today’s list could not be read: newer ones are not known.' : '';
     return names.length ? ['Closed or with a rule of its own, on or touching the way: ' + names.join('; ') + '.' + end, true] : end ? ['Closures on the way: ' + end.trim(), true] : ['', false];
   }
-  // Hikes with a permit, a timed entry or a closure on the way (js/permits.js). Not there yet: said as soon as they are.
+  // Hikes and riding places with a permit, a pass, a timed entry or a closure on the way, and the state's rule for an off-highway vehicle (js/permits.js). Not there yet: said as soon as they are.
   var permitsAsked = '', permitsLost = false;
   function permits(t) {
     if (!B.permits) return;
     var key = JSON.stringify([cur.id, cur.kind, cur.pts]);
-    if (B.permits.ready()) { B.permits.trip(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; })), cur.kind === 'foot' || cur.kind === 'bicycle').forEach(function (s) { note(s, true); }); return; }
-    note(permitsAsked === key && permitsLost ? B.permits.lost.replace('This hike', 'This trip') : 'Not checked yet for permits, timed entry and closures.', true);
+    if (B.permits.ready()) { B.permits.trip(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; })), cur.kind).forEach(function (s) { note(s, true); }); return; }
+    note(permitsAsked === key && permitsLost ? (cur.kind === 'foot' || cur.kind === 'bicycle' ? B.permits.lost.replace('This hike', 'This trip') : B.permits.lostRide.replace('This place', 'This trip')) : 'Not checked yet for permits, timed entry and closures.', true);
     if (permitsAsked === key) return;
     permitsAsked = key; permitsLost = false;
     B.permits.load().then(show, function () { if (permitsAsked === key) { permitsLost = true; show(); } });
@@ -366,6 +366,8 @@
       if (s.fourwd > 0) note(miles(s.fourwd) + ' are recorded as four-wheel drive only.', true);
       if (s.rough > 0) note(miles(s.rough) + ' are recorded as very rough.', true);
       if (s.narrow > 0) note(miles(s.narrow) + ' of trail for vehicles 62 inches wide or less only. The trail signs do not show the width.', true);
+      if (s.wide > 0) note(miles(s.wide) + ' follow a route that the Forest Service lists only for 4x4s over 50 inches wide. A width limit may keep yours out: check the printed map.', true);
+      if (s.clear > 0) note(miles(s.clear) + ' are listed for high-clearance vehicles that day, not for low passenger cars.', true);
       if (s.width > 30) note(miles(s.width) + ' of trail with no recorded width: a wide machine may not fit.', true);
       if (t.gates) note(t.gates + (t.gates === 1 ? ' mapped gate or barrier.' : ' mapped gates or barriers.') + ' Others may exist.', true);
       if (t.fords) note(t.fords + (t.fords === 1 ? ' creek crossing without a bridge is' : ' creek crossings without a bridge are') + ' mapped.', true);

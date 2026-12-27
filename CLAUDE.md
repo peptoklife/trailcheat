@@ -268,6 +268,12 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - Land and lots still answer a tap when their shading or lines are off. A road tapped where a hidden MVUM route runs says so: its own record must not stand in for the rule.
   - Parts off must be shown as off ("3 of 5"), never look like "nothing here". A layer set makes the layers it names whole again. Search, routes and offline saving never look at the parts.
 - "Directions" (`js/trip.js`): opens Apple Maps on iPhones, Google Maps elsewhere, only on a tap. No routing of our own: the roads still have gaps where two agencies' lines do not meet.
+- Vehicle classes on Forest Service routes (`js/vehicles.js`, 27 Dec 2026): the ONE place that says which vehicles a record lists, for the popup, saved files, "What are you driving?" and the planner. A jeep follows
+  the record's high clearance class (`jeep`; `car` is sedans; "truck" is over 10,000 lb and says nothing about jeeps). A class the rule allows but the record gives no dates for (`undated`), and a route listed only for
+  "4WD over 50 inches" (`wide`), are unsettled: dashed, said in words, never "not allowed" and never green. `fetch_mvum.classes()` writes the fields; `tools/mvum_classes.py` adds them to finished areas (run it again after a
+  merge that brings older layer files; it changes nothing twice). The planner takes an unsettled route only where
+  nothing else gets there (six times the cost). Test: `tools/check_vehicles.py --ask sample.json`, then `node tools/check_vehicles.js sample.json`: it also checks that popup, filter and planner agree on every record, and the
+  kept records in `tools/check_vehicles_cases.json` (add one whenever a record turns out wrong).
 - Reference layers, added 25 Dec 2026 and OFF until switched on: hunting units with travel management and access
   areas (ODFW), past wildfires (100 acres or more since 1985), old mines and prospects (USGS MRDS; bare mineral
   "occurrences" and gravel pits left out), snowmobile trails (Forest Service snow trails). `tools/fetch_extra.py`
@@ -333,6 +339,11 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   the ground's height as 0 on an edge and past it, and turned the arrow straight up. Never go back to `symbol-placement: line` for arrows in 3D. The main map's arrows lie on the ground and do not have the fault.
 - A tap on a ski run (26 Dec 2026, asked for by the owner): a bubble with how steep it is and its slope, on the 3D ski maps (`BUBBLE` and `FACTS` in `tools/import_ski.py`); "More about this run" opens the run's own page. On the main map
   the popup has a "Steepness" line (`avg` and `steep` in `ski_runs`, written by `slopes()` on every import and by `--towers`). Never let the page take the place of the bubble again.
+- "Watch the weather" on the 3D ski maps (`tools/ski_weather.js` and `.css`, 27 Dec 2026, asked for by the owner): the forecast of a day falling on the mountain. Edit it there, then
+  `python3 tools/import_ski.py --weather` (copies it to `ski/app/`, puts the button on every US page, renews the workers). Nothing is asked before the tap. National Weather Service grid at the highest and lowest lift end.
+  - Hours that are over show only what the snow station measured. A missing amount is "not known" or "no amount", never zero or "dry". Several-hour amounts are spread evenly and said so.
+  - Never say that a lift runs: the chairs, lights, clouds and white ground are decoration, and "About this" says it. The map stands still; everything that moves is on one flat canvas, 30 pictures a second.
+  - `AVALANCHE` in the import tool names the avalanche center for a resort; elsewhere the link goes to avalanche.org. A new resort: add it there when its center is known.
 - Weather radar (`js/radar.js`, 25 Dec 2026, asked for by the owner): layer `radar`, off until switched on, also under Tools. National Weather Service pictures (`radar_base_reflectivity_time`), the last
   hour to play, each picture locked to one moment by its number. The time stays on screen; a failure must never look like dry weather. While it is on, the map zooms out to the whole Northwest.
 - Cell coverage (`tools/build_cell.py` -> `layers/<id>/cell.json`, 25 Dec 2026, asked for by the owner): layer `cell`, off until switched on, with a carrier picker. From the FCC National Broadband Map: 4G LTE hexagon files
@@ -456,7 +467,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
     picnic loop would close US 160. A record "O" (`off` in `roads_added`: not on BLM's list where only listed routes may be used) warns and is used last. A state's record alone is never "listed".
   - Test: `private/test-tools/site/closures.js <url>/` (hosts blocked, 503, hanging, answering and then gone, no copy at all), which also runs `closures-safe.js` and `closed-roads.js` (all of the above).
   - A planned trip asks every list for today AND the trip's day (`along(line, day)`), says the day in its words, and keeps the answer per line and day. One that starts only after the day is told apart. Test: `private/test-tools/site/trip-day.js <url>/`.
-  - Idaho Parks' own words that shut out a vehicle beat a line its agency lists: `barred()` in `js/map.js` and `bars()` in `tools/build_routes.py` read them alike (change both, then rebuild that area's routes): dashed, never green, and the popup, the planner and the saved file say so.
+  - Idaho Parks' own words that shut out a vehicle beat a line its agency lists: `barred()` in `js/vehicles.js` and `bars()` in `tools/build_routes.py` read them alike (change both, run `tools/mvum_classes.py --write`, which brings them into the finished routes files as the last field of a record, and `node tools/check_bars.js`): dashed, never green, and the popup, the planner and the saved file say so.
   - The offline copy takes a closure list only when a saved area lies in its region; the renewal at each visit keeps the saved list on a metered or slow connection, where the browser says so.
   - "Closures and road conditions are not shown" stands only on pages of states without any list (`CLOSURES` in `tools/build_state_pages.py`).
 - Colorado passes closed for the winter (`tools/county_closures.py` -> `js/county-closures.js`, 27 Dec 2026): typed in by hand from San Miguel County's page, because the MVUM says "all year" there. San Juan County's site refuses
@@ -475,9 +486,12 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Every rule is read on its official page first, put in our own words, and carries the link and the day (`read`); a page that refuses scripts (fs.usda.gov) is left out. Never "you may go", never "no permit needed";
   a list that did not load says so. A new host goes in `HOSTS` in `js/permits.js`. After a change: `tools/check_permits.py`, then `tools/build_sizes.py`. Over 120 days old the popup says it may be out of date:
   read the pages again before that, first those with "on the day this was read" and the dates of 2026. Havasupai is tribal land: draw nothing new there.
+  - Riding places (27 Dec 2026): the same file, marked `ride` (Sand Flats, Glamis, Oceano Dunes, Little Sahara and others). Said on motor trails, MVUM routes and roads, on the ground named in `land`, and to trips with a motor; `foot`: also to
+    walkers and cyclists, `bike`: also to cyclists. Hiking rules never show on a motor route. `states` holds one sentence a state on its OHV sticker, registration or visitors' permit, said on motor routes, in their files and
+    under ATV, UTV and dirt bike trips. A state whose page refused or did not answer (Wyoming, New Hampshire, Tennessee, Massachusetts), or says nothing on ATVs that we found (Arkansas, North Carolina), is not in it: the map then says that its rule could not be read. Never fill it from another site.
 
 ## Warnings the site must always show
-- MVUM records with dates missing (27 Dec 2026; `stricter()` in `js/map.js`, the same rule in `js/plan-worker.js`: keep them in step). About 500 records in 50 areas say "Seasonal" and give no season: drawn dashed,
+- MVUM records with dates missing (27 Dec 2026; `nodates` and the `ask_` fields of `settle()` in `js/vehicles.js`, for the map, saved files and the planner alike). About 500 records in 50 areas say "Seasonal" and give no season: drawn dashed,
   "dates not in the record: ask the ranger district", never "all year"; the planner warns. About 700 (most in the Prescott National Forest) say "open to all vehicles" and leave the dates of some vehicles blank: a blank is not "not allowed".
 - Property lines are approximate, not a survey.
 - Forest Service motor vehicle use maps are the legal authority. The MVUM data has NO routes

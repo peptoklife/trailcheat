@@ -35,8 +35,8 @@ KEYS = {
     "lakes": "name",
     "land": "kind name",
     "mines": "kind name ore url",
-    "mvum_roads": "atv car differ id motorcycle name park rule said season seasonal state symbol",
-    "mvum_trails": "atv car differ id motorcycle name park rule said season seasonal state symbol",
+    "mvum_roads": "atv car differ id jeep motorcycle name park rule said season seasonal state symbol undated wide",
+    "mvum_trails": "atv car differ id jeep motorcycle name park rule said season seasonal state symbol undated wide",
     "plss": "label town",
     "plss_towns": "label",
     "roads_added": "about also by differ differs hike id kind name nameby note off open park part said source src state url",
@@ -137,7 +137,7 @@ DATE = re.compile(r"([0-9]{2})/([0-9]{2})-([0-9]{2})/([0-9]{2})")
 CLOSED = re.compile(r"Closed (\w+) (\d+) - (\w+) (\d+)", re.I | re.ASCII)
 MONTHS = "january february march april may june july august september october november december".split()
 DAYS = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
-VEHICLES = ("car", "motorcycle", "atv")
+VEHICLES = ("car", "motorcycle", "atv", "jeep", "wide")
 USES = ("Motorcycle single track", "ATV trail", "UTV trail", "All vehicles", "Not for motor vehicles")      # the last two only from Idaho Parks
 SWISS = ("Hiking trail", "Mountain hiking trail", "Alpine hiking trail", "Via ferrata", "Path")
 SYMBOLS = {str(i) for i in range(1, 13)} | {"16", "17", "11/62", "12/62"}
@@ -181,12 +181,15 @@ def readable(note):
     return not re.search(r"[a-z0-9]", rest, re.I)
 
 
-def check_mvum(report, symbol, values):
+def check_mvum(report, symbol, values, undated=""):
+    """values: the dates in the order of VEHICLES. undated: the classes the record names without dates (fetch_mvum.classes())."""
     if not isinstance(symbol, str):
         report.fail("missing or non-string vehicle symbol")
     elif symbol not in SYMBOLS:
         report.look("unknown vehicle symbol (check width rule)")
-    if all(v == "" for v in values):
+    if not isinstance(undated, str) or set(undated.split()) - {"high", "parks", *VEHICLES[:3]}:
+        report.fail("unreadable list of vehicles without dates")
+    elif all(v == "" for v in values) and not undated:
         report.look("no vehicle dates listed")
     good = True
     for field, value in zip(VEHICLES, values):
@@ -275,7 +278,7 @@ def properties(r, p, point):
             r.kinds[k] += 1
     elif layer in ("mvum_roads", "mvum_trails"):
         values = [p.get(k, "") for k in VEHICLES]
-        if check_mvum(r, p.get("symbol"), values):
+        if check_mvum(r, p.get("symbol"), values, p.get("undated", "")):
             seasons = sorted(set(values) - {"", "01/01-12/31"})
             label = ", ".join(s.replace("-", " to ").replace(",", " and ") for s in seasons)
             if p.get("seasonal") is not bool(seasons) or p.get("season", "") != label:
@@ -503,12 +506,12 @@ def tables(r, d):
         if isinstance(rec, list) and rec[:1] == ["S"] and len(rec) == 3 and rec[1] in range(5) and rec[2] in range(4):
             continue                    # Switzerland: class of the trail, limit on vehicles
         if (not isinstance(rec, list) or not rec or not all(isinstance(v, str) for v in rec)
-                or len(rec) not in {"R": (6, 7), "T": (6, 7), "B": (4,), "X": (2,)}.get(rec[0], ())):
+                or len(rec) not in {"R": range(6, 11), "T": range(6, 11), "B": (4,), "X": (2,)}.get(rec[0], ())):
             r.fail("invalid agency record")
             continue
         check_name(r, rec[1])
         if rec[0] in ("R", "T"):
-            check_mvum(r, rec[2], rec[3:6])
+            check_mvum(r, rec[2], rec[3:6] + (rec[7:9] + ["", ""])[:2], "".join(rec[9:]))
         elif rec[0] == "B":
             check_blm(r, None if rec[2] in ("", "road", "open") else rec[2], rec[3])
     r.row = None

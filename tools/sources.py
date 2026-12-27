@@ -88,12 +88,12 @@ S("fires", "national", "National Interagency Fire Center: active fires and past 
   item("e02b85c0ea784ce7bd8add7ae3d293d0"), "National Interagency Fire Center", "Active fires: live. Past fires: December 25 and 26, 2026",
   ("services3.arcgis.com/T4QMspbfLg3qTGWY", "data-nifc.opendata.arcgis.com", "inciweb.wildfire.gov"), "Past fires: lines simplified slightly, small fires left out.")
 S("weather", "national", "National Weather Service and NOAA: forecasts, warnings, radar, snow depth", "https://www.weather.gov/",
-  "“Weather and snow”, the radar layer and “Snow depth today” (National Operational Hydrologic Remote Sensing Center).",
+  "“Weather and snow”, “Watch the weather” on the ski maps, the radar layer and “Snow depth today” (National Operational Hydrologic Remote Sensing Center).",
   "Public domain. It may not be shown as anyone else's own work, or changed and then shown as official.", "https://www.weather.gov/disclaimer",
-  "NOAA, National Weather Service; snow depth: NOAA NOHRSC", LIVE, ("api.weather.gov", "forecast.weather.gov", "mapservices.weather.noaa.gov"))
+  "NOAA, National Weather Service; snow depth: NOAA NOHRSC", LIVE, ("www.weather.gov", "api.weather.gov", "forecast.weather.gov", "mapservices.weather.noaa.gov"))
 S("snotel", "national", "USDA Natural Resources Conservation Service: SNOTEL snow stations", "https://www.nrcs.usda.gov/wps/portal/wcc/home/",
   "Snow depth and temperature at a station near a ski area.", "Public domain unless marked otherwise.", "https://www.usda.gov/policies-and-links",
-  "U.S. Department of Agriculture", LIVE, ("wcc.sc.egov.usda.gov",))
+  "U.S. Department of Agriculture", LIVE, ("wcc.sc.egov.usda.gov", "www.nrcs.usda.gov"))
 S("compass", "national", "NOAA and the British Geological Survey: World Magnetic Model 2025", "https://www.ncei.noaa.gov/products/world-magnetic-model",
   "The compass: the difference between magnetic and true north.", "Public domain.", "https://doi.org/10.25921/aqfd-sd83",
   "NOAA NCEI Geomagnetic Modeling Team; British Geological Survey. 2024: World Magnetic Model 2025", "December 2026", (), "A simple curve fitted to the model for the area this map covers.")
@@ -299,8 +299,8 @@ S("texas-parks", "TX", "Texas Parks and Wildlife Department: state parks and wil
   "General information, not a survey, no warranty, and “not intended to be used for profit”. This site is free and has no ads.", "https://services1.arcgis.com/1mtXwieMId59thmg/arcgis/rest/services/Texas_State_Parks_Boundaries/FeatureServer", "Texas Parks and Wildlife Department", "December 27, 2026",
   ("services1.arcgis.com/1mtXwieMId59thmg",), "Chinati Mountains, which is not open yet, is left out. Lines simplified slightly.", "conditions", "tools/texas.py")
 
-S("hike-rules", "national", "Permits, timed entry and closures of well-known hikes", "/map", "For about 55 hikes: what the official page asks for, in this site's own words, with a link to that page and the day it was read.",
-  "Facts only, no text or picture is copied. Each popup links to its own page: national parks, BLM, Recreation.gov, state parks, cities, the Havasupai Tribe and others.", None, "The office named in each popup", "December 27, 2026", (), "Rules change: the official page decides.", "not stated")
+S("hike-rules", "national", "Permits, fees, timed entry and closures of well-known hikes and riding places, and state rules for off-highway vehicles", "/map", "For about 55 hikes, 15 riding places and 19 states: what the official page asks for, in this site's own words, with a link to that page and the day it was read.",
+  "Facts only, no text or picture is copied. Each popup links to its own page: national parks, BLM, Recreation.gov, state parks and state offices, counties, cities, the Havasupai Tribe and others.", None, "The office named in each popup", "December 27, 2026", (), "Rules change: the official page decides.", "not stated")
 
 # ---------- ski maps ----------
 S("ski-openstreetmap", "ski", "OpenStreetMap: runs, lifts and places", "https://www.openstreetmap.org/copyright", "Every run and lift line, most names, lift towers, food, restrooms and patrol spots.",
@@ -334,6 +334,9 @@ NOT_SOURCES = {
     "www.michigan.gov", "dnr.wisconsin.gov", "www.dnr.state.mn.us", "superiorhiking.org", "www.co.jackson.wi.us",      # links to the states', county's and club's own trail pages
     "trailsheaven.com", "windrockpark.com", "dwr.virginia.gov", "www.eregulations.com",      # links to trail systems and rules
     "www.29palms.marines.mil",                                                         # link to when Johnson Valley is closed for training
+    "avalanche.org", "utahavalanchecenter.org", "www.sawtoothavalanche.com", "payetteavalanche.org", "www.idahopanhandleavalanche.org", "www.flatheadavalanche.org", "missoulaavalanche.org",
+    "www.mtavalanche.com", "bridgertetonavalanchecenter.org", "avalanche.state.co.us", "www.sierraavalanchecenter.org", "www.esavalanche.org", "nwac.us", "www.coavalanche.org",
+    "wallowaavalanchecenter.org",                                                      # links to the avalanche centers on the ski maps: nothing is taken from them
     "gis.rcgov.org",                                                                   # only named as not used (south_dakota.py)
     "awesome-ski-maps.vercel.app",                                                     # where the ski project puts its own pages
 }

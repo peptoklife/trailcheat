@@ -889,7 +889,7 @@
   --disc: min(100vw - 72px, 47dvh);
   position: fixed;
   display: grid;
-  grid-template: auto auto auto / 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   left: 0;
   right: 0;
   bottom: 0;
@@ -914,8 +914,8 @@
 }
 .standing.stand-big #stand-bar .around {
   position: static;
-  grid-column: 1 / 3;
-  grid-row: auto;
+  grid-column: 1 / -1;
+  grid-row: 5;
   justify-content: center;
 }
 .standing.stand-big #stand-bar .around-disc {
@@ -930,11 +930,15 @@
   flex-direction: column;
   gap: 8px;
 }
+/* Leave room for the heading and all three notices, even when the fire layer is on. */
 .standing.stand-big #stand-bar .tool-row {
   grid-column: 2;
-  grid-row: 1 / 3;
+  grid-row: 1 / 5;
   align-self: center;
-  margin: 0 0 6px;
+  margin: 0 0 6px 8px;
+}
+.standing.stand-big #stand-bar .tool-row:has(#stand-phone[hidden]) {
+  display: none;
 }
 .standing.stand-big #stand-bar #stand-phone {
   width: 104px;
