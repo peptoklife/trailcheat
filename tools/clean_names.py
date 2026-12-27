@@ -12,6 +12,7 @@ import os
 import sys
 
 import areas
+import pack_layers
 import roads
 
 LINES = ("roads_added", "trails", "mvum_roads", "mvum_trails")
@@ -59,6 +60,7 @@ def clean(area, look=False):
                         del p["name"]
                     new["features"].append({**ft, "properties": p})
         if new != d and not look:
+            pack_layers.invalidate(os.path.dirname(path), name)
             with open(path, "w") as f:
                 json.dump(new, f, separators=(",", ":"), ensure_ascii=text.isascii())
     return said
