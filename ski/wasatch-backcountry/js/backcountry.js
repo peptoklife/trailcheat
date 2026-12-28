@@ -309,10 +309,26 @@
           return new maplibregl.MercatorCoordinate((c.x * size + d[k] + ((d[k + 2] >> 4) << 8)) / n, (c.y * size + d[k + 1] + ((d[k + 2] & 15) << 8)) / n).toLngLat().distanceTo(new maplibregl.LngLat(at[0], at[1])) > near;
         };
       }
+      // How clearly the map library draws a sign at a spot, 0 to 1, by its own rule (calculate_visibility in MapLibre 4.7.1): just behind a ridge it draws a sign dim, farther behind not at all. null: it cannot be read now
+      function clear() {
+        var t = map.terrain, p = map.painter, tr = map.transform; if (!t || map.getPitch() < 5) return null;
+        var gl = p.context.gl, w = Math.round(p.width / devicePixelRatio), h = Math.round(p.height / devicePixelRatio), d = new Uint8Array(w * h * 4), m = tr.modelViewProjectionMatrix;
+        p.context.bindFramebuffer.set(t.getFramebuffer('depth').framebuffer); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, d); p.context.bindFramebuffer.set(null);
+        function open(x, y, z) {
+          var k = (Math.max(0, Math.min(h - 1, Math.floor((y * 0.5 + 0.5) * h))) * w + Math.max(0, Math.min(w - 1, Math.floor((x * 0.5 + 0.5) * w)))) * 4;
+          var far = (d[k] / 16777216 + d[k + 1] / 65536 + d[k + 2] / 256 + d[k + 3]) / 255; return 1 - Math.max(0, Math.min(1, -(far + 0.0001 - z) * 500));
+        }
+        return function (at) {
+          var g = new maplibregl.LngLat(at[0], at[1]), c = maplibregl.MercatorCoordinate.fromLngLat(g), v = [c.x * tr.worldSize, c.y * tr.worldSize, t.getElevationForLngLatZoom(g, tr.tileZoom), 1];
+          var o = [0, 1, 2, 3].map(function (i) { return m[i] * v[0] + m[i + 4] * v[1] + m[i + 8] * v[2] + m[i + 12]; }), x = o[0] / o[3], y = o[1] / o[3], z = o[2] / o[3], one = open(x, y, z);
+          return one > 0.95 ? 1 : (one + open(x, y + 0.01, z)) / 2;
+        };
+      }
       function everyLine() {
         if (!lines || !map.getSource('warn-now')) return;
         if (map.getLayoutProperty('tours', 'visibility') === 'none') return noExtra();          // no sign without its line either
-        var moving = map.isMoving(), step = moving ? 6 : 2, W = box.clientWidth, H = box.clientHeight, m = box.getBoundingClientRect(), top = map.getCanvas(), kept = [], hid = moving ? null : hills();
+        var moving = map.isMoving(), step = moving ? 6 : 2, W = box.clientWidth, H = box.clientHeight, m = box.getBoundingClientRect(), top = map.getCanvas(), kept = [], hid = moving ? null : hills(), sees = moving ? null : clear();
+        function bright(at) { return !sees || sees(at) > 0.95; }
         function bare(x, y) {          // the map itself is on top here: no key, button or box
           if (x < 0 || y < 0 || x >= W || y >= H) return false;
           var a = x >> 1, b = y >> 1, k = b * 4096 + a; return k in kept ? kept[k] : kept[k] = document.elementFromPoint(m.left + a * 2 + 1, m.top + b * 2 + 1) === top;
@@ -327,7 +343,7 @@
         }
         function size(name) { var d = map.getImage(name); return [d.data.width / d.pixelRatio / 2 + 2, d.data.height / d.pixelRatio / 2 + 2]; }
         var there = {}, now = [], gone = [], small = size(signs[0]), wide = size(signs[1]), words = [], cutOff = [];
-        function own(f, half) { var at = f.geometry.coordinates, q = map.project(at); return { x: q.x, y: q.y, i: f.properties.i, half: half, ok: whole(q.x, q.y, half) && !(hid && hid(q.x, q.y, at)) }; }
+        function own(f, half) { var at = f.geometry.coordinates, q = map.project(at); return { x: q.x, y: q.y, i: f.properties.i, half: half, ok: whole(q.x, q.y, half) && !(hid && hid(q.x, q.y, at)) && bright(at) }; }
         map.queryRenderedFeatures({ layers: ['warn-text'] }).forEach(function (f) { var q = own(f, wide); words.push(q); if (!q.ok) cutOff.push(q); });
         // A small sign under a sign with words that is itself cut off cannot be read either
         words.concat(map.queryRenderedFeatures({ layers: ['warn-sign'] }).map(function (f) { var q = own(f, small); q.ok = q.ok && whole(q.x, q.y, small, cutOff); return q; }))
@@ -354,10 +370,10 @@
             var mid = r[r.length >> 1], best = null, zoom = Math.min(18, Math.floor(map.getZoom()));
             [words, null].forEach(function (off) {          // beside the signs with words; only where there is no such spot, on top of one
               if (best) return;
-              r.forEach(function (e) { var far = Math.hypot(e.x - mid.x, e.y - mid.y); if ((!best || far < best.far) && whole(e.x, e.y, small, off)) best = { far: far, at: e.at }; });
+              r.forEach(function (e) { var far = Math.hypot(e.x - mid.x, e.y - mid.y); if ((!best || far < best.far) && whole(e.x, e.y, small, off) && bright(e.at)) best = { far: far, at: e.at }; });
               for (var out = 6; !best && out <= 48; out += 6) for (var k = 0; k < 16 && !best; k++) [mid, r[0], r[r.length - 1]].forEach(function (e) {
                 var x = e.x + out * Math.cos(k * Math.PI / 8), y = e.y + out * Math.sin(k * Math.PI / 8); if (best || !whole(x, y, small, off)) return;
-                var g = map.unproject([x, y]), q = map.project(g); if (Math.hypot(q.x - x, q.y - y) < 5) best = { at: [g.lng, g.lat] };
+                var g = map.unproject([x, y]), q = map.project(g); if (Math.hypot(q.x - x, q.y - y) < 5 && bright([g.lng, g.lat])) best = { at: [g.lng, g.lat] };
               });
             });
             if (best) now.push(mark(i, best.at), spot(i, best.at, zoom)); else if (!moving) gone.push([i, Math.max(0, r[0].p - 1e-4), Math.min(c.length - 1, r[r.length - 1].p + 1e-4)]);
