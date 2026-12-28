@@ -230,7 +230,7 @@
       note: 'The survey grid used in land descriptions. Shown when zoomed in; tap a spot and open “Location details” for its section.',
       samples: [S('section')] },
     { id: 'snow', label: 'Snowmobile trails', on: false,
-      note: 'Forest Service snow trails. In South Dakota most of the state’s snowmobile trails are missing. In Vermont only the parts of the VAST trails on public land are here: they need a VAST pass, open when VAST says so between December 16 and April 15, and are not public trails the rest of the year. New Hampshire’s club trails cross private land and are for the snow season only. Maine and New York have none here: their clubs and parks keep the maps. In Michigan, Minnesota and Wisconsin the states’ and clubs’ trails are missing too. Grooming, snow depth and closures are not shown.',
+      note: 'Forest Service snow trails, and state lines in some states: in Washington, New Hampshire and Vermont tap one to see who made it, its season and where to check. In South Dakota most of the state’s snowmobile trails are missing. In Vermont only the parts of the VAST trails on public land are here: they need a VAST pass, open when VAST says so between December 16 and April 15, and are not public trails the rest of the year. New Hampshire’s club trails cross private land and are for the snow season only. Maine and New York have none here: their clubs and parks keep the maps. In Michigan, Minnesota and Wisconsin the states’ and clubs’ trails are missing too. Grooming, snow depth and closures are not shown.',
       samples: [S('trailSnow')] }
   ];
 
@@ -1843,6 +1843,23 @@
     if (!said.length) return 'From the records named on the Sources page';
     return 'From ' + said.join('; ');
   }
+  // Snowmobile trails that come from a state and not from the Forest Service: who made the line, for which season, and where to ask. The layer files do
+  // not say it line by line. A line with a number is the Forest Service's; without one it is the state's of that square, and Vermont's all begin with
+  // "VAST snowmobile trail" (they also stand in New Hampshire's squares). Checked 28 Dec 2026: all 3,870 such lines of the three states lie on the state's
+  // own (tools/check_snow.py: run it after a rebuild, and before a state is added). Seasons read that day on the pages linked.
+  var SNOW_FROM = {
+    WA: { by: 'Washington State Parks', season: 'State grooming contracts usually run from December 1 to March 31. Each sno-park has its own dates.', url: 'https://parks.wa.gov/find-sno-parks', page: 'Sno-parks and dates (Washington State Parks)' },
+    NH: { by: 'New Hampshire Fish and Game Department and other state offices', season: 'Winter only. The state\u2019s record gives no dates. Clubs look after the trails, many on private land: a landowner can close one at any time.', url: 'https://www.nhstateparks.org/things-to-do/snowmobiling', page: 'Snowmobiling (New Hampshire State Parks)' },
+    VT: { by: 'Vermont Department of Forests, Parks and Recreation, from the Vermont Association of Snow Travelers (VAST)', season: 'December 16 to April 15, and a VAST trail pass is needed.', url: 'https://vtvast.org/ride-in-vermont/', page: 'Season and trail pass (VAST)' }
+  };
+  var SNOW_CHECK = 'Groomed and open only with enough snow: check with the state or the club before you go.';
+  function snowFrom(p, at) {
+    var code = '';
+    if (!at || p.id) return null;
+    if (/^VAST snowmobile trail/.test(p.name || '')) code = 'VT';
+    else atPoint(at).forEach(function (a) { if (under(a, at)) ['WA', 'NH'].forEach(function (c) { if ((a.states || []).indexOf(c) >= 0) code = c; }); });
+    return SNOW_FROM[code] || null;
+  }
   // Rules of a park that hold on all of its ground, by the name of the land: said on a tap on the land, and on a road or trail there. Read
   // 27 Dec 2026 in the park's own rules (Baxter State Park rules of 2024, sections 3 to 5, and baxterstatepark.org/general-info; nps.gov/acad, bicycling).
   var LAND_RULES = {
@@ -2144,7 +2161,15 @@
       h.textContent = p.name || 'Snowmobile trail';
       row(el, 'Number', p.id);
       row(el, 'Use', LEGEND.trailSnow.label);
-      row(el, 'Note', 'Grooming, snow depth and closures are not shown. Ask the ranger district.');
+      var snow = snowFrom(p, at);
+      if (snow) {
+        var snowDay = copied('snow_trails', '', at), snowLink = document.createElement('a');
+        row(el, 'Line from', snow.by + (snowDay ? ', copied ' + snowDay : ''));
+        row(el, 'Season', snow.season);
+        row(el, 'Note', SNOW_CHECK + ' This map does not know what is groomed or closed today.');
+        snowLink.href = snow.url; snowLink.textContent = snow.page; snowLink.rel = 'noopener'; snowLink.target = '_blank'; snowLink.className = 'site-link';
+        el.appendChild(snowLink);
+      } else row(el, 'Note', 'Grooming, snow depth and closures are not shown. Ask the ranger district.');
     } else if (s === 'land' && region.id === 'CH') {
       h.textContent = p.name || p.kind;
       if (p.kind === 'No data') row(el, 'Note', 'This map has no roads, trails or protected areas here, only the map pictures. Close in, the topo map is empty too: switch to Satellite.');
@@ -4305,7 +4330,7 @@
     applyBase: function () { if (ready) applyBase(); },      // js/stand.js: as it starts and ends
     embed: EMBED, busy: false, actions: [], bars: {}, lines: {}, addMark: addMark, flatBounds: flatBounds, firstOverlay: firstOverlay,
     src: src, held: function (name) { return held[name] && held[name].features; },
-    who: WHO, copied: copied, VIA: VIA, doubted: VEHICLES.doubted, doubtWords: doubtWords, RUBICON: RUBICON, isRubicon: isRubicon,        // js/files.js
+    who: WHO, copied: copied, snowFrom: snowFrom, SNOW_CHECK: SNOW_CHECK, VIA: VIA, doubted: VEHICLES.doubted, doubtWords: doubtWords, RUBICON: RUBICON, isRubicon: isRubicon,        // js/files.js
     directoryPending: function () { return !AREAS || !!cells; },
     // The American states a spot lies in, or that these lines come through (js/permits.js). In a square on a border the line between the states decides
     // (layers/borders.json, tools/build_borders.py); within about 400 m of it, or while that file is not here, each state counts.

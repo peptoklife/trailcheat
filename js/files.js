@@ -150,6 +150,7 @@
     return '';
   }
   function noDates(p) { return !p.jeep && !p.atv && !p.motorcycle && !p.wide && !p.undated && !p.nodates; }       // the rule can still say "open": the dates are missing, not refused
+  var tapped = null;             // where the line was tapped: tells whose snowmobile trail it is
   function rules(source, p, ride, day, dayText) {      // { say: [sentences], flag: what the name must say, src: whose record, osm: may the line be OpenStreetMap's }
     var say = [], flag = '', src, osm = false, who = ride && RIDES[ride.kind], kind = ride && ride.kind;
     function limit(note) {
@@ -183,7 +184,11 @@
       }
     } else if (source === 'snow_trails') {
       src = 'Forest Service or state snowmobile trail records';
-      say.push('Snowmobile trail, over snow only. Grooming, snow depth and closures are not known: ask the ranger district.');
+      var made = B.snowFrom(p, tapped);          // a state's own line: its maker, season and page
+      if (made) {
+        src = made.by;
+        say.push('Snowmobile trail, over snow only. Season: ' + made.season + ' ' + B.SNOW_CHECK + ' ' + made.url);
+      } else say.push('Snowmobile trail, over snow only. Grooming, snow depth and closures are not known: ask the ranger district.');
       if (who) flag = 'over snow only';
     } else if (/^ON/.test(p.src || '')) {
       window.ONTARIO.lines(source, p).forEach(function (r) { say.push(r[0] + ': ' + r[1].replace(/\.$/, '') + '.' + (r[2] ? ' ' + r[2] : '')); });
@@ -306,6 +311,7 @@
   }
   var WORD = { mvum_roads: 'Road', mvum_trails: 'Trail', trails: 'Trail', roads_added: 'Road', snow_trails: 'Snowmobile trail' };
   function build(source, c) {
+    tapped = c.lngLat;
     var at = [c.lngLat.lng, c.lngLat.lat], all = B.line.pieces(source, c.props), n = B.line.nearest(all.map(function (x) { return x.line; }), at);
     if (n < 0) return { no: 'That line is not loaded any more. Tap it again.' };
     var first = all[n], why = shutToAll(source, first.props), word = WORD[source], m = flat(at);
