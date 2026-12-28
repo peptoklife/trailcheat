@@ -703,6 +703,9 @@ AREAS = {     # west, south, east, north
     "athensoh": {"name": "Athens, Burr Oak and the Monday Creek east side", "box": (-82.20, 39.265, -81.40, 39.845), "states": ("OH", "WV",)},
     # The southeast: one square for each riding place, same grid (southeast.py and a file for each state)
     "houstonvalley": {"name": "Houston Valley, Dalton and Fort Mountain", "box": (-85.40, 34.625, -84.60, 35.205), "states": ("GA", "TN",)},
+    "blueridgega": {"name": "Beasley Knob, Davenport Mountain, Blue Ridge and Blairsville", "box": (-84.60, 34.625, -83.80, 35.205), "states": ("GA", "NC", "TN",)},
+    "dahlonega": {"name": "Whissenhunt, Dahlonega and Dawsonville", "box": (-84.60, 34.045, -83.80, 34.625), "states": ("GA",)},
+    "towncreekga": {"name": "Town Creek, Greensboro and the Oconee National Forest", "box": (-83.80, 33.465, -83.00, 34.045), "states": ("GA",)},
     "kentuck": {"name": "Kentuck, Cheaha and Anniston", "box": (-86.20, 33.465, -85.40, 34.045), "states": ("AL",)},
     "enoree": {"name": "Enoree, Whitmire and Clinton", "box": (-82.20, 34.045, -81.40, 34.625), "states": ("SC",)},
     "ocalanorth": {"name": "Ocala National Forest, north: Delancy and Salt Springs", "box": (-82.20, 29.405, -81.40, 29.985), "states": ("FL",)},
