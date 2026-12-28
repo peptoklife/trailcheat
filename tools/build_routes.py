@@ -401,6 +401,8 @@ class Records:
                     add(official(p), f["geometry"])
                 elif (not areas.ONTARIO or p.get("src") == "ONT") and blm_record("trails", p):
                     add(blm_record("trails", p), f["geometry"])
+                elif re.match(r"(Not for motor vehicles|Foot and horse only)[^/]*$", p.get("state") or "") and not p.get("motor"):       # Idaho Parks: it can only take away
+                    add(["B", p.get("name", ""), "", "State record: Not for motor vehicles"], f["geometry"])
                 elif season(p):
                     add(season(p), f["geometry"])
             for f in layer("roads_added", area):
