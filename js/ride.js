@@ -283,7 +283,7 @@
   function legend(open) {
     $('ride-legend').hidden = !open;
     $('ride-summary').hidden = open || !small || !kind;
-    $('ride-summary').textContent = kind === 'bicycle' ? 'Records only. Check signs.' : 'Records only. Red: closed. Dashed: confirm. Check signs.';
+    $('ride-summary').textContent = kind === 'bicycle' ? 'Wilderness trails are hidden. Check signs.' : 'Records only. Red: closed. Dashed: confirm. Check signs.';
     $('ride-toggle').setAttribute('aria-expanded', String(open));
     $('ride-toggle').textContent = open ? 'Hide legend' : 'Legend';
   }

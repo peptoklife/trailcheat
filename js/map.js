@@ -2558,7 +2558,7 @@
     // A popup can be up before the scripts that know the rules and closures have run: it says so at once, and is written again when they have
     // (the map may have moved to make room for the popup: the spot decides, not the place on the screen that was tapped)
     var early = document.readyState === 'loading', redo = function () { if (spot !== selected) return; var same = mine === spot; coords(lngLat, map.project(lngLat), given); if (same) mine = spot; };
-    if (window.BCM.permits) window.BCM.permits.show(el, lngLat, el._props, el._source, function () { if (spot && spot.getElement().contains(el)) fitMenu(); });
+    if (window.BCM.permits) window.BCM.permits.show(el, lngLat, el._search || el._props, el._search ? 'search' : el._source, function () { if (spot && spot.getElement().contains(el)) fitMenu(); });
     else noRules(el, early);
     if (early) document.addEventListener('DOMContentLoaded', redo, { once: true });
     if (cell) row(el, 'Cell coverage', cell);
@@ -2799,6 +2799,11 @@
     var spotHits = ask(e.point, ids).filter(close);
     var has = function (id) { return spotHits.filter(function (f) { return f.layer.id === id; })[0]; };
     var lot = has('lots-fill'), land = has('land-fill'), top = hits[0];
+    if (e.preferredLine) {
+      top = hits.find(function (f) {
+        return f.layer.type === 'line' && f.properties.name && bare(f.properties.name) === bare(e.preferredLine);
+      }) || top;
+    }
     // A lot counts as private when its middle lies outside the public land on record: at this very spot the land record itself knows better.
     var ours = land && land.properties.kind !== 'Private land', split = !!(lot && lot.properties.private && ours);
     var isPrivate = !!(lot && lot.properties.private && !ours);        // private, and no public land on record at the spot
@@ -3384,7 +3389,7 @@
         marker.getPopup().remove();
         var point = at || lngLat;
         coords(point, null, function () {
-          var card = whatIs({ lngLat: point, point: map.project(point) });
+          var card = whatIs({ lngLat: point, point: map.project(point), preferredLine: at && name });
           var title = card && card.querySelector('h3');
           // A nearby badge can be under the pin. Keep the result as the title and the badge as a detail.
           if (kind && (!title || bare(title.textContent) !== bare(name))) {
@@ -3397,6 +3402,7 @@
             var heading = document.createElement('h3');
             heading.textContent = name;
             card.prepend(heading);
+            card._search = { name: name, kind: kind, box: box, area: area };
           }
           return card;
         });

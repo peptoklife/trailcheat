@@ -234,6 +234,13 @@
     });
   }
 
+  function tripPlaces(lines, kind) {
+    var foot = kind === 'foot' || kind === 'bicycle';
+    return (hikes || []).filter(function (h) {
+      return (h.ride ? !foot || h.foot || h.bike && kind === 'bicycle' : foot || h.road) && lines.some(function (l) { return meets(h, l); });
+    });
+  }
+
   B.permits = {
     closes: closes,
     lost: LOST, lostRide: LOSTRIDE, motor: motor, rides: rides, ready: function () { return !!hikes; }, load: load, show: show,
@@ -242,14 +249,11 @@
     },
     state: function (props, lines, source) { return hikes && rides(source, props) ? ruled(lines) : []; },
     alerts: function () { return (hikes || []).filter(function (h) { return h.alert; }).map(function (h) { return { say: h.alert, boxes: boxes(h), marks: h.marks || [], along: !!h.along }; }); },
-    tripAlerts: function (lines) { return (hikes || []).filter(function (h) { return h.alert && lines.some(function (l) { return meets(h, l); }); }).map(function (h) { return h.alert; }); },
+    tripAlerts: function (lines, kind) { return tripPlaces(lines, kind).filter(function (h) { return h.alert; }).map(function (h) { return h.alert; }); },
     // A trip has no trail names to go by, only its way: every rule whose ground it touches is said. With a motor, those about riding and about
     // the road; by bicycle or on foot, those about hiking, and of the riding places those that ask it of everyone.
     trip: function (lines, kind) {
-      var foot = kind === 'foot' || kind === 'bicycle';
-      return (hikes || []).filter(function (h) {
-        return (h.ride ? !foot || h.foot || h.bike && kind === 'bicycle' : foot || h.road) && lines.some(function (l) { return meets(h, l); });
-      }).map(function (h) { return 'On or close to this trip, ' + h.by + '. ' + sentence(h); })
+      return tripPlaces(lines, kind).map(function (h) { return 'On or close to this trip, ' + h.by + '. ' + sentence(h); })
         .concat(hikes && /^(atv|utv|motorcycle)$/.test(kind) ? ruled(lines) : []);
     }
   };

@@ -136,7 +136,7 @@
     state = 'done';
     B.planned = { ms: r.ms, areas: r.areas, legs: legs };       // for the tests
     show(); draw();
-    if (again && !bar.hidden) look();
+    if (again && !bar.hidden) requestAnimationFrame(look);
   }
 
   // ---- The whole trip as one line, with where each point is along it
@@ -203,15 +203,18 @@
     var x0 = 180, y0 = 90, x1 = -180, y1 = -90, t = whole();
     (t ? t.line : []).concat(cur.pts.map(xy)).forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); });
     B.toRegion(cur.pts[0]);
-    var room = map.getContainer(), low = bar.hidden ? 90 : Math.min(room.clientHeight * 0.68, bar.offsetHeight + 34), wide = room.clientWidth > 1100 && !bar.hidden, dock = !bar.hidden && room.clientWidth >= 700 && bar.getBoundingClientRect().left > room.clientWidth * 0.4;     // tablets: the card is at the right
+    var room = map.getContainer(), frame = room.getBoundingClientRect(), card = bar.getBoundingClientRect();
+    var low = bar.hidden ? 90 : frame.bottom - card.top + 16;
+    var wide = room.clientWidth > 1100 && !bar.hidden, dock = !bar.hidden && room.clientWidth >= 700 && card.left > room.clientWidth * 0.4;
+    var side = !bar.hidden && room.clientHeight <= 560 && card.left - frame.left > 120;
     var header = $('fresh');
-    var top = header && !bar.hidden ? Math.max(46, header.getBoundingClientRect().bottom + 16) : 46;
+    var top = header && !bar.hidden && getComputedStyle(header).visibility !== 'hidden' ? Math.max(46, header.getBoundingClientRect().bottom + 16) : 46;
     var bars = $('top-bars').getBoundingClientRect();
     if (bars.height) top = Math.max(top, bars.bottom - room.getBoundingClientRect().top + 16);
-    var bottom = dock ? 150 : wide ? 80 : low;
+    var bottom = side ? 80 : dock ? 150 : wide ? 80 : low;
     top = Math.min(top, room.clientHeight - bottom - 40);
     var padding = { top: top, left: wide && !dock ? bar.offsetWidth + 50 : dock ? 50 : 40,
-      right: dock ? bar.offsetWidth + 90 : wide ? 80 : 66, bottom: bottom };
+      right: side ? frame.right - card.left + 16 : dock ? bar.offsetWidth + 90 : wide ? 80 : 66, bottom: bottom };
     map.fitBounds([[x0, y0], [x1, y1]], { padding: padding, maxZoom: 15 });
   }
 
@@ -305,7 +308,10 @@
           });
         });
     });
-    if (B.permits && B.permits.ready() && cur.kind !== 'foot' && cur.kind !== 'bicycle') messages = messages.concat(B.permits.tripAlerts(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; }))));
+    if (B.permits && B.permits.ready()) {
+      var lines = t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; }));
+      messages = messages.concat(B.permits.tripAlerts(lines, cur.kind));
+    }
     if (t.mistTrail) messages.push('Mist Trail sections close in winter. Check Yosemite conditions below.');
     if (s.near > 0) messages.push('Possible closure: ' + miles(s.near) + ' beside or on a route listed as closed' +
       (land() === 'CH' ? '.' : ' to your vehicle.'));
@@ -360,7 +366,10 @@
     var checking = false, ok = t && state === 'done', any = ok && (t.road > 0 || t.straight > 0);
     var details = $('plan-details');
     details.hidden = !any;
-    bar.classList.toggle('plan-overview', !!any && details.getAttribute('aria-expanded') !== 'true');
+    var overview = !!any && details.getAttribute('aria-expanded') !== 'true';
+    var changedView = bar.classList.contains('plan-overview') !== overview;
+    bar.classList.toggle('plan-overview', overview);
+    if (changedView && any && !again && !bar.hidden) requestAnimationFrame(look);
     out.hidden = n < 2 || !!cur.choose; sub.hidden = true; sub.textContent = '';
     if (n > 1) {
       out.textContent = state === 'busy' ? 'Finding the way…' : state === 'failed' ? gone : !t ? '' :
