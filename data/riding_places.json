@@ -59,5 +59,6 @@
 "cranelake": [["Boundary Waters Canoe Area Wilderness", -91.2363, 48.069, "Wilderness"]],
 "uwharrie": [["Uwharrie OHV Trails", -80.07309, 35.40507]],
 "loganwv": [["Hatfield-McCoy Trails", -81.97369, 37.88173]],
-"animas": [["Ouray", -107.67146, 38.02278, "Town or place"]]
+"animas": [["Ouray", -107.67146, 38.02278, "Town or place"]],
+"ocotillowells": [["Carrizo Impact Area", -116.05, 32.91, "Closed ground: do not enter"], ["Carrizo bombing range", -116.05, 32.91, "Closed ground: do not enter"]]
 }
