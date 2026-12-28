@@ -163,7 +163,7 @@
       clear(); out.textContent = '';
       undo();
       if (!r) {
-        out.appendChild(el('p', Object.keys(avoid).length ? 'No other way was found. Put back something you left out, or ask a lift operator.' : 'This map shows no marked way between these. Ask a lift operator or ski patrol.'));
+        out.appendChild(el('p', Object.keys(avoid).length ? 'This map has no other way. Put back something you left out, or ask a lift operator.' : 'This map has no marked way between these. There may still be one on the mountain: ask a lift operator or ski patrol.'));
         return;
       }
       if (!r.path.length) { out.appendChild(el('p', 'You are already there.')); return; }

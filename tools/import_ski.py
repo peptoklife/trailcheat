@@ -27,6 +27,7 @@ import math
 import os
 import re
 import shutil
+import subprocess
 from html import escape, unescape
 
 import areas
@@ -304,6 +305,13 @@ LIST_ROOM = (".x3d #list{padding-top:8px}@media(max-width:900px){.x3d #list>labe
              "#pane-runs .sorter select{min-height:44px;padding:2px 8px}#pane-runs .rows{margin:2px 0}}\n")
 
 
+# A pair without a way: the map does not know one, which does not say there is none on the mountain (28 Dec 2026)
+NO_WAY = [("'This map shows no marked way between these. Ask a lift operator or ski patrol.'",
+           "'This map has no marked way between these. There may still be one on the mountain: ask a lift operator or ski patrol.'"),
+          ("'No other way was found. Put back something you left out, or ask a lift operator.'",
+           "'This map has no other way. Put back something you left out, or ask a lift operator.'")]
+
+
 def labels(app):
     """LABELS and LIST_ROOM in the shared code of the ski pages; code that has them already stays as it is."""
     path = os.path.join(app, "js", "map.js")
@@ -311,6 +319,9 @@ def labels(app):
         write(swap(read(path), *LABELS), path)
         path = os.path.join(app, "js", "explore.js")
         write(swap(read(path), *LABELS_3D), path)
+    path = os.path.join(app, "js", "extras.js")
+    text = read(path)
+    write(swap(text, *((old, new, 0 if new in text else 1) for old, new in NO_WAY)), path)
     path = os.path.join(app, "css", "explore.css")
     write(re.sub(r"(?m)^\.x3d #list\{padding-top:8px\}.*\n", "", read(path)) + LIST_ROOM, path)
 
@@ -566,6 +577,27 @@ def corrections(slug):
             raise SystemExit(f"{slug}: no run called {old} any more: look at NAMES")
         for t in texts:
             write(read(t).replace(old, new), t)
+
+
+def no_way(slug):
+    """What Directions cannot do, in the page's list of what is missing: asked of the route code itself (tools/ski_ways.js), so it changes with the runs."""
+    page = os.path.join(ROOT, "ski", slug, "index.html")
+    html = re.sub(r'<li data-noway>.*?</li>', "", read(page), flags=re.S)
+    if json.loads(read(ROOT, "ski", slug, "data", "lifts.geojson"))["features"] and not re.search(r"#go-dir[^}]*display: ?none", html):      # some maps come without Directions
+        got = json.loads(subprocess.run(["node", os.path.join(ROOT, "tools", "ski_ways.js"), slug], check=True, capture_output=True, text=True).stdout)
+
+        def named(names):
+            return escape(", ".join(names if len(names) < 17 else names[:15])) + (f" and {len(names) - 15} more" if len(names) > 16 else "")
+        said = [(got["lifts"], "The map data has almost no way to these lifts, so Directions seldom lead there: {}."),
+                (got["tops"], "The map data does not join the top of these lifts to the rest: {}. From there Directions lead nowhere, or only to a few spots close by."),
+                (got["places"], "The map data does not join these places to the rest: {}. From there Directions lead nowhere, or only to a few spots close by."),
+                (got["runs"], "The map data does not join these runs to the rest: {}. From there Directions lead nowhere, or only to a few spots close by."),
+                (got["parts"], "Not all parts of this ski area are joined in the map data. Directions find no way between some of them.")]
+        more = "".join(f"<li data-noway>{text.format(named(x)) if isinstance(x, list) else text}</li>" for x, text in said if x)
+        html, n = re.subn(r"(What this map is missing</h2><ul>.*?)</ul>", lambda m: m[1] + more + "</ul>", html, count=1, flags=re.S)
+        if n != 1:
+            raise SystemExit(f"{slug}: no list of what the map is missing")
+    write(html, page)
 
 
 def slopes(slug):
@@ -834,6 +866,7 @@ def main():
             write(weather(way_out(read(page), d), d), page)
             towers(d, None)
             corrections(d)
+            no_way(d)
             slopes(d)
         for d in pages():
             renew(d)
@@ -938,6 +971,7 @@ def main():
     write(weather(way_out(html, slug), slug), out, "index.html")
     stretch(slug)                                    # its note, now that the page is here
     corrections(slug)                                # and the names in its words
+    no_way(slug)
     write(json.dumps({"name": f"{name} ski map, Trailcheat", "short_name": name, "start_url": at, "scope": f"/ski/{slug}", "display": "standalone",
                       "background_color": "#1f3a2b", "theme_color": "#1f3a2b",
                       "icons": [{"src": f"/icons/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png"} for n in (192, 512)]}, indent=1),
