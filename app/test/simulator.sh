@@ -1,6 +1,8 @@
 #!/bin/bash
 # Starts the built app on a simulator, looks that it stays up, and takes a picture of each screen. simulator.sh <iPhone | iPad | Duo> <App.app> <folder for pictures>
 set -euo pipefail
+# A simulator can hang for good: no call may take longer than five minutes
+xcrun() { perl -e 'alarm 300; exec @ARGV' xcrun "$@"; }
 kind="$1"; app="$2"; out="$3"; id=com.trailcheat.app; mkdir -p "$out"
 dev=$(xcrun simctl list devices available -j | python3 -c "
 import json, re, sys
@@ -28,7 +30,8 @@ P
 shot() {
   local n="$1" s="$2"; shift 2
   xcrun simctl terminate "$dev" "$id" 2> /dev/null || true
-  env "$@" xcrun simctl launch "$dev" "$id" > /dev/null; sleep "$s"
+  local ok=0 try; for try in 1 2; do env "$@" perl -e 'alarm 120; exec @ARGV' xcrun simctl launch "$dev" "$id" > /dev/null && { ok=1; break; }; echo "$kind $n: did not start, try $try"; done; [ $ok = 1 ] || bad=1
+  sleep "$s"; echo "$(date +%T) $kind $n"
   if [ "$kind" = Duo ]; then        # 1: the small screen outside, 3: the large one inside. Only one may be lit
     local d got=0; for d in 1-outside 3-inside; do xcrun simctl io "$dev" screenshot --display="${d%%-*}" "$out/$kind-$n-${d#*-}.png" 2> /dev/null && got=1 || echo "$kind $n: no picture of the screen ${d#*-}"; done
     [ $got = 1 ] || bad=1

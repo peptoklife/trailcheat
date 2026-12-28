@@ -38,6 +38,8 @@ for name, road, trail, search in LINES:
     assert roads.public(name) == road, (name, roads.public(name))
     assert roads.public(name, True) == trail, (name, roads.public(name, True))
     assert roads.hidden(name) != search, name
+import json      # noqa: E402
+import os      # noqa: E402
 import old_names      # noqa: E402
 HERE = [-116.0857, 34.0266]
 OLD = [      # the name, its kind, where, what the map shows. Both ways: a slur goes, and what only looks like one stays
@@ -47,6 +49,7 @@ OLD = [      # the name, its kind, where, what the map shows. Both ways: a slur 
     ("Chinaman Trail #137", "trails", HERE, "Trail 137"), ("Negro Creek Trail 612", "Hiking trail", HERE, "Trail 612"), ("Darkey Creek Trail (5251)", "routes", None, "Trail 5251"), ("Chinaman Hat Road (NF 642)", "routes", None, "NF 642"),
     ("BLM 4532: Negro Canyon Road", "trails", HERE, "BLM 4532"), ("Negro Creek Spur Road (BLM 32-4-12.1)", "routes", None, "BLM 32-4-12.1"), ("Backcountry Camp 32, Injun Creek Access", "trails", HERE, "Backcountry Camp 32"),
     ("Negro Canyon Road 2N16", "mvum_roads", HERE, "Road 2N16"), ("FR 123 Negro Ridge Road", "roads_added", HERE, "FR 123"), ("Redskin Creek Road (CR 2300, FR 550)", "routes", None, "CR 2300, FR 550"),
+    ("2N16 Negro Creek Trail", "trails", HERE, "Trail 2N16"), ("Negro Creek Trail #2N16", "trails", HERE, "Trail 2N16"),
     ("Negro Canyon Road (closed 2020)", "routes", None, None), ("Negro Creek Trail, Closed", "trails", HERE, None), ("5500: Japs Valley", "roads_added", HERE, "Road 5500"),
     ("Yansing (Chinaman) Gulch Trail 6043", "routes", None, "Yansing Gulch Trail 6043"),
     ("Cerro Negro Loop", "trails", HERE, "Cerro Negro Loop"), ("Rio Negro", "creeks", HERE, "Rio Negro"), ("Arroyo del Ojo Negro", "creeks", HERE, "Arroyo del Ojo Negro"), ("Oro Negro Mining Co", "mines", HERE, "Oro Negro Mining Co"),
@@ -58,4 +61,10 @@ OLD = [      # the name, its kind, where, what the map shows. Both ways: a slur 
 for name, kind, at, want in OLD:
     assert old_names.fair(name, kind, at and [at]) == want, (name, old_names.fair(name, kind, at and [at]))
 assert old_names.fair("Squaw Canyon", "creeks", old_names.ends({"coordinates": [[-110.4362, 33.17], [-109.9, 33.5], [-109.5, 33.9]]})) == "Santa Teresa Canyon"      # its mouth is the place in the list
-print(f"names: {len(SITES) + len(PLACES) + len(LINES) + len(OLD) + 43} checks passed")
+assert old_names.corners(["X", "Creek or river", -120, 35, -119, 36]) == [[-120, 35], [-119, 36], [-119.5, 35.5]]
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "place_facts.json")) as f:      # the lists on the place pages
+    for square, facts in json.load(f).items():
+        for kind, rows in (facts.get("more") or {}).items():
+            for key in rows if isinstance(rows, dict) else ():
+                assert not old_names.SQUAW.search(key) and all(old_names.fair(part, "trails") == part for part in key.split("|")), (square, kind, key)
+print(f"names: {len(SITES) + len(PLACES) + len(LINES) + len(OLD) + 45} checks passed")

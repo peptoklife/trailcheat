@@ -31,9 +31,25 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const page = await context.newPage(); page.setDefaultTimeout(30000);
     page.on('pageerror', (e) => seen.errors.push(e.message));
     page.on('console', (m) => { if (/Content.Security|Refused/i.test(m.text())) seen.errors.push(m.text().slice(0, 200)); });
+    // A new page has no storage: the app puts back what the phone's file holds and loads itself again, once. Nothing may be asked before that second load.
+    const kept = path.join(out, 'data', 'kept.json'), twice = !tel.calls.unread && fs.existsSync(kept) && Object.keys(JSON.parse(fs.readFileSync(kept, 'utf8'))).length > 0;
+    await page.addInitScript(() => { window.second = !!localStorage.getItem('app-kept'); });
     await page.goto(tel.root + '/' + (hash || ''), { waitUntil: 'load' });
-    await page.waitForFunction(() => window.BCM && window.BCM.map && window.BCM.held);
+    await page.waitForFunction((two) => (window.second || !two) && window.BCM && window.BCM.map && window.BCM.held && document.readyState === 'complete', twice);
     return { context, page, seen };
+  }
+  // WebKit says "due to access control checks" of a request that was cut off with its page, too. So each such address is asked again: a server that lets the app in was only cut off.
+  async function real(errors) {
+    const bad = [];
+    for (const e of errors) {
+      const u = (/https?:\/\/[^\s'"]+/.exec(e) || [''])[0];
+      if (!/due to access control checks/.test(e)) bad.push(e);
+      else if (!u.startsWith(tel.root + '/')) {
+        const r = u && await fetch(u, { headers: { Origin: tel.root }, signal: AbortSignal.timeout(20000) }).catch((x) => ({ headers: new Map(), status: x.message }));
+        if (!r || !['*', tel.root].includes(r.headers.get('access-control-allow-origin'))) bad.push(e + ' (asked again: ' + (r ? r.status : 'no address') + ')');
+      }
+    }
+    return bad;
   }
   const roads = (page) => page.waitForFunction(() => { const r = window.BCM.held('roads_added'); return r && r.length > 100 && r.length; }).then((h) => h.jsonValue());
 
@@ -59,6 +75,13 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await a.page.waitForURL('**/sources/index.html'); assert.match(await a.page.title(), /Sources/); const said = await a.page.evaluate(() => document.querySelector('main').innerText);
     assert(!/Planetary|OSIP|Ada County Highway|swisstopo|Ontario/.test(said), 'names a source the app does not use'); assert.match(said, /NAIP Plus/);
     await a.page.click('a[href="/map"]'); await a.page.waitForURL('**/index.html'); await a.page.waitForFunction(() => window.BCM && window.BCM.held);
+  });
+  await a.context.close();
+  a = await open('#at=44.8097,-118.4175', true);
+  await check("a slow answer to the phone's question: no complaint meanwhile", async () => {
+    Object.assign(tel.geo, { answer: 'granted', slow: 34000 }); await a.page.waitForFunction(() => window.BCM.map.style._loaded); await a.page.click('#locate'); await wait(32500);
+    assert.deepStrictEqual(await a.page.evaluate(() => [document.getElementById('toast').hidden || document.getElementById('toast').textContent, window.TRAILCHEAT_APP.asking()]), [true, true]);
+    await wait(2500); await tel.send(a.page, 'position', { lat: 44.8097, lon: -118.4175, accuracy: 5, time: Date.now() }); await a.page.waitForFunction(() => /Following me/.test(document.getElementById('locate').textContent), null, { timeout: 8000 });
   });
   await a.context.close();
   }
@@ -96,7 +119,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await a.page.waitForLoadState('load'); await a.page.waitForFunction(() => window.BCM && window.BCM.held);
   // The app reloads itself once after it put the kept things back: WebKit reports the requests that this cuts off. Anything else, or later, is a fault.
   await wait(500); const cut = a.seen.errors.splice(0);
-  await check('putting them back breaks nothing but the page it leaves', async () => { assert.deepStrictEqual(cut.filter((e) => !/due to access control checks/.test(e)), []); return cut.length + ' requests cut off'; });
+  await check('putting them back breaks nothing but the page it leaves', async () => { assert.deepStrictEqual(await real(cut), []); return cut.length + ' requests cut off'; });
   await check('no signal: opens on the saved area with its roads and pictures', async () => {
     const n = await roads(a.page); await a.page.waitForFunction(() => window.BCM.map.areTilesLoaded()); await wait(2000);
     await a.page.screenshot({ path: out + '/no-signal.png' });
@@ -188,7 +211,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await check('the list of saved maps cannot be read: the map opens all the same, and nothing is lost', async () => {
     const list = fs.readFileSync(path.join(dir, 'index'), 'utf8');
     tel.calls.noDisk = true; await again(); await a.page.waitForFunction(() => window.BCM.map.style && window.BCM.map.style._loaded); await wait(500);      // no signal in this part, so no roads
-    assert.strictEqual(fs.readFileSync(path.join(dir, 'index'), 'utf8'), list); assert.deepStrictEqual(a.seen.errors.splice(0).filter((e) => !/due to access control checks/.test(e)), []);      // those were cut off with the page before
+    assert.strictEqual(fs.readFileSync(path.join(dir, 'index'), 'utf8'), list); assert.deepStrictEqual(await real(a.seen.errors.splice(0)), []);      // those were cut off with the page before
     await a.context.close(); a = await open('', true);                                    // the disk still fails, but there is signal: the map's pictures come from their servers
     assert.deepStrictEqual(await a.page.evaluate(() => Promise.all(['basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/10/368/175', 's3.amazonaws.com/elevation-tiles-prod/terrarium/10/175/368.png'].map((u) => fetch('https://' + u).then((r) => r.status, String)))), [200, 200]);
     tel.calls.noDisk = false; await again(); assert.strictEqual(await get(a.page), '["three"]');
@@ -222,6 +245,11 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await a.page.evaluate(() => { window.codes = []; navigator.geolocation.watchPosition(() => window.codes.push(0), (e) => window.codes.push(e.code)); }); await wait(300);
     await tel.send(a.page, 'position', at(1)); await tel.send(a.page, 'lost', {}); tel.geo.state = 'denied'; await tel.send(a.page, 'access', tel.access()); await tel.send(a.page, 'position', at(2)); await wait(300);
     assert.deepStrictEqual((await a.page.evaluate(() => window.codes)).slice(-3), [0, 2, 1]); assert.strictEqual(tel.geo.on, false);
+  });
+  await check('no message sends anybody to a browser', async () => {
+    const shown = await a.page.evaluate(() => ['Location is blocked. Allow location for this site in your browser settings, then try again.', 'No location yet. Check that location is switched on for your browser, then try again.', 'Copied.'].map((t) => { window.BCM.toast(t, true); return document.getElementById('toast').textContent; }));
+    assert.match(shown[0], /^Location is off for Trailcheat/); assert.match(shown[1], /^No location yet.*Settings/); assert.strictEqual(shown[2], 'Copied.');
+    for (const f of fs.readdirSync(path.join(www, 'js'))) for (const m of fs.readFileSync(path.join(www, 'js', f), 'utf8').matchAll(/'([^'\n]*your browser[^'\n]*)'/g)) if (/ocation/.test(m[1])) assert.doesNotMatch(await a.page.evaluate((t) => window.TRAILCHEAT_APP.words(t), m[1]), /browser|this site/, f);
   });
   await check('the first recording is explained first, and Cancel starts nothing', async () => {
     await a.page.click('#tools-open'); await a.page.click('#tool-track'); await a.page.waitForSelector('.app-ask[open]'); await a.page.screenshot({ path: out + '/record.png' }); assert.match(await a.page.textContent('.app-ask'), /even with the screen off/);
@@ -271,7 +299,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const got = await a.page.evaluate(async () => { window.l1 = await navigator.wakeLock.request('screen'); window.l2 = await navigator.wakeLock.request('screen'); await window.l1.release(); await window.l1.release(); return window.l2.released; }); assert.strictEqual(got, false); assert.strictEqual(tel.calls.awake, true);
     await a.page.evaluate(() => window.l2.release()); assert.strictEqual(tel.calls.awake, false);
   });
-  await check('no page errors', async () => assert.deepStrictEqual(a.seen.errors.filter((e) => !/due to access control checks/.test(e)), []));
+  await check('no page errors', async () => assert.deepStrictEqual(await real(a.seen.errors), []));
   await a.context.close();
   for (const [w, h] of [[820, 1180], [1180, 820]]) await check('iPad ' + w + ' x ' + h, async () => {
     a = await open('#at=44.8097,-118.4175', true, { viewport: { width: w, height: h }, userAgent: devices['iPad Pro 11'].userAgent }); await roads(a.page); await a.page.click('#tools-open'); await wait(1500); await a.page.screenshot({ path: `${out}/ipad-${w}.png` });

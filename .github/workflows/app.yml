@@ -41,10 +41,13 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24 }
       - name: The browser for the tests, outside the app
-        run: mkdir "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y > /dev/null && npm install --ignore-scripts --no-audit --no-fund playwright@1.56.1 && npx playwright install webkit
+        run: mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y > /dev/null && npm install --ignore-scripts --no-audit --no-fund playwright@1.56.1 && npx playwright install webkit
       - run: npm test
         working-directory: app
         env: { PLAYWRIGHT: '${{ runner.temp }}/pw/node_modules/playwright' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with: { name: web-test, path: app/test/out, retention-days: 7, if-no-files-found: ignore }
   simulator:
     strategy:
       fail-fast: false
@@ -83,6 +86,7 @@ jobs:
           xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO build | grep -E "error:|warning: .*TrailcheatPlugin|BUILD|\*\*" 
       - name: Start it and take a picture of each screen
+        timeout-minutes: 38                # less than the whole job, so the pictures made so far are still kept
         run: bash app/test/simulator.sh ${{ matrix.device }} "$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator/App.app" "$RUNNER_TEMP/pictures"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

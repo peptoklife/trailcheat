@@ -158,7 +158,7 @@
 
   // ---- 4. Location: the phone's own service, asked through the native part. The browser's is never used, so nobody is asked twice.
   var NO = { 1: 'Location is off for Trailcheat', 2: 'No position now', 3: 'No position in time' };
-  var last = null, watchers = {}, number = 0, running = false, access = null, status = new EventTarget();
+  var last = null, watchers = {}, number = 0, open = 0, running = false, access = null, status = new EventTarget();
   status.onchange = null;
   Object.defineProperty(status, 'state', { get: function () { return access || 'prompt'; } });
   function fault(code) { return { code: code, message: NO[code], PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 }; }
@@ -178,7 +178,7 @@
   function follow(yes, no, o, once) {
     var id = ++number, w = watchers[id] = { yes: yes, no: no, once: once }, max = o && o.timeout;
     function wait() { if (max > 0 && max < 1e9) w.timer = setTimeout(function () { if (watchers[id] !== w) return; if (once) drop1(id); run(); if (w.no) w.no(fault(3)); }, max); }
-    (access === 'granted' ? Promise.resolve({ state: access }) : A.native('geoAsk')).then(function (d) {
+    (access === 'granted' ? Promise.resolve({ state: access }) : question()).then(function (d) {
       if (watchers[id] !== w) return;
       took(d);
       if (watchers[id] !== w) return;
@@ -187,6 +187,13 @@
     }).catch(function () { if (watchers[id] === w) { drop1(id); if (w.no) w.no(fault(2)); } });
     return id;
   }
+  function question() { function shut() { open--; } open++; var q = A.native('geoAsk'); q.then(shut, shut); return q; }
+  A.asking = function () { return open > 0; };
+  // The website's messages send people to the settings of their browser. Here it is the phone.
+  A.words = function (text) {
+    if (!/your browser/.test(text)) return text;
+    return /^No location yet/.test(text) ? 'No location yet. Check that Location Services is on in Settings, then try again.' : 'Location is off for Trailcheat. Allow it in Settings, then try again.';
+  };
   function give(id, p) { var w = watchers[id]; clearTimeout(w.timer); if (w.once) { drop1(id); run(); } w.yes(p); }
   own(navigator, 'geolocation', {
     getCurrentPosition: function (yes, no, o) { follow(yes, no, o, true); },

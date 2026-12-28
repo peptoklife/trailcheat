@@ -58,7 +58,7 @@ exports.start = function (www, data) {
     awake(o) { calls.awake = o.on; return {}; },
     sheets() { calls.sheets++; return {}; },
     geoState: access,
-    geoAsk() { ask(); return access(); },
+    async geoAsk() { if (geo.slow && geo.state === 'prompt') await new Promise((y) => setTimeout(y, geo.slow)); ask(); return access(); },
     geoWatch(o) { geo.on = o.on; return {}; },
     trackStart() {
       ask();
