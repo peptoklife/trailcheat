@@ -6,7 +6,7 @@
    server makes each picture on request and refuses bursts. sw.js serves the saved copy; the cache names are listed there. */
 (function () {
   'use strict';
-  var B = window.BCM, tools = document.querySelector('.tools-body');
+  var B = window.BCM, tools = document.querySelector('.tools-body'), corridor = window.TripCorridor;
   if (!B || !B.map || !tools) return;
   var map = B.map;
   function $(id) { return document.getElementById(id); }
@@ -79,6 +79,18 @@
     return out.sort(function (a, b) { return a.z - b.z; });      // wide views first: a part-saved area is still a map
   }
   var AREAS = null, AIRPORTS = 'layers/airports/index.json';
+  var tripBands = new WeakMap();
+  function tripBand(rec) {
+    if (!tripBands.has(rec)) tripBands.set(rec, corridor.band(rec.line));
+    return tripBands.get(rec);
+  }
+  function picturesFor(rec) {
+    return rec.trip ? corridor.pictures(tripBand(rec), rec.zoom, MOST_PICTURES, template, tileX, tileY, REACH) : pictures(rec.box, rec.bases);
+  }
+  function contains(rec, box) {
+    return rec.trip ? corridor.covers(tripBand(rec), box) :
+      rec.box[0] <= box[2] && rec.box[2] >= box[0] && rec.box[1] <= box[3] && rec.box[3] >= box[1];
+  }
   var directoryPending = null;
   function areas() {
     if (AREAS) return Promise.resolve(AREAS);
@@ -125,13 +137,15 @@
     // Search: the landmarks of every area, and every name within about 35 miles (also the summits named in the standing view)
     out.push(NAMES, TOWNS, FAMOUS, WEIGHTS, AIRPORTS, PERMITS, BORDERS);
     airports.forEach(function (a) {              // the terminal of an airport in the saved square (js/airports.js)
-      if (recs.some(function (r) { return a.box[0] < r.box[2] && a.box[2] > r.box[0] && a.box[1] < r.box[3] && a.box[3] > r.box[1]; })) out.push('layers/airports/' + a.id + '.json');
+      if (recs.some(function (r) { return contains(r, a.box); })) out.push('layers/airports/' + a.id + '.json');
     });
     var grid = gridFor(all), places = new Set(), layers = new Set();
     recs.forEach(function (r) {
+      var route = r.trip && tripBand(r);
       var box = [r.box[0] - 0.75, r.box[1] - 0.51, r.box[2] + 0.75, r.box[3] + 0.51];
       grid.query(box).forEach(function (a) {
-        if (a.box[0] < box[2] && a.box[2] > box[0] && a.box[1] < box[3] && a.box[3] > box[1]) places.add(a.id);
+        if (a.box[0] >= box[2] || a.box[2] <= box[0] || a.box[1] >= box[3] || a.box[3] <= box[1]) return;
+        if (!route || corridor.covers(route, [a.box[0] - 0.75, a.box[1] - 0.51, a.box[2] + 0.75, a.box[3] + 0.51])) places.add(a.id);
       });
       r.layers.forEach(function (id) { if (grid.byId.has(id)) layers.add(id); });
     });
@@ -141,7 +155,7 @@
     });
     // A ski resort that 3D draws from somewhere in the saved square (the same measure, js/map3d.js): its lifts, trees and buildings for 3D (js/ski3d.js), usually 1 to 4 MB
     (B.ski || []).forEach(function (s) {
-      if (recs.some(function (r) { return B.skiTouches(s, r.box); })) SKI_FILES.forEach(function (f) { out.push(s.at + 'data/' + f); });
+      if (recs.some(function (r) { return r.trip ? tripBand(r).segments.some(function (seg) { return B.skiTouches(s, seg.box); }) : B.skiTouches(s, r.box); })) SKI_FILES.forEach(function (f) { out.push(s.at + 'data/' + f); });
     });
     ranges.forEach(function (start) { out.push(glyphFile(start)); });
     return out;
@@ -367,7 +381,8 @@
   // ---- Saving
   var job = null, renewal = null;
   async function count(rec) {               // counted from what is really there, never from memory
-    var have = {}, keys = await (await caches.open('bcm-area-' + rec.id)).keys(), all = pictures(rec.box, rec.bases);
+    var have = {}, keys = await (await caches.open('bcm-area-' + rec.id)).keys(), all = picturesFor(rec);
+    if (!all) throw new Error('Trip exceeds the picture limit');
     keys.forEach(function (k) { have[k.url] = true; });
     rec.total = all.length;
     return all.filter(function (p) { return !have[p.url]; });
@@ -408,7 +423,7 @@
       });
       if (!layersAt) layersAt = Date.now();
       rec.layersLost = lost;
-      rec.name = await nameOf(rec) || rec.name;
+      if (!rec.trip) rec.name = await nameOf(rec) || rec.name;
       var cache = await caches.open('bcm-area-' + rec.id), left = await count(rec);
       job.step = 'pictures'; job.all = rec.total; job.done = rec.total - left.length; job.start = job.done; job.began = Date.now(); draw();
       await each(left, async function (p) {
@@ -437,7 +452,7 @@
     if (lock) lock.release().catch(function () {});
     job = null;
     show('list');
-    B.toast(rec.whole ? 'Saved. This area now opens with no signal. Try it once in airplane mode before you go.' : 'Not everything was saved: ' + state(rec), !rec.whole);
+    B.toast(rec.whole ? 'Saved. ' + (rec.trip ? 'This trip' : 'This area') + ' now opens with no signal. Try it once in airplane mode before you go.' : 'Not everything was saved: ' + state(rec), !rec.whole);
   }
   async function nameOf(rec) {              // the nearest town, looked up in the files just saved
     var best = null, c = [(rec.box[0] + rec.box[2]) / 2, (rec.box[1] + rec.box[3]) / 2], lc = await caches.open('bcm-layers');
@@ -616,7 +631,11 @@
     opening++;
     card.hidden = true; view = ''; openingCenter = null;
     drawBoxes();
-    $('tools-open').focus();
+    if (tripCard) {
+      tripCard = null;
+      B.only();
+      if (!$('plan-offline').disabled) $('plan-offline').focus({ preventScroll: true });
+    } else $('tools-open').focus();
   }
   card.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
 
@@ -624,14 +643,15 @@
     var fresh = view !== what;
     view = what;
     card.hidden = false;
+    card.setAttribute('aria-label', what === 'trip' ? 'Save this trip for offline' : what === 'list' ? 'Saved maps' : 'Save this area for offline');
     card.textContent = '';
     var head = el('div', '', 'panel-head', card);
-    el('h2', what === 'list' ? 'Saved areas' : what === 'saving' ? 'Saving' : 'Save this area for offline', '', head);
+    el('h2', what === 'list' ? 'Saved maps' : what === 'saving' ? 'Saving' : what === 'trip' ? 'Save this trip for offline' : 'Save this area for offline', '', head);
     var x = btn('✕', close, head);
     x.className = 'icon-btn';
     x.setAttribute('aria-label', what === 'saving' ? 'Hide (saving goes on)' : 'Close');
     var body = el('div', '', 'tools-body', card);
-    ({ choose: choose, saving: saving, list: showList })[what](body);
+    ({ choose: choose, saving: saving, list: showList, trip: showTrip })[what](body);
     if (what === 'choose' && fresh) frame();
     drawBoxes();
     if (fresh) x.focus();
@@ -700,6 +720,71 @@
       layers: e.near.map(function (a) { return a.id; }), bytes: 0, total: e.count, missing: e.count, whole: false, date: Date.now() });
   }
 
+  var tripCard = null;
+  function showTrip(body) {
+    var rec = tripCard;
+    el('p', rec.name + ' · 1 mile on each side of the route.', 'hint', body);
+    el('p', 'Topo, satellite, heights, routes and rules. The map stays on this device.', 'hint', body);
+    if (!rec.ready) { el('p', 'Checking the size…', 'hint', body); return; }
+    var pics = picturesFor(rec);
+    if (!pics) {
+      el('p', 'This trip needs more than 6,500 pictures at zoom ' + rec.zoom + '. No part has been saved.', 'offline-bad', body);
+      if (rec.zoom > 13) btn('Use fewer zoom levels', function () { rec.zoom--; show('trip'); }, body);
+      else el('p', 'Even the widest view exceeds the limit. Save a shorter trip.', 'hint', body);
+      return;
+    }
+    var bytes = pics.reduce(function (n, p) { return n + 1000 * KB[p.kind][p.kind === 'dem' || p.z < 14 ? 0 : p.z < 16 ? 1 : 2]; }, 0);
+    layerFiles(AREAS, [rec]).forEach(function (f) {
+      if (!held[ROOT + f]) bytes += weightOf(f) || (GUESS[f.split('/').pop().replace('.json', '')] || GUESS.other) * 1e6;
+    });
+    var site = weights ? weights.site : SITE_MB * 1e6;
+    if (!siteHeld) bytes += site;
+    el('p', 'About ' + mb(bytes) + ' · ' + pics.length.toLocaleString('en-US') + ' pictures · zoom 7–' + rec.zoom + '.', 'offline-size', body);
+    if (rec.zoom < FINEST) el('p', 'The closest views will need a signal.', 'hint', body);
+    var row = el('div', '', 'tool-row', body);
+    if (rec.zoom > 13) btn('Less detail', function () { rec.zoom--; show('trip'); }, row);
+    if (rec.zoom < FINEST) btn('More detail', function () { rec.zoom++; show('trip'); }, row);
+    btn('Save trip', function () {
+      if (job || navigator.onLine === false) { B.toast('Saving needs a connection and an idle downloader.', true); return; }
+      if (list.length >= MOST_AREAS) { B.toast('Delete a saved map first. This device keeps up to five.', true); return; }
+      if (room && room.quota && room.quota - (room.usage || 0) < (bytes + (siteHeld ? site : 0)) * 1.2) {
+        B.toast('There is not enough space. Try less detail or free some room.', true); return;
+      }
+      rec.total = rec.missing = pics.length;
+      save(rec);
+    }, row);
+  }
+  B.saveTripOffline = async function (id, name, line) {
+    if (!CAN || !corridor || B.region().id !== 'US') { B.toast('Offline trip maps need a supported browser and a US route.', true); return; }
+    if (job) { show('saving'); return; }
+    if (list.some(function (r) { return r.trip === id; })) { show('list'); B.toast('This trip already has a saved map. Delete it first to save a new route.'); return; }
+    if (!Array.isArray(line) || line.length < 2 || line.some(function (p) {
+      return !Array.isArray(p) || !Number.isFinite(p[0]) || !Number.isFinite(p[1]) || Math.abs(p[0]) > 180 || Math.abs(p[1]) > 85;
+    })) { B.toast('The whole route is needed to save this trip.', true); return; }
+    var route = corridor.band(line);
+    var rec = tripCard = { id: Date.now().toString(36), trip: id, name: name, line: line, box: route.box,
+      bases: ['topo', 'sat'], zoom: FINEST, layers: [], bytes: 0, whole: false, date: Date.now() };
+    B.only('offline');
+    show('trip');
+    try {
+      var data = await Promise.all([areas(), readWeights(), readHeld(), readRoom()]);
+      if (tripCard !== rec || view !== 'trip') return;
+      var near = areasIn(data[0], route.box).filter(function (a) { return corridor.covers(route, a.box); });
+      var chosen = new Set();
+      near.forEach(function (a) { chosen.add(a.id); if (a.beside) chosen.add(a.beside); });
+      rec.layers = Array.from(chosen);
+      rec.ready = true;
+      show('trip');
+    } catch (e) {
+      if (tripCard === rec) { close(); B.toast('Could not check the offline size. Check your signal and try again.', true); }
+    }
+  };
+  B.tripMap = function (id) { return list.find(function (r) { return r.trip === id; }); };
+  B.removeTripMap = function (id) {
+    var rec = B.tripMap(id);
+    if (!rec || job) return Promise.resolve(false);
+    return remove(rec).then(function () { note(); drawBoxes(); return true; });
+  };
   function saving(body) {
     el('p', '', 'offline-size', body).id = 'offline-step';
     var bar = el('progress', '', '', body);
@@ -737,7 +822,7 @@
     if (!list.length) el('p', 'Nothing is saved on this device.', 'hint', body);
     list.forEach(function (rec) {
       var d = el('div', '', 'offline-item', body);
-      el('h3', rec.name + ', ' + squareSize(rec.miles), '', d);
+      el('h3', rec.name + ', ' + (rec.trip ? '1 mile each side · zoom ' + rec.zoom : squareSize(rec.miles)), '', d);
       el('p', kinds(rec.bases).replace(/^./, function (c) { return c.toUpperCase(); }) + ', ' + mb(rec.bytes) + ' of pictures, ' +
         new Date(rec.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }), '', d);
       el('p', state(rec), rec.whole ? 'offline-ok' : 'offline-bad', d);
@@ -778,8 +863,9 @@
   function drawBoxes() {
     var feats = [];
     if (!online || view === 'list' || view === 'choose' || view === 'saving') {
-      list.forEach(function (r) { feats.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: ring(r.box) } }); });
+      list.forEach(function (r) { feats.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: r.trip ? r.line : ring(r.box) } }); });
     }
+    if (view === 'trip' && tripCard) feats.push({ type: 'Feature', properties: { pick: true }, geometry: { type: 'LineString', coordinates: tripCard.line } });
     if (view === 'choose' && center) feats.push({ type: 'Feature', properties: { pick: true }, geometry: { type: 'LineString', coordinates: ring(boxOf(center, miles)) } });
     var data = { type: 'FeatureCollection', features: feats }, s = map.getSource('offline-box');
     if (s) { s.setData(data); return; }
@@ -792,7 +878,16 @@
       map.addLayer({ id: 'offline-pick', type: 'line', source: 'offline-box', filter: ['has', 'pick'], paint: { 'line-color': '#111827', 'line-width': 3 } });
     } catch (e) { map.once('style.load', drawBoxes); }
   }
-  function goTo(rec) { B.toRegion({ lng: (rec.box[0] + rec.box[2]) / 2, lat: (rec.box[1] + rec.box[3]) / 2 }); map.fitBounds([[rec.box[0], rec.box[1]], [rec.box[2], rec.box[3]]], { padding: 24, duration: 0 }); }
+  function goTo(rec) {
+    if (rec.trip) {
+      var first = rec.line[0];
+      B.toRegion({ lng: first[0], lat: first[1] });
+      map.jumpTo({ center: first, zoom: Math.min(13, rec.zoom) });
+      return;
+    }
+    B.toRegion({ lng: (rec.box[0] + rec.box[2]) / 2, lat: (rec.box[1] + rec.box[3]) / 2 });
+    map.fitBounds([[rec.box[0], rec.box[1]], [rec.box[2], rec.box[3]]], { padding: 24, duration: 0 });
+  }
 
   // ---- With no signal: say so, and say where the saved map is
   var online = true, wasOff = false, poll = null;
@@ -807,7 +902,7 @@
     doIt = f || null;
   }
   function areaAt(c) {
-    var here = list.filter(function (r) { return c.lng >= r.box[0] && c.lng <= r.box[2] && c.lat >= r.box[1] && c.lat <= r.box[3]; });
+    var here = list.filter(function (r) { return contains(r, [c.lng, c.lat, c.lng, c.lat]); });
     var b = shownBase();
     return here.filter(function (r) { return r.bases.indexOf(b) >= 0; })[0] || here[0];
   }
@@ -824,7 +919,7 @@
     var rec = areaAt(map.getCenter()), b = shownBase();
     if (!rec) saysThis('Offline: this spot is not saved', 'Go to saved area', function () { goTo(list[list.length - 1]); });
     else if (rec.bases.indexOf(b) < 0) saysThis('Offline: ' + (b === 'sat' ? 'satellite' : 'topo') + ' was not saved here', b === 'sat' ? 'Show topo' : 'Show satellite', function () { $(b === 'sat' ? 'base-topo' : 'base-sat').click(); });
-    else saysThis('Offline: showing saved area' + (rec.whole ? ', inside the dashed box' : '. ' + state(rec)));
+    else saysThis('Offline: showing saved ' + (rec.trip ? 'trip' : 'area') + (rec.whole ? (rec.trip ? ', within a mile of the route' : ', inside the dashed box') : '. ' + state(rec)));
   }
   async function look() {
     if (!list.length && !wasOff) return;
