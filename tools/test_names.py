@@ -105,4 +105,9 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data",
         for kind, rows in (facts.get("more") or {}).items():
             for key in rows if isinstance(rows, dict) else ():
                 assert all(old_names.fair(part, "trails") == part for part in key.split("|")), (square, kind, key)
+for name in ("names", "towns", "famous"):      # the lists Search looks through from far out: also the rows of squares that are only in the storage
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "layers", name + ".json")) as f:
+        for square, rows in json.load(f).items():
+            for r in rows:
+                assert old_names.fair(r[0], r[1], old_names.corners(r)) == r[0], (name, square, r)
 print(f"names: {len(SITES) + len(PLACES) + len(LINES) + len(OLD) + 50} checks passed")
