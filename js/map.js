@@ -3807,11 +3807,12 @@
       } });
     }
     flights.filter(function (a) { return a.sure; }).forEach(function (a) { flight(a.airport); });
+    var found = [];      // the list of areas may still be loading: ski areas and airports are shown already
     if (!gps && !cells) {
-      var found = placesFor(text, false);
+      found = placesFor(text, false);
       wantNames();
     }
-    if (!gps && !found.length && !busy()) { var place = placeIn(text); if (place) found = placesFor(place, false).filter(function (o) { return o.s < 10; }); }
+    if (!gps && !cells && !found.length && !busy()) { var place = placeIn(text); if (place) found = placesFor(place, false).filter(function (o) { return o.s < 10; }); }
     var loading = !gps && (busy() || !AREAS);
     if (gps || cells) found = [];
     else if (loading && !eager && step < 4) found = placesFor(text, true, found);
