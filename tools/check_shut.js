@@ -52,12 +52,34 @@ function trip(g, from, to, shut, date, kind) {
   is('everybody', trip(g, A, B, place(Object.assign({}, main, { who: 'all' })), '2027-01-10', 'foot'), { ok: true, km: 28, around: ['x/0'] });
   is('listed kinds', ['car', 'utv'].map(k => trip(g, A, B, place(Object.assign({}, main, { who: ['utv'] })), '2027-01-10', k).km), [10, 28]);
   is('another name on the same line is not meant', trip(g, A, B, place(Object.assign({}, main, { on: ['road'] }))), { ok: true, km: 10 });
-  is('a name that only begins the same is not meant', trip(g, A, B, place(Object.assign({}, main, { on: ['main'] }))), { ok: true, km: 10 });
+  is('a name that only begins the same is not meant', trip(g, A, B, place(Object.assign({}, main, { on: ['main road north fork'] }))), { ok: true, km: 10 });
+  is('the name without its word for the kind, on the line', trip(g, A, B, place(Object.assign({}, main, { on: ['main'] }))).km, 28);
+  // The line of a closure catches what its names miss
+  const line = (name, more) => net([['Main Road (FR 0012)', 0, A, P(-3, 0)], [name, 0, P(-3, 0), P(3, 0)], ['Main Road (FR 0012)', 0, P(3, 0), B], ['Long Way', 0, A, P(-6, 8), P(6, 8), B], ...(more || [])],
+    ['', 'Main Road (FR 0012)', 'Long Way', 'Main Highway', 'South Main Drive', 'Main Trail', 'Old Main Road', 'Other Road', 'Main Rd'], [['unclassified', {}], ['path', {}], ['primary', {}]]);
+  const lined = Object.assign({}, main, { on: ['Main Road'] }), far = g => trip(g, A, B, place(lined)).km;
+  is('a piece of it without a name', far(line('')), 28);
+  is('the same road by another form of its name', ['Main Highway', 'South Main Drive', 'Main Rd'].map(n => far(line(n))), [28, 28, 28]);
+  is('a road of another name on the line stays free', ['Main Trail', 'Old Main Road', 'Other Road'].map(n => far(line(n))), [10, 10, 10]);
+  is('North Main Road is not South Main Drive', trip(line('South Main Drive'), A, B, place(Object.assign({}, main, { on: ['North Main Road'] }))).km, 10);
+  is('a very short closure on a long piece without a name', trip(line(''), A, B, place(lined, { way: [[P(-0.04, 0), P(0.04, 0)]] })).km, 28);
+  is('every name in a label', W.calls('Chalk Creek Rd. (closed winters) (FR 0100)').filter(x => /^(chalk creek road|fr 100|100)$/.test(x)), ['chalk creek road', 'fr 100', '100']);
+  is('a notice names only the road that was met', (() => { try { return require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'test_notice.cjs')], { stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim(); } catch (e) { return String(e.stderr).slice(0, 400); } })(), 'notice: right');
+  is('line 1: the line alone decides', ['', 'Other Road'].map(n => trip(line(n), A, B, place({ name: 'Main Road', who: 'motor', way: 1, line: 1, days: ['', ''] })).km), [28, 28]);
+  is('line 1: a road across it stays free', trip(net([['Spur', 0, P(0, -3), P(0, 3)]], ['', 'Spur'], [['unclassified', {}]]), P(0, -3), P(0, 3), place({ name: 'Main Road', who: 'motor', way: 1, line: 1 })).ok, true);
+  const by = (y, tag) => net([['Main Road (FR 0012)', 0, A, P(-2, 0), P(2, 0), B], ['', tag, A, P(-3, y), P(3, y), B]], ['', 'Main Road (FR 0012)'], [['unclassified', {}], ['path', {}]]);
+  is('a path 10 m beside the closed road is not that road', trip(by(0.009, 1), A, B, place(Object.assign({}, lined, { who: 'all' })), '2027-01-10', 'foot').ok, true);
+  is('a side track that leaves it at a flat angle', (g => W.closed(g, place(lined))[0].edges.concat(W.closed(g, place(lined))[0].cuts.map(x => x[0])).every(e => g.names[g.name[e]]))(net([['Main Road (FR 0012)', 0, A, P(0, 0)], ['Main Road (FR 0012)', 0, P(0, 0), B], ['', 0, P(0, 0), P(1, 0.3), P(4, 5)]], names, [['unclassified', {}]])), true);
+  const two = place([lined, { name: 'Other Road', who: 'motor', way: 1, on: ['Other Road'], days: ['', ''] }], { way: [[P(-1.5, 0), P(2, 0)], [P(-6, -1), P(-6, -5)]] });
+  is('two roads in one place: a piece belongs to the one it goes on from', (g => W.closed(g, two).map(c => c.edges.length))(net([['Main Road (FR 0012)', 0, P(-1.5, 0), P(0, 0)], ['', 0, P(0, 0), P(2, 0)], ['Other Road', 0, P(-6, -1), P(-6, -5)]], names, [['unclassified', {}]])), [2, 1]);
   is('unsure: a way round that is not six times as long comes first', trip(g, P(-6, 5), P(6, 5), place(Object.assign({}, main, { unsure: 'Why.' }))), { ok: true, km: 17 });
   is('unsure and the only way: used, and said', trip(g, A, P(0, -5), place(Object.assign({}, main, { unsure: 'Why.' }))), { ok: true, km: 11, maybe: ['x/0'] });
   is('a box instead of a line', trip(g, A, B, place({ name: 'Main Road', who: 'motor', in: [[-110.015, 39.99, -109.98, 40.01]], on: ['main road'] })), { ok: true, km: 28, around: ['x/0'] });
   const square = (w, s, e, n) => [P(w, s), P(e, s), P(e, n), P(w, n), P(w, s)], ground = (outline, more) => place(Object.assign({ name: 'A park', who: ['atv', 'utv'], shape: 1 }, more), { shape: outline });
   is('an outline closed to some machines: every road in it, for them only', ['utv', 'motorcycle', 'car', 'foot'].map(k => trip(g, A, B, ground([[square(-1.5, -1, 2, 1)]]), '2027-01-10', k).km), [28, 10, 10, 10]);
+  const main1 = name => net([[name, 0, A, P(-3, 0), P(3, 0), B], ['Long Way', 0, A, P(-6, 8), P(6, 8), B]], ['', name, 'Long Way'], [['primary', {}]]);
+  is('an outline closes the highway in it as well', trip(main1('State Highway 7 (AZ 7)'), A, B, ground([[square(-1.5, -1, 2, 1)]]), '2027-01-10', 'utv').km, 28);
+  is('but not one that the row leaves out', trip(main1('State Highway 7 (AZ 7)'), A, B, ground([[square(-1.5, -1, 2, 1)]], { not: ['AZ 7'] }), '2027-01-10', 'utv').km, 10);
   is('a hole in the outline is not part of it', [P(4, -3), P(0, -3)].map((to, i) => trip(g, [P(4, -1), P(0, -1)][i], to, ground([[square(-2, -6, 6, -0.1), square(3, -5, 5, -0.2)]]), '2027-01-10', 'utv').ok), [true, false]);
   is('two outlines', trip(g, A, P(-6, -5), ground([[square(1, -1, 2, 1)], [square(-7, -4, -5, -2)]]), '2027-01-10', 'atv').ok, false);
   is('the road outside the outline stays open', trip(g, B, P(2.4, 0), ground([[square(-1.5, -1, 2, 1)]]), '2027-01-10', 'utv'), { ok: true, km: 3 });
@@ -220,6 +242,14 @@ rules.sort((a, b) => a.area < b.area ? -1 : 1).forEach(h => {
     const hit = c.find(x => x.key === h.id + '/' + n), km = {};
     (hit ? hit.edges : []).forEach(e => { const k = net.names[net.name[e]] || '(no name)'; km[k] = (km[k] || 0) + net.len[e] / 1000; });
     if (Object.keys(km).length) found++; else if (all) { bad++; console.log('WRONG', h.id, n, s.name, 'finds no road or trail of the planner'); }
+    if (loud && s.way && s.on && !s.line) {      // roads of quite another name along the line: should the row name them?
+      const all = new Set(h.shut.flatMap(x => x.on || []).flatMap(W.calls)), more = {}, had = new Set(hit ? hit.edges : []);
+      (W.closed(Object.assign({}, net, { closed: null, closedBy: null }), [Object.assign({}, h, { shut: [Object.assign({}, s, { line: 1, on: undefined })] })])[0] || { edges: [] }).edges.forEach(e => {
+        const k = net.names[net.name[e]]; if (k && !had.has(e) && !W.calls(k).some(x => all.has(x))) more[k] = (more[k] || 0) + net.len[e] / 1000;
+      });
+      const far = Object.entries(more).filter(x => x[1] > 0.1);
+      if (far.length) console.log('  other names along the line of', h.id + '/' + n + ':', far.map(x => x[0] + ' ' + x[1].toFixed(1)).join('; '));
+    }
     if (loud) console.log(h.id + '/' + n, s.unsure ? 'unsure' : 'shut', JSON.stringify(s.days || []), s.usual || '', Object.entries(km).sort((a, b) => b[1] - a[1]).map(x => x[0] + ' ' + x[1].toFixed(1)).join('; '));
   });
 });

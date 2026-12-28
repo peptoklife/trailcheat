@@ -165,6 +165,39 @@ var VEHICLES = (function () {
     out.push(['moto', 'Motorcycles', p.motorcycle ? dates(p.motorcycle) : p.ask_motorcycle ? blank('motorcycle') : NO]);
     return out;
   }
-  return { zones: zones, days: days, number: number, watchDay: watchDay, width50: WIDTH50, dates: dates, settle: settle, words: words, barred: barred, doubted: doubted };
+  // Names of roads and trails, compared in one way by the map (js/permits.js) and the trip planner (js/plan-worker.js).
+  // plain: "Mt. Baker Hwy" and "Mount Baker Highway" are both "mount baker highway"
+  var LONG = { rd: 'road', trl: 'trail', tr: 'trail', hwy: 'highway', hiway: 'highway', mt: 'mount', mtn: 'mountain', mtns: 'mountains', ave: 'avenue', av: 'avenue', blvd: 'boulevard', pkwy: 'parkway', ln: 'lane', cyn: 'canyon', crk: 'creek', ck: 'creek', spgs: 'springs', spg: 'spring', ft: 'fort', pt: 'point', rte: 'route', rt: 'route' };
+  var SIDES = { n: 'north', s: 'south', e: 'east', w: 'west' };
+  function plain(name) {
+    var all = String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/(^| )0+(?=\d)/g, '$1').split(' ');
+    return all.map(function (w, i) {
+      var last = i === all.length - 1;
+      if (w === 'st') return last && i ? 'street' : i ? w : 'saint';
+      if (w === 'dr') return last && i ? 'drive' : w;
+      if (SIDES[w] && !last && !i && /^[a-z]{2}/.test(all[1])) return SIDES[w];
+      return i || w === 'mt' || w === 'ft' || w === 'pt' ? Object.prototype.hasOwnProperty.call(LONG, w) ? LONG[w] : w : w;
+    }).join(' ');
+  }
+  // The name without the word for its kind: "Camp Rock Rd" and "Camp Rock Road" are "camp rock". loose: without the side as well, so that "South Puerto Blanco" is Puerto Blanco Drive
+  // and "Volcano Highway" is Volcano Road. The word "trail" stays: Skyline Trail is not Skyline Drive.
+  function core(name, loose) {
+    var n = plain(name), kind = loose ? /( (road|street|avenue|drive|highway|lane|way|route|byway|parkway|scenic|loop))+$/ : / (road|street|avenue|drive)$/, side = /^(north|south|east|west) (?=[a-z])|( (north|south|east|west))+$/g;
+    return loose ? n.replace(side, '').replace(kind, '').replace(side, '').trim() : n.replace(kind, '');
+  }
+  // One road by two forms of its name: "Volcano", "Volcano Highway" and "S Volcano Rd". North Pine Road is not South Pine Road
+  function alike(a, b) {
+    function side(n) { return (/^(north|south|east|west) (?=[a-z])/.exec(n) || / (north|south|east|west)$/.exec(n) || [])[1] || ''; }
+    var x = plain(a), y = plain(b), c = core(x, true);
+    return !!c && c === core(y, true) && (!side(x) || !side(y) || side(x) === side(y));
+  }
+  // Every name in one label: "Chalk Creek (closed winters) (FR 0100)" is also "Chalk Creek" and "FR 0100"
+  function parts(name) {
+    var n = String(name || ''), at = n.indexOf('('), out = [n];
+    if (at < 0) n.split(';').forEach(function (x) { if (x !== n) out.push(x); });
+    else { out.push(n.slice(0, at)); (n.match(/\([^()]*\)/g) || []).forEach(function (x) { x.slice(1, -1).split(/[,;]/).forEach(function (y) { out.push(y); }); }); }
+    return out.map(function (x) { return x.trim(); }).filter(Boolean);
+  }
+  return { alike: alike, parts: parts, plain: plain, core: core, zones: zones, days: days, number: number, watchDay: watchDay, width50: WIDTH50, dates: dates, settle: settle, words: words, barred: barred, doubted: doubted };
 })();
 if (typeof module !== 'undefined') module.exports = VEHICLES;        // for tests with node

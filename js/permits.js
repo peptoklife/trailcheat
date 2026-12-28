@@ -229,9 +229,9 @@
   function named(h) { return h.clear ? h.clear.slice(h.highways || 0) : []; }
   // Has this line a name in common with a road? "Camp Rock Rd" is Camp Rock Road.
   function shares(p, road) {
-    function core(n) { return String(n || '').toLowerCase().replace(/^\w+: /, '').replace(/[^a-z0-9 ]/g, '').replace(/\b(road|rd|street|st|avenue|ave|drive|dr)$/, '').trim(); }
+    function core(n) { return window.VEHICLES.core(String(n || '').replace(/^\w+: /, '')); }      // one way for the map and the planner
     var all = [];
-    [p && p.name, p && p.id, p && p.also].forEach(function (n) { var m = /^(.*\S) \(([^()]+)\)$/.exec(n || ''); all = all.concat(m ? [m[1]].concat(m[2].split(/[;,]/)) : [n]); });      // the planner writes "Name (SR 128)"
+    [p && p.name, p && p.id, p && p.also].forEach(function (n) { all = all.concat(window.VEHICLES.parts(n)); });      // the planner writes "Name (SR 128)"
     return all.some(function (n) { return core(n) && core(n) === core(road); });
   }
   // The same rule, saying which road is meant. on: does what was tapped, saved or planned run along these lines? p: its record. (A trip: tread().)
@@ -327,7 +327,9 @@
     roads.forEach(function (road, i) {
       if (roads.indexOf(road) !== i) return;
       var way = h.way.filter(function (w, j) { return roads[j] === road; }), one = Object.assign({}, h, { way: way });
-      var same = runs.filter(function (r) { return r.name && own.concat(road).some(function (n) { return shares(r, n); }); }).map(function (r) { return r.line; });
+      // A name of the place that is another of its roads says nothing about this one: the notice names only the road the trip is on
+      var other = roads.filter(function (n) { return n !== road; });
+      var same = runs.filter(function (r) { return r.name && (shares(r, road) || !other.some(function (n) { return shares(r, n); }) && own.some(function (n) { return shares(r, n); })); }).map(function (r) { return r.line; });
       if (same.length && met([one], same, kind).length) sure.push(road);
       else if (runs.reduce(function (sum, r) { return sum + (r.name ? 0 : kept(way, r.line, 15)); }, 0) >= 150) maybe.push(road);
     });

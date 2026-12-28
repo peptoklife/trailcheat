@@ -383,8 +383,12 @@ function stopped(s, kind, d) {        // a gate or barrier that this vehicle can
 //   name   what is closed, for people           who    "all", "motor", "wheels" (motors and bicycles) or a list of ways to travel
 //   way 1  only along the lines in "way"        on     only roads and trails of exactly these names or numbers         in   only inside these boxes
 //   not    roads of these names are not meant
-//   shape 1  every road inside the place's own outline ("shape"), whatever its name, but not the highways through it: only where the words close all of them to "who"
+//   shape 1  every road inside the place's own outline ("shape"), whatever its name or class, highways too ("not" names those that are not meant): only where the words close all of them to "who"
 //          (what is given must all hold, so that a side road is never taken along)
+//   line 1 with "way": the line alone decides, for every road on it, whatever its name. Only where no other road runs along the line
+//          Without it, "way" and "on" together also close a piece that keeps to the line (15 m, the same way) and has no name, or the same name in another form ("Volcano Highway",
+//          Volcano Road), where no road of the name runs. A quite different name stays free, because a place has one "way" for all its closures, and a trail's line can run on a road:
+//          tools/check_shut.js -v lists those, for the row to name
 //   days   [first, last]: "2026-11-12" once, "11-10" every year; the first may be "", a missing or empty last one: no end is known
 //   late 1 a yearly closure that can go on after its last day (until the road is dry): used last for 93 days after it
 //   usual  the day the agency itself says it usually opens: from then on the road is used last
@@ -402,7 +406,7 @@ function readRules(d) {
   function rings(p) { return lines(p) && p.every(function (r) { return r.length > 3; }); }
   function good(s, h) {
     return !!s && typeof s.name === 'string' && !!s.name && (/^(all|motor|wheels)$/.test(s.who) || words(s.who)) && (s.on === undefined || words(s.on)) && (s.not === undefined || words(s.not)) &&
-      (s.in === undefined || Array.isArray(s.in) && s.in.length > 0 && s.in.every(box)) && (!s.way || lines(h.way)) && (!s.shape || Array.isArray(h.shape) && h.shape.length > 0 && h.shape.every(rings)) && !!(s.on || s.in || s.way || s.shape) && !!(s.on || s.unsure || s.shape) &&
+      (s.in === undefined || Array.isArray(s.in) && s.in.length > 0 && s.in.every(box)) && (!s.way || lines(h.way)) && (!s.shape || Array.isArray(h.shape) && h.shape.length > 0 && h.shape.every(rings)) && !!(s.on || s.in || s.way || s.shape) && !!(s.on || s.unsure || s.shape || s.line) &&
       (s.days === undefined || Array.isArray(s.days) && s.days.length === 2 && s.days.every(day)) && (s.usual === undefined || day(s.usual)) && (s.unsure === undefined || typeof s.unsure === 'string');
   }
   (d && d.v === 1 && Array.isArray(d.hikes) ? d.hikes : []).forEach(function (h, n) {
@@ -418,11 +422,11 @@ function readRules(d) {
   });
   return { whole: whole && list.length > 0, list: list };
 }
-function plain(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/(^| )0+(?=\d)/g, '$1'); }
+var plain = LISTS.plain;      // names of roads: one way for the map and the planner (js/vehicles.js)
 // Every name a road goes by: "Cherry Gap Road (FR 13S77)" is also "FR 13S77" and "13S77"
 function calls(name) {
-  var out = [], n = String(name || ''), m = /^([^(]*)\(([^)]*)\)/.exec(n);
-  [n].concat(m ? [m[1]].concat(m[2].split(/[,;]/)) : n.split(/[;]/)).map(plain).forEach(function (x) { if (x) { out.push(x); var y = plain(x.replace(NOROADS, '')); if (y !== x && y) out.push(y); } });
+  var out = [];
+  LISTS.parts(name).map(plain).forEach(function (x) { if (x) { out.push(x); var y = plain(x.replace(NOROADS, '')); if (y !== x && y) out.push(y); } });
   return out;
 }
 function whom(s, kind) { return s.who === 'all' || (s.who === 'motor' ? !!MOTOR[kind] : s.who === 'wheels' ? kind !== 'foot' : Array.isArray(s.who) && s.who.indexOf(kind) >= 0); }
@@ -483,7 +487,7 @@ function closed(g, list) {
     if (!Array.isArray(h.shut) || !g.areas.some(function (a) { return a.box[0] - 0.1 < h.box[2] && a.box[2] + 0.1 > h.box[0] && a.box[1] - 0.1 < h.box[3] && a.box[3] + 0.1 > h.box[1]; })) return;
     h.shut.forEach(function (s, n) {
       if (!sound(s)) return;
-      var on = s.on && s.on.map(plain), not = (s.not || []).map(plain), k = Math.cos(h.box[1] * RAD) * 111320 / ROUND, my = MY / ROUND, pad = 0.002, edges = [], lines = [], cuts = [];
+      var on = s.on && s.on.map(plain), not = (s.not || []).map(plain), k = Math.cos(h.box[1] * RAD) * 111320 / ROUND, my = MY / ROUND, pad = 0.002, edges = [], lines = [], cuts = [], theirs = [];
       if ((s.on || s.not) && !names) names = { name: g.names.map(calls), rec: g.recs.map(function (r) { return r && /^[RTB]$/.test(r[0]) ? calls(r[1]) : []; }) };
       var box = h.box;
       if (s.way) {                  // the lines in pieces, with room around them
@@ -494,22 +498,39 @@ function closed(g, list) {
         box = [Math.min.apply(null, x), Math.min.apply(null, y), Math.max.apply(null, x), Math.max.apply(null, y)];
       } else if (s.in) box = [0, 1, 2, 3].map(function (i) { return (i < 2 ? Math.min : Math.max).apply(null, s.in.map(function (b) { return b[i]; })); });
       var beside = [];                 // the lines near the road that is looked at
-      function along(px, py) {
-        var X = px * k, Y = py * my;
+      // dx, dy: the way the road goes there, for a road that has not the name: within 15 m, and going the same way (30 degrees)
+      function along(px, py, dx, dy) {
+        var X = px * k, Y = py * my, close = dx === undefined ? NEARBY : 15;
         return beside.some(function (l) {
+          if (dx !== undefined && !sameWay(l, dx, dy)) return false;
           if (X < Math.min(l[0], l[2]) - NEARBY || X > Math.max(l[0], l[2]) + NEARBY || Y < Math.min(l[1], l[3]) - NEARBY || Y > Math.max(l[1], l[3]) + NEARBY) return false;
           var vx = l[2] - l[0], vy = l[3] - l[1], t = Math.max(0, Math.min(1, ((X - l[0]) * vx + (Y - l[1]) * vy) / (vx * vx + vy * vy || 1)));
-          return Math.hypot(l[0] + t * vx - X, l[1] + t * vy - Y) <= NEARBY;
+          return Math.hypot(l[0] + t * vx - X, l[1] + t * vy - Y) <= close;
+        });
+      }
+      function sameWay(l, dx, dy) { return Math.abs(dx * (l[2] - l[0]) + dy * (l[3] - l[1])) >= 0.866 * Math.hypot(dx, dy) * Math.hypot(l[2] - l[0], l[3] - l[1]); }
+      // Does a road that this place names run right here already? Then what lies beside it is something else: a path, a parking lane
+      function taken(px, py, dx, dy) {
+        var X = px * k, Y = py * my;
+        return theirs.some(function (l) {
+          var vx = l[2] - l[0], vy = l[3] - l[1], n = vx * vx + vy * vy, t = n ? ((X - l[0]) * vx + (Y - l[1]) * vy) / n : -1;
+          return t >= 0 && t <= 1 && Math.hypot(l[0] + t * vx - X, l[1] + t * vy - Y) <= 30 && sameWay(l, dx, dy);
         });
       }
       var held = s.shape ? outline(h.shape) : null;
       function inside(px, py) { return held ? held(px, py) : s.in.some(function (b) { return px >= b[0] * ROUND && px <= b[2] * ROUND && py >= b[1] * ROUND && py <= b[3] * ROUND; }); }
       var W = (box[0] - pad) * ROUND, S = (box[1] - pad) * ROUND, E = (box[2] + pad) * ROUND, N = (box[3] + pad) * ROUND;
-      function meant(e) {
+      function mineOf(e) {
         // An agency's record may lie beside a road of another name: it names only roads without a name, or of the same name or number
         var own = g.names[g.name[e]], rec = g.recs[g.rec[e]], mine = on || not.length ? names.name[g.name[e]].concat(rec && (!own || sameRoad(own, ['', rec[1]])) ? names.rec[g.rec[e]] : []) : [];
-        if (on && !mine.some(function (x) { return on.indexOf(x) >= 0; })) return false;
-        if (!on && !s.way && BIG.test(g.rows[g.row[e]][0])) return false;        // only a box: not the highways through it
+        return mine;
+      }
+      // more: the second look, at roads along the line that have not the name
+      function meant(e, cuts, more) {
+        var mine = mineOf(e), strict = more || s.line && s.way;
+        if (more) { if (g.names[g.name[e]] && !names.name[g.name[e]].some(function (x) { return on.some(function (o) { return LISTS.alike(o, x); }); })) return false; }
+        else if (on && !(s.line && s.way) && !mine.some(function (x) { return on.indexOf(x) >= 0; })) return false;
+        if (!on && !s.way && !held && BIG.test(g.rows[g.row[e]][0])) return false;        // only a box: not the highways through it
         if (not.length && mine.some(function (x) { return not.indexOf(x) >= 0; })) return false;
         if (!s.way && !s.in && !held) return true;
         if (s.way) {
@@ -524,12 +545,14 @@ function closed(g, list) {
           var ax = g.pts[2 * i], ay = g.pts[2 * i + 1], bx = g.pts[2 * i + 2], by = g.pts[2 * i + 3], m = Math.hypot((bx - ax) * k, (by - ay) * my), c = Math.max(1, Math.ceil(m / 2));
           for (var j = 0; j < c; j++) {
             var t = (j + 0.5) / c, px = ax + (bx - ax) * t, py = ay + (by - ay) * t;
-            var yes = (!s.in && !held || inside(px, py)) && (!s.way || along(px, py)), was = runs[runs.length - 1];
+            var yes = (!s.in && !held || inside(px, py)) && (!s.way || (strict ? along(px, py, (bx - ax) * k, (by - ay) * my) && !(more && taken(px, py, (bx - ax) * k, (by - ay) * my)) : along(px, py))), was = runs[runs.length - 1];
             if (yes) hit += m / c;
             if (was && was[0] === yes) was[1] += m / c; else runs.push([yes, m / c]);
           }
           all += m;
         }
+        // without the name: a scrap of under 100 m where a side road leaves the closed one is not that road, unless it is all of the piece or most of a short closure
+        if (strict && hit < all * 0.8) { runs.forEach(function (r) { if (r[0] && r[1] < scrap) { r[0] = false; hit -= r[1]; } }); runs = runs.reduce(function (out, r) { var l = out[out.length - 1]; if (l && l[0] === r[0]) l[1] += r[1]; else out.push(r); return out; }, []); }
         // a gap of under 100 m in it is only a line drawn beside the road; an open end of under 15 m is part of it. Only where most of the stretch is closed, though:
         // else each closed part is cut out by itself, however short (it must never be left in a longer piece that counts as open)
         var good = [], far = 0, spans = [], left = 0, last = runs.length - 1;
@@ -545,17 +568,49 @@ function closed(g, list) {
           left = end;
         });
         spans.forEach(function (r, i) { if (i) cuts.push([e, far / all]); far += r[1]; });
-        return hit > 0 && hit >= all * 0.5;
+        return hit > 0 && hit >= all * (strict ? 0.8 : 0.5);
       }
+      var here = [], scrap = Math.min(100, 0.8 * lines.reduce(function (sum, l) { return sum + Math.hypot(l[2] - l[0], l[3] - l[1]); }, 0));
       for (var e = 0; e < g.e; e++) {
         if (r4[4 * e] > E || r4[4 * e + 2] < W || r4[4 * e + 1] > N || r4[4 * e + 3] < S) continue;
         // piece by piece: a long straight one may cross the place with no point of its own in it
         for (var p = g.at[e], q = g.at[e + 1] - 1, near = false; p < q && !near; p++) near = Math.max(g.pts[2 * p], g.pts[2 * p + 2]) >= W && Math.min(g.pts[2 * p], g.pts[2 * p + 2]) <= E && Math.max(g.pts[2 * p + 1], g.pts[2 * p + 3]) >= S && Math.min(g.pts[2 * p + 1], g.pts[2 * p + 3]) <= N;
-        if (near && meant(e)) edges.push(e);
+        if (near) here.push(e);
       }
+      here.forEach(function (e) { if (meant(e, cuts)) edges.push(e); });
+      if (s.way && on && !s.line) strays(h, s, here, edges, cuts, meant, mineOf, theirs, k, my);
       if (edges.length || cuts.length) out.push({ key: h.id + '/' + n, s: s, h: h, edges: edges, cuts: cuts });
     });
   });
+  // The pieces along a closure's line that have not its name (see "line" above readRules)
+  function strays(h, s, here, edges, cuts, meant, mineOf, theirs, k, my) {
+    var every = new Set(), same = true, first = s.on.join();
+    h.shut.forEach(function (x) { (x.on || []).map(plain).forEach(function (n) { every.add(n); }); if (!x.on || x.on.join() !== first) same = false; });
+    var known = new Set(edges.concat(cuts.map(function (c) { return c[0]; }))), found = [];
+    here.forEach(function (e) {
+      if (!mineOf(e).some(function (n) { return every.has(n); })) return;
+      for (var i = g.at[e]; i < g.at[e + 1] - 1; i++) theirs.push([g.pts[2 * i] * k, g.pts[2 * i + 1] * my, g.pts[2 * i + 2] * k, g.pts[2 * i + 3] * my]);
+    });
+    here.forEach(function (e) {
+      if (known.has(e) || mineOf(e).some(function (n) { return every.has(n); })) return;
+      var c = [], whole = meant(e, c, true);
+      if (whole || c.length) found.push([e, whole, c]);
+    });
+    // The lines of a place serve all its closures. Where these name different roads, a piece belongs to the one whose road it goes on from
+    var ends = new Set(), grew = !same;
+    known.forEach(function (e) { ends.add(g.u[e]).add(g.v[e]); });
+    function take(x) { if (x[1]) edges.push(x[0]); x[2].forEach(function (c) { cuts.push(c); }); }
+    if (same) return found.forEach(take);
+    while (grew) {
+      grew = false;
+      found = found.filter(function (x) {
+        if (!ends.has(g.u[x[0]]) && !ends.has(g.v[x[0]])) return true;
+        take(x); grew = true;
+        if (x[1] && !x[2].length) ends.add(g.u[x[0]]).add(g.v[x[0]]);
+        return false;
+      });
+    }
+  }
   g.closedBy = list; g.worn = null;
   return (g.closed = out);
 }
