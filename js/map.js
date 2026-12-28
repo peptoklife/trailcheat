@@ -2550,6 +2550,8 @@
       row(el, 'Coverage', 'Map details for this spot have not loaded yet.');
     } else if (AREAS && !atPoint(lngLat).some(function (a) { return under(a, lngLat); })) {
       row(el, 'Coverage', 'No Trailcheat map at this spot yet.');
+    } else if (el._source === undefined && AREAS && region && region.id === 'US') {
+      row(el, 'Land', 'The map shows no public land here: this ground may be private.');
     }
     var acts = document.createElement('div');
     acts.className = 'acts';
