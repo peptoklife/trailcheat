@@ -115,7 +115,7 @@ S("cell", "national", "Federal Communications Commission: National Broadband Map
 S("census", "national", "US Census Bureau: TIGERweb", "https://tigerweb.geo.census.gov/", "State lines.", "Public domain. Use here does not mean that the Census Bureau endorses this site.",
   "https://www.census.gov/data/developers/about/terms-of-service.html", "US Census Bureau", "December 26, 2026", ("tigerweb.geo.census.gov",), "Lines simplified slightly.")
 S("buildings", "national", "USA Structures: FEMA and Oak Ridge National Laboratory", "https://gis-fema.hub.arcgis.com/pages/usa-structures",
-  "Building outlines in the 3D view of Granite, Oregon, a few tall buildings in Boise, Idaho, and Salt Lake City, Utah, and some buildings on the ski maps and in the main map's 3D view of the same ski areas.", "Creative Commons Attribution 4.0 (CC BY 4.0).", "https://creativecommons.org/licenses/by/4.0/",
+  "Building outlines in the 3D view of Granite, Oregon, some tall buildings in Albuquerque, Boise, Colorado Springs, Denver, Reno and Salt Lake City, and some buildings on the ski maps and in the main map's 3D view of the same ski areas.", "Creative Commons Attribution 4.0 (CC BY 4.0).", "https://creativecommons.org/licenses/by/4.0/",
   "Oak Ridge National Laboratory (ORNL); Federal Emergency Management Agency (FEMA) Geospatial Response Office", "December 25 to 28, 2026",
   ("services2.arcgis.com/FiaPA4ga0iQKduv3", "creativecommons.org"), "Heights, roof shapes and colors added; outlines with no roof in the height data left out.", "conditions")
 
