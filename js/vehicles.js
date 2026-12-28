@@ -312,6 +312,7 @@ var VEHICLES = (function () {
     if (shut) return out('closed', 'shut');
     if (p.second) {                          // only in the planner's files: the closure another agency has on record for the same track. The stricter of the two holds
       var other = limit(p.second, d, kind);
+      if (other === 'not' && openRest(p.second, d)) other = 'closed';      // its dates count for the machines it leaves out too
       if (other === 'never' || other === 'closed') return out('closed', other === 'never' ? 'never' : 'dates');
       if (other === 'not') why.bars = true;  // it lists fewer machines: the two records differ
       if (other === 'unclear') why.unread = true;
