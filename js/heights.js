@@ -25,7 +25,7 @@
   function wait(p, leave) {
     if (!leave) { p.stays = true; return p; }
     p.asked = (p.asked || 0) + 1;
-    leave.addEventListener('abort', function () { if (--p.asked || p.stays) return; p.stop.abort(); if (kept.get(p.key) === p) kept.delete(p.key); }, { once: true });
+    leave.addEventListener('abort', function () { if (--p.asked || p.stays || p.here) return; p.stop.abort(); if (kept.get(p.key) === p) kept.delete(p.key); }, { once: true });
     return p;
   }
   function tile(z, x, y, leave) {
@@ -40,6 +40,7 @@
         g.drawImage(pic, 0, 0);
         var d = g.getImageData(0, 0, 256, 256).data;
         for (var i = 0; i < 65536; i++) out[i] = d[i * 4] * 256 + d[i * 4 + 1] + d[i * 4 + 2] / 256 - 32768;
+        p.here = true;
         return out;
       }).finally(function () { clearTimeout(timer); });
     p.stop = stop; p.key = key;

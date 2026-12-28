@@ -337,6 +337,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - Memory: one resort on a phone, two elsewhere; at most 52,000 trees on a phone, 110,000 elsewhere, in 300 m squares, plainer and fewer far away; buildings read as a stream, only those near a lift (`NEAR`, `BUILT`): Park City's file is 21 MB.
   - Standing: no trees within `CLEAR` metres of the eye, and the bar says so. Lift names there are our own labels and give way to the summits' names.
   - Switches: "Trees in 3D" (`trees`), "Buildings in 3D", "Ski areas" (part `skiLift`); the ski card's "Trails & roads" hides the lifts. A file that does not come is said in the 3D note and the standing bar. Saved with an area: `SKI_FILES` in `js/offline.js`.
+  - Near a resort is measured in ONE place, `B.skiAway` / `B.skiReach` (and `B.skiTouches` for a saved square) in `js/map3d.js`: loading, drawing and saving for offline all use it.
+  - Flat lift lines are hidden only by the cables that hang now, and only for their own resorts (`cable.names`); cables that fail bring them back (`fail()`). After 3D is left the stand-in for `gl` passes nothing on: `cable.js` gets its pictures late.
+  - `B.heights.block(..., signal)`: a height piece stops downloading when everyone who asked for it has left. Give the signal wherever the asker can leave.
 - Ski maps (`ski/`, 25 Dec 2026, asked for by the owner): Bogus Basin at `/ski/bogus-basin`, a 3D page with runs, lifts, directions and its own offline saving.
   It is made in a separate project on the owner's computer and brought in by `tools/import_ski.py`: never edit `ski/` by hand. `ski/app/` is the code all ski maps share.
   One map leads to everything (the owner's rule, 25 Dec 2026): the main map draws the runs on the resort's own map and the lifts (`ski_runs`, `ski_lifts`, group `ski`, on by default,
