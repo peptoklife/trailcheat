@@ -14,7 +14,7 @@ from pathlib import Path
 import areas
 import build_sizes
 import roads
-from trail_names import lines, plain
+from trail_names import KIND, lines, plain
 
 KINDS = {"Town or place", "Wilderness", "Lake", "Reservoir", "Summit", "Gap", "Range", "Falls", "Campground, trailhead or site",
          "Arch", "Pillar", "Glacier", "Island", "Beach", "Park",
@@ -109,9 +109,63 @@ def destinations():
     names = set(DESTINATIONS)
     for region in catalog["regions"]:
         for trail in region["trails"]:
-            names.add(trail["name"])
+            names.update({trail["name"], trail.get("search", trail["name"])})
             names.update(trail.get("also", []))
     return {plain(name) for name in names}
+
+
+RIDES = set(KIND.values()) - {KIND["hike"]}
+
+
+def usual_names():
+    """Every name of a well-known trail in data/trail_names.json -> the names its lines may carry."""
+    with open(os.path.join(areas.ROOT, "data", "trail_names.json")) as f:
+        catalog = json.load(f)
+    out = {}
+    for region in catalog["regions"]:
+        for t in region["trails"]:
+            for name in {t["name"], t.get("search", t["name"]), *t.get("also", [])}:
+                out.setdefault(plain(name), set()).update(plain(n) for n in [t["name"], *t.get("also", []), *t.get("lines", []), *t.get("roads", [])])
+    return out
+
+
+class OnLine:
+    """The spot of a well-known ride's own line that is nearest to the middle of its box: the middle alone can lie on another trail
+    (Broken Arrow's lay 200 m off the jeep road, on the hiking trail of that name)."""
+
+    def __init__(self, folder, usual):
+        self.folder, self.usual, self.of = folder, usual, None
+
+    def load(self):
+        self.of = {}
+        for source in ("mvum_roads", "mvum_trails", "roads_added", "trails"):
+            path = self.folder / (source + ".json")
+            if not path.exists():
+                continue
+            with path.open() as f:
+                for feature in json.load(f)["features"]:
+                    p = feature["properties"]
+                    for name in {p.get("name"), p.get("part"), p.get("also")} - {None, ""}:
+                        self.of.setdefault(plain(name), []).append((source != "trails" or bool(p.get("motor")), feature["geometry"]))
+
+    def spot(self, name, kind, box):
+        if kind not in RIDES:
+            return None
+        if self.of is None:
+            self.load()
+        x, y = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+        found = [g for key in self.usual.get(plain(name), {plain(name)}) for g in self.of.get(key, [])]
+        found = [g for motor, g in found if motor] or ([g for _, g in found] if kind == KIND["bike"] else [])
+        k, best = math.cos(math.radians(y)), (9e9, None)
+        for g in found:
+            for line in lines(g):
+                for a, b in zip(line, line[1:]):
+                    dx, dy = (b[0] - a[0]) * k, b[1] - a[1]
+                    t = max(0, min(1, (((x - a[0]) * k) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy or 1)))
+                    at = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+                    if box[0] - .001 <= at[0] <= box[2] + .001 and box[1] - .001 <= at[1] <= box[3] + .001:
+                        best = min(best, (math.hypot((at[0] - x) * k, at[1] - y), at))
+        return best[1]
 
 
 RIDING = "Riding place: read its rules first"      # js/permits.js knows the start of this
@@ -164,7 +218,7 @@ def long_trails(folder):
 
 
 def main():
-    famous = destinations()
+    famous, usual = destinations(), usual_names()
     out, towns, highlights, seen, old = {}, {}, {}, set(), {}
     with open(os.path.join(areas.ROOT, "layers", "areas.json")) as f:
         listing_now = json.load(f)
@@ -191,7 +245,7 @@ def main():
                 highlights[a] = old.get("famous", {}).get(a, [])
                 seen.update(map(tuple, out[a]))
             continue
-        measured = long_trails(Path(path).parent)
+        measured, drawn = long_trails(Path(path).parent), OnLine(Path(path).parent, usual)
         rows, towns[a], featured = [], [], {}
         preferred = {plain(name) for name in PREFERRED.get(a, ())}
         with open(path) as f:
@@ -203,21 +257,23 @@ def main():
                 key = plain(name)
                 if (key in famous or key in preferred or kind in TRAILS and key in measured) and not PRIVATE.search(name) and not roads.home(name):
                     point, miles = measured.get(key, (None, 0)) if kind in TRAILS else (None, 0)
+                    if len(at) == 4 and kind in RIDES:
+                        point = drawn.spot(name, kind, at) or point
                     if not point:
                         point = at if len(at) == 2 else [(at[0] + at[2]) / 2, (at[1] + at[3]) / 2]
                     # One point per trail, even when the places file has many fragments.
                     priority = 3 if kind in TRAILS else 2 if kind in ROUTES else 1 if kind in ("Gap", "Summit", "Ridge") else 0
                     weight = 100 if key in preferred else min(miles, 99)
                     if key not in featured or priority > featured[key][0]:
-                        row = [name, kind, *[round(v, 4) for v in point]]
+                        row = [name, kind, *[round(v, 5 if kind in RIDES else 4) for v in point]]
                         if weight:
                             row.append(weight)
                         featured[key] = (priority, row)
                 if kind not in KINDS:
                     continue
                 if kind not in ("Wilderness", "Lake", "Reservoir", "Park") and len(at) == 4:
-                    at = [(at[0] + at[2]) / 2, (at[1] + at[3]) / 2]
-                row = [name, kind] + [round(v, 4) for v in at]
+                    at = drawn.spot(name, kind, at) or [(at[0] + at[2]) / 2, (at[1] + at[3]) / 2]
+                row = [name, kind] + [round(v, 5 if kind in RIDES else 4) for v in at]
                 if tuple(row) not in seen:              # on a border both areas have it
                     seen.add(tuple(row))
                     rows.append(row)

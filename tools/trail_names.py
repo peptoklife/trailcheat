@@ -503,6 +503,7 @@ def rows(have):
                     here = [p for p in line if w <= p[0] <= e and s <= p[1] <= n]
                     if here:
                         grow(boxes, t["name"], here)
+    bare = lambda n: core(re.sub(r"\bohv\b", " ", n, flags=re.I))        # "Broken Arrow OHV Route", "... 4x4" and "... Jeep Trail" are one row: its kind has those words
     routes = {name for name, _ in part}
     seen = {plain(n) for n, *_ in have}
 
@@ -520,7 +521,7 @@ def rows(have):
         if t["name"] in boxes:
             box = join(boxes[t["name"]])
             for name in [t["name"]] + t.get("also", []):
-                if name == t["name"] or core(name) != core(t["name"]) or plain(name) in seen and plain(name) != plain(t["name"]):      # another place may have the short name
+                if name == t["name"] or bare(name) != bare(t["name"]) or plain(name) in seen and plain(name) != plain(t["name"]):      # another place may have the short name
                     out.append([t.get("search", name) if name == t["name"] else name, KIND[t["kind"]], box])      # search: the name with the place people look for it under
     done = {plain(r[0]) for r in out}
     for name, bs in ordinary.items():
