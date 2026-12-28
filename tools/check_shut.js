@@ -123,7 +123,15 @@ function trip(g, from, to, shut, date, kind) {
   is('two of them, one not over; and a width is no year', ['no @ (2098 Jan 1-2098 Jan 2, 2019 Jan 1-2019 Jan 2)', 'no @ (Nov 5, 2019-Nov 7, 2019)', 'no @ (width < 1200 mm)'].map(c => say(c, 910)), ['-1?', '1?', '1?']);
   is('a yes with years, or with days that do not exist, opens nothing', ['yes @ (Nov 2025-May 2026)', 'yes @ (2018 Jun 01-2099 Oct 1)', 'yes @ (Jun 1-Jun 39)', 'yes @ winter'].map(c => ['-1', '1'].indexOf(String(W.access({ motor_vehicle: 'no', 'motor_vehicle:conditional': c }, 'car', 615).say))), [0, 0, 0, 0]);
   is('BLM\u2019s words with a year, or a day that does not exist', ['BLM: Closed March 2026 - November 2026', 'BLM: Closed March 35 - June 15'].map(n => W.judge(['track', {}], ['B', '', 'All vehicles', n], 0, 'atv', 1201)), [null, null]);
-  is('hours for the whole list', say('no @ (Mar-May,Sep-Nov 18:00-08:00)', 401), '1?');
+  is('hours for the whole list', say('no @ (Mar-May,Sep-Nov 18:00-08:00)', 401, 701), '-1? 1?');
+  is('hours, weekdays and exceptions beside dates: the dates count all day', ['no @ (Nov 1-Mar 31 18:00-08:00)', 'no @ (Nov 1 - May 1 except Mo-Fr)', 'private @ (Nov 1-Mar 31 except residents)', 'no @ (Nov 1-Mar 31 8am-5pm)', 'no @ (Nov 1-Mar 31 Mo-Fr 07:00-17:00)', 'no @ (Nov-Mar AND weight>5)', 'no @ (Nov 1-Mar 31 sunset-sunrise)'].map(c => say(c, 115, 715)), Array(7).fill('-1? 1?'));
+  is('holidays by their weekday: the week they fall in', say('no @ (Jan 1; May Mo[-1]; Jul 4; Nov Th[4])', 101, 115, 510, 526, 704, 705, 1126, 1115), '-1? 1? 1? -1? -1? 1? -1? 1?');
+  is('a span from one holiday to another', say('no @ (Sep Mo[1]-May Mo[-1])', 901, 115, 531, 601, 831), '-1? -1? -1? 1? 1?');
+  is('hours that fill the year are no season', say('no @ (Nov 01-Apr 30 21:00-5:00; May 01-Oct 31 22:00-5:00)', 115, 715), '1? 1?');
+  is('Sundays of half a year; and opening hours, which shut nothing', [say('agricultural @ (Apr-Sep: Su,PH)', 115, 715), say('opening_hours @ (Jun-Aug 08:00-20:00)', 715)], ['1? -1?', '1?']);
+  is('a condition before the dates', say('no @ (snow and Nov 1-Mar 31)', 115), '-1?');
+  is('a side-by-side ban with an exception is not one for the whole year', [115, 715].map(d => W.judge(['track', { 'utv:conditional': 'private @ (Nov 1-Mar 31 except residents)' }], null, 0, 'utv', d) === null), [true, false]);
+  is('and one that cannot be read is', [115, 715].map(d => W.judge(['track', { 'utv:conditional': 'no @ (18:00-08:00)' }], null, 0, 'utv', d) === null), [true, true]);
   is('the day first', say('no @ 22 Oct - 15 Jun', 1021, 1022, 615, 616), '1 -1 -1 1');
   is('only a "no" is taken', say('permissive @ 22 Oct - 15 Jun', 1101), '1?');
   is('"permit", and a dated "no"', W.access({ access: 'permit', 'access:conditional': 'no @ (Nov-May)', vehicle: 'permit' }, 'car', 110).say, -1);
@@ -145,6 +153,14 @@ function trip(g, from, to, shut, date, kind) {
   is('a trip followed: 80 m of it', W.rejudge(g, 'car', [P(0.5, 0), P(0.6, 0)], '2027-01-10', shut), { 'x/0': 'shut' });
   is('a trip followed: the road beside it', W.rejudge(g, 'car', [P(-1, 0.02), P(1.5, 0.02)], '2027-01-10', shut), {});
   is('a straight leg along it', W.solve(g, 'car', 110, [P(-2, 0), P(2.5, 0)], [false, true], '2027-01-10', shut)[0].over, { 'x/0': 'shut' });
+  const pair = net([['Main Road (FR 0012)', 0, P(-3, 0), P(3, 0)], ['Long Way', 0, P(-3, 0.00396), P(3, 0.00396)]], names, [['unclassified', {}]]), at = y => [P(-1, y), P(1, y)];
+  is('a line between the closed road and an open one 4.4 m away', W.rejudge(pair, 'car', at(0.00297), '2027-01-10', shut), { 'x/0': 'beside' });
+  is('a straight leg there', W.solve(pair, 'car', 110, at(0.00297), [false, true], '2027-01-10', shut)[0].over, { 'x/0': 'beside' });
+  is('on the open road itself: nothing to say', W.rejudge(pair, 'car', at(0.00396), '2027-01-10', shut), {});
+  is('on the closed road itself', W.rejudge(pair, 'car', at(0), '2027-01-10', shut), { 'x/0': 'shut' });
+  const season = () => net([['Long Way', 0, P(-3, 3), P(0, 0)], ['Main Road (FR 0012)', 1, P(0, 0), P(0.0235, 0), P(1, 0)], ['Side Road', 0, P(0.5, -2), P(0.5, 2)]], names, [['unclassified', {}], ['track', { 'motor_vehicle:conditional': 'no @ (Nov 1-Mar 31)' }]]);
+  is('a trip followed: 20 m of a long road that is closed by now', W.seasons(season(), 'car', [P(-1, 1), P(0, 0), P(0.0235, 0)], [701], [110]).shut.map(x => x[0]), ['Main Road (FR 0012)']);
+  is('a trip followed: such a road is only crossed', W.seasons(season(), 'car', [P(0.5, -1), P(0.5, 1)], [701], [110]).shut, []);
   is('a straight leg across it', W.solve(g, 'car', 110, [P(0.5, 2), P(0.5, -2)], [false, true], '2027-01-10', shut)[0].over, undefined);
   // A closed part that is less than half of its piece of road is closed all the same: [road before it, closed, open between, closed, road after it] in metres
   const parts = (...m) => {
