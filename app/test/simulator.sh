@@ -1,6 +1,6 @@
 #!/bin/bash
-# Starts the built app on a simulator, looks that it stays up, and takes a picture of each screen. simulator.sh <iPhone | iPad | Duo> <App.app> <folder for pictures> [boot | map | pdf]
-# In three parts on the cloud machine: one that freezes loses its log and its pictures, so each part keeps its own. No part named: all of them.
+# Starts the built app on a simulator, looks that it stays up, and takes a picture of each screen. simulator.sh <iPhone | iPad | Duo> <App.app> <folder for pictures> [boot | map | record | pdf]
+# In short parts on the cloud machine: one that freezes loses the log and the pictures of its part, so each keeps its own and shuts the simulator down. No part named: all of them.
 set -euo pipefail
 # A simulator can hang for good: no call may take longer than five minutes
 xcrun() { perl -e 'alarm 300; exec @ARGV' xcrun "$@"; }
@@ -19,7 +19,7 @@ start() { xcrun simctl boot "$dev" || true; xcrun simctl bootstatus "$dev" -b > 
 # The numbers go out as a notice too: GitHub may keep that when the machine, its log and its pictures are lost
 off() { memory "$kind before the shutdown"; xcrun simctl shutdown "$dev" || true; memory "$kind shut down"; [ -z "${GITHUB_ACTIONS:-}" ] || echo "::notice title=$kind $part, memory::$(sed 's/System-wide memory free percentage/free/; s/total = //; s/(encrypted)//' "$out/memory.txt" | tail -12 | tr '\n' '|')"; }
 if is boot; then memory "before the start"; start; xcrun simctl install "$dev" "$app"; memory "started"; fi
-[ "$part" != pdf ] || start                # the part before this one shut it down
+case "$part" in record | pdf) start; memory "started";; esac                # the part before this one shut it down
 # A slow walk around the middle of the town of Granite, the map's own start: a position that stands still comes only once on a simulator
 town() { xcrun simctl location "$dev" start --speed=1.5 --interval=1 44.8097,-118.4175 44.8117,-118.4175 44.8097,-118.4175 44.8077,-118.4175 44.8097,-118.4175 44.8117,-118.4175 44.8097,-118.4175; }
 
@@ -47,7 +47,7 @@ shot() {
   if xcrun simctl spawn "$dev" launchctl list | grep "$id" > /dev/null; then echo "$kind $n: running"; else echo "$kind $n: NOT RUNNING any more"; bad=1; fi
 }
 if is boot; then
-curl -sfL --retry 3 -o "$out/../Granite 6x6 Topo.pdf" https://github.com/peptoklife/trailcheat/releases/download/maps-v4/Granite_6x6_Topo.pdf
+curl -sfL --connect-timeout 20 --max-time 120 --retry 3 -o "$out/../Granite 6x6 Topo.pdf" https://github.com/peptoklife/trailcheat/releases/download/maps-v4/Granite_6x6_Topo.pdf
 python3 - "$out/../Plain.pdf" <<'P'
 import sys
 o = [b'<</Type/Catalog/Pages 2 0 R>>', b'<</Type/Pages/Kids[3 0 R]/Count 1>>', b'<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>>>>>>>']
@@ -66,10 +66,13 @@ shot 1-first-opening 75                                                         
 xcrun simctl privacy "$dev" grant location "$id"
 shot 3-map-with-position 40
 shot 4-tools 30 "SIMCTL_CHILD_SHOT_PAGE=document.getElementById('tools-open').click()"
+shot 8-satellite 40 "SIMCTL_CHILD_SHOT_PAGE=document.getElementById('base-sat').click()"
+[ "$part" = all ] || off
+fi
+if is record; then
 shot 5-record-question 30 "SIMCTL_CHILD_SHOT_PAGE=document.getElementById('tool-track').click()"
 shot 6-recording 40 "SIMCTL_CHILD_SHOT_PAGE=document.getElementById('tool-track').click(); setTimeout(function(){ document.querySelector('.app-ask [value=yes]').click(); }, 500)"
 shot 7-recording-ended 30
-shot 8-satellite 40 "SIMCTL_CHILD_SHOT_PAGE=document.getElementById('base-sat').click()"
 [ "$part" = all ] || off
 fi
 if is pdf; then
