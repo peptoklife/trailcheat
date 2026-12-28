@@ -516,7 +516,7 @@
   cursor: pointer;
 }
 /* Topo or satellite can be changed while looking around too: under "Back to map". */
-.standing #base { top: calc(var(--inset) + 64px); }
+.standing #base { top: calc(var(--inset) + 64px); left: calc(var(--edge) + var(--safe-l)); right: auto; }     /* also in the front page's window, where it is on the right otherwise */
 .standing #fresh,
 .standing
   #map
@@ -1016,7 +1016,7 @@
 #around-size svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* Looking around on a computer or a big tablet: a round map worth looking at. */
 @media (min-width: 851px) and (min-height: 600px) {
-  .standing:not(.stand-big) { --disc: min(var(--round, min(320px, 38dvh)), 100dvh - 190px, 100vw - 620px); }     /* --round: the size the visitor dragged it to */
+  .standing:not(.stand-big) { --disc: min(var(--round, min(320px, 38dvh)), 100dvh - 202px - var(--inset) - var(--safe-b), 100vw - 620px); }     /* --round: the size the visitor dragged it to */
   .standing:not(.stand-big) #stand-bar { max-width: calc(var(--disc) + 300px); max-height: none; }
   .standing:not(.stand-big) #stand-bar .around-disc { width: var(--disc); height: var(--disc); }
   .standing:not(.stand-big) #stand-bar.with-map .view3d { margin-top: 34px; }
