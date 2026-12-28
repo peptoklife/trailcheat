@@ -133,7 +133,10 @@
       grid.query(box).forEach(function (a) {
         if (a.box[0] < box[2] && a.box[2] > box[0] && a.box[1] < box[3] && a.box[3] > box[1]) places.add(a.id);
       });
-      r.layers.forEach(function (id) { if (grid.byId.has(id)) layers.add(id); });
+      r.layers.forEach(function (id) {
+        if (grid.byId.has(id)) layers.add(id);
+        else all.forEach(function (a) { if (a.was && a.was.indexOf(id) >= 0) layers.add(a.id); });      // the square that took over its ground
+      });
     });
     places.forEach(function (id) { out.push('layers/' + id + '/places.json'); });
     layers.forEach(function (id) {

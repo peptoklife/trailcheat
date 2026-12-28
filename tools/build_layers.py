@@ -945,12 +945,13 @@ def main():
             before = {x["id"]: x for x in json.load(f)}
     for a, d in areas.AREAS.items():
         folder = os.path.join(ROOT, "layers", a)
+        was = {"was": list(d["was"])} if d.get("was") else {}
         if a != areas.AREA and before.get(a, {}).get("from"):
-            index.append(before[a])         # its files are in the storage (tools/storage.py): what is on this disk may be a part or older
+            index.append({**before[a], **was})         # its files are in the storage (tools/storage.py): what is on this disk may be a part or older
         elif os.path.isdir(folder):
             index.append({"id": a, "name": d["name"], "box": list(d["box"]),
                           "states": list(d.get("shown_as") or d.get("states", ("OR",))),      # the state it is mostly in comes first
-                          **({"beside": d["beside"]} if d.get("beside") else {}),
+                          **({"beside": d["beside"]} if d.get("beside") else {}), **was,
                           **({"country": d["country"], "region": d["regions"][0], "regions": list(d["regions"])} if d.get("country") else {}),
                           **({"open": list(d["open"])} if d.get("open") else {}),      # what "go there" shows, where the middle of the square is sea or a border
                           **(copied() if a == areas.AREA else {k: before[a][k] for k in ("got", "osm") if k in before.get(a, {})}),
@@ -958,7 +959,7 @@ def main():
                           "files": sorted(n[:-5] for n in os.listdir(folder) if n.endswith(".json") and not n.endswith(".pack.json"))})
             pack_layers.reconcile(index[-1], pack_layers.LAYERS / a)
         elif a in before:
-            index.append(before[a])         # in another copy of the repository, not on this disk
+            index.append({**before[a], **was})         # in another copy of the repository, not on this disk
     with open(f"{path}.{os.getpid()}", "w") as f:       # swapped in whole: another area may be built at the same time
         json.dump(index, f, separators=(",", ":"))
     os.replace(f.name, path)

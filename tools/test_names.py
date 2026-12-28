@@ -85,6 +85,7 @@ for name, want in [("11 Trent Drive Campbellford", ""), ("Kennisis Lake Dam - 67
 assert old_names.corners(["X", "Creek or river", -120, 35, -119, 36]) == [[-120, 35], [-119, 36], [-119.5, 35.5]]
 import tempfile      # noqa: E402
 import areas      # noqa: E402
+import build_names      # noqa: E402
 with tempfile.TemporaryDirectory() as root:      # the tool on a built square: the word goes from the map, from Search and from the planner, the places stay
     os.makedirs(os.path.join(root, "layers", "x"))
     line = {"type": "LineString", "coordinates": [[-116.1, 34], [-116.2, 34.1]]}
@@ -118,4 +119,18 @@ for name in ("names", "towns", "famous"):      # the lists Search looks through 
         for square, rows in json.load(f).items():
             for r in rows:
                 assert old_names.fair(r[0], r[1], old_names.corners(r)) == r[0], (name, square, r)
-print(f"names: {len(SITES) + len(PLACES) + len(LINES) + len(OLD) + 65} checks passed")
+# Two rows with one box draw one ground twice (cimadome and jean did, 28 Dec 2026). A square that goes leaves its id in "was".
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "layers", "areas.json")) as f:
+    squares = json.load(f)
+ids, boxes = [a["id"] for a in squares], [tuple(a["box"]) for a in squares]
+assert len(set(boxes)) == len(boxes), [a["id"] for a in squares if boxes.count(tuple(a["box"])) > 1]
+was = [w for a in squares for w in a.get("was", [])]
+assert len(set(was + ids)) == len(was + ids), "an id in \"was\" is used twice"
+assert {w: a["id"] for a in squares for w in a.get("was", [])} == {w: k for k, a in areas.AREAS.items() for w in a.get("was", ())}
+# A place with one name and several kinds: the kind that people mean gives the label
+for name, kinds, right in (("Seneca Rocks", ("Past wildfire", "Town or place", "Cliff"), "Cliff"), ("Kakabeka Falls", ("Lake", "Falls", "Town or place"), "Falls"),
+                           ("Sky Bridge", ("Past wildfire", "Arch"), "Arch"), ("Angels Landing", ("Road or trail", "Summit"), "Summit"), ("Hanging Lake", ("Campground, trailhead or site", "Lake"), "Lake"),
+                           ("Onion Creek", ("Creek or river", "4x4 road or trail (jeep, UTV)"), "4x4 road or trail (jeep, UTV)"), ("Gulf Brook Road", ("Creek or river", "Road or trail"), "Road or trail"), ("Rim Trail", ("Road or trail", "Hiking trail"), "Hiking trail"),
+                           ("Jackson", ("Past wildfire", "Town or place", "Old mine or prospect"), "Town or place"), ("Zion National Park", ("Past wildfire", "Lake", "Park"), "Park")):
+    assert max(kinds, key=lambda k: build_names.label_order(name, k)) == right, (name, kinds)
+print(f"names: {len(SITES) + len(PLACES) + len(LINES) + len(OLD) + 79} checks passed")

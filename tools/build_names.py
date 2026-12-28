@@ -395,6 +395,37 @@ def long_trails(folder):
     return {key: (longest[key][1], round(total / 1609.344)) for key, total in lengths.items() if total > 5 * 1609.344}
 
 
+LANDMARKS = {"Arch", "Pillar", "Falls", "Summit", "Cliff", "Glacier", "Gap", "Pass", "Ridge", "Range", "Island", "Beach", "Cape", "Viewpoint"}
+FAINT = {"Lake": 5, "Reservoir": 5, "Creek or river": 4, "Spring": 3, "Old mine or prospect": 2, "Local name": 1, "Hunting unit": 1, "Hunting area": 1, "Past wildfire": 0}
+NOUN = {"Lake": r"lakes?|lac|ponds?", "Reservoir": r"reservoir|lake", "Falls": r"falls|chutes?", "Creek or river": r"creek|river|fork|brook|branch|run|bayou", "Spring": r"springs?",
+        "Valley": r"canyon|valley|gulch|hollow|gorge|draw", "Bay": r"bay|cove|harbou?r", "Road or street": r"road|rd|street|drive|highway|byway|parkway"}
+
+
+def label_order(name, kind):
+    """Which kind names a place that goes by several: Seneca Rocks is the cliff, not the wildfire of that name, and Kakabeka Falls the
+    falls, not the pool a map calls a lake. Rides and trails first (people look for those), a wildfire last."""
+    if kind in RIDES:
+        return 20
+    if kind in TRAILS:
+        if kind != "Road or trail" or re.search(r"\btrail\b", name, re.I):
+            return 19 if kind != "Road or trail" else 18.5
+        if re.search(r"\broad\b", name, re.I):       # the first of them in the square's list, as it always was
+            return 19
+    if kind in NOUN and re.search(rf"\b({NOUN[kind]})\b", name, re.I):      # Hanging Lake is the lake, not its picnic spot
+        return 18
+    if kind in LANDMARKS:
+        return 17.5 if kind in ("Summit", "Gap", "Ridge") else 17
+    if kind == "Park":                             # after the summit in it: main() gives every public park its own row anyway
+        return 16.5
+    if kind in ROUTES - {"Road or trail", "Road or street"}:
+        return 16
+    if kind == "Campground, trailhead or site":
+        return 15
+    if kind == "Town or place":
+        return 14
+    return 13 if kind in ROUTES else FAINT.get(kind, 6)
+
+
 def fair(rows):
     """Rows of Search without old names that hold a slur (old_names.py): a stored square, or last time's list, may be older than a rule."""
     return [[now, *r[1:]] for r in rows if (now := old_names.fair(r[0], r[1], old_names.corners(r)))]
@@ -458,7 +489,7 @@ def main():
                     if not point:
                         point = at if len(at) == 2 else [(at[0] + at[2]) / 2, (at[1] + at[3]) / 2]
                     # One point per trail, even when the places file has many fragments.
-                    priority = 4 if kind in RIDES else 3 if kind in TRAILS else 2 if kind in ROUTES else 1 if kind in ("Gap", "Summit", "Ridge") else 0
+                    priority = label_order(name, kind)
                     weight = 100 if key in preferred else min(miles, 99)
                     if key not in featured or priority > featured[key][0]:
                         row = [name, kind, *[round(v, 5 if kind in RIDES | TRAILS else 4) for v in point]]
@@ -509,7 +540,8 @@ def main():
             print(f"{a} is not on the map yet: {', '.join(r[0] for r in rows)} left out")
     for a in highlights:                                # a square that is not on this computer has them from last time
         names = {(r[0], r[1]) for r in by_hand.get(a, [])}
-        highlights[a] = [r for r in highlights[a] if r[1] not in OURS and (r[0], r[1]) not in names] + by_hand.get(a, [])
+        by_name = {r[0] for r in by_hand.get(a, []) if r[1] == "Woods"}      # Ganaraska Forest is a forest, not the street called after it
+        highlights[a] = [r for r in highlights[a] if r[1] not in OURS and (r[0], r[1]) not in names and not (r[0] in by_name and r[1] == "Road or street")] + by_hand.get(a, [])
         # every other public park a square has ("Palo Duro Canyon"): what people type first must not wait for the long lists
         highlights[a] = [r for r in highlights[a] if r[1] != "Park" or public_park(r[0], a in ontario)]
         have = {plain(r[0]) for r in highlights[a] if r[1] == "Park"}

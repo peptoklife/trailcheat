@@ -998,7 +998,7 @@
         });
         // Resolve direct links before requesting the default town's layers.
         var go = /^#go=([a-z0-9-]+)$/.exec(window.location.hash);
-        var destination = go && d.find(function (a) { return a.id === go[1]; });
+        var destination = go && (d.find(function (a) { return a.id === go[1]; }) || d.find(function (a) { return a.was && a.was.indexOf(go[1]) >= 0; }));      // "was": the square that held the same ground (cimadome, now jean)
         var resort = go && SKI.find(function (s) { return s.id === go[1]; });
         if (resort) goSki(resort, true);
         else if (go && BACKCOUNTRY.some(function (b) { return b.id === go[1]; })) goBackcountry(BACKCOUNTRY.find(function (b) { return b.id === go[1]; }), true);
@@ -3725,13 +3725,28 @@
   }
   // "Hells Revenge" finds Hell's Revenge, "fins & things" Fins and Things, "steelbender" Steel Bender, "3d" 3-D, "mount manuel" Mt. Manuel
   // Also "Montana de Oro" Montaña de Oro, "5 Miles of Hell" Five Miles of Hell, "saint mary" St. Mary, "mnt whitney" and "mtwhitney" Mount Whitney
+  // One name however it is written. The list is read by tools/check_permits.py too (same_name() there): plain JSON, one rule a line,
+  // [what, with, only when this is in the text]. A change here holds for both; tools/test_same_name.py compares them.
   function bare(s) {
+    var rules = bare.rules || (bare.rules = /* same names: */ [
+      ["\\b(ste?)\\.(?=[a-z])", "$1 ", "st"],
+      ["\\b(\\d+(?:st|nd|rd|th)|main|state|center) st\\b\\.?", "$1 street", "st"],
+      ["\\bste\\b\\.?", "saint", "ste"],
+      ["\\bsainte\\b", "saint", "sainte"],
+      ["['\u2018\u2019\u02bb`.\\\\]", ""],
+      ["\\s*&\\s*", " and ", "&"],
+      ["[-\u2013\\/,()]+", " "],
+      ["\\s+", " "],
+      ["^ | $", ""],
+      ["\\bmn?t\\b", "mount", "m"],
+      ["^mt(?=[a-z]{4})", "mount ", "mt"],
+      ["\\bst (?=[a-z])", "saint ", "st "],
+      ["\\btrl\\b", "trail", "trl"]
+    ] /* :same names */.map(function (r) { return [new RegExp(r[0], 'g'), r[1], r[2] || '']; }));
     s = s.toLowerCase();
     if (/[^\x00-\x7f]/.test(s)) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    if (s.indexOf('st') >= 0) s = s.replace(/\b(ste?)\.(?=[a-z])/g, '$1 ').replace(/\b(\d+(?:st|nd|rd|th)|main|state|center) st\b\.?/g, '$1 street').replace(/\bsainte\b|\bste\b\.?/g, 'saint');      // "St.Joe", "8th St", and Sault Ste. Marie by all its names
-    return s.replace(/['\u2018\u2019\u02bb`.\\]/g, '').replace(/\s*&\s*/g, ' and ').replace(/[-\u2013\/,()]+/g, ' ').replace(/\s+/g, ' ').trim()
-      .replace(/\bmn?t\b/g, 'mount').replace(/^mt(?=[a-z]{4})/, 'mount ').replace(/\bst (?=[a-z])/g, 'saint ').replace(/\btrl\b/g, 'trail')
-      .replace(/^(\d\d?) (?=[a-z])/, function (all, n) { return (' one two three four five six seven eight nine ten eleven twelve'.split(' ')[+n] || n) + ' '; });
+    for (var i = 0; i < rules.length; i++) if (!rules[i][2] || s.indexOf(rules[i][2]) >= 0) s = s.replace(rules[i][0], rules[i][1]);
+    return s.replace(/^(\d\d?) (?=[a-z])/, function (all, n) { return (' one two three four five six seven eight nine ten eleven twelve'.split(' ')[+n] || n) + ' '; });
   }
   function hasAll(text, words, code) {        // "Mount Shasta" finds "Mt. Shasta", and "big sky mt" still finds Montana
     var hay = bare(words) + ' ' + code.toLowerCase();
