@@ -131,7 +131,8 @@ def backcountry_maps():
         text = f.read()
     text = text[text.index("var BACKCOUNTRY = ["):]
     text = text[:text.index("}];") + 1]
-    out = [{"id": m[1], "name": m[2], "states": {m[3]}, "at": (float(m[4]), float(m[5]))}
+    out = [{"id": m[1], "name": m[2], "states": {m[3]}, "at": (float(m[4]), float(m[5])),
+            "warn": (re.search(r"warn: '([^']+)'", text[m.end():].split("{ id:")[0]) or [0, "Avalanche terrain. No ski patrol."])[1]}
            for m in re.finditer(r"\{ id: '([^']+)', name: '([^']+)', state: '(\w\w)', at: '[^']+', point: \[([-\d.]+), ([-\d.]+)\]", text)]
     if len(out) != len(re.findall(r"\bid: '", text)):
         raise SystemExit("a backcountry map in js/map.js could not be read: look at backcountry_maps()")
@@ -144,7 +145,7 @@ def backcountry_part(maps):
     rows = "\n".join(f'    <a href="/ski/{s["id"]}">{esc(s["name"])} <span>Slope angle in 3D</span></a>' for s in maps)
     return f"""
   <h2>Backcountry</h2>
-  <p><strong>Avalanche terrain. No ski patrol.</strong> Read the avalanche forecast on the day you go. These maps show how steep the ground is. They know nothing about the snow and do not tell you where to go.</p>
+  <p><strong>{esc(" ".join(sorted({m["warn"] for m in maps})))}</strong> Read the avalanche forecast on the day you go. These maps show how steep the ground is. They know nothing about the snow and do not tell you where to go.</p>
   <p class="region-links">
 {rows}
   </p>"""
@@ -160,7 +161,7 @@ def front_page(maps):
     lost = [m["id"] for m in maps if m["home"] not in STATES]
     if lost:
         raise SystemExit("ski maps in a state without a page: " + ", ".join(lost))
-    back = ('  <h3 id="backcountry">Backcountry</h3>\n  <p><strong>Avalanche terrain. No ski patrol.</strong> Read the avalanche forecast on the day you go. These maps show how steep the ground is. '
+    back = ('  <h3 id="backcountry">Backcountry</h3>\n  <p><strong>Avalanche terrain, not ski areas. Do not count on a ski patrol.</strong> Read the avalanche forecast on the day you go. These maps show how steep the ground is. '
             'They know nothing about the snow and do not tell you where to go.</p>\n  <div class="ski-directory">\n  <p class="start">\n'
             + "".join(f'    <a class="btn" href="ski/{m["id"]}/">{esc(m["name"])}, {" and ".join(STATES[c]["name"] for c in sorted(m["states"]))}</a>\n' for m in backcountry_maps()) + "  </p>\n  </div>\n")
     new, n = re.subn(r'(<h3 id="ski">.*?<div class="ski-directory">\n).*?(  </div>\n)(?:  <h3 id="backcountry">.*?  </div>\n)?', lambda m: m[1] + rows + m[2] + back, text, count=1, flags=re.S)
@@ -775,7 +776,7 @@ def places_page(done, ski):
   <p>A line on the map is not permission: read the map notes before you go.</p>
   <p class="region-links">
     <a href="/#ski">3D ski maps <span>{ski} mountains</span></a>
-    <a href="/#backcountry">Backcountry <span>Avalanche terrain. No ski patrol.</span></a>
+    <a href="/#backcountry">Backcountry <span>Avalanche terrain, not ski areas.</span></a>
     <a href="/downloads">PDF maps to download</a>
     <a href="/#map-notes">Map notes</a>
   </p>

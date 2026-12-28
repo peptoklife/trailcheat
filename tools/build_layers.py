@@ -16,6 +16,7 @@ import re
 import unicodedata
 
 import areas
+import blm_disagree
 import ebikes
 import old_names
 import pack_layers
@@ -924,6 +925,8 @@ def main():
         if name == "trails":
             feats = beside_confirmed(feats, roads.on_photo(roads.load("mvum_trails")) + [f for f in roads.on_photo(roads.load("mvum_roads")) if (f["properties"].get("atv") or "").strip()])
             feats = ebikes.put(feats, areas.AREA)
+        if name == "roads_added":
+            feats = blm_disagree.put(feats)
         path = os.path.join(OUT, name + ".json")
         pack_layers.invalidate(OUT, name)
         with open(path, "w") as f:
