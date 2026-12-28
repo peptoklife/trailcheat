@@ -1834,7 +1834,8 @@
       named(el, p); if (p.unsure) row(el, 'Warning', 'This record contradicts itself: its dates name more vehicles or days than its rule allows. The stricter rule is shown. Check the printed map.');
       if (/^TRBM\d/.test(p.id || '')) row(el, 'Width', 'The width limit at Brown Mountain was not confirmed for this map. Ask the Grandfather Ranger District before you bring a UTV.');
       if (p.nodates) row(el, 'Warning', 'Open only part of the year by its rule, but the dates are not in the record. Ask the ranger district before you go.');
-      else if (!p.wide && p.ask_car || p.ask_atv || p.ask_motorcycle) row(el, 'Warning', 'The record leaves out some dates. Check the printed map or ask the ranger district.');
+      else if (!p.state_ask && (!p.wide && p.ask_car || p.ask_atv || p.ask_motorcycle)) row(el, 'Warning', 'The record leaves out some dates. Check the printed map or ask the ranger district.');
+      row(el, 'Sources disagree', VEHICLES.stateWords(p));
       parks(el, p, s);
       parkSays(el, p.park);
       drawnBy(el, s, '', at);

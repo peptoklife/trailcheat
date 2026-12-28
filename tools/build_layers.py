@@ -6,6 +6,7 @@ attributes, and writes compact JSON. Standard library only.
 
     python3 tools/build_layers.py
 """
+import copy
 import json
 import math
 import os
@@ -19,6 +20,7 @@ import fetch_mvum
 import roads
 import riding
 import seasons
+import shared_seasons
 import trail_names
 import fetch_lots
 
@@ -35,8 +37,8 @@ KEEP = {
     # note: BLM's own words where it limits a route. open: BLM lists it as open to every motor vehicle. off: on BLM ground where only listed
     # routes may be driven, and not listed. differs: OpenStreetMap says closed or private. via: whose land a route on BLM's list crosses where that list does not speak (state S, private P, other O), or B: a gap in the list. also, part, about, url: trail_names.py
     "roads_added": ["mnr", "kind", "id", "name", "note", "open", "off", "differs", "via", "also", "part", "about", "url", "nameby", "by", "hike", "park", "src", "state", "said", "differ"],
-    "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "jeep", "wide", "undated", "park", "part", "about", "url", "state", "said", "differ"],
-    "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "jeep", "wide", "undated", "park", "part", "about", "url", "state", "said", "differ"],
+    "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "jeep", "wide", "undated", "park", "part", "about", "url", "state", "said", "differ", "state_trail", "state_off"],
+    "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "jeep", "wide", "undated", "park", "part", "about", "url", "state", "said", "differ", "state_trail", "state_off"],
     "trails": ["uses", "org", "web", "onroad", "name", "wilderness", "motor", "shut", "rating", "use", "note", "via", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "park", "src", "state", "said", "differ"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
     "wilderness": ["name"],
     "creeks": ["name"],
@@ -537,6 +539,7 @@ def main():
         import idaho_parks
         parks = idaho_parks.Join(SRC, areas.BOX)
         ours = roads.roads() + roads.streets() + roads.mains() + roads.routes()
+    state = None
     for name, keep in KEEP.items():
         if name == "roads_added":     # cleaned roads plus named town streets
             src = {"features": roads.roads() + [
@@ -578,6 +581,9 @@ def main():
             src["features"] = riding.named_mvum(src["features"])
         if name.startswith("mvum"):
             src["features"] = trail_names.numbered(src["features"])
+            if state is None:                   # the state's motor trails, before the ones that run on a Forest Service route are left out below
+                state = seasons.put(trail_names.put(named_motor(copy.deepcopy(roads.on_photo(roads.load("trails")))), trails=True), areas.AREA)
+            src["features"] = shared_seasons.mark(src["features"], state)
         if parks and name in ("roads_added", "mvum_roads", "mvum_trails", "trails"):
             src["features"] = [{**f, "properties": dict(f.get("properties") or {})} for f in src["features"]]
             say = parks.mvum if name.startswith("mvum") else parks.road if name == "roads_added" else parks.trail
