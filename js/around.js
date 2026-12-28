@@ -17,6 +17,7 @@
   bar.querySelector('.tool-row').appendChild(show);
   var grip = $('around-size');
   bar.appendChild(grip);
+  var cover = null;                                // where the + and - lie over the round map on a phone: [left, top] from its middle
   var view = null, frame = 0, ground = null, over = null, side = 0, dots = 1, half = 0;
   var zoom = 10, small = false;                    // 5 miles to the edge on a phone: far enough for the nearest summits. Kept until the page is closed, never stored
 
@@ -220,6 +221,7 @@
     function free(q, i, way, gap, lesser) {
       var t = where(q, way);
       if (!t || Math.hypot(Math.max(0, Math.abs(t[0]) - q.w), Math.max(0, Math.abs(t[1]) - h)) < dot + gap / 3) return null;
+      if (cover && t[0] + q.w > cover[0] && t[1] + h > cover[1]) return null;
       function hits(x, y, w, tall) { return Math.abs(x - t[0]) < w + q.w + gap && Math.abs(y - t[1]) < tall + h + gap; }
       if (taken.some(function (n) { return hits(n[0], n[1], n[2], h - 0.5); })) return null;
       return peaks.some(function (m, k) { return k !== i && (k < i || lesser) && hits(m.x, m.y, 5, 4); }) ? null : t;
@@ -263,6 +265,8 @@
     disc.querySelector('circle').setAttribute('r', (750 / Math.max(1, side)).toFixed(2));      // the same dot on a small and a big map
     dots = Math.min(2, window.devicePixelRatio || 1);
     [ground, over].forEach(function (c) { c.width = c.height = Math.round(side * dots); });
+    var d = disc.getBoundingClientRect(), b = more.getBoundingClientRect();
+    cover = b.left < d.right && b.top < d.bottom ? [b.left - d.left - side / 2, b.top - d.top - side / 2] : null;
     request(); paint(); soon();
   }
   function unmake() {

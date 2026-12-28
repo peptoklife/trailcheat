@@ -76,7 +76,7 @@
   } catch (e) { trips = []; }
   function fresh() {
     var ride = B.ride && B.ride();
-    if (B.region().id === 'CH') return { id: Date.now().toString(36), name: '', kind: cur && land() === 'CH' ? cur.kind : 'foot', day: '', pts: [], choose: !B.mode };
+    if (B.region().id === 'CH') return { id: Date.now().toString(36), name: '', kind: B.mode || (cur && land() === 'CH' ? cur.kind : 'foot'), day: '', pts: [], choose: !B.mode };
     return { id: Date.now().toString(36), name: '', kind: B.mode || (ride && KINDS[ride.kind] ? ride.kind : cur ? cur.kind : 'car'), day: ride && ride.day > today() ? ride.day : '', pts: [], choose: !B.mode };
   }
 
