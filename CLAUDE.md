@@ -137,6 +137,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - On `roads_added`: `open` = BLM lists it as open to every motor vehicle (green in "What are you driving?"; never with a note), `off` = BLM ground where only listed routes may be driven and this one
     is not listed, `differs` = BLM and OpenStreetMap disagree. `check_area.py` fails a road that is open and also has a limit.
   - Arches and Canyonlands roads carry "Park rule: street-legal vehicles only, no ATVs or UTVs". `closedNote` in `js/ride.js` and `js/plan-worker.js` must read notes the same way.
+  - In `data/trail_names.json`: `road_rule` puts a rule on a trail's road lines (Coyote Canyon: closed, permit only), `box` in a site rule keeps it to one place. A well-known ride's pin in Search (`OnLine` in `tools/build_names.py`)
+    goes on a piece an agency lists first, then on any line of its name, then where a source has the name; the popup's button finds the line by `name`, `also` or `part` (`onLine()` in `js/map.js`).
   - No jeep or bicycle rating list that may be reused was found (BLM has none): `level` is only the state's words where an agency gave them.
   - An area whose `osm_names` is fetched again needs `fetch_roads` again too: tracks are now in it.
 - Utah and Wyoming (26 Dec 2026): 120 areas (309 in all with the ones below). Sources, terms and what was left out: top of `tools/utah.py`, `tools/wyoming.py` and `tools/blm_public.py`.

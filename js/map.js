@@ -3390,7 +3390,7 @@
     var ids = TAP.filter(function (id) { return map.getLayer(id) && map.getLayer(id).type === 'line'; }), from = map.project(at), best = null, w = map.getContainer().clientWidth, h = map.getContainer().clientHeight;
     if (!ids.length) return null;
     ask([[0, 0], [w, h]], ids).forEach(function (f) {
-      if (!f.properties.name || bare(f.properties.name) !== bare(name)) return;
+      if (![f.properties.name, f.properties.also, f.properties.part].some(function (n) { return n && bare(n) === bare(name); })) return;      // Gemini Bridges is BLM's "Area 1788" there
       var g = f.geometry, lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
       lines.forEach(function (line) {
         for (var i = 1; i < line.length; i++) {
