@@ -37,5 +37,6 @@
 "packwood": [["Skyline Trail", -121.7193, 46.7956, "Hiking trail"], ["Skyline Loop", -121.7193, 46.7956, "Hiking trail"]],
 "julian": [["Potato Chip Rock", -116.9554, 33.0084, "Hiking trail"]],
 "price": [["Chimney Rock Trail System", -110.4954, 39.309]],
-"ferron": [["Skyline Drive (Manti-La Sal)", -111.485, 39.1953, "Road or trail"]]
+"ferron": [["Skyline Drive (Manti-La Sal)", -111.485, 39.1953, "Road or trail"]],
+ "redrivergorge": [["White Sulphur OHV Trail", -83.5868, 38.0992]]
 }

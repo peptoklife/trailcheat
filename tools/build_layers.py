@@ -333,8 +333,8 @@ def not_motor(trails):
 
     The trail data lists some motor trails too. Drawn in green over the MVUM line they hid its color.
     """
-    def number(v):          # a forest's trail numbers are its own: the same number is the same trail. "Dickey Bell OHV TRBL91" is the MVUM's TR91
-        return (re.search(r"\bTR[A-Z]*\d+[A-Z]?$", v or "") or [""])[0].replace("TRBL", "TR")
+    def number(v):          # a forest's trail numbers are its own: the same number is the same trail. "Dickey Bell OHV TRBL91" is the MVUM's TR91, "White Sulphur OHV Trail - A 124A" its 124A
+        return (re.search(r"\bTR[A-Z]*\d+[A-Z]?$|(?:^|(?<= ))\d{2,}[A-Z]?$", v or "") or [""])[0].replace("TRBL", "TR")
     same, wide = {}, 250.0
     for f in roads.on_photo(roads.load("mvum_trails")):
         if number(f["properties"].get("id")):

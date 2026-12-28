@@ -43,6 +43,7 @@ DESTINATIONS = {
     "Mountains-to-Sea Trail", "Mount Mitchell", "Shining Rock", "Linville Gorge", "Table Rock Summit Trail", "Hawksbill Trail", "Shortoff Trail", "Roan High Knob",
     "Grandfather Mountain", "Windrock Park", "Royal Blue", "Frozen Head", "Max Patch Mountain", "Max Patch Short Loop", "Lovers Leap Ridge", "Old Rag Mountain", "Whiteoak Canyon Trail", "Dark Hollow Falls Trail",
     "Hawksbill", "Stony Man Trail", "Rose River Loop Trail", "Overall Run Trail", "Bearfence Mountain", "Crabtree Falls", "Humpback Rocks", "Strickler Knob", "Cumberland Trail",
+    "Gray's Arch", "Gray's Arch Trail", "Auxier Ridge", "Auxier Ridge 204", "Rough Trail", "Courthouse Rock", "Chimney Top Rock", "Sky Bridge", "Double Arch Trail", "Sheltowee Trace",      # Kentucky
     "Golden Bar", "Franconia Ridge", "Tuckerman Ravine", "Tuckerman Ravine Trail", "Mount Washington", "Half Dome", "Clouds Rest",
     "Lighthouse Trail", "Lone Star Hiking Trail", "Lost Mine Trail", "South Rim Trail", "Window Trail", "Emory Peak Trail", "Santa Elena Canyon Trail", "Boquillas Canyon Trail",      # Texas
     "Closed Canyon Trail", "Guadalupe Peak Trail", "McKittrick Canyon Trail", "Devil's Hall Trail", "Turkey Pass Trail", "Aztec Caves Trail", "Ron Coleman Trail",
@@ -68,6 +69,7 @@ PREFERRED = {
     "strasburg": {"Signal Knob", "Overall Run Trail"},
     "hotspringsnc": {"Max Patch Mountain", "Max Patch Short Loop"},
     "wintergreen": {"Humpback Rocks Trail"},
+    "redrivergorge": {"Grays Arch", "Auxier Ridge", "Rough Trail", "Courthouse Rock", "Chimney Top Rock", "Sky Bridge", "Natural Bridge"},
     "mcafeeknob": {"McAfee Knob", "Dragons Tooth", "Tinker Cliffs", "Cascades Trail"},
     "graysonva": {"Grayson Highlands State Park", "Mount Rogers", "Virginia Creeper Trail", "Whitetop Mountain"},
     "canaanwv": {"Dolly Sods Wilderness", "Seneca Rocks", "Spruce Knob", "Blackwater Falls", "Bear Rocks"},
