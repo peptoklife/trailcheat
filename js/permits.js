@@ -286,21 +286,24 @@
   }
   // How many metres does this line keep to one of these, within so many metres and going the same way?
   function kept(way, l, d, test) {
-    var sum = 0;
+    var sum = 0, near = way.map(frame).reduce(function (a, f) { return [Math.min(a[0], f[0]), Math.min(a[1], f[1]), Math.max(a[2], f[2]), Math.max(a[3], f[3])]; }), pad = d / 60000;
     l.forEach(function (q, i) {
       if (!i) return;
-      var o = l[i - 1], m = metres(o, q), n = Math.min(8000, Math.ceil(m / 5));
+      var o = l[i - 1];
+      if (Math.min(o[0], q[0]) > near[2] + pad || Math.max(o[0], q[0]) < near[0] - pad || Math.min(o[1], q[1]) > near[3] + pad || Math.max(o[1], q[1]) < near[1] - pad) return;      // a long trip far from this road costs nothing
+      var m = metres(o, q), n = Math.min(8000, Math.ceil(m / 5));
       for (var k = 0; k < n; k++) { var at = between(o, q, (k + 0.5) / n); if (nearest(at, way) <= d && along(o, q, way, at) && (!test || test(at))) sum += m / n; }
     });
     return sum;
   }
   // Closed ground: a run beside a county road that is not that road
   function beside(h, r, kind) {
-    var roads = (hikes || []).filter(function (x) { return x.tight && x.link === h.link; }), names = [].concat.apply([], roads.map(function (x) { return x.roads || []; })), county = named(h);
-    if (!county.length || !h.highways || names.some(function (n) { return shares(r, n); }) || !meets(h, r.line)) return false;
+    var roads = (hikes || []).filter(function (x) { return x.tight && x.link === h.link; }), county = named(h), own = [];
+    if (!county.length || !h.highways || !meets(h, r.line)) return false;
     var high = h.clear.slice(0, h.highways);
-    if (r.name) return strays(Object.assign({}, h, { clear: high }), r.line, kind);
-    return kept(county, r.line, 30, function (at) { return outlined(h, at, 0) && nearest(at, county) > 15 && nearest(at, high) > 30; }) >= 40;
+    roads.forEach(function (x) { (x.roads || []).forEach(function (n, i) { if (shares(r, n)) own.push(x.way[i]); }); });      // only the road of that name, not any county road
+    if (r.name) return strays(Object.assign({}, h, { clear: high.concat(own) }), r.line, kind);
+    return kept(county, r.line, 30, function (at) { return outlined(h, at, 0) && nearest(at, county) > 15 && nearest(at, high) > 30; }) >= 20;
   }
   function metres(o, q) { return Math.hypot((q[0] - o[0]) * Math.cos(q[1] * Math.PI / 180), q[1] - o[1]) * 111320; }
   function between(o, q, t) { return [o[0] + (q[0] - o[0]) * t, o[1] + (q[1] - o[1]) * t]; }
