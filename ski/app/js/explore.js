@@ -318,7 +318,7 @@
     }
     function setup() {
       names = Object.keys(info);
-      ['Under 10°', '10 to 20°', '20 to 30°', '30° +'].forEach(function (t, s) {
+      ['Under 10°', '10 to 19°', '20 to 29°', '30° and over'].forEach(function (t, s) {
         var k = names.filter(function (n) { return slope(info[n]) === s; }).length, b = el('button'); b.type = 'button'; b.dataset.s = s; b.disabled = !k; b.setAttribute('aria-label', t + ', ' + k + ' runs');
         b.appendChild(el('i', '', 'sl s' + s)); b.appendChild(el('b', t)); b.appendChild(el('small', k + (k === 1 ? ' run' : ' runs')));
         b.addEventListener('click', function () { want.s = want.s === s ? null : s; list(); }); $('steeps').appendChild(b);
