@@ -113,7 +113,7 @@
   function shut(r, h) { return r[0] === 'Night' || r[0] === 'Closed' && !/^(later|off|over)$/.test(stage(r[2], r[3], today(h), r[4])); }
   // Who a closure is for, where it is not for everyone on foot too: never a bare "Closed". whom: the rule's own words, where the order excepts some vehicles or people
   function whom(h) { return h.whom ? ' to ' + h.whom : !h.ride || h.foot ? '' : h.bike ? ' to vehicles' : ' to motor vehicles'; }
-  function at_(h, s) { return h.where ? h.where + s.charAt(0).toLowerCase() + s.slice(1) : s; }      // "If this is Camp Rock Road: closed now to motor vehicles"
+  function at_(h, s) { return !h.where ? s : h.where + (/^(Clos|Check|Night)/.test(s) ? ': ' + s.charAt(0).toLowerCase() + s.slice(1) : ''); }      // "If this is Camp Rock Road: closed now to motor vehicles"; a rule that closes nothing: "If this is Camp Rock Road"
   function label(r, h, at) { return at_(h, bare(r, h, at)); }
   function bare(r, h, at) {
     var s = r[0] === 'Closed' && r[2] !== undefined ? stage(r[2], r[3], today(h), r[4]) : '', to = whom(h);
@@ -219,7 +219,7 @@
     if (!h.tight || !h.roads) return h;
     var seen = h.roads.filter(function (r, i) { return h.roads.indexOf(r) === i && on(h.way.filter(function (w, j) { return h.roads[j] === r; })); });
     if (!seen.length || p && seen.some(function (r) { return shares(p, r); })) return h;
-    return Object.assign({}, h, { where: (p ? 'If this is ' : 'Where the trip stays on ') + seen.join(' or ') + ': ' });
+    return Object.assign({}, h, { where: (p ? 'If this is ' : 'Where the trip stays on ') + seen.join(' or ') });
   }
   function here(h, at, lines, p) {
     var s = h.shape || h.tight ? step(at, lines) : null;
