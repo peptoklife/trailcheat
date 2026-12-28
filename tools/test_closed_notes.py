@@ -97,6 +97,11 @@ for lines, want in CUT:
     assert recs.cuts(LINE, "") == want, (lines, want, recs.cuts(LINE, ""))
 print(f"closed stretches cut out: {len(CUT)} of {len(CUT)} cases right")
 
+# A road along the edge of a wilderness that is cut at a closure: its pieces do not become wilderness trails
+class East:
+    at = staticmethod(lambda p: p[1] >= LINE[5][1])
+assert br.in_wilderness(East, LINE[5:]) and not br.in_wilderness(East, LINE), "the whole way decides"
+
 # BLM's own records can disagree (data/blm_disagree.geojson): there the map and the planner warn, or say what BLM's page says, and the rest of the same line stays closed
 import blm_disagree as bd
 with open(os.path.join(ROOT, "data", "blm_disagree.geojson")) as f:

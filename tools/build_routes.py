@@ -956,6 +956,16 @@ class Records:
         return out
 
 
+def middles(pts):
+    return [pts[len(pts) * k // 6] for k in range(1, 6)] if len(pts) > 5 else [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] for a, b in zip(pts, pts[1:])]
+
+
+def in_wilderness(wild, whole):
+    """Asked of the whole way, not of the pieces that cuts() made of it: a road along the edge of a wilderness (Canyon Route in the Mojave) has pieces that seem to lie inside, and
+    each would be closed to motors and bicycles."""
+    return all(wild.at(p) for p in middles(whole))
+
+
 # ---- The network
 def inside(p):
     return BOX[0] <= p[0] <= BOX[2] and BOX[1] <= p[1] <= BOX[3]
@@ -1288,10 +1298,10 @@ def build():
             if not (park.table and park.match(pts, "")[1]):      # else closed to everybody, walkers too
                 cut = recs.cuts(pts, called[name]) if NARROW.match(json.loads(plain_of[row])[0]) and not areas.SWITZERLAND and not areas.ONTARIO else []
                 for p, q in zip([0, *cut], [*cut, len(pts) - 1]):
-                    pieces.append((run[at + p:at + q + 1], pts[p:q + 1], row, name, ford, without, also))
+                    pieces.append((run[at + p:at + q + 1], pts[p:q + 1], row, name, ford, without, also, pts))
             at = i
-    settled = recs.settle_all([(pts, called[name], tags_of[row], also, row in big) for _, pts, row, name, _, _, also in pieces])
-    for (nodes, pts, row, name, ford, without, _), (rec, sure, listed) in zip(pieces, settled):
+    settled = recs.settle_all([(pts, called[name], tags_of[row], also, row in big) for _, pts, row, name, _, _, also, _ in pieces])
+    for (nodes, pts, row, name, ford, without, _, whole), (rec, sure, listed) in zip(pieces, settled):
         if rec is not None and recs.table[rec] == PAUSED:         # the park's own tracks and paths, also where only a part lies on its lines. A road with a name or a county number is everybody's
             sure = json.loads(plain_of[row])[0] in ("track", "path", "footway", "bridleway", "cycleway") or not called[name]
             rec = rec if sure else None
@@ -1306,10 +1316,8 @@ def build():
         if rec is not None and recs.table[rec][0] == "A" and banned(tags_of[row]):
             bans.append((listed, not listed and recs.match(pts, called[name], row in big)[1], metres(pts), called[name], recs.table[rec][1], tags_of[row], pts))
         of = without if without is not None and listed and recs.table[rec][2] in UTV_USES else row
-        mids = [pts[len(pts) * k // 6] for k in range(1, 6)] if len(pts) > 5 else \
-            [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] for a, b in zip(pts, pts[1:])]
-        kinds = [land.at(p) for p in mids]
-        flags = max(set(kinds), key=kinds.count) | (4 if all(wild.at(p) for p in mids) else 0) | (8 if ford else 0) | (16 if rec is not None and not sure else 0)
+        kinds = [land.at(p) for p in middles(pts)]
+        flags = max(set(kinds), key=kinds.count) | (4 if in_wilderness(wild, whole) else 0) | (8 if ford else 0) | (16 if rec is not None and not sure else 0)
         edges.append([nodes[0], nodes[-1], nodes, of, name, rec, flags])
 
     if bans:
