@@ -36,7 +36,7 @@ HOME = re.compile(r"\bresidences?\b|\bstaff residen|(?<!cliff )\bdwellings?\b|\b
 
 # Badges that go altogether (the owner's side decided it on 27 Dec 2026): care brought to people's homes, sober and group houses, and mobile home parks that do not say they take
 # travellers. OpenStreetMap lists many of them as clinics or camps. "Mountain Home" is a town in Idaho. A hospital, a clinic, a park with "RV", "campground" or "travel" in its name stays.
-LIVED_IN = re.compile(r"(?<!mountain )\bhome ?(health|care|hospice|infusion|dialysis)|\bin-home\b|\bhospice\b|\b(davita|dialysis)\b.*\bat home$|\bsober (living|house|home)|\b(loyalty|arapahoe) house\b"
+LIVED_IN = re.compile(r"(?<!mountain )\bhome ?(health|care|hospice|infusion|dialysis)|\bin-home\b|\bhospice\b(?! du\b)|\b(davita|dialysis)\b.*\bat home$|\bsober (living|house|home)|\b(loyalty|arapahoe) house\b"
                       r"|\bprovidence (heritage|sunshine) house\b|\bmobile (homes?|estates|manor)\b|\bmanufactured homes?\b|\bapartments\b|\b\d ?bed \d ?bath", re.I)
 TRAVELLERS = re.compile(r"\b(clinic|inpatient|hospital|trail|trailhead)\b|\br\.? ?v\b|\bcamp(ing|grounds?|sites?)?\b|\btravel\b|\bresort\b", re.I)
 # Looked up one by one, 27 Dec 2026: a house, a trailer park whose record says no caravans and no tents, and Forest Service houses with no public use found
@@ -54,7 +54,7 @@ def lived_in(name):
 # hospitals, physical therapy and counselling stay as well.
 CARE = re.compile(r"\bbehaviou?ral\b|\bmental health\b|\bpsychiatr(y|ic)\b|\baddictions?\b|\bdetox\b|\b(treatment|crisis) (center|walk-in)|(?<!soldier )\brecovery\b|\beating disorders?\b|\bcrisis\b|\bjuvenile\b|\bdetention\b|\bjail\b|\bprison\b"
                   r"|\bchildren['’]?s (assessment )?center\b|\bchildren services\b|\bschool\b(?!house)|\bday[ -]?care\b|\bchild ?care\b|\bpre-?school\b|\bautism\b|\bcollege student health\b"
-                  r"|\bconvalescent\b|\bnursing (home|center|facility)\b|\bnursing (&|and) rehab|\bskilled nursing\b|\bhospice\b|\bmemory care\b|\bassisted living\b"
+                  r"|\bconvalescent\b|\bnursing (home|center|facility)\b|\bnursing (&|and) rehab|\bskilled nursing\b|\bhospice\b(?! du\b)|\bmemory care\b|\bassisted living\b"
                   r"|\bwom[ae]n['’]?s?\b|\bob.?/?gyn\b|\bmidwi(fe|ves|fery)\b|\breproductive\b|\bplanned parenthood\b|\bfamily planning\b|\babortion|\bpregnan(cy|t)\b|\bfertility\b|\bbirth(ing)? center\b"
                   r"|^totally kids rehabilitation|^los prietos boys camp$", re.I)      # children live in the first; the second was a county's juvenile camp, closed since
 ORDINARY = re.compile(r"\bsame.day care\b|\bmedical and behavioral\b|\bmedical, dental\b|\bpain treatment\b|\blice removal\b|\bemergency\b|\burgent care\b", re.I)
