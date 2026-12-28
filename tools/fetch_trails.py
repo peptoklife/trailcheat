@@ -36,6 +36,18 @@ def inside(p, ring):
 GENERIC = {"trail", "trails", "state", "system", "loop", "spur", "north", "south", "east", "west", "the", "and"}
 BESIDE = "Motor use not confirmed: a motor trail runs here or beside it, and no record names this one"
 MACHINES = ("motorcycle", "ohvisorunder50inches", "ohvover50inches")
+YES_NO = {"y": "Y", "yes": "Y", "n": "N", "no": "N", "": None, "null": None}      # every spelling in the whole list on December 28, 2026, but one "1" in New Hampshire
+
+
+def yes_no(p, k):
+    """One machine's word in a USGS record. A word nobody has looked at stops the fetch: read as a blank, "Yes" once turned hundreds of miles of motor trail into footpaths."""
+    word = str(p.get(k) or "").strip().lower()
+    if word == "1" and "New Hampshire" in str(p.get("sourceoriginator")):
+        print("not understood, read as a blank:", k, "= 1 on", p.get("name"), "by", p.get("sourceoriginator"))
+        return None
+    if word not in YES_NO:
+        raise SystemExit(f"{k} = {p.get(k)!r} on {p.get('name')!r} by {p.get('sourceoriginator')}: a word this tool does not know. Look at it and add it to YES_NO")
+    return YES_NO[word]
 
 
 def state_motor(p):
@@ -43,6 +55,7 @@ def state_motor(p):
     by: shown as the state's list, for information, never as listed open. Left without a kind where the record names only ATVs, or only motorcycles (it does not say single track)."""
     who = {"Minnesota Department of Natural Resources": "Minnesota", "Michigan Department of Natural Resources": "Michigan",
            "Wisconsin Department of Natural Resources": "Wisconsin"}.get(p.get("sourceoriginator"))
+    p = {**p, **{k: yes_no(p, k) for k in MACHINES}}      # "Y" in the older records, "Yes" in those since 2025, "Null" for a blank
     said = [p.get(k) for k in MACHINES]
     if said.count("N") >= 2 and "Y" not in said:
         return {"nomotor": "all" if said.count("N") == 3 else "part"}      # in every state. part: the third machine is left blank
