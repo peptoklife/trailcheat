@@ -249,6 +249,11 @@ S("county-passes", "CO", "San Miguel County and San Juan County: mountain passes
 S("colorado-parcels", "CO", "State of Colorado: Public parcels", "https://gis.colorado.gov/public/rest/services/Address_and_Parcel", "Property lines of about 10 acres or more, shape only. Not a survey.",
   "“Resale of this data is strictly forbidden.” The credit has to carry the date and the address.", "https://gis.colorado.gov/public/rest/services/Address_and_Parcel",
   "State of Colorado Public parcels, accessed on December 26, 2026 from https://gis.colorado.gov/public/rest/services/Address_and_Parcel", "December 26, 2026", ("gis.colorado.gov",), "Small parcels left out, lines simplified slightly, no owner fields taken.", "conditions")
+S("west-mojave-closure", "CA", "US Fish and Wildlife Service: critical habitat; San Bernardino County Public Works: its roads in the West Mojave", item("794de45b9d774d21aed3bf9b5313ee24"),
+  "The outline of the ground in the West Mojave where a court order closes BLM's routes to off-highway recreation, and the county roads that stay open there. BLM's own maps decide.",
+  "The habitat is a federal record, for general reference. The county's list of roads states no licence or terms of use.", item("6e6bee0850db49489f9bdb54384fe8e8"),
+  "U.S. Fish and Wildlife Service; San Bernardino County", "December 28, 2026", ("services.arcgis.com/ZZ0KZXZVmgB1v555", "services.arcgis.com/QVENGdaPbd4LUkLV"),
+  "Cut to BLM's land in its West Mojave plan, open riding areas left out, lines simplified by about 12 m.", "not stated", "tools/west_mojave.py")
 S("california-land", "CA", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview", "Who manages the land in California.", "Public domain.",
   "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 26, 2026", ("services.arcgis.com/v01gqwM5QqNysAAi/Fee_Managers_PADUS",), "Lines simplified slightly.")
 S("california-wildlife", "CA", "California Department of Fish and Wildlife: deer zones (ds342), public access lands (ds3077)", "https://wildlife.ca.gov/Data/BIOS", "The hunting layer in California. The regulations decide.",

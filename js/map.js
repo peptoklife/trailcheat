@@ -2846,7 +2846,7 @@
     }
     var node = describe(top, land, e.lngLat);
     var src = top.layer.source;
-    if (node) { node._source = src; node._props = top.properties; node._land = isPrivate ? '' : land ? land.properties.kind : ''; }
+    if (node) { node._source = src; node._props = top.properties; node._lines = !top.geometry ? null : top.geometry.type === 'LineString' ? [top.geometry.coordinates] : top.geometry.type === 'MultiLineString' ? top.geometry.coordinates : null; node._land = isPrivate ? '' : land ? land.properties.kind : ''; }
     if (node && split && src !== 'none' && src.indexOf('airport') !== 0) row(node, 'Property', 'A lot that is mostly private reaches this spot, and the land record says public. Check the signs.');
     if (node && src !== 'tax_lots' && src !== 'wilderness' && src !== 'land' && src !== 'none' && src.indexOf('airport') !== 0) {
       // a road, trail or creek: also say whose land it crosses at this spot
