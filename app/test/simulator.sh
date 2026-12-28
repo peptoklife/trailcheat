@@ -14,7 +14,12 @@ d = [(r, x['name'], x['udid']) for r, l in json.load(sys.stdin)['devices'].items
 print('|'.join(max(d)[1:]) if d else '')")
 [ -n "$dev" ] || { echo "no $kind simulator"; xcrun simctl list devices available; exit 1; }
 echo "$dev"; dev="${dev#*|}"
-if is boot; then memory "before the start"; xcrun simctl boot "$dev" || true; xcrun simctl bootstatus "$dev" -b > /dev/null; xcrun simctl install "$dev" "$app"; memory "started"; fi
+start() { xcrun simctl boot "$dev" || true; xcrun simctl bootstatus "$dev" -b > /dev/null; }
+# off: at the end of a part, before its pictures are uploaded. A machine froze at that upload with the simulator still running.
+# The numbers go out as a notice too: GitHub may keep that when the machine, its log and its pictures are lost
+off() { memory "$kind before the shutdown"; xcrun simctl shutdown "$dev" || true; memory "$kind shut down"; [ -z "${GITHUB_ACTIONS:-}" ] || echo "::notice title=$kind $part, memory::$(sed 's/System-wide memory free percentage/free/; s/total = //; s/(encrypted)//' "$out/memory.txt" | tail -12 | tr '\n' '|')"; }
+if is boot; then memory "before the start"; start; xcrun simctl install "$dev" "$app"; memory "started"; fi
+[ "$part" != pdf ] || start                # the part before this one shut it down
 # A slow walk around the middle of the town of Granite, the map's own start: a position that stands still comes only once on a simulator
 town() { xcrun simctl location "$dev" start --speed=1.5 --interval=1 44.8097,-118.4175 44.8117,-118.4175 44.8097,-118.4175 44.8077,-118.4175 44.8097,-118.4175 44.8117,-118.4175 44.8097,-118.4175; }
 
@@ -65,6 +70,7 @@ shot 5-record-question 30 "SIMCTL_CHILD_SHOT_PAGE=document.getElementById('tool-
 shot 6-recording 40 "SIMCTL_CHILD_SHOT_PAGE=document.getElementById('tool-track').click(); setTimeout(function(){ document.querySelector('.app-ask [value=yes]').click(); }, 500)"
 shot 7-recording-ended 30
 shot 8-satellite 40 "SIMCTL_CHILD_SHOT_PAGE=document.getElementById('base-sat').click()"
+[ "$part" = all ] || off
 fi
 if is pdf; then
 shot 9-pdf-on-the-sheet 40 "SIMCTL_CHILD_SHOT_FILE=$files/Granite 6x6 Topo.pdf"
@@ -77,6 +83,6 @@ shot 12-pdf-list 30 "SIMCTL_CHILD_SHOT_PAGE=document.getElementById('tool-pdf').
 xcrun simctl terminate "$dev" "$id" 2> /dev/null || true; xcrun simctl privacy "$dev" reset location "$id"
 shot 13-location-question 40 "SIMCTL_CHILD_SHOT_PAGE=document.querySelector('#locate').click()"
 echo "Memory of the map's process, on this Mac:"; for p in $(pgrep -f 'com.apple.WebKit.WebContent' || true); do footprint -p "$p" 2> /dev/null | grep -E 'phys_footprint' || true; done
-xcrun simctl shutdown "$dev"
+off
 fi
 exit $bad

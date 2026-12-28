@@ -54,7 +54,7 @@ jobs:
       max-parallel: 1                      # GitHub has few of these machines, and drops a job that found none in 15 minutes: ask for one at a time
       matrix: { device: [Duo, iPhone, iPad] }
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 65                    # more than its steps together, so the last upload still gets its turn
     env: { APP: '${{ github.workspace }}/build/Build/Products/Release-iphonesimulator/App.app' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -98,6 +98,7 @@ jobs:
         run: bash app/test/simulator.sh ${{ matrix.device }} "$APP" "$RUNNER_TEMP/pictures" map
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
+        timeout-minutes: 4
         with: { name: 'pictures-${{ matrix.device }}-map', path: '${{ runner.temp }}/pictures', retention-days: 7 }
       - name: Pictures of the PDF maps
         if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
@@ -105,4 +106,5 @@ jobs:
         run: bash app/test/simulator.sh ${{ matrix.device }} "$APP" "$RUNNER_TEMP/pictures-pdf" pdf
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
+        timeout-minutes: 4
         with: { name: 'pictures-${{ matrix.device }}-pdf', path: '${{ runner.temp }}/pictures-pdf', retention-days: 7 }
