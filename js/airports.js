@@ -158,9 +158,11 @@
     var asked = words.some(function (w) { return /^(airports?|terminals?|gates?)$/.test(w); });
     var rest = words.filter(function (w) { return !/^(airports?|terminals?|gates?|the)$/.test(w); });
     if (!rest.length) return [];
+    var other = B.bare(text).split(' ').filter(function (w) { return w && !/^(airports?|terminals?|gates?|the)$/.test(w); });
     return all.map(function (a) {
       var names = (a.name + ' ' + a.town + ' ' + a.code + ' ' + a.state).toLowerCase().replace(/[.,()'’]/g, ' ').split(/[\s\/-]+/), code = rest.length === 1 && rest[0] === a.id;
       var hit = rest.every(function (w) { return names.some(function (n) { return n.indexOf(w) === 0; }); });
+      if (!hit && other.length) { names = B.bare(a.name + ' ' + a.town).split(' '); hit = other.every(function (w) { return names.some(function (n) { return n.indexOf(w) === 0; }); }); }      // Saint George is St. George, Montréal Montreal
       return hit ? { airport: a, sure: code || asked } : null;
     }).filter(Boolean).slice(0, 8);
   }

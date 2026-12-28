@@ -115,11 +115,16 @@ def private(name):
 
 
 MARKS = re.compile(r"^[■●♦ ]+|[■●♦ ]+$")      # "■ Chert Road ■": the sign for how hard it is, drawn into the name. The map's font has no such letters
-AT_HOUSE = re.compile(r"\b(from|to|at|near|behind) \d{3,5} (?!foot\b|mile\b)\w.*\b(lane|ln|road|rd|street|st|drive|dr|avenue|ave|court|ct|way|place|circle|terrace|boulevard|blvd)\b", re.I)      # "access from 3420 Toro Lane"
+AT_HOUSE = re.compile(r"\b(from|to|at|near|behind) \d{3,5} (?!foot\b|mile\b)\w.*\b(lane|ln|road|rd|street|st|drive|dr|avenue|ave|court|ct|way|place|circle|terrace|boulevard|blvd)\b|^((?!cliff)\S+ )?dwelling( (road|rd|spur|drive|loop))?$", re.I)      # "access from 3420 Toro Lane"; "Dwelling" is a ranger's house at Halsey
+
+
+SLIPS = (("Cvra ", "Crow Valley "), ("Aubry Cutoff - Sfnht", "Aubry Cutoff, Santa Fe Trail"), ("Pugatoire", "Purgatoire"), ("Mahogony", "Mahogany"))
 
 
 def capitals(name):
-    """USGS's list writes "Flambeau Atv 121"."""
+    """USGS's list writes "Flambeau Atv 121", and has slips and short forms nobody can read."""
+    for wrong, right in SLIPS:
+        name = (name or "").replace(wrong, right)
     return re.sub(r"\b(Orv|Atv|Ohv|Utv|Mccct)(s?)\b(?!['’])", lambda m: m[1].upper() + m[2], name or "").replace("Hart-montague", "Hart-Montague")
 
 
