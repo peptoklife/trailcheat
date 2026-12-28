@@ -5,6 +5,7 @@ and are left alone. An area the service has nothing for gets no file."""
 import json
 import os
 import re
+import urllib.parse
 
 import areas
 import fetch_roads
@@ -74,20 +75,112 @@ def badin_trail(name):
     return bool(re.search(r"\bOHV\b.*\bTRBL(69|91|96)[A-Z]?$", name or "", re.I))
 
 
-# Two trails of the Wayehutta OHV area, Nantahala National Forest: the lines of the service say open all year. The forest's list of seasonal closures has the whole area under
-# "December 15th- April 1st" (www.fs.usda.gov/r08/northcarolina/about-area/faqs/seasonal-closures, updated December 18, 2026) and its page of the trails says "Seasons of Use
-# April 1 - Dec 15" (.../northcarolina/recreation/trails/wayehutta-ohv-trail-system; both read 27 Dec 2026). The service has a later record of each of the two as well, with no line
-# to draw (objectid 7650729 and 7650677): April 1 to December 15, ATVs and motorcycles, as on the 13 other trails there. So the later one counts, for as long as the older says this.
-WAYEHUTTA = {"TRW10": ("BLANTON BRANCH", "17", "17"), "TRW6A": ("SUNSET RIDGE CONNECTOR", "11", "12")}
+# The service has several records of one trail: only one has a line to draw, and a newer one without a line at times gives other dates. Neither is always right, so the
+# forest's own motor vehicle use map or page decides. These trails were looked up in it by hand (27 Dec 2026). Each holds only for as long as the drawn record says what it said
+# then: (forest, number, name): ({class: its dates that day}, {what counts instead}). Nothing instead: the map agrees with the drawn record, and the newer one is passed over.
+#   Wayehutta OHV area: the forest's list of seasonal closures has the whole area under "December 15th- April 1st" (www.fs.usda.gov/r08/northcarolina/about-area/faqs/
+#     seasonal-closures, updated December 18, 2026), and its page of the trails says "Seasons of Use April 1 - Dec 15" (.../northcarolina/recreation/trails/wayehutta-ohv-trail-system).
+#     The newer records say April 1 to December 15 too, as on the 13 other trails there.
+#   Helena-Lewis and Clark: the tables of the Rocky Mountain Ranger District (186 and 282) and Little Belt Mountains (714) maps, www.fs.usda.gov/r01/helena-lewisclark/maps-guides/motor-vehicle-use-maps
+#   Fremont-Winema: the 2025 map, sheets 6 (table: high clearance vehicles and ATVs, all year) and 9 (drawn as open to all vehicles), www.fs.usda.gov/r06/fremont-winema/maps-guides
+#   Klamath: the 2020 map, Goosenest South, and Lassen: the 2011 map, sheet 4b, both the latest the forest offers: both trails are drawn as open to all vehicles
+ALL, HLC, WINEMA = "01/01-12/31", "Helena-Lewis and Clark National Forest", "Fremont-Winema National Forest"
+WAYEHUTTA = {"seasonal": "seasonal", "atv_datesopen": "04/01-12/15", "motorcycle": "open", "motorcycle_datesopen": "04/01-12/15"}
+SETTLED = {
+    ("National Forests in North Carolina", "TRW10", "BLANTON BRANCH"): ({"atv": ALL, "motorcycle": ""}, {"symbol": "17", **WAYEHUTTA}),
+    ("National Forests in North Carolina", "TRW6A", "SUNSET RIDGE CONNECTOR"): ({"atv": ALL, "motorcycle": ""}, {"symbol": "12", **WAYEHUTTA}),
+    (HLC, "186", "NORTH FORK WALDON TERRA"): ({"atv": ALL, "motorcycle": ALL}, {"symbol": "17", "seasonal": "seasonal", "atv_datesopen": "07/01-10/14", "motorcycle_datesopen": "07/01-10/14"}),
+    (HLC, "282", "OLD BEAVER WILLOW"): ({"atv": "04/01-11/30", "motorcycle": "04/01-11/30"}, {"atv_datesopen": "12/01-10/14", "motorcycle_datesopen": "12/01-10/14"}),
+    (HLC, "714", "MOOSE BOTTLE"): ({"atv": ALL, "motorcycle": ALL}, {"atv_datesopen": "12/01-08/31", "motorcycle_datesopen": "12/01-08/31"}),
+    (WINEMA, "MTR3510135", "MTR3510135"): ({"passengervehicle": ALL, "atv": ALL, "motorcycle": ALL}, {}),
+    (WINEMA, "MTR3610470", "MTR3610470"): ({"highclearancevehicle": ALL, "atv": ALL}, {}),
+    ("Klamath National Forest", "5731", "WEST HAIGHT MTN"): ({"passengervehicle": ALL, "atv": ALL, "motorcycle": ALL}, {}),
+    ("Lassen National Forest", "614", "GRASSY LAKE HIGH LAKES"): ({"passengervehicle": ALL, "atv": ALL, "motorcycle": ALL}, {}),
+}
+# The Wayne, Ohio: every trail with a line says April 15 to December 15. The forest's page (www.fs.usda.gov/r09/wayne/recreation, read 27 Dec 2026) opens them on the first Friday in April
+# and closes them on the first Monday morning in December (2026: April 3 to December 6). Shown: the days that are open in every year.
+WAYNE, WAYNE_OLD, WAYNE_NEW = "Wayne National Forest", "04/15-12/15", "04/07-11/30"
+WAYNE_SAYS = ("The Forest Service's map data says April 15 to December 15. The Wayne's own page says the first Friday in April until the first Monday in December, "
+              "and that the dates can change. The days open in every year are shown: ask the forest for this year's.")
+
+
+def settled(p):
+    """What the forest's map or page decides for this record (SETTLED), or None."""
+    was, now = SETTLED.get((p.get("forestname"), p.get("id"), (p.get("name") or "").upper()), (None, None))
+    return now if was and all(dates(p.get(k + "_datesopen")) == v for k, v in was.items()) else None
 
 
 def later(p):
-    name, old, new = WAYEHUTTA.get(p.get("id"), ("", "", ""))
-    if not name or p.get("forestname") != "National Forests in North Carolina" or (p.get("name") or "").upper() != name or str(p.get("symbol")) != old \
-            or p.get("atv_datesopen") != "01/01-12/31" or p.get("motorcycle_datesopen"):
+    """The record with what its forest's own map or page says instead, where that was looked up."""
+    if p.get("forestname") == WAYNE:
+        now = {k + "_datesopen": WAYNE_NEW for k in ("atv", "motorcycle") if dates(p.get(k + "_datesopen")) == WAYNE_OLD}
+        return {**p, **now, "differ": WAYNE_SAYS} if now else p
+    now = settled(p)
+    if not now:
         return p
-    return {**p, "symbol": new, "mvum_symbol_name": (p.get("mvum_symbol_name") or "").replace("Yearlong", "Seasonal"), "seasonal": "seasonal",
-            "atv_datesopen": "04/01-12/15", "motorcycle": "open", "motorcycle_datesopen": "04/01-12/15"}
+    return {**p, **now, "mvum_symbol_name": (p.get("mvum_symbol_name") or "").replace("Yearlong", "Seasonal") if now.get("seasonal") else p.get("mvum_symbol_name")}
+
+
+KINDS = {"passengervehicle": "cars", "highclearancevehicle": "jeeps, SUVs and pickups", "fourwd_gt50": "4x4s over 50 inches", "motorcycle": "motorcycles", "atv": "ATVs"}
+SEASONAL = {"1": "2", "3": "4", "5": "6", "7": "8", "9": "10", "11": "12", "16": "17"}          # a route type that is open all year, and the same with a season
+
+
+def against(p, others):
+    """The record that has the line, held against the records without one. The newest counts (they are numbered as they come in; older ones were often taken back since)
+    when it is of the same trail, newer than the drawn one and covers more than half of it. Where it gives fewer days or leaves a vehicle out, only what both give is kept, and
+    "differ" says so in the popup. What it gives more is never added."""
+    if later(p) is not p or settled(p) is not None:
+        return p
+    a, b = p.get("bmp") or 0, p.get("emp") or 0
+    same = [q for q in others if all((q.get(k) or "") == (p.get(k) or "") for k in ("forestname", "id")) and (q.get("name") or "").upper() == (p.get("name") or "").upper()
+            and q["objectid"] > p["objectid"] and min(b, q.get("emp") or 0) - max(a, q.get("bmp") or 0) > (b - a) / 2 and any(dates(q.get(k + "_datesopen")) for k in KINDS)]
+    if not same:
+        return p
+    from idaho_parks import dated, days
+    q, out, was = max(same, key=lambda q: q["objectid"]), dict(p), []
+    for k, who in KINDS.items():
+        mine, theirs = dates(p.get(k + "_datesopen")), dates(q.get(k + "_datesopen"))
+        if not mine or not theirs and ((q.get(k + "_datesopen") or "").strip() or (q.get(k) or q.get(k + "inches") or "").strip().lower() == "open"):
+            continue                                    # it names the vehicle, with no dates or with words we cannot read: no other rule
+        have, both = days(mine), days(mine) & (days(theirs) if theirs else frozenset())
+        if both == have:
+            continue
+        text = dated(both) if both else ""
+        if text is None:                                # in more than three pieces: none of it is shown as open
+            text = ""
+        out[k + "_datesopen"] = text or None
+        if not text:
+            out[k] = out[k + "inches"] = None
+        was.append(who + (" all year" if mine == ALL else " " + mine.replace("-", " to ").replace(",", " and ")))
+    if not was:
+        return p
+    left = [dates(out.get(k + "_datesopen")) for k in KINDS]
+    if any(left) and ALL not in left and str(p.get("symbol")) in SEASONAL:
+        out["symbol"], out["mvum_symbol_name"] = SEASONAL[str(p["symbol"])], (p.get("mvum_symbol_name") or "").replace("Yearlong", "Seasonal")
+    out["differ"] = "The Forest Service has two records of this trail. One lists " + ", ".join(was) + ". A newer one lists less. Only what both list is shown: ask the forest."
+    return out
+
+
+def without_line(records):
+    """The service's records of the same trails that have no line, which a question by place never finds. Counted against the service's own number."""
+    names, url, out = {}, MVUM + "2/query?", []
+    for p in records:
+        if p.get("id") and p.get("forestname"):
+            names.setdefault(p["forestname"], set()).add(p["id"])
+    quote = lambda t: "'" + t.replace("'", "''") + "'"
+    for forest, ids in sorted(names.items()):
+        ids = sorted(ids)
+        for i in range(0, len(ids), 40):
+            q = {"where": f"forestname={quote(forest)} AND id IN ({','.join(map(quote, ids[i:i + 40]))})", "f": "json"}
+            count, got = fetch_roads.get(url + urllib.parse.urlencode({**q, "returnCountOnly": "true"}))["count"], []
+            while len(got) < count:
+                more = fetch_roads.get(url + urllib.parse.urlencode({**q, "f": "geojson", "outFields": "*", "orderByFields": "objectid", "resultOffset": len(got),
+                                                                     "geometryPrecision": 2, "maxAllowableOffset": 1, "outSR": 4326}))["features"]
+                if not more:
+                    raise SystemExit(f"{forest}: {len(got)} trail records came, but the service counts {count}")
+                got += more
+            out += [f["properties"] for f in got if not f.get("geometry")]
+    return out
 
 
 def corrected(p, out):
@@ -133,8 +226,10 @@ def main():
         raise SystemExit("Granite's MVUM files are kept as they are.")
     for layer, name in ((1, "mvum_roads"), (2, "mvum_trails")):
         out, seen, (w, south, e, n) = [], set(), areas.BOX
-        for f in fetch_roads.arcgis(MVUM + str(layer), 0.25):
-            p, g = later(f["properties"]), f.get("geometry")
+        feats = fetch_roads.arcgis(MVUM + str(layer), 0.25)
+        others = without_line([f["properties"] for f in feats]) if layer == 2 else []
+        for f in feats:
+            p, g = later(against(f["properties"], others)), f.get("geometry")
             key = (p.get("id"), p.get("bmp"), p.get("emp"))
             if not g or key in seen:
                 continue
@@ -147,7 +242,7 @@ def main():
             seen.add(key)
             out.append({"type": "Feature", "geometry": g, "properties": {
                 "id": p.get("id"), "name": p.get("name"), "symbol": str(p.get("symbol") or ""),
-                "rule": rule(p), **classes(p), **permit(p, layer, g)}})
+                "rule": rule(p), **classes(p), **permit(p, layer, g), **({"differ": p["differ"]} if p.get("differ") else {})}})
             if areas.ARKANSAS and layer == 2:
                 import arkansas
                 out[-1]["properties"] = arkansas.wolf_pen(out[-1]["properties"])
