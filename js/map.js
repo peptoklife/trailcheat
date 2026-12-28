@@ -3260,30 +3260,10 @@
   var pin = null, towns = null, highlights = null, landmarks = null, tried = {}, lists = {}, waiting = 0, missed = '';
   var NEAREST = 9, FARTHER = 12;
   var RANK = { 'Town or place': 0, 'Motor trail': 0, 'Motor trail, not confirmed': 0, 'Road or trail': 1, '4x4 road or trail (jeep, UTV)': 0, 'Rough road (street-legal vehicles)': 0, 'Bicycle trail': 0, 'Bicycle and motorcycle trail': 0, 'Motorcycle trail': 0, 'ATV trail': 0, 'Hiking trail': 2, 'Route of several trails': 2, 'Wilderness': 1, 'Park': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
-  var HELP = 'Search by name, road number or GPS.';
+  var HELP = 'Search by name, road number or GPS.', NOT_READ = 'These coordinates were not understood. Write them like 44.8097, -118.4175: latitude first, with points.';
 
-  function readCoords(text) {
-    // 44.8097, -118.4175   44.8097 N 118.4175 W   44 48.58 N 118 25.05 W   44°48'35"N 118°25'03"W
-    if (!/^[\s\d.,;:+\-°º'"′″nsewNSEW]+$/.test(text) || !/\d/.test(text)) return null;
-    var letters = text.toUpperCase().match(/[NSEW]/g) || [];
-    var nums = text.match(/[+-]?\d+(?:\.\d+)?/g) || [];
-    if (letters.length > 2 || (nums.length !== 2 && nums.length !== 4 && nums.length !== 6)) return null;
-    var per = nums.length / 2, vals = [];
-    for (var i = 0; i < 2; i++) {
-      var part = nums.slice(i * per, i * per + per).map(Number);
-      var v = Math.abs(part[0]) + (part[1] || 0) / 60 + (part[2] || 0) / 3600;
-      if ((part[1] || 0) >= 60 || (part[2] || 0) >= 60) return null;
-      vals.push(part[0] < 0 || /^-/.test(nums[i * per]) ? -v : v);
-    }
-    var lat = vals[0], lng = vals[1];
-    if (letters.length === 2 && /[EW]/.test(letters[0])) { lat = vals[1]; lng = vals[0]; }
-    else if (!letters.length && Math.abs(lat) > 90) { lat = vals[1]; lng = vals[0]; }
-    if (letters.indexOf('S') >= 0) lat = -Math.abs(lat);
-    if (letters.indexOf('W') >= 0) lng = -Math.abs(lng);
-    else if (letters.indexOf('E') < 0 && lng > 0 && !abroadAt({ lat: lat, lng: lng })) lng = -lng;      // the US is all west of Greenwich: a forgotten minus
-    if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
-    return { lat: lat, lng: lng };
-  }
+  // js/coords.js: a position, { unclear: true } when it looks like one and cannot be read for sure, or null for a name
+  function readCoords(text) { return window.COORDS ? window.COORDS.read(text, inArea) : null; }
   function regionAt(c) {
     var own = REGIONS.filter(function (r) { return r.is && r.is(c); })[0];
     return own || REGIONS.filter(function (r) { return !r.is && c.lng >= r.box[0][0] && c.lng <= r.box[1][0] && c.lat >= r.box[0][1] && c.lat <= r.box[1][1]; })[0];
@@ -3731,7 +3711,8 @@
   function bare(s) {
     s = s.toLowerCase();
     if (/[^\x00-\x7f]/.test(s)) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    return s.replace(/['\u2018\u2019\u02bb`.]/g, '').replace(/\s*&\s*/g, ' and ').replace(/[-\u2013\/,()]+/g, ' ').replace(/\s+/g, ' ').trim()
+    if (s.indexOf('st') >= 0) s = s.replace(/\b(ste?)\.(?=[a-z])/g, '$1 ').replace(/\b(\d+(?:st|nd|rd|th)|main|state|center) st\b\.?/g, '$1 street').replace(/\bsainte\b|\bste\b\.?/g, 'saint');      // "St.Joe", "8th St", and Sault Ste. Marie by all its names
+    return s.replace(/['\u2018\u2019\u02bb`.\\]/g, '').replace(/\s*&\s*/g, ' and ').replace(/[-\u2013\/,()]+/g, ' ').replace(/\s+/g, ' ').trim()
       .replace(/\bmn?t\b/g, 'mount').replace(/^mt(?=[a-z]{4})/, 'mount ').replace(/\bst (?=[a-z])/g, 'saint ').replace(/\btrl\b/g, 'trail')
       .replace(/^(\d\d?) (?=[a-z])/, function (all, n) { return (' one two three four five six seven eight nine ten eleven twelve'.split(' ')[+n] || n) + ' '; });
   }
@@ -3779,11 +3760,14 @@
   }
   function byMatch(a, b) {
     return b.first - a.first || a.s - b.s || b.near - a.near || b.weight - a.weight || b.same - a.same || a.size - b.size ||
-      b.route - a.route || b.town - a.town || a.d - b.d;
+      b.town - a.town || b.route - a.route || a.d - b.d;
   }
   // What may follow the name people use for a riding place or a park: "Jawbone" is Jawbone Canyon OHV Area, "Mesa" is not Mesa Verde
   var OWN = /^(?:ohv|orv|atv|svra|state vehicular|off highway)\b/;
   var REST = /^(?:(?:(?:canyon|dunes?|sand|wells|trails?|system|state|national|vehicular|recreation|riding|open|off|highway|vehicle|ohv|orv|atv|svra|areas?|parks?)(?: |$))+|of the .* national park)$/;
+  // A national park, monument or shore comes before a village of its name. A state or provincial park has no such fame, and the lists do not say how big
+  // a town is: it stands right behind the town beside it or one that names its square, and before hamlets elsewhere.
+  var NATIONAL = /^national (?:park(?: and preserve| and reserve| reserve)?(?: of canada)?|monument|volcanic monument|recreation area|lakeshore|seashore|preserve)$/, STATE = /^(?:state|provincial) park$/;
   // inside: only the squares it says yes to. whole: only rows whose name is this text, not those that merely have its words
   function matches(text, states, inside, whole) {
     var said = bare(text), the = /^the ./.test(said);
@@ -3826,6 +3810,7 @@
           for (var w = 0; w < words.length && ok; w++) ok = name.indexOf(words[order[w]]) >= 0 || inKind(order[w], types[i]);
           var close = !ok && run.length > 1 && (joined[i].lastIndexOf(run, 0) === 0 || saint && joined[i].lastIndexOf(saint, 0) === 0);       // written as one word, or as two
           if (!ok && !close) continue;
+          if (ok && name !== q && !joined[i].lastIndexOf(run, 0) && words.length > 1 && name.lastIndexOf(q, 0)) { ok = false; close = true; }      // "coeur d alene" is Coeur d'Alene
           var score = close ? (name.length - (saint || run).length < 3 ? 0 : 1) : name === q ? 0 : name.indexOf(q) === 0 ? 1 : name.indexOf(words[0]) === 0 || name.indexOf(first0) >= 0 ? 2 : 3;
           var p = rows[i], rank = types[i].rank;
           if (the) {                           // "The Needles" is the summit before the town of Needles, "The Rim" also Under the Rim
@@ -3847,18 +3832,24 @@
           var rest = name.indexOf(q + ' ') === 0 ? name.slice(q.length + 1) : '', long = false;      // "Sand Hollow", "Black Canyon"
           if (/^Riding place/.test(p[1]) && (rest && REST.test(rest) || words.length > 1 && name.indexOf(words[0] + ' ') === 0 && words.every(function (w) { return (' ' + name + ' ').indexOf(' ' + w + ' ') >= 0; }))) { score = 0; long = !!rest && !OWN.test(rest); }
           if (p[1] === 'Park' && / national park$/.test(rest) && REST.test(rest)) { score = 0; weight = 100; long = true; }
+          if (p[1] === 'Park' && NATIONAL.test(rest) && q.lastIndexOf('mount ', 0)) { score = 0; weight = 100; }
+          else if (p[1] === 'Park' && STATE.test(rest)) { score = 0; weight = Math.max(weight, 49); }
+          var town = p[1] !== 'Town or place' ? 0 : bare(a.name.split(/,| and | \(/)[0]) === name ? 2 : (' ' + bare(a.name) + ' ').indexOf(' ' + name + ' ') >= 0 ? 1 : 0;
+          if (town && name === q) weight = Math.max(weight, 50);
           var first = 0;      // 1 for every town of exactly that name put hamlets before the Rubicon Trail and Moab's Hidden Valley: a town wins by its rank already
           if (p[1] === 'Park') {
-            if (name === q + ' national park') { score = rank = 0; weight = 100; first = 2; }      // but "Zion" is the park, before the villages of that name
+            if (/^national park/.test(rest) && NATIONAL.test(rest)) { score = rank = 0; weight = 100; first = q.lastIndexOf('mount ', 0) ? 2 : 0; }      // but "Zion" is the park, before the villages of that name
             // A park over several squares is one row, and opens as a whole
             var box = function (r) { return r.length === 6 ? r.slice(2) : [r[2], r[3], r[2], r[3]]; }, mine = box(p), parts = out.filter(function (o) {
-              if (o.p[1] !== 'Park' || o.p[0] !== p[0]) return false;
+              if (o.p[1] !== 'Park' || o.name !== name) return false;
               var b = box(o.p);
               return b[0] < mine[2] + 0.02 && mine[0] < b[2] + 0.02 && b[1] < mine[3] + 0.02 && mine[1] < b[3] + 0.02;
             });
             if (parts.length) {                // this piece may join two that did not touch
               var all = parts.reduce(function (q, o) { var b = box(o.p); return [Math.min(q[0], b[0]), Math.min(q[1], b[1]), Math.max(q[2], b[2]), Math.max(q[3], b[3])]; }, mine);
               if (all[2] > all[0]) parts[0].p = [p[0], p[1]].concat(all);
+              parts[0].weight = Math.max(parts[0].weight, weight);
+              parts[0].s = Math.min(parts[0].s, score * 10 + (weight === 100 ? 0 : rank));
               parts.slice(1).forEach(function (o) { out.splice(out.indexOf(o), 1); });
               continue;
             }
@@ -3871,14 +3862,14 @@
           var destination = weight > 0 || types[i].ride || types[i].route ||
             /^(?:Arch|Campground, trailhead or site|Hiking trail|Summit|Park|Route of several trails|Hike: read its rules first)$/.test(p[1]);
           if (!first && distance <= localLimit && destination && (name === q || name === trail || numbered)) first = 1;
-          var value = score * 10 + (weight === 100 ? 0 : rank);
+          var value = score * 10 + (weight === 100 || p[1] === 'Park' && !score && STATE.test(rest) ? 0 : rank);
           if (p[1] === 'Summit' && name === mount) value = 5;      // "Katahdin", but "Washington" is a town first
           if (out.length === 40 && first <= out[39].first && value > out[39].s) continue;
           keepBest(out, {
-            p: p, a: a, s: value, first: first,
+            p: p, a: a, name: name, s: value, first: first,
             route: types[i].route,
-            town: p[1] !== 'Town or place' ? 0 : a.name.split(/,| and | \(/)[0].toLowerCase() === p[0].toLowerCase() ? 2 : (' ' + bare(a.name) + ' ').indexOf(' ' + bare(p[0]) + ' ') >= 0 ? 1 : 0,
-            d: distance, near: near ? 1 : 0, weight: weight, size: name.length, same: name === q && index.the[i] === the ? 1 : 0, long: long
+            town: town,
+            d: distance, near: near ? 1 : 0, weight: weight, size: name.length, same: (name === q || joined[i] === run) && index.the[i] === the ? 1 : 0, long: long
           }, 40, byMatch);
         }
       }
@@ -3886,6 +3877,8 @@
     // Hollister Hills lies by the town of Hollister, and "Hollister" is the town. Sand Hollow, Idaho, is far from Sand Hollow State Park.
     var named = out.filter(function (o) { return o.p[1] === 'Town or place' && o.same; });
     if (named.length) out.forEach(function (o) {
+      if (!short && o.route && !o.same && !o.first && o.weight < 50) o.s = Math.max(o.s, 1);      // the town of Baxter, before the Baxter Trail far away
+      if (STATE.test(o.name.slice(q.length + 1)) && !o.name.lastIndexOf(q + ' ', 0)) named.forEach(function (t) { if (Math.hypot(((o.p.length > 4 ? (o.p[2] + o.p[4]) / 2 : o.p[2]) - t.p[2]) * k, (o.p.length > 4 ? (o.p[3] + o.p[5]) / 2 : o.p[3]) - t.p[3]) <= 0.45) t.weight = Math.max(t.weight, 50); });
       if (o.first && !o.near && named.some(function (t) { return t.near && Math.abs(t.d - o.d) > 0.45; })) o.first = 0;      // in Zion, Ontario, the village
       if (!o.long) return;
       var x = o.p.length > 4 ? (o.p[2] + o.p[4]) / 2 : o.p[2], y = o.p.length > 4 ? (o.p[3] + o.p[5]) / 2 : o.p[3];
@@ -4457,11 +4450,11 @@
     browseHead.hidden = true;
     if (window.BCM.permits && !late) window.BCM.permits.load().then(function () { hikesLost = false; }, function () { hikesLost = true; if (!find.hidden && findBox.value.trim()) search(true); });      // the next letters ask again
     late = late === true && drawn.text === text;
-    var c = readCoords(text), rows = [], skiLater = [], gps = c && inArea(c);
-    if (gps) {
+    var c = readCoords(text), rows = [], skiLater = [], unclear = c && c.unclear, gps = c && (unclear || inArea(c));      // a position that cannot be read goes nowhere, and no name is guessed from it
+    if (gps && !unclear) {
       var bareSpot = AREAS && !cellUnknown(c) && !atPoint(c).some(function (a) { return under(a, c); });
       rows.push({ title: c.lat.toFixed(6) + ', ' + c.lng.toFixed(6),
-        sub: bareSpot ? 'No Trailcheat map here yet. Open the base map at these coordinates.' : 'GPS coordinates: go there',
+        sub: bareSpot ? 'No Trailcheat map here yet. Open the base map at these coordinates.' : 'GPS coordinates' + (c.how ? ' (read as ' + c.how + ')' : '') + ': go there',
         act: function () { goCoords(c); } });
     }
     var ski = [], saysSki = /\b(?:ski|skiing|resort|lifts?)\b/i.test(text), told = '';
@@ -4566,6 +4559,7 @@
       : n ? n + (n === 1 ? ' result' : n >= 40 ? ' results or more: keep typing to narrow it' : ' results')
       : loading ? 'Loading the lists of names…'
       : pausing ? 'Looking for other ways to read this…'
+      : unclear ? NOT_READ
       : c ? 'Those coordinates are outside this map.'
       : lost.has('all') ? 'The full name index did not load. Reopen Search to try again.'
       : missed ? missed
