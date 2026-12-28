@@ -3064,6 +3064,17 @@
       return seen[k] ? false : seen[k] = true;
     }).slice(0, 40);
   }
+  // "sedona hikes", "moab jeep trails": what people type is a place and what they want to do there. Only when nothing has the whole name
+  var WANTED = /^(?:(?:hik(?:es?|ing)|trails?|jeep(?:ing)?|4x4|4wd|atvs?|utvs?|ohv|sxs|dirt|bikes?|biking|mtb|mountain|off|road|offroad(?:ing)?|riding|camping|campgrounds?|maps?|near|in|best)(?: |$))+$/;
+  function placeIn(text) {
+    var words = bare(text).split(' ');
+    for (var n = words.length - 1; n > 0; n--) {
+      if (!WANTED.test(words.slice(n).join(' '))) return '';
+      var name = words.slice(0, n).join(' ');
+      if (name.length > 2 && placesFor(name, false).some(function (o) { return o.s < 10; })) return name;
+    }
+    return '';
+  }
   // "Hells Revenge" finds Hell's Revenge, "fins & things" Fins and Things, "steelbender" Steel Bender, "3d" 3-D, "mount manuel" Mt. Manuel
   function bare(s) { return s.toLowerCase().replace(/['\u2018\u2019`.]/g, '').replace(/\s*&\s*/g, ' and ').replace(/[-\u2013\/,()]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/\bmt\b/g, 'mount'); }
   var kinds = new Map();
@@ -3116,6 +3127,21 @@
           if (name === q + ' trail' && /trail/i.test(p[1])) score = 0;
           if (name === q && / pass$/.test(q) && p[1] === 'Gap') rank = 0;
           var weight = destinationWeight.get(p) || 0;
+          if (p[1] === 'Park') {
+            if (name === q + ' national park') { score = rank = 0; weight = 100; }      // "Zion" is the park, before the villages of that name
+            // A park over several squares is one row, and opens as a whole
+            var box = function (r) { return r.length === 6 ? r.slice(2) : [r[2], r[3], r[2], r[3]]; }, mine = box(p), parts = out.filter(function (o) {
+              if (o.p[1] !== 'Park' || o.p[0] !== p[0]) return false;
+              var b = box(o.p);
+              return b[0] < mine[2] + 0.02 && mine[0] < b[2] + 0.02 && b[1] < mine[3] + 0.02 && mine[1] < b[3] + 0.02;
+            });
+            if (parts.length) {                // this piece may join two that did not touch
+              var all = parts.reduce(function (q, o) { var b = box(o.p); return [Math.min(q[0], b[0]), Math.min(q[1], b[1]), Math.max(q[2], b[2]), Math.max(q[3], b[3])]; }, mine);
+              if (all[2] > all[0]) parts[0].p = [p[0], p[1]].concat(all);
+              parts.slice(1).forEach(function (o) { out.splice(out.indexOf(o), 1); });
+              continue;
+            }
+          }
           var value = score * 10 + (weight === 100 ? 0 : rank);
           if (out.length === 40 && value > out[39].s) continue;
           var distance = Math.hypot((p[2] - c.lng) * k, p[3] - c.lat);
@@ -3143,6 +3169,27 @@
     if (kind) row(el, 'What', kind);
     if (window.BCM.permits && kind) window.BCM.permits.show(el, lngLat, { name: name, kind: kind, box: box, area: area }, 'search');
     row(el, 'GPS', lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6));
+    // The pin stands on the trail that was looked for, so a tap there meets the pin: this is the way to the full popup
+    var more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'copy find-more';
+    more.dataset.icon = 'info';
+    more.textContent = 'Rules, directions, trip';
+    more.addEventListener('click', function () {
+      if (window.BCM.measuring || window.BCM.busy) return;      // the taps belong to the measuring line, or to sun and shade
+      var since = Date.now();
+      if (!map.getBounds().contains(lngLat)) map.easeTo({ center: lngLat });       // the map was moved on: back to the pin
+      more.disabled = true;
+      (function open() {                       // the map may still be on its way there, and the trail or badge not drawn yet
+        if (pin !== marker || !marker.getPopup().isOpen() || window.BCM.measuring || window.BCM.busy) { more.disabled = false; more.textContent = 'Rules, directions, trip'; return; }
+        var at = map.isMoving() ? null : onLine(lngLat, name), waits = map.isMoving() || !at && (Date.now() - since < 1000 || !map.loaded() || layersComing());
+        if (waits && Date.now() - since < 8000) { more.textContent = 'Loading\u2026'; setTimeout(open, 250); return; }
+        more.disabled = false; more.textContent = 'Rules, directions, trip';
+        marker.getPopup().remove();
+        coords(at || lngLat);
+      })();
+    });
+    el.insertBefore(more, h.nextSibling);         // above a long card of rules, where it is seen
     var marker = new maplibregl.Marker({ color: '#e96929' }).setLngLat(lngLat)
       .setPopup(new maplibregl.Popup({ maxWidth: '260px', offset: 30, className: 'find-pin', anchor: 'top', focusAfterOpen: false }).setDOMContent(el)).addTo(map);
     marker.togglePopup();
@@ -3150,13 +3197,41 @@
     if (shut) shut.focus({ preventScroll: true });      // not a link further down
     pin = marker;
   }
+  function layersComing() { return Object.keys(got).some(function (k) { return got[k] === 'asked'; }); }
+  // The nearest point of the line with this name on the screen: a pin "near its middle" can stand beside a bent trail
+  function onLine(at, name) {
+    var ids = TAP.filter(function (id) { return map.getLayer(id) && map.getLayer(id).type === 'line'; }), from = map.project(at), best = null, w = map.getContainer().clientWidth, h = map.getContainer().clientHeight;
+    if (!ids.length) return null;
+    ask([[0, 0], [w, h]], ids).forEach(function (f) {
+      if (!f.properties.name || bare(f.properties.name) !== bare(name)) return;
+      var g = f.geometry, lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
+      lines.forEach(function (line) {
+        for (var i = 1; i < line.length; i++) {
+          var a = map.project(line[i - 1]), b = map.project(line[i]), dx = b.x - a.x, dy = b.y - a.y, n = dx * dx + dy * dy;
+          var t = n ? Math.max(0, Math.min(1, ((from.x - a.x) * dx + (from.y - a.y) * dy) / n)) : 0, x = a.x + t * dx, y = a.y + t * dy, d = Math.hypot(x - from.x, y - from.y);
+          if (x >= 0 && y >= 0 && x <= w && y <= h && d < 150 && (!best || d < best.d)) best = { d: d, x: x, y: y };      // farther off it is another one of that name
+        }
+      });
+    });
+    return best ? map.unproject([best.x, best.y]) : null;
+  }
+  // How close to look at a place that has only a point: an island or a riding area is not one patch of ground. area: its square's id
+  function closeUp(p, area) {
+    var kind = p[1], square = (AREAS || []).filter(function (a) { return a.id === area; })[0];
+    if (/^(National forest|State forest)$/.test(kind)) return 9.5;
+    if (kind === 'Range') return 10;
+    if (kind === 'Wildlife refuge') return 11.5;
+    if (/^Riding place/.test(kind)) return 11.5;
+    if (/^(Island|Park|Wilderness)$/.test(kind)) return square && square.name.split(/[:,]| \(/)[0].toLowerCase() === p[0].toLowerCase() ? 10 : kind === 'Island' ? 13 : 12;
+    return 0;
+  }
   function go(p, area) {
     var pick = window.BCM.pick;
     if (pick) { window.BCM.pick = null; showFind(false); pick(p.length === 4 ? { lng: p[2], lat: p[3] } : { lng: (p[2] + p[4]) / 2, lat: (p[3] + p[5]) / 2 }, p[0]); return; }      // js/plan.js
     showFind(false);
     var far = toRegion(p.length === 4 ? { lng: p[2], lat: p[3] } : { lng: (p[2] + p[4]) / 2, lat: (p[3] + p[5]) / 2 });
     if (p.length === 4) {
-      map[far ? 'jumpTo' : 'flyTo']({ center: [p[2], p[3]], zoom: Math.max(map.getZoom(), 14) });
+      map[far ? 'jumpTo' : 'flyTo']({ center: [p[2], p[3]], zoom: closeUp(p, area) || Math.max(map.getZoom(), 14) });
       mark(new maplibregl.LngLat(p[2], p[3]), p[0], p[1], null, area);
     } else {
       map.fitBounds([[p[2], p[3]], [p[4], p[5]]], { padding: 70, maxZoom: 16, animate: !far });
@@ -3543,11 +3618,12 @@
       var found = placesFor(text, false);
       wantNames();
     }
+    if (!gps && !found.length && !busy()) { var place = placeIn(text); if (place) found = placesFor(place, false).filter(function (o) { return o.s < 10; }); }
     var loading = !gps && (busy() || !AREAS);
     if (gps) found = [];
     else if (loading && !eager && step < 4) found = placesFor(text, true, found);
     if (late) {
-      var first = onScreenRows().filter(function (r) { return r.o; }).map(function (r) {
+      var first = onScreenRows().filter(function (r) { return r.o && r.o.s < 30; }).map(function (r) {
         for (var i = 0; i < found.length; i++) {
           var o = found[i];
           if (o.a === r.o.a && o.p[0] === r.o.p[0] && o.p[1] === r.o.p[1] && Math.abs(o.p[2] - r.o.p[2]) + Math.abs(o.p[3] - r.o.p[3]) < 2e-4) return found.splice(i, 1)[0];
@@ -3558,7 +3634,7 @@
     }
     found.forEach(function (o) {              // which side of a border a name is on is not in the lists: then both states are given
       var area = o.a.name.split(/,| \(/)[0], codes = o.a.states || [];
-      rows.push({ o: o, title: o.p[0] + (codes.length === 1 ? ', ' + (stateNames[codes[0]] || codes[0]) : ''),
+      rows.push({ o: o, at: o.p.join(), title: o.p[0] + (codes.length === 1 ? ', ' + (stateNames[codes[0]] || codes[0]) : ''),
         sub: o.p[1] + (area === o.p[0] ? '' : ', ' + area + ' area') + (codes.length > 1 ? ' (' + codes.join(' or ') + ')' : ''), act: function () { go(o.p, o.a.id); } });
     });
     // An area title can be absent from the town and landmark lists. Keep a
@@ -3576,14 +3652,14 @@
     flights.filter(function (a) { return !a.sure; }).forEach(function (a) { flight(a.airport); });
     // Rows that stay are not made again: a finger already down on one still opens it.
     var same = 0, n = rows.length;
-    while (late && same < n && drawn.rows[same] && drawn.rows[same].title === rows[same].title && drawn.rows[same].sub === rows[same].sub) same++;
+    while (late && same < n && drawn.rows[same] && drawn.rows[same].title === rows[same].title && drawn.rows[same].sub === rows[same].sub && drawn.rows[same].at === rows[same].at) same++;
     while (findList.children.length > same) findList.lastChild.remove();
     rows.slice(same).forEach(function (r) { entry(r.title, r.sub, r.act); });
     if (!late) findList.scrollTop = 0;
     drawn = { text: text, rows: rows };
     var known = AREAS ? AREAS.filter(function (a) { return Array.isArray(lists[a.id]); }).length : 0, rest = AREAS && known < AREAS.length;
-    if (!n && !loading && !c && !legacyNames && step === 4 && text.length > 2 && askedAll !== text) {
-      askedAll = text;                       // once for a text: with no signal it must not ask for ever
+    if ((!n || found.length === n && found.every(function (o) { return o.s >= 30; })) && !loading && !c && !legacyNames && step === 4 && text.length > 2 && askedAll !== text) {
+      askedAll = text;                       // also when only the middle of a word fits ("Bryan Mountain" for "Ryan Mountain"); once for a text: with no signal it must not ask for ever
       loadNames(false, true);
       loading = busy();
     }

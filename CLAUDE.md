@@ -481,6 +481,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Search works on the visitor's device: `layers/towns.json` (every town, read first), `layers/names.json` (landmarks of every area; `tools/build_names.py` writes both, always together) and `layers/<id>/places.json` (every name drawn on the map plus USGS
   place names, `tools/fetch_places.py`) of the 9 areas nearest the middle of the map; "Look farther out" loads 12 more. Pasted GPS coordinates work too. Nothing typed is sent anywhere, and it never picks which file is asked for:
   the lists load after the first letters, always the same ones in the same order (a town's whole name only delays the big ones by 3 seconds). Lists that arrive late never move the rows on the screen.
+  - Found by walking ten places as a first visitor (27 Dec 2026): every park is in `famous.json`, or "Palo Duro Canyon" offers no park until the long lists are in; one park over several squares is one row (`matches()`), and a national park
+    comes before villages of its name. "sedona hikes" and "moab jeep trails" fall back to the place (`placeIn`). Big places that have only a point open wide (`closeUp`: add a new kind there). The card at the search pin has a button to the
+    full popup, because the pin covers the very line people would tap; it waits until the line is drawn and opens on it (`onLine`).
 - "Check before you go" on the state and place pages (`tools/check_first.py`, 26 Dec 2026): permits, roads, fire rules and closures, with the agencies' own pages. A closure goes in only when the agency's own page said it on the
   day in `READ`, with its dates; words must stay true when they are old. Pages that refuse scripts (all of `www.fs.usda.gov`) are not used, and the page says whose orders were not read. Run the tool now and then: it names the lines
   whose day has come, `--links` opens every link. Then `build_state_pages.py`.
