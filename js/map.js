@@ -3151,6 +3151,7 @@
     eager = false;
     loadNames();
     if (!waiting) { step = 4; search(true); return; }
+    if (!towns) search(true);
     setTimeout(function () { if (step === 3 && !find.hidden) { eager = true; search(true); } }, 10000);
   }
   // Keep only the best few entries. Equal entries retain manifest order.
@@ -4014,6 +4015,10 @@
     while (n < drawn.rows.length && findList.children[n] && findList.children[n].getBoundingClientRect().top < end) n++;
     return drawn.rows.slice(0, n);
   }
+  // "Open map area" rows that are on the screen stay on their line when more names arrive: a finger may be on its way to one
+  function putBack(rows, stay) {
+    stay.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (s) { rows.splice(Math.min(s[0], rows.length), 0, s[1]); });
+  }
   // Where the ski areas of that name go: 0 is before the places. "Telluride" is the town and "Mount Hood" the mountain, then the ski area by them;
   // a village of the name somewhere else stays behind the ski area. The town by the ski area comes before its namesakes, unless one is near the visitor.
   function skiPlace(s, found, says, late) {
@@ -4118,11 +4123,16 @@
     if (!gps && AREAS && !cells && !window.BCM.pick) {
       var query = placeQuery(text), directoryNames = placeDirectory().byName;
       var matchesArea = directoryNames.get(bare(text)) || directoryNames.get(bare(query.place));
+      var shown = late ? onScreenRows() : [], stay = [];
       if (matchesArea) matchesArea.forEach(function (a) {
+        var at = shown.findIndex(function (r) { return r.area === a; }), row = { area: a, title: a.name, sub: 'Open map area', act: function () { goArea(a); } };
+        if (at >= 0) { stay.push([at, row]); return; }
+        if (!towns && step < 3 && loading) return;      // the town of that name is on its way, and comes first. After 4 seconds: theRest()
         if (query.ends && query.states.length && !(a.states || []).some(function (s) { return query.states.indexOf(s) >= 0; })) return;
         if (found.some(function (o) { return o.a === a && bare(o.p[0]) === bare(query.place || text); })) return;
-        rows.push({ title: a.name, sub: 'Open map area', act: function () { goArea(a); } });
+        rows.push(row);
       });
+      putBack(rows, stay);
     }
     skiLater.forEach(function (r) { rows.push(r); });
     flights.filter(function (a) { return !a.sure; }).forEach(function (a) { flight(a.airport); });
