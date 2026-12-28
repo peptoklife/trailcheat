@@ -17,7 +17,19 @@ box.self = box; vm.createContext(box);
 box.importScripts = f => vm.runInContext(read(ROOT, 'js', f), box);
 if (before < 0) box.importScripts('vehicles.js');
 vm.runInContext(read(ROOT, 'js', 'plan-worker.js').replace(/^'use strict';/m, ''), box);
-const ride = read(ROOT, 'js', 'ride.js'), expr = vm.runInContext('(' + /  function open(?:On)?\(field, d\) \{[\s\S]*?\n  \}\n/.exec(ride)[0] + ')', box);
+const ride = read(ROOT, 'js', 'ride.js'), expr = before > 0 ? vm.runInContext('(' + /  function open(?:On)?\(field, d\) \{[\s\S]*?\n  \}\n/.exec(ride)[0] + ')', box) : null;
+// The ride view: its own filters() out of js/ride.js, run on one line. 'green', 'dashed', 'plain' or 'hidden'
+const has = (e, p) => !Array.isArray(e) ? e : ['literal', 'get', 'coalesce'].includes(e[0]) ? run(e, p) : ({ '!': a => !a[0], in: a => a[1].includes(a[0]) })[e[0]](e.slice(1).map(x => has(x, p)));
+const view = before > 0 ? null : (() => {
+  const part = (from, to) => { const i = ride.indexOf(from), j = ride.indexOf(to, i); if (i < 0 || j < 0) throw new Error('js/ride.js has no ' + from); return ride.slice(i, j); };
+  return vm.runInContext('(function (B, VEHICLES) { var kind, dayIs, notes;\nfunction dayNumbers() { return [].concat(dayIs); }\n' + part("  var SOURCES = ['mvum_roads'", '  function narrow') + part('  // Which lines are green', '  // ---- A closure wins over a record') +
+    'return function (k, d) { kind = k; dayIs = d; return filters(); }; })', box);
+})();
+function drawn(l, raw, kind, d) {
+  const p = box.VEHICLES.stamp(l, { ...raw }), f = view({ held: n => n === l ? [{ properties: p }] : [] }, box.VEHICLES)(kind, d), is = ['green', 'dashed', 'rest'].filter(k => has(f[k], p));
+  if (is.length > 1) throw new Error('drawn twice: ' + is);
+  return { green: 'green', dashed: 'dashed', rest: 'plain' }[is[0]] || 'hidden';
+}
 const says = { all: a => a.every(Boolean), any: a => a.some(Boolean), '!': a => !a[0], '==': a => a[0] === a[1], '<=': a => a[0] <= a[1], '>=': a => a[0] >= a[1],
   '+': a => a.reduce((x, y) => x + y), '*': a => a[0] * a[1], length: a => a[0].length, slice: a => a[0].slice(a[1], a[2]), in: a => a[1].includes(a[0]) };
 function run(e, p) {
@@ -32,12 +44,10 @@ function run(e, p) {
 }
 const LETTER = { jeep: 'c', sedan: 'c', motorcycle: 'm', atv: 'a', utv: 'u' };
 const NARROW = ['7', '8', '16', '17'];
-function filter(p, kind, d) {                   // as filters() in js/ride.js
-  if ((p.bars || '').includes(LETTER[kind] || 'c') && filter({ ...p, bars: '' }, kind, d) === 'open') return 'unknown';      // doubt in filters(): dashed
-  if (kind === 'utv') return !NARROW.includes(p.symbol) && run(expr('atv', d), p) ? 'open' : run(expr('ask_utv', d), p) ? 'unknown' : 'closed';
-  const f = (kind === 'jeep' && before > 0) || kind === 'sedan' ? 'car' : kind;
-  if (run(expr(f, d), p)) return 'open';
-  return before < 0 && run(expr('ask_' + (kind === 'jeep' ? 'car' : kind), d), p) ? 'unknown' : 'closed';
+function filter(p, kind, d) {
+  if (before < 0) return { green: 'open', dashed: 'unknown', hidden: 'closed' }[drawn('mvum_roads', p, kind === 'jeep' ? 'car' : kind, d)];
+  if (kind === 'utv') return !NARROW.includes(p.symbol) && run(expr('atv', d), p) ? 'open' : 'closed';
+  return run(expr(kind === 'jeep' || kind === 'sedan' ? 'car' : kind, d), p) ? 'open' : 'closed';
 }
 const files = {};
 function layer(area, name) {
@@ -98,6 +108,7 @@ function lines(p, kind, d) {
   return !now ? 'closed' : /4x4s over 50 inches/.test(t) ? 'unknown' : 'open';
 }
 
+const DUMP = {};
 const twice = new Set(), hidden = new Set(), stricter = new Set(), DAYS = [115, 520, 715, 1110], wrong = {}, routes = {}, shown = [];
 let asked = 0, none = 0, unlike = 0;
 // The same route in the files of today: a square may have been built again since the sample was asked, so its place in the file can be another.
@@ -155,6 +166,7 @@ function agree(l, raw, where) {
   const p = box.VEHICLES.settle(box.VEHICLES.barred({ ...raw })), rec = recOf(l, raw);
   ['jeep', 'utv', 'atv', 'motorcycle'].forEach(kind => DAYS.forEach(d => {
     const got = [popup(p, kind, d), filter(p, kind, d), planner(rec, kind, d)], path = planner(rec, kind, d, 'path');
+    if (process.env.DUMP) (DUMP[l.slice(0, 4) + key] = DUMP[l.slice(0, 4) + key] || { l, raw, where, at: {} }).at[kind.replace('jeep', 'car') + d] = [{ open: 'green', unknown: 'dashed', closed: 'hidden' }[got[1]], got[2]];
     // A jeep on a path that no record settles stays refused; everything else on a path is as on a track
     if (new Set(got).size > 1 || (path !== got[2] && !(kind === 'jeep' && got[2] === 'unknown' && path === 'closed'))) { if (split++ < 8) console.log('NOT THE SAME', where, kind, d, got.join(', '), 'path ' + path, JSON.stringify(raw)); }
     if (got[2] === 'unknown') {
@@ -182,42 +194,30 @@ if (before < 0) {
 // Kept because a review asked: a UTV on a road that BLM lists and Idaho Parks limits to 50 inches. Hidden in the ride view, so never on a route.
 let limits = 0, limited = 0;
 if (before < 0) {
-  Object.assign(says, { '!=': a => a[0] !== a[1], concat: a => a.join('') });
-  const part = (from, to) => { const i = ride.indexOf(from), j = ride.indexOf(to, i); if (i < 0 || j < 0) throw new Error('js/ride.js has no ' + from); return ride.slice(i, j); };
-  // what filters() leans on, cut out of the file: the words it reads, the dates, the note's reading and the filters themselves
-  const view = vm.runInContext('(function (B, VEHICLES) { var kind, dayIs, notes, on = true, picked = "", ASK = VEHICLES.ask;\n' +
-    'function dayNumbers() { return [].concat(dayIs); }\n' + part('  // "06/16-09/14" in the data', '  // What a note, a name') + part('  function when(', '  function narrow') +
-    part('  function filters()', '  // ---- A closure wins over a record') + part('  function forBike()', '  function routes()') +
-    'return { at: function (k, d) { kind = k; dayIs = d; return k === "bicycle" ? forBike() : filters(); }, words: B.closedWords, rows: B.trailRows }; })', box);
-  const has = (e, p) => !Array.isArray(e) ? e : e[0] === 'has' ? e[1] in p : e[0] === 'literal' || e[0] === 'get' ? run(e, p) : ['all', 'any', '!', 'in', '==', '!=', '<=', '>=', 'concat'].includes(e[0]) ? says[e[0]](e.slice(1).map(x => has(x, p))) : run(e, p);
   const words = ['BLM: ', 'State record: '].flatMap(by => [48, 50, 60, 65].map(w => by + 'Only vehicles ' + w + ' inches wide or less'))
     .concat(['State record: Closed January 1 - July 31', 'BLM: Closed December 1 - April 15', 'BLM: Closed December 1 - April 15. Only vehicles 50 inches wide or less', 'State record: Only vehicles 50 inches wide or less. Closed March 1 - May 22']);
   const lines = words.flatMap(note => [['roads_added', { open: true, kind: 'open', note }], ['roads_added', { kind: 'other', note }]]
     .concat(['ATV trail', 'UTV trail', 'All vehicles'].map(use => ['trails', { motor: true, use, note }])));
   lines.forEach(([l, raw]) => {
     const p = box.VEHICLES.barred({ ...raw }), rec = ['B', '', p.use || (p.open ? 'open' : 'road'), p.note].concat(p.bars ? [p.bars] : []);
-    if (p.open) rec[2] = 'road';                // as tools/build_routes.py writes a road with a note
-    const B = { width50: NARROW, held: n => n === l ? [{ properties: p }] : [] }, site = view(B, box.VEHICLES);
     ['car', 'utv', 'atv', 'motorcycle'].forEach(kind => DAYS.concat(1225).forEach(d => {
-      const f = site.at(kind, d), j = box.judge(['track', {}], rec, 1, kind, d), path = box.judge(['path', {}], rec, 1, kind, d);
-      const on = l === 'trails' ? (has(f.blm, p) ? 'green' : has(f.unsure, p) ? 'dashed' : 'hidden') : has(f.open, p) ? 'green' : has(f.askOpen, p) ? 'dashed' : has(f.roads, p) ? 'plain' : 'hidden';
+      const j = box.judge(['track', {}], rec, 1, kind, d), path = box.judge(['path', {}], rec, 1, kind, d), on = drawn(l, p, kind, d);
       limited++;
       const wrong = [];
       if ((on === 'hidden') !== !j) wrong.push('ride view ' + on + ', planner ' + (j ? 'goes there' : 'keeps off'));
       if (l === 'trails' && kind !== 'car' && !path !== !j) wrong.push('planner: a track ' + (j ? 'yes' : 'no') + ', a path ' + (path ? 'yes' : 'no'));
       if (j && on !== 'green' && j.say & box.F.listed) wrong.push('ride view ' + on + ', planner says listed');
       if (kind === 'utv' && /Only vehicles (48|50) /.test(p.note) && (j || on !== 'hidden')) wrong.push('a UTV over 50 inches: ' + on + (j ? ', routed' : ''));
-      const wide = l === 'trails' && kind === 'utv' ? (site.rows(p, 'listed', { day: d, text: 'that day' }).find(x => x[1] === 'UTVs') || [])[2] : '';
+      const wide = l === 'trails' && kind === 'utv' ? (box.VEHICLES.rows(l, p, [{ d, text: 'that day' }]).find(x => x[1] === 'UTVs') || [])[2] : '';
       if (l === 'trails' && kind === 'utv' && /^(listed|uncertain, the records differ: ask first), only \d+ inches/.test(wide) !== !!(j && /Only vehicles/.test(p.note) && p.use !== 'ATV trail')) wrong.push('popup "' + wide + '", planner ' + (j ? 'goes there' : 'keeps off'));
       const shut = [...p.note.matchAll(/Closed (\w+) (\d+) - (\w+) (\d+)/g)].some(m => { const n = (w, x) => ('JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(w.slice(0, 3)) / 3 + 1) * 100 + +x, a = n(m[1], m[2]), b = n(m[3], m[4]); return a <= b ? d >= a && d <= b : d >= a || d <= b; });
-      const row = site.words(p.note, { day: d, text: 'that day' });
-      if (shut !== /^closed on that day, listed \d\d\/\d\d to \d\d\/\d\d$/.test(row) || !shut && row) wrong.push('popup row "' + row + '" on a day that is ' + (shut ? 'closed' : 'open'));
+      if (shut && (j || on !== 'hidden')) wrong.push('closed that day, and ' + on + (j ? ', routed' : ''));
       if (wrong.length && limits++ < 8) console.log('A LIMIT READ TWO WAYS', kind, d, JSON.stringify(p), wrong.join('; '));
     }));
   });
-  const row = (note, d) => view({ width50: NARROW, held: () => [] }, box.VEHICLES).words(note, { day: d, text: 'X' });
+  const row = (note, d) => box.VEHICLES.rows('trails', { motor: true, use: 'ATV trail', note }, [{ d, text: 'on X' }])[1][2];
   [['BLM: Closed Dec 1 - Apr 15', 1227, 'closed on X, listed 04/16 to 11/30'], ['BLM: Closed March 1 - February 28', 1227, 'closed on X'], ['BLM: Closed January 1 - February 28. Closed November 1 - December 31', 115, 'closed on X, listed 03/01 to 10/31'],
-    ['BLM: Closed March 25 - May 15 5:00AM - 9:00AM', 401, 'closed at some hours on X, listed at all hours 05/16 to 03/24'], ['BLM: Closed April 1 - May 31. Closed September 1 - October 31', 415, 'closed on X, listed 11/01 to 03/31 and 06/01 to 08/31'], ['BLM: Closed January 1 - December 31', 415, 'closed on X'], ['', 415, '']]
+    ['BLM: Closed March 25 - May 15 5:00AM - 9:00AM', 401, 'closed at some hours on X, listed at all hours 05/16 to 03/24'], ['BLM: Closed April 1 - May 31. Closed September 1 - October 31', 415, 'closed on X, listed 11/01 to 03/31 and 06/01 to 08/31'], ['BLM: Closed January 1 - December 31', 415, 'closed on X'], ['', 415, 'listed']]
     .forEach(([note, d, want]) => { const got = row(note, d); if (got !== want) { limits++; console.log('A ROW READ WRONG', note, d, '|', got, '| not', want); } });
 
   // ---- Every trail and road of every area on this computer that has a limit, a state's word or a name that says closed: popup, ride view and planner, for the four machines and a bicycle
@@ -226,7 +226,7 @@ if (before < 0) {
     if (l === 'trails') return p.shut ? ['X', p.name || '', 'all'] : p.status === 'Closed' ? ['X', p.name || ''] : p.motor && !p.wilderness && !p.by ? ['B', p.name || '', p.use || '', ((p.note || '') + foot).replace(/^\. /, '')].concat(end) :
       !p.motor && (noMotor || foot) ? ['B', p.name || '', '', ((noMotor ? 'State record: Not for motor vehicles' : '') + foot).replace(/^\. /, '')] :
       !p.motor && !p.wilderness && !p.by && /^(BLM|State record): .*\bclos(ed|ure)\b/i.test(p.note || '') ? ['B', p.name || '', p.use || '', p.note] : null;
-    return p.kind === 'closed' ? ['X', p.name || ''] : p.note ? ['B', p.name || p.id || '', 'road', p.note + foot].concat(p.open ? end : land ? ['land'] : []) :
+    return p.kind === 'closed' ? ['X', p.name || ''] : p.note ? ['B', p.name || p.id || '', p.open && !land ? 'open' : 'road', p.note + foot].concat(p.open ? end : land ? ['land'] : []) :
       p.open || land ? ['B', p.name || p.id || '', land ? 'road' : 'open', ''].concat(end) : null;
   };
   const once = new Map();
@@ -241,20 +241,20 @@ if (before < 0) {
     const seen = { n: 1, bad: [] }; once.set(key, seen);
     const p = box.VEHICLES.barred({ ...raw, name: called || undefined }), rec = recFor(l, p);
     if (!called) delete p.name;
-    const B = { width50: NARROW, held: n => n === l ? [{ properties: p }] : [] }, site = view(B, box.VEHICLES), flag = 1 | (p.wilderness ? 4 : 0);
+    const flag = 1 | (p.wilderness ? 4 : 0);
     // A name that says closed is on the OpenStreetMap road too, and dress() reads it there; "(Closed in Winter)" comes as a tag from tools/build_routes.py
     const go = (cls, kind, d) => kind !== 'foot' && box.LISTS.shutName(called) ? null : !rec && box.LISTS.named(called, kind, d) ? null : box.judge([cls, {}], rec, flag, kind, d);
     ['car', 'utv', 'atv', 'motorcycle', 'bicycle'].forEach(kind => [115, 331, 401, 520, 715, 1110].forEach(d => {
-      const f = site.at(kind, d), j = go('track', kind, d), path = go('path', kind, d), small = go('unclassified', kind, d), say = m => seen.bad.push(kind + ' ' + d + ': ' + m);
+      const on = drawn(l, p, kind, d), j = go('track', kind, d), path = go('path', kind, d), small = go('unclassified', kind, d), say = m => seen.bad.push(kind + ' ' + d + ': ' + m);
       if (kind === 'bicycle') {
-        const there = has(l === 'trails' ? f.trails : f.roads, p);
+        const there = on !== 'hidden';
         if (rec && rec[0] === 'X' && !p.shut) return;      // closed to motor vehicles only
-        if (!rec && !p.wilderness && !p.by && box.VEHICLES.noBikes(p, d)) say('closed to bicycles, and no record for the planner');
+        if (!rec && !p.wilderness && !p.by && box.VEHICLES.verdict(l, p, kind, d).why.bikes) say('closed to bicycles, and no record for the planner');
         if (rec && there !== !!j) say('ride view ' + (there ? 'shows' : 'hides') + ' it, planner ' + (j ? 'goes there' : 'keeps off'));
         if (rec && (!j !== !path || !p.wilderness && !j !== !small)) say('planner: a track, a path and a small road are not the same');
         return;
       }
-      const on = l === 'trails' ? (has(f.blm, p) ? 'green' : has(f.unsure, p) ? 'dashed' : 'hidden') : has(f.open, p) ? 'green' : has(f.askOpen, p) ? 'dashed' : has(f.roads, p) ? 'plain' : 'hidden';
+      if (process.env.DUMP) (DUMP[key] = DUMP[key] || { l, raw, where, at: {} }).at[kind + d] = [on, j ? (j.say & box.F.listed ? 'L' : '') + Math.round(j.cost) + (path ? 'p' : '') : 'x'];
       const main = l === 'roads_added' && p.kind === 'main', unread = !!(j && j.say & box.F.unread), v = box.VEHICLES.limit(p.note, d, kind);
       if (rec && !main && (p.motor || l !== 'trails' || rec[3] !== 'State record: no bicycles' && /no decision on record/.test(p.note || '') && (!p.use || box.VEHICLES.uses[kind].includes(p.use)))) {      // a trail that is no motor route is not drawn in this view
         // A trail whose record names no machine is hidden for a jeep: nothing says that one fits.
@@ -264,9 +264,9 @@ if (before < 0) {
         if (v === 'unclear' && j && (!unread || on !== 'dashed' && on !== 'hidden' || j.cost < 6)) say('a limit nobody can read: ride view ' + on + ', planner ' + (unread ? 'says so' : 'does not say so') + ', cost ' + j.cost);
       }
       if (l === 'trails' && p.motor && p.use && !p.by && !p.via && !p.wilderness) {
-        const row = { car: 'Jeeps, cars and trucks', utv: 'UTVs', atv: 'ATVs', motorcycle: 'Motorcycles' }[kind], w = (site.rows(p, 'listed', { day: d, text: 'that day' }).find(x => x[1] === row) || [])[2] || 'not there';
-        const pop = /^listed$/.test(w) ? 'listed' : /^listed, |^uncertain|^only in the state|ask about width/.test(w) ? 'limit' : w === 'listed if street legal' ? 'street' : 'no';
-        const want = pop === 'no' || pop === 'street' ? ['hidden'] : pop === 'limit' ? ['dashed'] : ['green'];
+        const row = { car: 'Jeeps, cars and trucks', utv: 'UTVs', atv: 'ATVs', motorcycle: 'Motorcycles' }[kind], w = (box.VEHICLES.rows(l, p, [{ d, text: 'that day' }]).find(x => x[1] === row) || [])[2] || 'not there';
+        const pop = /^listed$/.test(w) ? 'listed' : /^listed, |^uncertain|^only in the state|ask about width/.test(w) ? 'limit' : 'no';
+        const want = pop === 'no' ? ['hidden'] : pop === 'limit' ? ['dashed'] : ['green'];
         if (!want.includes(on)) say('popup "' + w + '", ride view ' + on);
         if (/^listed$/.test(w) && v) say('popup says listed beside a limit: ' + v);
       }
@@ -278,6 +278,7 @@ if (before < 0) {
     d.features.forEach(f => three(l, f.properties, a.id));
     delete files[a.id + '/' + l];
   }));
+  if (process.env.DUMP) { once.forEach((v, k) => { if (DUMP[k]) DUMP[k].n = v.n; }); fs.writeFileSync(process.env.DUMP, JSON.stringify(DUMP)); }      // every verdict, to compare two versions of the site
   // Kept because each was said two ways once (a review of 28 Dec 2026), also those that no road on the map has today
   const kept = [['trails', { motor: true, use: 'ATV trail', note: 'BLM: Listed as impassable' }, 'atv', 715, 'closed: read the limit below'], ['trails', { motor: true, use: 'ATV trail', note: 'BLM: Listed as impassable' }, 'bicycle', 715, false], ['trails', { motor: true, use: 'All vehicles', note: 'BLM: Limited, details not listed' }, 'car', 715, 'listed, with a limit: read it below'],
     ['trails', { motor: true, use: 'ATV trail', name: 'Loop (Closed to ATVs)' }, 'atv', 715, 'closed that day, by its name'], ['trails', { motor: true, use: 'ATV trail', name: 'Loop (Closed to ATVs)' }, 'motorcycle', 715, 'listed'],
@@ -292,8 +293,7 @@ if (before < 0) {
     ['roads_added', { kind: 'other', note: 'BLM: Route is closed to all use from December 1 to April 15 due to Idaho Fish & Game closures.' }, 'bicycle', 715, true]];
   kept.forEach(([l, p, kind, d, want]) => {
     three(l, p, 'a kept case');
-    const site = view({ width50: NARROW, held: n => n === l ? [{ properties: p }] : [] }, box.VEHICLES), f = site.at(kind, d);
-    const got = kind === 'bicycle' ? has(l === 'trails' ? f.trails : f.roads, p) : (site.rows(p, 'listed', { day: d, text: 'X' }).find(x => x[1] === { car: 'Jeeps, cars and trucks', utv: 'UTVs', atv: 'ATVs', motorcycle: 'Motorcycles' }[kind]) || [])[2];
+    const got = kind === 'bicycle' ? drawn(l, p, kind, d) !== 'hidden' : (box.VEHICLES.rows(l, p, [{ d, text: 'on X' }]).find(x => x[1] === { car: 'Jeeps, cars and trucks', utv: 'UTVs', atv: 'ATVs', motorcycle: 'Motorcycles' }[kind]) || [])[2];
     if (got !== (typeof want === 'string' ? want.replace('that day', 'on X') : want)) { limits++; console.log('A KEPT CASE WRONG', kind, d, JSON.stringify(p), '|', got, '| not', want); }
   });
   // A 50 inch route of the Forest Service that Idaho Parks limits too: closed to a UTV over 50 inches, and no second warning that says otherwise
@@ -302,21 +302,21 @@ if (before < 0) {
   // Two dates at once (Pacific and Mountain time around midnight, a wide view): what is closed on one of them is closed. December 31 and January 1, March 31 and April 1
   [['trails', { motor: true, use: 'ATV trail', note: 'BLM: Closed January 1 - April 30' }, [1231, 101], true], ['trails', { motor: true, use: 'ATV trail', note: 'BLM: Closed January 1 - April 30' }, [1230, 1231], false],
     ['trails', { motor: true, use: 'ATV trail', name: 'Loop (Closed in Winter)' }, [331, 401], true], ['trails', { motor: true, use: 'ATV trail', name: 'Loop (Closed in Winter)' }, [401, 402], false]].forEach(([l, p, d, shut]) => {
-    const f = view({ width50: NARROW, held: n => n === l ? [{ properties: p }] : [] }, box.VEHICLES).at('atv', d), way = box.onDays(['track', {}], recFor(l, p), 1, 'atv', d);
-    if (!has(f.blm, p) !== shut || !way !== shut) { limits++; console.log('TWO DATES', d, JSON.stringify(p), 'ride view', has(f.blm, p), 'planner', !!way); }
+    const green = drawn(l, p, 'atv', d) === 'green', way = box.onDays(['track', {}], recFor(l, p), 1, 'atv', d);
+    if (green === shut || !way !== shut) { limits++; console.log('TWO DATES', d, JSON.stringify(p), 'ride view', green, 'planner', !!way); }
   });
   // Four cases of an outside review of dce9d5868 (28 Dec 2026), each wrong before.
   const must = (name, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { limits++; console.log('REVIEWED CASE WRONG', name, '|', JSON.stringify(got), '| not', JSON.stringify(want)); } };
   // 1. A Forest Service route whose own name says closed in winter, on days its record lists: dashed, used last, said. For a bicycle the name alone counts.
   const YEAR = '01/01-12/31', loop = { symbol: '1', name: 'Loop (Closed in Winter)', car: YEAR, jeep: YEAR, atv: YEAR, motorcycle: YEAR };
   ['mvum_roads', 'mvum_trails'].forEach(l => {
-    const p = box.VEHICLES.settle({ ...loop }), at = view({ width50: NARROW, held: n => n === l ? [{ properties: p }] : [] }, box.VEHICLES);
+    const p = box.VEHICLES.settle({ ...loop });
     ['car', 'utv', 'atv', 'motorcycle'].forEach(kind => [[115, 'dashed'], [331, 'dashed'], [401, 'green'], [715, 'green'], [[331, 401], 'dashed']].forEach(([d, want]) => {
-      const f = at.at(kind, d), F = box.F;
-      must(l + ' ' + kind + ' ' + d + ' ride view', has(f.agency, p) ? 'green' : has(f.ask, p) ? 'dashed' : 'hidden', want);
+      const F = box.F;
+      must(l + ' ' + kind + ' ' + d + ' ride view', drawn(l, p, kind, d), want);
       ['track', 'path'].forEach(cls => [{}, { winter: 1 }].forEach(tags => { const j = box.onDays([cls, tags], recOf(l, loop), 1, kind, [].concat(d)); must(l + ' ' + kind + ' ' + d + ' planner on a ' + cls, [!!j, !!(j && j.say & F.called), !!(j && j.cost >= 5 * box.judge([cls, {}], recOf(l, { ...loop, name: 'x' }), 1, kind, 715).cost)], [true, want === 'dashed', want === 'dashed']); }));
     }));
-    [[115, false], [715, true]].forEach(([d, want]) => { must(l + ' bicycle ' + d, [has(at.at('bicycle', d).mvum, p), !!box.judge(['track', {}], recOf(l, loop), 1, 'bicycle', d)], [want, want]); });
+    [[115, false], [715, true]].forEach(([d, want]) => { must(l + ' bicycle ' + d, [drawn(l, p, 'bicycle', d) !== 'hidden', !!box.judge(['track', {}], recOf(l, loop), 1, 'bicycle', d)], [want, want]); });
     must('its popup', [box.VEHICLES.nameDiffers(p), box.VEHICLES.words(p).every(w => w[2] === 'all year, but its name says closed in winter')], ['Its name says closed in winter; the record says all year: ask the ranger district.', true]);
   });
   const summer = box.VEHICLES.settle({ ...loop, symbol: '2', car: '05/01-11/30', jeep: '05/01-11/30', atv: '05/01-11/30', motorcycle: '05/01-11/30' });
@@ -329,25 +329,67 @@ if (before < 0) {
   ['Permit required, closed January 1 - April 30', 'Permit required and closed January 1 - April 30', 'Closed to horses, permit required January 1 - April 30'].forEach(n => must(n, [box.VEHICLES.limit('BLM: ' + n, 715, 'atv'), box.VEHICLES.limit('BLM: ' + n, 201, 'atv')], ['unclear', 'closed']));
   ['Route is closed to all use from December 1 to April 15 due to Idaho Fish & Game closures.', 'Subject to the Egin-Hamer Human Entry Winter Closure from January 1 - April 1', 'Closed January 1 - April 30'].forEach(n => must(n, [box.VEHICLES.limit('BLM: ' + n, 715, 'atv'), box.VEHICLES.limit('BLM: ' + n, 201, 'atv')], ['', 'closed']));
   // 4. BLM lists it for UTVs, Idaho Parks to 50 inches: the row never says listed where the ride view is dashed
-  const pair = box.VEHICLES.barred({ motor: true, use: 'UTV trail', state: 'Vehicles 50 inches wide or less' }), ps = view({ width50: NARROW, held: n => n === 'trails' ? [{ properties: pair }] : [] }, box.VEHICLES);
-  must('two records on a trail', [ps.rows(pair, 'listed', { day: 715, text: 'X' }).map(x => x[2]), has(ps.at('utv', 715).unsure, pair), has(ps.at('atv', 715).blm, pair)], [['uncertain, the records differ: ask first', 'listed', 'listed'], true, true]);
+  const pair = box.VEHICLES.barred({ motor: true, use: 'UTV trail', state: 'Vehicles 50 inches wide or less' });
+  must('two records on a trail', [box.VEHICLES.rows('trails', pair, [{ d: 715, text: 'X' }]).map(x => x[2]), drawn('trails', pair, 'utv', 715) === 'dashed', drawn('trails', pair, 'atv', 715) === 'green'], [['uncertain, the records differ: ask first', 'listed', 'listed'], true, true]);
   const both = box.VEHICLES.settle(box.VEHICLES.barred({ ...loop, name: 'Loop', state: 'Vehicles 50 inches wide or less' }));
   must('two records on a Forest Service route', box.VEHICLES.words(both).map(w => w[2]), ['all year, but the records differ: ask first', 'all year, but the records differ: ask first', 'all year', 'all year']);
   // The saved file (rules() in js/files.js) says the same in cases 1, 3 and 4
   const saved = read(ROOT, 'js', 'files.js'), cut = saved.slice(saved.indexOf('  var RIDES = '), saved.indexOf('  function from_('));
-  const file = vm.runInContext('(function (B, VEHICLES, LEGEND) {' + cut + 'return rules; })', box)({ width50: NARROW, VIA: {}, doubted: box.VEHICLES.doubted, doubtWords: () => 'Not certain', isRubicon: () => false, closedWords: () => '',
-    trailRows: (p, yes, g) => box.VEHICLES.trail(p, g.day, 'on ' + g.text, yes) }, box.VEHICLES, new Proxy({}, { get: () => ({ label: 'x' }) }));
-  const flagOf = (l, p, kind, d) => file(l, p, kind && { kind }, d, 'that day'), named2 = box.VEHICLES.settle({ ...loop });
+  const file = vm.runInContext('(function (B, VEHICLES, LEGEND) {' + cut + 'return rules; })', box)({ VIA: {}, doubted: box.VEHICLES.doubted, doubtWords: () => 'Not certain', isRubicon: () => false }, box.VEHICLES, new Proxy({}, { get: () => ({ label: 'x' }) }));
+  const flagOf = (l, p, kind, d) => file(l, p, kind && { kind }, [].concat(d).map(x => ({ d: x, text: 'day ' + x }))), named2 = box.VEHICLES.settle({ ...loop });
   must('file, a name closed in winter', [flagOf('mvum_trails', named2, 'atv', 115).flag, flagOf('mvum_trails', named2, '', 115).flag, flagOf('mvum_trails', named2, 'bicycle', 115).flag, flagOf('mvum_trails', named2, 'atv', 715).flag, flagOf('mvum_trails', named2, 'atv', 715).say.some(x => /^Its name says closed in winter; the record says all year/.test(x))],
     ['its name says closed, ask first', 'its name says closed, ask first', 'closed by its name', '', true]);
   must('file, a permit', flagOf('trails', { motor: true, use: 'ATV trail', note: 'BLM: Permit required, closed January 1 - April 30', src: 'B' }, 'atv', 715).flag, 'has limits, read the notes');
   const two = flagOf('trails', { ...pair, src: 'B' }, 'utv', 715);
   must('file, two records', [two.flag, two.say.some(x => /UTVs: uncertain, the records differ/.test(x)), two.say.some(x => /UTVs: listed/.test(x))], ['not confirmed open', true, false]);
+  // Made-up combinations: each limit text, each pair of days around a month's end, each machine, name, kind of line and second record. The four places are compared with each other: the ride view's
+  // own filter, what the planner does and counts, the popup's row, and the saved file. And the dates are read once more here, on their own.
+  const pairs = [[131, 201], [331, 401], [414, 415], [430, 501], [831, 901], [1031, 1101], [1130, 1201], [1231, 101], [115], [520], [715]];
+  const texts = ['Closed January 1 - April 30', 'Closed May 1 - October 31', 'Closed December 1 - April 15', 'Closed November 16 - April 14 due to wildlife closures', 'Permit required, closed January 1 - April 30', 'Closed January 1 - April 30 due to wildlife closures, permit required during fire closures',
+    'Closed January 1 - April 30 except by permit', 'Closed January 1 - April 30; permit required', 'Only vehicles 50 inches wide or less', 'Only vehicles 65 inches wide or less', 'Only vehicles 65 inches wide or less. Closed May 1 - October 31', 'Motorcycles only', 'ATVs only', 'Street-legal vehicles only', 'Street-legal vehicles only; permit required',
+    'Street-legal vehicles only. Closed January 1 - April 30', 'Limited, details not listed', 'Permit required', 'Listed as impassable', 'Closed to motor vehicles'];
+  const notes = [''].concat(texts.flatMap(t => ['BLM: ' + t, 'State record: ' + t])), names = ['', 'Loop (Closed in Winter)', 'Loop (Closed to ATVs)', 'Loop (Closed)'], states = ['', 'Vehicles 50 inches wide or less', 'Not for motor vehicles'];
+  const made = notes.flatMap(note => names.flatMap(name => states.flatMap(state => [['roads_added', { open: true, kind: 'open' }], ['roads_added', { kind: 'other' }]].concat(['Motorcycle single track', 'ATV trail', 'UTV trail', 'All vehicles'].map(use => ['trails', { motor: true, use }])).map(([l, q]) => [l, { ...q, note, name, state }]))))
+    .concat(['1', '2', '3', '6', '7', '9'].flatMap(symbol => names.flatMap(name => states.flatMap(state => ['01/01-12/31', '05/01-11/30', '12/01-04/30', '01/01-04/30,06/16-12/31', ''].flatMap(when => [{}, { atv: '' }, { jeep: '' }, { motorcycle: '', atv: '' }].map(less => ['mvum_trails', { symbol, name, state, car: when, jeep: when, atv: when, motorcycle: when, ...less }]))))));
+  const HARD = { closed: 5, no: 4, doubt: 3, limited: 2, listed: 1, none: 0 }, closedOn = (note, d) => [...note.matchAll(/closed (\w+) (\d+) - (\w+) (\d+)/gi)].some(m => { const n = (w, x) => ('JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(w.slice(0, 3)) / 3 + 1) * 100 + +x, a = n(m[1], m[2]), b = n(m[3], m[4]); return a <= b ? d >= a && d <= b : d >= a || d <= b; });
+  let combos = 0, apart = 0;
+  made.forEach(([l, raw]) => {
+    Object.keys(raw).forEach(k => { if (raw[k] === '') delete raw[k]; });
+    const forest = l === 'mvum_trails', rec = forest ? recOf(l, raw) : recFor(l, box.VEHICLES.barred({ ...raw })), p = box.VEHICLES.barred({ ...raw });
+    if (forest) box.VEHICLES.settle(p);
+    ['car', 'utv', 'atv', 'motorcycle'].forEach(kind => pairs.forEach(days => {
+      combos++;
+      const F = box.F, bad = [], on = drawn(l, p, kind, days), r = box.VEHICLES.verdict(l, p, kind, days), each = days.map(d => box.VEHICLES.verdict(l, p, kind, d).v), closed = !!raw.name && box.LISTS.shutName(raw.name);
+      const j = closed || !rec && box.LISTS.named(raw.name, kind, days) ? null : box.onDays(['track', {}], rec, 1, kind, days), listed = !!(j && j.say & F.listed), warned = !!(j && j.say & (F.norec | F.wide | F.doubt | F.called | F.unread | F.width | F.unlisted));
+      const row = (box.VEHICLES.rows(l, p, days.map(d => ({ d, text: 'on day ' + d }))).find(x => x[0] === { car: 'jeep', utv: 'utv', atv: 'atv', motorcycle: 'moto' }[kind]) || [])[2], f = file(l, p, { kind }, days.map(d => ({ d, text: 'day ' + d }))), said = f.say.join(' ');
+      if (HARD[r.v] !== Math.max(...each.map(v => HARD[v]))) bad.push('not the strictest day: ' + r.v + ' of ' + each);
+      if ((on === 'hidden') !== !j) bad.push('ride view ' + on + ', planner ' + (j ? 'goes there' : 'keeps off'));
+      if ((on === 'green') !== listed) bad.push('ride view ' + on + ', planner counts it as ' + (listed ? 'listed' : 'not listed'));
+      if (on === 'dashed' && !warned) bad.push('dashed, and the planner warns of nothing');
+      if (on === 'dashed' && r.v === 'doubt' && j.cost < 6) bad.push('a doubt, and the planner does not use it last');
+      if (listed && j.say & (F.doubt | F.called | F.unread | F.norec)) bad.push('the planner counts it as listed and warns');
+      if (on === 'green' && f.flag) bad.push('green, and the file says ' + f.flag);
+      if ((on === 'dashed' || on === 'hidden') && !f.flag) bad.push(on + ', and the name in the file says nothing');
+      if (!forest && row !== undefined) {
+        if ((row === 'listed') !== (on === 'green')) bad.push('row "' + row + '", ride view ' + on);
+        if (/^(closed|not listed$|only (\d|if))/.test(row) !== (on === 'hidden')) bad.push('row "' + row + '", ride view ' + on);
+        if (said.indexOf(': ' + row + '.') < 0) bad.push('the file does not say "' + row + '": ' + said.slice(0, 200));
+      }
+      if (!forest && row === undefined && on === 'dashed' && raw.open) bad.push('dashed, and no row in the popup');
+      if (forest && on === 'dashed' && !/but |unknown|part of the year|4x4s/.test(row) && !(kind === 'utv' && /only 50/.test(row))) bad.push('dashed, and the row says "' + row + '"');
+      if (forest && said.indexOf(': ' + row + '.') < 0 && said.indexOf('no dates and no vehicles') < 0 && !closed) bad.push('the file does not say "' + row + '"');
+      if (!forest && days.some(d => closedOn(raw.note || '', d)) && on !== 'hidden') bad.push('closed on one of the days, and ' + on);
+      if (!forest && /permit|details not/i.test(raw.note || '') && (listed || on === 'green' || row === 'listed')) bad.push('a permit or an unread limit is lost');
+      if (bad.length && apart++ < 14) console.log('FOUR PLACES', l, kind, days.join('+'), JSON.stringify(raw), r.v, Object.keys(r.why).join(), bad.join('; '));
+    }));
+  });
+  limits += apart;
+  console.log(made.length + ' made-up lines, ' + combos + ' times a machine and one or two days: ride view, planner, popup and saved file differ ' + apart + ' times');
   // Badin Lake's winter order: the days in js/vehicles.js are those of layers/permits.json, and hold for a bicycle in the ride view and the planner alike
   const badin = JSON.parse(read(ROOT, 'layers', 'permits.json')).hikes.find(h => h.id === 'badin-lake-ohv');
   if (!badin || !/From December 15 through March 31, every year, no motor vehicles, no bicycles/.test(JSON.stringify(badin.rules)) || box.VEHICLES.badin.from !== 1215 || box.VEHICLES.badin.to !== 331) { limits++; console.log('BADIN LAKE: the order in layers/permits.json is not the one in js/vehicles.js'); }
   [[115, false], [331, false], [401, true], [715, true], [1214, true], [1215, false]].forEach(([d, open]) => {
-    const p = { symbol: '7', park: 'badin', name: 'DUTCH JOHN OHV' }, ride = has(view({ width50: NARROW, held: () => [] }, box.VEHICLES).at('bicycle', d).mvum, p), way = !!box.judge(['path', {}], ['T', p.name, '7', '', '', '', 'badin'], 1, 'bicycle', d);
+    const p = { symbol: '7', park: 'badin', name: 'DUTCH JOHN OHV' }, ride = drawn('mvum_trails', p, 'bicycle', d) !== 'hidden', way = !!box.judge(['path', {}], ['T', p.name, '7', '', '', '', 'badin'], 1, 'bicycle', d);
     if (ride !== open || way !== open) { limits++; console.log('BADIN LAKE', d, 'ride view', ride, 'planner', way); }
   });
   console.log(lines3 + ' roads and trails with a limit or a listing, ' + once.size + ' different: popup, ride view and planner differ on ' + unlike3);
