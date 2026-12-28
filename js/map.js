@@ -1458,11 +1458,15 @@
   }
 
   function setGroup(id, on) {
-    if (on && failed[id]) {
-      failed[id] = false;
-      markFailed(id, false);
-      Object.keys(got).forEach(function (k) { if (got[k] === 'failed' && SOURCES[id].indexOf(k.split('/')[1]) >= 0) delete got[k]; });
-      if (AREAS) fill(); else loadAreas();
+    if (on) {
+      if (failed[id]) {
+        failed[id] = false;
+        markFailed(id, false);
+        if (!AREAS) loadAreas();
+      }
+      Object.keys(got).forEach(function (k) {
+        if ((got[k] === 'failed' || got[k] === 'no signal') && SOURCES[id].indexOf(k.split('/')[1]) >= 0) delete got[k];
+      });
     }
     if (on && !loaded[id]) {
       // Keep the drawing order even when a layer is switched on late.
@@ -2251,7 +2255,7 @@
 
   // ---- Coordinates of any spot: right-click, or press and hold on a phone -----
   // Worked out on this device from the map itself. Nothing is sent anywhere.
-  var spot = null, mine = null, hold = null, holdAt = null, heldAt = 0;
+  var spot = null, mine = null, hold = null, holdAt = null, heldAt = 0, spotSerial = 0;
   var sharedDismissed = false;
   // The maps on downloads.html and the area each one covers (west, south, east, north).
   // Keep in step with downloads.html when a sheet is published.
@@ -2666,6 +2670,7 @@
     if (tower) { lngLat = tower.middle; point = map.project(lngLat); }
     if (standing() && !tower && window.BCM.stand.skyAt(point || map.project(lngLat))) return;
     if (pin && pin.getPopup().isOpen()) pin.getPopup().remove();  // a newer tap supersedes a pending Search card
+    spotSerial++;
     var text = lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6);
     var el = given ? given() : whatIs({ lngLat: lngLat, point: point || map.project(lngLat), tower: tower && tower.f });
     window.BCM.tapped = { lngLat: lngLat, source: el && el._source, props: el && el._props };      // js/offline.js: "Save this area" starts here
@@ -2698,6 +2703,12 @@
     var orders = window.BCM.orders && window.BCM.orders.box(lngLat);        // js/forest-orders.js: the same
     var county = window.BCM.county && window.BCM.county.box(lngLat);        // js/county-closures.js: the same
     [orders, shut, county].forEach(function (b) { if (b) el.insertBefore(b, el.querySelector('h3') ? el.querySelector('h3').nextSibling : el.firstChild); });
+    // A tap on the ground or a road gets the same private-area warning
+    // as a ski badge, before directions and trip actions are decided.
+    var resorts = SKI.filter(function (s) {
+      return el.getAttribute('data-ski') === s.id || lngLat.lng >= s.box[0] && lngLat.lng <= s.box[2] && lngLat.lat >= s.box[1] && lngLat.lat <= s.box[3];
+    });
+    resorts.forEach(function (s) { closedFirst(el, s); });
     var first = el.querySelector('.first-word');
     if (first && el.querySelector('h3')) el.insertBefore(first, el.querySelector('h3').nextSibling);      // before any list of closures: the first thing to read
     el.appendChild(h); el.appendChild(coordinateStrip(text)); el.appendChild(acts);
@@ -2733,10 +2744,7 @@
     if (last && last.parentNode === el) last.after(acts);
     more.append(title, extras);
     if (extras.children.length) el.appendChild(more);
-    SKI.filter(function (s) {
-      return el.getAttribute('data-ski') === s.id || lngLat.lng >= s.box[0] && lngLat.lng <= s.box[2] && lngLat.lat >= s.box[1] && lngLat.lat <= s.box[3];
-    }).forEach(function (s, i, all) {
-      closedFirst(el, s);
+    resorts.forEach(function (s, i, all) {
       var a = document.createElement('a');
       a.className = 'copy ski';
       a.href = s.at;
@@ -3144,20 +3152,33 @@
     // 44.8097, -118.4175   44.8097 N 118.4175 W   44 48.58 N 118 25.05 W   44°48'35"N 118°25'03"W
     if (!/^[\s\d.,;:+\-°º'"′″nsewNSEW]+$/.test(text) || !/\d/.test(text)) return null;
     var letters = text.toUpperCase().match(/[NSEW]/g) || [];
+    // A hyphen between DMS fields separates them. A sign at the start
+    // of a coordinate, including negative zero degrees, still matters.
+    text = text.replace(/([NSEW])-\s*(?=\d)/gi, '$1 ');
     var nums = text.match(/[+-]?\d+(?:\.\d+)?/g) || [];
     if (letters.length > 2 || (nums.length !== 2 && nums.length !== 4 && nums.length !== 6)) return null;
+    if (letters.length === 2 && /[NS]/.test(letters[0]) === /[NS]/.test(letters[1])) return null;
     var per = nums.length / 2, vals = [];
+    if (per > 1) nums = text.replace(/(\d)-(?=\d)/g, '$1 ').match(/[+-]?\d+(?:\.\d+)?/g);
     for (var i = 0; i < 2; i++) {
       var part = nums.slice(i * per, i * per + per).map(Number);
       var v = Math.abs(part[0]) + (part[1] || 0) / 60 + (part[2] || 0) / 3600;
-      if ((part[1] || 0) >= 60 || (part[2] || 0) >= 60) return null;
+      if (part.slice(1).some(function (n) { return n < 0 || n >= 60; })) return null;
       vals.push(part[0] < 0 || /^-/.test(nums[i * per]) ? -v : v);
     }
-    var lat = vals[0], lng = vals[1];
-    if (letters.length === 2 && /[EW]/.test(letters[0])) { lat = vals[1]; lng = vals[0]; }
-    else if (!letters.length && Math.abs(lat) > 90) { lat = vals[1]; lng = vals[0]; }
+    var reverse = letters.length === 2 ? /[EW]/.test(letters[0]) : Math.abs(vals[0]) > 90;
+    if (letters.length === 1) {
+      var pos = text.search(/[NSEW]/i);
+      var before = (text.slice(0, pos).match(/\d+(?:\.\d+)?/g) || []).length;
+      if (before !== 0 && before !== per && before !== nums.length) return null;
+      var first = before === 0 || before === per && !/[,;]\s*$/.test(text.slice(0, pos)) && !/^\d/.test(text.slice(pos + 1));
+      reverse = first === /[EW]/.test(letters[0]);
+    }
+    var lat = vals[reverse ? 1 : 0], lng = vals[reverse ? 0 : 1];
     if (letters.indexOf('S') >= 0) lat = -Math.abs(lat);
+    if (letters.indexOf('N') >= 0) lat = Math.abs(lat);
     if (letters.indexOf('W') >= 0) lng = -Math.abs(lng);
+    if (letters.indexOf('E') >= 0) lng = Math.abs(lng);
     else if (letters.indexOf('E') < 0 && lng > 0 && !abroadAt({ lat: lat, lng: lng })) lng = -lng;      // the US is all west of Greenwich: a forgotten minus
     if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
     return { lat: lat, lng: lng };
@@ -3803,11 +3824,11 @@
     more.textContent = label;
     more.addEventListener('click', function () {
       if (window.BCM.measuring || window.BCM.busy) return;      // the taps belong to the measuring line, or to sun and shade
-      var since = Date.now();
+      var since = Date.now(), serial = spotSerial;
       if (!map.getBounds().contains(lngLat)) map.easeTo({ center: lngLat });       // the map was moved on: back to the pin
       more.disabled = true;
       (function open() {                       // the map may still be on its way there, and the trail or badge not drawn yet
-        if (pin !== marker || !marker.getPopup().isOpen() || window.BCM.measuring || window.BCM.busy) { more.disabled = false; more.textContent = label; return; }
+        if (serial !== spotSerial || pin !== marker || !marker.getPopup().isOpen() || window.BCM.measuring || window.BCM.busy) { more.disabled = false; more.textContent = label; return; }
         var at = map.isMoving() ? null : onLine(lngLat, name), waits = map.isMoving() || !at && (Date.now() - since < 1000 || !map.loaded() || layersComing());
         if (waits && Date.now() - since < 8000) { more.textContent = 'Loading\u2026'; setTimeout(open, 250); return; }
         more.disabled = false; more.textContent = label;
@@ -3920,6 +3941,7 @@
     showFind(false);
     if (spot) spot.remove();
     var at = new maplibregl.LngLat(b.point[0], b.point[1]), told = false, tell = function () { if (!told && !spot && map.getBounds().contains(at)) coords(at, null, function () { return backcountrySays(b); }); told = true; };
+    if (toRegion(at)) direct = true;
     map.stop();
     map.once('moveend', function () { map.once('idle', tell); setTimeout(tell, 6000); });
     map[direct ? 'jumpTo' : 'flyTo']({ center: b.point, zoom: 12.5 });
