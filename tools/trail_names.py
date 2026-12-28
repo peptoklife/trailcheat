@@ -281,6 +281,10 @@ def put(feats, trails=False):
                         for k in [k for k, v in q.items() if v is None]:
                             q.pop(k)
                         q.pop("also", None)
+                    if not trails and t.get("road_rule"):          # shut to all but the holders of a permit: drawn, filtered and planned as closed
+                        q.update(t["road_rule"])
+                        for k in [k for k, v in q.items() if v is None]:
+                            q.pop(k)
                 if trails:
                     level = [(None, None)] if t and t.get("rule") else levels.along(piece) if len(piece) > 1 else [(None, None)]
                     most = mostly(level, piece)
@@ -515,6 +519,13 @@ def rows(have):
                     here = [p for p in line if w <= p[0] <= e and s <= p[1] <= n]
                     if here:
                         grow(boxes, t["name"], here)
+    words = lambda n: set(re.findall(r"[a-z0-9]+", n.lower().replace("'", "")))
+
+    def same_row(name, t):
+        """"Broken Arrow 4x4" and "... Jeep Trail" are found by the row "Broken Arrow OHV Route": every word is in its name or its kind (Search reads both)."""
+        bare = lambda n: core(re.sub(r"\bohv\b", " ", n, flags=re.I))
+        return core(name) == core(t["name"]) or bare(name) == bare(t["name"]) and words(name) <= words(t.get("search", t["name"]) + " " + KIND[t["kind"]])
+
     routes = {name for name, _ in part}
     seen = {plain(n) for n, *_ in have}
 
@@ -532,7 +543,7 @@ def rows(have):
         if t["name"] in boxes:
             box = join(boxes[t["name"]])
             for name in [t["name"]] + t.get("also", []):
-                if name == t["name"] or core(name) != core(t["name"]) or plain(name) in seen and plain(name) != plain(t["name"]):      # another place may have the short name
+                if name == t["name"] or not same_row(name, t) or plain(name) in seen and plain(name) != plain(t["name"]):      # another place may have the short name
                     out.append([t.get("search", name) if name == t["name"] else name, KIND[t["kind"]], box])      # search: the name with the place people look for it under
     done = {plain(r[0]) for r in out}
     for name, bs in ordinary.items():
@@ -555,6 +566,7 @@ def places(sites):
             if not (w <= x <= e and s <= y <= n):
                 continue
             for rule in r.get("sites", []):
-                if re.fullmatch(rule["match"], p.get("name", ""), re.I) and p.get("icon") in rule["icons"]:
+                bw, bs, be, bn = rule.get("box", r["box"])
+                if re.fullmatch(rule["match"], p.get("name", ""), re.I) and p.get("icon") in rule["icons"] and bw <= x <= be and bs <= y <= bn:
                     p.update({k: rule[k] for k in ("name", "fee", "url", "reserve", "status", "season", "water", "toilets") if rule.get(k)})
     return out

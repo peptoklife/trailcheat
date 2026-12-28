@@ -299,9 +299,9 @@ OFFICIAL = {"hatfield": "West Virginia Trail Inventory"}         # the Hatfield-
 
 
 def official(p):
-    """["A", name, use, list] for a trail of layers/<id>/trails.json that stands on such a list with its vehicles, else None."""
+    """["A", name, use, list] for a line of layers/<id>/trails.json that itself comes from such a list ("listed") with its vehicles, else None. A name or a park proves nothing."""
     by = OFFICIAL.get(p.get("park"))
-    if not by or not p.get("motor") or p.get("wilderness") or p.get("shut") or p.get("status") == "Closed" or not (p.get("by") or "").startswith(by) \
+    if not by or p.get("listed") != p["park"] or not p.get("motor") or p.get("wilderness") or p.get("shut") or p.get("status") == "Closed" or not (p.get("by") or "").startswith(by) \
             or p.get("use") not in ("Motorcycle single track", "ATV trail", "UTV trail", "All vehicles") or re.search(r"closed", p.get("note") or "", re.I):
         return None
     return ["A", p.get("name") or "", p["use"], p["park"]]

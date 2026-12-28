@@ -36,6 +36,8 @@ Left out on purpose:
 - Hatfield-McCoy's own maps and app: "all rights reserved".
 - Snowmobile trails: no official state list was found, so there is no snow() here.
 """
+import json
+import os
 import re
 
 import areas
@@ -139,13 +141,26 @@ def land(out, seen):
 
 
 # ---- Trails
-def hatfield(tags):
-    """Is this OpenStreetMap way one of the Hatfield-McCoy trails? By its operator, or the numbered names of its Rockhouse system."""
-    return bool(re.match(r"Hatfield.{1,3}McCoy", tags.get("operator", ""), re.I) or re.match(r"Rockhouse Trail \d|Hatfield.{1,3}McCoy.* trail", tags.get("name", ""), re.I))
+GROUND = []
+
+
+def hatfield(tags, at):
+    """Is this OpenStreetMap way, which starts at this spot, one of the Hatfield-McCoy trails? By its operator, or in West Virginia by its name.
+    Good for the words about the permit only: a name proves no listing ("listed" below does)."""
+    if re.match(r"Hatfield.{1,3}McCoy", tags.get("operator", ""), re.I):
+        return True
+    if not re.match(r"Rockhouse Trail \d|Hatfield.{1,3}McCoy.* trail", tags.get("name", ""), re.I):
+        return False
+    from shapely.geometry import Point, shape
+    if not GROUND:
+        with open(os.path.join(areas.ROOT, "data", "state_lines.geojson")) as f:
+            GROUND.append(next(shape(x["geometry"]).buffer(0) for x in json.load(f)["features"] if x["properties"]["state"] == "WV"))
+    return GROUND[0].contains(Point(at))
 
 
 def trails(add, parts, done):
-    """The Hatfield-McCoy lines of the state's inventory, after USGS and before OpenStreetMap. "park" gives the tap its words and links (PARKS in js/map.js)."""
+    """The Hatfield-McCoy lines of the state's inventory, after USGS and before OpenStreetMap. "park" gives the tap its words and links (PARKS in js/map.js).
+    "listed" says that the line itself comes from the list of the agency that runs the trails; no other line may get it (fetch_trails.py)."""
     count = 0
     fields = "trailName,trailNumber,trailSystem,mgmtArea,trailStatus,atv,dirtbike,UTV"
     for f in montana.everything(TRAILS, fields, "manageOrg LIKE 'Hatfield%'", 100, geometryPrecision=6):
@@ -162,7 +177,7 @@ def trails(add, parts, done):
         for line in paths:
             if len(line) > 1:
                 count += 1
-                add([line], name, "West Virginia", True, use=use, by=HATFIELD, park="hatfield")
+                add([line], name, "West Virginia", True, use=use, by=HATFIELD, park="hatfield", listed="hatfield")
     print("Hatfield-McCoy lines of the state's inventory:", count)
 
 
