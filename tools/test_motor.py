@@ -38,8 +38,8 @@ CASES = [
 ]
 
 
-def line(beside, start=0, end=1000):
-    return [[-71.3 + x / 79000, 44.5 + beside / 111000] for x in range(start, end + 1, 20)]
+def line(beside, start=0, end=1000, step=20):
+    return [[-71.3 + x / 79000, 44.5 + beside / 111000] for x in range(start, end + 1, step)]
 
 
 def run(copy, motors, blm=()):
@@ -79,11 +79,14 @@ BLM_CASES = [
     ("on a road, a path of the same name 40 m beside it", ("Virtue Flat Loop Trail", BLANK, 40), [("Virtue Flat Loop Trail", "OHV", "Y", 0, 1000)], [("Virtue Flat Loop Trail", "USGS", None)]),
     ("on a road, half of the copy leaves it", ("Virtue Flat Loop Trail", BLANK, 0), [("Virtue Flat Loop Trail", "OHV", "Y", 0, 700)], [("Virtue Flat Loop Trail", "USGS", None)]),
     ("one number is not another", ("Cline Buttes OHV Trail 26", BLANK, 30), [("Cline Buttes OHV Trail 27", "OHV", "N", 0, 1000)], [("Cline Buttes OHV Trail 27", "BLM", ""), ("Cline Buttes OHV Trail 26", "USGS", "not confirmed")]),
+    ("on a road, the same ground, another number", ("Cline Buttes Trail 26", BLANK, 0), [("Cline Buttes Trail 27", "OHV", "Y", 0, 1000)], [("Cline Buttes Trail 26", "USGS", None)]),
+    ("on a road, the record has only its two ends", ("Flat Loop", BLANK, 0), [("Flat Loop", "OHV", "Y", 0, 1000, 1000)], [("Flat Loop", "BLM", "")]),
+    ("on a road 40 m away, its own record names motorcycles only", ("Pine", ("Y", "N", "N"), 40), [("Flat Loop", "OHV", "Y", 0, 1000)], [("Pine", "USGS", "")]),
     ("on a road, on foot", ("Flat Loop", BLANK, 0), [("Flat Loop", "Hiking Only", "Y", 0, 1000)], [("Flat Loop", "USGS", None)]),
 ]
 fetch_trails.areas.OREGON = True
 for what, copy, blm, want in BLM_CASES:
-    lines = [{"properties": {"TRAILNAME": n, "TRAILUSE": use, "TRAILONROAD": road}, "geometry": {"type": "LineString", "coordinates": line(0, s, e)}} for n, use, road, s, e in blm]
+    lines = [{"properties": {"TRAILNAME": n, "TRAILUSE": use, "TRAILONROAD": road}, "geometry": {"type": "LineString", "coordinates": line(0, *part)}} for n, use, road, *part in blm]
     found, left = run(copy, [], lines)
     if found != sorted(want) or left:
         wrong += 1

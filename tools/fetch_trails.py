@@ -169,17 +169,23 @@ def main():
         words = re.findall(r"[a-z\d]+", n[:number.start()] if number else n)
         return " ".join(w for w in words if w not in ("trail", "trails", "the")), number[1] if number else ""
 
+    def other_number(a, b):
+        """"Cline Buttes OHV Trail 26" is not "Cline Buttes OHV Trail 27"."""
+        one, two = (set(re.findall(r"\d+", x or "")) for x in (a, b))
+        return bool(one and two and not one & two)
+
     def same_name(a, b):
         """Two words in common, or the whole name the same ("Rubicon Trail", "Rubicon"; not "BLM 4206" and "BLM 4207"): the same trail."""
         (one, n), (two, m) = whole(a), whole(b)
-        count, other = (set(re.findall(r"\d+", x or "")) for x in (a, b))
-        if count and other and not count & other:       # "Cline Buttes OHV Trail 26" is not "Cline Buttes OHV Trail 27"
+        if other_number(a, b):
             return False
         return len(name_words(a) & name_words(b)) >= 2 or bool(one) and one == two and (n.endswith(m) or m.endswith(n))
 
     def same_trail(a, b, no):
         """For a line on the ground of the motor trail b from end to end. no: its own record says no to motorcycles and ATVs, so only the same name, or none, will do."""
         (one, n), (two, k) = whole(a), whole(b)
+        if other_number(a, b):
+            return False
         if not one or (one == two and (n.endswith(k) or k.endswith(n)) if no else same_name(a, b)):
             return True
         words = (set(one.split()) & set(two.split())) - GENERIC - {"road", "ohv", "atv", "utv", "orv"}
@@ -194,8 +200,10 @@ def main():
         for line in lines:
             line = [[round(c[0], 6), round(c[1], 6)] for c in line]
             if motor and len(line) > 1:
-                (road_cell if on_road else motor_cell).update((k, more.get("use") or 1) for k in cells(line))
-                for k in cells(line):
+                dense = [[a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n] for a, b in zip(line, line[1:])
+                         for n in [max(1, math.ceil(max(abs(b[0] - a[0]) * 2000, abs(b[1] - a[1]) * 2800)))] for k in range(n + 1)] if on_road else line      # a straight road has few corners, a copy of it may have many
+                (road_cell if on_road else motor_cell).update((k, more.get("use") or 1) for k in cells(dense))
+                for k in cells(dense):
                     near_cell.setdefault(k, set()).add(len(records))
                 records.append({"line": line, "name": name or "", "source": source, "more": {k: v for k, v in more.items() if v}, "on_road": on_road})
                 if more.get("by"):
@@ -332,6 +340,9 @@ def main():
             if not on:                                  # the record of a trail on a road speaks for a line on that very ground only, not for a path beside the road
                 named = [n for n in named if not n["on_road"]]
                 if not near and not m:
+                    if own and not no:                  # its own record names machines: those
+                        p.update({"motor": True, **{k: v for k, v in own.items() if v and not p.get(k)}})
+                        own_yes.add(id(f))
                     continue
             if m and not p.get("note") and (no or not named) and same_trail(p.get("name"), m["name"], no):      # the same trail drawn twice: the agency's record holds, and it stands as the source
                 if m["mixed"]:
