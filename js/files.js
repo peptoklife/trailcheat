@@ -112,17 +112,26 @@
     B.only('file');
     now = doc;
     $('file-name').textContent = doc.title || 'Save ' + doc.name;
-    $('file-words').textContent = doc.words || '';
-    $('file-words').hidden = !doc.words;
+    var snow = B.winterText(B.winter((doc.points || []).map(function (p) { return [p.at]; }).concat((doc.tracks || []).reduce(function (a, t) { return a.concat(t.segs); }, [])), doc.day || 'any')) ? 'Avalanche terrain in winter: the file says so first. ' : '';
+    $('file-words').textContent = snow + (doc.words || '');
+    $('file-words').hidden = !$('file-words').textContent;
     $('toast').hidden = true;             // an older message must not sit over the question
     bar.hidden = false;
     bar.scrollTop = 0;
     $('file-gpx').focus({ preventScroll: true });
   };
+  // Winter avalanche ground: the first words of the file and of every track on it. A trip has a day; any other file can be used on another one
+  function cold(d) {
+    function first(desc, lines) { var f = B.winter(lines, d.day || 'any'), w = B.winterText(f, !d.day), now = B.winterText(f); if (w && !d.day && (desc || '').indexOf(now) === 0) desc = desc.slice(now.length).trim(); return !w || (desc || '').indexOf('Avalanche terrain in winter:') === 0 ? desc : w + ' ' + (desc || ''); }
+    var all = (d.points || []).map(function (p) { return [p.at]; });
+    (d.tracks || []).forEach(function (t) { all = all.concat(t.segs); t.desc = first(t.desc, t.segs); });
+    d.desc = first(d.desc, all);
+  }
   function pick(kind) {
     var d = now;
     if (!d) return;
     close();
+    cold(d);
     d.tracks = inParts(d.tracks);
     var name = 'trailcheat-' + (slug(d.file || d.name) || 'map') + '.' + kind;
     if (kind === 'gpx') save(name, gpx(d), 'application/gpx+xml', d.done || 'Open it in Garmin, onX, Gaia, Avenza or any app that reads GPX.');

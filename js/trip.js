@@ -65,6 +65,7 @@
     if (shape && !cbar.hidden) { drawChart(); told(); pointAt(shape.i || 0); }
   });
   function say() {
+    B.winterBar(bar, goal && [me ? [me.at, [goal.lng, goal.lat]] : [[goal.lng, goal.lat]]]);
     if (!goal) return;
     var compass = B.compass && B.compass.on() && B.compass.heading() !== null;
     turn.hidden = !(B.compass && B.compass.sensor) || B.compass.on();
@@ -137,8 +138,8 @@
   // Driving directions: handed to the maps app the visitor already has. The spot is sent only on this tap.
   // Those maps know little about forest roads, their seasons or locked gates: the visitor is told so.
   // closed: a backcountry badge on an open mountainside, or a private ski area. Nobody is led there, by car or on foot
-  B.actions.unshift({ icon: 'directions', label: 'Directions', show: function (c) { return !c.closed; }, run: function (c) {
-    var to = c.lngLat.lat.toFixed(5) + ',' + c.lngLat.lng.toFixed(5), apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  B.actions.unshift({ icon: 'directions', label: 'Directions', show: function (c) { return !c.closed && c.lead !== false; }, run: function (c) {
+    var at = c.lead || c.lngLat, to = at.lat.toFixed(5) + ',' + at.lng.toFixed(5), apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
     var a = document.createElement('a');
     a.href = apple ? 'https://maps.apple.com/?dirflg=d&daddr=' + to : 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + to;
     a.target = '_blank'; a.rel = 'noopener noreferrer';
@@ -150,11 +151,15 @@
     var was = JSON.parse(window.localStorage.getItem('wayback') || 'null');
     if (was && isFinite(was.lat) && isFinite(was.lng) && !B.embed) {
       goal = was; bar.hidden = false; turn.hidden = true;
+      B.winterBar(bar, [[[goal.lng, goal.lat]]]);
+      var ahead = function (lng, lat) { if (goal === was && !$('way-go').hidden) B.winterBar(bar, [[[lng, lat], [was.lng, was.lat]]]); };          // the map knows where the visitor is before they say yes: then the line there counts too
+      if (B.geo) B.geo.on('geolocate', function (e) { ahead(e.coords.longitude, e.coords.latitude); });
       out.textContent = 'Carry on to ' + was.name + '?';
       sub.textContent = 'Straight line, not a route.';
       needle.setAttribute('visibility', 'hidden');
       var on = $('way-go');
       on.hidden = false;
+      if (B.fix && B.fix()) ahead(B.fix().lng, B.fix().lat);
       on.addEventListener('click', function () { on.hidden = true; follow(was, true); });
       $('way-stop').addEventListener('click', function () { on.hidden = true; });
     }
@@ -162,8 +167,9 @@
 
   // ---- Share a spot: the phone's own share sheet, a text message, or the clipboard --
   function link(at) { return window.location.origin + '/map#at=' + at[1].toFixed(5) + ',' + at[0].toFixed(5); }      // after the #: never reaches our server
+  function warned(at) { var w = B.winterText(B.winter([[at]])); return w && w + '\n'; }          // first in every message with a spot
   function send(at, words) {
-    var full = words + '\nMap: ' + link(at);
+    var full = warned(at) + words + '\nMap: ' + link(at);
     if (navigator.share) {
       navigator.share({ text: full }).catch(function (e) { if (!e || e.name !== 'AbortError') copy(full); });
     } else copy(full);
@@ -187,14 +193,14 @@
       r.when = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
       B.only('share');
       $('share-out').textContent = mine();
-      $('share-text').href = 'sms:?&body=' + encodeURIComponent(mine() + ' Map: ' + link(r.at));
+      $('share-text').href = 'sms:?&body=' + encodeURIComponent(warned(r.at) + mine() + ' Map: ' + link(r.at));
       sbar.hidden = false;
       map.easeTo({ center: r.at, zoom: Math.max(map.getZoom(), 14) });
     });
   });
   $('share-send').hidden = !navigator.share;
   $('share-send').addEventListener('click', function () { send(found.at, mine()); });
-  $('share-copy').addEventListener('click', function () { copy(mine() + '\nMap: ' + link(found.at)); });
+  $('share-copy').addEventListener('click', function () { copy(warned(found.at) + mine() + '\nMap: ' + link(found.at)); });
   $('share-close').addEventListener('click', function () { B.only(); });
 
   // ---- Climb: the ups and downs along a route -----------------------------------
