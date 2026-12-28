@@ -43,7 +43,7 @@ DESTINATIONS = {
     "Mountains-to-Sea Trail", "Mount Mitchell", "Shining Rock", "Linville Gorge", "Table Rock Summit Trail", "Hawksbill Trail", "Shortoff Trail", "Roan High Knob",
     "Grandfather Mountain", "Windrock Park", "Royal Blue", "Frozen Head", "Max Patch Mountain", "Max Patch Short Loop", "Lovers Leap Ridge", "Old Rag Mountain", "Whiteoak Canyon Trail", "Dark Hollow Falls Trail",
     "Hawksbill", "Stony Man Trail", "Rose River Loop Trail", "Overall Run Trail", "Bearfence Mountain", "Crabtree Falls", "Humpback Rocks", "Strickler Knob", "Cumberland Trail",
-    "Golden Bar", "Franconia Ridge", "Mount Washington", "Half Dome", "Clouds Rest",
+    "Golden Bar", "Franconia Ridge", "Tuckerman Ravine", "Tuckerman Ravine Trail", "Mount Washington", "Half Dome", "Clouds Rest",
     "Lighthouse Trail", "Lone Star Hiking Trail", "Lost Mine Trail", "South Rim Trail", "Window Trail", "Emory Peak Trail", "Santa Elena Canyon Trail", "Boquillas Canyon Trail",      # Texas
     "Closed Canyon Trail", "Guadalupe Peak Trail", "McKittrick Canyon Trail", "Devil's Hall Trail", "Turkey Pass Trail", "Aztec Caves Trail", "Ron Coleman Trail",
     "Lake Ouachita Vista Trail", "Caddo Bend Trail", "Ouachita National Recreation Trail", "Buffalo River Trail", "Lost Valley Trail", "Whitaker Point Trail", "Hemmed-In-Hollow Trail",      # Arkansas
@@ -54,7 +54,7 @@ DESTINATIONS = {
 PREFERRED = {
     "animas": {"Alpine Loop", "Engineer Pass", "Imogene Pass", "Ophir Pass"},
     "zion": {"The Narrows", "Observation Point", "Angels Landing", "West Rim Trail"},
-    "whitemountains": {"Mount Washington", "Franconia Ridge", "Franconia Ridge Trail"},
+    "whitemountains": {"Mount Washington", "Franconia Ridge", "Franconia Ridge Trail", "Tuckerman Ravine", "Tuckerman Ravine Trail"},
     "panguitch": {"Queens Garden", "Queens Garden Trail"},
     "maggievalley": {"Alum Cave Trail", "Laurel Falls Trail", "Rainbow Falls Trail", "Chimney Tops Trail", "Kuwohi", "Mount Le Conte", "Charlies Bunion"},
     "asheville": {"Looking Glass Rock Trail", "Art Loeb Trail", "Graveyard Fields Loop Trail", "Black Balsam Knob", "Mount Mitchell"},

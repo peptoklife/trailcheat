@@ -17,6 +17,7 @@ import re
 import sys
 
 import build_sizes
+import fetch_mvum
 import pack_layers
 import roads
 
@@ -291,6 +292,8 @@ def properties(r, p, point):
     elif layer == "trails":
         if any(k in p and type(p[k]) is not bool for k in ("motor", "wilderness", "shut")):
             r.fail("motor/wilderness/shut must be boolean")
+        if p.get("park") == "badin" and p.get("closed_on") != fetch_mvum.BADIN_OFF:
+            r.fail("a trail of Badin Lake without its winter closure, or with another one")
         if roads.closed_name(p.get("name")) != bool(p.get("shut")):
             r.look("a trail named closed is not drawn as closed, or the other way round (tools/clean_names.py)")
         if p.get("vehicle") == "4x4 route":          # the Rubicon Trail (tools/riding.py): never with a status, no record gives one

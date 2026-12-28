@@ -76,12 +76,7 @@ def badin_trail(name):
     return bool(re.search(r"\bOHV\b.*\bTRBL(69|91|96)[A-Z]?$", name or "", re.I))
 
 
-BADIN_OFF = "12/15-03/31"
-
-
-def badin_listed(name):
-    """Of those, the ones the forest's list of seasonal closures has by number: 69 with its lettered parts, 91, 91A, 91B and 96. The connectors 96A and 96B are not on it."""
-    return bool(re.search(r"\bOHV\b.*\bTRBL(69[A-Z]?|91[AB]?|96)$", name or "", re.I))
+BADIN_OFF = "12/15-03/31"          # the order names every OHV trail there, so the short links that the list leaves out (96A, 96B) are closed too
 
 
 # The service has several records of one trail: only one has a line to draw, and a newer one without a line at times gives other dates. Neither is always right, so the

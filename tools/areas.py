@@ -699,6 +699,8 @@ AREAS = {     # west, south, east, north
     "mcafeeknob": {"name": "McAfee Knob, Dragons Tooth, Roanoke and Blacksburg", "box": (-80.60, 36.945, -79.80, 37.525), "states": ("VA", "WV",)},
     "graysonva": {"name": "Grayson Highlands, Mount Rogers, Damascus and Abingdon", "box": (-82.20, 36.365, -81.40, 36.945), "states": ("VA", "NC", "TN",)},
     "crabtreefalls": {"name": "Crabtree Falls, Lexington, Natural Bridge and Douthat", "box": (-79.80, 37.525, -79.00, 38.105), "states": ("VA",)},
+    # Kentucky, on the same grid (27 Dec 2026): the Daniel Boone National Forest. Sources: kentucky.py.
+    "redrivergorge": {"name": "Red River Gorge, Natural Bridge and Clifty Wilderness", "box": (-83.80, 37.525, -83.00, 38.105), "states": ("KY",)},
     # Arkansas, on the same grid (27 Dec 2026): the Ouachita around Wolf Pen Gap and Hot Springs, and the Buffalo River. Source: arkansas.py.
     "mena": {"name": "Wolf Pen Gap, Caney Creek and the Little Missouri", "box": (-94.20, 34.045, -93.40, 34.625), "states": ("AR",)},
     "hotspringsar": {"name": "Hot Springs, Lake Hamilton and Caddo Gap", "box": (-93.40, 34.045, -92.60, 34.625), "states": ("AR",)},
