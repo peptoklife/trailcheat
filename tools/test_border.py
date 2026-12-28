@@ -1,4 +1,4 @@
-"""The cut at Arizona's border with Mexico (areas.in_mexico): python3 tools/test_border.py"""
+"""The cut at the border with Mexico (areas.in_mexico): python3 tools/test_border.py"""
 import areas
 
 areas.STATES = ("AZ",)
@@ -8,4 +8,7 @@ for name, points, want in (("the middle of Sonoyta", [(-112.8543, 31.8612)], Tru
     assert areas.in_mexico(points) is want, name
 areas.STATES = ("NM",)
 assert not areas.in_mexico([(-112.8543, 31.8612)])
-print("PASS: the border cut keeps what is in Arizona")
+assert areas.in_mexico([(-107.636, 31.777)])          # Palomas
+assert not areas.in_mexico([(-107.6403, 31.8276)])     # Columbus
+assert not areas.in_mexico([(-108.9, 31.5)])           # the boot heel is New Mexico
+print("PASS: the border cut keeps what is in Arizona and New Mexico")

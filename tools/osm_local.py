@@ -167,7 +167,7 @@ def crosses(a, b, box):
 class Data:
     def __init__(self, box):
         self.box, self.all = box, read(box)
-        if "AZ" in areas.STATES and box[1] < areas.MEXICO[0][1]:
+        if "AZ" in areas.STATES and box[1] < areas.MEXICO[0][1] or "NM" in areas.STATES and box[1] < 31.7838:
             self.trim()
 
     def trim(self):

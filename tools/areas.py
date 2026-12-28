@@ -594,6 +594,17 @@ AREAS = {     # west, south, east, north
     "gallup": {"name": "Gallup, the Zuni Mountains and Bluewater Lake", "box": (-108.95, 35.205, -107.80, 35.785), "states": ("NM",)},
     "torc": {"name": "Truth or Consequences, Elephant Butte and the Black Range", "box": (-107.80, 32.885, -107.00, 33.465), "states": ("NM",)},
     "mescalerosands": {"name": "Roswell, Mescalero Sands and Bottomless Lakes", "box": (-104.60, 32.885, -103.80, 33.465), "states": ("NM",)},
+    # Ten more (28 Dec 2026), on the same grid.
+    "clifton": {"name": "Clifton, Morenci and the Catwalk", "box": (-109.40, 32.885, -108.60, 33.465), "states": ("AZ", "NM")},
+    "lakemohave": {"name": "Lake Mohave, Dolan Springs and the Black Mountains", "box": (-115.00, 35.205, -114.20, 35.785), "states": ("AZ", "NV", "CA")},
+    "navajolake": {"name": "Navajo Lake, Dulce and the Jicarilla district", "box": (-107.80, 36.365, -107.00, 36.995), "states": ("NM",)},
+    "carrizozo": {"name": "Carrizozo, Capitan and White Oaks", "box": (-106.20, 33.465, -105.40, 34.045), "states": ("NM",)},
+    "deming": {"name": "Deming, Columbus and Aden Hills", "box": (-107.80, 31.725, -107.00, 32.305), "states": ("NM",)},
+    "fortcraig": {"name": "San Antonio, the Quebradas and Bosque del Apache", "box": (-107.00, 33.465, -106.20, 34.045), "states": ("NM",)},
+    "ratonnm": {"name": "Raton, Sugarite Canyon and Capulin", "box": (-104.60, 36.365, -103.80, 36.995), "states": ("NM",)},
+    "villanueva": {"name": "Las Vegas, Storrie Lake and Villanueva", "box": (-105.40, 35.205, -104.60, 35.785), "states": ("NM",)},
+    "magdalena": {"name": "Magdalena, the Very Large Array and the Bear Mountains", "box": (-107.80, 34.045, -107.00, 34.625), "states": ("NM",)},
+    "haystacknm": {"name": "Haystack Mountain and the Pecos north of Roswell", "box": (-104.60, 33.465, -103.80, 34.045), "states": ("NM",)},
     # Switzerland (26 Dec 2026): the first country outside the United States. Squares of the same size, on a grid of their own from 5.95 E, 45.81 N;
     # a few are longer or shorter at the border, so that no scrap of the country needs a square of its own. regions: the cantons, the one with the
     # most ground first (js/map.js lists a square under each of them).
@@ -809,11 +820,16 @@ EAST = [m for code, m in (("WV", "west_virginia"), ("VA", "virginia"), ("KY", "k
 MEXICO = ((-114.76103, 32.47871), (-114.69108, 32.45763), (-114.57942, 32.42388), (-114.50377, 32.40094), (-114.34987, 32.35411), (-114.27745, 32.33199), (-114.18689, 32.30425), (-114.12970, 32.28669), (-114.04463, 32.26052), (-113.91432, 32.22027), (-113.79633, 32.18369), (-113.70675, 32.15582), (-113.58616, 32.11818), (-113.51357, 32.09546), (-113.43695, 32.07141), (-113.38031, 32.05359), (-113.25741, 32.01483), (-113.15534, 31.98251), (-113.07358, 31.95782), (-113.01605, 31.94040), (-112.93791, 31.91670), (-112.84326, 31.88790), (-112.74206, 31.85697), (-112.68162, 31.83845), (-112.61036, 31.81656), (-112.49766, 31.78183), (-112.37401, 31.74359), (-112.26814, 31.71073), (-112.16354, 31.67816), (-112.07595, 31.65079), (-112.03573, 31.63817), (-111.95122, 31.61159), (-111.81638, 31.56907), (-111.76180, 31.55182), (-111.66132, 31.52000), (-111.50627, 31.47073), (-111.39453, 31.43507), (-111.36643, 31.42632), (-111.33376, 31.41562), (-111.22630, 31.38114), (-111.16086, 31.36009), (-111.13430, 31.35153), (-111.07499, 31.33236))
 
 
+# New Mexico's border on the 31.78th parallel, from the boot heel to El Paso (measured on OpenStreetMap at three places, within 20 ft): Palomas lies south of Columbus.
+MEXICO_NM = ((-108.20850, 31.78370), (-107.80000, 31.78368), (-107.40000, 31.78362), (-107.00000, 31.78374), (-106.53000, 31.78374))
+
+
 def in_mexico(points):
-    """Is all of this south of Arizona's slanting border? None of our sources describe the ground there."""
+    """Is all of this south of the border? None of our sources describe the ground there."""
+    borders = [line for state, line in (("AZ", MEXICO), ("NM", MEXICO_NM)) if state in STATES]
     def south(x, y):
-        return any(a[0] <= x <= b[0] and y < a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]) for a, b in zip(MEXICO, MEXICO[1:]))
-    return "AZ" in STATES and bool(points) and all(south(x, y) for x, y in points)
+        return any(a[0] <= x <= b[0] and y < a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]) for line in borders for a, b in zip(line, line[1:]))
+    return bool(points) and all(south(x, y) for x, y in points)
 
 
 def east(what):
