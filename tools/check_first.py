@@ -416,6 +416,8 @@ NAMED = {
     "tennessee-state": ("Tennessee Wildlife Resources Agency", "Tennessee Division of Forestry"), "tennessee-trails": ("North Cumberland trails",), "smokies-trails": ("trails of Great Smoky Mountains National Park",),
     "north-carolina-wildlife": ("North Carolina Wildlife Resources Commission",), "north-carolina-trails": ("North Carolina Division of Parks and Recreation",), "north-carolina-parcels": ("NC OneMap",),
     "arkansas-state": ("Arkansas GIS Office", "Arkansas State Parks", "Arkansas Natural Heritage Commission", "county assessors"), "arkansas-land": (PAD,),
+    "alabama-land": (PAD,), "georgia-land": (PAD,), "mississippi-land": (PAD,), "south-carolina-land": (PAD,), "florida-land": (PAD,),
+    "florida-wildlife": ("Florida Fish and Wildlife Conservation Commission",),
     "oklahoma-wildlife": ("Oklahoma Department of Wildlife Conservation",), "texas-parks": ("Texas Parks and Wildlife Department",),
     "ontario-lio": ("ontains information licensed under the Open Government Licence – Ontario",), "ontario-maps": ("ontains information licensed under the Open Government Licence – Ontario",),
     "canada-basemap": ("ontains information licensed under the Open Government Licence – Canada",), "canada-weather": ("ontains information licenced under the Data Server End-use Licence of Environment and Climate Change Canada",),
