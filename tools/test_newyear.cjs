@@ -67,6 +67,12 @@ if(expected&&w.onDays){
 const old=r.day.value;r.day.value='2026-12-31';if(regional(east,c)&&!r.B.closedWords(note)&&today>'2026-12-31')fail('ride left open',zone,c,today,east);r.day.value=old;
 }
 }}
+// OpenStreetMap's day rules for side-by-sides: read or not, a rule that shuts them out never lets one through on its days, and one that cannot be read keeps them out all year.
+for(const [rule,shutDays,openDays] of [['private @ (Nov-May)',[115,1201],[715]],['no @ (November to May)',[115],[715]],['private @ (November to May)',[115,715],[]],['no @ (winter)',[115,715],[]]]){
+  for(const d of shutDays)assert.equal(w.shutTo({'utv:conditional':rule},'utv',d),true,rule+' on '+d);
+  for(const d of openDays)assert.equal(w.shutTo({'utv:conditional':rule},'utv',d),false,rule+' on '+d);
+  assert.equal(w.shutTo({'utv:conditional':rule},'atv',115),false,rule+' says nothing about ATVs');
+}
 time=Date.UTC(2026,5,16,6,30);
 const point={lng:-116.30,lat:45.42},note='Closed June 1 - June 15';
 const wide=r.B.closedWords(note,null,point);

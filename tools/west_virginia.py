@@ -9,7 +9,7 @@ Its land() needs the shapely library: run make_area.py with a Python that has it
 - Hatfield-McCoy trails and their parking: West Virginia Trail Inventory, WV GIS Technical Center (West Virginia University) for the
   Division of Highways; last updated October 2021.
   https://services.wvgis.wvu.edu/arcgis/rest/services/Applications/trails_trailService/MapServer (3 trails, 0 points)
-  Its page, https://wvgis.wvu.edu/data/dataset.php?ID=413 , offers it for download and states no terms of use. The Division of
+  Its page, https://wvgis.wvu.edu/data/dataset.php?ID=413 , offers it for download, carries "all rights reserved" and states no other terms. The Division of
   Highways says of its own copy: "for general reference and is not warranted in any way". Credit: "WVGISTC, WVDOT".
   The lines carry dates of 2015 to 2020 and the words "continuously changing the trail system": they are drawn as a record, never as
   open, and a tap says the map is partial, a permit is needed, and links to the authority's own current maps.
@@ -170,6 +170,10 @@ def trails(add, parts, done):
         if words(a["trailStatus"]).lower() in ("closed", "proposed"):
             continue
         yes = {k: words(a[k]) == "Yes" for k in ("atv", "dirtbike", "UTV")}
+        # On 28 Dec 2026 all 306 records had a blank status, a plain Yes or No for each machine, and none listed UTVs without ATVs.
+        # "UTV trail" is read as ATVs listed too, so a record that says otherwise needs a rule of its own first.
+        if words(a["trailStatus"]).lower() not in ("", "open") or any(words(a[k]) not in ("Yes", "No") for k in yes) or yes["UTV"] and not yes["atv"]:
+            raise SystemExit(f"a Hatfield-McCoy record this tool cannot read, look at it first: {a}")
         name, number = words(a["trailName"]), words(a["trailNumber"])
         name = "" if name.lower() in blm_public.NO_NAME else name
         system = re.sub(r" trail system$", "", words(a["trailSystem"]) or words(a["mgmtArea"]), flags=re.I)
