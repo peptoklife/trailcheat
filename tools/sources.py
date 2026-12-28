@@ -110,7 +110,7 @@ S("cell", "national", "Federal Communications Commission: National Broadband Map
 S("census", "national", "US Census Bureau: TIGERweb", "https://tigerweb.geo.census.gov/", "State lines.", "Public domain. Use here does not mean that the Census Bureau endorses this site.",
   "https://www.census.gov/data/developers/about/terms-of-service.html", "US Census Bureau", "December 26, 2026", ("tigerweb.geo.census.gov",), "Lines simplified slightly.")
 S("buildings", "national", "USA Structures: FEMA and Oak Ridge National Laboratory", "https://gis-fema.hub.arcgis.com/pages/usa-structures",
-  "Building outlines in the 3D view of Granite, Oregon, a few tall buildings in Boise, Idaho, and some buildings on the ski maps.", "Creative Commons Attribution 4.0 (CC BY 4.0).", "https://creativecommons.org/licenses/by/4.0/",
+  "Building outlines in the 3D view of Granite, Oregon, a few tall buildings in Boise, Idaho, and some buildings on the ski maps and in the main map's 3D view of the same ski areas.", "Creative Commons Attribution 4.0 (CC BY 4.0).", "https://creativecommons.org/licenses/by/4.0/",
   "Oak Ridge National Laboratory (ORNL); Federal Emergency Management Agency (FEMA) Geospatial Response Office", "December 25 and 26, 2026",
   ("services2.arcgis.com/FiaPA4ga0iQKduv3", "creativecommons.org"), "Heights, roof shapes and colors added; outlines with no roof in the height data left out.", "conditions")
 
@@ -219,6 +219,15 @@ S("great-lakes-seasons", "national", "Michigan and Minnesota DNR: seasons of off
 S("nevada-parks", "national", "Red Rock Canyon (BLM) and Valley of Fire (Nevada State Parks), Nevada: seasons, hours and timed entry", "https://parks.nv.gov/parks/valley-of-fire",
   "When the scenic drive needs a reservation, the yearly closures of Valley of Fire and its hot-weather trail closures.", "Facts from public pages, in our own words. The agencies’ pages and the signs decide.",
   None, "Bureau of Land Management; Nevada Division of State Parks", "December 27, 2026", ("parks.nv.gov",), "Typed in by hand; each entry links its page.", "not stated", "layers/permits.json")
+S("caltrans", "national", "California Department of Transportation: highway conditions", "https://roads.dot.ca.gov/",
+  "Which mountain highways are closed for the winter or for repairs (Tioga, Sonora and Ebbetts passes, Angeles Crest and others).", "Facts from the state’s public pages, in our own words. The state’s page and the signs decide.",
+  None, "California Department of Transportation (Caltrans)", "December 27, 2026", ("roads.dot.ca.gov",), "Typed in by hand; each entry links its page. Roads close and reopen from day to day.", "not stated", "layers/permits.json")
+S("adot", "national", "Arizona Department of Transportation: winter closures of highways", "https://azdot.gov/news/seasonal-closures-arizona-high-country-highways-begin-soon",
+  "The winter closure dates of the road to the North Rim, the Swift Trail and the Big Lake highways.", "Facts from the state’s public notice, in our own words. The state’s page and the signs decide.",
+  None, "Arizona Department of Transportation", "December 27, 2026", ("azdot.gov",), "Typed in by hand; each entry links the notice.", "not stated", "layers/permits.json")
+S("wyoming-habitat", "WY", "Wyoming Game and Fish Department: seasonal closures of wildlife habitat management areas", "https://wgfd.wyo.gov/news-events/seasonal-whma-closures-remain-place",
+  "Which wildlife habitat areas are closed in winter, for whom and on which days.", "Facts from the department’s public list of April 6, 2026, in our own words. The department’s pages and the signs decide.",
+  None, "Wyoming Game and Fish Department", "December 28, 2026", ("wgfd.wyo.gov/news-events",), "Typed in by hand; where each area lies comes from the USGS Protected Areas Database (PAD-US), as a box around it.", "not stated", "layers/permits.json")
 S("hatfield-mccoy-rules", "national", "Hatfield-McCoy Trails, West Virginia: trail rules", "https://trailsheaven.com/about-the-trails/trail-rules-regulations/",
   "Permit, hours, age and safety rules, and which systems take full-size vehicles.", "Facts from the trail authority’s public page, in our own words. Its page and the signs decide.",
   None, "Hatfield-McCoy Regional Recreation Authority", "December 27, 2026", ("trailsheaven.com",), "Typed in by hand; the entry links the page.", "not stated", "layers/permits.json")
@@ -341,11 +350,11 @@ S("texas-parks", "TX", "Texas Parks and Wildlife Department: state parks and wil
   "General information, not a survey, no warranty, and “not intended to be used for profit”. This site is free and has no ads.", "https://services1.arcgis.com/1mtXwieMId59thmg/arcgis/rest/services/Texas_State_Parks_Boundaries/FeatureServer", "Texas Parks and Wildlife Department", "December 27, 2026",
   ("services1.arcgis.com/1mtXwieMId59thmg",), "Chinati Mountains, which is not open yet, is left out. Lines simplified slightly.", "conditions", "tools/texas.py")
 
-S("hike-rules", "national", "Permits, fees, timed entry and closures of well-known hikes and riding places, and state rules for off-highway vehicles", "/map", "For about 55 hikes, 16 riding places and 19 states: what the official page asks for, in this site's own words, with a link to that page and the day it was read.",
+S("hike-rules", "national", "Permits, fees, timed entry and closures of well-known hikes and riding places, and state rules for off-highway vehicles", "/map", "For about 100 hikes, 160 riding places and 20 states: what the official page asks for, in this site's own words, with a link to that page and the day it was read.",
   "Facts only, no text or picture is copied. Each popup links to its own page: national parks, BLM, Recreation.gov, state parks and state offices, counties, cities, the Havasupai Tribe and others.", None, "The office named in each popup", "December 27, 2026", (), "Rules change: the official page decides.", "not stated")
 
 # ---------- ski maps ----------
-S("ski-openstreetmap", "ski", "OpenStreetMap: runs, lifts and places", "https://www.openstreetmap.org/copyright", "Every run and lift line, most names, lift towers, food, restrooms and patrol spots.",
+S("ski-openstreetmap", "ski", "OpenStreetMap: runs, lifts and places", "https://www.openstreetmap.org/copyright", "Every run and lift line, most names, lift towers, food, restrooms and patrol spots; the lifts and most buildings in the main map's 3D view of the same ski areas.",
   "Open Database License (ODbL) 1.0. The run and lift files of the ski maps stay under it.", "https://opendatacommons.org/licenses/odbl/1-0/", "© OpenStreetMap contributors", "December 25 and 26, 2026",
   (), "Joined, simplified, and compared with the ski areas' own lists.", "conditions")
 S("ski-areas", "ski", "The ski areas' own public pages", "/places", "Names and ratings of runs were compared with what each ski area publishes. Each ski map says what was used and links to the ski area.",
@@ -354,7 +363,7 @@ S("ski-photo", "ski", "USGS and USDA NAIP: photo and heights", "https://www.usgs
   "https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map", "USGS, USDA NAIP", "December 25 and 26, 2026")
 S("ski-backcountry", "ski", "Utah Department of Transportation: closure areas for avalanche work", "https://cottonwoodcanyons.udot.utah.gov/avalanche-information", "The closure areas on the Wasatch backcountry map, as UDOT publishes them for download. UDOT announces the closures; the map does not know them.",
   "No terms are stated with the file.", None, "UDOT", "December 27, 2026", ("cottonwoodcanyons.udot.utah.gov",), "Outlines simplified slightly. The same map draws ski area boundaries of the Utah Geospatial Resource Center (CC BY 4.0), wilderness and winter trails of the Forest Service, and private land of the Utah Trust Lands Administration.", "not stated")
-S("trees", "ski", "High Resolution Canopy Height Maps by WRI and Meta", "https://registry.opendata.aws/dataforgood-fb-forests/", "Where the trees stand and how tall they are.", "Creative Commons Attribution 4.0 (CC BY 4.0).",
+S("trees", "ski", "High Resolution Canopy Height Maps by WRI and Meta", "https://registry.opendata.aws/dataforgood-fb-forests/", "Where the trees stand and how tall they are, on the ski maps and in the main map's 3D view of the same ski areas. Approximate.", "Creative Commons Attribution 4.0 (CC BY 4.0).",
   "https://creativecommons.org/licenses/by/4.0/", "High Resolution Canopy Height Maps by WRI and Meta was accessed in December 2026 from https://registry.opendata.aws/dataforgood-fb-forests", "December 25 and 26, 2026", (), "Simplified for drawing.", "conditions")
 
 # ---------- software ----------

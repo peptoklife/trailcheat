@@ -13,6 +13,7 @@ from pathlib import Path
 
 import areas
 import build_sizes
+import old_names
 import roads
 import storage
 from trail_names import KIND, lines, plain
@@ -334,6 +335,11 @@ def long_trails(folder):
     return {key: (longest[key][1], round(total / 1609.344)) for key, total in lengths.items() if total > 5 * 1609.344}
 
 
+def fair(rows):
+    """Rows of Search without old names that hold a slur (old_names.py): a stored square, or last time's list, may be older than a rule."""
+    return [[now, *r[1:]] for r in rows if (now := old_names.fair(r[0], r[1], old_names.corners(r)))]
+
+
 def main():
     famous = destinations()
     out, towns, highlights, seen, old = {}, {}, {}, set(), {}
@@ -356,16 +362,16 @@ def main():
             if a in known:                              # not on this computer (in the storage, or a copy with only some areas): keep what the list had
                 if a not in old.get("names", {}):
                     raise SystemExit(f"{a}: its places.json is not here and layers/names.json has nothing of it")
-                out[a] = [r for r in old["names"].get(a) or [] if tuple(r) not in seen]
-                towns[a] = old["towns"].get(a) or []
-                highlights[a] = old.get("famous", {}).get(a, [])
+                out[a] = [r for r in fair(old["names"].get(a) or []) if tuple(r) not in seen]
+                towns[a] = fair(old["towns"].get(a) or [])
+                highlights[a] = fair(old.get("famous", {}).get(a, []))
                 seen.update(map(tuple, out[a]))
             continue
         measured, drawn = long_trails(Path(path).parent), OnLine(Path(path).parent, usual_names(areas.AREAS[a]["box"]))
         rows, towns[a], featured = [], [], {}
         preferred = {plain(name) for name in PREFERRED.get(a, ())}
         with open(path) as f:
-            for name, kind, *at in json.load(f):
+            for name, kind, *at in fair(json.load(f)):
                 if abroad and kind == "Town or place" and not any(abs(x - at[0]) < 0.001 and abs(y - at[1]) < 0.001 for x, y in villages.get(name, ())):
                     continue                            # a farm or a city quarter: only in the square's own list
                 if kind == "Town or place" and [name, kind, *at] not in towns[a]:

@@ -13,11 +13,20 @@
   var WILD = ['trails-case', 'trails-wild', 'trails-label'], ROUTES = /^(mvr|mvt|trails)-/;
   var ASK = 'People ride here, but BLM has no decision on record yet. Check with the field office';      // tools/blm_public.py writes it
   var MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
-  function today() { var d = new Date(), t = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + t(d.getMonth() + 1) + '-' + t(d.getDate()); }
-  function dayNumber() { var p = (day.value || today()).split('-'); return +p[1] * 100 + +p[2]; }
+  var checkedDays = '', picked = '';
+  B.daysAt = function (points, selected) { return VEHICLES.days(selected, points, B); };
+  function today() { return B.daysAt([map.getCenter().toArray()])[0]; }
+  function drivingDays() {
+    var bounds = map.getBounds();
+    return B.daysAt([map.getCenter().toArray(), bounds.getNorthWest().toArray(), bounds.getSouthEast().toArray()], on && picked);
+  }
+  function dayNumbers() { return drivingDays().map(VEHICLES.number); }
 
   // "06/16-09/14" in the data, or two or three seasons, "01/01-04/30,06/16-12/31": is the day in one? Dates may run over New Year.
-  function open(field, d) {
+  function open(field, dates) {
+    return ['all'].concat(dates.map(function (d) { return openOn(field, d); }));
+  }
+  function openOn(field, d) {
     var v = ['coalesce', ['get', field], ''];
     function season(at) {
       var n = function (a) { return ['to-number', ['slice', v, at + a, at + a + 2], 0]; };
@@ -70,10 +79,17 @@
     return { part: hit === 'part', days: out.filter(function (r) { return r[0] !== 229 || r[1] !== 229; }).map(function (r) { return [r[0] === 229 ? 301 : r[0], r[1] === 229 ? 228 : r[1]].map(function (n) { return two(Math.floor(n / 100)) + '/' + two(n % 100); }).join('-'); }).join(',') };
   }
   // What stands where "listed" would: '' (nothing is closed that day) or "closed today, listed 04/16 to 11/30". given: { day: 1227, text: 'Dec 27, 2026' } of a saved file
-  B.closedWords = function (note, given) {
-    var picked = on && day.value && day.value !== today(), t = today().split('-'), d = given ? given.day : picked ? dayNumber() : +t[1] * 100 + +t[2], rest = openRest(note, d);
+  B.closedWords = function (note, given, at) {
+    // A tapped trail uses its own dates, regardless of the rest of the view.
+    var dates = given ? [] : at ? B.daysAt([[at.lng, at.lat]], on && picked) : drivingDays(), rest, date;
+    if (given) rest = openRest(note, given.day);
+    else dates.some(function (d) {
+      date = d;
+      rest = openRest(note, VEHICLES.number(d));
+      return rest;
+    });
     if (!rest) return '';
-    return (rest.part ? 'closed at some hours ' : 'closed ') + (given ? 'on ' + given.text : picked ? 'on ' + VEHICLES.dates(day.value.slice(5).replace('-', '/') + '-' + day.value.slice(5).replace('-', '/')).split(' to ')[0] : 'today') + (rest.days ? (rest.part ? ', listed at all hours ' : ', listed ') + VEHICLES.dates(rest.days) : '');
+    return (rest.part ? 'closed at some hours ' : 'closed ') + (given ? 'on ' + given.text : on && picked ? 'on ' + date : 'today') + (rest.days ? (rest.part ? ', listed at all hours ' : ', listed ') + VEHICLES.dates(rest.days) : '');
   };
   // The trail kind that holds once the note is read too: the note is the stricter of the two. For the popup and js/files.js.
   B.useFits = function (p) {
@@ -97,12 +113,21 @@
     return (B.held('mvum_trails') || []).some(function (f) { return /62 inches/.test(f.properties.rule || ''); });
   }
   function filters() {
-    var d = dayNumber(), seen = limitsSeen(), shut = [], tight = [], dated = [];
+    var d = dayNumbers(), seen = limitsSeen(), shut = [], tight = [], dated = [];
+    function limit(note) {
+      var result = '';
+      d.some(function (n) {
+        var word = closedNote(note, n, kind);
+        if (word) result = word;
+        return word === 'closed';
+      });
+      return result;
+    }
     Object.keys(seen).forEach(function (n) {
-      var says = closedNote(n, d, kind);
+      var says = limit(n);
       if (says === 'closed' || says === 'unclear' || (kind !== 'motorcycle' && /motorcycles only/i.test(n)) || (kind !== 'atv' && /\bATVs only/i.test(n))) shut.push(n); else if (says) tight.push(n);
       // Main roads the state lists for street-legal vehicles only stay, to find your way by (a tap says so); one closed on that day does not.
-      if (shut.indexOf(n) >= 0) { says = closedNote(n.replace(/(State record: )street-legal vehicles only/i, '$1'), d, kind); if (says === 'closed' || says === 'unclear' || /(motorcycles|\bATVs) only/i.test(n)) dated.push(n); }
+      if (shut.indexOf(n) >= 0) { says = limit(n.replace(/(State record: )street-legal vehicles only/i, '$1')); if (says === 'closed' || says === 'unclear' || /(motorcycles|\bATVs) only/i.test(n)) dated.push(n); }
     });
     notes = Object.keys(seen).sort().join('|');
     var agency = kind === 'utv' ? ['all', ['!', ['in', ['get', 'symbol'], ['literal', B.width50]]], open('atv', d)] : open(kind === 'car' ? 'jeep' : kind, d);      // the days, from js/vehicles.js
@@ -183,7 +208,7 @@
     if (!on || !kind || kind === 'bicycle' || !map.getSource('ride_shut') || !B.closures) return;
     var parks = B.closures.inView(), woods = !!B.orders && B.orders.inView();
     // The visitor's today can be the forest's yesterday or tomorrow: what is closed on either counts.
-    var days = !day.value || day.value < today() ? [''] : day.value > today() ? [day.value] : ['', day.value];
+    var days = picked ? [picked] : [''];
     function both(l) { var got = days.map(function (d) { return l.closing(d); }); return got[0] && [].concat.apply([], got); }
     var a = both(B.closures), o = B.orders ? both(B.orders) : null, lost = [];
     if (parks && !a) lost.push(B.closures); if (woods && !o) lost.push(B.orders);
@@ -246,6 +271,8 @@
   }
   function apply() {
     if (!on || !kind) return;
+    day.value = picked || today();
+    checkedDays = drivingDays().join();
     var bike = kind === 'bicycle';
     if (bike) showRoutes(); else {
     layers();
@@ -294,7 +321,7 @@
     if (B.region().id !== 'US') { B.toast('There are no records of which vehicles may use the roads and trails in ' + B.region().name + '. This works in the United States only.', true); return; }
     B.only('ride');
     on = true;
-    if (!day.value) day.value = today();
+    day.value = picked || today();
     bar.hidden = false;
     folded(false);
     $('ride-legend').hidden = !kind;
@@ -317,7 +344,7 @@
     });
     hid = [];
   }
-  B.ride = function () { return on && kind ? { kind: kind, day: day.value } : null; };
+  B.ride = function () { return on && kind ? { kind: kind, day: picked || today(), picked: picked } : null; };
   B.bars.ride = { hide: function () { if (!small || !kind) stop(); } };      // chosen: it stays while another tool is open
   $('panel-ride').addEventListener('click', function () { $('panel-close').click(); start(); });
   $('tool-ride').addEventListener('click', function () { B.tools(false); start(); });
@@ -327,14 +354,20 @@
     kind = b.getAttribute('data-ride');      B.mode = null;      // js/plan.js: a vehicle picked after the Hiking set counts
     try { apply(); folded(true); $('ride-change').focus(); } catch (err) { stop(); B.toast('The map is still loading. Try again in a moment.', true); }
   });
-  day.addEventListener('change', apply);
+  day.addEventListener('change', function () { picked = day.value; apply(); });
   document.addEventListener('bcm:region', function () { if (on) { stop(); B.only(); } });      // the records are American
   $('ride-change').addEventListener('click', function () { folded(false); });
   $('ride-close').addEventListener('click', function () { stop(); B.only(); });
   var had = '';
+  function checkDay() {
+    if (on && kind && (day.value !== (picked || today()) || checkedDays !== drivingDays().join())) apply();
+  }
+  VEHICLES.watchDay(checkDay);
+  map.on('moveend', checkDay);
   // Another area came in with BLM limits not seen before, or a layer was switched on: work the list out again.
   map.on('idle', function () {
     if (!on || !kind) return;
+    checkDay();
     closures();                              // roads or lists that came in since; nothing is drawn again when nothing changed
     var key = map.getLayersOrder().filter(function (id) { return ROADS.concat(WILD).indexOf(id) >= 0; }).join() + (kind === 'utv' && narrow());
     var back = kind !== 'bicycle' && map.getLayersOrder().some(function (id) { return ROUTES.test(id) && map.getLayoutProperty(id, 'visibility') !== 'none'; });
