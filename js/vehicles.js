@@ -143,7 +143,7 @@ var VEHICLES = (function () {
   var WIDE = /only vehicles (\d+) inches wide or less|\bopen to (\d+) ?in(?:ch(?:es)?)? wide vehicles|(?:\blimited (?:by|to) )?\b(\d\d) ?(?:inches|in\b\.?|") ?(?:wide )?or less/gi;
   // No motor vehicle at all, on any day. "Closed to motor vehicles from January 1 - April 30" is a closure with dates, read by spans()
   var NEVER = new RegExp(['impassable', 'closed to (?:public )?motor vehicles(?!,? ?(?:from|between|for)? ?' + SPAN + ')', 'not for motor vehicles', 'foot and horse only', 'not open to public driving', 'not driveable', '\\badmin(?:istrative)? use only', 'management use only',
-    'limited to authorized\\/permitted user', '\\bno vehicles\\b', 'non-mechanized', 'e-bikes allowed with shared non-motorized use', 'state parks list it for (?:hikers|bicycles|horses)', 'closed by its travel plan', 'game retrieval only', 'hunter access in season only', 'open (?:during |all )?(?:big game )?rifle season', 'tracked over-snow vehicles only', 'mountain bike trail', '\\blist(?:s it)?(?:, [^:]*)?: (?:for hikers|for horses|closed)', '^closed\\.?$'].join('|'), 'i');
+    'limited to authorized\\/permitted user', '\\bno vehicles\\b', 'non-mechanized', 'e-bikes allowed with shared non-motorized use', 'state parks list it for (?:hikers|bicycles|horses)', 'closed by its travel plan', 'game retrieval only', 'hunter access in season only', 'tracked over-snow vehicles only', 'mountain bike trail', '\\blist(?:s it)?(?:, [^:]*)?: (?:for hikers|for horses|closed)', '^closed\\.?$'].join('|'), 'i');
   // Words that name the machines a route is for: who may, the rest may not
   var ONLY = [[/\bATVs and motorcycles only, no cars/gi, 'atv motorcycle utv?'], [/single track, limited to motorcycles, e-bikes, bikes,? and shared non-motorized/gi, 'motorcycle'], [/\bmotorcycles only/gi, 'motorcycle'], [/\bATVs only/gi, 'atv'],
     [/motorized limited to UTV or smaller(?: and shared non-motorized)?|motorized limited to UTV\/ATV, motorc[a-z]* and e-bike,? and shared non-motorized/gi, 'utv atv motorcycle'], [/motorized limited to ATV or smaller(?: and shared non-motorized)?/gi, 'atv motorcycle'],
@@ -174,6 +174,9 @@ var VEHICLES = (function () {
     out.rest = text.replace(new RegExp('([^.;,]*?)(?:\\bclos(?:ed|ure)\\b|\\bno motorized\\/mechanized\\b)([^.;]*?)' + SPAN + HOURS + REASON, 'gi'), function () {
       take([].slice.call(arguments, 3, 11), arguments[11], false);
       return (LEAD.test(arguments[1]) ? '' : arguments[1]) + (AFTER.test(arguments[2]) ? '' : arguments[2]);
+    }).replace(new RegExp('((?:^|[.;]) *open [^.;,]*?\\brifle season(?: only)?)(?:\\. ?bike| -)? ?' + SPAN, 'gi'), function () {      // an opening: who may use it then is not said, so the words stay as a limit
+      take([].slice.call(arguments, 2, 10), '', true);
+      return arguments[1];
     }).replace(new RegExp('((?:^|[.;]) *)(?:open|lists a season),?(?: from)? ' + SPAN, 'gi'), function () {
       take([].slice.call(arguments, 2, 10), '', true);
       return arguments[1];
@@ -415,17 +418,20 @@ var VEHICLES = (function () {
     var y = r.why, inches = 'only ' + tightest(p.note) + ' inches wide or less', more = (y.width ? ', ' + inches : '') + (y.unread ? ', with a limit: read it below' : '');
     if (r.v === 'closed') return y.never ? 'closed: read the limit below' : y.name ? 'closed ' + r.day.text + ', by its name' : y.dates ? closedText(p.note, r.day.d, r.day.text, function (days) { return verdict(layer, p, kind, days); }) : y.wilderness ? 'closed: in wilderness' : 'closed by its record';
     if (r.v === 'no') return y.width ? inches : y.street && (USES.motorcycle.indexOf(p.use) >= 0 || !p.use) ? 'only if street legal' + (y.unread ? ', with a limit: read it below' : '') : 'not listed';
+    if (layer === 'roads_added' && !p.open) return 'not listed as open' + more;
     if (r.v === 'none') return 'not listed';
     return (r.v !== 'doubt' ? 'listed' : y.ask ? 'not listed, ask about width' : y.via ? 'not listed here' : y.by ? (/^Idaho Parks/.test(p.by) ? 'only on Idaho Parks’ list' : 'unconfirmed: only in its source’s own record') :
       y.state ? 'only in the state’s record' : y.asked ? 'no BLM decision on record yet' : 'uncertain, the records differ: ask first') + more;
   }
   var WHO = { car: ['jeep', 'Jeeps, cars and trucks'], utv: ['utv', 'UTVs'], atv: ['atv', 'ATVs'], motorcycle: ['moto', 'Motorcycles'] };
-  // The popup's and the saved file's rows: [picture, who, what, verdict]. A road gets them only when BLM lists it as open and something limits that.
+  // The popup's and the saved file's rows: [picture, who, what, verdict]. A road gets them when something limits it for one of them;
+  // where its Status or the park's rule has said it all, or a main road is only for street-legal vehicles, they would repeat that.
   function rows(layer, p, days) {
     if (layer.indexOf('mvum') === 0) return words(p);
     if (p.shut || shutName(p.name)) return [];                    // its Status says so
     var road = layer === 'roads_added', all = MOTORS.map(function (kind) { return [kind, verdict(layer, p, kind, days)]; });
-    if (road && (!p.open || all.every(function (a) { return a[1].v === 'listed'; }))) return [];
+    if (road && all.every(function (a) { return a[1].v === 'listed' || a[1].v === 'none' || a[1].why.status; })) return [];
+    if (road && !p.open && (/^Park rule/.test(p.note || '') || p.kind === 'main' && !all.some(function (a) { return a[1].v === 'closed' || a[1].v === 'limited'; }))) return [];
     return all.filter(function (a) { return road || a[0] !== 'car' || p.use === 'All vehicles'; }).map(function (a) { return WHO[a[0]].concat(rowText(layer, p, a[0], a[1]), a[1].v); });
   }
   // What the name of a saved track must say, or ''. kind: the machine picked, or nothing: then what holds for all, or a doubt about any. who: "ATVs"
