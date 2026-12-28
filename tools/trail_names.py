@@ -325,6 +325,8 @@ def ground(points):
         _boxes = [areas.BOX] if {"OR", "WA", "MT"} & set(areas.STATES) else []
         for i in around:
             got = land_of(i)
+            if not got and os.path.isdir(os.path.join(areas.ROOT, "layers", i)):
+                print("land records of the neighbor", i, "are not in this copy: lines past that edge are not cut there")
             feats += got
             if got and {"OR", "WA", "MT"} & set(areas.AREAS[i].get("states", ("OR",))):
                 _boxes.append(areas.AREAS[i]["box"])
