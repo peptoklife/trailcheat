@@ -37,6 +37,8 @@ def main():
                 bad.append(f"{slug}: the number is missing or cannot be dialed")
             continue
         found += 1
+        if slug not in want:
+            bad.append(f"{slug}: {tel[3]} has no page and no day (data/ski_patrol.json)")
         for x in links:
             if re.sub(r"\D", "", x[3]) != x[1] + x[2]:
                 bad.append(f"{slug}: shows {x[3]} and dials {x[1]} {x[2]}")
@@ -46,15 +48,15 @@ def main():
             continue
         own += 1
         page = re.search(r', from <a href="([^"]+)"', m[1])
-        if q["number"].replace("-", "") != tel[1] or q.get("ext", "") != tel[2] or [n.replace("-", "") for _, n in q.get("also", [])] != [x[1] for x in links[1:]]:
+        if q["number"].replace("-", "") != tel[1] or q.get("ext", "") != tel[2] or [n[1].replace("-", "") + "".join(n[2:]) for n in q.get("also", [])] != [x[1] + x[2] for x in links[1:]]:
             bad.append(f"{slug}: {tel[3]} on the page, {q['number']} in the list")
-        for name, n in ([[q["label"], q["number"]]] if "label" in q else []) + q.get("also", []):          # each side with its own number
-            if not re.search(re.escape(name) + r' <a class="tel"[^>]*href="tel:\+1' + n.replace("-", "") + '"', m[1]):
+        for name, n, *ext in ([[q["label"], q["number"], *([q["ext"]] if "ext" in q else [])]] if "label" in q else []) + q.get("also", []):          # each side with its own number
+            if not re.search(re.escape(name) + r' <a class="tel"[^>]*href="tel:\+1' + ",".join([n.replace("-", ""), *ext]) + '"', m[1]):
                 bad.append(f"{slug}: {n} does not stand beside {name}")
         if not page or unescape(page[1]) != q["page"]:
             bad.append(f"{slug}: not the address of the list")
-        if f"read {q['read']}" not in m[1] or "min-height:44px" not in tel[0] or 'href="tel:911"' not in m[1] or ("The resort writes: “" + q["words"] + ".”" if "words" in q else "") not in m[1] \
-                or ("words" in q) != ("The resort writes" in m[1]) or ("first911" in q) != ("call 911 first, then patrol" in m[1]):
+        if f"read {q['read']}" not in m[1] or "min-height:44px" not in tel[0] or 'href="tel:911"' not in m[1] or ("The resort writes: “" + q.get("words", q.get("asks", "")) + ".”" if "words" in q or "asks" in q else "") not in m[1] \
+                or ("words" in q or "asks" in q) != ("The resort writes" in m[1]) or ("first911" in q) != ("call 911 first, then patrol" in m[1]):
             bad.append(f"{slug}: day, size, 911 or the resort's words")
         told.append(f"{slug:24} {tel[3]:26} {urlsplit(q['page']).netloc}")
     for n, s in seen.items():
