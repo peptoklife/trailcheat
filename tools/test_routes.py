@@ -208,6 +208,7 @@ TOGETHER = [
     ([LISTED], [(way(0, 0, 0, 20) + way(8, 40, 8, 300), "RH-Easy", ""), (way(0, 0, 0, 18, 6), "RH-#12-Med", "")], [False, False]),      # a numbered rival from the same point
     ([LISTED], [(way(4, 0, 4, 240, 8), "RH-Easy", ""), (way(4, 0, 0, 8) + way(0, 8, 0, 16)[1:] + way(100, 16, 100, 300), "", "")], [False, None]),      # nearer for the first 16 m, from the same point
     ([LISTED], [(way(8, 0, 8, 1000), "RH-Easy", ""), (way(0, 0, 0, 51) + way(200, 90, 200, 900), "", "")], [False, None]),        # nearer for 51 of 1,000 m
+    ([LISTED], [(way(8, 0, 8, 1000, 10), "RH-Easy", "")] + [(way(0, y - 7, 0, y + 7, 14), "RH-#12-Med", "") for y in (105, 305, 505, 705)], [False] * 5),      # four short claims of 14 m
     ([LISTED], [(way(0, 500, 0, 530), "RH-Easy", ""), (way(0, 0, 0, 500), "RH-#12-Med", "")], [False, True]),                     # straight on, but only one end is joined
     ([LISTED], [(way(0, 500, 0, 530), "RH-Easy", ""), (way(0, 0, 0, 500), "RH-#12-Med", ""), (way(0, 530, 0, 1000), "RH-#12-Med", "")], [True, True, True]),      # it closes the gap
     ([LISTED], [(way(0, 0, 0, 1000), "Lick Creek Road", "12")], [False]),                                           # a bare number beside a road's name may be the road's
