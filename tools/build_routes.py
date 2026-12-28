@@ -323,41 +323,14 @@ def season(p):
 # /vehicle-restrictions ("No bicycles"), /hours-and-dates-of-operation (cars from early April, at first on weekends only, to October 31). The rest is said by layers/permits.json.
 OWNERS = {("whitemountains", "Mount Washington Auto Road"): {"bicycle": "no", "motorcycle": "no", "motor_vehicle:conditional": "no @ (Nov 1-Mar 31)"}}
 
-# Roads and trails an agency closes, for part of the year or until further notice, though the route data has them open: name, box (west, south, east, north), words. Only the stretch inside the box.
-# Red River Gorge: Forest Roads 9, 9A, 9B, 10, 24 and 39 "past Gray's Arch" closed to motorized use from December 10, 2026, "will reopen when conditions improve in the spring",
-# open to foot and bicycle: fs.usda.gov/r08/danielboone/alerts/red-river-gorge-indian-creek-roads-closed-winter-season-dec-10, read 28 Dec 2026. Spring begins on March 20: left out
-# until then. No opening day is given, so the second half has no dates: the planner then says there is a limit. KY 713 is called Indian Creek Road too: outside the box.
-SHUT = {k: "no" for k in ("access", "foot", "bicycle", "motor_vehicle")}
-GORGE = {"motor_vehicle:conditional": "no @ (Dec 10-Mar 19); no @ (in spring, until the forest opens it)"}
-SEASONAL = {"redrivergorge": [(r".*Indian Creek Road", (-83.686, 37.848, -83.64, 37.9), GORGE),
-                              (r"Chimney Top (Ridge|Rock) Road", (-83.62, 37.785, -83.604, 37.826), GORGE),
-                              (r"Rock Bridge Road", (-83.61, 37.765, -83.56, 37.775), GORGE),
-                              (r"Tunnel Ridge Road", (-83.686, 37.796, -83.6578, 37.821), GORGE)],
-            # Delaware Water Gap: nps.gov/dewa/planyourvisit/conditions.htm and, for the McDade trail (closed for nesting eagles between two trailheads, whose places the page
-            # links), nps.gov/dewa/planyourvisit/mcdade-recreational-trail.htm, read 28 Dec 2026. The others have no opening day: look again before each build.
-            "dingmans": [(r"McDade Recreational Trail", (-74.8485, 41.2633, -74.8303, 41.2912), {"foot:conditional": "no @ (Dec 15-Jul 15)", "bicycle:conditional": "no @ (Dec 15-Jul 15)"}),
-                         (r"(Old|Delaware) Mine Road", (-74.8284, 41.26346, -74.794, 41.301), SHUT),
-                         (r"Route 615|Walpack Flatbrook Road", (-74.9487, 41.1083, -74.8955, 41.1464), SHUT),
-                         (r"Main Street", (-74.87731, 41.1571, -74.8771, 41.1573), SHUT),
-                         (r"Dingmans (Falls Road|Creek Trail)", (-74.899, 41.226, -74.87, 41.234), SHUT)]}
+# Closures an agency tells in words, a winter's or one without an end, are never written into the roads here: they belong in layers/permits.json ("shut"), with their year and their day to look again.
 
 
-def by_season(way, place, area):
-    """The way itself, or the pieces of a road that is closed part of the year along some of its length (SEASONAL): [{"nodes": ..., "tags": ...}]."""
-    for name, (west, south, east, north), words in SEASONAL.get(area, []):
-        line = [n for n in way["nodes"] if n in place]
-        if len(line) < 2 or not re.fullmatch(name, way["tags"].get("name") or ""):
-            continue
-        within = [west <= place[n][0] <= east and south <= place[n][1] <= north for n in line]
-        out = []
-        for i in range(1, len(line)):
-            shut = within[i - 1] and within[i]
-            if not out or out[-1][0] != shut:
-                out.append((shut, [line[i - 1]]))
-            out[-1][1].append(line[i])
-        if any(shut for shut, _ in out):
-            return [{"nodes": nodes, "tags": {**way["tags"], **(words if shut else {})}} for shut, nodes in out]
-    return [way]
+def owner(tags, area):
+    """An owner's own rules put on a road (OWNERS). A condition that the map has already stays, and theirs is added to it."""
+    for k, v in OWNERS.get((area, tags.get("name")), {}).items():
+        had = tags.get(k) if k.endswith(":conditional") else None
+        tags[k] = f"{had}; {v}" if had and v not in had else had or v
 
 
 PARK_CLOSED = re.compile(r"Park list, [^:]+: closed\b")          # tennessee.py: trails the Smokies had closed on the day of the copy
@@ -640,9 +613,9 @@ def build():
             stops[i] = [what[:24], keep]
 
     ways, used = [], {}
-    for w in [piece for w in raw["ways"].values() for piece in by_season(w, place, areas.AREA)]:
+    for w in raw["ways"].values():
         t = w["tags"]
-        t.update(OWNERS.get((areas.AREA, t.get("name")), {}))
+        owner(t, areas.AREA)
         line = [n for n in w["nodes"] if n in place]
         town = in_town(place[line[0]]) if line else False
         if (areas.SWITZERLAND or areas.ONTARIO) and (nobody(t) or t.get("service") in ("driveway", "parking")):

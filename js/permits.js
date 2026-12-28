@@ -121,18 +121,16 @@
     if (r[0] === 'Closed' && !/^(off|later)$/.test(s) && beyondIt(h, at)) return 'Closed on another part of it' + to;
     return s === 'now' ? 'Closed now' + to : s === 'off' ? 'Closed part of the year' + to : s === 'later' ? 'Closes' + to + (to ? ' on ' : ' ') + long(r[2]) : r[0] + (/^Closed/.test(r[0]) ? to : '');
   }
-  // The rules of a place for a trip: today's, and what is different on its day. Only a closure whose days are known is called closed on a day.
+  // The rules of a place for a trip: only what holds on its day (a trip without a day, or on a day gone by: today). Only a closure whose days are known is called closed on a day.
   function planned(h, day) {
     var now0 = today(h), same = !day || day <= now0[0], on = same ? 'today' : 'on ' + long(day);
     return h.rules.map(function (r) {
-      var now = stage(r[2], r[3], now0, r[4]), then = same ? now : stage(r[2], r[3], day, r[4]), one = { rules: [r], read: h.read, box: h.box };
-      if (then === 'over' && same) return current(one);
-      if (then === 'over' && r[4] === 'look' && now === 'now') return [['Closed today', r[1]], ['Check first for ' + long(day), 'We read this on ' + long(h.read) + '. Check whether it has opened by then.']];
-      if (then === 'over') return (/^(now)?$/.test(now) ? [[r[0] + ' today', r[1]]] : []).concat(current(one, day).map(function (x) { return [x[0] + ' for ' + long(day), x[1]]; }));
+      var then = stage(r[2], r[3], same ? now0 : day, r[4]), one = { rules: [r], read: h.read, box: h.box };
+      if (then === 'over') return same ? current(one) : current(one, day).map(function (x) { return [x[0] + ' for ' + long(day), x[1]]; });
       if (after(r, same ? now0 : day)) return [['Check first' + (same ? '' : ' for ' + long(day)), beyond(r) + r[1]]];
       if (!r[3]) return [[r[0] === 'Closed' && !h.ground ? 'Closure without dates' : r[0], r[1]]];
       if (r[0] !== 'Closed') return then === 'later' ? [] : [[r[0] + (then === 'off' ? ' part of the year' : r[3].length > 9 ? ' until ' + long(r[3]) : ' ' + on), r[1]]];
-      return [[then === 'now' ? 'Closed ' + on : now === 'now' ? 'Closed today' : then === 'off' ? 'Closed part of the year' : 'Closes ' + long(r[2]), r[1]]];
+      return [[then === 'now' ? 'Closed ' + on : then === 'off' ? 'Closed part of the year' : 'Closes ' + long(r[2]), r[1]]];
     }).reduce(function (a, b) { return a.concat(b); }, []);
   }
   function alert(h, day) {
@@ -581,7 +579,8 @@
     tripAlerts: function (lines, kind, day, runs) {
       var out = [];
       trod((hikes || []).filter(function (h) { return h.alert && (only(h) || /^(foot|bicycle)$/.test(kind) ? (h.alertfor || []).indexOf(kind) >= 0 : true); }).map(function (h) { return h.alertway ? Object.assign({}, h, { way: h.alertway }) : h; }), lines, kind, runs).forEach(function (h) {
-        [alert(h), day ? alert(h, day) : ''].forEach(function (a) { if (a && out.indexOf(a) < 0) out.push(a); });
+        var a = alert(h, day && day > today(h)[0] ? day : undefined);      // only what holds on the day of the trip
+        if (a && out.indexOf(a) < 0) out.push(a);
       });
       return out;
     },
@@ -594,7 +593,7 @@
     // the road; by bicycle or on foot, those about hiking, and of the riding places those that ask it of everyone.
     trip: function (lines, kind, day, runs) {
       function asks(h) {      // a road closed to vehicles for damage or danger, and nothing said about walkers: they are told to ask, not that it is closed to them
-        return kind === 'foot' && !!h.walk && !goes(h, kind) && h.rules.some(function (r) { return r[0] === 'Closed' && [today(h), day || today(h)].some(function (d) { return /^(now)?$/.test(stage(r[2], r[3], d, r[4])); }); });
+        return kind === 'foot' && !!h.walk && !goes(h, kind) && h.rules.some(function (r) { return r[0] === 'Closed' && /^(now)?$/.test(stage(r[2], r[3], day && day > today(h)[0] ? day : today(h), r[4])); });
       }
       return trod(all(day).filter(function (h) { return !h.ebike && (goes(h, kind) || asks(h)); }), lines, kind, runs).map(function (h) {
         return 'On or close to this trip, ' + h.by + '. ' + sentence(h, goes(h, kind) ? planned(h, day) : [['Check first', 'Closed to vehicles because of ' + h.walk + '. The page does not say whether you may walk there: ask first.']]);
