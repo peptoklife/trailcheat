@@ -60,6 +60,8 @@ ALONG = [
     ([(SHUT, 5, 0, 500)], "Old Mine Road", .5, True),
     ([(SHUT, 5, 0, 1000), (OPEN, 1, 0, 1000)], "", 0, False),            # the open road is the track, the closed one lies beside it
     ([(SHUT, 1, 0, 1000), (OPEN, 9, 0, 1000)], "", 1, True),
+    ([(SHUT, 5, 0, 1000), (["N", "Loop", "", "50"], 1, 0, 1000)], "", 1, True),       # a state's list beside it opens nothing
+    ([(SHUT, 5, 0, 1000), (["B", "Loop", "", "State record: no bicycles"], 1, 0, 1000)], "", 1, True),
     ([(SHUT, 20, 0, 1000)], "", 0, False),                               # too far beside
     ([(SHUT, 5, 0, 200)], "", .2, False),                                # a short part: said, not refused
     ([(["X", "Ridge Trail (Closed)", "all"], 5, 0, 1000)], "", 0, False),        # closed by its own name: match() decides

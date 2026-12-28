@@ -92,7 +92,8 @@ window.ONTARIO = (function () {
     } else {
       if (p.src === 'ONT') out.push(['Uses on record', uses.join(', ').replace(' (ATV)', '') || 'none']);
       else out.push(['Use', p.motor ? 'OpenStreetMap marks it for ' + (p.use === 'ATV trail' ? 'ATVs' : 'motorcycles') + ': no agency record here confirms it' : 'Path in OpenStreetMap. No agency record of its use here']);
-      if (p.motor && p.src === 'ONT') out.push(['Side-by-sides', 'Not named in the record: ask about width and rules first.']);
+      if (p.motor && p.use === 'ATV trail') out.push(['UTVs', 'not listed for a UTV over 50 inches: ask. The record does not name side-by-sides.']);      // the words of js/vehicles.js
+      else if (p.motor && p.src === 'ONT') out.push(['Side-by-sides', 'Not named in the record: ask about width and rules first.']);
       else if (!p.motor && p.src === 'ONT') out.push(['Motor vehicles', 'None on record for this trail.']);
       if (p.onroad) out.push(['Roads', 'Part of this trail runs along roads: traffic rules hold there.']);
       if (/Closed/.test(p.note || '')) out.push(['Motor season', p.note.replace(/^.*?(Closed .*)$/, '$1').replace('Closed', 'Closed to motor vehicles') + ', every year']);

@@ -16,12 +16,13 @@ What is in it: js/plan-worker.js reads it, see unpack() there.
   tags    each different set of OSM tags once: [class, {tag: value}]
   names   road names and numbers
   recs    agency records: ["R" or "T", name, symbol, car, motorcycle, atv]  Forest Service MVUM (dates, "" = not listed; symbol "12/62": 62 inches wide or less),
-                          then, as far as there is something to say: park (which permit), jeep, wide, undated (fetch_mvum.classes(); judge() in js/plan-worker.js), bars, state_trail, state_off (shared_seasons.py)
+                          then, as far as there is something to say: park (which permit), jeep, wide, undated (fetch_mvum.classes(); judge() in js/plan-worker.js), bars, state_trail, state_off (shared_seasons.py), second (another agency's closure of the same track, in its words)
                           ["B", name, use, note]  BLM motor trail; use "road": a road with a limit, "open": a road BLM lists as open to all    ["X", name]  listed closed (Forest Service level 1, or BLM)
                           ["X", name, "all"]  a trail whose own name says closed or abandoned: on no route, for walkers neither
                           ["C", name, dates]  a trail closed on these days, every year, to motor vehicles and bicycles, with no other record
                           ["A", name, use, list]  a trail on the official list of the agency that runs it (OFFICIAL below): that list beats OpenStreetMap for the vehicles it names
-                          ["N", name, dates]  a state's motor trail that is closed on these days (tools/seasons.py). Any other record that fits as well goes before it
+                          ["N", name, dates]  a state's motor trail that is closed on these days (tools/seasons.py). Any other record that fits as well goes before it.
+                                                A fourth word, "50": no wider than 50 inches; dates may then be empty
                           ["S", class, shut]  Switzerland (swisstopo): 1 hiking, 2 mountain, 3 alpine trail, 4 via ferrata, 0 none; shut: 1 = closed to vehicles, 2 = traffic limited in some way, 3 = closed
   land    "CH" for a Swiss square: js/plan-worker.js then goes by the rules there (judgeSwiss). "ON": Ontario, the American rules with a few of its own
   nodes   ends and junctions; edges run between them. Numbers are packed (variable length, base64).
@@ -382,7 +383,7 @@ def plainly_closed(row):
 
 def bars(p):
     """The vehicles that Idaho Parks' own words on a line shut out: letters of c (cars), m, a, u. As barred() in js/vehicles.js: change both."""
-    out, said = "", p.get("said") or ""
+    out, said = p.get("doubt") or "", p.get("said") or ""
     dated = any(p.get(k) and p[k] != "01/01-12/31" for k in ("car", "jeep", "wide", "atv", "motorcycle")) or re.search(r"\b(closed|open) \w+ \d", p.get("note") or "", re.I)
     if re.search("State record: (?!motor vehicles allowed)", p.get("note") or "") and not p.get("by") and (p.get("motor") and p.get("use") or p.get("open")):
         out = "cmau"
@@ -409,13 +410,22 @@ def mvum_record(kind, p):
     return row
 
 
+# Idaho Parks' words for a trail without motor vehicles, one class or both ("Not for motor vehicles / Foot and horse only: ...")
+NO_MOTORS = r"(Not for motor vehicles|Foot and horse only)[^/]*( / (Not for motor vehicles|Foot and horse only)[^/]*)*"
+
+
+def no_bikes(p):
+    """What to add to a record's note where Idaho Parks lists foot and horse only: noBikes() in js/vehicles.js reads it, for the planner's bicycle."""
+    return ". State record: no bicycles" if "no bicycles" in (p.get("state") or "") and "no bicycles" not in (p.get("note") or "") else ""
+
+
 def blm_record(name, p):
     """The same for a line of the trails or roads_added that BLM lists: ["B", name, use, note], then bars where there are any, then "land" where it
     crosses land that BLM's list does not cover ("via"). None: not such a line. Read them by what they are, not by their place: either can be alone."""
     if name == "trails":
         if p.get("status") == "Closed" or not p.get("motor") or p.get("wilderness") or p.get("by"):      # by: a state's list, for information only: no proof of access
             return None
-        out = ["B", p.get("name", ""), p.get("use", ""), p.get("note", "")]
+        out = ["B", p.get("name", ""), p.get("use", ""), ((p.get("note") or "") + no_bikes(p)).lstrip(". ")]
     else:
         land = p.get("via") in ("S", "P", "O")
         if p.get("kind") == "closed" or p.get("note") or not (p.get("open") or land):
@@ -443,7 +453,6 @@ BANS = ("motor_vehicle", "vehicle", "access", "ohv", "atv", "motorcycle")
 
 
 UTV = ("utv", "side_by_side")
-CLOSED_TO = re.compile(r"\bclosed to (atv|utv)", re.I)
 
 
 def no_utv(tags):
@@ -505,11 +514,24 @@ def another(name, listed, also=""):
     return bool(numbers) and same_listed(name, listed, also) != "number" or any(v not in listed.lower() for v in systems)
 
 
+WIDTH = re.compile(r"only vehicles (4\d|50) inches wide or less", re.I)
+
+
+def fifty(p):
+    """Does a state's list have this ATV trail with a real limit of 50 inches? The same trails as atvTrail() in js/vehicles.js: change both."""
+    by = p.get("by") or ""
+    return bool(by and p.get("use") == "ATV trail" and (WIDTH.search(p.get("note") or "") or by.startswith("Idaho Parks") and "50 inches wide or less" in (p.get("state") or "") or
+                                                        re.match("(Minnesota|Michigan) state trail records", by)))
+
+
 def season(p):
-    """["N", name, "11/01-03/31"] for a motor trail on a state's list with closed days in its note. The list opens nothing in the planner, but its closed days count."""
+    """["N", name, "11/01-03/31"] for a motor trail on a state's list with closed days in its note. The list opens nothing in the planner, but its closed days count,
+    and so does its width: [..., "50"], with "" for no closed days."""
     if p.get("by") in (None, "", "USGS trail records") or not p.get("motor") or p.get("wilderness"):      # USGS: known by its name only, on no state's list (Flambeau: the Forest Service's own record has its days)
         return None
     off = shared_seasons.days(p.get("note"))
+    if fifty(p) and not re.search("dates not listed", p.get("note") or ""):      # those: Records.__init__, as a limit nobody can read
+        return ["N", p.get("name") or "", off or "", "50"]
     return ["N", p.get("name") or "", off] if off else None
 
 
@@ -538,6 +560,34 @@ def words(name):
     return set(re.findall(r"[a-z0-9]{3,}", name.lower())) - {"trail", "road", "loop", "the", "old", "closed", "abandoned"}
 
 
+# The days a name closes, and the machines: nameDays() and closedTo() in js/vehicles.js read the names of the agencies' lines the same way. Change both.
+WINTER, MONTHS, LAST = "12/01-03/31", "jan feb mar apr may jun jul aug sep oct nov dec".split(), [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+NAME_DAY = r"(?:(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?: (\d{1,2})(?:st|nd|rd|th)?(?!\d))?|(\d{1,2})/(\d{1,2})(?![\d/]))"
+NAME_SPAN = re.compile(NAME_DAY + " ?(?:-|\u2013|to|through) ?" + NAME_DAY, re.I)
+
+
+def name_days(name):
+    """"12/01-03/31" for "(Closed in Winter)", the days of "(Closed May 1 - October 31)", the whole year for a season or date that cannot be read, "" for a name that names none."""
+    said = re.search(r"\bclosed\b(?! to (?!all\b|(?:the )?public|every))[^)\]]*", name or "", re.I)
+    if not said or roads.shut(name):
+        return ""
+    out = [WINTER] if re.search(r"\bclosed (in |for |during )?(the )?winter", said[0], re.I) else []
+
+    def day(word, d, m, md, last):
+        month = MONTHS.index(word.lower()) + 1 if word else int(m)
+        return f"{month:02d}/{int(d or (LAST[month - 1] if last else 1)) if word else int(md):02d}" if 0 < month < 13 else ""
+    for g in NAME_SPAN.findall(said[0]):
+        a, b = day(*g[:4], False), day(*g[4:], True)
+        if a and b:
+            out.append(a + "-" + b)
+    return ",".join(out) or ("01/01-12/31" if roads.PARTLY.search(name) else "")
+
+
+def closed_to(name):
+    m = re.search(r"\bclosed to ([^)\]]*)", name or "", re.I)
+    return re.split(r";|\b(?:open|except|but)\b", m[1], flags=re.I)[0] if m else ""
+
+
 def same_trail(one, two):
     """Are these names of one trail? The same name but for "closed" ("A Trail", "A Trail (Closed)"), or a word in common that means something."""
     def plain(name):
@@ -546,18 +596,21 @@ def same_trail(one, two):
 
 
 PAUSED = ["X", "Private park, paused", "park"]              # west_virginia.private_park()
+CLOSES = re.compile(r"\bclos(ed|ure)\b|\bimpassable\b|\bno bicycles\b", re.I)        # a note that shuts a route, on some days or always
 
 
 class Records:
     def __init__(self, park_closed=False):
-        self.table, self.grid, self.number = [], {}, []
+        self.table, self.grid, self.number, self.shuts = [], {}, [], []
         ids = {}
 
-        def add(row, geometry, number=""):
-            i = ids.setdefault(json.dumps([row, number]), len(ids))
+        def add(row, geometry, number="", shuts=""):
+            """shuts: the closure in it, which must also hold where another agency's record of the same track is the one used."""
+            i = ids.setdefault(json.dumps([row, number, shuts]), len(ids))
             if i == len(self.table):
                 self.table.append(row)
                 self.number.append(number)
+                self.shuts.append(shuts or (row[3] if row[0] == "B" and CLOSES.search(row[3]) else ""))
             for line in lines(geometry):
                 for a, b in zip(line, line[1:]):
                     ax, ay, bx, by = a[0] * KX, a[1] * KY, b[0] * KX, b[1] * KY
@@ -612,12 +665,14 @@ class Records:
                     add(official(p), f["geometry"])
                 elif (not areas.ONTARIO or p.get("src") == "ONT") and blm_record("trails", p):
                     add(blm_record("trails", p), f["geometry"])
-                elif re.match(r"(Not for motor vehicles|Foot and horse only)[^/]*$", p.get("state") or "") and not p.get("motor"):       # Idaho Parks: it can only take away
-                    add(["B", p.get("name", ""), "", "State record: Not for motor vehicles"], f["geometry"])
+                elif not p.get("motor") and (re.fullmatch(NO_MOTORS, p.get("state") or "") or no_bikes(p)):       # Idaho Parks: it can only take away
+                    add(["B", p.get("name", ""), "", (("State record: Not for motor vehicles" if re.fullmatch(NO_MOTORS, p["state"]) else "") + no_bikes(p)).lstrip(". ")], f["geometry"])
                 elif not p.get("motor") and not p.get("wilderness") and not p.get("by") and re.match(r"(BLM|State record): .*\bclos(ed|ure)\b", p.get("note") or "", re.I):       # "Closed January 1 - April 30. People ride here, but BLM has no decision": its closure, for the days it holds
                     add(["B", p.get("name", ""), p.get("use", ""), p["note"]], f["geometry"])
                 elif season(p):
                     add(season(p), f["geometry"])
+                elif p.get("by") and p.get("motor") and not p.get("wilderness") and re.search("dates not listed", p.get("note") or ""):       # a state's trail with a season nobody can read: said, and used last
+                    add(["B", p.get("name", ""), "", p["note"]] + ["50"] * fifty(p), f["geometry"])
             for f in layer("roads_added", area):
                 p = f["properties"]
                 if p.get("kind") == "closed":
@@ -628,7 +683,7 @@ class Records:
                     elif p.get("kind") == "unclear":      # the ministry lists limits, not which
                         add(["O", str(p.get("name") or "")], f["geometry"])
                 elif p.get("note"):
-                    add(["B", str(p.get("name") or p.get("id") or ""), "road", p["note"]] + ([bars(p)] if p.get("open") and bars(p) else []) + (["land"] if p.get("via") in ("S", "P", "O") else []), f["geometry"])
+                    add(["B", str(p.get("name") or p.get("id") or ""), "open" if p.get("open") and p.get("via") not in ("S", "P", "O") else "road", p["note"] + no_bikes(p)] + ([bars(p)] if p.get("open") and bars(p) else []) + (["land"] if p.get("via") in ("S", "P", "O") else []), f["geometry"])
                 elif blm_record("roads_added", p):
                     add(blm_record("roads_added", p), f["geometry"])
                 elif p.get("off"):           # not on BLM's list, where motors may use only the listed routes: js/plan-worker.js warns, and goes there last
@@ -656,17 +711,17 @@ class Records:
         return self.settle_all([(line, name, tags, also)])[0][:2]
 
     def settle_all(self, ways):
-        """match() for ways of [points, name, tags, other names], and more for the trails of an official list: [record, sure, is it that listed trail].
+        """match() for ways of [points, name, tags, other names, is it a highway], and more for the trails of an official list: [record, sure, is it that listed trail].
         A ban of OpenStreetMap on the way itself gives way to the list only where the way is the listed trail. Else it is unsure: js/plan-worker.js then does not read the list for it.
         By number: the listed line of that number, also where another lies nearer, with 80 percent of the way on it. By the system's name alone: 95 percent on that system's lines, the same way (where they
         are several trails, side-by-sides on each), and no other way lies nearer to them. Under 50 m: with the number only as the straight continuation of a way that is that trail, without it only as the piece between two of them."""
-        out = [[*self.match(w[0], w[1]), False] for w in ways]
+        out = [[*self.match(w[0], w[1], *w[4:5]), False] for w in ways]
         listed = {i for i, r in enumerate(self.table) if r[0] == "A"}
         if not listed:
             return out
         long = [metres(w[0]) for w in ways]
         by_system, near = [], {}
-        for i, (line, name, tags, also) in enumerate(ways):
+        for i, (line, name, tags, also, *_) in enumerate(ways):
             if out[i][0] is None or out[i][0] not in listed:
                 continue
             near[i] = self.along(line, listed)
@@ -745,8 +800,8 @@ class Records:
             out[i][1:] = [out[i][1] and good[i], out[i][2] and good[i]]
         return out
 
-    def match(self, line, name):
-        """(record, is it sure) for a road, or (None, False). Only a line that runs along the road counts, not one that crosses it."""
+    def match(self, line, name, big=False):
+        """(record, is it sure) for a road, or (None, False). Only a line that runs along the road counts, not one that crosses it. big: a highway, which a trail's closure beside it does not close."""
         hits, n, best, blm = {}, 0, None, 0
         pts = [(p[0] * KX, p[1] * KY) for p in line]
         total = sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
@@ -796,11 +851,28 @@ class Records:
         if land and blm / n >= SURE and (best is None or self.table[best[1]][0] == "B"):
             row = self.table[best[1] if best else max(land, key=lambda r: hits[r][0])]        # the record that fits best says who may use it
             row = row if "land" in row[4:] else [*row, "land"]
-            if row not in self.table:
-                self.table.append(row)
-                self.number.append("")
-            return self.table.index(row), True
+            best = (None, self.place(row), True)
+        # Two agencies on one track: the record that fits best says who may use it, and a closure of the other one holds as well (the stricter of the two, 28 Dec 2026)
+        if best and best[2] and self.table[best[1]][0] in "RTB":
+            row, also = self.table[best[1]], []
+            for r, (count, off) in hits.items():
+                other = self.table[r]
+                if self.shuts[r] and count / max(1, n) >= SURE and same_road(name, self.number[r]) and not (name and other[1] and row[1] and not same_trail(name, other[1]) and not same_trail(row[1], other[1])) and \
+                        not (big and other[0] == "B" and other[2] not in ("road", "open")) and self.shuts[r] not in also and not (row[0] == "B" and self.shuts[r] in row[3]):
+                    also.append(self.shuts[r])
+            if also and row[0] == "B":
+                return self.place([*row[:3], ". ".join([row[3]] * bool(row[3]) + sorted(also)), *row[4:]]), True
+            if also:
+                return self.place(row + [""] * (13 - len(row)) + [". ".join(sorted(also))]), True
         return (best[1], best[2]) if best else (None, False)
+
+    def place(self, row):
+        """Where this record stands in the table: at its end when it is new."""
+        if row not in self.table:
+            self.table.append(row)
+            self.number.append("")
+            self.shuts.append("")
+        return self.table.index(row)
 
     def closed_along(self, line, name):
         """(record, share, longest stretch in metres) of the plain closures to motor vehicles that lie on this track or path, added up over all of them: BLM cuts one closed
@@ -825,7 +897,7 @@ class Records:
                             if plainly_closed(self.table[r]):
                                 if off <= shut[0] and same_road(name, self.number[r]):
                                     shut = (off, r)
-                            else:
+                            elif self.table[r][0] != "N" and not (self.table[r][0] == "B" and not self.table[r][2]):      # those open nothing: a state's list, or a trail nobody lists for motors
                                 other = min(other, off)
                 on = shut[1] is not None and other > shut[0] + 3
                 if on:
@@ -1096,28 +1168,32 @@ def build():
                 spare.append(((may_drive(t) or None) if t.get("service") == "parking_aisle" else False, line))       # an aisle a car may not always use, both ways, becomes a footway
             continue
         called = t.get("name", "")
-        if re.search(r"\bclosed to (motor|vehic|traffic)", called, re.I):
+        who = closed_to(called)                               # as named() in js/vehicles.js
+        if re.match(r"(motor(?! ?-?(cycle|bike))|vehic|traffic)", who, re.I):
             t["motor_vehicle"] = "no"
-        elif re.search(r"\bclosed to cars\b", called, re.I):
+        if re.search(r"\bcars\b", who, re.I):
             t["motorcar"] = "no"
-        elif re.search(r"\bclosed to ohv", called, re.I):
+        if re.search(r"\bohv", who, re.I):
             t["ohv"] = t["atv"] = "no"
+        if re.search(r"\bmotor ?-?(cycle|bike)|\bdirt ?bike", who, re.I):
+            t["motorcycle"] = "no"
         street, tags = town and t["highway"] in ("residential", "living_street", "service"), tidy(t)
         if street and not areas.SWITZERLAND:
             tags = {**{k: v for k, v in tags.items() if k not in ("smoothness", "tracktype")}, "surface": "paved"}
-        if re.search(r"\bclosed (in |for |during )?(the )?winter", called, re.I):
-            tags.setdefault("seasonal", "closed in winter, by its name")
-            tags["winter"] = "closed"                     # judge() in js/plan-worker.js: December to March, but for a walker
+        days = name_days(called)
+        if days:
+            tags.setdefault("seasonal", "closed in winter, by its name" if days == WINTER else "closed for a time, by its name")
+            tags["winter"] = "closed" if days == WINTER else days                     # judge() in js/plan-worker.js: December to March, or its own days, but for a walker
         plain = json.dumps([t["highway"], tags])
         tags.update(no_utv(t))
-        if CLOSED_TO.search(called):
-            tags["noatv"] = "both" if re.search(r"\batv", called, re.I) else "utv"      # by its name: a car or a motorcycle may still go
+        if re.search(r"\b[au]tv", who, re.I):
+            tags["noatv"] = "both" if re.search(r"\batv", who, re.I) else "utv"      # by its name: a car or a motorcycle may still go
         if town and not areas.SWITZERLAND and t["highway"] in ("footway", "steps", "service") and not t.get("name"):       # city paving: the base map has it
             if t.get("footway") == "crossing" and may_walk(t):
                 spare.append((False, line))
             continue
         row = rows.setdefault(json.dumps([t["highway"], tags]), len(rows))
-        without = rows.setdefault(plain, len(rows)) if plain_no(t) and not CLOSED_TO.search(called) else None      # the same way without its "utv=no", should a list win
+        without = rows.setdefault(plain, len(rows)) if plain_no(t) and not re.search(r"\b[au]tv", who, re.I) else None      # the same way without its "utv=no", should a list win
         name = names.setdefault("" if street else name_of(t), len(names))       # town streets: the way through, not each name
         also = " ; ".join(t[k] for k in ("name", "alt_name", "ref") if t.get(k))      # the name in full: name_of() cuts it
         put(row, name, line, (t.get("ford") not in (None, "no"), without, also), ways)
@@ -1142,6 +1218,7 @@ def build():
     (land, wild), recs, park = grounds(), Records(), Records(park_closed=True)
     plain_of = {v: k for k, v in rows.items()}
     called, tags_of, bans = list(names), {v: json.loads(k)[1] for k, v in rows.items()}, []
+    big = {v for k, v in rows.items() if re.match("(motorway|trunk|primary|secondary)", json.loads(k)[0])}
     edges = []                              # [from, to, points, row, name, record, flags]
     pieces = []
     for row, name, run, ford, without, also in ways:
@@ -1153,7 +1230,7 @@ def build():
             if not (park.table and park.match(pts, "")[1]):      # else closed to everybody, walkers too
                 pieces.append((run[at:i + 1], pts, row, name, ford, without, also))
             at = i
-    settled = recs.settle_all([(pts, called[name], tags_of[row], also) for _, pts, row, name, _, _, also in pieces])
+    settled = recs.settle_all([(pts, called[name], tags_of[row], also, row in big) for _, pts, row, name, _, _, also in pieces])
     for (nodes, pts, row, name, ford, without, _), (rec, sure, listed) in zip(pieces, settled):
         if rec is not None and recs.table[rec] == PAUSED:         # the park's own tracks and paths, also where only a part lies on its lines. A road with a name or a county number is everybody's
             sure = json.loads(plain_of[row])[0] in ("track", "path", "footway", "bridleway", "cycleway") or not called[name]
@@ -1165,7 +1242,7 @@ def build():
             elif rec is None and stretch >= 200:                   # a short part of a long track: said
                 rec = by
         if rec is not None and recs.table[rec][0] == "A" and banned(tags_of[row]):
-            bans.append((listed, not listed and recs.match(pts, called[name])[1], metres(pts), called[name], recs.table[rec][1], tags_of[row], pts))
+            bans.append((listed, not listed and recs.match(pts, called[name], row in big)[1], metres(pts), called[name], recs.table[rec][1], tags_of[row], pts))
         of = without if without is not None and listed and recs.table[rec][2] in UTV_USES else row
         mids = [pts[len(pts) * k // 6] for k in range(1, 6)] if len(pts) > 5 else \
             [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] for a, b in zip(pts, pts[1:])]
@@ -1245,7 +1322,7 @@ def build():
                        + ("trail classes and closed roads from swisstopo matched to it." if areas.SWITZERLAND else "trails of the Ontario Trail Network and roads of the Ministry of Natural Resources (Open Government Licence - Ontario) matched to it." if areas.ONTARIO else "US Forest Service and BLM records matched to it."),
             **({"land": "CH"} if areas.SWITZERLAND else {"land": "ON"} if areas.ONTARIO else {}),
             "tags": [json.loads(k) for k, _ in sorted(rows.items(), key=lambda kv: kv[1])],
-            "names": [text[i] for i in used_name], "recs": [json.loads(k) for k in fold],
+            "names": [text[i] for i in used_name], "recs": [json.loads(k) for k in fold], "bikes": 1,      # 1: the records say where bicycles are not allowed; js/plan-worker.js doubts an older file
             **({"spans": other} if other else {}),
             "stops": [[index[n], *s] for n, s in stops.items() if n in index],
             "count": [len(order), count],
