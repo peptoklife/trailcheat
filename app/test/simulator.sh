@@ -17,7 +17,8 @@ echo "$dev"; dev="${dev#*|}"
 start() { xcrun simctl boot "$dev" || true; xcrun simctl bootstatus "$dev" -b > /dev/null; }
 # off: at the end of a part, before its pictures are uploaded. A machine froze at that upload with the simulator still running.
 # The numbers go out as a notice too: GitHub may keep that when the machine, its log and its pictures are lost
-off() { memory "$kind before the shutdown"; xcrun simctl shutdown "$dev" || true; memory "$kind shut down"; [ -z "${GITHUB_ACTIONS:-}" ] || echo "::notice title=$kind $part, memory::$(sed 's/System-wide memory free percentage/free/; s/total = //; s/(encrypted)//' "$out/memory.txt" | tail -12 | tr '\n' '|')"; }
+page() { local p; for p in $(pgrep -f 'com.apple.WebKit.WebContent' || true); do footprint -p "$p" 2> /dev/null | grep -E 'phys_footprint' | sed "s/^ */the map's process, /" || true; done | tee -a "$out/memory.txt"; }
+off() { page; memory "$kind before the shutdown"; xcrun simctl shutdown "$dev" || true; memory "$kind shut down"; [ -z "${GITHUB_ACTIONS:-}" ] || echo "::notice title=$kind $part memory::$(sed 's/System-wide memory free percentage/free/; s/total = //; s/(encrypted)//' "$out/memory.txt" | tail -14 | tr '\n' '|')"; }
 if is boot; then memory "before the start"; start; xcrun simctl install "$dev" "$app"; memory "started"; fi
 case "$part" in record | pdf) start; memory "started";; esac                # the part before this one shut it down
 # A slow walk around the middle of the town of Granite, the map's own start: a position that stands still comes only once on a simulator
@@ -60,7 +61,7 @@ P
 fi
 files="$(cd "$out/.." && pwd)"
 
-town
+[ "$part" = boot ] || town
 if is map; then
 shot 1-first-opening 75                                                                    # no question for the location here
 xcrun simctl privacy "$dev" grant location "$id"
@@ -70,12 +71,14 @@ shot 8-satellite 40 "SIMCTL_CHILD_SHOT_PAGE=document.getElementById('base-sat').
 [ "$part" = all ] || off
 fi
 if is record; then
-shot 5-record-question 30 "SIMCTL_CHILD_SHOT_PAGE=document.getElementById('tool-track').click()"
+xcrun simctl privacy "$dev" grant location "$id"        # again: the map part may have stopped before it
+shot 5-record-question 30 "SIMCTL_CHILD_SHOT_PAGE=document.getElementById('base-topo').click(); document.getElementById('tool-track').click()"
 shot 6-recording 40 "SIMCTL_CHILD_SHOT_PAGE=document.getElementById('tool-track').click(); setTimeout(function(){ document.querySelector('.app-ask [value=yes]').click(); }, 500)"
 shot 7-recording-ended 30
 [ "$part" = all ] || off
 fi
 if is pdf; then
+xcrun simctl privacy "$dev" grant location "$id"
 shot 9-pdf-on-the-sheet 40 "SIMCTL_CHILD_SHOT_FILE=$files/Granite 6x6 Topo.pdf"
 shot 10-pdf-no-coordinates 20 "SIMCTL_CHILD_SHOT_FILE=$files/Plain.pdf"
 xcrun simctl location "$dev" set 45.3,-117.2
@@ -85,7 +88,6 @@ shot 12-pdf-list 30 "SIMCTL_CHILD_SHOT_PAGE=document.getElementById('tool-pdf').
 # Last: the question stays on the screen of a simulator over everything that comes after it
 xcrun simctl terminate "$dev" "$id" 2> /dev/null || true; xcrun simctl privacy "$dev" reset location "$id"
 shot 13-location-question 40 "SIMCTL_CHILD_SHOT_PAGE=document.querySelector('#locate').click()"
-echo "Memory of the map's process, on this Mac:"; for p in $(pgrep -f 'com.apple.WebKit.WebContent' || true); do footprint -p "$p" 2> /dev/null | grep -E 'phys_footprint' || true; done
 off
 fi
 exit $bad

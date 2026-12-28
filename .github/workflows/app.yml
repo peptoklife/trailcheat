@@ -95,6 +95,9 @@ jobs:
       - name: Pictures of the map
         timeout-minutes: 15
         run: bash app/test/simulator.sh ${{ matrix.device }} "$APP" "$RUNNER_TEMP/pictures" map
+      - run: xcrun simctl shutdown all || true        # a part that failed or ran out of time left it running
+        if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
+        timeout-minutes: 2
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
         timeout-minutes: 4
@@ -103,6 +106,9 @@ jobs:
         if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
         timeout-minutes: 15
         run: bash app/test/simulator.sh ${{ matrix.device }} "$APP" "$RUNNER_TEMP/pictures-record" record
+      - run: xcrun simctl shutdown all || true        # a part that failed or ran out of time left it running
+        if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
+        timeout-minutes: 2
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
         timeout-minutes: 4
@@ -111,6 +117,9 @@ jobs:
         if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
         timeout-minutes: 15
         run: bash app/test/simulator.sh ${{ matrix.device }} "$APP" "$RUNNER_TEMP/pictures-pdf" pdf
+      - run: xcrun simctl shutdown all || true        # a part that failed or ran out of time left it running
+        if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
+        timeout-minutes: 2
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
         timeout-minutes: 4
