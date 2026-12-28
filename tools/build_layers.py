@@ -13,6 +13,7 @@ import re
 import unicodedata
 
 import areas
+import old_names
 import pack_layers
 
 import fetch_mvum
@@ -622,6 +623,13 @@ def main():
                 props["name"] = colorado.public_name(props["name"])
                 if not props["name"]:
                     del props["name"]
+            if name not in ("land", "tax_lots", "wilderness"):
+                for k in ("name", "also", "part"):              # old names with a slur in them: the place stays, the word goes
+                    now = old_names.fair(props.get(k), old_names.spot(name, old_names.middle(g)))
+                    if now != props.get(k):
+                        props[k] = now or (roads.PLAIN_SITE.get(props.get("icon"), "Public site") if name == "sites" and k == "name" else None)
+                        if not props[k]:
+                            del props[k]
             if name.startswith("mvum"):
                 props["seasonal"] = seasonal(p)
                 if props["seasonal"]:
@@ -852,6 +860,7 @@ def places():
     if areas.NO_HOMES:                       # the names that came straight from OpenStreetMap too
         import colorado
         rows = [r for r in rows if colorado.public_name(r[0]) == r[0]]
+    rows = [[now, *r[1:]] for r in rows if (now := old_names.fair(r[0], old_names.spot(r[1], r[2:4])))]
     rows.sort(key=lambda r: r[0].lower())
     path = os.path.join(OUT, "places.json")
     with open(path, "w") as f:

@@ -38,4 +38,17 @@ for name, road, trail, search in LINES:
     assert roads.public(name) == road, (name, roads.public(name))
     assert roads.public(name, True) == trail, (name, roads.public(name, True))
     assert roads.hidden(name) != search, name
-print(f"names: {len(SITES) + len(PLACES) + len(LINES) + 42} checks passed")
+import old_names      # noqa: E402
+HERE = [-116.0857, 34.0266]
+OLD = [      # the name, where, what the map shows. Both ways: a slur goes, and what only looks like one stays
+    ("Negro Hill", HERE, None), ("North Fork Negro Creek", HERE, None), ("Negrohead Butte", HERE, None), ("NEGRO MT 1", HERE, None), ("Negro Tank", HERE, None), ("Black Negro", HERE, None),
+    ("Chinaman Trail #137", HERE, None), ("Japs Valley Rd", HERE, None), ("Dead Injun Creek", HERE, None), ("Half Breed Creek", HERE, None), ("Nig Ridge Road", HERE, None),
+    ("Yansing (Chinaman) Gulch Trail 6043", HERE, "Yansing Gulch Trail 6043"),
+    ("Cerro Negro Loop", HERE, "Cerro Negro Loop"), ("Rio Negro", HERE, "Rio Negro"), ("Arroyo del Ojo Negro", HERE, "Arroyo del Ojo Negro"), ("Oro Negro Mining Co", HERE, "Oro Negro Mining Co"),
+    ("Nachos and Negronis", HERE, "Nachos and Negronis"), ("Pali Wog", HERE, "Pali Wog"), ("Dagobah", HERE, "Dagobah"), ("Jasper Creek", HERE, "Jasper Creek"), ("Hanniggasse", HERE, "Hanniggasse"),
+    ("Squaw Canyon", [-110.4362, 33.17], "Santa Teresa Canyon"), ("Sq___ Canyon", [-110.4362, 33.17], "Santa Teresa Canyon"), ("SQUAW CANYON", [-113.8931, 36.418], "Red Rock Canyon"),
+    ("Squaw Canyon", HERE, "Squaw Canyon"), ("Squaw Canyon", None, "Squaw Canyon"), ("Squawk Lake", HERE, "Squawk Lake"),
+]
+for name, at, want in OLD:
+    assert old_names.fair(name, at) == want, (name, old_names.fair(name, at))
+print(f"names: {len(SITES) + len(PLACES) + len(LINES) + len(OLD) + 42} checks passed")

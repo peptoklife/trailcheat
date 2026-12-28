@@ -33,6 +33,7 @@ import re
 import sys
 
 import areas
+import old_names
 import roads
 
 CLASSES = ("motorway trunk primary secondary tertiary unclassified residential living_street road service track path footway "
@@ -164,7 +165,7 @@ def shown(name):
 
 
 def name_of(t):
-    n, r = " ".join(shown(t.get("name", "")).replace(">", " to ").replace("<", " ").split())[:60], " ".join(t.get("ref", "").replace(";", ", ").split())[:24]
+    n, r = " ".join((old_names.fair(shown(t.get("name", ""))) or "").replace(">", " to ").replace("<", " ").split())[:60], " ".join(t.get("ref", "").replace(";", ", ").split())[:24]
     return f"{n} ({r})" if n and r and r not in n else n or r
 
 
