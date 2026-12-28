@@ -62,9 +62,31 @@ for name, kind, at, want in OLD:
     assert old_names.fair(name, kind, at and [at]) == want, (name, old_names.fair(name, kind, at and [at]))
 assert old_names.fair("Squaw Canyon", "creeks", old_names.ends({"coordinates": [[-110.4362, 33.17], [-109.9, 33.5], [-109.5, 33.9]]})) == "Santa Teresa Canyon"      # its mouth is the place in the list
 assert old_names.corners(["X", "Creek or river", -120, 35, -119, 36]) == [[-120, 35], [-119, 36], [-119.5, 35.5]]
+import tempfile      # noqa: E402
+import areas      # noqa: E402
+import clean_names      # noqa: E402
+with tempfile.TemporaryDirectory() as root:      # the tool on a built square: the word goes from the map, from Search and from the planner, the places stay
+    os.makedirs(os.path.join(root, "layers", "x"))
+    line = {"type": "LineString", "coordinates": [[-116.1, 34], [-116.2, 34.1]]}
+    square = {"creeks": {"features": [{"geometry": line, "properties": {"name": "Negro Creek"}}, {"geometry": line, "properties": {"name": "Rio Negro"}}]},
+              "places": [["Negro Hill", "Summit", -116.1, 34], ["Negro Creek Trail 612", "Hiking trail", -116.2, 34, -116.1, 34.1], ["Rio Negro", "Creek or river", -116.2, 34, -116.1, 34.1]],
+              "routes": {"names": ["", "Negro Road", "Negro Creek Trail 612"], "recs": [["X", "Negro Road", "all"]]}}
+    for layer, data in square.items():
+        with open(os.path.join(root, "layers", "x", layer + ".json"), "w") as f:
+            json.dump(data, f)
+    was, areas.ROOT = areas.ROOT, root
+    clean_names.clean("x")
+    areas.ROOT = was
+    done = {}
+    for layer in square:
+        with open(os.path.join(root, "layers", "x", layer + ".json")) as f:
+            done[layer] = json.load(f)
+    assert [x["properties"].get("name") for x in done["creeks"]["features"]] == [None, "Rio Negro"]
+    assert [r[0] for r in done["places"]] == ["Trail 612", "Rio Negro"]
+    assert done["routes"] == {"names": ["", "", "Trail 612"], "recs": [["X", "", "all"]]}
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "place_facts.json")) as f:      # the lists on the place pages
     for square, facts in json.load(f).items():
         for kind, rows in (facts.get("more") or {}).items():
             for key in rows if isinstance(rows, dict) else ():
                 assert not old_names.SQUAW.search(key) and all(old_names.fair(part, "trails") == part for part in key.split("|")), (square, kind, key)
-print(f"names: {len(SITES) + len(PLACES) + len(LINES) + len(OLD) + 45} checks passed")
+print(f"names: {len(SITES) + len(PLACES) + len(LINES) + len(OLD) + 48} checks passed")
