@@ -17,6 +17,9 @@ var KILL = '';                       // '' | 'worker' | 'everything'
 var KNOWN = /^bcm-(meta$|layers$|site-|area-)/;
 var ROOT = self.registration.scope;
 var PAGE_WAIT = 5000, FILE_WAIT = 10000, WEAK_WAIT = 3000, PICTURE_WAIT = 25000;
+// Leave time for the planner to read and validate the saved list before
+// its three-second retry expires. Only applies when a copy is in hand.
+var PERMITS_WAIT = 2500;
 
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (event) {
@@ -184,7 +187,7 @@ async function site(event, url, stored) {
   var net = whole(req);
   net.then(function () { heard(true); }, function () { /* handled below */ });
   try {
-    var fresh = await within(net, page ? PAGE_WAIT : FILE_WAIT);
+    var fresh = await within(net, key === ROOT + 'layers/permits.json' ? PERMITS_WAIT : page ? PAGE_WAIT : FILE_WAIT);
     return fresh.status >= 500 ? useCopy() : fresh;
   } catch (e) {
     if (e.name !== 'AbortError') { if (stored) check(); else heard(false); }      // the storage may be down while the site is not
