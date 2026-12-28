@@ -338,18 +338,22 @@ def main():
             if len(c := [(nodes[i]["lon"], nodes[i]["lat"]) for i in w.get("nodes", []) if "lon" in nodes.get(i, {})]) > 1]
     laids, gone_over = STRtree(laid), []
 
-    def crossing(x):
-        """The volunteers' map has a road, path, bridge, boardwalk or causeway there, within 40 m for most of the way."""
+    def unlaid(x):
+        """The parts of it where the volunteers' map has no road, path, bridge, boardwalk or causeway within 40 m."""
         near = [laid[i].buffer(40) for i in laids.query(x.buffer(40))]
-        return bool(near) and x.intersection(ops.unary_union(near)).length > 0.6 * x.length
+        return [y for y in parts(x.difference(ops.unary_union(near)), "LineString") if y.length > 100] if near else [x]
 
     def ashore(g, whose=None):
-        """Without the runs of more than 500 m over open water: a boat's or a winter's line, never one to walk or ride. Short ones stay (a causeway, a coarse line)."""
+        """Without the runs of more than 500 m over open water (150 m for a motor trail): a boat's or a winter's line, never one to walk or ride. Short ones stay (a causeway,
+        a coarse line), and so does a walk along the beach of a wide lake that is drawn a little out in the water (the Voyageur Trail at Marathon, looked at on the photo)."""
         near = [big[i] for i in bigs.query(g, predicate="intersects")] if bigs else []
         if not near:
             return [g]
-        on = g.intersection(ops.unary_union(near).buffer(12).buffer(-12))           # a lake drawn in several pieces is one lake
-        over = [x for x in parts(ops.linemerge(on) if on.geom_type == "MultiLineString" else on, "LineString") if x.length > 500 and not crossing(x)]
+        lake = ops.unary_union(near).buffer(12).buffer(-12)           # a lake drawn in several pieces is one lake
+        on = g.intersection(lake)
+        over = [x for x in parts(ops.linemerge(on) if on.geom_type == "MultiLineString" else on, "LineString") if x.length > (150 if (whose or {}).get("motor") else 500)]
+        over = [x for x in over if x.intersection(lake.buffer(-60)).length > 0.2 * x.length or x.intersection(lake.buffer(-150).buffer(300)).length < 0.8 * x.length]      # 60 m from the shore, or on a river
+        over = [y for x in over for y in unlaid(x)]
         gone_over.extend({**(whose or {}), "metres": round(x.length), "line": mapping(deg(x))} for x in over)
         return edges(g.difference(ops.unary_union(over).buffer(1))) if over else [g]
 
@@ -378,7 +382,7 @@ def main():
         if ground == ["Portage"]:
             some, q["uses"] = [y for x in some for y in carries(x)], "Portage"
         else:
-            some = [y for x in some for y in ashore(x, {"name": name, "org": who, "uses": ", ".join(uses)})]
+            some = [y for x in some for y in ashore(x, {"name": name, "org": who, "uses": ", ".join(uses), "motor": atv or moto})]
         otn += [(q, x) for x in some]
 
     def beside(some, reach):
