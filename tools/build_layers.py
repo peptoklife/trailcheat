@@ -6,6 +6,7 @@ attributes, and writes compact JSON. Standard library only.
 
     python3 tools/build_layers.py
 """
+import functools
 import json
 import math
 import os
@@ -13,6 +14,7 @@ import re
 import unicodedata
 
 import areas
+import ebikes
 import old_names
 import pack_layers
 
@@ -38,7 +40,7 @@ KEEP = {
     "roads_added": ["mnr", "kind", "id", "name", "note", "open", "off", "differs", "via", "also", "part", "about", "url", "nameby", "by", "hike", "park", "src", "state", "said", "differ"],
     "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "jeep", "wide", "undated", "park", "part", "about", "url", "state", "said", "differ"],
     "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "jeep", "wide", "undated", "park", "part", "about", "url", "state", "said", "differ"],
-    "trails": ["uses", "org", "web", "onroad", "line", "name", "wilderness", "motor", "shut", "rating", "use", "note", "via", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "park", "src", "state", "said", "differ"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
+    "trails": ["uses", "org", "web", "onroad", "line", "name", "wilderness", "motor", "shut", "rating", "use", "note", "via", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "park", "src", "state", "said", "differ", "ebike"],   # ebike: tools/ebikes.py; use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
     "wilderness": ["name"],
     "creeks": ["name"],
     "lakes": ["name"],
@@ -362,13 +364,14 @@ def recorded_yes(feats, last=False):
              for poly in ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon" else f["geometry"]["coordinates"]) for ring in poly[:1]]
     def named(name):
         return [poly[0] for f in roads.load("land") if f["properties"].get("name") == name for poly in ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon" else f["geometry"]["coordinates"])]
+    @functools.lru_cache(None)
+    def blm_land():
+        return [poly for f in roads.load("land") if f["properties"].get("kind") == "BLM land" for poly in ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon" else f["geometry"]["coordinates"])]
     cell, blm = 25.0, set()
     for name in ("trails", "roads_added"):
         for f in roads.load(name):
             if f["properties"].get("source") == "BLM" and f.get("geometry"):
                 blm.update((int(x // cell), int(y // cell)) for c in lines(f["geometry"]) for x, y in steps(c))
-    def named(name):
-        return [poly[0] for f in roads.load("land") if f["properties"].get("name") == name for poly in ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon" else f["geometry"]["coordinates"])]
 
     for f in asked:
         p, own = f["properties"], f["properties"]["yes"]
@@ -389,14 +392,20 @@ def recorded_yes(feats, last=False):
             p["nomotor"] = "all"
             continue
         page = next((r for r in RIDE_PAGES.get(areas.AREA, ()) if all(r[0] <= x <= r[2] and r[1] <= y <= r[3] for x, y in line) and not any(in_ring(q, ring) for name in r[7:] for ring in named(name) for q in line)), None)
+        if page and (STREET_NAME.search(names.split(" | ")[0]) or not all(any(in_ring(q, poly[0]) and not any(in_ring(q, hole) for hole in poly[1:]) for poly in blm_land()) for q in line)):
+            page = None                                 # BLM's page speaks for BLM's ground, not for the streets and fields of the town beside it
         ridden = [w for w in ("motorcycles", "ATVs", "OHVs over 50 inches wide") if w in own["yes"] and (not page or w in page[4])]
         if RIDE_NAME.search(names) or page and ridden:
             p.update({"motor": True, "by": own["by"], **{k: own[k] for k in ("use", "note") if own.get(k)}})
             if page and not RIDE_NAME.search(names):    # only what both the record and the page name
                 p.pop("note", None)
                 p["use"] = "UTV trail" if len(ridden) == 3 else "ATV trail" if ridden == ["motorcycles", "ATVs"] else ""
-                if len(ridden) == 1:
-                    p["note"] = {"m": "Motorcycles only, by the page of this riding area", "A": "ATVs only, by the page of this riding area", "O": "Of off-highway vehicles, the page of this riding area names those over 50 inches wide"}[ridden[0][0]]
+                if own.get("note") and len(page[4]) > 1:       # the page names more machines than the record allows: the record's own words
+                    p.update({"note": own["note"], "use": own.get("use", "")})
+                elif len(ridden) == 1 and len(page[4]) > 1:
+                    p["note"] = "The USGS copy of the record names only " + ridden[0]
+                elif len(ridden) == 1:
+                    p["note"] = f"The page of this riding area names {ridden[0]}. It does not say whether other motor vehicles may ride here"      # naming a machine is not "only"
             p["about"] = "Drawn as a motor trail because " + (f"the page of this riding area names {' and '.join(ridden)} (read {page[6]})" if page and not RIDE_NAME.search(names) else "its name and its record say so") + ". For information: ask the land manager."
         else:
             p["note"] = UNSURE.format(own["yes"])
@@ -757,6 +766,8 @@ def main():
                 feats = [{**f, "geometry": g} for f in feats if (g := sound(f["geometry"]))]      # the cut can leave slivers
         if name == "roads_added" and areas.GRIDDED and len(json.dumps(feats, separators=(",", ":"))) > 5e6:
             feats = joined(feats)
+        if name == "trails":
+            feats = ebikes.put(feats, areas.AREA)
         path = os.path.join(OUT, name + ".json")
         pack_layers.invalidate(OUT, name)
         with open(path, "w") as f:

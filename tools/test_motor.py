@@ -70,12 +70,15 @@ def metres(motors):
 wrong = 0
 # A "Yes" that only USGS's copy of the record has: (name, name of OpenStreetMap, words, page of a riding area) -> motor trail?, kind, first words of the note
 SAYS = {"use": "ATV trail", "note": "", "by": "Bureau of Land Management trail records of 03/2026, from USGS", "yes": "motorcycles and ATVs"}
-build_layers.roads.load = lambda name: [{"properties": {"kind": "Park Service land", "name": "A park"}, "geometry": {"type": "Polygon", "coordinates": [[[-71, 44], [-70.9, 44], [-70.9, 45], [-71, 45], [-71, 44]]]}}] if name == "land" else \
+build_layers.roads.load = lambda name: [{"properties": {"kind": "Park Service land", "name": "A park"}, "geometry": {"type": "Polygon", "coordinates": [[[-71, 44], [-70.9, 44], [-70.9, 45], [-71, 45], [-71, 44]]]}},
+    {"properties": {"kind": "BLM land"}, "geometry": {"type": "Polygon", "coordinates": [[[-71.4, 44.7], [-71.2, 44.7], [-71.2, 44.8], [-71.4, 44.8], [-71.4, 44.7]]]}}] if name == "land" else \
     [{"properties": {"source": "BLM"}, "geometry": {"type": "LineString", "coordinates": line(0)}}] if name == "trails" else []
 PAGE = (-71.4, 44.7, -71.2, 44.9, ("motorcycles",), "https://www.blm.gov/visit/x", "December 28, 2026")
 YES = [("Shoshone OHV Trail System - #1", None, 70000, (), (True, "ATV trail", "")), ("Williams Creek Trail", None, 70000, (), (None, None, "Motor use not confirmed: the USGS copy of the record says motorcycles and ATVs")),
        ("Soda Lake Boardwalk Trail", None, 70000, (), (None, None, None)), ("Colorado Trail", None, 70000, (), (None, None, None)), ("Pine", None, 3, (), (None, None, None)),
-       ("Loop 3", None, 28000, (PAGE,), (True, "", "Motorcycles only, by the page of this riding area")), ("Loop 3", None, 70000, (PAGE,), (None, None, "Motor use not confirmed: the USGS copy of the record says motorcycles and ATVs")),
+       ("Loop 3", None, 28000, (PAGE,), (True, "", "The page of this riding area names motorcycles. It does not say whether other motor vehicles may ride here")), ("Loop 3", None, 70000, (PAGE,), (None, None, "Motor use not confirmed: the USGS copy of the record says motorcycles and ATVs")),
+       ("Loop 3", None, 36000, (PAGE,), (None, None, "Motor use not confirmed: the USGS copy of the record says motorcycles and ATVs")),      # in the page's box, but not on BLM land
+       ("West Liston Avenue", None, 28000, (PAGE,), (None, None, "Motor use not confirmed: the USGS copy of the record says motorcycles and ATVs")),
        ("ATV Trail closed", None, 70000, (), (None, None, None)), ("ATV Boardwalk", None, 70000, (), (None, None, None)),
        ("", "Pine Ridge ATV Trail", 70000, (), (True, None, ""))]
 for name, also, beside, pages, want in YES:
@@ -88,6 +91,11 @@ for name, also, beside, pages, want in YES:
     if (p.get("motor"), p.get("use"), p.get("note") or ("" if p.get("motor") else None)) != want or "yes" in p or p.get("motor") and not p.get("by"):
         wrong += 1
         print("WRONG: a Yes for", name or also, p)
+build_layers.RIDE_PAGES = {"berlinnh": [(*PAGE[:4], ("motorcycles", "ATVs", "OHVs over 50 inches wide"), *PAGE[5:])]}
+only = {"properties": {"name": "Pine", "source": "USGS", "yes": {**SAYS, "note": "State record: ATVs only", "yes": "ATVs"}}, "geometry": {"type": "LineString", "coordinates": line(28000)}}
+if [build_layers.recorded_yes([only], True)[0]["properties"].get(k) for k in ("motor", "use", "note")] != [True, "ATV trail", "State record: ATVs only"]:      # the page names all three: the limit is the record's
+    wrong += 1
+    print("WRONG: the record allows less than the page", only)
 park = {"properties": {"name": "Pine", "source": "USGS", "yes": dict(SAYS)}, "geometry": {"type": "LineString", "coordinates": [[-70.95, 44.5], [-70.94, 44.51]]}}
 if build_layers.recorded_yes([park], True)[0]["properties"] != {"name": "Pine", "source": "USGS", "nomotor": "all"}:
     wrong += 1
@@ -127,5 +135,5 @@ with contextlib.redirect_stdout(io.StringIO()):
 if [bool(f["properties"].get("yes")) for f in one if f["properties"]["name"] == "Pine"] != [True, True]:
     wrong += 1
     print("WRONG: two lines of one record", one)
-print("motor trails:", len(CASES) + 23 - wrong, "of", len(CASES) + 23, "cases right")
+print("motor trails:", len(CASES) + 26 - wrong, "of", len(CASES) + 26, "cases right")
 sys.exit(1 if wrong else 0)
