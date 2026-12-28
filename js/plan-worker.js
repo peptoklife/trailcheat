@@ -149,7 +149,7 @@ function access(t, kind, d) {
     if (!v || v === 'unknown') return false;
     var some = v.split(/[;,|]\s*/).filter(function (w) { return YES.test(w); });
     out.say = some.length ? 1 : -1;
-    out.permit = v === 'permit'; out.ends = v === 'destination';
+    out.permit = v === 'permit'; out.official = some.length > 0 && some.every(function (w) { return w === 'official'; }); out.leave = some.length > 0 && some.every(function (w) { return w === 'permissive'; }); out.ends = v === 'destination';
     out.own = OWN[kind].indexOf(k) >= 0;
     out.plain = !c && !no && v === 'no' && /^(motor_vehicle|vehicle|access)$/.test(k);      // a "no" for everything on wheels, without dates
     return true;
@@ -301,6 +301,10 @@ function judge(row, rec, flag, kind, d, same, days) {          // null: leave it
     if (onList && a.say < 0 && a.plain) a = { say: 0, own: false, odd: a.odd, permit: false };
     say |= F.official;
   }
+  // "permissive" says that the owner lets people in, on private ground. In Ontario that is no leave for a machine by itself: an off-highway vehicle needs an agency's record, and a car is told that there is none
+  // "official" may mean official vehicles only: the same, on any ground
+  var leave = ontario && motor && (a.leave && land !== 1 || a.official);
+  if (leave) a = { say: 0, own: false, odd: a.odd, permit: false };
   if (a.say < 0) return null;
   if (/^motorway/.test(cls) && kind !== 'car' && !a.own) return null;
   if (rec && rec[0] === 'C') {                       // closed on these days to motor vehicles and bicycles; otherwise as if there were no record
@@ -361,6 +365,7 @@ function judge(row, rec, flag, kind, d, same, days) {          // null: leave it
   }
   if (shutTo(t, kind, d)) return null;
   if (kind === 'car' && path && !(a.say > 0 && a.own) && !((listed || say & F.called) && (rec[0] === 'R' || rec[0] === 'T') || (listed || doubt || tight || cross) && rec[2] === 'All vehicles')) return null;
+  if (leave && ohv && !listed) return null;
   if (ohv && path && !(a.say > 0 && a.own) && !listed && !doubt && !tight && !onList && !(cross && r.v !== 'none')) return null;
   if (kind === 'bicycle' && /^(footway|steps|bridleway)$/.test(cls) && !a.own) return null;
   if (kind !== 'foot' && flag & 4 && (path || cls === 'track')) return null;            // wilderness: no motors and no bicycles
@@ -381,6 +386,7 @@ function judge(row, rec, flag, kind, d, same, days) {          // null: leave it
   else if (a.say <= 0 && !onList && !(say & (F.unlisted | F.doubt | F.unread))) {
     if (ohv ? minor || dirt : kind === 'car' ? minor || dirt && land === 1 : kind === 'bicycle' && cls === 'path') say |= F.norec;
   }
+  if (leave && !listed && !doubt && !onList) say |= F.norec;
   if (kind === 'utv' && path && !listed && !doubt && !onList && !(say & (F.unlisted | F.unread))) say |= F.norec;      // "motor_vehicle=yes" on a path speaks of every motor vehicle: that is no record for side-by-sides
   if (ohv && !listed && !(minor || dirt) && !(a.say > 0 && a.own)) say |= F.highway;
   if (!land && minor && !(a.say > 0) && !onList) say |= F.ground;
@@ -1069,21 +1075,24 @@ function solve(g, kind, d, pts, straight, date, list) {
     return keys;
   }
   // The closures that may hold that day and that this way goes around: those on the way it would take if they were not there. Said by name, never a silent detour
-  function skirted(leg, i) {
+  // Also one that it runs over for a piece and goes around for the rest: then the key is in leg.maybe too
+  function skirted(leg, i, way) {
     if (!leg.ok || leg.straight || !leg.maybe || !w.doubt.size) return;
     if (!w.easy) {
       w.easy = Object.assign({}, w, { there: w.there.slice(), back: w.back.slice() });
       w.doubt.forEach(function (e) { w.easy.there[e] /= 6; w.easy.back[e] /= 6; });
     }
-    var how = {}, keys = [];
+    var how = {}, left = {}, keys, mine = new Set((way || []).filter(function (s) { return s[1] !== s[2]; }).map(function (s) { return s[0]; }));
     on.forEach(function (c) { how[c.key] = c.how; });
     (search(g, w.easy, at[i - 1], at[i]) || []).forEach(function (s) {
-      if (Math.abs(s[2] - s[1]) * g.len[s[0]] > 0.5) (w.last.get(s[0]) || []).forEach(function (k) { if (how[k] !== 'usual' && !leg.maybe[k] && keys.indexOf(k) < 0) keys.push(k); });
+      var m = mine.has(s[0]) ? 0 : Math.abs(s[2] - s[1]) * g.len[s[0]];
+      if (m > 0) (w.last.get(s[0]) || []).forEach(function (k) { if (how[k] !== 'usual') left[k] = (left[k] || 0) + m; });
     });
+    keys = Object.keys(left).filter(function (k) { return left[k] > Math.max(0.5, (leg.maybe[k] || 0) / 2); });      // a few metres beside a long way over it are no way around
     if (keys.length) leg.skirts = keys;
   }
-  function closure(leg, i) {
-    skirted(leg, i);
+  function closure(leg, i, way) {
+    skirted(leg, i, way);
     var a = inside[i - 1], b = inside[i];
     if (a || b) leg.inside = [a || [], b || []];
     if (!free || leg.straight) return leg;
@@ -1108,7 +1117,7 @@ function solve(g, kind, d, pts, straight, date, list) {
       continue;
     }
     var a = at[i - 1], b = at[i], way = a && b && a.group === b.group ? search(g, w, a, b) : null;
-    if (way) { legs.push(closure(tell(g, w, way, a, b), i)); continue; }
+    if (way) { legs.push(closure(tell(g, w, way, a, b), i, way)); continue; }
     // Why not: too far from any road, a road there that its record shuts to this vehicle, or no road at all
     var all = [pts[i - 1], pts[i]].map(function (p) { return snaps(g, w.any, p); }), meets = false;
     all[0].forEach(function (s, id) { if (all[1].has(id)) meets = true; });

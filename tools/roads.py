@@ -80,6 +80,17 @@ def site_name(name, icon):
     return PLAIN_SITE.get(icon, "Public site") if home(name, icon) else name
 
 
+STREETS = r"(road|rd|street|str?|avenue|ave|lane|ln|drive|dr|court|ct|crescent|cres|boulevard|blvd|way|highway|hwy|route|terrace|circle|place|pl|trail|parkway|pkwy|side ?road|concession|con|line)"
+ADDRESS = re.compile(rf"(^|[-,(/:]\s*)\d+[a-z]?(-\d+)?\s+(?!(st|nd|rd|th|km|m|mile|miles|foot|acre|ha|islands?)\b)([^\W\d][^,()/]*?)?\b{STREETS}\b\.?(\s+\d+)?([\s,]+.*)?$|\s@\s*\d+$", re.I)
+
+
+def without_address(name):
+    """The name of a public place without a street address: "Kennisis Lake Dam - 6723 Kennisis Lake Rd 7" is "Kennisis Lake Dam", and "11 Trent Drive Campbellford" is nothing.
+    For a badge or a place, not for a road ("12 Mile Road") or a trail ("80 Beach Blvd Pathway")."""
+    m = ADDRESS.search(name or "")
+    return name if not m else name[:m.start()].rstrip(" -,(/:")
+
+
 def home(name, icon=None):
     """Is this a place where people live? A plain place name is judged by all of HOME. A badge (it has an icon) is a public site: a camp, trailhead, lookout, ranger station,
     rental. It stays, whatever it is called ("Halfway House" is a backcountry camp near Hoodsport), unless its name is an exact address or says "residence"."""
@@ -115,11 +126,16 @@ def private(name):
 
 
 MARKS = re.compile(r"^[■●♦ ]+|[■●♦ ]+$")      # "■ Chert Road ■": the sign for how hard it is, drawn into the name. The map's font has no such letters
-AT_HOUSE = re.compile(r"\b(from|to|at|near|behind) \d{3,5} (?!foot\b|mile\b)\w.*\b(lane|ln|road|rd|street|st|drive|dr|avenue|ave|court|ct|way|place|circle|terrace|boulevard|blvd)\b", re.I)      # "access from 3420 Toro Lane"
+AT_HOUSE = re.compile(r"\b(from|to|at|near|behind) \d{3,5} (?!foot\b|mile\b)\w.*\b(lane|ln|road|rd|street|st|drive|dr|avenue|ave|court|ct|way|place|circle|terrace|boulevard|blvd)\b|^((?!cliff)\S+ )?dwelling( (road|rd|spur|drive|loop))?$", re.I)      # "access from 3420 Toro Lane"; "Dwelling" is a ranger's house at Halsey
+
+
+SLIPS = (("Cvra ", "Crow Valley "), ("Aubry Cutoff - Sfnht", "Aubry Cutoff, Santa Fe Trail"), ("Pugatoire", "Purgatoire"), ("Mahogony", "Mahogany"))
 
 
 def capitals(name):
-    """USGS's list writes "Flambeau Atv 121"."""
+    """USGS's list writes "Flambeau Atv 121", and has slips and short forms nobody can read."""
+    for wrong, right in SLIPS:
+        name = (name or "").replace(wrong, right)
     return re.sub(r"\b(Orv|Atv|Ohv|Utv|Mccct)(s?)\b(?!['’])", lambda m: m[1].upper() + m[2], name or "").replace("Hart-montague", "Hart-Montague")
 
 

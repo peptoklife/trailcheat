@@ -255,6 +255,20 @@ function trip(g, from, to, shut, date, kind) {
   is('the same after its last day', trip(near, A, B, place(Object.assign({}, main, { days: ['', '2027-02-01'] })), '2027-02-10'), { ok: true, km: 12, skirts: ['x/0'] });
   is('not for whom it is not meant', trip(near, A, B, may, '2027-01-10', 'foot'), { ok: true, km: 10 });
   is('nothing to go around: not said', trip(near, A, P(-2, 0), may), { ok: true, km: 3 });
+  // over a short piece of it (the trip begins behind the junction), and around the rest: both are told. Two closures of one name: one note
+  const both = net([['Main Road (FR 0012)', 0, A, P(-1, 0)], ['Main Road (FR 0012)', 0, P(-1, 0), B], ['Long Way', 0, P(-1, 0), P(-1, 1), P(6, 1), B]], names, [['unclassified', { access: 'yes' }]]);
+  const part = place(Object.assign({}, main, { unsure: 'Why.' }), { box: [-110.1, 39.9, -109.9, 40.1], way: [[A, P(-1, 0), P(2, 0), B]] });
+  is('over a piece and around the rest: both are told', trip(both, A, B, part), { ok: true, km: 12, skirts: ['x/0'], maybe: ['x/0'] });
+  {
+    const src = fs.readFileSync(path.join(ROOT, 'js/plan.js'), 'utf8'), from = src.indexOf('  var shutBy = null'), to = src.indexOf('  // ---- The whole trip as one line');
+    const say = (legs, by) => new Function('legs', 'by', `const notes = 0, solved = '2027-01-10', cur = {}, B = {}, out = [], el = (t, x) => { out.push(x); return {}; }, note = x => out.push(x), miles = m => m + ' m', letter = i => 'ABC'[i], dayOf = () => solved, today = () => '2026-12-28', real = () => true;
+      ${src.slice(from, to).replace("solved = ''", 'unused')} shutBy = by; shutNotes(shuts()); return out;`)(legs, by);
+    const c = { name: 'Elk Range', who: 'all', how: 'unsure', days: ['', ''], unsure: 'Why.', by: 'An agency', link: 'https://www.nps.gov/', read: '2026-12-28' };
+    const two = say([{ ok: true, maybe: {}, skirts: ['x/0', 'x/1'] }], { 'x/0': c, 'x/1': c });
+    is('two parts of one name, gone around: one note', [two.length, /^Goes around Elk Range, may be closed: ask An agency\. .*Another way may lead over it\./.test(two[0])], [1, true]);
+    const rest = say([{ ok: true, maybe: { 'x/0': 500 }, skirts: ['x/0'] }], { 'x/0': c });
+    is('over a piece, around the rest: said in one note', [rest.length, /500 m of this route.*goes around the rest of it/.test(rest[0])], [1, true]);
+  }
   is('usually open by then: no detour', trip(near, A, B, place(Object.assign({}, main, { usual: '2027-02-01' })), '2027-02-10'), { ok: true, km: 10, maybe: ['x/0'] });
   const c = W.cut(g, shut), sum = a => Math.round(a.len.slice(0, a.e).reduce((x, y) => x + y, 0) / 10);
   is('the cut keeps every metre', [c.e - g.e, sum(c)], [2, sum(g)]);
@@ -403,7 +417,13 @@ const TRIPS = [
   ['Kebler Pass by car in July', ['paonia'], 'car', '2027-07-10', [-107.27, 38.92472], [-107.02525, 38.86679], 'kebler-pass/1', 'on'],
   ['Kebler Pass by car the next December: shut again', ['paonia'], 'car', '2027-12-10', [-107.27, 38.92472], [-107.02525, 38.86679], 'kebler-pass/0', 'off'],
   ['Imogene Pass by UTV the next December: shut again', ['animas'], 'utv', '2027-12-10', [-107.7453, 37.9754], [-107.7899, 37.9393], 'black-bear-imogene/0', 'off'],
-  ['Staircase by car the next December: shut again', ['hoodsport'], 'car', '2027-12-10', [-123.33094, 47.51619], [-123.34123, 47.52494], 'staircase-road/0', 'off']
+  ['Staircase by car the next December: shut again', ['hoodsport'], 'car', '2027-12-10', [-123.33094, 47.51619], [-123.34123, 47.52494], 'staircase-road/0', 'off'],
+  ['Mickelson Trail through the works, January', ['custersd'], 'foot', '2027-01-10', [-103.60577, 43.73611], [-103.60548, 43.69544], 'mickelson-works/0', 'off'],
+  ['Mickelson Trail through the works, May: around, and said', ['custersd'], 'foot', '2027-05-10', [-103.60577, 43.73611], [-103.60548, 43.69544], 'mickelson-works/0', 'round'],
+  ['Mickelson Trail north of the works', ['custersd'], 'bicycle', '2027-01-10', [-103.60577, 43.73611], [-103.6032, 43.7265], 'mickelson-works/0', 'free'],
+  ['Needles Highway by car, January: over its end, and said', ['custersd'], 'car', '2027-01-10', [-103.45721, 43.76784], [-103.55802, 43.84122], 'needles-highway/0', 'on'],
+  ['Needles Highway on foot, January', ['custersd'], 'foot', '2027-01-10', [-103.45026, 43.77843], [-103.45039, 43.78186], 'needles-highway/0', 'free'],
+  ['Happy Isles to the top of Vernal Fall, August: up the steps', ['yosemite'], 'foot', '2027-08-10', [-119.5585, 37.7325], [-119.5437, 37.7275], 'mist-trail/0', 'on']
 ];
 TRIPS.forEach(([what, squares, kind, date, from, to, key, want]) => {
   const list = areas.filter(a => squares.includes(a.id)), h = rules.filter(r => r.id === key.split('/')[0]);

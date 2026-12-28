@@ -810,6 +810,12 @@ AREAS = {     # west, south, east, north
     "fortrobinson": {"name": "Fort Robinson, Toadstool and Soldier Creek", "box": (-104.05, 42.42, -103.25, 43.00), "states": ("NE",)},
     "cimarron": {"name": "Cimarron National Grassland, Elkhart and the Santa Fe Trail", "box": (-102.04, 37.00, -101.24, 37.58), "states": ("KS",)},
     "picketwire": {"name": "Picket Wire and Vogel Canyon, Comanche National Grassland and La Junta", "box": (-103.80, 37.52, -103.00, 38.10), "states": ("CO",)},
+    "trinidadco": {"name": "Trinidad, Fishers Peak and Trinidad Lake State Parks", "box": (-104.60, 36.995, -103.80, 37.52), "states": ("CO",)},
+    "picturecanyon": {"name": "Picture Canyon, Carrizo Canyon and Springfield, Comanche National Grassland", "box": (-103.10, 36.995, -102.20, 37.52), "states": ("CO",)},      # wider than the grid: the grassland's roads stay whole
+    "pawneebuttes": {"name": "Pawnee Buttes and Pawnee National Grassland", "box": (-104.60, 40.425, -103.60, 40.995), "states": ("CO",)},      # the same
+    "valentine": {"name": "Valentine, the Niobrara River and McKelvie National Forest", "box": (-101.28, 42.42, -100.28, 43.00), "states": ("NE",)},      # the same: the forest, and the river to Smith Falls
+    "halsey": {"name": "Halsey, Thedford and the Bessey Ranger District", "box": (-100.75, 41.55, -99.95, 42.13), "states": ("NE",)},
+    "tallgrass": {"name": "Tallgrass Prairie National Preserve, Cottonwood Falls and the Flint Hills", "box": (-96.95, 38.10, -96.15, 38.68), "states": ("KS",)},
     "chadwick": {"name": "Chadwick, Hercules Glades and Table Rock Lake", "box": (-93.40, 36.365, -92.60, 36.945), "states": ("MO", "AR",)},
     "suttonbluff": {"name": "Sutton Bluff west, Eminence, Echo Bluff and the Current River", "box": (-91.80, 36.945, -91.00, 37.585), "states": ("MO",)},      # north edge off the grid: the riding trails and Taum Sauk stay whole
     "taumsauk": {"name": "Sutton Bluff, Johnson’s Shut-Ins, Taum Sauk and Lesterville", "box": (-91.00, 36.945, -90.20, 37.585), "states": ("MO",)},
@@ -857,6 +863,26 @@ AREAS = {     # west, south, east, north
     "parrysound": {"name": "Parry Sound, Killbear and the 30,000 Islands", "box": (-80.60, 45.065, -79.80, 45.645), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
     "kincardine": {"name": "Kincardine, Port Elgin and the Bruce County shore", "box": (-82.20, 43.905, -81.40, 44.485), "open": (-81.80, 44.000, -81.40, 44.480), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
     "walkerton": {"name": "Walkerton, Hanover and inland Bruce County", "box": (-81.40, 43.905, -80.60, 44.485), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    # The third release
+    "wawanorth": {"name": "Wawa, Obatanga and White River", "box": (-85.40, 47.965, -84.60, 48.545), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "marathon": {"name": "Pukaskwa’s Hattie Cove, Marathon and Neys", "box": (-87.00, 48.545, -86.20, 49.125), "open": (-86.80, 48.560, -86.22, 48.850), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "pukaskwa": {"name": "Pukaskwa National Park: the Coastal Trail", "box": (-86.20, 47.965, -85.40, 48.545), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "temagami": {"name": "Temagami, Lady Evelyn and Maple Mountain", "box": (-80.60, 46.805, -79.80, 47.385), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "temagamieast": {"name": "Temagami town and the White Bear Forest", "box": (-79.80, 46.805, -79.00, 47.385), "open": (-79.80, 46.900, -79.40, 47.250), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "toronto": {"name": "Toronto, Rouge National Urban Park and Mississauga", "box": (-79.80, 43.325, -79.00, 43.905), "open": (-79.30, 43.760, -79.05, 43.900), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "york": {"name": "York Regional Forest, Barrie and Lake Simcoe", "box": (-79.80, 43.905, -79.00, 44.485), "open": (-79.50, 43.950, -79.15, 44.250), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "collingwood": {"name": "Collingwood, Wasaga Beach, Awenda and the Simcoe County forests", "box": (-80.60, 44.485, -79.80, 45.065), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "hamilton": {"name": "Hamilton, Dundas Valley, Halton’s escarpment and Elora Gorge", "box": (-80.60, 43.325, -79.80, 43.905), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "ottawa": {"name": "Ottawa, the Greenbelt and Larose Forest", "box": (-75.80, 45.065, -75.00, 45.645), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "monocliffs": {"name": "Mono Cliffs, Dufferin County Forest and the Hockley Valley", "box": (-80.60, 43.905, -79.80, 44.485), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "sandbanks": {"name": "Sandbanks, Prince Edward County and Napanee", "box": (-77.40, 43.800, -76.60, 44.485), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "ottawawest": {"name": "Ottawa west, Almonte, Carp and Arnprior", "box": (-76.60, 45.065, -75.80, 45.645), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "longpoint": {"name": "Long Point, Norfolk County’s forests, Turkey Point and Brantford", "box": (-80.60, 42.500, -79.80, 43.325), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "pinery": {"name": "Pinery, Grand Bend and the Lake Huron shore", "box": (-82.20, 42.745, -81.40, 43.325), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "rossport": {"name": "Rossport, Schreiber, Terrace Bay and the Casque Isles Trail", "box": (-87.80, 48.545, -87.00, 49.125), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "quetico": {"name": "Quetico’s Dawson Trail, French Lake and Atikokan", "box": (-91.80, 48.545, -91.00, 49.125), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "bancroftsouth": {"name": "Petroglyphs, Silent Lake and Coe Hill", "box": (-78.20, 44.485, -77.40, 45.065), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "bancroft": {"name": "Bancroft, Barry’s Bay and Algonquin’s south end", "box": (-78.20, 45.065, -77.40, 45.645), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
 # (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.
@@ -999,7 +1025,13 @@ TOWNS += ((-115.36, 36.00, -114.93, 36.34),)   # Nevada: Las Vegas, North Las Ve
 TOWNS += ((-76.66, 44.20, -76.42, 44.29), (-79.32, 43.12, -79.17, 43.22), (-79.15, 43.04, -79.055, 43.17), (-79.28, 42.95, -79.20, 43.03), (-79.27, 42.87, -79.22, 42.91),
           (-79.60, 43.18, -79.52, 43.22), (-78.39, 44.26, -78.27, 44.35), (-78.90, 43.905, -78.79, 43.96), (-78.72, 43.905, -78.65, 43.94), (-78.76, 44.33, -78.71, 44.37),
           (-78.20, 43.945, -78.14, 43.98), (-77.62, 44.08, -77.54, 44.13), (-77.43, 44.14, -77.40, 44.20), (-80.97, 44.54, -80.90, 44.59), (-79.45, 44.585, -79.38, 44.63),
-          (-76.27, 44.89, -76.23, 44.92), (-76.04, 44.89, -76.00, 44.92))   # Ontario: Kingston; St. Catharines and Thorold; Niagara Falls; Welland; Port Colborne; Grimsby; Peterborough; Oshawa; Bowmanville; Lindsay; Cobourg; Trenton; Belleville; Owen Sound; Orillia; Perth; Smiths Falls
+          (-76.27, 44.89, -76.23, 44.92), (-76.04, 44.89, -76.00, 44.92),
+          (-89.34, 48.34, -89.17, 48.50), (-84.42, 46.48, -84.24, 46.57), (-81.04, 46.46, -80.92, 46.55), (-79.50, 46.28, -79.40, 46.34),            # Thunder Bay; Sault Ste. Marie; Sudbury; North Bay
+          (-79.80, 43.49, -79.22, 43.92), (-79.22, 43.68, -79.17, 43.79), (-79.52, 44.00, -79.40, 44.10), (-79.74, 44.33, -79.62, 44.42), (-79.10, 43.81, -79.00, 43.90))   # Toronto with Mississauga and Brampton (the Rouge stays whole); Newmarket; Barrie; Ajax. Before them: Kingston; St. Catharines and Thorold; Niagara Falls; Welland; Port Colborne; Grimsby; Peterborough; Oshawa; Bowmanville; Lindsay; Cobourg; Trenton; Belleville; Owen Sound; Orillia; Perth; Smiths Falls
+# Ontario: Hamilton; Burlington; Kitchener; Cambridge; Guelph; Milton; Georgetown; Brantford; Kanata; Ottawa inside the Greenbelt; Orleans; Barrhaven. The Dundas Valley, Halton's
+# parks, the South March Highlands and the Greenbelt stay outside: people come for their paths
+TOWNS += ((-79.945, 43.17, -79.80, 43.28), (-79.90, 43.30, -79.80, 43.40), (-80.62, 43.38, -80.43, 43.53), (-80.40, 43.33, -80.26, 43.42), (-80.32, 43.49, -80.19, 43.58), (-79.90, 43.49, -79.80, 43.55),
+          (-79.94, 43.625, -79.87, 43.67), (-80.32, 43.10, -80.19, 43.19), (-75.95, 45.26, -75.85, 45.33), (-75.80, 45.33, -75.60, 45.45), (-75.56, 45.44, -75.44, 45.49), (-75.79, 45.25, -75.68, 45.29))
 
 
 def in_metro(p):

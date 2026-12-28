@@ -6,6 +6,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LIMIT = 40000
+# State parks people search for by name: before the others, which fall out first when the list is full
+WELL_KNOWN = ("Palo Duro Canyon", "Rifle Falls", "Steamboat Lake", "Ridgway", "Lake Livingston")
 
 
 def candidates(areas, towns, famous):
@@ -21,6 +23,8 @@ def candidates(areas, towns, famous):
             point = row[:4] if len(row) == 5 else row
             if kind == "Park" and "State Park" in name:
                 parks.append((key, point))
+            elif "ON" in area["states"] and "Forest" in name and not selected:
+                continue          # Ontario's small forest reserves come with the full list: they pushed Dead Horse Point out of this one
             elif "forest" in kind.lower() or "Forest" in name and kind == "Park":
                 forests.append((key, point))
             elif selected or kind == "Park" and "National Park" in name:
@@ -40,6 +44,7 @@ def candidates(areas, towns, famous):
         acres = re.search(r"acres: (\d+)", item[4])
         ski.append((int(acres[1]) if acres else 0, item.groups()[:3]))
     ski.sort(key=lambda pair: -pair[0])
+    parks.sort(key=lambda pair: not pair[1][0].startswith(WELL_KNOWN))
     return known + places + [(None, row) for _, row in ski] + forests + parks
 
 

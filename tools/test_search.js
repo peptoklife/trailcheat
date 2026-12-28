@@ -38,6 +38,11 @@ const places = [
   ['Mount Tammany', 'Mount Tammany/watergap'], ['Billy Goat Trail', 'Billy Goat Trail, Section A/potomac'], ['Raymondskill Falls', 'Raymondskill Falls/dingmans'], ['Pinnacle Overlook', 'Pinnacle Overlook Trail/cumberlandgap'], ['Honey Creek Loop', 'Honey Creek Loop Trail/bigsouthfork'],
   ['zion angels landing', 'Angels Landing/zion'], ['Zion', 'Zion National Park/zion'], ['Glamis', 'Glamis/glamis'], ['Dumont Dunes', 'Dumont Dunes/dumontdunes'], ['The Hammers', 'The Hammers/johnsonvalley'], ['Pismo Dunes', 'Pismo Dunes/oceanodunes'],
   ['5 Mile Pass', '5 Mile Pass/eureka'], ['steelbender', 'Steel Bender/'], ['hells revenge', "Hell's Revenge/moab"], ['Mt Whitney', 'Mount Whitney/kingscanyon'], ['fins & things', 'Fins and Things/moab'], ['sedona hikes', 'Sedona/sedona'], ['moab jeep trails', 'Moab/'],
+  // parks before hamlets, towns before small trails, and one name however it is written
+  ['Algonquin', 'Algonquin Provincial Park/algonquin'], ['New River Gorge', 'New River Gorge National Park/beckley'], ['Devils Tower', 'Devils Tower National Monument/'], ['Pictured Rocks', 'Pictured Rocks National Lakeshore/'], ['Killbear', 'Killbear Provincial Park/'],
+  ['Valley of Fire', 'Valley of Fire State Park/'], ['Hells Canyon', 'Hells Canyon National Recreation Area/'], ['Baxter', 'Baxter State Park/'], ['Jackson', 'Jackson/jackson', null, 'Town or place'], ['8th St Boise', '8th Street, Boise/boise'],
+  ['Sault Sainte Marie', 'Sault Ste. Marie/', null, 'Town or place'], ['Sault St. Marie', 'Sault Ste. Marie/', null, 'Town or place'], ['St.Joe', 'Saint Joe/', null, 'Town or place'], ['Mount St.Helens', 'Mount S/'], ['Coeur d Alene', "Coeur d'Alene/coeurdalene", null, 'Town or place'],
+  ["Coeur d\u2019Alene", "Coeur d'Alene/coeurdalene", null, 'Town or place'], ['Killarney', 'Killarney/', null, 'Town or place'],
   // the place beside the visitor stays first, and a town by its park or riding place stays the town
   ['Sand Hollow', 'Sand Hollow/homedale', [-116.75, 43.82]], ['Black Canyon', 'Black Canyon/cascade', [-116.1, 43.9]], ['Narrows', 'Narrows/bramwell', [-80.81, 37.33]], ['Smoky Mountain', 'Smoky Mountain/royalblue', [-84.2, 36.2]],
   ['Cathedral Rock', 'Cathedral Rock/redrocknv', [-115.65, 36.25]], ['Telluride', 'Telluride/sodasprings', [-111.78, 42.54]], ['Pikes Peak', 'Pikes Peak/grantspass', [-123.1, 42.4]],
@@ -51,6 +56,11 @@ let wrong = 0;
 // The place that the words name stays in the list, not only what was found there
 for (const [text, name] of [['Carrizo Impact Area Ocotillo Wells CA', 'Ocotillo Wells'], ['zion angels landing', 'Zion National Park'], ['cathedral rock sedona', 'Sedona']])
   if (!look(text).some(o => o.p[0].startsWith(name))) { wrong++; console.error(text, '| the list lacks', name); }
+// One park is one row, whatever its accents and apostrophes, and a state park stands right behind the towns of its name
+for (const [text, name] of [['Rio Grande del Norte', /^R.o Grande Del Norte National Monument$/i], ["Presqu'ile", /^Presqu'ile Provincial Park$/i], ['MacGregor Point', /^MacGregor Point Provincial Park$/i], ["St. John's Conservation Area", /^St. John'?s Conservation Area$/], ['Killarney', /^Killarney Provincial Park$/]]) {
+  const rows = look(text).slice(0, 4).filter(o => name.test(o.p[0]));
+  if (rows.length !== 1) { wrong++; console.error(text, '| wanted once near the top', String(name), '| got', rows.length); }
+}
 // Time: no text may hold the page for 50 ms, with every name loaded, not while its letters come and not when nothing has it. Other work on this
 // computer slows everything, so a fixed piece of work is timed beside each try: it takes about REF ms at best on the owner's idle Mac (28 Dec 2026)
 const senseless = ['does this trail go to the lake', 'where can i ride my new side by side with the kids this weekend', 'is the road to the hot springs open in winter for a truck', 'bear lake trail to the top of the mountain ut', 'xqzv plim',

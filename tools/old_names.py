@@ -37,7 +37,7 @@ def lists():
         new = {}
         for old, now, kind, x, y in d["replaced"]:
             new.setdefault(spelled(old), []).append((now, x, y))
-        _list = [re.compile(p, re.I) for p, _ in d["stays"]], new, {spelled(old): now for old, now, _ in d["by_hand"]}
+        _list = [(re.compile(s[0], re.I), s[2] if len(s) > 2 else None) for s in d["stays"]], new, {spelled(old): now for old, now, _ in d["by_hand"]}
     return _list
 
 
@@ -48,7 +48,9 @@ LAST = re.compile(r"(?:#\s*(\d{1,2}[NSEW]\d{2,3}[A-Z]?|\d+[A-Za-z]?)|\s((?:FS|FR
 
 
 def number(name, kind):
-    """What still tells a road or trail apart when its name goes: its number ("NF 642", "2N16", "Trail 137"), or a numbered part of the name without the slur."""
+    """What still tells a road or trail apart when its name goes: its number ("NF 642", "2N16", "Trail 137"), or a numbered part of the name without the slur.
+    Never an address behind a comma ("..., 1234 Main Street, Smithville"), nor what follows it."""
+    name = re.split(r",\s*(?=\d[\d/-]*[A-Za-z]?\s+[^\W\d])", name)[0]
     m = ASIDE.search(name) or FIRST.search(name) or LAST.search(name)
     n = m and next(g for g in m.groups() if g)
     if n and not slur(n):
@@ -60,7 +62,8 @@ ROADS = ("roads_added", "trails", "mvum_roads", "mvum_trails", "snow_trails", "r
 
 
 def fair(name, kind="", at=None):
-    """The name as the map may show it, None for none. kind: the layer, or the kind of a row in Search. at: points [longitude, latitude] on the place."""
+    """The name as the map may show it, None for none. kind: the layer, or the kind of a row in Search. at: points [longitude, latitude] on the place.
+    A name that is kept in one place only is not kept when nobody says where it is."""
     if not name or not isinstance(name, str) or not slur(name):
         return name
     stays, new, by_hand = lists()
@@ -74,14 +77,21 @@ def fair(name, kind="", at=None):
                 near.append((far, now))
         name = min(near)[1] if near else name
     left = name
-    for s in stays:
-        left = s.sub(" ", left)
+    for s, box in stays:
+        if box is None or any(box[0] <= a[0] <= box[2] and box[1] <= a[1] <= box[3] for a in at or ()):
+            left = s.sub(" ", left)
     if not slur(left):
         return name
     aside = " ".join(re.sub(r"\s*\([^()]*\)", lambda m: "" if slur(m[0]) else m[0], name).split())      # "Yansing (Chinaman) Gulch Trail"
     if aside and not slur(aside):
         return aside
     return number(name, kind) if kind in ROADS or re.search(r"\b(road|trail|route)\b", kind, re.I) else None
+
+
+def fair_road(name, at):
+    """For the planner: a name kept in one place only stays where the whole piece of road lies in it."""
+    all_ = {fair(name, "routes", [p]) for p in at}
+    return (all_.pop() if len(all_) == 1 else fair(name, "routes")) or ""
 
 
 def ends(g):

@@ -60,7 +60,8 @@ def public_name(name):
 
 SPELLING = {"Sout Republican": "South Republican", "Picenance": "Piceance", "Resrvoir": "Reservoir", "Russel Lakes": "Russell Lakes",
             "National National": "National", "Aresenal": "Arsenal", "Arkasas": "Arkansas", "Arkansas headwaters": "Arkansas Headwaters",
-            "Park&": "Park &", "Wildlfe": "Wildlife", "Wildlfie": "Wildlife", "Michican": "Michigan", "Long Mesa State": "Lone Mesa State"}
+            "Park&": "Park &", "Wildlfe": "Wildlife", "Wildlfie": "Wildlife", "Michican": "Michigan", "Long Mesa State": "Lone Mesa State",
+            "Turks's": "Turks", "Turks’s": "Turks", "Cimmaron": "Cimarron", "Aubrury": "Aubrey"}
 SHORT = ((r"\bSWA\b", "State Wildlife Area"), (r"\bSHA\b", "State Habitat Area"), (r"\bSTL\b", "State Trust Land"),
          (r"\bRA\b", "Recreation Area"), (r"\bNF\b", "National Forest"), (r"\bWWA\b", "Watchable Wildlife Area"))
 WILDLIFE = re.compile(r"State Wildlife Area|State Habitat Area|Watchable Wildlife Area")

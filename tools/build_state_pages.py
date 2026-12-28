@@ -9,6 +9,7 @@ counting in place_facts.py (numbers kept in data/place_facts.json, also for squa
 Never edit the pages by hand: the next run writes over them.
 """
 import collections
+import functools
 import html
 import json
 import math
@@ -63,6 +64,8 @@ def total(parts):
                 out[k] = out.get(k, 0) + v
                 continue
             for name, x in v.items():
+                if k == "wild":
+                    name = place_facts.wild_name(name)       # data/place_facts.json can hold an older spelling
                 if isinstance(x, list):
                     was = out[k].setdefault(name, [0] * len(x))
                     out[k][name] = [a + b for a, b in zip(was, x)]
@@ -293,30 +296,102 @@ LISTS = {"AZ": "the national forests in Arizona", "NM": "the national forests in
             "UT": "the national forests in Utah except the Ashley", "WY": "the Bridger-Teton and Caribou-Targhee national forests in western Wyoming",
             "ID": "the national forests of southern Idaho, and Idaho Parks and Recreation’s list for the state"}
 # What js/county-closures.js holds. Not a list of the Forest Service's, so a sentence of its own.
-PASSES = {"CO": "The map has the winter closures of a few passes in the San Juan Mountains near Silverton and Telluride, and no other list of closures for Colorado.",
-          "CA": "The map shows the closures we know of, not all of them: look at the page of the park or forest before you go."}
-SOME = {"TN", "NC", "VA"}       # the pages or the map name a few closures read by hand (Great Smoky Mountains, Old Rag): "not shown" would be wrong
+PASSES = {"CO": "It also has the winter closures of a few passes in the San Juan Mountains near Silverton and Telluride."}
 CLOSURES = {k: v for k, v in LISTS.items() if k in {s for r in forest_orders.SHOW for s in forest_orders.STATES[r]}}
 
 
+@functools.cache
+def shut_states():
+    """The states where layers/permits.json names a closed road, trail or place (js/permits.js shows it at the spot)."""
+    with open(os.path.join(ROOT, "layers", "permits.json"), encoding="utf-8") as f:
+        rows = json.load(f)["hikes"]
+    with open(os.path.join(ROOT, "data", "state_lines.geojson")) as f:
+        lines = {x["properties"]["state"]: x["geometry"] for x in json.load(f)["features"]}
+    with open(os.path.join(ROOT, "layers", "areas.json")) as f:
+        where = {a["id"]: a["states"] for a in json.load(f)}
+    out = set()
+    for h in rows:
+        if h.get("shut") or any(r[0] in ("Closed", "Night") for r in h["rules"]):
+            spots = [((h["box"][0] + h["box"][2]) / 2, (h["box"][1] + h["box"][3]) / 2)] + [(m[0], m[1]) for m in h.get("marks", [])] + [(k[1], k[2]) for k in h.get("aka", []) if len(k) > 2]
+            out |= {s for s in where[h["area"]] if s in lines and any(inside(lines[s], x, y) for x, y in spots)}
+    return out
+
+
+def names(codes):
+    """'Utah', 'Utah and Nevada', 'Utah, Nevada and Idaho'"""
+    n = [STATES[c]["name"] for c in codes]
+    return ", ".join(n[:-1]) + " and " + n[-1] if len(n) > 1 else n[0]
+
+
 def closures(states):
-    has = [CLOSURES[s] for s in states if s in CLOSURES]
-    also = "".join(" " + PASSES[s] for s in states if s in PASSES)
-    if not has:
-        return "<strong>Most closures, and road conditions, are not shown.</strong>" + also if also or SOME & set(states) else "<strong>Closures and road conditions are not shown.</strong>"
-    return f"<strong>Most closures, and road conditions, are not shown.</strong> The map has the Forest Service’s list of closure orders for {'; '.join(has)}. These lists do not hold every closure." + also
+    """What the map knows of closures there, from its own files: never a sentence written by hand for one state."""
+    has, read = [CLOSURES[s] for s in states if s in CLOSURES], [s for s in states if s in shut_states()]
+    say = ([f"The map names the closures in {names(read)} that we have read on official pages, not all there are."] if read else []) + \
+        ([f"It has the Forest Service’s list of closure orders for {'; '.join(has)}. These lists do not hold every closure." if read else
+          f"The map has the Forest Service’s list of closure orders for {'; '.join(has)}. These lists do not hold every closure."] if has else []) + [PASSES[s] for s in states if s in PASSES and read]
+    return "<strong>Most closures, and road conditions, are not shown.</strong> " + " ".join(say) if say else "<strong>Closures and road conditions are not shown.</strong>"
+
+
+@functools.cache
+def hunting(code, layer="hunt"):
+    """Has the map a hunting layer in this state? Its own squares say it; a state with none of its own is judged by those it shares."""
+    with open(os.path.join(ROOT, "layers", "areas.json")) as f:
+        here = [a for a in json.load(f) if code in a["states"]]
+    own = [a for a in here if a["states"] == [code]] or here
+    return any(k.startswith(layer) for a in own for k in a["files"])
+
+
+def hunt_words(states):
+    decide = "The regulations decide: " + "; ".join(f"{esc(STATES[s]['hunt'])} in {STATES[s]['name']}" for s in states) + "."
+    none = [s for s in states if not hunting(s)]
+    if len(none) == len(states):
+        return f"<strong>The map has no hunting layer for {names(none)}.</strong> {decide}"
+    return f"<strong>Hunting layers are for reference only.</strong> {decide}" + (f" The map has none for {names(none)}." if none else "")
+
+
+def away(code, index, share):
+    """'The Catskills and the rest of the state are not on the map yet.', of what is still true."""
+    def on(x, y):
+        return any(a["box"][0] <= x < a["box"][2] and a["box"][1] <= y < a["box"][3] for a in index)
+    left = [w for w, spots in STATES[code].get("away", []) if (sum(on(*p) for p in spots) * 2 <= len(spots) if spots else share <= 0.975)]
+    if not left:
+        return ""
+    many = len(left) > 1 or re.search(r"(plains|squares|Catskills|Adirondacks)$", left[0])
+    text = (", ".join(left[:-1]) + " and " + left[-1] if len(left) > 1 else left[0]) + (" are" if many else " is") + " not on the map yet."
+    return text[0].upper() + text[1:]
+
+
+def once(index, first=""):
+    """Two entries can hold the same ground (cimadome for California, jean for Nevada): it counts once, by the one that names this state first."""
+    keep = {}
+    for a in index:
+        k = tuple(a["box"])
+        if k not in keep or first and a["states"][0] == first != keep[k]["states"][0]:
+            keep[k] = a
+    return [a for a in index if keep[tuple(a["box"])] is a]
+
+
+def honest(code, lots, n):
+    """Stops the build when a sentence written by hand says something the files deny."""
+    s = STATES[code]
+    text = " ".join([s["intro"], s["motor"], *s["gaps"], s["lots"]])
+    wrong = [w for w, bad in (("not on the map yet", re.search(r"not on (it|the map)( yet)?\b", text)), ("no hunting layer", re.search(r"no hunting layer", text)),
+                              ("hunting units missing", hunting(code, "hunt_units") and re.search(r"(hunting|game|deer) (units|zones) are missing|no (hunting units|deer zones)|hunting units or walk-in", text, re.I)),
+                              ("closures", re.search(r"[Cc]losures[^.]{0,30}not shown|no other list of closures", text)), ("One square so far", "One square so far" in text and n != 1),
+                              ("no property lines", lots and re.search(r"no property lines|^No |^There are none", s["lots"], re.I))) if bad]
+    if wrong:
+        raise SystemExit(f"state_pages_text.py, {code}: these words are not true, or belong to the tool: {', '.join(wrong)}")
 
 
 def warnings(states, t, whitman=True):
     """The warnings the site must always show, in the words that fit these states."""
-    names = [STATES[s] for s in states]
     li = ["<strong>A line on the map is not permission.</strong> Roads and trails can be gated, private, washed out or closed for the season. A missing route does not mean open or closed.",
-          "<strong>Forest Service motor vehicle use maps are the legal authority</strong> on national forest land. On BLM, state, county or private land, ask that agency or the owner."
+          "<strong>Forest Service motor vehicle use maps are the legal authority</strong> on national forest land. On Bureau of Land Management (BLM), state, county or private land, ask that agency or the owner."
           + (' Whitman Ranger District: <a href="tel:+15415234476">541-523-4476</a>.' if "OR" in states and whitman else ""),
           "<strong>Wilderness is closed to motor vehicles and bicycles.</strong>",
           "<strong>Property lines are approximate.</strong> They are not a survey, and where none are drawn the land can still be private. Respect posted signs.",
           "<strong>Tribal land is not public land.</strong> Get the tribe’s permission first.",
-          "<strong>Hunting layers are for reference only.</strong> The regulations decide: " + "; ".join(f"{esc(n['hunt'])} in {n['name']}" for n in names) + ".",
+          hunt_words(states),
           "<strong>Old mines are dangerous.</strong> Stay out of shafts, tunnels and old buildings.",
           closures(states) + " Check before you leave, tell someone your plan, and expect no cell signal. The maps can be wrong or out of date: you use them at your own risk."]
     return '  <div class="callout">\n    <strong>Please read before you go</strong>\n    <ul>\n' + "\n".join(f"      <li>{x}</li>" for x in li) + '\n    </ul>\n    <a href="/#map-notes">All map notes</a>\n  </div>'
@@ -341,16 +416,18 @@ def sources(states, squares):
 
 def state_page(code, index, facts, maps):
     s = STATES[code]
-    squares = [a for a in index if code in a["states"] and a["id"] in facts and code in facts[a["id"]]["st"]]
-    t = total(f["st"][code] for k, f in facts.items() if code in f.get("st", {}))
+    ground = once(index, code)
+    squares = [a for a in ground if code in a["states"] and a["id"] in facts and code in facts[a["id"]]["st"]]
+    t = total(f["st"][code] for k, f in facts.items() if k in {a["id"] for a in ground} and code in f.get("st", {}))
     share = t["sq_mi"] / facts["states"][code]
     covers = "practically all of the state" if share > 0.975 else f"about {max(1, round(share * 100)) if share < 0.05 else round(share * 20) * 5} percent of the state"
-    lots = sum(1 for a in squares if facts[a["id"]]["st"][code].get("lots"))
+    lots = sum(1 for a in squares if "tax_lots" in a["files"] and facts[a["id"]]["st"][code].get("lots"))
     cell = sum(1 for a in squares if "cell" in a["files"])
     ski = [m for m in maps if code in m["states"]]
     places = [p for p in PLACES if p["state"] == code]
     rows, holes = forest_rows(t)
     n = len(squares)
+    honest(code, lots, n)
     gaps = [f"<strong>Motor routes.</strong> {g}" if i == 0 else g for i, g in enumerate(s["gaps"])]
     gaps.append(f"<strong>Property lines</strong> are on {lots} of the {n} map squares. {s['lots']}" if lots else f"<strong>There are no property lines.</strong> {s['lots']}")
     gaps.append(f"<strong>Cell coverage</strong>, as the carriers report it to the FCC, is on {'all' if cell == n else cell} {'' if cell == n else 'of the '}{n} map squares. Expect less in the canyons." if cell else
@@ -380,7 +457,7 @@ def state_page(code, index, facts, maps):
 """ if rows else ""        # Maine and New York have no national forest on the map
     body = f"""
   <h1>{s['name']} trail map</h1>
-  <p>{s['intro']} The map covers {covers}, free, with no account and no ads.</p>
+  <p>{re.sub(" +", " ", s['intro'].replace("{away}", away(code, index, share))).strip()} The map covers {covers}, free, with no account and no ads.</p>
   <p class="start"><a class="btn" href="/map#go={s['go']}">Open the map at {esc(s['at'])}</a></p>
 
   <h2>What the map shows in {s['name']}</h2>
@@ -405,7 +482,7 @@ def state_page(code, index, facts, maps):
 """
     body += f"""
   <details class="fold">
-    <summary>All {n} map squares with land in {s['name']}</summary>
+    <summary>{f'All {n} map squares' if n > 1 else 'The one map square'} with land in {s['name']}</summary>
     <p>The map loads one square at a time, each about 40 miles across. Miles count only the {s['name']} side of a square on the state line, and the totals above also hold the few miles that reach in from squares of the states next door.</p>
     <p class="region-links">
 {chr(10).join(square(a) for a in sorted(squares, key=lambda a: re.sub('^The ', '', a['name'])))}
@@ -678,17 +755,19 @@ def switzerland_page(index):
 
 
 def ontario_page(index):
-    """Ontario, Canada. No miles are counted: the counting tool knows American records only. The rules were read on the pages linked here on December 27, 2026."""
+    """Ontario, Canada. No miles are counted: the counting tool knows American records only. The rules were read on the pages linked here on December 27 and 28, 2026."""
     squares = sorted((a for a in index if "ON" in a["states"]), key=lambda a: a["name"])
     rows = "\n".join(f'    <a href="/map#go={a["id"]}">{esc(a["name"])}</a>' for a in squares)
     body = f"""
   <h1>Ontario trail map</h1>
-  <p><strong>New, December 2026.</strong> {len(squares)} map squares, from Niagara and Kingston to Algonquin, the Bruce Peninsula, Killarney, Sudbury, Sault Ste. Marie, Lake Superior and Thunder Bay, free, with no account and no ads. More of the province comes later. What is missing is listed below.</p>
+  <p><strong>New, December 2026.</strong> Niagara, Hamilton, Toronto, Kingston and Ottawa to Algonquin, Collingwood, the Bruce Peninsula, Killarney, Temagami, Sudbury, Sault Ste. Marie, Lake Superior with Pukaskwa, Thunder Bay and Quetico, free, with no account and no ads. More of the province comes later. What is missing is listed below.</p>
   <p class="start"><a class="btn" href="/map#go=algonquin">Open the map at Algonquin Park</a> <a class="btn" href="/map#go=tobermory">Bruce Peninsula</a> <a class="btn" href="/map#go=wawa">Lake Superior</a> <a class="btn" href="/map#go=sleepinggiant">Sleeping Giant</a> <a class="btn" href="/map#go=calabogie">Calabogie</a></p>
 
   <h2>What the map shows in Ontario</h2>
   <ul>
-    <li><strong>Public land:</strong> Crown land, provincial parks, conservation reserves, national parks, conservation areas and local forests, and First Nation land, each in its own color. Tap the land for its rules.</li>
+    <li><strong>Public land:</strong> Crown land, provincial parks, conservation reserves, national parks, conservation areas and local forests, by color. Tap the land for its rules.</li>
+    <li><strong>First Nation land is not public land.</strong> It has its own color. Ask the First Nation before you enter.</li>
+    <li><strong>Gray land:</strong> nature reserves and forests whose owner is not on record here. They may be private: ask before you go in.</li>
     <li><strong>Trails,</strong> from the Ontario Trail Network and OpenStreetMap. Tap one for the uses on record, who runs it, and the pass it asks for. Solid brown trails have motor use on record.</li>
     <li><strong>Roads,</strong> with the Ministry of Natural Resources’ resource roads and road barriers.</li>
     <li><strong>Campgrounds and backcountry campsites, boat launches, fishing access and trail parking.</strong></li>
@@ -703,20 +782,28 @@ def ontario_page(index):
     <li><strong>The Bruce Trail’s own route data.</strong> The trail is drawn from public records, which can be older than its latest reroute. The <a href="https://brucetrail.org/" rel="noopener">Bruce Trail Conservancy</a> has the current one.</li>
     <li><strong>Property lines.</strong> Unshaded ground may be private: ask first.</li>
     <li><strong>Side-by-sides.</strong> The trail records speak of ATVs and motorcycles, not of side-by-sides or widths.</li>
-    <li><strong>The rest of the province:</strong> the Lake Superior shore between Nipigon and Wawa with Neys and Pukaskwa, the far north and northwest, the Toronto area, Ottawa and the southwest.</li>
+    <li><strong>The rest of the province:</strong> most of the southwest around London and Windsor, the ground between Ottawa and Cornwall, the northeast around Timmins, and the far north and northwest.</li>
     <li><strong>Saving map pictures for offline, snow depth, radar, past fires and cell coverage.</strong></li>
   </ul>
 
   <h2 id="rules">Passes, permits and rules</h2>
-  <p>Read on the official pages on December 27, 2026. They change: open the link before you go.</p>
+  <p>Read on the official pages on December 27 and 28, 2026. They change: open the link before you go.</p>
   <ul>
     <li><strong>Camping on Crown land</strong> is free on most of it, for up to 21 days on one site in a calendar year. Then move at least 100 m. Signs can restrict it. Do not camp on roads, trails, parking lots or boat launches. <a href="https://www.ontario.ca/page/recreational-activities-on-crown-land" rel="noopener">Ontario’s rules</a></li>
     <li><strong>Visitors from outside Canada:</strong> north of the French and Mattawa Rivers most non-residents of Canada need a permit to camp on Crown land, $10.57 with tax for each person and night. There are exceptions, such as people under 18. In green zones non-residents may not camp. The same page has the details.</li>
     <li><strong>Provincial parks and conservation reserves</strong> have their own rules. An operating park asks for a daily vehicle permit. At many parks you book it up to five days ahead, and they can fill up. <a href="https://www.ontarioparks.ca/dayuse" rel="noopener">Ontario Parks</a></li>
     <li><strong>Bruce Peninsula National Park:</strong> the Grotto and Cyprus Lake need a parking reservation for a time slot from May 1 to October 31. <a href="https://parks.canada.ca/pn-np/on/bruce/activ/emplacements-locations/parking" rel="noopener">Parks Canada</a></li>
     <li><strong>ATVs on Crown land:</strong> outside parks and conservation reserves, where a plan or a sign does not restrict it. Do not drive closed roads. On roads the rules differ by municipality and are set in <a href="https://www.ontario.ca/laws/regulation/030316" rel="noopener">Ontario Regulation 316/03</a>: ask the municipality.</li>
-    <li><strong>Ganaraska Forest:</strong> everybody needs a day pass or a membership. Motor vehicles need the motorized pass, may use the West and East Forest only, and are kept out from November 30 to May 1. <a href="https://grca.on.ca/Forest-Trails" rel="noopener">Ganaraska Forest</a></li>
+    <li><strong>Ganaraska Forest:</strong> everybody needs a day pass or a membership. Motor vehicles need the motorized pass, may use the West and East Forest only, and are let in from May 1 to November 30. <a href="https://grca.on.ca/Forest-Trails" rel="noopener">Ganaraska Forest</a></li>
     <li><strong>Northumberland County Forest:</strong> no motor vehicles from November 1 to May 15, and riders need a membership of a partner club. <a href="https://www.northumberland.ca/en/discovering-and-exploring/county-forest-trails-and-recreation.aspx" rel="noopener">Northumberland County</a></li>
+    <li><strong>Simcoe County Forests:</strong> ATVs, side-by-sides and dirt bikes on designated trails only, from May 1 to November 30, with a permit of the riding club named by the county. This map does not know which trails are designated. <a href="https://simcoe.ca/explore/forests/recreational-use/off-road-motorized-vehicles/" rel="noopener">Simcoe County</a></li>
+    <li><strong>Larose Forest</strong> east of Ottawa: ATV riders need a membership of the Ontario Federation of ATV Clubs and stay on marked trails. The trails are closed from March 15 to May 15. <a href="https://en.prescott-russell.on.ca/discover/larose_forest" rel="noopener">Prescott and Russell</a></li>
+    <li><strong>Marlborough Forest</strong> in Ottawa: ATVs and side-by-sides on the forest access roads shown in the city’s by-law only, from September to December. <a href="https://ottawa.ca/en/living-ottawa/laws-licences-and-permits/laws/laws-z/atv-orv-and-snowmobile-law-no-2019-421" rel="noopener">City of Ottawa</a></li>
+    <li><strong>No motor vehicles</strong> in the Dufferin County Forest and the Halton Regional Forest, or on land of the Long Point Region Conservation Authority. Snowmobiles have their own rules. <a href="https://www.dufferincounty.ca/forest/recreational-use" rel="noopener">Dufferin</a>, <a href="https://www.halton.ca/Repository/By-Law-31-10" rel="noopener">Halton</a>, <a href="https://www.lprca.on.ca/outdoor-recreation/hunting/" rel="noopener">Long Point Region</a></li>
+    <li><strong>Conservation areas around Hamilton and Milton</strong> charge at the gate or for parking. <a href="https://conservationhamilton.ca/admissions-fees/" rel="noopener">Hamilton</a>, <a href="https://www.conservationhalton.ca/park-fees-membership-rates/" rel="noopener">Conservation Halton</a></li>
+    <li><strong>Quetico’s backcountry</strong> needs a permit, booked with your entry point. <a href="https://www.ontarioparks.ca/park/quetico/camping" rel="noopener">Ontario Parks</a></li>
+    <li><strong>Haliburton Forest</strong> is private land. Adults need its day or season permit, for about April to mid-October, also to walk. That permit does not cover ATVs, side-by-sides or dirt bikes. <a href="https://www.haliburtonforest.com/book-online/book-property-day-pass/" rel="noopener">Haliburton Forest</a></li>
+    <li><strong>Pukaskwa’s Coastal Trail</strong> needs a reserved backcountry permit and a safety talk with the park before you start. It is open from May 15 to October 14, weather permitting. <a href="https://parks.canada.ca/pn-np/on/pukaskwa/activ/experience/arriere-back" rel="noopener">Parks Canada</a></li>
     <li><strong>Club trails:</strong> many ATV clubs ask for a permit. <a href="https://ofatv.org/" rel="noopener">Ontario Federation of ATV Clubs</a>, <a href="https://www.thetrail.ca/" rel="noopener">Eastern Ontario Trails Alliance</a></li>
     <li><strong>Snowmobiles:</strong> club trails need a permit of the <a href="https://www.ofsc.on.ca/permits/" rel="noopener">Ontario Federation of Snowmobile Clubs</a>.</li>
   </ul>
@@ -729,8 +816,8 @@ def ontario_page(index):
     <a href="https://www.lioapplications.lrc.gov.on.ca/CLUPA/index.html" rel="noopener">Crown Land Use Policy Atlas <span>What a piece of Crown land may be used for</span></a>
   </p>
 
-  <h2>All {len(squares)} map squares</h2>
-  <p>The map loads one square at a time.</p>
+  <h2>All {len(squares)} places on the map</h2>
+  <p>Each link opens the map there.</p>
   <p class="region-links">
 {rows}
   </p>
@@ -744,7 +831,7 @@ def ontario_page(index):
   <p>Contains information licensed under the Open Government Licence – Ontario. © OpenStreetMap contributors. <a href="/sources#ontario-canada">Terms and dates</a></p>
 """
     return "ontario", page("ontario", "Ontario Trail Map: Crown Land, Hiking and ATV Trails | Trailcheat",
-                           "New: a free trail map of southern and central Ontario. Crown land, parks, hiking and ATV trails with their passes, campsites, boat launches, and what is still missing.",
+                           "New: a free trail map of Ontario, from Niagara and Ottawa to Lake Superior. Crown land, parks, hiking and ATV trails with their passes, campsites, boat launches, and what is still missing.",
                            [("Home", ""), ("Places", "places"), ("Ontario", "ontario")], body)
 
 

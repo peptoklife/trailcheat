@@ -196,19 +196,23 @@
     return c.how === 'look' ? c.name + far + ': it was closed when we read the page. Check first whether it is open.' : c.how === 'usual' ? c.name + far + ': usually open by now, check first. It was closed when we last read the page' + '.' : c.how === 'after' ? c.late ? c.name + far + ': closed every year to ' + said(c.days[1]) + ', and longer if the ground is wet. Check first.' : c.name + far + ': its closure was to end on ' + said(c.days[1]) + ' and may have been made longer. Check first.'
       : c.name + far + ': may be closed that day. ' + c.unsure + (/\bask\b/i.test(c.unsure) ? '' : ' Ask ' + c.by + '.');
   }
+  var toldShut = [];
   function shutNote(text, c) {          // one line, with the way to the page: the visitor can check
-    var at = B.permits && B.permits.link && B.permits.link(c.link), li = el('li', text + why(c, at), 'plan-warn', notes);
+    var at = B.permits && B.permits.link && B.permits.link(c.link), all = text + why(c, at);
+    if (toldShut.indexOf(all) >= 0) return;      // two parts of one closure with one name
+    toldShut.push(all);
+    var li = el('li', all, 'plan-warn', notes);
     if (!at) return;
     var a = el('a', 'Official page: ' + c.by, '', li);
     a.href = at; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.className = 'site-link';
   }
   // A way around a place that may be closed that day: which one, why, and whom to ask
   function skirting(c) {
-    return 'Goes around ' + c.name + ', may be closed: ask ' + c.by + '. ' + (c.how === 'look' ? 'It was closed when we read the page.' : c.how === 'after' ? 'Its closure was to end on ' + said(c.days[1]) + ' and may last longer.' : c.unsure) + ' The shorter way may lead over it.';
+    return 'Goes around ' + c.name + ', may be closed: ask ' + c.by + '. ' + (c.how === 'look' ? 'It was closed when we read the page.' : c.how === 'after' ? 'Its closure was to end on ' + said(c.days[1]) + ' and may last longer.' : c.unsure) + ' Another way may lead over it.';
   }
   // What the legs say of closures: { around: [keys], skirts: [keys], inside: [[letter, key]], maybe: { key: metres }, none: [keys] }
   function shuts() {
-    var o = { around: [], skirts: [], inside: [], maybe: {}, none: [], over: [], cross: [], beside: [] };
+    var o = { around: [], skirts: [], rest: [], inside: [], maybe: {}, none: [], over: [], cross: [], beside: [] };
     function put(list, k) { if (shutBy[k] && list.indexOf(k) < 0) list.push(k); }
     if (shutBy) (legs || []).forEach(function (l, i) {
       var held = [];
@@ -219,7 +223,8 @@
       Object.keys(l.cross || {}).forEach(function (k) { if (held.indexOf(k) < 0 && o.over.indexOf(k) < 0) put(o.cross, k); });
       Object.keys(l.maybe || {}).forEach(function (k) { if (shutBy[k]) o.maybe[k] = (o.maybe[k] || 0) + l.maybe[k]; });
     });
-    o.skirts = o.skirts.filter(function (k) { return !o.maybe.hasOwnProperty(k) && o.around.indexOf(k) < 0; });      // another part of the trip runs over it: that is said already
+    o.rest = o.skirts.filter(function (k) { return o.maybe.hasOwnProperty(k); });      // over a piece of it, and around the rest
+    o.skirts = o.skirts.filter(function (k) { return !o.maybe.hasOwnProperty(k) && o.around.indexOf(k) < 0; });
     o.everyone = o.cross.filter(function (k) { return shutBy[k].who === 'all'; });      // closed to everyone, on foot too: no line goes through it
     return o;
   }
@@ -229,6 +234,7 @@
     return c.on ? 'on ' + c.on.map(said).join(' and ') + ' (your trip lies in two time zones)' : d === today() ? 'today' : 'on ' + said(d);
   }
   function shutNotes(o) {
+    toldShut = [];
     if (!shutBy && noRoads) { note('Closed roads and trails are not known here. Check before you go.', true); return; }
     if (!shutBy) { note('The list of closures by parks and forests did not load. A road on this route may be closed: check before you go.', true); return; }
     if (shutSaved) note(shutSaved, true);
@@ -240,7 +246,7 @@
     o.around.forEach(function (k) { shutNote('Left out, closed ' + thatDay(shutBy[k]) + ': ' + shutBy[k].name + '. This route goes around it.', shutBy[k]); });
     o.skirts.forEach(function (k) { shutNote(skirting(shutBy[k]), shutBy[k]); });
     o.beside.forEach(function (k) { if (o.over.indexOf(k) < 0) shutNote(doubt(shutBy[k], 0, 'beside'), shutBy[k]); });
-    Object.keys(o.maybe).forEach(function (k) { shutNote(doubt(shutBy[k], o.maybe[k]), shutBy[k]); });
+    Object.keys(o.maybe).forEach(function (k) { shutNote(doubt(shutBy[k], o.maybe[k]) + (o.rest.indexOf(k) >= 0 ? ' This route goes around the rest of it.' : ''), shutBy[k]); });
   }
 
   // ---- The whole trip as one line, with where each point is along it
