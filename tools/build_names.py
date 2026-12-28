@@ -57,7 +57,7 @@ PREFERRED = {
     "animas": {"Alpine Loop", "Engineer Pass", "Imogene Pass", "Ophir Pass"},
     "zion": {"The Narrows", "Observation Point", "Angels Landing", "West Rim Trail"},
     "whitemountains": {"Mount Washington", "Franconia Ridge", "Franconia Ridge Trail"},
-    "panguitch": {"Queens Garden", "Queens Garden Trail"},
+    "panguitch": {"Queens Garden", "Queens Garden Trail", "Thors Hammer"},
     "maggievalley": {"Alum Cave Trail", "Laurel Falls Trail", "Rainbow Falls Trail", "Chimney Tops Trail", "Kuwohi", "Mount Le Conte", "Charlies Bunion"},
     "asheville": {"Looking Glass Rock Trail", "Art Loeb Trail", "Graveyard Fields Loop Trail", "Black Balsam Knob", "Mount Mitchell"},
     "bannerelk": {"Brown Mountain", "Linville Gorge", "Table Rock Summit Trail", "Hawksbill Trail"},
@@ -74,6 +74,21 @@ PREFERRED = {
     "uwharrie": {"Dickey Bell OHV", "Dutch John OHV", "Falls Dam OHV", "Daniel OHV", "Wolf Den OHV", "Rocky Mt. Loop OHV", "Badin Lake"},
     "tahoe": {"Rubicon Trail", "Tahoe Rim Trail"},
     "yosemite": {"John Muir Trail", "Half Dome", "Clouds Rest", "Mist Trail"},
+    "highuintas": {"Kings Peak"},
+    "rubylake": {"Ruby Lake"},
+    "deeth": {"Angel Lake"},
+    "truckee": {"Mount Rose"},
+    "glenwood": {"Hanging Lake"},
+    "frisco": {"Grays Peak"},
+    "fraser": {"Dream Lake", "Chasm Lake"},
+    "roaringfork": {"Independence Pass"},
+    "packwood": {"Spirit Lake"},
+    "mountbaker": {"Mount Baker"},
+    "northbend": {"Lake Serene", "Bridal Veil Falls"},
+    "rosslake": {"Ross Lake"},
+    "alvord": {"Steens Mountain"},
+    "jackson": {"Jenny Lake", "Delta Lake", "Bradley Lake", "Lake Solitude", "Jackson Lake"},
+    "glacier": {"Iceberg Lake", "Avalanche Lake"},
     # Ontario
     "wawa": {"Orphan Lake Trail", "Nokomis Trail", "Peat Mountain Trail", "Coastal Trail", "Old Woman Bay"},
     "agawa": {"Coastal Trail", "Agawa Rock Pictographs Trail", "Edmund Fitzgerald Trail", "Pancake Bay Provincial Park"},
@@ -118,13 +133,13 @@ PREFERRED = {
     "grandcanyon": {"Bright Angel Trail", "South Kaibab Trail", "North Kaibab Trail", "Hermit Trail"},
     "lakepleasant": {"Toms Thumb Trail", "Camelback Mountain", "Piestewa Peak"}, "phoenix": {"South Mountain Park"}, "superstitions": {"Peralta Canyon Trail", "Siphon Draw Trail"}, "mountlemmon": {"Romero Trail"},
     "cedropeak": {"La Luz 05137"}, "robledo": {"Dripping Springs Trail", "Organ Needle Trail"}, "lakehavasu": {"Crack-In-The-Mountain-Trail (Yellow)"},
-    "lakemead": {"Hoover Dam", "Arizona Hot Springs", "Gold Strike Hot Springs", "Goldstrike Canyon", "Historic Railroad Trail", "Liberty Bell Arch", "River Mountains Loop", "Nellis Dunes Recreation Area"},
+    "lakemead": {"Hoover Dam", "Arizona Hot Springs", "Gold Strike Hot Springs", "Goldstrike Canyon", "Historic Railroad Trail", "Liberty Bell Arch", "River Mountains Loop", "Nellis Dunes Recreation Area", "Lake Mead"},
     "page": {"Horseshoe Bend Trail", "Horseshoe Bend Overlook", "Cathedral Wash Trail", "Spencer Trail", "Lower Antelope Canyon Trail", "Upper Antelope Canyon"},
     "ironwood": {"Hunter Trail", "Sunset Vista Trail"}, "tucsonmountains": {"Hugh Norris Trail", "King Canyon Trail", "Sendero Esperanza Trail", "Valley View Trail", "Signal Hill Trail"},
     "cochise": {"Cochise 279", "Slavin Gulch 332"}, "petrifiedforest": {"Blue Mesa", "Crystal Forest Trail", "Giant Logs Trail"},
     "chaco": {"Pueblo Alto Loop Trail", "Penasco Blanco Trail", "Bisti Trail", "South Mesa Trail"}, "jean": {"Jean Dry Lake", "Roach Dry Lake", "Teutonia Peak Trail"},
     "goldbutte": {"Gold Butte National Monument"}, "safford": {"Hot Well Dunes Recreation Area"}, "sandmountain": {"Sand Mountain Recreation Area"},
-    "moab": {"White Rim Road", "Hidden Valley", "Slickrock", "Elephant Hill"},
+    "moab": {"White Rim Road", "Hidden Valley", "Slickrock", "Elephant Hill", "Dead Horse Point"},
 }
 TRAILS = {"Hiking trail", "Motor trail", "Snowmobile trail", "Road or trail", "Route of several trails"}
 ROUTES = TRAILS | {"Road or street", "Motor route", "Forest road", "BLM route"}
@@ -342,6 +357,19 @@ def fair(rows):
     return [[now, *r[1:]] for r in rows if (now := old_names.fair(r[0], r[1], old_names.corners(r)))]
 
 
+def index_preferred(rows, highlights, preferred):
+    # A new preference can also use a landmark already in the shipped index.
+    # Keep the original point for long trails and other featured records.
+    indexed = {plain(r[0]) for r in highlights}
+    for name, kind, *at in rows:
+        key = plain(name)
+        if key not in preferred or key in indexed or PRIVATE.search(name) or roads.home(name):
+            continue
+        point = at if len(at) == 2 else [(at[0] + at[2]) / 2, (at[1] + at[3]) / 2]
+        highlights.append([name, kind, *[round(v, 4) for v in point], 100])
+        indexed.add(key)
+
+
 def main():
     famous = destinations()
     out, towns, highlights, seen, old = {}, {}, {}, set(), {}
@@ -357,6 +385,7 @@ def main():
     with open(os.path.join(areas.ROOT, "data", "switzerland_towns.json")) as f:
         villages = json.load(f)                         # tools/switzerland.py --towns
     for a in areas.AREAS:
+        preferred = {plain(name) for name in PREFERRED.get(a, ())}
         abroad = areas.AREAS[a].get("country") == "Switzerland"
         folder = storage.home(known.get(a) or {"id": a}, areas.ROOT)      # never an older copy than the one in the storage
         path = os.path.join(folder or "", "places.json")
@@ -367,11 +396,11 @@ def main():
                 out[a] = [r for r in fair(old["names"].get(a) or []) if tuple(r) not in seen]
                 towns[a] = fair(old["towns"].get(a) or [])
                 highlights[a] = fair(old.get("famous", {}).get(a, []))
+                index_preferred(out[a], highlights[a], preferred)
                 seen.update(map(tuple, out[a]))
             continue
         measured, drawn = long_trails(Path(path).parent), OnLine(Path(path).parent, usual_names(areas.AREAS[a]["box"]))
         rows, towns[a], featured = [], [], {}
-        preferred = {plain(name) for name in PREFERRED.get(a, ())}
         with open(path) as f:
             for name, kind, *at in fair(json.load(f)):
                 if abroad and kind == "Town or place" and not any(abs(x - at[0]) < 0.001 and abs(y - at[1]) < 0.001 for x, y in villages.get(name, ())):
