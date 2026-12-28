@@ -355,8 +355,9 @@
       if (d.no) B.toast(d.no, true); else B.saveAs(d);
     }
     if (c.source === 'snow_trails' || /^CH/.test(c.props.src || '') || !B.permits) { ready(); return; }
-    if (!B.permits.ready()) B.toast('Looking for permit and closure rules\u2026');
-    B.permits.load().then(ready, function () { c.noPermits = true; ready(); });
+    var scope = window.PermitCells && window.PermitCells.lines(B.line.pieces(c.source, c.props).map(function (p) { return p.line; }));
+    if (!B.permits.ready(scope)) B.toast('Looking for permit and closure rules\u2026');
+    B.permits.load(scope).then(ready, function () { c.noPermits = true; ready(); });
   }
   [['Save this road', /road/], ['Save this trail', /trail/]].forEach(function (a) {
     B.actions.push({ icon: 'save', label: a[0], show: function (c) { return !!WORD[c.source] && a[1].test(c.source); }, run: run });
