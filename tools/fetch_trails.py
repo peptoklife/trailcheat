@@ -271,7 +271,8 @@ def main():
         if p.get("trailtype") == "Water Trail" or ((p.get("nationaltraildesignation") or "").startswith("NHT") and not p.get("hikerpedestrian")
                                                    and "Washington State" in (p.get("sourceoriginator") or "")):
             continue                                    # a way for boats, or the line of an old journey: neither is a trail to walk
-        name = tidy(p.get("name"), p.get("trailnumber") if p.get("name") else "")
+        number = "" if re.match(r"TRA-\d", p.get("trailnumber") or "") else p.get("trailnumber")          # Nebraska's state parks: a number of their own books, on no sign
+        name = tidy(p.get("name"), number if p.get("name") else "")
         if NO_TRAIL.search(name):
             continue
         if areas.WASHINGTON and washington.GENERIC.fullmatch(name):
