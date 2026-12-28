@@ -219,24 +219,24 @@
     var slug = o.base.replace(/\//g, ''), state = $('save-state'), act = $('save-now'), drop = $('save-drop'), pack = null, busy = false;
   /* A newer version of this page: its worker asks which code runs here. While <html data-busy> is set (saving, looking around, directions), the reload waits */
   (function () {
-    var slug = o.base.replace(/^\/ski\/|\/$/g, ''), me = document.documentElement.dataset, sw = navigator.serviceWorker, KEY = 'fresh-' + slug, waiting = false, latest = '';
+    var slug = o.base.replace(/^\/ski\/|\/$/g, ''), me = document.documentElement.dataset, sw = navigator.serviceWorker, KEY = 'fresh-' + slug, waiting = false, latest = '', asks = 0;
     function say(words) {
       var p = document.getElementById('older');
       if (!p) { p = document.createElement('p'); p.id = 'older'; p.setAttribute('role', 'alert'); addEventListener('click', function () { setTimeout(place, 50); }); }
       p.textContent = words; place(p);
     }
     function place(p) {          // where it is seen: at the top of an open sheet, or under the red line
-      p = p && p.id === 'older' ? p : document.getElementById('older'); var sheet = document.querySelector('.sheet:not([hidden])'), strip = document.querySelector('.strip');
+      p = p && p.id === 'older' ? p : document.getElementById('older'); if (!p) return; var sheet = document.querySelector('.sheet:not([hidden])'), strip = document.querySelector('.strip');
       if (sheet) { if (sheet.firstChild !== p) sheet.insertBefore(p, sheet.firstChild); } else if (strip) { if (strip.nextSibling !== p) strip.parentNode.insertBefore(p, strip.nextSibling); } else document.body.insertBefore(p, document.body.firstChild);
     }
     function tried(v) { try { if (v) sessionStorage.setItem(KEY, v); return sessionStorage.getItem(KEY); } catch (e) { return v ? null : me.code; } }          // no memory: never reload in a circle
     function newer(words) {          // unless this very page is the newest one: only its copy for no signal is behind then
-      var over = false, asked = latest, end = setTimeout(done, 10000);
-      function done(t) { if (over) return; over = true; clearTimeout(end); if (latest !== asked) return; if (!t || t.indexOf('data-code="' + me.code + '"') < 0) say(words); else { var p = document.getElementById('older'); if (p) p.remove(); } }          // a still newer one spoke meanwhile: its words stay
+      var over = false, mine = ++asks, end = setTimeout(done, 10000);
+      function done(t) { if (over) return; over = true; clearTimeout(end); if (mine !== asks) return; if (!t || t.indexOf('data-code="' + me.code + '"') < 0) say(words); else { var p = document.getElementById('older'); if (p) p.remove(); } }          // only the last question counts
       fetch('/ski/' + slug, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(done, function () { done(); });
     }
     function renew(code) {
-      latest = code;          // while the page is busy a second new version may come: the last one counts
+      latest = code; asks++;          // while the page is busy a second new version may come: the last one counts
       if (code === me.code) return;
       if (tried() === code) return newer('A newer version of this map is out, but it could not be loaded. Words and warnings here may be old. Close this page and open it again with a signal.');
       if (me.busy || from.value || to.value || document.body.classList.contains('wx-on')) { say('A newer version of this map is ready. It loads when you are done here.'); if (!waiting) { waiting = true; setTimeout(function () { waiting = false; renew(latest); }, 1000); } return; }
