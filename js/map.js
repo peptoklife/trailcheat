@@ -3072,7 +3072,7 @@
   // stop, 3: the rest is on its way, 4: all here (or did not come). eager: the rest is very slow, so show what is here meanwhile.
   var step = 0, restTimer = 0, eager = false, farOut = false;
   function busy() { return waiting > 0 || step > 0 && step < 4; }
-  var quickRequest, quickFailed = false, destinationWeight = new WeakMap();
+  var quickRequest, quickFailed = false, destinationWeight = new WeakMap(), firstSki = null;
   // Other names people use for well-known hikes ("Half Dome cables"), from layers/permits.json (js/permits.js): area -> rows like the other lists
   var hikeNames = {}, hikesLost = false;
   document.addEventListener('bcm:permits', function () {
@@ -3098,24 +3098,46 @@
       }).catch(function () { quickFailed = true; return null; });
     }
     quickFailed = false;
-    // The smaller landmarks list can answer a search while the towns are
-    // still in flight. Keep one shared request for the full pair and retries.
-    var famous = read('famous').then(function (data) {
-      Object.keys(data || {}).forEach(function (id) {
-        data[id].forEach(function (row) {
-          if (row.length === 5) destinationWeight.set(row, row.pop());
+    // Give the short list the first turn on a slow connection. A missing
+    // or outdated copy must never prevent the two full lists from loading.
+    var first = highlights ? Promise.resolve() : fresh('js/search-first.json').then(function (r) {
+      if (!r.ok) throw 0;
+      return r.json();
+    }).then(function (data) {
+      var preview = {};
+      Object.keys(data.areas).forEach(function (id) {
+        preview[id] = data.areas[id][1];
+        preview[id].forEach(function (row) {
+          if (row[1] !== 'Town or place' && row.length === 4) destinationWeight.set(row, 100);
         });
       });
-      return bareAll(data).then(function () {
-        highlights = data || highlights || {};
-        if (data && !towns && !find.hidden && findBox.value.trim()) search(true);
+      firstSki = new Map(data.ski.map(function (row) { return [row[0], row]; }));
+      highlights = preview;
+      if (!find.hidden && findBox.value.trim()) search(true);
+    }).catch(function () { /* The full lists work without the preview. */ });
+    quickRequest = first.then(function () {
+      var famous = read('famous').then(function (data) {
+        Object.keys(data || {}).forEach(function (id) {
+          data[id].forEach(function (row) {
+            if (row.length === 5) destinationWeight.set(row, row.pop());
+          });
+        });
+        return bareAll(data).then(function () {
+          if (data && !firstSki) {
+            highlights = data;
+            if (!towns && !find.hidden && findBox.value.trim()) search(true);
+          }
+          return data;
+        });
       });
-    });
-    var places = read('towns').then(function (data) {
-      return bareAll(data).then(function () { return data; });
-    });
-    quickRequest = Promise.all([famous, places]).then(function (data) {
+      var places = read('towns').then(function (data) {
+        return bareAll(data).then(function () { return data; });
+      });
+      return Promise.all([famous, places]);
+    }).then(function (data) {
+      highlights = data[0] || highlights || {};
       towns = data[1] || towns || {};
+      firstSki = null;
       if (AREAS) setTimeout(known, 0, 'moab');      // its set is made now, not at the first text that needs it
     });
     return quickRequest;
@@ -4085,6 +4107,8 @@
     if (gps) rows.push({ title: c.lat.toFixed(6) + ', ' + c.lng.toFixed(6), sub: 'GPS coordinates: go there', act: function () { goCoords(c); } });
     var ski = [], saysSki = /\b(?:ski|skiing|resort|lifts?)\b/i.test(text), told = '';
     SKI.forEach(function (s) {
+      var short = firstSki && firstSki.get(s.id);
+      if (short) s = Object.assign({}, s, { name: short[1], state: short[2] });
       if (hasAll(text, s.name + ' ski area resort lift skiing ' + (stateNames[s.state] || ''), s.state)) (bare(s.name).indexOf(bare(placeQuery(text).place || text)) === 0 ? ski : skiLater).push({ ski: s, title: s.name + ' ski area', sub: skiWords(s), act: function () { goSki(s); } });      // "Mount Washington" is not Crystal Mountain, Washington
     });
     BACKCOUNTRY.forEach(function (b) {
