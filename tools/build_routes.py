@@ -305,7 +305,7 @@ def official(p):
 
 def season(p):
     """["N", name, "11/01-03/31"] for a motor trail on a state's list with closed days in its note. The list opens nothing in the planner, but its closed days count."""
-    if not p.get("by") or not p.get("motor") or p.get("wilderness"):
+    if p.get("by") in (None, "", "USGS trail records") or not p.get("motor") or p.get("wilderness"):      # USGS: known by its name only, on no state's list (Flambeau: the Forest Service's own record has its days)
         return None
     off = shared_seasons.days(p.get("note"))
     return ["N", p.get("name") or "", off] if off else None
