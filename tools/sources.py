@@ -374,7 +374,7 @@ S("canada-weather", "ON", "Environment and Climate Change Canada: forecasts and 
   "Data Server End-use Licence: free to use with its credit line. Alerts must be passed on unaltered. Use here does not mean that the department endorses this site.", "https://eccc-msc.github.io/open-data/licence/readme_en/",
   "Contains information licenced under the Data Server End-use Licence of Environment and Climate Change Canada.", LIVE, ("api.weather.gc.ca", "weather.gc.ca", "eccc-msc.github.io"), mark="conditions")
 S("ontario-links", "ON", "Ontario Parks, Parks Canada, the forests, clubs and road information", "https://www.ontarioparks.ca/", "Links only: passes, permits, closures, fire bans and road conditions. No map data of the clubs or of the Bruce Trail Conservancy is on this map.",
-  "Links only.", None, "None needed for a link", "None", ("www.ontarioparks.ca", "parks.canada.ca", "grca.on.ca", "www.northumberland.ca", "www.thetrail.ca", "www.ottawavalleytrail.com", "www.kawarthalakes.ca", "ofatv.org", "511on.ca", "www.lioapplications.lrc.gov.on.ca", "www.ofsc.on.ca", "brucetrail.org"))
+  "Links only.", None, "None needed for a link", "None", ("www.ontarioparks.ca", "parks.canada.ca", "grca.on.ca", "www.northumberland.ca", "www.thetrail.ca", "www.ottawavalleytrail.com", "www.kawarthalakes.ca", "ofatv.org", "www.countyofrenfrew.on.ca", "brucecounty.on.ca", "parktoparktrail.org", "511on.ca", "www.lioapplications.lrc.gov.on.ca", "www.ofsc.on.ca", "brucetrail.org"))
 
 # ---------- Switzerland ----------
 S("swisstopo", "CH", "swisstopo, Federal Office of Topography: swissTLM3D, swissNAMES3D, swissBOUNDARIES3D, National Map, SWISSIMAGE",
