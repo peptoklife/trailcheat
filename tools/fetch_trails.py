@@ -173,7 +173,7 @@ def main():
     def other_number(a, b):
         """"Cline Buttes OHV Trail 26" is not "Cline Buttes OHV Trail 27"."""
         one, two = (set(re.findall(r"\d+", x or "")) for x in (a, b))
-        return bool(one and two and not one & two)
+        return bool(one and two and not one <= two and not two <= one)      # a forest number may stand beside it
 
     def same_name(a, b):
         """Two words in common, or the whole name the same ("Rubicon Trail", "Rubicon"; not "BLM 4206" and "BLM 4207"): the same trail."""
@@ -339,15 +339,15 @@ def main():
             named = [m for m in beside if same_name(p.get("name"), m["name"])]
             on = same_ground(line, named)
             m = on or same_ground(line, beside)
-            if any(n["on_road"] for n in beside):       # the record of a trail on a road speaks only for a line on that very ground. For any other line it is as if it were not there
-                if not (m and m["road"]):
-                    if not near:
-                        m = None
-                    else:
-                        named, beside = ([n for n in some if not n["on_road"]] for some in (named, beside))
-                        m = same_ground(line, named) or same_ground(line, beside)
-                elif not on:
-                    named = [n for n in named if near and not n["on_road"]]
+            # The record of a trail on a road speaks only for a line on that very ground, and for any other line it is as if it were not there.
+            # With the line's own name, other trails of that name may make up the rest of it; without, the roads alone must lie under it.
+            if any(n["on_road"] for n in beside):
+                if not (on and on["road"]):
+                    road = same_ground(line, [n for n in beside if n["on_road"]])
+                    named, beside = ([n for n in some if not n["on_road"]] for some in (named, beside))
+                    m = near and same_ground(line, named) or road or near and same_ground(line, beside) or None
+                    if road and not near:
+                        named = []
         if not f["properties"].get("motor") and (near or m):
             if m and not p.get("note") and (no or not named) and same_trail(p.get("name"), m["name"], no):      # the same trail drawn twice: the agency's record holds, and it stands as the source
                 if m["mixed"]:

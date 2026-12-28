@@ -85,6 +85,9 @@ BLM_CASES = [
     ("on a road under a part of it, a motor trail of its name 40 m away", ("Pine Loop", BLANK, 0), [("Flat Loop", "OHV", "Y", 0, 700), ("Pine Loop", "OHV", "N", 0, 1000, 1000, 40)], [("Pine Loop", "BLM", ""), ("Pine Loop", "USGS", None)]),
     ("on a road 40 m away, BLM has not decided on the trail itself", ("Pine", BLANK, 40), [("Flat Loop", "OHV", "Y", 0, 1000)], [("Pine", "USGS", "not decided")], [("Pine", None, 40, 0, 1000)]),
     ("on a road of another name, BLM has not decided on the trail itself", ("Pine", BLANK, 0), [("Flat Loop", "OHV", "Y", 0, 1000)], [("Pine", "USGS", "not decided")], [("Pine", None, 0, 0, 1000)]),
+    ("on a road under most of it, another trail under the rest", ("Pine Loop", BLANK, 0), [("Oak Ridge", "ATV", "N", 0, 200), ("Pine Loop", "OHV", "Y", 200, 1000)], [("Oak Ridge", "BLM", ""), ("Pine Loop", "USGS", None)]),
+    ("on a road, one of two numbers the same", ("Pine Loop 2024 Trail 26", BLANK, 0), [("Pine Loop 2024 Trail 27", "OHV", "Y", 0, 1000)], [("Pine Loop 2024 Trail 26", "USGS", None)]),
+    ("on a road, a forest number beside the trail's", ("Pine OHV Trail 26 2157", BLANK, 0), [("Pine OHV Trail 26", "OHV", "Y", 0, 1000)], [("Pine OHV Trail 26 2157", "BLM", "")]),
     ("on a road, on foot", ("Flat Loop", BLANK, 0), [("Flat Loop", "Hiking Only", "Y", 0, 1000)], [("Flat Loop", "USGS", None)]),
 ]
 fetch_trails.areas.OREGON = True
