@@ -2691,6 +2691,22 @@
     if (window.BCM.permits) window.BCM.permits.show(el, lngLat, el._search || el._props, el._search ? 'search' : el._source, function () { if (spot && spot.getElement().contains(el)) fitMenu(); });
     else noRules(el, early);
     if (early) document.addEventListener('DOMContentLoaded', redo, { once: true });
+    if (window.BCM.loadTools && !window.BCM.toolsReady) {
+      window.BCM.loadTools().then(function () {
+        if (spot !== selected) return;
+        if (!el.querySelector('details[open]')) { redo(); return; }
+        // Preserve open details while the remaining actions arrive.
+        var late = document.createElement('div');
+        actionButtons(late, aboutSpot, closeSpot);
+        Array.from(late.children).forEach(function (button) {
+          var icon = button.dataset.icon;
+          if (el.querySelector('[data-icon="' + icon + '"]')) return;
+          (icon === 'trip' ? acts : extras).appendChild(button);
+        });
+        if (extras.children.length && !more.parentNode) el.appendChild(more);
+        fitMenu();
+      });
+    }
     if (cell) row(el, 'Cell coverage', cell);
     careHere(el, lngLat);
     if (window.BCM.fires) row(el, 'Active fires', window.BCM.fires.at(lngLat, el._props));
@@ -2708,16 +2724,33 @@
     drop.textContent = 'Drop a marker';
     drop.addEventListener('click', function () { if (spot) spot.remove(); addMark(lngLat); });
     acts.appendChild(drop);
-    if (window.BCM && window.BCM.stand) {
+    if (window.BCM && (window.BCM.stand || window.BCM.loadTools)) {
       var look = document.createElement('button');
       look.type = 'button';
       look.dataset.icon = 'eye';
       look.className = 'copy';
       look.textContent = 'Look around';
-      look.addEventListener('click', function () { if (spot) spot.remove(); window.BCM.stand.here(lngLat); });
+      look.addEventListener('click', function () {
+        function start() {
+          if (!window.BCM.stand || !window.BCM.heights || !spot) return;
+          // The card can be redrawn while the tools arrive. Keep the tap
+          // if the new card still belongs to the place the visitor chose.
+          var at = spot.getLngLat();
+          if (at.lng !== lngLat.lng || at.lat !== lngLat.lat) return;
+          spot.remove();
+          window.BCM.stand.here(lngLat);
+        }
+        if (window.BCM.stand && window.BCM.heights) start();
+        else if (window.BCM.loadTools) {
+          look.textContent = 'Loading…';
+          window.BCM.loadTools().then(start);
+        }
+      });
       acts.appendChild(look);
     }
-    actionButtons(acts, function () { return { lngLat: lngLat, name: '', source: el._source, props: el._props || {}, closed: !!first }; }, function () { if (spot) spot.remove(); });
+    function aboutSpot() { return { lngLat: lngLat, name: '', source: el._source, props: el._props || {}, closed: !!first }; }
+    function closeSpot() { if (spot) spot.remove(); }
+    actionButtons(acts, aboutSpot, closeSpot);
     var more = document.createElement('details'), title = document.createElement('summary');
     title.textContent = 'More';
     var extras = document.createElement('div');
