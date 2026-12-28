@@ -318,7 +318,7 @@
       c.forEach(function (p) { top = Math.max(top, p[2]); low = Math.min(low, p[2]); });
       var W = 230, H = 54, x = function (v) { return (v / L * W).toFixed(1); }, y = function (v) { return (4 + (top - v) / Math.max(30, top - low) * (H - 8)).toFixed(1); }, s = 'M0 ' + H;
       for (i = 0; i <= 40; i++) s += 'L' + x(L * i / 40) + ' ' + y(at(L * i / 40));
-      return { path: s + 'L' + W + ' ' + H + 'Z', deg: Math.round(Math.atan(max) * 180 / Math.PI), avg: Math.round(Math.atan((c[0][2] - c[c.length - 1][2]) / L) * 180 / Math.PI), w: W, h: H };
+      return { path: s + 'L' + W + ' ' + H + 'Z', deg: Math.floor(Math.atan(max) * 180 / Math.PI), avg: Math.floor(Math.atan((c[0][2] - c[c.length - 1][2]) / L) * 180 / Math.PI), w: W, h: H };
     }
     function popup(at, source, f, facts) {
       var p = f.properties;
