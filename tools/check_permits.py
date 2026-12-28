@@ -14,8 +14,8 @@ trips by car), "land" (also said on a tap on land of these names or, where it ha
 for hours or closed ground without an outline, and "marks" ([lng, lat, words] at a staging area): js/place-alerts.js puts them on the map and on the riding card; "along": its motor trails carry the words "No motor vehicles from sunset to sunrise"; "trails": said on its trails only, not on roads and streets between them;
 "water": also said on a tap on a lake or creek in the box. "land" may name a wilderness too.
 "ride": a riding place. It is said on motor trails, motor routes and roads and to trips with a motor; with "foot" also on hiking trails and to
-walkers and cyclists, with "bike" to trips by bicycle, with "lines" only on a tap on a hiking trail. "foot" only where the order's own words include people on foot; a rule for
-two groups is two places.
+walkers and cyclists, with "bike" to trips by bicycle, with "lines" only on a tap on a hiking trail. "foot" only where the order's own words include people on foot; "walk": the agency's own reason (damage, danger) for a road closed to vehicles whose page says nothing about walkers: a trip on foot is told to ask first. A rule for
+two groups is two places, the second with "twin", the id of the first: names and ground stay the same.
 "aside": route numbers that the words use only to say where a closure ends.
 "states": what a state asks of an off-highway vehicle, one sentence each ("say", "by", "link", "more", "read"). A state that is not there gets
 the words "could not be read" from js/permits.js. A rule that cannot be read on an official page is left out.
@@ -171,6 +171,13 @@ def main():
             wrong("its parts do not fit its box")
         if any(h.get(k, 1) != 1 for k in ("ride", "foot", "bike", "road", "wild", "along", "trails", "water", "lines")):
             wrong("a switch is 1 or not there")
+        if "twin" in h:                                     # split off from another place: the same ground and the same names
+            other = next((x for x in hikes if x["id"] == h["twin"]), None)
+            for k in ("area", "names", "not", "aka", "long", "land", "box", "parts", "way", "trails", "water", "wild"):
+                if not other or h.get(k) != other.get(k):
+                    wrong(f"its {k} is not that of {h['twin']}, which it was split off from")
+        if "walk" in h and (not re.fullmatch(r"[^.]{5,80}", h["walk"]) or h.get("foot") or not h.get("ride") or not any(r[0] == "Closed" for r in h["rules"])):
+            wrong("walk is the agency's reason for a road closed to vehicles, in a few words, and not beside foot")
         if (h.get("foot") or h.get("bike")) and not h.get("ride"):
             wrong("foot and bike are for riding places")
         for url in [h["link"]] + [m[1] for m in h.get("more", [])]:

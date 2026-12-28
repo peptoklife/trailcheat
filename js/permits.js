@@ -80,9 +80,11 @@
   }
   function all(day) { return (hikes || []).filter(function (h) { return current(h).length || day && current(h, day).length; }); }
   function shut(r) { return r[0] === 'Night' || r[0] === 'Closed' && !/^(later|off)$/.test(stage(r[2], r[3])); }
-  function label(r) {
-    var s = r[0] === 'Closed' && r[2] ? stage(r[2], r[3]) : '';
-    return s === 'now' ? 'Closed now' : s === 'off' ? 'Closed part of the year' : s === 'later' ? 'Closes ' + long(r[2]) : r[0];
+  // Who a closure is for, where it is not for everyone on foot too: never a bare "Closed"
+  function whom(h) { return !h.ride || h.foot ? '' : h.bike ? ' to vehicles' : ' to motor vehicles'; }
+  function label(r, h) {
+    var s = r[0] === 'Closed' && r[2] !== undefined ? stage(r[2], r[3]) : '', to = whom(h);
+    return s === 'now' ? 'Closed now' + to : s === 'off' ? 'Closed part of the year' + to : s === 'later' ? 'Closes' + to + (to ? ' on ' : ' ') + long(r[2]) : r[0] + (/^Closed/.test(r[0]) ? to : '');
   }
   // The rules of a place for a trip: today's, and what is different on its day. Only a closure whose days are known is called closed on a day.
   function planned(h, day) {
@@ -151,14 +153,15 @@
     });
     return same;
   }
-  // Which of these places does a trip come through? One that is a road counts where the trip runs along it for 40 m or more, however long the rest of the trip is: every
+  // Which of these places does a trip come through? One that is a road counts where the trip runs along it for 40 m or more, however long the rest of the trip is (a shorter trip: for most of it): every
   // step belongs to the nearest such road within 60 m (the agencies' lines and the trip's roads lie a little apart). Crossing it is not enough. A point set on it (30 m) is.
   function met(list, lines) {
     var ways = list.filter(function (h) { return h.way && lines.some(function (l) { return l.some(function (q, i) { return inBox(h.box, q, NEAR) || i && touches(h.box, [l[i - 1], q]); }); }); });
-    var sum = ways.map(function () { return 0; });
+    var sum = ways.map(function () { return 0; }), whole = 0;
     if (ways.length) lines.forEach(function (l) {
       l.forEach(function (q, i) {
         var point = l.length < 2, o = i ? l[i - 1] : q, m = i ? Math.hypot((q[0] - o[0]) * Math.cos(q[1] * Math.PI / 180), q[1] - o[1]) * 111320 : point ? 1 : 0, n = Math.min(8000, Math.ceil(m / 10));
+        if (!point) whole += m;
         for (var k = 0; k < n; k++) {
           var t = (k + 0.5) / n, at = [o[0] + (q[0] - o[0]) * t, o[1] + (q[1] - o[1]) * t], d = ways.map(function (h) { return away(h, at); }), min = Math.min.apply(null, d);
           if (min > (point ? 30 : 60)) continue;
@@ -166,7 +169,7 @@
         }
       });
     });
-    return list.filter(function (h) { return h.way ? ways.indexOf(h) >= 0 && sum[ways.indexOf(h)] >= 39.9 : lines.some(function (l) { return meets(h, l); }); });
+    return list.filter(function (h) { return h.way ? ways.indexOf(h) >= 0 && sum[ways.indexOf(h)] > 0 && sum[ways.indexOf(h)] >= Math.min(39.9, whole * 0.6) : lines.some(function (l) { return meets(h, l); }); });
   }
   // Is this a line for motor vehicles, by its layer and its record?
   function motor(source, p) { return /^(mvum_roads|mvum_trails|roads_added)$/.test(source) || source === 'trails' && !!(p.motor || p.vehicle); }
@@ -232,7 +235,7 @@
     if (/^CH/.test(p.src || '')) return false;
     return source === 'roads_added' ? !!(p.open || p.via || /^BLM/.test(p.note || '')) : motor(source, p);
   }
-  function sentence(h, rules) { return (rules || current(h)).map(function (r) { return r[0] + ': ' + r[1]; }).join(' ') + ' ' + age(h) + (link(h.link) ? ' ' + h.link : ''); }
+  function sentence(h, rules) { return (rules || current(h)).map(function (r) { return r[0] + (/^Closed/.test(r[0]) ? whom(h) : '') + ': ' + r[1]; }).join(' ') + ' ' + age(h) + (link(h.link) ? ' ' + h.link : ''); }
 
   // ---- The popup
   function line(box, k, v) {
@@ -257,7 +260,7 @@
     box.textContent = '';
     box.className = 'permit';
     found.forEach(function (h, i) {
-      current(h).forEach(function (r) { line(box, label(r), r[1]); });
+      current(h).forEach(function (r) { line(box, label(r, h), r[1]); });
       proof(box, h, found.slice(i + 1).some(function (x) { return x.read === h.read; }));
     });
   }
@@ -345,6 +348,7 @@
     });
   }
 
+  // walk: why the road is closed to vehicles, for a trip on foot (above)
   function goes(h, kind) { return kind === 'foot' || kind === 'bicycle' ? !h.ride || !!h.foot || !!h.bike && kind === 'bicycle' : !!h.ride || !!h.road; }
 
   B.permits = {
@@ -365,7 +369,12 @@
     // A trip has no trail names to go by, only its way: every rule whose ground it touches is said. With a motor, those about riding and about
     // the road; by bicycle or on foot, those about hiking, and of the riding places those that ask it of everyone.
     trip: function (lines, kind, day) {
-      return met(all(day).filter(function (h) { return goes(h, kind); }), lines).map(function (h) { return 'On or close to this trip, ' + h.by + '. ' + sentence(h, planned(h, day)); })
+      function asks(h) {      // a road closed to vehicles for damage or danger, and nothing said about walkers: they are told to ask, not that it is closed to them
+        return kind === 'foot' && !!h.walk && !goes(h, kind) && h.rules.some(function (r) { return r[0] === 'Closed' && [undefined, day].some(function (d) { return /^(now)?$/.test(stage(r[2], r[3], d)); }); });
+      }
+      return met(all(day).filter(function (h) { return goes(h, kind) || asks(h); }), lines).map(function (h) {
+        return 'On or close to this trip, ' + h.by + '. ' + sentence(h, goes(h, kind) ? planned(h, day) : [['Check first', 'Closed to vehicles because of ' + h.walk + '. The page does not say whether you may walk there: ask first.']]);
+      })
         .concat(hikes && /^(atv|utv|motorcycle)$/.test(kind) ? ruled(lines) : []);
     }
   };
