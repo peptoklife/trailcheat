@@ -100,14 +100,18 @@
   }
   function failed(text) { state = 'failed'; legs = null; gone = text; show(); draw(); }
   // No way is looked for until the visitor has said how they travel: a route for a car would be a guess (and for a hiker, wrong).
+  var detailsTrip;
   function find() {
     clearTimeout(timer);
+    if (cur !== detailsTrip) {
+      detailsTrip = cur;
+      $('plan-details').setAttribute('aria-expanded', 'false');
+      $('plan-details').textContent = 'Details';
+    }
     legs = null; gone = null;
     var id = ++asked;
     if (!cur || cur.pts.length < 2 || cur.choose) { state = ''; show(); draw(); return; }
     state = 'busy';
-    $('plan-details').setAttribute('aria-expanded', 'false');
-    $('plan-details').textContent = 'Details';
     show(); draw();
     timer = setTimeout(function () {
       loadAreas().then(function (as) {
@@ -202,7 +206,13 @@
     var room = map.getContainer(), low = bar.hidden ? 90 : Math.min(room.clientHeight * 0.68, bar.offsetHeight + 34), wide = room.clientWidth > 1100 && !bar.hidden, dock = !bar.hidden && room.clientWidth >= 700 && bar.getBoundingClientRect().left > room.clientWidth * 0.4;     // tablets: the card is at the right
     var header = $('fresh');
     var top = header && !bar.hidden ? Math.max(46, header.getBoundingClientRect().bottom + 16) : 46;
-    map.fitBounds([[x0, y0], [x1, y1]], { padding: dock ? { top: 60, left: 50, right: bar.offsetWidth + 90, bottom: 150 } : wide ? { top: 60, left: bar.offsetWidth + 50, right: 80, bottom: 80 } : { top: top, left: 40, right: 66, bottom: low }, maxZoom: 15 });
+    var bars = $('top-bars').getBoundingClientRect();
+    if (bars.height) top = Math.max(top, bars.bottom - room.getBoundingClientRect().top + 16);
+    var bottom = dock ? 150 : wide ? 80 : low;
+    top = Math.min(top, room.clientHeight - bottom - 40);
+    var padding = { top: top, left: wide && !dock ? bar.offsetWidth + 50 : dock ? 50 : 40,
+      right: dock ? bar.offsetWidth + 90 : wide ? 80 : 66, bottom: bottom };
+    map.fitBounds([[x0, y0], [x1, y1]], { padding: padding, maxZoom: 15 });
   }
 
   // ---- The card
@@ -282,6 +292,8 @@
   // Keep the most important findings above the vehicle buttons on a phone.
   function routeWarning(t) {
     var s = t.sums, messages = [];
+    var closed = (t.orders && t.orders.names || []).concat(t.shut && t.shut.names || []);
+    if (closed.length) messages.push('Closed on or near this route: ' + Array.from(new Set(closed)).join('; ') + '.');
     var passes = B.county && t.line.length > 1 ? B.county.along(t.line, dayOf(cur)) : [];
     t.countyClosed = passes.length > 0;
     if (t.countyClosed) messages.push('County closure on or near route: ' + passes.join(', ') + '.');
@@ -359,6 +371,9 @@
       }
     }
     if (ok) {
+      // Use the latest answers before rendering the warning, including on foot and by bicycle.
+      var r = B.closures && t.line.length > 1 && land() === 'US' ? check(t.line) : null;
+      if (r) { t.shut = r.is; t.orders = r.forest; }
       var warning = routeWarning(t);
       if (warning) {
         sub.hidden = false;
@@ -410,9 +425,7 @@
       if (land() === 'CH') note('Closed trails and roads in Switzerland are not on this map: read the signs, and ask before you go.', true);
       else if (land() === 'ON') note('Closures in Ontario are not on this map: ask the park, forest or club before you go, and read the signs.', true);
       else if (B.closures && t.line.length > 1) {       // js/closures.js (Idaho) and js/forest-orders.js: today's lists where they can be read
-        var r = check(t.line);
-        t.shut = r.is;
-        t.orders = r.forest;
+
         checking = !t.shut;
         var passes = countyNames(t.line);
         if (passes.length) note('On or touching the way, closed ' + when() + ' by what a county says: ' + passes.join('; ') + '. Tap it on the map for the dates and the county’s page.', true);

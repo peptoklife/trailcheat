@@ -641,7 +641,7 @@
   font-size: 11px;
   font-weight: 500;
 }
-@media (max-width: 699px) and (min-height: 561px) {
+@media (max-width: 699px) and (min-height: 561px) and (orientation: portrait) {
   .map-page #plan-bar.plan-overview:has(#plan-main:not([hidden])) {
     max-height: 37dvh;
   }
@@ -649,6 +649,9 @@
   #plan-bar.plan-overview #plan-sub { font-size: 14px; margin-bottom: 6px; }
   #plan-bar.plan-overview .plan-head { gap: 10px; }
   #plan-bar.plan-overview .plan-head button { min-width: 44px; }
+}
+@media (min-width: 700px), (max-height: 560px), (orientation: landscape) {
+  #plan-bar #plan-details { display: none; }
 }
 #plan-bar .plan-do button:disabled {
   display: none;

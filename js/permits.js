@@ -147,17 +147,14 @@
     box.textContent = '';
     box.className = 'permit';
     var all = document.createElement('details'), title = document.createElement('summary');
-    title.textContent = 'Read all rules and sources';
+    title.textContent = 'Sources and date';
     all.appendChild(title);
     found.forEach(function (h, i) {
       h.rules.forEach(function (r) {
-        // Keep restrictions and closure dates intact. Only a long fee or
-        // permit explanation can be shortened to its first complete sentence.
-        var short = /^(Fee|Permit|Timed entry)$/.test(r[0]) && !h.alert &&
-          !/clos|forbid|prohibit|restrict|\bno (?:entry|access|vehicles|riding|hiking|use)\b|not allowed|not permitted|shut|ban\b/i.test(r[1]) &&
-          r[1].match(/^.{1,100}?[.!?](?=\s)/);
-        if (short) {
-          line(box, r[0], short[0]);
+        // Only these two price lists have a hand-written summary. Always show access rules in full.
+        if (r[0] === 'Fee' && (h.id === 'sand-flats' || h.id === 'st-anthony')) {
+          line(box, r[0], h.id === 'sand-flats' ? 'A pass is required. Only the federal Access pass is accepted. No state park passes.' : 'Day use costs $10 a day. Camping fees vary.');
+          title.textContent = 'Prices, sources and date';
           line(all, r[0], r[1]);
         } else line(box, r[0], r[1]);
       });

@@ -333,7 +333,7 @@
     foldCredits();
     map.once('styledata', foldCredits);
     function removeIntro() { intro.remove(); }
-    setTimeout(removeIntro, 5000);
+    map.once('render', function () { setTimeout(removeIntro, 5000); });
     map.once('click', removeIntro);
     map.once('dragstart', removeIntro);
     credits.addEventListener('click', removeIntro);
@@ -1788,6 +1788,7 @@
     var p = document.createElement('p');
     var b = document.createElement('strong');
     b.textContent = k + ': ';
+    if (['Rule', 'Season', 'Know first', 'Limit', 'Warning', 'Width', 'Status', 'Use', 'Park rules', 'Sources disagree', 'Hidden', 'Active fires', 'BLM'].includes(k)) p.classList.add('access-rule');
     p.appendChild(b);
     var text = document.createTextNode(String(typeof v === 'function' ? v() : v));
     p.appendChild(text);
@@ -2592,12 +2593,12 @@
     var extras = document.createElement('div');
     extras.className = 'acts';
     while (acts.firstChild) extras.appendChild(acts.firstChild);
-    ['directions', 'trip', 'save', 'map', 'pin', 'eye', 'back', 'weather'].forEach(function (icon) {
+    ['directions', 'trip', 'save'].forEach(function (icon) {
       var button = extras.querySelector('[data-icon="' + icon + '"]');
       if (button) acts.appendChild(button);
     });
     // Keep the main actions just after the rules and closure notices.
-    var notices = el.querySelectorAll(':scope > .permit:not(.permit-state), :scope > .first-word, :scope > .shut-box, :scope > [role="status"]');
+    var notices = el.querySelectorAll(':scope > :is(.permit:not(.permit-state), .first-word, .shut-box, [role="status"], .machine, .access-rule)');
     var last = notices.length ? notices[notices.length - 1] : el.querySelector('h3');
     if (last && last.parentNode === el) last.after(acts);
     more.append(title, extras);
@@ -2813,6 +2814,7 @@
       var wild = has('wild-fill');
       row(node, 'Land here', isPrivate ? 'Private property'
         : wild ? (wild.properties.name || 'Wilderness') : land ? (land.properties.name || land.properties.kind) : '');
+      if (isPrivate || wild || land && LAND_RULES[land.properties.name]) node.lastElementChild.classList.add('access-rule');
       if (!isPrivate) landRule(node, land);
       if (src === 'trails' && land && !isPrivate) {
         var official = node.querySelector('.site-link');
