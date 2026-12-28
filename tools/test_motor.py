@@ -32,6 +32,7 @@ CASES = [
     ("no record, OHV in its name", ("Ohv # 24", BLANK, 3), ROAD, [("Ohv # 24", "New Hampshire", "ATV trail")]),
     ("no record, only nearby", ("Pine", BLANK, 30), ROAD, [STATE, ("Pine", "USGS", "not confirmed")]),
     ("its own yes for ATVs, two no, only nearby", ("Pine", ("N", "Y", "N"), 30), ROAD, [STATE, ("Pine", "USGS", "ATV trail")]),
+    ("its own yes, nothing near", ("Pine", ATV, 400), ROAD, [STATE, ("Pine", "USGS", "said yes")]),
     ("the same, wide machines left blank", ("Pine", ATV, 30), ROAD, [STATE, ("Pine", "USGS", "")]),
     ("its own yes, no name", ("", ATV, 3), ROAD, [STATE]),
     ("half of the motor trail missing: only that half is put back", ("Oak Hill Road", ATV, 3, 0, 560), ROAD, [STATE, ("Oak Hill Road", "New Hampshire", "ATV trail")]),
@@ -57,7 +58,7 @@ def run(copy, motors):
     with contextlib.redirect_stdout(io.StringIO()):
         fetch_trails.main()
     left = [k for f in got["trails"] for k, v in f["properties"].items() if k == "own" or (k, v) == ("nomotor", "part")]      # "all" stays: build_layers.py reads it
-    return sorted((p["name"], p["source"], p.get("use", "") if p.get("motor") else "not confirmed" if p.get("note") == fetch_trails.BESIDE else None) for p in (f["properties"] for f in got["trails"])), left or (
+    return sorted((p["name"], p["source"], p.get("use", "") if p.get("motor") else "said yes" if p.get("yes") else "not confirmed" if p.get("note") == fetch_trails.BESIDE else None) for p in (f["properties"] for f in got["trails"])), left or (
         ["drawn twice"] if copy[2] < 15 and metres([f for f in got["trails"] if f["properties"].get("motor")]) > 1060 else [])
 
 
@@ -67,6 +68,29 @@ def metres(motors):
 
 
 wrong = 0
+# A "Yes" that only USGS's copy of the record has: (name, name of OpenStreetMap, words, page of a riding area) -> motor trail?, kind, first words of the note
+SAYS = {"use": "ATV trail", "note": "", "by": "Bureau of Land Management trail records of 03/2026, from USGS", "yes": "motorcycles and ATVs"}
+build_layers.roads.load = lambda name: [{"properties": {"kind": "Park Service land", "name": "A park"}, "geometry": {"type": "Polygon", "coordinates": [[[-71, 44], [-70.9, 44], [-70.9, 45], [-71, 45], [-71, 44]]]}}] if name == "land" else \
+    [{"properties": {"source": "BLM"}, "geometry": {"type": "LineString", "coordinates": line(0)}}] if name == "trails" else []
+PAGE = (-71.4, 44.7, -71.2, 44.9, ("motorcycles",), "https://www.blm.gov/visit/x", "December 28, 2026")
+YES = [("Shoshone OHV Trail System - #1", None, 70000, (), (True, "ATV trail", "")), ("Williams Creek Trail", None, 70000, (), (None, None, "Motor use not confirmed: the USGS copy of the record says motorcycles and ATVs")),
+       ("Soda Lake Boardwalk Trail", None, 70000, (), (None, None, None)), ("Colorado Trail", None, 70000, (), (None, None, None)), ("Pine", None, 3, (), (None, None, None)),
+       ("Loop 3", None, 28000, (PAGE,), (True, None, "State record: motorcycles only")), ("Loop 3", None, 70000, (PAGE,), (None, None, "Motor use not confirmed: the USGS copy of the record says motorcycles and ATVs")),
+       ("", "Pine Ridge ATV Trail", 70000, (), (True, None, ""))]
+for name, also, beside, pages, want in YES:
+    build_layers.RIDE_PAGES = {"berlinnh": pages}
+    f = {"properties": {"name": name, "source": "USGS", "yes": dict(SAYS)}, "geometry": {"type": "LineString", "coordinates": line(beside)}}
+    build_layers.named_motor(build_layers.recorded_yes([f]))
+    f["properties"]["also"] = also
+    build_layers.recorded_yes(build_layers.named_motor([f], True), True)
+    p = f["properties"]
+    if (p.get("motor"), p.get("use"), p.get("note") or ("" if p.get("motor") else None)) != want or "yes" in p or p.get("motor") and not p.get("by"):
+        wrong += 1
+        print("WRONG: a Yes for", name or also, p)
+park = {"properties": {"name": "Pine", "source": "USGS", "yes": dict(SAYS)}, "geometry": {"type": "LineString", "coordinates": [[-70.95, 44.5], [-70.94, 44.51]]}}
+if build_layers.recorded_yes([park], True)[0]["properties"] != {"name": "Pine", "source": "USGS"}:
+    wrong += 1
+    print("WRONG: in a national park", park)
 for record, want in (((None, "Yes", None), (True, "", "")), (("Yes", "Yes", "No"), (True, "ATV trail", "")), (("Yes", "No", "No"), (True, "", "State record: motorcycles only")), (("Y", "Y", "Y"), (True, "UTV trail", "")),
                      (("No", "No", "No"), (None, None, None)), (("Null", None, " "), (None, None, None))):      # Michigan's records of 2025 say "Yes" where the older ones say "Y"
     was, fetch_trails.areas.STATES = fetch_trails.areas.STATES, ("MI",)
@@ -91,5 +115,5 @@ for what, copy, motors, want in CASES:
     if found != sorted(want) or left:
         wrong += 1
         print("WRONG:", what, "\n  want", sorted(want), "\n  got ", found, left)
-print("motor trails:", len(CASES) + 11 - wrong, "of", len(CASES) + 11, "cases right")
+print("motor trails:", len(CASES) + 20 - wrong, "of", len(CASES) + 20, "cases right")
 sys.exit(1 if wrong else 0)

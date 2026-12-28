@@ -63,10 +63,12 @@ def state_motor(p):
         return {}
     if not who or not {"MN", "WI", "MI"} & set(areas.STATES):      # used only where the line runs beside another agency's motor trail
         origin = {"New Hampshire GRANIT": "New Hampshire", "New Hampshire Department of Information Technology": "New Hampshire"}.get(p.get("sourceoriginator"), p.get("sourceoriginator") or "")
-        blm = origin == "Bureau of Land Management"
+        blm = origin == "Bureau of Land Management"          # an old copy: BLM's present lists are read by blm_public.py and its friends
+        when = re.findall(r"\d\d/\d{4}", p.get("sourcedatadecscription") or "")
         lead = "BLM: " if blm else "State record: "
         note = lead + "motorcycles only" if said == ["Y", "N", "N"] else lead + "ATVs only" if said == ["N", "Y", "N"] else ""      # a blank is no "no"
-        return {"own": {"use": "UTV trail" if cycle and small and wide else "ATV trail" if small and (cycle or note) else "", "note": note, "by": "" if blm else (origin or "Unnamed") + " trail records, from USGS"}}
+        return {"own": {"use": "UTV trail" if cycle and small and wide else "ATV trail" if small and (cycle or note) else "", "note": note, "by": (origin or "Unnamed") + " trail records" + (f" of {when[0]}" if when else "") + ", from USGS",
+                        "yes": " and ".join(w for w, k in (("motorcycles", cycle), ("ATVs", small), ("OHVs over 50 inches wide", wide)) if k)}}
     when = re.findall(r"\d\d/\d{4}", p.get("sourcedatadecscription") or "")       # "Michigan State Trails Update 06/2025"
     use = "" if not cycle else "UTV trail" if wide and small else "ATV trail" if small else ""
     only = "State record: motorcycles only" if cycle and p.get("ohvisorunder50inches") == p.get("ohvover50inches") == "N" else ""      # a blank is no "no"
@@ -319,8 +321,12 @@ def main():
                     f["properties"].pop(k, None)
                 f["properties"]["motor"] = False
                 f["properties"]["note"] = next((plan[s] for s in squares if s in plan), "BLM: closed to motor vehicles by its travel plan")
+    said_yes = {}
     for f in out:                                       # any copy of a trail BLM lists for motor use is one too
         no, own = f["properties"].get("nomotor"), f["properties"].pop("own", None)
+        yes = own and own.pop("yes")
+        if yes:
+            said_yes[id(f)] = {**own, "yes": yes}
         if no == "part":
             del f["properties"]["nomotor"]              # the mark stays only where the record says no to every machine: build_layers.py reads it
         if no == "all":
@@ -371,6 +377,10 @@ def main():
                     f["properties"]["use"] = "Motorcycle single track"
         if not f["properties"].get("motor") and not f["properties"].get("wilderness") and share(f["geometry"]["coordinates"], undecided) > 0.6:
             f["properties"].setdefault("note", "BLM: " + blm_public.NO_DECISION)      # any copy of a trail BLM has not decided on
+    for f in out:                                       # its own record says yes, and nothing else does: build_layers.recorded_yes() decides what that is worth
+        p = f["properties"]
+        if id(f) in said_yes and not (p.get("motor") or p.get("note") or p.get("wilderness") or p.get("nomotor")):
+            p["yes"] = said_yes[id(f)]
     out = [f for f in out if id(f) not in drop]
     if records:                                         # an agency's motor trail was left out as a copy of a line that has no motor use in the end: draw it after all
         have, back = set(), {}                          # back: square -> which sources' lines were put back there
