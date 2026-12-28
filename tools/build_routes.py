@@ -919,11 +919,12 @@ def grounds():
 SPAN = 30                               # metres: a shorter stretch of other land is the edge of the 40 m squares, not a crossing
 
 
-def spans(pts, most, land):
-    """Where a road lies on other land than most of it: [kind, from, to] in metres along it. One kind for the whole piece would hide 200 m of a First Nation's land in a road of 3 km."""
-    runs, far = [], 0
+def spans(pts, most, land, whole=0):
+    """Where a road lies on other land than most of it: [kind, from, to] in metres along it. One kind for the whole piece would hide 200 m of a First Nation's land in a road of 3 km.
+    whole: the road's own length, where pts is the simplified line of a finished file, which is shorter."""
+    runs, far, more = [], 0, whole / (metres(pts) or 1) if whole else 1
     for a, b in zip(pts, pts[1:]):
-        long = metres([a, b])
+        long = metres([a, b]) * more
         steps = max(1, round(long / 10))
         for k in range(steps):
             t, end = (k + 0.5) / steps, far + long * (k + 1) / steps
@@ -983,7 +984,7 @@ def add_land():
     if areas.SWITZERLAND:
         return
     land, _ = grounds()
-    found = [[i, *s] for i, (pts, _, flag) in enumerate(unpacked(data)) for s in spans(pts, flag & 3, land)]
+    found = [[i, *s] for i, (pts, long, flag) in enumerate(unpacked(data)) for s in spans(pts, flag & 3, land, long)]
     data["spans"] = found
     with open(path + ".part", "w") as f:
         json.dump(data, f, separators=(",", ":"), ensure_ascii=False)

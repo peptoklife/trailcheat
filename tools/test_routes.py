@@ -302,4 +302,5 @@ SPANS = [      # the land, what most of it is, the stretches kept
 for land, most, want in SPANS:
     got = br.spans(ROAD, most, land)
     assert got == want, (got, want)
+assert br.spans(ROAD, 1, on((1000, 1), (2000, 2), (9e9, 1)), 6000) == [[2, 2000, 4000]]      # a simplified line of 3 km, a road of 6
 print(f"stretches of other land: {len(SPANS)} of {len(SPANS)} cases right")
