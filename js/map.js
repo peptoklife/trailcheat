@@ -3366,20 +3366,35 @@
     var more = document.createElement('button');
     more.type = 'button';
     more.className = 'copy find-more';
-    more.dataset.icon = 'info';
-    more.textContent = 'Rules, directions, trip';
+    var label = /\btrail\b|^Hike:|^Riding place/i.test(kind) ? 'Trail details' : 'Place details';
+    more.textContent = label;
     more.addEventListener('click', function () {
       if (window.BCM.measuring || window.BCM.busy) return;      // the taps belong to the measuring line, or to sun and shade
       var since = Date.now();
       if (!map.getBounds().contains(lngLat)) map.easeTo({ center: lngLat });       // the map was moved on: back to the pin
       more.disabled = true;
       (function open() {                       // the map may still be on its way there, and the trail or badge not drawn yet
-        if (pin !== marker || !marker.getPopup().isOpen() || window.BCM.measuring || window.BCM.busy) { more.disabled = false; more.textContent = 'Rules, directions, trip'; return; }
+        if (pin !== marker || !marker.getPopup().isOpen() || window.BCM.measuring || window.BCM.busy) { more.disabled = false; more.textContent = label; return; }
         var at = map.isMoving() ? null : onLine(lngLat, name), waits = map.isMoving() || !at && (Date.now() - since < 1000 || !map.loaded() || layersComing());
         if (waits && Date.now() - since < 8000) { more.textContent = 'Loading\u2026'; setTimeout(open, 250); return; }
-        more.disabled = false; more.textContent = 'Rules, directions, trip';
+        more.disabled = false; more.textContent = label;
         marker.getPopup().remove();
-        coords(at || lngLat);
+        var point = at || lngLat;
+        var card = whatIs({ lngLat: point, point: map.project(point) });
+        var title = card && card.querySelector('h3');
+        // A nearby badge can be under the pin. Keep the result as the title and the badge as a detail.
+        if (kind && (!title || bare(title.textContent) !== bare(name))) {
+          if (!card) { card = document.createElement('div'); card.className = 'pop'; }
+          if (title) {
+            var detail = document.createElement('h4');
+            detail.textContent = 'At this pin: ' + title.textContent;
+            title.replaceWith(detail);
+          }
+          var heading = document.createElement('h3');
+          heading.textContent = name;
+          card.prepend(heading);
+        }
+        coords(point, null, card);
       })();
     });
     el.insertBefore(more, h.nextSibling);         // above a long card of rules, where it is seen
