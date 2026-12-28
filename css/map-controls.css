@@ -543,10 +543,13 @@
   height: min(144px, 37vw);
   align-self: center;
 }
+/* Only where the credits would lie over the card: on a wide screen they sit beside it, and the round map must never go away. */
+@media (max-width: 850px) {
 .standing
   .map-page:has(.maplibregl-ctrl-attrib.maplibregl-compact-show)
   #stand-bar {
   visibility: hidden;
+}
 }
 #quick-filter {
   flex: none;
@@ -992,4 +995,11 @@
   .map-page #map .maplibregl-popup.spot-menu {
     z-index: 6;
   }
+}
+
+/* Looking around on a computer or a big tablet: a round map worth looking at. */
+@media (min-width: 851px) and (min-height: 600px) {
+  .standing:not(.stand-big) #stand-bar { max-width: 620px; }
+  .standing:not(.stand-big) #stand-bar .around-disc { width: min(320px, 38dvh); height: min(320px, 38dvh); }
+  .standing:not(.stand-big) #map .maplibregl-ctrl-attrib.maplibregl-compact-show { max-width: calc(100vw - 660px); }
 }
