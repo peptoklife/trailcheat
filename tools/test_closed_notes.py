@@ -60,6 +60,8 @@ ALONG = [
     ([(SHUT, 5, 0, 500)], "Old Mine Road", .5, True),
     ([(SHUT, 5, 0, 1000), (OPEN, 1, 0, 1000)], "", 0, False),            # the open road is the track, the closed one lies beside it
     ([(SHUT, 1, 0, 1000), (OPEN, 9, 0, 1000)], "", 1, True),
+    ([(SHUT, 5, 0, 1000), (["N", "Loop", "", "50"], 1, 0, 1000)], "", 1, True),       # a state's list beside it opens nothing
+    ([(SHUT, 5, 0, 1000), (["B", "Loop", "", "State record: no bicycles"], 1, 0, 1000)], "", 1, True),
     ([(SHUT, 20, 0, 1000)], "", 0, False),                               # too far beside
     ([(SHUT, 5, 0, 200)], "", .2, False),                                # a short part: said, not refused
     ([(["X", "Ridge Trail (Closed)", "all"], 5, 0, 1000)], "", 0, False),        # closed by its own name: match() decides
@@ -79,3 +81,18 @@ for lines, name, want, refuse in ALONG:
     rec, share, longest = recs.closed_along(LINE, name)
     assert abs(share - want) < .03 and (share >= br.MAYBE) == refuse and (rec is None) == (not want), (lines, name, rec, share, longest)
 print(f"tracks along a closed line: {len(ALONG)} of {len(ALONG)} cases right")
+
+# Where a track is cut: its closed stretch, so that the rest stays open
+CUT = [([(SHUT, 5, 0, 500)], [5]), ([(SHUT, 5, 300, 600)], [3, 6]), ([(SHUT, 5, 0, 1000)], []), ([(SHUT, 5, 0, 50)], []), ([(OPEN, 5, 0, 1000)], []),
+       ([(SHUT, 5, 0, 500), (SHUT, 5, 550, 1000)], [])]          # a gap of 50 m opens nothing
+for lines, want in CUT:
+    recs = br.Records()
+    for row, off, a, b in lines:
+        recs.table.append(row)
+        recs.number.append("")
+        for k in range(a, b, 50):
+            x, y = (X * br.KX) + off, Y * br.KY + k
+            for cell in {(int(x // 100), int(q // 100)) for q in (y, y + 50)}:
+                recs.grid.setdefault(cell, []).append((x, y, x, y + 50, len(recs.table) - 1))
+    assert recs.cuts(LINE, "") == want, (lines, want, recs.cuts(LINE, ""))
+print(f"closed stretches cut out: {len(CUT)} of {len(CUT)} cases right")

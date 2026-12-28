@@ -372,6 +372,7 @@ def same_road(name, number):
 
 
 NARROW = re.compile(r"(track|path|footway|bridleway|cycleway)$")
+PART = 100          # metres: a closed stretch shorter than this is not cut out of its track
 ON_IT = 12          # metres: a closed line this near a track, in its direction, is the track
 
 
@@ -809,6 +810,7 @@ class Records:
         total = sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
         count = max(1, math.ceil(total / 10))
         step, left, hits, run, longest = total / count, total / count / 2, {}, 0, 0
+        marks = []                              # for each step: does the closed line lie here?
         for a, b in zip(pts, pts[1:]):
             d = math.dist(a, b)
             while left < d:
@@ -825,16 +827,44 @@ class Records:
                             if plainly_closed(self.table[r]):
                                 if off <= shut[0] and same_road(name, self.number[r]):
                                     shut = (off, r)
-                            else:
+                            elif self.table[r][0] != "N" and not (self.table[r][0] == "B" and not self.table[r][2]):      # those open nothing: a state's list, or a trail nobody lists for motors
                                 other = min(other, off)
                 on = shut[1] is not None and other > shut[0] + 3
                 if on:
                     hits[shut[1]] = hits.get(shut[1], 0) + 1
+                marks.append(on)
                 run = run + step if on else 0
                 longest = max(longest, run)
                 left += step
             left -= d
+        self.marks = (step, marks)
         return (max(hits, key=hits.get), sum(hits.values()) / count, longest) if hits else (None, 0, 0)
+
+    def cuts(self, line, name):
+        """Where to cut a track that is closed on one stretch and not on the next: numbers of its points. So the closed part is refused and the rest stays."""
+        if self.closed_along(line, name)[0] is None:
+            return []
+        step, marks = self.marks
+        runs = []                               # [closed?, steps], short ones given to their neighbors
+        for on in marks:
+            if runs and runs[-1][0] == on:
+                runs[-1][1] += 1
+            else:
+                runs.append([on, 1])
+        while len(runs) > 1 and min(n for _, n in runs) * step < PART:
+            i = min(range(len(runs)), key=lambda k: runs[k][1])
+            lo, hi = max(0, i - 1), min(len(runs) - 1, i + 1)
+            runs[lo:hi + 1] = [[runs[lo if lo < i else hi][0], sum(n for _, n in runs[lo:hi + 1])]]        # both neighbors are of the other kind
+        away, at = [0], 0
+        for a, b in zip(line, line[1:]):
+            away.append(away[-1] + metres([a, b]))
+        out = []
+        for _, n in runs[:-1]:
+            at += n * step
+            i = min(range(len(line)), key=lambda k: abs(away[k] - at))
+            if 0 < i < len(line) - 1 and i not in out and min(away[i], away[-1] - away[i]) >= PART / 2:
+                out.append(i)
+        return out
 
 
 # ---- The network
@@ -1151,7 +1181,9 @@ def build():
                 continue
             pts = [place[n][:2] for n in run[at:i + 1]]
             if not (park.table and park.match(pts, "")[1]):      # else closed to everybody, walkers too
-                pieces.append((run[at:i + 1], pts, row, name, ford, without, also))
+                cut = recs.cuts(pts, called[name]) if NARROW.match(json.loads(plain_of[row])[0]) and not areas.SWITZERLAND and not areas.ONTARIO else []
+                for p, q in zip([0, *cut], [*cut, len(pts) - 1]):
+                    pieces.append((run[at + p:at + q + 1], pts[p:q + 1], row, name, ford, without, also))
             at = i
     settled = recs.settle_all([(pts, called[name], tags_of[row], also) for _, pts, row, name, _, _, also in pieces])
     for (nodes, pts, row, name, ford, without, _), (rec, sure, listed) in zip(pieces, settled):
