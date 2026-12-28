@@ -3,7 +3,8 @@
    Search is used. The rule is said in the popup, in the GPX and KML files, and under a planned trip.
 
      B.permits.load()              a promise of the list; it fails when the list did not come, and the next call asks again
-     B.permits.show(el, at, props, source, fit)   puts the rules for what was tapped into a popup, now or as soon as they are here
+     B.permits.show(el, at, props, source, fit)   puts the rules for what was tapped into a popup, now or as soon as they are here. Until then the
+                                   popup says "Closures and rules: loading", and that they could not be loaded when they do not come: never nothing
      B.permits.said(props, lines, source)   the sentences for a trail or road that runs along these lines, for a file
      B.permits.state(props, lines, source)  what the state asks of an off-highway vehicle there
      B.permits.alerts()            the places with an "alert": hours or closed ground without an outline (js/place-alerts.js)
@@ -41,14 +42,23 @@
     if (hikes) return Promise.resolve(hikes);
     if (asked) return asked;
     var stop = new AbortController(), late = setTimeout(function () { stop.abort(); }, 15000);
+    // The state lines in border squares, for B.statesAt. Without them, or when they are slow, a border square names the rule of each of its states.
+    var slow = new AbortController(), cut = setTimeout(function () { slow.abort(); }, 4000);
+    var borders = B.borders ? Promise.resolve() : fetch('layers/borders.json', { cache: 'no-cache', signal: slow.signal }).then(function (r) {
+      if (!r.ok || r.headers.get('X-No-Signal')) throw new Error('borders');
+      return r.json();
+    }).then(function (d) { if (d && d.v === 1 && d.areas) B.borders = d.areas; }).catch(function () {});
+    borders.then(function () { clearTimeout(cut); });
     asked = fetch('layers/permits.json', { cache: 'no-cache', signal: stop.signal }).then(function (r) {
       if (!r.ok || r.headers.get('X-No-Signal')) throw new Error('permits');
       return r.json();
     }).then(function (d) {
       if (!d || d.v !== 1 || !Array.isArray(d.hikes) || !d.hikes.length || !d.hikes.every(sound) || !d.states || !Object.keys(d.states).length || !Object.keys(d.states).every(function (c) { return rule(d.states[c]); })) throw new Error('permits');
-      hikes = d.hikes; states = d.states;
-      document.dispatchEvent(new Event('bcm:permits'));
-      return hikes;
+      return borders.then(function () {
+        hikes = d.hikes; states = d.states;
+        document.dispatchEvent(new Event('bcm:permits'));
+        return hikes;
+      });
     });
     asked.then(function () { clearTimeout(late); }, function () { clearTimeout(late); asked = null; });
     return asked;
@@ -90,9 +100,12 @@
     lines.forEach(function (l) {
       var last = null;
       l.forEach(function (q, i) {
-        if (last && i < l.length - 1 && Math.abs(q[0] - last[0]) + Math.abs(q[1] - last[1]) < 0.02) return;      // about a mile
+        // Every 300 m or so, also between the points of a long straight piece: B.statesAt names both states within 400 m of a line, so no crossing is missed.
+        var far = last ? Math.abs(q[0] - last[0]) + Math.abs(q[1] - last[1]) : 0, n = Math.min(5000, Math.max(1, Math.ceil(far / 0.003))), at = [], from = last || q;
+        if (last && i < l.length - 1 && far < 0.003) return;
+        for (var j = 1; j <= n; j++) at.push([from[0] + (q[0] - from[0]) * j / n, from[1] + (q[1] - from[1]) * j / n]);
         last = q;
-        B.statesAt(q).forEach(function (c) {
+        [].concat.apply([], at.map(B.statesAt)).forEach(function (c) {
           if (seen[c.code]) return;
           seen[c.code] = 1;
           var s = stateRule(c);
@@ -160,10 +173,32 @@
     });
     if (!box.firstChild) box.remove();
   }
+  // The list is not here yet: say so at once, then fill in, or say that it did not come. A list that comes later still (another tap or Search asked again) fills in too.
+  function wait(el, lost, then, fit, box) {
+    var title = el.querySelector('h3');
+    if (!box) {
+      box = document.createElement('div');
+      box.setAttribute('role', 'status');
+      if (title && title.parentNode === el) title.after(box); else el.prepend(box);
+    }
+    function say(what) { box.textContent = ''; box.className = 'permit'; line(box, 'Closures and rules', what); }
+    function fitted() { if (fit && el.isConnected) fit(); }
+    function come() { then(box); fitted(); }
+    say('loading\u2026');
+    load().then(come, function () {
+      say('could not be loaded. ' + lost.replace(/^.*? did not load\. /, ''));
+      document.addEventListener('bcm:permits', come, { once: true });
+      fitted();
+    });
+  }
   // source: the layer tapped, or 'search' for a pin that Search set (props.kind: what Search calls it; props.box: the ground of a long trail)
   function show(el, at, props, source, fit) {
     var p = props || {}, search = source === 'search';
-    if (!/^(trails|mvum_roads|mvum_trails|roads_added|sites|search)$/.test(source) && !ground(source) || /^CH/.test(p.src || '')) return;
+    if (/^CH/.test(p.src || '')) return;      // Ontario's rules are in js/ontario.js
+    if (!/^(trails|mvum_roads|mvum_trails|roads_added|sites|search)$/.test(source) && !ground(source)) {      // no rule is about this, but until the list is here nobody can say so
+      if (!hikes) wait(el, LOSTLAND, function (box) { box.remove(); }, fit);
+      return;
+    }
     var drives = motor(source, p) || search && /^(Motor|4x4|ATV|UTV|Bicycle and motorcycle|Forest road|BLM route|Riding place)/.test(p.kind || '');
     var walks = search && /^(Hiking|Bicycle) trail/.test(p.kind || '');
     var state = search ? drives : source === 'land' ? /an open riding area$|State Vehicular Recreation Area$/.test(p.name || '') : rides(source, p) || source === 'sites' && p.icon === 'siteOhv';
@@ -187,16 +222,7 @@
     if (title && title.parentNode === el) title.after(box); else el.prepend(box);
     if (state) el.appendChild(below);
     if (hikes) { here(); return; }
-    if (hike) { box.className = 'permit'; line(box, 'Permit', 'Looking for permit and closure rules\u2026'); }
-    else if (state) { below.className = 'permit permit-state'; line(below, 'Permit', 'Looking for permit and state rules\u2026'); }
-    load().then(here, function () {
-      if (state || drives) { below.className = 'permit permit-state'; below.textContent = ''; line(below, 'Permit', LOSTRIDE); if (!below.parentNode) el.appendChild(below); }
-      var open = ground(source) && !state && !/^Private/.test(p.kind || p.name || '');
-      if (!hike && !open) { box.remove(); return; }
-      box.className = 'permit';
-      box.textContent = '';
-      line(box, 'Permit', open ? LOSTLAND : LOST);
-    }).then(function () { if (fit && el.isConnected) fit(); });
+    wait(el, state || drives ? LOSTRIDE : hike ? LOST : LOSTLAND, here, fit, box);
   }
 
   // Does a rule of the place itself tell a closure or closed hours on Forest Service ground at this spot? Then "not known here" is said of the other orders only (js/forest-orders.js).

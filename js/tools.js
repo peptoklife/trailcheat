@@ -184,13 +184,16 @@
       $('track-stop').dataset.elapsed = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
     }, 1000);
     trk.segs.push([]);
+    trk.seen = 0;
     trk.watch = navigator.geolocation.watchPosition(function (g) {
       if (!trk.on || !trk.segs.length) return;                       // a late answer after Stop or Delete
       var c = g.coords, seg = trk.segs[trk.segs.length - 1], last = seg[seg.length - 1];
       if (c.accuracy > 60) return;                                   // too rough to draw
       var p = [+c.longitude.toFixed(6), +c.latitude.toFixed(6), Math.round(g.timestamp / 1000), c.altitude === null ? null : Math.round(c.altitude)];
+      var seen = trk.seen;                                           // the last good position, also one that was not kept: a long stop is not a gap
+      trk.seen = p[2];
       if (last && metres(last, p) < Math.max(6, c.accuracy / 3)) return;   // standing still
-      if (last && p[2] - last[2] > 300) { trk.segs.push([p]); } else seg.push(p);     // a gap is not drawn as a straight line
+      if (last && p[2] - seen > 300 && metres(last, p) > 100) { trk.segs.push([p]); } else seg.push(p);     // a gap is not drawn as a straight line
       if (++trk.held >= 5) saveTrack();
       drawTrack();
     }, function (e) {

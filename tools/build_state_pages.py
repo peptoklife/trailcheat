@@ -17,6 +17,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_borders
 import check_first
 import forest_orders
 import place_facts
@@ -680,8 +681,8 @@ def ontario_page(index):
     rows = "\n".join(f'    <a href="/map#go={a["id"]}">{esc(a["name"])}</a>' for a in squares)
     body = f"""
   <h1>Ontario trail map</h1>
-  <p><strong>New, December 2026.</strong> {len(squares)} map squares, from Niagara and Kingston to Algonquin, the Bruce Peninsula, Killarney and Elliot Lake, free, with no account and no ads. More of the province comes later. What is missing is listed below.</p>
-  <p class="start"><a class="btn" href="/map#go=algonquin">Open the map at Algonquin Park</a> <a class="btn" href="/map#go=tobermory">Bruce Peninsula</a> <a class="btn" href="/map#go=calabogie">Calabogie</a></p>
+  <p><strong>New, December 2026.</strong> {len(squares)} map squares, from Niagara and Kingston to Algonquin, the Bruce Peninsula, Killarney, Sudbury, Sault Ste. Marie, Lake Superior and Thunder Bay, free, with no account and no ads. More of the province comes later. What is missing is listed below.</p>
+  <p class="start"><a class="btn" href="/map#go=algonquin">Open the map at Algonquin Park</a> <a class="btn" href="/map#go=tobermory">Bruce Peninsula</a> <a class="btn" href="/map#go=wawa">Lake Superior</a> <a class="btn" href="/map#go=sleepinggiant">Sleeping Giant</a> <a class="btn" href="/map#go=calabogie">Calabogie</a></p>
 
   <h2>What the map shows in Ontario</h2>
   <ul>
@@ -700,7 +701,7 @@ def ontario_page(index):
     <li><strong>The Bruce Trail’s own route data.</strong> The trail is drawn from public records, which can be older than its latest reroute. The <a href="https://brucetrail.org/" rel="noopener">Bruce Trail Conservancy</a> has the current one.</li>
     <li><strong>Property lines.</strong> Unshaded ground may be private: ask first.</li>
     <li><strong>Side-by-sides.</strong> The trail records speak of ATVs and motorcycles, not of side-by-sides or widths.</li>
-    <li><strong>Lake Superior, Sault Ste. Marie, Thunder Bay</strong> and the rest of the north.</li>
+    <li><strong>The rest of the province:</strong> the Lake Superior shore between Nipigon and Wawa with Neys and Pukaskwa, the far north and northwest, the Toronto area, Ottawa and the southwest.</li>
     <li><strong>Saving map pictures for offline, snow depth, radar, past fires and cell coverage.</strong></li>
   </ul>
 
@@ -792,6 +793,7 @@ def paths():
 
 
 def main():
+    build_borders.main()
     index, facts = place_facts.update(wanted(), small())
     with open(os.path.join(ROOT, "layers", "towns.json")) as f:
         towns = json.load(f)

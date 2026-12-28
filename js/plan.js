@@ -88,8 +88,11 @@
   var worker = null, asked = 0, areas = null, timer = null;
   function loadAreas() {
     if (!areas) {
-      areas = fetch('layers/areas.json', { cache: 'no-cache' }).catch(function () { return fetch('layers/areas.json', { cache: 'force-cache' }); })
-        .then(function (r) { if (!r.ok) throw new Error('areas'); return r.json(); })
+      areas = B.completeDirectory().then(function (list) {
+        if (list) return list;
+        return fetch('layers/areas.json', { cache: 'no-cache' }).catch(function () { return fetch('layers/areas.json', { cache: 'force-cache' }); })
+          .then(function (r) { if (!r.ok) throw new Error('areas'); return r.json(); });
+      })
         .then(function (d) { return d.filter(function (a) { return a.files.indexOf('routes') >= 0; }).map(function (a) { return { id: a.id, from: a.from, name: a.name, box: WIDER[a.id] || a.box }; }); });
       areas.catch(function () { areas = null; });
     }
@@ -258,6 +261,9 @@
   function permits(t) {
     if (!B.permits) return;
     var key = JSON.stringify([cur.id, cur.kind, cur.pts]);
+    if (B.directoryPending() && /^(atv|utv|motorcycle)$/.test(cur.kind)) {
+      note('State vehicle rules are not fully checked. Check the rules for each state before you go.', true);
+    }
     if (B.permits.ready()) { B.permits.trip(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; })), cur.kind).forEach(function (s) { note(s, true); }); return; }
     note(permitsAsked === key && permitsLost ? (cur.kind === 'foot' || cur.kind === 'bicycle' ? B.permits.lost.replace('This hike', 'This trip') : B.permits.lostRide.replace('This place', 'This trip')) : 'Not checked yet for permits, timed entry and closures.', true);
     if (permitsAsked === key) return;
@@ -289,9 +295,15 @@
     if (t.off > 0) messages.push(miles(t.off) + ' off route. Move the point to a connected road or trail to enable Follow.');
     if (s.ground > 30 || s.tribal > 30 || s.military > 30) messages.push('Check land access.');
     if (s.unlisted > 0 || s.doubt > 0 || s.norec > 30 || s.highway > 30) messages.push('Check vehicle access.');
+    if (s.climb > 0) messages.push('Part of it is a climb, not a hiking trail.');
     if (s.permit > 0 || s.official > 0) messages.push('Permit required.');
     return messages.join(' ');
   }
+  document.addEventListener('bcm:areas', function () {
+    if (bar.hidden) return;
+    if (B.directoryPending()) B.completeDirectory();
+    else show();
+  });
   document.addEventListener('bcm:units', function () { if (!bar.hidden) show(); tellWhere(); });
   function show() {
     if (bar.hidden || !cur) return;
@@ -379,6 +391,7 @@
       if (t.rubicon) note('Rubicon Trail: ' + B.RUBICON, true);
       if (s.fourwd > 0) note(miles(s.fourwd) + ' are recorded as four-wheel drive only.', true);
       if (s.rough > 0) note(miles(s.rough) + ' are recorded as very rough.', true);
+      if (s.climb > 0) note(miles(s.climb) + ' of climbing or scrambling route, by its name or its grade in OpenStreetMap: steep rock, snow and falls are possible. Not a hiking trail. Only for people with the skill and the gear.', true);
       if (s.narrow > 0) note(miles(s.narrow) + ' of trail for vehicles 62 inches wide or less only. The trail signs do not show the width.', true);
       if (s.wide > 0) note(miles(s.wide) + ' follow a route that the Forest Service lists only for 4x4s over 50 inches wide. A width limit may keep yours out: check the printed map.', true);
       if (s.clear > 0) note(miles(s.clear) + ' are listed for high-clearance vehicles that day, not for low passenger cars.', true);
@@ -488,6 +501,7 @@
   function open() {
     if (B.stand && B.stand.on()) { B.toast('Leave the standing view first.', true); return false; }
     B.only('plan');
+    if (B.directoryPending()) B.completeDirectory();
     if (!cur) cur = fresh();
     if (B.mode && (!cur.pts.length || cur.choose)) {
       cur.choose = false;

@@ -263,7 +263,7 @@ PLACE = {
                                ("the fire closures and the Fairfax Bridge at Mount Rainier in layers/permits.json", "2027-05-28"),
                                ("Death Canyon Trailhead in layers/permits.json", "2027-06-19"),
                                ("Taggart Lake in layers/permits.json", "2027-11-15"),
-                               ("Rincon-Redbox Road and Williamson Rock (Angeles) in layers/permits.json: renewed, or take them out", "2026-12-31"),
+                               ("Rincon-Redbox Road and Williamson Rock (Angeles) in layers/permits.json: both orders end on December 31, 2026. Renewed, or take them out", "2026-12-30"),
                                ("San Gabriel Canyon OHV Area in layers/permits.json: closed after rain, look again", "2027-01-05"),
                                ("the closure of Mount Baldy in layers/permits.json", "2027-01-20"),
                                ("the closure of the Eaton Fire area in layers/permits.json", "2027-12-31"),

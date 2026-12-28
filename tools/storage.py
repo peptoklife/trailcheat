@@ -11,7 +11,7 @@ tools/upload_files.py sends that folder. Each ski map and area sits under a vers
 under the same name and may be kept by browsers for a year. Old versions stay in the storage: older pages may still ask for them.
 
 An area whose files moved has "from" in layers/areas.json. Building it again takes that away, and it comes from the site until it is
-moved again. Its folder in layers/ stays on the owner's computer: the build tools read it. It may leave the repository
+moved again. Its folder in layers/ stays on the owner's computer: the build tools read it (home() says which copy is the one served). It may leave the repository
 one publishing later, not at once, so that pages open at that moment keep working.
 """
 import argparse
@@ -72,6 +72,21 @@ def stage(folder, names, kind, name):
         if subprocess.run(["cp", "-c", os.path.join(folder, n), to], stderr=subprocess.DEVNULL).returncode:
             subprocess.run(["cp", os.path.join(folder, n), to], check=True)
     return at
+
+
+def home(area, root=ROOT):
+    """The folder on this computer with an area's files as the site serves them, or None when they are not here. For the tools that
+    read areas (names, sizes, page numbers): layers/<id> may hold an older copy than the storage, the Idaho areas in git do."""
+    plain = os.path.join(root, "layers", area["id"])
+    if not area.get("from"):
+        return plain
+    at = area["from"].split(".com/", 1)[-1]
+    ready = os.path.join(root, "workshop", "storage-files", at)
+    names = [n + ".json" for n in area["files"]]
+    if all(os.path.exists(os.path.join(ready, n)) for n in names):
+        return ready
+    same = all(os.path.exists(os.path.join(plain, n)) for n in names) and at.rstrip("/").endswith("/" + version(plain, names))
+    return plain if same else None
 
 
 def far(slug):

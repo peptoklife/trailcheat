@@ -73,10 +73,12 @@
   var AREAS = null, AIRPORTS = 'layers/airports/index.json';
   async function areas() {
     if (!AREAS) {
-      var r = await timed('layers/areas.json', 20000);
-      if (!r.ok) throw new Error('areas');
-      var got = JSON.parse(await r.body.text());
-      r = await timed(AIRPORTS, 20000);          // which airports there are: a save without them would miss a terminal without a word
+      // A save always needs the whole list, including areas beyond this view.
+      var directory = await timed('layers/areas.json', 20000, { cache: 'no-cache' });
+      if (!directory.ok) throw new Error('areas');
+      var got = JSON.parse(await directory.body.text());
+      if (!Array.isArray(got)) throw new Error('areas');
+      var r = await timed(AIRPORTS, 20000);          // which airports there are: a save without them would miss a terminal without a word
       if (!r.ok) throw new Error('airports');
       var a = JSON.parse(await r.body.text()).airports;
       if (!Array.isArray(a)) throw new Error('airports');      // the empty answer sw.js gives with no signal
@@ -100,7 +102,7 @@
     return Array.from(selected);
   }
   var airports = [];
-  var NAMES = 'layers/names.json', TOWNS = 'layers/towns.json', FAMOUS = 'layers/famous.json', WEIGHTS = 'layers/sizes.json', PERMITS = 'layers/permits.json';
+  var NAMES = 'layers/names.json', TOWNS = 'layers/towns.json', FAMOUS = 'layers/famous.json', WEIGHTS = 'layers/sizes.json', PERMITS = 'layers/permits.json', BORDERS = 'layers/borders.json';
   // Keep the extra fonts beside the saved layers, only for ranges used by these areas.
   var ranges = [256, 512, 768, 5120, 5376, 5632, 8192];
   function glyphFile(start) {
@@ -109,7 +111,7 @@
   function layerFiles(all, recs) {
     var out = ['layers/areas.json'];
     // Search: the landmarks of every area, and every name within about 35 miles (also the summits named in the standing view)
-    out.push(NAMES, TOWNS, FAMOUS, WEIGHTS, AIRPORTS, PERMITS);
+    out.push(NAMES, TOWNS, FAMOUS, WEIGHTS, AIRPORTS, PERMITS, BORDERS);
     airports.forEach(function (a) {              // the terminal of an airport in the saved square (js/airports.js)
       if (recs.some(function (r) { return a.box[0] < r.box[2] && a.box[2] > r.box[0] && a.box[1] < r.box[3] && a.box[3] > r.box[1]; })) out.push('layers/airports/' + a.id + '.json');
     });
@@ -181,6 +183,11 @@
   // Layer files are always kept under their address on this site, also those that come from the storage (js/storage.js), so an
   // area saved before its files moved, or before the storage moved, still opens. X-From says which version the copy is.
   async function saveLayer(lc, all, f, job, renewing) {
+    // Pin the exact directory used to choose these files, even across a release.
+    if (f === 'layers/areas.json') {
+      await lc.put(ROOT + f, new Response(JSON.stringify(all), { headers: { 'Content-Type': 'application/json' } }));
+      return true;
+    }
     var m = /^layers\/([^/]+)\/(.+)\.json$/.exec(f), a = m && all.filter(function (o) { return o.id === m[1]; })[0];
     var from = a && a.from ? layerFile(a, m[2]) : '', had = from && await lc.match(ROOT + f);
     if (had && had.headers.get('X-From') === from) return true;
@@ -322,6 +329,7 @@
       watch();
       job.step = 'Saving the site and its layers'; draw();
       await copySite(job);
+      AREAS = null;
       var all = await areas(), lc = await caches.open('bcm-layers'), files = layerFiles(all, [rec]), lost = 0;
       job.all = files.length;
       await each(files, async function (f) {
@@ -432,7 +440,7 @@
   var card = el('section', '', 'tools offline-card', document.body);
   card.setAttribute('aria-label', 'Save this area for offline');
   card.hidden = true;
-  var view = '', miles = 6, bases = ['topo', 'sat'], center = null, room = null, weighed = false;
+  var view = '', miles = 6, wish = 6, bases = ['topo', 'sat'], center = null, room = null, weighed = false;
   var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   var HOME = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
 
@@ -461,7 +469,29 @@
     if (job) { show('saving'); return; }
     // swisstopo's terms: data for offline use comes from its downloads, not from its picture service
     if (B.region().id !== 'US') { if (list.length) show('list'); B.toast('Saving for offline does not work in ' + B.region().name + ' yet.', true); return; }
+    aim();
+    B.closeSpot();                          // the popup would lie on the box
     await pick();
+  }
+  // Where the box starts: on the trail, road or place last tapped or found while that spot is on the screen (js/map.js keeps it in
+  // B.tapped), whole if it fits. Otherwise the middle of the map as it is now, never where the box was the last time.
+  function aim() {
+    var t = B.tapped, box = t && t.box;
+    center = map.getCenter();
+    miles = wish;                           // the size the visitor picked; a longer trail widens it for this time only
+    if (!t || !map.getBounds().contains(t.lngLat)) return;
+    center = t.lngLat;
+    var lines = t.source && B.line && B.line.whole ? B.line.whole(t.source, t.props, [t.lngLat.lng, t.lngLat.lat]) : [];
+    if (lines.length) {
+      box = [180, 90, -180, -90];
+      lines.forEach(function (l) { l.forEach(function (p) { box = [Math.min(box[0], p[0]), Math.min(box[1], p[1]), Math.max(box[2], p[0]), Math.max(box[3], p[1])]; }); });
+    }
+    if (!box) return;
+    var lat = (box[1] + box[3]) / 2, side = Math.max((box[2] - box[0]) * 111320 * Math.cos(lat * Math.PI / 180), (box[3] - box[1]) * 111132) / 1609.344 * 1.1;
+    var fits = SIZES.filter(function (n) { return n >= side; })[0];
+    if (!fits) return;                      // longer than the biggest box: the part that was tapped
+    center = new maplibregl.LngLat((box[0] + box[2]) / 2, lat);
+    miles = Math.max(wish, fits);
   }
   async function readRoom() { try { room = await navigator.storage.estimate(); } catch (e) { room = null; } }
   async function pick() {
@@ -511,7 +541,7 @@
     if (!center) center = map.getCenter();
     el('p', IOS && !HOME ? 'Move the map to place the box.' : 'Move the map to place the box. What is inside it is saved on this device, with every layer and the 3D heights.', 'hint', body);
     var row = el('div', '', 'tool-row pick', body);
-    SIZES.forEach(function (n) { btn(squareSize(n), function () { miles = n; show('choose'); frame(); }, row, miles === n); });
+    SIZES.forEach(function (n) { btn(squareSize(n), function () { miles = wish = n; show('choose'); frame(); }, row, miles === n); });
     row = el('div', '', 'tool-row pick', body);
     [['Topo', ['topo']], ['Satellite', ['sat']], ['Both', ['topo', 'sat']]].forEach(function (d) {
       btn(d[0], function () { bases = d[1]; show('choose'); }, row, kinds(bases) === kinds(d[1]));

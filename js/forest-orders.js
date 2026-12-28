@@ -206,7 +206,7 @@
   // A place whose own rule tells a Forest Service closure (Oregon Dunes, js/permits.js): that rule comes first, and this box speaks of the other orders.
   function settle(box, where) {
     var pop = box.parentNode, rule = pop && pop.querySelector('.permit:not(.permit-state)');
-    if (!rule || rule.parentNode !== pop || box.classList.contains('shut-here') || !B.permits.closes(pop, where)) return;
+    if (!rule || rule.parentNode !== pop || box.classList.contains('shut-here') || !B.permits || !B.permits.closes(pop, where)) return;
     [].forEach.call(box.querySelectorAll('strong'), function (x) { if (/^Forest Service closures/.test(x.textContent)) x.textContent = 'Other ' + x.textContent; });
     rule.after(box);
   }
@@ -272,7 +272,7 @@
     if (!regions(where).length && !forest(where) && B.loaded('land', where)) return null;
     var el = document.createElement('div'), reach = kit.finger(where), idaho = {}, busy = false;
     fill(el, where, reach, true, idaho);
-    setTimeout(function () { settle(el, where); if (B.permits && !B.permits.ready()) B.permits.load().then(function () { setTimeout(function () { settle(el, where); }); }, function () { /* said by the rule's own box */ }); });      // once it stands in the popup
+    setTimeout(function () { settle(el, where); if (B.permits && !B.permits.ready()) { var again = function () { setTimeout(function () { settle(el, where); }); }; B.permits.load().then(again, function () { document.addEventListener('bcm:permits', again, { once: true }); }); } });      // once it stands in the popup
     if (!B.loaded('land', where)) landing(where, function () { if (!busy) fill(el, where, reach, false, idaho); });
     if (!regions(where).length) return el;
     busy = true;
