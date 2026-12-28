@@ -8,7 +8,7 @@
      B.permits.said(props, lines, source)   the sentences for a trail or road that runs along these lines, for a file
      B.permits.state(props, lines, source)  what the state asks of an off-highway vehicle there
      B.permits.alerts()            the places with an "alert": hours or closed ground without an outline (js/place-alerts.js)
-     B.permits.trip(lines, kind, day)   the sentences for a trip by this kind of vehicle, by bicycle or on foot: for today and for the day of the trip ("2027-01-02")
+     B.permits.trip(lines, kind, day, runs)   the sentences for a trip by this kind of vehicle, by bicycle or on foot: for today and for the day of the trip ("2027-01-02")
      B.permits.tripAlerts(lines, kind, day)   the alerts on its way, for both days
      B.permits.closedGround(lines)  true where these lines touch ground closed to everyone (a rule with "ground")
 
@@ -188,14 +188,16 @@
   // Has this line a name in common with a road? "Camp Rock Rd" is Camp Rock Road.
   function shares(p, road) {
     function core(n) { return String(n || '').toLowerCase().replace(/^\w+: /, '').replace(/[^a-z0-9 ]/g, '').replace(/\b(road|rd|street|st|avenue|ave|drive|dr)$/, '').trim(); }
-    return !!p && [p.name, p.id, p.also].some(function (n) { return core(n) && core(n) === core(road); });
+    var all = [];
+    [p && p.name, p && p.id, p && p.also].forEach(function (n) { var m = /^(.*\S) \(([^()]+)\)$/.exec(n || ''); all = all.concat(m ? [m[1]].concat(m[2].split(/[;,]/)) : [n]); });      // the planner writes "Name (SR 128)"
+    return all.some(function (n) { return core(n) && core(n) === core(road); });
   }
-  // The same rule, saying which road is meant. on: does what was tapped, saved or planned run along these lines? p: its record; none for a trip.
+  // The same rule, saying which road is meant. on: does what was tapped, saved or planned run along these lines? p: its record. (A trip: tread().)
   function worded(h, on, p) {
     if (!h.tight || !h.roads) return h;
     var seen = h.roads.filter(function (r, i) { return h.roads.indexOf(r) === i && on(h.way.filter(function (w, j) { return h.roads[j] === r; })); });
-    if (!seen.length || p && seen.some(function (r) { return shares(p, r); })) return h;
-    return Object.assign({}, h, { rules: h.rules.map(function (r) { return [(p ? 'If this is ' : 'Where the trip stays on ') + seen.join(' or ')].concat(r.slice(1)); }) });
+    if (!seen.length || seen.concat(h.names).some(function (r) { return shares(p, r); })) return h;
+    return Object.assign({}, h, { rules: h.rules.map(function (r) { return ['If this is ' + seen.join(' or ')].concat(r.slice(1)); }) });
   }
   function here(h, at, lines, p) {
     var s = h.shape || h.tight ? step(at, lines) : null;
@@ -256,6 +258,49 @@
       });
     });
     return list.filter(function (h) { return h.way ? ways.indexOf(h) >= 0 && sum[ways.indexOf(h)] > 0 && sum[ways.indexOf(h)] >= Math.min(39.9, whole * 0.6) : lines.some(function (l) { return meets(h, l) && (h.ground || !left(h, kind) || strays(h, l, kind)); }); });
+  }
+  // A trip's rules. runs: its way, cut by the names of its roads ({ name, line }; no name: a road without one, or a line drawn by hand). Only two kinds of rule look at the names:
+  // - about certain roads ("tight"): said where a run has the road's name, or a run without a name keeps to it for 150 m (15 m beside it, the same way). Another name: another road. Never for a point alone.
+  // - closed ground with an outline: its county roads free only the runs that have their name; one without a name frees itself within 15 m, not 30.
+  // Every other closure goes by its place alone: a road's name differs from map to map, and a closed road must not slip through for that.
+  function trod(list, lines, kind, runs) {
+    runs = (runs || lines.map(function (l) { return { name: '', line: l }; })).filter(function (r) { return r.line.length > 1; });
+    var plain = met(list.filter(function (h) { return !h.tight; }), lines, kind);
+    return list.map(function (h) {
+      if (h.tight) return tread(h, runs, kind);
+      return plain.indexOf(h) >= 0 || h.shape && h.clear && runs.some(function (r) { return beside(h, r, kind); }) ? h : null;
+    }).filter(Boolean);
+  }
+  function tread(h, runs, kind) {
+    var roads = h.roads || [], own = h.names.filter(function (n) { return n !== '*'; }), sure = [], maybe = [];
+    roads.forEach(function (road, i) {
+      if (roads.indexOf(road) !== i) return;
+      var way = h.way.filter(function (w, j) { return roads[j] === road; }), one = Object.assign({}, h, { way: way });
+      var same = runs.filter(function (r) { return r.name && own.concat(road).some(function (n) { return shares(r, n); }); }).map(function (r) { return r.line; });
+      if (same.length && met([one], same, kind).length) sure.push(road);
+      else if (runs.reduce(function (sum, r) { return sum + (r.name ? 0 : kept(way, r.line, 15)); }, 0) >= 150) maybe.push(road);
+    });
+    if (!sure.length && !maybe.length) return null;
+    var label = sure.length ? 'On ' + sure.join(' and ') : 'If you go on ' + maybe.join(' or ');
+    return Object.assign({}, h, { rules: h.rules.map(function (r) { return [label].concat(r.slice(1)); }) });
+  }
+  // How many metres does this line keep to one of these, within so many metres and going the same way?
+  function kept(way, l, d, test) {
+    var sum = 0;
+    l.forEach(function (q, i) {
+      if (!i) return;
+      var o = l[i - 1], m = metres(o, q), n = Math.min(8000, Math.ceil(m / 5));
+      for (var k = 0; k < n; k++) { var at = between(o, q, (k + 0.5) / n); if (nearest(at, way) <= d && along(o, q, way, at) && (!test || test(at))) sum += m / n; }
+    });
+    return sum;
+  }
+  // Closed ground: a run beside a county road that is not that road
+  function beside(h, r, kind) {
+    var roads = (hikes || []).filter(function (x) { return x.tight && x.link === h.link; }), names = [].concat.apply([], roads.map(function (x) { return x.roads || []; })), county = named(h);
+    if (!county.length || !h.highways || names.some(function (n) { return shares(r, n); }) || !meets(h, r.line)) return false;
+    var high = h.clear.slice(0, h.highways);
+    if (r.name) return strays(Object.assign({}, h, { clear: high }), r.line, kind);
+    return kept(county, r.line, 30, function (at) { return outlined(h, at, 0) && nearest(at, county) > 15 && nearest(at, high) > 30; }) >= 40;
   }
   function metres(o, q) { return Math.hypot((q[0] - o[0]) * Math.cos(q[1] * Math.PI / 180), q[1] - o[1]) * 111320; }
   function between(o, q, t) { return [o[0] + (q[0] - o[0]) * t, o[1] + (q[1] - o[1]) * t]; }
@@ -492,9 +537,9 @@
     state: function (props, lines, source) { return hikes && rides(source, props) ? ruled(lines) : []; },
     alerts: function () { return (hikes || []).filter(function (h) { return alert(h); }).map(function (h) { return { say: alert(h), boxes: boxes(h), marks: h.marks || [], along: !!h.along }; }); },
     // On foot or by bicycle: only the alerts that are meant for them too ("alertfor")
-    tripAlerts: function (lines, kind, day) {
+    tripAlerts: function (lines, kind, day, runs) {
       var out = [];
-      met((hikes || []).filter(function (h) { return h.alert && (!/^(foot|bicycle)$/.test(kind) || (h.alertfor || []).indexOf(kind) >= 0); }).map(function (h) { return h.alertway ? Object.assign({}, h, { way: h.alertway }) : h; }), lines, kind).forEach(function (h) {
+      trod((hikes || []).filter(function (h) { return h.alert && (!/^(foot|bicycle)$/.test(kind) || (h.alertfor || []).indexOf(kind) >= 0); }).map(function (h) { return h.alertway ? Object.assign({}, h, { way: h.alertway }) : h; }), lines, kind, runs).forEach(function (h) {
         [alert(h), day ? alert(h, day) : ''].forEach(function (a) { if (a && out.indexOf(a) < 0) out.push(a); });
       });
       return out;
@@ -503,12 +548,11 @@
     closedGround: function (lines) { return all().some(function (h) { return !!h.ground && lines.some(function (l) { return meets(h, l); }); }); },
     // A trip has no trail names to go by, only its way: every rule whose ground it touches is said. With a motor, those about riding and about
     // the road; by bicycle or on foot, those about hiking, and of the riding places those that ask it of everyone.
-    trip: function (lines, kind, day) {
+    trip: function (lines, kind, day, runs) {
       function asks(h) {      // a road closed to vehicles for damage or danger, and nothing said about walkers: they are told to ask, not that it is closed to them
         return kind === 'foot' && !!h.walk && !goes(h, kind) && h.rules.some(function (r) { return r[0] === 'Closed' && [undefined, day].some(function (d) { return /^(now)?$/.test(stage(r[2], r[3], d)); }); });
       }
-      return met(all(day).filter(function (h) { return !h.ebike && (goes(h, kind) || asks(h)); }), lines, kind).map(function (h) {
-        h = worded(h, function (way) { return met([Object.assign({}, h, { way: way })], lines, kind).length > 0; });
+      return trod(all(day).filter(function (h) { return !h.ebike && (goes(h, kind) || asks(h)); }), lines, kind, runs).map(function (h) {
         return 'On or close to this trip, ' + h.by + '. ' + sentence(h, goes(h, kind) ? planned(h, day) : [['Check first', 'Closed to vehicles because of ' + h.walk + '. The page does not say whether you may walk there: ask first.']]);
       })
         .concat(hikes && /^(atv|utv|motorcycle)$/.test(kind) ? ruled(lines) : []);

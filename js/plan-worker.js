@@ -537,7 +537,7 @@ function piece(g, e, from, to) {
   return back ? out.reverse() : out;
 }
 function tell(g, w, way, a, b) {           // a found way, as the page needs it
-  var out = { ok: true, metres: 0, secs: 0, parts: [], sums: {}, gates: 0, fords: 0, seasons: [], lists: [], offs: [], via: [], off: [a.far, b.far], ends: [a.at, b.at] }, names = new Map(), seen = {};
+  var out = { ok: true, metres: 0, secs: 0, parts: [], sums: {}, gates: 0, fords: 0, seasons: [], lists: [], offs: [], via: [], runs: [], off: [a.far, b.far], ends: [a.at, b.at] }, names = new Map(), seen = {};
   Object.keys(F).forEach(function (k) { out.sums[k] = 0; });
   way.forEach(function (s, n) {
     var e = s[0], m = Math.abs(s[2] - s[1]) * g.len[e], say = w.say[e], line = piece(g, e, s[1], s[2]);
@@ -555,7 +555,8 @@ function tell(g, w, way, a, b) {           // a found way, as the page needs it
       var node = s[2] > s[1] ? g.v[e] : g.u[e], stop = g.stops.get(node);
       if (stop && !seen[node]) { seen[node] = 1; if (stop[1] === 'ford') out.fords++; else out.gates++; }
     }
-    var name = g.names[g.name[e]];
+    var name = g.names[g.name[e]], run = out.runs[out.runs.length - 1];
+    if (run && run.name === (name || '')) run.line = run.line.concat(line.slice(1)); else out.runs.push({ name: name || '', line: line });      // the way by the names of its roads, for js/permits.js
     if (name) names.set(name, (names.get(name) || 0) + m);
     // The Rubicon Trail near Lake Tahoe (there is another one in Utah): js/plan.js adds the county's event closures
     if (/^Rubicon Trail( \(FR|$)/.test(name) && line[0][0] > -120.34 && line[0][0] < -120.16 && line[0][1] > 38.99 && line[0][1] < 39.06) out.rubicon = true;
