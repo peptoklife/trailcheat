@@ -7,7 +7,7 @@ drive roads, OpenStreetMap tracks. A piece is added only where nothing is drawn 
 
     python3 tools/fetch_roads.py
     AREA=<id> python3 tools/fetch_roads.py --add-blm      for a square that is built: adds only the roads that BLM leaves open and the map lacks (then build_layers.py and
-                                                          build_routes.py). Nothing already in the file changes, and only BLM is asked (its kept answer first). It stops when the square's
+                                                          build_routes.py). Nothing already in the file changes, and only BLM is asked (Idaho and Oregon: its kept answer first). It stops when the square's
                                                           data folder, its built roads_added.json or the saved OpenStreetMap answer is missing, or when the data are not those the map was built from.
 """
 import fcntl
@@ -175,7 +175,7 @@ def idaho_routes():
         allow = (p.get("PLAN_ALLOW_MODE_TRNSPRT") or "").upper()
         trail = seen in ID_TRAIL or (seen == "UNKNOWN" and plan.endswith("TRAIL"))
         name = " ".join((p.get("ROUTE_PRMRY_NM") or "").split())
-        name = "" if name.lower() in ("unknown", "unnamed", "none", "n/a") else name.title() if name.isupper() else name
+        name = "" if name.lower() in ("unknown", "unnamed", "none", "n/a", "unknown or not designated") else name.title() if name.isupper() else name
         motor = (seen in ("MOTORIZED SINGLE TRACK", "UTV", "ATV") or
                  (seen == "UNKNOWN" and (p.get("PLAN_MODE_TRNSPRT") or "").upper() == "MOTORIZED")) and \
             not allow.startswith(("NON_MOTO", "EQU", "HIK", "BIKE")) and not (p.get("PLAN_MODE_TRNSPRT") or "").upper().startswith("NON")
@@ -318,7 +318,17 @@ def saved_ways():
 
 def same_as_built(have):
     """The square's source file must be the one its map was built from: a map that draws roads the files lack was built from a newer one, and those would go."""
-    built = saved(os.path.join(areas.ROOT, "layers", areas.AREA, "roads_added.json"), "the square's built roads_added.json")["features"]
+    row = next((a for a in saved(os.path.join(areas.ROOT, "layers", "areas.json"), "layers/areas.json") if a["id"] == areas.AREA), {})
+    path = os.path.join(areas.ROOT, "layers", areas.AREA, "roads_added.json")
+    if row.get("from"):          # a square in the file storage: the version the site uses, not an older copy that this folder may still hold
+        path = os.path.join(os.path.expanduser("~/.cache/trailcheat/stored"), row["from"], "roads_added.json")
+        if not os.path.exists(path):
+            built = get("https://files.trailcheat.com/" + row["from"] + "roads_added.json")
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(f"{path}.{os.getpid()}", "w") as f:
+                json.dump(built, f, separators=(",", ":"))
+            os.replace(f"{path}.{os.getpid()}", path)
+    built = saved(path, "the square's built roads_added.json")["features"]
     total = lost = 0
     for f in built:
         for line in parts(f["geometry"]):
@@ -338,7 +348,7 @@ def main(add=False):
         ways = saved_ways()
         for f in old:
             for line in parts(f["geometry"]):
-                lines.mark(line, f["properties"]["kind"] == "closed" or CLOSED.search(f["properties"].get("note") or ""))
+                lines.mark(line, f["properties"]["kind"] == "closed" and f["properties"].get("source") == "BLM" or CLOSED.search(f["properties"].get("note") or ""))
 
     def join(pts, at, step, listed=False):
         """A new piece was cut where it came close to a line already drawn. Carry it on along its own
@@ -462,6 +472,9 @@ def main(add=False):
         """Does another record of BLM's, or a line on the map, pass this end?"""
         return lines.reach(p)[0] <= JOIN or any(n != own and math.hypot((q[0] - p[0]) * KX, (q[1] - p[1]) * KY) <= ON_TOP for n, q in lines.near(pieces, p))
 
+    def apart(a, b):
+        return math.hypot((a[0] - b[0]) * KX, (a[1] - b[1]) * KY)
+
     def short_one(pts, own, listed):
         """A record too short for the rule below: a part of a route when it joins on to another line and six tenths of it have no line beside them.
         A line that only meets it at one of its ends is not beside it."""
@@ -480,10 +493,17 @@ def main(add=False):
             return (min(math.hypot((q[0] - e[0]) * KX, (q[1] - e[1]) * KY) for e in ends) <= ON_TOP
                     and d >= 0.75 * min(math.hypot((p[0] - e[0]) * KX, (p[1] - e[1]) * KY) for e in ends))
         inner = pts[1:-1] or [((ends[0][0] + ends[1][0]) / 2, (ends[0][1] + ends[1][1]) / 2)]
+        if listed and sum(1 for p in inner if min(apart(p, e) for e in ends) > ON_TOP + 2 and any(apart(p, q) <= ON_TOP for q in lines.near(lines.closed, p))) > 0.15 * len(inner):
+            return False                      # it runs along a closed road for a part: below, only what lies clear of that one can stay
         return sum(map(alone, inner)) >= 0.6 * len(inner)
 
-    out = []
-    for source, items in (("Forest Service", fs), ("BLM", blm), ("Washington DNR", dnr), ("Pennsylvania Game Commission", game), ("USGS", usgs), ("OpenStreetMap", osm)):
+    out, there = [], {tuple(map(tuple, line)) for f in old for line in parts(f["geometry"])}
+    last = -1
+    for source, items in ([("BLM", blm)] * 5 if add else
+                          (("Forest Service", fs), ("BLM", blm), ("Washington DNR", dnr), ("Pennsylvania Game Commission", game), ("USGS", usgs), ("OpenStreetMap", osm))):
+        if len(out) == last:
+            break                             # add: a line drawn late can be what an earlier short record joins on to, so BLM's list is gone through until nothing is added
+        last = len(out) if add else -1
         miles, short, own = 0, source == "BLM", -1
         for kind, rid, g, *more in items:
             open_too = source == "BLM" and kind != "closed"         # BLM leaves this one open: a closed line close beside it does not take its place
@@ -494,7 +514,7 @@ def main(add=False):
                 xs, ys = [c[0] for c in line], [c[1] for c in line]
                 if areas.GRIDDED and (max(xs) < BOX[0] - 0.02 or min(xs) > BOX[2] + 0.02 or max(ys) < BOX[1] - 0.02 or min(ys) > BOX[3] + 0.02):
                     continue          # one Forest Service record can hold pieces far apart (one here had a piece in Virginia)
-                run, runs, new, pts = [], [], [], dense(line)
+                run, runs, new, drawn, pts = [], [], [], [], dense(line)
                 # BLM cuts its routes into short records, and leaving those out made holes in routes that it lists from end to end
                 if short and len(pts) * STEP < SHORTEST + 60 and short_one(pts, own, open_too):
                     new.append(pts)
@@ -526,7 +546,12 @@ def main(add=False):
                     new = [part for r in new for part in where_barred(r, barred)]
                 for r in new:
                     miles += len(r) * STEP / 1609
-                    keep = r[::3] + ([r[-1]] if (len(r) - 1) % 3 else [])
+                    keep = list(r) if source == "BLM" and len(r) < 12 else r[::3] + ([r[-1]] if (len(r) - 1) % 3 else [])      # a short bend keeps its shape
+                    here = tuple((round(x, 5), round(y, 5)) for x, y in keep)
+                    if add and (here in there or here[::-1] in there):
+                        continue
+                    there.add(here)
+                    drawn.append(keep)
                     off = listed is not None and (kind == "track" or source == "USGS") and utah.unlisted(keep, listed, ground)
                     p = {"kind": "unclear" if off else "other" if kind == "track" else kind, "id": rid, "source": source, **(more[0] if more else {})}
                     if off:
@@ -540,7 +565,7 @@ def main(add=False):
                     out.append({"type": "Feature", "properties": p,
                                 "geometry": {"type": "LineString",
                                              "coordinates": [[round(x, 5), round(y, 5)] for x, y in keep]}})
-                for r in new:
+                for r in drawn if add else new:          # as the file holds them: the next run sees the same lines
                     lines.mark(r, source == "BLM" and kind == "closed")
         print(f"{source}: {len(items)} checked, {miles:.0f} miles the map lacked")
     path = os.path.join(areas.DATA, "roads_more.geojson")

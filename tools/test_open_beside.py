@@ -40,7 +40,7 @@ def hump(high):
     return ("open", "", {"type": "LineString", "coordinates": [[LON + x / fetch_roads.KX, LAT + y / fetch_roads.KY] for x, y in at]}, {"open": True})
 
 
-def run(blm, trails=(), osm_on_map=(), osm=(), total=False, utah=False):
+def run(blm, trails=(), osm_on_map=(), osm=(), total=False, utah=False, old=None):
     areas.UTAH = utah
     blm_public.road_items = lambda state: list(blm) if state == "NV" else []
     fetch_roads.arcgis = lambda *a, **k: []
@@ -52,8 +52,15 @@ def run(blm, trails=(), osm_on_map=(), osm=(), total=False, utah=False):
     fetch_roads.osm_day = lambda: ""
     with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
         areas.DATA = d
-        fetch_roads.main()
+        if old is not None:           # --add-blm on a square that holds these lines
+            fetch_roads.saved, fetch_roads.saved_ways, fetch_roads.same_as_built = (lambda path, what: {"features": old}), (lambda: []), (lambda have: None)
+            with open(os.path.join(d, "roads_more.geojson"), "w") as f:
+                json.dump({"features": old}, f)
+        fetch_roads.main(add=old is not None)
         out = json.load(open(os.path.join(d, "roads_more.geojson")))["features"]
+    if old is not None:
+        assert out[:len(old)] == old          # nothing that was there changes
+        return out
     got = []
     for f in out:
         p, c = f["properties"], f["geometry"]["coordinates"]
@@ -93,11 +100,33 @@ SHORT = [      # (pieces, metres)
     ("a chain of 60 m records that is a copy of a road 12 m beside it", run([shut(12, x, x + 60) for x in range(0, 600, 60)], trails=[line(0)], total=True), (0, 0)),
     ("an OpenStreetMap track of 60 m keeps its rule", run([], osm=[line(0, 0, 60)], total=True), (0, 0)),
 ]
+
+
+def had(kind, source, north, **more):
+    return {"type": "Feature", "properties": {"kind": kind, "id": "", "source": source, **more}, "geometry": line(north)}
+
+
+def twice(blm, old):
+    """How many pieces a first and a second run add."""
+    first = run(blm, old=old)
+    return len(first) - len(old), len(run(blm, old=first)) - len(first)
+
+
+curl = ("open", "", {"type": "LineString", "coordinates": [[LON + x / fetch_roads.KX, LAT + y / fetch_roads.KY] for x, y in ((0, 0), (12, 9), (24, 0), (12, -9), (3, -3))]}, {"open": True})
+SHORT += [
+    ("add: an open line 10 m beside a road that the Forest Service closed", twice([free(10)], [had("closed", "Forest Service", 0)]), (0, 0)),
+    ("add: the same beside one that BLM closed", twice([free(10)], [had("closed", "BLM", 0, note=NOTE)]), (1, 0)),
+    ("add: right on one that BLM closed since", twice([free(3), shut(0)], []), (0, 0)),
+    ("add: a chain of 60 m records, and again", twice(chain, []), (10, 0)),
+    ("add: a small loop at the end of a road, and again", twice([curl, free(0, -300, 0)], []), (2, 0)),
+    ("a short open record, a third of it on a closed road: only what lies clear of that one, with the closed road itself", run([shut(0), ("open", "", {"type": "LineString", "coordinates": [[LON + x / fetch_roads.KX, LAT + y / fetch_roads.KY]
+     for x, y in ((960, 0), (970, 0), (980, 0), (1000, 0), (1020, 0), (1040, 30), (1050, 60))]}, {"open": True})], total=True), (2, 1045)),
+]
 wrong = 0
 for what, found, want in SHORT:
     if isinstance(want, int):
         found, want = (found, 0), (want, 0)
-    if found[0] != want[0] or abs(found[1] - want[1]) > 40:
+    if found[0] != want[0] or abs(found[1] - want[1]) > (0 if what.startswith("add:") else 20 if "lies clear" in what else 40):
         wrong += 1
         print("WRONG:", what, "\n  want", want, "\n  got ", found)
 print("short records:", len(SHORT) - wrong, "of", len(SHORT), "cases right")
