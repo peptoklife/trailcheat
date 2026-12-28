@@ -63,8 +63,8 @@ def clean(area, look=False):
                     if [now, *r[1:]] not in new:
                         new.append([now, *r[1:]])
         elif layer == "routes":
-            new = {**d, "names": [old_names.fair(roads.public(n)) or "" if n else n for n in d["names"]]}
-            new["recs"] = [[r[0], old_names.fair(r[1]) or "", *r[2:]] if len(r) > 1 and isinstance(r[1], str) else r for r in d["recs"]]
+            new = {**d, "names": [old_names.fair(roads.public(n), "routes") or "" if n else n for n in d["names"]]}
+            new["recs"] = [[r[0], old_names.fair(r[1], "routes") or "", *r[2:]] if len(r) > 1 and isinstance(r[1], str) else r for r in d["recs"]]
             for old, now in zip(d["names"], new["names"]):
                 if old != now:
                     say(old, now or "no name", layer)
@@ -73,9 +73,9 @@ def clean(area, look=False):
             for ft in d["features"]:
                 p = dict(ft["properties"])
                 old = p.get("name")
-                where = old_names.spot(layer, old_names.middle(ft["geometry"]))
+                where = old_names.middle(ft["geometry"])
                 for k in ("name", "also", "part"):
-                    now = old_names.fair(p.get(k), where)
+                    now = old_names.fair(p.get(k), layer, where)
                     if now != p.get(k):
                         now = now or (roads.PLAIN_SITE.get(p.get("icon"), "Public site") if layer == "sites" and k == "name" else None)
                         say(p[k], now or "no name", layer)

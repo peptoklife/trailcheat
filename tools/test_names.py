@@ -40,15 +40,19 @@ for name, road, trail, search in LINES:
     assert roads.hidden(name) != search, name
 import old_names      # noqa: E402
 HERE = [-116.0857, 34.0266]
-OLD = [      # the name, where, what the map shows. Both ways: a slur goes, and what only looks like one stays
-    ("Negro Hill", HERE, None), ("North Fork Negro Creek", HERE, None), ("Negrohead Butte", HERE, None), ("NEGRO MT 1", HERE, None), ("Negro Tank", HERE, None), ("Black Negro", HERE, None),
-    ("Chinaman Trail #137", HERE, None), ("Japs Valley Rd", HERE, None), ("Dead Injun Creek", HERE, None), ("Half Breed Creek", HERE, None), ("Nig Ridge Road", HERE, None),
-    ("Yansing (Chinaman) Gulch Trail 6043", HERE, "Yansing Gulch Trail 6043"),
-    ("Cerro Negro Loop", HERE, "Cerro Negro Loop"), ("Rio Negro", HERE, "Rio Negro"), ("Arroyo del Ojo Negro", HERE, "Arroyo del Ojo Negro"), ("Oro Negro Mining Co", HERE, "Oro Negro Mining Co"),
-    ("Nachos and Negronis", HERE, "Nachos and Negronis"), ("Pali Wog", HERE, "Pali Wog"), ("Dagobah", HERE, "Dagobah"), ("Jasper Creek", HERE, "Jasper Creek"), ("Hanniggasse", HERE, "Hanniggasse"),
-    ("Squaw Canyon", [-110.4362, 33.17], "Santa Teresa Canyon"), ("Sq___ Canyon", [-110.4362, 33.17], "Santa Teresa Canyon"), ("SQUAW CANYON", [-113.8931, 36.418], "Red Rock Canyon"),
-    ("Squaw Canyon", HERE, "Squaw Canyon"), ("Squaw Canyon", None, "Squaw Canyon"), ("Squawk Lake", HERE, "Squawk Lake"),
+OLD = [      # the name, its kind, where, what the map shows. Both ways: a slur goes, and what only looks like one stays
+    ("Negro Hill", "Summit", HERE, None), ("North Fork Negro Creek", "creeks", HERE, None), ("Negrohead Butte", "Summit", HERE, None), ("Negro Tank", "lakes", HERE, None), ("Black Negro", "mines", HERE, None),
+    ("NEGRO MT 1", "mvum_trails", HERE, None), ("Japs Valley Rd", "roads_added", HERE, None), ("Dead Injun Creek", "creeks", HERE, None), ("Half Breed Creek", "creeks", HERE, None), ("Nig Ridge Road", "Road or street", HERE, None),
+    ("Negro Spring Number 1", "springs", HERE, None), ("Negro Creek 5454", "creeks", HERE, None),
+    ("Chinaman Trail #137", "trails", HERE, "Trail 137"), ("Negro Creek Trail 612", "Hiking trail", HERE, "Trail 612"), ("Darkey Creek Trail (5251)", "routes", None, "Trail 5251"), ("Chinaman Hat Road (NF 642)", "routes", None, "NF 642"),
+    ("BLM 4532: Negro Canyon Road", "trails", HERE, "BLM 4532"), ("Negro Creek Spur Road (BLM 32-4-12.1)", "routes", None, "BLM 32-4-12.1"), ("Backcountry Camp 32, Injun Creek Access", "trails", HERE, "Backcountry Camp 32"),
+    ("Yansing (Chinaman) Gulch Trail 6043", "routes", None, "Yansing Gulch Trail 6043"),
+    ("Cerro Negro Loop", "trails", HERE, "Cerro Negro Loop"), ("Rio Negro", "creeks", HERE, "Rio Negro"), ("Arroyo del Ojo Negro", "creeks", HERE, "Arroyo del Ojo Negro"), ("Oro Negro Mining Co", "mines", HERE, "Oro Negro Mining Co"),
+    ("Nachos and Negronis", "ski_runs", HERE, "Nachos and Negronis"), ("Pali Wog", "ski_runs", HERE, "Pali Wog"), ("Dagobah", "trails", HERE, "Dagobah"), ("Jasper Creek", "creeks", HERE, "Jasper Creek"), ("Hanniggasse", "trails", HERE, "Hanniggasse"),
+    ("Jim Crow Creek", "creeks", HERE, "Jim Crow Creek"), ("Papoose Lake", "lakes", HERE, "Papoose Lake"), ("Coon Creek", "creeks", HERE, "Coon Creek"),
+    ("Squaw Canyon", "Valley", [-110.4362, 33.17], "Santa Teresa Canyon"), ("Sq___ Canyon", "Valley", [-110.4362, 33.17], "Santa Teresa Canyon"), ("SQUAW CANYON", "mvum_roads", [-113.8931, 36.418], "Red Rock Canyon"),
+    ("Squaw Canyon", "Old mine or prospect", [-110.4362, 33.17], "Squaw Canyon"), ("Squaw Canyon", "Valley", HERE, "Squaw Canyon"), ("Squaw Canyon", "Valley", None, "Squaw Canyon"), ("Squawk Lake", "lakes", HERE, "Squawk Lake"),
 ]
-for name, at, want in OLD:
-    assert old_names.fair(name, at) == want, (name, old_names.fair(name, at))
+for name, kind, at, want in OLD:
+    assert old_names.fair(name, kind, at) == want, (name, old_names.fair(name, kind, at))
 print(f"names: {len(SITES) + len(PLACES) + len(LINES) + len(OLD) + 42} checks passed")

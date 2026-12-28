@@ -165,7 +165,7 @@ def shown(name):
 
 
 def name_of(t):
-    n, r = " ".join((old_names.fair(shown(t.get("name", ""))) or "").replace(">", " to ").replace("<", " ").split())[:60], " ".join(t.get("ref", "").replace(";", ", ").split())[:24]
+    n, r = " ".join((old_names.fair(shown(t.get("name", "")), "routes") or "").replace(">", " to ").replace("<", " ").split())[:60], " ".join(t.get("ref", "").replace(";", ", ").split())[:24]
     return f"{n} ({r})" if n and r and r not in n else n or r
 
 
@@ -406,7 +406,7 @@ class Records:
             row, share = self.table[r], count / max(1, n)
             shut = row[0] == "X" and row[2:] == ["all"]
             # an open trail of another name beside the closed one is not the closed one
-            sure = share >= SURE and same_road(name, self.number[r]) and not (shut and name and not same_trail(name, row[1]))
+            sure = share >= SURE and same_road(name, self.number[r]) and not (shut and name and row[1] and not same_trail(name, row[1]))
             # the Forest Service's own use map outranks its road list; then the closer line
             rank = (sure, row[0] in ("X" if areas.ONTARIO else "RT"), share, -off / count)
             if share >= MAYBE and shut and (closed is None or rank > closed[0]):
@@ -414,7 +414,7 @@ class Records:
             elif share >= MAYBE and not shut and (best is None or rank > best[0]):
                 best = (rank, r, sure)
         # A use record says who may drive, not that a closed trail is open: the closure holds where the name is the trail's own, or where the way has no name and the closed line fits it as well
-        if closed and (best is None or closed[2] and (not best[2] or name or closed[0][2:] >= best[0][2:]) or closed[2] == best[2] and closed[0] > best[0]):
+        if closed and (best is None or closed[2] and (not best[2] or name and self.table[closed[1]][1] or closed[0][2:] >= best[0][2:]) or closed[2] == best[2] and closed[0] > best[0]):
             best = closed
         # BLM's route runs on over state or private land for a part of this road: then the whole piece carries that warning, not "listed"
         land = [r for r in hits if "land" in self.table[r][4:]]

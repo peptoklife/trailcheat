@@ -3,7 +3,10 @@
  "stays": [
   ["\\b(cerros?|cerritos?|r[ií]os?|arroyos?|montes?|oro|ojos?|cuchillos?|rinc[oó]n|lagunas?|bosco|bosque|tronc[oó]n|picos?|puertos?|agua|mesa|lomas?|llanos?|ca[nñ][oó]n) negros?\\b", "Spanish for black: the word follows its noun (Cerro Negro, Oro Negro)"],
   ["\\bde los negros\\b", "a whole Spanish name (Cañon de Rajadero de los Negros)"],
-  ["^pali wog$", "a play on pollywog"]
+  ["^pali wog$", "a play on pollywog"],
+  ["\\bjim crow\\b", "no slur in itself: Jim Crow Creek in Washington (kept, decided 27 Dec 2026)"],
+  ["\\bpapooses?\\b", "an ordinary word for a child or a carrier (kept, decided 27 Dec 2026)"],
+  ["\\bcoons?\\b", "short for raccoon (kept, decided 27 Dec 2026)"]
  ],
  "replaced": [
   ["Squaw Canyon", "Santa Teresa Canyon", "Valley", -110.4362, 33.17],
