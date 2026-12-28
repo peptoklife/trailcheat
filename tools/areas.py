@@ -674,6 +674,9 @@ AREAS = {     # west, south, east, north
     "frontroyal": {"name": "Front Royal, Shenandoah National Park North and Sky Meadows", "box": (-78.20, 38.685, -77.40, 39.265), "states": ("VA", "WV", "MD",)},
     "strasburg": {"name": "Shenandoah National Park North, Luray, Strasburg and Signal Knob", "box": (-79.00, 38.685, -78.20, 39.265), "states": ("VA", "WV",)},
     "wintergreen": {"name": "Wintergreen, Charlottesville and Humpback Rocks", "box": (-79.00, 37.525, -78.20, 38.105), "states": ("VA",)},
+    "mcafeeknob": {"name": "McAfee Knob, Dragons Tooth, Roanoke and Blacksburg", "box": (-80.60, 36.945, -79.80, 37.525), "states": ("VA", "WV",)},
+    "graysonva": {"name": "Grayson Highlands, Mount Rogers, Damascus and Abingdon", "box": (-82.20, 36.365, -81.40, 36.945), "states": ("VA", "NC", "TN",)},
+    "crabtreefalls": {"name": "Crabtree Falls, Lexington, Natural Bridge and Douthat", "box": (-79.80, 37.525, -79.00, 38.105), "states": ("VA",)},
     # Arkansas, on the same grid (27 Dec 2026): the Ouachita around Wolf Pen Gap and Hot Springs, and the Buffalo River. Source: arkansas.py.
     "mena": {"name": "Wolf Pen Gap, Caney Creek and the Little Missouri", "box": (-94.20, 34.045, -93.40, 34.625), "states": ("AR",)},
     "hotspringsar": {"name": "Hot Springs, Lake Hamilton and Caddo Gap", "box": (-93.40, 34.045, -92.60, 34.625), "states": ("AR",)},

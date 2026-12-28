@@ -273,6 +273,9 @@ def main():
                 f["properties"]["note"] = max(set(said), key=said.count)
     print("added:", count, "| motor trails:", sum(bool(f["properties"].get("motor")) for f in out),
           "| in wilderness:", sum(bool(f["properties"].get("wilderness")) for f in out))
+    if "VA" in areas.STATES:
+        import virginia
+        out = virginia.closed(out)
     save("trails", out)
     areas.fetched("trails", fetch_roads.osm_day())
 
