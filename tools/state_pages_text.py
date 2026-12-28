@@ -179,7 +179,7 @@ STATES = {
            "credits": ["Oregon Explorer (Oregon Statewide Imagery Program 2024)", "BLM Oregon (land managers, roads and trails)", "Oregon State Marine Board (boat ramps)", "Oregon Department of Forestry (Tillamook trail inventory)", "Siuslaw National Forest and US District Court, District of Oregon (closures in the Oregon Dunes)", "Oregon Department of Fish and Wildlife (hunting units, travel management and access areas)",
                        "Grant, Baker and Wallowa counties in Oregon (property lines)"]},
     "KY": {"name": "Kentucky", "slug": "kentucky", "go": "sundquist", "at": "the Tennessee line",
-           "intro": "Only a strip along the Tennessee line, north of La Follette and Jellico. The rest of the state is not on the map yet.",
+           "intro": "Only a strip along the Tennessee line, north of La Follette and Jellico, and the eastern edge beside West Virginia and Ohio, with Ashland. The rest of the state is not on the map yet.",
            "motor": "The motor routes are the Forest Service’s, where the national forest reaches into this strip.",
            "gaps": ["A missing road or trail does not mean open or closed.", "Unshaded ground is not public land: much of the mountain country belongs to companies and private owners."],
            "lots": "None are drawn in Kentucky.",
