@@ -96,3 +96,21 @@ for lines, want in CUT:
                 recs.grid.setdefault(cell, []).append((x, y, x, y + 50, len(recs.table) - 1))
     assert recs.cuts(LINE, "") == want, (lines, want, recs.cuts(LINE, ""))
 print(f"closed stretches cut out: {len(CUT)} of {len(CUT)} cases right")
+
+# Inside an open riding area BLM's own records can disagree (data/blm_disagree.geojson): the planner warns there, and refuses the rest of the same line
+with open(os.path.join(ROOT, "data", "blm_disagree.geojson")) as f:
+    asked = json.load(f)["features"]
+shut = {"src": "B", "note": "BLM: closed to public motor vehicles"}
+for g in asked:
+    assert br.disagree(shut, g["geometry"]) == ([], [g["geometry"]]), g["properties"]
+    assert br.disagree({"src": "O"}, g["geometry"]) == ([g["geometry"]], []), "only for a line of BLM's list"
+line = asked[1]["geometry"]["coordinates"]
+far = [[x, y + .02] for x, y in line[::-1]]
+no, ask = br.disagree(shut, {"type": "LineString", "coordinates": line + far})
+assert [len(a["coordinates"]) for a in ask] == [len(line)] and [len(a["coordinates"]) for a in no] == [len(far) + 1], "cut where the stretch ends"
+said = """
+const W = require('./js/plan-worker.js'), rec = JSON.parse(require('fs').readFileSync(0, 'utf8')), out = [];
+for (const kind of ['car', 'utv', 'atv', 'motorcycle']) for (const way of ['track', 'unclassified']) { const j = W.judge([way, {}], rec, 0, kind, 715, true); out.push(!!j && !!(j.say & W.F.unread) && !(j.say & W.F.listed) && j.cost > 2.5); }
+console.log(out.every(Boolean));"""
+assert subprocess.run(["node", "-e", said], cwd=ROOT, input=json.dumps(["B", "", "road", br.DISAGREE]), capture_output=True, text=True).stdout.strip() == "true", "warned, not refused, not listed"
+print(f"BLM's records disagree: {len(asked)} stretches warn")

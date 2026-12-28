@@ -372,6 +372,42 @@ def same_road(name, number):
     return any(b.endswith(n) or b.startswith(n) or b.rstrip("0") == n.rstrip("0") for n in a)
 
 
+# data/blm_disagree.geojson: stretches inside an open riding area that BLM's route list keeps for permitted users, looked up one by one. There the planner warns with these words and does not refuse.
+DISAGREE = "BLM: its records disagree. The riding area is open to motor vehicles, but this route is listed for permitted users. Ask the field office"
+_asked = []
+
+
+def disagree(p, geometry):
+    """A line that BLM's list closes to the public -> (its closed parts, its parts on such a stretch), as geometries."""
+    if p.get("src") != "B" or "closed to public motor vehicles" not in (p.get("note") or ""):
+        return [geometry], []
+    if not _asked:
+        with open(os.path.join(areas.ROOT, "data", "blm_disagree.geojson")) as f:
+            _asked.append([[(x * KX, y * KY) for x, y in g["geometry"]["coordinates"]] for g in json.load(f)["features"]])
+    def on(a, b):
+        x, y = (a[0] + b[0]) / 2 * KX, (a[1] + b[1]) / 2 * KY
+        for line in _asked[0]:
+            for (ax, ay), (bx, by) in zip(line, line[1:]):
+                vx, vy = bx - ax, by - ay
+                t = max(0, min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy or 1)))
+                if math.hypot(ax + t * vx - x, ay + t * vy - y) < 5:
+                    return True
+        return False
+    parts = ([], [])
+    for line in [geometry["coordinates"]] if geometry["type"] == "LineString" else geometry["coordinates"]:
+        run, last = [line[0]], None
+        for a, b in zip(line, line[1:]):
+            now = on(a, b)
+            if last is not None and now != last:
+                parts[last].append({"type": "LineString", "coordinates": run})
+                run = [a]
+            run.append(b)
+            last = now
+        if last is not None:
+            parts[last].append({"type": "LineString", "coordinates": run})
+    return parts
+
+
 NARROW = re.compile(r"(track|path|footway|bridleway|cycleway)$")
 PART = 100          # metres: a closed stretch shorter than this is not cut out of its track
 ON_IT = 12          # metres: a closed line this near a track, in its direction, is the track
@@ -677,7 +713,11 @@ class Records:
             for f in layer("roads_added", area):
                 p = f["properties"]
                 if p.get("kind") == "closed":
-                    add(["X", str(p.get("id") or p.get("name") or "")], f["geometry"], p.get("id", ""))
+                    shut, asked = disagree(p, f["geometry"])
+                    for part in shut:
+                        add(["X", str(p.get("id") or p.get("name") or "")], part, p.get("id", ""))
+                    for part in asked:
+                        add(["B", str(p.get("name") or p.get("id") or ""), "road", DISAGREE], part)
                 elif areas.ONTARIO:
                     if re.search("crossing is removed|not passable", p.get("mnr") or ""):
                         add(["X", str(p.get("name") or "")], f["geometry"])
