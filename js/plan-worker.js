@@ -192,6 +192,7 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
   var cls = row[0], t = row[1], path = PATH.test(cls), motor = MOTOR[kind], ohv = motor && kind !== 'car', a = access(t, kind, d), say = 0, sure = !(flag & 16), listed = false, doubt = false, cross = false, land = flag & 3, big = /^(motorway|trunk|primary|secondary)/.test(cls), beside = false;
   if (a.say < 0) return null;
   if (/^motorway/.test(cls) && kind !== 'car' && !a.own) return null;
+  if (rec && rec[0] === 'X' && rec[2] === 'all' && sure && path && same !== false) return null;       // a trail that is closed or abandoned by its own name
   // On a highway a record of a trail that runs along it says nothing about the highway.
   if (motor && rec && !(big && (rec[0] === 'T' || rec[0] === 'O' || rec[0] === 'B' && !/^(road|open)$/.test(rec[2])))) {
     var shut = false, named = false;      // named: its agency's list has this vehicle, whatever a note adds
@@ -228,6 +229,7 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
     if (cross && sure && !big) { listed = doubt = false; say |= F.cross; } else cross = false;
     if (!sure || big) listed = doubt = false;          // a highway keeps its own warning for off-highway vehicles
   }
+  if (kind === 'bicycle' && rec && rec[0] === 'T' && rec[6] === 'badin' && (sure || path) && within(1215, 331, d)) return null;      // Badin Lake's order closes the OHV trails to bicycles too (PARKS in js/map.js)
   if (t.winter && kind !== 'foot' && !listed && within(1201, 331, d)) return null;      // "(Closed in Winter)" in its name, and no agency record that lists it for the day
   if (t.noatv && (kind === 'utv' || kind === 'atv' && t.noatv !== 'utv')) return null;
   if (kind === 'car' && path && !(a.say > 0 && a.own) && !(listed && (rec[0] === 'R' || rec[0] === 'T') || (listed || cross) && rec[2] === 'All vehicles')) return null;

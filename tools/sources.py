@@ -60,11 +60,14 @@ ORDERS = "https://apps.fs.usda.gov/fsgisx02/rest/services/"
 ORDERS_SAID = {"r4": ("It states no limit on use. It says the list is in development and may not hold every prohibition, and that the forests’ own pages have the current ones. So the signed order decides, and the map says so.",
                       "USDA Forest Service Intermountain Region, Information Management GIS"),
                "r3": ("No warranty. The data are not legal documents, may not be used to settle which restrictions are in place, and the user must verify them. So the signed order decides, and the map says so.",
-                      "USDA Forest Service Southwestern Region")}
+                      "USDA Forest Service Southwestern Region"),
+               "r6": ("No warranty. The data are not legal documents, may not be used to settle which restrictions are in place, and the user must verify them. So the signed order decides, and the map says so.",
+                      "USFS Region 6 Data Resources Management")}
 for r in forest_orders.SHOW:                    # the Southwestern Region (r3) is off until the owner decides: tools/forest_orders.py
-    S("forest-orders" + ("" if r == "r4" else "-" + r), "national", f"USDA Forest Service: closure orders of the {forest_orders.REGIONS[r][0]}", ORDERS + forest_orders.REGIONS[r][1],
-      f"Closures and motor vehicle bans on {forest_orders.WHERE[r]}. Camping, fire and other rules are left out.", ORDERS_SAID[r][0], ORDERS + forest_orders.REGIONS[r][1], ORDERS_SAID[r][1],
-      "December 26, 2026, and live: today’s list loads when you tap a spot in one of those forests or plan a trip there", ("apps.fs.usda.gov/fsgisx02",),
+    at = item(forest_orders.R6_ITEM) if r == "r6" else ORDERS + forest_orders.REGIONS[r][1]
+    S("forest-orders" + ("" if r == "r4" else "-" + r), "national", f"USDA Forest Service: closure orders of the {forest_orders.REGIONS[r][0]}", at,
+      f"Closures and motor vehicle bans on {forest_orders.WHERE[r]}. Camping, fire and other rules are left out.", ORDERS_SAID[r][0], at, ORDERS_SAID[r][1],
+      "December 26, 2026, and live: today’s list loads when you tap a spot in one of those forests or plan a trip there", ("services1.arcgis.com/gGHDlz6USftL5Pau" if r == "r6" else "apps.fs.usda.gov/fsgisx02",),
       "Shapes simplified to about 65 feet, only the fields the map shows are kept, and each order was sorted by hand into closure, motor vehicle ban, snow machine ban or left out.", "conditions", "tools/forest_orders.py")
 S("blm", "national", "Bureau of Land Management: land records, routes, recreation sites, wilderness, survey grid",
   "https://gbp-blm-egis.hub.arcgis.com/", "Who manages the land, BLM roads and trails with their limits, BLM camps and trailheads, BLM wilderness, townships and sections, tribal land.",
@@ -193,6 +196,14 @@ S("dunes-orders", "OR", "Siuslaw National Forest and a federal court: riding hou
   "No motor vehicles from sunset to sunrise in the three riding areas, and two closed places in the Middle Riding Area, said in words: no outline was found.",
   "Facts from public orders. The Forest Service’s orders 06-12-04-26-13 and 06-12-04-26-14 were read on the forest’s own pages; the court’s interim order of December 22, 2026 (6:24-cv-00930-AA) was read in full in a copy put online by a party to the case.",
   "https://biologicaldiversity.org/programs/carnivore-conservation/pdfs/154.-Op-and-Order-on-Inj.-Relief.pdf", "Siuslaw National Forest; US District Court, District of Oregon", "December 27, 2026", ("www.fs.usda.gov/r06/siuslaw", "biologicaldiversity.org"), "Typed in by hand, in our own words.", "conditions", "layers/permits.json")
+S("riding-seasons", "national", "Forest Service pages: riding seasons, hours and orders of single riding areas", "https://www.fs.usda.gov/r06/mthood/recreation/mccubbins-gulch-ohv",
+  "Sand Lake, North and South Millican, McCubbins Gulch, Prospect, Little Rattlesnake, Indian Creek (Oregon and Washington); Interface and the Mendocino trails (California).",
+  "Facts from public orders and pages, each read in full on the forest’s own page. The signed order and the signs decide.",
+  None, "USDA Forest Service", "December 27, 2026", ("www.fs.usda.gov/r06", "www.fs.usda.gov/r05"), "Typed in by hand, in our own words; each entry links its page.", "not stated", "layers/permits.json")
+S("california-riding-parks", "CA", "California State Parks and BLM: hours and closures of riding areas", "https://ohv.parks.ca.gov/?page_id=1179",
+  "Hollister Hills, Hungry Valley, Carnegie, Clay Pit, Heber Dunes; Cement Flats and Osborne Overlook at the Imperial Sand Dunes; Walters Camp Road; the race closure of Johnson Valley.",
+  "Facts from public orders and pages, each read in full on the agency’s own page or in its signed order. The order and the signs decide.",
+  None, "California State Parks; Bureau of Land Management", "December 27, 2026", ("ohv.parks.ca.gov", "www.blm.gov/sites"), "Typed in by hand, in our own words; each entry links its page. Lists that change from day to day are linked, not copied.", "not stated", "layers/permits.json")
 S("county-passes", "CO", "San Miguel County and San Juan County: mountain passes", "https://www.sanmiguelcountyco.gov/406/Pass-Conditions",
   "Winter closures of Imogene, Black Bear, Ophir, Engineer, Cinnamon and Corkscrew passes, Last Dollar Road and San Juan County’s backcountry roads.",
   "Facts read on the counties’ pages; no terms for such use were found. San Juan County’s list (sanjuancounty.colorado.gov/road) was read on December 27, 2026.",
