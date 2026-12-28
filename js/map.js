@@ -165,7 +165,7 @@
     { id: 'roads', label: 'Roads', on: true,
       samples: [S('roadMain'), S('roadOpen'), S('roadClosed'), S('roadUnclear'), S('roadOther')] },
     { id: 'mvum', label: 'Motor vehicle routes (MVUM)', on: true,
-      note: 'The national forests, but none for the Wallowa-Whitman and the Malheur (Baker City, La Grande, John Day, Burns), and almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis) and the Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), the Modoc (Alturas, Cedarville, Adin, Tulelake) and the Six Rivers (Gasquet, Orleans, Willow Creek, Mad River) in California, none for the Angeles (the San Gabriel Mountains) there, and almost no roads for the Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches) and almost none for the Tonto (Payson, Cave Creek, Four Peaks, the Superstition Mountains) and the Apache-Sitgreaves (the White Mountains and the Mogollon Rim east of Payson) in Arizona. In the Black Hills most trails drawn in the “special” color are for vehicles 62 inches wide or less. Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
+      note: 'The national forests, but none for the Wallowa-Whitman and the Malheur (Baker City, La Grande, John Day, Burns), and almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis) and the Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), the Modoc (Alturas, Cedarville, Adin, Tulelake) and the Six Rivers (Gasquet, Orleans, Willow Creek, Mad River) in California, none for the Angeles (the San Gabriel Mountains) there, and almost no roads for the Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches) and almost none for the Tonto (Payson, Cave Creek, Four Peaks, the Superstition Mountains, Globe) and the Apache-Sitgreaves (the White Mountains and the Mogollon Rim east of Payson) in Arizona. In the Black Hills most trails drawn in the “special” color are for vehicles 62 inches wide or less. Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
     { id: 'trails', label: 'Trails', on: true, samples: [S('trailHiking'), S('trailMountain'), S('trailAlpine'), S('trailFerrata'), S('trailUnsigned'), S('trailWilderness'), S('trailMotor'), S('trailOther'), S('trailShut')] },
     { id: 'closures', label: 'Closures', on: true,
@@ -2003,9 +2003,9 @@
       } else row(el, 'Use', p.src === 'NP' ? 'National park trail: not for motor vehicles' : LEGEND[p.wilderness ? 'trailWilderness' : p.motor ? 'trailMotor' : 'trailOther'].label);
       if (p.rating) row(el, 'BLM rating', p.rating);
       var idaho = /^Idaho Parks/.test(p.by || ''), open = /no decision on record/.test(p.note || '') && !p.motor;
-      if (!idaho) row(el, /^OpenStreetMap/.test(p.by || '') ? 'Mapped as' : p.by ? 'State lists it as' : /^State record/.test(p.note || '') ? 'Recorded as' : VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as', p.use);
+      if (!idaho) row(el, /^OpenStreetMap/.test(p.by || '') ? 'Mapped as' : /^Bureau of Land Management/.test(p.by || '') ? 'Recorded as' : p.by ? 'State lists it as' : /^State record/.test(p.note || '') ? 'Recorded as' : VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as', p.use);
       if ((p.motor || (idaho && open)) && p.use) {
-        var fits = window.BCM.useFits(p), all = fits === 'All vehicles', yes = VIA[p.via] ? 'not listed here' : idaho ? window.BCM.closedWords(p.note, null, at) || 'only on Idaho Parks’ list' : window.BCM.listedWords(p, null, at);
+        var fits = window.BCM.useFits(p), all = fits === 'All vehicles', yes = VIA[p.via] ? 'not listed here' : idaho ? window.BCM.closedWords(p.note, null, at) || 'only on Idaho Parks’ list' : /^Bureau of Land Management/.test(p.by || '') ? window.BCM.closedWords(p.note, null, at) || 'named in USGS’s copy of the record' : window.BCM.listedWords(p, null, at);
         if (all || fits === 'Street-legal') machine(el, 'jeep', 'Jeeps, cars and trucks', yes);
         machine(el, 'utv', 'UTVs', window.BCM.utvWidth(p) ? yes + window.BCM.utvWidth(p) : fits === 'UTV trail' || all ? yes : fits === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
         machine(el, 'atv', 'ATVs', fits === 'UTV trail' || fits === 'ATV trail' || all ? yes : 'not listed');
@@ -2315,6 +2315,16 @@
     { id: 'mt-shasta-ski-park', name: 'Mt. Shasta Ski Park', state: 'CA', acres: 635, at: 'ski/mt-shasta-ski-park/', box: [-122.21002, 41.31995, -122.1846, 41.34587], report: 'https://www.skipark.com/winter/conditions' },
     { id: 'angel-fire', name: 'Angel Fire Resort', state: 'NM', acres: 627, at: 'ski/angel-fire/', box: [-105.27334, 36.37093, -105.22241, 36.38787], report: 'https://www.angelfireresort.com/trail-and-lift-status/' },
     { id: 'saddleback', name: 'Saddleback Mountain', state: 'ME', acres: 600, at: 'ski/saddleback/', box: [-70.53941, 44.93237, -70.50373, 44.95231], report: 'https://www.saddlebackmaine.com/mountain-report/' },
+    { id: 'stowe', name: 'Stowe Mountain Resort', state: 'VT', acres: 485, at: 'ski/stowe/', box: [-72.81481, 44.50472, -72.76499, 44.55184], report: 'https://www.stowe.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' },
+    { id: 'gore-mountain', name: 'Gore Mountain', state: 'NY', acres: 453, at: 'ski/gore-mountain/', box: [-74.04892, 43.66575, -73.99116, 43.69846], report: 'https://goremountain.com/snow-report/' },
+    { id: 'whiteface', name: 'Whiteface Mountain', state: 'NY', acres: 299, at: 'ski/whiteface/', box: [-73.9147, 44.3512, -73.8589, 44.3730], report: 'https://whiteface.com/mountain/snow-report/' },
+    // Acres: Colorado Ski Country's page of the resort (coloradoski.com/resorts/buttermilk)
+    { id: 'buttermilk', name: 'Buttermilk', state: 'CO', acres: 470, at: 'ski/buttermilk/', box: [-106.88599, 39.17878, -106.85398, 39.2059], report: 'https://www.aspensnowmass.com/four-mountains/buttermilk/snow-and-grooming-report' },
+    { id: 'stratton', name: 'Stratton Mountain', state: 'VT', acres: 670, at: 'ski/stratton/', box: [-72.92608, 43.08853, -72.88918, 43.11397], report: 'https://www.stratton.com/the-mountain/mountain-report' },
+    { id: 'loon-mountain', name: 'Loon Mountain', state: 'NH', acres: 403, at: 'ski/loon-mountain/', box: [-71.66401, 44.0329, -71.6153, 44.05852], report: 'https://www.loonmtn.com/mountain-report' },
+    { id: 'bolton-valley', name: 'Bolton Valley', state: 'VT', acres: 300, at: 'ski/bolton-valley/', box: [-72.86622, 44.40577, -72.82818, 44.42732], report: 'https://www.boltonvalley.com/winter/trail-maps-snow-reports/snow-reports/' },
+    // No acres: the resort's own pages disagree (400, then 1,200)
+    { id: 'snowriver', name: 'Snowriver Mountain Resort', state: 'MI', at: 'ski/snowriver/', box: [-90.01316, 46.49883, -89.96314, 46.50941], report: 'https://www.snowriver.com/mountain-info/mountain-report' },
     // Acres: the ski area outline on OpenStreetMap (way 1274871384), measured. No snow station within 5 miles, no page with what is open
     { id: 'wasatch-peaks-ranch', name: 'Wasatch Peaks Ranch', state: 'UT', closed: 'Private: members and their guests only. No public access.', acres: 1550, at: 'ski/wasatch-peaks-ranch/', box: [-111.8529, 41.0829, -111.8061, 41.1082] }];
   // Backcountry maps (tools/import_backcountry.py): not ski areas, no patrol. beside: the ski areas whose card links to it.

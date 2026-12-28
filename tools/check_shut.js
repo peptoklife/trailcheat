@@ -81,6 +81,8 @@ function trip(g, from, to, shut, date, kind) {
   is('an outline closes the highway in it as well', trip(main1('State Highway 7 (AZ 7)'), A, B, ground([[square(-1.5, -1, 2, 1)]]), '2027-01-10', 'utv').km, 28);
   is('but not one that the row leaves out', trip(main1('State Highway 7 (AZ 7)'), A, B, ground([[square(-1.5, -1, 2, 1)]], { not: ['AZ 7'] }), '2027-01-10', 'utv').km, 10);
   is('a hole in the outline is not part of it', [P(4, -3), P(0, -3)].map((to, i) => trip(g, [P(4, -1), P(0, -1)][i], to, ground([[square(-2, -6, 6, -0.1), square(3, -5, 5, -0.2)]]), '2027-01-10', 'utv').ok), [true, false]);
+  const high = Object.assign({}, g, { rows: g.rows.map(r => ['tertiary'].concat(r.slice(1))), closed: null });
+  is('a highway in the outline: with every and without, but not one that the row names', [{}, { every: 1 }, { not: ['main road'] }].map(more => trip(high, A, B, ground([[square(-1.5, -1, 2, 1)]], more), '2027-01-10', 'utv').around || []), [['x/0'], ['x/0'], []]);
   is('two outlines', trip(g, A, P(-6, -5), ground([[square(1, -1, 2, 1)], [square(-7, -4, -5, -2)]]), '2027-01-10', 'atv').ok, false);
   is('the road outside the outline stays open', trip(g, B, P(2.4, 0), ground([[square(-1.5, -1, 2, 1)]]), '2027-01-10', 'utv'), { ok: true, km: 3 });
   is('a straight leg out of it', W.solve(g, 'car', 110, [P(0.5, 0), B], [false, true], '2027-01-10', shut), [{ straight: true, inside: [['x/0'], []], over: { 'x/0': 'shut' } }]);
@@ -224,6 +226,8 @@ is('no end is known: however old it is', ['2026-12-28', '2027-12-28', '2031-07-0
 is('no days at all', ['2031-07-01'].map(on(undefined)), ['shut']);
 is('usually open by then', ['2027-05-30', '2027-05-31', '2029-01-01'].map(on(['', ''], { usual: '2027-05-31' })), ['shut', 'usual', 'usual']);
 is('two days: closed on either is closed', W.stands({ days: ['2027-01-01', '2027-03-01'] }, ['2026-12-31', '2027-01-01']), 'shut');
+is('our day to look again: closed through it, then check first', ['2027-03-20', '2027-03-21', '2029-01-01'].map(on(['2026-12-10', ''], { look: '2027-03-20' })), ['shut', 'look', 'look']);
+is('unsure, and a day to look', ['2027-03-20', '2027-03-21'].map(on(['', ''], { look: '2027-03-20', unsure: 'Why.' })), ['unsure', 'look']);
 is('unsure', ['2027-01-10'].map(on(['', ''], { unsure: 'Why.' })), ['unsure']);
 is('names', ['cherry gap road', '13s77', 'fr 13s77'].map(n => W.calls('Cherry Gap Road (FR 013S77)').includes(n)), [true, true, true]);
 is('numbers', [W.calls('FR 0178').includes('178'), W.calls('Kents Lake Road (Fr 137)').includes('137'), W.calls('CA 180').includes('180')], [true, true, false]);
