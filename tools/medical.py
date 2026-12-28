@@ -34,6 +34,12 @@ def plain(name):
     return text.replace("\u2018", "'").replace("\u2019", "'")
 
 
+def strange(name):
+    """A word of a spa, a dentist, a laboratory and so on, and none that makes up for it."""
+    n = plain(name)
+    return bool(RE["no_clinic"].search(n) or RE["never"].search(n) and not RE["rescue"].search(n))
+
+
 def kind(name):
     """As kind() in js/medical.js, line by line: change them together."""
     n = plain(name)
@@ -44,16 +50,25 @@ def kind(name):
         return "unsure"
     if has("animals"):
         return "never"
-    if has("no_clinic") or has("never") and not has("rescue") and (has("teeth_eyes") or not has("rescue_now")):
-        return "never"
-    if has("now"):
-        return "now"
-    if has("rehab_hospital"):
-        return "never"
-    if has("hospital"):
-        return "special" if has("part") else "clinic" if has("outpatient") else "hospital"
-    if has("rehab"):
-        return "never"
+    odd, house = strange(n), has("hospital")
+    if has("now") and (not odd or has("rescue_now")) and (house or not has("teeth_eyes")):
+        return "unsure" if has("mind") else "now"
+    if house:
+        cut = re.sub("sacred heart", "", n, count=1, flags=re.I)
+        last = [m.end() for m in RE["hospital"].finditer(cut)]
+        after = cut[last[-1]:] if last else cut
+        joined = RE["joined"].search(after)
+        if not joined and not RE["named_for"].search(after) and RE["department"].search(after) and any(RE[k].search(after) for k in ("part", "never", "special")):
+            return "special"
+        if has("rehab_hospital") and not joined:
+            return "special"
+        if has("outpatient"):
+            return "clinic"
+        return "unsure" if odd and not joined else "hospital"
+    if has("emergency_room"):
+        return "unsure"
+    if odd or has("rehab_hospital") or has("rehab"):
+        return "unsure" if has("mind") and has("now") else "never"
     if has("rescue"):
         return "clinic"
     if has("special"):
@@ -69,15 +84,22 @@ def tagged(t):
     k = kind(t.get("name"))
     er = t.get("emergency") if t.get("emergency") in ("yes", "no") else None
     says = {w.strip().lower() for key in ("healthcare", "healthcare:speciality") for w in re.split("[;,]", t.get(key) or "")} - {"", "clinic", "hospital", "doctor", "center", "centre", "yes"}
-    if RE["animals"].search(plain(t.get("name"))):
-        return None
+    if RE["beasts"].search(plain(t.get("name"))) or k == "never" and RE["animals"].search(plain(t.get("name"))) and er != "yes":
+        return None                          # "Vets Hospital" with an emergency room on record can be one for veterans
+    at_once = bool(says & AT_ONCE) or t.get("urgent_care") not in (None, "no") or t.get("walk-in") in ("yes", "only")
     if t.get("amenity") == "hospital" and er == "yes":
         k = "hospital"                       # an emergency room on record counts for more than any word in a name
+    elif t.get("amenity") == "hospital" and k in ("never", "special") and er is None and not (says and says <= NOT_CARE) and not re.search("rehab|encompass", plain(t.get("name")), re.I):
+        k = "unsure"                         # a hospital by its tag never goes by its name alone ("Todd Cancer Center"): the tap says it may not treat injuries
     elif k == "unsure":
-        if says & AT_ONCE or t.get("urgent_care") == "yes" or t.get("walk-in") == "yes":
+        if at_once:
             k = "now"
+        elif strange(t.get("name")) and not re.search(r"\bhospitals?\b", plain(t.get("name")), re.I) and t.get("amenity") != "hospital" and er != "yes" and not RE["now"].search(plain(t.get("name"))) and not says & ORDINARY:
+            k = "never"                      # "Hana Holistic Medical Center": a clinic by its tag, a spa by its name
         elif says & ORDINARY:
             k = "clinic"
+        elif er == "yes" or RE["now"].search(plain(t.get("name"))):
+            pass                             # an emergency room by its name or its tag never goes: the tap says what is not known
         elif says and says <= NOT_CARE:      # every one of them: a place with many departments is not judged by one
             k = "never"
         elif says and says <= NOT_CARE | ONE_KIND:
@@ -85,9 +107,13 @@ def tagged(t):
         elif t.get("amenity") == "hospital":
             k = "hospital"
     elif k == "hospital" and er == "no" and says and says <= NOT_CARE:
-        k = "special"                        # a hospital for the mind or for rehabilitation only; without the "no" it stays a hospital: a tag can be careless
+        # a hospital for the mind or for rehabilitation only; without the "no" it stays a hospital: a tag can be careless.
+        # "Medical Center" in the name speaks against such a tag (Shady Grove Medical Center): it stays, and the tap says what is not known
+        k = "unsure" if re.search(r"medical cent", plain(t.get("name")), re.I) else "special"
     elif k == "clinic" and says and says <= NOT_CARE:
         k = "never" if says <= NO_DOCTOR else "unsure"      # a "Family Health Clinic" that is a dentist; else name and tags disagree: it stays, and the tap says so
+    elif k == "special" and at_once:
+        k = "unsure" if strange(t.get("name")) or "surgery" in says else "now"
     if k == "never":
         return None
     return {"med": k, **({"er": er} if er else {})}

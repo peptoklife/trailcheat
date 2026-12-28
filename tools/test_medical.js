@@ -25,6 +25,17 @@ ok('emergency room: no', /Emergency room: No, says OpenStreetMap/.test(say({ nam
 ok('a hospital with nothing on record', /Emergency room: Not known here: call first/.test(say({ name: 'General Hospital' })));
 ok('an unsure one says so', /does not say/.test(say({ name: 'Blue Mesa' })) && /call first/.test(say({ name: 'Blue Mesa' })));
 ok('a special one says so', /one kind of illness/.test(say({ name: 'Mesa Orthopedics' })));
-C.kinds.hospital.concat(C.kinds.unsure, C.kinds.now).forEach(x => ok('911: ' + x, /Call 911/.test(say({ name: x }))));
-console.log(`medical: ${n - bad} of ${n} right`);
-process.exit(bad ? 1 : 0);
+// the number to call stands right under every word on an emergency room, in each country's own; with no record the word is "not known here", never "no"
+Object.values(C.kinds).flat().forEach(x => ['yes', 'no', undefined].forEach(er => [['US', 'Call 911'], ['ON', 'Call 911 (or 112'], ['CH', 'Call 112']].forEach(([land, call]) => {
+  const rows = M.says({ name: x, er }, land), i = rows.findIndex(r => r[0] === 'Emergency room'), word = er ? (er === 'yes' ? 'Yes, says OpenStreetMap' : 'No, says OpenStreetMap') : 'Not known here';
+  ok('emergency: ' + [x, er, land], i > 0 && rows[i][1].startsWith(word) && rows[i + 1][0] === 'In an emergency' && rows[i + 1][1].startsWith(call), rows);
+})));
+// js/medical-records.json missing (offline, or an old saved copy): nothing is thrown, and no "no"
+delete require.cache[require.resolve('../js/medical.js')];
+const N = require('../js/medical.js');
+N.ready(() => Promise.reject(new Error('offline'))).then(() => {
+  const l = N.sites([site('General Hospital', [-115.03, 40]), site('Highland Hospital', [-115, 40])]);
+  ok('without the records: not known here, never no', l.length === 2 && l.every(f => !f.properties.er && N.says(f.properties).some(r => r[0] === 'Emergency room' && /^Not known here/.test(r[1]))), l);
+  console.log(`medical: ${n - bad} of ${n} right`);
+  process.exit(bad ? 1 : 0);
+});

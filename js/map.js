@@ -179,7 +179,7 @@
     { id: 'wilderness', label: 'Wilderness', on: true, samples: [S('wilderness')] },
     { id: 'water', label: 'Rivers, creeks and lakes', on: true, samples: [S('creek'), S('lake')] },
     { id: 'sites', label: 'Camping, OHV parking, boats and services', on: true,
-      note: 'Forest Service, BLM, Oregon State Marine Board and Idaho Fish and Game sites. Fuel, clinics, lookouts, hot springs and some camps, ramps and parking are from OpenStreetMap volunteers. Check it is open before you go.',
+      note: 'Forest Service, BLM, Oregon State Marine Board and Idaho Fish and Game sites. Fuel, hospitals, urgent care, clinics, lookouts, hot springs and some camps, ramps and parking are from OpenStreetMap volunteers. A red cross can be a small clinic: tap it to see what is known. Check it is open before you go.',
       samples: SITES.map(S) },
     { id: 'ski', label: 'Ski areas', on: true,
       note: 'Only the ski areas that have a 3D map here. Unofficial. Runs and lifts open and close daily: follow ski patrol, ropes and signs. Tap the ski area to open its 3D map.',
@@ -2112,6 +2112,10 @@
     } else if (s === 'creeks' || s === 'lakes') {
       h.textContent = p.name || (s === 'lakes' ? 'Lake or pond' : 'Creek');
       row(el, 'Water', s === 'lakes' ? 'Lake, pond or reservoir' : 'Creek or river');
+    } else if (s === 'sites' && p.icon === 'siteMedical' && window.MEDICAL) {
+      h.textContent = p.name;
+      MEDICAL.says(p, ((at && regionAt(at)) || region).id).forEach(function (r) { row(el, r[0], r[1]); });
+      row(el, 'Note', p.note);
     } else if (s === 'sites' && p.src === 'CH') {
       h.textContent = p.name;
       row(el, 'What', p.what || LEGEND[p.icon].label);
@@ -2124,10 +2128,6 @@
       row(el, 'Fee', p.fee);
       row(el, 'Source', p.by === 'O' ? 'OpenStreetMap volunteers' : 'Province of Ontario (Land Information Ontario)');
       row(el, 'Note', 'It may be closed, full, or need a reservation or a fee: check before you go, and obey the signs.');
-    } else if (s === 'sites' && p.icon === 'siteMedical' && window.MEDICAL) {
-      h.textContent = p.name;
-      MEDICAL.says(p).forEach(function (r) { row(el, r[0], r[1]); });
-      row(el, 'Note', p.note);
     } else if (s === 'sites') {
       h.textContent = p.name;
       row(el, 'What', LEGEND[p.icon] && LEGEND[p.icon].label);

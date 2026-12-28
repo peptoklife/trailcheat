@@ -873,7 +873,7 @@ class Sheet:
             "A missing route there does not mean open or closed. Ask first: Whitman Ranger District, 541-523-4476.\n\n"
             "Tan roads may be private, gated or grown over.\n\n"
             "Hunting lines are for reference: ODFW regulations decide. Old mines are dangerous: stay out.\n\n"
-            "Fuel, clinics, lookouts and gates come from OpenStreetMap volunteers: many are missing. A spring may be dry or unsafe to drink.\n\n"
+            "Fuel, hospitals, clinics, lookouts and gates come from OpenStreetMap volunteers: many are missing. A spring may be dry or unsafe to drink.\n\n"
             "Property lines are approximate, not a survey. In town they were moved to fit the photo; elsewhere they can sit tens of feet off.\n\n"
             "Every name and number on this map is real text: use your viewer's search to find a road or creek.")
         got = self.paragraphs([(t, i == 0) for i, t in enumerate(notes.split("\n\n"))], xs[4], widths[4], y0, y1, 17, 11.5, "Before you go")
@@ -910,7 +910,7 @@ class Sheet:
                 "share theirs, and only parcels of about 10 acres or more are drawn.\n\n"
                 "Hunting lines are for reference: Idaho Fish and Game regulations decide. Old mines are dangerous: stay out. "
                 + ("Gates are not mapped yet on part or all of this sheet: expect some. " if self.no_gates else "") +
-                "Fuel, clinics, lookouts and gates come from OpenStreetMap volunteers: many are missing. A spring may be dry or unsafe to drink.\n\n"
+                "Fuel, hospitals, clinics, lookouts and gates come from OpenStreetMap volunteers: many are missing. A spring may be dry or unsafe to drink.\n\n"
                 "Every name and number on this map is real text: use your viewer's search to find a road or creek.")
 
     # ---- georeference (ISO 32000 geospatial viewport), so map apps can show your position
