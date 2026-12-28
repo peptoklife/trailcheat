@@ -19,6 +19,8 @@ two groups is two places, the second with "twin", the id of the first: names and
 "aside": route numbers that the words use only to say where a closure ends.
 "ground": closed to everyone, on foot too: said at any tap and pin inside, with or without a land record and whatever is switched off, and as CLOSED GROUND at the start of the name of a track in a saved file.
 "alertfor": ["foot", "bicycle"] where the closure told in "alert" is for walkers and cyclists too, ["bicycle"] for cyclists only: a trip of theirs then says it at the top. Without it an alert is for motor vehicles.
+"whom": who a closure is for, in the heading, where the order excepts some vehicles or people ("vehicles 60 inches wide or more"). "clear": lines of a road or trail the order leaves out; a trip on them
+is not told of the closure beside it ("clearfor": only these kinds of trip).
 "states": what a state asks of an off-highway vehicle, one sentence each ("say", "by", "link", "more", "read"). A state that is not there gets
 the words "could not be read" from js/permits.js. A rule that cannot be read on an official page is left out.
 A square whose trails are not on this computer is named and not tested. Rules older than 120 days are listed: read them again.
@@ -35,6 +37,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FORBIDDEN = r"you may go|(is|are) let in|lets? (you|people|riders|hikers|walkers|bicycles)|no permit (is )?(needed|required)"
 MONTH = r"(January|February|March|April|May|June|July|August|September|October|November|December)"
 NUMBER = re.compile(r"\b\d{1,2}[NSEW]\d{2,3}[A-Z]?\b|\((\d{2,5}[A-Z]?)\)|\b(?:[Rr]oads?|[Tt]rails?|among them) (\d{2,5}[A-Z]?(?:(?:, | and |, and | or )\d{2,5}[A-Z]?)*)\b(?! (?:feet|miles|people))")
+EXCEPTS = re.compile(r"\bexcepts (?!road)|Not part of it: vehicles|exception is people|to motorcycles", re.I)      # words of an order that leaves some vehicles or people out
 PEOPLE = re.compile(r"on foot|playa|everyone|nobody|the public|recreation|camping|people|area|ground|park closes|whole park|park is closed|going into|part of the park|open to off-highway|Pacific Crest", re.I)
 USUAL = re.compile(r"\b(usually|expects?|planned to|or earlier if|when it melts)\b", re.I)
 DATED = re.compile(r"\b(?:[Uu]ntil|through|to|ends on) (?:late |the end of )?" + MONTH + r"(?: \d+,)? (20\d\d)")
@@ -178,6 +181,17 @@ def main():
             for k in ("area", "names", "not", "aka", "long", "land", "box", "parts", "way", "trails", "water", "wild"):
                 if not other or h.get(k) != other.get(k):
                     wrong(f"its {k} is not that of {h['twin']}, which it was split off from")
+        if "whom" in h and (not re.fullmatch(r"[a-z][^.:]{5,70}", h["whom"]) or not any(r[0].startswith("Closed") for r in h["rules"])):
+            wrong("whom says in a few words who a closure is for")
+        if "whom" not in h and h.get("ride") and any(r[0] == "Closed" and EXCEPTS.search(r[1]) for r in h["rules"]):
+            wrong("its order excepts some vehicles or people: say in whom who it is for, or an ATV that may go there reads that it is closed")
+        for line in h.get("clear", []):
+            if len(line) < 2 or any(not (w - .002 <= c[0] <= e + .002 and s - .002 <= c[1] <= n + .002) for c in line):
+                wrong("clear is what the order leaves out: lines in its box")
+        if "clear" not in h and any(r[0] == "Closed" and re.search(r"(trail|roads?) (is|are) not part of", r[1]) for r in h["rules"]):
+            wrong("its order leaves out a road or trail: give its lines in clear")
+        if "clearfor" in h and not ("clear" in h and set(h["clearfor"]) <= {"car", "atv", "utv", "motorcycle", "bicycle", "foot"}):
+            wrong("clearfor names the kinds of trip that clear is for")
         if "walk" in h and (not re.fullmatch(r"[^.]{5,80}", h["walk"]) or h.get("foot") or not h.get("ride") or not any(r[0] == "Closed" for r in h["rules"])):
             wrong("walk is the agency's reason for a road closed to vehicles, in a few words, and not beside foot")
         if (h.get("foot") or h.get("bike")) and not h.get("ride"):
