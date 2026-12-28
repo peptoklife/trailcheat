@@ -316,21 +316,17 @@ def saved_ways():
     return [w for w in ways if len(w["geometry"]) > 1]
 
 
-def same_as_built(old):
-    """The square's source file must be the one its map was built from: a map that draws agency roads the file lacks was built from a newer one, and those would go."""
+def same_as_built(have):
+    """The square's source file must be the one its map was built from: a map that draws roads the files lack was built from a newer one, and those would go."""
     built = saved(os.path.join(areas.ROOT, "layers", areas.AREA, "roads_added.json"), "the square's built roads_added.json")["features"]
-    have = Drawn()
-    for f in old:
-        for line in parts(f["geometry"]):
-            have.mark(line)
     total = lost = 0
     for f in built:
-        if f["properties"].get("src") in ("B", "U", "F"):
-            for line in parts(f["geometry"]):
-                pts = dense(line)
-                total, lost = total + len(pts), lost + sum(not have.covered(p) for p in pts)
-    if not total or lost > 0.005 * total:
-        raise SystemExit(f"{areas.AREA}: {lost * STEP / 1000:.1f} of {total * STEP / 1000:.0f} km on the built map are not in roads_more.geojson, which is older or another copy: nothing added")
+        for line in parts(f["geometry"]):
+            pts = dense(line)
+            total, lost = total + len(pts), lost + sum(not have.covered(p) for p in pts)
+    print(f"{areas.AREA}: {lost * STEP / 1000:.2f} of {total * STEP / 1000:.0f} km of the built map are not in the data folder")
+    if not total or lost > 0.002 * total:
+        raise SystemExit(f"{areas.AREA}: {lost * STEP / 1000:.1f} of {total * STEP / 1000:.0f} km on the built map are not in the data folder, which is older or another copy: nothing added")
 
 
 def main(add=False):
@@ -340,7 +336,6 @@ def main(add=False):
     if add:
         old = saved(os.path.join(areas.DATA, "roads_more.geojson"), "the square's data folder with roads_more.geojson")["features"]
         ways = saved_ways()
-        same_as_built(old)
         for f in old:
             for line in parts(f["geometry"]):
                 lines.mark(line, f["properties"]["kind"] == "closed" or CLOSED.search(f["properties"].get("note") or ""))
@@ -365,6 +360,9 @@ def main(add=False):
               + roads.load("mvum_trails") + roads.load("trails")):
         for line in parts(f["geometry"]):
             lines.mark(line, CLOSED.search(f["properties"].get("note") or ""))
+
+    if add:
+        same_as_built(lines)
 
     osm_q = ('[out:json][timeout:180];way["highway"~"^(track|unclassified|service|residential)$"]'
              f"({BOX[1]},{BOX[0]},{BOX[3]},{BOX[2]});out tags geom;")
