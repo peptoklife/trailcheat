@@ -27,6 +27,8 @@ def main():
     towns, edges, out, seen = {}, [], [], set()
     for f in fetch_roads.arcgis(PLSS + "1", 0.5):
         p, g = f["properties"], f.get("geometry")
+        if g and max(x for r in rings(g) for x, y, *_ in r) - min(x for r in rings(g) for x, y, *_ in r) > 0.4:
+            continue                                    # a township is 6 miles wide: this one is all of the ground under Lake Michigan
         if g and p.get("PLSSID") not in towns:
             towns[p["PLSSID"]] = (p.get("TWNSHPLAB") or "").replace("T0", "T").replace(" R0", " R")
             edges.append({"type": "Feature", "properties": {"label": towns[p["PLSSID"]]},

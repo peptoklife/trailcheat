@@ -15,6 +15,7 @@ import unicodedata
 import areas
 import pack_layers
 
+import fetch_mvum
 import roads
 import riding
 import trail_names
@@ -319,6 +320,8 @@ def named_motor(feats, given=False):
         p = f["properties"]
         if not p.get("motor") and not p.get("nomotor") and not p.get("wilderness") and p.get("source") != "BLM" and any(MOTOR_NAME.search(n) and n not in shut for n in (p.get("name") or "", given and p.get("also") or "")) and not re.search(r"\bclosed\b|\bprivate\b|\bno[- ](motor|ohv|atv|utv)|\bpropos|\babandon", f"{p.get('name')} {p.get('also')} {p.get('note')} {p.get('status')}", re.I):
             p["motor"], p["by"] = True, p.get("by") or ("USGS trail records" if p.get("source") == "USGS" else p.get("source") or "Trail records")
+            if areas.AREA == "uwharrie" and fetch_mvum.badin_trail(p.get("name")):
+                p["park"] = "badin"
             p.setdefault("about", "The name says motor vehicles use it. No record here says which ones, or when: ask the ranger district or land manager.")
     return feats
 
