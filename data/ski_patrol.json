@@ -27,7 +27,6 @@
  "park-city": {"number": "435-615-1911", "page": "https://www.parkcitymountain.com/explore-the-resort/about-the-resort/guest-services/contact-us.aspx", "read": "December 28, 2026"},
  "powder-mountain": {"number": "801-745-3772", "ext": "3", "page": "https://powdermountain.com/mountain-safety", "read": "December 28, 2026"},
  "ragged-mountain": {"number": "603-856-5117", "page": "https://www.raggedmountainresort.com/winter-sports-safety-act/", "read": "December 28, 2026"},
- "red-lodge": {"number": "406-446-2610", "ext": "306", "page": "https://www.redlodgemountain.com/summer-safety/", "read": "December 28, 2026"},
  "schweitzer": {"number": "208-603-2173", "page": "https://www.schweitzer.com/about-us/contact-us", "read": "December 28, 2026"},
  "sierra-at-tahoe": {"number": "530-543-3106", "page": "https://sierraattahoe.com/contact-us/", "read": "December 28, 2026"},
  "ski-apache": {"number": "575-464-3621", "page": "https://www.skiapache.com/mountain-info/mountain-safety/", "read": "December 28, 2026"},
@@ -40,6 +39,5 @@
  "sugar-bowl": {"number": "530-426-6727", "page": "https://www.sugarbowl.com/safety", "read": "December 28, 2026"},
  "summit-at-snoqualmie": {"number": "425-434-6794", "page": "https://www.summitatsnoqualmie.com/help/general/patrol-emergencies-ski-bike", "read": "December 28, 2026", "first911": true},
  "vail": {"number": "970-754-1111", "page": "https://www.vail.com/the-mountain/about-the-mountain/safety/our-multi-use-mountain.aspx", "read": "December 28, 2026"},
- "whiteface": {"number": "518-946-8111", "page": "https://whiteface.com/mountain/mountain-safety/", "read": "December 28, 2026", "words": "Please do not call 911"},
- "wildcat-mountain": {"number": "603-466-4294", "page": "https://www.skiwildcat.com/explore-the-resort/about-the-resort/summer-arrival.aspx", "read": "December 28, 2026"}
+ "whiteface": {"number": "518-946-8111", "page": "https://whiteface.com/mountain/mountain-safety/", "read": "December 28, 2026", "words": "Please do not call 911"}
 }
