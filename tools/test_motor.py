@@ -163,7 +163,7 @@ for what, copy, blm, want, *more in BLM_CASES:
     if found != sorted(want) or left:
         wrong += 1
         print("WRONG:", what, "\n  want", sorted(want), "\n  got ", found, left)
-CASES += BLM_CASES
+fetch_trails.areas.OREGON = False
 two = [{"properties": {"name": "Pine", "sourceoriginator": "New Hampshire GRANIT", **dict(zip(fetch_trails.MACHINES, ATV))},
         "geometry": {"type": "MultiLineString", "coordinates": [line(400, 0, 400), line(400, 600, 1000)]}}]      # one record, two lines (Farmington's Glade Run stopped the fetch)
 one = []
@@ -175,5 +175,6 @@ with contextlib.redirect_stdout(io.StringIO()):
 if [bool(f["properties"].get("yes")) for f in one if f["properties"]["name"] == "Pine"] != [True, True]:
     wrong += 1
     print("WRONG: two lines of one record", one)
+CASES += BLM_CASES
 print("motor trails:", len(CASES) + 29 - wrong, "of", len(CASES) + 29, "cases right")
 sys.exit(1 if wrong else 0)

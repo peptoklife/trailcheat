@@ -315,7 +315,7 @@ def lines(g):
     return [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"] if g["type"] == "MultiLineString" else []
 
 
-MOTOR_NAME = re.compile(r"(?<!non-)(?<!non )\bmotori[sz]ed\b|\bOHV\b|\bORV\b|\bATV\b|\bUTV\b", re.I)
+MOTOR_NAME = re.compile(r"(?<!non-)(?<!non )\bmotori[sz]ed\b|\bO ?H ?V\b|\bO ?R ?V\b|\bA ?T ?V\b|\bU ?T ?V\b", re.I)
 
 ON_FOOT = re.compile(r"\b(foot|hik\w+|walk\w*|pedestrian|nature|horse|equestrian|bridle|access) (trail|path)\b", re.I)      # "Silver Lake State Park - Foot Trail", which OpenStreetMap calls "ORV Scramble Area Exit"
 
@@ -779,6 +779,8 @@ def main():
             p = ft.get("properties") or {}
             if name.startswith("mvum"):          # a blank for a date means not listed
                 p = {k: v.strip() if isinstance(v, str) else v for k, v in p.items()}
+                if re.fullmatch(r"[\W0]+", p.get("name") or ""):          # "0" (the Enoree OHV Trail) or "." is a blank too
+                    p["name"] = None
             if name in ("roads_added", "trails", "mvum_roads", "mvum_trails") and p.get("name"):
                 p = {**p, "name": roads.public(p["name"], name == "trails")}
             if name in ("roads_added", "trails"):

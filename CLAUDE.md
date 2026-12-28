@@ -233,7 +233,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - Trails are USGS's and OpenStreetMap's in both states; no snowmobile or ATV trails were found that may be used. `LAND_RULES` in `js/map.js` says the rules of Baxter and Acadia on every tap there: read the parks' pages again each spring.
   - The Maine and New York corners of the New Hampshire and Vermont squares get these records when those squares are fetched again.
 - West Virginia and Virginia (27 Dec 2026): the Hatfield-McCoy counties and Shenandoah first. Sources, terms and what was left out: top of `tools/west_virginia.py`, `tools/virginia.py` and of the module of each neighbor. The state's trail inventory is used for Hatfield-McCoy only.
-  Ohio and Maryland have no page of their own yet (`LATER` in `tools/build_state_pages.py`): only corners of squares reach into them.
+  Maryland has no page of its own yet (`LATER` in `tools/build_state_pages.py`): only corners of squares reach into it.
+- Ohio (27 Dec 2026): the Wayne National Forest's riding first: `mondaycreek`, `athensoh`, Hanging Rock in `beechfork` and its north end in `jacksonoh`. Sources, terms and what was left out: top of `tools/ohio.py`. The Wayne opens its motor trails on the first Friday in April and
+  closes them on the first Monday in December: `fetch_mvum.py` shows the days that are open in every year (April 7 to November 30). Read www.fs.usda.gov/r09/wayne/recreation each spring, and the Greendale closure in `layers/permits.json` after December 31, 2026.
 - Riding parks that sell permits (Hatfield-McCoy, Windrock; the owner's decision, 26 Dec 2026): never their own maps, only public records and OpenStreetMap. The feature carries `park` ("hatfield"), `PARKS` in `js/map.js`
   holds the words and the fixed links to the park's own maps. A trail, a road and a site can carry it.
 - OpenStreetMap files: `osm_local.py --make states-east <states>` makes a file of its own for some states; the first file that holds every state of an area is read.
