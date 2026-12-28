@@ -44,6 +44,9 @@ DESTINATIONS = {
     "Grandfather Mountain", "Windrock Park", "Royal Blue", "Frozen Head", "Max Patch Mountain", "Max Patch Short Loop", "Lovers Leap Ridge", "Old Rag Mountain", "Whiteoak Canyon Trail", "Dark Hollow Falls Trail",
     "Hawksbill", "Stony Man Trail", "Rose River Loop Trail", "Overall Run Trail", "Bearfence Mountain", "Crabtree Falls", "Humpback Rocks", "Strickler Knob", "Cumberland Trail",
     "Golden Bar", "Franconia Ridge", "Mount Washington", "Half Dome", "Clouds Rest",
+    "Lighthouse Trail", "Lone Star Hiking Trail", "Lost Mine Trail", "South Rim Trail", "Window Trail", "Emory Peak Trail", "Santa Elena Canyon Trail", "Boquillas Canyon Trail",      # Texas
+    "Closed Canyon Trail", "Guadalupe Peak Trail", "McKittrick Canyon Trail", "Devil's Hall Trail", "Turkey Pass Trail", "Aztec Caves Trail", "Ron Coleman Trail",
+    "Lake Ouachita Vista Trail", "Caddo Bend Trail", "Ouachita National Recreation Trail", "Buffalo River Trail", "Lost Valley Trail", "Whitaker Point Trail", "Hemmed-In-Hollow Trail",      # Arkansas
     "Observation Point", "Mount Whitney", "John Muir Trail", "Pacific Crest Trail", "Tahoe Rim Trail",
 }
 # A name can also belong to a street, lake or other mountain elsewhere.
