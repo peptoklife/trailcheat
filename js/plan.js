@@ -199,7 +199,7 @@
   function xy(p) { return [p.lng, p.lat]; }
   function whole() {
     if (!legs || legs.length !== cur.pts.length - 1) return null;
-    var t = { road: 0, straight: 0, off: 0, secs: 0, open: 0, line: [], marks: [0], feats: [], roads: [], lines: [], sums: {}, gates: 0, fords: 0, seasons: [], lists: [], offs: [] }, long = 0;
+    var t = { road: 0, straight: 0, off: 0, secs: 0, open: 0, line: [], marks: [0], feats: [], roads: [], runs: [], lines: [], sums: {}, gates: 0, fords: 0, seasons: [], lists: [], offs: [] }, long = 0;
     function add(line, kind) {
       line.forEach(function (p) {
         var last = t.line[t.line.length - 1];
@@ -217,6 +217,7 @@
         l.parts.forEach(function (p) { add(p.line, p.bare ? 'bare' : 'road'); road = road.concat(road.length ? p.line.slice(1) : p.line); });
         if (l.off[1] > 15) { add([l.ends[1], b], 'straight'); t.off += l.off[1]; t.lines.push([l.ends[1], b]); }
         t.roads.push(road);
+        t.runs = t.runs.concat(l.runs || [{ name: '', line: road }]);
         t.road += l.metres; t.secs += l.secs; t.gates += l.gates; t.fords += l.fords;
         Object.keys(l.sums).forEach(function (k) { t.sums[k] = (t.sums[k] || 0) + l.sums[k]; });
         l.seasons.forEach(function (s) { if (t.seasons.indexOf(s) < 0) t.seasons.push(s); });
@@ -328,13 +329,14 @@
   }
   // Hikes and riding places with a permit, a pass, a timed entry or a closure on the way, and the state's rule for an off-highway vehicle (js/permits.js). Not there yet: said as soon as they are.
   var permitsAsked = '', permitsLost = false;
+  function runsOf(t) { return t.runs.concat(t.lines.map(function (l) { return { name: '', line: l }; })); }
   function permits(t) {
     if (!B.permits) return;
     var key = JSON.stringify([cur.id, cur.kind, cur.pts]);
     if (B.directoryPending() && /^(atv|utv|motorcycle)$/.test(cur.kind)) {
       note('State vehicle rules are not fully checked. Check the rules for each state before you go.', true);
     }
-    if (B.permits.ready()) { B.permits.trip(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; })), cur.kind, dayOf(cur)).forEach(function (s) { note(s, true); }); return; }
+    if (B.permits.ready()) { B.permits.trip(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; })), cur.kind, dayOf(cur), runsOf(t)).forEach(function (s) { note(s, true); }); return; }
     note(permitsAsked === key && permitsLost ? (cur.kind === 'foot' || cur.kind === 'bicycle' ? B.permits.lost.replace('This hike', 'This trip') : B.permits.lostRide.replace('This place', 'This trip')) : 'Not checked yet for permits, timed entry and closures.', true);
     if (permitsAsked === key) return;
     permitsAsked = key; permitsLost = false;
@@ -359,7 +361,7 @@
           });
         });
     });
-    if (B.permits && B.permits.ready()) messages = messages.concat(B.permits.tripAlerts(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; })), cur.kind, dayOf(cur)));
+    if (B.permits && B.permits.ready()) messages = messages.concat(B.permits.tripAlerts(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; })), cur.kind, dayOf(cur), runsOf(t)));
     if (t.mistTrail) messages.push('Mist Trail sections close in winter. Check Yosemite conditions below.');
     var c = shuts(), names = function (keys) { return keys.map(function (k) { return shutBy[k].name; }).filter(function (n, i, all) { return all.indexOf(n) === i; }).join('; '); };
     if (!shutBy && land() === 'US') messages.push('Closures not checked.');
