@@ -712,6 +712,7 @@ AREAS = {     # west, south, east, north
     "ocala": {"name": "Ocala National Forest: Centennial Trail, Juniper Springs and Alexander Springs", "box": (-82.20, 28.825, -81.40, 29.405), "states": ("FL",)},
     "apalachicola": {"name": "Apalachicola National Forest and Tallahassee", "box": (-84.60, 29.985, -83.80, 30.565), "states": ("FL",)},
     "bethelms": {"name": "Bethel, Wiggins and the De Soto National Forest", "box": (-89.40, 30.565, -88.60, 31.145), "states": ("MS",)},
+    "chickasawhay": {"name": "Rattlesnake Bay, Little Tiger and Laurel", "box": (-89.40, 31.145, -88.60, 31.725), "states": ("MS",)},
     # The Smokies, Asheville, Brown Mountain, Windrock and Royal Blue, same grid (north_carolina.py, tennessee.py, kentucky.py)
     "maggievalley": {"name": "Maggie Valley, Bryson City and the Great Smoky Mountains", "box": (-83.80, 35.205, -83.00, 35.785), "states": ("NC", "TN",)},
     "robbinsville": {"name": "Robbinsville, Joyce Kilmer and Tellico Plains", "box": (-84.60, 35.205, -83.80, 35.785), "states": ("NC", "TN",)},
