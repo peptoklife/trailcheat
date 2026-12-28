@@ -189,7 +189,7 @@
       note: 'Approximate, not a survey. Shown when zoomed in. In California, Colorado, Idaho, Maine, Montana, Nevada, North Carolina, Utah, Vermont, Virginia and Washington: only parcels of about 10 acres or more, in North Carolina 20 acres or more, there and in Vermont and Virginia not inside the towns, in California only Mono and Nevada counties, in the state of Nevada only Douglas, Humboldt, Lander (as of 2023) and Pershing counties and not inside towns, in Colorado not inside the larger towns, and in Idaho only Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington counties. None for the rest of California, Idaho and Nevada, for the states of Kentucky, Michigan, Minnesota, New Hampshire, New Mexico, New York, South Dakota, Tennessee, West Virginia, Wisconsin and Wyoming, for Arizona so far, or for these Colorado counties: Alamosa, Chaffee, Conejos, Costilla, Delta, Fremont, Jackson, Las Animas, Mineral and Montrose: there a tap tells who manages the land in general, not where the boundary is.',
       samples: [S('lotPrivate'), S('lotPublic')] },
     { id: 'buildings', label: 'Buildings in 3D', on: true,
-      note: 'Granite only so far, and only in the 3D and standing views. Shapes and heights are approximate, measured from the air in 2020. Buildings are private property: do not go in without permission.',
+      note: 'Only in the 3D and standing views, and only two places so far: the town of Granite, and the tall buildings of Boise (over about five floors). Shapes and heights are approximate, measured from the air in 2020 and 2023. Private property unless a sign says otherwise: do not go in without permission.',
       samples: [S('building')] },
     // Reference layers: off until switched on, so the map stays uncluttered.
     { id: 'hunting', label: 'Hunting units and access areas', on: false,
@@ -687,7 +687,7 @@
         if (asleep && LIGHT.indexOf(name) < 0) return;
         if (name === 'tax_lots' && map.getZoom() < 11.5) return;   // the biggest file, and drawn only close in
         if (dense(a, name) && map.getZoom() < DENSE) return;       // js/abroad.js says so on the map
-        if (name === 'buildings' && !(window.BCM.view3d && window.BCM.view3d.on())) return;   // not needed on the flat map
+        if (name === 'buildings' && (!(window.BCM.view3d && window.BCM.view3d.on()) || map.getZoom() < 11.5)) return;   // not needed on the flat map or from far out
         got[key] = 'asked';
         if (!requests.has(a)) requests.set(a, new AbortController());
         var signal = requests.get(a).signal, unsaved = false;
@@ -1952,6 +1952,11 @@
       row(el, 'What', /motorized hunting rule/.test(p.name) ? 'In these dates big game hunters may use motor vehicles only on open, established roads fit for full-sized cars. There are exceptions. It is not a road closure.' : LEGEND[p.kind === 'travel' ? 'huntTravel' : 'huntAccess'].label);
       row(el, 'Area number', p.num);
       row(el, 'Note', 'For reference only. Dates and rules are in the state regulations: California Department of Fish and Wildlife, Colorado Parks and Wildlife, Oregon Department of Fish and Wildlife, Idaho Fish and Game, Maine Department of Inland Fisheries and Wildlife, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, New Mexico Department of Wildlife, New Hampshire Fish and Game Department, North Carolina Wildlife Resources Commission, South Dakota Game, Fish and Parks, Vermont Fish and Wildlife Department, Virginia Department of Wildlife Resources, West Virginia Division of Natural Resources, Utah Division of Wildlife Resources, Washington Department of Fish and Wildlife, or Wyoming Game and Fish Department.');
+    } else if (s === 'buildings') {
+      h.textContent = p.n || 'Building';
+      row(el, 'Height', function () {
+        return (p.s === 'floors' ? 'about ' : '') + units.height(p.t) + (p.s === 'floors' ? ', worked out from its ' + p.f + ' floors' : p.s === 'told' ? ', from OpenStreetMap volunteers' : ' to its highest roof, measured from the air in ' + p.s);
+      });
     } else if (s === 'gates') {
       h.textContent = p.name || p.kind;
       row(el, 'What', p.name ? p.kind : '');
@@ -2376,9 +2381,11 @@
   function standing() { return !!(window.BCM && window.BCM.stand && window.BCM.stand.on()); }     // js/stand.js
   function coords(lngLat, point, given) {          // given: what to say, instead of what is drawn there
     if (window.BCM && (window.BCM.measuring || window.BCM.busy)) return;      // the measuring line, or sun and shade, has the taps
-    if (standing() && window.BCM.stand.skyAt(point || map.project(lngLat))) return;
+    var tower = !given && point && towerAt(point);
+    if (tower) { lngLat = tower.middle; point = map.project(lngLat); }
+    if (standing() && !tower && window.BCM.stand.skyAt(point || map.project(lngLat))) return;
     var text = lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6);
-    var el = given || whatIs({ lngLat: lngLat, point: point || map.project(lngLat) });
+    var el = given || whatIs({ lngLat: lngLat, point: point || map.project(lngLat), tower: tower && tower.f });
     var cell = cellAt(lngLat);
     var h = document.createElement(el ? 'h4' : 'h3');
     h.textContent = el ? 'GPS coordinates' : 'Selected location';
@@ -2570,6 +2577,16 @@
     if (!said.length && any(function (s) { return /^(roads_added|trails|mvum_)/.test(s); })) said.push('A road or trail here is switched off in Layers.');
     return said.join(' ');
   }
+  // In 3D: the tall building under the finger (tools/build_city_buildings.py), or nothing. Granite's houses carry no height and do not answer.
+  // A badge drawn over it comes first. The spot is the building's own middle: the ground seen behind a tower is somewhere else.
+  function towerAt(point) {
+    if (!map.getLayer('buildings-3d') || !(window.BCM.view3d && window.BCM.view3d.on())) return null;
+    var badges = TAP.filter(function (id) { return map.getLayer(id) && map.getLayer(id).type === 'symbol'; });
+    if (badges.length && ask(point, badges).length) return null;
+    var f = ask(point, ['buildings-3d']).filter(function (x) { return x.properties.t; })[0];
+    if (!f) return null;
+    return { f: f, middle: new maplibregl.LngLat(f.properties.x, f.properties.y) };
+  }
   function whatIs(e) {
     var pad = standing() ? 0 : 9;       // from the ground, a few dots can be a mile
     var box = [[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]];
@@ -2577,8 +2594,9 @@
     if (!ids.length) return null;
     var close = function (f) { return !(f.properties.far && map.getZoom() >= 11); };      // Wyoming's hunting areas: not drawn close in
     var hits = ask(box, ids).filter(close);
+    if (e.tower) hits.unshift(e.tower);
     if (!hits.length) return null;
-    hits.sort(function (a, b) { return TAP.indexOf(a.layer.id) - TAP.indexOf(b.layer.id); });
+    if (!e.tower) hits.sort(function (a, b) { return TAP.indexOf(a.layer.id) - TAP.indexOf(b.layer.id); });
     // Badges in a terminal stand close together: the one under the finger comes before a gate or airport beside it
     if (/^air/.test(hits[0].layer.id)) {
       var under = ask(e.point, ids).filter(function (f) { return f.layer.type === 'symbol'; }).sort(function (a, b) { return TAP.indexOf(a.layer.id) - TAP.indexOf(b.layer.id); })[0];
