@@ -51,3 +51,31 @@ console.log(JSON.stringify(wrong));
 wrong = json.loads(subprocess.run(["node", "-e", JS], cwd=ROOT, input=json.dumps(tries), capture_output=True, text=True, check=True).stdout)
 assert not wrong, wrong
 print(f"trails closed by a note: {len(NOTES)} notes right, for every vehicle")
+
+# A track that runs on a closed line only in part, or on several pieces of it: the planner must not send motors through. [(record, metres east, from, to)], the way's name, the share, sure enough to refuse?
+SHUT, NOTE, OPEN = ["X", ""], ["B", "Dead Cow", "", NOTES[0][0]], ["B", "", "open", ""]
+ALONG = [
+    ([(SHUT, 5, 0, 500), (NOTE, 5, 500, 1000)], "", 1, True),            # two pieces of one closure
+    ([(SHUT, 5, 0, 500)], "", .5, True),                                 # the first half only: still no way through
+    ([(SHUT, 5, 0, 500)], "Old Mine Road", .5, True),
+    ([(SHUT, 5, 0, 1000), (OPEN, 1, 0, 1000)], "", 0, False),            # the open road is the track, the closed one lies beside it
+    ([(SHUT, 1, 0, 1000), (OPEN, 9, 0, 1000)], "", 1, True),
+    ([(SHUT, 20, 0, 1000)], "", 0, False),                               # too far beside
+    ([(SHUT, 5, 0, 200)], "", .2, False),                                # a short part: said, not refused
+    ([(["X", "Ridge Trail (Closed)", "all"], 5, 0, 1000)], "", 0, False),        # closed by its own name: match() decides
+    ([(["B", "Loop", "", "BLM: Closed January 1 - April 30"], 5, 0, 1000)], "", 0, False),       # closed on some days only
+    ([(["B", "Loop", "", "BLM: closed to motor vehicles from January 1 - April 30"], 5, 0, 1000)], "", 0, False),
+]
+br.layer = lambda layer, area=None: []
+for lines, name, want, refuse in ALONG:
+    recs = br.Records()
+    for row, off, a, b in lines:
+        recs.table.append(row)
+        recs.number.append("")
+        for k in range(a, b, 50):
+            x, y = (X * br.KX) + off, Y * br.KY + k
+            for cell in {(int(x // 100), int(q // 100)) for q in (y, y + 50)}:
+                recs.grid.setdefault(cell, []).append((x, y, x, y + 50, len(recs.table) - 1))
+    rec, share, longest = recs.closed_along(LINE, name)
+    assert abs(share - want) < .03 and (share >= br.MAYBE) == refuse and (rec is None) == (not want), (lines, name, rec, share, longest)
+print(f"tracks along a closed line: {len(ALONG)} of {len(ALONG)} cases right")
