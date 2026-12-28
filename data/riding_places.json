@@ -1,4 +1,5 @@
 {
+"stowe": [["Smugglers Notch", -72.794, 44.556, "Mountain pass"]],
 "frisco": [["Mount Evans (Mount Blue Sky)", -105.6438, 39.5883, "Timed ticket when the road is open"]],
 "whitepass": [["Wildcat Road 1306", -121.16048, 46.67175, "May be closed: ask first"]],
 "robledo": [["White Sands safety corridor", -106.242, 32.791, "Closed ground: do not enter"]],
@@ -58,7 +59,7 @@
 "mounthood": [["Mount Hood", -121.6958, 45.3734, "Summit"]],
 "mccloud": [["Mount Shasta", -122.1949, 41.4092, "Summit"]],
 "pikespeak": [["Pikes Peak", -105.0449, 38.8406, "Summit"], ["Manitou Incline", -104.9321961, 38.8568912, "Hiking trail"]],
-"baxter": [["Mount Katahdin", -68.9214, 45.9043, "Summit"]],
+"baxter": [["Baxter State Park", -68.92, 45.95, "Park"], ["Mount Katahdin", -68.9214, 45.9043, "Summit"]],
 "acadia": [["The Precipice Trail", -68.18804, 44.34947, "Hiking trail"]],
 "glacier": [["Highline Trail", -113.7263, 48.73719, "Hiking trail"], ["Saint Mary Lake", -113.525, 48.7069, "Lake"], ["Going-to-the-Sun Road", -113.718165, 48.6965657, "Road or trail"]],
 "chaco": [["Bisti Badlands", -108.2596, 36.2626, "Area"], ["Chaco Canyon", -107.9106, 36.0303, "Valley"]],
@@ -69,7 +70,7 @@
 "ocotillowells": [["Carrizo Impact Area", -116.05, 32.91, "Closed ground: do not enter"], ["Carrizo bombing range", -116.05, 32.91, "Closed ground: do not enter"], ["The Slot", -116.2159, 33.182, "Area"]],
 "hollister": [["Fort Ord Impact Area", -121.783, 36.6024, "Closed ground: do not enter"], ["Fort Ord Unit A", -121.762, 36.6352, "Closed ground: do not enter"]],
 "lascruces": [["Castner Range", -106.462, 31.8948, "Closed ground: do not enter"], ["Castner Range National Monument", -106.462, 31.8948, "Closed ground: do not enter"], ["Kilbourne Hole", -106.9647, 31.972, "Crater"]],
-"yacolt": [["Camp Bonneville", -122.4037, 45.6896, "Closed ground: do not enter"]],
+"yacolt": [["Jones Creek ORV Trailhead", -122.308, 45.67, "Motor trails, closed December to April"], ["Camp Bonneville", -122.4037, 45.6896, "Closed ground: do not enter"]],
 "pointreyes": [["San Geronimo Park", -122.6703, 38.0189, "Park"], ["San Geronimo Commons", -122.6585, 38.0132, "Park"], ["Tilden Regional Park", -122.2524, 37.9017, "Park"], ["Wildcat Canyon Regional Park", -122.2832, 37.9346, "Park"], ["Lands End", -122.5055, 37.7877, "Cape"], ["Point Bonita", -122.5286, 37.816, "Cape"], ["Tilden", -122.2524, 37.9017, "Park"]],
 "huntingtonlake": [["Mariposa Grove", -119.6041, 37.5152, "Woods"]],
 "carnegie": [["Redwood Regional Park", -122.1581, 37.8138, "Park"], ["Reinhardt Redwood Regional Park", -122.1581, 37.8138, "Park"], ["Anthony Chabot Regional Park", -122.1135, 37.7593, "Park"]],
@@ -99,7 +100,7 @@
 "durango": [["Grandview Ridge", -107.843, 37.25, "Area"], ["Animas City Mountain", -107.872, 37.317, "Summit"], ["Aqueduct trails", -108.319, 37.358, "Area"]],
 "glenwood": [["The Crown", -107.133, 39.355, "Area"], ["Red Hill, north side", -107.215, 39.435, "Area"]],
 "minturn": [["Hardscrabble", -106.86, 39.605, "Area"]],
-"boise": [["8th Street, Boise foothills", -116.14, 43.654, "Road"]],
+"boise": [["Steamboat Trailhead", -115.8113, 43.8195, "Closed for logging through November 25, 2027"], ["8th Street, Boise foothills", -116.14, 43.654, "Road"]],
 "arco": [["Big Southern Butte", -113.022, 43.397, "Summit"]],
 "pocatello": [["Chinese Peak", -112.362, 42.85, "Summit"]],
 "alcova": [["Muddy Mountain", -106.31, 42.69, "Summit"]],
@@ -160,6 +161,8 @@
 "orangecounty": [["Santiago Peak", -117.5342, 33.7106, "Summit"], ["Saddleback Mountain", -117.5342, 33.7106, "Summit"], ["Bolsa Chica", -118.0485, 33.6949, "Park"]],
 "sandiego": [["Border Field State Park", -117.1235, 32.5385, "Park"]],
 "sonomavalley": [["Annadel State Park", -122.633, 38.426, "Park"]],
+"algonquin": [["Haliburton Forest", -78.5882, 45.2251, "Private land: a permit is needed, and it does not cover ATVs, side-by-sides or dirt bikes"]],
+"perthon": [["Rock Dunder", -76.2112, 44.5293, "Private land of a trust: a pass is needed, on foot only, May 15 to November 15"]],
 "lakemeredith": [["Blue Creek OHV Area", -101.663, 35.7215], ["Rosita Flats OHV Area", -101.85, 35.47]],
 "mondaycreek": [["Monday Creek OHV System", -82.2124, 39.4918], ["Wayne National Forest OHV trails", -82.2124, 39.4918], ["Perry State Forest APV area", -82.206, 39.772]],
 "beechfork": [["Hanging Rock OHV Trail System", -82.724, 38.5806]],
@@ -173,7 +176,5 @@
 "blueridgega": [["Beasley Knob OHV Trail System", -83.9077, 34.8965]],
 "dahlonega": [["Whissenhunt OHV Trails", -84.0453, 34.5967]],
 "towncreekga": [["Town Creek OHV Trails", -83.1469, 33.6475]],
-"chickasawhay": [["Rattlesnake Bay ATV Trail", -88.9242, 31.1653], ["Little Tiger ATV and Motorcycle Trail", -88.9308, 31.4895]],
-"algonquin": [["Haliburton Forest", -78.5882, 45.2251, "Private land: a permit is needed, and it does not cover ATVs, side-by-sides or dirt bikes"]],
-"perthon": [["Rock Dunder", -76.2112, 44.5293, "Private land of a trust: a pass is needed, on foot only, May 15 to November 15"]]
+"chickasawhay": [["Rattlesnake Bay ATV Trail", -88.9242, 31.1653], ["Little Tiger ATV and Motorcycle Trail", -88.9308, 31.4895]]
 }

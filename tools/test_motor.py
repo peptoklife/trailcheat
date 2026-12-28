@@ -104,6 +104,14 @@ park = {"properties": {"name": "Pine", "source": "USGS", "yes": dict(SAYS)}, "ge
 if build_layers.recorded_yes([park], True)[0]["properties"] != {"name": "Pine", "source": "USGS", "nomotor": "all"}:
     wrong += 1
     print("WRONG: in a national park", park)
+was_load = build_layers.roads.load      # a trail whose middle lies outside a wilderness and whose end lies inside
+build_layers.roads.load = lambda name: [{"properties": {}, "geometry": {"type": "Polygon", "coordinates": [[[-71.5, 44], [-71.4, 44], [-71.4, 45], [-71.5, 45], [-71.5, 44]]]}}] if name == "wilderness" else []
+for line_, note in (([[-71.55, 44.5], [-71.52, 44.5], [-71.49, 44.5]], None), ([[-71.55, 44.5], [-71.52, 44.5]], "Motor use not confirmed")):
+    f = {"properties": {"name": "Pine", "source": "USGS", "yes": dict(SAYS)}, "geometry": {"type": "LineString", "coordinates": line_}}
+    if (build_layers.recorded_yes([f], True)[0]["properties"].get("note") or "x").split(":")[0] != (note or "x"):
+        wrong += 1
+        print("WRONG: partly in a wilderness", f)
+build_layers.roads.load = was_load
 for record, want in (((None, "Yes", None), (True, "", "")), (("Yes", "Yes", "No"), (True, "ATV trail", "")), (("Yes", "No", "No"), (True, "", "State record: motorcycles only")), (("Y", "Y", "Y"), (True, "UTV trail", "")),
                      (("No", "No", "No"), (None, None, None)), (("Null", None, " "), (None, None, None))):      # Michigan's records of 2025 say "Yes" where the older ones say "Y"
     was, fetch_trails.areas.STATES = fetch_trails.areas.STATES, ("MI",)
@@ -123,6 +131,10 @@ for name, also, want in (("Kentuck ORV Loop 4", None, True), ("Silver Lake State
     if got != want:
         wrong += 1
         print("WRONG:", name, also, got)
+for name, note, want in (("Engineer Pass Road", "Motor use not confirmed: x", True), ("County Road 33a", "Motor use not confirmed: x", True), ("Silver Creek Trail", "Motor use not confirmed: x", False), ("Alaska Basin Road", None, False)):
+    if build_layers.road_said({"note": note}, name) != want:
+        wrong += 1
+        print("WRONG: a road in Search", name)
 near, far = ({"type": "LineString", "coordinates": line(b)} for b in (0, 30000))      # Search: a listed "Loop 3" says nothing about another one 30 km away
 guess = {"properties": {"name": "Loop 3", "motor": True, "unsure": True}, "geometry": far}
 rows = [["Loop 3", "Motor trail", -71.3, 44.5, -71.28, 44.5], ["Loop 3", "Motor trail", -71.3, 44.77, -71.28, 44.771]]
@@ -175,6 +187,42 @@ with contextlib.redirect_stdout(io.StringIO()):
 if [bool(f["properties"].get("yes")) for f in one if f["properties"]["name"] == "Pine"] != [True, True]:
     wrong += 1
     print("WRONG: two lines of one record", one)
-CASES += BLM_CASES
-print("motor trails:", len(CASES) + 29 - wrong, "of", len(CASES) + 29, "cases right")
+# "Not confirmed" beside a confirmed route (build_layers.beside_confirmed): made-up lines, metres along and beside. want: the stretches that stay
+def shape(*pts):
+    return {"type": "LineString", "coordinates": [[round(-71.3 + x / 79400, 6), round(44.5 + y / 111132, 6)] for x, y in pts]}
+
+
+GUESS, SURE = {"name": "Pine ORV Trail", "motor": True, "about": build_layers.BY_NAME}, {"name": "Oak", "motor": True, "use": "UTV trail"}
+OAK = [(SURE, [(0, 0), (1000, 0)])]
+BESIDE_CASES = [
+    ("beside it all the way", [(0, 8), (1000, 8)], OAK, []),
+    ("20 m away", [(0, 20), (1000, 20)], OAK, [(0, 1000)]),
+    ("the last 500 m its own", [(0, 8), (1500, 8)], OAK, [(1012, 1500)]),
+    ("60 m its own", [(0, 8), (1075, 8)], OAK, []),
+    ("both ends its own, a piece in the middle shared", [(-500, 8), (1500, 8)], OAK, [(-500, -12), (1012, 1500)]),
+    ("only a crossing", [(500, -400), (500, 400)], OAK, [(500, 500)]),
+    ("two crossings 60 m apart", [(500, -400), (500, 30), (560, 30), (560, -400)], OAK, [(500, 560)]),
+    ("80 m shared at a junction", [(920, 5), (1000, 5), (1000, 600)], OAK, [(920, 1000)]),
+    ("70 m apart in the middle", [(0, 8), (400, 8), (410, 30), (460, 30), (470, 8), (1000, 8)], OAK, []),
+    ("short, and its own", [(0, 50), (60, 50)], OAK, [(0, 60)]),
+    ("beside another one that is not confirmed", [(0, 8), (1000, 8)], [(GUESS, [(0, 0), (1000, 0)])], [(0, 1000)]),
+    ("beside a hiking trail", [(0, 8), (1000, 8)], [({"name": "Oak", "motor": False}, [(0, 0), (1000, 0)])], [(0, 1000)]),
+    ("its record only unsure", [(0, 8), (1000, 8)], OAK, [], {"name": "Pine", "motor": True, "unsure": True}),
+    ("confirmed itself", [(0, 8), (1000, 8)], OAK, [(0, 1000)], {"name": "Pine", "motor": True}),
+    ("a hiking trail beside it", [(0, 8), (1000, 8)], OAK, [(0, 1000)], {"name": "Pine", "motor": False}),
+]
+for what, pts, others, want, *own in BESIDE_CASES:
+    for by_forest in (False, True):                     # the confirmed one among the trails, or a route of the MVUM
+        if by_forest and others is not OAK:
+            continue
+        rest = [{"properties": dict(p), "geometry": shape(*q)} for p, q in others]
+        with contextlib.redirect_stdout(io.StringIO()):
+            got = build_layers.beside_confirmed([{"properties": dict((own or [GUESS])[0]), "geometry": shape(*pts)}] + ([] if by_forest else rest), rest if by_forest else [])
+        got = [f for f in got if f["properties"]["name"].startswith("Pine")][:1]
+        left = [(min(q), max(q)) for f in got for c in build_layers.lines(f["geometry"]) for q in [[(x + 71.3) * 79400 for x, _ in c]]]
+        if len(left) != len(want) or any(abs(a - b) > 16 for one, two in zip(left, want) for a, b in zip(one, two)):
+            wrong += 1
+            print("WRONG: beside a confirmed route:", what, "\n  want", want, "\n  got ", left)
+CASES += BLM_CASES + BESIDE_CASES
+print("motor trails:", len(CASES) + 35 - wrong, "of", len(CASES) + 35, "cases right")
 sys.exit(1 if wrong else 0)

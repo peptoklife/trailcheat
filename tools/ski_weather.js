@@ -460,7 +460,7 @@
     if (!ok) {
       $('wx-temp').textContent = ''; $('wx-temp').setAttribute('aria-label', 'No temperature'); $('wx-main').textContent = $('wx-more').textContent = $('wx-wind').textContent = ''; $('wx-for').textContent = '';
       $('wx-fail-1').textContent = wait ? 'Getting the forecast…' : D.state === 'none' ? 'The National Weather Service has no forecast for this place.' : off ? 'No signal, so no forecast.' : 'The forecast did not load.';
-      $('wx-fail-2').textContent = (wait ? 'From the National Weather Service.' : 'The picture shows no weather now. That does not mean it is clear or dry up there.') + (D.station ? ' Measured: ' + D.station.main + '. ' + D.station.more + ' (USDA).' : '');
+      $('wx-fail-2').textContent = (wait ? 'From the National Weather Service.' : 'The picture shows no weather now. That does not mean it is clear or dry up there.') + (D.station ? ' Measured: ' + D.station.main + '. ' + D.station.more + '.' : '');
       return;
     }
     var c = here(), old = (Date.now() - c.made) / HOUR;

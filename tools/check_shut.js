@@ -254,7 +254,7 @@ is('longer, over New Year', ['2028-03-02', '2028-03-03'].map(on(['11-01', '11-30
 is('once, with an end', ['2026-10-31', '2026-11-01', '2027-02-28', '2027-03-01', '2027-04-30'].map(on(['2026-11-01', '2027-02-28'])), ['', 'shut', 'shut', 'after', '']);
 is('no end is known: however old it is', ['2026-12-28', '2027-12-28', '2031-07-01'].map(on(['', ''])), ['shut', 'shut', 'shut']);
 is('no days at all', ['2031-07-01'].map(on(undefined)), ['shut']);
-is('usually open by then', ['2027-05-30', '2027-05-31', '2029-01-01'].map(on(['', ''], { usual: '2027-05-31' })), ['shut', 'usual', 'usual']);
+is('usually open by then, until the autumn of that year', ['2027-05-30', '2027-05-31', '2027-09-30', '2027-10-01', '2028-01-20'].map(on(['', ''], { usual: '2027-05-31' })), ['shut', 'usual', 'usual', 'shut', 'shut']);
 is('two days: closed on either is closed', W.stands({ days: ['2027-01-01', '2027-03-01'] }, ['2026-12-31', '2027-01-01']), 'shut');
 is('may open on some days of the week, and single days', ['2027-01-14', '2027-01-15', '2027-01-17', '2027-01-18', '2027-01-19'].map(on(['', ''], { unsure: 'Why.', opens: { week: [5, 6, 0], also: ['2027-01-18'] } })), ['shut', 'unsure', 'unsure', 'unsure', 'shut']);
 is('our day to look again: closed through it, then check first', ['2027-03-20', '2027-03-21', '2029-01-01'].map(on(['2026-12-10', ''], { look: '2027-03-20' })), ['shut', 'look', 'look']);
@@ -286,7 +286,7 @@ function roads(list) {                  // the network of these squares, or null
 // The winter gates that give way to a closure's own days. Each was looked at: a new one needs that too, before it is added here.
 const GATES = [], KNOWN = [['north-cascades-highway', -120.58907, 48.59871], ['north-cascades-highway', -121.06111, 48.72807]];
 // Outlines with a highway inside that nobody has read about yet: said each time, no fault. Take a place off once its row has "every", "spare" or "not"
-const UNREAD = ['el-morro'];
+const UNREAD = [];
 let found = 0, tried = 0;
 rules.sort((a, b) => a.area < b.area ? -1 : 1).forEach(h => {
   const near = areas.filter(a => a.box[0] < h.box[2] && a.box[2] > h.box[0] && a.box[1] < h.box[3] && a.box[3] > h.box[1]), { g, all } = roads(near), list = [h];
@@ -326,11 +326,11 @@ const TRIPS = [
   ['Happy Isles to the top of Vernal Fall', ['yosemite'], 'foot', '2027-01-10', [-119.5585, 37.7325], [-119.5437, 37.7275], 'mist-trail/0', 'off'],
   ['Newcomb\'s Ranch to Big Pines', ['sangabriels'], 'car', '2027-03-01', [-117.997, 34.344], [-117.69, 34.379], 'angeles-crest-highway/0', 'off'],
   ['Estes Park side to Grand Lake over Trail Ridge, January', ['fraser', 'northpark'], 'car', '2027-01-10', [-105.583, 40.394], [-105.85, 40.38], 'trail-ridge-road/0', 'off'],
-  ['Estes Park side to Grand Lake over Trail Ridge, July', ['fraser', 'northpark'], 'car', '2027-07-15', [-105.583, 40.394], [-105.85, 40.38], 'trail-ridge-road/0', 'off'],
+  ['Estes Park side to Grand Lake over Trail Ridge, July', ['fraser', 'northpark'], 'car', '2027-07-15', [-105.583, 40.394], [-105.85, 40.38], 'trail-ridge-road/0', 'on'],
   ['Newhalem to Mazama over the North Cascades, January', ['winthrop', 'mazama', 'stehekin', 'rosslake'], 'car', '2027-01-10', [-121.245, 48.674], [-120.4, 48.592], 'north-cascades-highway/0', 'off'],
-  ['Newhalem to Mazama over the North Cascades, July', ['winthrop', 'mazama', 'stehekin', 'rosslake'], 'car', '2027-07-15', [-121.245, 48.674], [-120.4, 48.592], 'north-cascades-highway/0', 'off'],
+  ['Newhalem to Mazama over the North Cascades, July', ['winthrop', 'mazama', 'stehekin', 'rosslake'], 'car', '2027-07-15', [-121.245, 48.674], [-120.4, 48.592], 'north-cascades-highway/0', 'on'],
   ['Aspen to Twin Lakes, January', ['roaringfork'], 'car', '2027-01-10', [-106.805, 39.18], [-106.384, 39.082], 'independence-pass/0', 'off'],
-  ['Aspen to Twin Lakes, July', ['roaringfork'], 'car', '2027-07-15', [-106.805, 39.18], [-106.384, 39.082], 'independence-pass/0', 'off'],
+  ['Aspen to Twin Lakes, July', ['roaringfork'], 'car', '2027-07-15', [-106.805, 39.18], [-106.384, 39.082], 'independence-pass/0', 'on'],
   ['West Glacier to St. Mary, January', ['glacier', 'browning'], 'car', '2027-01-10', [-113.875, 48.616], [-113.438, 48.747], 'going-to-the-sun-road/0', 'off'],
   ['West Glacier to St. Mary, July', ['glacier', 'browning'], 'car', '2027-07-15', [-113.875, 48.616], [-113.438, 48.747], 'going-to-the-sun-road/0', 'on'],
   ['Cooke City over Beartooth Pass, January', ['beartooth', 'cody'], 'car', '2027-01-10', [-109.933, 45.02], [-109.4069, 45.0429], 'beartooth-highway/0', 'off'],
@@ -340,7 +340,7 @@ const TRIPS = [
   ['Taggart Lake to Signal Mountain, winter', ['jackson'], 'car', '2027-01-10', [-110.7324, 43.6933], [-110.6109, 43.8408], 'teton-park-road/0', 'off'],
   ['Taggart Lake to Signal Mountain, summer', ['jackson'], 'car', '2027-07-15', [-110.7324, 43.6933], [-110.6109, 43.8408], 'teton-park-road/0', 'free'],
   ['Rim Drive at Crater Lake, winter', ['craterlake'], 'car', '2027-01-10', [-122.1516, 42.9661], [-122.03, 42.92], 'crater-lake-rim/0', 'off'],
-  ['Rim Drive at Crater Lake, summer', ['craterlake'], 'car', '2027-07-20', [-122.1516, 42.9661], [-122.03, 42.92], 'crater-lake-rim/0', 'off'],
+  ['Rim Drive at Crater Lake, summer', ['craterlake'], 'car', '2027-07-20', [-122.1516, 42.9661], [-122.03, 42.92], 'crater-lake-rim/0', 'on'],
   ['Tuscobia Trail in Price County, winter', ['clamlake'], 'atv', '2027-01-10', [-90.66, 45.907], [-90.46, 45.933], 'tuscobia-price/0', 'off'],
   ['Tuscobia Trail in Price County, summer', ['clamlake'], 'atv', '2027-07-15', [-90.66, 45.907], [-90.46, 45.933], 'tuscobia-price/0', 'free'],
   ['Brighton to Park City in January', ['parkcity', 'saltlakecity'], 'car', '2027-01-10', [-111.583, 40.603], [-111.499, 40.622], 'guardsman-pass/0', 'off'],
