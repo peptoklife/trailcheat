@@ -585,7 +585,17 @@
   padding: 8px 10px;
   font-size: 13px;
 }
+/* No signal: under the hint, not across the hills and their names */
+.standing .offline-note {
+  top: calc(180px + var(--inset));
+  bottom: auto;
+  z-index: 1;
+}
 @media (max-height: 560px) and (min-width: 550px) {
+  .standing .offline-note {
+    top: calc(64px + var(--inset));
+    left: calc(162px + var(--safe-l));
+  }
   .standing #toast {
     top: calc(12px + var(--inset));
     left: calc(162px + var(--safe-l));

@@ -209,6 +209,8 @@ def main():
                     rows.append(row)
         out[a] = rows
         highlights[a] = [row for _, row in featured.values()]
+    for a in out:                                       # a park is what people type first ("Joshua Tree"): it must not wait for the long lists
+        highlights[a] = [r for r in highlights[a] if r[1] != "Park"] + [r for r in out[a] if r[1] == "Park"]
     for a, rows in riding_places().items():
         if a not in highlights:
             raise SystemExit(f"data/riding_places.json: {a} is not on the map")
