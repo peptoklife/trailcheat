@@ -120,9 +120,11 @@
   <url><loc>https://trailcheat.com/wyoming/wind-river-range</loc></url>
   <url><loc>https://trailcheat.com/ski/alta</loc></url>
   <url><loc>https://trailcheat.com/ski/angel-fire</loc></url>
+  <url><loc>https://trailcheat.com/ski/antelope-butte</loc></url>
   <url><loc>https://trailcheat.com/ski/anthony-lakes</loc></url>
   <url><loc>https://trailcheat.com/ski/arapahoe-basin</loc></url>
   <url><loc>https://trailcheat.com/ski/attitash</loc></url>
+  <url><loc>https://trailcheat.com/ski/bear-mountain</loc></url>
   <url><loc>https://trailcheat.com/ski/beaver-creek</loc></url>
   <url><loc>https://trailcheat.com/ski/big-sky</loc></url>
   <url><loc>https://trailcheat.com/ski/bogus-basin</loc></url>
@@ -146,6 +148,7 @@
   <url><loc>https://trailcheat.com/ski/grand-targhee</loc></url>
   <url><loc>https://trailcheat.com/ski/greek-peak</loc></url>
   <url><loc>https://trailcheat.com/ski/heavenly</loc></url>
+  <url><loc>https://trailcheat.com/ski/hogadon</loc></url>
   <url><loc>https://trailcheat.com/ski/holiday-valley</loc></url>
   <url><loc>https://trailcheat.com/ski/jackson-hole</loc></url>
   <url><loc>https://trailcheat.com/ski/keystone</loc></url>
@@ -157,10 +160,13 @@
   <url><loc>https://trailcheat.com/ski/loveland</loc></url>
   <url><loc>https://trailcheat.com/ski/lutsen</loc></url>
   <url><loc>https://trailcheat.com/ski/mammoth-mountain</loc></url>
+  <url><loc>https://trailcheat.com/ski/meadowlark</loc></url>
   <url><loc>https://trailcheat.com/ski/mission-ridge</loc></url>
   <url><loc>https://trailcheat.com/ski/montana-snowbowl</loc></url>
   <url><loc>https://trailcheat.com/ski/mount-bohemia</loc></url>
+  <url><loc>https://trailcheat.com/ski/mount-lemmon</loc></url>
   <url><loc>https://trailcheat.com/ski/mount-snow</loc></url>
+  <url><loc>https://trailcheat.com/ski/mountain-high</loc></url>
   <url><loc>https://trailcheat.com/ski/mt-bachelor</loc></url>
   <url><loc>https://trailcheat.com/ski/mt-baldy</loc></url>
   <url><loc>https://trailcheat.com/ski/mt-hood-meadows</loc></url>
@@ -170,22 +176,30 @@
   <url><loc>https://trailcheat.com/ski/pajarito</loc></url>
   <url><loc>https://trailcheat.com/ski/palisades-tahoe</loc></url>
   <url><loc>https://trailcheat.com/ski/park-city</loc></url>
+  <url><loc>https://trailcheat.com/ski/pine-creek</loc></url>
   <url><loc>https://trailcheat.com/ski/powder-mountain</loc></url>
   <url><loc>https://trailcheat.com/ski/powderhorn</loc></url>
   <url><loc>https://trailcheat.com/ski/purgatory</loc></url>
   <url><loc>https://trailcheat.com/ski/red-lodge</loc></url>
+  <url><loc>https://trailcheat.com/ski/red-river</loc></url>
   <url><loc>https://trailcheat.com/ski/rotarun</loc></url>
   <url><loc>https://trailcheat.com/ski/saddleback</loc></url>
+  <url><loc>https://trailcheat.com/ski/sandia-peak</loc></url>
   <url><loc>https://trailcheat.com/ski/schweitzer</loc></url>
   <url><loc>https://trailcheat.com/ski/sierra-at-tahoe</loc></url>
   <url><loc>https://trailcheat.com/ski/silverton</loc></url>
+  <url><loc>https://trailcheat.com/ski/sipapu</loc></url>
   <url><loc>https://trailcheat.com/ski/ski-apache</loc></url>
   <url><loc>https://trailcheat.com/ski/ski-cooper</loc></url>
   <url><loc>https://trailcheat.com/ski/ski-santa-fe</loc></url>
+  <url><loc>https://trailcheat.com/ski/snow-king</loc></url>
+  <url><loc>https://trailcheat.com/ski/snow-summit</loc></url>
+  <url><loc>https://trailcheat.com/ski/snow-valley</loc></url>
   <url><loc>https://trailcheat.com/ski/snowbasin</loc></url>
   <url><loc>https://trailcheat.com/ski/snowbird</loc></url>
   <url><loc>https://trailcheat.com/ski/snowmass</loc></url>
   <url><loc>https://trailcheat.com/ski/snowriver</loc></url>
+  <url><loc>https://trailcheat.com/ski/snowy-range</loc></url>
   <url><loc>https://trailcheat.com/ski/soldier-mountain</loc></url>
   <url><loc>https://trailcheat.com/ski/steamboat</loc></url>
   <url><loc>https://trailcheat.com/ski/stowe</loc></url>
@@ -198,11 +212,13 @@
   <url><loc>https://trailcheat.com/ski/sunlight</loc></url>
   <url><loc>https://trailcheat.com/ski/tamarack</loc></url>
   <url><loc>https://trailcheat.com/ski/telluride</loc></url>
+  <url><loc>https://trailcheat.com/ski/terry-peak</loc></url>
   <url><loc>https://trailcheat.com/ski/titus</loc></url>
   <url><loc>https://trailcheat.com/ski/vail</loc></url>
   <url><loc>https://trailcheat.com/ski/wasatch-backcountry</loc></url>
   <url><loc>https://trailcheat.com/ski/wasatch-peaks-ranch</loc></url>
   <url><loc>https://trailcheat.com/ski/waterville-valley</loc></url>
+  <url><loc>https://trailcheat.com/ski/white-pine</loc></url>
   <url><loc>https://trailcheat.com/ski/whiteface</loc></url>
   <url><loc>https://trailcheat.com/ski/whitefish-mountain</loc></url>
   <url><loc>https://trailcheat.com/ski/windham-mountain</loc></url>
