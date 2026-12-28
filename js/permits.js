@@ -134,10 +134,19 @@
       return [[then === 'now' ? 'Closed ' + on : now === 'now' ? 'Closed today' : then === 'off' ? 'Closed part of the year' : 'Closes ' + long(r[2]), r[1]]];
     }).reduce(function (a, b) { return a.concat(b); }, []);
   }
-  function alert(h, day) {
+  function alert(h, day, nearby) {
     day = day || today(h);
     if (typeof h.alert === 'string') return h.rules.some(function (r) { return stage(r[2], r[3], day, r[4]) !== 'over'; }) ? h.alert : '';
-    return (h.alert || []).filter(function (a) { return ended(a[3], day) || !/^(over|off)$/.test(stage(a[1], a[2], day)) || after([0, 0, a[1], a[2], a[3]], day); }).map(function (a) { return (ended(a[3], day) ? 'Check first: the order we read ran through ' + long(a[3]) + '. It said: ' : after([0, 0, a[1], a[2], a[3]], day) ? 'Check first: ' + beyond([0, 0, a[1], a[2], a[3]]) : '') + a[0]; }).join(' ');
+    return (h.alert || []).filter(function (a) {
+      return ended(a[3], day) || !/^(over|off)$/.test(stage(a[1], a[2], day)) || after([0, 0, a[1], a[2], a[3]], day);
+    }).map(function (a) {
+      var rule = [0, 0, a[1], a[2], a[3]];
+      var note = ended(a[3], day) ? 'Check first: the order we read ran through ' + long(a[3]) + (nearby ? '. ' : '. It said: ') :
+        after(rule, day) ? 'Check first: ' + beyond(rule) : '';
+      // Keep the place first on the riding card, including when an order has expired.
+      if (nearby && note) return a[0] + ' ' + note.trim();
+      return note + a[0];
+    }).join(' ');
   }
   function sound(h) {
     return !!h && Array.isArray(h.names) && h.names.length > 0 && h.names.every(words) && square(h.box) && [h.ride, h.foot, h.bike, h.along, h.trails, h.water, h.ground, h.tight].every(function (x) { return x === undefined || x === 1; }) && (h.highways === undefined || number(h.highways)) && (h.roads === undefined || Array.isArray(h.roads) && Array.isArray(h.way) && h.roads.length === h.way.length && h.roads.every(words)) && (!h.parts || Array.isArray(h.parts) && h.parts.length > 0 && h.parts.every(square)) &&
@@ -580,7 +589,7 @@
       });
     },
     state: function (props, lines, source) { return hikes && rides(source, props) ? ruled(lines) : []; },
-    alerts: function () { return (hikes || []).filter(function (h) { return alert(h); }).map(function (h) { return { id: h.id, say: alert(h), boxes: boxes(h), marks: (h.marks || []).filter(function (m) { return !/^(over|off|later)$/.test(stage(m[3], m[4], today(h))); }), along: !!h.along }; }); },
+    alerts: function () { return (hikes || []).filter(function (h) { return alert(h); }).map(function (h) { return { id: h.id, say: alert(h, null, true), boxes: boxes(h), marks: (h.marks || []).filter(function (m) { return !/^(over|off|later)$/.test(stage(m[3], m[4], today(h))); }), along: !!h.along }; }); },
     // On foot or by bicycle: only the alerts that are meant for them too ("alertfor")
     tripAlerts: function (lines, kind, day) {
       var out = [];
