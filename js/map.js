@@ -3036,6 +3036,10 @@
   }
   // "Hells Revenge" finds Hell's Revenge, "fins & things" Fins and Things, "steelbender" Steel Bender, "3d" 3-D, "mount manuel" Mt. Manuel
   function bare(s) { return s.toLowerCase().replace(/['\u2018\u2019`.]/g, '').replace(/\s*&\s*/g, ' and ').replace(/[-\u2013\/,()]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/\bmt\b/g, 'mount'); }
+  function hasAll(text, words, code) {        // "Mount Shasta" finds "Mt. Shasta", and "big sky mt" still finds Montana
+    var hay = bare(words) + ' ' + code.toLowerCase();
+    return text.toLowerCase().split(/[,\s]+/).every(function (t) { return hay.indexOf(bare(t)) >= 0 || hay.indexOf(t) >= 0; });
+  }
   var kinds = new Map();
   var BARE = new WeakMap();                       // a list of names -> its names in bare letters, worked out once
   function bareNames(rows) {
@@ -3495,12 +3499,10 @@
     var c = readCoords(text), rows = [], skiLater = [], gps = c && inArea(c);
     if (gps) rows.push({ title: c.lat.toFixed(6) + ', ' + c.lng.toFixed(6), sub: 'GPS coordinates: go there', act: function () { goCoords(c); } });
     SKI.forEach(function (s) {
-      var hay = (s.name + ' ski area resort lift skiing, ' + (stateNames[s.state] || '') + ' ' + s.state).toLowerCase();
-      if (text.toLowerCase().split(/[,\s]+/).every(function (t) { return hay.indexOf(t) >= 0; })) (bare(s.name).indexOf(bare(placeQuery(text).place || text)) === 0 ? rows : skiLater).push({ title: s.name + ' ski area', sub: skiWords(s), act: function () { goSki(s); } });      // "Mount Washington" is not Crystal Mountain, Washington
+      if (hasAll(text, s.name + ' ski area resort lift skiing ' + (stateNames[s.state] || ''), s.state)) (bare(s.name).indexOf(bare(placeQuery(text).place || text)) === 0 ? rows : skiLater).push({ title: s.name + ' ski area', sub: skiWords(s), act: function () { goSki(s); } });      // "Mount Washington" is not Crystal Mountain, Washington
     });
     BACKCOUNTRY.forEach(function (b) {
-      var hay = (b.name + ' ski touring avalanche slope angle, ' + stateNames[b.state] + ' ' + b.state).toLowerCase();
-      if (text.toLowerCase().split(/[,\s]+/).every(function (t) { return hay.indexOf(t) >= 0; })) rows.push({ title: b.name, sub: 'Avalanche terrain, no ski patrol: 3D map with slope angle', act: function () { goBackcountry(b); } });
+      if (hasAll(text, b.name + ' ski touring avalanche slope angle ' + stateNames[b.state], b.state)) rows.push({ title: b.name, sub: 'Avalanche terrain, no ski patrol: 3D map with slope angle', act: function () { goBackcountry(b); } });
     });
     var flights = !gps && window.BCM.airports ? window.BCM.airports.match(text) : [];
     function flight(a) {
