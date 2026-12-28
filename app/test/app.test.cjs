@@ -42,7 +42,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   async function real(errors) {
     const bad = [];
     for (const e of errors) {
-      const u = (/https?:\/\/[^\s'"]+/.exec(e) || [''])[0];
+      const m = /(?:https?:)?\/{1,2}([\w.-]+(?::\d+)?\/[^\s'"]*)/.exec(e), u = m ? (m[1].startsWith('localhost') ? 'http://' : 'https://') + m[1] : '';      // WebKit writes "/trailcheat.com/..."
       if (!/due to access control checks/.test(e)) bad.push(e);
       else if (!u.startsWith(tel.root + '/')) {
         const r = u && await fetch(u, { headers: { Origin: tel.root }, signal: AbortSignal.timeout(20000) }).catch((x) => ({ headers: new Map(), status: x.message }));
