@@ -40,6 +40,7 @@ import re
 import sys
 
 import areas
+import blm_disagree
 import check_built
 import fetch_mvum
 import old_names
@@ -382,6 +383,17 @@ def plainly_closed(row):
     return row[0] == "X" and row[2:] != ["all"] or row[0] == "B" and bool(re.search(r"closed to (public )?motor vehicles(?! *(from|between|for|,)? *[A-Z]?[a-z]* ?\d)|closed by its travel plan", row[3] if len(row) > 3 else "", re.I))
 
 
+def trail_beside(cls, name, row):
+    """Is this closure to motor vehicles that of a trail along the road, not of the road? Navajo Lake Horse Trail 83 follows County Road 363, the Black Canyon Trail a stretch
+    of Maggie Mine Road: an ordinary road, or a track with a name of its own, beside a trail of another name. The road stays, with a warning. A track without a name is the trail."""
+    if not plainly_closed(row) or row[0] != "B" or row[2] or not re.search("[a-z]{4}", row[1], re.I) or cls != "track" and NARROW.match(cls):
+        return False
+    if not re.search("[a-z]{4}", name or "", re.I):
+        return cls != "track"
+    mine, its = (set(re.findall(r"\d+", n)) for n in (name, row[1]))
+    return not same_trail(name, row[1]) or bool(mine and its and not mine & its)        # one name, two numbers: two ways
+
+
 def bars(p):
     """The vehicles that Idaho Parks' own words on a line shut out: letters of c (cars), m, a, u. As barred() in js/vehicles.js: change both."""
     out, said = p.get("doubt") or "", p.get("said") or ""
@@ -677,7 +689,11 @@ class Records:
             for f in layer("roads_added", area):
                 p = f["properties"]
                 if p.get("kind") == "closed":
-                    add(["X", str(p.get("id") or p.get("name") or "")], f["geometry"], p.get("id", ""))
+                    for part, says in blm_disagree.split(p, f["geometry"]):
+                        if says:
+                            add(["B", str(p.get("name") or p.get("id") or ""), "road", says], part)
+                        else:
+                            add(["X", str(p.get("id") or p.get("name") or "")], part, p.get("id", ""))
                 elif areas.ONTARIO:
                     if re.search("crossing is removed|not passable", p.get("mnr") or ""):
                         add(["X", str(p.get("name") or "")], f["geometry"])
@@ -1273,6 +1289,8 @@ def build():
                 rec, sure = by, True
             elif rec is None and stretch >= 200:                   # a short part of a long track: said
                 rec = by
+        if sure and rec is not None and not areas.SWITZERLAND and not areas.ONTARIO and trail_beside(json.loads(plain_of[row])[0], called[name], recs.table[rec]):
+            sure = False
         if rec is not None and recs.table[rec][0] == "A" and banned(tags_of[row]):
             bans.append((listed, not listed and recs.match(pts, called[name], row in big)[1], metres(pts), called[name], recs.table[rec][1], tags_of[row], pts))
         of = without if without is not None and listed and recs.table[rec][2] in UTV_USES else row
