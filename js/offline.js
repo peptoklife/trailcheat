@@ -292,6 +292,17 @@
     var n = navigator.connection;
     return !!n && (n.saveData === true || n.type === 'cellular' || /2g|3g/.test(n.effectiveType || ''));
   }
+  // A phone that only ever has cell data must not keep one old copy for good: after 14 days it is renewed all the same, tried once a day.
+  // Never with data saving switched on. The day stands in the copy itself: the number in its name can lie ahead after a wrong clock.
+  async function overdue(old, name) {
+    if (navigator.connection && navigator.connection.saveData === true) return false;
+    var now = Date.now(), made = Number(await (await old.match(ROOT + 'copy-is-whole')).text()) || Number(name.slice(9)) || 0, age = now - made;
+    if (age >= 0 && age < 14 * 86400000) return false;
+    var meta = await caches.open('bcm-meta'), last = await meta.match(ROOT + 'last-renewal-try'), since = last ? now - Number(await last.text()) : -1;
+    if (since >= 0 && since < 86400000) return false;
+    await meta.put(ROOT + 'last-renewal-try', new Response(String(now)));
+    return true;
+  }
   async function copySite(job) {
     // CacheStorage lists caches in creation order. A clock correction can
     // otherwise leave an older copy permanently ahead of its replacement.
@@ -311,7 +322,7 @@
         for (var j = 0; j < previous.length; j++) {
           var old = await caches.open(previous[j]);
           if (!(await old.match(ROOT + 'copy-is-whole'))) continue;
-          if ((await Promise.all(lists.map(function (u) { return old.match(u); }))).every(Boolean)) {
+          if ((await Promise.all(lists.map(function (u) { return old.match(u); }))).every(Boolean) && !(await overdue(old, previous[j]))) {
             await caches.delete(name);
             return;
           }
@@ -338,7 +349,7 @@
       // Older planners reject a marked closure list. Only mark editions
       // written with the reader that understands the saved date.
       await c.put(ROOT + 'saved-closure-reader', new Response('yes'));
-      await c.put(ROOT + 'copy-is-whole', new Response('yes'));
+      await c.put(ROOT + 'copy-is-whole', new Response(String(Date.now())));
     } catch (e) { await caches.delete(name); throw e; }
     // A page or its worker may still be reading the old edition.
     var meta = await caches.open('bcm-meta'), pins = new Set();
