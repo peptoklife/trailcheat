@@ -56,7 +56,11 @@ def test(root):
     shutil.copytree(ROOT / "tools", root / "tools", ignore=shutil.ignore_patterns("__pycache__"))
     for name in ("granite", "moab"):
         shutil.copytree(ROOT / "layers" / name, root / "layers" / name)
-    # A scratch directory has no Git tree for the other areas' sizes.
+    # build_layers asks git for the neighbors' land records and stops when git does not answer: a repository of its own, with nothing in it.
+    git = ["git", "-C", str(root), "-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false"]
+    subprocess.run([*git, "init", "-q"], check=True)
+    subprocess.run([*git, "commit", "-q", "--allow-empty", "--no-verify", "-m", "test"], check=True)
+    # Only the areas whose files are here.
     rows = json.loads((ROOT / "layers/areas.json").read_bytes())
     (root / "layers/areas.json").write_text(json.dumps([a for a in rows if a["id"] in ("granite", "moab")]))
     for name in ("sizes", "names", "towns"):
