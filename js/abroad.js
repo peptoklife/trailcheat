@@ -30,7 +30,7 @@
       roadClosed: 'Closed road (ministry or OpenStreetMap)', roadUnclear: 'Road with limits on the ministry’s list: read the signs', landTribal: 'First Nation land: ask the First Nation first', landOther: 'National park or other federal land',
       huntUnit: 'Wildlife Management Unit boundary', siteCamp: 'Campground or backcountry campsite', siteParking: 'Parking', siteInfo: 'Fishing access or other point of interest' },
     names: { sites: 'Camping, parking, boat launches and services', land: 'Whose land it is' },
-    show: { sites: ['siteCamp', 'siteTrailhead', 'siteBoat', 'siteParking', 'siteInfo', 'siteFuel', 'siteWater', 'siteToilet', 'siteMedical', 'siteRanger', 'siteLookout', 'siteHotSpring'], roads: ['roadMain', 'roadOther', 'roadClosed', 'roadUnclear'], trails: ['trailMotor', 'trailOther', 'trailShut'], hunting: ['huntUnit'], ski: [],
+    show: { sites: ['siteCamp', 'siteTrailhead', 'siteBoat', 'siteParking', 'siteInfo', 'siteFuel', 'siteWater', 'siteToilet', 'siteMedical', 'siteRanger', 'siteLookout', 'siteHotSpring'], roads: ['roadMain', 'roadOther', 'roadClosed', 'roadUnclear'], trails: ['trailMotor', 'trailMotorName', 'trailOther', 'trailShut'], hunting: ['huntUnit'], ski: [],
       land: ['landCrown', 'landProvPark', 'landLocal', 'landTribal', 'landUnknown', 'landMilitary', 'landOther'] } };
   function none(id) { var w = WORDS[B.region().id]; return ONLY_US.indexOf(id) >= 0 && !(w && w.has && w.has.indexOf(id) >= 0); }
   // Is there anything of this part in the country on the map? js/layers.js counts only those.

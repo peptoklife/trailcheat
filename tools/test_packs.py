@@ -11,6 +11,7 @@ import zipfile
 
 import h3
 
+import areas
 import build_sizes
 from build_cell import CARRIER, STATES
 
@@ -39,6 +40,25 @@ def fcc(root):
             path.unlink()
 
 
+def repository(root):
+    """The build reads the neighbors' land records from git, and stops when git fails. So the scratch copy is a repository of its own, with those records on disk
+    and nothing committed: git then answers for the other neighbors that it has no such file."""
+    def git(at, *words):
+        return subprocess.run(["git", "-C", str(at), *words], check=True, capture_output=True).stdout
+    for k in [k for k in os.environ if k.startswith("GIT_")]:      # a git hook sets GIT_DIR, and "init" and "commit" would then reach the real project
+        del os.environ[k]
+    w, s, e, n = areas.AREAS["moab"]["box"]
+    for i, a in areas.AREAS.items():
+        x, y, u, v = a["box"]
+        path = f"data/{i}/land.geojson"
+        if i in ("moab", "granite") or x > e or u < w or y > n or v < s or not (ROOT / path).is_file() and not git(ROOT, "ls-tree", "--name-only", "HEAD", "--", path).strip():
+            continue
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_bytes((ROOT / path).read_bytes() if (ROOT / path).is_file() else git(ROOT, "show", "HEAD:" + path))
+    git(root, "init", "-q")
+    git(root, "-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "--no-verify", "-m", "scratch copy")
+
+
 def test(root):
     def run(tool, *args, fail=False):
         result = subprocess.run([sys.executable, f"tools/{tool}.py", *args], cwd=root,
@@ -56,18 +76,15 @@ def test(root):
     shutil.copytree(ROOT / "tools", root / "tools", ignore=shutil.ignore_patterns("__pycache__"))
     for name in ("granite", "moab"):
         shutil.copytree(ROOT / "layers" / name, root / "layers" / name)
-    # build_layers asks git for the neighbors' land records and stops when git does not answer: a repository of its own, with nothing in it.
-    git = ["git", "-C", str(root), "-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false"]
-    subprocess.run([*git, "init", "-q"], check=True)
-    subprocess.run([*git, "commit", "-q", "--allow-empty", "--no-verify", "-m", "test"], check=True)
     # Only the areas whose files are here.
     rows = json.loads((ROOT / "layers/areas.json").read_bytes())
     (root / "layers/areas.json").write_text(json.dumps([a for a in rows if a["id"] in ("granite", "moab")]))
-    for name in ("sizes", "names", "towns", "famous", "permits"):
-        shutil.copy(ROOT / "layers" / (name + ".json"), root / "layers")
+    for path in (ROOT / "layers").glob("*.json"):              # every list that build_sizes.py counts, whatever is added to them
+        if path.name not in ("areas.json", "area-cells.json"):
+            shutil.copy(path, root / "layers")
     for name in (*build_sizes.PAGES, "favicon.svg", "manifest.webmanifest"):
         shutil.copy(ROOT / name, root)
-    for name in ("js", "css", "icons", "assets", "vendor"):
+    for name in ("js", "css", "icons", "assets", "vendor", "ski/app"):
         shutil.copytree(ROOT / name, root / name)
     sources = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "data/moab"
     if sources.is_dir():
@@ -75,9 +92,11 @@ def test(root):
     else:
         (root / "data/moab").mkdir(parents=True)
         shutil.copy(root / "layers/moab/creeks.json", root / "data/moab/creeks.geojson")
-        (root / "data/moab/places.geojson").write_text('{"features":[]}')
-    for name in ("trail_names", "old_names"):
-        shutil.copy(ROOT / "data" / (name + ".json"), root / "data")
+        for name in ("places", "land"):                         # land: tools/ebikes.py reads it
+            (root / f"data/moab/{name}.geojson").write_text('{"features":[]}')
+    for path in (*(ROOT / "data").glob("*.json"), *(ROOT / "data").glob("ebikes_*.geojson")):      # the lists kept by hand: well-known trails, old names, BLM's e-bike list
+        shutil.copy(path, root / "data")
+    repository(root)
     fcc(root)
     before = granite()["packHashes"]
     folder = root / "layers/granite"

@@ -71,7 +71,7 @@ def main():
         elif t.get("highway") in MAIN:
             kind = "main"
         elif t.get("highway") in ("path", "footway", "bridleway", "cycleway", "steps"):
-            if not t.get("name"):
+            if not t.get("name") or t.get("indoor") not in (None, "no"):
                 continue
             kind = "path"  # trails come from the trails layer; tools/trail_names.py takes their names from here
         else:

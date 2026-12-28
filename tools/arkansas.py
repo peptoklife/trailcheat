@@ -34,7 +34,9 @@ ASDI = "https://gis.arkansas.gov/arcgis/rest/services/FEATURESERVICES/"
 TRAILS, PARCELS = ASDI + "Environment/FeatureServer/22", ASDI + "Planning_Cadastre/FeatureServer/6"
 FIELDS = "Unit_Nm,Mang_Name,Des_Tp,Pub_Access,GIS_Acres,Src_Date"
 FIX = {"Queen Wihelmina": "Queen Wilhelmina", "Gene Rush/buffalo River": "Gene Rush", "Kings River Fall Natural": "Kings River Falls Natural",
-       "De Gray State Park": "DeGray Lake Resort State Park", "Crater Of": "Crater of", "State Park - Natural Area": "State Park-Natural Area"}
+       "De Gray State Park": "DeGray Lake Resort State Park", "Crater Of": "Crater of", "State Park - Natural Area": "State Park-Natural Area",
+       "Gordon/pt. Remove": "Gordon/Point Remove", "Gulf Mtn": "Gulf Mountain", "Sulpher Rec": "Sulphur Rec", "Yourth": "Youth", "Copmlex": "Complex", "Wildnerness": "Wilderness",
+       "Wappappello": "Wappapello", "Chicot State Park District II": "Chicot State Park"}
 
 
 # Private timber land the Game and Fish Commission leases for hunting; its page "Leased Land Permits", read 27 Dec 2026. PAD-US calls it state
@@ -59,6 +61,11 @@ def sort_of(a):
         return 0, "National forest", "Ozark National Forest" if name.endswith("Purchase Unit") else name
     if who == "NPS":
         return 1, "National Park Service land", name
+    # "Farm Service Agency Interest Of ...": ground the United States owns, not the easements on farms (those are in a PAD-US list we do not read).
+    # Checked 28 Dec 2026 against the Fish and Wildlife Service's own FWSInterest_Simplified_Authoritative: Arkansas, Missouri and Texas agree. In
+    # Louisiana about 2,140 of 6,030 acres (near -91.74, 32.84 and -91.60, 32.84) are no longer in it: look again before a square goes there.
+    if who == "FWS" and "Farm Service Agency" in name:
+        return 1, "US Fish and Wildlife Service land", "US Fish and Wildlife Service land (access restricted: ask the refuge)"
     if who == "FWS":
         return 1, "National wildlife refuge", name
     if who == "SPR" and use == "SP" or "State Park" in name:
@@ -169,10 +176,10 @@ def hunt_areas(feature):
     return wildlife("AR", sort, feature)
 
 
-def wildlife(state, sort, feature):
+def wildlife(state, sort, feature, who="'SFW','SDNR'"):
     from shapely.ops import unary_union
     named = {}
-    for f in montana.everything(PADUS, FIELDS, f"State_Nm='{state}' AND Mang_Name IN ('SFW','SDNR')", 20, maxAllowableOffset=0.0001, geometryPrecision=5):
+    for f in montana.everything(PADUS, FIELDS, f"State_Nm='{state}' AND Mang_Name IN ({who})", 20, maxAllowableOffset=0.0001, geometryPrecision=5):
         kind = sort(f["attributes"])
         if kind and kind[1] == "State wildlife area":
             named.setdefault(kind[2], []).extend(pieces(f))

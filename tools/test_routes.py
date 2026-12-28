@@ -5,6 +5,7 @@
 """
 import json
 import os
+import subprocess
 import tempfile
 
 os.environ["AREA"] = "bigsur"
@@ -52,6 +53,26 @@ for lie, name, kind, sure in CASES:
     recs = br.Records()
     got, certain = recs.match(line(), name)
     assert got is not None and (recs.table[got][0], certain) == (kind, sure), (name, [f["properties"]["name"] for _, f in lie], got is not None and recs.table[got], certain)
+# An owner's rules never write over a condition that is there already
+t = {"name": "Mount Washington Auto Road", "motor_vehicle:conditional": "no @ (snow)"}
+br.owner(t, "whitemountains")
+assert t["motor_vehicle:conditional"] == "no @ (snow); no @ (Nov 1-Mar 31)" and t["bicycle"] == "no", t
+t = {"name": "Mount Washington Auto Road"}
+br.owner(t, "granite")
+assert t == {"name": "Mount Washington Auto Road"}, t
+
+# What the planner makes of these words: judge() in js/plan-worker.js, run in node
+JS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "js")
+js = open(os.path.join(JS, "plan-worker.js"), encoding="utf8").read()
+row, rec = ["unclassified", {"motor_vehicle:conditional": "no @ (Dec 10-Mar 19)", "foot": "yes", "bicycle": "yes"}], ["R", "CHIMNEY TOP RIDGE", "1", "01/01-12/31", "01/01-12/31", ""]
+DAYS = [(kind, day, kind in ("foot", "bicycle") or not (day >= 1210 or day <= 319)) for kind in ("car", "motorcycle", "bicycle", "foot") for day in (1209, 1210, 1228, 101, 319, 320, 701)]
+asks = [[kind, day] for kind, day, _ in DAYS]
+out = subprocess.run(["node", "-e", "var self = globalThis, postMessage = function () {};" + js + ";console.log(JSON.stringify(" + json.dumps(asks) + ".map(function (q) { return judge(" + json.dumps(row) + ","
+                      + json.dumps(rec) + ", 1, q[0], q[1], true) !== null; })))"], capture_output=True, text=True, cwd=JS)
+assert out.returncode == 0, out.stderr[-600:]
+assert json.loads(out.stdout) == [ok for _, _, ok in DAYS], list(zip(asks, json.loads(out.stdout)))
+print(f"roads closed in winter by OpenStreetMap: {len(DAYS)} days right")
+
 # A listed trail (Hatfield-McCoy) and a way with OpenStreetMap's own ban: the list counts only where the way is that trail, by name or number and by place
 LISTED = "trails", feature(0, name="Hatfield-McCoy Rockhouse 12", motor=True, use="UTV trail", park="hatfield", listed="hatfield", by="West Virginia Trail Inventory, x")
 UNLISTED = "trails", {**LISTED[1], "properties": {k: v for k, v in LISTED[1]["properties"].items() if k != "listed"}}

@@ -20,6 +20,7 @@ import sys
 
 import areas
 import build_sizes
+import fetch_mvum
 import pack_layers
 import roads
 
@@ -38,8 +39,8 @@ KEYS = {
     "lakes": "name",
     "land": "kind name",
     "mines": "kind name ore url",
-    "mvum_roads": "atv car differ id jeep motorcycle name park rule said season seasonal state symbol undated wide",
-    "mvum_trails": "atv car differ id jeep motorcycle name park rule said season seasonal state symbol undated wide",
+    "mvum_roads": "atv car differ id jeep motorcycle name park rule said season seasonal state state_off state_trail symbol undated wide",
+    "mvum_trails": "atv car differ id jeep motorcycle name park rule said season seasonal state state_off state_trail symbol undated wide",
     "plss": "label town",
     "plss_towns": "label",
     "roads_added": "about also by differ differs hike id kind name nameby note off open park part said source src state url",
@@ -49,7 +50,7 @@ KEYS = {
     "snow_trails": "id name",
     "springs": "name",
     "tax_lots": "private",
-    "trails": "about also by differ level motor name nameby note park part rating said shut source src state status url use vehicle via wilderness",
+    "trails": "about also by closed_on differ level motor name nameby note park part rating said shut source src state status url use vehicle via wilderness",
     "wilderness": "name",
 }
 
@@ -140,6 +141,7 @@ UNSAFE = re.compile(r"[<>\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069\ud800-\udf
 PRIVATE = re.compile(r"\b(?:home|cabins?)\b", re.I)
 DATE = re.compile(r"([0-9]{2})/([0-9]{2})-([0-9]{2})/([0-9]{2})")
 CLOSED = re.compile(r"Closed (\w+) (\d+) - (\w+) (\d+)", re.I | re.ASCII)
+SPANS = re.compile(r"\d\d/\d\d-\d\d/\d\d(,\d\d/\d\d-\d\d/\d\d)*")
 MONTHS = "january february march april may june july august september october november december".split()
 DAYS = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
 VEHICLES = ("car", "motorcycle", "atv", "jeep", "wide")
@@ -285,6 +287,8 @@ def properties(r, p, point):
         else:
             r.kinds[k] += 1
     elif layer in ("mvum_roads", "mvum_trails"):
+        if bool(p.get("state_trail")) != bool(p.get("state_off")) or p.get("state_off") and not SPANS.fullmatch(p["state_off"]):
+            r.fail("a state's closed days without a trail, or not to be read")
         values = [p.get(k, "") for k in VEHICLES]
         if check_mvum(r, p.get("symbol"), values, p.get("undated", "")):
             seasons = sorted(set(values) - {"", "01/01-12/31"})
@@ -294,6 +298,8 @@ def properties(r, p, point):
     elif layer == "trails":
         if any(k in p and type(p[k]) is not bool for k in ("motor", "wilderness", "shut")):
             r.fail("motor/wilderness/shut must be boolean")
+        if p.get("park") == "badin" and p.get("closed_on") != fetch_mvum.BADIN_OFF:
+            r.fail("a trail of Badin Lake without its winter closure, or with another one")
         if roads.closed_name(p.get("name")) != bool(p.get("shut")):
             r.look("a trail named closed is not drawn as closed, or the other way round (tools/clean_names.py)")
         if p.get("vehicle") == "4x4 route":          # the Rubicon Trail (tools/riding.py): never with a status, no record gives one
@@ -518,16 +524,18 @@ def tables(r, d):
         if isinstance(rec, list) and rec[:1] == ["S"] and len(rec) == 3 and rec[1] in range(5) and rec[2] in range(4):
             continue                    # Switzerland: class of the trail, limit on vehicles
         if (not isinstance(rec, list) or not rec or not all(isinstance(v, str) for v in rec)
-                or len(rec) not in {"R": range(6, 12), "T": range(6, 12), "B": (4, 5, 6), "X": (2, 3), "O": (2,), "A": (4,), "N": (3,)}.get(rec[0], ())):
+                or len(rec) not in {"R": range(6, 14), "T": range(6, 14), "B": (4, 5, 6), "X": (2, 3), "O": (2,), "A": (4,), "N": (3,), "C": (3,)}.get(rec[0], ())):
             r.fail("invalid agency record")
             continue
         check_name(r, rec[1])
+        if rec[0] == "C" and not re.fullmatch(r"\d\d/\d\d-\d\d/\d\d", rec[2]):
+            r.fail("invalid agency record")
         if rec[0] in ("R", "T"):
             check_mvum(r, rec[2], rec[3:6] + (rec[7:9] + ["", ""])[:2], "".join(rec[9:10]))
-            if rec[10:] and not re.fullmatch("c?m?a?u?", rec[10]):
+            if rec[10:] and not re.fullmatch("c?m?a?u?", rec[10]) or rec[11:] and not (len(rec) == 13 and SPANS.fullmatch(rec[12])):
                 r.fail("invalid agency record")
         elif rec[0] == "N":
-            if not all(re.fullmatch(r"\d\d/\d\d-\d\d/\d\d", s) for s in rec[2].split(",")):
+            if not SPANS.fullmatch(rec[2]):
                 r.fail("invalid agency record")
         elif rec[0] == "A":
             if rec[2] not in USES or not re.fullmatch("[a-z]+", rec[3]):
