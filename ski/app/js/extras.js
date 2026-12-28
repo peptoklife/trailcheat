@@ -163,7 +163,7 @@
       clear(); out.textContent = '';
       undo();
       if (!r) {
-        out.appendChild(el('p', Object.keys(avoid).length ? 'No other way was found. Put back something you left out, or ask a lift operator.' : 'This map shows no marked way between these. Ask a lift operator or ski patrol.'));
+        out.appendChild(el('p', Object.keys(avoid).length ? 'This map has no other way. Put back something you left out, or ask a lift operator.' : 'This map has no marked way between these. There may still be one on the mountain: ask a lift operator or ski patrol.'));
         return;
       }
       if (!r.path.length) { out.appendChild(el('p', 'You are already there.')); return; }
@@ -187,7 +187,7 @@
           var im = el('img'); im.src = '/ski/app/img/' + p.sign + '.svg'; im.alt = ''; im.width = im.height = 28; li.appendChild(im);
           t.appendChild(el('strong', 'Ride ' + p.name + (x.down > 5 ? ' down' : ''))); t.appendChild(el('small', p.type));
         } else if (x.kind === 'walk') {
-          li.appendChild(el('i', '', 'dot walk')); t.appendChild(el('strong', 'Skate or walk about ' + far(x.m))); if (x.m > 40) t.appendChild(el('small', 'not a marked run: look for the way across'));
+          li.appendChild(el('i', '', 'dot walk')); t.appendChild(el('strong', 'Skate or walk about ' + far(x.m))); if (x.m > 40 || x.join) t.appendChild(el('small', 'not a marked run: look for the way across'));
         } else {
           li.appendChild(el('i', '', 'dot ' + x.color)); t.appendChild(el('strong', p.name ? 'Ski ' + p.name : 'Ski the joining run'));
           t.appendChild(el('small', word(x.color) + ', ' + far(x.m) + (x.down > 3 ? ', drops ' + W.ten(x.down) : ', nearly flat')));
