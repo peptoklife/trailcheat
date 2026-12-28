@@ -26,7 +26,7 @@ from kentucky import THIN, as_shape, counted, pieces, words
 TPWD = "https://services1.arcgis.com/1mtXwieMId59thmg/arcgis/rest/services/"
 PARKS, WILDLIFE = TPWD + "Texas_State_Parks_Boundaries/FeatureServer/0", TPWD + "WMA_Boundaries_4PublicDistribution/FeatureServer/0"
 NOT_OPEN = ("Chinati Mountains",)              # look again now and then
-CLASS = {"SP": "State Park", "SNA": "State Natural Area", "SHS": "State Historic Site"}
+CLASS = {"SP": "State Park", "SNA": "State Natural Area", "SHS": "State Historic Site", "SP/SHS": "State Park and Historic Site"}
 
 
 def park_name(a):
@@ -45,6 +45,8 @@ def wildlife():
     counted(WILDLIFE, 45)
     for f in montana.everything(WILDLIFE, "LoName", batch=10, **THIN):
         name = words(f["attributes"]["LoName"])
+        if "National " in name:      # on a national forest the Forest Service's own outline counts: this one spills onto private land beside it
+            continue
         yield name[:-3] + "Wildlife Management Area" if name.endswith("WMA") else name, list(pieces(f))
 
 

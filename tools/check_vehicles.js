@@ -99,11 +99,21 @@ function lines(p, kind, d) {
 
 const twice = new Set(), hidden = new Set(), DAYS = [115, 520, 715, 1110], wrong = {}, routes = {}, shown = [];
 let asked = 0, none = 0, unlike = 0;
+// The same route in the files of today: a square may have been built again since the sample was asked, so its place in the file can be another.
+function now(s) {
+  let list;
+  try { list = layer(s.area, s.layer).features; } catch (e) { if (e instanceof SyntaxError) throw e; return null; }      // null: the square's files are not on this computer
+  const same = f => f && ['id', 'symbol', 'name'].every(k => f.properties[k] === s.ours[k]);
+  const near = f => { const g = f.geometry; return (g.type === 'LineString' ? [g.coordinates] : g.coordinates).some(l => l.some((q, i) => { const o = l[i - 1] || q; return s.at[0] >= Math.min(o[0], q[0]) - 1e-4 && s.at[0] <= Math.max(o[0], q[0]) + 1e-4 && s.at[1] >= Math.min(o[1], q[1]) - 1e-4 && s.at[1] <= Math.max(o[1], q[1]) + 1e-4; })); };
+  const hit = same(list[s.n]) && near(list[s.n]) ? list[s.n] : list.find(f => same(f) && near(f));
+  return hit ? hit.properties : null;
+}
+let gone = 0;
 sample.forEach(s => {
   if (!s.records.length) { none++; return; }
-  const raw = layer(s.area, s.layer).features[s.n].properties, p = { ...raw };
-  const old = s.ours;
-  if (old.id !== raw.id || old.symbol !== raw.symbol || old.name !== raw.name) throw new Error('the sample is of other files');
+  const raw = now(s);
+  if (!raw) { gone++; return; }
+  const p = { ...raw };
   if (before > 0) { const no = ['9', '10'].includes(p.symbol) ? ['car', 'atv'] : NARROW.includes(p.symbol) ? ['car'] : ['3', '4'].includes(p.symbol) ? ['atv', 'motorcycle'] : []; no.forEach(k => delete p[k]); }
   else box.VEHICLES.settle(box.VEHICLES.barred(p));
   const kinds = ['jeep', 'sedan', 'atv', 'motorcycle'], rows = layer(s.area, 'routes').recs;
@@ -166,5 +176,50 @@ if (before < 0) {
   }));
   console.log(seen.size + ' different records: popup, filter and planner differ ' + split + ' times; the kept records are wrong ' + cases + ' times');
 }
+// ---- Limits in a note (width, dates, one kind of machine): the ride view as js/ride.js really filters it, the planner and the popup's rows
+// Kept because a review asked: a UTV on a road that BLM lists and Idaho Parks limits to 50 inches. Hidden in the ride view, so never on a route.
+let limits = 0, limited = 0;
+if (before < 0) {
+  Object.assign(says, { '!=': a => a[0] !== a[1] });
+  const part = (from, to) => { const i = ride.indexOf(from), j = ride.indexOf(to, i); if (i < 0 || j < 0) throw new Error('js/ride.js has no ' + from); return ride.slice(i, j); };
+  // what filters() leans on, cut out of the file: the words it reads, the dates, the note's reading and the filters themselves
+  const view = vm.runInContext('(function (B, VEHICLES) { var kind, dayIs, notes, on = true, day = { value: "" };\n' + part('  var ASK =', '  function today') + part('  function today', '  function dayNumber') +
+    'function dayNumber() { return dayIs; }\n' + part('  // "06/16-09/14" in the data', '  // BLM words like') + part('  function month(', '  function limitsSeen') + part('  function limitsSeen', '  function narrow') +
+    part('  function filters()', '  // ---- A closure wins over a record') + 'return { at: function (k, d) { kind = k; dayIs = d; return filters(); }, words: B.closedWords, wide: B.utvWidth }; })', box);
+  const has = (e, p) => !Array.isArray(e) ? e : e[0] === 'has' ? e[1] in p : e[0] === 'literal' || e[0] === 'get' ? run(e, p) : ['all', 'any', '!', 'in', '==', '!=', '<=', '>='].includes(e[0]) ? says[e[0]](e.slice(1).map(x => has(x, p))) : run(e, p);
+  const words = ['BLM: ', 'State record: '].flatMap(by => [48, 50, 60, 65].map(w => by + 'Only vehicles ' + w + ' inches wide or less'))
+    .concat(['State record: Closed January 1 - July 31', 'BLM: Closed December 1 - April 15', 'BLM: Closed December 1 - April 15. Only vehicles 50 inches wide or less', 'State record: Only vehicles 50 inches wide or less. Closed March 1 - May 22']);
+  const lines = words.flatMap(note => [['roads_added', { open: true, kind: 'open', note }], ['roads_added', { kind: 'other', note }]]
+    .concat(['ATV trail', 'UTV trail', 'All vehicles'].map(use => ['trails', { motor: true, use, note }])));
+  lines.forEach(([l, raw]) => {
+    const p = box.VEHICLES.barred({ ...raw }), rec = ['B', '', p.use || (p.open ? 'open' : 'road'), p.note].concat(p.bars ? [p.bars] : []);
+    if (p.open) rec[2] = 'road';                // as tools/build_routes.py writes a road with a note
+    const B = { width50: NARROW, held: n => n === l ? [{ properties: p }] : [] }, site = view(B, box.VEHICLES);
+    ['car', 'utv', 'atv', 'motorcycle'].forEach(kind => DAYS.concat(1225).forEach(d => {
+      const f = site.at(kind, d), j = box.judge(['track', {}], rec, 1, kind, d), path = box.judge(['path', {}], rec, 1, kind, d);
+      const on = l === 'trails' ? (has(f.blm, p) ? 'green' : has(f.unsure, p) ? 'dashed' : 'hidden') : has(f.open, p) ? 'green' : has(f.askOpen, p) ? 'dashed' : has(f.roads, p) ? 'plain' : 'hidden';
+      limited++;
+      const wrong = [];
+      // An ATV trail is drawn dashed for a UTV ("not listed, ask about width"); the planner is stricter and keeps off it.
+      if ((on === 'hidden') !== !j && !(on === 'dashed' && !j && kind === 'utv' && p.use === 'ATV trail')) wrong.push('ride view ' + on + ', planner ' + (j ? 'goes there' : 'keeps off'));
+      if (l === 'trails' && kind !== 'car' && !path !== !j) wrong.push('planner: a track ' + (j ? 'yes' : 'no') + ', a path ' + (path ? 'yes' : 'no'));
+      if (j && on !== 'green' && j.say & box.F.listed) wrong.push('ride view ' + on + ', planner says listed');
+      if (kind === 'utv' && /Only vehicles (48|50) /.test(p.note) && (j || on === 'green' || (on !== 'hidden' && p.use !== 'ATV trail'))) wrong.push('a UTV over 50 inches: ' + on + (j ? ', routed' : ''));
+      const fits = l === 'trails' && kind === 'utv' && !!j && (p.use === 'UTV trail' || p.use === 'All vehicles') && /Only vehicles/.test(p.note);
+      if (l === 'trails' && kind === 'utv' && !!site.wide(p) !== fits) wrong.push('popup width words "' + site.wide(p) + '", planner ' + (j ? 'goes there' : 'keeps off'));
+      const shut = [...p.note.matchAll(/Closed (\w+) (\d+) - (\w+) (\d+)/g)].some(m => { const n = (w, x) => ('JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(w.slice(0, 3)) / 3 + 1) * 100 + +x, a = n(m[1], m[2]), b = n(m[3], m[4]); return a <= b ? d >= a && d <= b : d >= a || d <= b; });
+      const row = site.words(p.note, { day: d, text: 'that day' });
+      if (shut !== /^closed on that day, listed \d\d\/\d\d to \d\d\/\d\d$/.test(row) || !shut && row) wrong.push('popup row "' + row + '" on a day that is ' + (shut ? 'closed' : 'open'));
+      if (wrong.length && limits++ < 8) console.log('A LIMIT READ TWO WAYS', kind, d, JSON.stringify(p), wrong.join('; '));
+    }));
+  });
+  const row = (note, d) => view({ width50: NARROW, held: () => [] }, box.VEHICLES).words(note, { day: d, text: 'X' });
+  [['BLM: Closed Dec 1 - Apr 15', 1227, 'closed on X, listed 04/16 to 11/30'], ['BLM: Closed March 1 - February 28', 1227, 'closed on X'], ['BLM: Closed January 1 - February 28. Closed November 1 - December 31', 115, 'closed on X, listed 03/01 to 10/31'],
+    ['BLM: Closed March 25 - May 15 5:00AM - 9:00AM', 401, 'closed at some hours on X, listed at all hours 05/16 to 03/24'], ['BLM: Closed April 1 - May 31. Closed September 1 - October 31', 415, 'closed on X, listed 11/01 to 03/31 and 06/01 to 08/31'], ['BLM: Closed January 1 - December 31', 415, 'closed on X'], ['', 415, '']]
+    .forEach(([note, d, want]) => { const got = row(note, d); if (got !== want) { limits++; console.log('A ROW READ WRONG', note, d, '|', got, '| not', want); } });
+  console.log(limited + ' limits in notes: ride view, planner and popup differ ' + limits + ' times');
+}
 if (process.argv.includes('--show')) console.log(shown.slice(0, 25).join('\n'));
-process.exitCode = shown.length || split || cases ? 1 : 0;
+if (sample.length) console.log(sample.length + ' routes in the sample: ' + asked + ' compared, ' + none + ' without a record there, ' + gone + ' no longer in the files');
+if (gone > sample.length / 4) console.log('TOO MANY are gone: ask for a new sample (tools/check_vehicles.py --ask)');
+process.exitCode = shown.length || split || cases || limits || gone > sample.length / 4 ? 1 : 0;

@@ -141,7 +141,13 @@ HOME_3D = [("      fly({ center: c.center, zoom: is3d ? fit - 0.08 : c.zoom, pit
     function home(ms) {""", 1)]
 # Saved files keep their address on this site as their name, wherever they came from. The version is the one the list of files (pack.json) names:
 # a page the worker kept from an older visit would else save its own old pictures under the new version's mark.
-FAR_SAVE = [("return fetch(u, { cache: 'no-store' })", "return fetch(o.files === o.base ? u : u.replace(o.base, o.files.replace(/[^/]+\\/$/, pack.v + '/')), { cache: 'no-store' })", 1)]
+FAR_SAVE = [("return fetch(u, { cache: 'no-store' })", "return fetch(o.files === o.base ? u : u.replace(o.base, o.files.replace(/[^/]+\\/$/, pack.v + '/')), { cache: 'no-store' })", 1),
+            # How many files were saved is kept with the mark, so a map with holes is found without signal too
+            ("JSON.stringify({ v: pack.v })", "JSON.stringify({ v: pack.v, n: pack.files.length })", 1),
+            ("        if (!a[0] || !a[1] || a[0].v !== a[1].v) return a;\n", "        var need = a[0] && (a[0].n || a[1] && a[0].v === a[1].v && a[1].files.length); if (!need) return a;\n", 1),
+            ("return caches.open(PRE + a[1].v)", "return caches.open(PRE + a[0].v)", 1),
+            (".length < a[1].files.length ? [null, a[1]] : a; });", ".length < need ? [null, a[1], true] : a; });", 1),
+            (" : 'You need a signal to save this map.';", " : a[2] ? 'Part of the saved map is gone from this phone. Save it again when you have a signal.' : 'You need a signal to save this map.';", 1)]
 BIG = ("ground.geojson", "buildings.geojson", "trees.bin")
 # A page could freeze while it looked for the longest way down (found 26 Dec 2026 at Jackson Hole). Same answers on all 94 finished resorts.
 LONGEST = [('    function from(u) {\n      if (best[u]) return best[u];\n      if (busy[u]) return null;',
@@ -167,20 +173,26 @@ SNOTEL = {"bogus-basin": ("978:ID:SNTL", -8, ""), "brundage": ("370:ID:SNTL", -8
           "snowbird": ("766:UT:SNTL", -8, "Snowbird, 9,170 ft"),
           "alta": ("1308:UT:SNTL", -8, "Atwater, 8,750 ft, 1 mile north-west"),
           "grand-targhee": ("1082:WY:SNTL", -8, "Grand Targhee, 9,260 ft"), "crystal-mountain": ("642:WA:SNTL", -8, "Morse Lake, 5,400 ft, 2 miles south"),
-          "kirkwood": ("1067:CA:SNTL", -8, "Carson Pass, 8,360 ft, 4 miles north-east")}     # station, its clock, where if not at the resort
+          "kirkwood": ("1067:CA:SNTL", -8, "Carson Pass, 8,360 ft, 4 miles north-east"),
+          "mt-hood-meadows": ("651:OR:SNTL", -8, "Mt Hood Test Site, 5,380 ft, 3 miles south-west"), "bridger-bowl": ("929:MT:SNTL", -8, "Sacajawea, 6,610 ft, 4 miles north"),
+          "sierra-at-tahoe": ("463:CA:SNTL", -8, "Echo Peak, 7,650 ft, 4 miles north"), "mission-ridge": ("507:WA:SNTL", -8, "Grouse Camp, 5,390 ft, 4 miles west"),
+          "summit-at-snoqualmie": ("672:WA:SNTL", -8, "Olallie Meadows, 4,010 ft, 3 miles south"), "sugar-bowl": ("428:CA:SNTL", -8, "Css Lab, 6,890 ft, 2.5 miles north-west"),
+          "ski-apache": ("1034:NM:SNTL", -8, "Sierra Blanca, 10,250 ft, 1 mile north"), "pajarito": ("708:NM:SNTL", -8, "Quemazon, 9,500 ft, 2 miles north"),
+          "eldora": ("564:CO:SNTL", -8, "Lake Eldora, 9,700 ft"), "ski-santa-fe": ("922:NM:SNTL", -8, "Santa Fe, 11,480 ft, 1 mile south"),
+          "brian-head": ("1154:UT:SNTL", -8, "Brian Head, 10,040 ft, 1 mile south-west"), "silverton": ("713:CO:SNTL", -8, "Red Mountain Pass, 11,060 ft, 3 miles west")}     # station, its clock, where if not at the resort
 # Summits OpenStreetMap has at a wrong height: feet, the highest ground within 50 m of the mark in USGS 3DEP (looked up 26 Dec 2026)
-PEAKS = {"red-lodge": {"Grizzly Peak": 9417}, "telluride": {"Turkey Creek Mesa": 10816}, "snowbird": {"Red Stack": 11390, "Hidden Peak": 10966, "Mount Baldy": 11070}, "alta": {"Mount Baldy": 11070, "Point Supreme": 10586}, "jackson-hole": {"Apres Vous Peak": 8430}}
+PEAKS = {"red-lodge": {"Grizzly Peak": 9417}, "telluride": {"Turkey Creek Mesa": 10816}, "snowbird": {"Red Stack": 11390, "Hidden Peak": 10966, "Mount Baldy": 11070}, "alta": {"Mount Baldy": 11070, "Point Supreme": 10586}, "jackson-hole": {"Apres Vous Peak": 8430}, "winter-park": {"Twin Cones": 12062}}
 # Summits on OpenStreetMap that neither the USGS names list nor the resort has at that spot
 NO_PEAKS = {"jackson-hole": ["Apres Vous Mountain"]}
 # Run names spelled as on the resort's own map or pages
 NAMES = {"alta": {"Collin's Face": "Collins Face"}, "jackson-hole": {"Dicks Ditch": "Dick's Ditch", "Rawlin's Bowl": "Rawlins Bowl"}}
 # Places the finished page gives restrooms, but where neither OpenStreetMap nor the resort's own pages mark any
-NO_RESTROOMS = {"snowbird": ["Mid Gad Restaurant"]}
+NO_RESTROOMS = {"snowbird": ["Mid Gad Restaurant"], "sierra-at-tahoe": ["Smokehouse"]}
+# Places whose only sign was a restroom that no source marks: left out
+NO_PLACES = {"bridger-bowl": ["Snowflake Hut"]}
 # "Open today" on the finished page goes to the resort's front page; this is its report (opened in a browser on 27 December 2026)
-REPORTS = {"crystal-mountain": ("https://www.crystalmountainresort.com/", "https://www.crystalmountainresort.com/the-mountain/mountain-report-and-webcams")}
-# A private area has no directions, so its message about the saved map promises none
-NO_WAY = [("""'Saved. The photo, topo map, runs, lifts and directions all work with no signal.'""",
-           """'Saved. The photo, topo map, runs' + (getComputedStyle($('go-dir')).display === 'none' ? ' and lifts' : ', lifts and directions') + ' all work with no signal.'""", 1)]
+REPORTS = {"crystal-mountain": ("https://www.crystalmountainresort.com/", "https://www.crystalmountainresort.com/the-mountain/mountain-report-and-webcams"),
+           "mt-hood-meadows": ("https://www.skihood.com/the-mountain/conditions-report", "https://www.skihood.com/mountain-report")}
 LIFTS_KEY = [('<path class="arr lift" d="M36 8 25 3l3 5-3 5z"/></svg>Lift, arrow points up', '</svg>Lift: goes up from B to T', 1),
              ('<script src="/js/explore.js" defer></script>', '<script src="/js/cable.js" defer></script>\n<script src="/js/explore.js" defer></script>', 1)]
 # Along each chairlift, again and again: a chair with as many riders on it as it carries (the owner's ask). js/map.js draws the same one.
@@ -391,6 +403,34 @@ STRETCH = {"mt-bachelor": {"Skyliner Express": ("bottom", [-121.667026, 44.00049
     "OpenStreetMap ends the Skyliner Express about 110 feet short of its bottom station. Here the line goes on to the station, as in the aerial photo.")}}
 
 
+# Lifts by their number in OpenStreetMap, named and described as the resort itself does (their own pages, read on 27 December 2026).
+LIFT_FACTS = {
+    "alta": {10136602: {"type": "High-speed 6-person chair"}},                                  # alta.com: timeline and lift status
+    "jackson-hole": {15779211: {"type": "High-speed 4-person chair"},                           # jacksonhole.com: the new, detachable Thunder
+                     1528570923: {"name": "Sweetwater Gondola, lower section"}, 1125559595: {"name": "Sweetwater Gondola, upper section"}},
+    "crystal-mountain": {49962026: {"name": "Green Valley Express", "type": "High-speed 4-person chair"}},      # its table of lifts
+    "kirkwood": {130101297: {"name": "#12 Ski School Magic Carpet"}, 258132361: {"name": "#13 Public Magic Carpet"}}}      # its lift status
+# Left out on purpose: a hotel's own lift (Directions would send everybody over it), and a tow that OpenStreetMap does not name (Jackson Hole, way 1363486566).
+LIFT_NOTES = {"alta": ("The tow and chair that belong to hotels are not drawn.", "The Rustler Lift and the Alta Lodge tow, which serve hotels, are not drawn.")}
+
+
+def lift_facts(slug):
+    """LIFT_FACTS and LIFT_NOTES into the page. Safe to run again."""
+    path, page = os.path.join(ROOT, "ski", slug, "data", "lifts.geojson"), os.path.join(ROOT, "ski", slug, "index.html")
+    if slug in LIFT_NOTES and os.path.exists(page) and LIFT_NOTES[slug][1] not in read(page):
+        write(swap(read(page), (*LIFT_NOTES[slug], 1)), page)
+    if slug not in LIFT_FACTS:
+        return
+    d = json.loads(read(path))
+    here = {f["properties"]["osm_id"]: f["properties"] for f in d["features"]}
+    for i, facts in LIFT_FACTS.get(slug, {}).items():
+        if i not in here:
+            raise SystemExit(f"{slug}: no lift with the number {i} any more: look at LIFT_FACTS")
+        here[i].update(facts)
+    d["features"].sort(key=lambda f: f["properties"]["name"])
+    write(json.dumps(d, ensure_ascii=False, separators=(",", ":")), path)
+
+
 def stretch(slug):
     """Bring those lifts to their stations, and say so in the page's notes. Safe to run again."""
     if slug not in STRETCH:
@@ -410,6 +450,7 @@ def stretch(slug):
 
 def towers(slug, osm):
     """Give each lift in ski/<slug> its real towers, in the order of its line. They are marked one by one in OpenStreetMap."""
+    lift_facts(slug)
     stretch(slug)
     path = os.path.join(ROOT, "ski", slug, "data", "lifts.geojson")
     lifts = json.loads(read(path))
@@ -452,6 +493,14 @@ def corrections(slug):
                 raise SystemExit(f"{slug}: nothing called {name} in {n} any more: look at PEAKS and NO_RESTROOMS")
             here[name][put] = value
         write(json.dumps(d, ensure_ascii=False), path)
+    if slug in NO_PLACES:
+        path = os.path.join(ROOT, "ski", slug, "data", "places.geojson")
+        d = json.loads(read(path))
+        d["features"] = [f for f in d["features"] if f["properties"]["name"] not in NO_PLACES[slug]]
+        write(json.dumps(d, ensure_ascii=False), path)
+    path = os.path.join(ROOT, "ski", slug, "data", "places.geojson")          # "Ski Patrol, Ski patrol, base": said twice
+    if os.path.exists(path):
+        write(re.sub(r'"Ski Patrol, (?=Ski patrol|First aid|Patrol headquarters)', '"', read(path)), path)
     if slug in NO_PEAKS:
         path = os.path.join(ROOT, "ski", slug, "data", "peaks.geojson")
         d = json.loads(read(path))
@@ -584,12 +633,12 @@ AVALANCHE = {s: url for url, slugs in {
     "https://www.idahopanhandleavalanche.org/": "schweitzer",
     "https://www.flatheadavalanche.org/": "whitefish-mountain",
     "https://missoulaavalanche.org/": "montana-snowbowl",
-    "https://www.mtavalanche.com/": "big-sky",
+    "https://www.mtavalanche.com/": "big-sky bridger-bowl",
     "https://bridgertetonavalanchecenter.org/": "jackson-hole grand-targhee",
-    "https://avalanche.state.co.us/": "arapahoe-basin beaver-creek breckenridge copper-mountain crested-butte keystone loveland powderhorn purgatory snowmass steamboat telluride vail winter-park wolf-creek",
-    "https://www.sierraavalanchecenter.org/": "palisades-tahoe northstar heavenly kirkwood",
+    "https://avalanche.state.co.us/": "arapahoe-basin beaver-creek breckenridge copper-mountain crested-butte keystone loveland powderhorn purgatory snowmass steamboat telluride vail winter-park wolf-creek silverton eldora sunlight ski-cooper",
+    "https://www.sierraavalanchecenter.org/": "palisades-tahoe northstar heavenly kirkwood sierra-at-tahoe sugar-bowl",
     "https://www.esavalanche.org/": "mammoth-mountain",
-    "https://nwac.us/": "crystal-mountain",
+    "https://nwac.us/": "crystal-mountain mission-ridge summit-at-snoqualmie mt-hood-meadows",
     "https://www.coavalanche.org/": "mt-bachelor",
     "https://wallowaavalanchecenter.org/": "anthony-lakes ferguson-ridge"}.items() for s in slugs.split()}
 
@@ -651,12 +700,17 @@ BACK_LINK = (".x3d .top h1{display:flex;align-items:center;gap:12px;min-width:0}
              "@media (max-width:560px){.x3d .top h1 a{padding:0 14px}.x3d .top h1 a i{display:none}.x3d .top h1 span{font-size:16px;line-height:1.15;white-space:normal}}\n")
 
 
+STEEP_KEY = (("10 to 20°", "10 to 19°"), ("20 to 30°", "20 to 29°"), ("30° +", "30° and over"))          # each number in one line only; the bubble cuts to whole degrees
+
+
 def way_out(html, slug):
     """The button that leaves the 3D map, at the top left of every ski page, and the link to every source after its credits."""
     if "/sources#3d-ski-maps" not in html:
         html, n = re.subn(r'(Meta and World Resources Institute</a>.*?)</p>', r'\1 <a href="/sources#3d-ski-maps">All sources</a>.</p>', html, count=1, flags=re.S)
         if not n:
             print(f"{slug}: no credits found, so no link to /sources was added: look at the page")
+    for old, new in STEEP_KEY:
+        html = html.replace(old, new)
     return re.sub(r'<h1><a href="/map#go=%s"[^>]*>.*?</a>' % slug, f'<h1><a href="/map#go={slug}" aria-label="Exit the 3D map, back to the Trailcheat map">'
                   '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>'
                   '<b>Exit<i> 3D map</i></b></a>', html, count=1, flags=re.S)
@@ -757,11 +811,14 @@ def main():
     shutil.copytree(os.path.join(src, "css"), os.path.join(app, "css"))
     shutil.copytree(os.path.join(src, "vendor", "fonts"), os.path.join(app, "fonts"))
     shutil.copytree(os.path.join(src, "img"), os.path.join(app, "img"), ignore=shutil.ignore_patterns("favicon.svg", "icon-*"))
-    write(swap(read(src, "js/route.js"), *LONGEST), app, "js/route.js")
     write(read(src, "js/words.js"), app, "js/words.js")
-    write(swap(read(src, "js/extras.js"), ("'/img/'", "'/ski/app/img/'", 1), *FAR_SAVE, *NO_WAY), app, "js/extras.js")
-    write(swap(read(src, "js/explore.js"), ("'/img/'", "'/ski/app/img/'", 2), *ARROWS_3D, *LIFTS_3D, *FAR_3D, *FACTS, *HOME_3D), app, "js/explore.js")
-    write(arrow_lines(swap(read(src, "js/map.js"), ("'/img/'", "'/ski/app/img/'", 1), ("'/vendor/fonts/", "'/ski/app/fonts/", 1), *ARROWS, *LIFTS, *CHAIRS, *FAR_MAP, *BUBBLE)), app, "js/map.js")
+    def newest_js(n):                                # the ski project's own copy: a finished map keeps the code of the day it was made
+        own = os.path.join(src, "..", "..", "site", "js")
+        return read(own if os.path.exists(os.path.join(own, n)) else os.path.join(src, "js"), n)
+    write(swap(newest_js("route.js"), *LONGEST), app, "js/route.js")
+    write(swap(newest_js("extras.js"), ("'/img/'", "'/ski/app/img/'", 1), *FAR_SAVE), app, "js/extras.js")
+    write(swap(newest_js("explore.js"), ("'/img/'", "'/ski/app/img/'", 2), *ARROWS_3D, *LIFTS_3D, *FAR_3D, *FACTS, *HOME_3D), app, "js/explore.js")
+    write(arrow_lines(swap(newest_js("map.js"), ("'/img/'", "'/ski/app/img/'", 1), ("'/vendor/fonts/", "'/ski/app/fonts/", 1), *ARROWS, *LIFTS, *CHAIRS, *FAR_MAP, *BUBBLE)), app, "js/map.js")
     write(read(app, "css/site.css") + KEY_ARROWS + BACK_LINK, app, "css/site.css")
     labels(app)
     shutil.copy(os.path.join(ROOT, "tools", "ski_cable.js"), os.path.join(app, "js", "cable.js"))
