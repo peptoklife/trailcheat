@@ -10,5 +10,11 @@
 "gerlach": [["Black Rock Desert playa", -119.1, 40.87]],
 "dubois": [["St. Anthony Sand Dunes", -111.83, 43.98], ["Saint Anthony Sand Dunes", -111.83, 43.98]],
 "coosbay": [["Oregon Dunes National Recreation Area", -124.2, 43.6], ["Oregon Dunes NRA", -124.2, 43.6], ["Oregon Dunes Middle Riding Area", -124.2106, 43.6326], ["Umpqua Dunes riding area", -124.2106, 43.6326], ["Horsfall Dunes", -124.2455, 43.443]],
-"florenceor": [["South Jetty Dunes", -124.1305, 43.955]]
+"florenceor": [["South Jetty Dunes", -124.1305, 43.955]],
+"sandmountain": [["Sand Mountain Recreation Area", -118.4051, 39.293], ["Sand Mountain OHV area", -118.4051, 39.293]],
+"lakemead": [["Nellis Dunes Recreation Area", -114.9545, 36.3037], ["Nellis Dunes OHV area", -114.9545, 36.3037]],
+"jean": [["Jean Dry Lake", -115.2665, 35.7685], ["Roach Dry Lake", -115.3553, 35.6622]],
+"valleyoffire": [["Logandale Trails", -114.5267, 36.5936]],
+"safford": [["Hot Well Dunes Recreation Area", -109.4312, 32.5223]],
+"goldbutte": [["Gold Butte National Monument", -114.185, 36.273]]
 }
