@@ -18,6 +18,33 @@ jobs:
         with: { persist-credentials: false, sparse-checkout: app/native }
       - run: swift test
         working-directory: app/native/kit
+  web:                                     # the site's files in the app, in WebKit, with a stand-in for the phone
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/*/
+            /app/
+            /js/
+            /css/
+            /vendor/
+            /icons/
+            /assets/
+            /sources/
+            /layers/*.json
+            /layers/airports/index.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - name: The browser for the tests, outside the app
+        run: mkdir "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y > /dev/null && npm install --ignore-scripts --no-audit --no-fund playwright@1.56.1 && npx playwright install webkit
+      - run: npm test
+        working-directory: app
+        env: { PLAYWRIGHT: '${{ runner.temp }}/pw/node_modules/playwright' }
   simulator:
     strategy:
       fail-fast: false

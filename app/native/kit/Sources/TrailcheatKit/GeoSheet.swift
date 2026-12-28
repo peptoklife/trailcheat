@@ -50,10 +50,10 @@ public struct GeoSheet {
   // Four corners fit more than one kind of map, and between them the kinds can be hundreds of metres apart. So the kind the PDF names counts;
   // where it names none we know, the position is shown only on a sheet so small that all kinds agree.
   enum Drawn: CaseIterable { case metres, degrees, web }
-  static let agree = 30.0, widest = 200_000.0                          // metres on the ground
+  static let agree = 30.0, widest = 200_000.0, unnamed = 100_000.0     // metres on the ground; the last for a kind we do not know
   static func drawn(_ measure: CGPDFDictionaryRef) -> Drawn? {
     guard let c = dict(measure, "GCS") else { return nil }
-    let w = string(c, "WKT").uppercased().replacingOccurrences(of: " ", with: "_"), code = Int(number(c, "EPSG") ?? 0)
+    let w = string(c, "WKT").uppercased().replacingOccurrences(of: " ", with: "_"), code = Int(exactly: number(c, "EPSG") ?? 0) ?? 0
     let flat = name(c, "Type") == "PROJCS" || w.hasPrefix("PROJC")
     if !flat { return name(c, "Type") == "GEOGCS" || w.hasPrefix("GEOG") ? .degrees : nil }
     if ["TRANSVERSE_MERCATOR", "UTM", "LAMBERT_CONFORMAL", "GAUSS"].contains(where: w.contains) || (32601...32660).contains(code) || (32701...32760).contains(code) || (26901...26923).contains(code) || (26701...26722).contains(code) { return .metres }
@@ -78,7 +78,7 @@ public struct GeoSheet {
     let la = ground.map(\.0), lo = ground.map(\.1), high = (la.max()! - la.min()!) * 111_195, wide = (lo.max()! - lo.min()!) * 111_195 * cos(lat0 * .pi / 180)
     if let kind { guard kind != .metres || max(high, wide) < widest, let f = fitted(kind) else { return nil }; return (f.pr, f.t) }
     let all = Drawn.allCases.compactMap(fitted)
-    guard let best = all.min(by: { $0.miss < $1.miss }) else { return nil }
+    guard max(high, wide) < unnamed, let best = all.min(by: { $0.miss < $1.miss }) else { return nil }      // a larger one may fit only one kind, and still be another
     for i in 0...4 { for j in 0...4 {
       let a = la.min()! + (la.max()! - la.min()!) * Double(i) / 4, o = lo.min()! + (lo.max()! - lo.min()!) * Double(j) / 4
       func at(_ f: (pr: (Double, Double) -> (Double, Double), t: CGAffineTransform, miss: Double), _ a: Double) -> CGPoint { let q = f.pr(a, o); return CGPoint(x: q.0, y: q.1).applying(f.t) }

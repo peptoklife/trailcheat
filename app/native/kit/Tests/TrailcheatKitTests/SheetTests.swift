@@ -31,6 +31,9 @@ let vp = "/VP[<</Type/Viewport/BBox[100 200 500 700]/Measure<</Type/Measure/Subt
   let web = try #require(try big("/GCS<</Type/PROJCS/EPSG 3857/WKT(PROJCS[\"WGS 84 / Pseudo-Mercator\",GEOGCS[\"WGS 84\"],PROJECTION[\"Mercator_1SP\"]])>>")).point(lat: 45, lon: -117); #expect(hypot(web.x - 300, web.y - y) < 0.01 && y < 448.5, "\(web) \(y)")
   #expect(try big("") == nil); #expect(try big("/GCS<</Type/PROJCS/WKT(PROJCS[\"x\",PROJECTION[\"Polyconic\"]])>>") == nil)       // too large to guess
   #expect(try big("/GCS<</Type/PROJCS/EPSG 26911/WKT(PROJCS[\"UTM\",PROJECTION[\"Transverse_Mercator\"]])>>") == nil)                  // too large to be exact
+  let wide = vp.replacingOccurrences(of: "BBox[100 200 500 700]", with: "BBox[100 200 500 600]").replacingOccurrences(of: "GPTS[44 -118 44.1 -118 44.1 -117.9 44 -117.9]", with: "GPTS[42.2 -119.426 45.8 -119.58 45.8 -114.42 42.2 -114.574]")
+  #expect(try sheet(pdf(wide)).geo == nil)                                                                                                  // 250 miles, and its corners fit only one of the kinds
+  for code in ["99999999999999999999999", "-99999999999999999999999.0", "4326.5"] { #expect(try sheet(pdf(vp.replacingOccurrences(of: "/GPTS", with: "/GCS<</Type/PROJCS/EPSG \(code)>>/GPTS"))).geo != nil, "\(code)") }      // no number of ours: never a crash
   for g in ["", "/GCS<</Type/GEOGCS>>", "/GCS<</Type/PROJCS/EPSG 26911>>", "/GCS<</Type/PROJCS/WKT(PROJCS[\"x\"])>>"] { #expect(try sheet(pdf(vp.replacingOccurrences(of: "/GPTS", with: g + "/GPTS"))).geo != nil, "\(g)") }       // seven miles: all kinds agree
 }
 @Test func aSheetWithoutPositionSaysSo() throws {

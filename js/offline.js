@@ -450,7 +450,7 @@
   var card = el('section', '', 'tools offline-card', document.body);
   card.setAttribute('aria-label', 'Save this area for offline');
   card.hidden = true;
-  var view = '', miles = 6, bases = ['topo', 'sat'], center = null, room = null, weighed = false;
+  var view = '', miles = 6, wish = 6, bases = ['topo', 'sat'], center = null, room = null, weighed = false;
   var IOS = !APP && (/iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
   var HOME = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
 
@@ -479,7 +479,29 @@
     if (job) { show('saving'); return; }
     // swisstopo's terms: data for offline use comes from its downloads, not from its picture service
     if (B.region().id !== 'US') { if (list.length) show('list'); B.toast('Saving for offline does not work in ' + B.region().name + ' yet.', true); return; }
+    aim();
+    B.closeSpot();                          // the popup would lie on the box
     await pick();
+  }
+  // Where the box starts: on the trail, road or place last tapped or found while that spot is on the screen (js/map.js keeps it in
+  // B.tapped), whole if it fits. Otherwise the middle of the map as it is now, never where the box was the last time.
+  function aim() {
+    var t = B.tapped, box = t && t.box;
+    center = map.getCenter();
+    miles = wish;                           // the size the visitor picked; a longer trail widens it for this time only
+    if (!t || !map.getBounds().contains(t.lngLat)) return;
+    center = t.lngLat;
+    var lines = t.source && B.line && B.line.whole ? B.line.whole(t.source, t.props, [t.lngLat.lng, t.lngLat.lat]) : [];
+    if (lines.length) {
+      box = [180, 90, -180, -90];
+      lines.forEach(function (l) { l.forEach(function (p) { box = [Math.min(box[0], p[0]), Math.min(box[1], p[1]), Math.max(box[2], p[0]), Math.max(box[3], p[1])]; }); });
+    }
+    if (!box) return;
+    var lat = (box[1] + box[3]) / 2, side = Math.max((box[2] - box[0]) * 111320 * Math.cos(lat * Math.PI / 180), (box[3] - box[1]) * 111132) / 1609.344 * 1.1;
+    var fits = SIZES.filter(function (n) { return n >= side; })[0];
+    if (!fits) return;                      // longer than the biggest box: the part that was tapped
+    center = new maplibregl.LngLat((box[0] + box[2]) / 2, lat);
+    miles = Math.max(wish, fits);
   }
   async function readRoom() { try { room = await navigator.storage.estimate(); } catch (e) { room = null; } }
   async function pick() {
@@ -529,7 +551,7 @@
     if (!center) center = map.getCenter();
     el('p', IOS && !HOME ? 'Move the map to place the box.' : 'Move the map to place the box. What is inside it is saved on this device, with every layer and the 3D heights.', 'hint', body);
     var row = el('div', '', 'tool-row pick', body);
-    SIZES.forEach(function (n) { btn(squareSize(n), function () { miles = n; show('choose'); frame(); }, row, miles === n); });
+    SIZES.forEach(function (n) { btn(squareSize(n), function () { miles = wish = n; show('choose'); frame(); }, row, miles === n); });
     row = el('div', '', 'tool-row pick', body);
     [['Topo', ['topo']], ['Satellite', ['sat']], ['Both', ['topo', 'sat']]].forEach(function (d) {
       btn(d[0], function () { bases = d[1]; show('choose'); }, row, kinds(bases) === kinds(d[1]));

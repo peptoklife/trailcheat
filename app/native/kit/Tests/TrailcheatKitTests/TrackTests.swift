@@ -37,6 +37,8 @@ final class Phone: LocationSource {
 @Test func aSilentPhoneAtAStopDoesNotSplitTheTrackEither() throws {
   let l = TrackLog(folder: folder()), pieces = { l.lines(from: 0).filter { $0.contains("\"s\"") }.count }; try l.start(at: t0); try l.add(fix(0, 1))
   #expect(try l.add(fix(90, 2000))); #expect(pieces() == 1 && abs(l.summary.metres - 90) < 0.5)          // over 5 minutes, but close by
+  let m = TrackLog(folder: folder()); try m.start(at: t0); try m.add(fix(0, 1)); #expect(try !m.add(fix(0, 601))); #expect(try m.add(fix(10, 602)))       // silent for ten minutes, back at the same place: one piece, as on the website
+  #expect(m.lines(from: 0).filter { $0.contains("\"s\"") }.count == 1)
   #expect(try l.add(fix(290, 2300))); #expect(pieces() == 1)                                              // far, but exactly 5 minutes
   #expect(try l.add(fix(400, 2700))); #expect(pieces() == 2 && abs(l.summary.metres - 290) < 0.5)         // both: a gap
 }

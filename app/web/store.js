@@ -8,7 +8,7 @@
   var A = window.TRAILCHEAT_APP;
   A.native = function (method, options) { return window.Capacitor.nativePromise('Trailcheat', method, options || {}); };
   A.hear = function (event, f) { return window.Capacitor.addListener('Trailcheat', event, f); };
-  var PIECE = 1500000;                              // base64 characters handed over at a time; a multiple of 4
+  var PIECE = 1125000;                              // bytes handed over at a time, 1.5 million characters as base64; a multiple of 3
   var byName = {}, root = '', plainFetch = window.fetch.bind(window);
   A.plainFetch = plainFetch;
 
