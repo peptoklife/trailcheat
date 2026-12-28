@@ -36,7 +36,7 @@ CASES = [
     ("seasons that cross: the days of both", rec(5, atv="04/01-11/30"), [rec(9, atv="12/01-10/14")], ("17", "", "", "04/01-10/14", True)),
     ("seasons that never meet", rec(5, atv="04/01-05/31"), [rec(9, atv="07/01-08/31")], ("17", "", "", "", True)),
     ("over New Year", rec(5, atv="10/01-04/30"), [rec(9, atv="12/01-08/31")], ("17", "", "", "12/01-04/30", True)),
-    ("a vehicle left out", rec(5, "5", car=ALL, jeep=ALL, moto=ALL, atv=ALL), [rec(9, "11", jeep=ALL, atv=ALL)], ("5", "", "", ALL, True)),
+    ("a vehicle left out", rec(5, "5", car=ALL, jeep=ALL, moto=ALL, atv=ALL), [rec(9, "11", jeep=ALL, atv=ALL)], ("11", "", "", ALL, True)),
     ("all year becomes a season, and the route type with it", rec(5, "16", moto=ALL, atv=ALL), [rec(9, moto=KIRBY, atv=KIRBY)], ("17", "", KIRBY, KIRBY, True)),
     ("named as open, without dates: no other rule", rec(5, moto=KIRBY, atv=KIRBY), [rec(9, moto=KIRBY, atv="")], ("17", "", KIRBY, KIRBY, False)),
     ("no dates at all", rec(5, moto=KIRBY), [rec(9)], ("17", "", KIRBY, "", False)),
@@ -45,7 +45,11 @@ CASES = [
     ("taken back by the newest", rec(5, moto=KIRBY), [rec(8, moto="06/01-06/30"), rec(9, moto=KIRBY)], ("17", "", KIRBY, "", False)),
     ("the newest counts, in any order", rec(5, moto=KIRBY), [rec(9, moto="06/01-06/30"), rec(8, moto=KIRBY)], ("17", "", "06/01-06/30", "", True)),
     ("another stretch", rec(5, moto=KIRBY), [rec(9, bmp=2, emp=5, moto="06/01-06/30")], ("17", "", KIRBY, "", False)),
-    ("less than half of it", rec(5, moto=KIRBY), [rec(9, bmp=1.2, emp=5, moto="06/01-06/30")], ("17", "", KIRBY, "", False)),
+    ("a sliver of it", rec(5, moto=KIRBY), [rec(9, bmp=1.9, emp=5, moto="06/01-06/30")], ("17", "", KIRBY, "", False)),
+    ("less than half of it: the stricter, for all", rec(5, moto=KIRBY), [rec(9, bmp=1.2, emp=5, moto="06/01-06/30")], ("17", "", "06/01-06/30", "", True)),
+    ("two newer ones, each for its half", rec(5, "16", moto=ALL), [rec(8, bmp=1.1, moto="06/01-06/30"), rec(9, emp=1.1, moto=ALL)], ("17", "", "06/01-06/30", "", True)),
+    ("the end of February", rec(5, atv=ALL), [rec(9, atv="01/01-02/28")], ("17", "", "", "01/01-02/28", True)),
+    ("a vehicle of 50 inches or less left out: the width stays", rec(5, moto=KIRBY, atv=KIRBY), [rec(9, "12", atv=KIRBY)], ("17", "", "", KIRBY, True)),
     ("another forest", rec(5, moto=KIRBY), [rec(9, forest="Other", moto="06/01-06/30")], ("17", "", KIRBY, "", False)),
     ("another name", rec(5, moto=KIRBY), [rec(9, name="OTHER", moto="06/01-06/30")], ("17", "", KIRBY, "", False)),
     ("looked up: the map's dates", rec(5, "16", id="186", name="NORTH FORK WALDON TERRA", forest=HLC, moto=ALL, atv=ALL), [rec(9, "12", id="186", name="NORTH FORK WALDON TERRA", forest=HLC, moto=ALL, atv="07/01-10/14")],
@@ -56,6 +60,7 @@ CASES = [
      ("17", "", "", "05/01-10/14", True)),
     ("Wayehutta", rec(5, id="TRW10", name="Blanton Branch", forest=NC, atv=ALL), [], ("17", "", "04/01-12/15", "04/01-12/15", False)),
     ("the Wayne", rec(5, forest=m.WAYNE, moto="04/15-12/15", atv="04/15-12/15"), [rec(9, "12", forest=m.WAYNE, moto="04/04-12/07", atv="04/04-12/07")], ("17", "", "04/07-11/30", "04/07-11/30", True)),
+    ("the Wayne, and a newer record that is stricter", rec(5, forest=m.WAYNE, moto="04/15-12/15"), [rec(9, forest=m.WAYNE, moto="06/01-09/30")], ("17", "", "06/01-09/30", "", True)),
     ("the Wayne, with other dates in the data", rec(5, forest=m.WAYNE, moto="04/02-12/01"), [], ("17", "", "04/02-12/01", "", False)),
 ]
 
@@ -66,7 +71,7 @@ def service(url, *a):
     if q.get("returnCountOnly"):
         return {"count": len(ROWS)}
     i = int(q["resultOffset"])
-    return {"features": ROWS[:HELD][i:i + 2]}
+    return {"features": ROWS[:HELD][0 if TWICE and i == 2 else i:][:2]}
 
 
 bad = 0
@@ -82,16 +87,16 @@ for what, p, others, want in CASES:
 
 fetch_roads.get = service
 ROWS = [{"properties": {"objectid": n}, "geometry": g} for n, g in ((1, None), (2, {"type": "LineString"}), (3, None), (4, None), (5, None))]
-HELD = 9
+HELD, TWICE = 9, False
 if [p["objectid"] for p in m.without_line([rec(1)])] != [1, 3, 4, 5]:
     bad += 1
     print("WRONG the records without a line, over several pages")
-HELD = 3
-try:
-    m.without_line([rec(1)])
-    bad += 1
-    print("WRONG an answer that is too short must stop the tool")
-except SystemExit:
-    pass
-print(f"{len(CASES) + 2} cases, {bad} wrong")
+for HELD, TWICE, what in ((3, False, "is too short"), (9, True, "brings one page twice")):
+    try:
+        m.without_line([rec(1)])
+        bad += 1
+        print("WRONG an answer that", what, "must stop the tool")
+    except SystemExit:
+        pass
+print(f"{len(CASES) + 3} cases, {bad} wrong")
 sys.exit(bool(bad))

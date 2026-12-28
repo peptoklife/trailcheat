@@ -81,7 +81,8 @@ def badin_trail(name):
 #   Wayehutta OHV area: the forest's list of seasonal closures has the whole area under "December 15th- April 1st" (www.fs.usda.gov/r08/northcarolina/about-area/faqs/
 #     seasonal-closures, updated December 18, 2026), and its page of the trails says "Seasons of Use April 1 - Dec 15" (.../northcarolina/recreation/trails/wayehutta-ohv-trail-system).
 #     The newer records say April 1 to December 15 too, as on the 13 other trails there.
-#   Helena-Lewis and Clark: the tables of the Rocky Mountain Ranger District (186 and 282) and Little Belt Mountains (714) maps, www.fs.usda.gov/r01/helena-lewisclark/maps-guides/motor-vehicle-use-maps
+#   Helena-Lewis and Clark: the tables of the Rocky Mountain Ranger District (186 and 282) and Little Belt Mountains (714; 602 is drawn without a season on sheet 21) maps,
+#     www.fs.usda.gov/r01/helena-lewisclark/maps-guides/motor-vehicle-use-maps
 #   Fremont-Winema: the 2025 map, sheets 6 (table: high clearance vehicles and ATVs, all year) and 9 (drawn as open to all vehicles), www.fs.usda.gov/r06/fremont-winema/maps-guides
 #   Klamath: the 2020 map, Goosenest South, and Lassen: the 2011 map, sheet 4b, both the latest the forest offers: both trails are drawn as open to all vehicles
 ALL, HLC, WINEMA = "01/01-12/31", "Helena-Lewis and Clark National Forest", "Fremont-Winema National Forest"
@@ -92,6 +93,7 @@ SETTLED = {
     (HLC, "186", "NORTH FORK WALDON TERRA"): ({"atv": ALL, "motorcycle": ALL}, {"symbol": "17", "seasonal": "seasonal", "atv_datesopen": "07/01-10/14", "motorcycle_datesopen": "07/01-10/14"}),
     (HLC, "282", "OLD BEAVER WILLOW"): ({"atv": "04/01-11/30", "motorcycle": "04/01-11/30"}, {"atv_datesopen": "12/01-10/14", "motorcycle_datesopen": "12/01-10/14"}),
     (HLC, "714", "MOOSE BOTTLE"): ({"atv": ALL, "motorcycle": ALL}, {"atv_datesopen": "12/01-08/31", "motorcycle_datesopen": "12/01-08/31"}),
+    (HLC, "602", "HAYMAKER TRAIL"): ({"atv": ALL, "motorcycle": ALL}, {}),
     (WINEMA, "MTR3510135", "MTR3510135"): ({"passengervehicle": ALL, "atv": ALL, "motorcycle": ALL}, {}),
     (WINEMA, "MTR3610470", "MTR3610470"): ({"highclearancevehicle": ALL, "atv": ALL}, {}),
     ("Klamath National Forest", "5731", "WEST HAIGHT MTN"): ({"passengervehicle": ALL, "atv": ALL, "motorcycle": ALL}, {}),
@@ -125,39 +127,63 @@ KINDS = {"passengervehicle": "cars", "highclearancevehicle": "jeeps, SUVs and pi
 SEASONAL = {"1": "2", "3": "4", "5": "6", "7": "8", "9": "10", "11": "12", "16": "17"}          # a route type that is open all year, and the same with a season
 
 
-def against(p, others):
-    """The record that has the line, held against the records without one. The newest counts (they are numbered as they come in; older ones were often taken back since)
-    when it is of the same trail, newer than the drawn one and covers more than half of it. Where it gives fewer days or leaves a vehicle out, only what both give is kept, and
-    "differ" says so in the popup. What it gives more is never added."""
-    if later(p) is not p or settled(p) is not None:
-        return p
+def newest(p, others):
+    """The records without a line that speak for this stretch today: the same trail, newer than the drawn record, and each the newest for a tenth of the stretch or more.
+    Records are numbered as they come in, and an older one was often taken back since. One without any date says nothing."""
     a, b = p.get("bmp") or 0, p.get("emp") or 0
     same = [q for q in others if all((q.get(k) or "") == (p.get(k) or "") for k in ("forestname", "id")) and (q.get("name") or "").upper() == (p.get("name") or "").upper()
-            and q["objectid"] > p["objectid"] and min(b, q.get("emp") or 0) - max(a, q.get("bmp") or 0) > (b - a) / 2 and any(dates(q.get(k + "_datesopen")) for k in KINDS)]
-    if not same:
+            and q["objectid"] > p["objectid"] and any(dates(q.get(k + "_datesopen")) for k in KINDS)]
+    left, out = [(a, b)], []
+    for q in sorted(same, key=lambda q: -q["objectid"]):
+        c, d = q.get("bmp") or 0, q.get("emp") or 0
+        rest = [r for x, y in left for r in ((x, min(y, c)), (max(x, d), y)) if r[1] > r[0]]
+        if b > a and sum(y - x for x, y in left) - sum(y - x for x, y in rest) >= (b - a) / 10:
+            left = rest
+            out.append(q)
+    return out
+
+
+def against(p, others):
+    """The record that has the line, held against the newer ones without a line. Where they give fewer days or leave a vehicle out, only what all of them give is kept, for the whole
+    line, and "differ" says so in the popup. What they give more is never added."""
+    if settled(p) is not None:
+        return p
+    p = later(p)                                        # the Wayne
+    qs = newest(p, others)
+    if not qs:
         return p
     from idaho_parks import dated, days
-    q, out, was = max(same, key=lambda q: q["objectid"]), dict(p), []
+    out, was, gone = dict(p), [], False
     for k, who in KINDS.items():
-        mine, theirs = dates(p.get(k + "_datesopen")), dates(q.get(k + "_datesopen"))
-        if not mine or not theirs and ((q.get(k + "_datesopen") or "").strip() or (q.get(k) or q.get(k + "inches") or "").strip().lower() == "open"):
-            continue                                    # it names the vehicle, with no dates or with words we cannot read: no other rule
-        have, both = days(mine), days(mine) & (days(theirs) if theirs else frozenset())
+        mine = dates(p.get(k + "_datesopen"))
+        if not mine:
+            continue
+        have = both = days(mine)
+        for q in qs:
+            theirs = dates(q.get(k + "_datesopen"))
+            if theirs:
+                both &= days(theirs)
+            elif not ((q.get(k + "_datesopen") or "").strip() or (q.get(k) or q.get(k + "inches") or "").strip().lower() == "open"):      # named with no dates, or with words we cannot read: no other rule
+                both = frozenset()
         if both == have:
             continue
-        text = dated(both) if both else ""
-        if text is None:                                # in more than three pieces: none of it is shown as open
-            text = ""
+        text = (dated(both) or "") if both else ""      # in more than three pieces: none of it is shown as open
+        if not any("02/29" in (r.get(k + "_datesopen") or "") for r in [p] + qs):
+            text = text.replace("-02/29", "-02/28")     # days() takes the end of February for the 29th
         out[k + "_datesopen"] = text or None
         if not text:
             out[k] = out[k + "inches"] = None
+            gone = True
         was.append(who + (" all year" if mine == ALL else " " + mine.replace("-", " to ").replace(",", " and ")))
     if not was:
         return p
-    left = [dates(out.get(k + "_datesopen")) for k in KINDS]
-    if any(left) and ALL not in left and str(p.get("symbol")) in SEASONAL:
-        out["symbol"], out["mvum_symbol_name"] = SEASONAL[str(p["symbol"])], (p.get("mvum_symbol_name") or "").replace("Yearlong", "Seasonal")
-    out["differ"] = "The Forest Service has two records of this trail. One lists " + ", ".join(was) + ". A newer one lists less. Only what both list is shown: ask the forest."
+    kind = [q for q in qs if str(q.get("symbol")) in ("11", "12")]
+    if gone and str(p.get("symbol")) in ("5", "6") and kind:             # no longer "open to all vehicles"
+        out["symbol"], out["mvum_symbol_name"] = kind[0]["symbol"], kind[0].get("mvum_symbol_name")
+    left = [d for d in (dates(out.get(k + "_datesopen")) for k in KINDS) if d]
+    if left and ALL not in left and str(out.get("symbol")) in SEASONAL:
+        out["symbol"], out["mvum_symbol_name"] = SEASONAL[str(out["symbol"])], (out.get("mvum_symbol_name") or "").replace("Yearlong", "Seasonal")
+    out["differ"] = (p["differ"] + " " if p.get("differ") else "") + "The Forest Service has more than one record of this trail. One lists " + ", ".join(was) + ". A newer one lists less. Only what both list is shown: ask the forest."
     return out
 
 
@@ -172,14 +198,17 @@ def without_line(records):
         ids = sorted(ids)
         for i in range(0, len(ids), 40):
             q = {"where": f"forestname={quote(forest)} AND id IN ({','.join(map(quote, ids[i:i + 40]))})", "f": "json"}
-            count, got = fetch_roads.get(url + urllib.parse.urlencode({**q, "returnCountOnly": "true"}))["count"], []
-            while len(got) < count:
-                more = fetch_roads.get(url + urllib.parse.urlencode({**q, "f": "geojson", "outFields": "*", "orderByFields": "objectid", "resultOffset": len(got),
+            count, got, at = fetch_roads.get(url + urllib.parse.urlencode({**q, "returnCountOnly": "true"}))["count"], {}, 0
+            while at < count:
+                more = fetch_roads.get(url + urllib.parse.urlencode({**q, "f": "geojson", "outFields": "*", "orderByFields": "objectid", "resultOffset": at,
                                                                      "geometryPrecision": 2, "maxAllowableOffset": 1, "outSR": 4326}))["features"]
                 if not more:
-                    raise SystemExit(f"{forest}: {len(got)} trail records came, but the service counts {count}")
-                got += more
-            out += [f["properties"] for f in got if not f.get("geometry")]
+                    break
+                at += len(more)
+                got.update((f["properties"]["objectid"], f) for f in more)
+            if len(got) != count:
+                raise SystemExit(f"{forest}: {len(got)} trail records came, but the service counts {count}")
+            out += [f["properties"] for f in got.values() if not f.get("geometry")]
     return out
 
 
