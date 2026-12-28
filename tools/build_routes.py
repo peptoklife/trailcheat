@@ -877,8 +877,8 @@ class Records:
         # One closed road can stand in BLM's list in pieces of several names or numbers: the pieces that say the same count together (OM7349 at Stoddard Valley, 28 Dec 2026)
         if best and not best[2] and not big:
             row = self.table[best[1]]
-            if row[0] == "X" and row[2:] != ["all"] or row[0] == "B" and row[2] == "road" and self.shuts[best[1]]:
-                one = {r for r in hits if self.table[r][0] == row[0] and self.table[r][2:] == row[2:] and same_road(name, self.number[r])}
+            if row[0] == "B" and row[2] == "road" and self.shuts[best[1]]:       # not the plain closures: on ordinary roads they would shut out cars, on half a road of another name
+                one = {r for r in hits if self.table[r][0] == "B" and self.table[r][2:] == row[2:] and same_road(name, self.number[r])}
                 if sum(bool(one & here) for here in over) >= SURE * max(1, n):
                     best = (best[0], best[1], True)
         # BLM's route runs on over state or private land for a part of this road: then the whole piece carries that warning, not "listed"
@@ -971,6 +971,16 @@ class Records:
             if 0 < i < len(line) - 1 and i not in out and min(away[i], away[-1] - away[i]) >= PART / 2:
                 out.append(i)
         return out
+
+
+def middles(pts):
+    return [pts[len(pts) * k // 6] for k in range(1, 6)] if len(pts) > 5 else [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] for a, b in zip(pts, pts[1:])]
+
+
+def in_wilderness(wild, whole):
+    """Asked of the whole way, not of the pieces that cuts() made of it: a road along the edge of a wilderness (Canyon Route in the Mojave) has pieces that seem to lie inside, and
+    each would be closed to motors and bicycles."""
+    return all(wild.at(p) for p in middles(whole))
 
 
 # ---- The network
@@ -1294,10 +1304,10 @@ def build():
             if not (park.table and park.match(pts, "")[1]):      # else closed to everybody, walkers too
                 cut = recs.cuts(pts, called[name]) if NARROW.match(json.loads(plain_of[row])[0]) and not areas.SWITZERLAND and not areas.ONTARIO else []
                 for p, q in zip([0, *cut], [*cut, len(pts) - 1]):
-                    pieces.append((run[at + p:at + q + 1], pts[p:q + 1], row, name, ford, without, also))
+                    pieces.append((run[at + p:at + q + 1], pts[p:q + 1], row, name, ford, without, also, pts))
             at = i
-    settled = recs.settle_all([(pts, called[name], tags_of[row], also, row in big) for _, pts, row, name, _, _, also in pieces])
-    for (nodes, pts, row, name, ford, without, _), (rec, sure, listed) in zip(pieces, settled):
+    settled = recs.settle_all([(pts, called[name], tags_of[row], also, row in big) for _, pts, row, name, _, _, also, _ in pieces])
+    for (nodes, pts, row, name, ford, without, _, whole), (rec, sure, listed) in zip(pieces, settled):
         if rec is not None and recs.table[rec] == PAUSED:         # the park's own tracks and paths, also where only a part lies on its lines. A road with a name or a county number is everybody's
             sure = json.loads(plain_of[row])[0] in ("track", "path", "footway", "bridleway", "cycleway") or not called[name]
             rec = rec if sure else None
@@ -1307,7 +1317,7 @@ def build():
                 rec, sure = by, True
             elif rec is None and stretch >= 200:                   # a short part of a long track: said
                 rec = by
-            if not sure:                                           # the same where only off-highway vehicles are kept off
+            if not sure and not (rec is not None and plainly_closed(recs.table[rec])):      # the same where only off-highway vehicles are kept off. A warning of a full closure stays: it is for cars too
                 by, share, _ = recs.closed_along(pts, called[name], closed_to_riding)
                 if share >= MAYBE and share * metres(pts) >= 50:
                     rec, sure = by, True
@@ -1316,10 +1326,8 @@ def build():
         if rec is not None and recs.table[rec][0] == "A" and banned(tags_of[row]):
             bans.append((listed, not listed and recs.match(pts, called[name], row in big)[1], metres(pts), called[name], recs.table[rec][1], tags_of[row], pts))
         of = without if without is not None and listed and recs.table[rec][2] in UTV_USES else row
-        mids = [pts[len(pts) * k // 6] for k in range(1, 6)] if len(pts) > 5 else \
-            [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] for a, b in zip(pts, pts[1:])]
-        kinds = [land.at(p) for p in mids]
-        flags = max(set(kinds), key=kinds.count) | (4 if all(wild.at(p) for p in mids) else 0) | (8 if ford else 0) | (16 if rec is not None and not sure else 0)
+        kinds = [land.at(p) for p in middles(pts)]
+        flags = max(set(kinds), key=kinds.count) | (4 if in_wilderness(wild, whole) else 0) | (8 if ford else 0) | (16 if rec is not None and not sure else 0)
         edges.append([nodes[0], nodes[-1], nodes, of, name, rec, flags])
 
     if bans:

@@ -109,8 +109,17 @@ recs = br.Records()
 assert recs.cuts(LINE, "") == [6] and recs.closed_along(LINE[:7], "", br.closed_to_riding)[1] > .95 and recs.closed_along(LINE, "")[0] is None, "closed to riding"
 br.layer = lambda layer, area=None: [half(0, 6, "OM7349", SAID), {**half(0, 6, "", "BLM: closed to public motor vehicles"), "properties": {"kind": "closed", "note": "BLM: closed to public motor vehicles"}}] if layer == "roads_added" else []
 assert br.Records().closed_along(LINE[:7], "", br.closed_to_riding)[1] > .95, "a closure opens nothing"
+# Plain closures of two names on one road (East High Chaparral Road in Idaho) are not added up: a car is warned there, not refused
+closed = lambda a, b, name: {"geometry": {"type": "LineString", "coordinates": LINE[a:b + 1]}, "properties": {"kind": "closed", "src": "B", "name": name, "note": "BLM: closed to public motor vehicles"}}
+br.layer = lambda layer, area=None: [closed(0, 5, "High Chaparell Rd"), closed(5, 10, "East High Chaparral Road")] if layer == "roads_added" else []
+assert br.Records().match(LINE, "East High Chaparral Road")[1] is False, "two closures of other names on an ordinary road"
 br.layer = lambda layer, area=None: []
-print("one closed road in several pieces: 3 of 3 cases right")
+print("one closed road in several pieces: 4 of 4 cases right")
+
+# A road along the edge of a wilderness that is cut at a closure: its pieces do not become wilderness trails
+class East:
+    at = staticmethod(lambda p: p[1] >= LINE[5][1])
+assert br.in_wilderness(East, LINE[5:]) and not br.in_wilderness(East, LINE), "the whole way decides"
 
 # BLM's own records can disagree (data/blm_disagree.geojson): there the map and the planner warn, or say what BLM's page says, and the rest of the same line stays closed
 import blm_disagree as bd
