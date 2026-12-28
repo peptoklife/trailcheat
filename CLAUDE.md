@@ -137,6 +137,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - On `roads_added`: `open` = BLM lists it as open to every motor vehicle (green in "What are you driving?"; never with a note), `off` = BLM ground where only listed routes may be driven and this one
     is not listed, `differs` = BLM and OpenStreetMap disagree. `check_area.py` fails a road that is open and also has a limit.
   - Arches and Canyonlands roads carry "Park rule: street-legal vehicles only, no ATVs or UTVs". `closedNote` in `js/ride.js` and `js/plan-worker.js` must read notes the same way.
+  - In `data/trail_names.json`: `road_rule` puts a rule on a trail's road lines (Coyote Canyon: closed, permit only), `box` in a site rule keeps it to one place. A well-known ride's pin in Search (`OnLine` in `tools/build_names.py`)
+    goes on a piece an agency lists first, then on any line of its name, then where a source has the name; the popup's button finds the line by `name`, `also` or `part` (`onLine()` in `js/map.js`).
   - No jeep or bicycle rating list that may be reused was found (BLM has none): `level` is only the state's words where an agency gave them.
   - An area whose `osm_names` is fetched again needs `fetch_roads` again too: tracks are now in it.
 - Utah and Wyoming (26 Dec 2026): 120 areas (309 in all with the ones below). Sources, terms and what was left out: top of `tools/utah.py`, `tools/wyoming.py` and `tools/blm_public.py`.
@@ -400,6 +402,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
     `make_area.py`, `build_names.py` and `build_cell.py` write it at their end; after any other change to `layers/` (a merge too) run it by hand: `check_area.py` fails while it is out of date.
     Layer files and the site copy already on the device count as nothing extra; pictures always count (each area keeps its own). Pictures are averages by kind and zoom (`KB`), within 4 percent on
     four saves. Without the list the card gives a guess on the high side and says so. Never use Content-Length: it is the packed size.
+  - The box starts on the trail or place last tapped or found while that spot is on the screen (`B.tapped`, `aim()`), round the whole trail if 12 miles hold it; otherwise in the middle of the map as it is, never where the box was before.
 - "Stand here and look around" (`js/stand.js`, 25 Dec 2026, asked for by the owner): a button in the popup, and a switch at the top right with 3D and the compass
   (the owner wants all the view choices together; the switch is the only way back besides Escape and 3D off). The camera stands on the spot and
   only turns, so the hills can be matched with the real ones. Heights at 1x while standing (1.5 again after). Eye height `EYE` is 5 m (16 ft):
@@ -470,6 +473,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - The list of the agency that runs a trail beats OpenStreetMap's plain "no" (`OFFICIAL` in `tools/build_routes.py`, record `A`, 27 Dec 2026): Hatfield-McCoy so far, only for the vehicles the list names, always with
     "permit needed, daylight only" (`LISTS` in `js/plan.js`). Dates, gates, private ground and a word for that one machine still win. `OWNERS` there holds a private road's own rules (Mount Washington Auto Road).
   - The worker is loaded by a script, so it is named in `copySite()`; `routes.json` is saved with an area's other layers. `B.pick` hands a Search result to the trip, `B.busy` keeps taps for adding points.
+  - Walkers go up a climb ("Mount Whitney Mountaineer's Route", or `sac_scale` 5 and 6) only where nothing else gets there, and are told (`climbing()` in `js/plan-worker.js`). Crossings are kept since 27 Dec 2026: without them a trail ends a few
+    steps short of the road (Angels Landing, 4.4 miles instead of about 2.4). A square gets that and `sac` when its roads are fetched again (`OSM_CACHE`).
 - Radar and Cell buttons on the map, "Only" and "Show all" beside the kinds in Layers (`js/layer-controls.js`, Codex, 26 Dec 2026): they only call `BCM.layers` (`js/layers.js`). What is switched off must never look like
   "nothing here": the count of hidden kinds stays on the map, in the front page's window and on the standing card, and a tap says when a closed road, a motor route or a trail there is switched off (`hiddenHere()` in `js/map.js`).
 - Motor route colors by MVUM code: roads 1, 2 all vehicles; 3, 4 highway-legal; 11, 12 special. Trails 5, 6 all vehicles; 7, 8, 16, 17 50 inches or less; 9, 10 motorcycles; 11, 12 special. The same in `js/map.js`, `js/layers.js`, `js/around.js` and `tools/make_sheet.py`.
@@ -489,6 +494,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - Found by walking ten places as a first visitor (27 Dec 2026): every park is in `famous.json`, or "Palo Duro Canyon" offers no park until the long lists are in; one park over several squares is one row (`matches()`), and a national park
     comes before villages of its name. "sedona hikes" and "moab jeep trails" fall back to the place (`placeIn`). Big places that have only a point open wide (`closeUp`: add a new kind there). The card at the search pin has a button to the
     full popup, because the pin covers the very line people would tap; it waits until the line is drawn and opens on it (`onLine`).
+  - Ten more, half riding places (the same day): "<name> National Park" goes before the town of that name. Never put every town of exactly the typed name first: hamlets then hide the Rubicon Trail and Moab's Hidden Valley. Only public parks go into `famous.json` (`public_park` in `tools/build_names.py`: Ontario's land records call ski
+    centers and land trusts' reserves parks too). A place people type that the lists miss goes into `data/riding_places.json` (a fourth value is its kind).
 - "Check before you go" on the state and place pages (`tools/check_first.py`, 26 Dec 2026): permits, roads, fire rules and closures, with the agencies' own pages. A closure goes in only when the agency's own page said it on the
   day in `READ`, with its dates; words must stay true when they are old. Pages that refuse scripts (all of `www.fs.usda.gov`) are not used, and the page says whose orders were not read. Run the tool now and then: it names the lines
   whose day has come, `--links` opens every link. Then `build_state_pages.py`.
@@ -496,6 +503,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   the date of the copy on the pages. Then, for each Idaho area: `AREA=<id> tools/idaho_parks.py` (writes `data/<id>/idaho_parks.geojson` and `sites_idaho.geojson`), `build_layers.py`, `check_area.py`, `build_routes.py` last.
   - `idaho_parks.Join` matches by position, heading and (for MVUM) number, never by name alone. MVUM and BLM stay first: the list can only add a limit, or a class where we had none, and then `by` keeps it dashed, never green.
     Two sources disagree: the stricter is shown and `differ` says so in the popup. A trail BLM has not decided on stays undecided. New lines are drawn only where nothing of ours lies beside them.
+  - All 77 Idaho areas were rebuilt with it and come from the storage since 27 Dec 2026. The copies of `layers/<id>/` in git are OLDER: never read them for names, sizes, page numbers or a sheet. `storage.home(area)` gives
+    the folder as the site serves it (`workshop/storage-files/...`), or nothing when it is not here. `data/<id>/idaho_parks.geojson` and `sites_idaho.geojson` stay out of git (72 MB): make them again with the tool above.
   - The words in `note` ("State record: ...") are read by `closedNote()` in `js/ride.js` AND `js/plan-worker.js`: change both, and `readable()` in `tools/check_area.py`.
   - Closures (`js/closures.js`, layer `closures`, on by default): drawn from the dated copy; a tap in Idaho or a planned trip there reads today's whole list (never the place), at most every 30 minutes. A list that could not be read says "not known", never "none".
 - Forest Service closure orders (`js/forest-orders.js`, `tools/forest_orders.py` -> `js/forest-orders.json`, 26 Dec 2026): the Intermountain Region (R4). The Southwestern (R3) is ready but OFF: its terms say the data may not settle which restrictions are in place, and the owner decides. `SHOW` in the tool is the one setting (its comment lists what to run after); same layer `closures`,

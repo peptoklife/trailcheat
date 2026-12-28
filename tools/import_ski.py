@@ -480,6 +480,18 @@ def towers(slug, osm):
     print(f"{slug}: {count} of {len(lifts['features'])} lifts hang from their real towers")
 
 
+# The ski project's own check of 27 December 2026. HARDER: the resort's sources disagree and the harder rating is drawn, so the page says it. BOTH_WAYS: gondolas ridden down
+# as well, by the resort's own words. REACHED: the page said that Directions cannot lead there, and they do.
+HARDER = {"beaver-creek": ["Borders Skiway", "Borders Pines Chateau Skiway", "Roughlock"], "brian-head": ["Race Course", "Georg's Rock Run"], "pajarito": ["Bruce's Blvd West"],
+          "ski-apache": ["Upper Spruce", "Snow Park"], "snowmass": ["Cabin"], "sunlight": ["Gnarly Knob"]}
+BOTH_WAYS = {"breckenridge": ["BreckConnect Gondola"], "snowmass": ["Sky Cab"], "park-city": ["Canyons Village Skyway"]}
+REACHED = {"angel-fire": ["Dream Catcher"], "grand-targhee": ["Little Big Horn", "Lower Exhibition"], "saddleback": ["Tight Line", "Morning Glory"],
+           "snowbird": ["Split Rock Gully"], "steamboat": ["Alarm Clock"]}
+# The only way there goes up more than 50 ft on a run, and Directions never do that (climbs() in route.js, 27 December 2026)
+UPHILL = {"ferguson-ridge": ["Harold's Revenge"], "kirkwood": ["Conestoga"], "mission-ridge": ["Central 3", "Jackson's"], "snowbasin": ["Easter Bowl", "Shooting Star"],
+          "sugarloaf": ["Birler Glade Two", "Edger Glade One", "Edger Glade Two", "Logging Road", "Sweeper Glade One", "Sweeper Glade Two"]}
+
+
 def corrections(slug):
     """What the finished page has wrong, put right: summit heights (PEAKS) and restrooms no source marks. Stops if one is no longer there: look again then."""
     for n, wrong, put in (("peaks", PEAKS.get(slug, {}), "ft"), ("places", dict.fromkeys(NO_RESTROOMS.get(slug, []), False), "restrooms")):
@@ -500,13 +512,36 @@ def corrections(slug):
         write(json.dumps(d, ensure_ascii=False), path)
     path = os.path.join(ROOT, "ski", slug, "data", "places.geojson")          # "Ski Patrol, Ski patrol, base": said twice
     if os.path.exists(path):
-        write(re.sub(r'"Ski Patrol, (?=Ski patrol|First aid|Patrol headquarters)', '"', read(path)), path)
+        write(re.sub(r'"Ski patrol\b', '"Ski Patrol', re.sub(r'"Ski Patrol, (?=[Ss]ki [Pp]atrol|First aid|Patrol headquarters)', '"', read(path))), path)
     if slug in NO_PEAKS:
         path = os.path.join(ROOT, "ski", slug, "data", "peaks.geojson")
         d = json.loads(read(path))
         d["features"] = [f for f in d["features"] if f["properties"]["name"] not in NO_PEAKS[slug]]
         write(json.dumps(d, ensure_ascii=False), path)
+    for n, kind, names in (("runs", "harder", HARDER.get(slug, [])), ("lifts", "both_ways", BOTH_WAYS.get(slug, []))):
+        if not names:
+            continue
+        path = os.path.join(ROOT, "ski", slug, "data", n + ".geojson")
+        d = json.loads(read(path))
+        mine = [f["properties"] for f in d["features"] if f["properties"].get("name") in names]
+        if {q["name"] for q in mine} != set(names):
+            raise SystemExit(f"{slug}: not every one of {names} is in {n} any more: look at HARDER and BOTH_WAYS")
+        if not all(q.get(kind) for q in mine):
+            for q in mine:
+                q[kind] = True
+            write(json.dumps(d, ensure_ascii=False, separators=(",", ":")), path)
     page = os.path.join(ROOT, "ski", slug, "index.html")
+    if slug in REACHED and os.path.exists(page):
+        def left(m):                                 # the names Directions do lead to; an empty list takes its line with it
+            keep = [n for n in unescape(m[1]).split(", ") if n not in REACHED[slug]]
+            return f"<li>Directions cannot lead to: {escape(', '.join(keep))}. {m[2]}</li>" if keep else ""
+        write(re.sub(r"<li>Directions cannot lead to: (.*?)\. (They start.*?|It starts.*?)</li>", left, read(page)), page)
+    if slug in UPHILL and os.path.exists(page) and "climb of more than 50 ft" not in read(page):
+        html, n = re.subn(r"(What this map is missing</h2><ul>.*?)</ul>", lambda m: m[1] + f"<li>Directions do not lead to: {escape(', '.join(UPHILL[slug]))}. Getting there takes a climb of more than 50 ft on a run.</li></ul>",
+                          read(page), count=1, flags=re.S)
+        if n != 1:
+            raise SystemExit(f"{slug}: no list of what the map is missing")
+        write(html, page)
     if slug in REPORTS and os.path.exists(page):
         old, new = ('href="%s"' % u for u in REPORTS[slug])
         if new not in read(page):
