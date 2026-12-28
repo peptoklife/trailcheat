@@ -180,9 +180,10 @@
     }
     held = have; siteHeld = whole;
   }
-  var SKI_BYTES = { 'lifts.geojson': 25000, 'trees.geojson': 100, 'trees.bin': 1040000, 'buildings.geojson': null };      // buildings: from 8 KB to 21 MB (Park City), 2.2 MB on average, so the card says "about"
+  var SKI_BYTES = { 'lifts.geojson': 25000, 'trees.geojson': 100, 'trees.bin': 1040000, 'buildings.geojson': 1500000 };      // measured on 72 ski maps, 27 Dec 2026: buildings 8 KB to 3 MB, and these in MB
+  var SKI_BIG = { 'beaver-creek': 4.1, 'big-sky': 6.0, 'breckenridge': 8.5, 'deer-valley': 12.6, 'heavenly': 9.8, 'mammoth-mountain': 11.0, 'northstar': 3.1, 'okemo': 3.2, 'palisades-tahoe': 3.3, 'park-city': 21.5, 'rotarun': 3.5, 'snowmass': 3.7, 'steamboat': 5.2, 'sun-valley-bald-mountain': 8.1, 'sun-valley-dollar-mountain': 9.3, 'telluride': 5.8, 'vail': 3.6 };
   function weightOf(file) {                 // bytes, or null when the list does not say
-    if (file.indexOf('ski/') === 0) return SKI_BYTES[file.split('/').pop()];
+    if (file.indexOf('ski/') === 0) { var hill = file.split('/'); return hill[3] === 'buildings.geojson' && SKI_BIG[hill[1]] * 1e6 || SKI_BYTES[hill[3]]; }
     var name = file.slice(7, -5), p = name.split('/');
     var n = !weights ? null : p.length < 2 || p[0] === 'airports' ? weights.files[name] : (weights.areas[p[0]] || [])[weights.kinds.indexOf(p[1])];
     return n > 0 ? n : null;
@@ -472,7 +473,7 @@
     if (AREAS) layerFiles(AREAS, [{ box: box, layers: near.map(function (a) { return a.id; }) }]).forEach(function (f) {
       var n = weightOf(f);
       if (held[ROOT + f]) { grow += (n || 0) * 0.25; return; }  // already here for another area, but a newer copy can be bigger
-      if (n === null) { sure = false; n = (/^ski\//.test(f) ? 2.2 : GUESS[f.slice(7, -5).split('/').pop()] || GUESS.other) * 1e6; }
+      if (n === null) { sure = false; n = (GUESS[f.slice(7, -5).split('/').pop()] || GUESS.other) * 1e6; }
       bytes += n;
     });
     if (!siteHeld) bytes += site;
