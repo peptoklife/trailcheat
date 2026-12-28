@@ -371,6 +371,15 @@ def same_road(name, number):
     return any(b.endswith(n) or b.startswith(n) or b.rstrip("0") == n.rstrip("0") for n in a)
 
 
+NARROW = re.compile(r"(track|path|footway|bridleway|cycleway)$")
+ON_IT = 12          # metres: a closed line this near a track, in its direction, is the track
+
+
+def plainly_closed(row):
+    """Closed to every motor vehicle on every day, by the land agency's list or a note without dates. Not a trail closed by its own name ("all"): match() weighs that name."""
+    return row[0] == "X" and row[2:] != ["all"] or row[0] == "B" and bool(re.search(r"closed to (public )?motor vehicles(?! *(from|between|for|,)? *[A-Z]?[a-z]* ?\d)|closed by its travel plan", row[3] if len(row) > 3 else "", re.I))
+
+
 def bars(p):
     """The vehicles that Idaho Parks' own words on a line shut out: letters of c (cars), m, a, u. As barred() in js/vehicles.js: change both."""
     out, said = "", p.get("said") or ""
@@ -793,6 +802,40 @@ class Records:
             return self.table.index(row), True
         return (best[1], best[2]) if best else (None, False)
 
+    def closed_along(self, line, name):
+        """(record, share, longest stretch in metres) of the plain closures to motor vehicles that lie on this track or path, added up over all of them: BLM cuts one closed
+        route into pieces, and one track may run on several. Not where a record that opens it lies as near. (None, 0, 0): none."""
+        pts = [(p[0] * KX, p[1] * KY) for p in line]
+        total = sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
+        count = max(1, math.ceil(total / 10))
+        step, left, hits, run, longest = total / count, total / count / 2, {}, 0, 0
+        for a, b in zip(pts, pts[1:]):
+            d = math.dist(a, b)
+            while left < d:
+                x, y, heading = a[0] + (b[0] - a[0]) * left / d, a[1] + (b[1] - a[1]) * left / d, math.atan2(b[1] - a[1], b[0] - a[0])
+                shut, other = (ON_IT, None), 1e9
+                for i in (-1, 0, 1):
+                    for j in (-1, 0, 1):
+                        for ax, ay, bx, by, r in self.grid.get((int(x // 100) + i, int(y // 100) + j), ()):
+                            vx, vy = bx - ax, by - ay
+                            t = max(0, min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy or 1)))
+                            off, turn = math.hypot(ax + t * vx - x, ay + t * vy - y), abs(math.degrees(math.atan2(vy, vx) - heading)) % 180
+                            if min(turn, 180 - turn) > TURN:
+                                continue
+                            if plainly_closed(self.table[r]):
+                                if off <= shut[0] and same_road(name, self.number[r]):
+                                    shut = (off, r)
+                            else:
+                                other = min(other, off)
+                on = shut[1] is not None and other > shut[0] + 3
+                if on:
+                    hits[shut[1]] = hits.get(shut[1], 0) + 1
+                run = run + step if on else 0
+                longest = max(longest, run)
+                left += step
+            left -= d
+        return (max(hits, key=hits.get), sum(hits.values()) / count, longest) if hits else (None, 0, 0)
+
 
 # ---- The network
 def inside(p):
@@ -1115,6 +1158,12 @@ def build():
         if rec is not None and recs.table[rec] == PAUSED:         # the park's own tracks and paths, also where only a part lies on its lines. A road with a name or a county number is everybody's
             sure = json.loads(plain_of[row])[0] in ("track", "path", "footway", "bridleway", "cycleway") or not called[name]
             rec = rec if sure else None
+        if NARROW.match(json.loads(plain_of[row])[0]) and not areas.SWITZERLAND and not areas.ONTARIO and not (sure and rec is not None):
+            by, share, stretch = recs.closed_along(pts, called[name])
+            if share >= MAYBE and share * metres(pts) >= 50:       # nobody drives through without the closed part
+                rec, sure = by, True
+            elif rec is None and stretch >= 200:                   # a short part of a long track: said
+                rec = by
         if rec is not None and recs.table[rec][0] == "A" and banned(tags_of[row]):
             bans.append((listed, not listed and recs.match(pts, called[name])[1], metres(pts), called[name], recs.table[rec][1], tags_of[row], pts))
         of = without if without is not None and listed and recs.table[rec][2] in UTV_USES else row
