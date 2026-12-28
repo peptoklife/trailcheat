@@ -379,9 +379,9 @@ class Records:
             left -= d
         for r, (count, off) in hits.items():
             share = count / max(1, n)
-            # the Forest Service's own use map outranks its road list; then the closer line
+            # the Forest Service's own use map outranks its road list; then the closer line. Ontario: two records of one trail, one with a season: the season holds
             sure = share >= SURE and same_road(name, self.number[r])
-            rank = (sure, self.table[r][0] in ("X" if areas.ONTARIO else "RT"), share, -off / count)
+            rank = (sure, self.table[r][0] in ("X" if areas.ONTARIO else "RT"), sure and areas.ONTARIO and "Closed" in str(self.table[r][3:4]), share, -off / count)
             if share >= MAYBE and (best is None or rank > best[0]):
                 best = (rank, r, sure)
         return (best[1], best[2]) if best else (None, False)
