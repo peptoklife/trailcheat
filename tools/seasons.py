@@ -46,7 +46,7 @@ def put(feats, area):
         if area not in squares.split():
             continue
         note = days if days.startswith("Closed") else "State record: closed " + days
-        hit = [f["properties"] for f in feats if f["properties"].get("motor") and f["properties"].get("by") and re.fullmatch(name, f["properties"].get("name") or "")]
+        hit = [f["properties"] for f in feats if f["properties"].get("motor") and f["properties"].get("by") and re.fullmatch(name, f["properties"].get("name") or "", re.I)]
         if not hit:
             raise SystemExit(f"{area}: no motor trail named {name}, but tools/seasons.py has a season for it")
         for p in hit:
