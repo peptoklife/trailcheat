@@ -2424,6 +2424,7 @@
     { id: 'wasatch-peaks-ranch', name: 'Wasatch Peaks Ranch', state: 'UT', closed: 'Private: members and their guests only. No public access.', acres: 1550, at: 'ski/wasatch-peaks-ranch/', box: [-111.8529, 41.0829, -111.8061, 41.1082] }];
   // Backcountry maps (tools/import_backcountry.py): not ski areas, no patrol. beside: the ski areas whose card links to it. warnTo: the ground of the winter warning, where it is more than the map's box.
   // winterRoad: the only places in there that get Directions and Add to trip from November through May. Typed in by hand: the agency's or road department's own page speaks of winter visitors or winter parking there.
+  // That is all it says: none of the three Forest Service pages says that the road or the lot is plowed, so the popup sends people to the ranger district.
   // Read the pages again each autumn. Not on it: Phillips Bench (its page names no winter use), Coal Creek (no page).
   // warn: the first words where "No ski patrol." would not be true. The badge stands beside the trailhead's own, never on it.
   var BACKCOUNTRY = [{ id: 'wasatch-backcountry', name: 'Wasatch backcountry', state: 'UT', at: 'ski/wasatch-backcountry/', point: [-111.643, 40.609], box: [-111.685, 40.5503, -111.5651, 40.6272], center: ['Utah Avalanche Center', 'https://utahavalanchecenter.org/forecast/salt-lake'], beside: ['snowbird', 'alta'], closures: true,
@@ -2431,13 +2432,13 @@
     trailhead: 'White Pine (Forest Service) has its own badge on this map, with directions. Its gate can close after storms.' },
     { id: 'loveland-pass', name: 'Loveland Pass backcountry', state: 'CO', at: 'ski/loveland-pass/', point: [-105.888, 39.667], box: [-105.9438, 39.6262, -105.8311, 39.7069], center: ['Colorado Avalanche Information Center', 'https://avalanche.state.co.us/?lat=39.6636&lng=-105.8789'], beside: ['loveland', 'arapahoe-basin'],
       winterRoad: [{ at: [-105.8792, 39.6636], name: 'Loveland Pass Trailhead', page: 'https://www.fs.usda.gov/r02/arp/recreation/loveland-pass-trailhead', read: '2026-12-28' }],
-      trailhead: 'Loveland Pass Trailhead (Forest Service) has its own badge on this map, with directions. US 6 can close for avalanche work.' },
+      trailhead: 'Loveland Pass Trailhead (Forest Service) has its own badge on this map, with directions. US 6 can close for avalanche work. We do not know if the lot is plowed: ask the ranger district.' },
     { id: 'berthoud-pass', name: 'Berthoud Pass backcountry', state: 'CO', at: 'ski/berthoud-pass/', point: [-105.768, 39.805], box: [-105.8487, 39.7562, -105.7264, 39.8419], center: ['Colorado Avalanche Information Center', 'https://avalanche.state.co.us/?lat=39.7981&lng=-105.7778'], beside: ['winter-park'],
       winterRoad: [{ at: [-105.7803, 39.7961], name: 'Berthoud Pass Trailhead', page: 'https://www.fs.usda.gov/r02/arp/recreation/berthoud-pass-trailhead-cdt-access', read: '2026-12-28' }],
-      trailhead: 'Berthoud Pass Trailhead (Forest Service) has its own badge on this map, with directions. US 40 can close for avalanche work.' },
+      trailhead: 'Berthoud Pass Trailhead (Forest Service) has its own badge on this map, with directions. US 40 can close for avalanche work. We do not know if the lot is plowed: ask the ranger district.' },
     { id: 'teton-pass', name: 'Teton Pass backcountry', state: 'WY', at: 'ski/teton-pass/', point: [-110.966, 43.503], box: [-111.0347, 43.4523, -110.8856, 43.5446], center: ['Bridger-Teton Avalanche Center', 'https://bridgertetonavalanchecenter.org/forecasts/#/tetons'], beside: [],
       winterRoad: [{ at: [-110.9547, 43.4969], name: 'Teton Pass Trailhead', page: 'https://www.fs.usda.gov/r04/bridger-teton/recreation/teton-pass-trailhead', read: '2026-12-28' }],
-      trailhead: 'Teton Pass Trailhead (Forest Service) has its own badge on this map, with directions. The road and the lot can close for avalanche work.' },
+      trailhead: 'Teton Pass Trailhead (Forest Service) has its own badge on this map, with directions. The road and the lot can close for avalanche work. We do not know if the lot is plowed: ask the ranger district.' },
     { id: 'tuckerman-ravine', name: 'Tuckerman Ravine backcountry', state: 'NH', at: 'ski/tuckerman-ravine/', point: [-71.2985, 44.2615], box: [-71.3515, 44.2304, -71.2387, 44.3096], center: ['Mount Washington Avalanche Center', 'https://www.mountwashingtonavalanchecenter.org/forecasts/#/presidential-range'], beside: [], warn: 'Avalanche terrain. Not a ski area.', warnTo: [-71.3515, 44.2304, -71.222, 44.3096],          // to the foot of the Auto Road
       winterRoad: [{ at: [-71.2533, 44.2572], name: 'Pinkham Notch', page: 'https://www.outdoors.org/lodging-camping/lodges/pinkham', read: '2026-12-28' }],
       trailhead: 'Pinkham Notch Visitor Center has its own badge on this map, with directions. Read the avalanche notices there.' }];
@@ -2622,7 +2623,7 @@
       b.dataset.icon = a.icon;
       b.addEventListener('click', function () {          // a popup can stand open into the winter: looked at again now
         var c = about(); c.lead = leads(c.lngLat); close();
-        if (a.show && !a.show(c)) showToast('Not from here in winter: avalanche terrain, and no page we read says that the road here is kept open.', true); else a.run(c);
+        if (a.show && !a.show(c)) showToast('Not from here in winter: avalanche terrain, and we have no page that names this spot for winter visitors.', true); else a.run(c);
       });
       box.appendChild(b);
     });
