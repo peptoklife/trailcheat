@@ -130,9 +130,8 @@ def unit_names(parks):
     with open(os.path.join(areas.ROOT, "data", "unit_names.json")) as f:
         for a, units in json.load(f).items():
             for n, k, x, y in units:
-                own = parks.get(plain(n)) if k == "Park" else None
-                where = own and (a if a in own else sorted(own)[0])
-                rows.setdefault(where or a, []).append(own[where] if own else [n, k, x, y, 100])
+                own = next((r for r in parks.get((a, plain(n)), []) if len(r) == 6 and r[2] <= x <= r[4] and r[3] <= y <= r[5]), None) if k == "Park" else None
+                rows.setdefault(a, []).append(own or [n, k, x, y, 100])
     return rows
 
 
@@ -230,10 +229,12 @@ def main():
     for a, rows in out.items():
         for r in rows:
             if r[1] == "Park":
-                parks.setdefault(plain(r[0]), {})[a] = r
+                parks.setdefault((a, plain(r[0])), []).append(r)
     for a, rows in unit_names(parks).items():
         if a in highlights:
             by_hand[a] = by_hand.get(a, []) + [r for r in rows if r[0] not in {x[0] for x in by_hand.get(a, [])}]
+        else:
+            print(f"{a} is not on the map yet: {', '.join(r[0] for r in rows)} left out")
     for a in highlights:                                # a square that is not on this computer has them from last time
         names = {(r[0], r[1]) for r in by_hand.get(a, [])}
         highlights[a] = [r for r in highlights[a] if r[1] not in OURS and (r[0], r[1]) not in names] + by_hand.get(a, [])

@@ -9,6 +9,7 @@ import json
 import os
 import re
 import time
+import unicodedata
 import urllib.parse
 import urllib.request
 
@@ -70,7 +71,8 @@ def main():
             continue
         here = whole.intersection(b)
         p = max(getattr(here, "geoms", [here]), key=lambda x: x.area).representative_point()
-        for n in {name, name.replace("State Vehicular Recreation Area", "SVRA")}:          # both are on the signs
+        plain = unicodedata.normalize("NFD", name).encode("ascii", "ignore").decode()
+        for n in {name, plain, name.replace("State Vehicular Recreation Area", "SVRA")}:   # both are on the signs; "Cesar" and "Rio" as people type them
             out[a].append([n, kind(name), round(p.x, 4), round(p.y, 4)])
     with open(os.path.join(areas.ROOT, "data", "unit_names.json"), "w") as f:
         f.write("{\n" + ",\n".join(json.dumps(a) + ": " + json.dumps(sorted(out[a]), ensure_ascii=False) for a in sorted(out)) + "\n}\n")
