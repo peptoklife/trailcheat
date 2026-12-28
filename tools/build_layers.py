@@ -481,7 +481,7 @@ def not_streets(trails, drawn=None):
     plain = lambda n: re.sub(r"[^a-z0-9]+", " ", (n or "").lower()).strip()
     cell, near, own = 15.0, set(), {}
     doubt = [f for f in trails if f["properties"].get("source") in ("USGS", "OpenStreetMap") and not f["properties"].get("motor") and STREET_NAME.search(f["properties"].get("name") or "")
-             and not re.search(r"trail|path|multi[- ]use|walk|bike|bicycle|greenway|hik(e|ing)|horse|bridle", f["properties"]["name"], re.I)]      # Jackson's "Multi Use Pathway Sagebrush Lane"
+             and not re.search(r"trail|path|multi[- ]use|walk|bike|bicycle|greenway|hik(e|ing)|horse|bridle|stairs|\bto\b", f["properties"]["name"], re.I)]      # Jackson's "Multi Use Pathway Sagebrush Lane"; "stairs to Carlsbad State Beach - near Maple Ave"
     if not doubt:
         return trails
     names = {plain(f["properties"]["name"]) for f in doubt}
