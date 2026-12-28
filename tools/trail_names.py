@@ -379,7 +379,7 @@ def by_land(line):
     # Slivers go to a neighbour, the stricter one first, then the longer. A short stretch on private, tribal, military, state or park land stays a piece
     # of its own: it needs the owner's leave however short it is. N is no BLM land either; under STEP it is only the gap between two outlines.
     least = {"": SLIVER, "B": SLIVER, "N": STEP}
-    strict = {"": 0, "B": 0, "N": 1}
+    strict = {"": 0, "B": 0, "N": 1, "P": 3, "T": 3}
     while len(runs) > 1:
         far = [length(fine[a:b + 1]) for _, a, b in runs]
         short = [k for k in range(len(runs)) if far[k] < least.get(runs[k][0], TOUCH)]

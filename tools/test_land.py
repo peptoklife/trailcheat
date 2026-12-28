@@ -45,5 +45,10 @@ for states, whose, wide, want in SHORT:
 trail_names._land, trail_names._boxes = (shapely.STRtree([box(-110.00, 38.0, -109.99, 38.1), box(-109.99 + 20 * M, 38.0, -109.97, 38.1)]), ["B", "P"]), []
 a, b = trail_names.across([{"type": "Feature", "properties": {"source": "BLM", "motor": True}, "geometry": {"type": "LineString", "coordinates": corners}}], trails=True)
 assert "via" not in a["properties"] and b["properties"]["via"] == "P" and b["geometry"]["coordinates"][0] == [-109.99, 38.05]
-CASES += SHORT + [None]
+# 20 m of BLM land between 5 m of a private lot and the forest: the private side has it
+w, m, e = -109.99, -109.99 + 5 * M, -109.99 + 25 * M
+trail_names._land = shapely.STRtree([box(-110.0, 38.0, w, 38.1), box(w, 38.0, m, 38.1), box(m, 38.0, e, 38.1), box(e, 38.0, -109.97, 38.1)]), ["B", "P", "B", "O"]
+got = trail_names.across([{"type": "Feature", "properties": {"source": "BLM", "motor": True}, "geometry": {"type": "LineString", "coordinates": [[-109.995, 38.05], [w, 38.05], [m, 38.05], [e, 38.05], [-109.98, 38.05]]}}], trails=True)
+assert [f["properties"].get("via") for f in got] == [None, "P", "O"] and got[1]["geometry"]["coordinates"][-1] == [e, 38.05]
+CASES += SHORT + [None, None]
 print(f"land: {len(CASES) + 1} of {len(CASES) + 1} cases right")

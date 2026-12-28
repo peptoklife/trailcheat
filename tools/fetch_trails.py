@@ -96,7 +96,7 @@ def same_ground(line, motors):
     first = max(votes, key=votes.get)
     under = [motors[i] for i in votes if votes[i] > 0.1 * tested]
     kinds, road = [(m["name"], m["source"], m["more"]) for m in under], any(m.get("on_road") for m in under)
-    return {**motors[first], "road": road, "mixed": any(k != kinds[0] for k in kinds) and not road}      # mixed: more than one record lies under it, and each is drawn itself
+    return {**motors[first], "road": any(motors[i].get("on_road") for i in votes), "mixed": any(k != kinds[0] for k in kinds) and not road}      # mixed: more than one record lies under it, and each is drawn itself
 
 
 def save(name, feats):
