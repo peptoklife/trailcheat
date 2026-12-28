@@ -146,10 +146,24 @@
   function fill(box, found) {
     box.textContent = '';
     box.className = 'permit';
+    var all = document.createElement('details'), title = document.createElement('summary');
+    title.textContent = 'Read all rules and sources';
+    all.appendChild(title);
     found.forEach(function (h, i) {
-      h.rules.forEach(function (r) { line(box, r[0], r[1]); });
-      proof(box, h, found.slice(i + 1).some(function (x) { return x.read === h.read; }));
+      h.rules.forEach(function (r) {
+        // Keep restrictions and closure dates intact. Only a long fee or
+        // permit explanation can be shortened to its first complete sentence.
+        var short = /^(Fee|Permit|Timed entry)$/.test(r[0]) && !h.alert &&
+          !/clos|forbid|prohibit|restrict|\bno (?:entry|access|vehicles|riding|hiking|use)\b|not allowed|not permitted|shut|ban\b/i.test(r[1]) &&
+          r[1].match(/^.{1,100}?[.!?](?=\s)/);
+        if (short) {
+          line(box, r[0], short[0]);
+          line(all, r[0], r[1]);
+        } else line(box, r[0], r[1]);
+      });
+      proof(all, h, found.slice(i + 1).some(function (x) { return x.read === h.read; }));
     });
+    box.appendChild(all);
   }
   function fillState(box, at) {
     box.textContent = '';

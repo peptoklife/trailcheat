@@ -2592,10 +2592,14 @@
     var extras = document.createElement('div');
     extras.className = 'acts';
     while (acts.firstChild) extras.appendChild(acts.firstChild);
-    ['pin', 'eye', 'directions', 'back', 'weather'].forEach(function (icon) {
+    ['directions', 'trip', 'save', 'map', 'pin', 'eye', 'back', 'weather'].forEach(function (icon) {
       var button = extras.querySelector('[data-icon="' + icon + '"]');
       if (button) acts.appendChild(button);
     });
+    // Keep the main actions just after the rules and closure notices.
+    var notices = el.querySelectorAll(':scope > .permit:not(.permit-state), :scope > .first-word, :scope > .shut-box, :scope > [role="status"]');
+    var last = notices.length ? notices[notices.length - 1] : el.querySelector('h3');
+    if (last && last.parentNode === el) last.after(acts);
     more.append(title, extras);
     if (extras.children.length) el.appendChild(more);
     SKI.filter(function (s) {
@@ -3794,7 +3798,12 @@
     if (window.BCM.permits && !late) window.BCM.permits.load().then(function () { hikesLost = false; }, function () { hikesLost = true; if (!find.hidden && findBox.value.trim()) search(true); });      // the next letters ask again
     late = late === true && drawn.text === text;
     var c = readCoords(text), rows = [], skiLater = [], gps = c && inArea(c);
-    if (gps) rows.push({ title: c.lat.toFixed(6) + ', ' + c.lng.toFixed(6), sub: 'GPS coordinates: go there', act: function () { goCoords(c); } });
+    if (gps) {
+      var bareSpot = AREAS && !cellUnknown(c) && !atPoint(c).some(function (a) { return under(a, c); });
+      rows.push({ title: c.lat.toFixed(6) + ', ' + c.lng.toFixed(6),
+        sub: bareSpot ? 'No Trailcheat map here yet. Open the base map at these coordinates.' : 'GPS coordinates: go there',
+        act: function () { goCoords(c); } });
+    }
     SKI.forEach(function (s) {
       if (hasAll(text, s.name + ' ski area resort lift skiing ' + (stateNames[s.state] || ''), s.state)) (bare(s.name).indexOf(bare(placeQuery(text).place || text)) === 0 ? rows : skiLater).push({ title: s.name + ' ski area', sub: skiWords(s), act: function () { goSki(s); } });      // "Mount Washington" is not Crystal Mountain, Washington
     });
@@ -3857,8 +3866,10 @@
       loadNames(false, true);
       loading = busy();
     }
-    if (!cells && !c && rest && !loading) {
-      var farther = entry('Look farther out', 'Search more areas for roads, trails and creeks. ' + known + ' of ' + AREAS.length + ' areas loaded.', function () {
+    var outside = !cells && !c && !n && query && query.ends && query.states.length &&
+      !AREAS.some(function (a) { return (a.states || []).some(function (code) { return query.states.indexOf(code) >= 0; }); });
+    if (!cells && !c && rest && !loading && !outside) {
+      var farther = entry('Look farther out', 'Search more mapped areas for roads, trails and creeks. ' + known + ' of ' + AREAS.length + ' areas loaded.', function () {
         farOut = true;
         loadNames(true);
         search();
@@ -3868,13 +3879,14 @@
       farther.dataset.icon = 'search';
     }
     findNote.textContent = cells && !c ? (directoryRequest ? 'Loading places…' : 'The full list did not load. Check your signal and try again.')
+      : outside ? 'There is no Trailcheat map there yet.'
       : n && loading ? n + ' so far. Loading more names…'
       : n ? n + (n === 1 ? ' result' : n >= 40 ? ' results or more: keep typing to narrow it' : ' results')
       : loading ? 'Loading the lists of names…'
       : c ? 'Those coordinates are outside this map.'
       : missed ? missed
       : rest ? 'Nothing by that name in the areas looked through so far. Try part of the name, or look farther out.'
-      : 'Nothing by that name on this map. Try part of the name, or a road number.';
+      : 'No match in the mapped areas. There may be no Trailcheat map there yet.';
     if (!cells && !loading && !c && hikesLost) findNote.textContent = findNote.textContent.replace(/\.$/, '') + '. The list of hikes and riding places with permits did not load.';
   }
   function showFind(on, listFirst) {

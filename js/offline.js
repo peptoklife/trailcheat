@@ -494,7 +494,9 @@
     miles = Math.max(wish, fits);
   }
   async function readRoom() { try { room = await navigator.storage.estimate(); } catch (e) { room = null; } }
+  var openingCenter = null;
   async function pick() {
+    openingCenter = center || map.getCenter();
     weighed = false;
     show('choose');
     await Promise.all([
@@ -505,9 +507,16 @@
     ]);
     weighed = true;
     size();
+    // The estimate can change the height of the card. Reframe the original
+    // point in the space left by the finished card unless the visitor moved it.
+    if (openingCenter && view === 'choose') {
+      center = openingCenter;
+      openingCenter = null;
+      frame();
+    }
   }
   function close() {
-    card.hidden = true; view = '';
+    card.hidden = true; view = ''; openingCenter = null;
     drawBoxes();
     $('tools-open').focus();
   }
@@ -734,10 +743,15 @@
   }
 
   if (!CAN) return;
+  B.actions.push({ icon: 'map', label: 'Save area offline', show: function () { return B.region().id === 'US'; },
+    run: openCard });
   // Initial layout and a resized map can generate move events before the saved list is read.
   var moved = /^#(go|at|trip)=/.test(location.hash);
   map.on('movestart', function (event) {
-    if (event.originalEvent || event.geolocateSource) moved = true;
+    if (event.originalEvent || event.geolocateSource) {
+      moved = true;
+      openingCenter = null;
+    }
   });
   // A search, a button or a list also moves the map, without such an event: whoever has touched the page decides where it stays.
   ['pointerdown', 'keydown'].forEach(function (n) { document.addEventListener(n, function () { moved = true; }, { capture: true, once: true, passive: true }); });
