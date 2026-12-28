@@ -21,6 +21,7 @@ import urllib.parse
 import urllib.request
 
 import blm_public
+import roads
 
 ITEM = "https://www.arcgis.com/sharing/rest/content/items/5a08280a853b41b69115a3fc0abbd2bc?f=json"
 SERVICE = "https://services1.arcgis.com/CNPdEkvnGl65jCX8/arcgis/rest/services/Idaho_Recreation_Trails/FeatureServer"
@@ -218,10 +219,19 @@ def slice_():
 CLOSE, TURN, STEP, SURE, SOME = 22, 30, 15, 0.8, 0.15          # metres, degrees, metres, shares of a line
 
 
+WRONG = {"Boise River Greenbelt"}      # drawn through buildings in this list; the map has OpenStreetMap's line of it (photo, 27 Dec 2026)
+
+
 def same_number(a, b):
     """A forest road has a long and a short number: 50084 and 084 are one road, 268M and 268 are not."""
     a, b = (re.sub(r"[^0-9A-Z]", "", str(x or "").upper()).lstrip("0") for x in (a, b))
     return bool(a and b) and (a == b or min(len(a), len(b)) >= 1 and (a.endswith(b.zfill(3)) or b.endswith(a.zfill(3))))
+
+
+def same_name(a, b):
+    """"Bear Creek Trail", "Bear Cr" and "Bear Creek 93.0" (its number) are one trail; "Bear Lake" is another."""
+    a, b = ({"creek" if w in ("cr", "ck", "crk") else w for w in re.findall(r"[a-z0-9]+", re.sub(r"\(fdr\)|\W+#?\d+(\.\d+)?\W*$", " ", str(x or "").lower()))} - {"trail", "tr", "the", "of", "and"} for x in (a, b))
+    return bool(a - {"creek"} and b - {"creek"}) and a ^ b <= {"creek"}
 
 
 class Join:
@@ -255,8 +265,9 @@ class Join:
 
     def nearest(self, grid, x, y, h, close=CLOSE, turn=TURN, skip=None):
         best, who = close, None              # self.off: how far away it was
-        for i in (-1, 0, 1):
-            for j in (-1, 0, 1):
+        reach = range(-math.ceil(close / 80), math.ceil(close / 80) + 1)
+        for i in reach:
+            for j in reach:
                 for ax, ay, bx, by, r in grid.get((int(x // 80) + i, int(y // 80) + j), ()):
                     vx, vy = bx - ax, by - ay
                     u = max(0, min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy or 1)))
@@ -319,6 +330,7 @@ class Join:
                 d = days(t)
                 if d is None:
                     out["unread"] = True
+                    out["words"] = t                  # such as 'OHVs over 50" prohibited' where the dates stand
                 else:
                     out["open"] = out["open"] & d
         # A closure for some hours is only in the words. The same form as in BLM's own notes.
@@ -383,6 +395,11 @@ class Join:
             ) + ". Idaho Parks lists less. The stricter is shown."
         if before and p["differ"] != before:
             p["differ"] = before + " " + p["differ"]
+        if v["unread"] and p.get("atv", "") + p.get("motorcycle", "") + p.get("car", ""):      # a season nobody can read must not pass in silence
+            self.tally("mvum: a limit of this list that has no readable dates")
+            self.told(p, v)
+            p["differ"] = (p.get("differ", "") + " Idaho Parks lists a limit " + (f"in words: {v['words']}." if v.get("words") else "for part of the year and gives no dates.")
+                           + " Ask the ranger district before you go.").strip()
 
     def trail(self, f):
         p = f["properties"]
@@ -396,7 +413,8 @@ class Join:
         # BLM saw riders and has decided nothing (most of these: the Grand View plan, which BLM cancelled in April 2024), or limits
         # the trail to some vehicles and does not say which. This list's class is then its own listing, never a BLM decision.
         undecided, unsaid = note.endswith(blm_public.NO_DECISION), note.endswith(blm_public.NOT_SAID)
-        if p.get("by"):
+        guess = (p.get("about") or "").startswith("The name says motor vehicles")      # build_layers.named_motor(): only its name says so, no record
+        if p.get("by") and not guess:
             return                                   # another state's record, on the border: Idaho's list says nothing there
         if use == "" and not v["said"]:
             return
@@ -408,6 +426,10 @@ class Join:
                 p.pop("state"), p.pop("said", None)       # no motor vehicles in wilderness, whatever a line beside it says
             return
         forest = v["who"] == "Forest Service" and v["office"] not in NO_MVUM
+        if guess and (use is None or not forest):     # this list is a record: it comes before the name
+            p["motor"] = False
+            p.pop("by"), p.pop("about")
+            self.tally("trails: motor by name only, this list decides")
         limit = self.limit(v) if use else ""
         if v["use"] == "legal":                       # no kind of trail says this: the note does (js/ride.js and the planner read it)
             limit = "Street-legal vehicles only" + (". " + limit if limit else "")
@@ -425,10 +447,16 @@ class Join:
                     p.pop("use")
                 else:
                     p["use"] = use
+                    # Also in words: the planner goes by the note, or its own road records could still let a wider machine through
+                    p["note"] = note + (". " if note else "") + "State record: " + {SINGLE: "Motorcycles only", NARROW: "Only vehicles 50 inches wide or less"}[use]
             elif RANK[use] > RANK[p["use"]]:
                 p["differ"] = "Idaho Parks lists it for more vehicles than BLM does. BLM's record, the stricter, is shown."
                 self.tally("trails: wider here than BLM, BLM's kept")
             self.dates(p, v)
+        elif p.get("motor") and not unsaid and use is None and not guess:
+            p["motor"] = False
+            p["differ"] = "BLM lists it for motor vehicles and does not say which. Idaho Parks lists it as not for motor vehicles. The stricter is shown."
+            self.tally("trails: a motor trail of BLM without a kind, not for motors here")
         elif p.get("motor") and not unsaid:           # BLM gives no kind, or a limit of its own: its words stay, the list only adds dates
             self.dates(p, v)
         elif not p.get("motor") and "closed to" in note:
@@ -499,6 +527,7 @@ class Join:
             self.tally("roads: now with dates")
         if note:
             p["note"] = note
+            p.pop("open", None)                      # with a limit it is not "open to all" any more
         elif v["use"]:
             self.tally("roads: now with a class")
 
@@ -507,17 +536,20 @@ class Join:
         """Pieces of 150 m and more with nothing of ours within 25 m. drawn: every line the map has. trails: True for trails, False for roads."""
         if not self.rows:
             return []
-        grid, out, miles = {}, [], 0
-        for f in drawn:
+        grid, out, miles, names = {}, [], 0, []
+        for i, f in enumerate(drawn):
+            names.append((f.get("properties") or {}).get("name"))
             for c in parts(f.get("geometry")):
-                self.lay(grid, c, 0)
+                self.lay(grid, c, i)
         w, s, e, n = self.box
         for f in self.rows:
             p = f["properties"]
             k, use = p["kind"], CLASS[p["kind"]][1]
             trail = use in (None, SINGLE, NARROW, WIDE) or k == 90
-            if trail != trails or k in (3, 4) or p.get("who") in ("Private", "Local", "Unknown", "DOD", None) or (k in (15, 16) and p["who"] != "County"):
+            if trail != trails or p.get("name") in WRONG or k in (3, 4) or p.get("who") in ("Private", "Local", "Unknown", "DOD", None) or (k in (15, 16) and p["who"] != "County"):
                 continue
+            if roads.shut(p.get("name")):
+                continue                             # its own name says that it is closed, private or only proposed
             if re.search(r"private (land|ground|propert)|not validated|authorized[- ]use[- ]only", p.get("said", ""), re.I):
                 continue                             # nobody knows if the public may cross there: not a line to draw for the first time
             for c in parts(f["geometry"]):
@@ -538,8 +570,14 @@ class Join:
                     if beside > long / 2:
                         self.tally("left out: beside a line of ours, likely the same one")
                         continue
+                    # Foot trails in this list lie up to 120 m off (seen on photos, 27 Dec 2026): the same name beside it is the same trail.
+                    if use is None and p.get("name"):
+                        other = lambda i: not same_name(p["name"], names[i])
+                        if sum(m for x, y, h, m in self.walk(r) if self.nearest(grid, x, y, h, 120, 60, other) is not None) > long / 2:
+                            self.tally("left out: a trail of ours with this name lies beside it")
+                            continue
                     v = self.verdict([p])
-                    name = p.get("name", "")
+                    name = "" if roads.home(p.get("name")) else p.get("name", "")
                     q = {"name": name, "source": WHO, "new": True}
                     self.told(q, v)
                     limit = self.limit(v) if use else ""
@@ -602,7 +640,7 @@ def new_points(folder, sites):
     if not os.path.exists(path):
         return []
     with open(path) as f:
-        mine = json.load(f)["features"]
+        mine = [x for x in json.load(f)["features"] if not roads.home(x["properties"].get("name"))]
     words = lambda t: set(re.findall(r"[a-z]{4,}", t.lower())) - {"trailhead", "trail", "head", "area", "campground", "creek", "lake", "upper", "lower", "north", "south", "east", "west", "recreation"}
     def far(a, b):
         return math.hypot((a[0] - b[0]) * math.cos(math.radians(a[1])), a[1] - b[1]) * 111320

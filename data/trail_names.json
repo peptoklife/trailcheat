@@ -135,6 +135,346 @@
      "pages": [
       ["https://www.blm.gov/sites/default/files/docs/2025-03/FINAL_508%20Complaint_BLM%20Moab%20Visitor%20Guide%207.16.24.pdf", "2026-12-26"]
      ]
+    },
+    {
+     "match": "Fisher Towers( Recreation Site| Campground)?",
+     "icons": [
+      "siteCamp"
+     ],
+     "fee": "$20 a night (BLM, 2024)",
+     "water": "None",
+     "toilets": "Vault toilet",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "Upper Onion Creek( Camping Area| Campground)?",
+     "icons": [
+      "siteCamp"
+     ],
+     "fee": "$20 a night (BLM, 2024)",
+     "water": "None",
+     "toilets": "Vault toilet",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "Lone Mesa Group Camping Site",
+     "icons": [
+      "siteCamp"
+     ],
+     "water": "None",
+     "toilets": "Vault toilet",
+     "status": "Group sites, booked ahead",
+     "reserve": "https://www.recreation.gov/camping/campgrounds/251837",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"],
+      ["https://www.recreation.gov/camping/campgrounds/251837", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "Hunter Canyon/Spring Camping Area",
+     "icons": [
+      "siteCamp"
+     ],
+     "water": "None",
+     "toilets": "Vault toilet",
+     "status": "A group site, booked ahead. No motorhomes or trailers",
+     "reserve": "https://www.recreation.gov/camping/campgrounds/202155",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"],
+      ["https://www.recreation.gov/camping/campgrounds/202155", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "Juniper Campground",
+     "icons": [
+      "siteCamp"
+     ],
+     "fee": "Entrance fee for Sand Flats Recreation Area",
+     "water": "None",
+     "url": "https://www.blm.gov/visit/sand-flats-recreation-area",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "Ken'?s Lake( Recreation Site| Campground| Campground.*)?",
+     "icons": [
+      "siteCamp"
+     ],
+     "status": "Loop A is booked ahead, the rest is first come, first served",
+     "reserve": "https://www.recreation.gov/camping/campgrounds/10040993",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"],
+      ["https://www.recreation.gov/camping/campgrounds/10040993", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "Courthouse Rock( Campground)?",
+     "icons": [
+      "siteCamp"
+     ],
+     "status": "Sites 5 and 6 are booked ahead, the rest is first come, first served",
+     "reserve": "https://www.recreation.gov/camping/campgrounds/10216489",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"],
+      ["https://www.recreation.gov/camping/campgrounds/10216489", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "Goose Island Campground",
+     "icons": [
+      "siteCamp"
+     ],
+     "status": "First come, first served. Motorhomes and trailers up to 40 ft (BLM, 2024)",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "Hal Canyon Campground",
+     "icons": [
+      "siteCamp"
+     ],
+     "status": "First come, first served. Motorhomes and trailers up to 24 ft (BLM, 2024)",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "(Big Bend) (Recreation Site|Campground)",
+     "icons": [
+      "siteCamp"
+     ],
+     "status": "First come, first served. Motorhomes and trailers up to 40 ft (BLM, 2024)",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "Upper Big Bend Camping Area",
+     "icons": [
+      "siteCamp"
+     ],
+     "status": "First come, first served. Motorhomes and trailers up to 18 ft (BLM, 2024)",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "Drinks Canyon Camping Area",
+     "icons": [
+      "siteCamp"
+     ],
+     "status": "First come, first served. Motorhomes and trailers up to 18 ft (BLM, 2024)",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "Lower Onion Creek Camping Area",
+     "icons": [
+      "siteCamp"
+     ],
+     "status": "First come, first served. Motorhomes and trailers up to 24 ft (BLM, 2024)",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "Upper Onion Creek Camping Area",
+     "icons": [
+      "siteCamp"
+     ],
+     "status": "First come, first served. Motorhomes and trailers up to 40 ft (BLM, 2024)",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "Hittle Bottom Recreation Site",
+     "icons": [
+      "siteCamp"
+     ],
+     "status": "First come, first served. Motorhomes and trailers up to 40 ft (BLM, 2024)",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "Dewey Bridge Recreation Site",
+     "icons": [
+      "siteCamp"
+     ],
+     "status": "First come, first served. Motorhomes and trailers up to 34 ft (BLM, 2024)",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "Williams Bottom Camping Area",
+     "icons": [
+      "siteCamp"
+     ],
+     "status": "First come, first served. Motorhomes and trailers up to 24 ft (BLM, 2024)",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "Gold Bar Recreation Site",
+     "icons": [
+      "siteCamp"
+     ],
+     "status": "First come, first served. Motorhomes and trailers up to 40 ft (BLM, 2024)",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "Kings Bottom Camping Area",
+     "icons": [
+      "siteCamp"
+     ],
+     "status": "First come, first served. Motorhomes and trailers up to 24 ft (BLM, 2024)",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "Ledge Camping Area",
+     "icons": [
+      "siteCamp"
+     ],
+     "status": "First come, first served. Motorhomes and trailers up to 30 ft (BLM, 2024)",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "North Klondike Bluffs Campground",
+     "icons": [
+      "siteCamp"
+     ],
+     "status": "First come, first served. Motorhomes and trailers up to 30 ft (BLM, 2024)",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "Horsethief Campground",
+     "icons": [
+      "siteCamp"
+     ],
+     "status": "First come, first served. Motorhomes and trailers up to 40 ft (BLM, 2024)",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "Gran(d)?staff Campground",
+     "icons": [
+      "siteCamp"
+     ],
+     "status": "First come, first served. Motorhomes up to 24 ft, no trailers (BLM, 2024)",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "Oak Grove Campground",
+     "icons": [
+      "siteCamp"
+     ],
+     "status": "First come, first served. Motorhomes up to 18 ft, no trailers (BLM, 2024)",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "J\\.?C\\.? Park Recreation Site",
+     "icons": [
+      "siteCamp"
+     ],
+     "status": "First come, first served. No motorhomes or trailers (BLM, 2024)",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "Cowboy Camp Camping Area",
+     "icons": [
+      "siteCamp"
+     ],
+     "status": "First come, first served. No motorhomes or trailers (BLM, 2024)",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "Windwhistle Campground",
+     "icons": [
+      "siteCamp"
+     ],
+     "status": "First come, first served. No motorhomes or trailers (BLM, 2024)",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "Hatch Point Campground",
+     "icons": [
+      "siteCamp"
+     ],
+     "status": "First come, first served. No motorhomes or trailers (BLM, 2024)",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "Fisher Towers( Recreation Site| Campground)?",
+     "icons": [
+      "siteCamp"
+     ],
+     "status": "First come, first served. No motorhomes (BLM, 2024)",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "Poison Spider Mesa Trailhead",
+     "icons": [
+      "siteTrailhead",
+      "siteOhv"
+     ],
+     "toilets": "None",
+     "water": "None",
+     "fee": "No fee",
+     "status": "Day use. No trailers in the lot or on its road",
+     "url": "https://www.blm.gov/visit/poison-spider-mesa-trailhead",
+     "pages": [
+      ["https://www.blm.gov/visit/poison-spider-mesa-trailhead", "2026-12-27"]
+     ]
+    },
+    {
+     "match": "Drinking water",
+     "box": [
+      -109.5775,
+      38.6015,
+      -109.5735,
+      38.6045
+     ],
+     "icons": [
+      "siteWater"
+     ],
+     "name": "Drinking water, Lions Park",
+     "status": "Spring to fall only (BLM, 2024)",
+     "pages": [
+      ["https://www.blm.gov/sites/default/files/docs/2025-12/BLM%20Moab%20Visitor%20Guide%207.16.24%20PFD_0.pdf", "2026-12-27"]
+     ]
     }
    ],
    "trails": [
@@ -178,7 +518,7 @@
       "Fins and Things (Daylight Only Section)"
      ],
      "kind": "4x4",
-     "about": "In Sand Flats Recreation Area: entrance fee. One way. The south part is for daylight only.",
+     "about": "In Sand Flats Recreation Area: entrance fee. One way. BLM: steep climbs and even steeper descents. The south part is for daylight only.",
      "url": "https://www.blm.gov/visit/fins-and-things-trailhead",
      "pages": [
       ["https://www.grandcountyutah.net/647/Fins-Things-44-Trail", "2026-12-26"],
@@ -221,7 +561,8 @@
       ["https://www.blm.gov/programs/recreation/permits-and-passes/special-recreation-permits/utah/moab-field-office", "2026-12-26"],
       ["https://www.utah.com/destinations/cities-towns/moab/things-to-do/atv-offroad-trails/metal-masher/", "2026-12-26"],
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahGeminiBridges%26LongCanyonMap.pdf", "2026-12-26"]
-     ]
+     ],
+     "about": "BLM calls it a difficult loop with one very challenging obstacle, and advises lockers."
     },
     {
      "name": "Top of the World",
@@ -246,7 +587,7 @@
       "Moab Rim Trail"
      ],
      "kind": "4x4",
-     "about": "BLM calls it very hard for drivers.",
+     "about": "BLM calls it a difficult 4WD route.",
      "url": "https://www.blm.gov/visit/moab-rim-trailhead",
      "pages": [
       ["https://www.blm.gov/visit/moab-rim-trailhead", "2026-12-26"],
@@ -331,7 +672,8 @@
       ["https://www.moabhappenings.com/Archives/ScenicRoads1003ChickenCorners.htm", "2026-12-26"],
       ["https://www.blm.gov/sites/default/files/documents/files/ChickenCornersJeepTrail.pdf", "2026-12-26"],
       ["https://www.discovermoab.com/attractions/off-roading/4-wheeling/", "2026-12-26"]
-     ]
+     ],
+     "about": "BLM: a route for 4x4s. Machines without a license plate may start only where the pavement ends on Kane Creek Road."
     },
     {
      "name": "Hurrah Pass",
@@ -541,6 +883,32 @@
       ["https://www.blm.gov/sites/default/files/documents/files/MountainBikeTrailPorcupineRim.pdf", "2026-12-26"],
       ["https://www.blm.gov/sites/default/files/docs/2023-10/BLMMFO_MotorizedTravelMap2023_0.pdf", "2026-12-26"]
      ]
+    },
+    {
+     "name": "Coyote Canyon",
+     "lines": [
+      "Coyote Canyon Trail"
+     ],
+     "kind": "4x4",
+     "box": [
+      -109.435,
+      38.405,
+      -109.42,
+      38.416
+     ],
+     "about": "Locked gate. For heavily modified rock crawlers only, with BLM's permit for the day.",
+     "url": "https://www.blm.gov/visit/coyote-canyon-rock-crawling-area",
+     "pages": [
+      ["https://www.blm.gov/visit/coyote-canyon-rock-crawling-area", "2026-12-27"],
+      ["https://www.blm.gov/programs/recreation/passes-and-permits/lotteries/utah/coyotecanyon", "2026-12-27"]
+     ],
+     "road_rule": {
+      "kind": "closed",
+      "open": null,
+      "off": null,
+      "differs": null,
+      "note": null
+     }
     },
     {
      "name": "Kane Creek Canyon",
@@ -1481,7 +1849,7 @@
       -109.42,
       38.66
      ],
-     "about": "Open to bicycles, motorcycles and walkers. Closed to all four-wheeled vehicles (BLM). In Sand Flats Recreation Area: entrance fee.",
+     "about": "Open to bicycles, motorcycles and walkers. Closed to all four-wheeled vehicles (BLM). BLM: technically demanding and strenuous. In Sand Flats Recreation Area: entrance fee.",
      "url": "https://www.blm.gov/visit/slickrock-bike-trail-trailhead",
      "pages": [
       ["https://www.grandcountyutah.net/654/Slickrock-Bike-Trail", "2026-12-26"],
@@ -1543,7 +1911,7 @@
       "Lower Captain Ahab Trail"
      ],
      "kind": "bike",
-     "about": "One way, down only.",
+     "about": "One way, down only. BLM calls it an expert route.",
      "url": "https://www.blm.gov/visit/amasa-back-trailhead",
      "pages": [
       ["https://www.blm.gov/visit/amasa-back-trailhead", "2026-12-26"],
@@ -1632,6 +2000,9 @@
       ["https://www.blm.gov/visit/navajo-rocks-trailhead", "2026-12-26"],
       ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"],
       ["https://www.blm.gov/visit/big-mesa-state-route-313-recreation-area", "2026-12-26"]
+     ],
+     "lines": [
+      "Navajo Rocks Connector"
      ]
     },
     {
@@ -3501,6 +3872,7 @@
       "Broken Arrow 4x4",
       "Broken Arrow Jeep Trail"
      ],
+     "search": "Broken Arrow OHV Route (jeep road 179F)",
      "kind": "4x4",
      "mvum": [
       "179F",
@@ -3924,6 +4296,29 @@
      "pages": [
       [
        "https://www.blm.gov/visit/logandale-trails",
+       "2026-12-27"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "joshuatreeroads",
+   "box": [
+    -116.25,
+    33.75,
+    -115.95,
+    33.95
+   ],
+   "trails": [
+    {
+     "name": "Berdoo Canyon Road",
+     "kind": "4x4",
+     "about": "Joshua Tree National Park: high clearance and four-wheel drive required. Deep sand, sharp bedrock and boulders; two narrow places may stop a full-size truck.",
+     "url": "https://www.nps.gov/jotr/planyourvisit/backcountry-roads.htm",
+     "pages": [
+      [
+       "https://www.nps.gov/jotr/planyourvisit/backcountry-roads.htm",
        "2026-12-27"
       ]
      ]

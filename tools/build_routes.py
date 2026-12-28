@@ -35,6 +35,7 @@ import re
 import sys
 
 import areas
+import old_names
 import roads
 import shared_seasons
 
@@ -55,12 +56,12 @@ def fetch():
         import fetch_roads
         s, w, n, e = BOX[1], BOX[0], BOX[3], BOX[2]
         rows, cols = (2, 2) if areas.AREA in ("boise", "missoula", "homedale", "eaglecap") else (1, 1)       # many streets: four smaller questions
-        ways, nodes = {}, {}
+        ways, nodes = {}, {}      # crossings stay: without them a trail ends a few steps short of the road (Angels Landing from The Grotto)
         for r in range(rows):
             for c in range(cols):
                 box = f"{s + (n - s) * r / rows:.5f},{w + (e - w) * c / cols:.5f},{s + (n - s) * (r + 1) / rows:.5f},{w + (e - w) * (c + 1) / cols:.5f}"
                 q = (f'[out:json][timeout:240];way["highway"~"^({"|".join(CLASSES)})$"]'
-                     f'["footway"!~"sidewalk|crossing|traffic_island"]["service"!~"parking_aisle|drive-through"]["area"!="yes"]({box})->.w;'
+                     f'["footway"!~"sidewalk|traffic_island"]["service"!~"parking_aisle|drive-through"]["area"!="yes"]({box})->.w;'
                      '.w out body qt;node(w.w)->.n;.n out skel qt;(node.n["barrier"];node.n["ford"];);out body qt;')
                 for el in fetch_roads.overpass(q):
                     if el["type"] == "way":
@@ -131,6 +132,10 @@ def tidy(t):
             out["sac"] = max(out.get("sac", 0), 6 if climbs(t) == 1 else 4)
         if t.get("motorroad") == "yes":
             out["motorroad"] = "yes"
+    elif t.get("sac_scale"):              # elsewhere only what is a climb: a walker is sent there last, and told (dress() in js/plan-worker.js)
+        hard = max(SAC.get(s.strip(), 0) for s in t["sac_scale"].split(";"))
+        if hard >= 5:
+            out["sac"] = hard
     for k in MODES:
         for key in (k, k + ":conditional"):
             if t.get(key):
@@ -171,7 +176,7 @@ def shown(name):
 
 
 def name_of(t):
-    n, r = " ".join(shown(t.get("name", "")).replace(">", " to ").replace("<", " ").split())[:60], " ".join(t.get("ref", "").replace(";", ", ").split())[:24]
+    n, r = " ".join((old_names.fair(shown(t.get("name", "")), "routes") or "").replace(">", " to ").replace("<", " ").split())[:60], " ".join(t.get("ref", "").replace(";", ", ").split())[:24]
     return f"{n} ({r})" if n and r and r not in n else n or r
 
 
@@ -390,6 +395,8 @@ class Records:
                     add(official(p), f["geometry"])
                 elif (not areas.ONTARIO or p.get("src") == "ONT") and blm_record("trails", p):
                     add(blm_record("trails", p), f["geometry"])
+                elif re.match(r"(Not for motor vehicles|Foot and horse only)[^/]*$", p.get("state") or "") and not p.get("motor"):       # Idaho Parks: it can only take away
+                    add(["B", p.get("name", ""), "", "State record: Not for motor vehicles"], f["geometry"])
                 elif season(p):
                     add(season(p), f["geometry"])
             for f in layer("roads_added", area):
@@ -444,7 +451,7 @@ class Records:
             row, share = self.table[r], count / max(1, n)
             shut = row[0] == "X" and row[2:] == ["all"]
             # an open trail of another name beside the closed one is not the closed one
-            sure = share >= SURE and same_road(name, self.number[r]) and not (shut and name and not same_trail(name, row[1]))
+            sure = share >= SURE and same_road(name, self.number[r]) and not (shut and name and row[1] and not same_trail(name, row[1]))
             # the Forest Service's own use map outranks its road list; then the closer line. Ontario: two records of one trail, one with a season: the season holds
             rank = (sure, row[0] != "N", row[0] in ("X" if areas.ONTARIO else "RT"), sure and areas.ONTARIO and "Closed" in str(row[3:4]), share, -off / count)
             if share >= MAYBE and shut and (closed is None or rank > closed[0]):
@@ -452,7 +459,7 @@ class Records:
             elif share >= MAYBE and not shut and (best is None or rank > best[0]):
                 best = (rank, r, sure)
         # A use record says who may drive, not that a closed trail is open: the closure holds where the name is the trail's own, or where the way has no name and the closed line fits it as well
-        if closed and (best is None or closed[2] and (not best[2] or name or closed[0][3:] >= best[0][3:]) or closed[2] == best[2] and closed[0] > best[0]):
+        if closed and (best is None or closed[2] and (not best[2] or name and self.table[closed[1]][1] or closed[0][-2:] >= best[0][-2:]) or closed[2] == best[2] and closed[0] > best[0]):
             best = closed
         # BLM's route runs on over state or private land for a part of this road: then the whole piece carries that warning, not "listed"
         land = [r for r in hits if "land" in self.table[r][4:]]
