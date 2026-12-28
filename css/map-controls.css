@@ -1184,6 +1184,8 @@
     overflow-y: auto;
   }
   .map-page:has(#plan-bar:not([hidden])) #base { visibility: hidden; }
+  /* The planner takes this column. Restore the ski card or its return button when it closes. */
+  .map-page:has(#plan-bar:not([hidden])) :is(#ski-bar, #ski-back) { display: none; }
 }
 @media (min-width: 700px) and (max-width: 1099px) {
   .map-page #plan-bar:not([hidden]) {
