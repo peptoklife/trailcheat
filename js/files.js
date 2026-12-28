@@ -24,7 +24,7 @@
     return String(s === null || s === undefined ? '' : s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '')
       .replace(/[<>&"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; });
   }
-  function kmlText(s) { return esc(String(s || '').replace(/[<>]/g, ' ').replace(/ ?& ?/g, ' and ')); }     // Google Earth reads it as a web page
+  function kmlText(s) { return esc(String(s || '').replace(/[<>]/g, ' ')); }     // Google Earth reads it as a web page
   function tag(name, s, how) { return s ? '<' + name + '>' + (how || esc)(s) + '</' + name + '>' : ''; }
   function deg(n) { return (+n).toFixed(6).replace(/\.?0+$/, ''); }
   function high(p) { return typeof p[2] === 'number' && isFinite(p[2]); }
