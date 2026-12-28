@@ -1201,7 +1201,7 @@
   line-height: 44px;
   cursor: pointer;
 }
-#ride-bar.top-bar #ride-place {
+#ride-bar.top-bar #ride-more {
   max-height: 18dvh;
   overflow-y: auto;
 }

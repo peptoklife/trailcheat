@@ -28,6 +28,19 @@
     });
   }
   var check = document.getElementById('ride-check'), loading = false;
+  var limits = document.getElementById('ride-limits'), more = document.getElementById('ride-more');
+  function showLimits(say) {
+    var first = say.findIndex(function (text) { return /closed|closure|no riding|no motor vehicles|hours|sunset|sunrise/i.test(text); });
+    var top = say.splice(Math.max(0, first), 1)[0] || '';
+    var rest = say.join(' ');
+    if (card.textContent !== top || more.textContent !== rest) {
+      card.textContent = top;
+      more.textContent = rest;
+      limits.open = false;
+    }
+    card.hidden = !top;
+    limits.hidden = !rest;
+  }
   function points() {
     return { type: 'FeatureCollection', features: [].concat.apply([], places.map(function (a) { return a.marks; })).map(function (m) {
       return { type: 'Feature', geometry: { type: 'Point', coordinates: [m[0], m[1]] }, properties: { say: m[2] } }; }) };
@@ -43,9 +56,9 @@
   function tell() {
     var ride = B.ride && B.ride(), motor = !!ride && ride.kind !== 'bicycle', want = layer || motor;
     check.hidden = !motor || !!places;
-    if (!want) { if (places) draw(false); card.parentNode.hidden = true; return; }
+    if (!want) { if (places) draw(false); showLimits([]); return; }
     if (!places) {
-      if (map.getZoom() < (motor ? 8 : 9)) { check.hidden = true; card.parentNode.hidden = true; return; }
+      if (map.getZoom() < (motor ? 8 : 9)) { check.hidden = true; showLimits([]); return; }
       if (B.region && B.region().id !== 'US') return;
       // The list is small (14 KB) and asked for once, from the zoom where its words can show. If it is not there, a tap and a trip say so.
       if (loading) return;
@@ -72,12 +85,7 @@
           (nearby.some(function (a) { return a.id === 'silver-lake'; }) ? '' : ' Closed to motor vehicles Nov 1 through Mar 31.'));
       }
     }
-    var text = say.join(' ');
-    if (card.textContent !== text) {
-      card.textContent = text;
-      card.parentNode.open = false;
-    }
-    card.parentNode.hidden = !say.length;
+    showLimits(say);
   }
   B.alerts = { turn: function (want) { layer = want; tell(); }, tell: tell };
   map.on('moveend', tell);

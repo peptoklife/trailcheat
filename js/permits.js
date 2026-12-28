@@ -372,9 +372,10 @@
   }
   function date(h) { var d = h.read.split('-'); return new Date(+d[0], +d[1] - 1, +d[2]); }
   function day(h) { return date(h).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
+  function stale(h) { return Date.now() - date(h) > 120 * 864e5; }
   function age(h) {
     return (h.from || 'Read on the official page on ' + day(h) + '.') +      // from: whose words, where it was not simply an official page
-       (Date.now() - date(h) > 120 * 864e5 ? ' That is more than four months ago, so it may be out of date.' : '') + ' Rules change: check the official page before you go.';
+       (stale(h) ? ' That is more than four months ago, so it may be out of date.' : '') + ' Rules change: check the official page before you go.';
   }
   function link(url) {
     var m = /^https:\/\/([a-z0-9.-]+)\//.exec(url || '');
@@ -398,16 +399,22 @@
     p.append(b, v);
     box.appendChild(p);
   }
-  function proof(box, h, once) {      // the day it was read, and its pages. once: another rule below says the same day
+  function proof(box, h, once, open) {      // the day it was read, and its pages. once: another rule below says the same day
     var small = document.createElement('p');
     small.className = 'permit-read';
+    if (open && stale(h)) {
+      var warning = document.createElement('p');
+      warning.className = 'permit-read';
+      warning.textContent = 'Read more than four months ago. This rule may be out of date.';
+      open.appendChild(warning);
+    }
     small.textContent = age(h);
     if (!once) box.appendChild(small);
-    [['Official page: ' + h.by, h.link]].concat(h.more || []).forEach(function (l) {
+    [['Official page: ' + h.by, h.link]].concat(h.more || []).forEach(function (l, i) {
       if (!link(l[1])) return;
       var a = document.createElement('a');
       a.href = l[1]; a.textContent = l[0]; a.rel = 'noopener noreferrer'; a.target = '_blank'; a.className = 'site-link';
-      box.appendChild(a);
+      (open && !i ? open : box).appendChild(a);
     });
   }
   function fill(box, found, at) {
@@ -425,7 +432,7 @@
           line(all, r[0], r[1]);
         } else line(box, label(r, h, at), r[1]);
       });
-      proof(all, h, found.slice(i + 1).some(function (x) { return x.read === h.read; }));
+      proof(all, h, found.slice(i + 1).some(function (x) { return x.read === h.read; }), box);
     });
     box.appendChild(all);
   }
