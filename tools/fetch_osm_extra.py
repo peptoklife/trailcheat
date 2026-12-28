@@ -94,6 +94,8 @@ def main():
             if key in seen:
                 continue
             seen.add(key)
+            if (t.get("name") or "").strip().lower() in ("home", "the home"):
+                t = {**t, "name": ""}                     # a fuel station called "Home" must not read like somebody's house
             sites.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": p},
                           "properties": {"name": (roads.without_address(t.get("name")) if areas.ONTARIO else t.get("name")) or plain, "icon": icon, "note": NOTE}})
     save("sites_osm", sites)

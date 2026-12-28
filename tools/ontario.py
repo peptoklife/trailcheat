@@ -91,6 +91,9 @@ COTTAGE = re.compile(r"\bcottag|\bcabins?\b", re.I)
 LITTLE = {"Of", "The", "And", "On", "At", "In", "To", "De", "Du", "La", "Des"}
 
 
+HOME = re.compile(r"(the )?home", re.I)          # "The Home", a hill at Long Point: never printed, it reads like somebody's house
+
+
 def said(name):
     """A record's name in plain capitals, without its class in brackets: "KILLARNEY PROVINCIAL PARK (WILDERNESS CLASS)" """
     n = " ".join(re.sub(r"\([^)]*CLASS\)", "", name or "", flags=re.I).split())
@@ -746,14 +749,14 @@ def main():
         if not kind:
             other[p["ENTITY_TYPE"]] += 1
             continue
-        if not name or x is None or not square.contains(Point(x, y)) or names.home(name) or (name, kind, round(x, 2), round(y, 2)) in had:
+        if not name or x is None or not square.contains(Point(x, y)) or names.home(name) or HOME.fullmatch(name) or (name, kind, round(x, 2), round(y, 2)) in had:
             continue
         had.add((name, kind, round(x, 2), round(y, 2)))
         places.append(({"name": name, "kind": kind}, Point(x, y)))
     for o in [*[n for n in osm["node"].values() if n.get("tags")], *every]:
         t = o["tags"]
         kind = "Viewpoint" if t.get("tourism") == "viewpoint" else "Falls" if t.get("waterway") == "waterfall" else "Summit" if t.get("natural") == "peak" else "Cave" if t.get("natural") == "cave_entrance" else "Arch" if t.get("natural") == "arch" else ""
-        g = at(o) if kind and t.get("name") and not names.home(t["name"]) and t.get("access") not in NOBODY else None
+        g = at(o) if kind and t.get("name") and not names.home(t["name"]) and not HOME.fullmatch(t["name"]) and t.get("access") not in NOBODY else None
         if g is not None and frame.contains(g):
             q = deg(g)
             if (t["name"], kind, round(q.x, 2), round(q.y, 2)) not in had:
