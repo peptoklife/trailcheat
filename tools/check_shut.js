@@ -254,7 +254,7 @@ is('longer, over New Year', ['2028-03-02', '2028-03-03'].map(on(['11-01', '11-30
 is('once, with an end', ['2026-10-31', '2026-11-01', '2027-02-28', '2027-03-01', '2027-04-30'].map(on(['2026-11-01', '2027-02-28'])), ['', 'shut', 'shut', 'after', '']);
 is('no end is known: however old it is', ['2026-12-28', '2027-12-28', '2031-07-01'].map(on(['', ''])), ['shut', 'shut', 'shut']);
 is('no days at all', ['2031-07-01'].map(on(undefined)), ['shut']);
-is('usually open by then', ['2027-05-30', '2027-05-31', '2029-01-01'].map(on(['', ''], { usual: '2027-05-31' })), ['shut', 'usual', 'usual']);
+is('usually open by then, until the autumn of that year', ['2027-05-30', '2027-05-31', '2027-09-30', '2027-10-01', '2028-01-20'].map(on(['', ''], { usual: '2027-05-31' })), ['shut', 'usual', 'usual', 'shut', 'shut']);
 is('two days: closed on either is closed', W.stands({ days: ['2027-01-01', '2027-03-01'] }, ['2026-12-31', '2027-01-01']), 'shut');
 is('may open on some days of the week, and single days', ['2027-01-14', '2027-01-15', '2027-01-17', '2027-01-18', '2027-01-19'].map(on(['', ''], { unsure: 'Why.', opens: { week: [5, 6, 0], also: ['2027-01-18'] } })), ['shut', 'unsure', 'unsure', 'unsure', 'shut']);
 is('our day to look again: closed through it, then check first', ['2027-03-20', '2027-03-21', '2029-01-01'].map(on(['2026-12-10', ''], { look: '2027-03-20' })), ['shut', 'look', 'look']);
@@ -324,6 +324,11 @@ const TRIPS = [
   ['Yosemite Valley to Union Point on foot', ['yosemite'], 'foot', '2027-05-10', [-119.6014, 37.7335], [-119.5875, 37.7345], 'four-mile/0', 'off'],
   ['The lower Four Mile Trail stays open', ['yosemite'], 'foot', '2027-05-10', [-119.6014, 37.7335], [-119.5948, 37.7322], 'four-mile/0', 'free'],
   ['Happy Isles to the top of Vernal Fall', ['yosemite'], 'foot', '2027-01-10', [-119.5585, 37.7325], [-119.5437, 37.7275], 'mist-trail/0', 'off'],
+  ['Happy Isles to the steps of the Mist Trail, August', ['yosemite'], 'foot', '2027-08-10', [-119.5585, 37.7325], [-119.54462, 37.72666], 'mist-trail/0', 'on'],
+  ['Clark Point to the top of Nevada Fall, January', ['yosemite'], 'foot', '2027-01-10', [-119.5449, 37.725], [-119.5354, 37.7224], 'jmt-nevada-fall/0', 'off'],
+  ['Happy Isles to Clark Point, January', ['yosemite'], 'foot', '2027-01-10', [-119.5585, 37.7325], [-119.5449, 37.725], 'jmt-nevada-fall/0', 'free'],
+  ['Nevada Fall to the Panorama Trail, January', ['yosemite'], 'foot', '2027-01-10', [-119.53309, 37.72463], [-119.5354, 37.7224], 'jmt-nevada-fall/0', 'free'],
+  ['Clark Point to the middle of the closed piece, August', ['yosemite'], 'foot', '2027-08-10', [-119.5449, 37.725], [-119.5411, 37.72256], 'jmt-nevada-fall/0', 'on'],
   ['Newcomb\'s Ranch to Big Pines', ['sangabriels'], 'car', '2027-03-01', [-117.997, 34.344], [-117.69, 34.379], 'angeles-crest-highway/0', 'off'],
   ['Estes Park side to Grand Lake over Trail Ridge, January', ['fraser', 'northpark'], 'car', '2027-01-10', [-105.583, 40.394], [-105.85, 40.38], 'trail-ridge-road/0', 'off'],
   ['Estes Park side to Grand Lake over Trail Ridge, July', ['fraser', 'northpark'], 'car', '2027-07-15', [-105.583, 40.394], [-105.85, 40.38], 'trail-ridge-road/0', 'on'],
