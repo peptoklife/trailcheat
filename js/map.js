@@ -3348,9 +3348,10 @@
     h.textContent = name;
     el.appendChild(h);
     if (kind) row(el, 'What', kind);
-    var told = function () { window.BCM.permits.show(el, lngLat, { name: name, kind: kind, box: box, area: area }, 'search'); };
-    if (kind && window.BCM.permits) told();
-    else if (kind) {
+    // A pasted coordinate has no kind: only ground closed to everyone is said there
+    var told = function () { if (kind) window.BCM.permits.show(el, lngLat, { name: name, kind: kind, box: box, area: area }, 'search'); else window.BCM.permits.show(el, lngLat); };
+    if (window.BCM.permits) told();
+    else {
       var wait = document.readyState === 'loading', rules = noRules(el, wait);
       if (wait) document.addEventListener('DOMContentLoaded', function () { rules.remove(); if (window.BCM.permits) told(); else noRules(el); }, { once: true });
     }
