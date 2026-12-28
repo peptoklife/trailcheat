@@ -168,7 +168,7 @@ def wrong(h):
             bad("late is 1, for a closure with a last day every year")
         if "hand" in s and (s["hand"] != 1 or b or s.get("look")):
             bad("hand is 1, for a closure without an end or a day to look")
-        if "look" in s and (b or not any(r[3:] == [s["look"], "look"] for r in rules)):
+        if "look" in s and (b or not any(r[3:] == [s["look"], "look"] for r in h["rules"])):
             bad("look is the day to look again of the rule, for a closure without an end")
         if "usual" in s:
             if b or not re.fullmatch(ONCE, s["usual"]) or not h["read"] < s["usual"]:

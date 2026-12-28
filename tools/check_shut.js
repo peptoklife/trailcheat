@@ -60,6 +60,7 @@ function trip(g, from, to, shut, date, kind) {
     const h = net([['', 0, A, P(0, 0), B], ['Long Way', 0, A, P(-6, 8), P(6, 8), B]], names, [['unclassified', { access: 'yes' }]]), bare = Object.assign({}, main, { on: ['no name'] });
     is('no name, along a line', trip(h, A, B, place(bare)), { ok: true, km: 28, around: ['x/0'] });
     is('no name, in a box', trip(h, A, B, place({ name: 'Here', who: 'all', in: [[-110.1, 39.99, -109.9, 40.01]], on: ['no name'] })), { ok: true, km: 28, around: ['x/0'] });
+    is('no name, an open road that only crosses the line', trip(net([['', 0, P(0, -5), P(0, 0), P(0, 5)], ['Other Road', 0, A, P(0, 0), B]], names, [['unclassified', {}]]), P(0, -5), P(0, 5), place(bare)).ok, true);
     is('no name never means a road with one', trip(g, A, B, place(bare)), { ok: true, km: 10 });
     is('no name with neither is a broken entry', W.readRules({ v: 1, hikes: place({ name: 'Here', who: 'all', on: ['no name'] }) }).whole, false);
   }
@@ -67,6 +68,11 @@ function trip(g, from, to, shut, date, kind) {
   is('an outline closed to some machines: every road in it, for them only', ['utv', 'motorcycle', 'car', 'foot'].map(k => trip(g, A, B, ground([[square(-1.5, -1, 2, 1)]]), '2027-01-10', k).km), [28, 10, 10, 10]);
   is('a hole in the outline is not part of it', [P(4, -3), P(0, -3)].map((to, i) => trip(g, [P(4, -1), P(0, -1)][i], to, ground([[square(-2, -6, 6, -0.1), square(3, -5, 5, -0.2)]]), '2027-01-10', 'utv').ok), [true, false]);
   is('in an outline, only the roads without a name', trip(g, A, B, ground([[square(-1.5, -1, 2, 1)]], { on: ['no name'] }), '2027-01-10', 'utv'), { ok: true, km: 10 });
+  {                                      // the open road at the edge of the ground may have no name here
+    const h = net([['', 0, A, P(0, 0), B]], names, [['unclassified', {}]]), here = more => place({ name: 'A park', who: 'all', shape: 1, on: ['no name'] }, Object.assign({ shape: [[square(-1.5, -1, 2, 1)]] }, more));
+    is('a road without a name in an outline', trip(h, A, B, here({})).ok, false);
+    is('the same road, when the place says that it is open ("clear")', trip(h, A, B, here({ clear: [[A, P(0, 0), B]] })), { ok: true, km: 10 });
+  }
   is('two outlines', trip(g, A, P(-6, -5), ground([[square(1, -1, 2, 1)], [square(-7, -4, -5, -2)]]), '2027-01-10', 'atv').ok, false);
   is('the road outside the outline stays open', trip(g, B, P(2.4, 0), ground([[square(-1.5, -1, 2, 1)]]), '2027-01-10', 'utv'), { ok: true, km: 3 });
   is('a straight leg out of it', W.solve(g, 'car', 110, [P(0.5, 0), B], [false, true], '2027-01-10', shut), [{ straight: true, inside: [['x/0'], []], over: { 'x/0': 'shut' } }]);
