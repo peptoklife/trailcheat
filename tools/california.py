@@ -96,7 +96,13 @@ def place_name(kind, unit, owner):
 def not_public(a):
     """Ground of a company, a land trust or an owner the record does not know, closed or with no word on access: private ground a public agency only looks after.
     PAD-US has it among the public land (San Geronimo, a closed golf course). Easements are in another list of PAD-US, which we do not read."""
-    return a["Own_Type"] in ("PVT", "NGO", "UNK") and a["Pub_Access"] in ("XA", "UK")
+    return a["Own_Type"] in ("PVT", "NGO", "UNK") and a["Pub_Access"] in ("XA", "UK") and a["Unit_Nm"] not in PUBLIC_NOW
+
+
+# Bought by the public since the record was made (PAD-US 4.1 still has California's list of 2022): its name in the record -> its name today, checked by hand on the agency's own page.
+# San Geronimo, Marin County: the old golf course, there the Trust for Public Land's. Marin County Parks manages the park (sunrise to sunset; walking, bicycles, horses), the county's
+# Fire Department the Commons with the parking. No motor use is listed. https://www.parks.marincounty.gov/parkspreserves/parks/san-geronimo-park (read 28 Dec 2026)
+PUBLIC_NOW = {"San Geronimo County Park": "San Geronimo Park and Commons"}
 
 
 SHUT_OUT = " (no public access on record)"
@@ -235,7 +241,7 @@ def land(out, seen):
             name = ""
         if kind == "US Fish and Wildlife Service land" and "Refuge" in name:
             kind = "National wildlife refuge"
-        name = shut_out(a, kind, name)
+        name = PUBLIC_NOW.get(a["Unit_Nm"]) or shut_out(a, kind, name)
         for poly in fetch_land.clip((f.get("geometry") or {}).get("rings") or [], areas.BOX):
             for p in pieces(Polygon(poly[0], poly[1:]).buffer(0).intersection(here)):
                 found.setdefault(order.index(who), []).extend(
