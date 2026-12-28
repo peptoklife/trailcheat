@@ -73,6 +73,17 @@ PREFERRED = {
     "tahoe": {"Rubicon Trail", "Tahoe Rim Trail"},
     "yosemite": {"John Muir Trail", "Half Dome", "Clouds Rest", "Mist Trail"},
     # Ontario
+    "wawa": {"Orphan Lake Trail", "Nokomis Trail", "Peat Mountain Trail", "Coastal Trail", "Old Woman Bay"},
+    "agawa": {"Coastal Trail", "Agawa Rock Pictographs Trail", "Edmund Fitzgerald Trail", "Pancake Bay Provincial Park"},
+    "searchmont": {"Towab Trail"},
+    "sleepinggiant": {"Top of the Giant Trail", "Kabeyun Trail", "Sea Lion Trail", "The Sleeping Giant"},
+    "kakabeka": {"Mountain Portage Trail", "Kakabeka Falls"},
+    "ouimet": {"Ouimet Canyon Trail"},
+    "sudbury": {"Lake Laurentian Loop"},
+    "restoule": {"Fire Tower Trail"},
+    "bonecho": {"Cliff-Top Trail", "Mazinaw Rock", "Abes and Essens Lakes Trail", "K & P Trail"},
+    "parrysound": {"Seguin Recreational Trail", "Muskiig Trail", "Rose Point Recreational Trail", "Park-To-Park Trail"},
+    "kincardine": {"Bruce County Rail Trail"},
     "algonquin": {"Track and Tower Trail", "Mizzy Lake Trail", "Centennial Ridges Trail", "Lookout Trail", "Booth's Rock Trail", "Barron Canyon Trail", "Western Uplands Backpacking Trail", "Highland Backpacking Trail", "Algonquin Logging Museum Trail"},
     "barroncanyon": {"Barron Canyon Trail", "Barron Canyon", "High Falls Trail"},
     "huntsvilleon": {"Stubb's Falls Trail", "Big Bend Lookout Trail", "Seguin Recreational Trail"},
@@ -89,13 +100,19 @@ PREFERRED = {
     "northumberland": {"Northumberland Forest Trails", "Hastings Heritage Trail"},
     "redrocknv": {"Calico Tanks Trail", "Calico Hills Trail", "Turtlehead Peak Trail", "Ice Box Canyon Trail", "Keystone Thrust Trail", "Pine Creek Canyon Trail", "La Madre Spring Trail",
                   "Cathedral Rock Trail", "Mary Jane Falls Trail", "Upper Bristlecone Trail", "Red Rock Scenic Drive", "Cottonwood Pass", "Red Rock Canyon National Conservation Area"},
-    "valleyoffire": {"Old Arrowhead Road", "Rainbow Vista Trail", "Elephant Rock Trail", "Valley of Fire State Park"},
+    "valleyoffire": {"Logandale Trails", "Old Arrowhead Road", "Rainbow Vista Trail", "Elephant Rock Trail", "Valley of Fire State Park"},
     "showlow": {"Maverick OHV Trail", "Los Burros Trail", "Country Club Trail", "Panorama Trail"},
     "sunriseaz": {"West Baldy Trail #94", "East Baldy Trail #95", "Railroad Grade Trail", "Thompson Trail"},
     "alpineaz": {"Escudilla National Recreation Trail #308", "Bear Wallow Trail"},
     "grandcanyon": {"Bright Angel Trail", "South Kaibab Trail", "North Kaibab Trail", "Hermit Trail"},
     "lakepleasant": {"Toms Thumb Trail", "Camelback Mountain", "Piestewa Peak"}, "phoenix": {"South Mountain Park"}, "superstitions": {"Peralta Canyon Trail", "Siphon Draw Trail"}, "mountlemmon": {"Romero Trail"},
     "cedropeak": {"La Luz 05137"}, "robledo": {"Dripping Springs Trail", "Organ Needle Trail"}, "lakehavasu": {"Crack-In-The-Mountain-Trail (Yellow)"},
+    "lakemead": {"Arizona Hot Springs", "Gold Strike Hot Springs", "Goldstrike Canyon", "Historic Railroad Trail", "Liberty Bell Arch", "River Mountains Loop", "Nellis Dunes Recreation Area"},
+    "page": {"Horseshoe Bend Trail", "Horseshoe Bend Overlook", "Cathedral Wash Trail", "Spencer Trail", "Lower Antelope Canyon Trail", "Upper Antelope Canyon"},
+    "ironwood": {"Hunter Trail", "Sunset Vista Trail"}, "tucsonmountains": {"Hugh Norris Trail", "King Canyon Trail", "Sendero Esperanza Trail", "Valley View Trail", "Signal Hill Trail"},
+    "cochise": {"Cochise 279", "Slavin Gulch 332"}, "petrifiedforest": {"Blue Mesa", "Crystal Forest Trail", "Giant Logs Trail"},
+    "chaco": {"Pueblo Alto Loop Trail", "Penasco Blanco Trail", "Bisti Trail", "South Mesa Trail"}, "jean": {"Jean Dry Lake", "Roach Dry Lake", "Teutonia Peak Trail"},
+    "goldbutte": {"Gold Butte National Monument"}, "safford": {"Hot Well Dunes Recreation Area"}, "sandmountain": {"Sand Mountain Recreation Area"},
     "moab": {"White Rim Road", "Hidden Valley", "Slickrock", "Elephant Hill"},
 }
 TRAILS = {"Hiking trail", "Motor trail", "Snowmobile trail", "Road or trail", "Route of several trails"}
@@ -237,6 +254,13 @@ def main():
                     rows.append(row)
         out[a] = rows
         highlights[a] = [row for _, row in featured.values()]
+    # A short unnamed-kind piece ("Road or trail") of a trail that runs through many squares must not come before those:
+    # Search ranks that kind above hiking trails. It stays in its square's own list. (Pacific Crest Trail, 27 Dec 2026)
+    # Five squares or more: a shorter trail elsewhere with the same name (South Rim Trail in Big Bend) is another trail and keeps its row.
+    squares = Counter(plain(r[0]) for rows in highlights.values() for r in rows if r[1] in TRAILS and len(r) == 5)
+    long = {name for name, n in squares.items() if n >= 5}
+    for a, rows in highlights.items():
+        highlights[a] = [r for r in rows if not (r[1] == "Road or trail" and len(r) == 4 and plain(r[0]) in long)]
     by_hand = {}
     for a, rows in riding_places().items():
         if a not in highlights:
