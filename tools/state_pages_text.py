@@ -216,7 +216,7 @@ STATES = {
            "credits": ["USGS Protected Areas Database (PAD-US) 4.1, changed"]},
     "PA": {"name": "Pennsylvania", "slug": "pennsylvania", "go": "watergap", "at": "the Delaware Water Gap",
            "intro": "The northeast: Mount Minsi and the Delaware Water Gap, Raymondskill Falls and Dingmans Falls, the McDade Recreational Trail, Promised Land and the Poconos, and Blue Mountain with the Appalachian Trail. The rest of Pennsylvania is not on the map yet.",
-           "motor": "The ATV trails of the state forests are missing: the state made its list for planning only. In state forests ATVs may use only the trails marked for them, in summer. State parks and state game lands are closed to them.",
+           "motor": "The ATV trails of the state forests are missing: the state made its list for planning only. In state forests ATVs may use only the trails designated for them: from the Friday before Memorial Day through the last full weekend in September, and some of them again in winter. State parks and state game lands are closed to them.",
            "gaps": ["The state forests’ ATV trails are missing.", "The state’s hunting units are missing."],
            "lots": "Only some counties let their parcel maps be used. Elsewhere a tap tells who manages the land in general.",
            "hunt": "Pennsylvania Game Commission",

@@ -191,7 +191,7 @@
       note: 'Approximate, not a survey. Shown when zoomed in. In California, Colorado, Idaho, Maine, Montana, Nevada, North Carolina, Utah, Vermont, Virginia and Washington: only parcels of about 10 acres or more, in North Carolina 20 acres or more, there and in Vermont and Virginia not inside the towns, in California only Mono and Nevada counties, in the state of Nevada only Douglas, Humboldt, Lander (as of 2023) and Pershing counties and not inside towns, in Colorado not inside the larger towns, and in Idaho only Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington counties. None for the rest of California, Idaho and Nevada, for the states of Kentucky, Michigan, Minnesota, New Hampshire, New Mexico, New York, South Dakota, Tennessee, West Virginia, Wisconsin and Wyoming, for Arizona so far, or for these Colorado counties: Alamosa, Chaffee, Conejos, Costilla, Delta, Fremont, Jackson, Las Animas, Mineral and Montrose: there a tap tells who manages the land in general, not where the boundary is.',
       samples: [S('lotPrivate'), S('lotPublic')] },
     { id: 'buildings', label: 'Buildings in 3D', on: true,
-      note: 'Only in the 3D and standing views, and only in a few places so far: the town of Granite, the tall buildings of Boise and Salt Lake City (over about five floors), and the ski areas that have a 3D map here. Shapes and heights are approximate: most were measured from the air in 2020 and 2023, a few in the two cities come from OpenStreetMap or from a number of floors. Private property unless a sign says otherwise: do not go in without permission.',
+      note: 'Only in the 3D and standing views, and only in a few places so far: the town of Granite, the tall buildings (over about five floors) of Albuquerque, Boise, Colorado Springs, Denver, Reno and Salt Lake City, and the ski areas that have a 3D map here. Shapes and heights are approximate and some years old: most were measured from the air between 2017 and 2023, a few in the cities come from OpenStreetMap or from a number of floors. Private property unless a sign says otherwise: do not go in without permission.',
       samples: [S('building')] },
     { id: 'trees', label: 'Trees in 3D', on: true,
       note: 'Only in the 3D and standing views, and only at ski areas that have a 3D map here. Where the trees stand and how tall they are is approximate, worked out from pictures from the air. Not every tree is drawn: open ground here can have trees.',
@@ -3157,6 +3157,7 @@
     eager = false;
     loadNames();
     if (!waiting) { step = 4; search(true); return; }
+    if (!towns) search(true);
     setTimeout(function () { if (step === 3 && !find.hidden) { eager = true; search(true); } }, 10000);
   }
   // Keep only the best few entries. Equal entries retain manifest order.
@@ -4020,6 +4021,10 @@
     while (n < drawn.rows.length && findList.children[n] && findList.children[n].getBoundingClientRect().top < end) n++;
     return drawn.rows.slice(0, n);
   }
+  // "Open map area" rows that are on the screen stay on their line when more names arrive: a finger may be on its way to one
+  function putBack(rows, stay) {
+    stay.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (s) { rows.splice(Math.min(s[0], rows.length), 0, s[1]); });
+  }
   // Where the ski areas of that name go: 0 is before the places. "Telluride" is the town and "Mount Hood" the mountain, then the ski area by them;
   // a village of the name somewhere else stays behind the ski area. The town by the ski area comes before its namesakes, unless one is near the visitor.
   function skiPlace(s, found, says, late) {
@@ -4124,11 +4129,16 @@
     if (!gps && AREAS && !cells && !window.BCM.pick) {
       var query = placeQuery(text), directoryNames = placeDirectory().byName;
       var matchesArea = directoryNames.get(bare(text)) || directoryNames.get(bare(query.place));
+      var shown = late ? onScreenRows() : [], stay = [];
       if (matchesArea) matchesArea.forEach(function (a) {
+        var at = shown.findIndex(function (r) { return r.area === a; }), row = { area: a, title: a.name, sub: 'Open map area', act: function () { goArea(a); } };
+        if (at >= 0) { stay.push([at, row]); return; }
+        if (!towns && step < 3 && loading) return;      // the town of that name is on its way, and comes first. After 4 seconds: theRest()
         if (query.ends && query.states.length && !(a.states || []).some(function (s) { return query.states.indexOf(s) >= 0; })) return;
         if (found.some(function (o) { return o.a === a && bare(o.p[0]) === bare(query.place || text); })) return;
-        rows.push({ title: a.name, sub: 'Open map area', act: function () { goArea(a); } });
+        rows.push(row);
       });
+      putBack(rows, stay);
     }
     skiLater.forEach(function (r) { rows.push(r); });
     flights.filter(function (a) { return !a.sure; }).forEach(function (a) { flight(a.airport); });
