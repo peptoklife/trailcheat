@@ -550,7 +550,7 @@ def season(p):
 
 # Private roads whose owner's own rules OpenStreetMap does not hold, by name and area: these words replace the map's.
 # Mount Washington Auto Road, read 27 Dec 2026: mt-washington.com/atvs-utvs ("Open to ATVs / UTVs to share the road", by reservation; "No dirt bikes or trail bikes allowed"),
-# /vehicle-restrictions ("No bicycles"), /hours-and-dates-of-operation (cars from early April, at first on weekends only, to October 31). The rest is said by layers/permits.json.
+# /vehicle-restrictions ("No bicycles"), /hours-and-dates-of-operation (cars from early April, at first on weekends only, to October 31), /faq (28 Dec 2026: no hiking on it in winter). The rest, the winter closure for walkers too, is said by layers/permits.json.
 OWNERS = {("whitemountains", "Mount Washington Auto Road"): {"bicycle": "no", "motorcycle": "no", "motor_vehicle:conditional": "no @ (Nov 1-Mar 31)"}}
 
 # Closures an agency tells in words, a winter's or one without an end, are never written into the roads here: they belong in layers/permits.json ("shut"), with their year and their day to look again.
