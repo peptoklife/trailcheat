@@ -65,6 +65,7 @@
       var off = layers.hidden(g.id);
       var seasonal = g.id === 'mvum' && off && layers.parts(g.id).some(function (part) { return part.only; });
       var most = layers.size(g.id);          // another country has its own parts
+      tally.classList.toggle('partial', !!off);
       tally.textContent = !most ? '' : seasonal ? 'Seasonal only' : (most - off) + ' of ' + most;
       count.textContent = seasonal ? 'Seasonal only' : (most - off) + ' of ' + most + ' selected';
       all.disabled = !off && layers.get(g.id);

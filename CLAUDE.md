@@ -14,7 +14,7 @@ no charge. This repository is PUBLIC: everything committed here can be read by a
 - Property data: lines only. No owner names, no lot numbers (the owner asked for lines only).
 - A visitor's location stays on their device. No analytics, no tracking, no storing or sending
   of location. `localStorage` holds only the base map, the layer switches, the switches of their parts (`part:<key>`) and
-  the carrier and own icon picked, the visitor's own markers, way back spot and recorded track (added 24 and 25 Dec 2026 at the owner's request: on the device only, no login, never sent;
+  the carrier and own icon picked, the size the round map was dragged to (`round-size`), the visitor's own markers, way back spot and recorded track (added 24 and 25 Dec 2026 at the owner's request: on the device only, no login, never sent;
   a track is recorded only after the visitor taps "Record my track"), and the trips they plan with the one being followed (`trips`, `trip-now`: 25 Dec 2026, on the device only).
 - Every downloadable sheet is laid out on a grid anchored to the town point. Before publishing
   any map, check where its center falls, not only its labels. Publish only maps that are
@@ -94,7 +94,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   `paradise`, `tuscarora`, `elko` (`tools/nevada.py`).
   - A server can send an empty answer without an error: every fetch must check it against the server's own count.
   - The MVUM service has almost no routes for the Beaverhead-Deerlodge National Forest (`philipsburg`, `anaconda`, `butte`, `pioneer`): keep the warning.
-  - Nevada has property lines only in Douglas, Humboldt, Lander and Pershing counties (27 Dec 2026: 10 acres or more, none in towns, shape only). The state's layer and the other counties forbid it, ask for more than the owner has agreed to, or have no service: each with its words in `tools/nevada.py`. No BLM route records.
+  - Nevada has property lines only in Douglas, Humboldt, Lander and Pershing counties (27 Dec 2026: 10 acres or more, none in towns, shape only). The state's layer and the other counties forbid it, ask for more than the owner has agreed to, or have no service: each with its words in `tools/nevada.py`. No BLM route records in the north.
   - "Tribal land" has its own color and tells people to ask the tribe. It is not in the printed legend yet: add it there before the first sheet that touches a reservation.
   - USGS lists routes over snow among its trails (`trailtype` "Snow Trail"): `fetch_trails.py` leaves them out, or they would show as hiking trails.
   - A route can have two seasons (`01/01-10/14,12/02-12/31`): `js/ride.js` reads one or two. Checked for all 366 days.
@@ -162,9 +162,12 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - `build_layers.py` and `build_routes.py` keep an area's line in `layers/areas.json` when its folder is not on disk (a partial copy of the repository). To take an area off the site, take it out of `areas.py`.
   - Photo: NAIP 2024, 2 ft, in the box called `IDAHO` in `js/map.js`. No cell coverage yet: the FCC's files are not here.
   - An empty or uneven answer can be right (no hunting in Yellowstone, no forest near Recluse, a shape half a metre outside the box): the tools check the server's own count before they accept it.
-- Arizona and New Mexico (26 Dec 2026): 37 squares: `snowbowlaz`, `sedona`, `jerome`, `prescott`, `lakepleasant`, `mountlemmon`; `taos`, `santafenm`, `jemez`, `sandianm`, `cedropeak`, `ruidoso`, `alamogordo`; and the second dozen `phoenix`, `superstitions`, `fourpeaks`, `payson`, `tucson`, `grandcanyon`, `pecosnm`, `angelfire`, `gila`, `silvercitynm`, `farmington`, `robledo`; and the third `sunriseaz`, `jacoblake`, `arizonastrip`, `lakehavasu`, `quartzsite`, `patagonia`, `chiricahuas`, `lascruces`, `chama`, `mounttaylor`, `socorro`, `carlsbad`.
+- Arizona and New Mexico (26 Dec 2026): 40 squares: `snowbowlaz`, `sedona`, `jerome`, `prescott`, `lakepleasant`, `mountlemmon`; `taos`, `santafenm`, `jemez`, `sandianm`, `cedropeak`, `ruidoso`, `alamogordo`; and the second dozen `phoenix`, `superstitions`, `fourpeaks`, `payson`, `tucson`, `grandcanyon`, `pecosnm`, `angelfire`, `gila`, `silvercitynm`, `farmington`, `robledo`; and the third `sunriseaz`, `jacoblake`, `arizonastrip`, `lakehavasu`, `quartzsite`, `patagonia`, `chiricahuas`, `lascruces`, `chama`, `mounttaylor`, `socorro`, `carlsbad`; then `showlow`, `alpineaz` (the White Mountains) and `swansea` (Highway 95 between Lake Havasu and Parker).
   Yuma lies in California's `picacho` and `buttercup`, which hold both states since that day. `patagonia` and `lascruces` end at the Mexican border.
-  Sources, terms and what was left out: top of `tools/arizona.py` and `tools/new_mexico.py` (both need shapely). 65 more squares are worked out in `workshop/state-prep/arizona` and `.../new-mexico` (`squares.json`, `notes.md`).
+  Sources, terms and what was left out: top of `tools/arizona.py` and `tools/new_mexico.py` (both need shapely). About 60 more squares are worked out in `workshop/state-prep/arizona` and `.../new-mexico` (`squares.json`, `notes.md`).
+  - Southern Nevada (27 Dec 2026): `redrocknv` (Las Vegas, Red Rock Canyon, the Spring Mountains) and `valleyoffire` (with Logandale Trails). BLM's route layer has records around Logandale only, most without a vehicle class: keep the warning.
+  - Sedona's official OHV routes are in `data/trail_names.json` by Forest Service road number (`mvum`, `near`), from the State Parks list; `trail_names.numbered()` puts the name on the route. Soldier Pass needs a permit: the popup says so and links to it.
+  - Clinics that are a school, day-care, shelter, children's home, treatment, rehabilitation, nursing or women's clinic get no badge and no row in Search: `roads.care()`; `clean_names.py` takes them out of a built square.
   - Their `data/<id>/` and `layers/<id>/` are NOT in this repository: only in the storage (`from` in `layers/areas.json`) and on the owner's computer. `build_sizes.py` keeps the last sizes of a stored area that is not on this computer.
   - OpenStreetMap: `~/.cache/trailcheat/southwest.osm.pbf` holds these two states together with California and Nevada (`tools/osm_local.py --make southwest arizona new-mexico california nevada`). A square that also touches another state needs that state in the same file; `lascruces` has a corner of Texas (`osm_states` in `areas.py`), so it asks Overpass.
   - State Trust land needs a permit in both states. The names `Arizona state land, ...` and `New Mexico State Trust land ...` make the tap say so (`js/map.js`): keep those beginnings. BLM Arizona does not tell trust land from the little other state land.
@@ -174,6 +177,14 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - No hunting layer in Arizona: Game and Fish forbids copies without a written agreement. No property lines yet in either state: only Navajo County's may be used, and none of its land is in these squares.
   - A snow trail is drawn only when the Forest Service's record opens it to snowmobiles: most there are ski trails.
   - `AREA` in `js/map.js` reaches 31.2 N and 103.2 W; the photo box ends at 102.9 W.
+- Ontario, Canada (27 Dec 2026, a visitor's request): 17 squares, `"states": ("ON",)`, `"country": "Canada"`. `AREA=<id>` with `tools/ontario.py` (Land Information Ontario under the Open Government Licence - Ontario, and OpenStreetMap through
+  `osm_local.py`; the whole province once in `~/.cache/trailcheat/ontario`, writes all of `data/<id>/`), then `fetch_osm_extra.py`, `build_layers.py`, `build_routes.py`. Not `make_area.py`.
+  - `js/ontario.js` holds the province's outline (the border runs through squares, so `regionAt()` asks it, and moving the map over the border changes sides: `crossed()` in `js/map.js`), the words of every popup, and the passes, each with its link and the day it was read. Read those pages again each spring.
+  - Never "open" or "legal": the Ontario Trail Network says which uses are on record, and who runs a trail. ATVs, never side-by-sides: the record does not name them. The road rules (Ontario Regulation 316/03) were not read: say only that they differ by municipality.
+  - Left out on purpose: property lines, the maps of snowmobile and ATV clubs and of the Bruce Trail Conservancy, the province's AerialImagery service, inspectors' names in the barrier list.
+  - Topo and photo: the province's own tiles (`ON_BASE`), backup Natural Resources Canada. Not saved for offline yet. Weather: Environment and Climate Change Canada, the nearest town (`canada()` in `js/weather.js`), its alerts word for word.
+  - Trip planner: `"land": "ON"`, the American `judge()` with a few of its own rules. In parks and conservation reserves an off-highway vehicle gets a trail only where its use is on record.
+  - Page `/ontario` (`ontario_page()`): when something missing is added, change it, `WORDS.ON.fresh` in `js/abroad.js` and this. Next: Lake Superior Park, Sault Ste. Marie, Sleeping Giant, Thunder Bay.
 - Switzerland (26 Dec 2026, the first country outside the US): 21 squares for the whole country and Liechtenstein, `"states": ("CH",)`, `"country"`, `"regions"` (cantons; the list of places shows a square under each). Sources and terms: top of `tools/switzerland.py` and `/sources`. `AREA=<id>` with the venv Python: `tools/switzerland.py` (reads whole-country files kept in
   `~/.cache/trailcheat/switzerland`, about 0.85 GB; writes all of `data/<id>/`), then `build_layers.py`, then `build_routes.py`. Not `make_area.py`. Two squares at once at most, but `build_layers.py` and `build_routes.py` one after the other (both write `areas.json`).
   Squares of 0.80 x 0.58 degrees from 5.95 E, 45.81 N, the crowded ones cut in two. Their files are not in the repository. Inside places of 2,000 people or more, small streets and paths without signs are left to the base map.
@@ -214,6 +225,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
     layers bind whoever uses them to a contract: the owner decides, not a tool. `new_york.wilderness()` puts the state's wilderness in the wilderness layer, because bicycles are not allowed there (6 NYCRR 196.7).
   - Trails are USGS's and OpenStreetMap's in both states; no snowmobile or ATV trails were found that may be used. `LAND_RULES` in `js/map.js` says the rules of Baxter and Acadia on every tap there: read the parks' pages again each spring.
   - The Maine and New York corners of the New Hampshire and Vermont squares get these records when those squares are fetched again.
+- West Virginia and Virginia (27 Dec 2026): the Hatfield-McCoy counties and Shenandoah first. Sources, terms and what was left out: top of `tools/west_virginia.py`, `tools/virginia.py` and of the module of each neighbor. The state's trail inventory is used for Hatfield-McCoy only.
+  Ohio and Maryland have no page of their own yet (`LATER` in `tools/build_state_pages.py`): only corners of squares reach into them.
 - Riding parks that sell permits (Hatfield-McCoy, Windrock; the owner's decision, 26 Dec 2026): never their own maps, only public records and OpenStreetMap. The feature carries `park` ("hatfield"), `PARKS` in `js/map.js`
   holds the words and the fixed links to the park's own maps. A trail, a road and a site can carry it.
 - OpenStreetMap files: `osm_local.py --make states-east <states>` makes a file of its own for some states; the first file that holds every state of an area is read.
@@ -381,6 +394,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Compass on: the view turns with the phone, and a drag to the side is kept as a correction. Up and down is always by hand.
   To spare the servers, the OSIP, NAIP and steepness pictures, hill shading, names and property lines are off while standing (USGS photo instead).
   About 65 pictures (1.5 MB) to start and 550 to 650 (about 13 MB with the photo) for a full turn. Summits come from `places.json`, up to 35 miles, only when no ground hides them; no heights are printed.
+  Zoom while standing (27 Dec 2026, asked for by the owner): wheel, pinch, the + and - buttons and the + and - keys, up to 8 times (`NEARER`), by a longer lens: the eye never moves. Topo / Satellite works there too.
+  MapLibre finds no ground in such a narrow view by itself: `limits()` picks the pieces with a view that reaches lower, and `finer()` swaps the far ones for sharper ones, only inside the view. Test it on a computer AND a phone.
 - Dial and small map while standing (`js/around.js`, 25 Dec 2026, asked for by the owner): a dial at the top right (up is the way you look, true north) and a round map in the
   standing card that turns with the view, with the real width of the view as a wedge. `js/stand.js` calls `B.around(view)` at every change and `B.around(null)` at the end; `B.stand.turn(degrees, done)` turns
   the view (a tap on the small map uses it, not while the phone turns the view); a finger spins the round map and the view with it, also while the phone turns the view (kept as a correction), two fingers zoom and turn (the owner, 27 Dec 2026). It is a plain canvas turned by CSS, not a second MapLibre: no second graphics context to lose. Made when standing starts, removed when it ends.
@@ -500,7 +515,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 
 ## Warnings the site must always show
 - MVUM records with dates missing (27 Dec 2026; `nodates` and the `ask_` fields of `settle()` in `js/vehicles.js`, for the map, saved files and the planner alike). About 500 records in 50 areas say "Seasonal" and give no season: drawn dashed,
-  "dates not in the record: ask the ranger district", never "all year"; the planner warns. About 700 (most in the Prescott National Forest) say "open to all vehicles" and leave the dates of some vehicles blank: a blank is not "not allowed".
+  "dates not in the record: ask the ranger district", never "all year"; the planner warns. About 700 (most in the Prescott National Forest) say "open to all vehicles" and leave the dates of some vehicles blank: a blank is not "not allowed": judged vehicle by vehicle, dashed, never green (on a seasonal route: "part of the year, dates not in the record"). Where the other vehicles' dates agree, the blank one is closed when they are.
 - Property lines are approximate, not a survey.
 - Forest Service motor vehicle use maps are the legal authority. The MVUM data has NO routes
   for the Whitman or Malheur sides, so a missing route there does not mean open or closed.

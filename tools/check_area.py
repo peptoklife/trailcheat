@@ -121,6 +121,8 @@ LAND = {
     "Bureau of Reclamation land", "National Park Service land", "National wildlife refuge",
     "Army Corps of Engineers land", "US Fish and Wildlife Service land", "Other federal land",
     "Department of Energy land",
+    # Ontario (tools/ontario.py)
+    "Crown land", "Provincial park", "Provincial park, no staff or services", "Conservation reserve", "Conservation area or local forest", "First Nation land",
     # Switzerland (tools/switzerland.py); "No data" is the ground past the border
     "Federal wildlife reserve", "Federal wildlife reserve, partly protected", "No data", *(
         k + e for k in ("Swiss national park", "Regional nature park", "Nature discovery park", "National park") for e in ("", ", planned")),
@@ -263,7 +265,7 @@ def properties(r, p, point):
             sourced = layer in ("mines", "springs") or (
                 layer == "sites" and str(p.get("note", "")).startswith(("From OpenStreetMap", "BLM site")))
             check_name(r, p[field], point, sourced)
-    if layer == "sites" and roads.home(p.get("name"), p.get("icon")):
+    if layer == "sites" and (roads.home(p.get("name"), p.get("icon")) or roads.lived_in(p.get("name"))):
         r.fail("a home on the map")
     if layer == "tax_lots":
         if "private" in p and type(p["private"]) is not bool:
@@ -454,7 +456,7 @@ def places(r, data, box):
         if not isinstance(row, list) or len(row) not in (4, 6):
             r.fail("invalid search row")
             continue
-        if row[1] == "Town or place" and roads.home(row[0]):
+        if row[1] == "Town or place" and roads.home(row[0]) or row[1] in ("Town or place", "Campground, trailhead or site") and roads.lived_in(row[0]):
             r.fail("a home in Search")
         p, q = row[2:4], row[-2:]
         point = p == q
@@ -679,6 +681,11 @@ def coverage(area, definition, r, neighbours):
     required = REQUIRED.copy()
     if "CH" in definition.get("states", ()):      # its own few layers, no US square to compare with
         for r.layer in sorted((required | {"ski_lifts"}) - r.files):
+            r.fail("required file missing")
+        r.layer = ""
+        return
+    if "ON" in definition.get("states", ()):      # no US square to compare with either; no property lines and no wilderness on record there
+        for r.layer in sorted((required | {"gates", "hunt_units", "routes"}) - r.files):
             r.fail("required file missing")
         r.layer = ""
         return
