@@ -227,8 +227,10 @@ def land(out, seen):
 
     found = {}                                     # the place in MANAGER -> [(kind, name, polygon)]
     order = list(MANAGER)
-    for f in montana.everything(PADUS, "Mang_Name,Own_Type,Pub_Access,Loc_Own,Unit_Nm,GIS_Acres", batch=10, maxAllowableOffset=0.0002, geometryPrecision=5):
+    for f in montana.everything(PADUS, "Mang_Name,Own_Name,Own_Type,Pub_Access,Loc_Own,Unit_Nm,GIS_Acres", batch=10, maxAllowableOffset=0.0002, geometryPrecision=5):
         a = f["attributes"]
+        if a["Mang_Name"] == "NGO" and a["Own_Name"] == "SPR" and a["Pub_Access"] == "OA":      # a state park that a friends' group runs for State Parks, open to all:
+            a["Mang_Name"] = "SPR"                                                             # Austin Creek and Mendocino Woodlands (State Parks' own list has Austin Creek as a "Park Unit operated by other entity", 28 Dec 2026)
         who, kind = a["Mang_Name"], MANAGER.get(a["Mang_Name"])
         if not kind or a["Unit_Nm"] in NOT_NOW:
             seen[f"PAD-US {who}"] = seen.get(f"PAD-US {who}", 0) + 1
