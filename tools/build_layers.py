@@ -19,6 +19,7 @@ import ebikes
 import old_names
 import pack_layers
 
+import check_built
 import fetch_mvum
 import roads
 import riding
@@ -700,7 +701,7 @@ def in_parts(g):
 
 
 def main():
-    path = os.path.join(ROOT, "layers", "areas.json")
+    path, read = os.path.join(ROOT, "layers", "areas.json"), check_built.sums(areas.AREA)
     if not os.path.isdir(OUT) and os.path.exists(path) and any(a["id"] == areas.AREA and a.get("from") for a in json.load(open(path))):
         raise SystemExit(f"layers/{areas.AREA} is only in the storage: put its folder back first, or its cell coverage and trip roads would be lost")
     os.makedirs(OUT, exist_ok=True)
@@ -854,6 +855,7 @@ def main():
     with open(f"{path}.{os.getpid()}", "w") as f:       # swapped in whole: another area may be built at the same time
         json.dump(index, f, separators=(",", ":"))
     os.replace(f.name, path)
+    check_built.note(areas.AREA, read)
 
 
 def not_twice(name, feats, other):

@@ -201,6 +201,7 @@ html:not(.embed-idle):not(.standing) .map-page { --bar-h: calc(var(--header-row)
 .ski-beyond { display: flex; align-items: center; min-height: 44px; margin-top: 4px; color: #a3201a; font-size: 14px; font-weight: 600; }
 .ski-beyond[hidden] { display: none; }
 .first-word, .pop p.first-word { color: #a3201a; font-weight: 700; }
+.pop p.saved-closures { color: #863c15; font-weight: 650; }
 @media (max-width: 699px) { body:has(.maplibregl-popup .spot-menu) #ski-bar { display: none; } }      /* a phone: the ski card lay on the popup and hid its name and first closure lines; it is back when the popup closes */
 @media (max-width: 699px) { body:has(.pop[data-backcountry]) #ski-bar, body:has(.pop[data-backcountry]) #ski-back { display: none; } }
 .tool-btn.ghost { background: #fff; color: var(--brand); border: 1.5px solid var(--brand); }
@@ -1090,6 +1091,10 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 #trip-out { font:700 19px/1.15 Georgia,serif; color:var(--brand); margin-bottom:4px; overflow-wrap:anywhere; }
 #trip-side { margin-bottom:4px; font-size:14px; }
 #trip-shut { max-height:6em; overflow:auto; }
+#trip-notes summary { min-height:44px; display:flex; align-items:center; gap:8px; font-weight:600; cursor:pointer; }
+#trip-notes summary::before { content:'\25B8'; font-size:20px; }
+#trip-notes[open] summary::before { content:'\25BE'; }
+#trip-notes ul { max-height:30vh; overflow:auto; margin:0; }
 .plan-list,.plan-notes { list-style:none; margin:0; padding:0; }
 .plan-point { display:flex; align-items:center; min-height:46px; }
 .plan-letter,.plan-pin {
