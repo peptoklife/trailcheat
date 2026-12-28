@@ -170,6 +170,10 @@ def trails(add, parts, done):
         if words(a["trailStatus"]).lower() in ("closed", "proposed"):
             continue
         yes = {k: words(a[k]) == "Yes" for k in ("atv", "dirtbike", "UTV")}
+        # On 28 Dec 2026 all 306 records had a blank status, a plain Yes or No for each machine, and none listed UTVs without ATVs.
+        # "UTV trail" is read as ATVs listed too, so a record that says otherwise needs a rule of its own first.
+        if words(a["trailStatus"]).lower() not in ("", "open") or any(words(a[k]) not in ("Yes", "No") for k in yes) or yes["UTV"] and not yes["atv"]:
+            raise SystemExit(f"a Hatfield-McCoy record this tool cannot read, look at it first: {a}")
         name, number = words(a["trailName"]), words(a["trailNumber"])
         name = "" if name.lower() in blm_public.NO_NAME else name
         system = re.sub(r" trail system$", "", words(a["trailSystem"]) or words(a["mgmtArea"]), flags=re.I)

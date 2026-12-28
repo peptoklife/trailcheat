@@ -140,7 +140,9 @@ function access(t, kind, d) {
 }
 // Closed to side-by-sides, or to these and ATVs: by the way's name, or by OpenStreetMap's "utv" and "side_by_side", which say nothing about ATVs (no_utv() in tools/build_routes.py)
 function utvDays(t, kind, d) {
-  return kind === 'utv' && t['utv:conditional'] ? access({ motor_vehicle: 'yes', 'motor_vehicle:conditional': t['utv:conditional'] }, 'utv', d) : { say: 0, odd: '' };
+  var a = kind === 'utv' && t['utv:conditional'] ? access({ motor_vehicle: 'yes', 'motor_vehicle:conditional': t['utv:conditional'] }, 'utv', d) : { say: 0, odd: '' };
+  if (a.odd) a.say = -1;               // the "yes" is ours: days that cannot be read ("private @ (November to May)") keep it closed all year
+  return a;
 }
 function shutTo(t, kind, d) {
   if (t.noatv && (kind === 'utv' || kind === 'atv' && t.noatv !== 'utv')) return true;
@@ -320,7 +322,7 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
   if (kind !== 'foot' && t.smoothness === 'impassable') return null;
   if (kind === 'car' && /horrible/.test(t.smoothness || '')) say |= F.rough;
   if (kind === 'car' && t['4wd_only']) say |= F.fourwd;
-  if (a.odd || t.seasonal || utvDays(t, kind, d).odd) say |= F.season;
+  if (a.odd || t.seasonal) say |= F.season;
   if (a.permit) say |= F.permit;
   if (land === 2) say |= F.tribal;
   if (land === 3) say |= F.military;
