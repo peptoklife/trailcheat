@@ -6,7 +6,8 @@ region file holds every state of the area; without it they ask Overpass as befor
     python3 tools/osm_local.py --make      join ~/.cache/trailcheat/pbf/<state>/<state>-latest.osm.pbf into the region file
     python3 tools/osm_local.py --make southwest arizona new-mexico      only these states, into a file of their own (southwest.osm.pbf)
     python3 tools/osm_local.py --make states-east south-dakota new-hampshire vermont maine new-york massachusetts west-virginia virginia kentucky maryland ohio pennsylvania tennessee north-carolina
-    python3 tools/osm_local.py --make states-south arkansas oklahoma texas tennessee north-carolina      (and states-lakes michigan minnesota wisconsin)
+    python3 tools/osm_local.py --make states-south arkansas oklahoma texas tennessee north-carolina      (and states-lakes michigan minnesota wisconsin; states-middle missouri louisiana arkansas; delaware new-jersey pennsylvania new-york)
+    python3 tools/osm_local.py --make states-southeast georgia alabama south-carolina florida mississippi tennessee north-carolina
     AREA=<id> python3 tools/osm_local.py   how many of each kind the area holds
 
 The state files are Geofabrik's daily copies of OpenStreetMap (https://download.geofabrik.de/north-america/us.html,
@@ -27,12 +28,13 @@ import tempfile
 import areas
 
 HOME = os.path.expanduser("~/.cache/trailcheat")
-FILES = ("region", "southwest", "states-east", "states-south", "states-lakes", "switzerland", "ontario")          # <name>.osm.pbf, and <name>.json that says which states it holds: the first that holds them all is read
+FILES = ("region", "southwest", "states-east", "states-south", "states-lakes", "states-middle", "states-southeast", "delaware", "capital", "switzerland", "ontario")          # <name>.osm.pbf, and <name>.json that says which states it holds: the first that holds them all is read
 CODE = {"idaho": "ID", "montana": "MT", "oregon": "OR", "nevada": "NV", "washington": "WA", "utah": "UT", "wyoming": "WY", "california": "CA", "colorado": "CO",
         "arizona": "AZ", "new-mexico": "NM",
         "south-dakota": "SD", "new-hampshire": "NH", "vermont": "VT", "west-virginia": "WV", "maine": "ME", "new-york": "NY", "massachusetts": "MA",
-        "virginia": "VA", "kentucky": "KY", "maryland": "MD", "ohio": "OH", "pennsylvania": "PA",
-        "arkansas": "AR", "oklahoma": "OK", "texas": "TX", "tennessee": "TN", "north-carolina": "NC", "michigan": "MI", "minnesota": "MN", "wisconsin": "WI",
+        "virginia": "VA", "kentucky": "KY", "maryland": "MD", "district-of-columbia": "DC", "ohio": "OH", "pennsylvania": "PA", "new-jersey": "NJ",
+        "arkansas": "AR", "oklahoma": "OK", "texas": "TX", "tennessee": "TN", "north-carolina": "NC", "michigan": "MI", "minnesota": "MN", "wisconsin": "WI", "missouri": "MO", "louisiana": "LA",
+        "georgia": "GA", "alabama": "AL", "south-carolina": "SC", "florida": "FL", "mississippi": "MS",
         "switzerland": "CH", "liechtenstein": "LI", "ontario": "ON"}      # https://download.geofabrik.de/europe.html for the last two
 ABROAD = ("switzerland", "liechtenstein", "ontario")      # never in the US region file: python3 tools/osm_local.py --make switzerland switzerland liechtenstein
 # every tag a question may start from; the points and lines these are made of come along

@@ -20,7 +20,7 @@ import roads
 
 LINES = ("roads_added", "trails", "mvum_roads", "mvum_trails", "sites")
 OTHERS = ("creeks", "lakes", "springs", "mines", "burns", "snow_trails", "ski_runs", "ski_lifts", "hunt_areas", "gates")      # only old names with a slur (old_names.py)
-KINDS = ("Road or street", "Road or trail", "Hiking trail", "Motor trail", "Motor route", "Route of several trails")
+KINDS = ("Road or street", "Road or trail", "Hiking trail", "Motor trail", "Motor trail, not confirmed", "Motor route", "Route of several trails")
 
 
 def in_search(name, kind):

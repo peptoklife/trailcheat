@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Checks of build_layers.not_streets(), without a network: python3 tools/test_streets.py"""
+"""Checks of build_layers.not_streets() and of roads.rejoin() in a square without roads, without a network: python3 tools/test_streets.py"""
 import build_layers
+import roads
 
 EAST = lambda north, length=600: {"type": "LineString", "coordinates": [[-114.48, 36.5 + north / 111132], [-114.48 + length / 89000, 36.5 + north / 111132]]}
 way = lambda name, north, source="USGS", length=600, **more: {"properties": {"name": name, "source": source, **more}, "geometry": EAST(north, length)}
@@ -12,4 +13,11 @@ CASES = [("USGS street on its road", way("West Liston Avenue", 5), False), ("USG
          ("a loop is no street", way("Thirteen Mile Loop", 0), True), ("a pathway beside a highway", way("Multi Use Pathway Sagebrush Lane", 5), True), ("BLM's own record stays", way("Sand Road", 0, "BLM"), True)]
 for what, trail, stays in CASES:
     assert bool(build_layers.not_streets([trail], DRAWN)) == stays, what
-print("streets:", len(CASES), "checks passed")
+# A square with no road at all (or no source of roads yet) is built too: rejoin() has nothing to join there
+roads.load = lambda name: []
+roads.streets = roads.mains = roads.routes = lambda: []
+one = way("Pine Road", 0)
+assert roads.rejoin([]) == [] and roads.rejoin.made == [], "a square without a road"
+assert roads.rejoin([{"properties": {}, "geometry": None}]) == [{"properties": {}, "geometry": None}], "a record without a line"
+assert roads.rejoin([one]) == [one] and roads.rejoin.made == [], "one road alone stays as it is"
+print("streets:", len(CASES) + 3, "checks passed")

@@ -128,6 +128,11 @@ def land(out, seen):
             skip("town or county, golf, school, landfill or cemetery")
             continue
         take(f, 3, "Local government land", name.title() if name.isupper() else name)
+    if "DC" in areas.STATES:        # Washington: the same national list; its circles and street corners (under 2 acres) are left out
+        for f in montana.everything(PADUS, "Mang_Name,Unit_Nm,GIS_Acres,Pub_Access", "State_Nm='DC' AND Mang_Name IN ('NPS','DOD','CITY') AND GIS_Acres>=2", 20, **thin):
+            a = f["attributes"]
+            kind, name = FEDERAL.get(a["Mang_Name"], "Local government land"), words(a["Unit_Nm"])
+            take(f, 0 if a["Mang_Name"] != "CITY" else 3, kind, name + (" (closed to the public)" if a["Pub_Access"] == "XA" and a["Mang_Name"] != "DOD" else ""))
     if not found:
         print("Maryland: no public land in this area (the services' own counts say so too)")
         return

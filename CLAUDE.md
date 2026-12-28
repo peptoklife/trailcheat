@@ -233,7 +233,13 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - Trails are USGS's and OpenStreetMap's in both states; no snowmobile or ATV trails were found that may be used. `LAND_RULES` in `js/map.js` says the rules of Baxter and Acadia on every tap there: read the parks' pages again each spring.
   - The Maine and New York corners of the New Hampshire and Vermont squares get these records when those squares are fetched again.
 - West Virginia and Virginia (27 Dec 2026): the Hatfield-McCoy counties and Shenandoah first. Sources, terms and what was left out: top of `tools/west_virginia.py`, `tools/virginia.py` and of the module of each neighbor. The state's trail inventory is used for Hatfield-McCoy only.
-  Ohio and Maryland have no page of their own yet (`LATER` in `tools/build_state_pages.py`): only corners of squares reach into them.
+- Ohio (27 Dec 2026): the Wayne National Forest's riding first: `mondaycreek`, `athensoh`, Hanging Rock in `beechfork` and its north end in `jacksonoh`. Sources, terms and what was left out: top of `tools/ohio.py`. The Wayne opens its motor trails on the first Friday in April and
+  closes them on the first Monday in December: `fetch_mvum.py` shows the days that are open in every year (April 7 to November 30). Read www.fs.usda.gov/r09/wayne/recreation each spring, and the Greendale closure in `layers/permits.json` after December 31, 2026.
+- Kentucky (27 Dec 2026): the Red River Gorge first; sources in `tools/kentucky.py`. Some of its roads close in winter by an alert, not in the motor vehicle use data: a rule in `layers/permits.json` (`red-river-winter-roads`) says it.
+  Read the Daniel Boone National Forest's alerts again in spring and take it out when the roads open.
+- A trail closed on fixed days with no motor record of its own carries `closed_on` ("12/15-03/31"; Badin Lake, `tools/fetch_mvum.py`): `js/ride.js` hides it on those days and the planner leaves it out (`"C"` records). A new property of a
+  layer must be added to `KEEP` in `build_layers.py`, or it is dropped without a word.
+  The District of Columbia has no page of its own (`LATER` in `tools/build_state_pages.py`): only corners of squares reach into it.
 - Riding parks that sell permits (Hatfield-McCoy, Windrock; the owner's decision, 26 Dec 2026): never their own maps, only public records and OpenStreetMap. The feature carries `park` ("hatfield"), `PARKS` in `js/map.js`
   holds the words and the fixed links to the park's own maps. A trail, a road and a site can carry it.
 - OpenStreetMap files: `osm_local.py --make states-east <states>` makes a file of its own for some states; the first file that holds every state of an area is read.
@@ -275,6 +281,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Badges of public sites always stay, but for places of care for children or patients and juvenile facilities (`roads.care`). A name kept against the rules goes in `ALLOW` with the reason.
 - A route is drawn once. A trail that the MVUM shows as a motor route is left out of the hiking trails
   (`tools/build_layers.py`), or the green line hides the motor color.
+- A trail that only its name calls a motor trail ("OHV Trail 99": `named_motor()` in `tools/build_layers.py`) is dashed brown, "not confirmed", with its own sample and switch. The map knows it by
+  the words of `BY_NAME`, which stand in `build_layers.py` and `js/map.js`: keep the two the same. Drawn the same way, by the mark `unsure`: a trail that only the USGS copy of a BLM record, together with its name or a riding area's own page,
+  calls one (`recorded_yes()`). Such a "Yes" alone is only said at a tap. The states' own records of Michigan, Minnesota and Wisconsin are lists: solid, "State lists it as". A new map layer that answers a tap must be added to `TAP` in `js/map.js`.
 - Public land is shaded by who manages it (national forest, BLM, state, other federal), with its own switch.
 - Campgrounds, trailheads, rental cabins, picnic and boating sites and sno-parks are badges (a colored disc with a
   white picture). The pictures live in `js/legend.js` as plain shapes so the site, the panel and the PDFs draw the
@@ -491,7 +500,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - Driving time is a range for cars only: OSRM's published speeds by class, surface and grade, and one and a half times that. No time for other machines or on foot: nothing to base it on.
     Posted limits (`kmh` on main roads, 27 Dec 2026) come with the next build of an area's `routes.json`; an older file keeps the typical speeds.
   - A state trail with closed days (`tools/seasons.py`, a note on the trail) is record `N`: on a closed day a path that is the trail is left out for motors, a road or track it follows is said and used last. A sure Forest Service or
-    BLM record of the same road goes before it. Build `routes.json` after `build_layers.py`, or the season is missing.
+    BLM record of the same road goes before it. For a Forest Service route `tools/shared_seasons.py` therefore writes the state's days on the route itself (`state_trail`, `state_off`, cut where the state's trail
+    joins and leaves it): days the two disagree on are "not certain" in the popup, dashed in the ride view, and used last and said by the planner (`state()` in `js/vehicles.js`). Not done for BLM records: none shares such a trail (27 Dec 2026). Build `routes.json` after `build_layers.py`, or the season is missing.
   - The list of the agency that runs a trail beats OpenStreetMap's plain "no" (`OFFICIAL` in `tools/build_routes.py`, record `A`, 27 Dec 2026): Hatfield-McCoy so far, only for the vehicles the list names, always with
     "permit needed, daylight only" (`LISTS` in `js/plan.js`). Dates, gates, private ground and a word for that one machine still win. `OWNERS` there holds a private road's own rules (Mount Washington Auto Road).
   - The worker is loaded by a script, so it is named in `copySite()`; `routes.json` is saved with an area's other layers. `B.pick` hands a Search result to the trip, `B.busy` keeps taps for adding points.

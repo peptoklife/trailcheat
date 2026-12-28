@@ -77,7 +77,8 @@ var VEHICLES = (function () {
 
   // Done once for each route. Afterwards: car, jeep, atv, motorcycle hold the days it is listed for them; ask_car (a jeep), ask_utv, ask_atv and
   // ask_motorcycle the days it may be open, but the record does not settle it. A UTV over 50 inches goes where ATVs go, except on 50 inch routes.
-  function settle(p) {
+  function settle(p) { return state(classes(p)); }
+  function classes(p) {
     var s = String(p.symbol), narrow = WIDTH50.indexOf(s) >= 0, single = s === '9' || s === '10', street = s === '3' || s === '4', every = /^[1256]$/.test(s);
     // A few records contradict themselves ("open to motorcycles" with dates for ATVs too): the stricter half is shown, and the popup says so.
     (single ? ['car', 'jeep', 'wide', 'atv'] : narrow ? ['car', 'jeep', 'wide'] : street ? ['atv', 'motorcycle'] : []).forEach(function (k) {
@@ -112,6 +113,48 @@ var VEHICLES = (function () {
     return p;
   }
 
+  // A state's trail with closed days runs on the route (state_trail, state_off: tools/shared_seasons.py). The two records disagree on the days the Forest Service lists
+  // and the state does not: the stricter counts, so those days are moved from "listed" to "may be open" (ask_). state_ask: these days, for the popup.
+  var STARTS = [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
+  function yearOf(text) {                  // "11/01-04/30" as 366 yes or no
+    var on = [], i;
+    for (i = 0; i < 366; i++) on.push(false);
+    (text || '').split(',').forEach(function (s) {
+      var m = /^(\d\d)\/(\d\d)-(\d\d)\/(\d\d)$/.exec(s);
+      if (!m) return;
+      var a = STARTS[m[1] - 1] + +m[2] - 1, b = STARTS[m[3] - 1] + +m[4] - 1;
+      for (i = a; ; i = (i + 1) % 366) { on[i] = true; if (i === b) break; }
+    });
+    return on;
+  }
+  function spell(on) {                     // and back; "" for never
+    if (on.every(Boolean)) return YEAR;
+    function day(i) { var m = 11; while (STARTS[m] > i) m--; return ('0' + (m + 1)).slice(-2) + '/' + ('0' + (i - STARTS[m] + 1)).slice(-2); }
+    var out = [], i, j;
+    for (i = 0; i < 366; i++) if (on[i] && !on[(i + 365) % 366]) { for (j = i; on[(j + 1) % 366]; j++); out.push(day(i) + '-' + day(j % 366)); }
+    return out.sort().join(',');
+  }
+  function state(p) {
+    if (!p.state_off || p.state_ask) return p;
+    var off = yearOf(p.state_off), all = yearOf('');
+    if (p.nodates) { p.state_ask = p.state_off; return p; }           // nothing is listed for sure in any case
+    [['car', ['ask_sedan']], ['jeep', ['ask_car']], ['atv', ['ask_atv', 'ask_utv']], ['motorcycle', ['ask_motorcycle']]].forEach(function (k) {
+      if (!p[k[0]]) return;
+      var on = yearOf(p[k[0]]), both = on.map(function (yes, i) { return yes && off[i]; }), left = spell(on.map(function (yes, i) { return yes && !off[i]; }));
+      if (!both.some(Boolean)) return;
+      both.forEach(function (yes, i) { if (yes) all[i] = true; });
+      if (left) p[k[0]] = left; else delete p[k[0]];
+      k[1].forEach(function (ask) { if (ask !== 'ask_utv' || WIDTH50.indexOf(String(p.symbol)) < 0) p[ask] = spell(yearOf(p[ask]).map(function (yes, i) { return yes || both[i]; })); });
+    });
+    p.state_ask = spell(all);
+    if (!p.state_ask) delete p.state_ask;
+    return p;
+  }
+  function stateWords(p) {                 // both records in words, for the popup and the saved files
+    return !p.state_ask ? '' : p.nodates ? 'The state\u2019s ' + (p.state_trail || 'trail') + ' runs on this route and is closed ' + dates(p.state_off) + '.' :
+      'The Forest Service lists it on days when the state\u2019s ' + (p.state_trail || 'trail') + ', which runs on it, is closed: ' + dates(p.state_ask) + '. On those days nothing is certain. Ask the ranger district and the state before you go.';
+  }
+
   // Idaho Parks' own words on a line (state, said) that shut out a vehicle, also where BLM or the Forest Service lists it: p.bars, letters of c (cars), m, a, u.
   // Its "no" beats a listed "yes": dashed, never green. For every kind of line, once, before settle(). bars() in tools/build_routes.py reads the words the
   // same way for the planner: change both.
@@ -138,6 +181,14 @@ var VEHICLES = (function () {
 
   // The lines of the popup, after settle(): [picture, who, what]
   function words(p) {
+    var out = plain(p);
+    if (!p.state_ask || p.nodates) return out;
+    return out.map(function (r) {          // the days the state's season takes away
+      var k = r[1] === 'Passenger cars' ? ['car', 'ask_sedan'] : r[0] === 'jeep' ? ['jeep', 'ask_car'] : r[0] === 'utv' ? ['atv', 'ask_utv'] : r[0] === 'atv' ? ['atv', 'ask_atv'] : ['motorcycle', 'ask_motorcycle'];
+      return !p[k[1]] || /only 50 inches|4x4s over/.test(r[2]) ? r : [r[0], r[1], (p[k[0]] ? dates(p[k[0]]) + '. Not' : 'not') + ' certain ' + dates(p[k[1]]) + (r[0] === 'utv' && / 62 inches/.test(p.rule || '') ? ', only 62 inches wide or less' : '')];
+    });
+  }
+  function plain(p) {
     if (p.nodates) return [['jeep', 'Jeeps, cars and trucks', 'car'], ['utv', 'UTVs', 'utv'], ['atv', 'ATVs', 'atv'], ['moto', 'Motorcycles', 'motorcycle']].map(function (r) {
       var tight = r[2] !== 'utv' ? '' : WIDTH50.indexOf(String(p.symbol)) >= 0 ? ', only 50 inches wide or less' : / 62 inches/.test(p.rule || '') ? ', only 62 inches wide or less' : '';
       return [r[0], r[1], p['ask_' + (tight ? 'atv' : r[2])] ? SOMETIME + tight : p.ask_car || p.ask_atv || p.ask_motorcycle ? NO : 'not named in the record'];
@@ -165,6 +216,6 @@ var VEHICLES = (function () {
     out.push(['moto', 'Motorcycles', p.motorcycle ? dates(p.motorcycle) : p.ask_motorcycle ? blank('motorcycle') : NO]);
     return out;
   }
-  return { zones: zones, days: days, number: number, watchDay: watchDay, width50: WIDTH50, dates: dates, settle: settle, words: words, barred: barred, doubted: doubted };
+  return { zones: zones, days: days, number: number, watchDay: watchDay, width50: WIDTH50, dates: dates, settle: settle, words: words, barred: barred, doubted: doubted, stateWords: stateWords };
 })();
 if (typeof module !== 'undefined') module.exports = VEHICLES;        // for tests with node

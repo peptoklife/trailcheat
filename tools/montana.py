@@ -12,11 +12,16 @@
   "Montana Fish, Wildlife & Parks" with the date. Check for a new version when the seasons change.
 - Recreation sites: BLM's national recreation points.
 """
+import gzip
+import hashlib
+import http.client
 import json
+import os
 import re
 import time
 import urllib.parse
 import urllib.request
+import zlib
 
 import areas
 
@@ -54,15 +59,19 @@ OWNER = {
 MONTHS = "January February March April May June July August September October November December".split()
 
 
+PAGES = os.path.expanduser("~/.cache/trailcheat/pages")
+
+
 def ask(url, **q):
     """The State Library's service allows about 60 requests for shapes a minute, and says so: wait, then go on."""
     for n in range(12):
         try:
             req = urllib.request.Request(url + "/query", data=urllib.parse.urlencode(dict(q, f="json")).encode(),
-                                         headers={"User-Agent": "map-build/1.0"})      # Nevada County, California turns away a request with no name
+                                         headers={"User-Agent": "map-build/1.0", "Accept-Encoding": "gzip"})      # Nevada County, California turns away a request with no name
             with urllib.request.urlopen(req, timeout=180) as r:
-                d = json.load(r)
-        except OSError as e:
+                raw = r.read()
+                d = json.loads(gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw)
+        except (OSError, EOFError, zlib.error, http.client.HTTPException) as e:      # a line that drops half-way: ask again
             d = {"error": str(e)}
         if "error" not in d:
             return d
@@ -91,6 +100,12 @@ def everything(url, fields, where="1=1", batch=40, part="", **more):
         print(f"{url}: {(count or 0) - len(ids)} record(s) only touch the edge from outside")
     for k in range(0, len(ids), batch):
         some = ids[k:k + batch]
+        # Complete pages are kept for a day, so that a fetch stopped by a bad line goes on where it was.
+        page = os.path.join(PAGES, hashlib.sha256(json.dumps([url, some, fields, more], sort_keys=True).encode()).hexdigest()[:32] + ".json")
+        if os.path.exists(page) and time.time() - os.path.getmtime(page) < 86400:
+            with open(page) as f:
+                yield from json.load(f)
+            continue
         for n in range(4):
             got = ask(url, objectIds=",".join(map(str, some)), outFields=fields, outSR=4326, returnGeometry="true", **more)["features"]
             if len(got) == len(some):
@@ -98,6 +113,10 @@ def everything(url, fields, where="1=1", batch=40, part="", **more):
             time.sleep(3 + 5 * n)
         else:
             raise SystemExit(f"{url} sent {len(got)} of {len(some)} records")
+        os.makedirs(PAGES, exist_ok=True)
+        with open(f"{page}.{os.getpid()}", "w") as f:
+            json.dump(got, f)
+        os.replace(f.name, page)
         yield from got
 
 
