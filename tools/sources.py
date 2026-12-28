@@ -230,9 +230,11 @@ S("caltrans", "national", "California Department of Transportation: highway cond
 S("adot", "national", "Arizona Department of Transportation: winter closures of highways", "https://azdot.gov/news/seasonal-closures-arizona-high-country-highways-begin-soon",
   "The winter closure dates of the road to the North Rim, the Swift Trail and the Big Lake highways.", "Facts from the state’s public notice, in our own words. The state’s page and the signs decide.",
   None, "Arizona Department of Transportation", "December 27, 2026", ("azdot.gov",), "Typed in by hand; each entry links the notice.", "not stated", "layers/permits.json")
-S("wyoming-habitat", "WY", "Wyoming Game and Fish Department: seasonal closures of wildlife habitat management areas", "https://wgfd.wyo.gov/news-events/seasonal-whma-closures-remain-place",
-  "Which wildlife habitat areas are closed in winter, for whom and on which days.", "Facts from the department’s public list of April 6, 2026, in our own words. The department’s pages and the signs decide.",
-  None, "Wyoming Game and Fish Department", "December 28, 2026", ("wgfd.wyo.gov/news-events",), "Typed in by hand; where each area lies comes from the USGS Protected Areas Database (PAD-US), as a box around it.", "not stated", "layers/permits.json")
+S("wyoming-habitat", "WY", "Wyoming Game and Fish Department: seasonal closures of wildlife habitat management areas", "https://wgfd.wyo.gov/news-events/seasonal-closures-commission-owned-and-operated-lands-are-approaching",
+  "Which wildlife habitat areas are closed in winter, for whom and on which days, and where they lie.", "Closing days: facts from the department’s list of November 12, 2026 and its page of each area, in our own words. Outlines: its layer WildlifeHabitatManagementAreaBoundaries, "
+  "given as is, without any warranty, not a legal document and not to be used at a scale larger than 1:100,000. The department’s pages and the signs decide.",
+  "https://www.arcgis.com/home/item.html?id=6e7cb62dfe31482d88a8dd92d9ee0cea", "Wyoming Game and Fish Department, State of Wyoming", "December 28, 2026", ("wgfd.wyo.gov/news-events", "wgfd.wyo.gov/Public-Access", "services6.arcgis.com/cWzdqIyxbijuhPLw"),
+  "Closing days typed in by hand; each entry links the page of its area. Outlines simplified to about 10 m, two of them cut at the road that ends the closed part.", "conditions", "layers/permits.json")
 S("hatfield-mccoy-rules", "national", "Hatfield-McCoy Trails, West Virginia: trail rules", "https://trailsheaven.com/about-the-trails/trail-rules-regulations/",
   "Permit, hours, age and safety rules, and which systems take full-size vehicles.", "Facts from the trail authority’s public page, in our own words. Its page and the signs decide.",
   None, "Hatfield-McCoy Regional Recreation Authority", "December 27, 2026", ("trailsheaven.com",), "Typed in by hand; the entry links the page.", "not stated", "layers/permits.json")
