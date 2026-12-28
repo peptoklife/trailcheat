@@ -104,7 +104,8 @@
     if (mag > 1) most = Math.min(most, Math.max(skyline() + fov * 0.25, 0));      // zoomed in, the hills stay on the screen: not only sky
     look = Math.max(LOW, Math.min(most, look));
     var axis = Math.min(look, AXIS), shift = look > AXIS ? f * Math.tan((look - AXIS) * RAD) : 0;
-    var zoom = ZOOM + 1.5 * Math.log(mag) / Math.LN2;                 // finer pictures of the hills as they come nearer
+    // Finer pictures of the hills as they come nearer. Never past the map's own limit: MapLibre would cut the number, and the camera would slide off the spot.
+    var zoom = Math.min(tr.maxZoom, ZOOM + 1.5 * Math.log(mag) / Math.LN2);
     var world = 512 * Math.pow(2, zoom), out = Math.cos(axis * RAD) * f / world;
     var x = eye.x + out * Math.sin(head * RAD), y = eye.y - out * Math.cos(head * RAD);
     var center = new MC(x, y, 0).toLngLat(), scale = ROUND * Math.cos(center.lat * RAD) / world;       // metres in a pixel
@@ -216,7 +217,7 @@
   function nearSummits() {
     var here = eye, padLat = PEAKS_KM / 111, padLng = padLat / Math.cos(eye.lat * RAD);
     summits = [];
-    getJson('layers/areas.json').then(function (areas) {
+    return getJson('layers/areas.json').then(function (areas) {
       return Promise.all(areas.filter(function (a) {
         return a.box[0] < here.lng + padLng && a.box[2] > here.lng - padLng && a.box[1] < here.lat + padLat && a.box[3] > here.lat - padLat;
       }).map(function (a) {
@@ -432,21 +433,20 @@
   var HANDLERS = ['dragPan', 'dragRotate', 'scrollZoom', 'boxZoom', 'doubleClickZoom', 'touchZoomRotate', 'touchPitch', 'keyboard'];
   var hidden = [];
   // Road names lie flat on the ground and cannot be read from here, and property and section lines would cover the hills.
-  // The two aerial photo servers and the steepness server draw each piece on request: the far view would ask them for
-  // too much, so the quick USGS photo stands in. Hill shading would fetch the heights a second time.
+  // The aerial photo servers and the steepness server draw each piece on request: the far view would ask them for
+  // too much, so the quick USGS photo stands in (drawBase() in js/map.js keeps the others off while B.stand.on() is true).
+  // Hill shading would fetch the heights a second time.
   function calm() {
+    B.applyBase();
     map.getLayersOrder().forEach(function (id) {
       if (map.getLayoutProperty(id, 'visibility') === 'none') return;
-      if (['symbol', 'hillshade'].indexOf(map.getLayer(id).type) < 0 && String(map.getLayer(id).source).indexOf('radar-') && ['sat', 'naip', 'naip2', 'naip3', 'naip4', 'naip5', 'naip6', 'steep', 'snowdepth', 'cell', 'tax_lots', 'plss', 'plss_towns', 'fires'].indexOf(map.getLayer(id).source) < 0) return;
+      if (['symbol', 'hillshade'].indexOf(map.getLayer(id).type) < 0 && String(map.getLayer(id).source).indexOf('radar-') && ['steep', 'snowdepth', 'cell', 'tax_lots', 'plss', 'plss_towns', 'fires'].indexOf(map.getLayer(id).source) < 0) return;
       map.setLayoutProperty(id, 'visibility', 'none');
       if (hidden.indexOf(id) < 0) hidden.push(id);
     });
   }
   function calmOff() {
-    var photo = map.getLayoutProperty('satquick', 'visibility') !== 'none';
-    hidden.concat(['sat', 'naip', 'naip2', 'naip3', 'naip4', 'naip5', 'naip6']).forEach(function (id) {
-      if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', (id !== 'sat' && !/^naip/.test(id)) || photo ? 'visible' : 'none');
-    });
+    hidden.forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible'); });
     hidden = [];
   }
   ['base-topo', 'base-sat'].forEach(function (id) { $(id).addEventListener('click', function () { if (on) calm(); }); });
@@ -459,20 +459,83 @@
     if (!on || !arriving) return;
     readTiles();
     var g = ground(eye.x, eye.y, 12);
-    if (g === null) return;
+    if (g === null || eye.asking) return;
+    eye.alt = g + EYE;
+    if (walled()) { eye.asking = true; findView(); return; }
+    open(null);
+  }
+  function open(view) {                    // view: { head, up } from findView(), or null for the way the map was turned
     clearTimeout(timer);
     arriving = false;
-    eye.alt = g + EYE;
+    if (view) head = view.head;
     place();
-    if (document.documentElement.classList.contains('stand-big')) {      // over the big round map: level ground two thirds of the way down (the owner, 27 Dec 2026), so the hills and their names have the room under the buttons
+    if (view) {                            // the skyline a little above the middle
+      look = view.up - Math.atan(0.14 * cam.h / 2 / cam.f) / RAD;
+    } else if (document.documentElement.classList.contains('stand-big')) {      // over the big round map: level ground two thirds of the way down (the owner, 27 Dec 2026), so the hills and their names have the room under the buttons
       look = Math.atan(0.18 * cam.h / cam.f) / RAD;
     }
     limits(true);
     map.terrain.pointCoordinate = function (p) { return pick(p).at; };
     place(true);
     phoneButton();
-    nearSummits();
+    if (!view) nearSummits();
     soon();
+  }
+
+  // ---- A hillside right in front of the visitor would be all there is to see. Then the view opens the most open way with
+  // summits in it. Not when the visitor had turned the map, moved the spot while standing or has the compass on: that way was chosen.
+  var WALL = 2000;                         // metres: ground nearer than this can wall the view off
+  function degrees(d, up) { return Math.atan((up - drop(d)) / d) / RAD; }
+  function wall(az) {                      // how high the near ground stands that way, in degrees
+    var best = -5;
+    walk(Math.sin(az * RAD), Math.cos(az * RAD), WALL, function (d, up) { best = Math.max(best, degrees(d, up)); });
+    return best;
+  }
+  function chosen() { return !eye.fresh || !!(B.compass && B.compass.on()); }
+  function walled() {
+    var v = lens();
+    return !!B.heights && !chosen() && wall(head) > Math.min(20, v * 0.65 - 2);       // 0.65: where the top edge of the first view is
+  }
+  function findView() {
+    var here = eye, H = B.heights, z = 9, reach = 45000, c = H.px(z, eye.lng, eye.lat), px = H.metresPerPx(z, eye.lat), r = reach / px + 2, far = null;
+    var late = new Promise(function (ok) { setTimeout(ok, 3500); });    // slow signal: go by what is here by then
+    Promise.race([Promise.all([H.block(z, c[0] - r, c[1] - r, c[0] + r, c[1] + r).then(function (m) { far = m; }, function () {}), nearSummits()]), late]).then(function () {
+      if (!on || !arriving || eye !== here) return;
+      open(chosen() ? null : bestView(far, c, px, reach));
+    });
+  }
+  function bestView(far, c, px, reach) {
+    var H = B.heights, v = lens(), box = map.getContainer(), STEP = 5, near = [], sky = [], i, best = null, least = 90;
+    var half = Math.min(30, Math.atan(Math.tan(v / 2 * RAD) * box.clientWidth / Math.max(1, box.clientHeight)) / RAD);
+    function up(az, d) {                   // degrees, from the coarse heights
+      var h = far ? H.smooth(far, c[0] + Math.sin(az * RAD) * d / px, c[1] - Math.cos(az * RAD) * d / px) : -9999;
+      return h < -9000 ? -90 : degrees(d, h - eye.alt);
+    }
+    function highest(az, to) { var most = -5; for (var d = WALL; d < to; d *= 1.02) most = Math.max(most, up(az, d)); return most; }
+    for (i = 0; i < 360; i += STEP) { near.push(wall(i)); sky.push(Math.max(near[near.length - 1], highest(i, reach))); }
+    var tops = !far ? [] : summits.filter(function (s) { return s.d > WALL * 1.25 && s.d < reach; }).map(function (s) {
+      var top = -90;                       // a summit's point can miss the top by a little
+      for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) top = Math.max(top, H.near(far, c[0] + s.e / px + a, c[1] - s.n / px + b));
+      return { az: s.az, up: degrees(s.d, top - eye.alt), d: s.d };
+    }).filter(function (s) { return s.up > Math.max(near[Math.round(s.az / STEP) % near.length], highest(s.az, s.d * 0.93)) - 0.2; });
+    function mean(az) {                    // the near ground over the width of the view
+      var sum = 0, n = 0;
+      near.forEach(function (w, k) { if (Math.abs(turnBetween(az, k * STEP)) <= half) { sum += w; n++; } });
+      return sum / n;
+    }
+    var views = near.map(function (w, k) {
+      var az = k * STEP, m = mean(az), peaks = 0;
+      tops.forEach(function (s) { var off = Math.abs(turnBetween(az, s.az)); if (off < half) peaks += Math.max(0.5, s.up) * Math.cos(off / half * 90 * RAD); });
+      least = Math.min(least, m);
+      return { head: az, near: m, peaks: peaks };
+    });
+    if (mean(head) - least < 3) best = { head: head };                 // walled in all around: no way is better
+    else views.filter(function (w) { return w.near < least + 5; }).forEach(function (w) {
+      if (!best || w.peaks > best.peaks || (w.peaks === best.peaks && w.near < best.near)) best = w;
+    });
+    best.up = -5;
+    sky.forEach(function (a, k) { if (Math.abs(turnBetween(best.head, k * STEP)) <= Math.max(half / 2, STEP)) best.up = Math.max(best.up, a); });
+    return best;
   }
 
   function stand(lngLat) {
@@ -486,7 +549,7 @@
       map.stop();
       if (!B.view3d.stand(true)) return;                            // it has said why
       head = norm(back.bearing);
-      on = true;
+      on = arriving = true;                                         // arriving: a compass that is on already must not turn a view that has no spot yet
       if (B.view3d.changed) B.view3d.changed();                     // the compass button now turns the view
       HANDLERS.forEach(function (n) { map[n].disable(); });
       map.setMaxBounds(null);
@@ -497,7 +560,8 @@
       lit();
       B.toast(window.matchMedia('(pointer: coarse)').matches ? 'Drag to look around. Pinch to zoom.' : 'Drag to look around. Scroll to zoom.');
     } else { limits(false); normalCamera(); }
-    eye = { lng: lngLat.lng, lat: lngLat.lat, x: c.x, y: c.y, alt: 0, m: ROUND * Math.cos(lngLat.lat * RAD) };
+    eye = { lng: lngLat.lng, lat: lngLat.lat, x: c.x, y: c.y, alt: 0, m: ROUND * Math.cos(lngLat.lat * RAD),
+      fresh: first && Math.abs(turnBetween(0, head)) < 0.5, asking: false };       // fresh: nobody chose a direction yet
     look = lens() * 0.15; fix = 0; mag = 1; hands = {}; kept = {}; demTiles = null; shown = []; summits = []; lookedAt = null;
     peaksBox.textContent = '';
     arriving = true;
@@ -550,6 +614,7 @@
     B.view3d.stand(false, b.in3d);
     if (b.in3d && g !== null) map.transform.elevation = g * map.terrain.exaggeration;
     map.jumpTo({ center: b.center, zoom: b.zoom, bearing: b.bearing, pitch: b.pitch }, QUIET);
+    B.applyBase();                         // the photos, now that the camera is back: nothing is asked for the far view
     map.getCanvas().focus({ preventScroll: true });
   }
 
@@ -587,7 +652,8 @@
   });
   map.on('render', function () { if (arriving) arrive(); else if (on) names(); });
   map.on('idle', function () { if (on && !arriving && stale) soon(); });
-  map.on('resize', function () { if (on && !arriving) { stale = true; place(true); soon(); } });
+  map.on('resize', function () { if (on && !arriving && map.getContainer().clientHeight) {      // folded away for a moment: the view waits as it was
+    stale = true; place(true); soon(); } });
   if (B.compass) { B.compass.turned = follow; B.compass.changed = phoneButton; }
 
   B.stand = {
@@ -600,6 +666,7 @@
       var b = back;
       undo();
       map.jumpTo({ center: b.center, zoom: b.zoom, bearing: 0, pitch: 0 }, QUIET);
+      B.applyBase();
     },
     skyAt: function (p) { return on && (arriving || !pick(p).hit); }
   };

@@ -118,6 +118,11 @@ MARKS = re.compile(r"^[■●♦ ]+|[■●♦ ]+$")      # "■ Chert Road ■"
 AT_HOUSE = re.compile(r"\b(from|to|at|near|behind) \d{3,5} (?!foot\b|mile\b)\w.*\b(lane|ln|road|rd|street|st|drive|dr|avenue|ave|court|ct|way|place|circle|terrace|boulevard|blvd)\b", re.I)      # "access from 3420 Toro Lane"
 
 
+def capitals(name):
+    """USGS's list writes "Flambeau Atv 121"."""
+    return re.sub(r"\b(Orv|Atv|Ohv|Utv|Mccct)(s?)\b(?!['’])", lambda m: m[1].upper() + m[2], name or "").replace("Hart-montague", "Hart-Montague")
+
+
 def public(name, trail=False):
     """The name of a road or trail as the map may show it: none when it leads to one door. A road that starts by saying it is private ("Private - Moon Ranch",
     "Private Road To Electric Lake 5371") is only "Private Road", and a hiking trail that says so anywhere is only "Private trail". The line always stays.
@@ -127,6 +132,9 @@ def public(name, trail=False):
         name = n = MARKS.sub("", n) or None
         if not n:
             return None
+    better = capitals(n)
+    if better != n:
+        name = n = better
     if "\r\n" in n:                              # one record holds its name twice, on two lines
         name = n = n.split("\r\n")[0]
     number = re.match(r"(?:95\d{3}|\d{4}-LV|4104): +(\D.*)", n, re.I | re.S)          # BLM Nevada: "95006: Turtlehead Peak". Elsewhere the number is the one on the sign.
@@ -153,11 +161,16 @@ def hidden(name):
 
 def closed_name(name):
     """A trail whose own name says it is closed or abandoned ("Tin Can (Starker closed)", "Plunger (abandoned?)"). It stays on the map, drawn as closed (27 Dec 2026)."""
-    return shut(name) and not private(name) and not NOT_THERE.search(name)
+    return shut(name) and not private(name) and not not_there(name)
 
 
 # Only planned, taken out, or only seen on a photo from the air: not drawn by a new build
 NOT_THERE = re.compile(r"\bproposed\b|\bobliterated\b|\bvisible from (the )?air\b", re.I)
+STAYS = {("ocotillowells", "abandoned road visible from air")}      # on the published map before that rule: nothing goes, it is drawn as closed
+
+
+def not_there(name):
+    return bool(NOT_THERE.search(name)) and (areas.AREA, name) not in STAYS
 
 
 def open_trails(features):
@@ -165,7 +178,7 @@ def open_trails(features):
     out = []
     for f in features:
         name = f["properties"].get("name") or ""
-        if NOT_THERE.search(name):
+        if not_there(name):
             continue
         if closed_name(name):
             f = {**f, "properties": {**f["properties"], "shut": True}}

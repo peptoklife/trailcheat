@@ -189,7 +189,7 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
     if (park) flag &= ~4;
     if (rec && rec[0] === 'B' && kind !== 'atv' && !PATH.test(row[0]) && row[0] !== 'track') rec = null;
   }
-  var cls = row[0], t = row[1], path = PATH.test(cls), motor = MOTOR[kind], ohv = motor && kind !== 'car', a = access(t, kind, d), say = 0, sure = !(flag & 16), listed = false, doubt = false, cross = false, land = flag & 3, big = /^(motorway|trunk|primary|secondary)/.test(cls), beside = false;
+  var cls = row[0], t = row[1], path = PATH.test(cls), motor = MOTOR[kind], ohv = motor && kind !== 'car', a = access(t, kind, d), say = 0, sure = !(flag & 16), listed = false, doubt = false, tight = false, cross = false, land = flag & 3, big = /^(motorway|trunk|primary|secondary)/.test(cls), beside = false;
   if (a.say < 0) return null;
   if (/^motorway/.test(cls) && kind !== 'car' && !a.own) return null;
   if (rec && rec[0] === 'C') {                       // closed on these days to motor vehicles and bicycles; otherwise as if there were no record
@@ -208,7 +208,7 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
       shut = says === 'shut' || rec[2] === 'Motorcycle single track' && kind !== 'motorcycle' ||
         rec[2] === 'ATV trail' && (kind === 'utv' || kind === 'car') || rec[2] === 'UTV trail' && kind === 'car';
       listed = !says && !/State record/.test(rec[3] || '') && (rec[2] === 'open' || uses.indexOf(rec[2]) >= 0);      // open: BLM lists the road as open to every motor vehicle. A state's record is no listing by the land's own agency
-      if (says === 'width' && sure) say |= F.width;
+      if (says === 'width' && sure) { say |= F.width; tight = uses.indexOf(rec[2]) >= 0; }      // tight: listed for UTVs, and one over 50 inches may not fit: used and said, also where the map calls it a path
       cross = rec.indexOf('land', 4) > 0 && !shut;                // BLM's list has the route, and here it crosses land that the list does not cover
       named = !shut && !/State record: motor vehicles allowed/.test(rec[3] || '') && (rec[2] === 'open' || rec[2] === 'road' && !!rec[4] && rec[4] !== 'land' || uses.indexOf(rec[2]) >= 0);      // a road with bars is one BLM lists as open
     } else {
@@ -237,7 +237,7 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
   if (t.winter && kind !== 'foot' && !listed && within(1201, 331, d)) return null;      // "(Closed in Winter)" in its name, and no agency record that lists it for the day
   if (t.noatv && (kind === 'utv' || kind === 'atv' && t.noatv !== 'utv')) return null;
   if (kind === 'car' && path && !(a.say > 0 && a.own) && !(listed && (rec[0] === 'R' || rec[0] === 'T') || (listed || cross) && rec[2] === 'All vehicles')) return null;
-  if (ohv && path && !(a.say > 0 && a.own) && !listed && !doubt && !(cross && uses.indexOf(rec[2]) >= 0)) return null;
+  if (ohv && path && !(a.say > 0 && a.own) && !listed && !doubt && !tight && !(cross && uses.indexOf(rec[2]) >= 0)) return null;
   if (kind === 'bicycle' && /^(footway|steps|bridleway)$/.test(cls) && !a.own) return null;
   if (kind !== 'foot' && flag & 4 && (path || cls === 'track')) return null;            // wilderness: no motors and no bicycles
   if (motor && t.inches) {
