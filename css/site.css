@@ -201,6 +201,7 @@ html:not(.embed-idle):not(.standing) .map-page { --bar-h: calc(var(--header-row)
 .ski-beyond { display: flex; align-items: center; min-height: 44px; margin-top: 4px; color: #a3201a; font-size: 14px; font-weight: 600; }
 .ski-beyond[hidden] { display: none; }
 .first-word, .pop p.first-word { color: #a3201a; font-weight: 700; }
+@media (max-width: 699px) { body:has(.maplibregl-popup .spot-menu) #ski-bar { display: none; } }      /* a phone: the ski card lay on the popup and hid its name and first closure lines; it is back when the popup closes */
 @media (max-width: 699px) { body:has(.pop[data-backcountry]) #ski-bar, body:has(.pop[data-backcountry]) #ski-back { display: none; } }
 .tool-btn.ghost { background: #fff; color: var(--brand); border: 1.5px solid var(--brand); }
 .ski-show[hidden] { display: none; }
@@ -517,7 +518,7 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 .stand-bar[hidden] { display: none; }
 .stand-bar p { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
 .stand-bar .stand-small { margin: 1px 0 8px; font-size: 12.5px; font-weight: 400; color: var(--muted); }
-.standing .actions, .standing .maplibregl-marker, .standing .view3d-note { display: none; }
+.standing .actions, .standing .maplibregl-marker, .standing .view3d-note:not(.lost) { display: none; }
 .standing .maplibregl-ctrl-group:not(:has(.maplibregl-ctrl-zoom-in)) { visibility: hidden; }     /* the + and - buttons bring the hills nearer (js/stand.js) */
 .standing .maplibregl-canvas-container { touch-action: none !important; cursor: grab; }
 .stand-peaks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }

@@ -315,7 +315,7 @@ def main():
     ways = overpass(osm_q)
     osm = [("track" if e.get("tags", {}).get("highway") == "track" else "other", "",
             {"type": "LineString", "coordinates": [(q["lon"], q["lat"]) for q in e["geometry"]]},
-            {"park": "hatfield"} if riding and riding[0](e.get("tags", {})) else
+            {"park": "hatfield"} if riding and riding[0](e.get("tags", {}), (e["geometry"][0]["lon"], e["geometry"][0]["lat"])) else
             {"note": "OpenStreetMap: ATVs and motorcycles only, no cars"} if areas.UTAH and narrow(e.get("tags", {})) else {})
            for e in ways
            # in the Boise metro box, town streets and driveways are left to the base map (areas.METRO)

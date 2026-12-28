@@ -83,6 +83,12 @@ for (const quick of [false, true]) {
     console.error('ski', text, at, found.slice(0, 3).map(x => `${x.p[0]} (${x.p[1]}, ${x.a.id})`).join('; '));
   }
 }
+// "Open map area" rows on the screen keep their line when more names come above, between and below them
+const putBack = new Function(take('putBack') + 'return putBack;')();
+for (const [rows, stay, want] of [[['p1', 'p2', 'p3'], [[0, 'A']], 'A p1 p2 p3'], [['p1', 'p2', 'p3', 'p4'], [[3, 'B'], [1, 'A']], 'p1 A p2 B p3 p4'], [['p1'], [[8, 'A']], 'p1 A'], [[], [[0, 'A'], [1, 'B']], 'A B'], [['p1'], [], 'p1']]) {
+  putBack(rows, stay);
+  if (rows.join(' ') !== want) { wrong++; console.error('area rows:', rows.join(' '), '| wanted', want); }
+}
 if (wrong) throw new Error(wrong + ' searches wrong');
 console.log(`search: the slowest text took ${Math.round(slowest[0])} ms, counted for an idle computer ("${slowest[1]}")`);
 console.log(`search: ${places.length} places and ${skis.length} ski areas right, with all lists and with the first ones`);

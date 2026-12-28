@@ -1187,6 +1187,13 @@
   }
 }
 
+/* Keep the hidden-layer count above the trip on a narrow phone. */
+@media (max-width: 559px) {
+  .map-page:has(#quick-filter:not([hidden])) #plan-bar:not([hidden]) {
+    max-height: calc(100dvh - var(--end) - var(--credit-space, 64px) - var(--safe-b) - 54px);
+  }
+}
+
 /* Keep the vehicle controls separate from the trip and its route. */
 @media (min-width: 1100px) and (pointer: fine), (min-width: 1100px) and (max-height: 599px) {
   .map-page:has(#plan-bar:not([hidden])) #top-bars {

@@ -32,7 +32,8 @@
   function showLimits(say) {
     var top = say.slice(0, 3).join('\n');
     var rest = say.slice(3).join('\n');
-    var heading = (say.length - 3) + ' more places with limits or closures';
+    var count = say.length - 3;
+    var heading = count + ' more ' + (count === 1 ? 'place' : 'places') + ' with limits or closures';
     if (rest && limits.firstElementChild.textContent !== heading) limits.firstElementChild.textContent = heading;
     if (card.textContent !== top || more.textContent !== rest) {
       card.textContent = top;
@@ -73,7 +74,7 @@
     }
     look();
     draw(want);
-    var nearby = motor ? inView() : [];
+    var nearby = motor ? inView().filter(function (a) { return !a.only || a.only.indexOf(ride.kind) >= 0; }) : [];
     var say = nearby.map(function (a) { return a.say; });
     if (motor && map.getZoom() >= 8) {
       var land = map.getLayer('land-fill') && map.queryRenderedFeatures({ layers: ['land-fill'] });

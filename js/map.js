@@ -189,7 +189,7 @@
       note: 'Approximate, not a survey. Shown when zoomed in. In California, Colorado, Idaho, Maine, Montana, Nevada, North Carolina, Utah, Vermont, Virginia and Washington: only parcels of about 10 acres or more, in North Carolina 20 acres or more, there and in Vermont and Virginia not inside the towns, in California only Mono and Nevada counties, in the state of Nevada only Douglas, Humboldt, Lander (as of 2023) and Pershing counties and not inside towns, in Colorado not inside the larger towns, and in Idaho only Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington counties. None for the rest of California, Idaho and Nevada, for the states of Kentucky, Michigan, Minnesota, New Hampshire, New Mexico, New York, South Dakota, Tennessee, West Virginia, Wisconsin and Wyoming, for Arizona so far, or for these Colorado counties: Alamosa, Chaffee, Conejos, Costilla, Delta, Fremont, Jackson, Las Animas, Mineral and Montrose: there a tap tells who manages the land in general, not where the boundary is.',
       samples: [S('lotPrivate'), S('lotPublic')] },
     { id: 'buildings', label: 'Buildings in 3D', on: true,
-      note: 'Only in the 3D and standing views, and only in a few places so far: the town of Granite, the tall buildings of Boise (over about five floors), and the ski areas that have a 3D map here. Shapes and heights are approximate: most were measured from the air in 2020 and 2023, a few in Boise come from OpenStreetMap or from a number of floors. Private property unless a sign says otherwise: do not go in without permission.',
+      note: 'Only in the 3D and standing views, and only in a few places so far: the town of Granite, the tall buildings (over about five floors) of Albuquerque, Boise, Colorado Springs, Denver, Reno and Salt Lake City, and the ski areas that have a 3D map here. Shapes and heights are approximate and some years old: most were measured from the air between 2017 and 2023, a few in the cities come from OpenStreetMap or from a number of floors. Private property unless a sign says otherwise: do not go in without permission.',
       samples: [S('building')] },
     { id: 'trees', label: 'Trees in 3D', on: true,
       note: 'Only in the 3D and standing views, and only at ski areas that have a 3D map here. Where the trees stand and how tall they are is approximate, worked out from pictures from the air. Not every tree is drawn: open ground here can have trees.',
@@ -2021,9 +2021,9 @@
       } else row(el, 'Use', p.src === 'NP' ? 'National park trail: not for motor vehicles' : LEGEND[p.wilderness ? 'trailWilderness' : p.motor ? 'trailMotor' : 'trailOther'].label);
       if (p.rating) row(el, 'BLM rating', p.rating);
       var idaho = /^Idaho Parks/.test(p.by || ''), open = /no decision on record/.test(p.note || '') && !p.motor;
-      if (!idaho) row(el, p.by ? 'State lists it as' : /^State record/.test(p.note || '') ? 'Recorded as' : VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as', p.use);
+      if (!idaho) row(el, /^OpenStreetMap/.test(p.by || '') ? 'Mapped as' : p.by ? 'State lists it as' : /^State record/.test(p.note || '') ? 'Recorded as' : VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as', p.use);
       if ((p.motor || (idaho && open)) && p.use) {
-        var fits = window.BCM.useFits(p), all = fits === 'All vehicles', yes = VIA[p.via] ? 'not listed here' : window.BCM.closedWords(p.note, null, at) || (idaho ? 'only on Idaho Parks’ list' : 'listed');
+        var fits = window.BCM.useFits(p), all = fits === 'All vehicles', yes = VIA[p.via] ? 'not listed here' : idaho ? window.BCM.closedWords(p.note, null, at) || 'only on Idaho Parks’ list' : window.BCM.listedWords(p, null, at);
         if (all || fits === 'Street-legal') machine(el, 'jeep', 'Jeeps, cars and trucks', yes);
         machine(el, 'utv', 'UTVs', window.BCM.utvWidth(p) ? yes + window.BCM.utvWidth(p) : fits === 'UTV trail' || all ? yes : fits === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
         machine(el, 'atv', 'ATVs', fits === 'UTV trail' || fits === 'ATV trail' || all ? yes : 'not listed');
@@ -2735,24 +2735,24 @@
     var closeButton = menu.querySelector('.maplibregl-popup-close-button');
     closeButton.setAttribute('aria-label', 'Close ' + (heading ? heading.textContent : 'selected location'));
     closeButton.focus({ preventScroll: true });
-    function menuTop() {
+    function menuTop(left, width) {
+      var frame = room.getBoundingClientRect();
       var header = $('fresh') || document.querySelector('.bar');
       var bottom = header.getBoundingClientRect().bottom;
-      var bars = $('top-bars');
-      if (bars.offsetHeight && getComputedStyle(bars).visibility !== 'hidden') bottom = Math.max(bottom, bars.getBoundingClientRect().bottom);
-      return Math.max(10, bottom - room.getBoundingClientRect().top + 8);
-    }
-    function menuBottom() {
-      var credits = room.querySelector('.maplibregl-ctrl-attrib');
-      return credits ? Math.max(12, room.getBoundingClientRect().bottom - credits.getBoundingClientRect().top + 8) : 12;
+      var bars = $('top-bars'), cards = bars.getBoundingClientRect();
+      if (bars.offsetHeight && getComputedStyle(bars).visibility !== 'hidden' &&
+          left < cards.right - frame.left && left + width > cards.left - frame.left) {
+        bottom = Math.max(bottom, cards.bottom);
+      }
+      return Math.max(10, bottom - frame.top + 8);
     }
     function checkMenu() {
       if (!menu.isConnected || standing() || window.matchMedia('(max-width: 700px)').matches) return;
       // A tilted camera can move the pin farther than the requested pan.
       // Use the actual card position after the camera has stopped.
       var box = menu.getBoundingClientRect(), frame = room.getBoundingClientRect();
-      var top = box.top - frame.top, limit = room.clientHeight - box.height - menuBottom();
-      var corrected = Math.max(menuTop(), Math.min(top, limit));
+      var top = box.top - frame.top, limit = room.clientHeight - box.height - 12;
+      var corrected = Math.max(menuTop(box.left - frame.left, box.width), Math.min(top, limit));
       if (Math.abs(corrected - top) > 1) menu.style.marginTop = corrected - top + 'px';
     }
     function fitMenu() {
@@ -2763,16 +2763,24 @@
       menu.style.marginTop = '';
       map.off('moveend', checkMenu);
       if (window.matchMedia('(max-width: 700px)').matches) {
+        menu.style.maxWidth = '326px';
         sheet.style.maxHeight = '';
         dx = pt.x - w / 2;
         dy = pt.y - (h - menu.offsetHeight) / 2 - 12;
       } else {
-        var minimum = menuTop();
-        sheet.style.maxHeight = Math.min(580, h - minimum - menuBottom()) + 'px';
+        var bars = $('top-bars'), frame = room.getBoundingClientRect();
+        var beside = bars.offsetHeight && getComputedStyle(bars).visibility !== 'hidden';
+        var start = beside ? bars.getBoundingClientRect().right - frame.left + 8 : 12;
+        var end = w - 54;      // keep the zoom and view buttons clear
+        if (end - start < 260) start = 12;
+        menu.style.maxWidth = Math.min(326, end - start) + 'px';
         var left = pt.x + (side === 'left' ? 34 : -34 - menu.offsetWidth);
+        var target = Math.max(start, Math.min(left, end - menu.offsetWidth));
+        var minimum = menuTop(target, menu.offsetWidth);
+        sheet.style.maxHeight = Math.max(200, Math.min(580, h - minimum - 12)) + 'px';
         var top = pt.y - menu.offsetHeight / 2;
-        dx = left - Math.max(12, Math.min(left, w - menu.offsetWidth - 66));
-        dy = top - Math.max(minimum, Math.min(top, h - menu.offsetHeight - menuBottom()));
+        dx = left - target;
+        dy = top - Math.max(minimum, Math.min(top, h - menu.offsetHeight - 12));
       }
       if (Math.abs(dx) + Math.abs(dy) > 1) {
         map.panBy([dx, dy], { duration: 200 });
@@ -2788,6 +2796,9 @@
       map.getCanvas().focus({ preventScroll: true });
     }
     var creditBox = room.querySelector('.maplibregl-ctrl-attrib');
+    if (creditBox && window.matchMedia('(min-width: 701px)').matches && creditBox.classList.contains('maplibregl-compact-show')) {
+      creditBox.querySelector('.maplibregl-ctrl-attrib-button')?.click();
+    }
     var creditSize = creditBox && new ResizeObserver(fitMenu);
     if (creditSize) creditSize.observe(creditBox);
     map.on('resize', fitMenu);
@@ -3200,6 +3211,7 @@
     eager = false;
     loadNames();
     if (!waiting) { step = 4; search(true); return; }
+    if (!towns) search(true);
     setTimeout(function () { if (step === 3 && !find.hidden) { eager = true; search(true); } }, 10000);
   }
   // Keep only the best few entries. Equal entries retain manifest order.
@@ -4142,6 +4154,10 @@
     while (n < drawn.rows.length && findList.children[n] && findList.children[n].getBoundingClientRect().top < end) n++;
     return drawn.rows.slice(0, n);
   }
+  // "Open map area" rows that are on the screen stay on their line when more names arrive: a finger may be on its way to one
+  function putBack(rows, stay) {
+    stay.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (s) { rows.splice(Math.min(s[0], rows.length), 0, s[1]); });
+  }
   // Where the ski areas of that name go: 0 is before the places. "Telluride" is the town and "Mount Hood" the mountain, then the ski area by them;
   // a village of the name somewhere else stays behind the ski area. The town by the ski area comes before its namesakes, unless one is near the visitor.
   function skiPlace(s, found, says, late) {
@@ -4251,11 +4267,16 @@
     if (!gps && AREAS && !cells && !window.BCM.pick) {
       var query = placeQuery(text), directoryNames = placeDirectory().byName;
       var matchesArea = directoryNames.get(bare(text)) || directoryNames.get(bare(query.place));
+      var shown = late ? onScreenRows() : [], stay = [];
       if (matchesArea) matchesArea.forEach(function (a) {
+        var at = shown.findIndex(function (r) { return r.area === a; }), row = { area: a, title: a.name, sub: 'Open map area', act: function () { goArea(a); } };
+        if (at >= 0) { stay.push([at, row]); return; }
+        if (!towns && step < 3 && loading) return;      // the town of that name is on its way, and comes first. After 4 seconds: theRest()
         if (query.ends && query.states.length && !(a.states || []).some(function (s) { return query.states.indexOf(s) >= 0; })) return;
         if (found.some(function (o) { return o.a === a && bare(o.p[0]) === bare(query.place || text); })) return;
-        rows.push({ title: a.name, sub: 'Open map area', act: function () { goArea(a); } });
+        rows.push(row);
       });
+      putBack(rows, stay);
     }
     skiLater.forEach(function (r) { rows.push(r); });
     flights.filter(function (a) { return !a.sure; }).forEach(function (a) { flight(a.airport); });
@@ -4400,11 +4421,76 @@
     embed: EMBED, busy: false, actions: [], bars: {}, lines: {}, addMark: addMark, flatBounds: flatBounds, firstOverlay: firstOverlay,
     src: src, held: function (name) { return held[name] && held[name].features; },
     who: WHO, copied: copied, VIA: VIA, doubted: VEHICLES.doubted, doubtWords: doubtWords, RUBICON: RUBICON, isRubicon: isRubicon,        // js/files.js
-    // The American states a spot can lie in, by the square around it: a square on a border counts for each of its states (js/permits.js)
     directoryPending: function () { return !AREAS || !!cells; },
-    statesAt: function (at) {
-      var seen = {};
-      (AREAS || []).forEach(function (a) { if ((!a.country || a.country === 'United States') && under(a, { lng: at[0], lat: at[1] })) (a.states || []).forEach(function (c) { seen[c] = 1; }); });
+    // The American states a spot lies in, or that these lines come through (js/permits.js). In a square on a border the line between the states decides
+    // (layers/borders.json, tools/build_borders.py); within about 400 m of it, or while that file is not here, each state counts.
+    statesAt: function (at) { return this.statesAlong([[at]]); },
+    statesAlong: function (lines) {
+      var near = 0.0036, seen = {}, borders = window.BCM.borders || {};
+      function around(line) {
+        var b = [Infinity, Infinity, -Infinity, -Infinity];
+        line.forEach(function (q) { b = [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])]; });
+        return b;
+      }
+      function clip(a, b, box) {                 // the part of a piece that lies in a square, or null
+        var from = 0, to = 1, dx = b[0] - a[0], dy = b[1] - a[1];
+        var all = [[-dx, a[0] - box[0]], [dx, box[2] - a[0]], [-dy, a[1] - box[1]], [dy, box[3] - a[1]]].every(function (e) {
+          if (!e[0]) return e[1] >= 0;
+          if (e[0] < 0) from = Math.max(from, e[1] / e[0]); else to = Math.min(to, e[1] / e[0]);
+          return from <= to;
+        });
+        return all ? [[a[0] + from * dx, a[1] + from * dy], [a[0] + to * dx, a[1] + to * dy], to === 1] : null;      // third: does it end in the square?
+      }
+      function inside(rings, q) {
+        var odd = false;
+        rings.forEach(function (r) {
+          for (var i = 2; i < r.length; i += 2) if ((r[i - 1] > q[1]) !== (r[i + 1] > q[1]) && r[i - 2] + (q[1] - r[i - 1]) * (r[i] - r[i - 2]) / (r[i + 1] - r[i - 1]) > q[0]) odd = !odd;
+        });
+        return odd;
+      }
+      function off(q, a, b, k) {                 // how far a point is from a piece, in degrees of latitude
+        var ax = (a[0] - q[0]) * k, ay = a[1] - q[1], dx = (b[0] - a[0]) * k, dy = b[1] - a[1], t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
+        return Math.hypot(ax + t * dx, ay + t * dy);
+      }
+      function side(a, b, q) { return (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]); }
+      function close(edges, piece, k) {          // does a piece come near one of these edges, or cross it?
+        var p = [piece[0], piece[1]], w = near / k, b = around(p);
+        return edges.some(function (e) {
+          var c = e[0], d = e[1];
+          if (Math.max(c[0], d[0]) < b[0] - w || Math.min(c[0], d[0]) > b[2] + w || Math.max(c[1], d[1]) < b[1] - near || Math.min(c[1], d[1]) > b[3] + near) return false;
+          return Math.min(off(c, p[0], p[1], k), off(d, p[0], p[1], k), off(p[0], c, d, k), off(p[1], c, d, k)) < near ||
+            side(p[0], p[1], c) * side(p[0], p[1], d) < 0 && side(c, d, p[0]) * side(c, d, p[1]) < 0;
+        });
+      }
+      lines.forEach(function (line) {
+        if (!line.length) return;
+        var b = around(line), k = Math.cos((b[1] + b[3]) / 2 * Math.PI / 180), w = near / k;
+        (AREAS || []).forEach(function (a) {
+          if (a.country && a.country !== 'United States' || a.box[0] > b[2] || a.box[2] <= b[0] || a.box[1] > b[3] || a.box[3] <= b[1]) return;
+          var all = a.states || [], left = all.filter(function (c) { return !seen[c]; }), rings = borders[a.id], edges = {}, was = false, came = false;
+          for (var i = 0; left.length && i < Math.max(1, line.length - 1); i++) {
+            var p = clip(line[i], line[i + 1] || line[i], a.box);
+            if (p) {
+              came = true;
+              left = left.filter(function (c) {
+                if (rings && rings[c]) {
+                  // In or out is asked once, where the line comes into the square: it changes only at the border, and that is near.
+                  if (!edges[c]) edges[c] = [].concat.apply([], rings[c].map(function (r) {
+                    var out = [];
+                    for (var n = 2; n < r.length; n += 2) if (Math.max(r[n - 2], r[n]) >= b[0] - w && Math.min(r[n - 2], r[n]) <= b[2] + w && Math.max(r[n - 1], r[n + 1]) >= b[1] - near && Math.min(r[n - 1], r[n + 1]) <= b[3] + near) out.push([[r[n - 2], r[n - 1]], [r[n], r[n + 1]]]);
+                    return out;
+                  }));
+                  if (!(!was && inside(rings[c], p[0])) && !close(edges[c], p, k)) return true;
+                }
+                seen[c] = 1;
+                return false;
+              });
+            }
+            was = !!p && p[2];                     // out again: the next piece comes in anew
+          }
+          if (came && !all.some(function (c) { return seen[c]; })) all.forEach(function (c) { seen[c] = 1; });
+        });
+      });
       return Object.keys(seen).map(function (c) { return { code: c, name: stateNames[c] || c }; });
     },
     // Is this layer's file here for the area at a spot? false: nobody can say what is there. An area without such a file, or outside the United States, has none to wait for.
