@@ -1,9 +1,18 @@
 // The app's web side in WebKit, with a stand-in for the phone. Uses the real map servers, gently: one 3 x 3 mile topo save.
 // PLAYWRIGHT=<folder of playwright> PLAYWRIGHT_BROWSERS_PATH=<browsers> node app/test/app.test.cjs
+// Three parts that do not need each other, each with its own phone and files, run at the same time. One alone: app.test.cjs <online | saved | nothing>
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const { webkit, devices } = require(process.env.PLAYWRIGHT || 'playwright');
 const phone = require('./fake-phone.cjs');
-const www = path.join(__dirname, '..', 'www'), out = path.join(__dirname, 'out');
+const PARTS = ['online', 'saved', 'nothing'], part = process.argv[2];
+if (!part) {
+  const { spawn } = require('child_process');
+  Promise.all(PARTS.map((n) => new Promise((y) => { let s = ''; const p = spawn(process.execPath, [__filename, n]); p.stdout.on('data', (d) => { s += d; }); p.stderr.on('data', (d) => { s += d; });
+    p.on('close', (c) => { console.log('== ' + n + '\n' + s.trim()); y(c); }); }))).then((c) => { const bad = c.some((x) => x !== 0); console.log(bad ? 'FAILED' : 'every part passed'); process.exit(bad ? 1 : 0); });
+  return;
+}
+if (!PARTS.includes(part)) { console.error('no part ' + part); process.exit(1); }
+const www = path.join(__dirname, '..', 'www'), out = path.join(__dirname, 'out', part);
 fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
 const SHUT = /oregonexplorer|achdidaho|planetarycomputer|geo\.admin\.ch|lioservices|services\.geo\.ca/;
 let failed = 0;
@@ -27,7 +36,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   }
   const roads = (page) => page.waitForFunction(() => { const r = window.BCM.held('roads_added'); return r && r.length > 100 && r.length; }).then((h) => h.jsonValue());
 
-  let a = await open('#at=44.8097,-118.4175', true);
+  let a;
+  if (part === 'online') {
+  a = await open('#at=44.8097,-118.4175', true);
   await check('opens from its own files, layers from the website', async () => (await roads(a.page)) + ' roads around Granite');
   await check('no page errors, nothing refused by the security rules', async () => assert.deepStrictEqual(a.seen.errors, []));
   await check('satellite in Oregon and Boise asks no switched-off server', async () => {
@@ -47,6 +58,11 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await a.page.waitForURL('**/sources/index.html'); assert.match(await a.page.title(), /Sources/);
     await a.page.click('a[href="/map"]'); await a.page.waitForURL('**/index.html'); await a.page.waitForFunction(() => window.BCM && window.BCM.held);
   });
+  await a.context.close();
+  }
+
+  if (part === 'saved') {
+  a = await open('', true);
   await a.page.evaluate(() => { localStorage.setItem('base', 'topo'); localStorage.setItem('test-marker', 'here'); });
   await wait(900); await a.context.close();
 
@@ -108,13 +124,26 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   });
   await a.context.close();
 
+  }
+
   // ---- Nothing saved, no signal: never just an empty map. And with signal the line stays away.
+  if (part === 'nothing') {
   a = await open('', false);
   await check('no signal and nothing saved: says so', async () => { await a.page.waitForFunction(() => { const n = document.querySelector('.offline-note'); return n && !n.hidden && /no map is saved/.test(n.textContent); }); await a.page.screenshot({ path: out + '/nothing-saved.png' }); assert.deepStrictEqual(a.seen.errors, []); });
   await a.context.close();
   a = await open('', true); await roads(a.page); await wait(1500);
   await check('with signal and nothing saved: no such line', async () => assert.strictEqual(await a.page.evaluate(() => document.querySelector('.offline-note').hidden), true));
   await a.context.close();
+  // What the native side must refuse: names that lead out of the folder of the saved areas. The same list is for the iPhone and Android code.
+  await check('files outside the saved areas are refused', async () => {
+    a = await open('', false);
+    const got = await a.page.evaluate(async () => { const n = (m, o) => window.TRAILCHEAT_APP.native(m, o).then(() => 'let through', () => 'refused'), f = '0'.repeat(28), out = [];
+      for (const c of ['../x', '..', '/etc', 'a/b', '', 'A b']) { out.push(await n('storeWrite', { cache: c, file: f, data: '', first: true }), await n('storeDrop', { cache: c }), await n('storeIndex', { cache: c, text: '' })); }
+      for (const x of ['../../kept.json', 'index', '', f + '/..']) out.push(await n('storeWrite', { cache: 'bcm-meta', file: x, data: '', first: true }), await n('storeRemove', { cache: 'bcm-meta', file: x, line: '{}' }));
+      return out; });
+    assert.deepStrictEqual(got.filter((x) => x !== 'refused'), []); await a.context.close(); return got.length + ' tries';
+  });
+  }
   await browser.close(); tel.stop();
   console.log(failed ? failed + ' FAILED' : 'all passed'); process.exit(failed ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

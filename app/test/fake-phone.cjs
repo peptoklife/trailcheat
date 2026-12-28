@@ -31,7 +31,7 @@ exports.start = function (www, data) {
       if (fs.statSync(p + '.part').size !== o.size) throw new Error('size of ' + o.file);
       fs.renameSync(p + '.part', p); fs.appendFileSync(path.join(dir(o.cache), 'index'), o.line + '\n'); return {};
     },
-    storeRemove(o) { fs.appendFileSync(path.join(dir(o.cache), 'index'), o.line + '\n'); fs.rmSync(file(o.cache, o.file), { force: true }); return {}; },
+    storeRemove(o) { const p = file(o.cache, o.file); fs.appendFileSync(path.join(dir(o.cache), 'index'), o.line + '\n'); fs.rmSync(p, { force: true }); return {}; },
     storeIndex(o) { fs.writeFileSync(path.join(dir(o.cache), 'index'), o.text); return {}; },
     storeDrop(o) { fs.rmSync(dir(o.cache), { recursive: true, force: true }); return {}; },
     storeFree() { return { free: 20e9 }; },
