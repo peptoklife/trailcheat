@@ -17,6 +17,7 @@
   var GRID = [208, 232];     // squares along a side of a ground piece, on a phone and elsewhere (MapLibre: 128; 232 is the most its numbers hold). Apple's graphics chips drop some big triangles that reach behind the eye, and a hole opens in the near ground. 240 views on the steepest ridges: 128 had holes up to 20 % of the picture, 176 one of 3 %, 208 none over 0.1 %
   var AXIS = -5;             // the engine cannot point its camera higher than 5 degrees below level...
   var LOW = -50;             // ...so above that the picture is slid instead, like the shift lens of a building photographer
+  var STEEP = 50;            // the top edge can always look 45 degrees up (5 less than this), also on a phone held sideways, whose lens takes in little height
   var NEARER = 8;            // zoom: the hills up to eight times nearer, as in binoculars. The eye stays where it is
   var PEAKS_KM = 56;         // name summits up to 35 miles away
   var ROUND = 40075016.686;  // metres around the equator in MapLibre's sums
@@ -63,9 +64,13 @@
   // ---- The ground, from the height tiles the map already holds
   // Zoomed in, the map lets go of the ground near the feet: the pieces seen here before are kept until standing ends.
   var demTiles = null, kept = {};
+  function close(name) {                   // within 8 km: seen again whichever way the visitor turns, so these go last
+    var t = name.split('/'), n = 1 << t[0], x = t[1] / n - eye.x, y = t[2] / n - eye.y;
+    return Math.hypot(Math.max(x, -x - 1 / n, 0), Math.max(y, -y - 1 / n, 0)) * eye.m < 8000;
+  }
   function readTiles() {
     var names = Object.keys(kept);
-    if (names.length > 160) names.slice(0, names.length - 120).forEach(function (n) { delete kept[n]; });       // about 40 MB at most
+    if (names.length > 160) names.filter(function (n) { return !close(n); }).concat(names.filter(close)).slice(0, names.length - 120).forEach(function (n) { delete kept[n]; });       // about 40 MB at most
     demTiles = kept;
     var cache = map.style.sourceCaches.dem;
     if (!cache) return;
@@ -102,7 +107,7 @@
   }
   function place(event) {
     var tr = map.transform, h = tr.height, wide = lens(), f = 0.5 * h * mag / Math.tan(wide / 2 * RAD), fov = 2 * Math.atan(0.5 * h / f) / RAD;
-    var most = wide + AXIS - fov / 2;      // the highest the top edge can look is the same at every zoom
+    var most = Math.max(wide, STEEP) + AXIS - fov / 2;      // the highest the top edge can look is the same at every zoom
     if (mag > 1) most = Math.min(most, Math.max(skyline() + fov * 0.25, 0));      // zoomed in, the hills stay on the screen: not only sky
     look = Math.max(LOW, Math.min(most, look));
     var axis = Math.min(look, AXIS), shift = look > AXIS ? f * Math.tan((look - AXIS) * RAD) : 0;
@@ -130,7 +135,7 @@
   }
   // Zoomed in, the far pieces are swapped for sharper ones, one step finer on a phone and two on a computer, but only those inside the narrow view.
   function finer(list, most) {
-    var steps = Math.min(cam.w < 700 ? 1 : 2, Math.round(Math.log(mag) / Math.LN2)), half = Math.atan(cam.w / 2 / cam.f) / RAD + 1, out = [];
+    var steps = Math.min(cam.w < 700 || cam.h < 500 ? 1 : 2, Math.round(Math.log(mag) / Math.LN2)), half = Math.atan(cam.w / 2 / cam.f) / RAD + 1, out = [];
     function where(t) {                    // 'near' (leave it as it is), 'in' the view, or 'out' of it
       var c = t.canonical, n = 1 << c.z, x = c.x / n + t.wrap - eye.x, y = c.y / n - eye.y, s = 1 / n;
       var far = Math.hypot(Math.max(x, -x - s, 0), Math.max(y, -y - s, 0)), a;
@@ -154,10 +159,10 @@
     var tr = map.transform;
     if (!yes) { delete tr.nearZ; delete tr.farZ; delete tr.centerPoint; delete tr.coveringTiles; return; }
     // MapLibre picks its pieces by testing flat sheets, the first one at sea level: a narrow view that looks up at the hills
-    // meets none of them, and nothing would be drawn. Zoomed in, it picks with a view that reaches 30 degrees down.
+    // meets none of them, and nothing would be drawn. Zoomed in, or looking up so far that level is below the picture, it picks with a view that reaches 30 degrees down.
     tr.coveringTiles = function (options) {
       var own = Object.getPrototypeOf(tr).coveringTiles, was = tr.invModelViewProjectionMatrix, k, wide;
-      if (mag === 1 || !was) return own.call(tr, options);
+      if ((mag === 1 && cam.shift <= cam.h / 2) || !was) return own.call(tr, options);
       k = Math.max(1, (cam.shift + cam.f * Math.tan((30 + cam.axis) * RAD)) / (cam.h / 2));
       wide = was.slice();
       for (var i = 0; i < 4; i++) { wide[4 + i] = was[4 + i] * (1 + k) / 2; wide[12 + i] = was[12 + i] + was[4 + i] * (1 - k) / 2; }
@@ -219,7 +224,7 @@
   function nearSummits() {
     var here = eye, padLat = PEAKS_KM / 111, padLng = padLat / Math.cos(eye.lat * RAD);
     summits = [];
-    return (B.summits ? B.summits() : getJson('layers/areas.json').then(function (areas) {
+    return (B.summits ? B.summits().then(function (own) { return [own]; }) : getJson('layers/areas.json').then(function (areas) {
       return Promise.all(areas.filter(function (a) {
         return a.box[0] < here.lng + padLng && a.box[2] > here.lng - padLng && a.box[1] < here.lat + padLat && a.box[3] > here.lat - padLat;
       }).map(function (a) {
@@ -294,18 +299,41 @@
   }
   // A summit is named only when no ground and no drawn building stands in the way, counting the curve of the earth.
   function drop(d) { return d * d * 0.87 / (2 * 6371000); }
-  function visible(s) {
-    var top = null, R = Math.min(200, s.d * 0.05) / eye.m;            // the name's point can miss the top by a little
-    for (var i = -2; i <= 2; i++) for (var j = -2; j <= 2; j++) {
-      var g = ground(s.c.x + i * R / 2, s.c.y + j * R / 2);
-      if (g !== null && (top === null || g > top)) top = g;
+  // The top itself: the name's point can miss it by a little, so go up the slope from there. Never the highest ground around: a knob beside a ridge would get the ridge's height.
+  function crest(s) {
+    var most = Math.min(200, s.d * 0.05) / eye.m, step = Math.max(15, Math.min(60, s.d * 0.002)) / eye.m, x = s.c.x, y = s.c.y, top = ground(x, y);
+    for (var n = 0; n < 40 && top !== null; n++) {
+      var bx = x, by = y;
+      for (var i = -2; i <= 2; i++) for (var j = -2; j <= 2; j++) {
+        var u = x + i * step / 2, v = y + j * step / 2, g = Math.abs(u - s.c.x) > most || Math.abs(v - s.c.y) > most ? null : ground(u, v);
+        if (g !== null && g > top) { top = g; bx = u; by = v; }
+      }
+      if (bx === x && by === y) break;
+      x = bx; y = by;
     }
-    if (top === null) return false;
-    s.up = top - eye.alt;
-    var angle = (s.up - drop(s.d)) / s.d;
-    var hidden = walk(s.e / s.d, s.n / s.d, s.d - Math.max(250, s.d * 0.03), function (d, up) { return (up - drop(d)) / d > angle + 0.001; });
-    s.angle = angle;
-    return hidden === null && !behindBuilding(s.e / s.d, s.n / s.d, s.d, s.up / s.d);
+    return top === null ? null : { e: (x - eye.x) * eye.m, n: (eye.y - y) * eye.m, up: top - eye.alt };
+  }
+  function visible(s) {
+    var t = crest(s), d, se, cn, angle;
+    if (!t) return false;
+    d = Math.hypot(t.e, t.n); se = t.e / d; cn = t.n / d;
+    s.at = t;
+    s.angle = angle = (t.up - drop(d)) / d;
+    // Ground whose height is not here may hide it: then it is not named either. First in the big steps of walk(), then what passes in small ones: no narrow crest is stepped over.
+    function clear(at, least, part) {
+      for (var g, edge = false; at < d - Math.max(10, d * 0.002); at += Math.max(least, at * part)) {
+        g = ground(eye.x + se * at / eye.m, eye.y - cn * at / eye.m);
+        if (g === null) return false;
+        g -= eye.alt;
+        if (edge && g < t.up - 20) return false;
+        if ((g - drop(at)) / at <= angle + 0.001) continue;
+        // The edge of the summit's own flat top hides nothing: close by, about as high, and no dip from there on.
+        if (d - at > Math.min(500, d * 0.1) || Math.abs(g - t.up) > 10) return false;
+        edge = true;
+      }
+      return true;
+    }
+    return clear(10, 12, 0.012) && clear(1000, 20, 0.005) && !behindBuilding(se, cn, d, t.up / d);
   }
   function think() {
     thinking = 0;
@@ -343,13 +371,13 @@
   var over = [];
   function measure() {
     var m = map.getContainer().getBoundingClientRect();
-    over = ['back-map', 'look-back', 'base', 'dial', 'stand-bar'].map(function (id) { return $(id) && $(id).getBoundingClientRect(); }).filter(function (r) { return r && r.width && r.height; })
+    over = ['#back-map', '#look-back', '#base', '#dial', '#dial p', '#stand-bar'].map(function (q) { var el = document.querySelector(q); return el && el.getBoundingClientRect(); }).filter(function (r) { return r && r.width && r.height; })
       .map(function (r) { return [r.left - m.left, r.top - m.top, r.right - m.left, r.bottom - m.top]; });
   }
   function names() {                       // put each name over its summit, the most prominent first, none on top of another
-    var taken = [], most = cam.w < 600 ? 8 : 16, n = 0;
+    var taken = [], most = cam.w < 600 || cam.h < 500 ? 8 : 16, n = 0;
     shown.forEach(function (s) {
-      var p = toScreen(s.e, s.n, s.up), ok = false, y = 0, x = 0, from, to;
+      var p = toScreen(s.at.e, s.at.n, s.at.up), ok = false, y = 0, x = 0, from, to;
       if (p && p.x > 4 && p.x < cam.w - 4 && p.y > 40 && p.y < cam.h - 24 && n < most) {
         for (var i = 0; i < 15 && !ok; i++) {                         // five rows; over the summit, then to its right, then to its left
           y = p.y - 52 - Math.floor(i / 3) * 36;
@@ -420,7 +448,7 @@
     if (!on || arriving || !B.compass) return;
     var h = B.compass.heading(), was = following;
     following = B.compass.on() && h !== null;
-    if (was !== following) { fix = 0; say(); tell(); }
+    if (was !== following) { fix = 0; say(); tell(); if (following) phoneButton(); }
     if (!following || drag) return;
     var to = norm(h + fix);
     if (Math.abs(turnBetween(head, to)) < 0.05) return;
@@ -431,7 +459,7 @@
     phone.hidden = !B.compass || !B.compass.sensor;
     var yes = !!(B.compass && B.compass.on());
     phone.setAttribute('aria-pressed', String(yes));
-    phone.textContent = yes ? 'Stop turning' : 'Turn with my phone';
+    phone.textContent = !yes ? 'Turn with my phone' : B.compass.heading() === null ? 'Waiting for the compass…' : 'Stop turning';
     follow();
   }
   phone.addEventListener('click', function () { B.compass.toggle(); });      // straight from the tap: iPhones insist
@@ -576,7 +604,7 @@
     walk(Math.sin(az * RAD), Math.cos(az * RAD), WALL, function (d, up) { best = Math.max(best, degrees(d, up)); });
     return best;
   }
-  function chosen() { return !eye.fresh || !!(B.compass && B.compass.on()); }
+  function chosen() { return !eye.fresh || !!(B.compass && B.compass.on() && B.compass.heading() !== null); }
   function walled() {
     var v = lens();
     return !!B.heights && !chosen() && wall(head) > Math.min(20, v * 0.65 - 2);       // 0.65: where the top edge of the first view is
@@ -586,7 +614,9 @@
     var here = eye, H = B.heights, stop = search = new AbortController(), z = 9, reach = 45000, c = H.px(z, eye.lng, eye.lat), px = H.metresPerPx(z, eye.lat), r = reach / px + 2, far = null;
     var late = new Promise(function (ok) { setTimeout(ok, 3500); });    // slow signal: go by what is here by then
     Promise.race([Promise.all([H.block(z, c[0] - r, c[1] - r, c[0] + r, c[1] + r, stop.signal).then(function (m) { far = m; if (H.forget) H.forget(m); }, function () {}), nearSummits()]), late]).then(function () {
-      stop.abort();                        // what is not here by now is not waited for
+      var from = [Math.floor((c[0] - r) / 256), Math.floor((c[1] - r) / 256)], to = [Math.floor((c[0] + r) / 256), Math.floor((c[1] + r) / 256)];
+      stop.abort();                        // what is not here by now is not waited for, and what came of it is not kept
+      if (!far && H.forget && (!search || search === stop)) H.forget({ z: z, x: from[0] * 256, y: from[1] * 256, w: (to[0] - from[0] + 1) * 256, h: (to[1] - from[1] + 1) * 256 });
       if (!on || !arriving || eye !== here) return;
       open(chosen() ? null : bestView(far, c, px, reach));
     });
@@ -631,10 +661,11 @@
     if (!B.inArea(lngLat)) { B.toast('That spot is outside the area this map covers.', true); return; }
     var c = MC.fromLngLat(lngLat), first = !on;
     if (B.standFar) FAR = B.standFar(c);
+    if (search) search.abort();
     if (first) {
       var m = map.getCenter();
       back = { center: [m.lng, m.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), in3d: B.view3d.on(),
-        carry: B.geo._updateCamera, fov: map.transform.fov, bounds: map.getMaxBounds(), hands: HANDLERS.filter(function (n) { return map[n].isEnabled(); }) };
+        turned: !!(B.compass && B.compass.on()), carry: B.geo._updateCamera, fov: map.transform.fov, bounds: map.getMaxBounds(), hands: HANDLERS.filter(function (n) { return map[n].isEnabled(); }) };
       map.stop();
       if (!terrain(true)) return;                                   // it has said why
       map.terrain.meshSize = window.innerWidth < 700 || window.innerHeight < 500 ? GRID[0] : GRID[1];
@@ -675,12 +706,15 @@
     var t = map.terrain, r = map.painter.renderToTexture, ok = B.view3d.stand(yes, keep);
     if (t && map.terrain !== t) {
       if (map.terrain && r) r.destruct();                           // no terrain any more: MapLibre has done that itself
-      if (t._mesh) t._mesh.destroy();
-      if (t._fbo) { t._fbo.destroy(); t._fboCoordsTexture.destroy(); t._fboDepthTexture.destroy(); }
-      if (t._coordsTexture) t._coordsTexture.destroy();
-      ['_mesh', '_fbo', '_fboCoordsTexture', '_fboDepthTexture', '_coordsTexture'].forEach(function (k) { delete t[k]; });
+      scrap(t);
     }
     return ok;
+  }
+  function scrap(t) {
+    if (t._mesh) t._mesh.destroy();
+    if (t._fbo) { t._fbo.destroy(); t._fboCoordsTexture.destroy(); t._fboDepthTexture.destroy(); }
+    if (t._coordsTexture) t._coordsTexture.destroy();
+    ['_mesh', '_fbo', '_fboCoordsTexture', '_fboDepthTexture', '_coordsTexture'].forEach(function (k) { delete t[k]; });
   }
   // The pictures of pieces that are gone are kept for new ones, and a turn around takes hundreds: back they go once the map is at rest.
   function spare() {
@@ -699,6 +733,7 @@
     setTimeout(function () { B.only(); }, 0);
     on = arriving = following = false;
     drag = null; hands = {};
+    if (B.compass && B.compass.on() && !back.turned) B.compass.toggle();      // switched on for this view only. In 3D the compass button has another job: nobody could switch it off there
     tell();
     clearTimeout(timer); clearTimeout(thinking); thinking = 0;
     if (search) search.abort();
@@ -786,8 +821,10 @@
     // 3D was switched off, or its heights never came: back to the flat map, where the visitor was.
     dropped: function () {
       if (!on) return;
-      var b = back;
+      var b = back, t = map.terrain;
       undo();
+      setTimeout(function () { if (t && map.terrain !== t) scrap(t); }, 0);       // js/map3d.js takes the heights off right after this
+      map.once('idle', spare);
       map.jumpTo({ center: b.center, zoom: b.zoom, bearing: 0, pitch: 0 }, QUIET);
       B.applyBase();
     },
