@@ -2648,21 +2648,42 @@
     var closeButton = menu.querySelector('.maplibregl-popup-close-button');
     closeButton.setAttribute('aria-label', 'Close ' + (heading ? heading.textContent : 'selected location'));
     closeButton.focus({ preventScroll: true });
+    function menuTop() {
+      var header = $('fresh') || document.querySelector('.bar');
+      return Math.max(10, header.getBoundingClientRect().bottom - room.getBoundingClientRect().top + 8);
+    }
+    function checkMenu() {
+      if (!menu.isConnected || standing() || window.matchMedia('(max-width: 700px)').matches) return;
+      // A tilted camera can move the pin farther than the requested pan.
+      // Use the actual card position after the camera has stopped.
+      var box = menu.getBoundingClientRect(), frame = room.getBoundingClientRect();
+      var top = box.top - frame.top, limit = room.clientHeight - box.height - 12;
+      var corrected = Math.max(menuTop(), Math.min(top, limit));
+      if (Math.abs(corrected - top) > 1) menu.style.marginTop = corrected - top + 'px';
+    }
     function fitMenu() {
       if (!menu.isConnected) return;
       if (standing()) { menu.classList.add('in-view'); return; }
       var pt = map.project(lngLat), w = room.clientWidth, h = room.clientHeight;
       var dx = 0, dy = 0;
+      menu.style.marginTop = '';
+      map.off('moveend', checkMenu);
       if (window.matchMedia('(max-width: 700px)').matches) {
+        sheet.style.maxHeight = '';
         dx = pt.x - w / 2;
         dy = pt.y - (h - menu.offsetHeight) / 2 - 12;
       } else {
+        var minimum = menuTop();
+        sheet.style.maxHeight = Math.min(580, h - minimum - 12) + 'px';
         var left = pt.x + (side === 'left' ? 34 : -34 - menu.offsetWidth);
         var top = pt.y - menu.offsetHeight / 2;
         dx = left - Math.max(12, Math.min(left, w - menu.offsetWidth - 66));
-        dy = top - Math.max(10, Math.min(top, h - menu.offsetHeight - 92));
+        dy = top - Math.max(minimum, Math.min(top, h - menu.offsetHeight - 92));
       }
-      if (Math.abs(dx) + Math.abs(dy) > 1) map.panBy([dx, dy], { duration: 200 });
+      if (Math.abs(dx) + Math.abs(dy) > 1) {
+        map.once('moveend', checkMenu);
+        map.panBy([dx, dy], { duration: 200 });
+      } else checkMenu();
     }
     function dismiss(e) {
       if (e.key !== 'Escape' || !(menu.contains(e.target) || e.target === document.body || e.target === map.getCanvas())) return;      // also after the map was dragged
@@ -2676,6 +2697,7 @@
     spot.on('close', function () {
       marker.remove();
       map.off('resize', fitMenu);
+      map.off('moveend', checkMenu);
       document.removeEventListener('keydown', dismiss, true);
       if (spot === selected) spot = null;                 // closed is closed: goSki and a shared link ask whether one is open
     });
