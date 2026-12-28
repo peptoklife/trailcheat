@@ -115,7 +115,7 @@ S("cell", "national", "Federal Communications Commission: National Broadband Map
 S("census", "national", "US Census Bureau: TIGERweb", "https://tigerweb.geo.census.gov/", "State lines.", "Public domain. Use here does not mean that the Census Bureau endorses this site.",
   "https://www.census.gov/data/developers/about/terms-of-service.html", "US Census Bureau", "December 26, 2026", ("tigerweb.geo.census.gov",), "Lines simplified slightly.")
 S("buildings", "national", "USA Structures: FEMA and Oak Ridge National Laboratory", "https://gis-fema.hub.arcgis.com/pages/usa-structures",
-  "Building outlines in the 3D view of Granite, Oregon, a few tall buildings in Boise, Idaho, and Salt Lake City, Utah, and some buildings on the ski maps and in the main map's 3D view of the same ski areas.", "Creative Commons Attribution 4.0 (CC BY 4.0).", "https://creativecommons.org/licenses/by/4.0/",
+  "Building outlines in the 3D view of Granite, Oregon, some tall buildings in Albuquerque, Boise, Colorado Springs, Denver, Reno and Salt Lake City, and some buildings on the ski maps and in the main map's 3D view of the same ski areas.", "Creative Commons Attribution 4.0 (CC BY 4.0).", "https://creativecommons.org/licenses/by/4.0/",
   "Oak Ridge National Laboratory (ORNL); Federal Emergency Management Agency (FEMA) Geospatial Response Office", "December 25 to 28, 2026",
   ("services2.arcgis.com/FiaPA4ga0iQKduv3", "creativecommons.org"), "Heights, roof shapes and colors added; outlines with no roof in the height data left out.", "conditions")
 
@@ -125,7 +125,7 @@ S("usgs-maps", "imagery", "US Geological Survey: The National Map (topo, imagery
   "https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map",
   "Map services and data available from U.S. Geological Survey, National Geospatial Program", LIVE,
   ("basemap.nationalmap.gov", "imagery.nationalmap.gov", "elevation.nationalmap.gov", "www.usgs.gov"))
-S("usgs-lidar", "imagery", "US Geological Survey: 3D Elevation Program lidar", "https://www.usgs.gov/3d-elevation-program", "Heights and steps of the tall buildings in the 3D view of Boise and Salt Lake City (both flown in 2023). A few heights there come from OpenStreetMap or from a number of floors instead.",
+S("usgs-lidar", "imagery", "US Geological Survey: 3D Elevation Program lidar", "https://www.usgs.gov/3d-elevation-program", "Heights and steps of the tall buildings in the 3D view of Reno (flown in 2017), Albuquerque and Colorado Springs (2018), Denver (2020), Boise and Salt Lake City (2023). A few heights there come from OpenStreetMap or from a number of floors instead.",
   "Public domain.", "https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map",
   "Map services and data available from U.S. Geological Survey, National Geospatial Program", "December 27 and 28, 2026", ("tnmaccess.nationalmap.gov", "rockyweb.usgs.gov", "s3-us-west-2.amazonaws.com", "epqs.nationalmap.gov"),
   "Only the height of each roof above the ground is kept, for buildings of about 18 metres and more.")
@@ -259,6 +259,11 @@ S("la-county-parks", "national", "Los Angeles County Parks, California: Eaton Ca
 S("hike-hours", "national", "Washington DNR and the City of Colorado Springs: parking passes and hours of well-known hikes", "https://dnr.wa.gov/natural-areas/natural-resources-conservation-areas/mount-si-natural-resources-conservation-area",
   "Rattlesnake Ledge, Mount Si, Mailbox Peak, Granite Creek Connector; Garden of the Gods.", "Facts from public pages, in our own words. The agencies’ pages and the signs decide.",
   None, "Washington State Department of Natural Resources; Garden of the Gods, Colorado Springs", "December 27, 2026", ("dnr.wa.gov/natural-areas", "gardenofgods.com"), "Typed in by hand; each entry links its page.", "not stated", "layers/permits.json")
+S("state-park-closures", "national", "State parks of Arizona, California, Colorado, New Mexico, North Carolina, Texas and Washington: closures", "https://parks.wa.gov/find-activities/winter-schedule",
+  "Which trails, roads and whole parks were closed on the day the page was read, such as Red Rock (Arizona), Torrey Pines (California) and Snoqualmie Tunnel (Washington).",
+  "Facts from the states’ public pages, in our own words: no text and no pictures were copied. Texas asks to be linked and named. The parks’ pages and the signs decide.",
+  None, "Arizona State Parks and Trails; California State Parks; Colorado Parks and Wildlife; New Mexico State Parks; North Carolina State Parks; Texas Parks and Wildlife Department; Washington State Parks", "December 28, 2026",
+  ("azstateparks.com", "www.parks.ca.gov", "cpw.state.co.us/state-parks", "wwwapps.emnrd.nm.gov", "www.ncparks.gov", "tpwd.texas.gov/state-parks", "parks.wa.gov"), "Typed in by hand; each entry links its page.", "not stated", "layers/permits.json")
 S("state-roads", "national", "State road departments and counties: winter closures of mountain roads", "https://wsdot.wa.gov/travel/roads-bridges/mountain-passes",
   "Which mountain highways are closed for the winter in Washington, Utah, Colorado, Montana and Wyoming, and some county roads there and in Oregon.",
   "Facts from public pages, in our own words. The road department’s page and the signs decide.", None,
@@ -268,11 +273,6 @@ S("state-roads", "national", "State road departments and counties: winter closur
 S("colorado-wildlife-areas", "CO", "Colorado Parks and Wildlife: closures of state wildlife areas", "https://cpw.state.co.us/", "When state wildlife areas in Colorado are closed to the public, and which roads and trails in them the trip planner leaves out.",
   "Facts from the state’s regulation W-9, in our own words. Outlines: its layer of properties with public access, made for giving its data to the public, as is. The regulations and the signs decide.", None, "Colorado Parks and Wildlife", "December 28, 2026 (outlines of November 5, 2026)", ("cpw.state.co.us",),
   "Closing days typed in by hand; each entry links the page of the regulation. Outlines simplified to about 10 m.", "not stated", "layers/permits.json")
-S("state-park-closures", "national", "State parks of Arizona, California, Colorado, New Mexico, North Carolina, Texas and Washington: closures", "https://parks.wa.gov/find-activities/winter-schedule",
-  "Which trails, roads and whole parks were closed on the day the page was read, such as Red Rock (Arizona), Torrey Pines (California) and Snoqualmie Tunnel (Washington).",
-  "Facts from the states’ public pages, in our own words: no text and no pictures were copied. Texas asks to be linked and named. The parks’ pages and the signs decide.",
-  None, "Arizona State Parks and Trails; California State Parks; Colorado Parks and Wildlife; New Mexico State Parks; North Carolina State Parks; Texas Parks and Wildlife Department; Washington State Parks", "December 28, 2026",
-  ("azstateparks.com", "www.parks.ca.gov", "cpw.state.co.us/state-parks", "wwwapps.emnrd.nm.gov", "www.ncparks.gov", "tpwd.texas.gov/state-parks", "parks.wa.gov"), "Typed in by hand; each entry links its page.", "not stated", "layers/permits.json")
 S("county-passes", "CO", "San Miguel, San Juan and Gunnison counties: mountain passes", "https://www.sanmiguelcountyco.gov/406/Pass-Conditions",
   "Winter closures of Imogene, Black Bear, Ophir, Engineer, Cinnamon and Corkscrew passes, Last Dollar Road, San Juan County’s backcountry roads, and Kebler and Cottonwood passes.",
   "Facts read on the counties’ pages; no terms for such use were found. San Juan County’s list (sanjuancounty.colorado.gov/road) was read on December 27, 2026, Gunnison County’s (www.gunnisoncounty.org) on December 28.",

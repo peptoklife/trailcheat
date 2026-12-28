@@ -256,15 +256,14 @@ AREAS = [
     # ---- Colorado: areas of regulation W-9 that had no row yet
     co("basalt", ["Basalt SWA", "Basalt SWA - Schuck Unit"], "at Basalt", 12, "12-01", "07-15", "The rule excepts Christine Lake, the shooting range, and people who hunt turkeys in spring.", whom="everyone, with a few exceptions",
        loose="Christine Lake and the shooting range stay open, and we have no line around them."),
-    co("blacktail", "Blacktail Conservation Easement", "south of Steamboat Springs, near the Colorado River", 15, "12-01", "07-15"),
-    co("dutch-gulch", "Dutch Gulch SWA", "southeast of Gunnison", 29, "03-01", "06-30", "The rule excepts going through on County Road 42 and on the roads that lead to BLM’s roads.", loose="The roads that lead to BLM’s roads stay open for going through, and the rule does not name them."),
+    co("dutch-gulch", "Dutch Gulch SWA", "southeast of Gunnison", 29, "03-01", "06-30", "Going through on the county road and on the roads that lead to BLM’s roads stays allowed.", loose="The roads that lead to BLM’s roads stay open for going through, and the rule does not name them."),
     co("colorow-mountain", "Colorow Mountain SWA", "west of Meeker", 23, "02-01", "04-30"),
     co("dome-rock", "Dome Rock SWA", "beside Mueller State Park", 28, "12-01", "07-15", "The closed part lies south of the Dome Rock Trail and west of the Sand Creek Trail; the Dome Rock Trail itself is closed west of Jack Rabbit Lodge.", what="part of it is closed to the public, on foot too,",
        doubt="Only a part is closed: south of the Dome Rock Trail, west of the Sand Creek Trail, and that trail west of Jack Rabbit Lodge."),
-    co("granby-ranch", "Granby Ranch (Conservation Easement)", "along the Fraser River south of Granby", 33, "11-15", "04-14", "The rule excepts the gazebo and its trail.", title="Granby Ranch Conservation Easement", loose="The gazebo and its trail stay open, and we have no line for them."),
+    co("granby-ranch", "Granby Ranch (Conservation Easement)", "along the Fraser River south of Granby", 33, "11-15", "04-14", "The gazebo and its trail stay open.", title="Granby Ranch Conservation Easement", loose="The gazebo and its trail stay open, and we have no line for them."),
     co("miller-ranch", "Miller Ranch SWA", "northwest of Gunnison", 49, "03-01", "06-30"),
     co("pikes-peak", "Pikes Peak SWA", "southwest of Pikes Peak", 55, "04-01", "07-15"),
-    co("ralston-creek", "Ralston Creek SWA", "northwest of Golden", 58, "02-01", "06-14", "From the day after Labor Day to the end of the late deer and elk season it is for people who hunt only."),
+    co("ralston-creek", "Ralston Creek SWA", "northwest of Golden", 58, "02-01", "06-14"),
     co("upper-red-cliff", "Upper Red Cliff Ranch SWA", "in the Wet Mountains", 70, "12-01", "04-30", "The rule excepts licensed hunters with one companion.", whom="everyone but licensed hunters"),
     co("roaring-judy", "Roaring Judy SFU", "at Almont", 104, "12-01", "04-30", "Only the part east of Highway 135.", title="Roaring Judy State Fish Unit", what="its part east of Highway 135 is closed to the public, on foot too,", doubt="Only the part east of Highway 135 is closed."),
     co("rio-grande", "Rio Grande SWA", "east of Monte Vista", 59, "02-15", "07-15"),
@@ -518,7 +517,7 @@ def build(a, areas):
     shape_ = [p for p in shape_ if len(p[0]) > 3]
     told = unary_union([Polygon(p[0], [h for h in p[1:] if len(h) > 3]).buffer(0) for p in shape_])
     shape_ = [[r for r in p if len(r) > 3] for p in shape_]
-    parts = around(told)
+    parts = around(unary_union([told] + [LineString(q) for p in shape_ for q in p]))
     whole = [f(b[i] for b in parts) for i, f in enumerate((min, min, max, max))]
     names = Counter()
     inside = {}
@@ -559,19 +558,21 @@ def build(a, areas):
     beside = [l for n, c, l in roads if n in a.get("through", []) or n in a.get("open", [])] + lasting
     flat = lambda q, back=False: affinity.scale(q, 1 / kx if back else kx, 1 / KY if back else KY, origin=(0, 0))
     inner = flat(flat(g).buffer(-50).difference(unary_union([flat(l).buffer(25) for l in beside]) if beside else Polygon()), True)
+    exact = a["st"] != "WY" and not lasting                 # the other states' outlines are drawn from land records: the planner may go by them as they are
     boxes, share = strips(inner, 90, 0.0004) if not a.get("doubt") and not inner.is_empty else ([], 0)
     days, wheels = [a["first"], a["last"]], a["who"]
     title = a["words"].split(":")[0].split(",")[0].replace("The upper part of ", "")
     shut = []
-    if a.get("doubt"):
-        shut.append({"name": title, "who": wheels, "days": days, "in": parts, "unsure": a["doubt"], **({"not": a["open"]} if a.get("open") else {})})
-    elif boxes and any((not n and l not in lasting or n in a.get("roads", [])) and holds(l, boxes) for n, c, l in roads):
-        shut.append({"name": title, "who": wheels, "days": days, "in": boxes, "on": ([] if a.get("loose") else ["no name"]) + a.get("roads", [])})
+    if a.get("doubt") and any(n not in a.get("open", []) and l.intersection(told).length > 0.55 * l.length for n, c, l in roads):
+        shut.append({"name": title, "who": wheels, "days": days, "shape": 1, "unsure": a["doubt"], **({"not": a["open"]} if a.get("open") else {})})
+    elif boxes and any((not n and l not in lasting or n in a.get("roads", [])) and (l.intersection(told).length > 0.55 * l.length if exact else holds(l, boxes)) for n, c, l in roads):
+        where = {"shape": 1} if exact else {"in": boxes}
+        shut.append({"name": title, "who": wheels, "days": days, **where, "on": ([] if a.get("loose") else ["no name"]) + a.get("roads", [])})
         if a.get("loose"):
-            shut[-1:] = ([shut[-1]] if a.get("roads") else []) + [{"name": title, "who": wheels, "days": days, "in": boxes, "on": ["no name"], "unsure": a["loose"]}]
+            shut[-1:] = ([shut[-1]] if a.get("roads") else []) + [{"name": title, "who": wheels, "days": days, **where, "on": ["no name"], "unsure": a["loose"]}]
     may = "The rule closes the area and does not say whether this road through it stays open."
     if a.get("through"):
-        shut.append({"name": title, "who": wheels, "days": days, "in": parts, "on": a["through"], "unsure": may})
+        shut.append({"name": title, "who": wheels, "days": days, "shape": 1, "on": a["through"], "unsure": may})
     if lasting and not a.get("doubt"):                      # boxes along these roads, inside the outline
         along = flat(unary_union([flat(l).buffer(24) for l in lasting]).intersection(flat(g).buffer(-10)), True)
         bits = [b for b in strips(flat(flat(g).buffer(-20), True), 60, 0.0004)[0] if box(*b).intersects(along)]
@@ -579,9 +580,13 @@ def build(a, areas):
             shut.append({"name": title, "who": wheels, "days": days, "in": bits, "on": ["no name"], "unsure": may})
     if a.get("december"):
         shut.append({"name": title + ", in December", "who": ["foot", "bicycle"], "days": ["12-01", "12-31"], "in": boxes, "on": ["no name"] + a.get("roads", []), "unsure": "In December the part with signs is for people who hunt waterfowl, on foot."})
+    # for tools/check_rows.py: why two closures of one name here are right
+    noname = {bool(s.get("unsure")) for s in shut if "no name" in s.get("on", [])}
+    pair = a.get("twin") or any(x.get("twin") == a["id"] for x in AREAS)
+    fine = {"fine": {"clash": "people and vehicles have their own days here"}} if pair else {"fine": {"clash": "unnamed roads that end here are closed, those that go through only warn"}} if len(noname) > 1 else {}
     if a.get("mend"):
         print(f"{a['id']}: {near}, {len(boxes)} boxes hold {share:.0%}, {len(shut)} closures")
-        return {**old, "water": 1, "shut": shut or old["shut"]}
+        return {**{k: v for k, v in old.items() if k != "fine"}, "water": 1, "shut": shut or old["shut"], **fine}
     kinds = Counter()
     for i in [x["id"] for x in areas if "land" in x["files"] and box(*x["box"]).intersects(g)]:
         for n, q in square(arg("--land"), i):
@@ -617,7 +622,8 @@ def build(a, areas):
     row["alert"] = [[a["alert"], *days]]
     if wheels == "all":
         row["alertfor"] = ["foot", "bicycle"]
-    row["shut"] = shut or "The rule closes an area without a road or trail of the planner in it: the trip says the words where it comes near."
+    row["shut"] = shut or "Not in our roads: the planner has no road or trail in the closed ground but those that stay open. The trip says the words where it comes near."
+    row.update(fine)
     size = len(json.dumps(row, ensure_ascii=False))
     print(f"{a['id']}: {near}, {len(boxes)} boxes hold {share:.0%}, {len(parts)} parts, {size / 1000:.1f} KB, land {land}")
     if "-v" in sys.argv:
