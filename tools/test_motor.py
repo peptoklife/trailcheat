@@ -134,7 +134,8 @@ try:
     print("WRONG: an unknown word was read as nothing")
 except SystemExit:
     pass
-for name, also, want in (("Kentuck ORV Loop 4", None, True), ("Silver Lake State Park - Foot Trail", "ORV Scramble Area Exit", None), ("Headquarters Lake Equestrian Trail", "ORV Route 3", None), ("Prt", "Pine Ridge ORV Trail", True), ("No ORV Trail", None, None)):
+for name, also, want in (("Kentuck ORV Loop 4", None, True), ("Silver Lake State Park - Foot Trail", "ORV Scramble Area Exit", None), ("Headquarters Lake Equestrian Trail", "ORV Route 3", None), ("Prt", "Pine Ridge ORV Trail", True), ("No ORV Trail", None, None),
+                         ("Illegal ATV Trail-Old Skid Road", None, None), ("Unofficial Use Trail (no bikes or motorized)", None, None), ("Trail No. 5 ATV", None, True), ("No Name ATV 725", None, True)):
     got = build_layers.named_motor([{"properties": {"name": name, "also": also, "source": "USGS"}}], True)[0]["properties"].get("motor")
     if got != want:
         wrong += 1
