@@ -151,7 +151,7 @@ MOTOR = ("trails", "mvum_trails", "mvum_roads", "roads_added")
 def bare(s):                                                # as bare() in js/map.js
     s = re.sub(r"['\u2018\u2019`.]", "", s.lower())
     s = re.sub(r"[-\u2013/,()]+", " ", re.sub(r"\s*&\s*", " and ", s))
-    return re.sub(r"\s+", " ", s).strip()
+    return re.sub(r"\btrl\b", "trail", re.sub(r"\s+", " ", s).strip())
 
 
 def lines_of(area, store, name):

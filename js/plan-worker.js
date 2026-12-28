@@ -388,7 +388,7 @@ function readRules(d) {
   });
   return { whole: whole && list.length > 0, list: list };
 }
-function plain(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/(^| )0+(?=\d)/g, '$1'); }
+function plain(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/(^| )0+(?=\d)/g, '$1').replace(/\btrl\b/g, 'trail'); }      // "Gilliam Creek Trl" is Gilliam Creek Trail, as in bare() in js/map.js
 // Every name a road goes by: "Cherry Gap Road (FR 13S77)" is also "FR 13S77" and "13S77"
 function calls(name) {
   var out = [], n = String(name || ''), m = /^([^(]*)\(([^)]*)\)/.exec(n);

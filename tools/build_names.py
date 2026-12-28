@@ -300,6 +300,16 @@ BUSINESS = re.compile(r"\b(golf|ski|skiing|bike|amusement|water ?park|waterworks
 SAYS_PUBLIC = re.compile(r"\b(national (marine )?park|provincial park|signature site park|conservation (area|reserve)|management area|community forest)", re.I)
 
 
+def stations(folder, before, rows):
+    """Ranger stations without a name that the list had: build_layers.py no longer names them for Search, and nothing is taken off while its badge is on the map."""
+    try:
+        with open(folder / "sites.json") as f:
+            at = [x["geometry"]["coordinates"] for x in json.load(f)["features"] if x["properties"].get("icon") == "siteRanger"]
+    except OSError:
+        return []
+    return [r for r in before if r[0] == "Ranger station" and r not in rows and any(abs(q[0] - r[2]) < 0.002 and abs(q[1] - r[3]) < 0.002 for q in at)]
+
+
 def public_park(name, ontario):
     if re.match(r"(California )?Department of ", name):      # who owns the ground, not a place somebody looks for
         return False
@@ -423,6 +433,7 @@ def main():
                 if tuple(row) not in seen:              # on a border both areas have it
                     seen.add(tuple(row))
                     rows.append(row)
+        rows += stations(Path(path).parent, old.get("names", {}).get(a, []), rows)
         out[a] = rows
         highlights[a] = [row for _, row in featured.values()]
     # A short unnamed-kind piece ("Road or trail") of a trail that runs through many squares must not come before those:
