@@ -228,6 +228,7 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
     if (cross && sure && !big) { listed = doubt = false; say |= F.cross; } else cross = false;
     if (!sure || big) listed = doubt = false;          // a highway keeps its own warning for off-highway vehicles
   }
+  if (kind === 'bicycle' && rec && rec[0] === 'T' && rec[6] === 'badin' && (sure || path) && within(1215, 331, d)) return null;      // Badin Lake's order closes the OHV trails to bicycles too (PARKS in js/map.js)
   if (t.winter && kind !== 'foot' && !listed && within(1201, 331, d)) return null;      // "(Closed in Winter)" in its name, and no agency record that lists it for the day
   if (t.noatv && (kind === 'utv' || kind === 'atv' && t.noatv !== 'utv')) return null;
   if (kind === 'car' && path && !(a.say > 0 && a.own) && !(listed && (rec[0] === 'R' || rec[0] === 'T') || (listed || cross) && rec[2] === 'All vehicles')) return null;
