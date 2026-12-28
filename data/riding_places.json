@@ -140,5 +140,6 @@
 "kelsodunes": [["Mitchell Caverns", -115.5135, 34.9437, "Cave"]],
 "orangecounty": [["Santiago Peak", -117.5342, 33.7106, "Summit"], ["Saddleback Mountain", -117.5342, 33.7106, "Summit"], ["Bolsa Chica", -118.0485, 33.6949, "Park"]],
 "sandiego": [["Border Field State Park", -117.1235, 32.5385, "Park"]],
-"sonomavalley": [["Annadel State Park", -122.633, 38.426, "Park"]]
+"sonomavalley": [["Annadel State Park", -122.633, 38.426, "Park"]],
+"lakemeredith": [["Blue Creek OHV Area", -101.663, 35.7215], ["Rosita Flats OHV Area", -101.85, 35.47]]
 }
