@@ -231,10 +231,10 @@ def parts(g):
     return [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
 
 
-def dense(line):
+def dense(line, step=STEP):
     out = []
     for a, b in zip(line, line[1:]):
-        n = max(1, int(math.hypot((b[0] - a[0]) * KX, (b[1] - a[1]) * KY) / STEP))
+        n = max(1, int(math.hypot((b[0] - a[0]) * KX, (b[1] - a[1]) * KY) / step))
         out += [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n)]
     return out + [tuple(line[-1][:2])]
 
@@ -250,7 +250,7 @@ class Drawn:
         self.open, self.closed = {}, {}        # grid square -> points of the lines
 
     def mark(self, line, closed=False):
-        for p in dense(line):
+        for p in dense(line, 3):
             (self.closed if closed else self.open).setdefault(key(p), []).append(p)
 
     def near(self, there, p):
@@ -455,7 +455,7 @@ def main(add=False):
     # BLM cuts its routes into short records: where each of them runs, so that a short one that joins on to another is kept
     pieces = {}
     for n, line in enumerate(line for _, _, g, *_ in blm for line in parts(g)):
-        for q in dense(line):
+        for q in dense(line, 3):
             pieces.setdefault(key(q), []).append((n, q))
 
     def joined(p, own):
@@ -473,9 +473,12 @@ def main(add=False):
         def alone(p):
             if not lines.covered(p, listed):
                 return True
-            d = lines.reach(p)[0]
-            # a line that goes on from an end, or crosses there, is about as far from p as that end is; one that runs along the record is nearer
-            return d >= 0.75 * min(math.hypot((p[0] - e[0]) * KX, (p[1] - e[1]) * KY) for e in ends)
+            d, q = lines.reach(p)
+            if q is None:
+                return False
+            # a line that goes on from an end, or crosses there, touches that end and is about as far from p as the end is; one that runs along the record does not
+            return (min(math.hypot((q[0] - e[0]) * KX, (q[1] - e[1]) * KY) for e in ends) <= ON_TOP
+                    and d >= 0.75 * min(math.hypot((p[0] - e[0]) * KX, (p[1] - e[1]) * KY) for e in ends))
         inner = pts[1:-1] or [((ends[0][0] + ends[1][0]) / 2, (ends[0][1] + ends[1][1]) / 2)]
         return sum(map(alone, inner)) >= 0.6 * len(inner)
 

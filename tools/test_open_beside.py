@@ -40,14 +40,14 @@ def hump(high):
     return ("open", "", {"type": "LineString", "coordinates": [[LON + x / fetch_roads.KX, LAT + y / fetch_roads.KY] for x, y in at]}, {"open": True})
 
 
-def run(blm, trails=(), osm=(), total=False, utah=False):
+def run(blm, trails=(), osm_on_map=(), osm=(), total=False, utah=False):
     areas.UTAH = utah
     blm_public.road_items = lambda state: list(blm) if state == "NV" else []
     fetch_roads.arcgis = lambda *a, **k: []
     fetch_roads.overpass = lambda q: [{"tags": {"highway": "track"}, "geometry": [{"lon": x, "lat": y} for x, y in g["coordinates"]]} for g in osm]
     r = fetch_roads.roads
     r.roads, r.streets, r.mains = (lambda **k: []), (lambda: []), (lambda: [])
-    r.load = lambda name: [{"properties": {"note": NOTE}, "geometry": g} for g in trails] if name == "trails" else []
+    r.load = lambda name: [{"properties": {"note": NOTE}, "geometry": g} for g in trails] if name == "trails" else [{"properties": {}, "geometry": g} for g in osm_on_map] if name == "mvum_roads" else []
     areas.fetched, areas.east = (lambda *a: None), (lambda what: [])
     fetch_roads.osm_day = lambda: ""
     with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
@@ -86,6 +86,7 @@ SHORT = [      # (pieces, metres)
     ("the last 100 m of a closed record, the rest of it on a road on the map", run([shut(0, 0, 1100)], trails=[line(0)], total=True), (1, 100)),
     ("a chain of 20 m records, each of them twice in BLM's list: drawn once", run([free(0, x, x + 20) for x in range(0, 600, 20) for _ in "ab"], total=True), (30, 600)),
     ("a chain of 20 m records that lies on a road", run([free(2, x, x + 20) for x in range(100, 700, 20)], trails=[line(0)], total=True), (0, 0)),
+    ("a chain of 30 m records, a copy of a road 12 m beside it", run([free(12, x, x + 30) for x in range(0, 600, 30)], osm_on_map=[line(0)], total=True), (0, 0)),
     ("a loop that leaves a road for 90 m and comes back to it", run([hump(60)], trails=[line(0)], total=True)[0], 1),
     ("the same, but never more than 28 m away: another drawing of the road", run([hump(26)], trails=[line(0)], total=True)[0], 0),
     ("a record of 60 m alone in Utah: stays, as it did before", run([free(0, 0, 60)], total=True, utah=True), (1, 60)),
