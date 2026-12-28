@@ -36,13 +36,30 @@
   function readGround(box, stop) {
     var H = B.heights, a = H.px(DEM, box[0], box[3]), b = H.px(DEM, box[2], box[1]);
     var x0 = Math.floor(a[0]) - 2, y0 = Math.floor(a[1]) - 2, x1 = Math.ceil(b[0]) + 3, y1 = Math.ceil(b[1]) + 3;
-    return H.block(DEM, x0, y0, x1, y1).then(function (m) {
-      if (H.forget) H.forget(m);
+    var w = x1 - x0 + 1, h = y1 - y0 + 1, all = new Float32Array(w * h).fill(-9999);
+    // Tiles that do not come (the edge of a saved area, a weak signal) are filled from the wider ones, as the map draws its own ground then
+    function read(z) {
+      var k = Math.pow(2, DEM - z), holes = false;
+      return H.block(z, Math.floor(x0 / k), Math.floor(y0 / k), Math.ceil(x1 / k) + 1, Math.ceil(y1 / k) + 1).then(function (m) {
+        H.forget(m);
+        for (var y = 0, i = 0; y < h; y++) for (var x = 0; x < w; x++, i++) {
+          if (all[i] > -9000) continue;
+          var X = (x + x0) / k - m.x, Y = (y + y0) / k - m.y, a = Math.floor(X), b = Math.floor(Y), u = X - a, v = Y - b, n = b * m.w + a;
+          var p = m.a[n], q = u ? m.a[n + 1] : p, c = v ? m.a[n + m.w] : p, d = u && v ? m.a[n + m.w + 1] : u ? q : c;
+          if (Math.min(p, q, c, d) < -9000) holes = true; else all[i] = (p * (1 - u) + q * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+        }
+        return holes;
+      }, function () { return true; }).then(function (more) {
+        if (stop.aborted || !more) return;
+        if (z <= 10) throw new Error('heights');           // a hole would drop trees and towers to the sea
+        return read(z - 1);
+      });
+    }
+    return read(DEM).then(function () {
       if (stop.aborted) return null;
-      if (m.missing) throw new Error('heights');            // a hole would drop trees and towers to the sea
-      var w = x1 - x0 + 1, h = y1 - y0 + 1, low = 1e9, out = new Uint16Array(w * h), x, y, v;
-      for (y = 0; y < h; y++) for (x = 0; x < w; x++) { v = m.a[(y + y0 - m.y) * m.w + x + x0 - m.x]; if (v < low) low = v; }
-      for (y = 0; y < h; y++) for (x = 0; x < w; x++) out[y * w + x] = Math.round((m.a[(y + y0 - m.y) * m.w + x + x0 - m.x] - low) * 10);
+      var low = 1e9, out = new Uint16Array(w * h), i;
+      for (i = 0; i < all.length; i++) if (all[i] < low) low = all[i];
+      for (i = 0; i < all.length; i++) out[i] = Math.round((all[i] - low) * 10);
       return { x: x0, y: y0, w: w, h: h, low: low, a: out };
     });
   }
@@ -199,7 +216,7 @@
     var b = about.bounds, p = MC.fromLngLat([b[0], b[1]]), q = MC.fromLngLat([b[2], b[3]]), unit = p.meterInMercatorCoordinateUnits();
     var from = new Uint16Array(file, 0, Math.floor(file.byteLength / 8) * 4), n = Math.min(from.length / 4, about.n, MOST);
     var w = (q.x - p.x) / unit, h = (q.y - p.y) / unit, cols = Math.max(1, Math.ceil(w / CELL)), rows = Math.max(1, Math.ceil(-h / CELL)), count = new Uint32Array(cols * rows + 1), cell = new Int32Array(n), i, k, c;
-    var first = here[0] === R || !here[0].trees ? null : here[0], F = first && first.trees, g = R.ground, low = g.low;
+    var first = here.filter(function (o) { return o !== R && o.trees; })[0], F = first && first.trees, g = R.ground, low = g.low;
     for (i = 0; i < n; i++) {
       var x = from[i * 4] / 65535, y = from[i * 4 + 1] / 65535;
       // Two resorts can share a slope: its trees are drawn once
@@ -439,8 +456,17 @@
     spans.forEach(function (L) {
       var P = L.pts, type = L.f.properties.type || '', seats = L.f.properties.seats, carpet = /carpet/i.test(type), cabin = /gondola|tram|cabin/i.test(type), tram = /tram/i.test(type);
       var side = seats || cabin ? 2.7 : 1.1, all = P[P.length - 1][3], i, j, end;
-      if (carpet || !P.some(function (p) { return near(p) < STAND_FAR; })) return;
-      function mouth(a, b, far, way) { var t = far / (Math.abs(b[3] - a[3]) || 1); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2], a[3] + far * way, a[4]]; }      // level with the wheel, as in cable.js
+      if (!P.some(function (p) { return near(p) < STAND_FAR; })) return;
+      if (carpet) {                        // a moving carpet: a low red belt that follows the snow
+        for (i = 1; i < P.length; i++) for (var m = Math.max(1, Math.ceil((P[i][3] - P[i - 1][3]) / 10)), was = null, k0 = 0; k0 <= m; k0++) {
+          var at = [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * k0 / m, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * k0 / m];
+          at.push(cable.ground(new MC(o.x + at[0] * unit, o.y + at[1] * unit, 0).toLngLat()) + 0.4);
+          if (was) bar(was, at, 0.4, 1.7, RED);
+          was = at;
+        }
+        return;
+      }
+      function mouth(Q, d, end) { for (var j = 1; j < Q.length - 1 && Q[j][3] < d; j++); var a = Q[j - 1], b = Q[j], t = (d - a[3]) / (b[3] - a[3] || 1); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, end[2], d, a[4]]; }      // level with the wheel
       function across(i) {                 // to the side of the lift at one of its points
         var a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
         return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l, 0];
@@ -453,9 +479,10 @@
       }
       // Straight from tower to tower, as on the 3D ski maps (the owner's rule, 28 Dec 2026)
       var cut = L.cut || [0, 0];
-      P = P.slice();
-      if (cut[0] < P[1][3] * 0.8) P[0] = mouth(P[0], P[1], cut[0], 1);
-      if (cut[1] < (all - P[P.length - 2][3]) * 0.8) P[P.length - 1] = mouth(P[P.length - 1], P[P.length - 2], cut[1], -1);
+      if (L.cut) {                         // as short() in cable.js: a tower inside the station does not count
+        var Q = P, last = P.length - 1, inside = Q.filter(function (p) { return p[3] > cut[0] && p[3] < all - cut[1]; });
+        P = [cut[0] ? mouth(Q, cut[0], Q[0]) : Q[0]].concat(inside, [cut[1] ? mouth(Q, all - cut[1], Q[last]) : Q[last]]);
+      }
       var line = P.map(function (p, i) { return { p: [p[0], p[1], p[2]], v: across(i), d: p[3] }; });
       for (i = 1; i < line.length; i++) [-side, side].forEach(function (w) { bar(add(line[i - 1].p, mul(line[i - 1].v, w)), add(line[i].p, mul(line[i].v, w)), 0.035, 1.7, RED); });
       // Chairs and cabins, up on one side and down on the other. None inside a station.
