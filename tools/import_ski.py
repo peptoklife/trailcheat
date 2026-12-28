@@ -188,6 +188,8 @@ NO_PEAKS = {"jackson-hole": ["Apres Vous Mountain"]}
 NAMES = {"alta": {"Collin's Face": "Collins Face"}, "jackson-hole": {"Dicks Ditch": "Dick's Ditch", "Rawlin's Bowl": "Rawlins Bowl"}}
 # Places the finished page gives restrooms, but where neither OpenStreetMap nor the resort's own pages mark any
 NO_RESTROOMS = {"snowbird": ["Mid Gad Restaurant"], "sierra-at-tahoe": ["Smokehouse"]}
+# Places whose only sign was a restroom that no source marks: left out
+NO_PLACES = {"bridger-bowl": ["Snowflake Hut"]}
 # "Open today" on the finished page goes to the resort's front page; this is its report (opened in a browser on 27 December 2026)
 REPORTS = {"crystal-mountain": ("https://www.crystalmountainresort.com/", "https://www.crystalmountainresort.com/the-mountain/mountain-report-and-webcams"),
            "mt-hood-meadows": ("https://www.skihood.com/the-mountain/conditions-report", "https://www.skihood.com/mountain-report")}
@@ -490,6 +492,11 @@ def corrections(slug):
             if name not in here:
                 raise SystemExit(f"{slug}: nothing called {name} in {n} any more: look at PEAKS and NO_RESTROOMS")
             here[name][put] = value
+        write(json.dumps(d, ensure_ascii=False), path)
+    if slug in NO_PLACES:
+        path = os.path.join(ROOT, "ski", slug, "data", "places.geojson")
+        d = json.loads(read(path))
+        d["features"] = [f for f in d["features"] if f["properties"]["name"] not in NO_PLACES[slug]]
         write(json.dumps(d, ensure_ascii=False), path)
     path = os.path.join(ROOT, "ski", slug, "data", "places.geojson")          # "Ski Patrol, Ski patrol, base": said twice
     if os.path.exists(path):
