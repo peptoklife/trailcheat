@@ -411,6 +411,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   On a phone held upright (`stand-big`, 27 Dec 2026, the owner's ask) the hills end where the card starts and the round map fills the lower half; the first look is set in `arrive()` in `js/stand.js`, level ground two thirds of the way down that view (the middle was too high for the owner).
   USGS topo only, at most nine pictures a zoom, zoom 8 to 16, same addresses as the map, so it works in a saved area. Own roads and trails from zoom 11.5, in the legend's colors and only where their
   switches are on; left out while "What are you driving?" or the ski card thins the lines. Keep "USGS topo" on it: with the satellite base, the credits do not name the topo map. Its zoom and whether it is folded are not stored.
+  Summit names (`names()`): the three nearest first, then the ones ahead. A name keeps its side of its mark as the view turns (`way`, kept on the summit), and stays off the dot, the + and - and the marks of nearer summits; lesser marks give way.
 - Five tools, added 25 Dec 2026 (the owner picked them): under Tools, and as buttons in every popup (`B.actions` in `js/map.js`: a script adds one with `B.actions.push`).
   They run off the layer files every area has, so a new area gets them by itself. One bar at the bottom at a time (`B.only(id)`, `B.bars`); the way back, the track and the chosen ride sit in
   `#top-bars` so the map's own buttons stay free.
@@ -443,6 +444,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - A new area: add its airports to `airports.json`, run the tool (OpenStreetMap is asked once for twelve airports; `--cached` uses the kept answers), then `build_sizes.py`. Look at the gate numbers again now and then.
 - Plan a trip (`js/plan.js`, `js/plan-worker.js`, `tools/build_routes.py` -> `layers/<id>/routes.json`, 25 Dec 2026, the owner's ask): start, end and points between, one route along
   real roads and trails, saved trips, GPX, a link (`#trip=`, after the `#`; it carries the day when that is later than today), and following it with distances. Tools, "Plan a trip"; "Add to trip" in every popup.
+  - No route before the visitor has said how they travel (`cur.choose`, saved with the trip): never fall back to a car.
   - Built for all 32 areas on 25 Dec 2026: 0.04 to 1.1 MB an area, `boise` 1.5 MB (0.8 MB sent).
   - The roads are OpenStreetMap's, because they share points at junctions (the agencies' lines do not). The file is a derived database under the ODbL: keep the license line in it and in the credits.
     Forest Service (MVUM, level 1 closed) and BLM records are matched onto it by position, heading and road number; a match under 80 percent, or with another number, only warns. Run it LAST for an area (it reads
@@ -452,6 +454,11 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - Never say a route is open or legal. No record, private-looking ground, highways for off-highway vehicles, gates and fords are said; a road marked private, closed or not for the vehicle is left out.
     No route: say so and offer a straight line, never invent a road. The warning words under the route, in the GPX and while following must stay.
   - Driving time is a range for cars only: OSRM's published speeds by class, surface and grade, and one and a half times that. No time for other machines or on foot: nothing to base it on.
+    Posted limits (`kmh` on main roads, 27 Dec 2026) come with the next build of an area's `routes.json`; an older file keeps the typical speeds.
+  - A state trail with closed days (`tools/seasons.py`, a note on the trail) is record `N`: on a closed day a path that is the trail is left out for motors, a road or track it follows is said and used last. A sure Forest Service or
+    BLM record of the same road goes before it. Build `routes.json` after `build_layers.py`, or the season is missing.
+  - The list of the agency that runs a trail beats OpenStreetMap's plain "no" (`OFFICIAL` in `tools/build_routes.py`, record `A`, 27 Dec 2026): Hatfield-McCoy so far, only for the vehicles the list names, always with
+    "permit needed, daylight only" (`LISTS` in `js/plan.js`). Dates, gates, private ground and a word for that one machine still win. `OWNERS` there holds a private road's own rules (Mount Washington Auto Road).
   - The worker is loaded by a script, so it is named in `copySite()`; `routes.json` is saved with an area's other layers. `B.pick` hands a Search result to the trip, `B.busy` keeps taps for adding points.
 - Radar and Cell buttons on the map, "Only" and "Show all" beside the kinds in Layers (`js/layer-controls.js`, Codex, 26 Dec 2026): they only call `BCM.layers` (`js/layers.js`). What is switched off must never look like
   "nothing here": the count of hidden kinds stays on the map, in the front page's window and on the standing card, and a tap says when a closed road, a motor route or a trail there is switched off (`hiddenHere()` in `js/map.js`).
@@ -505,6 +512,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Region's (not to be used to settle which restrictions are in place), so it waits for the owner's same answer. The list lags: 7 of its 20 current active orders were lifted or replaced on the forests' own pages. `GONE` and `NEWER` hold those, by hand: read the
   forests' alerts pages again (in a browser, they refuse scripts) before each new copy. To turn it on: `SHOW`, the organisation `services1.arcgis.com/gGHDlz6USftL5Pau/` in `vercel.json`, run `forest_orders.py`, `build_state_pages.py`, `build_sources.py`,
   `build_sizes.py`, then `orders-r6.js` of the site tests. Its points (single closed campgrounds) are not drawn.
+- A closed season that no trail record holds, read on the agency's own page: `tools/seasons.py` (`TRAILS`), and `build_layers.py` puts it on the trails as a note (Silver Lake, Michigan: November 1 to March 31).
 - Riding seasons and standing orders in words (`layers/permits.json`, 27 Dec 2026): Sand Lake, North and South Millican, McCubbins Gulch, Prospect, Little Rattlesnake, Indian Creek, Interface, Mendocino. `along`: closed from sunset to sunrise, said along the motor trails
   (the dunes only). `trails`: said on the place's trails, not on roads and streets between them. A rule that depends on the weather carries the day it was read.
 - Colorado passes closed for the winter (`tools/county_closures.py` -> `js/county-closures.js`, 27 Dec 2026): typed in by hand from San Miguel County's page, because the MVUM says "all year" there. San Juan County's site refuses
@@ -538,6 +546,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Whitman Ranger District: 541-523-4476.
 - Hunting layers are for reference; ODFW regulations decide. (When those layers are added.)
 - Old mines are dangerous: stay out. (When that layer is added.)
+- A new source: `tools/sources.py`, the credits in `map.html` and `index.html`, its state in `tools/state_pages_text.py`, `LAND_FROM` in `js/map.js` when it draws land, its words in `NAMED` in `tools/check_first.py`, which tests them all.
 - Credits: USFS, USGS, BLM, ODFW, Oregon Explorer / OSIP 2024, Grant and Baker counties,
   © OpenStreetMap contributors.
 
