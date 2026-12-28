@@ -16,7 +16,7 @@
     document.head.appendChild(baseTag);
   }
 
-  var TOWN = [-118.4175, 44.8097];            // town of Granite (USGS place name point)
+  var TOWN = window.firstPaint ? window.firstPaint.center : [-118.4175, 44.8097];            // town of Granite (USGS place name point)
   var AREA = [[-125.2, 28.5], [-66.7, 49.25]]; // every area in layers/areas.json and every ski map (Vermont and Maine since 26 Dec 2026), and a little beyond
   // Countries. The map is held inside one of them at a time (hold: a little past its border); going to a place in another one switches (toRegion).
   // The first is where the map opens. A new country needs its own map pictures, words (abroad()) and js/abroad.js.
@@ -305,6 +305,7 @@
       ]
     }
   });
+  if (window.firstPaint) window.firstPaint.attach(map);
   map.touchZoomRotate.disableRotation();
   map.addControl(new maplibregl.AttributionControl({
     compact: true,
@@ -740,9 +741,15 @@
     // leave no second wait before the original GeoJSON can start.
     var early = start && start.roads && (first || start.url === layerFile(a, name + '.pack'));
     var deadline = (early && start.roadStarted || performance.now()) + 8000;
-    var preview = first ? packText(start.url, deadline, true, signal).then(function (text) {
+    var prepared = first && start.preview;
+    if (prepared) {
+      start.preview = null;
+      start.roads = null;
+    }
+    var preview = first ? (prepared || packText(start.url, deadline, true, signal).then(function (text) {
       return window.unpackLayer(text, a.id + '/roads_added.first', a.firstRoads);
-    }).then(function (data) {
+    })).then(function (data) {
+      if (!data) return;
       // Draw only. The full source remains authoritative for taps, search and export.
       if (!(signal && signal.aborted) && wanted.roads_added && inView(a) && got[a.id + '/roads_added'] === 'asked') {
         var beside = Object.keys(parts.roads_added || {}).reduce(function (all, id) { return id === a.id ? all : all.concat(parts.roads_added[id]); }, []);
@@ -1832,7 +1839,10 @@
       drawnBy(el, s, p.src, at);
     } else if (s === 'trails') {
       h.textContent = p.name || 'Trail';
-      if (!p.motor) hikeSummary(el, at, p);
+      if (!p.motor) {
+        hikeSummary(el, at, p);
+        window.BCM.mode = 'foot';
+      }
       if (p.shut) row(el, 'Status', 'Its name says closed or abandoned. Do not count on it: ask the land manager.');
       if (p.shut && !p.vehicle) { /* no word about its use: it is not a trail to plan on */ } else if (p.vehicle) {
         row(el, 'Trail class', p.vehicle);
@@ -2382,7 +2392,7 @@
     var extras = document.createElement('div');
     extras.className = 'acts';
     while (acts.firstChild) extras.appendChild(acts.firstChild);
-    ['pin', 'directions', 'back', 'weather'].forEach(function (icon) {
+    ['pin', 'eye', 'directions', 'back', 'weather'].forEach(function (icon) {
       var button = extras.querySelector('[data-icon="' + icon + '"]');
       if (button) acts.appendChild(button);
     });
