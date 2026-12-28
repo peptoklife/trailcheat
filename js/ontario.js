@@ -121,9 +121,10 @@ window.ONTARIO = (function () {
     else if (k === 'National park') out.push(['Rules', 'Parks Canada\u2019s rules and fees: look before you go.', 'https://parks.canada.ca/', 'Parks Canada']);
     else if (k === 'First Nation land') out.push(['Access', 'The First Nation\u2019s rules apply here. Ask it before you enter, camp, hunt, fish or ride.']);
     else if (k === 'Military land') out.push(['Warning', 'Stay out unless the base says it is open, and obey what is posted.']);
+    else if (/^Nature reserve or forest/.test(k)) out.push(['Rules', 'This map does not know who owns this land or whether visitors may go in. It may belong to a land trust, a nature club or a school. Read the signs and ask first.']);
     else if (/^Conservation area/.test(k)) out.push(['Rules', 'Each has its own hours, fees and rules, and some are not open to the public: ask its owner and read the signs.']);
     if (k !== 'Military land') out.push(['Fires', 'A Restricted Fire Zone forbids open fires for a time.', FIRE, 'Fire bans now']);
-    out.push(['Source', (/^Conservation area/.test(k) ? 'OpenStreetMap or the province' : 'Province of Ontario') + '. Boundaries are approximate. Unshaded ground may be private.']);
+    out.push(['Source', (/^(Conservation area|Nature reserve)/.test(k) ? 'OpenStreetMap or the province' : 'Province of Ontario') + '. Boundaries are approximate. Unshaded ground may be private.']);
     return out;
   }
   return { inside: inside, lines: lines, land: land, passes: PASSES, read: READ, crown: CROWN, fire: FIRE, road: ROAD };

@@ -149,6 +149,19 @@ PLACES = {"Town": "Town or place", "Village": "Town or place", "City": "Town or 
           "Creek": "Creek or river", "River": "Creek or river", "Brook": "Creek or river", "Ruisseau": "Creek or river", "Rivi\u00e8re": "Creek or river", "Conservation Area": "Park", "Provincial Park": "Park", "National Park": "Park",
           "Federal Park": "Park", "Narrows": "Narrows", "Channel": "Channel", "Locks": "Lock", "Lock": "Lock", "Dam": "Dam", "Marsh": "Marsh"}
 MOTORWAY = re.compile("motorway|trunk|primary|secondary|tertiary")
+# Whose a local reserve or forest is. Its own name says it is public, or an official page did (read 27 Dec 2026: rvca.ca, leedsgrenville.com's forest map, lakeheadca.com,
+# heritagetrust.on.ca, simcoe.ca). The others (land trusts, nature clubs, research forests) are shaded too, and a tap says that this map does not know whose they are.
+PUBLIC = re.compile(r"\bconservation (area\w*|reserve|park)\b|^frontenac provincial park$|\b(county|regional|community|municipal|township|town) (forest|tract)|management area|"
+                    r"^(ganaraska|limerick) forest|^wishart conservation forest|fleetwood creek|^scout valley|^north barr forest tract", re.I)
+NO_PARK = re.compile(r"\bski\b|\bwaterworks\b|\btrails?( system| map)?$|^crown land\b|^dofasco", re.I)      # a business, a trail, a parcel: not shaded
+
+
+def local(name):
+    return None if NO_PARK.search(name) else "Conservation area or local forest" if PUBLIC.search(name) else "Nature reserve or forest, owner not on record"
+
+
+CITY = re.compile(r"(city|town|region|municipality|regional municipality) of\b", re.I)
+LANES = re.compile(r"cycle track|multi-?use trails?$|on road|bicycle route|\b(dr|ave|st|rd)( [ew](est|ast)?)?( trail)?$", re.I)
 LOCAL = re.compile(r"conservation (area|lands?|reserve)|\b(county|regional|town|township|municipal|agreement|community|demonstration|research) (forest|tract)|\bforest (tract|preserve)\b|\btract\b|ganaraska forest|larose forest|"
                    r"\b(haliburton|limerick|dufferin|simcoe|northumberland|york|lanark|ferguson) .*forest|nature reserve|nature preserve|wildlife (area|reserve)|wilderness (area|park)|\bpark reserve\b", re.I)
 
@@ -286,10 +299,11 @@ def main():
         if not LOCAL.search(name) and not (t.get("leisure") == "nature_reserve" and name) or t.get("access") in ("private", "no") or t.get("ownership") == "private" or re.search(r"provincial|national|private|\bcamp\b", name, re.I):
             continue
         g = area(o)
-        if g is not None and g.area > 40000:
-            claim("Conservation area or local forest", said(name), g.intersection(frame), 5000)
+        if g is not None and g.area > 40000 and local(name):
+            claim(local(name), said(name), g.intersection(frame), 5000)
     for p, g in shaped(whole("ngo")):
-        claim("Conservation area or local forest", said(p["OFFICIAL_NAME"]), g)
+        if local(p["OFFICIAL_NAME"] or ""):
+            claim(local(p["OFFICIAL_NAME"] or ""), said(p["OFFICIAL_NAME"]), g)
     crown = shaped(here(CROWN))
     claim("Crown land", "", ops.unary_union([g for _, g in crown]) if crown else Polygon(), 4000)
     write("land", land)
@@ -333,6 +347,13 @@ def main():
             return g.intersection(ops.unary_union(near)).length / g.length if near else 0
         return share
 
+    # Inside a city (areas.TOWNS): the river, ravine and waterfront trails, not every park's path and not the bicycle lanes beside streets
+    town = lambda g: areas.in_metro(back(*g.interpolate(0.5, normalized=True).coords[0]))
+    whole_km = Counter()
+    for q, g in otn:
+        whole_km[q["org"], q["name"]] += g.length / 1000
+    otn = [(q, g) for q, g in otn if q["motor"] is True or not CITY.match(q["org"] or "") or not town(g) or whole_km[q["org"], q["name"]] >= 2 and not LANES.search(q["name"] or "")]
+
     otn.sort(key=lambda t: (t[0]["motor"] is not True, -t[1].length))
     kept = []
     motors = [t for t in otn if t[0]["motor"] is True]
@@ -349,7 +370,6 @@ def main():
             trails.append((q, g))
     n_otn = len(trails)
 
-    town = lambda g: areas.in_metro(back(*g.interpolate(0.5, normalized=True).coords[0]))
     ways = osm_local.read(areas.BOX)
     spots = ways["node"]
     paths, tracks, volunteers, everyway = [], [], defaultdict(list), []
