@@ -5,9 +5,12 @@ const assert = require('node:assert/strict');
 const base = process.argv[2];
 const sizes = [[375, 812], [820, 1180], [1180, 820], [1440, 900]];
 
+// Most layers live in the site's own storage: only the other servers are shut out.
+const ownStorageOnly = route => route.request().url().startsWith('https://files.trailcheat.com/') ? route.continue() : route.abort();
+
 async function open(browser, width, height) {
   const page = await browser.newPage({ viewport: { width, height }, serviceWorkers: 'block' });
-  await page.route('https://**/*', route => route.abort());
+  await page.route('https://**/*', ownStorageOnly);
   await page.goto(new URL('map.html', base).href);
   await page.waitForFunction(() => window.mapStart?.cells && window.BCM?.held('roads_added')?.length);
   return page;
@@ -47,7 +50,7 @@ async function retry(browser, width, height) {
 
 async function slowDirectory(browser) {
   const page = await browser.newPage({ viewport: { width: 375, height: 812 }, serviceWorkers: 'block' });
-  await page.route('https://**/*', route => route.abort());
+  await page.route('https://**/*', ownStorageOnly);
   let calls = 0;
   await page.route('**/layers/areas.json', async route => {
     calls++;
@@ -63,7 +66,7 @@ async function slowDirectory(browser) {
 
 async function savedCopy(browser) {
   const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
-  await page.route('https://**/*', route => route.abort());
+  await page.route('https://**/*', ownStorageOnly);
   await page.goto(new URL('map.html', base).href);
   await page.waitForFunction(() => window.BCM?.held('roads_added')?.length);
   await page.evaluate(async () => {

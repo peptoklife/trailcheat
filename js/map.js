@@ -2314,6 +2314,28 @@
     { id: 'mt-shasta-ski-park', name: 'Mt. Shasta Ski Park', state: 'CA', acres: 635, at: 'ski/mt-shasta-ski-park/', box: [-122.21002, 41.31995, -122.1846, 41.34587], report: 'https://www.skipark.com/winter/conditions' },
     { id: 'angel-fire', name: 'Angel Fire Resort', state: 'NM', acres: 627, at: 'ski/angel-fire/', box: [-105.27334, 36.37093, -105.22241, 36.38787], report: 'https://www.angelfireresort.com/trail-and-lift-status/' },
     { id: 'saddleback', name: 'Saddleback Mountain', state: 'ME', acres: 600, at: 'ski/saddleback/', box: [-70.53941, 44.93237, -70.50373, 44.95231], report: 'https://www.saddlebackmaine.com/mountain-report/' },
+    { id: 'stowe', name: 'Stowe Mountain Resort', state: 'VT', acres: 485, at: 'ski/stowe/', box: [-72.81481, 44.50472, -72.76499, 44.55184], report: 'https://www.stowe.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' },
+    { id: 'gore-mountain', name: 'Gore Mountain', state: 'NY', acres: 453, at: 'ski/gore-mountain/', box: [-74.04892, 43.66575, -73.99116, 43.69846], report: 'https://goremountain.com/snow-report/' },
+    { id: 'whiteface', name: 'Whiteface Mountain', state: 'NY', acres: 299, at: 'ski/whiteface/', box: [-73.9147, 44.3512, -73.8589, 44.3730], report: 'https://whiteface.com/mountain/snow-report/' },
+    // Acres: Colorado Ski Country's page of the resort (coloradoski.com/resorts/buttermilk)
+    { id: 'buttermilk', name: 'Buttermilk', state: 'CO', acres: 470, at: 'ski/buttermilk/', box: [-106.88599, 39.17878, -106.85398, 39.2059], report: 'https://www.aspensnowmass.com/four-mountains/buttermilk/snow-and-grooming-report' },
+    { id: 'stratton', name: 'Stratton Mountain', state: 'VT', acres: 670, at: 'ski/stratton/', box: [-72.92608, 43.08853, -72.88918, 43.11397], report: 'https://www.stratton.com/the-mountain/mountain-report' },
+    { id: 'loon-mountain', name: 'Loon Mountain', state: 'NH', acres: 403, at: 'ski/loon-mountain/', box: [-71.66401, 44.0329, -71.6153, 44.05852], report: 'https://www.loonmtn.com/mountain-report' },
+    { id: 'bolton-valley', name: 'Bolton Valley', state: 'VT', acres: 300, at: 'ski/bolton-valley/', box: [-72.86622, 44.40577, -72.82818, 44.42732], report: 'https://www.boltonvalley.com/winter/trail-maps-snow-reports/snow-reports/' },
+    // No acres: the resort's own pages disagree (400, then 1,200)
+    { id: 'snowriver', name: 'Snowriver Mountain Resort', state: 'MI', at: 'ski/snowriver/', box: [-90.01316, 46.49883, -89.96314, 46.50941], report: 'https://www.snowriver.com/mountain-info/mountain-report' },
+    { id: 'attitash', name: 'Attitash', state: 'NH', acres: 311, at: 'ski/attitash/', box: [-71.25394, 44.06453, -71.217, 44.0831], report: 'https://www.attitash.com/the-mountain/mountain-conditions/lift-and-terrain-status.aspx' },
+    { id: 'mount-snow', name: 'Mount Snow', state: 'VT', acres: 601, at: 'ski/mount-snow/', box: [-72.92489, 42.94935, -72.88899, 42.97076], report: 'https://www.mountsnow.com/the-mountain/mountain-conditions/lift-and-terrain-status.aspx' },
+    { id: 'cannon-mountain', name: 'Cannon Mountain', state: 'NH', acres: 287, at: 'ski/cannon-mountain/', box: [-71.71729, 44.15562, -71.68675, 44.18141], report: 'https://www.cannonmt.com/mountain-report' },
+    // Acres: the club's own page calls it trail acreage (732 in all). It sells day tickets to the public too
+    { id: 'windham-mountain', name: 'Windham Mountain Club', state: 'NY', acres: 285, at: 'ski/windham-mountain/', box: [-74.27451, 42.28278, -74.2387, 42.30323], report: 'https://www.windhammountainclub.com/mountain-report/' },
+    { id: 'bretton-woods', name: 'Bretton Woods', state: 'NH', acres: 464, at: 'ski/bretton-woods/', box: [-71.48277, 44.24145, -71.45285, 44.26041], report: 'https://www.brettonwoods.com/snow-trail-report/' },
+    { id: 'waterville-valley', name: 'Waterville Valley', state: 'NH', acres: 265, at: 'ski/waterville-valley/', box: [-71.55777, 43.95199, -71.52363, 43.9689], report: 'https://www.waterville.com/snow-report-maps' },
+    // No acres: the resort's page with the number does not open (28 December 2026)
+    { id: 'holiday-valley', name: 'Holiday Valley', state: 'NY', at: 'ski/holiday-valley/', box: [-78.69862, 42.2505, -78.65544, 42.26461], report: 'https://www.holidayvalley.com/snow-report/' },
+    { id: 'titus', name: 'Titus Mountain', state: 'NY', at: 'ski/titus/', box: [-74.24711, 44.74025, -74.23289, 44.76789], report: 'https://www.titusmountain.com/conditions' },
+    { id: 'mount-bohemia', name: 'Mount Bohemia', state: 'MI', acres: 585, at: 'ski/mount-bohemia/', box: [-88.02573, 47.3823, -87.99582, 47.3955], report: 'https://www.mtbohemia.com/current-conditions/' },
+    { id: 'greek-peak', name: 'Greek Peak', state: 'NY', at: 'ski/greek-peak/', box: [-76.1543, 42.4945, -76.1228, 42.5087], report: 'https://www.greekpeak.net/ski-ride/current-conditions/' },
     // Acres: the ski area outline on OpenStreetMap (way 1274871384), measured. No snow station within 5 miles, no page with what is open
     { id: 'wasatch-peaks-ranch', name: 'Wasatch Peaks Ranch', state: 'UT', closed: 'Private: members and their guests only. No public access.', acres: 1550, at: 'ski/wasatch-peaks-ranch/', box: [-111.8529, 41.0829, -111.8061, 41.1082] }];
   // Backcountry maps (tools/import_backcountry.py): not ski areas, no patrol. beside: the ski areas whose card links to it.
@@ -3464,7 +3486,7 @@
     s = s.toLowerCase();
     if (/[^\x00-\x7f]/.test(s)) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     return s.replace(/['\u2018\u2019\u02bb`.]/g, '').replace(/\s*&\s*/g, ' and ').replace(/[-\u2013\/,()]+/g, ' ').replace(/\s+/g, ' ').trim()
-      .replace(/\bmn?t\b/g, 'mount').replace(/^mt(?=[a-z]{4})/, 'mount ').replace(/\bst (?=[a-z])/g, 'saint ')
+      .replace(/\bmn?t\b/g, 'mount').replace(/^mt(?=[a-z]{4})/, 'mount ').replace(/\bst (?=[a-z])/g, 'saint ').replace(/\btrl\b/g, 'trail')
       .replace(/^(\d\d?) (?=[a-z])/, function (all, n) { return (' one two three four five six seven eight nine ten eleven twelve'.split(' ')[+n] || n) + ' '; });
   }
   function hasAll(text, words, code) {        // "Mount Shasta" finds "Mt. Shasta", and "big sky mt" still finds Montana

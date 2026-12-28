@@ -154,6 +154,8 @@ is('our day to look again: closed through it, then check first', ['2027-03-20', 
 is('unsure, and a day to look', ['2027-03-20', '2027-03-21'].map(on(['', ''], { look: '2027-03-20', unsure: 'Why.' })), ['unsure', 'look']);
 is('unsure', ['2027-01-10'].map(on(['', ''], { unsure: 'Why.' })), ['unsure']);
 is('names', ['cherry gap road', '13s77', 'fr 13s77'].map(n => W.calls('Cherry Gap Road (FR 013S77)').includes(n)), [true, true, true]);
+is('"Trl" is Trail, in the closure and on the road', [W.calls('Gilliam Creek Trl').includes('gilliam creek trail'), trip(net([['Pine Trl', 0, A, B]], ['Pine Trl'], [['path', {}]]), A, B, place({ name: 'P', who: 'all', on: ['pine trail'] }), '2027-01-10', 'foot').ok,
+  trip(net([['Pine Trail', 0, A, B]], ['Pine Trail'], [['path', {}]]), A, B, place({ name: 'P', who: 'all', on: ['Pine Trl'] }), '2027-01-10', 'foot').ok], [true, false, false]);
 is('numbers', [W.calls('FR 0178').includes('178'), W.calls('Kents Lake Road (Fr 137)').includes('137'), W.calls('CA 180').includes('180')], [true, true, false]);
 console.log(`made-up network and days: ${good} right, ${bad} wrong`);
 

@@ -292,7 +292,8 @@ LISTS = {"AZ": "the national forests in Arizona", "NM": "the national forests in
             "UT": "the national forests in Utah except the Ashley", "WY": "the Bridger-Teton and Caribou-Targhee national forests in western Wyoming",
             "ID": "the national forests of southern Idaho, and Idaho Parks and Recreation’s list for the state"}
 # What js/county-closures.js holds. Not a list of the Forest Service's, so a sentence of its own.
-PASSES = {"CO": "The map has the winter closures of a few passes in the San Juan Mountains near Silverton and Telluride, and no other list of closures for Colorado."}
+PASSES = {"CO": "The map has the winter closures of a few passes in the San Juan Mountains near Silverton and Telluride, and no other list of closures for Colorado.",
+          "CA": "The map shows the closures we know of, not all of them: look at the page of the park or forest before you go."}
 SOME = {"TN", "NC", "VA"}       # the pages or the map name a few closures read by hand (Great Smoky Mountains, Old Rag): "not shown" would be wrong
 CLOSURES = {k: v for k, v in LISTS.items() if k in {s for r in forest_orders.SHOW for s in forest_orders.STATES[r]}}
 
