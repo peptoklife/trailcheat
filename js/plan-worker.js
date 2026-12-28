@@ -75,15 +75,35 @@ var KEYS = { car: ['motorcar', 'motor_vehicle', 'vehicle', 'access'], utv: ['ohv
 var OWN = { car: ['motorcar'], utv: ['ohv', 'motor_vehicle'], atv: ['atv', 'ohv', 'motor_vehicle'], motorcycle: ['motorcycle', 'ohv', 'motor_vehicle'], bicycle: ['bicycle'], foot: ['foot'] };
 var YES = /^(yes|designated|desginated|permissive|official|destination|public|permit|dismount|50.*)$/;
 function dated(c, d) {                 // "no @ (Nov-May)": its word on this day (v), and whether a part of it could not be read (odd)
-  var out = { v: '', odd: false };
+  var out = { v: '', odd: false }, word = '';
   c.split(/;\s*(?![^(]*\))/).forEach(function (part) {
     var m = /^\s*(\w+)\s*@\s*\(?\s*([A-Za-z]{3})\w*(?:\s+(\d+))?\s*-\s*([A-Za-z]{3})\w*(?:\s+(\d+))?\s*\)?\s*$/.exec(part);
     var a = m && MONTHS.indexOf(m[2].toLowerCase()), b = m && MONTHS.indexOf(m[4].toLowerCase());
-    if (!m || a < 0 || b < 0) { out.odd = true; return; }
-    if (within((a + 1) * 100 + (+m[3] || 1), (b + 1) * 100 + (+m[5] || 31), d)) out.v = m[1].toLowerCase();
+    if (m && a >= 0 && b >= 0) { word = m[1].toLowerCase(); if (within((a + 1) * 100 + (+m[3] || 1), (b + 1) * 100 + (+m[5] || 31), d)) out.v = word; return; }
+    // Written another way: "22 Oct - 15 Jun", "Oct 14th - May 31st", "(1 Jan-15 Mar; 12 Nov-31 Dec)", "March to July". Only a "no" is
+    // taken from these, so that none of them can open a road; hours, weekdays, single years and "winter" are left as not read.
+    m = /^\s*(?:(\w+)\s*@)?\s*\(?([^()]*)\)?\s*$/.exec(part);
+    if (m && m[1]) word = m[1].toLowerCase(); else out.odd = true;               // dates with no word of their own: taken as the word before, and still said to be unsure
+    if (!m || word !== 'no') { out.odd = true; return; }
+    m[2].split(';').forEach(function (rule) {
+      var spans = rule.split(',').map(span);
+      if (!spans.every(Boolean)) { out.odd = true; return; }
+      if (spans.some(function (s) { return within(s[0], s[1], d); })) out.v = 'no';
+    });
   });
   return out;
 }
+function span(text) {                  // [first, last] of "22 Oct - Jun 15", "Dec" or "May 1st", as 1022 and 615, or null
+  var ends = text.trim().split(/\s*[-\u2013]\s*|\s+to\s+/i).map(function (t) {
+    var m = /^(?:(\d{1,2})(?:st|nd|rd|th)?\s+)?([a-z]{3,9})\.?(?:\s+(\d{1,2})(?:st|nd|rd|th)?)?$/i.exec(t), n = m && FULL.findIndex(function (f) { return f.indexOf(m[2].toLowerCase()) === 0; });
+    var day = m && (m[1] || m[3]);
+    return !m || n < 0 || m[1] && m[3] || day && (+day < 1 || +day > [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][n]) ? null : [(n + 1) * 100, +day || 0];
+  });
+  if (ends.length > 2 || !ends.every(Boolean)) return null;
+  var last = ends[ends.length - 1];
+  return [ends[0][0] + (ends[0][1] || 1), last[0] + (last[1] || 31)];
+}
+var FULL = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 // 1 yes, -1 no, 0 nothing recorded; own: the tag names this kind of vehicle; odd: a limit by date or hour these lines cannot read
 function access(t, kind, d) {
   var out = { say: 0, own: false, odd: '', permit: false };
