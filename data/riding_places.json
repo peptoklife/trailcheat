@@ -53,5 +53,6 @@
 "ocotillowells": [["Carrizo Impact Area", -116.05, 32.91, "Closed ground: do not enter"], ["Carrizo bombing range", -116.05, 32.91, "Closed ground: do not enter"]],
 "hollister": [["Fort Ord Impact Area", -121.783, 36.6024, "Closed ground: do not enter"], ["Fort Ord Unit A", -121.762, 36.6352, "Closed ground: do not enter"]],
 "lascruces": [["Castner Range", -106.462, 31.8948, "Closed ground: do not enter"], ["Castner Range National Monument", -106.462, 31.8948, "Closed ground: do not enter"]],
-"yacolt": [["Camp Bonneville", -122.4037, 45.6896, "Closed ground: do not enter"]]
+"yacolt": [["Camp Bonneville", -122.4037, 45.6896, "Closed ground: do not enter"]],
+"pointreyes": [["San Geronimo Park", -122.6703, 38.0189, "Park"], ["San Geronimo Commons", -122.6585, 38.0132, "Park"]]
 }
