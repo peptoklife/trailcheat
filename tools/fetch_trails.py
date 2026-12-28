@@ -94,7 +94,7 @@ def same_ground(line, motors):
         return None
     first = max(votes, key=votes.get)
     kinds = [(motors[i]["name"], motors[i]["source"], motors[i]["more"]) for i in votes if votes[i] > 0.1 * tested]
-    return {**motors[first], "mixed": any(k != kinds[0] for k in kinds)}      # mixed: more than one record lies under it
+    return {**motors[first], "mixed": any(k != kinds[0] for k in kinds) and not any(motors[i].get("on_road") for i in votes)}      # mixed: more than one record lies under it, and each is drawn itself
 
 
 def save(name, feats):
@@ -181,8 +181,9 @@ def main():
         words = (set(one.split()) & set(two.split())) - GENERIC - {"road", "ohv", "atv", "utv", "orv"}
         return not no and (not two or bool(words) or bool(re.search(r"\b(ohv|atv|utv|orv)s?\b", one)))
 
-    def add(lines, name, source, motor=False, **more):
-        """Adds the lines no earlier source already has. A source is marked only when it is finished."""
+    def add(lines, name, source, motor=False, on_road=False, **more):
+        """Adds the lines no earlier source already has. A source is marked only when it is finished.
+        on_road: the trail runs on a road the map draws anyway: its record counts for other copies of it, the line is not drawn."""
         if winter and source in ("USGS", "OpenStreetMap") and winter.search(name or ""):
             count["snow season or unfinished routes left out"] = count.get("snow season or unfinished routes left out", 0) + 1
             return
@@ -192,7 +193,7 @@ def main():
                 motor_cell.update((k, more.get("use") or 1) for k in cells(line))
                 for k in cells(line):
                     near_cell.setdefault(k, set()).add(len(records))
-                records.append({"line": line, "name": name or "", "source": source, "more": {k: v for k, v in more.items() if v}})
+                records.append({"line": line, "name": name or "", "source": source, "more": {k: v for k, v in more.items() if v}, "on_road": on_road})
                 if more.get("by"):
                     by_cell.update((k, more["by"]) for k in cells(line))
                 if more.get("park"):
@@ -203,7 +204,7 @@ def main():
                 undecided.update((k, 1) for k in cells(line))
             elif more.get("note") and (areas.ARIZONA or areas.NEW_MEXICO):
                 foot_cell.update((k, more["note"]) for k in cells(line))
-            if len(line) > 1 and share(line, cell) <= 0.6:
+            if not on_road and len(line) > 1 and share(line, cell) <= 0.6:
                 out.append({"type": "Feature", "properties": {"name": name, "wilderness": bool(in_wild(line[len(line) // 2])),
                                                               "source": source, "motor": motor,
                                                               **{k: v for k, v in more.items() if v}},
@@ -243,8 +244,9 @@ def main():
     done()
     for f in (fetch_roads.arcgis(BLM, 0.25) if areas.OREGON else []):      # BLM's inventory, which also holds forest trails
         p = f["properties"]
-        if p.get("TRAILONROAD") != "Y":
-            add(parts(f["geometry"]), tidy(p.get("TRAILNAME"), p.get("TRAILNUM")), "BLM", p.get("TRAILUSE") in ("ATV", "OHV"))
+        motor, on_road = p.get("TRAILUSE") in ("ATV", "OHV"), p.get("TRAILONROAD") == "Y"
+        if motor or not on_road:                        # Virtue Flat Loop: on a road for most of its way, and USGS has a copy of it
+            add(parts(f["geometry"]), tidy(p.get("TRAILNAME"), p.get("TRAILNUM")), "BLM", motor, on_road)
     if areas.IDAHO:                 # BLM Idaho: single track, ATV and UTV trails are motor trails unless the plan closes them
         for trail, p, g in fetch_roads.idaho_routes():
             if trail:
@@ -377,7 +379,7 @@ def main():
             if f["properties"].get("motor") and id(f) not in own_yes:
                 have.update(fine(dense(f["geometry"]["coordinates"])))
         for m in records:
-            if len(m["line"]) < 2 or share(m["line"], barred) > 0.6:
+            if m["on_road"] or len(m["line"]) < 2 or share(m["line"], barred) > 0.6:
                 continue
             if areas.UTAH and utah.on(utah.spread(m["line"]), plan) > 0.7:
                 continue                                # BLM closed it

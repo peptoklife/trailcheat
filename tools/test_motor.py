@@ -42,10 +42,10 @@ def line(beside, start=0, end=1000):
     return [[-71.3 + x / 79000, 44.5 + beside / 111000] for x in range(start, end + 1, 20)]
 
 
-def run(copy, motors):
+def run(copy, motors, blm=()):
     name, record, beside, *part = copy
     usgs = [{"properties": {"name": name, "sourceoriginator": "New Hampshire GRANIT", **dict(zip(fetch_trails.MACHINES, record))}, "geometry": {"type": "LineString", "coordinates": line(beside, *part)}}]
-    fetch_roads.arcgis = lambda url, *a, **k: usgs if url == fetch_trails.TRAILS else []
+    fetch_roads.arcgis = lambda url, *a, **k: usgs if url == fetch_trails.TRAILS else list(blm) if url == fetch_trails.BLM else []
     fetch_roads.overpass = lambda q: []
     washington.wilderness = lambda: []
     vermont.trails = lambda *a: None
@@ -71,5 +71,20 @@ for what, copy, motors, want in CASES:
     if found != sorted(want) or left:
         wrong += 1
         print("WRONG:", what, "\n  want", sorted(want), "\n  got ", found, left)
+# Virtue Flat, Oregon: BLM's motor trail runs on a road the map draws anyway. Its record counts for USGS's copy, the line itself is not drawn
+BLM_CASES = [
+    ("on a road, same name", ("Flat Loop", BLANK, 0), [("Flat Loop", "OHV", "Y", 0, 1000)], [("Flat Loop", "BLM", "")]),
+    ("on a road, two records", ("Virtue Flat", BLANK, 0), [("Virtue Flat", "OHV", "Y", 0, 500), ("Virtue Flat 1", "OHV", "Y", 500, 1000)], [("Virtue Flat", "BLM", "")]),
+    ("on a road, no copy of it", ("Pine", BLANK, 400), [("Flat Loop", "OHV", "Y", 0, 1000)], [("Pine", "USGS", None)]),
+    ("on a road, on foot", ("Flat Loop", BLANK, 0), [("Flat Loop", "Hiking Only", "Y", 0, 1000)], [("Flat Loop", "USGS", None)]),
+]
+fetch_trails.areas.OREGON = True
+for what, copy, blm, want in BLM_CASES:
+    lines = [{"properties": {"TRAILNAME": n, "TRAILUSE": use, "TRAILONROAD": road}, "geometry": {"type": "LineString", "coordinates": line(0, s, e)}} for n, use, road, s, e in blm]
+    found, left = run(copy, [], lines)
+    if found != sorted(want) or left:
+        wrong += 1
+        print("WRONG:", what, "\n  want", sorted(want), "\n  got ", found, left)
+CASES += BLM_CASES
 print("motor trails:", len(CASES) - wrong, "of", len(CASES), "cases right")
 sys.exit(1 if wrong else 0)
