@@ -189,8 +189,11 @@
       note: 'Approximate, not a survey. Shown when zoomed in. In California, Colorado, Idaho, Maine, Montana, Nevada, North Carolina, Utah, Vermont, Virginia and Washington: only parcels of about 10 acres or more, in North Carolina 20 acres or more, there and in Vermont and Virginia not inside the towns, in California only Mono and Nevada counties, in the state of Nevada only Douglas, Humboldt, Lander (as of 2023) and Pershing counties and not inside towns, in Colorado not inside the larger towns, and in Idaho only Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington counties. None for the rest of California, Idaho and Nevada, for the states of Kentucky, Michigan, Minnesota, New Hampshire, New Mexico, New York, South Dakota, Tennessee, West Virginia, Wisconsin and Wyoming, for Arizona so far, or for these Colorado counties: Alamosa, Chaffee, Conejos, Costilla, Delta, Fremont, Jackson, Las Animas, Mineral and Montrose: there a tap tells who manages the land in general, not where the boundary is.',
       samples: [S('lotPrivate'), S('lotPublic')] },
     { id: 'buildings', label: 'Buildings in 3D', on: true,
-      note: 'Only in the 3D and standing views, and only two places so far: the town of Granite, and the tall buildings of Boise (over about five floors). Shapes and heights are approximate: most were measured from the air in 2020 and 2023, a few in Boise come from OpenStreetMap or from a number of floors. Private property unless a sign says otherwise: do not go in without permission.',
+      note: 'Only in the 3D and standing views, and only in a few places so far: the town of Granite, the tall buildings of Boise (over about five floors), and the ski areas that have a 3D map here. Shapes and heights are approximate: most were measured from the air in 2020 and 2023, a few in Boise come from OpenStreetMap or from a number of floors. Private property unless a sign says otherwise: do not go in without permission.',
       samples: [S('building')] },
+    { id: 'trees', label: 'Trees in 3D', on: true,
+      note: 'Only in the 3D and standing views, and only at ski areas that have a 3D map here. Where the trees stand and how tall they are is approximate, worked out from pictures from the air. Not every tree is drawn: open ground here can have trees.',
+      samples: [S('tree')] },
     // Reference layers: off until switched on, so the map stays uncluttered.
     { id: 'hunting', label: 'Hunting units and access areas', on: false,
       note: 'For reference only: the state regulations decide (California Department of Fish and Wildlife, Colorado Parks and Wildlife, Oregon Department of Fish and Wildlife, Idaho Fish and Game, Maine Department of Inland Fisheries and Wildlife, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, New Mexico Department of Wildlife, New Hampshire Fish and Game Department, North Carolina Wildlife Resources Commission, South Dakota Game, Fish and Parks, Vermont Fish and Wildlife Department, Virginia Department of Wildlife Resources, West Virginia Division of Natural Resources, Utah Division of Wildlife Resources, Washington Department of Fish and Wildlife, Wyoming Game and Fish Department). Arizona and New York have nothing here: they do not allow copies of their hunting maps. Nor have Michigan, Minnesota and Wisconsin: their Departments of Natural Resources ask for a contract. In Maine only the wildlife management districts are shown. In New Mexico the access areas are state wildlife lands and Open Gate properties, private land leased for licensed hunters and anglers. In Montana (deer and elk districts) and Nevada only the units are shown. In Colorado the units are the big game units, and the access areas are state wildlife areas and the state trust lands open to hunters part of the year. In California, Utah and Wyoming the units are for deer, and California’s lines are only approximate; Wyoming’s lines and access areas hide when you zoom in, because they are only good for a wide view. In South Dakota only the state’s game production areas are shown, no units. In North Carolina deer seasons go by county: the counties are drawn, each with its zone. In Virginia and West Virginia the seasons go by county, or part of one, too. Tennessee has no hunting layers here. Tap inside an area for its name.',
@@ -380,7 +383,7 @@
   var SOURCES = { roads: ['roads_added'], mvum: ['mvum_roads', 'mvum_trails'], trails: ['trails'],
     land: ['land'], wilderness: ['wilderness'], water: ['creeks', 'lakes'], sites: ['sites'], lots: ['tax_lots'],
     hunting: ['hunt_units', 'hunt_areas'], burns: ['burns'], fires: [], closures: [], mines: ['mines'], snow: ['snow_trails'], ski: ['ski_runs', 'ski_lifts'],
-    gates: ['gates'], springs: ['springs'], plss: ['plss', 'plss_towns'], steep: [], snowdepth: [], radar: [], airports: [], cell: ['cell'], buildings: ['buildings'] };
+    gates: ['gates'], springs: ['springs'], plss: ['plss', 'plss_towns'], steep: [], snowdepth: [], radar: [], airports: [], cell: ['cell'], buildings: ['buildings'], trees: [] };
   function markFailed(id, on) {
     var n = $('failed-' + id);
     if (n) n.hidden = !on;
@@ -1139,6 +1142,7 @@
         'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-vertical-gradient': false } });
       map.setLight({ anchor: 'map', position: [1.5, 200, 35], intensity: 0.14 });      // soft, or the steps of a pitched roof show as stripes
     },
+    trees: function () {},                     // js/ski3d.js draws them
     airports: function () {                    // js/airports.js brings the data: every badge at once, a terminal only when it is on screen
       ['airports', 'airport_shapes', 'airport_spots'].forEach(function (s) {
         map.addSource(s, { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, tolerance: 0.1 });
@@ -3907,7 +3911,7 @@
     units: units, bare: bare, indexAreas: indexAreas, completeDirectory: completeDirectory,
     ski: SKI.map(function (s) {
       var p = SHEETS.filter(function (x) { return x.set === 'ski-v1' && x.name.indexOf(s.name) === 0; })[0];
-      return { id: s.id, name: s.name, at: s.at, box: s.box, closed: s.closed, snotel: s.snotel, zone: s.zone, station: s.station, report: s.report, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };
+      return { id: s.id, name: s.name, resort: s.resort, at: s.at, box: s.box, closed: s.closed, snotel: s.snotel, zone: s.zone, station: s.station, report: s.report, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };
     }),
     backcountry: BACKCOUNTRY,
     // Are this ski area's runs drawn on this map? Not where the site has no map area yet: there only its badge and its 3D map are.

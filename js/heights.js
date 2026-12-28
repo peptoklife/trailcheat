@@ -93,5 +93,8 @@
       });
     }, function () { throw new Error('The ground heights did not load. Check your signal and try again.'); });
   }
-  B.heights = { block: block, near: near, smooth: smooth, along: along, px: px, metresPerPx: metresPerPx };
+  function forget(m) {                      // js/ski3d.js has made its own small copy: up to 4 MB back
+    for (var x = m.x / 256; x < (m.x + m.w) / 256; x++) for (var y = m.y / 256; y < (m.y + m.h) / 256; y++) kept.delete(m.z + '/' + x + '/' + y);
+  }
+  B.heights = { forget: forget, block: block, near: near, smooth: smooth, along: along, px: px, metresPerPx: metresPerPx };
 })();

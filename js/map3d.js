@@ -47,7 +47,9 @@
   note.id = 'view3d-note';
   note.className = 'view3d-note';
   var DRAWN = 'Hills drawn ' + EXAGGERATION + '× real height';
-  note.textContent = DRAWN;
+  var drawn = DRAWN, also = '';
+  function tell(t) { if (t) drawn = t; note.textContent = drawn + (also ? '. ' + also : ''); }
+  tell();
   note.hidden = true;
   map.getContainer().appendChild(note);    // inside the map, so a popup opens over it
 
@@ -62,6 +64,7 @@
       map.easeTo({ pitch: 0, bearing: 0, duration: 700 }, QUIET);
     },
     changed: null,
+    also: function (words) { also = words; tell(); },      // js/ski3d.js: a word about the trees
     flat: function () { flat(); },
     // For js/stand.js: heights as they are and a level camera while it stands; then as before, or off if 3D was off.
     stand: function (yes, keep) {
@@ -73,9 +76,9 @@
       if (!yes && !keep) { flat(); return true; }
       map.setTerrain({ source: 'dem', exaggeration: yes ? 1 : EXAGGERATION });
       map.setMaxPitch(yes ? 85 : MAX_TILT);
-      note.textContent = yes ? 'Hills drawn at real height' : DRAWN;
+      tell(yes ? 'Hills drawn at real height' : DRAWN);
       gestures(!yes);
-      if (B.view3d.changed) B.view3d.changed();
+      changed();
       return true;
     }
   };
@@ -102,7 +105,24 @@
     gestures(yes);
     if (map.getLayer('buildings-3d')) map.setLayerZoomRange('buildings-3d', yes ? 13 : 24, 24);
     if (yes) B.fill();                                         // the buildings load with the first look at 3D
+    changed();
+  }
+  function changed() {
     if (B.view3d.changed) B.view3d.changed();
+    document.dispatchEvent(new CustomEvent('bcm:view3d'));
+    resort();
+  }
+  // At a ski resort: its lifts, buildings and trees (js/ski3d.js), loaded with the first look there and never without 3D.
+  var asked = false;
+  function resort() {
+    if (!on || asked || !B.ski || map.getZoom() < 11.8) return;
+    var c = map.getCenter();
+    if (!B.ski.some(function (s) { return c.lng > s.box[0] - 0.03 && c.lng < s.box[2] + 0.03 && c.lat > s.box[1] - 0.02 && c.lat < s.box[3] + 0.02; })) return;
+    asked = true;
+    var s = document.createElement('script');
+    s.src = 'js/ski3d.js';
+    s.onerror = function () { asked = false; s.remove(); };      // 3D works without it; asked for again at the next move
+    document.head.appendChild(s);
   }
 
   function turnOn(quiet) {
@@ -160,7 +180,7 @@
   function flat() {
     if (standing) { standing = false; B.stand.dropped(); }
     map.setMaxPitch(MAX_TILT);
-    note.textContent = DRAWN;
+    also = ''; tell(DRAWN);
     show(false);
     clearTimeout(timer);
     tilting = waiting = false;
@@ -180,6 +200,7 @@
 
   // A finger can stop a movement half way: finish the tilt, and never leave a flat map leaning with its gestures locked.
   map.on('moveend', function () {
+    resort();
     if (standing) return;
     if (on) {
       if (tilting && map.getPitch() < 15) setTimeout(function () { if (on && !map.isMoving()) tilt(); }, 0);
