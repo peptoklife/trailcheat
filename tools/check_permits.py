@@ -4,10 +4,12 @@
 
 Each hike: "area" (square id), "names" (how the trail's name starts, or the number of a Forest Service route without a name; "*": every hiking trail in the box, with "wild" only those in
 wilderness), "not" (names that start the same and are not meant), "box" (west, south, east, north), "rules" ([what, plain sentence] in our own words), and, for a rule that knows its days, the first and the last: "2027-01-21", "2027-02-06" once ("" as first: already
-on), "01-01", "05-15" every year; js/permits.js starts and ends it), "by" and "link" (the official page),
+on), "01-01", "05-15" every year ("04-sat1": the first Saturday of April); js/permits.js starts and ends it). "look" behind the days: the last one is not the agency's end but our own day to
+look again, for a date that is only usual, planned or guessed. Then "by" and "link" (the official page),
 "more" (other official pages), "read" (the day a person or tool read it there), "aka" ([name for Search, lng, lat]), "long" (long trails that Search knows by one point
 only: said there too), "road" (also said to
-trips by car), "land" (also said on a tap on land of these names or, where it has none, of this kind), "parts" (several boxes for a long place; "box" is the one around them).
+trips by car), "land" (also said on a tap on land of these names or, where it has none, of this kind), "parts" (several boxes for a long place; "box" is the one around them),
+"way" (for a rule about certain roads or trails: their lines. A trip must run along them, not only cross them).
 "from": whose words these are, where it was not simply an official page read by us (said instead of "Read on the official page"); "alert": one sentence
 for hours or closed ground without an outline, and "marks" ([lng, lat, words] at a staging area): js/place-alerts.js puts them on the map and on the riding card; "along": its motor trails carry the words "No motor vehicles from sunset to sunrise"; "trails": said on its trails only, not on roads and streets between them;
 "water": also said on a tap on a lake or creek in the box. "land" may name a wilderness too.
@@ -20,6 +22,7 @@ A square whose trails are not on this computer is named and not tested. Rules ol
 """
 import datetime
 import json
+import math
 import os
 import re
 import subprocess
@@ -29,7 +32,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FORBIDDEN = r"you may go|(is|are) let in|lets? (you|people|riders|hikers|walkers|bicycles)|no permit (is )?(needed|required)"
 MONTH = r"(January|February|March|April|May|June|July|August|September|October|November|December)"
 NUMBER = re.compile(r"\b\d{1,2}[NSEW]\d{2,3}[A-Z]?\b|\((\d{2,5}[A-Z]?)\)|\b(?:[Rr]oads?|[Tt]rails?|among them) (\d{2,5}[A-Z]?(?:(?:, | and |, and | or )\d{2,5}[A-Z]?)*)\b(?! (?:feet|miles|people))")
-DATED = re.compile(r"\b(?:[Uu]ntil|through) (?:late |the end of )?" + MONTH + r"(?: \d+,)? (20\d\d)")
+USUAL = re.compile(r"\b(usually|expects?|planned to|or earlier if|when it melts)\b", re.I)
+DATED = re.compile(r"\b(?:[Uu]ntil|through|to|ends on) (?:late |the end of )?" + MONTH + r"(?: \d+,)? (20\d\d)")
 
 
 def days(first, last):
@@ -39,11 +43,60 @@ def days(first, last):
     once = last is not None and re.fullmatch(r"\d{4}-\d\d-\d\d", last)
     try:
         for d in (first, last):
+            if not once and re.fullmatch(r"\d\d-sat1", d or ""):
+                d = d[:3] + "01"
             if d or not once:
                 datetime.date.fromisoformat(d if once else "2028-" + d)
     except (TypeError, ValueError):
         return "days are two of 2027-01-21 (the first may be empty) or two of 01-21"
     return "ends before it begins" if once and first > last else ""
+
+
+def off(q, way):
+    """Metres from a point to a line, as off() in js/permits.js."""
+    k, best = math.cos(math.radians(q[1])) * 111320, math.inf
+    for a, b in zip(way, way[1:]):
+        ax, ay, dx, dy = (a[0] - q[0]) * k, (a[1] - q[1]) * 111320, (b[0] - a[0]) * k, (b[1] - a[1]) * 111320
+        n = dx * dx + dy * dy
+        t = max(0, min(1, -(ax * dx + ay * dy) / n)) if n else 0
+        best = min(best, math.hypot(ax + t * dx, ay + t * dy))
+    return best
+
+
+def steps(way):                                             # points along a line, about 40 m apart
+    for a, b in zip(way, way[1:]):
+        n = max(1, math.ceil(math.hypot((b[0] - a[0]) * math.cos(math.radians(a[1])), b[1] - a[1]) * 111320 / 40))
+        for i in range(n):
+            yield [a[0] + (b[0] - a[0]) * (i + 0.5) / n, a[1] + (b[1] - a[1]) * (i + 0.5) / n]
+
+
+def closing(h):
+    """What the closures of a place for motor vehicles except: the sentences with the exception. None: it closes nothing."""
+    words = [r[1] for r in h["rules"] if r[0] == "Closed"] if h.get("ride") else []
+    return frozenset(s for w in words for s in re.split(r"(?<=\.) ", w) if re.search(r"\bexcept", s)) if words else None
+
+
+def clashes(hikes):
+    """Two closures of one agency that except different vehicles on the same ground: at one point only one of them can be right."""
+    out, list_ = [], [(h, closing(h)) for h in hikes]
+    list_ = [(h, c) for h, c in list_ if c is not None]
+    for i, (a, ca) in enumerate(list_):
+        for b, cb in list_[i + 1:]:
+            if ca == cb or a["by"].split(",")[0] != b["by"].split(",")[0]:
+                continue
+            if a["box"][0] > b["box"][2] or b["box"][0] > a["box"][2] or a["box"][1] > b["box"][3] or b["box"][1] > a["box"][3]:
+                continue
+            if set(map(bare, a["names"])) & set(map(bare, b.get("not", []))) or set(map(bare, b["names"])) & set(map(bare, a.get("not", []))):
+                continue
+            if "way" in a and "way" in b:                   # side by side for more than a junction
+                metres = sum(40 for w in a["way"] for q in steps(w) if min(off(q, v) for v in b["way"]) <= 6)
+                if metres > 120:
+                    out.append(f"{a['id']} and {b['id']}: except different vehicles on the same {metres} m")
+            else:
+                parts = lambda h: h.get("parts", [h["box"]]) if "way" not in h else [[*q, *q] for w in h["way"] for q in w]
+                if any(x[0] <= y[2] and y[0] <= x[2] and x[1] <= y[3] and y[1] <= x[3] for x in parts(a) for y in parts(b)):
+                    out.append(f"{a['id']} and {b['id']}: except different vehicles on the same ground")
+    return out
 
 
 MOTOR = ("trails", "mvum_trails", "mvum_roads", "roads_added")
@@ -108,6 +161,9 @@ def main():
         w, s, e, n = h["box"]
         if not (w < e and s < n):
             wrong("the box is empty")
+        way = h.get("way")
+        if way is not None and ("parts" in h or not way or any(len(l) < 2 or not (w <= c[0] <= e and s <= c[1] <= n) for l in way for c in l)):
+            wrong("its way is empty, leaves its box or stands beside parts")
         parts = h.get("parts", [h["box"]])
         if any(not (b[0] < b[2] and b[1] < b[3]) for b in parts) or [f(b[i] for b in parts) for i, f in enumerate((min, min, max, max))] != h["box"]:
             wrong("its parts do not fit its box")
@@ -118,11 +174,19 @@ def main():
         for url in [h["link"]] + [m[1] for m in h.get("more", [])]:
             if not re.match(r"https://[a-z0-9.-]+/", url) or url.split("/")[2] not in hosts:
                 wrong(f"{url} is not on a host js/permits.js allows")
+        if h.get("ride") and not h.get("foot") and any(re.search(r"\b(to everyone|nobody|no one|all people)\b", r[1]) for r in h["rules"]):
+            wrong("closes ground to everyone, but walkers and cyclists do not get it (foot)")
         for kind, words, *when in h["rules"] + ([["Closed", *a] for a in h["alert"]] if isinstance(h.get("alert"), list) else []):
+            if len(when) > 2 and when[2:] != ["look"]:
+                wrong("behind the two days only: look")
+            if kind == "Closed" and USUAL.search(words) and len(when) > 1 and when[1] and re.match(r"\d{4}", when[1]) and when[2:] != ["look"]:
+                wrong("its end is only usual or expected: it needs look")
+            if kind == "Closed" and re.search(r"\bfor the (winter|season)\b(?! of 20)", words) and not (len(when) > 1 and when[1]):
+                wrong("closed for a winter that it does not name or date")
             when = (when + [None, None])[:2]
             if days(*when):
                 wrong(days(*when))
-            elif when[1] and len(when[1]) > 5 and when[1] < datetime.date.today().isoformat():
+            elif when[1] and re.match(r"\d{4}", when[1]) and when[1] < datetime.date.today().isoformat():
                 over.append(f"{h['id']} ({when[1]})")
             for m in NUMBER.finditer(words):                # a Search pin or a line that goes by a number the words name must find the rule
                 for n in re.findall(r"\d+[A-Z]*\d*[A-Z]?", m.group(1) or m.group(2) or m.group(0)):
@@ -161,15 +225,22 @@ def main():
             p, g = t["properties"], t["geometry"]
             if motor != bool(h.get("ride")) and not (h.get("foot") and not motor):
                 continue
-            lines = [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
-            if not any(b[0] <= c[0] <= b[2] and b[1] <= c[1] <= b[3] for b in parts for line in lines for c in line):
-                continue
             mine = [bare(str(p[k])) for k in ("name", "part", "also", "id") if p.get(k)]          # a route goes by its number too
             if any((m + " ").startswith(bare(name) + " ") for m in mine for name in h.get("not", [])):
                 continue
-            for name in h["names"]:
-                if name == "*" and (not h.get("wild") or p.get("wilderness")) and not (h.get("ride") and p.get("kind") == "main") or any((m + " ").startswith(bare(name) + " ") for m in mine):
-                    hit.setdefault(name, set()).add(p.get("name"))
+            fits = [name for name in h["names"] if name == "*" and (not h.get("wild") or p.get("wilderness")) and not (h.get("ride") and p.get("kind") == "main") or any((m + " ").startswith(bare(name) + " ") for m in mine)]
+            if not fits:
+                continue
+            lines = [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
+            if way and not any(h["box"][0] <= c[0] <= h["box"][2] and h["box"][1] <= c[1] <= h["box"][3] and min(off(c, l) for l in way) <= 60 for line in lines for c in line):
+                continue
+            if not any(b[0] <= c[0] <= b[2] and b[1] <= c[1] <= b[3] for b in parts for line in lines for c in line):
+                continue
+            for name in fits:
+                hit.setdefault(name, set()).add(p.get("name"))
+        about = " ".join(r[1] for r in h["rules"])
+        if not hit and h.get("ride") and re.search(r"\b(roads?|trails?|routes?)\b", about) and "land" in h:
+            wrong("speaks of roads or trails, and a tap on one does not find it: only the land does")
         if not hit:                                         # a rule for a badge or for a piece of land has no line of its own
             for f in [f for name in ("sites", "land") for f in lines_of(areas[h["area"]], store, name) or []]:
                 mine = [bare(f["properties"][k]) for k in ("name", "kind") if f["properties"].get(k)]
@@ -180,6 +251,7 @@ def main():
             wrong(f"no {'road or trail' if h.get('ride') else 'trail'} in {h['area']} by these names in the box")
         elif "-v" in sys.argv:
             print(h["id"], {k: sorted(str(x) for x in v)[:6] for k, v in hit.items()}, "| no trail:", [x for x in h["names"] if x not in hit])
+    bad += clashes(hikes)
     if untested:
         print("Not tested, their trails are not here:", ", ".join(sorted(set(untested))))
     if over:
