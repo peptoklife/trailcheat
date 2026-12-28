@@ -30,8 +30,10 @@ CASES = [
     ("no record, other name", ("Pine", BLANK, 3), ROAD, [STATE, ("Pine", "USGS", None)]),
     ("no record, OHV in its name", ("Ohv # 24", BLANK, 3), ROAD, [("Ohv # 24", "New Hampshire", "ATV trail")]),
     ("no record, only nearby", ("Pine", BLANK, 30), ROAD, [STATE, ("Pine", "USGS", "not confirmed")]),
-    ("its own yes, only nearby", ("Pine", ATV, 30), ROAD, [STATE, ("Pine", "USGS", "ATV trail")]),
+    ("its own yes for ATVs, two no, only nearby", ("Pine", ("N", "Y", "N"), 30), ROAD, [STATE, ("Pine", "USGS", "ATV trail")]),
+    ("the same, wide machines left blank", ("Pine", ATV, 30), ROAD, [STATE, ("Pine", "USGS", "")]),
     ("its own yes, no name", ("", ATV, 3), ROAD, [STATE]),
+    ("half of the motor trail missing: only that half is put back", ("Oak Hill Road", ATV, 3, 0, 560), ROAD, [STATE, ("Oak Hill Road", "New Hampshire", "ATV trail")]),
     ("two motor trails under one copy", ("", BLANK, 3), [("Elm", "ATV trail", 0, 0, 500), ("Ash", "UTV trail", 0, 500, 1000)], [("Ash", "New Hampshire", "UTV trail"), ("Elm", "New Hampshire", "ATV trail")]),
 ]
 
@@ -41,8 +43,8 @@ def line(beside, start=0, end=1000):
 
 
 def run(copy, motors):
-    name, record, beside = copy
-    usgs = [{"properties": {"name": name, "sourceoriginator": "New Hampshire GRANIT", **dict(zip(fetch_trails.MACHINES, record))}, "geometry": {"type": "LineString", "coordinates": line(beside)}}]
+    name, record, beside, *part = copy
+    usgs = [{"properties": {"name": name, "sourceoriginator": "New Hampshire GRANIT", **dict(zip(fetch_trails.MACHINES, record))}, "geometry": {"type": "LineString", "coordinates": line(beside, *part)}}]
     fetch_roads.arcgis = lambda url, *a, **k: usgs if url == fetch_trails.TRAILS else []
     fetch_roads.overpass = lambda q: []
     washington.wilderness = lambda: []
@@ -54,7 +56,13 @@ def run(copy, motors):
     with contextlib.redirect_stdout(io.StringIO()):
         fetch_trails.main()
     left = [k for f in got["trails"] for k, v in f["properties"].items() if k == "own" or (k, v) == ("nomotor", "part")]      # "all" stays: build_layers.py reads it
-    return sorted((p["name"], p["source"], p.get("use", "") if p.get("motor") else "not confirmed" if p.get("note") == fetch_trails.BESIDE else None) for p in (f["properties"] for f in got["trails"])), left
+    return sorted((p["name"], p["source"], p.get("use", "") if p.get("motor") else "not confirmed" if p.get("note") == fetch_trails.BESIDE else None) for p in (f["properties"] for f in got["trails"])), left or (
+        ["drawn twice"] if copy[2] < 15 and metres([f for f in got["trails"] if f["properties"].get("motor")]) > 1060 else [])
+
+
+def metres(motors):
+    """How long the motor trails on the map are together: a stretch drawn twice shows here."""
+    return sum(abs(b[0] - a[0]) * 79000 for f in motors for a, b in zip(f["geometry"]["coordinates"], f["geometry"]["coordinates"][1:]))
 
 
 wrong = 0
