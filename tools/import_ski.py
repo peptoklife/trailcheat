@@ -181,7 +181,7 @@ SNOTEL = {"bogus-basin": ("978:ID:SNTL", -8, ""), "brundage": ("370:ID:SNTL", -8
           "eldora": ("564:CO:SNTL", -8, "Lake Eldora, 9,700 ft"), "ski-santa-fe": ("922:NM:SNTL", -8, "Santa Fe, 11,480 ft, 1 mile south"),
           "brian-head": ("1154:UT:SNTL", -8, "Brian Head, 10,040 ft, 1 mile south-west"), "silverton": ("713:CO:SNTL", -8, "Red Mountain Pass, 11,060 ft, 3 miles west")}     # station, its clock, where if not at the resort
 # Summits OpenStreetMap has at a wrong height: feet, the highest ground within 50 m of the mark in USGS 3DEP (looked up 26 Dec 2026)
-PEAKS = {"red-lodge": {"Grizzly Peak": 9417}, "telluride": {"Turkey Creek Mesa": 10816}, "snowbird": {"Red Stack": 11390, "Hidden Peak": 10966, "Mount Baldy": 11070}, "alta": {"Mount Baldy": 11070, "Point Supreme": 10586}, "jackson-hole": {"Apres Vous Peak": 8430}}
+PEAKS = {"red-lodge": {"Grizzly Peak": 9417}, "telluride": {"Turkey Creek Mesa": 10816}, "snowbird": {"Red Stack": 11390, "Hidden Peak": 10966, "Mount Baldy": 11070}, "alta": {"Mount Baldy": 11070, "Point Supreme": 10586}, "jackson-hole": {"Apres Vous Peak": 8430}, "winter-park": {"Twin Cones": 12062}}
 # Summits on OpenStreetMap that neither the USGS names list nor the resort has at that spot
 NO_PEAKS = {"jackson-hole": ["Apres Vous Mountain"]}
 # Run names spelled as on the resort's own map or pages
