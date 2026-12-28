@@ -189,15 +189,24 @@
     var big = side > 240 ? 1 : 0;                    // the big round map on a phone: names to read in the sun
     g.font = '700 ' + (big ? 13 : 11) + 'px ' + window.getComputedStyle(document.body).fontFamily;
     function aside(p) { return Math.cos((p.az - view.head) * RAD) < Math.cos(half) ? 1 : 0; }
-    view.summits.filter(function (p) { return p.d * px < r - 9; }).sort(function (a, b) { return aside(a) - aside(b) || a.d - b.d; }).slice(0, 30).forEach(function (p) {
-      var x = (p.e * c - p.n * s) * px, y = -(p.e * s + p.n * c) * px, w = g.measureText(p.name).width / 2 + 2;
+    var peaks = view.summits.filter(function (p) { return p.d * px < r - 9; })
+      .sort(function (a, b) { return aside(a) - aside(b) || a.d - b.d; }).slice(0, 30);
+    // Reserve every triangle before placing the first name. A later peak must
+    // never paint over an earlier label, even after a turn or a pinch.
+    peaks.forEach(function (p) {
+      var x = (p.e * c - p.n * s) * px, y = -(p.e * s + p.n * c) * px;
+      taken.push([x, y, 7]);
       g.beginPath(); g.moveTo(x, y - 5); g.lineTo(x + 5, y + 4); g.lineTo(x - 5, y + 4); g.closePath();
       g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#7a3412'; g.fill();
-      var at = 0, up = [y - 12 - 2 * big, y + 12 + 2 * big].filter(function (v) {                 // over its mark, or else under it
+    });
+    peaks.forEach(function (p) {
+      var x = (p.e * c - p.n * s) * px, y = -(p.e * s + p.n * c) * px, w = g.measureText(p.name).width / 2 + 2;
+      var step = 13 + 3 * big;
+      var at = 0, up = [y - step, y + step, y - 2 * step, y + 2 * step].filter(function (v) {                 // over its mark, or else under it
         var room = Math.sqrt(Math.max(0, (r - 2) * (r - 2) - Math.pow(Math.abs(v) + 6 + 2 * big, 2))) - w;     // the circle is narrow at its top
         at = Math.max(-room, Math.min(room, x));
         return room >= 0 && v < r - 28 && !(Math.abs(at) < w + 7 && Math.abs(v) < 14) &&              // not over the visitor's dot
-          !taken.some(function (t) { return Math.abs(t[0] - at) < t[2] + w && Math.abs(t[1] - v) < 13 + 3 * big; });
+          !taken.some(function (t) { return Math.abs(t[0] - at) < t[2] + w && Math.abs(t[1] - v) < step; });
       })[0];
       if (up === undefined) return;
       at = Math.sqrt((r - 2) * (r - 2) - Math.pow(Math.abs(up) + 6 + 2 * big, 2)) - w;
