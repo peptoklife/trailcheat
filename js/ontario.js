@@ -88,7 +88,7 @@ window.ONTARIO = (function () {
         p.src === 'ONM' ? 'On the ministry\u2019s list of resource roads, with no closure in our copy' : 'Road or track. Whether you may drive it is not on record']);
       var also = /; (.*)$/.exec(p.mnr || '');
       if (also || /^(a crossing|not passable)/.test(p.mnr || '')) out.push(['Condition', 'The record says: ' + (also ? also[1] : p.mnr)]);
-      if (p.kind !== 'main') out.push(['Riding', 'Rules for ATVs and side-by-sides on roads differ by municipality and are set in Ontario Regulation 316/03. Ask the municipality.', ROAD, 'Regulation 316/03']);
+      if (p.kind !== 'main') out.push(['Riding', 'Ontario Regulation 316/03 says which provincial highways ATVs and side-by-sides may use, and what driver and vehicle need. On a municipality\u2019s roads it takes a by-law, or a place on the list of Regulation 8/03, and a by-law can still limit it. Ask the municipality.', ROAD, 'Regulation 316/03']);
     } else {
       if (p.src === 'ONT') out.push(['Uses on record', uses.join(', ').replace(' (ATV)', '') || 'none']);
       else out.push(['Use', p.motor ? 'OpenStreetMap marks it for ' + (p.use === 'ATV trail' ? 'ATVs' : 'motorcycles') + ': no agency record here confirms it' : 'Path in OpenStreetMap. No agency record of its use here']);
@@ -113,8 +113,8 @@ window.ONTARIO = (function () {
       out.push(['From outside Canada', 'North of the French and Mattawa Rivers most non-residents of Canada need a permit to camp, $10.57 with tax for each person and night. In green zones they may not camp.']);
       out.push(['Riding', 'Where the land is not restricted by a plan or a sign. Do not drive closed roads. Look the land up in the Crown Land Use Policy Atlas.', 'https://www.lioapplications.lrc.gov.on.ca/CLUPA/index.html', 'Policy Atlas']);
     } else if (/^Provincial park/.test(k)) out.push(['Rules', 'The rules for Crown land do not hold here. An operating park asks for a daily vehicle permit. At many parks you book it up to five days ahead, and they can fill up.', 'https://www.ontarioparks.ca/dayuse', 'Ontario Parks']);
-    else if (k === 'Conservation reserve') out.push(['Rules', 'The rules for Crown land camping and riding do not hold here: ask Ontario Parks.', 'https://www.ontarioparks.ca/', 'Ontario Parks']);
-    else if (/Bruce Peninsula/.test(p.name || '')) out.push(['Parking', 'The Grotto and Cyprus Lake need a parking reservation for a time slot from May 1 to October 31, and Halfway Log Dump for most of the season.', 'https://parks.canada.ca/pn-np/on/bruce/activ/emplacements-locations/parking', 'Parks Canada']);
+    else if (k === 'Conservation reserve') out.push(['Rules', 'The rules for Crown land camping and riding do not hold here. Look this reserve up in the Crown Land Use Policy Atlas, or ask Ontario Parks.', 'https://www.ontario.ca/page/crown-land-use-policy-atlas', 'Policy Atlas']);
+    else if (/Bruce Peninsula/.test(p.name || '')) out.push(['Parking', 'The Grotto and Cyprus Lake need a parking reservation for a time slot from May 1 to October 31, Halfway Log Dump from June 19 to September 7, and Little Cove from May 15 to September 15.', 'https://parks.canada.ca/pn-np/on/bruce/activ/emplacements-locations/parking', 'Parks Canada']);
     else if (k === 'National park') out.push(['Rules', 'Parks Canada\u2019s rules and fees: look before you go.', 'https://parks.canada.ca/', 'Parks Canada']);
     else if (k === 'First Nation land') out.push(['Access', 'The First Nation\u2019s rules apply here. Ask it before you enter, camp, hunt, fish or ride.']);
     else if (k === 'Military land') out.push(['Warning', 'Stay out unless the base says it is open, and obey what is posted.']);
