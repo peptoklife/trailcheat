@@ -243,6 +243,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Riding parks that sell permits (Hatfield-McCoy, Windrock; the owner's decision, 26 Dec 2026): never their own maps, only public records and OpenStreetMap. The feature carries `park` ("hatfield"), `PARKS` in `js/map.js`
   holds the words and the fixed links to the park's own maps. A trail, a road and a site can carry it.
 - OpenStreetMap files: `osm_local.py --make states-east <states>` makes a file of its own for some states; the first file that holds every state of an area is read.
+- `tools/check_built.py <id>` (28 Dec 2026): do an area's layers still say what its sources say? `make_area.py` runs it at its end, and `storage.py --layers` refuses an older copy. `data/<id>/built.json` lists the sources a build read.
 - `data/` holds source GeoJSON (WGS84). `python3 tools/build_layers.py` writes the trimmed
   files the site loads from `layers/`. Edit `data/`, rerun the tool, commit both.
 - Visitors' phones must not query agency servers for vector layers. Fetch once, simplify,
