@@ -2395,7 +2395,7 @@
     var extras = document.createElement('div');
     extras.className = 'acts';
     while (acts.firstChild) extras.appendChild(acts.firstChild);
-    ['pin', 'directions', 'back', 'weather'].forEach(function (icon) {
+    ['pin', 'eye', 'directions', 'back', 'weather'].forEach(function (icon) {
       var button = extras.querySelector('[data-icon="' + icon + '"]');
       if (button) acts.appendChild(button);
     });

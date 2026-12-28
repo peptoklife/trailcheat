@@ -14,7 +14,7 @@ no charge. This repository is PUBLIC: everything committed here can be read by a
 - Property data: lines only. No owner names, no lot numbers (the owner asked for lines only).
 - A visitor's location stays on their device. No analytics, no tracking, no storing or sending
   of location. `localStorage` holds only the base map, the layer switches, the switches of their parts (`part:<key>`) and
-  the carrier and own icon picked, the visitor's own markers, way back spot and recorded track (added 24 and 25 Dec 2026 at the owner's request: on the device only, no login, never sent;
+  the carrier and own icon picked, the size the round map was dragged to (`round-size`), the visitor's own markers, way back spot and recorded track (added 24 and 25 Dec 2026 at the owner's request: on the device only, no login, never sent;
   a track is recorded only after the visitor taps "Record my track"), and the trips they plan with the one being followed (`trips`, `trip-now`: 25 Dec 2026, on the device only).
 - Every downloadable sheet is laid out on a grid anchored to the town point. Before publishing
   any map, check where its center falls, not only its labels. Publish only maps that are
