@@ -217,6 +217,9 @@ S("hatfield-mccoy-rules", "national", "Hatfield-McCoy Trails, West Virginia: tra
 S("la-county-parks", "national", "Los Angeles County Parks, California: Eaton Canyon", "https://parks.lacounty.gov/eaton-canyon-natural-area-and-nature-center/",
   "That the natural area is closed after the Eaton Fire.", "A fact from the county’s public page, in our own words. Its page and the signs decide.",
   None, "Los Angeles County Department of Parks and Recreation", "December 27, 2026", ("parks.lacounty.gov",), "Typed in by hand; the entry links the page.", "not stated", "layers/permits.json")
+S("hike-hours", "national", "Washington DNR and the City of Colorado Springs: parking passes and hours of well-known hikes", "https://dnr.wa.gov/natural-areas/natural-resources-conservation-areas/mount-si-natural-resources-conservation-area",
+  "Rattlesnake Ledge, Mount Si, Mailbox Peak, Granite Creek Connector; Garden of the Gods.", "Facts from public pages, in our own words. The agencies’ pages and the signs decide.",
+  None, "Washington State Department of Natural Resources; Garden of the Gods, Colorado Springs", "December 27, 2026", ("dnr.wa.gov/natural-areas", "gardenofgods.com"), "Typed in by hand; each entry links its page.", "not stated", "layers/permits.json")
 S("county-passes", "CO", "San Miguel County and San Juan County: mountain passes", "https://www.sanmiguelcountyco.gov/406/Pass-Conditions",
   "Winter closures of Imogene, Black Bear, Ophir, Engineer, Cinnamon and Corkscrew passes, Last Dollar Road and San Juan County’s backcountry roads.",
   "Facts read on the counties’ pages; no terms for such use were found. San Juan County’s list (sanjuancounty.colorado.gov/road) was read on December 27, 2026.",
