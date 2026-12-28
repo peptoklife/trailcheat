@@ -2842,6 +2842,22 @@
     if (!f) return null;
     return { f: f, middle: new maplibregl.LngLat(f.properties.x, f.properties.y) };
   }
+  // Dots on the screen from a spot to a line
+  function dotsTo(point, f) {
+    var g = f.geometry, best = Infinity;
+    (g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : []).forEach(function (line) {
+      var a = null;
+      line.forEach(function (c) {
+        var b = map.project(c);
+        if (a) {
+          var x = b.x - a.x, y = b.y - a.y, k = x || y ? Math.max(0, Math.min(1, ((point.x - a.x) * x + (point.y - a.y) * y) / (x * x + y * y))) : 0;
+          best = Math.min(best, Math.hypot(a.x + x * k - point.x, a.y + y * k - point.y));
+        }
+        a = b;
+      });
+    });
+    return best;
+  }
   function whatIs(e) {
     var pad = standing() ? 0 : 9;       // from the ground, a few dots can be a mile
     var box = [[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]];
@@ -2859,6 +2875,11 @@
     }
     // Land is judged at the very spot tapped, not in the wider box used for thin lines.
     var spotHits = ask(e.point, ids).filter(close);
+    // Ski runs and lifts lie side by side: the one under the finger, or else the nearest. Badges, roads and trails still come first.
+    if (/^ski-(runs|lifts)$/.test(hits[0].layer.id)) {
+      var skiLine = function (f) { return /^ski-(runs|lifts)$/.test(f.layer.id); }, on = spotHits.filter(skiLine);
+      hits.unshift((on.length ? on : hits.filter(skiLine)).map(function (f) { return { f: f, d: dotsTo(e.point, f) }; }).sort(function (a, b) { return a.d - b.d; })[0].f);
+    }
     var has = function (id) { return spotHits.filter(function (f) { return f.layer.id === id; })[0]; };
     var lot = has('lots-fill'), land = has('land-fill'), top = hits[0];
     // A lot counts as private when its middle lies outside the public land on record: at this very spot the land record itself knows better.
