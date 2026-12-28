@@ -84,14 +84,23 @@ def make(name="region", states=()):
 ESC = re.compile(r"%([0-9a-f]+)%")
 
 
+def state_files():
+    """The state file of every state this area lies in. One that is missing stops the tool: with less, routes, water and toilets would be lost without a word."""
+    here = {CODE.get(os.path.basename(p)[:-15]): p for p in glob.glob(os.path.join(HOME, "pbf", "*", "*-latest.osm.pbf")) if os.path.getsize(p)}
+    names = {code: name for name, code in CODE.items()}
+    need = areas.AREAS[areas.AREA].get("osm_states", areas.STATES)
+    lost = [names.get(s, s) for s in need if s not in here]
+    if lost:
+        raise SystemExit(f"{areas.AREA}: no OpenStreetMap state file for {', '.join(lost)} in {os.path.join(HOME, 'pbf')}: download it again, nothing is built with less")
+    return [here[s] for s in need]
+
+
 def routes(box):
     """Named routes (relations) for bicycles, walkers and off-highway machines around the box: (tags, lines). The region file leaves
     these out, so they are read from the state files; one that crosses a state line comes once from each.
     And drinking water and toilets anyone may use: (tags, spot)."""
     out, spots = {}, {}
-    for p in glob.glob(os.path.join(HOME, "pbf", "*", "*-latest.osm.pbf")):
-        if CODE.get(os.path.basename(p)[:-15]) not in areas.STATES:
-            continue
+    for p in state_files():
         with tempfile.TemporaryDirectory(dir=HOME) as tmp:
             cut, small = os.path.join(tmp, "cut.osm.pbf"), os.path.join(tmp, "small.osm.pbf")
             w, s, e, n = box
@@ -167,6 +176,23 @@ def crosses(a, b, box):
 class Data:
     def __init__(self, box):
         self.box, self.all = box, read(box)
+        if "AZ" in areas.STATES and box[1] < areas.MEXICO[0][1] or "NM" in areas.STATES and box[1] < 31.7838:
+            self.trim()
+
+    def trim(self):
+        """A road over the border with Mexico ends at the border: its longest piece on this side stays."""
+        south = {i for i, n in self.all["node"].items() if "lon" in n and areas.in_mexico([(n["lon"], n["lat"])])}
+        for o in self.all["way"].values():
+            if south.isdisjoint(o.get("nodes", ())):
+                continue
+            runs = [[]]
+            for i in o["nodes"]:
+                if i in south:
+                    runs.append([])
+                else:
+                    runs[-1].append(i)
+            best = max(runs, key=len)
+            o["nodes"] = best if len(best) > 1 else []
 
     def points(self, o):
         """Every point of a thing, as (lon, lat)."""
@@ -218,7 +244,7 @@ def pick(one, everywhere):
     s, w, n, e = map(float, (box or everywhere).split(","))
     d = data((w, s, e, n))
     return d, [o for k in (("node", "way", "relation") if kind == "nwr" else (kind,)) for o in d.all[k].values()
-               if o.get("tags") and fits(o["tags"], tests) and d.inside(o)]
+               if o.get("tags") and fits(o["tags"], tests) and d.inside(o) and not areas.in_mexico(d.points(o))]
 
 
 def answer(query):
