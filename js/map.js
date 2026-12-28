@@ -3178,6 +3178,7 @@
     more.addEventListener('click', function () {
       if (window.BCM.measuring || window.BCM.busy) return;      // the taps belong to the measuring line, or to sun and shade
       var since = Date.now();
+      if (!map.getBounds().contains(lngLat)) map.easeTo({ center: lngLat });       // the map was moved on: back to the pin
       more.disabled = true;
       (function open() {                       // the map may still be on its way there, and the trail or badge not drawn yet
         if (pin !== marker || !marker.getPopup().isOpen() || window.BCM.measuring || window.BCM.busy) { more.disabled = false; more.textContent = 'Rules, directions, trip'; return; }
@@ -3208,7 +3209,7 @@
         for (var i = 1; i < line.length; i++) {
           var a = map.project(line[i - 1]), b = map.project(line[i]), dx = b.x - a.x, dy = b.y - a.y, n = dx * dx + dy * dy;
           var t = n ? Math.max(0, Math.min(1, ((from.x - a.x) * dx + (from.y - a.y) * dy) / n)) : 0, x = a.x + t * dx, y = a.y + t * dy, d = Math.hypot(x - from.x, y - from.y);
-          if (x >= 0 && y >= 0 && x <= w && y <= h && (!best || d < best.d)) best = { d: d, x: x, y: y };
+          if (x >= 0 && y >= 0 && x <= w && y <= h && d < 150 && (!best || d < best.d)) best = { d: d, x: x, y: y };      // farther off it is another one of that name
         }
       });
     });
@@ -3633,7 +3634,7 @@
     }
     found.forEach(function (o) {              // which side of a border a name is on is not in the lists: then both states are given
       var area = o.a.name.split(/,| \(/)[0], codes = o.a.states || [];
-      rows.push({ o: o, title: o.p[0] + (codes.length === 1 ? ', ' + (stateNames[codes[0]] || codes[0]) : ''),
+      rows.push({ o: o, at: o.p.join(), title: o.p[0] + (codes.length === 1 ? ', ' + (stateNames[codes[0]] || codes[0]) : ''),
         sub: o.p[1] + (area === o.p[0] ? '' : ', ' + area + ' area') + (codes.length > 1 ? ' (' + codes.join(' or ') + ')' : ''), act: function () { go(o.p, o.a.id); } });
     });
     // An area title can be absent from the town and landmark lists. Keep a
@@ -3651,7 +3652,7 @@
     flights.filter(function (a) { return !a.sure; }).forEach(function (a) { flight(a.airport); });
     // Rows that stay are not made again: a finger already down on one still opens it.
     var same = 0, n = rows.length;
-    while (late && same < n && drawn.rows[same] && drawn.rows[same].title === rows[same].title && drawn.rows[same].sub === rows[same].sub) same++;
+    while (late && same < n && drawn.rows[same] && drawn.rows[same].title === rows[same].title && drawn.rows[same].sub === rows[same].sub && drawn.rows[same].at === rows[same].at) same++;
     while (findList.children.length > same) findList.lastChild.remove();
     rows.slice(same).forEach(function (r) { entry(r.title, r.sub, r.act); });
     if (!late) findList.scrollTop = 0;
