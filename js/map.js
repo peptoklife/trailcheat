@@ -252,6 +252,9 @@
 
   var map = new maplibregl.Map({
     container: 'map',
+    // MapLibre keeps a separate cache for each source. Limit only the tiles
+    // outside the view so a long pan does not retain several screens per layer.
+    maxTileCacheSize: 8,
     center: TOWN,
     zoom: EMBED ? 11 : 13,
     minZoom: 8,
