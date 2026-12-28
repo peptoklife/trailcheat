@@ -222,6 +222,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - USGS's trail list (public domain) carries dated copies of the states' trail records: `state_motor()` in `tools/fetch_trails.py` reads the machines from them. Always "for information", with the date, never listed open; the popup links to the state's own maps (`DNR` in `js/map.js`).
   - Which copy of a trail is a motor trail (`tools/fetch_trails.py`, 27 Dec 2026, every state): being near an agency's motor trail proves nothing. On its ground (95 percent within 15 m, same heading) a copy without a name, or with a name in common, is the same trail and
     takes the agency's record and source. Other name: both lines stay. Only nearby: "Motor use not confirmed", never "closed". A record that says no to all machines is never a motor trail; no to two and a blank only counts as the same trail with the same name or none.
+    BLM's list speaks for BLM land only: `across()` in `tools/trail_names.py` cuts a listed route at the border of state, private, tribal, military, local, forest, park, refuge and Reclamation land, and the piece there is dashed (`via`).
+    In Oregon, Washington and Montana our land files hold no private land, so ground missing from them is treated as not BLM's (BLM's own layer agreed at 203 of 209 places). Never say that such a piece is private. Check: `tools/test_land.py`.
     Every agency motor trail must be on the map in the end: a line left out as a copy of a trail without motor use is drawn after all. After a change: `~/.cache/trailcheat/venv/bin/python tools/test_motor.py`. Squares built before that day get it with their next build.
   - `fetch_lakes.py` cuts a lake that reaches far past the square (Lake Superior) at the square's edge.
     layers bind whoever uses them to a contract: the owner decides, not a tool. `new_york.wilderness()` puts the state's wilderness in the wilderness layer, because bicycles are not allowed there (6 NYCRR 196.7).
@@ -531,6 +533,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
     under ATV, UTV and dirt bike trips. A state whose page refused or did not answer (Wyoming, New Hampshire, Tennessee, Massachusetts), or says nothing on ATVs that we found (Arkansas, North Carolina), is not in it: the map then says that its rule could not be read. Never fill it from another site.
   - Search finds the riding places by `data/riding_places.json` (official and usual names, square, point), which `tools/build_names.py` puts into `layers/famous.json`: so it finds them without the permits list too. The `aka` of a riding place there must be
     in that file as well (`check_permits.py` says so); run `build_names.py` after a change.
+    A fourth value in a row is another kind (a hike or a scenic road people look for by a name our lines do not carry). `tools/fetch_units.py` -> `data/unit_names.json`: national forests, parks,
+    monuments, refuges, SVRAs and state forests by their full name (USGS PAD-US and the Forest Service, public domain). Run it again after adding squares, then `build_names.py`.
 
 ## Warnings the site must always show
 - MVUM records with dates missing (27 Dec 2026; `nodates` and the `ask_` fields of `settle()` in `js/vehicles.js`, for the map, saved files and the planner alike). About 500 records in 50 areas say "Seasonal" and give no season: drawn dashed,
