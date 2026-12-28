@@ -108,7 +108,7 @@
   function sound(h) {
     return !!h && Array.isArray(h.names) && h.names.length > 0 && h.names.every(words) && square(h.box) && [h.ride, h.foot, h.bike, h.along, h.trails, h.water, h.ground].every(function (x) { return x === undefined || x === 1; }) && (!h.parts || Array.isArray(h.parts) && h.parts.length > 0 && h.parts.every(square)) &&
       Array.isArray(h.rules) && h.rules.length > 0 && h.rules.every(function (r) { return Array.isArray(r) && words(r[0]) && words(r[1]) && days(r[2], r[3]) && (r[4] === undefined || r[4] === 'look' || /^(dry|longer)$/.test(r[4]) && r[3].length === 5); }) && (!h.way || Array.isArray(h.way) && h.way.length > 0 && h.way.every(function (w) { return Array.isArray(w) && w.length > 1 && w.every(function (q) { return Array.isArray(q) && number(q[0]) && number(q[1]); }); })) &&
-      words(h.by) && words(h.area) && /^\d{4}-\d\d-\d\d$/.test(h.read) && (h.from === undefined || words(h.from)) && (h.alert === undefined || words(h.alert) || Array.isArray(h.alert) && h.alert.length > 0 && h.alert.every(function (a) { return Array.isArray(a) && words(a[0]) && days(a[1], a[2]); })) && (!h.marks || Array.isArray(h.marks) && h.marks.every(function (m) { return Array.isArray(m) && number(m[0]) && number(m[1]) && words(m[2]); })) && [h.not, h.long, h.land].every(function (l) { return !l || Array.isArray(l) && l.every(words); }) && pages(h.more) &&
+      words(h.by) && words(h.area) && /^\d{4}-\d\d-\d\d$/.test(h.read) && (h.from === undefined || words(h.from)) && (h.alert === undefined || words(h.alert) || Array.isArray(h.alert) && h.alert.length > 0 && h.alert.every(function (a) { return Array.isArray(a) && words(a[0]) && days(a[1], a[2]); })) && (!h.alertfor || Array.isArray(h.alertfor) && h.alertfor.every(words)) && (!h.marks || Array.isArray(h.marks) && h.marks.every(function (m) { return Array.isArray(m) && number(m[0]) && number(m[1]) && words(m[2]); })) && [h.not, h.long, h.land].every(function (l) { return !l || Array.isArray(l) && l.every(words); }) && pages(h.more) &&
       (!h.aka || Array.isArray(h.aka) && h.aka.every(function (a) { return Array.isArray(a) && words(a[0]) && number(a[1]) && number(a[2]); }));
   }
   function load() {
@@ -199,7 +199,20 @@
       return false;
     });
   }
-  function meets(h, line) { return h.way ? line.some(function (q) { return away(h, q) < 60; }) : boxes(h).some(function (b) { return touches(b, line); }); }
+  function crosses(b, p, q) {              // does the straight piece from p to q touch the box itself? No steps, so no corner is missed
+    var from = 0, to = 1;
+    return [0, 1].every(function (i) {
+      var d = q[i] - p[i], lo = b[i] - p[i], hi = b[i + 2] - p[i];
+      if (!d) return lo <= 0 && hi >= 0;
+      from = Math.max(from, Math.min(lo / d, hi / d)); to = Math.min(to, Math.max(lo / d, hi / d));
+      return from <= to;
+    });
+  }
+  function meets(h, line) {
+    return h.way ? line.some(function (q) { return away(h, q) < 60; }) : boxes(h).some(function (b) {
+      return h.ground ? line.some(function (p, i) { return crosses(b, i ? line[i - 1] : p, p); }) : touches(b, line);
+    });
+  }
   function ruled(lines) {      // the rules of every state these lines come through
     var seen = {}, out = [];
     lines.forEach(function (l) {
@@ -366,10 +379,10 @@
     },
     state: function (props, lines, source) { return hikes && rides(source, props) ? ruled(lines) : []; },
     alerts: function () { return (hikes || []).filter(function (h) { return alert(h); }).map(function (h) { return { say: alert(h), boxes: boxes(h), marks: h.marks || [], along: !!h.along }; }); },
-    // On foot or by bicycle only the alerts of rules meant for them; closed ground always is (tools/check_permits.py holds it)
+    // On foot or by bicycle: only the alerts that are meant for them too ("alertfor")
     tripAlerts: function (lines, kind, day) {
       var out = [];
-      met((hikes || []).filter(function (h) { return h.alert && (!/^(foot|bicycle)$/.test(kind) || goes(h, kind)); }), lines).forEach(function (h) {
+      met((hikes || []).filter(function (h) { return h.alert && (!/^(foot|bicycle)$/.test(kind) || (h.alertfor || []).indexOf(kind) >= 0); }), lines).forEach(function (h) {
         [alert(h), day ? alert(h, day) : ''].forEach(function (a) { if (a && out.indexOf(a) < 0) out.push(a); });
       });
       return out;

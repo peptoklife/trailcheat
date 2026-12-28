@@ -17,8 +17,8 @@ for hours or closed ground without an outline, and "marks" ([lng, lat, words] at
 walkers and cyclists, with "bike" to trips by bicycle, with "lines" only on a tap on a hiking trail. "foot" only where the order's own words include people on foot; "walk": the agency's own reason (damage, danger) for a road closed to vehicles whose page says nothing about walkers: a trip on foot is told to ask first. A rule for
 two groups is two places, the second with "twin", the id of the first: names and ground stay the same.
 "aside": route numbers that the words use only to say where a closure ends.
-"ground": closed to everyone, on foot too: said at any tap and pin inside, with or without a land record and whatever is switched off, in the alert of a trip on foot or by bicycle
-(the other alerts are for motor vehicles), and as CLOSED GROUND at the start of the name of a track in a saved file.
+"ground": closed to everyone, on foot too: said at any tap and pin inside, with or without a land record and whatever is switched off, and as CLOSED GROUND at the start of the name of a track in a saved file.
+"alertfor": ["foot", "bicycle"] where the closure told in "alert" is for walkers and cyclists too, ["bicycle"] for cyclists only: a trip of theirs then says it at the top. Without it an alert is for motor vehicles.
 "states": what a state asks of an off-highway vehicle, one sentence each ("say", "by", "link", "more", "read"). A state that is not there gets
 the words "could not be read" from js/permits.js. A rule that cannot be read on an official page is left out.
 A square whose trails are not on this computer is named and not tested. Rules older than 120 days are listed: read them again.
@@ -182,8 +182,10 @@ def main():
             wrong("walk is the agency's reason for a road closed to vehicles, in a few words, and not beside foot")
         if (h.get("foot") or h.get("bike")) and not h.get("ride"):
             wrong("foot and bike are for riding places")
-        if h.get("ground") and not (h.get("ride") and h.get("foot") and h.get("bike") and h.get("alert") and h["names"] == ["*"] and h["rules"][0][0] == "Closed"):
-            wrong("ground is for a place closed to everyone: ride, foot, bike, an alert, every name, and Closed as its first rule")
+        if "alertfor" in h and not (h.get("alert") and h["alertfor"] in (["foot", "bicycle"], ["bicycle"])):
+            wrong("alertfor names foot and bicycle, or bicycle, and needs an alert")
+        if h.get("ground") and not (h.get("ride") and h.get("foot") and h.get("bike") and h.get("alert") and h.get("alertfor") == ["foot", "bicycle"] and h["names"] == ["*"] and h["rules"][0][0] == "Closed"):
+            wrong("ground is for a place closed to everyone: ride, foot, bike, an alert for everyone, every name, and Closed as its first rule")
         for url in [h["link"]] + [m[1] for m in h.get("more", [])]:
             if not re.match(r"https://[a-z0-9.-]+/", url) or url.split("/")[2] not in hosts:
                 wrong(f"{url} is not on a host js/permits.js allows")
@@ -275,6 +277,9 @@ def main():
         print("Over, no longer said: take them out, or read whether they go on:", ", ".join(over))
     if old:
         print("Read these again, over 120 days old:", ", ".join(old))
+    undecided = [h["id"] for h in hikes if h.get("foot") and h.get("alert") and "alertfor" not in h]
+    if undecided:
+        print("Said to people on foot in the notes, but the alert at the top is for riders only. Meant so? Else give it alertfor:", ", ".join(undecided))
     print("\n".join(bad) if bad else f"{sum(not h.get('ride') for h in hikes)} hikes, {sum(bool(h.get('ride')) for h in hikes)} riding places, {len(data['states'])} states: right")
     return 1 if bad else 0
 
