@@ -321,16 +321,24 @@
       (kind === 'utv' && narrow() ? 'Many Black Hills trails take only vehicles 62 inches wide or less: tap one for its limit. ' : '') + (kind === 'car' ? 'Green is for jeeps, SUVs and pickups: tap a road to see if a low car may use it. ' : '') +
       'Red: under a closure on our lists, which do not hold every one. Routes listed as closed to you are hidden, and so are hiking trails. Dashed routes need confirmation. Check signs.';
     Array.prototype.forEach.call(pick.querySelectorAll('[data-ride]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-ride') === kind)); });
-    $('ride-legend').hidden = false;
+    if (!small) $('ride-legend').hidden = false;
     $('ride-key').hidden = bike;
     $('ride-unsure-key').hidden = bike;
     if (bike) tellShut(false);
     B.layers.changed();
   }
+  function legend(open) {
+    $('ride-legend').hidden = !open;
+    $('ride-summary').hidden = open || !small || !kind;
+    $('ride-summary').textContent = kind === 'bicycle' ? 'Wilderness trails are hidden. Check signs.' : 'Records only. Red: closed. Dashed: confirm. Check signs.';
+    $('ride-toggle').setAttribute('aria-expanded', String(open));
+    $('ride-toggle').textContent = open ? 'Hide legend' : 'Legend';
+  }
   function folded(yes) {                     small = yes;   // once chosen, a small card at the top leaves the map and its buttons free
     if (yes) $('top-bars').appendChild(bar); else document.body.appendChild(bar);
     bar.classList.toggle('top-bar', yes);
-    $('ride-words').hidden = yes;
+    $('ride-toggle').hidden = !yes;
+    legend(!yes && !!kind);
     pick.hidden = yes;
     $('ride-change').hidden = !yes;
   }
@@ -375,6 +383,7 @@
   });
   day.addEventListener('change', function () { picked = day.value; apply(); });
   document.addEventListener('bcm:region', function () { if (on) { stop(); B.only(); } });      // the records are American
+  $('ride-toggle').addEventListener('click', function () { legend($('ride-legend').hidden); });
   $('ride-change').addEventListener('click', function () { folded(false); });
   $('ride-close').addEventListener('click', function () { stop(); B.only(); });
   var had = '';

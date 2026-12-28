@@ -79,20 +79,21 @@
     return out.sort(function (a, b) { return a.z - b.z; });      // wide views first: a part-saved area is still a map
   }
   var AREAS = null, AIRPORTS = 'layers/airports/index.json';
-  async function areas() {
-    if (!AREAS) {
-      // A save always needs the whole list, including areas beyond this view.
-      var directory = await timed('layers/areas.json', 20000, { cache: 'no-cache' });
-      if (!directory.ok) throw new Error('areas');
-      var got = JSON.parse(await directory.body.text());
-      if (!Array.isArray(got)) throw new Error('areas');
-      var r = await timed(AIRPORTS, 20000);          // which airports there are: a save without them would miss a terminal without a word
-      if (!r.ok) throw new Error('airports');
-      var a = JSON.parse(await r.body.text()).airports;
-      if (!Array.isArray(a)) throw new Error('airports');      // the empty answer sw.js gives with no signal
-      airports = a;
-      AREAS = got;                               // last, so a try that failed half way is made again
-    }
+  var directoryPending = null;
+  function areas() {
+    if (AREAS) return Promise.resolve(AREAS);
+    if (!directoryPending) directoryPending = readAreas().finally(function () { directoryPending = null; });
+    return directoryPending;
+  }
+  async function readAreas() {
+    // A save always needs the whole list, including areas beyond this view.
+    var got = await B.readJSON('layers/areas.json');
+    if (!Array.isArray(got)) throw new Error('areas');
+    // A save without the airport list could silently miss a terminal.
+    var a = (await B.readJSON(AIRPORTS)).airports;
+    if (!Array.isArray(a)) throw new Error('airports');
+    airports = a;
+    AREAS = got;
     return AREAS;
   }
   var indexes = new WeakMap();
@@ -588,7 +589,10 @@
     miles = Math.max(wish, fits);
   }
   async function readRoom() { try { room = await navigator.storage.estimate(); } catch (e) { room = null; } }
+  var openingCenter = null, opening = 0;
   async function pick() {
+    var request = ++opening;
+    openingCenter = center || map.getCenter();
     weighed = false;
     show('choose');
     await Promise.all([
@@ -597,11 +601,20 @@
       readHeld().catch(function () { held = {}; siteHeld = false; }),
       readRoom()
     ]);
+    if (request !== opening || view !== 'choose') return;
     weighed = true;
     size();
+    // The estimate can change the height of the card. Reframe the original
+    // point in the space left by the finished card unless the visitor moved it.
+    if (openingCenter && view === 'choose') {
+      center = openingCenter;
+      openingCenter = null;
+      frame();
+    }
   }
   function close() {
-    card.hidden = true; view = '';
+    opening++;
+    card.hidden = true; view = ''; openingCenter = null;
     drawBoxes();
     $('tools-open').focus();
   }
@@ -660,8 +673,12 @@
   function size() {
     var n = $('offline-size');
     if (!n || view !== 'choose') return;
-    $('offline-go').disabled = !weighed;
+    $('offline-go').disabled = !weighed || !AREAS;
     if (!weighed) { n.textContent = 'Working out the size…'; return; }
+    if (!AREAS) {
+      n.textContent = 'The list of layers or airports did not load. Close this card and reopen it to try again.';
+      return;
+    }
     var e = estimate();
     n.textContent = 'About ' + mb(e.bytes) + ', ' + minutes(Math.max(e.count / 20, e.bytes / 1.5e6)) + ' on good Wi-Fi (' + e.count.toLocaleString('en-US') + ' pictures).' +
       (AREAS && !e.sure ? ' This is a rough guess on the high side: the list of file sizes did not load.' : '') +
@@ -833,10 +850,15 @@
   }
 
   if (!CAN) return;
+  B.actions.push({ icon: 'map', label: 'Save area offline', show: function () { return B.region().id === 'US'; },
+    run: openCard });
   // Initial layout and a resized map can generate move events before the saved list is read.
   var moved = /^#(go|at|trip)=/.test(location.hash);
   map.on('movestart', function (event) {
-    if (event.originalEvent || event.geolocateSource) moved = true;
+    if (event.originalEvent || event.geolocateSource) {
+      moved = true;
+      openingCenter = null;
+    }
   });
   // A search, a button or a list also moves the map, without such an event: whoever has touched the page decides where it stays.
   ['pointerdown', 'keydown'].forEach(function (n) { document.addEventListener(n, function () { moved = true; }, { capture: true, once: true, passive: true }); });

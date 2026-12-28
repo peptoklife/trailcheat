@@ -22,7 +22,26 @@
       map.addLayer({ id: 'alert-marks', type: 'symbol', source: 'place_alerts', minzoom: 10,
         layout: { 'text-field': ['get', 'say'], 'text-font': B.font, 'text-size': 12, 'text-max-width': 14, 'text-anchor': 'top', 'text-offset': [0, 1.3], 'text-optional': false }, paint: paint });
     }
-    IDS.forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', want ? 'visible' : 'none'); });
+    var visibility = want ? 'visible' : 'none';
+    IDS.forEach(function (id) {
+      if (map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== visibility) map.setLayoutProperty(id, 'visibility', visibility);
+    });
+  }
+  var check = document.getElementById('ride-check'), loading = false;
+  var limits = document.getElementById('ride-limits'), more = document.getElementById('ride-more');
+  function showLimits(say) {
+    var top = say.slice(0, 3).join('\n');
+    var rest = say.slice(3).join('\n');
+    var count = say.length - 3;
+    var heading = count + ' more ' + (count === 1 ? 'place' : 'places') + ' with limits or closures';
+    if (rest && limits.firstElementChild.textContent !== heading) limits.firstElementChild.textContent = heading;
+    if (card.textContent !== top || more.textContent !== rest) {
+      card.textContent = top;
+      more.textContent = rest;
+      limits.open = false;
+    }
+    card.hidden = !top;
+    limits.hidden = !rest;
   }
   function points() {
     return { type: 'FeatureCollection', features: [].concat.apply([], places.map(function (a) { return a.marks; })).map(function (m) {
@@ -38,24 +57,43 @@
   }
   function tell() {
     var ride = B.ride && B.ride(), motor = !!ride && ride.kind !== 'bicycle', want = layer || motor;
-    if (!want) { if (places) draw(false); card.hidden = true; return; }
+    check.hidden = !motor || !!places;
+    if (!want) { if (places) draw(false); showLimits([]); return; }
     if (!places) {
-      if (map.getZoom() < 9) { card.hidden = true; return; }
+      if (map.getZoom() < (motor ? 8 : 9)) { check.hidden = true; showLimits([]); return; }
       if (B.region && B.region().id !== 'US') return;
       // The list is small (14 KB) and asked for once, from the zoom where its words can show. If it is not there, a tap and a trip say so.
-      B.permits.load().then(function () { look(); tell(); }, function () {
-        if (motor) { card.textContent = 'The list of riding hours and closed places did not load: ask the land manager.'; card.hidden = false; }
+      if (loading) return;
+      loading = true;
+      check.textContent = 'Checking local riding limits…';
+      B.permits.load().then(function () { loading = false; look(); tell(); }, function () {
+        loading = false;
+        check.textContent = 'Riding limits did not load. Ask the land manager.';
       });
       return;
     }
     look();
     draw(want);
-    var say = motor ? inView().filter(function (a) { return !a.only || a.only.indexOf(ride.kind) >= 0; }).map(function (a) { return a.say; }) : [];
-    card.textContent = say.join(' ');
-    card.hidden = !say.length;
+    var nearby = motor ? inView().filter(function (a) { return !a.only || a.only.indexOf(ride.kind) >= 0; }) : [];
+    var say = nearby.map(function (a) { return a.say; });
+    if (motor && map.getZoom() >= 8) {
+      var land = map.getLayer('land-fill') && map.queryRenderedFeatures({ layers: ['land-fill'] });
+      var open = land && land.filter(function (f) { return /an open riding area$/.test(f.properties.name || ''); });
+      if (open && open.length) {
+        var names = Array.from(new Set(open.map(function (f) { return f.properties.name.replace(/, an open riding area$/, ''); })));
+        say.push(names.join(' and ') + ': BLM allows riding off the mapped tracks in the open area. Follow posted limits and closures.');
+      } else if (land && land.some(function (f) { return f.properties.name === 'Silver Lake State Park'; })) {
+        say.unshift('Silver Lake: ride only in the designated ORV area, away from the water’s edge.' +
+          (nearby.some(function (a) { return a.id === 'silver-lake'; }) ? '' : ' Closed to motor vehicles Nov 1 through Mar 31.'));
+      }
+    }
+    showLimits(say);
   }
   B.alerts = { turn: function (want) { layer = want; tell(); }, tell: tell };
   map.on('moveend', tell);
+  map.on('idle', function () { // Land can arrive after a vehicle was chosen.
+    if (B.ride && B.ride() && places) tell();
+  });
   VEHICLES.watchDay(function () { if (places && look()) tell(); });
   document.addEventListener('bcm:layers', tell);      // also when a vehicle is picked or the riding view closes
   B.alerts.turn(!!B.groups.filter(function (g) { return g.id === 'closures'; })[0].on);

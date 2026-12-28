@@ -641,6 +641,18 @@
   font-size: 11px;
   font-weight: 500;
 }
+@media (max-width: 699px) and (min-height: 561px) and (orientation: portrait) {
+  .map-page #plan-bar.plan-overview:has(#plan-main:not([hidden])) {
+    max-height: 37dvh;
+  }
+  #plan-bar.plan-overview #trip-activities { display: none; }
+  #plan-bar.plan-overview #plan-sub { font-size: 14px; margin-bottom: 6px; }
+  #plan-bar.plan-overview .plan-head { gap: 10px; }
+  #plan-bar.plan-overview .plan-head button { min-width: 44px; }
+}
+@media (min-width: 700px), (max-height: 560px), (orientation: landscape) {
+  #plan-bar #plan-details { display: none; }
+}
 #plan-bar .plan-do button:disabled {
   display: none;
 }
@@ -878,6 +890,40 @@
   pointer-events: auto;
 }
 
+#ride-bar.top-bar:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  padding: 7px 10px;
+  max-height: min(52dvh, calc(100dvh - var(--end) - 88px));
+}
+#ride-bar.top-bar #ride-legend { order: 1; margin-top: 8px; }
+#ride-bar.top-bar #ride-out {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+#ride-bar.top-bar .tool-row {
+  gap: 6px;
+  margin: 0;
+}
+#ride-bar.top-bar .tool-row button {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 6px;
+  font-size: 14px;
+}
+#ride-bar.top-bar .bar-small { margin: 0 0 6px; }
+#map .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) {
+  box-sizing: border-box;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+#map .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) .maplibregl-ctrl-attrib-button {
+  right: 0;
+  bottom: 0;
+}
+
 #map .maplibregl-ctrl-attrib-inner a {
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -1012,6 +1058,13 @@
 }
 #around-hide { font-size: 13px; padding: 0; }
 
+/* A trip stays open behind a spot. Preserve its view and scroll position
+   so closing the popup returns to the same point in the trip. */
+.map-page:has(#map .spot-menu) #plan-bar:not([hidden]) {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* A wide-screen spot card can open directly under the controls. */
 @media (min-width: 701px) {
   .map-page #map .maplibregl-popup.spot-menu {
@@ -1078,4 +1131,121 @@
 /* Keep only the retry action when the map could not start. */
 .map-page:has(#map-startup.failed) :is(#fresh, #base, #first-paint, #toast) {
   display: none;
+}
+
+/* Reserve the actual height of the credits, including wrapped source names. */
+@media (min-width: 700px) {
+  .map-page #find {
+    max-height: calc(100dvh - var(--start) - var(--credit-space, 100px) - var(--safe-b));
+  }
+  .map-page .offline-card {
+    left: auto;
+    right: calc(12px + var(--safe-r));
+    margin: 0;
+    width: min(405px, 47vw);
+    bottom: calc(var(--credit-space, 100px) + var(--safe-b));
+    max-height: calc(100dvh - var(--credit-space, 100px) - var(--safe-b) - 24px);
+  }
+}
+
+@media (max-width: 700px) {
+  .map-page:has(.spot-menu) #top-bars {
+    max-height: min(30dvh, calc(100dvh - var(--end) - 200px));
+    overflow-y: auto;
+  }
+  .map-page:has(#top-bars > :not([hidden])) .spot-sheet {
+    max-height: min(68dvh, calc(100dvh - var(--bars-bottom, var(--end)) - 8px));
+  }
+  .map-page .offline-card {
+    bottom: calc(var(--credit-space, 64px) + var(--safe-b));
+    max-height: calc(100dvh - var(--credit-space, 64px) - var(--safe-b) - 24px);
+  }
+}
+.map-page #plan-bar:not([hidden]) {
+  bottom: calc(var(--credit-space, 64px) + var(--safe-b));
+  max-height: calc(100dvh - var(--end) - var(--credit-space, 64px) - var(--safe-b) - 12px);
+}
+
+/* A short landscape screen needs a clear column for the route. */
+@media (min-width: 560px) and (max-width: 699px) and (max-height: 560px) {
+  .map-page #plan-bar:not([hidden]) {
+    left: auto;
+    right: calc(12px + var(--safe-r));
+    width: 48vw;
+    max-height: calc(100dvh - var(--credit-space, 64px) - 24px - var(--safe-b));
+  }
+}
+
+/* With a trip open, leave a strip between the two cards for its points. */
+@media (max-width: 699px) and (min-height: 561px) {
+  .map-page:has(#plan-bar:not([hidden])) #top-bars {
+    top: calc(var(--end) + 10px);
+    max-height: 92px;
+    overflow-y: auto;
+  }
+  .map-page:has(#plan-bar:not([hidden])) #base { visibility: hidden; }
+}
+@media (min-width: 700px) and (max-width: 1099px) {
+  .map-page #plan-bar:not([hidden]) {
+    left: auto;
+    right: calc(12px + var(--safe-r));
+    width: min(44vw, 405px);
+    margin: 0;
+  }
+}
+
+/* Keep the hidden-layer count above the trip on a narrow phone. */
+@media (max-width: 559px) {
+  .map-page:has(#quick-filter:not([hidden])) #plan-bar:not([hidden]) {
+    max-height: calc(100dvh - var(--end) - var(--credit-space, 64px) - var(--safe-b) - 54px);
+  }
+}
+
+/* Keep the vehicle controls separate from the trip and its route. */
+@media (min-width: 1100px) and (pointer: fine), (min-width: 1100px) and (max-height: 599px) {
+  .map-page:has(#plan-bar:not([hidden])) #top-bars {
+    left: auto;
+    right: calc(74px + var(--safe-r));
+  }
+}
+#ride-limits summary {
+  color: #863c15;
+  font-weight: 600;
+  min-height: 44px;
+  line-height: 44px;
+  cursor: pointer;
+}
+#ride-place, #ride-more { white-space: pre-line; }
+#ride-bar.top-bar #ride-more {
+  max-height: 18dvh;
+  overflow-y: auto;
+}
+#ride-bar.top-bar :is(#ride-check, #ride-shut-out) { order: -1; }
+#ride-bar.top-bar .tool-row { order: -1; }
+.map-page #top-bars > .top-bar { flex-shrink: 0; }
+.map-page #top-bars:has(> .top-bar:not([hidden])) { overflow-y: auto; pointer-events: auto; }
+#ride-bar.top-bar #ride-out { order: -2; }
+
+#find-known {
+  display: flex;
+  min-height: 44px;
+  gap: 10px;
+  align-items: center;
+  padding: 0 14px;
+  font: 600 16px/1.2 Georgia, serif;
+  color: var(--brand);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+#find-known[aria-pressed="true"], #find-known:hover { background: #e8efe5; }
+#find .known-rule { color: #863c15; }
+#tools .compact-actions #tool-known:not([hidden]) {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  gap: 10px;
+  justify-content: flex-start;
+  padding: 0 12px;
+  font-size: 15px;
+  min-height: 46px;
 }
