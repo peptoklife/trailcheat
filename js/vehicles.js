@@ -122,7 +122,7 @@ var VEHICLES = (function () {
     if (!p.state_ask || p.nodates) return out;
     return out.map(function (r) {          // the days the state's season takes away
       var k = r[1] === 'Passenger cars' ? ['car', 'ask_sedan'] : r[0] === 'jeep' ? ['jeep', 'ask_car'] : r[0] === 'utv' ? ['atv', 'ask_utv'] : r[0] === 'atv' ? ['atv', 'ask_atv'] : ['motorcycle', 'ask_motorcycle'];
-      return !p[k[1]] || /only 50 inches|4x4s over/.test(r[2]) ? r : [r[0], r[1], (p[k[0]] ? dates(p[k[0]]) + '. Not' : 'not') + ' certain ' + dates(p[k[1]])];
+      return !p[k[1]] || /only 50 inches|4x4s over/.test(r[2]) ? r : [r[0], r[1], (p[k[0]] ? dates(p[k[0]]) + '. Not' : 'not') + ' certain ' + dates(p[k[1]]) + (r[0] === 'utv' && / 62 inches/.test(p.rule || '') ? ', only 62 inches wide or less' : '')];
     });
   }
   function plain(p) {

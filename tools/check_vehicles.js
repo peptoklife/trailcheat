@@ -226,11 +226,12 @@ let seasonal = 0;
 if (before < 0) {
   const F = box.F, off = '11/01-04/30', t = (n, ok) => { if (!ok) { seasonal++; console.log('STATE SEASON', n); } }, was = split, YEAR = '01/01-12/31';
   const raws = [['12', 'Special Designation, Seasonal', '05/01-11/30'], ['12', 'Special Designation', YEAR], ['1', 'Roads open to all Vehicles', YEAR], ['2', 'Roads open to all Vehicles, Seasonal', '05/01-11/30'], ['7', 'Trails open to Vehicles 50" or less', YEAR],
-    ['2', 'Roads open to all Vehicles, Seasonal', '12/01-03/31'], ['9', 'Trails open to motorcycles only', YEAR], ['2', 'Roads open to all Vehicles, Seasonal', YEAR]].flatMap(([symbol, rule, d]) => [
+    ['12', 'Trails open to Vehicles 62 inches or less wide', '04/01-11/30'], ['2', 'Roads open to all Vehicles, Seasonal', '12/01-03/31'], ['9', 'Trails open to motorcycles only', YEAR], ['2', 'Roads open to all Vehicles, Seasonal', YEAR]].flatMap(([symbol, rule, d]) => [
     { symbol, rule, atv: d, motorcycle: d }, { symbol, rule, atv: d, motorcycle: d, car: d, jeep: d }, { symbol, rule, motorcycle: d, wide: d }, { symbol, rule, atv: d }]);
   raws.forEach(r => {
     const raw = { ...r, id: 'x', state_trail: 'Stony Spur II Trail', state_off: off };
     agree('mvum_trails', raw, 'state season');
+    if (/62 inches/.test(r.rule) && r.atv) t('62 inches still said to UTVs', /only 62 inches/.test(box.VEHICLES.words(box.VEHICLES.settle({ ...raw })).find(w => w[1] === 'UTVs')[2]));
     [115, 1110, 1227].forEach(d => ['jeep', 'utv', 'atv', 'motorcycle'].forEach(k => {
       const p = box.VEHICLES.settle({ ...raw }), plain = filter(box.VEHICLES.settle({ ...r }), k, d);
       t('listed on a day the state closes it: ' + k + ' ' + d + ' ' + JSON.stringify(r), popup(p, k, d) !== 'open' && filter(p, k, d) !== 'open');

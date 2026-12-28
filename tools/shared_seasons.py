@@ -41,7 +41,7 @@ def mark(routes, trails):
                     grid.setdefault(k, []).append((ax, ay, bx, by, said))
 
     def beside(a, b):
-        """The state's trail that this piece between two points runs on, or None: at least 80 percent of it."""
+        """The state's trail that this piece between two points runs on, or None: at least 80 percent of it, or 200 m of a long one (it cannot be cut there, so the stricter counts for all of it)."""
         ax, ay, bx, by = a[0] * kx, a[1] * ky, b[0] * kx, b[1] * ky
         n, head, votes = int(math.hypot(bx - ax, by - ay) / 25) + 1, math.atan2(by - ay, bx - ax), {}
         for i in range(n):
@@ -58,7 +58,7 @@ def mark(routes, trails):
             for said in here:
                 votes[said] = votes.get(said, 0) + 1
         best = max(sorted(votes), key=votes.get) if votes else None
-        return best if best and votes[best] >= 0.8 * n else None
+        return best if best and (votes[best] >= 0.8 * n or votes[best] * math.hypot(bx - ax, by - ay) / n >= LEAST) else None
 
     out = []
     for f in routes:

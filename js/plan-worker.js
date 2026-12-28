@@ -509,7 +509,7 @@ function tell(g, w, way, a, b) {           // a found way, as the page needs it
     out.metres += m;
     out.secs += m / (w.kmh[e] / 3.6);
     Object.keys(F).forEach(function (k) { if (say & F[k]) out.sums[k] += m; });
-    if (say & F.offseason) { var x = g.recs[g.rec[e]], n1 = x[0] === 'N', o = (n1 ? x[1] : field(x, 'state_trail')) + ', closed ' + LISTS.dates(n1 ? x[2] : field(x, 'state_off')) + (n1 ? '' : ', though the Forest Service lists this route'); if (out.offs.indexOf(o) < 0) out.offs.push(o); }
+    if (say & F.offseason) { var x = g.recs[g.rec[e]], n1 = x[0] === 'N', o = (n1 ? x[1] : field(x, 'state_trail')) + ', closed ' + LISTS.dates(n1 ? x[2] : field(x, 'state_off')) + (n1 ? '' : ' by the state, though the route is on the Forest Service\u2019s motor vehicle use map'); if (out.offs.indexOf(o) < 0) out.offs.push(o); }
     if (say & F.official && out.lists.indexOf(g.recs[g.rec[e]][3]) < 0) out.lists.push(g.recs[g.rec[e]][3]);
     if (say & F.season) { var t = g.rows[g.row[e]][1], r = g.recs[g.rec[e]]; if (r && r.r && r.r.nodates && out.seasons.indexOf(NODATES) < 0) out.seasons.unshift(NODATES); Object.keys(t).forEach(function (k) { if ((/conditional$/.test(k) || k === 'seasonal') && out.seasons.indexOf(t[k]) < 0 && out.seasons.length < 3) out.seasons.push(t[k]); }); }
     var bare = !!(say & (F.norec | F.near | F.alpine | F.unlisted | F.wide | F.doubt | F.cross | F.offseason)), last = out.parts[out.parts.length - 1];
