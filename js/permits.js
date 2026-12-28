@@ -252,7 +252,62 @@
     });
   }
 
+  // Only shorten an explicit date range. Keep the scope of partial and
+  // conditional closures, and don't infer access from a date that has passed.
+  function closureLine(text, today) {
+    var dates = /from ([A-Z][a-z]+ \d{1,2})(, \d{4})? through ([A-Z][a-z]+ \d{1,2})(, \d{4})?/i.exec(text);
+    if (!dates) return null;
+    var year = today.getFullYear(), start = dates[1], end = dates[3];
+    var first = new Date(start + (dates[2] || ', ' + year));
+    var last = new Date(end + (dates[4] || ', ' + year));
+    if (!dates[2] && !dates[4] && last < first) {
+      if (today < first) first.setFullYear(year - 1);
+      else last.setFullYear(year + 1);
+    }
+    last.setHours(23, 59, 59, 999);
+    if (!(today >= first && today <= last)) return null;
+    var who = /closed to motor vehicles/i.test(text) ? 'No motor vehicles' : 'Closure';
+    return who + ' through ' + end + (dates[4] || '');
+  }
+  // Short labels for rules whose exceptions need the full card.
+  var shortRules = {
+    'angels-landing': 'Permit for the chains section',
+    'half-dome': 'Permit past the subdome when cables are up',
+    'narrows': 'High water closures · Permit for top-down hikes',
+    'white-rim': 'Day-use permit · No ATVs or UTVs',
+    'sand-flats': 'Entrance fee · Check pass rules',
+    'imperial-sand-dunes': 'Vehicle permit October 1 to April 15'
+  };
+  function summary(p, area, today) {
+    if (!hikes) return null;
+    var at = { lng: p[2], lat: p[3] }, props = { name: p[0], kind: p[1], area: area };
+    var found = hikes.filter(function (h) { return matches(h, at, props, 'search'); });
+    if (!found.length) return null;
+    var id = found[0].id, rules = [];
+    function label(text) {
+      var canonical = found[0].names.length === 1 ? found[0].names[0] : '';
+      return { id: id, text: text, canonical: canonical === '*' ? '' : B.bare(canonical) };
+    }
+    found.forEach(function (h) { rules = rules.concat(h.rules); });
+    var closed = rules.filter(function (r) { return r[0] === 'Closed'; });
+    for (var i = 0; i < closed.length; i++) {
+      var active = closureLine(closed[i][1], today);
+      if (active) return label(active);
+    }
+    if (shortRules[id] && found.length === 1) return label(shortRules[id]);
+    var order = ['Closed', 'Night', 'Permit', 'Season', 'Hours', 'Fee'];
+    for (var n = 0; n < order.length; n++) {
+      var r = rules.find(function (rule) { return rule[0] === order[n]; });
+      if (!r) continue;
+      var text = r[1];
+      if (text.length <= 90) return label(text);
+      if (r[0] === 'Closed') return label('Closure details on the card');
+      return label(r[0] + ' details on the card');
+    }
+    return label('Read the local rules');
+  }
   B.permits = {
+    summary: summary,
     closes: closes,
     lost: LOST, lostRide: LOSTRIDE, motor: motor, rides: rides, ready: function () { return !!hikes; }, load: load, show: show,
     said: function (props, lines, source) {

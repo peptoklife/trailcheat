@@ -54,7 +54,7 @@
   let t = document.createElement('div');
   tools.prepend(t);
   title(t, 'Before you go');
-  add(t, 'tool-plan tool-offline tool-weather');
+  add(t, 'tool-known tool-plan tool-offline tool-weather');
   title(t, 'On the trail');
   add(t, 'tool-track tool-truck tool-back tool-measure tool-share tool-ride');
   title(t, 'More tools');

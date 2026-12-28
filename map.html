@@ -76,6 +76,7 @@
     <input id="find-box" type="search" placeholder="Search places or GPS" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
     <button type="button" id="find-close" class="icon-btn" aria-label="Close search">✕</button>
   </div>
+  <button type="button" id="find-known" data-icon="hiker" aria-pressed="false">Well known near here</button>
   <p id="find-note" class="find-note" role="status" aria-live="polite">Type a name or a road number, or paste GPS coordinates.</p>
   <div id="browse-head" hidden>
     <button type="button" id="browse-back" hidden>States</button>
@@ -93,6 +94,7 @@
   <div class="tools-body">
     <h3>Field tools</h3>
     <div class="tool-row field-tools">
+      <button type="button" id="tool-known" data-icon="hiker">Well known near here</button>
       <button type="button" id="tool-ride" data-icon="jeep">What are you driving?</button>
       <button type="button" id="tool-plan" data-icon="trip">Plan a trip</button>
       <button type="button" id="tool-me" data-icon="pin">My icon on the map</button>

@@ -424,7 +424,7 @@
       areaGrid = indexAreas(AREAS);
       fill();
       document.dispatchEvent(new CustomEvent('bcm:areas'));
-      if (!find.hidden) search();
+      if (!find.hidden && !knownCenter) search();
       return AREAS;
     }).catch(function () {
       directoryRequest = null;
@@ -972,7 +972,7 @@
         AREAS = d;
         cells = start.cells || null;
         areaGrid = indexAreas(d);
-        if (!find.hidden) search();                             // Search was opened first: its list of areas can show now
+        if (!find.hidden && !knownCenter) search();             // Search was opened first: its list of areas can show now
         GROUPS.forEach(function (g) {        // no area has this layer yet: no switch for it
           if (!SOURCES[g.id].length) return;
           var some = SOURCES[g.id].some(function (n) {
@@ -3074,7 +3074,8 @@
           (hikeNames[h.area] = hikeNames[h.area] || []).push(row);
         });
       });
-      if (!find.hidden && findBox.value.trim()) search(true);
+      if (knownCenter) showKnown();
+      else if (!find.hidden && findBox.value.trim()) search(true);
     });
   });
   function quickNames() {
@@ -3096,7 +3097,8 @@
         bareNames(rows);
       });
       quickPending = false;
-      if (step > 1 && !find.hidden && findBox.value.trim()) search(true);
+      if (knownCenter) showKnown();
+      else if (step > 1 && !find.hidden && findBox.value.trim()) search(true);
     });
     return quickRequest;
   }
@@ -3218,7 +3220,7 @@
       if (step === 3) step = 4;
       var late = !farOut;                    // "Look farther out" was pressed for better rows: those may come first
       farOut = false;
-      if (find.hidden) return;
+      if (find.hidden || knownCenter) return;
       if (findBox.value.trim()) search(late);
       else if (missed) findNote.textContent = missed;          // the list of places stays as the visitor left it
     }
@@ -3655,6 +3657,68 @@
     }
     return nearby;
   }
+  // Search has two kinds of weights: 100 means a hand-picked destination;
+  // 1–99 can be rounded trail miles. A long trail need not be well known.
+  var knownCenter = null;
+  function knownPlaces(center) {
+    var nearby = [], nearest, radius = 50 * 1609.344;
+    function collect(rows, area, fromRules) {
+      if (!rows) return;
+      rows.forEach(function (p) {
+        var kind = p[1], weight = destinationWeight.get(p) || 0;
+        if (!/^(Hike|Riding place|Hiking trail|Motor trail|Bicycle|ATV trail|Motorcycle trail|4x4|BLM route|Motor route|Forest road|Road or trail|Route of several trails)/.test(kind) &&
+            !(weight === 100 && /^(Summit|Gap|Ridge|Road or street|Pass)$/.test(kind))) return;
+        var distance = center.distanceTo([p[2], p[3]]);
+        var row = { p: p, area: area, distance: distance, rank: fromRules ? 2 : weight === 100 ? 3 : weight ? 0 : 1,
+          length: !fromRules && weight > 0 && weight < 99 && /^(Hiking trail|Motor trail|Road or trail|Route of several trails)$/.test(kind) ? weight : 0 };
+        if (distance <= radius) nearby.push(row);
+        if (row.rank && (!nearest || distance < nearest.distance)) nearest = row;
+      });
+    }
+    Object.keys(highlights || {}).forEach(function (area) { collect(highlights[area], area, false); });
+    Object.keys(hikeNames).forEach(function (area) { collect(hikeNames[area], area, true); });
+    nearby.sort(function (a, b) { return b.rank - a.rank || a.distance - b.distance; });
+    return nearby.length ? nearby : nearest ? [nearest] : [];
+  }
+  function showKnown() {
+    if (find.hidden || !knownCenter) return;
+    browseHead.hidden = true;
+    findList.textContent = '';
+    findList.inert = false;
+    findList.scrollTop = 0;
+    var rows = knownPlaces(knownCenter), seen = new Set();
+    var note = 'From the map center · within ' + units.distance(50 * 1609.344, 0);
+    if (!rows.length) note = 'No well-known trails in the lists on this device.';
+    else if (rows[0].distance > 50 * 1609.344) note = 'None within ' + units.distance(50 * 1609.344, 0) + '. Nearest in the list:';
+    if (quickPending) note = 'Loading names…';
+    else if (quickFailed) note += ' Some names did not load.';
+    findNote.textContent = note;
+    var today = new Date();
+    var names = new Set(rows.map(function (row) { return row.area + ':' + bare(row.p[0]); }));
+    rows.some(function (row) {
+      var p = row.p, kind = p[1], name = bare(p[0]);
+      var info = window.BCM.permits && window.BCM.permits.summary(p, row.area, today);
+      var alias = /^(Hike:|Riding place|Summit|Gap|Ridge|Pass)/.test(kind);
+      if (alias && info && info.canonical && name !== info.canonical && names.has(row.area + ':' + info.canonical)) return false;
+      var key = info && alias ? info.id : name;
+      if (seen.has(key) || seen.has(name)) return false;
+      seen.add(key);
+      if (info) seen.add(info.id);
+      seen.add(name);
+      var type = kind.replace(/^Riding place:.*/, 'Riding area').replace(/^Hike:.*/, 'Hike');
+      if (/^(Summit|Gap|Ridge|Pass)$/.test(type)) type = 'Hike · ' + type.toLowerCase();
+      var sub = type + ' · ' + units.distance(row.distance, 1) + ' away';
+      if (row.length) sub += ' · about ' + units.distance(row.length * 1609.344, 0) + ' long';
+      var b = entry(p[0], sub, function () { go(p, row.area); });
+      b.dataset.icon = /^4x4/.test(type) ? 'jeep' : /^(Road|Forest road|BLM route|Motor route)/.test(type) ? 'pin' : /Bicycle/.test(type) ? 'bike' :
+        /Motorcycle/.test(type) ? 'moto' : /Motor|ATV|Riding/.test(type) ? 'atv' : 'hiker';
+      var rule = document.createElement('small');
+      rule.className = 'known-rule';
+      rule.textContent = info && info.text || 'Check local rules';
+      b.appendChild(rule);
+      return findList.children.length >= 20;
+    });
+  }
   function showNearby() {
     browseBack.hidden = false;
     browseBack.textContent = 'Places';
@@ -3941,7 +4005,12 @@
     if (!cells && !loading && !c && quickFailed) findNote.textContent = findNote.textContent.replace(/\.?$/, '. Some names did not load. Reopen Search to try again.');
     if (!cells && !loading && !c && hikesLost) findNote.textContent = findNote.textContent.replace(/\.$/, '') + '. The list of hikes and riding places with permits did not load.';
   }
+  function leaveKnown() {
+    knownCenter = null;
+    $('find-known').setAttribute('aria-pressed', 'false');
+  }
   function showFind(on, listFirst) {
+    leaveKnown();
     if (on && spot) spot.remove();
     find.hidden = !on;
     $('area-open').setAttribute('aria-expanded', String(on));
@@ -3967,10 +4036,36 @@
     findBox.select();
   }
   document.addEventListener('bcm:airports', function () { if (!find.hidden && findBox.value.trim()) search(true); });
+  function openKnown() {
+    if (knownCenter) {
+      leaveKnown();
+      search();
+      return;
+    }
+    clearTimeout(typingTimer);
+    clearTimeout(restTimer);
+    typingTimer = null;
+    step = 0;
+    findBox.value = '';
+    knownCenter = map.getCenter();
+    $('find-known').setAttribute('aria-pressed', 'true');
+    $('find-known').focus();
+    showKnown();
+    if (window.BCM.permits && !window.BCM.permits.ready()) window.BCM.permits.load().catch(function () {
+      if (knownCenter) findNote.textContent += ' Rules did not load. Check before you go.';
+    });
+  }
+  $('find-known').addEventListener('click', openKnown);
+  $('tool-known').addEventListener('click', function () {
+    window.BCM.tools(false);
+    showFind(true, true);
+    openKnown();
+  });
   findOpen.addEventListener('click', function () { showFind(find.hidden); });
   $('area-open').addEventListener('click', function () { findBox.value = ''; showFind(find.hidden, true); });
   $('find-close').addEventListener('click', function () { showFind(false); findOpen.focus(); });
   findBox.addEventListener('input', function () {
+    leaveKnown();
     clearTimeout(typingTimer);
     typingTimer = null;
     if (!findBox.value.trim()) return search();
