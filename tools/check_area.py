@@ -46,7 +46,7 @@ KEYS = {
     "snow_trails": "id name",
     "springs": "name",
     "tax_lots": "private",
-    "trails": "about also by differ level motor name nameby note park part rating said shut source src state status url use vehicle via wilderness",
+    "trails": "about also by closed_on differ level motor name nameby note park part rating said shut source src state status url use vehicle via wilderness",
     "wilderness": "name",
 }
 
@@ -510,10 +510,12 @@ def tables(r, d):
         if isinstance(rec, list) and rec[:1] == ["S"] and len(rec) == 3 and rec[1] in range(5) and rec[2] in range(4):
             continue                    # Switzerland: class of the trail, limit on vehicles
         if (not isinstance(rec, list) or not rec or not all(isinstance(v, str) for v in rec)
-                or len(rec) not in {"R": range(6, 12), "T": range(6, 12), "B": (4, 5, 6), "X": (2, 3), "O": (2,)}.get(rec[0], ())):
+                or len(rec) not in {"R": range(6, 12), "T": range(6, 12), "B": (4, 5, 6), "X": (2, 3), "O": (2,), "C": (3,)}.get(rec[0], ())):
             r.fail("invalid agency record")
             continue
         check_name(r, rec[1])
+        if rec[0] == "C" and not re.fullmatch(r"\d\d/\d\d-\d\d/\d\d", rec[2]):
+            r.fail("invalid agency record")
         if rec[0] in ("R", "T"):
             check_mvum(r, rec[2], rec[3:6] + (rec[7:9] + ["", ""])[:2], "".join(rec[9:10]))
             if rec[10:] and not re.fullmatch("c?m?a?u?", rec[10]):

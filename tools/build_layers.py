@@ -322,6 +322,8 @@ def named_motor(feats, given=False):
             p["motor"], p["by"] = True, p.get("by") or ("USGS trail records" if p.get("source") == "USGS" else p.get("source") or "Trail records")
             if areas.AREA == "uwharrie" and fetch_mvum.badin_trail(p.get("name")):
                 p["park"] = "badin"
+                if fetch_mvum.badin_listed(p.get("name")):
+                    p["closed_on"] = fetch_mvum.BADIN_OFF             # closed on these days: js/ride.js hides it then
             p.setdefault("about", "The name says motor vehicles use it. No record here says which ones, or when: ask the ranger district or land manager.")
     return feats
 

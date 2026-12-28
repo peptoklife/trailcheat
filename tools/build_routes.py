@@ -18,6 +18,7 @@ What is in it: js/plan-worker.js reads it, see unpack() there.
                           then, as far as there is something to say: park (which permit), jeep, wide, undated (fetch_mvum.classes(); judge() in js/plan-worker.js)
                           ["B", name, use, note]  BLM motor trail; use "road": a road with a limit, "open": a road BLM lists as open to all    ["X", name]  listed closed (Forest Service level 1, or BLM)
                           ["X", name, "all"]  a trail whose own name says closed or abandoned: on no route, for walkers neither
+                          ["C", name, dates]  a trail closed on these days, every year, to motor vehicles and bicycles, with no other record
                           ["S", class, shut]  Switzerland (swisstopo): 1 hiking, 2 mountain, 3 alpine trail, 4 via ferrata, 0 none; shut: 1 = closed to vehicles, 2 = traffic limited in some way, 3 = closed
   land    "CH" for a Swiss square: js/plan-worker.js then goes by the rules there (judgeSwiss). "ON": Ontario, the American rules with a few of its own
   nodes   ends and junctions; edges run between them. Numbers are packed (variable length, base64).
@@ -33,6 +34,7 @@ import re
 import sys
 
 import areas
+import fetch_mvum
 import roads
 
 CLASSES = ("motorway trunk primary secondary tertiary unclassified residential living_street road service track path footway "
@@ -339,7 +341,9 @@ class Records:
                     add(mvum_record(kind, p), f["geometry"], p.get("id") if kind == "R" else "")
             for f in layer("trails", area):
                 p = f["properties"]
-                if p.get("shut"):                          # closed or abandoned by its own name (roads.closed_name), and drawn so
+                if p.get("park") == "badin":               # no word in a record on who may ride it, but the order closes it (tools/fetch_mvum.py)
+                    add(["C", p.get("name") or "", fetch_mvum.BADIN_OFF], f["geometry"])
+                elif p.get("shut"):                        # closed or abandoned by its own name (roads.closed_name), and drawn so
                     name = p.get("name") or ""
                     add(["X", name] if CLOSED_ROAD.search(name) else ["X", name, "all"], f["geometry"])
                 elif p.get("status") == "Closed":

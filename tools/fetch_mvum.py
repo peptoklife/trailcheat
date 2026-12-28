@@ -61,7 +61,8 @@ def classes(p):
 # The OHV trails at Badin Lake, Uwharrie National Forest. The forest's order 12-01-2005 closes all of them to motor vehicles, bicycles and horses from December 15
 # through March 31 (www.fs.usda.gov/r08/northcarolina/alerts/seasonal-closure-badin-lake-ohv-trails-uwharrie-national-forest), and its list of seasonal closures
 # names each, Slab Pile too (.../northcarolina/about-area/faqs/seasonal-closures; both read 27 Dec 2026). The data gives Slab Pile until December 31 for ATVs, and December 15
-# for motorcycles and on the seven others: a slip in the record, and the order counts. Only that very date is changed: if the service writes another one, it stands as it is.
+# for motorcycles and on the seven others: the first is a slip in the record, the second the day the closure begins. The order counts, so the last open day is December 14.
+# Only these very dates are changed: if the service writes other ones, they stand as they are.
 BADIN = {"TR79": "SLAB PILE", "TR89": "WOLF DEN", "TR90": "DUTCH JOHN", "TR91": "DICKEY BELL", "TR92": "ROCKY MT", "TR93": "SAWMILL", "TR96": "FALLS DAM", "TR390": "DANIEL"}
 
 
@@ -74,9 +75,19 @@ def badin_trail(name):
     return bool(re.search(r"\bOHV\b.*\bTRBL(69|91|96)[A-Z]?$", name or "", re.I))
 
 
+BADIN_OFF = "12/15-03/31"
+
+
+def badin_listed(name):
+    """Of those, the ones the forest's list of seasonal closures has by number: 69 with its lettered parts, 91, 91A, 91B and 96. The connectors 96A and 96B are not on it."""
+    return bool(re.search(r"\bOHV\b.*\bTRBL(69[A-Z]?|91[AB]?|96)$", name or "", re.I))
+
+
 def corrected(p, out):
-    if badin(p) and p["id"] == "TR79" and out["atv"] == "04/01-12/31":
-        out["atv"] = "04/01-12/15"
+    if badin(p):
+        for k, v in out.items():
+            if v == "04/01-12/15" or v == "04/01-12/31" and p["id"] == "TR79" and k == "atv":
+                out[k] = "04/01-12/14"
     return out
 
 
