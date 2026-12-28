@@ -375,6 +375,38 @@ def joins(slug):
         write(json.dumps(runs, ensure_ascii=False, separators=(",", ":")), path)
 
 
+# A height file that sends nothing for 20 seconds is asked for once more; then the page says that 3D could not load, and the flat map stays usable (the coordinator's decision, 28 Dec 2026).
+# The clock starts again with every piece that arrives, so a slow signal still gets its 3D view.
+HEIGHT_WAIT = [("""  /* ---------- ground heights.""", """  /* ---------- a file, or an error when nothing comes for 20 seconds, twice */
+  var QUIET = 20000;
+  function patient(url, again) {
+    var stop = window.AbortController ? new AbortController() : null, clock, late;
+    var over = new Promise(function (ok, no) { late = function () { no(new Error('no answer: ' + url)); if (stop) stop.abort(); }; });
+    function tick() { clearTimeout(clock); clock = setTimeout(late, QUIET); }
+    tick();
+    var all = fetch(url, stop ? { signal: stop.signal } : {}).then(function (r) {
+      if (!r.ok) throw new Error(url + ' ' + r.status);
+      tick();
+      if (!r.body || !r.body.getReader) return r.arrayBuffer();
+      var from = r.body.getReader(), got = [], size = 0;
+      return from.read().then(function next(x) {
+        if (x.done) { var out = new Uint8Array(size), n = 0; got.forEach(function (g) { out.set(g, n); n += g.length; }); return out.buffer; }
+        tick(); got.push(x.value); size += x.value.length; return from.read().then(next);
+      });
+    });
+    return Promise.race([all, over]).then(function (b) { clearTimeout(clock); return b; }, function (e) { clearTimeout(clock); if (again) throw e; return patient(url, true); });
+  }
+  /* ---------- ground heights.""", 1),
+  ("fetch(base + 'dem/' + key + '.webp').then(function (r) { if (!r.ok) throw new Error('height ' + r.status); return r.blob(); }).then(function (b) { return createImageBitmap(b,", "patient(base + 'dem/' + key + '.webp').then(function (b) { return createImageBitmap(new Blob([b], { type: 'image/webp' }),", 1),
+  ("return fetch(base + 'dem/' + a.join('/') + '.webp').then(function (r) { if (!r.ok) throw new Error('height ' + r.status); return r.arrayBuffer(); }).then(", "return patient(base + 'dem/' + a.join('/') + '.webp').then(", 1),
+  ("get('dem').then(function (have) {", "patient(o.base + 'data/dem.geojson').then(function (b) { return JSON.parse(new TextDecoder().decode(b)); }).then(function (have) {", 1)]
+
+
+def height_wait(js):
+    """explore.js of the ski pages with HEIGHT_WAIT in it; one that has it already stays as it is."""
+    return js if "function patient(" in js else swap(js, *HEIGHT_WAIT)
+
+
 def labels(app):
     """LABELS and LIST_ROOM in the shared code of the ski pages; code that has them already stays as it is."""
     path = os.path.join(app, "js", "map.js")
@@ -382,6 +414,8 @@ def labels(app):
         write(swap(read(path), *LABELS), path)
         path = os.path.join(app, "js", "explore.js")
         write(swap(read(path), *LABELS_3D), path)
+    path = os.path.join(app, "js", "explore.js")
+    write(height_wait(read(path)), path)
     path = os.path.join(app, "js", "route.js")
     if "data.runs.joins" not in read(path):
         text = read(path)                          # one line is only in the newer code: longestDown() with its list of points that lead to a lift
