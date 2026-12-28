@@ -453,7 +453,7 @@ PLACES = [
      "intro": "Sandstone arches and cliffs in the Daniel Boone National Forest: Grays Arch, Auxier Ridge, Courthouse Rock, Rough Trail, Chimney Top, Sky Bridge and the Clifty Wilderness, with Natural Bridge State Resort Park to the south.",
      "know": "A car left overnight for backcountry camping, from 10 p.m. to 6 a.m., needs the forest’s recreation pass. Do not camp within 300 feet of a developed road or trail, except at marked sites, nor within 600 feet of Grays Arch. The cliff edges have no railings. Four gravel roads were closed to motor vehicles for the winter on December 10, 2026: Indian Creek, Chimney Top, Rock Bridge, and Tunnel Ridge past Grays Arch.",
      "official": [("Daniel Boone National Forest: alerts", "https://www.fs.usda.gov/r08/danielboone/alerts"), ("Daniel Boone National Forest: Red River Gorge", "https://www.fs.usda.gov/r08/danielboone/recreation/red-river-gorge")],
-     "towns": ["Stanton", "Slade", "Campton", "Frenchburg"]},
+     "towns": ["Slade", "Campton", "Frenchburg"]},
     {"state": "TN", "slug": "great-smoky-mountains", "name": "Great Smoky Mountains", "areas": ["maggievalley", "robbinsville"],
      "intro": "Great Smoky Mountains National Park on both sides of the state line: Alum Cave and Mount Le Conte, Kuwohi, Cades Cove, Cataloochee and the Appalachian Trail along the crest, with the national forests to the south.",
      "know": "Walking country: the park’s trails are for hikers, and many of them for horses. The map says which ones the park listed as closed or damaged on the day its list was copied. Several park roads close for the winter. The Cherokee land at the south entrance is tribal land.",
