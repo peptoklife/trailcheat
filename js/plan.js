@@ -241,6 +241,12 @@
   function xy(p) { return [p.lng, p.lat]; }
   // The backcountry maps this trip touches in winter, by its own day
   function coldGround(t) { return cur ? B.winter((t ? t.roads.concat(t.lines) : []).concat(cur.pts.map(function (p) { return [xy(p)]; })), t && solved || dayOf(cur)) : []; }
+  // While following: today, and the day the trip was planned for as long as it lies ahead
+  function coldNow(t) {
+    var found = B.winter([t.line]);
+    (Array.isArray(t.days) ? t.days : []).forEach(function (d) { if (d >= today()) B.winter([t.line], d).forEach(function (b) { if (found.indexOf(b) < 0) found.push(b); }); });
+    return found;
+  }
   function whole() {
     if (!legs || legs.length !== cur.pts.length - 1) return null;
     var t = { road: 0, straight: 0, off: 0, secs: 0, open: 0, line: [], marks: [0], feats: [], roads: [], runs: [], lines: [], sums: {}, gates: 0, fords: 0, seasons: [], lists: [], offs: [], part: [] }, long = 0;
@@ -606,8 +612,7 @@
     $('plan-words').textContent = words() + ' This is a plan to follow on the map, not turn-by-turn or voice navigation.';
     var hard = bar.querySelector('#plan-key [data-kind=bare]');
     hard.lastChild.textContent = land() === 'CH' ? 'Alpine trail, or no clear record: read the notes first' : 'No clear record for your vehicle: check first';
-    var snowy = coldGround(t);          // also for one point alone, and while no way is found: first of all notes
-    if (snowy.length) { var cold = B.winterSays(snowy, 'li'); cold.className = 'plan-warn'; notes.insertBefore(cold, notes.firstChild); notes.hidden = false; }
+    B.winterBar($('plan-main'), null, coldGround(t));          // also for one point alone, and while no way is found: over the title, the first thing of the whole card
     var k = $('plan-vehicle');
     k.toggleAttribute('data-choose', !!cur.choose);
     ['plan-add-tap', 'plan-add-search', 'plan-add-me', 'plan-add-marks'].forEach(function (id) {
@@ -821,10 +826,7 @@
   function called() { return cur.name || 'Trip'; }
   $('plan-climb').addEventListener('click', function () { var t = whole(); B.climb(t.roads.length ? t.roads : t.lines, called()); });
   $('plan-gpx').addEventListener('click', function () {
-    var t = whole(), d = solved || dayOf(cur), said = Array.prototype.map.call(notes.children, function (n) {          // a file has no links: the addresses in words
-      if (n.hasAttribute('data-winter')) return B.winterText(coldGround(t));
-      var a = n.querySelector('a'); return n.textContent + (a ? ' ' + a.href : '');
-    }).join(' ');
+    var t = whole(), d = solved || dayOf(cur), said = Array.prototype.map.call(notes.children, function (n) { var a = n.querySelector('a'); return n.textContent + (a ? ' ' + a.href : ''); }).join(' ');
     if (!sub.hidden && sub.classList.contains('plan-warn')) said = sub.textContent + ' ' + said;      // some warnings stand only under the title
     var about = 'Planned for: ' + called2(cur.kind) + (d ? ', ' + d : '') + '. ' + said + (said ? ' ' : '') + words() + ' This is not the legal authority. ' +
       'Roads © OpenStreetMap contributors, Open Database License (ODbL) 1.0, opendatacommons.org/licenses/odbl/1-0/, with ' + (land() === 'CH' ? 'trail classes © swisstopo' : land() === 'ON' ? 'Ontario Trail Network and Ministry of Natural Resources records (Open Government Licence – Ontario)' : 'Forest Service and BLM records') + ' where they match.';
@@ -989,7 +991,7 @@
   }
   function tellWhere() {
     if (!going) return;
-    B.winterBar(goBar, [going.line]);
+    B.winterBar(goBar, null, coldNow(going));
     tellShut();
     var big = $('trip-out'), small = $('trip-sub'), side = $('trip-side');
     if (!me) { big.textContent = 'Finding you…'; small.textContent = going.name; return; }
@@ -1029,7 +1031,7 @@
     var was = JSON.parse(window.localStorage.getItem('trip-now') || 'null');
     if (was && Array.isArray(was.line) && was.line.length > 1 && Array.isArray(was.marks) && Array.isArray(was.names) && Array.isArray(was.feats) && Array.isArray(was.pts)) {
       goBar.hidden = false;
-      B.winterBar(goBar, [was.line]);
+      B.winterBar(goBar, null, coldNow(was));
       $('trip-out').textContent = 'Carry on with ' + clean(was.name, 60) + '?';
       $('trip-sub').textContent = 'Your trip is still on this device.';
       $('trip-go').hidden = false;

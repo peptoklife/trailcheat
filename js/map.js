@@ -2457,8 +2457,8 @@
     return !found.length ? '' : 'Avalanche terrain in winter: ' + (later ? 'check the forecast of the day you go. ' : 'check today\u2019s forecast. ') + found.map(function (b) { return b.center[0] + ': ' + b.center[1] + ' . ' + b.name + ' 3D map: https://trailcheat.com/' + b.at.replace(/\/$/, '') + ' .'; }).join(' ');
   }
   // First in a bar that leads somewhere (js/trip.js, js/plan.js), as long as the way or its end touches such ground today
-  function winterBar(bar, lines) {
-    var found = lines ? winter(lines) : [], key = found.map(function (b) { return b.id; }).join(), old = bar.querySelector('[data-winter]');
+  function winterBar(bar, lines, known) {          // known: already looked up, also for another day
+    var found = known || (lines ? winter(lines) : []), key = found.map(function (b) { return b.id; }).join(), old = bar.querySelector('[data-winter]');
     if (old && old.getAttribute('data-winter') === key && bar.firstElementChild === old) return;
     if (old) old.remove();
     if (!key) return;
