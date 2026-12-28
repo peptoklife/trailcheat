@@ -8,10 +8,7 @@ For Granite, whose trails were gathered earlier straight from the Forest Service
 """
 import importlib
 import json
-<<<<<<< /Users/rory/.cache/trailcheat/southwest/tmp/mine.py
-=======
 import math
->>>>>>> /Users/rory/.cache/trailcheat/southwest/tmp/new.py
 import re
 import os
 import urllib.parse
@@ -35,26 +32,16 @@ def inside(p, ring):
     return c
 
 
-<<<<<<< /Users/rory/.cache/trailcheat/southwest/tmp/mine.py
-=======
 GENERIC = {"trail", "trails", "state", "system", "loop", "spur", "north", "south", "east", "west", "the", "and"}
 BESIDE = "Motor use not confirmed: a motor trail runs here or beside it, and no record names this one"
 MACHINES = ("motorcycle", "ohvisorunder50inches", "ohvover50inches")
 
 
->>>>>>> /Users/rory/.cache/trailcheat/southwest/tmp/new.py
 def state_motor(p):
     """Minnesota, Michigan and Wisconsin: the state's own trail records come with USGS's list, which is public domain, and say which machines.
     by: shown as the state's list, for information, never as listed open. Left without a kind where the record names only ATVs, or only motorcycles (it does not say single track)."""
     who = {"Minnesota Department of Natural Resources": "Minnesota", "Michigan Department of Natural Resources": "Michigan",
            "Wisconsin Department of Natural Resources": "Wisconsin"}.get(p.get("sourceoriginator"))
-<<<<<<< /Users/rory/.cache/trailcheat/southwest/tmp/mine.py
-    if not who or not {"MN", "WI", "MI"} & set(areas.STATES):
-        return {}
-    cycle, small, wide = (p.get(k) == "Y" for k in ("motorcycle", "ohvisorunder50inches", "ohvover50inches"))
-    if not (cycle or small or wide):
-        return {"nomotor": True} if all(p.get(k) == "N" for k in ("motorcycle", "ohvisorunder50inches", "ohvover50inches")) else {}
-=======
     said = [p.get(k) for k in MACHINES]
     if said.count("N") >= 2 and "Y" not in said:
         return {"nomotor": "all" if said.count("N") == 3 else "part"}      # in every state. part: the third machine is left blank
@@ -67,15 +54,12 @@ def state_motor(p):
         lead = "BLM: " if blm else "State record: "
         note = lead + "motorcycles only" if said == ["Y", "N", "N"] else lead + "ATVs only" if said[:2] == ["N", "Y"] and not wide else ""
         return {"own": {"use": "UTV trail" if cycle and small and wide else "ATV trail" if small and (cycle or note) else "", "note": note, "by": "" if blm else (origin or "Unnamed") + " trail records, from USGS"}}
->>>>>>> /Users/rory/.cache/trailcheat/southwest/tmp/new.py
     when = re.findall(r"\d\d/\d{4}", p.get("sourcedatadecscription") or "")       # "Michigan State Trails Update 06/2025"
     use = "" if not cycle else "UTV trail" if wide and small else "ATV trail" if small else ""
     only = "State record: motorcycles only" if cycle and p.get("ohvisorunder50inches") == p.get("ohvover50inches") == "N" else ""      # a blank is no "no"
     return {"motor": True, "use": use, "note": only, "by": f"{who} state trail records" + (f" of {when[0]}" if when else "") + ", from USGS"}
 
 
-<<<<<<< /Users/rory/.cache/trailcheat/southwest/tmp/mine.py
-=======
 def same_ground(line, motors):
     """The motor record this line lies on nearly from end to end: within 15 m and in the same direction, at 95 of 100 places. None: it only runs beside."""
     kx, ky = 111320 * math.cos(math.radians(line[0][1])), 110950
@@ -113,7 +97,6 @@ def same_ground(line, motors):
     return {**motors[first], "mixed": any(k != kinds[0] for k in kinds)}      # mixed: more than one record lies under it
 
 
->>>>>>> /Users/rory/.cache/trailcheat/southwest/tmp/new.py
 def save(name, feats):
     path = os.path.join(areas.DATA, name + ".geojson")
     with open(path, "w") as f:
@@ -129,11 +112,7 @@ def main():
     found = roads.load("wilderness") if granite else fetch_roads.arcgis(WILD, 2.0)
     if areas.IDAHO or areas.NEVADA or areas.MONTANA or areas.WASHINGTON or areas.UTAH or areas.WYOMING or areas.CALIFORNIA or areas.COLORADO or areas.ARIZONA or areas.NEW_MEXICO or areas.SOUTH_DAKOTA or areas.NEW_HAMPSHIRE or areas.VERMONT or areas.EAST:
         found = found + fetch_roads.arcgis(BLM_WILD, 2.0)
-<<<<<<< /Users/rory/.cache/trailcheat/southwest/tmp/mine.py
     if areas.WASHINGTON or areas.NEVADA or areas.CALIFORNIA or areas.ARIZONA or areas.NEW_MEXICO or areas.SOUTH_DAKOTA or areas.NEW_HAMPSHIRE or areas.VERMONT or areas.EAST:
-=======
-    if areas.WASHINGTON or areas.CALIFORNIA or areas.ARIZONA or areas.NEW_MEXICO or areas.SOUTH_DAKOTA or areas.NEW_HAMPSHIRE or areas.VERMONT or areas.EAST:
->>>>>>> /Users/rory/.cache/trailcheat/southwest/tmp/new.py
         import washington
         found = found + washington.wilderness()       # the national parks' and refuges' own
     if areas.CALIFORNIA:
@@ -177,12 +156,6 @@ def main():
     def share(line, where):
         return sum(any((a + i, b + j) in where for i in (-1, 0, 1) for j in (-1, 0, 1)) for a, b in cells(line)) / len(line)
 
-<<<<<<< /Users/rory/.cache/trailcheat/southwest/tmp/mine.py
-    name_cell = {}
-
-    def name_words(name):
-        return {w for w in re.findall(r"[a-z]{3,}", (name or "").lower()) if w not in ("trail", "trails", "state", "system", "loop", "spur", "north", "south", "east", "west", "the", "and")}
-=======
     records, near_cell, barred, own_yes, drop = [], {}, {}, set(), set()               # every line an agency lists for motor use; which lie near a square; where BLM has closed a trail or not decided
 
     def name_words(name):
@@ -207,7 +180,6 @@ def main():
             return True
         words = (set(one.split()) & set(two.split())) - GENERIC - {"road", "ohv", "atv", "utv", "orv"}
         return not no and (not two or bool(words) or bool(re.search(r"\b(ohv|atv|utv|orv)s?\b", one)))
->>>>>>> /Users/rory/.cache/trailcheat/southwest/tmp/new.py
 
     def add(lines, name, source, motor=False, **more):
         """Adds the lines no earlier source already has. A source is marked only when it is finished."""
@@ -216,18 +188,11 @@ def main():
             return
         for line in lines:
             line = [[round(c[0], 6), round(c[1], 6)] for c in line]
-<<<<<<< /Users/rory/.cache/trailcheat/southwest/tmp/mine.py
-            if motor:
-                motor_cell.update((k, more.get("use") or 1) for k in cells(line))
-                for k in cells(line):
-                    name_cell.setdefault(k, set()).update(name_words(name))
-=======
             if motor and len(line) > 1:
                 motor_cell.update((k, more.get("use") or 1) for k in cells(line))
                 for k in cells(line):
                     near_cell.setdefault(k, set()).add(len(records))
                 records.append({"line": line, "name": name or "", "source": source, "more": {k: v for k, v in more.items() if v}})
->>>>>>> /Users/rory/.cache/trailcheat/southwest/tmp/new.py
                 if more.get("by"):
                     by_cell.update((k, more["by"]) for k in cells(line))
                 if more.get("park"):
@@ -271,11 +236,7 @@ def main():
         name = tidy(p.get("name"), p.get("trailnumber") if p.get("name") else "")
         if areas.WASHINGTON and washington.GENERIC.fullmatch(name):
             name = ""                                   # "State Government Trail" is no name
-<<<<<<< /Users/rory/.cache/trailcheat/southwest/tmp/mine.py
-        lines = parts(f["geometry"])
-=======
         lines = [x for x in parts(f["geometry"]) if len(x) > 1]
->>>>>>> /Users/rory/.cache/trailcheat/southwest/tmp/new.py
         if areas.GRIDDED and not name and lines and areas.in_metro(lines[0][0]):
             continue                                    # around Denver the USGS list holds 13,000 sidewalks and park paths
         add(lines, name, "USGS", **state_motor(p))
@@ -346,17 +307,6 @@ def main():
                 f["properties"]["motor"] = False
                 f["properties"]["note"] = next((plan[s] for s in squares if s in plan), "BLM: closed to motor vehicles by its travel plan")
     for f in out:                                       # any copy of a trail BLM lists for motor use is one too
-<<<<<<< /Users/rory/.cache/trailcheat/southwest/tmp/mine.py
-        if f["properties"].pop("nomotor", None):
-            continue                                    # the state's own record says no to every machine: that beats any name or place, such as a foot trail beside the Silver Lake ORV area
-        if f["properties"].get("note", "").endswith(blm_public.NO_DECISION) or "closed to motor vehicles" in f["properties"].get("note", "") or "closed by its travel plan" in f["properties"].get("note", ""):
-            continue                                    # beside a motor trail or not: BLM has not decided on this one, or has closed it
-        if not f["properties"].get("motor") and {"MN", "WI", "MI"} & set(areas.STATES):
-            beside = {w for a, b in cells(f["geometry"]["coordinates"]) for i in (-1, 0, 1) for j in (-1, 0, 1) for w in name_cell.get((a + i, b + j), ())}
-            if len(beside & name_words(f["properties"].get("name") or "")) < 2:
-                continue                                # one shared word is no proof ("Silver Lake" stands in every name there), nor another name than the motor trail beside it: the paved Mesabi Trail, a riding stable's loop, or a path without one
-        if not f["properties"].get("motor") and share(f["geometry"]["coordinates"], motor_cell) > 0.6:
-=======
         no, own = f["properties"].pop("nomotor", None), f["properties"].pop("own", None)
         if no == "all":
             continue                                    # the record says no to every machine: that beats any name or place, such as a foot trail beside the Silver Lake ORV area
@@ -386,7 +336,6 @@ def main():
                     drop.add(id(f))
                     continue
                 p["source"] = m["source"]
->>>>>>> /Users/rory/.cache/trailcheat/southwest/tmp/new.py
             f["properties"]["motor"] = True
             if share(f["geometry"]["coordinates"], park_cell) > 0.6:
                 f["properties"]["park"] = next(iter(park_cell.values()))
@@ -407,8 +356,6 @@ def main():
                     f["properties"]["use"] = "Motorcycle single track"
         if not f["properties"].get("motor") and not f["properties"].get("wilderness") and share(f["geometry"]["coordinates"], undecided) > 0.6:
             f["properties"].setdefault("note", "BLM: " + blm_public.NO_DECISION)      # any copy of a trail BLM has not decided on
-<<<<<<< /Users/rory/.cache/trailcheat/southwest/tmp/mine.py
-=======
     out = [f for f in out if id(f) not in drop]
     if records:                                         # an agency's motor trail was left out as a copy of a line that has no motor use in the end: draw it after all
         have, back = set(), {}                          # back: square -> which sources' lines were put back there
@@ -450,7 +397,6 @@ def main():
                 for k in fine(dense(run)):
                     back.setdefault(k, set()).add(m["source"])
                 count["motor trails drawn beside another trail"] = count.get("motor trails drawn beside another trail", 0) + 1
->>>>>>> /Users/rory/.cache/trailcheat/southwest/tmp/new.py
     for f in out:                                       # a season or a limit is kept when an earlier source has already drawn the trail
         line = f["geometry"]["coordinates"]
         if foot_cell and not f["properties"].get("motor") and not f["properties"].get("note") and share(line, foot_cell) > 0.6:
