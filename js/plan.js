@@ -539,7 +539,8 @@
   function open() {
     if (B.stand && B.stand.on()) { B.toast('Leave the standing view first.', true); return false; }
     B.only('plan');
-    if (B.directoryPending()) B.completeDirectory();
+    // Opening the planner is a new request, even during the automatic retry pause.
+    if (B.directoryPending()) B.completeDirectory(true);
     if (!cur) cur = fresh();
     if (B.mode && (!cur.pts.length || cur.choose)) {
       cur.choose = false;

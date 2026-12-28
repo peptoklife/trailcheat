@@ -403,9 +403,10 @@
   }
   // The full directory is still used by Search and offline saves. If it
   // replaces a partial list, keep the same area objects for active requests.
-  function completeDirectory() {
+  function completeDirectory(retry) {
     if (!cells) return Promise.resolve(AREAS);
     if (directoryRequest) return directoryRequest;
+    if (retry) directoryRetryAfter = 0;
     if (Date.now() < directoryRetryAfter) {
       cellFailed = !!cellRequest;
       tellDetails();
@@ -439,6 +440,9 @@
   function cellUnknown(at) {
     return cells && cells.missing([at.lng, at.lat, at.lng, at.lat]).length > 0;
   }
+  function retryDue() {
+    return cellFailed && Date.now() >= directoryRetryAfter;
+  }
   function loadVisibleCells() {
     if (!cells) return;
     var b = map.getPitch() || map.getBearing() ? flatBounds() : map.getBounds();
@@ -451,7 +455,7 @@
       }
       return;
     }
-    if (cellRequest === keys.join(',')) return;
+    if (cellRequest === keys.join(',') && !retryDue()) return;
     cellFailed = false;
     var request = cellRequest = keys.join(',');
     if (keys.length > 12) {
@@ -539,7 +543,8 @@
     if (!view && (map.getPitch() > 0 || map.getBearing())) b = flatBounds();
     // Keep a small buffer for a pan, measured in screen space. A fixed
     // 0.05 degrees at close zoom can fetch a whole neighboring area offscreen.
-    var pad = retaining ? 0.05 : Math.min(0.05, 0.005 * Math.pow(2, 13 - map.getZoom()));
+    // Keep a small gap even when the fetch margin reaches its cap.
+    var pad = retaining ? 0.06 : Math.min(0.05, 0.005 * Math.pow(2, 13 - map.getZoom()));
     var hit = x[0] < b.getEast() + pad && x[2] > b.getWest() - pad && x[1] < b.getNorth() + pad && x[3] > b.getSouth() - pad;
     // zoomed far out, only the area under the middle of the screen loads
     return hit && ((view ? view.zoom : map.getZoom()) >= 8.5 || under(a, c));
@@ -724,7 +729,7 @@
     if (!notice || !AREAS) return;
     if (point && cells) {
       notice.hidden = true;
-      if (!cellRequest) {
+      if (!cellRequest || retryDue()) {
         cellRequest = 'coverage';
         completeDirectory();
       }
