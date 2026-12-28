@@ -1,0 +1,24 @@
+// What a saved file says of a route where the state's season and the Forest Service's dates disagree (rules() in js/files.js), without a browser: node tools/test_saved_words.js
+const fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '..'), VEHICLES = require('../js/vehicles.js');
+const text = fs.readFileSync(path.join(ROOT, 'js/files.js'), 'utf8'), from = text.indexOf('  var RIDES ='), to = text.indexOf('    } else if (source === \'snow_trails\')');
+if (from < 0 || to < 0) throw new Error('js/files.js has changed: this test cuts rules() out of it');
+const B = { width50: VEHICLES.width50, isRubicon: () => false, closedNote: () => '' };
+const { rules, shutToAll } = new Function('B', 'VEHICLES', text.slice(from, to) + '    }\n    return { say: say.filter(Boolean), flag: flag };\n  }\n  return { rules: rules, shutToAll: shutToAll };')(B, VEHICLES);
+let bad = 0, n = 0;
+const ok = (what, good, x) => { n++; if (!good) { bad++; console.log('WRONG', what, '\n  ', JSON.stringify(x)); } };
+const route = more => VEHICLES.settle({ symbol: '10', rule: 'Trail open to motorcycles only, seasonal', ...more });
+const read = (p, day, kind) => { const r = rules('mvum_trails', p, kind && { kind }, day, 'that day'); return r.flag + ' | ' + r.say.join(' '); };
+const NONE = /no dates/i;
+let p = route({ motorcycle: '11/01-03/31', state_trail: 'X Trail', state_off: '11/01-03/31' }), t = read(p, 115);
+ok('the whole season is in doubt: both dates told, never "no dates"', !NONE.test(t) && /not certain on that day/.test(t) && /X Trail/.test(t) && !shutToAll('mvum_trails', p), t);
+t = read(p, 115, 'motorcycle'); ok('and for a dirt bike', !NONE.test(t) && /not certain for dirt bikes/.test(t), t);
+t = read(p, 701); ok('outside both seasons: closed', /closed on that day/.test(t) && !NONE.test(t), t);
+p = route({ motorcycle: '10/01-03/31', state_trail: 'X Trail', state_off: '11/01-03/31' });
+t = read(p, 1015); ok('a day both let in: no doubt in the name', /^ \|/.test(t), t);
+t = read(p, 115); ok('a day of doubt', /not certain on that day/.test(t), t);
+p = route({ motorcycle: '05/01-10/31' }); t = read(p, 701); ok('no state season: as before', /^ \|/.test(t) && !NONE.test(t), t);
+p = VEHICLES.settle({ symbol: '1', rule: 'Road open to all vehicles' }); t = read(p, 701); ok('a record without dates still says so', NONE.test(t), t);
+const key = /var p = x\.props, k = JSON\.stringify\(\[([\s\S]*?)\]\)/.exec(text)[1];
+['state_trail', 'state_off', 'state_ask', 'ask_sedan'].forEach(k => ok('pieces with another ' + k + ' are another track', key.includes('p.' + k), key));
+console.log(`saved words: ${n - bad} of ${n} right`);
+process.exit(bad ? 1 : 0);

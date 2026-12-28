@@ -17,6 +17,7 @@ NIGHT = "From May 1 to November 30 the forest forbids motor vehicles on the Whit
 EVERY = ["foot", "bicycle"]
 UNSURE = {"unsure": "It does not say whether walkers and bicycles are meant."}
 TWO = "A Road is closed to everyone. B Road is closed to motor vehicles."
+WALK = "A Road is closed to everyone. B Road is closed to walkers."
 CASES = [
     ("White Sulphur as it was", place(NIGHT, None, "Season", ride=1, trails=1), {"shut", "people"}),
     ("White Sulphur, camping in the same sentence", place(NIGHT.replace(". No camping", ", with no camping"), None, "Season", ride=1, trails=1), {"shut", "people"}),
@@ -26,6 +27,8 @@ CASES = [
     ("hours alone", place("Closed to everyone from sunset to sunrise.", None, "Rule", ride=1, foot=1, bike=1), set()),
     ("two roads, each as told", place(TWO, [one("all"), one("motor", "b road")], ride=1, foot=1, bike=1), set()),
     ("the firm one is the other road", place(TWO, [one("motor"), one(EVERY, **UNSURE), one("all", "b road")], ride=1, foot=1, bike=1), {"people"}),
+    ("the second road is closed to walkers and not to the planner", place(WALK, [one("all"), one("motor", "b road")], ride=1, foot=1, bike=1), {"people"}),
+    ("the second road is closed to walkers in the planner too", place(WALK, [one("all"), one(["foot"], "b road")], ride=1, foot=1, bike=1), set()),
     ("the same road unsure for walkers", place("A Road is closed to everyone.", [one("motor"), one(EVERY, **UNSURE)], ride=1, foot=1, bike=1), {"people"}),
 ]
 wrong = 0

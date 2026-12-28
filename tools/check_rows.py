@@ -190,12 +190,13 @@ def people(h, hikes):
             gone = {"foot", "bicycle", "motor"} - firm - set().union(*(kinds(c) for c in g), set())
             if weak or gone:
                 yield f"{g[0]['name']}: the words close it to everyone, and the planner " + ("is unsure about " + ", ".join(sorted(weak)) if weak else "lets through " + ", ".join(sorted(gone)))
-    shutout = set().union(*(kinds(c) for c in s), set())
-    if not everybody:
-        for t in close:
+    for t in [t for t in close if not EVERYBODY.search(t) and re.search(r"\bclose", t)]:          # here too road by road
+        for g in [g for g in groups if speaks_of(t, g)] or [s]:
+            out = set().union(*(kinds(c) for c in g), set())
             for kind, who, has in (("foot", "walkers", WALKERS), ("bicycle", "bicycles", CYCLISTS)):
-                if has.search(t) and re.search(r"\bclose", t) and kind not in shutout:
-                    yield f"the words close it to {who}, and the planner lets them through"
+                if has.search(t) and kind not in out:
+                    yield f"{g[0]['name']}: the words close it to {who}, and the planner lets them through"
+    if not everybody:
         firm = set().union(*(kinds(c) for c in s if not c.get("unsure")), set())
         if "foot" in firm and h.get("ride") and not h.get("foot") and "foot" not in here:
             yield "the planner closes it to walkers, and they are not told why (foot)"

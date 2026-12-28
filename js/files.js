@@ -149,7 +149,8 @@
     if (source.indexOf('mvum') === 0 && noDates(p) && !/\bopen to\b/i.test(p.rule || '')) return 'The motor vehicle use map data lists this route as open to none of the vehicles this map knows';
     return '';
   }
-  function noDates(p) { return !p.jeep && !p.atv && !p.motorcycle && !p.wide && !p.undated && !p.nodates; }       // the rule can still say "open": the dates are missing, not refused
+  var LISTED = ['jeep', 'atv', 'motorcycle'], ASKED = ['ask_sedan', 'ask_car', 'ask_utv', 'ask_atv', 'ask_motorcycle'];      // days it is listed, and days nobody is sure of (settle() in js/vehicles.js)
+  function noDates(p) { return !LISTED.concat(ASKED).some(function (k) { return p[k]; }) && !p.wide && !p.undated && !p.nodates; }       // the rule can still say "open": the dates are missing, not refused
   function rules(source, p, ride, day, dayText) {      // { say: [sentences], flag: what the name must say, src: whose record, osm: may the line be OpenStreetMap's }
     var say = [], flag = '', src, osm = false, who = ride && RIDES[ride.kind], kind = ride && ride.kind;
     function limit(note) {
@@ -175,13 +176,13 @@
       if (p.nodates) say.push('Open only part of the year by its rule, but the dates are not in the record. Ask the ranger district before you go.');
       if (p.state_ask) say.push(VEHICLES.stateWords(p));
       if (B.isRubicon(source, p)) say.push(B.RUBICON);
-      if (flag) { /* nothing to compare */ } else if (!['jeep', 'atv', 'motorcycle', 'ask_car', 'ask_utv', 'ask_atv', 'ask_motorcycle'].some(function (k) { return inSeason(p[k], day); })) flag = 'closed on ' + dayText;
+      if (flag) { /* nothing to compare */ } else if (!LISTED.concat(ASKED).some(function (k) { return inSeason(p[k], day); })) flag = 'closed on ' + dayText;
       else if (who && kind !== 'bicycle') {
         var v = kind === 'utv' ? !narrow && p.atv : p[kind === 'car' ? 'jeep' : kind], maybe = p['ask_' + kind];
         if (maybe && v && inSeason(v, day)) { /* listed that day; the state's season is another part of the year */ } else if (maybe) flag = inSeason(maybe, day) ? 'not certain for ' + who + ', read the notes' : 'closed to ' + who + ' on ' + dayText;
         else if (!v) flag = 'not open to ' + who;
         else if (!inSeason(v, day)) flag = 'closed to ' + who + ' on ' + dayText;
-      }
+      } else if (!who && inSeason(p.state_ask, day) && !LISTED.some(function (k) { return inSeason(p[k], day); })) flag = 'not certain on ' + dayText + ', read the notes';
     } else if (source === 'snow_trails') {
       src = 'Forest Service or state snowmobile trail records';
       say.push('Snowmobile trail, over snow only. Grooming, snow depth and closures are not known: ask the ranger district.');
@@ -333,7 +334,7 @@
     var groups = {}, order = [], law = /^(CH|ON)/.test(first.props.src || '') ? LAW_CH : LAW;
     open.forEach(function (x) {        // pieces with the same record make one track; another date or limit is another track
       var p = x.props, k = JSON.stringify([p.id, p.symbol, p.rule, p.car, p.jeep, p.wide, p.undated, p.atv, p.motorcycle, p.kind, p.note, p.use, p.hike, p.by, p.motor, p.wilderness, p.rating, p.vehicle, p.status, p.open, p.off, p.differs, p.via, p.nodates, p.about, p.uses, p.org, p.park, p.mnr, p.line, p.bars, p.differ, p.ebike,
-        p.listed, p.state, p.said, p.shut, p.nameby, p.motor && !p.by && p.src === 'O', p.ask_car, p.ask_utv, p.ask_atv, p.ask_motorcycle]);      // all that rules() reads: one piece speaks for its whole track
+        p.listed, p.state, p.said, p.shut, p.nameby, p.motor && !p.by && p.src === 'O', p.ask_car, p.ask_utv, p.ask_atv, p.ask_motorcycle, p.ask_sedan, p.state_ask, p.state_trail, p.state_off]);      // all that rules() reads: one piece speaks for its whole track
       if (!groups[k]) { groups[k] = { props: p, lines: [] }; order.push(k); }
       groups[k].lines.push(x);
     });
