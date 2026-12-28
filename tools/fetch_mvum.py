@@ -55,6 +55,28 @@ def classes(p):
                                   ("atv", not out["atv"] and named("atv")), ("motorcycle", not out["motorcycle"] and named("motorcycle"))) if blank]
     if undated:
         out["undated"] = " ".join(undated)
+    return corrected(p, out)
+
+
+# The OHV trails at Badin Lake, Uwharrie National Forest. The forest's order 12-01-2005 closes all of them to motor vehicles, bicycles and horses from December 15
+# through March 31 (www.fs.usda.gov/r08/northcarolina/alerts/seasonal-closure-badin-lake-ohv-trails-uwharrie-national-forest), and its list of seasonal closures
+# names each, Slab Pile too (.../northcarolina/about-area/faqs/seasonal-closures; both read 27 Dec 2026). The data gives Slab Pile until December 31 for ATVs, and December 15
+# for motorcycles and on the seven others: a slip in the record, and the order counts. Only that very date is changed: if the service writes another one, it stands as it is.
+BADIN = {"TR79": "SLAB PILE", "TR89": "WOLF DEN", "TR90": "DUTCH JOHN", "TR91": "DICKEY BELL", "TR92": "ROCKY MT", "TR93": "SAWMILL", "TR96": "FALLS DAM", "TR390": "DANIEL"}
+
+
+def badin(p):
+    return p.get("forestname") == "National Forests in North Carolina" and p.get("id") in BADIN and (p.get("name") or "").upper().startswith(BADIN[p["id"]])
+
+
+def badin_trail(name):
+    """OHV trails of the same place that only the trail records have: Lakeview (on the forest's list, as is 91A), and the short links of Dickey Bell and Falls Dam."""
+    return bool(re.search(r"\bOHV\b.*\bTRBL(69|91|96)[A-Z]?$", name or "", re.I))
+
+
+def corrected(p, out):
+    if badin(p) and p["id"] == "TR79" and out["atv"] == "04/01-12/31":
+        out["atv"] = "04/01-12/15"
     return out
 
 
@@ -74,7 +96,9 @@ STATE_LINE = (-104.05303, -104.05378, -104.05464, -104.05491, -104.05528, -104.0
 
 def permit(p, layer, g):
     """Which permit words the popup shows (PARKS in js/map.js), for the Black Hills only: https://www.fs.usda.gov/r02/blackhills/recreation/ohv-information,
-    read 26 Dec 2026. Every motorized trail, and the roads open to all vehicles (an unlicensed one needs it there); the rule changes at the state line."""
+    read 26 Dec 2026; and the winter closure at Badin Lake. Every motorized trail, and the roads open to all vehicles (an unlicensed one needs it there); the rule changes at the state line."""
+    if layer == 2 and badin(p):
+        return {"park": "badin"}
     if p.get("forestname") != "Black Hills National Forest" or (layer == 1 and str(p.get("symbol")) not in ("1", "2")):
         return {}
     def past(q):                                          # degrees east of the state line
