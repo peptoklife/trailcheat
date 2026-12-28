@@ -21,6 +21,8 @@ def candidates(areas, towns, famous):
             point = row[:4] if len(row) == 5 else row
             if kind == "Park" and "State Park" in name:
                 parks.append((key, point))
+            elif "ON" in area["states"] and "Forest" in name and not selected:
+                continue          # Ontario's small forest reserves come with the full list: they pushed Dead Horse Point out of this one
             elif "forest" in kind.lower() or "Forest" in name and kind == "Park":
                 forests.append((key, point))
             elif selected or kind == "Park" and "National Park" in name:

@@ -356,6 +356,7 @@ RIDE_PAGES = {
     "valleyoffire": [(-114.56, 36.51, -114.44, 36.61, ("motorcycles", "ATVs", "OHVs over 50 inches wide"), "https://www.blm.gov/visit/logandale-trails", "December 28, 2026", "Valley of Fire State Park")],
 }
 UNSURE = "Motor use not confirmed: the USGS copy of the record says {}"
+OLD_COPY = re.compile(r"^(?!(Minnesota|Michigan|Wisconsin) state trail records).* trail records.*, from USGS$")      # the three states send their present records through USGS (fetch_trails.state_motor)
 
 
 def road_said(p, name):
@@ -368,6 +369,11 @@ def recorded_yes(feats, last=False):
     With a riding name, or inside a riding area whose own page says so: a dashed motor trail, with whose record it is and its date, never listed open. A walking path by its
     name, or in a national park: nothing. BLM's present list has the same line: that one decides, nothing. Any other: it stays a trail, and a tap tells of the record.
     Asked twice: before the names that trail_names.put() brings (only riding names count then) and, last, with them."""
+    for f in feats:
+        p = f["properties"]
+        if p.get("motor") and not p.get("unsure") and OLD_COPY.search(p.get("by") or ""):      # sources fetched before "yes" was there: the copy stood in them as if the state's present list had the line
+            p["yes"] = {"use": p.pop("use", ""), "note": p.pop("note", ""), "by": p.pop("by"), "yes": "motor vehicles"}
+            del p["motor"]
     for f in feats:
         if f["properties"].get("yes") and not any(len(c) > 1 for c in lines(f.get("geometry") or {"type": ""})):
             del f["properties"]["yes"]
@@ -469,12 +475,13 @@ STREET_NAME = re.compile(r"\b(street|st|avenue|ave|boulevard|blvd|drive|dr|lane|
 def not_streets(trails, drawn=None):
     """Streets are no trails: USGS lists some among its trails (West Liston Avenue in Logandale), and OpenStreetMap has sidewalks that carry their street's name.
     Left out only with a street's name AND on a road this map draws: at least four fifths of a USGS line within about 25 m of roads, and of an OpenStreetMap path
-    within about 40 m of the road of that very name. An old roadbed called "Old Tin Mine Road" stays when no road is drawn there; so does every motor trail."""
+    within about 40 m of the road of that very name. An old roadbed called "Old Tin Mine Road" stays when no road is drawn there; so does every motor trail,
+    and a road that a long trail follows (part: the Cohos Trail on Sophie's Lane)."""
     if drawn is None:
         drawn = roads.roads() + roads.streets() + roads.mains() + roads.on_photo(roads.load("mvum_roads"))
     plain = lambda n: re.sub(r"[^a-z0-9]+", " ", (n or "").lower()).strip()
     cell, near, own = 15.0, set(), {}
-    doubt = [f for f in trails if f["properties"].get("source") in ("USGS", "OpenStreetMap") and not f["properties"].get("motor") and STREET_NAME.search(f["properties"].get("name") or "")
+    doubt = [f for f in trails if f["properties"].get("source") in ("USGS", "OpenStreetMap") and not f["properties"].get("motor") and not f["properties"].get("part") and STREET_NAME.search(f["properties"].get("name") or "")
              and not re.search(r"trail|path|multi[- ]use|walk|bike|bicycle|greenway|hik(e|ing)|horse|bridle|stairs|\bto\b", f["properties"]["name"], re.I)]      # Jackson's "Multi Use Pathway Sagebrush Lane"; "stairs to Carlsbad State Beach - near Maple Ave"
     if not doubt:
         return trails

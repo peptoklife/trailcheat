@@ -104,6 +104,14 @@ park = {"properties": {"name": "Pine", "source": "USGS", "yes": dict(SAYS)}, "ge
 if build_layers.recorded_yes([park], True)[0]["properties"] != {"name": "Pine", "source": "USGS", "nomotor": "all"}:
     wrong += 1
     print("WRONG: in a national park", park)
+# Sources fetched before "yes" was there call a USGS copy of the state's old record a motor trail outright (New Hampshire, December 27, 2026: Town Line Road, East Weare Road)
+for by, name, want in (("New Hampshire trail records, from USGS", "Town Line Road", (None, None, "Motor use not confirmed: the USGS copy of the record says motor vehicles")), ("New Hampshire trail records, from USGS", "ATV Trail", (True, True, None)),
+                       ("New Hampshire trail records", "Town Line Road", (True, None, None)), ("Michigan state trail records of 06/2025, from USGS", "Town Line Road", (True, None, None))):
+    f = {"properties": {"name": name, "source": "USGS", "motor": True, "by": by}, "geometry": {"type": "LineString", "coordinates": line(70000)}}
+    p = build_layers.recorded_yes(build_layers.recorded_yes([f]), True)[0]["properties"]
+    if tuple(p.get(k) for k in ("motor", "unsure", "note")) != want or "yes" in p or bool(p.get("by")) != bool(want[0]):
+        wrong += 1
+        print("WRONG: a copy in sources of the older form", p)
 was_load = build_layers.roads.load      # a trail whose middle lies outside a wilderness and whose end lies inside
 build_layers.roads.load = lambda name: [{"properties": {}, "geometry": {"type": "Polygon", "coordinates": [[[-71.5, 44], [-71.4, 44], [-71.4, 45], [-71.5, 45], [-71.5, 44]]]}}] if name == "wilderness" else []
 for line_, note in (([[-71.55, 44.5], [-71.52, 44.5], [-71.49, 44.5]], None), ([[-71.55, 44.5], [-71.52, 44.5]], "Motor use not confirmed")):
