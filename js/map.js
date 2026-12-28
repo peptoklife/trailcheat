@@ -3474,7 +3474,7 @@
     s = s.toLowerCase();
     if (/[^\x00-\x7f]/.test(s)) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     return s.replace(/['\u2018\u2019\u02bb`.]/g, '').replace(/\s*&\s*/g, ' and ').replace(/[-\u2013\/,()]+/g, ' ').replace(/\s+/g, ' ').trim()
-      .replace(/\bmn?t\b/g, 'mount').replace(/^mt(?=[a-z]{4})/, 'mount ').replace(/\bst (?=[a-z])/g, 'saint ')
+      .replace(/\bmn?t\b/g, 'mount').replace(/^mt(?=[a-z]{4})/, 'mount ').replace(/\bst (?=[a-z])/g, 'saint ').replace(/\btrl\b/g, 'trail')
       .replace(/^(\d\d?) (?=[a-z])/, function (all, n) { return (' one two three four five six seven eight nine ten eleven twelve'.split(' ')[+n] || n) + ' '; });
   }
   function hasAll(text, words, code) {        // "Mount Shasta" finds "Mt. Shasta", and "big sky mt" still finds Montana
