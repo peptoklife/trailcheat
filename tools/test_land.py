@@ -19,12 +19,13 @@ for whose, states, square, source, more, want in CASES:
     shapes = [box(-110.00, 38.0, -109.99, 38.1)] + ([box(-109.99, 38.0, -109.98, 38.1)] if whose else [])
     trail_names._land = shapely.STRtree(shapes), ["B", whose]
     areas.STATES, areas.AREA, areas.BOX = states, square, (-110.0, 38.0, -109.0, 38.5)
+    trail_names._boxes = [areas.BOX] if states[0] in ("OR", "MT") else []
     line = {"type": "Feature", "properties": {"source": source, "motor": True, **more}, "geometry": {"type": "LineString", "coordinates": [[-109.995, 38.05], [-109.985, 38.05]]}}
     got = trail_names.across([line], trails=True)
     assert got[0]["properties"].get("via") is None and got[-1]["properties"].get("via") == want, (whose, states, source, more, [f["properties"] for f in got])
     assert got[0]["geometry"]["coordinates"][0] == [-109.995, 38.05] and got[-1]["geometry"]["coordinates"][-1] == [-109.985, 38.05]
 road = {"type": "Feature", "properties": {"kind": "open", "open": True}, "geometry": {"type": "LineString", "coordinates": [[-109.995, 38.05], [-109.985, 38.05]]}}
-areas.STATES, trail_names._land = ("OR",), (shapely.STRtree([box(-110.00, 38.0, -109.99, 38.1)]), ["B"])
+areas.STATES, trail_names._boxes, trail_names._land = ("OR",), [areas.BOX], (shapely.STRtree([box(-110.00, 38.0, -109.99, 38.1)]), ["B"])
 a, b = trail_names.across([road])
 assert a["properties"].get("open") and not b["properties"].get("open") and b["properties"]["kind"] == "other" and b["properties"]["via"] == "O"
 print(f"land: {len(CASES) + 1} of {len(CASES) + 1} cases right")

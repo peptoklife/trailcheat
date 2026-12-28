@@ -13,6 +13,7 @@ import re
 import unicodedata
 
 import areas
+import old_names
 import pack_layers
 
 import fetch_mvum
@@ -37,7 +38,7 @@ KEEP = {
     "roads_added": ["mnr", "kind", "id", "name", "note", "open", "off", "differs", "via", "also", "part", "about", "url", "nameby", "by", "hike", "park", "src", "state", "said", "differ"],
     "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "jeep", "wide", "undated", "park", "part", "about", "url", "state", "said", "differ"],
     "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "jeep", "wide", "undated", "park", "part", "about", "url", "state", "said", "differ"],
-    "trails": ["uses", "org", "web", "onroad", "name", "wilderness", "motor", "shut", "rating", "use", "note", "via", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "park", "src", "state", "said", "differ"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
+    "trails": ["uses", "org", "web", "onroad", "line", "name", "wilderness", "motor", "shut", "rating", "use", "note", "via", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "park", "src", "state", "said", "differ"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
     "wilderness": ["name"],
     "creeks": ["name"],
     "lakes": ["name"],
@@ -655,6 +656,13 @@ def main():
                 props["name"] = colorado.public_name(props["name"])
                 if not props["name"]:
                     del props["name"]
+            if name not in ("land", "tax_lots", "wilderness"):
+                for k in ("name", "also", "part"):              # old names with a slur in them: the place stays, the word goes
+                    now = old_names.fair(props.get(k), name, old_names.ends(g))
+                    if now != props.get(k):
+                        props[k] = now or (roads.PLAIN_SITE.get(props.get("icon"), "Public site") if name == "sites" and k == "name" else None)
+                        if not props[k]:
+                            del props[k]
             if name.startswith("mvum"):
                 props["seasonal"] = seasonal(p)
                 if props["seasonal"]:
@@ -862,7 +870,9 @@ def places():
             systems[m[1] + ", Hatfield-McCoy trails"] = [min(c[0], b[0]), min(c[1], b[1]), max(c[2], b[-2]), max(c[3], b[-1])]
     rows += [[n, "Route of several trails", *b] for n, b in systems.items()]
     extra = trail_names.rows(rows)
-    best = {trail_names.plain(n) for r in extra for n in (r[0], r[0].split(" (")[0])}           # a well-known trail once, not again as "Road or street"
+    extra = [r for r in extra if not roads.hidden(r[0]) or roads.closed_name(r[0])]                    # "Mojo Way (Private)" must not push "Mojo Way" out
+    placed = {t["search"] for t in trail_names.known()[0] if t.get("search")}                         # "Behind the Reef (San Rafael Swell)"
+    best = {trail_names.plain(n) for r in extra for n in ((r[0], r[0].split(" (")[0]) if r[0] in placed else r[:1])}           # a well-known trail once, not again as "Road or street"
     rows = [r for r in rows if r[1] not in ("Road or street", "Hiking trail", "Motor trail") or trail_names.plain(r[0]) not in best]
     rows += [[n, kind] + [round(v, 5) for v in box] for n, kind, box in extra]
     rows = [r for r in rows if not (r[1] in ("Road or street", "Road or trail", "Hiking trail", "Motor trail", "Motor route") and
@@ -883,6 +893,7 @@ def places():
     if areas.NO_HOMES:                       # the names that came straight from OpenStreetMap too
         import colorado
         rows = [r for r in rows if colorado.public_name(r[0]) == r[0]]
+    rows = [[now, *r[1:]] for r in rows if (now := old_names.fair(r[0], r[1], old_names.corners(r)))]
     rows.sort(key=lambda r: r[0].lower())
     path = os.path.join(OUT, "places.json")
     with open(path, "w") as f:

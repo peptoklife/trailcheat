@@ -63,16 +63,23 @@ window.ONTARIO = (function () {
   var FIRE = 'https://www.ontario.ca/page/outdoor-fire-restrictions', CROWN = 'https://www.ontario.ca/page/recreational-activities-on-crown-land', ROAD = 'https://www.ontario.ca/laws/regulation/030316';
   // "park" of a trail (permit() in tools/ontario.py): [words, link, what the link says]
   var PASSES = {
-    ganaraska: ['Everybody needs a day pass or a membership of the Ganaraska Forest. Motor vehicles need the motorized pass and may use the West and East Forest only, never the Central Forest. The forest is closed to them from November 30 to May 1.', 'https://grca.on.ca/Forest-Trails', 'Ganaraska Forest'],
+    ganaraska: ['Everybody needs a day pass or a membership of the Ganaraska Forest. Motor vehicles need the motorized pass and may use the West and East Forest only, never the Central Forest. They are let in from May 1 to November 30.', 'https://grca.on.ca/Forest-Trails', 'Ganaraska Forest'],
     northumberland: ['Motor vehicles are kept out from November 1 to May 15. Riders need a membership of one of the county\u2019s partner clubs.', 'https://www.northumberland.ca/en/discovering-and-exploring/county-forest-trails-and-recreation.aspx', 'Northumberland County Forest'],
     eota: ['The Eastern Ontario Trails Alliance runs this trail and sells its own passes for ATVs and dirt bikes, horses, bicycles, skiing and dog sleds. It does not list one for side-by-sides: ask first.', 'https://www.thetrail.ca/passes/', 'Eastern Ontario Trails Alliance'],
     ovrt: ['Every ATV and side-by-side rider needs a permit of the Ontario Federation of ATV Clubs, with the Renfrew County or the Ottawa Valley ATV club. In Renfrew County ATVs are let on from May 1 to November 30.', 'https://www.ottawavalleytrail.com/faq-s', 'Ottawa Valley Recreational Trail'],
     ovrtlanark: ['Riders need a permit on all sections. Lanark County sets its own opening day each spring: look at its site.', 'https://www.ottawavalleytrail.com/faq-s', 'Ottawa Valley Recreational Trail'],
     vrt: ['Only licensed and insured ATVs with a trail permit (Kawartha ATV Association and others), never between Logie Street and Thunderbridge Road in Lindsay, and not in winter or early spring. Side-by-sides only north of Northline Road.', 'https://www.kawarthalakes.ca/explore-play/trails-and-forest-tracts/trails/victoria-rail-trail-vrt/', 'City of Kawartha Lakes'],
+    bruce: ['ATVs need a permit of the Huron Shores or the South Bruce Peninsula ATV Club, and off-road motorcycles one of the Ontario Federation of Trail Riders. The county\u2019s page gives no season and no word on side-by-sides: ask first.', 'https://brucecounty.on.ca/services/transportation-and-environmental-services/bruce-county-trails', 'Bruce County'],
+    seguin: ['ATVs must have a plate and insurance. On the Seguin Trail they are not let on from December 1 to March 31. The trail association\u2019s page does not say whether side-by-sides may use it: ask first.', 'https://parktoparktrail.org/trail-faq', 'Park to Park Trail Association'],
+    renfrew: ['The county asks a permit for every ATV and off-road vehicle on this trail (By-law 139-24), sold by the Ontario Federation of ATV Clubs. Its page gives no season.', 'https://www.countyofrenfrew.on.ca/living-here/outdoors/trails/', 'County of Renfrew'],
     ask: ['The record does not say which pass or season holds here. Ask who runs the trail before you ride.', 'https://ofatv.org/', 'Ontario Federation of ATV Clubs'],
     club: ['A riding club runs this trail. Clubs usually ask for a membership or a permit: ask the club before you ride. Many clubs belong to the Ontario Federation of ATV Clubs.', 'https://ofatv.org/', 'Ontario Federation of ATV Clubs'],
     provpark: ['A provincial park trail. An operating park asks for a daily vehicle permit. At many parks you book it up to five days ahead, and they can fill up.', 'https://www.ontarioparks.ca/dayuse', 'Ontario Parks']
   };
+  // What a park's own page says of one trail: [name, label, words, link]
+  var STAY = 'To stay the night you reserve a campsite on the trail for each night. The reservation letter is the camping permit.', BACK = 'https://www.ontarioparks.ca/park/algonquin/backcountry/camping';
+  var TIPS = [[/^Highland Backpacking Trail/, 'Detour', 'The bridge at Provoking Falls is closed and has been removed. A posted re-route adds about 2.5 km. The line here may still show the old way.', 'https://www.ontarioparks.ca/park/algonquin/alerts'],
+    [/^(Highland|Western Uplands) Backpacking Trail/, 'Overnight', STAY, BACK]];
   // The lines of a popup, also for js/files.js: [label, words, link, link's words]
   function lines(source, p) {
     var out = [], pass = PASSES[p.park], uses = (p.uses || '').split(', ').filter(Boolean);
@@ -81,7 +88,7 @@ window.ONTARIO = (function () {
         p.src === 'ONM' ? 'On the ministry\u2019s list of resource roads, with no closure in our copy' : 'Road or track. Whether you may drive it is not on record']);
       var also = /; (.*)$/.exec(p.mnr || '');
       if (also || /^(a crossing|not passable)/.test(p.mnr || '')) out.push(['Condition', 'The record says: ' + (also ? also[1] : p.mnr)]);
-      if (p.kind !== 'main') out.push(['Riding', 'Rules for ATVs and side-by-sides on roads differ by municipality and are set in Ontario Regulation 316/03. Ask the municipality.', ROAD, 'Regulation 316/03']);
+      if (p.kind !== 'main') out.push(['Riding', 'Ontario Regulation 316/03 says which provincial highways ATVs and side-by-sides may use, and what driver and vehicle need. On a municipality\u2019s roads it takes a by-law, or a place on the list of Regulation 8/03, and a by-law can still limit it. Ask the municipality.', ROAD, 'Regulation 316/03']);
     } else {
       if (p.src === 'ONT') out.push(['Uses on record', uses.join(', ').replace(' (ATV)', '') || 'none']);
       else out.push(['Use', p.motor ? 'OpenStreetMap marks it for ' + (p.use === 'ATV trail' ? 'ATVs' : 'motorcycles') + ': no agency record here confirms it' : 'Path in OpenStreetMap. No agency record of its use here']);
@@ -91,6 +98,8 @@ window.ONTARIO = (function () {
       if (/Closed/.test(p.note || '')) out.push(['Motor season', p.note.replace(/^.*?(Closed .*)$/, '$1').replace('Closed', 'Closed to motor vehicles') + ', every year']);
       if (p.org) out.push(['Run by', p.org + (p.web ? ' (' + p.web + ')' : '')]);
     }
+    if (p.line === 'osm') out.push(['Drawn along', 'the OpenStreetMap line of this trail: the agency\u2019s own line runs up to 250 m beside it']);
+    if (source === 'trails') TIPS.forEach(function (t) { if (t[0].test(p.name || '')) out.push([t[1], t[2] + ' Read ' + READ + '.', t[3], 'Algonquin Park']); });
     if (pass) out.push(['Pass or permit', pass[0] + (p.park === 'ask' ? '' : ' Read ' + READ + '.'), pass[1], pass[2]]);
     out.push(['Note', 'This map does not know what is closed today. Signs decide.']);
     return out;
@@ -104,8 +113,8 @@ window.ONTARIO = (function () {
       out.push(['From outside Canada', 'North of the French and Mattawa Rivers most non-residents of Canada need a permit to camp, $10.57 with tax for each person and night. In green zones they may not camp.']);
       out.push(['Riding', 'Where the land is not restricted by a plan or a sign. Do not drive closed roads. Look the land up in the Crown Land Use Policy Atlas.', 'https://www.lioapplications.lrc.gov.on.ca/CLUPA/index.html', 'Policy Atlas']);
     } else if (/^Provincial park/.test(k)) out.push(['Rules', 'The rules for Crown land do not hold here. An operating park asks for a daily vehicle permit. At many parks you book it up to five days ahead, and they can fill up.', 'https://www.ontarioparks.ca/dayuse', 'Ontario Parks']);
-    else if (k === 'Conservation reserve') out.push(['Rules', 'The rules for Crown land camping and riding do not hold here: ask Ontario Parks.', 'https://www.ontarioparks.ca/', 'Ontario Parks']);
-    else if (/Bruce Peninsula/.test(p.name || '')) out.push(['Parking', 'The Grotto and Cyprus Lake need a parking reservation for a time slot from May 1 to October 31, and Halfway Log Dump for most of the season.', 'https://parks.canada.ca/pn-np/on/bruce/activ/emplacements-locations/parking', 'Parks Canada']);
+    else if (k === 'Conservation reserve') out.push(['Rules', 'The rules for Crown land camping and riding do not hold here. Look this reserve up in the Crown Land Use Policy Atlas, or ask Ontario Parks.', 'https://www.ontario.ca/page/crown-land-use-policy-atlas', 'Policy Atlas']);
+    else if (/Bruce Peninsula/.test(p.name || '')) out.push(['Parking', 'The Grotto and Cyprus Lake need a parking reservation for a time slot from May 1 to October 31, Halfway Log Dump from June 19 to September 7, and Little Cove from May 15 to September 15.', 'https://parks.canada.ca/pn-np/on/bruce/activ/emplacements-locations/parking', 'Parks Canada']);
     else if (k === 'National park') out.push(['Rules', 'Parks Canada\u2019s rules and fees: look before you go.', 'https://parks.canada.ca/', 'Parks Canada']);
     else if (k === 'First Nation land') out.push(['Access', 'The First Nation\u2019s rules apply here. Ask it before you enter, camp, hunt, fish or ride.']);
     else if (k === 'Military land') out.push(['Warning', 'Stay out unless the base says it is open, and obey what is posted.']);

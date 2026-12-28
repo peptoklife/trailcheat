@@ -245,6 +245,7 @@
       say.push(B.doubtWords(source, p));
       if (!flag && kind !== 'bicycle' && (!who || doubt.indexOf({ car: 'c', motorcycle: 'm', atv: 'a', utv: 'u' }[kind]) >= 0)) flag = 'not confirmed open';
     }
+    if (p.differ && !p.state && !p.said) say.push('Sources disagree. ' + p.differ);
     if (p.about) say.push('Know first: ' + p.about);
     return { say: say.filter(Boolean), flag: flag, src: src, osm: osm };
   }
@@ -282,6 +283,12 @@
     }
     return { mine: mine, rest: rest };
   }
+  B.line.whole = function (source, props, at) {      // js/offline.js: the box goes round the whole of it
+    if (!WORD[source]) return [];
+    var all = B.line.pieces(source, props), n = B.line.nearest(all.map(function (x) { return x.line; }), at);
+    if (n < 0) return [];
+    return (B.line.key(props) ? together(all, all[n], flat(at)).mine : [all[n]]).map(function (x) { return x.line; });
+  };
   function once(lines) {               // two areas can both bring a line that crosses their edge
     var seen = {};
     return lines.filter(function (l) {
@@ -316,7 +323,7 @@
     else if (!/^(CH|ON)/.test(first.props.src || '') && (source === 'roads_added' || source === 'trails')) more.push('Only this record was read: a motor vehicle use map (MVUM) may close part of it.');
     var groups = {}, order = [], law = /^(CH|ON)/.test(first.props.src || '') ? LAW_CH : LAW;
     open.forEach(function (x) {        // pieces with the same record make one track; another date or limit is another track
-      var p = x.props, k = JSON.stringify([p.id, p.symbol, p.rule, p.car, p.jeep, p.wide, p.undated, p.atv, p.motorcycle, p.kind, p.note, p.use, p.hike, p.by, p.motor, p.wilderness, p.rating, p.vehicle, p.status, p.open, p.off, p.differs, p.via, p.nodates, p.about, p.uses, p.org, p.park, p.mnr, p.bars]);
+      var p = x.props, k = JSON.stringify([p.id, p.symbol, p.rule, p.car, p.jeep, p.wide, p.undated, p.atv, p.motorcycle, p.kind, p.note, p.use, p.hike, p.by, p.motor, p.wilderness, p.rating, p.vehicle, p.status, p.open, p.off, p.differs, p.via, p.nodates, p.about, p.uses, p.org, p.park, p.mnr, p.line, p.bars, p.differ]);
       if (!groups[k]) { groups[k] = { props: p, lines: [] }; order.push(k); }
       groups[k].lines.push(x);
     });
