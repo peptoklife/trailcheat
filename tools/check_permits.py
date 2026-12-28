@@ -106,7 +106,7 @@ def main():
         if (datetime.date.today() - read).days > 120:
             old.append(h["id"])
         for name, x, y in h.get("aka", []):
-            if h.get("ride") and [name, x, y] not in riding.get(h["area"], []):
+            if h.get("ride") and [name, x, y] not in [r[:3] for r in riding.get(h["area"], [])]:
                 wrong(f"{name} is not in data/riding_places.json: Search would not find it")
             if not any(b[0] <= x <= b[2] and b[1] <= y <= b[3] for b in parts):
                 wrong(f"{name} is outside the box")
