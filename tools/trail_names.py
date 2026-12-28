@@ -299,7 +299,8 @@ OTHERS = {"Tribal land", "Military land", "Local government land"}
 # Squares where BLM's national land layer says BLM runs the ground that our file gives to Reclamation (San Joaquin River Gorge; asked at every route on December 27, 2026)
 BLM_RUNS = {"huntingtonlake": {"Bureau of Reclamation land"}}
 _land, _boxes = None, []      # _boxes: the squares whose land file is known and names everything but private land
-SLIVER = 30.0       # metres: a line that only brushes a border is not cut there
+SLIVER = 30.0       # metres: a shorter stretch on BLM land, or on ground nothing is known of, is not cut out
+TOUCH = 2.0         # metres: a shorter stretch on land that has a manager or an owner on record is only a corner touched
 
 
 def git(*words):
@@ -375,11 +376,17 @@ def by_land(line):
             runs[-1][2] = i + 1
         else:
             runs.append([w, i, i + 1])
-    while len(runs) > 1:                           # slivers go to the longer neighbour
-        k = min(range(len(runs)), key=lambda k: length(fine[runs[k][1]:runs[k][2] + 1]))
-        if length(fine[runs[k][1]:runs[k][2] + 1]) >= SLIVER:
+    # Slivers go to a neighbour, the stricter one first, then the longer. A short stretch on private, tribal, military, state or park land stays a piece
+    # of its own: it needs the owner's leave however short it is. N is no BLM land either; under STEP it is only the gap between two outlines.
+    least = {"": SLIVER, "B": SLIVER, "N": STEP}
+    strict = {"": 0, "B": 0, "N": 1}
+    while len(runs) > 1:
+        far = [length(fine[a:b + 1]) for _, a, b in runs]
+        short = [k for k in range(len(runs)) if far[k] < least.get(runs[k][0], TOUCH)]
+        if not short:
             break
-        side = max((m for m in (k - 1, k + 1) if 0 <= m < len(runs)), key=lambda m: length(fine[runs[m][1]:runs[m][2] + 1]))
+        k = min(short, key=lambda k: far[k])
+        side = max((m for m in (k - 1, k + 1) if 0 <= m < len(runs)), key=lambda m: (strict.get(runs[m][0], 2), far[m]))
         runs[side][1], runs[side][2] = min(runs[side][1], runs[k][1]), max(runs[side][2], runs[k][2])
         del runs[k]
         joined = []

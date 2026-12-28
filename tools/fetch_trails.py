@@ -6,6 +6,7 @@ For Granite, whose trails were gathered earlier straight from the Forest Service
 
     AREA=eaglecap python3 tools/fetch_trails.py
 """
+from collections import ChainMap
 import importlib
 import json
 import math
@@ -141,7 +142,7 @@ def main():
         return any(b[0] <= p[0] <= b[2] and b[1] <= p[1] <= b[3] and inside(p, b[4]) and not any(inside(p, h) for h in b[5]) for b in rings)
 
     out = roads.load("trails") if granite else []
-    cell, motor_cell, note_cell, by_cell, park_cell, undecided, count, foot_cell = {}, {}, {}, {}, {}, {}, {}, {}
+    cell, motor_cell, note_cell, by_cell, park_cell, undecided, count, foot_cell, road_cell = {}, {}, {}, {}, {}, {}, {}, {}, {}
 
     winter = None
     if areas.NEW_HAMPSHIRE or areas.VERMONT:            # snowmobile routes over private land, open with snow only: fetch_extra.py has them, a hiker must not be sent there
@@ -171,6 +172,9 @@ def main():
     def same_name(a, b):
         """Two words in common, or the whole name the same ("Rubicon Trail", "Rubicon"; not "BLM 4206" and "BLM 4207"): the same trail."""
         (one, n), (two, m) = whole(a), whole(b)
+        count, other = (set(re.findall(r"\d+", x or "")) for x in (a, b))
+        if count and other and not count & other:       # "Cline Buttes OHV Trail 26" is not "Cline Buttes OHV Trail 27"
+            return False
         return len(name_words(a) & name_words(b)) >= 2 or bool(one) and one == two and (n.endswith(m) or m.endswith(n))
 
     def same_trail(a, b, no):
@@ -190,7 +194,7 @@ def main():
         for line in lines:
             line = [[round(c[0], 6), round(c[1], 6)] for c in line]
             if motor and len(line) > 1:
-                motor_cell.update((k, more.get("use") or 1) for k in cells(line))
+                (road_cell if on_road else motor_cell).update((k, more.get("use") or 1) for k in cells(line))
                 for k in cells(line):
                     near_cell.setdefault(k, set()).add(len(records))
                 records.append({"line": line, "name": name or "", "source": source, "more": {k: v for k, v in more.items() if v}, "on_road": on_road})
@@ -308,6 +312,7 @@ def main():
                     f["properties"].pop(k, None)
                 f["properties"]["motor"] = False
                 f["properties"]["note"] = next((plan[s] for s in squares if s in plan), "BLM: closed to motor vehicles by its travel plan")
+    either = ChainMap(motor_cell, road_cell)
     for f in out:                                       # any copy of a trail BLM lists for motor use is one too
         no, own = f["properties"].get("nomotor"), f["properties"].pop("own", None)
         if no == "part":
@@ -317,11 +322,17 @@ def main():
         if f["properties"].get("note", "").endswith(blm_public.NO_DECISION) or "closed to motor vehicles" in f["properties"].get("note", "") or "closed by its travel plan" in f["properties"].get("note", ""):
             barred.update((k, 1) for k in cells(f["geometry"]["coordinates"]))
             continue                                    # beside a motor trail or not: BLM has not decided on this one, or has closed it
-        if not f["properties"].get("motor") and share(f["geometry"]["coordinates"], motor_cell) > 0.6:
+        near = share(f["geometry"]["coordinates"], motor_cell) > 0.6
+        if not f["properties"].get("motor") and (near or road_cell and share(f["geometry"]["coordinates"], either) > 0.6):
             p, line = f["properties"], f["geometry"]["coordinates"]
             beside = [records[n] for n in sorted({n for a, b in cells(line) for i in (-1, 0, 1) for j in (-1, 0, 1) for n in near_cell.get((a + i, b + j), ())})]
             named = [m for m in beside if same_name(p.get("name"), m["name"])]
-            m = same_ground(line, named) or same_ground(line, beside)
+            on = same_ground(line, named)
+            m = on or same_ground(line, beside)
+            if not on:                                  # the record of a trail on a road speaks for a line on that very ground only, not for a path beside the road
+                named = [n for n in named if not n["on_road"]]
+                if not near and not m:
+                    continue
             if m and not p.get("note") and (no or not named) and same_trail(p.get("name"), m["name"], no):      # the same trail drawn twice: the agency's record holds, and it stands as the source
                 if m["mixed"]:
                     drop.add(id(f))                     # the agency's own lines, each with its own record, are drawn in its place

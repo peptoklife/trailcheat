@@ -315,6 +315,9 @@ def lines(g):
 MOTOR_NAME = re.compile(r"(?<!non-)(?<!non )\bmotori[sz]ed\b|\bOHV\b|\bATV\b|\bUTV\b", re.I)
 
 
+BY_NAME = "The name says motor vehicles use it. No record here says which ones, or when: ask the ranger district or land manager."      # js/map.js knows these lines by these very words: keep the two the same
+
+
 def named_motor(feats, given=False):
     """"Maverick Motorized 655" is no hiking trail, though its source (USGS, OpenStreetMap, a state list) has no word on motors and the forest's motor route record lacks it.
     Drawn as a motor trail nobody lists: dashed for a driver, never "listed open". Not in a wilderness.
@@ -326,7 +329,7 @@ def named_motor(feats, given=False):
             p["motor"], p["by"] = True, p.get("by") or ("USGS trail records" if p.get("source") == "USGS" else p.get("source") or "Trail records")
             if areas.AREA == "uwharrie" and fetch_mvum.badin_trail(p.get("name")):
                 p["park"] = "badin"
-            p.setdefault("about", "The name says motor vehicles use it. No record here says which ones, or when: ask the ranger district or land manager.")
+            p.setdefault("about", BY_NAME)
     return feats
 
 

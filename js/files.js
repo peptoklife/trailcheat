@@ -219,7 +219,7 @@
         limit(p.note);
         if (who) flag = 'no motor vehicles or bicycles';
       } else {
-        say.push(LEGEND[p.motor ? 'trailMotor' : 'trailOther'].label + '.');
+        say.push(LEGEND[p.motor ? p.about === window.BCM.BY_NAME ? 'trailMotorName' : 'trailMotor' : 'trailOther'].label + '.');
         if (p.rating) say.push('BLM rating: ' + p.rating + '.');
         if (p.vehicle === '4x4 route') say.push('El Dorado County calls it a 4-wheel drive route. No vehicle classes or dates are listed. Not a legal statement: check county rules.', B.RUBICON);
         else if (p.vehicle) say.push('Trail class in its inventory: ' + p.vehicle + '. Inventory status: ' + (p.status || 'not given') + '. No dates or width limits are listed.');

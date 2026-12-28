@@ -76,6 +76,9 @@ BLM_CASES = [
     ("on a road, same name", ("Flat Loop", BLANK, 0), [("Flat Loop", "OHV", "Y", 0, 1000)], [("Flat Loop", "BLM", "")]),
     ("on a road, two records", ("Virtue Flat", BLANK, 0), [("Virtue Flat", "OHV", "Y", 0, 500), ("Virtue Flat 1", "OHV", "Y", 500, 1000)], [("Virtue Flat", "BLM", "")]),
     ("on a road, no copy of it", ("Pine", BLANK, 400), [("Flat Loop", "OHV", "Y", 0, 1000)], [("Pine", "USGS", None)]),
+    ("on a road, a path of the same name 40 m beside it", ("Virtue Flat Loop Trail", BLANK, 40), [("Virtue Flat Loop Trail", "OHV", "Y", 0, 1000)], [("Virtue Flat Loop Trail", "USGS", None)]),
+    ("on a road, half of the copy leaves it", ("Virtue Flat Loop Trail", BLANK, 0), [("Virtue Flat Loop Trail", "OHV", "Y", 0, 700)], [("Virtue Flat Loop Trail", "USGS", None)]),
+    ("one number is not another", ("Cline Buttes OHV Trail 26", BLANK, 30), [("Cline Buttes OHV Trail 27", "OHV", "N", 0, 1000)], [("Cline Buttes OHV Trail 27", "BLM", ""), ("Cline Buttes OHV Trail 26", "USGS", "not confirmed")]),
     ("on a road, on foot", ("Flat Loop", BLANK, 0), [("Flat Loop", "Hiking Only", "Y", 0, 1000)], [("Flat Loop", "USGS", None)]),
 ]
 fetch_trails.areas.OREGON = True

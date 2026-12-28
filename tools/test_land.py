@@ -28,4 +28,22 @@ road = {"type": "Feature", "properties": {"kind": "open", "open": True}, "geomet
 areas.STATES, trail_names._boxes, trail_names._land = ("OR",), [areas.BOX], (shapely.STRtree([box(-110.00, 38.0, -109.99, 38.1)]), ["B"])
 a, b = trail_names.across([road])
 assert a["properties"].get("open") and not b["properties"].get("open") and b["properties"]["kind"] == "other" and b["properties"]["via"] == "O"
+# Short stretches between two pieces of BLM land: (states, ground, metres, the "via" of each piece from west to east)
+M = 1 / 87600                                       # degrees of longitude in a metre at 38.05 N
+SHORT = [(("UT",), "P", 20, [None, "P", None]), (("UT",), "T", 5, [None, "O", None]), (("UT",), "S", 29, [None, "S", None]), (("UT",), "O", 12, [None, "O", None]),
+         (("UT",), "P", 1, [None]), (("UT",), None, 20, [None]), (("OR",), None, 5, [None]), (("OR",), None, 20, [None, "O", None])]
+for states, whose, wide, want in SHORT:
+    e = -109.99 + wide * M
+    shapes, whom = [box(-110.00, 38.0, -109.99, 38.1), box(e, 38.0, -109.97, 38.1)], ["B", "B"]
+    if whose:
+        shapes, whom = shapes + [box(-109.99, 38.0, e, 38.1)], whom + [whose]
+    areas.STATES, trail_names._land, trail_names._boxes = states, (shapely.STRtree(shapes), whom), [areas.BOX] if states[0] == "OR" else []
+    corners = [[-109.995, 38.05], [-109.99, 38.05], [e, 38.05], [-109.98, 38.05]]
+    got = trail_names.across([{"type": "Feature", "properties": {"source": "BLM", "motor": True}, "geometry": {"type": "LineString", "coordinates": corners}}], trails=True)
+    assert [f["properties"].get("via") for f in got] == want, (states, whose, wide, [f["properties"].get("via") for f in got])
+# a gap of 20 m between BLM's land and a private lot: the stricter side has it
+trail_names._land, trail_names._boxes = (shapely.STRtree([box(-110.00, 38.0, -109.99, 38.1), box(-109.99 + 20 * M, 38.0, -109.97, 38.1)]), ["B", "P"]), []
+a, b = trail_names.across([{"type": "Feature", "properties": {"source": "BLM", "motor": True}, "geometry": {"type": "LineString", "coordinates": corners}}], trails=True)
+assert "via" not in a["properties"] and b["properties"]["via"] == "P" and b["geometry"]["coordinates"][0] == [-109.99, 38.05]
+CASES += SHORT + [None]
 print(f"land: {len(CASES) + 1} of {len(CASES) + 1} cases right")
