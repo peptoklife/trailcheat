@@ -879,7 +879,7 @@ def main():
                     del props["name"]
             if name not in ("land", "tax_lots", "wilderness"):
                 for k in ("name", "also", "part"):              # old names with a slur in them: the place stays, the word goes
-                    now = old_names.fair(props.get(k), name, old_names.ends(g))
+                    now = old_names.fair(roads.capitals(props[k]) if props.get(k) else props.get(k), name, old_names.ends(g))
                     if now != props.get(k):
                         props[k] = now or (roads.PLAIN_SITE.get(props.get("icon"), "Public site") if name == "sites" and k == "name" else None)
                         if not props[k]:
@@ -1120,7 +1120,7 @@ def places():
         import colorado
         rows = [r for r in rows if colorado.public_name(r[0]) == r[0]]
     rows = unconfirmed(rows, layer("trails"), layer("mvum_trails"))
-    rows = [[now, *r[1:]] for r in rows if (now := old_names.fair(r[0], r[1], old_names.corners(r)))]
+    rows = [[now, *r[1:]] for r in rows if (now := old_names.fair(roads.capitals(r[0]), r[1], old_names.corners(r)))]
     rows = [list(r) for r in dict.fromkeys(map(tuple, rows))]              # the USGS file holds some places twice, such as the Mesabi Range
     rows.sort(key=lambda r: r[0].lower())
     path = os.path.join(OUT, "places.json")
