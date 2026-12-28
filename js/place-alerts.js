@@ -50,7 +50,7 @@
     }
     look();
     draw(want);
-    var say = motor ? inView().map(function (a) { return a.say; }) : [];
+    var say = motor ? inView().filter(function (a) { return !a.only || a.only.indexOf(ride.kind) >= 0; }).map(function (a) { return a.say; }) : [];
     card.textContent = say.join(' ');
     card.hidden = !say.length;
   }
