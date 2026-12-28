@@ -351,12 +351,14 @@ function stopped(s, kind, d) {        // a gate or barrier that this vehicle can
 // ---- Closures from layers/permits.json. A place there may have "shut", written by hand from the rule's own words (tools/check_permits.py says what must be in it):
 //   name   what is closed, for people           who    "all", "motor", "wheels" (motors and bicycles) or a list of ways to travel
 //   way 1  only along the lines in "way"        on     only roads and trails of exactly these names or numbers         in   only inside these boxes
+//          "no name" in on: the roads without a name too, only along the lines in "way" or in the boxes of "in" (all of them wholly in the closed ground)
 //   not    roads of these names are not meant
 //          (what is given must all hold, so that a side road is never taken along)
 //   days   [first, last]: "2026-11-12" once, "11-10" every year; the first may be "", a missing or empty last one: no end is known
 //   late 1 a yearly closure that can go on after its last day (until the road is dry): used last for 93 days after it
 //   usual  the day the agency itself says it usually opens: from then on the road is used last
 //   unsure why the words do not settle who, where or when: used last, and said
+//   opens  { week: [5, 6, 0], also: ["2027-01-18"] }: the days of the week (0 is Sunday) and single days it may open, when the weather allows: unsure then, closed on every other day
 // A closure without an end stays: how long ago it was read opens no road.
 var NEARBY = 20, DAY = 864e5, NOROADS = /^(fr|fs|nf|nfd|nfsr|fsr|usfs|forest road|forest service road|forest route)( |(?=\d))/;
 // The list as it came. whole: every closure in it can be read. An empty "shut", an entry with only a name, or a place with a "Closed" rule and no word
@@ -365,15 +367,17 @@ function readRules(d) {
   var whole = !!d && d.v === 1 && Array.isArray(d.hikes) && d.hikes.length > 0 && d.count === d.hikes.length, list = [];      // count: a list that lost an entry on the way is not whole
   function box(b) { return Array.isArray(b) && b.length === 4 && b.every(function (x) { return typeof x === 'number' && isFinite(x); }) && b[0] <= b[2] && b[1] <= b[3]; }
   function words(l) { return Array.isArray(l) && l.length > 0 && l.every(function (x) { return typeof x === 'string' && !!x; }); }
-  function day(x) { return typeof x === 'string' && /^(\d{4}-\d\d-\d\d|\d\d-(\d\d|sat1|sun1))?$/.test(x); }
+  function day(x) { return typeof x === 'string' && /^(\d{4}-\d\d-\d\d|\d\d-(\d\d|sat1|sun1|mon1|tue1))?$/.test(x); }
   function lines(w) { return Array.isArray(w) && w.length > 0 && w.every(function (l) { return Array.isArray(l) && l.length > 1 && l.every(function (p) { return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]) && typeof p[0] === 'number' && typeof p[1] === 'number'; }); }); }
   function good(s, h) {
     return !!s && typeof s.name === 'string' && !!s.name && (/^(all|motor|wheels)$/.test(s.who) || words(s.who)) && (s.on === undefined || words(s.on)) && (s.not === undefined || words(s.not)) &&
       (s.in === undefined || Array.isArray(s.in) && s.in.length > 0 && s.in.every(box)) && (!s.way || lines(h.way)) && !!(s.on || s.in || s.way) && !!(s.on || s.unsure) &&
-      (s.days === undefined || Array.isArray(s.days) && s.days.length === 2 && s.days.every(day)) && (s.usual === undefined || day(s.usual)) && (s.unsure === undefined || typeof s.unsure === 'string');
+      (s.days === undefined || Array.isArray(s.days) && s.days.length === 2 && s.days.every(day)) && (s.usual === undefined || day(s.usual)) && (s.unsure === undefined || typeof s.unsure === 'string') &&
+      (s.opens === undefined || !!s.opens && !!s.unsure && Array.isArray(s.opens.week) && s.opens.week.every(function (n) { return n >= 0 && n < 7; }) && (s.opens.also === undefined || words(s.opens.also))) && (!s.on || !!s.way || !!s.in || s.on.indexOf('no name') < 0);
   }
-  (d && d.v === 1 && Array.isArray(d.hikes) ? d.hikes : []).forEach(function (h) {
+  (d && d.v === 1 && Array.isArray(d.hikes) ? d.hikes : []).forEach(function (h, n) {
     if (!h || typeof h !== 'object') { whole = false; return; }
+    if (typeof h.id !== 'string' || !h.id) { if (Array.isArray(h.shut)) whole = false; h = Object.assign({}, h, { id: 'place ' + n }); }      // two places must never share a key
     if (typeof h.shut === 'string' && h.shut) return;
     if (h.shut === undefined && Array.isArray(h.rules) && !h.rules.some(function (r) { return r && r[0] === 'Closed'; })) return;
     if (!Array.isArray(h.shut) || !h.shut.length || !box(h.box) || !h.shut.every(function (s) { return good(s, h); })) whole = false;
@@ -398,9 +402,12 @@ function stands(s, date) {
     var all = date.map(function (d) { return stands(s, d); });
     return ['shut', 'unsure', 'after', 'usual'].filter(function (x) { return all.indexOf(x) >= 0; })[0] || '';
   }
-  var a = (s.days || [])[0] || '', b = (s.days || [])[1] || '', yes = s.unsure ? 'unsure' : 'shut';
+  var a = (s.days || [])[0] || '', b = (s.days || [])[1] || '', yes = s.unsure && (!s.opens || s.opens.week.indexOf(new Date(date + 'T00:00:00Z').getUTCDay()) >= 0 || (s.opens.also || []).indexOf(date) >= 0) ? 'unsure' : 'shut';
   if (/^\d\d-/.test(a || b)) {
-    var fix = function (d, y) { return /s(at|un)1$/.test(d) ? d.slice(0, 3) + ('0' + (7 + /sun/.test(d) - new Date(Date.UTC(y || +date.slice(0, 4), +d.slice(0, 2) - 1, 1)).getUTCDay())).slice(-2) : d; }, d = date.slice(5), end = b;
+    var fix = function (d, y) {      // as fixed() in js/permits.js
+      var w = d.slice(3), one = new Date(Date.UTC(y || +date.slice(0, 4), +d.slice(0, 2) - 1, 1)).getUTCDay();
+      return !/^[smt]/.test(w) ? d : d.slice(0, 3) + ('0' + (/^s/.test(w) ? 7 - one + (w === 'sun1') : 1 + (8 - one) % 7 + (w === 'tue1'))).slice(-2);
+    }, d = date.slice(5), end = b;
     a = fix(a); b = fix(b);
     if (a <= b ? d >= a && d <= b : d >= a || d <= b) return yes;
     var ended = [0, 1].map(function (n) { var y = +date.slice(0, 4) - n; return Date.parse(y + '-' + fix(end, y)); }).filter(function (t) { return t < Date.parse(date); })[0];
@@ -431,7 +438,7 @@ function closed(g, list) {
     h.shut.forEach(function (s, n) {
       if (!sound(s)) return;
       var on = s.on && s.on.map(plain), not = (s.not || []).map(plain), k = Math.cos(h.box[1] * RAD) * 111320 / ROUND, my = MY / ROUND, pad = 0.002, edges = [], lines = [], cuts = [];
-      if ((s.on || s.not) && !names) names = { name: g.names.map(calls), rec: g.recs.map(function (r) { return r && /^[RTB]$/.test(r[0]) ? calls(r[1]) : []; }) };
+      if ((s.on || s.not) && !names) names = { name: g.names.map(function (n) { return n ? calls(n) : ['no name']; }), rec: g.recs.map(function (r) { return r && /^[RTB]$/.test(r[0]) ? calls(r[1]) : []; }) };
       var box = h.box;
       if (s.way) {                  // the lines in pieces, with room around them
         (h.way || []).forEach(function (w) { for (var i = 1; i < w.length; i++) lines.push([w[i - 1][0] * ROUND * k, w[i - 1][1] * ROUND * my, w[i][0] * ROUND * k, w[i][1] * ROUND * my]); });
@@ -923,9 +930,13 @@ function rejudge(g, kind, line, date, list) {
   return out;
 }
 // What the page needs to say about these closures
+// on: where the trip may meet two dates and it is closed on one of them only, that one
 function about(g, date) {
   var out = {};
-  ((g.cutNet || g).closed || []).forEach(function (c) { out[c.key] = { name: c.s.name, who: c.s.who, how: stands(c.s, date), days: c.s.days || [], late: !!c.s.late, usual: c.s.usual || '', unsure: c.s.unsure || '', by: c.h.by, link: c.h.link, read: c.h.read }; });
+  ((g.cutNet || g).closed || []).forEach(function (c) { out[c.key] = { name: c.s.name, who: c.s.who, how: stands(c.s, date), days: c.s.days || [], late: !!c.s.late, usual: c.s.usual || '', unsure: c.s.unsure || '', by: c.h.by, link: c.h.link, read: c.h.read };
+    var how = out[c.key].how, on = [].concat(date).filter(function (d) { return stands(c.s, d) === how; });
+    if (how && on.length < [].concat(date).length) out[c.key].on = on;
+  });
   return out;
 }
 
@@ -980,7 +991,9 @@ else (function () {
       // Not renewed: the copy on the device, or the one read before, and the page says so. Asked again in a minute.
       stale = true; asked = Date.now() - 29 * 60000;
       if (rules) return;
-      return fetch(url, { cache: 'force-cache', signal: AbortSignal.timeout ? AbortSignal.timeout(3000) : undefined }).then(read).then(function (list) { rules = list; }).catch(function () { });
+      var last = new AbortController();
+      clearTimeout(late); late = setTimeout(function () { last.abort(); }, 3000);      // no AbortSignal.timeout: older browsers lack it, and would wait for ever
+      return fetch(url, { cache: 'force-cache', signal: last.signal }).then(read).then(function (list) { rules = list; }).catch(function () { });
     }).then(function () { clearTimeout(late); asking = null; return rules || part; });
     return asking;
   }

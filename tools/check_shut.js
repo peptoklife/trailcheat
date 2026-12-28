@@ -56,6 +56,13 @@ function trip(g, from, to, shut, date, kind) {
   is('unsure: a way round that is not six times as long comes first', trip(g, P(-6, 5), P(6, 5), place(Object.assign({}, main, { unsure: 'Why.' }))), { ok: true, km: 17 });
   is('unsure and the only way: used, and said', trip(g, A, P(0, -5), place(Object.assign({}, main, { unsure: 'Why.' }))), { ok: true, km: 11, maybe: ['x/0'] });
   is('a box instead of a line', trip(g, A, B, place({ name: 'Main Road', who: 'motor', in: [[-110.015, 39.99, -109.98, 40.01]], on: ['main road'] })), { ok: true, km: 28, around: ['x/0'] });
+  {                                      // a road without a name, closed along a line, in a box, and on some days of the week
+    const h = net([['', 0, A, P(0, 0), B], ['Long Way', 0, A, P(-6, 8), P(6, 8), B]], names, [['unclassified', { access: 'yes' }]]), bare = Object.assign({}, main, { on: ['no name'] });
+    is('no name, along a line', trip(h, A, B, place(bare)), { ok: true, km: 28, around: ['x/0'] });
+    is('no name, in a box', trip(h, A, B, place({ name: 'Here', who: 'all', in: [[-110.1, 39.99, -109.9, 40.01]], on: ['no name'] })), { ok: true, km: 28, around: ['x/0'] });
+    is('no name never means a road with one', trip(g, A, B, place(bare)), { ok: true, km: 10 });
+    is('no name with neither is a broken entry', W.readRules({ v: 1, hikes: place({ name: 'Here', who: 'all', on: ['no name'] }) }).whole, false);
+  }
   is('a straight leg out of it', W.solve(g, 'car', 110, [P(0.5, 0), B], [false, true], '2027-01-10', shut), [{ straight: true, inside: [['x/0'], []], over: { 'x/0': 'shut' } }]);
   is('a box around the trip\'s square only', trip(g, A, B, place(main, { box: [-90, 30, -89, 31] })), { ok: true, km: 10 });
   is('another "shut" than this reads', trip(g, A, B, place({ name: 'x', who: 'nobody', on: ['12'] })), { ok: true, km: 10 });
@@ -101,6 +108,8 @@ function trip(g, from, to, shut, date, kind) {
   is('one entry of two is broken', whole({ ...fine, shut: [fine.shut[0], { name: 'M' }] }), [false, 1]);
   is('a list from before the closures were in it', whole(fine, { ...fine, ...rule, shut: undefined }), [false, 1]);
   is('a list that lost an entry', W.readRules({ v: 1, count: 2, hikes: [fine] }).whole, false);
+  is('two places without an id: not whole, and never one key', (r => [r.whole, new Set(r.list.map(h => h.id)).size])(W.readRules({ v: 1, count: 2, hikes: [{ ...fine, id: undefined }, { ...fine, id: '' }] })), [false, 2]);
+  is('closed on one of two dates: that date', (() => { W.solve(g, 'car', 110, [A, B], [false, false], ['2026-12-31', '2027-01-01'], place({ ...main, days: ['2027-01-01', ''] })); const c = W.about(g, ['2026-12-31', '2027-01-01'])['x/0']; return [c.how, c.on]; })(), ['shut', ['2027-01-01']]);
   is('no list', W.readRules(null), { whole: false, list: [] });
   is('the list of the site itself', W.readRules(JSON.parse(fs.readFileSync(path.join(ROOT, 'layers', 'permits.json')))).whole, true);
   is('a very short closure', trip(g, A, P(3, 0), place({ name: 'M', who: 'motor', on: ['12'], in: [[-110.0101, 39.99, -110.00995, 40.01]] })).around, ['x/0']);
@@ -117,6 +126,8 @@ is('every year, over New Year', ['2026-11-09', '2026-11-10', '2027-01-01', '2027
 is('every year, in summer', ['2027-05-14', '2027-05-15', '2027-09-30', '2027-10-01'].map(on(['05-15', '09-30'])), ['', 'shut', 'shut', '']);
 is('through the Sunday of the first weekend in April', ['2027-04-04', '2027-04-05', '2029-04-08', '2029-04-09'].map(on(['01-01', '04-sun1'])), ['shut', '', 'shut', '']);
 is('to the first Saturday of April', ['2027-04-03', '2027-04-04', '2028-04-01', '2028-04-02'].map(on(['01-01', '04-sat1'])), ['shut', '', 'shut', '']);
+is('to Labor Day', ['2027-09-06', '2027-09-07', '2028-09-04', '2028-09-05'].map(on(['01-01', '09-mon1'])), ['shut', '', 'shut', '']);
+is('from the day after Labor Day', ['2027-09-06', '2027-09-07', '2028-09-04', '2028-09-05', '2029-01-10'].map(on(['09-tue1', '06-14'])), ['', 'shut', '', 'shut', 'shut']);
 is('every year, and longer', ['2027-05-15', '2027-05-16', '2027-08-16', '2027-08-17', '2027-12-31'].map(on(['01-01', '05-15'], { late: 1 })), ['shut', 'after', 'after', '', '']);
 is('longer, over New Year', ['2028-03-02', '2028-03-03'].map(on(['11-01', '11-30'], { late: 1 })), ['after', '']);
 is('once, with an end', ['2026-10-31', '2026-11-01', '2027-02-28', '2027-03-01', '2027-04-30'].map(on(['2026-11-01', '2027-02-28'])), ['', 'shut', 'shut', 'after', '']);
@@ -124,6 +135,7 @@ is('no end is known: however old it is', ['2026-12-28', '2027-12-28', '2031-07-0
 is('no days at all', ['2031-07-01'].map(on(undefined)), ['shut']);
 is('usually open by then', ['2027-05-30', '2027-05-31', '2029-01-01'].map(on(['', ''], { usual: '2027-05-31' })), ['shut', 'usual', 'usual']);
 is('two days: closed on either is closed', W.stands({ days: ['2027-01-01', '2027-03-01'] }, ['2026-12-31', '2027-01-01']), 'shut');
+is('may open on some days of the week, and single days', ['2027-01-14', '2027-01-15', '2027-01-17', '2027-01-18', '2027-01-19'].map(on(['', ''], { unsure: 'Why.', opens: { week: [5, 6, 0], also: ['2027-01-18'] } })), ['shut', 'unsure', 'unsure', 'unsure', 'shut']);
 is('unsure', ['2027-01-10'].map(on(['', ''], { unsure: 'Why.' })), ['unsure']);
 is('names', ['cherry gap road', '13s77', 'fr 13s77'].map(n => W.calls('Cherry Gap Road (FR 013S77)').includes(n)), [true, true, true]);
 is('numbers', [W.calls('FR 0178').includes('178'), W.calls('Kents Lake Road (Fr 137)').includes('137'), W.calls('CA 180').includes('180')], [true, true, false]);

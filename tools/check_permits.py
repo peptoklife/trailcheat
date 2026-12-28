@@ -4,8 +4,8 @@
 
 Each hike: "area" (square id), "names" (how the trail's name starts, or the number of a Forest Service route without a name; "*": every hiking trail in the box, with "wild" only those in
 wilderness), "not" (names that start the same and are not meant), "box" (west, south, east, north), "rules" ([what, plain sentence] in our own words), and, for a rule that knows its days, the first and the last: "2027-01-21", "2027-02-06" once ("" as first: already
-on), "01-01", "05-15" every year ("04-sat1": the first Saturday of April, "04-sun1": the day after it); js/permits.js starts and ends it). "look" behind the days: the last one is not the agency's end but our own day to
-look again, for a date that is only usual, planned or guessed; "dry" or "longer": a yearly closure that can go on after its last day. Then "by" and "link" (the official page),
+on), "01-01", "05-15" every year ("04-sat1": the first Saturday of April, "04-sun1": the day after it; "09-mon1" and "09-tue1": the first Monday of September, which is Labor Day, and the day after it); js/permits.js starts and ends it). "look" behind the days: the last one is not the agency's end but our own day to
+look again, for a date that is only usual, planned or guessed; "dry" or "longer": a yearly closure that can go on after its last day; a date: the last day of the order of a yearly closure, in the rule and in its alert (after it the words ask to check first). Then "by" and "link" (the official page),
 "more" (other official pages), "read" (the day a person or tool read it there), "aka" ([name for Search, lng, lat]), "long" (long trails that Search knows by one point
 only: said there too), "road" (also said to
 trips by car), "land" (also said on a tap on land of these names or, where it has none, of this kind), "parts" (several boxes for a long place; "box" is the one around them),
@@ -54,7 +54,7 @@ def days(first, last):
     once = last is not None and re.fullmatch(r"\d{4}-\d\d-\d\d", last)
     try:
         for d in (first, last):
-            if not once and re.fullmatch(r"\d\d-s(at|un)1", d or ""):
+            if not once and re.fullmatch(r"\d\d-(sat|sun|mon|tue)1", d or ""):
                 d = d[:3] + "01"
             if d or not once:
                 datetime.date.fromisoformat(d if once else "2028-" + d)
@@ -72,6 +72,28 @@ def off(q, way):
         t = max(0, min(1, -(ax * dx + ay * dy) / n)) if n else 0
         best = min(best, math.hypot(ax + t * dx, ay + t * dy))
     return best
+
+
+# Lines more than 5 km from the rest of their place. Each was looked at by its name and number, and belongs to the rule; any other is a road of the same name or number elsewhere.
+FAR = {"hume-lake-winter-tracks": 2, "big-bear-closed-roads": 5, "san-jacinto-roads": 3, "sierra-closed-trails": 3, "death-valley-flood-roads": 3, "coyote-canyon": 2, "fishlake-richfield": 2, "fishlake-fillmore": 5, "fishlake-fremont": 3,
+       "south-hills": 2, "lake-county-passes": 2, "ophir-last-dollar": 3, "pictured-rocks-roads": 4, "west-mojave-county-roads": 8, "gold-mountain-fire-roads": 2, "deep-creek-mountains": 2,
+       "left-hand-collet": 2, "smoky-mountain-road": 3}
+
+
+def stray(h):
+    """Pieces of the lines of a place that lie more than 5 km from all others: [sentence]."""
+    out = []
+    for key in ("way", "alertway"):
+        lines = h.get(key) or []
+        near = lambda a, b: any(off(q, b) < 5000 for q in a) or any(off(q, a) < 5000 for q in b)
+        groups = []
+        for l in lines:
+            mine = [g for g in groups if any(near(l, m) for m in g)]
+            groups = [g for g in groups if g not in mine] + [[l] + [m for g in mine for m in g]]
+        if len(groups) > 1 and len(groups) != FAR.get(h["id"]):
+            groups.sort(key=len)
+            out.append(f"its lines ({key}) lie in {len(groups)} groups more than 5 km apart; one is at {groups[0][0][0]}: look whether it is the road that the rule means, then write the number into FAR")
+    return out
 
 
 def steps(way):                                             # points along a line, about 40 m apart
@@ -178,9 +200,14 @@ def main():
         if (datetime.date.today() - day).days > 120:
             old.append(code)
     print("No state rule, so the map says it could not be read:", ", ".join(sorted(known - set(data["states"]))))
+    nameless = [f"{n}: {h.get('area')}, {h.get('names')}" for n, h in enumerate(hikes) if not (isinstance(h.get("id"), str) and h["id"])]
+    if nameless:
+        sys.exit("Without an id the planner takes two closures for one. Give these places an id: " + "; ".join(nameless))
     for h in hikes:
         def wrong(what):
             bad.append(f"{h['id']}: {what}")
+        if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", h["id"]):
+            wrong("an id is small letters and numbers with - between them")
         if h["id"] in seen:
             wrong("this id is used twice")
         seen.add(h["id"])
@@ -233,11 +260,26 @@ def main():
                 wrong(f"{url} is not on a host js/permits.js allows")
         if h.get("ride") and not h.get("foot") and any(re.search(r"\b(to everyone|nobody|no one|all people)\b", r[1]) for r in h["rules"]):
             wrong("closes ground to everyone, but walkers and cyclists do not get it (foot)")
-        for what in shut_rules.wrong(h):
+        for what in shut_rules.wrong(h) + shut_rules.silent(h, datetime.date.today()) + stray(h):
             wrong(what)
+        orders = {x[-1] for x in h["rules"] + (h["alert"] if isinstance(h.get("alert"), list) else []) if len(x) > 3 and re.fullmatch(shut_rules.YEARLY, x[-2] or "") and re.fullmatch(shut_rules.ONCE, x[-1] or "")}
+        if len(orders) > 1 or orders and isinstance(h.get("alert"), list) and not all(a[-1] in orders for a in h["alert"]):
+            wrong("the rule and its alert must have the same last day of the order")
         for kind, words, *when in h["rules"] + ([["Alert", *a] for a in h["alert"]] if isinstance(h.get("alert"), list) else []):
-            if len(when) > 2 and when[2:] != ["look"] and not (when[2:] in (["dry"], ["longer"]) and len(when[1]) == 5):
-                wrong("behind the two days only: look, or dry or longer behind a yearly closure")
+            yearly = len(when) > 1 and re.fullmatch(shut_rules.YEARLY, when[1] or "")
+            order = when[2] if len(when) == 3 and re.fullmatch(shut_rules.ONCE, when[2] or "") else None
+            if len(when) > 2 and when[2:] != ["look"] and not (yearly and (when[2:] in (["dry"], ["longer"]) or order)):
+                wrong("behind the two days only: look, or dry, longer or the last day of the order behind a yearly closure")
+            if order:
+                shut_rules.datetime.date.fromisoformat(order)
+                if kind != "Alert" and not shut_rules.spoken(order, words):
+                    wrong(f"its order ends on {order}, and its words do not say so")
+                if order < datetime.date.today().isoformat():
+                    over.append(f"{h['id']} (the order ended on {order})")
+            if yearly and not order and re.search(r"\border\b[^.]*\b(runs|ends|lasts|holds)\b[^.]* 20\d\d", words):
+                wrong("its words say when the order ends: put that day behind the two days, in the rule and in the alert")
+            if re.search(r"Labor Day|first Monday of September", words) and not any(re.fullmatch(r"09-(mon|tue)1", x or "") for x in when[:2]) and yearly:
+                wrong("speaks of Labor Day and has a fixed day: use 09-mon1, or 09-tue1 for the day after")
             if kind == "Closed" and re.search(r"until the (road is|roads are) dry|closed longer", words) and when[2:] not in (["dry"], ["longer"]):
                 wrong("it can go on after its last day: it needs dry or longer")
             if kind == "Closed" and h.get("foot") and not PEOPLE.search(words):
