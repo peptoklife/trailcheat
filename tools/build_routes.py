@@ -36,6 +36,7 @@ import re
 import sys
 
 import areas
+import check_built
 import fetch_mvum
 import old_names
 import roads
@@ -1015,5 +1016,7 @@ def list_files(built=None):
 
 if __name__ == "__main__":
     if "--list" not in sys.argv:
+        read = (check_built.noted(areas.AREA) or {}).get("layers") or check_built.sums(areas.AREA)      # it reads the layer files: what those were built from
         build()
+        check_built.note(areas.AREA, read, "routes")
     list_files(None if "--list" in sys.argv else areas.AREA)

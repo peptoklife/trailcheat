@@ -17,6 +17,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 import build_sizes
+import check_built
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STEPS = os.path.expanduser("~/.cache/trailcheat/steps")
@@ -74,5 +75,7 @@ if __name__ == "__main__":
     os.makedirs(STEPS, exist_ok=True)
     with ThreadPoolExecutor(a.at_once) as pool:
         good = all(list(pool.map(area, a.areas)))
+    if set(ONLY or BUILD) & set(BUILD):
+        good = not check_built.main(a.areas) and good    # do the layers say what their sources say?
     build_sizes.write()                                  # what each file takes on a phone, for "Save this area for offline"
     sys.exit(0 if good else 1)
