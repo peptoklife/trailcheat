@@ -566,6 +566,17 @@ AREAS = {     # west, south, east, north
     "showlow": {"name": "Pinetop, Show Low and Greens Peak", "box": (-110.20, 34.045, -109.40, 34.625), "states": ("AZ",)},
     "redrocknv": {"name": "Las Vegas, Red Rock Canyon and Mount Charleston", "box": (-115.80, 35.785, -115.00, 36.365), "states": ("NV",)},
     "valleyoffire": {"name": "Valley of Fire, Logandale Trails and Overton", "box": (-115.00, 36.365, -114.20, 36.995), "states": ("NV",)},
+    # Arizona and New Mexico by popularity (27 Dec 2026): Lake Mead, Page, Saguaro, Wickenburg, Safford, Oatman, Petrified Forest, Chaco.
+    "lakemead": {"name": "Lake Mead, Hoover Dam and Black Canyon", "box": (-115.00, 35.785, -114.20, 36.365), "states": ("NV", "AZ")},
+    "page": {"name": "Page, Lees Ferry and the Vermilion Cliffs", "box": (-111.80, 36.365, -111.00, 36.995), "states": ("AZ",)},
+    "ironwood": {"name": "Picacho Peak, Ironwood Forest and Saguaro West", "box": (-111.80, 32.305, -111.00, 32.885), "states": ("AZ",)},
+    "tucsonmountains": {"name": "The Tucson Mountains, Kitt Peak and Green Valley", "box": (-111.80, 31.725, -111.00, 32.305), "states": ("AZ",)},
+    "wickenburg": {"name": "Wickenburg, Vulture Peak and the Box Canyon trails", "box": (-113.40, 33.465, -112.60, 34.045), "states": ("AZ",)},
+    "safford": {"name": "Safford, Mount Graham, Hot Well Dunes and Aravaipa", "box": (-110.20, 32.305, -109.40, 32.885), "states": ("AZ",)},
+    "cochise": {"name": "Tombstone, Bisbee and Cochise Stronghold", "box": (-110.20, 31.332, -109.40, 32.305), "states": ("AZ",)},
+    "oatman": {"name": "Oatman, Bullhead City and Laughlin", "box": (-115.00, 34.625, -114.20, 35.205), "states": ("AZ", "NV", "CA")},
+    "petrifiedforest": {"name": "Petrified Forest and Holbrook", "box": (-110.20, 34.625, -109.40, 35.205), "states": ("AZ",)},
+    "chaco": {"name": "Chaco Canyon, the Bisti Badlands and Cuba", "box": (-108.60, 35.785, -107.80, 36.365), "states": ("NM",)},
     # Switzerland (26 Dec 2026): the first country outside the United States. Squares of the same size, on a grid of their own from 5.95 E, 45.81 N;
     # a few are longer or shorter at the border, so that no scrap of the country needs a square of its own. regions: the cantons, the one with the
     # most ground first (js/map.js lists a square under each of them).
