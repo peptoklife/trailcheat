@@ -2229,12 +2229,13 @@
   // Keep in step with downloads.html when a sheet is published.
   var RELEASE = 'https://github.com/peptoklife/trailcheat/releases/download/';
   // Ski areas with their own 3D map (ski/<name>/, made by tools/import_ski.py), and the ground each one covers.
-  // state: of its base area. acres: skiable, as the resort or the Forest Service gives it, else as widely listed; left out where sources disagree.
+  // state: of its base area. acres: skiable, as the resort or the Forest Service gives it, or its state's ski association; left out where none does (all read again on 28 December 2026).
   var SKI = [{ id: 'bogus-basin', name: 'Bogus Basin', state: 'ID', acres: 2600, at: 'ski/bogus-basin/', box: [-116.12489, 43.74995, -116.05449, 43.78823],
     snotel: '978:ID:SNTL', zone: -8, report: 'https://bogusbasin.org/your-mountain/conditions-webcams/' },
     { id: 'brundage', name: 'Brundage Mountain', state: 'ID', acres: 1920, at: 'ski/brundage/', box: [-116.1735, 44.9829, -116.1185, 45.0199],
       snotel: '370:ID:SNTL', zone: -8, station: 'Brundage Reservoir, 3 miles north', report: 'https://brundage.com/' },
-    { id: 'anthony-lakes', name: 'Anthony Lakes', state: 'OR', acres: 1100, at: 'ski/anthony-lakes/', box: [-118.24674, 44.95149, -118.23235, 44.96725], report: 'https://anthonylakes.com/berts-daily-report/' },
+    // No acres: no page found that states them (28 December 2026)
+    { id: 'anthony-lakes', name: 'Anthony Lakes', state: 'OR', at: 'ski/anthony-lakes/', box: [-118.24674, 44.95149, -118.23235, 44.96725], report: 'https://anthonylakes.com/berts-daily-report/' },
     { id: 'chipmunk-hill', name: 'Chipmunk Ski Hill', state: 'ID', at: 'ski/chipmunk-hill/', box: [-114.32457, 44.46617, -114.31848, 44.47255] },
     { id: 'discovery', name: 'Discovery Ski Area', state: 'MT', acres: 2200, at: 'ski/discovery/', box: [-113.28549, 46.2457, -113.21887, 46.28203],
       snotel: '850:MT:SNTL', zone: -8, station: 'Warm Springs, 4 miles away, near the height of the top', report: 'https://skidiscovery.com/trail-report/' },
@@ -2248,7 +2249,7 @@
     { id: 'rotarun', name: 'Rotarun', state: 'ID', at: 'ski/rotarun/', box: [-114.36852, 43.49116, -114.36217, 43.4986], report: 'https://www.rotarun.org/' },
     { id: 'soldier-mountain', name: 'Soldier Mountain', state: 'ID', acres: 1150, at: 'ski/soldier-mountain/', box: [-114.85503, 43.48094, -114.8271, 43.49775],
       snotel: '769:ID:SNTL', zone: -8, station: 'Soldier Ranger Station, at the foot of the mountain', report: 'https://soldiermountain.com/' },
-    { id: 'sun-valley-bald-mountain', name: 'Sun Valley, Bald Mountain', state: 'ID', acres: 2553, at: 'ski/sun-valley-bald-mountain/', box: [-114.41254, 43.64203, -114.36637, 43.68468], report: 'https://www.sunvalley.com/mountain-report' },
+    { id: 'sun-valley-bald-mountain', name: 'Sun Valley, Bald Mountain', state: 'ID', acres: 2533, at: 'ski/sun-valley-bald-mountain/', box: [-114.41254, 43.64203, -114.36637, 43.68468], report: 'https://www.sunvalley.com/mountain-report' },
     { id: 'sun-valley-dollar-mountain', name: 'Sun Valley, Dollar Mountain', state: 'ID', at: 'ski/sun-valley-dollar-mountain/', box: [-114.35396, 43.67323, -114.33354, 43.69183], report: 'https://www.sunvalley.com/mountain-report' },
     { id: 'tamarack', name: 'Tamarack Resort', state: 'ID', acres: 1610, at: 'ski/tamarack/', box: [-116.16536, 44.6657, -116.11925, 44.70076], report: 'https://tamarackidaho.com/snow-report' },
     { id: 'powder-mountain', name: 'Powder Mountain', state: 'UT', acres: 5000, at: 'ski/powder-mountain/', box: [-111.80752, 41.35798, -111.73310, 41.40046],
@@ -2261,7 +2262,7 @@
       snotel: '590:MT:SNTL', zone: -8, station: 'Lone Mountain, 8,820 ft', report: 'https://www.bigskyresort.com/current-conditions' },
     { id: 'heavenly', name: 'Heavenly', state: 'CA', acres: 4800, at: 'ski/heavenly/', box: [-119.94433, 38.91215, -119.87959, 38.96728],
       snotel: '518:CA:SNTL', zone: -8, station: 'Heavenly Valley, 8,540 ft', report: 'https://www.skiheavenly.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' },
-    { id: 'deer-valley', name: 'Deer Valley', state: 'UT', acres: 4500, at: 'ski/deer-valley/', box: [-111.52903, 40.58702, -111.43730, 40.64300],
+    { id: 'deer-valley', name: 'Deer Valley', state: 'UT', acres: 4300, at: 'ski/deer-valley/', box: [-111.52903, 40.58702, -111.43730, 40.64300],
       snotel: '814:UT:SNTL', zone: -8, station: 'Thaynes Canyon, 9,260 ft, 3 miles west', report: 'https://www.deervalley.com/explore-the-mountain/mountain-report' },
     { id: 'mt-bachelor', name: 'Mt. Bachelor', state: 'OR', acres: 4323, at: 'ski/mt-bachelor/', box: [-121.71938, 43.96394, -121.64826, 44.00447], report: 'https://www.mtbachelor.com/the-mountain/lift-trail-report/' },
     { id: 'mammoth-mountain', name: 'Mammoth Mountain', state: 'CA', acres: 3500, at: 'ski/mammoth-mountain/', box: [-119.05719, 37.62320, -118.98378, 37.65503], report: 'https://www.mammothmountain.com/on-the-mountain/mountain-report' },
@@ -2276,7 +2277,7 @@
       snotel: '457:CO:SNTL', zone: -8, station: 'Dry Lake, 8,240 ft, 4 miles north', report: 'https://www.steamboat.com/the-mountain/mountain-report' },
     { id: 'snowmass', name: 'Snowmass', state: 'CO', acres: 3342, at: 'ski/snowmass/', box: [-106.9847, 39.16003, -106.91588, 39.21285], report: 'https://www.aspensnowmass.com/four-mountains/snowmass/snow-and-grooming-report' },
     { id: 'keystone', name: 'Keystone', state: 'CO', acres: 3149, at: 'ski/keystone/', box: [-105.96157, 39.53776, -105.90715, 39.60584], report: 'https://www.keystoneresort.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' },
-    { id: 'winter-park', name: 'Winter Park', state: 'CO', acres: 3081, at: 'ski/winter-park/', box: [-105.80197, 39.83667, -105.75433, 39.89119],
+    { id: 'winter-park', name: 'Winter Park', state: 'CO', acres: 3095, at: 'ski/winter-park/', box: [-105.80197, 39.83667, -105.75433, 39.89119],
       snotel: '335:CO:SNTL', zone: -8, station: 'Berthoud Summit, 11,300 ft, 3 miles south', report: 'https://www.winterparkresort.com/the-mountain/mountain-report' },
     { id: 'breckenridge', name: 'Breckenridge', state: 'CO', acres: 2908, at: 'ski/breckenridge/', box: [-106.11377, 39.45091, -106.04759, 39.49985],
       snotel: '415:CO:SNTL', zone: -8, station: 'Copper Mountain, 10,500 ft, 3 miles west', report: 'https://www.breckenridge.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' },
@@ -2288,7 +2289,8 @@
       snotel: '1344:CO:SNTL', zone: -8, station: 'Alta Lakes, 11,290 ft', report: 'https://tellurideskiresort.com/snow-report/' },
     { id: 'loveland', name: 'Loveland', state: 'CO', acres: 1800, at: 'ski/loveland/', box: [-105.9262, 39.6641, -105.87375, 39.69367],
       snotel: '602:CO:SNTL', zone: -8, station: 'Loveland Basin, 11,410 ft', report: 'https://skiloveland.com/trail-lift-report/' },
-    { id: 'purgatory', name: 'Purgatory', state: 'CO', acres: 1635, at: 'ski/purgatory/', box: [-107.86124, 37.6159, -107.81089, 37.63479], report: 'https://www.purgatory.ski/mountain/weather-conditions-webcams/' },
+    // No acres: its own page says only "over 1,600" (28 December 2026)
+    { id: 'purgatory', name: 'Purgatory', state: 'CO', at: 'ski/purgatory/', box: [-107.86124, 37.6159, -107.81089, 37.63479], report: 'https://www.purgatory.ski/mountain/weather-conditions-webcams/' },
     { id: 'red-lodge', name: 'Red Lodge Mountain', state: 'MT', acres: 1635, at: 'ski/red-lodge/', box: [-109.37715, 45.17808, -109.33587, 45.20139],
       snotel: '407:MT:SNTL', zone: -8, station: 'Cole Creek, 7,910 ft', report: 'https://www.redlodgemountain.com/mountain/snow-report/' },
     { id: 'wolf-creek', name: 'Wolf Creek', state: 'CO', acres: 1600, at: 'ski/wolf-creek/', box: [-106.8065, 37.44982, -106.76964, 37.47861],
@@ -2330,7 +2332,8 @@
     { id: 'sunlight', name: 'Sunlight Mountain Resort', state: 'CO', acres: 749, at: 'ski/sunlight/', box: [-107.35108, 39.38217, -107.32769, 39.40107], report: 'https://sunlightmtn.com/explore/mountain-status/' },
     { id: 'eldora', name: 'Eldora Mountain', state: 'CO', acres: 680, at: 'ski/eldora/', box: [-105.60921, 39.93249, -105.58013, 39.94929],
       snotel: '564:CO:SNTL', zone: -8, station: 'Lake Eldora, 9,700 ft', report: 'https://www.eldora.com/the-mountain/current-conditions/trail-lift-status/' },
-    { id: 'brian-head', name: 'Brian Head Resort', state: 'UT', acres: 665, at: 'ski/brian-head/', box: [-112.86319, 37.67999, -112.8308, 37.70227],
+    // Acres: Ski Utah writes "650+"
+    { id: 'brian-head', name: 'Brian Head Resort', state: 'UT', acres: 650, at: 'ski/brian-head/', box: [-112.86319, 37.67999, -112.8308, 37.70227],
       snotel: '1154:UT:SNTL', zone: -8, station: 'Brian Head, 10,040 ft, 1 mile south-west', report: 'https://www.brianhead.com/weather-conditions-webcams/lifts-and-trails/' },
     { id: 'ski-santa-fe', name: 'Ski Santa Fe', state: 'NM', acres: 660, at: 'ski/ski-santa-fe/', box: [-105.802, 35.78555, -105.7771, 35.79709],
       snotel: '922:NM:SNTL', zone: -8, station: 'Santa Fe, 11,480 ft, 1 mile south', report: 'https://skisantafe.com/conditions/lift-trail-report' },
