@@ -216,7 +216,7 @@
       button('Find a road route', 'trip', function () { b.straight = false; changed(); }, li);
     } else if (l.ok) {
       text.textContent = miles(l.metres) + (l.via.length ? ' by ' + l.via.join(', ') : '');
-      var bare = Math.min(l.metres, l.sums.norec + l.sums.near + l.sums.unlisted + l.sums.wide + l.sums.doubt + l.sums.unread), off = l.off.filter(function (o) { return o > 15; });
+      var bare = Math.min(l.metres, l.sums.norec + l.sums.near + l.sums.unlisted + l.sums.wide + l.sums.doubt + l.sums.unread + l.sums.called), off = l.off.filter(function (o) { return o > 15; });
       if (bare > 30) el('p', miles(bare) + ' with no clear record for your vehicle', 'plan-warn', li);
       if (off.length) el('p', off.map(miles).join(' and ') + ' off the road, drawn as a straight line', '', li);
     } else {
@@ -300,7 +300,7 @@
     if (s.near > 0 || s.offseason > 0) messages.push('Possible closure.');
     if (t.off > 0) messages.push(miles(t.off) + ' off route. Move the point to a connected road or trail to enable Follow.');
     if (s.ground > 30 || s.tribal > 30 || s.military > 30) messages.push('Check land access.');
-    if (s.unlisted > 0 || s.doubt > 0 || s.unread > 0 || s.norec > 30 || s.highway > 30) messages.push('Check vehicle access.');
+    if (s.unlisted > 0 || s.doubt > 0 || s.unread > 0 || s.called > 0 || s.norec > 30 || s.highway > 30) messages.push('Check vehicle access.');
     if (s.climb > 0) messages.push('Part of it is a climb, not a hiking trail.');
     if (s.permit > 0 || s.official > 0) messages.push('Permit required.');
     return messages.join(' ');
@@ -377,6 +377,7 @@
       if (s.unlisted > 30 && land() === 'ON') note(miles(s.unlisted) + ' on roads the ministry lists with limits, without saying which. Read the signs.', true);
       else if (s.unlisted > 30) note(miles(s.unlisted) + ' on ground where motor vehicles may use only the routes on BLM’s list, and this part is not on it. Ask BLM before you drive it.', true);
       if (s.doubt > 0) note(miles(s.doubt) + ' where the land’s own agency lists your vehicle, but by Idaho Parks’ record it may be closed to it, or closed part of the year. Ask the land manager before you go.', true);
+      if (s.called > 0) note(miles(s.called) + ' on a road or trail whose own name says closed on that day, though its record lists it. Ask the ranger district before you go.', true);
       if (s.unread > 0) note(miles(s.unread) + ' with a limit on record that this map cannot check for ' + mine + ': \u201c' + t.limits.slice(0, 3).join('\u201d; \u201c') + '\u201d' + (t.limits.length > 3 ? ' and ' + (t.limits.length - 3) + ' more' : '') + '. Ask the land manager before you go.', true);
       if (land() === 'CH' && s.near > 0) note(miles(s.near) + ': beside or partly on a way recorded as closed. Check it before you go.', true);
       else if (s.near > 30) note(miles(s.near) + ': beside or partly on a route listed as closed to your vehicle. Check it before you go.', true);

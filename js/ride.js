@@ -42,7 +42,7 @@
   // '' (nothing is closed that day) or "closed today, listed 04/16 to 11/30"
   B.closedWords = function (note, given, at) { return when(given, at).map(function (w) { return VEHICLES.closedText(note, w.d, w.text); }).filter(Boolean)[0] || ''; };
   B.trailRows = function (p, yes, given, at) {      // on two dates at once the stricter row holds
-    function strict(t) { return /^(closed|not|only \d)/.test(t) ? 2 : /limit/.test(t) ? 1 : 0; }
+    function strict(t) { return /^(closed|not|only \d)/.test(t) ? 2 : /limit|^uncertain/.test(t) ? 1 : 0; }
     return when(given, at).map(function (w) { return VEHICLES.trail(p, w.d, w.text, yes); }).reduce(function (a, b) {
       return a.map(function (r, i) { return b[i] && strict(b[i][2]) > strict(r[2]) ? b[i] : r; });
     });
@@ -53,12 +53,12 @@
     (B.held('roads_added') || []).forEach(function (f) { if (f.properties.note) seen[f.properties.note] = 1; });
     return seen;
   }
-  function named(d) {                        // every name on them that closes it to this machine, or to a bicycle, that day
+  function named(d, forest) {                // every name on them that closes it to this machine, or to a bicycle, that day. forest: on the Forest Service's routes
     var seen = {};
-    ['trails', 'roads_added'].forEach(function (s) { (B.held(s) || []).forEach(function (f) { var n = f.properties.name; if (n && !seen[n] && VEHICLES.named(n, kind, d)) seen[n] = 1; }); });
+    (forest ? ['mvum_roads', 'mvum_trails'] : ['trails', 'roads_added']).forEach(function (s) { (B.held(s) || []).forEach(function (f) { var n = f.properties.name; if (n && !seen[n] && VEHICLES.named(n, kind, d)) seen[n] = 1; }); });
     return Object.keys(seen).sort();
   }
-  function loaded() { return Object.keys(limitsSeen()).concat(named(dayNumbers())).sort().join('|'); }
+  function loaded() { return Object.keys(limitsSeen()).concat(named(dayNumbers()), named(dayNumbers(), true)).sort().join('|'); }
   function narrow() {                        // are routes with the Black Hills' 62 inch limit loaded?
     return (B.held('mvum_trails') || []).some(function (f) { return /62 inches/.test(f.properties.rule || ''); });
   }
@@ -78,8 +78,10 @@
     var ask = open('ask_' + kind, d);
     // Idaho Parks' record shuts this vehicle out (p.bars, barred() in js/vehicles.js): dashed too, whatever the agency lists.
     var doubt = ['in', { car: 'c', motorcycle: 'm', atv: 'a', utv: 'u' }[kind], ['coalesce', ['get', 'bars'], '']], sure = ['!', doubt];
-    ask = ['any', ask, ['all', agency, doubt]];
-    agency = ['all', agency, sure];
+    // So does a Forest Service route whose own name says closed on a day that its record lists: the two disagree.
+    var called = ['any', doubt, ['in', ['coalesce', ['get', 'name'], ''], ['literal', named(d, true)]]];
+    ask = ['any', ask, ['all', agency, called]];
+    agency = ['all', agency, ['!', called]];
     var motor = ['all', ['==', ['get', 'motor'], true], ['!=', ['get', 'shut'], true], ['!=', ['get', 'wilderness'], true], away, ['!', ['in', ['coalesce', ['get', 'note'], ''], ['literal', shut]]]];
     var note = ['coalesce', ['get', 'note'], ''];
     // Dashed: no machine named, or only a state's list has it (by: for information, never "listed open"). Never compare two plain
@@ -217,7 +219,7 @@
     var d = dayNumbers(), all = ['coalesce', ['get', 'name'], ''], says = ['concat', ['coalesce', ['get', 'state'], ''], ' ', ['coalesce', ['get', 'note'], '']];
     var line = ['all', ['!=', ['get', 'wilderness'], true], ['!=', ['get', 'shut'], true], ['!', ['in', 'no bicycles', says]], ['!', ['in', all, ['literal', named(d)]]]];
     line.push(['!', ['in', ['coalesce', ['get', 'note'], ''], ['literal', Object.keys(limitsSeen()).filter(function (n) { return VEHICLES.noBikes({ note: n }, d); })]]]);
-    return { trails: line, roads: line, mvum: ['all', ['!=', ['get', 'nameshut'], true], ['!', ['in', 'no bicycles', says]]].concat(VEHICLES.parkShut(VEHICLES.badin.park, 'bicycle', d) ? [['!=', ['coalesce', ['get', 'park'], ''], VEHICLES.badin.park]] : []) };
+    return { trails: line, roads: line, mvum: ['all', ['!=', ['get', 'nameshut'], true], ['!', ['in', all, ['literal', named(d, true)]]], ['!', ['in', 'no bicycles', says]]].concat(VEHICLES.parkShut(VEHICLES.badin.park, 'bicycle', d) ? [['!=', ['coalesce', ['get', 'park'], ''], VEHICLES.badin.park]] : []) };
   }
   function routes() { return map.getLayersOrder().filter(function (id) { return ROUTES.test(id); }); }
   function apply() {

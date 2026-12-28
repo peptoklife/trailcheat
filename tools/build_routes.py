@@ -767,7 +767,7 @@ def build():
                        + ("trail classes and closed roads from swisstopo matched to it." if areas.SWITZERLAND else "trails of the Ontario Trail Network and roads of the Ministry of Natural Resources (Open Government Licence - Ontario) matched to it." if areas.ONTARIO else "US Forest Service and BLM records matched to it."),
             **({"land": "CH"} if areas.SWITZERLAND else {"land": "ON"} if areas.ONTARIO else {}),
             "tags": [json.loads(k) for k, _ in sorted(rows.items(), key=lambda kv: kv[1])],
-            "names": [text[i] for i in used_name], "recs": [json.loads(k) for k in fold],
+            "names": [text[i] for i in used_name], "recs": [json.loads(k) for k in fold], "bikes": 1,      # 1: the records say where bicycles are not allowed; js/plan-worker.js doubts an older file
             "stops": [[index[n], *s] for n, s in stops.items() if n in index],
             "count": [len(order), count],
             "nodes": base64.b64encode(out).decode(), "edges": base64.b64encode(packed).decode()}

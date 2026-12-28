@@ -19,7 +19,7 @@ function unpack(d) {
   }
   var N = d.count[0], E = d.count[1], x = Math.round(d.box[0] * ROUND), y = Math.round(d.box[1] * ROUND), r = reader(d.nodes), i, j;
   var a = { n: N, e: E, nx: new Int32Array(N), ny: new Int32Array(N), u: new Int32Array(E), v: new Int32Array(E), row: new Uint16Array(E), name: new Uint16Array(E),
-    rec: new Uint16Array(E), flag: new Uint8Array(E), len: new Float32Array(E), at: new Int32Array(E + 1), tags: d.tags, names: d.names, recs: d.recs, stops: d.stops, box: d.box, from: d.from, land: d.land };
+    rec: new Uint16Array(E), flag: new Uint8Array(E), len: new Float32Array(E), at: new Int32Array(E + 1), tags: d.tags, names: d.names, recs: d.recs, stops: d.stops, box: d.box, from: d.from, land: d.land, bikes: d.bikes };      // bikes: its records say where bicycles are not allowed (tools/build_routes.py)
   for (i = 0; i < N; i++) { x += r.signed(); y += r.signed(); a.nx[i] = x; a.ny[i] = y; }
   r = reader(d.edges);
   var pts = [], last = 0;
@@ -91,7 +91,7 @@ var F = { norec: 1, highway: 2, ground: 4, near: 8, season: 16, permit: 32, four
   mountain: 8192, alpine: 16384, unsigned: 32768, reserve: 65536,      // these four: Switzerland
   unlisted: 131072, wide: 262144, clear: 524288,                        // every flag has a bit of its own: say needs 32 of them
   doubt: 1048576, cross: 2097152,
-  official: 4194304, offseason: 8388608, climb: 16777216, unread: 33554432 };                    // doubt: listed by its agency, but Idaho Parks' record shuts this vehicle out; cross: a BLM route on land that BLM's list does not cover; official: on the list of the agency that runs the trail (OFFICIAL in tools/build_routes.py); offseason: along a state's trail on a day it is closed; unread: its record has a limit that nobody can read for this vehicle
+  official: 4194304, offseason: 8388608, climb: 16777216, unread: 33554432, called: 67108864 };                    // doubt: listed by its agency, but Idaho Parks' record shuts this vehicle out; cross: a BLM route on land that BLM's list does not cover; official: on the list of the agency that runs the trail (OFFICIAL in tools/build_routes.py); offseason: along a state's trail on a day it is closed; unread: its record has a limit that nobody can read for this vehicle
 F.limit = F.tribal; F.ends = F.listed;             // two that mean nothing there: a limit on traffic, and a road only for those who live on it or visit
 
 // Speeds in km/h, for a car or truck: the published table of OSRM, a widely used open route finder (profiles/car.lua, read
@@ -236,6 +236,7 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
       shut = !listed && !doubt;
       if (doubt && sure && same !== false && r.wide && (kind === 'car' ? !r.car : kind === 'utv')) say |= F.wide;
       if (listed && sure && same !== false && kind === 'car' && !openOn(r.car, d)) say |= F.clear;
+      if (listed && !big && LISTS.named(rec[1], kind, d)) { listed = false; doubt = true; if (sure && same !== false) say = say & ~F.clear | F.called; }      // its own name says closed that day, its record lists it: used last, and said
       // The permit the record names ("park", tools/fetch_mvum.py; its words are PARKS in js/map.js). A car or truck with a plate needs one on South Dakota's trails only.
       if ((listed || doubt) && sure && /^blackhills/.test(rec[6]) && (kind !== 'car' || rec[0] === 'T' && rec[6] !== 'blackhillswy')) say |= F.permit;
       if ((listed || doubt) && sure && kind === 'utv' && /\/62$/.test(rec[2])) say |= F.narrow;                     // Black Hills: 62 inches wide or less
@@ -252,10 +253,14 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
   }
   if (kind === 'bicycle' && rec && rec[0] === 'T' && (sure || path) && LISTS.parkShut(rec[6], kind, d)) return null;      // Badin Lake's order closes the OHV trails to bicycles too
   // Foot and horse only by Idaho Parks, closed to all use that day, or closed by the name in its record
-  if (kind === 'bicycle' && rec && /^[BRT]$/.test(rec[0]) && sure && !big && (rec[0] === 'B' ? LISTS.noBikes({ note: rec[3] }, d) || LISTS.named(rec[1], kind, d) : LISTS.shutName(rec[1]))) return null;
-  if (t.winter && kind !== 'foot' && !listed && within(1201, 331, d)) return null;      // "(Closed in Winter)" in its name, and no agency record that lists it for the day
+  if (kind === 'bicycle' && rec && /^[BRT]$/.test(rec[0]) && sure && !big && (rec[0] === 'B' && LISTS.noBikes({ note: rec[3] }, d) || LISTS.named(rec[1], kind, d))) return null;
+  // A file from before 28 Dec 2026 does not say if such a trail is closed to bicycles too: used last, and said, until the square is built again
+  if (kind === 'bicycle' && rec && rec.old && rec[0] === 'B' && sure && !big && /State record: Not for motor vehicles/.test(rec[3])) say |= F.unread;
+  if (t.winter && kind !== 'foot' && within(1201, 331, d)) {      // "(Closed in Winter)" in its name: closed, but where an agency's record lists it for the day the two disagree
+    if (listed) { listed = false; doubt = true; say = say & ~F.clear | F.called; } else if (!(say & F.called)) return null;
+  }
   if (t.noatv && (kind === 'utv' || kind === 'atv' && t.noatv !== 'utv')) return null;
-  if (kind === 'car' && path && !(a.say > 0 && a.own) && !(listed && (rec[0] === 'R' || rec[0] === 'T') || (listed || cross || vague) && rec[2] === 'All vehicles')) return null;
+  if (kind === 'car' && path && !(a.say > 0 && a.own) && !((listed || say & F.called) && (rec[0] === 'R' || rec[0] === 'T') || (listed || cross || vague || say & F.called) && rec[2] === 'All vehicles')) return null;
   if (ohv && path && !(a.say > 0 && a.own) && !listed && !doubt && !ask && !tight && !onList && !(cross && uses.indexOf(rec[2]) >= 0)) return null;
   if (kind === 'bicycle' && /^(footway|steps|bridleway)$/.test(cls) && !a.own) return null;
   if (kind !== 'foot' && flag & 4 && (path || cls === 'track')) return null;            // wilderness: no motors and no bicycles
@@ -272,7 +277,7 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
   if (park && !listed && (ohv && (path || /^(track|service)$/.test(cls)) || kind === 'car' && cls === 'track' && a.say <= 0)) return null;
   var minor = path || /^(track|service|road)$/.test(cls), dirt = /^(unclassified|residential)$/.test(cls) && t.surface !== 'paved';
   if (listed) say |= F.listed;
-  else if (doubt) say |= say & (F.wide | F.doubt | F.unread) ? 0 : F.norec;
+  else if (doubt) say |= say & (F.wide | F.doubt | F.unread | F.called) ? 0 : F.norec;
   else if (a.say <= 0 && !onList && !(say & (F.unlisted | F.doubt | F.unread))) {
     if (ohv ? minor || dirt : kind === 'car' ? minor || dirt && land === 1 : kind === 'bicycle' && cls === 'path') say |= F.norec;
   }
@@ -332,7 +337,7 @@ function join(list) {
     }
     g.pts.set(a.pts, p0 * 2);
     a.tags.forEach(function (t) { g.rows.push(a.land ? [t[0], t[1], a.land] : t); });
-    a.recs.forEach(function (r) { g.recs.push(r); });
+    a.recs.forEach(function (r) { r.old = !a.bikes; g.recs.push(r); });
     a.names.forEach(function (n) { g.names.push(n); });
     a.stops.forEach(function (s) { g.stops.set(to[s[0]], s); });
     n0 += a.n; e0 += a.e; p0 += a.pts.length / 2;
@@ -536,7 +541,7 @@ function tell(g, w, way, a, b) {           // a found way, as the page needs it
     if (say & F.unread) { var lim = g.recs[g.rec[e]][3]; if (out.limits.indexOf(lim) < 0) out.limits.push(lim); }
     if (say & F.official && out.lists.indexOf(g.recs[g.rec[e]][3]) < 0) out.lists.push(g.recs[g.rec[e]][3]);
     if (say & F.season) { var t = g.rows[g.row[e]][1], r = g.recs[g.rec[e]]; if (r && r.r && r.r.nodates && out.seasons.indexOf(NODATES) < 0) out.seasons.unshift(NODATES); Object.keys(t).forEach(function (k) { if ((/conditional$/.test(k) || k === 'seasonal') && out.seasons.indexOf(t[k]) < 0 && out.seasons.length < 3) out.seasons.push(t[k]); }); }
-    var bare = !!(say & (F.norec | F.near | F.alpine | F.unlisted | F.wide | F.doubt | F.cross | F.unread)), last = out.parts[out.parts.length - 1];
+    var bare = !!(say & (F.norec | F.near | F.alpine | F.unlisted | F.wide | F.doubt | F.cross | F.unread | F.called)), last = out.parts[out.parts.length - 1];
     if (last && last.bare === bare) last.line = last.line.concat(line.slice(1)); else out.parts.push({ bare: bare, line: line });
     if (g.flag[e] & 8) out.fords++;
     if (n < way.length - 1) {

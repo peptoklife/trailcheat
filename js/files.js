@@ -170,6 +170,7 @@
       say.push(p.rule ? p.rule + '.' : '');
       if (p.differ) say.push(p.differ);
       if (p.nameshut) { say.push(VEHICLES.nameSays(p.name)); flag = 'its name says closed'; } else if (noDates(p)) { say.push('The record gives no dates and no vehicles: ask the ranger district.'); flag = 'no dates in the record'; } else VEHICLES.words(p).forEach(function (w) { say.push(w[1] + ': ' + w[2] + '.'); });
+      say.push(VEHICLES.nameDiffers(p));
       if (p.nodates) say.push('Open only part of the year by its rule, but the dates are not in the record. Ask the ranger district before you go.');
       if (B.isRubicon(source, p)) say.push(B.RUBICON);
       if (flag) { /* nothing to compare */ } else if (!['jeep', 'atv', 'motorcycle', 'ask_car', 'ask_utv', 'ask_atv', 'ask_motorcycle'].some(function (k) { return inSeason(p[k], day); })) flag = 'closed on ' + dayText;
@@ -179,6 +180,7 @@
         else if (!v) flag = 'not open to ' + who;
         else if (!inSeason(v, day)) flag = 'closed to ' + who + ' on ' + dayText;
       }
+      if (!flag && (who ? [kind] : ['car', 'utv', 'atv', 'motorcycle']).some(function (k) { return VEHICLES.named(p.name, k, day); })) flag = kind === 'bicycle' ? 'closed by its name' : 'its name says closed, ask first';
     } else if (source === 'snow_trails') {
       src = 'Forest Service or state snowmobile trail records';
       say.push('Snowmobile trail, over snow only. Grooming, snow depth and closures are not known: ask the ranger district.');
