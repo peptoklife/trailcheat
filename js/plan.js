@@ -703,7 +703,7 @@
       'Roads © OpenStreetMap contributors, Open Database License (ODbL) 1.0, opendatacommons.org/licenses/odbl/1-0/, with ' + (land() === 'CH' ? 'trail classes © swisstopo' : land() === 'ON' ? 'Ontario Trail Network and Ministry of Natural Resources records (Open Government Licence – Ontario)' : 'Forest Service and BLM records') + ' where they match.';
     var tripDay = cur.day || (solved && solved !== today() ? solved : '');      // '': today, at each place by its own time zone
     function shut(lines) { return B.permits && B.permits.closedGround(lines, tripDay) ? 'CLOSED GROUND: ' : ''; }
-    var across = (!B.permits || !B.permits.ready() ? ['Not checked for permits, timed entry and closures.'] : B.permits.tripAlerts(t.lines, cur.kind, d)).concat('A straight line between two points, not a road or trail. Not checked on the ground.').join(' ');
+    var across = (!B.permits || !B.permits.ready() ? ['Not checked for permits, timed entry and closures.'] : B.permits.tripAlerts(t.lines, cur.kind, d).concat(B.permits.grounds(t.lines, tripDay))).concat('A straight line between two points, not a road or trail. Not checked on the ground.').join(' ');
     B.saveAs({ file: cur.name || 'trip', name: called(), desc: about, osm: true, words: 'Your points and the route, with its warnings. ' + (t.open ? 'A leg without a route is not in it.' : ''),
       points: cur.pts.map(function (p, i) { return { at: xy(p), name: letter(i) + (p.name ? ' ' + p.name : '') }; }),
       tracks: (t.roads.length ? [{ name: shut(t.roads) + called(), desc: about, segs: t.roads }] : []).concat(t.lines.length ? [{ name: shut(t.lines) + 'Straight lines, not a road or trail', desc: across, segs: t.lines }] : []) });

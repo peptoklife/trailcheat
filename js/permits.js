@@ -5,7 +5,7 @@
      B.permits.load()              a promise of the list; it fails when the list did not come, and the next call asks again
      B.permits.show(el, at, props, source, fit)   puts the rules for what was tapped into a popup, now or as soon as they are here. Until then the
                                    popup says "Closures and rules: loading", and that they could not be loaded when they do not come: never nothing
-     B.permits.said(props, lines, source)   the sentences for a trail or road that runs along these lines, for a file
+     B.permits.said(props, lines, source, day)   the sentences for a trail or road that runs along these lines, for a file (on the day picked, or today)
      B.permits.state(props, lines, source)  what the state asks of an off-highway vehicle there
      B.permits.alerts()            the places with an "alert": hours or closed ground without an outline (js/place-alerts.js)
      B.permits.trip(lines, kind, day)   the sentences for a trip by this kind of vehicle, by bicycle or on foot: for today and for the day of the trip ("2027-01-02")
@@ -89,7 +89,7 @@
     function ends(n) { var y = new Date(now).getUTCFullYear() - n; return Date.parse(y + '-' + fixed(r[3], y)); }
     var now = Date.parse([].concat(day)[0]), end = ends(0);
     if (end > now) end = ends(1);
-    return now - end < 93 * 864e5;
+    return now - end <= 93 * 864e5;      // the same day as the planner (js/plan-worker.js)
   }
   function beyond(r) {
     var last = new Date(Date.parse('2028-' + r[3])).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
@@ -113,7 +113,7 @@
   function shut(r, h) { return r[0] === 'Night' || r[0] === 'Closed' && !/^(later|off|over)$/.test(stage(r[2], r[3], today(h), r[4])); }
   // Who a closure is for, where it is not for everyone on foot too: never a bare "Closed". whom: the rule's own words, where the order excepts some vehicles or people
   function whom(h) { return h.whom ? ' to ' + h.whom : !h.ride || h.foot ? '' : h.bike ? ' to vehicles' : ' to motor vehicles'; }
-  function at_(h, s) { return !h.where ? s : h.where + (/^(Clos|Check|Night)/.test(s) ? ': ' + s.charAt(0).toLowerCase() + s.slice(1) : ''); }      // "If this is Camp Rock Road: closed now to motor vehicles"; a rule that closes nothing: "If this is Camp Rock Road"
+  function at_(h, s) { return !h.where ? s : h.where + ': ' + (/^.[a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s); }      // "If this is Camp Rock Road: closed now to motor vehicles", "...: permit on January 1, 2027"
   function label(r, h, at) { return at_(h, bare(r, h, at)); }
   function bare(r, h, at) {
     var s = r[0] === 'Closed' && r[2] !== undefined ? stage(r[2], r[3], today(h), r[4]) : '', to = whom(h);
@@ -235,7 +235,7 @@
   function strip(h, at) { var d = h.wide ? away(h, at) : Infinity; return d <= h.wide && !(h.clear && nearest(at, h.clear) <= Math.min(25, d)); }
   // Tapped on a trail of which only another stretch is closed (the boxes in "shut", which the planner goes by)?
   function beyondIt(h, at) {
-    if (!at || h.way || h.ground || !Array.isArray(h.shut) || !h.shut.every(function (s) { return !!s && Array.isArray(s.in); })) return false;
+    if (!at || h.way || h.ground || !Array.isArray(h.shut) || !h.shut.every(function (s) { return !!s && Array.isArray(s.in) && s.in.every(function (b) { return Array.isArray(b) && b.length === 4; }); })) return false;
     return !h.shut.some(function (s) { return s.in.some(function (b) { return inBox(b, [at.lng, at.lat], 0.0003); }); });
   }
   function inside(h, x) { return h.way ? h.way.some(function (w) { return touches(x, w); }) : boxes(h).some(function (b) { return x[0] <= b[2] && x[2] >= b[0] && x[1] <= b[3] && x[3] >= b[1]; }); }
@@ -518,9 +518,9 @@
   B.permits = {
     closes: closes, link: link,
     lost: LOST, lostRide: LOSTRIDE, motor: motor, rides: rides, ready: function () { return !!hikes; }, load: load, show: show,
-    said: function (props, lines, source) {      // ground closed to everyone counts whatever the line is: the track is called CLOSED GROUND, and here is why
-      return all().filter(function (h) { return grounded(h, lines) || about(h, motor(source, props)) && kinds(h, source) && (!called(h, props, false) ? !!h.wide && met([h], lines, 'foot').length > 0 : h.tight ? !barred(props) && met([h], lines).length > 0 : lines.some(function (l) { return meets(h, l) && !(h.shape && h.clear && !barred(props) && !strays(h.highways ? Object.assign({}, h, { clear: named(h) }) : h, l)); })); }).map(function (h) {
-        return sentence(worded(h, function (way) { return met([Object.assign({}, h, { way: way })], lines).length > 0; }, props));
+    said: function (props, lines, source, day) {      // ground closed to everyone counts whatever the line is: the track is called CLOSED GROUND, and here is why
+      return all(day).filter(function (h) { return grounded(h, lines) || about(h, motor(source, props)) && kinds(h, source) && (!called(h, props, false) ? !!h.wide && met([h], lines, 'foot').length > 0 : h.tight ? !barred(props) && met([h], lines).length > 0 : lines.some(function (l) { return meets(h, l) && !(h.shape && h.clear && !barred(props) && !strays(h.highways ? Object.assign({}, h, { clear: named(h) }) : h, l)); })); }).map(function (h) {
+        return (grounded(h, lines) ? h.by + '. ' : '') + sentence(worded(h, function (way) { return met([Object.assign({}, h, { way: way })], lines).length > 0; }, props), day && planned(h, day));
       });
     },
     state: function (props, lines, source) { return hikes && rides(source, props) ? ruled(lines) : []; },
@@ -535,7 +535,9 @@
     },
     // Do these lines touch ground closed to everyone? Then a file says it at the start of the track's name
     // ('CLOSED GROUND: '), on the day of the trip (day) or today: not for a closure that has not begun, is over or not in its season.
-    closedGround: function (lines, day) { return (hikes || []).some(function (h) { return grounded(h, lines) && h.rules.some(function (r) { return r[0] === 'Closed' && /^(now)?$/.test(stage(r[2], r[3], day || today(h), r[4])); }); }); },
+    closedGround: function (lines, day) { return (hikes || []).some(function (h) { var on = day && day > today(h)[0] ? day : today(h); return grounded(h, lines) && h.rules.some(function (r) { return r[0] === 'Closed' && /^(now)?$/.test(stage(r[2], r[3], on, r[4])); }); }); },      // a day gone by counts as today, as in planned()
+    // Why the track is called that, when and by whom: for a track that no other words come with
+    grounds: function (lines, day) { return all(day).filter(function (h) { return grounded(h, lines); }).map(function (h) { return h.by + '. ' + sentence(h, day && planned(h, day)); }); },
     // A trip has no trail names to go by, only its way: every rule whose ground it touches is said. With a motor, those about riding and about
     // the road; by bicycle or on foot, those about hiking, and of the riding places those that ask it of everyone.
     trip: function (lines, kind, day) {
