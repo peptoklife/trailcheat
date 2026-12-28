@@ -242,7 +242,55 @@
       soon();
     }).catch(function () { /* no names */ });
   }
-  // A summit is named only when no ground stands in the way, counting the curve of the earth.
+  // The buildings that are drawn (none when their switch is off), as the map stands them. Rings in metres east and north of the eye;
+  // foot and top over the eye are worked out each time, because the ground under them gets finer as its tiles arrive.
+  var blocks = [], blocksFrom = null, blocksEye = null;
+  function build() {
+    var drawn = map.getLayer('buildings-3d') && map.getLayoutProperty('buildings-3d', 'visibility') !== 'none', from = drawn && B.held('buildings') || null;
+    if (from !== blocksFrom || blocksEye !== eye) {
+      blocks = []; blocksFrom = from; blocksEye = eye;
+      (from || []).forEach(function (f) {
+        var g = f.geometry;
+        (!g ? [] : g.type === 'Polygon' ? [g.coordinates] : g.coordinates).forEach(function (rings) {
+          if (!rings[0] || rings[0].length < 4) return;
+          var x = 0, y = 0, n = rings[0].length - 1;
+          rings = rings.map(function (ring) { return ring.map(function (c) { return MC.fromLngLat(c); }); });
+          for (var i = 0; i < n; i++) { x += rings[0][i].x / n; y += rings[0][i].y / n; }       // MapLibre seats a block on the ground under its middle
+          var e = (x - eye.x) * eye.m, north = (eye.y - y) * eye.m;
+          rings = rings.map(function (ring) { return ring.map(function (c) { return [(c.x - eye.x) * eye.m, (eye.y - c.y) * eye.m]; }); });
+          blocks.push({ x: x, y: y, e: e, n: north, b: f.properties.b || 0, h: f.properties.h, rings: rings,
+            wide: Math.max.apply(null, rings[0].map(function (c) { return Math.hypot(c[0] - e, c[1] - north); })) });
+        });
+      });
+    }
+    blocks.forEach(function (b) {
+      var g = ground(b.x, b.y);
+      b.top = g === null ? null : g + b.h - eye.alt;
+      b.foot = b.b ? g + b.b - eye.alt : -1e9;                 // the lowest block goes down into the ground
+    });
+  }
+  // Whether a building stands in the line from the eye to a summit: se, cn the way there, slope its height over the distance, as it is drawn.
+  function behindBuilding(se, cn, far, slope) {
+    return blocks.some(function (b) {
+      if (b.top === null || Math.abs(b.e * cn - b.n * se) > b.wide || b.e * se + b.n * cn < -b.wide) return false;       // off to the side or at the back, as nearly all are
+      var at = [];                         // where the line goes in and out of the walls
+      b.rings.forEach(function (ring) {
+        for (var i = 1; i < ring.length; i++) {
+          var p = ring[i - 1], q = ring[i], u = p[0] * cn - p[1] * se, v = q[0] * cn - q[1] * se;       // how far to the side of the line
+          if (u > 0 === v > 0) continue;
+          var t = u / (u - v), d = (p[0] + t * (q[0] - p[0])) * se + (p[1] + t * (q[1] - p[1])) * cn;
+          if (d > 0) at.push(d);
+        }
+      });
+      at.sort(function (m, n) { return m - n; });
+      for (var i = at.length % 2; i + 1 < at.length; i += 2) {        // an odd number: the eye is inside this one, and sees out
+        var a = at[i] * slope, c = Math.min(at[i + 1], far) * slope;
+        if (at[i] < far && Math.min(a, c) < b.top && Math.max(a, c) > b.foot) return true;
+      }
+      return false;
+    });
+  }
+  // A summit is named only when no ground and no drawn building stands in the way, counting the curve of the earth.
   function drop(d) { return d * d * 0.87 / (2 * 6371000); }
   function visible(s) {
     var top = null, R = Math.min(200, s.d * 0.05) / eye.m;            // the name's point can miss the top by a little
@@ -255,13 +303,14 @@
     var angle = (s.up - drop(s.d)) / s.d;
     var hidden = walk(s.e / s.d, s.n / s.d, s.d - Math.max(250, s.d * 0.03), function (d, up) { return (up - drop(d)) / d > angle + 0.001; });
     s.angle = angle;
-    return hidden === null;
+    return hidden === null && !behindBuilding(s.e / s.d, s.n / s.d, s.d, s.up / s.d);
   }
   function think() {
     thinking = 0;
     if (!on || arriving) return;
     readTiles();
     settleEye();
+    build();
     var half = Math.atan(cam.w / 2 / cam.f) / RAD + 12;
     lookedAt = head;
     stale = false;
@@ -645,7 +694,9 @@
     stand(at);
   });
 
+  document.addEventListener('bcm:layers', function () { if (on && !arriving) soon(); });         // buildings on or off: other summits are in sight
   map.on('sourcedata', function (e) {
+    if (on && !arriving && e.sourceId === 'buildings' && e.sourceDataType === 'content') soon();
     if (!on || e.sourceId !== 'dem' || !e.tile || !e.tile.dem) return;
     demTiles = null;
     if (arriving) arrive(); else soon();
@@ -659,6 +710,11 @@
   B.stand = {
     here: stand,
     on: function () { return on; },
+    // For js/ski3d.js: where the eye is, and a point (0 to 1 world, metres) on the screen. Nothing while arriving.
+    eye: function () {
+      return !on || arriving || !cam ? null : { x: eye.x, y: eye.y, m: eye.m, alt: eye.alt, head: head, half: Math.atan(cam.w / 2 / cam.f) / RAD + 8,
+        project: function (x, y, z) { return toScreen((x - eye.x) * eye.m, (eye.y - y) * eye.m, z - eye.alt); } };
+    },
     turn: function (by, done) { if (!on || arriving) return; turnBy(by, 0); if (done) { stale = true; place(true); soon(); } },
     // 3D was switched off, or its heights never came: back to the flat map, where the visitor was.
     dropped: function () {
