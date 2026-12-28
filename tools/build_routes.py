@@ -605,6 +605,8 @@ class Records:
                     add(blm_record("trails", p), f["geometry"])
                 elif re.match(r"(Not for motor vehicles|Foot and horse only)[^/]*$", p.get("state") or "") and not p.get("motor"):       # Idaho Parks: it can only take away
                     add(["B", p.get("name", ""), "", "State record: Not for motor vehicles"], f["geometry"])
+                elif not p.get("motor") and not p.get("wilderness") and not p.get("by") and re.match(r"(BLM|State record): .*\bclos(ed|ure)\b", p.get("note") or "", re.I):       # "Closed January 1 - April 30. People ride here, but BLM has no decision": its closure, for the days it holds
+                    add(["B", p.get("name", ""), p.get("use", ""), p["note"]], f["geometry"])
                 elif season(p):
                     add(season(p), f["geometry"])
             for f in layer("roads_added", area):
