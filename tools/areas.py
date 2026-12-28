@@ -730,7 +730,7 @@ AREAS = {     # west, south, east, north
     # Riding areas in the next states, on the same grid (27 Dec 2026). Sources: arkansas.py, texas.py, oklahoma.py, missouri.py, louisiana.py.
     "brockcreek": {"name": "Brock Creek, Dover, Russellville and Mount Nebo", "box": (-93.40, 35.205, -92.60, 35.785), "states": ("AR",)},
     "millcreekar": {"name": "Mill Creek, White Rock Mountain, Ozark and Cove Lake", "box": (-94.20, 35.205, -93.40, 35.785), "states": ("AR",)},
-    "lakemeredith": {"name": "Lake Meredith, Blue Creek, Rosita Flats and Borger", "box": (-102.20, 35.205, -101.40, 35.785), "states": ("TX",)},
+    "lakemeredith": {"name": "Lake Meredith, Blue Creek, Rosita Flats and Fritch", "box": (-102.20, 35.205, -101.40, 35.785), "states": ("TX",)},
     "chickasawok": {"name": "Chickasaw, Sulphur, Turner Falls and Lake of the Arbuckles", "box": (-97.40, 34.045, -96.60, 34.625), "states": ("OK",)},
     "chadwick": {"name": "Chadwick, Hercules Glades and Table Rock Lake", "box": (-93.40, 36.365, -92.60, 36.945), "states": ("MO", "AR",)},
     "suttonbluff": {"name": "Sutton Bluff west, Eminence, Echo Bluff and the Current River", "box": (-91.80, 36.945, -91.00, 37.585), "states": ("MO",)},      # north edge off the grid: the riding trails and Taum Sauk stay whole
