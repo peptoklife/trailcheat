@@ -15,9 +15,11 @@ os.environ["AREA"] = "tuscarora"          # a square in Nevada: BLM's list and n
 import areas            # noqa: E402
 import blm_public       # noqa: E402
 import fetch_roads      # noqa: E402
+import utah as rules    # noqa: E402
 
 LON, LAT = (areas.BOX[0] + areas.BOX[2]) / 2, (areas.BOX[1] + areas.BOX[3]) / 2
 NOTE = "BLM: closed to motor vehicles"
+rules.only_listed_routes = lambda: (None, None)
 
 
 def line(north, start=0, end=1000):
@@ -32,7 +34,8 @@ def free(north, *at):
     return ("open", "", line(north, *at), {"open": True})
 
 
-def run(blm, trails=(), osm=(), total=False):
+def run(blm, trails=(), osm=(), total=False, utah=False):
+    areas.UTAH = utah
     blm_public.road_items = lambda state: list(blm) if state == "NV" else []
     fetch_roads.arcgis = lambda *a, **k: []
     fetch_roads.overpass = lambda q: [{"tags": {"highway": "track"}, "geometry": [{"lon": x, "lat": y} for x, y in g["coordinates"]]} for g in osm]
@@ -72,7 +75,10 @@ SHORT = [      # (pieces, metres)
     ("one record of 60 m alone", run([free(0, 0, 60)], total=True), (0, 0)),
     ("one of 60 m that goes on from a road on the map", run([free(0, 1000, 1060)], trails=[line(0)], total=True), (1, 60)),
     ("one of 60 m that lies on a road on the map", run([free(3, 500, 560)], trails=[line(0)], total=True), (0, 0)),
-    ("a chain of 20 m records", run([free(0, x, x + 20) for x in range(0, 600, 20)], total=True), (30, 600)),
+    ("a chain of 20 m records: all but the two loose ends", run([free(0, x, x + 20) for x in range(0, 600, 20)], total=True), (28, 560)),
+    ("a stub of 20 m that only touches a road", run([free(0, 1000, 1020)], trails=[line(0)], total=True), (0, 0)),
+    ("the last 100 m of a closed record, the rest of it on a road on the map", run([shut(0, 0, 1100)], trails=[line(0)], total=True), (1, 100)),
+    ("a record of 60 m alone in Utah: stays, as it did before", run([free(0, 0, 60)], total=True, utah=True), (1, 60)),
     ("a chain of 60 m records that is a copy of a road 12 m beside it", run([shut(12, x, x + 60) for x in range(0, 600, 60)], trails=[line(0)], total=True), (0, 0)),
     ("an OpenStreetMap track of 60 m keeps its rule", run([], osm=[line(0, 0, 60)], total=True), (0, 0)),
 ]

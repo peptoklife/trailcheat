@@ -391,7 +391,8 @@ def main():
         """A record too short for the rule below: a part of a route when it joins on to another line and six tenths of it have no line beside them.
         A line that only meets it at one of its ends is not beside it."""
         ends = (pts[0], pts[-1])
-        if not (joined(ends[0], own) or joined(ends[1], own)):
+        meets = joined(ends[0], own) + joined(ends[1], own)
+        if not meets or meets == 1 and len(pts) * STEP < 28:      # a stub of a few metres would only cut the longer line beside it in two
             return False
         def alone(p):
             if not lines.covered(p, listed):
@@ -434,7 +435,8 @@ def main():
                     else:
                         whole.append(list(r))
                 for r in whole:
-                    if len(r) * STEP >= SHORTEST or short and kind == "closed" and len(r) * STEP >= 28 and (joined(pts[r[0]], own) or joined(pts[r[-1]], own)):
+                    if len(r) * STEP >= SHORTEST or short and len(r) * STEP >= 28 and (kind == "closed" or len(r) >= 0.6 * len(pts)) and (
+                            areas.UTAH or len(r) < len(pts) or joined(pts[r[0]], own) or joined(pts[r[-1]], own)):      # in Utah a record that stands alone stays too, as before
                         new.append(join(pts, r[0], -1, open_too)[::-1] + [pts[k] for k in r] + join(pts, r[-1], 1, open_too))
                 if source == "BLM" and kind != "closed" and barred:
                     new = [part for r in new for part in where_barred(r, barred)]
