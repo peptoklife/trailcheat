@@ -57,10 +57,10 @@ def clean(area, look=False):
                 if r[1] == "Campground, trailhead or site" and r[0] in cared - stays or not in_search(r[0], r[1]):
                     say(r[0], "not in Search", layer)
                 else:
-                    now = roads.capitals(roads.MARKS.sub("", r[0]) if r[1] in KINDS else r[0])
+                    now = old_names.fair(roads.capitals(roads.MARKS.sub("", r[0]) if r[1] in KINDS else r[0]), r[1], old_names.corners(r))
                     if now != r[0]:
-                        say(r[0], now, layer)
-                    if [now, *r[1:]] not in new:
+                        say(r[0], now or "not in Search", layer)
+                    if now and [now, *r[1:]] not in new:
                         new.append([now, *r[1:]])
         elif layer == "routes":
             new = {**d, "names": [old_names.fair(roads.public(n), "routes") or "" if n else n for n in d["names"]]}
