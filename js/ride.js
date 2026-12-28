@@ -83,15 +83,15 @@
   };
   // The trail kind that holds once the note is read too: the note is the stricter of the two. For the popup and js/files.js.
   B.useFits = function (p) {
-    var note = p.note || '', wide = /only vehicles (\d+) inches wide or less/i.exec(note);
-    if (/motorcycles only/i.test(note) || (wide && +wide[1] < 50)) return '';
-    if (/street-legal vehicles only/i.test(note)) return 'Street-legal';
-    return (p.use === 'UTV trail' || p.use === 'All vehicles') && (wide || /\bATVs only/i.test(note)) ? 'ATV trail' : p.use;
+    var note = p.note || '', wide = (note.match(/only vehicles \d+ inches wide or less/gi) || []).map(function (w) { return +/\d+/.exec(w)[0]; });
+    if (/motorcycles only|not for motor vehicles/i.test(note) || (wide.length && Math.min.apply(null, wide) < 50)) return '';
+    if (/street-legal vehicles only/i.test(note)) return wide.length || (p.use && p.use !== 'All vehicles') ? '' : 'Street-legal';
+    return (p.use === 'UTV trail' || p.use === 'All vehicles') && (wide.length || /\bATVs only/i.test(note)) ? 'ATV trail' : p.use;
   };
   // The width a trail listed for UTVs is limited to, where one over 50 inches may still fit: ", only 65 inches wide or less"
   B.utvWidth = function (p) {
-    var wide = /only vehicles (\d+) inches wide or less/i.exec(p.note || '');
-    return wide && +wide[1] > 50 && (p.use === 'UTV trail' || p.use === 'All vehicles') && !/(motorcycles|\bATVs|street-legal vehicles) only/i.test(p.note) ? ', only ' + wide[1] + ' inches wide or less' : '';
+    var wide = [0, Math.min.apply(null, ((p.note || '').match(/only vehicles \d+ inches wide or less/gi) || []).map(function (w) { return +/\d+/.exec(w)[0]; }))];      // the smallest of several
+    return isFinite(wide[1]) && wide[1] > 50 && (p.use === 'UTV trail' || p.use === 'All vehicles') && !/(motorcycles|\bATVs|street-legal vehicles) only/i.test(p.note) ? ', only ' + wide[1] + ' inches wide or less' : '';
   };
   function limitsSeen() {                    // every BLM limit on the roads and motor trails now loaded
     var seen = {};
