@@ -8,6 +8,7 @@
      B.permits.said(props, lines, source)   the sentences for a trail or road that runs along these lines, for a file
      B.permits.state(props, lines, source)  what the state asks of an off-highway vehicle there
      B.permits.alerts()            the places with an "alert": hours or closed ground without an outline (js/place-alerts.js)
+     B.permits.closedGround(lines)  true where these lines touch ground closed to everyone (a rule with "ground")
      B.permits.trip(lines, kind)   the sentences for a trip by this kind of vehicle, by bicycle or on foot
 
    A rule with "ride" is about motor vehicles: said on motor trails, roads and motor routes, not on hiking trails, unless it has "foot" too.
@@ -18,7 +19,7 @@
   'use strict';
   var B = window.BCM;
   if (!B) return;
-  var HOSTS = ['www.nps.gov', 'www.blm.gov', 'www.recreation.gov', 'www.parks.ca.gov', 'coloradosprings.gov', 'dec.ny.gov', 'www.phoenix.gov', 'www.nhstateparks.org',
+  var HOSTS = ['www.nps.gov', 'www.law.cornell.edu', 'www.blm.gov', 'www.recreation.gov', 'www.parks.ca.gov', 'coloradosprings.gov', 'dec.ny.gov', 'www.phoenix.gov', 'www.nhstateparks.org',
     'www.visitmaroonbells.com', 'visitglenwood.com', 'havasupaireservations.com', 'gomuirwoods.com', 'sedonashuttle.com', 'www.sgwa.org', 'www.mountwashingtonavalanchecenter.org', 'mt-washington.com',
     'www.grandcountyutah.net', 'stateparks.utah.gov', 'recreation.utah.gov', 'ohv.parks.ca.gov', 'www.eldoradocounty.ca.gov', 'cpw.state.co.us', 'azstateparks.com', 'dmv.nv.gov', 'ohv.nv.gov',
     'parksandrecreation.idaho.gov', 'www.oregon.gov', 'dol.wa.gov', 'app.leg.wa.gov', 'www.oria.wa.gov', 'fwp.mt.gov', 'ridenm.dgf.nm.gov', 'dor.sd.gov', 'dmv.ny.gov', 'legislature.maine.gov', 'legislature.vermont.gov', 'www.legislature.mi.gov', 'www.dnr.state.mn.us', 'docs.legis.wisconsin.gov', 'drive.ky.gov', 'oklahoma.gov', 'www.fs.usda.gov', 'hotspringsoffroadpark.com', 'www.michigan.gov', 'biologicaldiversity.org', 'www.azgfd.com', 'parks.nv.gov', 'trailsheaven.com', 'parks.lacounty.gov', 'dnr.wa.gov', 'gardenofgods.com', 'navajonationparks.org'];
@@ -33,7 +34,7 @@
   function pages(l) { return !l || Array.isArray(l) && l.every(function (x) { return Array.isArray(x) && words(x[0]) && words(x[1]); }); }
   function rule(s) { return !!s && words(s.say) && words(s.by) && words(s.link) && /^\d{4}-\d\d-\d\d$/.test(s.read) && pages(s.more); }      // of a state
   function sound(h) {
-    return !!h && Array.isArray(h.names) && h.names.length > 0 && h.names.every(words) && square(h.box) && [h.ride, h.foot, h.bike, h.along, h.trails, h.water].every(function (x) { return x === undefined || x === 1; }) && (!h.parts || Array.isArray(h.parts) && h.parts.length > 0 && h.parts.every(square)) &&
+    return !!h && Array.isArray(h.names) && h.names.length > 0 && h.names.every(words) && square(h.box) && [h.ride, h.foot, h.bike, h.along, h.trails, h.water, h.ground].every(function (x) { return x === undefined || x === 1; }) && (!h.parts || Array.isArray(h.parts) && h.parts.length > 0 && h.parts.every(square)) &&
       Array.isArray(h.rules) && h.rules.length > 0 && h.rules.every(function (r) { return Array.isArray(r) && words(r[0]) && words(r[1]); }) &&
       words(h.by) && words(h.area) && /^\d{4}-\d\d-\d\d$/.test(h.read) && [h.from, h.alert].every(function (x) { return x === undefined || words(x); }) && (!h.marks || Array.isArray(h.marks) && h.marks.every(function (m) { return Array.isArray(m) && number(m[0]) && number(m[1]) && words(m[2]); })) && [h.not, h.long, h.land].every(function (l) { return !l || Array.isArray(l) && l.every(words); }) && pages(h.more) &&
       (!h.aka || Array.isArray(h.aka) && h.aka.every(function (a) { return Array.isArray(a) && words(a[0]) && number(a[1]) && number(a[2]); }));
@@ -67,12 +68,14 @@
   function about(h, rides) { return rides ? !!h.ride : !h.ride || !!h.foot; }
   // A rule about a riding place's trails ("trails") is not said on the roads and streets between them.
   function kinds(h, source) { return !h.trails || !/^(mvum_roads|roads_added)$/.test(source); }
+  // Ground closed to everyone ("ground"): the place itself answers, whatever was tapped there and whatever is switched off
+  function shut(h, at, d) { return !!h.ground && boxes(h).some(function (b) { return inBox(b, at, d); }); }
   function called(h, p, search) {
     var mine = [p.name, p.part, p.also].filter(Boolean).map(B.bare);
     function starts(n) { n = B.bare(n); return mine.some(function (m) { return m === n || m.indexOf(n + ' ') === 0; }); }
     if ((h.not || []).some(starts)) return false;
     return h.names.concat(search ? (h.aka || []).map(function (a) { return a[0]; }) : []).some(function (n) {
-      if (n === '*') return !search && (!h.wild || !!p.wilderness) && !(h.ride && p.kind === 'main');      // not the highways through a riding place
+      if (n === '*') return !search && (!h.wild || !!p.wilderness) && (!!h.ground || !(h.ride && p.kind === 'main'));      // not the highways through a riding place
       return starts(n);
     });
   }
@@ -184,7 +187,12 @@
     var p = props || {}, search = source === 'search';
     if (/^CH/.test(p.src || '')) return;      // Ontario's rules are in js/ontario.js
     if (!/^(trails|mvum_roads|mvum_trails|roads_added|sites|search)$/.test(source) && !ground(source)) {      // no rule is about this, but until the list is here nobody can say so
-      if (!hikes) wait(el, LOSTLAND, function (box) { box.remove(); }, fit);
+      var only = function (box) { var g = hikes.filter(function (h) { return shut(h, [at.lng, at.lat], NEAR); }); if (g.length) fill(box, g); else box.remove(); };
+      if (!hikes) { wait(el, LOSTLAND, only, fit); return; }
+      var first = document.createElement('div'), head = el.querySelector('h3');
+      first.setAttribute('role', 'status');
+      if (head && head.parentNode === el) head.after(first); else el.prepend(first);
+      only(first);
       return;
     }
     var drives = motor(source, p) || search && /^(Motor|4x4|ATV|UTV|Bicycle and motorcycle|Forest road|BLM route|Riding place)/.test(p.kind || '');
@@ -198,6 +206,7 @@
     function far(h) { return search && !p.box && h.area === p.area && (h.long || []).some(function (n) { return B.bare(n) === B.bare(p.name || ''); }); }
     function here() {
       var found = hikes.filter(function (h) {
+        if (shut(h, [at.lng, at.lat], NEAR)) return true;
         if ((search ? drives || walks : source !== 'sites' && !ground(source)) && !about(h, drives)) return false;
         if (!kinds(h, source)) return false;
         if (far(h)) return true;
@@ -231,7 +240,10 @@
     },
     state: function (props, lines, source) { return hikes && rides(source, props) ? ruled(lines) : []; },
     alerts: function () { return (hikes || []).filter(function (h) { return h.alert; }).map(function (h) { return { say: h.alert, boxes: boxes(h), marks: h.marks || [], along: !!h.along }; }); },
-    tripAlerts: function (lines) { return (hikes || []).filter(function (h) { return h.alert && lines.some(function (l) { return meets(h, l); }); }).map(function (h) { return h.alert; }); },
+    // On foot or by bicycle: only the alerts about ground closed to everyone
+    tripAlerts: function (lines, kind) { return (hikes || []).filter(function (h) { return h.alert && (kind !== 'foot' && kind !== 'bicycle' || !!h.ground) && lines.some(function (l) { return meets(h, l); }); }).map(function (h) { return h.alert; }); },
+    // Do these lines touch ground closed to everyone? Then a file says it at the start of the track's name
+    closedGround: function (lines) { return (hikes || []).some(function (h) { return !!h.ground && lines.some(function (l) { return meets(h, l); }); }); },
     // A trip has no trail names to go by, only its way: every rule whose ground it touches is said. With a motor, those about riding and about
     // the road; by bicycle or on foot, those about hiking, and of the riding places those that ask it of everyone.
     trip: function (lines, kind) {
