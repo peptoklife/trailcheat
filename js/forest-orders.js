@@ -142,12 +142,7 @@
   function iso(t) { return new Date(t).toISOString().slice(0, 10); }
   // The time zone of the forest, never the visitor's clock: [the one its days start in, the one they end in]. Humboldt-Toiyabe (Nevada, California) goes by
   // Pacific time, the others of the Intermountain Region by Mountain time. A forest not named here gets both, so in doubt it is closed. The last day counts whole.
-  function zones(p) {
-    var n = p.forestname || '';
-    if (p.unitid === '06') return [/Malheur|Wallowa/.test(n) ? 'America/Denver' : 'America/Los_Angeles', 'America/Los_Angeles'];      // Oregon and Washington; those two reach Mountain time
-    return /Humboldt|Toiyabe/.test(n) ? ['America/Los_Angeles', 'America/Los_Angeles']
-      : /Ashley|Boise|Bridger|Teton|Caribou|Targhee|Dixie|Fishlake|Manti|Payette|Salmon|Challis|Sawtooth|Uinta|Wasatch/.test(n) ? ['America/Denver', 'America/Denver'] : ['America/Denver', 'America/Los_Angeles'];
-  }
+  var zones = VEHICLES.zones;
   function later(p) { return !!p.startdate && iso(p.startdate) > kit.today(zones(p)[0]) && !(p.enddate && p.startdate >= p.enddate); }
   function when(p) {
     if (!p.startdate && p.enddate && p.unitid === '06') return 'Until ' + utc(p.enddate) + '. The list gives no first day';

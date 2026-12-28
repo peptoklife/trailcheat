@@ -6,6 +6,7 @@ on the day in READ, with its dates. Every line must still be true when it is old
 A page that refuses scripts is left out, and "unread" says whose orders are missing.
 
     python3 tools/check_first.py            closures whose day has come: read the agency's page again, then change or take out the line
+                                           and closures that the trip planner keeps because no end is known (tools/shut_rules.py): read each before its road opens
     python3 tools/check_first.py --links    also opens every link once and lists the ones that do not answer
 Both also test that every state source on the Sources page is named on the front page, under the map (map.html) and on its state's page,
 and that a tap on land knows whose records it shows (LAND_FROM in js/map.js). A new source needs its words in NAMED.
@@ -19,6 +20,8 @@ import re
 import sys
 import urllib.error
 import urllib.request
+
+import shut_rules
 
 READ = "December 26, 2026"
 
@@ -277,6 +280,11 @@ PLACE = {
                                ("Rincon-Redbox Road and Williamson Rock (Angeles) in layers/permits.json: both orders end on December 31, 2026. Renewed, or take them out", "2026-12-30"),
                                ("San Gabriel Canyon OHV Area in layers/permits.json: closed after rain, look again", "2027-01-05"),
                                ("the closure of Mount Baldy in layers/permits.json", "2027-01-20"),
+                               ("orders renewed? Rincon-Redbox and Williamson Rock (Angeles) in layers/permits.json", "2026-12-31"),
+                               ("South Hills (Burley), Kemmerer and Pinedale winter ranges in layers/permits.json: BLM's dates for 2027", "2027-01-12"),
+                               ("Eldorado dirt roads (eldorado-dirt-roads) in layers/permits.json: made longer?", "2027-03-31"),
+                               ("the Wyoming habitat areas (whma-...) in layers/permits.json: the state's new list", "2027-04-15"),
+                               ("winter roads in layers/permits.json that end by themselves (passes, Kings Canyon, North Rim, Lassen): what do the pages say?", "2027-05-10"),
                                ("the closure of the Eaton Fire area in layers/permits.json", "2027-12-31"),
                                ("the falcon closures of Acadia in layers/permits.json: this year's", "2027-03-01"),
                                ("Shenandoah's campgrounds and the Old Rag lot in layers/permits.json", "2027-03-01"),
@@ -288,6 +296,22 @@ PLACE = {
                                ("Cement Flats in layers/permits.json", "2028-02-01"),
                                ("Coyote Gulch at Prairie City in layers/permits.json", "2028-06-01"),
                                ("the order on Max Patch in layers/permits.json", "2029-06-01"),
+                               ("the Redwood storm closures in layers/permits.json (redwood-storm): the park expected them to end on December 27", "2026-12-28"),
+                               ("orders that end on December 31, 2026 in layers/permits.json: Reds Meadow Road, Trail of 100 Giants, Hot Creek, the Radford Fire area", "2026-12-31"),
+                               ("the flood closures of Death Valley, the San Jacinto roads, Joshua Tree's Oasis of Mara and the River Mountains Loop in layers/permits.json: still on the pages?", "2027-01-10"),
+                               ("Flux Canyon (Coronado) in layers/permits.json", "2027-01-15"),
+                               ("Boca and Big Chief (Tahoe) in layers/permits.json", "2027-01-31"),
+                               ("Chaco's hours and the Marshall Gulch closure in layers/permits.json", "2027-03-01"),
+                               ("Carr Canyon (Coronado) in layers/permits.json", "2027-03-17"),
+                               ("Skull Rock (Joshua Tree) and the closed trails of the Sierra National Forest in layers/permits.json", "2027-03-31"),
+                               ("Swift Trail and the Big Lake highways in layers/permits.json: reopened?", "2027-04-15"),
+                               ("the Joshua Tree trail work, the Big Bear winter roads, the White Sage and Dragon Bravo closure and the Kings Canyon road in layers/permits.json", "2027-04-30"),
+                               ("the winter closures of Tioga, Sonora, Ebbetts, Glacier Point, Bodie, Lassen and the North Rim road in layers/permits.json: take each out as it reopens", "2027-05-10"),
+                               ("the Mineral King and Crystal Cave roads, the Hume Lake winter roads and road 1N98 in layers/permits.json", "2027-05-26"),
+                               ("Monache Meadows and Deep Creek in layers/permits.json", "2027-06-07"),
+                               ("Grays Peak, Barrett Lake and the 13 closed roads of Big Bear in layers/permits.json", "2027-07-29"),
+                               ("the Sitgreaves flood closures in layers/permits.json", "2027-12-31"),
+                               ("Miracle Hot Springs, the Mammoth and Hanna mill sites and the Bristlecone groves in layers/permits.json", "2028-02-01"),
                                ("the 518 acres and 2.3 miles the court wants closed at the Oregon Dunes", "2027-02-20"), ("the 88 unofficial trails at the Oregon Dunes", "2027-03-22")]},
     "tillamook-state-forest": {"rule": "When fire danger is high, the state stops riding here from 1 p.m. to 8 p.m. When it is extreme, riding is restricted further. Look up the fire danger before a summer trip.",
                                "links": [("Oregon Department of Forestry: restrictions and closures", "Fire", "https://www.oregon.gov/odf/fire/pages/restrictions.aspx"),
@@ -375,14 +399,14 @@ NAMED = {
     "washington-wildlife": ("Washington Department of Fish and Wildlife",), "washington-parks": ("Washington State Parks",), "washington-parcels": ("Washington counties",),
     "idaho-wildlife": ("Idaho Fish and Game",), "idaho-parcels": ("State of Idaho public parcel layer",), "idaho-parks": ("Idaho Parks and Recreation", "trails.idaho.gov"),
     "montana-library": ("Montana State Library",), "montana-wildlife": ("Montana Fish, Wildlife & Parks",),
-    "wyoming-wildlife": ("Wyoming Game and Fish Department",), "wyoming-snow": ("Wyoming State Trails",),
+    "wyoming-wildlife": ("Wyoming Game and Fish Department",), "wyoming-snow": ("Wyoming State Trails",), "wyoming-habitat": ("Wyoming Game and Fish Department",),
     "phoenix-parks": ("City of Phoenix park boundaries", "CC BY, changed"), "arizona-parks": (PAD,), "arizona-state": ("Arizona State Parks & Trails", "Arizona State Land Department", "Navajo County"),
     "nevada-wildlife": ("Nevada Department of Wildlife",), "douglas-nv": ("Douglas, Humboldt, Lander and Pershing counties",), "humboldt-nv": ("Douglas, Humboldt, Lander and Pershing counties",),
     "pershing-nv": ("Douglas, Humboldt, Lander and Pershing counties",), "lander-nv": ("Douglas, Humboldt, Lander and Pershing counties",),
     "utah-ugrc": ("Utah Geospatial Resource Center (UGRC), CC BY 4.0, changed",), "utah-land": ("Utah Trust Lands Administration",), "utah-wildlife": ("Utah Division of Wildlife Resources", "Utah State Parks"),
-    "colorado-wildlife": ("Colorado Parks and Wildlife",), "county-passes": ("San Miguel County", "San Juan County"), "colorado-parcels": ("State of Colorado Public parcels (accessed on",),
+    "colorado-wildlife": ("Colorado Parks and Wildlife",), "colorado-wildlife-areas": ("Colorado Parks and Wildlife",), "county-passes": ("San Miguel County", "San Juan County"), "colorado-parcels": ("State of Colorado Public parcels (accessed on",),
     "california-riding-parks": ("California State Parks", "BLM California"), "california-land": (PAD,), "california-wildlife": ("California Department of Fish and Wildlife deer zones (ds342) and public access lands (ds3077), CC BY 4.0, changed",),
-    "california-snow": ("California State Parks",), "nevada-county": ("Nevada County, California parcels, CC BY 4.0, changed",), "mono-county": ("processed from Mono County source data", "CC BY-SA 4.0"), "el-dorado": ("El Dorado County",),
+    "california-snow": ("California State Parks",), "fort-ord": ("U.S. Army Fort Ord Cleanup",), "west-mojave-closure": ("U.S. Fish and Wildlife Service", "San Bernardino County"), "nevada-county": ("Nevada County, California parcels, CC BY 4.0, changed",), "mono-county": ("processed from Mono County source data", "CC BY-SA 4.0"), "el-dorado": ("El Dorado County",),
     "new-mexico-state": ("New Mexico Department of Wildlife", "New Mexico State Parks"), "south-dakota-state": ("South Dakota Game, Fish and Parks",), "new-hampshire-state": ("NH Fish and Game Department, NH GRANIT and contributing agencies, changed",),
     "vermont-anr": ("Vermont Agency of Natural Resources",), "vermont-vcgi": ("Vermont Center for Geographic Information",), "vermont-snow": ("VAST trails on public land",),
     "virginia-dcr": ("Virginia Department of Conservation and Recreation",), "virginia-vgin": ("Virginia Geographic Information Network",), "virginia-forestry": ("Virginia Department of Forestry",),
@@ -456,6 +480,14 @@ def main():
             if last < today:
                 bad += 1
                 print(f"{where}: due {last}, read the agency’s page again: {what}")
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "layers", "permits.json"), encoding="utf-8") as f:
+        waiting = shut_rules.due(json.load(f)["hikes"])
+    for name, day, link in waiting:                          # the trip planner keeps these shut until somebody has read that they are open
+        if day <= today:
+            bad += 1
+            print(f"trip planner: {name} stays closed until its page is read again (due {day}), then change its rule, \"shut\" and \"read\" in layers/permits.json: {link}")
+    if waiting:
+        print(f"{len(waiting)} closures without an end keep a road out of the trip planner; the next to read: {waiting[0][0]} on {waiting[0][1]}")
     if "--links" in sys.argv:
         urls = sorted({url for _, own in every() for _, _, url in own.get("links", [])})
         for url in urls:

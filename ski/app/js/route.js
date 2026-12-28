@@ -41,7 +41,7 @@
       return index[k];
     }
     function alone(c) { nodes.push(c); edges.push([]); back.push(0); return nodes.length - 1; }   // a lift station or a place, joined only by the links below
-    function link(a, b, e) { edges[a].push({ to: b, m: e.m, cost: e.cost, kind: e.kind, f: e.f }); back[b]++; }
+    function link(a, b, e) { edges[a].push({ to: b, m: e.m, cost: e.cost, kind: e.kind, f: e.f, line: e.line }); back[b]++; }
 
     data.runs.features.forEach(function (f) {
       var p = f.properties, c = f.geometry.coordinates;
@@ -93,6 +93,20 @@
         near(c[0], 90, 4, false).forEach(function (q) { link(L.bottom, q.i, { m: q.m, cost: q.cost, kind: 'walk' }); });
       }
       lifts.push(L);
+    });
+    // Open ground between two runs, checked on the photo by hand: tools/import_ski.py, joins()
+    function spot(name, c, end) {
+      var hit = null, d = 15;
+      function see(i) { var m = metres(c, nodes[i]); if (m <= d) { d = m; hit = i; } }
+      if (end) lifts.forEach(function (L) { if (L.f.properties.name === name) see(L[end]); });
+      else runs.forEach(function (r) { if (r.f.properties.name === name) r.ids.forEach(see); });
+      return hit;
+    }
+    (data.runs.joins || []).forEach(function (j) {
+      var a = spot(j.from, j.line[0], j.from_lift && 'top'), b = spot(j.to, j.line[j.line.length - 1], j.to_lift && 'bottom'), m, way;
+      if (a === null || b === null || a === b || nodes[b][2] > nodes[a][2]) return;             // never up a hill
+      way = [nodes[a]].concat(j.line, [nodes[b]]); m = lengthOf(way);   // the line that was checked, whole, and the few steps along the runs to it
+      link(a, b, { m: m, cost: m / 0.8, kind: 'walk', line: way });
     });
     lifts.forEach(function (a) {
       lifts.forEach(function (b) {
@@ -158,7 +172,7 @@
       done[u] = true;
       if (goal[u]) { hit = u; break; }
       net.edges[u].forEach(function (e) {
-        if (e.f && avoid && avoid[keyOf(e.f)]) return;
+        if (avoid && (e.f ? avoid[keyOf(e.f)] : e.line && avoid.joins)) return;
         if (e.kind === 'run' && net.RANK[e.f.properties.color] > max) return;
         var d = q[0] + e.cost;
         if (dist[e.to] === undefined || d < dist[e.to]) { dist[e.to] = d; prev[e.to] = { from: u, e: e }; push(d, e.to); }
@@ -181,7 +195,8 @@
         out.push(last);
       }
       last.m += x.e.m; last.down += a[2] - b[2]; 
-      last.coords = last.coords.concat(x.e.kind === 'lift' ? liftLine(x.e.f, a) : [b]);
+      last.coords = last.coords.concat(x.e.kind === 'lift' ? liftLine(x.e.f, a) : x.e.line ? x.e.line.slice(1) : [b]);
+      last.join = last.join || !!x.e.line;
       if (x.e.kind === 'run' && net.RANK[x.e.f.properties.color] > (net.RANK[last.color] || 0)) last.color = x.e.f.properties.color;
     });
     // A few metres of an unnamed joining piece is not worth a line of its own.
@@ -211,7 +226,7 @@
       busy[u] = true;
       var b = null;
       net.edges[u].forEach(function (e) {
-        if (e.kind === 'lift') return;
+        if (e.kind === 'lift' || e.line) return;
         if (e.kind === 'run' && (net.RANK[e.f.properties.color] > max || net.nodes[e.to][2] > net.nodes[u][2] + 2)) return;
         if (e.kind === 'walk') {
           if (ends[e.to]) { if (!b && e.m <= 90) b = { m: 0, e: e }; return; }
@@ -226,7 +241,7 @@
     Object.keys(tops).forEach(function (t) {
       t = +t;
       net.edges[t].forEach(function (e) {
-        if (e.kind !== 'walk' || e.m > 90 || ends[e.to] || net.edges[e.to].length === 0) return;
+        if (e.kind !== 'walk' || e.line || e.m > 90 || ends[e.to] || net.edges[e.to].length === 0) return;
         var n = from(e.to);
         if (n && (!top || n.m > top.m)) top = { m: n.m, t: t, first: e };
       });
@@ -243,7 +258,7 @@
       net.lifts.forEach(function (B) {
         var d = net.nodes[A.top][2] - net.nodes[B.bottom][2];
         if (d <= (out ? out.d : 0)) return;
-        var shut = {}; net.lifts.forEach(function (L) { shut[keyOf(L.f)] = true; });
+        var shut = { joins: true }; net.lifts.forEach(function (L) { shut[keyOf(L.f)] = true; });
         var r = find(net, [{ i: A.top, cost: 0 }], [B.bottom], max, shut);
         if (r && r.path.every(function (x) { return x.e.kind !== 'walk' || x.e.m <= 90; })) { r.d = d; r.lift = A; out = r; }
       });

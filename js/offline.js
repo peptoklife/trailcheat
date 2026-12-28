@@ -108,6 +108,8 @@
   function glyphFile(start) {
     return FONT.replace('0-255', start + '-' + (start + 255));
   }
+  var SKI_FILES = ['lifts.geojson', 'trees.geojson', 'trees.bin', 'buildings.geojson'];
+  var skiFrom = {};                         // where a resort's page says its big files are: asked once a visit
   function layerFiles(all, recs) {
     var out = ['layers/areas.json'];
     // Search: the landmarks of every area, and every name within about 35 miles (also the summits named in the standing view)
@@ -126,6 +128,10 @@
     places.forEach(function (id) { out.push('layers/' + id + '/places.json'); });
     layers.forEach(function (id) {
       grid.byId.get(id).files.forEach(function (f) { if (f !== 'places') out.push('layers/' + id + '/' + f + '.json'); });
+    });
+    // A ski resort that 3D draws from somewhere in the saved square (the same measure, js/map3d.js): its lifts, trees and buildings for 3D (js/ski3d.js), usually 1 to 4 MB
+    (B.ski || []).forEach(function (s) {
+      if (recs.some(function (r) { return B.skiTouches(s, r.box); })) SKI_FILES.forEach(function (f) { out.push(s.at + 'data/' + f); });
     });
     recs.forEach(function (rec) {
       (rec.glyphs || []).forEach(function (start) {
@@ -174,7 +180,10 @@
     }
     held = have; siteHeld = whole;
   }
+  var SKI_BYTES = { 'lifts.geojson': 25000, 'trees.geojson': 100, 'trees.bin': 1040000, 'buildings.geojson': 1500000 };      // measured on 72 ski maps, 27 Dec 2026: buildings 8 KB to 3 MB, and these in MB
+  var SKI_BIG = { 'beaver-creek': 4.1, 'big-sky': 6.0, 'breckenridge': 8.5, 'deer-valley': 12.6, 'heavenly': 9.8, 'mammoth-mountain': 11.0, 'northstar': 3.1, 'okemo': 3.2, 'palisades-tahoe': 3.3, 'park-city': 21.5, 'rotarun': 3.5, 'snowmass': 3.7, 'steamboat': 5.2, 'sun-valley-bald-mountain': 8.1, 'sun-valley-dollar-mountain': 9.3, 'telluride': 5.8, 'vail': 3.6 };
   function weightOf(file) {                 // bytes, or null when the list does not say
+    if (file.indexOf('ski/') === 0) { var hill = file.split('/'); return hill[3] === 'buildings.geojson' && SKI_BIG[hill[1]] * 1e6 || SKI_BYTES[hill[3]]; }
     var name = file.slice(7, -5), p = name.split('/');
     var n = !weights ? null : p.length < 2 || p[0] === 'airports' ? weights.files[name] : (weights.areas[p[0]] || [])[weights.kinds.indexOf(p[1])];
     return n > 0 ? n : null;
@@ -188,12 +197,27 @@
       await lc.put(ROOT + f, new Response(JSON.stringify(all), { headers: { 'Content-Type': 'application/json' } }));
       return true;
     }
+    // An area can be deleted while its files are renewed: they are not fetched any more then, and not put back
+    function unwanted() { return renewing && f.indexOf('ski/') === 0 && layerFiles(all, list).indexOf(f) < 0; }
+    if (unwanted()) return false;
+    var hill = /^(ski\/[a-z0-9-]+\/)data\/(trees\.bin|buildings\.geojson)$/.exec(f), far = '';
+    if (hill) {
+      if (!skiFrom[hill[1]]) {
+        var page = await get(ROOT + hill[1], job, true);
+        if (!page) return false;
+        skiFrom[hill[1]] = (/data-files="(ski\/[a-z0-9-]+\/[0-9a-f]{12}\/)"/.exec(await page.body.text()) || [0, 'here'])[1];
+      }
+      if (skiFrom[hill[1]] !== 'here') far = STORAGE + skiFrom[hill[1]] + 'data/' + hill[2];
+    }
     var m = /^layers\/([^/]+)\/(.+)\.json$/.exec(f), a = m && all.filter(function (o) { return o.id === m[1]; })[0];
-    var from = a && a.from ? layerFile(a, m[2]) : '', had = from && await lc.match(ROOT + f);
+    var from = far || (a && a.from ? layerFile(a, m[2]) : ''), had = from && await lc.match(ROOT + f);
     if (had && had.headers.get('X-From') === from) return true;
+    if (unwanted()) return false;
     var r = await get(from || ROOT + f, job, true);
     if (renewing && !list.length) return false;       // the last saved area was deleted meanwhile: do not bring its files back
+    if (r && unwanted()) return false;
     if (r) await put(lc, ROOT + f, r, from);
+    if (r && unwanted()) await lc.delete(ROOT + f);
     return !!r;
   }
 
@@ -272,7 +296,7 @@
     return !!n && (n.saveData === true || n.type === 'cellular' || /2g|3g/.test(n.effectiveType || ''));
   }
   async function copySite(job) {
-    var name = 'bcm-site-' + Date.now(), c = await caches.open(name), files = [FONT, 'js/plan-worker.js', 'js/pack-worker.js'], seen = {};
+    var name = 'bcm-site-' + Date.now(), c = await caches.open(name), files = [FONT, 'js/plan-worker.js', 'js/pack-worker.js', 'js/ski3d.js', 'ski/app/js/cable.js'].concat([1, 2, 3, 4, 6, 8].map(function (n) { return 'ski/app/img/lift-' + n + '.svg'; })), seen = {};
     // The closure lists (about 950 KB) only for a saved area where they say something. On a metered or slow connection the lists saved before stay.
     var lists = [['js/idaho-closures.json', B.closures], ['js/forest-orders.json', B.orders]].filter(function (l) {
       return !l[1] || list.concat(job.rec || []).some(function (r) { return l[1].covers([r.box[0] - 0.3, r.box[1] - 0.3, r.box[2] + 0.3, r.box[3] + 0.3]); });
