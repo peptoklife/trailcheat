@@ -252,6 +252,9 @@ def main():
     for a in highlights:                                # a square that is not on this computer has them from last time
         names = {(r[0], r[1]) for r in by_hand.get(a, [])}
         highlights[a] = [r for r in highlights[a] if r[1] not in OURS and (r[0], r[1]) not in names] + by_hand.get(a, [])
+        # every other park a square has ("Palo Duro Canyon"): what people type first must not wait for the long lists
+        have = {plain(r[0]) for r in highlights[a] if r[1] == "Park"}
+        highlights[a] += [r for r in out.get(a, []) if r[1] == "Park" and plain(r[0]) not in have]
     # the same landmarks once more, a file for each state (an area's first one), so that Search loads only what is near:
     # js/map.js finds the file by "namesIndex" in areas.json, and takes names.json when there is none or nothing near fits
     folder, listing = os.path.join(areas.ROOT, "layers", "names"), os.path.join(areas.ROOT, "layers", "areas.json")
