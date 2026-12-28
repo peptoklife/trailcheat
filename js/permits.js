@@ -42,8 +42,8 @@
     'parksandrecreation.idaho.gov', 'www.oregon.gov', 'dol.wa.gov', 'app.leg.wa.gov', 'www.oria.wa.gov', 'fwp.mt.gov', 'ridenm.dgf.nm.gov', 'dor.sd.gov', 'dmv.ny.gov', 'legislature.maine.gov', 'legislature.vermont.gov', 'www.legislature.mi.gov', 'www.dnr.state.mn.us', 'docs.legis.wisconsin.gov', 'drive.ky.gov', 'oklahoma.gov', 'www.fs.usda.gov', 'hotspringsoffroadpark.com', 'www.michigan.gov', 'wgfd.wyo.gov', 'www.wildlife.nh.gov', 'biologicaldiversity.org', 'www.azgfd.com', 'parks.nv.gov', 'trailsheaven.com', 'parks.lacounty.gov', 'dnr.wa.gov', 'gardenofgods.com', 'navajonationparks.org',
     'clark.wa.gov', 'cwbi-app.sec.usace.army.mil', 'dot.ca.gov', 'udottraffic.utah.gov', 'wsdot.wa.gov', 'www.codot.gov', 'www.denix.osd.mil', 'www.fortordcleanup.com', 'www.mdt.mt.gov',
     'connect.udot.utah.gov', 'dot.state.wy.us', 'ouraycountyco.gov', 'www.clearcreekcounty.us', 'www.deschutes.org', 'www.lakecountyco.gov', 'www.summitcountyco.gov',
-    'dnr.wisconsin.gov', 'www.sanmiguelcountyco.gov', 'www.snohomishcountywa.gov',
-    'www.parks.marincounty.gov', 'idfg.idaho.gov', 'www.agfc.com', 'www.fws.gov', 'catalinaconservancy.org', 'www.stancountyparks.com'];
+    'dnr.wisconsin.gov', 'www.sanmiguelcountyco.gov', 'www.gunnisoncounty.org', 'www.snohomishcountywa.gov', 'parks.wa.gov', 'tpwd.texas.gov', 'www.ncparks.gov', 'wwwapps.emnrd.nm.gov',
+    'www.parks.marincounty.gov', 'idfg.idaho.gov', 'www.agfc.com', 'wildlife.utah.gov', 'www.fws.gov', 'catalinaconservancy.org', 'www.stancountyparks.com'];
   var LOST = 'The list of hikes with permits, timed entry and closures did not load. This hike may need a permit or be closed: check with the land manager.';
   var LOSTRIDE = 'The list of permits, passes and state rules for riding did not load. This place may need one or be closed: check with the land manager and the state.';
   var LOSTLAND = 'The list of permits, fees and closures did not load. This place may need a permit or be closed: check with the land manager.';

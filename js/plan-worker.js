@@ -361,6 +361,7 @@ function stopped(s, kind, d) {        // a gate or barrier that this vehicle can
 // ---- Closures from layers/permits.json. A place there may have "shut", written by hand from the rule's own words (tools/check_permits.py says what must be in it):
 //   name   what is closed, for people           who    "all", "motor", "wheels" (motors and bicycles) or a list of ways to travel
 //   way 1  only along the lines in "way"        on     only roads and trails of exactly these names or numbers         in   only inside these boxes
+//          "no name" in on: the roads without a name too, only along the lines in "way" or in the boxes of "in" (all of them wholly in the closed ground)
 //   not    roads of these names are not meant
 //   shape 1  every road inside the place's own outline ("shape"), whatever its name, but not the highways through it: only where the words close all of them to "who"
 //   every 1  with shape: the highways in the outline too, whatever their class. A highway that stays open is left out of the outline itself
@@ -370,6 +371,7 @@ function stopped(s, kind, d) {        // a gate or barrier that this vehicle can
 //   usual  the day the agency itself says it usually opens: from then on the road is used last
 //   look   our own day to look again, the same as in the rule on the map: from the next day on the road is used last, with "check first". Without it a closure with no end stays closed
 //   unsure why the words do not settle who, where or when: used last, and said
+//   opens  { week: [5, 6, 0], also: ["2027-01-18"] }: the days of the week (0 is Sunday) and single days it may open, when the weather allows: unsure then, closed on every other day
 // A closure without an end stays: how long ago it was read opens no road.
 var NEARBY = 20, DAY = 864e5, NOROADS = /^(fr|fs|nf|nfd|nfsr|fsr|usfs|forest road|forest service road|forest route)( |(?=\d))/;
 // The list as it came. whole: every closure in it can be read. An empty "shut", an entry with only a name, or a place with a "Closed" rule and no word
@@ -384,7 +386,8 @@ function readRules(d) {
   function good(s, h) {
     return !!s && typeof s.name === 'string' && !!s.name && (/^(all|motor|wheels)$/.test(s.who) || words(s.who)) && (s.on === undefined || words(s.on)) && (s.not === undefined || words(s.not)) &&
       (s.in === undefined || Array.isArray(s.in) && s.in.length > 0 && s.in.every(box)) && (!s.way || lines(h.way)) && (!s.shape || Array.isArray(h.shape) && h.shape.length > 0 && h.shape.every(rings)) && !!(s.on || s.in || s.way || s.shape) && !!(s.on || s.unsure || s.shape) &&
-      (s.days === undefined || Array.isArray(s.days) && s.days.length === 2 && s.days.every(day)) && (s.usual === undefined || day(s.usual)) && (s.look === undefined || day(s.look)) && (s.every === undefined || s.every === 1 && !!s.shape) && (s.unsure === undefined || typeof s.unsure === 'string');
+      (s.days === undefined || Array.isArray(s.days) && s.days.length === 2 && s.days.every(day)) && (s.usual === undefined || day(s.usual)) && (s.look === undefined || day(s.look)) && (s.every === undefined || s.every === 1 && !!s.shape) && (s.unsure === undefined || typeof s.unsure === 'string') &&
+      (s.opens === undefined || !!s.opens && !!s.unsure && Array.isArray(s.opens.week) && s.opens.week.every(function (n) { return n >= 0 && n < 7; }) && (s.opens.also === undefined || words(s.opens.also))) && (!s.on || !!s.way || !!s.in || !!s.shape || s.on.indexOf('no name') < 0);
   }
   (d && d.v === 1 && Array.isArray(d.hikes) ? d.hikes : []).forEach(function (h, n) {
     if (!h || typeof h !== 'object') { whole = false; return; }
@@ -413,7 +416,7 @@ function stands(s, date) {
     var all = date.map(function (d) { return stands(s, d); });
     return ['shut', 'unsure', 'after', 'look', 'usual'].filter(function (x) { return all.indexOf(x) >= 0; })[0] || '';
   }
-  var a = (s.days || [])[0] || '', b = (s.days || [])[1] || '', yes = s.unsure ? 'unsure' : 'shut';
+  var a = (s.days || [])[0] || '', b = (s.days || [])[1] || '', yes = s.unsure && (!s.opens || s.opens.week.indexOf(new Date(date + 'T00:00:00Z').getUTCDay()) >= 0 || (s.opens.also || []).indexOf(date) >= 0) ? 'unsure' : 'shut';
   if (/^\d\d-/.test(a || b)) {
     var fix = function (d, y) {      // as fixed() in js/permits.js
       var w = d.slice(3), one = new Date(Date.UTC(y || +date.slice(0, 4), +d.slice(0, 2) - 1, 1)).getUTCDay();
@@ -464,16 +467,18 @@ function closed(g, list) {
     if (!Array.isArray(h.shut) || !g.areas.some(function (a) { return a.box[0] - 0.1 < h.box[2] && a.box[2] + 0.1 > h.box[0] && a.box[1] - 0.1 < h.box[3] && a.box[3] + 0.1 > h.box[1]; })) return;
     h.shut.forEach(function (s, n) {
       if (!sound(s)) return;
-      var on = s.on && s.on.map(plain), not = (s.not || []).map(plain), k = Math.cos(h.box[1] * RAD) * 111320 / ROUND, my = MY / ROUND, pad = 0.002, edges = [], lines = [], cuts = [];
-      if ((s.on || s.not) && !names) names = { name: g.names.map(calls), rec: g.recs.map(function (r) { return r && /^[RTB]$/.test(r[0]) ? calls(r[1]) : []; }) };
+      var on = s.on && s.on.map(plain), not = (s.not || []).map(plain), k = Math.cos(h.box[1] * RAD) * 111320 / ROUND, my = MY / ROUND, pad = 0.002, edges = [], lines = [], free = [], cuts = [];
+      if ((s.on || s.not) && !names) names = { name: g.names.map(function (n) { return n ? calls(n) : ['no name']; }), rec: g.recs.map(function (r) { return r && /^[RTB]$/.test(r[0]) ? calls(r[1]) : []; }) };
       var box = h.box;
       if (s.way) {                  // the lines in pieces, with room around them
-        (h.way || []).forEach(function (w) { for (var i = 1; i < w.length; i++) lines.push([w[i - 1][0] * ROUND * k, w[i - 1][1] * ROUND * my, w[i][0] * ROUND * k, w[i][1] * ROUND * my]); });
+        pieces(h.way, lines);
         var x = [], y = [];
         (h.way || []).forEach(function (w) { w.forEach(function (p) { x.push(p[0]); y.push(p[1]); }); });
         if (!x.length) return;
         box = [Math.min.apply(null, x), Math.min.apply(null, y), Math.max.apply(null, x), Math.max.apply(null, y)];
       } else if (s.in) box = [0, 1, 2, 3].map(function (i) { return (i < 2 ? Math.min : Math.max).apply(null, s.in.map(function (b) { return b[i]; })); });
+      function pieces(list, into) { (Array.isArray(list) ? list : []).forEach(function (w) { for (var i = 1; i < w.length; i++) into.push([w[i - 1][0] * ROUND * k, w[i - 1][1] * ROUND * my, w[i][0] * ROUND * k, w[i][1] * ROUND * my]); }); }
+      if (!s.way && on && on.indexOf('no name') >= 0) pieces(h.clear, free);      // the open roads at the edge ("clear"): one of them may stand here without its name
       var beside = [];                 // the lines near the road that is looked at
       function along(px, py) {
         var X = px * k, Y = py * my;
@@ -492,6 +497,7 @@ function closed(g, list) {
         if (on && !mine.some(function (x) { return on.indexOf(x) >= 0; })) return false;
         if (!on && !s.way && !s.every && BIG.test(g.rows[g.row[e]][0])) return false;        // only a box: not the highways through it
         if (not.length && mine.some(function (x) { return not.indexOf(x) >= 0; })) return false;
+        var nameless = !!on && !mine.some(function (x) { return x !== 'no name' && on.indexOf(x) >= 0; });
         if (!s.way && !s.in && !held) return true;
         if (s.way) {
           var w0 = r4[4 * e] * k - NEARBY, s0 = r4[4 * e + 1] * my - NEARBY, e0 = r4[4 * e + 2] * k + NEARBY, n0 = r4[4 * e + 3] * my + NEARBY;
@@ -505,8 +511,10 @@ function closed(g, list) {
           var ax = g.pts[2 * i], ay = g.pts[2 * i + 1], bx = g.pts[2 * i + 2], by = g.pts[2 * i + 3], m = Math.hypot((bx - ax) * k, (by - ay) * my), c = Math.max(1, Math.ceil(m / 10));
           for (var j = 0; j < c; j++) {
             var t = (j + 0.5) / c, px = ax + (bx - ax) * t, py = ay + (by - ay) * t;
-            var yes = (!s.in && !held || inside(px, py)) && (!s.way || along(px, py)), was = runs[runs.length - 1];
+            var yes = (!s.in && !held || inside(px, py)) && (!s.way || along(px, py));
+            if (yes && free.length && nameless) { beside = free; if (along(px, py)) yes = false; }
             if (yes) hit += m / c;
+            var was = runs[runs.length - 1];
             if (was && was[0] === yes) was[1] += m / c; else runs.push([yes, m / c]);
           }
           all += m;
@@ -519,6 +527,7 @@ function closed(g, list) {
         });
         good = good.reduce(function (out, r) { var l = out[out.length - 1]; if (l && (l[0] === r[0] || !r[0] && r[1] < 15)) l[1] += r[1]; else if (l && out.length === 1 && !l[0] && l[1] < 15) out[0] = [r[0], l[1] + r[1]]; else out.push(r); return out; }, []);
         good.forEach(function (r, i) { if (i) cuts.push([e, far / all]); far += r[1]; });
+        if (s.way && nameless && hit < 45) return false;      // where an open road without a name meets or crosses the line, its first metres are not the closed road
         return hit > 0 && hit >= all * 0.5;
       }
       for (var e = 0; e < g.e; e++) {

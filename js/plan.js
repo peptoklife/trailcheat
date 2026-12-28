@@ -133,6 +133,7 @@
     var r = m.data;
     if (r.line) { judged(r); return; }
     if (r.id !== asked || !cur) return;
+    if (checkedDays !== routeDates().join()) { find(); return; }      // midnight came while the way was being worked out: its closures were those of yesterday
     if (r.error === 'long') { failed('That is too far for one leg of a trip. Add points on the way, or split the trip.'); return; }
     if (r.error || !r.legs) { failed(r.missing && r.missing.length ? 'The road files did not load. Check your signal and try again.' : 'There are no road records for planning here yet. A straight line is all this map can draw.'); if (!r.error) legs = cur.pts.slice(1).map(function (p) { return p.straight ? { straight: true } : { ok: false, why: 'none' }; }); show(); draw(); return; }
     legs = r.legs;

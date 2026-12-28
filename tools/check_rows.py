@@ -46,6 +46,9 @@ KINDS = {"all": {"foot", "bicycle", "motor"}, "motor": {"motor"}, "wheels": {"mo
 
 # Looked at and right as they are: {place: {what: why}}
 FINE = {
+    "acadia-falcons": {"days": "in 2026 it closed on March 1; the days of 2027 are not known, so the planner warns from that day on"},
+    "big-trees-south-grove": {"people": "the fire roads around the trails have no names here, and the park gives no outline: the words say them"},
+    "gold-mountain-fire-trails": {"people": "the roads of the same order have gold-mountain-fire-roads"},
     "blue-sky": {"shut": "the road itself is mount-blue-sky-road, with its closure"},
     "fossil-creek": {"people": "the roads there have fossil-creek-roads"},
     "west-fork": {"people": "only a hiking trail is closed: Forest Road 231 is where the closed ground ends"},
