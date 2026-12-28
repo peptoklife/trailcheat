@@ -1,0 +1,144 @@
+// Test the closures the trip planner goes by: "shut" in layers/permits.json (tools/shut_rules.py says what it is) against js/plan-worker.js.
+//   node tools/check_shut.js [--store <folder with layers/<id>/<version>/>] [--nets <folder with <id>.json, each a routes.json>] [--rules <another permits.json>] [-v]
+// First a small made-up network, always. Then every closure against the planner's own roads: one that finds none closes nothing, and fails. Squares that are
+// not on this computer are named and not tested. -v: the roads each closure finds, in kilometres.
+const fs = require('fs'), path = require('path'), W = require('../js/plan-worker.js'), ROOT = path.join(__dirname, '..');
+const arg = n => process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : null, loud = process.argv.includes('-v');
+let bad = 0, good = 0;
+function is(what, got, want) { if (JSON.stringify(got) === JSON.stringify(want)) good++; else { bad++; console.log('WRONG', what, '\n   got ', JSON.stringify(got), '\n   want', JSON.stringify(want)); } }
+
+// ---- A made-up network near 40 N, 110 W. Main Road runs A to B through a gap in the middle (closed), Long Way goes around it, Spur leaves the closed stretch,
+//  Side Road leaves the open one, Dead End is reached only over the closed one. One unit is 0.01 degree.
+function net(list, names, tags) {
+  const nodes = [], at = {}, num = [], enc = (o, v) => { do { let b = v % 128; v = Math.floor(v / 128); o.push(v ? b + 128 : b); } while (v); }, sgn = v => v < 0 ? -v * 2 - 1 : v * 2;
+  const id = p => { const k = p.join(); if (!(k in at)) { at[k] = nodes.length; nodes.push(p); } return at[k]; }, round = v => Math.round(v * 1e5);
+  const edges = list.map(([n, t, ...pts]) => ({ n: names.indexOf(n), t, u: id(pts[0]), v: id(pts[pts.length - 1]), pts })).sort((a, b) => a.u - b.u);
+  const box = [-110.2, 39.8, -109.8, 40.2], bn = [], be = [];
+  let x = round(box[0]), y = round(box[1]), last = 0;
+  nodes.forEach(p => { enc(bn, sgn(round(p[0]) - x)); enc(bn, sgn(round(p[1]) - y)); x = round(p[0]); y = round(p[1]); });
+  edges.forEach(e => {
+    let m = 0;
+    for (let i = 1; i < e.pts.length; i++) m += Math.hypot((e.pts[i][0] - e.pts[i - 1][0]) * 85300, (e.pts[i][1] - e.pts[i - 1][1]) * 111132);
+    enc(be, e.u - last); last = e.u; enc(be, sgn(e.v - e.u)); enc(be, e.t); enc(be, e.n); enc(be, 0); be.push(0); enc(be, Math.round(m)); enc(be, e.pts.length - 2);
+    let a = e.pts[0];
+    e.pts.slice(1, -1).forEach(p => { enc(be, sgn(round(p[0]) - round(a[0]))); enc(be, sgn(round(p[1]) - round(a[1]))); a = p; });
+  });
+  const b64 = a => Buffer.from(a).toString('base64');
+  return W.join([W.unpack({ box, count: [nodes.length, edges.length], nodes: b64(bn), edges: b64(be), tags, names, recs: [], stops: [] })]);
+}
+const P = (x, y) => [-110 + x / 100, 40 + y / 100], A = P(-6, 0), B = P(6, 0), names = ['', 'Main Road (FR 0012)', 'Long Way', 'Spur', 'Side Road', 'Dead End', 'Other Road'];
+const fresh = () => net([['Main Road (FR 0012)', 0, A, P(-3, 0), P(0, 0)], ['Main Road (FR 0012)', 0, P(0, 0), P(4, 0)], ['Main Road (FR 0012)', 0, P(4, 0), B], ['Long Way', 0, A, P(-6, 8), P(6, 8), B], ['Spur', 0, P(0, 0), P(0, 3)],
+  ['Side Road', 0, P(4, 0), P(4, -4)], ['Dead End', 0, P(0, 0), P(0, -5)], ['Other Road', 0, P(-6, 0), P(-6, -5)]], names, [['unclassified', { access: 'yes' }]]);
+const place = (shut, more) => [Object.assign({ id: 'x', by: 'An agency', link: 'https://www.nps.gov/', read: '2026-12-27', box: [-110.1, 39.9, -109.9, 40.1], way: [[P(-1.5, 0), P(0, 0), P(2, 0)]], shut: [].concat(shut) }, more)];
+const main = { name: 'Main Road', who: 'motor', way: 1, on: ['12'], days: ['', ''] };
+function trip(g, from, to, shut, date, kind) {
+  const l = W.solve(g, kind || 'car', +(date || '2027-01-10').slice(5, 7) * 100 + +(date || '2027-01-10').slice(8), [from, to], [false, false], date || '2027-01-10', shut)[0];
+  const o = { ok: !!l.ok, km: l.ok ? Math.round(l.metres / 1000) : 0 };
+  ['why', 'around', 'inside'].forEach(k => { if (l[k]) o[k] = l[k]; });
+  if (l.maybe && Object.keys(l.maybe).length) o.maybe = Object.keys(l.maybe);
+  return o;
+}
+{
+  const g = fresh(), shut = place(main);
+  is('no closure known', trip(g, A, B, []), { ok: true, km: 10 });
+  is('goes around, and says so', trip(g, A, B, shut), { ok: true, km: 28, around: ['x/0'] });
+  is('begins in it: said', trip(g, P(0.5, 0), B, shut).inside, [['x/0'], []]);
+  is('ends in it: said', trip(g, B, P(1, 0), shut).inside, [[], ['x/0']]);
+  is('the only way there is closed', (t => [t.ok, t.why, t.around])(trip(g, A, P(0, -5), shut)), [false, 'closure', ['x/0']]);
+  is('the open part of the same road', trip(g, A, P(-2, 0), shut), { ok: true, km: 3 });
+  is('the open part behind it, and a side road', trip(g, B, P(4, -4), shut), { ok: true, km: 6 });
+  is('up to where it begins', trip(g, B, P(2.4, 0), shut), { ok: true, km: 3 });
+  is('a walker: only motors are shut out', trip(g, A, B, shut, '2027-01-10', 'foot'), { ok: true, km: 10 });
+  is('everybody', trip(g, A, B, place(Object.assign({}, main, { who: 'all' })), '2027-01-10', 'foot'), { ok: true, km: 28, around: ['x/0'] });
+  is('listed kinds', ['car', 'utv'].map(k => trip(g, A, B, place(Object.assign({}, main, { who: ['utv'] })), '2027-01-10', k).km), [10, 28]);
+  is('another name on the same line is not meant', trip(g, A, B, place(Object.assign({}, main, { on: ['road'] }))), { ok: true, km: 10 });
+  is('a name that only begins the same is not meant', trip(g, A, B, place(Object.assign({}, main, { on: ['main'] }))), { ok: true, km: 10 });
+  is('unsure: a way round that is not six times as long comes first', trip(g, P(-6, 5), P(6, 5), place(Object.assign({}, main, { unsure: 'Why.' }))), { ok: true, km: 17 });
+  is('unsure and the only way: used, and said', trip(g, A, P(0, -5), place(Object.assign({}, main, { unsure: 'Why.' }))), { ok: true, km: 11, maybe: ['x/0'] });
+  is('a box instead of a line', trip(g, A, B, place({ name: 'Main Road', who: 'motor', in: [[-110.015, 39.99, -109.98, 40.01]], on: ['main road'] })), { ok: true, km: 28, around: ['x/0'] });
+  is('a straight leg out of it', W.solve(g, 'car', 110, [P(0.5, 0), B], [false, true], '2027-01-10', shut), [{ straight: true, inside: [['x/0'], []], over: { 'x/0': 'shut' } }]);
+  is('a box around the trip\'s square only', trip(g, A, B, place(main, { box: [-90, 30, -89, 31] })), { ok: true, km: 10 });
+  is('another "shut" than this reads', trip(g, A, B, place({ name: 'x', who: 'nobody', on: ['12'] })), { ok: true, km: 10 });
+  is('a trip followed: on the closure', W.rejudge(g, 'car', [A, B], '2027-01-10', shut), { 'x/0': 'shut' });
+  is('a trip followed: beside it', W.rejudge(g, 'car', [A, P(-6, 8), P(6, 8), B], '2027-01-10', shut), {});
+  is('a trip followed: only across it', W.rejudge(g, 'car', [P(0, 3), P(0, -5)], '2027-01-10', shut), {});
+  is('a trip followed: the open part', W.rejudge(g, 'car', [A, P(-2, 0)], '2027-01-10', shut), {});
+  is('a long straight road across it, no point of its own inside', trip(net([['Main Road (FR 0012)', 0, P(-6, 1), P(6, 1)]], names, [['unclassified', {}]]), P(-6, 1), P(6, 1), place({ name: 'M', who: 'motor', on: ['12'], in: [[-110.005, 39.99, -109.995, 40.02]] })).why, 'closure');
+  is('a short closure at a bend', trip(g, A, P(3, 0), place({ name: 'M', who: 'motor', on: ['12'], in: [[-110.0003, 39.99, -109.9996, 40.01]] })).around, ['x/0']);
+  is('a very short closure', trip(g, A, P(3, 0), place({ name: 'M', who: 'motor', on: ['12'], in: [[-110.0101, 39.99, -110.00995, 40.01]] })).around, ['x/0']);
+  is('a trip followed: 80 m of it', W.rejudge(g, 'car', [P(0.5, 0), P(0.6, 0)], '2027-01-10', shut), { 'x/0': 'shut' });
+  is('a trip followed: the road beside it', W.rejudge(g, 'car', [P(-1, 0.02), P(1.5, 0.02)], '2027-01-10', shut), {});
+  is('a straight leg along it', W.solve(g, 'car', 110, [P(-2, 0), P(2.5, 0)], [false, true], '2027-01-10', shut)[0].over, { 'x/0': 'shut' });
+  is('a straight leg across it', W.solve(g, 'car', 110, [P(0.5, 2), P(0.5, -2)], [false, true], '2027-01-10', shut)[0].over, undefined);
+  const c = W.cut(g, shut), sum = a => Math.round(a.len.slice(0, a.e).reduce((x, y) => x + y, 0) / 10);
+  is('the cut keeps every metre', [c.e - g.e, sum(c)], [2, sum(g)]);
+}
+// The days
+const on = (days, more) => date => W.stands(Object.assign({ days }, more), date);
+is('every year, over New Year', ['2026-11-09', '2026-11-10', '2027-01-01', '2027-05-14', '2027-05-15'].map(on(['11-10', '05-14'])), ['', 'shut', 'shut', 'shut', '']);
+is('every year, in summer', ['2027-05-14', '2027-05-15', '2027-09-30', '2027-10-01'].map(on(['05-15', '09-30'])), ['', 'shut', 'shut', '']);
+is('to the first Saturday of April', ['2027-04-03', '2027-04-04', '2028-04-01', '2028-04-02'].map(on(['01-01', '04-sat1'])), ['shut', '', 'shut', '']);
+is('every year, and longer', ['2027-05-15', '2027-05-16', '2027-08-16', '2027-08-17', '2027-12-31'].map(on(['01-01', '05-15'], { late: 1 })), ['shut', 'after', 'after', '', '']);
+is('longer, over New Year', ['2028-03-02', '2028-03-03'].map(on(['11-01', '11-30'], { late: 1 })), ['after', '']);
+is('once, with an end', ['2026-10-31', '2026-11-01', '2027-02-28', '2027-03-01', '2027-04-30'].map(on(['2026-11-01', '2027-02-28'])), ['', 'shut', 'shut', 'after', '']);
+is('no end is known: however old it is', ['2026-12-28', '2027-12-28', '2031-07-01'].map(on(['', ''])), ['shut', 'shut', 'shut']);
+is('no days at all', ['2031-07-01'].map(on(undefined)), ['shut']);
+is('usually open by then', ['2027-05-30', '2027-05-31', '2029-01-01'].map(on(['', ''], { usual: '2027-05-31' })), ['shut', 'usual', 'usual']);
+is('unsure', ['2027-01-10'].map(on(['', ''], { unsure: 'Why.' })), ['unsure']);
+is('names', ['cherry gap road', '13s77', 'fr 13s77'].map(n => W.calls('Cherry Gap Road (FR 013S77)').includes(n)), [true, true, true]);
+is('numbers', [W.calls('FR 0178').includes('178'), W.calls('Kents Lake Road (Fr 137)').includes('137'), W.calls('CA 180').includes('180')], [true, true, false]);
+console.log(`made-up network and days: ${good} right, ${bad} wrong`);
+
+// ---- Every closure against the planner's roads
+const read = f => JSON.parse(fs.readFileSync(f)), rules = read(arg('--rules') || path.join(ROOT, 'layers/permits.json')).hikes.filter(h => Array.isArray(h.shut));
+const areas = read(path.join(ROOT, 'layers/areas.json')).filter(a => a.files.includes('routes')), away = new Set();
+function file(a) {
+  const tries = [path.join(ROOT, 'layers', a.id, 'routes.json')];
+  if (a.from && arg('--store')) tries.unshift(path.join(arg('--store'), a.from, 'routes.json'));
+  if (arg('--nets')) tries.unshift(path.join(arg('--nets'), a.id + '.json'));
+  return tries.find(f => fs.existsSync(f));
+}
+const held = {};
+function roads(list) {                  // the network of these squares, or null when one of them is not here
+  const gone = list.filter(a => !file(a));
+  gone.forEach(a => away.add(a.id));
+  const have = list.filter(a => file(a)), key = have.map(a => a.id).sort().join();
+  if (!held[key]) { Object.keys(held).forEach(k => delete held[k]); held[key] = have.length ? W.join(have.map(a => W.unpack(read(file(a))))) : null; }
+  return { g: held[key], all: !gone.length };
+}
+let found = 0, tried = 0;
+rules.sort((a, b) => a.area < b.area ? -1 : 1).forEach(h => {
+  const near = areas.filter(a => a.box[0] < h.box[2] && a.box[2] > h.box[0] && a.box[1] < h.box[3] && a.box[3] > h.box[1]), { g, all } = roads(near), list = [h];
+  if (!g) return;
+  const net = W.cut(g, list), c = W.closed(net, list);
+  h.shut.forEach((s, n) => {
+    tried++;
+    const hit = c.find(x => x.key === h.id + '/' + n), km = {};
+    (hit ? hit.edges : []).forEach(e => { const k = net.names[net.name[e]] || '(no name)'; km[k] = (km[k] || 0) + net.len[e] / 1000; });
+    if (Object.keys(km).length) found++; else if (all) { bad++; console.log('WRONG', h.id, n, s.name, 'finds no road or trail of the planner'); }
+    if (loud) console.log(h.id + '/' + n, s.unsure ? 'unsure' : 'shut', JSON.stringify(s.days || []), s.usual || '', Object.entries(km).sort((a, b) => b[1] - a[1]).map(x => x[0] + ' ' + x[1].toFixed(1)).join('; '));
+  });
+});
+
+// ---- Real trips: [what, squares, kind, day, from, to, the closure, what must come]. off: not on the closed road; on: over it, and said
+const TRIPS = [
+  ['Lee Vining to Crane Flat in winter', ['yosemite'], 'car', '2027-01-10', [-119.13, 37.945], [-119.8, 37.752], 'tioga-pass/0', 'off'],
+  ['Lee Vining to Crane Flat in July', ['yosemite'], 'car', '2027-07-10', [-119.13, 37.945], [-119.8, 37.752], 'tioga-pass/0', 'on'],
+  ['Yosemite Valley to Union Point on foot', ['yosemite'], 'foot', '2027-05-10', [-119.6014, 37.7335], [-119.5875, 37.7345], 'four-mile/0', 'off'],
+  ['The lower Four Mile Trail stays open', ['yosemite'], 'foot', '2027-05-10', [-119.6014, 37.7335], [-119.5948, 37.7322], 'four-mile/0', 'free'],
+  ['Happy Isles to the top of Vernal Fall', ['yosemite'], 'foot', '2027-01-10', [-119.5585, 37.7325], [-119.5437, 37.7275], 'mist-trail/0', 'off'],
+  ['Newcomb\'s Ranch to Big Pines', ['sangabriels'], 'car', '2027-03-01', [-117.997, 34.344], [-117.69, 34.379], 'angeles-crest-highway/0', 'off'],
+  ['Kitchen Creek Road below its gate stays open', ['cuyamaca'], 'car', '2027-03-01', [-116.45, 32.745], [-116.45, 32.755], 'kitchen-creek-road/0', 'free']
+];
+TRIPS.forEach(([what, squares, kind, date, from, to, key, want]) => {
+  const list = areas.filter(a => squares.includes(a.id)), h = rules.filter(r => r.id === key.split('/')[0]);
+  if (list.length < squares.length || !h.length || !list.every(a => file(a))) { console.log('not tested:', what); return; }
+  const l = W.solve(roads(list).g, kind, +date.slice(5, 7) * 100 + +date.slice(8), [from, to], [false, false], date, rules)[0];
+  const said = l.around || [], held = (l.inside || []).flat(), maybe = Object.keys(l.maybe || {});
+  const ok = want === 'off' ? said.concat(held).includes(key) && !maybe.includes(key) : want === 'on' ? l.ok && maybe.includes(key) : l.ok && !said.concat(held, maybe).includes(key);
+  if (loud || !ok) console.log(ok ? 'right' : 'WRONG', what, want, JSON.stringify({ ok: l.ok, why: l.why, km: l.metres && Math.round(l.metres / 100) / 10, around: said, inside: held, maybe }));
+  if (ok) good++; else bad++;
+});
+if (away.size) console.log('Not tested, their roads are not here:', [...away].sort().join(', '));
+console.log(`${rules.length} places, ${rules.reduce((n, h) => n + h.shut.length, 0)} closures, ${tried} tried here, ${found} find their roads. ${bad ? bad + ' WRONG' : tried ? 'Right' : 'Only the made-up network was tested'}`);
+process.exit(bad ? 1 : 0);
