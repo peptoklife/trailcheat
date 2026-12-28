@@ -2533,13 +2533,10 @@
     if (h) h.after(rules); else el.prepend(rules);
     return rules;
   }
-  // Is a spot with no record ground out in the country? Not a lake, not the sea (roads lie on one side of it only), not a town's streets.
-  // Roads or lakes not loaded (switched off): nobody can say, so false.
-  function openGround(at) {
-    if (!window.BCM.loaded('roads_added', at) || !window.BCM.loaded('lakes', at)) return false;
-    var k = Math.cos(at.lat * Math.PI / 180), sides = {}, streets = 0;
-    function off(p) { return [(p[0] - at.lng) * 111 * k, (p[1] - at.lat) * 111]; }      // kilometers
-    var wet = (held.lakes && held.lakes.features || []).some(function (f) {
+  // Does an area of this layer hold the spot, by the files as they came? "held" is filled a moment later, and the drawing after that
+  function holds(name, at) {
+    return Object.keys(parts[name] || {}).some(function (id) { return parts[name][id].some(inside); });
+    function inside(f) {
       var g = f.geometry;
       return (g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []).some(function (rings) {
         return rings.reduce(function (odd, ring) {
@@ -2550,8 +2547,16 @@
           return odd;
         }, false);
       });
-    });
-    if (wet) return false;
+    }
+  }
+  // Is a spot with no record ground out in the country? Not a lake, not the sea (roads lie on one side of it only), not a town's streets.
+  // Roads or lakes not loaded (switched off): nobody can say, so false.
+  function openGround(at) {
+    if (!window.BCM.loaded('roads_added', at) || !window.BCM.loaded('lakes', at)) return false;
+    var k = Math.cos(at.lat * Math.PI / 180), sides = {}, streets = 0;
+    function off(p) { return [(p[0] - at.lng) * 111 * k, (p[1] - at.lat) * 111]; }      // kilometers
+    // By the records, not by what is drawn
+    if (holds('land', at) || holds('lakes', at)) return false;
     (held.roads_added && held.roads_added.features || []).forEach(function (f) {
       var g = f.geometry;
       (g.type === 'LineString' ? [g.coordinates] : g.coordinates).forEach(function (line) {
