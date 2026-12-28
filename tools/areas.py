@@ -577,6 +577,10 @@ AREAS = {     # west, south, east, north
     "oatman": {"name": "Oatman, Bullhead City and Laughlin", "box": (-115.00, 34.625, -114.20, 35.205), "states": ("AZ", "NV", "CA")},
     "petrifiedforest": {"name": "Petrified Forest and Holbrook", "box": (-110.20, 34.625, -109.40, 35.205), "states": ("AZ",)},
     "chaco": {"name": "Chaco Canyon, the Bisti Badlands and Cuba", "box": (-108.60, 35.785, -107.80, 36.365), "states": ("NM",)},
+    # The rest of the riding country around Las Vegas, and Sand Mountain (27 Dec 2026; Nellis Dunes is in lakemead). sandmountain starts a little south of the grid, for the whole riding area.
+    "jean": {"name": "Jean, Roach Dry Lake, Goodsprings and Primm", "box": (-115.80, 35.205, -115.00, 35.785), "states": ("NV", "CA")},
+    "goldbutte": {"name": "Gold Butte, South Cove and Meadview", "box": (-114.20, 35.785, -113.40, 36.365), "states": ("AZ", "NV")},
+    "sandmountain": {"name": "Sand Mountain and Fallon", "box": (-119.00, 39.205, -118.20, 39.845), "states": ("NV",)},
     # Switzerland (26 Dec 2026): the first country outside the United States. Squares of the same size, on a grid of their own from 5.95 E, 45.81 N;
     # a few are longer or shorter at the border, so that no scrap of the country needs a square of its own. regions: the cantons, the one with the
     # most ground first (js/map.js lists a square under each of them).
