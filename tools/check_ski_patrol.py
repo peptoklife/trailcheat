@@ -16,9 +16,12 @@ def main():
     with open(os.path.join(ROOT, "data", "ski_patrol.json")) as f:
         want = json.load(f)
     bad, seen, own, told, found, none = [], collections.defaultdict(set), 0, [], 0, []
-    for slug in sorted(os.listdir(os.path.join(ROOT, "ski"))):
+    with open(os.path.join(ROOT, "js", "map.js")) as f:
+        ours = re.findall(r"\{ id: '([^']+)'", f.read().split("var SKI = [", 1)[1].split("var BACKCOUNTRY", 1)[0])
+    for slug in ours:
         path = os.path.join(ROOT, "ski", slug, "index.html")
         if not os.path.exists(path):
+            bad.append(f"{slug}: no page")
             continue
         with open(path) as f:
             m = re.search(r"<p>Ski Patrol: (.*?)</p>", f.read(), re.S)
@@ -26,26 +29,32 @@ def main():
             if slug in want:
                 bad.append(f"{slug}: no line about the ski patrol")
             continue
-        tel = re.search(r'<a class="tel"[^>]*href="tel:\+1(\d{10})(?:,(\d+))?">([^<]+)</a>', m[1])
+        links = re.findall(r'(<a class="tel"[^>]*href="tel:\+1(\d{10})(?:,(\d+))?">([^<]+)</a>)', m[1])
+        tel = links and links[0]
         if not tel:
             none.append(slug)
             if slug in want or 'class="tel"' in m[1]:
                 bad.append(f"{slug}: the number is missing or cannot be dialed")
             continue
         found += 1
-        if re.sub(r"\D", "", tel[3]) != tel[1] + (tel[2] or ""):
-            bad.append(f"{slug}: shows {tel[3]} and dials {tel[1]} {tel[2] or ''}")
-        seen[tel[1]].add(slug)
+        for x in links:
+            if re.sub(r"\D", "", x[3]) != x[1] + x[2]:
+                bad.append(f"{slug}: shows {x[3]} and dials {x[1]} {x[2]}")
+            seen[x[1]].add(slug)
         q = want.get(slug)
         if not q:
             continue
         own += 1
         page = re.search(r', from <a href="([^"]+)"', m[1])
-        if q["number"].replace("-", "") != tel[1] or q.get("ext") != tel[2]:
+        if q["number"].replace("-", "") != tel[1] or q.get("ext", "") != tel[2] or [n.replace("-", "") for _, n in q.get("also", [])] != [x[1] for x in links[1:]]:
             bad.append(f"{slug}: {tel[3]} on the page, {q['number']} in the list")
+        for name, n in ([[q["label"], q["number"]]] if "label" in q else []) + q.get("also", []):          # each side with its own number
+            if not re.search(re.escape(name) + r' <a class="tel"[^>]*href="tel:\+1' + n.replace("-", "") + '"', m[1]):
+                bad.append(f"{slug}: {n} does not stand beside {name}")
         if not page or unescape(page[1]) != q["page"]:
             bad.append(f"{slug}: not the address of the list")
-        if f"read {q['read']}" not in m[1] or "min-height:44px" not in tel[0] or 'href="tel:911"' not in m[1] or ("words" in q) != ("The resort writes" in m[1]):
+        if f"read {q['read']}" not in m[1] or "min-height:44px" not in tel[0] or 'href="tel:911"' not in m[1] or ("The resort writes: “" + q["words"] + ".”" if "words" in q else "") not in m[1] \
+                or ("words" in q) != ("The resort writes" in m[1]) or ("first911" in q) != ("call 911 first, then patrol" in m[1]):
             bad.append(f"{slug}: day, size, 911 or the resort's words")
         told.append(f"{slug:24} {tel[3]:26} {urlsplit(q['page']).netloc}")
     for n, s in seen.items():
