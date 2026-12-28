@@ -411,6 +411,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   On a phone held upright (`stand-big`, 27 Dec 2026, the owner's ask) the hills end where the card starts and the round map fills the lower half; the first look is set in `arrive()` in `js/stand.js`, level ground two thirds of the way down that view (the middle was too high for the owner).
   USGS topo only, at most nine pictures a zoom, zoom 8 to 16, same addresses as the map, so it works in a saved area. Own roads and trails from zoom 11.5, in the legend's colors and only where their
   switches are on; left out while "What are you driving?" or the ski card thins the lines. Keep "USGS topo" on it: with the satellite base, the credits do not name the topo map. Its zoom and whether it is folded are not stored.
+  Summit names (`names()`): the three nearest first, then the ones ahead. A name keeps its side of its mark as the view turns (`way`, kept on the summit), and stays off the dot, the + and - and the marks of nearer summits; lesser marks give way.
 - Five tools, added 25 Dec 2026 (the owner picked them): under Tools, and as buttons in every popup (`B.actions` in `js/map.js`: a script adds one with `B.actions.push`).
   They run off the layer files every area has, so a new area gets them by itself. One bar at the bottom at a time (`B.only(id)`, `B.bars`); the way back, the track and the chosen ride sit in
   `#top-bars` so the map's own buttons stay free.
@@ -443,6 +444,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - A new area: add its airports to `airports.json`, run the tool (OpenStreetMap is asked once for twelve airports; `--cached` uses the kept answers), then `build_sizes.py`. Look at the gate numbers again now and then.
 - Plan a trip (`js/plan.js`, `js/plan-worker.js`, `tools/build_routes.py` -> `layers/<id>/routes.json`, 25 Dec 2026, the owner's ask): start, end and points between, one route along
   real roads and trails, saved trips, GPX, a link (`#trip=`, after the `#`; it carries the day when that is later than today), and following it with distances. Tools, "Plan a trip"; "Add to trip" in every popup.
+  - No route before the visitor has said how they travel (`cur.choose`, saved with the trip): never fall back to a car.
   - Built for all 32 areas on 25 Dec 2026: 0.04 to 1.1 MB an area, `boise` 1.5 MB (0.8 MB sent).
   - The roads are OpenStreetMap's, because they share points at junctions (the agencies' lines do not). The file is a derived database under the ODbL: keep the license line in it and in the credits.
     Forest Service (MVUM, level 1 closed) and BLM records are matched onto it by position, heading and road number; a match under 80 percent, or with another number, only warns. Run it LAST for an area (it reads
