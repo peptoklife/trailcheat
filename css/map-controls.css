@@ -515,12 +515,13 @@
   z-index: 6;
   cursor: pointer;
 }
+/* Topo or satellite can be changed while looking around too: under "Back to map". */
+.standing #base { top: calc(var(--inset) + 64px); }
 .standing #fresh,
-.standing #base,
 .standing
   #map
   .maplibregl-ctrl-top-right
-  :is(.maplibregl-ctrl-group, .view3d:has(#stand-switch), .view3d:has(#view3d)) {
+  :is(.maplibregl-ctrl-group:not(:has(.maplibregl-ctrl-zoom-in)), .view3d:has(#stand-switch), .view3d:has(#view3d)) {
   display: none;
 }
 .standing #map .maplibregl-ctrl-top-right {
@@ -576,7 +577,7 @@
   position: static;
 }
 .standing #toast {
-  top: calc(64px + var(--inset));
+  top: calc(120px + var(--inset));
   bottom: auto;
   left: calc(10px + var(--safe-l));
   right: calc(180px + var(--safe-r));
@@ -997,9 +998,28 @@
   }
 }
 
+#around-size {
+  display: none;
+  place-items: center;
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand);
+  cursor: nesw-resize;
+  touch-action: none;
+}
+#around-size svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* Looking around on a computer or a big tablet: a round map worth looking at. */
 @media (min-width: 851px) and (min-height: 600px) {
-  .standing:not(.stand-big) #stand-bar { max-width: 620px; }
-  .standing:not(.stand-big) #stand-bar .around-disc { width: min(320px, 38dvh); height: min(320px, 38dvh); }
-  .standing:not(.stand-big) #map .maplibregl-ctrl-attrib.maplibregl-compact-show { max-width: calc(100vw - 660px); }
+  .standing:not(.stand-big) { --disc: min(var(--round, min(320px, 38dvh)), 100dvh - 190px, 100vw - 620px); }     /* --round: the size the visitor dragged it to */
+  .standing:not(.stand-big) #stand-bar { max-width: calc(var(--disc) + 300px); max-height: none; }
+  .standing:not(.stand-big) #stand-bar .around-disc { width: var(--disc); height: var(--disc); }
+  .standing:not(.stand-big) #stand-bar.with-map .view3d { margin-top: 34px; }
+  .standing:not(.stand-big) #map .maplibregl-ctrl-attrib.maplibregl-compact-show { max-width: calc(100vw - var(--disc) - 340px); }
+  .standing:not(.stand-big) #stand-bar.with-map #around-size { display: grid; }
 }

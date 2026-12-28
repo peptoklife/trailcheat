@@ -14,7 +14,7 @@ no charge. This repository is PUBLIC: everything committed here can be read by a
 - Property data: lines only. No owner names, no lot numbers (the owner asked for lines only).
 - A visitor's location stays on their device. No analytics, no tracking, no storing or sending
   of location. `localStorage` holds only the base map, the layer switches, the switches of their parts (`part:<key>`) and
-  the carrier and own icon picked, the visitor's own markers, way back spot and recorded track (added 24 and 25 Dec 2026 at the owner's request: on the device only, no login, never sent;
+  the carrier and own icon picked, the size the round map was dragged to (`round-size`), the visitor's own markers, way back spot and recorded track (added 24 and 25 Dec 2026 at the owner's request: on the device only, no login, never sent;
   a track is recorded only after the visitor taps "Record my track"), and the trips they plan with the one being followed (`trips`, `trip-now`: 25 Dec 2026, on the device only).
 - Every downloadable sheet is laid out on a grid anchored to the town point. Before publishing
   any map, check where its center falls, not only its labels. Publish only maps that are
@@ -393,6 +393,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Compass on: the view turns with the phone, and a drag to the side is kept as a correction. Up and down is always by hand.
   To spare the servers, the OSIP, NAIP and steepness pictures, hill shading, names and property lines are off while standing (USGS photo instead).
   About 65 pictures (1.5 MB) to start and 550 to 650 (about 13 MB with the photo) for a full turn. Summits come from `places.json`, up to 35 miles, only when no ground hides them; no heights are printed.
+  Zoom while standing (27 Dec 2026, asked for by the owner): wheel, pinch, the + and - buttons and the + and - keys, up to 8 times (`NEARER`), by a longer lens: the eye never moves. Topo / Satellite works there too.
+  MapLibre finds no ground in such a narrow view by itself: `limits()` picks the pieces with a view that reaches lower, and `finer()` swaps the far ones for sharper ones, only inside the view. Test it on a computer AND a phone.
 - Dial and small map while standing (`js/around.js`, 25 Dec 2026, asked for by the owner): a dial at the top right (up is the way you look, true north) and a round map in the
   standing card that turns with the view, with the real width of the view as a wedge. `js/stand.js` calls `B.around(view)` at every change and `B.around(null)` at the end; `B.stand.turn(degrees, done)` turns
   the view (a tap on the small map uses it, not while the phone turns the view); a finger spins the round map and the view with it, also while the phone turns the view (kept as a correction), two fingers zoom and turn (the owner, 27 Dec 2026). It is a plain canvas turned by CSS, not a second MapLibre: no second graphics context to lose. Made when standing starts, removed when it ends.
