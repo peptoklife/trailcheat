@@ -556,7 +556,7 @@ AREAS = {     # west, south, east, north
     "quartzsite": {"name": "Quartzsite, Ehrenberg and the Dome Rock Mountains", "box": (-115.00, 33.465, -114.20, 34.045), "states": ("AZ", "CA")},
     "patagonia": {"name": "Patagonia, Nogales and the Huachuca Mountains", "box": (-111.00, 31.332, -110.20, 31.725), "states": ("AZ",)},
     "chiricahuas": {"name": "The Chiricahua Mountains and Portal", "box": (-109.40, 31.725, -108.60, 32.305), "states": ("AZ", "NM")},
-    "lascruces": {"name": "Las Cruces, the Organ Mountains and the Potrillos", "box": (-107.00, 31.784, -106.20, 32.305), "states": ("NM",), "osm_states": ("NM", "TX")},
+    "lascruces": {"name": "Las Cruces, the Organ Mountains and the Franklin Mountains", "box": (-107.00, 31.784, -106.20, 32.305), "states": ("NM", "TX")},      # Overpass: see guadalupe
     "chama": {"name": "Chama, Tierra Amarilla and El Vado", "box": (-107.00, 36.365, -106.20, 36.995), "states": ("NM",)},
     "mounttaylor": {"name": "Grants, Mount Taylor and the Rio Puerco", "box": (-107.80, 35.205, -107.00, 35.785), "states": ("NM",)},
     "socorro": {"name": "Socorro, Gordy's Hill and Sevilleta", "box": (-107.00, 34.045, -106.20, 34.625), "states": ("NM",)},
@@ -685,6 +685,11 @@ AREAS = {     # west, south, east, north
     "wichitaok": {"name": "Wichita Mountains, Lawton and Fort Cobb", "box": (-99.00, 34.625, -98.20, 35.205), "states": ("OK",)},
     "brokenbow": {"name": "Mena, Broken Bow Lake and the Kiamichi Mountains", "box": (-95.00, 34.045, -94.20, 34.625), "states": ("OK", "AR",)},
     "talimena": {"name": "Talimena Drive, Winding Stair and Queen Wilhelmina", "box": (-95.00, 34.625, -94.20, 35.205), "states": ("OK", "AR",)},
+    "paloduro": {"name": "Palo Duro Canyon, Canyon and Amarillo", "box": (-102.20, 34.625, -101.40, 35.205), "states": ("TX",)},
+    "samhouston": {"name": "Sam Houston National Forest, Huntsville and Lake Conroe", "box": (-95.80, 30.565, -95.00, 31.145), "states": ("TX",)},
+    "newwaverly": {"name": "Sam Houston OHV trails, New Waverly and Conroe", "box": (-95.80, 29.985, -95.00, 30.565), "states": ("TX",)},
+    "enchantedrock": {"name": "Enchanted Rock, Fredericksburg and Johnson City", "box": (-99.00, 29.985, -98.20, 30.565), "states": ("TX",)},
+    "lakeouachita": {"name": "Lake Ouachita north, Flatside and the Ouachita Trail", "box": (-93.40, 34.625, -92.60, 35.205), "states": ("AR",)},
     "littlesaharaok": {"name": "Little Sahara, Waynoka and Alva", "box": (-99.00, 36.365, -98.20, 36.945), "states": ("OK",)},
     # Texas and New Mexico, on the same grid: no OpenStreetMap file here holds both states, so these two ask Overpass, like lascruces.
     "guadalupe": {"name": "Guadalupe Mountains, McKittrick Canyon and Dog Canyon", "box": (-105.40, 31.725, -104.60, 32.305), "states": ("TX", "NM")},
@@ -787,6 +792,7 @@ TOWNS += ((-112.12, 41.05, -111.92, 41.33), (-112.10, 40.82, -111.86, 41.05), (-
           (-104.88, 38.73, -104.60, 39.02), (-104.85, 38.20, -104.60, 38.36),      # Colorado Springs; Pueblo
           (-108.66, 39.045, -108.42, 39.12), (-108.75, 39.14, -108.71, 39.17),      # Grand Junction; Fruita
           (-93.10, 34.43, -93.00, 34.525), (-94.26, 35.99, -94.06, 36.40))      # Hot Springs; Fayetteville to Rogers, Arkansas
+TOWNS += ((-95.80, 29.985, -95.25, 30.335), (-95.25, 29.985, -95.00, 30.30), (-95.60, 30.67, -95.51, 30.76))      # Texas: the north side of Houston to Conroe; Huntsville
 
 TOWNS += ((-92.35, 46.70, -91.98, 46.87), (-92.58, 47.49, -92.48, 47.55))      # Duluth; Virginia, Minnesota
 TOWNS += ((-112.46, 33.12, -111.47, 33.89), (-112.61, 33.39, -112.19, 33.6), (-112.07, 33.03, -111.94, 33.09),
@@ -794,7 +800,7 @@ TOWNS += ((-112.46, 33.12, -111.47, 33.89), (-112.61, 33.39, -112.19, 33.6), (-1
           (-110.38, 31.42, -110.21, 31.58), (-114.69, 32.62, -114.38, 32.75), (-114.39, 34.44, -114.25, 34.59),
           (-114.65, 34.96, -114.5, 35.19), (-114.07, 35.18, -113.94, 35.28), (-112.53, 34.51, -112.27, 34.67),
           (-111.73, 35.12, -111.49, 35.29))   # Arizona: Phoenix, Mesa and Scottsdale; Goodyear and Avondale; Maricopa; Casa Grande; Tucson; Green Valley; Sierra Vista; Yuma; Lake Havasu City; Bullhead City; Kingman; Prescott and Prescott Valley; Flagstaff
-TOWNS += ((-106.762, 34.947, -106.425, 35.359), (-106.667, 31.552, -106.167, 32.057), (-106.84, 32.24, -106.673, 32.408),
+TOWNS += ((-106.762, 34.947, -106.425, 35.359), (-106.667, 31.552, -106.52, 32.057), (-106.52, 31.552, -106.46, 31.85), (-106.46, 31.552, -106.167, 32.057), (-106.84, 32.24, -106.673, 32.408),
           (-106.123, 35.575, -105.893, 35.736), (-106.733, 34.738, -106.607, 34.875), (-108.288, 36.687, -108.064, 36.798),
           (-103.213, 32.682, -103.093, 32.784), (-104.577, 33.332, -104.496, 33.452), (-106.108, 35.963, -105.92, 36.056),
           (-104.268, 32.356, -104.199, 32.465), (-106.011, 32.85, -105.918, 32.948), (-108.853, 35.495, -108.655, 35.548),
