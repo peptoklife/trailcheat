@@ -336,7 +336,11 @@ WALK_NAME = re.compile(ON_FOOT.pattern + r"|\bboardwalk\b|\binterpretive\b|\bnat
 RIDE_NAME = re.compile(MOTOR_NAME.pattern + r"|\bmotor ?cycles?\b|\bdirt ?bikes?\b|\b4 ?x ?4\b|\b4wd\b|\bjeep trail\b", re.I)
 # Riding areas whose own page says what may ride there: {area: [(west, south, east, north, machines the page names, the page, read on)]}. A "Yes" in USGS's list is drawn as
 # a motor trail inside the box, for these machines only. The page must be read first.
-RIDE_PAGES = {}
+# A name of land behind the date is ground inside the box that the page does not speak for: a line that touches it stays a trail with the note.
+RIDE_PAGES = {
+    "farmington": [(-108.215, 36.76, -108.085, 36.92, ("motorcycles",), "https://www.blm.gov/visit/glade-run", "December 28, 2026")],      # Glade Run: "marked trails for motorized trail bike and mountain bike riders"
+    "valleyoffire": [(-114.56, 36.51, -114.44, 36.61, ("motorcycles", "ATVs", "OHVs over 50 inches wide"), "https://www.blm.gov/visit/logandale-trails", "December 28, 2026", "Valley of Fire State Park")],
+}
 UNSURE = "Motor use not confirmed: the USGS copy of the record says {}"
 
 
@@ -350,6 +354,8 @@ def recorded_yes(feats, last=False):
         return feats
     parks = [ring for f in roads.load("land") if re.search(r"national park(?! service land)|park service", f"{f['properties'].get('kind')} {f['properties'].get('name')}", re.I)
              for poly in ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon" else f["geometry"]["coordinates"]) for ring in poly[:1]]
+    def named(name):
+        return [poly[0] for f in roads.load("land") if f["properties"].get("name") == name for poly in ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon" else f["geometry"]["coordinates"])]
     cell, blm = 25.0, set()
     for name in ("trails", "roads_added"):
         for f in roads.load(name):
@@ -369,7 +375,7 @@ def recorded_yes(feats, last=False):
         line = [q for c in lines(f["geometry"]) for q in c]
         if parks and sum(any(in_ring(q, r) for r in parks) for q in line) > 0.5 * len(line):
             continue
-        page = next((r for r in RIDE_PAGES.get(areas.AREA, ()) if all(r[0] <= x <= r[2] and r[1] <= y <= r[3] for x, y in line)), None)
+        page = next((r for r in RIDE_PAGES.get(areas.AREA, ()) if all(r[0] <= x <= r[2] and r[1] <= y <= r[3] for x, y in line) and not any(in_ring(q, ring) for name in r[7:] for ring in named(name) for q in line)), None)
         ridden = [w for w in ("motorcycles", "ATVs", "OHVs over 50 inches wide") if w in own["yes"] and (not page or w in page[4])]
         if RIDE_NAME.search(names) or page and ridden:
             p.update({"motor": True, "by": own["by"], **{k: own[k] for k in ("use", "note") if own.get(k)}})
