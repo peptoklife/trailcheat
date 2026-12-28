@@ -71,17 +71,21 @@
     return out.sort(function (a, b) { return a.z - b.z; });      // wide views first: a part-saved area is still a map
   }
   var AREAS = null, AIRPORTS = 'layers/airports/index.json';
-  async function areas() {
-    if (!AREAS) {
-      // A save always needs the whole list, including areas beyond this view.
-      var got = await B.readJSON('layers/areas.json');
-      if (!Array.isArray(got)) throw new Error('areas');
-      // A save without the airport list could silently miss a terminal.
-      var a = (await B.readJSON(AIRPORTS)).airports;
-      if (!Array.isArray(a)) throw new Error('airports');      // the empty answer sw.js gives with no signal
-      airports = a;
-      AREAS = got;                               // last, so a try that failed half way is made again
-    }
+  var directoryPending = null;
+  function areas() {
+    if (AREAS) return Promise.resolve(AREAS);
+    if (!directoryPending) directoryPending = readAreas().finally(function () { directoryPending = null; });
+    return directoryPending;
+  }
+  async function readAreas() {
+    // A save always needs the whole list, including areas beyond this view.
+    var got = await B.readJSON('layers/areas.json');
+    if (!Array.isArray(got)) throw new Error('areas');
+    // A save without the airport list could silently miss a terminal.
+    var a = (await B.readJSON(AIRPORTS)).airports;
+    if (!Array.isArray(a)) throw new Error('airports');
+    airports = a;
+    AREAS = got;
     return AREAS;
   }
   var indexes = new WeakMap();
@@ -491,8 +495,9 @@
     miles = Math.max(wish, fits);
   }
   async function readRoom() { try { room = await navigator.storage.estimate(); } catch (e) { room = null; } }
-  var openingCenter = null;
+  var openingCenter = null, opening = 0;
   async function pick() {
+    var request = ++opening;
     openingCenter = center || map.getCenter();
     weighed = false;
     show('choose');
@@ -502,6 +507,7 @@
       readHeld().catch(function () { held = {}; siteHeld = false; }),
       readRoom()
     ]);
+    if (request !== opening || view !== 'choose') return;
     weighed = true;
     size();
     // The estimate can change the height of the card. Reframe the original
@@ -513,6 +519,7 @@
     }
   }
   function close() {
+    opening++;
     card.hidden = true; view = ''; openingCenter = null;
     drawBoxes();
     $('tools-open').focus();

@@ -186,6 +186,26 @@
       fitted();
     });
   }
+  function driving(source, p) {
+    return motor(source, p) || source === 'search' && /^(Motor|4x4|ATV|UTV|Bicycle and motorcycle|Forest road|BLM route|Riding place)/.test(p.kind || '');
+  }
+  function needsState(source, p) {
+    if (source === 'search') return driving(source, p);
+    if (source === 'land') return /an open riding area$|State Vehicular Recreation Area$/.test(p.name || '');
+    return rides(source, p) || source === 'sites' && p.icon === 'siteOhv';
+  }
+  function matches(h, at, p, source) {
+    var search = source === 'search', drives = driving(source, p);
+    var walks = search && /^(Hiking|Bicycle) trail/.test(p.kind || '');
+    if (!search && !/^(trails|mvum_roads|mvum_trails|roads_added|sites)$/.test(source) && !ground(source)) return false;
+    if ((search ? drives || walks : source !== 'sites' && !ground(source)) && !about(h, drives)) return false;
+    if (!kinds(h, source)) return false;
+    // A long trail known by one point: named in the rule itself, in its own square.
+    if (search && !p.box && h.area === p.area && (h.long || []).some(function (n) { return B.bare(n) === B.bare(p.name || ''); })) return true;
+    if (!boxes(h).some(function (b) { return p.box && search ? p.box[0] <= b[2] && p.box[2] >= b[0] && p.box[1] <= b[3] && p.box[3] >= b[1] : inBox(b, [at.lng, at.lat], NEAR); })) return false;
+    if (ground(source)) return grounds(h, p, source);
+    return called(h, p, search) || search && (drives || walks) && h.names.indexOf('*') >= 0 && called(h, p, false);
+  }
   // source: the layer tapped, or 'search' for a pin that Search set (props.kind: what Search calls it; props.box: the ground of a long trail)
   function show(el, at, props, source, fit) {
     var p = props || {}, search = source === 'search';
@@ -194,22 +214,18 @@
       if (!hikes) wait(el, LOSTLAND, function (box) { box.remove(); }, fit);
       return;
     }
-    var drives = motor(source, p) || search && /^(Motor|4x4|ATV|UTV|Bicycle and motorcycle|Forest road|BLM route|Riding place)/.test(p.kind || '');
-    var walks = search && /^(Hiking|Bicycle) trail/.test(p.kind || '');
-    var state = search ? drives : source === 'land' ? /an open riding area$|State Vehicular Recreation Area$/.test(p.name || '') : rides(source, p) || source === 'sites' && p.icon === 'siteOhv';
+    var drives = driving(source, p);
+    var actual = search && el._source, tapped = el._props || {};
+    var state = needsState(source, p) || actual && needsState(actual, tapped);
     var below = document.createElement('div');      // the state's rule: last, it is the same everywhere in the state
     var hike = source === 'trails' && !drives || (search ? !drives && !/^(Town or place|Road or street|Airport)/.test(p.kind || '') : p.icon === 'siteTrailhead');
     var box = document.createElement('div'), title = el.querySelector('h3');
     box.setAttribute('role', 'status');
-    // A long trail that Search knows only by one point: named in the rule itself, in its own square
-    function far(h) { return search && !p.box && h.area === p.area && (h.long || []).some(function (n) { return B.bare(n) === B.bare(p.name || ''); }); }
     function here() {
+      // A search name may be an alias. Keep the rules for the feature under
+      // the pin too, including wildcard, land and water records.
       var found = hikes.filter(function (h) {
-        if ((search ? drives || walks : source !== 'sites' && !ground(source)) && !about(h, drives)) return false;
-        if (!kinds(h, source)) return false;
-        if (far(h)) return true;
-        if (!boxes(h).some(function (b) { return p.box && search ? p.box[0] <= b[2] && p.box[2] >= b[0] && p.box[1] <= b[3] && p.box[3] >= b[1] : inBox(b, [at.lng, at.lat], NEAR); })) return false;
-        return ground(source) ? grounds(h, p, source) : called(h, p, search);
+        return matches(h, at, p, source) || actual && matches(h, at, tapped, actual);
       });
       if (found.length) fill(box, found); else box.remove();
       if (state) fillState(below, at);
@@ -225,8 +241,7 @@
     var p = el._props || {}, source = el._source;
     return !!source && (hikes || []).some(function (h) {
       return /National Forest|Forest Service/.test(h.by) && h.rules.some(function (r) { return r[0] === 'Closed' || r[0] === 'Night'; }) &&
-        boxes(h).some(function (b) { return inBox(b, [at.lng, at.lat], NEAR); }) &&
-        (ground(source) ? grounds(h, p, source) : (source === 'sites' || about(h, motor(source, p))) && called(h, p, false));
+        (matches(h, at, p, source) || el._search && matches(h, at, el._search, 'search'));
     });
   }
 
@@ -245,7 +260,14 @@
     },
     state: function (props, lines, source) { return hikes && rides(source, props) ? ruled(lines) : []; },
     alerts: function () { return (hikes || []).filter(function (h) { return h.alert; }).map(function (h) { return { id: h.id, say: h.alert, boxes: boxes(h), marks: h.marks || [], along: !!h.along }; }); },
-    tripAlerts: function (lines, kind) { return tripPlaces(lines, kind).filter(function (h) { return h.alert; }).map(function (h) { return h.alert; }); },
+    tripAlerts: function (lines, kind) {
+      return tripPlaces(lines, kind).map(function (h) {
+        if (h.alert) return h.alert;
+        if (h.rules.some(function (r) { return r[0] === 'Closed'; })) return 'Closure on or near this route. See trip notes.';
+        if (h.rules.some(function (r) { return /^(Permit|Pass|Timed entry|Season|Night|Hours)$/.test(r[0]); })) return 'Check permits and access limits in trip notes.';
+        return '';
+      }).filter(Boolean);
+    },
     // A trip has no trail names to go by, only its way: every rule whose ground it touches is said. With a motor, those about riding and about
     // the road; by bicycle or on foot, those about hiking, and of the riding places those that ask it of everyone.
     trip: function (lines, kind) {

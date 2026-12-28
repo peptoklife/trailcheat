@@ -1800,7 +1800,8 @@
     var p = document.createElement('p');
     var b = document.createElement('strong');
     b.textContent = k + ': ';
-    if (['Rule', 'Season', 'Know first', 'Limit', 'Warning', 'Width', 'Status', 'Use', 'Park rules', 'Sources disagree', 'Hidden', 'Active fires', 'BLM'].includes(k)) p.classList.add('access-rule');
+    // Only descriptive rows belong below the buttons. New rule labels stay above them.
+    if (!['Name', 'Length', 'Distance', 'Elevation', 'Height', 'Drop', 'Steepness', 'Area', 'Source', 'Date', 'GPS', 'Land here'].includes(k)) p.classList.add('access-rule');
     p.appendChild(b);
     var text = document.createTextNode(String(typeof v === 'function' ? v() : v));
     p.appendChild(text);
@@ -2551,6 +2552,7 @@
     var tower = !given && point && towerAt(point);
     if (tower) { lngLat = tower.middle; point = map.project(lngLat); }
     if (standing() && !tower && window.BCM.stand.skyAt(point || map.project(lngLat))) return;
+    if (pin && pin.getPopup().isOpen()) pin.getPopup().remove();  // a newer tap supersedes a pending Search card
     var text = lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6);
     var el = given ? given() : whatIs({ lngLat: lngLat, point: point || map.project(lngLat), tower: tower && tower.f });
     window.BCM.tapped = { lngLat: lngLat, source: el && el._source, props: el && el._props };      // js/offline.js: "Save this area" starts here
@@ -2610,7 +2612,7 @@
       if (button) acts.appendChild(button);
     });
     // Keep the main actions just after the rules and closure notices.
-    var notices = el.querySelectorAll(':scope > :is(.permit:not(.permit-state), .first-word, .shut-box, [role="status"], .machine, .access-rule)');
+    var notices = el.querySelectorAll(':scope > :is(.permit, .first-word, .shut-box, [role="status"], .machine, .access-rule, .site-link)');
     var last = notices.length ? notices[notices.length - 1] : el.querySelector('h3');
     if (last && last.parentNode === el) last.after(acts);
     more.append(title, extras);
@@ -3931,9 +3933,11 @@
       : n ? n + (n === 1 ? ' result' : n >= 40 ? ' results or more: keep typing to narrow it' : ' results')
       : loading ? 'Loading the lists of names…'
       : c ? 'Those coordinates are outside this map.'
+      : lost.has('all') ? 'The full name index did not load. Reopen Search to try again.'
       : missed ? missed
       : rest ? 'Nothing by that name in the areas looked through so far. Try part of the name, or look farther out.'
       : 'No match in the mapped areas. There may be no Trailcheat map there yet.';
+    if (!cells && !loading && !c && n && lost.has('all')) findNote.textContent += '. Some names did not load. Reopen Search to try again.';
     if (!cells && !loading && !c && quickFailed) findNote.textContent = findNote.textContent.replace(/\.?$/, '. Some names did not load. Reopen Search to try again.');
     if (!cells && !loading && !c && hikesLost) findNote.textContent = findNote.textContent.replace(/\.$/, '') + '. The list of hikes and riding places with permits did not load.';
   }

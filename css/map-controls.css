@@ -1205,5 +1205,8 @@
   max-height: 18dvh;
   overflow-y: auto;
 }
+#ride-bar.top-bar :is(#ride-check, #ride-shut-out) { order: -1; }
 #ride-bar.top-bar .tool-row { order: -1; }
+.map-page #top-bars > .top-bar { flex-shrink: 0; }
+.map-page #top-bars:has(> .top-bar:not([hidden])) { overflow-y: auto; pointer-events: auto; }
 #ride-bar.top-bar #ride-out { order: -2; }

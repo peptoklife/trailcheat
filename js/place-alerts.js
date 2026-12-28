@@ -28,15 +28,21 @@
       if (map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== visibility) map.setLayoutProperty(id, 'visibility', visibility);
     });
   }
+  var check = document.getElementById('ride-check'), loading = false;
   function tell() {
     var ride = B.ride && B.ride(), motor = !!ride && ride.kind !== 'bicycle', want = layer || motor;
+    check.hidden = !motor || !!places;
     if (!want) { if (places) draw(false); card.parentNode.hidden = true; return; }
     if (!places) {
-      if (map.getZoom() < (motor ? 8 : 9)) { card.parentNode.hidden = true; return; }
+      if (map.getZoom() < (motor ? 8 : 9)) { check.hidden = true; card.parentNode.hidden = true; return; }
       if (B.region && B.region().id !== 'US') return;
       // The list is small (14 KB) and asked for once, from the zoom where its words can show. If it is not there, a tap and a trip say so.
-      B.permits.load().then(function () { places = B.permits.alerts(); tell(); }, function () {
-        if (motor) { card.textContent = 'The list of riding hours and closed places did not load: ask the land manager.'; card.parentNode.hidden = false; }
+      if (loading) return;
+      loading = true;
+      check.textContent = 'Checking local riding limits…';
+      B.permits.load().then(function () { loading = false; places = B.permits.alerts(); tell(); }, function () {
+        loading = false;
+        check.textContent = 'Riding limits did not load. Ask the land manager.';
       });
       return;
     }

@@ -293,7 +293,7 @@
   }
   function note(text, warn) { el('li', text, warn ? 'plan-warn' : '', notes); }
   // Keep the most important findings above the vehicle buttons on a phone.
-  function routeWarning(t) {
+  function routeWarning(t, checks) {
     var s = t.sums, messages = [];
     var closed = (t.orders && t.orders.names || []).concat(t.shut && t.shut.names || []);
     if (closed.length) messages.push('Closed on or near this route: ' + Array.from(new Set(closed)).join('; ') + '.');
@@ -311,6 +311,13 @@
     if (B.permits && B.permits.ready()) {
       var lines = t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; }));
       messages = messages.concat(B.permits.tripAlerts(lines, cur.kind));
+    } else if (B.permits) {
+      messages.push(permitsLost ? 'Permit and closure rules did not load. Check before you go.' : 'Checking permits and access rules…');
+    }
+    if (checks) {
+      if (!checks.is) messages.push('Checking closure lists…');
+      else if (checks.slow || [checks.is, checks.forest].some(function (x) { return x && x.unknown; })) messages.push('Closure checks incomplete. Ask before you go.');
+      else if ([checks.is, checks.forest].some(function (x) { return x && x.names && !x.fresh; })) messages.push('Closure lists may be out of date.');
     }
     if (t.mistTrail) messages.push('Mist Trail sections close in winter. Check Yosemite conditions below.');
     if (s.near > 0) messages.push('Possible closure: ' + miles(s.near) + ' beside or on a route listed as closed' +
@@ -321,7 +328,7 @@
     if (s.unlisted > 0 || s.doubt > 0 || s.norec > 30 || s.highway > 30) messages.push('Check vehicle access.');
     if (s.climb > 0) messages.push('Part of it is a climb, not a hiking trail.');
     if (s.permit > 0 || s.official > 0) messages.push('Permit required.');
-    return messages.join(' ');
+    return Array.from(new Set(messages)).join(' ');
   }
   document.addEventListener('bcm:areas', function () {
     if (bar.hidden) return;
@@ -383,7 +390,7 @@
       // Use the latest answers before rendering the warning, including on foot and by bicycle.
       var r = B.closures && t.line.length > 1 && land() === 'US' ? check(t.line) : null;
       if (r) { t.shut = r.is; t.orders = r.forest; }
-      var warning = routeWarning(t);
+      var warning = routeWarning(t, r);
       if (warning) {
         sub.hidden = false;
         sub.textContent = warning;
