@@ -2158,6 +2158,10 @@
     { id: 'pajarito', name: 'Pajarito Mountain', state: 'NM', acres: 550, at: 'ski/pajarito/', box: [-106.40565, 35.88461, -106.3752, 35.89978],
       snotel: '708:NM:SNTL', zone: -8, station: 'Quemazon, 9,500 ft, 2 miles north', report: 'https://www.pajarito.ski/weather-conditions-webcams/lifts-and-trails/' },
     { id: 'ski-cooper', name: 'Ski Cooper', state: 'CO', acres: 480, at: 'ski/ski-cooper/', box: [-106.30173, 39.34626, -106.27584, 39.36249], report: 'https://www.skicooper.com/snow-trail-report/' },
+    { id: 'okemo', name: 'Okemo Mountain', state: 'VT', acres: 667, at: 'ski/okemo/', box: [-72.75168, 43.38788, -72.71488, 43.42666], report: 'https://www.okemo.com/the-mountain/mountain-conditions/lift-and-terrain-status.aspx' },
+    { id: 'mt-shasta-ski-park', name: 'Mt. Shasta Ski Park', state: 'CA', acres: 635, at: 'ski/mt-shasta-ski-park/', box: [-122.21002, 41.31995, -122.1846, 41.34587], report: 'https://www.skipark.com/winter/conditions' },
+    { id: 'angel-fire', name: 'Angel Fire Resort', state: 'NM', acres: 627, at: 'ski/angel-fire/', box: [-105.27334, 36.37093, -105.22241, 36.38787], report: 'https://www.angelfireresort.com/trail-and-lift-status/' },
+    { id: 'saddleback', name: 'Saddleback Mountain', state: 'ME', acres: 600, at: 'ski/saddleback/', box: [-70.53941, 44.93237, -70.50373, 44.95231], report: 'https://www.saddlebackmaine.com/mountain-report/' },
     // Acres: the ski area outline on OpenStreetMap (way 1274871384), measured. No snow station within 5 miles, no page with what is open
     { id: 'wasatch-peaks-ranch', name: 'Wasatch Peaks Ranch', state: 'UT', closed: 'Private: members and their guests only. No public access.', acres: 1550, at: 'ski/wasatch-peaks-ranch/', box: [-111.8529, 41.0829, -111.8061, 41.1082] }];
   // Backcountry maps (tools/import_backcountry.py): not ski areas, no patrol. beside: the ski areas whose card links to it.
@@ -3034,8 +3038,8 @@
       return seen[k] ? false : seen[k] = true;
     }).slice(0, 40);
   }
-  // "Hells Revenge" finds Hell's Revenge, "fins & things" Fins and Things, "steelbender" Steel Bender, "3d" 3-D
-  function bare(s) { return s.toLowerCase().replace(/['\u2018\u2019`.]/g, '').replace(/\s*&\s*/g, ' and ').replace(/[-\u2013\/,()]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+  // "Hells Revenge" finds Hell's Revenge, "fins & things" Fins and Things, "steelbender" Steel Bender, "3d" 3-D, "mount manuel" Mt. Manuel
+  function bare(s) { return s.toLowerCase().replace(/['\u2018\u2019`.]/g, '').replace(/\s*&\s*/g, ' and ').replace(/[-\u2013\/,()]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/\bmt\b/g, 'mount'); }
   var kinds = new Map();
   var BARE = new WeakMap();                       // a list of names -> its names in bare letters, worked out once
   function bareNames(rows) {
