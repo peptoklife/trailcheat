@@ -18,7 +18,7 @@ from trail_names import lines, plain
 
 KINDS = {"Town or place", "Wilderness", "Lake", "Reservoir", "Summit", "Gap", "Range", "Falls", "Campground, trailhead or site",
          "Arch", "Pillar", "Glacier", "Island", "Beach", "Park",
-         "4x4 road or trail (jeep, UTV)", "Motorcycle trail", "ATV trail", "Bicycle trail", "Bicycle and motorcycle trail"}      # well-known trails, data/trail_names.json
+         "4x4 road or trail (jeep, UTV)", "Rough road (street-legal vehicles)", "Motorcycle trail", "ATV trail", "Bicycle trail", "Bicycle and motorcycle trail"}      # well-known trails, data/trail_names.json
 
 
 # Public destinations not yet in the trail catalog. Only index actual place
@@ -44,6 +44,9 @@ DESTINATIONS = {
     "Grandfather Mountain", "Windrock Park", "Royal Blue", "Frozen Head", "Max Patch Mountain", "Max Patch Short Loop", "Lovers Leap Ridge", "Old Rag Mountain", "Whiteoak Canyon Trail", "Dark Hollow Falls Trail",
     "Hawksbill", "Stony Man Trail", "Rose River Loop Trail", "Overall Run Trail", "Bearfence Mountain", "Crabtree Falls", "Humpback Rocks", "Strickler Knob", "Cumberland Trail",
     "Golden Bar", "Franconia Ridge", "Mount Washington", "Half Dome", "Clouds Rest",
+    "Lighthouse Trail", "Lone Star Hiking Trail", "Lost Mine Trail", "South Rim Trail", "Window Trail", "Emory Peak Trail", "Santa Elena Canyon Trail", "Boquillas Canyon Trail",      # Texas
+    "Closed Canyon Trail", "Guadalupe Peak Trail", "McKittrick Canyon Trail", "Devil's Hall Trail", "Turkey Pass Trail", "Aztec Caves Trail", "Ron Coleman Trail",
+    "Lake Ouachita Vista Trail", "Caddo Bend Trail", "Ouachita National Recreation Trail", "Buffalo River Trail", "Lost Valley Trail", "Whitaker Point Trail", "Hemmed-In-Hollow Trail",      # Arkansas
     "Observation Point", "Mount Whitney", "John Muir Trail", "Pacific Crest Trail", "Tahoe Rim Trail",
 }
 # A name can also belong to a street, lake or other mountain elsewhere.
@@ -74,6 +77,30 @@ PREFERRED = {
     "uwharrie": {"Dickey Bell OHV", "Dutch John OHV", "Falls Dam OHV", "Daniel OHV", "Wolf Den OHV", "Rocky Mt. Loop OHV", "Badin Lake"},
     "tahoe": {"Rubicon Trail", "Tahoe Rim Trail"},
     "yosemite": {"John Muir Trail", "Half Dome", "Clouds Rest", "Mist Trail"},
+    # Ontario
+    "algonquin": {"Track and Tower Trail", "Mizzy Lake Trail", "Centennial Ridges Trail", "Lookout Trail", "Booth's Rock Trail", "Barron Canyon Trail", "Western Uplands Backpacking Trail", "Highland Backpacking Trail", "Algonquin Logging Museum Trail"},
+    "barroncanyon": {"Barron Canyon Trail", "Barron Canyon", "High Falls Trail"},
+    "huntsvilleon": {"Stubb's Falls Trail", "Big Bend Lookout Trail", "Seguin Recreational Trail"},
+    "haliburton": {"Haliburton County Rail Trail", "Victoria Rail Trail Corridor", "Somerville Tract"},
+    "calabogie": {"K & P Trail", "Eagles Nest Lookout", "Ottawa Valley Recreational Trail"},
+    "tobermory": {"Bruce Trail", "The Grotto", "Georgian Bay Trail", "Marr Lake Trail", "Flowerpot Island"},
+    "lionshead": {"Bruce Trail", "Lion's Head"},
+    "killarney": {"La Cloche Silhouette Trail", "The Crack", "The Crack Trail", "Recollet Falls Trail"},
+    "killarneywest": {"Cup and Saucer", "La Cloche Silhouette Trail"},
+    "kingston": {"Rideau Trail", "Cataraqui Trail", "K & P Trail"},
+    "perthon": {"Rideau Trail", "Cataraqui Trail", "Slide Lake Trail", "Ottawa Valley Recreational Trail"},
+    "niagara": {"Bruce Trail", "Niagara Glen Nature Reserve"},
+    "ganaraska": {"Ganaraska Hiking Trail", "Ganaraska Forest"},
+    "northumberland": {"Northumberland Forest Trails", "Hastings Heritage Trail"},
+    "redrocknv": {"Calico Tanks Trail", "Calico Hills Trail", "Turtlehead Peak Trail", "Ice Box Canyon Trail", "Keystone Thrust Trail", "Pine Creek Canyon Trail", "La Madre Spring Trail",
+                  "Cathedral Rock Trail", "Mary Jane Falls Trail", "Upper Bristlecone Trail", "Red Rock Scenic Drive", "Cottonwood Pass", "Red Rock Canyon National Conservation Area"},
+    "valleyoffire": {"Old Arrowhead Road", "Rainbow Vista Trail", "Elephant Rock Trail", "Valley of Fire State Park"},
+    "showlow": {"Maverick OHV Trail", "Los Burros Trail", "Country Club Trail", "Panorama Trail"},
+    "sunriseaz": {"West Baldy Trail #94", "East Baldy Trail #95", "Railroad Grade Trail", "Thompson Trail"},
+    "alpineaz": {"Escudilla National Recreation Trail #308", "Bear Wallow Trail"},
+    "grandcanyon": {"Bright Angel Trail", "South Kaibab Trail", "North Kaibab Trail", "Hermit Trail"},
+    "lakepleasant": {"Toms Thumb Trail", "Camelback Mountain", "Piestewa Peak"}, "phoenix": {"South Mountain Park"}, "superstitions": {"Peralta Canyon Trail", "Siphon Draw Trail"}, "mountlemmon": {"Romero Trail"},
+    "cedropeak": {"La Luz 05137"}, "robledo": {"Dripping Springs Trail", "Organ Needle Trail"}, "lakehavasu": {"Crack-In-The-Mountain-Trail (Yellow)"},
     "moab": {"White Rim Road", "Hidden Valley", "Slickrock", "Elephant Hill"},
 }
 TRAILS = {"Hiking trail", "Motor trail", "Snowmobile trail", "Road or trail", "Route of several trails"}

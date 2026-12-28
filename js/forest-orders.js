@@ -1,5 +1,6 @@
 /* Trailcheat: Forest Service closure orders, for the regions in REGIONS below: the Intermountain Region (Utah, Nevada, southern Idaho,
-   western Wyoming). The Southwestern Region is ready in tools/forest_orders.py but switched off there (SHOW) until the owner decides.
+   western Wyoming). The Southwestern Region and the Pacific Northwest Region (Oregon, Washington) are ready in tools/forest_orders.py but switched
+   off there (SHOW) until the owner decides. "old" in REGIONS: a list in the Pacific Northwest's shape (north() below), and its orders a person found gone or replaced.
    The copy is big, so it loads only where one of its orders can be on the screen, or for a tap or a trip in a forest that has a list: "cells"
    below says where that is.
    Drawn from our own dated copy (js/forest-orders.json, made by tools/forest_orders.py: which order is a closure, and which is only a
@@ -23,7 +24,7 @@
   var FAR = 7;                               // farther out an order is less than a dot: nothing is drawn, and the copy is not loaded
   var KIND = { shut: 'closed by an order', motor: 'closed to motor vehicles by an order', snow: 'closed to snow machines by an order' };
   // copy: our dated file. live, failed, asking: for each region today's orders with t, when they came; when the last try failed; the request on its way.
-  var copy = null, getting = null, live = {}, failed = {}, asking = {}, on = false;
+  var copy = null, getting = null, live = {}, failed = {}, asking = {}, on = false, painted = '';
 
   // ---- The lists
   function ourCopy() {
@@ -32,7 +33,7 @@
       if (!r.ok) throw new Error('orders ' + r.status);
       return r.json();
     }).then(function (d) {
-      if (!Array.isArray(d.rules) || !Object.keys(REGIONS).every(function (r) { return d.regions[r] && d.regions[r].orders.length && d.regions[r].zone.length; })) throw new Error('orders: not a list');
+      if (!Array.isArray(d.rules) || !Object.keys(REGIONS).every(function (r) { return d.regions[r] && Array.isArray(d.regions[r].orders) && (d.regions[r].orders.length || REGIONS[r].old) && d.regions[r].zone.length; })) throw new Error('orders: not a list');
       copy = d; getting = null;
       Object.keys(REGIONS).forEach(function (r) { sort(d.regions[r].orders); });
       draw();
@@ -56,12 +57,42 @@
       return r.json();
     }).then(function (d) { if (!d || d.error) throw new Error('orders: the server sent an error'); return d; });
   }
+  // The Pacific Northwest's list as the others', by the same rules as north() in tools/forest_orders.py (change both): only orders marked active, one shape
+  // of areas and one of lines for each order and its dates. None at all is possible there, in spring.
+  function north(r, signal) {
+    var old = REGIONS[r].old, q = '&where=' + encodeURIComponent("ClosureStatus='Active'"), day = function (s) { return s === null || typeof s === 'number'; };
+    var urls = [REGIONS[r].server, REGIONS[r].server.replace(/2$/, '1')];
+    return Promise.all([].concat.apply([], urls.map(function (u) {
+      return [ask(u + '/query?outSR=4326&geometryPrecision=5&maxAllowableOffset=0.0002&outFields=ForestUnit,FireName,ClosureOrderName,ClosureOrderNumber,ClosureDescription,ClosureStartDate,ClosureEndDate,ClosureURLlink&f=geojson' + q, signal),
+        ask(u + '/query?returnCountOnly=true&f=json' + q, signal)];
+    }))).then(function (a) {
+      var out = {};
+      [a[0], a[2]].forEach(function (d, i) {
+        if (!Array.isArray(d.features) || d.features.length !== a[2 * i + 1].count || d.exceededTransferLimit || (d.properties || {}).exceededTransferLimit) throw new Error('orders: not the whole list');
+        d.features.forEach(function (f) {
+          var o = f.properties, g = f.geometry, num = text(o.ClosureOrderNumber), now = old[digits(num)], say = text(o.ClosureDescription);
+          if (!day(o.ClosureStartDate) || !day(o.ClosureEndDate)) throw new Error('orders: other dates');
+          if (now === 0 || (now ? now[4] : o.ClosureEndDate || Date.now()) < Date.now() - 2 * 864e5) return;      // gone, or ended: orders() below is exact about the last day
+          if (!g || !g.coordinates || !g.coordinates.length) throw new Error('orders: an order without a shape');
+          var p = now ? { ordernum: now[0], ordername: now[1], description: now[2], startdate: now[3], enddate: now[4], hyperlink: now[5] }
+            : { ordernum: num, ordername: text(o.ClosureOrderName) || text(o.FireName), description: say.length > 60 ? say : '', startdate: o.ClosureStartDate, enddate: o.ClosureEndDate, hyperlink: (o.ClosureURLlink || '').split('?')[0] };
+          p.forestname = text(o.ForestUnit); p.unitid = '06'; p.ordertype = 'Closure'; p.temporaltype = '';
+          var key = [i, p.ordernum, p.ordername, p.startdate, p.enddate].join('|'), one = out[key] = out[key] || { type: 'Feature', properties: p, geometry: { type: i ? 'MultiLineString' : 'MultiPolygon', coordinates: [] } };
+          one.geometry.coordinates = one.geometry.coordinates.concat(/^Multi/.test(g.type) ? g.coordinates : [g.coordinates]);
+        });
+      });
+      return Object.keys(out).map(function (k) { return out[k]; });
+    });
+  }
   function fresh(r) { return !!live[r] && Date.now() - live[r].t < KEEP; }
   function today(r) {                        // always comes back; look at fresh() after it
     if (!copy || fresh(r) || Date.now() - (failed[r] || 0) < AGAIN) return Promise.resolve();
     if (asking[r]) return asking[r];
     if (navigator.onLine === false) { failed[r] = Date.now(); return Promise.resolve(); }
     var stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, WAIT);
+    function came(list) { live[r] = { orders: sort(list), t: Date.now() }; failed[r] = 0; draw(); }
+    function end() { clearTimeout(timer); asking[r] = null; say(); }
+    if (REGIONS[r].old) return asking[r] = north(r, stop.signal).then(came).catch(function () { failed[r] = Date.now(); }).then(end);
     // Without the orders that are never drawn: they are four fifths of the size.
     var url = REGIONS[r].server + ASK + '&where=' + encodeURIComponent('ordernum IS NULL OR ordernum NOT IN (' + Object.keys(copy.regions[r].skip).map(function (n) { return "'" + n + "'"; }).join(',') + ')');
     // But a new order can come under one of their numbers: their names are read too, and one nobody has sorted yet is asked for in full.
@@ -89,15 +120,20 @@
       var all = a[0].features, n = a[1].count, more = a[2];
       // Neither list has ever been empty: an empty one is a fault at the source, and so is an order without its shape.
       if (!Array.isArray(all) || !n || all.length !== n || !all.concat(more).every(function (f) { return f.geometry && f.geometry.coordinates && f.geometry.coordinates.length; })) throw new Error('orders: not the whole list');
-      live[r] = { orders: sort(all.concat(more)), t: Date.now() }; failed[r] = 0;
-      draw();
-    }).catch(function () { failed[r] = Date.now(); }).then(function () { clearTimeout(timer); asking[r] = null; say(); });
+      came(all.concat(more));
+    }).catch(function () { failed[r] = Date.now(); }).then(end);
     return asking[r];
   }
   window.addEventListener('online', function () { failed = {}; });
   function best(r) {                         // today's list, or the newer of an older reading and our copy
     var l = live[r];
     return l && (fresh(r) || new Date(l.t) > kit.day0(copy.date)) ? l : copy.regions[r];
+  }
+
+  // Its orders. The Pacific Northwest leaves ended ones on the list for months: those are over, also in our copy as it grows old.
+  function orders(r) {
+    var l = best(r).orders;
+    return !REGIONS[r].old ? l : l.filter(function (f) { var p = f.properties; return !p.enddate || iso(p.enddate) >= kit.today(zones(p)[1]); });
   }
 
   // ---- Words
@@ -108,11 +144,13 @@
   // Pacific time, the others of the Intermountain Region by Mountain time. A forest not named here gets both, so in doubt it is closed. The last day counts whole.
   function zones(p) {
     var n = p.forestname || '';
+    if (p.unitid === '06') return [/Malheur|Wallowa/.test(n) ? 'America/Denver' : 'America/Los_Angeles', 'America/Los_Angeles'];      // Oregon and Washington; those two reach Mountain time
     return /Humboldt|Toiyabe/.test(n) ? ['America/Los_Angeles', 'America/Los_Angeles']
       : /Ashley|Boise|Bridger|Teton|Caribou|Targhee|Dixie|Fishlake|Manti|Payette|Salmon|Challis|Sawtooth|Uinta|Wasatch/.test(n) ? ['America/Denver', 'America/Denver'] : ['America/Denver', 'America/Los_Angeles'];
   }
   function later(p) { return !!p.startdate && iso(p.startdate) > kit.today(zones(p)[0]) && !(p.enddate && p.startdate >= p.enddate); }
   function when(p) {
+    if (!p.startdate && p.enddate && p.unitid === '06') return 'Until ' + utc(p.enddate) + '. The list gives no first day';
     if (!p.startdate) return 'the list gives no dates: ask the ranger district';
     if (p.enddate && p.startdate >= p.enddate) return 'the list gives one day only, ' + utc(p.startdate) + ', which cannot be right: go by the rule and the order itself';
     var far = !p.enddate || new Date(p.enddate).getUTCFullYear() > new Date().getFullYear() + 20;
@@ -128,7 +166,10 @@
   }
 
   // ---- What lies here
-  function polys(g) { return g.type === 'Polygon' ? [g.coordinates] : g.coordinates; }
+  function polys(g) {                        // a closed road or trail: there and back, a ring with nothing inside, so a tap or a trip beside it counts
+    if (/Line/.test(g.type)) return (g.type === 'LineString' ? [g.coordinates] : g.coordinates).map(function (l) { return [l.concat(l.slice().reverse())]; });
+    return g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+  }
   // How much of the list can lie in this box: 2 an order, 1 only a forest that has a list, 0 nothing.
   function level(r, w, s, e, n) {
     var g = REGIONS[r], out = 0;
@@ -142,8 +183,8 @@
   function listed(r, where) { return kit.inside(copy.regions[r].zone, where.lng, where.lat); }      // in a forest that has orders on the list
   function at(r, where, reach) {
     var seen = {};
-    return best(r).orders.filter(function (f) {
-      var p = f.properties, key = p.ordernum + p.ordername + p.description + p.startdate;
+    return orders(r).filter(function (f) {
+      var p = f.properties, key = p.unitid === '06' ? [p.ordernum, p.ordername, p.startdate && iso(p.startdate), p.enddate && iso(p.enddate)].join('|') : p.ordernum + p.ordername + p.description + p.startdate;      // there one order can be areas and lines
       if (!p.kind || seen[key]) return false;
       // Narrow strips along roads: a tap beside one counts, like a tap on a line.
       var hit = polys(f.geometry).some(function (q) { return kit.inside([q], where.lng, where.lat) || q.some(function (ring) { return kit.metres(ring, where.lng, where.lat) <= reach; }); });
@@ -162,7 +203,15 @@
   function dated(r) { return (best(r) === live[r] ? 'list read ' + kit.time(live[r].t) : 'our copy of ' + kit.day(kit.day0(copy.date))) + (failed[r] && !fresh(r) ? '. ' + kit.lost(live[r]) : ''); }
   function since(r) { return best(r) === live[r] ? kit.time(live[r].t).replace(/^on /, '') : kit.day(kit.day0(copy.date)); }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
-  function fill(box, where, reach, waiting, idaho) {
+  // A place whose own rule tells a Forest Service closure (Oregon Dunes, js/permits.js): that rule comes first, and this box speaks of the other orders.
+  function settle(box, where) {
+    var pop = box.parentNode, rule = pop && pop.querySelector('.permit:not(.permit-state)');
+    if (!rule || rule.parentNode !== pop || box.classList.contains('shut-here') || !B.permits.closes(pop, where)) return;
+    [].forEach.call(box.querySelectorAll('strong'), function (x) { if (/^Forest Service closures/.test(x.textContent)) x.textContent = 'Other ' + x.textContent; });
+    rule.after(box);
+  }
+  function fill(box, where, reach, waiting, idaho) { list(box, where, reach, waiting, idaho); settle(box, where); }
+  function list(box, where, reach, waiting, idaho) {
     var mine = regions(where);
     box.textContent = '';
     box.className = 'shut-box';
@@ -182,9 +231,9 @@
     var home = mine.filter(function (r) { return listed(r, where); })[0];
     if (!found.length && !also.length) {
       if (home) {
-        if (fresh(home)) row(box, 'Forest Service closures', 'none listed at this spot. ' + cap(source(home)) + '. It does not hold every order, and camping, fire and other rules are left out here: check with the ranger district.');
+        if (fresh(home)) row(box, 'Forest Service closures', 'none listed at this spot. ' + cap(source(home)) + '. It does not hold every order, and camping, fire and other rules are left out here: ' + (REGIONS[home].old ? 'it is mostly fire closures and can be weeks behind, so look at the forest’s own page for alerts.' : 'check with the ranger district.'));
         else if (waiting) row(box, 'Forest Service closures', 'asking for today’s list…');
-        else row(box, 'Forest Service closures', 'not known since ' + since(home) + '. ' + kit.lost(live[home]) + '. ' + cap(REGIONS[home].list) + ' had none at this spot then, but newer ones may exist: check with the ranger district.');
+        else row(box, 'Forest Service closures', 'not known since ' + since(home) + '. ' + kit.lost(live[home]) + '. ' + cap(REGIONS[home].list) + (REGIONS[home].old ? ' as read then has none in force at this spot today' : ' had none at this spot then') + ', but newer ones may exist: ' + (REGIONS[home].old ? 'look at the forest’s own page for alerts.' : 'check with the ranger district.'));
       } else if (forest(where)) row(box, 'Forest Service closures', 'not known here. This map has no list of this forest’s closure orders: look at the forest’s own page for alerts, or ask the ranger district.');
       else if (!B.loaded('land', where)) row(box, 'Forest Service closures', waiting ? 'looking…' : 'not known here. The land records are not loaded, so this map cannot tell whether this is a national forest: look at the forest’s own page for alerts, or ask the ranger district.');
       else box.hidden = true;
@@ -214,7 +263,7 @@
     // The same order on Idaho Parks' list is in the box above; the dates of the two lists can differ, so ours are said.
     also.forEach(function (p) { row(box, 'Also on the Forest Service’s list', text(p.ordername) + ' (' + text(p.ordernum) + '). ' + when(p) + '.'); });
     row(box, 'Source', cap(used.map(source).join('; ')) + '.' + (waiting ? ' Asking for today’s list…' : used.every(fresh) ? '' : ' ' + kit.lost(live[used[0]]) + ': anything newer is not known.') +
-      (used.some(function (r) { return REGIONS[r].legal; }) ? ' It is not a legal document.' : '') + ' It does not hold every order: the signed order and the signs decide.');
+      (used.some(function (r) { return REGIONS[r].legal; }) ? ' It is not a legal document.' : '') + (used.some(function (r) { return REGIONS[r].old; }) ? ' It can be weeks behind the forest’s own page for alerts.' : '') + ' It does not hold every order: the signed order and the signs decide.');
   }
   function landing(where, then) {            // the land shapes are still on their way: look again when they are here, or say after a while that they are not
     var tries = 0, timer = setInterval(function () { if (B.loaded('land', where) || ++tries > 15) { clearInterval(timer); then(); } }, 700);
@@ -223,6 +272,7 @@
     if (!regions(where).length && !forest(where) && B.loaded('land', where)) return null;
     var el = document.createElement('div'), reach = kit.finger(where), idaho = {}, busy = false;
     fill(el, where, reach, true, idaho);
+    setTimeout(function () { settle(el, where); if (B.permits && !B.permits.ready()) B.permits.load().then(function () { setTimeout(function () { settle(el, where); }); }, function () { /* said by the rule's own box */ }); });      // once it stands in the popup
     if (!B.loaded('land', where)) landing(where, function () { if (!busy) fill(el, where, reach, false, idaho); });
     if (!regions(where).length) return el;
     busy = true;
@@ -245,7 +295,7 @@
       if (!copy) return { names: [], unknown: true };
       var known = (idaho && idaho.orders) || {};
       function hits(r) {
-        return best(r).orders.filter(function (f) {
+        return orders(r).filter(function (f) {
           if (!f.properties.kind || f.properties.kind === 'snow') return false;
           return polys(f.geometry).some(function (q) {
             var w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
@@ -285,7 +335,7 @@
     var out = [];
     if (!copy) return null;
     Object.keys(REGIONS).forEach(function (r) {
-      best(r).orders.forEach(function (f) {
+      orders(r).forEach(function (f) {
         var p = f.properties;
         if (!p.kind || p.kind === 'snow' || digits(p.ordernum) === MINES) return;
         if (!force(p, day)) return;
@@ -299,7 +349,7 @@
   function shapes() {
     var idaho = B.closures.drawn(), out = [];
     Object.keys(REGIONS).forEach(function (r) {
-      best(r).orders.forEach(function (f) {
+      orders(r).forEach(function (f) {
         var p = f.properties;
         if (!p.kind) return;
         // The same order, drawn as an area from Idaho Parks' list already: left out here, unless ours reaches farther than theirs.
@@ -310,14 +360,16 @@
     });
     return { type: 'FeatureCollection', features: out };
   }
+  function days() { return kit.today('America/Denver') + kit.today('America/Los_Angeles'); }
   function draw() {
     say();
+    painted = days();
     if (!on || !copy || !map.getLayer('shut-anchor')) return;
     if (map.getSource('forest_orders')) { map.getSource('forest_orders').setData(shapes()); return; }
     var mine = B.drawn.closures, low = 0, snow = ['==', ['get', 'kind'], 'snow'], shut = ['==', ['get', 'kind'], 'shut'], soon = ['get', 'later'];
     var color = ['case', shut, L.orderShut.color, L.orderMotor.color], W = ['interpolate', ['linear'], ['zoom'], 7, 1, 12, 2.2, 16, 3];
     map.addSource('forest_orders', { type: 'geojson', data: shapes(), attribution: 'Closure orders: <a href="/sources#forest-orders" target="_blank">USDA Forest Service, ' + Object.keys(REGIONS).map(function (r) { return REGIONS[r].name; }).join(' and ') + '</a>' });
-    [{ id: 'order-fill', type: 'fill', source: 'forest_orders', paint: { 'fill-color': color, 'fill-opacity': ['case', ['any', snow, soon], 0, shut, 0.2, 0.12] } },
+    [{ id: 'order-fill', type: 'fill', source: 'forest_orders', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': color, 'fill-opacity': ['case', ['any', snow, soon], 0, shut, 0.2, 0.12] } },
       { id: 'order-edge', type: 'line', source: 'forest_orders', filter: ['!', snow], layout: { 'line-join': 'round' }, paint: { 'line-color': color, 'line-width': W, 'line-opacity': ['case', soon, 0.45, 1] } },
       { id: 'order-snow', type: 'line', source: 'forest_orders', filter: snow, layout: { 'line-join': 'round' }, paint: { 'line-color': L.orderSnow.color, 'line-width': W, 'line-dasharray': [4, 2.5], 'line-opacity': ['case', soon, 0.45, 1] } },
       { id: 'order-name', type: 'symbol', source: 'forest_orders', minzoom: 11, layout: { 'text-field': ['get', 'label'], 'text-font': B.font, 'text-size': 11.5, 'text-max-width': 9 },
@@ -334,7 +386,7 @@
     if (!copy) return shows(2);
     var v = B.flatBounds();
     return Object.keys(REGIONS).filter(function (r) {
-      return best(r).orders.some(function (f) {
+      return orders(r).some(function (f) {
         var w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
         if (!f.properties.kind) return false;
         polys(f.geometry).forEach(function (q) { q[0].forEach(function (p) { w = Math.min(w, p[0]); e = Math.max(e, p[0]); s = Math.min(s, p[1]); n = Math.max(n, p[1]); }); });
@@ -351,11 +403,13 @@
         + (!here.length ? '. No order in this view, but not every order is listed.' : copy ? '. Paler: not started yet.' : ''));
   }
   function look() {
+    if (on && copy && painted !== days()) draw();      // a new day: an order may have begun or ended
     if (!on || copy || map.getZoom() < FAR || !shows(2).length) { say(); return; }
     ourCopy().then(say);
     say();
   }
   map.on('moveend', look);
+  setInterval(look, 600000);                 // a map left alone over midnight
   B.orders = { turn: function (want) { on = want; if (on) draw(); look(); }, draw: draw, box: box, along: along, closing: closing, covers: function (b) { return Object.keys(REGIONS).some(function (r) { return level(r, b[0], b[1], b[2], b[3]) > 0; }); }, copy: ourCopy, inView: function () { return shows(2).length > 0; } };
   if (B.groups.filter(function (x) { return x.id === 'closures'; })[0].on && map.getLayer('shut-anchor')) B.orders.turn(true);
 })();

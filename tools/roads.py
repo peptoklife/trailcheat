@@ -19,7 +19,7 @@ SHUT = re.compile(r"\((closed|abandoned|proposed|private)\b|\([^)]*\b(closed|aba
                   r"|\bprivate( (road|rd|drive|dr|driveway|way|lane|ln|trails?( \d+)?|open space))?$", re.I)
 # "Slippery Brook Road (Closed in Winter)" and "(closed to ATVs)" are open to others or at other times: no reason to leave them out
 PARTLY = re.compile(r"\bclosed (to (?!all\b|(the )?public|every)|(in |for |during )?(the )?(winter|season|mud|spring)|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d\d?[/-]))", re.I)
-NO_NAME = re.compile(r"^(no name|unknown( trail( name)?| section)?|unnamed( trail)?|secondary)$", re.I)      # what a list writes where it has no name
+NO_NAME = re.compile(r"^(no name|unknown( trail( name)?| section)?|unnamed( trail)?|secondary|[■●♦ ]+)$", re.I)      # what a list writes where it has no name
 
 
 def shut(name):
@@ -36,7 +36,7 @@ HOME = re.compile(r"\bresidences?\b|\bstaff residen|(?<!cliff )\bdwellings?\b|\b
 
 # Badges that go altogether (the owner's side decided it on 27 Dec 2026): care brought to people's homes, sober and group houses, and mobile home parks that do not say they take
 # travellers. OpenStreetMap lists many of them as clinics or camps. "Mountain Home" is a town in Idaho. A hospital, a clinic, a park with "RV", "campground" or "travel" in its name stays.
-LIVED_IN = re.compile(r"(?<!mountain )\bhome ?(health|care|hospice|infusion|dialysis)|\bin-home\b|\bhospice\b|\b(davita|dialysis)\b.*\bat home$|\bsober (living|house|home)|\b(loyalty|arapahoe) house\b"
+LIVED_IN = re.compile(r"(?<!mountain )\bhome ?(health|care|hospice|infusion|dialysis)|\bin-home\b|\bhospice\b(?! du\b)|\b(davita|dialysis)\b.*\bat home$|\bsober (living|house|home)|\b(loyalty|arapahoe) house\b"
                       r"|\bprovidence (heritage|sunshine) house\b|\bmobile (homes?|estates|manor)\b|\bmanufactured homes?\b|\bapartments\b|\b\d ?bed \d ?bath", re.I)
 TRAVELLERS = re.compile(r"\b(clinic|inpatient|hospital|trail|trailhead)\b|\br\.? ?v\b|\bcamp(ing|grounds?|sites?)?\b|\btravel\b|\bresort\b", re.I)
 # Looked up one by one, 27 Dec 2026: a house, a trailer park whose record says no caravans and no tents, and Forest Service houses with no public use found
@@ -49,17 +49,27 @@ def lived_in(name):
     return n.lower() in NO_BADGE or bool(LIVED_IN.search(n)) and not TRAVELLERS.search(n)
 
 
-# Places for children, treatment or care, and juvenile facilities: no badge and no row in Search (27 Dec 2026). Hospitals and ordinary clinics
-# stay, a children's hospital too: people need them in an emergency.
-CARE = re.compile(r"\bbehavioral\b|\bmental health\b|\bpsychiatr(y|ic)\b|\baddiction\b|\bdetox\b|\b(treatment|recovery|crisis) (center|walk-in)|\bcrisis\b|\bjuvenile\b|\bdetention\b|\bjail\b|\bprison\b"
-                  r"|\bchildren['’]?s (assessment )?center\b|\bchildren services\b|\bschool\b(?!house)|\bday ?care\b|\bcollege student health\b|\bconvalescent\b|\bnursing home\b|\bhospice\b|\bmemory care\b|\bassisted living\b"
+# Places for children, treatment or care, juvenile facilities, and women's, pregnancy, fertility and family planning clinics: no badge and no row in Search, in every state
+# (27 Dec 2026, one rule for the whole map). Hospitals and ordinary clinics stay, a women's or children's hospital too: people need them in an emergency. Rehabilitation
+# hospitals, physical therapy and counselling stay as well.
+CARE = re.compile(r"\bbehaviou?ral\b|\bmental health\b|\bpsychiatr(y|ic)\b|\baddictions?\b|\bdetox\b|\b(treatment|crisis) (center|walk-in)|(?<!soldier )\brecovery\b|\beating disorders?\b|\bcrisis\b|\bjuvenile\b|\bdetention\b|\bjail\b|\bprison\b"
+                  r"|\bchildren['’]?s (assessment )?center\b|\bchildren services\b|\bschool\b(?!house)|\bday[ -]?care\b|\bchild ?care\b|\bpre-?school\b|\bautism\b|\bcollege student health\b"
+                  r"|\bconvalescent\b|\bnursing (home|center|facility)\b|\bnursing (&|and) rehab|\bskilled nursing\b|\bhospice\b(?! du\b)|\bmemory care\b|\bassisted living\b"
+                  r"|\bwom[ae]n['’]?s?\b|\bob.?/?gyn\b|\bmidwi(fe|ves|fery)\b|\breproductive\b|\bplanned parenthood\b|\bfamily planning\b|\babortion|\bpregnan(cy|t)\b|\bfertility\b|\bbirth(ing)? center\b"
                   r"|^totally kids rehabilitation|^los prietos boys camp$", re.I)      # children live in the first; the second was a county's juvenile camp, closed since
+ORDINARY = re.compile(r"\bsame.day care\b|\bmedical and behavioral\b|\bmedical, dental\b|\bpain treatment\b|\blice removal\b|\bemergency\b|\burgent care\b", re.I)
 
 
 def care(name, icon):
-    """Is this badge such a place? A campground or trailhead named after an old school is not."""
+    """Is this badge such a place? A campground or trailhead named after an old school is not, and a hospital with "women" or "children" in its name is not."""
     name = (name or "").strip()
-    return bool(CARE.search(name)) and (icon in ("siteMedical", "siteInfo", "siteFuel") and not re.search(r"\bsame.day care\b|\bmedical and behavioral\b|\bmedical, dental\b|\bpain treatment\b|\blice removal\b", name, re.I) or name.lower() == "los prietos boys camp")
+    if name.lower() == "los prietos boys camp":
+        return True
+    if icon not in ("siteMedical", "siteInfo", "siteFuel") or ORDINARY.search(name):
+        return False
+    if re.search(r"\bho(sp|ps)ital\b", name, re.I):      # "Hopsital": so in OpenStreetMap
+        name = re.sub(r"\bwom[ae]n['’]?s?\b", "", name, flags=re.I)
+    return bool(CARE.search(name)) and not (icon == "siteInfo" and re.search(r"\bwom[ae]n", name, re.I) and not re.search(r"\b(health|clinic|care|center|prison|jail|detention|crisis|recovery)\b", name, re.I))
 
 
 PLAIN_SITE = {"sitePicnic": "Picnic site", "siteCamp": "Campground", "siteTrailhead": "Trailhead", "siteRanger": "Ranger station"}
@@ -104,11 +114,26 @@ def private(name):
     return bool(re.search(r"\bprivate\b", n, re.I)) and shut(n) and not re.search(r"\b(closed|abandoned|proposed|decommissioned|discontinued)\b", n, re.I)
 
 
+MARKS = re.compile(r"^[■●♦ ]+|[■●♦ ]+$")      # "■ Chert Road ■": the sign for how hard it is, drawn into the name. The map's font has no such letters
+AT_HOUSE = re.compile(r"\b(from|to|at|near|behind) \d{3,5} (?!foot\b|mile\b)\w.*\b(lane|ln|road|rd|street|st|drive|dr|avenue|ave|court|ct|way|place|circle|terrace|boulevard|blvd)\b", re.I)      # "access from 3420 Toro Lane"
+
+
 def public(name, trail=False):
     """The name of a road or trail as the map may show it: none when it leads to one door. A road that starts by saying it is private ("Private - Moon Ranch",
     "Private Road To Electric Lake 5371") is only "Private Road", and a hiking trail that says so anywhere is only "Private trail". The line always stays.
     Every area's build uses it; tools/clean_names.py does the same to squares already built."""
     n = (name or "").strip()
+    if MARKS.search(n):
+        name = n = MARKS.sub("", n) or None
+        if not n:
+            return None
+    if "\r\n" in n:                              # one record holds its name twice, on two lines
+        name = n = n.split("\r\n")[0]
+    number = re.match(r"(?:95\d{3}|\d{4}-LV|4104): +(\D.*)", n, re.I | re.S)          # BLM Nevada: "95006: Turtlehead Peak". Elsewhere the number is the one on the sign.
+    if number:
+        name = n = number[1].strip()
+    if re.fullmatch(r"LV\d{4,}[A-Z]?", n, re.I):                          # and "LV0001070P", a record's own code
+        return None
     if n.lower().replace("’", "'") in ALLOW:
         return name
     if re.match("private road( to |$)", n, re.I):               # the first: an agency's trail
@@ -117,13 +142,13 @@ def public(name, trail=False):
         return "Private trail"
     if re.match(r"\W*private\b", n, re.I) and private(n):
         return "Private Road"
-    return None if door(n) else name
+    return None if door(n) or AT_HOUSE.search(n) else name
 
 
 def hidden(name):
     """No row in Search for such a road or trail."""
     n = (name or "").strip()
-    return n.lower().replace("’", "'") not in ALLOW and (door(n) or shut(n) or public(n, True) in ("Private Road", "Private trail") or bool(NO_NAME.match(n)))
+    return n.lower().replace("’", "'") not in ALLOW and (door(n) or bool(AT_HOUSE.search(n)) or shut(n) or public(n, True) in ("Private Road", "Private trail") or bool(NO_NAME.match(n)))
 
 
 def closed_name(name):
@@ -253,7 +278,7 @@ def roads(more=True, fitted=True):
                 continue
         out.append(f)
     out += load("roads_more") if more else []
-    if areas.SWITZERLAND:                  # one source, whose lines meet at their junctions: a gap there is real
+    if areas.SWITZERLAND or areas.ONTARIO:                  # one source, whose lines meet at their junctions: a gap there is real
         return out
     return by_hand(rejoin(meet(on_photo(out)))) if fitted else out
 

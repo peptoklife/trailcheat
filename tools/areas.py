@@ -552,10 +552,11 @@ AREAS = {     # west, south, east, north
     "jacoblake": {"name": "Jacob Lake, Fredonia and the Kaibab Plateau", "box": (-112.60, 36.365, -111.80, 36.995), "states": ("AZ",)},
     "arizonastrip": {"name": "The Arizona Strip, Mount Bangs and the Virgin River Gorge", "box": (-114.20, 36.365, -113.40, 36.995), "states": ("AZ", "NV")},
     "lakehavasu": {"name": "Lake Havasu City, Parker and the Colorado River", "box": (-115.00, 34.045, -114.20, 34.625), "states": ("AZ", "CA")},
+    "swansea": {"name": "Swansea, Alamo Lake and the Bill Williams River", "box": (-114.20, 34.045, -113.40, 34.625), "states": ("AZ",)},
     "quartzsite": {"name": "Quartzsite, Ehrenberg and the Dome Rock Mountains", "box": (-115.00, 33.465, -114.20, 34.045), "states": ("AZ", "CA")},
     "patagonia": {"name": "Patagonia, Nogales and the Huachuca Mountains", "box": (-111.00, 31.332, -110.20, 31.725), "states": ("AZ",)},
     "chiricahuas": {"name": "The Chiricahua Mountains and Portal", "box": (-109.40, 31.725, -108.60, 32.305), "states": ("AZ", "NM")},
-    "lascruces": {"name": "Las Cruces, the Organ Mountains and the Potrillos", "box": (-107.00, 31.784, -106.20, 32.305), "states": ("NM",), "osm_states": ("NM", "TX")},
+    "lascruces": {"name": "Las Cruces, the Organ Mountains and the Franklin Mountains", "box": (-107.00, 31.784, -106.20, 32.305), "states": ("NM", "TX")},      # Overpass: see guadalupe
     "chama": {"name": "Chama, Tierra Amarilla and El Vado", "box": (-107.00, 36.365, -106.20, 36.995), "states": ("NM",)},
     "mounttaylor": {"name": "Grants, Mount Taylor and the Rio Puerco", "box": (-107.80, 35.205, -107.00, 35.785), "states": ("NM",)},
     "socorro": {"name": "Socorro, Gordy's Hill and Sevilleta", "box": (-107.00, 34.045, -106.20, 34.625), "states": ("NM",)},
@@ -687,6 +688,11 @@ AREAS = {     # west, south, east, north
     "wichitaok": {"name": "Wichita Mountains, Lawton and Fort Cobb", "box": (-99.00, 34.625, -98.20, 35.205), "states": ("OK",)},
     "brokenbow": {"name": "Mena, Broken Bow Lake and the Kiamichi Mountains", "box": (-95.00, 34.045, -94.20, 34.625), "states": ("OK", "AR",)},
     "talimena": {"name": "Talimena Drive, Winding Stair and Queen Wilhelmina", "box": (-95.00, 34.625, -94.20, 35.205), "states": ("OK", "AR",)},
+    "paloduro": {"name": "Palo Duro Canyon, Canyon and Amarillo", "box": (-102.20, 34.625, -101.40, 35.205), "states": ("TX",)},
+    "samhouston": {"name": "Sam Houston National Forest, Huntsville and Lake Conroe", "box": (-95.80, 30.565, -95.00, 31.145), "states": ("TX",)},
+    "newwaverly": {"name": "Sam Houston OHV trails, New Waverly and Conroe", "box": (-95.80, 29.985, -95.00, 30.565), "states": ("TX",)},
+    "enchantedrock": {"name": "Enchanted Rock, Fredericksburg and Johnson City", "box": (-99.00, 29.985, -98.20, 30.565), "states": ("TX",)},
+    "lakeouachita": {"name": "Lake Ouachita north, Flatside and the Ouachita Trail", "box": (-93.40, 34.625, -92.60, 35.205), "states": ("AR",)},
     "littlesaharaok": {"name": "Little Sahara, Waynoka and Alva", "box": (-99.00, 36.365, -98.20, 36.945), "states": ("OK",)},
     # Texas and New Mexico, on the same grid: no OpenStreetMap file here holds both states, so these two ask Overpass, like lascruces.
     "guadalupe": {"name": "Guadalupe Mountains, McKittrick Canyon and Dog Canyon", "box": (-105.40, 31.725, -104.60, 32.305), "states": ("TX", "NM")},
@@ -697,6 +703,24 @@ AREAS = {     # west, south, east, north
     "persimmongap": {"name": "Big Bend north: Persimmon Gap and the Rosillos Mountains", "box": (-103.80, 29.405, -103.00, 29.985), "states": ("TX",)},
     "bigbendranch": {"name": "Big Bend Ranch, Presidio and Sauceda", "box": (-104.60, 29.405, -103.80, 29.985), "states": ("TX",)},
     "riverroadtx": {"name": "Big Bend Ranch south and the River Road", "box": (-104.60, 28.825, -103.80, 29.405), "states": ("TX",)},
+    # Ontario, Canada, on the same grid (27 Dec 2026). Every source is in ontario.py.
+    "algonquin": {"name": "Algonquin Park: Highway 60, Canoe Lake and Opeongo", "box": (-79.00, 45.065, -78.20, 45.645), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "barroncanyon": {"name": "Barron Canyon, Achray and Petawawa", "box": (-78.20, 45.645, -77.40, 46.225), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "algonquinnorth": {"name": "Algonquin Park north: Brent, Cedar Lake and Mattawa", "box": (-79.00, 45.645, -78.20, 46.225), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "tobermory": {"name": "Tobermory, Bruce Peninsula National Park and Fathom Five", "box": (-82.20, 45.065, -81.40, 45.645), "open": (-81.75, 45.14, -81.42, 45.30), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "lionshead": {"name": "Lion's Head, Wiarton, Sauble Beach and Owen Sound", "box": (-81.40, 44.485, -80.60, 45.065), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "muskoka": {"name": "Muskoka: Gravenhurst, Bracebridge and Torrance Barrens", "box": (-79.80, 44.485, -79.00, 45.065), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "huntsvilleon": {"name": "Huntsville, Arrowhead, Burk's Falls and Seguin", "box": (-79.80, 45.065, -79.00, 45.645), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "haliburton": {"name": "Haliburton, Minden and Kawartha Highlands", "box": (-79.00, 44.485, -78.20, 45.065), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "killarney": {"name": "Killarney Park, the French River and Georgian Bay", "box": (-81.40, 45.645, -80.60, 46.225), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "killarneywest": {"name": "Killarney west, La Cloche and Manitoulin Island", "box": (-82.20, 45.645, -81.40, 46.225), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "ganaraska": {"name": "Ganaraska Forest, Peterborough and Port Hope", "box": (-79.00, 43.905, -78.20, 44.485), "open": (-78.75, 44.00, -78.35, 44.25), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "northumberland": {"name": "Northumberland County Forest, Presqu'ile and Trent Hills", "box": (-78.20, 43.905, -77.40, 44.485), "open": (-78.15, 44.00, -77.65, 44.25), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "calabogie": {"name": "Calabogie, Renfrew and the Madawaska Highlands", "box": (-77.40, 45.065, -76.60, 45.645), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "perthon": {"name": "Perth, Lanark, Smiths Falls and Frontenac Park", "box": (-76.60, 44.485, -75.80, 45.065), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "kingston": {"name": "Kingston, Gananoque and the Thousand Islands", "box": (-76.60, 43.905, -75.80, 44.485), "open": (-76.58, 44.16, -76.05, 44.48), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "niagara": {"name": "Niagara Escarpment, Short Hills and Niagara Falls", "box": (-79.80, 42.745, -79.00, 43.325), "open": (-79.60, 43.00, -79.05, 43.28), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "elliotlake": {"name": "Elliot Lake, Mississagi and Blind River", "box": (-83.00, 46.225, -82.20, 46.805), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
 # (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.
@@ -730,6 +754,7 @@ def east(what):
 NO_HOMES = bool({"CO", "AR", "OK", "TX"} & set(STATES))        # names that lead to somebody's home are left out (colorado.public_name)
 GRIDDED = "states" in AREAS[AREA]        # every area but the first three: town streets and sidewalks are left to the base map there
 SWITZERLAND = "CH" in STATES      # every source is in switzerland.py; none of the fetch_* tools are run there
+ONTARIO = "ON" in STATES          # every source is in ontario.py, with fetch_osm_extra.py for fuel, clinics and gates
 WASHINGTON = "WA" in STATES       # its sources are in washington.py
 MISSOULA = (-114.12, 46.80, -113.92, 46.93)          # town streets are left to the base map here too
 TOWNS = (METRO, MISSOULA, (-117.05, 47.64, -116.72, 47.80), (-117.05, 46.37, -116.95, 46.44),       # Coeur d'Alene and Post Falls; Lewiston
@@ -756,6 +781,7 @@ TOWNS += ((-112.12, 41.05, -111.92, 41.33), (-112.10, 40.82, -111.86, 41.05), (-
           (-104.88, 38.73, -104.60, 39.02), (-104.85, 38.20, -104.60, 38.36),      # Colorado Springs; Pueblo
           (-108.66, 39.045, -108.42, 39.12), (-108.75, 39.14, -108.71, 39.17),      # Grand Junction; Fruita
           (-93.10, 34.43, -93.00, 34.525), (-94.26, 35.99, -94.06, 36.40))      # Hot Springs; Fayetteville to Rogers, Arkansas
+TOWNS += ((-95.80, 29.985, -95.25, 30.335), (-95.25, 29.985, -95.00, 30.30), (-95.60, 30.67, -95.51, 30.76))      # Texas: the north side of Houston to Conroe; Huntsville
 
 TOWNS += ((-92.35, 46.70, -91.98, 46.87), (-92.58, 47.49, -92.48, 47.55))      # Duluth; Virginia, Minnesota
 TOWNS += ((-112.46, 33.12, -111.47, 33.89), (-112.61, 33.39, -112.19, 33.6), (-112.07, 33.03, -111.94, 33.09),
@@ -763,7 +789,7 @@ TOWNS += ((-112.46, 33.12, -111.47, 33.89), (-112.61, 33.39, -112.19, 33.6), (-1
           (-110.38, 31.42, -110.21, 31.58), (-114.69, 32.62, -114.38, 32.75), (-114.39, 34.44, -114.25, 34.59),
           (-114.65, 34.96, -114.5, 35.19), (-114.07, 35.18, -113.94, 35.28), (-112.53, 34.51, -112.27, 34.67),
           (-111.73, 35.12, -111.49, 35.29))   # Arizona: Phoenix, Mesa and Scottsdale; Goodyear and Avondale; Maricopa; Casa Grande; Tucson; Green Valley; Sierra Vista; Yuma; Lake Havasu City; Bullhead City; Kingman; Prescott and Prescott Valley; Flagstaff
-TOWNS += ((-106.762, 34.947, -106.425, 35.359), (-106.667, 31.552, -106.167, 32.057), (-106.84, 32.24, -106.673, 32.408),
+TOWNS += ((-106.762, 34.947, -106.425, 35.359), (-106.667, 31.552, -106.52, 32.057), (-106.52, 31.552, -106.46, 31.85), (-106.46, 31.552, -106.167, 32.057), (-106.84, 32.24, -106.673, 32.408),
           (-106.123, 35.575, -105.893, 35.736), (-106.733, 34.738, -106.607, 34.875), (-108.288, 36.687, -108.064, 36.798),
           (-103.213, 32.682, -103.093, 32.784), (-104.577, 33.332, -104.496, 33.452), (-106.108, 35.963, -105.92, 36.056),
           (-104.268, 32.356, -104.199, 32.465), (-106.011, 32.85, -105.918, 32.948), (-108.853, 35.495, -108.655, 35.548),
@@ -800,6 +826,11 @@ TOWNS += ((-82.67, 35.42, -82.46, 35.66), (-82.5, 35.29, -82.41, 35.36), (-81.71
 TOWNS += ((-80.56, 35.61, -80.44, 35.71), (-79.86, 35.66, -79.77, 35.79), (-80.76, 35.33, -80.52, 35.55), (-78.52, 38.01, -78.45, 38.07), (-78.92, 38.39, -78.82, 38.49), (-79.11, 38.12, -79.01, 38.2), (-78.95, 38.03, -78.86, 38.1), (-78.2, 39.13, -78.14, 39.2), (-79.27, 37.33, -79.08, 37.47), (-77.53, 38.71, -77.42, 38.79), (-77.6, 39.06, -77.51, 39.14))   # beside Uwharrie and Shenandoah: Salisbury; Asheboro; Kannapolis; Charlottesville; Harrisonburg; Staunton; Waynesboro; Winchester; Lynchburg; Manassas; Leesburg
 
 TOWNS += ((-115.36, 36.00, -114.93, 36.34),)   # Nevada: Las Vegas, North Las Vegas and Henderson
+
+TOWNS += ((-76.66, 44.20, -76.42, 44.29), (-79.32, 43.12, -79.17, 43.22), (-79.15, 43.04, -79.055, 43.17), (-79.28, 42.95, -79.20, 43.03), (-79.27, 42.87, -79.22, 42.91),
+          (-79.60, 43.18, -79.52, 43.22), (-78.39, 44.26, -78.27, 44.35), (-78.90, 43.905, -78.79, 43.96), (-78.72, 43.905, -78.65, 43.94), (-78.76, 44.33, -78.71, 44.37),
+          (-78.20, 43.945, -78.14, 43.98), (-77.62, 44.08, -77.54, 44.13), (-77.43, 44.14, -77.40, 44.20), (-80.97, 44.54, -80.90, 44.59), (-79.45, 44.585, -79.38, 44.63),
+          (-76.27, 44.89, -76.23, 44.92), (-76.04, 44.89, -76.00, 44.92))   # Ontario: Kingston; St. Catharines and Thorold; Niagara Falls; Welland; Port Colborne; Grimsby; Peterborough; Oshawa; Bowmanville; Lindsay; Cobourg; Trenton; Belleville; Owen Sound; Orillia; Perth; Smiths Falls
 
 
 def in_metro(p):

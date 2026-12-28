@@ -2,7 +2,7 @@
    up is the way the visitor looks. They follow the view itself, whatever turned it (a finger, a key, the phone).
    The small map is a plain picture, drawn north up and turned by the browser: a second MapLibre would need a second
    graphics context, which a phone short of memory may take from the big map. It is made when standing starts
-   and thrown away when it ends. It asks USGS for at most nine topo pictures at a time, never finer than zoom 16,
+   and thrown away when it ends. It asks USGS for at most nine topo pictures at a time (more when a computer's user drags it bigger), never finer than zoom 16,
    by the same addresses as the map, so it works inside a saved area. */
 (function () {
   'use strict';
@@ -15,6 +15,8 @@
   var show = $('around-show'), hide = $('around-hide'), more = $('around-in'), less = $('around-out');
   bar.appendChild(box);
   bar.querySelector('.tool-row').appendChild(show);
+  var grip = $('around-size');
+  bar.appendChild(grip);
   var view = null, frame = 0, ground = null, over = null, side = 0, dots = 1, half = 0;
   var zoom = 10, small = false;                    // 5 miles to the edge on a phone: far enough for the nearest summits. Kept until the page is closed, never stored
 
@@ -189,15 +191,24 @@
     var big = side > 240 ? 1 : 0;                    // the big round map on a phone: names to read in the sun
     g.font = '700 ' + (big ? 13 : 11) + 'px ' + window.getComputedStyle(document.body).fontFamily;
     function aside(p) { return Math.cos((p.az - view.head) * RAD) < Math.cos(half) ? 1 : 0; }
-    view.summits.filter(function (p) { return p.d * px < r - 9; }).sort(function (a, b) { return aside(a) - aside(b) || a.d - b.d; }).slice(0, 30).forEach(function (p) {
-      var x = (p.e * c - p.n * s) * px, y = -(p.e * s + p.n * c) * px, w = g.measureText(p.name).width / 2 + 2;
+    var peaks = view.summits.filter(function (p) { return p.d * px < r - 9; })
+      .sort(function (a, b) { return aside(a) - aside(b) || a.d - b.d; }).slice(0, 30);
+    // Reserve every triangle before placing the first name. A later peak must
+    // never paint over an earlier label, even after a turn or a pinch.
+    peaks.forEach(function (p) {
+      var x = (p.e * c - p.n * s) * px, y = -(p.e * s + p.n * c) * px;
+      taken.push([x, y, 7]);
       g.beginPath(); g.moveTo(x, y - 5); g.lineTo(x + 5, y + 4); g.lineTo(x - 5, y + 4); g.closePath();
       g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#7a3412'; g.fill();
-      var at = 0, up = [y - 12 - 2 * big, y + 12 + 2 * big].filter(function (v) {                 // over its mark, or else under it
+    });
+    peaks.forEach(function (p) {
+      var x = (p.e * c - p.n * s) * px, y = -(p.e * s + p.n * c) * px, w = g.measureText(p.name).width / 2 + 2;
+      var step = 13 + 3 * big;
+      var at = 0, up = [y - step, y + step, y - 2 * step, y + 2 * step].filter(function (v) {                 // over its mark, or else under it
         var room = Math.sqrt(Math.max(0, (r - 2) * (r - 2) - Math.pow(Math.abs(v) + 6 + 2 * big, 2))) - w;     // the circle is narrow at its top
         at = Math.max(-room, Math.min(room, x));
         return room >= 0 && v < r - 28 && !(Math.abs(at) < w + 7 && Math.abs(v) < 14) &&              // not over the visitor's dot
-          !taken.some(function (t) { return Math.abs(t[0] - at) < t[2] + w && Math.abs(t[1] - v) < 13 + 3 * big; });
+          !taken.some(function (t) { return Math.abs(t[0] - at) < t[2] + w && Math.abs(t[1] - v) < step; });
       })[0];
       if (up === undefined) return;
       at = Math.sqrt((r - 2) * (r - 2) - Math.pow(Math.abs(up) + 6 + 2 * big, 2)) - w;
@@ -263,6 +274,51 @@
   new ResizeObserver(function () { if (view) tall(); }).observe(bar);
   upright.addEventListener('change', tall);
   function steps() { more.disabled = zoom >= MAX; less.disabled = zoom <= MIN; }
+
+  // On a wide screen the corner of the card can be dragged to make the map bigger or smaller (the owner's ask, 27 Dec 2026).
+  // The size is kept on the device; css/map-controls.css (--round) keeps it inside the window. Double-click: the usual size.
+  var held = null, LEAST = 180;             // smaller, and the corner would lie over the zoom button
+  function resizeTo(px) {
+    if (px) root.style.setProperty('--round', Math.round(Math.max(LEAST, Math.min(1400, px))) + 'px');
+    else root.style.removeProperty('--round');
+    if (ground && disc.clientWidth !== side) fit();
+  }
+  function keepSize() {
+    var set = root.style.getPropertyValue('--round');
+    if (set && view) resizeTo(disc.clientWidth);         // not bigger than the window let it be
+    try {
+      if (set) localStorage.setItem('round-size', String(disc.clientWidth)); else localStorage.removeItem('round-size');
+    } catch (e) { /* storage is off: the size lasts until the page is closed */ }
+  }
+  try { var size = parseInt(localStorage.getItem('round-size'), 10); if (size) resizeTo(size); } catch (e) { /* the usual size */ }
+  grip.addEventListener('pointerdown', function (e) {
+    if (e.button || held) return;
+    e.preventDefault();
+    grip.focus({ preventScroll: true });
+    grip.setPointerCapture(e.pointerId);
+    held = { id: e.pointerId, x: e.clientX, y: e.clientY, side: disc.clientWidth, moved: false };
+  });
+  grip.addEventListener('pointermove', function (e) {
+    if (!held || e.pointerId !== held.id) return;
+    var right = e.clientX - held.x, up = held.y - e.clientY, by = Math.abs(right) > Math.abs(up) ? right : up;
+    if (!held.moved && Math.abs(by) < 3) return;
+    held.moved = true;
+    resizeTo(held.side + by);
+  });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) {
+    grip.addEventListener(n, function (e) {
+      if (!held || e.pointerId !== held.id) return;
+      if (held.moved) keepSize();
+      held = null;
+    });
+  });
+  grip.addEventListener('dblclick', function () { resizeTo(0); keepSize(); });
+  grip.addEventListener('keydown', function (e) {
+    var by = { ArrowUp: 40, ArrowRight: 40, ArrowDown: -40, ArrowLeft: -40 }[e.key];
+    if (!by) return;
+    e.preventDefault(); e.stopPropagation();       // the arrow keys turn the view otherwise
+    resizeTo(disc.clientWidth + by); keepSize();
+  });
 
   // js/stand.js calls this at each change of its view, and with null when standing ends.
   B.around = function (now) {

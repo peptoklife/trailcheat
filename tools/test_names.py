@@ -10,7 +10,8 @@ PLACES = [("Halfway House", True), ("Caretaker's House", True), ("House Rock", F
 LINES = [("697 Carr Ave Driveway", None, None, False), ("To Grandma's House", None, None, False), ("Barcellos Private Road", None, "Private trail", False),
          ("Private - Page and Miller", "Private Road", "Private trail", False), ("Private Road To Electric Lake 5371", "Private Road", "Private Road", False),
          ("Highlands Private", "Highlands Private", "Private trail", False), ("Old Lesamiz Trail (abandoned)",) + ("Old Lesamiz Trail (abandoned)",) * 2 + (False,),
-         *[(n, n, n, True) for n in ("Trail to Your Mom's House", "Private Idaho", "Private Hill Road", "Trout Creek Driveway 169", "4000 Foot Road", "20 Mule Team Drive",
+         ("access from 3420 Toro Lane - approx location", None, None, False), ("■ Chert Road ■", "Chert Road", "Chert Road", True), ("♦", None, None, False),
+         *[(n, n, n, True) for n in ("Road to 7000 Foot Camp Road", "Trail to Your Mom's House", "Private Idaho", "Private Hill Road", "Trout Creek Driveway 169", "4000 Foot Road", "20 Mule Team Drive",
                                      "700 East Circle", "House Rock Road", "Residence Club Drive", "La Garita Stock Driveway", "100 Acre Wood Lane")]]
 
 for name, icon, want in SITES:
@@ -20,7 +21,7 @@ for name in ("Assured Home Health", "Comfort Keepers Home Care", "A Compassionat
              "Missile Drive Manufactured Home Community", "W.O.W. cottage 3Bed 2Bath", "6th street house"):
     assert roads.lived_in(name), name
 for name in ("Hines RV & Mobile Home Park", "Burton's Mobile Home & R.V. Park", "Alburgh Travel Trailer Park", "Mountain Home Health Clinic", "Mountain Home", "Homestead #2", "Halfway House", "Diamond Lake Trailer Court",
-             "Clackamas Lake Ranger House", "Tamarisk Mobile Home Park & Campground (Cyclists Welcome)", "Ogden Rehabilitation Hospital", "Hospice of the Valley Inpatient Unit", "Home Health Clinic", "Apartments Trailhead", "Sober Lake", None):
+             "Clackamas Lake Ranger House", "Tamarisk Mobile Home Park & Campground (Cyclists Welcome)", "Ogden Rehabilitation Hospital", "Hospice of the Valley Inpatient Unit", "Hospice du Grand-Saint-Bernard", "Home Health Clinic", "Apartments Trailhead", "Sober Lake", None):
     assert not roads.lived_in(name), name
 for name, want in [("Tin Can (Starker closed)", True), ("Plunger (abandoned?)", True), ("abandoned trail", True), ("Decommissioned NF-144", True), ("Abandoned Railroad Bed", False),
                    ("Abandoned Beaver Colony Boardwalk", False), ("abandoned road visible from air", False), ("Highlands Private", False), ("Bear Trail (closed to ATVs)", False)]:
@@ -28,7 +29,8 @@ for name, want in [("Tin Can (Starker closed)", True), ("Plunger (abandoned?)", 
 for name, icon, want in [("Jeannette Prandi Children's Center", "siteMedical", True), ("West Oakland Middle School Health Center", "siteMedical", True), ("Berkeley Mental Health", "siteMedical", True),
                          ("UCSF Benioff Children's Hospital San Francisco", "siteMedical", False), ("Schoolhouse Campground", "siteCamp", False), ("Children's Forest Trailhead", "siteTrailhead", False),
                          ("National Children's Forest", "siteInfo", False), ("Terry Reilly Medical and Behavioral Health", "siteMedical", False), ("Banner Same-Day Care", "siteMedical", False),
-                         ("Purgatory Jail", "siteFuel", True), ("Arizona Pain Treatment Centers", "siteMedical", False), ("CVCH Chelan Medical, Dental, & Behavioral", "siteMedical", False)]:
+                         ("Purgatory Jail", "siteFuel", True), ("Arizona Pain Treatment Centers", "siteMedical", False), ("CVCH Chelan Medical, Dental, & Behavioral", "siteMedical", False),
+                         ('Sunrise Recovery', 'siteMedical', True), ('Center for Eating Disorders', 'siteMedical', True), ('Little Steps Child Care', 'siteInfo', True), ('Bright Start Preschool', 'siteInfo', True), ('Desert Autism Clinic', 'siteMedical', True), ('Mesa Nursing Home', 'siteMedical', True), ("East Valley Children's Center", 'siteMedical', True), ("Women's Health Clinic", 'siteMedical', True), ('Valley OB/GYN', 'siteMedical', True), ('Pregnancy Care Center', 'siteMedical', True), ('Arizona Fertility', 'siteMedical', True), ('Family Planning Clinic', 'siteMedical', True), ("Banner Women's Hospital", 'siteMedical', False), ('Encompass Health Rehabilitation Hospital', 'siteMedical', False), ('Summit Physical Therapy', 'siteMedical', False), ('Student Medical & Counseling Clinic', 'siteMedical', False), ('Radiation Therapy', 'siteMedical', False), ('One Medical Seniors', 'siteMedical', False), ('Seattle Cancer Treatment and Wellness Center', 'siteMedical', False), ('Snohomish County Radiation Treatment', 'siteMedical', False), ('Soldier Recovery Unit Health Clinic', 'siteMedical', False), ("Women's Emergency Center", 'siteMedical', False), ('Pioneer Women Monument', 'siteInfo', False), ("Women's Prison", 'siteInfo', True)]:
     assert roads.care(name, icon) == want, name
 for name, want in PLACES:
     assert roads.home(name) == want, name
@@ -36,4 +38,4 @@ for name, road, trail, search in LINES:
     assert roads.public(name) == road, (name, roads.public(name))
     assert roads.public(name, True) == trail, (name, roads.public(name, True))
     assert roads.hidden(name) != search, name
-print(f"names: {len(SITES) + len(PLACES) + len(LINES) + 19} checks passed")
+print(f"names: {len(SITES) + len(PLACES) + len(LINES) + 42} checks passed")

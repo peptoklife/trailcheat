@@ -32,7 +32,7 @@
   function pages(l) { return !l || Array.isArray(l) && l.every(function (x) { return Array.isArray(x) && words(x[0]) && words(x[1]); }); }
   function rule(s) { return !!s && words(s.say) && words(s.by) && words(s.link) && /^\d{4}-\d\d-\d\d$/.test(s.read) && pages(s.more); }      // of a state
   function sound(h) {
-    return !!h && Array.isArray(h.names) && h.names.length > 0 && h.names.every(words) && square(h.box) && [h.ride, h.foot, h.bike].every(function (x) { return x === undefined || x === 1; }) && (!h.parts || Array.isArray(h.parts) && h.parts.length > 0 && h.parts.every(square)) &&
+    return !!h && Array.isArray(h.names) && h.names.length > 0 && h.names.every(words) && square(h.box) && [h.ride, h.foot, h.bike, h.along, h.trails].every(function (x) { return x === undefined || x === 1; }) && (!h.parts || Array.isArray(h.parts) && h.parts.length > 0 && h.parts.every(square)) &&
       Array.isArray(h.rules) && h.rules.length > 0 && h.rules.every(function (r) { return Array.isArray(r) && words(r[0]) && words(r[1]); }) &&
       words(h.by) && words(h.area) && /^\d{4}-\d\d-\d\d$/.test(h.read) && [h.from, h.alert].every(function (x) { return x === undefined || words(x); }) && (!h.marks || Array.isArray(h.marks) && h.marks.every(function (m) { return Array.isArray(m) && number(m[0]) && number(m[1]) && words(m[2]); })) && [h.not, h.long, h.land].every(function (l) { return !l || Array.isArray(l) && l.every(words); }) && pages(h.more) &&
       (!h.aka || Array.isArray(h.aka) && h.aka.every(function (a) { return Array.isArray(a) && words(a[0]) && number(a[1]) && number(a[2]); }));
@@ -61,6 +61,8 @@
   function motor(source, p) { return /^(mvum_roads|mvum_trails|roads_added)$/.test(source) || source === 'trails' && !!(p.motor || p.vehicle); }
   // Is a rule about this kind of line? Hiking rules are for trails without motor vehicles.
   function about(h, rides) { return rides ? !!h.ride : !h.ride || !!h.foot; }
+  // A rule about a riding place's trails ("trails") is not said on the roads and streets between them.
+  function kinds(h, source) { return !h.trails || !/^(mvum_roads|roads_added)$/.test(source); }
   function called(h, p, search) {
     var mine = [p.name, p.part, p.also].filter(Boolean).map(B.bare);
     function starts(n) { n = B.bare(n); return mine.some(function (m) { return m === n || m.indexOf(n + ' ') === 0; }); }
@@ -171,6 +173,7 @@
     function here() {
       var found = hikes.filter(function (h) {
         if ((search ? drives || walks : source !== 'sites' && source !== 'land') && !about(h, drives)) return false;
+        if (!kinds(h, source)) return false;
         if (far(h)) return true;
         if (!boxes(h).some(function (b) { return p.box && search ? p.box[0] <= b[2] && p.box[2] >= b[0] && p.box[1] <= b[3] && p.box[3] >= b[1] : inBox(b, [at.lng, at.lat], NEAR); })) return false;
         return source === 'land' ? !!h.land && h.land.indexOf(p.name || p.kind) >= 0 : called(h, p, search);
@@ -193,13 +196,24 @@
     }).then(function () { if (fit && el.isConnected) fit(); });
   }
 
+  // Does a rule of the place itself tell a closure or closed hours on Forest Service ground at this spot? Then "not known here" is said of the other orders only (js/forest-orders.js).
+  function closes(el, at) {
+    var p = el._props || {}, source = el._source;
+    return !!source && (hikes || []).some(function (h) {
+      return /National Forest|Forest Service/.test(h.by) && h.rules.some(function (r) { return r[0] === 'Closed' || r[0] === 'Night'; }) &&
+        boxes(h).some(function (b) { return inBox(b, [at.lng, at.lat], NEAR); }) &&
+        (source === 'land' ? !!h.land && h.land.indexOf(p.name || p.kind) >= 0 : (source === 'sites' || about(h, motor(source, p))) && called(h, p, false));
+    });
+  }
+
   B.permits = {
+    closes: closes,
     lost: LOST, lostRide: LOSTRIDE, motor: motor, rides: rides, ready: function () { return !!hikes; }, load: load, show: show,
     said: function (props, lines, source) {
-      return (hikes || []).filter(function (h) { return about(h, motor(source, props)) && called(h, props, false) && lines.some(function (l) { return meets(h, l); }); }).map(sentence);
+      return (hikes || []).filter(function (h) { return about(h, motor(source, props)) && kinds(h, source) && called(h, props, false) && lines.some(function (l) { return meets(h, l); }); }).map(sentence);
     },
     state: function (props, lines, source) { return hikes && rides(source, props) ? ruled(lines) : []; },
-    alerts: function () { return (hikes || []).filter(function (h) { return h.alert; }).map(function (h) { return { say: h.alert, boxes: boxes(h), marks: h.marks || [] }; }); },
+    alerts: function () { return (hikes || []).filter(function (h) { return h.alert; }).map(function (h) { return { say: h.alert, boxes: boxes(h), marks: h.marks || [], along: !!h.along }; }); },
     tripAlerts: function (lines) { return (hikes || []).filter(function (h) { return h.alert && lines.some(function (l) { return meets(h, l); }); }).map(function (h) { return h.alert; }); },
     // A trip has no trail names to go by, only its way: every rule whose ground it touches is said. With a motor, those about riding and about
     // the road; by bicycle or on foot, those about hiking, and of the riding places those that ask it of everyone.

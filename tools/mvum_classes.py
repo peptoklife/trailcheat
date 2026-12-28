@@ -293,7 +293,7 @@ def split(d, feats):
 def bare(rec):
     """A record without the three classes and without what Idaho Parks' record shuts out."""
     if rec[0] == "B":
-        return rec[:4]
+        return rec[:4] + (["land"] if "land" in rec[4:] else [])          # not one of the classes: it says whose land it is
     rec = list(rec[:7])
     while len(rec) > 6 and not rec[-1]:
         rec.pop()
@@ -301,7 +301,7 @@ def bare(rec):
 
 
 def shuts(rec):
-    return len(rec) > (4 if rec[0] == "B" else 10)
+    return any(w != "land" for w in rec[4:]) if rec[0] == "B" else len(rec) > 10
 
 
 def away(road, lines):
