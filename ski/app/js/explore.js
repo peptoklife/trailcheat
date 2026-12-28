@@ -136,9 +136,14 @@
     map.on('moveend', function () { trip = null; if (is3d) { map._elevationFreeze = false; map.triggerRepaint(); } });
     // Icons are hidden behind hills by a picture of the ground that the library can leave out of date. Draw it again when things settle.
     var stale = true;
-    map.on('move', function () { stale = true; });
-    map.on('data', function (e) { if (e.sourceId === 'dem' && e.tile) stale = true; });
-    map.on('idle', function () { if (is3d && stale) { stale = false; map.painter.terrainFacilitator.dirty = true; map.triggerRepaint(); } });
+    var due = 0;
+    function depth() {
+      stale = true; if (due) return;
+      due = setTimeout(function () { due = 0; if (!is3d || !stale) return; if (map.isMoving()) return depth(); stale = false; map.painter.terrainFacilitator.dirty = true; map.triggerRepaint(); }, 150);
+    }
+    map.on('move', depth); map.on('terrain', depth);
+    map.on('data', function (e) { if (e.sourceId === 'dem' && e.tile) depth(); });
+    map.on('idle', function () { if (stale) depth(); });
     function fly(to, up) {
       var w = maplibregl.MercatorCoordinate.fromLngLat(to.center), t = to.bearing * Math.PI / 180;
       var d = (up || 0) / (512 * Math.pow(2, to.zoom)) / Math.cos(to.pitch * Math.PI / 180);          // part of the world map, along the ground towards you

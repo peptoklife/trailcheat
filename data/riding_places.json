@@ -50,5 +50,6 @@
 "safford": [["Hot Well Dunes Recreation Area", -109.4312, 32.5223]],
 "goldbutte": [["Gold Butte National Monument", -114.185, 36.273]],
 "mondaycreek": [["Monday Creek OHV System", -82.2124, 39.4918], ["Wayne National Forest OHV trails", -82.2124, 39.4918], ["Perry State Forest APV area", -82.206, 39.772]],
-"beechfork": [["Hanging Rock OHV Trail System", -82.724, 38.5806]]
+"beechfork": [["Hanging Rock OHV Trail System", -82.724, 38.5806]],
+"ocotillowells": [["Carrizo Impact Area", -116.05, 32.91, "Closed ground: do not enter"], ["Carrizo bombing range", -116.05, 32.91, "Closed ground: do not enter"]]
 }
