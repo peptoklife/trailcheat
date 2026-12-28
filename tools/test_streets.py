@@ -8,7 +8,7 @@ way = lambda name, north, source="USGS", length=600, **more: {"properties": {"na
 DRAWN = [way("West Liston Avenue", 0, "OpenStreetMap"), way("", 2000, "OpenStreetMap")]
 CASES = [("USGS street on its road", way("West Liston Avenue", 5), False), ("USGS street on a road without a name", way("Mills Street", 1995), False),
          ("old roadbed, no road drawn", way("Old Tin Mine Road", 900), True), ("a trail on a road, no street's name", way("Ridge Trail", 0), True),
-         ("only its first third is on the road", way("West Liston Avenue", 5, length=1800), True), ("a motor trail stays", way("Lease Road", 0, motor=True), True),
+         ("only its first third is on the road", way("West Liston Avenue", 5, length=1800), True), ("a motor trail stays", way("Lease Road", 0, motor=True), True), ("a road that a long trail follows", way("Sophie's Lane", 0, part="Cohos Trail"), True),
          ("a sidewalk with its street's name", way("West Liston Avenue", 28, "OpenStreetMap"), False), ("a path with another street's name", way("Mills Street", 28, "OpenStreetMap"), True),
          ("a loop is no street", way("Thirteen Mile Loop", 0), True), ("a pathway beside a highway", way("Multi Use Pathway Sagebrush Lane", 5), True), ("BLM's own record stays", way("Sand Road", 0, "BLM"), True),
          ("stairs to a beach stay", way("stairs to Carlsbad State Beach - near Maple Ave", 5), True), ("a way to a beach stays", way("Beach Access to Ocean Drive", 1995), True)]

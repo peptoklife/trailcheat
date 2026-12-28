@@ -34,7 +34,7 @@ areas.forEach(a => {
       const j = W.judge([cls, {}], r, 1, k, d);
       if (bars.includes(kinds[k]) && j && j.say & F.listed) say('listed though Idaho Parks shuts it', a.id, k, d, cls, JSON.stringify(r));
       if (bars.includes(kinds[k]) && j && j.say & F.clear) say('called listed for high clearance', a.id, k, d, JSON.stringify(r));
-      const free = r[0] === 'B' ? r.filter((w, i) => i < 4 || w === 'land') : r.slice(0, 10), was = W.judge([cls, {}], free, 1, k, d);
+      const free = r[0] === 'B' ? r.filter((w, i) => i < 4 || w === 'land') : r.map((w, i) => i === 10 ? '' : w), was = W.judge([cls, {}], free, 1, k, d);
       if (cls === 'track' && !(r[0] === 'B' && r.includes('land', 4)) && bars.includes(kinds[k]) && was && was.say & F.listed && !(j && j.say & F.doubt && !(j.say & F.wide) && j.cost > 3 * was.cost)) say('no doubt said', a.id, k, d, JSON.stringify(r));
       if (!bars.includes(kinds[k]) && JSON.stringify(j) !== JSON.stringify(was)) say('another vehicle touched', a.id, k, d, JSON.stringify(r));
     })));

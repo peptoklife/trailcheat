@@ -166,17 +166,19 @@ def sources():
 _second = None
 
 
-def second(name):
-    """The other name volunteers give a road or trail of this name ("Waucoba Saline Road" is also "Saline Valley Road"), when they all give the same one."""
+def second(name, line):
+    """The other name volunteers give the road or trail of this name on this very ground ("Waucoba Saline Road" is also "Saline Valley Road"). Not by the name alone:
+    one stretch of the Coastal Trail north of the Golden Gate is also the Bolinas Ridge Trail, and the Coastal Trail in San Francisco is not."""
     global _second
     if _second is None:
         every = {}
         for f in load("osm_names"):
             p = f["properties"]
-            if p.get("name") and p["kind"] in ("street", "path"):
-                every.setdefault(plain(clean(p["name"])), set()).add(clean(p.get("also")) or None)
-        _second = {k: next(iter(v - {None})) for k, v in every.items() if len(v - {None}) == 1}
-    also = _second.get(plain(name)) if name else None
+            if p.get("name") and p["kind"] in ("street", "path") and clean(p.get("also")):
+                every.setdefault(plain(clean(p["name"])), []).extend((clean(p["also"]), c) for c in lines(f["geometry"]) if len(c) > 1)
+        _second = {k: Names(v) for k, v in every.items()}
+    there = _second.get(plain(name)) if name and len(line or ()) > 1 else None
+    also = mostly(there.along(line), line) if there else None
     return also if also and ";" not in also and not CODE.fullmatch(also) and plain(also) not in plain(name) and plain(name) not in plain(also) else None
 
 
@@ -255,8 +257,8 @@ def put(feats, trails=False):
                     credit = plain(clean(name)) in volunteers()
                 elif old:
                     q["name"] = old
-                if q.get("name") and not q.get("also") and second(q["name"]):
-                    q["also"] = second(q["name"])
+                if q.get("name") and not q.get("also") and second(q["name"], piece):
+                    q["also"] = second(q["name"], piece)
                     credit = True
                 at = routes.along(piece) if len(piece) > 1 else [(None, None)]
                 most = mostly(at, piece)
