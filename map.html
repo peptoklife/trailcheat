@@ -19,6 +19,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <script src="js/map-start.js" async></script>
+<script src="js/first-paint.js" async></script>
 <link rel="stylesheet" href="vendor/maplibre-gl/maplibre-gl.css">
 <link rel="stylesheet" href="css/site.css">
 <link rel="stylesheet" href="css/map-controls.css">
@@ -108,12 +109,12 @@
     </div>
     <h3>Track and measure</h3>
     <div class="tool-row"><button type="button" id="tool-track"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M8 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8 6h10a3 3 0 1 1 0 6H6a3 3 0 1 0 0 6h10"/></svg>Record my track</button><button type="button" id="tool-measure"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 16L16 2l6 6L8 22zM6 12l3 3m1-7 2 2m2-6 3 3"/></svg>Measure a distance</button></div>
-    <p class="hint">How much does it climb? Tap a road or trail on the map, or measure a line, then “How much it climbs”.</p>
+    <p class="hint">Tap a road or trail, then “Check climb”. For a line you measure, tap “Climb”.</p>
     <h3>GPX and KML files</h3>
     <div class="tool-row">
       <button type="button" id="tool-gpx-out"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v12m-5-5 5 5 5-5M3 15v6h18v-6"/></svg>Save my markers</button>
       <button type="button" id="tool-gpx-in"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 15V3m-5 5 5-5 5 5M3 15v6h18v-6"/></svg>Show a GPX or KML file</button>
-      <button type="button" id="tool-gpx-climb" hidden><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 20l7-12 3 5 4-8 6 15z"/></svg>How much it climbs</button>
+      <button type="button" id="tool-gpx-climb" hidden><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 20l7-12 3 5 4-8 6 15z"/></svg>Check climb</button>
       <button type="button" id="tool-gpx-clear" hidden><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 5l14 14M5 19 19 5"/></svg>Clear the shown file</button>
       <input type="file" id="tool-gpx-file" hidden aria-label="GPX or KML file">
     </div>
@@ -239,7 +240,7 @@
   </div>
 </div>
 
-<div id="climb-bar" class="measure-bar" role="region" aria-label="How much it climbs" hidden>
+<div id="climb-bar" class="measure-bar" role="region" aria-label="Check climb" hidden>
   <p id="climb-out" role="status" aria-live="polite"></p>
   <svg id="climb-chart" class="climb-chart" viewBox="0 0 420 132" role="img" tabindex="0" aria-label="Height along the route"></svg>
   <p id="climb-read" class="bar-small"></p>
@@ -429,7 +430,7 @@
       <li><strong>“Look around” is a guide, not proof.</strong> Tap a spot and choose it to see the hills from there, at their real height, as if from about 16 feet up. Drag to turn; on a phone it can turn with you. Trees and buildings are left out, small rises can be missing, and only summits named on this map get a name. Do not find your way by it alone, or judge from it whether ground is safe.</li>
       <li><strong>“Way back” points in a straight line.</strong> It is not a route: cliffs, creeks and private land can be in between, and a phone can be off by hundreds of feet under trees or in a canyon. Carry a paper map and a compass.</li>
       <li><strong>“What are you driving?” shows records, not today’s conditions.</strong> It goes by the dates and vehicle kinds the Forest Service and BLM publish. The current motor vehicle use map, closure orders and signs decide.</li>
-      <li><strong>“Sun and shade” and “How much it climbs” are worked out on your device</strong> from USGS ground heights, which load from Amazon’s public data server: it can see which area you looked at. Trees, clouds, hills more than about 12 miles off (18 for the times at the pin), short steep pitches and cut banks are not in them. Not for judging avalanche or rockfall danger.</li>
+      <li><strong>“Sun and shade” and “Check climb” are worked out on your device</strong> from USGS ground heights, which load from Amazon’s public data server: it can see which area you looked at. Trees, clouds, hills more than about 12 miles off (18 for the times at the pin), short steep pitches and cut banks are not in them. Not for judging avalanche or rockfall danger.</li>
       <li><strong>“Plan a trip” is a plan, not proof that you can get through.</strong> The route comes from OpenStreetMap volunteers’ road records, with Forest Service and BLM records where they match. It has not been checked on the ground. Gates, snow, washouts, seasons and closures are not known, and an off-highway vehicle may not be allowed on highways and streets. Signs and the motor vehicle use map decide. It is not turn-by-turn navigation: watch the road, and carry the offline map.</li>
       <li><strong>Your trips stay on your device.</strong> The way is worked out in your browser, and trips are kept in this browser only. A link you share holds every point of the trip: whoever has the link can see them.</li>
       <li><strong>“Directions” opens your maps app.</strong> The spot you picked goes to Apple or Google only when you tap it. Their maps may not know seasonal closures, locked gates or rough forest roads.</li>
@@ -460,19 +461,24 @@
   <div class="view3d">
     <button type="button" id="around-in" aria-label="Small map: zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     <button type="button" id="around-out" aria-label="Small map: zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-    <button type="button" id="around-hide" aria-label="Hide the small map" title="Hide the small map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button>
+    <button type="button" id="around-hide" aria-label="Hide round map">Hide</button>
   </div>
 </div>
-<button type="button" id="around-show" hidden>Show small map</button>
+<button type="button" id="around-show" hidden>Show round map</button>
 
 <noscript><p class="noscript">This map needs JavaScript. The <a href="downloads.html">downloads page</a> works without it.</p></noscript>
 
-<script src="vendor/maplibre-gl/maplibre-gl.js"></script>
 <script src="js/legend.js"></script>
+<script src="js/pack-worker.js"></script>
+<script src="js/pack.js"></script>
+<script src="vendor/maplibre-gl/maplibre-gl.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/vehicles.js"></script>
+<<<<<<< HEAD
 <script src="js/pack.js"></script>
 <script src="js/ontario.js"></script>
+=======
+>>>>>>> codex-ui
 <script src="js/map.js"></script>
 <script src="js/permits.js"></script>
 <script src="js/layers.js"></script>
