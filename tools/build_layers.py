@@ -356,6 +356,7 @@ RIDE_PAGES = {
     "valleyoffire": [(-114.56, 36.51, -114.44, 36.61, ("motorcycles", "ATVs", "OHVs over 50 inches wide"), "https://www.blm.gov/visit/logandale-trails", "December 28, 2026", "Valley of Fire State Park")],
 }
 UNSURE = "Motor use not confirmed: the USGS copy of the record says {}"
+OLD_COPY = re.compile(r"^(?!(Minnesota|Michigan|Wisconsin) state trail records).* trail records.*, from USGS$")      # the three states send their present records through USGS (fetch_trails.state_motor)
 
 
 def road_said(p, name):
@@ -368,6 +369,11 @@ def recorded_yes(feats, last=False):
     With a riding name, or inside a riding area whose own page says so: a dashed motor trail, with whose record it is and its date, never listed open. A walking path by its
     name, or in a national park: nothing. BLM's present list has the same line: that one decides, nothing. Any other: it stays a trail, and a tap tells of the record.
     Asked twice: before the names that trail_names.put() brings (only riding names count then) and, last, with them."""
+    for f in feats:
+        p = f["properties"]
+        if p.get("motor") and not p.get("unsure") and OLD_COPY.search(p.get("by") or ""):      # sources fetched before "yes" was there: the copy stood in them as if the state's present list had the line
+            p["yes"] = {"use": p.pop("use", ""), "note": p.pop("note", ""), "by": p.pop("by"), "yes": "motor vehicles"}
+            del p["motor"]
     for f in feats:
         if f["properties"].get("yes") and not any(len(c) > 1 for c in lines(f.get("geometry") or {"type": ""})):
             del f["properties"]["yes"]
