@@ -400,12 +400,10 @@ def recorded_yes(feats, last=False):
             if page and not RIDE_NAME.search(names):    # only what both the record and the page name
                 p.pop("note", None)
                 p["use"] = "UTV trail" if len(ridden) == 3 else "ATV trail" if ridden == ["motorcycles", "ATVs"] else ""
-                if own.get("note") and len(page[4]) > 1:       # the page names more machines than the record allows: the record's own words
+                if own.get("note"):                      # the record says no to the others (fetch_trails.py): its own words
                     p.update({"note": own["note"], "use": own.get("use", "")})
-                elif len(ridden) == 1 and len(page[4]) > 1:
-                    p["note"] = "The USGS copy of the record names only " + ridden[0]
-                elif len(ridden) == 1:
-                    p["note"] = f"The page of this riding area names {ridden[0]}. It does not say whether other motor vehicles may ride here"      # naming a machine is not "only"
+                elif len(ridden) == 1:                  # a blank field is no "no", and a page that names one machine does not say "only"
+                    p["note"] = f"{'The page of this riding area' if len(page[4]) == 1 else 'The USGS copy of the record'} names {ridden[0]}. It does not say whether other motor vehicles may ride here"
             p["about"] = "Drawn as a motor trail because " + (f"the page of this riding area names {' and '.join(ridden)} (read {page[6]})" if page and not RIDE_NAME.search(names) else "its name and its record say so") + ". For information: ask the land manager."
         else:
             p["note"] = UNSURE.format(own["yes"])

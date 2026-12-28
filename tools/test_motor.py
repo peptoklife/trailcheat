@@ -96,6 +96,10 @@ only = {"properties": {"name": "Pine", "source": "USGS", "yes": {**SAYS, "note":
 if [build_layers.recorded_yes([only], True)[0]["properties"].get(k) for k in ("motor", "use", "note")] != [True, "ATV trail", "State record: ATVs only"]:      # the page names all three: the limit is the record's
     wrong += 1
     print("WRONG: the record allows less than the page", only)
+blank = {"properties": {"name": "Pine", "source": "USGS", "yes": {**SAYS, "note": "", "use": "", "yes": "motorcycles"}}, "geometry": {"type": "LineString", "coordinates": line(28000)}}
+if [build_layers.recorded_yes([blank], True)[0]["properties"].get(k) for k in ("motor", "use", "note")] != [True, "", "The USGS copy of the record names motorcycles. It does not say whether other motor vehicles may ride here"]:      # blank fields are no "no"
+    wrong += 1
+    print("WRONG: a blank field is no no", blank)
 park = {"properties": {"name": "Pine", "source": "USGS", "yes": dict(SAYS)}, "geometry": {"type": "LineString", "coordinates": [[-70.95, 44.5], [-70.94, 44.51]]}}
 if build_layers.recorded_yes([park], True)[0]["properties"] != {"name": "Pine", "source": "USGS", "nomotor": "all"}:
     wrong += 1
@@ -135,5 +139,5 @@ with contextlib.redirect_stdout(io.StringIO()):
 if [bool(f["properties"].get("yes")) for f in one if f["properties"]["name"] == "Pine"] != [True, True]:
     wrong += 1
     print("WRONG: two lines of one record", one)
-print("motor trails:", len(CASES) + 26 - wrong, "of", len(CASES) + 26, "cases right")
+print("motor trails:", len(CASES) + 27 - wrong, "of", len(CASES) + 27, "cases right")
 sys.exit(1 if wrong else 0)
