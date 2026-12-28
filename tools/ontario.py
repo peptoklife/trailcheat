@@ -15,6 +15,7 @@ access points the province marks private or not for display. The barrier records
 Copies are kept in ~/.cache/trailcheat/ontario, never in the repository.
 """
 import json
+import math
 import os
 import re
 import subprocess
@@ -405,23 +406,27 @@ def main():
         if not mine:
             continue
         near = ops.unary_union([trails[i][1].buffer(TWICE) for i in mine])
-        lines = [(x, new) for x, new in lines if x.intersection(near).length > 0.7 * x.length]
+        lines = list({x.normalize().wkb: (x, new) for x, new in lines if x.intersection(near).length > 0.7 * x.length}.values())
         if sum(x.length for x, new in lines if new) < 150:
             continue
-        zone = ops.unary_union([x.buffer(TWICE) for x, _ in lines])
+        whole_ = ops.linemerge(MultiLineString([x for x, _ in lines])) if len(lines) > 1 else lines[0][0]
+        zone = whole_.buffer(TWICE, cap_style="flat")             # flat: what the network draws past the ends of the volunteers' line stays
         cut = sum(trails[i][1].intersection(zone).length for i in mine)
         have = sum(x.length for x, _ in lines)
-        drop = {x.wkb for x, _ in lines}
-        if have >= 0.75 * cut:
-            for x, _ in lines:                       # each piece gets the record that runs nearest to it
-                i = min(mine, key=lambda i: trails[i][1].distance(x.interpolate(0.5, normalized=True)))
-                moved.append(({**trails[i][0], "line": "osm"}, x))
-            for i in mine:
-                left = trails[i][1].difference(zone)
-                gone.add(i)
-                moved += [(trails[i][0], y) for y in edges(left) if y.length > 60]
+        if have < 0.75 * cut:
+            continue
+        for x, _ in lines:                           # each piece gets the record that runs nearest to it; a long one is cut where two records could share it
+            n = math.ceil(x.length / 500) if len({json.dumps(trails[i][0]) for i in mine}) > 1 else 1
+            for k in range(n):
+                y = ops.substring(x, k / n, (k + 1) / n, normalized=True)
+                i = min(mine, key=lambda i: trails[i][1].distance(y.interpolate(0.5, normalized=True)))
+                moved.append(({**trails[i][0], "line": "osm"}, y))
+        for i in mine:
+            gone.add(i)
+            moved += [(trails[i][0], y) for y in edges(trails[i][1].difference(zone)) if y.length > 60]
         swapped += 1
-        paths = [(q, g) for q, g in paths if g.wkb not in drop]
+        drop = {x.normalize().wkb for x, _ in lines}
+        paths = [(q, g) for q, g in paths if g.normalize().wkb not in drop]
     trails = [t for i, t in enumerate(trails) if i not in gone] + joined(moved)
     print(f"   {swapped} trails were drawn twice")
     paths = [(q, g) for q, g in joined(paths) if q["name"] or g.length > 60]
@@ -430,6 +435,7 @@ def main():
     # "Part of this trail runs along roads" is said of a whole record: only where a road of the volunteers' map really runs along this line
     streets = STRtree(fat := [metres(LineString(c)).buffer(18) for w in ways["way"].values() if re.match("motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service", w.get("tags", {}).get("highway", ""))
                               and len(c := [(spots[i]["lon"], spots[i]["lat"]) for i in w.get("nodes", []) if "lon" in spots.get(i, {})]) > 1])
+    trails = [(dict(q), g) for q, g in trails]
     for q, g in trails:
         if q.get("onroad"):
             near = [fat[i] for i in streets.query(g)]
