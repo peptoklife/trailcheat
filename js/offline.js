@@ -225,7 +225,18 @@
   }
 
   // ---- Fetching, gently
-  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function sleep(ms, stop) {
+    return new Promise(function (resolve) {
+      function wake() {
+        clearTimeout(timer);
+        stop.removeEventListener('abort', wake);
+        resolve();
+      }
+      var timer = setTimeout(wake, ms);
+      stop.addEventListener('abort', wake);
+      if (stop.aborted) wake();
+    });
+  }
   function timed(url, ms, options, stop) {
     var c = new AbortController(), t = setTimeout(function () { c.abort(); }, ms), end = function () { c.abort(); };
     if (stop) stop.addEventListener('abort', end);
@@ -256,7 +267,7 @@
       // Recheck after waking so delayed timers cannot send a burst.
       while (nextStart > performance.now()) {
         if (job.stop.signal.aborted) throw stopped();
-        await sleep(Math.ceil(nextStart - performance.now()));
+        await sleep(Math.ceil(nextStart - performance.now()), job.stop.signal);
       }
       if (job.stop.signal.aborted) throw stopped();
       nextStart = performance.now() + GAP;
@@ -266,16 +277,16 @@
       if (r && r.ok && r.body.size && (own || /^image\//.test(r.body.type))) { job.fails = 0; return r; }
       if (!(await signal())) {           // no signal: wait for it, and do not count this try
         job.waiting = true; job.tell();
-        while (!(await signal())) { if (job.stop.signal.aborted) throw stopped(); await sleep(4000); }
+        while (!(await signal())) { if (job.stop.signal.aborted) throw stopped(); await sleep(4000, job.stop.signal); }
         job.waiting = false; job.tell();
         n--;
-        await sleep(1000);
+        await sleep(1000, job.stop.signal);
         continue;
       }
       if (++job.fails >= GIVE_UP) { job.refused = true; job.stop.abort(); throw stopped(); }
       if (n >= TRIES) return null;
       var ask = r && parseInt(r.headers.get('Retry-After'), 10);
-      await sleep(ask > 0 ? Math.min(ask, 60) * 1000 : Math.pow(3, n - 1) * 1000 * (0.7 + Math.random() * 0.6));
+      await sleep(ask > 0 ? Math.min(ask, 60) * 1000 : Math.pow(3, n - 1) * 1000 * (0.7 + Math.random() * 0.6), job.stop.signal);
     }
   }
   // Runs work over a list, a few at a time. One error stops the rest.
@@ -337,6 +348,7 @@
         if (!f) throw new Error('site');
         await put(c, u, f);
       });
+      if (job.stop.signal.aborted) throw stopped();
       await c.put(ROOT + 'copy-is-whole', new Response('yes'));
     } catch (e) { await caches.delete(name); throw e; }
     await Promise.all((await caches.keys()).filter(function (n) { return n.indexOf('bcm-site-') === 0 && n < name; })
@@ -345,7 +357,7 @@
   function newJob(tell) { return { stop: new AbortController(), fails: 0, waiting: false, refused: false, tell: tell || function () {} }; }
 
   // ---- Saving
-  var job = null;
+  var job = null, renewal = null;
   async function count(rec) {               // counted from what is really there, never from memory
     var have = {}, keys = await (await caches.open('bcm-area-' + rec.id)).keys(), all = pictures(rec.box, rec.bases);
     keys.forEach(function (k) { have[k.url] = true; });
@@ -357,6 +369,7 @@
     job = newJob(draw);
     job.rec = rec; job.done = 0; job.all = 0; job.step = 'Getting ready'; job.began = Date.now();
     show('saving');
+    await stopRenewal();
     try { lock = await navigator.wakeLock.request('screen'); } catch (e) { /* not on this phone, or it said no */ }
     rec.problem = '';
     rec.whole = false;
@@ -432,6 +445,7 @@
     return best && 'Near ' + best.n;
   }
   async function remove(rec) {
+    await stopRenewal();
     await caches.delete('bcm-area-' + rec.id);
     var remaining = list.filter(function (r) { return r !== rec; });
     if (!remaining.length) {                     // nothing saved: leave nothing behind, the worker included
@@ -459,9 +473,22 @@
   // With signal, the saved copy of the site is renewed at each visit and the layers every 3 days. Unchanged files cost a few bytes.
   async function renew() {
     if (job || !list.length || !online || !(await navigator.serviceWorker.getRegistration(ROOT))) return;
+    if (job || !list.length || renewal) return;
     var quiet = newJob();
+    renewal = quiet;
+    quiet.done = refresh(quiet);
+    try { await quiet.done; }
+    finally { renewal = null; }
+  }
+  async function stopRenewal() {
+    if (!renewal) return;
+    renewal.stop.abort();
+    await renewal.done;
+  }
+  async function refresh(quiet) {
     try {
       await copySite(quiet);
+      if (quiet.stop.signal.aborted) return;
       if (Date.now() - layersAt < 3 * 86400000) return;
       AREAS = null;
       var lc = await caches.open('bcm-layers');
@@ -470,7 +497,7 @@
       await each(layerFiles(all, list), async function (f) {
         if (list.length && !(await saveLayer(lc, all, f, quiet, true))) renewed = false;
       });
-      if (list.length && renewed) { layersAt = Date.now(); await writeList(); }
+      if (list.length && renewed && !quiet.stop.signal.aborted) { layersAt = Date.now(); await writeList(); }
     } catch (e) { /* the copy already saved still works */ }
   }
 
