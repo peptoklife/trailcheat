@@ -174,7 +174,7 @@
       var day = r.headers.get('X-BCM-Saved');
       var notice = !r.headers.get('X-No-Signal') ? '' :
         (/^\d{4}-\d\d-\d\d$/.test(day || '') ? 'Closures as saved on ' + long(day) : 'Saved closures, the day is not known') +
-        ', no signal now: newer ones may exist.';
+        ', a newer list did not come.';
       return r.json().then(function (d) { return { data: d, notice: notice }; });
     }).then(function (result) {
       var d = result.data;

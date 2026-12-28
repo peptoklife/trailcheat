@@ -166,7 +166,7 @@
     return !m ? '' : m[3] === 'sat1' ? 'the first Saturday of ' + MONTHLY[m[2] - 1] : m[3] === 'sun1' ? 'the Sunday of the first weekend in ' + MONTHLY[m[2] - 1] : m[3] === 'mon1' ? 'the first Monday of ' + MONTHLY[m[2] - 1] : m[3] === 'tue1' ? 'the day after the first Monday of ' + MONTHLY[m[2] - 1] : MONTHLY[m[2] - 1] + ' ' + +m[3] + (m[1] ? ', ' + m[1] : '');
   }
   function asOf(day) {                  // the list came from the copy on the device: its rules count, and never as the newest. null: it did not
-    return typeof day !== 'string' ? '' : (real(day) ? 'Closures as saved on ' + said(day) : 'Saved closures, the day is not known') + ', no signal now: newer ones may exist.';
+    return typeof day !== 'string' ? '' : (real(day) ? 'Closures as saved on ' + said(day) : 'Saved closures, the day is not known') + ', a newer list did not come.';
   }
   function why(c, linked) {                     // whose word, until when, and when we read it
     var a = c.days[0], b = c.days[1], until = c.usual ? ' By the agency\u2019s own words it is usually open by ' + said(c.usual) + ', and may open earlier.' : a && /^\d\d-/.test(a) ? ' Every year from ' + said(a) + ' to ' + said(b) + '.' : b ? ' Until ' + said(b) + '.' : ' No opening day is given.';

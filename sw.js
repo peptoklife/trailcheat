@@ -178,7 +178,9 @@ async function site(event, url, stored) {
       return Response.error();
     }
   }
-  if (offline() || (!page && pin)) return useCopy();
+  // A new closure can arrive just after a dropped connection. Always
+  // try this list once, including for a page opened from the saved copy.
+  if (key !== ROOT + 'layers/permits.json' && (offline() || (!page && pin))) return useCopy();
   var net = whole(req);
   net.then(function () { heard(true); }, function () { /* handled below */ });
   try {
