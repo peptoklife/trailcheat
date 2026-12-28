@@ -37,5 +37,11 @@
 "packwood": [["Skyline Trail", -121.7193, 46.7956, "Hiking trail"], ["Skyline Loop", -121.7193, 46.7956, "Hiking trail"]],
 "julian": [["Potato Chip Rock", -116.9554, 33.0084, "Hiking trail"]],
 "price": [["Chimney Rock Trail System", -110.4954, 39.309]],
-"ferron": [["Skyline Drive (Manti-La Sal)", -111.485, 39.1953, "Road or trail"]]
+"ferron": [["Skyline Drive (Manti-La Sal)", -111.485, 39.1953, "Road or trail"]],
+"sandmountain": [["Sand Mountain Recreation Area", -118.4051, 39.293], ["Sand Mountain OHV area", -118.4051, 39.293]],
+"lakemead": [["Nellis Dunes Recreation Area", -114.9545, 36.3037], ["Nellis Dunes OHV area", -114.9545, 36.3037]],
+"jean": [["Jean Dry Lake", -115.2665, 35.7685], ["Roach Dry Lake", -115.3553, 35.6622]],
+"valleyoffire": [["Logandale Trails", -114.5267, 36.5936]],
+"safford": [["Hot Well Dunes Recreation Area", -109.4312, 32.5223]],
+"goldbutte": [["Gold Butte National Monument", -114.185, 36.273]]
 }

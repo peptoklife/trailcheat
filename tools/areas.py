@@ -566,6 +566,21 @@ AREAS = {     # west, south, east, north
     "showlow": {"name": "Pinetop, Show Low and Greens Peak", "box": (-110.20, 34.045, -109.40, 34.625), "states": ("AZ",)},
     "redrocknv": {"name": "Las Vegas, Red Rock Canyon and Mount Charleston", "box": (-115.80, 35.785, -115.00, 36.365), "states": ("NV",)},
     "valleyoffire": {"name": "Valley of Fire, Logandale Trails and Overton", "box": (-115.00, 36.365, -114.20, 36.995), "states": ("NV",)},
+    # Arizona and New Mexico by popularity (27 Dec 2026): Lake Mead, Page, Saguaro, Wickenburg, Safford, Oatman, Petrified Forest, Chaco.
+    "lakemead": {"name": "Lake Mead, Hoover Dam and Black Canyon", "box": (-115.00, 35.785, -114.20, 36.365), "states": ("NV", "AZ")},
+    "page": {"name": "Page, Lees Ferry and the Vermilion Cliffs", "box": (-111.80, 36.365, -111.00, 36.995), "states": ("AZ",)},
+    "ironwood": {"name": "Picacho Peak, Ironwood Forest and Saguaro West", "box": (-111.80, 32.305, -111.00, 32.885), "states": ("AZ",)},
+    "tucsonmountains": {"name": "The Tucson Mountains, Kitt Peak and Green Valley", "box": (-111.80, 31.725, -111.00, 32.305), "states": ("AZ",)},
+    "wickenburg": {"name": "Wickenburg, Vulture Peak and the Box Canyon trails", "box": (-113.40, 33.465, -112.60, 34.045), "states": ("AZ",)},
+    "safford": {"name": "Safford, Mount Graham, Hot Well Dunes and Aravaipa", "box": (-110.20, 32.305, -109.40, 32.885), "states": ("AZ",)},
+    "cochise": {"name": "Tombstone, Bisbee and Cochise Stronghold", "box": (-110.20, 31.332, -109.40, 32.305), "states": ("AZ",)},
+    "oatman": {"name": "Oatman, Bullhead City and Laughlin", "box": (-115.00, 34.625, -114.20, 35.205), "states": ("AZ", "NV", "CA")},
+    "petrifiedforest": {"name": "Petrified Forest and Holbrook", "box": (-110.20, 34.625, -109.40, 35.205), "states": ("AZ",)},
+    "chaco": {"name": "Chaco Canyon, the Bisti Badlands and Cuba", "box": (-108.60, 35.785, -107.80, 36.365), "states": ("NM",)},
+    # The rest of the riding country around Las Vegas, and Sand Mountain (27 Dec 2026; Nellis Dunes is in lakemead). sandmountain starts a little south of the grid, for the whole riding area.
+    "jean": {"name": "Jean, Roach Dry Lake, Goodsprings and Primm", "box": (-115.80, 35.205, -115.00, 35.785), "states": ("NV", "CA")},
+    "goldbutte": {"name": "Gold Butte, South Cove and Meadview", "box": (-114.20, 35.785, -113.40, 36.365), "states": ("AZ", "NV")},
+    "sandmountain": {"name": "Sand Mountain and Fallon", "box": (-119.00, 39.205, -118.20, 39.845), "states": ("NV",)},
     # Switzerland (26 Dec 2026): the first country outside the United States. Squares of the same size, on a grid of their own from 5.95 E, 45.81 N;
     # a few are longer or shorter at the border, so that no scrap of the country needs a square of its own. regions: the cantons, the one with the
     # most ground first (js/map.js lists a square under each of them).
@@ -624,7 +639,7 @@ AREAS = {     # west, south, east, north
     "cranelake": {"name": "Crane Lake, Voyageurs and the western Boundary Waters", "box": (-92.60, 47.965, -91.80, 48.545), "open": (-92.60, 48.05, -92.10, 48.40), "states": ("MN",)},
     "elymn": {"name": "Ely and the Boundary Waters: Basswood, Snowbank and Kekekabic", "box": (-91.80, 47.965, -91.00, 48.545), "open": (-91.70, 47.97, -91.10, 48.20), "states": ("MN",)},
     "gunflint": {"name": "Gunflint Trail and the Boundary Waters: Saganaga to Brule Lake", "box": (-91.00, 47.965, -90.20, 48.545), "open": (-90.95, 47.97, -90.40, 48.20), "states": ("MN",)},
-    "grandportage": {"name": "Grand Portage, Border Route and the end of the Superior Hiking Trail", "box": (-90.20, 47.965, -89.40, 48.545), "open": (-90.00, 47.97, -89.55, 48.12), "states": ("MN",)},
+    "grandportage": {"name": "Grand Portage, Border Route and the end of the Superior Hiking Trail", "box": (-90.20, 47.965, -89.40, 48.125), "open": (-90.00, 47.97, -89.55, 48.12), "states": ("MN",)},
     "towermn": {"name": "Tower, Lake Vermilion, Virginia and the Giants Ridge country", "box": (-92.60, 47.385, -91.80, 47.965), "states": ("MN",)},
     "silverbay": {"name": "Isabella, Finland and the Sawtooth Mountains", "box": (-91.80, 47.385, -91.00, 47.965), "states": ("MN",)},
     "lutsen": {"name": "Lutsen, Tofte, Grand Marais and Eagle Mountain", "box": (-91.00, 47.385, -90.20, 47.965), "open": (-90.80, 47.60, -90.25, 47.90), "states": ("MN",)},
@@ -655,7 +670,7 @@ AREAS = {     # west, south, east, north
     "porcupine": {"name": "Porcupine Mountains south, Black River Harbor, Bessemer and Lake Gogebic", "box": (-90.20, 46.225, -89.40, 46.805), "states": ("MI", "WI",)},
     "porcupinenorth": {"name": "Porcupine Mountains, Lake of the Clouds and Ontonagon", "box": (-90.20, 46.805, -89.40, 47.385), "open": (-89.95, 46.80, -89.42, 46.95), "states": ("MI",)},
     "isleroyalesw": {"name": "Isle Royale: Windigo, Feldtmann Lake and Siskiwit Bay", "box": (-89.40, 47.385, -88.60, 47.965), "open": (-89.30, 47.80, -88.75, 47.965), "states": ("MI",)},
-    "isleroyale": {"name": "Isle Royale: Greenstone Ridge, McCargoe Cove and Todd Harbor", "box": (-89.40, 47.965, -88.60, 48.545), "open": (-89.05, 47.965, -88.60, 48.15), "states": ("MI",)},
+    "isleroyale": {"name": "Isle Royale: Greenstone Ridge, McCargoe Cove and Todd Harbor", "box": (-89.40, 47.965, -88.60, 48.240), "open": (-89.05, 47.965, -88.60, 48.15), "states": ("MI",)},
     "rockharbor": {"name": "Isle Royale: Rock Harbor, Mount Franklin and Scoville Point", "box": (-88.60, 47.965, -87.80, 48.545), "open": (-88.60, 48.03, -88.38, 48.20), "states": ("MI",)},
     "sleepingbear": {"name": "Sleeping Bear Dunes, Empire, Glen Arbor and Traverse City", "box": (-86.20, 44.485, -85.40, 45.065), "open": (-86.18, 44.65, -85.75, 45.06), "states": ("MI",)},
     "leelanau": {"name": "North Manitou Island, Leland and the Leelanau Peninsula", "box": (-86.20, 45.065, -85.40, 45.645), "open": (-86.10, 45.065, -85.50, 45.22), "states": ("MI",)},
@@ -739,6 +754,20 @@ AREAS = {     # west, south, east, north
     "kingston": {"name": "Kingston, Gananoque and the Thousand Islands", "box": (-76.60, 43.905, -75.80, 44.485), "open": (-76.58, 44.16, -76.05, 44.48), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
     "niagara": {"name": "Niagara Escarpment, Short Hills and Niagara Falls", "box": (-79.80, 42.745, -79.00, 43.325), "open": (-79.60, 43.00, -79.05, 43.28), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
     "elliotlake": {"name": "Elliot Lake, Mississagi and Blind River", "box": (-83.00, 46.225, -82.20, 46.805), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    # The second release. grandportage (Minnesota) ends at 48.125 because of kakabeka, isleroyale (Michigan) at 48.240 because of sleepinggiant.
+    "agawa": {"name": "Lake Superior Park south: Agawa Bay and Pancake Bay", "box": (-85.40, 46.805, -84.60, 47.385), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "wawa": {"name": "Lake Superior Park north: Orphan Lake, Old Woman Bay and Michipicoten", "box": (-85.40, 47.385, -84.60, 47.965), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "saultstemarie": {"name": "Sault Ste. Marie, St. Joseph Island and Bruce Mines", "box": (-84.60, 46.225, -83.80, 46.805), "open": (-84.45, 46.380, -83.95, 46.750), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "searchmont": {"name": "Searchmont, Batchawana Bay and Ranger Lake", "box": (-84.60, 46.805, -83.80, 47.385), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "sleepinggiant": {"name": "Thunder Bay and the Sleeping Giant", "box": (-89.40, 48.240, -88.60, 48.545), "open": (-89.32, 48.280, -88.68, 48.540), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "kakabeka": {"name": "Kakabeka Falls and Thunder Bay west", "box": (-90.20, 48.125, -89.40, 48.545), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "ouimet": {"name": "Ouimet Canyon, Dorion and Red Rock", "box": (-89.40, 48.545, -88.60, 49.125), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "sudbury": {"name": "Greater Sudbury, Lake Laurentian and Windy Lake", "box": (-81.40, 46.225, -80.60, 46.805), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "restoule": {"name": "Restoule, Lake Nipissing and North Bay", "box": (-79.80, 45.645, -79.00, 46.225), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "bonecho": {"name": "Bon Echo, Mazinaw Lake and Kaladar", "box": (-77.40, 44.485, -76.60, 45.065), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "parrysound": {"name": "Parry Sound, Killbear and the 30,000 Islands", "box": (-80.60, 45.065, -79.80, 45.645), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "kincardine": {"name": "Kincardine, Port Elgin and the Bruce County shore", "box": (-82.20, 43.905, -81.40, 44.485), "open": (-81.80, 44.000, -81.40, 44.480), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "walkerton": {"name": "Walkerton, Hanover and inland Bruce County", "box": (-81.40, 43.905, -80.60, 44.485), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
 # (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.
