@@ -203,7 +203,7 @@ PLACE = {
                             ("Pierce Stocking Scenic Drive: closed to vehicles.", "For the winter and spring, by the park’s page of December 17, 2026.", "Sleeping Bear Dunes National Lakeshore: current conditions", "2027-05-01")]},
     "porcupine-mountains": {"links": [("Michigan DNR: closures", "Closures", "https://www.michigan.gov/dnrclosures")], "unread": "the Michigan DNR and the Ottawa National Forest"},
     "silver-lake-dunes": {"links": [("Michigan DNR: Silver Lake ORV area", "Closures", "https://www.michigan.gov/dnr/things-to-do/orv-riding/silver-lake"), ("Michigan DNR: what you need to ride at Silver Lake", "Permits", "https://www.michigan.gov/dnr/things-to-do/orv-riding/silver-lake/what-i-need-to-ride")],
-               "unread": "the Michigan DNR and the Huron-Manistee National Forests"},
+               "unread": "the Huron-Manistee National Forests"},
     "apostle-islands": {"read": "December 27, 2026", "rule": "No entrance pass is needed. Camping, docking and parking at some places cost a fee.",
                "links": [("Apostle Islands: conditions", "Closures", "https://www.nps.gov/apis/planyourvisit/conditions.htm"), ("Apostle Islands: fees", "Permits", "https://www.nps.gov/apis/planyourvisit/fees.htm")]},
     "hayward-cable": {"links": [("Wisconsin DNR: ATV and UTV riding", "Permits", "https://dnr.wisconsin.gov/topic/atv")], "unread": "the Chequamegon-Nicolet National Forest and the counties"},
