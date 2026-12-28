@@ -12,6 +12,10 @@
   // Where a trip is: one country, each with its own machines and its own words. The American vehicle classes and records mean nothing abroad.
   var ONLY = { CH: ['car', 'bicycle', 'foot'] };
   var KINDS = { car: ['Jeep, truck or car', 'jeep'], atv: ['ATV, 50 in or less', 'atv'], utv: ['UTV, over 50 in', 'utv'], motorcycle: ['Dirt bike', 'moto'], bicycle: ['Bicycle', 'bike'], foot: ['On foot', 'hiker'] };
+  // What goes with a trail on the list of the agency that runs it (OFFICIAL in tools/build_routes.py), always said. Read 27 Dec 2026: trailsheaven.com, trail rules
+  // ("User permit required for all drivers and passengers", "Trails only open during daylight hours"), and West Virginia rule 204-1-3 (3.12: the hours; 3.24: the permit).
+  var LISTS = { hatfield: 'on Hatfield-McCoy trails. Permit needed for every driver and passenger. Daylight only: nobody may be on the trails from half an hour after sunset to half an hour before sunrise. ' +
+    'The lines are from the state’s list of 2021 and the trails are moved often: get the current map at trailsheaven.com. Closed signs and gates decide.' };
   var WORDS = 'Planned from OpenStreetMap records, not checked on the ground. Gates, snow, washouts, seasons and closures are not known. ' +
     'Signs and the Forest Service motor vehicle use map decide. Carry the offline map.';
   var WORDS_CH = 'Planned from OpenStreetMap records, with the trail classes of swisstopo, not checked on the ground. Weather, snow, detours and closures are not known, nor whether huts and lifts are open. ' +
@@ -130,7 +134,7 @@
   function xy(p) { return [p.lng, p.lat]; }
   function whole() {
     if (!legs || legs.length !== cur.pts.length - 1) return null;
-    var t = { road: 0, straight: 0, off: 0, secs: 0, open: 0, line: [], marks: [0], feats: [], roads: [], lines: [], sums: {}, gates: 0, fords: 0, seasons: [] }, long = 0;
+    var t = { road: 0, straight: 0, off: 0, secs: 0, open: 0, line: [], marks: [0], feats: [], roads: [], lines: [], sums: {}, gates: 0, fords: 0, seasons: [], lists: [] }, long = 0;
     function add(line, kind) {
       line.forEach(function (p) {
         var last = t.line[t.line.length - 1];
@@ -151,6 +155,7 @@
         t.road += l.metres; t.secs += l.secs; t.gates += l.gates; t.fords += l.fords;
         Object.keys(l.sums).forEach(function (k) { t.sums[k] = (t.sums[k] || 0) + l.sums[k]; });
         l.seasons.forEach(function (s) { if (t.seasons.indexOf(s) < 0) t.seasons.push(s); });
+        (l.lists || []).forEach(function (n) { if (t.lists.indexOf(n) < 0) t.lists.push(n); });
         if (l.rubicon) t.rubicon = true;
       } else t.open++;
       t.marks.push(long);
@@ -282,7 +287,7 @@
     if (t.off > 0) messages.push(miles(t.off) + ' off route. Move the point to a connected road or trail to enable Follow.');
     if (s.ground > 30 || s.tribal > 30 || s.military > 30) messages.push('Check land access.');
     if (s.unlisted > 0 || s.doubt > 0 || s.norec > 30 || s.highway > 30) messages.push('Check vehicle access.');
-    if (s.permit > 0) messages.push('Permit required.');
+    if (s.permit > 0 || s.official > 0) messages.push('Permit required.');
     return messages.join(' ');
   }
   document.addEventListener('bcm:units', function () { if (!bar.hidden) show(); tellWhere(); });
@@ -366,6 +371,7 @@
       if (s.unsigned > 30) note(miles(s.unsigned) + ' of path without signs or a difficulty on record.', true);
       if (s.reserve > 30) note(miles(s.reserve) + ' cross a federal wildlife reserve or the National Park: stay on the marked ways and read the signs about dogs and seasons.', true);
       if (s.season > 0) note('Part of it has limits by season or hour' + (t.seasons.length ? ': ' + t.seasons.join('; ') : '') + '.', true);
+      t.lists.forEach(function (n) { if (Object.prototype.hasOwnProperty.call(LISTS, n)) note(miles(s.official) + ' ' + LISTS[n], true); });
       if (s.permit > 0) note('Part of it needs a permit.', true);
       if (t.rubicon) note('Rubicon Trail: ' + B.RUBICON, true);
       if (s.fourwd > 0) note(miles(s.fourwd) + ' are recorded as four-wheel drive only.', true);
@@ -373,7 +379,7 @@
       if (s.narrow > 0) note(miles(s.narrow) + ' of trail for vehicles 62 inches wide or less only. The trail signs do not show the width.', true);
       if (s.wide > 0) note(miles(s.wide) + ' follow a route that the Forest Service lists only for 4x4s over 50 inches wide. A width limit may keep yours out: check the printed map.', true);
       if (s.clear > 0) note(miles(s.clear) + ' are listed for high-clearance vehicles that day, not for low passenger cars.', true);
-      if (s.width > 30) note(miles(s.width) + ' of trail where a wide machine may not fit: the width is limited or not recorded.', true);
+      if (s.width > 0) note(miles(s.width) + ' of trail where a wide machine may not fit: the width is limited or not recorded.', true);
       if (t.gates) note(t.gates + (t.gates === 1 ? ' mapped gate or barrier.' : ' mapped gates or barriers.') + ' Others may exist.', true);
       if (t.fords) note(t.fords + (t.fords === 1 ? ' creek crossing without a bridge is' : ' creek crossings without a bridge are') + ' mapped.', true);
       if (land() === 'CH') note('Closed trails and roads in Switzerland are not on this map: read the signs, and ask before you go.', true);

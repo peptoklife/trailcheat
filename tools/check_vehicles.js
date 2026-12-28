@@ -219,7 +219,35 @@ if (before < 0) {
     .forEach(([note, d, want]) => { const got = row(note, d); if (got !== want) { limits++; console.log('A ROW READ WRONG', note, d, '|', got, '| not', want); } });
   console.log(limited + ' limits in notes: ride view, planner and popup differ ' + limits + ' times');
 }
+// ---- The list of the agency that runs a trail beats OpenStreetMap (OFFICIAL in tools/build_routes.py), for the vehicles it names and no others
+let lists = 0;
+if (before < 0) {
+  const F = box.F, go = (tags, rec, kind, o = {}) => box.judge([o.cls || 'path', tags], rec, o.flag || 0, kind, o.day || 715), t = (n, ok) => { if (!ok) { lists++; console.log('OFFICIAL LIST', n); } };
+  const utv = ['A', 'BW 12', 'UTV trail', 'hatfield'], atv = ['A', 'BW 12', 'ATV trail', 'hatfield'], bike = ['A', 'BW 12', 'Motorcycle single track', 'hatfield'], osm = { motor_vehicle: 'no', atv: 'yes', motorcycle: 'yes' };
+  const said = j => j && j.say & F.official && !(j.say & (F.listed | F.norec | F.ground | F.width | F.doubt));
+  ['atv', 'utv', 'motorcycle'].forEach(k => { t('on the list, "no" in OpenStreetMap: ' + k, said(go(osm, utv, k))); t('on a track: ' + k, said(go({ access: 'no' }, utv, k, { cls: 'track' }))); });
+  t('without the list', go(osm, null, 'utv') === null);
+  t('a car is not on it', go({ motor_vehicle: 'no' }, utv, 'car') === null && go({ motor_vehicle: 'no' }, utv, 'car', { cls: 'track' }) === null);
+  t('a UTV on an ATV trail', go(osm, atv, 'utv') === null && go({ motor_vehicle: 'yes' }, atv, 'utv') === null);
+  t('an ATV on a motorcycle trail', go(osm, bike, 'atv') === null && said(go(osm, bike, 'motorcycle')));
+  t('a word for this one machine', go({ atv: 'no' }, utv, 'atv') === null && go({ ohv: 'no' }, utv, 'utv') === null);
+  t('private stays private', go({ motor_vehicle: 'private' }, utv, 'utv') === null && go({ access: 'private' }, utv, 'atv') === null);
+  const shut = { 'motor_vehicle:conditional': 'no @ (Dec 1-Mar 31)' };
+  t('a dated closure', go(shut, utv, 'utv', { day: 115 }) === null && said(go(shut, utv, 'utv')));
+  t('a dated closure over a plain "no"', go({ ...shut, motor_vehicle: 'no' }, utv, 'utv', { day: 115 }) === null);
+  t('a dated closure behind "atv=yes"', go({ ...shut, atv: 'yes' }, utv, 'atv', { day: 115 }) === null && said(go({ ...shut, atv: 'yes' }, utv, 'atv')));
+  t('private behind a plain "no"', go({ motor_vehicle: 'no', access: 'private' }, utv, 'utv') === null);
+  t('closed to UTVs by its name', go({ ...osm, noatv: 'utv' }, utv, 'utv') === null);
+  t('too narrow', go({ ...osm, inches: 50 }, utv, 'utv') === null);
+  t('in wilderness', go(osm, utv, 'utv', { flag: 4 }) === null);
+  t('a line only near the list', go(osm, utv, 'utv', { flag: 16 }) === null);
+  t('a public road beside it says nothing', !(go({}, utv, 'utv', { cls: 'residential' }).say & F.official));
+  t('a walker hears of the permit', go({}, utv, 'foot').say & F.official);
+  const gated = box.stopped(['x', 'gate', { access: 'private' }], 'utv', 715);
+  t('a locked gate still stops', gated);
+  console.log('the official list over OpenStreetMap: ' + (lists ? lists + ' WRONG' : 'OK'));
+}
 if (process.argv.includes('--show')) console.log(shown.slice(0, 25).join('\n'));
 if (sample.length) console.log(sample.length + ' routes in the sample: ' + asked + ' compared, ' + none + ' without a record there, ' + gone + ' no longer in the files');
 if (gone > sample.length / 4) console.log('TOO MANY are gone: ask for a new sample (tools/check_vehicles.py --ask)');
-process.exitCode = shown.length || split || cases || limits || gone > sample.length / 4 ? 1 : 0;
+process.exitCode = shown.length || split || cases || limits || lists || gone > sample.length / 4 ? 1 : 0;
