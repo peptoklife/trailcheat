@@ -312,6 +312,69 @@ NO_WAY = [("'This map shows no marked way between these. Ask a lift operator or 
            "'This map has no other way. Put back something you left out, or ask a lift operator.'")]
 
 
+# Joins between runs that the map data leaves apart, each checked by hand on the photo (data/ski_joins.json, 28 Dec 2026). Directions word them as a walk, "not a marked run".
+# They never count for the longest run or the biggest drop.
+JOIN_WORDS = ("if (x.m > 40) t.appendChild(el('small', 'not a marked run", "if (x.m > 40 || x.join) t.appendChild(el('small', 'not a marked run")      # a join is no marked run, however short
+JOINS = [("link(a, b, e) { edges[a].push({ to: b, m: e.m, cost: e.cost, kind: e.kind, f: e.f });", "link(a, b, e) { edges[a].push({ to: b, m: e.m, cost: e.cost, kind: e.kind, f: e.f, line: e.line });", 1),
+         ("    lifts.forEach(function (a) {\n      lifts.forEach(function (b) {\n        [a.top, a.bottom]", """    // Open ground between two runs, checked on the photo by hand: tools/import_ski.py, joins()
+    function spot(name, c, end) {
+      var hit = null, d = 15;
+      function see(i) { var m = metres(c, nodes[i]); if (m <= d) { d = m; hit = i; } }
+      if (end) lifts.forEach(function (L) { if (L.f.properties.name === name) see(L[end]); });
+      else runs.forEach(function (r) { if (r.f.properties.name === name) r.ids.forEach(see); });
+      return hit;
+    }
+    (data.runs.joins || []).forEach(function (j) {
+      var a = spot(j.from, j.line[0], j.from_lift && 'top'), b = spot(j.to, j.line[j.line.length - 1], j.to_lift && 'bottom'), m, way;
+      if (a === null || b === null || a === b || nodes[b][2] > nodes[a][2]) return;             // never up a hill
+      way = [nodes[a]].concat(j.line, [nodes[b]]); m = lengthOf(way);   // the line that was checked, whole, and the few steps along the runs to it
+      link(a, b, { m: m, cost: m / 0.8, kind: 'walk', line: way });
+    });
+    lifts.forEach(function (a) {
+      lifts.forEach(function (b) {
+        [a.top, a.bottom]""", 1),
+         ("        if (e.f && avoid && avoid[keyOf(e.f)]) return;", "        if (avoid && (e.f ? avoid[keyOf(e.f)] : e.line && avoid.joins)) return;", 1),
+         ("x.e.kind === 'lift' ? liftLine(x.e.f, a) : [b]);", "x.e.kind === 'lift' ? liftLine(x.e.f, a) : x.e.line ? x.e.line.slice(1) : [b]);\n      last.join = last.join || !!x.e.line;", 1),
+         ("        if (e.kind === 'walk') { if (ends[e.to])", "        if (e.line) return;\n        if (e.kind === 'walk') { if (ends[e.to])", 1),
+         ("      net.edges[u].forEach(function (e) {\n        if (e.kind === 'lift') return;", "      net.edges[u].forEach(function (e) {\n        if (e.kind === 'lift' || e.line) return;", 1),
+         ("if (e.kind !== 'walk' || e.m > 90 ||", "if (e.kind !== 'walk' || e.line || e.m > 90 ||", 1),
+         ("        var shut = {}; net.lifts", "        var shut = { joins: true }; net.lifts", 1)]
+
+
+def joins(slug):
+    """The joins of data/ski_joins.json for this map, into its list of runs, where route.js reads them. Stops when an end is no longer on its run: look at the photo again."""
+    path = os.path.join(ROOT, "ski", slug, "data", "runs.geojson")
+    runs = json.loads(read(path))
+    lifts = json.loads(read(ROOT, "ski", slug, "data", "lifts.geojson"))["features"]
+    mine = [j for j in json.loads(read(ROOT, "data", "ski_joins.json"))["joins"] if j["map"] == slug]
+    old = runs.pop("joins", None)
+
+    def off(name, c, lift):
+        far = 1e9
+        for f in (lifts if lift else runs["features"]):
+            q, g = f["properties"], f["geometry"]["coordinates"]
+            if q.get("name") != name or not (lift or q["on_resort_map"] and q["color"] in ("green", "blue", "black", "expert")):
+                continue
+            k = math.cos(math.radians(c[1]))
+            at = [((x[0] - c[0]) * 111195 * k, (x[1] - c[1]) * 111195) for x in g]
+            if lift:
+                far = min(far, math.hypot(*at[-1 if lift == "top" else 0]))
+                continue
+            for a, b in zip(at, at[1:]):
+                dx, dy = b[0] - a[0], b[1] - a[1]
+                t = max(0, min(1, -(a[0] * dx + a[1] * dy) / ((dx * dx + dy * dy) or 1)))
+                far = min(far, math.hypot(a[0] + t * dx, a[1] + t * dy))
+        return far
+    for j in mine:
+        for name, c, lift in ((j["from"], j["line"][0], j.get("from_lift") and "top"), (j["to"], j["line"][-1], j.get("to_lift") and "bottom")):
+            if off(name, c, lift) > 5:
+                raise SystemExit(f"{slug}: the join {j['from']} to {j['to']} no longer meets {name}: check data/ski_joins.json against the photo")
+    if mine:
+        runs["joins"] = [{k: j[k] for k in ("from", "to", "from_lift", "to_lift", "line") if k in j} for j in mine]
+    if mine or old:
+        write(json.dumps(runs, ensure_ascii=False, separators=(",", ":")), path)
+
+
 def labels(app):
     """LABELS and LIST_ROOM in the shared code of the ski pages; code that has them already stays as it is."""
     path = os.path.join(app, "js", "map.js")
@@ -319,9 +382,13 @@ def labels(app):
         write(swap(read(path), *LABELS), path)
         path = os.path.join(app, "js", "explore.js")
         write(swap(read(path), *LABELS_3D), path)
+    path = os.path.join(app, "js", "route.js")
+    if "data.runs.joins" not in read(path):
+        text = read(path)                          # one line is only in the newer code: longestDown() with its list of points that lead to a lift
+        write(swap(text, *(j for j in JOINS if "if (ends[e.to])" not in j[0] or j[0] in text)), path)
     path = os.path.join(app, "js", "extras.js")
     text = read(path)
-    write(swap(text, *((old, new, 0 if new in text else 1) for old, new in NO_WAY)), path)
+    write(swap(text, *((old, new, 0 if new in text else 1) for old, new in (*NO_WAY, JOIN_WORDS))), path)
     path = os.path.join(app, "css", "explore.css")
     write(re.sub(r"(?m)^\.x3d #list\{padding-top:8px\}.*\n", "", read(path)) + LIST_ROOM, path)
 
@@ -588,6 +655,11 @@ def no_way(slug):
 
         def named(names):
             return escape(", ".join(names if len(names) < 17 else names[:15])) + (f" and {len(names) - 15} more" if len(names) > 16 else "")
+        if "joins" in json.loads(read(ROOT, "ski", slug, "data", "runs.geojson")):      # a join can lead to a run the page still calls out of reach: that list is made again
+            never = [n for n in got["never"] if n not in UPHILL.get(slug, [])]
+            html, n = re.subn(r"<li>Directions cannot lead to: .*?\. (They start.*?|It starts.*?)</li>", lambda m: f"<li>Directions cannot lead to: {named(never)}. {m[1]}</li>" if never else "", html, flags=re.S)
+            if n != 1:
+                raise SystemExit(f"{slug}: no line of runs Directions cannot lead to")
         said = [(got["lifts"], "The map data has almost no way to these lifts, so Directions seldom lead there: {}."),
                 (got["tops"], "The map data does not join the top of these lifts to the rest: {}. From there Directions lead nowhere, or only to a few spots close by."),
                 (got["places"], "The map data does not join these places to the rest: {}. From there Directions lead nowhere, or only to a few spots close by."),
@@ -866,6 +938,7 @@ def main():
             write(weather(way_out(read(page), d), d), page)
             towers(d, None)
             corrections(d)
+            joins(d)
             no_way(d)
             slopes(d)
         for d in pages():
@@ -971,6 +1044,7 @@ def main():
     write(weather(way_out(html, slug), slug), out, "index.html")
     stretch(slug)                                    # its note, now that the page is here
     corrections(slug)                                # and the names in its words
+    joins(slug)
     no_way(slug)
     write(json.dumps({"name": f"{name} ski map, Trailcheat", "short_name": name, "start_url": at, "scope": f"/ski/{slug}", "display": "standalone",
                       "background_color": "#1f3a2b", "theme_color": "#1f3a2b",

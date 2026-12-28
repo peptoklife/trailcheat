@@ -187,7 +187,7 @@
           var im = el('img'); im.src = '/ski/app/img/' + p.sign + '.svg'; im.alt = ''; im.width = im.height = 28; li.appendChild(im);
           t.appendChild(el('strong', 'Ride ' + p.name + (x.down > 5 ? ' down' : ''))); t.appendChild(el('small', p.type));
         } else if (x.kind === 'walk') {
-          li.appendChild(el('i', '', 'dot walk')); t.appendChild(el('strong', 'Skate or walk about ' + far(x.m))); if (x.m > 40) t.appendChild(el('small', 'not a marked run: look for the way across'));
+          li.appendChild(el('i', '', 'dot walk')); t.appendChild(el('strong', 'Skate or walk about ' + far(x.m))); if (x.m > 40 || x.join) t.appendChild(el('small', 'not a marked run: look for the way across'));
         } else {
           li.appendChild(el('i', '', 'dot ' + x.color)); t.appendChild(el('strong', p.name ? 'Ski ' + p.name : 'Ski the joining run'));
           t.appendChild(el('small', word(x.color) + ', ' + far(x.m) + (x.down > 3 ? ', drops ' + W.ten(x.down) : ', nearly flat')));

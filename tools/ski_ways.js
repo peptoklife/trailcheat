@@ -63,6 +63,7 @@ function ask(slug) {
     tops: names(stuck.filter((s) => s.kind === 'top')),             // the same from the top of a lift
     places: names(stuck.filter((s) => s.kind === 'place')),
     lifts: names(far),                                              // from almost nowhere is there a way to them
+    never: Object.keys(runs).filter((n) => !runs[n].some((r) => reached.has(r.first))).sort((a, b) => a.localeCompare(b)),   // no way leads to their start
     parts: starts.filter((s) => stuck.indexOf(s) < 0 && s.no.filter((g) => !skip.has(g)).length > 2).length > 1   // some other parts are not joined
   };
 }
