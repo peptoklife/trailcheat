@@ -491,6 +491,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
     that area's `mvum_*`, `trails`, `roads_added`, `land` and `wilderness`), then `--list` puts `routes` back in `areas.json` (`build_layers.py` also finds it by itself).
   - `OSM_CACHE` keeps the Overpass answers; delete an area's file there to fetch it again. Areas join at shared points one step past the border. `WIDER` (in the tool and in `js/plan.js`: keep them the same)
     carries Granite's and Eagle Cap's roads over the gaps to the next area. A new area not on the grid may need the same.
+  - A road piece carries the land of most of it. Stretches of 30 m or more on other land (First Nation or tribal, restricted, not on record as public) are in `spans` of `routes.json` and are said with
+    their own length. A file from before 28 Dec 2026 has none: `AREA=<id> python3 tools/build_routes.py --land` adds them, with nothing fetched. Test: `node tools/test_lands.js`.
   - Never say a route is open or legal. No record, private-looking ground, highways for off-highway vehicles, gates and fords are said; a road marked private, closed or not for the vehicle is left out.
     No route: say so and offer a straight line, never invent a road. The warning words under the route, in the GPX and while following must stay.
   - Closures told in words (28 Dec 2026): a place in `layers/permits.json` with a "Closed" rule carries `shut`: what the planner leaves out and on which days, written by hand from the rule's own words, or one
@@ -498,6 +500,13 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
     is never closed. Where a closure begins on a road, the network is cut there (`cut()` in `js/plan-worker.js`). A closure without an end stays until somebody has read that the road is open: age opens nothing. `usual` only from the
     agency's own words: from then on the road is used last, "usually open by now, check first". `tools/check_first.py` says when to read each of them again. A trip that begins, ends or passes there says what is closed, when we read it, and links the page; Follow is off
     when a point lies in a closure, and a followed trip is held against the closures of the day. After any change: `node tools/check_shut.js` (`--store <folder>` for squares kept in storage).
+  - Safety rules of the planner (28 Dec 2026, after an outside review): a day that has passed or does not exist is never judged by (`picked()`, `oldDay()`): today counts, and the trip asks for a new date.
+    A dated "no" on a broader OpenStreetMap word (`access:conditional`) beats a plain "yes" on a narrower one, unless that has dates of its own. A closure to February 28 holds on the 29th.
+    In a dated rule a restricting word ("no", "private" ...) whose days cannot be read refuses, and a "yes" with such days opens nothing (`dated()`); hours, weekdays, widths and "snow" are only said.
+    A straight line through ground or a place closed to everyone locks "Follow"; one across a road closed to motors is said. "Follow" and "Save to file" wait for the list of rules.
+    A followed trip keeps the planner's warnings (`trip-notes`) and is judged again each day and half hour, also by the seasons in the roads' own records (`seasons()` in the worker).
+    Without signal the planner goes by the saved list (`X-No-Signal`, with its day in `X-BCM-Saved`) and says "Closures as saved on <day>, no signal now: newer ones may exist."
+    What the map or the planner leaves out for a limit is never called "listed" in a popup or a file (`B.closedWords`). Tests: `node tools/check_shut.js`, `node tools/test_newyear.cjs`.
   - Driving time is a range for cars only: OSRM's published speeds by class, surface and grade, and one and a half times that. No time for other machines or on foot: nothing to base it on.
     Posted limits (`kmh` on main roads, 27 Dec 2026) come with the next build of an area's `routes.json`; an older file keeps the typical speeds.
   - A state trail with closed days (`tools/seasons.py`, a note on the trail) is record `N`: on a closed day a path that is the trail is left out for motors, a road or track it follows is said and used last. A sure Forest Service or
@@ -746,6 +755,11 @@ from town (property lines less).
   county near the Sierra was found with terms that allow reuse. No FCC coverage files yet: `build_cell.py` needs California's.
   The MVUM has no routes for the Angeles National Forest and almost none for the Modoc and Six Rivers national forests, and BLM lists almost none in the north of the state: keep the warnings.
 - A copy of the repository may hold only some areas' files (sparse checkout): `build_layers.py` and `build_routes.py --list` leave the entries of the others in `layers/areas.json` as they are.
+- Trailheads and the planner (27 Dec 2026): a trail often begins at a crossing, a sidewalk or an aisle of a parking lot. `joined()` in `tools/build_routes.py` ties a loose trail end to the next road or trail over those (250 m at most) and keeps only that piece.
+  Never filter them out of the question to OpenStreetMap: Angels Landing then read 4.4 miles instead of 2.3, Cathedral Rock 3.7 instead of 0.5. A saved copy without them ("links") is fetched again by itself.
+  A trail that goes on past the aisle it touches has no loose end (Calico Tanks): `joined()` also starts from every point where a trail touches an aisle and no road is within 250 m on foot (28 Dec 2026).
+  `node tools/check_hikes.js` compares the planner with the official lengths of 77 famous hikes (`data/known_hikes.json`), both ways, and asks whether each trailhead is tied to its road: run it after a change to the planner or its files.
+  A star is more than 15 percent off; more than 25 or a loose trailhead is a fault on the map or a wrong point. A loose trailhead: build that square's `routes.json` again with this tool.
 - Trip planner roads: OpenStreetMap through Overpass, ODbL 1.0, asked one area at a time (`tools/build_routes.py`). Speeds: OSRM's `profiles/car.lua` (read 25 Dec 2026).
 - Not found yet: a sno-park list (try ODOT) and cell coverage (try the FCC broadband map).
   Leave a layer out rather than guess.

@@ -6,7 +6,7 @@ const root=process.argv[2]||'local';
 const file=k=>root==='local'?fs.readFileSync('js/'+k+'.js','utf8'):cp.execFileSync('git',['show',root+':js/'+k+'.js'],{encoding:'utf8'});
 const js=Object.fromEntries('ride vehicles plan-worker plan closures forest-orders county-closures files place-alerts weather'.split(' ').map(k=>[k,file(k)]));
 const part=(k,a,b)=>{const s=js[k],i=s.indexOf(a),j=s.indexOf(b,i);if(i<0||j<0)throw Error(k+' missing '+a+' / '+b);return s.slice(i,j)};
-const unit=(s,obj={})=>{let ctx=vm.createContext({Date:Clock,Intl,console,...obj});vm.runInContext(s,ctx);return ctx};
+const unit=(s,obj={})=>{let ctx=vm.createContext({Date:Clock,Intl,console,window:{BCM:{BY_NAME:'by its name'}},...obj});vm.runInContext(s,ctx);return ctx};
 let time=0;
 class Clock extends Date{constructor(...args){super(...(args.length?args:[time]))}static now(){return time}}
 let next,change;
@@ -15,7 +15,7 @@ const center={toArray:()=>[-116,43.6]},westPoint={toArray:()=>[-120,44]},map={ge
 const B={statesAt:pt=>[{code:pt[0]<-118?'OR':'ID'}]};
 const r=unit(part('ride','  var ASK','  // The trail kind'),{day:{value:''},on:true,B,map,VEHICLES:v});
 const w=unit(js['plan-worker'].replace(/var LISTS = [^;]+;/,'var LISTS = VEHICLES;'),{VEHICLES:v,self:{},atob,importScripts:()=>{}});
-const f=unit(part('files','  var RIDES','  function from_('),{VEHICLES:v,LEGEND:{roadOpen:{label:'road'},roadOther:{label:'road'}},B:{...r.B,VIA:{},doubted:()=>'',width50:[],isRubicon:()=>false}});
+const f=unit(part('files','  var RIDES','  function from_('),{VEHICLES:v,LEGEND:{roadOpen:{label:'road'},roadOther:{label:'road'},trailMotor:{label:'trail'},trailOther:{label:'trail'}},B:{...r.B,VIA:{},useFits:p=>p.use,utvWidth:()=>'',doubted:()=>'',width50:[],isRubicon:()=>false}});
 const p=unit(part('plan','  function tripPoints(','  function clean('),{VEHICLES:v,B,map,cur:{pts:[{lng:-116,lat:43.6},{lng:-120,lat:44}]},land:()=> 'US'});
 const h=unit(part('closures','  function parse(s)','  function known('));
 const forest=unit(part('forest-orders','  function iso(t)','  function later(')+part('forest-orders','  function force(p, day)','  function closing('),{VEHICLES:v,kit:{today:h.today0,holds:h.holds}});
@@ -68,7 +68,7 @@ const old=r.day.value;r.day.value='2026-12-31';if(regional(east,c)&&!r.B.closedW
 }
 }}
 // OpenStreetMap's day rules for side-by-sides: read or not, a rule that shuts them out never lets one through on its days, and one that cannot be read keeps them out all year.
-for(const [rule,shutDays,openDays] of [['private @ (Nov-May)',[115,1201],[715]],['no @ (November to May)',[115],[715]],['private @ (November to May)',[115,715],[]],['no @ (winter)',[115,715],[]]]){
+for(const [rule,shutDays,openDays] of [['private @ (Nov-May)',[115,1201],[715]],['no @ (November to May)',[115],[715]],['private @ (November to May)',[115],[715]],['private @ (Dec 1 - spring)',[115,715],[]],['no @ (winter)',[115,715],[]]]){
   for(const d of shutDays)assert.equal(w.shutTo({'utv:conditional':rule},'utv',d),true,rule+' on '+d);
   for(const d of openDays)assert.equal(w.shutTo({'utv:conditional':rule},'utv',d),false,rule+' on '+d);
   assert.equal(w.shutTo({'utv:conditional':rule},'atv',115),false,rule+' says nothing about ATVs');
@@ -82,6 +82,14 @@ map.getBounds=()=>({getNorthWest:()=>center,getSouthEast:()=>center});
 assert.equal(r.B.closedWords(note,null,point),wide);
 const saved=f.rules('roads_added',{kind:'open',open:true,note},{kind:'atv'},616,'June 16, 2026');
 assert.equal(saved.flag,'');
+// What the map and the planner leave out is never called "listed", in the popup or in a saved file; and "to February 28" is the end of the month
+for(const [words,day,shut] of [['BLM: Closed part of the year, dates not listed',616,1],['BLM: Closed in summer and in severe winter drought',616,1],['BLM: Closed December 1 - February 28',229,1],['BLM: Closed December 1 - February 28',301,0],['BLM: Closed March 2026 - November 2026',1201,1],['BLM: Closed March 35 - June 15',1201,1],['BLM: Motorcycles only',616,0],['BLM: only vehicles 50 inches wide or less',616,0],['BLM: Street-legal vehicles only',616,0]]){
+  const given={day,text:'that day'},kind=/Street/.test(words)?'car':'motorcycle';
+  assert.equal(!!r.B.closedWords(words,given),!!shut,words+' '+day);
+  assert.equal(w.closedNote(words,day,kind)==='shut',!!shut,words+' planner');
+  const file=f.rules('trails',{motor:true,use:'UTV trail',note:words},{kind},day,'that day').say.join(' ');
+  if(shut)assert.equal(/Motorcycles: listed|ATVs: listed|UTVs: listed/.test(file),false,file);
+}
 console.log('Idaho tap: same status in wide and local views, saved file agrees');
 if(v.watchDay){
   let n=0; time=Date.UTC(2027,0,1,4,59,59);

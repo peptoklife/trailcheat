@@ -309,7 +309,7 @@
         var names = {}, also = {}, after = {};
         mine.forEach(function (r) {
           hits(r).forEach(function (f) {
-            var p = f.properties, now = force(p), then = force(p, day);
+            var p = f.properties, now = force(p), then = [].concat(day || '').some(function (d) { return force(p, d); });
             (known[digits(p.ordernum)] ? also : now || then ? names : after)[kit.named(text(p.ordername) + ' (' + KIND[p.kind] + ')', now, then, p.startdate && later(p) ? utc(p.startdate) : '')] = true;
           });
         });

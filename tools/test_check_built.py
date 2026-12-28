@@ -60,6 +60,13 @@ with tempfile.TemporaryDirectory() as root:
     assert check_built.against_stored({"id": "x", "from": "y"}, os.path.dirname(kept)) and not check_built.against_stored({"id": "x"}, os.path.dirname(kept))
     lines(os.path.join(root, "data/x/trails.geojson"), {})
     assert "trails.geojson" in check_built.problems("x")[0][0]
+    os.rename(os.path.join(root, "layers/x"), os.path.join(root, "gone"))         # no working copy: the stored version is looked at, or it is said
+    assert check_built.problems("x") == ([], ["neither layers/x/ nor its stored version is on this computer: nothing compared"])
+    lines(os.path.join(root, "workshop/storage-files/layers/x/right/mvum_roads.json"), new)
+    assert any("1 of 1 routes" in w for w in check_built.problems("x")[0])
+    lines(os.path.join(root, "workshop/storage-files/layers/x/right/mvum_roads.json"), old)
+    assert not any("routes do not say" in w for w in check_built.problems("x")[0])
+    os.rename(os.path.join(root, "gone"), os.path.join(root, "layers/x"))
     os.remove(source)
     assert any("not on this computer" in w for w in check_built.problems("x")[1])
 print("check_built: right")

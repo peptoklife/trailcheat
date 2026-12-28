@@ -17,6 +17,9 @@ var KILL = '';                       // '' | 'worker' | 'everything'
 var KNOWN = /^bcm-(meta$|layers$|site-|area-)/;
 var ROOT = self.registration.scope;
 var PAGE_WAIT = 5000, FILE_WAIT = 10000, WEAK_WAIT = 3000, PICTURE_WAIT = 25000;
+// Leave time for the planner to read and validate the saved list before
+// its three-second retry expires. Only applies when a copy is in hand.
+var PERMITS_WAIT = 2500;
 
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (event) {
@@ -59,7 +62,34 @@ function check() {
 }
 
 // ---- The site's own files
-var fromCopy = {};                   // pages opened from the saved copy take all their files from it, never a mix
+// A worker can restart between requests. Keep the exact saved edition with the client,
+// including a worker that will call importScripts after the page has loaded.
+async function edition(id) {
+  if (!id) return '';
+  var marker = await caches.match(ROOT + 'copy-for/' + id, { cacheName: 'bcm-meta' });
+  return marker ? marker.text() : '';
+}
+async function remember(id, name) {
+  if (!id) return;
+  var meta = await caches.open('bcm-meta');
+  await meta.put(ROOT + 'copy-for/' + id, new Response(name, { headers: { 'X-Pinned-At': String(Date.now()) } }));
+}
+async function forgetClosedClients() {
+  var meta = await caches.open('bcm-meta'), prefix = ROOT + 'copy-for/';
+  var keys = await meta.keys();
+  var clients = await self.clients.matchAll({ type: 'all' });
+  await Promise.all(keys.filter(function (k) {
+    return k.url.indexOf(prefix) === 0 && !clients.some(function (c) { return prefix + c.id === k.url; });
+  }).map(async function (k) {
+    // A navigation can already have a resulting client ID before matchAll
+    // sees the page. A second tab must not remove that new pin.
+    var marker = await meta.match(k);
+    if (!marker) return;
+    var age = Date.now() - Number(marker.headers.get('X-Pinned-At'));
+    if (age >= 0 && age < 60000) return;
+    await meta.delete(k);
+  }));
+}
 function keyOf(url) {
   var p = url.pathname.slice(new URL(ROOT).pathname.length);
   if (!p) p = 'index.html';
@@ -71,16 +101,19 @@ function home(url) {
   var all = STORAGE + 'layers/', m = url.href.indexOf(all) === 0 && /^([a-z0-9-]+)\/[0-9a-f]{12}\/([a-z_]+(?:\.pack)?\.json)$/.exec(url.href.slice(all.length));
   return m ? new URL(ROOT + 'layers/' + m[1] + '/' + m[2]) : null;
 }
-async function saved(key) {
-  var names = (await caches.keys()).filter(function (n) { return n.indexOf('bcm-site-') === 0; }).sort().reverse();
+async function saved(key, pin) {
+  var names = (await caches.keys()).filter(function (n) { return n.indexOf('bcm-site-') === 0; }).reverse();
+  if (pin) names = names.filter(function (n) { return n === pin; });
   for (var i = 0; i < names.length; i++) {
     var c = await caches.open(names[i]);
     if (!(await c.match(ROOT + 'copy-is-whole'))) continue;        // half written: never used
     var hit = await c.match(key, { ignoreVary: true });
-    if (hit) return hit;
+    if (hit) return { response: hit, name: names[i] };
     break;
   }
-  return caches.match(key, { cacheName: 'bcm-layers', ignoreVary: true });
+  if (pin) return null;
+  var layer = await caches.match(key, { cacheName: 'bcm-layers', ignoreVary: true });
+  return layer && { response: layer };
 }
 // The whole answer, not only its first bytes: a weak signal can stall half way.
 async function whole(req) {
@@ -90,20 +123,51 @@ async function whole(req) {
   return new Response(body, { status: r.status, statusText: r.statusText, headers: r.headers });
 }
 async function site(event, url, stored) {
-  var req = event.request, page = req.mode === 'navigate', copy = await saved(keyOf(url));
-  function useCopy() {
-    if (page && event.resultingClientId) fromCopy[event.resultingClientId] = true;
+  var req = event.request, page = req.mode === 'navigate', key = keyOf(url);
+  var code = /[.](?:js|css)$/.test(url.pathname) || /^(script|worker|sharedworker|style)$/.test(req.destination);
+  var pin = page ? '' : await edition(event.clientId);
+  var reader = /\/js\/.*[.]json$/.test(url.pathname);
+  var entry = await saved(key, pin && (code || reader) ? pin : '');
+  var copy = entry && entry.response;
+  async function useCopy() {
+    if (page || req.destination === 'worker' || req.destination === 'sharedworker') {
+      await remember(event.resultingClientId, entry.name);
+    }
+    if (code && !pin && entry.name) await remember(event.clientId, entry.name);
+    if (key === ROOT + 'layers/permits.json') {
+      var editionReader = await saved(ROOT + 'saved-closure-reader', pin);
+      if (!editionReader) return copy;
+      var headers = new Headers(copy.headers);
+      headers.set('X-No-Signal', '1');
+      return new Response(copy.body, { status: copy.status, statusText: copy.statusText, headers: headers });
+    }
     return copy;
   }
+  // A saved page stays with its own edition. A live page losing signal
+  // needs its lazy scripts and workers from the last complete copy.
+  if (code && !page) {
+    if (pin) return copy ? useCopy() : Response.error();
+    if (offline()) return copy ? useCopy() : Response.error();
+    try {
+      var freshCode = await within(whole(req), FILE_WAIT);
+      if (freshCode.status >= 500 && copy) return useCopy();
+      return freshCode;
+    } catch (e) {
+      if (e.name === 'AbortError') return Response.error();
+      heard(false);
+      return copy ? useCopy() : Response.error();
+    }
+  }
+  if (pin && reader && !copy) return Response.error();
   if (!copy) {
     // Saved copies predate the cells and keep the full directory. A missing
     // cell must trigger that fallback, never an empty layer or a network mix.
-    if (/\/layers\/area-cells(?:\/[^/]+)?\.json$/.test(url.pathname) && (offline() || fromCopy[event.clientId])) {
+    if (/\/layers\/area-cells(?:\/[^/]+)?\.json$/.test(url.pathname) && (offline() || pin)) {
       return new Response(null, { status: 503 });
     }
     // Offline saves keep the original GeoJSON. Let map.js ask for it immediately.
     if (/\.pack\.json$/.test(url.pathname)) {
-      if (offline() || fromCopy[event.clientId]) return new Response(null, { status: 404 });
+      if (offline() || pin) return new Response(null, { status: 404 });
       // The page times the first body byte. A failed pack goes straight to GeoJSON.
       return fetch(req).catch(function () { return Response.error(); });
     }
@@ -117,11 +181,13 @@ async function site(event, url, stored) {
       return Response.error();
     }
   }
-  if (offline() || (!page && fromCopy[event.clientId])) return useCopy();
+  // A new closure can arrive just after a dropped connection. Always
+  // try this list once, including for a page opened from the saved copy.
+  if (key !== ROOT + 'layers/permits.json' && (offline() || (!page && pin))) return useCopy();
   var net = whole(req);
   net.then(function () { heard(true); }, function () { /* handled below */ });
   try {
-    var fresh = await within(net, page ? PAGE_WAIT : FILE_WAIT);
+    var fresh = await within(net, key === ROOT + 'layers/permits.json' ? PERMITS_WAIT : page ? PAGE_WAIT : FILE_WAIT);
     return fresh.status >= 500 ? useCopy() : fresh;
   } catch (e) {
     if (e.name !== 'AbortError') { if (stored) check(); else heard(false); }      // the storage may be down while the site is not
@@ -161,8 +227,9 @@ async function picture(req, kind) {
 if (!KILL) self.addEventListener('fetch', function (event) {
   var req = event.request;
   if (req.method !== 'GET' || req.headers.get('X-BCM-Save')) return;   // js/offline.js saving or checking: straight to the network
+  if (req.mode === 'navigate') event.waitUntil(forgetClosedClients().catch(function () {}));
   var url = new URL(req.url), kind = kindOf(url), moved = home(url);
   if (kind) event.respondWith(picture(req, kind));
   else if (moved && req.cache !== 'no-store') event.respondWith(site(event, moved, true).catch(function () { return fetch(req); }));   // no-store: js/offline.js saving
-  else if (req.url.indexOf(ROOT) === 0) event.respondWith(site(event, url).catch(function () { return fetch(req); }));
+  else if (req.url.indexOf(ROOT) === 0) event.respondWith(site(event, url).catch(function () { return Response.error(); }));
 });
