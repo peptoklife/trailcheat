@@ -620,12 +620,12 @@ AVALANCHE = {s: url for url, slugs in {
     "https://www.idahopanhandleavalanche.org/": "schweitzer",
     "https://www.flatheadavalanche.org/": "whitefish-mountain",
     "https://missoulaavalanche.org/": "montana-snowbowl",
-    "https://www.mtavalanche.com/": "big-sky",
+    "https://www.mtavalanche.com/": "big-sky bridger-bowl",
     "https://bridgertetonavalanchecenter.org/": "jackson-hole grand-targhee",
-    "https://avalanche.state.co.us/": "arapahoe-basin beaver-creek breckenridge copper-mountain crested-butte keystone loveland powderhorn purgatory snowmass steamboat telluride vail winter-park wolf-creek",
-    "https://www.sierraavalanchecenter.org/": "palisades-tahoe northstar heavenly kirkwood",
+    "https://avalanche.state.co.us/": "arapahoe-basin beaver-creek breckenridge copper-mountain crested-butte keystone loveland powderhorn purgatory snowmass steamboat telluride vail winter-park wolf-creek silverton eldora sunlight ski-cooper",
+    "https://www.sierraavalanchecenter.org/": "palisades-tahoe northstar heavenly kirkwood sierra-at-tahoe sugar-bowl",
     "https://www.esavalanche.org/": "mammoth-mountain",
-    "https://nwac.us/": "crystal-mountain",
+    "https://nwac.us/": "crystal-mountain mission-ridge summit-at-snoqualmie mt-hood-meadows",
     "https://www.coavalanche.org/": "mt-bachelor",
     "https://wallowaavalanchecenter.org/": "anthony-lakes ferguson-ridge"}.items() for s in slugs.split()}
 
