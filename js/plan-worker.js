@@ -1297,12 +1297,19 @@ else (function () {
       });
     }
     var scope = { boxes: areas.map(function (a) { return a.box; }), pad: 0.1 };
-    return ruleCells.read(scope).then(function (rows) {
+    var cells = ruleCells;
+    return cells.read(scope).then(function (rows) {
       if (!rows) return closures();
       var checked = readRules({ v: 1, count: rows.length, hikes: rows }, true);
-      var saved = ruleCells.saved();
+      var saved = cells.saved();
       return { list: checked.list, saved: saved, stale: !checked.whole || saved !== null };
-    }).catch(function () { return { list: null, saved: null, stale: true }; });
+    }).catch(function () {
+      return cells.readSaved(scope).then(function (copy) {
+        if (!copy || !copy.rows.length) return closures();
+        var checked = readRules({ v: 1, count: copy.rows.length, hikes: copy.rows }, true);
+        return checked.whole ? { list: checked.list, saved: copy.day, stale: true } : closures();
+      }, closures);
+    });
   }
   self.onmessage = function (m) {
     var q = m.data, first = areasFor(q.areas, q.pts, 0.12), start = Date.now();

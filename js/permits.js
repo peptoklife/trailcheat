@@ -170,27 +170,46 @@
     }).catch(function () {}).then(function () { clearTimeout(late); lining = false; });
   }
   var cells = window.PermitCells && window.PermitCells.create('', sound), full = false, aliases = null;
-  function ready(scope) { return full || !!cells && !!hikes && cells.ready(scope); }
+  var savedCoverage = null;
+  function ready(scope) {
+    return full || !!hikes && (savedCoverage ? savedCoverage(scope) : !!cells && cells.ready(scope));
+  }
+  function noticeFor(day) {
+    return (day ? 'Closures as saved on ' + long(day) : 'Saved closures, the day is not known') + ', a newer list did not come.';
+  }
   function load(scope) {
     if (full || !cells) return legacy();
     return cells.directory().then(function (index) {
       if (!index) return legacy();
       if (!Object.keys(index.states).every(function (c) { return rule(index.states[c]); })) throw new Error('State rules');
-      states = index.states;
       var day = cells.saved();
-      if (day !== null) savedNotice = (day ? 'Closures as saved on ' + long(day) : 'Saved closures, the day is not known') + ', a newer list did not come.';
       if (!aliases) {
         aliases = index.aliases.map(function (a) { return { area: a[0], aka: a[1] }; });
         document.dispatchEvent(new Event('bcm:permit-aliases'));
       }
       if (scope && !scope.boxes.length && !scope.area) return aliases;
-      if (ready(scope) && hikes) return hikes;
+      if (!savedCoverage && ready(scope)) return hikes;
       return cells.read(scope).then(function (rows) {
         if (!rows) return legacy();
+        if (full) return hikes;
+        savedCoverage = null;
+        states = index.states;
+        savedNotice = day === null ? '' : noticeFor(day);
         hikes = cells.loaded();
         document.dispatchEvent(new Event('bcm:permits'));
         return hikes;
       });
+    }).catch(function () {
+      return cells.readSaved(scope).then(function (copy) {
+        if (full) return hikes;
+        if (!copy || !copy.rows.length || !Object.keys(copy.states).every(function (c) { return rule(copy.states[c]); })) return legacy();
+        savedCoverage = copy.covers;
+        states = copy.states;
+        savedNotice = noticeFor(copy.day);
+        hikes = copy.rows;
+        document.dispatchEvent(new Event('bcm:permits'));
+        return hikes;
+      }, legacy);
     });
   }
   function legacy() {

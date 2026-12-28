@@ -74,6 +74,18 @@
       pending.then(function () { pending = null; }, function () { pending = null; });
       return pending;
     }
+    function decode(bytes, c, directory) {
+      var id = c[0];
+      return crypto.subtle.digest('SHA-256', bytes).then(function (digest) {
+        var key = Array.from(new Uint8Array(digest), function (v) { return v.toString(16).padStart(2, '0'); }).join('');
+        if (key !== id) throw new Error('Wrong rule piece');
+        var data = JSON.parse(new TextDecoder().decode(bytes));
+        if (data.v !== 1 || data.count !== c[2] || !Array.isArray(data.rows) || data.rows.length !== c[2] ||
+            !data.rows.every(function (row) { return Array.isArray(row) && Number.isSafeInteger(row[0]) &&
+              row[0] >= 0 && row[0] < directory.count && validate(row[1]); })) throw new Error('Incomplete rule piece');
+        return data.rows;
+      });
+    }
     function piece(c) {
       var id = c[0];
       if (held.has(id)) return Promise.resolve(held.get(id));
@@ -81,17 +93,9 @@
       var task = request(base + path + id + '.json', 'force-cache').then(function (r) {
         if (!r.ok || r.headers.get('X-No-Signal')) throw new Error('Rules unavailable here');
         return r.arrayBuffer();
-      }).then(function (bytes) {
-        return crypto.subtle.digest('SHA-256', bytes).then(function (digest) {
-          var key = Array.from(new Uint8Array(digest), function (v) { return v.toString(16).padStart(2, '0'); }).join('');
-          if (key !== id) throw new Error('Wrong rule piece');
-          var data = JSON.parse(new TextDecoder().decode(bytes));
-          if (data.v !== 1 || data.count !== c[2] || !Array.isArray(data.rows) || data.rows.length !== c[2] ||
-              !data.rows.every(function (row) { return Array.isArray(row) && Number.isSafeInteger(row[0]) &&
-                row[0] >= 0 && row[0] < index.count && validate(row[1]); })) throw new Error('Incomplete rule piece');
-          held.set(id, data.rows);
-          return data.rows;
-        });
+      }).then(function (bytes) { return decode(bytes, c, index); }).then(function (rows) {
+        held.set(id, rows);
+        return rows;
       });
       requests.set(id, task);
       task.then(function () { requests.delete(id); }, function () { requests.delete(id); });
@@ -103,22 +107,43 @@
     function read(scope) {
       return directory().then(function (d) {
         if (!d) return null;
-        var cells = needed(d, scope), groups = [], next = 0;
-        function take() {
-          if (next >= cells.length) return;
-          return piece(cells[next++]).then(function (rows) { groups.push(rows); return take(); });
-        }
-        return Promise.all([take(), take(), take(), take()]).then(function () {
-          return [].concat.apply([], groups).sort(function (a, b) { return a[0] - b[0]; }).map(function (r) { return r[1]; });
-        });
+        return collect(d, scope, piece);
       });
+    }
+    function collect(d, scope, get) {
+      var cells = needed(d, scope), groups = [], next = 0;
+      function take() {
+        if (next >= cells.length) return;
+        return get(cells[next++]).then(function (rows) { groups.push(rows); return take(); });
+      }
+      return Promise.all([take(), take(), take(), take()]).then(function () {
+        return [].concat.apply([], groups).sort(function (a, b) { return a[0] - b[0]; }).map(function (r) { return r[1]; });
+      });
+    }
+    // A live page may have a newer index than the saved map. Read one
+    // complete edition from the device, never a mixture of old and new rows.
+    async function readSaved(scope) {
+      if (typeof caches === 'undefined') return null;
+      var cache = await caches.open('bcm-layers');
+      var r = await cache.match(base + path + 'index.json');
+      if (!r) return null;
+      var d = checked(await r.json()), day = r.headers.get('X-BCM-Saved');
+      var rows = await collect(d, scope, async function (c) {
+        var part = await cache.match(base + path + c[0] + '.json');
+        if (!part) throw new Error('No saved rule piece');
+        return decode(await part.arrayBuffer(), c, d);
+      });
+      var ids = new Set(needed(d, scope).map(function (c) { return c[0]; }));
+      return { rows: rows, states: d.states, covers: function (next) {
+        return needed(d, next).every(function (c) { return ids.has(c[0]); });
+      }, day: /^\d{4}-\d\d-\d\d$/.test(day) ? day : '' };
     }
     function loaded() {
       var rows = [];
       held.forEach(function (group) { rows = rows.concat(group); });
       return rows.sort(function (a, b) { return a[0] - b[0]; }).map(function (r) { return r[1]; });
     }
-    return { directory: directory, read: read, ready: ready, loaded: loaded, saved: function () { return saved; } };
+    return { directory: directory, read: read, readSaved: readSaved, ready: ready, loaded: loaded, saved: function () { return saved; } };
   }
   function files(index, scope) {
     return needed(checked(index), scope).map(function (c) { return path + c[0] + '.json'; });
