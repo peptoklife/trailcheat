@@ -57,7 +57,7 @@ HATFIELD = ("West Virginia Trail Inventory, with Hatfield-McCoy lines of 2015 to
 
 def words(v):
     """Some fields hold control marks or only a space."""
-    return " ".join(re.sub(r"[\x00-\x1f]", " ", str(v or "")).split())
+    return " ".join(re.sub(r"[\x00-\x1f]", " ", "" if v is None else str(v)).split())
 
 
 # ---- Land

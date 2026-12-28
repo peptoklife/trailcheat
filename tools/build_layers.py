@@ -14,6 +14,7 @@ import re
 import unicodedata
 
 import areas
+import ebikes
 import old_names
 import pack_layers
 
@@ -40,7 +41,7 @@ KEEP = {
     "roads_added": ["mnr", "kind", "id", "name", "note", "open", "off", "differs", "via", "also", "part", "about", "url", "nameby", "by", "hike", "park", "src", "state", "said", "differ"],
     "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "jeep", "wide", "undated", "park", "part", "about", "url", "state", "said", "differ", "state_trail", "state_off"],
     "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "jeep", "wide", "undated", "park", "part", "about", "url", "state", "said", "differ", "state_trail", "state_off"],
-    "trails": ["uses", "org", "web", "onroad", "line", "name", "wilderness", "motor", "unsure", "shut", "rating", "use", "note", "via", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "park", "listed", "src", "state", "said", "differ"],   # listed: the line itself comes from the list of the agency that runs it; use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
+    "trails": ["uses", "org", "web", "onroad", "line", "name", "wilderness", "motor", "unsure", "shut", "rating", "use", "note", "via", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "park", "listed", "src", "state", "said", "differ", "ebike"],   # listed: the line itself comes from the list of the agency that runs it; ebike: tools/ebikes.py; use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
     "wilderness": ["name"],
     "creeks": ["name"],
     "lakes": ["name"],
@@ -803,6 +804,8 @@ def main():
                 feats = [{**f, "geometry": g} for f in feats if (g := sound(f["geometry"]))]      # the cut can leave slivers
         if name == "roads_added" and areas.GRIDDED and len(json.dumps(feats, separators=(",", ":"))) > 5e6:
             feats = joined(feats)
+        if name == "trails":
+            feats = ebikes.put(feats, areas.AREA)
         path = os.path.join(OUT, name + ".json")
         pack_layers.invalidate(OUT, name)
         with open(path, "w") as f:

@@ -363,6 +363,7 @@ function stopped(s, kind, d) {        // a gate or barrier that this vehicle can
 //   name   what is closed, for people           who    "all", "motor", "wheels" (motors and bicycles) or a list of ways to travel
 //   way 1  only along the lines in "way"        on     only roads and trails of exactly these names or numbers         in   only inside these boxes
 //   not    roads of these names are not meant
+//   shape 1  every road inside the place's own outline ("shape"), whatever its name, but not the highways through it: only where the words close all of them to "who"
 //          (what is given must all hold, so that a side road is never taken along)
 //   days   [first, last]: "2026-11-12" once, "11-10" every year; the first may be "", a missing or empty last one: no end is known
 //   late 1 a yearly closure that can go on after its last day (until the road is dry): used last for 93 days after it
@@ -378,9 +379,10 @@ function readRules(d) {
   function words(l) { return Array.isArray(l) && l.length > 0 && l.every(function (x) { return typeof x === 'string' && !!x; }); }
   function day(x) { return typeof x === 'string' && /^(\d{4}-\d\d-\d\d|\d\d-(\d\d|sat1|sun1|mon1|tue1))?$/.test(x); }
   function lines(w) { return Array.isArray(w) && w.length > 0 && w.every(function (l) { return Array.isArray(l) && l.length > 1 && l.every(function (p) { return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]) && typeof p[0] === 'number' && typeof p[1] === 'number'; }); }); }
+  function rings(p) { return lines(p) && p.every(function (r) { return r.length > 3; }); }
   function good(s, h) {
     return !!s && typeof s.name === 'string' && !!s.name && (/^(all|motor|wheels)$/.test(s.who) || words(s.who)) && (s.on === undefined || words(s.on)) && (s.not === undefined || words(s.not)) &&
-      (s.in === undefined || Array.isArray(s.in) && s.in.length > 0 && s.in.every(box)) && (!s.way || lines(h.way)) && !!(s.on || s.in || s.way) && !!(s.on || s.unsure) &&
+      (s.in === undefined || Array.isArray(s.in) && s.in.length > 0 && s.in.every(box)) && (!s.way || lines(h.way)) && (!s.shape || Array.isArray(h.shape) && h.shape.length > 0 && h.shape.every(rings)) && !!(s.on || s.in || s.way || s.shape) && !!(s.on || s.unsure || s.shape) &&
       (s.days === undefined || Array.isArray(s.days) && s.days.length === 2 && s.days.every(day)) && (s.usual === undefined || day(s.usual)) && (s.unsure === undefined || typeof s.unsure === 'string');
   }
   (d && d.v === 1 && Array.isArray(d.hikes) ? d.hikes : []).forEach(function (h, n) {
@@ -426,7 +428,22 @@ function stands(s, date) {
   if (b && date > b) return Date.parse(date) - Date.parse(b) < 31 * DAY ? 'after' : '';
   return yes;
 }
-function sound(s) { return !!s && typeof s === 'object' && typeof s.name === 'string' && !!(s.way || s.on || s.in) && (Array.isArray(s.who) || /^(all|motor|wheels)$/.test(s.who)); }
+function sound(s) { return !!s && typeof s === 'object' && typeof s.name === 'string' && !!(s.way || s.on || s.in || s.shape) && (Array.isArray(s.who) || /^(all|motor|wheels)$/.test(s.who)); }
+// Is a point (in the network's own units) inside an outline? Its edges are kept by strips of latitude: a long outline costs little for each point
+function outline(shape) {
+  var STRIP = 200, strips = new Map();
+  shape.forEach(function (p) { p.forEach(function (r) {
+    for (var i = 1; i < r.length; i++) {
+      var l = [r[i - 1][0] * ROUND, r[i - 1][1] * ROUND, r[i][0] * ROUND, r[i][1] * ROUND];
+      for (var k = Math.floor(Math.min(l[1], l[3]) / STRIP); k <= Math.floor(Math.max(l[1], l[3]) / STRIP); k++) { if (!strips.has(k)) strips.set(k, []); strips.get(k).push(l); }
+    }
+  }); });
+  return function (x, y) {
+    var odd = false;
+    (strips.get(Math.floor(y / STRIP)) || []).forEach(function (l) { if ((l[1] > y) !== (l[3] > y) && x < l[0] + (y - l[1]) / (l[3] - l[1]) * (l[2] - l[0])) odd = !odd; });
+    return odd;
+  };
+}
 function around(g) {                    // the box around each road: west, south, east, north
   if (g.r4) return g.r4;
   var b = new Int32Array(4 * g.e);
@@ -464,7 +481,8 @@ function closed(g, list) {
           return Math.hypot(l[0] + t * vx - X, l[1] + t * vy - Y) <= NEARBY;
         });
       }
-      function inside(px, py) { return s.in.some(function (b) { return px >= b[0] * ROUND && px <= b[2] * ROUND && py >= b[1] * ROUND && py <= b[3] * ROUND; }); }
+      var held = s.shape ? outline(h.shape) : null;
+      function inside(px, py) { return held ? held(px, py) : s.in.some(function (b) { return px >= b[0] * ROUND && px <= b[2] * ROUND && py >= b[1] * ROUND && py <= b[3] * ROUND; }); }
       var W = (box[0] - pad) * ROUND, S = (box[1] - pad) * ROUND, E = (box[2] + pad) * ROUND, N = (box[3] + pad) * ROUND;
       function meant(e) {
         // An agency's record may lie beside a road of another name: it names only roads without a name, or of the same name or number
@@ -472,7 +490,7 @@ function closed(g, list) {
         if (on && !mine.some(function (x) { return on.indexOf(x) >= 0; })) return false;
         if (!on && !s.way && BIG.test(g.rows[g.row[e]][0])) return false;        // only a box: not the highways through it
         if (not.length && mine.some(function (x) { return not.indexOf(x) >= 0; })) return false;
-        if (!s.way && !s.in) return true;
+        if (!s.way && !s.in && !held) return true;
         if (s.way) {
           var w0 = r4[4 * e] * k - NEARBY, s0 = r4[4 * e + 1] * my - NEARBY, e0 = r4[4 * e + 2] * k + NEARBY, n0 = r4[4 * e + 3] * my + NEARBY;
           beside = lines.filter(function (l) { return Math.min(l[0], l[2]) <= e0 && Math.max(l[0], l[2]) >= w0 && Math.min(l[1], l[3]) <= n0 && Math.max(l[1], l[3]) >= s0; });
@@ -485,7 +503,7 @@ function closed(g, list) {
           var ax = g.pts[2 * i], ay = g.pts[2 * i + 1], bx = g.pts[2 * i + 2], by = g.pts[2 * i + 3], m = Math.hypot((bx - ax) * k, (by - ay) * my), c = Math.max(1, Math.ceil(m / 10));
           for (var j = 0; j < c; j++) {
             var t = (j + 0.5) / c, px = ax + (bx - ax) * t, py = ay + (by - ay) * t;
-            var yes = (!s.in || inside(px, py)) && (!s.way || along(px, py)), was = runs[runs.length - 1];
+            var yes = (!s.in && !held || inside(px, py)) && (!s.way || along(px, py)), was = runs[runs.length - 1];
             if (yes) hit += m / c;
             if (was && was[0] === yes) was[1] += m / c; else runs.push([yes, m / c]);
           }
@@ -825,7 +843,7 @@ function piece(g, e, from, to) {
   return back ? out.reverse() : out;
 }
 function tell(g, w, way, a, b) {           // a found way, as the page needs it
-  var out = { ok: true, metres: 0, secs: 0, parts: [], sums: {}, gates: 0, fords: 0, seasons: [], lists: [], offs: [], via: [], maybe: {}, off: [a.far, b.far], ends: [a.at, b.at] }, names = new Map(), seen = {};
+  var out = { ok: true, metres: 0, secs: 0, parts: [], sums: {}, gates: 0, fords: 0, seasons: [], lists: [], offs: [], via: [], maybe: {}, runs: [], off: [a.far, b.far], ends: [a.at, b.at] }, names = new Map(), seen = {};
   Object.keys(F).forEach(function (k) { out.sums[k] = 0; });
   way.forEach(function (s, n) {
     var e = s[0], m = Math.abs(s[2] - s[1]) * g.len[e], say = w.say[e], line = piece(g, e, s[1], s[2]);
@@ -844,7 +862,8 @@ function tell(g, w, way, a, b) {           // a found way, as the page needs it
       var node = s[2] > s[1] ? g.v[e] : g.u[e], stop = g.stops.get(node);
       if (stop && !seen[node]) { seen[node] = 1; if (stop[1] === 'ford') out.fords++; else out.gates++; }
     }
-    var name = g.names[g.name[e]];
+    var name = g.names[g.name[e]], run = out.runs[out.runs.length - 1];
+    if (run && run.name === (name || '')) run.line = run.line.concat(line.slice(1)); else out.runs.push({ name: name || '', line: line });      // the way by the names of its roads, for js/permits.js
     if (name) names.set(name, (names.get(name) || 0) + m);
     // The Rubicon Trail near Lake Tahoe (there is another one in Utah): js/plan.js adds the county's event closures
     if (/^Rubicon Trail( \(FR|$)/.test(name) && line[0][0] > -120.34 && line[0][0] < -120.16 && line[0][1] > 38.99 && line[0][1] < 39.06) out.rubicon = true;

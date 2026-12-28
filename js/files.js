@@ -332,7 +332,7 @@
     else if (!/^(CH|ON)/.test(first.props.src || '') && (source === 'roads_added' || source === 'trails')) more.push('Only this record was read: a motor vehicle use map (MVUM) may close part of it.');
     var groups = {}, order = [], law = /^(CH|ON)/.test(first.props.src || '') ? LAW_CH : LAW;
     open.forEach(function (x) {        // pieces with the same record make one track; another date or limit is another track
-      var p = x.props, k = JSON.stringify([p.id, p.symbol, p.rule, p.car, p.jeep, p.wide, p.undated, p.atv, p.motorcycle, p.kind, p.note, p.use, p.hike, p.by, p.motor, p.wilderness, p.rating, p.vehicle, p.status, p.open, p.off, p.differs, p.via, p.nodates, p.about, p.uses, p.org, p.park, p.mnr, p.line, p.bars, p.differ,
+      var p = x.props, k = JSON.stringify([p.id, p.symbol, p.rule, p.car, p.jeep, p.wide, p.undated, p.atv, p.motorcycle, p.kind, p.note, p.use, p.hike, p.by, p.motor, p.wilderness, p.rating, p.vehicle, p.status, p.open, p.off, p.differs, p.via, p.nodates, p.about, p.uses, p.org, p.park, p.mnr, p.line, p.bars, p.differ, p.ebike,
         p.listed, p.state, p.said, p.shut, p.nameby, p.motor && !p.by && p.src === 'O', p.ask_car, p.ask_utv, p.ask_atv, p.ask_motorcycle]);      // all that rules() reads: one piece speaks for its whole track
       if (!groups[k]) { groups[k] = { props: p, lines: [] }; order.push(k); }
       groups[k].lines.push(x);
