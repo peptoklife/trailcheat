@@ -12,6 +12,10 @@
 
    A rule with "ride" is about motor vehicles: said on motor trails, roads and motor routes, not on hiking trails, unless it has "foot" too.
 
+   A rule may know its days: [what, words, first day, last day]. "2027-01-21", "2027-02-06" is one time: a closure is told ahead, any other kind from its first
+   day, and after the last day it is gone. "01-01", "05-15" comes back every year (it may run over New Year). A place whose rules are all over has no words left. An "alert"
+   may be such a list too: [[words, first day, last day], ...]; one that comes back every year is said only in its season.
+
    What must stay: never "you may go", never "no permit needed". A trail that is not in the list has no words from here; a list that did
    not load says so. Links go only to the hosts named here, whatever the file says. */
 (function () {
@@ -21,7 +25,7 @@
   var HOSTS = ['www.nps.gov', 'www.blm.gov', 'roads.dot.ca.gov', 'azdot.gov', 'www.recreation.gov', 'www.parks.ca.gov', 'coloradosprings.gov', 'dec.ny.gov', 'www.phoenix.gov', 'www.nhstateparks.org',
     'www.visitmaroonbells.com', 'visitglenwood.com', 'havasupaireservations.com', 'gomuirwoods.com', 'sedonashuttle.com', 'www.sgwa.org', 'www.mountwashingtonavalanchecenter.org', 'mt-washington.com',
     'www.grandcountyutah.net', 'stateparks.utah.gov', 'recreation.utah.gov', 'ohv.parks.ca.gov', 'www.eldoradocounty.ca.gov', 'cpw.state.co.us', 'azstateparks.com', 'dmv.nv.gov', 'ohv.nv.gov',
-    'parksandrecreation.idaho.gov', 'www.oregon.gov', 'dol.wa.gov', 'app.leg.wa.gov', 'www.oria.wa.gov', 'fwp.mt.gov', 'ridenm.dgf.nm.gov', 'dor.sd.gov', 'dmv.ny.gov', 'legislature.maine.gov', 'legislature.vermont.gov', 'www.legislature.mi.gov', 'www.dnr.state.mn.us', 'docs.legis.wisconsin.gov', 'drive.ky.gov', 'oklahoma.gov', 'www.fs.usda.gov', 'hotspringsoffroadpark.com', 'www.michigan.gov', 'biologicaldiversity.org', 'www.azgfd.com', 'parks.nv.gov', 'trailsheaven.com', 'parks.lacounty.gov', 'dnr.wa.gov', 'gardenofgods.com', 'navajonationparks.org'];
+    'parksandrecreation.idaho.gov', 'www.oregon.gov', 'dol.wa.gov', 'app.leg.wa.gov', 'www.oria.wa.gov', 'fwp.mt.gov', 'ridenm.dgf.nm.gov', 'dor.sd.gov', 'dmv.ny.gov', 'legislature.maine.gov', 'legislature.vermont.gov', 'www.legislature.mi.gov', 'www.dnr.state.mn.us', 'docs.legis.wisconsin.gov', 'drive.ky.gov', 'oklahoma.gov', 'www.fs.usda.gov', 'hotspringsoffroadpark.com', 'www.michigan.gov', 'wgfd.wyo.gov', 'www.wildlife.nh.gov', 'biologicaldiversity.org', 'www.azgfd.com', 'parks.nv.gov', 'trailsheaven.com', 'parks.lacounty.gov', 'dnr.wa.gov', 'gardenofgods.com', 'navajonationparks.org'];
   var LOST = 'The list of hikes with permits, timed entry and closures did not load. This hike may need a permit or be closed: check with the land manager.';
   var LOSTRIDE = 'The list of permits, passes and state rules for riding did not load. This place may need one or be closed: check with the land manager and the state.';
   var LOSTLAND = 'The list of permits, fees and closures did not load. This place may need a permit or be closed: check with the land manager.';
@@ -32,10 +36,38 @@
   function square(b) { return Array.isArray(b) && b.length === 4 && b.every(number) && b[0] < b[2] && b[1] < b[3]; }
   function pages(l) { return !l || Array.isArray(l) && l.every(function (x) { return Array.isArray(x) && words(x[0]) && words(x[1]); }); }
   function rule(s) { return !!s && words(s.say) && words(s.by) && words(s.link) && /^\d{4}-\d\d-\d\d$/.test(s.read) && pages(s.more); }      // of a state
+  function days(a, b) { return a === undefined && b === undefined || /^\d\d-\d\d$/.test(a) && /^\d\d-\d\d$/.test(b) || /^(\d{4}-\d\d-\d\d)?$/.test(a) && /^\d{4}-\d\d-\d\d$/.test(b); }
+  // Where do its days stand? '' without days, 'now', 'later' (one time, not begun), 'off' (its season is not on), 'over'. The day begins with the East and ends with the
+  // Pacific coast, whatever the visitor's clock is set to: rather a few hours too long than a closed place told free.
+  function stage(a, b) {
+    if (!b) return '';
+    function on(hours) { return new Date(Date.now() - hours * 36e5).toISOString().slice(0, 10); }
+    var first = on(4), last = on(8);
+    if (b.length > 5) return last > b ? 'over' : a && first < a ? 'later' : 'now';
+    first = first.slice(5); last = last.slice(5);
+    return (a <= b ? first >= a && last <= b : first >= a || last <= b) ? 'now' : 'off';
+  }
+  function long(d) { d = d.split('-'); return new Date(+d[0], +d[1] - 1, +d[2]).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }); }
+  // The rules that still count, and the places that still have one. An order may be renewed: for a month after the end of a closure the words ask to look, and call nothing closed.
+  function current(h) {
+    return h.rules.filter(function (r) { return stage(r[2], r[3]) !== 'later' || r[0] === 'Closed'; }).map(function (r) {
+      if (stage(r[2], r[3]) !== 'over') return r;
+      return r[0] === 'Closed' && Date.now() - Date.parse(r[3]) < 31 * 864e5 && ['Check first', 'A closure here was to end on ' + long(r[3]) + '. We have not read since whether it was made longer.'];
+    }).filter(Boolean);
+  }
+  function all() { return (hikes || []).filter(function (h) { return current(h).length; }); }
+  function shut(r) { return r[0] === 'Night' || r[0] === 'Closed' && !/^(later|off)$/.test(stage(r[2], r[3])); }
+  function label(r) {
+    var s = r[0] === 'Closed' && r[2] ? stage(r[2], r[3]) : '';
+    return s === 'now' ? 'Closed now' : s === 'off' ? 'Closed part of the year' : s === 'later' ? 'Closes ' + long(r[2]) : r[0];
+  }
+  function alert(h) {
+    return typeof h.alert === 'string' ? (current(h).length && h.rules.some(function (r) { return stage(r[2], r[3]) !== 'over'; }) ? h.alert : '') : (h.alert || []).filter(function (a) { return !/^(over|off)$/.test(stage(a[1], a[2])); }).map(function (a) { return a[0]; }).join(' ');
+  }
   function sound(h) {
     return !!h && Array.isArray(h.names) && h.names.length > 0 && h.names.every(words) && square(h.box) && [h.ride, h.foot, h.bike, h.along, h.trails, h.water].every(function (x) { return x === undefined || x === 1; }) && (!h.parts || Array.isArray(h.parts) && h.parts.length > 0 && h.parts.every(square)) &&
-      Array.isArray(h.rules) && h.rules.length > 0 && h.rules.every(function (r) { return Array.isArray(r) && words(r[0]) && words(r[1]); }) &&
-      words(h.by) && words(h.area) && /^\d{4}-\d\d-\d\d$/.test(h.read) && [h.from, h.alert].every(function (x) { return x === undefined || words(x); }) && (!h.marks || Array.isArray(h.marks) && h.marks.every(function (m) { return Array.isArray(m) && number(m[0]) && number(m[1]) && words(m[2]); })) && [h.not, h.long, h.land].every(function (l) { return !l || Array.isArray(l) && l.every(words); }) && pages(h.more) &&
+      Array.isArray(h.rules) && h.rules.length > 0 && h.rules.every(function (r) { return Array.isArray(r) && words(r[0]) && words(r[1]) && days(r[2], r[3]); }) &&
+      words(h.by) && words(h.area) && /^\d{4}-\d\d-\d\d$/.test(h.read) && (h.from === undefined || words(h.from)) && (h.alert === undefined || words(h.alert) || Array.isArray(h.alert) && h.alert.length > 0 && h.alert.every(function (a) { return Array.isArray(a) && words(a[0]) && days(a[1], a[2]); })) && (!h.marks || Array.isArray(h.marks) && h.marks.every(function (m) { return Array.isArray(m) && number(m[0]) && number(m[1]) && words(m[2]); })) && [h.not, h.long, h.land].every(function (l) { return !l || Array.isArray(l) && l.every(words); }) && pages(h.more) &&
       (!h.aka || Array.isArray(h.aka) && h.aka.every(function (a) { return Array.isArray(a) && words(a[0]) && number(a[1]) && number(a[2]); }));
   }
   function load() {
@@ -68,7 +100,7 @@
   // A rule about a riding place's trails ("trails") is not said on the roads and streets between them.
   function kinds(h, source) { return !h.trails || !/^(mvum_roads|roads_added)$/.test(source); }
   function called(h, p, search) {
-    var mine = [p.name || p.symbol && p.id, p.part, p.also].filter(Boolean).map(B.bare);      // a Forest Service route without a name goes by its number
+    var mine = [p.name, p.part, p.also, p.id].filter(Boolean).map(String).map(B.bare);      // a route goes by its number too
     function starts(n) { n = B.bare(n); return mine.some(function (m) { return m === n || m.indexOf(n + ' ') === 0; }); }
     if ((h.not || []).some(starts)) return false;
     return h.names.concat(search ? (h.aka || []).map(function (a) { return a[0]; }) : []).some(function (n) {
@@ -122,7 +154,7 @@
     if (/^CH/.test(p.src || '')) return false;
     return source === 'roads_added' ? !!(p.open || p.via || /^BLM/.test(p.note || '')) : motor(source, p);
   }
-  function sentence(h) { return h.rules.map(function (r) { return r[0] + ': ' + r[1]; }).join(' ') + ' ' + age(h) + (link(h.link) ? ' ' + h.link : ''); }
+  function sentence(h) { return current(h).map(function (r) { return r[0] + ': ' + r[1]; }).join(' ') + ' ' + age(h) + (link(h.link) ? ' ' + h.link : ''); }
 
   // ---- The popup
   function line(box, k, v) {
@@ -147,7 +179,7 @@
     box.textContent = '';
     box.className = 'permit';
     found.forEach(function (h, i) {
-      h.rules.forEach(function (r) { line(box, r[0], r[1]); });
+      current(h).forEach(function (r) { line(box, label(r), r[1]); });
       proof(box, h, found.slice(i + 1).some(function (x) { return x.read === h.read; }));
     });
   }
@@ -197,7 +229,7 @@
     // A long trail that Search knows only by one point: named in the rule itself, in its own square
     function far(h) { return search && !p.box && h.area === p.area && (h.long || []).some(function (n) { return B.bare(n) === B.bare(p.name || ''); }); }
     function here() {
-      var found = hikes.filter(function (h) {
+      var found = all().filter(function (h) {
         if ((search ? drives || walks : source !== 'sites' && !ground(source)) && !about(h, drives)) return false;
         if (!kinds(h, source)) return false;
         if (far(h)) return true;
@@ -216,8 +248,8 @@
   // Does a rule of the place itself tell a closure or closed hours on Forest Service ground at this spot? Then "not known here" is said of the other orders only (js/forest-orders.js).
   function closes(el, at) {
     var p = el._props || {}, source = el._source;
-    return !!source && (hikes || []).some(function (h) {
-      return /National Forest|Forest Service/.test(h.by) && h.rules.some(function (r) { return r[0] === 'Closed' || r[0] === 'Night'; }) &&
+    return !!source && all().some(function (h) {
+      return /National Forest|Forest Service/.test(h.by) && current(h).some(shut) &&
         boxes(h).some(function (b) { return inBox(b, [at.lng, at.lat], NEAR); }) &&
         (ground(source) ? grounds(h, p, source) : (source === 'sites' || about(h, motor(source, p))) && called(h, p, false));
     });
@@ -227,16 +259,16 @@
     closes: closes,
     lost: LOST, lostRide: LOSTRIDE, motor: motor, rides: rides, ready: function () { return !!hikes; }, load: load, show: show,
     said: function (props, lines, source) {
-      return (hikes || []).filter(function (h) { return about(h, motor(source, props)) && kinds(h, source) && called(h, props, false) && lines.some(function (l) { return meets(h, l); }); }).map(sentence);
+      return all().filter(function (h) { return about(h, motor(source, props)) && kinds(h, source) && called(h, props, false) && lines.some(function (l) { return meets(h, l); }); }).map(sentence);
     },
     state: function (props, lines, source) { return hikes && rides(source, props) ? ruled(lines) : []; },
-    alerts: function () { return (hikes || []).filter(function (h) { return h.alert; }).map(function (h) { return { say: h.alert, boxes: boxes(h), marks: h.marks || [], along: !!h.along }; }); },
-    tripAlerts: function (lines) { return (hikes || []).filter(function (h) { return h.alert && lines.some(function (l) { return meets(h, l); }); }).map(function (h) { return h.alert; }); },
+    alerts: function () { return (hikes || []).filter(alert).map(function (h) { return { say: alert(h), boxes: boxes(h), marks: h.marks || [], along: !!h.along }; }); },
+    tripAlerts: function (lines) { return (hikes || []).filter(function (h) { return alert(h) && lines.some(function (l) { return meets(h, l); }); }).map(alert); },
     // A trip has no trail names to go by, only its way: every rule whose ground it touches is said. With a motor, those about riding and about
     // the road; by bicycle or on foot, those about hiking, and of the riding places those that ask it of everyone.
     trip: function (lines, kind) {
       var foot = kind === 'foot' || kind === 'bicycle';
-      return (hikes || []).filter(function (h) {
+      return all().filter(function (h) {
         return (h.ride ? !foot || h.foot || h.bike && kind === 'bicycle' : foot || h.road) && lines.some(function (l) { return meets(h, l); });
       }).map(function (h) { return 'On or close to this trip, ' + h.by + '. ' + sentence(h); })
         .concat(hikes && /^(atv|utv|motorcycle)$/.test(kind) ? ruled(lines) : []);

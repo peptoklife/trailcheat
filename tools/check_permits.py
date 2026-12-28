@@ -3,7 +3,8 @@
     python3 tools/check_permits.py [--store <folder with layers/<id>/<version>/>]
 
 Each hike: "area" (square id), "names" (how the trail's name starts, or the number of a Forest Service route without a name; "*": every hiking trail in the box, with "wild" only those in
-wilderness), "not" (names that start the same and are not meant), "box" (west, south, east, north), "rules" ([what, plain sentence] in our own words), "by" and "link" (the official page),
+wilderness), "not" (names that start the same and are not meant), "box" (west, south, east, north), "rules" ([what, plain sentence] in our own words), and, for a rule that knows its days, the first and the last: "2027-01-21", "2027-02-06" once ("" as first: already
+on), "01-01", "05-15" every year; js/permits.js starts and ends it), "by" and "link" (the official page),
 "more" (other official pages), "read" (the day a person or tool read it there), "aka" ([name for Search, lng, lat]), "long" (long trails that Search knows by one point
 only: said there too), "road" (also said to
 trips by car), "land" (also said on a tap on land of these names or, where it has none, of this kind), "parts" (several boxes for a long place; "box" is the one around them).
@@ -12,6 +13,7 @@ for hours or closed ground without an outline, and "marks" ([lng, lat, words] at
 "water": also said on a tap on a lake or creek in the box. "land" may name a wilderness too.
 "ride": a riding place. It is said on motor trails, motor routes and roads and to trips with a motor; with "foot" also on hiking trails and to
 walkers and cyclists, with "bike" also to trips by bicycle.
+"aside": route numbers that the words use only to say where a closure ends.
 "states": what a state asks of an off-highway vehicle, one sentence each ("say", "by", "link", "more", "read"). A state that is not there gets
 the words "could not be read" from js/permits.js. A rule that cannot be read on an official page is left out.
 A square whose trails are not on this computer is named and not tested. Rules older than 120 days are listed: read them again.
@@ -24,7 +26,26 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FORBIDDEN = r"you may go|no permit (is )?(needed|required)"
+FORBIDDEN = r"you may go|(is|are) let in|lets? (you|people|riders|hikers|walkers|bicycles)|no permit (is )?(needed|required)"
+MONTH = r"(January|February|March|April|May|June|July|August|September|October|November|December)"
+NUMBER = re.compile(r"\b\d{1,2}[NSEW]\d{2,3}[A-Z]?\b|\((\d{2,5}[A-Z]?)\)|\b(?:[Rr]oads?|[Tt]rails?|among them) (\d{2,5}[A-Z]?(?:(?:, | and |, and | or )\d{2,5}[A-Z]?)*)\b(?! (?:feet|miles|people))")
+DATED = re.compile(r"\b(?:[Uu]ntil|through) (?:late |the end of )?" + MONTH + r"(?: \d+,)? (20\d\d)")
+
+
+def days(first, last):
+    """What is wrong with the days of a rule, or ''."""
+    if first is None and last is None:
+        return ""
+    once = last is not None and re.fullmatch(r"\d{4}-\d\d-\d\d", last)
+    try:
+        for d in (first, last):
+            if d or not once:
+                datetime.date.fromisoformat(d if once else "2028-" + d)
+    except (TypeError, ValueError):
+        return "days are two of 2027-01-21 (the first may be empty) or two of 01-21"
+    return "ends before it begins" if once and first > last else ""
+
+
 MOTOR = ("trails", "mvum_trails", "mvum_roads", "roads_added")
 
 
@@ -62,7 +83,7 @@ def main():
     areas = {a["id"]: a for a in (areas["areas"] if isinstance(areas, dict) else areas)}
     with open(os.path.join(ROOT, "js", "permits.js")) as f:
         hosts = set(re.findall(r"'([a-z0-9.-]+\.[a-z]+)'", f.read().split("HOSTS = [")[1].split("]")[0]))
-    bad, old, untested, seen, kept = [], [], [], set(), {}
+    bad, old, over, untested, seen, kept = [], [], [], [], set(), {}
     known = {c for a in areas.values() if a.get("country", "United States") == "United States" for c in a.get("states", [])}
     for code, s in data["states"].items():
         if code not in known:
@@ -97,7 +118,19 @@ def main():
         for url in [h["link"]] + [m[1] for m in h.get("more", [])]:
             if not re.match(r"https://[a-z0-9.-]+/", url) or url.split("/")[2] not in hosts:
                 wrong(f"{url} is not on a host js/permits.js allows")
-        for kind, words in h["rules"]:
+        for kind, words, *when in h["rules"] + ([["Closed", *a] for a in h["alert"]] if isinstance(h.get("alert"), list) else []):
+            when = (when + [None, None])[:2]
+            if days(*when):
+                wrong(days(*when))
+            elif when[1] and len(when[1]) > 5 and when[1] < datetime.date.today().isoformat():
+                over.append(f"{h['id']} ({when[1]})")
+            for m in NUMBER.finditer(words):                # a Search pin or a line that goes by a number the words name must find the rule
+                for n in re.findall(r"\d+[A-Z]*\d*[A-Z]?", m.group(1) or m.group(2) or m.group(0)):
+                    if not any(re.search(r"(^|[^1-9])0*" + n.lstrip("0") + r"$|^\d0*" + n.lstrip("0") + "$", x.upper()) for x in h["names"] + h.get("aside", [])):
+                        wrong(f"its words name {n}, its names do not (a number that is only a landmark goes into aside)")
+            said = DATED.search(words)
+            if said and not when[1]:
+                wrong(f"says '{said.group(0)}' and has no days: it would stay on the map after its end")
             if re.search(FORBIDDEN, words, re.I):
                 wrong("says that people may go: say what the official page asks for")
         read = datetime.date.fromisoformat(h["read"])
@@ -131,9 +164,7 @@ def main():
             lines = [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
             if not any(b[0] <= c[0] <= b[2] and b[1] <= c[1] <= b[3] for b in parts for line in lines for c in line):
                 continue
-            mine = [bare(p[k]) for k in ("name", "part", "also") if p.get(k)]
-            if not p.get("name") and p.get("symbol") and p.get("id"):          # a Forest Service route without a name goes by its number
-                mine.append(bare(str(p["id"])))
+            mine = [bare(str(p[k])) for k in ("name", "part", "also", "id") if p.get(k)]          # a route goes by its number too
             if any((m + " ").startswith(bare(name) + " ") for m in mine for name in h.get("not", [])):
                 continue
             for name in h["names"]:
@@ -151,6 +182,8 @@ def main():
             print(h["id"], {k: sorted(str(x) for x in v)[:6] for k, v in hit.items()}, "| no trail:", [x for x in h["names"] if x not in hit])
     if untested:
         print("Not tested, their trails are not here:", ", ".join(sorted(set(untested))))
+    if over:
+        print("Over, no longer said: take them out, or read whether they go on:", ", ".join(over))
     if old:
         print("Read these again, over 120 days old:", ", ".join(old))
     print("\n".join(bad) if bad else f"{sum(not h.get('ride') for h in hikes)} hikes, {sum(bool(h.get('ride')) for h in hikes)} riding places, {len(data['states'])} states: right")
