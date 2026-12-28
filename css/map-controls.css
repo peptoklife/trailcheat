@@ -1125,3 +1125,36 @@
 .map-page:has(#map-startup.failed) :is(#fresh, #base, #first-paint, #toast) {
   display: none;
 }
+
+/* Reserve the actual height of the credits, including wrapped source names. */
+@media (min-width: 700px) {
+  .map-page #find {
+    max-height: calc(100dvh - var(--start) - var(--credit-space, 100px) - var(--safe-b));
+  }
+  .map-page .offline-card {
+    left: auto;
+    right: calc(12px + var(--safe-r));
+    margin: 0;
+    width: min(405px, 47vw);
+    bottom: calc(var(--credit-space, 100px) + var(--safe-b));
+    max-height: calc(100dvh - var(--credit-space, 100px) - var(--safe-b) - 24px);
+  }
+}
+
+@media (max-width: 700px) {
+  .map-page:has(.spot-menu) #top-bars {
+    max-height: min(30dvh, calc(100dvh - var(--end) - 200px));
+    overflow-y: auto;
+  }
+  .map-page:has(#top-bars > :not([hidden])) .spot-sheet {
+    max-height: min(68dvh, calc(100dvh - var(--bars-bottom, var(--end)) - 8px));
+  }
+  .map-page .offline-card {
+    bottom: calc(var(--credit-space, 64px) + var(--safe-b));
+    max-height: calc(100dvh - var(--credit-space, 64px) - var(--safe-b) - 24px);
+  }
+}
+.map-page #plan-bar:not([hidden]) {
+  bottom: calc(var(--credit-space, 64px) + var(--safe-b));
+  max-height: calc(100dvh - var(--end) - var(--credit-space, 64px) - var(--safe-b) - 12px);
+}

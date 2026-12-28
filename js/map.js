@@ -2669,7 +2669,10 @@
     closeButton.focus({ preventScroll: true });
     function menuTop() {
       var header = $('fresh') || document.querySelector('.bar');
-      return Math.max(10, header.getBoundingClientRect().bottom - room.getBoundingClientRect().top + 8);
+      var bottom = header.getBoundingClientRect().bottom;
+      var bars = $('top-bars');
+      if (bars.offsetHeight && getComputedStyle(bars).visibility !== 'hidden') bottom = Math.max(bottom, bars.getBoundingClientRect().bottom);
+      return Math.max(10, bottom - room.getBoundingClientRect().top + 8);
     }
     function checkMenu() {
       if (!menu.isConnected || standing() || window.matchMedia('(max-width: 700px)').matches) return;
@@ -3380,21 +3383,23 @@
         more.disabled = false; more.textContent = label;
         marker.getPopup().remove();
         var point = at || lngLat;
-        var card = whatIs({ lngLat: point, point: map.project(point) });
-        var title = card && card.querySelector('h3');
-        // A nearby badge can be under the pin. Keep the result as the title and the badge as a detail.
-        if (kind && (!title || bare(title.textContent) !== bare(name))) {
-          if (!card) { card = document.createElement('div'); card.className = 'pop'; }
-          if (title) {
-            var detail = document.createElement('h4');
-            detail.textContent = 'At this pin: ' + title.textContent;
-            title.replaceWith(detail);
+        coords(point, null, function () {
+          var card = whatIs({ lngLat: point, point: map.project(point) });
+          var title = card && card.querySelector('h3');
+          // A nearby badge can be under the pin. Keep the result as the title and the badge as a detail.
+          if (kind && (!title || bare(title.textContent) !== bare(name))) {
+            if (!card) { card = document.createElement('div'); card.className = 'pop'; }
+            if (title) {
+              var detail = document.createElement('h4');
+              detail.textContent = 'At this pin: ' + title.textContent;
+              title.replaceWith(detail);
+            }
+            var heading = document.createElement('h3');
+            heading.textContent = name;
+            card.prepend(heading);
           }
-          var heading = document.createElement('h3');
-          heading.textContent = name;
-          card.prepend(heading);
-        }
-        coords(point, null, card);
+          return card;
+        });
       })();
     });
     el.insertBefore(more, h.nextSibling);         // above a long card of rules, where it is seen

@@ -145,6 +145,14 @@ if (document.documentElement.classList.contains('embed')) {
         : '';
     root.style.setProperty('--end', nav.getBoundingClientRect().bottom + 'px');
   }
+  const credits = document.querySelector('.maplibregl-ctrl-attrib');
+  if (credits) new ResizeObserver(() => {
+    root.style.setProperty('--credit-space', Math.ceil(credits.getBoundingClientRect().height) + 20 + 'px');
+  }).observe(credits);
+  const bars = document.getElementById('top-bars');
+  if (bars) new ResizeObserver(() => {
+    root.style.setProperty('--bars-bottom', Math.ceil(bars.getBoundingClientRect().bottom) + 'px');
+  }).observe(bars);
   new ResizeObserver(layout).observe(nav);
   new MutationObserver(layout).observe(root, {
     attributes: true,
