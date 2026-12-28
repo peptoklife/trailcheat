@@ -137,7 +137,7 @@ UNSAFE = re.compile(r"[<>\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069\ud800-\udf
 PRIVATE = re.compile(r"\b(?:home|cabins?)\b", re.I)
 DATE = re.compile(r"([0-9]{2})/([0-9]{2})-([0-9]{2})/([0-9]{2})")
 CLOSED = re.compile(r"Closed (\w+) (\d+) - (\w+) (\d+)", re.I | re.ASCII)
-DAYS = re.compile(r"\d\d/\d\d-\d\d/\d\d(,\d\d/\d\d-\d\d/\d\d)*")
+SPANS = re.compile(r"\d\d/\d\d-\d\d/\d\d(,\d\d/\d\d-\d\d/\d\d)*")
 MONTHS = "january february march april may june july august september october november december".split()
 DAYS = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
 VEHICLES = ("car", "motorcycle", "atv", "jeep", "wide")
@@ -283,7 +283,7 @@ def properties(r, p, point):
         else:
             r.kinds[k] += 1
     elif layer in ("mvum_roads", "mvum_trails"):
-        if bool(p.get("state_trail")) != bool(p.get("state_off")) or p.get("state_off") and not DAYS.fullmatch(p["state_off"]):
+        if bool(p.get("state_trail")) != bool(p.get("state_off")) or p.get("state_off") and not SPANS.fullmatch(p["state_off"]):
             r.fail("a state's closed days without a trail, or not to be read")
         values = [p.get(k, "") for k in VEHICLES]
         if check_mvum(r, p.get("symbol"), values, p.get("undated", "")):
@@ -522,10 +522,10 @@ def tables(r, d):
         check_name(r, rec[1])
         if rec[0] in ("R", "T"):
             check_mvum(r, rec[2], rec[3:6] + (rec[7:9] + ["", ""])[:2], "".join(rec[9:10]))
-            if rec[10:] and not re.fullmatch("c?m?a?u?", rec[10]) or rec[11:] and not (len(rec) == 13 and DAYS.fullmatch(rec[12])):
+            if rec[10:] and not re.fullmatch("c?m?a?u?", rec[10]) or rec[11:] and not (len(rec) == 13 and SPANS.fullmatch(rec[12])):
                 r.fail("invalid agency record")
         elif rec[0] == "N":
-            if not DAYS.fullmatch(rec[2]):
+            if not SPANS.fullmatch(rec[2]):
                 r.fail("invalid agency record")
         elif rec[0] == "A":
             if rec[2] not in USES or not re.fullmatch("[a-z]+", rec[3]):
