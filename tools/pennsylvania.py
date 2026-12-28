@@ -152,7 +152,8 @@ def land(out, seen):
                 key = f"{words(a['loc_own']) if url != LOCAL else 'town or county'}, {words(a['loc_ds'])}"
                 seen[key] = seen.get(key, 0) + 1
                 continue
-            if a["pub_access"] == "Closed":
+            # The list calls George W. Childs Park closed; the National Park Service's own page has it open (December 16, 2026)
+            if a["pub_access"] == "Closed" and "Childs" not in (a["sitename"] or ""):
                 sort = (sort[0], sort[1], sort[2] + " (closed to the public)")
             take(f, sort)
     for f in montana.everything(PADUS, "Unit_Nm,GIS_Acres", "State_Nm='PA' AND Mang_Name='DOD' AND GIS_Acres>=100", 20, **thin):

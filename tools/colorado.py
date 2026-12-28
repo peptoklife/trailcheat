@@ -205,7 +205,8 @@ def trails(add, parts, done):
             "Closed March 15 - July 31" if re.search(r"march 15.*july 31", when, re.I) else "Closed part of the year, dates not listed"
         if use == blm_public.SINGLE:
             note = "Motorcycles only" + (". " + note if note else "")
-        add(paths, name, "Colorado Parks and Wildlife", bike or atv or wide, use=use, note="State record: " + note if note else "")
+        add(paths, name, "Colorado Parks and Wildlife", bike or atv or wide, use=use, note="State record: " + note if note else "",
+            by="Colorado Parks and Wildlife trail records" if bike or atv or wide else "")          # else the map takes a motor trail for one BLM lists
 
 
 def snow(have, feature):
