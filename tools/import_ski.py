@@ -744,6 +744,20 @@ def new_lifts(slug, html):
     return html
 
 
+ROUNDED = {"vail"}          # its data/info.geojson still holds rounded numbers: USGS's heights there have changed since (28 Dec 2026), so it cannot be measured again alike
+
+
+def degrees(slug, html):
+    """By the colors of the steepness: how the numbers are cut. True only for maps whose data/info.geojson cuts to whole degrees (all but ROUNDED since 28 December 2026)."""
+    line = "<p>Whole degrees, cut down: 29.9° shows as 29°.</p>"
+    if slug in ROUNDED or line in html:
+        return html
+    html, n = re.subn(r'(<div id="key-steep" hidden>.*?</ul>)', lambda m: m[1] + line, html, count=1, flags=re.S)
+    if n != 1:
+        raise SystemExit("no key for the steepness")
+    return html
+
+
 def corrections(slug):
     """What the finished page has wrong, put right: summit heights (PEAKS) and restrooms no source marks. Stops if one is no longer there: look again then."""
     for n, wrong, put in (("peaks", PEAKS.get(slug, {}), "ft"), ("places", dict.fromkeys(NO_RESTROOMS.get(slug, []), False), "restrooms")):
@@ -795,7 +809,7 @@ def corrections(slug):
             raise SystemExit(f"{slug}: no list of what the map is missing")
         write(html, page)
     if os.path.exists(page):
-        write(today(slug, new_lifts(slug, patrol(slug, read(page)))), page)
+        write(today(slug, degrees(slug, new_lifts(slug, patrol(slug, read(page))))), page)
     for old, new in TEXTS.get(slug, []) if os.path.exists(page) else []:
         if new not in read(page) or old in read(page):
             write(swap(read(page), (old, new, 1)), page)
