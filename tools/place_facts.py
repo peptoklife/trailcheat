@@ -20,6 +20,10 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import old_names
+import storage
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "place_facts.json")
 KINDS = ("trails", "mvum_roads", "mvum_trails", "sites", "wilderness", "land", "roads_added", "snow_trails", "tax_lots", "gates", "mines", "burns", "springs")
@@ -27,12 +31,24 @@ RULES = "5"            # raise it when the counting below changes: every square 
 MILE = 1609.344
 
 
+HOMES = {}             # area -> its folder: the copy the site serves, not an older one (storage.home), filled by update()
+
+
 def load(area, kind):
-    path = os.path.join(ROOT, "layers", area, kind + ".json")
+    path = os.path.join(HOMES.get(area, os.path.join(ROOT, "layers", area)) or "", kind + ".json")
     if not os.path.exists(path):
         return []
     with open(path) as f:
-        return json.load(f)["features"]
+        got = json.load(f)["features"]
+    if kind not in ("land", "tax_lots", "wilderness"):          # a square built before old_names.py may still hold an old name with a slur
+        for x in got:
+            q = x["properties"]
+            now = old_names.fair(q.get("name"), kind, q.get("name") and old_names.ends(x["geometry"]))
+            if now and old_names.SQUAW.search(now):             # on the map as its source has it, not on these pages
+                now = None
+            if now != q.get("name"):
+                x["properties"] = {**q, "name": now}
+    return got
 
 
 def mark(area, sizes):
@@ -271,7 +287,7 @@ class Counter:
         out = {"st": {k: st[k] for k in sorted(st)}}
         if more:
             def top(c, n=40, low=0.5):
-                rows = [(k, v if isinstance(v, list) else [v]) for k, v in c.items() if "squaw" not in k.lower()]        # a slur, still in old records
+                rows = [(k, v if isinstance(v, list) else [v]) for k, v in c.items() if not old_names.SQUAW.search(k)]
                 rows = sorted((r for r in rows if r[1][0] >= low), key=lambda r: (-r[1][0], r[0]))[:n]
                 return {k: [round(v[0], 1), *[{d: round(m, 1) for d, m in x.items()} if isinstance(x, dict) else x for x in v[1:]]] for k, v in rows}
             out["more"] = {k: top(v) for k, v in big.items()}
@@ -318,6 +334,8 @@ def update(detailed, small=None, everything=False):
         with open(OUT) as f:
             old = json.load(f)
     facts, count, lost = {}, None, []
+    HOMES.update((a["id"], storage.home(a, ROOT)) for a in index)
+    here = lambda a: HOMES[a["id"]] and all(os.path.exists(os.path.join(HOMES[a["id"]], k + ".json")) for k in a["files"] if k in KINDS)
     for n, a in enumerate(index):
         if a.get("country"):
             continue                            # the counting knows American records only
@@ -325,7 +343,7 @@ def update(detailed, small=None, everything=False):
         if have and have["mark"] == now and (not more or "more" in have) and not everything:
             facts[a["id"]] = have
             continue
-        if not all(os.path.exists(os.path.join(ROOT, "layers", a["id"], k + ".json")) for k in a["files"] if k in KINDS):
+        if not here(a):
             lost.append(a["id"])                # in the storage, not on this computer: the last count stands
             if have:
                 facts[a["id"]] = have
@@ -339,7 +357,7 @@ def update(detailed, small=None, everything=False):
         have = old.get(key)
         if have and have["mark"] == now and not everything:
             facts[key] = have
-        elif all(os.path.exists(os.path.join(ROOT, "layers", i, k + ".json")) for i in ids for k in by_id[i]["files"] if k in KINDS):
+        elif all(here(by_id[i]) for i in ids):
             count = count or Counter()
             facts[key] = {"mark": now, "in": {i: count.area(by_id[i], True, box) for i in ids}}
         elif have:

@@ -55,12 +55,12 @@ def fetch():
         import fetch_roads
         s, w, n, e = BOX[1], BOX[0], BOX[3], BOX[2]
         rows, cols = (2, 2) if areas.AREA in ("boise", "missoula", "homedale", "eaglecap") else (1, 1)       # many streets: four smaller questions
-        ways, nodes = {}, {}
+        ways, nodes = {}, {}      # crossings stay: without them a trail ends a few steps short of the road (Angels Landing from The Grotto)
         for r in range(rows):
             for c in range(cols):
                 box = f"{s + (n - s) * r / rows:.5f},{w + (e - w) * c / cols:.5f},{s + (n - s) * (r + 1) / rows:.5f},{w + (e - w) * (c + 1) / cols:.5f}"
                 q = (f'[out:json][timeout:240];way["highway"~"^({"|".join(CLASSES)})$"]'
-                     f'["footway"!~"sidewalk|crossing|traffic_island"]["service"!~"parking_aisle|drive-through"]["area"!="yes"]({box})->.w;'
+                     f'["footway"!~"sidewalk|traffic_island"]["service"!~"parking_aisle|drive-through"]["area"!="yes"]({box})->.w;'
                      '.w out body qt;node(w.w)->.n;.n out skel qt;(node.n["barrier"];node.n["ford"];);out body qt;')
                 for el in fetch_roads.overpass(q):
                     if el["type"] == "way":
@@ -131,6 +131,10 @@ def tidy(t):
             out["sac"] = max(out.get("sac", 0), 6 if climbs(t) == 1 else 4)
         if t.get("motorroad") == "yes":
             out["motorroad"] = "yes"
+    elif t.get("sac_scale"):              # elsewhere only what is a climb: a walker is sent there last, and told (dress() in js/plan-worker.js)
+        hard = max(SAC.get(s.strip(), 0) for s in t["sac_scale"].split(";"))
+        if hard >= 5:
+            out["sac"] = hard
     for k in MODES:
         for key in (k, k + ":conditional"):
             if t.get(key):
@@ -391,6 +395,8 @@ class Records:
                     add(official(p), f["geometry"])
                 elif (not areas.ONTARIO or p.get("src") == "ONT") and blm_record("trails", p):
                     add(blm_record("trails", p), f["geometry"])
+                elif re.match(r"(Not for motor vehicles|Foot and horse only)[^/]*$", p.get("state") or "") and not p.get("motor"):       # Idaho Parks: it can only take away
+                    add(["B", p.get("name", ""), "", "State record: Not for motor vehicles"], f["geometry"])
                 elif season(p):
                     add(season(p), f["geometry"])
             for f in layer("roads_added", area):
