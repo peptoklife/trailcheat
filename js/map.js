@@ -1868,6 +1868,16 @@
     else atPoint(at).forEach(function (a) { if (under(a, at)) ['WA', 'NH'].forEach(function (c) { if ((a.states || []).indexOf(c) >= 0) code = c; }); });
     return SNOW_FROM[code] || null;
   }
+  function snowSays(el, p, at) {
+    var snow = snowFrom(p, at), day = snow && copied('snow_trails', '', at), a;
+    if (!snow) { row(el, 'Note', 'Grooming, snow depth and closures are not shown. Ask the ranger district.'); return; }
+    row(el, 'Line from', snow.by + (day ? ', copied ' + day : ''));
+    row(el, 'Season', snow.season);
+    row(el, 'Note', SNOW_CHECK + ' This map does not know what is groomed or closed today.');
+    a = document.createElement('a');
+    a.href = snow.url; a.textContent = snow.page; a.rel = 'noopener'; a.target = '_blank'; a.className = 'site-link';
+    el.appendChild(a);
+  }
   // Rules of a park that hold on all of its ground, by the name of the land: said on a tap on the land, and on a road or trail there. Read
   // 27 Dec 2026 in the park's own rules (Baxter State Park rules of 2024, sections 3 to 5, and baxterstatepark.org/general-info; nps.gov/acad, bicycling).
   var LAND_RULES = {
@@ -2170,15 +2180,7 @@
       h.textContent = p.name || 'Snowmobile trail';
       row(el, 'Number', p.id);
       row(el, 'Use', LEGEND.trailSnow.label);
-      var snow = snowFrom(p, at);
-      if (snow) {
-        var snowDay = copied('snow_trails', '', at), snowLink = document.createElement('a');
-        row(el, 'Line from', snow.by + (snowDay ? ', copied ' + snowDay : ''));
-        row(el, 'Season', snow.season);
-        row(el, 'Note', SNOW_CHECK + ' This map does not know what is groomed or closed today.');
-        snowLink.href = snow.url; snowLink.textContent = snow.page; snowLink.rel = 'noopener'; snowLink.target = '_blank'; snowLink.className = 'site-link';
-        el.appendChild(snowLink);
-      } else row(el, 'Note', 'Grooming, snow depth and closures are not shown. Ask the ranger district.');
+      snowSays(el, p, at);
     } else if (s === 'land' && region.id === 'CH') {
       h.textContent = p.name || p.kind;
       if (p.kind === 'No data') row(el, 'Note', 'This map has no roads, trails or protected areas here, only the map pictures. Close in, the topo map is empty too: switch to Satellite.');
@@ -2929,6 +2931,12 @@
       if (land && land.properties.kind === 'Tribal land') row(node, 'Access', 'Tribal land: the tribe’s rules apply. Ask the tribal office before you enter.');
       if (land && land.properties.name === SHARED) sharedSays(node);
       else if (land && land.properties.kind === 'Military land') row(node, 'Warning', 'Military land: stay out unless the installation says it is open.');
+    }
+    // Most snowmobile trails run on a road or trail that the map draws too, and that one answers the tap: its dates are for wheels or feet, so the winter's are said below them.
+    var sled = node && /^(mvum_roads|mvum_trails|roads_added|trails)$/.test(src) && hits.filter(function (f) { return f.layer.source === 'snow_trails'; })[0];
+    if (sled) {
+      row(node, 'Also here in winter', (/snowmobile trail/i.test(sled.properties.name || '') ? sled.properties.name : sled.properties.name ? sled.properties.name + ', a snowmobile trail' : 'Snowmobile trail') + ', over snow only');
+      snowSays(node, sled.properties, e.lngLat);
     }
     if (node && map.getLayer('hunt-fill') && map.getLayoutProperty('hunt-fill', 'visibility') !== 'none') {
       var unit = ask(e.point, ['hunt-fill'])[0];
