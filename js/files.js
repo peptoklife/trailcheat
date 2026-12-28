@@ -173,11 +173,12 @@
       if (p.differ) say.push(p.differ);
       if (noDates(p)) { say.push('The record gives no dates and no vehicles: ask the ranger district.'); flag = 'no dates in the record'; } else VEHICLES.words(p).forEach(function (w) { say.push(w[1] + ': ' + w[2] + '.'); });
       if (p.nodates) say.push('Open only part of the year by its rule, but the dates are not in the record. Ask the ranger district before you go.');
+      if (p.state_ask) say.push(VEHICLES.stateWords(p));
       if (B.isRubicon(source, p)) say.push(B.RUBICON);
       if (flag) { /* nothing to compare */ } else if (!['jeep', 'atv', 'motorcycle', 'ask_car', 'ask_utv', 'ask_atv', 'ask_motorcycle'].some(function (k) { return inSeason(p[k], day); })) flag = 'closed on ' + dayText;
       else if (who && kind !== 'bicycle') {
         var v = kind === 'utv' ? !narrow && p.atv : p[kind === 'car' ? 'jeep' : kind], maybe = p['ask_' + kind];
-        if (maybe) flag = inSeason(maybe, day) ? 'not certain for ' + who + ', read the notes' : 'closed to ' + who + ' on ' + dayText;
+        if (maybe && v && inSeason(v, day)) { /* listed that day; the state's season is another part of the year */ } else if (maybe) flag = inSeason(maybe, day) ? 'not certain for ' + who + ', read the notes' : 'closed to ' + who + ' on ' + dayText;
         else if (!v) flag = 'not open to ' + who;
         else if (!inSeason(v, day)) flag = 'closed to ' + who + ' on ' + dayText;
       }
@@ -218,13 +219,13 @@
         limit(p.note);
         if (who) flag = 'no motor vehicles or bicycles';
       } else {
-        say.push(LEGEND[p.motor ? 'trailMotor' : 'trailOther'].label + '.');
+        say.push(LEGEND[p.motor ? p.unsure || p.about === window.BCM.BY_NAME ? 'trailMotorName' : 'trailMotor' : 'trailOther'].label + '.');
         if (p.rating) say.push('BLM rating: ' + p.rating + '.');
         if (p.vehicle === '4x4 route') say.push('El Dorado County calls it a 4-wheel drive route. No vehicle classes or dates are listed. Not a legal statement: check county rules.', B.RUBICON);
         else if (p.vehicle) say.push('Trail class in its inventory: ' + p.vehicle + '. Inventory status: ' + (p.status || 'not given') + '. No dates or width limits are listed.');
         if (p.vehicle && p.status !== 'Open') flag = 'not confirmed open';
         var state = p.by || /^State record/.test(p.note || '');      // only the state has it: no listing by BLM
-        if (p.use && !p.state) say.push((/^OpenStreetMap/.test(p.by || '') ? 'Mapped as' : /^Bureau of Land Management/.test(p.by || '') ? 'Recorded as' : p.by ? 'The state lists it as' : state ? 'Only the state’s record says motor vehicles are allowed. Recorded as' : B.VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as') + ': ' + p.use + '.');
+        if (p.use && !p.state) say.push((/^OpenStreetMap/.test(p.by || '') ? 'Mapped as' : p.unsure || /^Bureau of Land Management/.test(p.by || '') ? 'Recorded as' : p.by ? 'The state lists it as' : state ? 'Only the state’s record says motor vehicles are allowed. Recorded as' : B.VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as') + ': ' + p.use + '.');
         if (p.state) say.push('Idaho Parks and Recreation (trails.idaho.gov) lists it as: ' + p.state + '.');
         if (p.differ) say.push(p.differ);
         var fitsNote = B.useFits(p);
