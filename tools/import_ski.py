@@ -430,7 +430,7 @@ def height_wait(js):
 
 def on_list(text):
     """Most dashed runs were compared with the resort's list of runs, not with its drawn map: say so (28 Dec 2026)."""
-    return re.sub(r"([Nn]ot on the resort(?:'|’)s )map\b", r"\1list", text)
+    return re.sub(r"([Nn]ot on the resort(?:'|’|&#x27;)s )(?:page or )?map\b", r"\1list", text)
 
 
 def labels(app):
