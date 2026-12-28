@@ -195,7 +195,7 @@
       } else if (p.wilderness) {
         say.push('In wilderness: foot and horse only. No motor vehicles or bicycles.');
         limit(p.note);
-        flag = who ? 'no motor vehicles or bicycles' : '';
+        flag = who || p.note ? 'no motor vehicles or bicycles' : '';
       } else {
         say.push(LEGEND[p.motor ? 'trailMotor' : 'trailOther'].label + '.');
         if (p.rating) say.push('BLM rating: ' + p.rating + '.');

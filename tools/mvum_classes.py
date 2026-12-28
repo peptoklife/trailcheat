@@ -245,6 +245,10 @@ def split(d, feats):
         if r[0] not in ("R", "T", "B"):
             recs.append(r)
             continue
+        if len(r) > 11:                                       # another agency's closure on the same track (Records.match): it stays with the record
+            found = [new for new, _ in mine.get(json.dumps(bare(r[:11])), ())]
+            recs.append(found[0] + [""] * (11 - len(found[0])) + r[11:] if len({json.dumps(f) for f in found}) == 1 else r)
+            continue
         rows = {json.dumps(new): new for new, _ in mine.get(same, ())} or {"": r}
         if len(rows) > 1:
             choose[i] = {k: (len(recs) + n, [g for new, g in mine[same] if json.dumps(new) == k]) for n, k in enumerate(rows)}
@@ -295,14 +299,14 @@ def bare(rec):
     """A record without the three classes and without what Idaho Parks' record shuts out."""
     if rec[0] == "B":
         return rec[:4] + (["land"] if "land" in rec[4:] else [])          # not one of the classes: it says whose land it is
-    rec = list(rec[:7])
+    also, rec = rec[11:], list(rec[:7])
     while len(rec) > 6 and not rec[-1]:
         rec.pop()
-    return rec
+    return rec + (["also"] + also if also else [])
 
 
 def shuts(rec):
-    return any(w != "land" for w in rec[4:]) if rec[0] == "B" else len(rec) > 10
+    return any(w != "land" for w in rec[4:]) if rec[0] == "B" else bool(rec[10:11] and rec[10])
 
 
 def away(road, lines):

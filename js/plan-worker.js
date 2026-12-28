@@ -171,7 +171,7 @@ function sameRoad(name, rec) {
   return (own.length > 3 && String(name).toLowerCase().indexOf(own) >= 0) || (rec[0] === 'R' && /\b(NF|NFD|FS|FR|FSR|USFS|Forest (Service )?Road|Development Road)[ -]*#?\d/i.test(name)) || words(rec[1]).some(function (w) { return a.indexOf(w) >= 0; });
 }
 // The fields of a Forest Service record ("R", "T"), in the order of mvum_record() in tools/build_routes.py. Empty ones at the end are left out.
-var FIELDS = ['kind', 'name', 'symbol', 'car', 'motorcycle', 'atv', 'park', 'jeep', 'wide', 'undated', 'bars'];
+var FIELDS = ['kind', 'name', 'symbol', 'car', 'motorcycle', 'atv', 'park', 'jeep', 'wide', 'undated', 'bars', 'second'];
 function field(rec, name) { return rec[FIELDS.indexOf(name)] || ''; }
 // same: false when a record on a main road is about another road beside it (sameRoad), which is only worth a warning
 var USES = LISTS.uses;
@@ -238,6 +238,10 @@ function judge(row, rec, flag, kind, d, same, days) {          // null: leave it
         if (why.name && !big) say |= F.called;         // its own name says closed that day, its record lists it
         if (why.bars && !big) say |= F.doubt;          // Idaho Parks' "no" beats a listed "yes" (bars() in tools/build_routes.py)
       }
+      if (!shut && !sure && !big && same !== false) {  // the record is only beside this road, or on a part of it: its limit is said all the same, and the road used last
+        if (why.ask) say |= F.width;
+        if (why.unread) say |= F.unread;
+      }
       if (rec[0] !== 'B' && !shut && sure) {
         // The permit the record names ("park", tools/fetch_mvum.py; its words are PARKS in js/map.js). A car or truck with a plate needs one on South Dakota's trails only.
         if (/^blackhills/.test(rec[6]) && (kind !== 'car' || rec[0] === 'T' && rec[6] !== 'blackhillswy')) say |= F.permit;
@@ -256,7 +260,7 @@ function judge(row, rec, flag, kind, d, same, days) {          // null: leave it
     if (r.v === 'closed' && (sure || path && why.order)) return null;
     if (why.old && sure) say |= F.unread;
   }
-  if (t.winter && kind !== 'foot' && [].concat(days || d).some(function (n) { return within(1201, 331, n); })) {      // "(Closed in Winter)" in its name: closed, but where an agency's record lists it for the day the two disagree
+  if (t.winter && kind !== 'foot' && [].concat(days || d).some(function (n) { return LISTS.inDates(t.winter === 'closed' ? '12/01-03/31' : t.winter, n); })) {      // "(Closed in Winter)" or "(Closed May 1 - October 31)" in its name: closed, but where an agency's record lists it for the day the two disagree
     if (listed) { listed = false; doubt = true; say = say & ~F.clear | F.called; } else if (!(say & F.called)) return null;
   }
   if (t.noatv && (kind === 'utv' || kind === 'atv' && t.noatv !== 'utv')) return null;
@@ -288,7 +292,7 @@ function judge(row, rec, flag, kind, d, same, days) {          // null: leave it
   // A grade 5 track can be a short cut but should not beat a maintained
   // road on a small estimated time difference. Do not inflate the ETA.
   if (kind === 'car' && cls === 'track' && t.tracktype === 'grade5') cost *= 1.25;
-  if (say & F.near && !beside || say & (F.unlisted | F.doubt | F.offseason | F.unread | F.called) || doubt || why.ask && sure && !big) cost *= 6;          // perhaps closed, or not settled by the record: only where nothing else gets there
+  if (say & F.near && !beside || say & (F.unlisted | F.doubt | F.offseason | F.unread | F.called) || doubt || why.ask && !big) cost *= 6;          // perhaps closed, or not settled by the record: only where nothing else gets there
   if (a.ends) cost *= 4;                         // for people going to a place on it, not for passing through
   if (say & F.ground) cost *= 1.6;
   if (say & F.norec && !doubt) cost *= 1.25;
@@ -538,7 +542,7 @@ function tell(g, w, way, a, b) {           // a found way, as the page needs it
     out.secs += m / (w.kmh[e] / 3.6);
     Object.keys(F).forEach(function (k) { if (say & F[k]) out.sums[k] += m; });
     if (say & F.offseason) { var o = g.recs[g.rec[e]][1]; if (o && out.offs.indexOf(o) < 0) out.offs.push(o); }
-    if (say & F.unread) { var lim = g.recs[g.rec[e]][3]; if (out.limits.indexOf(lim) < 0) out.limits.push(lim); }
+    if (say & F.unread) { var lim = g.recs[g.rec[e]]; lim = lim[0] === 'B' ? lim[3] : field(lim, 'second'); if (out.limits.indexOf(lim) < 0) out.limits.push(lim); }
     if (say & F.official && out.lists.indexOf(g.recs[g.rec[e]][3]) < 0) out.lists.push(g.recs[g.rec[e]][3]);
     if (say & F.season) { var t = g.rows[g.row[e]][1], r = g.recs[g.rec[e]]; if (r && /^[RT]$/.test(r[0]) && LISTS.record(r, field).p.nodates && out.seasons.indexOf(NODATES) < 0) out.seasons.unshift(NODATES); Object.keys(t).forEach(function (k) { if ((/conditional$/.test(k) || k === 'seasonal') && out.seasons.indexOf(t[k]) < 0 && out.seasons.length < 3) out.seasons.push(t[k]); }); }
     var bare = !!(say & (F.norec | F.near | F.alpine | F.unlisted | F.wide | F.doubt | F.cross | F.unread | F.called)), last = out.parts[out.parts.length - 1];
