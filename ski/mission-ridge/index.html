@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-code="code-ccecc3010091">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="/vendor/maplibre-gl/maplibre-gl.css">
 <link rel="stylesheet" href="/ski/app/css/explore.css">
 <link rel="stylesheet" href="/ski/app/css/weather.css">
+<link rel="stylesheet" href="/ski/app/css/look.css">
 <script src="/vendor/maplibre-gl/maplibre-gl.js" defer></script>
 <script src="/js/storage.js" defer></script>
 <script src="/ski/app/js/words.js" defer></script>
@@ -22,6 +23,7 @@
 <script src="/ski/app/js/snow.js" defer></script>
 <script src="/ski/app/js/cable.js" defer></script>
 <script src="/ski/app/js/weather.js" defer></script>
+<script src="/ski/app/js/look.js" defer></script>
 <script src="/ski/app/js/explore.js" defer></script>
 <script src="/ski/app/js/map.js" defer></script>
 </head>
@@ -48,7 +50,7 @@
 <div class="sorter"><span id="count" role="status">Loading…</span><label>Sort <select id="sort"><option value="drop">Biggest drop</option><option value="ft">Longest</option><option value="max">Steepest</option><option value="name">Name</option></select></label></div><ul id="runs-list" class="rows"></ul><p class="fine">Not drawn: Strawberry Short Cut, Pika Peak, Hot Dog Hill, Pyramid Park, Bomber Access Road, Windy Ridge Road, Tower 10, Lower WaWa, Nertz, Lip Lip Face, Bathtub, Bear Scat, Bomber Chute, No Name, Upper Upper Toke, Kawakami, Micro 2, Micro 3, Micro 5, Jim Jack&#x27;s, Diving Board, High Voltage, Shot 6, Seldom Seen, The Humps, Main Chute, Main Bowl, Hour Glass, Squirrel Chute, LibTech&#x27;s 100LAPS Park, Lil Bombers Park. Dashed runs are not on the resort’s list.</p></div>
 <div id="pane-ways" hidden><p>Ways down that start at a lift top and end at a lift, with no lift ride between.</p><ul id="ways-list" class="rows"></ul><p class="fine">Worked out from the map lines. Some joins are short and unmarked. The map does not know what is open.</p></div>
 <div id="pane-lifts" hidden><ul id="lifts-list" class="rows"></ul></div>
-<div id="pane-places" hidden><p>Ski Patrol: No patrol phone number was found. In an emergency tell any lift operator or call <a href="tel:911">911</a>.</p><ul id="places-list" class="rows"></ul><p class="fine">Days and hours change. Check <a href="https://www.missionridge.com/">missionridge.com</a>.</p></div></div></aside>
+<div id="pane-places" hidden><p>Ski Patrol: No patrol phone number was found. In an emergency tell any lift operator or call <a href="tel:911">911</a>. The resort writes: “Contact Ski Patrol wearing red parkas/jackets with white crosses. They can be contacted through a lift attendant or other area Team Members” (<a href="https://www.missionridge.com/safety/" target="_blank" rel="noopener">its own page</a>, read December 28, 2026). Outside operating hours no ski patrol is there for rescues, also inside the boundary. Its uphill page: “In case of emergency, call 911 for Chelan County Search and Rescue” (<a href="https://www.missionridge.com/uphill-policy/" target="_blank" rel="noopener">that page</a>, read December 28, 2026).</p><ul id="places-list" class="rows"></ul><p class="fine">Days and hours change. Check <a href="https://www.missionridge.com/">missionridge.com</a>.</p></div></div></aside>
 <aside id="run" class="sheet" hidden aria-label="Run details"><button class="close" type="button" aria-label="Close">×</button><button id="back" type="button">‹ All runs</button><div id="run-body"></div><a class="btn" href="https://www.missionridge.com/mountain-report/" target="_blank" rel="noopener">Open today ↗</a></aside>
 <aside id="dir" class="sheet" hidden aria-label="Directions">
 <button class="close" type="button" aria-label="Close">×</button><h2>Directions</h2>

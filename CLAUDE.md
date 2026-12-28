@@ -242,10 +242,17 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - Trails are USGS's and OpenStreetMap's in both states; no snowmobile or ATV trails were found that may be used. `LAND_RULES` in `js/map.js` says the rules of Baxter and Acadia on every tap there: read the parks' pages again each spring.
   - The Maine and New York corners of the New Hampshire and Vermont squares get these records when those squares are fetched again.
 - West Virginia and Virginia (27 Dec 2026): the Hatfield-McCoy counties and Shenandoah first. Sources, terms and what was left out: top of `tools/west_virginia.py`, `tools/virginia.py` and of the module of each neighbor. The state's trail inventory is used for Hatfield-McCoy only.
-  Ohio and Maryland have no page of their own yet (`LATER` in `tools/build_state_pages.py`): only corners of squares reach into them.
+- Ohio (27 Dec 2026): the Wayne National Forest's riding first: `mondaycreek`, `athensoh`, Hanging Rock in `beechfork` and its north end in `jacksonoh`. Sources, terms and what was left out: top of `tools/ohio.py`. The Wayne opens its motor trails on the first Friday in April and
+  closes them on the first Monday in December: `fetch_mvum.py` shows the days that are open in every year (April 7 to November 30). Read www.fs.usda.gov/r09/wayne/recreation each spring, and the Greendale closure in `layers/permits.json` after December 31, 2026.
+- Kentucky (27 Dec 2026): the Red River Gorge first; sources in `tools/kentucky.py`. Some of its roads close in winter by an alert, not in the motor vehicle use data: a rule in `layers/permits.json` (`red-river-winter-roads`) says it.
+  Read the Daniel Boone National Forest's alerts again in spring and take it out when the roads open.
+- A trail closed on fixed days with no motor record of its own carries `closed_on` ("12/15-03/31"; Badin Lake, `tools/fetch_mvum.py`): `js/ride.js` hides it on those days and the planner leaves it out (`"C"` records). A new property of a
+  layer must be added to `KEEP` in `build_layers.py`, or it is dropped without a word.
+  The District of Columbia has no page of its own (`LATER` in `tools/build_state_pages.py`): only corners of squares reach into it.
 - Riding parks that sell permits (Hatfield-McCoy, Windrock; the owner's decision, 26 Dec 2026): never their own maps, only public records and OpenStreetMap. The feature carries `park` ("hatfield"), `PARKS` in `js/map.js`
   holds the words and the fixed links to the park's own maps. A trail, a road and a site can carry it.
 - OpenStreetMap files: `osm_local.py --make states-east <states>` makes a file of its own for some states; the first file that holds every state of an area is read.
+- `tools/check_built.py <id>` (28 Dec 2026): do an area's layers still say what its sources say? `make_area.py` runs it at its end, and `storage.py --layers` refuses an older copy. `data/<id>/built.json` lists the sources a build read.
 - `data/` holds source GeoJSON (WGS84). `python3 tools/build_layers.py` writes the trimmed
   files the site loads from `layers/`. Edit `data/`, rerun the tool, commit both.
 - Visitors' phones must not query agency servers for vector layers. Fetch once, simplify,
@@ -284,6 +291,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Badges of public sites always stay, but for places of care for children or patients and juvenile facilities (`roads.care`). A name kept against the rules goes in `ALLOW` with the reason.
 - A route is drawn once. A trail that the MVUM shows as a motor route is left out of the hiking trails
   (`tools/build_layers.py`), or the green line hides the motor color.
+- A trail that only its name calls a motor trail ("OHV Trail 99": `named_motor()` in `tools/build_layers.py`) is dashed brown, "not confirmed", with its own sample and switch. The map knows it by
+  the words of `BY_NAME`, which stand in `build_layers.py` and `js/map.js`: keep the two the same. Drawn the same way, by the mark `unsure`: a trail that only the USGS copy of a BLM record, together with its name or a riding area's own page,
+  calls one (`recorded_yes()`). Such a "Yes" alone is only said at a tap. The states' own records of Michigan, Minnesota and Wisconsin are lists: solid, "State lists it as". A new map layer that answers a tap must be added to `TAP` in `js/map.js`.
 - Public land is shaded by who manages it (national forest, BLM, state, other federal), with its own switch.
 - Campgrounds, trailheads, rental cabins, picnic and boating sites and sno-parks are badges (a colored disc with a
   white picture). The pictures live in `js/legend.js` as plain shapes so the site, the panel and the PDFs draw the
@@ -336,8 +346,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   source's tolerance near zero. The light is soft on purpose (`setLight`), or the slabs show as stripes. Buildings are at real height, also when hills are at 1.5.
   Never name a building or say whose it is. Not on the sheets.
 - Tall buildings of a city in 3D (`AREA=<id> python3 tools/build_city_buildings.py --fetch`, then without `--fetch` -> `layers/<id>/buildings.json`, 27 Dec 2026, asked for by the owner): over about five floors
-  (18 m to a real roof), Boise first, then Colorado Springs (`pikespeak`), Albuquerque (`cedropeak`), Reno (`truckee`, `reno`), Denver (`evergreen`) and Salt Lake City (`saltlakecity`); a new city is one entry in `CITIES` (lidar from the fast public store, `"store"`, unless The National Map has a newer flight, `"lidar"`), and its name in the texts that list the cities (`js/map.js`, `map.html`, `tools/sources.py`). An area in the storage gets a new version folder: upload it first. Same source, layer, switch and light as Granite's, but one calm color, no roof slabs. Outlines: OpenStreetMap (ODbL), USA Structures where it has none.
-  Heights and steps: USGS 3DEP lidar (public domain). Newer than the flight: the height in OpenStreetMap (`s` "told") or floors times the middling floor height there (`s` "floors": the tap says "about"). Neither: left out and listed, never guessed.
+  (18 m to a real roof), Boise first, then Colorado Springs (`pikespeak`), Albuquerque (`cedropeak`), Reno (`truckee`, `reno`), Denver (`evergreen`), Salt Lake City (`saltlakecity`), Las Vegas (`redrocknv`), Phoenix with Tempe and Scottsdale (`phoenix`, `lakepleasant`) and Tucson (`tucson`); a new city is one entry in `CITIES` (lidar from the fast public store, `"store"`, unless The National Map has a newer flight, `"lidar"`), and its name in the texts that list the cities (`js/map.js`, `map.html`, `tools/sources.py`). An area in the storage gets a new version folder: upload it first. A city over two areas: each building belongs to the area that holds its middle. Same source, layer, switch and light as Granite's, but one calm color, no roof slabs. Outlines: OpenStreetMap (ODbL), USA Structures where it has none.
+  Heights and steps: USGS 3DEP lidar (public domain). Newer than the flight: the height in OpenStreetMap (`s` "told") or floors times the middling floor height there (`s` "floors": the tap says "about"). Homes and other buildings have their own floor height; a kind not on record takes the lower one, and over ten floors it is left out. Neither: left out and listed, never guessed.
   Some flights call every roof over 50 m noise, or have no points at all on dark roofs: `solid()` and `gap` take care of that. Read the tool's DIFFERS and GAP lists and look at each of them.
   A tap in 3D (`towerAt()` in `js/map.js`) gives the height and where it comes from, never a name or an owner: the tool stops and `check_area.py` fails if one slips in. `--look <folder>` draws every building over its lidar: look before publishing.
 - Ski areas in 3D and in "Look around" on the MAIN map (`js/ski3d.js`, 27 Dec 2026, asked for by the owner): lifts, buildings and trees of every resort in `SKI`. `resort()` in `js/map3d.js` loads the file with the first 3D look within about a mile of one,
@@ -490,6 +500,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
     that area's `mvum_*`, `trails`, `roads_added`, `land` and `wilderness`), then `--list` puts `routes` back in `areas.json` (`build_layers.py` also finds it by itself).
   - `OSM_CACHE` keeps the Overpass answers; delete an area's file there to fetch it again. Areas join at shared points one step past the border. `WIDER` (in the tool and in `js/plan.js`: keep them the same)
     carries Granite's and Eagle Cap's roads over the gaps to the next area. A new area not on the grid may need the same.
+  - A road piece carries the land of most of it. Stretches of 30 m or more on other land (First Nation or tribal, restricted, not on record as public) are in `spans` of `routes.json` and are said with
+    their own length. A file from before 28 Dec 2026 has none: `AREA=<id> python3 tools/build_routes.py --land` adds them, with nothing fetched. Test: `node tools/test_lands.js`.
   - Never say a route is open or legal. No record, private-looking ground, highways for off-highway vehicles, gates and fords are said; a road marked private, closed or not for the vehicle is left out.
     No route: say so and offer a straight line, never invent a road. The warning words under the route, in the GPX and while following must stay.
   - Closures told in words (28 Dec 2026): a place in `layers/permits.json` with a "Closed" rule carries `shut`: what the planner leaves out and on which days, written by hand from the rule's own words, or one
@@ -497,10 +509,18 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
     is never closed. Where a closure begins on a road, the network is cut there (`cut()` in `js/plan-worker.js`). A closure without an end stays until somebody has read that the road is open: age opens nothing. `usual` only from the
     agency's own words: from then on the road is used last, "usually open by now, check first". `tools/check_first.py` says when to read each of them again. A trip that begins, ends or passes there says what is closed, when we read it, and links the page; Follow is off
     when a point lies in a closure, and a followed trip is held against the closures of the day. After any change: `node tools/check_shut.js` (`--store <folder>` for squares kept in storage).
+  - Safety rules of the planner (28 Dec 2026, after an outside review): a day that has passed or does not exist is never judged by (`picked()`, `oldDay()`): today counts, and the trip asks for a new date.
+    A dated "no" on a broader OpenStreetMap word (`access:conditional`) beats a plain "yes" on a narrower one, unless that has dates of its own. A closure to February 28 holds on the 29th.
+    In a dated rule a restricting word ("no", "private" ...) whose days cannot be read refuses, and a "yes" with such days opens nothing (`dated()`); hours, weekdays, widths and "snow" are only said.
+    A straight line through ground or a place closed to everyone locks "Follow"; one across a road closed to motors is said. "Follow" and "Save to file" wait for the list of rules.
+    A followed trip keeps the planner's warnings (`trip-notes`) and is judged again each day and half hour, also by the seasons in the roads' own records (`seasons()` in the worker).
+    Without signal the planner goes by the saved list (`X-No-Signal`, with its day in `X-BCM-Saved`) and says "Closures as saved on <day>, no signal now: newer ones may exist."
+    What the map or the planner leaves out for a limit is never called "listed" in a popup or a file (`B.closedWords`). Tests: `node tools/check_shut.js`, `node tools/test_newyear.cjs`.
   - Driving time is a range for cars only: OSRM's published speeds by class, surface and grade, and one and a half times that. No time for other machines or on foot: nothing to base it on.
     Posted limits (`kmh` on main roads, 27 Dec 2026) come with the next build of an area's `routes.json`; an older file keeps the typical speeds.
   - A state trail with closed days (`tools/seasons.py`, a note on the trail) is record `N`: on a closed day a path that is the trail is left out for motors, a road or track it follows is said and used last. A sure Forest Service or
-    BLM record of the same road goes before it. Build `routes.json` after `build_layers.py`, or the season is missing.
+    BLM record of the same road goes before it. For a Forest Service route `tools/shared_seasons.py` therefore writes the state's days on the route itself (`state_trail`, `state_off`, cut where the state's trail
+    joins and leaves it): days the two disagree on are "not certain" in the popup, dashed in the ride view, and used last and said by the planner (`state()` in `js/vehicles.js`). Not done for BLM records: none shares such a trail (27 Dec 2026). Build `routes.json` after `build_layers.py`, or the season is missing.
   - The list of the agency that runs a trail beats OpenStreetMap's plain "no" (`OFFICIAL` in `tools/build_routes.py`, record `A`, 27 Dec 2026): Hatfield-McCoy so far, only for the vehicles the list names, always with
     "permit needed, daylight only" (`LISTS` in `js/plan.js`). Dates, gates, private ground and a word for that one machine still win. `OWNERS` there holds a private road's own rules (Mount Washington Auto Road).
   - The worker is loaded by a script, so it is named in `copySite()`; `routes.json` is saved with an area's other layers. `B.pick` hands a Search result to the trip, `B.busy` keeps taps for adding points.
@@ -744,6 +764,11 @@ from town (property lines less).
   county near the Sierra was found with terms that allow reuse. No FCC coverage files yet: `build_cell.py` needs California's.
   The MVUM has no routes for the Angeles National Forest and almost none for the Modoc and Six Rivers national forests, and BLM lists almost none in the north of the state: keep the warnings.
 - A copy of the repository may hold only some areas' files (sparse checkout): `build_layers.py` and `build_routes.py --list` leave the entries of the others in `layers/areas.json` as they are.
+- Trailheads and the planner (27 Dec 2026): a trail often begins at a crossing, a sidewalk or an aisle of a parking lot. `joined()` in `tools/build_routes.py` ties a loose trail end to the next road or trail over those (250 m at most) and keeps only that piece.
+  Never filter them out of the question to OpenStreetMap: Angels Landing then read 4.4 miles instead of 2.3, Cathedral Rock 3.7 instead of 0.5. A saved copy without them ("links") is fetched again by itself.
+  A trail that goes on past the aisle it touches has no loose end (Calico Tanks): `joined()` also starts from every point where a trail touches an aisle and no road is within 250 m on foot (28 Dec 2026).
+  `node tools/check_hikes.js` compares the planner with the official lengths of 77 famous hikes (`data/known_hikes.json`), both ways, and asks whether each trailhead is tied to its road: run it after a change to the planner or its files.
+  A star is more than 15 percent off; more than 25 or a loose trailhead is a fault on the map or a wrong point. A loose trailhead: build that square's `routes.json` again with this tool.
 - Trip planner roads: OpenStreetMap through Overpass, ODbL 1.0, asked one area at a time (`tools/build_routes.py`). Speeds: OSRM's `profiles/car.lua` (read 25 Dec 2026).
 - Not found yet: a sno-park list (try ODOT) and cell coverage (try the FCC broadband map).
   Leave a layer out rather than guess.

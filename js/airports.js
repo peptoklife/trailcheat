@@ -81,6 +81,7 @@
         terminals();
       }).catch(function () {
         if (held[a.id] !== 'asked' || tried[a.id] !== mine) return;
+        if (!on) { delete held[a.id]; return; }                // switched off meanwhile: no word about it, and asked for again when it is on
         held[a.id] = 'failed';
         B.toast('The terminal of ' + a.name + ' did not load, so the map is missing it. Move the map to try again.', true);
       });

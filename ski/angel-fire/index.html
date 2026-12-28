@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-code="code-8712de7fb962">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="/vendor/maplibre-gl/maplibre-gl.css">
 <link rel="stylesheet" href="/ski/app/css/explore.css">
 <link rel="stylesheet" href="/ski/app/css/weather.css">
+<link rel="stylesheet" href="/ski/app/css/look.css">
 <script src="/vendor/maplibre-gl/maplibre-gl.js" defer></script>
 <script src="/js/storage.js" defer></script>
 <script src="/ski/app/js/words.js" defer></script>
@@ -21,6 +22,7 @@
 <script src="/ski/app/js/extras.js" defer></script>
 <script src="/ski/app/js/cable.js" defer></script>
 <script src="/ski/app/js/weather.js" defer></script>
+<script src="/ski/app/js/look.js" defer></script>
 <script src="/ski/app/js/explore.js" defer></script>
 <script src="/ski/app/js/map.js" defer></script>
 </head>
@@ -79,7 +81,7 @@
 <svg class="bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="fill green" x="0.00" y="0" width="30.81" height="10"/><rect class="fill blue" x="30.81" y="0" width="46.21" height="10"/><rect class="fill black" x="77.02" y="0" width="20.04" height="10"/><rect class="fill expert" x="97.05" y="0" width="2.11" height="10"/><rect class="fill park" x="99.17" y="0" width="0.83" height="10"/></svg>
 <ul class="miles"><li><i class="dot green"></i>Easiest: 9.7 mi</li><li><i class="dot blue"></i>More difficult: 14.5 mi</li><li><i class="dot black"></i>Most difficult: 6.3 mi</li><li><i class="dot expert"></i>Expert only: 0.7 mi</li><li><i class="dot park"></i>Terrain park: 0.3 mi</li></ul>
 <p>31.4 miles of runs, measured along the lines on this map, without the dashed ones. The resort may count differently.</p>
-<h2>What this map is missing</h2><ul><li>Angel Express, a new six-seat chair, is not drawn. OpenStreetMap still has the old Lift #2 there, so that one is left out too. The new lift goes from the base to about 9,446 feet.</li><li>Not drawn, because OpenStreetMap has no line for them: Angel Food, Baa-Da-Boom, C-4, Corkscrew, Deer Glade, Domingo (the part between Upper and Lower), Grouse Blitz, Heaven Sent, Hell&#x27;s Gate, Kofler&#x27;s Run, Nitro, Turbulence, and the parks Sweet Street and Tank 9.</li><li>Runs drawn dashed are on OpenStreetMap but not on the resort&#x27;s list. Their ratings are OpenStreetMap&#x27;s.</li><li>Reaching Baa-Da-Bing, C-4, Detonator and Nitro takes a hike from the top of Southwest Flyer.</li><li>Dashed lines (Bear Glade Access, Easiest Way Down, Valley) are on OpenStreetMap but not on the ski area&#x27;s own list. Directions do not use them.</li><li>Dashed black and expert lines without a name are on OpenStreetMap only. Directions do not use them.</li><li>The resort lists parts (upper, lower and so on) of these runs. Each is one name here: El Sol.</li><li>The ski area boundary is not drawn. Follow the ropes and signs.</li><li>Directions cannot lead to: Baa-Da-Bing, Detonator, Short Fuse. They start from a hike, a gate or a way that is not in the map data.</li><li data-noway>The map data does not join these runs to the rest: Detonator. From there Directions lead nowhere, or only to a few spots close by.</li></ul>
+<h2>What this map is missing</h2><ul><li class="new-lift">New this winter and open, not drawn yet: Angel Express, a high-speed 6-person chair. OpenStreetMap has no line for it. It takes the place of the old Lift #2, which is left out. <a href="https://www.angelfireresort.com/trail-and-lift-status/" rel="noopener">The resort's own page</a>, read December 28, 2026.</li><li>Not drawn, because OpenStreetMap has no line for them: Angel Food, Baa-Da-Boom, C-4, Corkscrew, Deer Glade, Domingo (the part between Upper and Lower), Grouse Blitz, Heaven Sent, Hell&#x27;s Gate, Kofler&#x27;s Run, Nitro, Turbulence, and the parks Sweet Street and Tank 9.</li><li>Runs drawn dashed are on OpenStreetMap but not on the resort&#x27;s list. Their ratings are OpenStreetMap&#x27;s.</li><li>Reaching Baa-Da-Bing, C-4, Detonator and Nitro takes a hike from the top of Southwest Flyer.</li><li>Dashed lines (Bear Glade Access, Easiest Way Down, Valley) are on OpenStreetMap but not on the ski area&#x27;s own list. Directions do not use them.</li><li>Dashed black and expert lines without a name are on OpenStreetMap only. Directions do not use them.</li><li>The resort lists parts (upper, lower and so on) of these runs. Each is one name here: El Sol.</li><li>The ski area boundary is not drawn. Follow the ropes and signs.</li><li>Directions cannot lead to: Baa-Da-Bing, Detonator, Short Fuse. They start from a hike, a gate or a way that is not in the map data.</li><li data-noway>The map data does not join these runs to the rest: Detonator. From there Directions lead nowhere, or only to a few spots close by.</li></ul>
 <p>Your location stays on your phone. GPS can be off by 30 ft or more. Directions do not know what is open or how the snow is.</p>
 <p>Not made or checked by Angel Fire Resort. Runs and lifts open and close daily.</p><p>The 3D ground and every number here are worked out from OpenStreetMap and USGS data.</p><p>Runs, lifts and places: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>. Aerial photo: USGS / USDA NAIP. Elevation: USGS. Some buildings: USA Structures (FEMA, ORNL), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Tree cover on the topo map: <a href="https://registry.opendata.aws/dataforgood-fb-forests/">Meta and World Resources Institute</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <a href="/sources#3d-ski-maps">All sources</a>.</p></aside>
 <div id="toast" role="status" hidden></div><noscript><p class="warn">The web map needs JavaScript.</p></noscript>

@@ -18,16 +18,21 @@ import argparse
 import concurrent.futures
 import gzip
 import hashlib
+import http.client
 import json
 import os
 import re
 import shutil
+import socket
+import ssl
 import subprocess
 import tempfile
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
 
+import check_built
 import pack_layers
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -170,6 +175,8 @@ def stage_packs(ids, source, pending):
             raise SystemExit(f"Unknown area {name}")
         area = index[name]
         folder = Path(source) / area["from"] if area.get("from") else Path(ROOT) / "layers" / name
+        if not area.get("from") and check_built.main([name]):
+            raise SystemExit(f"{name}: nothing staged")
         with tempfile.TemporaryDirectory() as temp:
             work = Path(temp)
             for n in area["files"]:
@@ -219,6 +226,13 @@ def move_layers(ids):
         if not a or not all(os.path.exists(os.path.join(folder, n)) for n in names):
             raise SystemExit(f"{i}: not all of its files are in layers/{i}")
         pack_layers.check_area(a, Path(folder))
+        if check_built.main([i]):                # an older copy must not take the place of the right one
+            raise SystemExit(f"{i}: nothing stored, layers/areas.json is as it was")
+        kept = check_built.stored(a)
+        if a.get("from") and not kept:
+            print(f"{i}: its stored version is not on this computer, so not compared with it")
+        if lost := check_built.against_stored(a, kept):
+            raise SystemExit(f"{i}: nothing stored, layers/{i}/ is an older copy than the storage's. " + ". ".join(lost))
         a["from"] = stage(folder, names, "layers", i)
         print(f"{i}: {len(names)} files -> {a['from']}")
     write(json.dumps(index, separators=(",", ":")), "layers", "areas.json")
@@ -242,13 +256,29 @@ def stored():
     return sorted(set(out))
 
 
+# A time-out or a connection that broke off says nothing about the file, so it is asked for again. An answer never is, right or wrong
+DROPPED = (TimeoutError, socket.timeout, ConnectionError, ssl.SSLEOFError, http.client.IncompleteRead)
+AGAIN = 3
+
+
+def answer(ask):
+    """The body and the headers of an answer; asked again up to AGAIN times after a time-out or a dropped connection."""
+    for n in range(AGAIN + 1):
+        try:
+            with urllib.request.urlopen(ask, timeout=60) as r:
+                return r.read(), r.headers
+        except (OSError, http.client.IncompleteRead) as e:
+            if n == AGAIN or not isinstance(e, DROPPED) and not isinstance(getattr(e, "reason", None), DROPPED):
+                raise
+            time.sleep(2 * 2 ** n)
+
+
 def look(url):
     """What is wrong with one file as a browser would get it, or ''."""
     ask = urllib.request.Request(url, headers={"Origin": "https://trailcheat.com", "Accept-Encoding": "gzip", "User-Agent": "trailcheat-check"})
     try:
-        with urllib.request.urlopen(ask, timeout=60) as r:
-            body, h = r.read(), r.headers
-    except (urllib.error.URLError, OSError) as e:
+        body, h = answer(ask)
+    except (OSError, http.client.IncompleteRead) as e:
         return str(e)
     if h.get("Access-Control-Allow-Origin") not in ("*", "https://trailcheat.com"):
         return "no Access-Control-Allow-Origin: browsers will refuse it"

@@ -11,7 +11,7 @@
   function el(tag, text, cls) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
 
   /* ---------- trees: one small fir drawn many times. Each number set is east, north, ground, height. */
-  function trees(base, about, tall) {
+  function trees(base, about, tall, from) {
     var gl, prog, vao, u = {}, n = 0, at, unit, tr;
     function shader(type, text) { var s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); return s; }
     return {
@@ -23,11 +23,11 @@
           var b = r[0].bounds, p = maplibregl.MercatorCoordinate.fromLngLat([b[0], b[1]], 0), q = maplibregl.MercatorCoordinate.fromLngLat([b[2], b[3]], 0);
           unit = p.meterInMercatorCoordinateUnits(); at = { x: p.x, y: p.y, w: (q.x - p.x) / unit, h: (q.y - p.y) / unit, low: r[0].low };
           prog = gl.createProgram();
-          gl.attachShader(prog, shader(gl.VERTEX_SHADER, '#version 300 es\nprecision highp float;layout(location=0) in vec4 c;layout(location=1) in vec4 t;uniform mat4 m;uniform vec4 box;uniform float tall;out vec3 col;void main(){float h=t.w*655.35;float r=clamp(h*.28,1.5,4.2);float g=fract(dot(floor(t.xy*65535.),vec2(.618,.414)));vec3 p=vec3(t.x*box.x+c.x*r,t.y*box.y+c.y*r,(box.z+t.z*3276.75)*tall-1.5+c.z*(h+1.5));gl_Position=m*vec4(p,1.);col=mix(vec3(.17,.27,.18),vec3(.31,.42,.27),g)*c.w*(.72+.5*c.z);}'));
+          gl.attachShader(prog, shader(gl.VERTEX_SHADER, '#version 300 es\nprecision highp float;layout(location=0) in vec4 c;layout(location=1) in vec4 t;uniform mat4 m;uniform vec4 box;uniform float tall;uniform vec3 eye;out vec3 col;void main(){if(eye.z>0.&&distance(t.xy*box.xy,eye.xy)<eye.z){gl_Position=vec4(2.,2.,2.,1.);return;}float h=t.w*655.35;float r=clamp(h*.28,1.5,4.2);float g=fract(dot(floor(t.xy*65535.),vec2(.618,.414)));vec3 p=vec3(t.x*box.x+c.x*r,t.y*box.y+c.y*r,(box.z+t.z*3276.75)*tall-1.5+c.z*(h+1.5));gl_Position=m*vec4(p,1.);col=mix(vec3(.17,.27,.18),vec3(.31,.42,.27),g)*c.w*(.72+.5*c.z);}'));
           gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, '#version 300 es\nprecision mediump float;in vec3 col;out vec4 f;void main(){f=vec4(col,1.);}'));
           gl.linkProgram(prog);
           if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('trees: ' + gl.getProgramInfoLog(prog));
-          ['m', 'box', 'tall'].forEach(function (k) { u[k] = gl.getUniformLocation(prog, k); });
+          ['m', 'box', 'tall', 'eye'].forEach(function (k) { u[k] = gl.getUniformLocation(prog, k); });
           // Three layers of branches, each a cone, like a fir.
           var c = [], K = 6;
           [[0.06, 0.56, 1], [0.32, 0.79, 0.74], [0.6, 1, 0.46]].forEach(function (y, q) {
@@ -47,10 +47,12 @@
       },
       render: function (g, m) {
         if (!n) return;
+        var still = from(), e = still && still();          // looking around: real height, none beside the eye, fewer on a phone. Nothing while it arrives
+        if (still && !e) return;
         var M = new Float32Array(16), i;          // put the corner of the forest at zero and count in metres, or the trees shake
         for (i = 0; i < 4; i++) { M[i] = m[i] * unit; M[4 + i] = m[4 + i] * unit; M[8 + i] = m[8 + i] * unit; M[12 + i] = m[i] * at.x + m[4 + i] * at.y + m[12 + i] - m[8 + i] * unit * tr.transform.elevation; }          // MapLibre 4.7.1 counts height from the ground at the middle of the map
-        gl.useProgram(prog); gl.uniformMatrix4fv(u.m, false, M); gl.uniform4f(u.box, at.w, at.h, at.low, 0); gl.uniform1f(u.tall, tall);
-        gl.disable(gl.CULL_FACE); gl.bindVertexArray(vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 54, n); gl.bindVertexArray(null);
+        gl.useProgram(prog); gl.uniformMatrix4fv(u.m, false, M); gl.uniform4f(u.box, at.w, at.h, at.low, 0); gl.uniform1f(u.tall, e ? 1 : tall); gl.uniform3f(u.eye, e ? (e.x - at.x) / unit : 0, e ? (e.y - at.y) / unit : 0, e ? e.clear : 0);
+        gl.disable(gl.CULL_FACE); gl.bindVertexArray(vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 54, e ? Math.min(n, e.most) : n); gl.bindVertexArray(null);
       }
     };
   }
@@ -147,13 +149,13 @@
     // MapLibre 4.7.1 drops the ground height when code moves a 3D map, and the camera ends up under the hill. Put it back at every step.
     var trip = null, inside = map._elevateCameraIfInsideTerrain;
     map._elevateCameraIfInsideTerrain = function (t) {
-      if (ground && !map.handlers._terrainMovement) {
+      if (ground && !still && !map.handlers._terrainMovement) {
         var k = trip ? Math.min(1, (performance.now() - trip.t) / Math.max(1, trip.ms)) : 1, h = ground(t.center);
         t.elevation = k < 1 ? trip.h + (trip.to - trip.h) * k * k * (3 - 2 * k) : h;
       }
       var r = inside.call(map, t); r.elevation = t.elevation; return r;
     };
-    map.on('moveend', function () { trip = null; if (is3d) { map._elevationFreeze = false; map.triggerRepaint(); } });
+    map.on('moveend', function () { trip = null; if (is3d && !still) { map._elevationFreeze = false; map.triggerRepaint(); } });
     // Icons are hidden behind hills by a picture of the ground that the library can leave out of date. Draw it again when things settle.
     var stale = true;
     var due = 0;
@@ -174,13 +176,29 @@
 
     /* ---------- 3D */
     // The land is drawn this many times taller than real, so it looks steep. Buildings and trees are real height. Only the picture: every number stays real.
-    var TALL = 1.5, hasDem = false, ground = null, holes = false, told = 0, cables = null;
+    var TALL = 1.5, hasDem = false, ground = null, holes = false, told = 0, cables = null, real = null, still = null, watch = null;          // still: looking around, the one who says where the eye is
+    function land(times) {
+      map.setTerrain(times ? { source: 'dem', exaggeration: times } : null);
+      if (!map.terrain) return;
+      map.terrain.meshSize = innerWidth > 900 ? 232 : 176;          // finer ground than the usual 128. Over 240 does not fit the library's 16-bit counters
+      map.terrain.getElevationForLngLatZoom = times === 1 ? real : ground;          // MapLibre 4.7.1, kept in site/vendor
+    }
+    function stand(yes, keep) {
+      if (yes) {
+        if (!hasDem) return false;
+        if (!is3d) tilt(true, true);
+        still = watch; land(1); map.setMaxPitch(85); cables.show(false);
+      } else {
+        still = null;
+        if (!keep) { tilt(false, true); return true; }
+        map.setMaxPitch(70); land(TALL); cables.show(true);
+      }
+      return true;
+    }
     function tilt(on, quiet) {
       if (on && !hasDem) return;
       is3d = on;
-      map.setTerrain(on ? { source: 'dem', exaggeration: TALL } : null);
-      if (on && map.terrain) map.terrain.meshSize = innerWidth > 900 ? 232 : 176;          // finer ground than the usual 128. Over 240 does not fit the library's 16-bit counters
-      if (on && map.terrain) map.terrain.getElevationForLngLatZoom = ground;          // MapLibre 4.7.1, kept in site/vendor
+      land(on ? TALL : 0);
       map.dragRotate.enable(); map.touchPitch[on ? 'enable' : 'disable']();
       if (!on) map.setMaxPitch(0); else map.setMaxPitch(70);
       // Seen at a slant, names stand up so they can be read and arrows are a bit bigger.
@@ -213,12 +231,12 @@
     }
     setTimeout(slow, 10000);
     patient(o.base + 'data/dem.geojson').then(function (b) { return JSON.parse(new TextDecoder().decode(b)); }).then(function (have) { return heights(o.files, have, less); }).then(function (g) {
-      ground = function (p) { return g(p) * TALL; };
+      real = g; ground = function (p) { return g(p) * TALL; };
       map.addSource('dem', { type: 'raster-dem', tiles: ['dem://{z}/{x}/{y}'], tileSize: 512, encoding: 'terrarium', minzoom: 9, maxzoom: 14 });
       // Light and shadow on the slopes, under the lines.
       map.addSource('shade', { type: 'raster-dem', tiles: ['dem://{z}/{x}/{y}'], tileSize: 512, encoding: 'terrarium', minzoom: 9, maxzoom: 14 });
       map.addLayer({ id: 'shade', type: 'hillshade', source: 'shade', paint: { 'hillshade-exaggeration': 0.32, 'hillshade-shadow-color': '#0b1a26', 'hillshade-highlight-color': '#fff6e0', 'hillshade-accent-color': '#16242c', 'hillshade-illumination-anchor': 'map' } }, 'areas');
-      map.addLayer(trees(o.files, get('trees'), TALL), 'run-arrows');
+      map.addLayer(trees(o.files, get('trees'), TALL, function () { return still; }), 'run-arrows');
       cables = window.SkiCable({ map: map, lifts: o.data.lifts.features, ground: ground, color: W.lift.line, signs: '/ski/app/img/' });
       map.addLayer(cables, 'lift-names');
       map.addSource('built', { type: 'geojson', data: o.files + 'data/buildings.geojson', tolerance: 0, maxzoom: 17 });
@@ -488,6 +506,6 @@
       r.h.forEach(function (v, k) { d += 'L' + (k / (r.h.length - 1) * 230).toFixed(1) + ' ' + (50 - v / Math.max(30, hi) * 46).toFixed(1); });
       return { lines: out, path: d + 'L230 54Z', w: 230, h: 54, park: r.c === 'park', avg: r.avg, deg: r.max, light: function (yes) { if (yes) pick(r.ids); else if (at === null) pick([]); } };
     }
-    return { run: run, facts: facts, cable: function (p, at) { return is3d && cables ? cables.hit(p, at) : null; } };
+    return { look: { ready: function () { return hasDem; }, on: function () { return is3d; }, real: function (p) { return real(p); }, stand: stand, watch: function (f) { watch = f; } }, run: run, facts: facts, cable: function (p, at, most) { return is3d && cables && !still ? cables.hit(p, at, most) : null; } };
   };
 })();

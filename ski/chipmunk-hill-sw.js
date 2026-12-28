@@ -1,7 +1,14 @@
 /* Keeps the site working with no signal. tools/import_ski.py fills in the version and the file list. */
 'use strict';
-var SHELL = 'shell-chipmunk-hill-973e43db47ad', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/ski/app/css/explore.css", "/ski/app/css/site.css", "/ski/app/css/weather.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/img/food.svg", "/ski/app/img/lift-1.svg", "/ski/app/img/lift-2.svg", "/ski/app/img/lift-3.svg", "/ski/app/img/lift-4.svg", "/ski/app/img/lift-6.svg", "/ski/app/img/lift-8.svg", "/ski/app/img/lift-carpet.svg", "/ski/app/img/lift-gondola.svg", "/ski/app/img/lift-ropetow.svg", "/ski/app/img/lift-tbar.svg", "/ski/app/img/patrol.svg", "/ski/app/img/restroom.svg", "/ski/app/js/app.js", "/ski/app/js/cable.js", "/ski/app/js/explore.js", "/ski/app/js/extras.js", "/ski/app/js/map.js", "/ski/app/js/route.js", "/ski/app/js/snow.js", "/ski/app/js/weather.js", "/ski/app/js/words.js", "/ski/chipmunk-hill/", "/ski/chipmunk-hill/data/areas.geojson", "/ski/chipmunk-hill/data/buildings.geojson", "/ski/chipmunk-hill/data/dem.geojson", "/ski/chipmunk-hill/data/info.geojson", "/ski/chipmunk-hill/data/lifts.geojson", "/ski/chipmunk-hill/data/peaks.geojson", "/ski/chipmunk-hill/data/places.geojson", "/ski/chipmunk-hill/data/runs.geojson", "/ski/chipmunk-hill/data/steep.geojson", "/ski/chipmunk-hill/data/tiles.geojson", "/ski/chipmunk-hill/data/trees.geojson", "/ski/chipmunk-hill/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
+var SHELL = 'shell-chipmunk-hill-1eda688719a8', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/ski/app/css/explore.css", "/ski/app/css/look.css", "/ski/app/css/site.css", "/ski/app/css/weather.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/img/food.svg", "/ski/app/img/lift-1.svg", "/ski/app/img/lift-2.svg", "/ski/app/img/lift-3.svg", "/ski/app/img/lift-4.svg", "/ski/app/img/lift-6.svg", "/ski/app/img/lift-8.svg", "/ski/app/img/lift-carpet.svg", "/ski/app/img/lift-gondola.svg", "/ski/app/img/lift-ropetow.svg", "/ski/app/img/lift-tbar.svg", "/ski/app/img/patrol.svg", "/ski/app/img/restroom.svg", "/ski/app/js/app.js", "/ski/app/js/around.js", "/ski/app/js/cable.js", "/ski/app/js/compass.js", "/ski/app/js/explore.js", "/ski/app/js/extras.js", "/ski/app/js/ironwork.js", "/ski/app/js/look.js", "/ski/app/js/map.js", "/ski/app/js/route.js", "/ski/app/js/snow.js", "/ski/app/js/stand.js", "/ski/app/js/weather.js", "/ski/app/js/words.js", "/ski/chipmunk-hill/", "/ski/chipmunk-hill/data/areas.geojson", "/ski/chipmunk-hill/data/buildings.geojson", "/ski/chipmunk-hill/data/dem.geojson", "/ski/chipmunk-hill/data/info.geojson", "/ski/chipmunk-hill/data/lifts.geojson", "/ski/chipmunk-hill/data/peaks.geojson", "/ski/chipmunk-hill/data/places.geojson", "/ski/chipmunk-hill/data/runs.geojson", "/ski/chipmunk-hill/data/steep.geojson", "/ski/chipmunk-hill/data/tiles.geojson", "/ski/chipmunk-hill/data/trees.geojson", "/ski/chipmunk-hill/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
 
+var CODE = 'code-3e40674f282d';
+// Not waited for: the page's own files are answered only when this worker is done starting
+function fresh(c) {
+  var ask = new MessageChannel(), none = setTimeout(function () { c.navigate('/ski/chipmunk-hill').catch(function () {}); }, 4000);
+  ask.port1.onmessage = function () { clearTimeout(none); };
+  c.postMessage({ fresh: 'chipmunk-hill', code: CODE }, [ask.port2]);
+}
 self.addEventListener('install', function (ev) {
   ev.waitUntil(caches.open(SHELL).then(function (c) {
     return c.addAll(FILES.map(function (u) { return new Request(u, { cache: 'reload' }); }));
@@ -13,10 +20,9 @@ self.addEventListener('activate', function (ev) {
     return caches.open(SHELL).then(function (c) { return c.put('/net-first', new Response('1')); })
       .then(function () { return Promise.all(old.map(function (k) { return caches.open(k).then(function (c) { return c.match('/net-first'); }); })); })
       .then(function (marks) {
-        var again = marks.some(function (m) { return !m; });
         return Promise.all(old.map(function (k) { return caches.delete(k); })).then(function () { return self.clients.claim(); })
-          .then(function () { return again ? self.clients.matchAll({ type: 'window' }) : []; })
-          .then(function (w) { w.forEach(function (c) { if (/^\/ski\/chipmunk-hill\/?$/.test(new URL(c.url).pathname)) c.navigate('/ski/chipmunk-hill').catch(function () {}); }); });
+          .then(function () { return old.length ? self.clients.matchAll({ type: 'window' }) : []; })
+          .then(function (w) { w.forEach(function (c) { if (/^\/ski\/chipmunk-hill\/?$/.test(new URL(c.url).pathname)) fresh(c); }); });
       });
   }));
 });

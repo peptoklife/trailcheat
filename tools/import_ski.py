@@ -691,6 +691,17 @@ def patrol(slug, html):
     html = re.sub(older, "No patrol phone number was found. In an emergency tell any lift operator or call ", html)
     if not q:
         return html
+    if "number" not in q:          # no number for the patrol, but the resort says what to do
+        def link(u, words):
+            return f'<a href="{escape(u)}" target="_blank" rel="noopener">{words}</a>'
+        said = f' The resort writes: “{escape(q["asks"])}” ({link(q["page"], "its own page")}, read {escape(q["read"])}).'
+        if "more" in q:
+            said += f' {escape(q["more"][2])} “{escape(q["more"][0])}” ({link(q["more"][1], "that page")}, read {escape(q["read"])}).'
+        return re.sub(r'(<p>Ski Patrol: No patrol phone number was found\. [^\n]*?<a href="tel:911">911</a>\.)[^\n]*?</p>', lambda m: m[1] + said + "</p>", html, count=1)
+    # The finished page's older words that there is none
+    none = r"(No ski patrol phone number (?:was found|is published)|No phone number of the ski patrol was found on the resort(?:'|&#x27;|’)s pages)\."
+    html = re.sub(r"<li>" + none + r"</li>", "", html)
+    html = re.sub(r" ?" + none, "", html).replace("<li>No ski patrol phone number or patrol stations could be read on the ski area&#x27;s pages.</li>", "<li>No patrol stations could be read on the ski area&#x27;s pages.</li>")
     def tel(n, ext=None):
         return f'<a class="tel" style="display:inline-flex;align-items:center;min-height:44px" href="tel:+1{n.replace("-", "")}{"," + ext if ext else ""}">({n[:3]}) {n[4:]}{" ext. " + ext if ext else ""}</a>'
     new = ((f'{escape(q["label"])} ' if "label" in q else "") + tel(q["number"], q.get("ext")) + (f' ({escape(q["only"])})' if "only" in q else "")
@@ -703,6 +714,34 @@ def patrol(slug, html):
     old = "No patrol phone number was found. In an emergency tell any lift operator or call "
     ours = r'(?<=<p>Ski Patrol: )[^\n]*?the resort’s own page</a>, read [^\n]*?(?=<a href="tel:911">)'          # written by an earlier run
     return html if new in html else re.sub(ours, lambda m: new, html, count=1) if re.search(ours, html) else swap(html, (old, new, 1))
+
+
+# data/ski_new_lifts.json: lifts that are new for the 2026-27 season and not drawn, or drawn but not running yet, each read on the resort's own page: the words, the page, the day.
+# They stand first under "What this map is missing". Take an entry out when OpenStreetMap has the lift, or when it runs.
+def lifts_new():
+    return {k: (v["words"], v["page"], v["read"]) for k, v in json.loads(read(ROOT, "data", "ski_new_lifts.json")).items()}
+
+
+def today(slug, html):
+    """"Open today" on the page and on the main map's card lead to the same page of the resort (`report` in SKI, js/map.js)."""
+    m = re.search(r"\{ id: '" + re.escape(slug) + r"',[^\n]*?report: '([^']+)'", read(ROOT, "js", "map.js"))
+    return re.sub(r'(<a [^>]*href=")[^"]*("[^>]*>Open today)', lambda k: k[1] + escape(m[1]) + k[2], html) if m else html
+
+
+def new_lifts(slug, html):
+    html = re.sub(r'<li class="new-lift">.*?</li>', "", html, flags=re.S)
+    if slug not in lifts_new():
+        return html
+    words, url, day = lifts_new()[slug]
+    if slug == "angel-fire":          # the finished page's older words about the same lift
+        html = re.sub(r"<li>Angel Express, a new six-seat chair, is not drawn\..*?</li>", "", html, flags=re.S)
+    if slug == "lutsen":
+        html = re.sub(r"<li>Timberjack Tow is on the resort.*?</li>", "", html, flags=re.S)
+    line = f'<li class="new-lift">{escape(words)} <a href="{escape(url)}" rel="noopener">The resort\'s own page</a>, read {day}.</li>'
+    html, n = re.subn(r"(What this map is missing</h2><ul>)", lambda m: m[1] + line, html, count=1)
+    if n != 1:
+        raise SystemExit(f"{slug}: no list of what the map is missing")
+    return html
 
 
 def corrections(slug):
@@ -756,7 +795,7 @@ def corrections(slug):
             raise SystemExit(f"{slug}: no list of what the map is missing")
         write(html, page)
     if os.path.exists(page):
-        write(patrol(slug, read(page)), page)
+        write(today(slug, new_lifts(slug, patrol(slug, read(page)))), page)
     for old, new in TEXTS.get(slug, []) if os.path.exists(page) else []:
         if new not in read(page) or old in read(page):
             write(swap(read(page), (old, new, 1)), page)
@@ -897,6 +936,96 @@ def worker(sw, slug, keep, stored):
     return swap(sw, ("VERSION'", h.hexdigest()[:12] + "'", 1))
 
 
+# "Look around" (tools/ski_look.js): the 3D code lets the standing view take the ground, the trees and the camera over, and gives them back.
+LOOK_3D = [("  function trees(base, about, tall) {", "  function trees(base, about, tall, from) {", 1),
+           ("uniform float tall;out vec3 col;void main(){float h=", "uniform float tall;uniform vec3 eye;out vec3 col;void main(){if(eye.z>0.&&distance(t.xy*box.xy,eye.xy)<eye.z){gl_Position=vec4(2.,2.,2.,1.);return;}float h=", 1),
+           ("['m', 'box', 'tall'].forEach", "['m', 'box', 'tall', 'eye'].forEach", 1),
+           ("        if (!n) return;\n", "        if (!n) return;\n        var still = from(), e = still && still();          // looking around: real height, none beside the eye, fewer on a phone. Nothing while it arrives\n        if (still && !e) return;\n", 1),
+           ("gl.uniform1f(u.tall, tall);", "gl.uniform1f(u.tall, e ? 1 : tall); gl.uniform3f(u.eye, e ? (e.x - at.x) / unit : 0, e ? (e.y - at.y) / unit : 0, e ? e.clear : 0);", 1),
+           ("gl.drawArraysInstanced(gl.TRIANGLES, 0, 54, n);", "gl.drawArraysInstanced(gl.TRIANGLES, 0, 54, e ? Math.min(n, e.most) : n);", 1),
+           ("trees(o.files, get('trees'), TALL)", "trees(o.files, get('trees'), TALL, function () { return still; })", 1),
+           ("if (ground && !map.handlers._terrainMovement) {", "if (ground && !still && !map.handlers._terrainMovement) {", 1),
+           ("map.on('moveend', function () { trip = null; if (is3d) {", "map.on('moveend', function () { trip = null; if (is3d && !still) {", 1),
+           ("told = 0, cables = null;\n", """told = 0, cables = null, real = null, still = null, watch = null;          // still: looking around, the one who says where the eye is
+    function land(times) {
+      map.setTerrain(times ? { source: 'dem', exaggeration: times } : null);
+      if (!map.terrain) return;
+      map.terrain.meshSize = innerWidth > 900 ? 232 : 176;          // finer ground than the usual 128. Over 240 does not fit the library's 16-bit counters
+      map.terrain.getElevationForLngLatZoom = times === 1 ? real : ground;          // MapLibre 4.7.1, kept in site/vendor
+    }
+    function stand(yes, keep) {
+      if (yes) {
+        if (!hasDem) return false;
+        if (!is3d) tilt(true, true);
+        still = watch; land(1); map.setMaxPitch(85); cables.show(false);
+      } else {
+        still = null;
+        if (!keep) { tilt(false, true); return true; }
+        map.setMaxPitch(70); land(TALL); cables.show(true);
+      }
+      return true;
+    }
+""", 1),
+           ("""      map.setTerrain(on ? { source: 'dem', exaggeration: TALL } : null);
+      if (on && map.terrain) map.terrain.meshSize = innerWidth > 900 ? 232 : 176;          // finer ground than the usual 128. Over 240 does not fit the library's 16-bit counters
+      if (on && map.terrain) map.terrain.getElevationForLngLatZoom = ground;          // MapLibre 4.7.1, kept in site/vendor
+""", "      land(on ? TALL : 0);\n", 1),
+           ("      ground = function (p) { return g(p) * TALL; };", "      real = g; ground = function (p) { return g(p) * TALL; };", 1),
+           ("return { run: run, facts: facts,", "return { look: { ready: function () { return hasDem; }, on: function () { return is3d; }, real: function (p) { return real(p); }, stand: stand, watch: function (f) { watch = f; } }, run: run, facts: facts,", 1),
+           ("cable: function (p, at) { return is3d && cables ? cables.hit(p, at) : null; }", "cable: function (p, at, most) { return is3d && cables && !still ? cables.hit(p, at, most) : null; }", 1)]
+# The page's own compass must not turn the map while somebody stands in it
+LOOK_EXTRAS = [("        .then(function () { busy = false;", "        .catch(function (e) { console.error(e); state.textContent = 'The map is saved, but this page could not check it. Close this panel and open it again.'; }).then(function () { busy = false;", 1),          # or one failure at the end would hold back every new version
+               ("if (following && now - lastTurn > 90", "if (following && !document.documentElement.classList.contains('standing') && now - lastTurn > 90", 1),
+               # Not in the middle of saving: the reload for a newer version (FRESH_PAGE) waits. Looking around sets the same mark, and only the last of the two takes it off
+               ("busy = true; act.disabled = true;", "busy = true; act.disabled = true; document.documentElement.dataset.busy = document.documentElement.dataset.saving = '1';", 1),
+               ("busy = false; act.disabled = false;", "busy = false; act.disabled = false; delete document.documentElement.dataset.saving; if (!document.documentElement.dataset.looking) delete document.documentElement.dataset.busy;", 1),
+               ("    var MARK = o.base + 'saved.json', PRE =", "FRESH_PAGE    var MARK = o.base + 'saved.json', PRE =", 1)]
+LOOK_MAP = [("    var open, extras, explore;\n", "    var open, extras, explore, look;\n", 1),
+            ("function () { if (open) open.remove(); } });\n", "function () { if (open) open.remove(); } });\n      if (window.SkiLook && explore) look = window.SkiLook({ map: map, geo: geo, data: data, base: base, files: files, tiles: tiles, toast: toast, sheet: sheet, colors: COLOR, explore: explore.look,"
+             "\n        closePopup: function () { if (open) open.remove(); }, spot: function () { return open && open.isOpen() ? open.getLngLat() : null; } });\n", 1),
+            ("      open = new maplibregl.Popup({ maxWidth: '280px' })", "      if (look) look.offer(d, at);\n      open = new maplibregl.Popup({ maxWidth: '280px' })", 1),
+            # A tap takes the nearest line: the one under the finger, not the one drawn on top. The lines to tap are 26 pixels wide.
+            ("      var TAP = ['places', 'hit-lifts', 'hit', 'areas'];\n", """      function dotsTo(p, f) {                        // pixels from the finger to the line, as it is drawn
+        var g = f.geometry, best = 1e9;
+        (g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : []).forEach(function (c) {
+          var a, b, i, x, y, t;
+          for (i = 0; i < c.length; i++) {
+            b = map.project(c[i]);
+            if (i) { x = b.x - a.x; y = b.y - a.y; t = Math.max(0, Math.min(1, ((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y || 1))); best = Math.min(best, Math.hypot(a.x + x * t - p.x, a.y + y * t - p.y)); }
+            a = b;
+          }
+        });
+        return best;
+      }
+      var TAP = ['places', 'hit-lifts', 'hit', 'areas'];
+""", 1),
+            ("        var p = ev.point, hit;\n", "        var p = ev.point, hit, dots = 99;\n        if (look && look.sky(p)) return;          // looking around: a tap on the sky is no spot\n", 1),
+            ("{ layers: [id] })[0];\n", """{ layers: id === 'hit-lifts' ? ['hit-lifts', 'hit'] : [id] });
+          hit = id === 'hit-lifts' ? hit.map(function (f) { return [dotsTo(p, f), f]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x, i) { if (!i) dots = x[0]; return x[1]; })[0] : hit[0];
+""", 1),
+            # A lift's cable hangs beside its line on the ground: it wins, unless a line lies right under the finger
+            ("explore.cable(p, ev.lngLat);", "explore.cable(p, ev.lngLat, dots <= 5 ? Math.max(3, dots) : 16);", 1)]
+
+
+def look_code(app):
+    """The files of "Look around", and the hooks for them in the shared code of the ski maps. The camera, dial, round map and compass are the main map's own files."""
+    for here, there in (("tools/ski_look.js", "js/look.js"), ("tools/ski_look.css", "css/look.css"), *((f"js/{n}.js", f"js/{n}.js") for n in ("stand", "around", "compass", "ironwork"))):
+        shutil.copy(os.path.join(ROOT, here), os.path.join(app, there))
+    for n, pairs, done in (("explore", LOOK_3D, "function land(times)"), ("map", LOOK_MAP, "window.SkiLook"), ("extras", LOOK_EXTRAS, "contains('standing')")):
+        js = read(app, "js", n + ".js")
+        if done not in js:
+            write(swap(js, *pairs).replace("FRESH_PAGE", swap(FRESH_PAGE, ("    var me = document", "    var slug = o.base.replace(/^\\/ski\\/|\\/$/g, ''), me = document", 1), ("if (me.busy) {", "if (me.busy || from.value || to.value || document.body.classList.contains('wx-on')) {", 1))), app, "js", n + ".js")
+
+
+def look(html):
+    """Its two files on a page. look.js comes right after cable.js: weather.js puts itself in front of that one."""
+    if "/ski/app/js/look.js" in html:
+        return html
+    html = swap(html, ('<html lang="en"', '<html lang="en" data-code=""', 1))          # the version of the code this page runs: renew() fills it in
+    return swap(html, ('<script src="/ski/app/js/cable.js" defer></script>', '<script src="/ski/app/js/cable.js" defer></script>\n<script src="/ski/app/js/look.js" defer></script>', 1),
+                ('<link rel="stylesheet" href="/ski/app/css/explore.css">', '<link rel="stylesheet" href="/ski/app/css/explore.css">\n<link rel="stylesheet" href="/ski/app/css/look.css">', 1))
+
+
 def weather_code():
     """"Watch the weather" (tools/ski_weather.js and .css), with the two shared files it leans on."""
     app = os.path.join(ROOT, "ski", "app")
@@ -1010,7 +1139,7 @@ def code_of(slug, sw):
 
 
 # Files that a script loads, so that no page names them: every ski area's worker keeps them (not the backcountry maps'). Only files that are there: one that is missing would stop the whole worker.
-EXTRA = ()
+EXTRA = ("/ski/app/css/look.css", *(f"/ski/app/js/{n}.js" for n in ("look", "stand", "around", "compass", "ironwork")))
 
 
 def renew(slug):
@@ -1024,6 +1153,8 @@ def renew(slug):
     if new:
         files = sorted(files + new)
         sw = re.sub(r"FILES = \[.*?\];", lambda m: f"FILES = {json.dumps(files)};", sw, count=1, flags=re.S)
+    if slug in published() and "var CODE = 'code-" not in sw:
+        sw = swap(sw, *fresh_worker(slug))
     if "var CODE = 'code-" in sw:
         sw = code_of(slug, sw)
     h = hashlib.sha256()
@@ -1137,12 +1268,22 @@ def main():
     ap.add_argument("--osm", help="the resort's OpenStreetMap file, if it is not in the ski project")
     ap.add_argument("--towers", action="store_true", help="no import: give the pages already here their real lift towers and the newest cable code")
     ap.add_argument("--weather", action="store_true", help="no import: give the pages already here the newest weather view")
+    ap.add_argument("--look", action="store_true", help="no import: give the pages already here the newest 'Look around' (after a change to tools/ski_look.*, js/stand.js, js/around.js, js/compass.js or js/ironwork.js)")
     ap.add_argument("--lines", metavar="SLUG", help="no import: only put the runs and lifts of a page already here on the main map (its area came later)")
     ap.add_argument("--pdf")
     ap.add_argument("--mb", type=int)
     ap.add_argument("--area", help="the map area the resort will be in, when tools/areas.py does not list it yet")
     ap.add_argument("--store", action="store_true", help="the big files go to the storage, not into the repository")
     a = ap.parse_args()
+    if a.look:
+        shutil.copy(os.path.join(ROOT, "tools", "ski_cable.js"), os.path.join(ROOT, "ski", "app", "js", "cable.js"))
+        look_code(os.path.join(ROOT, "ski", "app"))
+        for d in published():
+            page = os.path.join(ROOT, "ski", d, "index.html")
+            write(look(read(page)), page)
+        for d in pages():
+            renew(d)
+        return
     if a.weather:
         weather_code()
         for d in published():
@@ -1157,6 +1298,7 @@ def main():
         js = os.path.join(ROOT, "ski", "app", "js", "map.js")
         write(arrow_lines(read(js)), js)
         labels(os.path.join(ROOT, "ski", "app"))
+        look_code(os.path.join(ROOT, "ski", "app"))
         css = os.path.join(ROOT, "ski", "app", "css", "site.css")
         write(re.sub(r"\n(?:%s|\.x3d \.top h1\{display:flex[^\n]*\n)" % re.escape(OLD_BACK_LINK), lambda m: "\n" + BACK_LINK, read(css), count=1), css)
         for d in published():
@@ -1207,6 +1349,7 @@ def main():
     shutil.copy(os.path.join(ROOT, "tools", "ski_cable.js"), os.path.join(app, "js", "cable.js"))
     shutil.copy(os.path.join(ROOT, "js", "snow.js"), os.path.join(app, "js", "snow.js"))
     weather_code()
+    look_code(app)
     for n in (1, 2, 3, 4, 6, 8):
         write(chair_svg(n), app, "img", f"lift-{n}.svg")
     # The worker's own name and reach. Its script sits beside the folder, so that it also covers the address without a last slash.
@@ -1271,7 +1414,7 @@ def main():
             shutil.rmtree(os.path.join(out, k))
         html = swap(html, (f'data-base="{at}"', f'data-base="{at}" data-files="{far}"', 1),
                     ('<script src="/ski/app/js/words.js" defer></script>', '<script src="/js/storage.js" defer></script>\n<script src="/ski/app/js/words.js" defer></script>', 1))
-    write(weather(way_out(html, slug), slug), out, "index.html")
+    write(look(weather(way_out(html, slug), slug)), out, "index.html")
     stretch(slug)                                    # its note, now that the page is here
     corrections(slug)                                # and the names in its words
     joins(slug)

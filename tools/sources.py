@@ -23,7 +23,7 @@ import forest_orders
 GROUPS = (("national", "Whole country"), ("imagery", "Photos, topo maps and heights"), ("OR", "Oregon"), ("WA", "Washington"), ("ID", "Idaho"),
           ("MT", "Montana"), ("WY", "Wyoming"), ("NV", "Nevada"), ("UT", "Utah"), ("CO", "Colorado"), ("CA", "California"), ("AZ", "Arizona"),
           ("NM", "New Mexico"), ("SD", "South Dakota"), ("NH", "New Hampshire"), ("VT", "Vermont"), ("ME", "Maine"), ("MA", "Massachusetts"), ("NY", "New York"), ("MI", "Michigan"), ("MN", "Minnesota"), ("WI", "Wisconsin"),
-          ("PA", "Pennsylvania"), ("OH", "Ohio"), ("MD", "Maryland"), ("WV", "West Virginia"), ("VA", "Virginia"), ("KY", "Kentucky"), ("TN", "Tennessee"), ("NC", "North Carolina"), ("AR", "Arkansas"), ("OK", "Oklahoma"), ("TX", "Texas"), ("ON", "Ontario, Canada"), ("CH", "Switzerland"), ("ski", "3D ski maps"), ("software", "Software, lettering and drawings"))
+          ("PA", "Pennsylvania"), ("NJ", "New Jersey"), ("OH", "Ohio"), ("MD", "Maryland"), ("WV", "West Virginia"), ("VA", "Virginia"), ("KY", "Kentucky"), ("TN", "Tennessee"), ("NC", "North Carolina"), ("SC", "South Carolina"), ("GA", "Georgia"), ("FL", "Florida"), ("AL", "Alabama"), ("MS", "Mississippi"), ("AR", "Arkansas"), ("OK", "Oklahoma"), ("TX", "Texas"), ("MO", "Missouri"), ("LA", "Louisiana"), ("ON", "Ontario, Canada"), ("CH", "Switzerland"), ("ski", "3D ski maps"), ("software", "Software, lettering and drawings"))
 STATES = {k for k, _ in GROUPS if len(k) == 2}
 LIVE = "Live: it loads from their server when you look"
 READ = "December 26, 27 and 28, 2026"                    # when the terms below were last read
@@ -115,7 +115,7 @@ S("cell", "national", "Federal Communications Commission: National Broadband Map
 S("census", "national", "US Census Bureau: TIGERweb", "https://tigerweb.geo.census.gov/", "State lines.", "Public domain. Use here does not mean that the Census Bureau endorses this site.",
   "https://www.census.gov/data/developers/about/terms-of-service.html", "US Census Bureau", "December 26, 2026", ("tigerweb.geo.census.gov",), "Lines simplified slightly.")
 S("buildings", "national", "USA Structures: FEMA and Oak Ridge National Laboratory", "https://gis-fema.hub.arcgis.com/pages/usa-structures",
-  "Building outlines in the 3D view of Granite, Oregon, some tall buildings in Albuquerque, Boise, Colorado Springs, Denver, Reno and Salt Lake City, and some buildings on the ski maps and in the main map's 3D view of the same ski areas.", "Creative Commons Attribution 4.0 (CC BY 4.0).", "https://creativecommons.org/licenses/by/4.0/",
+  "Building outlines in the 3D view of Granite, Oregon, some tall buildings in Albuquerque, Boise, Colorado Springs, Denver, Las Vegas, Phoenix, Reno, Salt Lake City, Scottsdale, Tempe and Tucson, and some buildings on the ski maps and in the main map's 3D view of the same ski areas.", "Creative Commons Attribution 4.0 (CC BY 4.0).", "https://creativecommons.org/licenses/by/4.0/",
   "Oak Ridge National Laboratory (ORNL); Federal Emergency Management Agency (FEMA) Geospatial Response Office", "December 25 to 28, 2026",
   ("services2.arcgis.com/FiaPA4ga0iQKduv3", "creativecommons.org"), "Heights, roof shapes and colors added; outlines with no roof in the height data left out.", "conditions")
 
@@ -125,7 +125,7 @@ S("usgs-maps", "imagery", "US Geological Survey: The National Map (topo, imagery
   "https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map",
   "Map services and data available from U.S. Geological Survey, National Geospatial Program", LIVE,
   ("basemap.nationalmap.gov", "imagery.nationalmap.gov", "elevation.nationalmap.gov", "www.usgs.gov"))
-S("usgs-lidar", "imagery", "US Geological Survey: 3D Elevation Program lidar", "https://www.usgs.gov/3d-elevation-program", "Heights and steps of the tall buildings in the 3D view of Reno (flown in 2017), Albuquerque and Colorado Springs (2018), Denver (2020), Boise and Salt Lake City (2023). A few heights there come from OpenStreetMap or from a number of floors instead.",
+S("usgs-lidar", "imagery", "US Geological Survey: 3D Elevation Program lidar", "https://www.usgs.gov/3d-elevation-program", "Heights and steps of the tall buildings in the 3D view of Reno (flown in 2017), Albuquerque and Colorado Springs (2018), Denver, Phoenix, Scottsdale and Tempe (2020), Tucson (2021), Las Vegas (2022), Boise and Salt Lake City (2023). A few heights there come from OpenStreetMap or from a number of floors instead.",
   "Public domain.", "https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map",
   "Map services and data available from U.S. Geological Survey, National Geospatial Program", "December 27 and 28, 2026", ("tnmaccess.nationalmap.gov", "rockyweb.usgs.gov", "s3-us-west-2.amazonaws.com", "epqs.nationalmap.gov"),
   "Only the height of each roof above the ground is kept, for buildings of about 18 metres and more.")
@@ -230,9 +230,26 @@ S("caltrans", "national", "California Department of Transportation: highway cond
 S("adot", "national", "Arizona Department of Transportation: winter closures of highways", "https://azdot.gov/news/seasonal-closures-arizona-high-country-highways-begin-soon",
   "The winter closure dates of the road to the North Rim, the Swift Trail and the Big Lake highways.", "Facts from the state’s public notice, in our own words. The state’s page and the signs decide.",
   None, "Arizona Department of Transportation", "December 27, 2026", ("azdot.gov",), "Typed in by hand; each entry links the notice.", "not stated", "layers/permits.json")
-S("wyoming-habitat", "WY", "Wyoming Game and Fish Department: seasonal closures of wildlife habitat management areas", "https://wgfd.wyo.gov/news-events/seasonal-whma-closures-remain-place",
-  "Which wildlife habitat areas are closed in winter, for whom and on which days.", "Facts from the department’s public list of April 6, 2026, in our own words. The department’s pages and the signs decide.",
-  None, "Wyoming Game and Fish Department", "December 28, 2026", ("wgfd.wyo.gov/news-events",), "Typed in by hand; where each area lies comes from the USGS Protected Areas Database (PAD-US), as a box around it.", "not stated", "layers/permits.json")
+S("wyoming-habitat", "WY", "Wyoming Game and Fish Department: seasonal closures of wildlife habitat management areas", "https://wgfd.wyo.gov/news-events/seasonal-closures-commission-owned-and-operated-lands-are-approaching",
+  "Which wildlife habitat areas are closed in winter, for whom and on which days, and where they lie.", "Closing days: facts from the department’s list of November 12, 2026 and its page of each area, in our own words. Outlines: its layer WildlifeHabitatManagementAreaBoundaries, "
+  "given as is, without any warranty, not a legal document and not to be used at a scale larger than 1:100,000. The department’s pages and the signs decide.",
+  "https://www.arcgis.com/home/item.html?id=6e7cb62dfe31482d88a8dd92d9ee0cea", "Wyoming Game and Fish Department, State of Wyoming", "December 28, 2026", ("wgfd.wyo.gov/news-events", "wgfd.wyo.gov/Public-Access", "services6.arcgis.com/cWzdqIyxbijuhPLw"),
+  "Closing days typed in by hand; each entry links the page of its area. Outlines simplified to about 10 m, two of them cut at the road that ends the closed part.", "conditions", "layers/permits.json")
+S("idaho-wmas", "ID", "Idaho Fish and Game: wildlife management areas and their closing days", "https://idfg.idaho.gov/visit/wma",
+  "Which wildlife management areas are closed in part, or closed to vehicles, on which days, and where they lie.", "Facts from the department’s page of each area, in our own words. Outlines: its layer Wildlife Management Areas, a best representation only, "
+  "without warranty or liability. The department’s pages and the signs decide.",
+  item("f76bc8bcfc9c4c81ae44b23a40c65650"), "Idaho Department of Fish and Game", "December 28, 2026", ("idfg.idaho.gov", "services.arcgis.com/FjJI5xHF2dUPVrgK/arcgis/rest/services/WildlifeManagementAreas"),
+  "Closing days typed in by hand. Outlines simplified to about 10 m; one is cut at the road that ends the closed part.", "conditions", "tools/wildlife_areas.py")
+S("montana-wmas", "MT", "Montana Fish, Wildlife & Parks: wildlife management areas and their closing days", "https://fwp.mt.gov/conservation/wildlife-management-areas",
+  "Which wildlife management areas are closed in winter, on which days, and where they lie.", "Closing days: facts from the department’s chart and public use rules, in our own words. Outlines: its layer Wildlife Management Areas, "
+  "for public use, as is and without warranty; it asks for a credit and for the date of the data. The department’s pages and the signs decide.",
+  item("a832efc4e3de4f07a60442ad7327fd74"), "Montana Fish, Wildlife & Parks, data of December 8, 2026", "December 28, 2026", ("fwp.mt.gov/conservation", "fwp.mt.gov/binaries", "services3.arcgis.com/Cdxz8r11hT0MGzg1/arcgis/rest/services/FWPLND_WMA"),
+  "Closing days typed in by hand. Outlines simplified to about 10 m, one of them cut at the road that ends the closed part.", "conditions", "tools/wildlife_areas.py")
+S("utah-wmas", "UT", "Utah Division of Wildlife Resources: wildlife management areas and their closing days", "https://wildlife.utah.gov/wmas",
+  "Which wildlife management areas are closed in winter, for whom and on which days, and where they lie.", "Facts from the division’s page and its list Public Access Properties, in our own words; outlines from the same list. The division gives no warranty and takes no liability for this data. "
+  "Its pages and the signs decide.",
+  item("534066d39f4e4cf9bf0d263a078a20d3"), "Utah Division of Wildlife Resources", "December 28, 2026 (list of November 12, 2026)", ("wildlife.utah.gov/wmas", "services.arcgis.com/ZzrwjTRez6FJiOq4"),
+  "Closing days typed in by hand. Outlines simplified to about 10 m.", "conditions", "tools/wildlife_areas.py")
 S("hatfield-mccoy-rules", "national", "Hatfield-McCoy Trails, West Virginia: trail rules", "https://trailsheaven.com/about-the-trails/trail-rules-regulations/",
   "Permit, hours, age and safety rules, and which systems take full-size vehicles.", "Facts from the trail authority’s public page, in our own words. Its page and the signs decide.",
   None, "Hatfield-McCoy Regional Recreation Authority", "December 27, 2026", ("trailsheaven.com",), "Typed in by hand; the entry links the page.", "not stated", "layers/permits.json")
@@ -250,19 +267,36 @@ S("state-park-closures", "national", "State parks of Arizona, California, Colora
   "Facts from the states’ public pages, in our own words: no text and no pictures were copied. Texas asks to be linked and named. The parks’ pages and the signs decide.",
   None, "Arizona State Parks and Trails; California State Parks; Colorado Parks and Wildlife; New Mexico State Parks; North Carolina State Parks; Texas Parks and Wildlife Department; Washington State Parks", "December 28, 2026",
   ("azstateparks.com", "www.parks.ca.gov", "cpw.state.co.us/state-parks", "wwwapps.emnrd.nm.gov", "www.ncparks.gov", "tpwd.texas.gov/state-parks", "parks.wa.gov"), "Typed in by hand; each entry links its page.", "not stated", "layers/permits.json")
+S("state-forest-closures", "national", "State forests of Washington and state endowment land in Idaho: closed trails", "https://dnr.wa.gov/forest-and-trust-lands/capitol-state-forest",
+  "Trails and roads closed for logging or damage, and the winter season of motor trails: Capitol, Yacolt Burn and Tahuya state forests, Walker Valley, and the Steamboat trailhead near Idaho City.",
+  "Facts from the states’ public pages, in our own words: no text and no pictures were copied. The states’ pages and the signs decide.",
+  None, "Washington State Department of Natural Resources; Idaho Department of Lands", "December 28, 2026", ("dnr.wa.gov/forest-and-trust-lands", "www.idl.idaho.gov", "content.govdelivery.com/attachments/IDLANDS"), "Typed in by hand; each entry links its page.", "not stated", "layers/permits.json")
+S("state-closures-east", "national", "State forests and parks of Ohio, Pennsylvania, Vermont and Virginia: closures", "https://ohiodnr.gov/go-and-do/plan-a-visit/find-a-property/hocking-state-forest",
+  "The winter closure of bridle trails in Ohio’s state forests, the season of the Maple Run ATV trails, the road through Smugglers’ Notch and the days Claytor Lake State Park is closed.",
+  "Facts from the states’ public pages, in our own words: no text and no pictures were copied. The states’ pages and the signs decide.",
+  None, "Ohio Department of Natural Resources; Pennsylvania Department of Conservation and Natural Resources; Vermont State Parks; Virginia Department of Conservation and Recreation", "December 28, 2026",
+  ("ohiodnr.gov/go-and-do", "www.pa.gov/agencies/dcnr", "www.vtstateparks.com", "www.dcr.virginia.gov/state-parks"), "Typed in by hand; each entry links its page.", "not stated", "layers/permits.json")
+S("baxter-roads", "national", "Baxter State Park: roads closed for the season", "https://baxterstatepark.org/2026/12/09/all-park-roads-are-closed-to-vehicular-traffic-for-the-season/",
+  "That the roads of Baxter State Park are closed to vehicles for the season.", "Facts from the park’s public page, in our own words. The park’s page and the signs decide.",
+  None, "Baxter State Park", "December 28, 2026", ("baxterstatepark.org/2026",), "Typed in by hand; the entry links its page.", "not stated", "layers/permits.json")
+S("blm-closures-colorado", "CO", "BLM Colorado: seasonal closures", "https://www.blm.gov/programs/recreation/recreation-activities/colorado/closures",
+  "The ground BLM closes in winter and spring, such as Grandview Ridge at Durango, Jumbo Mountain at Paonia and The Crown at Carbondale, with its days.",
+  "As is, with no warranty. BLM asks to be cited and to be told apart from any changes. Use here does not mean that BLM endorses this site. BLM's own pages and signs decide.",
+  "https://gis.blm.gov/coarcgis/rest/services/recreation/BLM_CO_Seasonal_Closures/MapServer", "Bureau of Land Management, Colorado", "December 28, 2026",
+  ("gis.blm.gov/coarcgis/rest/services/recreation", "www.blm.gov/programs/recreation"), "Outlines made simpler (by about 40 m, in the Gunnison Basin about 150 m); the words are ours; days from the office pages where these differ.", "conditions", "layers/permits.json")
 S("state-roads", "national", "State road departments and counties: winter closures of mountain roads", "https://wsdot.wa.gov/travel/roads-bridges/mountain-passes",
-  "Which mountain highways are closed for the winter in Washington, Utah, Colorado, Montana and Wyoming, and some county roads there and in Oregon.",
+  "Which mountain highways are closed for the winter in Washington, Utah, Colorado, Montana and Wyoming, and some county roads there, in Oregon and in California.",
   "Facts from public pages, in our own words. The road department’s page and the signs decide.", None,
   "Washington State, Utah, Colorado, Montana and Wyoming Departments of Transportation; the counties named in each popup", "December 28, 2026",
-  ("wsdot.wa.gov", "udottraffic.utah.gov", "connect.udot.utah.gov", "www.codot.gov", "www.mdt.mt.gov", "dot.state.wy.us"),
+  ("wsdot.wa.gov", "udottraffic.utah.gov", "connect.udot.utah.gov", "www.codot.gov", "www.mdt.mt.gov", "dot.state.wy.us", "www.inyocounty.us"),
   "Typed in by hand; each entry links its page. Roads close and reopen from day to day.", "not stated", "layers/permits.json")
-S("colorado-wildlife-areas", "CO", "Colorado Parks and Wildlife: closures of state wildlife areas", "https://cpw.state.co.us/", "When state wildlife areas in Colorado are closed to the public.",
-  "Facts from the state’s regulations, in our own words. The regulations and the signs decide.", None, "Colorado Parks and Wildlife", "December 28, 2026", ("cpw.state.co.us",),
-  "Typed in by hand; each entry links the page of the regulation.", "not stated", "layers/permits.json")
+S("colorado-wildlife-areas", "CO", "Colorado Parks and Wildlife: closures of state wildlife areas", "https://cpw.state.co.us/", "When state wildlife areas in Colorado are closed to the public, and which roads and trails in them the trip planner leaves out.",
+  "Facts from the state’s regulation W-9, in our own words. Outlines: its layer of properties with public access, made for giving its data to the public, as is. The regulations and the signs decide.", None, "Colorado Parks and Wildlife", "December 28, 2026 (outlines of November 5, 2026)", ("cpw.state.co.us",),
+  "Closing days typed in by hand; each entry links the page of the regulation. Outlines simplified to about 10 m.", "not stated", "layers/permits.json")
 S("county-passes", "CO", "San Miguel, San Juan and Gunnison counties: mountain passes", "https://www.sanmiguelcountyco.gov/406/Pass-Conditions",
   "Winter closures of Imogene, Black Bear, Ophir, Engineer, Cinnamon and Corkscrew passes, Last Dollar Road, San Juan County’s backcountry roads, and Kebler and Cottonwood passes.",
-  "Facts read on the counties’ pages; no terms for such use were found. San Juan County’s list (sanjuancounty.colorado.gov/road) was read on December 27, 2026, Gunnison County’s (www.gunnisoncounty.org) on December 28.",
-  "https://www.sanmiguelcountyco.gov/406/Pass-Conditions", "San Miguel County, Colorado; San Juan County, Colorado; Gunnison County, Colorado", "December 27 and 28, 2026", ("www.sanmiguelcountyco.gov", "sanjuancounty.colorado.gov", "www.gunnisoncounty.org"), "Typed in by hand and joined to the road lines of the Forest Service, BLM and OpenStreetMap; the county’s border is from the US Census Bureau.", "conditions", "tools/county_closures.py")
+  "Facts read on the counties’ pages; no terms for such use were found. San Juan County’s list (sanjuancounty.colorado.gov/road) was read on December 27, 2026, Gunnison County’s (www.gunnisoncounty.org) and Chaffee County’s (www.chaffeecounty.org) on December 28.",
+  "https://www.sanmiguelcountyco.gov/406/Pass-Conditions", "San Miguel County, Colorado; San Juan County, Colorado; Gunnison County, Colorado; Chaffee County, Colorado", "December 27 and 28, 2026", ("www.sanmiguelcountyco.gov", "sanjuancounty.colorado.gov", "www.gunnisoncounty.org", "www.chaffeecounty.org"), "Typed in by hand and joined to the road lines of the Forest Service, BLM and OpenStreetMap; the county’s border is from the US Census Bureau.", "conditions", "tools/county_closures.py")
 S("colorado-parcels", "CO", "State of Colorado: Public parcels", "https://gis.colorado.gov/public/rest/services/Address_and_Parcel", "Property lines of about 10 acres or more, shape only. Not a survey.",
   "“Resale of this data is strictly forbidden.” The credit has to carry the date and the address.", "https://gis.colorado.gov/public/rest/services/Address_and_Parcel",
   "State of Colorado Public parcels, accessed on December 26, 2026 from https://gis.colorado.gov/public/rest/services/Address_and_Parcel", "December 26, 2026", ("gis.colorado.gov",), "Small parcels left out, lines simplified slightly, no owner fields taken.", "conditions")
@@ -327,6 +361,20 @@ S("minnesota-land", "MN", "US Geological Survey: Protected Areas Database (PAD-U
   "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 27, 2026", ("services.arcgis.com/v01gqwM5QqNysAAi/Fee_Managers_PADUS",), "Lines simplified slightly.", needs="tools/minnesota.py")
 S("wisconsin-land", "WI", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview", "Who manages the land in Wisconsin. State land as recorded in 2022, county forests between 2007 and 2016. Using the state’s own trail, land and hunting layers means accepting a contract, so they are not here.", "Public domain.",
   "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 27, 2026", ("services.arcgis.com/v01gqwM5QqNysAAi/Fee_Managers_PADUS",), "Lines simplified slightly.", needs="tools/wisconsin.py")
+S("alabama-land", "AL", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview", "Who manages the land in Alabama. State land as recorded in 2013.", "Public domain.",
+  "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 27, 2026", ("services.arcgis.com/v01gqwM5QqNysAAi/Fee_Managers_PADUS",), "Lines simplified slightly.", needs="tools/alabama.py")
+S("florida-land", "FL", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview", "Who manages the land in Florida. State and county land as recorded before 2016.", "Public domain.",
+  "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 27, 2026", ("services.arcgis.com/v01gqwM5QqNysAAi/Fee_Managers_PADUS",), "Lines simplified slightly.", needs="tools/florida.py")
+S("georgia-land", "GA", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview", "Who manages the land in Georgia. State land as recorded in 2020.", "Public domain.",
+  "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 27, 2026", ("services.arcgis.com/v01gqwM5QqNysAAi/Fee_Managers_PADUS",), "Lines simplified slightly.", needs="tools/georgia.py")
+S("mississippi-land", "MS", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview", "Who manages the land in Mississippi. State land as recorded before 2016, without the school land that is rented out.", "Public domain.",
+  "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 27, 2026", ("services.arcgis.com/v01gqwM5QqNysAAi/Fee_Managers_PADUS",), "Lines simplified slightly.", needs="tools/mississippi.py")
+S("south-carolina-land", "SC", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview", "Who manages the land in South Carolina. State land as recorded in 2014. The state’s own hunting and boat access layers ask their user for a promise to hold the state harmless, so they are not here.", "Public domain.",
+  "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 27, 2026", ("services.arcgis.com/v01gqwM5QqNysAAi/Fee_Managers_PADUS",), "Lines simplified slightly.", needs="tools/south_carolina.py")
+S("florida-wildlife", "FL", "Florida Fish and Wildlife Conservation Commission: deer management units, wildlife management areas, boat ramps", item("15133ab182634401849e6d212749b92d"), "Hunting units and areas, and boat ramps in Florida. The regulations decide. Not for navigation.",
+  "The commission has to be named on anything made from it. As is, not a survey.", item("15133ab182634401849e6d212749b92d"), "Florida Fish and Wildlife Conservation Commission (FWC)", "December 27, 2026", ("gis.myfwc.com",), "Only ramps listed open to everybody. " + THINNED, "conditions", "tools/florida.py")
+S("new-jersey-land", "NJ", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview", "Who manages the land in New Jersey. State, county and town land as the state had listed it when USGS made version 4.0.", "Public domain.",
+  "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 27, 2026", ("services.arcgis.com/v01gqwM5QqNysAAi/Fee_Managers_PADUS",), "Lines simplified slightly.", needs="tools/new_jersey.py")
 S("maine-land", "ME", "Maine Conserved Lands: Department of Agriculture, Conservation and Forestry", item("ad59f27a21f24f19bb005868a04b65a3"), "Who manages the public land in Maine.",
   "Not legal boundaries and not a survey. “Access to these lands is not implied.”", item("ad59f27a21f24f19bb005868a04b65a3"), "Maine Department of Agriculture, Conservation and Forestry", "December 27, 2026", ("services1.arcgis.com/RbMX0mRVOFNTdLzd",), "Easements and private conservation land left out. " + THINNED, needs="tools/maine.py")
 S("maine-hunting", "ME", "Maine Department of Inland Fisheries and Wildlife: wildlife management districts", item("23d48d9e32294c8d9bf86d52a877b2f2"), "Hunting districts in Maine. The written descriptions and the law book decide.",
@@ -373,6 +421,10 @@ S("arkansas-state", "AR", "Arkansas GIS Office: state park and natural area trai
   ("gis.arkansas.gov",), "Owners, addresses and parcel numbers are never asked for. " + THINNED, "allowed", "tools/arkansas.py")
 S("arkansas-land", "AR", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview", "Who manages the land in Arkansas.", "Public domain.",
   "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 27, 2026", ("services.arcgis.com/v01gqwM5QqNysAAi/Fee_Managers_PADUS",), "Lines simplified slightly.", "allowed", "tools/arkansas.py")
+S("louisiana-land", "LA", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview", "Who manages the land in Louisiana. State land in it is as of 2008: newer places are missing, and outlines may have changed.", "Public domain.",
+  "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 27, 2026", ("services.arcgis.com/v01gqwM5QqNysAAi/Fee_Managers_PADUS",), "Lines simplified slightly.", "allowed", "tools/louisiana.py")
+S("missouri-land", "MO", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview", "Who manages the land in Missouri. State parks and conservation areas in it are as of 2011: newer places, such as Echo Bluff State Park, are missing, and outlines may have changed.", "Public domain.",
+  "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 27, 2026", ("services.arcgis.com/v01gqwM5QqNysAAi/Fee_Managers_PADUS",), "Lines simplified slightly.", "allowed", "tools/missouri.py")
 S("oklahoma-wildlife", "OK", "Oklahoma Department of Wildlife Conservation: wildlife management areas", "https://www.wildlifedepartment.com/", "Wildlife management areas and public hunting areas.",
   "For information only, not for property lines or ownership. No warranty.", "https://services1.arcgis.com/jRf8jjFwxedITdFe/arcgis/rest/services/Public_WMA_Boundaries/FeatureServer", "Oklahoma Department of Wildlife Conservation", "December 27, 2026",
   ("services1.arcgis.com/jRf8jjFwxedITdFe",), "Areas on private land, or with no owner on record, are in the hunting layer only. Lines simplified slightly.", "allowed", "tools/oklahoma.py")
@@ -403,22 +455,24 @@ S("noto", "software", "Noto Sans", "https://github.com/notofonts/latin-greek-cyr
 S("drawings", "software", "Icons, badges and the logo", "/", "The pictures on buttons, badges and the map.", "Drawn for this site.", None, "Trailcheat", "December 2026")
 
 # States that only the edge of a map square reaches, drawn from the national sources alone (no records of the state's own).
-NATIONAL_ONLY = {"MA"}
+NATIONAL_ONLY = {"MA", "DC"}
 
 # Hosts in the code that are not sources of the map: links people tap, our own, and formats' names.
 NOT_SOURCES = {
     "trailcheat.com", "files.trailcheat.com", "github.com", "api.cloudflare.com",      # ours, and where its files are kept
     "schema.org", "www.w3.org", "www.sitemaps.org", "www.topografix.com", "www.opengis.net", "www.arcgis.com",      # names of formats; pages about records
     "maps.apple.com", "www.google.com",                                                # "Directions", only on a tap
-    "www.nps.gov", "tpwd.texas.gov", "hotspringsoffroadpark.com", "www.fws.gov", "www.agfc.com", "www.arkansas.com", "www.wildlifedepartment.com", "www.travelok.com", "drivetexas.org",         # links to rules and hiking information of parks and refuges
+    "www.nps.gov", "tpwd.texas.gov", "revisor.mo.gov", "hotspringsoffroadpark.com", "www.fws.gov", "www.agfc.com", "www.arkansas.com", "www.wildlifedepartment.com", "www.travelok.com", "drivetexas.org", "ohiodnr.gov",         # links to rules and hiking information of parks and refuges
     "www.oregon.gov", "www.eldoradocounty.ca.gov", "baxterstatepark.org", "dec.ny.gov",                                     # links to rules on the place pages
     "www.michigan.gov", "dnr.wisconsin.gov", "www.dnr.state.mn.us", "superiorhiking.org", "www.co.jackson.wi.us",      # links to the states', county's and club's own trail pages
-    "trailsheaven.com", "windrockpark.com", "dwr.virginia.gov", "www.eregulations.com",      # links to trail systems and rules
+    "appalachiantrail.org", "www.dcr.virginia.gov", "www.snowshoemtn.com", "trailsheaven.com", "windrockpark.com", "dwr.virginia.gov", "www.eregulations.com",      # links to trail systems and rules
     "www.29palms.marines.mil",                                                         # link to when Johnson Valley is closed for training
     "avalanche.org", "utahavalanchecenter.org", "www.sawtoothavalanche.com", "payetteavalanche.org", "www.idahopanhandleavalanche.org", "www.flatheadavalanche.org", "missoulaavalanche.org",
     "www.mtavalanche.com", "bridgertetonavalanchecenter.org", "avalanche.state.co.us", "www.sierraavalanchecenter.org", "www.esavalanche.org", "nwac.us", "www.coavalanche.org",
     "wallowaavalanchecenter.org",                                                      # links to the avalanche centers on the ski maps: nothing is taken from them
     "gis.rcgov.org",                                                                   # only named as not used (south_dakota.py)
+    "www.nhstateparks.org",                                                             # link to New Hampshire's snowmobile page
+    "vtvast.org",                                                                                 # link to a state page on snowmobile trails: nothing is taken from it
     "www.skihood.com",                                                                 # link to the Mt. Hood Meadows report on its ski map
     "awesome-ski-maps.vercel.app",                                                     # where the ski project puts its own pages
 }

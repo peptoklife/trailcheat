@@ -21,10 +21,7 @@
   // ---- The two lists
   function ourCopy() {
     if (copy) return Promise.resolve(copy);
-    if (!getting) getting = fetch('js/idaho-closures.json', { cache: 'no-cache' }).then(function (r) {
-      if (!r.ok) throw new Error('closures ' + r.status);
-      return r.json();
-    }).then(function (d) {
+    if (!getting) getting = B.readJSON('js/idaho-closures.json').then(function (d) {
       if (!d.idaho || !d.closures.length || !d.areas.length) throw new Error('closures: not a list');
       copy = d; getting = null; draw(); return d;
     }).catch(function () { getting = null; return null; });
@@ -274,7 +271,7 @@
           });
         }), names = [], after = [], told = [];
         hits.forEach(function (c) {
-          var now = force(c), then = force(c, trip);
+          var now = force(c), then = [].concat(trip || '').some(function (d) { return force(c, d); });
           var words = named(c.name + ' (' + c.type.toLowerCase() + ')', now, then, c.from), to = now || then ? names : after;
           if (now || then) told.push(c);
           if (to.indexOf(words) < 0) to.push(words);
