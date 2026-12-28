@@ -2533,13 +2533,10 @@
     if (h) h.after(rules); else el.prepend(rules);
     return rules;
   }
-  // Is a spot with no record ground out in the country? Not a lake, not the sea (roads lie on one side of it only), not a town's streets.
-  // Roads or lakes not loaded (switched off): nobody can say, so false.
-  function openGround(at) {
-    if (!window.BCM.loaded('roads_added', at) || !window.BCM.loaded('lakes', at)) return false;
-    var k = Math.cos(at.lat * Math.PI / 180), sides = {}, streets = 0;
-    function off(p) { return [(p[0] - at.lng) * 111 * k, (p[1] - at.lat) * 111]; }      // kilometers
-    var wet = (held.lakes && held.lakes.features || []).some(function (f) {
+  // Does an area of this layer hold the spot, by the files as they came? "held" is filled a moment later, and the drawing after that
+  function holds(name, at) {
+    return Object.keys(parts[name] || {}).some(function (id) { return parts[name][id].some(inside); });
+    function inside(f) {
       var g = f.geometry;
       return (g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []).some(function (rings) {
         return rings.reduce(function (odd, ring) {
@@ -2550,8 +2547,16 @@
           return odd;
         }, false);
       });
-    });
-    if (wet) return false;
+    }
+  }
+  // Is a spot with no record ground out in the country? Not a lake, not the sea (roads lie on one side of it only), not a town's streets.
+  // Roads or lakes not loaded (switched off): nobody can say, so false.
+  function openGround(at) {
+    if (!window.BCM.loaded('roads_added', at) || !window.BCM.loaded('lakes', at)) return false;
+    var k = Math.cos(at.lat * Math.PI / 180), sides = {}, streets = 0;
+    function off(p) { return [(p[0] - at.lng) * 111 * k, (p[1] - at.lat) * 111]; }      // kilometers
+    // By the records, not by what is drawn
+    if (holds('land', at) || holds('lakes', at)) return false;
     (held.roads_added && held.roads_added.features || []).forEach(function (f) {
       var g = f.geometry;
       (g.type === 'LineString' ? [g.coordinates] : g.coordinates).forEach(function (line) {
@@ -3388,9 +3393,10 @@
     h.textContent = name;
     el.appendChild(h);
     if (kind) row(el, 'What', kind);
-    var told = function () { window.BCM.permits.show(el, lngLat, { name: name, kind: kind, box: box, area: area }, 'search'); };
-    if (kind && window.BCM.permits) told();
-    else if (kind) {
+    // A pasted coordinate has no kind: only ground closed to everyone is said there
+    var told = function () { if (kind) window.BCM.permits.show(el, lngLat, { name: name, kind: kind, box: box, area: area }, 'search'); else window.BCM.permits.show(el, lngLat); };
+    if (window.BCM.permits) told();
+    else {
       var wait = document.readyState === 'loading', rules = noRules(el, wait);
       if (wait) document.addEventListener('DOMContentLoaded', function () { rules.remove(); if (window.BCM.permits) told(); else noRules(el); }, { once: true });
     }
@@ -3847,11 +3853,12 @@
       } });
     }
     flights.filter(function (a) { return a.sure; }).forEach(function (a) { flight(a.airport); });
+    var found = [];      // the list of areas may still be loading: ski areas and airports are shown already
     if (!gps && !cells) {
-      var found = placesFor(text, false);
+      found = placesFor(text, false);
       wantNames();
     }
-    if (!gps && !found.length && !busy()) { var place = placeIn(text); if (place) found = placesFor(place, false).filter(function (o) { return o.s < 10; }); }
+    if (!gps && !cells && !found.length && !busy()) { var place = placeIn(text); if (place) found = placesFor(place, false).filter(function (o) { return o.s < 10; }); }
     var loading = !gps && (busy() || !AREAS);
     if (gps || cells) found = [];
     else if (loading && !eager && step < 4) found = placesFor(text, true, found);
