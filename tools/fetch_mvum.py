@@ -77,7 +77,7 @@ def badin_trail(name):
 
 # The service has several records of one trail: only one has a line to draw, and a newer one without a line at times gives other dates. Neither is always right, so the
 # forest's own motor vehicle use map or page decides. These trails were looked up in it by hand (27 Dec 2026). Each holds only for as long as the drawn record says what it said
-# then: (forest, number, name): ({class: its dates that day}, {what counts instead}). Nothing instead: the map agrees with the drawn record, and the newer one is passed over.
+# then: (forest, number, name): ({its route type, class: its dates that day}, {what counts instead}). Nothing instead: the map agrees with the drawn record, and the newer one is passed over.
 #   Wayehutta OHV area: the forest's list of seasonal closures has the whole area under "December 15th- April 1st" (www.fs.usda.gov/r08/northcarolina/about-area/faqs/
 #     seasonal-closures, updated December 18, 2026), and its page of the trails says "Seasons of Use April 1 - Dec 15" (.../northcarolina/recreation/trails/wayehutta-ohv-trail-system).
 #     The newer records say April 1 to December 15 too, as on the 13 other trails there.
@@ -85,19 +85,21 @@ def badin_trail(name):
 #     www.fs.usda.gov/r01/helena-lewisclark/maps-guides/motor-vehicle-use-maps
 #   Fremont-Winema: the 2025 map, sheets 6 (table: high clearance vehicles and ATVs, all year) and 9 (drawn as open to all vehicles), www.fs.usda.gov/r06/fremont-winema/maps-guides
 #   Klamath: the 2020 map, Goosenest South, and Lassen: the 2011 map, sheet 4b, both the latest the forest offers: both trails are drawn as open to all vehicles
+#   Bitterroot: the 2026 map of the West Fork Ranger District draws 13808 without a season, www.fs.usda.gov/r01/bitterroot/maps-guides/motor-vehicle-use-maps
 ALL, HLC, WINEMA = "01/01-12/31", "Helena-Lewis and Clark National Forest", "Fremont-Winema National Forest"
 WAYEHUTTA = {"seasonal": "seasonal", "atv_datesopen": "04/01-12/15", "motorcycle": "open", "motorcycle_datesopen": "04/01-12/15"}
 SETTLED = {
-    ("National Forests in North Carolina", "TRW10", "BLANTON BRANCH"): ({"atv": ALL, "motorcycle": ""}, {"symbol": "17", **WAYEHUTTA}),
-    ("National Forests in North Carolina", "TRW6A", "SUNSET RIDGE CONNECTOR"): ({"atv": ALL, "motorcycle": ""}, {"symbol": "12", **WAYEHUTTA}),
-    (HLC, "186", "NORTH FORK WALDON TERRA"): ({"atv": ALL, "motorcycle": ALL}, {"symbol": "17", "seasonal": "seasonal", "atv_datesopen": "07/01-10/14", "motorcycle_datesopen": "07/01-10/14"}),
-    (HLC, "282", "OLD BEAVER WILLOW"): ({"atv": "04/01-11/30", "motorcycle": "04/01-11/30"}, {"atv_datesopen": "12/01-10/14", "motorcycle_datesopen": "12/01-10/14"}),
-    (HLC, "714", "MOOSE BOTTLE"): ({"atv": ALL, "motorcycle": ALL}, {"atv_datesopen": "12/01-08/31", "motorcycle_datesopen": "12/01-08/31"}),
-    (HLC, "602", "HAYMAKER TRAIL"): ({"atv": ALL, "motorcycle": ALL}, {}),
-    (WINEMA, "MTR3510135", "MTR3510135"): ({"passengervehicle": ALL, "atv": ALL, "motorcycle": ALL}, {}),
-    (WINEMA, "MTR3610470", "MTR3610470"): ({"highclearancevehicle": ALL, "atv": ALL}, {}),
-    ("Klamath National Forest", "5731", "WEST HAIGHT MTN"): ({"passengervehicle": ALL, "atv": ALL, "motorcycle": ALL}, {}),
-    ("Lassen National Forest", "614", "GRASSY LAKE HIGH LAKES"): ({"passengervehicle": ALL, "atv": ALL, "motorcycle": ALL}, {}),
+    ("National Forests in North Carolina", "TRW10", "BLANTON BRANCH"): ({"symbol": "17", "atv": ALL, "motorcycle": ""}, {"symbol": "17", **WAYEHUTTA}),
+    ("National Forests in North Carolina", "TRW6A", "SUNSET RIDGE CONNECTOR"): ({"symbol": "11", "atv": ALL, "motorcycle": ""}, {"symbol": "12", **WAYEHUTTA}),
+    (HLC, "186", "NORTH FORK WALDON TERRA"): ({"symbol": "16", "atv": ALL, "motorcycle": ALL}, {"symbol": "17", "seasonal": "seasonal", "atv_datesopen": "07/01-10/14", "motorcycle_datesopen": "07/01-10/14"}),
+    (HLC, "282", "OLD BEAVER WILLOW"): ({"symbol": "17", "atv": "04/01-11/30", "motorcycle": "04/01-11/30"}, {"atv_datesopen": "12/01-10/14", "motorcycle_datesopen": "12/01-10/14"}),
+    (HLC, "714", "MOOSE BOTTLE"): ({"symbol": "17", "atv": ALL, "motorcycle": ALL}, {"atv_datesopen": "12/01-08/31", "motorcycle_datesopen": "12/01-08/31"}),
+    (HLC, "602", "HAYMAKER TRAIL"): ({"symbol": "16", "atv": ALL, "motorcycle": ALL}, {}),
+    (WINEMA, "MTR3510135", "MTR3510135"): ({"symbol": "5", "passengervehicle": ALL, "atv": ALL, "motorcycle": ALL}, {}),
+    (WINEMA, "MTR3610470", "MTR3610470"): ({"symbol": "11", "highclearancevehicle": ALL, "atv": ALL}, {}),
+    ("Klamath National Forest", "5731", "WEST HAIGHT MTN"): ({"symbol": "5", "passengervehicle": ALL, "atv": ALL, "motorcycle": ALL}, {}),
+    ("Lassen National Forest", "614", "GRASSY LAKE HIGH LAKES"): ({"symbol": "5", "passengervehicle": ALL, "atv": ALL, "motorcycle": ALL}, {}),
+    ("Bitterroot National Forest", "TRD 13808", "LITTLE BOULDER"): ({"symbol": "16", "atv": ALL, "motorcycle": ALL}, {}),
 }
 # The Wayne, Ohio: every trail with a line says April 15 to December 15. The forest's page (www.fs.usda.gov/r09/wayne/recreation, read 27 Dec 2026) opens them on the first Friday in April
 # and closes them on the first Monday morning in December (2026: April 3 to December 6). Shown: the days that are open in every year.
@@ -109,7 +111,7 @@ WAYNE_SAYS = ("The Forest Service's map data says April 15 to December 15. The W
 def settled(p):
     """What the forest's map or page decides for this record (SETTLED), or None."""
     was, now = SETTLED.get((p.get("forestname"), p.get("id"), (p.get("name") or "").upper()), (None, None))
-    return now if was and all(dates(p.get(k + "_datesopen")) == v for k, v in was.items()) else None
+    return now if was and all((str(p.get(k)) if k == "symbol" else dates(p.get(k + "_datesopen"))) == v for k, v in was.items()) else None
 
 
 def later(p):
@@ -140,8 +142,11 @@ def seasonal(p):
 def exact(text):
     """days() takes "to 02/28" for the end of February. Here two records are compared: the 29th is open only where it is said."""
     from idaho_parks import days
-    d = days(text)
-    return d - {59} if d and re.search(r"-\s*0?2/28", text) else d
+    out = frozenset()
+    for one in re.split(r"\s*[,;]\s*", text.strip()):
+        d = days(one) or frozenset()
+        out |= d - {59} if re.search(r"-\s*0?2/28$", one) else d
+    return out
 
 
 def newest(p, others):
@@ -191,10 +196,14 @@ def against(p, others):
             out[k] = out[k + "inches"] = None
             gone = True
         was.append(who + (" all year" if mine == ALL else " " + mine.replace("-", " to ").replace(",", " and ")))
-    slim = [q for q in qs if str(q.get("symbol")) in NARROW]
-    if slim and str(p.get("symbol")) in ("5", "6", "11", "12"):          # the same dates, but now only for vehicles 50 inches wide or less
+    single, slim = ([q for q in qs if str(q.get("symbol")) in some] for some in (("9", "10"), NARROW))
+    slim = single or slim
+    if slim and str(p.get("symbol")) in ("5", "6", "11", "12") + (NARROW if single else ()):         # now only motorcycles, or only vehicles 50 inches wide or less
         out["symbol"], out["mvum_symbol_name"] = slim[0]["symbol"], slim[0].get("mvum_symbol_name")
-        was.append("vehicles over 50 inches wide")
+        was = was or ["more kinds of vehicles"]
+    if str(out.get("symbol")) in SEASONAL and any(str(q.get("symbol")) in SEASONAL.values() for q in qs):          # a season, but its dates still say all year: the popup says that they are missing
+        out["symbol"], out["mvum_symbol_name"] = SEASONAL[str(out["symbol"])], (out.get("mvum_symbol_name") or "").replace("Yearlong", "Seasonal")
+        was = was or ["it as open all year"]
     if not was:
         return p
     kind = [q for q in qs if str(q.get("symbol")) in ("11", "12")]

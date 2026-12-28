@@ -295,8 +295,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   nothing else gets there (six times the cost). Test: `tools/check_vehicles.py --ask sample.json`, then `node tools/check_vehicles.js sample.json`: it also checks that popup, filter and planner agree on every record, and the
   kept records in `tools/check_vehicles_cases.json` (add one whenever a record turns out wrong).
   - Newer records without a line (27 Dec 2026): the Forest Service has some trails several times, and only one record has a line. `fetch_mvum.py` asks for the others by number (`without_line()`): where the newest one for a stretch gives fewer
-    days or leaves a vehicle out, only what all give is shown and the popup says "Sources disagree" (`against()`, the property `differ`). Neither record is always right: of thirteen trails looked up in the
-    forests' own maps, the line's record was right on ten. So look the trail up and put it into `SETTLED` with its source; it then counts without a notice, until the drawn record changes.
+    days or leaves a vehicle out, only what all give is shown and the popup says "Sources disagree" (`against()`, the property `differ`). Neither record is always right: of fourteen trails looked up in the
+    forests' own maps, the line's record was right on eleven. So look the trail up and put it into `SETTLED` with its source; it then counts without a notice, until the drawn record changes.
     The Wayne (Ohio) is shown April 7 to November 30, the days open in every year. After a change: `~/.cache/trailcheat/venv/bin/python tools/test_later.py`. Roads (map layer 1) are not checked this way.
 - Reference layers, added 25 Dec 2026 and OFF until switched on: hunting units with travel management and access
   areas (ODFW), past wildfires (100 acres or more since 1985), old mines and prospects (USGS MRDS; bare mineral
