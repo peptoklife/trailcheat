@@ -53,7 +53,7 @@ def run(copy, motors):
     fetch_trails.areas.fetched = lambda *a: None
     with contextlib.redirect_stdout(io.StringIO()):
         fetch_trails.main()
-    left = [k for f in got["trails"] for k in f["properties"] if k in ("own", "nomotor")]
+    left = [k for f in got["trails"] for k in f["properties"] if k == "own" or k == "nomotor" and f["properties"].get("motor")]
     return sorted((p["name"], p["source"], p.get("use", "") if p.get("motor") else "not confirmed" if p.get("note") == fetch_trails.BESIDE else None) for p in (f["properties"] for f in got["trails"])), left
 
 
