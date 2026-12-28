@@ -219,7 +219,7 @@
     var slug = o.base.replace(/\//g, ''), state = $('save-state'), act = $('save-now'), drop = $('save-drop'), pack = null, busy = false;
   /* A newer version of this page: its worker asks which code runs here. While <html data-busy> is set (saving, looking around, directions), the reload waits */
   (function () {
-    var slug = o.base.replace(/^\/ski\/|\/$/g, ''), me = document.documentElement.dataset, sw = navigator.serviceWorker, KEY = 'fresh-' + slug, waiting = false;
+    var slug = o.base.replace(/^\/ski\/|\/$/g, ''), me = document.documentElement.dataset, sw = navigator.serviceWorker, KEY = 'fresh-' + slug, waiting = false, latest = '';
     function say(words) {
       var p = document.getElementById('older');
       if (!p) { p = document.createElement('p'); p.id = 'older'; p.setAttribute('role', 'alert'); addEventListener('click', function () { setTimeout(place, 50); }); }
@@ -236,13 +236,15 @@
       fetch('/ski/' + slug, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(done, function () { done(); });
     }
     function renew(code) {
+      latest = code;          // while the page is busy a second new version may come: the last one counts
       if (code === me.code) return;
       if (tried() === code) return newer('A newer version of this map is out, but it could not be loaded. Words and warnings here may be old. Close this page and open it again with a signal.');
-      if (me.busy || from.value || to.value || document.body.classList.contains('wx-on')) { say('A newer version of this map is ready. It loads when you are done here.'); if (!waiting) { waiting = true; setTimeout(function () { waiting = false; renew(code); }, 1000); } return; }
+      if (me.busy || from.value || to.value || document.body.classList.contains('wx-on')) { say('A newer version of this map is ready. It loads when you are done here.'); if (!waiting) { waiting = true; setTimeout(function () { waiting = false; renew(latest); }, 1000); } return; }
       if (tried(code) !== code) return say('A newer version of this map is ready. Reload this page.');
       say('Loading a newer version of this map.'); location.reload();
     }
     if (!sw || !me.code) return;
+    if (tried() === me.code) try { sessionStorage.removeItem(KEY); } catch (e) {}
     sw.addEventListener('message', function (e) { var d = e.data || {}; if (d.fresh !== slug) return; if (e.ports[0]) e.ports[0].postMessage(me.code); renew(d.code); });
     if (sw.startMessages) sw.startMessages();
     function watch(r) {
@@ -254,7 +256,11 @@
         w.addEventListener('statechange', function () { if (w.state === 'installing') return; clearTimeout(slow); if (w.state === 'redundant') no(); });
       }
       installing(); r.addEventListener('updatefound', installing);
-      function ask() { if (!document.hidden) r.update().catch(function () {}); }          // a page left open for days asks again when it is looked at
+      function ask() {          // a page left open for days asks again when it is looked at. After a reload that brought the old page again it asks its worker too; never otherwise: a page just come from the network may be newer than its worker
+        if (document.hidden) return;
+        r.update().catch(function () {}); var t = tried(); if (r.active && t && t !== me.code) r.active.postMessage({ which: slug });
+      }
+      ask();
       document.addEventListener('visibilitychange', ask); addEventListener('online', ask);
     }
     (function find(n) { sw.getRegistration('/ski/' + slug).then(function (r) { if (r && r.scope.slice(-slug.length) === slug) watch(r); else if (n) setTimeout(function () { find(n - 1); }, 1000); }); })(60);
