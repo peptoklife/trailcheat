@@ -155,23 +155,21 @@
     function limit(note) {
       if (!note) return;
       say.push('Limit: ' + note.replace(/\.$/, '') + '.');
-      var street = /street-legal vehicles only/i.test(note);
-      var by = B.closedNote(note, day, street ? 'car' : 'motorcycle');      // the narrowest machine: only dates can shut it out
-      if (/not for motor vehicles/i.test(note)) { flag = 'not for motor vehicles'; return; }
-      if (/closed to (public )?motor vehicles/i.test(note)) flag = 'closed to motor vehicles';      // on foot it may be open: said in the name, not refused
-      else if (by === 'closed') flag = 'closed on ' + dayText;
+      var street = /street-legal vehicles only/i.test(note), machine = who && kind !== 'bicycle' ? kind : '', each = (machine ? [machine] : ['car', 'utv', 'atv', 'motorcycle']).map(function (k) { return VEHICLES.limit(note, day, k); }), first = each[0];
+      var unclear = each.indexOf('unclear') >= 0 || (street && kind !== 'car') || /no decision on record/.test(note), closed = VEHICLES.closedText(note, day, 'then');      // closed: by its dates, for all of them
+      if (first === 'never') { flag = /closed to (public )?motor vehicles/i.test(note) ? 'closed to motor vehicles' : /impassable/i.test(note) ? 'impassable' : /\bclosed\b/i.test(note) ? 'closed by its record' : 'not for motor vehicles'; return; }      // on foot it may be open: said in the name, not refused
+      if (closed) flag = 'closed on ' + dayText;
       else if (street && kind !== 'car' && kind !== 'bicycle') flag = /^Park rule/.test(note) ? 'street-legal only, no ATVs or UTVs' : who ? 'not listed for ' + who : 'street-legal vehicles only';
-      else if (who && kind !== 'bicycle' && ((kind !== 'motorcycle' && /motorcycles only/i.test(note)) || (kind !== 'atv' && /\bATVs only/i.test(note)) || B.closedNote(note, day, kind) === 'closed')) flag = 'not listed for ' + who;
-      else if (who && B.closedNote(note, day, kind) === 'width') flag = 'width limit, a UTV may not fit';
-      if (!by && ((street && kind !== 'car') || /no decision on record/.test(note))) by = 'unclear';
-      if (by === 'unclear') { say.push('That limit is in the record\'s own words: ask the land manager whether it is open now.'); if (!flag) flag = 'has limits, read the notes'; }
+      else if (machine && first === 'not') flag = 'not listed for ' + who;
+      else if (machine && first === 'width') flag = 'width limit, a UTV may not fit';
+      if (unclear && !closed) { say.push('That limit is in the record\'s own words: ask the land manager whether it is open now.'); if (!flag) flag = 'has limits, read the notes'; }
     }
     if (source.indexOf('mvum') === 0) {
       var narrow = B.width50.indexOf(p.symbol) >= 0;
       src = 'Forest Service motor vehicle use map data';
       say.push(p.rule ? p.rule + '.' : '');
       if (p.differ) say.push(p.differ);
-      if (noDates(p)) { say.push('The record gives no dates and no vehicles: ask the ranger district.'); flag = 'no dates in the record'; } else VEHICLES.words(p).forEach(function (w) { say.push(w[1] + ': ' + w[2] + '.'); });
+      if (p.nameshut) { say.push(VEHICLES.nameSays(p.name)); flag = 'its name says closed'; } else if (noDates(p)) { say.push('The record gives no dates and no vehicles: ask the ranger district.'); flag = 'no dates in the record'; } else VEHICLES.words(p).forEach(function (w) { say.push(w[1] + ': ' + w[2] + '.'); });
       if (p.nodates) say.push('Open only part of the year by its rule, but the dates are not in the record. Ask the ranger district before you go.');
       if (B.isRubicon(source, p)) say.push(B.RUBICON);
       if (flag) { /* nothing to compare */ } else if (!['jeep', 'atv', 'motorcycle', 'ask_car', 'ask_utv', 'ask_atv', 'ask_motorcycle'].some(function (k) { return inSeason(p[k], day); })) flag = 'closed on ' + dayText;
@@ -210,7 +208,7 @@
         if (p.differ) say.push(p.differ);
         limit(p.note);
       } else if (p.shut) {
-        say.push('Its name says closed or abandoned. Do not count on it: ask the land manager.');
+        say.push(VEHICLES.nameShut);
         limit(p.note);
         flag = 'its name says closed or abandoned';
       } else if (p.wilderness) {
@@ -227,10 +225,8 @@
         if (p.use && !p.state) say.push((p.by ? 'The state lists it as' : state ? 'Only the state’s record says motor vehicles are allowed. Recorded as' : B.VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as') + ': ' + p.use + '.');
         if (p.state) say.push('Idaho Parks and Recreation (trails.idaho.gov) lists it as: ' + p.state + '.');
         if (p.differ) say.push(p.differ);
-        var fitsNote = B.useFits(p);
-        var yes = B.closedWords(p.note, { day: day, text: dayText }) || 'listed';
         if (/^Idaho Parks/.test(p.by || '')) { /* said above, in its own words */ }
-        else if (p.motor && p.use && !B.VIA[p.via]) say.push('Motorcycles: ' + (/ATVs only/i.test(p.note || '') ? 'not said, ask' : /street-legal vehicles only/i.test(p.note || '') ? (yes === 'listed' ? 'listed if street legal' : yes) : p.use === 'Not for motor vehicles' || /not for motor vehicles/i.test(p.note || '') ? 'not listed' : yes) + '. ATVs: ' + (fitsNote === 'ATV trail' || fitsNote === 'UTV trail' || fitsNote === 'All vehicles' ? yes : 'not listed') + '. UTVs: ' + (B.utvWidth(p) ? yes + B.utvWidth(p) : fitsNote === 'UTV trail' || fitsNote === 'All vehicles' ? yes : fitsNote === 'ATV trail' ? 'not listed, ask about width' : 'not listed') + '.');
+        else if (p.motor && p.use && !B.VIA[p.via]) say.push(B.trailRows(p, 'listed', { day: day, text: dayText }).map(function (r) { return r[1] + ': ' + r[2]; }).join('. ') + '.');
         else if (p.motor && !p.use) say.push('The record does not say which vehicles.');
         if (p.motor && B.VIA[p.via]) { say.push(B.VIA[p.via]); flag = flag || 'not on BLM land here, not listed'; }
         limit(p.note);
@@ -240,12 +236,17 @@
         }
         if (state && p.motor && !flag) flag = 'not confirmed open';      // a GPS may show the name alone
         if (p.motor && !p.use && !p.vehicle && !flag) flag = 'vehicles not listed';
+        if (kind === 'bicycle' && VEHICLES.noBikes(p, day)) flag = /no bicycles/.test(p.state || '') ? 'no bicycles, foot and horse only' : 'closed to bicycles on ' + dayText;
         if (!flag && who && kind !== 'bicycle') {
           var fits = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail', 'All vehicles'], atv: ['ATV trail', 'UTV trail', 'All vehicles'], utv: ['UTV trail', 'All vehicles'], car: ['All vehicles', 'Street-legal'] }[kind];
           var classes = { motorcycle: ['Motorcycle', 'Trials Bike'], atv: ['Quad'], utv: ['Side By Side'], car: ['4-Wheel Drive'] }[kind];      // as in js/ride.js
           if (!p.motor || (fits.indexOf(p.use) < 0 && classes.indexOf(p.vehicle) < 0)) flag = 'not listed for ' + who;
         }
       }
+    }
+    if (/^(trails|roads_added)$/.test(source) && !p.shut && !/^(CH|ON)/.test(p.src || '') && VEHICLES.nameSays(p.name)) {
+      say.push(VEHICLES.nameSays(p.name));
+      if (VEHICLES.named(p.name, kind || 'car', day)) flag = 'closed by its name';
     }
     var doubt = B.doubted(source, p);           // Idaho Parks' record against the agency's, as in the popup and in green or dashed
     if (doubt) {

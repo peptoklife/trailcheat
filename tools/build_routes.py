@@ -277,13 +277,22 @@ def mvum_record(kind, p):
     return row
 
 
+# Idaho Parks' words for a trail without motor vehicles, one class or both ("Not for motor vehicles / Foot and horse only: ...")
+NO_MOTORS = r"(Not for motor vehicles|Foot and horse only)[^/]*( / (Not for motor vehicles|Foot and horse only)[^/]*)*"
+
+
+def no_bikes(p):
+    """What to add to a record's note where Idaho Parks lists foot and horse only: noBikes() in js/vehicles.js reads it, for the planner's bicycle."""
+    return ". State record: no bicycles" if "no bicycles" in (p.get("state") or "") and "no bicycles" not in (p.get("note") or "") else ""
+
+
 def blm_record(name, p):
     """The same for a line of the trails or roads_added that BLM lists: ["B", name, use, note], then bars where there are any, then "land" where it
     crosses land that BLM's list does not cover ("via"). None: not such a line. Read them by what they are, not by their place: either can be alone."""
     if name == "trails":
         if p.get("status") == "Closed" or not p.get("motor") or p.get("wilderness") or p.get("by"):      # by: a state's list, for information only: no proof of access
             return None
-        out = ["B", p.get("name", ""), p.get("use", ""), p.get("note", "")]
+        out = ["B", p.get("name", ""), p.get("use", ""), ((p.get("note") or "") + no_bikes(p)).lstrip(". ")]
     else:
         land = p.get("via") in ("S", "P", "O")
         if p.get("kind") == "closed" or p.get("note") or not (p.get("open") or land):
@@ -395,10 +404,14 @@ class Records:
                     add(official(p), f["geometry"])
                 elif (not areas.ONTARIO or p.get("src") == "ONT") and blm_record("trails", p):
                     add(blm_record("trails", p), f["geometry"])
-                elif re.match(r"(Not for motor vehicles|Foot and horse only)[^/]*$", p.get("state") or "") and not p.get("motor"):       # Idaho Parks: it can only take away
-                    add(["B", p.get("name", ""), "", "State record: Not for motor vehicles"], f["geometry"])
+                elif not p.get("motor") and (re.fullmatch(NO_MOTORS, p.get("state") or "") or no_bikes(p)):       # Idaho Parks: it can only take away
+                    add(["B", p.get("name", ""), "", (("State record: Not for motor vehicles" if re.fullmatch(NO_MOTORS, p["state"]) else "") + no_bikes(p)).lstrip(". ")], f["geometry"])
+                elif not p.get("motor") and not p.get("wilderness") and not p.get("by") and re.match(r"(BLM|State record): .*\bclos(ed|ure)\b", p.get("note") or "", re.I):       # "Closed January 1 - April 30. People ride here, but BLM has no decision": its closure, for the days it holds
+                    add(["B", p.get("name", ""), p.get("use", ""), p["note"]], f["geometry"])
                 elif season(p):
                     add(season(p), f["geometry"])
+                elif p.get("by") and p.get("motor") and not p.get("wilderness") and re.search("dates not listed", p.get("note") or ""):       # a state's trail with a season nobody can read: said, and used last
+                    add(["B", p.get("name", ""), "", p["note"]], f["geometry"])
             for f in layer("roads_added", area):
                 p = f["properties"]
                 if p.get("kind") == "closed":
@@ -409,7 +422,7 @@ class Records:
                     elif p.get("kind") == "unclear":      # the ministry lists limits, not which
                         add(["O", str(p.get("name") or "")], f["geometry"])
                 elif p.get("note"):
-                    add(["B", str(p.get("name") or p.get("id") or ""), "road", p["note"]] + ([bars(p)] if p.get("open") and bars(p) else []) + (["land"] if p.get("via") in ("S", "P", "O") else []), f["geometry"])
+                    add(["B", str(p.get("name") or p.get("id") or ""), "road", p["note"] + no_bikes(p)] + ([bars(p)] if p.get("open") and bars(p) else []) + (["land"] if p.get("via") in ("S", "P", "O") else []), f["geometry"])
                 elif blm_record("roads_added", p):
                     add(blm_record("roads_added", p), f["geometry"])
                 elif p.get("off"):           # not on BLM's list, where motors may use only the listed routes: js/plan-worker.js warns, and goes there last

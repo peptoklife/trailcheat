@@ -1,5 +1,5 @@
-/* Trailcheat: which vehicles a Forest Service motor route lists, from the classes of its record (tools/fetch_mvum.py, classes()). The one place
-   for this: the popup and the saved files (js/map.js, js/files.js), "What are you driving?" (js/ride.js) and the trip planner
+/* Trailcheat: which vehicles a Forest Service motor route lists, from the classes of its record (tools/fetch_mvum.py, classes()), what a limit in the
+   words of a BLM or state record means for one vehicle on one day, and what a road's own name says. The one place for each of these: the popup and the saved files (js/map.js, js/files.js), "What are you driving?" (js/ride.js) and the trip planner
    (js/plan-worker.js, a worker without a page: so nothing here may touch window or document).
    A jeep is not a passenger car: the record has a class of its own for "sport utility vehicles, light trucks", high clearance ("jeep").
    Where only "four wheel drive over 50 inches" is listed ("wide"), the record does not say if a width limit keeps a full-size jeep or a wide
@@ -20,6 +20,11 @@ var VEHICLES = (function () {
     (single ? ['car', 'jeep', 'wide', 'atv'] : narrow ? ['car', 'jeep', 'wide'] : street ? ['atv', 'motorcycle'] : []).forEach(function (k) {
       if (p[k]) { delete p[k]; p.unsure = true; }
     });
+    if (shutName(p.name)) {                  // "CLOSED ROAD" in the Forest Service's own record: closed, whatever dates it still carries
+      CLASSES.concat('undated').forEach(function (k) { delete p[k]; });
+      p.nameshut = true;
+      return p;
+    }
     var lost = ' ' + (p.undated || '') + ' ', named = function (k) { return lost.indexOf(' ' + k + ' ') >= 0; };
     // high: sedans have dates, the jeep's own class has none. Not listed is not open: unsettled, for the days a sedan may go.
     if (!p.jeep) p.jeep = named('high') ? '' : p.car || '';
@@ -70,11 +75,148 @@ var VEHICLES = (function () {
   function doubted(s, p) {
     var b = p.bars || '', lets = s === 'roads_added' ? (p.open ? 'cmau' : '') : s === 'trails' ? (p.motor && !p.by && !/State record: motor vehicles allowed/.test(p.note || '') ? { 'Motorcycle single track': 'm', 'ATV trail': 'ma', 'UTV trail': 'mau', 'All vehicles': 'cmau' }[p.use] || '' : '')
       : (p.jeep || p.car ? 'c' : '') + (p.motorcycle ? 'm' : '') + (p.atv ? 'au' : '');
+    if (s.indexOf('mvum') === 0 && WIDTH50.indexOf(String(p.symbol)) >= 0) lets = lets.replace('u', '');      // a 50 inch route is closed to a UTV over 50 inches: nothing to doubt
     return lets.split('').filter(function (k) { return b.indexOf(k) >= 0; }).join('');
+  }
+
+  // ---- A limit in a record's own words ("note"), for one vehicle on one day. The one reading of it: for the popup, the saved files, "What are you driving?" and the planner.
+  var USES = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail', 'All vehicles'], atv: ['ATV trail', 'UTV trail', 'All vehicles'], utv: ['UTV trail', 'All vehicles'], car: ['All vehicles'] };      // the kinds of BLM trail each may use
+  var ASK = 'People ride here, but BLM has no decision on record yet. Check with the field office';      // tools/blm_public.py writes it
+  var MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  var DAY = '(?:(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.? ?(\\d{1,2})(?:st|nd|rd|th)?|(\\d{1,2})/(\\d{1,2}))(?![\\d/])', SPAN = DAY + ' ?(?:-|to|through) ?(?:sunrise )?' + DAY;
+  var HOURS = '( between \\d+ ?[ap]\\.?m\\.? and \\d+ ?[ap]\\.?m\\b\\.?| \\d+(?::\\d+)? ?[ap]\\.?m\\b\\.?(?: - \\d+(?::\\d+)? ?[ap]\\.?m\\b\\.?)?)?';
+  var WIDE = /only vehicles (\d+) inches wide or less|\bopen to (\d+) ?in(?:ch(?:es)?)? wide vehicles|(?:\blimited (?:by|to) )?\b(\d\d) ?(?:inches|in\b\.?|") ?(?:wide )?or less/gi;
+  // No motor vehicle at all, on any day
+  var NEVER = new RegExp(['impassable', 'closed to (?:public )?motor vehicles', 'not for motor vehicles', 'foot and horse only', 'not open to public driving', 'not driveable', '\\badmin(?:istrative)? use only', 'management use only',
+    'limited to authorized\\/permitted user', '\\bno vehicles\\b', 'non-mechanized', 'e-bikes allowed with shared non-motorized use', 'state parks list it for (?:hikers|bicycles|horses)', 'closed by its travel plan', 'game retrieval only', 'hunter access in season only', 'tracked over-snow vehicles only', 'mountain bike trail', '\\blist(?:s it)?(?:, [^:]*)?: (?:for hikers|for horses|closed)', '^closed\\.?$'].join('|'), 'i');
+  // Words that name the machines a route is for: who may, the rest may not
+  var ONLY = [[/\bATVs and motorcycles only, no cars/gi, 'atv motorcycle utv?'], [/single track, limited to motorcycles, e-bikes, bikes,? and shared non-motorized/gi, 'motorcycle'], [/\bmotorcycles only/gi, 'motorcycle'], [/\bATVs only/gi, 'atv'],
+    [/motorized limited to UTV or smaller(?: and shared non-motorized)?|motorized limited to UTV\/ATV, motorc[a-z]* and e-bike,? and shared non-motorized/gi, 'utv atv motorcycle'], [/motorized limited to ATV or smaller(?: and shared non-motorized)?/gi, 'atv motorcycle'],
+    [/\bopen to motorcycles(?= from)/gi, 'motorcycle'], [/, open to shared non-motorized year round/gi, 'car utv atv motorcycle'], [/street-legal vehicles only(?:, no ATVs or UTVs)?/gi, 'car'],      // a dirt bike as sold has no plate
+    [/closed to off-highway riding; only designated county roads and highways are open/gi, 'car?']];
+  function bare(note) { return String(note || '').replace(/^OpenStreetMap: |\b(BLM|State record|Park rule): /g, '').split(ASK).join(''); }
+  function every() { var out = []; for (var m = 1; m <= 12; m++) for (var i = 1; i <= new Date(2024, m, 0).getDate(); i++) out.push(m * 100 + i); return out; }
+  var YEARDAYS = every(), read = {};
+  // The days a note closes, and the note without the words that say so. hour: closed for a part of the day only, which counts as closed: better left out than wrong
+  function days(note) {
+    if (Object.prototype.hasOwnProperty.call(read, note)) return read[note];
+    var out = { shut: {}, hour: {}, any: false, rest: '' };
+    function take(m, hour, open) {
+      var n = function (i) { return m[i] ? (MONTHS.indexOf(m[i].toLowerCase()) + 1) * 100 + +m[i + 1] : +m[i + 2] * 100 + +m[i + 3]; }, a = n(0), b = n(4);
+      out.any = true;
+      YEARDAYS.forEach(function (d) {
+        var inside = a <= b ? d >= a && d <= b : d >= a || d <= b;
+        if (inside === !open) { if (hour) out.hour[d] = 1; else out.shut[d] = 1; }
+      });
+    }
+    out.rest = bare(note).replace(new RegExp('(?:[^.;]*?, )?[^.;,]*?(?:\\bclos(?:ed|ure)\\b|\\bno motorized\\/mechanized\\b)[^.;]*?' + SPAN + HOURS + '(?: due to [^.;]*closures)?', 'gi'), function () {
+      take([].slice.call(arguments, 1, 9), arguments[9], false);
+      return '';
+    }).replace(new RegExp('((?:^|[.;]) *)(?:open|lists a season),?(?: from)? ' + SPAN, 'gi'), function () {
+      take([].slice.call(arguments, 2, 10), '', true);
+      return arguments[1];
+    }).replace(new RegExp('^( *) from ' + SPAN, 'i'), function () {        // "Open to motorcycles from 4/11-9/19", once the machine is read
+      take([].slice.call(arguments, 2, 10), '', true);
+      return '';
+    });
+    return (read[note] = out);
+  }
+  // 'never' (no motor vehicle on any day), 'closed' (that day), 'not' (another machine's, or too narrow), 'unclear' (there is a limit these lines cannot read), 'width' (a UTV over 50 in: it may
+  // or may not fit) or ''. A limit nobody can read is not a closure and no permission: the popup says "listed, with a limit", the ride view draws it dashed, the planner goes there last.
+  function limit(note, d, kind) {
+    if (!note) return '';
+    var not = false, unclear = false, tight = false, text = bare(note), room = { motorcycle: 0, atv: 50, utv: 51 }[kind];
+    if (NEVER.test(text.trim())) return 'never';
+    text = text.replace(WIDE, function (all, a, b, c) {
+      var inches = +(a || b || c);
+      if (inches < (room === undefined ? 999 : room)) not = true;        // no car is known to fit
+      else if (kind === 'utv') tight = true;
+      return '';
+    });
+    ONLY.forEach(function (o) {
+      text = text.replace(o[0], function () {
+        var who = o[1].split(' ');
+        if (who.indexOf(kind + '?') >= 0) unclear = true; else if (who.indexOf(kind) < 0) not = true;
+        return '';
+      });
+    });
+    var when = days(text), rest = when.rest.replace(/motor vehicles allowed, kinds not listed|no bicycles|\d+(:\d+)? ?[ap]\.?m\b\.?/gi, '');
+    return not ? 'not' : when.shut[d] || when.hour[d] ? 'closed' : unclear || /[a-z0-9]/i.test(rest) ? 'unclear' : tight ? 'width' : '';
+  }
+  // The days a note leaves open, when the day d is not one of them ("Closed December 1 - April 15": "04/16-11/30"); null when it is, or without dates
+  function openRest(note, d) {
+    var when = days(bare(note).replace(WIDE, '').replace(/\bopen to motorcycles(?= from)|, open to shared non-motorized year round/gi, '')), out = [], two = function (n) { return (n < 10 ? '0' : '') + n; };
+    if (!when.shut[d] && !when.hour[d]) return null;
+    YEARDAYS.forEach(function (n, k) {
+      var p = YEARDAYS[k - 1];
+      if (when.shut[n] || when.hour[n]) return;
+      if (!k || when.shut[p] || when.hour[p]) out.push([n, n]);
+      out[out.length - 1][1] = n;
+    });
+    if (out.length > 1 && out[0][0] === 101 && out[out.length - 1][1] === 1231) out[0][0] = out.pop()[0];      // over New Year: one season
+    return { part: !when.shut[d], days: out.filter(function (r) { return r[0] !== 229 || r[1] !== 229; }).map(function (r) { return [r[0] === 229 ? 301 : r[0], r[1] === 229 ? 228 : r[1]].map(function (n) { return two(Math.floor(n / 100)) + '/' + two(n % 100); }).join('-'); }).join(',') };
+  }
+  function closedText(note, d, when) {       // '' or "closed today, listed 04/16 to 11/30". when: "today", "on Dec 27, 2026"
+    var rest = openRest(note, d);
+    return !rest ? '' : (rest.part ? 'closed at some hours ' : 'closed ') + when + (rest.days ? (rest.part ? ', listed at all hours ' : ', listed ') + dates(rest.days) : '');
+  }
+
+  // ---- What a road's or trail's own name says. roads.closed_name() in tools/roads.py decides the same when a square is built ("shut"), with a few forms less; a Forest Service route with dates of its own goes by its record.
+  var PARTLY = /\bclosed (to (?!all\b|(the )?public|every)|(in |for |during )?(the )?(winter|season|mud|spring)|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d\d?[\/-]))/i;
+  function shutName(name) {                  // closed or abandoned, for everybody
+    name = String(name || '').trim();
+    return /[([][^)\]]*\b(closed|abandoned)\b|^(closed|abandoned|temporarily closed)( roads?| rd| old road| runway| atv link|( jeep)? trail)?\b[\s()\d*.]*(\(.*)?$|\bclosed road$|- *(closed|abandoned)( section)?$|^abandoned\b(?! (rail\w*|beaver|mines?|mining|logging|tram\w*|town|homestead|quarry|canal)\b)|^closed *-|\bclosed( indefinitely| permanently| \d{4}| at [^,;]* for (restoration|repairs?))?$|\b(decommissioned|discontinued)\b/i.test(name) &&
+      !(PARTLY.test(name) && !/\babandoned\b/i.test(name));
+  }
+  function named(name, kind, d) {            // is it closed to this vehicle that day, by its name? kind: a machine or 'bicycle'
+    name = String(name || '');
+    if (!/\b(closed|abandoned|decommissioned|discontinued)\b/i.test(name)) return false;
+    var motor = kind !== 'bicycle', atv = /\bclosed to (atv|utv)/i.test(name);
+    return shutName(name) || (/\bclosed (in |for |during )?(the )?winter/i.test(name) && (d >= 1201 || d <= 331)) || (motor && /\bclosed to (motor|vehic|traffic)/i.test(name)) || (kind === 'car' && /\bclosed to cars\b/i.test(name)) ||
+      (motor && kind !== 'car' && /\bclosed to ohv/i.test(name)) || (atv && (kind === 'utv' || (kind === 'atv' && /\bclosed to [^)]*\batv/i.test(name))));
+  }
+  var SHUT_WORDS = 'Its name says closed or abandoned. Do not count on it: ask the land manager.';
+  function nameSays(name) {                  // the words for the popup, or ''
+    return shutName(name) ? SHUT_WORDS : /\bclosed (in |for |during )?(the )?winter/i.test(name || '') ? 'Its name says closed in winter. No dates are on record: this map counts December to March.' :
+      /\bclosed to (motor|vehic|traffic|cars\b|ohv|atv|utv)/i.test(name || '') ? 'Its name says ' + /\bclosed to [^)\]]*/i.exec(name)[0].toLowerCase().replace(/\b(atv|utv|ohv)/g, function (w) { return w.toUpperCase(); }) + '.' : '';
+  }
+  // No bicycles, on a line of the map or in a record of the planner: foot and horse only by Idaho Parks, or a closure "to all use", to "human entry" or to
+  // "motorized/mechanized" use, on its days
+  // A bicycle is kept off by "closed to all use", "human entry", "motorized/mechanized" (mechanized means bicycles), "no bicycles" or "impassable"; "motorized" alone never is about bicycles.
+  function noBikes(p, d) {
+    return /no bicycles|foot and horse only|\bimpassable\b/i.test((p.state || '') + ' ' + (p.note || '')) || (/\bclos(ed|ure) to all use\b|human entry|no motorized\/mechanized/i.test(p.note || '') &&
+      p.note.split(/[.;]+ +(?=[A-Z])/).some(function (part) {
+        var when = /\bclos(ed|ure) to all use\b|human entry|no motorized\/mechanized/i.test(part) && days(part);
+        return when && (!when.any || !!when.shut[d] || !!when.hour[d]);
+      }));
+  }
+  // Badin Lake's order closes its OHV trails to bicycles too, December 15 through March 31 (layers/permits.json, "badin-lake-ohv"; tools/check_vehicles.js compares the two)
+  var BADIN = { park: 'badin', from: 1215, to: 331 };
+  function parkShut(park, kind, d) { return park === BADIN.park && kind === 'bicycle' && (d >= BADIN.from || d <= BADIN.to); }
+
+  // The popup's rows for a BLM or state motor trail with its kind ("use"): [picture, who, what]. yes: what stands for "listed"; when: "today"
+  function trail(p, d, when, yes) {
+    var note = p.note || '', use = p.use || '', street = /street-legal vehicles only/i.test(note), most = 0;
+    if (p.shut || shutName(p.name)) return [];                    // its Status says so
+    if (yes === 'listed' && /State record: motor vehicles allowed/.test(note)) yes = 'only in the state’s record';      // dashed in the ride view, never green
+    bare(note).replace(WIDE, function (all, a, b, c) { most = Math.min(most || 999, +(a || b || c)); return ''; });
+    function says(kind) {
+      var v = limit(note, d, kind), may = USES[kind].indexOf(use) >= 0;
+      if (use === 'Not for motor vehicles') return 'not listed';
+      if (v === 'never') return 'closed: read the limit below';
+      if (named(p.name, kind, d)) return 'closed ' + when + ', by its name';
+      if (kind === 'motorcycle' && street && (may || !use)) return closedText(note, d, when) || (yes === 'listed' ? 'listed if street legal' : yes);
+      if (kind === 'utv' && most && most <= 50 && use !== 'Motorcycle single track' && !/motorcycles only/i.test(note)) return 'only ' + most + ' inches wide or less';
+      var ask = kind === 'utv' && use === 'ATV trail';                 // no width on record: BLM has a class of its own for UTVs
+      if (v === 'not' || !may && !ask) return 'not listed';
+      return v === 'closed' ? closedText(note, d, when) : ask ? 'not listed, ask about width' : yes + (v === 'unclear' ? ', with a limit: read it below' : v === 'width' ? ', only ' + most + ' inches wide or less' : '');
+    }
+    return (use === 'All vehicles' ? [['jeep', 'Jeeps, cars and trucks', says('car')]] : []).concat([['utv', 'UTVs', says('utv')], ['atv', 'ATVs', says('atv')], ['moto', 'Motorcycles', says('motorcycle')]]);
   }
 
   // The lines of the popup, after settle(): [picture, who, what]
   function words(p) {
+    if (p.nameshut) return [['jeep', 'Jeeps, cars and trucks'], ['utv', 'UTVs'], ['atv', 'ATVs'], ['moto', 'Motorcycles']].map(function (r) { return r.concat('closed, by its name'); });
     if (p.nodates) return [['jeep', 'Jeeps, cars and trucks', 'car'], ['utv', 'UTVs', 'utv'], ['atv', 'ATVs', 'atv'], ['moto', 'Motorcycles', 'motorcycle']].map(function (r) {
       var tight = r[2] !== 'utv' ? '' : WIDTH50.indexOf(String(p.symbol)) >= 0 ? ', only 50 inches wide or less' : / 62 inches/.test(p.rule || '') ? ', only 62 inches wide or less' : '';
       return [r[0], r[1], p['ask_' + (tight ? 'atv' : r[2])] ? SOMETIME + tight : p.ask_car || p.ask_atv || p.ask_motorcycle ? NO : 'not named in the record'];
@@ -102,6 +244,7 @@ var VEHICLES = (function () {
     out.push(['moto', 'Motorcycles', p.motorcycle ? dates(p.motorcycle) : p.ask_motorcycle ? blank('motorcycle') : NO]);
     return out;
   }
-  return { width50: WIDTH50, dates: dates, settle: settle, words: words, barred: barred, doubted: doubted };
+  return { width50: WIDTH50, dates: dates, settle: settle, words: words, barred: barred, doubted: doubted,
+    uses: USES, ask: ASK, limit: limit, closedText: closedText, shutName: shutName, named: named, nameSays: nameSays, nameShut: SHUT_WORDS, noBikes: noBikes, parkShut: parkShut, badin: BADIN, trail: trail };
 })();
 if (typeof module !== 'undefined') module.exports = VEHICLES;        // for tests with node
