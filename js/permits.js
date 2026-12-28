@@ -229,8 +229,9 @@
   function inside(h, x) { return h.way ? h.way.some(function (w) { return touches(x, w); }) : boxes(h).some(function (b) { return x[0] <= b[2] && x[2] >= b[0] && x[1] <= b[3] && x[3] >= b[1]; }); }
   // A road or trail the order leaves out ("clear", for every trip or for the kinds in "clearfor"). A trip is not told of the closure beside it where it keeps to that line, a point of it where it is on it.
   function left(h, kind) { return h.clear && (!h.clearfor || h.clearfor.indexOf(kind) >= 0) ? h.clear : null; }
-  function nearest(at, lines) {
-    var k = Math.cos(at[1] * Math.PI / 180) * 111320, best = Infinity;
+  // cap: farther away does not matter (metres), so most of a long list needs no measuring.
+  function nearest(at, lines, cap) {
+    var k = Math.cos(at[1] * Math.PI / 180) * 111320, best = cap || Infinity;
     lines.forEach(function (w) {      // a long list: only the lines whose frame is nearer than the best so far
       if (lines.length > 8) { var f = frame(w); if (Math.hypot(Math.max(f[0] - at[0], at[0] - f[2], 0) * k, Math.max(f[1] - at[1], at[1] - f[3], 0) * 111320) > best) return; }
       best = Math.min(best, off(at, w));
@@ -242,7 +243,7 @@
     return lines.some(function (w) { return (lines.length < 9 || inBox(frame(w), at, 30 / 60000)) && w.some(function (c, i) { return i && off(at, [w[i - 1], c]) < 30 && along(o, q, [[w[i - 1], c]], at, 0.7); }); });
   }
   function spared(o, q, h, at, kind) {      // o to q: the step of the trip this spot is on; none for a single point
-    var free = left(h, kind), d = free ? nearest(at, free) : Infinity;
+    var free = left(h, kind), d = free ? nearest(at, free, o ? 31 : 0) : Infinity;
     if (!o) return d < (h.way ? away(h, at) : h.shape ? EDGE : 15);
     // the two maps' lines lie a little apart, and in a hairpin the next leg can be nearer: any piece of it within 30 m that goes the same way (45 degrees) will do
     return d < 30 && (!h.way || d <= away(h, at) + 3) && runs(o, q, free, at);
@@ -288,7 +289,7 @@
       for (var k = 0; k < n; k++) {
         var at = o ? between(o, q, (k + 0.5) / n) : q;
         if (!holds(h, at) || spared(o, q, h, at, kind)) other = 0;
-        else if (!o || nearest(at, left(h, kind)) >= 30 || (other += m / n) >= 12) return true;
+        else if (!o || nearest(at, left(h, kind), 31) >= 30 || (other += m / n) >= 12) return true;
       }
       return false;
     });
@@ -504,7 +505,7 @@
     closes: closes, link: link,
     lost: LOST, lostRide: LOSTRIDE, motor: motor, rides: rides, ready: function () { return !!hikes; }, load: load, show: show,
     said: function (props, lines, source) {
-      return all().filter(function (h) { return about(h, motor(source, props)) && kinds(h, source) && called(h, props, false) && (h.tight ? !barred(props) && met([h], lines).length > 0 : lines.some(function (l) { return meets(h, l) && !(h.shape && h.clear && !barred(props) && !strays(h.highways ? Object.assign({}, h, { clear: named(h) }) : h, l)); })); }).map(function (h) {
+      return all().filter(function (h) { return about(h, motor(source, props)) && kinds(h, source) && (!called(h, props, false) ? !!h.wide && met([h], lines, 'foot').length > 0 : h.tight ? !barred(props) && met([h], lines).length > 0 : lines.some(function (l) { return meets(h, l) && !(h.shape && h.clear && !barred(props) && !strays(h.highways ? Object.assign({}, h, { clear: named(h) }) : h, l)); })); }).map(function (h) {
         return sentence(worded(h, function (way) { return met([Object.assign({}, h, { way: way })], lines).length > 0; }, props));
       });
     },
