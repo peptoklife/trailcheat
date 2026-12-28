@@ -151,7 +151,7 @@ def main():
     ]
     # The outline of this one is only in a brochure: a box read from BLM's map of September 30, 2026, and the words name the place.
     rand = {"id": "rand-mountains", "area": "ridgecrest", "names": ["*"], "box": [-117.925, 35.265, -117.615, 35.43],
-            "rules": [["Permit", "BLM's Rand Mountains Management Area, between Koehn Dry Lake and Randsburg, asks every driver of a motor vehicle for its free permit. It is a page to download and sign. "
+            "rules": [["Permit", "BLM's Rand Mountains Management Area, between Koehn Dry Lake and Randsburg, requires its free permit of every driver of a motor vehicle. It is a page to download and sign. "
                                  "The court's closure of routes in tortoise habitat covers most of this area too."]], "land": ["BLM land"], **source,
             "more": [["BLM: Rand Mountains permit and brochure", "https://www.blm.gov/sites/default/files/docs/2026-03/RandMountainsManagementArea_Brochure_Final_23March2026_saa_508.pdf"]]}
     rows.append(rand)
