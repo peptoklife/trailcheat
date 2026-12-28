@@ -30,34 +30,33 @@ def lists():
     return _list
 
 
-NUMBER = re.compile(r"\(([^()]*\d[^()]*)\)\s*$|^(BLM \d{3,5}|\d{4,5}):|#\s*(\d+[a-z]?)\s*$|\s(\d{3,6}[a-z]?)$", re.I)
+REF = r"(?:[A-Z]{1,5}[ -]?)?#?\d[\dA-Z]*(?:[.-]\d+[A-Z]?)*"      # "NF 642", "BLM 32-4-12.1", "2N16", "5251"
+ASIDE = re.compile(rf"\(({REF}(?:, {REF})*)\)\s*$")
+FIRST = re.compile(r"^((?:BLM|FS|FR|NF|NFSR|NFD|CR) ?#?\d[\dA-Z.-]*|\d{4,5})(?=:|\s)")
+LAST = re.compile(r"(?:#\s*(\d+[A-Za-z]?)|\s((?:FS|FR|NF|BLM|CR) \d[\dA-Z.-]*|\d{1,2}[NSEW]\d{2,3}[A-Z]?|\d{3,6}[A-Za-z]?))\s*$")
 
 
 def number(name, kind):
-    """What still tells a road or trail apart when its name goes: its number ("NF 642", "BLM 4532", "Trail 137"), or the part of the name without the slur."""
-    m = NUMBER.search(name)
-    n = m and (m[1] or m[2])
-    if m and not n:
-        n = f"{'Trail' if 'trail' in (kind + ' ' + name).lower() else 'Road'} {m[3] or m[4]}"
-    if m and m[1] and re.fullmatch(r"\d+[a-z]?", m[1], re.I):
-        n = f"{'Trail' if 'trail' in (kind + ' ' + name).lower() else 'Road'} {m[1]}"
-    if not n and "," in name:
-        n = next((t.strip() for t in name.split(",") if t.strip() and not SLUR.search(t)), None)
-    return n if n and not SLUR.search(n) else None
+    """What still tells a road or trail apart when its name goes: its number ("NF 642", "2N16", "Trail 137"), or a numbered part of the name without the slur."""
+    m = ASIDE.search(name) or FIRST.search(name) or LAST.search(name)
+    if m:
+        n = next(g for g in m.groups() if g)
+        return n if re.match(r"[A-Z]", n) else f"{'Trail' if 'trail' in (kind + ' ' + name).lower() else 'Road'} {n}"
+    return next((t.strip() for t in name.split(",") if re.search(r"\d", t) and not SLUR.search(t)), None)
 
 
 ROADS = ("roads_added", "trails", "mvum_roads", "mvum_trails", "snow_trails", "routes")
 
 
 def fair(name, kind="", at=None):
-    """The name as the map may show it, None for none. kind: the layer, or the kind of a row in Search. at: [longitude, latitude] of the place."""
+    """The name as the map may show it, None for none. kind: the layer, or the kind of a row in Search. at: points [longitude, latitude] on the place."""
     if not name or not isinstance(name, str) or not (SLUR.search(name) or SQUAW.search(name)):
         return name
     stays, new = lists()
     if SQUAW.search(name) and at and kind not in ("mines", "burns", "Old mine or prospect", "Past wildfire"):      # a mine or a fire has its own name, not the creek's
         near = []
         for now, x, y in new.get(re.sub(r"\bsq_+", "Squaw", " ".join(name.split()), flags=re.I).lower(), ()):
-            far = math.hypot((x - at[0]) * 111.3 * math.cos(math.radians(y)), (y - at[1]) * 111.1)
+            far = min(math.hypot((x - a[0]) * 111.3 * math.cos(math.radians(y)), (y - a[1]) * 111.1) for a in at)
             if far <= NEAR:
                 near.append((far, now))
         name = min(near)[1] if near else name
@@ -72,9 +71,17 @@ def fair(name, kind="", at=None):
     return number(name, kind) if kind in ROADS or re.search(r"\b(road|trail|route)\b", kind, re.I) else None
 
 
-def middle(g):
-    """A point on the shape, for fair()."""
-    c = g["coordinates"]
-    while isinstance(c[0], (list, tuple)):
-        c = c[len(c) // 2]
-    return c[:2]
+def ends(g):
+    """The first, middle and last point of the shape, for fair(): the federal list has a creek at its mouth."""
+    out = []
+    for part in (0, None, -1):
+        c = g["coordinates"]
+        while isinstance(c[0], (list, tuple)):
+            c = c[len(c) // 2 if part is None else part]
+        out.append(c[:2])
+    return out
+
+
+def corners(row):
+    """The same for a row of Search: [name, kind, west, south, east, north], or one point."""
+    return [row[i:i + 2] for i in (2, 4) if len(row) >= i + 2 and all(isinstance(v, (int, float)) for v in row[i:i + 2])]

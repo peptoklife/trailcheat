@@ -46,6 +46,8 @@ OLD = [      # the name, its kind, where, what the map shows. Both ways: a slur 
     ("Negro Spring Number 1", "springs", HERE, None), ("Negro Creek 5454", "creeks", HERE, None),
     ("Chinaman Trail #137", "trails", HERE, "Trail 137"), ("Negro Creek Trail 612", "Hiking trail", HERE, "Trail 612"), ("Darkey Creek Trail (5251)", "routes", None, "Trail 5251"), ("Chinaman Hat Road (NF 642)", "routes", None, "NF 642"),
     ("BLM 4532: Negro Canyon Road", "trails", HERE, "BLM 4532"), ("Negro Creek Spur Road (BLM 32-4-12.1)", "routes", None, "BLM 32-4-12.1"), ("Backcountry Camp 32, Injun Creek Access", "trails", HERE, "Backcountry Camp 32"),
+    ("Negro Canyon Road 2N16", "mvum_roads", HERE, "Road 2N16"), ("FR 123 Negro Ridge Road", "roads_added", HERE, "FR 123"), ("Redskin Creek Road (CR 2300, FR 550)", "routes", None, "CR 2300, FR 550"),
+    ("Negro Canyon Road (closed 2020)", "routes", None, None), ("Negro Creek Trail, Closed", "trails", HERE, None), ("5500: Japs Valley", "roads_added", HERE, "Road 5500"),
     ("Yansing (Chinaman) Gulch Trail 6043", "routes", None, "Yansing Gulch Trail 6043"),
     ("Cerro Negro Loop", "trails", HERE, "Cerro Negro Loop"), ("Rio Negro", "creeks", HERE, "Rio Negro"), ("Arroyo del Ojo Negro", "creeks", HERE, "Arroyo del Ojo Negro"), ("Oro Negro Mining Co", "mines", HERE, "Oro Negro Mining Co"),
     ("Nachos and Negronis", "ski_runs", HERE, "Nachos and Negronis"), ("Pali Wog", "ski_runs", HERE, "Pali Wog"), ("Dagobah", "trails", HERE, "Dagobah"), ("Jasper Creek", "creeks", HERE, "Jasper Creek"), ("Hanniggasse", "trails", HERE, "Hanniggasse"),
@@ -54,5 +56,6 @@ OLD = [      # the name, its kind, where, what the map shows. Both ways: a slur 
     ("Squaw Canyon", "Old mine or prospect", [-110.4362, 33.17], "Squaw Canyon"), ("Squaw Canyon", "Valley", HERE, "Squaw Canyon"), ("Squaw Canyon", "Valley", None, "Squaw Canyon"), ("Squawk Lake", "lakes", HERE, "Squawk Lake"),
 ]
 for name, kind, at, want in OLD:
-    assert old_names.fair(name, kind, at) == want, (name, old_names.fair(name, kind, at))
-print(f"names: {len(SITES) + len(PLACES) + len(LINES) + len(OLD) + 42} checks passed")
+    assert old_names.fair(name, kind, at and [at]) == want, (name, old_names.fair(name, kind, at and [at]))
+assert old_names.fair("Squaw Canyon", "creeks", old_names.ends({"coordinates": [[-110.4362, 33.17], [-109.9, 33.5], [-109.5, 33.9]]})) == "Santa Teresa Canyon"      # its mouth is the place in the list
+print(f"names: {len(SITES) + len(PLACES) + len(LINES) + len(OLD) + 43} checks passed")

@@ -73,7 +73,7 @@ def clean(area, look=False):
             for ft in d["features"]:
                 p = dict(ft["properties"])
                 old = p.get("name")
-                where = old_names.middle(ft["geometry"])
+                where = old_names.ends(ft["geometry"])
                 for k in ("name", "also", "part"):
                     now = old_names.fair(p.get(k), layer, where)
                     if now != p.get(k):
