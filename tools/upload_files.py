@@ -46,13 +46,24 @@ class Cloud:
     def login(self, again=False):
         with self.lock:
             if again or not self.key or time.time() - self.asked > LOGIN_LASTS:
-                r = subprocess.run(["npx", "--yes", "wrangler@4", "auth", "token", "--json"], capture_output=True, text=True)
-                try:
-                    self.key = json.loads(r.stdout[r.stdout.index("{"):])["token"]
-                except (ValueError, KeyError):
-                    raise SystemExit("not signed in: run `npx wrangler login` first") from None      # never show what came back
-                self.asked = time.time()
+                key = self.renew()
+                if not key and (again or not self.key):
+                    raise SystemExit("no login after several tries: a poor connection looks the same as no login. "
+                                     "Run this again; if the line is good, run `npx wrangler login` first")
+                self.key, self.asked = key or self.key, time.time()      # no answer: the present login may still be good, a 401 asks again
             return self.key
+
+    def renew(self):
+        """The login from wrangler, or None. The copy of wrangler on this disk is used, without asking npm for a newer one each time.
+        A login lasts an hour and is renewed over the network: when that fails wrangler says "Not logged in", so ask it again."""
+        for n in range(1, TRIES + 1):
+            try:
+                r = subprocess.run(["npx", "--yes", "--prefer-offline", "wrangler@4", "auth", "token", "--json"], capture_output=True, text=True, timeout=2 * PATIENCE)
+                return json.loads(r.stdout[r.stdout.index("{"):])["token"]
+            except (ValueError, KeyError, subprocess.TimeoutExpired):      # never show what came back
+                print(f"  no login from wrangler, try {n} of {TRIES}", flush=True)
+                time.sleep(2 ** n)
+        return None
 
     def turn(self):
         """One request at a time gets its turn, so that the limit is never reached."""
