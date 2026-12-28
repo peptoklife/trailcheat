@@ -11,6 +11,7 @@ import fcntl
 import json
 import math
 import os
+import re
 
 import areas
 import time
@@ -201,6 +202,9 @@ def next_door(p):
     return any(w <= p[0] <= e and s <= p[1] <= n for w, s, e, n in _beside)
 
 
+CLOSED = re.compile(r"closed to (public )?motor vehicles|closed by its travel plan", re.I)
+
+
 def parts(g):
     return [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
 
@@ -215,6 +219,32 @@ def dense(line):
 
 def key(p):
     return int(p[0] * KX // CELL), int(p[1] * KY // CELL)
+
+
+class Drawn:
+    """The lines already on the map. Those that BLM closed are kept apart: a route that BLM leaves open beside a closed one is a road of its own,
+    and only where it lies right on the closed line is it the same road, which then stays closed."""
+    def __init__(self):
+        self.open, self.closed = {}, {}        # grid square -> points of the lines
+
+    def mark(self, line, closed=False):
+        for p in dense(line):
+            (self.closed if closed else self.open).setdefault(key(p), []).append(p)
+
+    def near(self, there, p):
+        x, y = key(p)
+        return [q for i in (-1, 0, 1) for j in (-1, 0, 1) for q in there.get((x + i, y + j), ())]
+
+    def reach(self, p, listed=False):
+        """How far, in metres, to the nearest line already drawn, and the spot on it. listed: a route BLM leaves open does not run into a closed one."""
+        return min(((math.hypot((q[0] - p[0]) * KX, (q[1] - p[1]) * KY), q) for q in self.near(self.open, p) + ([] if listed else self.near(self.closed, p))), default=(1e9, None))
+
+    def covered(self, p, listed=False):
+        x, y = key(p)
+        if any((x + i, y + j) in self.open for i in (-1, 0, 1) for j in (-1, 0, 1)):
+            return True
+        there = self.near(self.closed, p)
+        return bool(there) and (not listed or min(math.hypot((q[0] - p[0]) * KX, (q[1] - p[1]) * KY) for q in there) <= ON_TOP)
 
 
 def where_barred(line, barred):
@@ -242,42 +272,28 @@ def where_barred(line, barred):
 
 
 def main():
-    drawn = {}        # grid square -> points of lines already on the map
+    lines = Drawn()
 
-    def mark(line):
-        for p in dense(line):
-            drawn.setdefault(key(p), []).append(p)
-
-    def reach(p):
-        """How far, in metres, to the nearest line already drawn, and the spot on it."""
-        x, y = key(p)
-        return min(((math.hypot((q[0] - p[0]) * KX, (q[1] - p[1]) * KY), q) for i in (-1, 0, 1) for j in (-1, 0, 1)
-                    for q in drawn.get((x + i, y + j), ())), default=(1e9, None))
-
-    def join(pts, at, step):
+    def join(pts, at, step, listed=False):
         """A new piece was cut where it came close to a line already drawn. Carry it on along its own
         course to where it actually meets that line, so no road stops 20 to 30 metres short of its junction."""
         best, add, walked = (JOIN, None), [], []
         for n in range(1, 8):
             i = at + n * step
-            if not 0 <= i < len(pts) or not covered(pts[i]):
+            if not 0 <= i < len(pts) or not lines.covered(pts[i], listed):
                 break
             walked.append(pts[i])
-            d, q = reach(pts[i])
+            d, q = lines.reach(pts[i], listed)
             if d < best[0]:
                 best, add = (d, q), walked + [q]
             if d < 2:
                 break
         return add
 
-    def covered(p):
-        x, y = key(p)
-        return any((x + i, y + j) in drawn for i in (-1, 0, 1) for j in (-1, 0, 1))
-
     for f in (roads.roads(more=False) + roads.streets() + roads.mains() + roads.load("mvum_roads")
               + roads.load("mvum_trails") + roads.load("trails")):
         for line in parts(f["geometry"]):
-            mark(line)
+            lines.mark(line, CLOSED.search(f["properties"].get("note") or ""))
 
     osm_q = ('[out:json][timeout:180];way["highway"~"^(track|unclassified|service|residential)$"]'
              f"({BOX[1]},{BOX[0]},{BOX[3]},{BOX[2]});out tags geom;")
@@ -303,6 +319,7 @@ def main():
     for state in [s for s in ("UT", "WY", "CA", "CO", "AZ", "NM", "NV") if s in areas.STATES]:
         import blm_public
         blm += blm_public.road_items(state)
+    blm.sort(key=lambda item: item[0] != "closed")      # the closed ones first, in every state: where two lines are one road, it is closed
     dnr = []
     if areas.WASHINGTON:
         import washington
@@ -364,6 +381,7 @@ def main():
     for source, items in (("Forest Service", fs), ("BLM", blm), ("Washington DNR", dnr), ("Pennsylvania Game Commission", game), ("USGS", usgs), ("OpenStreetMap", osm)):
         miles, short = 0, source == "BLM" and areas.UTAH
         for kind, rid, g, *more in items:
+            open_too = source == "BLM" and kind != "closed"         # BLM leaves this one open: a closed line close beside it does not take its place
             for line in parts(g):
                 xs, ys = [c[0] for c in line], [c[1] for c in line]
                 if areas.GRIDDED and (max(xs) < BOX[0] - 0.02 or min(xs) > BOX[2] + 0.02 or max(ys) < BOX[1] - 0.02 or min(ys) > BOX[3] + 0.02):
@@ -371,7 +389,7 @@ def main():
                 run, runs, new, pts = [], [], [], dense(line)
                 for i, p in enumerate(pts + [None]):
                     # past the square's edge the next square draws the road, with what its agency says about it
-                    if p is not None and not covered(p) and not (areas.UTAH and source in ("USGS", "OpenStreetMap") and next_door(p)):
+                    if p is not None and not lines.covered(p, open_too) and not (areas.UTAH and source in ("USGS", "OpenStreetMap") and next_door(p)):
                         run.append(i)
                     elif run:
                         runs.append(run)
@@ -384,14 +402,14 @@ def main():
                 for r in runs:
                     gap = range(whole[-1][-1] + 1, r[0]) if whole else ()
                     if (whole and min(len(whole[-1]), len(r)) * STEP >= SHORTEST and len(gap) * STEP <= BRIDGE
-                            and max(reach(pts[k])[0] for k in gap) > ON_TOP):
+                            and max(lines.reach(pts[k])[0] for k in gap) > ON_TOP):
                         whole[-1] += list(gap) + r
                     else:
                         whole.append(list(r))
                 for r in whole:
                     # Utah: BLM cuts its routes into short records, and leaving those out made holes in a route it lists from end to end
                     if len(r) * STEP >= SHORTEST or short and len(r) * STEP >= 28 and (kind == "closed" or len(r) >= 0.6 * len(pts)):
-                        new.append(join(pts, r[0], -1)[::-1] + [pts[k] for k in r] + join(pts, r[-1], 1))
+                        new.append(join(pts, r[0], -1, open_too)[::-1] + [pts[k] for k in r] + join(pts, r[-1], 1, open_too))
                 if source == "BLM" and kind != "closed" and barred:
                     new = [part for r in new for part in where_barred(r, barred)]
                 for r in new:
@@ -411,7 +429,7 @@ def main():
                                 "geometry": {"type": "LineString",
                                              "coordinates": [[round(x, 5), round(y, 5)] for x, y in keep]}})
                 for r in new:
-                    mark(r)
+                    lines.mark(r, source == "BLM" and kind == "closed")
         print(f"{source}: {len(items)} checked, {miles:.0f} miles the map lacked")
     path = os.path.join(areas.DATA, "roads_more.geojson")
     with open(path, "w") as f:
