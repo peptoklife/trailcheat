@@ -44,8 +44,6 @@ def load(area, kind):
         for x in got:
             q = x["properties"]
             now = old_names.fair(q.get("name"), kind, q.get("name") and old_names.ends(x["geometry"]))
-            if now and old_names.SQUAW.search(now):             # on the map as its source has it, not on these pages
-                now = None
             if now != q.get("name"):
                 x["properties"] = {**q, "name": now}
     return got
@@ -287,7 +285,7 @@ class Counter:
         out = {"st": {k: st[k] for k in sorted(st)}}
         if more:
             def top(c, n=40, low=0.5):
-                rows = [(k, v if isinstance(v, list) else [v]) for k, v in c.items() if not old_names.SQUAW.search(k)]
+                rows = [(k, v if isinstance(v, list) else [v]) for k, v in c.items()]
                 rows = sorted((r for r in rows if r[1][0] >= low), key=lambda r: (-r[1][0], r[0]))[:n]
                 return {k: [round(v[0], 1), *[{d: round(m, 1) for d, m in x.items()} if isinstance(x, dict) else x for x in v[1:]]] for k, v in rows}
             out["more"] = {k: top(v) for k, v in big.items()}
