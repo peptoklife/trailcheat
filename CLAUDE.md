@@ -553,6 +553,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - A trail only a state's list or OpenStreetMap has (`by`) is dashed in "What are you driving?", and its machines say "unconfirmed" (`B.listedWords` in `js/ride.js`), never "listed".
   Except a line that itself comes from the list of the agency that runs the trails: `listed` in the layer file, set only where `tools/west_virginia.py` reads the Hatfield-McCoy lines, is solid and "listed".
   `park` is no such proof (OpenStreetMap names and copies carry it), and no other line may take `listed` over: `tools/test_listed.py`. The planner (`official()` in `tools/build_routes.py`) asks for it too.
+  A ban of OpenStreetMap on a path (`motor_vehicle`, `atv`, `motorcycle` and so on = no or private) gives way to that list only where the path has the trail's name or number and lies on its line (`settle()`); a neighbor keeps its ban.
 - Hikes with a permit, timed entry, a season or a closure (27 Dec 2026, asked for by the owner): `layers/permits.json`, written by hand, and `js/permits.js`. Asked for only when a trail is tapped,
   saved or planned, or Search is used. Shown at the top of the popup and on Search's pin, and said in the GPX and KML files and under a planned trip. `aka` holds names people search for ("Half Dome cables").
   Every rule is read on its official page first, put in our own words, and carries the link and the day (`read`); a page that refuses scripts (fs.usda.gov) is left out. Never "you may go", never "no permit needed";

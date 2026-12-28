@@ -232,6 +232,7 @@ def lines(g):
 
 
 # ---- Agency records, matched to the roads
+LIES = 15          # metres: this near, a way lies on a listed trail
 CLOSE, TURN, SURE, MAYBE, STEP = 25, 30, 0.8, 0.35, 25          # metres, degrees, share of the road that lies on the line
 
 
@@ -305,6 +306,25 @@ def official(p):
             or p.get("use") not in ("Motorcycle single track", "ATV trail", "UTV trail", "All vehicles") or re.search(r"closed", p.get("note") or "", re.I):
         return None
     return ["A", p.get("name") or "", p["use"], p["park"]]
+
+
+BANS = ("motor_vehicle", "vehicle", "access", "ohv", "atv", "motorcycle")
+
+
+def banned(tags):
+    """Does OpenStreetMap itself keep motors, or a kind of them, off this way, always or on some days?"""
+    return any(tags.get(k) in ("no", "private") or re.match(r"(no|private)\b", tags.get(k + ":conditional") or "") for k in BANS)
+
+
+def same_listed(name, listed):
+    """Is a way's name that of a trail on an official list ("Rockhouse Trail 12", "Hatfield-McCoy Rockhouse 12")? The same number, and no other trail system's name; without numbers, the same words."""
+    def split(s):
+        all_ = [w for w in re.findall(r"[a-z0-9]+", re.sub(r"hatfield.{1,3}mccoy", " ", (s or "").lower())) if w not in ("trail", "trails", "system", "no", "the")]
+        return {w for w in all_ if re.search(r"\d", w)}, {w for w in all_ if not re.search(r"\d", w)}
+    (a, words_a), (b, words_b) = split(name), split(listed)
+    if a or b:
+        return bool(a & b) and (not words_a or not words_b or bool(words_a & words_b))
+    return bool(words_a) and words_a == words_b
 
 
 def season(p):
@@ -414,6 +434,30 @@ class Records:
                     add(blm_record("roads_added", p), f["geometry"])
                 elif p.get("off"):           # not on BLM's list, where motors may use only the listed routes: js/plan-worker.js warns, and goes there last
                     add(["O", str(p.get("name") or p.get("id") or "")], f["geometry"])
+
+    def lies_on(self, line, r):
+        """Does this way lie on the lines of record r: 80 percent of it within LIES metres? Stricter than match(), which also takes a neighbor."""
+        pts, on, n = [(p[0] * KX, p[1] * KY) for p in line], 0, 0
+        for a, b in zip(pts, pts[1:]):
+            steps = max(1, round(math.dist(a, b) / 10))
+            for k in range(steps):
+                x, y = a[0] + (b[0] - a[0]) * (k + 0.5) / steps, a[1] + (b[1] - a[1]) * (k + 0.5) / steps
+                n += math.dist(a, b) / steps
+                for ax, ay, bx, by, q in (s for i in (-1, 0, 1) for j in (-1, 0, 1) for s in self.grid.get((int(x // 100) + i, int(y // 100) + j), ()) if s[4] == r):
+                    vx, vy = bx - ax, by - ay
+                    t = max(0, min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy or 1)))
+                    if math.hypot(ax + t * vx - x, ay + t * vy - y) <= LIES:
+                        on += math.dist(a, b) / steps
+                        break
+        return on >= SURE * n
+
+    def settle(self, line, name, tags):
+        """match(), and one rule more: a ban of OpenStreetMap on the way itself gives way to an official list only where the way is the listed trail, by its name or number
+        and by its place. A neighbor keeps its ban: unsure, so js/plan-worker.js does not read the list for it."""
+        rec, sure = self.match(line, name)
+        if sure and self.table[rec][0] == "A" and banned(tags) and not (same_listed(name, self.table[rec][1]) and self.lies_on(line, rec)):
+            return rec, False
+        return rec, sure
 
     def match(self, line, name):
         """(record, is it sure) for a road, or (None, False). Only a line that runs along the road counts, not one that crosses it."""
@@ -670,7 +714,7 @@ def build():
         for f in layer("wilderness", area):
             wild.paint(f["geometry"], 1)
 
-    called = list(names)
+    called, tags_of, bans = list(names), {v: json.loads(k)[1] for k, v in rows.items()}, []
     edges = []                              # [from, to, points, row, name, record, flags]
     for row, name, run, ford in ways:
         at = 0
@@ -681,7 +725,9 @@ def build():
             if park.table and park.match(pts, "")[1]:      # closed to everybody, walkers too
                 at = i
                 continue
-            rec, sure = recs.match(pts, called[name])
+            rec, sure = recs.settle(pts, called[name], tags_of[row])
+            if rec is not None and recs.table[rec][0] == "A" and banned(tags_of[row]):
+                bans.append((sure, not sure and recs.match(pts, called[name])[1], metres(pts), called[name], recs.table[rec][1], tags_of[row], pts))
             mids = [pts[len(pts) * k // 6] for k in range(1, 6)] if len(pts) > 5 else \
                 [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] for a, b in zip(pts, pts[1:])]
             kinds = [land.at(p) for p in mids]
@@ -689,6 +735,11 @@ def build():
             edges.append([run[at], run[i], run[at:i + 1], row, name, rec, flags])
             at = i
 
+    if bans:
+        print(f"beside a listed trail and banned to motors by OpenStreetMap: {sum(b[2] for b in bans if b[0]):.0f} m are the listed trail itself, {sum(b[2] for b in bans if b[1]):.0f} m keep their ban")
+        if os.environ.get("BANS"):              # to look at them on the photo
+            with open(os.path.join(os.environ["BANS"], areas.AREA + ".json"), "w") as f:
+                json.dump([b for b in bans if b[0] or b[1]], f)
     oneways = {v for k, v in rows.items() if "oneway" in json.loads(k)[1]}
     kept = set(stops) | border | {n for e in edges for n in e[:2] if not inside(place[n])}
     if areas.SWITZERLAND:                                     # city paving goes, but not where a signed trail runs along it

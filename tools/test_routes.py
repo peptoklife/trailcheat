@@ -50,4 +50,28 @@ for lie, name, kind, sure in CASES:
     recs = br.Records()
     got, certain = recs.match(line(), name)
     assert got is not None and (recs.table[got][0], certain) == (kind, sure), (name, [f["properties"]["name"] for _, f in lie], got is not None and recs.table[got], certain)
+# A listed trail (Hatfield-McCoy) and a way with OpenStreetMap's own ban: the list counts only where the way is that trail, by name or number and by place
+LISTED = "trails", feature(0, name="Hatfield-McCoy Rockhouse 12", motor=True, use="UTV trail", park="hatfield", listed="hatfield", by="West Virginia Trail Inventory, x")
+UNLISTED = "trails", {**LISTED[1], "properties": {k: v for k, v in LISTED[1]["properties"].items() if k != "listed"}}
+BAN, NONE = {"motor_vehicle": "no"}, {}
+BANS = [      # what lies there, the way's name, its tags, metres beside: does the list count for it?
+    (LISTED, "Rockhouse Trail 12", BAN, 3, True),
+    (LISTED, "Trail 12", {"atv": "no"}, 3, True),
+    (LISTED, "", BAN, 3, False),                              # no name: nothing says that it is the listed trail
+    (LISTED, "", BAN, 20, False),                             # Codex's case: a path beside it
+    (LISTED, "Rockhouse Trail 12", BAN, 20, False),           # the name, but it does not lie on it
+    (LISTED, "Rockhouse Trail 13", BAN, 3, False),
+    (LISTED, "Buffalo Mountain 12", BAN, 3, False),           # another system's number
+    (LISTED, "Creek Path", {"motorcycle": "private"}, 3, False),
+    (LISTED, "Creek Path", {"atv": "yes", "motor_vehicle:conditional": "no @ (Nov-Mar)"}, 3, False),
+    (LISTED, "", NONE, 3, True),                              # no ban: as before
+    (UNLISTED, "Rockhouse Trail 12", BAN, 3, None),           # a copy without the mark is no list at all
+]
+for lie, name, tags, off, want in BANS:
+    br.layer = lambda layer, area=None, lie=lie: [f for n, f in [lie] if n == layer]
+    recs = br.Records()
+    got, certain = recs.settle(line(off), name, tags)
+    found = None if got is None or recs.table[got][0] != "A" else certain
+    assert found == want, (name, tags, off, "want", want, "got", found, got is not None and recs.table[got])
+print(f"bans beside a listed trail: {len(BANS)} of {len(BANS)} cases right")
 print(f"routes: {len(CASES)} of {len(CASES)} cases right")
