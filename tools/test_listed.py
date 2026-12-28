@@ -33,7 +33,7 @@ def run(listed, osm=(), usgs=()):
     names = {"trailName": "", "trailNumber": "12", "trailSystem": "Rockhouse Trail System", "mgmtArea": "", "trailStatus": "Open", "atv": "Yes", "dirtbike": "Yes", "UTV": "Yes"}
     montana.everything = lambda url, *a, **k: [{"attributes": names, "geometry": {"paths": [x]}} for x in listed] if url == west_virginia.TRAILS else []
     fetch_roads.arcgis = lambda url, *a, **k: [{"properties": {"name": n}, "geometry": {"type": "LineString", "coordinates": x}} for n, x in usgs] if url == fetch_trails.TRAILS else []
-    fetch_roads.overpass = lambda q: [{"tags": t, "geometry": [{"lon": x, "lat": y} for x, y in g]} for t, g in osm]
+    fetch_roads.overpass = lambda q: [] if '"^(cycleway)$"' in q else [{"tags": t, "geometry": [{"lon": x, "lat": y} for x, y in g]} for t, g in osm]
     washington.wilderness = lambda: []
     areas.east = lambda what: [west_virginia.trails] if what == "trails" else []
     got = {}

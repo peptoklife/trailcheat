@@ -18,6 +18,7 @@ What is in it: js/plan-worker.js reads it, see unpack() there.
                           then, as far as there is something to say: park (which permit), jeep, wide, undated (fetch_mvum.classes(); judge() in js/plan-worker.js), bars, state_trail, state_off (shared_seasons.py)
                           ["B", name, use, note]  BLM motor trail; use "road": a road with a limit, "open": a road BLM lists as open to all    ["X", name]  listed closed (Forest Service level 1, or BLM)
                           ["X", name, "all"]  a trail whose own name says closed or abandoned: on no route, for walkers neither
+                          ["C", name, dates]  a trail closed on these days, every year, to motor vehicles and bicycles, with no other record
                           ["A", name, use, list]  a trail on the official list of the agency that runs it (OFFICIAL below): that list beats OpenStreetMap for the vehicles it names
                           ["N", name, dates]  a state's motor trail that is closed on these days (tools/seasons.py). Any other record that fits as well goes before it
                           ["S", class, shut]  Switzerland (swisstopo): 1 hiking, 2 mountain, 3 alpine trail, 4 via ferrata, 0 none; shut: 1 = closed to vehicles, 2 = traffic limited in some way, 3 = closed
@@ -35,6 +36,7 @@ import re
 import sys
 
 import areas
+import fetch_mvum
 import old_names
 import roads
 import shared_seasons
@@ -397,6 +399,16 @@ def season(p):
 # /vehicle-restrictions ("No bicycles"), /hours-and-dates-of-operation (cars from early April, at first on weekends only, to October 31). The rest is said by layers/permits.json.
 OWNERS = {("whitemountains", "Mount Washington Auto Road"): {"bicycle": "no", "motorcycle": "no", "motor_vehicle:conditional": "no @ (Nov 1-Mar 31)"}}
 
+# Closures an agency tells in words, a winter's or one without an end, are never written into the roads here: they belong in layers/permits.json ("shut"), with their year and their day to look again.
+
+
+def owner(tags, area):
+    """An owner's own rules put on a road (OWNERS). A condition that the map has already stays, and theirs is added to it."""
+    for k, v in OWNERS.get((area, tags.get("name")), {}).items():
+        had = tags.get(k) if k.endswith(":conditional") else None
+        tags[k] = f"{had}; {v}" if had and v not in had else had or v
+
+
 PARK_CLOSED = re.compile(r"Park list, [^:]+: closed\b")          # tennessee.py: trails the Smokies had closed on the day of the copy
 
 
@@ -468,11 +480,15 @@ class Records:
                 p = f["properties"]
                 if any(mine(p, f["geometry"]) for mine in private):
                     add(PAUSED, f["geometry"])            # one record for all of them: a track may lie on two of the numbered lines
-                elif p.get("shut"):                          # closed or abandoned by its own name (roads.closed_name), and drawn so
+                elif p.get("park") == "badin":             # no word in a record on who may ride it, but the order closes it (tools/fetch_mvum.py)
+                    add(["C", p.get("name") or "", fetch_mvum.BADIN_OFF], f["geometry"])
+                elif p.get("shut"):                        # closed or abandoned by its own name (roads.closed_name), and drawn so
                     name = p.get("name") or ""
                     add(["X", name] if CLOSED_ROAD.search(name) else ["X", name, "all"], f["geometry"])
                 elif p.get("status") == "Closed":
-                    add(["X", p.get("name") or ""], f["geometry"])
+                    import virginia
+                    everybody = p.get("note") == virginia.CREEPER["note"]      # destroyed ground, closed to walkers and bicycles too
+                    add(["X", p.get("name") or ""] + ["all"] * everybody, f["geometry"])
                 elif official(p):
                     add(official(p), f["geometry"])
                 elif (not areas.ONTARIO or p.get("src") == "ONT") and blm_record("trails", p):
@@ -792,7 +808,7 @@ def build():
     ways, used = [], {}
     for w in raw["ways"].values():
         t = w["tags"]
-        t.update(OWNERS.get((areas.AREA, t.get("name")), {}))
+        owner(t, areas.AREA)
         line = [n for n in w["nodes"] if n in place]
         town = in_town(place[line[0]]) if line else False
         if (areas.SWITZERLAND or areas.ONTARIO) and (nobody(t) or t.get("service") in ("driveway", "parking")):

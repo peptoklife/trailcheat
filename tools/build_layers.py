@@ -42,7 +42,7 @@ KEEP = {
     "roads_added": ["mnr", "kind", "id", "name", "note", "open", "off", "differs", "via", "also", "part", "about", "url", "nameby", "by", "hike", "park", "src", "state", "said", "differ"],
     "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "jeep", "wide", "undated", "park", "part", "about", "url", "state", "said", "differ", "state_trail", "state_off"],
     "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "jeep", "wide", "undated", "park", "part", "about", "url", "state", "said", "differ", "state_trail", "state_off"],
-    "trails": ["uses", "org", "web", "onroad", "line", "name", "wilderness", "motor", "unsure", "shut", "rating", "use", "note", "via", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "park", "listed", "src", "state", "said", "differ", "ebike"],   # listed: the line itself comes from the list of the agency that runs it; ebike: tools/ebikes.py; use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
+    "trails": ["uses", "org", "web", "onroad", "line", "name", "wilderness", "motor", "unsure", "shut", "rating", "use", "note", "via", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "park", "closed_on", "listed", "src", "state", "said", "differ", "ebike"],   # listed: the line itself comes from the list of the agency that runs it; ebike: tools/ebikes.py; use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
     "wilderness": ["name"],
     "creeks": ["name"],
     "lakes": ["name"],
@@ -315,7 +315,7 @@ def lines(g):
     return [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"] if g["type"] == "MultiLineString" else []
 
 
-MOTOR_NAME = re.compile(r"(?<!non-)(?<!non )\bmotori[sz]ed\b|\bO ?H ?V\b|\bO ?R ?V\b|\bA ?T ?V\b|\bU ?T ?V\b", re.I)
+MOTOR_NAME = re.compile(r"(?<!non-)(?<!non )\bmotori[sz]ed\b|\bO ?H ?V\b|\bO ?R ?V\b|\bA ?T ?V\b|\bU ?T ?V\b|\b4x4\b", re.I)
 
 ON_FOOT = re.compile(r"\b(foot|hik\w+|walk\w*|pedestrian|nature|horse|equestrian|bridle|access) (trail|path)\b", re.I)      # "Silver Lake State Park - Foot Trail", which OpenStreetMap calls "ORV Scramble Area Exit"
 
@@ -338,6 +338,7 @@ def named_motor(feats, given=False):
             p["motor"], p["by"] = True, p.get("by") or ("USGS trail records" if p.get("source") == "USGS" else p.get("source") or "Trail records")
             if areas.AREA == "uwharrie" and fetch_mvum.badin_trail(p.get("name")):
                 p["park"] = "badin"
+                p["closed_on"] = fetch_mvum.BADIN_OFF             # closed on these days: js/ride.js hides it then
             p.setdefault("about", BY_NAME)
     return feats
 
@@ -482,8 +483,8 @@ def not_motor(trails):
 
     The trail data lists some motor trails too. Drawn in green over the MVUM line they hid its color.
     """
-    def number(v):          # a forest's trail numbers are its own: the same number is the same trail. "Dickey Bell OHV TRBL91" is the MVUM's TR91
-        return (re.search(r"\bTR[A-Z]*\d+[A-Z]?$", v or "") or [""])[0].replace("TRBL", "TR")
+    def number(v):          # a forest's trail numbers are its own: the same number is the same trail. "Dickey Bell OHV TRBL91" is the MVUM's TR91, "White Sulphur OHV Trail - A 124A" its 124A
+        return (re.search(r"\bTR[A-Z]*\d+[A-Z]?$|(?:^|(?<= ))\d{2,}[A-Z]?$", v or "") or [""])[0].replace("TRBL", "TR")
     same, wide = {}, 250.0
     for f in roads.on_photo(roads.load("mvum_trails")):
         if number(f["properties"].get("id")):

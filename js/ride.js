@@ -148,7 +148,8 @@
     var doubt = ['in', { car: 'c', motorcycle: 'm', atv: 'a', utv: 'u' }[kind], ['coalesce', ['get', 'bars'], '']], sure = ['!', doubt];
     ask = ['any', ask, ['all', agency, doubt]];
     agency = ['all', agency, sure];
-    var motor = ['all', ['==', ['get', 'motor'], true], ['!=', ['get', 'shut'], true], ['!=', ['get', 'wilderness'], true], ['!', ['in', ['coalesce', ['get', 'note'], ''], ['literal', shut]]]];
+    // closed_on: days on which an order closes it every year (Badin Lake, tools/fetch_mvum.py), in the way of the dates above.
+    var motor = ['all', ['==', ['get', 'motor'], true], ['!', open('closed_on', d)], ['!=', ['get', 'shut'], true], ['!=', ['get', 'wilderness'], true], ['!', ['in', ['coalesce', ['get', 'note'], ''], ['literal', shut]]]];
     var note = ['coalesce', ['get', 'note'], ''];
     // Dashed: no machine named, or only a state's list has it (by: for information, never "listed open"). Never compare two plain
     // words in a filter (['==', 'atv', 'utv']): the map library then reads the whole filter the old way and hiking trails come through.

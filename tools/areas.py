@@ -771,6 +771,19 @@ AREAS = {     # west, south, east, north
     "frontroyal": {"name": "Front Royal, Shenandoah National Park North and Sky Meadows", "box": (-78.20, 38.685, -77.40, 39.265), "states": ("VA", "WV", "MD",)},
     "strasburg": {"name": "Shenandoah National Park North, Luray, Strasburg and Signal Knob", "box": (-79.00, 38.685, -78.20, 39.265), "states": ("VA", "WV",)},
     "wintergreen": {"name": "Wintergreen, Charlottesville and Humpback Rocks", "box": (-79.00, 37.525, -78.20, 38.105), "states": ("VA",)},
+    "mcafeeknob": {"name": "McAfee Knob, Dragons Tooth, Roanoke and Blacksburg", "box": (-80.60, 36.945, -79.80, 37.525), "states": ("VA", "WV",)},
+    "graysonva": {"name": "Grayson Highlands, Mount Rogers, Damascus and Abingdon", "box": (-82.20, 36.365, -81.40, 36.945), "states": ("VA", "NC", "TN",)},
+    "crabtreefalls": {"name": "Crabtree Falls, Lexington, Natural Bridge and Douthat", "box": (-79.80, 37.525, -79.00, 38.105), "states": ("VA",)},
+    # Kentucky, on the same grid (27 Dec 2026): the Daniel Boone National Forest. Sources: kentucky.py.
+    "redrivergorge": {"name": "Red River Gorge, Natural Bridge and Clifty Wilderness", "box": (-83.80, 37.525, -83.00, 38.105), "states": ("KY",)},
+    # The next hiking places, same grid: Delaware Water Gap (pennsylvania.py, new_jersey.py), Big South Fork and Cumberland Gap (tennessee.py, kentucky.py, virginia.py).
+    "watergap": {"name": "Delaware Water Gap: Mount Tammany, Mount Minsi and Stroudsburg", "box": (-75.80, 40.425, -75.00, 41.005), "states": ("PA", "NJ",)},
+    "dingmans": {"name": "Delaware Water Gap: Dingmans Falls, Milford and Stokes State Forest", "box": (-75.00, 41.005, -74.20, 41.585), "states": ("PA", "NJ", "NY",)},
+    "poconos": {"name": "Bushkill, Sunfish Pond, Promised Land and the Poconos", "box": (-75.80, 41.005, -75.00, 41.585), "states": ("PA", "NJ", "NY",)},
+    "bigsouthfork": {"name": "Big South Fork, Twin Arches, Honey Creek and Pickett", "box": (-85.40, 36.365, -84.60, 36.945), "states": ("TN", "KY",)},
+    "cumberlandgap": {"name": "Cumberland Gap, Pinnacle Overlook and White Rocks", "box": (-83.80, 36.365, -83.00, 36.945), "states": ("KY", "TN", "VA",)},
+    "crowders": {"name": "Crowders Mountain, Gastonia and Charlotte", "box": (-81.40, 35.205, -80.60, 35.785), "states": ("NC",)},
+    "potomac": {"name": "Great Falls, Billy Goat Trail, the C&O Canal and Washington", "box": (-77.40, 38.685, -76.60, 39.265), "states": ("MD", "VA", "DC",)},
     # Arkansas, on the same grid (27 Dec 2026): the Ouachita around Wolf Pen Gap and Hot Springs, and the Buffalo River. Source: arkansas.py.
     "mena": {"name": "Wolf Pen Gap, Caney Creek and the Little Missouri", "box": (-94.20, 34.045, -93.40, 34.625), "states": ("AR",)},
     "hotspringsar": {"name": "Hot Springs, Lake Hamilton and Caddo Gap", "box": (-93.40, 34.045, -92.60, 34.625), "states": ("AR",)},
@@ -859,7 +872,7 @@ SOUTH_DAKOTA = "SD" in STATES     # south_dakota.py
 NEW_HAMPSHIRE = "NH" in STATES    # new_hampshire.py
 VERMONT = "VT" in STATES          # vermont.py
 ARKANSAS = "AR" in STATES         # arkansas.py, through EAST below
-EAST = [m for code, m in (("WV", "west_virginia"), ("VA", "virginia"), ("KY", "kentucky"), ("MD", "maryland"), ("OH", "ohio"), ("PA", "pennsylvania"), ("TN", "tennessee"),
+EAST = [m for code, m in (("WV", "west_virginia"), ("VA", "virginia"), ("KY", "kentucky"), ("MD", "maryland"), ("OH", "ohio"), ("PA", "pennsylvania"), ("NJ", "new_jersey"), ("TN", "tennessee"),
                           ("NC", "north_carolina"), ("AR", "arkansas"), ("OK", "oklahoma"), ("TX", "texas"), ("MO", "missouri"), ("LA", "louisiana"), ("ME", "maine"), ("NY", "new_york"), ("MN", "minnesota"), ("WI", "wisconsin"), ("MI", "michigan"), ("GA", "georgia"), ("AL", "alabama"), ("SC", "south_carolina"), ("FL", "florida"), ("MS", "mississippi")) if code in STATES]
 
 
@@ -972,6 +985,10 @@ TOWNS += ((-81.86, 38.27, -81.56, 38.45), (-82.53, 38.38, -82.25, 38.44), (-80.0
 TOWNS += ((-82.67, 35.42, -82.46, 35.66), (-82.5, 35.29, -82.41, 35.36), (-81.71, 36.19, -81.63, 36.23), (-81.58, 35.86, -81.48, 35.97), (-84.16, 35.85, -83.77, 36.07), (-84.23, 35.84, -84.13, 35.91), (-84.02, 35.76, -83.94, 35.87), (-84.08, 35.7, -83.9, 35.78), (-84.35, 35.97, -84.17, 36.06), (-83.61, 35.77, -83.53, 35.83), (-82.3, 36.3, -82.17, 36.38))   # beside the Smokies: Asheville; Hendersonville; Boone; Lenoir; Knoxville; Farragut; Alcoa; Maryville; Oak Ridge; Pigeon Forge; Elizabethton
 TOWNS += ((-80.56, 35.61, -80.44, 35.71), (-79.86, 35.66, -79.77, 35.79), (-80.76, 35.33, -80.52, 35.55), (-78.52, 38.01, -78.45, 38.07), (-78.92, 38.39, -78.82, 38.49), (-79.11, 38.12, -79.01, 38.2), (-78.95, 38.03, -78.86, 38.1), (-78.2, 39.13, -78.14, 39.2), (-79.27, 37.33, -79.08, 37.47), (-77.53, 38.71, -77.42, 38.79), (-77.6, 39.06, -77.51, 39.14))   # beside Uwharrie and Shenandoah: Salisbury; Asheboro; Kannapolis; Charlottesville; Harrisonburg; Staunton; Waynesboro; Winchester; Lynchburg; Manassas; Leesburg
 
+TOWNS += ((-81.00, 35.205, -80.66, 35.36), (-81.23, 35.22, -81.10, 35.30), (-80.95, 35.36, -80.79, 35.53), (-81.40, 35.68, -81.23, 35.77))      # Charlotte; Gastonia; Huntersville to Mooresville; Hickory
+TOWNS += ((-77.40, 38.685, -77.17, 38.96), (-77.40, 38.96, -77.30, 39.06), (-77.17, 38.685, -76.83, 38.985), (-77.20, 38.985, -77.10, 39.06), (-77.26, 39.06, -76.93, 39.265),
+          (-77.10, 38.985, -76.85, 39.10), (-76.93, 39.10, -76.60, 39.265), (-76.85, 38.89, -76.60, 39.10))      # Washington and its suburbs in two states; Great Falls and the river above it stay out
+TOWNS += ((-75.56, 40.56, -75.42, 40.66), (-75.42, 40.595, -75.30, 40.67), (-75.28, 40.66, -75.16, 40.73), (-75.22, 40.975, -75.16, 41.02), (-75.36, 40.43, -75.32, 40.455), (-75.72, 41.36, -75.59, 41.46), (-74.46, 41.42, -74.37, 41.48))   # Allentown; Bethlehem; Easton and Phillipsburg; Stroudsburg; Quakertown; Scranton; Middletown, New York
 TOWNS += ((-115.36, 36.00, -114.93, 36.34),)   # Nevada: Las Vegas, North Las Vegas and Henderson
 
 TOWNS += ((-76.66, 44.20, -76.42, 44.29), (-79.32, 43.12, -79.17, 43.22), (-79.15, 43.04, -79.055, 43.17), (-79.28, 42.95, -79.20, 43.03), (-79.27, 42.87, -79.22, 42.91),

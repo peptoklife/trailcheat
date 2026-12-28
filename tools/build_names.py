@@ -46,7 +46,8 @@ DESTINATIONS = {
     "Mountains-to-Sea Trail", "Mount Mitchell", "Shining Rock", "Linville Gorge", "Table Rock Summit Trail", "Hawksbill Trail", "Shortoff Trail", "Roan High Knob",
     "Grandfather Mountain", "Windrock Park", "Royal Blue", "Frozen Head", "Max Patch Mountain", "Max Patch Short Loop", "Lovers Leap Ridge", "Old Rag Mountain", "Whiteoak Canyon Trail", "Dark Hollow Falls Trail",
     "Hawksbill", "Stony Man Trail", "Rose River Loop Trail", "Overall Run Trail", "Bearfence Mountain", "Crabtree Falls", "Humpback Rocks", "Strickler Knob", "Cumberland Trail",
-    "Golden Bar", "Franconia Ridge", "Mount Washington", "Half Dome", "Clouds Rest",
+    "Gray's Arch", "Gray's Arch Trail", "Auxier Ridge", "Auxier Ridge 204", "Rough Trail", "Courthouse Rock", "Chimney Top Rock", "Sky Bridge", "Double Arch Trail", "Sheltowee Trace",      # Kentucky
+    "Golden Bar", "Franconia Ridge", "Tuckerman Ravine", "Tuckerman Ravine Trail", "Mount Washington", "Half Dome", "Clouds Rest",
     "Lighthouse Trail", "Lone Star Hiking Trail", "Lost Mine Trail", "South Rim Trail", "Window Trail", "Emory Peak Trail", "Santa Elena Canyon Trail", "Boquillas Canyon Trail",      # Texas
     "Closed Canyon Trail", "Guadalupe Peak Trail", "McKittrick Canyon Trail", "Devil's Hall Trail", "Turkey Pass Trail", "Aztec Caves Trail", "Ron Coleman Trail",
     "Lake Ouachita Vista Trail", "Caddo Bend Trail", "Ouachita National Recreation Trail", "Buffalo River Trail", "Lost Valley Trail", "Whitaker Point Trail", "Hemmed-In-Hollow Trail",      # Arkansas
@@ -57,7 +58,7 @@ DESTINATIONS = {
 PREFERRED = {
     "animas": {"Alpine Loop", "Engineer Pass", "Imogene Pass", "Ophir Pass"},
     "zion": {"The Narrows", "Observation Point", "Angels Landing", "West Rim Trail"},
-    "whitemountains": {"Mount Washington", "Franconia Ridge", "Franconia Ridge Trail"},
+    "whitemountains": {"Mount Washington", "Franconia Ridge", "Franconia Ridge Trail", "Tuckerman Ravine", "Tuckerman Ravine Trail"},
     "panguitch": {"Queens Garden", "Queens Garden Trail", "Thors Hammer"},
     "maggievalley": {"Alum Cave Trail", "Laurel Falls Trail", "Rainbow Falls Trail", "Chimney Tops Trail", "Kuwohi", "Mount Le Conte", "Charlies Bunion"},
     "asheville": {"Looking Glass Rock Trail", "Art Loeb Trail", "Graveyard Fields Loop Trail", "Black Balsam Knob", "Mount Mitchell"},
@@ -71,6 +72,18 @@ PREFERRED = {
     "strasburg": {"Signal Knob", "Overall Run Trail"},
     "hotspringsnc": {"Max Patch Mountain", "Max Patch Short Loop"},
     "wintergreen": {"Humpback Rocks Trail"},
+    "redrivergorge": {"Grays Arch", "Auxier Ridge", "Rough Trail", "Courthouse Rock", "Chimney Top Rock", "Sky Bridge", "Natural Bridge"},
+    "mcafeeknob": {"McAfee Knob", "Dragons Tooth", "Tinker Cliffs", "Cascades Trail"},
+    "graysonva": {"Grayson Highlands State Park", "Mount Rogers", "Virginia Creeper Trail", "Whitetop Mountain"},
+    "canaanwv": {"Dolly Sods Wilderness", "Seneca Rocks", "Spruce Knob", "Blackwater Falls", "Bear Rocks"},
+    "watergap": {"Mount Tammany", "Mount Tammany Trail", "Mount Minsi", "Sunfish Pond", "Dunnfield Creek Trail"},
+    "dingmans": {"Dingmans Falls", "Raymondskill Falls", "Buttermilk Falls Trail", "High Point", "McDade Recreational Trail", "Van Campens Glen Trail"},
+    "poconos": {"Bushkill Falls", "Bruce Lake Trail"},
+    "potomac": {"Billy Goat Trail, Section A", "Billy Goat Trail, Section B", "Billy Goat Trail, Section C", "C&O Canal Towpath", "Capital Crescent Trail", "Great Falls Park", "Matildaville Trail", "Difficult Run Trail"},
+    "bigsouthfork": {"Twin Arches", "Twin Arches Loop Trail", "Honey Creek Loop Trail", "Angel Falls Trail", "Hidden Passage Trail", "Hazard Cave Trail"},
+    "cumberlandgap": {"The Pinnacle", "Pinnacle Overlook Trail", "Tri-State Peak", "White Rocks", "Hensley Settlement Trail", "Sand Cave Trail", "Ridge Trail"},
+    "snowshoe": {"Snowshoe Mountain", "Greenbrier River Trail", "Cranberry Wilderness", "Cass Scenic Railroad State Park"},
+    "crabtreefalls": {"Crabtree Falls Trail", "The Priest", "Natural Bridge", "Devils Marbleyard Trail"},
     "massanutten": {"Old Rag Mountain", "Hawksbill", "Stony Man Trail", "Dark Hollow Falls Trail", "Rose River Loop Trail"},
     "uwharrie": {"Dickey Bell OHV", "Dutch John OHV", "Falls Dam OHV", "Daniel OHV", "Wolf Den OHV", "Rocky Mt. Loop OHV", "Badin Lake"},
     "tahoe": {"Rubicon Trail", "Tahoe Rim Trail"},

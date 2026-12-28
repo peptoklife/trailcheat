@@ -27,6 +27,11 @@ WILD = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_Wilderness_01/MapSer
 BLM_WILD = "https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_NLCS_WLD_WSA/MapServer/0"     # BLM's own wilderness (the Owyhee canyons)
 
 
+LISTS = re.compile(r"(Fairfax|Loudoun|Prince William) County Trails?|(City Of )?Fairfax Trails|Burke Center Trails|Reston Pathways|(Alexandria|Arlington|Herndon) Trails|"
+                   r"Town Of Herndon Regional Trails|C-Request|Road Row|Social Trail|(Paved|Unpaved|Parking Lot) Trails|.*Side(walks?|path)( Ext)?", re.I)      # USGS around Washington
+SEGMENT = re.compile(r"\s*\((?:segment [a-z]{1,2}|aka [^()]*|to [^()]*)\)", re.I)      # "John Muir Trail (Segment N)": the park's own bookkeeping
+
+
 def inside(p, ring):
     c = False
     for (x1, y1), (x2, y2) in zip(ring, ring[1:]):
@@ -215,6 +220,7 @@ def main():
         if winter and source in ("USGS", "OpenStreetMap") and winter.search(name or ""):
             count["snow season or unfinished routes left out"] = count.get("snow season or unfinished routes left out", 0) + 1
             return
+        name = SEGMENT.sub("", name or "")
         listed = more.pop("listed", None)               # the line itself comes from the list of the agency that runs the trail: never handed on to another line
         for line in lines:
             line = [[round(c[0], 6), round(c[1], 6)] for c in line]
@@ -272,6 +278,10 @@ def main():
             name = ""                                   # "State Government Trail" is no name
         if re.search(r"\bunnamed\b", name, re.I):
             name = ""                                   # "Unnamed Franklin Cyn" is no name either
+        if re.match(r"Towpath, Mile", name):
+            name = "C&O Canal Towpath"                   # the park lists it mile by mile
+        if areas.EAST and LISTS.fullmatch(name):
+            name = ""                                   # the list a path stands in, or a sidewalk: no name of a trail
         lines = [x for x in parts(f["geometry"]) if len(x) > 1]
         if areas.GRIDDED and not name and lines and areas.in_metro(lines[0][0]):
             continue                                    # around Denver the USGS list holds 13,000 sidewalks and park paths
@@ -325,13 +335,20 @@ def main():
     w, s, e, n = areas.BOX                              # OpenStreetMap paths, where the agencies publish nothing
     q = ('[out:json][timeout:180];way["highway"~"^(path|footway|bridleway)$"]["access"!~"^(private|no)$"]'
          f"({s},{w},{n},{e});out tags geom;")
-    for el in fetch_roads.overpass(q):
+    ways = list(fetch_roads.overpass(q))
+    if areas.EAST:                                      # named trails without paving that OpenStreetMap calls cycleways, such as the McDade Recreational Trail
+        ways += [e for e in fetch_roads.overpass(q.replace("path|footway|bridleway", "cycleway"))
+                 if (t := e.get("tags", {})).get("name") and t.get("foot") != "no" and t.get("surface", "" if "rail" in t["name"].lower() else "paved") not in
+                 ("paved", "asphalt", "concrete", "concrete:plates", "paving_stones", "wood", "metal")]
+    for el in ways:
         tags, pts = el.get("tags", {}), [(p["lon"], p["lat"]) for p in el.get("geometry", [])]
         if areas.GRIDDED and pts and ((tags.get("highway") == "footway" and tags.get("footway")) or
                                     (areas.in_metro(pts[0]) and not tags.get("name"))):
             continue          # sidewalks and crossings; in the Boise metro box a path must have a name to be a trail
         if NO_TRAIL.search(tags.get("name", "")):
             continue
+        if tags.get("indoor") not in (None, "no"):
+            continue          # corridors inside a building (a hospital in Bethlehem, Pennsylvania)
         if tags.get("foot") == "no" and tags.get("snowmobile") in ("yes", "designated"):
             continue          # a snowmobile trail without a name
         riding = "west_virginia" in areas.EAST and importlib.import_module("west_virginia").hatfield(tags, pts[0])
@@ -491,6 +508,9 @@ def main():
                 f["properties"]["note"] = max(set(said), key=said.count)
     print("added:", count, "| motor trails:", sum(bool(f["properties"].get("motor")) for f in out),
           "| in wilderness:", sum(bool(f["properties"].get("wilderness")) for f in out))
+    if "VA" in areas.STATES:
+        import virginia
+        out = virginia.closed(out)
     save("trails", out)
     areas.fetched("trails", fetch_roads.osm_day())
 

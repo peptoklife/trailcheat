@@ -3,7 +3,7 @@
     python3 tools/check_rows.py                     this copy; stops (exit 1) when it finds something
     python3 tools/check_rows.py --file <permits.json> [--since <older permits.json>]      another list; only the places that are new or changed since the older one
 
-tools/check_permits.py tests each place by itself (days, links, lines); this one reads the sentences. It looks for
+tools/test_rows.py holds the made-up cases. tools/check_permits.py tests each place by itself (days, links, lines); this one reads the sentences. It looks for
   1 shut     the words say closed, nobody may or must not be used, and the planner has no working "shut" for it. A sentence in "shut" must give its reason in one of the ways of REASON
   2 people   the kinds of visitor that the words name do not fit the switches (road, ride, trails, foot, bike) or the "who" of the closure
   3 days     the map's last day or day to look again is not the planner's: the closure needs the same last day; "look": that day (from the next day on the road is used last, with "check first");
@@ -24,6 +24,8 @@ SAYS = re.compile(r"\b(?:is|are|stays?|remains?) (?:also )?closed\b|\bclosed (?:
 # Hours, weather and lots: no day of a trip decides these, or they are not the way
 PASSING = re.compile(r"\bsunset|sundown|sunrise|\bnight|\d ?[ap]\.?m\b|\bwhen (?:they|it|the trails|the page|the park decides)\b|\bwet\b|\bweather\b|\bsnow|\braces?\b|parking|\blots?\b|\bcampgrounds?\b|\bcliffs?\b|"
                      r"\bcamping\b|\balcohol\b|\bat the moment\b|\bdoes not say\b|\bfires?\b|\bfireworks\b|\bdrones?\b|\bThanksgiving\b|\bpets?\b|\bdogs?\b", re.I)
+# Asides that do not weaken "closes the trails to walkers": the closure counts even when they stand beside it
+ASIDE = re.compile(r"\bcamping\b|\bparking\b|\bpets?\b|\bdogs?\b|\bfires?\b|\balcohol\b", re.I)
 # Why a "shut" may be a sentence: the way is not in the planner, no day decides it, another place has it, it is not about the way, or the order closes ground and names no road
 REASON = {
     "not in our roads": re.compile(r"\bnot in our roads\b|\bnot among the (?:roads|trip planner)|\b(?:does|do) not have (?:this|a|that|the)\b|\bha(?:s|ve) no (?:line|road|trail)\b"),
@@ -34,8 +36,8 @@ REASON = {
     "horses only": re.compile(r"\bhorses only\b"),
 }
 EVERYBODY = re.compile(r"\bto (?:everyone|everybody|the public|all people|all traffic|all use|all entry)\b|\b(?:nobody|no ?one) may (?!walk)|\bon foot(?: and by bicycle)?,? too\b|\bcloses? everyone out\b", re.I)
-WALKERS = re.compile(r"\b(?:closed|closes?(?: the \w+)?) to (?:people on foot|walkers|hikers|everybody without a motor|everyone without a motor)\b|\bno (?:walkers|hikers|walking)\b|\b(?:nobody|no ?one) may walk\b", re.I)
-CYCLISTS = re.compile(r"\bno (?:mountain )?(?:bikes|bicycles)\b|\bclosed to (?:bicycles|cyclists)\b|\bwithout a motor\b", re.I)
+WALKERS = re.compile(r"\b(?:closed|closes?(?: (?:it|them|the(?: [\w-]+){1,3}))?) to (?:[\w ]+(?:, | and | or ))*(?:people on foot|walkers|hikers|everybody without a motor|everyone without a motor)\b|\bno (?:walkers|hikers|walking)\b|\b(?:nobody|no ?one) may walk\b", re.I)
+CYCLISTS = re.compile(r"\bno (?:mountain )?(?:bikes|bicycles)\b|\b(?:closed|closes?(?: (?:it|them|the(?: [\w-]+){1,3}))?) to (?:[\w ]+(?:, | and | or ))*(?:bicycles|cyclists|bikes)\b|\bwithout a motor\b", re.I)
 DRIVERS = re.compile(r"\bno motor vehicles\b|\bclosed to (?:all )?(?:motor )?vehicles\b", re.I)
 ROADWAY = re.compile(r"\b(?:[Rr]oads?|[Dd]rive|[Hh]ighway|[Ss]treet|access road)\b")
 CAMPERS = re.compile(r"\b[Nn]o camping\b|\bcamping is (?:not allowed|prohibited|forbidden)\b")
@@ -60,6 +62,21 @@ FINE = {
 
 def sentences(text):
     return [s for s in re.split(r"(?<=[.;:]) (?=[A-Z0-9])", text) if s]
+
+
+def clauses(t):
+    """The parts of a sentence that each close something of their own: "forbids motor vehicles from sunset to sunrise, and closes the trails to walkers"."""
+    out = []
+    for c in re.split(r"(?:,|;)? (?:and|but) (?=(?:it |they |the [\w ]{1,30} |nobody |no one |also )?(?:closes?|closed|is closed|are closed|forbids?|may)\b)|; ", t):
+        if out and not SAYS.search(out[-1]) and not WALKERS.search(out[-1]):          # "The water and the 50 feet above it are closed": one part
+            out[-1] += " and " + c
+        else:
+            out.append(c)
+    return out
+
+
+def passing(c):
+    return bool(PASSING.search(ASIDE.sub("", c) if WALKERS.search(c) or CYCLISTS.search(c) else c))
 
 
 def told(h):
@@ -109,9 +126,32 @@ def shut(h, ids):
             yield f"something is closed, and \"shut\" is only a sentence without a reason that counts ({', '.join(REASON)}): {s}"
     elif s is None and not any(p.search(words(h)) for p in REASON.values()):
         for t in [t for r in h["rules"] if r[0] != "Night" for t in sentences(r[1]) if r in closed or SAYS.search(t)]:
-            if not PASSING.search(t):
+            if any((SAYS.search(c) or WALKERS.search(c) or r_closed(h, t)) and not passing(c) for c in clauses(t)):
                 yield f"the words close something and the planner knows nothing of it: {t}"
                 break
+
+
+def r_closed(h, t):
+    return any(r[0] == "Closed" and t in r[1] for r in h["rules"])
+
+
+def by_road(h):
+    """The closures of a place, road by road: closures that share a name and ground are one road."""
+    out = []
+    for c in h["shut"]:
+        for g in out:
+            if any(set(c.get("on") or []) & set(d.get("on") or []) and any(meet(p, q) for p in boxes(c, h) for q in boxes(d, h)) or not c.get("on") and not d.get("on") and c["name"] == d["name"] for d in g):
+                g.append(c)
+                break
+        else:
+            out.append([c])
+    return out
+
+
+def speaks_of(t, group):
+    """Does a sentence name this road? By a name the planner closes, or the closure's own name."""
+    t = f" {bare(t)} "
+    return any(f" {n} " in t for c in group for n in [bare(c["name"]), *map(bare, c.get("on") or [])] if n)
 
 
 def people(h, hikes):
@@ -139,15 +179,26 @@ def people(h, hikes):
     if h.get("trails") and any(re.search(r"(?<!off-)\broads\b", t) and re.search(r"\b(closed|may not|must|needs?|only)\b", t) for t in sentences(said)) and h.get("ride") and not any(x for x in beside(h, hikes) if not x.get("trails")):
         yield "speaks of roads, and \"trails\" keeps it off every road"
     s = h.get("shut")
-    if everybody and isinstance(s, list):
+    if not isinstance(s, list):
+        return
+    groups = by_road(h)
+    for t in [t for t in close if EVERYBODY.search(t)]:              # road by road: a firm closure of one road says nothing about the next
+        named = [g for g in groups if speaks_of(t, g)]
+        for g in named or [s]:
+            firm = set().union(*(kinds(c) for c in g if not c.get("unsure")), set())
+            weak = set().union(*(kinds(c) for c in g if c.get("unsure") and re.search(r"\b(walkers|bicycles|on foot|who)\b", c["unsure"])), set()) - firm
+            gone = {"foot", "bicycle", "motor"} - firm - set().union(*(kinds(c) for c in g), set())
+            if weak or gone:
+                yield f"{g[0]['name']}: the words close it to everyone, and the planner " + ("is unsure about " + ", ".join(sorted(weak)) if weak else "lets through " + ", ".join(sorted(gone)))
+    for t in [t for t in close if not EVERYBODY.search(t) and re.search(r"\bclose", t)]:          # here too road by road
+        for g in [g for g in groups if speaks_of(t, g)] or [s]:
+            out = set().union(*(kinds(c) for c in g), set())
+            for kind, who, has in (("foot", "walkers", WALKERS), ("bicycle", "bicycles", CYCLISTS)):
+                if has.search(t) and kind not in out:
+                    yield f"{g[0]['name']}: the words close it to {who}, and the planner lets them through"
+    if not everybody:
         firm = set().union(*(kinds(c) for c in s if not c.get("unsure")), set())
-        weak = set().union(*(kinds(c) for c in s if c.get("unsure") and re.search(r"\b(walkers|bicycles|on foot|who)\b", c["unsure"])), set()) - firm
-        gone = {"foot", "bicycle", "motor"} - firm - set().union(*(kinds(c) for c in s), set())
-        if weak or gone:
-            yield "the words close it to everyone, and the planner " + ("is unsure about " + ", ".join(sorted(weak)) if weak else "lets through " + ", ".join(sorted(gone)))
-    elif isinstance(s, list):
-        lets = set().union(*(kinds(c) for c in s if not c.get("unsure")), set())
-        if "foot" in lets and h.get("ride") and not h.get("foot") and "foot" not in here:
+        if "foot" in firm and h.get("ride") and not h.get("foot") and "foot" not in here:
             yield "the planner closes it to walkers, and they are not told why (foot)"
 
 

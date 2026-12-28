@@ -23,7 +23,7 @@ import forest_orders
 GROUPS = (("national", "Whole country"), ("imagery", "Photos, topo maps and heights"), ("OR", "Oregon"), ("WA", "Washington"), ("ID", "Idaho"),
           ("MT", "Montana"), ("WY", "Wyoming"), ("NV", "Nevada"), ("UT", "Utah"), ("CO", "Colorado"), ("CA", "California"), ("AZ", "Arizona"),
           ("NM", "New Mexico"), ("SD", "South Dakota"), ("NH", "New Hampshire"), ("VT", "Vermont"), ("ME", "Maine"), ("MA", "Massachusetts"), ("NY", "New York"), ("MI", "Michigan"), ("MN", "Minnesota"), ("WI", "Wisconsin"),
-          ("PA", "Pennsylvania"), ("OH", "Ohio"), ("MD", "Maryland"), ("WV", "West Virginia"), ("VA", "Virginia"), ("KY", "Kentucky"), ("TN", "Tennessee"), ("NC", "North Carolina"), ("SC", "South Carolina"), ("GA", "Georgia"), ("FL", "Florida"), ("AL", "Alabama"), ("MS", "Mississippi"), ("AR", "Arkansas"), ("OK", "Oklahoma"), ("TX", "Texas"), ("MO", "Missouri"), ("LA", "Louisiana"), ("ON", "Ontario, Canada"), ("CH", "Switzerland"), ("ski", "3D ski maps"), ("software", "Software, lettering and drawings"))
+          ("PA", "Pennsylvania"), ("NJ", "New Jersey"), ("OH", "Ohio"), ("MD", "Maryland"), ("WV", "West Virginia"), ("VA", "Virginia"), ("KY", "Kentucky"), ("TN", "Tennessee"), ("NC", "North Carolina"), ("SC", "South Carolina"), ("GA", "Georgia"), ("FL", "Florida"), ("AL", "Alabama"), ("MS", "Mississippi"), ("AR", "Arkansas"), ("OK", "Oklahoma"), ("TX", "Texas"), ("MO", "Missouri"), ("LA", "Louisiana"), ("ON", "Ontario, Canada"), ("CH", "Switzerland"), ("ski", "3D ski maps"), ("software", "Software, lettering and drawings"))
 STATES = {k for k, _ in GROUPS if len(k) == 2}
 LIVE = "Live: it loads from their server when you look"
 READ = "December 26, 27 and 28, 2026"                    # when the terms below were last read
@@ -334,6 +334,8 @@ S("south-carolina-land", "SC", "US Geological Survey: Protected Areas Database (
   "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 27, 2026", ("services.arcgis.com/v01gqwM5QqNysAAi/Fee_Managers_PADUS",), "Lines simplified slightly.", needs="tools/south_carolina.py")
 S("florida-wildlife", "FL", "Florida Fish and Wildlife Conservation Commission: deer management units, wildlife management areas, boat ramps", item("15133ab182634401849e6d212749b92d"), "Hunting units and areas, and boat ramps in Florida. The regulations decide. Not for navigation.",
   "The commission has to be named on anything made from it. As is, not a survey.", item("15133ab182634401849e6d212749b92d"), "Florida Fish and Wildlife Conservation Commission (FWC)", "December 27, 2026", ("gis.myfwc.com",), "Only ramps listed open to everybody. " + THINNED, "conditions", "tools/florida.py")
+S("new-jersey-land", "NJ", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview", "Who manages the land in New Jersey. State, county and town land as the state had listed it when USGS made version 4.0.", "Public domain.",
+  "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 27, 2026", ("services.arcgis.com/v01gqwM5QqNysAAi/Fee_Managers_PADUS",), "Lines simplified slightly.", needs="tools/new_jersey.py")
 S("maine-land", "ME", "Maine Conserved Lands: Department of Agriculture, Conservation and Forestry", item("ad59f27a21f24f19bb005868a04b65a3"), "Who manages the public land in Maine.",
   "Not legal boundaries and not a survey. “Access to these lands is not implied.”", item("ad59f27a21f24f19bb005868a04b65a3"), "Maine Department of Agriculture, Conservation and Forestry", "December 27, 2026", ("services1.arcgis.com/RbMX0mRVOFNTdLzd",), "Easements and private conservation land left out. " + THINNED, needs="tools/maine.py")
 S("maine-hunting", "ME", "Maine Department of Inland Fisheries and Wildlife: wildlife management districts", item("23d48d9e32294c8d9bf86d52a877b2f2"), "Hunting districts in Maine. The written descriptions and the law book decide.",
@@ -414,7 +416,7 @@ S("noto", "software", "Noto Sans", "https://github.com/notofonts/latin-greek-cyr
 S("drawings", "software", "Icons, badges and the logo", "/", "The pictures on buttons, badges and the map.", "Drawn for this site.", None, "Trailcheat", "December 2026")
 
 # States that only the edge of a map square reaches, drawn from the national sources alone (no records of the state's own).
-NATIONAL_ONLY = {"MA"}
+NATIONAL_ONLY = {"MA", "DC"}
 
 # Hosts in the code that are not sources of the map: links people tap, our own, and formats' names.
 NOT_SOURCES = {
@@ -424,7 +426,7 @@ NOT_SOURCES = {
     "www.nps.gov", "tpwd.texas.gov", "revisor.mo.gov", "hotspringsoffroadpark.com", "www.fws.gov", "www.agfc.com", "www.arkansas.com", "www.wildlifedepartment.com", "www.travelok.com", "drivetexas.org", "ohiodnr.gov",         # links to rules and hiking information of parks and refuges
     "www.oregon.gov", "www.eldoradocounty.ca.gov", "baxterstatepark.org", "dec.ny.gov",                                     # links to rules on the place pages
     "www.michigan.gov", "dnr.wisconsin.gov", "www.dnr.state.mn.us", "superiorhiking.org", "www.co.jackson.wi.us",      # links to the states', county's and club's own trail pages
-    "trailsheaven.com", "windrockpark.com", "dwr.virginia.gov", "www.eregulations.com",      # links to trail systems and rules
+    "appalachiantrail.org", "www.dcr.virginia.gov", "www.snowshoemtn.com", "trailsheaven.com", "windrockpark.com", "dwr.virginia.gov", "www.eregulations.com",      # links to trail systems and rules
     "www.29palms.marines.mil",                                                         # link to when Johnson Valley is closed for training
     "avalanche.org", "utahavalanchecenter.org", "www.sawtoothavalanche.com", "payetteavalanche.org", "www.idahopanhandleavalanche.org", "www.flatheadavalanche.org", "missoulaavalanche.org",
     "www.mtavalanche.com", "bridgertetonavalanchecenter.org", "avalanche.state.co.us", "www.sierraavalanchecenter.org", "www.esavalanche.org", "nwac.us", "www.coavalanche.org",
