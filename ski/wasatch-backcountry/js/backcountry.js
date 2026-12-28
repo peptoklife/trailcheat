@@ -165,7 +165,8 @@
       function fold(yes) { $('over').classList.toggle('folded', yes); $('fold').setAttribute('aria-expanded', !yes); }
       $('fold').addEventListener('click', function () { fold($('fold').getAttribute('aria-expanded') === 'true'); });
       document.querySelector('.maplibregl-ctrl-attrib').addEventListener('toggle', function () { if (this.open && innerHeight < 700) fold(true); });          // no room for both on a short screen
-      function shade(k) { fold(false); $('limit').textContent = LIMIT[k]; ['slope', 'aspect', 'none'].forEach(function (n) { $('by-' + n).setAttribute('aria-pressed', String(n === k)); if (map.getLayer(n)) map.setLayoutProperty(n, 'visibility', n === k ? 'visible' : 'none'); $('mini-' + n) && ($('mini-' + n).hidden = n !== k); }); }
+      // A very short screen starts folded: the open key would push its own button off the picture. Open credits keep it folded too
+      function shade(k) { var c = document.querySelector('.maplibregl-ctrl-attrib'); fold(innerHeight < 480 || innerHeight < 700 && !!(c && c.open && c.classList.contains('maplibregl-compact-show'))); $('limit').textContent = LIMIT[k]; ['slope', 'aspect', 'none'].forEach(function (n) { $('by-' + n).setAttribute('aria-pressed', String(n === k)); if (map.getLayer(n)) map.setLayoutProperty(n, 'visibility', n === k ? 'visible' : 'none'); $('mini-' + n) && ($('mini-' + n).hidden = n !== k); }); }
       ['slope', 'aspect', 'none'].forEach(function (k) { $('by-' + k).addEventListener('click', function () { shade(k); }); }); shade('slope');
       /* ---------- photo or topo */
       var bg = 'photo', have = false;

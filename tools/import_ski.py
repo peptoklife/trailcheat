@@ -141,7 +141,13 @@ HOME_3D = [("      fly({ center: c.center, zoom: is3d ? fit - 0.08 : c.zoom, pit
     function home(ms) {""", 1)]
 # Saved files keep their address on this site as their name, wherever they came from. The version is the one the list of files (pack.json) names:
 # a page the worker kept from an older visit would else save its own old pictures under the new version's mark.
-FAR_SAVE = [("return fetch(u, { cache: 'no-store' })", "return fetch(o.files === o.base ? u : u.replace(o.base, o.files.replace(/[^/]+\\/$/, pack.v + '/')), { cache: 'no-store' })", 1)]
+FAR_SAVE = [("return fetch(u, { cache: 'no-store' })", "return fetch(o.files === o.base ? u : u.replace(o.base, o.files.replace(/[^/]+\\/$/, pack.v + '/')), { cache: 'no-store' })", 1),
+            # How many files were saved is kept with the mark, so a map with holes is found without signal too
+            ("JSON.stringify({ v: pack.v })", "JSON.stringify({ v: pack.v, n: pack.files.length })", 1),
+            ("        if (!a[0] || !a[1] || a[0].v !== a[1].v) return a;\n", "        var need = a[0] && (a[0].n || a[1] && a[0].v === a[1].v && a[1].files.length); if (!need) return a;\n", 1),
+            ("return caches.open(PRE + a[1].v)", "return caches.open(PRE + a[0].v)", 1),
+            (".length < a[1].files.length ? [null, a[1]] : a; });", ".length < need ? [null, a[1], true] : a; });", 1),
+            (" : 'You need a signal to save this map.';", " : a[2] ? 'Part of the saved map is gone from this phone. Save it again when you have a signal.' : 'You need a signal to save this map.';", 1)]
 BIG = ("ground.geojson", "buildings.geojson", "trees.bin")
 # A page could freeze while it looked for the longest way down (found 26 Dec 2026 at Jackson Hole). Same answers on all 94 finished resorts.
 LONGEST = [('    function from(u) {\n      if (best[u]) return best[u];\n      if (busy[u]) return null;',

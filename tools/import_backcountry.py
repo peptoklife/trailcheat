@@ -176,7 +176,8 @@ CODE = [
       function fold(yes) { $('over').classList.toggle('folded', yes); $('fold').setAttribute('aria-expanded', !yes); }
       $('fold').addEventListener('click', function () { fold($('fold').getAttribute('aria-expanded') === 'true'); });
       document.querySelector('.maplibregl-ctrl-attrib').addEventListener('toggle', function () { if (this.open && innerHeight < 700) fold(true); });          // no room for both on a short screen
-      function shade(k) { fold(false); $('limit').textContent = LIMIT[k];""", 1),
+      // A very short screen starts folded: the open key would push its own button off the picture. Open credits keep it folded too
+      function shade(k) { var c = document.querySelector('.maplibregl-ctrl-attrib'); fold(innerHeight < 480 || innerHeight < 700 && !!(c && c.open && c.classList.contains('maplibregl-compact-show'))); $('limit').textContent = LIMIT[k];""", 1),
     # 3. All five closure areas, the smaller ones thinner, each with its name
     ("filter: ['==', ['get', 'main'], true], paint: { 'line-color': '#fff', 'line-width': 4.4, 'line-opacity': 0.8 }", "filter: is('udot'), paint: { 'line-color': '#fff', 'line-width': ['case', ['get', 'main'], 4.4, 3.4], 'line-opacity': 0.8 }", 1),
     ("      map.addLayer({ id: 'udot-line', type: 'line', source: 'zones', filter: ['==', ['get', 'main'], true],", "      map.addLayer({ id: 'udot-small', type: 'line', source: 'zones', filter: ['==', ['get', 'main'], false], paint: { 'line-color': '#d0006f', 'line-width': 1.8, 'line-dasharray': [1.2, 1.2] } });\n      map.addLayer({ id: 'udot-line', type: 'line', source: 'zones', filter: ['==', ['get', 'main'], true],", 1),

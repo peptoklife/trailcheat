@@ -228,8 +228,8 @@
     function look() {
       if (!('caches' in window) || !('serviceWorker' in navigator)) { state.textContent = 'This browser cannot save maps. Try Safari on iPhone or Chrome on Android.'; act.hidden = true; return Promise.resolve(); }
       return Promise.all([savedVersion(), fetch(o.base + 'pack.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })]).then(function (a) {          // a phone may have cleared some of the saved files: count them, without the marker itself
-        if (!a[0] || !a[1] || a[0].v !== a[1].v) return a;
-        return caches.open(PRE + a[1].v).then(function (c) { return c.keys(); }).then(function (k) { return k.filter(function (q) { return !/\/saved\.json$/.test(q.url); }).length < a[1].files.length ? [null, a[1]] : a; });
+        var need = a[0] && (a[0].n || a[1] && a[0].v === a[1].v && a[1].files.length); if (!need) return a;
+        return caches.open(PRE + a[0].v).then(function (c) { return c.keys(); }).then(function (k) { return k.filter(function (q) { return !/\/saved\.json$/.test(q.url); }).length < need ? [null, a[1], true] : a; });
       }).then(function (a) {
         pack = a[1];
         var old = a[0] && pack && a[0].v !== pack.v;
@@ -238,7 +238,7 @@
         drop.hidden = !a[0];
         act.hidden = !pack || !!(a[0] && !old);
         act.textContent = old ? 'Update the saved map (' + mb(pack.bytes) + ')' : pack ? 'Save this map (' + mb(pack.bytes) + ')' : '';
-        state.textContent = a[0] ? (old ? 'Saved on this phone. A newer map is ready.' : 'Saved. The photo, topo map, runs' + (ways() ? ', lifts and directions' : ' and lifts') + ' all work with no signal.') : pack ? 'Save it at home or in the lodge, then use it on the hill with no signal.' : 'You need a signal to save this map.';
+        state.textContent = a[0] ? (old ? 'Saved on this phone. A newer map is ready.' : 'Saved. The photo, topo map, runs' + (ways() ? ', lifts and directions' : ' and lifts') + ' all work with no signal.') : pack ? 'Save it at home or in the lodge, then use it on the hill with no signal.' : a[2] ? 'Part of the saved map is gone from this phone. Save it again when you have a signal.' : 'You need a signal to save this map.';
         $('ios').hidden = !(ios && !home);
       });
     }
@@ -261,7 +261,7 @@
         cache = c; return Promise.all([1, 2, 3, 4, 5, 6].map(one));
       }).then(function () {
         if (bad || done < pack.files.length) throw new Error('some files');
-        return cache.put(MARK, new Response(JSON.stringify({ v: pack.v }), { headers: { 'Content-Type': 'application/json' } }));
+        return cache.put(MARK, new Response(JSON.stringify({ v: pack.v, n: pack.files.length }), { headers: { 'Content-Type': 'application/json' } }));
       }).then(function () { return caches.keys(); }).then(function (ks) {
         return Promise.all(ks.filter(function (k) { return k.indexOf(PRE) === 0 && k !== name; }).map(function (k) { return caches.delete(k); }));
       }).then(look, function () { state.textContent = 'Not everything was saved. Check your signal and free space, then tap again to finish.'; act.textContent = 'Finish saving'; })
