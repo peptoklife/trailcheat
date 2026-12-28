@@ -443,8 +443,10 @@
     return onScreen(a) || (areaGrid.companions.get(a.id) || []).some(function (o) { return onScreen(o); });
   }
   function flatBounds() {
-    var c = map.getCenter(), el = map.getContainer(), world = 512 * Math.pow(2, map.getZoom());
-    var r = map.getBearing() * Math.PI / 180, cos = Math.abs(Math.cos(r)), sin = Math.abs(Math.sin(r)), w = el.clientWidth, h = el.clientHeight;
+    // MapLibre already knows the viewport size. Reading clientWidth here
+    // would force layout after a panel or status message changes on a pan.
+    var c = map.getCenter(), viewport = map.transform, world = 512 * Math.pow(2, map.getZoom());
+    var r = map.getBearing() * Math.PI / 180, cos = Math.abs(Math.cos(r)), sin = Math.abs(Math.sin(r)), w = viewport.width, h = viewport.height;
     var lng = (w * cos + h * sin) / 2 / world * 360, lat = (w * sin + h * cos) / 2 / world * 360 * Math.cos(c.lat * Math.PI / 180);
     return new maplibregl.LngLatBounds([c.lng - lng, c.lat - lat], [c.lng + lng, c.lat + lat]);
   }
@@ -1412,11 +1414,14 @@
     if (id === 'onsat') map.setLayerZoomRange('satquick', 0, 24);
     if (region.id === 'ON') showToast(id === 'ontopo' ? 'Ontario’s topo map is not answering. Showing Canada’s simpler one instead.' : 'Ontario’s photo is not answering. Showing a softer USGS one.');
   });
+  // While the visitor stands and looks around (js/stand.js) the photos drawn on request stay off, whatever is chosen or answers meanwhile:
+  // a view to the far hills would ask their servers for too much. Only the quick USGS one shows. Leaving calls applyBase() again.
   function drawBase(base) {
-    if (base === 'sat') checkImagery();
+    var far = standing();
+    if (base === 'sat' && !far) checkImagery();
     map.setLayoutProperty('topo', 'visibility', base === 'topo' ? 'visible' : 'none');
     ['satquick', 'naip', 'naip2', 'naip3', 'naip4', 'naip5', 'naip6', 'ada', 'sat'].forEach(function (id) {
-      map.setLayoutProperty(id, 'visibility', base === 'sat' && (!/^naip/.test(id) || /sharp|backup/.test(naipState)) ? 'visible' : 'none');
+      map.setLayoutProperty(id, 'visibility', base === 'sat' && (!far || id === 'satquick') && (!/^naip/.test(id) || /sharp|backup/.test(naipState)) ? 'visible' : 'none');
     });
     askNaip();
   }
@@ -1443,7 +1448,7 @@
     map.addSource('sat', { type: 'raster', tiles: [USGS_SAT], tileSize: 256, maxzoom: 16,
       attribution: 'Imagery: USGS The National Map' });
     map.addLayer({ id: 'sat', type: 'raster', source: 'sat',
-      layout: { visibility: base === 'sat' && region.id === 'US' ? 'visible' : 'none' } }, 'naip');   // under the Idaho photo
+      layout: { visibility: base === 'sat' && region.id === 'US' && !standing() ? 'visible' : 'none' } }, 'naip');   // under the Idaho photo
     if (region.id === 'US') showToast('Oregon 2024 imagery is not answering. Showing lower-detail USGS imagery instead.');
   }
   // Idaho's sharp photo: the 2025 federal one, 1 ft a pixel, from Microsoft's Planetary Computer (open, no key, no account).
@@ -1451,7 +1456,7 @@
   // Asked only when Idaho is on screen and zoomed in. No number, or pieces that keep failing: the USGS copy, about 2 ft.
   var naipState = '', naipAsked = 0, naipErrors = 0;
   function naipInView() {
-    if (base !== 'sat' || region.id !== 'US' || map.getZoom() < 12) return false;
+    if (base !== 'sat' || region.id !== 'US' || map.getZoom() < 12 || standing()) return false;
     var b = map.getBounds();
     return [IDAHO, NEVADA, WASHINGTON, NEWENGLAND, LAKES, EAST].some(function (r) { return b.getEast() > r[0] && b.getWest() < r[2] && b.getNorth() > r[1] && b.getSouth() < r[3]; });
   }
@@ -1670,6 +1675,9 @@
   PARKS.blackhillsroad = { say: 'None for a vehicle with a valid state plate. Any other vehicle needs the Black Hills National Forest Motorized Trail Permit.', links: HILLS };
   PARKS.blackhillswy = { say: 'An off-road vehicle needs a Wyoming State ORV Permit here. No Black Hills permit needed on the Wyoming side.', links: HILLS };
   PARKS.blackhillsboth = { say: 'This route crosses the state line. In South Dakota: the Black Hills National Forest Motorized Trail Permit (on a road, not for a vehicle with a valid state plate). In Wyoming: a Wyoming State ORV Permit for an off-road vehicle.', links: HILLS };
+  // Every OHV trail at Badin Lake (BADIN in tools/fetch_mvum.py, with the source; the planner keeps bicycles off by the same word)
+  PARKS.badin = { row: 'Winter closure', say: 'Closed from December 15 through March 31, every year, to motor vehicles, bicycles and horses: order 12-01-2005 of the Uwharrie National Forest.',
+    links: [['The forest’s order', 'https://www.fs.usda.gov/r08/northcarolina/alerts/seasonal-closure-badin-lake-ohv-trails-uwharrie-national-forest']] };
   // Read 27 Dec 2026 in the Forest Service's motor vehicle use data: ATVs and motorcycles have different dates on one and the same trail (tools/arkansas.py).
   PARKS.wolfpen = { row: 'Wolf Pen Gap', say: 'Where the Forest Service’s data gives ATVs and motorcycles different dates, the shorter season is shown for both. Ask the Mena Ranger District, 479-394-2382.', links: [] };
   function parkSays(parent, id) {
@@ -1841,10 +1849,7 @@
       drawnBy(el, s, p.src, at);
     } else if (s === 'trails') {
       h.textContent = p.name || 'Trail';
-      if (!p.motor) {
-        hikeSummary(el, at, p);
-        window.BCM.mode = 'foot';
-      }
+      if (!p.motor) hikeSummary(el, at, p);
       if (p.shut) row(el, 'Status', 'Its name says closed or abandoned. Do not count on it: ask the land manager.');
       if (p.shut && !p.vehicle) { /* no word about its use: it is not a trail to plan on */ } else if (p.vehicle) {
         row(el, 'Trail class', p.vehicle);
@@ -2164,6 +2169,10 @@
     { id: 'pajarito', name: 'Pajarito Mountain', state: 'NM', acres: 550, at: 'ski/pajarito/', box: [-106.40565, 35.88461, -106.3752, 35.89978],
       snotel: '708:NM:SNTL', zone: -8, station: 'Quemazon, 9,500 ft, 2 miles north', report: 'https://www.pajarito.ski/weather-conditions-webcams/lifts-and-trails/' },
     { id: 'ski-cooper', name: 'Ski Cooper', state: 'CO', acres: 480, at: 'ski/ski-cooper/', box: [-106.30173, 39.34626, -106.27584, 39.36249], report: 'https://www.skicooper.com/snow-trail-report/' },
+    { id: 'okemo', name: 'Okemo Mountain', state: 'VT', acres: 667, at: 'ski/okemo/', box: [-72.75168, 43.38788, -72.71488, 43.42666], report: 'https://www.okemo.com/the-mountain/mountain-conditions/lift-and-terrain-status.aspx' },
+    { id: 'mt-shasta-ski-park', name: 'Mt. Shasta Ski Park', state: 'CA', acres: 635, at: 'ski/mt-shasta-ski-park/', box: [-122.21002, 41.31995, -122.1846, 41.34587], report: 'https://www.skipark.com/winter/conditions' },
+    { id: 'angel-fire', name: 'Angel Fire Resort', state: 'NM', acres: 627, at: 'ski/angel-fire/', box: [-105.27334, 36.37093, -105.22241, 36.38787], report: 'https://www.angelfireresort.com/trail-and-lift-status/' },
+    { id: 'saddleback', name: 'Saddleback Mountain', state: 'ME', acres: 600, at: 'ski/saddleback/', box: [-70.53941, 44.93237, -70.50373, 44.95231], report: 'https://www.saddlebackmaine.com/mountain-report/' },
     // Acres: the ski area outline on OpenStreetMap (way 1274871384), measured. No snow station within 5 miles, no page with what is open
     { id: 'wasatch-peaks-ranch', name: 'Wasatch Peaks Ranch', state: 'UT', closed: 'Private: members and their guests only. No public access.', acres: 1550, at: 'ski/wasatch-peaks-ranch/', box: [-111.8529, 41.0829, -111.8061, 41.1082] }];
   // Backcountry maps (tools/import_backcountry.py): not ski areas, no patrol. beside: the ski areas whose card links to it.
@@ -3053,8 +3062,8 @@
       return seen[k] ? false : seen[k] = true;
     }).slice(0, 40);
   }
-  // "Hells Revenge" finds Hell's Revenge, "fins & things" Fins and Things, "steelbender" Steel Bender, "3d" 3-D
-  function bare(s) { return s.toLowerCase().replace(/['\u2018\u2019`.]/g, '').replace(/\s*&\s*/g, ' and ').replace(/[-\u2013\/,()]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+  // "Hells Revenge" finds Hell's Revenge, "fins & things" Fins and Things, "steelbender" Steel Bender, "3d" 3-D, "mount manuel" Mt. Manuel
+  function bare(s) { return s.toLowerCase().replace(/['\u2018\u2019`.]/g, '').replace(/\s*&\s*/g, ' and ').replace(/[-\u2013\/,()]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/\bmt\b/g, 'mount'); }
   var kinds = new Map();
   var BARE = new WeakMap();                       // a list of names -> its names in bare letters, worked out once
   function bareNames(rows) {
@@ -3658,6 +3667,7 @@
       return !!AREAS && atPoint(mid).some(function (a) { return under(a, mid) && a.files.indexOf('ski_runs') >= 0; });
     },
     width50: VEHICLES.width50, drawn: groupLayers, cellLevel: cellLevel, ask: ask, sample: function (key) { return sampleLine(S(key)); },
+    applyBase: function () { if (ready) applyBase(); },      // js/stand.js: as it starts and ends
     embed: EMBED, busy: false, actions: [], bars: {}, lines: {}, addMark: addMark, flatBounds: flatBounds, firstOverlay: firstOverlay,
     src: src, held: function (name) { return held[name] && held[name].features; },
     who: WHO, copied: copied, VIA: VIA, doubted: VEHICLES.doubted, doubtWords: doubtWords, RUBICON: RUBICON, isRubicon: isRubicon,        // js/files.js

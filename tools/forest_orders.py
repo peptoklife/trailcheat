@@ -18,8 +18,13 @@ vehicles ("motor"; "snow" where it is snow machines only). Camping, fire, food, 
 map says so. RULES was sorted by hand from the orders' names and words on December 26, 2026; an order that is not in it goes by its type,
 and in doubt it is shown. After a new copy look at the lines marked NEW.
 
-Other regions (checked December 26, 2026): R6 has only old fire closures, R1, R2 and R5 publish no list for the whole region. The map says
-"not known" there."""
+The Pacific Northwest Region (R6: Oregon, Washington) keeps its list in another shape (fields, areas and lines apart, old orders kept): north()
+turns it into R4's. It is for emergency, mostly fire, closures only, and it lags: on December 27, 2026 seven of the 20 orders it called active
+had been lifted or replaced on the forests' own pages, one of them four weeks before. So only orders marked active and not past their last day
+count, and GONE holds those a person found gone. Its points (single campgrounds and trailheads) are not drawn. READ THE FORESTS' ALERTS PAGES AGAIN
+(in a browser: they refuse scripts) before each new copy, and set R6_READ.
+
+Other regions (checked December 26, 2026): R1, R2 and R5 publish no list for the whole region. The map says "not known" there."""
 import datetime
 import hashlib
 import json
@@ -37,13 +42,32 @@ SERVER = "https://apps.fs.usda.gov/fsgisx02/rest/services/"
 # stays off until the owner has decided (asked December 26, 2026): not in the copy, never asked for, and Arizona and New Mexico say "not known".
 # To turn it on: SHOW = ("r4", "r3"), then run this tool, build_state_pages.py, build_sources.py and build_sizes.py. Nothing is edited by hand:
 # this tool also writes the regions into js/forest-orders.js and the sentences that name them into js/map.js, map.html and index.html.
+# R6's words hold the same sentence as R3's, so it waits for the same answer (December 27, 2026). To turn it on: SHOW = ("r4", "r6"), and see R6_READ.
 SHOW = ("r4",)
-STATES = {"r4": ("NV", "UT", "WY", "ID"), "r3": ("AZ", "NM")}
-WHERE = {"r4": "most national forests in Utah, Nevada, southern Idaho and western Wyoming", "r3": "the national forests in Arizona and New Mexico"}
+STATES = {"r4": ("NV", "UT", "WY", "ID"), "r3": ("AZ", "NM"), "r6": ("OR", "WA")}
+WHERE = {"r4": "most national forests in Utah, Nevada, southern Idaho and western Wyoming", "r3": "the national forests in Arizona and New Mexico",
+         "r6": "the national forests in Oregon and Washington, only emergency and mostly fire closures"}
 REGIONS = {"r4": ("Intermountain Region", "r04/R04_Alerts_And_Closures_01/MapServer", 0, "90d78aaeca101c13"),
-           "r3": ("Southwestern Region", "r03/r03_ForestOrder_01/MapServer", 1, "5005f06d4d59e0ac")}
+           "r3": ("Southwestern Region", "r03/r03_ForestOrder_01/MapServer", 1, "5005f06d4d59e0ac"),
+           "r6": ("Pacific Northwest Region", "R06_FireClosureOrders_PublicView/FeatureServer", 2, "8f8d9a594469ded6")}
+R6_SERVER = "https://services1.arcgis.com/gGHDlz6USftL5Pau/arcgis/rest/services/"
+R6_ITEM = "35b11d7829c94594a788e79d1cc327ff"      # its terms stand here
+R6_READ = "2026-12-27"                        # the day the forests' alerts pages were last read for GONE
+# Orders the list still calls active that are gone from, or replaced on, the forest's own alerts page. The value: why.
+GONE = {"06-06-01-26-18": "Grasshopper: lifted December 1, 2026", "06-06-05-26-20": "Austin: replaced by 06-06-05-27-03",
+        "06-22-01-26-04": "Eagle Creek: replaced by 06-22-01-26-05, Oneonta Gorge only",
+        "06-05-26-17": "Miners: no longer on the forest's page", "06-04-01-26-13": "Salmon Olive Butte: no longer on the forest's page"}
+# Eagle Creek: before R6 is switched on, read the new order in full and move it to NEWER, or Oneonta Gorge has no word.
+# Orders replaced by a newer one: number, name, words, first and last day, page of the newer one. The newer one can close less than the old shape: then the words say what.
+NEWER = {"06-17-03-26-07": ("06-17-03-2026-49", "Gold Creek Area Winter Closure", "Nobody may enter the area, its trails and its roads: Gold Creek Pond, Gold Creek Trail 1314 and Road 4832-142.",
+                            "2026-12-01", "2027-03-31", "https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/gold-creek-area-winter-closure-cle-elum-ranger-district"),
+         "06-18-10-26-04": ("06-18-10-26-17", "Cedar Creek Fire Closure", "A smaller closure than the ground drawn here: Roads 2418 from the 280 spur, 2419 from the 341 spur, 1934-736 and 1944 from the 750 spur, with their spurs and 100 feet on each side, and the Blair Lake, Harralson, Islet, North Waldo and Gander Lake sites.",
+                            "2026-12-22", "2027-12-31", "https://www.fs.usda.gov/r06/willamette/alerts/cedar-creek-fire-closure"),
+         "06-21-09-26-15": ("06-21-09-26-17", "Sinlahekin Road and Trail Closures", "A smaller closure than the ground drawn here: Road 3800000 from milepost 2.45 to 6.50, spur roads that the order lists, and Trail 372 from milepost 0.5 to 2.5.",
+                            "2026-12-01", "2027-03-31", "https://www.fs.usda.gov/r06/colville/alerts/road-and-trail-closures-due-sinlahekin-salvage-activity")}
 FOREST_EDGES = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_ForestSystemBoundaries_01/MapServer/0"
 FIELDS = "forestname,unitid,ordername,ordernum,ordertype,description,temporaltype,startdate,enddate,rescinddate,hyperlink,pub_date"
+R6_FIELDS = "ForestUnit,FireName,ClosureOrderName,ClosureOrderNumber,ClosureDescription,ClosureStartDate,ClosureEndDate,ClosureURLlink"
 OFFSET = 0.0002                               # degrees, about 20 m: the server fails when it is asked for every point
 
 # (order number, words its name or description must hold or "", kind). The first that fits counts. "" as kind: left out.
@@ -72,7 +96,7 @@ def digits(n):
 
 
 def region(n):
-    return "r3" if n.startswith(("03-", "10-")) else "r4"
+    return "r3" if n.startswith(("03-", "10-")) else "r6" if n.startswith("06-") else "r4"
 
 
 def kind(p):
@@ -127,6 +151,46 @@ def orders(path, layer):
     return d["features"]
 
 
+def north():
+    """R6's list as R4's: active orders that have not ended, one shape of areas and one of lines for each order and its dates."""
+    new_of = {digits(k): v for k, v in NEWER.items()}
+    gone, out = {digits(k) for k in GONE}, {}
+    today = (datetime.date.today() - datetime.timedelta(days=1)).isoformat()      # a day of slack for time zones: the phone drops the ended ones itself
+    for layer in (2, 1):
+        url = f"{R6_SERVER}{REGIONS['r6'][1]}/{layer}/query"
+        d = get(url, where="ClosureStatus='Active'", outFields=R6_FIELDS, outSR=4326, f="geojson", geometryPrecision=5, maxAllowableOffset=OFFSET)
+        n = get(url, where="ClosureStatus='Active'", returnCountOnly="true", f="json")["count"]      # none at all is possible here, in spring
+        if len(d["features"]) != n or d.get("exceededTransferLimit") or (d.get("properties") or {}).get("exceededTransferLimit"):
+            raise SystemExit(f"r6: {len(d['features'])} came, the server counts {n}. Run it again")
+        for f in d["features"]:
+            a, g = f["properties"], f.get("geometry") or {}
+            num, last = plain(a["ClosureOrderNumber"]), a["ClosureEndDate"]
+            new = new_of.get(digits(num))
+            if digits(num) in gone or (new[4] if new else last and day_of(last) or today) < today:
+                continue
+            if not g.get("coordinates"):
+                raise SystemExit(f"r6: order {num} has no shape")
+            say = plain(a["ClosureDescription"])
+            p = {"forestname": plain(a["ForestUnit"]), "unitid": "06", "ordername": plain(a["ClosureOrderName"]) or plain(a["FireName"]), "ordernum": num, "ordertype": "Closure",
+                 "description": say if len(say) > 60 else "", "temporaltype": "", "startdate": a["ClosureStartDate"], "enddate": last, "rescinddate": None,
+                 "hyperlink": (a["ClosureURLlink"] or "").split("?")[0], "pub_date": None}
+            if new:
+                p.update(ordernum=new[0], ordername=new[1], description=new[2], startdate=stamp_of(new[3]), enddate=stamp_of(new[4]), hyperlink=new[5])
+            kind_ = "area" if layer == 2 else "line"
+            one = out.setdefault((p["ordernum"], p["ordername"], p["startdate"], p["enddate"], kind_), {"type": "Feature", "properties": p, "geometry": {"type": "MultiPolygon" if layer == 2 else "MultiLineString", "coordinates": []}})
+            one["properties"]["forestname"] = one["properties"]["forestname"] or p["forestname"]
+            one["geometry"]["coordinates"] += [g["coordinates"]] if g["type"] in ("Polygon", "LineString") else g["coordinates"]
+    return list(out.values())
+
+
+def day_of(t):
+    return datetime.datetime.fromtimestamp(t / 1000, datetime.timezone.utc).date().isoformat()
+
+
+def stamp_of(day):
+    return int(datetime.datetime.fromisoformat(day + "T12:00:00+00:00").timestamp() * 1000)
+
+
 def edges(codes):
     """Rough outlines (about 500 m) of the forests that have at least one order on the list: only there may the map say "none listed"."""
     d = get(FOREST_EDGES + "/query", where="forestorgcode in (" + ",".join(f"'{c}'" for c in sorted(codes)) + ")", outFields="forestname,forestorgcode",
@@ -143,6 +207,7 @@ def edges(codes):
     return sorted(p["properties"]["forestname"] for p in d["features"]), out
 
 
+R6_FORESTS = {"0601", "0602", "0603", "0604", "0605", "0606", "0607", "0609", "0610", "0612", "0614", "0615", "0616", "0617", "0618", "0621", "0622"}
 CELL = 0.125                                  # degrees
 
 
@@ -151,7 +216,7 @@ def cells(orders, zone):
     with a list, "0" elsewhere. It sits in js/forest-orders.js, so nobody loads the copy who is nowhere near."""
     marks = {}
 
-    def mark(polys, v):
+    def mark(polys, v, line=False):
         for rings in polys:
             ring = rings[0]
             for (x1, y1), (x2, y2) in zip(ring, ring[1:]):
@@ -159,6 +224,8 @@ def cells(orders, zone):
                 for i in range(n + 1):
                     k = (int((x1 + (x2 - x1) * i / n) // CELL), int((y1 + (y2 - y1) * i / n) // CELL))
                     marks[k] = max(v, marks.get(k, 0))
+            if line:
+                continue
             # A square wholly inside is crossed by no edge: its middle says so.
             xs, ys = [p[0] for p in ring], [p[1] for p in ring]
             for i in range(int(min(xs) // CELL), int(max(xs) // CELL) + 1):
@@ -173,7 +240,7 @@ def cells(orders, zone):
     mark(zone, 1)
     for f in orders:
         g = f["geometry"]
-        mark([g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"], 2)
+        mark([[l] for l in g["coordinates"]] if g["type"] == "MultiLineString" else [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"], 2, "Line" in g["type"])
     x0, x1 = min(k[0] for k in marks), max(k[0] for k in marks)
     y0, y1 = min(k[1] for k in marks), max(k[1] for k in marks)
     return [x0, y0], ["".join(str(marks.get((x, y), 0)) for x in range(x0, x1 + 1)) for y in range(y0, y1 + 1)]
@@ -191,13 +258,19 @@ def between(path, a, b, text):
         f.write(s)
 
 
+def GONE_JS():
+    """For today's list on the phone (js/forest-orders.js, north()): digits of a number that is gone: 0, or replaced: the newer order's number, name, words, days and page."""
+    return {**{digits(n): 0 for n in GONE}, **{digits(n): list(v[:3]) + [stamp_of(v[3]), stamp_of(v[4]), v[5]] for n, v in NEWER.items()}}
+
+
 def words(out):
     """The regions and the sentences that name them, in the site's own files."""
     rows = []
     for r in SHOW:
         name, path, layer, _ = REGIONS[r]
         corner, rows_ = cells(out["regions"][r]["orders"], out["regions"][r]["zone"])
-        rows.append(f"    {r}: {{ server: '{SERVER}{path}/{layer}', list: 'the Forest Service’s list for its {name}', name: '{name}', legal: {str(r == 'r3').lower()}, corner: {corner},\n"
+        own = (", old: " + json.dumps(GONE_JS(), separators=(",", ":"))) if r == "r6" else ""
+        rows.append(f"    {r}: {{ server: '{(R6_SERVER if r == 'r6' else SERVER) + path}/{layer}', list: 'the Forest Service’s {'list of emergency closures' if r == 'r6' else 'list'} for its {name}', name: '{name}', legal: {str(r != 'r4').lower()}{own}, corner: {corner},\n"
                     f"      cells: '{' '.join(rows_)}'.split(' ') }}")
     between("js/forest-orders.js", "var REGIONS = {      // written by tools/forest_orders.py\n", "\n  };", ",\n".join(rows))
     between("js/forest-orders.js", "var CELL = ", ";", f"{CELL}, COPIED = '{out['date']}'")
@@ -207,7 +280,8 @@ def words(out):
     one = len(SHOW) == 1
     between("map.html", "They come from the Forest Service’s own ", ". Only closures", ("list" if one else "lists") + " for its " + ", and for its ".join(f"{REGIONS[r][0]} ({WHERE[r]})" for r in SHOW))
     between("map.html", "does not learn where you are looking.<!-- orders -->", "Where the map says “not known”", " The list does not hold every order: the signed order, the signs and the ranger district decide. "
-            + ("The Southwestern Region’s data is not a legal document and may not be used to settle which restrictions are in place. " if "r3" in SHOW else ""))
+            + ("The Southwestern Region’s data is not a legal document and may not be used to settle which restrictions are in place. " if "r3" in SHOW else "")
+            + ("The Pacific Northwest Region’s data is not a legal document and may not be used to settle which restrictions are in place. It holds emergency, mostly fire, closures only and can be weeks behind: look at the forest’s own alerts page. " if "r6" in SHOW else ""))
 
 
 def main():
@@ -215,12 +289,18 @@ def main():
     out = {"date": datetime.date.today().isoformat(), "rules": [[digits(n), has, k] for n, has, k in RULES if region(n) in SHOW], "regions": {}}
     for r in REGIONS if look else SHOW:
         name, path, layer, mark = REGIONS[r]
-        d = get(f"{SERVER}{path}", f="json")
-        terms = plain(d.get("description")) + " | " + plain(d.get("copyrightText"))
+        if r == "r6":
+            d = get("https://www.arcgis.com/sharing/rest/content/items/" + R6_ITEM, f="json")
+            terms = plain(d.get("licenseInfo")) + " | " + plain(d.get("accessInformation"))
+        else:
+            d = get(f"{SERVER}{path}", f="json")
+            terms = plain(d.get("description")) + " | " + plain(d.get("copyrightText"))
         now = hashlib.sha256(terms.encode()).hexdigest()[:16]
         if now != mark:
             raise SystemExit(f"{r}: the terms are not the ones that were read. Read them, then set the mark to {now}:\n{terms}")
-        feats, keep = orders(path, layer), []
+        feats, keep = north() if r == "r6" else orders(path, layer), []
+        if r == "r6":
+            print("r6: the forests' own alerts pages were last read on", R6_READ)
         for f in sorted(feats, key=lambda f: [str(f["properties"][k] or "") for k in ("ordernum", "ordername", "description", "startdate")]):
             p = f["properties"]
             k = kind(p)
@@ -234,7 +314,8 @@ def main():
         skip = sorted({f["properties"]["ordernum"] for f in feats} - drawn - {None})      # an order without a number is always asked for
         if any("'" in n for n in skip):
             raise SystemExit(f"{r}: a quote mark in an order number")
-        codes = {f["properties"]["unitid"][:4] for f in feats} - {"04", "03"}
+        # R6 keeps one list for all its forests, also when no order of theirs is on it.
+        codes = R6_FORESTS if r == "r6" else {f["properties"]["unitid"][:4] for f in feats} - {"04", "03"}
         names, zone = edges(codes)
         out["regions"][r] = {"name": name, "skip": {n: sorted({stamp(f["properties"]) for f in feats if f["properties"]["ordernum"] == n}) for n in skip}, "forests": names, "zone": zone, "orders": keep}
         print(r, len(feats), "orders,", len(keep), "drawn;", len(names), "forests, outline", sum(len(p[0]) for p in zone), "points")
