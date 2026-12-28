@@ -1,0 +1,15 @@
+#!/usr/bin/env python3
+"""Checks of build_layers.not_streets(), without a network: python3 tools/test_streets.py"""
+import build_layers
+
+EAST = lambda north, length=600: {"type": "LineString", "coordinates": [[-114.48, 36.5 + north / 111132], [-114.48 + length / 89000, 36.5 + north / 111132]]}
+way = lambda name, north, source="USGS", length=600, **more: {"properties": {"name": name, "source": source, **more}, "geometry": EAST(north, length)}
+DRAWN = [way("West Liston Avenue", 0, "OpenStreetMap"), way("", 2000, "OpenStreetMap")]
+CASES = [("USGS street on its road", way("West Liston Avenue", 5), False), ("USGS street on a road without a name", way("Mills Street", 1995), False),
+         ("old roadbed, no road drawn", way("Old Tin Mine Road", 900), True), ("a trail on a road, no street's name", way("Ridge Trail", 0), True),
+         ("only its first third is on the road", way("West Liston Avenue", 5, length=1800), True), ("a motor trail stays", way("Lease Road", 0, motor=True), True),
+         ("a sidewalk with its street's name", way("West Liston Avenue", 28, "OpenStreetMap"), False), ("a path with another street's name", way("Mills Street", 28, "OpenStreetMap"), True),
+         ("a loop is no street", way("Thirteen Mile Loop", 0), True), ("BLM's own record stays", way("Sand Road", 0, "BLM"), True)]
+for what, trail, stays in CASES:
+    assert bool(build_layers.not_streets([trail], DRAWN)) == stays, what
+print("streets:", len(CASES), "checks passed")
