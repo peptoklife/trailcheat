@@ -14,6 +14,7 @@ for hours or closed ground without an outline, and "marks" ([lng, lat, words] at
 walkers and cyclists, with "bike" also to trips by bicycle.
 "ground": closed to everyone, on foot too: said at any tap and pin inside, with or without a land record and whatever is switched off, and as CLOSED GROUND at the start of the name of a track in a saved file.
 "alertfor": ["foot", "bicycle"] where the closure told in "alert" is for walkers and cyclists too, ["bicycle"] for cyclists only: a trip of theirs then says it at the top. Without it an alert is for motor vehicles.
+"place": a place outside our squares where nothing is drawn (land of a tribe): said at its pin from Search only. "area" is a square nearby, for the list.
 "states": what a state asks of an off-highway vehicle, one sentence each ("say", "by", "link", "more", "read"). A state that is not there gets
 the words "could not be read" from js/permits.js. A rule that cannot be read on an official page is left out.
 A square whose trails are not on this computer is named and not tested. Rules older than 120 days are listed: read them again.
@@ -86,13 +87,13 @@ def main():
         if h["id"] in seen:
             wrong("this id is used twice")
         seen.add(h["id"])
-        w, s, e, n = h["box"]
-        if not (w < e and s < n):
+        w, s, e, n_ = h["box"]
+        if not (w < e and s < n_):
             wrong("the box is empty")
         parts = h.get("parts", [h["box"]])
         if any(not (b[0] < b[2] and b[1] < b[3]) for b in parts) or [f(b[i] for b in parts) for i, f in enumerate((min, min, max, max))] != h["box"]:
             wrong("its parts do not fit its box")
-        if any(h.get(k, 1) != 1 for k in ("ride", "foot", "bike", "road", "wild", "along", "trails", "water", "ground")):
+        if any(h.get(k, 1) != 1 for k in ("ride", "foot", "bike", "road", "wild", "along", "trails", "water", "ground", "place")):
             wrong("a switch is 1 or not there")
         if (h.get("foot") or h.get("bike")) and not h.get("ride"):
             wrong("foot and bike are for riding places")
@@ -118,6 +119,10 @@ def main():
                 wrong(f"{name} is outside the box")
         if h["area"] not in areas:
             wrong(f"no square {h['area']}")
+            continue
+        if h.get("place"):                                   # said at its pin from Search only: it needs the row there
+            if not all(any(r[0] == n and w <= r[1] <= e and s <= r[2] <= n_ for r in riding.get(h["area"], [])) for n in h["names"]):
+                wrong("is a place without its row in data/riding_places.json inside the box")
             continue
         found = []
         for name in ([m for m in MOTOR if not h.get("trails") or m.endswith("trails")] if h.get("ride") else ("trails",)):

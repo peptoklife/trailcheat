@@ -15,7 +15,7 @@
 "hanksville": [["Swing Arm City", -110.9145, 38.3647]],
 "eureka": [["Five Mile Pass OHV Area", -112.1625, 40.2373], ["5 Mile Pass", -112.1625, 40.2373]],
 "skullvalley": [["Knolls OHV Area", -113.2852, 40.7198]],
-"kanab": [["Hog Canyon OHV Trail System", -112.5265, 37.0827], ["Cottonwood Canyon Road", -111.8887, 37.301, "Road or trail"], ["Skutumpah Road", -112.3103, 37.2938, "Road or trail"], ["The Wave", -112.0063, 36.9959, "Hiking trail"]],
+"kanab": [["Hog Canyon OHV Trail System", -112.5265, 37.0827], ["Cottonwood Canyon Road", -111.8887, 37.301, "Road or trail"], ["Skutumpah Road", -112.3103, 37.2938, "Road or trail"]],
 "sanrafael": [["Temple Mountain Trail System", -110.6926, 38.7808], ["Buckhorn Draw", -110.7379, 39.1662, "Road or trail"], ["Buckhorn Wash", -110.6891, 39.1209, "Road or trail"]],
 "ephraim": [["Arapeen OHV Trail System", -111.2633, 39.563]],
 "marysvale": [["Paiute ATV Trail System", -112.032, 38.3945]],
@@ -26,7 +26,7 @@
 "abajos": [["House on Fire Trailhead", -109.7322, 37.5377, "Hiking trail"]],
 "parkcity": [["Donut Falls", -111.6547, 40.6318, "Hiking trail"], ["Wasatch Crest Trail", -111.5975, 40.6569, "Hiking trail"]],
 "cedarcity": [["Kanarra Falls", -113.1627, 37.5361, "Hiking trail"], ["Kanarraville Falls", -113.1627, 37.5361, "Hiking trail"]],
-"bluff": [["Monument Valley", -110.1176, 37.0825, "Area"], ["Valley of the Gods", -109.8099, 37.2665, "Area"]],
+"bluff": [["Valley of the Gods", -109.8099, 37.2665, "Area"], ["Monument Valley", -110.1124, 36.9823, "Navajo Nation land: ask the tribe first"]],
 "ridgecrest": [["Jawbone Canyon OHV Area", -118.0377, 35.3145], ["Dove Springs OHV Area", -118.0079, 35.4113], ["Spangler Hills OHV Area", -117.4942, 35.5802]],
 "stoddardvalley": [["Stoddard Valley OHV Area", -117.0215, 34.7824]],
 "elmirage": [["El Mirage OHV Recreation Area", -117.5931, 34.6439], ["El Mirage Off-Highway Vehicle Recreation Area", -117.5931, 34.6439]],
@@ -52,7 +52,7 @@
 "ocotillowells": [["Carrizo Impact Area", -116.05, 32.91, "Closed ground: do not enter"], ["Carrizo bombing range", -116.05, 32.91, "Closed ground: do not enter"]],
 "mescalerosands": [["Mescalero Sands North Dune OHV Area", -103.861, 33.4027]],
 "kingman": [["Moss Wash OHV Trail", -113.8141, 35.0261]],
-"page": [["Horseshoe Bend", -111.5161, 36.8805, "Bend"], ["Antelope Canyon", -111.3752, 36.8604, "Valley"], ["Lake Powell", -111.4839, 36.9368, "Lake"], ["Lees Ferry", -111.5865, 36.8663, "Area"]],
+"page": [["Horseshoe Bend", -111.5161, 36.8805, "Bend"], ["Lake Powell", -111.4839, 36.9368, "Lake"], ["Lees Ferry", -111.5865, 36.8663, "Area"]],
 "jacoblake": [["White Pocket", -111.9043, 36.9561, "Area"]],
 "snowbowlaz": [["Arizona Snowbowl", -111.7053, 35.33, "Ski area"], ["Cinder Hills OHV Area", -111.5231, 35.3281]],
 "jerome": [["Red Rock Crossing", -111.8057, 34.8244, "Area"], ["Dead Horse Ranch State Park", -112.0149, 34.7532, "Park"]],
@@ -80,5 +80,7 @@
 "socorro": [["Gordy's Hill", -106.85, 34.1187]],
 "ruidoso": [["Grindstone Lake", -105.686, 33.3219, "Lake"], ["Three Rivers Petroglyph Site", -106.0147, 33.3474, "Area"]],
 "alamogordo": [["Dog Canyon", -105.9165, 32.7491, "Valley"]],
-"lascruces": [["Kilbourne Hole", -106.9647, 31.972, "Crater"]]
+"lascruces": [["Kilbourne Hole", -106.9647, 31.972, "Crater"]],
+"petrifiedforest": [["Canyon de Chelly", -109.5394, 36.1533, "Navajo Nation land: ask the tribe first"]],
+"farmington": [["Shiprock", -108.8365, 36.6875, "Navajo Nation land: ask the tribe first"]]
 }
