@@ -24,6 +24,8 @@ WILD = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_Wilderness_01/MapSer
 BLM_WILD = "https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_NLCS_WLD_WSA/MapServer/0"     # BLM's own wilderness (the Owyhee canyons)
 
 
+LISTS = re.compile(r"(Fairfax|Loudoun|Prince William) County Trails?|(City Of )?Fairfax Trails|Burke Center Trails|Reston Pathways|(Alexandria|Arlington|Herndon) Trails|"
+                   r"Town Of Herndon Regional Trails|C-Request|Road Row|Social Trail|(Paved|Unpaved|Parking Lot) Trails|.*Side(walks?|path)( Ext)?", re.I)      # USGS around Washington
 SEGMENT = re.compile(r"\s*\((?:segment [a-z]{1,2}|aka [^()]*|to [^()]*)\)", re.I)      # "John Muir Trail (Segment N)": the park's own bookkeeping
 
 
@@ -240,6 +242,8 @@ def main():
         name = tidy(p.get("name"), p.get("trailnumber") if p.get("name") else "")
         if areas.WASHINGTON and washington.GENERIC.fullmatch(name):
             name = ""                                   # "State Government Trail" is no name
+        if areas.EAST and LISTS.fullmatch(name):
+            name = ""                                   # the list a path stands in, or a sidewalk: no name of a trail
         lines = [x for x in parts(f["geometry"]) if len(x) > 1]
         if areas.GRIDDED and not name and lines and areas.in_metro(lines[0][0]):
             continue                                    # around Denver the USGS list holds 13,000 sidewalks and park paths

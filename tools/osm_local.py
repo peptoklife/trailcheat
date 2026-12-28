@@ -89,7 +89,11 @@ def routes(box):
     these out, so they are read from the state files; one that crosses a state line comes once from each.
     And drinking water and toilets anyone may use: (tags, spot)."""
     out, spots = {}, {}
-    for p in glob.glob(os.path.join(HOME, "pbf", "*", "*-latest.osm.pbf")):
+    files = glob.glob(os.path.join(HOME, "pbf", "*", "*-latest.osm.pbf"))
+    gone = sorted(set(areas.STATES) - {CODE.get(os.path.basename(p)[:-15]) for p in files})
+    if gone:      # never a square without the routes of one of its states
+        raise SystemExit("no OpenStreetMap state file (pbf/<state>/<state>-latest.osm.pbf) for " + ", ".join(gone))
+    for p in files:
         if CODE.get(os.path.basename(p)[:-15]) not in areas.STATES:
             continue
         with tempfile.TemporaryDirectory(dir=HOME) as tmp:

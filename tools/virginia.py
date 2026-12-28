@@ -96,6 +96,7 @@ def tidy(name):
         name += ")"
     name = re.sub(r"\bWMA\b", "Wildlife Management Area", name)
     name = re.sub(r" - water$", "", name)
+    name = name.replace(" Park National Park", " Park")      # "Great Falls Park National Park"
     return name.replace("App Trail Corridor Land", "Appalachian Trail land").replace("State Natural Area Preserve", "Natural Area Preserve")
 
 
