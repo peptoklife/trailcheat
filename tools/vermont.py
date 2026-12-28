@@ -124,6 +124,8 @@ def land(out, seen):
     for f in sorted(rows, key=lambda f: ("FED", "STAT", "LOC").index(f["attributes"]["INT_ORGTYP"]) if f["attributes"]["INT_ORGTYP"] in ("FED", "STAT", "LOC") else 3):
         a = f["attributes"]
         who, name, kind = a["INT_ORGTYP"], name_of(a["NAME"]), None
+        if re.search(r"\beasement\b", name, re.I):
+            name = ""                                  # a town owns it, a trust holds an easement on it: the record is named after the easement (Hancock's town forest)
         if who == "FED":
             kind, name = FEDERAL.get(a["PAGENCY1"]), FED_NAME.get(name, name)
             if kind == "National forest":

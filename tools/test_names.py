@@ -38,6 +38,8 @@ for name, road, trail, search in LINES:
     assert roads.public(name) == road, (name, roads.public(name))
     assert roads.public(name, True) == trail, (name, roads.public(name, True))
     assert roads.hidden(name) != search, name
+import json      # noqa: E402
+import os      # noqa: E402
 import old_names      # noqa: E402
 HERE = [-116.0857, 34.0266]
 OLD = [      # the name, its kind, where, what the map shows. Both ways: a slur goes, and what only looks like one stays
@@ -47,15 +49,60 @@ OLD = [      # the name, its kind, where, what the map shows. Both ways: a slur 
     ("Chinaman Trail #137", "trails", HERE, "Trail 137"), ("Negro Creek Trail 612", "Hiking trail", HERE, "Trail 612"), ("Darkey Creek Trail (5251)", "routes", None, "Trail 5251"), ("Chinaman Hat Road (NF 642)", "routes", None, "NF 642"),
     ("BLM 4532: Negro Canyon Road", "trails", HERE, "BLM 4532"), ("Negro Creek Spur Road (BLM 32-4-12.1)", "routes", None, "BLM 32-4-12.1"), ("Backcountry Camp 32, Injun Creek Access", "trails", HERE, "Backcountry Camp 32"),
     ("Negro Canyon Road 2N16", "mvum_roads", HERE, "Road 2N16"), ("FR 123 Negro Ridge Road", "roads_added", HERE, "FR 123"), ("Redskin Creek Road (CR 2300, FR 550)", "routes", None, "CR 2300, FR 550"),
+    ("2N16 Negro Creek Trail", "trails", HERE, "Trail 2N16"), ("Negro Creek Trail #2N16", "trails", HERE, "Trail 2N16"),
     ("Negro Canyon Road (closed 2020)", "routes", None, None), ("Negro Creek Trail, Closed", "trails", HERE, None), ("5500: Japs Valley", "roads_added", HERE, "Road 5500"),
     ("Yansing (Chinaman) Gulch Trail 6043", "routes", None, "Yansing Gulch Trail 6043"),
     ("Cerro Negro Loop", "trails", HERE, "Cerro Negro Loop"), ("Rio Negro", "creeks", HERE, "Rio Negro"), ("Arroyo del Ojo Negro", "creeks", HERE, "Arroyo del Ojo Negro"), ("Oro Negro Mining Co", "mines", HERE, "Oro Negro Mining Co"),
     ("Nachos and Negronis", "ski_runs", HERE, "Nachos and Negronis"), ("Pali Wog", "ski_runs", HERE, "Pali Wog"), ("Dagobah", "trails", HERE, "Dagobah"), ("Jasper Creek", "creeks", HERE, "Jasper Creek"), ("Hanniggasse", "trails", HERE, "Hanniggasse"),
     ("Jim Crow Creek", "creeks", HERE, "Jim Crow Creek"), ("Papoose Lake", "lakes", HERE, "Papoose Lake"), ("Coon Creek", "creeks", HERE, "Coon Creek"),
     ("Squaw Canyon", "Valley", [-110.4362, 33.17], "Santa Teresa Canyon"), ("Sq___ Canyon", "Valley", [-110.4362, 33.17], "Santa Teresa Canyon"), ("SQUAW CANYON", "mvum_roads", [-113.8931, 36.418], "Red Rock Canyon"),
-    ("Squaw Canyon", "Old mine or prospect", [-110.4362, 33.17], "Squaw Canyon"), ("Squaw Canyon", "Valley", HERE, "Squaw Canyon"), ("Squaw Canyon", "Valley", None, "Squaw Canyon"), ("Squawk Lake", "lakes", HERE, "Squawk Lake"),
+    ("Squaw Canyon", "Old mine or prospect", [-110.4362, 33.17], None), ("Squaw Canyon", "Valley", HERE, None), ("Squaw Canyon", "Valley", None, None),
+    ("Squaw", "Past wildfire", HERE, None), ("Squaw Valley Prospect", "Old mine or prospect", HERE, None), ("SquawCreek", "burns", HERE, None), ("Kelly Irvine, and Squaw Gulch Pits, Gold Hill", "mines", HERE, None),
+    ("Squaw Creek Road", "Road or street", HERE, None), ("Squaw Canyon Road", "roads_added", [-110.4362, 33.17], None), ("Sq___ Valley Rd", "roads_added", HERE, None), ("Old-Squaw Lane", "roads_added", HERE, None),
+    ("Oldsquaw Road", "roads_added", HERE, None), ("Squawbush Road", "Road or street", HERE, None), ("Squawman Lookout Road", "routes", None, None), ("Squaw Lake", "lakes", HERE, None), ("Squaw Chute", "Falls", HERE, None),
+    ("3183 Murphy-Squaw Creek", "Road or street", HERE, "Road 3183"), ("Fish - Sq___ Creek 5454", "Hiking trail", HERE, "Trail 5454"), ("Squaw Saddle Trail 16E27", "trails", HERE, "Trail 16E27"),
+    ("Upper Sq___ Creek A Hwt 128A", "trails", HERE, "Trail 128A"), ("Squaw Creek Road (NF 123)", "routes", None, "NF 123"), ("Squaw Canyon Road (CR 220, BLM B220)", "routes", None, "CR 220, BLM B220"), ("Injun Trail (SQUAW 1)", "trails", HERE, None),
+    ("Sharp Ridge/Sq___ Rock Trailhead", "sites", HERE, "Sharp Ridge Trailhead"), ("Sharp Ridge/Squaw Rock Trailhead", "Campground, trailhead or site", HERE, "Sharp Ridge Trailhead"), ("Sq___ Valley 1", "sites", HERE, None),
+    ("Squawk Lake", "lakes", HERE, "Squawk Lake"), ("Squawk Road", "roads_added", HERE, "Squawk Road"), ("Squawkford Hill Road (FR 21N206)", "routes", None, "Squawkford Hill Road (FR 21N206)"), ("Squawk Squaw Creek", "creeks", HERE, None),
 ]
 for name, kind, at, want in OLD:
     assert old_names.fair(name, kind, at and [at]) == want, (name, old_names.fair(name, kind, at and [at]))
 assert old_names.fair("Squaw Canyon", "creeks", old_names.ends({"coordinates": [[-110.4362, 33.17], [-109.9, 33.5], [-109.5, 33.9]]})) == "Santa Teresa Canyon"      # its mouth is the place in the list
-print(f"names: {len(SITES) + len(PLACES) + len(LINES) + len(OLD) + 43} checks passed")
+assert old_names.corners(["X", "Creek or river", -120, 35, -119, 36]) == [[-120, 35], [-119, 36], [-119.5, 35.5]]
+import tempfile      # noqa: E402
+import areas      # noqa: E402
+import clean_names      # noqa: E402
+with tempfile.TemporaryDirectory() as root:      # the tool on a built square: the word goes from the map, from Search and from the planner, the places stay
+    os.makedirs(os.path.join(root, "layers", "x"))
+    line = {"type": "LineString", "coordinates": [[-116.1, 34], [-116.2, 34.1]]}
+    square = {"creeks": {"features": [{"geometry": line, "properties": {"name": "Negro Creek"}}, {"geometry": line, "properties": {"name": "Rio Negro"}}]},
+              "sites": {"features": [{"geometry": {"type": "Point", "coordinates": [-116.1, 34]}, "properties": {"name": n, "icon": "siteTrailhead"}} for n in ("Sq___ Valley 1", "Sharp Ridge/Sq___ Rock Trailhead")]},
+              "burns": {"features": [{"geometry": line, "properties": {"name": "Squaw", "year": 1999}}]},
+              "places": [["Squaw", "Past wildfire", -116.1, 34], ["Negro Hill", "Summit", -116.1, 34], ["Negro Creek Trail 612", "Hiking trail", -116.2, 34, -116.1, 34.1], ["Rio Negro", "Creek or river", -116.2, 34, -116.1, 34.1]],
+              "routes": {"names": ["", "Negro Road", "Negro Creek Trail 612"], "recs": [["X", "Negro Road", "all"]]}}
+    for layer, data in square.items():
+        with open(os.path.join(root, "layers", "x", layer + ".json"), "w") as f:
+            json.dump(data, f)
+    was, areas.ROOT = areas.ROOT, root
+    clean_names.clean("x")
+    areas.ROOT = was
+    done = {}
+    for layer in square:
+        with open(os.path.join(root, "layers", "x", layer + ".json")) as f:
+            done[layer] = json.load(f)
+    assert [x["properties"].get("name") for x in done["creeks"]["features"]] == [None, "Rio Negro"]
+    assert [x["properties"]["name"] for x in done["sites"]["features"]] == [roads.PLAIN_SITE.get("siteTrailhead", "Public site"), "Sharp Ridge Trailhead"]
+    assert [x["properties"] for x in done["burns"]["features"]] == [{"year": 1999}]      # a fire keeps its year and answers a tap
+    assert [r[0] for r in done["places"]] == ["Trail 612", "Rio Negro"]
+    assert done["routes"] == {"names": ["", "", "Trail 612"], "recs": [["X", "", "all"]]}
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "place_facts.json")) as f:      # the lists on the place pages
+    for square, facts in json.load(f).items():
+        for kind, rows in (facts.get("more") or {}).items():
+            for key in rows if isinstance(rows, dict) else ():
+                assert all(old_names.fair(part, "trails") == part for part in key.split("|")), (square, kind, key)
+for name in ("names", "towns", "famous"):      # the lists Search looks through from far out: also the rows of squares that are only in the storage
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "layers", name + ".json")) as f:
+        for square, rows in json.load(f).items():
+            for r in rows:
+                assert old_names.fair(r[0], r[1], old_names.corners(r)) == r[0], (name, square, r)
+print(f"names: {len(SITES) + len(PLACES) + len(LINES) + len(OLD) + 50} checks passed")

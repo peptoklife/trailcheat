@@ -1188,7 +1188,7 @@
 }
 
 /* Keep the vehicle controls separate from the trip and its route. */
-@media (min-width: 1100px) {
+@media (min-width: 1100px) and (pointer: fine), (min-width: 1100px) and (max-height: 599px) {
   .map-page:has(#plan-bar:not([hidden])) #top-bars {
     left: auto;
     right: calc(74px + var(--safe-r));

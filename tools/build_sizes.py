@@ -24,7 +24,7 @@ import storage
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGES = ["map.html", "index.html", "downloads.html"]                    # these, and ALSO: as copySite() in js/offline.js has them
-ALSO = ["vendor/fonts/Noto Sans Regular/0-255.pbf", "js/plan-worker.js", "js/idaho-closures.json", "js/forest-orders.json"]
+ALSO = ["vendor/fonts/Noto Sans Regular/0-255.pbf", "js/plan-worker.js", "js/idaho-closures.json", "js/forest-orders.json", "js/ski3d.js", "ski/app/js/cable.js", *(f"ski/app/img/lift-{n}.svg" for n in (1, 2, 3, 4, 6, 8))]
 
 
 def in_git(root):
@@ -192,6 +192,14 @@ def check_area_cells(root=ROOT):
     return wrong
 
 
+def live_cells(root):
+    """The list of cells on main, which is what the site serves; None when git can not say."""
+    try:
+        return subprocess.run(["git", "-C", root, "show", "origin/main:layers/area-cells.json"], capture_output=True, check=True, timeout=30).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
 def write_area_cells(root=ROOT, output=None):
     folder = output or os.path.join(root, "layers")
     chunks = os.path.join(folder, "area-cells")
@@ -209,10 +217,12 @@ def write_area_cells(root=ROOT, output=None):
             f.write(data)
         os.replace(f.name, path)
 
-    # Keep the preceding release for tabs still using its manifest. Repeating
-    # the build with identical inputs must not count as a new release.
-    old = {}
-    if os.path.exists(manifest):
+    # Keep the release that is live for tabs still using its manifest. Builds
+    # in between were never on the site: main says which list is.
+    old, live = {}, live_cells(root)
+    if live and live != files["area-cells.json"]:
+        old = json.loads(live)["cells"]
+    elif os.path.exists(manifest):             # nothing new since the release, or no git here: as the last build left it
         with open(manifest, "rb") as f:
             raw = f.read()
         if raw == files["area-cells.json"] and os.path.exists(previous):

@@ -45,8 +45,12 @@
     return (h ? h + ' h' : '') + (h && m % 60 ? ' ' : '') + (m % 60 ? m % 60 + ' min' : '');
   }
   function letter(i) { return String.fromCharCode(65 + i); }
-  function today() { var d = new Date(), t = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + t(d.getMonth() + 1) + '-' + t(d.getDate()); }
-  function dayOf(t) { return t && t.day && t.day >= today() ? t.day : today(); }                // a day that has passed means today
+  function tripPoints(t) {
+    return t && t.pts && t.pts.length ? t.pts.map(function (p) { return [p.lng, p.lat]; }) : [map.getCenter().toArray()];
+  }
+  function today(t) { return B.daysAt(tripPoints(t || cur))[0]; }
+  function routeDays() { return B.daysAt(tripPoints(cur), cur.day).map(VEHICLES.number); }
+  function dayOf(t) { return t && t.day || today(t); }
   function clean(s, most) { return String(s == null ? '' : s).replace(/[\u0000-\u001f~]+/g, ' ').trim().slice(0, most); }
   function spot(p) { return p.lat.toFixed(4) + ', ' + p.lng.toFixed(4); }
 
@@ -81,11 +85,11 @@
   function fresh() {
     var ride = B.ride && B.ride();
     if (B.region().id === 'CH') return { id: Date.now().toString(36), name: '', kind: B.mode || (cur && land() === 'CH' ? cur.kind : 'foot'), day: '', pts: [], choose: !B.mode };
-    return { id: Date.now().toString(36), name: '', kind: B.mode || (ride && KINDS[ride.kind] ? ride.kind : cur ? cur.kind : 'car'), day: ride && ride.day > today() ? ride.day : '', pts: [], choose: !B.mode };
+    return { id: Date.now().toString(36), name: '', kind: B.mode || (ride && KINDS[ride.kind] ? ride.kind : cur ? cur.kind : 'car'), day: ride && ride.picked || '', pts: [], choose: !B.mode };
   }
 
   // ---- Finding the way
-  var worker = null, asked = 0, areas = null, timer = null;
+  var worker = null, asked = 0, areas = null, timer = null, checkedDays = '';
   function loadAreas() {
     if (!areas) {
       areas = B.completeDirectory().then(function (list) {
@@ -121,8 +125,9 @@
           worker.onerror = function () { worker = null; failed('The route finder did not start. Check your signal and try again.'); };
           worker.onmessage = answer;
         }
-        var d = dayOf(cur).split('-');
-        worker.postMessage({ id: id, areas: as, kind: cur.kind, day: +d[1] * 100 + +d[2], pts: cur.pts.map(function (p) { return [p.lng, p.lat]; }), straight: cur.pts.map(function (p) { return p.straight; }) });
+        var d = dayOf(cur).split('-'), days = routeDays();
+        checkedDays = days.join();
+        worker.postMessage({ id: id, areas: as, kind: cur.kind, days: days, day: +d[1] * 100 + +d[2], pts: cur.pts.map(function (p) { return [p.lng, p.lat]; }), straight: cur.pts.map(function (p) { return p.straight; }) });
       }).catch(function () { if (id === asked) failed('The road files did not load. Check your signal and try again.'); });
     }, 120);
   }
@@ -281,7 +286,7 @@
     if (B.directoryPending() && /^(atv|utv|motorcycle)$/.test(cur.kind)) {
       note('State vehicle rules are not fully checked. Check the rules for each state before you go.', true);
     }
-    if (B.permits.ready()) { B.permits.trip(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; })), cur.kind).forEach(function (s) { note(s, true); }); return; }
+    if (B.permits.ready()) { B.permits.trip(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; })), cur.kind, dayOf(cur)).forEach(function (s) { note(s, true); }); return; }
     note(permitsAsked === key && permitsLost ? (cur.kind === 'foot' || cur.kind === 'bicycle' ? B.permits.lost.replace('This hike', 'This trip') : B.permits.lostRide.replace('This place', 'This trip')) : 'Not checked yet for permits, timed entry and closures.', true);
     if (permitsAsked === key) return;
     permitsAsked = key; permitsLost = false;
@@ -310,7 +315,7 @@
     });
     if (B.permits && B.permits.ready()) {
       var lines = t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; }));
-      messages = messages.concat(B.permits.tripAlerts(lines, cur.kind));
+      messages = messages.concat(B.permits.tripAlerts(lines, cur.kind, dayOf(cur)));
     } else if (B.permits) {
       messages.push(permitsLost ? 'Permit and closure rules did not load. Check before you go.' : 'Checking permits and access rules…');
     }
@@ -536,6 +541,10 @@
     bar.scrollTop = 0;
     if (v !== 'main') { var f = $('plan-' + v).querySelector('button'); if (f) f.focus(); }
   }
+  function checkDay() {
+    if (cur && legs && !bar.hidden && checkedDays !== routeDays().join()) find();
+  }
+  VEHICLES.watchDay(checkDay);
   function open() {
     if (B.stand && B.stand.on()) { B.toast('Leave the standing view first.', true); return false; }
     B.only('plan');
@@ -549,7 +558,7 @@
     if (!cur.pts.length && !fits(cur.kind, land())) cur.kind = 'foot';
     bar.hidden = false; quiet = false; adding = false;
     go('main');
-    if (!legs && cur.pts.length > 1) find(); else draw();
+    if (cur.pts.length > 1 && (!legs || checkedDays !== routeDays().join())) find(); else draw();
     return true;
   }
   function close() {
@@ -680,12 +689,14 @@
     var t = whole(), d = dayOf(cur), said = Array.prototype.map.call(notes.children, function (n) { return n.textContent; }).join(' ');
     var about = 'Planned for: ' + called2(cur.kind) + (d ? ', ' + d : '') + '. ' + said + (said ? ' ' : '') + words() + ' This is not the legal authority. ' +
       'Roads © OpenStreetMap contributors, Open Database License (ODbL) 1.0, opendatacommons.org/licenses/odbl/1-0/, with ' + (land() === 'CH' ? 'trail classes © swisstopo' : land() === 'ON' ? 'Ontario Trail Network and Ministry of Natural Resources records (Open Government Licence – Ontario)' : 'Forest Service and BLM records') + ' where they match.';
+    function shut(lines) { return B.permits && B.permits.closedGround(lines) ? 'CLOSED GROUND: ' : ''; }
+    var across = (!B.permits || !B.permits.ready() ? ['Not checked for permits, timed entry and closures.'] : B.permits.tripAlerts(t.lines, cur.kind, d)).concat('A straight line between two points, not a road or trail. Not checked on the ground.').join(' ');
     B.saveAs({ file: cur.name || 'trip', name: called(), desc: about, osm: true, words: 'Your points and the route, with its warnings. ' + (t.open ? 'A leg without a route is not in it.' : ''),
       points: cur.pts.map(function (p, i) { return { at: xy(p), name: letter(i) + (p.name ? ' ' + p.name : '') }; }),
-      tracks: (t.roads.length ? [{ name: called(), desc: about, segs: t.roads }] : []).concat(t.lines.length ? [{ name: 'Straight lines, not a road or trail', segs: t.lines }] : []) });
+      tracks: (t.roads.length ? [{ name: shut(t.roads) + called(), desc: about, segs: t.roads }] : []).concat(t.lines.length ? [{ name: shut(t.lines) + 'Straight lines, not a road or trail', desc: across, segs: t.lines }] : []) });
   });
   function link() {                      // after the #: never reaches a server
-    return window.location.origin + '/map#trip=1~' + cur.kind + '~' + encodeURIComponent(cur.name) + '~' + (dayOf(cur) > today() ? cur.day + '~' : '') + cur.pts.map(function (p) {
+    return window.location.origin + '/map#trip=1~' + cur.kind + '~' + encodeURIComponent(cur.name) + '~' + (cur.day ? cur.day + '~' : '') + cur.pts.map(function (p) {
       return p.lat.toFixed(5) + ',' + p.lng.toFixed(5) + ',' + (p.straight ? 1 : 0) + ',' + encodeURIComponent(p.name);
     }).join('~');
   }
