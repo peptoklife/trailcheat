@@ -36,7 +36,7 @@
   'use strict';
   var B = window.BCM;
   if (!B) return;
-  var HOSTS = ['www.nps.gov', 'www.blackhillstrails.org', 'www.idl.idaho.gov', 'content.govdelivery.com', 'baxterstatepark.org', 'www.vtstateparks.com', 'www.dcr.virginia.gov', 'burningrockwv.com', 'www.law.cornell.edu', 'www.blm.gov', 'roads.dot.ca.gov', 'azdot.gov', 'www.recreation.gov', 'www.parks.ca.gov', 'coloradosprings.gov', 'dec.ny.gov', 'www.phoenix.gov', 'www.nhstateparks.org',
+  var HOSTS = ['www.nps.gov', 'www.haliburtonforest.com', 'rwlt.org', 'www.blackhillstrails.org', 'www.idl.idaho.gov', 'content.govdelivery.com', 'baxterstatepark.org', 'www.vtstateparks.com', 'www.dcr.virginia.gov', 'burningrockwv.com', 'www.law.cornell.edu', 'www.blm.gov', 'roads.dot.ca.gov', 'azdot.gov', 'www.recreation.gov', 'www.parks.ca.gov', 'coloradosprings.gov', 'dec.ny.gov', 'www.phoenix.gov', 'www.nhstateparks.org',
     'www.visitmaroonbells.com', 'visitglenwood.com', 'havasupaireservations.com', 'gomuirwoods.com', 'sedonashuttle.com', 'www.sgwa.org', 'www.mountwashingtonavalanchecenter.org', 'mt-washington.com',
     'www.grandcountyutah.net', 'udotinput.utah.gov', 'utahfireinfo.gov', 'stateparks.utah.gov', 'recreation.utah.gov', 'ohv.parks.ca.gov', 'www.eldoradocounty.ca.gov', 'cpw.state.co.us', 'azstateparks.com', 'dmv.nv.gov', 'ohv.nv.gov',
     'parksandrecreation.idaho.gov', 'www.oregon.gov', 'dol.wa.gov', 'app.leg.wa.gov', 'www.oria.wa.gov', 'fwp.mt.gov', 'ridenm.dgf.nm.gov', 'dor.sd.gov', 'dmv.ny.gov', 'legislature.maine.gov', 'legislature.vermont.gov', 'www.legislature.mi.gov', 'www.dnr.state.mn.us', 'revisor.mo.gov', 'dmv.nebraska.gov', 'nebraskalegislature.gov', 'ksrevisor.gov', 'docs.legis.wisconsin.gov', 'drive.ky.gov', 'oklahoma.gov', 'www.fs.usda.gov', 'hotspringsoffroadpark.com', 'www.michigan.gov', 'wgfd.wyo.gov', 'www.wildlife.nh.gov', 'biologicaldiversity.org', 'www.azgfd.com', 'parks.nv.gov', 'trailsheaven.com', 'parks.lacounty.gov', 'dnr.wa.gov', 'gardenofgods.com', 'navajonationparks.org',
@@ -104,6 +104,7 @@
     day = day || today(h);
     return h.rules.filter(function (r) { return stage(r[2], r[3], day, r[4]) !== 'later' || r[0] === 'Closed'; }).map(function (r) {
       if (after(r, day)) return ['Check first', beyond(r) + r[1]];
+      if (r[0] === 'Out of season' && stage(r[2], r[3], day) !== 'now') return ['Season', r[1]];
       if (stage(r[2], r[3], day, r[4]) !== 'over') return r;
       if (ended(r[4], day)) return ['Check first', 'The order we read ran through ' + long(r[4]) + '. Ask whether there is a new one. What we read: ' + r[1]];
       if (r[0] !== 'Closed') return null;
@@ -121,6 +122,7 @@
   function label(r, h, at) { return at_(h, bare(r, h, at)); }
   function bare(r, h, at) {
     var s = r[0] === 'Closed' && r[2] !== undefined ? stage(r[2], r[3], today(h), r[4]) : '', to = whom(h);
+    if (r[0] === 'Out of season') return 'Out of season now';      // current() calls it "Season" on any other day
     if (r[0] === 'Closed' && !/^(off|later)$/.test(s) && beyondIt(h, at)) return 'Closed on another part of it' + to;
     return s === 'now' ? 'Closed now' + to : s === 'off' ? 'Closed part of the year' + to : s === 'later' ? 'Closes' + to + (to ? ' on ' : ' ') + long(r[2]) : r[0] + (/^Closed/.test(r[0]) ? to : '');
   }
@@ -132,6 +134,7 @@
       if (then === 'over') return same ? current(one) : current(one, day).map(function (x) { return [x[0] + ' for ' + long(day), x[1]]; });
       if (after(r, same ? now0 : day)) return [['Check first' + (same ? '' : ' for ' + long(day)), beyond(r) + r[1]]];
       if (!r[3]) return [[r[0] === 'Closed' && !h.ground ? 'Closure without dates' : r[0], r[1]]];
+      if (r[0] === 'Out of season' && then === 'off') return [['Season', r[1]]];
       if (r[0] !== 'Closed') return then === 'later' ? [] : [[r[0] + (then === 'off' ? ' part of the year' : r[3].length > 9 ? ' until ' + long(r[3]) : ' ' + on), r[1]]];
       return [[then === 'now' ? 'Closed ' + on : then === 'off' ? 'Closed part of the year' : 'Closes ' + long(r[2]), r[1]]];
     }).reduce(function (a, b) { return a.concat(b); }, []);
@@ -495,6 +498,7 @@
   function fill(box, found, at) {
     box.textContent = '';
     box.className = 'permit';
+    if (box.parentNode && found.some(function (h) { return h.id === 'haliburton-forest'; })) box.parentNode.querySelectorAll('[data-pass="haliburton"]').forEach(function (x) { x.remove(); });
     var all = document.createElement('details'), title = document.createElement('summary');
     title.textContent = 'Sources and date';
     all.appendChild(title);

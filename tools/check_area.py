@@ -18,6 +18,7 @@ import re
 import subprocess
 import sys
 
+import areas
 import build_sizes
 import fetch_mvum
 import pack_layers
@@ -43,7 +44,7 @@ KEYS = {
     "plss": "label town",
     "plss_towns": "label",
     "roads_added": "about also by differ differs hike id kind name nameby note off open park part said source src state url",
-    "sites": "boat fee icon motor name note on park reserve season src status toilets url water what",
+    "sites": "boat fee icon motor name note on park reserve season src status toilets url water what med er",
     "ski_lifts": "name resort src type",
     "ski_runs": "color drop_ft length_ft name resort",
     "snow_trails": "id name",
@@ -125,7 +126,7 @@ LAND = {
     "Army Corps of Engineers land", "US Fish and Wildlife Service land", "Other federal land",
     "Department of Energy land",
     # Ontario (tools/ontario.py)
-    "Crown land", "Provincial park", "Provincial park, no staff or services", "Conservation reserve", "Conservation area or local forest", "First Nation land",
+    "Crown land", "Provincial park", "Provincial park, no staff or services", "Conservation reserve", "Conservation area or local forest", "Nature reserve or forest, owner not on record", "Private reserve, open with a pass", "First Nation land",
     # Switzerland (tools/switzerland.py); "No data" is the ground past the border
     "Federal wildlife reserve", "Federal wildlife reserve, partly protected", "No data", *(
         k + e for k in ("Swiss national park", "Regional nature park", "Nature discovery park", "National park") for e in ("", ", planned")),
@@ -227,7 +228,7 @@ def check_name(report, name, point=False, sourced=False, town=False):
 
 class Report:
     def __init__(self):
-        self.layer = ""
+        self.layer, self.states = "", ()
         self.row = None
         self.problems = Counter()
         self.first = {}
@@ -469,6 +470,8 @@ def places(r, data, box):
             continue
         if row[1] == "Town or place" and roads.home(row[0]) or row[1] in ("Town or place", "Campground, trailhead or site") and roads.lived_in(row[0]):
             r.fail("a home in Search")
+        if "ON" in r.states and row[1] not in ("Road or street", "Road or trail", "Hiking trail", "Motor trail") and roads.without_address(row[0]) != row[0]:
+            r.fail("a street address in Search")
         p, q = row[2:4], row[-2:]
         point = p == q
         geographic = len(row) == 4 and isinstance(row[1], str) and row[1] in GEOGRAPHIC
@@ -643,6 +646,7 @@ def read_json(path):
 def scan(job):
     folder, area, box = job
     r = Report()
+    r.states = areas.AREAS.get(area, {}).get("states", ())
     try:
         files = sorted(p for p in folder.iterdir() if p.suffix == ".json" and not p.name.endswith(".pack.json") and p.is_file())
     except OSError:

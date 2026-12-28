@@ -755,17 +755,19 @@ def switzerland_page(index):
 
 
 def ontario_page(index):
-    """Ontario, Canada. No miles are counted: the counting tool knows American records only. The rules were read on the pages linked here on December 27, 2026."""
+    """Ontario, Canada. No miles are counted: the counting tool knows American records only. The rules were read on the pages linked here on December 27 and 28, 2026."""
     squares = sorted((a for a in index if "ON" in a["states"]), key=lambda a: a["name"])
     rows = "\n".join(f'    <a href="/map#go={a["id"]}">{esc(a["name"])}</a>' for a in squares)
     body = f"""
   <h1>Ontario trail map</h1>
-  <p><strong>New, December 2026.</strong> {len(squares)} map squares, from Niagara and Kingston to Algonquin, the Bruce Peninsula, Killarney, Sudbury, Sault Ste. Marie, Lake Superior and Thunder Bay, free, with no account and no ads. More of the province comes later. What is missing is listed below.</p>
+  <p><strong>New, December 2026.</strong> Niagara, Hamilton, Toronto, Kingston and Ottawa to Algonquin, Collingwood, the Bruce Peninsula, Killarney, Temagami, Sudbury, Sault Ste. Marie, Lake Superior with Pukaskwa, Thunder Bay and Quetico, free, with no account and no ads. More of the province comes later. What is missing is listed below.</p>
   <p class="start"><a class="btn" href="/map#go=algonquin">Open the map at Algonquin Park</a> <a class="btn" href="/map#go=tobermory">Bruce Peninsula</a> <a class="btn" href="/map#go=wawa">Lake Superior</a> <a class="btn" href="/map#go=sleepinggiant">Sleeping Giant</a> <a class="btn" href="/map#go=calabogie">Calabogie</a></p>
 
   <h2>What the map shows in Ontario</h2>
   <ul>
-    <li><strong>Public land:</strong> Crown land, provincial parks, conservation reserves, national parks, conservation areas and local forests, and First Nation land, each in its own color. Tap the land for its rules.</li>
+    <li><strong>Public land:</strong> Crown land, provincial parks, conservation reserves, national parks, conservation areas and local forests, by color. Tap the land for its rules.</li>
+    <li><strong>First Nation land is not public land.</strong> It has its own color. Ask the First Nation before you enter.</li>
+    <li><strong>Gray land:</strong> nature reserves and forests whose owner is not on record here. They may be private: ask before you go in.</li>
     <li><strong>Trails,</strong> from the Ontario Trail Network and OpenStreetMap. Tap one for the uses on record, who runs it, and the pass it asks for. Solid brown trails have motor use on record.</li>
     <li><strong>Roads,</strong> with the Ministry of Natural Resources’ resource roads and road barriers.</li>
     <li><strong>Campgrounds and backcountry campsites, boat launches, fishing access and trail parking.</strong></li>
@@ -780,20 +782,28 @@ def ontario_page(index):
     <li><strong>The Bruce Trail’s own route data.</strong> The trail is drawn from public records, which can be older than its latest reroute. The <a href="https://brucetrail.org/" rel="noopener">Bruce Trail Conservancy</a> has the current one.</li>
     <li><strong>Property lines.</strong> Unshaded ground may be private: ask first.</li>
     <li><strong>Side-by-sides.</strong> The trail records speak of ATVs and motorcycles, not of side-by-sides or widths.</li>
-    <li><strong>The rest of the province:</strong> the Lake Superior shore between Nipigon and Wawa with Neys and Pukaskwa, the far north and northwest, the Toronto area, Ottawa and the southwest.</li>
+    <li><strong>The rest of the province:</strong> most of the southwest around London and Windsor, the ground between Ottawa and Cornwall, the northeast around Timmins, and the far north and northwest.</li>
     <li><strong>Saving map pictures for offline, snow depth, radar, past fires and cell coverage.</strong></li>
   </ul>
 
   <h2 id="rules">Passes, permits and rules</h2>
-  <p>Read on the official pages on December 27, 2026. They change: open the link before you go.</p>
+  <p>Read on the official pages on December 27 and 28, 2026. They change: open the link before you go.</p>
   <ul>
     <li><strong>Camping on Crown land</strong> is free on most of it, for up to 21 days on one site in a calendar year. Then move at least 100 m. Signs can restrict it. Do not camp on roads, trails, parking lots or boat launches. <a href="https://www.ontario.ca/page/recreational-activities-on-crown-land" rel="noopener">Ontario’s rules</a></li>
     <li><strong>Visitors from outside Canada:</strong> north of the French and Mattawa Rivers most non-residents of Canada need a permit to camp on Crown land, $10.57 with tax for each person and night. There are exceptions, such as people under 18. In green zones non-residents may not camp. The same page has the details.</li>
     <li><strong>Provincial parks and conservation reserves</strong> have their own rules. An operating park asks for a daily vehicle permit. At many parks you book it up to five days ahead, and they can fill up. <a href="https://www.ontarioparks.ca/dayuse" rel="noopener">Ontario Parks</a></li>
     <li><strong>Bruce Peninsula National Park:</strong> the Grotto and Cyprus Lake need a parking reservation for a time slot from May 1 to October 31. <a href="https://parks.canada.ca/pn-np/on/bruce/activ/emplacements-locations/parking" rel="noopener">Parks Canada</a></li>
     <li><strong>ATVs on Crown land:</strong> outside parks and conservation reserves, where a plan or a sign does not restrict it. Do not drive closed roads. On roads the rules differ by municipality and are set in <a href="https://www.ontario.ca/laws/regulation/030316" rel="noopener">Ontario Regulation 316/03</a>: ask the municipality.</li>
-    <li><strong>Ganaraska Forest:</strong> everybody needs a day pass or a membership. Motor vehicles need the motorized pass, may use the West and East Forest only, and are kept out from November 30 to May 1. <a href="https://grca.on.ca/Forest-Trails" rel="noopener">Ganaraska Forest</a></li>
+    <li><strong>Ganaraska Forest:</strong> everybody needs a day pass or a membership. Motor vehicles need the motorized pass, may use the West and East Forest only, and are let in from May 1 to November 30. <a href="https://grca.on.ca/Forest-Trails" rel="noopener">Ganaraska Forest</a></li>
     <li><strong>Northumberland County Forest:</strong> no motor vehicles from November 1 to May 15, and riders need a membership of a partner club. <a href="https://www.northumberland.ca/en/discovering-and-exploring/county-forest-trails-and-recreation.aspx" rel="noopener">Northumberland County</a></li>
+    <li><strong>Simcoe County Forests:</strong> ATVs, side-by-sides and dirt bikes on designated trails only, from May 1 to November 30, with a permit of the riding club named by the county. This map does not know which trails are designated. <a href="https://simcoe.ca/explore/forests/recreational-use/off-road-motorized-vehicles/" rel="noopener">Simcoe County</a></li>
+    <li><strong>Larose Forest</strong> east of Ottawa: ATV riders need a membership of the Ontario Federation of ATV Clubs and stay on marked trails. The trails are closed from March 15 to May 15. <a href="https://en.prescott-russell.on.ca/discover/larose_forest" rel="noopener">Prescott and Russell</a></li>
+    <li><strong>Marlborough Forest</strong> in Ottawa: ATVs and side-by-sides on the forest access roads shown in the city’s by-law only, from September to December. <a href="https://ottawa.ca/en/living-ottawa/laws-licences-and-permits/laws/laws-z/atv-orv-and-snowmobile-law-no-2019-421" rel="noopener">City of Ottawa</a></li>
+    <li><strong>No motor vehicles</strong> in the Dufferin County Forest and the Halton Regional Forest, or on land of the Long Point Region Conservation Authority. Snowmobiles have their own rules. <a href="https://www.dufferincounty.ca/forest/recreational-use" rel="noopener">Dufferin</a>, <a href="https://www.halton.ca/Repository/By-Law-31-10" rel="noopener">Halton</a>, <a href="https://www.lprca.on.ca/outdoor-recreation/hunting/" rel="noopener">Long Point Region</a></li>
+    <li><strong>Conservation areas around Hamilton and Milton</strong> charge at the gate or for parking. <a href="https://conservationhamilton.ca/admissions-fees/" rel="noopener">Hamilton</a>, <a href="https://www.conservationhalton.ca/park-fees-membership-rates/" rel="noopener">Conservation Halton</a></li>
+    <li><strong>Quetico’s backcountry</strong> needs a permit, booked with your entry point. <a href="https://www.ontarioparks.ca/park/quetico/camping" rel="noopener">Ontario Parks</a></li>
+    <li><strong>Haliburton Forest</strong> is private land. Adults need its day or season permit, for about April to mid-October, also to walk. That permit does not cover ATVs, side-by-sides or dirt bikes. <a href="https://www.haliburtonforest.com/book-online/book-property-day-pass/" rel="noopener">Haliburton Forest</a></li>
+    <li><strong>Pukaskwa’s Coastal Trail</strong> needs a reserved backcountry permit and a safety talk with the park before you start. It is open from May 15 to October 14, weather permitting. <a href="https://parks.canada.ca/pn-np/on/pukaskwa/activ/experience/arriere-back" rel="noopener">Parks Canada</a></li>
     <li><strong>Club trails:</strong> many ATV clubs ask for a permit. <a href="https://ofatv.org/" rel="noopener">Ontario Federation of ATV Clubs</a>, <a href="https://www.thetrail.ca/" rel="noopener">Eastern Ontario Trails Alliance</a></li>
     <li><strong>Snowmobiles:</strong> club trails need a permit of the <a href="https://www.ofsc.on.ca/permits/" rel="noopener">Ontario Federation of Snowmobile Clubs</a>.</li>
   </ul>
@@ -806,8 +816,8 @@ def ontario_page(index):
     <a href="https://www.lioapplications.lrc.gov.on.ca/CLUPA/index.html" rel="noopener">Crown Land Use Policy Atlas <span>What a piece of Crown land may be used for</span></a>
   </p>
 
-  <h2>All {len(squares)} map squares</h2>
-  <p>The map loads one square at a time.</p>
+  <h2>All {len(squares)} places on the map</h2>
+  <p>Each link opens the map there.</p>
   <p class="region-links">
 {rows}
   </p>
@@ -821,7 +831,7 @@ def ontario_page(index):
   <p>Contains information licensed under the Open Government Licence – Ontario. © OpenStreetMap contributors. <a href="/sources#ontario-canada">Terms and dates</a></p>
 """
     return "ontario", page("ontario", "Ontario Trail Map: Crown Land, Hiking and ATV Trails | Trailcheat",
-                           "New: a free trail map of southern and central Ontario. Crown land, parks, hiking and ATV trails with their passes, campsites, boat launches, and what is still missing.",
+                           "New: a free trail map of Ontario, from Niagara and Ottawa to Lake Superior. Crown land, parks, hiking and ATV trails with their passes, campsites, boat launches, and what is still missing.",
                            [("Home", ""), ("Places", "places"), ("Ontario", "ontario")], body)
 
 

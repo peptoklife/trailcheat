@@ -1,0 +1,104 @@
+{
+ "kinds": {
+  "never": [
+   "Kalologie | The Bellagio | IV Therapy & More",
+   "Dental Urgent Care",
+   "Emergency Chiropractor",
+   "Medical Plaza IV Dermatology & Laser Spa",
+   "Animal Emergency Hospital",
+   "Banfield Pet Hospital",
+   "Vet Clinic of the Rockies",
+   "Quest Diagnostics",
+   "Simple Weight Loss Clinic",
+   "Massage Envy",
+   "CSL Plasma",
+   "Desert Eye Clinic",
+   "Fertility Center of Las Vegas",
+   "SimonMed Imaging",
+   "Dialysis Clinic, Inc.",
+   "Emergency Dental Center"
+  ],
+  "now": [
+   "CareNow Urgent Care",
+   "Texas Urgent Care and Imaging Center",
+   "DaVita Medical Group (CSHP) - Urgent Care",
+   "Harborview Emergency Room",
+   "Metro Walk-in Clinic",
+   "Baylor ER & Imaging",
+   "Memorial Hospital Emergency Department"
+  ],
+  "hospital": [
+   "Sunrise Hospital & Medical Center",
+   "University Medical Center",
+   "Children's Hospital & Research Center Oakland",
+   "St. Mary's Hospital",
+   "Massachusetts Eye and Ear Infirmary",
+   "Hôpital Montfort",
+   "Syringa Hospital & Clinics",
+   "Great Falls Clinic Hospital",
+   "Mercy Hospital & Weight Loss Center",
+   "Mercy Hospital and Rehabilitation Center",
+   "Foothills Hospital & Surgery Center",
+   "Women's Cancer Hospital",
+   "Hospital of the Sacred Heart",
+   "Medical Center at Heart Mountain",
+   "Laguna Honda Hospital And Rehabilitation Center",
+   "Kantonsspital Graubünden",
+   "Harris Pain Center",
+   "UT MD Anderson Northwest Houston Surgical & Specialty Care",
+   "Mercy Medical Center and Rehabilitation Institute",
+   "Vets Hospital",
+   "Hospital for Special Surgery",
+   "Hospital of Neurology"
+  ],
+  "clinic": [
+   "Cody Regional Health Family Medicine",
+   "Pine Ridge Indian Health Service",
+   "Lost Rivers Medical and Dental Clinic",
+   "Halfway Community Clinic",
+   "First Aid",
+   "Copper Queen Community Hospital Tombstone Rural Health Clinic",
+   "Rapid City Medical Center South Clinic"
+  ],
+  "special": [
+   "Heart Center of Nevada",
+   "Pinnacle Orthopedics",
+   "Concord Hospital Sleep Center",
+   "Encompass Health Rehabilitation Hospital",
+   "Mercy Hospital Sleep Center",
+   "Mercy Hospital Imaging Center",
+   "Los Angeles Medical Center Cosmetic Surgery",
+   "Rehabilitation Hospital of Las Vegas"
+  ],
+  "unsure": [
+   "",
+   "Hospital or clinic",
+   "Heart Butte Clinic",
+   "St. Charles Bend",
+   "Animas Valley Clinic",
+   "Desert Eye Hospital",
+   "Hana Holistic Medical Center",
+   "Vision Emergency Room",
+   "Psychiatric Emergency Treatment Center",
+   "Mental Health Emergency Room"
+  ]
+ },
+ "names_that_stay": [
+  "Heart Lake Campground",
+  "Cataract Creek Trailhead",
+  "Pilot Travel Center",
+  "Back Lake",
+  "Skin Creek",
+  "Rabbit's Ear Trailhead",
+  "Timothy Lake-meditation Point Campground",
+  "Catalina Spa RV Park",
+  "Sweet Pain Wall",
+  "Snoring Bay Camp"
+ ],
+ "names_that_go": [
+  "Kalologie | The Bellagio | IV Therapy & More",
+  "Desert Eye Clinic",
+  "Pinnacle Orthopedics",
+  "Banfield Veterinary Clinic"
+ ]
+}

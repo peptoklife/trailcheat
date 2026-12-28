@@ -35,7 +35,7 @@
       ['shut', [true], 'trailShut'], ['wilderness', [true], 'trailWilderness'], ['about', [B.BY_NAME], 'trailMotorName'], ['unsure', [true], 'trailMotorName'], ['motor', [true], 'trailMotor']], 'trailOther'],
     land: [[['kind', ['National forest'], 'landForest'], ['kind', ['BLM land'], 'landBLM'],
       ['kind', ['State land', 'State park', 'State wildlife area', 'Local government land'], 'landState'],
-      ['kind', ['Crown land'], 'landCrown'], ['kind', ['Provincial park', 'Provincial park, no staff or services', 'Conservation reserve'], 'landProvPark'], ['kind', ['Conservation area or local forest'], 'landLocal'],      // Ontario
+      ['kind', ['Crown land'], 'landCrown'], ['kind', ['Provincial park', 'Provincial park, no staff or services', 'Conservation reserve'], 'landProvPark'], ['kind', ['Conservation area or local forest'], 'landLocal'], ['kind', ['Nature reserve or forest, owner not on record', 'Private reserve, open with a pass'], 'landUnknown'],      // Ontario
       ['kind', ['Tribal land', 'First Nation land'], 'landTribal'], ['kind', ['Military land'], 'landMilitary'], ['kind', ['Private land', 'No data'], '']], 'landOther'],
     creeks: [[], 'creek'], lakes: [[], 'lake'],
     sites: [Object.keys(LEGEND).filter(function (k) { return LEGEND[k].icon && k.indexOf('site') === 0; }).map(function (k) { return ['icon', [k], k]; }), ''],
