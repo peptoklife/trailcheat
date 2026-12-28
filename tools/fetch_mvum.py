@@ -62,7 +62,8 @@ def classes(p):
 # The OHV trails at Badin Lake, Uwharrie National Forest. The forest's order 12-01-2005 closes all of them to motor vehicles, bicycles and horses from December 15
 # through March 31 (www.fs.usda.gov/r08/northcarolina/alerts/seasonal-closure-badin-lake-ohv-trails-uwharrie-national-forest), and its list of seasonal closures
 # names each, Slab Pile too (.../northcarolina/about-area/faqs/seasonal-closures; both read 27 Dec 2026). The data gives Slab Pile until December 31 for ATVs, and December 15
-# for motorcycles and on the seven others: a slip in the record, and the order counts. Only that very date is changed: if the service writes another one, it stands as it is.
+# for motorcycles and on the seven others: the first is a slip in the record, the second the day the closure begins. The order counts, so the last open day is December 14.
+# Only these very dates are changed: if the service writes other ones, they stand as they are.
 BADIN = {"TR79": "SLAB PILE", "TR89": "WOLF DEN", "TR90": "DUTCH JOHN", "TR91": "DICKEY BELL", "TR92": "ROCKY MT", "TR93": "SAWMILL", "TR96": "FALLS DAM", "TR390": "DANIEL"}
 
 
@@ -73,6 +74,9 @@ def badin(p):
 def badin_trail(name):
     """OHV trails of the same place that only the trail records have: Lakeview (on the forest's list, as is 91A), and the short links of Dickey Bell and Falls Dam."""
     return bool(re.search(r"\bOHV\b.*\bTRBL(69|91|96)[A-Z]?$", name or "", re.I))
+
+
+BADIN_OFF = "12/15-03/31"          # the order names every OHV trail there, so the short links that the list leaves out (96A, 96B) are closed too
 
 
 # The service has several records of one trail: only one has a line to draw, and a newer one without a line at times gives other dates. Neither is always right, so the
@@ -240,8 +244,10 @@ def without_line(records):
 
 
 def corrected(p, out):
-    if badin(p) and p["id"] == "TR79" and out["atv"] == "04/01-12/31":
-        out["atv"] = "04/01-12/15"
+    if badin(p):
+        for k, v in out.items():
+            if v == "04/01-12/15" or v == "04/01-12/31" and p["id"] == "TR79" and k == "atv":
+                out[k] = "04/01-12/14"
     return out
 
 

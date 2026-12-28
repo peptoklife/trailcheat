@@ -18,16 +18,30 @@ BOX = areas.BOX_TEXT
 LAYERS = (3, 5, 7)     # populated places, landforms, springs and other water points
 
 
+def ask(layer, q):
+    with urllib.request.urlopen(URL % layer + "?" + urllib.parse.urlencode(q), timeout=120) as r:
+        return json.load(r)
+
+
 def main():
     out = []
     for layer in LAYERS:
         q = dict(where="1=1", geometry=BOX, geometryType="esriGeometryEnvelope", inSR=4326, outSR=4326,
                  outFields="gaz_name,gaz_featureclass", geometryPrecision=5, f="geojson")
-        with urllib.request.urlopen(URL % layer + "?" + urllib.parse.urlencode(q), timeout=120) as r:
-            d = json.load(r)
-        if d.get("exceededTransferLimit") or "features" not in d:
+        d = ask(layer, q)
+        if "features" not in d:
             raise SystemExit(f"layer {layer}: the service did not send everything")
-        for f in d["features"]:
+        got = d["features"]
+        if d.get("exceededTransferLimit") or d.get("properties", {}).get("exceededTransferLimit"):      # around a big city: in pages, against the service's own count
+            got, want = [], ask(layer, dict(q, returnCountOnly="true", f="json"))["count"]
+            while len(got) < want:
+                page = ask(layer, dict(q, outFields=q["outFields"] + ",OBJECTID", orderByFields="OBJECTID", resultOffset=len(got), resultRecordCount=1000)).get("features")
+                if not page:
+                    raise SystemExit(f"layer {layer}: {len(got)} of {want} names came")
+                got += page
+            if len(got) != want or len({f["properties"]["OBJECTID"] for f in got}) != want:
+                raise SystemExit(f"layer {layer}: {len(got)} names came, the service counts {want}")
+        for f in got:
             p = f["properties"]
             if f.get("geometry") and p.get("gaz_name"):
                 kind = "Town or place" if p["gaz_featureclass"] == "Populated Place" else p["gaz_featureclass"]
