@@ -40,6 +40,7 @@ import re
 import sys
 
 import areas
+import blm_disagree
 import check_built
 import fetch_mvum
 import old_names
@@ -677,7 +678,11 @@ class Records:
             for f in layer("roads_added", area):
                 p = f["properties"]
                 if p.get("kind") == "closed":
-                    add(["X", str(p.get("id") or p.get("name") or "")], f["geometry"], p.get("id", ""))
+                    for part, says in blm_disagree.split(p, f["geometry"]):
+                        if says:
+                            add(["B", str(p.get("name") or p.get("id") or ""), "road", says], part)
+                        else:
+                            add(["X", str(p.get("id") or p.get("name") or "")], part, p.get("id", ""))
                 elif areas.ONTARIO:
                     if re.search("crossing is removed|not passable", p.get("mnr") or ""):
                         add(["X", str(p.get("name") or "")], f["geometry"])
