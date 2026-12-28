@@ -248,6 +248,8 @@ PLACE = {
                                ("the camping dates at Osborne Overlook and the closed eastern part of Hungry Valley in layers/permits.json", "2027-02-15"),
                                ("the race closure of Johnson Valley in layers/permits.json: take it out", "2027-02-06"),
                                ("the Grand Prix days of Prairie City in layers/permits.json: take them out", "2027-01-17"),
+                               ("the Boundary Waters closure in layers/permits.json: look for a new order, or take it out", "2027-04-01"),
+                               ("the winter closures of North Carolina forest roads in layers/permits.json: the list, and whether the map data has the same dates now", "2027-04-05"),
                                ("West Fork Trail 108 (Sedona) in layers/permits.json", "2027-02-28"),
                                ("the fire closures and the Fairfax Bridge at Mount Rainier in layers/permits.json", "2027-05-28"),
                                ("Death Canyon Trailhead in layers/permits.json", "2027-06-19"),
