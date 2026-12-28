@@ -7,9 +7,15 @@ A page that refuses scripts is left out, and "unread" says whose orders are miss
 
     python3 tools/check_first.py            closures whose day has come: read the agency's page again, then change or take out the line
     python3 tools/check_first.py --links    also opens every link once and lists the ones that do not answer
+Both also test that every state source on the Sources page is named on the front page, under the map (map.html) and on its state's page,
+and that a tap on land knows whose records it shows (LAND_FROM in js/map.js). A new source needs its words in NAMED.
 """
 
 import datetime
+import html
+import json
+import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -320,8 +326,87 @@ def every():
     return [("state " + k, v) for k, v in STATE.items()] + [("place " + k, v) for k, v in PLACE.items()]
 
 
+# Source (tools/sources.py) -> the words that must stand in the credits of map.html, index.html and the state's page. A tuple: all of them.
+PAD = "USGS Protected Areas Database (PAD-US) 4.1"
+NAMED = {
+    "odfw": ("ODFW|Oregon Department of Fish and Wildlife",), "oregon-boating": ("Oregon State Marine Board",), "oregon-lots": ("Grant, Baker and Wallowa counties",),
+    "oregon-forestry": ("Oregon Department of Forestry",), "dunes-orders": ("Siuslaw National Forest", "US District Court"),
+    "washington-dnr": ("Washington Department of Natural Resources",), "washington-trails": ("Washington State Recreation and Conservation Office",),
+    "washington-wildlife": ("Washington Department of Fish and Wildlife",), "washington-parks": ("Washington State Parks",), "washington-parcels": ("Washington counties",),
+    "idaho-wildlife": ("Idaho Fish and Game",), "idaho-parcels": ("State of Idaho public parcel layer",), "idaho-parks": ("Idaho Parks and Recreation", "trails.idaho.gov"),
+    "montana-library": ("Montana State Library",), "montana-wildlife": ("Montana Fish, Wildlife & Parks",),
+    "wyoming-wildlife": ("Wyoming Game and Fish Department",), "wyoming-snow": ("Wyoming State Trails",),
+    "phoenix-parks": ("City of Phoenix park boundaries", "CC BY, changed"), "arizona-parks": (PAD,), "arizona-state": ("Arizona State Parks & Trails", "Arizona State Land Department", "Navajo County"),
+    "nevada-wildlife": ("Nevada Department of Wildlife",), "douglas-nv": ("Douglas, Humboldt, Lander and Pershing counties",), "humboldt-nv": ("Douglas, Humboldt, Lander and Pershing counties",),
+    "pershing-nv": ("Douglas, Humboldt, Lander and Pershing counties",), "lander-nv": ("Douglas, Humboldt, Lander and Pershing counties",),
+    "utah-ugrc": ("Utah Geospatial Resource Center (UGRC), CC BY 4.0, changed",), "utah-land": ("Utah Trust Lands Administration",), "utah-wildlife": ("Utah Division of Wildlife Resources", "Utah State Parks"),
+    "colorado-wildlife": ("Colorado Parks and Wildlife",), "county-passes": ("San Miguel County", "San Juan County"), "colorado-parcels": ("State of Colorado Public parcels (accessed on",),
+    "california-riding-parks": ("California State Parks", "BLM California"), "california-land": (PAD,), "california-wildlife": ("California Department of Fish and Wildlife deer zones (ds342) and public access lands (ds3077), CC BY 4.0, changed",),
+    "california-snow": ("California State Parks",), "nevada-county": ("Nevada County, California parcels, CC BY 4.0, changed",), "mono-county": ("processed from Mono County source data", "CC BY-SA 4.0"), "el-dorado": ("El Dorado County",),
+    "new-mexico-state": ("New Mexico Department of Wildlife", "New Mexico State Parks"), "south-dakota-state": ("South Dakota Game, Fish and Parks",), "new-hampshire-state": ("NH Fish and Game Department, NH GRANIT and contributing agencies, changed",),
+    "vermont-anr": ("Vermont Agency of Natural Resources",), "vermont-vcgi": ("Vermont Center for Geographic Information",), "vermont-snow": ("VAST trails on public land",),
+    "virginia-dcr": ("Virginia Department of Conservation and Recreation",), "virginia-vgin": ("Virginia Geographic Information Network",), "virginia-forestry": ("Virginia Department of Forestry",),
+    "new-york-land": (PAD,), "michigan-land": (PAD,), "minnesota-land": (PAD,), "wisconsin-land": (PAD,),
+    "maine-land": ("Maine Department of Agriculture, Conservation and Forestry",), "maine-hunting": ("Maine Department of Inland Fisheries and Wildlife",), "maine-boats": ("Maine Bureau of Parks and Lands",), "maine-parcels": ("Maine GeoLibrary", "Maine Revenue Services"),
+    "west-virginia-trails": ("West Virginia Trail Inventory",), "maryland-imap": ("State of Maryland, MD iMAP", "Department of Assessments and Taxation"), "ohio-dnr": ("Ohio Department of Natural Resources",), "ohio-parcels": ("State of Ohio, OGRIP",),
+    "kentucky-state": ("Kentucky Department of Fish and Wildlife Resources", "Kentucky State Parks", "Office of Kentucky Nature Preserves", "Webster County PVA"),
+    "tennessee-state": ("Tennessee Wildlife Resources Agency", "Tennessee Division of Forestry"), "tennessee-trails": ("North Cumberland trails",), "smokies-trails": ("trails of Great Smoky Mountains National Park",),
+    "north-carolina-wildlife": ("North Carolina Wildlife Resources Commission",), "north-carolina-trails": ("North Carolina Division of Parks and Recreation",), "north-carolina-parcels": ("NC OneMap",),
+    "arkansas-state": ("Arkansas GIS Office", "Arkansas State Parks", "Arkansas Natural Heritage Commission", "county assessors"), "arkansas-land": (PAD,),
+    "oklahoma-wildlife": ("Oklahoma Department of Wildlife Conservation",), "texas-parks": ("Texas Parks and Wildlife Department",),
+    "ontario-lio": ("ontains information licensed under the Open Government Licence – Ontario",), "ontario-maps": ("ontains information licensed under the Open Government Licence – Ontario",),
+    "canada-basemap": ("ontains information licensed under the Open Government Licence – Canada",), "canada-weather": ("ontains information licenced under the Data Server End-use Licence of Environment and Climate Change Canada",),
+    "swisstopo": ("© swisstopo",), "foen": ("Federal Office for the Environment (FOEN)",),
+}
+
+
+def credits():
+    """What the lists of sources leave out, one line each: they are written by hand in several files and drifted apart once."""
+    import build_sources                                    # here, not above: build_state_pages.py, which it loads, loads this file
+    from state_pages_text import EDGE, STATES
+    root, out = build_sources.ROOT, []
+
+    def read(*path):
+        with open(os.path.join(root, *path), encoding="utf8") as f:
+            return f.read()
+
+    def plain(text):
+        return html.unescape(re.sub(r"<[^>]+>", "", text))
+
+    def has(text, words):
+        return any(w in text for w in words.split("|"))
+
+    lists = {"index.html": plain(re.search(r"<p>Every map here was compiled.*?</p>", read("index.html"), re.S)[0]),
+             "map.html": plain(re.search(r'<p class="credits">.*?</p>', read("map.html"), re.S)[0])}
+    pages = {code: "; ".join(own).replace("U.S. Geological Survey, Protected", "USGS Protected") for code, own in list(EDGE.items()) + [(c, s["credits"]) for c, s in STATES.items()]}
+    names, here = dict(build_sources.GROUPS), build_sources.listed()
+    pad = {"NV"} | here & {"KY", "MD", "NC", "OH", "OK", "TN", "TX", "WV"}        # it is one of several sources there, with no entry of its own
+    for s in build_sources.shown():
+        if s["group"] not in build_sources.STATES or s["credit"].startswith("None needed"):
+            continue
+        words = NAMED.get(s["id"])
+        if not words:
+            out.append(f"{s['id']} has no words in NAMED (tools/check_first.py)")
+            continue
+        if PAD in words:
+            pad.add(s["group"])
+        # Ontario and Switzerland have pages of their own making (build_state_pages.py)
+        for where, text in list(lists.items()) + ([(f"the credits of {s['group']} in tools/state_pages_text.py", pages.get(s["group"], ""))] if s["group"] not in ("ON", "CH") else []):
+            out += [f"{where} does not name {s['id']}: {w}" for w in words if not has(text, w)]
+    for where, text in lists.items():
+        found = re.search(re.escape(PAD) + r", changed \(([^)]*)\)", text)
+        out += [f"{where}: {names[code]} is not named with the {PAD}" for code in sorted(pad) if not found or not re.search(r"(?<!West )\b" + names[code], found[1])]
+    out += [f"the credits of {code} in tools/state_pages_text.py do not name the {PAD}" for code in sorted(pad) if PAD not in pages.get(code, "")]
+    table = re.search(r"var LAND_FROM = \{(.*?)\};", read("js", "map.js"), re.S)
+    out += [f"LAND_FROM in js/map.js has no line for {names.get(code, code)}" for code in sorted(here) if not table or not re.search(rf"\b{code}: '", table[1])]
+    return out
+
+
 def main():
     today, bad = datetime.date.today().isoformat(), 0
+    for line in credits():
+        bad += 1
+        print(line)
     for where, own in every():
         for what, _, source, last in own.get("closures", []):
             if last and last < today:
