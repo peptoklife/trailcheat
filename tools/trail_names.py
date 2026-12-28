@@ -300,7 +300,7 @@ SLIVER = 30.0       # metres: a line that only brushes a border is not cut there
 
 def land_of(area):
     """The land records of a neighbor, also when this copy of the project does not have that square's files on disk: then as last committed."""
-    path = f"data/{area}/land.geojson"
+    path = "data/land.geojson" if area == "granite" else f"data/{area}/land.geojson"
     if os.path.exists(os.path.join(areas.ROOT, path)):
         with open(os.path.join(areas.ROOT, path)) as f:
             return json.load(f)["features"]
