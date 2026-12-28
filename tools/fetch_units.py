@@ -5,6 +5,7 @@ Sources, both public domain: USGS PAD-US 4.1 (names and outlines) and the Forest
 ("Uinta-Wasatch-Cache National Forest"). Only a name, a kind and one point inside the place are kept: in the square of ours that holds most of it.
 A place that a square's own list (places.json) already has as a park is left out by tools/build_names.py, not here."""
 import collections
+import functools
 import json
 import os
 import re
@@ -56,14 +57,16 @@ def main():
                 got += 1
                 name = " ".join((f["attributes"][field] or "").split())
                 if kind(name):
-                    parts[name] += [p for p in (Polygon(r).buffer(0) for r in (f.get("geometry") or {}).get("rings", []) if len(r) > 3) if not p.is_empty]
+                    rings = [Polygon(r).buffer(0) for r in (f.get("geometry") or {}).get("rings", []) if len(r) > 3]
+                    if rings:                           # a ring inside another is land left out
+                        parts[name].append(functools.reduce(lambda a, b: a.symmetric_difference(b), rings))
         if got != count or not count:
             raise SystemExit(f"{url}: {got} of {count}")
         print(got, "records", flush=True)
     squares = [(a, box(*v["box"])) for a, v in areas.AREAS.items() if v.get("country", "United States") == "United States"]
     out = collections.defaultdict(list)
     for name, g in sorted(parts.items()):
-        if not g:
+        if not g or unary_union(g).is_empty:
             continue
         whole = unary_union(g)
         inside, a, b = max(((whole.intersection(b).area, a, b) for a, b in squares if b.intersects(whole)), default=(0, 0, 0), key=lambda x: x[0])
