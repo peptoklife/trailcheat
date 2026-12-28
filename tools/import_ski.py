@@ -76,8 +76,21 @@ FAR_3D = [("return heights(o.base, have);", "return heights(o.files, have);", 1)
           ("data: o.base + 'data/buildings.geojson'", "data: o.files + 'data/buildings.geojson'", 1)]
 # The first view (and the home button): from below the mountain, but a ridge on the near side of the valley must not stand in front of the lifts (Snowbird, 27 Dec 2026).
 # If a lift's end is hidden by ground or off the picture, less tilt and other directions are tried. tools/check_ski_view.js tests every map.
-HOME_3D = [("      fly({ center: c.center, zoom: is3d ? fit - 0.08 : c.zoom, pitch: is3d ? 58 : 0, bearing: turn, duration: calm ? 0 : ms }, (is3d ? 45 : 0) + (innerWidth > 900 ? 35 : 0));",
-            "      if (is3d) { var v = clearView({ center: c.center, zoom: fit - 0.08, pitch: 58, bearing: turn }, 45 + (innerWidth > 900 ? 35 : 0)); fly({ center: v.center, zoom: v.zoom, pitch: v.pitch, bearing: v.bearing, duration: calm ? 0 : ms }, 0); }\n"
+# What a hill hides is worked out from a depth picture. Renewed only on "idle", which never comes while one request hangs (a weak signal), it stayed old and hid every name, badge and sign in 3D
+DEPTH = [("""    map.on('move', function () { stale = true; });
+    map.on('data', function (e) { if (e.sourceId === 'dem' && e.tile) stale = true; });
+    map.on('idle', function () { if (is3d && stale) { stale = false; map.painter.terrainFacilitator.dirty = true; map.triggerRepaint(); } });
+""", """    var due = 0;
+    function depth() {
+      stale = true; if (due) return;
+      due = setTimeout(function () { due = 0; if (!is3d || !stale) return; if (map.isMoving()) return depth(); stale = false; map.painter.terrainFacilitator.dirty = true; map.triggerRepaint(); }, 150);
+    }
+    map.on('move', depth); map.on('terrain', depth);
+    map.on('data', function (e) { if (e.sourceId === 'dem' && e.tile) depth(); });
+    map.on('idle', function () { if (stale) depth(); });
+""", 1)]
+HOME_3D = [("      fly({ center: c.center, zoom: is3d ? fit - 0.08 - room[1] : c.zoom, pitch: is3d ? 58 : 0, bearing: turn, duration: calm ? 0 : ms }, (is3d ? 45 : 0) + (innerWidth > 900 ? 35 : 0) - room[0]);",
+            "      if (is3d) { var v = clearView({ center: c.center, zoom: fit - 0.08 - room[1], pitch: 58, bearing: turn }, 45 + (innerWidth > 900 ? 35 : 0) - room[0]); fly({ center: v.center, zoom: v.zoom, pitch: v.pitch, bearing: v.bearing, duration: calm ? 0 : ms }, 0); }\n"
             "      else fly({ center: c.center, zoom: c.zoom, pitch: 0, bearing: 0, duration: calm ? 0 : ms }, innerWidth > 900 ? 35 : 0);", 1),
            ("    function home(ms) {", """    // How bad is a view: 8 for each lift end that ground hides or that is off the picture, 4 for one under a button. Worked out with the camera's own numbers, before the map moves.
     var ends = [], all = [], known = {};
@@ -852,7 +865,7 @@ def main():
         return read(own if os.path.exists(os.path.join(own, n)) else os.path.join(src, "js"), n)
     write(swap(newest_js("route.js"), *LONGEST), app, "js/route.js")
     write(swap(newest_js("extras.js"), ("'/img/'", "'/ski/app/img/'", 1), *FAR_SAVE), app, "js/extras.js")
-    write(swap(newest_js("explore.js"), ("'/img/'", "'/ski/app/img/'", 2), *ARROWS_3D, *LIFTS_3D, *FAR_3D, *FACTS, *HOME_3D), app, "js/explore.js")
+    write(swap(newest_js("explore.js"), ("'/img/'", "'/ski/app/img/'", 2), *ARROWS_3D, *LIFTS_3D, *FAR_3D, *FACTS, *DEPTH, *HOME_3D), app, "js/explore.js")
     write(arrow_lines(swap(newest_js("map.js"), ("'/img/'", "'/ski/app/img/'", 1), ("'/vendor/fonts/", "'/ski/app/fonts/", 1), *ARROWS, *LIFTS, *CHAIRS, *FAR_MAP, *BUBBLE)), app, "js/map.js")
     write(read(app, "css/site.css") + KEY_ARROWS + BACK_LINK, app, "css/site.css")
     labels(app)
