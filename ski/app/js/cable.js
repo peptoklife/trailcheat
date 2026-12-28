@@ -264,9 +264,9 @@
     }
 
     // the lift under a finger, if no hill is in front of it
-    function hit(p, there) {
+    function hit(p, there, most) {          // most: pixels from the finger, 16 unless a run lies right under it
       if (!on || !lifts) return null;
-      var best = 16, found = null, g = there && maplibregl.MercatorCoordinate.fromLngLat(there, 0);
+      var best = most || 16, found = null, g = there && maplibregl.MercatorCoordinate.fromLngLat(there, 0);
       var wall = g ? clip([(g.x - at.x) / unit, (g.y - at.y) / unit, o.ground(there)])[3] : 1e9;
       lifts.forEach(function (L) {
         var c = L.pts.map(clip), i, a, b, t, dx, dy, d;

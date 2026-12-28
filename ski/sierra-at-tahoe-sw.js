@@ -2,8 +2,15 @@
 'use strict';
 importScripts('/js/storage.js');
 var FAR = STORAGE + 'ski/sierra-at-tahoe/';
-var SHELL = 'shell-sierra-at-tahoe-0e6f425ea809', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/js/storage.js", "/ski/app/css/explore.css", "/ski/app/css/site.css", "/ski/app/css/weather.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/img/food.svg", "/ski/app/img/lift-1.svg", "/ski/app/img/lift-2.svg", "/ski/app/img/lift-3.svg", "/ski/app/img/lift-4.svg", "/ski/app/img/lift-6.svg", "/ski/app/img/lift-8.svg", "/ski/app/img/lift-carpet.svg", "/ski/app/img/lift-gondola.svg", "/ski/app/img/lift-ropetow.svg", "/ski/app/img/lift-tbar.svg", "/ski/app/img/patrol.svg", "/ski/app/img/restroom.svg", "/ski/app/js/app.js", "/ski/app/js/cable.js", "/ski/app/js/explore.js", "/ski/app/js/extras.js", "/ski/app/js/map.js", "/ski/app/js/route.js", "/ski/app/js/snow.js", "/ski/app/js/weather.js", "/ski/app/js/words.js", "/ski/sierra-at-tahoe/", "/ski/sierra-at-tahoe/data/areas.geojson", "/ski/sierra-at-tahoe/data/dem.geojson", "/ski/sierra-at-tahoe/data/info.geojson", "/ski/sierra-at-tahoe/data/lifts.geojson", "/ski/sierra-at-tahoe/data/peaks.geojson", "/ski/sierra-at-tahoe/data/places.geojson", "/ski/sierra-at-tahoe/data/runs.geojson", "/ski/sierra-at-tahoe/data/steep.geojson", "/ski/sierra-at-tahoe/data/tiles.geojson", "/ski/sierra-at-tahoe/data/trees.geojson", "/ski/sierra-at-tahoe/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
+var SHELL = 'shell-sierra-at-tahoe-21d93da19d0a', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/js/storage.js", "/ski/app/css/explore.css", "/ski/app/css/look.css", "/ski/app/css/site.css", "/ski/app/css/weather.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/img/food.svg", "/ski/app/img/lift-1.svg", "/ski/app/img/lift-2.svg", "/ski/app/img/lift-3.svg", "/ski/app/img/lift-4.svg", "/ski/app/img/lift-6.svg", "/ski/app/img/lift-8.svg", "/ski/app/img/lift-carpet.svg", "/ski/app/img/lift-gondola.svg", "/ski/app/img/lift-ropetow.svg", "/ski/app/img/lift-tbar.svg", "/ski/app/img/patrol.svg", "/ski/app/img/restroom.svg", "/ski/app/js/app.js", "/ski/app/js/around.js", "/ski/app/js/cable.js", "/ski/app/js/compass.js", "/ski/app/js/explore.js", "/ski/app/js/extras.js", "/ski/app/js/ironwork.js", "/ski/app/js/look.js", "/ski/app/js/map.js", "/ski/app/js/route.js", "/ski/app/js/snow.js", "/ski/app/js/stand.js", "/ski/app/js/weather.js", "/ski/app/js/words.js", "/ski/sierra-at-tahoe/", "/ski/sierra-at-tahoe/data/areas.geojson", "/ski/sierra-at-tahoe/data/dem.geojson", "/ski/sierra-at-tahoe/data/info.geojson", "/ski/sierra-at-tahoe/data/lifts.geojson", "/ski/sierra-at-tahoe/data/peaks.geojson", "/ski/sierra-at-tahoe/data/places.geojson", "/ski/sierra-at-tahoe/data/runs.geojson", "/ski/sierra-at-tahoe/data/steep.geojson", "/ski/sierra-at-tahoe/data/tiles.geojson", "/ski/sierra-at-tahoe/data/trees.geojson", "/ski/sierra-at-tahoe/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
 
+var CODE = 'code-ef7bb6c28313';
+// Not waited for: the page's own files are answered only when this worker is done starting
+function fresh(c) {
+  var ask = new MessageChannel(), none = setTimeout(function () { c.navigate('/ski/sierra-at-tahoe').catch(function () {}); }, 4000);
+  ask.port1.onmessage = function () { clearTimeout(none); };
+  c.postMessage({ fresh: 'sierra-at-tahoe', code: CODE }, [ask.port2]);
+}
 self.addEventListener('install', function (ev) {
   ev.waitUntil(caches.open(SHELL).then(function (c) {
     return c.addAll(FILES.map(function (u) { return new Request(u, { cache: 'reload' }); }));
@@ -15,10 +22,9 @@ self.addEventListener('activate', function (ev) {
     return caches.open(SHELL).then(function (c) { return c.put('/net-first', new Response('1')); })
       .then(function () { return Promise.all(old.map(function (k) { return caches.open(k).then(function (c) { return c.match('/net-first'); }); })); })
       .then(function (marks) {
-        var again = marks.some(function (m) { return !m; });
         return Promise.all(old.map(function (k) { return caches.delete(k); })).then(function () { return self.clients.claim(); })
-          .then(function () { return again ? self.clients.matchAll({ type: 'window' }) : []; })
-          .then(function (w) { w.forEach(function (c) { if (/^\/ski\/sierra-at-tahoe\/?$/.test(new URL(c.url).pathname)) c.navigate('/ski/sierra-at-tahoe').catch(function () {}); }); });
+          .then(function () { return old.length ? self.clients.matchAll({ type: 'window' }) : []; })
+          .then(function (w) { w.forEach(function (c) { if (/^\/ski\/sierra-at-tahoe\/?$/.test(new URL(c.url).pathname)) fresh(c); }); });
       });
   }));
 });

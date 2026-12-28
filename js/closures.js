@@ -274,7 +274,7 @@
           });
         }), names = [], after = [], told = [];
         hits.forEach(function (c) {
-          var now = force(c), then = force(c, trip);
+          var now = force(c), then = [].concat(trip || '').some(function (d) { return force(c, d); });
           var words = named(c.name + ' (' + c.type.toLowerCase() + ')', now, then, c.from), to = now || then ? names : after;
           if (now || then) told.push(c);
           if (to.indexOf(words) < 0) to.push(words);

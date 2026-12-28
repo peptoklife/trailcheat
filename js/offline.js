@@ -32,6 +32,9 @@
 
   // ---- The list of saved areas. Kept beside the pictures, so the browser clears both or neither.
   var list = [], layersAt = 0;
+  // Leave space for the final progress record even when a picture or layer
+  // fills the cache. Release it before writing the result, including on error.
+  var reserve = ROOT + 'saving-room';
   async function readList() {
     if (!(await caches.has('bcm-meta'))) return;
     var r = await (await caches.open('bcm-meta')).match(ROOT + 'saved-areas');
@@ -56,11 +59,16 @@
   }
   function pictures(box, bases) {
     var out = [];
-    bases.concat('dem').forEach(function (kind) {
+    // The round map in Look around always uses topo. For satellite-only
+    // saves cover the square and its immediate edge, without the wider views.
+    var roundOnly = bases.indexOf('topo') < 0;
+    var kinds = roundOnly ? bases.concat('topo', 'dem') : bases.concat('dem');
+    kinds.forEach(function (kind) {
+      var round = roundOnly && kind === 'topo';
       var t = template(kind), last = kind === 'dem' ? 13 : FINEST;
-      for (var z = 7; z <= last; z++) {
-        var ring = z <= 12 ? 1 : 0;       // wider views a little past the edge, so the map does not stop dead there
-        var up = (REACH[z] || 0) / 111.132, side = up / Math.cos(box[1] * Math.PI / 180);
+      for (var z = round ? 8 : 7; z <= last; z++) {
+        var ring = round || z <= 12 ? 1 : 0;       // wider views a little past the edge, so the map does not stop dead there
+        var up = round ? 0 : (REACH[z] || 0) / 111.132, side = up / Math.cos(box[1] * Math.PI / 180);
         var x0 = Math.min(tileX(box[0], z) - ring, tileX(box[0] - side, z)), x1 = Math.max(tileX(box[2], z) + ring, tileX(box[2] + side, z));
         var y0 = Math.min(tileY(box[3], z) - ring, tileY(box[3] + up, z)), y1 = Math.max(tileY(box[1], z) + ring, tileY(box[1] - up, z));
         for (var x = x0; x <= x1; x++)
@@ -103,7 +111,8 @@
   }
   var airports = [];
   var NAMES = 'layers/names.json', TOWNS = 'layers/towns.json', FAMOUS = 'layers/famous.json', WEIGHTS = 'layers/sizes.json', PERMITS = 'layers/permits.json', BORDERS = 'layers/borders.json';
-  // Keep the extra fonts beside the saved layers, only for ranges used by these areas.
+  // Labels can come from neighboring places, airports, orders and ski files.
+  // Save the seven small extra ranges once, including on renewal.
   var ranges = [256, 512, 768, 5120, 5376, 5632, 8192];
   function glyphFile(start) {
     return FONT.replace('0-255', start + '-' + (start + 255));
@@ -133,35 +142,8 @@
     (B.ski || []).forEach(function (s) {
       if (recs.some(function (r) { return B.skiTouches(s, r.box); })) SKI_FILES.forEach(function (f) { out.push(s.at + 'data/' + f); });
     });
-    recs.forEach(function (rec) {
-      (rec.glyphs || []).forEach(function (start) {
-        var file = glyphFile(start);
-        if (ranges.indexOf(start) >= 0 && out.indexOf(file) < 0) out.push(file);
-      });
-    });
+    ranges.forEach(function (start) { out.push(glyphFile(start)); });
     return out;
-  }
-  async function saveGlyphs(cache, rec, job) {
-    var needed = new Set(), keys = await cache.keys();
-    for (var i = 0; i < rec.layers.length; i++) {
-      var prefix = ROOT + 'layers/' + rec.layers[i] + '/';
-      for (var j = 0; j < keys.length; j++) {
-        var key = keys[j];
-        if (key.url.indexOf(prefix) !== 0 || !/\.json$/.test(key.url)) continue;
-        var response = await cache.match(key);
-        if (!response) continue;
-        var text = await response.text();
-        var marks = /[\u0100-\u024f\u0300-\u036f\u1400-\u167f\u2000-\u20ff]/g, mark;
-        while ((mark = marks.exec(text))) needed.add(mark[0].charCodeAt(0) & ~255);
-      }
-    }
-    rec.glyphs = Array.from(needed);
-    var lost = 0;
-    await each(rec.glyphs, async function (start) {
-      var file = glyphFile(start);
-      if (!(await cache.match(ROOT + file)) && !(await saveLayer(cache, [], file, job))) lost++;
-    });
-    return lost;
   }
   // What each file takes once it is stored (tools/build_sizes.py), and what is stored already. Read when the card opens.
   // Never from Content-Length: that is the size sent, and the files are sent packed and stored unpacked.
@@ -183,6 +165,7 @@
   var SKI_BYTES = { 'lifts.geojson': 25000, 'trees.geojson': 100, 'trees.bin': 1040000, 'buildings.geojson': 1500000 };      // measured on 72 ski maps, 27 Dec 2026: buildings 8 KB to 3 MB, and these in MB
   var SKI_BIG = { 'beaver-creek': 4.1, 'big-sky': 6.0, 'breckenridge': 8.5, 'deer-valley': 12.6, 'heavenly': 9.8, 'mammoth-mountain': 11.0, 'northstar': 3.1, 'okemo': 3.2, 'palisades-tahoe': 3.3, 'park-city': 21.5, 'rotarun': 3.5, 'snowmass': 3.7, 'steamboat': 5.2, 'sun-valley-bald-mountain': 8.1, 'sun-valley-dollar-mountain': 9.3, 'telluride': 5.8, 'vail': 3.6 };
   function weightOf(file) {                 // bytes, or null when the list does not say
+    if (file.indexOf('vendor/fonts/') === 0) return 140000;
     if (file.indexOf('ski/') === 0) { var hill = file.split('/'); return hill[3] === 'buildings.geojson' && SKI_BIG[hill[1]] * 1e6 || SKI_BYTES[hill[3]]; }
     var name = file.slice(7, -5), p = name.split('/');
     var n = !weights ? null : p.length < 2 || p[0] === 'airports' ? weights.files[name] : (weights.areas[p[0]] || [])[weights.kinds.indexOf(p[1])];
@@ -193,6 +176,7 @@
   // area saved before its files moved, or before the storage moved, still opens. X-From says which version the copy is.
   async function saveLayer(lc, all, f, job, renewing) {
     // Pin the exact directory used to choose these files, even across a release.
+    if (f.indexOf('vendor/fonts/') === 0 && await lc.match(ROOT + f)) return true;
     if (f === 'layers/areas.json') {
       await lc.put(ROOT + f, new Response(JSON.stringify(all), { headers: { 'Content-Type': 'application/json' } }));
       return true;
@@ -222,7 +206,18 @@
   }
 
   // ---- Fetching, gently
-  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function sleep(ms, stop) {
+    return new Promise(function (resolve) {
+      function wake() {
+        clearTimeout(timer);
+        stop.removeEventListener('abort', wake);
+        resolve();
+      }
+      var timer = setTimeout(wake, ms);
+      stop.addEventListener('abort', wake);
+      if (stop.aborted) wake();
+    });
+  }
   function timed(url, ms, options, stop) {
     var c = new AbortController(), t = setTimeout(function () { c.abort(); }, ms), end = function () { c.abort(); };
     if (stop) stop.addEventListener('abort', end);
@@ -253,7 +248,7 @@
       // Recheck after waking so delayed timers cannot send a burst.
       while (nextStart > performance.now()) {
         if (job.stop.signal.aborted) throw stopped();
-        await sleep(Math.ceil(nextStart - performance.now()));
+        await sleep(Math.ceil(nextStart - performance.now()), job.stop.signal);
       }
       if (job.stop.signal.aborted) throw stopped();
       nextStart = performance.now() + GAP;
@@ -263,16 +258,16 @@
       if (r && r.ok && r.body.size && (own || /^image\//.test(r.body.type))) { job.fails = 0; return r; }
       if (!(await signal())) {           // no signal: wait for it, and do not count this try
         job.waiting = true; job.tell();
-        while (!(await signal())) { if (job.stop.signal.aborted) throw stopped(); await sleep(4000); }
+        while (!(await signal())) { if (job.stop.signal.aborted) throw stopped(); await sleep(4000, job.stop.signal); }
         job.waiting = false; job.tell();
         n--;
-        await sleep(1000);
+        await sleep(1000, job.stop.signal);
         continue;
       }
       if (++job.fails >= GIVE_UP) { job.refused = true; job.stop.abort(); throw stopped(); }
       if (n >= TRIES) return null;
       var ask = r && parseInt(r.headers.get('Retry-After'), 10);
-      await sleep(ask > 0 ? Math.min(ask, 60) * 1000 : Math.pow(3, n - 1) * 1000 * (0.7 + Math.random() * 0.6));
+      await sleep(ask > 0 ? Math.min(ask, 60) * 1000 : Math.pow(3, n - 1) * 1000 * (0.7 + Math.random() * 0.6), job.stop.signal);
     }
   }
   // Runs work over a list, a few at a time. One error stops the rest.
@@ -287,6 +282,8 @@
   function put(cache, url, r, from) {
     var h = from ? { 'X-From': from } : {};
     r.headers.forEach(function (v, k) { if (!/^(content-encoding|content-length|vary|set-cookie|age)$/i.test(k)) h[k] = v; });
+    // Stamp the list when its download succeeds, even when other files fail.
+    if (url === ROOT + PERMITS) h['X-BCM-Saved'] = new Date().toISOString().slice(0, 10);
     return cache.put(url, new Response(r.body, { headers: h }));
   }
 
@@ -295,13 +292,43 @@
     var n = navigator.connection;
     return !!n && (n.saveData === true || n.type === 'cellular' || /2g|3g/.test(n.effectiveType || ''));
   }
+  // A phone that only ever has cell data must not keep one old copy for good: after 14 days it is renewed all the same, tried once a day.
+  // Never with data saving switched on. The day stands in the copy itself: the number in its name can lie ahead after a wrong clock.
+  async function overdue(old, name) {
+    if (navigator.connection && navigator.connection.saveData === true) return false;
+    var now = Date.now(), made = Number(await (await old.match(ROOT + 'copy-is-whole')).text()) || Number(name.slice(9)) || 0, age = now - made;
+    if (age >= 0 && age < 14 * 86400000) return false;
+    var meta = await caches.open('bcm-meta'), last = await meta.match(ROOT + 'last-renewal-try'), since = last ? now - Number(await last.text()) : -1;
+    if (since >= 0 && since < 86400000) return false;
+    await meta.put(ROOT + 'last-renewal-try', new Response(String(now)));
+    return true;
+  }
   async function copySite(job) {
-    var name = 'bcm-site-' + Date.now(), c = await caches.open(name), files = [FONT, 'js/search-first.json', 'js/plan-worker.js', 'js/pack-worker.js', 'js/ski3d.js', 'ski/app/js/cable.js'].concat([1, 2, 3, 4, 6, 8].map(function (n) { return 'ski/app/img/lift-' + n + '.svg'; })), seen = {};
-    // The closure lists (about 950 KB) only for a saved area where they say something. On a metered or slow connection the lists saved before stay.
+    // CacheStorage lists caches in creation order. A clock correction can
+    // otherwise leave an older copy permanently ahead of its replacement.
+    var previous = (await caches.keys()).filter(function (n) { return n.indexOf('bcm-site-') === 0; }).reverse();
+    var stamp = previous.reduce(function (latest, n) {
+      return Math.max(latest, (Number(n.slice(9)) || 0) + 1);
+    }, Date.now());
+    var name = 'bcm-site-' + stamp, c = await caches.open(name), files = [FONT, 'js/search-first.json', 'js/plan-worker.js', 'js/pack-worker.js', 'js/ski3d.js', 'js/ironwork.js', 'ski/app/js/cable.js'].concat([1, 2, 3, 4, 6, 8].map(function (n) { return 'ski/app/img/lift-' + n + '.svg'; })), seen = {};
+    // The closure lists (about 950 KB) only for a saved area where they say something.
     var lists = [['js/idaho-closures.json', B.closures], ['js/forest-orders.json', B.orders]].filter(function (l) {
       return !l[1] || list.concat(job.rec || []).some(function (r) { return l[1].covers([r.box[0] - 0.3, r.box[1] - 0.3, r.box[2] + 0.3, r.box[3] + 0.3]); });
     }).map(function (l) { return ROOT + l[0]; });
     try {
+      // On a metered connection keep a complete previous edition, including
+      // the readers for its lists. New readers can require additional regions.
+      if (!job.rec && sparing() && lists.length) {
+        for (var j = 0; j < previous.length; j++) {
+          var old = await caches.open(previous[j]);
+          if (!(await old.match(ROOT + 'copy-is-whole'))) continue;
+          if ((await Promise.all(lists.map(function (u) { return old.match(u); }))).every(Boolean) && !(await overdue(old, previous[j]))) {
+            await caches.delete(name);
+            return;
+          }
+          break;
+        }
+      }
       var pages = ['map.html', 'index.html', 'downloads.html'];
       for (var i = 0; i < pages.length; i++) {
         var r = await get(ROOT + pages[i], job, true);
@@ -314,23 +341,30 @@
       files = files.map(function (f) { return new URL(f, ROOT).href; }).filter(function (u) { return u.indexOf(ROOT) === 0 && !seen[u] && (seen[u] = true); });
       files = files.concat(lists);
       await each(files, async function (u) {
-        if (!job.rec && lists.indexOf(u) >= 0 && sparing()) {
-          var had = await caches.match(u);
-          if (had) { await c.put(u, had); return; }
-        }
         var f = await get(u, job, true);
         if (!f) throw new Error('site');
         await put(c, u, f);
       });
-      await c.put(ROOT + 'copy-is-whole', new Response('yes'));
+      if (job.stop.signal.aborted) throw stopped();
+      // Older planners reject a marked closure list. Only mark editions
+      // written with the reader that understands the saved date.
+      await c.put(ROOT + 'saved-closure-reader', new Response('yes'));
+      await c.put(ROOT + 'copy-is-whole', new Response(String(Date.now())));
     } catch (e) { await caches.delete(name); throw e; }
-    await Promise.all((await caches.keys()).filter(function (n) { return n.indexOf('bcm-site-') === 0 && n < name; })
-      .map(function (n) { return caches.delete(n); }));
+    // A page or its worker may still be reading the old edition.
+    var meta = await caches.open('bcm-meta'), pins = new Set();
+    await Promise.all((await meta.keys()).filter(function (k) {
+      return k.url.indexOf(ROOT + 'copy-for/') === 0;
+    }).map(async function (k) {
+      var marker = await meta.match(k);
+      if (marker) pins.add(await marker.text());
+    }));
+    await Promise.all(previous.filter(function (n) { return !pins.has(n); }).map(function (n) { return caches.delete(n); }));
   }
   function newJob(tell) { return { stop: new AbortController(), fails: 0, waiting: false, refused: false, tell: tell || function () {} }; }
 
   // ---- Saving
-  var job = null;
+  var job = null, renewal = null;
   async function count(rec) {               // counted from what is really there, never from memory
     var have = {}, keys = await (await caches.open('bcm-area-' + rec.id)).keys(), all = pictures(rec.box, rec.bases);
     keys.forEach(function (k) { have[k.url] = true; });
@@ -342,10 +376,14 @@
     job = newJob(draw);
     job.rec = rec; job.done = 0; job.all = 0; job.step = 'Getting ready'; job.began = Date.now();
     show('saving');
+    await stopRenewal();
     try { lock = await navigator.wakeLock.request('screen'); } catch (e) { /* not on this phone, or it said no */ }
     rec.problem = '';
+    rec.whole = false;
+    rec.date = Date.now();
     try {
       if (navigator.storage && navigator.storage.persist) await navigator.storage.persist().catch(function () {});
+      await (await caches.open('bcm-meta')).put(reserve, new Response(new Uint8Array(65536)));
       if (list.indexOf(rec) < 0) list.push(rec);
       await writeList();
       await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
@@ -355,11 +393,18 @@
       await copySite(job);
       AREAS = null;
       var all = await areas(), lc = await caches.open('bcm-layers'), files = layerFiles(all, [rec]), lost = 0;
+      var lists = {};
+      lists[NAMES] = 'place names';
+      lists[TOWNS] = 'towns';
+      lists[FAMOUS] = 'landmarks';
+      lists[WEIGHTS] = 'download sizes';
+      rec.missingLists = [];
       job.all = files.length;
       await each(files, async function (f) {
-        if (await saveLayer(lc, all, f, job)) { job.done++; draw(); } else if (f !== NAMES && f !== TOWNS && f !== FAMOUS && f !== WEIGHTS) lost++;
+        if (await saveLayer(lc, all, f, job)) { job.done++; draw(); }
+        else if (lists[f]) rec.missingLists.push(lists[f]);
+        else lost++;
       });
-      lost += await saveGlyphs(lc, rec, job);
       if (!layersAt) layersAt = Date.now();
       rec.layersLost = lost;
       rec.name = await nameOf(rec) || rec.name;
@@ -382,9 +427,10 @@
       job.stop.abort();
     }
     try {
+      await (await caches.open('bcm-meta')).delete(reserve);
       rec.missing = (await count(rec)).length;
       rec.date = Date.now();
-      rec.whole = !rec.problem && !rec.missing && !rec.layersLost;
+      rec.whole = !rec.problem && !rec.missing && !rec.layersLost && !rec.missingLists.length;
       await writeList();
     } catch (e) { rec.whole = false; rec.problem = rec.problem || 'room'; }
     if (lock) lock.release().catch(function () {});
@@ -405,36 +451,60 @@
     return best && 'Near ' + best.n;
   }
   async function remove(rec) {
+    await stopRenewal();
     await caches.delete('bcm-area-' + rec.id);
-    list = list.filter(function (r) { return r !== rec; });
-    if (!list.length) {                     // nothing saved: leave nothing behind, the worker included
+    var remaining = list.filter(function (r) { return r !== rec; });
+    if (!remaining.length) {                     // nothing saved: leave nothing behind, the worker included
       var names = await caches.keys();
       await Promise.all(names.filter(function (n) { return /^bcm-/.test(n); }).map(function (n) { return caches.delete(n); }));
       var reg = await navigator.serviceWorker.getRegistration(ROOT);
       if (reg) await reg.unregister();
+      list = remaining;
       layersAt = 0;
       return;
     }
-    await writeList();
     var lc = await caches.open('bcm-layers'), all = await lc.match(ROOT + 'layers/areas.json');
-    if (!all) return;
-    var fields = await lc.match(ROOT + AIRPORTS);
-    if (fields && !airports.length) airports = (await fields.json()).airports || [];
-    var keep = layerFiles(await all.json(), list).map(function (f) { return ROOT + f; });
-    await Promise.all((await lc.keys()).filter(function (k) { return keep.indexOf(k.url) < 0; }).map(function (k) { return lc.delete(k); }));
+    // A partial save can fill the layer cache before it gets any pictures.
+    // Free its unshared files before writing the shorter list.
+    if (all) {
+      var fields = await lc.match(ROOT + AIRPORTS);
+      if (fields && !airports.length) airports = (await fields.json()).airports || [];
+      var keep = layerFiles(await all.json(), remaining).map(function (f) { return ROOT + f; });
+      await Promise.all((await lc.keys()).filter(function (k) { return keep.indexOf(k.url) < 0; }).map(function (k) { return lc.delete(k); }));
+    }
+    list = remaining;
+    try { await writeList(); }
+    catch (e) { list.push(rec); throw e; }
   }
   // With signal, the saved copy of the site is renewed at each visit and the layers every 3 days. Unchanged files cost a few bytes.
   async function renew() {
     if (job || !list.length || !online || !(await navigator.serviceWorker.getRegistration(ROOT))) return;
+    if (job || !list.length || renewal) return;
     var quiet = newJob();
+    renewal = quiet;
+    quiet.done = refresh(quiet);
+    try { await quiet.done; }
+    finally { renewal = null; }
+  }
+  async function stopRenewal() {
+    if (!renewal) return;
+    renewal.stop.abort();
+    await renewal.done;
+  }
+  async function refresh(quiet) {
     try {
       await copySite(quiet);
-      if (Date.now() - layersAt < 3 * 86400000) return;
+      if (quiet.stop.signal.aborted) return;
+      var age = Date.now() - layersAt;
+      if (age >= 0 && age < 3 * 86400000) return;
       AREAS = null;
       var lc = await caches.open('bcm-layers');
       var all = await areas();
-      await each(layerFiles(all, list), async function (f) { if (list.length) await saveLayer(lc, all, f, quiet, true); });
-      if (list.length) { layersAt = Date.now(); await writeList(); }
+      var renewed = true;
+      await each(layerFiles(all, list), async function (f) {
+        if (list.length && !(await saveLayer(lc, all, f, quiet, true))) renewed = false;
+      });
+      if (list.length && renewed && !quiet.stop.signal.aborted) { layersAt = Date.now(); await writeList(); }
     } catch (e) { /* the copy already saved still works */ }
   }
 
@@ -599,6 +669,7 @@
   }
   function start() {
     if (!weighed) return;                   // a moment after opening: the size is not known yet
+    if (B.region().id !== 'US') { B.toast('Move the map back to the US to save an area offline.', true); return; }
     var e = estimate();
     if (navigator.onLine === false) { B.toast('Saving needs signal. Try again on Wi-Fi.', true); return; }
     if (!AREAS) { B.toast('The list of layers did not load. Check your signal, close this and open it again.', true); return; }
@@ -633,11 +704,15 @@
   }
 
   function state(rec) {
+    if (rec.missing == null) return 'Save interrupted. Tap Continue to check what is missing.';
     var n = rec.missing.toLocaleString('en-US'), most = 'Saved except ' + n + ' picture' + (rec.missing === 1 ? '' : 's');
     if (rec.whole) return 'Saved in full';
-    if (rec.missing === rec.total) return 'Nothing saved yet' + (rec.problem === 'room' ? ': this device or browser ran out of room.' : '.');
+    if (rec.missing === rec.total) return 'No pictures saved yet' + (rec.problem === 'room' ? ': this device or browser ran out of room.' : '.');
     if (rec.problem === 'room') return most + ': this device or browser ran out of room.';
     if (rec.problem === 'refused') return most + ': a map server stopped answering. Try again later.';
+    if (rec.missingLists && rec.missingLists.length) {
+      return (rec.missing ? most + '. ' : '') + 'Missing: ' + rec.missingLists.join(', ') + '. Tap Continue.';
+    }
     if (rec.missing) return most + '.';
     return 'Pictures saved, but some of the site or its layers are not. Tap Continue.';
   }

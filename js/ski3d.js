@@ -14,9 +14,8 @@
   var NEAR = small ? 450 : 900, BUILT = small ? 6000 : 20000;      // buildings: metres from a lift, and how many pieces at most. Park City's file has the whole town, 21 MB
   var CELL = 300;                          // metres: trees are kept in squares, so that those out of sight cost nothing
   var CLEAR = 45;                          // metres around the eye without trees, or one tree would be all there is to see
-  var NAMES = small ? 4 : 8, NAMES_FAR = 3500;
+  var NAMES = small ? 4 : 8;
   var DEM = 13, WORLD = 256 * Math.pow(2, DEM);
-  var STAND_FAR = 6000, CHAIRS_FAR = 900;  // metres from the eye: towers and cables, chairs
 
   var here = [];                           // the resorts being drawn: { s, ground, at, unit, cells, trees, lifts, stop }
   var cable = null, cableKey = '', gear = null, failed = false;
@@ -333,15 +332,17 @@
 
   // ---- Lifts. The ski maps' own code works out where each cable hangs and which stations stand there; in 3D it draws them too.
   var code = null, turns = 0, badKey = '';
-  function cableCode() {
-    if (!code) code = new Promise(function (ok, no) {
-      if (window.SkiCable) { ok(); return; }
+  function script(src, there) {
+    return there() ? Promise.resolve() : new Promise(function (ok, no) {
       var s = document.createElement('script');
-      s.src = 'ski/app/js/cable.js';
-      s.onerror = function () { code = null; s.remove(); no(new Error('cable.js')); };      // asked for again at a later move
-      s.onload = function () { if (window.SkiCable) ok(); else s.onerror(); };
+      s.src = src;
+      s.onerror = function () { code = null; s.remove(); no(new Error(src)); };      // asked for again at a later move
+      s.onload = function () { if (there()) ok(); else s.onerror(); };
       document.head.appendChild(s);
     });
+  }
+  function cableCode() {
+    if (!code) code = Promise.all([script('ski/app/js/cable.js', function () { return window.SkiCable; }), script('js/ironwork.js', function () { return window.SkiIronwork; })]);
     return code;
   }
   function hung() { var off = B.skiSummer ? B.skiSummer() : ''; return wantLifts() ? here.filter(function (R) { return R.lifts && R.ground && nameOf(R.s) !== off; }) : []; }
@@ -355,7 +356,7 @@
     cableKey = key; turn = ++turns;
     cableCode().then(function () {
       if (turn !== turns || cableKey !== key || !B.view3d.on()) return;      // another resort or height was asked for meanwhile
-      var made = [], me = { ex: ex, ready: false, gone: false, lifts: lifts, key: key, names: ours.map(function (R) { return nameOf(R.s); }) };
+      var made = [], me = { ex: ex, ready: false, gone: false, lifts: lifts, first: lifts[0].geometry.coordinates[0], key: key, names: ours.map(function (R) { return nameOf(R.s); }) };
       function ground(p) { var c = MC.fromLngLat(p), g = groundAt(c.x, c.y); return (g === null ? map.transform.elevation / ex : g) * ex; }
       var inner = window.SkiCable({ map: map, lifts: lifts, ground: ground, color: LEGEND.skiLift.color, signs: 'ski/app/img/' });
       inner.show(true);
@@ -384,7 +385,7 @@
               map.addLayer(l, 'ski3d-lifts');
               setTimeout(function () {
                 if (me.gone) return;
-                inner.spans().forEach(function (L) { lower(L, ground, lifts); });
+                inner.spans().forEach(function (L) { window.SkiIronwork.lower(L, ground, me.first); });
                 me.ready = true; show();
               }, 0);
             } }, noted);
@@ -396,7 +397,7 @@
           if (!standing()) { inner.render(gl, m); return; }
           var e = eyeAt();
           if (!e || ex !== 1) return;
-          if (!gear || Math.hypot(gear.eye.x - e.x, gear.eye.y - e.y) > 1e-9) { if (gear) gear.free(); gear = null; try { gear = ironwork(gl, inner.spans(), e); } catch (x) { me.ready = false; setTimeout(function () { if (!me.gone) fail(me.key, x); }, 0); return; } }
+          if (!gear || Math.hypot(gear.eye.x - e.x, gear.eye.y - e.y) > 1e-9) { if (gear) gear.free(); gear = null; try { gear = window.SkiIronwork.make(gl, { spans: inner.spans(), first: me.first, ground: ground, color: LEGEND.skiLift.color, map: map }, e); } catch (x) { me.ready = false; setTimeout(function () { if (!me.gone) fail(me.key, x); }, 0); return; } }
           gear.draw(m);
         } };
       cable = me;
@@ -419,202 +420,26 @@
     if (map.getSource('ski3d-stations')) map.removeSource('ski3d-stations');
     cable = null;
   }
-  // The ski maps draw the usual tower at 1.5x, as their hills. Here it gets its usual real height (11 m, 7.5 m without chairs), or more where the cable would come too near the ground.
-  function lower(L, ground, lifts) {
-    if (!L.towers) return;
-    var P = L.pts, less = L.f.properties.seats ? 5 : 3.5, room = L.f.properties.seats ? 6 : 4;
-    var c = lifts[0].geometry.coordinates[0], at = MC.fromLngLat([c[0], c[1]]), unit = at.meterInMercatorCoordinateUnits();
-    for (var i = 1; i < P.length - 1; i++) {
-      var least = P[i][2] - less;
-      [P[i - 1], P[i + 1]].forEach(function (o) {
-        var len = Math.hypot(P[i][0] - o[0], P[i][1] - o[1]), n = Math.ceil(len / 12);
-        for (var k = 1; k < n; k++) {
-          var t = k / n;                                   // 0 at the other tower, 1 at this one
-          if (t < 0.2) continue;
-          var g = ground(new MC(at.x + (o[0] + (P[i][0] - o[0]) * t) * unit, at.y + (o[1] + (P[i][1] - o[1]) * t) * unit, 0).toLngLat());
-          least = Math.max(least, (g + room - o[2] * (1 - t)) / t);
-        }
-      });
-      P[i][2] = Math.min(P[i][2], least);
-    }
-  }
 
-  // ---- Lifts as they stand there, for "Look around": posts, two straight ropes and chairs or cabins in their real size.
-  // Where a thing would be thinner than a pixel or two on the screen it is drawn that wide, so far lifts can still be followed.
-  function ironwork(gl, spans, e) {
-    var data = [], RED = rgb(LEGEND.skiLift.color), GREY = [0.36, 0.41, 0.46], DARK = [0.13, 0.17, 0.2], PALE = [0.93, 0.94, 0.95];
-    var o = MC.fromLngLat([cable.lifts[0].geometry.coordinates[0][0], cable.lifts[0].geometry.coordinates[0][1]]), unit = o.meterInMercatorCoordinateUnits();
-    var ex = (e.x - o.x) / unit, ey = (e.y - o.y) / unit, sun = [-0.45, -0.45, 0.77];
-    function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
-    function norm(a) { var l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
-    function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
-    function mul(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
-    function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
-    // A corner: the point it belongs to, how far it is from that, and how many pixels a metre of it is worth at least
-    function face(c, q, n, color, k) {
-      var s = 0.74 + 0.34 * Math.max(-0.4, n[0] * sun[0] + n[1] * sun[1] + n[2] * sun[2]);
-      [0, 1, 2, 0, 2, 3].forEach(function (i) { data.push(c[i][0], c[i][1], c[i][2], q[i][0], q[i][1], q[i][2], k, color[0] * s, color[1] * s, color[2] * s); });
-    }
-    function bar(a, b, r, px, color, r2) {     // a square bar from a to b
-      var d = norm(sub(b, a)), v = norm(cross(d, Math.abs(d[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1])), w = cross(d, v), t = (r2 || r) / r;
-      [[v, w], [w, mul(v, -1)], [mul(v, -1), mul(w, -1)], [mul(w, -1), v]].forEach(function (s) {
-        var p = add(mul(s[0], r), mul(s[1], -r)), q = add(mul(s[0], r), mul(s[1], r));
-        face([a, a, b, b], [p, q, mul(q, t), mul(p, t)], s[0], color, px / 2 / r);
-      });
-    }
-    function block(c, u, v, at, half, color, k) {      // a box around c + at (u: along the rope, v: to its side, up), growing as a whole from c
-      var A = [u, v, [0, 0, 1]], m = add(add(mul(u, at[0]), mul(v, at[1])), [0, 0, at[2]]);
-      [[0, 1, 2], [1, 2, 0], [2, 0, 1]].forEach(function (x) { [-1, 1].forEach(function (s) {
-        var n = mul(A[x[0]], s), p = add(m, mul(n, half[x[0]])), a = mul(A[x[1]], half[x[1]]), b = mul(A[x[2]], half[x[2]]);
-        face([c, c, c, c], [add(add(p, mul(a, -1)), mul(b, -1)), add(add(p, a), mul(b, -1)), add(add(p, a), b), add(add(p, mul(a, -1)), b)], n, color, k);
-      }); });
-    }
-    function near(p) { return Math.hypot(p[0] - ex, p[1] - ey); }
-    spans.forEach(function (L) {
-      var P = L.pts, type = L.f.properties.type || '', seats = L.f.properties.seats, carpet = /carpet/i.test(type), cabin = /gondola|tram|cabin/i.test(type), tram = /tram/i.test(type);
-      var side = seats || cabin ? 2.7 : 1.1, all = P[P.length - 1][3], i, j, end;
-      if (!P.some(function (p) { return near(p) < STAND_FAR; })) return;
-      if (carpet) {                        // a moving carpet: a low red belt that follows the snow
-        for (i = 1; i < P.length; i++) for (var m = Math.max(1, Math.ceil((P[i][3] - P[i - 1][3]) / 10)), was = null, k0 = 0; k0 <= m; k0++) {
-          var at = [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * k0 / m, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * k0 / m];
-          at.push(cable.ground(new MC(o.x + at[0] * unit, o.y + at[1] * unit, 0).toLngLat()) + 0.4);
-          if (was) bar(was, at, 0.4, 1.7, RED);
-          was = at;
-        }
-        return;
-      }
-      function mouth(Q, d, end) { for (var j = 1; j < Q.length - 1 && Q[j][3] < d; j++); var a = Q[j - 1], b = Q[j], t = (d - a[3]) / (b[3] - a[3] || 1); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, end[2], d, a[4]]; }      // level with the wheel
-      function across(i) {                 // to the side of the lift at one of its points
-        var a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-        return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l, 0];
-      }
-      if (L.towers) for (i = 1; i < P.length - 1; i++) {
-        var top = [P[i][0], P[i][1], P[i][2] + 0.4], v = across(i), u = [v[1], -v[0], 0];
-        bar([P[i][0], P[i][1], P[i][4] - 2], top, seats || cabin ? 0.5 : 0.3, 1.5, GREY, seats || cabin ? 0.36 : 0.2);
-        bar(add(top, mul(v, -side - 0.5)), add(top, mul(v, side + 0.5)), 0.22, 1.2, GREY);
-        if (near(P[i]) < 1500) [-side, side].forEach(function (w) { var c = add([P[i][0], P[i][1], P[i][2] - 0.12], mul(v, w)); bar(add(c, mul(u, -1.7)), add(c, mul(u, 1.7)), 0.16, 1, DARK); });      // the wheels the rope runs over
-      }
-      // Straight from tower to tower, as on the 3D ski maps (the owner's rule, 28 Dec 2026)
-      var cut = L.cut || [0, 0];
-      if (L.cut) {                         // as short() in cable.js: a tower inside the station does not count
-        var Q = P, last = P.length - 1, inside = Q.filter(function (p) { return p[3] > cut[0] && p[3] < all - cut[1]; });
-        P = [cut[0] ? mouth(Q, cut[0], Q[0]) : Q[0]].concat(inside, [cut[1] ? mouth(Q, all - cut[1], Q[last]) : Q[last]]);
-      }
-      var line = P.map(function (p, i) { return { p: [p[0], p[1], p[2]], v: across(i), d: p[3] }; });
-      for (i = 1; i < line.length; i++) [-side, side].forEach(function (w) { bar(add(line[i - 1].p, mul(line[i - 1].v, w)), add(line[i].p, mul(line[i].v, w)), 0.035, 1.7, RED); });
-      // Chairs and cabins, up on one side and down on the other. None inside a station.
-      if (!seats && !cabin) return;
-      var step = tram ? all * 0.45 : cabin ? 85 : seats > 4 || /high-speed/i.test(type) ? 42 : 24;
-      [-side, side].forEach(function (w, down) {
-        for (var d = cut[0] + step * (down ? 0.3 : 0.75) + 4; d < all - cut[1] - 4; d += step) {
-          for (end = 1; end < line.length - 1 && line[end].d < d; end++);
-          var a = line[end - 1], b = line[end], t = (d - a.d) / (b.d - a.d || 1), v = norm(add(mul(a.v, 1 - t), mul(b.v, t))), u = mul([v[1], -v[0], 0], down ? -1 : 1);
-          var c = add([a.p[0] + (b.p[0] - a.p[0]) * t, a.p[1] + (b.p[1] - a.p[1]) * t, a.p[2] + (b.p[2] - a.p[2]) * t], mul(v, w)), far = near(c), k = 1.6;
-          if (far > CHAIRS_FAR * (cabin ? 3 : 1)) continue;
-          if (cabin) {
-            var s = tram ? 2.2 : 1;
-            block(c, u, v, [0, 0, -1.1 * s], [0.08 * s, 0.08 * s, 1.1 * s], DARK, k);
-            block(c, u, v, [0, 0, -3.25 * s], [1.05 * s, 0.95 * s, 1.05 * s], RED, k);
-            block(c, u, v, [0, 0, -2.95 * s], [1.08 * s, 0.98 * s, 0.42 * s], DARK, k);
-            block(c, u, v, [0, 0, -2.17 * s], [0.95 * s, 0.85 * s, 0.06 * s], PALE, k);
-          } else {
-            var wide = (seats * 0.56 + 0.1) / 2;
-            block(c, u, v, [-0.1, 0, -1.1], [0.05, 0.05, 1.1], DARK, k);
-            block(c, u, v, [-0.25, 0, -2.2], [0.05, wide, 0.32], RED, k);
-            block(c, u, v, [0.05, 0, -2.55], [0.28, wide, 0.05], DARK, k);
-            if (far < 350) { block(c, u, v, [0.55, 0, -3.05], [0.04, wide * 0.9, 0.04], DARK, k); [-1, 1].forEach(function (q) { block(c, u, v, [0.2, q * wide, -2.35], [0.35, 0.03, 0.03], DARK, k); block(c, u, v, [0.5, q * wide * 0.85, -2.7], [0.03, 0.03, 0.36], DARK, k); }); }
-          }
-        }
-      });
-    });
-    var n = data.length / 10, prog, buf = gl.createBuffer(), vao = gl.createVertexArray(), um, uf;
-    prog = program(gl, 'precision highp float;layout(location=0) in vec3 c;layout(location=1) in vec4 q;layout(location=2) in vec3 k;uniform mat4 m;uniform float f;out vec3 col;void main(){' +
-      'float w=(m*vec4(c,1.)).w;gl_Position=m*vec4(c+q.xyz*clamp(q.w*w*f,1.,60.),1.);col=k;}', 'precision mediump float;in vec3 col;out vec4 f;void main(){f=vec4(col,1.);}');
-    um = gl.getUniformLocation(prog, 'm'); uf = gl.getUniformLocation(prog, 'f');
-    gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
-    [[0, 3, 0], [1, 4, 12], [2, 3, 28]].forEach(function (x) { gl.enableVertexAttribArray(x[0]); gl.vertexAttribPointer(x[0], x[1], gl.FLOAT, false, 40, x[2]); });
-    gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, null);
-    data = null;
-    return {
-      eye: { x: e.x, y: e.y }, n: n,
-      draw: function (m) {
-        var M = matrix(m, o.x, o.y, unit);
-        gl.useProgram(prog); gl.bindVertexArray(vao); gl.disable(gl.CULL_FACE);
-        gl.uniformMatrix4fv(um, false, new Float32Array(M)); gl.uniform1f(uf, 2 / map.transform.height / Math.hypot(M[1], M[5], M[9]));
-        gl.drawArrays(gl.TRIANGLES, 0, n); gl.bindVertexArray(null);
-      },
-      free: function () { gl.deleteProgram(prog); gl.deleteBuffer(buf); gl.deleteVertexArray(vao); }
-    };
-  }
-
-  // ---- Names of the lifts while standing: the names on the map lie on the ground and are off there (js/stand.js)
-  var signs = document.createElement('div'), named = [], thinking = 0, thought = null;
-  signs.className = 'stand-peaks'; signs.setAttribute('aria-hidden', 'true');
-  map.getContainer().appendChild(signs);
-  var met = null;                          // the eye that around() last looked from
-  function clearNames() { met = null; signs.textContent = ''; named = []; thought = null; }
-  function seen(e, x, y, z) {              // is there no ground between the eye and a point (heights at 1x)?
-    var dx = x - e.x, dy = y - e.y, len = Math.hypot(dx, dy) * e.m, n = Math.min(160, Math.ceil(len / 15));
-    for (var i = 1; i < n; i++) { var t = i / n, g = groundAt(e.x + dx * t, e.y + dy * t); if (g !== null && g > e.alt + (z - e.alt) * t) return false; }
-    return true;
-  }
+  // ---- Names of the lifts while standing (js/ironwork.js)
+  var met = null, thought = null, names = null;      // met: the eye that around() last looked from
+  function clearNames() { met = null; thought = null; if (names) names.clear(); }
   function think() {
-    thinking = 0;
-    var e = eyeAt(), lifts = cable && cable.ready && cable.ex === 1 && wantLifts() ? cable.inner.spans() : null;
+    var e = eyeAt(), ok = e && cable && cable.ready && cable.ex === 1 && wantLifts();
     clearNames();
-    if (!e || !lifts) return;
-    var o = MC.fromLngLat([cable.lifts[0].geometry.coordinates[0][0], cable.lifts[0].geometry.coordinates[0][1]]), unit = o.meterInMercatorCoordinateUnits();
-    lifts.forEach(function (L) {
-      var name = L.f.properties.name, best = null;
-      if (!name || /carpet|conveyor/i.test(L.f.properties.type + name)) return;
-      L.pts.forEach(function (p, i) {      // the nearest tower or station in sight, but not one right overhead
-        var x = o.x + p[0] * unit, y = o.y + p[1] * unit, d = Math.hypot(x - e.x, y - e.y) * e.m, way = Math.atan2(x - e.x, e.y - y) * 180 / Math.PI;
-        if (d < 40 || d > NAMES_FAR || Math.abs(((way - e.head) % 360 + 540) % 360 - 180) > e.half) return;
-        if ((!best || d < best.d) && seen(e, x, y, p[2])) best = { d: d, x: x, y: y, z: p[2] + 1.5 };
-      });
-      if (!best) return;
-      best.el = document.createElement('div'); best.el.className = 'stand-peak stand-lift';
-      best.el.innerHTML = '<b></b><i></i>'; best.el.firstChild.textContent = 'Lift: ' + name;
-      signs.appendChild(best.el);
-      named.push(best);
-    });
-    named.sort(function (a, b) { return a.d - b.d; });
-    named.forEach(function (n) { n.w = n.el.offsetWidth; });
+    if (!ok) return;
+    if (!names) names = window.SkiIronwork.names(map, NAMES);
+    names.think(e, cable.inner.spans(), cable.first, groundAt);
     thought = e.head;
-    placeNames();
   }
-  function soon() { if (!thinking) thinking = setTimeout(think, 280); }
-  function placeNames() {
-    var e = eyeAt(), tr = map.transform, n = 0, taken = [];
-    if (!e || !named.length) return;
-    var card = document.getElementById('stand-bar'), c = card && !card.hidden ? card.getBoundingClientRect() : null;
-    if (c && c.width) taken.push({ l: c.left, r: c.right, t: c.top, b: c.bottom });
-    // The names of the summits come first (js/stand.js)
-    Array.prototype.forEach.call(document.querySelectorAll('.stand-peak:not(.stand-lift)'), function (p) {
-      var at = /translate\(([-\d.]+)px, ?([-\d.]+)px\)/.exec(p.style.transform);
-      if (at && p.style.display !== 'none') taken.push({ l: +at[1], r: +at[1] + (p.wide || (p.wide = p.offsetWidth)), t: +at[2], b: +at[2] + 34 });
-    });
-    named.forEach(function (s) {
-      var p = e.project(s.x, s.y, s.z), ok = false, x = 0, y = 0;
-      if (p && n < NAMES && p.x > 4 && p.x < tr.width - 4 && p.y > 40 && p.y < tr.height - 100) for (var i = 0; i < 9 && !ok; i++) {
-        y = p.y - 30 - Math.floor(i / 3) * 22;
-        x = Math.max(4, Math.min(tr.width - s.w - (y < 100 ? 106 : 64), p.x - [s.w / 2, 8, s.w - 8][i % 3]));
-        ok = y > 4 && (y > 116 || x > 170 && x + s.w < tr.width - 170) && p.x > x && p.x < x + s.w && !taken.some(function (t) { return x < t.r + 4 && x + s.w > t.l - 4 && y < t.b + 3 && y + 18 > t.t - 3; });
-      }
-      s.el.style.display = ok ? '' : 'none';
-      if (!ok) return;
-      n++;
-      taken.push({ l: x, r: x + s.w, t: y, b: y + 18 });
-      s.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
-      s.el.lastChild.style.cssText = 'left:' + (p.x - x).toFixed(1) + 'px;height:' + Math.max(0, p.y - y - 18).toFixed(1) + 'px';
-    });
-  }
+  var thinking = 0;
+  function soon() { if (!thinking) thinking = setTimeout(function () { thinking = 0; think(); }, 280); }
   map.on('render', function () {
     if (!here.length || !standing()) return;
     var e = eyeAt();
     if (e && (!met || met.x !== e.x || met.y !== e.y)) { met = { x: e.x, y: e.y }; setTimeout(around, 0); }
     if (e && (thought === null || Math.abs(((e.head - thought) % 360 + 540) % 360 - 180) > 6)) soon();
-    placeNames();
+    if (e && names) names.place(e);
   });
 
   // ---- The flat red line of a lift whose cable hangs in the air is not drawn. It stays there for a tap.
