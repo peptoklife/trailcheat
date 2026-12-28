@@ -18,6 +18,7 @@ import pack_layers
 import fetch_mvum
 import roads
 import riding
+import seasons
 import trail_names
 import fetch_lots
 
@@ -546,7 +547,7 @@ def main():
         elif name == "tax_lots":      # fitted to the ground in town, see fit_lots.py
             src = {"features": roads.load("tax_lots_fitted") or roads.load("tax_lots")}
         elif name == "trails":
-            src = {"features": trail_names.across(named_motor(trail_names.put(named_motor(not_motor(roads.on_photo(roads.load(name)))), trails=True), True), trails=True)}
+            src = {"features": seasons.put(trail_names.across(named_motor(trail_names.put(named_motor(not_motor(roads.on_photo(roads.load(name)))), trails=True), True), trails=True), areas.AREA)}
         elif name == "wilderness":
             src = {"features": separate(roads.load(name))}
         elif name in EXTRA:
@@ -828,7 +829,9 @@ def places():
             systems[m[1] + ", Hatfield-McCoy trails"] = [min(c[0], b[0]), min(c[1], b[1]), max(c[2], b[-2]), max(c[3], b[-1])]
     rows += [[n, "Route of several trails", *b] for n, b in systems.items()]
     extra = trail_names.rows(rows)
-    best = {trail_names.plain(n) for r in extra for n in (r[0], r[0].split(" (")[0])}           # a well-known trail once, not again as "Road or street"
+    extra = [r for r in extra if not roads.hidden(r[0]) or roads.closed_name(r[0])]                    # "Mojo Way (Private)" must not push "Mojo Way" out
+    placed = {t["search"] for t in trail_names.known()[0] if t.get("search")}                         # "Behind the Reef (San Rafael Swell)"
+    best = {trail_names.plain(n) for r in extra for n in ((r[0], r[0].split(" (")[0]) if r[0] in placed else r[:1])}           # a well-known trail once, not again as "Road or street"
     rows = [r for r in rows if r[1] not in ("Road or street", "Hiking trail", "Motor trail") or trail_names.plain(r[0]) not in best]
     rows += [[n, kind] + [round(v, 5) for v in box] for n, kind, box in extra]
     rows = [r for r in rows if not (r[1] in ("Road or street", "Road or trail", "Hiking trail", "Motor trail", "Motor route") and

@@ -319,6 +319,10 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   A pitched roof is a stack of slabs that share one middle, because the map seats each block on the ground under its middle: keep it so, and keep the
   source's tolerance near zero. The light is soft on purpose (`setLight`), or the slabs show as stripes. Buildings are at real height, also when hills are at 1.5.
   Never name a building or say whose it is. Not on the sheets.
+- Tall buildings of a city in 3D (`AREA=<id> python3 tools/build_city_buildings.py --fetch`, then without `--fetch` -> `layers/<id>/buildings.json`, 27 Dec 2026, asked for by the owner): over about five floors
+  (18 m to a real roof), Boise first; a new city is one entry in `CITIES`. Same source, layer, switch and light as Granite's, but one calm color, no roof slabs. Outlines: OpenStreetMap (ODbL), USA Structures where it has none.
+  Heights and steps: USGS 3DEP lidar (public domain). Newer than the flight: the height in OpenStreetMap (`s` "told") or floors times the middling floor height there (`s` "floors": the tap says "about"). Neither: left out and listed, never guessed.
+  A tap in 3D (`towerAt()` in `js/map.js`) gives the height and where it comes from, never a name or an owner: the tool stops and `check_area.py` fails if one slips in. `--look <folder>` draws every building over its lidar: look before publishing.
 - Ski maps (`ski/`, 25 Dec 2026, asked for by the owner): Bogus Basin at `/ski/bogus-basin`, a 3D page with runs, lifts, directions and its own offline saving.
   It is made in a separate project on the owner's computer and brought in by `tools/import_ski.py`: never edit `ski/` by hand. `ski/app/` is the code all ski maps share.
   One map leads to everything (the owner's rule, 25 Dec 2026): the main map draws the runs on the resort's own map and the lifts (`ski_runs`, `ski_lifts`, group `ski`, on by default,
@@ -509,6 +513,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Region's (not to be used to settle which restrictions are in place), so it waits for the owner's same answer. The list lags: 7 of its 20 current active orders were lifted or replaced on the forests' own pages. `GONE` and `NEWER` hold those, by hand: read the
   forests' alerts pages again (in a browser, they refuse scripts) before each new copy. To turn it on: `SHOW`, the organisation `services1.arcgis.com/gGHDlz6USftL5Pau/` in `vercel.json`, run `forest_orders.py`, `build_state_pages.py`, `build_sources.py`,
   `build_sizes.py`, then `orders-r6.js` of the site tests. Its points (single closed campgrounds) are not drawn.
+- A closed season that no trail record holds, read on the agency's own page: `tools/seasons.py` (`TRAILS`), and `build_layers.py` puts it on the trails as a note (Silver Lake in Michigan, 27 trails in Minnesota, Flambeau in Wisconsin). The real dates move with the thaw.
 - Riding seasons and standing orders in words (`layers/permits.json`, 27 Dec 2026): Sand Lake, North and South Millican, McCubbins Gulch, Prospect, Little Rattlesnake, Indian Creek, Interface, Mendocino. `along`: closed from sunset to sunrise, said along the motor trails
   (the dunes only). `trails`: said on the place's trails, not on roads and streets between them. A rule that depends on the weather carries the day it was read.
 - Colorado passes closed for the winter (`tools/county_closures.py` -> `js/county-closures.js`, 27 Dec 2026): typed in by hand from San Miguel County's page, because the MVUM says "all year" there. San Juan County's site refuses

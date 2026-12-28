@@ -45,8 +45,8 @@ def item(i):
 
 # ---------- whole country ----------
 S("openstreetmap", "national", "OpenStreetMap", "https://www.openstreetmap.org/copyright",
-  "Roads, paths, gates, fuel, clinics, lookouts, hot springs and names; the roads “Plan a trip” follows; runs and lifts on the ski maps; airport terminals, gates and what is in them.",
-  "Open Database License (ODbL) 1.0. Data made from it, such as the trip planner's road files and the airport files, stays under the same license.",
+  "Roads, paths, gates, fuel, clinics, lookouts, hot springs and names; the roads “Plan a trip” follows; runs and lifts on the ski maps; airport terminals, gates and what is in them; outlines of tall city buildings in the 3D view.",
+  "Open Database License (ODbL) 1.0. Data made from it, such as the trip planner's road files, the airport files and the tall city buildings, stays under the same license.",
   "https://opendatacommons.org/licenses/odbl/1-0/", "© OpenStreetMap contributors", "December 24 to 27, 2026",
   ("overpass-api.de", "overpass.private.coffee", "maps.mail.ru", "download.geofabrik.de", "www.openstreetmap.org", "opendatacommons.org"),
   "Picked out by kind, simplified, joined with agency records and cut into map squares.", "conditions")
@@ -110,7 +110,7 @@ S("cell", "national", "Federal Communications Commission: National Broadband Map
 S("census", "national", "US Census Bureau: TIGERweb", "https://tigerweb.geo.census.gov/", "State lines.", "Public domain. Use here does not mean that the Census Bureau endorses this site.",
   "https://www.census.gov/data/developers/about/terms-of-service.html", "US Census Bureau", "December 26, 2026", ("tigerweb.geo.census.gov",), "Lines simplified slightly.")
 S("buildings", "national", "USA Structures: FEMA and Oak Ridge National Laboratory", "https://gis-fema.hub.arcgis.com/pages/usa-structures",
-  "Building outlines in the 3D view of Granite, Oregon, and some buildings on the ski maps.", "Creative Commons Attribution 4.0 (CC BY 4.0).", "https://creativecommons.org/licenses/by/4.0/",
+  "Building outlines in the 3D view of Granite, Oregon, a few tall buildings in Boise, Idaho, and some buildings on the ski maps.", "Creative Commons Attribution 4.0 (CC BY 4.0).", "https://creativecommons.org/licenses/by/4.0/",
   "Oak Ridge National Laboratory (ORNL); Federal Emergency Management Agency (FEMA) Geospatial Response Office", "December 25 and 26, 2026",
   ("services2.arcgis.com/FiaPA4ga0iQKduv3", "creativecommons.org"), "Heights, roof shapes and colors added; outlines with no roof in the height data left out.", "conditions")
 
@@ -120,6 +120,10 @@ S("usgs-maps", "imagery", "US Geological Survey: The National Map (topo, imagery
   "https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map",
   "Map services and data available from U.S. Geological Survey, National Geospatial Program", LIVE,
   ("basemap.nationalmap.gov", "imagery.nationalmap.gov", "elevation.nationalmap.gov", "www.usgs.gov"))
+S("usgs-lidar", "imagery", "US Geological Survey: 3D Elevation Program lidar", "https://www.usgs.gov/3d-elevation-program", "Heights and steps of the tall buildings in the 3D view of Boise, Idaho (flown for the Southern Idaho project of 2023).",
+  "Public domain.", "https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map",
+  "Map services and data available from U.S. Geological Survey, National Geospatial Program", "December 27, 2026", ("tnmaccess.nationalmap.gov", "rockyweb.usgs.gov"),
+  "Only the height of each roof above the ground is kept, for buildings of about 18 metres and more.")
 S("naip", "imagery", "USDA National Agriculture Imagery Program (NAIP)", "https://planetarycomputer.microsoft.com/dataset/naip",
   "The sharp satellite photo outside Oregon, served by Microsoft Planetary Computer, with the US Geological Survey's copy (NAIP Plus) as backup.", "The photo is the work of a federal agency (USDA) and in the public domain. Microsoft's server has terms of its own.",
   "https://planetarycomputer.microsoft.com/terms", "USDA NAIP", LIVE, ("planetarycomputer.microsoft.com",))
@@ -208,6 +212,10 @@ S("california-riding-parks", "CA", "California State Parks and BLM: hours and cl
   "Hollister Hills, Hungry Valley, Carnegie, Prairie City, Clay Pit, Heber Dunes; Cement Flats and Osborne Overlook at the Imperial Sand Dunes; Walters Camp Road; the race closure of Johnson Valley.",
   "Facts from public orders and pages, each read in full on the agency’s own page or in its signed order. The order and the signs decide.",
   None, "California State Parks; Bureau of Land Management", "December 27, 2026", ("ohv.parks.ca.gov", "www.blm.gov/sites"), "Typed in by hand, in our own words; each entry links its page. Lists that change from day to day are linked, not copied.", "not stated", "layers/permits.json")
+S("great-lakes-seasons", "national", "Michigan and Minnesota DNR: seasons of off-road riding areas and trails", "https://www.dnr.state.mn.us/ohv/closures.html",
+  "Silver Lake ORV Area (Michigan): season, hours and permits. Minnesota: that its trails close for part of the year, with a link to the state’s own list of closed trails.",
+  "Facts from the states’ public pages, in our own words. The states’ pages and the signs decide.",
+  None, "Michigan Department of Natural Resources; Minnesota Department of Natural Resources", "December 27, 2026", ("www.michigan.gov/dnr", "www.dnr.state.mn.us/ohv"), "Typed in by hand; each entry links its page. Minnesota’s list changes from day to day, so it is linked, not copied.", "not stated", "layers/permits.json")
 S("county-passes", "CO", "San Miguel County and San Juan County: mountain passes", "https://www.sanmiguelcountyco.gov/406/Pass-Conditions",
   "Winter closures of Imogene, Black Bear, Ophir, Engineer, Cinnamon and Corkscrew passes, Last Dollar Road and San Juan County’s backcountry roads.",
   "Facts read on the counties’ pages; no terms for such use were found. San Juan County’s list (sanjuancounty.colorado.gov/road) was read on December 27, 2026.",

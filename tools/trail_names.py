@@ -24,7 +24,7 @@ ASIDE = re.compile(r"\s*\((?:[^()]*\b(?:closed|permit|private|do not enter|no mo
 
 def clean(name):
     """OpenStreetMap writes "(Closed)" and "(Permit Required)" into names: that is no name, and the agency's record decides."""
-    return " ".join(re.sub(r"^(?:95\d{3}|\d{4}-LV|4104): +", "", ASIDE.sub("", (name or "").strip().split("\r\n")[0]), flags=re.I).split())      # BLM Nevada's numbers, as in roads.public()
+    return " ".join(re.sub(r"^(?:95\d{3}|\d{4}-LV|4104): +", "", ASIDE.sub("", roads.MARKS.sub("", (name or "").strip()).split("\r\n")[0]), flags=re.I).split())      # BLM Nevada's numbers, as in roads.public()
 
 
 def plain(name):
