@@ -292,7 +292,11 @@
     if (s.permit > 0) messages.push('Permit required.');
     return messages.join(' ');
   }
-  document.addEventListener('bcm:areas', function () { if (!bar.hidden && !B.directoryPending()) show(); });
+  document.addEventListener('bcm:areas', function () {
+    if (bar.hidden) return;
+    if (B.directoryPending()) B.completeDirectory();
+    else show();
+  });
   document.addEventListener('bcm:units', function () { if (!bar.hidden) show(); tellWhere(); });
   function show() {
     if (bar.hidden || !cur) return;

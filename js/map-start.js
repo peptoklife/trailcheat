@@ -21,13 +21,17 @@
   if (window.mapStart) return;
   var start = window.mapStart = {};
   function read(url) {
-    return fetch(url, { cache: 'no-cache' }).then(function (r) {
+    // Include the body in the deadline: headers can arrive while the body stalls.
+    var stop = new AbortController();
+    var timer = setTimeout(function () { stop.abort(); }, 9000);
+    return fetch(url, { cache: 'no-cache', signal: stop.signal }).then(function (r) {
       if (!r.ok) throw new Error('Directory unavailable');
       return r.json();
-    });
+    }).finally(function () { clearTimeout(timer); });
   }
+  start.readDirectory = function () { return read('layers/areas.json'); };
   function full() {
-    return read('layers/areas.json').catch(function () { return null; });
+    return start.readDirectory().catch(function () { return null; });
   }
   function openCells(index) {
     if (!index || index.v !== 1 || !index.cells || !Array.isArray(index.start) || !index.start.length ||
