@@ -10,6 +10,7 @@
      B.permits.alerts()            the places with an "alert": hours or closed ground without an outline (js/place-alerts.js)
      B.permits.trip(lines, kind, day)   the sentences for a trip by this kind of vehicle, by bicycle or on foot: for today and for the day of the trip ("2027-01-02")
      B.permits.tripAlerts(lines, kind, day)   the alerts on its way, for both days
+     B.permits.closedGround(lines)  true where these lines touch ground closed to everyone (a rule with "ground")
 
    A place is a box, several boxes ("parts") or, for a rule about certain roads or trails, the lines themselves ("way": a trip must run along one of them, not only cross it).
 
@@ -27,7 +28,7 @@
   'use strict';
   var B = window.BCM;
   if (!B) return;
-  var HOSTS = ['www.nps.gov', 'www.blm.gov', 'roads.dot.ca.gov', 'azdot.gov', 'www.recreation.gov', 'www.parks.ca.gov', 'coloradosprings.gov', 'dec.ny.gov', 'www.phoenix.gov', 'www.nhstateparks.org',
+  var HOSTS = ['www.nps.gov', 'www.law.cornell.edu', 'www.blm.gov', 'roads.dot.ca.gov', 'azdot.gov', 'www.recreation.gov', 'www.parks.ca.gov', 'coloradosprings.gov', 'dec.ny.gov', 'www.phoenix.gov', 'www.nhstateparks.org',
     'www.visitmaroonbells.com', 'visitglenwood.com', 'havasupaireservations.com', 'gomuirwoods.com', 'sedonashuttle.com', 'www.sgwa.org', 'www.mountwashingtonavalanchecenter.org', 'mt-washington.com',
     'www.grandcountyutah.net', 'stateparks.utah.gov', 'recreation.utah.gov', 'ohv.parks.ca.gov', 'www.eldoradocounty.ca.gov', 'cpw.state.co.us', 'azstateparks.com', 'dmv.nv.gov', 'ohv.nv.gov',
     'parksandrecreation.idaho.gov', 'www.oregon.gov', 'dol.wa.gov', 'app.leg.wa.gov', 'www.oria.wa.gov', 'fwp.mt.gov', 'ridenm.dgf.nm.gov', 'dor.sd.gov', 'dmv.ny.gov', 'legislature.maine.gov', 'legislature.vermont.gov', 'www.legislature.mi.gov', 'www.dnr.state.mn.us', 'docs.legis.wisconsin.gov', 'drive.ky.gov', 'oklahoma.gov', 'www.fs.usda.gov', 'hotspringsoffroadpark.com', 'www.michigan.gov', 'wgfd.wyo.gov', 'www.wildlife.nh.gov', 'biologicaldiversity.org', 'www.azgfd.com', 'parks.nv.gov', 'trailsheaven.com', 'parks.lacounty.gov', 'dnr.wa.gov', 'gardenofgods.com', 'navajonationparks.org'];
@@ -95,7 +96,7 @@
       if (then === 'over' && r[4] === 'look' && now === 'now') return [['Closed today', r[1]], ['Check first for ' + long(day), 'We read this on ' + long(h.read) + '. Check whether it has opened by then.']];
       if (then === 'over') return (now !== 'over' && now !== 'later' ? [[r[0] + ' today', r[1]]] : []).concat(current(one, day).map(function (x) { return [x[0] + ' for ' + long(day), x[1]]; }));
       if (after(r, same ? undefined : day)) return [['Check first' + (same ? '' : ' for ' + long(day)), beyond(r) + r[1]]];
-      if (!r[3]) return [[r[0] === 'Closed' ? 'Closure without dates' : r[0], r[1]]];
+      if (!r[3]) return [[r[0] === 'Closed' && !h.ground ? 'Closure without dates' : r[0], r[1]]];
       if (r[0] !== 'Closed') return then === 'later' ? [] : [[r[0] + (then === 'off' ? ' part of the year' : r[3].length > 9 ? ' until ' + long(r[3]) : ' ' + on), r[1]]];
       return [[then === 'now' ? 'Closed ' + on : now === 'now' ? 'Closed today' : then === 'off' ? 'Closed part of the year' : 'Closes ' + long(r[2]), r[1]]];
     }).reduce(function (a, b) { return a.concat(b); }, []);
@@ -105,9 +106,9 @@
     return (h.alert || []).filter(function (a) { return !/^(over|off)$/.test(stage(a[1], a[2], day)) || after([0, 0, a[1], a[2], a[3]], day); }).map(function (a) { return (after([0, 0, a[1], a[2], a[3]], day) ? 'Check first: ' + beyond([0, 0, a[1], a[2], a[3]]) : '') + a[0]; }).join(' ');
   }
   function sound(h) {
-    return !!h && Array.isArray(h.names) && h.names.length > 0 && h.names.every(words) && square(h.box) && [h.ride, h.foot, h.bike, h.along, h.trails, h.water].every(function (x) { return x === undefined || x === 1; }) && (!h.parts || Array.isArray(h.parts) && h.parts.length > 0 && h.parts.every(square)) &&
+    return !!h && Array.isArray(h.names) && h.names.length > 0 && h.names.every(words) && square(h.box) && [h.ride, h.foot, h.bike, h.along, h.trails, h.water, h.ground].every(function (x) { return x === undefined || x === 1; }) && (!h.parts || Array.isArray(h.parts) && h.parts.length > 0 && h.parts.every(square)) &&
       Array.isArray(h.rules) && h.rules.length > 0 && h.rules.every(function (r) { return Array.isArray(r) && words(r[0]) && words(r[1]) && days(r[2], r[3]) && (r[4] === undefined || r[4] === 'look' || /^(dry|longer)$/.test(r[4]) && r[3].length === 5); }) && (!h.way || Array.isArray(h.way) && h.way.length > 0 && h.way.every(function (w) { return Array.isArray(w) && w.length > 1 && w.every(function (q) { return Array.isArray(q) && number(q[0]) && number(q[1]); }); })) &&
-      words(h.by) && words(h.area) && /^\d{4}-\d\d-\d\d$/.test(h.read) && (h.from === undefined || words(h.from)) && (h.alert === undefined || words(h.alert) || Array.isArray(h.alert) && h.alert.length > 0 && h.alert.every(function (a) { return Array.isArray(a) && words(a[0]) && days(a[1], a[2]); })) && (!h.marks || Array.isArray(h.marks) && h.marks.every(function (m) { return Array.isArray(m) && number(m[0]) && number(m[1]) && words(m[2]); })) && [h.not, h.long, h.land].every(function (l) { return !l || Array.isArray(l) && l.every(words); }) && pages(h.more) &&
+      words(h.by) && words(h.area) && /^\d{4}-\d\d-\d\d$/.test(h.read) && (h.from === undefined || words(h.from)) && (h.alert === undefined || words(h.alert) || Array.isArray(h.alert) && h.alert.length > 0 && h.alert.every(function (a) { return Array.isArray(a) && words(a[0]) && days(a[1], a[2]); })) && (!h.alertfor || Array.isArray(h.alertfor) && h.alertfor.every(words)) && (!h.marks || Array.isArray(h.marks) && h.marks.every(function (m) { return Array.isArray(m) && number(m[0]) && number(m[1]) && words(m[2]); })) && [h.not, h.long, h.land].every(function (l) { return !l || Array.isArray(l) && l.every(words); }) && pages(h.more) &&
       (!h.aka || Array.isArray(h.aka) && h.aka.every(function (a) { return Array.isArray(a) && words(a[0]) && number(a[1]) && number(a[2]); }));
   }
   function load() {
@@ -185,7 +186,7 @@
     function starts(n) { n = B.bare(n); return mine.some(function (m) { return m === n || m.indexOf(n + ' ') === 0; }); }
     if ((h.not || []).some(starts)) return false;
     return h.names.concat(search ? (h.aka || []).map(function (a) { return a[0]; }) : []).some(function (n) {
-      if (n === '*') return !search && (!h.wild || !!p.wilderness) && !(h.ride && p.kind === 'main');      // not the highways through a riding place
+      if (n === '*') return !search && (!h.wild || !!p.wilderness) && (!!h.ground || !(h.ride && p.kind === 'main'));      // not the highways through a riding place
       return starts(n);
     });
   }
@@ -198,7 +199,20 @@
       return false;
     });
   }
-  function meets(h, line) { return h.way ? line.some(function (q) { return away(h, q) < 60; }) : boxes(h).some(function (b) { return touches(b, line); }); }
+  function crosses(b, p, q) {              // does the straight piece from p to q touch the box itself? No steps, so no corner is missed
+    var from = 0, to = 1;
+    return [0, 1].every(function (i) {
+      var d = q[i] - p[i], lo = b[i] - p[i], hi = b[i + 2] - p[i];
+      if (!d) return lo <= 0 && hi >= 0;
+      from = Math.max(from, Math.min(lo / d, hi / d)); to = Math.min(to, Math.max(lo / d, hi / d));
+      return from <= to;
+    });
+  }
+  function meets(h, line) {
+    return h.way ? line.some(function (q) { return away(h, q) < 60; }) : boxes(h).some(function (b) {
+      return h.ground ? line.some(function (p, i) { return crosses(b, i ? line[i - 1] : p, p); }) : touches(b, line);
+    });
+  }
   function ruled(lines) {      // the rules of every state these lines come through
     var seen = {}, out = [];
     lines.forEach(function (l) {
@@ -303,6 +317,7 @@
   function matches(h, at, p, source) {
     var search = source === 'search', drives = driving(source, p), spot = [at.lng, at.lat];
     var walks = search && /^(Hiking|Bicycle) trail/.test(p.kind || '');
+    if (h.ground && here(h, spot)) return true;      // closed to everyone: the place itself answers, whatever was tapped there and whatever is switched off
     if (!search && !/^(trails|mvum_roads|mvum_trails|roads_added|sites)$/.test(source) && !ground(source)) return false;
     if ((search ? drives || walks : source !== 'sites' && !ground(source)) && !about(h, drives)) return false;
     if (!kinds(h, source)) return false;
@@ -316,8 +331,13 @@
   function show(el, at, props, source, fit) {
     var p = props || {}, search = source === 'search';
     if (/^CH/.test(p.src || '')) return;      // Ontario's rules are in js/ontario.js
-    if (!/^(trails|mvum_roads|mvum_trails|roads_added|sites|search)$/.test(source) && !ground(source)) {      // no rule is about this, but until the list is here nobody can say so
-      if (!hikes) wait(el, LOSTLAND, function (box) { box.remove(); }, fit);
+    if (!/^(trails|mvum_roads|mvum_trails|roads_added|sites|search)$/.test(source) && !ground(source)) {      // no rule is about this but one for closed ground, and until the list is here nobody can say so
+      var only = function (box) { var g = all().filter(function (h) { return matches(h, at, p, source); }); if (g.length) fill(box, g); else box.remove(); };
+      if (!hikes) { wait(el, LOSTLAND, only, fit); return; }
+      var first = document.createElement('div'), head = el.querySelector('h3');
+      first.setAttribute('role', 'status');
+      if (head && head.parentNode === el) head.after(first); else el.prepend(first);
+      only(first);
       return;
     }
     var drives = driving(source, p);
@@ -359,13 +379,16 @@
     },
     state: function (props, lines, source) { return hikes && rides(source, props) ? ruled(lines) : []; },
     alerts: function () { return (hikes || []).filter(function (h) { return alert(h); }).map(function (h) { return { say: alert(h), boxes: boxes(h), marks: h.marks || [], along: !!h.along }; }); },
+    // On foot or by bicycle: only the alerts that are meant for them too ("alertfor")
     tripAlerts: function (lines, kind, day) {
       var out = [];
-      met((hikes || []).filter(function (h) { return h.alert && (!/^(foot|bicycle)$/.test(kind) || goes(h, kind)); }), lines).forEach(function (h) {
+      met((hikes || []).filter(function (h) { return h.alert && (!/^(foot|bicycle)$/.test(kind) || (h.alertfor || []).indexOf(kind) >= 0); }), lines).forEach(function (h) {
         [alert(h), day ? alert(h, day) : ''].forEach(function (a) { if (a && out.indexOf(a) < 0) out.push(a); });
       });
       return out;
     },
+    // Do these lines touch ground closed to everyone? Then a file says it at the start of the track's name
+    closedGround: function (lines) { return all().some(function (h) { return !!h.ground && lines.some(function (l) { return meets(h, l); }); }); },
     // A trip has no trail names to go by, only its way: every rule whose ground it touches is said. With a motor, those about riding and about
     // the road; by bicycle or on foot, those about hiking, and of the riding places those that ask it of everyone.
     trip: function (lines, kind, day) {
