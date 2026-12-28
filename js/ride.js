@@ -10,7 +10,7 @@
   var bar = $('ride-bar'), day = $('ride-day'), out = $('ride-out'), pick = $('ride-pick'), on = false, kind = null, hid = [], notes = '', small = false;
   var WORDS = { motorcycle: 'Dirt bike', atv: 'ATV, 50 in or less', utv: 'UTV, over 50 in', car: 'Jeep or truck', bicycle: 'Bicycle' };
   var ROADS = ['roads-case', 'roads-solid', 'roads-main-case', 'roads-main', 'roads-dash', 'roads-label', 'streets-label'];
-  var WILD = ['trails-case', 'trails-wild', 'trails-label'], ROUTES = /^(mvr|mvt|trails)-/;
+  var WILD = ['trails-case', 'trails-wild', 'trails-other', 'trails-label'], ROUTES = /^(mvr|mvt|trails)-/;
   var ASK = 'People ride here, but BLM has no decision on record yet. Check with the field office';      // tools/blm_public.py writes it
   var MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
   var checkedDays = '', picked = '';
@@ -162,8 +162,11 @@
     // Only a state's list or OpenStreetMap has the trail, and this line does not come from the list of the agency that runs it: onList() above.
     var byList = ['all', ['any', ['has', 'by'], ['==', ['get', 'park'], 'hatfield']], ['!', ['has', 'listed']]];
     var maybe = ['any', state, ['all', ['!', ['has', 'use']], ['!', ['has', 'vehicle']]], ['all', ['any', byList, ['has', 'via']], ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]];
-    var fits = ['!', ['in', note, ['literal', tight]]], openRoad = ['all', ['==', ['get', 'open'], true], ['==', ['get', 'kind'], 'open'], ['!', ['in', note, ['literal', shut]]]];
-    if (kind === 'utv') maybe.push(['==', ['get', 'use'], 'ATV trail'], ['in', note, ['literal', tight]]);
+    // A limit that came in with a new area and is not in these lists yet: not known, so dashed and never green, until apply() has read it
+    var unread = ['!', ['in', note, ['literal', [''].concat(Object.keys(seen))]]];
+    maybe.push(unread);
+    var fits = ['all', ['!', ['in', note, ['literal', tight]]], ['!', unread]], openRoad = ['all', ['==', ['get', 'open'], true], ['==', ['get', 'kind'], 'open'], ['!', ['in', note, ['literal', shut]]]];
+    if (kind === 'utv') maybe.push(['in', note, ['literal', tight]]);      // BLM's "ATV trail" is for 50 inches or less: hidden for a wider UTV, as the planner leaves it out
     var listed = ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]];
     var stateOnly = ['in', 'State record: motor vehicles allowed', note];      // a state's word alone is dashed, never green, whatever kind is named
     maybe.push(['all', stateOnly, listed]);
@@ -173,7 +176,7 @@
     return { roads: ['all', ['!=', ['get', 'kind'], 'closed'], ['!=', ['get', 'open'], true], ['any', ['!', ['in', note, ['literal', shut]]], ['all', ['==', ['get', 'kind'], 'main'], ['!', ['in', note, ['literal', dated]]]]]],
       open: openRoad.concat([fits, sure]), askOpen: openRoad.concat([['any', doubt, ['!', fits]]]),      // a width limit over 50 inches: a UTV may not fit, dashed as on the trails and warned about by the planner
        agency: agency, ask: ask, blm: motor.concat([fits, ['!', byList], ['!', ['has', 'via']], ['!', stateOnly], listed, sure]),
-      unsure: ['any', motor.concat([['!', ['any', byList, ['has', 'via']]], listed, doubt]), motor.concat([kind === 'car' ? ['any', state, ['all', ['any', byList, ['has', 'via']], listed]] : maybe]), kind === 'car' ? asked.concat([['has', 'use']]) : asked] };
+      unsure: ['any', motor.concat([['!', ['any', byList, ['has', 'via']]], listed, doubt]), motor.concat([kind === 'car' ? ['any', state, unread, ['all', ['any', byList, ['has', 'via']], listed]] : maybe]), kind === 'car' ? asked.concat([['has', 'use']]) : asked] };
   }
   // ---- A closure wins over a record. The parts of these lines that lie under a closure on our copies of the lists (js/closures.js, js/forest-orders.js), on the
   // day picked, are covered in red; the closures themselves are drawn above. This works with the closures layer off too. Touching counts.
@@ -378,6 +381,11 @@
   }
   VEHICLES.watchDay(checkDay);
   map.on('moveend', checkDay);
+  function unseen() { return kind !== 'bicycle' && Object.keys(limitsSeen()).sort().join('|') !== notes; }
+  document.addEventListener('bcm:held', function () {      // new lines are on their way to the map (show() in js/map.js): their limits and closures are read before they are drawn
+    if (!on || !kind) return;
+    try { if (unseen()) apply(); else closures(); } catch (e) { /* the map is still loading: 'idle' does it */ }
+  });
   // Another area came in with BLM limits not seen before, or a layer was switched on: work the list out again.
   map.on('idle', function () {
     if (!on || !kind) return;
@@ -385,6 +393,6 @@
     closures();                              // roads or lists that came in since; nothing is drawn again when nothing changed
     var key = map.getLayersOrder().filter(function (id) { return ROADS.concat(WILD).indexOf(id) >= 0; }).join() + (kind === 'utv' && narrow());
     var back = kind !== 'bicycle' && map.getLayersOrder().some(function (id) { return ROUTES.test(id) && map.getLayoutProperty(id, 'visibility') !== 'none'; });
-    if (back || key !== had || (kind !== 'bicycle' && Object.keys(limitsSeen()).sort().join('|') !== notes)) { had = key; apply(); }
+    if (back || key !== had || unseen()) { had = key; apply(); }
   });
 })();

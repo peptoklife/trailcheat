@@ -1063,7 +1063,17 @@ function areasFor(list, pts, pad) {
     });
   });
 }
-if (typeof module !== 'undefined') module.exports = { givesWay: givesWay, unpack: unpack, join: join, solve: solve, areasFor: areasFor, judge: judge, sameRoad: sameRoad, access: access, openOn: openOn, closed: closed, stands: stands, whom: whom, rejudge: rejudge, crossed: crossed, seasons: seasons, cut: cut, about: about, calls: calls, readRules: readRules, dated: dated, stopped: stopped, ruled: ruled, winterGate: winterGate, plain: plain };
+// A point whose own roads are not here: its squares did not load ('lost'), or no square covers it ('off'). The roads of the square beside may still pass within a few
+// metres and take it: such a leg looks complete and is not. bare: [at its start, at its end]
+function bare(areas, pts, gone, legs) {
+  var why = pts.map(function (p) {
+    var mine = areas.filter(function (a) { return p[0] >= a.box[0] && p[0] <= a.box[2] && p[1] >= a.box[1] && p[1] <= a.box[3]; });
+    return !mine.length ? 'off' : mine.every(function (a) { return gone.indexOf(a.id) >= 0; }) ? 'lost' : '';
+  });
+  legs.forEach(function (l, i) { if (l.ok && (why[i] || why[i + 1])) l.bare = [why[i], why[i + 1]]; });
+  return legs;
+}
+if (typeof module !== 'undefined') module.exports = { bare: bare, givesWay: givesWay, unpack: unpack, join: join, solve: solve, areasFor: areasFor, judge: judge, sameRoad: sameRoad, access: access, openOn: openOn, closed: closed, stands: stands, whom: whom, rejudge: rejudge, crossed: crossed, seasons: seasons, cut: cut, about: about, calls: calls, readRules: readRules, dated: dated, stopped: stopped, ruled: ruled, winterGate: winterGate, plain: plain };
 else (function () {
   importScripts('storage.js');
   var held = {}, net = null, had = '', MOST = 9;
@@ -1085,7 +1095,7 @@ else (function () {
       var ok = got.filter(Boolean), id = list.filter(function (a, i) { return got[i]; }).map(function (a) { return a.id; }).join();
       if (id !== had) { net = ok.length ? join(ok) : null; had = id; }
       Object.keys(held).forEach(function (k) { if (!list.some(function (a) { return a.id === k; })) delete held[k]; });
-      return { net: net, missing: list.filter(function (a, i) { return !got[i]; }).map(function (a) { return a.name; }), date: ok.map(function (a) { return a.from; }).sort()[0] };
+      return { net: net, missing: list.filter(function (a, i) { return !got[i]; }).map(function (a) { return a.name; }), gone: list.filter(function (a, i) { return !got[i]; }).map(function (a) { return a.id; }), date: ok.map(function (a) { return a.from; }).sort()[0] };
     });
   }
   // The closures (layers/permits.json; saved with an area for use without signal). Read again after half an hour. null: it did not come, and the page says so.
@@ -1130,7 +1140,7 @@ else (function () {
     function answer(list) {
       return Promise.all([get(list), closures()]).then(function (all) {
         var r = all[0], g = r.net;
-        return { legs: g ? solve(g, q.kind, q.days || q.day, q.pts, q.straight, q.dates || q.date, all[1]) : null, closures: g && all[1] ? about(g, q.dates || q.date) : null, missing: r.missing, date: r.date, list: list };
+        return { legs: g ? bare(q.areas, q.pts, r.gone, solve(g, q.kind, q.days || q.day, q.pts, q.straight, q.dates || q.date, all[1])) : null, closures: g && all[1] ? about(g, q.dates || q.date) : null, missing: r.missing, date: r.date, list: list };
       });
     }
     (first.length > MOST ? Promise.reject(new Error('long')) : answer(first)).then(function (r) {

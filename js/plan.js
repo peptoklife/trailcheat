@@ -57,6 +57,8 @@
   function routeDays() { return routeDates().map(VEHICLES.number); }
   function dayOf(t) { return picked(t) || today(t); }
   function clean(s, most) { return String(s == null ? '' : s).replace(/[\u0000-\u001f~]+/g, ' ').trim().slice(0, most); }
+  function holeAt(i) { return cur && (cur.holes || []).filter(function (h) { return h.at === i; })[0]; }      // a point that could not be read stood before point i
+  function gapped(all) { return all && all.map(function (l, i) { return holeAt(i + 1) ? { ok: false, why: 'hole' } : l; }); }
   function spot(p) { return p.lat.toFixed(4) + ', ' + p.lng.toFixed(4); }
 
   // ---- Kept on this device
@@ -67,10 +69,18 @@
   function called2(kind) { return land() === 'CH' && kind === 'car' ? 'Car' : KINDS[kind][0]; }
   function read(p) {                     // from storage or a link: only what is sound
     if (!p || !Array.isArray(p.pts)) return null;
-    var pts = p.pts.filter(function (q) { return q && isFinite(q.lat) && isFinite(q.lng) && landOf(q); }).filter(function (q, i, all) { return landOf(q) === landOf(all[0]); }).slice(0, MOST).map(function (q) {
-      return { lat: +(+q.lat).toFixed(5), lng: +(+q.lng).toFixed(5), name: clean(q.name, 60), straight: !!q.straight };
+    // A point that cannot be used leaves a hole: { at: the number of the point it stood before, n: how many }. The two beside it are not joined, or the trip would quietly be another one.
+    var where = null, pts = [], holes = [];
+    function hole(at, n) { var last = holes[holes.length - 1]; if (last && last.at === at) last.n += n; else holes.push({ at: at, n: n }); }
+    p.pts.forEach(function (q, i) {
+      (Array.isArray(p.holes) ? p.holes : []).forEach(function (h) { if (h && h.at === i && h.n > 0) hole(pts.length, Math.min(99, Math.round(h.n))); });
+      var land = q && isFinite(q.lat) && isFinite(q.lng) && landOf(q);
+      if (!land || where && land !== where || pts.length >= MOST) { hole(pts.length, 1); return; }
+      where = land;
+      pts.push({ lat: +(+q.lat).toFixed(5), lng: +(+q.lng).toFixed(5), name: clean(q.name, 60), straight: !!q.straight });
     });
-    return { id: clean(p.id, 20) || Date.now().toString(36), name: clean(p.name, 60), kind: !KINDS[p.kind] ? 'car' : fits(p.kind, landOf(pts[0])) ? p.kind : 'foot', day: real(p.day) ? p.day : '', odd: p.odd === true || !!p.day && !real(p.day) || undefined, pts: pts, choose: p.choose === true };      // choose: nobody has said yet how they travel
+    (Array.isArray(p.holes) ? p.holes : []).forEach(function (h) { if (h && h.at === p.pts.length && h.n > 0) hole(pts.length, Math.min(99, Math.round(h.n))); });
+    return { id: clean(p.id, 20) || Date.now().toString(36), name: clean(p.name, 60), kind: !KINDS[p.kind] ? 'car' : fits(p.kind, landOf(pts[0])) ? p.kind : 'foot', day: real(p.day) ? p.day : '', odd: p.odd === true || !!p.day && !real(p.day) || undefined, pts: pts, holes: holes.length ? holes : undefined, choose: p.choose === true };      // choose: nobody has said yet how they travel
   }
   function keep() {
     if (!cur) return;
@@ -141,15 +151,16 @@
     if (checkedDays !== routeDates().join()) { find(); return; }      // midnight came while it was worked out
     if (r.error === 'long') { failed('That is too far for one leg of a trip. Add points on the way, or split the trip.'); return; }
     noRoads = !r.error && !r.legs && !(r.missing && r.missing.length);
+    r.legs = gapped(r.legs);
     if (noRoads && cur.pts.some(function (p, i) { return i && p.straight; })) {      // no road records here at all: the straight lines the visitor chose are the trip
-      legs = cur.pts.slice(1).map(function (p) { return p.straight ? { straight: true } : { ok: false, why: 'none' }; });
+      legs = gapped(cur.pts.slice(1).map(function (p) { return p.straight ? { straight: true } : { ok: false, why: 'none' }; }));
       shutBy = null; shutOld = false; shutSaved = ''; solved = dayOf(cur); state = 'done';
       gone = 'There are no road records for planning here yet.';
       B.planned = { ms: r.ms, areas: r.areas, legs: legs, closures: null };
       show(); draw();
       return;
     }
-    if (r.error || !r.legs) { failed(r.missing && r.missing.length ? 'The road files did not load. Check your signal and try again.' : 'There are no road records for planning here yet. A straight line is all this map can draw.'); if (!r.error) legs = cur.pts.slice(1).map(function (p) { return p.straight ? { straight: true } : { ok: false, why: 'none' }; }); show(); draw(); return; }
+    if (r.error || !r.legs) { failed(r.missing && r.missing.length ? 'The road files did not load. Check your signal and try again.' : 'There are no road records for planning here yet. A straight line is all this map can draw.'); if (!r.error) legs = gapped(cur.pts.slice(1).map(function (p) { return p.straight ? { straight: true } : { ok: false, why: 'none' }; })); show(); draw(); return; }
     legs = r.legs;
     shutBy = r.closures; shutOld = !!r.stale; shutSaved = asOf(r.saved); solved = r.day;
     gone = r.missing.length ? 'The road files for ' + r.missing.join(' and ') + ' did not load: a way through there is missing.' : null;
@@ -221,7 +232,7 @@
   function xy(p) { return [p.lng, p.lat]; }
   function whole() {
     if (!legs || legs.length !== cur.pts.length - 1) return null;
-    var t = { road: 0, straight: 0, off: 0, secs: 0, open: 0, line: [], marks: [0], feats: [], roads: [], runs: [], lines: [], sums: {}, gates: 0, fords: 0, seasons: [], lists: [], offs: [] }, long = 0;
+    var t = { road: 0, straight: 0, off: 0, secs: 0, open: 0, line: [], marks: [0], feats: [], roads: [], runs: [], lines: [], sums: {}, gates: 0, fords: 0, seasons: [], lists: [], offs: [], part: [] }, long = 0;
     function add(line, kind) {
       line.forEach(function (p) {
         var last = t.line[t.line.length - 1];
@@ -246,6 +257,7 @@
         (l.offs || []).forEach(function (n) { if (t.offs.indexOf(n) < 0) t.offs.push(n); });
         (l.lists || []).forEach(function (n) { if (t.lists.indexOf(n) < 0) t.lists.push(n); });
         if (l.rubicon) t.rubicon = true;
+        [0, 1].forEach(function (k) { if ((l.bare || [])[k]) { var n = letter(i + k); if (!t.part.some(function (x) { return x[0] === n; })) t.part.push([n, l.bare[k]]); } });
       } else t.open++;
       t.marks.push(long);
     });
@@ -286,6 +298,7 @@
   }
 
   // ---- The card
+  function noRoadsAt(n, why) { return why === 'lost' ? 'The roads at ' + n + ' did not load.' : n + ' is off the map: there are no road records at that point.'; }
   function leg(l, i) {                  // the row between two points
     var li = el('li', '', 'plan-leg', list), text = el('p', '', '', li), a = cur.pts[i], b = cur.pts[i + 1], direct = metres(xy(a), xy(b));
     if (!l) { text.textContent = state === 'busy' ? 'Finding the way…' : ''; return; }
@@ -295,10 +308,12 @@
     } else if (l.ok) {
       text.textContent = miles(l.metres) + (l.via.length ? ' by ' + l.via.join(', ') : '');
       var bare = l.sums.norec + l.sums.near + l.sums.unlisted + l.sums.wide + l.sums.doubt, off = l.off.filter(function (o) { return o > 15; });
+      if (l.bare) l.bare.forEach(function (w, k) { if (w) el('p', noRoadsAt(letter(i + k), w) + ' This leg is not complete.', 'plan-warn', li); });
       if (bare > 30) el('p', miles(bare) + ' with no clear record for your vehicle', 'plan-warn', li);
       if (off.length) el('p', off.map(miles).join(' and ') + ' off the road, drawn as a straight line', '', li);
     } else {
       var who = l.end === 0 ? letter(i) : letter(i + 1);
+      if (l.why === 'hole') { text.remove(); el('p', 'A point is missing here, so no way is drawn.', 'plan-warn', li); return; }
       el('p', l.why === 'far' ? 'No connected route. ' + who + ' is over a mile from any road or trail in the records that ' + (cur.kind === 'foot' ? 'you can walk.' : 'your vehicle could use.')
         : l.why === 'closure' ? 'No connected route that day: the way is closed. The notes below say what is closed.'
         : l.why === 'shut' ? 'No connected route for you. There are roads, but the records mark part of the way private, closed to your vehicle or closed on this date, or do not list it.'
@@ -367,6 +382,8 @@
   function routeWarning(t) {
     var s = t.sums, messages = [], old = oldDay(cur);
     if (old) messages.push(old);
+    if (cur.holes) messages.push('A point could not be read: the trip is not complete.');
+    t.part.forEach(function (x) { messages.push(noRoadsAt(x[0], x[1]) + ' The trip is not complete.'); });
     // Idaho Parks' and the Forest Service's lists: their names say what each is. They hold what the way touches, and rules other than a closure: said, and Follow stays
     var listed = ((t.shut && t.shut.names) || []).concat((t.orders && t.orders.names) || []);
     if (listed.length) messages.push('Closure or rule on or touching the route: ' + listed.slice(0, 3).join('; ') + (listed.length > 3 ? ', and ' + (listed.length - 3) + ' more' : '') + '.');
@@ -421,18 +438,27 @@
     $('plan-title').hidden = !!n;
     var at = document.activeElement, row = at && at.closest && at.closest('#plan-list li'), held = row && [Array.prototype.indexOf.call(list.children, row), Array.prototype.indexOf.call(row.children, at)];
     list.textContent = ''; notes.textContent = '';
+    function holeRow(i) {
+      var h = holeAt(i);
+      if (!h) return;
+      var li = el('li', '', 'plan-leg plan-hole', list);
+      el('p', h.n === 1 ? 'A point of this trip could not be read. Set it again, or take it out.' : h.n + ' points of this trip could not be read. Set them again, or take them out.', 'plan-warn', li);
+      button(h.n === 1 ? 'Take it out' : 'Take them out', 'remove', function () { cur.holes = cur.holes.filter(function (x) { return x !== h; }); if (!cur.holes.length) delete cur.holes; if (cur.pts[i]) cur.pts[i].straight = false; changed(); $('plan-add-tap').focus(); }, li);
+    }
     cur.pts.forEach(function (p, i) {
+      holeRow(i);
       if (i) leg(legs && legs[i - 1], i - 1);
       var li = el('li', '', 'plan-point', list), mark = el('span', letter(i), 'plan-letter', li);
       mark.setAttribute('aria-hidden', 'true');
       var name = el('span', p.name || spot(p), 'plan-where', li), called = letter(i) + ', ' + name.textContent;
       [['up', 'Move ' + called + ' earlier', i > 0, function () { swap(i, i - 1); }], ['down', 'Move ' + called + ' later', i < n - 1, function () { swap(i, i + 1); }],
-        ['remove', 'Remove ' + called, true, function () { cur.pts.splice(i, 1); if (cur.pts[i]) cur.pts[i].straight = false; changed(); var next = list.querySelectorAll('[data-icon=remove]')[Math.min(i, n - 2)]; (next || $('plan-add-tap')).focus(); }]].forEach(function (d) {
+        ['remove', 'Remove ' + called, true, function () { cur.pts.splice(i, 1); closeUp(i); if (cur.pts[i]) cur.pts[i].straight = false; changed(); var next = list.querySelectorAll('[data-icon=remove]')[Math.min(i, n - 2)]; (next || $('plan-add-tap')).focus(); }]].forEach(function (d) {
         var b = button('', d[0], d[3], li);
         b.setAttribute('aria-label', d[1]);
         b.disabled = !d[2];
       });
     });
+    holeRow(n);
     if (held) {                         // the rows are new: the keyboard stays where it was
       var same = list.children[held[0]] && list.children[held[0]].children[held[1]];
       if (same) same.focus({ preventScroll: true });
@@ -443,7 +469,7 @@
     out.hidden = n < 2 || !!cur.choose; sub.hidden = true; sub.textContent = '';
     if (n > 1) {
       out.textContent = state === 'busy' ? 'Finding the way…' : state === 'failed' ? gone : !t ? '' :
-        (any ? miles(t.road + t.straight + t.off) + (legs.length > 1 ? ' in ' + legs.length + ' legs' : '') : 'No connected route') + (any && t.open ? ', ' + (t.open === 1 ? 'one leg' : t.open + ' legs') + ' without a route' : '');
+        (any ? miles(t.road + t.straight + t.off) + (legs.length > 1 ? ' in ' + legs.length + ' legs' : '') : 'No connected route') + (any && t.open ? ', ' + (t.open === 1 ? 'one leg' : t.open + ' legs') + ' without a route' : '') + (any && (t.part.length || cur.holes) ? '. Not complete' : '');
       if (any && cur.kind === 'car' && t.road > 0) {
         sub.hidden = false;
         sub.textContent = 'Roughly ' + hours(t.secs) + ' to ' + hours(t.secs * 1.5) + ' of driving, from the posted speed limit where this map has it and typical speeds for each kind of road elsewhere. Snow, rough ground and stops take longer.';
@@ -551,7 +577,7 @@
     k.lastChild.textContent = d[1] ? new Date(+d[0], +d[1] - 1, +d[2]).toLocaleDateString('en-US', d[0] === today().slice(0, 4) ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' }) : '';
     $('plan-add-marks').hidden = !B.marks().length;
     ['plan-follow', 'plan-climb', 'plan-gpx'].forEach(function (id) { $(id).disabled = !any; });
-    $('plan-follow').disabled = !any || !!t.open || !!t.off || !!t.countyClosed || !!t.inShut || !!t.ground || checking || waiting;
+    $('plan-follow').disabled = !any || !!t.open || !!t.off || !!t.part.length || !!cur.holes || !!t.countyClosed || !!t.inShut || !!t.ground || checking || waiting;
     $('plan-gpx').disabled = !any || checking || waiting;
     told = ok ? t : null;
     $('plan-see').disabled = !n;
@@ -559,6 +585,12 @@
     $('plan-keep').hidden = !cur.loose;
     $('plan-trips-open').textContent = trips.length ? 'My trips (' + trips.length + ')' : '';
     $('plan-trips-open').hidden = !trips.length;
+  }
+  function closeUp(i) {                  // point i is gone: the holes behind it move up
+    var all = cur.holes || [];
+    cur.holes = [];
+    all.forEach(function (h) { var at = h.at > i ? h.at - 1 : h.at, last = cur.holes[cur.holes.length - 1]; if (last && last.at === at) last.n += h.n; else cur.holes.push({ at: at, n: h.n }); });
+    if (!cur.holes.length) delete cur.holes;
   }
   function swap(i, j) {
     var p = cur.pts[i];
@@ -649,7 +681,7 @@
   });
   $('plan-add-tap').addEventListener('click', function () { tapping(true); show(); $('plan-tap-done').focus(); });
   $('plan-tap-done').addEventListener('click', function () { tapping(false); show(); look(); $('plan-add-tap').focus(); });
-  $('plan-undo').addEventListener('click', function () { cur.pts.pop(); changed(); });
+  $('plan-undo').addEventListener('click', function () { cur.pts.pop(); closeUp(cur.pts.length); changed(); });
   $('plan-add-search').addEventListener('click', function () {
     var box = $('find');
     bar.hidden = true; quiet = true;
@@ -737,16 +769,18 @@
     var about = 'Planned for: ' + called2(cur.kind) + (d ? ', ' + d : '') + '. ' + said + (said ? ' ' : '') + words() + ' This is not the legal authority. ' +
       'Roads © OpenStreetMap contributors, Open Database License (ODbL) 1.0, opendatacommons.org/licenses/odbl/1-0/, with ' + (land() === 'CH' ? 'trail classes © swisstopo' : land() === 'ON' ? 'Ontario Trail Network and Ministry of Natural Resources records (Open Government Licence – Ontario)' : 'Forest Service and BLM records') + ' where they match.';
     var tripDay = picked(cur) || (solved && solved !== today() ? solved : '');      // '': today, at each place by its own time zone
-    function shut(lines) { return B.permits && B.permits.closedGround(lines, tripDay) ? 'CLOSED GROUND: ' : told && (told.countyClosed || told.inShut) ? 'CLOSED: ' : told && [told.shut, told.orders].some(function (x) { return x && x.names && x.names.length; }) ? 'CHECK CLOSURES: ' : ''; }
+    function shut(lines) { return (told && told.part.length || cur.holes ? 'NOT COMPLETE: ' : '') + shutWord(lines); }
+    function shutWord(lines) { return B.permits && B.permits.closedGround(lines, tripDay) ? 'CLOSED GROUND: ' : told && (told.countyClosed || told.inShut) ? 'CLOSED: ' : told && [told.shut, told.orders].some(function (x) { return x && x.names && x.names.length; }) ? 'CHECK CLOSURES: ' : ''; }
     var across = (!B.permits || !B.permits.ready() ? ['Not checked for permits, timed entry and closures.'] : B.permits.tripAlerts(t.lines, cur.kind, d).concat(B.permits.grounds(t.lines, tripDay))).concat('A straight line between two points, not a road or trail. Not checked on the ground.', said, words()).join(' ');
     B.saveAs({ file: cur.name || 'trip', name: called(), desc: about, osm: true, words: 'Your points and the route, with its warnings. ' + (t.open ? 'A leg without a route is not in it.' : ''),
       points: cur.pts.map(function (p, i) { return { at: xy(p), name: letter(i) + (p.name ? ' ' + p.name : '') }; }),
       tracks: (t.roads.length ? [{ name: shut(t.roads) + called(), desc: about, segs: t.roads }] : []).concat(t.lines.length ? [{ name: shut(t.lines) + 'Straight lines, not a road or trail', desc: across, segs: t.lines }] : []) });
   });
+  function holes(i) { var h = holeAt(i), s = ''; for (var k = 0; h && k < h.n; k++) s += 'x,x,0,~'; return s; }      // the hole goes with the link
   function link() {                      // after the #: never reaches a server
-    return window.location.origin + '/map#trip=1~' + cur.kind + '~' + encodeURIComponent(cur.name) + '~' + (picked(cur) ? cur.day + '~' : '') + cur.pts.map(function (p) {
-      return p.lat.toFixed(5) + ',' + p.lng.toFixed(5) + ',' + (p.straight ? 1 : 0) + ',' + encodeURIComponent(p.name);
-    }).join('~');
+    return window.location.origin + '/map#trip=1~' + cur.kind + '~' + encodeURIComponent(cur.name) + '~' + (picked(cur) ? cur.day + '~' : '') + cur.pts.map(function (p, i) {
+      return holes(i) + p.lat.toFixed(5) + ',' + p.lng.toFixed(5) + ',' + (p.straight ? 1 : 0) + ',' + encodeURIComponent(p.name);
+    }).join('~') + holes(cur.pts.length).replace(/^(.*)~$/, '~$1');
   }
   $('plan-send').addEventListener('click', function () {
     var at = link(), full = called() + ', planned on Trailcheat. Not checked on the ground: ' + (/^(CH|ON)$/.test(land()) ? 'the signs decide' : 'signs and the motor vehicle use map decide') + '.\n' + at;
@@ -765,7 +799,7 @@
       var t = read({ kind: f[0], name: f[1], day: dated, pts: f.slice(2).map(function (s) { var q = s.split(','); return { lat: parseFloat(q[0]), lng: parseFloat(q[1]), straight: q[2] === '1', name: q.slice(3).join(',') }; }) });
       if (!t || !t.pts.length) throw new Error('empty');
       t.loose = true;
-      var lost = f.length - 2 - t.pts.length;
+      var lost = (t.holes || []).reduce(function (n, h) { return n + h.n; }, 0);
       if (B.stand && B.stand.on()) { B.toast('Leave the standing view first, then open the link again.', true); return; }      // the visitor's own trip stays
       drop();
       cur = t;
