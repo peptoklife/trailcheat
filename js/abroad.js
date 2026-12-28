@@ -19,7 +19,7 @@
     show: { sites: ['siteHut', 'siteCamp', 'siteLift', 'siteParking'], ski: ['lift'], roads: ['roadMain', 'roadOther', 'roadClosed'], trails: ['trailHiking', 'trailMountain', 'trailAlpine', 'trailFerrata', 'trailUnsigned'], land: ['landOther'] } } };
   // Ontario: what is said beside each layer. The rules were read on the official pages on December 27, 2026 (js/ontario.js has the links).
   WORDS.ON = { topo: 'the Province of Ontario', at: 'In Ontario: ', has: ['hunting', 'gates'],
-    fresh: 'Ontario is new on this map, in 27 squares from Niagara to Algonquin, Lake Superior and Thunder Bay. Not here yet: closures, snowmobile trails, club maps, and saving map pictures for offline.', page: '/ontario',
+    fresh: 'Ontario is new on this map, in 30 squares from Niagara to Algonquin, Lake Superior and Thunder Bay. Not here yet: closures, snowmobile trails, club maps, and saving map pictures for offline.', page: '/ontario',
     notes: { trails: 'from the Ontario Trail Network and OpenStreetMap. Solid brown: motor use is on record. Tap a trail for the uses, who runs it and which pass it asks for. Closures are not known here.',
       roads: 'from OpenStreetMap and the Ministry of Natural Resources. Small streets in towns are left to the base map. Rules for ATVs and side-by-sides on roads differ by municipality (Ontario Regulation 316/03): ask there first.',
       land: 'Crown land, parks, conservation reserves, First Nation land and local forests, from the province and OpenStreetMap. Tap the land for its rules. Unshaded ground may be private. Boundaries are approximate.',

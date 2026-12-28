@@ -10,7 +10,8 @@ PLACES = [("Halfway House", True), ("Caretaker's House", True), ("House Rock", F
 LINES = [("697 Carr Ave Driveway", None, None, False), ("To Grandma's House", None, None, False), ("Barcellos Private Road", None, "Private trail", False),
          ("Private - Page and Miller", "Private Road", "Private trail", False), ("Private Road To Electric Lake 5371", "Private Road", "Private Road", False),
          ("Highlands Private", "Highlands Private", "Private trail", False), ("Old Lesamiz Trail (abandoned)",) + ("Old Lesamiz Trail (abandoned)",) * 2 + (False,),
-         *[(n, n, n, True) for n in ("Trail to Your Mom's House", "Private Idaho", "Private Hill Road", "Trout Creek Driveway 169", "4000 Foot Road", "20 Mule Team Drive",
+         ("access from 3420 Toro Lane - approx location", None, None, False), ("■ Chert Road ■", "Chert Road", "Chert Road", True), ("♦", None, None, False),
+         *[(n, n, n, True) for n in ("Road to 7000 Foot Camp Road", "Trail to Your Mom's House", "Private Idaho", "Private Hill Road", "Trout Creek Driveway 169", "4000 Foot Road", "20 Mule Team Drive",
                                      "700 East Circle", "House Rock Road", "Residence Club Drive", "La Garita Stock Driveway", "100 Acre Wood Lane")]]
 
 for name, icon, want in SITES:
