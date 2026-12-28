@@ -410,7 +410,7 @@
     apart = now;
     spin();
   });
-  ['pointerup', 'pointercancel'].forEach(function (n) {
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) {
     disc.addEventListener(n, function (e) {
       if (!fingers[e.pointerId]) return;
       delete fingers[e.pointerId];
@@ -420,6 +420,7 @@
       if (spun && !Object.keys(fingers).length) { spun = false; if (view) B.stand.turn(0, true); }
     });
   });
+  window.addEventListener('blur', function () { fingers = {}; tap = null; apart = 0; angle = null; spun = false; });      // the finger was lifted somewhere we cannot see
   function toward(x, y) {
     var r = disc.getBoundingClientRect(), dx = x - r.left - r.width / 2, dy = r.top + r.height / 2 - y;
     if (!view || Math.hypot(dx, dy) < 12) return;                    // on the visitor: no direction
