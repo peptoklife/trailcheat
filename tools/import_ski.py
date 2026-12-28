@@ -687,14 +687,17 @@ def patrol(slug, html):
     """The number of the ski patrol where the finished page has none (data/ski_patrol.json: read on the resort's own page, with that page and the day). Check: tools/check_ski_patrol.py"""
     html = re.sub(r'href="tel:\+1(\d{10})(\d+)"', r'style="display:inline-flex;align-items:center;min-height:44px" href="tel:+1\1,\2"', html)          # an extension is dialed after the number, not as more digits of it
     q = json.loads(read(ROOT, "data", "ski_patrol.json")).get(slug)
+    older = r'(?<=<p>Ski Patrol: )<a class="tel"[^>]*>[^<]*</a> while lifts run\. Outside operating hours call (?=<a href="tel:911">)'          # a number without its page and day (written by the ski project): never shown
+    html = re.sub(older, "No patrol phone number was found. In an emergency tell any lift operator or call ", html)
     if not q:
         return html
     def tel(n, ext=None):
         return f'<a class="tel" style="display:inline-flex;align-items:center;min-height:44px" href="tel:+1{n.replace("-", "")}{"," + ext if ext else ""}">({n[:3]}) {n[4:]}{" ext. " + ext if ext else ""}</a>'
     new = ((f'{escape(q["label"])} ' if "label" in q else "") + tel(q["number"], q.get("ext")) + (f' ({escape(q["only"])})' if "only" in q else "")
-           + "".join(f", {escape(name)} {tel(n)}" for name, n in q.get("also", []))
+           + "".join(f", {escape(name)} {tel(*n)}" for name, *n in q.get("also", []))
            + f', from <a href="{escape(q["page"])}" target="_blank" rel="noopener">the resort’s own page</a>, read {escape(q["read"])}. '
            + (f'The resort writes: “{escape(q["words"])}.” If no lifts run or nobody answers, call ' if "words" in q else
+              f'The resort writes: “{escape(q["asks"])}.” You can also call the patrol of your side or tell any lift operator. Emergency: ' if "asks" in q else
               "The resort asks that when a life is in danger you call 911 first, then patrol. You can also tell any lift operator. Emergency: " if "first911" in q else
               f"In an emergency call {'the patrol of your side' if 'also' in q else 'it'}, tell any lift operator or call "))
     old = "No patrol phone number was found. In an emergency tell any lift operator or call "
