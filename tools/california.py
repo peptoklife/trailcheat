@@ -101,7 +101,7 @@ def not_public(a):
 
 # Bought by the public since the record was made (PAD-US 4.1 still has California's list of 2022): its name in the record -> its name today, checked by hand on the agency's own page.
 # San Geronimo, Marin County: the old golf course, there the Trust for Public Land's. Marin County Parks manages the park (sunrise to sunset; walking, bicycles, horses), the county's
-# Fire Department the Commons with the parking. No motor use is listed. https://www.parks.marincounty.gov/parkspreserves/parks/san-geronimo-park (read 28 Dec 2026)
+# Fire Department the Commons with the parking. No motor use is listed. The county's own page on San Geronimo Park, read by hand 28 Dec 2026 (layers/permits.json has its link)
 PUBLIC_NOW = {"San Geronimo County Park": "San Geronimo Park and Commons"}
 
 
