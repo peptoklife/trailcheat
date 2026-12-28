@@ -152,15 +152,15 @@ MOTORWAY = re.compile("motorway|trunk|primary|secondary|tertiary")
 # Whose a local reserve or forest is. Its own name says it is public, or an official page did (read 27 Dec 2026: rvca.ca, leedsgrenville.com's forest map, lakeheadca.com,
 # heritagetrust.on.ca, simcoe.ca). The others (land trusts, nature clubs, research forests) are shaded too, and a tap says that this map does not know whose they are.
 PUBLIC = re.compile(r"\bconservation (area\w*|reserve|park)\b|^frontenac provincial park$|\b(county|regional|community|municipal|township|town) (forest|tract)|management area|"
-                    r"^(ganaraska|limerick) forest|^wishart conservation forest|fleetwood creek|^scout valley|^north barr forest tract|^niagara glen|"
-                    # the York Regional Forest, as york.ca lists its tracts, and Niagara Parks' own page (both read 28 Dec 2026)
-                    r"^(bendor and graves|brown hill|clarke|cronsberry|dainty|davis drive|eldred king|hall|happy valley|hollidge|metro road|mitchell|north|patterson|pefferlaw|porritt|robinson|"
-                    r"scout|zephyr (north|south)) tract$", re.I)
+                    r"^(ganaraska|limerick) forest|^wishart conservation forest|fleetwood creek|^scout valley|^north barr forest tract|^niagara glen", re.I)      # Niagara Parks' own page, read 28 Dec 2026
+# The York Regional Forest, as york.ca lists its tracts (read 28 Dec 2026): only in that square, "North Tract" can be anybody's elsewhere
+YORK = re.compile(r"^(bendor and graves|brown hill|clarke|cronsberry|dainty|davis drive|eldred king|hall|happy valley|hollidge|metro road|mitchell|north|patterson|pefferlaw|porritt|robinson|"
+                  r"scout|zephyr (north|south)) tract$", re.I)
 NO_PARK = re.compile(r"\bski\b|\bwaterworks\b|\btrails?( system| map)?$|^crown land\b|^dofasco", re.I)      # a business, a trail, a parcel: not shaded
 
 
 def local(name):
-    return None if NO_PARK.search(name) else "Conservation area or local forest" if PUBLIC.search(name) else "Nature reserve or forest, owner not on record"
+    return None if NO_PARK.search(name) else "Conservation area or local forest" if PUBLIC.search(name) or areas.AREA == "york" and YORK.search(name) else "Nature reserve or forest, owner not on record"
 
 
 CITY = re.compile(r"(city|town|region|municipality|regional municipality) of\b", re.I)
