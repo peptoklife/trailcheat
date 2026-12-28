@@ -151,7 +151,7 @@ class OnLine:
     (Broken Arrow's lay 200 m off the jeep road, on the hiking trail of that name)."""
 
     def __init__(self, folder, usual):
-        self.folder, self.usual, self.of, self.source, self.all = folder, usual, None, None, []
+        self.folder, self.usual, self.of, self.source, self.all, self.listed = folder, usual, None, None, [], {}
         data = Path(areas.ROOT) / "data"
         self.data = data if folder.name == "granite" else data / folder.name
 
@@ -168,6 +168,8 @@ class OnLine:
                     self.all.append(here)
                     for name in {p.get("name"), p.get("part"), p.get("also")} - {None, ""}:
                         self.of.setdefault(plain(name), []).append(here)
+                        if source.startswith("mvum") or source == "roads_added" and p.get("open"):
+                            self.listed.setdefault(plain(name), []).append(feature["geometry"])
 
     def spot(self, name, kind, box):
         """On a line we draw under one of the trail's names; else where a source has the name and we draw the line under another
@@ -179,6 +181,11 @@ class OnLine:
         names = self.usual.get(plain(name), {plain(name)})
         found = [line for key in names for line in self.of.get(key, [])]      # (for motors, its shape)
         foot = kind in (KIND["bike"], KIND["hike"])
+        if not foot:                   # a piece an agency lists first, and of those the one with this very name: its card tells the rider more
+            for of in ([plain(name)], names):
+                at = self.nearest([g for key in of for g in self.listed.get(key, [])], box)
+                if at:
+                    return at
         at = self.nearest([g for motor, g in found if motor or foot], box)
         if at:
             return at
