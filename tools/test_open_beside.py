@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Two of BLM's routes side by side, one closed and one open: both stay, each with its own words. Right on each other they are one road, and it is closed. Made-up lines, no network.
+"""Two of BLM's routes side by side, one closed and one open: both stay, each with its own words. Right on each other they are one road, and it is closed.
+And BLM's short records: kept where they join on to another line, left out where they stand alone. Made-up lines, no network.
 
     ~/.cache/trailcheat/venv/bin/python tools/test_open_beside.py
 """
@@ -20,7 +21,7 @@ NOTE = "BLM: closed to motor vehicles"
 
 
 def line(north, start=0, end=1000):
-    return {"type": "LineString", "coordinates": [[LON + x / fetch_roads.KX, LAT + north / fetch_roads.KY] for x in range(start, end + 1, 50)]}
+    return {"type": "LineString", "coordinates": [[LON + x / fetch_roads.KX, LAT + north / fetch_roads.KY] for x in range(start, end + 1, 10)]}
 
 
 def shut(north, *at):
@@ -31,7 +32,7 @@ def free(north, *at):
     return ("open", "", line(north, *at), {"open": True})
 
 
-def run(blm, trails=(), osm=()):
+def run(blm, trails=(), osm=(), total=False):
     blm_public.road_items = lambda state: list(blm) if state == "NV" else []
     fetch_roads.arcgis = lambda *a, **k: []
     fetch_roads.overpass = lambda q: [{"tags": {"highway": "track"}, "geometry": [{"lon": x, "lat": y} for x, y in g["coordinates"]]} for g in osm]
@@ -49,7 +50,7 @@ def run(blm, trails=(), osm=()):
         p, c = f["properties"], f["geometry"]["coordinates"]
         assert (p["kind"] == "closed") == (p.get("note") == NOTE) and (p["kind"] == "open") == bool(p.get("open")), p      # each with its own words
         got.append((p["kind"], round(abs(c[-1][0] - c[0][0]) * fetch_roads.KX / 100)))
-    return sorted(got)
+    return sorted(got) if not total else (len(got), round(sum(abs(f["geometry"]["coordinates"][-1][0] - f["geometry"]["coordinates"][0][0]) for f in out) * fetch_roads.KX))
 
 
 CASES = [      # (kind, length in 100 m)
@@ -63,10 +64,28 @@ CASES = [      # (kind, length in 100 m)
     ("two closed ones 10 m apart", run([shut(10), shut(0)]), [("closed", 10)]),
     ("an OpenStreetMap track beside a closed one is no road of its own", run([shut(0)], osm=[line(10)]), [("closed", 10)]),
 ]
+chain = [free(0, x, x + 60) for x in range(0, 600, 60)]
+SHORT = [      # (pieces, metres)
+    ("a chain of ten records of 60 m", run(chain, total=True), (10, 600)),
+    ("the same out of order", run(chain[::-1], total=True), (10, 600)),
+    ("a closed chain", run([shut(0, x, x + 60) for x in range(0, 600, 60)], total=True), (10, 600)),
+    ("one record of 60 m alone", run([free(0, 0, 60)], total=True), (0, 0)),
+    ("one of 60 m that goes on from a road on the map", run([free(0, 1000, 1060)], trails=[line(0)], total=True), (1, 60)),
+    ("one of 60 m that lies on a road on the map", run([free(3, 500, 560)], trails=[line(0)], total=True), (0, 0)),
+    ("a chain of 20 m records", run([free(0, x, x + 20) for x in range(0, 600, 20)], total=True), (30, 600)),
+    ("a chain of 60 m records that is a copy of a road 12 m beside it", run([shut(12, x, x + 60) for x in range(0, 600, 60)], trails=[line(0)], total=True), (0, 0)),
+    ("an OpenStreetMap track of 60 m keeps its rule", run([], osm=[line(0, 0, 60)], total=True), (0, 0)),
+]
 wrong = 0
+for what, found, want in SHORT:
+    if found[0] != want[0] or abs(found[1] - want[1]) > 40:
+        wrong += 1
+        print("WRONG:", what, "\n  want", want, "\n  got ", found)
+print("short records:", len(SHORT) - wrong, "of", len(SHORT), "cases right")
+bad, wrong = wrong, 0
 for what, found, want in CASES:
     if len(found) != len(want) or any(a[0] != b[0] or abs(a[1] - b[1]) > 1 for a, b in zip(found, want)):
         wrong += 1
         print("WRONG:", what, "\n  want", want, "\n  got ", found)
 print("open beside closed:", len(CASES) - wrong, "of", len(CASES), "cases right")
-sys.exit(1 if wrong else 0)
+sys.exit(1 if wrong or bad else 0)

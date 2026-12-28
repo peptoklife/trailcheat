@@ -377,17 +377,44 @@ def main():
     barred = {s for e in ways if shut(e.get("tags", {})) for s in utah.spread([(q["lon"], q["lat"]) for q in e["geometry"]])}
     if areas.UTAH:                   # off: BLM allows motor vehicles only on the routes it lists there, and this one is not listed
         listed, ground = utah.only_listed_routes()
+    # BLM cuts its routes into short records: where each of them runs, so that a short one that joins on to another is kept
+    pieces = {}
+    for n, line in enumerate(line for _, _, g, *_ in blm for line in parts(g)):
+        for q in dense(line):
+            pieces.setdefault(key(q), []).append((n, q))
+
+    def joined(p, own):
+        """Does another record of BLM's, or a line on the map, pass this end?"""
+        return lines.reach(p)[0] <= JOIN or any(n != own and math.hypot((q[0] - p[0]) * KX, (q[1] - p[1]) * KY) <= ON_TOP for n, q in lines.near(pieces, p))
+
+    def short_one(pts, own, listed):
+        """A record too short for the rule below: a part of a route when it joins on to another line and six tenths of it have no line beside them.
+        A line that only meets it at one of its ends is not beside it."""
+        ends = (pts[0], pts[-1])
+        if not (joined(ends[0], own) or joined(ends[1], own)):
+            return False
+        def alone(p):
+            if not lines.covered(p, listed):
+                return True
+            q = lines.reach(p, listed)[1]
+            return q is not None and min(math.hypot((q[0] - e[0]) * KX, (q[1] - e[1]) * KY) for e in ends) <= ON_TOP
+        return sum(map(alone, pts)) >= 0.6 * len(pts)
+
     out = []
     for source, items in (("Forest Service", fs), ("BLM", blm), ("Washington DNR", dnr), ("Pennsylvania Game Commission", game), ("USGS", usgs), ("OpenStreetMap", osm)):
-        miles, short = 0, source == "BLM" and areas.UTAH
+        miles, short, own = 0, source == "BLM", -1
         for kind, rid, g, *more in items:
             open_too = source == "BLM" and kind != "closed"         # BLM leaves this one open: a closed line close beside it does not take its place
             for line in parts(g):
+                own += 1
                 xs, ys = [c[0] for c in line], [c[1] for c in line]
                 if areas.GRIDDED and (max(xs) < BOX[0] - 0.02 or min(xs) > BOX[2] + 0.02 or max(ys) < BOX[1] - 0.02 or min(ys) > BOX[3] + 0.02):
                     continue          # one Forest Service record can hold pieces far apart (one here had a piece in Virginia)
                 run, runs, new, pts = [], [], [], dense(line)
-                for i, p in enumerate(pts + [None]):
+                # BLM cuts its routes into short records, and leaving those out made holes in routes that it lists from end to end
+                if short and len(pts) * STEP < SHORTEST + 60 and short_one(pts, own, open_too):
+                    new.append(pts)
+                for i, p in enumerate([] if new else pts + [None]):
                     # past the square's edge the next square draws the road, with what its agency says about it
                     if p is not None and not lines.covered(p, open_too) and not (areas.UTAH and source in ("USGS", "OpenStreetMap") and next_door(p)):
                         run.append(i)
@@ -407,8 +434,7 @@ def main():
                     else:
                         whole.append(list(r))
                 for r in whole:
-                    # Utah: BLM cuts its routes into short records, and leaving those out made holes in a route it lists from end to end
-                    if len(r) * STEP >= SHORTEST or short and len(r) * STEP >= 28 and (kind == "closed" or len(r) >= 0.6 * len(pts)):
+                    if len(r) * STEP >= SHORTEST or short and kind == "closed" and len(r) * STEP >= 28 and (joined(pts[r[0]], own) or joined(pts[r[-1]], own)):
                         new.append(join(pts, r[0], -1, open_too)[::-1] + [pts[k] for k in r] + join(pts, r[-1], 1, open_too))
                 if source == "BLM" and kind != "closed" and barred:
                     new = [part for r in new for part in where_barred(r, barred)]
