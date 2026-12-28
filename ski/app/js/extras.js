@@ -45,7 +45,7 @@
       drawCone();
       pill.textContent = names(facing);
       var now = Date.now();
-      if (following && now - lastTurn > 90 && !map.isMoving() && Math.abs(((facing - map.getBearing() + 540) % 360) - 180) > 1.5) { lastTurn = now; map.jumpTo({ bearing: facing }, { geolocateSource: true }); }     // the mark keeps the map following your dot
+      if (following && !document.documentElement.classList.contains('standing') && now - lastTurn > 90 && !map.isMoving() && Math.abs(((facing - map.getBearing() + 540) % 360) - 180) > 1.5) { lastTurn = now; map.jumpTo({ bearing: facing }, { geolocateSource: true }); }     // the mark keeps the map following your dot
     }
     var listening = false;
     function listen() {
@@ -217,6 +217,48 @@
 
     /* ---------- saving for no signal */
     var slug = o.base.replace(/\//g, ''), state = $('save-state'), act = $('save-now'), drop = $('save-drop'), pack = null, busy = false;
+  /* A newer version of this page: its worker asks which code runs here. While <html data-busy> is set (saving, looking around, directions), the reload waits */
+  (function () {
+    var slug = o.base.replace(/^\/ski\/|\/$/g, ''), me = document.documentElement.dataset, sw = navigator.serviceWorker, KEY = 'fresh-' + slug, waiting = false;
+    function say(words) {
+      var p = document.getElementById('older');
+      if (!p) { p = document.createElement('p'); p.id = 'older'; p.setAttribute('role', 'alert'); addEventListener('click', function () { setTimeout(place, 50); }); }
+      p.textContent = words; place(p);
+    }
+    function place(p) {          // where it is seen: at the top of an open sheet, or under the red line
+      p = p && p.id === 'older' ? p : document.getElementById('older'); var sheet = document.querySelector('.sheet:not([hidden])'), strip = document.querySelector('.strip');
+      if (sheet) { if (sheet.firstChild !== p) sheet.insertBefore(p, sheet.firstChild); } else if (strip) { if (strip.nextSibling !== p) strip.parentNode.insertBefore(p, strip.nextSibling); } else document.body.insertBefore(p, document.body.firstChild);
+    }
+    function tried(v) { try { if (v) sessionStorage.setItem(KEY, v); return sessionStorage.getItem(KEY); } catch (e) { return v ? null : me.code; } }          // no memory: never reload in a circle
+    function newer(words) {          // unless this very page is the newest one: only its copy for no signal is behind then
+      var over = false, end = setTimeout(done, 10000);
+      function done(t) { if (over) return; over = true; clearTimeout(end); if (!t || t.indexOf('data-code="' + me.code + '"') < 0) say(words); }
+      fetch('/ski/' + slug, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(done, function () { done(); });
+    }
+    function renew(code) {
+      if (code === me.code) return;
+      if (tried() === code) return newer('A newer version of this map is out, but it could not be loaded. Words and warnings here may be old. Close this page and open it again with a signal.');
+      if (me.busy || from.value || to.value || document.body.classList.contains('wx-on')) { say('A newer version of this map is ready. It loads when you are done here.'); if (!waiting) { waiting = true; setTimeout(function () { waiting = false; renew(code); }, 1000); } return; }
+      if (tried(code) !== code) return say('A newer version of this map is ready. Reload this page.');
+      say('Loading a newer version of this map.'); location.reload();
+    }
+    if (!sw || !me.code) return;
+    sw.addEventListener('message', function (e) { var d = e.data || {}; if (d.fresh !== slug) return; if (e.ports[0]) e.ports[0].postMessage(me.code); renew(d.code); });
+    if (sw.startMessages) sw.startMessages();
+    function watch(r) {
+      if (!r) return;
+      function installing() {
+        var w = r.installing; if (!w || !r.active) return;
+        var slow = setTimeout(no, 60000);
+        function no() { newer('A newer version of this map may be out, but it has not loaded. Words and warnings here may be old. Open it with a good signal.'); }
+        w.addEventListener('statechange', function () { if (w.state === 'installing') return; clearTimeout(slow); if (w.state === 'redundant') no(); });
+      }
+      installing(); r.addEventListener('updatefound', installing);
+      function ask() { if (!document.hidden) r.update().catch(function () {}); }          // a page left open for days asks again when it is looked at
+      document.addEventListener('visibilitychange', ask); addEventListener('online', ask);
+    }
+    (function find(n) { sw.getRegistration('/ski/' + slug).then(function (r) { if (r && r.scope.slice(-slug.length) === slug) watch(r); else if (n) setTimeout(function () { find(n - 1); }, 1000); }); })(60);
+  })();
     var MARK = o.base + 'saved.json', PRE = 'map-' + slug + '-';
     var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     var home = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
@@ -244,7 +286,7 @@
     }
     function save() {
       if (busy || !pack) return;
-      busy = true; act.disabled = true;
+      busy = true; act.disabled = true; document.documentElement.dataset.busy = document.documentElement.dataset.saving = '1';
       var bar = $('save-bar'), done = 0, bad = 0, name = PRE + pack.v, list = pack.files.slice(), cache;
       bar.hidden = false; bar.value = 0; state.textContent = 'Saving. Keep this page open.';
       if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
@@ -265,7 +307,7 @@
       }).then(function () { return caches.keys(); }).then(function (ks) {
         return Promise.all(ks.filter(function (k) { return k.indexOf(PRE) === 0 && k !== name; }).map(function (k) { return caches.delete(k); }));
       }).then(look, function () { state.textContent = 'Not everything was saved. Check your signal and free space, then tap again to finish.'; act.textContent = 'Finish saving'; })
-        .then(function () { busy = false; act.disabled = false; bar.hidden = true; });
+        .catch(function (e) { console.error(e); state.textContent = 'The map is saved, but this page could not check it. Close this panel and open it again.'; }).then(function () { busy = false; act.disabled = false; delete document.documentElement.dataset.saving; if (!document.documentElement.dataset.looking) delete document.documentElement.dataset.busy; bar.hidden = true; });
     }
     act.addEventListener('click', save);
     drop.addEventListener('click', function () {
