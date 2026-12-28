@@ -258,6 +258,46 @@ for k, (lie, several, want) in enumerate(TOGETHER):
         assert not isinstance(w, str) or recs.table[rec][1] == w, (k, name, recs.table[rec])
 print(f"ways side by side and end to end: {len(TOGETHER)} of {len(TOGETHER)} cases right")
 print(f"bans beside a listed trail: {len(BANS)} of {len(BANS)} cases right")
+
+
+# Two agencies on one track: who may use it comes from the record that fits best, and a closure of the other one is kept with it (28 Dec 2026)
+def blm(name, note, off=0, layer="trails", **p):
+    return layer, feature(off, name=name, motor=1, use="ATV trail", src="B", **({"note": note} if note else {}), **p)
+
+
+SHUT = "BLM: Closed May 1 - October 31"
+TWO = [      # what lies there, the name of the way, is it a highway, what the record says of the other one
+    ([mvum("Ridge Trail"), blm("Ridge Trail", SHUT, 3)], "Ridge Trail", False, SHUT),
+    ([mvum("Ridge Trail"), blm("Ridge Trail", SHUT, 3)], "", False, SHUT),
+    ([mvum("Ridge Trail"), blm("", SHUT, 3)], "Ridge Trail", False, SHUT),
+    ([mvum("Ridge Trail"), blm("Ridge Trail", "BLM: Listed as impassable", 3)], "Ridge Trail", False, "BLM: Listed as impassable"),
+    ([mvum("Ridge Trail"), blm("Creek Trail", SHUT, 3)], "Ridge Trail", False, None),             # another trail beside it
+    ([mvum("Ridge Trail"), blm("Ridge Trail", None, 3)], "Ridge Trail", False, None),             # nothing closed
+    ([mvum("Ridge Trail"), blm("Ridge Trail", SHUT, 40)], "Ridge Trail", False, None),            # too far away
+    ([mvum("Ridge Road", layer="mvum_roads"), blm("Ridge Road", SHUT, 3)], "Ridge Road", True, None),      # a trail beside a highway
+]
+for lie, name, big, want in TWO:
+    br.layer = lambda layer, area=None, lie=lie: [f for n, f in lie if n == layer]
+    recs = br.Records()
+    got, certain = recs.match(line(), name, big)
+    row = recs.table[got]
+    assert row[0] in "RT" and certain and (row[13] if len(row) > 13 else None) == want, (name, want, row, certain)
+    assert recs.match(line(), name, big)[0] == got
+br.layer = lambda layer, area=None: [f for n, f in (blm("Ridge Trail", "BLM: Only vehicles 50 inches wide or less"), blm("Ridge Trail", SHUT, 3)) if n == layer]
+recs = br.Records()
+row = recs.table[recs.match(line(), "Ridge Trail")[0]]
+assert "50 inches" in row[3] and SHUT in row[3], row
+DAYS = {"Loop (Closed in Winter)": br.WINTER, "Loop (Closed May 1 - October 31)": "05/01-10/31", "Loop closed May - October": "05/01-10/31", "Loop (Closed 11/15-4/30)": "11/15-04/30", "Loop (Closed Nov 15 through Apr 30)": "11/15-04/30",
+        "Dog Slaughter Trail #414 CLOSED 4/19/2024": "01/01-12/31", "Loop (Closed for Mud Season)": "01/01-12/31", "Loop (Closed)": "", "Loop (Closed to ATVs)": "", "Closed Creek Trail": "", "Loop": ""}      # the same names as in tools/check_vehicles.js
+assert {n: br.name_days(n) for n in DAYS} == DAYS, {n: br.name_days(n) for n in DAYS}
+IDP, FIFTY = {"motor": True, "use": "ATV trail", "name": "Loop", "by": "Idaho Parks and Recreation", "state": "Vehicles 50 inches wide or less"}, [      # a state's list: its real limit of 50 inches is kept, silence is not a limit
+    ({}, ["N", "Loop", "", "50"]), ({"note": "State record: Closed November 1 - March 31"}, ["N", "Loop", "11/01-03/31", "50"]), ({"note": "State record: Closed part of the year, dates not listed"}, None), ({"state": ""}, None), ({"use": "UTV trail"}, None),
+    ({"wilderness": True}, None), ({"by": "Minnesota state trail records of 05/2020, from USGS", "state": ""}, ["N", "Loop", "", "50"]), ({"by": "Washington State trails database", "state": ""}, None),
+    ({"by": "New Hampshire trail records", "state": "", "note": "State record: only vehicles 50 inches wide or less"}, ["N", "Loop", "", "50"]), ({"by": ""}, None)]
+for more, want in FIFTY:
+    assert br.season({**IDP, **more}) == want, (more, br.season({**IDP, **more}))
+print(f"50 inches on a state's list: {len(FIFTY)} of {len(FIFTY)} right")
+print(f"two agencies: {len(TWO) + 1} of {len(TWO) + 1} right; days in names: {len(DAYS)} of {len(DAYS)}")
 print(f"routes: {len(CASES)} of {len(CASES)} cases right")
 
 for tags, want in [({"highway": "track", "winter_road": "yes"}, True), ({"highway": "path", "winter_road": "yes", "foot": "yes"}, True), ({"highway": "unclassified", "ice_road": "yes"}, True), ({"highway": "path", "ice_road": "yes"}, True),
