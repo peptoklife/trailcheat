@@ -5,6 +5,7 @@ with a "Closed" rule says by hand what the words mean: "shut" is a list of closu
   name    what is closed, for people              who    "all", "motor", "wheels" (motors and bicycles) or a list of ways to travel
   on      exactly these names or numbers          way 1  only along the lines in "way" of the place     in  only inside these boxes     not  never these names
   shape 1 every road inside the outline of the place ("shape"), but not the highways through it: only where the words close all of them to "who"
+  every 1 with shape: the highways in the outline too, whatever their class; one that stays open is left out of the outline itself
   days    [first, last] as in the rule; an empty or missing last one: no end is known, and it stays closed until somebody has read that it is open
   late 1  a yearly closure that can go on after its last day ("until the road is dry"; "dry" or "longer" in the rule): used last for 93 days after it
   usual   the day by which the agency itself says it usually opens or plans to ("late May or June": June 30): from then on used last, with "check first"
@@ -21,7 +22,7 @@ import datetime
 import re
 
 KINDS = ("car", "utv", "atv", "motorcycle", "bicycle", "foot")
-FIELDS = {"name", "who", "days", "late", "usual", "way", "on", "not", "in", "unsure", "shape", "look", "hand", "opens"}
+FIELDS = {"name", "who", "days", "late", "usual", "way", "on", "not", "in", "unsure", "shape", "look", "hand", "opens", "every"}
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 ONCE, YEARLY = r"\d{4}-\d\d-\d\d", r"\d\d-(\d\d|sat1|sun1|mon1|tue1)"
 
@@ -138,6 +139,8 @@ def wrong(h):
             bad("who: all, motor, wheels or a list of " + ", ".join(KINDS))
         if s.get("shape", 1) != 1 or s.get("shape") and not h.get("shape"):
             bad("shape is 1, and the place needs its outline")
+        if s.get("every", 1) != 1 or s.get("every") and not s.get("shape"):
+            bad("every is 1, and goes with shape")
         if not (s.get("on") or s.get("in") or s.get("way") or s.get("shape")):
             bad("says nowhere what is closed (on, in or way)")
         if s.get("way", 1) != 1 or s.get("way") and not h.get("way"):
@@ -168,7 +171,7 @@ def wrong(h):
             bad("late is 1, for a closure with a last day every year")
         if "hand" in s and (s["hand"] != 1 or b or s.get("look")):
             bad("hand is 1, for a closure without an end or a day to look")
-        if "look" in s and (b or not any(r[3:] == [s["look"], "look"] for r in rules)):
+        if "look" in s and (b or not any(r[3:] == [s["look"], "look"] for r in h["rules"])):
             bad("look is the day to look again of the rule, for a closure without an end")
         if "usual" in s:
             if b or not re.fullmatch(ONCE, s["usual"]) or not h["read"] < s["usual"]:

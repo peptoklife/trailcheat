@@ -102,7 +102,7 @@
     return Array.from(selected);
   }
   var airports = [];
-  var NAMES = 'layers/names.json', TOWNS = 'layers/towns.json', FAMOUS = 'layers/famous.json', WEIGHTS = 'layers/sizes.json', PERMITS = 'layers/permits.json';
+  var NAMES = 'layers/names.json', TOWNS = 'layers/towns.json', FAMOUS = 'layers/famous.json', WEIGHTS = 'layers/sizes.json', PERMITS = 'layers/permits.json', BORDERS = 'layers/borders.json';
   // Keep the extra fonts beside the saved layers, only for ranges used by these areas.
   var ranges = [256, 512, 768, 5120, 5376, 5632, 8192];
   function glyphFile(start) {
@@ -113,7 +113,7 @@
   function layerFiles(all, recs) {
     var out = ['layers/areas.json'];
     // Search: the landmarks of every area, and every name within about 35 miles (also the summits named in the standing view)
-    out.push(NAMES, TOWNS, FAMOUS, WEIGHTS, AIRPORTS, PERMITS);
+    out.push(NAMES, TOWNS, FAMOUS, WEIGHTS, AIRPORTS, PERMITS, BORDERS);
     airports.forEach(function (a) {              // the terminal of an airport in the saved square (js/airports.js)
       if (recs.some(function (r) { return a.box[0] < r.box[2] && a.box[2] > r.box[0] && a.box[1] < r.box[3] && a.box[3] > r.box[1]; })) out.push('layers/airports/' + a.id + '.json');
     });
@@ -296,7 +296,7 @@
     return !!n && (n.saveData === true || n.type === 'cellular' || /2g|3g/.test(n.effectiveType || ''));
   }
   async function copySite(job) {
-    var name = 'bcm-site-' + Date.now(), c = await caches.open(name), files = [FONT, 'js/plan-worker.js', 'js/pack-worker.js', 'js/ski3d.js', 'ski/app/js/cable.js'].concat([1, 2, 3, 4, 6, 8].map(function (n) { return 'ski/app/img/lift-' + n + '.svg'; })), seen = {};
+    var name = 'bcm-site-' + Date.now(), c = await caches.open(name), files = [FONT, 'js/search-first.json', 'js/plan-worker.js', 'js/pack-worker.js', 'js/ski3d.js', 'ski/app/js/cable.js'].concat([1, 2, 3, 4, 6, 8].map(function (n) { return 'ski/app/img/lift-' + n + '.svg'; })), seen = {};
     // The closure lists (about 950 KB) only for a saved area where they say something. On a metered or slow connection the lists saved before stay.
     var lists = [['js/idaho-closures.json', B.closures], ['js/forest-orders.json', B.orders]].filter(function (l) {
       return !l[1] || list.concat(job.rec || []).some(function (r) { return l[1].covers([r.box[0] - 0.3, r.box[1] - 0.3, r.box[2] + 0.3, r.box[3] + 0.3]); });
