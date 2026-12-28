@@ -81,6 +81,7 @@ window.ONTARIO = (function () {
   var TIPS = [[/^Highland Backpacking Trail/, 'Detour', 'The bridge at Provoking Falls is closed and has been removed. A posted re-route adds about 2.5 km. The line here may still show the old way.', 'https://www.ontarioparks.ca/park/algonquin/alerts'],
     [/^(Highland|Western Uplands) Backpacking Trail/, 'Overnight', STAY, BACK]];
   // The lines of a popup, also for js/files.js: [label, words, link, link's words]
+  var ORV = ['What riders need', 'An off-road vehicle has to be registered, plated and insured, except in areas that Ontario exempts, such as the far north. Drivers and passengers wear an approved motorcycle helmet, on the road and off it. Off the road a driver is at least 12, unless an adult watches over them or they are on the owner’s land. On a road: at least 16, with a license. Read December 28, 2026.', 'https://www.ontario.ca/page/driving-road-vehicle-orv', 'Ontario’s rules for off-road vehicles'];
   function lines(source, p) {
     var out = [], pass = PASSES[p.park], uses = (p.uses || '').split(', ').filter(Boolean);
     if (source === 'roads_added') {
@@ -98,6 +99,7 @@ window.ONTARIO = (function () {
       if (/Closed/.test(p.note || '')) out.push(['Motor season', p.note.replace(/^.*?(Closed .*)$/, '$1').replace('Closed', 'Closed to motor vehicles') + ', every year']);
       if (p.org) out.push(['Run by', p.org + (p.web ? ' (' + p.web + ')' : '')]);
     }
+    if (source === 'roads_added' ? p.kind !== 'main' : p.motor) out.push(ORV);
     if (p.line === 'osm') out.push(['Drawn along', 'the OpenStreetMap line of this trail: the agency\u2019s own line runs up to 250 m beside it']);
     if (source === 'trails') TIPS.forEach(function (t) { if (t[0].test(p.name || '')) out.push([t[1], t[2] + ' Read ' + READ + '.', t[3], 'Algonquin Park']); });
     if (pass) out.push(['Pass or permit', pass[0] + (p.park === 'ask' ? '' : ' Read ' + READ + '.'), pass[1], pass[2]]);
