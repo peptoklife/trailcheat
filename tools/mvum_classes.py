@@ -210,7 +210,7 @@ def layer(raw, found, tally):
         tally["files written in another style"] += 1
     for f in d["features"]:
         p = f["properties"]
-        says = found.find(key(p), f["geometry"])
+        says = None if "more than one record" in (p.get("differ") or "") else found.find(key(p), f["geometry"])      # settled at the fetch (against() in fetch_mvum.py)
         if says == "?":
             tally["two records, not the same"] += 1
         if says in (None, "?"):             # no such record among those asked for: what an area already has, stays

@@ -358,7 +358,7 @@ class Join:
         if not rows:
             return
         self.tally("mvum matched")
-        v, was = self.verdict(rows), {}
+        v, was, before = self.verdict(rows), {}, p.get("differ")                      # before: fetch_mvum.against() found a newer record
         if v["use"] == "":
             return
         lets = {None: (), "legal": ("car", "motorcycle"), SINGLE: ("motorcycle",), NARROW: ("motorcycle", "atv"), WIDE: ("car", "motorcycle", "atv"), ALL: ("car", "motorcycle", "atv")}[v["use"]]
@@ -393,6 +393,8 @@ class Join:
             p["differ"] = "The Forest Service's data lists " + ", ".join(
                 {"car": "cars", "jeep": "jeeps, SUVs and pickups", "wide": "4x4s over 50 inches", "motorcycle": "motorcycles", "atv": "ATVs"}[k] + (" all year" if t == "01/01-12/31" else " " + t.replace("-", " to ").replace(",", " and ")) for k, t in was.items()
             ) + ". Idaho Parks lists less. The stricter is shown."
+        if before and p["differ"] != before:
+            p["differ"] = before + " " + p["differ"]
         if v["unread"] and p.get("atv", "") + p.get("motorcycle", "") + p.get("car", ""):      # a season nobody can read must not pass in silence
             self.tally("mvum: a limit of this list that has no readable dates")
             self.told(p, v)
