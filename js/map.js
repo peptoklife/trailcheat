@@ -165,7 +165,7 @@
     { id: 'roads', label: 'Roads', on: true,
       samples: [S('roadMain'), S('roadOpen'), S('roadClosed'), S('roadUnclear'), S('roadOther')] },
     { id: 'mvum', label: 'Motor vehicle routes (MVUM)', on: true,
-      note: 'The national forests, but none for the Wallowa-Whitman and the Malheur (Baker City, La Grande, John Day, Burns), and almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis) and the Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), the Modoc (Alturas, Cedarville, Adin, Tulelake) and the Six Rivers (Gasquet, Orleans, Willow Creek, Mad River) in California, none for the Angeles (the San Gabriel Mountains) there, and almost no roads for the Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches) and almost none for the Tonto (Payson, Cave Creek, Four Peaks) in Arizona. In the Black Hills most trails drawn in the “special” color are for vehicles 62 inches wide or less. Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
+      note: 'The national forests, but none for the Wallowa-Whitman and the Malheur (Baker City, La Grande, John Day, Burns), and almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis) and the Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), the Modoc (Alturas, Cedarville, Adin, Tulelake) and the Six Rivers (Gasquet, Orleans, Willow Creek, Mad River) in California, none for the Angeles (the San Gabriel Mountains) there, and almost no roads for the Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches) and almost none for the Tonto (Payson, Cave Creek, Four Peaks, the Superstition Mountains) and the Apache-Sitgreaves (the White Mountains and the Mogollon Rim east of Payson) in Arizona. In the Black Hills most trails drawn in the “special” color are for vehicles 62 inches wide or less. Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
     { id: 'trails', label: 'Trails', on: true, samples: [S('trailHiking'), S('trailMountain'), S('trailAlpine'), S('trailFerrata'), S('trailUnsigned'), S('trailWilderness'), S('trailMotor'), S('trailOther'), S('trailShut')] },
     { id: 'closures', label: 'Closures', on: true,
@@ -1675,9 +1675,7 @@
   PARKS.blackhillsroad = { say: 'None for a vehicle with a valid state plate. Any other vehicle needs the Black Hills National Forest Motorized Trail Permit.', links: HILLS };
   PARKS.blackhillswy = { say: 'An off-road vehicle needs a Wyoming State ORV Permit here. No Black Hills permit needed on the Wyoming side.', links: HILLS };
   PARKS.blackhillsboth = { say: 'This route crosses the state line. In South Dakota: the Black Hills National Forest Motorized Trail Permit (on a road, not for a vehicle with a valid state plate). In Wyoming: a Wyoming State ORV Permit for an off-road vehicle.', links: HILLS };
-  // Every OHV trail at Badin Lake (BADIN in tools/fetch_mvum.py, with the source; the planner keeps bicycles off by the same word)
-  PARKS.badin = { row: 'Winter closure', say: 'Closed from December 15 through March 31, every year, to motor vehicles, bicycles and horses: order 12-01-2005 of the Uwharrie National Forest.',
-    links: [['The forest’s order', 'https://www.fs.usda.gov/r08/northcarolina/alerts/seasonal-closure-badin-lake-ohv-trails-uwharrie-national-forest']] };
+  // The word 'badin' on the OHV trails at Badin Lake (tools/fetch_mvum.py) has no line here: layers/permits.json tells the winter closure, also at the trailheads and in Search. The planner uses the word.
   // Read 27 Dec 2026 in the Forest Service's motor vehicle use data: ATVs and motorcycles have different dates on one and the same trail (tools/arkansas.py).
   PARKS.wolfpen = { row: 'Wolf Pen Gap', say: 'Where the Forest Service’s data gives ATVs and motorcycles different dates, the shorter season is shown for both. Ask the Mena Ranger District, 479-394-2382.', links: [] };
   function parkSays(parent, id) {
@@ -1689,17 +1687,21 @@
       parent.appendChild(a);
     });
   }
-  // Who says who manages the land, by state; all others: BLM records. Only the state tapped is named (both, in a square that holds two). The full list: /sources.
-  var LAND_FROM = { AZ: 'BLM records; city and county parks around Phoenix from the City of Phoenix and the USGS Protected Areas Database', AR: 'USGS Protected Areas Database', CA: 'USGS Protected Areas Database', ME: 'the state’s conserved lands list', MN: 'USGS Protected Areas Database, state land as it was in 2015', MT: 'the State Library', NH: 'Fish and Game’s public lands list',
-    KY: 'the USGS Protected Areas Database and the state’s lists', NC: 'the USGS Protected Areas Database and the state’s game lands', TN: 'the USGS Protected Areas Database and the state forests',
-    VA: 'the state’s conservation lands list', WV: 'the USGS Protected Areas Database',
-    NY: 'USGS Protected Areas Database, as it was in 2021', OK: 'USGS Protected Areas Database and the Department of Wildlife Conservation', SD: 'BLM records and Game, Fish and Parks', TX: 'Texas Parks and Wildlife and the USGS Protected Areas Database', UT: 'BLM records and the Trust Lands Administration',
-    VT: 'the state’s protected lands list', WA: 'the Department of Natural Resources', MI: 'USGS Protected Areas Database, state land as it was in 2007 to 2016', WI: 'USGS Protected Areas Database, state land as it was in 2022' };
+  // Whose records the land is drawn from, one line for every state in layers/areas.json (tools/check_first.py tests it): some of them ask to be named.
+  // Empty: no land is drawn there, or its own popup names the source (Ontario, Switzerland). In a square that holds two states both are named. The full list: /sources.
+  var LAND_FROM = { AR: 'the USGS Protected Areas Database', AZ: 'BLM records; city and county parks around Phoenix from the City of Phoenix and the USGS Protected Areas Database', CA: 'the USGS Protected Areas Database', CH: '', CO: 'BLM records', ID: 'BLM records',
+    KY: 'the USGS Protected Areas Database, the Department of Fish and Wildlife Resources, State Parks, the Division of Forestry and the Office of Kentucky Nature Preserves', MA: '',
+    MD: 'the State of Maryland (MD iMAP: Department of Natural Resources, Department of Planning) and the USGS Protected Areas Database', ME: 'the Department of Agriculture, Conservation and Forestry',
+    MI: 'the USGS Protected Areas Database, state land as it was in 2007 to 2016', MN: 'the USGS Protected Areas Database, state land as it was in 2015', MT: 'the State Library and BLM records', NC: 'the USGS Protected Areas Database and the Wildlife Resources Commission',
+    NH: 'the Fish and Game Department and NH GRANIT', NM: 'BLM records', NV: 'BLM records', NY: 'the USGS Protected Areas Database, as it was in 2021', OH: 'the Ohio Department of Natural Resources and the USGS Protected Areas Database',
+    OK: 'the USGS Protected Areas Database and the Department of Wildlife Conservation', ON: '', OR: 'BLM records', SD: 'BLM records and Game, Fish and Parks', TN: 'the USGS Protected Areas Database and the Division of Forestry',
+    TX: 'Texas Parks and Wildlife and the USGS Protected Areas Database', UT: 'the Trust Lands Administration and BLM records', VA: 'the Department of Conservation and Recreation and the Department of Forestry',
+    VT: 'the Agency of Natural Resources and the Center for Geographic Information', WA: 'the Department of Natural Resources', WI: 'the USGS Protected Areas Database, state land as it was in 2022', WV: 'the USGS Protected Areas Database', WY: 'BLM records' };
   function landFrom(at) {
     var states = {}, said;
     if (at) atPoint(at).forEach(function (a) { if (under(a, at)) (a.states || []).forEach(function (code) { states[code] = 1; }); });
     said = Object.keys(states).filter(function (code) { return LAND_FROM[code]; }).map(function (code) { return stateNames[code] + ': ' + LAND_FROM[code]; });
-    if (said.length < Object.keys(states).length || !said.length) said.push(said.length ? 'elsewhere here: BLM records' : 'BLM records');
+    if (!said.length) return 'From the records named on the Sources page';
     return 'From ' + said.join('; ');
   }
   // Rules of a park that hold on all of its ground, by the name of the land: said on a tap on the land, and on a road or trail there. Read
@@ -1717,7 +1719,7 @@
     var p = parent.lastChild, words = document.createElement('span');
     while (p.firstChild) words.appendChild(p.firstChild);
     p.appendChild(words);
-    p.className = v.indexOf('not ') === 0 ? 'machine machine-no' : 'machine';
+    p.className = /^(not|closed) /.test(v) ? 'machine machine-no' : 'machine';
     p.dataset.icon = icon;
   }
   function doubtWords(s, p) {
@@ -1863,9 +1865,9 @@
       var idaho = /^Idaho Parks/.test(p.by || ''), open = /no decision on record/.test(p.note || '') && !p.motor;
       if (!idaho) row(el, p.by ? 'State lists it as' : /^State record/.test(p.note || '') ? 'Recorded as' : VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as', p.use);
       if ((p.motor || (idaho && open)) && p.use) {
-        var fits = window.BCM.useFits(p), all = fits === 'All vehicles', yes = VIA[p.via] ? 'not listed here' : 'listed';
+        var fits = window.BCM.useFits(p), all = fits === 'All vehicles', yes = VIA[p.via] ? 'not listed here' : window.BCM.closedWords(p.note) || 'listed';
         if (all || fits === 'Street-legal') machine(el, 'jeep', 'Jeeps, cars and trucks', yes);
-        machine(el, 'utv', 'UTVs', fits === 'UTV trail' || all ? yes : fits === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
+        machine(el, 'utv', 'UTVs', window.BCM.utvWidth(p) ? yes + window.BCM.utvWidth(p) : fits === 'UTV trail' || all ? yes : fits === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
         machine(el, 'atv', 'ATVs', fits === 'UTV trail' || fits === 'ATV trail' || all ? yes : 'not listed');
         machine(el, 'moto', 'Motorcycles', /ATVs only/.test(p.note || '') ? 'not said, ask' : p.use === 'Not for motor vehicles' || fits === 'Street-legal' ? 'not listed' : yes);
       }
@@ -1893,7 +1895,7 @@
         row(el, 'Source', p.by);
         row(el, 'Access', 'Vehicle classes and season unconfirmed. Check county rules and closures.');
       }
-      row(el, 'Status', p.open ? 'BLM lists it as open to all motor vehicles' : VIA[p.via] ? 'Part of a route BLM lists as open' + (p.via === 'B' ? ', but no record for this piece' : ', but not listed open here') : /^Park rule/.test(p.note || '') && p.kind === 'other' ? 'Road in a national park, status unknown' : p.kind === 'closed' && /closed to (public )?motor vehicles/.test(p.note || '') ? 'Closed to motor vehicles' : ROAD_KIND[p.kind] || ROAD_KIND.other);
+      row(el, 'Status', p.open ? 'BLM lists it as open to all motor vehicles' + (/only vehicles \d+ inches/i.test(p.note || '') ? ' that fit its width limit' : '') + (window.BCM.closedWords(p.note) ? ', but ' + window.BCM.closedWords(p.note) : '') : VIA[p.via] ? 'Part of a route BLM lists as open' + (p.via === 'B' ? ', but no record for this piece' : ', but not listed open here') : /^Park rule/.test(p.note || '') && p.kind === 'other' ? 'Road in a national park, status unknown' : p.kind === 'closed' && /closed to (public )?motor vehicles/.test(p.note || '') ? 'Closed to motor vehicles' : ROAD_KIND[p.kind] || ROAD_KIND.other);
       if (VIA[p.via]) row(el, 'Why', VIA[p.via]);
       if (p.off) row(el, 'BLM', 'Here motor vehicles may use only the routes on BLM\u2019s list, and this one is not on it. Ask BLM before you drive it.');
       if (p.differs) row(el, 'Doubt', 'OpenStreetMap marks it closed or private. Check the signs and ask the land manager.');

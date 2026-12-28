@@ -23,7 +23,7 @@ import place_facts
 from sources import NATIONAL_ONLY
 
 LATER = {"OH", "MD"}          # only corners of squares reach into them
-from state_pages_text import PLACES, STATES
+from state_pages_text import EDGE, PLACES, STATES
 
 ROOT = place_facts.ROOT
 SITE = "https://trailcheat.com"
@@ -319,8 +319,9 @@ def warnings(states, t, whitman=True):
     return '  <div class="callout">\n    <strong>Please read before you go</strong>\n    <ul>\n' + "\n".join(f"      <li>{x}</li>" for x in li) + '\n    </ul>\n    <a href="/#map-notes">All map notes</a>\n  </div>'
 
 
-def sources(states):
-    own = [c for s in states for c in STATES[s]["credits"]]
+def sources(states, squares):
+    """squares: those the page counts. One can hold the edge of a state that has no page of its own (Ohio, Maryland): its records are named too."""
+    own = [c for s in states for c in STATES[s]["credits"]] + [c for s in sorted({s for a in squares for s in a["states"]} & set(EDGE)) for c in EDGE[s]]
     common = ["US Forest Service (motor vehicle use maps, trails, recreation sites, snow trails)", "US Geological Survey (topo maps, trails, place names, mines, waters)", "Bureau of Land Management",
               "Wilderness Connect at the University of Montana (wilderness)", "USDA NAIP imagery", "US Census Bureau (state lines)"]
     links = ", ".join(f'<a href="/sources#{STATES[s]["slug"]}">{esc(STATES[s]["name"])}</a>' for s in states)
@@ -411,7 +412,7 @@ def state_page(code, index, facts, maps):
 
 {warnings([code], t)}
 
-{sources([code])}
+{sources([code], squares)}
 """
     about = f"Free {s['name']} trail map: {num(t['road'] + t['track'] + t['motor'])} miles of motor routes, {num(t['hike'])} miles of other trails, campgrounds, public land and wilderness. See what is missing, too."
     return s["slug"], page(s["slug"], f"{s['name']} Trail Map: OHV Routes and Hiking | Trailcheat", about, [("Home", ""), ("Places", "places"), (s["name"], s["slug"])], body), t, holes, ski
@@ -610,7 +611,7 @@ def place_page(p, index, facts, maps, towns):
 
 {warnings(states, t, p['slug'] == 'eagle-cap-wilderness')}
 
-{sources(states)}
+{sources(states, [boxes[a] for a in areas])}
 """
     bits = [f"{num(t['road'] + t['track'] + t['motor'])} miles of motor routes"] * (t["road"] + t["track"] + t["motor"] >= 1) + [f"{num(t['hike'])} miles of other trails"]
     about = f"Free map of {p['name']}, {s['name']}: {' and '.join(bits)}, campgrounds, fuel and what is missing."
