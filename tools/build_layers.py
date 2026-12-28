@@ -310,7 +310,7 @@ def lines(g):
     return [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"] if g["type"] == "MultiLineString" else []
 
 
-MOTOR_NAME = re.compile(r"(?<!non-)(?<!non )\bmotori[sz]ed\b|\bOHV\b|\bATV\b|\bUTV\b", re.I)
+MOTOR_NAME = re.compile(r"(?<!non-)(?<!non )\bmotori[sz]ed\b|\bOHV\b|\bATV\b|\bUTV\b|\b4x4\b", re.I)
 
 
 def named_motor(feats, given=False):

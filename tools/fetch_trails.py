@@ -24,6 +24,9 @@ WILD = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_Wilderness_01/MapSer
 BLM_WILD = "https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_NLCS_WLD_WSA/MapServer/0"     # BLM's own wilderness (the Owyhee canyons)
 
 
+SEGMENT = re.compile(r"\s*\((?:segment [a-z]{1,2}|aka [^()]*|to [^()]*)\)", re.I)      # "John Muir Trail (Segment N)": the park's own bookkeeping
+
+
 def inside(p, ring):
     c = False
     for (x1, y1), (x2, y2) in zip(ring, ring[1:]):
@@ -186,6 +189,7 @@ def main():
         if winter and source in ("USGS", "OpenStreetMap") and winter.search(name or ""):
             count["snow season or unfinished routes left out"] = count.get("snow season or unfinished routes left out", 0) + 1
             return
+        name = SEGMENT.sub("", name or "")
         for line in lines:
             line = [[round(c[0], 6), round(c[1], 6)] for c in line]
             if motor and len(line) > 1:
@@ -288,11 +292,18 @@ def main():
     w, s, e, n = areas.BOX                              # OpenStreetMap paths, where the agencies publish nothing
     q = ('[out:json][timeout:180];way["highway"~"^(path|footway|bridleway)$"]["access"!~"^(private|no)$"]'
          f"({s},{w},{n},{e});out tags geom;")
-    for el in fetch_roads.overpass(q):
+    ways = list(fetch_roads.overpass(q))
+    if areas.EAST:                                      # named trails without paving that OpenStreetMap calls cycleways, such as the McDade Recreational Trail
+        ways += [e for e in fetch_roads.overpass(q.replace("path|footway|bridleway", "cycleway"))
+                 if (t := e.get("tags", {})).get("name") and t.get("foot") != "no" and t.get("surface", "" if "rail" in t["name"].lower() else "paved") not in
+                 ("paved", "asphalt", "concrete", "concrete:plates", "paving_stones", "wood", "metal")]
+    for el in ways:
         tags, pts = el.get("tags", {}), [(p["lon"], p["lat"]) for p in el.get("geometry", [])]
         if areas.GRIDDED and pts and ((tags.get("highway") == "footway" and tags.get("footway")) or
                                     (areas.in_metro(pts[0]) and not tags.get("name"))):
             continue          # sidewalks and crossings; in the Boise metro box a path must have a name to be a trail
+        if tags.get("indoor") not in (None, "no"):
+            continue          # corridors inside a building (a hospital in Bethlehem, Pennsylvania)
         if tags.get("foot") == "no" and tags.get("snowmobile") in ("yes", "designated"):
             continue          # a snowmobile trail without a name
         riding = "west_virginia" in areas.EAST and importlib.import_module("west_virginia").hatfield(tags)
