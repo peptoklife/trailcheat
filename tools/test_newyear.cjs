@@ -6,7 +6,7 @@ const root=process.argv[2]||'local';
 const file=k=>root==='local'?fs.readFileSync('js/'+k+'.js','utf8'):cp.execFileSync('git',['show',root+':js/'+k+'.js'],{encoding:'utf8'});
 const js=Object.fromEntries('ride vehicles plan-worker plan closures forest-orders county-closures files place-alerts weather'.split(' ').map(k=>[k,file(k)]));
 const part=(k,a,b)=>{const s=js[k],i=s.indexOf(a),j=s.indexOf(b,i);if(i<0||j<0)throw Error(k+' missing '+a+' / '+b);return s.slice(i,j)};
-const unit=(s,obj={})=>{let ctx=vm.createContext({Date:Clock,Intl,console,...obj});vm.runInContext(s,ctx);return ctx};
+const unit=(s,obj={})=>{let ctx=vm.createContext({Date:Clock,Intl,console,window:{BCM:{BY_NAME:'by its name'}},...obj});vm.runInContext(s,ctx);return ctx};
 let time=0;
 class Clock extends Date{constructor(...args){super(...(args.length?args:[time]))}static now(){return time}}
 let next,change;

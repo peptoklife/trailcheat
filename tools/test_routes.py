@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Which record build_routes.py gives a road or trail near one that is closed by its own name: made-up lines, no network.
+"""Which record build_routes.py gives a road or trail near one that is closed by its own name, and which trailheads it ties to a road over parking aisles and sidewalks: made-up lines, no network.
 
     python3 tools/test_routes.py
 """
@@ -265,3 +265,47 @@ for tags, want in [({"highway": "track", "winter_road": "yes"}, True), ({"highwa
                    ({"highway": "unclassified", "seasonal": "yes", "surface": "ice"}, True), ({"highway": "footway", "seasonal": "winter"}, True), ({"highway": "cycleway", "ice_road": "yes", "surface": "gravel", "bicycle": "designated"}, False), ({"highway": "cycleway", "ice_road": "yes", "surface": "gravel", "snowmobile": "yes"}, False)]:
     assert br.for_snow(dict(tags)) == want, tags          # a road over ice is on no route, and no trail
 print("winter roads: 12 of 12 cases right")
+# joined(): points 5 m apart on a line; True = a trail (ways) or an aisle for cars (spare)
+SPOT = {n: (X + n * 5 / br.KX, Y) for n in range(100)}
+TIED = [      # trails and roads, aisles and sidewalks, the pieces it must keep
+    ([(True, [1, 2, 3]), (False, [11, 12])], [(True, [3, 10, 11])], [(True, [3, 10, 11])]),                                  # a loose end at an aisle (Cathedral Rock)
+    ([(True, [1, 2, 3]), (False, [11, 12])], [(False, [3, 10, 11])], [(False, [3, 10, 11])]),                                # at a sidewalk, or an aisle closed to cars: a footway
+    ([(True, [1, 2, 3]), (True, [3, 4]), (False, [11, 12])], [(True, [3, 10, 11])], [(True, [3, 10, 11])]),                  # the path goes on past the aisle (Calico Tanks)
+    ([(True, [1, 2, 3]), (True, [3, 4]), (False, [4, 5]), (False, [11, 12])], [(True, [3, 10, 11])], []),                    # and reaches a road: nothing to add
+    ([(True, [1, 2, 3]), (True, [3, 4]), (None, [4, 5]), (False, [11, 12])], [(True, [3, 10, 11])], [(True, [3, 10, 11])]),   # and reaches only a road closed to walkers
+    ([(True, [1, 2, 3]), (True, [3, 4]), (None, [4, 5]), (False, [5, 60]), (False, [11, 12])], [(True, [3, 10, 11])], [(True, [3, 10, 11])]),      # a road only over one closed to walkers
+    ([(True, [1, 2, 3]), (True, [3, 4]), (False, [11, 12])], [(None, [3, 10, 11])], [(False, [3, 10, 11])]),                 # a one-way aisle: tied, as a footway (Humpback Rocks)
+    ([(True, [1, 2, 3]), (True, [3, 4]), (False, [11, 12])], [(False, [3, 10, 11])], []),                                    # sidewalks along a joined path: left out
+    ([(True, [1, 2, 3]), (False, [60, 61])], [(True, [3, 60])], []),                                                         # more than 250 m
+    ([(True, [1, 2, 3]), (False, [11, 12])], [(True, [3, 10, 11, 20, 21])], [(True, [3, 10, 11])]),                          # only the piece it needs
+]
+for ways, spare, want in TIED:
+    got = br.joined(ways, spare, SPOT)
+    assert got == want, (ways, spare, got, want)
+walker = {"service": "parking_aisle", "highway": "service"}
+assert br.may_walk(walker) and not any(br.may_walk({**walker, **t}) for t in ({"access": "private"}, {"foot": "no"}, {"access": "customers"}, {"access": "delivery", "motorcar": "yes"}, {"foot:conditional": "no @ (Nov-May)"}))
+assert br.may_drive(walker) and br.may_drive({**walker, "access": "yes"}) and not any(br.may_drive({**walker, **t}) for t in (
+    {"motor_vehicle": "private"}, {"motorcar:conditional": "no @ (Jul 01-Jul 31)"}, {"access": "permit"}, {"seasonal": "yes"}, {"oneway": "yes"}, {"oneway": "-1"}, {"oneway:conditional": "yes @ (Sa,Su)"}, {"junction": "roundabout"}, {"name": "Lot B (Closed in Winter)"}))
+print(f"trailheads: {len(TIED)} of {len(TIED)} cases right")
+
+# spans(): a road along the x axis, by metres; the land there
+def on(*kinds):                         # [(until metre, kind)]
+    class Land:
+        def at(self, p):
+            return next(k for m, k in kinds if (p[0] - X) * br.KX < m)
+    return Land()
+
+
+ROAD = [(X, Y), (X + 1000 / br.KX, Y), (X + 3000 / br.KX, Y)]
+SPANS = [      # the land, what most of it is, the stretches kept
+    (on((9e9, 1)), 1, []),
+    (on((2000, 1), (2200, 2), (9e9, 1)), 1, [[2, 2000, 2200]]),
+    (on((150, 0), (2900, 1), (9e9, 3)), 1, [[0, 0, 150], [3, 2900, 3000]]),
+    (on((2000, 1), (2020, 2), (9e9, 1)), 1, []),                       # the edge of a square, not a crossing
+    (on((900, 1), (1100, 0), (9e9, 2)), 2, [[1, 0, 900], [0, 900, 1100]]),
+]
+for land, most, want in SPANS:
+    got = br.spans(ROAD, most, land)
+    assert got == want, (got, want)
+assert br.spans(ROAD, 1, on((1000, 1), (2000, 2), (9e9, 1)), 6000) == [[2, 2000, 4000]]      # a simplified line of 3 km, a road of 6
+print(f"stretches of other land: {len(SPANS)} of {len(SPANS)} cases right")

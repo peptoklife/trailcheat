@@ -35,9 +35,13 @@ function unpack(d) {
     pts.push(a.nx[a.v[i]], a.ny[a.v[i]]);
   }
   a.at[E] = pts.length / 2;
+  a.spans = spread(d.spans || []);
   a.pts = Int32Array.from(pts);
   return a;
 }
+
+// Stretches of other land inside a road, whose flag holds only the land of most of it: Map(edge: [[kind, from, to], ...]), metres along it as its points run
+function spread(list) { var out = new Map(); list.forEach(function (s) { if (!out.has(s[0])) out.set(s[0], []); out.get(s[0]).push(s.slice(1)); }); return out; }
 
 // ---- What the records say
 var MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -667,13 +671,13 @@ function cut(g, list) {
   if (!more) return (g.cutNet = g);
   function longer(a, n) { var b = new a.constructor(a.length + n); b.set(a); return b; }
   var n = Object.assign({}, g, { nx: longer(g.nx, more), ny: longer(g.ny, more), u: longer(g.u, more), v: longer(g.v, more), row: longer(g.row, more), name: longer(g.name, more), rec: longer(g.rec, more), flag: longer(g.flag, more),
-    len: longer(g.len, more), at: longer(g.at, more), pts: longer(g.pts, more * 4), closed: null, closedBy: null, worn: null, free: null, freest: null, r4: null });
+    len: longer(g.len, more), at: longer(g.at, more), pts: longer(g.pts, more * 4), closed: null, closedBy: null, worn: null, free: null, freest: null, r4: null, spans: new Map() });
   var j = 0, p = 0, node = g.n;
   for (var e = 0; e < g.e; e++) {
     var f = where.get(e) || [], i = g.at[e], end = g.at[e + 1] - 1, k = Math.cos(g.pts[2 * i + 1] / ROUND * RAD) * 111320 / MY, all = 0, done = 0, first = g.u[e], from = 0;
     if (f.length) for (var q = i; q < end; q++) all += Math.hypot((g.pts[2 * q + 2] - g.pts[2 * q]) * k, g.pts[2 * q + 3] - g.pts[2 * q + 1]);
     var put = function (x, y) { n.pts[2 * p] = x; n.pts[2 * p + 1] = y; p++; };
-    var piece = function (last, to) { n.u[j] = first; n.v[j] = last; n.row[j] = g.row[e]; n.name[j] = g.name[e]; n.rec[j] = g.rec[e]; n.flag[j] = g.flag[e]; n.len[j] = g.len[e] * (to - from); j++; n.at[j] = p; first = last; from = to; };
+    var piece = function (last, to) { n.u[j] = first; n.v[j] = last; n.row[j] = g.row[e]; n.name[j] = g.name[e]; n.rec[j] = g.rec[e]; n.flag[j] = g.flag[e]; n.len[j] = g.len[e] * (to - from); if (g.spans && g.spans.has(e)) n.spans.set(j, g.spans.get(e).map(function (x) { return [x[0], x[1] - from * g.len[e], x[2] - from * g.len[e]]; })); j++; n.at[j] = p; first = last; from = to; };
     n.at[j] = p;
     put(g.pts[2 * i], g.pts[2 * i + 1]);
     for (var c = 0; i < end; i++) {
@@ -697,7 +701,7 @@ function cut(g, list) {
 // ---- One network from the areas a trip touches. A road that crosses a border is in both files as far as its first point
 // past it, so the points beyond an area's own box are the same points in its neighbour's.
 function join(list) {
-  var N = 0, E = 0, P = 0, outer = new Map(), g = { areas: list, rows: [], recs: [null], names: [], stops: new Map() };
+  var N = 0, E = 0, P = 0, outer = new Map(), g = { areas: list, rows: [], recs: [null], names: [], stops: new Map(), spans: new Map() };
   list.forEach(function (a) { N += a.n; E += a.e; P += a.pts.length; });
   g.nx = new Int32Array(N); g.ny = new Int32Array(N); g.u = new Int32Array(E); g.v = new Int32Array(E); g.row = new Uint32Array(E); g.name = new Uint32Array(E); g.rec = new Uint32Array(E);
   g.flag = new Uint8Array(E); g.len = new Float32Array(E); g.at = new Int32Array(E + 1); g.pts = new Int32Array(P);
@@ -728,6 +732,7 @@ function join(list) {
     a.recs.forEach(function (r) { g.recs.push(r); });
     a.names.forEach(function (n) { g.names.push(n); });
     a.stops.forEach(function (s) { g.stops.set(to[s[0]], s); });
+    if (a.spans) a.spans.forEach(function (x, e) { g.spans.set(e0 + e, x); });
     n0 += a.n; e0 += a.e; p0 += a.pts.length / 2;
   });
   g.at[E] = p0; g.n = N; g.e = E;
@@ -808,18 +813,44 @@ function onDays(row, rec, flag, kind, days, same) {
   }
   return result;
 }
+// A trail that goes a few steps along a road closed to walkers only crosses it (Wahkeena Trail at the Columbia River Highway): those pieces of the road.
+// Open ways at both ends, one of them a trail, all open on every day asked for; pieces that touch count together, 30 m at most, so they never add up to a
+// walk along the road. Private stays private.
+function crossings(g, said) {
+  var meets = new Uint8Array(g.n), some = [], up = new Map(), long = new Map(), top = function (n) { while (up.has(n)) n = up.get(n); return n; };
+  for (var p = 0; p < g.e; p++) {
+    var row = g.rows[g.row[p]], own = row[1];
+    if (/^motorway/.test(row[0])) continue;
+    if (said(p)) { var bit = PATH.test(row[0]) ? 3 : 1; meets[g.u[p]] |= bit; meets[g.v[p]] |= bit; }
+    else if (own.foot === 'no' && g.len[p] <= 30 && !own['foot:conditional'] && !own['access:conditional'] && !/^(no|private)$/.test(own.access || '') && !PATH.test(row[0])) some.push(p);
+  }
+  some = some.filter(function (p) { var a = meets[g.u[p]], b = meets[g.v[p]]; return a & b & 1 && (a | b) & 2; });
+  some.forEach(function (p) { var a = top(g.u[p]), b = top(g.v[p]); if (a !== b) up.set(a, b); });
+  some.forEach(function (p) { var t = top(g.u[p]); long.set(t, (long.get(t) || 0) + g.len[p]); });
+  return new Set(some.filter(function (p) { return long.get(top(g.u[p])) <= 30; }));
+}
 // d: one day (1227) or several. ours: the roads of the closures (onward). shut: the closures that count, [{ how, edges, key }]. wish: roads (true: all) to take as on another day of the year, where their own record has a season (what the way would be without a closure)
 function dress(g, kind, d, shut, wish, ours) {           // the network as this vehicle meets it on this day
   var w = { kind: kind, d: d, out: new Map(), last: new Map(), there: new Float32Array(g.e), back: new Float32Array(g.e), kmh: new Float32Array(g.e), say: new Uint32Array(g.e), block: new Uint8Array(g.n), least: 1e9 }, seen = new Map();
   var byRule = ruled(g, kind), days = [].concat(d);
   g.stops.forEach(function (s, n) { if (days.some(function (day) { return stopped(s, kind, day); }) && !(byRule.has(n) && winterGate(s))) w.block[n] = 1; });
+  function same(i) { var rec = g.recs[g.rec[i]]; return rec && BIG.test(g.rows[g.row[i]][0]) ? sameRoad(g.names[g.name[i]], rec) : undefined; }
+  function said(i) {
+    var by = same(i), k = ((g.row[i] * 65536 + g.rec[i]) * 32 + (g.flag[i] & 31)) * 2 + (by === false ? 1 : 0), j = seen.get(k);
+    if (j === undefined) seen.set(k, j = onDays(g.rows[g.row[i]], g.recs[g.rec[i]], g.flag[i], kind, days, by));
+    return j;
+  }
+  var over = kind === 'foot' ? crossings(g, said) : null;
   for (var i = 0; i < g.e; i++) {
-    var rec = g.recs[g.rec[i]], main = rec && BIG.test(g.rows[g.row[i]][0]), same = main ? sameRoad(g.names[g.name[i]], rec) : undefined;
-    var k = ((g.row[i] * 65536 + g.rec[i]) * 32 + (g.flag[i] & 31)) * 2 + (same === false ? 1 : 0), j = seen.get(k);
-    if (j === undefined) seen.set(k, j = onDays(g.rows[g.row[i]], rec, g.flag[i], kind, days, same));
-    if (!j && wish && (wish === true || wish.has(i))) j = judge(g.rows[g.row[i]], rec, g.flag[i], kind, 715, same) || judge(g.rows[g.row[i]], rec, g.flag[i], kind, 1015, same) || judge(g.rows[g.row[i]], rec, g.flag[i], kind, 415, same);
+    var rec = g.recs[g.rec[i]], j = said(i);
+    if (over && over.has(i)) {
+      var walk = g.rows[g.row[i]].slice();
+      walk[1] = Object.assign({}, walk[1], { foot: 'yes' });
+      j = onDays(walk, rec, g.flag[i], kind, days, same(i));
+    }
+    if (!j && wish && (wish === true || wish.has(i))) j = judge(g.rows[g.row[i]], rec, g.flag[i], kind, 715, same(i)) || judge(g.rows[g.row[i]], rec, g.flag[i], kind, 1015, same(i)) || judge(g.rows[g.row[i]], rec, g.flag[i], kind, 415, same(i));
     // A road of a closure that its own record marks "no" as well: the closure is still the reason to give
-    if (!j && wish && ours.has(i)) j = judge(unmarked(g.rows[g.row[i]]), null, g.flag[i], kind, 715, same);
+    if (!j && wish && ours.has(i)) j = judge(unmarked(g.rows[g.row[i]]), null, g.flag[i], kind, 715, same(i));
     var climb = j ? climbing(g.rows[g.row[i]], g.names[g.name[i]]) : 0;
     if (climb && kind === 'foot') j = Object.assign({}, j, { cost: j.cost * 1000, say: j.say | F.climb });
     else if (climb === 2) j = null;
@@ -965,6 +996,17 @@ function piece(g, e, from, to) {
   out.push(on(b));
   return back ? out.reverse() : out;
 }
+// The notes about land for a road that crosses other land than that of most of it: each kind with its own metres, of the part that is used
+var LANDS = { tribal: F.tribal, military: F.military, ground: F.ground };
+function lands(g, w, e, from, to, sums) {
+  var lo = Math.min(from, to) * g.len[e], hi = Math.max(from, to) * g.len[e], most = g.flag[e] & 3, by = {}, rest = hi - lo, rec = g.recs[g.rec[e]], row = g.rows[g.row[e]];
+  g.spans.get(e).forEach(function (x) { var m = Math.max(0, Math.min(hi, x[2]) - Math.max(lo, x[1])); if (m) { by[x[0]] = (by[x[0]] || 0) + m; rest -= m; } });
+  Object.keys(by).forEach(function (kind) {
+    var j = onDays(row, rec, g.flag[e] & ~3 | +kind, w.kind, [].concat(w.d), rec && BIG.test(row[0]) ? sameRoad(g.names[g.name[e]], rec) : undefined), say = j ? j.say : +kind === 2 ? F.tribal : +kind === 3 ? F.military : 0;
+    Object.keys(LANDS).forEach(function (k) { if (say & LANDS[k]) sums[k] += by[kind]; });
+  });
+  Object.keys(LANDS).forEach(function (k) { if (w.say[e] & LANDS[k]) sums[k] -= hi - lo - rest; });      // counted for the whole piece before
+}
 function tell(g, w, way, a, b) {           // a found way, as the page needs it
   var out = { ok: true, metres: 0, secs: 0, parts: [], sums: {}, gates: 0, fords: 0, seasons: [], lists: [], offs: [], via: [], maybe: {}, runs: [], off: [a.far, b.far], ends: [a.at, b.at] }, names = new Map(), seen = {};
   Object.keys(F).forEach(function (k) { out.sums[k] = 0; });
@@ -974,6 +1016,7 @@ function tell(g, w, way, a, b) {           // a found way, as the page needs it
     out.metres += m;
     out.secs += m / (w.kmh[e] / 3.6);
     Object.keys(F).forEach(function (k) { if (say & F[k]) out.sums[k] += m; });
+    if (g.spans && g.spans.has(e)) lands(g, w, e, s[1], s[2], out.sums);
     if (say & F.offseason) { var x = g.recs[g.rec[e]], n1 = x[0] === 'N', o = (n1 ? x[1] : field(x, 'state_trail')) + ', closed ' + LISTS.dates(n1 ? x[2] : field(x, 'state_off')) + (n1 ? '' : ' by the state, though the route is on the Forest Service\u2019s motor vehicle use map'); if (out.offs.indexOf(o) < 0) out.offs.push(o); }
     if (say & F.official && out.lists.indexOf(g.recs[g.rec[e]][3]) < 0) out.lists.push(g.recs[g.rec[e]][3]);
     if (say & F.season) { var t = g.rows[g.row[e]][1], r = g.recs[g.rec[e]]; if (r && r.r && r.r.nodates && out.seasons.indexOf(NODATES) < 0) out.seasons.unshift(NODATES); Object.keys(t).forEach(function (k) { if ((/conditional$/.test(k) || k === 'seasonal') && out.seasons.indexOf(t[k]) < 0 && out.seasons.length < 3) out.seasons.push(t[k]); }); }
@@ -1221,7 +1264,7 @@ function bare(areas, pts, gone, legs) {
   legs.forEach(function (l, i) { if (l.ok && (why[i] || why[i + 1])) l.bare = [why[i], why[i + 1]]; });
   return legs;
 }
-if (typeof module !== 'undefined') module.exports = { closureList: closureList, bare: bare, givesWay: givesWay, unpack: unpack, join: join, solve: solve, areasFor: areasFor, judge: judge, sameRoad: sameRoad, access: access, openOn: openOn, closed: closed, stands: stands, whom: whom, rejudge: rejudge, crossed: crossed, seasons: seasons, cut: cut, about: about, calls: calls, readRules: readRules, dated: dated, stopped: stopped, ruled: ruled, winterGate: winterGate, plain: plain };
+if (typeof module !== 'undefined') module.exports = { closureList: closureList, bare: bare, givesWay: givesWay, unpack: unpack, join: join, solve: solve, areasFor: areasFor, judge: judge, sameRoad: sameRoad, crossings: crossings, lands: lands, spread: spread, access: access, openOn: openOn, closed: closed, stands: stands, whom: whom, rejudge: rejudge, crossed: crossed, seasons: seasons, cut: cut, about: about, calls: calls, readRules: readRules, dated: dated, stopped: stopped, ruled: ruled, winterGate: winterGate, plain: plain };
 else (function () {
   importScripts('storage.js');
   var held = {}, net = null, had = '', MOST = 9;
