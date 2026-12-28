@@ -32,8 +32,8 @@ def lists():
 
 REF = r"(?:[A-Z]{1,5}[ -]?)?#?\d[\dA-Z]*(?:[.-]\d+[A-Z]?)*"      # "NF 642", "BLM 32-4-12.1", "2N16", "5251"
 ASIDE = re.compile(rf"\(({REF}(?:, {REF})*)\)\s*$")
-FIRST = re.compile(r"^((?:BLM|FS|FR|NF|NFSR|NFD|CR) ?#?\d[\dA-Z.-]*|\d{4,5})(?=:|\s)")
-LAST = re.compile(r"(?:#\s*(\d+[A-Za-z]?)|\s((?:FS|FR|NF|BLM|CR) \d[\dA-Z.-]*|\d{1,2}[NSEW]\d{2,3}[A-Z]?|\d{3,6}[A-Za-z]?))\s*$")
+FIRST = re.compile(r"^((?:BLM|FS|FR|NF|NFSR|NFD|CR) ?#?\d[\dA-Z.-]*|\d{1,2}[NSEW]\d{2,3}[A-Z]?|\d{4,5})(?=:|\s)")
+LAST = re.compile(r"(?:#\s*(\d{1,2}[NSEW]\d{2,3}[A-Z]?|\d+[A-Za-z]?)|\s((?:FS|FR|NF|BLM|CR) \d[\dA-Z.-]*|\d{1,2}[NSEW]\d{2,3}[A-Z]?|\d{3,6}[A-Za-z]?))\s*$")
 
 
 def number(name, kind):
@@ -83,5 +83,6 @@ def ends(g):
 
 
 def corners(row):
-    """The same for a row of Search: [name, kind, west, south, east, north], or one point."""
-    return [row[i:i + 2] for i in (2, 4) if len(row) >= i + 2 and all(isinstance(v, (int, float)) for v in row[i:i + 2])]
+    """The same for a row of Search: [name, kind, west, south, east, north], or one point; with the middle of the box."""
+    out = [row[i:i + 2] for i in (2, 4) if len(row) >= i + 2 and all(isinstance(v, (int, float)) for v in row[i:i + 2])]
+    return out + [[(out[0][0] + out[1][0]) / 2, (out[0][1] + out[1][1]) / 2]] if len(out) == 2 else out
