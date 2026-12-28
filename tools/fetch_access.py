@@ -22,6 +22,7 @@ import urllib.request
 
 import areas
 import fetch_osm_extra as osm
+import roads
 
 OSMB = "https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/Boating_Access_Sites_OA/FeatureServer/0"
 IDFG = "https://gisportal-idfg.idaho.gov/hosting/rest/services/Access/IDFG_Fishing_and_Boating_Access_Sites_Public/FeatureServer/0"
@@ -138,6 +139,8 @@ def main():
         elif t.get("amenity") == "parking":
             if OHV.search(name or "") or "atv" in t or "ohv" in t:
                 add(at, name or "OHV parking", "siteOhv", osm.NOTE)
+        elif roads.lived_in(name) or t.get("caravans") == t.get("tents") == "no" and (t.get("static_caravans") == "yes" or re.search(r"\btrailer (park|court)\b", name or "", re.I)):
+            continue                                        # a mobile home park. "No tents, no caravans" alone is also said of rental cabins and of campsites on the Appalachian Trail
         else:
             rv = t["tourism"] == "caravan_site"
             fee = {"yes": "Fee charged", "no": "No fee"}.get(t.get("fee"), "")

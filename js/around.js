@@ -2,7 +2,7 @@
    up is the way the visitor looks. They follow the view itself, whatever turned it (a finger, a key, the phone).
    The small map is a plain picture, drawn north up and turned by the browser: a second MapLibre would need a second
    graphics context, which a phone short of memory may take from the big map. It is made when standing starts
-   and thrown away when it ends. It asks USGS for at most nine topo pictures at a time, never finer than zoom 16,
+   and thrown away when it ends. It asks USGS for at most nine topo pictures at a time (more when a computer's user drags it bigger), never finer than zoom 16,
    by the same addresses as the map, so it works inside a saved area. */
 (function () {
   'use strict';
@@ -15,6 +15,8 @@
   var show = $('around-show'), hide = $('around-hide'), more = $('around-in'), less = $('around-out');
   bar.appendChild(box);
   bar.querySelector('.tool-row').appendChild(show);
+  var grip = $('around-size');
+  bar.appendChild(grip);
   var view = null, frame = 0, ground = null, over = null, side = 0, dots = 1, half = 0;
   var zoom = 10, small = false;                    // 5 miles to the edge on a phone: far enough for the nearest summits. Kept until the page is closed, never stored
 
@@ -230,7 +232,7 @@
   function fit() {
     if (!ground) return;
     side = disc.clientWidth;
-    disc.querySelector('circle').setAttribute('r', (650 / Math.max(1, side)).toFixed(2));      // the same dot on a small and a big map
+    disc.querySelector('circle').setAttribute('r', (750 / Math.max(1, side)).toFixed(2));      // the same dot on a small and a big map
     dots = Math.min(2, window.devicePixelRatio || 1);
     [ground, over].forEach(function (c) { c.width = c.height = Math.round(side * dots); });
     request(); paint(); soon();
@@ -264,6 +266,51 @@
   upright.addEventListener('change', tall);
   function steps() { more.disabled = zoom >= MAX; less.disabled = zoom <= MIN; }
 
+  // On a wide screen the corner of the card can be dragged to make the map bigger or smaller (the owner's ask, 27 Dec 2026).
+  // The size is kept on the device; css/map-controls.css (--round) keeps it inside the window. Double-click: the usual size.
+  var held = null, LEAST = 180;             // smaller, and the corner would lie over the zoom button
+  function resizeTo(px) {
+    if (px) root.style.setProperty('--round', Math.round(Math.max(LEAST, Math.min(1400, px))) + 'px');
+    else root.style.removeProperty('--round');
+    if (ground && disc.clientWidth !== side) fit();
+  }
+  function keepSize() {
+    var set = root.style.getPropertyValue('--round');
+    if (set && view) resizeTo(disc.clientWidth);         // not bigger than the window let it be
+    try {
+      if (set) localStorage.setItem('round-size', String(disc.clientWidth)); else localStorage.removeItem('round-size');
+    } catch (e) { /* storage is off: the size lasts until the page is closed */ }
+  }
+  try { var size = parseInt(localStorage.getItem('round-size'), 10); if (size) resizeTo(size); } catch (e) { /* the usual size */ }
+  grip.addEventListener('pointerdown', function (e) {
+    if (e.button || held) return;
+    e.preventDefault();
+    grip.focus({ preventScroll: true });
+    grip.setPointerCapture(e.pointerId);
+    held = { id: e.pointerId, x: e.clientX, y: e.clientY, side: disc.clientWidth, moved: false };
+  });
+  grip.addEventListener('pointermove', function (e) {
+    if (!held || e.pointerId !== held.id) return;
+    var right = e.clientX - held.x, up = held.y - e.clientY, by = Math.abs(right) > Math.abs(up) ? right : up;
+    if (!held.moved && Math.abs(by) < 3) return;
+    held.moved = true;
+    resizeTo(held.side + by);
+  });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) {
+    grip.addEventListener(n, function (e) {
+      if (!held || e.pointerId !== held.id) return;
+      if (held.moved) keepSize();
+      held = null;
+    });
+  });
+  grip.addEventListener('dblclick', function () { resizeTo(0); keepSize(); });
+  grip.addEventListener('keydown', function (e) {
+    var by = { ArrowUp: 40, ArrowRight: 40, ArrowDown: -40, ArrowLeft: -40 }[e.key];
+    if (!by) return;
+    e.preventDefault(); e.stopPropagation();       // the arrow keys turn the view otherwise
+    resizeTo(disc.clientWidth + by); keepSize();
+  });
+
   // js/stand.js calls this at each change of its view, and with null when standing ends.
   B.around = function (now) {
     var was = view;
@@ -275,7 +322,7 @@
     if (now) soon();
   };
 
-  // ---- Zoom, and a tap that turns the view that way
+  // ---- Zoom, a finger that spins the map and the view with it, and a tap that turns the view that way
   function zoomTo(z) {
     z = Math.max(MIN, Math.min(MAX, z));
     if (z === zoom) return;
@@ -291,10 +338,27 @@
     zoomTo(zoom - Math.max(-1, Math.min(1, e.deltaY * (e.deltaMode ? 20 : 1) / 240)));
   }, { passive: false });
 
-  var fingers = {}, tap = null, apart = 0, turning = 0;
+  var fingers = {}, tap = null, apart = 0, angle = null, spun = false, turning = 0;
   function gap() {
     var k = Object.keys(fingers);
     return k.length === 2 ? Math.max(10, Math.hypot(fingers[k[0]].x - fingers[k[1]].x, fingers[k[0]].y - fingers[k[1]].y)) : 0;
+  }
+  // The way the fingers point, clockwise in degrees: one finger seen from the middle of the map, or the line between two.
+  function heading() {
+    var k = Object.keys(fingers), a = fingers[k[0]], b = fingers[k[1]], r;
+    if (!a) return null;
+    if (!b) { r = disc.getBoundingClientRect(); b = a; a = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+    return Math.hypot(b.x - a.x, b.y - a.y) < 16 ? null : Math.atan2(b.y - a.y, b.x - a.x) / RAD;      // on the middle: no direction
+  }
+  function spin() {
+    if (tap) return;                               // still a tap: when it becomes a drag, the turn counts from where the finger landed
+    var was = angle, by;
+    angle = heading();
+    if (was === null || angle === null || !view) return;
+    by = ((angle - was + 540) % 360) - 180;
+    if (!by) return;
+    spun = true;
+    B.stand.turn(-by);                             // the ground follows the finger, so the visitor turns the other way
   }
   disc.addEventListener('pointerdown', function (e) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -302,7 +366,8 @@
     fingers[e.pointerId] = { x: e.clientX, y: e.clientY };
     disc.setPointerCapture(e.pointerId);
     tap = Object.keys(fingers).length === 1 ? { x: e.clientX, y: e.clientY } : null;
-    apart = gap();
+    apart = gap(); angle = heading();
+    stopTurn();
   });
   disc.addEventListener('pointermove', function (e) {
     if (!fingers[e.pointerId]) return;
@@ -311,14 +376,16 @@
     var now = gap();
     if (now && apart) zoomTo(zoom + Math.log(now / apart) / Math.LN2);
     apart = now;
+    spin();
   });
   ['pointerup', 'pointercancel'].forEach(function (n) {
     disc.addEventListener(n, function (e) {
       if (!fingers[e.pointerId]) return;
       delete fingers[e.pointerId];
-      apart = 0;
-      if (n === 'pointerup' && tap) toward(e.clientX, e.clientY);
+      apart = 0; angle = heading();                // the finger that stays goes on from where it is
+      if (n === 'pointerup' && tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) <= 8) toward(e.clientX, e.clientY);
       tap = null;
+      if (spun && !Object.keys(fingers).length) { spun = false; if (view) B.stand.turn(0, true); }
     });
   });
   function toward(x, y) {

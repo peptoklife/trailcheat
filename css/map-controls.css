@@ -52,8 +52,24 @@
   color: #143e32;
 }
 #first .bar-link span {
-  display: none;
+  position: static;
+  clip-path: none;
+  width: auto;
+  height: auto;
 }
+#first a {
+  width: auto;
+  min-width: 44px;
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 650;
+  align-content: center;
+  gap: 2px;
+}
+#first .home-link { color: var(--brand); text-decoration: none; }
+#first .bar-link { padding: 0 6px; }
+#first .bar-link svg { width: 18px; height: 18px; }
+#first .home-link img { width: 24px; }
 #second {
   display: flex;
   align-items: center;
@@ -499,12 +515,13 @@
   z-index: 6;
   cursor: pointer;
 }
+/* Topo or satellite can be changed while looking around too: under "Back to map". */
+.standing #base { top: calc(var(--inset) + 64px); }
 .standing #fresh,
-.standing #base,
 .standing
   #map
   .maplibregl-ctrl-top-right
-  :is(.maplibregl-ctrl-group, .view3d:has(#stand-switch)) {
+  :is(.maplibregl-ctrl-group:not(:has(.maplibregl-ctrl-zoom-in)), .view3d:has(#stand-switch), .view3d:has(#view3d)) {
   display: none;
 }
 .standing #map .maplibregl-ctrl-top-right {
@@ -527,10 +544,13 @@
   height: min(144px, 37vw);
   align-self: center;
 }
+/* Only where the credits would lie over the card: on a wide screen they sit beside it, and the round map must never go away. */
+@media (max-width: 850px) {
 .standing
   .map-page:has(.maplibregl-ctrl-attrib.maplibregl-compact-show)
   #stand-bar {
   visibility: hidden;
+}
 }
 #quick-filter {
   flex: none;
@@ -557,7 +577,7 @@
   position: static;
 }
 .standing #toast {
-  top: calc(64px + var(--inset));
+  top: calc(120px + var(--inset));
   bottom: auto;
   left: calc(10px + var(--safe-l));
   right: calc(180px + var(--safe-r));
@@ -741,7 +761,8 @@
   flex:1; min-height:48px; padding:4px 6px 4px 0; text-align:left;
   border:0; background:none; color:var(--brand); font:inherit; font-weight:600; cursor:pointer;
 }
-.layer-bar small { margin-left:auto; white-space:nowrap; color:var(--muted); font-weight:400; }
+.layer-bar small { margin-left:auto; white-space:nowrap; color:var(--muted); font-weight:400; font-size:13px; }
+.layer-bar button[aria-expanded=false] small:not(.partial) { display:none; }
 .layer-bar button::after {
   content:''; flex:0 0 7px; height:7px; border:solid currentColor;
   border-width:0 1.5px 1.5px 0; transform:rotate(45deg);
@@ -922,6 +943,9 @@
   width: var(--disc);
   height: var(--disc);
 }
+.standing.stand-big #stand-bar .around-disc :is(circle, path) {
+  vector-effect: non-scaling-stroke;
+}
 .standing.stand-big #stand-bar .around .view3d {
   position: absolute;
   right: calc(8px + var(--safe-r));
@@ -958,4 +982,44 @@
   height: 44px;
   border-radius: 50%;
   background-color: #fff;
+}
+
+
+#trip-prompt { margin: 4px 0 8px; font-weight: 650; }
+#plan-main:has([data-choose]) :is(#plan-help, .compact-actions, #plan-vehicle) {
+  display: none;
+}
+#around-hide { font-size: 13px; padding: 0; }
+
+/* A wide-screen spot card can open directly under the controls. */
+@media (min-width: 701px) {
+  .map-page #map .maplibregl-popup.spot-menu {
+    z-index: 6;
+  }
+}
+
+#around-size {
+  display: none;
+  place-items: center;
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand);
+  cursor: nesw-resize;
+  touch-action: none;
+}
+#around-size svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Looking around on a computer or a big tablet: a round map worth looking at. */
+@media (min-width: 851px) and (min-height: 600px) {
+  .standing:not(.stand-big) { --disc: min(var(--round, min(320px, 38dvh)), 100dvh - 190px, 100vw - 620px); }     /* --round: the size the visitor dragged it to */
+  .standing:not(.stand-big) #stand-bar { max-width: calc(var(--disc) + 300px); max-height: none; }
+  .standing:not(.stand-big) #stand-bar .around-disc { width: var(--disc); height: var(--disc); }
+  .standing:not(.stand-big) #stand-bar.with-map .view3d { margin-top: 34px; }
+  .standing:not(.stand-big) #map .maplibregl-ctrl-attrib.maplibregl-compact-show { max-width: calc(100vw - var(--disc) - 340px); }
+  .standing:not(.stand-big) #stand-bar.with-map #around-size { display: grid; }
 }

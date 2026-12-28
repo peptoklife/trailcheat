@@ -405,7 +405,8 @@ class Join:
         # BLM saw riders and has decided nothing (most of these: the Grand View plan, which BLM cancelled in April 2024), or limits
         # the trail to some vehicles and does not say which. This list's class is then its own listing, never a BLM decision.
         undecided, unsaid = note.endswith(blm_public.NO_DECISION), note.endswith(blm_public.NOT_SAID)
-        if p.get("by"):
+        guess = (p.get("about") or "").startswith("The name says motor vehicles")      # build_layers.named_motor(): only its name says so, no record
+        if p.get("by") and not guess:
             return                                   # another state's record, on the border: Idaho's list says nothing there
         if use == "" and not v["said"]:
             return
@@ -417,6 +418,10 @@ class Join:
                 p.pop("state"), p.pop("said", None)       # no motor vehicles in wilderness, whatever a line beside it says
             return
         forest = v["who"] == "Forest Service" and v["office"] not in NO_MVUM
+        if guess and (use is None or not forest):     # this list is a record: it comes before the name
+            p["motor"] = False
+            p.pop("by"), p.pop("about")
+            self.tally("trails: motor by name only, this list decides")
         limit = self.limit(v) if use else ""
         if v["use"] == "legal":                       # no kind of trail says this: the note does (js/ride.js and the planner read it)
             limit = "Street-legal vehicles only" + (". " + limit if limit else "")

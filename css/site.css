@@ -200,7 +200,7 @@ html:not(.embed-idle):not(.standing) .map-page { --bar-h: calc(var(--header-row)
 .ski-open .tool-btn[hidden] { display: none; }
 .ski-beyond { display: flex; align-items: center; min-height: 44px; margin-top: 4px; color: #a3201a; font-size: 14px; font-weight: 600; }
 .ski-beyond[hidden] { display: none; }
-.first-word { color: #a3201a; font-weight: 600; }
+.first-word, .pop p.first-word { color: #a3201a; font-weight: 700; }
 @media (max-width: 699px) { body:has(.pop[data-backcountry]) #ski-bar, body:has(.pop[data-backcountry]) #ski-back { display: none; } }
 .tool-btn.ghost { background: #fff; color: var(--brand); border: 1.5px solid var(--brand); }
 .ski-show[hidden] { display: none; }
@@ -517,7 +517,7 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 .stand-bar p { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
 .stand-bar .stand-small { margin: 1px 0 8px; font-size: 12.5px; font-weight: 400; color: var(--muted); }
 .standing .actions, .standing .maplibregl-marker, .standing .view3d-note { display: none; }
-.standing .maplibregl-ctrl-group { visibility: hidden; }     /* keeps its room, so the switch stays under the finger */
+.standing .maplibregl-ctrl-group:not(:has(.maplibregl-ctrl-zoom-in)) { visibility: hidden; }     /* the + and - buttons bring the hills nearer (js/stand.js) */
 .standing .maplibregl-canvas-container { touch-action: none !important; cursor: grab; }
 .stand-peaks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .stand-peak {
@@ -1230,8 +1230,8 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 
 /* Another country (js/abroad.js) */
 .not-abroad { display: none !important; }
-:root:not([data-country="CH"]) .samples li[data-only="CH"] { display: none !important; }
-:root[data-country="CH"] .samples li[data-only="US"] { display: none !important; }
+:root:not([data-country="CH"]) .samples li[data-only="CH"], :root:not([data-country="ON"]) .samples li[data-only="ON"], :root:not([data-country="CH"], [data-country="ON"]) .samples li[data-only="CH ON"] { display: none !important; }
+:root[data-country="CH"] .samples li[data-only="US"], :root[data-country="ON"] .samples li[data-only="US"] { display: none !important; }
 .layer .abroad-only { font-weight: 600; }
 #abroad-note { margin: 0; padding: 8px 12px; border-radius: 10px; background: #fff7e6; color: #5b3b00; font-weight: 600; box-shadow: 0 1px 6px rgba(0,0,0,.25); }
 #abroad-note[hidden] { display: none; }

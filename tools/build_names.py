@@ -19,7 +19,7 @@ from trail_names import lines, plain
 
 KINDS = {"Town or place", "Wilderness", "Lake", "Reservoir", "Summit", "Gap", "Range", "Falls", "Campground, trailhead or site",
          "Arch", "Pillar", "Glacier", "Island", "Beach", "Park",
-         "4x4 road or trail (jeep, UTV)", "Motorcycle trail", "ATV trail", "Bicycle trail", "Bicycle and motorcycle trail"}      # well-known trails, data/trail_names.json
+         "4x4 road or trail (jeep, UTV)", "Rough road (street-legal vehicles)", "Motorcycle trail", "ATV trail", "Bicycle trail", "Bicycle and motorcycle trail"}      # well-known trails, data/trail_names.json
 
 
 # Public destinations not yet in the trail catalog. Only index actual place
@@ -42,7 +42,8 @@ DESTINATIONS = {
     "Laurel Falls Trail", "Rainbow Falls Trail", "Ramsey Cascades Trail", "Chimney Tops Trail", "Boogerman Trail", "Andrews Bald", "Gregory Bald", "Kuwohi", "Mount Le Conte",
     "Rich Mountain Loop Trail", "Looking Glass Rock Trail", "Art Loeb Trail", "Graveyard Fields Loop Trail", "Black Balsam Knob", "Moore Cove Trail", "Craggy Pinnacle Trail",
     "Mountains-to-Sea Trail", "Mount Mitchell", "Shining Rock", "Linville Gorge", "Table Rock Summit Trail", "Hawksbill Trail", "Shortoff Trail", "Roan High Knob",
-    "Grandfather Mountain", "Windrock Park", "Royal Blue", "Frozen Head", "Cumberland Trail",
+    "Grandfather Mountain", "Windrock Park", "Royal Blue", "Frozen Head", "Max Patch Mountain", "Max Patch Short Loop", "Lovers Leap Ridge", "Old Rag Mountain", "Whiteoak Canyon Trail", "Dark Hollow Falls Trail",
+    "Hawksbill", "Stony Man Trail", "Rose River Loop Trail", "Overall Run Trail", "Bearfence Mountain", "Crabtree Falls", "Humpback Rocks", "Strickler Knob", "Cumberland Trail",
     "Golden Bar", "Franconia Ridge", "Mount Washington", "Half Dome", "Clouds Rest",
     "Observation Point", "Mount Whitney", "John Muir Trail", "Pacific Crest Trail", "Tahoe Rim Trail",
 }
@@ -58,8 +59,41 @@ PREFERRED = {
     "bannerelk": {"Brown Mountain", "Linville Gorge", "Table Rock Summit Trail", "Hawksbill Trail"},
     "royalblue": {"Windrock Park", "Frozen Head", "Cumberland Trail"},
     "sundquist": {"Royal Blue"},
+    "loganwv": {"Bearwallow, Hatfield-McCoy trails", "Devil Anse, Hatfield-McCoy trails", "Rockhouse, Hatfield-McCoy trails", "Pinnacle Creek, Hatfield-McCoy trails"},
+    "welchwv": {"Warrior, Hatfield-McCoy trails"},
+    "bramwell": {"Indian Ridge, Hatfield-McCoy trails", "Pocahontas, Hatfield-McCoy trails"},
+    "cabwaylingo": {"Buffalo Mountain, Hatfield-McCoy trails", "Cabwaylingo State Forest"},
+    "strasburg": {"Signal Knob", "Overall Run Trail"},
+    "hotspringsnc": {"Max Patch Mountain", "Max Patch Short Loop"},
+    "wintergreen": {"Humpback Rocks Trail"},
+    "massanutten": {"Old Rag Mountain", "Hawksbill", "Stony Man Trail", "Dark Hollow Falls Trail", "Rose River Loop Trail"},
+    "uwharrie": {"Dickey Bell OHV", "Dutch John OHV", "Falls Dam OHV", "Daniel OHV", "Wolf Den OHV", "Rocky Mt. Loop OHV", "Badin Lake"},
     "tahoe": {"Rubicon Trail", "Tahoe Rim Trail"},
     "yosemite": {"John Muir Trail", "Half Dome", "Clouds Rest", "Mist Trail"},
+    # Ontario
+    "algonquin": {"Track and Tower Trail", "Mizzy Lake Trail", "Centennial Ridges Trail", "Lookout Trail", "Booth's Rock Trail", "Barron Canyon Trail", "Western Uplands Backpacking Trail", "Highland Backpacking Trail", "Algonquin Logging Museum Trail"},
+    "barroncanyon": {"Barron Canyon Trail", "Barron Canyon", "High Falls Trail"},
+    "huntsvilleon": {"Stubb's Falls Trail", "Big Bend Lookout Trail", "Seguin Recreational Trail"},
+    "haliburton": {"Haliburton County Rail Trail", "Victoria Rail Trail Corridor", "Somerville Tract"},
+    "calabogie": {"K & P Trail", "Eagles Nest Lookout", "Ottawa Valley Recreational Trail"},
+    "tobermory": {"Bruce Trail", "The Grotto", "Georgian Bay Trail", "Marr Lake Trail", "Flowerpot Island"},
+    "lionshead": {"Bruce Trail", "Lion's Head"},
+    "killarney": {"La Cloche Silhouette Trail", "The Crack", "The Crack Trail", "Recollet Falls Trail"},
+    "killarneywest": {"Cup and Saucer", "La Cloche Silhouette Trail"},
+    "kingston": {"Rideau Trail", "Cataraqui Trail", "K & P Trail"},
+    "perthon": {"Rideau Trail", "Cataraqui Trail", "Slide Lake Trail", "Ottawa Valley Recreational Trail"},
+    "niagara": {"Bruce Trail", "Niagara Glen Nature Reserve"},
+    "ganaraska": {"Ganaraska Hiking Trail", "Ganaraska Forest"},
+    "northumberland": {"Northumberland Forest Trails", "Hastings Heritage Trail"},
+    "redrocknv": {"Calico Tanks Trail", "Calico Hills Trail", "Turtlehead Peak Trail", "Ice Box Canyon Trail", "Keystone Thrust Trail", "Pine Creek Canyon Trail", "La Madre Spring Trail",
+                  "Cathedral Rock Trail", "Mary Jane Falls Trail", "Upper Bristlecone Trail", "Red Rock Scenic Drive", "Cottonwood Pass", "Red Rock Canyon National Conservation Area"},
+    "valleyoffire": {"Old Arrowhead Road", "Rainbow Vista Trail", "Elephant Rock Trail", "Valley of Fire State Park"},
+    "showlow": {"Maverick OHV Trail", "Los Burros Trail", "Country Club Trail", "Panorama Trail"},
+    "sunriseaz": {"West Baldy Trail #94", "East Baldy Trail #95", "Railroad Grade Trail", "Thompson Trail"},
+    "alpineaz": {"Escudilla National Recreation Trail #308", "Bear Wallow Trail"},
+    "grandcanyon": {"Bright Angel Trail", "South Kaibab Trail", "North Kaibab Trail", "Hermit Trail"},
+    "lakepleasant": {"Toms Thumb Trail", "Camelback Mountain", "Piestewa Peak"}, "phoenix": {"South Mountain Park"}, "superstitions": {"Peralta Canyon Trail", "Siphon Draw Trail"}, "mountlemmon": {"Romero Trail"},
+    "cedropeak": {"La Luz 05137"}, "robledo": {"Dripping Springs Trail", "Organ Needle Trail"}, "lakehavasu": {"Crack-In-The-Mountain-Trail (Yellow)"},
     "moab": {"White Rim Road", "Hidden Valley", "Slickrock", "Elephant Hill"},
 }
 TRAILS = {"Hiking trail", "Motor trail", "Snowmobile trail", "Road or trail", "Route of several trails"}
@@ -76,6 +110,16 @@ def destinations():
             names.add(trail["name"])
             names.update(trail.get("also", []))
     return {plain(name) for name in names}
+
+
+RIDING = "Riding place: read its rules first"      # js/permits.js knows the start of this
+
+
+def riding_places():
+    """Riding places by their official and usual names (data/riding_places.json, kept by hand): area -> rows for famous.json.
+    100: before a town or street that only starts the same. js/permits.js adds the rules; Search does not need them."""
+    with open(os.path.join(areas.ROOT, "data", "riding_places.json")) as f:
+        return {a: [[name, RIDING, x, y, 100] for name, x, y in rows] for a, rows in json.load(f).items()}
 
 
 def long_trails(folder):
@@ -161,6 +205,10 @@ def main():
                     rows.append(row)
         out[a] = rows
         highlights[a] = [row for _, row in featured.values()]
+    for a, rows in riding_places().items():
+        if a not in highlights:
+            raise SystemExit(f"data/riding_places.json: {a} is not on the map")
+        highlights[a] = [r for r in highlights[a] if r[1] != RIDING] + rows
     # the same landmarks once more, a file for each state (an area's first one), so that Search loads only what is near:
     # js/map.js finds the file by "namesIndex" in areas.json, and takes names.json when there is none or nothing near fits
     folder, listing = os.path.join(areas.ROOT, "layers", "names"), os.path.join(areas.ROOT, "layers", "areas.json")

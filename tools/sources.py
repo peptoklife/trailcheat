@@ -23,7 +23,7 @@ import forest_orders
 GROUPS = (("national", "Whole country"), ("imagery", "Photos, topo maps and heights"), ("OR", "Oregon"), ("WA", "Washington"), ("ID", "Idaho"),
           ("MT", "Montana"), ("WY", "Wyoming"), ("NV", "Nevada"), ("UT", "Utah"), ("CO", "Colorado"), ("CA", "California"), ("AZ", "Arizona"),
           ("NM", "New Mexico"), ("SD", "South Dakota"), ("NH", "New Hampshire"), ("VT", "Vermont"), ("ME", "Maine"), ("MA", "Massachusetts"), ("NY", "New York"), ("MI", "Michigan"), ("MN", "Minnesota"), ("WI", "Wisconsin"),
-          ("PA", "Pennsylvania"), ("OH", "Ohio"), ("MD", "Maryland"), ("WV", "West Virginia"), ("VA", "Virginia"), ("KY", "Kentucky"), ("TN", "Tennessee"), ("NC", "North Carolina"), ("AR", "Arkansas"), ("OK", "Oklahoma"), ("TX", "Texas"), ("CH", "Switzerland"), ("ski", "3D ski maps"), ("software", "Software, lettering and drawings"))
+          ("PA", "Pennsylvania"), ("OH", "Ohio"), ("MD", "Maryland"), ("WV", "West Virginia"), ("VA", "Virginia"), ("KY", "Kentucky"), ("TN", "Tennessee"), ("NC", "North Carolina"), ("AR", "Arkansas"), ("OK", "Oklahoma"), ("TX", "Texas"), ("ON", "Ontario, Canada"), ("CH", "Switzerland"), ("ski", "3D ski maps"), ("software", "Software, lettering and drawings"))
 STATES = {k for k, _ in GROUPS if len(k) == 2}
 LIVE = "Live: it loads from their server when you look"
 READ = "December 26, 2026"                    # when the terms below were last read
@@ -168,6 +168,10 @@ S("wyoming-wildlife", "WY", "Wyoming Game and Fish Department: deer hunt areas, 
   "Not to be used at a scale larger than 1:100,000; the regulations decide.", item("0a8fd0553990444b8e07463ab511c062"), "Wyoming Game and Fish Department", "December 26, 2026 (hunt areas of 2026, access areas of 2024)", ("services6.arcgis.com/cWzdqIyxbijuhPLw",), "Lines simplified slightly.", "conditions")
 S("wyoming-snow", "WY", "Wyoming State Trails, published by the Bridger-Teton avalanche center (US Forest Service)", item("f14c849c082a4c768fe089ed64d27339"), "Snowmobile trails in Wyoming.",
   "No warranty, not a legal document.", item("f14c849c082a4c768fe089ed64d27339"), "Wyoming State Trails", "December 26, 2026 (winter 2020-21)", ("services1.arcgis.com/gGHDlz6USftL5Pau",), "Lines simplified slightly.")
+S("phoenix-parks", "AZ", "City of Phoenix: park boundaries", "https://www.phoenixopendata.com/", "The outlines and names of the city’s parks and preserves, such as Camelback Mountain, Piestewa Peak and South Mountain.",
+  "Creative Commons Attribution.", "https://www.phoenixopendata.com/", "City of Phoenix, Parks Boundaries, CC BY, changed", "December 27, 2026", ("maps.phoenix.gov",), "Golf courses and parks under 10 acres left out, lines simplified slightly, cut out of the land records.")
+S("arizona-parks", "AZ", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview", "The outlines and names of county and other city parks in Arizona.", "Public domain.",
+  "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 27, 2026", ("services.arcgis.com/v01gqwM5QqNysAAi/Fee_Managers_PADUS",), "Lines simplified slightly. Many outlines are from 2005: newer park land is missing.")
 S("nevada-wildlife", "NV", "Nevada Department of Wildlife: hunt units", "https://www.ndow.org/", "The hunting layer in Nevada. The regulations decide.", "Public information, without restrictions.",
   item("63f5d9da297f4422a646cd8bdf8cd9a5"), "Nevada Department of Wildlife", "December 25, 2026", ("services.arcgis.com/RyxlXSfFi87rAosq",), "Lines simplified slightly.")
 S("douglas-nv", "NV", "Douglas County, Nevada: parcels", item("9d41129c4d1e467291a1e3145fed296d"), "Property lines of about 10 acres or more outside towns, shape only. Not a survey.",
@@ -185,6 +189,10 @@ S("utah-wildlife", "UT", "Utah Division of Wildlife Resources and Utah State Par
   "For reference only, as is.", item("e08bbe6e3a2d4144914bc59a15ac7d15"), "Utah Division of Wildlife Resources; Utah State Parks", "December 26, 2026", ("services.arcgis.com/ZzrwjTRez6FJiOq4", "stateparks.utah.gov"), "Lines simplified slightly.")
 S("colorado-wildlife", "CO", "Colorado Parks and Wildlife: big game units, access areas, state park trails, boat ramps", item("168fccb0583f42f1afe57de6c9ce846d"), "The hunting layer, state park trails and boat ramps in Colorado. The brochure decides.",
   "Made for giving its data to the public, as is. The state's separate trail list, COTREX, is not used here: its terms do not allow it.", item("168fccb0583f42f1afe57de6c9ce846d"), "Colorado Parks and Wildlife", "Edition of November 5, 2026", ("services5.arcgis.com/ttNGmDvKQA7oeDQ3",), "Lines simplified slightly.")
+S("dunes-orders", "OR", "Siuslaw National Forest and a federal court: riding hours and closed places at the Oregon Dunes", "https://www.fs.usda.gov/r06/siuslaw/alerts/oregon-dunes-middle-riding-area-curfew",
+  "No motor vehicles from sunset to sunrise in the three riding areas, and two closed places in the Middle Riding Area, said in words: no outline was found.",
+  "Facts from public orders. The Forest Service’s orders 06-12-04-26-13 and 06-12-04-26-14 were read on the forest’s own pages; the court’s interim order of December 22, 2026 (6:24-cv-00930-AA) was read in full in a copy put online by a party to the case.",
+  "https://biologicaldiversity.org/programs/carnivore-conservation/pdfs/154.-Op-and-Order-on-Inj.-Relief.pdf", "Siuslaw National Forest; US District Court, District of Oregon", "December 27, 2026", ("www.fs.usda.gov/r06/siuslaw", "biologicaldiversity.org"), "Typed in by hand, in our own words.", "conditions", "layers/permits.json")
 S("county-passes", "CO", "San Miguel County and San Juan County: mountain passes", "https://www.sanmiguelcountyco.gov/406/Pass-Conditions",
   "Winter closures of Imogene, Black Bear, Ophir, Engineer, Cinnamon and Corkscrew passes, Last Dollar Road and San Juan County’s backcountry roads.",
   "Facts read on the counties’ pages; no terms for such use were found. San Juan County’s list (sanjuancounty.colorado.gov/road) was read on December 27, 2026.",
@@ -296,7 +304,7 @@ S("texas-parks", "TX", "Texas Parks and Wildlife Department: state parks and wil
   "General information, not a survey, no warranty, and “not intended to be used for profit”. This site is free and has no ads.", "https://services1.arcgis.com/1mtXwieMId59thmg/arcgis/rest/services/Texas_State_Parks_Boundaries/FeatureServer", "Texas Parks and Wildlife Department", "December 27, 2026",
   ("services1.arcgis.com/1mtXwieMId59thmg",), "Chinati Mountains, which is not open yet, is left out. Lines simplified slightly.", "conditions", "tools/texas.py")
 
-S("hike-rules", "national", "Permits, fees, timed entry and closures of well-known hikes and riding places, and state rules for off-highway vehicles", "/map", "For about 55 hikes, 15 riding places and 19 states: what the official page asks for, in this site's own words, with a link to that page and the day it was read.",
+S("hike-rules", "national", "Permits, fees, timed entry and closures of well-known hikes and riding places, and state rules for off-highway vehicles", "/map", "For about 55 hikes, 16 riding places and 19 states: what the official page asks for, in this site's own words, with a link to that page and the day it was read.",
   "Facts only, no text or picture is copied. Each popup links to its own page: national parks, BLM, Recreation.gov, state parks and state offices, counties, cities, the Havasupai Tribe and others.", None, "The office named in each popup", "December 27, 2026", (), "Rules change: the official page decides.", "not stated")
 
 # ---------- ski maps ----------
@@ -337,6 +345,24 @@ NOT_SOURCES = {
     "gis.rcgov.org",                                                                   # only named as not used (south_dakota.py)
     "awesome-ski-maps.vercel.app",                                                     # where the ski project puts its own pages
 }
+
+# ---------- Ontario ----------
+OGL_ON = "Open Government Licence – Ontario: free to copy, change and share, also commercially, with its credit line; no warranty, and no hint that the province endorses this site."
+S("ontario-lio", "ON", "Province of Ontario, Land Information Ontario: Ontario Trail Network, MNR roads and barriers, Crown land, parks, waters, names",
+  "https://geohub.lio.gov.on.ca/", "Trails with their uses and who runs them, resource roads, road barriers, Crown land, provincial parks, conservation reserves, federal and First Nation land, fishing access and boat launches, Wildlife Management Units, lakes, streams and place names.",
+  OGL_ON, "https://www.ontario.ca/page/open-government-licence-ontario", "Contains information licensed under the Open Government Licence – Ontario.", "December 27, 2026",
+  ("ws.lioservices.lrc.gov.on.ca", "geohub.lio.gov.on.ca", "www.ontario.ca"),
+  "Picked out by kind, simplified, cut into map squares and put into this site's own words. No property lines and no names of owners were taken.", "conditions")
+S("ontario-maps", "ON", "Province of Ontario: topographic map and imagery", "https://geohub.lio.gov.on.ca/", "The topo map and the photo in Ontario. The photo is put together from several years, so some of it is old.",
+  OGL_ON, "https://www.ontario.ca/page/open-government-licence-ontario", "Contains information licensed under the Open Government Licence – Ontario.", LIVE, ("ws.lioservices.lrc.gov.on.ca",), mark="conditions")
+S("canada-basemap", "ON", "Natural Resources Canada: Canada Base Map (CBMT)", "https://open.canada.ca/data/en/dataset/296de17c-001c-4435-8f9a-f5acab61e85c", "Backup when the province's topo map does not answer.",
+  "Open Government Licence – Canada: free to use with its credit line; no warranty.", "https://open.canada.ca/en/open-government-licence-canada", "Contains information licensed under the Open Government Licence – Canada.", LIVE,
+  ("maps-cartes.services.geo.ca", "open.canada.ca"), mark="conditions")
+S("canada-weather", "ON", "Environment and Climate Change Canada: forecasts and alerts", "https://weather.gc.ca/", "“Weather and snow” in Ontario: the forecast of the nearest town, and the alerts that hold at the spot.",
+  "Data Server End-use Licence: free to use with its credit line. Alerts must be passed on unaltered. Use here does not mean that the department endorses this site.", "https://eccc-msc.github.io/open-data/licence/readme_en/",
+  "Contains information licenced under the Data Server End-use Licence of Environment and Climate Change Canada.", LIVE, ("api.weather.gc.ca", "weather.gc.ca", "eccc-msc.github.io"), mark="conditions")
+S("ontario-links", "ON", "Ontario Parks, Parks Canada, the forests, clubs and road information", "https://www.ontarioparks.ca/", "Links only: passes, permits, closures, fire bans and road conditions. No map data of the clubs or of the Bruce Trail Conservancy is on this map.",
+  "Links only.", None, "None needed for a link", "None", ("www.ontarioparks.ca", "parks.canada.ca", "grca.on.ca", "www.northumberland.ca", "www.thetrail.ca", "www.ottawavalleytrail.com", "www.kawarthalakes.ca", "ofatv.org", "511on.ca", "www.lioapplications.lrc.gov.on.ca", "www.ofsc.on.ca", "brucetrail.org"))
 
 # ---------- Switzerland ----------
 S("swisstopo", "CH", "swisstopo, Federal Office of Topography: swissTLM3D, swissNAMES3D, swissBOUNDARIES3D, National Map, SWISSIMAGE",

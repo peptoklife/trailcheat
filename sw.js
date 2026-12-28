@@ -135,6 +135,7 @@ function kindOf(url) {
   // Sharper photos that are not saved: with no signal they are left clear, so the saved USGS photo shows through.
   if (url.hostname === 'imagery.oregonexplorer.info' || url.hostname === 'imagery.nationalmap.gov' || url.hostname === 'gis.achdidaho.org' ||
     (url.hostname === 'planetarycomputer.microsoft.com' && url.pathname.indexOf('/tiles/') > 0)) return 'photo';
+  if (url.hostname === 'ws.lioservices.lrc.gov.on.ca' || url.hostname === 'maps-cartes.services.geo.ca') return 'swiss';      // Ontario: not saved yet
   if (url.hostname === 'wmts.geo.admin.ch') return 'swiss';           // not saved: swisstopo's terms point to its downloads for offline use
   if (url.hostname === 'elevation.nationalmap.gov') return 'steep';   // never left clear: no color would look like safe ground
   return '';

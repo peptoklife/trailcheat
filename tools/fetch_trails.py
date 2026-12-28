@@ -112,7 +112,7 @@ def main():
     found = roads.load("wilderness") if granite else fetch_roads.arcgis(WILD, 2.0)
     if areas.IDAHO or areas.NEVADA or areas.MONTANA or areas.WASHINGTON or areas.UTAH or areas.WYOMING or areas.CALIFORNIA or areas.COLORADO or areas.ARIZONA or areas.NEW_MEXICO or areas.SOUTH_DAKOTA or areas.NEW_HAMPSHIRE or areas.VERMONT or areas.EAST:
         found = found + fetch_roads.arcgis(BLM_WILD, 2.0)
-    if areas.WASHINGTON or areas.CALIFORNIA or areas.ARIZONA or areas.NEW_MEXICO or areas.SOUTH_DAKOTA or areas.NEW_HAMPSHIRE or areas.VERMONT or areas.EAST:
+    if areas.WASHINGTON or areas.NEVADA or areas.CALIFORNIA or areas.ARIZONA or areas.NEW_MEXICO or areas.SOUTH_DAKOTA or areas.NEW_HAMPSHIRE or areas.VERMONT or areas.EAST:
         import washington
         found = found + washington.wilderness()       # the national parks' and refuges' own
     if areas.CALIFORNIA:
@@ -307,7 +307,7 @@ def main():
                 f["properties"]["motor"] = False
                 f["properties"]["note"] = next((plan[s] for s in squares if s in plan), "BLM: closed to motor vehicles by its travel plan")
     for f in out:                                       # any copy of a trail BLM lists for motor use is one too
-        no, own = f["properties"].pop("nomotor", None), f["properties"].pop("own", None)
+        no, own = f["properties"].get("nomotor"), f["properties"].pop("own", None)      # nomotor stays in data/: build_layers.py, named_motor()
         if no == "all":
             continue                                    # the record says no to every machine: that beats any name or place, such as a foot trail beside the Silver Lake ORV area
         if f["properties"].get("note", "").endswith(blm_public.NO_DECISION) or "closed to motor vehicles" in f["properties"].get("note", "") or "closed by its travel plan" in f["properties"].get("note", ""):
@@ -322,6 +322,7 @@ def main():
                 if m["mixed"]:
                     drop.add(id(f))                     # the agency's own lines, each with its own record, are drawn in its place
                     continue
+                p.pop("nomotor", None)
                 p.update({"motor": True, "name": p["name"] if whole(p.get("name"))[0] else m["name"] or p.get("name") or "", "source": m["source"], **m["more"]})
                 continue
             if no or not named:

@@ -182,22 +182,30 @@ function field(rec, name) { return rec[FIELDS.indexOf(name)] || ''; }
 // same: false when a record on a main road is about another road beside it (sameRoad), which is only worth a warning
 function judge(row, rec, flag, kind, d, same) {          // null: leave it out. Else what a metre costs, how fast, and what to say about it
   if (row[2] === 'CH') return judgeSwiss(row, rec, flag, kind, d);
+  // Ontario: a trail record on an ordinary road it shares says nothing about cars and motorcycles there; on a track or path it stands, season too. Parks (4 there: no wilderness on record) are
+  // not Crown land: an off-highway vehicle gets a trail or track in one only where its use is on record.
+  var ontario = row[2] === 'ON', park = ontario && flag & 4;
+  if (ontario) {
+    if (park) flag &= ~4;
+    if (rec && rec[0] === 'B' && kind !== 'atv' && !PATH.test(row[0]) && row[0] !== 'track') rec = null;
+  }
   var cls = row[0], t = row[1], path = PATH.test(cls), motor = MOTOR[kind], ohv = motor && kind !== 'car', a = access(t, kind, d), say = 0, sure = !(flag & 16), listed = false, doubt = false, cross = false, land = flag & 3, big = /^(motorway|trunk|primary|secondary)/.test(cls), beside = false;
   if (a.say < 0) return null;
   if (/^motorway/.test(cls) && kind !== 'car' && !a.own) return null;
   // On a highway a record of a trail that runs along it says nothing about the highway.
   if (motor && rec && !(big && (rec[0] === 'T' || rec[0] === 'O' || rec[0] === 'B' && !/^(road|open)$/.test(rec[2])))) {
-    var shut = false;
+    var shut = false, named = false;      // named: its agency's list has this vehicle, whatever a note adds
     if (rec[0] === 'X') shut = true;
     else if (rec[0] === 'O') say |= F.unlisted;        // ground where motors may use only the routes on BLM's list, and this one is not on it
     else if (rec[0] === 'B') {
       var uses = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail', 'All vehicles'], atv: ['ATV trail', 'UTV trail', 'All vehicles'], utv: ['UTV trail', 'All vehicles'], car: ['All vehicles'] }[kind];
       var says = rec[3] ? closedNote(rec[3], d, kind) : '';
       shut = says === 'shut' || rec[2] === 'Motorcycle single track' && kind !== 'motorcycle' ||
-        rec[2] === 'ATV trail' && (kind === 'utv' || kind === 'car');
+        rec[2] === 'ATV trail' && (kind === 'utv' || kind === 'car') || rec[2] === 'UTV trail' && kind === 'car';
       listed = !says && !/State record/.test(rec[3] || '') && (rec[2] === 'open' || uses.indexOf(rec[2]) >= 0);      // open: BLM lists the road as open to every motor vehicle. A state's record is no listing by the land's own agency
       if (says === 'width' && sure) say |= F.width;
       cross = rec.indexOf('land', 4) > 0 && !shut;                // BLM's list has the route, and here it crosses land that the list does not cover
+      named = !shut && !/State record: motor vehicles allowed/.test(rec[3] || '') && (rec[2] === 'open' || uses.indexOf(rec[2]) >= 0);
     } else {
       var r = rec.r || (rec.r = LISTS.settle({ symbol: rec[2].split('/')[0], car: field(rec, 'car'), motorcycle: field(rec, 'motorcycle'), atv: field(rec, 'atv'), jeep: field(rec, 'jeep'), wide: field(rec, 'wide'), undated: field(rec, 'undated') }));
       var narrow = LISTS.width50.indexOf(r.symbol) >= 0;
@@ -213,7 +221,7 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
     }
     // Idaho Parks' "no" beats a listed "yes" (bars() in tools/build_routes.py)
     var bars = rec[0] === 'B' ? rec.slice(4).filter(function (w) { return w !== 'land'; })[0] : /^[RT]$/.test(rec[0]) ? field(rec, 'bars') : '';
-    if (listed && bars && bars.indexOf({ car: 'c', motorcycle: 'm', atv: 'a', utv: 'u' }[kind]) >= 0) { listed = false; if (sure) { doubt = true; say |= F.doubt; } }
+    if ((listed || named) && bars && bars.indexOf({ car: 'c', motorcycle: 'm', atv: 'a', utv: 'u' }[kind]) >= 0) { listed = false; if (sure) { doubt = true; say = say & ~F.clear | F.doubt; } }
     beside = same === false && (big || rec[0] === 'X' && cls === 'tertiary');
     if (shut && sure && !beside) return null;
     if (shut) say |= F.near;
@@ -236,12 +244,14 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
   if (a.permit) say |= F.permit;
   if (land === 2) say |= F.tribal;
   if (land === 3) say |= F.military;
+  if (park && !listed && (ohv && (path || /^(track|service)$/.test(cls)) || kind === 'car' && cls === 'track' && a.say <= 0)) return null;
   var minor = path || /^(track|service|road)$/.test(cls), dirt = /^(unclassified|residential)$/.test(cls) && t.surface !== 'paved';
   if (listed) say |= F.listed;
   else if (doubt) say |= say & (F.wide | F.doubt) ? 0 : F.norec;
   else if (a.say <= 0 && !(say & (F.unlisted | F.doubt))) {
     if (ohv ? minor || dirt : kind === 'car' ? minor || dirt && land === 1 : kind === 'bicycle' && cls === 'path') say |= F.norec;
   }
+  if (kind === 'utv' && path && !listed && !doubt && !(say & F.unlisted)) say |= F.norec;      // "motor_vehicle=yes" on a path speaks of every motor vehicle: that is no record for side-by-sides
   if (ohv && !listed && !(minor || dirt) && !(a.say > 0 && a.own)) say |= F.highway;
   if (!land && minor && !(a.say > 0)) say |= F.ground;
   var kmh = speed(cls, t), cost = kind === 'car' ? 20 / kmh : weight(cls, t, kind);

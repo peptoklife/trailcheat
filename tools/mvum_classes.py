@@ -278,7 +278,9 @@ def split(d, feats):
             to = first[i]
             if i in choose:
                 road = {"type": "LineString", "coordinates": [[a / build_routes.ROUND, b / build_routes.ROUND] for a, b in pts]}
-                to = min(choose[i].values(), key=lambda c: away(road, c[1]))[0]
+                far = [(away(road, lines), to) for to, lines in choose[i].values()]
+                near = [c for c in far if c[0] <= min(far)[0] + 5]
+                to = min([c for c in near if shuts(recs[c[1]])] or near)[1]           # as near as makes no difference: the one Idaho Parks shuts
             rec = to + 1
         new += old[begin:middle]
         build_routes.number(new, rec)
@@ -296,6 +298,10 @@ def bare(rec):
     while len(rec) > 6 and not rec[-1]:
         rec.pop()
     return rec
+
+
+def shuts(rec):
+    return any(w != "land" for w in rec[4:]) if rec[0] == "B" else len(rec) > 10
 
 
 def away(road, lines):

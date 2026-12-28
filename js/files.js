@@ -185,6 +185,11 @@
       src = 'Forest Service or state snowmobile trail records';
       say.push('Snowmobile trail, over snow only. Grooming, snow depth and closures are not known: ask the ranger district.');
       if (who) flag = 'over snow only';
+    } else if (/^ON/.test(p.src || '')) {
+      window.ONTARIO.lines(source, p).forEach(function (r) { say.push(r[0] + ': ' + r[1].replace(/\.$/, '') + '.' + (r[2] ? ' ' + r[2] : '')); });
+      osm = p.src === 'ONO';
+      if (source === 'roads_added' && (p.kind === 'closed' || p.kind === 'unclear')) flag = p.kind === 'closed' ? 'closed' : 'limits on record';
+      else if (/Closed/.test(p.note || '')) flag = 'motor season: read the notes';
     } else if (/^CH/.test(p.src || '')) {
       B.swiss(source, p).forEach(function (r) { say.push(r[0] + ': ' + r[1].replace(/\.$/, '') + '.'); });
       if (/^(Alpine|Via)/.test((source === 'trails' ? p.use : p.hike) || '')) flag = 'experts only';
@@ -255,7 +260,7 @@
       var s = p.src === 'H' ? 'a short piece ' + B.who.H : (B.who[p.src] || rules(source, p, null, 101, '').src) + ', copied ' + (day ? 'on ' + day : COPIED);
       if (said.indexOf(s) < 0) said.push(s);
     });
-    var p = lines[0].props, note = /^(BLM|State record): /.exec(p.note || ''), rule = /^CH/.test(p.src || '') ? '' : p.by || (note ? (note[1] === 'BLM' ? 'BLM' : 'the state') : p.motor || p.use || p.rating ? 'BLM' : '');
+    var p = lines[0].props, note = /^(BLM|State record): /.exec(p.note || ''), rule = /^(CH|ON)/.test(p.src || '') ? '' : p.by || (note ? (note[1] === 'BLM' ? 'BLM' : 'the state') : p.motor || p.use || p.rating ? 'BLM' : '');
     var same = lines.every(function (x) { return x.props.src && (B.who[x.props.src] === rule || (rule === 'the state' && x.props.src.length === 2)); });
     return 'Source: ' + said.join('; ') + '.' + (rule && !same ? ' Vehicles and limits: ' + rule + (note || p.by ? '' : ' records') + '.' : '');
   }
@@ -313,10 +318,10 @@
     if (ends.waiting) more.push('It reaches an area of the map that is not loaded, so the file may stop there. To get the rest, move the map that way and save it again.');
     else if (ends.off) more.push('It reaches the edge of this map, so the file may stop there.');
     if (c.hiddenRoute) more.push('A motor vehicle route (MVUM) runs here too: its rule and dates decide, not this record.');
-    else if (!/^CH/.test(first.props.src || '') && (source === 'roads_added' || source === 'trails')) more.push('Only this record was read: a motor vehicle use map (MVUM) may close part of it.');
-    var groups = {}, order = [], law = /^CH/.test(first.props.src || '') ? LAW_CH : LAW;
+    else if (!/^(CH|ON)/.test(first.props.src || '') && (source === 'roads_added' || source === 'trails')) more.push('Only this record was read: a motor vehicle use map (MVUM) may close part of it.');
+    var groups = {}, order = [], law = /^(CH|ON)/.test(first.props.src || '') ? LAW_CH : LAW;
     open.forEach(function (x) {        // pieces with the same record make one track; another date or limit is another track
-      var p = x.props, k = JSON.stringify([p.id, p.symbol, p.rule, p.car, p.jeep, p.wide, p.undated, p.atv, p.motorcycle, p.kind, p.note, p.use, p.hike, p.by, p.motor, p.wilderness, p.rating, p.vehicle, p.status, p.open, p.off, p.differs, p.via, p.nodates, p.about, p.bars]);
+      var p = x.props, k = JSON.stringify([p.id, p.symbol, p.rule, p.car, p.jeep, p.wide, p.undated, p.atv, p.motorcycle, p.kind, p.note, p.use, p.hike, p.by, p.motor, p.wilderness, p.rating, p.vehicle, p.status, p.open, p.off, p.differs, p.via, p.nodates, p.about, p.uses, p.org, p.park, p.mnr, p.bars]);
       if (!groups[k]) { groups[k] = { props: p, lines: [] }; order.push(k); }
       groups[k].lines.push(x);
     });

@@ -37,6 +37,14 @@ FIELDS = ("site_name,public_site_name,site_subtype,fee_charged,fee_description,r
           "water_availability,usda_portal_url,rec1stop_url,development_status,development_scale")
 
 
+def spelled(name):
+    """Slips in the agencies' own records, put right so that Search finds the place."""
+    for wrong, right in (("Rcreation", "Recreation"), ("Receation", "Recreation"), ("Reacreational", "Recreational"), ("Campgroud", "Campground"),
+                         ("Camground", "Campground"), ("Campgound", "Campground"), ("Resevoir", "Reservoir")):
+        name = name.replace(wrong, right)
+    return name
+
+
 def tidy(text, most=140):
     text = re.sub(r"\s+", " ", text or "").strip()
     return text if len(text) <= most else text[:most].rsplit(" ", 1)[0] + "…"
@@ -133,6 +141,8 @@ def main():
     if areas.WASHINGTON:
         import washington
         washington.sites(out, seen, skipped)
+    for f in out:
+        f["properties"]["name"] = spelled(f["properties"]["name"])
     with open(os.path.join(areas.DATA, "sites.geojson"), "w") as fh:
         json.dump({"type": "FeatureCollection", "features": out}, fh, separators=(",", ":"))
     kinds = {}
