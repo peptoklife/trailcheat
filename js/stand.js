@@ -633,7 +633,7 @@
       back = { center: [m.lng, m.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), in3d: B.view3d.on(),
         carry: B.geo._updateCamera, fov: map.transform.fov, bounds: map.getMaxBounds(), hands: HANDLERS.filter(function (n) { return map[n].isEnabled(); }) };
       map.stop();
-      if (!B.view3d.stand(true)) return;                            // it has said why
+      if (!terrain(true)) return;                                   // it has said why
       head = norm(back.bearing);
       on = arriving = true;                                         // arriving: a compass that is on already must not turn a view that has no spot yet
       if (B.view3d.changed) B.view3d.changed();                     // the compass button now turns the view
@@ -662,6 +662,24 @@
       B.toast('The heights for this spot did not load, so the map is back where it was. Check your signal and try again.', true);
     }, 20000);
     arrive();
+  }
+  // MapLibre 4.7.1 makes a whole new set of ground pictures at every change of the heights and leaves the old set to the browser, which can take its time: 100 MB and more on a phone.
+  function terrain(yes, keep) {
+    var t = map.terrain, r = map.painter.renderToTexture, ok = B.view3d.stand(yes, keep);
+    if (t && map.terrain !== t) {
+      if (map.terrain && r) r.destruct();                           // no terrain any more: MapLibre has done that itself
+      if (t._mesh) t._mesh.destroy();
+      if (t._fbo) { t._fbo.destroy(); t._fboCoordsTexture.destroy(); t._fboDepthTexture.destroy(); }
+      if (t._coordsTexture) t._coordsTexture.destroy();
+      ['_mesh', '_fbo', '_fboCoordsTexture', '_fboDepthTexture', '_coordsTexture'].forEach(function (k) { delete t[k]; });
+    }
+    return ok;
+  }
+  // The pictures of pieces that are gone are kept for new ones, and a turn around takes hundreds: back they go once the map is at rest.
+  function spare() {
+    var pool = map.painter._tileTextures;
+    if (on) return;
+    Object.keys(pool).forEach(function (k) { pool[k].forEach(function (x) { x.destroy(); }); delete pool[k]; });
   }
   function normalCamera() {
     map._elevationFreeze = false;
@@ -699,7 +717,8 @@
     readTiles();
     var b = back, c = MC.fromLngLat(b.center), g = ground(c.x, c.y);
     undo();
-    B.view3d.stand(false, b.in3d);
+    terrain(false, b.in3d);
+    map.once('idle', spare);
     if (b.in3d && g !== null) map.transform.elevation = g * map.terrain.exaggeration;
     map.jumpTo({ center: b.center, zoom: b.zoom, bearing: b.bearing, pitch: b.pitch }, QUIET);
     B.applyBase();                         // the photos, now that the camera is back: nothing is asked for the far view
