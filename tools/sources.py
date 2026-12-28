@@ -115,7 +115,7 @@ S("cell", "national", "Federal Communications Commission: National Broadband Map
 S("census", "national", "US Census Bureau: TIGERweb", "https://tigerweb.geo.census.gov/", "State lines.", "Public domain. Use here does not mean that the Census Bureau endorses this site.",
   "https://www.census.gov/data/developers/about/terms-of-service.html", "US Census Bureau", "December 26, 2026", ("tigerweb.geo.census.gov",), "Lines simplified slightly.")
 S("buildings", "national", "USA Structures: FEMA and Oak Ridge National Laboratory", "https://gis-fema.hub.arcgis.com/pages/usa-structures",
-  "Building outlines in the 3D view of Granite, Oregon, some tall buildings in Albuquerque, Boise, Colorado Springs, Denver, Las Vegas, Phoenix, Reno, Salt Lake City, Scottsdale, Spokane, Tempe and Tucson, and some buildings on the ski maps and in the main map's 3D view of the same ski areas.", "Creative Commons Attribution 4.0 (CC BY 4.0).", "https://creativecommons.org/licenses/by/4.0/",
+  "Building outlines in the 3D view of Granite, Oregon, some tall buildings in Albuquerque, Asheville, Boise, Colorado Springs, Denver, Las Vegas, Phoenix, Reno, Salt Lake City, Scottsdale, Spokane, Tempe and Tucson, and some buildings on the ski maps and in the main map's 3D view of the same ski areas.", "Creative Commons Attribution 4.0 (CC BY 4.0).", "https://creativecommons.org/licenses/by/4.0/",
   "Oak Ridge National Laboratory (ORNL); Federal Emergency Management Agency (FEMA) Geospatial Response Office", "December 25 to 28, 2026",
   ("services2.arcgis.com/FiaPA4ga0iQKduv3", "creativecommons.org"), "Heights, roof shapes and colors added; outlines with no roof in the height data left out.", "conditions")
 
@@ -125,7 +125,7 @@ S("usgs-maps", "imagery", "US Geological Survey: The National Map (topo, imagery
   "https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map",
   "Map services and data available from U.S. Geological Survey, National Geospatial Program", LIVE,
   ("basemap.nationalmap.gov", "imagery.nationalmap.gov", "elevation.nationalmap.gov", "www.usgs.gov"))
-S("usgs-lidar", "imagery", "US Geological Survey: 3D Elevation Program lidar", "https://www.usgs.gov/3d-elevation-program", "Heights and steps of the tall buildings in the 3D view of Reno (flown in 2017), Albuquerque and Colorado Springs (2018), Denver, Phoenix, Scottsdale and Tempe (2020), Tucson (2021), Las Vegas and Spokane (2022), Boise and Salt Lake City (2023). A few heights there come from OpenStreetMap or from a number of floors instead.",
+S("usgs-lidar", "imagery", "US Geological Survey: 3D Elevation Program lidar", "https://www.usgs.gov/3d-elevation-program", "Heights and steps of the tall buildings in the 3D view of Asheville and Reno (flown in 2017), Albuquerque and Colorado Springs (2018), Denver, Phoenix, Scottsdale and Tempe (2020), Tucson (2021), Las Vegas and Spokane (2022), Boise and Salt Lake City (2023). A few heights there come from OpenStreetMap or from a number of floors instead.",
   "Public domain.", "https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map",
   "Map services and data available from U.S. Geological Survey, National Geospatial Program", "December 27 and 28, 2026", ("tnmaccess.nationalmap.gov", "rockyweb.usgs.gov", "s3-us-west-2.amazonaws.com", "epqs.nationalmap.gov"),
   "Only the height of each roof above the ground is kept, for buildings of about 18 metres and more.")
