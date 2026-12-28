@@ -205,7 +205,7 @@ STATES = {
                     "Deer zones are missing: the free copy of them is out of date."],
            "lots": "Kentucky’s counties sell their parcel maps under a license, so there are none here. A tap tells who manages the land in general.",
            "hunt": "Kentucky Department of Fish and Wildlife Resources",
-           "credits": ["Commonwealth of Kentucky, changed (state parks, forests, nature preserves, wildlife areas, trails, trailheads, boat ramps)", "USGS Protected Areas Database (PAD-US) 4.1, changed"]},
+           "credits": ["Commonwealth of Kentucky, changed: Kentucky Department of Fish and Wildlife Resources, Kentucky State Parks, Office of Kentucky Nature Preserves (public land, trails, trailheads, boat ramps)", "Webster County PVA (for that county only, which is not on the map yet)", "USGS Protected Areas Database (PAD-US) 4.1, changed"]},
     "TN": {"name": "Tennessee", "slug": "tennessee", "go": "royalblue", "at": "Royal Blue and Windrock",
            "intro": "The mountains in the east: the Great Smoky Mountains, the Cherokee National Forest beside them, Roan Mountain, and the Cumberland Mountains from Oak Ridge and Frozen Head to Royal Blue, Sundquist and La Follette.",
            "motor": "The big riding area is the state’s North Cumberland Wildlife Management Area (Royal Blue, Sundquist, New River). Its trails come from the state’s list of November 14, 2024. Signs at the trailheads show which vehicles each trail allows, and at least one adult in every vehicle needs the state’s riding permit.",
