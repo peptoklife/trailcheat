@@ -120,7 +120,7 @@ S("usgs-maps", "imagery", "US Geological Survey: The National Map (topo, imagery
   "https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map",
   "Map services and data available from U.S. Geological Survey, National Geospatial Program", LIVE,
   ("basemap.nationalmap.gov", "imagery.nationalmap.gov", "elevation.nationalmap.gov", "www.usgs.gov"))
-S("usgs-lidar", "imagery", "US Geological Survey: 3D Elevation Program lidar", "https://www.usgs.gov/3d-elevation-program", "Heights and steps of the tall buildings in the 3D view of Reno (flown in 2017), Albuquerque and Colorado Springs (2018) and Boise (2023).",
+S("usgs-lidar", "imagery", "US Geological Survey: 3D Elevation Program lidar", "https://www.usgs.gov/3d-elevation-program", "Heights and steps of the tall buildings in the 3D view of Reno (flown in 2017), Albuquerque and Colorado Springs (2018), Denver (2020) and Boise (2023).",
   "Public domain.", "https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map",
   "Map services and data available from U.S. Geological Survey, National Geospatial Program", "December 27, 2026", ("tnmaccess.nationalmap.gov", "rockyweb.usgs.gov", "s3-us-west-2.amazonaws.com", "epqs.nationalmap.gov"),
   "Only the height of each roof above the ground is kept, for buildings of about 18 metres and more.")

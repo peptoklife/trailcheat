@@ -37,7 +37,8 @@ import urllib.request
 import numpy as np
 from pyproj import Transformer
 from scipy import ndimage
-from shapely import STRtree, affinity, contains_xy
+import shapely
+from shapely import GEOSException, STRtree, affinity, contains_xy
 from shapely.geometry import MultiPolygon, Polygon, shape
 from shapely.ops import transform, unary_union
 
@@ -59,6 +60,11 @@ CITIES = {
     "cedropeak": {"osm": "new-mexico", "store": "NM_MRCOG_B1_2018", "year": 2018, "utm": 26913, "boxes": [          # Albuquerque
         ("Downtown and the university", (-106.6620, 35.0760, -106.6200, 35.0980)),
         ("Uptown", (-106.5880, 35.0950, -106.5620, 35.1120))]},
+    "evergreen": {"osm": "colorado", "store": "CO_DRCOG_2_2020", "year": 2020, "utm": 26913, "boxes": [             # Denver
+        ("Downtown", (-105.0220, 39.7220, -104.9650, 39.7720)),
+        ("Cherry Creek", (-104.9650, 39.7060, -104.9340, 39.7220)),
+        ("The university", (-104.9700, 39.6700, -104.9550, 39.6880)),
+        ("South, along the freeway", (-104.9120, 39.5980, -104.8820, 39.6600))]},
     "truckee": {"osm": "nevada", "store": "USGS_LPC_NV_Reno_Carson_QL1_2017_LAS_2018", "year": 2017, "utm": 26911, "boxes": [
         ("Reno, downtown", (-119.8260, 39.5100, -119.8001, 39.5445))]},
     "reno": {"osm": "nevada", "store": "USGS_LPC_NV_Reno_Carson_QL1_2017_LAS_2018", "year": 2017, "utm": 26911, "boxes": [
@@ -80,7 +86,7 @@ FLOORS = 6               # with no height at all: more than five floors
 CLOSE = 1                # files at a time from the USGS server
 ROOM = 25e9              # bytes that must stay free on the disk
 KEYS = {"b", "h", "c", "t", "s", "f", "x", "y"}      # all that a block may carry: never a name
-NOT_CITY = {"industrial", "warehouse", "silo", "storage_tank", "digester", "construction", "ruins", "roof", "grandstand"}
+NOT_CITY = {"industrial", "warehouse", "silo", "storage_tank", "digester", "construction", "ruins", "roof", "grandstand", "bridge"}
 SMALL = {"house", "detached", "semidetached_house", "garage", "garages", "shed", "carport", "bungalow", "hut", "cabin", "static_caravan", "terrace"}
 ABOUT = "Outlines: © OpenStreetMap contributors, ODbL 1.0 (this file stays under it); USA Structures (FEMA, ORNL), CC BY 4.0. Heights: USGS 3DEP lidar."
 TNM = "https://tnmaccess.nationalmap.gov/api/v1/products?"
@@ -361,9 +367,13 @@ def number(v):
     return float(m[1]) if m else 0
 
 
+def state_file(city):
+    return os.path.join(HOME, "pbf", city["osm"], city["osm"] + "-latest.osm.pbf")
+
+
 def outlines(city, to):
     """[(polygon in metres, tags)], OpenStreetMap first, USA Structures where it has nothing."""
-    pbf = os.path.join(HOME, "pbf", city["osm"], city["osm"] + "-latest.osm.pbf")
+    pbf = state_file(city)
     found = {}
     with tempfile.TemporaryDirectory() as t:
         for n, (_, b) in enumerate(city["boxes"]):
@@ -404,6 +414,14 @@ def outlines(city, to):
 
 
 # ---- One building ------------------------------------------------------------------------------------------------------------------
+def common(a, b):
+    """What two shapes share. Edges that all but touch can stop the plain cut: only then it is done again on a grid of 1 cm."""
+    try:
+        return a.intersection(b)
+    except GEOSException:
+        return shapely.intersection(a.buffer(0), b.buffer(0), grid_size=0.01)
+
+
 def biggest(g):
     return max(g.geoms, key=lambda p: p.area) if isinstance(g, MultiPolygon) else g
 
@@ -469,9 +487,9 @@ class Block:
         self.gap = float(np.mean(~some[self.inside]))         # how much of the roof sent nothing back: dark glass, or taken out by those who flew it
         self.level = self.ground(self.t)       # every height of this building is counted from here, so a level roof on a slope stays level
 
-    def next_door(self, q, high, near):
+    def next_door(self, q, high, near, most=0.2):
         """Whether this step is the edge of a taller neighbour that hangs over the outline: drawn, since it is there, but not this building's height."""
-        if q.area > 0.2 * self.t.area:
+        if q.area > most * self.t.area * 1.001:
             return False
         X, Y = np.meshgrid(self.x, self.y)
         for p in near:
@@ -483,6 +501,17 @@ class Block:
                 if abs(np.median(z) - high) < 5 or (abs(z - high) < 3).sum() * CELL ** 2 > q.area:
                     return True
         return False
+
+    def strays(self, near):
+        """Whether the high roof in this outline is the corner of a building that no outline knows: more of it stands outside than inside.
+        So it is where an old building was flown over and the outline is of the new one."""
+        X, Y = np.meshgrid(self.x, self.y)
+        high = (self.roof - self.level) >= LOW
+        for p in near:
+            high &= ~contains_xy(affinity.rotate(p, -self.angle, origin=self.mid).buffer(4.5), X, Y)
+        lab, _ = ndimage.label(high)
+        mine = np.isin(lab, np.setdiff1d(lab[self.inside], 0))
+        return (mine & ~self.inside).sum() > (mine & self.inside).sum()
 
     def share(self, high):
         """Square metres of roof at least this high."""
@@ -525,8 +554,9 @@ class Block:
             p = biggest(unary_union(rows).buffer(0.01))
             p = Polygon(p.exterior, [r for r in p.interiors if Polygon(r).area > 60])
             p = p.simplify(1.6).buffer(0)
-            rim = p.buffer(1.5, join_style="mitre").intersection(below.boundary.buffer(1.5, join_style="mitre"))
-            p = biggest(unary_union([p, rim]).intersection(below).buffer(-0.8, join_style="mitre").buffer(0.8, join_style="mitre").simplify(0.6).buffer(0).intersection(below))
+            rim = common(p.buffer(1.5, join_style="mitre"), below.boundary.buffer(1.5, join_style="mitre"))
+            p = common(unary_union([p, rim]), below).buffer(-0.8, join_style="mitre").buffer(0.8, join_style="mitre")
+            p = biggest(common(p.simplify(0.6).buffer(0), below))
             if isinstance(p, Polygon) and p.area >= 25:
                 out.append(p)
         return out
@@ -587,6 +617,8 @@ def main():
     if "--fetch" in sys.argv:
         fetch(city)
         return
+    if not os.path.exists(state_file(city)):
+        raise SystemExit("no OpenStreetMap file for " + city["osm"] + ": fetch it again, see tools/osm_local.py")
     to, back = (Transformer.from_crs(a, b, always_xy=True) for a, b in ((4326, city["utm"]), (city["utm"], 4326)))
     sky = Heights(city)
     osm, fema = outlines(city, to)
@@ -619,11 +651,11 @@ def main():
             top = min(top, LOW - 0.1)          # only a corner of it is high
         who |= {"top": round(top, 1), "smooth": round(b.smooth(b.inside & (b.roof - b.floor > 5)), 2), "slid": round(b.slid, 1), "gap": round(b.gap, 2)}
         # A roof with a big hole in the lidar (whole towers in Denver 2020), or cut by the edge of our square, looks as low as what stands
-        # beside the hole: the height on record speaks. With none and a third of the roof missing, the lidar counts as not there.
+        # beside the hole: the height on record speaks. With a third of the roof missing, the lidar counts only when it agrees with that height.
         if tall and b.gap > 0.15 and top < 0.9 * told:
             late.append(who)
             continue
-        if b.gap > 0.3 and not told:
+        if b.gap > 0.3 and not (told and top < 1.3 * told):
             (late if tall else left).append(who | {"why": "too much of its roof is missing in the lidar"})
             continue
         # Height and floors agree with each other, and the lidar leaves under 2.5 m a floor: it was still going up when it was flown over
@@ -647,6 +679,13 @@ def main():
         if kind in NOT_CITY or p.get("man_made") and p.get("tower:type") != "atc_tower":
             left.append(who | {"why": "works, a store or not finished"})
             continue
+        if not tall and top >= LOW:
+            if g.buffer(-3).is_empty and b.next_door(*max(((q, h) for q, _, h in steps), key=lambda x: x[1]), near, 1):
+                left.append(who | {"why": "a strip too narrow to tell from the taller building beside it"})
+                continue
+            if b.share(LOW) < 0.25 * g.area and b.strays(near):
+                left.append(who | {"why": "the high roof is the corner of a building that is not in the outlines"})
+                continue
         # A tall building on record, and anything higher than trees grow here, is one however full of machines its roof is
         if who["smooth"] < (0.5 if g.area > 400 else 0.65) and floors < 5 and told < LOW and top < 32:
             left.append(who | {"why": "trees over it, or too rough to be a roof"})
