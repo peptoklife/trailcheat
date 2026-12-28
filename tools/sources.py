@@ -54,6 +54,11 @@ S("place-names-padus", "national", "US Geological Survey: Protected Areas Databa
   "The full names of national forests, parks, monuments, refuges, recreation areas and state forests, so that Search finds them.", "Public domain.",
   "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 27, 2026",
   ("services.arcgis.com/v01gqwM5QqNysAAi/Manager_Name_PADUS", "services.arcgis.com/v01gqwM5QqNysAAi/Proclamation_and_Other_Planning_Boundaries_PADUS"), "Only the name and one point inside each place are kept.")
+S("former-ranges", "national", "U.S. Army Corps of Engineers: Formerly Used Defense Sites (FUDS), all data FY25", item("3f8354667d5b4b1b8ad7a6e00c3cf3b1"),
+  "Where old Army ranges and camps lie, for the warnings about old munitions in the Boise Foothills, at the Desert Training Center and near Imperial Dam.",
+  "“There are no usage constraints”. No warranty: the outlines rest on preliminary findings, are not complete and are not for legal use.",
+  item("3f8354667d5b4b1b8ad7a6e00c3cf3b1"), "US Army Corps of Engineers", "December 28, 2026", ("services7.arcgis.com/n1YM8pTrFmm7L4hs/fuds",),
+  "Outlines turned into small boxes that lie inside them: only roughly right.")
 S("airports", "national", "The airports' own public pages", "/map", "How many gates an airport has, to see whether enough of them are mapped to show. The card of each airport links to its page.",
   "Facts only: no terminal map, picture or text is copied. The names belong to the airports, which have not made, checked or approved this map.", None, "The airport named on each card", "December 27, 2026", (), mark="not stated")
 S("forest-service", "national", "USDA Forest Service: motor vehicle use maps, roads, trails, recreation sites, forest boundaries, snow trails",
@@ -255,6 +260,10 @@ S("california-wildlife", "CA", "California Department of Fish and Wildlife: deer
   "Creative Commons Attribution 4.0 (CC BY 4.0). The deer zones were drawn for a scale of 1:4,000,000: only roughly right.", "https://creativecommons.org/licenses/by/4.0/",
   "Deer Hunt Zones [ds342], Kristi Cripe, California Department of Fish and Wildlife, 2014; public access lands [ds3077], Alison Nevins, California Department of Fish and Wildlife, 2026. Both from the Biogeographic Information and Observation System (BIOS), retrieved December 26, 2026",
   "December 26, 2026", ("services2.arcgis.com/Uq9r85Potqm3MfRV",), "Lines simplified slightly.", "conditions")
+S("fort-ord", "CA", "U.S. Army: Fort Ord Cleanup Open Data", "https://fort-ord-cleanup-open-data-cespk.hub.arcgis.com/",
+  "Where the impact area, Unit A and the national monument at Fort Ord lie, for the notes about closed ground and old munitions. The Army's signs and fences decide.",
+  "No terms stated. A work of the US government.", None, "U.S. Army, Fort Ord Cleanup", "December 28, 2026", ("maps.fodis.net", "fort-ord-cleanup-open-data-cespk.hub.arcgis.com"),
+  "Outlines turned into small boxes that lie inside them: only roughly right, and the notes say so.", "not stated")
 S("california-snow", "CA", "California State Parks: sno-parks", "https://ohv.parks.ca.gov/?page_id=1233", "Names and places of the 2025 sno-parks, typed from its list.", "The site is under copyright, all rights reserved. Only facts were taken: no text and no pictures.",
   "https://ohv.parks.ca.gov/?page_id=1233", "California State Parks, Off-Highway Motor Vehicle Recreation Division", "December 26, 2026 (2025 list)", ())
 S("nevada-county", "CA", "Nevada County, California: parcels", item("8f06e50a475c417bb4b39a47c4811cae"), "Property lines of about 10 acres or more, shape only. Not a survey.", "Creative Commons Attribution 4.0 (CC BY 4.0).",

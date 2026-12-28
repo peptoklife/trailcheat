@@ -143,14 +143,15 @@ def main():
          "whom": "off-highway recreation, street-legal vehicles too",
          "rules": [["Closed", "Since March 24, 2026 a federal court order closes all BLM routes in this desert tortoise habitat to off-highway recreation in any vehicle, until further notice. "
                               "County roads and highways stay open to normal traffic. The edge used here is approximate: look at BLM's map.", "", LOOK, "look"]],
-         "land": ["BLM land"], "alert": [[alert, "", LOOK, "look"]], **source},
+         "land": ["BLM land"], "alert": [[alert, "", LOOK, "look"]], **source,
+         "shut": "BLM’s own list already closes its routes there, and our outline is approximate: the trip says the words where it comes through."},
         {"id": "west-mojave-county-roads", "area": "stoddardvalley", "names": ["*"], "box": None, "way": side, "roads": roads, "tight": 1,
          "rules": [["County road", "A county road: BLM says it stays open to normal traffic, but not for off-highway recreation. "
                                    "Tracks beside it and BLM routes that leave it are closed: a court order closes all BLM routes here to off-highway recreation in any vehicle."]], **source},
     ]
     # The outline of this one is only in a brochure: a box read from BLM's map of September 30, 2026, and the words name the place.
     rand = {"id": "rand-mountains", "area": "ridgecrest", "names": ["*"], "box": [-117.925, 35.265, -117.615, 35.43],
-            "rules": [["Permit", "BLM's Rand Mountains Management Area, between Koehn Dry Lake and Randsburg, asks every driver of a motor vehicle for its free permit. It is a page to download and sign. "
+            "rules": [["Permit", "BLM's Rand Mountains Management Area, between Koehn Dry Lake and Randsburg, requires its free permit of every driver of a motor vehicle. It is a page to download and sign. "
                                  "The court's closure of routes in tortoise habitat covers most of this area too."]], "land": ["BLM land"], **source,
             "more": [["BLM: Rand Mountains permit and brochure", "https://www.blm.gov/sites/default/files/docs/2026-03/RandMountainsManagementArea_Brochure_Final_23March2026_saa_508.pdf"]]}
     rows.append(rand)
@@ -168,7 +169,7 @@ def main():
         else:
             text = re.sub(r'^(\{"id": "carrizo-impact-area")', lambda m: line + ",\n" + m.group(1), text, count=1, flags=re.M)
         print(r["id"], len(line) // 1000, "KB", "changed" if old else "new")
-    json.loads(text)
+    text = re.sub(r'"count": \d+', '"count": %d' % len(json.loads(text)["hikes"]), text, count=1)
     with open(path, "w") as f:
         f.write(text)
 
