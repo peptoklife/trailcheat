@@ -9,7 +9,7 @@ Its land() needs the shapely library: run make_area.py with a Python that has it
 - Hatfield-McCoy trails and their parking: West Virginia Trail Inventory, WV GIS Technical Center (West Virginia University) for the
   Division of Highways; last updated October 2021.
   https://services.wvgis.wvu.edu/arcgis/rest/services/Applications/trails_trailService/MapServer (3 trails, 0 points)
-  Its page, https://wvgis.wvu.edu/data/dataset.php?ID=413 , offers it for download and states no terms of use. The Division of
+  Its page, https://wvgis.wvu.edu/data/dataset.php?ID=413 , offers it for download, carries "all rights reserved" and states no other terms. The Division of
   Highways says of its own copy: "for general reference and is not warranted in any way". Credit: "WVGISTC, WVDOT".
   The lines carry dates of 2015 to 2020 and the words "continuously changing the trail system": they are drawn as a record, never as
   open, and a tap says the map is partial, a permit is needed, and links to the authority's own current maps.
@@ -32,10 +32,14 @@ Left out on purpose:
 - Parcels (WVGISTC, WV_Parcels). No clear permission: state rule 189-3-14 said they "shall not be copied, sold or distributed" without
   the county assessor's word, a newer rule of 30 Aug 2026 was not read, and the layer carries owner names. There is no lots() here.
 - The rest of the state's trail inventory (parks, towns, resorts, water access): no terms are stated. USGS and OpenStreetMap have most of it.
-- Burning Rock Off-Road Park: its own page says it is "pausing operations effective 11/1/2026".
+- Burning Rock Off-Road Park (private): its own page, https://burningrockwv.com/, read December 28, 2026, says it "is pausing operations effective 11/1/2026".
+  USGS's list has about 200 km of trails there with only a number for a name, and says no more than that motorcycles and ATVs use them. They stay on the map as
+  they are, not as motor trails; layers/permits.json tells about the park at a tap, in Search and in a trip, and the trip planner sends no motor along them (private_park below).
 - Hatfield-McCoy's own maps and app: "all rights reserved".
 - Snowmobile trails: no official state list was found, so there is no snow() here.
 """
+import json
+import os
 import re
 
 import areas
@@ -53,7 +57,7 @@ HATFIELD = ("West Virginia Trail Inventory, with Hatfield-McCoy lines of 2015 to
 
 def words(v):
     """Some fields hold control marks or only a space."""
-    return " ".join(re.sub(r"[\x00-\x1f]", " ", str(v or "")).split())
+    return " ".join(re.sub(r"[\x00-\x1f]", " ", "" if v is None else str(v)).split())
 
 
 # ---- Land
@@ -139,13 +143,26 @@ def land(out, seen):
 
 
 # ---- Trails
-def hatfield(tags):
-    """Is this OpenStreetMap way one of the Hatfield-McCoy trails? By its operator, or the numbered names of its Rockhouse system."""
-    return bool(re.match(r"Hatfield.{1,3}McCoy", tags.get("operator", ""), re.I) or re.match(r"Rockhouse Trail \d|Hatfield.{1,3}McCoy.* trail", tags.get("name", ""), re.I))
+GROUND = []
+
+
+def hatfield(tags, at):
+    """Is this OpenStreetMap way, which starts at this spot, one of the Hatfield-McCoy trails? By its operator, or in West Virginia by its name.
+    Good for the words about the permit only: a name proves no listing ("listed" below does)."""
+    if re.match(r"Hatfield.{1,3}McCoy", tags.get("operator", ""), re.I):
+        return True
+    if not re.match(r"Rockhouse Trail \d|Hatfield.{1,3}McCoy.* trail", tags.get("name", ""), re.I):
+        return False
+    from shapely.geometry import Point, shape
+    if not GROUND:
+        with open(os.path.join(areas.ROOT, "data", "state_lines.geojson")) as f:
+            GROUND.append(next(shape(x["geometry"]).buffer(0) for x in json.load(f)["features"] if x["properties"]["state"] == "WV"))
+    return GROUND[0].contains(Point(at))
 
 
 def trails(add, parts, done):
-    """The Hatfield-McCoy lines of the state's inventory, after USGS and before OpenStreetMap. "park" gives the tap its words and links (PARKS in js/map.js)."""
+    """The Hatfield-McCoy lines of the state's inventory, after USGS and before OpenStreetMap. "park" gives the tap its words and links (PARKS in js/map.js).
+    "listed" says that the line itself comes from the list of the agency that runs the trails; no other line may get it (fetch_trails.py)."""
     count = 0
     fields = "trailName,trailNumber,trailSystem,mgmtArea,trailStatus,atv,dirtbike,UTV"
     for f in montana.everything(TRAILS, fields, "manageOrg LIKE 'Hatfield%'", 100, geometryPrecision=6):
@@ -153,6 +170,10 @@ def trails(add, parts, done):
         if words(a["trailStatus"]).lower() in ("closed", "proposed"):
             continue
         yes = {k: words(a[k]) == "Yes" for k in ("atv", "dirtbike", "UTV")}
+        # On 28 Dec 2026 all 306 records had a blank status, a plain Yes or No for each machine, and none listed UTVs without ATVs.
+        # "UTV trail" is read as ATVs listed too, so a record that says otherwise needs a rule of its own first.
+        if words(a["trailStatus"]).lower() not in ("", "open") or any(words(a[k]) not in ("Yes", "No") for k in yes) or yes["UTV"] and not yes["atv"]:
+            raise SystemExit(f"a Hatfield-McCoy record this tool cannot read, look at it first: {a}")
         name, number = words(a["trailName"]), words(a["trailNumber"])
         name = "" if name.lower() in blm_public.NO_NAME else name
         system = re.sub(r" trail system$", "", words(a["trailSystem"]) or words(a["mgmtArea"]), flags=re.I)
@@ -162,7 +183,7 @@ def trails(add, parts, done):
         for line in paths:
             if len(line) > 1:
                 count += 1
-                add([line], name, "West Virginia", True, use=use, by=HATFIELD, park="hatfield")
+                add([line], name, "West Virginia", True, use=use, by=HATFIELD, park="hatfield", listed="hatfield")
     print("Hatfield-McCoy lines of the state's inventory:", count)
 
 
@@ -188,6 +209,18 @@ def hunt_areas(feature):
             best.setdefault(name, []).append((own, g))
     return [feature({"kind": "access", "name": name}, g) for name, all_ in sorted(best.items())
             for own, g in all_ if own or not any(o for o, _ in all_)]
+
+
+BURNING_ROCK = (-81.375, 37.64, -81.24, 37.73)
+NUMBERED = re.compile(r"(\d{1,3}(-?[A-Z])?|[A-Z]\d?|Connector|Unlabelled Trail)$")
+
+
+def private_park(p, geometry):
+    """Is this line of layers/<id>/trails.json one of the numbered trails that seem to belong to Burning Rock Off-Road Park? No record says whose they are."""
+    if p.get("src") != "U" or not NUMBERED.match(p.get("name") or ""):
+        return False
+    w, s, e, n = BURNING_ROCK
+    return all(w <= x <= e and s <= y <= n for line in ([geometry["coordinates"]] if geometry["type"] == "LineString" else geometry["coordinates"]) for x, y in line)
 
 
 # ---- Trail parking

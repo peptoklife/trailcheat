@@ -35,6 +35,7 @@ const places = [
   ['Kathadin', 'Mount Katahdin/baxter'], ['hikes near moab', 'Moab/'], ['trails near sedona', 'Sedona/sedona'], ['offroad near boise', 'Boise/boise'], ['4x4 trails near ouray', 'Ouray/animas'], ['camping near zion', 'Zion National Park/'],
   ['best hikes in yosemite', 'Yosemite National Park/'], ['dunes near glamis', 'Glamis Dunes/glamis'], ['uwharrie ohv', 'Uwharrie OHV/uwharrie'], ['hatfield mccoy ohv', 'Hatfield-McCoy Trails/loganwv'], ['franconia ridge loop', 'Franconia Ridge/whitemountains'],
   ['Carrizo Impact Area Ocotillo Wells CA', 'Carrizo Impact Area/ocotillowells', null, 'Closed ground: do not enter'], ['Ocotillo Wells Carrizo Impact Area', 'Carrizo Impact Area/ocotillowells'], ['Carrizo Impact Area', 'Carrizo Impact Area/ocotillowells'], ['zion angels la', 'Angels Landing/zion'], ['trails near winter', 'Winter/'], ['hikes near lake city', 'Lake City/'], ['rocky mountain national park lake haiyaha', 'Lake Haiyaha/'], ['great smoky mountains national park cades cove', 'Cades Cove/'], ['grand teton national park jenny lake loop trail', 'Jenny Lake/'], ['rocky mountain national park emerald lake hiking trail', 'Emerald Lake/'],
+  ['Mount Tammany', 'Mount Tammany/watergap'], ['Billy Goat Trail', 'Billy Goat Trail, Section A/potomac'], ['Raymondskill Falls', 'Raymondskill Falls/dingmans'], ['Pinnacle Overlook', 'Pinnacle Overlook Trail/cumberlandgap'], ['Honey Creek Loop', 'Honey Creek Loop Trail/bigsouthfork'],
   ['zion angels landing', 'Angels Landing/zion'], ['Zion', 'Zion National Park/zion'], ['Glamis', 'Glamis/glamis'], ['Dumont Dunes', 'Dumont Dunes/dumontdunes'], ['The Hammers', 'The Hammers/johnsonvalley'], ['Pismo Dunes', 'Pismo Dunes/oceanodunes'],
   ['5 Mile Pass', '5 Mile Pass/eureka'], ['steelbender', 'Steel Bender/'], ['hells revenge', "Hell's Revenge/moab"], ['Mt Whitney', 'Mount Whitney/kingscanyon'], ['fins & things', 'Fins and Things/moab'], ['sedona hikes', 'Sedona/sedona'], ['moab jeep trails', 'Moab/'],
   // the place beside the visitor stays first, and a town by its park or riding place stays the town
@@ -82,6 +83,12 @@ for (const quick of [false, true]) {
     wrong++;
     console.error('ski', text, at, found.slice(0, 3).map(x => `${x.p[0]} (${x.p[1]}, ${x.a.id})`).join('; '));
   }
+}
+// "Open map area" rows on the screen keep their line when more names come above, between and below them
+const putBack = new Function(take('putBack') + 'return putBack;')();
+for (const [rows, stay, want] of [[['p1', 'p2', 'p3'], [[0, 'A']], 'A p1 p2 p3'], [['p1', 'p2', 'p3', 'p4'], [[3, 'B'], [1, 'A']], 'p1 A p2 B p3 p4'], [['p1'], [[8, 'A']], 'p1 A'], [[], [[0, 'A'], [1, 'B']], 'A B'], [['p1'], [], 'p1']]) {
+  putBack(rows, stay);
+  if (rows.join(' ') !== want) { wrong++; console.error('area rows:', rows.join(' '), '| wanted', want); }
 }
 if (wrong) throw new Error(wrong + ' searches wrong');
 console.log(`search: the slowest text took ${Math.round(slowest[0])} ms, counted for an idle computer ("${slowest[1]}")`);

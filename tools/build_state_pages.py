@@ -17,12 +17,13 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_borders
 import check_first
 import forest_orders
 import place_facts
 from sources import NATIONAL_ONLY
 
-LATER = {"OH", "MD"}          # only corners of squares reach into them
+LATER = {"DC"}          # only corners of squares reach into it
 from state_pages_text import EDGE, PLACES, STATES
 
 ROOT = place_facts.ROOT
@@ -291,7 +292,8 @@ LISTS = {"AZ": "the national forests in Arizona", "NM": "the national forests in
             "UT": "the national forests in Utah except the Ashley", "WY": "the Bridger-Teton and Caribou-Targhee national forests in western Wyoming",
             "ID": "the national forests of southern Idaho, and Idaho Parks and Recreation’s list for the state"}
 # What js/county-closures.js holds. Not a list of the Forest Service's, so a sentence of its own.
-PASSES = {"CO": "The map has the winter closures of a few passes in the San Juan Mountains near Silverton and Telluride, and no other list of closures for Colorado."}
+PASSES = {"CO": "The map has the winter closures of a few passes in the San Juan Mountains near Silverton and Telluride, and no other list of closures for Colorado.",
+          "CA": "The map shows the closures we know of, not all of them: look at the page of the park or forest before you go."}
 SOME = {"TN", "NC", "VA"}       # the pages or the map name a few closures read by hand (Great Smoky Mountains, Old Rag): "not shown" would be wrong
 CLOSURES = {k: v for k, v in LISTS.items() if k in {s for r in forest_orders.SHOW for s in forest_orders.STATES[r]}}
 
@@ -467,7 +469,7 @@ def place_page(p, index, facts, maps, towns):
         facts = facts["@" + p["slug"]]["in"]
     t = total(v for a in areas for v in facts[a]["st"].values())
     size = total([{"sq_mi": sum(v.get("sq_mi", 0) for v in facts[a]["st"].values())} for a in areas])["sq_mi"]
-    states = [p["state"]] + sorted({c for a in areas for c, v in facts[a]["st"].items() if c != p["state"] and v.get("sq_mi", 0) > 0.03 * size})
+    states = [p["state"]] + sorted({c for a in areas for c, v in facts[a]["st"].items() if c != p["state"] and c in STATES and v.get("sq_mi", 0) > 0.03 * size})
     path = f"{s['slug']}/{p['slug']}"
     main = areas[0]
     spot = f"at={p['at'][0]:.4f},{p['at'][1]:.4f}" if "at" in p else "go=" + main
@@ -792,6 +794,7 @@ def paths():
 
 
 def main():
+    build_borders.main()
     index, facts = place_facts.update(wanted(), small())
     with open(os.path.join(ROOT, "layers", "towns.json")) as f:
         towns = json.load(f)

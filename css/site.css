@@ -201,6 +201,7 @@ html:not(.embed-idle):not(.standing) .map-page { --bar-h: calc(var(--header-row)
 .ski-beyond { display: flex; align-items: center; min-height: 44px; margin-top: 4px; color: #a3201a; font-size: 14px; font-weight: 600; }
 .ski-beyond[hidden] { display: none; }
 .first-word, .pop p.first-word { color: #a3201a; font-weight: 700; }
+@media (max-width: 699px) { body:has(.maplibregl-popup .spot-menu) #ski-bar { display: none; } }      /* a phone: the ski card lay on the popup and hid its name and first closure lines; it is back when the popup closes */
 @media (max-width: 699px) { body:has(.pop[data-backcountry]) #ski-bar, body:has(.pop[data-backcountry]) #ski-back { display: none; } }
 .tool-btn.ghost { background: #fff; color: var(--brand); border: 1.5px solid var(--brand); }
 .ski-show[hidden] { display: none; }
@@ -375,7 +376,7 @@ html:not(.embed-idle):not(.standing) .map-page { --bar-h: calc(var(--header-row)
 .find-pin .find-more { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 6px 0 8px; padding: 0 12px; }
 .pop .permit { margin: 8px 0; padding: 2px 0 2px 10px; border-left: 4px solid var(--warn); }
 .pop .permit .permit-read { font-size: 13px; }
-.pop .permit .site-link { padding: 12px 0; min-height: 44px; box-sizing: border-box; }
+.pop .permit .site-link { padding: 12px 0; min-height: 44px; box-sizing: border-box; margin-right: 18px; }
 
 /* front page: the live map in a window */
 .mapwin {
@@ -517,7 +518,7 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 .stand-bar[hidden] { display: none; }
 .stand-bar p { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
 .stand-bar .stand-small { margin: 1px 0 8px; font-size: 12.5px; font-weight: 400; color: var(--muted); }
-.standing .actions, .standing .maplibregl-marker, .standing .view3d-note { display: none; }
+.standing .actions, .standing .maplibregl-marker, .standing .view3d-note:not(.lost) { display: none; }
 .standing .maplibregl-ctrl-group:not(:has(.maplibregl-ctrl-zoom-in)) { visibility: hidden; }     /* the + and - buttons bring the hills nearer (js/stand.js) */
 .standing .maplibregl-canvas-container { touch-action: none !important; cursor: grab; }
 .stand-peaks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -1089,6 +1090,10 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 #trip-out { font:700 19px/1.15 Georgia,serif; color:var(--brand); margin-bottom:4px; overflow-wrap:anywhere; }
 #trip-side { margin-bottom:4px; font-size:14px; }
 #trip-shut { max-height:6em; overflow:auto; }
+#trip-notes summary { min-height:44px; display:flex; align-items:center; gap:8px; font-weight:600; cursor:pointer; }
+#trip-notes summary::before { content:'\25B8'; font-size:20px; }
+#trip-notes[open] summary::before { content:'\25BE'; }
+#trip-notes ul { max-height:30vh; overflow:auto; margin:0; }
 .plan-list,.plan-notes { list-style:none; margin:0; padding:0; }
 .plan-point { display:flex; align-items:center; min-height:46px; }
 .plan-letter,.plan-pin {
@@ -1118,6 +1123,7 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 .plan-notes li { position:relative; padding:3px 0 3px 14px; font-size:13.5px; line-height:1.35; color:#455d52; }
 .plan-notes li::before { content:''; position:absolute; left:1px; top:10px; width:5px; height:5px; border-radius:50%; background:currentColor; }
 .plan-notes { margin-bottom:10px; }
+.plan-notes .site-link { display:flex; align-items:center; min-height:44px; }
 .plan-key .k-road { background:#123c33; }
 .plan-key .k-bare { background:repeating-linear-gradient(90deg,#ffd24a 0 9px,#123c33 9px 14px); box-shadow:0 0 0 1.5px #123c33; }
 .plan-key .k-straight { height:3px; background:repeating-linear-gradient(90deg,#d7263d 0 7px,#fff 7px 12px); }

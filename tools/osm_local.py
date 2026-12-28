@@ -6,7 +6,8 @@ region file holds every state of the area; without it they ask Overpass as befor
     python3 tools/osm_local.py --make      join ~/.cache/trailcheat/pbf/<state>/<state>-latest.osm.pbf into the region file
     python3 tools/osm_local.py --make southwest arizona new-mexico      only these states, into a file of their own (southwest.osm.pbf)
     python3 tools/osm_local.py --make states-east south-dakota new-hampshire vermont maine new-york massachusetts west-virginia virginia kentucky maryland ohio pennsylvania tennessee north-carolina
-    python3 tools/osm_local.py --make states-south arkansas oklahoma texas tennessee north-carolina      (and states-lakes michigan minnesota wisconsin)
+    python3 tools/osm_local.py --make states-south arkansas oklahoma texas tennessee north-carolina      (and states-lakes michigan minnesota wisconsin; states-middle missouri louisiana arkansas; delaware new-jersey pennsylvania new-york)
+    python3 tools/osm_local.py --make states-southeast georgia alabama south-carolina florida mississippi tennessee north-carolina
     AREA=<id> python3 tools/osm_local.py   how many of each kind the area holds
 
 The state files are Geofabrik's daily copies of OpenStreetMap (https://download.geofabrik.de/north-america/us.html,
@@ -27,12 +28,13 @@ import tempfile
 import areas
 
 HOME = os.path.expanduser("~/.cache/trailcheat")
-FILES = ("region", "southwest", "states-east", "states-south", "states-lakes", "switzerland", "ontario")          # <name>.osm.pbf, and <name>.json that says which states it holds: the first that holds them all is read
+FILES = ("region", "southwest", "states-east", "states-south", "states-lakes", "states-middle", "states-southeast", "delaware", "capital", "switzerland", "ontario")          # <name>.osm.pbf, and <name>.json that says which states it holds: the first that holds them all is read
 CODE = {"idaho": "ID", "montana": "MT", "oregon": "OR", "nevada": "NV", "washington": "WA", "utah": "UT", "wyoming": "WY", "california": "CA", "colorado": "CO",
         "arizona": "AZ", "new-mexico": "NM",
         "south-dakota": "SD", "new-hampshire": "NH", "vermont": "VT", "west-virginia": "WV", "maine": "ME", "new-york": "NY", "massachusetts": "MA",
-        "virginia": "VA", "kentucky": "KY", "maryland": "MD", "ohio": "OH", "pennsylvania": "PA",
-        "arkansas": "AR", "oklahoma": "OK", "texas": "TX", "tennessee": "TN", "north-carolina": "NC", "michigan": "MI", "minnesota": "MN", "wisconsin": "WI",
+        "virginia": "VA", "kentucky": "KY", "maryland": "MD", "district-of-columbia": "DC", "ohio": "OH", "pennsylvania": "PA", "new-jersey": "NJ",
+        "arkansas": "AR", "oklahoma": "OK", "texas": "TX", "tennessee": "TN", "north-carolina": "NC", "michigan": "MI", "minnesota": "MN", "wisconsin": "WI", "missouri": "MO", "louisiana": "LA",
+        "georgia": "GA", "alabama": "AL", "south-carolina": "SC", "florida": "FL", "mississippi": "MS",
         "switzerland": "CH", "liechtenstein": "LI", "ontario": "ON"}      # https://download.geofabrik.de/europe.html for the last two
 ABROAD = ("switzerland", "liechtenstein", "ontario")      # never in the US region file: python3 tools/osm_local.py --make switzerland switzerland liechtenstein
 # every tag a question may start from; the points and lines these are made of come along
@@ -84,14 +86,23 @@ def make(name="region", states=()):
 ESC = re.compile(r"%([0-9a-f]+)%")
 
 
+def state_files():
+    """The state file of every state this area lies in. One that is missing stops the tool: with less, routes, water and toilets would be lost without a word."""
+    here = {CODE.get(os.path.basename(p)[:-15]): p for p in glob.glob(os.path.join(HOME, "pbf", "*", "*-latest.osm.pbf")) if os.path.getsize(p)}
+    names = {code: name for name, code in CODE.items()}
+    need = areas.AREAS[areas.AREA].get("osm_states", areas.STATES)
+    lost = [names.get(s, s) for s in need if s not in here]
+    if lost:
+        raise SystemExit(f"{areas.AREA}: no OpenStreetMap state file for {', '.join(lost)} in {os.path.join(HOME, 'pbf')}: download it again, nothing is built with less")
+    return [here[s] for s in need]
+
+
 def routes(box):
     """Named routes (relations) for bicycles, walkers and off-highway machines around the box: (tags, lines). The region file leaves
     these out, so they are read from the state files; one that crosses a state line comes once from each.
     And drinking water and toilets anyone may use: (tags, spot)."""
     out, spots = {}, {}
-    for p in glob.glob(os.path.join(HOME, "pbf", "*", "*-latest.osm.pbf")):
-        if CODE.get(os.path.basename(p)[:-15]) not in areas.STATES:
-            continue
+    for p in state_files():
         with tempfile.TemporaryDirectory(dir=HOME) as tmp:
             cut, small = os.path.join(tmp, "cut.osm.pbf"), os.path.join(tmp, "small.osm.pbf")
             w, s, e, n = box
@@ -167,6 +178,23 @@ def crosses(a, b, box):
 class Data:
     def __init__(self, box):
         self.box, self.all = box, read(box)
+        if "AZ" in areas.STATES and box[1] < areas.MEXICO[0][1] or "NM" in areas.STATES and box[1] < 31.7838:
+            self.trim()
+
+    def trim(self):
+        """A road over the border with Mexico ends at the border: its longest piece on this side stays."""
+        south = {i for i, n in self.all["node"].items() if "lon" in n and areas.in_mexico([(n["lon"], n["lat"])])}
+        for o in self.all["way"].values():
+            if south.isdisjoint(o.get("nodes", ())):
+                continue
+            runs = [[]]
+            for i in o["nodes"]:
+                if i in south:
+                    runs.append([])
+                else:
+                    runs[-1].append(i)
+            best = max(runs, key=len)
+            o["nodes"] = best if len(best) > 1 else []
 
     def points(self, o):
         """Every point of a thing, as (lon, lat)."""
@@ -218,7 +246,7 @@ def pick(one, everywhere):
     s, w, n, e = map(float, (box or everywhere).split(","))
     d = data((w, s, e, n))
     return d, [o for k in (("node", "way", "relation") if kind == "nwr" else (kind,)) for o in d.all[k].values()
-               if o.get("tags") and fits(o["tags"], tests) and d.inside(o)]
+               if o.get("tags") and fits(o["tags"], tests) and d.inside(o) and not areas.in_mexico(d.points(o))]
 
 
 def answer(query):

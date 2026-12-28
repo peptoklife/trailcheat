@@ -212,17 +212,20 @@
   function longestDown(net, max) {
     var best = {}, busy = {}, ends = {}, tops = {}, top = null;
     net.lifts.forEach(function (L) { ends[L.bottom] = true; tops[L.top] = L; });
-    // Places with no way down to a lift are left out first: without this, many dead ends side by side took forever
-    function down(u, e) { return !(e.kind === 'lift' || e.kind === 'run' && (net.RANK[e.f.properties.color] > max || net.nodes[e.to][2] > net.nodes[u][2] + 2) || e.kind === 'walk' && !ends[e.to] && e.m > 30); }
-    var into = {}, live = {}, todo = Object.keys(ends).map(Number);
-    net.edges.forEach(function (es, u) { es.forEach(function (e) { if (down(u, e)) (into[e.to] = into[e.to] || []).push(u); }); });
-    todo.forEach(function (u) { live[u] = true; });
-    while (todo.length) (into[todo.pop()] || []).forEach(function (u) { if (!live[u]) { live[u] = true; todo.push(u); } });
-    var steps = 0;
+    /* Which points can get down to a lift at all. Without this, dead ends are walked again and again: Stratton never finished. */
+    var steps = 0, back = {}, can = {}, line = [];
+    net.edges.forEach(function (list, u) {
+      (list || []).forEach(function (e) {
+        if (e.kind === 'lift' || e.kind === 'run' && (net.RANK[e.f.properties.color] > max || net.nodes[e.to][2] > net.nodes[u][2] + 2)) return;
+        if (e.line) return;
+        if (e.kind === 'walk') { if (ends[e.to]) { if (e.m <= 90 && !can[u]) { can[u] = true; line.push(u); } return; } if (e.m > 30) return; }
+        (back[e.to] = back[e.to] || []).push(u);
+      });
+    });
+    while (line.length) (back[line.pop()] || []).forEach(function (u) { if (!can[u]) { can[u] = true; line.push(u); } });
     function from(u) {
       if (best[u]) return best[u];
-      if (busy[u]) return null;
-      if (!live[u] || ++steps > 200000) return null;
+      if (busy[u] || !can[u] || ++steps > 200000) return null;
       busy[u] = true;
       var b = null;
       net.edges[u].forEach(function (e) {

@@ -116,7 +116,7 @@
     ['trails', 'trails', function (p) {
       var swiss = { 'Hiking trail': [L.trailHiking, 2.2], 'Mountain hiking trail': [L.trailMountain, 2.2], 'Alpine hiking trail': [L.trailAlpine, 2.6, 1], 'Via ferrata': [L.trailFerrata, 2.4, 1], Path: [L.trailUnsigned, 1.5, 1] }[p.use];
       if (swiss) return swiss;
-      return p.shut ? [L.trailShut, 1.5, 1] : p.wilderness ? [L.trailWilderness, 2] : p.motor ? [L.trailMotor, 1.8] : [L.trailOther, 1.5, 1];
+      return p.shut ? [L.trailShut, 1.5, 1] : p.wilderness ? [L.trailWilderness, 2] : p.motor ? p.unsure || p.about === B.BY_NAME ? [L.trailMotorName, 1.8, 1] : [L.trailMotor, 1.8] : [L.trailOther, 1.5, 1];
     }, '#fff']
   ];
   function close(name, style) {                    // the lines around the visitor, from what the big map holds
@@ -410,7 +410,7 @@
     apart = now;
     spin();
   });
-  ['pointerup', 'pointercancel'].forEach(function (n) {
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) {
     disc.addEventListener(n, function (e) {
       if (!fingers[e.pointerId]) return;
       delete fingers[e.pointerId];
@@ -420,6 +420,7 @@
       if (spun && !Object.keys(fingers).length) { spun = false; if (view) B.stand.turn(0, true); }
     });
   });
+  window.addEventListener('blur', function () { fingers = {}; tap = null; apart = 0; angle = null; spun = false; });      // the finger was lifted somewhere we cannot see
   function toward(x, y) {
     var r = disc.getBoundingClientRect(), dx = x - r.left - r.width / 2, dy = r.top + r.height / 2 - y;
     if (!view || Math.hypot(dx, dy) < 12) return;                    // on the visitor: no direction

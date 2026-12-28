@@ -10,7 +10,7 @@
   var bar = $('ride-bar'), day = $('ride-day'), out = $('ride-out'), pick = $('ride-pick'), on = false, kind = null, hid = [], notes = '', small = false;
   var WORDS = { motorcycle: 'Dirt bike', atv: 'ATV, 50 in or less', utv: 'UTV, over 50 in', car: 'Jeep or truck', bicycle: 'Bicycle' };
   var ROADS = ['roads-case', 'roads-solid', 'roads-main-case', 'roads-main', 'roads-dash', 'roads-label', 'streets-label'];
-  var WILD = ['trails-case', 'trails-wild', 'trails-label'], ROUTES = /^(mvr|mvt|trails)-/;
+  var WILD = ['trails-case', 'trails-wild', 'trails-other', 'trails-label'], ROUTES = /^(mvr|mvt|trails)-/;
   var ASK = 'People ride here, but BLM has no decision on record yet. Check with the field office';      // tools/blm_public.py writes it
   var MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
   var checkedDays = '', picked = '';
@@ -39,6 +39,8 @@
   // Every closure in the note counts. Words these lines cannot read: left out, not guessed. ("Motorcycles only" is for filters(); "kinds not listed" is drawn dashed.)
   // Also for js/files.js: 'closed', 'unclear' (words it cannot read), 'width' (a UTV over 50 in: it may or may not fit) or ''. js/plan-worker.js reads them the same way.
   function month(w) { return MONTHS.map(function (m) { return m.slice(0, 3); }).indexOf(w.slice(0, 3).toLowerCase()) + 1; }      // "Dec" too, as in js/plan-worker.js; 0: no month
+  function lastDay(b) { return b === 228 ? 229 : b; }      // a closure to February 28 is one to the end of the month
+  function real(day, m) { return +day > 0 && +day <= new Date(2024, month(m), 0).getDate(); }      // "March 35", "March 2026": not a day of the year, so the note cannot be read
   function closedNote(note, d, kind) {
     var shut = false, tight = false, width = { motorcycle: 0, atv: 50, utv: 51 };
     var rest = note.replace(/\b(BLM|State record|Park rule): /g, '').replace(ASK, '').replace(/only vehicles (\d+) inches wide or less/gi, function (all, inches) {
@@ -49,8 +51,8 @@
       if (kind !== 'car') shut = true;       // a dirt bike as sold has no plate
       return '';
     }).replace(/closed (\w+) (\d+) - (\w+) (\d+)/gi, function (all, m1, d1, m2, d2) {
-      var a = month(m1) * 100 + +d1, b = month(m2) * 100 + +d2;
-      if (a < 100 || b < 100 || (a <= b ? d >= a && d <= b : d >= a || d <= b)) shut = true;
+      var a = month(m1) * 100 + +d1, b = lastDay(month(m2) * 100 + +d2);
+      if (a < 100 || b < 100 || !real(d1, m1) || !real(d2, m2) || (a <= b ? d >= a && d <= b : d >= a || d <= b)) shut = true;
       return '';
     }).replace(/(motorcycles|atvs) only|motor vehicles allowed, kinds not listed|\d+(:\d+)? ?[ap]\.?m\b\.?/gi, '');
     return shut ? 'closed' : /[a-z0-9]/i.test(rest) ? 'unclear' : tight ? 'width' : '';
@@ -62,8 +64,8 @@
     var year = [], shut = {}, hit = '', out = [], two = function (n) { return (n < 10 ? '0' : '') + n; };
     for (var m = 1; m <= 12; m++) for (var i = 1; i <= new Date(2024, m, 0).getDate(); i++) year.push(m * 100 + i);
     (note || '').replace(/closed (\w+) (\d+) - (\w+) (\d+)( \d+(?::\d+)? ?[ap]\.?m\b)?/gi, function (all, m1, d1, m2, d2, hour) {      // hour: "5:00AM - 9:00AM"
-      var a = month(m1) * 100 + +d1, b = month(m2) * 100 + +d2;
-      if (a < 100 || b < 100) return '';
+      var a = month(m1) * 100 + +d1, b = lastDay(month(m2) * 100 + +d2);
+      if (a < 100 || b < 100 || !real(d1, m1) || !real(d2, m2)) return '';
       var within = function (n) { return a <= b ? n >= a && n <= b : n >= a || n <= b; };
       if (within(d) && hit !== 'all') hit = hour ? 'part' : 'all';
       year.forEach(function (n) { if (within(n)) shut[n] = 1; });
@@ -88,8 +90,20 @@
       rest = openRest(note, VEHICLES.number(d));
       return rest;
     });
-    if (!rest) return '';
+    if (!rest) {      // no dates, or words these lines cannot read ("Closed part of the year, dates not listed"): the map and the planner leave it out, so it is never "listed" here
+      var kind = /street-legal vehicles only/i.test(note || '') ? 'car' : 'motorcycle';
+      return (given ? [given.day] : dates.map(VEHICLES.number)).some(function (d) { return /^(closed|unclear)$/.test(closedNote(note || '', d, kind)); }) ? 'not confirmed open: read the limit' : '';
+    }
     return (rest.part ? 'closed at some hours ' : 'closed ') + (given ? 'on ' + given.text : on && picked ? 'on ' + date : 'today') + (rest.days ? (rest.part ? ', listed at all hours ' : ', listed ') + VEHICLES.dates(rest.days) : '');
+  };
+  // "listed" (tools/west_virginia.py): this very line comes from the list of the agency that runs the trails, as the Hatfield-McCoy trails' own. "park" is no such proof:
+  // OpenStreetMap paths get it from their name, and copies of a listed trail take it over with its class.
+  function onList(p) { return !p.by && !p.unsure && p.park !== 'hatfield' || !!p.listed; }
+  // The word for a machine a trail's record names. A trail only a state's list or OpenStreetMap has is dashed on the map, so it is never plainly "listed".
+  // Known from its name or from USGS's copy of BLM's record alone (unsure): that copy says so, never the agency's list of today.
+  B.listedWords = function (p, given, at) {
+    var closed = B.closedWords(p.note, given, at), only = p.listed ? '' : p.unsure || /^Bureau of Land Management/.test(p.by || '') ? 'copy' : /^OpenStreetMap/.test(p.by || '') || !p.by && p.src === 'O' && !onList(p) ? 'only OpenStreetMap has it' : !onList(p) || /State record: motor vehicles allowed/.test(p.note || '') ? 'only a state’s list has it' : '';
+    return !only ? closed || 'listed' : closed ? closed.replace('listed', 'unconfirmed') : only === 'copy' ? 'named in USGS’s copy of the record' : 'unconfirmed, ' + only;
   };
   // The trail kind that holds once the note is read too: the note is the stricter of the two. For the popup and js/files.js.
   B.useFits = function (p) {
@@ -139,16 +153,22 @@
     var doubt = ['in', { car: 'c', motorcycle: 'm', atv: 'a', utv: 'u' }[kind], ['coalesce', ['get', 'bars'], '']], sure = ['!', doubt];
     ask = ['any', ask, ['all', agency, doubt]];
     agency = ['all', agency, sure];
-    var motor = ['all', ['==', ['get', 'motor'], true], ['!=', ['get', 'shut'], true], ['!=', ['get', 'wilderness'], true], ['!', ['in', ['coalesce', ['get', 'note'], ''], ['literal', shut]]]];
+    // closed_on: days on which an order closes it every year (Badin Lake, tools/fetch_mvum.py), in the way of the dates above.
+    var motor = ['all', ['==', ['get', 'motor'], true], ['!', open('closed_on', d)], ['!=', ['get', 'shut'], true], ['!=', ['get', 'wilderness'], true], ['!', ['in', ['coalesce', ['get', 'note'], ''], ['literal', shut]]]];
     var note = ['coalesce', ['get', 'note'], ''];
     // Dashed: no machine named, or only a state's list has it (by: for information, never "listed open"). Never compare two plain
     // words in a filter (['==', 'atv', 'utv']): the map library then reads the whole filter the old way and hiking trails come through.
     var classes = { motorcycle: ['Motorcycle', 'Trials Bike'], atv: ['Quad'], utv: ['Side By Side'], car: ['4-Wheel Drive'] };
     // The Rubicon Trail (tools/riding.py): its county names no classes, so it is dashed for every machine.
     var state = ['any', ['in', ['coalesce', ['get', 'vehicle'], ''], ['literal', ['4x4 route']]], ['all', ['==', ['get', 'status'], 'Open'], ['in', ['coalesce', ['get', 'vehicle'], ''], ['literal', classes[kind]]]]];
-    var maybe = ['any', state, ['all', ['!', ['has', 'use']], ['!', ['has', 'vehicle']]], ['all', ['any', ['has', 'by'], ['has', 'via']], ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]];
-    var fits = ['!', ['in', note, ['literal', tight]]], openRoad = ['all', ['==', ['get', 'open'], true], ['==', ['get', 'kind'], 'open'], ['!', ['in', note, ['literal', shut]]]];
-    if (kind === 'utv') maybe.push(['==', ['get', 'use'], 'ATV trail'], ['in', note, ['literal', tight]]);
+    // Only a state's list or OpenStreetMap has the trail, and this line does not come from the list of the agency that runs it: onList() above.
+    var byList = ['all', ['any', ['has', 'by'], ['==', ['get', 'unsure'], true], ['==', ['get', 'park'], 'hatfield']], ['!', ['has', 'listed']]];
+    var maybe = ['any', state, ['all', ['!', ['has', 'use']], ['!', ['has', 'vehicle']]], ['all', ['any', byList, ['has', 'via']], ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]];
+    // A limit that came in with a new area and is not in these lists yet: not known, so dashed and never green, until apply() has read it
+    var unread = ['!', ['in', note, ['literal', [''].concat(Object.keys(seen))]]];
+    maybe.push(unread);
+    var fits = ['all', ['!', ['in', note, ['literal', tight]]], ['!', unread]], openRoad = ['all', ['==', ['get', 'open'], true], ['==', ['get', 'kind'], 'open'], ['!', ['in', note, ['literal', shut]]]];
+    if (kind === 'utv') maybe.push(['in', note, ['literal', tight]]);      // BLM's "ATV trail" is for 50 inches or less: hidden for a wider UTV, as the planner leaves it out
     var listed = ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]];
     var stateOnly = ['in', 'State record: motor vehicles allowed', note];      // a state's word alone is dashed, never green, whatever kind is named
     maybe.push(['all', stateOnly, listed]);
@@ -157,8 +177,8 @@
     // open: BLM's plan lists the road as open to every motor vehicle. Those are drawn green, so they leave the plain roads.
     return { roads: ['all', ['!=', ['get', 'kind'], 'closed'], ['!=', ['get', 'open'], true], ['any', ['!', ['in', note, ['literal', shut]]], ['all', ['==', ['get', 'kind'], 'main'], ['!', ['in', note, ['literal', dated]]]]]],
       open: openRoad.concat([fits, sure]), askOpen: openRoad.concat([['any', doubt, ['!', fits]]]),      // a width limit over 50 inches: a UTV may not fit, dashed as on the trails and warned about by the planner
-       agency: agency, ask: ask, blm: motor.concat([fits, ['!', ['has', 'by']], ['!', ['has', 'via']], ['!', stateOnly], listed, sure]),
-      unsure: ['any', motor.concat([['!', ['any', ['has', 'by'], ['has', 'via']]], listed, doubt]), motor.concat([kind === 'car' ? ['any', state, ['all', ['any', ['has', 'by'], ['has', 'via']], listed]] : maybe]), kind === 'car' ? asked.concat([['has', 'use']]) : asked] };
+       agency: agency, ask: ask, blm: motor.concat([fits, ['!', byList], ['!', ['has', 'via']], ['!', stateOnly], listed, sure]),
+      unsure: ['any', motor.concat([['!', ['any', byList, ['has', 'via']]], listed, doubt]), motor.concat([kind === 'car' ? ['any', state, unread, ['all', ['any', byList, ['has', 'via']], listed]] : maybe]), kind === 'car' ? asked.concat([['has', 'use']]) : asked] };
   }
   // ---- A closure wins over a record. The parts of these lines that lie under a closure on our copies of the lists (js/closures.js, js/forest-orders.js), on the
   // day picked, are covered in red; the closures themselves are drawn above. This works with the closures layer off too. Touching counts.
@@ -363,6 +383,11 @@
   }
   VEHICLES.watchDay(checkDay);
   map.on('moveend', checkDay);
+  function unseen() { return kind !== 'bicycle' && Object.keys(limitsSeen()).sort().join('|') !== notes; }
+  document.addEventListener('bcm:held', function () {      // new lines are on their way to the map (show() in js/map.js): their limits and closures are read before they are drawn
+    if (!on || !kind) return;
+    try { if (unseen()) apply(); else closures(); } catch (e) { /* the map is still loading: 'idle' does it */ }
+  });
   // Another area came in with BLM limits not seen before, or a layer was switched on: work the list out again.
   map.on('idle', function () {
     if (!on || !kind) return;
@@ -370,6 +395,6 @@
     closures();                              // roads or lists that came in since; nothing is drawn again when nothing changed
     var key = map.getLayersOrder().filter(function (id) { return ROADS.concat(WILD).indexOf(id) >= 0; }).join() + (kind === 'utv' && narrow());
     var back = kind !== 'bicycle' && map.getLayersOrder().some(function (id) { return ROUTES.test(id) && map.getLayoutProperty(id, 'visibility') !== 'none'; });
-    if (back || key !== had || (kind !== 'bicycle' && Object.keys(limitsSeen()).sort().join('|') !== notes)) { had = key; apply(); }
+    if (back || key !== had || unseen()) { had = key; apply(); }
   });
 })();
