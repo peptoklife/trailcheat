@@ -194,7 +194,7 @@
     var far = m ? ' (' + miles(m) + ' of this route)' : '';
     if (how === 'beside') return c.name + ': closed, and this line runs so close to it that it may be meant. Stay off it, or move the line.';
     return c.how === 'look' ? c.name + far + ': it was closed when we read the page. Check first whether it is open.' : c.how === 'usual' ? c.name + far + ': usually open by now, check first. It was closed when we last read the page' + '.' : c.how === 'after' ? c.late ? c.name + far + ': closed every year to ' + said(c.days[1]) + ', and longer if the ground is wet. Check first.' : c.name + far + ': its closure was to end on ' + said(c.days[1]) + ' and may have been made longer. Check first.'
-      : c.name + far + ': may be closed that day. ' + c.unsure;
+      : c.name + far + ': may be closed that day. ' + c.unsure + (/\bask\b/i.test(c.unsure) ? '' : ' Ask ' + c.by + '.');
   }
   function shutNote(text, c) {          // one line, with the way to the page: the visitor can check
     var at = B.permits && B.permits.link && B.permits.link(c.link), li = el('li', text + why(c, at), 'plan-warn', notes);
@@ -202,18 +202,24 @@
     var a = el('a', 'Official page: ' + c.by, '', li);
     a.href = at; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.className = 'site-link';
   }
-  // What the legs say of closures: { around: [keys], inside: [[letter, key]], maybe: { key: metres }, none: [keys] }
+  // A way around a place that may be closed that day: which one, why, and whom to ask
+  function skirting(c) {
+    return 'Goes around ' + c.name + ', may be closed: ask ' + c.by + '. ' + (c.how === 'look' ? 'It was closed when we read the page.' : c.how === 'after' ? 'Its closure was to end on ' + said(c.days[1]) + ' and may last longer.' : c.unsure) + ' The shorter way may lead over it.';
+  }
+  // What the legs say of closures: { around: [keys], skirts: [keys], inside: [[letter, key]], maybe: { key: metres }, none: [keys] }
   function shuts() {
-    var o = { around: [], inside: [], maybe: {}, none: [], over: [], cross: [], beside: [] };
+    var o = { around: [], skirts: [], inside: [], maybe: {}, none: [], over: [], cross: [], beside: [] };
     function put(list, k) { if (shutBy[k] && list.indexOf(k) < 0) list.push(k); }
     if (shutBy) (legs || []).forEach(function (l, i) {
       var held = [];
       (l.inside || []).forEach(function (keys, n) { keys.forEach(function (k) { held.push(k); if (shutBy[k] && !o.inside.some(function (x) { return x[0] === letter(i + n) && x[1] === k; })) o.inside.push([letter(i + n), k]); }); });
       (l.around || []).forEach(function (k) { if (held.indexOf(k) < 0) put(l.ok ? o.around : o.none, k); });
+      (l.skirts || []).forEach(function (k) { put(o.skirts, k); });
       Object.keys(l.over || {}).forEach(function (k) { if (!shutBy[k] || held.indexOf(k) >= 0) return; if (l.over[k] === 'shut') put(o.over, k); else if (l.over[k] === 'beside') put(o.beside, k); else o.maybe[k] = o.maybe[k] || 0; });
       Object.keys(l.cross || {}).forEach(function (k) { if (held.indexOf(k) < 0 && o.over.indexOf(k) < 0) put(o.cross, k); });
       Object.keys(l.maybe || {}).forEach(function (k) { if (shutBy[k]) o.maybe[k] = (o.maybe[k] || 0) + l.maybe[k]; });
     });
+    o.skirts = o.skirts.filter(function (k) { return !o.maybe.hasOwnProperty(k) && o.around.indexOf(k) < 0; });      // another part of the trip runs over it: that is said already
     o.everyone = o.cross.filter(function (k) { return shutBy[k].who === 'all'; });      // closed to everyone, on foot too: no line goes through it
     return o;
   }
@@ -232,6 +238,7 @@
     o.cross.forEach(function (k) { shutNote('Your straight line crosses ' + (shutBy[k].who === 'all' ? 'a place' : 'a road or trail') + ' that is closed ' + thatDay(shutBy[k]) + (shutBy[k].who === 'all' ? ' to everyone' : '') + ': ' + shutBy[k].name + '.', shutBy[k]); });
     o.none.forEach(function (k) { shutNote('No route, because this is closed ' + thatDay(shutBy[k]) + ': ' + shutBy[k].name + '.', shutBy[k]); });
     o.around.forEach(function (k) { shutNote('Left out, closed ' + thatDay(shutBy[k]) + ': ' + shutBy[k].name + '. This route goes around it.', shutBy[k]); });
+    o.skirts.forEach(function (k) { shutNote(skirting(shutBy[k]), shutBy[k]); });
     o.beside.forEach(function (k) { if (o.over.indexOf(k) < 0) shutNote(doubt(shutBy[k], 0, 'beside'), shutBy[k]); });
     Object.keys(o.maybe).forEach(function (k) { shutNote(doubt(shutBy[k], o.maybe[k]), shutBy[k]); });
   }
@@ -447,10 +454,11 @@
     if (c.over.length) messages.push('Straight line along a closure: ' + names(c.over) + '.');
     if (c.none.length) messages.push('Closed: ' + names(c.none) + '.');
     if (c.around.length) messages.push('Goes around a closure: ' + names(c.around) + '.');
+    if (c.skirts.length) messages.push('Goes around a possible closure: ' + names(c.skirts) + '. Ask first.');
     if (s.near > 0) messages.push('Possible closure: ' + miles(s.near) + ' beside or on a route listed as closed' +
       (land() === 'CH' ? '.' : ' to your vehicle.'));
     if (s.offseason > 0) messages.push(miles(s.offseason) + ' along a state trail closed to riders that day. Check the road it shares.');
-    if (Object.keys(c.maybe).length || c.beside.length) messages.push('Possible closure.');
+    if (Object.keys(c.maybe).length || c.beside.length) messages.push('Possible closure: ' + names(Object.keys(c.maybe).concat(c.beside)) + '. Check first.');
     if (t.off > 0) messages.push(miles(t.off) + ' off route. Move the point to a connected road or trail to enable Follow.');
     if (s.ground > 30 || s.tribal > 30 || s.military > 30) messages.push('Check land access.');
     if (s.unlisted > 0 || s.doubt > 0 || s.norec > 30 || s.highway > 30) messages.push('Check vehicle access.');
