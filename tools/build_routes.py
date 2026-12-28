@@ -15,9 +15,10 @@ What is in it: js/plan-worker.js reads it, see unpack() there.
   tags    each different set of OSM tags once: [class, {tag: value}]
   names   road names and numbers
   recs    agency records: ["R" or "T", name, symbol, car, motorcycle, atv]  Forest Service MVUM (dates, "" = not listed; symbol "12/62": 62 inches wide or less),
-                          then, as far as there is something to say: park (which permit), jeep, wide, undated (fetch_mvum.classes(); judge() in js/plan-worker.js)
+                          then, as far as there is something to say: park (which permit), jeep, wide, undated (fetch_mvum.classes(); judge() in js/plan-worker.js), bars, state_trail, state_off (shared_seasons.py)
                           ["B", name, use, note]  BLM motor trail; use "road": a road with a limit, "open": a road BLM lists as open to all    ["X", name]  listed closed (Forest Service level 1, or BLM)
                           ["X", name, "all"]  a trail whose own name says closed or abandoned: on no route, for walkers neither
+                          ["C", name, dates]  a trail closed on these days, every year, to motor vehicles and bicycles, with no other record
                           ["A", name, use, list]  a trail on the official list of the agency that runs it (OFFICIAL below): that list beats OpenStreetMap for the vehicles it names
                           ["N", name, dates]  a state's motor trail that is closed on these days (tools/seasons.py). Any other record that fits as well goes before it
                           ["S", class, shut]  Switzerland (swisstopo): 1 hiking, 2 mountain, 3 alpine trail, 4 via ferrata, 0 none; shut: 1 = closed to vehicles, 2 = traffic limited in some way, 3 = closed
@@ -35,8 +36,10 @@ import re
 import sys
 
 import areas
+import fetch_mvum
 import old_names
 import roads
+import shared_seasons
 
 CLASSES = ("motorway trunk primary secondary tertiary unclassified residential living_street road service track path footway "
            "bridleway cycleway steps motorway_link trunk_link primary_link secondary_link tertiary_link").split()
@@ -281,7 +284,7 @@ def mvum_record(kind, p):
     row += [p.get(k) or "" for k in ("car", "motorcycle", "atv", "park", "jeep", "wide", "undated")]
     if p.get("differ"):                     # Idaho Parks lists less: a blank is a "no" there, not a gap (settle() in js/vehicles.js)
         row[-1] = (row[-1] + " parks").strip()
-    row.append(bars(p))
+    row += [bars(p), p.get("state_trail") or "", p.get("state_off") or ""]
     while len(row) > 6 and not row[-1]:
         row.pop()
     return row
@@ -385,17 +388,26 @@ def another(name, listed, also=""):
 
 def season(p):
     """["N", name, "11/01-03/31"] for a motor trail on a state's list with closed days in its note. The list opens nothing in the planner, but its closed days count."""
-    if not p.get("by") or not p.get("motor") or p.get("wilderness"):
+    if p.get("by") in (None, "", "USGS trail records") or not p.get("motor") or p.get("wilderness"):      # USGS: known by its name only, on no state's list (Flambeau: the Forest Service's own record has its days)
         return None
-    days = re.findall(r"\bclosed ([a-z]{3,9}) (\d+) - ([a-z]{3,9}) (\d+)", p.get("note") or "", re.I)
-    when = lambda m, d: f"{datetime.datetime.strptime(m[:3], '%b').month:02d}/{int(d):02d}"
-    return ["N", p.get("name") or "", ",".join(when(a, b) + "-" + when(c, d) for a, b, c, d in days)] if days else None
+    off = shared_seasons.days(p.get("note"))
+    return ["N", p.get("name") or "", off] if off else None
 
 
 # Private roads whose owner's own rules OpenStreetMap does not hold, by name and area: these words replace the map's.
 # Mount Washington Auto Road, read 27 Dec 2026: mt-washington.com/atvs-utvs ("Open to ATVs / UTVs to share the road", by reservation; "No dirt bikes or trail bikes allowed"),
 # /vehicle-restrictions ("No bicycles"), /hours-and-dates-of-operation (cars from early April, at first on weekends only, to October 31). The rest is said by layers/permits.json.
 OWNERS = {("whitemountains", "Mount Washington Auto Road"): {"bicycle": "no", "motorcycle": "no", "motor_vehicle:conditional": "no @ (Nov 1-Mar 31)"}}
+
+# Closures an agency tells in words, a winter's or one without an end, are never written into the roads here: they belong in layers/permits.json ("shut"), with their year and their day to look again.
+
+
+def owner(tags, area):
+    """An owner's own rules put on a road (OWNERS). A condition that the map has already stays, and theirs is added to it."""
+    for k, v in OWNERS.get((area, tags.get("name")), {}).items():
+        had = tags.get(k) if k.endswith(":conditional") else None
+        tags[k] = f"{had}; {v}" if had and v not in had else had or v
+
 
 PARK_CLOSED = re.compile(r"Park list, [^:]+: closed\b")          # tennessee.py: trails the Smokies had closed on the day of the copy
 
@@ -468,11 +480,15 @@ class Records:
                 p = f["properties"]
                 if any(mine(p, f["geometry"]) for mine in private):
                     add(PAUSED, f["geometry"])            # one record for all of them: a track may lie on two of the numbered lines
-                elif p.get("shut"):                          # closed or abandoned by its own name (roads.closed_name), and drawn so
+                elif p.get("park") == "badin":             # no word in a record on who may ride it, but the order closes it (tools/fetch_mvum.py)
+                    add(["C", p.get("name") or "", fetch_mvum.BADIN_OFF], f["geometry"])
+                elif p.get("shut"):                        # closed or abandoned by its own name (roads.closed_name), and drawn so
                     name = p.get("name") or ""
                     add(["X", name] if CLOSED_ROAD.search(name) else ["X", name, "all"], f["geometry"])
                 elif p.get("status") == "Closed":
-                    add(["X", p.get("name") or ""], f["geometry"])
+                    import virginia
+                    everybody = p.get("note") == virginia.CREEPER["note"]      # destroyed ground, closed to walkers and bicycles too
+                    add(["X", p.get("name") or ""] + ["all"] * everybody, f["geometry"])
                 elif official(p):
                     add(official(p), f["geometry"])
                 elif (not areas.ONTARIO or p.get("src") == "ONT") and blm_record("trails", p):
@@ -792,7 +808,7 @@ def build():
     ways, used = [], {}
     for w in raw["ways"].values():
         t = w["tags"]
-        t.update(OWNERS.get((areas.AREA, t.get("name")), {}))
+        owner(t, areas.AREA)
         line = [n for n in w["nodes"] if n in place]
         town = in_town(place[line[0]]) if line else False
         if (areas.SWITZERLAND or areas.ONTARIO) and (nobody(t) or t.get("service") in ("driveway", "parking")):
