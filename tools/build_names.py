@@ -14,6 +14,7 @@ from pathlib import Path
 import areas
 import build_sizes
 import roads
+import storage
 from trail_names import KIND, lines, plain
 
 KINDS = {"Town or place", "Wilderness", "Lake", "Reservoir", "Summit", "Gap", "Range", "Falls", "Campground, trailhead or site",
@@ -252,8 +253,7 @@ def main():
     out, towns, highlights, seen, old = {}, {}, {}, set(), {}
     with open(os.path.join(areas.ROOT, "layers", "areas.json")) as f:
         listing_now = json.load(f)
-    stored = {x["id"]: x["from"].split(".com/", 1)[-1] for x in listing_now if x.get("from")}
-    known = {x["id"] for x in listing_now}
+    known = {x["id"]: x for x in listing_now}
     ontario = {x["id"] for x in listing_now if "ON" in x.get("states", [])}
     for name in ("names", "towns", "famous"):
         path = os.path.join(areas.ROOT, "layers", name + ".json")
@@ -264,10 +264,9 @@ def main():
         villages = json.load(f)                         # tools/switzerland.py --towns
     for a in areas.AREAS:
         abroad = areas.AREAS[a].get("country") == "Switzerland"
-        path = os.path.join(areas.ROOT, "layers", a, "places.json")
-        if a in stored:                                 # only the copy made for the storage, by its version: a folder left in layers/ may be old
-            path = os.path.join(areas.ROOT, "workshop", "storage-files", stored[a], "places.json")
-        if not os.path.exists(path):
+        folder = storage.home(known.get(a) or {"id": a}, areas.ROOT)      # never an older copy than the one in the storage
+        path = os.path.join(folder or "", "places.json")
+        if not folder or not os.path.exists(path):
             if a in known:                              # not on this computer (in the storage, or a copy with only some areas): keep what the list had
                 if a not in old.get("names", {}):
                     raise SystemExit(f"{a}: its places.json is not here and layers/names.json has nothing of it")

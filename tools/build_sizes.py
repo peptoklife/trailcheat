@@ -20,6 +20,8 @@ import subprocess
 import sys
 from html.parser import HTMLParser
 
+import storage
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGES = ["map.html", "index.html", "downloads.html"]                    # these, and ALSO: as copySite() in js/offline.js has them
 ALSO = ["vendor/fonts/Noto Sans Regular/0-255.pbf", "js/plan-worker.js", "js/idaho-closures.json", "js/forest-orders.json"]
@@ -68,11 +70,14 @@ def sizes(root=ROOT):
 
     def size(path):
         nonlocal git
-        full = os.path.join(root, path)
-        if os.path.exists(full):
+        area = path.split("/")[1] if path.count("/") == 2 else None
+        full = os.path.join(root, path) if area not in homes else homes[area] and os.path.join(homes[area], os.path.basename(path))
+        if full and os.path.exists(full):
             return os.path.getsize(full)
         if path in before:                                  # only in the storage: its files never change under their version, so the size stays
             return before[path]
+        if area in homes:
+            raise SystemExit(f"{path} is in the storage in a version that is not here, and its size was never written down: bring that version to workshop/storage-files/")
         if git is None:
             git = in_git(root)
         if path not in git:
@@ -86,7 +91,7 @@ def sizes(root=ROOT):
 
     with open(os.path.join(root, "layers", "areas.json")) as f:
         index = json.load(f)
-    before = {}
+    before, homes = {}, {a["id"]: storage.home(a, root) for a in index if a.get("from")}
     if any(a.get("from") for a in index):
         with open(os.path.join(root, "layers", "sizes.json")) as f:
             was = json.load(f)

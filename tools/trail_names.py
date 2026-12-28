@@ -298,14 +298,26 @@ _land, _boxes = None, []      # _boxes: the squares whose land file is known and
 SLIVER = 30.0       # metres: a line that only brushes a border is not cut there
 
 
+def git(*words):
+    """What git says. When it fails the build stops: a failed git must never look like "no land there"."""
+    try:
+        r = subprocess.run(["git", "-C", areas.ROOT, *words], capture_output=True)
+    except OSError as e:
+        raise SystemExit(f"git does not run ({e}): the land records of the neighbors cannot be read. Nothing was built.")
+    if r.returncode:
+        raise SystemExit(f"git {' '.join(words)} failed ({r.returncode}): {r.stderr.decode(errors='replace').strip()[:300]}\nThe land records of the neighbors cannot be read. Nothing was built.")
+    return r.stdout
+
+
 def land_of(area):
     """The land records of a neighbor, also when this copy of the project does not have that square's files on disk: then as last committed."""
     path = "data/land.geojson" if area == "granite" else f"data/{area}/land.geojson"
     if os.path.exists(os.path.join(areas.ROOT, path)):
         with open(os.path.join(areas.ROOT, path)) as f:
             return json.load(f)["features"]
-    r = subprocess.run(["git", "-C", areas.ROOT, "show", "HEAD:" + path], capture_output=True)
-    return json.loads(r.stdout)["features"] if r.returncode == 0 else []
+    if not git("ls-tree", "--name-only", "HEAD", "--", path).strip():      # git answers, and has no such file: nothing is known of that neighbor
+        return []
+    return json.loads(git("show", "HEAD:" + path))["features"]
 
 
 def ground(points):
