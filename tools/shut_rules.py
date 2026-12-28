@@ -17,7 +17,7 @@ import re
 KINDS = ("car", "utv", "atv", "motorcycle", "bicycle", "foot")
 FIELDS = {"name", "who", "days", "late", "usual", "way", "on", "not", "in", "unsure"}
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
-ONCE, YEARLY = r"\d{4}-\d\d-\d\d", r"\d\d-(\d\d|sat1)"
+ONCE, YEARLY = r"\d{4}-\d\d-\d\d", r"\d\d-(\d\d|sat1|sun1)"
 
 
 def spoken(day, words):
@@ -32,7 +32,7 @@ def spoken(day, words):
 def real(day):
     """Is it a day of the calendar (or none)?"""
     try:
-        return not day or day.endswith("sat1") or bool(datetime.date.fromisoformat(day if len(day) > 5 else "2028-" + day))
+        return not day or day.endswith(("sat1", "sun1")) or bool(datetime.date.fromisoformat(day if len(day) > 5 else "2028-" + day))
     except ValueError:
         return False
 
@@ -57,7 +57,10 @@ def wrong(h):
     words = " ".join(r[1] for r in h["rules"])
     mine = [tuple((s.get("days") or ["", ""]) + [""])[:2] for s in shut]
     theirs = []
-    for r in rules:                                         # days of the rule: one that is only our day to look again is no end
+    for r in rules:                                         # what has no outline and no name cannot be left out: the trip says the words
+        if re.search(r"\bfound no outline\b", r[1]):
+            continue
+        # days of the rule: one that is only our day to look again is no end
         if len(r) > 2:
             theirs.append((r[2], "" if r[4:] == ["look"] else r[3]))
             if theirs[-1] not in mine:
@@ -84,6 +87,8 @@ def wrong(h):
         for b in s.get("in", []):
             if not (len(b) == 4 and b[0] < b[2] and b[1] < b[3] and b[0] <= h["box"][2] and b[2] >= h["box"][0] and b[1] <= h["box"][3] and b[3] >= h["box"][1]):
                 bad("a box that is empty or beside the place")
+        if h.get("not") and not (s.get("on") or s.get("not")):
+            bad("the place leaves some names out (not), and this outline does not")
         if "unsure" in s and not (isinstance(s["unsure"], str) and s["unsure"].endswith(".")):
             bad("unsure is a sentence")
         a, b = mine[n]
@@ -100,7 +105,7 @@ def wrong(h):
                 bad("usual is a day after the one we read it, for a closure without an end")
             elif (datetime.date.fromisoformat(s["usual"]) - datetime.date.fromisoformat(h["read"])).days > 330:
                 bad("usual is more than a year away")
-            elif not re.search(r"\b(usual|usually|typically|generally|normally|expects?|planned|plans|to (early|mid|late))\b", words):
+            elif not re.search(r"\b(usual|usually|typically|generally|normally|expects?|aims|as its season|planned|plans|to (early|mid|late))\b", words):
                 bad("usual needs the agency's own word on when it opens, and the place has none")
             elif not re.search(MONTHS[int(s["usual"][5:7]) - 1] + (r"|Memorial Day" if s["usual"][5:7] == "05" else ""), " ".join(r[1] for r in rules)):
                 bad("usual is in a month that the rule does not name")

@@ -140,9 +140,9 @@
 
   // ---- Closures of layers/permits.json that the planner itself goes by ("shut", js/plan-worker.js). shutBy: { key: what is known }, or null: the list did not load
   var shutBy = null, shutOld = false, solved = '', MONTHLY = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  function said(d) {                    // "2027-05-31", "05-31" or "04-sat1"
-    var m = /^(?:(\d{4})-)?(\d\d)-(sat1|\d\d)$/.exec(d || '');
-    return !m ? '' : m[3] === 'sat1' ? 'the first Saturday of ' + MONTHLY[m[2] - 1] : MONTHLY[m[2] - 1] + ' ' + +m[3] + (m[1] ? ', ' + m[1] : '');
+  function said(d) {                    // "2027-05-31", "05-31", "04-sat1" or "04-sun1"
+    var m = /^(?:(\d{4})-)?(\d\d)-(sat1|sun1|\d\d)$/.exec(d || '');
+    return !m ? '' : m[3] === 'sat1' ? 'the first Saturday of ' + MONTHLY[m[2] - 1] : m[3] === 'sun1' ? 'the Sunday of the first weekend in ' + MONTHLY[m[2] - 1] : MONTHLY[m[2] - 1] + ' ' + +m[3] + (m[1] ? ', ' + m[1] : '');
   }
   function why(c, linked) {                     // whose word, until when, and when we read it
     var a = c.days[0], b = c.days[1], until = c.usual ? ' By the agency\u2019s own words it is usually open by ' + said(c.usual) + ', and may open earlier.' : a && /^\d\d-/.test(a) ? ' Every year from ' + said(a) + ' to ' + said(b) + '.' : b ? ' Until ' + said(b) + '.' : ' No opening day is given.';

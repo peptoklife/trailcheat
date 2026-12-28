@@ -4,14 +4,14 @@
 
 Each hike: "area" (square id), "names" (how the trail's name starts, or the number of a Forest Service route without a name; "*": every hiking trail in the box, with "wild" only those in
 wilderness), "not" (names that start the same and are not meant), "box" (west, south, east, north), "rules" ([what, plain sentence] in our own words), and, for a rule that knows its days, the first and the last: "2027-01-21", "2027-02-06" once ("" as first: already
-on), "01-01", "05-15" every year ("04-sat1": the first Saturday of April); js/permits.js starts and ends it). "look" behind the days: the last one is not the agency's end but our own day to
+on), "01-01", "05-15" every year ("04-sat1": the first Saturday of April, "04-sun1": the day after it); js/permits.js starts and ends it). "look" behind the days: the last one is not the agency's end but our own day to
 look again, for a date that is only usual, planned or guessed; "dry" or "longer": a yearly closure that can go on after its last day. Then "by" and "link" (the official page),
 "more" (other official pages), "read" (the day a person or tool read it there), "aka" ([name for Search, lng, lat]), "long" (long trails that Search knows by one point
 only: said there too), "road" (also said to
 trips by car), "land" (also said on a tap on land of these names or, where it has none, of this kind), "parts" (several boxes for a long place; "box" is the one around them),
 "way" (for a rule about certain roads or trails: their lines. A trip must run along them, not only cross them).
 "from": whose words these are, where it was not simply an official page read by us (said instead of "Read on the official page"); "alert": one sentence
-for hours or closed ground without an outline, and "marks" ([lng, lat, words] at a staging area): js/place-alerts.js puts them on the map and on the riding card; "along": its motor trails carry the words "No motor vehicles from sunset to sunrise"; "trails": said on its trails only, not on roads and streets between them;
+for hours or closed ground without an outline, and "marks" ([lng, lat, words] at a staging area, with the first and last day where it does not always hold): js/place-alerts.js puts them on the map and on the riding card; "along": its motor trails carry the words "No motor vehicles from sunset to sunrise"; "trails": said on its trails only, not on roads and streets between them;
 "shut": what the trip planner leaves out for the "Closed" rules, or a sentence why nothing: every place with such a rule needs it (tools/shut_rules.py).
 "water": also said on a tap on a lake or creek in the box. "land" may name a wilderness too.
 "ride": a riding place. It is said on motor trails, motor routes and roads and to trips with a motor; with "foot" also on hiking trails and to
@@ -53,7 +53,7 @@ def days(first, last):
     once = last is not None and re.fullmatch(r"\d{4}-\d\d-\d\d", last)
     try:
         for d in (first, last):
-            if not once and re.fullmatch(r"\d\d-sat1", d or ""):
+            if not once and re.fullmatch(r"\d\d-s(at|un)1", d or ""):
                 d = d[:3] + "01"
             if d or not once:
                 datetime.date.fromisoformat(d if once else "2028-" + d)

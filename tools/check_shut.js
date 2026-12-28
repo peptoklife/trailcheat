@@ -114,6 +114,7 @@ function trip(g, from, to, shut, date, kind) {
 const on = (days, more) => date => W.stands(Object.assign({ days }, more), date);
 is('every year, over New Year', ['2026-11-09', '2026-11-10', '2027-01-01', '2027-05-14', '2027-05-15'].map(on(['11-10', '05-14'])), ['', 'shut', 'shut', 'shut', '']);
 is('every year, in summer', ['2027-05-14', '2027-05-15', '2027-09-30', '2027-10-01'].map(on(['05-15', '09-30'])), ['', 'shut', 'shut', '']);
+is('through the Sunday of the first weekend in April', ['2027-04-04', '2027-04-05', '2029-04-08', '2029-04-09'].map(on(['01-01', '04-sun1'])), ['shut', '', 'shut', '']);
 is('to the first Saturday of April', ['2027-04-03', '2027-04-04', '2028-04-01', '2028-04-02'].map(on(['01-01', '04-sat1'])), ['shut', '', 'shut', '']);
 is('every year, and longer', ['2027-05-15', '2027-05-16', '2027-08-16', '2027-08-17', '2027-12-31'].map(on(['01-01', '05-15'], { late: 1 })), ['shut', 'after', 'after', '', '']);
 is('longer, over New Year', ['2028-03-02', '2028-03-03'].map(on(['11-01', '11-30'], { late: 1 })), ['after', '']);
@@ -175,6 +176,14 @@ const TRIPS = [
   ['West Glacier to St. Mary, July', ['glacier', 'browning'], 'car', '2027-07-15', [-113.875, 48.616], [-113.438, 48.747], 'going-to-the-sun-road/0', 'on'],
   ['Cooke City over Beartooth Pass, January', ['beartooth', 'cody'], 'car', '2027-01-10', [-109.933, 45.02], [-109.4069, 45.0429], 'beartooth-highway/0', 'off'],
   ['Cooke City over Beartooth Pass, July', ['beartooth', 'cody'], 'car', '2027-07-15', [-109.933, 45.02], [-109.4069, 45.0429], 'beartooth-highway/0', 'on'],
+  ['West Yellowstone to Old Faithful, winter', ['islandpark', 'oldfaithful', 'mammoth', 'ashton'], 'car', '2027-01-10', [-111.11, 44.659], [-110.83, 44.46], 'yellowstone-west/0', 'off'],
+  ['West Yellowstone to Old Faithful, summer', ['islandpark', 'oldfaithful', 'mammoth', 'ashton'], 'car', '2027-07-15', [-111.11, 44.659], [-110.83, 44.46], 'yellowstone-west/0', 'on'],
+  ['Taggart Lake to Signal Mountain, winter', ['jackson'], 'car', '2027-01-10', [-110.7324, 43.6933], [-110.6109, 43.8408], 'teton-park-road/0', 'off'],
+  ['Taggart Lake to Signal Mountain, summer', ['jackson'], 'car', '2027-07-15', [-110.7324, 43.6933], [-110.6109, 43.8408], 'teton-park-road/0', 'free'],
+  ['Rim Drive at Crater Lake, winter', ['craterlake'], 'car', '2027-01-10', [-122.1516, 42.9661], [-122.03, 42.92], 'crater-lake-rim/0', 'off'],
+  ['Rim Drive at Crater Lake, summer', ['craterlake'], 'car', '2027-07-20', [-122.1516, 42.9661], [-122.03, 42.92], 'crater-lake-rim/0', 'on'],
+  ['Tuscobia Trail in Price County, winter', ['clamlake'], 'atv', '2027-01-10', [-90.66, 45.907], [-90.46, 45.933], 'tuscobia-price/0', 'off'],
+  ['Tuscobia Trail in Price County, summer', ['clamlake'], 'atv', '2027-07-15', [-90.66, 45.907], [-90.46, 45.933], 'tuscobia-price/0', 'free'],
   ['Brighton to Park City in January', ['parkcity', 'saltlakecity'], 'car', '2027-01-10', [-111.583, 40.603], [-111.499, 40.622], 'guardsman-pass/0', 'off'],
   ['Kitchen Creek Road below its gate stays open', ['cuyamaca'], 'car', '2027-03-01', [-116.45, 32.745], [-116.45, 32.755], 'kitchen-creek-road/0', 'free']
 ];

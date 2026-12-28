@@ -365,7 +365,7 @@ function readRules(d) {
   var whole = !!d && d.v === 1 && Array.isArray(d.hikes) && d.hikes.length > 0, list = [];
   function box(b) { return Array.isArray(b) && b.length === 4 && b.every(function (x) { return typeof x === 'number' && isFinite(x); }) && b[0] <= b[2] && b[1] <= b[3]; }
   function words(l) { return Array.isArray(l) && l.length > 0 && l.every(function (x) { return typeof x === 'string' && !!x; }); }
-  function day(x) { return typeof x === 'string' && /^(\d{4}-\d\d-\d\d|\d\d-(\d\d|sat1))?$/.test(x); }
+  function day(x) { return typeof x === 'string' && /^(\d{4}-\d\d-\d\d|\d\d-(\d\d|sat1|sun1))?$/.test(x); }
   function lines(w) { return Array.isArray(w) && w.length > 0 && w.every(function (l) { return Array.isArray(l) && l.length > 1 && l.every(function (p) { return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]) && typeof p[0] === 'number' && typeof p[1] === 'number'; }); }); }
   function good(s, h) {
     return !!s && typeof s.name === 'string' && !!s.name && (/^(all|motor|wheels)$/.test(s.who) || words(s.who)) && (s.on === undefined || words(s.on)) && (s.not === undefined || words(s.not)) &&
@@ -396,7 +396,7 @@ function whom(s, kind) { return s.who === 'all' || (s.who === 'motor' ? !!MOTOR[
 function stands(s, date) {
   var a = (s.days || [])[0] || '', b = (s.days || [])[1] || '', yes = s.unsure ? 'unsure' : 'shut';
   if (/^\d\d-/.test(a || b)) {
-    var fix = function (d, y) { return /sat1$/.test(d) ? d.slice(0, 3) + ('0' + (7 - new Date(Date.UTC(y || +date.slice(0, 4), +d.slice(0, 2) - 1, 1)).getUTCDay())).slice(-2) : d; }, d = date.slice(5), end = b;
+    var fix = function (d, y) { return /s..1$/.test(d) ? d.slice(0, 3) + ('0' + (7 + /sun1$/.test(d) - new Date(Date.UTC(y || +date.slice(0, 4), +d.slice(0, 2) - 1, 1)).getUTCDay())).slice(-2) : d; }, d = date.slice(5), end = b;
     a = fix(a); b = fix(b);
     if (a <= b ? d >= a && d <= b : d >= a || d <= b) return yes;
     var ended = [0, 1].map(function (n) { var y = +date.slice(0, 4) - n; return Date.parse(y + '-' + fix(end, y)); }).filter(function (t) { return t < Date.parse(date); })[0];

@@ -5,7 +5,7 @@
   'use strict';
   var B = window.BCM;
   if (!B || !B.map || !B.permits) return;
-  var map = B.map, card = document.getElementById('ride-place'), places = null, layer = false, IDS = ['alert-trails', 'alert-marks'], NIGHT = 'No motor vehicles from sunset to sunrise';
+  var map = B.map, card = document.getElementById('ride-place'), places = null, asOf = '', layer = false, IDS = ['alert-trails', 'alert-marks'], NIGHT = 'No motor vehicles from sunset to sunrise';
   function inView() {
     var b = map.getBounds();
     return places.filter(function (a) { return a.boxes.some(function (q) { return q[0] <= b.getEast() && q[2] >= b.getWest() && q[1] <= b.getNorth() && q[3] >= b.getSouth(); }); });
@@ -16,14 +16,24 @@
       var squares = [].concat.apply([], places.filter(function (a) { return a.along; }).map(function (a) { return a.boxes; })).map(function (q) { return [[[q[0], q[1]], [q[2], q[1]], [q[2], q[3]], [q[0], q[3]], [q[0], q[1]]]]; });
       var paint = { 'text-color': '#5c3d00', 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.7 };
       B.src('mvum_trails');
-      map.addSource('place_alerts', { type: 'geojson', data: { type: 'FeatureCollection', features: [].concat.apply([], places.map(function (a) { return a.marks; })).map(function (m) {
-        return { type: 'Feature', geometry: { type: 'Point', coordinates: [m[0], m[1]] }, properties: { say: m[2] } }; }) } });
+      map.addSource('place_alerts', { type: 'geojson', data: points() });
       map.addLayer({ id: 'alert-trails', type: 'symbol', source: 'mvum_trails', minzoom: 12, filter: ['within', { type: 'MultiPolygon', coordinates: squares }],
         layout: { 'symbol-placement': 'line', 'symbol-spacing': 420, 'text-field': NIGHT, 'text-font': B.font, 'text-size': 11, 'text-offset': [0, -1] }, paint: paint });
       map.addLayer({ id: 'alert-marks', type: 'symbol', source: 'place_alerts', minzoom: 10,
         layout: { 'text-field': ['get', 'say'], 'text-font': B.font, 'text-size': 12, 'text-max-width': 14, 'text-anchor': 'top', 'text-offset': [0, 1.3], 'text-optional': false }, paint: paint });
     }
     IDS.forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', want ? 'visible' : 'none'); });
+  }
+  function points() {
+    return { type: 'FeatureCollection', features: [].concat.apply([], places.map(function (a) { return a.marks; })).map(function (m) {
+      return { type: 'Feature', geometry: { type: 'Point', coordinates: [m[0], m[1]] }, properties: { say: m[2] } }; }) };
+  }
+  // A map left open over midnight: what holds on the new day (in the East and in the West) is looked up again.
+  function days() { return [4, 8].map(function (h) { return new Date(Date.now() - h * 36e5).toISOString().slice(0, 10); }).join(); }
+  function look() {
+    if (asOf === days()) return;
+    asOf = days(); places = B.permits.alerts();
+    if (map.getSource('place_alerts')) map.getSource('place_alerts').setData(points());
   }
   function tell() {
     var ride = B.ride && B.ride(), motor = !!ride && ride.kind !== 'bicycle', want = layer || motor;
@@ -32,11 +42,12 @@
       if (map.getZoom() < 9) { card.hidden = true; return; }
       if (B.region && B.region().id !== 'US') return;
       // The list is small (14 KB) and asked for once, from the zoom where its words can show. If it is not there, a tap and a trip say so.
-      B.permits.load().then(function () { places = B.permits.alerts(); tell(); }, function () {
+      B.permits.load().then(function () { look(); tell(); }, function () {
         if (motor) { card.textContent = 'The list of riding hours and closed places did not load: ask the land manager.'; card.hidden = false; }
       });
       return;
     }
+    look();
     draw(want);
     var say = motor ? inView().map(function (a) { return a.say; }) : [];
     card.textContent = say.join(' ');
@@ -44,6 +55,7 @@
   }
   B.alerts = { turn: function (want) { layer = want; tell(); }, tell: tell };
   map.on('moveend', tell);
+  setInterval(function () { if (places && asOf !== days()) tell(); }, 60000);
   document.addEventListener('bcm:layers', tell);      // also when a vehicle is picked or the riding view closes
   B.alerts.turn(!!B.groups.filter(function (g) { return g.id === 'closures'; })[0].on);
 })();
