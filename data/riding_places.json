@@ -57,5 +57,6 @@
 "bethelms": [["Bethel OHV Trails", -88.9475, 30.6506]],
 "ocalanorth": [["Ocala North OHV Trail System", -81.7392, 29.4452]],
 "ocala": [["Ocala Centennial OHV Trail", -81.7554, 29.1728], ["Big Scrub Campground", -81.756, 29.049]],
-"apalachicola": [["Apalachicola OHV trails", -84.3704, 30.3623], ["Springhill Motorcycle Trailhead", -84.3704, 30.3623]]
+"apalachicola": [["Apalachicola OHV trails", -84.3704, 30.3623], ["Springhill Motorcycle Trailhead", -84.3704, 30.3623]],
+"ocotillowells": [["Carrizo Impact Area", -116.05, 32.91, "Closed ground: do not enter"], ["Carrizo bombing range", -116.05, 32.91, "Closed ground: do not enter"]]
 }

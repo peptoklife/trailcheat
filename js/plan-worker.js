@@ -73,23 +73,36 @@ var KEYS = { car: ['motorcar', 'motor_vehicle', 'vehicle', 'access'], utv: ['ohv
   motorcycle: ['motorcycle', 'ohv', 'motor_vehicle', 'vehicle', 'access'], bicycle: ['bicycle', 'vehicle', 'access'], foot: ['foot', 'access'] };
 var OWN = { car: ['motorcar'], utv: ['ohv', 'motor_vehicle'], atv: ['atv', 'ohv', 'motor_vehicle'], motorcycle: ['motorcycle', 'ohv', 'motor_vehicle'], bicycle: ['bicycle'], foot: ['foot'] };
 var YES = /^(yes|designated|desginated|permissive|official|destination|public|permit|dismount|50.*)$/;
+function dated(c, d) {                 // "no @ (Nov-May)": its word on this day (v), and whether a part of it could not be read (odd)
+  var out = { v: '', odd: false };
+  c.split(/;\s*(?![^(]*\))/).forEach(function (part) {
+    var m = /^\s*(\w+)\s*@\s*\(?\s*([A-Za-z]{3})\w*(?:\s+(\d+))?\s*-\s*([A-Za-z]{3})\w*(?:\s+(\d+))?\s*\)?\s*$/.exec(part);
+    var a = m && MONTHS.indexOf(m[2].toLowerCase()), b = m && MONTHS.indexOf(m[4].toLowerCase());
+    if (!m || a < 0 || b < 0) { out.odd = true; return; }
+    if (within((a + 1) * 100 + (+m[3] || 1), (b + 1) * 100 + (+m[5] || 31), d)) out.v = m[1].toLowerCase();
+  });
+  return out;
+}
 // 1 yes, -1 no, 0 nothing recorded; own: the tag names this kind of vehicle; odd: a limit by date or hour these lines cannot read
 function access(t, kind, d) {
   var out = { say: 0, own: false, odd: '', permit: false };
   KEYS[kind].some(function (k) {
     var v = t[k], c = t[k + ':conditional'];
-    if (c) c.split(/;\s*(?![^(]*\))/).forEach(function (part) {
-      var m = /^\s*(\w+)\s*@\s*\(?\s*([A-Za-z]{3})\w*(?:\s+(\d+))?\s*-\s*([A-Za-z]{3})\w*(?:\s+(\d+))?\s*\)?\s*$/.exec(part);
-      var a = m && MONTHS.indexOf(m[2].toLowerCase()), b = m && MONTHS.indexOf(m[4].toLowerCase());
-      if (!m || a < 0 || b < 0) { out.odd = c; return; }
-      if (within((a + 1) * 100 + (+m[3] || 1), (b + 1) * 100 + (+m[5] || 31), d)) v = m[1].toLowerCase();
+    var now = c ? dated(c, d) : { v: '', odd: false };
+    if (now.odd) out.odd = c;
+    if (now.v) v = now.v;
+    // "vehicle: permit" and "access: no from November to May" on one road (Trail Ridge Road, US 34): on those days the "no" holds.
+    // Only for the words for everything on wheels, and never the other way round: this shuts a road, it opens none.
+    var no = v === 'permit' && /^(motor_vehicle|vehicle)$/.test(k) && !now.v && KEYS[kind].slice(KEYS[kind].indexOf(k) + 1).some(function (more) {
+      return t[more + ':conditional'] && dated(t[more + ':conditional'], d).v === 'no';
     });
+    if (no) v = 'no';
     if (!v || v === 'unknown') return false;
     var some = v.split(/[;,|]\s*/).filter(function (w) { return YES.test(w); });
     out.say = some.length ? 1 : -1;
     out.permit = v === 'permit'; out.ends = v === 'destination';
     out.own = OWN[kind].indexOf(k) >= 0;
-    out.plain = !c && v === 'no' && /^(motor_vehicle|vehicle|access)$/.test(k);      // a "no" for everything on wheels, without dates
+    out.plain = !c && !no && v === 'no' && /^(motor_vehicle|vehicle|access)$/.test(k);      // a "no" for everything on wheels, without dates
     return true;
   });
   return out;
