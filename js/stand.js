@@ -438,9 +438,9 @@
   // Letting go after a press and hold sends a click too, which would close the popup the hold just opened.
   area.addEventListener('click', function (e) { if (on && Date.now() - downAt > 550) e.stopPropagation(); }, true);
   area.addEventListener('pointerdown', function (e) {
+    if (on && e.pointerType === 'touch' && Object.keys(hands).length === 2) return;                     // a third one, or the side of the hand: the two go on, and letting go stays no tap
     downAt = Date.now();
     if (on && e.pointerType === 'touch') {
-      if (Object.keys(hands).length === 2) return;                     // a third one, or the side of the hand: the two go on
       hands[e.pointerId] = { x: e.clientX, y: e.clientY };
       if (Object.keys(hands).length === 2) { drag = null; apart = gap(); downAt = 0; return; }      // a pinch: no longer a drag or a tap
     }
@@ -525,10 +525,9 @@
       return map;
     };
     map.setMaxBounds = function (box) { back.bounds = box; return map; };
-    map.getMaxBounds = function () { return back.bounds; };
   }
   function calmOff() {
-    delete map.setLayoutProperty; delete map.addLayer; delete map.setMaxBounds; delete map.getMaxBounds;
+    delete map.setLayoutProperty; delete map.addLayer; delete map.setMaxBounds;
     hidden.forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible'); });
     hidden = [];
   }
@@ -750,6 +749,7 @@
   B.stand = {
     here: stand,
     on: function () { return on; },
+    bounds: function () { return on ? back.bounds : map.getMaxBounds(); },      // js/radar.js: the map's limits, also those that wait for the end of standing. map.getMaxBounds() itself stays null meanwhile: MapLibre asks it at every new position
     // For js/ski3d.js: where the eye is, and a point (0 to 1 world, metres) on the screen. Nothing while arriving.
     eye: function () {
       return !on || arriving || !cam ? null : { x: eye.x, y: eye.y, m: eye.m, alt: eye.alt, head: head, half: Math.atan(cam.w / 2 / cam.f) / RAD + 8,

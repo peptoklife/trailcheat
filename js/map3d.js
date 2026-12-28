@@ -238,13 +238,17 @@
   // The phone took the graphics away (usually out of memory). MapLibre 4.7.1 stays blank after that, flat or not, so
   // the page starts again with the flat map. Not while a track is being recorded: a reload would stop it.
   var LOST = '#3d-off';
+  function recording() { return !$('track-bar').hidden && $('track-stop').textContent === 'Stop'; }
   map.on('webglcontextlost', function () {
     if (!on) return;
     clearTimeout(timer);
-    if (!$('track-bar').hidden && $('track-stop').textContent === 'Stop') {
+    if (recording()) {
       lost = true;
-      note.classList.add('lost');            // shown in the standing view too
-      note.textContent = '3D ran out of memory. Your track is still recording. Stop it, then reload the page.';
+      note.classList.add('lost');            // shown in the standing view too, and when 3D has ended: the map stays blank until the page is loaded again
+      note.hidden = false;
+      var words = function () { var w = '3D ran out of memory. ' + (recording() ? 'Your track is still recording. Stop it, then reload' : 'Reload') + ' the page.'; if (note.textContent !== w) note.textContent = w; };
+      words();
+      new MutationObserver(words).observe($('track-bar'), { attributes: true, childList: true, characterData: true, subtree: true });
       return;
     }
     try { window.history.replaceState(null, '', LOST); } catch (e) { /* the message is lost, the map is not */ }
