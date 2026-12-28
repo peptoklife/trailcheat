@@ -357,6 +357,11 @@ RIDE_PAGES = {
 UNSURE = "Motor use not confirmed: the USGS copy of the record says {}"
 
 
+def road_said(p, name):
+    """Engineer Pass Road and "County Road 17" in Colorado's trail list: a road by its name whose record says motor use is no hiking trail in Search."""
+    return str(p.get("note") or "").startswith(UNSURE.split(":")[0]) and bool(STREET_NAME.search(name or "") or re.search(r"\b(county|forest) (road|rd) \w+$", name or "", re.I))
+
+
 def recorded_yes(feats, last=False):
     """A trail that only USGS's copy of its record calls a motor trail ("yes", tools/fetch_trails.py). The copies are old and rough: the same words stand on boardwalks.
     With a riding name, or inside a riding area whose own page says so: a dashed motor trail, with whose record it is and its date, never listed open. A walking path by its
@@ -370,6 +375,15 @@ def recorded_yes(feats, last=False):
         return feats
     parks = [ring for f in roads.load("land") if re.search(r"national park(?! service land)|park service", f"{f['properties'].get('kind')} {f['properties'].get('name')}", re.I)
              for poly in ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon" else f["geometry"]["coordinates"]) for ring in poly[:1]]
+    @functools.lru_cache(None)
+    def wild():
+        rings = [poly for f in roads.load("wilderness") for poly in ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon" else f["geometry"]["coordinates"])]
+        return [(min(q[0] for q in r[0]), min(q[1] for q in r[0]), max(q[0] for q in r[0]), max(q[1] for q in r[0]), r) for r in rings]
+
+    def in_wild(spots):                                 # how many of these points, 10 m apart, lie in a wilderness
+        at = [(x / 78990, y / 111132) for x, y in spots]
+        return sum(any(w <= x <= e and s <= y <= n and in_ring((x, y), r[0]) and not any(in_ring((x, y), hole) for hole in r[1:]) for w, s, e, n, r in wild()) for x, y in at)
+
     def named(name):
         return [poly[0] for f in roads.load("land") if f["properties"].get("name") == name for poly in ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon" else f["geometry"]["coordinates"])]
     @functools.lru_cache(None)
@@ -394,6 +408,8 @@ def recorded_yes(feats, last=False):
             continue
         spots = [s for c in lines(f["geometry"]) for s in steps(c)]
         if blm and sum(any((int(x // cell) + i, int(y // cell) + j) in blm for i in (-1, 0, 1) for j in (-1, 0, 1)) for x, y in spots) > 0.6 * len(spots):
+            continue
+        if not RIDE_NAME.search(names) and in_wild(spots) >= 5:      # its middle lies outside (p["wilderness"]), a part of it inside: Bear Creek Trail and the Uncompahgre Wilderness
             continue
         line = [q for c in lines(f["geometry"]) for q in c]
         if parks and sum(any(in_ring(q, r) for r in parks) for q in line) > 0.5 * len(line):
@@ -959,6 +975,8 @@ def places():
                 kind = trail_names.KIND["both"] if str(f["properties"].get("about")).startswith("Open to bicycles, motorcycles") else "Motor trail"
             elif src == "trails":
                 kind = f["properties"].get("use") if areas.SWITZERLAND else "Hiking trail"      # there the class: a climbing route is no hiking trail
+                if road_said(f["properties"], n):
+                    kind = "Road or trail"
             if n and not (src == "sites" and n in roads.PLAIN_SITE.values()):
                 xs, ys = zip(*[(p[0], p[1]) for p in flat(f["geometry"])])
                 what = kind

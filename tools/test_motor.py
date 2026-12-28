@@ -104,6 +104,14 @@ park = {"properties": {"name": "Pine", "source": "USGS", "yes": dict(SAYS)}, "ge
 if build_layers.recorded_yes([park], True)[0]["properties"] != {"name": "Pine", "source": "USGS", "nomotor": "all"}:
     wrong += 1
     print("WRONG: in a national park", park)
+was_load = build_layers.roads.load      # a trail whose middle lies outside a wilderness and whose end lies inside
+build_layers.roads.load = lambda name: [{"properties": {}, "geometry": {"type": "Polygon", "coordinates": [[[-71.5, 44], [-71.4, 44], [-71.4, 45], [-71.5, 45], [-71.5, 44]]]}}] if name == "wilderness" else []
+for line_, note in (([[-71.55, 44.5], [-71.52, 44.5], [-71.49, 44.5]], None), ([[-71.55, 44.5], [-71.52, 44.5]], "Motor use not confirmed")):
+    f = {"properties": {"name": "Pine", "source": "USGS", "yes": dict(SAYS)}, "geometry": {"type": "LineString", "coordinates": line_}}
+    if (build_layers.recorded_yes([f], True)[0]["properties"].get("note") or "x").split(":")[0] != (note or "x"):
+        wrong += 1
+        print("WRONG: partly in a wilderness", f)
+build_layers.roads.load = was_load
 for record, want in (((None, "Yes", None), (True, "", "")), (("Yes", "Yes", "No"), (True, "ATV trail", "")), (("Yes", "No", "No"), (True, "", "State record: motorcycles only")), (("Y", "Y", "Y"), (True, "UTV trail", "")),
                      (("No", "No", "No"), (None, None, None)), (("Null", None, " "), (None, None, None))):      # Michigan's records of 2025 say "Yes" where the older ones say "Y"
     was, fetch_trails.areas.STATES = fetch_trails.areas.STATES, ("MI",)
@@ -123,6 +131,10 @@ for name, also, want in (("Kentuck ORV Loop 4", None, True), ("Silver Lake State
     if got != want:
         wrong += 1
         print("WRONG:", name, also, got)
+for name, note, want in (("Engineer Pass Road", "Motor use not confirmed: x", True), ("County Road 33a", "Motor use not confirmed: x", True), ("Silver Creek Trail", "Motor use not confirmed: x", False), ("Alaska Basin Road", None, False)):
+    if build_layers.road_said({"note": note}, name) != want:
+        wrong += 1
+        print("WRONG: a road in Search", name)
 near, far = ({"type": "LineString", "coordinates": line(b)} for b in (0, 30000))      # Search: a listed "Loop 3" says nothing about another one 30 km away
 guess = {"properties": {"name": "Loop 3", "motor": True, "unsure": True}, "geometry": far}
 rows = [["Loop 3", "Motor trail", -71.3, 44.5, -71.28, 44.5], ["Loop 3", "Motor trail", -71.3, 44.77, -71.28, 44.771]]
@@ -176,5 +188,5 @@ if [bool(f["properties"].get("yes")) for f in one if f["properties"]["name"] == 
     wrong += 1
     print("WRONG: two lines of one record", one)
 CASES += BLM_CASES
-print("motor trails:", len(CASES) + 29 - wrong, "of", len(CASES) + 29, "cases right")
+print("motor trails:", len(CASES) + 35 - wrong, "of", len(CASES) + 35, "cases right")
 sys.exit(1 if wrong else 0)
