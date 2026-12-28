@@ -18,6 +18,7 @@ const is = async (what, s, want) => { const r = await s.list(); assert.deepEqual
   await is('old worker, a weak signal: the server has a newer list', site({ get: () => answer(2, { ETag: '"a"' }), head: () => answer(3, { ETag: '"b"' }) }), [2, '', false]);
   await is('no versions: an answer of days ago', site({ get: () => answer(2, { Date: DATE(50) }), head: () => answer(2) }), [2, '', false]);
   await is('no versions: an answer of now', site({ get: () => answer(2, { Date: DATE(0) }), head: () => answer(2) }), [2, null, false]);
+  await is('neither version nor date', site({ get: () => answer(2), head: () => answer(2) }), [2, '', false]);
   await is('new worker: marked, with its day', site({ get: () => answer(2, { 'X-No-Signal': '1', 'X-BCM-Saved': '2026-12-20' }), head: () => null }), [2, '2026-12-20', false]);
   await is('new worker: marked, without a day', site({ get: () => answer(2, { 'X-No-Signal': '1' }), head: () => null }), [2, '', false]);
   await is('nothing at all', site({ get: () => null, head: () => null }), [null, null, true]);

@@ -156,6 +156,8 @@ function trip(g, from, to, shut, date, kind) {
   const pair = net([['Main Road (FR 0012)', 0, P(-3, 0), P(3, 0)], ['Long Way', 0, P(-3, 0.00396), P(3, 0.00396)]], names, [['unclassified', {}]]), at = y => [P(-1, y), P(1, y)];
   is('a line between the closed road and an open one 4.4 m away', W.rejudge(pair, 'car', at(0.00297), '2027-01-10', shut), { 'x/0': 'beside' });
   is('a straight leg there', W.solve(pair, 'car', 110, at(0.00297), [false, true], '2027-01-10', shut)[0].over, { 'x/0': 'beside' });
+  is('a line half a metre beside the open road, on neither', W.rejudge(pair, 'car', at(0.0035), '2027-01-10', shut), { 'x/0': 'beside' });
+  is('on the open road itself, from one end of it', W.rejudge(pair, 'car', [P(-3, 0.00396), P(1, 0.0035)], '2027-01-10', shut), {});
   is('on the open road itself: nothing to say', W.rejudge(pair, 'car', at(0.00396), '2027-01-10', shut), {});
   is('on the closed road itself', W.rejudge(pair, 'car', at(0), '2027-01-10', shut), { 'x/0': 'shut' });
   const season = () => net([['Long Way', 0, P(-3, 3), P(0, 0)], ['Main Road (FR 0012)', 1, P(0, 0), P(0.0235, 0), P(1, 0)], ['Side Road', 0, P(0.5, -2), P(0.5, 2)]], names, [['unclassified', {}], ['track', { 'motor_vehicle:conditional': 'no @ (Nov 1-Mar 31)' }]]);

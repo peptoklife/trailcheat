@@ -1064,20 +1064,22 @@ function under(g, line, kind) {
   function each(f) {
     for (i = 1; i < L.length; i++) {
       var dx = L[i][0] - L[i - 1][0], dy = L[i][1] - L[i - 1][1], m = Math.hypot(dx, dy), n = Math.ceil(m / 2);
-      for (j = 0; j < n; j++) f(L[i - 1][0] + dx * (j + 0.5) / n, L[i - 1][1] + dy * (j + 0.5) / n, dx / m, dy / m, m / n);
+      for (j = 0; j < n; j++) f(L[i - 1][0] + dx * (j + 0.5) / n, L[i - 1][1] + dy * (j + 0.5) / n, dx / m, dy / m, m / n, i);
     }
   }
-  var W = Infinity, S = Infinity, E = -Infinity, N = -Infinity, r4 = around(g);
+  function key(x, y) { return Math.round(x) + ' ' + Math.round(y); }
+  var W = Infinity, S = Infinity, E = -Infinity, N = -Infinity, r4 = around(g), ends = line.map(function (p) { return key(p[0] * ROUND, p[1] * ROUND); }), mine = new Set(ends), points = new Set();
   each(function (x, y) { for (var a = -1; a < 2; a++) for (var b = -1; b < 2; b++) { var c = id(x + a * cell, y + b * cell); if (!grid.has(c)) grid.set(c, []); } });
   line.forEach(function (p) { W = Math.min(W, p[0] * ROUND); E = Math.max(E, p[0] * ROUND); S = Math.min(S, p[1] * ROUND); N = Math.max(N, p[1] * ROUND); });
   for (e = 0; e < g.e; e++) {
     if (r4[4 * e] > E + 20 || r4[4 * e + 2] < W - 20 || r4[4 * e + 1] > N + 20 || r4[4 * e + 3] < S - 20) continue;
+    for (i = g.at[e]; i < g.at[e + 1]; i++) { var at = key(g.pts[2 * i], g.pts[2 * i + 1]); if (mine.has(at)) points.add(at); }
     for (i = g.at[e]; i < g.at[e + 1] - 1; i++) {
       var a = [g.pts[2 * i] * k, g.pts[2 * i + 1] * my, g.pts[2 * i + 2] * k, g.pts[2 * i + 3] * my, e], n = Math.ceil(Math.hypot(a[2] - a[0], a[3] - a[1]) / 30) || 1, had = '';
       for (j = 0; j <= n; j++) { var c = id(a[0] + (a[2] - a[0]) * j / n, a[1] + (a[3] - a[1]) * j / n); if (c !== had && grid.has(c)) grid.get(c).push(a); had = c; }
     }
   }
-  each(function (x, y, dx, dy, m) {         // the road this bit of the line lies on: the nearest one that goes the same way, not the trail beside it
+  each(function (x, y, dx, dy, m, nr) {         // the road this bit of the line lies on: the nearest one that goes the same way, not the trail beside it
     var best = null, least = 8, nearest = Infinity, sits = false, all = new Set();
     for (var p = -1; p < 2; p++) for (var q = -1; q < 2; q++) (grid.get(id(x + p * cell, y + q * cell)) || []).forEach(function (a) {
       var vx = a[2] - a[0], vy = a[3] - a[1], v = Math.hypot(vx, vy), t = v ? Math.max(0, Math.min(1, ((x - a[0]) * vx + (y - a[1]) * vy) / v / v)) : 0, d = Math.hypot(a[0] + t * vx - x, a[1] + t * vy - y);
@@ -1088,7 +1090,8 @@ function under(g, line, kind) {
     });
     if (best !== null) on.set(best, (on.get(best) || 0) + m);
     if (best !== null && sits) exact.set(best, (exact.get(best) || 0) + m);
-    if (all.size && nearest > 0.8) close.push([all, m]);      // not on any road's own line: drawn by hand, or shifted
+    // Not on any road's own line: drawn by hand, or shifted. A route runs from one of the road's own points to the next; only where it begins or ends on the way between two is it off by the rounding
+    if (all.size && nearest > (points.has(ends[nr - 1]) || points.has(ends[nr]) ? 0.8 : 0.1)) close.push([all, m]);
   });
   var long = 0;
   L.forEach(function (p, i) { if (i) long += Math.hypot(p[0] - L[i - 1][0], p[1] - L[i - 1][1]); });
@@ -1154,7 +1157,7 @@ function closureList(env) {
     return head.then(function (h) {
       if (!h || !h.ok) return true;
       var a = version(r), b = version(h), sent = Date.parse(r.headers.get('Date') || '');
-      return a && b ? a !== b : env.now() - sent > 3 * HOUR;
+      return a && b ? a !== b : !(env.now() - sent <= 3 * HOUR);      // no version and no date: not known to be new
     });
   }
   return function () {
