@@ -17,6 +17,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_borders
 import check_first
 import forest_orders
 import place_facts
@@ -796,6 +797,7 @@ def paths():
 
 
 def main():
+    build_borders.main()
     index, facts = place_facts.update(wanted(), small())
     with open(os.path.join(ROOT, "layers", "towns.json")) as f:
         towns = json.load(f)

@@ -3,7 +3,9 @@
 
     python3 tools/test_routes.py
 """
+import json
 import os
+import tempfile
 
 os.environ["AREA"] = "bigsur"
 import build_routes as br      # noqa: E402
@@ -50,6 +52,191 @@ for lie, name, kind, sure in CASES:
     recs = br.Records()
     got, certain = recs.match(line(), name)
     assert got is not None and (recs.table[got][0], certain) == (kind, sure), (name, [f["properties"]["name"] for _, f in lie], got is not None and recs.table[got], certain)
+# A listed trail (Hatfield-McCoy) and a way with OpenStreetMap's own ban: the list counts only where the way is that trail, by name or number and by place
+LISTED = "trails", feature(0, name="Hatfield-McCoy Rockhouse 12", motor=True, use="UTV trail", park="hatfield", listed="hatfield", by="West Virginia Trail Inventory, x")
+UNLISTED = "trails", {**LISTED[1], "properties": {k: v for k, v in LISTED[1]["properties"].items() if k != "listed"}}
+BAN, NONE = {"motor_vehicle": "no"}, {}
+BANS = [      # what lies there, the way's name, its tags, metres beside: does the list count for it?
+    (LISTED, "Rockhouse Trail 12", BAN, 3, True),
+    (LISTED, "Trail 12", {"atv": "no"}, 3, True),
+    (LISTED, "", BAN, 3, False),                              # no name: nothing says that it is the listed trail
+    (LISTED, "", BAN, 20, False),                             # Codex's case: a path beside it
+    (LISTED, "Rockhouse Trail 12", BAN, 20, False),           # the name, but it does not lie on it
+    (LISTED, "Rockhouse Trail 13", BAN, 3, False),
+    (LISTED, "Buffalo Mountain 12", BAN, 3, False),           # another system's number
+    (LISTED, "Creek Path", {"motorcycle": "private"}, 3, False),
+    (LISTED, "Creek Path", {"atv": "yes", "motor_vehicle:conditional": "no @ (Nov-Mar)"}, 3, False),
+    (LISTED, "RH-#12-Med", BAN, 3, True),                     # as OpenStreetMap writes nearly all of them
+    (LISTED, "RH_#12-Very Hard", BAN, 3, True),
+    (LISTED, "Lick Creek Road (RH-#12-Easy)", BAN, 3, True),
+    (LISTED, "RH-Easy (CR 10/14)", BAN, 3, True),             # the system without a number, and it lies on the line
+    (LISTED, "RH-Easy", BAN, 20, False),
+    (LISTED, "RH-#13-Med", BAN, 3, False),
+    (LISTED, "BW-#12-Med", BAN, 3, False),                    # Bearwallow 12 is another trail
+    (LISTED, "DA-Med", BAN, 3, False),
+    (LISTED, "????", BAN, 3, False),
+    (LISTED, "", NONE, 3, True),                              # no ban: as before
+    (UNLISTED, "Rockhouse Trail 12", BAN, 3, None),           # a copy without the mark is no list at all
+]
+
+
+def second(use, name="Hatfield-McCoy Rockhouse 14", at=9):
+    """The same line cut in two: Rockhouse 12 for 900 m, then 100 m of another listed trail."""
+    a, b = json.loads(json.dumps([LISTED[1], LISTED[1]]))
+    a["geometry"]["coordinates"], b["geometry"]["coordinates"] = line()[:at + 1], line()[at:]
+    b["properties"].update(name=name, use=use)
+    return [("trails", a), ("trails", b)]
+
+
+part = json.loads(json.dumps(LISTED[1]))
+part["geometry"]["coordinates"] = line()[:10]                 # 900 of the 1,000 m
+PART = "trails", part
+BANS += [      # its system without a number: nearly all of it on that system's lines, and nothing else in the name
+    (PART, "RH-Easy", BAN, 3, False),
+    (PART, "RH-#12-Easy", BAN, 3, True),
+    (second("UTV trail"), "RH-Easy", BAN, 3, True),           # along two listed trails, both for side-by-sides
+    (second("ATV trail"), "RH-Easy", BAN, 3, False),
+    (second("UTV trail", "Hatfield-McCoy Bearwallow 14"), "RH-Easy", BAN, 3, False),
+    (LISTED, "Lick Creek Road (RH-Easy)", BAN, 3, True),
+    (LISTED, "RH-Easy (BW-Med)", BAN, 3, False),
+    (LISTED, "RH-Easy (Bearwallow)", BAN, 3, False),
+    (LISTED, "RH-Easy 13", BAN, 3, False),
+    (PART, "Rockhouse Trail 12 (RH-Med)", BAN, 3, True),      # its number is there, in full
+    (PART, "Rockhouse Trail 13 (RH-Med)", BAN, 3, False),
+    (LISTED, "Rockhouse Trail 13 (RH-Easy)", BAN, 3, False),  # the outside review's case: an explicit number wins wherever it stands
+    (LISTED, "Rockhouse Trail 13 (RH-#12-Easy)", BAN, 3, False),
+    (LISTED, "Private Road (RH-Easy)", BAN, 3, False),
+    (LISTED, "Great Eastern Trail (RH-Easy)", BAN, 3, False),
+]
+for lie, name, tags, off, want in BANS:
+    br.layer = lambda layer, area=None, lie=lie: [f for n, f in (lie if isinstance(lie, list) else [lie]) if n == layer]
+    recs = br.Records()
+    got, certain = recs.settle(line(off), name, tags)
+    found = None if got is None or recs.table[got][0] != "A" else certain
+    assert found == want, (name, tags, off, "want", want, "got", found, got is not None and recs.table[got])
+# "utv=no" and "side_by_side=no" shut out side-by-sides only. The list wins by the same rule, and where it names them
+ATV_LIST = "trails", {**LISTED[1], "properties": {**LISTED[1]["properties"], "use": "ATV trail"}}
+NO_UTV, NAME = {"utv": "no"}, "Rockhouse Trail 12"
+UTVS = [      # what lies there, the way's name, its tags, metres beside: does it stay closed to side-by-sides?
+    (LISTED, NAME, NO_UTV, 3, False),
+    (LISTED, NAME, {"side_by_side": "no"}, 3, False),
+    (LISTED, "", NO_UTV, 3, True),
+    (LISTED, NAME, NO_UTV, 20, True),                         # the name, but it does not lie on it
+    (LISTED, "Rockhouse Trail 13", NO_UTV, 3, True),
+    (ATV_LIST, NAME, NO_UTV, 3, True),                        # the list has it for ATVs
+    (UNLISTED, NAME, NO_UTV, 3, True),
+    (LISTED, NAME, {"utv": "private"}, 3, True),
+    (LISTED, NAME, {"utv": "no", "side_by_side": "private"}, 3, True),
+    (LISTED, NAME, {"utv": "no", "utv:conditional": "yes @ (May-Oct)"}, 3, True),
+]
+for lie, name, tags, off, want in UTVS:
+    br.layer = lambda layer, area=None, lie=lie: [f for n, f in [lie] if n == layer]
+    recs = br.Records()
+    rec, sure, is_it = recs.settle_all([(line(off), name, tags, "")])[0]
+    assert br.no_utv(tags) == {"noatv": "utv"}, tags
+    assert (not (br.plain_no(tags) and is_it and recs.table[rec][2] in br.UTV_USES)) == want, (name, tags, off, "want", want)
+    assert [rec, sure] == recs.settle(line(off), name, {}), "it says nothing about ATVs: their record stays"
+assert br.no_utv({"utv": "yes"}) == br.no_utv({"atv": "no"}) == br.no_utv({"utv:conditional": "yes @ (May-Oct)"}) == {}
+assert br.no_utv({"utv:conditional": "no @ (Dec 1-Mar 31)"}) == {"utv:conditional": "no @ (Dec 1-Mar 31)"}
+assert br.no_utv({"utv:conditional": "no @ (Jan-Mar)", "side_by_side:conditional": "private @ (Jul-Aug)"}) == {"utv:conditional": "no @ (Jan-Mar); private @ (Jul-Aug)"}
+# and through the whole build: two ways with the same tags but for the word, both on the listed trail and named like it
+ways, nodes = {}, {}
+for i, tags in enumerate((NO_UTV, {"utv": "private"}, {"side_by_side": "no"}, {"atv": "yes"})):
+    for k, (x, y) in enumerate(line(i)):
+        nodes[str(i * 100 + k)] = [x, y, None]
+    ways[str(i)] = {"nodes": [i * 100 + k for k in range(11)], "tags": {"highway": "track", "name": NAME, **tags}}
+# a name longer than name_of() keeps, with another trail's number at its end
+nodes.update({str(900 + k): [x, y, None] for k, (x, y) in enumerate(line(4))})
+ways["9"] = {"nodes": [900 + k for k in range(11)], "tags": {"highway": "track", "name": "RH-Easy (Lick Creek Road, Upper Fork of the Little Creek Road, Rockhouse Trail 13)", **BAN}}
+seen, mend = [], br.mend
+br.fetch, br.near_areas = lambda: {"date": "2026-12-28", "ways": ways, "nodes": nodes}, lambda: ["bigsur"]
+br.layer = lambda layer, area=None: [LISTED[1]] if layer == "trails" else []
+
+
+def watched(edges, *rest):
+    seen.append([e[:] for e in edges])
+    return mend(edges, *rest)
+
+
+br.mend = watched
+with tempfile.TemporaryDirectory() as folder:
+    br.areas.LAYERS = folder
+    br.build()
+    with open(os.path.join(folder, "routes.json")) as f:
+        kinds = json.load(f)["tags"]
+assert [kinds[e[3]][1].get("noatv") for e in sorted(seen[0], key=lambda e: e[0])] == [None, "utv", None, None, None], (seen, kinds)
+assert [bool(e[6] & 16) for e in sorted(seen[0], key=lambda e: e[0])] == [False] * 4 + [True], seen
+print(f"closed to side-by-sides: {len(UTVS)} of {len(UTVS)} cases right")
+
+
+# Several ways at once, with the numbers of the outside review of 28 Dec 2026. Each way: its points, its name, its other names; then: is it the listed trail?
+def way(east0, north0, east1, north1, step=25):
+    n = max(1, round(((east1 - east0) ** 2 + (north1 - north0) ** 2) ** 0.5 / step))
+    return [[X + (east0 + (east1 - east0) * k / n) / br.KX, Y + (north0 + (north1 - north0) * k / n) / br.KY] for k in range(n + 1)]
+
+
+def beside(name, off):
+    f = json.loads(json.dumps(LISTED[1]))
+    f["properties"]["name"], f["geometry"]["coordinates"] = name, line(off)
+    return "trails", f
+
+
+R12, R13 = "Hatfield-McCoy Rockhouse 12", "Hatfield-McCoy Rockhouse 13"
+CROSS = way(0, 500, 25 * 0.37461, 500 + 25 * 0.92718)          # 25 m at 22 degrees over the line
+TOGETHER = [
+    ([LISTED], [(way(0, 0, 0, 1000), "RH-Easy", ""), (way(10, 0, 10, 1000), "RH-Easy", "")], [True, False]),       # a path 10 m beside the trail
+    ([LISTED], [(way(1, 0, 1, 1000), "", ""), (way(10, 0, 10, 1000), "RH-Easy", "")], [False, False]),              # the trail itself has no name in OpenStreetMap
+    ([LISTED], [(way(12, 0, 12, 1000), "RH-#12-Easy", ""), (way(3, 0, 3, 1000), "RH-Easy", "")], [True, False]),    # the one with the number has it, also from farther off
+    ([LISTED], [(way(1, 0, 1, 1000), "RH-#13-Easy", ""), (way(8, 0, 8, 1000), "RH-Easy", "")], [False, True]),      # a way that says it is another trail claims nothing here
+    ([LISTED], [(CROSS, "RH-#12-Med", "")], [False]),                                                               # a short crossing
+    ([LISTED], [(CROSS, "RH-Easy", ""), (way(0, 0, 0, 500), "RH-#12-Med", "")], [False, True]),                      # a spur of 25 m at 22 degrees
+    ([LISTED], [(way(0, 500, 40, 530), "RH-#12-Med", ""), (way(0, 0, 0, 500), "RH-#12-Med", "")], [False, True]),   # it turns off the trail
+    ([LISTED], [(way(0, 500, 0, 530), "RH-#12-Med", ""), (way(0, 0, 0, 500), "RH-#12-Med", "")], [True, True]),     # a short piece that goes on
+    ([LISTED], [(way(0, 530, 0, 560), "RH-#12-Med", ""), (way(0, 500, 0, 530), "RH-#12-Med", ""), (way(0, 0, 0, 500), "RH-#12-Med", "")], [True, True, True]),
+    ([LISTED], [(way(0, 500, 0, 530), "RH-#12-Med", "")], [False]),                                                 # and one alone
+    ([beside(R12, 3), beside(R13, 0)], [(way(0, 0, 0, 1000), "RH-#12-Med", "")], [R12]),                            # 13 right underneath, 12 is 3 m off
+    ([beside(R12, 3), beside(R13, 0)], [(way(0, 0, 0, 1000), "RH-#14-Med", "")], [False]),
+    ([LISTED], [(way(0, 0, 0, 1000), "RH-Easy", "Rockhouse Trail 13")], [False]),                                   # the number stands in alt_name or ref
+    ([LISTED], [(way(0, 0, 0, 1000), "RH-Easy", "Rockhouse Trail 12")], [True]),
+    ([LISTED], [(way(0, 0, 0, 1000), "RH-#12-Easy", "13")], [False]),                                               # two numbers
+    ([LISTED], [(way(0, 0, 0, 1000), "RH-Easy", "CR 10/14")], [True]),
+    ([LISTED], [(way(10, 0, 10, 300), "RH-Easy", ""), (way(0, 0, 0, 20), "", "")], [False, False]),                  # a nearer way on the first 20 m, not joined to it
+    (second("UTV trail", R13, 5), [(way(0, 0, 0, 1000), "RH-Easy", "")], [True]),                                   # half on 12 and half on 13
+    (second("ATV trail", R13, 5), [(way(0, 0, 0, 1000), "RH-Easy", "")], [False]),
+    ([LISTED], [(way(8, 0, 8, 1000), "RH-Easy", ""), (way(0, 0, 0, 300) + way(14, 350, 14, 1000), "", "")], [False, False]),      # nearer for 300 m, then farther off
+    ([LISTED], [(way(10, 0, 10, 300), "RH-Easy", ""), (way(0, 0, 0, 20) + way(200, 60, 900, 60), "", "")], [False, None]),        # a rival that soon leaves the trail
+    ([LISTED], [(way(0, 0, 0, 20) + way(8, 40, 8, 300), "RH-Easy", ""), (way(0, 0, 0, 18, 6), "RH-#12-Med", "")], [False, False]),      # a numbered rival from the same point
+    ([LISTED], [(way(4, 0, 4, 240, 8), "RH-Easy", ""), (way(4, 0, 0, 8) + way(0, 8, 0, 16)[1:] + way(100, 16, 100, 300), "", "")], [False, None]),      # nearer for the first 16 m, from the same point
+    ([LISTED], [(way(8, 0, 8, 1000), "RH-Easy", ""), (way(0, 0, 0, 51) + way(200, 90, 200, 900), "", "")], [False, None]),        # nearer for 51 of 1,000 m
+    ([LISTED], [(way(8, 0, 8, 1000, 10), "RH-Easy", "")] + [(way(0, y - 7, 0, y + 7, 14), "RH-#12-Med", "") for y in (105, 305, 505, 705)], [False] * 5),      # four short claims of 14 m
+    ([LISTED], [(way(0, 500, 0, 530), "RH-Easy", ""), (way(0, 0, 0, 500), "RH-#12-Med", "")], [False, True]),                     # straight on, but only one end is joined
+    ([LISTED], [(way(0, 500, 0, 530), "RH-Easy", ""), (way(0, 0, 0, 500), "RH-#12-Med", ""), (way(0, 530, 0, 1000), "RH-#12-Med", "")], [True, True, True]),      # it closes the gap
+    ([LISTED], [(way(0, 0, 0, 1000), "Lick Creek Road", "12")], [False]),                                           # a bare number beside a road's name may be the road's
+]
+FREE = [      # the same without a ban: no name is needed, but none may say otherwise
+    ([LISTED], [(CROSS, "RH-#12-Med", "")], [False]),
+    ([LISTED], [(CROSS, "", "")], [False]),
+    ([LISTED], [(way(0, 500, 0, 530), "", ""), (way(0, 0, 0, 500), "", "")], [False, True]),
+    ([LISTED], [(way(0, 500, 0, 530), "", ""), (way(0, 0, 0, 500), "", ""), (way(0, 530, 0, 1000), "", "")], [True, True, True]),
+    ([LISTED], [(way(0, 0, 0, 1000), "RH-#12-Med", "13")], [False]),
+    ([LISTED], [(way(0, 0, 0, 1000), "RH-#13-Med", "")], [False]),
+    ([LISTED], [(way(0, 0, 0, 1000), "BW-Med", "")], [False]),
+    ([LISTED], [(way(0, 0, 0, 1000), "", "")], [True]),
+]
+for lie, several, want in FREE:
+    br.layer = lambda layer, area=None, lie=lie: [f for n, f in lie if n == layer]
+    got = br.Records().settle_all([(p, name, {"atv": "yes"}, also) for p, name, also in several])
+    assert [g[1] for g in got] == want, (several[0][1:], got)
+print(f"ways without a ban: {len(FREE)} of {len(FREE)} cases right")
+for k, (lie, several, want) in enumerate(TOGETHER):
+    br.layer = lambda layer, area=None, lie=lie: [f for n, f in lie if n == layer]
+    recs = br.Records()
+    got = recs.settle_all([(p, name, BAN, also) for p, name, also in several])
+    for (rec, sure, is_it), w, (_, name, _) in zip(got, want, several):
+        assert is_it == bool(w) and sure == bool(w), (k, name, "want", w, got)
+        assert not isinstance(w, str) or recs.table[rec][1] == w, (k, name, recs.table[rec])
+print(f"ways side by side and end to end: {len(TOGETHER)} of {len(TOGETHER)} cases right")
+print(f"bans beside a listed trail: {len(BANS)} of {len(BANS)} cases right")
 print(f"routes: {len(CASES)} of {len(CASES)} cases right")
 
 for tags, want in [({"highway": "track", "winter_road": "yes"}, True), ({"highway": "path", "winter_road": "yes", "foot": "yes"}, True), ({"highway": "unclassified", "ice_road": "yes"}, True), ({"highway": "path", "ice_road": "yes"}, True),
