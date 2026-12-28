@@ -878,6 +878,40 @@
   pointer-events: auto;
 }
 
+#ride-bar.top-bar:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  padding: 7px 10px;
+  max-height: min(52dvh, calc(100dvh - var(--end) - 88px));
+}
+#ride-bar.top-bar #ride-legend { order: 1; margin-top: 8px; }
+#ride-bar.top-bar #ride-out {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+#ride-bar.top-bar .tool-row {
+  gap: 6px;
+  margin: 0;
+}
+#ride-bar.top-bar .tool-row button {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 6px;
+  font-size: 14px;
+}
+#ride-bar.top-bar .bar-small { margin: 0 0 6px; }
+#map .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) {
+  box-sizing: border-box;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+#map .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) .maplibregl-ctrl-attrib-button {
+  right: 0;
+  bottom: 0;
+}
+
 #map .maplibregl-ctrl-attrib-inner a {
   text-decoration: underline;
   text-underline-offset: 2px;
