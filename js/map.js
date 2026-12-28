@@ -2317,8 +2317,17 @@
     // Acres: the ski area outline on OpenStreetMap (way 1274871384), measured. No snow station within 5 miles, no page with what is open
     { id: 'wasatch-peaks-ranch', name: 'Wasatch Peaks Ranch', state: 'UT', closed: 'Private: members and their guests only. No public access.', acres: 1550, at: 'ski/wasatch-peaks-ranch/', box: [-111.8529, 41.0829, -111.8061, 41.1082] }];
   // Backcountry maps (tools/import_backcountry.py): not ski areas, no patrol. beside: the ski areas whose card links to it.
-  var BACKCOUNTRY = [{ id: 'wasatch-backcountry', name: 'Wasatch backcountry', state: 'UT', at: 'ski/wasatch-backcountry/', point: [-111.643, 40.609], beside: ['snowbird', 'alta'],
-    trailhead: 'White Pine (Forest Service) has its own badge on this map, with directions. Its gate can close after storms.' }];
+  // warn: the first words where "No ski patrol." would not be true. The badge stands beside the trailhead's own, never on it.
+  var BACKCOUNTRY = [{ id: 'wasatch-backcountry', name: 'Wasatch backcountry', state: 'UT', at: 'ski/wasatch-backcountry/', point: [-111.643, 40.609], box: [-111.685, 40.5503, -111.5651, 40.6272], center: ['Utah Avalanche Center', 'https://utahavalanchecenter.org/forecast/salt-lake'], beside: ['snowbird', 'alta'], closures: true,
+    trailhead: 'White Pine (Forest Service) has its own badge on this map, with directions. Its gate can close after storms.' },
+    { id: 'loveland-pass', name: 'Loveland Pass backcountry', state: 'CO', at: 'ski/loveland-pass/', point: [-105.888, 39.667], box: [-105.9438, 39.6262, -105.8311, 39.7069], center: ['Colorado Avalanche Information Center', 'https://avalanche.state.co.us/?lat=39.6636&lng=-105.8789'], beside: ['loveland', 'arapahoe-basin'],
+      trailhead: 'Loveland Pass Trailhead (Forest Service) has its own badge on this map, with directions. US 6 can close for avalanche work.' },
+    { id: 'berthoud-pass', name: 'Berthoud Pass backcountry', state: 'CO', at: 'ski/berthoud-pass/', point: [-105.768, 39.805], box: [-105.8487, 39.7562, -105.7264, 39.8419], center: ['Colorado Avalanche Information Center', 'https://avalanche.state.co.us/?lat=39.7981&lng=-105.7778'], beside: ['winter-park'],
+      trailhead: 'Berthoud Pass Trailhead (Forest Service) has its own badge on this map, with directions. US 40 can close for avalanche work.' },
+    { id: 'teton-pass', name: 'Teton Pass backcountry', state: 'WY', at: 'ski/teton-pass/', point: [-110.966, 43.503], box: [-111.0347, 43.4523, -110.8856, 43.5446], center: ['Bridger-Teton Avalanche Center', 'https://bridgertetonavalanchecenter.org/forecasts/#/tetons'], beside: [],
+      trailhead: 'Phillips Bench Trailhead and Coal Creek Trailhead have their own badges on this map, with directions. The road and the lots can close for avalanche work.' },
+    { id: 'tuckerman-ravine', name: 'Tuckerman Ravine backcountry', state: 'NH', at: 'ski/tuckerman-ravine/', point: [-71.2985, 44.2615], box: [-71.3515, 44.2304, -71.2387, 44.3096], center: ['Mount Washington Avalanche Center', 'https://www.mountwashingtonavalanchecenter.org/forecasts/#/presidential-range'], beside: [], warn: 'Avalanche terrain. Not a ski area.',
+      trailhead: 'Pinkham Notch Visitor Center has its own badge on this map, with directions. Read the avalanche notices there.' }];
   // A private ski area (closed in SKI: the words to say): they come first in every popup of it, and nobody is led there
   function closedFirst(el, s) {
     if (!s || !s.closed || el.querySelector('.first-word')) return;
@@ -2326,6 +2335,40 @@
     p.className = 'first-word';
     p.textContent = s.closed;
     el.insertBefore(p, h ? h.nextSibling : el.firstChild);
+  }
+  // Inside the box of a backcountry map, November through May: the popup, a trip and its file say it once (28 Dec 2026). day: '2027-01-15', none for today. lines: [[lng, lat], ...]
+  function winter(lines, day) {
+    var month = day ? +String(day).split('-')[1] : new Date().getMonth() + 1;
+    if (month > 5 && month < 11) return [];
+    return BACKCOUNTRY.filter(function (b) {
+      return lines.some(function (l) { return l.some(function (p, i) {
+        var q = l[i + 1] || p, t0 = 0, t1 = 1, x = q[0] - p[0], y = q[1] - p[1];
+        [[-x, p[0] - b.box[0]], [x, b.box[2] - p[0]], [-y, p[1] - b.box[1]], [y, b.box[3] - p[1]]].forEach(function (e) {
+          if (!e[0]) { if (e[1] < 0) t1 = -1; } else if (e[0] < 0) t0 = Math.max(t0, e[1] / e[0]); else t1 = Math.min(t1, e[1] / e[0]);
+        });
+        return t0 <= t1;
+      }); });
+    });
+  }
+  function winterSays(found, tag) {
+    var p = document.createElement(tag || 'p');
+    p.setAttribute('data-winter', '');
+    p.appendChild(document.createTextNode('Avalanche terrain in winter: check today\u2019s forecast. '));
+    found.forEach(function (b, i) {
+      [[b.center[0], b.center[1]], [b.name + ' 3D map', b.at]].forEach(function (l, n) {
+        var a = document.createElement('a'); a.textContent = l[0]; a.href = l[1];
+        if (n) a.target = '_top'; else { a.target = '_blank'; a.rel = 'noopener'; }
+        if (i || n) p.appendChild(document.createTextNode(' \u00b7 '));
+        p.appendChild(a);
+      });
+    });
+    return p;
+  }
+  function winterHere(el, at) {          // a backcountry badge says more by itself
+    var found = el._source === 'backcountry' ? [] : winter([[[at.lng, at.lat]]]), h = el.querySelector('h3'), first = el.querySelector('.first-word');
+    if (!found.length || el.querySelector('[data-winter]')) return;
+    var p = winterSays(found); p.className = 'first-word';
+    if (first) first.parentNode.insertBefore(p, first.nextSibling); else el.insertBefore(p, h ? h.nextSibling : el.firstChild);
   }
   function backcountrySays(b) {
     var el = document.createElement('div'), h = document.createElement('h3'), a = document.createElement('a');
@@ -2335,10 +2378,10 @@
     h.textContent = b.name;
     a.className = 'copy ski'; a.href = b.at; a.target = '_top'; a.textContent = 'Open the backcountry 3D map';
     el.appendChild(h);
-    row(el, 'Warning', 'Avalanche terrain. No ski patrol. Read the avalanche forecast on the day you go.');
+    row(el, 'Warning', (b.warn || 'Avalanche terrain. No ski patrol.') + ' Read the avalanche forecast on the day you go.');
     el.lastChild.className += ' first-word';
     el.appendChild(a);
-    row(el, 'Shows', 'Slope angle, passes, trailheads and closures. It does not tell you where to go.');
+    row(el, 'Shows', 'Slope angle, passes and trailheads' + (b.closures ? ', and where closures are announced. ' : '. Closures are not shown there. ') + 'It does not tell you where to go.');
     row(el, 'Trailhead', b.trailhead);
     return el;
   }
@@ -2618,6 +2661,7 @@
     [orders, shut, county].forEach(function (b) { if (b) el.insertBefore(b, el.querySelector('h3') ? el.querySelector('h3').nextSibling : el.firstChild); });
     var first = el.querySelector('.first-word');
     if (first && el.querySelector('h3')) el.insertBefore(first, el.querySelector('h3').nextSibling);      // before any list of closures: the first thing to read
+    winterHere(el, lngLat);
     el.appendChild(h); el.appendChild(coordinateStrip(text)); el.appendChild(acts);
     var drop = document.createElement('button');
     drop.type = 'button';
@@ -3625,6 +3669,7 @@
       })();
     });
     el.insertBefore(more, h.nextSibling);         // above a long card of rules, where it is seen
+    winterHere(el, lngLat);
     var marker = new maplibregl.Marker({ color: '#e96929' }).setLngLat(lngLat)
       .setPopup(new maplibregl.Popup({ maxWidth: '260px', offset: 30, className: 'find-pin', anchor: 'top', focusAfterOpen: false }).setDOMContent(el)).addTo(map);
     marker.togglePopup();
@@ -4067,7 +4112,7 @@
       if (hasAll(text, s.name + ' ski area resort lift skiing ' + (stateNames[s.state] || ''), s.state)) (bare(s.name).indexOf(bare(placeQuery(text).place || text)) === 0 ? ski : skiLater).push({ ski: s, title: s.name + ' ski area', sub: skiWords(s), act: function () { goSki(s); } });      // "Mount Washington" is not Crystal Mountain, Washington
     });
     BACKCOUNTRY.forEach(function (b) {
-      if (hasAll(text, b.name + ' ski touring avalanche slope angle ' + stateNames[b.state], b.state)) rows.push({ title: b.name, sub: 'Avalanche terrain, no ski patrol: 3D map with slope angle', act: function () { goBackcountry(b); } });
+      if (hasAll(text, b.name + ' ski touring avalanche slope angle ' + stateNames[b.state], b.state)) rows.push({ title: b.name, sub: (b.warn || 'Avalanche terrain. No ski patrol.') + ' 3D map with slope angle', act: function () { goBackcountry(b); } });
     });
     var flights = !gps && window.BCM.airports ? window.BCM.airports.match(text) : [];
     function flight(a) {
@@ -4217,7 +4262,7 @@
       var p = SHEETS.filter(function (x) { return x.set === 'ski-v1' && x.name.indexOf(s.name) === 0; })[0];
       return { id: s.id, name: s.name, resort: s.resort, at: s.at, box: s.box, closed: s.closed, snotel: s.snotel, zone: s.zone, station: s.station, report: s.report, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };
     }),
-    backcountry: BACKCOUNTRY,
+    backcountry: BACKCOUNTRY, winter: winter, winterSays: winterSays,
     // Are this ski area's runs drawn on this map? Not where the site has no map area yet: there only its badge and its 3D map are.
     skiDrawn: function (s) {
       var mid = { lng: (s.box[0] + s.box[2]) / 2, lat: (s.box[1] + s.box[3]) / 2 };

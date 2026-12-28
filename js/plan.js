@@ -369,6 +369,8 @@
         conditions.rel = 'noopener';
       }
       if (gone) note(gone, true);
+      var snowy = B.winter ? B.winter(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; })), dayOf(cur)) : [];
+      if (snowy.length) { var cold = B.winterSays(snowy, 'li'); cold.className = 'plan-warn'; notes.insertBefore(cold, notes.firstChild); }
       permits(t);
       var s = t.sums, mine = cur.kind === 'foot' ? 'you' : 'your vehicle';
       if (s.norec > 30) note(miles(s.norec) + ': access for ' + mine + ' is unknown.', true);
@@ -634,12 +636,17 @@
   // ---- Climb, a file, a link
   function called() { return cur.name || 'Trip'; }
   $('plan-climb').addEventListener('click', function () { var t = whole(); B.climb(t.roads.length ? t.roads : t.lines, called()); });
+  function winterText(found) {
+    return 'Avalanche terrain in winter: check today\u2019s forecast. ' + found.map(function (b) { return b.center[0] + ': ' + b.center[1] + ' . ' + b.name + ' 3D map: https://trailcheat.com/' + b.at.replace(/\/$/, '') + ' .'; }).join(' ');
+  }
   $('plan-gpx').addEventListener('click', function () {
-    var t = whole(), d = dayOf(cur), said = Array.prototype.map.call(notes.children, function (n) { return n.textContent; }).join(' ');
+    var t = whole(), d = dayOf(cur), said = Array.prototype.map.call(notes.children, function (n) {
+      return n.hasAttribute('data-winter') ? winterText(B.winter(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; })), d)) : n.textContent;      // a file has no links: the addresses in words
+    }).join(' ');
     var about = 'Planned for: ' + called2(cur.kind) + (d ? ', ' + d : '') + '. ' + said + (said ? ' ' : '') + words() + ' This is not the legal authority. ' +
       'Roads © OpenStreetMap contributors, Open Database License (ODbL) 1.0, opendatacommons.org/licenses/odbl/1-0/, with ' + (land() === 'CH' ? 'trail classes © swisstopo' : land() === 'ON' ? 'Ontario Trail Network and Ministry of Natural Resources records (Open Government Licence – Ontario)' : 'Forest Service and BLM records') + ' where they match.';
     function shut(lines) { return B.permits && B.permits.closedGround(lines) ? 'CLOSED GROUND: ' : ''; }
-    var across = (!B.permits || !B.permits.ready() ? ['Not checked for permits, timed entry and closures.'] : B.permits.tripAlerts(t.lines, cur.kind, d)).concat('A straight line between two points, not a road or trail. Not checked on the ground.').join(' ');
+    var across = (!B.permits || !B.permits.ready() ? ['Not checked for permits, timed entry and closures.'] : B.permits.tripAlerts(t.lines, cur.kind, d)).concat(B.winter && B.winter(t.lines, d).length ? winterText(B.winter(t.lines, d)) : [], 'A straight line between two points, not a road or trail. Not checked on the ground.').join(' ');
     B.saveAs({ file: cur.name || 'trip', name: called(), desc: about, osm: true, words: 'Your points and the route, with its warnings. ' + (t.open ? 'A leg without a route is not in it.' : ''),
       points: cur.pts.map(function (p, i) { return { at: xy(p), name: letter(i) + (p.name ? ' ' + p.name : '') }; }),
       tracks: (t.roads.length ? [{ name: shut(t.roads) + called(), desc: about, segs: t.roads }] : []).concat(t.lines.length ? [{ name: shut(t.lines) + 'Straight lines, not a road or trail', desc: across, segs: t.lines }] : []) });

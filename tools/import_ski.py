@@ -806,11 +806,89 @@ def weather(html, slug):
                 ('<button id="go-save"', f'<button id="go-weather" type="button" aria-label="Watch the weather"{avy} disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.3A3.4 3.4 0 0 1 17.5 14.5M8 18v.01M12 16v.01M12 20.5v.01M16 18v.01"/></svg><span>Weather</span></button>\n<button id="go-save"', 1))
 
 
+# A new version of a page that is open (28 Dec 2026, after an outside review): the worker asks the page which code it runs. Old code is reloaded once, or the page says that it cannot.
+# On the backcountry maps so far. For the ski maps: data-code="" in the page's <html>, FRESH_PAGE in a script of the page (it needs `slug`) and fresh_worker() on the worker, all in one commit.
+FRESH_PAGE = """  /* A newer version of this page: its worker asks which code runs here. While <html data-busy> is set (saving, looking around, directions), the reload waits */
+  (function () {
+    var me = document.documentElement.dataset, sw = navigator.serviceWorker, KEY = 'fresh-' + slug, waiting = false;
+    function say(words) {
+      var p = document.getElementById('older');
+      if (!p) { p = document.createElement('p'); p.id = 'older'; p.setAttribute('role', 'alert'); addEventListener('click', function () { setTimeout(place, 50); }); }
+      p.textContent = words; place(p);
+    }
+    function place(p) {          // where it is seen: at the top of an open sheet, or under the red line
+      p = p && p.id === 'older' ? p : document.getElementById('older'); var sheet = document.querySelector('.sheet:not([hidden])'), strip = document.querySelector('.strip');
+      if (sheet) { if (sheet.firstChild !== p) sheet.insertBefore(p, sheet.firstChild); } else if (strip) { if (strip.nextSibling !== p) strip.parentNode.insertBefore(p, strip.nextSibling); } else document.body.insertBefore(p, document.body.firstChild);
+    }
+    function tried(v) { try { if (v) sessionStorage.setItem(KEY, v); return sessionStorage.getItem(KEY); } catch (e) { return v ? null : me.code; } }          // no memory: never reload in a circle
+    function newer(words) {          // unless this very page is the newest one: only its copy for no signal is behind then
+      var over = false, end = setTimeout(done, 10000);
+      function done(t) { if (over) return; over = true; clearTimeout(end); if (!t || t.indexOf('data-code="' + me.code + '"') < 0) say(words); }
+      fetch('/ski/' + slug, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(done, function () { done(); });
+    }
+    function renew(code) {
+      if (code === me.code) return;
+      if (tried() === code) return newer('A newer version of this map is out, but it could not be loaded. Words and warnings here may be old. Close this page and open it again with a signal.');
+      if (me.busy) { say('A newer version of this map is ready. It loads when you are done here.'); if (!waiting) { waiting = true; setTimeout(function () { waiting = false; renew(code); }, 1000); } return; }
+      if (tried(code) !== code) return say('A newer version of this map is ready. Reload this page.');
+      say('Loading a newer version of this map.'); location.reload();
+    }
+    if (!sw || !me.code) return;
+    sw.addEventListener('message', function (e) { var d = e.data || {}; if (d.fresh !== slug) return; if (e.ports[0]) e.ports[0].postMessage(me.code); renew(d.code); });
+    if (sw.startMessages) sw.startMessages();
+    function watch(r) {
+      if (!r) return;
+      function installing() {
+        var w = r.installing; if (!w || !r.active) return;
+        var slow = setTimeout(no, 60000);
+        function no() { newer('A newer version of this map may be out, but it has not loaded. Words and warnings here may be old. Open it with a good signal.'); }
+        w.addEventListener('statechange', function () { if (w.state === 'installing') return; clearTimeout(slow); if (w.state === 'redundant') no(); });
+      }
+      installing(); r.addEventListener('updatefound', installing);
+      function ask() { if (!document.hidden) r.update().catch(function () {}); }          // a page left open for days asks again when it is looked at
+      document.addEventListener('visibilitychange', ask); addEventListener('online', ask);
+    }
+    (function find(n) { sw.getRegistration('/ski/' + slug).then(function (r) { if (r && r.scope.slice(-slug.length) === slug) watch(r); else if (n) setTimeout(function () { find(n - 1); }, 1000); }); })(60);
+  })();
+"""
+
+
+def fresh_worker(slug):
+    """The changes to newest() that go with FRESH_PAGE. A page that does not answer in 4 seconds is from before this: it is reloaded from outside."""
+    return [("          .then(function () { return again ? self.clients.matchAll({ type: 'window' }) : []; })\n",
+             "          .then(function () { return old.length ? self.clients.matchAll({ type: 'window' }) : []; })\n", 1),
+            (f"c.navigate('/ski/{slug}').catch(function () {{}}); }}); }});", "fresh(c); }); });", 1),
+            ("        var again = marks.some(function (m) { return !m; });\n", "", 1),
+            ("self.addEventListener('install',", f"""var CODE = 'code-000000000000';
+// Not waited for: the page's own files are answered only when this worker is done starting
+function fresh(c) {{
+  var ask = new MessageChannel(), none = setTimeout(function () {{ c.navigate('/ski/{slug}').catch(function () {{}}); }}, 4000);
+  ask.port1.onmessage = function () {{ clearTimeout(none); }};
+  c.postMessage({{ fresh: '{slug}', code: CODE }}, [ask.port2]);
+}}
+self.addEventListener('install',""", 1)]
+
+
+def code_of(slug, sw):
+    """One version of everything the page runs, written into the page (data-code) and its worker (CODE)."""
+    page, h = os.path.join(ROOT, "ski", slug, "index.html"), hashlib.sha256()
+    html = re.sub(r' data-code="[^"]*"', ' data-code=""', read(page), count=1)
+    for u in json.loads(re.search(r"FILES = (\[.*?\]);", sw, re.S)[1]):
+        if u != f"/ski/{slug}/":
+            with open(os.path.join(ROOT, u.replace("%20", " ").lstrip("/")), "rb") as f:
+                h.update(u.encode() + f.read())
+    code = "code-" + hashlib.sha256(h.digest() + html.encode()).hexdigest()[:12]
+    write(html.replace(' data-code=""', f' data-code="{code}"', 1), page)
+    return re.sub(r"var CODE = 'code-[0-9a-f]{12}';", f"var CODE = '{code}';", sw, count=1)
+
+
 def renew(slug):
     """A new version for a page's worker when any file it keeps has changed: the shared code changes for all of them at once."""
     path = os.path.join(ROOT, "ski", f"{slug}-sw.js")
     sw = re.sub(rf"'shell-{slug}-[0-9a-f]{{12}}'", f"'shell-{slug}-VERSION'", read(path), count=1)
     sw = newest(sw, slug)
+    if "var CODE = 'code-" in sw:
+        sw = code_of(slug, sw)
     h = hashlib.sha256()
     files = json.loads(re.search(r"FILES = (\[.*?\]);", sw, re.S)[1])
     new = [u for u in ("/ski/app/css/weather.css", "/ski/app/js/weather.js") if u not in files and u in read(ROOT, "ski", slug, "index.html")]
