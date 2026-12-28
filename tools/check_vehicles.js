@@ -243,6 +243,10 @@ if (before < 0) {
   t('a line only near the list', go(osm, utv, 'utv', { flag: 16 }) === null);
   t('a public road beside it says nothing', !(go({}, utv, 'utv', { cls: 'residential' }).say & F.official));
   t('a walker hears of the permit', go({}, utv, 'foot').say & F.official);
+  const N = ['N', 'State trail', '11/01-03/31'], off = j => !!(j && j.say & F.offseason);
+  t('closed season: path left out', go({ atv: 'yes' }, N, 'atv', { day: 115 }) === null && go({ atv: 'yes' }, N, 'atv') && !off(go({ atv: 'yes' }, N, 'atv')));
+  t('closed season: track and small road said', off(go({}, N, 'atv', { cls: 'track', day: 115 })) && off(go({}, N, 'car', { cls: 'track', day: 115 })) && off(go({}, N, 'utv', { cls: 'unclassified', day: 1101 })) && !off(go({}, N, 'atv', { cls: 'track' })));
+  t('closed season: not said to cars on streets, on highways or on foot', !off(go({}, N, 'car', { cls: 'residential', day: 115 })) && !off(go({}, N, 'atv', { cls: 'secondary', day: 115 })) && !off(go({}, N, 'foot', { day: 115 })) && go({}, N, 'foot', { day: 115 }));
   const gated = box.stopped(['x', 'gate', { access: 'private' }], 'utv', 715);
   t('a locked gate still stops', gated);
   console.log('the official list over OpenStreetMap: ' + (lists ? lists + ' WRONG' : 'OK'));

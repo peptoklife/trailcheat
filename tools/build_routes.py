@@ -19,6 +19,7 @@ What is in it: js/plan-worker.js reads it, see unpack() there.
                           ["B", name, use, note]  BLM motor trail; use "road": a road with a limit, "open": a road BLM lists as open to all    ["X", name]  listed closed (Forest Service level 1, or BLM)
                           ["X", name, "all"]  a trail whose own name says closed or abandoned: on no route, for walkers neither
                           ["A", name, use, list]  a trail on the official list of the agency that runs it (OFFICIAL below): that list beats OpenStreetMap for the vehicles it names
+                          ["N", name, dates]  a state's motor trail that is closed on these days (tools/seasons.py). Any other record that fits as well goes before it
                           ["S", class, shut]  Switzerland (swisstopo): 1 hiking, 2 mountain, 3 alpine trail, 4 via ferrata, 0 none; shut: 1 = closed to vehicles, 2 = traffic limited in some way, 3 = closed
   land    "CH" for a Swiss square: js/plan-worker.js then goes by the rules there (judgeSwiss). "ON": Ontario, the American rules with a few of its own
   nodes   ends and junctions; edges run between them. Numbers are packed (variable length, base64).
@@ -301,6 +302,15 @@ def official(p):
     return ["A", p.get("name") or "", p["use"], p["park"]]
 
 
+def season(p):
+    """["N", name, "11/01-03/31"] for a motor trail on a state's list with closed days in its note. The list opens nothing in the planner, but its closed days count."""
+    if not p.get("by") or not p.get("motor") or p.get("wilderness"):
+        return None
+    days = re.findall(r"\bclosed ([a-z]{3,9}) (\d+) - ([a-z]{3,9}) (\d+)", p.get("note") or "", re.I)
+    when = lambda m, d: f"{datetime.datetime.strptime(m[:3], '%b').month:02d}/{int(d):02d}"
+    return ["N", p.get("name") or "", ",".join(when(a, b) + "-" + when(c, d) for a, b, c, d in days)] if days else None
+
+
 # Private roads whose owner's own rules OpenStreetMap does not hold, by name and area: these words replace the map's.
 # Mount Washington Auto Road, read 27 Dec 2026: mt-washington.com/atvs-utvs ("Open to ATVs / UTVs to share the road", by reservation; "No dirt bikes or trail bikes allowed"),
 # /vehicle-restrictions ("No bicycles"), /hours-and-dates-of-operation (cars from early April, at first on weekends only, to October 31). The rest is said by layers/permits.json.
@@ -373,6 +383,8 @@ class Records:
                     add(official(p), f["geometry"])
                 elif (not areas.ONTARIO or p.get("src") == "ONT") and blm_record("trails", p):
                     add(blm_record("trails", p), f["geometry"])
+                elif season(p):
+                    add(season(p), f["geometry"])
             for f in layer("roads_added", area):
                 p = f["properties"]
                 if p.get("kind") == "closed":
@@ -424,7 +436,7 @@ class Records:
             share = count / max(1, n)
             # the Forest Service's own use map outranks its road list; then the closer line
             sure = share >= SURE and same_road(name, self.number[r])
-            rank = (sure, self.table[r][0] in ("X" if areas.ONTARIO else "RT"), share, -off / count)
+            rank = (sure, self.table[r][0] != "N", self.table[r][0] in ("X" if areas.ONTARIO else "RT"), share, -off / count)
             if share >= MAYBE and (best is None or rank > best[0]):
                 best = (rank, r, sure)
         # BLM's route runs on over state or private land for a part of this road: then the whole piece carries that warning, not "listed"

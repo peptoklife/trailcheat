@@ -18,6 +18,7 @@ import pack_layers
 import fetch_mvum
 import roads
 import riding
+import seasons
 import trail_names
 import fetch_lots
 
@@ -364,6 +365,25 @@ def not_motor(trails):
     return keep
 
 
+def drawn_twice(trails, wide=400.0):
+    """BLM's list also holds trails of the national forest next door ("OHV #81 9081" at East Fort Rock), drawn up to 400 m beside the forest's own line. On ground that is not
+    BLM's (via, from trail_names.across()) a trail with the number of a motor trail on the forest's MVUM is that trail: drawn once, as the MVUM has it."""
+    same = {}
+    for f in roads.on_photo(roads.load("mvum_trails")):
+        if re.fullmatch(r"\d{4}", str(f["properties"].get("id") or "")):
+            same.setdefault(str(f["properties"]["id"]), []).extend(p for c in lines(f["geometry"]) for p in steps(c, 50.0))
+    keep = []
+    for f in trails:
+        p = f["properties"]
+        number = re.search(r"\bOHV\b.* (\d{4})$", p.get("name") or "", re.I) if p.get("motor") and p.get("via") == "O" else None
+        twin = same.get(number[1]) if number else None
+        if not (twin and all(any(math.hypot(x - u, y - v) < wide for u, v in twin) for c in lines(f["geometry"]) for x, y in steps(c, 50.0))):
+            keep.append(f)
+    if len(trails) > len(keep):
+        print(f"trails: {len(trails) - len(keep)} more left out, the MVUM has the same number")
+    return keep
+
+
 def within(p, ring):
     n, c = len(ring), False
     for i in range(n - 1):
@@ -546,7 +566,7 @@ def main():
         elif name == "tax_lots":      # fitted to the ground in town, see fit_lots.py
             src = {"features": roads.load("tax_lots_fitted") or roads.load("tax_lots")}
         elif name == "trails":
-            src = {"features": trail_names.across(named_motor(trail_names.put(named_motor(not_motor(roads.on_photo(roads.load(name)))), trails=True), True), trails=True)}
+            src = {"features": seasons.put(drawn_twice(trail_names.across(named_motor(trail_names.put(named_motor(not_motor(roads.on_photo(roads.load(name)))), trails=True), True), trails=True)), areas.AREA)}
         elif name == "wilderness":
             src = {"features": separate(roads.load(name))}
         elif name in EXTRA:
@@ -819,6 +839,7 @@ def places():
         two = re.fullmatch(r".+ \((.+)\) OHV riding area", n)
         if two:
             parks.setdefault(two[1] + " OHV riding area", parks[n])
+    rows = [r for r in rows if r[0] not in parks or r[1] not in ("Hiking trail", "Motor trail", "Road or street")]      # a path that a list calls by the park's own name: the park is the row
     rows += [[n, "Park"] + [round(v, 5) for v in b] for n, b in parks.items() if n not in city or max(b[2] - b[0], b[3] - b[1]) > 0.012]      # a city's: about a mile or more
     systems = {}                    # Hatfield-McCoy: one row for each trail system besides its numbered trails, so that "Rockhouse" finds it
     for n, kind, *b in rows:
