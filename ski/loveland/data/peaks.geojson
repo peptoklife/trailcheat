@@ -1,1 +1,1 @@
-{"type": "FeatureCollection", "attribution": "© OpenStreetMap contributors, ODbL 1.0", "features": []}
+{"type": "FeatureCollection", "attribution": "© OpenStreetMap contributors, ODbL 1.0", "features": [{"type": "Feature", "properties": {"name": "Golden Bear Peak", "ft": 13009}, "geometry": {"type": "Point", "coordinates": [-105.9199595, 39.6939124]}}, {"type": "Feature", "properties": {"name": "Mount Trelease", "ft": 12461}, "geometry": {"type": "Point", "coordinates": [-105.9031271, 39.6955547]}}]}
