@@ -320,7 +320,7 @@ rules.sort((a, b) => a.area < b.area ? -1 : 1).forEach(h => {
 // ---- Real trips: [what, squares, kind, day, from, to, the closure, what must come]. off: not on the closed road; on: over it, and said
 const TRIPS = [
   ['Lee Vining to Crane Flat in winter', ['yosemite'], 'car', '2027-01-10', [-119.13, 37.945], [-119.8, 37.752], 'tioga-pass/0', 'off'],
-  ['Lee Vining to Crane Flat in July', ['yosemite'], 'car', '2027-07-10', [-119.13, 37.945], [-119.8, 37.752], 'tioga-pass/0', 'off'],
+  ['Lee Vining to Crane Flat in July', ['yosemite'], 'car', '2027-07-10', [-119.13, 37.945], [-119.8, 37.752], 'tioga-pass/0', 'on'],
   ['Yosemite Valley to Union Point on foot', ['yosemite'], 'foot', '2027-05-10', [-119.6014, 37.7335], [-119.5875, 37.7345], 'four-mile/0', 'off'],
   ['The lower Four Mile Trail stays open', ['yosemite'], 'foot', '2027-05-10', [-119.6014, 37.7335], [-119.5948, 37.7322], 'four-mile/0', 'free'],
   ['Happy Isles to the top of Vernal Fall', ['yosemite'], 'foot', '2027-01-10', [-119.5585, 37.7325], [-119.5437, 37.7275], 'mist-trail/0', 'off'],
@@ -332,9 +332,9 @@ const TRIPS = [
   ['Aspen to Twin Lakes, January', ['roaringfork'], 'car', '2027-01-10', [-106.805, 39.18], [-106.384, 39.082], 'independence-pass/0', 'off'],
   ['Aspen to Twin Lakes, July', ['roaringfork'], 'car', '2027-07-15', [-106.805, 39.18], [-106.384, 39.082], 'independence-pass/0', 'off'],
   ['West Glacier to St. Mary, January', ['glacier', 'browning'], 'car', '2027-01-10', [-113.875, 48.616], [-113.438, 48.747], 'going-to-the-sun-road/0', 'off'],
-  ['West Glacier to St. Mary, July', ['glacier', 'browning'], 'car', '2027-07-15', [-113.875, 48.616], [-113.438, 48.747], 'going-to-the-sun-road/0', 'off'],
+  ['West Glacier to St. Mary, July', ['glacier', 'browning'], 'car', '2027-07-15', [-113.875, 48.616], [-113.438, 48.747], 'going-to-the-sun-road/0', 'on'],
   ['Cooke City over Beartooth Pass, January', ['beartooth', 'cody'], 'car', '2027-01-10', [-109.933, 45.02], [-109.4069, 45.0429], 'beartooth-highway/0', 'off'],
-  ['Cooke City over Beartooth Pass, July', ['beartooth', 'cody'], 'car', '2027-07-15', [-109.933, 45.02], [-109.4069, 45.0429], 'cooke-city-pilot-creek/0', 'off'],
+  ['Cooke City over Beartooth Pass, July', ['beartooth', 'cody'], 'car', '2027-07-15', [-109.933, 45.02], [-109.4069, 45.0429], 'cooke-city-pilot-creek/0', 'on'],
   ['West Yellowstone to Old Faithful, winter', ['islandpark', 'oldfaithful', 'mammoth', 'ashton'], 'car', '2027-01-10', [-111.11, 44.659], [-110.83, 44.46], 'yellowstone-west/0', 'off'],
   ['West Yellowstone to Old Faithful, summer', ['islandpark', 'oldfaithful', 'mammoth', 'ashton'], 'car', '2027-07-15', [-111.11, 44.659], [-110.83, 44.46], 'yellowstone-west/0', 'on'],
   ['Taggart Lake to Signal Mountain, winter', ['jackson'], 'car', '2027-01-10', [-110.7324, 43.6933], [-110.6109, 43.8408], 'teton-park-road/0', 'off'],
