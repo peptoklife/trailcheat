@@ -3025,7 +3025,7 @@
         dy = top - Math.max(minimum, Math.min(top, h - menu.offsetHeight - 12));
       }
       if (Math.abs(dx) + Math.abs(dy) > 1) {
-        map.panBy([dx, dy], { duration: 200 });
+        map.panBy([dx, dy], { duration: 200 }, { spotPan: true });
         if (map.isMoving()) map.once('moveend', checkMenu);
         else checkMenu();
       } else checkMenu();
