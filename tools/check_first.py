@@ -283,6 +283,7 @@ PLACE = {
                                ("Monache Meadows and Deep Creek in layers/permits.json", "2027-06-07"),
                                ("Grays Peak, Barrett Lake and the 13 closed roads of Big Bear in layers/permits.json", "2027-07-29"),
                                ("the Sitgreaves flood closures in layers/permits.json", "2027-12-31"),
+                               ("Miracle Hot Springs, the Mammoth and Hanna mill sites and the Bristlecone groves in layers/permits.json", "2028-02-01"),
                                ("the 518 acres and 2.3 miles the court wants closed at the Oregon Dunes", "2027-02-20"), ("the 88 unofficial trails at the Oregon Dunes", "2027-03-22")]},
     "tillamook-state-forest": {"rule": "When fire danger is high, the state stops riding here from 1 p.m. to 8 p.m. When it is extreme, riding is restricted further. Look up the fire danger before a summer trip.",
                                "links": [("Oregon Department of Forestry: restrictions and closures", "Fire", "https://www.oregon.gov/odf/fire/pages/restrictions.aspx"),
