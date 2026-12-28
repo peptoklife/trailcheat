@@ -45,11 +45,15 @@ def item(i):
 
 # ---------- whole country ----------
 S("openstreetmap", "national", "OpenStreetMap", "https://www.openstreetmap.org/copyright",
-  "Roads, paths, gates, fuel, clinics, lookouts, hot springs and names; the roads “Plan a trip” follows; runs and lifts on the ski maps; airport terminals, gates and what is in them.",
-  "Open Database License (ODbL) 1.0. Data made from it, such as the trip planner's road files and the airport files, stays under the same license.",
+  "Roads, paths, gates, fuel, clinics, lookouts, hot springs and names; the roads “Plan a trip” follows; runs and lifts on the ski maps; airport terminals, gates and what is in them; outlines of tall city buildings in the 3D view.",
+  "Open Database License (ODbL) 1.0. Data made from it, such as the trip planner's road files, the airport files and the tall city buildings, stays under the same license.",
   "https://opendatacommons.org/licenses/odbl/1-0/", "© OpenStreetMap contributors", "December 24 to 27, 2026",
   ("overpass-api.de", "overpass.private.coffee", "maps.mail.ru", "download.geofabrik.de", "www.openstreetmap.org", "opendatacommons.org"),
   "Picked out by kind, simplified, joined with agency records and cut into map squares.", "conditions")
+S("place-names-padus", "national", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview",
+  "The full names of national forests, parks, monuments, refuges, recreation areas and state forests, so that Search finds them.", "Public domain.",
+  "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 27, 2026",
+  ("services.arcgis.com/v01gqwM5QqNysAAi/Manager_Name_PADUS", "services.arcgis.com/v01gqwM5QqNysAAi/Proclamation_and_Other_Planning_Boundaries_PADUS"), "Only the name and one point inside each place are kept.")
 S("airports", "national", "The airports' own public pages", "/map", "How many gates an airport has, to see whether enough of them are mapped to show. The card of each airport links to its page.",
   "Facts only: no terminal map, picture or text is copied. The names belong to the airports, which have not made, checked or approved this map.", None, "The airport named on each card", "December 27, 2026", (), mark="not stated")
 S("forest-service", "national", "USDA Forest Service: motor vehicle use maps, roads, trails, recreation sites, forest boundaries, snow trails",
@@ -106,7 +110,7 @@ S("cell", "national", "Federal Communications Commission: National Broadband Map
 S("census", "national", "US Census Bureau: TIGERweb", "https://tigerweb.geo.census.gov/", "State lines.", "Public domain. Use here does not mean that the Census Bureau endorses this site.",
   "https://www.census.gov/data/developers/about/terms-of-service.html", "US Census Bureau", "December 26, 2026", ("tigerweb.geo.census.gov",), "Lines simplified slightly.")
 S("buildings", "national", "USA Structures: FEMA and Oak Ridge National Laboratory", "https://gis-fema.hub.arcgis.com/pages/usa-structures",
-  "Building outlines in the 3D view of Granite, Oregon, and some buildings on the ski maps.", "Creative Commons Attribution 4.0 (CC BY 4.0).", "https://creativecommons.org/licenses/by/4.0/",
+  "Building outlines in the 3D view of Granite, Oregon, a few tall buildings in Boise, Idaho, and some buildings on the ski maps.", "Creative Commons Attribution 4.0 (CC BY 4.0).", "https://creativecommons.org/licenses/by/4.0/",
   "Oak Ridge National Laboratory (ORNL); Federal Emergency Management Agency (FEMA) Geospatial Response Office", "December 25 and 26, 2026",
   ("services2.arcgis.com/FiaPA4ga0iQKduv3", "creativecommons.org"), "Heights, roof shapes and colors added; outlines with no roof in the height data left out.", "conditions")
 
@@ -116,6 +120,10 @@ S("usgs-maps", "imagery", "US Geological Survey: The National Map (topo, imagery
   "https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map",
   "Map services and data available from U.S. Geological Survey, National Geospatial Program", LIVE,
   ("basemap.nationalmap.gov", "imagery.nationalmap.gov", "elevation.nationalmap.gov", "www.usgs.gov"))
+S("usgs-lidar", "imagery", "US Geological Survey: 3D Elevation Program lidar", "https://www.usgs.gov/3d-elevation-program", "Heights and steps of the tall buildings in the 3D view of Boise, Idaho (flown for the Southern Idaho project of 2023).",
+  "Public domain.", "https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map",
+  "Map services and data available from U.S. Geological Survey, National Geospatial Program", "December 27, 2026", ("tnmaccess.nationalmap.gov", "rockyweb.usgs.gov"),
+  "Only the height of each roof above the ground is kept, for buildings of about 18 metres and more.")
 S("naip", "imagery", "USDA National Agriculture Imagery Program (NAIP)", "https://planetarycomputer.microsoft.com/dataset/naip",
   "The sharp satellite photo outside Oregon, served by Microsoft Planetary Computer, with the US Geological Survey's copy (NAIP Plus) as backup.", "The photo is the work of a federal agency (USDA) and in the public domain. Microsoft's server has terms of its own.",
   "https://planetarycomputer.microsoft.com/terms", "USDA NAIP", LIVE, ("planetarycomputer.microsoft.com",))
@@ -197,7 +205,7 @@ S("dunes-orders", "OR", "Siuslaw National Forest and a federal court: riding hou
   "Facts from public orders. The Forest Service’s orders 06-12-04-26-13 and 06-12-04-26-14 were read on the forest’s own pages; the court’s interim order of December 22, 2026 (6:24-cv-00930-AA) was read in full in a copy put online by a party to the case.",
   "https://biologicaldiversity.org/programs/carnivore-conservation/pdfs/154.-Op-and-Order-on-Inj.-Relief.pdf", "Siuslaw National Forest; US District Court, District of Oregon", "December 27, 2026", ("www.fs.usda.gov/r06/siuslaw", "biologicaldiversity.org"), "Typed in by hand, in our own words.", "conditions", "layers/permits.json")
 S("riding-seasons", "national", "Forest Service pages: riding seasons, hours and orders of single riding areas", "https://www.fs.usda.gov/r06/mthood/recreation/mccubbins-gulch-ohv",
-  "Sand Lake, North and South Millican, McCubbins Gulch, Prospect, Little Rattlesnake, Indian Creek (Oregon and Washington); Interface and the Mendocino trails (California); Badin Lake, Max Patch and the winter closures of forest roads (North Carolina); West Fork Trail (Arizona); the Boundary Waters closure (Minnesota).",
+  "Sand Lake, North and South Millican, McCubbins Gulch, Prospect, Little Rattlesnake, Indian Creek (Oregon and Washington); Interface, the Mendocino trails and the closures of the Angeles forest (California); Badin Lake, Max Patch and the winter closures of forest roads (North Carolina); West Fork Trail and Fossil Creek (Arizona); Wolf Pen Gap (Arkansas); Sam Houston (Texas); the Boundary Waters closure (Minnesota).",
   "Facts from public orders and pages, each read in full on the forest’s own page. The signed order and the signs decide.",
   None, "USDA Forest Service", "December 27, 2026", ("www.fs.usda.gov/r06", "www.fs.usda.gov/r05", "www.fs.usda.gov/r08", "www.fs.usda.gov/r03", "www.fs.usda.gov/r09", "www.fs.usda.gov/sites"), "Typed in by hand, in our own words; each entry links its page. The Boundary Waters edges are traced by hand from the order’s map.", "not stated", "layers/permits.json")
 S("california-riding-parks", "CA", "California State Parks and BLM: hours and closures of riding areas", "https://ohv.parks.ca.gov/?page_id=1179",
@@ -208,6 +216,18 @@ S("great-lakes-seasons", "national", "Michigan and Minnesota DNR: seasons of off
   "Silver Lake ORV Area (Michigan): season, hours and permits. Minnesota: that its trails close for part of the year, with a link to the state’s own list of closed trails.",
   "Facts from the states’ public pages, in our own words. The states’ pages and the signs decide.",
   None, "Michigan Department of Natural Resources; Minnesota Department of Natural Resources", "December 27, 2026", ("www.michigan.gov/dnr", "www.dnr.state.mn.us/ohv"), "Typed in by hand; each entry links its page. Minnesota’s list changes from day to day, so it is linked, not copied.", "not stated", "layers/permits.json")
+S("nevada-parks", "national", "Red Rock Canyon (BLM) and Valley of Fire (Nevada State Parks), Nevada: seasons, hours and timed entry", "https://parks.nv.gov/parks/valley-of-fire",
+  "When the scenic drive needs a reservation, the yearly closures of Valley of Fire and its hot-weather trail closures.", "Facts from public pages, in our own words. The agencies’ pages and the signs decide.",
+  None, "Bureau of Land Management; Nevada Division of State Parks", "December 27, 2026", ("parks.nv.gov",), "Typed in by hand; each entry links its page.", "not stated", "layers/permits.json")
+S("hatfield-mccoy-rules", "national", "Hatfield-McCoy Trails, West Virginia: trail rules", "https://trailsheaven.com/about-the-trails/trail-rules-regulations/",
+  "Permit, hours, age and safety rules, and which systems take full-size vehicles.", "Facts from the trail authority’s public page, in our own words. Its page and the signs decide.",
+  None, "Hatfield-McCoy Regional Recreation Authority", "December 27, 2026", ("trailsheaven.com",), "Typed in by hand; the entry links the page.", "not stated", "layers/permits.json")
+S("la-county-parks", "national", "Los Angeles County Parks, California: Eaton Canyon", "https://parks.lacounty.gov/eaton-canyon-natural-area-and-nature-center/",
+  "That the natural area is closed after the Eaton Fire.", "A fact from the county’s public page, in our own words. Its page and the signs decide.",
+  None, "Los Angeles County Department of Parks and Recreation", "December 27, 2026", ("parks.lacounty.gov",), "Typed in by hand; the entry links the page.", "not stated", "layers/permits.json")
+S("hike-hours", "national", "Washington DNR and the City of Colorado Springs: parking passes and hours of well-known hikes", "https://dnr.wa.gov/natural-areas/natural-resources-conservation-areas/mount-si-natural-resources-conservation-area",
+  "Rattlesnake Ledge, Mount Si, Mailbox Peak, Granite Creek Connector; Garden of the Gods.", "Facts from public pages, in our own words. The agencies’ pages and the signs decide.",
+  None, "Washington State Department of Natural Resources; Garden of the Gods, Colorado Springs", "December 27, 2026", ("dnr.wa.gov/natural-areas", "gardenofgods.com"), "Typed in by hand; each entry links its page.", "not stated", "layers/permits.json")
 S("county-passes", "CO", "San Miguel County and San Juan County: mountain passes", "https://www.sanmiguelcountyco.gov/406/Pass-Conditions",
   "Winter closures of Imogene, Black Bear, Ophir, Engineer, Cinnamon and Corkscrew passes, Last Dollar Road and San Juan County’s backcountry roads.",
   "Facts read on the counties’ pages; no terms for such use were found. San Juan County’s list (sanjuancounty.colorado.gov/road) was read on December 27, 2026.",
