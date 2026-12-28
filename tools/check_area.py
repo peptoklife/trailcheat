@@ -25,7 +25,7 @@ import roads
 # across every feature, including the optional layers. places and routes are
 # respectively positional rows and a packed network, not GeoJSON.
 KEYS = {
-    "buildings": "b c h t s f n x y",          # t s f n x y: tall city buildings (tools/build_city_buildings.py); n names public landmarks only
+    "buildings": "b c h t s f x y",          # t s f x y: tall city buildings (tools/build_city_buildings.py)
     "burns": "acres name year",
     "cell": "a t v",
     "creeks": "name",
@@ -271,10 +271,8 @@ def properties(r, p, point):
         if "private" in p and type(p["private"]) is not bool:
             r.fail("private field must be boolean")
     elif layer == "buildings":
-        if "name" in p or "label" in p or "n" in p and "t" not in p:
+        if "name" in p or "label" in p or "n" in p:
             r.fail("named building")
-        if "n" in p:
-            check_name(r, p["n"], point, True)
         if "t" in p and (type(p["t"]) not in (int, float) or not 18 <= p["t"] <= 600 or p.get("s") not in ("floors", "told") and type(p.get("s")) is not int or (p.get("s") == "floors") != ("f" in p)):
             r.fail("a tall building without a true height and where it comes from")
     elif layer == "land":

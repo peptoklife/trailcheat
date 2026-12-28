@@ -45,7 +45,7 @@ def item(i):
 
 # ---------- whole country ----------
 S("openstreetmap", "national", "OpenStreetMap", "https://www.openstreetmap.org/copyright",
-  "Roads, paths, gates, fuel, clinics, lookouts, hot springs and names; the roads “Plan a trip” follows; runs and lifts on the ski maps; airport terminals, gates and what is in them; outlines and names of tall city buildings in the 3D view.",
+  "Roads, paths, gates, fuel, clinics, lookouts, hot springs and names; the roads “Plan a trip” follows; runs and lifts on the ski maps; airport terminals, gates and what is in them; outlines of tall city buildings in the 3D view.",
   "Open Database License (ODbL) 1.0. Data made from it, such as the trip planner's road files, the airport files and the tall city buildings, stays under the same license.",
   "https://opendatacommons.org/licenses/odbl/1-0/", "© OpenStreetMap contributors", "December 24 to 27, 2026",
   ("overpass-api.de", "overpass.private.coffee", "maps.mail.ru", "download.geofabrik.de", "www.openstreetmap.org", "opendatacommons.org"),

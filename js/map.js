@@ -1960,7 +1960,7 @@
       row(el, 'Area number', p.num);
       row(el, 'Note', 'For reference only. Dates and rules are in the state regulations: California Department of Fish and Wildlife, Colorado Parks and Wildlife, Oregon Department of Fish and Wildlife, Idaho Fish and Game, Maine Department of Inland Fisheries and Wildlife, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, New Mexico Department of Wildlife, New Hampshire Fish and Game Department, North Carolina Wildlife Resources Commission, South Dakota Game, Fish and Parks, Vermont Fish and Wildlife Department, Virginia Department of Wildlife Resources, West Virginia Division of Natural Resources, Utah Division of Wildlife Resources, Washington Department of Fish and Wildlife, or Wyoming Game and Fish Department.');
     } else if (s === 'buildings') {
-      h.textContent = p.n || 'Building';
+      h.textContent = 'Building';
       row(el, 'Height', function () {
         return (p.s === 'floors' ? 'about ' : '') + units.height(p.t) + (p.s === 'floors' ? ', worked out from its ' + p.f + ' floors' : p.s === 'told' ? ', from OpenStreetMap volunteers' : ' to its highest roof, measured from the air in ' + p.s);
       });

@@ -12,7 +12,7 @@ Which buildings: over about five floors (LOW, 18 m to a roof of some size). Noth
 - A building put up after the lidar flight: the height OpenStreetMap gives, else its number of floors times the middling height of
   a floor in the same city, worked out from the buildings that have both (apartments apart from the rest). Such a building carries "s": "floors", and a tap says "about".
 - None of these: left out, and listed.
-No addresses, uses or owners are kept, and no building is called a home. A name only for public landmarks (NAMED).
+No addresses, uses or owners are kept, and no building is named or called a home: write() stops if anything outside KEYS slips in.
 
 MapLibre seats a block on the ground under the block's middle, so heights are measured from the lidar ground at that same point.
 Needs numpy, scipy, shapely, pyproj, laspy and lazrs, and the osmium command. The state files of OpenStreetMap: see tools/osm_local.py.
@@ -46,21 +46,20 @@ AREA = os.environ.get("AREA", "")
 # was flown and its UTM zone. A box covers the places that have tall buildings, not the whole city: every square kilometre is about 75 MB.
 CITIES = {
     "boise": {"osm": "idaho", "lidar": "ID_SouthernGaps_2_D23", "year": 2023, "utm": 26911, "boxes": [
-        ("Downtown, the university and St. Luke's", (-116.2172, 43.5975, -116.1862, 43.6230)),
-        ("Saint Alphonsus", (-116.2620, 43.6040, -116.2540, 43.6135)),
+        ("Downtown and the university", (-116.2172, 43.5975, -116.1862, 43.6230)),
+        ("West side", (-116.2620, 43.6040, -116.2540, 43.6135)),
         ("West Boise", (-116.2800, 43.5890, -116.2735, 43.5945)),
         ("Meridian, along the freeway", (-116.3600, 43.6005, -116.3480, 43.6120)),
         ("Airport", (-116.2205, 43.5550, -116.2185, 43.5570))]},
 }
 # Still a building site when the lidar was flown, and OpenStreetMap does not say when it opened: what the laser saw there is not the building.
-LATER = {"a985758940": 2025}                # The Arthur, Boise, opened in May 2025 (Wikipedia)
+LATER = {"a985758940": 2025}                # opened in May 2025 (Wikipedia)
 LOW = 18.0               # metres: about five floors and a roof
 STEP = 3.5               # a roof this much higher than the one around it is a step of its own
 CELL = 0.5
 FLOORS = 6               # with no height at all: more than five floors
 CLOSE = 4                # files at a time from the USGS server
-NAMED = {"government": 1, "hospital": 1, "university": 1, "college": 1, "hotel": 1, "public": 1, "civic": 1, "museum": 1, "courthouse": 1, "townhall": 1,
-         "library": 1, "theatre": 1, "arts_centre": 1}
+KEYS = {"b", "h", "c", "t", "s", "f", "x", "y"}      # all that a block may carry: never a name
 NOT_CITY = {"industrial", "warehouse", "silo", "storage_tank", "digester", "construction", "ruins", "roof", "grandstand"}
 SMALL = {"house", "detached", "semidetached_house", "garage", "garages", "shed", "carport", "bungalow", "hut", "cabin", "static_caravan", "terrace"}
 ABOUT = "Outlines: © OpenStreetMap contributors, ODbL 1.0 (this file stays under it); USA Structures (FEMA, ORNL), CC BY 4.0. Heights: USGS 3DEP lidar."
@@ -422,12 +421,6 @@ class Block:
         return out
 
 
-def name(p):
-    """Public landmarks only."""
-    public = NAMED.get(p.get("building")) or NAMED.get(p.get("amenity")) or NAMED.get(p.get("tourism")) or p.get("office") == "government"
-    return p.get("name", "") if public else ""
-
-
 def main():
     if AREA not in CITIES:
         raise SystemExit("AREA=<id> of a city in CITIES")
@@ -510,10 +503,10 @@ def main():
     print(f"drawn {len(done)}: {sum(w['s'] == city['year'] for w in done)} measured, {sum(w['s'] == 'told' for w in done)} from a height in OpenStreetMap, "
           f"{sum(w['s'] == 'floors' for w in done)} from floors; {sum('fema' in w['p'] for w in done)} outlines from USA Structures")
     for w in sorted(done, key=lambda w: -w["top"]):
-        print(f"  {w['top']:6.1f} m  {len(w['steps']):2d} steps  {w['s']}  floors {w['floors']:.0f}  told {w['told']}  smooth {w.get('smooth', '')}  slid {w.get('slid', '')}  {w['at']}  {w['kind']}  {w['p'].get('name', '')}")
+        print(f"  {w['top']:6.1f} m  {len(w['steps']):2d} steps  {w['s']}  floors {w['floors']:.0f}  told {w['told']}  smooth {w.get('smooth', '')}  slid {w.get('slid', '')}  {w['at']}  {w['kind']}")
     print(f"left out {len(left)}:")
     for w in left:
-        print(f"  {w['why']}: lidar {w.get('top', '-')} m, floors {w['floors']:.0f}, told {w['told']}, smooth {w.get('smooth', '')}, {w['at']} {w['kind']} {w['p'].get('name', '')}")
+        print(f"  {w['why']}: lidar {w.get('top', '-')} m, floors {w['floors']:.0f}, told {w['told']}, smooth {w.get('smooth', '')}, {w['at']} {w['kind']}")
 
 
 def draw(where, b, steps, who, n):
@@ -544,8 +537,6 @@ def write(done, back, city):
         more = {"t": round(w["top"], 1), "s": w["s"], "x": round(spot[0], 6), "y": round(spot[1], 6)}         # x, y: one spot for a tap on any of its blocks
         if w["s"] == "floors":
             more["f"] = int(w["floors"])
-        if name(w["p"]):
-            more["n"] = name(w["p"])
         for q, lo, hi, ground in w["steps"]:
             for part in getattr(q.simplify(0.4).buffer(0), "geoms", None) or [q.simplify(0.4).buffer(0)]:
                 if part.area < 20:
@@ -556,6 +547,10 @@ def write(done, back, city):
                 # An upper block starts a metre inside the one below, so that no daylight shows between them.
                 feats.append({"type": "Feature", "properties": {"b": round(max(0, lo - ground - 1), 1) if lo else 0, "h": round(hi - ground, 1), "c": "wall", **more},
                               "geometry": {"type": "Polygon", "coordinates": part}})
+    for r in feats:
+        p = r["properties"]
+        if set(p) - KEYS or p["c"] != "wall" or p["s"] not in ("told", "floors", city["year"]) or any(type(v) not in (int, float) for k, v in p.items() if k not in "cs"):
+            raise SystemExit(f"a name or something else that must not be published slipped in, nothing was written: {p}")
     path = os.path.join(ROOT, "layers", AREA, "buildings.json")
     path2 = os.path.join(ROOT, "layers", "areas.json")
     with open(path2, encoding="utf-8") as f:
