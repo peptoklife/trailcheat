@@ -475,12 +475,13 @@ STREET_NAME = re.compile(r"\b(street|st|avenue|ave|boulevard|blvd|drive|dr|lane|
 def not_streets(trails, drawn=None):
     """Streets are no trails: USGS lists some among its trails (West Liston Avenue in Logandale), and OpenStreetMap has sidewalks that carry their street's name.
     Left out only with a street's name AND on a road this map draws: at least four fifths of a USGS line within about 25 m of roads, and of an OpenStreetMap path
-    within about 40 m of the road of that very name. An old roadbed called "Old Tin Mine Road" stays when no road is drawn there; so does every motor trail."""
+    within about 40 m of the road of that very name. An old roadbed called "Old Tin Mine Road" stays when no road is drawn there; so does every motor trail,
+    and a road that a long trail follows (part: the Cohos Trail on Sophie's Lane)."""
     if drawn is None:
         drawn = roads.roads() + roads.streets() + roads.mains() + roads.on_photo(roads.load("mvum_roads"))
     plain = lambda n: re.sub(r"[^a-z0-9]+", " ", (n or "").lower()).strip()
     cell, near, own = 15.0, set(), {}
-    doubt = [f for f in trails if f["properties"].get("source") in ("USGS", "OpenStreetMap") and not f["properties"].get("motor") and STREET_NAME.search(f["properties"].get("name") or "")
+    doubt = [f for f in trails if f["properties"].get("source") in ("USGS", "OpenStreetMap") and not f["properties"].get("motor") and not f["properties"].get("part") and STREET_NAME.search(f["properties"].get("name") or "")
              and not re.search(r"trail|path|multi[- ]use|walk|bike|bicycle|greenway|hik(e|ing)|horse|bridle|stairs|\bto\b", f["properties"]["name"], re.I)]      # Jackson's "Multi Use Pathway Sagebrush Lane"; "stairs to Carlsbad State Beach - near Maple Ave"
     if not doubt:
         return trails
