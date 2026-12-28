@@ -2408,7 +2408,17 @@
     var acts = document.createElement('div');
     acts.className = 'acts';
     row(el, 'Hidden', hiddenHere(lngLat, el._source));
-    if (window.BCM.permits && el._source) window.BCM.permits.show(el, lngLat, el._props, el._source, function () { if (spot && spot.getElement().contains(el)) fitMenu(); });
+    // A popup can be up before the scripts that know the rules and closures have run: it says so at once, and is written again when they have
+    var early = document.readyState === 'loading', redo = function () { if (spot === selected) { var same = mine === spot; coords(lngLat, point); if (same) mine = spot; } };
+    if (window.BCM.permits) window.BCM.permits.show(el, lngLat, el._props, el._source, function () { if (spot && spot.getElement().contains(el)) fitMenu(); });
+    else {
+      var rules = document.createElement('div');
+      rules.className = 'permit';
+      rules.setAttribute('role', 'status');
+      row(rules, 'Closures and rules', early ? 'loading\u2026' : 'could not be loaded. This place may need a permit or be closed: check with the land manager.');
+      if (el.querySelector('h3')) el.querySelector('h3').after(rules); else el.prepend(rules);
+    }
+    if (early && !given) document.addEventListener('DOMContentLoaded', redo, { once: true });
     if (cell) row(el, 'Cell coverage', cell);
     careHere(el, lngLat);
     if (window.BCM.fires) row(el, 'Active fires', window.BCM.fires.at(lngLat, el._props));
