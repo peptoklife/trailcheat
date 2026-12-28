@@ -201,7 +201,7 @@ PLACE = {
                      "again": [("whether the Siuslaw National Forest has posted the sunset rule for the Oregon Dunes", "2026-12-29"),
                                ("the closed areas and the curfew in state_pages_text.py and layers/permits.json (dunes-...)", "2027-01-15"),
                                ("the wet-weather closures and Trail 34 of the Mendocino National Forest in layers/permits.json", "2027-01-31"),
-                               ("the camping dates at Osborne Overlook (imperial-sand-dunes) and the closed eastern part of Hungry Valley in layers/permits.json", "2027-02-15"),
+                               ("the camping dates at Osborne Overlook and the closed eastern part of Hungry Valley in layers/permits.json", "2027-02-15"),
                                ("the race closure of Johnson Valley in layers/permits.json: take it out", "2027-02-06"),
                                ("Cement Flats in layers/permits.json", "2028-02-01"),
                                ("the 518 acres and 2.3 miles the court wants closed at the Oregon Dunes", "2027-02-20"), ("the 88 unofficial trails at the Oregon Dunes", "2027-03-22")]},
