@@ -495,6 +495,7 @@
   function fill(box, found, at) {
     box.textContent = '';
     box.className = 'permit';
+    if (box.parentNode && found.some(function (h) { return h.id === 'haliburton-forest'; })) box.parentNode.querySelectorAll('[data-pass="haliburton"]').forEach(function (x) { x.remove(); });
     var all = document.createElement('details'), title = document.createElement('summary');
     title.textContent = 'Sources and date';
     all.appendChild(title);
