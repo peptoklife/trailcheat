@@ -120,6 +120,8 @@ PREFERRED = {
     "globe": {"Sixshooter Canyon 197", "Icehouse Canyon Trail"}, "ruby": {"Atascosa Trail", "Sycamore Canyon 40", "Red Spring"}, "torc": {"Hillsboro Peak Bypass Trail #412"},
     "elmalpais": {"Zuni-Acoma Trail", "The Narrows Rim Trail", "El Calderon Loop Trail", "Headland Trail"}, "gallup": {"Pyramid Rock Trail", "Church Rock Loop", "Large loop of the High Desert Trail System"},
     "mescalerosands": {"Mescalero Sands North Dune OHV Area"},
+    "clifton": {"Catwalk 207", "Catwalk"}, "ratonnm": {"Crater Rim Trail", "Lake Maloya Trail", "Opportunity Trail"}, "carrizozo": {"Lava Flow Nature Trail"}, "lakemohave": {"Grapevine Canyon Trail", "Christmas Tree Pass"},
+    "fortcraig": {"Canyon National Recreation Trail T300", "Chupadera Wilderness National Recreation Trail T100"}, "deming": {"Aden Hills OHV Area", "Thunder Egg Trail"}, "haystacknm": {"Haystack Mountain OHV Area"},
     "moab": {"White Rim Road", "Hidden Valley", "Slickrock", "Elephant Hill"},
 }
 TRAILS = {"Hiking trail", "Motor trail", "Snowmobile trail", "Road or trail", "Route of several trails"}

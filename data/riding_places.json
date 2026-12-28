@@ -82,5 +82,12 @@
 "alamogordo": [["Dog Canyon", -105.9165, 32.7491, "Valley"]],
 "lascruces": [["Kilbourne Hole", -106.9647, 31.972, "Crater"]],
 "petrifiedforest": [["Canyon de Chelly", -109.5394, 36.1533, "Navajo Nation land: ask the tribe first"]],
-"farmington": [["Shiprock", -108.8365, 36.6875, "Navajo Nation land: ask the tribe first"]]
+"farmington": [["Shiprock", -108.8365, 36.6875, "Navajo Nation land: ask the tribe first"]],
+"haystacknm": [["Haystack Mountain OHV Area", -104.2435, 33.6294]],
+"deming": [["Aden Hills OHV Area", -107.0589, 32.1933]],
+"fortcraig": [["Quebradas Backcountry Byway", -106.76, 34.01, "Scenic road"]],
+"magdalena": [["Very Large Array", -107.6184, 34.0787, "Area"]],
+"clifton": [["The Catwalk", -108.8421, 33.373, "Hiking trail"]],
+"ratonnm": [["Sugarite Canyon State Park", -104.3801, 36.9405, "Park"]],
+"navajolake": [["Navajo Lake State Park", -107.6167, 36.8227, "Park"]]
 }
