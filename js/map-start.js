@@ -29,7 +29,37 @@
       return r.json();
     }).finally(function () { clearTimeout(timer); });
   }
-  start.readDirectory = function () { return read('layers/areas.json'); };
+  // The full directory can be large, and a saved copy may take ten seconds
+  // to arrive. Allow a slow transfer to finish as long as bytes keep coming.
+  async function directory(cache) {
+    var stop = new AbortController(), timer;
+    function progress() {
+      clearTimeout(timer);
+      timer = setTimeout(function () { stop.abort(); }, 20000);
+    }
+    progress();
+    try {
+      var response = await fetch('layers/areas.json', { cache: cache, signal: stop.signal });
+      if (!response.ok) throw new Error('Directory unavailable');
+      if (!response.body || !response.body.getReader) return await response.json();
+      var reader = response.body.getReader(), decoder = new TextDecoder(), text = '';
+      for (;;) {
+        var part = await reader.read();
+        if (part.done) break;
+        if (part.value.length) progress();
+        text += decoder.decode(part.value, { stream: true });
+      }
+      return JSON.parse(text + decoder.decode());
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  start.readDirectory = function () {
+    return directory('no-cache').catch(function (error) {
+      if (error.name !== 'AbortError' && !(error instanceof TypeError)) throw error;
+      return directory('force-cache');
+    });
+  };
   function full() {
     return start.readDirectory().catch(function () { return null; });
   }

@@ -396,6 +396,7 @@
   // layers/areas.json). A phone loads an area's files only when that area is on screen.
   var AREAS = null, areaGrid, held = {}, got = {}, wanted = {};
   var cells = null, directoryRequest = null, cellRequest = null, cellFailed = false;
+  var directoryRetryAfter = 0;
   function readDirectory() {
     if (window.mapStart.readDirectory) return window.mapStart.readDirectory();
     return fresh('layers/areas.json').then(function (r) { if (!r.ok) throw 0; return r.json(); });
@@ -405,6 +406,11 @@
   function completeDirectory() {
     if (!cells) return Promise.resolve(AREAS);
     if (directoryRequest) return directoryRequest;
+    if (Date.now() < directoryRetryAfter) {
+      cellFailed = !!cellRequest;
+      tellDetails();
+      return Promise.resolve(null);
+    }
     cellFailed = false;
     directoryRequest = readDirectory().then(function (list) {
       if (!Array.isArray(list)) throw new Error('Bad directory');
@@ -422,6 +428,7 @@
       return AREAS;
     }).catch(function () {
       directoryRequest = null;
+      directoryRetryAfter = Date.now() + 30000;
       cellFailed = !!cellRequest;
       tellDetails();
       if (!find.hidden && !readCoords(findBox.value.trim())) findNote.textContent = 'The full list did not load. Check your signal and try again.';
@@ -438,14 +445,16 @@
     var box = [b.getWest() - 0.05, b.getSouth() - 0.05, b.getEast() + 0.05, b.getNorth() + 0.05];
     var keys = cells.missing(box);
     if (!keys.length) {
-      cellFailed = false;
-      cellRequest = null;
+      if (cellRequest !== 'coverage') {
+        cellFailed = false;
+        cellRequest = null;
+      }
       return;
     }
     if (cellRequest === keys.join(',')) return;
     cellFailed = false;
     var request = cellRequest = keys.join(',');
-    if (keys.length > 12 || directoryRequest) {
+    if (keys.length > 12) {
       completeDirectory();
       return;
     }
@@ -634,8 +643,7 @@
     });
     var roads = loading.indexOf('roads') >= 0, trails = loading.indexOf('trails') >= 0;
     var message = '';
-    if (cellFailed && cellRequest) message = 'Map details did not load. ';
-    else if (areasLost) message = 'Map layers failed to load. Check your signal.';
+    if (areasLost || cellFailed && cellRequest) message = 'Map details did not load. ';
     else if (missing.length) message = 'Some layers failed to load. Check Layers.';
     else if (roads && trails) message = 'Loading roads and trails…';
     else if (trails) message = 'Loading trails…';
@@ -651,7 +659,7 @@
         roadTimer = null;
       }, 450);
     }
-    if (cellFailed && cellRequest) {
+    if (areasLost || cellFailed && cellRequest) {
       if (!line.querySelector('button')) {
         line.textContent = message;
         var retry = document.createElement('button');
@@ -664,8 +672,10 @@
   }
   function retryDirectory() {
     cellFailed = false;
-    completeDirectory();
-    tellDetails();
+    directoryRetryAfter = 0;
+    cellRequest = null;
+    if (AREAS) fill();
+    else loadAreas();
   }
   function tellDetails() {
     roadStatus();
@@ -714,11 +724,15 @@
     if (!notice || !AREAS) return;
     if (point && cells) {
       notice.hidden = true;
-      if (!cellRequest && !directoryRequest) {
+      if (!cellRequest) {
         cellRequest = 'coverage';
         completeDirectory();
       }
       return;
+    }
+    if (cellRequest === 'coverage') {
+      cellRequest = null;
+      cellFailed = false;
     }
     var nearest = point && nearestArea(point);
     notice.hidden = !nearest;
@@ -763,8 +777,15 @@
     seen = inReach(c);
     // Release only areas that were actually in use. A distant jump must not
     // leave their downloads competing with the new view on a slow connection.
+    var retained = Array.from(requests.keys()).filter(function (a) {
+      return seen.indexOf(a) < 0 && areaGrid.byId.get(a.id) === a && inView(a);
+    }).sort(function (a, b) { return away(a, c) - away(b, c); });
+    var keep = new Set(seen);
+    retained.forEach(function (a) {
+      if (keep.size < AT_MOST) keep.add(a);
+    });
     requests.forEach(function (controller, a) {
-      if (seen.indexOf(a) >= 0 || areaGrid.byId.get(a.id) === a && inView(a)) return;
+      if (keep.has(a)) return;
       controller.abort();
       requests.delete(a);
       a.files.forEach(function (name) {
@@ -904,8 +925,9 @@
   window.addEventListener('online', function () {
     Object.keys(got).forEach(function (k) { if (got[k] === 'failed' || got[k] === 'no signal') delete got[k]; });
     Object.keys(failed).forEach(function (id) { if (failed[id]) { failed[id] = false; markFailed(id, false); } });
-    if (cellFailed) retryDirectory();
-    if (AREAS) fill();
+    directoryRetryAfter = 0;
+    if (cellFailed || areasLost) retryDirectory();
+    else if (AREAS) fill();
   });
   // Ask whether the file changed (a tiny answer when it has not); with no signal, use the copy the phone kept.
   function fresh(url, signal) {
@@ -931,9 +953,10 @@
     start.claimed = true;
     start.areas = null;
     Promise.resolve(areas).then(function (list) {
-      return list || readDirectory();
+      return areas ? list : readDirectory();
     })
       .then(function (d) {
+        if (!Array.isArray(d)) throw new Error('Directory unavailable');
         AREAS = d;
         cells = start.cells || null;
         areaGrid = indexAreas(d);
