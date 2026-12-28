@@ -481,16 +481,18 @@
     }, true);
   });
 
+  var first = false;                       // the first reading of the compass is still to be followed
   function follow() {
     if (!on || arriving || !B.compass) return;
     var h = B.compass.heading(), was = following;
     following = B.compass.on() && h !== null;
-    if (was !== following) { fix = 0; say(); tell(); if (following) phoneButton(); }
+    if (was !== following) { fix = 0; say(); tell(); first = following; if (following) { phoneButton(); return; } }      // phoneButton() comes back here
     if (!following || drag) return;
     var to = norm(h + fix);
     if (Math.abs(turnBetween(head, to)) < 0.05) return;
     head = to;
-    if (!byHand && mag === 1) look += (level() - look) * (was ? 0.12 : 1);      // as the phone turns, the tilt follows softly. The first reading turns at once, so the tilt does too
+    if (!byHand && mag === 1) look += (level() - look) * (first ? 1 : 0.12);      // as the phone turns, the tilt follows softly. The first reading turns at once, so the tilt does too
+    first = false;
     turned();
   }
   function phoneButton() {
