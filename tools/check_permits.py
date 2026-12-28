@@ -20,7 +20,7 @@ two groups is two places, the second with "twin", the id of the first: names and
 "aside": route numbers that the words use only to say where a closure ends.
 "ground": closed to everyone, on foot too: said at any tap and pin inside, with or without a land record and whatever is switched off, and as CLOSED GROUND at the start of the name of a track in a saved file.
 "alertfor": ["foot", "bicycle"] where the closure told in "alert" is for walkers and cyclists too, ["bicycle"] for cyclists only: a trip of theirs then says it at the top. Without it an alert is for motor vehicles.
-"whom": who a closure is for, in the heading, where the order excepts some vehicles or people ("vehicles 60 inches wide or more"). "clear": lines of a road or trail the order leaves out; a trip on them
+"whom": who a closure is for, in the heading, where the order excepts some vehicles or people ("vehicles 60 inches wide or more"). "alertway": the trails an alert is about, where the boxes hold more than the closed ground; the alert comes only to a trip along them. "clear": lines of a road or trail the order leaves out; a trip on them
 is not told of the closure beside it ("clearfor": only these kinds of trip).
 "states": what a state asks of an off-highway vehicle, one sentence each ("say", "by", "link", "more", "read"). A state that is not there gets
 the words "could not be read" from js/permits.js. A rule that cannot be read on an official page is left out.
@@ -188,9 +188,11 @@ def main():
             wrong("whom says in a few words who a closure is for")
         if "whom" not in h and h.get("ride") and any(r[0] == "Closed" and EXCEPTS.search(r[1]) for r in h["rules"]):
             wrong("its order excepts some vehicles or people: say in whom who it is for, or an ATV that may go there reads that it is closed")
-        for line in h.get("clear", []):
+        for line in h.get("clear", []) + h.get("alertway", []):
             if len(line) < 2 or any(not (w - .002 <= c[0] <= e + .002 and s - .002 <= c[1] <= n + .002) for c in line):
-                wrong("clear is what the order leaves out: lines in its box")
+                wrong("clear and alertway are lines in its box")
+        if h.get("ground") and any(b[0] < x < b[2] and b[1] < y < b[3] for line in h.get("clear", []) for x, y in line for b in h.get("parts", [h["box"]])):
+            wrong("closed ground: its boxes must leave out the lines in clear")
         if "clear" not in h and any(r[0] == "Closed" and re.search(r"(trail|roads?) (is|are) not part of", r[1]) for r in h["rules"]):
             wrong("its order leaves out a road or trail: give its lines in clear")
         if "clearfor" in h and not ("clear" in h and set(h["clearfor"]) <= {"car", "atv", "utv", "motorcycle", "bicycle", "foot"}):

@@ -74,15 +74,16 @@ var KEYS = { car: ['motorcar', 'motor_vehicle', 'vehicle', 'access'], utv: ['ohv
   motorcycle: ['motorcycle', 'ohv', 'motor_vehicle', 'vehicle', 'access'], bicycle: ['bicycle', 'vehicle', 'access'], foot: ['foot', 'access'] };
 var OWN = { car: ['motorcar'], utv: ['ohv', 'motor_vehicle'], atv: ['atv', 'ohv', 'motor_vehicle'], motorcycle: ['motorcycle', 'ohv', 'motor_vehicle'], bicycle: ['bicycle'], foot: ['foot'] };
 var YES = /^(yes|designated|desginated|permissive|official|destination|public|permit|dismount|50.*)$/;
+var DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 function dated(c, d) {                 // "no @ (Nov-May)": its word on this day (v), and whether a part of it could not be read (odd)
   var out = { v: '', odd: false }, word = '';
   c.split(/;\s*(?![^(]*\))/).forEach(function (part) {
     var m = /^\s*(\w+)\s*@\s*\(?\s*([A-Za-z]{3})\w*(?:\s+(\d+))?\s*-\s*([A-Za-z]{3})\w*(?:\s+(\d+))?\s*\)?\s*$/.exec(part);
     var a = m && MONTHS.indexOf(m[2].toLowerCase()), b = m && MONTHS.indexOf(m[4].toLowerCase());
-    if (m && a >= 0 && b >= 0) { word = m[1].toLowerCase(); if (within((a + 1) * 100 + (+m[3] || 1), (b + 1) * 100 + (+m[5] || 31), d)) out.v = word; return; }
+    if (m && a >= 0 && b >= 0) { word = m[1].toLowerCase(); if (+m[3] > DAYS[a] || +m[5] > DAYS[b]) out.odd = true; if (within((a + 1) * 100 + (+m[3] || 1), (b + 1) * 100 + (+m[5] || 31), d)) out.v = word; return; }
     // Written another way: "22 Oct - 15 Jun", "Oct 14th - May 31st", "(1 Jan-15 Mar; 12 Nov-31 Dec)", "March to July". Only a "no" is
     // taken from these, so that none of them can open a road; hours, weekdays, single years and "winter" are left as not read.
-    m = /^\s*(?:(\w+)\s*@)?\s*\(?([^()]*)\)?\s*$/.exec(part);
+    m = /^\s*(?:(\w+)\s*@)?\s*\(?(.*?)\)?\s*$/.exec(part);
     if (m && m[1]) word = m[1].toLowerCase(); else out.odd = true;               // dates with no word of their own: taken as the word before, and still said to be unsure
     if (!m || word !== 'no') { out.odd = true; return; }
     m[2].split(';').forEach(function (rule) {
@@ -106,7 +107,7 @@ function span(text, month) {           // [first, last] of "22 Oct - Jun 15", "D
   var ends = text.trim().split(/\s*[-\u2013]\s*|\s+to\s+/i).map(function (t) {
     var m = /^(?:(\d{1,2})(?:st|nd|rd|th)?\s+)?([a-z]{3,9})\.?(?:\s+(\d{1,2})(?:st|nd|rd|th)?)?$/i.exec(t), n = m && FULL.findIndex(function (f) { return f.indexOf(m[2].toLowerCase()) === 0; });
     var day = m && (m[1] || m[3]);
-    return !m || n < 0 || m[1] && m[3] || day && (+day < 1 || +day > [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][n]) ? null : [(n + 1) * 100, +day || 0];
+    return !m || n < 0 || m[1] && m[3] || day && (+day < 1 || +day > DAYS[n]) ? null : [(n + 1) * 100, +day || 0];
   });
   if (ends.length > 2 || !ends.every(Boolean)) return null;
   var last = ends[ends.length - 1];
@@ -365,9 +366,10 @@ function readRules(d) {
   function box(b) { return Array.isArray(b) && b.length === 4 && b.every(function (x) { return typeof x === 'number' && isFinite(x); }) && b[0] <= b[2] && b[1] <= b[3]; }
   function words(l) { return Array.isArray(l) && l.length > 0 && l.every(function (x) { return typeof x === 'string' && !!x; }); }
   function day(x) { return typeof x === 'string' && /^(\d{4}-\d\d-\d\d|\d\d-(\d\d|sat1))?$/.test(x); }
+  function lines(w) { return Array.isArray(w) && w.length > 0 && w.every(function (l) { return Array.isArray(l) && l.length > 1 && l.every(function (p) { return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]) && typeof p[0] === 'number' && typeof p[1] === 'number'; }); }); }
   function good(s, h) {
     return !!s && typeof s.name === 'string' && !!s.name && (/^(all|motor|wheels)$/.test(s.who) || words(s.who)) && (s.on === undefined || words(s.on)) && (s.not === undefined || words(s.not)) &&
-      (s.in === undefined || Array.isArray(s.in) && s.in.length > 0 && s.in.every(box)) && (!s.way || Array.isArray(h.way) && h.way.length > 0) && !!(s.on || s.in || s.way) && !!(s.on || s.unsure) &&
+      (s.in === undefined || Array.isArray(s.in) && s.in.length > 0 && s.in.every(box)) && (!s.way || lines(h.way)) && !!(s.on || s.in || s.way) && !!(s.on || s.unsure) &&
       (s.days === undefined || Array.isArray(s.days) && s.days.length === 2 && s.days.every(day)) && (s.usual === undefined || day(s.usual)) && (s.unsure === undefined || typeof s.unsure === 'string');
   }
   (whole ? d.hikes : []).forEach(function (h) {
@@ -607,14 +609,14 @@ function unmarked(row) {
 function winterGate(s) { return /^(gate|lift_gate|swing_gate)$/.test(s[1]) && s[2].access === 'no' && s[2].locked !== 'yes' && Object.keys(s[2]).every(function (k) { return k === 'access' || k === 'locked'; }); }
 function ruled(g, kind) {
   var out = new Set();
-  // The covered road goes on beyond the gate, and no other road meets it there: then the gate is on that road and on nothing else
-  function through(n, e) {
+  // The road that the closure names goes on beyond the gate, and no other road meets it there: then the gate is on that road and on nothing else
+  function through(n, s) {
     if (!g.stops.has(n)) return false;
-    var mine = calls(g.names[g.name[e]]), at = Array.from(g.touch.subarray(g.head[n], g.head[n + 1])).filter(function (x) { return !PATH.test(g.rows[g.row[x]][0]); });
-    return at.length === 2 && at.every(function (x) { return calls(g.names[g.name[x]]).some(function (c) { return mine.indexOf(c) >= 0; }); });
+    var at = Array.from(g.touch.subarray(g.head[n], g.head[n + 1])).filter(function (x) { return !PATH.test(g.rows[g.row[x]][0]); });
+    return at.length === 2 && at.every(function (x) { return calls(g.names[g.name[x]]).some(function (c) { return s.on.indexOf(c) >= 0; }); });
   }
   (g.known && g.closed || []).forEach(function (c) {
-    if (!c.s.unsure && whom(c.s, kind)) c.edges.forEach(function (e) { if (BIG.test(g.rows[g.row[e]][0])) [g.u[e], g.v[e]].forEach(function (n) { if (through(n, e)) out.add(n); }); });
+    if (!c.s.unsure && c.s.on && whom(c.s, kind)) c.edges.forEach(function (e) { if (BIG.test(g.rows[g.row[e]][0])) [g.u[e], g.v[e]].forEach(function (n) { if (through(n, c.s)) out.add(n); }); });
   });
   return out;
 }
@@ -920,7 +922,7 @@ function areasFor(list, pts, pad) {
     });
   });
 }
-if (typeof module !== 'undefined') module.exports = { unpack: unpack, join: join, solve: solve, areasFor: areasFor, judge: judge, sameRoad: sameRoad, access: access, openOn: openOn, closed: closed, stands: stands, whom: whom, rejudge: rejudge, cut: cut, about: about, calls: calls, readRules: readRules, dated: dated, ruled: ruled, winterGate: winterGate, plain: plain };
+if (typeof module !== 'undefined') module.exports = { unpack: unpack, join: join, solve: solve, areasFor: areasFor, judge: judge, sameRoad: sameRoad, access: access, openOn: openOn, closed: closed, stands: stands, whom: whom, rejudge: rejudge, cut: cut, about: about, calls: calls, readRules: readRules, dated: dated, stopped: stopped, ruled: ruled, winterGate: winterGate, plain: plain };
 else (function () {
   importScripts('storage.js');
   var held = {}, net = null, had = '', MOST = 9;

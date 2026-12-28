@@ -77,6 +77,7 @@ function trip(g, from, to, shut, date, kind) {
   is('a gate, and the list did not come', over(gated(on), null, '2027-07-01'), false);
   is('a gate that is locked', over(gated(on, { access: 'no', locked: 'yes' }), winter, '2027-07-01'), false);
   is('a gate where another road begins', over(gated([['Other Road', 0, P(0, 0), B]]), winter, '2027-07-01'), false);
+  is('a gate where another road with the same number begins', over(net([['Main Road (FR 12)', 0, A, P(0, 0)], ['Other Road (FR 12)', 0, P(0, 0), B]], ['Main Road (FR 12)', 'Other Road (FR 12)'], [['primary', {}]], [[P(0, 0), { access: 'no' }]]), [{ ...winter[0], shut: [{ ...winter[0].shut[0], on: ['main road'] }] }], '2027-07-01'), false);
   is('a gate where another road meets the covered one', over(gated([...on, ['Side Road', 0, P(0, 0), P(4, -4)]]), winter, '2027-07-01'), false);
 
   // Closed seasons in OpenStreetMap's own words, on some days: 1 open, -1 shut, ? unsure
@@ -84,6 +85,8 @@ function trip(g, from, to, shut, date, kind) {
   is('two spans, one within a month', say('no @ (Dec 31-Jan 2, Jan 5-10)', 101, 103, 107, 1231, 701), '-1 1 -1 -1 1');
   is('a span without its month', say('no @ (Dec 31-Jan 2, 5-10)', 101, 103, 107, 701), '-1 1 -1 1');
   is('a span that cannot be read', say('no @ (Nov-Mar, snow)', 101, 701), '-1? 1?');
+  is('words in brackets inside', say('no @ (Nov-Mar, snow (wet))', 101, 701), '-1? 1?');
+  is('a day that does not exist', say('no @ (Feb 31-Mar 1)', 715, 1231), '1? 1?');
   is('hours for the whole list', say('no @ (Mar-May,Sep-Nov 18:00-08:00)', 401), '1?');
   is('the day first', say('no @ 22 Oct - 15 Jun', 1021, 1022, 615, 616), '1 -1 -1 1');
   is('only a "no" is taken', say('permissive @ 22 Oct - 15 Jun', 1101), '1?');
@@ -94,6 +97,7 @@ function trip(g, from, to, shut, date, kind) {
   is('a good list', whole(fine, { ...fine, shut: 'Nothing, because.' }, { box: fine.box, rules: [['Fee', 'x']] }), [true, 1]);
   is('an empty "shut"', whole(fine, { ...fine, shut: [] }), [false, 1]);
   is('an entry with only a name', whole(fine, { ...fine, shut: [{ name: 'M' }] }), [false, 1]);
+  is('a line without points', whole(fine, { ...fine, way: [[]], shut: [{ ...fine.shut[0], way: 1 }] })[0], false);
   is('one entry of two is broken', whole({ ...fine, shut: [fine.shut[0], { name: 'M' }] }), [false, 1]);
   is('a list from before the closures were in it', whole(fine, { ...fine, ...rule, shut: undefined }), [false, 1]);
   is('no list', W.readRules(null), { whole: false, list: [] });
@@ -161,6 +165,17 @@ const TRIPS = [
   ['The lower Four Mile Trail stays open', ['yosemite'], 'foot', '2027-05-10', [-119.6014, 37.7335], [-119.5948, 37.7322], 'four-mile/0', 'free'],
   ['Happy Isles to the top of Vernal Fall', ['yosemite'], 'foot', '2027-01-10', [-119.5585, 37.7325], [-119.5437, 37.7275], 'mist-trail/0', 'off'],
   ['Newcomb\'s Ranch to Big Pines', ['sangabriels'], 'car', '2027-03-01', [-117.997, 34.344], [-117.69, 34.379], 'angeles-crest-highway/0', 'off'],
+  ['Estes Park side to Grand Lake over Trail Ridge, January', ['fraser', 'northpark'], 'car', '2027-01-10', [-105.583, 40.394], [-105.85, 40.38], 'trail-ridge-road/0', 'off'],
+  ['Estes Park side to Grand Lake over Trail Ridge, July', ['fraser', 'northpark'], 'car', '2027-07-15', [-105.583, 40.394], [-105.85, 40.38], 'trail-ridge-road/0', 'on'],
+  ['Newhalem to Mazama over the North Cascades, January', ['winthrop', 'mazama', 'stehekin', 'rosslake'], 'car', '2027-01-10', [-121.245, 48.674], [-120.4, 48.592], 'north-cascades-highway/0', 'off'],
+  ['Newhalem to Mazama over the North Cascades, July', ['winthrop', 'mazama', 'stehekin', 'rosslake'], 'car', '2027-07-15', [-121.245, 48.674], [-120.4, 48.592], 'north-cascades-highway/0', 'on'],
+  ['Aspen to Twin Lakes, January', ['roaringfork'], 'car', '2027-01-10', [-106.805, 39.18], [-106.384, 39.082], 'independence-pass/0', 'off'],
+  ['Aspen to Twin Lakes, July', ['roaringfork'], 'car', '2027-07-15', [-106.805, 39.18], [-106.384, 39.082], 'independence-pass/0', 'on'],
+  ['West Glacier to St. Mary, January', ['glacier', 'browning'], 'car', '2027-01-10', [-113.875, 48.616], [-113.438, 48.747], 'going-to-the-sun-road/0', 'off'],
+  ['West Glacier to St. Mary, July', ['glacier', 'browning'], 'car', '2027-07-15', [-113.875, 48.616], [-113.438, 48.747], 'going-to-the-sun-road/0', 'on'],
+  ['Cooke City over Beartooth Pass, January', ['beartooth', 'cody'], 'car', '2027-01-10', [-109.933, 45.02], [-109.4069, 45.0429], 'beartooth-highway/0', 'off'],
+  ['Cooke City over Beartooth Pass, July', ['beartooth', 'cody'], 'car', '2027-07-15', [-109.933, 45.02], [-109.4069, 45.0429], 'beartooth-highway/0', 'on'],
+  ['Brighton to Park City in January', ['parkcity', 'saltlakecity'], 'car', '2027-01-10', [-111.583, 40.603], [-111.499, 40.622], 'guardsman-pass/0', 'off'],
   ['Kitchen Creek Road below its gate stays open', ['cuyamaca'], 'car', '2027-03-01', [-116.45, 32.745], [-116.45, 32.755], 'kitchen-creek-road/0', 'free']
 ];
 TRIPS.forEach(([what, squares, kind, date, from, to, key, want]) => {
