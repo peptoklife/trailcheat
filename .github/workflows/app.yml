@@ -19,7 +19,7 @@ jobs:
       - run: swift test
         working-directory: app/native/kit
   web:                                     # the site's files in the app, in WebKit, with a stand-in for the phone
-    runs-on: xcode-27
+    runs-on: macos-15                      # needs no Xcode 27: another, larger pool of machines
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -51,7 +51,8 @@ jobs:
   simulator:
     strategy:
       fail-fast: false
-      matrix: { device: [iPhone, iPad, Duo] }
+      max-parallel: 1                      # GitHub has few of these machines, and drops a job that found none in 15 minutes: ask for one at a time
+      matrix: { device: [Duo, iPhone, iPad] }
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
