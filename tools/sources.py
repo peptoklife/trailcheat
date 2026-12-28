@@ -354,6 +354,7 @@ NOT_SOURCES = {
     "www.mtavalanche.com", "bridgertetonavalanchecenter.org", "avalanche.state.co.us", "www.sierraavalanchecenter.org", "www.esavalanche.org", "nwac.us", "www.coavalanche.org",
     "wallowaavalanchecenter.org",                                                      # links to the avalanche centers on the ski maps: nothing is taken from them
     "gis.rcgov.org",                                                                   # only named as not used (south_dakota.py)
+    "www.skihood.com",                                                                 # link to the Mt. Hood Meadows report on its ski map
     "awesome-ski-maps.vercel.app",                                                     # where the ski project puts its own pages
 }
 
