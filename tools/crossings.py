@@ -53,7 +53,10 @@ CHECKED = [       # by square; the name is only there to find it again
     (-80.58813, 46.72105, "Kukagami Lake Road"), (-80.64654, 46.65317, "track"), (-81.27556, 46.63111, "unclassified"),      # sudbury
     (-81.58007, 45.19196, "Wild Garden Trail"),      # tobermory
     (-79.66567, 43.44, "Pier Walkway"), (-79.5396, 43.83476, "footway"),      # toronto
+    (-76.29886, 44.5975, "Cataraqui Trail"), (-76.28443, 44.60526, "Cataraqui Trail"), (-81.27018, 44.7577, "Sugarbush Road"), (-81.63237, 46.1205, "footway"),      # perthon, lionshead, killarneywest
 ]
+DRY = [(-84.0768, 46.3272, 700, "Pine Island near Sault Ste. Marie: the record of Lake Huron has no hole for it"),
+       (-79.5405, 43.8358, 200, "a flood basin in Vaughan: a dry meadow with paths on the photo")]          # ground inside a lake: longitude, latitude, metres around it
 
 
 def on_record(t):
@@ -142,6 +145,10 @@ def square(ways, spots, extra, metres):
             elif t.get("highway"):
                 roads.append(metres(LineString(c)))
     held += [metres(LineString(c)) for w in extra["way"].values() if on_record(w.get("tags", {})) and len(c := ring(w)) > 1]
+    for x, y, r, _ in DRY:
+        if areas.BOX[0] < x < areas.BOX[2] and areas.BOX[1] < y < areas.BOX[3]:
+            spot = metres(Point(x, y)).buffer(r)
+            lakes = [z for g in lakes for z in ([g] if not g.intersects(spot) else [p for p in getattr(g.difference(spot), "geoms", [g.difference(spot)]) if p.geom_type == "Polygon"])]
     water = Water(lakes, held, [metres(Point(p[:2])) for p in CHECKED if areas.BOX[0] - .1 < p[0] < areas.BOX[2] + .1 and areas.BOX[1] - .1 < p[1] < areas.BOX[3] + .1])
     return water, water.bare(roads)
 
