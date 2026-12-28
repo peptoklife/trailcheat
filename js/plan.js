@@ -175,7 +175,7 @@
   function thatDay() { var d = solved || dayOf(cur); return d === today() ? 'today' : 'on ' + said(d); }       // the day the route was made for, also past midnight
   function shutNotes(o) {
     if (!shutBy) { note('The list of closures by parks and forests did not load. A road on this route may be closed: check before you go.', true); return; }
-    if (shutOld) note('The list of closures by parks and forests could not be renewed: this is the one read earlier. Check before you go.', true);
+    if (shutOld) note('The newest list of closures by parks and forests could not be read. Closures may be missing here. Check with the park or forest before you go.', true);
     o.inside.forEach(function (x) { shutNote(x[0] + ' lies in a closure: ' + shutBy[x[1]].name + ', closed ' + thatDay() + '. No route leads to that point. A straight line on the map is not a way in.', shutBy[x[1]]); });
     o.over.forEach(function (k) { shutNote('Your straight line runs along a road or trail that is closed ' + thatDay() + ': ' + shutBy[k].name + '.', shutBy[k]); });
     o.none.forEach(function (k) { shutNote('No route, because this is closed ' + thatDay() + ': ' + shutBy[k].name + '.', shutBy[k]); });

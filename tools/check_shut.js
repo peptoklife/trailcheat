@@ -9,7 +9,7 @@ function is(what, got, want) { if (JSON.stringify(got) === JSON.stringify(want))
 
 // ---- A made-up network near 40 N, 110 W. Main Road runs A to B through a gap in the middle (closed), Long Way goes around it, Spur leaves the closed stretch,
 //  Side Road leaves the open one, Dead End is reached only over the closed one. One unit is 0.01 degree.
-function net(list, names, tags) {
+function net(list, names, tags, gates) {           // gates: [place, tags]
   const nodes = [], at = {}, num = [], enc = (o, v) => { do { let b = v % 128; v = Math.floor(v / 128); o.push(v ? b + 128 : b); } while (v); }, sgn = v => v < 0 ? -v * 2 - 1 : v * 2;
   const id = p => { const k = p.join(); if (!(k in at)) { at[k] = nodes.length; nodes.push(p); } return at[k]; }, round = v => Math.round(v * 1e5);
   const edges = list.map(([n, t, ...pts]) => ({ n: names.indexOf(n), t, u: id(pts[0]), v: id(pts[pts.length - 1]), pts })).sort((a, b) => a.u - b.u);
@@ -24,7 +24,7 @@ function net(list, names, tags) {
     e.pts.slice(1, -1).forEach(p => { enc(be, sgn(round(p[0]) - round(a[0]))); enc(be, sgn(round(p[1]) - round(a[1]))); a = p; });
   });
   const b64 = a => Buffer.from(a).toString('base64');
-  return W.join([W.unpack({ box, count: [nodes.length, edges.length], nodes: b64(bn), edges: b64(be), tags, names, recs: [], stops: [] })]);
+  return W.join([W.unpack({ box, count: [nodes.length, edges.length], nodes: b64(bn), edges: b64(be), tags, names, recs: [], stops: (gates || []).map(([p, t]) => [at[p.join()], 'lift_gate', t]) })]);
 }
 const P = (x, y) => [-110 + x / 100, 40 + y / 100], A = P(-6, 0), B = P(6, 0), names = ['', 'Main Road (FR 0012)', 'Long Way', 'Spur', 'Side Road', 'Dead End', 'Other Road'];
 const fresh = () => net([['Main Road (FR 0012)', 0, A, P(-3, 0), P(0, 0)], ['Main Road (FR 0012)', 0, P(0, 0), P(4, 0)], ['Main Road (FR 0012)', 0, P(4, 0), B], ['Long Way', 0, A, P(-6, 8), P(6, 8), B], ['Spur', 0, P(0, 0), P(0, 3)],
@@ -67,6 +67,37 @@ function trip(g, from, to, shut, date, kind) {
   is('a short closure at a bend', trip(g, A, P(3, 0), place({ name: 'M', who: 'motor', on: ['12'], in: [[-110.0003, 39.99, -109.9996, 40.01]] })).around, ['x/0']);
   var no = ['track', { access: 'no' }];
   is('no other way, and OpenStreetMap marks the road "no" too, also past the closure', trip(net([['Main Road (FR 0012)', 0, A, P(-2, 0)], ['Main Road (FR 0012)', 1, P(-2, 0), P(1, 0)], ['Main Road (FR 0012)', 1, P(1, 0), P(2, 0)], ['Main Road (FR 0012)', 0, P(2, 0), B]], names, [['unclassified', {}], no]), A, B, place({ name: 'M', who: 'all', on: ['12'], in: [[-110.0235, 39.99, -109.9884, 40.01]] })).why, 'closure');
+  // A winter gate mapped as "no" all year: our rule's days decide on the covered road itself, and nowhere else
+  const gated = (more, t) => net([['Main Road (FR 0012)', 0, A, P(0, 0)], ...more], names, [['primary', {}]], [[P(0, 0), t || { access: 'no' }]]), on = [['Main Road (FR 0012)', 0, P(0, 0), B]];
+  const winter = place({ name: 'M', who: 'motor', on: ['12'], in: [[-110.03, 39.99, -109.97, 40.01]], days: ['11-01', '03-31'] });
+  const over = (g, list, day) => W.solve(g, 'car', +day.slice(5, 7) * 100 + +day.slice(8), [A, B], [false, false], day, list)[0].ok;
+  is('a gate on the covered road, July', over(gated(on), winter, '2027-07-01'), true);
+  is('a gate on the covered road, January', over(gated(on), winter, '2027-01-10'), false);
+  is('a gate, and no rule', over(gated(on), [], '2027-07-01'), false);
+  is('a gate, and the list did not come', over(gated(on), null, '2027-07-01'), false);
+  is('a gate that is locked', over(gated(on, { access: 'no', locked: 'yes' }), winter, '2027-07-01'), false);
+  is('a gate where another road begins', over(gated([['Other Road', 0, P(0, 0), B]]), winter, '2027-07-01'), false);
+  is('a gate where another road meets the covered one', over(gated([...on, ['Side Road', 0, P(0, 0), P(4, -4)]]), winter, '2027-07-01'), false);
+
+  // Closed seasons in OpenStreetMap's own words, on some days: 1 open, -1 shut, ? unsure
+  const say = (c, ...days) => days.map(d => { const a = W.access({ motor_vehicle: 'yes', 'motor_vehicle:conditional': c }, 'car', d); return a.say + (a.odd ? '?' : ''); }).join(' ');
+  is('two spans, one within a month', say('no @ (Dec 31-Jan 2, Jan 5-10)', 101, 103, 107, 1231, 701), '-1 1 -1 -1 1');
+  is('a span without its month', say('no @ (Dec 31-Jan 2, 5-10)', 101, 103, 107, 701), '-1 1 -1 1');
+  is('a span that cannot be read', say('no @ (Nov-Mar, snow)', 101, 701), '-1? 1?');
+  is('hours for the whole list', say('no @ (Mar-May,Sep-Nov 18:00-08:00)', 401), '1?');
+  is('the day first', say('no @ 22 Oct - 15 Jun', 1021, 1022, 615, 616), '1 -1 -1 1');
+  is('only a "no" is taken', say('permissive @ 22 Oct - 15 Jun', 1101), '1?');
+  is('"permit", and a dated "no"', W.access({ access: 'permit', 'access:conditional': 'no @ (Nov-May)', vehicle: 'permit' }, 'car', 110).say, -1);
+
+  // A broken list is never "nothing closed"
+  const fine = place({ name: 'M', who: 'motor', on: ['12'], days: ['', ''], in: [[-110.03, 39.99, -109.97, 40.01]] })[0], rule = { rules: [['Closed', 'Closed.']] }, whole = (...h) => { const r = W.readRules({ v: 1, hikes: h }); return [r.whole, r.list.length]; };
+  is('a good list', whole(fine, { ...fine, shut: 'Nothing, because.' }, { box: fine.box, rules: [['Fee', 'x']] }), [true, 1]);
+  is('an empty "shut"', whole(fine, { ...fine, shut: [] }), [false, 1]);
+  is('an entry with only a name', whole(fine, { ...fine, shut: [{ name: 'M' }] }), [false, 1]);
+  is('one entry of two is broken', whole({ ...fine, shut: [fine.shut[0], { name: 'M' }] }), [false, 1]);
+  is('a list from before the closures were in it', whole(fine, { ...fine, ...rule, shut: undefined }), [false, 1]);
+  is('no list', W.readRules(null), { whole: false, list: [] });
+  is('the list of the site itself', W.readRules(JSON.parse(fs.readFileSync(path.join(ROOT, 'layers', 'permits.json')))).whole, true);
   is('a very short closure', trip(g, A, P(3, 0), place({ name: 'M', who: 'motor', on: ['12'], in: [[-110.0101, 39.99, -110.00995, 40.01]] })).around, ['x/0']);
   is('a trip followed: 80 m of it', W.rejudge(g, 'car', [P(0.5, 0), P(0.6, 0)], '2027-01-10', shut), { 'x/0': 'shut' });
   is('a trip followed: the road beside it', W.rejudge(g, 'car', [P(-1, 0.02), P(1.5, 0.02)], '2027-01-10', shut), {});

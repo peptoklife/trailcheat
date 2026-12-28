@@ -86,14 +86,23 @@ function dated(c, d) {                 // "no @ (Nov-May)": its word on this day
     if (m && m[1]) word = m[1].toLowerCase(); else out.odd = true;               // dates with no word of their own: taken as the word before, and still said to be unsure
     if (!m || word !== 'no') { out.odd = true; return; }
     m[2].split(';').forEach(function (rule) {
-      var spans = rule.split(',').map(span);
-      if (!spans.every(Boolean)) { out.odd = true; return; }
-      if (spans.some(function (s) { return within(s[0], s[1], d); })) out.v = 'no';
+      // Hours or weekdays belong to the whole list ("Mar-May,Sep-Nov 18:00-08:00"): then it is no closed season. Otherwise each span that
+      // can be read counts, and one that cannot only makes it unsure.
+      if (/\d:\d|\b(mo|tu|we|th|fr|sa|su|ph|sh|sun|mon|tue|wed|thu|fri|sat)\b/i.test(rule)) { out.odd = true; return; }
+      var month = '';
+      rule.split(',').forEach(function (text) {
+        var s = span(text, month), m = /[a-z]{3,9}(?=[^a-z]*$)/i.exec(text);
+        if (m) month = m[0];
+        if (!s) out.odd = true; else if (within(s[0], s[1], d)) out.v = 'no';
+      });
     });
   });
   return out;
 }
-function span(text) {                  // [first, last] of "22 Oct - Jun 15", "Dec" or "May 1st", as 1022 and 615, or null
+function span(text, month) {           // [first, last] of "22 Oct - Jun 15", "Dec" or "May 1st", as 1022 and 615, or null
+  var days = /^(\d{1,2})\s*[-\u2013]\s*(\d{1,2})$/.exec(text.trim());
+  if (days && month) text = month + ' ' + days[1] + ' - ' + month + ' ' + days[2];              // "Dec 31-Jan 2, 5-10"
+  text = text.replace(/^\s*([a-z]{3,9})\.?\s+(\d{1,2})\s*[-\u2013]\s*(\d{1,2})\s*$/i, '$1 $2 - $1 $3');      // "Jan 5-10"
   var ends = text.trim().split(/\s*[-\u2013]\s*|\s+to\s+/i).map(function (t) {
     var m = /^(?:(\d{1,2})(?:st|nd|rd|th)?\s+)?([a-z]{3,9})\.?(?:\s+(\d{1,2})(?:st|nd|rd|th)?)?$/i.exec(t), n = m && FULL.findIndex(function (f) { return f.indexOf(m[2].toLowerCase()) === 0; });
     var day = m && (m[1] || m[3]);
@@ -349,6 +358,30 @@ function stopped(s, kind, d) {        // a gate or barrier that this vehicle can
 //   unsure why the words do not settle who, where or when: used last, and said
 // A closure without an end stays: how long ago it was read opens no road.
 var NEARBY = 20, DAY = 864e5, NOROADS = /^(fr|fs|nf|nfd|nfsr|fsr|usfs|forest road|forest service road|forest route)( |(?=\d))/;
+// The list as it came. whole: every closure in it can be read. An empty "shut", an entry with only a name, or a place with a "Closed" rule and no word
+// about the planner (a copy from before the closures were in it) is a broken list, never "nothing is closed". list: what can be used of it.
+function readRules(d) {
+  var whole = !!d && d.v === 1 && Array.isArray(d.hikes) && d.hikes.length > 0, list = [];
+  function box(b) { return Array.isArray(b) && b.length === 4 && b.every(function (x) { return typeof x === 'number' && isFinite(x); }) && b[0] <= b[2] && b[1] <= b[3]; }
+  function words(l) { return Array.isArray(l) && l.length > 0 && l.every(function (x) { return typeof x === 'string' && !!x; }); }
+  function day(x) { return typeof x === 'string' && /^(\d{4}-\d\d-\d\d|\d\d-(\d\d|sat1))?$/.test(x); }
+  function good(s, h) {
+    return !!s && typeof s.name === 'string' && !!s.name && (/^(all|motor|wheels)$/.test(s.who) || words(s.who)) && (s.on === undefined || words(s.on)) && (s.not === undefined || words(s.not)) &&
+      (s.in === undefined || Array.isArray(s.in) && s.in.length > 0 && s.in.every(box)) && (!s.way || Array.isArray(h.way) && h.way.length > 0) && !!(s.on || s.in || s.way) && !!(s.on || s.unsure) &&
+      (s.days === undefined || Array.isArray(s.days) && s.days.length === 2 && s.days.every(day)) && (s.usual === undefined || day(s.usual)) && (s.unsure === undefined || typeof s.unsure === 'string');
+  }
+  (whole ? d.hikes : []).forEach(function (h) {
+    if (!h || typeof h !== 'object') { whole = false; return; }
+    if (typeof h.shut === 'string' && h.shut) return;
+    if (h.shut === undefined && Array.isArray(h.rules) && !h.rules.some(function (r) { return r && r[0] === 'Closed'; })) return;
+    if (!Array.isArray(h.shut) || !h.shut.length || !box(h.box) || !h.shut.every(function (s) { return good(s, h); })) whole = false;
+    if (Array.isArray(h.shut) && box(h.box)) {
+      var use = h.shut.filter(function (s) { return good(s, h); });
+      if (use.length) list.push(use.length === h.shut.length ? h : Object.assign({}, h, { shut: use }));
+    }
+  });
+  return { whole: whole && list.length > 0, list: list };
+}
 function plain(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/(^| )0+(?=\d)/g, '$1'); }
 // Every name a road goes by: "Cherry Gap Road (FR 13S77)" is also "FR 13S77" and "13S77"
 function calls(name) {
@@ -574,8 +607,14 @@ function unmarked(row) {
 function winterGate(s) { return /^(gate|lift_gate|swing_gate)$/.test(s[1]) && s[2].access === 'no' && s[2].locked !== 'yes' && Object.keys(s[2]).every(function (k) { return k === 'access' || k === 'locked'; }); }
 function ruled(g, kind) {
   var out = new Set();
+  // The covered road goes on beyond the gate, and no other road meets it there: then the gate is on that road and on nothing else
+  function through(n, e) {
+    if (!g.stops.has(n)) return false;
+    var mine = calls(g.names[g.name[e]]), at = Array.from(g.touch.subarray(g.head[n], g.head[n + 1])).filter(function (x) { return !PATH.test(g.rows[g.row[x]][0]); });
+    return at.length === 2 && at.every(function (x) { return calls(g.names[g.name[x]]).some(function (c) { return mine.indexOf(c) >= 0; }); });
+  }
   (g.known && g.closed || []).forEach(function (c) {
-    if (!c.s.unsure && whom(c.s, kind)) c.edges.forEach(function (e) { if (BIG.test(g.rows[g.row[e]][0])) out.add(g.u[e]).add(g.v[e]); });
+    if (!c.s.unsure && whom(c.s, kind)) c.edges.forEach(function (e) { if (BIG.test(g.rows[g.row[e]][0])) [g.u[e], g.v[e]].forEach(function (n) { if (through(n, e)) out.add(n); }); });
   });
   return out;
 }
@@ -881,7 +920,7 @@ function areasFor(list, pts, pad) {
     });
   });
 }
-if (typeof module !== 'undefined') module.exports = { unpack: unpack, join: join, solve: solve, areasFor: areasFor, judge: judge, sameRoad: sameRoad, access: access, openOn: openOn, closed: closed, stands: stands, whom: whom, rejudge: rejudge, cut: cut, about: about, calls: calls, plain: plain };
+if (typeof module !== 'undefined') module.exports = { unpack: unpack, join: join, solve: solve, areasFor: areasFor, judge: judge, sameRoad: sameRoad, access: access, openOn: openOn, closed: closed, stands: stands, whom: whom, rejudge: rejudge, cut: cut, about: about, calls: calls, readRules: readRules, dated: dated, ruled: ruled, winterGate: winterGate, plain: plain };
 else (function () {
   importScripts('storage.js');
   var held = {}, net = null, had = '', MOST = 9;
@@ -912,17 +951,19 @@ else (function () {
     if (rules && Date.now() - asked < 30 * 60000) return Promise.resolve(rules);
     if (asking) return asking;
     var url = new URL('layers/permits.json', new URL('..', self.location.href)).href, stop = new AbortController(), late = setTimeout(function () { stop.abort(); }, 10000);
+    // A list that is broken is used as far as it goes, and never taken for the whole one
+    var part = null;
+    function keep(got) { if (got.whole) return got.list; if (got.list.length && (!part || got.list.length > part.length)) part = got.list; throw new Error('permits'); }
     function read(r) {
       if (!r.ok || r.headers.get('X-No-Signal')) throw new Error('permits');
-      return r.json();
+      return r.json().then(function (d) { return keep(readRules(d)); });
     }
-    asking = fetch(url, { cache: 'no-cache', signal: stop.signal }).then(read).catch(function () { return fetch(url, { cache: 'force-cache', signal: AbortSignal.timeout ? AbortSignal.timeout(3000) : undefined }).then(read); }).then(function (d) {
-      if (!d || d.v !== 1 || !Array.isArray(d.hikes) || !d.hikes.length) throw new Error('permits');
-      var mine = d.hikes.filter(function (h) { return h && Array.isArray(h.box) && Array.isArray(h.shut); });
-      if (!mine.length) throw new Error('permits');              // an old copy, from before the closures were in it: not "none"
-      asked = Date.now(); stale = false;
-      return (rules = mine);
-    }).catch(function () { stale = true; return rules; }).then(function (r) { clearTimeout(late); asking = null; return r; });
+    asking = fetch(url, { cache: 'no-cache', signal: stop.signal }).then(read).then(function (list) { rules = list; asked = Date.now(); stale = false; }).catch(function () {
+      // Not renewed: the copy on the device, or the one read before, and the page says so. Asked again in a minute.
+      stale = true; asked = Date.now() - 29 * 60000;
+      if (rules) return;
+      return fetch(url, { cache: 'force-cache', signal: AbortSignal.timeout ? AbortSignal.timeout(3000) : undefined }).then(read).then(function (list) { rules = list; }).catch(function () { });
+    }).then(function () { clearTimeout(late); asking = null; return rules || part; });
     return asking;
   }
   self.onmessage = function (m) {
