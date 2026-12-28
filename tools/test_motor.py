@@ -89,6 +89,7 @@ BLM_CASES = [
     ("on a road, one of two numbers the same", ("Pine Loop 2024 Trail 26", BLANK, 0), [("Pine Loop 2024 Trail 27", "OHV", "Y", 0, 1000)], [("Pine Loop 2024 Trail 26", "USGS", None)]),
     ("on a road, a forest number beside the trail's", ("Pine OHV Trail 26 2157", BLANK, 0), [("Pine OHV Trail 26", "OHV", "Y", 0, 1000)], [("Pine OHV Trail 26 2157", "BLM", "")]),
     ("on a road, its number under most of it, another number under the rest", ("Pine Loop Trail 26", BLANK, 0), [("Pine Loop Trail 26", "OHV", "Y", 0, 700), ("Pine Loop Trail 27", "OHV", "Y", 700, 1000)], [("Pine Loop Trail 26", "USGS", None)]),
+    ("on a road for a short stretch, the rest its own trail", ("Ohv #60 9060", BLANK, 0), [("Ohv #60 9060", "ATV", "N", 0, 920), ("Ohv #60 9060", "ATV", "Y", 920, 1000)], [("Ohv #60 9060", "BLM", "")]),
     ("on a road, on foot", ("Flat Loop", BLANK, 0), [("Flat Loop", "Hiking Only", "Y", 0, 1000)], [("Flat Loop", "USGS", None)]),
 ]
 fetch_trails.areas.OREGON = True

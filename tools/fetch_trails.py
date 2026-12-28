@@ -342,7 +342,7 @@ def main():
             # The record of a trail on a road speaks only for a line on that very ground, and for any other line it is as if it were not there.
             # With the line's own name, other trails of that name may make up the rest of it; without, the roads alone must lie under it.
             if any(n["on_road"] for n in beside):
-                if not (on and on["road"]):
+                if not on or not near and not on["road"]:
                     road = same_ground(line, [n for n in beside if n["on_road"] and not other_number(p.get("name"), n["name"])])
                     named, beside = ([n for n in some if not n["on_road"]] for some in (named, beside))
                     m = near and same_ground(line, named) or road or near and same_ground(line, beside) or None
