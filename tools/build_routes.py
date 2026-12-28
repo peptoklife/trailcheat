@@ -569,7 +569,7 @@ class Records:
                 for k, nearer, r in shared:         # 10 m by 10 m: what a rival leaves later does not make up for it
                     if same_listed(ways[j][1], self.table[r][1], ways[j][3]) == "number" or nearer and not another(ways[j][1], self.table[r][1], ways[j][3]):
                         lost.add(k)
-            kept = sum(near[i][k][0] for k in on if k not in lost) - (10 if lost else 0)      # a rival can reach one step farther than was measured
+            kept = sum(near[i][k][0] for k in on if k not in lost) - 10 * sum(k - 1 not in lost for k in lost)      # each separate piece can reach one step farther than was measured
             several = len({self.table[r][1] for r in met}) > 1
             if out[i][0] in met and kept >= 0.95 * long[i] and not (several and any(self.table[r][2] not in UTV_USES for r in met)):
                 out[i][1:] = [True, True]
