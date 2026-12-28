@@ -2686,12 +2686,16 @@
       if (bars.offsetHeight && getComputedStyle(bars).visibility !== 'hidden') bottom = Math.max(bottom, bars.getBoundingClientRect().bottom);
       return Math.max(10, bottom - room.getBoundingClientRect().top + 8);
     }
+    function menuBottom() {
+      var credits = room.querySelector('.maplibregl-ctrl-attrib');
+      return credits ? Math.max(12, room.getBoundingClientRect().bottom - credits.getBoundingClientRect().top + 8) : 12;
+    }
     function checkMenu() {
       if (!menu.isConnected || standing() || window.matchMedia('(max-width: 700px)').matches) return;
       // A tilted camera can move the pin farther than the requested pan.
       // Use the actual card position after the camera has stopped.
       var box = menu.getBoundingClientRect(), frame = room.getBoundingClientRect();
-      var top = box.top - frame.top, limit = room.clientHeight - box.height - 12;
+      var top = box.top - frame.top, limit = room.clientHeight - box.height - menuBottom();
       var corrected = Math.max(menuTop(), Math.min(top, limit));
       if (Math.abs(corrected - top) > 1) menu.style.marginTop = corrected - top + 'px';
     }
@@ -2708,11 +2712,11 @@
         dy = pt.y - (h - menu.offsetHeight) / 2 - 12;
       } else {
         var minimum = menuTop();
-        sheet.style.maxHeight = Math.min(580, h - minimum - 12) + 'px';
+        sheet.style.maxHeight = Math.min(580, h - minimum - menuBottom()) + 'px';
         var left = pt.x + (side === 'left' ? 34 : -34 - menu.offsetWidth);
         var top = pt.y - menu.offsetHeight / 2;
         dx = left - Math.max(12, Math.min(left, w - menu.offsetWidth - 66));
-        dy = top - Math.max(minimum, Math.min(top, h - menu.offsetHeight - 92));
+        dy = top - Math.max(minimum, Math.min(top, h - menu.offsetHeight - menuBottom()));
       }
       if (Math.abs(dx) + Math.abs(dy) > 1) {
         map.panBy([dx, dy], { duration: 200 });
@@ -2727,10 +2731,14 @@
       selected.remove();
       map.getCanvas().focus({ preventScroll: true });
     }
+    var creditBox = room.querySelector('.maplibregl-ctrl-attrib');
+    var creditSize = creditBox && new ResizeObserver(fitMenu);
+    if (creditSize) creditSize.observe(creditBox);
     map.on('resize', fitMenu);
     document.addEventListener('keydown', dismiss, true);
     spot.on('close', function () {
       marker.remove();
+      if (creditSize) creditSize.disconnect();
       map.off('resize', fitMenu);
       map.off('moveend', checkMenu);
       document.removeEventListener('keydown', dismiss, true);
@@ -3413,8 +3421,8 @@
             var heading = document.createElement('h3');
             heading.textContent = name;
             card.prepend(heading);
-            card._search = { name: name, kind: kind, box: box, area: area };
           }
+          if (kind) card._search = { name: name, kind: kind, box: box, area: area };
           return card;
         });
       })();

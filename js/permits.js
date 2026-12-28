@@ -244,7 +244,7 @@
       return (hikes || []).filter(function (h) { return about(h, motor(source, props)) && kinds(h, source) && called(h, props, false) && lines.some(function (l) { return meets(h, l); }); }).map(sentence);
     },
     state: function (props, lines, source) { return hikes && rides(source, props) ? ruled(lines) : []; },
-    alerts: function () { return (hikes || []).filter(function (h) { return h.alert; }).map(function (h) { return { say: h.alert, boxes: boxes(h), marks: h.marks || [], along: !!h.along }; }); },
+    alerts: function () { return (hikes || []).filter(function (h) { return h.alert; }).map(function (h) { return { id: h.id, say: h.alert, boxes: boxes(h), marks: h.marks || [], along: !!h.along }; }); },
     tripAlerts: function (lines, kind) { return tripPlaces(lines, kind).filter(function (h) { return h.alert; }).map(function (h) { return h.alert; }); },
     // A trip has no trail names to go by, only its way: every rule whose ground it touches is said. With a motor, those about riding and about
     // the road; by bicycle or on foot, those about hiking, and of the riding places those that ask it of everyone.

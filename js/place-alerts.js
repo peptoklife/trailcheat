@@ -30,18 +30,19 @@
   }
   function tell() {
     var ride = B.ride && B.ride(), motor = !!ride && ride.kind !== 'bicycle', want = layer || motor;
-    if (!want) { if (places) draw(false); card.hidden = true; return; }
+    if (!want) { if (places) draw(false); card.parentNode.hidden = true; return; }
     if (!places) {
-      if (map.getZoom() < (motor ? 8 : 9)) { card.hidden = true; return; }
+      if (map.getZoom() < (motor ? 8 : 9)) { card.parentNode.hidden = true; return; }
       if (B.region && B.region().id !== 'US') return;
       // The list is small (14 KB) and asked for once, from the zoom where its words can show. If it is not there, a tap and a trip say so.
       B.permits.load().then(function () { places = B.permits.alerts(); tell(); }, function () {
-        if (motor) { card.textContent = 'The list of riding hours and closed places did not load: ask the land manager.'; card.hidden = false; }
+        if (motor) { card.textContent = 'The list of riding hours and closed places did not load: ask the land manager.'; card.parentNode.hidden = false; }
       });
       return;
     }
     draw(want);
-    var say = motor ? inView().map(function (a) { return a.say; }) : [];
+    var nearby = motor ? inView() : [];
+    var say = nearby.map(function (a) { return a.say; });
     if (motor && map.getZoom() >= 8) {
       var land = map.getLayer('land-fill') && map.queryRenderedFeatures({ layers: ['land-fill'] });
       var open = land && land.filter(function (f) { return /an open riding area$/.test(f.properties.name || ''); });
@@ -49,12 +50,16 @@
         var names = Array.from(new Set(open.map(function (f) { return f.properties.name.replace(/, an open riding area$/, ''); })));
         say.unshift(names.join(' and ') + ': BLM allows riding off the mapped tracks in the open area. Follow posted limits and closures.');
       } else if (land && land.some(function (f) { return f.properties.name === 'Silver Lake State Park'; })) {
-        say.unshift('Silver Lake: ride only in the designated ORV area, away from the water’s edge. Closed to motor vehicles Nov 1 through Mar 31.');
+        say.unshift('Silver Lake: ride only in the designated ORV area, away from the water’s edge.' +
+          (nearby.some(function (a) { return a.id === 'silver-lake'; }) ? '' : ' Closed to motor vehicles Nov 1 through Mar 31.'));
       }
     }
     var text = say.join(' ');
-    if (card.textContent !== text) card.textContent = text;
-    card.hidden = !say.length;
+    if (card.textContent !== text) {
+      card.textContent = text;
+      card.parentNode.open = false;
+    }
+    card.parentNode.hidden = !say.length;
   }
   B.alerts = { turn: function (want) { layer = want; tell(); }, tell: tell };
   map.on('moveend', tell);
