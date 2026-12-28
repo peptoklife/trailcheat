@@ -86,7 +86,7 @@ STATE = {
     "NY": {"rule": "New York asks for ATV registration and liability insurance, and honors a valid registration from another state. ATVs may use public land only where signs allow them.",
            "links": [("New York DMV: ATV registration", "Permits", "https://dmv.ny.gov/registration/register-atv"), ("511NY", "Roads", "https://511ny.org/"),
                      ("New York DEC: High Peaks Wilderness Complex", "Closures", "https://dec.ny.gov/places/high-peaks-wilderness-complex")]},
-    "OH": {"read": "December 27, 2026", "rule": "Ohio asks for registration of every off-highway motorcycle and all-purpose vehicle on public land. A machine registered in a state with a similar law may use that; other visitors need Ohio’s temporary permit.",
+    "OH": {"read": "December 27, 2026", "rule": "Ohio asks for registration of every off-highway motorcycle and all-purpose vehicle on public land. Visitors who live in another state may ride on that state’s registration if it has a similar law; other visitors need Ohio’s temporary permit. A registration from another state does not count for people who live in Ohio.",
            "links": [("Ohio law, section 4519.02: registration", "Permits", "https://codes.ohio.gov/ohio-revised-code/section-4519.02"), ("Ohio law, section 4519.09: visitors’ permit", "Permits", "https://codes.ohio.gov/ohio-revised-code/section-4519.09"),
                      ("OHGO: road conditions", "Roads", "https://www.ohgo.com/")]},
     "OK": {"rule": "Oklahoma has owners title and register ATVs, utility vehicles and off-road motorcycles once, and gives a decal. The rule as we read it does not say what visitors need, so ask before you haul a machine there.",

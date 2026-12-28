@@ -7,7 +7,7 @@ superlatives, no private places, nobody's name. "gaps" and "know" say what is mi
 STATES = {
     "OH": {"name": "Ohio", "slug": "ohio", "go": "mondaycreek", "at": "Monday Creek",
            "intro": "The southeast of the state: the Wayne National Forest around Nelsonville, Athens and Ironton, with the riding trails of Monday Creek and Hanging Rock, Hocking Hills and Perry State Forest. The rest of Ohio is not on the map yet.",
-           "motor": "The motor trails are the Wayne National Forest’s: 50 inches wide at most, and closed every winter. The forest’s page opens them from the first Friday in April to the first Monday in December. The map shows only the days that fall inside that season in every year; a closure order can still close a trail then.",
+           "motor": "Most motor trails here are the Wayne National Forest’s: 50 inches wide at most, and closed every winter. Perry State Forest has trails of its own, with a limit of 62 inches. The Wayne’s page opens its trails from the first Friday in April to the first Monday in December. The map shows only the days that fall inside that season in every year; a closure order can still close a trail then.",
            "gaps": ["The state’s own list of trails, with those of the all-purpose vehicle area in Perry State Forest, is missing: it comes without terms of use. What is drawn there is from OpenStreetMap.",
                     "The state’s deer rules by county are missing for the same reason."],
            "lots": "Parcels of about 10 acres or more, shape only.",
