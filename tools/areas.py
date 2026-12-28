@@ -768,6 +768,16 @@ AREAS = {     # west, south, east, north
     "parrysound": {"name": "Parry Sound, Killbear and the 30,000 Islands", "box": (-80.60, 45.065, -79.80, 45.645), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
     "kincardine": {"name": "Kincardine, Port Elgin and the Bruce County shore", "box": (-82.20, 43.905, -81.40, 44.485), "open": (-81.80, 44.000, -81.40, 44.480), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
     "walkerton": {"name": "Walkerton, Hanover and inland Bruce County", "box": (-81.40, 43.905, -80.60, 44.485), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    # The third release
+    "wawanorth": {"name": "Wawa, Obatanga and White River", "box": (-85.40, 47.965, -84.60, 48.545), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "marathon": {"name": "Pukaskwa’s Hattie Cove, Marathon and Neys", "box": (-87.00, 48.545, -86.20, 49.125), "open": (-86.80, 48.560, -86.22, 48.850), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "pukaskwa": {"name": "Pukaskwa National Park: the Coastal Trail", "box": (-86.20, 47.965, -85.40, 48.545), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "temagami": {"name": "Temagami, Lady Evelyn and Maple Mountain", "box": (-80.60, 46.805, -79.80, 47.385), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "temagamieast": {"name": "Temagami town and the White Bear Forest", "box": (-79.80, 46.805, -79.00, 47.385), "open": (-79.80, 46.900, -79.40, 47.250), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "toronto": {"name": "Toronto, Rouge National Urban Park and Mississauga", "box": (-79.80, 43.325, -79.00, 43.905), "open": (-79.30, 43.760, -79.05, 43.900), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "york": {"name": "York Regional Forest, Barrie and Lake Simcoe", "box": (-79.80, 43.905, -79.00, 44.485), "open": (-79.50, 43.950, -79.15, 44.250), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "bancroftsouth": {"name": "Petroglyphs, Silent Lake and Coe Hill", "box": (-78.20, 44.485, -77.40, 45.065), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "bancroft": {"name": "Bancroft, Barry’s Bay and Algonquin’s south end", "box": (-78.20, 45.065, -77.40, 45.645), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
 # (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.
@@ -877,7 +887,9 @@ TOWNS += ((-115.36, 36.00, -114.93, 36.34),)   # Nevada: Las Vegas, North Las Ve
 TOWNS += ((-76.66, 44.20, -76.42, 44.29), (-79.32, 43.12, -79.17, 43.22), (-79.15, 43.04, -79.055, 43.17), (-79.28, 42.95, -79.20, 43.03), (-79.27, 42.87, -79.22, 42.91),
           (-79.60, 43.18, -79.52, 43.22), (-78.39, 44.26, -78.27, 44.35), (-78.90, 43.905, -78.79, 43.96), (-78.72, 43.905, -78.65, 43.94), (-78.76, 44.33, -78.71, 44.37),
           (-78.20, 43.945, -78.14, 43.98), (-77.62, 44.08, -77.54, 44.13), (-77.43, 44.14, -77.40, 44.20), (-80.97, 44.54, -80.90, 44.59), (-79.45, 44.585, -79.38, 44.63),
-          (-76.27, 44.89, -76.23, 44.92), (-76.04, 44.89, -76.00, 44.92))   # Ontario: Kingston; St. Catharines and Thorold; Niagara Falls; Welland; Port Colborne; Grimsby; Peterborough; Oshawa; Bowmanville; Lindsay; Cobourg; Trenton; Belleville; Owen Sound; Orillia; Perth; Smiths Falls
+          (-76.27, 44.89, -76.23, 44.92), (-76.04, 44.89, -76.00, 44.92),
+          (-89.34, 48.34, -89.17, 48.50), (-84.42, 46.48, -84.24, 46.57), (-81.04, 46.46, -80.92, 46.55), (-79.50, 46.28, -79.40, 46.34),            # Thunder Bay; Sault Ste. Marie; Sudbury; North Bay
+          (-79.80, 43.49, -79.22, 43.92), (-79.22, 43.68, -79.17, 43.79), (-79.52, 44.00, -79.40, 44.10), (-79.74, 44.33, -79.62, 44.42), (-79.10, 43.81, -79.00, 43.90))   # Toronto with Mississauga and Brampton (the Rouge stays whole); Newmarket; Barrie; Ajax. Before them: Kingston; St. Catharines and Thorold; Niagara Falls; Welland; Port Colborne; Grimsby; Peterborough; Oshawa; Bowmanville; Lindsay; Cobourg; Trenton; Belleville; Owen Sound; Orillia; Perth; Smiths Falls
 
 
 def in_metro(p):

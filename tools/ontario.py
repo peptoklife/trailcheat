@@ -111,13 +111,17 @@ def permit(who, motor, name=""):
     if motor and who == "County of Lanark" and "Ottawa Valley" in name:
         return "ovrtlanark", ""
     if motor and "Victoria Rail Trail" in name:
-        return "vrt", "Closed April 1 - April 30"
+        return "vrt", "Closed December 1 - April 30"      # the city says "winter and early spring" and April, no dates: counted from December 1, and the popup says so
     if motor and who == "County of Renfrew" and name.startswith("K & P"):
         return "renfrew", ""
     if motor and who == "Bruce County":
         return "bruce", ""
     if motor and ("Seguin" in name or "Park to Park" in who):
         return "seguin", "Closed December 1 - March 31" if name.startswith("Seguin") else ""
+    if who.startswith("Haliburton Forest"):
+        return "haliburton", ""
+    if "Pukaskwa" in name or "Pukaskwa" in who or who == "Parks Canada" and "Coastal" in name:
+        return "pukaskwa", ""
     if "Eastern Ontario Trails Alliance" in who:
         return "eota", ""
     if motor and re.search(r"\b(ATV|Motorcycle|Off.?road)\b", who):
@@ -407,16 +411,16 @@ def main():
             continue
         near = ops.unary_union([trails[i][1].buffer(TWICE) for i in mine])
         lines = list({x.normalize().wkb: (x, new) for x, new in lines if x.intersection(near).length > 0.7 * x.length}.values())
-        if sum(x.length for x, new in lines if new) < 150:
+        if sum(x.length for x, new in lines if new) < 60:
             continue
         whole_ = ops.linemerge(MultiLineString([x for x, _ in lines])) if len(lines) > 1 else lines[0][0]
         zone = whole_.buffer(TWICE, cap_style="flat")             # flat: what the network draws past the ends of the volunteers' line stays
-        cut = sum(trails[i][1].intersection(zone).length for i in mine)
-        have = sum(x.length for x, _ in lines)
-        if have < 0.75 * cut:
+        # record by record: a second line of the same name that the volunteers do not have stays as it is
+        mine = [i for i in mine if whole_.intersection(trails[i][1].buffer(TWICE)).length >= 0.75 * trails[i][1].intersection(zone).length > 0]
+        if not mine:
             continue
         for x, _ in lines:                           # each piece gets the record that runs nearest to it; a long one is cut where two records could share it
-            n = math.ceil(x.length / 500) if len({json.dumps(trails[i][0]) for i in mine}) > 1 else 1
+            n = math.ceil(x.length / 100) if len({json.dumps(trails[i][0]) for i in mine}) > 1 else 1
             for k in range(n):
                 y = ops.substring(x, k / n, (k + 1) / n, normalized=True)
                 i = min(mine, key=lambda i: trails[i][1].distance(y.interpolate(0.5, normalized=True)))
