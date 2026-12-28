@@ -660,6 +660,12 @@ BOTH_WAYS = {"breckenridge": ["BreckConnect Gondola"], "snowmass": ["Sky Cab"], 
 REACHED = {"angel-fire": ["Dream Catcher"], "grand-targhee": ["Little Big Horn", "Lower Exhibition"], "saddleback": ["Tight Line", "Morning Glory"],
            "snowbird": ["Split Rock Gully"], "steamboat": ["Alarm Clock"]}
 # The only way there goes up more than 50 ft on a run, and Directions never do that (climbs() in route.js, 27 December 2026)
+# Ski patrol numbers read on the resort's own page (28 December 2026), where the finished page says none was found. After the number: when it is answered, in the page's own sense.
+PATROL = {"cannon-mountain": ("603-823-9811", "while lifts run"), "waterville-valley": ("603-254-3396", "for emergencies only, while lifts run"), "titus": ("518-483-3740", "while lifts run"),
+          "mount-snow": ("802-464-4005", "in the winter season, 8 AM to 4 PM, from 7:30 AM on weekends and holidays"), "holiday-valley": ("716-699-3935", "while lifts run")}
+# Words of a finished page that its own data proves wrong
+TEXTS = {"attitash": [("Bumper, Mythmaker, Quiver Glade", "Bumper, Quiver Glade"),
+                      ("6 dashed black lines without a name are on OpenStreetMap only.", "One dashed black line and five black outlines without a name are on OpenStreetMap only.")]}
 UPHILL = {"ferguson-ridge": ["Harold's Revenge"], "kirkwood": ["Conestoga"], "mission-ridge": ["Central 3", "Jackson's"], "snowbasin": ["Easter Bowl", "Shooting Star"],
           "sugarloaf": ["Birler Glade Two", "Edger Glade One", "Edger Glade Two", "Logging Road", "Sweeper Glade One", "Sweeper Glade Two"]}
 
@@ -714,6 +720,15 @@ def corrections(slug):
         if n != 1:
             raise SystemExit(f"{slug}: no list of what the map is missing")
         write(html, page)
+    if slug in PATROL and os.path.exists(page):
+        number, when = PATROL[slug]
+        old = "No patrol phone number was found. In an emergency tell any lift operator or call "
+        new = f'<a class="tel" href="tel:+1{number.replace("-", "")}">({number[:3]}) {number[4:]}</a> {when}. At other times call '
+        if new not in read(page):
+            write(swap(read(page), (old, new, 1)), page)
+    for old, new in TEXTS.get(slug, []) if os.path.exists(page) else []:
+        if new not in read(page) or old in read(page):
+            write(swap(read(page), (old, new, 1)), page)
     if slug in REPORTS and os.path.exists(page):
         old, new = ('href="%s"' % u for u in REPORTS[slug])
         if new not in read(page):
