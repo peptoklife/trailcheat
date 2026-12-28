@@ -51,3 +51,99 @@ console.log(JSON.stringify(wrong));
 wrong = json.loads(subprocess.run(["node", "-e", JS], cwd=ROOT, input=json.dumps(tries), capture_output=True, text=True, check=True).stdout)
 assert not wrong, wrong
 print(f"trails closed by a note: {len(NOTES)} notes right, for every vehicle")
+
+# A track that runs on a closed line only in part, or on several pieces of it: the planner must not send motors through. [(record, metres east, from, to)], the way's name, the share, sure enough to refuse?
+SHUT, NOTE, OPEN = ["X", ""], ["B", "Dead Cow", "", NOTES[0][0]], ["B", "", "open", ""]
+ALONG = [
+    ([(SHUT, 5, 0, 500), (NOTE, 5, 500, 1000)], "", 1, True),            # two pieces of one closure
+    ([(SHUT, 5, 0, 500)], "", .5, True),                                 # the first half only: still no way through
+    ([(SHUT, 5, 0, 500)], "Old Mine Road", .5, True),
+    ([(SHUT, 5, 0, 1000), (OPEN, 1, 0, 1000)], "", 0, False),            # the open road is the track, the closed one lies beside it
+    ([(SHUT, 1, 0, 1000), (OPEN, 9, 0, 1000)], "", 1, True),
+    ([(SHUT, 5, 0, 1000), (["N", "Loop", "", "50"], 1, 0, 1000)], "", 1, True),       # a state's list beside it opens nothing
+    ([(SHUT, 5, 0, 1000), (["B", "Loop", "", "State record: no bicycles"], 1, 0, 1000)], "", 1, True),
+    ([(SHUT, 20, 0, 1000)], "", 0, False),                               # too far beside
+    ([(SHUT, 5, 0, 200)], "", .2, False),                                # a short part: said, not refused
+    ([(["X", "Ridge Trail (Closed)", "all"], 5, 0, 1000)], "", 0, False),        # closed by its own name: match() decides
+    ([(["B", "Loop", "", "BLM: Closed January 1 - April 30"], 5, 0, 1000)], "", 0, False),       # closed on some days only
+    ([(["B", "Loop", "", "BLM: closed to motor vehicles from January 1 - April 30"], 5, 0, 1000)], "", 0, False),
+]
+br.layer = lambda layer, area=None: []
+for lines, name, want, refuse in ALONG:
+    recs = br.Records()
+    for row, off, a, b in lines:
+        recs.table.append(row)
+        recs.number.append("")
+        for k in range(a, b, 50):
+            x, y = (X * br.KX) + off, Y * br.KY + k
+            for cell in {(int(x // 100), int(q // 100)) for q in (y, y + 50)}:
+                recs.grid.setdefault(cell, []).append((x, y, x, y + 50, len(recs.table) - 1))
+    rec, share, longest = recs.closed_along(LINE, name)
+    assert abs(share - want) < .03 and (share >= br.MAYBE) == refuse and (rec is None) == (not want), (lines, name, rec, share, longest)
+print(f"tracks along a closed line: {len(ALONG)} of {len(ALONG)} cases right")
+
+# Where a track is cut: its closed stretch, so that the rest stays open
+CUT = [([(SHUT, 5, 0, 500)], [5]), ([(SHUT, 5, 300, 600)], [3, 6]), ([(SHUT, 5, 0, 1000)], []), ([(SHUT, 5, 0, 50)], []), ([(OPEN, 5, 0, 1000)], []),
+       ([(SHUT, 5, 0, 500), (SHUT, 5, 550, 1000)], [])]          # a gap of 50 m opens nothing
+for lines, want in CUT:
+    recs = br.Records()
+    for row, off, a, b in lines:
+        recs.table.append(row)
+        recs.number.append("")
+        for k in range(a, b, 50):
+            x, y = (X * br.KX) + off, Y * br.KY + k
+            for cell in {(int(x // 100), int(q // 100)) for q in (y, y + 50)}:
+                recs.grid.setdefault(cell, []).append((x, y, x, y + 50, len(recs.table) - 1))
+    assert recs.cuts(LINE, "") == want, (lines, want, recs.cuts(LINE, ""))
+print(f"closed stretches cut out: {len(CUT)} of {len(CUT)} cases right")
+
+# BLM's own records can disagree (data/blm_disagree.geojson): there the map and the planner warn, or say what BLM's page says, and the rest of the same line stays closed
+import blm_disagree as bd
+with open(os.path.join(ROOT, "data", "blm_disagree.geojson")) as f:
+    asked = json.load(f)["features"]
+shut = {"src": "B", "kind": "closed", "note": "BLM: closed to public motor vehicles"}
+for g in asked:
+    assert bd.split(shut, g["geometry"]) == [(g["geometry"], g["properties"].get("says") or bd.ASK)], g["properties"]
+    for other in ({"src": "O"}, {"kind": "other"}, {"note": "BLM: closed to motor vehicles by its travel plan"}):
+        assert bd.split({**shut, **other}, g["geometry"]) == [(g["geometry"], None)], "only for a line that BLM's list keeps for permitted users"
+line = asked[1]["geometry"]["coordinates"]
+far = [[x, y + .02] for x, y in line[::-1]]
+both = bd.put([{"type": "Feature", "properties": shut, "geometry": {"type": "LineString", "coordinates": line + far}}])
+assert [(f["properties"]["kind"], len(f["geometry"]["coordinates"])) for f in both] == [("other", len(line)), ("closed", len(far) + 1)], "cut where the stretch ends"
+JUDGE = """
+const W = require('./js/plan-worker.js'), V = require('./js/vehicles.js'), says = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+console.log(['car', 'utv', 'atv', 'motorcycle'].map(k => ['track', 'unclassified'].map(w => { const j = W.judge([w, {}], ['B', '', 'road', says], 0, k, 715, true); return !j ? 'no' : j.say & W.F.listed ? 'listed' : j.say & W.F.unread ? 'ask' : 'yes'; }).join()
+  + ' ' + V.verdict('roads_added', { kind: 'other', src: 'B', note: says }, k, 715).v).join(' | '));"""
+judged = {w: subprocess.run(["node", "-e", JUDGE], cwd=ROOT, input=json.dumps(w), capture_output=True, text=True).stdout.strip() for w in {w for _, w in bd.stretches()}}
+assert judged == {bd.ASK: " | ".join(["ask,ask limited"] * 4), "BLM: Street-legal vehicles only": "yes,yes none | " + " | ".join(["no,no no"] * 3)}, judged
+print(f"BLM's records disagree: {len(asked)} stretches, the same words on the map and in the planner")
+
+# A trail closed to motor vehicles that follows a road is not the road
+HORSE, CANYON = ["B", "Navajo Lake Horse Trail 83", "", "BLM: closed to motor vehicles"], ["B", "Black Canyon Trail", "", "BLM: closed to motor vehicles"]
+BESIDE = [("unclassified", "Delasso Loos Road (CR 363)", HORSE, True), ("unclassified", "Maggie Mine Road", CANYON, True), ("track", "Smith Pass Road", HORSE, True), ("service", "", HORSE, True),
+          ("track", "", HORSE, False), ("track", "Black Canyon Trail (BCT)", CANYON, False), ("path", "Some Other Trail", CANYON, False), ("service", "Black Canyon Trail", CANYON, False),
+          ("unclassified", "East Hilton Ranch Road (910-B)", ["B", "East Hilton Ranch Road", "", "BLM: closed to motor vehicles"], False),
+          ("track", "Castle Creek Road (FR 684)", ["B", "Castle Creek Road", "", "BLM: closed to motor vehicles"], False),
+          ("track", "Water Tank Trail", ["B", "4466", "", "BLM: closed to motor vehicles"], False), ("unclassified", "", ["B", "1004", "", "BLM: closed to motor vehicles"], False),
+          ("unclassified", "Castle Creek Road (FR 684)", ["B", "Castle Creek Trail 239", "", "BLM: closed to motor vehicles"], True),       # one name, another number
+          ("track", "Castle Creek Road 684", ["B", "Castle Creek Trail 684", "", "BLM: closed to motor vehicles"], False),
+          ("service", "", ["B", "", "", "BLM: closed to motor vehicles"], False), ("unclassified", "Some Road", ["X", "Old Trail"], False),
+          ("unclassified", "Some Road", ["B", "Old Trail", "", "BLM: Closed January 1 - April 30"], False)]
+for cls, name, row, want in BESIDE:
+    assert br.trail_beside(cls, name, row) == want, (cls, name, row)
+print(f"trails that follow a road: {len(BESIDE)} of {len(BESIDE)} cases right")
+
+# A closed trail that only crosses a track without a name, or cuts over it on the slant, says nothing about the track. The same line along it does.
+for (ax, ay, bx, by), want in (((-300, 500, 300, 500), False), ((-250, 200, 250, 800), False), ((5, 0, 5, 1000), True)):
+    recs = br.Records()
+    recs.table.append(CANYON)
+    recs.number.append("")
+    recs.shuts.append("")
+    n = 20
+    for k in range(n):
+        x, y, u, v = (X * br.KX + ax + (bx - ax) * k / n, Y * br.KY + ay + (by - ay) * k / n, X * br.KX + ax + (bx - ax) * (k + 1) / n, Y * br.KY + ay + (by - ay) * (k + 1) / n)
+        for cell in {(int(q // 100), int(r // 100)) for q in (x, u) for r in (y, v)}:
+            recs.grid.setdefault(cell, []).append((x, y, u, v, 0))
+    got, share = recs.match(LINE, "")[0], recs.closed_along(LINE, "")[1]
+    assert (got is not None, share >= br.MAYBE, recs.cuts(LINE, "")) == (want, want, []), ((ax, ay, bx, by), got, share)
+print("a closed trail across a track without a name leaves it alone, along it closes it")
