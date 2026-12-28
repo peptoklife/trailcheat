@@ -20,7 +20,8 @@ Left out on purpose:
 - The state's ATV day rides (DPR_ATV_Route_South, DPR_Day_Rides_North): for planning only, may not be the actual roads.
 - UGRC trails that are roads, sidewalks, town paths or links, are not there yet or not official, are marked private, or were
   copied from OpenStreetMap (OpenStreetMap is asked directly).
-- BLM's off-highway vehicle areas (BLM_UT_OHV): whole areas open, limited or closed, not routes; no layer for them yet.
+- BLM's off-highway vehicle areas (BLM_UT_OHV): whole areas open, limited or closed, not routes. The open ones BLM has a public page for (OPEN_AREAS)
+  give their BLM land a name; the other open ones, most of them empty desert, are left without a word.
 """
 import re
 
@@ -58,6 +59,50 @@ def labels():
     return out
 
 
+# A point inside, and the name on BLM's own page. BLM's record of the areas has no names.
+OPEN_AREAS = {
+    "Little Sahara": (-112.36, 39.66),                 # https://www.blm.gov/visit/little-sahara-recreation-area
+    "Sand Mountain (Sand Hollow)": (-113.35, 37.08),   # https://www.blm.gov/visit/sand-mountain-open-highway-vehicle-area
+    "White Wash Sand Dunes": (-110.03, 38.80),         # https://www.blm.gov/visit/whitewash-sand-dunes-open-ohv-area-and-trail-system
+    "Swing Arm City": (-110.93, 38.37),                # https://www.blm.gov/visit/factory-butte-recreation-area
+}
+
+
+def riding_areas():
+    """[(name, shape)] of the open areas in OPEN_AREAS that lie here. One whose point falls outside BLM's shapes stops the fetch."""
+    from shapely.geometry import Point, shape
+    found = [shape(g).buffer(0) for _, g in blm_public.shapes(OHV_AREAS, "LUP_OHV_DSGNTN", "LUP_OHV_DSGNTN='Open'", 0.0001)]
+    got = [(name, g) for name, at in OPEN_AREAS.items() for g in found if g.contains(Point(at))]
+    w, s, e, n = areas.BOX
+    for name, (x, y) in OPEN_AREAS.items():
+        if w <= x <= e and s <= y <= n and name not in {k for k, _ in got}:
+            raise SystemExit(f"BLM's record has no open riding area at {name}")
+    return got
+
+
+def name_riding(out):
+    """BLM land, cut at the edge of the open riding areas, which give it their name."""
+    riding = riding_areas()
+    if not riding:
+        return
+    from shapely.geometry import mapping, shape
+    kept = []
+    for f in out:
+        g = shape(f["geometry"]).buffer(0) if f["properties"]["kind"] == "BLM land" and not f["properties"].get("name") else None
+        if g is None or not any(g.intersects(r) for _, r in riding):
+            kept.append(f)
+            continue
+        pieces = []
+        for name, r in riding:
+            pieces.append((f"{name}, an open riding area", g.intersection(r)))
+            g = g.difference(r)
+        for name, p in pieces + [("", g)]:
+            for q in getattr(p, "geoms", [p]):
+                if q.geom_type == "Polygon" and q.area > 1e-8:
+                    kept.append({"type": "Feature", "properties": {**f["properties"], "name": name}, "geometry": mapping(q)})
+    out[:] = kept
+
+
 def land(out, seen):
     import fetch_land
     words, forest = labels(), None
@@ -81,6 +126,7 @@ def land(out, seen):
         for poly in fetch_land.clip(rings, areas.BOX):
             out.append({"type": "Feature", "properties": {"kind": kind, "name": forest(poly[0]) if who == "USFS" else name},
                         "geometry": {"type": "Polygon", "coordinates": poly}})
+    name_riding(out)
 
 
 def trails(add, parts, done):

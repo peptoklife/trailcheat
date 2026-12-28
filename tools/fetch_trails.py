@@ -309,6 +309,7 @@ def main():
     for f in out:                                       # any copy of a trail BLM lists for motor use is one too
         no, own = f["properties"].pop("nomotor", None), f["properties"].pop("own", None)
         if no == "all":
+            f["properties"]["nomotor"] = "all"          # kept for build_layers.named_motor(): a name alone does not outweigh the record
             continue                                    # the record says no to every machine: that beats any name or place, such as a foot trail beside the Silver Lake ORV area
         if f["properties"].get("note", "").endswith(blm_public.NO_DECISION) or "closed to motor vehicles" in f["properties"].get("note", "") or "closed by its travel plan" in f["properties"].get("note", ""):
             barred.update((k, 1) for k in cells(f["geometry"]["coordinates"]))

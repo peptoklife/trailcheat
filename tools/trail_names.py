@@ -284,24 +284,110 @@ def put(feats, trails=False):
                     if most:
                         q["level"] = most
                 out.append({**f, "properties": q, "geometry": {"type": "LineString", "coordinates": piece}})
-    if not trails:
-        whole(out)
     print(f"names: {given} pieces of {'trail' if trails else 'road'} got one; {len(feats)} lines became {len(out)}")
     return out
 
 
-def ground():
-    """A function that says whose land a point is on: S state, P private, B BLM, O other or not known."""
-    import fetch_land
-    polys = [(min(x for x, _ in q[0]), min(y for _, y in q[0]), max(x for x, _ in q[0]), max(y for _, y in q[0]), q, f["properties"].get("kind") or "")
-             for f in load("land") for g in [f["geometry"]] for q in ([g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"])]
+OTHERS = {"Tribal land", "Military land", "Local government land"}
+_land = None
+SLIVER = 30.0       # metres: a line that only brushes a border is not cut there
 
-    def whose(x, y):
-        for w, s, e, n, q, kind in polys:
-            if w <= x <= e and s <= y <= n and sum(fetch_land.inside((x, y), r) for r in q) % 2:
-                return "S" if kind.startswith("State") else "P" if kind == "Private land" else "B" if kind == "BLM land" else "O"
-        return "O"
-    return whose
+
+def ground(points):
+    """Whose land each point is on: S state, P private, B BLM, T tribal, military or local land, O another manager (national forest, park), "" not known."""
+    global _land
+    import numpy
+    import shapely
+    from shapely.geometry import shape
+    if _land is None:
+        shapes, whose = [], []
+        # The land records stop at the edge of the square, and a line may run on past it: the squares around it know the rest
+        w, s, e, n = areas.BOX
+        around = [i for i, a in areas.AREAS.items() if i != areas.AREA and a["box"][0] <= e and a["box"][2] >= w and a["box"][1] <= n and a["box"][3] >= s]
+        more = [os.path.join(areas.ROOT, "data", i, "land.geojson") for i in around]
+        feats = load("land")
+        for path in more:
+            if os.path.exists(path):
+                with open(path) as f:
+                    feats += json.load(f)["features"]
+        for f in feats:
+            kind = f["properties"].get("kind") or ""
+            shapes.append(shape(f["geometry"]).buffer(0))
+            whose.append("S" if kind.startswith("State") else "P" if kind == "Private land" else "B" if kind == "BLM land" else "T" if kind in OTHERS else "O")
+        _land = shapely.STRtree(shapes), whose
+    tree, whose = _land
+    got = [""] * len(points)
+    if whose and points:
+        at, which = tree.query(shapely.points(numpy.array([p[:2] for p in points])), predicate="intersects")
+        for i, j in zip(at.tolist(), which.tolist()):
+            got[i] = got[i] or whose[j]
+    return got
+
+
+def by_land(line):
+    """[(whose land, piece)]: the line cut where it crosses a land border. The pieces meet, and together they are the line."""
+    fine = [line[0]]                               # its own corners, and points between them so that none lie more than STEP apart
+    for a, b in zip(line, line[1:]):
+        n = max(1, int(length([a, b]) / STEP))
+        fine += [[a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n] for k in range(1, n)] + [b]
+    corner = {i for i, p in enumerate(fine) if any(p is q for q in line)}
+    mids = ground([[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] for a, b in zip(fine, fine[1:])])
+    runs = []                                      # [whose, first point, last point]
+    for i, w in enumerate(mids):
+        if runs and runs[-1][0] == w:
+            runs[-1][2] = i + 1
+        else:
+            runs.append([w, i, i + 1])
+    while len(runs) > 1:                           # slivers go to the longer neighbour
+        k = min(range(len(runs)), key=lambda k: length(fine[runs[k][1]:runs[k][2] + 1]))
+        if length(fine[runs[k][1]:runs[k][2] + 1]) >= SLIVER:
+            break
+        side = max((m for m in (k - 1, k + 1) if 0 <= m < len(runs)), key=lambda m: length(fine[runs[m][1]:runs[m][2] + 1]))
+        runs[side][1], runs[side][2] = min(runs[side][1], runs[k][1]), max(runs[side][2], runs[k][2])
+        del runs[k]
+        joined = []
+        for r in runs:
+            if joined and joined[-1][0] == r[0]:
+                joined[-1][2] = r[2]
+            else:
+                joined.append(r)
+        runs = joined
+    return [(w, [fine[i] for i in range(a, b + 1) if i in (a, b) or i in corner]) for w, a, b in runs]
+
+
+def across(feats, trails=False):
+    """BLM's list speaks for BLM land only. A route it lists as open is cut at the border of state, private, tribal, military and local land, and
+    the piece there is not shown as listed open: "via" says whose land it crosses. So are the well-known 4x4 routes where BLM's list has a gap."""
+    out, km = [], {}
+    for f in feats:
+        p, g = f["properties"], f.get("geometry")
+        # a line drawn by USGS or OpenStreetMap that took its kinds and dates from BLM's record (fetch_trails.py) is BLM's listing too
+        blm = p.get("source") == "BLM" or p.get("source") in ("USGS", "OpenStreetMap") and not p.get("by") and (p.get("use") or (p.get("note") or "").startswith("BLM: ")) and "State record" not in (p.get("note") or "")
+        listed = p.get("motor") and blm and not p.get("wilderness") if trails else p.get("open")
+        if listed and g and g["type"] == "MultiLineString":
+            feats_in = [{**f, "geometry": {"type": "LineString", "coordinates": line}} for line in lines(g)]
+            out += across(feats_in, trails)
+            continue
+        line = lines(g)[0] if g and g["type"] == "LineString" else ()
+        t = not listed and not trails and len(line) > 1 and p.get("kind") == "other" and \
+            (famous(p.get("name"), line[len(line) // 2], True) or famous(p.get("also"), line[len(line) // 2], True))
+        if len(line) < 2 or not (listed or t and t["kind"] == "4x4"):
+            out.append(f)
+            continue
+        for w, piece in by_land(line):
+            q = dict(p)
+            if listed and w in ("S", "P", "T"):
+                q["via"] = "O" if w == "T" else w
+                if not trails:
+                    q.pop("open", None)
+                    q["kind"] = "other"
+                km[w] = km.get(w, 0) + length(piece) / 1000
+            elif listed and not trails:
+                km["open"] = km.get("open", 0) + length(piece) / 1000
+            out.append({**f, "properties": q, "geometry": {"type": "LineString", "coordinates": piece}})
+    if km:
+        print("BLM's open routes, km:", {k: round(v, 1) for k, v in sorted(km.items())})
+    return out
 
 
 def whole(feats):
@@ -314,9 +400,8 @@ def whole(feats):
         t = len(line) > 1 and p.get("kind") != "main" and (famous(p.get("name"), line[len(line) // 2], True) or famous(p.get("also"), line[len(line) // 2], True))
         if t and t["kind"] == "4x4":
             routes.setdefault(t["name"], (t, []))[1].append((p, line))
-    whose = None
     for name, (t, pieces) in routes.items():
-        listed, rest = sum(length(line) for p, line in pieces if p.get("open")), sum(length(line) for p, line in pieces if not p.get("open"))
+        listed, rest = sum(length(line) for p, line in pieces if p.get("open")), sum(length(line) for p, line in pieces if not p.get("open") and not p.get("via"))
         if listed < 1000 or listed < rest:              # BLM's record does not carry this route: every piece says what it says
             continue
         for p, line in pieces:
@@ -326,11 +411,11 @@ def whole(feats):
                 if p.get("off"):
                     p["name"] = None
             elif p.get("kind") == "other" and not p.get("differs") and (not p.get("note") or p["note"].startswith("OpenStreetMap: ")):
-                whose = whose or ground()
-                p["via"] = whose(*line[len(line) // 2][:2])
+                p["via"] = p.get("via") or ground([line[len(line) // 2]])[0].replace("T", "O") or "O"
                 if p["via"] == "B" and p.get("beside"):      # BLM's own line runs along it, all open: the same road drawn twice
                     del p["via"]
                     p.update(kind="open", open=True)
+    return feats
 
 
 def numbered(feats):
@@ -383,6 +468,8 @@ def rows(have):
         store.setdefault(key, []).append([min(xs), min(ys), max(xs), max(ys)])
 
     own = [(clean(f["properties"]["name"]), line) for f in load("trails") + load("roads_more") if f["properties"].get("name") for line in lines(f["geometry"])]
+    own += [(clean(f["properties"]["name"]), line) for f in load("mvum_trails") + load("mvum_roads")      # the Paiute ATV Trail is only in the motor vehicle use map
+            if famous(f["properties"].get("name")) for line in lines(f["geometry"])]
     for name, line in own + trail + part:
         if any(b[0] <= p[0] <= b[2] and b[1] <= p[1] <= b[3] for p in line):
             t = famous(name, line[len(line) // 2])

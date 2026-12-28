@@ -3412,6 +3412,21 @@
    ]
   },
   {
+   "id": "paiute", "box": [-112.75, 38.0, -111.7, 39.2],
+   "trails": [
+    {
+     "name": "Paiute ATV Trail",
+     "also": ["Paiute Trail"],
+     "lines": ["Paiute (D-1)", "Paiute (D-3)", "Paiute (D-4)", "Paiute ATV Trail 01"],
+     "kind": "atv",
+     "pages": [
+      ["https://www.blm.gov/visit/paiute-trail", "2026-12-27"],
+      ["https://www.fs.usda.gov/r04/fishlake/recreation/koosharem-canyon-paiute-atv-trailhead", "2026-12-27"]
+     ]
+    }
+   ]
+  },
+  {
    "id": "sedona",
    "box": [
     -112.06,

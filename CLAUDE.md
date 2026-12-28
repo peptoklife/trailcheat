@@ -14,7 +14,7 @@ no charge. This repository is PUBLIC: everything committed here can be read by a
 - Property data: lines only. No owner names, no lot numbers (the owner asked for lines only).
 - A visitor's location stays on their device. No analytics, no tracking, no storing or sending
   of location. `localStorage` holds only the base map, the layer switches, the switches of their parts (`part:<key>`) and
-  the carrier and own icon picked, the visitor's own markers, way back spot and recorded track (added 24 and 25 Dec 2026 at the owner's request: on the device only, no login, never sent;
+  the carrier and own icon picked, the size the round map was dragged to (`round-size`), the visitor's own markers, way back spot and recorded track (added 24 and 25 Dec 2026 at the owner's request: on the device only, no login, never sent;
   a track is recorded only after the visitor taps "Record my track"), and the trips they plan with the one being followed (`trips`, `trip-now`: 25 Dec 2026, on the device only).
 - Every downloadable sheet is laid out on a grid anchored to the town point. Before publishing
   any map, check where its center falls, not only its labels. Publish only maps that are
@@ -177,6 +177,14 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - No hunting layer in Arizona: Game and Fish forbids copies without a written agreement. No property lines yet in either state: only Navajo County's may be used, and none of its land is in these squares.
   - A snow trail is drawn only when the Forest Service's record opens it to snowmobiles: most there are ski trails.
   - `AREA` in `js/map.js` reaches 31.2 N and 103.2 W; the photo box ends at 102.9 W.
+- Ontario, Canada (27 Dec 2026, a visitor's request): 17 squares, `"states": ("ON",)`, `"country": "Canada"`. `AREA=<id>` with `tools/ontario.py` (Land Information Ontario under the Open Government Licence - Ontario, and OpenStreetMap through
+  `osm_local.py`; the whole province once in `~/.cache/trailcheat/ontario`, writes all of `data/<id>/`), then `fetch_osm_extra.py`, `build_layers.py`, `build_routes.py`. Not `make_area.py`.
+  - `js/ontario.js` holds the province's outline (the border runs through squares, so `regionAt()` asks it, and moving the map over the border changes sides: `crossed()` in `js/map.js`), the words of every popup, and the passes, each with its link and the day it was read. Read those pages again each spring.
+  - Never "open" or "legal": the Ontario Trail Network says which uses are on record, and who runs a trail. ATVs, never side-by-sides: the record does not name them. The road rules (Ontario Regulation 316/03) were not read: say only that they differ by municipality.
+  - Left out on purpose: property lines, the maps of snowmobile and ATV clubs and of the Bruce Trail Conservancy, the province's AerialImagery service, inspectors' names in the barrier list.
+  - Topo and photo: the province's own tiles (`ON_BASE`), backup Natural Resources Canada. Not saved for offline yet. Weather: Environment and Climate Change Canada, the nearest town (`canada()` in `js/weather.js`), its alerts word for word.
+  - Trip planner: `"land": "ON"`, the American `judge()` with a few of its own rules. In parks and conservation reserves an off-highway vehicle gets a trail only where its use is on record.
+  - Page `/ontario` (`ontario_page()`): when something missing is added, change it, `WORDS.ON.fresh` in `js/abroad.js` and this. Next: Lake Superior Park, Sault Ste. Marie, Sleeping Giant, Thunder Bay.
 - Switzerland (26 Dec 2026, the first country outside the US): 21 squares for the whole country and Liechtenstein, `"states": ("CH",)`, `"country"`, `"regions"` (cantons; the list of places shows a square under each). Sources and terms: top of `tools/switzerland.py` and `/sources`. `AREA=<id>` with the venv Python: `tools/switzerland.py` (reads whole-country files kept in
   `~/.cache/trailcheat/switzerland`, about 0.85 GB; writes all of `data/<id>/`), then `build_layers.py`, then `build_routes.py`. Not `make_area.py`. Two squares at once at most, but `build_layers.py` and `build_routes.py` one after the other (both write `areas.json`).
   Squares of 0.80 x 0.58 degrees from 5.95 E, 45.81 N, the crowded ones cut in two. Their files are not in the repository. Inside places of 2,000 people or more, small streets and paths without signs are left to the base map.
@@ -214,6 +222,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
     layers bind whoever uses them to a contract: the owner decides, not a tool. `new_york.wilderness()` puts the state's wilderness in the wilderness layer, because bicycles are not allowed there (6 NYCRR 196.7).
   - Trails are USGS's and OpenStreetMap's in both states; no snowmobile or ATV trails were found that may be used. `LAND_RULES` in `js/map.js` says the rules of Baxter and Acadia on every tap there: read the parks' pages again each spring.
   - The Maine and New York corners of the New Hampshire and Vermont squares get these records when those squares are fetched again.
+- West Virginia and Virginia (27 Dec 2026): the Hatfield-McCoy counties and Shenandoah first. Sources, terms and what was left out: top of `tools/west_virginia.py`, `tools/virginia.py` and of the module of each neighbor. The state's trail inventory is used for Hatfield-McCoy only.
+  Ohio and Maryland have no page of their own yet (`LATER` in `tools/build_state_pages.py`): only corners of squares reach into them.
 - Riding parks that sell permits (Hatfield-McCoy, Windrock; the owner's decision, 26 Dec 2026): never their own maps, only public records and OpenStreetMap. The feature carries `park` ("hatfield"), `PARKS` in `js/map.js`
   holds the words and the fixed links to the park's own maps. A trail, a road and a site can carry it.
 - OpenStreetMap files: `osm_local.py --make states-east <states>` makes a file of its own for some states; the first file that holds every state of an area is read.
@@ -381,6 +391,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Compass on: the view turns with the phone, and a drag to the side is kept as a correction. Up and down is always by hand.
   To spare the servers, the OSIP, NAIP and steepness pictures, hill shading, names and property lines are off while standing (USGS photo instead).
   About 65 pictures (1.5 MB) to start and 550 to 650 (about 13 MB with the photo) for a full turn. Summits come from `places.json`, up to 35 miles, only when no ground hides them; no heights are printed.
+  Zoom while standing (27 Dec 2026, asked for by the owner): wheel, pinch, the + and - buttons and the + and - keys, up to 8 times (`NEARER`), by a longer lens: the eye never moves. Topo / Satellite works there too.
+  MapLibre finds no ground in such a narrow view by itself: `limits()` picks the pieces with a view that reaches lower, and `finer()` swaps the far ones for sharper ones, only inside the view. Test it on a computer AND a phone.
 - Dial and small map while standing (`js/around.js`, 25 Dec 2026, asked for by the owner): a dial at the top right (up is the way you look, true north) and a round map in the
   standing card that turns with the view, with the real width of the view as a wedge. `js/stand.js` calls `B.around(view)` at every change and `B.around(null)` at the end; `B.stand.turn(degrees, done)` turns
   the view (a tap on the small map uses it, not while the phone turns the view); a finger spins the round map and the view with it, also while the phone turns the view (kept as a correction), two fingers zoom and turn (the owner, 27 Dec 2026). It is a plain canvas turned by CSS, not a second MapLibre: no second graphics context to lose. Made when standing starts, removed when it ends.

@@ -16,6 +16,12 @@ LINES = [("697 Carr Ave Driveway", None, None, False), ("To Grandma's House", No
 for name, icon, want in SITES:
     assert roads.home(name, icon) == want, (name, icon)
 assert roads.site_name("Pelican Residence Building", "sitePicnic") == "Picnic site" and roads.site_name("Halfway House", "siteCamp") == "Halfway House"
+for name in ("Assured Home Health", "Comfort Keepers Home Care", "A Compassionate In-Home Care", "Pnrs Home Dialysis", "Phoenix Loyalty House", "Magic Valley Mobile Home Estates", "Four Winds Mobile Estates",
+             "Missile Drive Manufactured Home Community", "W.O.W. cottage 3Bed 2Bath", "6th street house"):
+    assert roads.lived_in(name), name
+for name in ("Hines RV & Mobile Home Park", "Burton's Mobile Home & R.V. Park", "Alburgh Travel Trailer Park", "Mountain Home Health Clinic", "Mountain Home", "Homestead #2", "Halfway House", "Diamond Lake Trailer Court",
+             "Clackamas Lake Ranger House", "Tamarisk Mobile Home Park & Campground (Cyclists Welcome)", "Ogden Rehabilitation Hospital", "Hospice of the Valley Inpatient Unit", "Hospice du Grand-Saint-Bernard", "Home Health Clinic", "Apartments Trailhead", "Sober Lake", None):
+    assert not roads.lived_in(name), name
 for name, want in [("Tin Can (Starker closed)", True), ("Plunger (abandoned?)", True), ("abandoned trail", True), ("Decommissioned NF-144", True), ("Abandoned Railroad Bed", False),
                    ("Abandoned Beaver Colony Boardwalk", False), ("abandoned road visible from air", False), ("Highlands Private", False), ("Bear Trail (closed to ATVs)", False)]:
     assert roads.closed_name(name) == want, name
