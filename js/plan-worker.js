@@ -98,7 +98,8 @@ var PATH = /^(path|footway|bridleway|cycleway|steps)$/, BIG = /^(motorway|trunk|
 var F = { norec: 1, highway: 2, ground: 4, near: 8, season: 16, permit: 32, fourwd: 64, rough: 128, width: 256, tribal: 512, military: 1024, listed: 2048, narrow: 4096,
   mountain: 8192, alpine: 16384, unsigned: 32768, reserve: 65536,      // these four: Switzerland
   unlisted: 131072, wide: 262144, clear: 524288,                        // every flag has a bit of its own: say needs 32 of them
-  doubt: 1048576, cross: 2097152 };                    // listed by its agency, but Idaho Parks' record shuts this vehicle out; cross: a BLM route on land that BLM's list does not cover
+  doubt: 1048576, cross: 2097152,
+  climb: 4194304 };                    // listed by its agency, but Idaho Parks' record shuts this vehicle out; cross: a BLM route on land that BLM's list does not cover
 F.limit = F.tribal; F.ends = F.listed;             // two that mean nothing there: a limit on traffic, and a road only for those who live on it or visit
 
 // Speeds in km/h, for a car or truck: the published table of OSRM, a widely used open route finder (profiles/car.lua, read
@@ -332,6 +333,15 @@ function groups(g, use, block) {        // which roads hang together, for this v
   for (i = 0; i < g.e; i++) out[i] = !use(i) ? -1 : !block[g.u[i]] ? top(g.u[i]) : !block[g.v[i]] ? top(g.v[i]) : g.n + i;
   return out;
 }
+// Ways that are a climb by their own name ("Mount Whitney Mountaineer's Route"), and paths that OpenStreetMap grades as climbing (sac 5 and 6). A walker is
+// sent there only where nothing else gets there, and is told; a machine or bicycle never goes on a graded one. "Climbers Trail" is mostly a steep footpath,
+// "approach" and "access" lead to a climb, and a trail that bicycles or motorcycles may use is none, whatever it is called ("Scramble").
+var CLIMB = /\b(mountaineer'?s'?|climber'?s?'?) route\b|\bcouloir\b(?! trail)|\bscramble\b(?! t\.?s\b)|\bvia ferrata\b/i;
+function climbing(way, name) {
+  if (way[2] === 'CH' || !PATH.test(way[0])) return 0;
+  if (way[1].sac >= 5) return 2;
+  return CLIMB.test(String(name || '').replace(/\u2019/g, "'")) && !/\b(approach|access)\b/i.test(name) && !/^(yes|designated)/.test(way[1].bicycle || '') && !/^(yes|designated)/.test(way[1].motorcycle || '') ? 1 : 0;
+}
 function dress(g, kind, d) {           // the network as this vehicle meets it on this day
   var w = { kind: kind, d: d, there: new Float32Array(g.e), back: new Float32Array(g.e), kmh: new Float32Array(g.e), say: new Uint32Array(g.e), block: new Uint8Array(g.n), least: 1e9 }, seen = new Map();
   g.stops.forEach(function (s, n) { if (stopped(s, kind, d)) w.block[n] = 1; });
@@ -339,6 +349,9 @@ function dress(g, kind, d) {           // the network as this vehicle meets it o
     var rec = g.recs[g.rec[i]], main = rec && BIG.test(g.rows[g.row[i]][0]), same = main ? sameRoad(g.names[g.name[i]], rec) : undefined;
     var k = ((g.row[i] * 65536 + g.rec[i]) * 32 + (g.flag[i] & 31)) * 2 + (same === false ? 1 : 0), j = seen.get(k);
     if (j === undefined) seen.set(k, j = judge(g.rows[g.row[i]], rec, g.flag[i], kind, d, same));
+    var climb = j ? climbing(g.rows[g.row[i]], g.names[g.name[i]]) : 0;
+    if (climb && kind === 'foot') j = Object.assign({}, j, { cost: j.cost * 1000, say: j.say | F.climb });
+    else if (climb === 2) j = null;
     w.there[i] = j && j.only >= 0 ? j.cost : Infinity;
     w.back[i] = j && j.only <= 0 ? j.cost : Infinity;
     if (j) { w.kmh[i] = j.kmh; w.say[i] = j.say; if (j.cost < w.least) w.least = j.cost; }

@@ -282,6 +282,12 @@
     }
     return { mine: mine, rest: rest };
   }
+  B.line.whole = function (source, props, at) {      // js/offline.js: the box goes round the whole of it
+    if (!WORD[source]) return [];
+    var all = B.line.pieces(source, props), n = B.line.nearest(all.map(function (x) { return x.line; }), at);
+    if (n < 0) return [];
+    return (B.line.key(props) ? together(all, all[n], flat(at)).mine : [all[n]]).map(function (x) { return x.line; });
+  };
   function once(lines) {               // two areas can both bring a line that crosses their edge
     var seen = {};
     return lines.filter(function (l) {

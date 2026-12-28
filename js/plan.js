@@ -283,6 +283,7 @@
     if (t.off > 0) messages.push(miles(t.off) + ' off route. Move the point to a connected road or trail to enable Follow.');
     if (s.ground > 30 || s.tribal > 30 || s.military > 30) messages.push('Check land access.');
     if (s.unlisted > 0 || s.doubt > 0 || s.norec > 30 || s.highway > 30) messages.push('Check vehicle access.');
+    if (s.climb > 0) messages.push('Part of it is a climb, not a hiking trail.');
     if (s.permit > 0) messages.push('Permit required.');
     return messages.join(' ');
   }
@@ -371,6 +372,7 @@
       if (t.rubicon) note('Rubicon Trail: ' + B.RUBICON, true);
       if (s.fourwd > 0) note(miles(s.fourwd) + ' are recorded as four-wheel drive only.', true);
       if (s.rough > 0) note(miles(s.rough) + ' are recorded as very rough.', true);
+      if (s.climb > 0) note(miles(s.climb) + ' of climbing or scrambling route, by its name or its grade in OpenStreetMap: steep rock, snow and falls are possible. Not a hiking trail. Only for people with the skill and the gear.', true);
       if (s.narrow > 0) note(miles(s.narrow) + ' of trail for vehicles 62 inches wide or less only. The trail signs do not show the width.', true);
       if (s.wide > 0) note(miles(s.wide) + ' follow a route that the Forest Service lists only for 4x4s over 50 inches wide. A width limit may keep yours out: check the printed map.', true);
       if (s.clear > 0) note(miles(s.clear) + ' are listed for high-clearance vehicles that day, not for low passenger cars.', true);

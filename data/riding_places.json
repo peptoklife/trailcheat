@@ -37,5 +37,10 @@
 "packwood": [["Skyline Trail", -121.7193, 46.7956, "Hiking trail"], ["Skyline Loop", -121.7193, 46.7956, "Hiking trail"]],
 "julian": [["Potato Chip Rock", -116.9554, 33.0084, "Hiking trail"]],
 "price": [["Chimney Rock Trail System", -110.4954, 39.309]],
-"ferron": [["Skyline Drive (Manti-La Sal)", -111.485, 39.1953, "Road or trail"]]
+"ferron": [["Skyline Drive (Manti-La Sal)", -111.485, 39.1953, "Road or trail"]],
+"kingscanyon": [["Mount Whitney", -118.2924, 36.5786, "Summit"]],
+"highpeaks": [["Mount Marcy", -73.9237, 44.1128, "Summit"]],
+"deadwood": [["Black Hills OHV Trails", -103.5193, 44.2032]],
+"silverlake": [["Silver Lake State Park ORV Area", -86.514, 43.676], ["Silver Lake Sand Dunes ORV Area", -86.514, 43.676]],
+"yosemite": [["Yosemite Village", -119.5869, 37.7482, "Town or place"], ["Yosemite Valley", -119.6057, 37.7327, "Valley"]]
 }
