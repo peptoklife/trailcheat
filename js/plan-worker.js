@@ -549,6 +549,16 @@ function unmarked(row) {
   Object.keys(t).forEach(function (k) { if (/^(access|vehicle|motor_vehicle|motorcar|motorcycle|atv|ohv|bicycle|foot)(:conditional)?$/.test(k) && /^(no|private)\b/.test(t[k])) delete t[k]; });
   return [row[0], t].concat(row.slice(2));
 }
+// A winter gate on a main road is often mapped as "no" for the whole year (both gates of SR 20 in the North Cascades).
+// Where one of our closures covers that road for this vehicle, its days decide, not the gate. Without one the gate stays shut.
+function winterGate(s) { return /^(gate|lift_gate|swing_gate)$/.test(s[1]) && s[2].access === 'no' && s[2].locked !== 'yes' && Object.keys(s[2]).every(function (k) { return k === 'access' || k === 'locked'; }); }
+function ruled(g, kind) {
+  var out = new Set();
+  (g.known && g.closed || []).forEach(function (c) {
+    if (!c.s.unsure && whom(c.s, kind)) c.edges.forEach(function (e) { if (BIG.test(g.rows[g.row[e]][0])) out.add(g.u[e]).add(g.v[e]); });
+  });
+  return out;
+}
 // The roads of the closures, and the same road beyond their edge as far as its own record marks it "no"
 // too (the stage road past the Carrizo Impact Area). Only to find the reason: no route ever uses it.
 function onward(g, out) {
@@ -568,7 +578,8 @@ function onward(g, out) {
 // ours: the roads of the closures (onward). shut: the closures that count, [{ how, edges, key }]. wish: roads (true: all) to take as on another day of the year, where their own record has a season (what the way would be without a closure)
 function dress(g, kind, d, shut, wish, ours) {           // the network as this vehicle meets it on this day
   var w = { kind: kind, d: d, out: new Map(), last: new Map(), there: new Float32Array(g.e), back: new Float32Array(g.e), kmh: new Float32Array(g.e), say: new Uint32Array(g.e), block: new Uint8Array(g.n), least: 1e9 }, seen = new Map();
-  g.stops.forEach(function (s, n) { if (stopped(s, kind, d)) w.block[n] = 1; });
+  var byRule = ruled(g, kind);
+  g.stops.forEach(function (s, n) { if (stopped(s, kind, d) && !(byRule.has(n) && winterGate(s))) w.block[n] = 1; });
   for (var i = 0; i < g.e; i++) {
     var rec = g.recs[g.rec[i]], main = rec && BIG.test(g.rows[g.row[i]][0]), same = main ? sameRoad(g.names[g.name[i]], rec) : undefined;
     var k = ((g.row[i] * 65536 + g.rec[i]) * 32 + (g.flag[i] & 31)) * 2 + (same === false ? 1 : 0), j = seen.get(k);
@@ -754,7 +765,8 @@ function tell(g, w, way, a, b) {           // a found way, as the page needs it
 function solve(g, kind, d, pts, straight, date, list) {
   if (date && list) g = cut(g, list);
   var on = date && list ? closed(g, list).map(function (c) { return { key: c.key, edges: c.edges, how: whom(c.s, kind) ? stands(c.s, date) : '' }; }).filter(function (c) { return c.how; }) : [];
-  var id = kind + d + on.map(function (c) { return c.key + c.how; }).join();
+  g.known = !!(date && list);
+  var id = kind + d + g.known + on.map(function (c) { return c.key + c.how; }).join();
   if (!g.worn || g.wornBy !== id) { g.worn = dress(g, kind, d, on); g.wornBy = id; g.free = g.freest = null; }
   var w = g.worn, at = place(pts.map(function (p) { return snaps(g, w.group, p); }), w.lengths), legs = [], inside = [], free = null;
   if (w.out.size) {                     // the same without those closures: which one a trip begins or ends in, and which one it goes around
