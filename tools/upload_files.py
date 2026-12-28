@@ -34,6 +34,7 @@ TYPES = {".json": "application/json", ".geojson": "application/geo+json", ".webp
 FOREVER = "public, max-age=31536000, immutable"
 NAME = re.compile(r"[a-z]+/[a-z0-9-]+/[0-9a-f]{12}/[A-Za-z0-9_./-]+")
 GAP, AT_ONCE, TRIES = 300 / 1150, 8, 5
+PATIENCE = 60                               # seconds without an answer: ask again (a poor connection can lose one for good)
 LOGIN_LASTS = 20 * 60                       # seconds: wrangler renews its login by itself, so ask it again now and then
 
 
@@ -66,7 +67,7 @@ class Cloud:
             self.turn()
             r = urllib.request.Request(API + path, data=body, method=method, headers={**(headers or {}), "Authorization": "Bearer " + key})
             try:
-                with urllib.request.urlopen(r, timeout=120) as a:
+                with urllib.request.urlopen(r, timeout=PATIENCE) as a:
                     return json.loads(a.read())
             except urllib.error.HTTPError as e:
                 says = e.read().decode(errors="replace")[:300]
@@ -82,6 +83,7 @@ class Cloud:
             except OSError as e:
                 if n == TRIES:
                     raise SystemExit(f"no connection: {e}") from None
+                print(f"  no answer ({e}), try {n + 1} of {TRIES}: {method} {path.split('?')[0].split('/r2/')[-1]}", flush=True)
                 time.sleep(2 ** n)
         raise SystemExit("gave up")
 
@@ -153,7 +155,7 @@ def main():
             todo.append(n)
             size += len(body)
     print(f"{len(names)} files, {whole / 1e6:.1f} MB as stored; to send: {len(todo)} files, {size / 1e6:.1f} MB, "
-          f"about {len(todo) * GAP / 60:.0f} minutes at the fastest")
+          f"about {len(todo) * GAP / 60:.0f} minutes at the fastest", flush=True)
     if a.dry_run:
         for n in todo[:10]:
             print("  " + n)
@@ -165,14 +167,12 @@ def main():
         got = cloud.ask("PUT", cloud.bucket() + "/" + urllib.parse.quote(n), body, head).get("result") or {}
         if got.get("etag", "").strip('"') not in ("", hashlib.md5(body).hexdigest()):
             raise SystemExit(f"{n}: arrived different from what was sent")
-    began = time.time()
     with concurrent.futures.ThreadPoolExecutor(AT_ONCE) as pool:
-        jobs = [pool.submit(send, n) for n in todo]
+        jobs = {pool.submit(send, n): n for n in todo}
         try:
             for i, j in enumerate(concurrent.futures.as_completed(jobs), 1):
                 j.result()
-                if i % 500 == 0:
-                    print(f"  {i} of {len(todo)}, {(time.time() - began) / 60:.0f} minutes", flush=True)
+                print(f"  {time.strftime('%H:%M:%S')} {i} of {len(todo)}: {jobs[j]}", flush=True)
         except BaseException:
             pool.shutdown(cancel_futures=True)
             raise
