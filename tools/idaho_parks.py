@@ -330,6 +330,7 @@ class Join:
                 d = days(t)
                 if d is None:
                     out["unread"] = True
+                    out["words"] = t                  # such as 'OHVs over 50" prohibited' where the dates stand
                 else:
                     out["open"] = out["open"] & d
         # A closure for some hours is only in the words. The same form as in BLM's own notes.
@@ -392,6 +393,11 @@ class Join:
             p["differ"] = "The Forest Service's data lists " + ", ".join(
                 {"car": "cars", "jeep": "jeeps, SUVs and pickups", "wide": "4x4s over 50 inches", "motorcycle": "motorcycles", "atv": "ATVs"}[k] + (" all year" if t == "01/01-12/31" else " " + t.replace("-", " to ").replace(",", " and ")) for k, t in was.items()
             ) + ". Idaho Parks lists less. The stricter is shown."
+        if v["unread"] and p.get("atv", "") + p.get("motorcycle", "") + p.get("car", ""):      # a season nobody can read must not pass in silence
+            self.tally("mvum: a limit of this list that has no readable dates")
+            self.told(p, v)
+            p["differ"] = (p.get("differ", "") + " Idaho Parks lists a limit " + (f"in words: {v['words']}." if v.get("words") else "for part of the year and gives no dates.")
+                           + " Ask the ranger district before you go.").strip()
 
     def trail(self, f):
         p = f["properties"]
@@ -445,6 +451,10 @@ class Join:
                 p["differ"] = "Idaho Parks lists it for more vehicles than BLM does. BLM's record, the stricter, is shown."
                 self.tally("trails: wider here than BLM, BLM's kept")
             self.dates(p, v)
+        elif p.get("motor") and not unsaid and use is None and not guess:
+            p["motor"] = False
+            p["differ"] = "BLM lists it for motor vehicles and does not say which. Idaho Parks lists it as not for motor vehicles. The stricter is shown."
+            self.tally("trails: a motor trail of BLM without a kind, not for motors here")
         elif p.get("motor") and not unsaid:           # BLM gives no kind, or a limit of its own: its words stay, the list only adds dates
             self.dates(p, v)
         elif not p.get("motor") and "closed to" in note:
