@@ -143,6 +143,19 @@ def riding_places():
         return {a: [[r[0], r[3] if len(r) > 3 else RIDING, r[1], r[2], 100] for r in rows] for a, rows in json.load(f).items()}
 
 
+# Not a public park, whatever a land record calls it. "Pipestem Resort State Park" is one: a state park always passes.
+BUSINESS = re.compile(r"\b(golf|ski|skiing|bike|amusement|water ?park|waterworks|yacht|campgrounds?|camping|rv|marina|speedway|racetrack|private|club|zoo)\b", re.I)
+# Ontario's records put conservation areas, land trusts' reserves and private grounds under one kind and name no owner
+# ("Hardwood Ski and Bike", near Barrie): there only a name that says it is public counts.
+SAYS_PUBLIC = re.compile(r"\b(national (marine )?park|provincial park|signature site park|conservation (area|reserve)|management area|community forest)", re.I)
+
+
+def public_park(name, ontario):
+    if re.search(r"\b(state|national|provincial)\b", name, re.I):
+        return True
+    return not BUSINESS.search(name) and (not ontario or bool(SAYS_PUBLIC.search(name)))
+
+
 def unit_names(parks):
     """National forests, parks, monuments, refuges, state forests by their full name (tools/fetch_units.py): area -> rows for famous.json,
     which Search always has (names.json comes for the states nearby only). A park that a square's own list has keeps that row, with its box."""
@@ -187,6 +200,7 @@ def main():
         listing_now = json.load(f)
     stored = {x["id"]: x["from"].split(".com/", 1)[-1] for x in listing_now if x.get("from")}
     known = {x["id"] for x in listing_now}
+    ontario = {x["id"] for x in listing_now if "ON" in x.get("states", [])}
     for name in ("names", "towns", "famous"):
         path = os.path.join(areas.ROOT, "layers", name + ".json")
         if os.path.exists(path):
@@ -265,9 +279,10 @@ def main():
     for a in highlights:                                # a square that is not on this computer has them from last time
         names = {(r[0], r[1]) for r in by_hand.get(a, [])}
         highlights[a] = [r for r in highlights[a] if r[1] not in OURS and (r[0], r[1]) not in names] + by_hand.get(a, [])
-        # every other park a square has ("Palo Duro Canyon"): what people type first must not wait for the long lists
+        # every other public park a square has ("Palo Duro Canyon"): what people type first must not wait for the long lists
+        highlights[a] = [r for r in highlights[a] if r[1] != "Park" or public_park(r[0], a in ontario)]
         have = {plain(r[0]) for r in highlights[a] if r[1] == "Park"}
-        highlights[a] += [r for r in out.get(a, []) if r[1] == "Park" and plain(r[0]) not in have]
+        highlights[a] += [r for r in out.get(a, []) if r[1] == "Park" and plain(r[0]) not in have and public_park(r[0], a in ontario)]
     # the same landmarks once more, a file for each state (an area's first one), so that Search loads only what is near:
     # js/map.js finds the file by "namesIndex" in areas.json, and takes names.json when there is none or nothing near fits
     folder, listing = os.path.join(areas.ROOT, "layers", "names"), os.path.join(areas.ROOT, "layers", "areas.json")
