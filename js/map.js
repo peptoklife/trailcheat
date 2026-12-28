@@ -1911,6 +1911,10 @@
     var name = land && land.properties.name || '';
     if (Object.prototype.hasOwnProperty.call(LAND_RULES, name)) row(parent, 'Park rules', LAND_RULES[name]);
   }
+  function vehicleRows(s, p, at) {           // js/ride.js knows them. A tap can come before it on a slow phone: coords() writes the popup again when it is there
+    if (window.BCM.vehicleRows) return window.BCM.vehicleRows(s, p, null, at);
+    return [['', 'Rules for your vehicle', document.readyState === 'loading' ? 'loading\u2026' : 'could not be loaded. This way may be closed to you: check the signs and with the land manager.']];
+  }
   function machine(parent, icon, k, v) {     // a line with the machine's picture, the same one as in "What are you driving?"
     row(parent, k, v);
     var p = parent.lastChild, words = document.createElement('span');
@@ -2027,7 +2031,7 @@
       row(el, 'Number', p.name ? p.id : '');
       if (p.name === 'Rubicon Trail' && p.id === '16E75') row(el, 'Source', 'Tahoe National Forest MVUM');
       row(el, 'Rule', p.rule);
-      window.BCM.vehicleRows(s, p, null, at).forEach(function (w) { machine(el, w[0], w[1], w[2]); });
+      vehicleRows(s, p, at).forEach(function (w) { machine(el, w[0], w[1], w[2]); });
       row(el, 'Warning', VEHICLES.nameDiffers(p));
       named(el, p); if (p.unsure) row(el, 'Warning', 'This record contradicts itself: its dates name more vehicles or days than its rule allows. The stricter rule is shown. Check the printed map.');
       if (/^TRBM\d/.test(p.id || '')) row(el, 'Width', 'The width limit at Brown Mountain was not confirmed for this map. Ask the Grandfather Ranger District before you bring a UTV.');
@@ -2068,7 +2072,7 @@
       var idaho = /^Idaho Parks/.test(p.by || ''), open = /no decision on record/.test(p.note || '') && !p.motor;
       if (!idaho) row(el, /^OpenStreetMap/.test(p.by || '') ? 'Mapped as' : p.unsure || /^Bureau of Land Management/.test(p.by || '') ? 'Recorded as' : p.by ? 'State lists it as' : /^State record/.test(p.note || '') ? 'Recorded as' : VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as', p.use);
       if ((p.motor || (idaho && open)) && p.use) {
-        window.BCM.vehicleRows(s, p, null, at).forEach(function (r) { machine(el, r[0], r[1], r[2]); });
+        vehicleRows(s, p, at).forEach(function (r) { machine(el, r[0], r[1], r[2]); });
       }
       if (p.motor && VIA[p.via]) row(el, 'Why', VIA[p.via]);
       row(el, /no decision on record|^Motor use not confirmed/.test(p.note || '') ? 'Riding' : 'Limit', p.note && p.note.replace('Motorcycles only', 'Of motor vehicles, only motorcycles'));      // bicycles and walkers are not kept out
@@ -2094,7 +2098,7 @@
         row(el, 'Source', p.by);
         row(el, 'Access', 'Vehicle classes and season unconfirmed. Check county rules and closures.');
       }
-      var called = VEHICLES.nameSays(p.name), limits = window.BCM.vehicleRows(s, p, null, at);
+      var called = VEHICLES.nameSays(p.name), limits = vehicleRows(s, p, at);
       row(el, 'Status', called || (p.open ? 'BLM lists it as open to all motor vehicles' + (limits.length ? ', with limits' : '') : VIA[p.via] ? 'Part of a route BLM lists as open' + (p.via === 'B' ? ', but no record for this piece' : ', but not listed open here') : /^Park rule/.test(p.note || '') && p.kind === 'other' ? 'Road in a national park, status unknown' : p.kind === 'closed' && /closed to (public )?motor vehicles/.test(p.note || '') ? 'Closed to motor vehicles' : ROAD_KIND[p.kind] || ROAD_KIND.other));
       limits.forEach(function (r) { machine(el, r[0], r[1], r[2]); });
       if (VIA[p.via]) row(el, 'Why', VIA[p.via]);
