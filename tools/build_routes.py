@@ -930,7 +930,7 @@ class Records:
         total = sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
         count = max(1, math.ceil(total / 10))
         step, left, hits, run, longest = total / count, total / count / 2, {}, 0, 0
-        marks = []                              # for each step: does the closed line lie here?
+        marks = []                              # for each step: 0 no closed line here, 2 closed to every motor vehicle, 1 to off-highway riding only
         for a, b in zip(pts, pts[1:]):
             d = math.dist(a, b)
             while left < d:
@@ -952,7 +952,7 @@ class Records:
                 on = shut[1] is not None and other > shut[0] + 3
                 if on:
                     hits[shut[1]] = hits.get(shut[1], 0) + 1
-                marks.append(on)
+                marks.append(0 if not on else 2 if plainly_closed(self.table[shut[1]]) else 1)
                 run = run + step if on else 0
                 longest = max(longest, run)
                 left += step
@@ -965,7 +965,7 @@ class Records:
         if self.closed_along(line, name, closed_so)[0] is None:
             return []
         step, marks = self.marks
-        runs = []                               # [closed?, steps], short ones given to their neighbors
+        runs = []                               # [how it is closed, steps], short ones given to their neighbors. A car may use a stretch closed to riding only, so that one is cut from a full closure too
         for on in marks:
             if runs and runs[-1][0] == on:
                 runs[-1][1] += 1
@@ -974,7 +974,9 @@ class Records:
         while len(runs) > 1 and min(n for _, n in runs) * step < PART:
             i = min(range(len(runs)), key=lambda k: runs[k][1])
             lo, hi = max(0, i - 1), min(len(runs) - 1, i + 1)
-            runs[lo:hi + 1] = [[runs[lo if lo < i else hi][0], sum(n for _, n in runs[lo:hi + 1])]]        # both neighbors are of the other kind
+            if lo < i < hi and runs[lo][0] != runs[hi][0]:      # between two different kinds: to the longer one
+                lo, hi = (lo, i) if runs[lo][1] >= runs[hi][1] else (i, hi)
+            runs[lo:hi + 1] = [[runs[lo if lo < i else hi][0], sum(n for _, n in runs[lo:hi + 1])]]        # the neighbors are of one other kind
         away, at = [0], 0
         for a, b in zip(line, line[1:]):
             away.append(away[-1] + metres([a, b]))

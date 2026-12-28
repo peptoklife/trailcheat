@@ -2094,6 +2094,13 @@
       if (p.off) row(el, 'BLM', 'Here motor vehicles may use only the routes on BLM\u2019s list, and this one is not on it. Ask BLM before you drive it.');
       if (p.differs) row(el, 'Doubt', 'OpenStreetMap marks it closed or private. Check the signs and ask the land manager.');
       row(el, 'Limit', p.note);
+      var court = VEHICLES.court(p.note);
+      if (court) {
+        row(el, 'Why', court.why);
+        var page = document.createElement('a'), line = document.createElement('p');
+        page.href = court.link; page.target = '_blank'; page.rel = 'noopener noreferrer'; page.textContent = 'BLM\u2019s page on this closure';
+        line.appendChild(page); el.appendChild(line);
+      }
       parks(el, p, s);
       if (!p.motor && !p.vehicle) row(el, 'Season', 'Check local closures before you go.');
       parkSays(el, p.park);

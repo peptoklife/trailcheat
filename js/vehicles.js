@@ -483,11 +483,16 @@ var VEHICLES = (function () {
   }
 
   // ---- The verdict in words
+  // The court's closure of 24 March 2026 in the West Mojave: BLM's page, read 28 Dec 2026. It says nothing about this one road being open: only what kind of road is
+  var RIDING = /closed to off-highway riding/i;
+  var COURT = { why: 'BLM closes it to off-highway recreation, by a court order: no dirt bikes, ATVs or UTVs. Designated county roads and highways stay open to cars and trucks in normal traffic.',
+    link: 'https://www.blm.gov/programs/planning-and-nepa/plans-development/california/west-mojave-plan-route-network' };
+  function court(note) { return RIDING.test(note || '') ? COURT : null; }
   function tightest(note) { var most = 999; bare(note).replace(WIDE, function (all, a, b, c) { most = Math.min(most, +(a || b || c)); return ''; }); return most; }
   function rowText(layer, p, kind, r) {      // one machine of a BLM or state trail or road
     var y = r.why, inches = 'only ' + Math.min(tightest(p.note), p.use === 'ATV trail' ? 50 : 999) + ' inches wide or less', more = (y.width ? ', ' + inches : '') + (y.unread ? ', with a limit: read it below' : '');
     if (r.v === 'closed') return y.never ? 'closed: read the limit below' : y.name ? 'closed ' + r.day.text + ', by its name' : y.dates ? closedText(p.note, r.day.d, r.day.text, function (days) { return verdict(layer, p, kind, days); }) : y.wilderness ? 'closed: in wilderness' : y.order ? 'closed ' + r.day.text + ', by order' : 'closed by its record';
-    if (r.v === 'no') return y.width ? inches : y.ask && p.park !== 'hatfield' ? 'BLM lists this for ATVs; not listed for a UTV over 50 inches: ask the field office about the width' : y.street && (USES.motorcycle.indexOf(p.use) >= 0 || !p.use) ? 'only if street legal' + (y.unread ? ', with a limit: read it below' : '') : 'not listed';
+    if (r.v === 'no') return RIDING.test(p.note || '') && kind !== 'car' ? 'closed to off-highway riding' : y.width ? inches : y.ask && p.park !== 'hatfield' ? 'BLM lists this for ATVs; not listed for a UTV over 50 inches: ask the field office about the width' : y.street && (USES.motorcycle.indexOf(p.use) >= 0 || !p.use) ? 'only if street legal' + (y.unread ? ', with a limit: read it below' : '') : 'not listed';
     if (layer === 'roads_added' && !p.open) return 'not listed as open' + more;
     if (r.v === 'none') return 'not listed';
     return (r.v !== 'doubt' ? 'listed' : y.named ? 'BLM’s note allows UTVs; ask about the width' : y.ask ? 'not listed for a UTV over 50 inches: ask' : y.via ? 'not listed here' : y.by ? (/^Idaho Parks/.test(p.by) ? 'only on Idaho Parks’ list' : p.unsure || /^Bureau of Land Management/.test(p.by || '') ? 'named in USGS’s copy of the record' : 'unconfirmed, ' + (/^OpenStreetMap/.test(p.by || '') || !p.by && p.src === 'O' ? 'only OpenStreetMap has it' : 'only a state’s list has it')) :
@@ -625,7 +630,7 @@ var VEHICLES = (function () {
     return out.map(function (x) { return x.trim(); }).filter(Boolean);
   }
   return { alike: alike, parts: parts, plain: plainName, core: core, stateWords: stateWords, zones: zones, days: days, number: number, watchDay: watchDay, width50: WIDTH50, dates: dates, settle: settle, barred: barred, stamp: stamp, verdict: verdict, sorted: sorted, record: record,
-    rows: rows, words: words, flag: flag, doubted: doubted, nameDiffers: nameDiffers, nameSays: nameSays, nameShut: SHUT_WORDS, shutName: shutName, ask: ASK, uses: USES,
+    rows: rows, words: words, court: court, flag: flag, doubted: doubted, nameDiffers: nameDiffers, nameSays: nameSays, nameShut: SHUT_WORDS, shutName: shutName, ask: ASK, uses: USES,
     limit: limit, named: named, nameDays: nameDays, inDates: inDates, parkShut: parkShut, badin: BADIN };      // the last ones for the tests, and names of roads without a record
 })();
 if (typeof module !== 'undefined') module.exports = VEHICLES;        // for tests with node
