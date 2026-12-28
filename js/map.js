@@ -2252,6 +2252,7 @@
   // ---- Coordinates of any spot: right-click, or press and hold on a phone -----
   // Worked out on this device from the map itself. Nothing is sent anywhere.
   var spot = null, mine = null, hold = null, holdAt = null, heldAt = 0;
+  var sharedDismissed = false;
   // The maps on downloads.html and the area each one covers (west, south, east, north).
   // Keep in step with downloads.html when a sheet is published.
   var RELEASE = 'https://github.com/peptoklife/trailcheat/releases/download/';
@@ -4663,7 +4664,8 @@
     marks: function () { return marks.slice(); },
     fill: fill, inArea: inArea, regionAt: regionAt, goAirport: goAirport, toRegion: toRegion, unitsFor: unitsFor, region: function () { return region; }, swiss: swiss,
     topoTile: function () { return region.id === 'CH' ? SWISS.replace('{layer}', SWISS_BASE.chtopo[0]) : region.id === 'ON' ? ON_BASE.ontopo[0] : map.getStyle().sources.topo.tiles[0]; },
-    closeSpot: function () { if (spot) spot.remove(); },
+    // Opening the planner can beat the shared link's first idle event.
+    closeSpot: function () { sharedDismissed = true; if (spot) spot.remove(); },
     spotAt: function () { return spot && spot.isOpen() ? spot.getLngLat() : null; },
     setGroup: function (id, on) {
       var g = GROUPS.filter(function (x) { return x.id === id; })[0];
@@ -4682,7 +4684,7 @@
     toRegion(shared);
     map.jumpTo({ center: shared, zoom: 14 });
     var told = false;
-    var first = '', tell = function () { if (!told && !spot) { first = words(); coords(shared); mine = spot; } told = true; };
+    var first = '', tell = function () { if (!told && !spot && !sharedDismissed) { first = words(); coords(shared); mine = spot; } told = true; };
     map.once('idle', tell);
     setTimeout(tell, 6000);                    // slow map pictures must not hold it up
     // The land, wilderness and trails can arrive after that, one by one: while the visitor leaves the map and the popup alone, the
