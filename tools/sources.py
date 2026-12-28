@@ -204,6 +204,10 @@ S("california-riding-parks", "CA", "California State Parks and BLM: hours and cl
   "Hollister Hills, Hungry Valley, Carnegie, Prairie City, Clay Pit, Heber Dunes; Cement Flats and Osborne Overlook at the Imperial Sand Dunes; Walters Camp Road; the race closure of Johnson Valley.",
   "Facts from public orders and pages, each read in full on the agency’s own page or in its signed order. The order and the signs decide.",
   None, "California State Parks; Bureau of Land Management", "December 27, 2026", ("ohv.parks.ca.gov", "www.blm.gov/sites"), "Typed in by hand, in our own words; each entry links its page. Lists that change from day to day are linked, not copied.", "not stated", "layers/permits.json")
+S("great-lakes-seasons", "national", "Michigan and Minnesota DNR: seasons of off-road riding areas and trails", "https://www.dnr.state.mn.us/ohv/closures.html",
+  "Silver Lake ORV Area (Michigan): season, hours and permits. Minnesota: that its trails close for part of the year, with a link to the state’s own list of closed trails.",
+  "Facts from the states’ public pages, in our own words. The states’ pages and the signs decide.",
+  None, "Michigan Department of Natural Resources; Minnesota Department of Natural Resources", "December 27, 2026", ("www.michigan.gov/dnr", "www.dnr.state.mn.us/ohv"), "Typed in by hand; each entry links its page. Minnesota’s list changes from day to day, so it is linked, not copied.", "not stated", "layers/permits.json")
 S("county-passes", "CO", "San Miguel County and San Juan County: mountain passes", "https://www.sanmiguelcountyco.gov/406/Pass-Conditions",
   "Winter closures of Imogene, Black Bear, Ophir, Engineer, Cinnamon and Corkscrew passes, Last Dollar Road and San Juan County’s backcountry roads.",
   "Facts read on the counties’ pages; no terms for such use were found. San Juan County’s list (sanjuancounty.colorado.gov/road) was read on December 27, 2026.",
