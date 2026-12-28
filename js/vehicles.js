@@ -405,13 +405,13 @@ var VEHICLES = (function () {
     if (asked) return p.use ? may ? out('doubt', 'asked') : out('no', 'use') : kind === 'car' ? out('none') : out('doubt', 'asked');
     if (p.vehicle === '4x4 route' || p.status === 'Open' && CLASS[kind].indexOf(p.vehicle) >= 0) return out('doubt', 'inventory');
     if (!p.use) return p.vehicle || kind === 'car' && !why.unread ? out('none') : out('doubt', 'nouse');
-    if (kind === 'utv' && p.use === 'ATV trail') why.ask = true;      // no width on record: BLM has a class of its own for UTVs
-    else if (!may) return out('no', 'use');
+    if (kind === 'utv' && p.use === 'ATV trail') { why.ask = true; return out('no', 'use'); }      // BLM has a class of its own for UTVs: an "ATV trail" is not for one over 50 inches. The popup says why
+    if (!may) return out('no', 'use');
     if (p.via) why.via = true;
     if (byList) why.by = true;
     if (/State record: motor vehicles allowed/.test(note)) why.state = true;
     if (disputed && may && !p.by && !why.state) why.bars = true;
-    return out(why.ask || why.via || why.by || why.state || why.bars ? 'doubt' : why.unread || why.width ? 'limited' : 'listed');
+    return out(why.via || why.by || why.state || why.bars ? 'doubt' : why.unread || why.width ? 'limited' : 'listed');
   }
   function verdict(layer, p, kind, days) {
     var best = null, ever = {};
@@ -468,10 +468,10 @@ var VEHICLES = (function () {
   function rowText(layer, p, kind, r) {      // one machine of a BLM or state trail or road
     var y = r.why, inches = 'only ' + tightest(p.note) + ' inches wide or less', more = (y.width ? ', ' + inches : '') + (y.unread ? ', with a limit: read it below' : '');
     if (r.v === 'closed') return y.never ? 'closed: read the limit below' : y.name ? 'closed ' + r.day.text + ', by its name' : y.dates ? closedText(p.note, r.day.d, r.day.text, function (days) { return verdict(layer, p, kind, days); }) : y.wilderness ? 'closed: in wilderness' : y.order ? 'closed ' + r.day.text + ', by order' : 'closed by its record';
-    if (r.v === 'no') return y.width ? inches : y.street && (USES.motorcycle.indexOf(p.use) >= 0 || !p.use) ? 'only if street legal' + (y.unread ? ', with a limit: read it below' : '') : 'not listed';
+    if (r.v === 'no') return y.width ? inches : y.ask ? (p.by || p.src === 'ONT' || /^State record/.test(p.note || '') ? 'the record lists this for ATVs; not listed for a UTV over 50 inches: ask the land manager about the width' : 'BLM lists this for ATVs; not listed for a UTV over 50 inches: ask the field office about the width') : y.street && (USES.motorcycle.indexOf(p.use) >= 0 || !p.use) ? 'only if street legal' + (y.unread ? ', with a limit: read it below' : '') : 'not listed';
     if (layer === 'roads_added' && !p.open) return 'not listed as open' + more;
     if (r.v === 'none') return 'not listed';
-    return (r.v !== 'doubt' ? 'listed' : y.ask ? 'not listed, ask about width' : y.via ? 'not listed here' : y.by ? (/^Idaho Parks/.test(p.by) ? 'only on Idaho Parks’ list' : p.unsure || /^Bureau of Land Management/.test(p.by || '') ? 'named in USGS’s copy of the record' : 'unconfirmed, ' + (/^OpenStreetMap/.test(p.by || '') || !p.by && p.src === 'O' ? 'only OpenStreetMap has it' : 'only a state’s list has it')) :
+    return (r.v !== 'doubt' ? 'listed' : y.via ? 'not listed here' : y.by ? (/^Idaho Parks/.test(p.by) ? 'only on Idaho Parks’ list' : p.unsure || /^Bureau of Land Management/.test(p.by || '') ? 'named in USGS’s copy of the record' : 'unconfirmed, ' + (/^OpenStreetMap/.test(p.by || '') || !p.by && p.src === 'O' ? 'only OpenStreetMap has it' : 'only a state’s list has it')) :
       y.state ? 'unconfirmed, only a state’s list has it' : y.asked ? 'no BLM decision on record yet' : 'uncertain, the records differ: ask first') + more;
   }
   var WHO = { car: ['jeep', 'Jeeps, cars and trucks'], utv: ['utv', 'UTVs'], atv: ['atv', 'ATVs'], motorcycle: ['moto', 'Motorcycles'] };
@@ -505,7 +505,7 @@ var VEHICLES = (function () {
     if (!kind && all.some(function (r) { return r.why.street; })) return /^Park rule/.test(note) ? 'street-legal only, no ATVs or UTVs' : 'street-legal vehicles only';
     if (!kind && !some.length && all.some(function (r) { return r.v === 'no'; })) return forest ? 'no dates in the record' : 'has limits, read the notes';      // no machine is listed for sure
     return has('name') ? 'its name says closed, ask first' : has('unread') || has('asked') ? 'has limits, read the notes' : kind && has('width') ? 'width limit, a UTV may not fit' : has('bars') || has('by') || has('state') || has('inventory') ? 'not confirmed open' :
-      has('via') ? 'not on BLM land here, not listed' : has('nouse') ? 'vehicles not listed' : kind && has('ask') ? 'not listed for ' + who : kind && has('undated') ? 'not certain for ' + who + ', read the notes' : has('season') && !all.some(function (r) { return r.v === 'listed'; }) ? 'not certain on ' + [].concat(days)[0].text + ', read the notes' : '';
+      has('via') ? 'not on BLM land here, not listed' : has('nouse') ? 'vehicles not listed' : kind && has('undated') ? 'not certain for ' + who + ', read the notes' : has('season') && !all.some(function (r) { return r.v === 'listed'; }) ? 'not certain on ' + [].concat(days)[0].text + ', read the notes' : '';
   }
   // The reasons of the whole year for one machine, kept with the line
   var years = new WeakMap();

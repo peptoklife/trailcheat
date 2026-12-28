@@ -315,7 +315,7 @@ function judge(row, rec, flag, kind, d, same, days) {          // null: leave it
       doubt = r.v === 'doubt' || r.v === 'limited' && !tight && !why.unlisted;      // not settled by the record: used last, and said
       cross = !shut && rec[0] === 'B' && rec.indexOf('land', 4) > 0;      // BLM's list has the route, and here it crosses land that the list does not cover
       if (!shut && fits) {
-        if (why.width || why.ask) say |= F.width;
+        if (why.width) say |= F.width;
         if (why.unread && !big) say |= F.unread;       // a limit nobody can read: said in its own words
         if (why.wide) say |= F.wide;
         if (why.clear && listed) say |= F.clear;       // for jeeps; the record does not list low cars
@@ -324,8 +324,8 @@ function judge(row, rec, flag, kind, d, same, days) {          // null: leave it
         if (why.name && !big) say |= F.called;         // its own name says closed that day, its record lists it
         if (why.bars && !big) say |= F.doubt;          // Idaho Parks' "no" beats a listed "yes" (bars() in tools/build_routes.py)
       }
+      if (why.ask && !sure && !big && same !== false) say |= F.width;      // an ATV trail along a part of this road
       if (!shut && !sure && !big && same !== false) {  // the record is only beside this road, or on a part of it: its limit is said all the same, and the road used last
-        if (why.ask) say |= F.width;
         if (why.unread) say |= F.unread;
       }
       if (rec[0] !== 'B' && !shut && sure) {

@@ -267,7 +267,7 @@ if (before < 0) {
       }
       if (l === 'trails' && p.motor && p.use && !p.by && !p.via && !p.wilderness) {
         const row = { car: 'Jeeps, cars and trucks', utv: 'UTVs', atv: 'ATVs', motorcycle: 'Motorcycles' }[kind], w = (box.VEHICLES.rows(l, p, [{ d, text: 'that day' }]).find(x => x[1] === row) || [])[2] || 'not there';
-        const pop = /^listed$/.test(w) ? 'listed' : /^listed, |^uncertain|^only in the state|ask about width/.test(w) ? 'limit' : 'no';
+        const pop = /^listed$/.test(w) ? 'listed' : /^listed, |^uncertain|^only in the state/.test(w) ? 'limit' : 'no';
         const want = pop === 'no' ? ['hidden'] : pop === 'limit' ? ['dashed'] : ['green'];
         if (!want.includes(on)) say('popup "' + w + '", ride view ' + on);
         if (/^listed$/.test(w) && v) say('popup says listed beside a limit: ' + v);
@@ -285,7 +285,7 @@ if (before < 0) {
   const kept = [['trails', { motor: true, use: 'ATV trail', note: 'BLM: Listed as impassable' }, 'atv', 715, 'closed: read the limit below'], ['trails', { motor: true, use: 'ATV trail', note: 'BLM: Listed as impassable' }, 'bicycle', 715, false], ['trails', { motor: true, use: 'All vehicles', note: 'BLM: Limited, details not listed' }, 'car', 715, 'listed, with a limit: read it below'],
     ['trails', { motor: true, use: 'ATV trail', name: 'Loop (Closed to ATVs)' }, 'atv', 715, 'closed that day, by its name'], ['trails', { motor: true, use: 'ATV trail', name: 'Loop (Closed to ATVs)' }, 'motorcycle', 715, 'listed'],
     ['trails', { motor: true, use: 'ATV trail', name: 'Loop (Closed in Winter)' }, 'atv', 115, 'closed that day, by its name'], ['trails', { motor: true, use: 'ATV trail', name: 'Loop (Closed in Winter)' }, 'atv', 715, 'listed'],
-    ['trails', { motor: true, use: 'ATV trail', name: 'Loop (Closed)', shut: true }, 'atv', 715, undefined], ['trails', { motor: true, use: 'ATV trail' }, 'utv', 715, 'not listed, ask about width'], ['trails', { motor: true, use: 'UTV trail', note: 'BLM: 50" or less' }, 'utv', 715, 'only 50 inches wide or less'],
+    ['trails', { motor: true, use: 'ATV trail', name: 'Loop (Closed)', shut: true }, 'atv', 715, undefined], ['trails', { motor: true, use: 'ATV trail' }, 'utv', 715, 'BLM lists this for ATVs; not listed for a UTV over 50 inches: ask the field office about the width'], ['trails', { motor: true, use: 'UTV trail', note: 'BLM: 50" or less' }, 'utv', 715, 'only 50 inches wide or less'],
     ['trails', { motor: true, use: 'ATV trail', note: 'BLM: Only vehicles 50 inches wide or less' }, 'utv', 715, 'only 50 inches wide or less'], ['trails', { motor: true, use: 'ATV trail', note: 'BLM: ATVs only' }, 'motorcycle', 715, 'not listed'],
     ['trails', { state: 'Foot and horse only: no motor vehicles, no bicycles' }, 'bicycle', 715, false], ['roads_added', { kind: 'other', state: 'Foot and horse only: no motor vehicles, no bicycles', note: 'State record: Not for motor vehicles' }, 'bicycle', 715, false],
     ['trails', { name: 'Loop (Closed)', shut: true }, 'bicycle', 715, false], ['trails', { motor: true, use: 'ATV trail', name: 'Loop (Closed in Winter)' }, 'bicycle', 115, false], ['trails', { motor: true, use: 'ATV trail', name: 'Loop (Closed in Winter)' }, 'bicycle', 715, true],
