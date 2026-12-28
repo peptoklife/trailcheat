@@ -10,11 +10,7 @@ final class Phone {
 
   private init() {
     let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("trailcheat")
-    do {
-      areas = try AreaFiles(folder: folder)
-      sheets = try SheetLibrary(folder: folder)
-      recorder = Recorder(source: PhoneLocation(), log: try TrackLog(folder: folder))
-    } catch { fatalError("The app's own folder cannot be used: \(error)") }          // nothing of the app could work or be kept
+    areas = AreaFiles(folder: folder); sheets = SheetLibrary(folder: folder); recorder = Recorder(source: PhoneLocation(), log: TrackLog(folder: folder))       // none of them can fail: the app always opens
     let a = areas; sheets.free = { a.free() }
     let n = NotificationCenter.default
     n.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in self?.front = false; self?.recorder.inFront(false) }

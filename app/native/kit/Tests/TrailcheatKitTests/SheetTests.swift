@@ -47,6 +47,13 @@ func pixel(_ i: CGImage, _ x: Int, _ y: Int) -> (Int, Int) {
   let c = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
   c.draw(i, in: CGRect(x: -x, y: y - i.height + 1, width: i.width, height: i.height)); let p = c.data!.assumingMemoryBound(to: UInt8.self); return (Int(p[0]), Int(p[1]))
 }
+@Test func closingNeverWaitsForADrawing() throws {
+  let s = try sheet(pdf(vp)), done = DispatchSemaphore(value: 0)
+  s.lock.lock()                                                                        // as while a picture is drawn
+  Thread.detachNewThread { s.close(); done.signal() }
+  #expect(done.wait(timeout: .now() + 5) == .success); s.lock.unlock()
+  #expect(s.tile(0, 0, 0) == nil)                                                      // nothing is drawn after that
+}
 @Test func cutPicturesAreKeptAndGoOnLater() throws {
   let u = pdf(vp), c = folder(), s = try #require(SheetPictures(pdf: u, cache: c)); var n = 0
   s.cutAll { d, _ in n = d; return d < 3 }; #expect(n == 3); #expect(try FileManager.default.contentsOfDirectory(atPath: c.path).count == 3)

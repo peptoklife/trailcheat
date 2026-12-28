@@ -18,8 +18,7 @@ public final class TrackLog {
   private var good = 0, owed: String?, unread = false
   private var last: (lon: Double, lat: Double, time: Int)?, low: Double?, handle: FileHandle?
 
-  public init(folder: URL) throws {
-    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+  public init(folder: URL) {
     file = folder.appendingPathComponent("track.jsonl")
     load()
   }
@@ -59,6 +58,7 @@ public final class TrackLog {
   private func append(_ text: String) throws {
     if handle == nil {
       if !FileManager.default.fileExists(atPath: file.path) {
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         var o: [FileAttributeKey: Any] = [:]
         #if os(iOS)
         o[.protectionKey] = FileProtectionType.completeUntilFirstUserAuthentication        // written while the phone is locked

@@ -11,9 +11,9 @@ public final class SheetLibrary {
   /// What the phone has free; a test puts its own number here.
   public var free: () -> Int = { .max }
 
-  public init(folder: URL) throws {
+  public init(folder: URL) {
     root = folder.appendingPathComponent("sheets")
-    try fm.createDirectory(at: root, withIntermediateDirectories: true)
+    try? fm.createDirectory(at: root, withIntermediateDirectories: true)
     var r = root, v = URLResourceValues(); v.isExcludedFromBackup = true; try? r.setResourceValues(v)
     for d in (try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? [] where d.pathExtension == "part" { try? fm.removeItem(at: d) }     // a copy cut off by a crash
   }

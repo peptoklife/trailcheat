@@ -11,7 +11,8 @@ public final class SheetPictures {
   public let levels: Int, toView: CGAffineTransform, geo: GeoSheet?
   public let folder: URL
   public var count: Int { (0..<levels).reduce(0) { let g = grid($1); return $0 + g.0 * g.1 } }
-  private let file: URL, base: CGFloat, box: CGRect, lock = NSCondition(), gate = NSLock(), fm = FileManager.default
+  private let file: URL, base: CGFloat, box: CGRect, gate = NSLock(), fm = FileManager.default
+  let lock = NSCondition()                // held while a picture is drawn
   private var page: CGPDFPage, drawn = 0, wanted = 0, over = false
   private var stopped: Bool { gate.lock(); defer { gate.unlock() }; return over }        // its own lock: closing never waits for a drawing
 

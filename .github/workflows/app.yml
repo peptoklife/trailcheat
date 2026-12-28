@@ -21,7 +21,7 @@ jobs:
   simulator:
     strategy:
       fail-fast: false
-      matrix: { device: [iPhone, iPad] }
+      matrix: { device: [iPhone, iPad, Duo] }
     runs-on: xcode-27
     timeout-minutes: 45
     steps:

@@ -176,6 +176,12 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await again(); await a.page.evaluate(() => localStorage.setItem('new', '1')); await wait(900); assert.strictEqual(fs.readFileSync(kept, 'utf8'), was);
     tel.calls.unread = false; await again(); await a.page.waitForFunction(() => localStorage.getItem('last-bit') === 'here');
   });
+  await check('the list of saved maps cannot be read: the map opens all the same, and nothing is lost', async () => {
+    const list = fs.readFileSync(path.join(dir, 'index'), 'utf8');
+    tel.calls.noDisk = true; await again(); await a.page.waitForFunction(() => window.BCM.map.style && window.BCM.map.style._loaded); await wait(500);
+    assert.strictEqual(fs.readFileSync(path.join(dir, 'index'), 'utf8'), list); assert.deepStrictEqual(a.seen.errors.splice(0), []);
+    tel.calls.noDisk = false; await again(); assert.strictEqual(await get(a.page), '["three"]');
+  });
   await check('license texts open over the app, never instead of it', async () => {
     const url = a.page.url(), n = tel.calls.opened.length;
     await a.page.evaluate(() => { const l = document.createElement('a'); l.href = '/vendor/maplibre-gl/LICENSE.txt'; document.body.appendChild(l); l.click(); l.remove(); }); await wait(200);

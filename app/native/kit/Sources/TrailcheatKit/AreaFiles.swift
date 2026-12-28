@@ -10,9 +10,10 @@ public final class AreaFiles {
   /// Picture servers a save may ask, and the site itself. Fixed here: the page cannot add one.
   public static let hosts: Set<String> = ["trailcheat.com", "files.trailcheat.com", "basemap.nationalmap.gov", "imagery.nationalmap.gov", "s3.amazonaws.com"]
 
-  public init(folder: URL) throws {
+  /// Never fails: the app must open whatever is on the disk. Folders that could not be made are tried again when they are used.
+  public init(folder: URL) {
     root = folder.appendingPathComponent("offline"); kept = folder.appendingPathComponent("kept.json")
-    try fm.createDirectory(at: root, withIntermediateDirectories: true)
+    try? fm.createDirectory(at: root, withIntermediateDirectories: true)
     var r = root, v = URLResourceValues(); v.isExcludedFromBackup = true; try? r.setResourceValues(v)      // big, and can be fetched again. No reason not to open the app
   }
   func dir(_ c: String) throws -> URL {
@@ -52,6 +53,7 @@ public final class AreaFiles {
 
   public func open() throws -> [String: String] {
     var out: [String: String] = [:]
+    try room { try fm.createDirectory(at: root, withIntermediateDirectories: true) }
     for d in try fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) where (try? dir(d.lastPathComponent)) != nil {
       out[d.lastPathComponent] = try tidy(d)
     }
@@ -85,7 +87,7 @@ public final class AreaFiles {
   }
   /// Empty only when there is no file. One that cannot be read must not look empty: the page would write over it.
   public func keepRead() throws -> String { do { return try String(contentsOf: kept, encoding: .utf8) } catch { if TrackLog.missing(error) { return "" }; throw error } }
-  public func keepWrite(_ text: String) throws { try room { try Data(text.utf8).write(to: kept, options: .atomic) } }
+  public func keepWrite(_ text: String) throws { try room { try fm.createDirectory(at: kept.deletingLastPathComponent(), withIntermediateDirectories: true); try Data(text.utf8).write(to: kept, options: .atomic) } }
 
   // ---- A map picture straight from its server into its file, never through the page
   public static func allowed(_ u: URL) -> Bool {

@@ -1,10 +1,10 @@
 #!/bin/bash
-# Starts the built app on a simulator, looks that it stays up, and takes a picture of each screen. simulator.sh <iPhone | iPad> <App.app> <folder for pictures>
+# Starts the built app on a simulator, looks that it stays up, and takes a picture of each screen. simulator.sh <iPhone | iPad | Duo> <App.app> <folder for pictures>
 set -euo pipefail
 kind="$1"; app="$2"; out="$3"; id=com.trailcheat.app; mkdir -p "$out"
 dev=$(xcrun simctl list devices available -j | python3 -c "
 import json, re, sys
-want = {'iPhone': r'iPhone \d+$', 'iPad': r'iPad Air 11|iPad \(|iPad Pro 11'}['$kind']          # an ordinary one: the folding one has two screens
+want = {'Duo': r'iPhone Duo', 'iPhone': r'iPhone \d+$', 'iPad': r'iPad Air 11|iPad \(|iPad Pro 11'}['$kind']          # Duo: the folding one, with two screens
 d = [(r, x['name'], x['udid']) for r, l in json.load(sys.stdin)['devices'].items() if 'iOS' in r for x in l if re.match(want, x['name'])]
 print('|'.join(max(d)[1:]) if d else '')")
 [ -n "$dev" ] || { echo "no $kind simulator"; xcrun simctl list devices available; exit 1; }
@@ -19,7 +19,10 @@ shot() {
   local n="$1" s="$2"; shift 2
   xcrun simctl terminate "$dev" "$id" 2> /dev/null || true
   env "$@" xcrun simctl launch "$dev" "$id" > /dev/null; sleep "$s"
-  xcrun simctl io "$dev" screenshot "$out/$kind-$n.png" 2> /dev/null
+  if [ "$kind" = Duo ]; then        # 1: the small screen outside, 3: the large one inside. Only one may be lit
+    local d got=0; for d in 1-outside 3-inside; do xcrun simctl io "$dev" screenshot --display="${d%%-*}" "$out/$kind-$n-${d#*-}.png" 2> /dev/null && got=1 || echo "$kind $n: no picture of the screen ${d#*-}"; done
+    [ $got = 1 ] || bad=1
+  else xcrun simctl io "$dev" screenshot "$out/$kind-$n.png" 2> /dev/null; fi
   if xcrun simctl spawn "$dev" launchctl list | grep "$id" > /dev/null; then echo "$kind $n: running"; else echo "$kind $n: NOT RUNNING any more"; bad=1; fi
 }
 # step <js>: on the page, once the map is there

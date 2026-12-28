@@ -15,7 +15,7 @@ final class Phone: LocationSource {
 }
 
 @Test func pointsFollowTheRulesOfTheSite() throws {
-  let l = try TrackLog(folder: folder()); #expect(try !l.add(fix(0, 0)))              // not recording
+  let l = TrackLog(folder: folder()); #expect(try !l.add(fix(0, 0)))              // not recording
   try l.start(at: t0)
   #expect(try !l.add(fix(0, -30)))                                                    // an old position
   #expect(try l.add(fix(0, 1))); #expect(try !l.add(fix(3, 2))); #expect(try l.add(fix(20, 10)))
@@ -27,51 +27,51 @@ final class Phone: LocationSource {
   #expect(l.lines(from: 0).filter { $0.contains("\"s\"") }.count == 2); #expect(l.lines(from: 0).count == s.lines); #expect(l.lines(from: 4).count == s.lines - 4)
 }
 @Test func heightCountsOnlyRealRises() throws {
-  let l = try TrackLog(folder: folder()); try l.start(at: t0)
+  let l = TrackLog(folder: folder()); try l.start(at: t0)
   for (i, h) in [1000.0, 1004, 999, 1005, 1012, 1030, 1025, 1032].enumerated() { try l.add(fix(Double(i) * 20, Double(i) * 10 + 1, alt: h)) }
   #expect(l.summary.climb == 31); try l.add(fix(200, 100, alt: 1033)); #expect(l.summary.climb == 39)       // 7 m do not count, 8 do
 }
 @Test func aClosedAppKeepsTheTrackAndDoesNotGoOn() throws {
-  let f = folder(); var l: TrackLog? = try TrackLog(folder: f); try l!.start(at: t0); for i in 0..<5 { try l!.add(fix(Double(i) * 20, Double(i) * 5 + 1)) }
+  let f = folder(); var l: TrackLog? = TrackLog(folder: f); try l!.start(at: t0); for i in 0..<5 { try l!.add(fix(Double(i) * 20, Double(i) * 5 + 1)) }
   l = nil
   let file = f.appendingPathComponent("track.jsonl"), h = try FileHandle(forWritingTo: file); try h.seekToEnd(); try h.write(contentsOf: Data("[-118.4,44.9".utf8)); try h.close()       // cut off
-  let again = try TrackLog(folder: f)
+  let again = TrackLog(folder: f)
   #expect(!again.summary.on && again.summary.end == "closed" && again.summary.points == 5); #expect(again.summary.endTime == 1_790_000_021)
   try again.start(at: t0.addingTimeInterval(900)); try again.add(fix(500, 901)); again.stop()
-  #expect(try TrackLog(folder: f).summary.points == 6); #expect(try TrackLog(folder: f).summary.end == "user")
+  #expect(TrackLog(folder: f).summary.points == 6); #expect(TrackLog(folder: f).summary.end == "user")
   #expect(again.lines(from: 0).allSatisfy { (try? JSONSerialization.jsonObject(with: Data($0.utf8))) != nil })
 }
-@Test func clearingTakesTheFileAway() throws { let f = folder(), l = try TrackLog(folder: f); try l.start(); try l.clear(); #expect(!FileManager.default.fileExists(atPath: f.appendingPathComponent("track.jsonl").path)); #expect(l.summary == .init()) }
+@Test func clearingTakesTheFileAway() throws { let f = folder(), l = TrackLog(folder: f); try l.start(); try l.clear(); #expect(!FileManager.default.fileExists(atPath: f.appendingPathComponent("track.jsonl").path)); #expect(l.summary == .init()) }
 
 @Test func oneQuestionForTheMapAndTheRecording() throws {
-  let p = Phone(), r = Recorder(source: p, log: try TrackLog(folder: folder())); var said: [Access] = [], began: [Bool] = []
+  let p = Phone(), r = Recorder(source: p, log: TrackLog(folder: folder())); var said: [Access] = [], began: [Bool] = []
   r.ask { said.append($0) }; r.ask { said.append($0) }; r.start { if case .success = $0 { began.append(true) } else { began.append(false) } }
   #expect(p.asked == 1 && !r.recording); p.answer(.allowed)
   #expect(said == [.allowed, .allowed] && began == [true] && r.recording && p.modes.last == .record)
 }
 @Test func noStartWithoutAnExactPosition() throws {
-  let p = Phone(), r = Recorder(source: p, log: try TrackLog(folder: folder())); var got: [Problem] = []
+  let p = Phone(), r = Recorder(source: p, log: TrackLog(folder: folder())); var got: [Problem] = []
   let note: (Result<Void, Problem>) -> Void = { if case .failure(let e) = $0 { got.append(e) } }
   r.start(note); p.answer(.denied); #expect(got == [.denied])
   p.access = .allowed; p.precise = false; p.afterPrecise = false; r.start(note); #expect(got == [.denied, .approximate] && !r.recording && p.modes.isEmpty)
   p.afterPrecise = true; r.start(note); #expect(r.recording)
 }
 @Test func takenBackPermissionEndsItAndSaysWhy() throws {
-  let p = Phone(), r = Recorder(source: p, log: try TrackLog(folder: folder())); p.access = .allowed; var told = 0; r.trackChanged = { told += 1 }
+  let p = Phone(), r = Recorder(source: p, log: TrackLog(folder: folder())); p.access = .allowed; var told = 0; r.trackChanged = { told += 1 }
   r.start { _ in }; let begun = Date(); p.found?([Fix(lat: 44, lon: -118, accuracy: 5, time: begun)]); p.answer(.denied)
   #expect(!r.recording && r.log.summary.end == "permission" && r.log.summary.points == 1 && p.modes.last == .idle && told == 3)
   p.answer(.allowed); #expect(!r.recording)                                            // never again by itself
   r.start { _ in }; p.precise = false; p.changed?(); #expect(r.log.summary.end == "approximate")
 }
 @Test func theScreenOffStopsTheMapButNotTheRecording() throws {
-  let p = Phone(), r = Recorder(source: p, log: try TrackLog(folder: folder())); p.access = .allowed; var seen = 0; r.position = { _ in seen += 1 }
+  let p = Phone(), r = Recorder(source: p, log: TrackLog(folder: folder())); p.access = .allowed; var seen = 0; r.position = { _ in seen += 1 }
   r.watch("map", true); #expect(p.modes == [.map]); r.inFront(false); #expect(p.modes == [.map, .idle]); r.inFront(true)
   r.start { _ in }; r.inFront(false); #expect(p.modes.last == .record); p.found?([Fix(lat: 44, lon: -118, accuracy: 5, time: Date())])
   #expect(seen == 0 && r.log.summary.points == 1); r.watch("map", false); #expect(r.recording); r.stop(); #expect(p.modes.last == .idle)
 }
 
 @Test func aLateAnswerStartsNothingAfterStop() throws {
-  let p = Phone(), r = Recorder(source: p, log: try TrackLog(folder: folder())); var got: [String] = []
+  let p = Phone(), r = Recorder(source: p, log: TrackLog(folder: folder())); var got: [String] = []
   let note: (Result<Void, Problem>) -> Void = { switch $0 { case .success: got.append("ok"); case .failure(let e): got.append(e.rawValue) } }
   p.access = .allowed; p.precise = false; p.hold = true
   r.start(note); r.stop(); #expect(got == ["STOPPED"])
@@ -85,18 +85,18 @@ final class Phone: LocationSource {
   let f = folder(), file = f.appendingPathComponent("track.jsonl"), fm = FileManager.default
   try Data("{\"s\":1790000000}\n[-118.4,44.8,1790000001,null]\n[-118.4,44.80".utf8).write(to: file)
   try fm.setAttributes([.posixPermissions: 0o444], ofItemAtPath: file.path)
-  let l = try TrackLog(folder: f); #expect(!l.summary.on && l.summary.end == "closed" && l.summary.points == 1); #expect(l.lines(from: 0).count == 2 && l.summary.lines == 2)
+  let l = TrackLog(folder: f); #expect(!l.summary.on && l.summary.end == "closed" && l.summary.points == 1); #expect(l.lines(from: 0).count == 2 && l.summary.lines == 2)
   #expect(throws: (any Error).self) { try l.start(at: t0.addingTimeInterval(900)) }
   try fm.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
   try l.start(at: t0.addingTimeInterval(900)); try l.add(fix(500, 901)); l.stop(at: t0.addingTimeInterval(950))
   #expect(l.lines(from: 0).count == l.summary.lines && l.summary.lines == 6)
-  let again = try TrackLog(folder: f); #expect(again.summary == l.summary && again.summary.points == 2 && again.summary.since == 1_790_000_900)
+  let again = TrackLog(folder: f); #expect(again.summary == l.summary && again.summary.points == 2 && again.summary.since == 1_790_000_900)
 }
 @Test func aTrackThatCannotBeReadIsLeftAlone() throws {
   let f = folder(), file = f.appendingPathComponent("track.jsonl"), fm = FileManager.default
-  var l: TrackLog? = try TrackLog(folder: f); try l!.start(at: t0); try l!.add(fix(0, 1)); l!.stop(at: t0.addingTimeInterval(9)); l = nil
+  var l: TrackLog? = TrackLog(folder: f); try l!.start(at: t0); try l!.add(fix(0, 1)); l!.stop(at: t0.addingTimeInterval(9)); l = nil
   let was = try Data(contentsOf: file); try fm.setAttributes([.posixPermissions: 0o200], ofItemAtPath: file.path)
-  let n = try TrackLog(folder: f); #expect(throws: (any Error).self) { try n.start() }
+  let n = TrackLog(folder: f); #expect(throws: (any Error).self) { try n.start() }
   try fm.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path); #expect(try Data(contentsOf: file) == was)
   n.reload(); #expect(n.summary.points == 1); try n.start(at: t0.addingTimeInterval(60)); #expect(n.summary.on && n.lines(from: 0).count == 4)
 }

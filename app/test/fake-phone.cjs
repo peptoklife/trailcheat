@@ -21,7 +21,7 @@ exports.start = function (www, data) {
   const tidy = (c) => { const files = fs.readdirSync(path.join(off, c)), i = path.join(off, c, 'index'), text = fs.existsSync(i) ? fs.readFileSync(i, 'utf8') : '', named = new Set(text.match(/"f":"[0-9a-f]{28}"/g) || []);
     for (const f of files) if (f.endsWith('.part') || (/^[0-9a-f]{28}$/.test(f) && !named.has(`"f":"${f}"`))) fs.rmSync(path.join(off, c, f)); return text; };
   const does = {
-    storeOpen() {
+    storeOpen() { if (calls.noDisk) throw bad('FILE');
       const caches = {};
       for (const c of fs.readdirSync(off)) caches[c] = tidy(c);
       return { path: off, caches };
