@@ -3293,7 +3293,7 @@
           var weight = destinationWeight.get(p) || 0;
           // "Paiute Trail" is the Paiute ATV Trail System, before two streets of that name: a riding place that starts so and has every word
           if (words.length > 1 && /^Riding place/.test(p[1]) && name.indexOf(words[0] + ' ') === 0 && words.every(function (w) { return (' ' + name + ' ').indexOf(' ' + w + ' ') >= 0; })) score = 0;
-          var first = name === q && p[1] === 'Town or place' ? 1 : 0;      // a town of exactly that name goes before everything else ("Moab")
+          var first = 0;      // 1 for every town of exactly that name put hamlets before the Rubicon Trail and Moab's Hidden Valley: a town wins by its rank already
           if (p[1] === 'Park') {
             if (name === q + ' national park') { score = rank = 0; weight = 100; first = 2; }      // but "Zion" is the park, before the villages of that name
             // A park over several squares is one row, and opens as a whole
