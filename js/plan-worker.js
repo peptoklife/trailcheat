@@ -357,6 +357,7 @@ function stopped(s, kind, d) {        // a gate or barrier that this vehicle can
 //   days   [first, last]: "2026-11-12" once, "11-10" every year; the first may be "", a missing or empty last one: no end is known
 //   late 1 a yearly closure that can go on after its last day (until the road is dry): used last for 93 days after it
 //   usual  the day the agency itself says it usually opens: from then on the road is used last
+//   look   our own day to look again, the same as in the rule on the map: from the next day on the road is used last, with "check first". Without it a closure with no end stays closed
 //   unsure why the words do not settle who, where or when: used last, and said
 // A closure without an end stays: how long ago it was read opens no road.
 var NEARBY = 20, DAY = 864e5, NOROADS = /^(fr|fs|nf|nfd|nfsr|fsr|usfs|forest road|forest service road|forest route)( |(?=\d))/;
@@ -372,7 +373,7 @@ function readRules(d) {
   function good(s, h) {
     return !!s && typeof s.name === 'string' && !!s.name && (/^(all|motor|wheels)$/.test(s.who) || words(s.who)) && (s.on === undefined || words(s.on)) && (s.not === undefined || words(s.not)) &&
       (s.in === undefined || Array.isArray(s.in) && s.in.length > 0 && s.in.every(box)) && (!s.way || lines(h.way)) && (!s.shape || Array.isArray(h.shape) && h.shape.length > 0 && h.shape.every(rings)) && !!(s.on || s.in || s.way || s.shape) && !!(s.on || s.unsure || s.shape) &&
-      (s.days === undefined || Array.isArray(s.days) && s.days.length === 2 && s.days.every(day)) && (s.usual === undefined || day(s.usual)) && (s.unsure === undefined || typeof s.unsure === 'string');
+      (s.days === undefined || Array.isArray(s.days) && s.days.length === 2 && s.days.every(day)) && (s.usual === undefined || day(s.usual)) && (s.look === undefined || day(s.look)) && (s.unsure === undefined || typeof s.unsure === 'string');
   }
   (d && d.v === 1 && Array.isArray(d.hikes) ? d.hikes : []).forEach(function (h, n) {
     if (!h || typeof h !== 'object') { whole = false; return; }
@@ -395,11 +396,11 @@ function calls(name) {
   return out;
 }
 function whom(s, kind) { return s.who === 'all' || (s.who === 'motor' ? !!MOTOR[kind] : s.who === 'wheels' ? kind !== 'foot' : Array.isArray(s.who) && s.who.indexOf(kind) >= 0); }
-// How a closure stands on a day ("2027-01-10"): '' not in force, 'shut', or used last: 'unsure', 'usual' (usually open by then), 'after' (its end is less than a month ago, so it may have been renewed; or it can go on)
+// How a closure stands on a day ("2027-01-10"): '' not in force, 'shut', or used last: 'unsure', 'usual' (usually open by then), 'look' (our day to look again is over), 'after' (its end is less than a month ago, so it may have been renewed; or it can go on)
 function stands(s, date) {
   if (Array.isArray(date)) {              // two days may count: closed on either is closed
     var all = date.map(function (d) { return stands(s, d); });
-    return ['shut', 'unsure', 'after', 'usual'].filter(function (x) { return all.indexOf(x) >= 0; })[0] || '';
+    return ['shut', 'unsure', 'after', 'look', 'usual'].filter(function (x) { return all.indexOf(x) >= 0; })[0] || '';
   }
   var a = (s.days || [])[0] || '', b = (s.days || [])[1] || '', yes = s.unsure ? 'unsure' : 'shut';
   if (/^\d\d-/.test(a || b)) {
@@ -414,6 +415,7 @@ function stands(s, date) {
   }
   if (a && date < a) return '';
   if (s.usual && date >= s.usual) return 'usual';
+  if (s.look && date > s.look) return 'look';
   if (b && date > b) return Date.parse(date) - Date.parse(b) < 31 * DAY ? 'after' : '';
   return yes;
 }

@@ -8,6 +8,8 @@ with a "Closed" rule says by hand what the words mean: "shut" is a list of closu
   days    [first, last] as in the rule; an empty or missing last one: no end is known, and it stays closed until somebody has read that it is open
   late 1  a yearly closure that can go on after its last day ("until the road is dry"; "dry" or "longer" in the rule): used last for 93 days after it
   usual   the day by which the agency itself says it usually opens or plans to ("late May or June": June 30): from then on used last, with "check first"
+  look    our own day to look again, the same as in the rule ("look" there): closed through that day, then used last with "check first"
+  hand 1  no end is known: closed until somebody has read that it is open, also after the map's day to look again (tools/check_rows.py asks for one of the two)
   unsure  a sentence: why the words do not settle who, where or when. Used last and said, never left out
 A road is left out only by its name or number: an outline alone would close the open roads in it, so it is always "unsure" ("shape" is for words that close them all).
 tools/check_permits.py calls wrong(), tools/check_first.py calls due(); tools/check_shut.js tests the same against the planner's roads.
@@ -16,7 +18,7 @@ import datetime
 import re
 
 KINDS = ("car", "utv", "atv", "motorcycle", "bicycle", "foot")
-FIELDS = {"name", "who", "days", "late", "usual", "way", "on", "not", "in", "unsure", "shape"}
+FIELDS = {"name", "who", "days", "late", "usual", "way", "on", "not", "in", "unsure", "shape", "look", "hand"}
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 ONCE, YEARLY = r"\d{4}-\d\d-\d\d", r"\d\d-(\d\d|sat1|sun1|mon1|tue1)"
 
@@ -155,6 +157,10 @@ def wrong(h):
             bad(f"the words of the place do not name {b or a}")
         if "late" in s and not (s["late"] == 1 and re.fullmatch(YEARLY, b)):
             bad("late is 1, for a closure with a last day every year")
+        if "hand" in s and (s["hand"] != 1 or b or s.get("look")):
+            bad("hand is 1, for a closure without an end or a day to look")
+        if "look" in s and (b or not any(r[3:] == [s["look"], "look"] for r in rules)):
+            bad("look is the day to look again of the rule, for a closure without an end")
         if "usual" in s:
             if b or not re.fullmatch(ONCE, s["usual"]) or not h["read"] < s["usual"]:
                 bad("usual is a day after the one we read it, for a closure without an end")
