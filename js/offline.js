@@ -293,7 +293,13 @@
     return !!n && (n.saveData === true || n.type === 'cellular' || /2g|3g/.test(n.effectiveType || ''));
   }
   async function copySite(job) {
-    var name = 'bcm-site-' + Date.now(), c = await caches.open(name), files = [FONT, 'js/plan-worker.js', 'js/pack-worker.js', 'js/ski3d.js', 'ski/app/js/cable.js'].concat([1, 2, 3, 4, 6, 8].map(function (n) { return 'ski/app/img/lift-' + n + '.svg'; })), seen = {};
+    // CacheStorage lists caches in creation order. A clock correction can
+    // otherwise leave an older copy permanently ahead of its replacement.
+    var previous = (await caches.keys()).filter(function (n) { return n.indexOf('bcm-site-') === 0; }).reverse();
+    var stamp = previous.reduce(function (latest, n) {
+      return Math.max(latest, (Number(n.slice(9)) || 0) + 1);
+    }, Date.now());
+    var name = 'bcm-site-' + stamp, c = await caches.open(name), files = [FONT, 'js/plan-worker.js', 'js/pack-worker.js', 'js/ski3d.js', 'ski/app/js/cable.js'].concat([1, 2, 3, 4, 6, 8].map(function (n) { return 'ski/app/img/lift-' + n + '.svg'; })), seen = {};
     // The closure lists (about 950 KB) only for a saved area where they say something.
     var lists = [['js/idaho-closures.json', B.closures], ['js/forest-orders.json', B.orders]].filter(function (l) {
       return !l[1] || list.concat(job.rec || []).some(function (r) { return l[1].covers([r.box[0] - 0.3, r.box[1] - 0.3, r.box[2] + 0.3, r.box[3] + 0.3]); });
@@ -302,7 +308,6 @@
       // On a metered connection keep a complete previous edition, including
       // the readers for its lists. New readers can require additional regions.
       if (!job.rec && sparing() && lists.length) {
-        var previous = (await caches.keys()).filter(function (n) { return n.indexOf('bcm-site-') === 0 && n < name; }).sort().reverse();
         for (var j = 0; j < previous.length; j++) {
           var old = await caches.open(previous[j]);
           if (!(await old.match(ROOT + 'copy-is-whole'))) continue;
@@ -332,8 +337,7 @@
       if (job.stop.signal.aborted) throw stopped();
       await c.put(ROOT + 'copy-is-whole', new Response('yes'));
     } catch (e) { await caches.delete(name); throw e; }
-    await Promise.all((await caches.keys()).filter(function (n) { return n.indexOf('bcm-site-') === 0 && n < name; })
-      .map(function (n) { return caches.delete(n); }));
+    await Promise.all(previous.map(function (n) { return caches.delete(n); }));
   }
   function newJob(tell) { return { stop: new AbortController(), fails: 0, waiting: false, refused: false, tell: tell || function () {} }; }
 
@@ -469,7 +473,8 @@
     try {
       await copySite(quiet);
       if (quiet.stop.signal.aborted) return;
-      if (Date.now() - layersAt < 3 * 86400000) return;
+      var age = Date.now() - layersAt;
+      if (age >= 0 && age < 3 * 86400000) return;
       AREAS = null;
       var lc = await caches.open('bcm-layers');
       var all = await areas();

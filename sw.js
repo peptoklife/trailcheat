@@ -91,7 +91,7 @@ function home(url) {
   return m ? new URL(ROOT + 'layers/' + m[1] + '/' + m[2]) : null;
 }
 async function saved(key, pin) {
-  var names = (await caches.keys()).filter(function (n) { return n.indexOf('bcm-site-') === 0; }).sort().reverse();
+  var names = (await caches.keys()).filter(function (n) { return n.indexOf('bcm-site-') === 0; }).reverse();
   if (pin) names = names.filter(function (n) { return n === pin; });
   for (var i = 0; i < names.length; i++) {
     var c = await caches.open(names[i]);
