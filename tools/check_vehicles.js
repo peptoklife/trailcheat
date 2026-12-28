@@ -16,7 +16,7 @@ box.self = box; vm.createContext(box);
 box.importScripts = f => vm.runInContext(read(ROOT, 'js', f), box);
 if (before < 0) box.importScripts('vehicles.js');
 vm.runInContext(read(ROOT, 'js', 'plan-worker.js').replace(/^'use strict';/m, ''), box);
-const ride = read(ROOT, 'js', 'ride.js'), expr = vm.runInContext('(' + /  function open\(field, d\) \{[\s\S]*?\n  \}\n/.exec(ride)[0] + ')', box);
+const ride = read(ROOT, 'js', 'ride.js'), expr = vm.runInContext('(' + /  function open(?:On)?\(field, d\) \{[\s\S]*?\n  \}\n/.exec(ride)[0] + ')', box);
 const says = { all: a => a.every(Boolean), any: a => a.some(Boolean), '!': a => !a[0], '==': a => a[0] === a[1], '<=': a => a[0] <= a[1], '>=': a => a[0] >= a[1],
   '+': a => a.reduce((x, y) => x + y), '*': a => a[0] * a[1], length: a => a[0].length, slice: a => a[0].slice(a[1], a[2]), in: a => a[1].includes(a[0]) };
 function run(e, p) {
@@ -184,8 +184,8 @@ if (before < 0) {
   Object.assign(says, { '!=': a => a[0] !== a[1] });
   const part = (from, to) => { const i = ride.indexOf(from), j = ride.indexOf(to, i); if (i < 0 || j < 0) throw new Error('js/ride.js has no ' + from); return ride.slice(i, j); };
   // what filters() leans on, cut out of the file: the words it reads, the dates, the note's reading and the filters themselves
-  const view = vm.runInContext('(function (B, VEHICLES) { var kind, dayIs, notes, on = true, day = { value: "" };\n' + part('  var ASK =', '  function today') + part('  function today', '  function dayNumber') +
-    'function dayNumber() { return dayIs; }\n' + part('  // "06/16-09/14" in the data', '  // BLM words like') + part('  function month(', '  function limitsSeen') + part('  function limitsSeen', '  function narrow') +
+  const view = vm.runInContext('(function (B, VEHICLES) { var kind, dayIs, notes, on = true;\n' + part('  var ASK =', '  function today') +
+    'function dayNumbers() { return [].concat(dayIs); }\n' + part('  // "06/16-09/14" in the data', '  // BLM words like') + part('  function month(', '  function limitsSeen') + part('  function limitsSeen', '  function narrow') +
     part('  function filters()', '  // ---- A closure wins over a record') + 'return { at: function (k, d) { kind = k; dayIs = d; return filters(); }, words: B.closedWords, wide: B.utvWidth }; })', box);
   const has = (e, p) => !Array.isArray(e) ? e : e[0] === 'has' ? e[1] in p : e[0] === 'literal' || e[0] === 'get' ? run(e, p) : ['all', 'any', '!', 'in', '==', '!=', '<=', '>='].includes(e[0]) ? says[e[0]](e.slice(1).map(x => has(x, p))) : run(e, p);
   const words = ['BLM: ', 'State record: '].flatMap(by => [48, 50, 60, 65].map(w => by + 'Only vehicles ' + w + ' inches wide or less'))
@@ -218,6 +218,11 @@ if (before < 0) {
   [['BLM: Closed Dec 1 - Apr 15', 1227, 'closed on X, listed 04/16 to 11/30'], ['BLM: Closed March 1 - February 28', 1227, 'closed on X'], ['BLM: Closed January 1 - February 28. Closed November 1 - December 31', 115, 'closed on X, listed 03/01 to 10/31'],
     ['BLM: Closed March 25 - May 15 5:00AM - 9:00AM', 401, 'closed at some hours on X, listed at all hours 05/16 to 03/24'], ['BLM: Closed April 1 - May 31. Closed September 1 - October 31', 415, 'closed on X, listed 11/01 to 03/31 and 06/01 to 08/31'], ['BLM: Closed January 1 - December 31', 415, 'closed on X'], ['', 415, '']]
     .forEach(([note, d, want]) => { const got = row(note, d); if (got !== want) { limits++; console.log('A ROW READ WRONG', note, d, '|', got, '| not', want); } });
+  // Two dates at once (two time zones around midnight, a wide view): what is closed on one of them is closed
+  [[[1231, 101], true], [[1230, 1231], false]].forEach(([d, shut]) => {
+    const p = { motor: true, use: 'ATV trail', note: 'BLM: Closed January 1 - April 30' }, f = view({ width50: NARROW, held: n => n === 'trails' ? [{ properties: p }] : [] }, box.VEHICLES).at('atv', d);
+    if (!(has(f.blm, p) || has(f.unsure, p)) !== shut) { limits++; console.log('TWO DATES', d, 'ride view', has(f.blm, p)); }
+  });
   console.log(limited + ' limits in notes: ride view, planner and popup differ ' + limits + ' times');
 }
 // ---- The list of the agency that runs a trail beats OpenStreetMap (OFFICIAL in tools/build_routes.py), for the vehicles it names and no others
