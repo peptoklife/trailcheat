@@ -40,7 +40,7 @@ const places = [
   ['Sand Hollow', 'Sand Hollow/homedale', [-116.75, 43.82]], ['Black Canyon', 'Black Canyon/cascade', [-116.1, 43.9]], ['Narrows', 'Narrows/bramwell', [-80.81, 37.33]], ['Smoky Mountain', 'Smoky Mountain/royalblue', [-84.2, 36.2]],
   ['Cathedral Rock', 'Cathedral Rock/redrocknv', [-115.65, 36.25]], ['Telluride', 'Telluride/sodasprings', [-111.78, 42.54]], ['Pikes Peak', 'Pikes Peak/grantspass', [-123.1, 42.4]],
   ['Hollister', 'Hollister/hollister', null, 'Town or place'], ['Carlsbad', 'Carlsbad/', null, 'Town or place'], ['Oceano', 'Oceano/oceanodunes', null, 'Town or place'], ['Mesa', 'Mesa/', null, 'Town or place'], ['St. Anthony', 'Saint Anthony/', null, 'Town or place'],
-  ['Boise', 'Boise/boise', null, 'Town or place'], ['Washington', 'Washington/', null, 'Town or place'], ['stgeorge', 'Saint George/stgeorge', null, 'Town or place'], ['St. George', 'Saint George/stgeorge', null, 'Town or place'], ['Hollister', 'Hollister/hollister'], ['Zion', 'Zion/kincardine', [-81.55349, 43.94831], 'Town or place'], ['Angels Landing', 'Angels Landing/zion'], ['angels landing in zion', 'Angels Landing/zion'], ['cathedral rock sedona', 'Cathedral Rock/sedona']
+  ['Boise', 'Boise/boise', null, 'Town or place'], ['Washington', 'Washington/', null, 'Town or place'], ['stgeorge', 'Saint George/stgeorge', null, 'Town or place'], ['St. George', 'Saint George/stgeorge', null, 'Town or place'], ['Hollister', 'Hollister/hollister'], ['Zion', 'Zion/kincardine', [-81.55349, 43.94831], 'Town or place'], ['Angels Landing', 'Angels Landing/zion'], ['The Rubicon', 'Rubicon Trail/tahoe'], ['The Needles California', 'The Needles/sequoia'], ['The Grotto Utah', 'The Grotto Trailhead/zion'], ['angels landing in zion', 'Angels Landing/zion'], ['cathedral rock sedona', 'Cathedral Rock/sedona']
 ];
 // ski areas: [text, the ski area's box, its place in the list, the row before it]
 const skis = [['Telluride', [-107.86, 37.9, -107.8, 37.95], 1, 'ophir'], ['Silverton', [-107.68, 37.87, -107.64, 37.9], 1, 'animas'], ['Mount Hood', [-121.7, 45.31, -121.63, 45.36], 1, 'mounthood'], ['Mount Shasta', [-122.24, 41.3, -122.18, 41.35], 1, 'mccloud'],
@@ -49,7 +49,7 @@ let wrong = 0;
 for (const quick of [false, true]) {
   if (quick) for (const id of Object.keys(landmarks)) delete landmarks[id];
   for (const [text, want, at, kind] of places) {
-    if (quick && /royalblue|grantspass/.test(want)) continue;      // summits: they come with the lists of the squares nearby
+    if (quick && /royalblue|grantspass|sequoia|Grotto/.test(want)) continue;      // summits: they come with the lists of the squares nearby
     const o = look(text, at)[0], [name, area] = want.split('/');
     if (o && o.p[0].startsWith(name) && (!area || o.a.id === area) && (!kind || o.p[1] === kind)) continue;
     wrong++;

@@ -3385,6 +3385,11 @@
           if (!ok && !close) continue;
           var score = close ? (name.length - (saint || run).length < 3 ? 0 : 1) : name === q ? 0 : name.indexOf(q) === 0 ? 1 : name.indexOf(words[0]) === 0 || name.indexOf(' ' + words[0]) >= 0 ? 2 : 3;
           var p = rows[i], rank = types[i].rank;
+          if (the) {                           // "The Needles" is the summit before the town of Needles, "The Rim" also Under the Rim
+            if (index.the[i] && !score) rank = 0;
+            else if (name.indexOf(' the ' + q) >= 0) score = 1;
+            else if (score === 1 && !index.the[i]) score = 2;
+          }
           if (rows !== featured && featured && featured.some(function (r) {   // a trail has one row; two valleys may share a name
             if (r[0] === p[0] && /^Riding place/.test(r[1])) return Math.hypot((r[2] - (p.length > 4 ? (p[2] + p[4]) / 2 : p[2])) * k, r[3] - (p.length > 4 ? (p[3] + p[5]) / 2 : p[3])) < 0.12;      // the riding place, not one of its signs or ramps
             return r[0] === p[0] && r[1] === p[1] && (/trail|road/i.test(p[1]) && !/trailhead/i.test(p[1]) || Math.hypot((r[2] - (p.length > 4 ? (p[2] + p[4]) / 2 : p[2])) * k, r[3] - (p.length > 4 ? (p[3] + p[5]) / 2 : p[3])) < 0.01);
