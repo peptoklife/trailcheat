@@ -201,6 +201,7 @@ html:not(.embed-idle):not(.standing) .map-page { --bar-h: calc(var(--header-row)
 .ski-beyond { display: flex; align-items: center; min-height: 44px; margin-top: 4px; color: #a3201a; font-size: 14px; font-weight: 600; }
 .ski-beyond[hidden] { display: none; }
 .first-word, .pop p.first-word { color: #a3201a; font-weight: 700; }
+@media (max-width: 699px) { body:has(.maplibregl-popup .spot-menu) #ski-bar { display: none; } }      /* a phone: the ski card lay on the popup and hid its name and first closure lines; it is back when the popup closes */
 @media (max-width: 699px) { body:has(.pop[data-backcountry]) #ski-bar, body:has(.pop[data-backcountry]) #ski-back { display: none; } }
 .tool-btn.ghost { background: #fff; color: var(--brand); border: 1.5px solid var(--brand); }
 .ski-show[hidden] { display: none; }

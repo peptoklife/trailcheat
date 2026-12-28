@@ -63,6 +63,12 @@ function trip(g, from, to, shut, date, kind) {
     is('no name never means a road with one', trip(g, A, B, place(bare)), { ok: true, km: 10 });
     is('no name with neither is a broken entry', W.readRules({ v: 1, hikes: place({ name: 'Here', who: 'all', on: ['no name'] }) }).whole, false);
   }
+  const square = (w, s, e, n) => [P(w, s), P(e, s), P(e, n), P(w, n), P(w, s)], ground = (outline, more) => place(Object.assign({ name: 'A park', who: ['atv', 'utv'], shape: 1 }, more), { shape: outline });
+  is('an outline closed to some machines: every road in it, for them only', ['utv', 'motorcycle', 'car', 'foot'].map(k => trip(g, A, B, ground([[square(-1.5, -1, 2, 1)]]), '2027-01-10', k).km), [28, 10, 10, 10]);
+  is('a hole in the outline is not part of it', [P(4, -3), P(0, -3)].map((to, i) => trip(g, [P(4, -1), P(0, -1)][i], to, ground([[square(-2, -6, 6, -0.1), square(3, -5, 5, -0.2)]]), '2027-01-10', 'utv').ok), [true, false]);
+  is('in an outline, only the roads without a name', trip(g, A, B, ground([[square(-1.5, -1, 2, 1)]], { on: ['no name'] }), '2027-01-10', 'utv'), { ok: true, km: 10 });
+  is('two outlines', trip(g, A, P(-6, -5), ground([[square(1, -1, 2, 1)], [square(-7, -4, -5, -2)]]), '2027-01-10', 'atv').ok, false);
+  is('the road outside the outline stays open', trip(g, B, P(2.4, 0), ground([[square(-1.5, -1, 2, 1)]]), '2027-01-10', 'utv'), { ok: true, km: 3 });
   is('a straight leg out of it', W.solve(g, 'car', 110, [P(0.5, 0), B], [false, true], '2027-01-10', shut), [{ straight: true, inside: [['x/0'], []], over: { 'x/0': 'shut' } }]);
   is('a box around the trip\'s square only', trip(g, A, B, place(main, { box: [-90, 30, -89, 31] })), { ok: true, km: 10 });
   is('another "shut" than this reads', trip(g, A, B, place({ name: 'x', who: 'nobody', on: ['12'] })), { ok: true, km: 10 });
@@ -136,6 +142,8 @@ is('no days at all', ['2031-07-01'].map(on(undefined)), ['shut']);
 is('usually open by then', ['2027-05-30', '2027-05-31', '2029-01-01'].map(on(['', ''], { usual: '2027-05-31' })), ['shut', 'usual', 'usual']);
 is('two days: closed on either is closed', W.stands({ days: ['2027-01-01', '2027-03-01'] }, ['2026-12-31', '2027-01-01']), 'shut');
 is('may open on some days of the week, and single days', ['2027-01-14', '2027-01-15', '2027-01-17', '2027-01-18', '2027-01-19'].map(on(['', ''], { unsure: 'Why.', opens: { week: [5, 6, 0], also: ['2027-01-18'] } })), ['shut', 'unsure', 'unsure', 'unsure', 'shut']);
+is('our day to look again: closed through it, then check first', ['2027-03-20', '2027-03-21', '2029-01-01'].map(on(['2026-12-10', ''], { look: '2027-03-20' })), ['shut', 'look', 'look']);
+is('unsure, and a day to look', ['2027-03-20', '2027-03-21'].map(on(['', ''], { look: '2027-03-20', unsure: 'Why.' })), ['unsure', 'look']);
 is('unsure', ['2027-01-10'].map(on(['', ''], { unsure: 'Why.' })), ['unsure']);
 is('names', ['cherry gap road', '13s77', 'fr 13s77'].map(n => W.calls('Cherry Gap Road (FR 013S77)').includes(n)), [true, true, true]);
 is('numbers', [W.calls('FR 0178').includes('178'), W.calls('Kents Lake Road (Fr 137)').includes('137'), W.calls('CA 180').includes('180')], [true, true, false]);
@@ -203,7 +211,25 @@ const TRIPS = [
   ['Tuscobia Trail in Price County, winter', ['clamlake'], 'atv', '2027-01-10', [-90.66, 45.907], [-90.46, 45.933], 'tuscobia-price/0', 'off'],
   ['Tuscobia Trail in Price County, summer', ['clamlake'], 'atv', '2027-07-15', [-90.66, 45.907], [-90.46, 45.933], 'tuscobia-price/0', 'free'],
   ['Brighton to Park City in January', ['parkcity', 'saltlakecity'], 'car', '2027-01-10', [-111.583, 40.603], [-111.499, 40.622], 'guardsman-pass/0', 'off'],
-  ['Kitchen Creek Road below its gate stays open', ['cuyamaca'], 'car', '2027-03-01', [-116.45, 32.745], [-116.45, 32.755], 'kitchen-creek-road/0', 'free']
+  ['Kitchen Creek Road below its gate stays open', ['cuyamaca'], 'car', '2027-03-01', [-116.45, 32.745], [-116.45, 32.755], 'kitchen-creek-road/0', 'free'],
+  ['Mud Springs trails by bicycle, April 16', ['moab'], 'bicycle', '2027-04-16', [-109.41005, 38.43555], [-109.42004, 38.43297], 'mud-springs/0', 'off'],
+  ['Mud Springs trails by bicycle, July 18', ['moab'], 'bicycle', '2027-07-18', [-109.41005, 38.43555], [-109.42004, 38.43297], 'mud-springs/0', 'off'],
+  ['Mud Springs trails on foot, April 16', ['moab'], 'foot', '2027-04-16', [-109.41005, 38.43555], [-109.42004, 38.43297], 'mud-springs/0', 'off'],
+  ['Mud Springs trails on foot, August 1', ['moab'], 'foot', '2027-08-01', [-109.41005, 38.43555], [-109.42004, 38.43297], 'mud-springs/0', 'off'],
+  ['Mud Springs trails on foot, October 1', ['moab'], 'foot', '2027-10-01', [-109.41005, 38.43555], [-109.42004, 38.43297], 'mud-springs/0', 'off'],
+  ['Mud Springs trails by bicycle, August 1', ['moab'], 'bicycle', '2027-08-01', [-109.41005, 38.43555], [-109.42004, 38.43297], 'mud-springs/0', 'off'],
+  ['Mud Springs trails by bicycle, October 1', ['moab'], 'bicycle', '2027-10-01', [-109.41005, 38.43555], [-109.42004, 38.43297], 'mud-springs/0', 'off'],
+  ['The road to the Confluence by car', ['moab'], 'car', '2026-12-28', [-109.86205, 38.15896], [-109.86854, 38.1784], 'confluence-road-damage/0', 'off'],
+  ['Elephant Hill\'s loop beside it stays open', ['moab'], 'car', '2026-12-28', [-109.86205, 38.15896], [-109.84255, 38.15186], 'confluence-road-damage/0', 'free'],
+  ['Colorado River Overlook Road by car', ['moab'], 'car', '2026-12-28', [-109.76053, 38.17504], [-109.78536, 38.19401], 'overlook-road-washout/0', 'off'],
+  ['Colorado River Overlook Road by bicycle', ['moab'], 'bicycle', '2026-12-28', [-109.76053, 38.17504], [-109.78536, 38.19401], 'overlook-road-washout/0', 'free'],
+  ['Highway 128 through the works on foot', ['moab'], 'foot', '2026-12-28', [-109.57461, 38.60272], [-109.53, 38.6117], 'river-road-works/0', 'off'],
+  ['Highway 128 through the works by car', ['moab'], 'car', '2026-12-28', [-109.57461, 38.60272], [-109.53, 38.6117], 'river-road-works/0', 'free'],
+  ['Fish Creek Wash in Anza-Borrego, UTV', ['ocotillowells'], 'utv', '2027-01-10', [-116.2126, 33.0040], [-116.23, 33.025], 'anza-borrego/0', 'off'],
+  ['Fish Creek Wash in Anza-Borrego, dirt bike', ['ocotillowells'], 'motorcycle', '2027-01-10', [-116.2126, 33.0040], [-116.23, 33.025], 'anza-borrego/0', 'free'],
+  ['Pumpkin Patch Trail in Ocotillo Wells, UTV', ['ocotillowells'], 'utv', '2027-01-10', [-116.08999, 33.20625], [-116.0866, 33.21786], 'anza-borrego/0', 'free'],
+  ['Red Rock State Park on foot', ['jerome', 'sedona'], 'foot', '2026-12-28', [-111.83218, 34.81244], [-111.83073, 34.80874], 'red-rock-state-park/0', 'off'],
+  ['Slide Rock State Park by bicycle', ['sedona'], 'bicycle', '2026-12-28', [-111.7527, 34.9430], [-111.7539, 34.9474], 'slide-rock-state-park/0', 'off']
 ];
 TRIPS.forEach(([what, squares, kind, date, from, to, key, want]) => {
   const list = areas.filter(a => squares.includes(a.id)), h = rules.filter(r => r.id === key.split('/')[0]);
