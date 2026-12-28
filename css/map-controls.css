@@ -808,6 +808,9 @@
     font-family:inherit; font-size:15px; font-weight:600;
   }
   #phone-actions #phone-pin { border-left:1px solid var(--line); }
+  /* Above Record and Drop pin, not under them; the note about a saved area goes above that */
+  html:not(.standing) .view3d-note { bottom:calc(110px + var(--safe-b)); }
+  html.in-3d:not(.standing) .offline-note { bottom:calc(144px + var(--safe-b)); }
   html:has(#phone-actions):not(:has(#locate[aria-pressed=true]:not(.busy))) #phone-actions::before {
     content:'+'; position:fixed; left:50%; bottom:calc(50dvh - 54px - var(--safe-b));
     transform:translate(-50%,50%); color:#103c32; font:24px/1 sans-serif;
