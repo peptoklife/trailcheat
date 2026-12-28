@@ -447,8 +447,8 @@ class Records:
             shut = row[0] == "X" and row[2:] == ["all"]
             # an open trail of another name beside the closed one is not the closed one
             sure = share >= SURE and same_road(name, self.number[r]) and not (shut and name and not same_trail(name, row[1]))
-            # the Forest Service's own use map outranks its road list; then the closer line
-            rank = (sure, row[0] != "N", row[0] in ("X" if areas.ONTARIO else "RT"), share, -off / count)
+            # the Forest Service's own use map outranks its road list; then the closer line. Ontario: two records of one trail, one with a season: the season holds
+            rank = (sure, row[0] != "N", row[0] in ("X" if areas.ONTARIO else "RT"), sure and areas.ONTARIO and "Closed" in str(row[3:4]), share, -off / count)
             if share >= MAYBE and shut and (closed is None or rank > closed[0]):
                 closed = (rank, r, sure)
             elif share >= MAYBE and not shut and (best is None or rank > best[0]):
