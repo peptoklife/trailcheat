@@ -37,7 +37,7 @@
   eyeHeight();
   document.addEventListener('bcm:units', function () {
     eyeHeight();
-    shown.forEach(function (s) { s.el.childNodes[1].textContent = B.units.distance(s.d, s.d < 16093 ? 1 : 0); });
+    if (on && !arriving) soon();           // the names get their new widths
   });
   var peaksBox = document.createElement('div');
   peaksBox.className = 'stand-peaks';
@@ -332,19 +332,29 @@
       peaksBox.appendChild(s.el);
     });
     shown.forEach(function (s) { s.w = s.el.offsetWidth; });
+    measure();
     names();
     tell();
   }
   function soon() { if (!thinking) thinking = setTimeout(think, 250); }
+  // What lies over the hills: no name goes under it. [left, top, right, bottom] in the picture.
+  var over = [];
+  function measure() {
+    var m = map.getContainer().getBoundingClientRect();
+    over = ['back-map', 'base', 'dial', 'stand-bar'].map(function (id) { return $(id) && $(id).getBoundingClientRect(); }).filter(function (r) { return r && r.width && r.height; })
+      .map(function (r) { return [r.left - m.left, r.top - m.top, r.right - m.left, r.bottom - m.top]; });
+  }
   function names() {                       // put each name over its summit, the most prominent first, none on top of another
     var taken = [], most = cam.w < 600 ? 8 : 16, n = 0;
     shown.forEach(function (s) {
-      var p = toScreen(s.e, s.n, s.up), ok = false, y = 0, x = 0;
+      var p = toScreen(s.e, s.n, s.up), ok = false, y = 0, x = 0, from, to;
       if (p && p.x > 4 && p.x < cam.w - 4 && p.y > 40 && p.y < cam.h - 100 && n < most) {
         for (var i = 0; i < 15 && !ok; i++) {                         // five rows; over the summit, then to its right, then to its left
           y = p.y - 52 - Math.floor(i / 3) * 36;
-          x = Math.max(4, Math.min(cam.w - s.w - (y < 100 ? 106 : 64), p.x - [s.w / 2, 8, s.w - 8][i % 3]));       // clear of the dial and the buttons on the right
-          ok = y > 4 && p.x > x && p.x < x + s.w && !taken.some(function (t) {
+          from = 4; to = cam.w - 64;                                   // clear of the buttons on the right
+          over.forEach(function (o) { if (y > o[3] + 4 || y + 38 < o[1]) return; if (o[0] + o[2] < cam.w) from = Math.max(from, o[2] + 6); else to = Math.min(to, o[0] - 6); });
+          x = Math.max(from, Math.min(to - s.w, p.x - [s.w / 2, 8, s.w - 8][i % 3]));
+          ok = y > 4 && x + s.w <= to && p.x > x && p.x < x + s.w && !taken.some(function (t) {
             return (x < t.r + 4 && x + s.w > t.l - 4 && y < t.b + 2 && y + 34 > t.t - 2) ||      // on another name
               (p.x > t.l - 3 && p.x < t.r + 3 && t.t > y && t.t < p.y) ||                       // its line would cross a name
               (t.x > x - 3 && t.x < x + s.w + 3 && y > t.t && y < t.y);                         // it would cover a line
@@ -408,7 +418,7 @@
     if (!on || arriving || !B.compass) return;
     var h = B.compass.heading(), was = following;
     following = B.compass.on() && h !== null;
-    if (was !== following) { fix = 0; say(); }
+    if (was !== following) { fix = 0; say(); tell(); }
     if (!following || drag) return;
     var to = norm(h + fix);
     if (Math.abs(turnBetween(head, to)) < 0.05) return;
@@ -430,6 +440,7 @@
   area.addEventListener('pointerdown', function (e) {
     downAt = Date.now();
     if (on && e.pointerType === 'touch') {
+      if (Object.keys(hands).length === 2) return;                     // a third one, or the side of the hand: the two go on
       hands[e.pointerId] = { x: e.clientX, y: e.clientY };
       if (Object.keys(hands).length === 2) { drag = null; apart = gap(); downAt = 0; return; }      // a pinch: no longer a drag or a tap
     }
@@ -460,15 +471,21 @@
   });
   ['pointerup', 'pointercancel'].forEach(function (n) {
     window.addEventListener(n, function (e) {
+      var pinch = hands[e.pointerId] && Object.keys(hands).length === 2, stays;
+      if (hands[e.pointerId]) apart = 0;
       delete hands[e.pointerId];
-      apart = 0;
+      if (pinch && on && !arriving) {      // the finger that stays goes on turning the view
+        stays = Object.keys(hands)[0];
+        drag = { id: +stays, x: hands[stays].x, y: hands[stays].y, moved: true };
+        return;
+      }
       if (!drag || e.pointerId !== drag.id) return;
       var moved = drag.moved;
       drag = null;
       if (moved && on && !arriving) { stale = true; place(true); soon(); }
     });
   });
-  window.addEventListener('blur', function () { drag = null; hands = {}; });      // the finger was lifted somewhere we cannot see
+  window.addEventListener('blur', function () { drag = null; hands = {}; apart = 0; });      // the finger was lifted somewhere we cannot see
   map.getCanvas().addEventListener('keydown', function (e) {
     var k = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, 3], ArrowDown: [0, -3] }[e.key];
     if (on && /^[-+=_]$/.test(e.key) && !e.metaKey && !e.ctrlKey) { e.preventDefault(); zoomBy(/[+=]/.test(e.key) ? 1.25 : 0.8); return; }
@@ -480,7 +497,12 @@
 
   // ---- What the map must stop doing meanwhile, and get back afterwards
   var HANDLERS = ['dragPan', 'dragRotate', 'scrollZoom', 'boxZoom', 'doubleClickZoom', 'touchZoomRotate', 'touchPitch', 'keyboard'];
-  var hidden = [];
+  var hidden = [], own = maplibregl.Map.prototype;
+  function loud(id) {
+    var l = map.getLayer(id), s = l && String(l.source);
+    return !!l && (l.type === 'symbol' || l.type === 'hillshade' || s.indexOf('radar-') === 0 || ['steep', 'snowdepth', 'cell', 'tax_lots', 'plss', 'plss_towns', 'fires'].indexOf(s) >= 0);
+  }
+  function hush(id) { own.setLayoutProperty.call(map, id, 'visibility', 'none'); if (hidden.indexOf(id) < 0) hidden.push(id); }
   // Road names lie flat on the ground and cannot be read from here, and property and section lines would cover the hills.
   // The aerial photo servers and the steepness server draw each piece on request: the far view would ask them for
   // too much, so the quick USGS photo stands in (drawBase() in js/map.js keeps the others off while B.stand.on() is true).
@@ -488,13 +510,25 @@
   function calm() {
     B.applyBase();
     map.getLayersOrder().forEach(function (id) {
-      if (map.getLayoutProperty(id, 'visibility') === 'none') return;
-      if (['symbol', 'hillshade'].indexOf(map.getLayer(id).type) < 0 && String(map.getLayer(id).source).indexOf('radar-') && ['steep', 'snowdepth', 'cell', 'tax_lots', 'plss', 'plss_towns', 'fires'].indexOf(map.getLayer(id).source) < 0) return;
-      map.setLayoutProperty(id, 'visibility', 'none');
-      if (hidden.indexOf(id) < 0) hidden.push(id);
+      if (map.getLayoutProperty(id, 'visibility') !== 'none' && loud(id)) hush(id);
     });
+    // What other files switch on or off meanwhile (the next radar picture, the ride's names, the radar's wider limits) is only noted, and counts when standing ends.
+    map.setLayoutProperty = function (id, name, value) {
+      if (name !== 'visibility' || !loud(id)) return own.setLayoutProperty.apply(map, arguments);
+      if (value !== 'none') hush(id);
+      else { own.setLayoutProperty.call(map, id, name, value); hidden = hidden.filter(function (h) { return h !== id; }); }
+      return map;
+    };
+    map.addLayer = function (layer) {
+      own.addLayer.apply(map, arguments);
+      if (layer.id !== 'ski3d-credit' && loud(layer.id) && map.getLayoutProperty(layer.id, 'visibility') !== 'none') hush(layer.id);       // js/ski3d.js: that one only carries a credit
+      return map;
+    };
+    map.setMaxBounds = function (box) { back.bounds = box; return map; };
+    map.getMaxBounds = function () { return back.bounds; };
   }
   function calmOff() {
+    delete map.setLayoutProperty; delete map.addLayer; delete map.setMaxBounds; delete map.getMaxBounds;
     hidden.forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible'); });
     hidden = [];
   }
@@ -529,6 +563,7 @@
     phoneButton();
     if (!view) nearSummits();
     soon();
+    if (!bar.contains(document.activeElement)) map.getCanvas().focus({ preventScroll: true });      // the arrow keys, + and - work at once
   }
 
   // ---- A hillside right in front of the visitor would be all there is to see. Then the view opens the most open way with
@@ -545,10 +580,12 @@
     var v = lens();
     return !!B.heights && !chosen() && wall(head) > Math.min(20, v * 0.65 - 2);       // 0.65: where the top edge of the first view is
   }
+  var search = null;
   function findView() {
-    var here = eye, H = B.heights, z = 9, reach = 45000, c = H.px(z, eye.lng, eye.lat), px = H.metresPerPx(z, eye.lat), r = reach / px + 2, far = null;
+    var here = eye, H = B.heights, stop = search = new AbortController(), z = 9, reach = 45000, c = H.px(z, eye.lng, eye.lat), px = H.metresPerPx(z, eye.lat), r = reach / px + 2, far = null;
     var late = new Promise(function (ok) { setTimeout(ok, 3500); });    // slow signal: go by what is here by then
-    Promise.race([Promise.all([H.block(z, c[0] - r, c[1] - r, c[0] + r, c[1] + r).then(function (m) { far = m; }, function () {}), nearSummits()]), late]).then(function () {
+    Promise.race([Promise.all([H.block(z, c[0] - r, c[1] - r, c[0] + r, c[1] + r, stop.signal).then(function (m) { far = m; if (H.forget) H.forget(m); }, function () {}), nearSummits()]), late]).then(function () {
+      stop.abort();                        // what is not here by now is not waited for
       if (!on || !arriving || eye !== here) return;
       open(chosen() ? null : bestView(far, c, px, reach));
     });
@@ -589,6 +626,7 @@
 
   function stand(lngLat) {
     B.only('stand');                       // the bars at the bottom would be in the way
+    ['find', 'panel', 'tools'].forEach(function (id) { if ($(id) && !$(id).hidden) $(id + '-close').click(); });       // on a wide screen one can be open: its results would fly the camera off
     if (!B.inArea(lngLat)) { B.toast('That spot is outside the area this map covers.', true); return; }
     var c = MC.fromLngLat(lngLat), first = !on;
     if (first) {
@@ -636,9 +674,11 @@
   function undo() {
     setTimeout(function () { B.only(); }, 0);
     on = arriving = following = false;
-    drag = null;
+    drag = null; hands = {};
     tell();
-    clearTimeout(timer);
+    clearTimeout(timer); clearTimeout(thinking); thinking = 0;
+    if (search) search.abort();
+    search = null;
     B.closeSpot();
     limits(false);
     normalCamera();
@@ -650,7 +690,7 @@
     map.getContainer().style.background = '';
     peaksBox.textContent = '';
     clearTimeout(settling);
-    shown = []; summits = []; demTiles = null; kept = {};
+    shown = []; summits = []; demTiles = null; kept = {}; blocks = []; blocksFrom = blocksEye = eye = null;
     bar.hidden = true;
     lit();
     document.documentElement.classList.remove('standing');
