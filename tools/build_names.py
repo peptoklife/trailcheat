@@ -123,10 +123,17 @@ def riding_places():
         return {a: [[r[0], r[3] if len(r) > 3 else RIDING, r[1], r[2], 100] for r in rows] for a, rows in json.load(f).items()}
 
 
-def unit_names(known):
-    """National forests, monuments, refuges, state forests by their full name (tools/fetch_units.py), without the parks that a square's own list has."""
+def unit_names(parks):
+    """National forests, parks, monuments, refuges, state forests by their full name (tools/fetch_units.py): area -> rows for famous.json,
+    which Search always has (names.json comes for the states nearby only). A park that a square's own list has keeps that row, with its box."""
+    rows = {}
     with open(os.path.join(areas.ROOT, "data", "unit_names.json")) as f:
-        return {a: [[n, k, x, y, 100] for n, k, x, y in rows if plain(n) not in known] for a, rows in json.load(f).items()}
+        for a, units in json.load(f).items():
+            for n, k, x, y in units:
+                own = parks.get(plain(n)) if k == "Park" else None
+                where = own and (a if a in own else sorted(own)[0])
+                rows.setdefault(where or a, []).append(own[where] if own else [n, k, x, y, 100])
+    return rows
 
 
 def long_trails(folder):
@@ -219,7 +226,11 @@ def main():
         if a not in highlights:
             raise SystemExit(f"data/riding_places.json: {a} is not on the map")
         by_hand[a] = rows
-    parks = {plain(r[0]) for rows in out.values() for r in rows if r[1] == "Park"}
+    parks = {}
+    for a, rows in out.items():
+        for r in rows:
+            if r[1] == "Park":
+                parks.setdefault(plain(r[0]), {})[a] = r
     for a, rows in unit_names(parks).items():
         if a in highlights:
             by_hand[a] = by_hand.get(a, []) + [r for r in rows if r[0] not in {x[0] for x in by_hand.get(a, [])}]

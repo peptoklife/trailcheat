@@ -512,6 +512,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
     under ATV, UTV and dirt bike trips. A state whose page refused or did not answer (Wyoming, New Hampshire, Tennessee, Massachusetts), or says nothing on ATVs that we found (Arkansas, North Carolina), is not in it: the map then says that its rule could not be read. Never fill it from another site.
   - Search finds the riding places by `data/riding_places.json` (official and usual names, square, point), which `tools/build_names.py` puts into `layers/famous.json`: so it finds them without the permits list too. The `aka` of a riding place there must be
     in that file as well (`check_permits.py` says so); run `build_names.py` after a change.
+    A fourth value in a row is another kind (a hike or a scenic road people look for by a name our lines do not carry). `tools/fetch_units.py` -> `data/unit_names.json`: national forests, parks,
+    monuments, refuges, SVRAs and state forests by their full name (USGS PAD-US and the Forest Service, public domain). Run it again after adding squares, then `build_names.py`.
 
 ## Warnings the site must always show
 - MVUM records with dates missing (27 Dec 2026; `nodates` and the `ask_` fields of `settle()` in `js/vehicles.js`, for the map, saved files and the planner alike). About 500 records in 50 areas say "Seasonal" and give no season: drawn dashed,
