@@ -592,6 +592,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   (the dunes only). `trails`: said on the place's trails, not on roads and streets between them. A rule that depends on the weather carries the day it was read.
 - Colorado passes closed for the winter (`tools/county_closures.py` -> `js/county-closures.js`, 27 Dec 2026): typed in by hand from San Miguel County's page, because the MVUM says "all year" there. San Juan County's site refuses
   scripts: its passes are drawn, but said to be "not confirmed" until a person has read https://sanjuancounty.colorado.gov/road (then `"seen": True`). They stay closed until somebody reads that they are open: `check_first.py` reminds on 15 May 2027.
+  - A typed or pasted position (`js/coords.js`, 28 Dec 2026) never lands somewhere else in silence: every way to read it is tried, only one inside the map counts, else Search says it was not understood
+    and goes nowhere. A guess ("west", "longitude first", "Ost, east") stands in the row. A new form goes into `tools/test_coords.js` first. "46N10" and "140/141" are road numbers.
+  - National parks, monuments and shores come before a village of their name; a state or provincial park stands right behind the towns of its name. The lists hold no populations.
 - Live data (the owner asked for snow and weather on 25 Dec 2026 and for active fires on 26 Dec 2026; closures since 26 Dec 2026, see above; still no live road feeds). It loads only when used, shows its source and time, and a failure never looks like "no snow" or "no warning".
   - `js/weather.js`: "Weather and snow" in every popup and under Tools. National Weather Service forecast and active warnings (`api.weather.gov`), snow depth at the spot (NOAA NOHRSC `identify`, metres). The spot goes out rounded to 3 decimals.
   - Layer `snowdepth` ("Snow depth today", off; on in the Snow set): NOAA's daily analysis, 1 km squares, colors as in its own legend (inches).
