@@ -4301,6 +4301,29 @@
      ]
     }
    ]
+  },
+  {
+   "id": "joshuatreeroads",
+   "box": [
+    -116.25,
+    33.75,
+    -115.95,
+    33.95
+   ],
+   "trails": [
+    {
+     "name": "Berdoo Canyon Road",
+     "kind": "4x4",
+     "about": "Joshua Tree National Park: high clearance and four-wheel drive required. Deep sand, sharp bedrock and boulders; two narrow places may stop a full-size truck.",
+     "url": "https://www.nps.gov/jotr/planyourvisit/backcountry-roads.htm",
+     "pages": [
+      [
+       "https://www.nps.gov/jotr/planyourvisit/backcountry-roads.htm",
+       "2026-12-27"
+      ]
+     ]
+    }
+   ]
   }
  ]
 }
