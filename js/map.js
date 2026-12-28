@@ -1995,7 +1995,8 @@
     } else if ((s === 'trails' || s === 'roads_added') && /^ON/.test(p.src || '')) {
       h.textContent = p.name || (s === 'trails' ? 'Trail' : 'Road');
       if (s === 'trails' && !p.motor) hikeSummary(el, at, p);
-      ontarioRows(el, window.ONTARIO.lines(s, p));
+      var listed = p.park === 'haliburton' && window.BCM.permits && window.BCM.permits.ready();      // the list of permits says it all, higher up in this popup
+      ontarioRows(el, window.ONTARIO.lines(s, p).filter(function (r) { return !listed || r[0] !== 'Pass or permit'; }));
       drawnBy(el, s, p.src, at);
     } else if (s === 'trails') {
       h.textContent = p.name || 'Trail';

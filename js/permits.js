@@ -103,6 +103,7 @@
     day = day || today(h);
     return h.rules.filter(function (r) { return stage(r[2], r[3], day, r[4]) !== 'later' || r[0] === 'Closed'; }).map(function (r) {
       if (after(r, day)) return ['Check first', beyond(r) + r[1]];
+      if (r[0] === 'Out of season' && stage(r[2], r[3], day) !== 'now') return ['Season', r[1]];
       if (stage(r[2], r[3], day, r[4]) !== 'over') return r;
       if (ended(r[4], day)) return ['Check first', 'The order we read ran through ' + long(r[4]) + '. Ask whether there is a new one. What we read: ' + r[1]];
       if (r[0] !== 'Closed') return null;
@@ -118,6 +119,7 @@
   function label(r, h, at) { return at_(h, bare(r, h, at)); }
   function bare(r, h, at) {
     var s = r[0] === 'Closed' && r[2] !== undefined ? stage(r[2], r[3], today(h), r[4]) : '', to = whom(h);
+    if (r[0] === 'Out of season') return 'Out of season now';      // current() calls it "Season" on any other day
     if (r[0] === 'Closed' && !/^(off|later)$/.test(s) && beyondIt(h, at)) return 'Closed on another part of it' + to;
     return s === 'now' ? 'Closed now' + to : s === 'off' ? 'Closed part of the year' + to : s === 'later' ? 'Closes' + to + (to ? ' on ' : ' ') + long(r[2]) : r[0] + (/^Closed/.test(r[0]) ? to : '');
   }
@@ -129,6 +131,7 @@
       if (then === 'over') return same ? current(one) : current(one, day).map(function (x) { return [x[0] + ' for ' + long(day), x[1]]; });
       if (after(r, same ? now0 : day)) return [['Check first' + (same ? '' : ' for ' + long(day)), beyond(r) + r[1]]];
       if (!r[3]) return [[r[0] === 'Closed' && !h.ground ? 'Closure without dates' : r[0], r[1]]];
+      if (r[0] === 'Out of season' && then === 'off') return [['Season', r[1]]];
       if (r[0] !== 'Closed') return then === 'later' ? [] : [[r[0] + (then === 'off' ? ' part of the year' : r[3].length > 9 ? ' until ' + long(r[3]) : ' ' + on), r[1]]];
       return [[then === 'now' ? 'Closed ' + on : then === 'off' ? 'Closed part of the year' : 'Closes ' + long(r[2]), r[1]]];
     }).reduce(function (a, b) { return a.concat(b); }, []);
