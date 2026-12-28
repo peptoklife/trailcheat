@@ -1,19 +1,58 @@
 #!/bin/bash
-# Starts the built app on one iPhone and one iPad simulator, looks that it stays up, and takes pictures. simulator.sh <App.app> <folder for pictures>
+# Starts the built app on a simulator, looks that it stays up, and takes a picture of each screen. simulator.sh <iPhone | iPad> <App.app> <folder for pictures>
 set -euo pipefail
-app="$1"; out="$2"; id=com.trailcheat.app; mkdir -p "$out"
-for kind in iPhone iPad; do
-  dev=$(xcrun simctl list devices available -j | python3 -c "
-import json,sys
-d=[x['udid'] for r,l in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in r for x in l if x['name'].startswith('$kind')]
-print(d[-1] if d else '')")
-  [ -n "$dev" ] || { echo "no $kind simulator"; exit 1; }
-  xcrun simctl boot "$dev" || true; xcrun simctl bootstatus "$dev" -b
-  xcrun simctl install "$dev" "$app"
-  xcrun simctl privacy "$dev" grant location "$id"; xcrun simctl location "$dev" set 44.8097,-118.4175      # the middle of the town of Granite, the map's own start
-  xcrun simctl launch "$dev" "$id"; sleep 45
-  xcrun simctl io "$dev" screenshot "$out/$kind-map.png"
-  xcrun simctl spawn "$dev" launchctl list | grep -q "$id" || { echo "the app is not running on the $kind any more"; exit 1; }
-  echo "$kind: started, still running after 45 seconds"
-  xcrun simctl shutdown "$dev"
-done
+kind="$1"; app="$2"; out="$3"; id=com.trailcheat.app; mkdir -p "$out"
+dev=$(xcrun simctl list devices available -j | python3 -c "
+import json, re, sys
+want = {'iPhone': r'iPhone \d+$', 'iPad': r'iPad Air 11|iPad \(|iPad Pro 11'}['$kind']          # an ordinary one: the folding one has two screens
+d = [(r, x['name'], x['udid']) for r, l in json.load(sys.stdin)['devices'].items() if 'iOS' in r for x in l if re.match(want, x['name'])]
+print('|'.join(max(d)[1:]) if d else '')")
+[ -n "$dev" ] || { echo "no $kind simulator"; xcrun simctl list devices available; exit 1; }
+echo "$dev"; dev="${dev#*|}"
+xcrun simctl boot "$dev" || true; xcrun simctl bootstatus "$dev" -b > /dev/null
+xcrun simctl install "$dev" "$app"
+town() { xcrun simctl location "$dev" set 44.8097,-118.4175; }          # the middle of the town of Granite, the map's own start
+
+bad=0
+# shot <name> <seconds> [NAME=value for the app]: a fresh start, a wait, a picture, and is it still running?
+shot() {
+  local n="$1" s="$2"; shift 2
+  xcrun simctl terminate "$dev" "$id" 2> /dev/null || true
+  env "$@" xcrun simctl launch "$dev" "$id" > /dev/null; sleep "$s"
+  xcrun simctl io "$dev" screenshot "$out/$kind-$n.png" 2> /dev/null
+  if xcrun simctl spawn "$dev" launchctl list | grep "$id" > /dev/null; then echo "$kind $n: running"; else echo "$kind $n: NOT RUNNING any more"; bad=1; fi
+}
+# step <js>: on the page, once the map is there
+step() { echo "(function f(){ if (!(window.BCM && BCM.held && BCM.map.style && BCM.map.style._loaded)) return setTimeout(f, 400); setTimeout(function(){ $1 }, 1500); })()"; }
+
+curl -sfL --retry 3 -o "$out/../Granite 6x6 Topo.pdf" https://github.com/peptoklife/trailcheat/releases/download/maps-v4/Granite_6x6_Topo.pdf
+python3 - "$out/../Plain.pdf" <<'P'
+import sys
+o = [b'<</Type/Catalog/Pages 2 0 R>>', b'<</Type/Pages/Kids[3 0 R]/Count 1>>', b'<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>>>>>>>']
+s = b'BT /F 28 Tf 72 640 Td (A PDF without map coordinates) Tj ET'; o.append(b'<</Length %d>>stream\n%s\nendstream' % (len(s), s))
+b, at = b'%PDF-1.4\n', []
+for i, x in enumerate(o, 1): at.append(len(b)); b += b'%d 0 obj%s\nendobj\n' % (i, x)
+x = len(b); b += b'xref\n0 5\n0000000000 65535 f \n' + b''.join(b'%010d 00000 n \n' % a for a in at) + b'trailer<</Size 5/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF' % x
+open(sys.argv[1], 'wb').write(b)
+P
+files="$(cd "$out/.." && pwd)"
+
+town
+shot 1-first-opening 75                                                                    # no question for the location here
+shot 2-location-question 40 "SIMCTL_CHILD_SHOT_PAGE=$(step "document.querySelector('#locate').click()")"
+xcrun simctl privacy "$dev" grant location "$id"
+shot 3-map-with-position 40
+shot 4-tools 30 "SIMCTL_CHILD_SHOT_PAGE=$(step "document.getElementById('tools-open').click()")"
+shot 5-record-question 30 "SIMCTL_CHILD_SHOT_PAGE=$(step "document.getElementById('tool-track').click()")"
+shot 6-recording 40 "SIMCTL_CHILD_SHOT_PAGE=$(step "document.getElementById('tool-track').click(); setTimeout(function(){ document.querySelector('.app-ask [value=yes]').click(); }, 500)")"
+shot 7-recording-ended 30
+shot 8-satellite 40 "SIMCTL_CHILD_SHOT_PAGE=$(step "document.getElementById('base-sat').click()")"
+shot 9-pdf-on-the-sheet 40 "SIMCTL_CHILD_SHOT_FILE=$files/Granite 6x6 Topo.pdf"
+shot 10-pdf-no-coordinates 20 "SIMCTL_CHILD_SHOT_FILE=$files/Plain.pdf"
+xcrun simctl location "$dev" set 45.3,-117.2
+shot 11-pdf-off-the-sheet 25 "SIMCTL_CHILD_SHOT_FILE=$files/Granite 6x6 Topo.pdf"
+town
+shot 12-pdf-list 30 "SIMCTL_CHILD_SHOT_PAGE=$(step "document.getElementById('tool-pdf').click()")"
+echo "Memory of the map's process, on this Mac:"; for p in $(pgrep -f 'com.apple.WebKit.WebContent' || true); do footprint -p "$p" 2> /dev/null | grep -E 'phys_footprint' || true; done
+xcrun simctl shutdown "$dev"
+exit $bad

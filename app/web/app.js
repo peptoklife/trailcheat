@@ -142,7 +142,6 @@
     var u = new URL(a.href, window.location.href), path = pathOf(u.href.split(/[?#]/)[0]);
     if (u.protocol === 'blob:' || u.protocol === 'data:') return;       // a file made on the phone
     if (path !== null && Object.prototype.hasOwnProperty.call(PAGES, path)) { e.preventDefault(); window.location.href = ROOT + PAGES[path] + u.hash; return; }
-    if (path !== null && /^vendor\//.test(path)) return;
     if (path !== null) u = new URL(path + u.hash, A.site);
     if (!/^https?:$/.test(u.protocol)) return;       // sms: and the like: the phone knows what to do
     e.preventDefault();
@@ -214,7 +213,8 @@
 
   // The track: the phone's file is the truth. This reads only the lines it has not seen.
   var WHY = { DENIED: 'Location is off for Trailcheat. Allow it in Settings, Privacy, Location Services to record.', APPROXIMATE: 'A track needs your exact location. Turn on Precise Location for Trailcheat in Settings.',
-    ROOM: 'No room left on this phone to record a track.', BUSY: 'One moment: the phone is still being asked.' };
+    ROOM: 'No room left on this phone to record a track.', BUSY: 'One moment: the phone is still being asked.',
+    STOPPED: 'Recording was not started.', FILE: 'The track on this phone could not be read, so nothing was changed. Close the app, open it again and try once more.' };
   var ENDED = { closed: 'Recording ended when the app was closed. What was recorded until then is kept.', permission: 'Recording ended: location was turned off for Trailcheat.',
     approximate: 'Recording ended: exact location was turned off for Trailcheat.', room: 'Recording ended: no room left on this phone. Save the track to a file.' };
   var segs = [], seen = 0, shows = null, reading = Promise.resolve();

@@ -19,10 +19,21 @@ public class TrailcheatPlugin: CAPPlugin, CAPBridgedPlugin {
     r.accessChanged = { [weak self] in self?.notifyListeners("access", data: Self.access()) }
     r.trackChanged = { [weak self] in if Phone.shared.front { self?.notifyListeners("track", data: Self.track()) } }      // a page in the background is asleep: it asks when it is back
     phone.cameBack = { [weak self] in self?.notifyListeners("access", data: Self.access()); self?.notifyListeners("track", data: Self.track()) }
+    #if targetEnvironment(simulator)
+    pictures()
+    #endif
     openURL = NotificationCenter.default.addObserver(forName: .capacitorOpenURL, object: nil, queue: .main) { [weak self] n in
       if let u = (n.object as? [String: Any])?["url"] as? URL, u.isFileURL { self?.opened(u) }
     }
   }
+  #if targetEnvironment(simulator)
+  /// For the pictures of the cloud build (app/test/simulator.sh): opens a file, or a step on the page. In no app for a phone.
+  private func pictures() {
+    let o = ProcessInfo.processInfo.environment, file = o["SHOT_FILE"], page = o["SHOT_PAGE"]
+    if let page { DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in self?.webView?.evaluateJavaScript(page, completionHandler: nil) } }
+    if let file { DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.opened(URL(fileURLWithPath: file)) } }
+  }
+  #endif
   deinit { if let o = openURL { NotificationCenter.default.removeObserver(o) } }
 
   // ---- Files of the saved areas
@@ -45,7 +56,7 @@ public class TrailcheatPlugin: CAPPlugin, CAPBridgedPlugin {
   @objc func storeIndex(_ call: CAPPluginCall) { answer(call) { try phone.areas.index(text(call, "cache"), text(call, "text")); return [:] } }
   @objc func storeDrop(_ call: CAPPluginCall) { answer(call) { try phone.areas.drop(text(call, "cache")); return [:] } }
   @objc func storeFree(_ call: CAPPluginCall) { answer(call) { ["free": phone.areas.free()] } }
-  @objc func keepRead(_ call: CAPPluginCall) { answer(call) { ["text": phone.areas.keepRead()] } }
+  @objc func keepRead(_ call: CAPPluginCall) { answer(call) { ["text": try phone.areas.keepRead()] } }
   @objc func keepWrite(_ call: CAPPluginCall) { answer(call) { try phone.areas.keepWrite(text(call, "text")); return [:] } }
   @objc func storeFetch(_ call: CAPPluginCall) {
     let areas = phone.areas

@@ -13,7 +13,7 @@ public final class AreaFiles {
   public init(folder: URL) throws {
     root = folder.appendingPathComponent("offline"); kept = folder.appendingPathComponent("kept.json")
     try fm.createDirectory(at: root, withIntermediateDirectories: true)
-    var r = root, v = URLResourceValues(); v.isExcludedFromBackup = true; try r.setResourceValues(v)      // big, and can be fetched again
+    var r = root, v = URLResourceValues(); v.isExcludedFromBackup = true; try? r.setResourceValues(v)      // big, and can be fetched again. No reason not to open the app
   }
   func dir(_ c: String) throws -> URL {
     guard c.range(of: "\\A[a-z0-9-]{1,80}\\z", options: .regularExpression) != nil else { throw FileProblem.name }
@@ -23,10 +23,11 @@ public final class AreaFiles {
     guard f.range(of: "\\A[0-9a-f]{28}\\z", options: .regularExpression) != nil else { throw FileProblem.name }
     return try dir(c).appendingPathComponent(f)
   }
-  private func room<T>(_ work: () throws -> T) throws -> T {
-    do { return try work() } catch let e as CocoaError where e.code == .fileWriteOutOfSpace { throw FileProblem.room }
-    catch let e as NSError where e.domain == NSPOSIXErrorDomain && e.code == Int(ENOSPC) { throw FileProblem.room }
+  static func full(_ e: Error) -> Bool {
+    let n = e as NSError
+    return (n.domain == NSCocoaErrorDomain && n.code == CocoaError.Code.fileWriteOutOfSpace.rawValue) || (n.domain == NSPOSIXErrorDomain && n.code == Int(ENOSPC))
   }
+  private func room<T>(_ work: () throws -> T) throws -> T { do { return try work() } catch { throw Self.full(error) ? FileProblem.room : error } }
   private func add(_ line: String, _ c: String, safe: Bool = false) throws {
     guard !line.contains("\n") else { throw FileProblem.text }
     let i = try dir(c).appendingPathComponent("index")
@@ -82,7 +83,8 @@ public final class AreaFiles {
     return (try? root.resourceValues(forKeys: [.volumeAvailableCapacityKey]))?.volumeAvailableCapacity ?? 0
     #endif
   }
-  public func keepRead() -> String { (try? String(contentsOf: kept, encoding: .utf8)) ?? "" }
+  /// Empty only when there is no file. One that cannot be read must not look empty: the page would write over it.
+  public func keepRead() throws -> String { do { return try String(contentsOf: kept, encoding: .utf8) } catch { if TrackLog.missing(error) { return "" }; throw error } }
   public func keepWrite(_ text: String) throws { try room { try Data(text.utf8).write(to: kept, options: .atomic) } }
 
   // ---- A map picture straight from its server into its file, never through the page

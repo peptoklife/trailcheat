@@ -52,7 +52,7 @@ exports.start = function (www, data) {
     storeIndex(o) { fs.writeFileSync(path.join(dir(o.cache), 'index'), o.text); tidy(o.cache); return {}; },
     storeDrop(o) { fs.rmSync(dir(o.cache), { recursive: true, force: true }); return {}; },
     storeFree() { return { free: 20e9 }; },
-    keepRead() { return { text: fs.existsSync(kept) ? fs.readFileSync(kept, 'utf8') : '' }; },
+    keepRead() { if (calls.unread) throw bad('FILE'); return { text: fs.existsSync(kept) ? fs.readFileSync(kept, 'utf8') : '' }; },
     keepWrite(o) { fs.writeFileSync(kept + '.new', o.text); fs.renameSync(kept + '.new', kept); return {}; },
     open(o) { calls.opened.push(o.url); return {}; },
     awake(o) { calls.awake = o.on; return {}; },

@@ -21,7 +21,7 @@ async function look(browser, before) {
   const s = await serve(before), root = 'http://localhost:' + s.address().port, context = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true, permissions: ['geolocation'], geolocation: { latitude: 44.8097, longitude: -118.4175, accuracy: 5 } });
   const page = await context.newPage(), errors = [], hosts = new Set(); page.setDefaultTimeout(30000);
   page.on('pageerror', (e) => errors.push(e.message)); page.on('request', (r) => { const u = new URL(r.url()); if (/^http/.test(u.protocol) && u.origin !== root) hosts.add(u.hostname); });
-  await page.goto(root + '/map#at=44.8097,-118.4175'); await page.waitForFunction(() => window.BCM && window.BCM.map && window.BCM.held && (window.BCM.held('roads_added') || []).length > 100);
+  await page.goto(root + '/map#at=44.8097,-118.4175', { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.BCM && window.BCM.map && window.BCM.held && (window.BCM.held('roads_added') || []).length > 100);
   await page.click('#base-sat'); await page.waitForTimeout(4000);
   const sources = await page.evaluate(() => { const o = window.BCM.map.getStyle().sources; return Object.fromEntries(Object.keys(o).filter((k) => o[k].type === 'raster').map((k) => [k, o[k]])); });
   await page.evaluate(() => window.BCM.map.jumpTo({ center: [-116.2, 43.61], zoom: 17.5 })); await page.waitForTimeout(4000);
@@ -33,7 +33,7 @@ async function look(browser, before) {
   await page.evaluate(() => document.getElementById('tool-track').click()); await page.waitForTimeout(700);
   for (const n of [1, 2]) { await context.setGeolocation({ latitude: 44.8097 + n * 0.001, longitude: -118.4175, accuracy: 5 }); await page.waitForTimeout(700); }
   await say(); await page.evaluate(() => document.getElementById('track-stop').click()); await say();
-  await page.reload(); await page.waitForFunction(() => window.BCM && window.BCM.held); await say();
+  await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.BCM && window.BCM.held); await say();
   await page.evaluate(() => { const b = document.getElementById('track-delete'); b.click(); b.click(); }); await say();
   const at = (x) => JSON.parse(JSON.stringify(x).split(root).join('SITE'));
   await context.close(); s.close();

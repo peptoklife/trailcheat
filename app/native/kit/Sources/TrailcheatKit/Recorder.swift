@@ -2,7 +2,7 @@ import Foundation
 
 public enum Access: String { case notAsked = "prompt", denied, allowed = "granted" }
 public enum Mode: Equatable { case idle, map, record }
-public enum Problem: String, Error { case denied = "DENIED", approximate = "APPROXIMATE", room = "ROOM", busy = "BUSY" }
+public enum Problem: String, Error { case denied = "DENIED", approximate = "APPROXIMATE", room = "ROOM", busy = "BUSY", stopped = "STOPPED", file = "FILE" }
 
 /// The phone's location service, or a stand-in in tests.
 public protocol LocationSource: AnyObject {
@@ -23,7 +23,7 @@ public final class Recorder {
   public private(set) var latest: Fix?
   public var position: ((Fix) -> Void)?, trackChanged: (() -> Void)?, accessChanged: (() -> Void)?, lost: (() -> Void)?
   private let source: LocationSource
-  private var watchers = Set<String>(), front = true, mode = Mode.idle, starting: ((Result<Void, Problem>) -> Void)?, waiting: [(Access) -> Void] = []
+  private var watchers = Set<String>(), front = true, mode = Mode.idle, starting: ((Result<Void, Problem>) -> Void)?, waiting: [(Access) -> Void] = [], attempt = 0
 
   public init(source: LocationSource, log: TrackLog) {
     self.source = source; self.log = log
@@ -42,27 +42,30 @@ public final class Recorder {
     if waiting.count == 1 { source.ask() }
   }
   public func watch(_ who: String, _ on: Bool) { if on { watchers.insert(who) } else { watchers.remove(who) }; settle() }
-  public func inFront(_ yes: Bool) { front = yes; settle() }
+  public func inFront(_ yes: Bool) { front = yes; if yes { log.reload() }; settle() }
 
   /// Begins only after the phone said yes to an exact position. Never by itself.
   public func start(_ done: @escaping (Result<Void, Problem>) -> Void) {
     if recording { done(.success(())); return }
     if starting != nil { done(.failure(.busy)); return }
-    starting = done
+    starting = done; attempt += 1; let mine = attempt
     ask { [weak self] a in
-      guard let me = self else { return }
+      guard let me = self, me.attempt == mine else { return }                              // stopped meanwhile: a late answer starts nothing
       guard a == .allowed else { me.finish(.failure(.denied)); return }
       if me.source.precise { me.begin(); return }
-      me.source.askPrecise { [weak me] in if me?.source.precise == true { me?.begin() } else { me?.finish(.failure(.approximate)) } }
+      me.source.askPrecise { [weak me] in if let me, me.attempt == mine { me.begin() } }
     }
   }
   private func begin() {
-    do { try log.start() } catch { finish(.failure(.room)); return }
+    guard source.access == .allowed else { finish(.failure(.denied)); return }              // may have changed while the phone was asking
+    guard source.precise else { finish(.failure(.approximate)); return }
+    do { try log.start() } catch { finish(.failure(AreaFiles.full(error) ? .room : .file)); return }
     settle(); finish(.success(())); trackChanged?()
   }
   private func finish(_ r: Result<Void, Problem>) { let s = starting; starting = nil; s?(r) }
-  public func stop() { log.stop(); settle(); trackChanged?() }
-  public func clear() throws { log.stop(); try log.clear(); settle(); trackChanged?() }
+  private func cancel() { attempt += 1; finish(.failure(.stopped)) }
+  public func stop() { cancel(); log.stop(); settle(); trackChanged?() }
+  public func clear() throws { cancel(); log.stop(); try log.clear(); settle(); trackChanged?() }
 
   private func settle() {
     let want: Mode = recording ? .record : (front && !watchers.isEmpty && source.access == .allowed ? .map : .idle)

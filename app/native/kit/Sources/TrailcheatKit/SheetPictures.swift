@@ -11,8 +11,9 @@ public final class SheetPictures {
   public let levels: Int, toView: CGAffineTransform, geo: GeoSheet?
   public let folder: URL
   public var count: Int { (0..<levels).reduce(0) { let g = grid($1); return $0 + g.0 * g.1 } }
-  private let file: URL, base: CGFloat, box: CGRect, lock = NSCondition(), fm = FileManager.default
-  private var page: CGPDFPage, drawn = 0, wanted = 0, stopped = false
+  private let file: URL, base: CGFloat, box: CGRect, lock = NSCondition(), gate = NSLock(), fm = FileManager.default
+  private var page: CGPDFPage, drawn = 0, wanted = 0, over = false
+  private var stopped: Bool { gate.lock(); defer { gate.unlock() }; return over }        // its own lock: closing never waits for a drawing
 
   public init?(pdf: URL, cache: URL) {
     guard let doc = CGPDFDocument(pdf as CFURL), !doc.isEncrypted || doc.isUnlocked || doc.unlockWithPassword(""), let p = doc.page(at: 1) else { return nil }
@@ -90,5 +91,6 @@ public final class SheetPictures {
       if stopped || !each(n, all) { return }
     } } }
   }
-  public func close() { lock.lock(); stopped = true; lock.broadcast(); lock.unlock() }
+  /// At once, from the main thread too. Whoever waits is woken by the drawing it waits for.
+  public func close() { gate.lock(); over = true; gate.unlock(); lock.broadcast() }
 }

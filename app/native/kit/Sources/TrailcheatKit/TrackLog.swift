@@ -13,26 +13,33 @@ public final class TrackLog {
   public struct Summary: Equatable { public var on = false, lines = 0, points = 0, metres = 0.0, climb = 0.0, since: Int? = nil, end: String? = nil, endTime: Int? = nil }
   public private(set) var summary = Summary()
   let file: URL
+  /// Bytes of whole, good lines. What lies behind them does not count, and goes before the next line is written.
+  /// `owed`: the line that says how a recording ended, when there was no room for it. `unread`: the file is there but could not be read.
+  private var good = 0, owed: String?, unread = false
   private var last: (lon: Double, lat: Double, time: Int)?, low: Double?, handle: FileHandle?
 
   public init(folder: URL) throws {
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     file = folder.appendingPathComponent("track.jsonl")
-    try load()
+    load()
   }
   deinit { try? handle?.close() }
 
-  private func load() throws {
-    guard let data = try? Data(contentsOf: file), !data.isEmpty else { return }
-    var kept = 0                                                     // bytes up to the last good line
+  /// Never throws and never writes: a full phone must still open the app, and the track in it.
+  private func load() {
+    summary = Summary(); last = nil; low = nil; good = 0; owed = nil; unread = false
+    let data: Data
+    do { data = try Data(contentsOf: file) } catch { unread = !Self.missing(error); return }
     for line in data.split(separator: 10, omittingEmptySubsequences: false) {
       let end = line.endIndex
       guard end < data.endIndex, read(Data(line)) else { break }       // no line end: cut off by a crash
-      kept = end + 1
+      good = end - data.startIndex + 1
     }
-    if kept < data.count { try data.prefix(kept).write(to: file, options: .atomic) }
-    if summary.on { try end("closed", at: last?.time ?? summary.since ?? 0) }       // the app was closed while recording: said, never started again by itself
+    if summary.on { end("closed", at: last?.time ?? summary.since ?? 0) }       // the app was closed while recording: said, never started again by itself
   }
+  static func missing(_ e: Error) -> Bool { let c = (e as? CocoaError)?.code; return c == .fileReadNoSuchFile || c == .fileNoSuchFile }
+  /// Tries again when the file could not be read before.
+  public func reload() { if unread { load() } }
   private func read(_ line: Data) -> Bool {
     guard let v = try? JSONSerialization.jsonObject(with: line) else { return false }
     if let p = v as? [Any], p.count == 4, let lon = p[0] as? Double, let lat = p[1] as? Double, let t = p[2] as? Int, abs(lat) <= 90, abs(lon) <= 180 { count(lon, lat, t, p[3] as? Double) }
@@ -58,17 +65,19 @@ public final class TrackLog {
         #endif
         guard FileManager.default.createFile(atPath: file.path, contents: nil, attributes: o) else { throw CocoaError(.fileWriteUnknown) }
       }
-      handle = try FileHandle(forWritingTo: file)
-      try handle!.seekToEnd()
+      let h = try FileHandle(forWritingTo: file)
+      do { if try h.seekToEnd() < good { throw CocoaError(.fileReadCorruptFile) }; try h.truncate(atOffset: UInt64(good)) } catch { try? h.close(); throw error }
+      handle = h
     }
-    let at = try handle!.offset()
-    do { try handle!.write(contentsOf: Data((text + "\n").utf8)); try handle!.synchronize() }
-    catch { try? handle!.truncate(atOffset: at); throw error }                             // no room: never half a line
-    summary.lines += 1
+    let all = Data(((owed.map { $0 + "\n" } ?? "") + text + "\n").utf8)
+    do { try handle!.write(contentsOf: all); try handle!.synchronize() }
+    catch { try? handle!.truncate(atOffset: UInt64(good)); try? handle!.close(); handle = nil; throw error }      // no room: half a line never counts, see `good`
+    good += all.count; summary.lines += owed == nil ? 1 : 2; owed = nil
   }
 
   public func start(at now: Date = Date()) throws {
     guard !summary.on else { return }
+    reload(); if unread { throw CocoaError(.fileReadUnknown) }                              // never written behind something we cannot read
     let t = Int(now.timeIntervalSince1970)
     try append("{\"s\":\(t)}"); begin(t)
   }
@@ -87,22 +96,26 @@ public final class TrackLog {
     count(lon, lat, t, alt)
     return true
   }
-  private func end(_ why: String, at t: Int) throws { try append("{\"x\":\"\(why)\",\"t\":\(t)}"); summary.on = false; summary.end = why; summary.endTime = t }
+  private func end(_ why: String, at t: Int) {
+    let line = "{\"x\":\"\(why)\",\"t\":\(t)}"
+    do { try append(line) } catch { owed = line }
+    summary.on = false; summary.end = why; summary.endTime = t
+  }
   /// why: user, permission, room, closed
   public func stop(_ why: String = "user", at now: Date = Date()) {
     guard summary.on else { return }
-    do { try end(why, at: Int(now.timeIntervalSince1970)) } catch { summary.on = false; summary.end = why }
+    end(why, at: Int(now.timeIntervalSince1970))
     try? handle?.close(); handle = nil
   }
   public func clear() throws {
     try? handle?.close(); handle = nil
     if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
-    summary = Summary(); last = nil; low = nil
+    load()
   }
   /// The lines from number `from` on, so the map only reads what it has not seen.
   public func lines(from: Int) -> [String] {
-    guard let d = try? Data(contentsOf: file), let s = String(data: d, encoding: .utf8) else { return [] }
-    return s.split(separator: "\n").dropFirst(max(0, from)).map(String.init)
+    guard let d = try? Data(contentsOf: file) else { return [] }
+    return String(decoding: d.prefix(good), as: UTF8.self).split(separator: "\n").dropFirst(max(0, from)).map(String.init)
   }
   static func metres(_ a: Double, _ b: Double, _ c: Double, _ d: Double) -> Double {
     let r = Double.pi / 180, x = sin((c - a) * r / 2), y = sin((d - b) * r / 2)

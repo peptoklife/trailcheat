@@ -170,6 +170,18 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await wait(700); await a.page.evaluate(() => { window.addEventListener('pagehide', () => localStorage.setItem('last-bit', 'here')); window.dispatchEvent(new Event('pagehide')); }); await wait(150);
     assert.strictEqual(JSON.parse(fs.readFileSync(path.join(out, 'data', 'kept.json'), 'utf8'))['last-bit'], 'here');
   });
+  await check('a kept file that cannot be read is never written over', async () => {
+    const kept = path.join(out, 'data', 'kept.json'), was = fs.readFileSync(kept, 'utf8');
+    tel.calls.unread = true; await a.page.evaluate(() => localStorage.clear()); await wait(700); fs.writeFileSync(kept, was);
+    await again(); await a.page.evaluate(() => localStorage.setItem('new', '1')); await wait(900); assert.strictEqual(fs.readFileSync(kept, 'utf8'), was);
+    tel.calls.unread = false; await again(); await a.page.waitForFunction(() => localStorage.getItem('last-bit') === 'here');
+  });
+  await check('license texts open over the app, never instead of it', async () => {
+    const url = a.page.url(), n = tel.calls.opened.length;
+    await a.page.evaluate(() => { const l = document.createElement('a'); l.href = '/vendor/maplibre-gl/LICENSE.txt'; document.body.appendChild(l); l.click(); l.remove(); }); await wait(200);
+    assert.strictEqual(a.page.url(), url); assert.deepStrictEqual(tel.calls.opened.slice(n), ['https://trailcheat.com/vendor/maplibre-gl/LICENSE.txt']);
+    tel.calls.opened.length = n;
+  });
   await check('a PDF map opens over the app, never instead of it', async () => {
     await a.page.evaluate(() => { const l = document.createElement('a'); l.href = 'https://github.com/peptoklife/trailcheat/releases/download/maps-v4/x.pdf'; l.download = ''; document.body.append(l); l.click(); }); await wait(300);
     assert.deepStrictEqual(tel.calls.opened, ['https://github.com/peptoklife/trailcheat/releases/download/maps-v4/x.pdf']); assert(a.page.url().startsWith(tel.root));

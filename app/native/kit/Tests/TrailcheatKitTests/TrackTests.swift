@@ -7,9 +7,9 @@ let t0 = Date(timeIntervalSince1970: 1_790_000_000)
 func fix(_ metres: Double, _ seconds: Double, accuracy: Double = 5, alt: Double? = nil) -> Fix { Fix(lat: 44.8 + metres / 111_195, lon: -118.4, accuracy: accuracy, altitude: alt, altitudeAccuracy: alt == nil ? nil : 4, time: t0.addingTimeInterval(seconds)) }
 
 final class Phone: LocationSource {
-  var access = Access.notAsked, precise = true, changed: (() -> Void)?, found: (([Fix]) -> Void)?, failed: (() -> Void)?, asked = 0, modes: [Mode] = [], afterPrecise = true
+  var access = Access.notAsked, precise = true, changed: (() -> Void)?, found: (([Fix]) -> Void)?, failed: (() -> Void)?, asked = 0, modes: [Mode] = [], afterPrecise = true, hold = false, late: [() -> Void] = []
   func ask() { asked += 1 }
-  func askPrecise(_ done: @escaping () -> Void) { precise = afterPrecise; done() }
+  func askPrecise(_ done: @escaping () -> Void) { if hold { late.append(done) } else { precise = afterPrecise; done() } }
   func run(_ m: Mode) { modes.append(m) }
   func answer(_ a: Access) { access = a; changed?() }
 }
@@ -68,4 +68,35 @@ final class Phone: LocationSource {
   r.watch("map", true); #expect(p.modes == [.map]); r.inFront(false); #expect(p.modes == [.map, .idle]); r.inFront(true)
   r.start { _ in }; r.inFront(false); #expect(p.modes.last == .record); p.found?([Fix(lat: 44, lon: -118, accuracy: 5, time: Date())])
   #expect(seen == 0 && r.log.summary.points == 1); r.watch("map", false); #expect(r.recording); r.stop(); #expect(p.modes.last == .idle)
+}
+
+@Test func aLateAnswerStartsNothingAfterStop() throws {
+  let p = Phone(), r = Recorder(source: p, log: try TrackLog(folder: folder())); var got: [String] = []
+  let note: (Result<Void, Problem>) -> Void = { switch $0 { case .success: got.append("ok"); case .failure(let e): got.append(e.rawValue) } }
+  p.access = .allowed; p.precise = false; p.hold = true
+  r.start(note); r.stop(); #expect(got == ["STOPPED"])
+  r.start(note); p.precise = true; p.late[0](); #expect(!r.recording && got == ["STOPPED"])        // the answer to the first question
+  p.late[1](); #expect(r.recording && got == ["STOPPED", "ok"]); r.stop()
+  p.precise = false; r.start(note); try r.clear(); p.precise = true; p.late[2](); #expect(!r.recording && got.last == "STOPPED")
+  p.precise = false; r.start(note); p.access = .denied; p.precise = true; p.late[3](); #expect(!r.recording && got.last == "DENIED")
+}
+/// A phone with no room: the file can be read but not written.
+@Test func aFullPhoneStillOpensTheTrack() throws {
+  let f = folder(), file = f.appendingPathComponent("track.jsonl"), fm = FileManager.default
+  try Data("{\"s\":1790000000}\n[-118.4,44.8,1790000001,null]\n[-118.4,44.80".utf8).write(to: file)
+  try fm.setAttributes([.posixPermissions: 0o444], ofItemAtPath: file.path)
+  let l = try TrackLog(folder: f); #expect(!l.summary.on && l.summary.end == "closed" && l.summary.points == 1); #expect(l.lines(from: 0).count == 2 && l.summary.lines == 2)
+  #expect(throws: (any Error).self) { try l.start(at: t0.addingTimeInterval(900)) }
+  try fm.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
+  try l.start(at: t0.addingTimeInterval(900)); try l.add(fix(500, 901)); l.stop(at: t0.addingTimeInterval(950))
+  #expect(l.lines(from: 0).count == l.summary.lines && l.summary.lines == 6)
+  let again = try TrackLog(folder: f); #expect(again.summary == l.summary && again.summary.points == 2 && again.summary.since == 1_790_000_900)
+}
+@Test func aTrackThatCannotBeReadIsLeftAlone() throws {
+  let f = folder(), file = f.appendingPathComponent("track.jsonl"), fm = FileManager.default
+  var l: TrackLog? = try TrackLog(folder: f); try l!.start(at: t0); try l!.add(fix(0, 1)); l!.stop(at: t0.addingTimeInterval(9)); l = nil
+  let was = try Data(contentsOf: file); try fm.setAttributes([.posixPermissions: 0o200], ofItemAtPath: file.path)
+  let n = try TrackLog(folder: f); #expect(throws: (any Error).self) { try n.start() }
+  try fm.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path); #expect(try Data(contentsOf: file) == was)
+  n.reload(); #expect(n.summary.points == 1); try n.start(at: t0.addingTimeInterval(60)); #expect(n.summary.on && n.lines(from: 0).count == 4)
 }

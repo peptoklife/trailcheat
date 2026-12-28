@@ -14,8 +14,8 @@ public final class SheetLibrary {
   public init(folder: URL) throws {
     root = folder.appendingPathComponent("sheets")
     try fm.createDirectory(at: root, withIntermediateDirectories: true)
-    var r = root, v = URLResourceValues(); v.isExcludedFromBackup = true; try r.setResourceValues(v)
-    for d in try fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) where d.pathExtension == "part" { try? fm.removeItem(at: d) }     // a copy cut off by a crash
+    var r = root, v = URLResourceValues(); v.isExcludedFromBackup = true; try? r.setResourceValues(v)
+    for d in (try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? [] where d.pathExtension == "part" { try? fm.removeItem(at: d) }     // a copy cut off by a crash
   }
   private func sheet(_ d: URL) -> Sheet? {
     let pdf = d.appendingPathComponent("sheet.pdf")

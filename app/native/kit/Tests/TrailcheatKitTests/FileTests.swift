@@ -13,7 +13,7 @@ let name = String(repeating: "a1", count: 14)
   _ = try AreaFiles(folder: f).open(); #expect(!FileManager.default.fileExists(atPath: try a.path("area-1", name).path + ".part"))
   let i = a.root.appendingPathComponent("area-1/index"), h = try FileHandle(forWritingTo: i); try h.seekToEnd(); try h.write(contentsOf: Data("{\"cut".utf8)); try h.close()
   try a.remove("area-1", name, line: "{\"x\":1}"); #expect(try a.open()["area-1"] == "{\"f\":\"\(name)\",\"n\":5}\n{\"cut\n{\"x\":1}\n")
-  try a.drop("area-1"); #expect(try a.open().isEmpty); try a.keepWrite("{\"m\":1}"); #expect(a.keepRead() == "{\"m\":1}"); #expect(a.free() > 0)
+  try a.drop("area-1"); #expect(try a.open().isEmpty); try a.keepWrite("{\"m\":1}"); #expect(try a.keepRead() == "{\"m\":1}"); #expect(a.free() > 0)
 }
 @Test func aReplacementCutOffKeepsTheOlderCopy() throws {
   let f = folder(), a = try AreaFiles(folder: f), next = String(repeating: "b2", count: 14), there = { (n: String) in FileManager.default.fileExists(atPath: try a.path("bcm-meta", n).path) }
@@ -34,10 +34,14 @@ let name = String(repeating: "a1", count: 14)
   for f in ["../../kept.json", "index", "", name + "/..", name + "\n"] {
     #expect(throws: FileProblem.name) { try a.write("bcm-meta", f, Data(), first: true) }; #expect(throws: FileProblem.name) { try a.remove("bcm-meta", f, line: "{}") } }
   #expect(throws: FileProblem.text) { try a.remove("bcm-meta", name, line: "{}\n{}") }
-  #expect(a.keepRead() == "mine")
+  #expect(try a.keepRead() == "mine")
 }
 @Test func onlyTheListedPictureServers() {
   for (u, ok) in [("https://basemap.nationalmap.gov/arcgis/x", true), ("https://trailcheat.com/layers/a.json", true), ("https://s3.amazonaws.com/elevation-tiles-prod/terrarium/1/1/1.png", true),
     ("https://s3.amazonaws.com/other/x", false), ("https://s3.amazonaws.com/elevation-tiles-prod/../x", false), ("http://trailcheat.com/", false), ("https://trailcheat.com.evil.org/", false), ("https://a@trailcheat.com/", false),
     ("https://trailcheat.com:8443/", false), ("file:///etc/passwd", false), ("https://imagery.oregonexplorer.info/x", false)] { #expect(AreaFiles.allowed(URL(string: u)!) == ok, "\(u)") }
+}
+@Test func aKeptFileThatCannotBeReadIsNotAnEmptyOne() throws {
+  let a = try AreaFiles(folder: folder()); #expect(try a.keepRead() == ""); try a.keepWrite("mine")
+  try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: a.kept.path); #expect(throws: (any Error).self) { try a.keepRead() }
 }
