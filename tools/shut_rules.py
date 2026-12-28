@@ -16,6 +16,8 @@ with a "Closed" rule says by hand what the words mean: "shut" is a list of closu
   hand 1  no end is known: closed until somebody has read that it is open, also after the map's day to look again (tools/check_rows.py asks for one of the two)
   opens   {"week": [5, 6, 0], "also": ["2027-01-18"]}: the days of the week (0 is Sunday) and single days on which it may open when the weather allows.
           Needs "unsure", which is said on those days; on every other day it is closed
+  only    {"week": [6, 0], "also": ["2027-05-31"]}: closed on these days of the week and single days only, within its days
+  winter 1  with look: a closure of the winter, shut again from October 1 of the year of "look" until somebody has read the page anew
   unsure  a sentence: why the words do not settle who, where or when. Used last and said, never left out
 "no name" among the names in on: the roads there without a name too, only along the lines in "way" in the boxes of "in" or in the outline ("shape"): these must lie wholly in the closed ground.
 A road is left out only by its name or number, or along a line: an outline alone would close the open roads in it, so it is always "unsure" ("shape" is for words that close them all).
@@ -25,7 +27,7 @@ import datetime
 import re
 
 KINDS = ("car", "utv", "atv", "motorcycle", "bicycle", "foot")
-FIELDS = {"name", "who", "days", "late", "usual", "way", "on", "not", "in", "unsure", "shape", "look", "hand", "opens", "every", "spare", "line"}
+FIELDS = {"name", "who", "days", "late", "usual", "way", "on", "not", "in", "unsure", "shape", "look", "hand", "opens", "every", "spare", "line", "only", "winter"}
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 ONCE, YEARLY = r"\d{4}-\d\d-\d\d", r"\d\d-(\d\d|sat1|sun1|mon1|tue1)"
 
@@ -165,6 +167,13 @@ def wrong(h):
         if o is not None and not (isinstance(o, dict) and set(o) <= {"week", "also"} and s.get("unsure") and o.get("week") and all(n in range(7) for n in o["week"])
                                   and all(re.fullmatch(ONCE, x) and real(x) for x in o.get("also", []))):
             bad("opens is {\"week\": [0 to 6], \"also\": [days]}, with \"unsure\"")
+        o = s.get("only")
+        if o is not None and not (isinstance(o, dict) and set(o) <= {"week", "also"} and o.get("week") and all(n in range(7) for n in o["week"]) and all(re.fullmatch(ONCE, x) and real(x) for x in o.get("also", []))):
+            bad("only is {\"week\": [0 to 6], \"also\": [days]}")
+        if "winter" in s and not (s["winter"] == 1 and s.get("look")):
+            bad("winter is 1, and goes with look")
+        if s.get("look") and "winter" not in s and re.search(r"\bfor the winter\b|\bin (the )?winter\b|\bwinter season\b|\bfor the season\b", words):
+            bad("a closure of the winter with a day to look: winter 1, or it stays open the next winter")
         if "unsure" in s and not (isinstance(s["unsure"], str) and s["unsure"].endswith(".")):
             bad("unsure is a sentence")
         a, b = mine[n]

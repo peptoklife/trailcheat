@@ -420,8 +420,10 @@ function stopped(s, kind, d) {        // a gate or barrier that this vehicle can
 //   late 1 a yearly closure that can go on after its last day (until the road is dry): used last for 93 days after it
 //   usual  the day the agency itself says it usually opens: from then on the road is used, with "check first". It ends on September 30 of that year
 //   look   our own day to look again, the same as in the rule on the map: from the next day on the road is used last, with "check first". Without it a closure with no end stays closed
+//   winter 1  with look: a closure of the winter. From October 1 of that year it is shut again, until somebody has read the page anew
 //   unsure why the words do not settle who, where or when: used last, and said
 //   opens  { week: [5, 6, 0], also: ["2027-01-18"] }: the days of the week (0 is Sunday) and single days it may open, when the weather allows: unsure then, closed on every other day
+//   only   { week: [6, 0], also: ["2027-05-31"] }: it is closed on these days of the week and single days only, within its days
 // A closure without an end stays: how long ago it was read opens no road.
 var NEARBY = 20, DAY = 864e5, NOROADS = /^(fr|fs|nf|nfd|nfsr|fsr|usfs|forest road|forest service road|forest route)( |(?=\d))/;
 // The list as it came. whole: every closure in it can be read. An empty "shut", an entry with only a name, or a place with a "Closed" rule and no word
@@ -437,6 +439,7 @@ function readRules(d) {
     return !!s && typeof s.name === 'string' && !!s.name && (/^(all|motor|wheels)$/.test(s.who) || words(s.who)) && (s.on === undefined || words(s.on)) && (s.not === undefined || words(s.not)) &&
       (s.in === undefined || Array.isArray(s.in) && s.in.length > 0 && s.in.every(box)) && (!s.way || lines(h.way)) && (!s.shape || Array.isArray(h.shape) && h.shape.length > 0 && h.shape.every(rings)) && !!(s.on || s.in || s.way || s.shape) && !!(s.on || s.unsure || s.shape || s.line) &&
       (s.days === undefined || Array.isArray(s.days) && s.days.length === 2 && s.days.every(day)) && (s.usual === undefined || day(s.usual)) && (s.look === undefined || day(s.look)) && (s.every === undefined || s.every === 1 && !!s.shape) && (s.unsure === undefined || typeof s.unsure === 'string') &&
+      (s.winter === undefined || s.winter === 1 && !!s.look) && (s.only === undefined || !!s.only && Array.isArray(s.only.week) && s.only.week.length > 0 && s.only.week.every(function (n) { return n >= 0 && n < 7; }) && (s.only.also === undefined || words(s.only.also))) &&
       (s.opens === undefined || !!s.opens && !!s.unsure && Array.isArray(s.opens.week) && s.opens.week.every(function (n) { return n >= 0 && n < 7; }) && (s.opens.also === undefined || words(s.opens.also))) && (!s.on || !!s.way || !!s.in || !!s.shape || s.on.indexOf('no name') < 0);
   }
   (d && d.v === 1 && Array.isArray(d.hikes) ? d.hikes : []).forEach(function (h, n) {
@@ -466,7 +469,9 @@ function stands(s, date) {
     var all = date.map(function (d) { return stands(s, d); });
     return ['shut', 'unsure', 'after', 'look', 'usual'].filter(function (x) { return all.indexOf(x) >= 0; })[0] || '';
   }
-  var a = (s.days || [])[0] || '', b = (s.days || [])[1] || '', yes = s.unsure && (!s.opens || s.opens.week.indexOf(new Date(date + 'T00:00:00Z').getUTCDay()) >= 0 || (s.opens.also || []).indexOf(date) >= 0) ? 'unsure' : 'shut';
+  function among(o) { return o.week.indexOf(new Date(date + 'T00:00:00Z').getUTCDay()) >= 0 || (o.also || []).indexOf(date) >= 0; }
+  if (s.only && !among(s.only)) return '';
+  var a = (s.days || [])[0] || '', b = (s.days || [])[1] || '', yes = s.unsure && (!s.opens || among(s.opens)) ? 'unsure' : 'shut';
   if (/^\d\d-/.test(a || b)) {
     var fix = function (d, y) {      // as fixed() in js/permits.js
       var w = d.slice(3), one = new Date(Date.UTC(y || +date.slice(0, 4), +d.slice(0, 2) - 1, 1)).getUTCDay();
@@ -480,7 +485,7 @@ function stands(s, date) {
   }
   if (a && date < a) return '';
   if (s.usual && date >= s.usual) return date <= s.usual.slice(0, 4) + '-09-30' ? 'usual' : yes;      // until the autumn of that year: next winter it is shut again
-  if (s.look && date > s.look) return 'look';
+  if (s.look && date > s.look) return s.winter && date > s.look.slice(0, 4) + '-09-30' ? yes : 'look';      // a winter closure: shut again from the autumn of that year
   if (b && date > b) return Date.parse(date) - Date.parse(b) < 31 * DAY ? 'after' : '';
   return yes;
 }
@@ -861,6 +866,7 @@ function dress(g, kind, d, shut, wish, ours) {           // the network as this 
       if (c.how !== 'shut' && c.how !== 'usual') doubt.add(e);
     });
   });
+  w.doubt = doubt;
   doubt.forEach(function (e) { w.there[e] *= 6; w.back[e] *= 6; });         // as for the other doubts: only where nothing else gets there. A pass usually open by now costs no more: the way says "check first"
   w.out.forEach(function (_, e) { w.there[e] = w.back[e] = Infinity; });
   w.group = groups(g, function (i) { return w.there[i] < Infinity || w.back[i] < Infinity; }, w.block);
@@ -1058,7 +1064,22 @@ function solve(g, kind, d, pts, straight, date, list) {
     (a && b && a.group === b.group && search(g, net, a, b) || []).forEach(function (s) { if (Math.abs(s[2] - s[1]) * g.len[s[0]] > 0.5) (w.out.get(s[0]) || []).forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); }); });
     return keys;
   }
+  // The closures that may hold that day and that this way goes around: those on the way it would take if they were not there. Said by name, never a silent detour
+  function skirted(leg, i) {
+    if (!leg.ok || leg.straight || !leg.maybe || !w.doubt.size) return;
+    if (!w.easy) {
+      w.easy = Object.assign({}, w, { there: w.there.slice(), back: w.back.slice() });
+      w.doubt.forEach(function (e) { w.easy.there[e] /= 6; w.easy.back[e] /= 6; });
+    }
+    var how = {}, keys = [];
+    on.forEach(function (c) { how[c.key] = c.how; });
+    (search(g, w.easy, at[i - 1], at[i]) || []).forEach(function (s) {
+      if (Math.abs(s[2] - s[1]) * g.len[s[0]] > 0.5) (w.last.get(s[0]) || []).forEach(function (k) { if (how[k] !== 'usual' && !leg.maybe[k] && keys.indexOf(k) < 0) keys.push(k); });
+    });
+    if (keys.length) leg.skirts = keys;
+  }
   function closure(leg, i) {
+    skirted(leg, i);
     var a = inside[i - 1], b = inside[i];
     if (a || b) leg.inside = [a || [], b || []];
     if (!free || leg.straight) return leg;
