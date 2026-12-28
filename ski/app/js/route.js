@@ -20,6 +20,18 @@
     return /high-speed|gondola|tram/.test(t) ? 5 : /carpet/.test(t) ? 0.7 : /rope|t-bar|platter|poma/.test(t) ? 2 : 2.3;
   }
 
+  /* The parts of a run that climb more than 15 m (50 ft) before it goes down again. Less than that is often only the height map. h: heights along it. Returns { i: true } for the piece from i - 1 to i. */
+  function climbs(h) {
+    var out = {}, lo = 0, hi = 0, i, k;
+    function close() { if (h[hi] - h[lo] > 15) for (k = lo + 1; k <= hi; k++) out[k] = true; }
+    for (i = 1; i < h.length; i++) {
+      if (h[i] >= h[hi]) hi = i;
+      else if (h[i] <= h[lo] || h[hi] - h[i] > 3) { close(); lo = hi = i; }
+    }
+    close();
+    return out;
+  }
+
   function build(data) {
     var eu = data.runs.rating === 'eu', rank = eu ? EU.RANK : RANK, speed = eu ? EU.SPEED : SPEED, extra = eu ? EU.EXTRA : EXTRA;
     var nodes = [], edges = [], back = [], index = {}, runNodes = [], lifts = [], runs = [], places = [];
@@ -42,7 +54,10 @@
           ids.push(j === n ? node(b) : node([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]));
         }
       }
+      var up = climbs(ids.map(function (q) { return nodes[q][2]; }));
+      if (Object.keys(up).length) flat = false;                         // a hump, not a flat way
       for (i = 1; i < ids.length; i++) {
+        if (up[i]) continue;                                            // a part to hike up: never sent there
         var m = metres(nodes[ids[i - 1]], nodes[ids[i]]), e = { m: m, cost: m / speed[p.color] * extra[p.color], kind: 'run', f: f };
         link(ids[i - 1], ids[i], e);
         if (flat) link(ids[i], ids[i - 1], { m: m, cost: m, kind: 'run', f: f });
