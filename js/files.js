@@ -224,11 +224,11 @@
         else if (p.vehicle) say.push('Trail class in its inventory: ' + p.vehicle + '. Inventory status: ' + (p.status || 'not given') + '. No dates or width limits are listed.');
         if (p.vehicle && p.status !== 'Open') flag = 'not confirmed open';
         var state = p.by || /^State record/.test(p.note || '');      // only the state has it: no listing by BLM
-        if (p.use && !p.state) say.push((p.by ? 'The state lists it as' : state ? 'Only the state’s record says motor vehicles are allowed. Recorded as' : B.VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as') + ': ' + p.use + '.');
+        if (p.use && !p.state) say.push((/^OpenStreetMap/.test(p.by || '') ? 'Mapped as' : p.by ? 'The state lists it as' : state ? 'Only the state’s record says motor vehicles are allowed. Recorded as' : B.VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as') + ': ' + p.use + '.');
         if (p.state) say.push('Idaho Parks and Recreation (trails.idaho.gov) lists it as: ' + p.state + '.');
         if (p.differ) say.push(p.differ);
         var fitsNote = B.useFits(p);
-        var yes = B.closedWords(p.note, { day: day, text: dayText }) || 'listed';
+        var yes = B.listedWords(p, { day: day, text: dayText });
         if (/^Idaho Parks/.test(p.by || '')) { /* said above, in its own words */ }
         else if (p.motor && p.use && !B.VIA[p.via]) say.push('Motorcycles: ' + (/ATVs only/i.test(p.note || '') ? 'not said, ask' : /street-legal vehicles only/i.test(p.note || '') ? (yes === 'listed' ? 'listed if street legal' : yes) : p.use === 'Not for motor vehicles' || /not for motor vehicles/i.test(p.note || '') ? 'not listed' : yes) + '. ATVs: ' + (fitsNote === 'ATV trail' || fitsNote === 'UTV trail' || fitsNote === 'All vehicles' ? yes : 'not listed') + '. UTVs: ' + (B.utvWidth(p) ? yes + B.utvWidth(p) : fitsNote === 'UTV trail' || fitsNote === 'All vehicles' ? yes : fitsNote === 'ATV trail' ? 'not listed, ask about width' : 'not listed') + '.');
         else if (p.motor && !p.use) say.push('The record does not say which vehicles.');
@@ -238,7 +238,7 @@
         if (p.by) {
           say.push(p.by + ': for information only, it does not prove the trail is open.');
         }
-        if (state && p.motor && !flag) flag = 'not confirmed open';      // a GPS may show the name alone
+        if (state && p.motor && !flag) flag = p.listed ? 'permit needed, may have moved' : 'not confirmed open';      // a GPS may show the name alone
         if (p.motor && !p.use && !p.vehicle && !flag) flag = 'vehicles not listed';
         if (!flag && who && kind !== 'bicycle') {
           var fits = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail', 'All vehicles'], atv: ['ATV trail', 'UTV trail', 'All vehicles'], utv: ['UTV trail', 'All vehicles'], car: ['All vehicles', 'Street-legal'] }[kind];
@@ -331,7 +331,8 @@
     else if (!/^(CH|ON)/.test(first.props.src || '') && (source === 'roads_added' || source === 'trails')) more.push('Only this record was read: a motor vehicle use map (MVUM) may close part of it.');
     var groups = {}, order = [], law = /^(CH|ON)/.test(first.props.src || '') ? LAW_CH : LAW;
     open.forEach(function (x) {        // pieces with the same record make one track; another date or limit is another track
-      var p = x.props, k = JSON.stringify([p.id, p.symbol, p.rule, p.car, p.jeep, p.wide, p.undated, p.atv, p.motorcycle, p.kind, p.note, p.use, p.hike, p.by, p.motor, p.wilderness, p.rating, p.vehicle, p.status, p.open, p.off, p.differs, p.via, p.nodates, p.about, p.uses, p.org, p.park, p.mnr, p.line, p.bars, p.differ, p.ebike]);
+      var p = x.props, k = JSON.stringify([p.id, p.symbol, p.rule, p.car, p.jeep, p.wide, p.undated, p.atv, p.motorcycle, p.kind, p.note, p.use, p.hike, p.by, p.motor, p.wilderness, p.rating, p.vehicle, p.status, p.open, p.off, p.differs, p.via, p.nodates, p.about, p.uses, p.org, p.park, p.mnr, p.line, p.bars, p.differ, p.ebike,
+        p.listed, p.state, p.said, p.shut, p.nameby, p.motor && !p.by && p.src === 'O', p.ask_car, p.ask_utv, p.ask_atv, p.ask_motorcycle]);      // all that rules() reads: one piece speaks for its whole track
       if (!groups[k]) { groups[k] = { props: p, lines: [] }; order.push(k); }
       groups[k].lines.push(x);
     });
