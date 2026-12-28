@@ -27,13 +27,22 @@
     });
   }
   function el(tag, cls, text, to) { var n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; if (to) to.appendChild(n); return n; }
+  // Always with the date and the zone: the visitor's clock can be in another one than the spot, and an old time must look old.
+  function when(t, zone, minutes) {
+    var d = new Date(t), o = { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', timeZoneName: 'short' };
+    if (!t || !isFinite(d)) return '';
+    if (minutes) o.minute = '2-digit';
+    if (zone) o.timeZone = zone;
+    return d.toLocaleString('en-US', o);
+  }
+  function old(t) { return Date.now() - Date.parse(t) > 24 * 3600000; }
   function rain(p) { var v = p.probabilityOfPrecipitation && p.probabilityOfPrecipitation.value; return v >= 5 ? v + '%' : ''; }
 
   function choose(p, b) {
     Array.prototype.forEach.call(list.children, function (c) { c.setAttribute('aria-pressed', String(c === b)); });
     detail.textContent = p.name + ': ' + wind(p.detailedForecast || p.shortForecast);
   }
-  var forecast, depthMetres;
+  var forecast, depthMetres, zone = '';
   function wind(speed) {
     return B.units.metric ? speed.replace(/([0-9]+)(?: to ([0-9]+))? mph/g, function (_, a, b) {
       return Math.round(a * 1.609344) + (b ? ' to ' + Math.round(b * 1.609344) : '') + ' km/h';
@@ -72,9 +81,9 @@
     snow.textContent = 'Snow on the ground: ' + amount + ' (NOAA daily estimate, averaged over about ' + (B.units.metric ? '800 m' : 'half a mile') + ')';
   }
   function showForecast(P) {
-    var up = P.elevation && P.elevation.value, made = new Date(P.updateTime || P.generatedAt);
+    var up = P.elevation && P.elevation.value, made = when(P.updateTime || P.generatedAt, zone, true);
     sub.textContent = (typeof up === 'number' ? 'For about ' + (B.units.metric ? B.units.height(Math.round(up / 10) * 10) : (Math.round(up * 3.28084 / 50) * 50).toLocaleString('en-US') + ' ft') + '. ' : '') +
-      'National Weather Service' + (isFinite(made) ? ', updated ' + made.toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '') + '.';
+      'National Weather Service' + (made ? ', updated ' + made : '') + '.' + (old(P.updateTime || P.generatedAt) ? ' This forecast is more than a day old.' : '');
     var chosen = Array.from(list.children).findIndex(function (b) { return b.getAttribute('aria-pressed') === 'true'; });
     days(P.periods);
     if (chosen > 0 && list.children[chosen]) choose(P.periods[chosen], list.children[chosen]);
@@ -89,10 +98,12 @@
   function en(v) { return v && v.en != null ? v.en : ''; }
   function canada(at, me) {
     var lat = +at.lat.toFixed(3), lng = +at.lng.toFixed(3), API = 'https://api.weather.gc.ca/collections/', km = function (c) { return Math.hypot((c[0] - lng) * Math.cos(lat * Math.PI / 180), c[1] - lat) * 111.2; };
-    link.textContent = 'Environment Canada'; link.href = 'https://weather.gc.ca/';
+    link.textContent = 'Environment Canada'; link.href = 'https://weather.gc.ca/'; sub.textContent = CREDIT_CA;      // alerts can come without a forecast
     function towns(d, more) {
       return get(API + 'citypageweather-realtime/items?f=json&limit=60&bbox=' + [lng - d * 1.4, lat - d, lng + d * 1.4, lat + d].map(function (v) { return v.toFixed(2); }).join(','), 2, me).then(function (r) {
-        var near = (r.features || []).filter(function (f) { return f.geometry && f.geometry.type === 'Point' && f.properties.forecastGroup && (f.properties.forecastGroup.forecasts || []).length; });
+        if (!Array.isArray(r.features)) throw new Error('no list');
+        // Some towns keep a forecast of weeks ago (Greater Sudbury in December 2026): the next town's is nearer the truth.
+        var near = r.features.filter(function (f) { var g = f.properties.forecastGroup; return f.geometry && f.geometry.type === 'Point' && g && (g.forecasts || []).length && !old(en(g.timestamp)); });
         return near.length || !more ? near : towns(d * 4, false);
       });
     }
@@ -100,10 +111,10 @@
       if (me !== job) return;
       if (!near.length) { out.textContent = 'No Environment Canada forecast near this spot.'; return; }
       near.sort(function (a, b) { return km(a.geometry.coordinates) - km(b.geometry.coordinates); });
-      var f = near[0], p = f.properties, g = p.forecastGroup, made = new Date(en(g.timestamp)), far = Math.round(km(f.geometry.coordinates)), page = en(p.url);
+      var f = near[0], p = f.properties, g = p.forecastGroup, made = when(en(g.timestamp), '', true), far = Math.round(km(f.geometry.coordinates)), page = en(p.url);
       out.textContent = 'Forecast for ' + en(p.name);
       sub.textContent = 'The nearest town with a forecast, about ' + (B.units.metric ? far + ' km' : Math.round(far / 1.609) + ' mi') + ' away: it can differ here. Environment Canada' +
-        (isFinite(made) ? ', issued ' + made.toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '') + '. Snow depth is not available for Ontario. ' + CREDIT_CA;
+        (made ? ', issued ' + made : '') + '. Snow depth is not available for Ontario. ' + CREDIT_CA;
       if (/^https:\/\/weather\.gc\.ca\//.test(page)) { link.href = page; link.textContent = 'Full forecast'; }
       days(g.forecasts.map(function (x) {
         var t = ((x.temperatures || {}).temperature || [])[0] || {}, night = /night/i.test(en(x.period.textForecastName));
@@ -113,7 +124,7 @@
     }).catch(function () {
       if (me !== job) return;
       out.textContent = 'The forecast did not load.';
-      sub.textContent = navigator.onLine === false ? 'It needs signal.' : 'Their server may be busy. Try again.';
+      sub.textContent = (navigator.onLine === false ? 'It needs signal. ' : 'Their server may be busy. Try again. ') + CREDIT_CA;
       $('wx-again').hidden = false;
     });
     var d = 0.001;
@@ -133,32 +144,37 @@
     });
   }
   function load(at) {
-    forecast = depthMetres = null;
+    forecast = depthMetres = null; zone = '';
     drop();
-    var me = ++job, spot = at.lat.toFixed(3) + ',' + at.lng.toFixed(3);
+    var me = ++job, land = (B.regionAt(at) || B.region()).id, ends = [], spot = at.lat.toFixed(3) + ',' + at.lng.toFixed(3);
     last = at;
     out.textContent = 'Getting the forecast…'; sub.textContent = '';
     list.textContent = ''; detail.textContent = ''; warn.textContent = ''; warn.hidden = snow.hidden = true; $('wx-again').hidden = true;
-    if (B.region().id === 'CH') {               // no forecast of ours there: say so, and never let it look like "no warning"
+    if (land === 'CH') {               // no forecast of ours there: say so, and never let it look like "no warning"
       out.textContent = 'No forecast on this map for Switzerland yet.';
       sub.textContent = 'Weather, snow and warnings here come from US services only. Look at MeteoSwiss, and in winter at the avalanche bulletin (slf.ch), before you go.';
       link.textContent = 'MeteoSwiss';
       link.href = 'https://www.meteoswiss.admin.ch/';
       return;
     }
-    if (B.region().id === 'ON') { canada(at, me); return; }
+    if (land === 'ON') { canada(at, me); return; }
+    // When a warning ends, by the clock at the spot; until that is known, by the visitor's
+    function until() { ends.forEach(function (e) { var t = when(e.t, zone); e.to.textContent = e.name + (t ? ', until ' + t : ''); }); }
     link.textContent = 'Full forecast';
     link.href = 'https://forecast.weather.gov/MapClick.php?lat=' + at.lat.toFixed(3) + '&lon=' + at.lng.toFixed(3);
     depth({ lat: at.lat.toFixed(3) * 1, lng: at.lng.toFixed(3) * 1 }, me);
     get('https://api.weather.gov/points/' + spot.split(',').map(Number).join(','), 3).then(function (p) {
       if (me !== job) return null;
       var url = p.properties && p.properties.forecast;
+      zone = p.properties && p.properties.timeZone || '';
+      until();
       if (!url || url.indexOf('https://api.weather.gov/') !== 0) { var e = new Error('no forecast'); e.status = 404; throw e; }
       return get(url, 3);
     }).then(function (f) {
       if (!f || me !== job) return;
       var P = f.properties;
-      if (!P.periods || !P.periods.length) throw new Error('empty forecast');
+      P.periods = (P.periods || []).filter(function (p) { return !(Date.parse(p.endTime) < Date.now()); });      // "Today" of an old forecast is over
+      if (!P.periods.length) throw new Error('empty or old forecast');
       out.textContent = 'Weather here';
       forecast = P;
       showForecast(P);
@@ -169,15 +185,19 @@
       $('wx-again').hidden = e.status === 404;
     });
     get('https://api.weather.gov/alerts/active?point=' + spot, 2).then(function (a) {
-      if (me !== job || !a.features) return;
+      if (me !== job) return;
+      if (!a || !Array.isArray(a.features)) throw new Error('no list');      // a broken answer is not "no warning"
+      var good = a.features.filter(function (f) { return f && f.properties && f.properties.event; });
       var RANK = ['Extreme', 'Severe', 'Moderate', 'Minor'], rank = function (f) { var i = RANK.indexOf(f.properties.severity); return i < 0 ? 4 : i; };
-      a.features.sort(function (x, y) { return rank(x) - rank(y); }).forEach(function (f) {
+      good.sort(function (x, y) { return rank(x) - rank(y); }).forEach(function (f) {
         var d = el('details', '', '', warn), P = f.properties;
-        el('summary', '', P.event + (P.ends || P.expires ? ', until ' + new Date(P.ends || P.expires).toLocaleString('en-US', { weekday: 'short', hour: 'numeric' }) : ''), d);
+        ends.push({ to: el('summary', '', '', d), name: P.event, t: P.ends || P.expires });
         el('p', '', [P.headline, P.instruction].filter(Boolean).join(' '), d);
       });
+      until();
+      if (good.length < a.features.length) el('p', '', 'Some weather warnings did not load: check them before you go.', warn);
       warn.hidden = !a.features.length;
-    }, function () {
+    }).catch(function () {
       if (me !== job) return;
       el('p', '', 'Weather warnings did not load: check them before you go.', warn); warn.hidden = false;
     });
