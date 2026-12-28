@@ -400,6 +400,8 @@ var VEHICLES = (function () {
       if (p.via) why.via = true;
       return out(why.bars || why.via ? 'doubt' : why.unread || why.width ? 'limited' : 'listed');
     }
+    // Nobody lists it for motors, and the record speaks of a closure in words that cannot be read, not of a part of the year: closed, never "no record"
+    if (!p.motor && !asked && why.unread && /^(BLM|State record): .*\bclos(?:ed|ure)\b/i.test(note) && !/part of the year|at times|not listed|season|winter|\d\/\d/i.test(note)) return out('closed', 'never');
     if (!p.motor && !asked) return out('none');
     var byList = (p.by || p.unsure || p.park === 'hatfield') && !p.listed;      // only a state's list, OpenStreetMap or USGS's copy of a record has it, and this line is not from the list of the agency that runs the trail ("listed", tools/west_virginia.py)
     if (asked && byList) why.by = true;
