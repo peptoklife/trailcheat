@@ -65,6 +65,8 @@ function trip(g, from, to, shut, date, kind) {
   is('a trip followed: the open part', W.rejudge(g, 'car', [A, P(-2, 0)], '2027-01-10', shut), {});
   is('a long straight road across it, no point of its own inside', trip(net([['Main Road (FR 0012)', 0, P(-6, 1), P(6, 1)]], names, [['unclassified', {}]]), P(-6, 1), P(6, 1), place({ name: 'M', who: 'motor', on: ['12'], in: [[-110.005, 39.99, -109.995, 40.02]] })).why, 'closure');
   is('a short closure at a bend', trip(g, A, P(3, 0), place({ name: 'M', who: 'motor', on: ['12'], in: [[-110.0003, 39.99, -109.9996, 40.01]] })).around, ['x/0']);
+  var no = ['track', { access: 'no' }];
+  is('no other way, and OpenStreetMap marks the road "no" too, also past the closure', trip(net([['Main Road (FR 0012)', 0, A, P(-2, 0)], ['Main Road (FR 0012)', 1, P(-2, 0), P(1, 0)], ['Main Road (FR 0012)', 1, P(1, 0), P(2, 0)], ['Main Road (FR 0012)', 0, P(2, 0), B]], names, [['unclassified', {}], no]), A, B, place({ name: 'M', who: 'all', on: ['12'], in: [[-110.0235, 39.99, -109.9884, 40.01]] })).why, 'closure');
   is('a very short closure', trip(g, A, P(3, 0), place({ name: 'M', who: 'motor', on: ['12'], in: [[-110.0101, 39.99, -110.00995, 40.01]] })).around, ['x/0']);
   is('a trip followed: 80 m of it', W.rejudge(g, 'car', [P(0.5, 0), P(0.6, 0)], '2027-01-10', shut), { 'x/0': 'shut' });
   is('a trip followed: the road beside it', W.rejudge(g, 'car', [P(-1, 0.02), P(1.5, 0.02)], '2027-01-10', shut), {});
