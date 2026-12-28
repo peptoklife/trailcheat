@@ -191,7 +191,7 @@
       note: 'Approximate, not a survey. Shown when zoomed in. In California, Colorado, Idaho, Maine, Montana, Nevada, North Carolina, Utah, Vermont, Virginia and Washington: only parcels of about 10 acres or more, in North Carolina 20 acres or more, there and in Vermont and Virginia not inside the towns, in California only Mono and Nevada counties, in the state of Nevada only Douglas, Humboldt, Lander (as of 2023) and Pershing counties and not inside towns, in Colorado not inside the larger towns, and in Idaho only Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington counties. None for the rest of California, Idaho and Nevada, for the states of Kentucky, Michigan, Minnesota, New Hampshire, New Mexico, New York, South Dakota, Tennessee, West Virginia, Wisconsin and Wyoming, for Arizona so far, or for these Colorado counties: Alamosa, Chaffee, Conejos, Costilla, Delta, Fremont, Jackson, Las Animas, Mineral and Montrose: there a tap tells who manages the land in general, not where the boundary is.',
       samples: [S('lotPrivate'), S('lotPublic')] },
     { id: 'buildings', label: 'Buildings in 3D', on: true,
-      note: 'Only in the 3D and standing views, and only in a few places so far: the town of Granite, the tall buildings of Boise (over about five floors), and the ski areas that have a 3D map here. Shapes and heights are approximate: most were measured from the air in 2020 and 2023, a few in Boise come from OpenStreetMap or from a number of floors. Private property unless a sign says otherwise: do not go in without permission.',
+      note: 'Only in the 3D and standing views, and only in a few places so far: the town of Granite, the tall buildings of Boise and Salt Lake City (over about five floors), and the ski areas that have a 3D map here. Shapes and heights are approximate: most were measured from the air in 2020 and 2023, a few in the two cities come from OpenStreetMap or from a number of floors. Private property unless a sign says otherwise: do not go in without permission.',
       samples: [S('building')] },
     { id: 'trees', label: 'Trees in 3D', on: true,
       note: 'Only in the 3D and standing views, and only at ski areas that have a 3D map here. Where the trees stand and how tall they are is approximate, worked out from pictures from the air. Not every tree is drawn: open ground here can have trees.',
@@ -2856,7 +2856,7 @@
     }
     var node = describe(top, land, e.lngLat);
     var src = top.layer.source;
-    if (node) { node._source = src; node._props = top.properties; node._land = isPrivate ? '' : land ? land.properties.kind : ''; }
+    if (node) { node._source = src; node._props = top.properties; node._lines = !top.geometry ? null : top.geometry.type === 'LineString' ? [top.geometry.coordinates] : top.geometry.type === 'MultiLineString' ? top.geometry.coordinates : null; node._land = isPrivate ? '' : land ? land.properties.kind : ''; }
     if (node && split && src !== 'none' && src.indexOf('airport') !== 0) row(node, 'Property', 'A lot that is mostly private reaches this spot, and the land record says public. Check the signs.');
     if (node && src !== 'tax_lots' && src !== 'wilderness' && src !== 'land' && src !== 'none' && src.indexOf('airport') !== 0) {
       // a road, trail or creek: also say whose land it crosses at this spot

@@ -347,11 +347,11 @@
       });
       osm = osm || osmToo;
       var drives = B.permits && B.permits.motor(source, g.props), asks = B.permits && (source === 'trails' || drives) && !/^CH/.test(g.props.src || '');      // js/permits.js
-      var hike = !asks ? [] : c.noPermits ? [drives ? B.permits.lostRide : B.permits.lost] : B.permits.said(g.props, segs, source);
+      var hike = !asks ? [] : c.noPermits ? [drives ? B.permits.lostRide : B.permits.lost] : B.permits.said(g.props, segs, source, ride && ride.picked);
       var state = asks && !c.noPermits ? B.permits.state(g.props, segs, source) : [];
       if (hike.length) r.flag = (r.flag ? r.flag + '; ' : '') + (c.noPermits ? 'permits not checked' : 'permit, fee or closure, read the notes');
       if (r.flag && words.indexOf(r.flag) < 0) words.push(r.flag);
-      return { name: (asks && B.permits.closedGround(segs) ? 'CLOSED GROUND: ' : '') + called + (g.props.id && called.indexOf(g.props.id) < 0 ? ' ' + g.props.id : '') + (r.flag ? ' (' + r.flag + ')' : ''), segs: segs,
+      return { name: (asks && B.permits.closedGround(segs, ride && ride.picked) ? 'CLOSED GROUND: ' : '') + called + (g.props.id && called.indexOf(g.props.id) < 0 ? ' ' + g.props.id : '') + (r.flag ? ' (' + r.flag + ')' : ''), segs: segs,
         desc: hike.concat(r.say, state, more, [from_(source, g.lines) + ' Saved ' + text(t) + ' from trailcheat.com.', CREDITS, osmToo ? OSM + '.' : '', law]).filter(Boolean).join(' ') };
     });
     if (tracks.length > 1) tracks.forEach(function (k, i) { k.name += ', section ' + (i + 1); });
