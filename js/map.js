@@ -165,7 +165,7 @@
     { id: 'roads', label: 'Roads', on: true,
       samples: [S('roadMain'), S('roadOpen'), S('roadClosed'), S('roadUnclear'), S('roadOther')] },
     { id: 'mvum', label: 'Motor vehicle routes (MVUM)', on: true,
-      note: 'The national forests, but none for the Wallowa-Whitman and the Malheur (Baker City, La Grande, John Day, Burns), and almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis) and the Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), the Modoc (Alturas, Cedarville, Adin, Tulelake) and the Six Rivers (Gasquet, Orleans, Willow Creek, Mad River) in California, none for the Angeles (the San Gabriel Mountains) there, and almost no roads for the Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches) and almost none for the Tonto (Payson, Cave Creek, Four Peaks, the Superstition Mountains) and the Apache-Sitgreaves (the White Mountains and the Mogollon Rim east of Payson) in Arizona. In the Black Hills most trails drawn in the “special” color are for vehicles 62 inches wide or less. Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
+      note: 'The national forests, but none for the Wallowa-Whitman and the Malheur (Baker City, La Grande, John Day, Burns), and almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis) and the Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), the Modoc (Alturas, Cedarville, Adin, Tulelake) and the Six Rivers (Gasquet, Orleans, Willow Creek, Mad River) in California, none for the Angeles (the San Gabriel Mountains) there, and almost no roads for the Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches) and almost none for the Tonto (Payson, Cave Creek, Four Peaks, the Superstition Mountains, Globe) and the Apache-Sitgreaves (the White Mountains and the Mogollon Rim east of Payson) in Arizona. In the Black Hills most trails drawn in the “special” color are for vehicles 62 inches wide or less. Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
     { id: 'trails', label: 'Trails', on: true, samples: [S('trailHiking'), S('trailMountain'), S('trailAlpine'), S('trailFerrata'), S('trailUnsigned'), S('trailWilderness'), S('trailMotor'), S('trailOther'), S('trailShut')] },
     { id: 'closures', label: 'Closures', on: true,
@@ -2002,9 +2002,9 @@
       } else row(el, 'Use', p.src === 'NP' ? 'National park trail: not for motor vehicles' : LEGEND[p.wilderness ? 'trailWilderness' : p.motor ? 'trailMotor' : 'trailOther'].label);
       if (p.rating) row(el, 'BLM rating', p.rating);
       var idaho = /^Idaho Parks/.test(p.by || ''), open = /no decision on record/.test(p.note || '') && !p.motor;
-      if (!idaho) row(el, /^OpenStreetMap/.test(p.by || '') ? 'Mapped as' : p.by ? 'State lists it as' : /^State record/.test(p.note || '') ? 'Recorded as' : VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as', p.use);
+      if (!idaho) row(el, /^OpenStreetMap/.test(p.by || '') ? 'Mapped as' : /^Bureau of Land Management/.test(p.by || '') ? 'Recorded as' : p.by ? 'State lists it as' : /^State record/.test(p.note || '') ? 'Recorded as' : VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as', p.use);
       if ((p.motor || (idaho && open)) && p.use) {
-        var fits = window.BCM.useFits(p), all = fits === 'All vehicles', yes = VIA[p.via] ? 'not listed here' : idaho ? window.BCM.closedWords(p.note, null, at) || 'only on Idaho Parks’ list' : window.BCM.listedWords(p, null, at);
+        var fits = window.BCM.useFits(p), all = fits === 'All vehicles', yes = VIA[p.via] ? 'not listed here' : idaho ? window.BCM.closedWords(p.note, null, at) || 'only on Idaho Parks’ list' : /^Bureau of Land Management/.test(p.by || '') ? window.BCM.closedWords(p.note, null, at) || 'named in USGS’s copy of the record' : window.BCM.listedWords(p, null, at);
         if (all || fits === 'Street-legal') machine(el, 'jeep', 'Jeeps, cars and trucks', yes);
         machine(el, 'utv', 'UTVs', window.BCM.utvWidth(p) ? yes + window.BCM.utvWidth(p) : fits === 'UTV trail' || all ? yes : fits === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
         machine(el, 'atv', 'ATVs', fits === 'UTV trail' || fits === 'ATV trail' || all ? yes : 'not listed');
@@ -3094,7 +3094,7 @@
   // stop, 3: the rest is on its way, 4: all here (or did not come). eager: the rest is very slow, so show what is here meanwhile.
   var step = 0, restTimer = 0, eager = false, farOut = false;
   function busy() { return waiting > 0 || step > 0 && step < 4; }
-  var quickRequest, quickFailed = false, destinationWeight = new WeakMap();
+  var quickRequest, quickFailed = false, destinationWeight = new WeakMap(), firstSki = null;
   // Other names people use for well-known hikes ("Half Dome cables"), from layers/permits.json (js/permits.js): area -> rows like the other lists
   var hikeNames = {}, hikesLost = false;
   document.addEventListener('bcm:permits', function () {
@@ -3120,17 +3120,53 @@
       }).catch(function () { quickFailed = true; return null; });
     }
     quickFailed = false;
-    quickRequest = Promise.all([read('towns'), read('famous')]).then(function (data) {
-      Object.keys(data[1] || {}).forEach(function (id) {
-        data[1][id].forEach(function (row) {
-          if (row.length === 5) destinationWeight.set(row, row.pop());
+    // Give the short list the first turn on a slow connection. A missing
+    // or outdated copy must never prevent the two full lists from loading.
+    var stop = new AbortController(), timer;
+    var timeout = new Promise(function (resolve) {
+      timer = setTimeout(function () { stop.abort(); resolve(); }, 1500);
+    });
+    var first = highlights ? Promise.resolve() : fresh('js/search-first.json', stop.signal).then(function (r) {
+      if (!r.ok) throw 0;
+      return r.json();
+    }).then(function (data) {
+      if (stop.signal.aborted) return;
+      var preview = {};
+      Object.keys(data.areas).forEach(function (id) {
+        preview[id] = data.areas[id][1];
+        preview[id].forEach(function (row) {
+          if (row[1] !== 'Town or place' && row.length === 4) destinationWeight.set(row, 100);
         });
       });
-      return bareAll(data[1]).then(function () { return bareAll(data[0]); }).then(function () {
-        towns = data[0] || towns || {};
-        highlights = data[1] || highlights || {};
-        if (AREAS) setTimeout(known, 0, 'moab');      // its set is made now, not at the first text that needs it
+      firstSki = new Map(data.ski.map(function (row) { return [row[0], row]; }));
+      highlights = preview;
+      if (!find.hidden && findBox.value.trim()) search(true);
+    }).catch(function () { /* The full lists work without the preview. */ });
+    quickRequest = Promise.race([first, timeout]).then(function () {
+      clearTimeout(timer);
+      var famous = read('famous').then(function (data) {
+        Object.keys(data || {}).forEach(function (id) {
+          data[id].forEach(function (row) {
+            if (row.length === 5) destinationWeight.set(row, row.pop());
+          });
+        });
+        return bareAll(data).then(function () {
+          if (data && !firstSki) {
+            highlights = data;
+            if (!towns && !find.hidden && findBox.value.trim()) search(true);
+          }
+          return data;
+        });
       });
+      var places = read('towns').then(function (data) {
+        return bareAll(data).then(function () { return data; });
+      });
+      return Promise.all([famous, places]);
+    }).then(function (data) {
+      highlights = data[0] || highlights || {};
+      towns = data[1] || towns || {};
+      firstSki = null;
+      if (AREAS) setTimeout(known, 0, 'moab');      // its set is made now, not at the first text that needs it
     });
     return quickRequest;
   }
@@ -3508,6 +3544,8 @@
     var words = (the ? said.slice(4) : said).split(' ').filter(Boolean), out = [], q = words.join(' '), run = q.replace(/ /g, ''), c = map.getCenter(), k = Math.cos(c.lat * Math.PI / 180);
     var saint = /^st[a-z]{4}/.test(run) ? 'saint' + run.slice(2) : '';      // "stgeorge"
     if (!AREAS || !words.length) return out;
+    // About 30 miles, measured in latitude degrees after longitude is scaled.
+    var localLimit = 30 / 69;
     var first0 = ' ' + words[0], trail = q + ' trail', mount = 'mount ' + q, inside0 = ' the ' + q;
     var typed = words.map(function () { return []; }), short = / trail$/.test(q) ? q.slice(0, -6) : '';      // typed[word][kind]: does the kind's own text have the word?
     var order = words.map(function (word, i) { return i; }).sort(function (x, y) { return words[y].length - words[x].length; });      // a long word rules out most names
@@ -3581,6 +3619,12 @@
           }
           var distance = Math.hypot((p[2] - c.lng) * k, p[3] - c.lat), near = distance < 0.25;
           if (near && !score && name === q && rank <= 2) rank = 0;      // the Pikes Peak beside the visitor, before the famous one
+          // A named trail can end in a route number. Only promote genuine
+          // destinations, never a street that merely starts with the same words.
+          var numbered = rest && /^\d[A-Z0-9]*$/i.test(rest) && /trail/i.test(p[1]);
+          var destination = weight > 0 || types[i].ride || types[i].route ||
+            /^(?:Arch|Campground, trailhead or site|Hiking trail|Summit|Park|Route of several trails|Hike: read its rules first)$/.test(p[1]);
+          if (!first && distance <= localLimit && destination && (name === q || name === trail || numbered)) first = 1;
           var value = score * 10 + (weight === 100 ? 0 : rank);
           if (p[1] === 'Summit' && name === mount) value = 5;      // "Katahdin", but "Washington" is a town first
           if (out.length === 40 && first <= out[39].first && value > out[39].s) continue;
@@ -4091,6 +4135,8 @@
     if (gps) rows.push({ title: c.lat.toFixed(6) + ', ' + c.lng.toFixed(6), sub: 'GPS coordinates: go there', act: function () { goCoords(c); } });
     var ski = [], saysSki = /\b(?:ski|skiing|resort|lifts?)\b/i.test(text), told = '';
     SKI.forEach(function (s) {
+      var short = firstSki && firstSki.get(s.id);
+      if (short) s = Object.assign({}, s, { name: short[1], state: short[2] });
       if (hasAll(text, s.name + ' ski area resort lift skiing ' + (stateNames[s.state] || ''), s.state)) (bare(s.name).indexOf(bare(placeQuery(text).place || text)) === 0 ? ski : skiLater).push({ ski: s, title: s.name + ' ski area', sub: skiWords(s), act: function () { goSki(s); } });      // "Mount Washington" is not Crystal Mountain, Washington
     });
     BACKCOUNTRY.forEach(function (b) {

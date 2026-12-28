@@ -379,10 +379,10 @@ def joins(slug):
         write(json.dumps(runs, ensure_ascii=False, separators=(",", ":")), path)
 
 
-# A height file that sends nothing for 20 seconds is asked for once more; then the page says that 3D could not load, and the flat map stays usable (the coordinator's decision, 28 Dec 2026).
+# A height file that sends nothing for 32 seconds (never less than the 25 of worker(), which then gives the saved copy) is asked for once more; then the page says that 3D could not load, and the flat map stays usable (the coordinator's decision, 28 Dec 2026).
 # The clock starts again with every piece that arrives, so a slow signal still gets its 3D view.
-HEIGHT_WAIT = [("""  /* ---------- ground heights.""", """  /* ---------- a file, or an error when nothing comes for 20 seconds, twice */
-  var QUIET = 20000;
+HEIGHT_WAIT = [("""  /* ---------- ground heights.""", """  /* ---------- a file, or an error when nothing comes for 32 seconds, twice */
+  var QUIET = 32000;          // longer than the 25 seconds after which the page's worker (ski/<slug>-sw.js) hands over the saved copy, or a saved map would lose its 3D view
   function patient(url, again) {
     var stop = window.AbortController ? new AbortController() : null, clock, late;
     var over = new Promise(function (ok, no) { late = function () { no(new Error('no answer: ' + url)); if (stop) stop.abort(); }; });
@@ -422,10 +422,26 @@ HEIGHT_LOST = [("  function heights(base, have) {", "  function heights(base, ha
   ("hasDem = false, ground = null,", "hasDem = false, ground = null, holes = false, told = 0,", 1)]
 
 
+# The heights are slow: after 10 seconds the page says that it still waits, until 3D stands or is given up. Never over another message, and not for a visitor who chose the flat map.
+HEIGHT_SLOW = [("    patient(o.base + 'data/dem.geojson')", """    var SLOW = 'The 3D view is still loading. The flat map works meanwhile.', given = false;
+    function slow() {
+      if (hasDem || given || marked('flat')) return;
+      if ($('toast').hidden) o.toast(SLOW, true);
+      setTimeout(slow, 2000);
+    }
+    setTimeout(slow, 10000);
+    patient(o.base + 'data/dem.geojson')""", 1),
+  ("      hasDem = true;\n", "      hasDem = true; if ($('toast').textContent === SLOW) $('toast').hidden = true;\n", 1),
+  (".catch(function (e) { console.error(e); o.toast('The 3D view could not load.", ".catch(function (e) { given = true; console.error(e); o.toast('The 3D view could not load.", 1)]
+
+
 def height_wait(js):
-    """explore.js of the ski pages with HEIGHT_WAIT and HEIGHT_LOST in it; one that has it already stays as it is."""
+    """explore.js of the ski pages with HEIGHT_WAIT, HEIGHT_LOST and HEIGHT_SLOW in it; what it has already stays as it is."""
     js = js if "function patient(" in js else swap(js, *HEIGHT_WAIT)
-    return js if "function less(" in js else swap(js, *HEIGHT_LOST)
+    if "var QUIET = 20000;" in js:
+        js = swap(js, ("var QUIET = 20000;", HEIGHT_WAIT[0][1].split("  var ")[1].split("\n")[0].join(["var ", ""]), 1), ("nothing comes for 20 seconds", "nothing comes for 32 seconds", 1))
+    js = js if "function less(" in js else swap(js, *HEIGHT_LOST)
+    return js if "function slow(" in js else swap(js, *HEIGHT_SLOW)
 
 
 def on_list(text):
@@ -660,14 +676,30 @@ BOTH_WAYS = {"breckenridge": ["BreckConnect Gondola"], "snowmass": ["Sky Cab"], 
 REACHED = {"angel-fire": ["Dream Catcher"], "grand-targhee": ["Little Big Horn", "Lower Exhibition"], "saddleback": ["Tight Line", "Morning Glory"],
            "snowbird": ["Split Rock Gully"], "steamboat": ["Alarm Clock"]}
 # The only way there goes up more than 50 ft on a run, and Directions never do that (climbs() in route.js, 27 December 2026)
-# Ski patrol numbers read on the resort's own page (28 December 2026), where the finished page says none was found. After the number: when it is answered, in the page's own sense.
-PATROL = {"cannon-mountain": ("603-823-9811", "while lifts run"), "waterville-valley": ("603-254-3396", "for emergencies only, while lifts run"), "titus": ("518-483-3740", "while lifts run"),
-          "mount-snow": ("802-464-4005", "in the winter season, 8 AM to 4 PM, from 7:30 AM on weekends and holidays"), "holiday-valley": ("716-699-3935", "while lifts run")}
 # Words of a finished page that its own data proves wrong
 TEXTS = {"attitash": [("Bumper, Mythmaker, Quiver Glade", "Bumper, Quiver Glade"),
                       ("6 dashed black lines without a name are on OpenStreetMap only.", "One dashed black line and five black outlines without a name are on OpenStreetMap only.")]}
 UPHILL = {"ferguson-ridge": ["Harold's Revenge"], "kirkwood": ["Conestoga"], "mission-ridge": ["Central 3", "Jackson's"], "snowbasin": ["Easter Bowl", "Shooting Star"],
           "sugarloaf": ["Birler Glade Two", "Edger Glade One", "Edger Glade Two", "Logging Road", "Sweeper Glade One", "Sweeper Glade Two"]}
+
+
+def patrol(slug, html):
+    """The number of the ski patrol where the finished page has none (data/ski_patrol.json: read on the resort's own page, with that page and the day). Check: tools/check_ski_patrol.py"""
+    html = re.sub(r'href="tel:\+1(\d{10})(\d+)"', r'style="display:inline-flex;align-items:center;min-height:44px" href="tel:+1\1,\2"', html)          # an extension is dialed after the number, not as more digits of it
+    q = json.loads(read(ROOT, "data", "ski_patrol.json")).get(slug)
+    if not q:
+        return html
+    def tel(n, ext=None):
+        return f'<a class="tel" style="display:inline-flex;align-items:center;min-height:44px" href="tel:+1{n.replace("-", "")}{"," + ext if ext else ""}">({n[:3]}) {n[4:]}{" ext. " + ext if ext else ""}</a>'
+    new = ((f'{escape(q["label"])} ' if "label" in q else "") + tel(q["number"], q.get("ext")) + (f' ({escape(q["only"])})' if "only" in q else "")
+           + "".join(f", {escape(name)} {tel(n)}" for name, n in q.get("also", []))
+           + f', from <a href="{escape(q["page"])}" target="_blank" rel="noopener">the resort’s own page</a>, read {escape(q["read"])}. '
+           + (f'The resort writes: “{escape(q["words"])}.” If no lifts run or nobody answers, call ' if "words" in q else
+              "The resort asks that when a life is in danger you call 911 first, then patrol. You can also tell any lift operator. Emergency: " if "first911" in q else
+              f"In an emergency call {'the patrol of your side' if 'also' in q else 'it'}, tell any lift operator or call "))
+    old = "No patrol phone number was found. In an emergency tell any lift operator or call "
+    ours = r'(?<=<p>Ski Patrol: )[^\n]*?the resort’s own page</a>, read [^\n]*?(?=<a href="tel:911">)'          # written by an earlier run
+    return html if new in html else re.sub(ours, lambda m: new, html, count=1) if re.search(ours, html) else swap(html, (old, new, 1))
 
 
 def corrections(slug):
@@ -720,12 +752,8 @@ def corrections(slug):
         if n != 1:
             raise SystemExit(f"{slug}: no list of what the map is missing")
         write(html, page)
-    if slug in PATROL and os.path.exists(page):
-        number, when = PATROL[slug]
-        old = "No patrol phone number was found. In an emergency tell any lift operator or call "
-        new = f'<a class="tel" href="tel:+1{number.replace("-", "")}">({number[:3]}) {number[4:]}</a> {when}. At other times call '
-        if new not in read(page):
-            write(swap(read(page), (old, new, 1)), page)
+    if os.path.exists(page):
+        write(patrol(slug, read(page)), page)
     for old, new in TEXTS.get(slug, []) if os.path.exists(page) else []:
         if new not in read(page) or old in read(page):
             write(swap(read(page), (old, new, 1)), page)
