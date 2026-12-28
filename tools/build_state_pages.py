@@ -9,6 +9,7 @@ counting in place_facts.py (numbers kept in data/place_facts.json, also for squa
 Never edit the pages by hand: the next run writes over them.
 """
 import collections
+import functools
 import html
 import json
 import math
@@ -63,6 +64,8 @@ def total(parts):
                 out[k] = out.get(k, 0) + v
                 continue
             for name, x in v.items():
+                if k == "wild":
+                    name = place_facts.wild_name(name)       # data/place_facts.json can hold an older spelling
                 if isinstance(x, list):
                     was = out[k].setdefault(name, [0] * len(x))
                     out[k][name] = [a + b for a, b in zip(was, x)]
@@ -292,30 +295,102 @@ LISTS = {"AZ": "the national forests in Arizona", "NM": "the national forests in
             "UT": "the national forests in Utah except the Ashley", "WY": "the Bridger-Teton and Caribou-Targhee national forests in western Wyoming",
             "ID": "the national forests of southern Idaho, and Idaho Parks and Recreation’s list for the state"}
 # What js/county-closures.js holds. Not a list of the Forest Service's, so a sentence of its own.
-PASSES = {"CO": "The map has the winter closures of a few passes in the San Juan Mountains near Silverton and Telluride, and no other list of closures for Colorado.",
-          "CA": "The map shows the closures we know of, not all of them: look at the page of the park or forest before you go."}
-SOME = {"TN", "NC", "VA"}       # the pages or the map name a few closures read by hand (Great Smoky Mountains, Old Rag): "not shown" would be wrong
+PASSES = {"CO": "It also has the winter closures of a few passes in the San Juan Mountains near Silverton and Telluride."}
 CLOSURES = {k: v for k, v in LISTS.items() if k in {s for r in forest_orders.SHOW for s in forest_orders.STATES[r]}}
 
 
+@functools.cache
+def shut_states():
+    """The states where layers/permits.json names a closed road, trail or place (js/permits.js shows it at the spot)."""
+    with open(os.path.join(ROOT, "layers", "permits.json"), encoding="utf-8") as f:
+        rows = json.load(f)["hikes"]
+    with open(os.path.join(ROOT, "data", "state_lines.geojson")) as f:
+        lines = {x["properties"]["state"]: x["geometry"] for x in json.load(f)["features"]}
+    with open(os.path.join(ROOT, "layers", "areas.json")) as f:
+        where = {a["id"]: a["states"] for a in json.load(f)}
+    out = set()
+    for h in rows:
+        if h.get("shut") or any(r[0] in ("Closed", "Night") for r in h["rules"]):
+            spots = [((h["box"][0] + h["box"][2]) / 2, (h["box"][1] + h["box"][3]) / 2)] + [(m[0], m[1]) for m in h.get("marks", [])] + [(k[1], k[2]) for k in h.get("aka", []) if len(k) > 2]
+            out |= {s for s in where[h["area"]] if s in lines and any(inside(lines[s], x, y) for x, y in spots)}
+    return out
+
+
+def names(codes):
+    """'Utah', 'Utah and Nevada', 'Utah, Nevada and Idaho'"""
+    n = [STATES[c]["name"] for c in codes]
+    return ", ".join(n[:-1]) + " and " + n[-1] if len(n) > 1 else n[0]
+
+
 def closures(states):
-    has = [CLOSURES[s] for s in states if s in CLOSURES]
-    also = "".join(" " + PASSES[s] for s in states if s in PASSES)
-    if not has:
-        return "<strong>Most closures, and road conditions, are not shown.</strong>" + also if also or SOME & set(states) else "<strong>Closures and road conditions are not shown.</strong>"
-    return f"<strong>Most closures, and road conditions, are not shown.</strong> The map has the Forest Service’s list of closure orders for {'; '.join(has)}. These lists do not hold every closure." + also
+    """What the map knows of closures there, from its own files: never a sentence written by hand for one state."""
+    has, read = [CLOSURES[s] for s in states if s in CLOSURES], [s for s in states if s in shut_states()]
+    say = ([f"The map names the closures in {names(read)} that we have read on official pages, not all there are."] if read else []) + \
+        ([f"It has the Forest Service’s list of closure orders for {'; '.join(has)}. These lists do not hold every closure." if read else
+          f"The map has the Forest Service’s list of closure orders for {'; '.join(has)}. These lists do not hold every closure."] if has else []) + [PASSES[s] for s in states if s in PASSES and read]
+    return "<strong>Most closures, and road conditions, are not shown.</strong> " + " ".join(say) if say else "<strong>Closures and road conditions are not shown.</strong>"
+
+
+@functools.cache
+def hunting(code, layer="hunt"):
+    """Has the map a hunting layer in this state? Its own squares say it; a state with none of its own is judged by those it shares."""
+    with open(os.path.join(ROOT, "layers", "areas.json")) as f:
+        here = [a for a in json.load(f) if code in a["states"]]
+    own = [a for a in here if a["states"] == [code]] or here
+    return any(k.startswith(layer) for a in own for k in a["files"])
+
+
+def hunt_words(states):
+    decide = "The regulations decide: " + "; ".join(f"{esc(STATES[s]['hunt'])} in {STATES[s]['name']}" for s in states) + "."
+    none = [s for s in states if not hunting(s)]
+    if len(none) == len(states):
+        return f"<strong>The map has no hunting layer for {names(none)}.</strong> {decide}"
+    return f"<strong>Hunting layers are for reference only.</strong> {decide}" + (f" The map has none for {names(none)}." if none else "")
+
+
+def away(code, index, share):
+    """'The Catskills and the rest of the state are not on the map yet.', of what is still true."""
+    def on(x, y):
+        return any(a["box"][0] <= x < a["box"][2] and a["box"][1] <= y < a["box"][3] for a in index)
+    left = [w for w, spots in STATES[code].get("away", []) if (sum(on(*p) for p in spots) * 2 <= len(spots) if spots else share <= 0.975)]
+    if not left:
+        return ""
+    many = len(left) > 1 or re.search(r"(plains|squares|Catskills|Adirondacks)$", left[0])
+    text = (", ".join(left[:-1]) + " and " + left[-1] if len(left) > 1 else left[0]) + (" are" if many else " is") + " not on the map yet."
+    return text[0].upper() + text[1:]
+
+
+def once(index, first=""):
+    """Two entries can hold the same ground (cimadome for California, jean for Nevada): it counts once, by the one that names this state first."""
+    keep = {}
+    for a in index:
+        k = tuple(a["box"])
+        if k not in keep or first and a["states"][0] == first != keep[k]["states"][0]:
+            keep[k] = a
+    return [a for a in index if keep[tuple(a["box"])] is a]
+
+
+def honest(code, lots, n):
+    """Stops the build when a sentence written by hand says something the files deny."""
+    s = STATES[code]
+    text = " ".join([s["intro"], s["motor"], *s["gaps"], s["lots"]])
+    wrong = [w for w, bad in (("not on the map yet", re.search(r"not on (it|the map)( yet)?\b", text)), ("no hunting layer", re.search(r"no hunting layer", text)),
+                              ("hunting units missing", hunting(code, "hunt_units") and re.search(r"(hunting|game|deer) (units|zones) are missing|no (hunting units|deer zones)|hunting units or walk-in", text, re.I)),
+                              ("closures", re.search(r"[Cc]losures[^.]{0,30}not shown|no other list of closures", text)), ("One square so far", "One square so far" in text and n != 1),
+                              ("no property lines", lots and re.search(r"no property lines|^No |^There are none", s["lots"], re.I))) if bad]
+    if wrong:
+        raise SystemExit(f"state_pages_text.py, {code}: these words are not true, or belong to the tool: {', '.join(wrong)}")
 
 
 def warnings(states, t, whitman=True):
     """The warnings the site must always show, in the words that fit these states."""
-    names = [STATES[s] for s in states]
     li = ["<strong>A line on the map is not permission.</strong> Roads and trails can be gated, private, washed out or closed for the season. A missing route does not mean open or closed.",
-          "<strong>Forest Service motor vehicle use maps are the legal authority</strong> on national forest land. On BLM, state, county or private land, ask that agency or the owner."
+          "<strong>Forest Service motor vehicle use maps are the legal authority</strong> on national forest land. On Bureau of Land Management (BLM), state, county or private land, ask that agency or the owner."
           + (' Whitman Ranger District: <a href="tel:+15415234476">541-523-4476</a>.' if "OR" in states and whitman else ""),
           "<strong>Wilderness is closed to motor vehicles and bicycles.</strong>",
           "<strong>Property lines are approximate.</strong> They are not a survey, and where none are drawn the land can still be private. Respect posted signs.",
           "<strong>Tribal land is not public land.</strong> Get the tribe’s permission first.",
-          "<strong>Hunting layers are for reference only.</strong> The regulations decide: " + "; ".join(f"{esc(n['hunt'])} in {n['name']}" for n in names) + ".",
+          hunt_words(states),
           "<strong>Old mines are dangerous.</strong> Stay out of shafts, tunnels and old buildings.",
           closures(states) + " Check before you leave, tell someone your plan, and expect no cell signal. The maps can be wrong or out of date: you use them at your own risk."]
     return '  <div class="callout">\n    <strong>Please read before you go</strong>\n    <ul>\n' + "\n".join(f"      <li>{x}</li>" for x in li) + '\n    </ul>\n    <a href="/#map-notes">All map notes</a>\n  </div>'
@@ -340,16 +415,18 @@ def sources(states, squares):
 
 def state_page(code, index, facts, maps):
     s = STATES[code]
-    squares = [a for a in index if code in a["states"] and a["id"] in facts and code in facts[a["id"]]["st"]]
-    t = total(f["st"][code] for k, f in facts.items() if code in f.get("st", {}))
+    ground = once(index, code)
+    squares = [a for a in ground if code in a["states"] and a["id"] in facts and code in facts[a["id"]]["st"]]
+    t = total(f["st"][code] for k, f in facts.items() if k in {a["id"] for a in ground} and code in f.get("st", {}))
     share = t["sq_mi"] / facts["states"][code]
     covers = "practically all of the state" if share > 0.975 else f"about {max(1, round(share * 100)) if share < 0.05 else round(share * 20) * 5} percent of the state"
-    lots = sum(1 for a in squares if facts[a["id"]]["st"][code].get("lots"))
+    lots = sum(1 for a in squares if "tax_lots" in a["files"] and facts[a["id"]]["st"][code].get("lots"))
     cell = sum(1 for a in squares if "cell" in a["files"])
     ski = [m for m in maps if code in m["states"]]
     places = [p for p in PLACES if p["state"] == code]
     rows, holes = forest_rows(t)
     n = len(squares)
+    honest(code, lots, n)
     gaps = [f"<strong>Motor routes.</strong> {g}" if i == 0 else g for i, g in enumerate(s["gaps"])]
     gaps.append(f"<strong>Property lines</strong> are on {lots} of the {n} map squares. {s['lots']}" if lots else f"<strong>There are no property lines.</strong> {s['lots']}")
     gaps.append(f"<strong>Cell coverage</strong>, as the carriers report it to the FCC, is on {'all' if cell == n else cell} {'' if cell == n else 'of the '}{n} map squares. Expect less in the canyons." if cell else
@@ -379,7 +456,7 @@ def state_page(code, index, facts, maps):
 """ if rows else ""        # Maine and New York have no national forest on the map
     body = f"""
   <h1>{s['name']} trail map</h1>
-  <p>{s['intro']} The map covers {covers}, free, with no account and no ads.</p>
+  <p>{re.sub(" +", " ", s['intro'].replace("{away}", away(code, index, share))).strip()} The map covers {covers}, free, with no account and no ads.</p>
   <p class="start"><a class="btn" href="/map#go={s['go']}">Open the map at {esc(s['at'])}</a></p>
 
   <h2>What the map shows in {s['name']}</h2>
@@ -404,7 +481,7 @@ def state_page(code, index, facts, maps):
 """
     body += f"""
   <details class="fold">
-    <summary>All {n} map squares with land in {s['name']}</summary>
+    <summary>{f'All {n} map squares' if n > 1 else 'The one map square'} with land in {s['name']}</summary>
     <p>The map loads one square at a time, each about 40 miles across. Miles count only the {s['name']} side of a square on the state line, and the totals above also hold the few miles that reach in from squares of the states next door.</p>
     <p class="region-links">
 {chr(10).join(square(a) for a in sorted(squares, key=lambda a: re.sub('^The ', '', a['name'])))}
