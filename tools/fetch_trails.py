@@ -342,9 +342,8 @@ def main():
     said_yes = {}
     for f in out:                                       # any copy of a trail BLM lists for motor use is one too
         no, own = f["properties"].get("nomotor"), f["properties"].pop("own", None)
-        yes = own and own.pop("yes")
-        if yes:
-            said_yes[id(f)] = {**own, "yes": yes}
+        if own:
+            said_yes[id(f)] = dict(own)                 # a copy: the lines of one record share theirs
         if no == "part":
             del f["properties"]["nomotor"]              # the mark stays only where the record says no to every machine: build_layers.py reads it
         if no == "all":

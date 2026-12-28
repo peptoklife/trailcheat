@@ -151,6 +151,18 @@ for what, copy, blm, want, *more in BLM_CASES:
     if found != sorted(want) or left:
         wrong += 1
         print("WRONG:", what, "\n  want", sorted(want), "\n  got ", found, left)
+fetch_trails.areas.OREGON = False
+two = [{"properties": {"name": "Pine", "sourceoriginator": "New Hampshire GRANIT", **dict(zip(fetch_trails.MACHINES, ATV))},
+        "geometry": {"type": "MultiLineString", "coordinates": [line(400, 0, 400), line(400, 600, 1000)]}}]      # one record, two lines (Farmington's Glade Run stopped the fetch)
+one = []
+run(CASES[0][1], ROAD)                              # sets the made-up servers
+fetch_roads.arcgis = lambda url, *a, **k: two if url == fetch_trails.TRAILS else []
+fetch_trails.save = lambda name, feats: one.extend(feats) if name == "trails" else None
+with contextlib.redirect_stdout(io.StringIO()):
+    fetch_trails.main()
+if [bool(f["properties"].get("yes")) for f in one if f["properties"]["name"] == "Pine"] != [True, True]:
+    wrong += 1
+    print("WRONG: two lines of one record", one)
 CASES += BLM_CASES
-print("motor trails:", len(CASES) + 24 - wrong, "of", len(CASES) + 24, "cases right")
+print("motor trails:", len(CASES) + 25 - wrong, "of", len(CASES) + 25, "cases right")
 sys.exit(1 if wrong else 0)
