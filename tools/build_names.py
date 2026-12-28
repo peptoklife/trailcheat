@@ -96,6 +96,12 @@ PREFERRED = {
     "grandcanyon": {"Bright Angel Trail", "South Kaibab Trail", "North Kaibab Trail", "Hermit Trail"},
     "lakepleasant": {"Toms Thumb Trail", "Camelback Mountain", "Piestewa Peak"}, "phoenix": {"South Mountain Park"}, "superstitions": {"Peralta Canyon Trail", "Siphon Draw Trail"}, "mountlemmon": {"Romero Trail"},
     "cedropeak": {"La Luz 05137"}, "robledo": {"Dripping Springs Trail", "Organ Needle Trail"}, "lakehavasu": {"Crack-In-The-Mountain-Trail (Yellow)"},
+    "lakemead": {"Hoover Dam", "Arizona Hot Springs", "Gold Strike Hot Springs", "Goldstrike Canyon", "Historic Railroad Trail", "Liberty Bell Arch", "River Mountains Loop", "Nellis Dunes Recreation Area"},
+    "page": {"Horseshoe Bend Trail", "Horseshoe Bend Overlook", "Cathedral Wash Trail", "Spencer Trail", "Lower Antelope Canyon Trail", "Upper Antelope Canyon"},
+    "ironwood": {"Hunter Trail", "Sunset Vista Trail"}, "tucsonmountains": {"Hugh Norris Trail", "King Canyon Trail", "Sendero Esperanza Trail", "Valley View Trail", "Signal Hill Trail"},
+    "cochise": {"Cochise 279", "Slavin Gulch 332"}, "petrifiedforest": {"Blue Mesa", "Crystal Forest Trail", "Giant Logs Trail"},
+    "chaco": {"Pueblo Alto Loop Trail", "Penasco Blanco Trail", "Bisti Trail", "South Mesa Trail"}, "jean": {"Jean Dry Lake", "Roach Dry Lake", "Teutonia Peak Trail"},
+    "goldbutte": {"Gold Butte National Monument"}, "safford": {"Hot Well Dunes Recreation Area"}, "sandmountain": {"Sand Mountain Recreation Area"},
     "moab": {"White Rim Road", "Hidden Valley", "Slickrock", "Elephant Hill"},
 }
 TRAILS = {"Hiking trail", "Motor trail", "Snowmobile trail", "Road or trail", "Route of several trails"}
@@ -184,13 +190,33 @@ class OnLine:
         drawn = [(line, min(p[0] for p in line), max(p[0] for p in line), min(p[1] for p in line), max(p[1] for p in line))
                  for motor, g in self.all if motor or any_line for line in lines(g)]
         x, y = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
-        points = [p for n in names for g in self.source.get(n, []) for line in lines(g) for p in line
-                  if box[0] <= p[0] <= box[2] and box[1] <= p[1] <= box[3]]
-        for p in sorted(points, key=lambda p: math.hypot((p[0] - x) * k, p[1] - y)):
-            near = [line for line, w, e, s, n in drawn if w - .0005 <= p[0] <= e + .0005 and s - .0005 <= p[1] <= n + .0005]
-            at = self.nearest([{"type": "LineString", "coordinates": line} for line in near], [p[0], p[1], p[0], p[1]], .0005)
-            if at and math.hypot((at[0] - p[0]) * k, at[1] - p[1]) * 111000 <= 30:
-                return at
+        metres = lambda a, b: math.hypot((a[0] - b[0]) * k, a[1] - b[1]) * 111000
+        spots = []                    # (a point of the source, the points about 60 m on and back along it)
+        for g in (g for n in names for g in self.source.get(n, [])):
+            for line in lines(g):
+                fine = [line[0]]
+                for a, b in zip(line, line[1:]):
+                    parts = max(1, math.ceil(metres(a, b) / 60))
+                    fine += [[a[0] + (b[0] - a[0]) * i / parts, a[1] + (b[1] - a[1]) * i / parts] for i in range(1, parts + 1)]
+                for i, p in enumerate(fine):
+                    if box[0] <= p[0] <= box[2] and box[1] <= p[1] <= box[3]:
+                        on = next((q for q in fine[i + 1:i + 200] if metres(p, q) >= 50), None)
+                        back = next((q for q in reversed(fine[max(0, i - 200):i]) if metres(p, q) >= 50), None)
+                        spots.append((math.hypot((p[0] - x) * k, p[1] - y), i, p, [q for q in (on, back) if q]))
+        for _, _, p, beside in sorted(spots, key=lambda s: s[:2]):
+            best = (31, None)
+            for line, w, e, s, n in drawn:
+                if not (w - .0005 <= p[0] <= e + .0005 and s - .0005 <= p[1] <= n + .0005):
+                    continue
+                one = [{"type": "LineString", "coordinates": line}]
+                at = self.nearest(one, [*p, *p], .0005)
+                if not at or metres(at, p) >= best[0]:
+                    continue
+                along = [self.nearest(one, [*q, *q], .0005) for q in beside]
+                if not beside or any(a and metres(a, q) <= 30 for a, q in zip(along, beside)):      # it runs along: a road that only crosses is not the trail
+                    best = (metres(at, p), at)
+            if best[1]:
+                return best[1]
         return None
 
     @staticmethod
@@ -201,11 +227,18 @@ class OnLine:
         for g in found:
             for line in lines(g):
                 for a, b in zip(line, line[1:]):
-                    dx, dy = (b[0] - a[0]) * k, b[1] - a[1]
-                    t = max(0, min(1, (((x - a[0]) * k) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy or 1)))
-                    at = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
-                    if box[0] - edge <= at[0] <= box[2] + edge and box[1] - edge <= at[1] <= box[3] + edge:
-                        best = min(best, (math.hypot((at[0] - x) * k, at[1] - y), at))
+                    dx, dy, lo, hi = b[0] - a[0], b[1] - a[1], 0, 1
+                    for d, o, low, high in ((dx, a[0], box[0] - edge, box[2] + edge), (dy, a[1], box[1] - edge, box[3] + edge)):      # the piece inside the box
+                        if d:
+                            lo, hi = max(lo, min((low - o) / d, (high - o) / d)), min(hi, max((low - o) / d, (high - o) / d))
+                        elif not low <= o <= high:
+                            hi = -1
+                    if lo > hi:
+                        continue
+                    t = ((x - a[0]) * dx * k * k + (y - a[1]) * dy) / (dx * dx * k * k + dy * dy or 1)
+                    t = max(lo, min(hi, t))
+                    at = [a[0] + dx * t, a[1] + dy * t]
+                    best = min(best, (math.hypot((at[0] - x) * k, at[1] - y), at))
         return best[1]
 
 
