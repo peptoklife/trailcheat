@@ -253,6 +253,17 @@ S("utah-wmas", "UT", "Utah Division of Wildlife Resources: wildlife management a
 S("hatfield-mccoy-rules", "national", "Hatfield-McCoy Trails, West Virginia: trail rules", "https://trailsheaven.com/about-the-trails/trail-rules-regulations/",
   "Permit, hours, age and safety rules, and which systems take full-size vehicles.", "Facts from the trail authority’s public page, in our own words. Its page and the signs decide.",
   None, "Hatfield-McCoy Regional Recreation Authority", "December 27, 2026", ("trailsheaven.com",), "Typed in by hand; the entry links the page.", "not stated", "layers/permits.json")
+S("state-ohv-law", "national", "Twelve states on off-highway vehicles: Alabama, Arkansas, the District of Columbia, Georgia, Maryland, Massachusetts, Mississippi, New Jersey, Tennessee, Virginia, West Virginia, Wyoming", "https://law.lis.virginia.gov/vacode/title46.2/chapter8/section46.2-915.1/",
+  "One sentence each on what the state asks of an off-highway vehicle.", "Facts from the states’ laws and public pages, in our own words. The law and the state’s own page decide.",
+  None, "The legislatures and motor vehicle, police and natural resources departments of these states, each named in the popup", "December 28, 2026",
+  ("www.alea.gov", "www.outdooralabama.com", "www.dfa.arkansas.gov", "arkleg.state.ar.us", "code.dccouncil.gov", "dor.georgia.gov", "malegislature.gov", "dnr.maryland.gov", "billstatus.ls.state.ms.us", "www.nj.gov", "publications.tnsosfiles.com", "law.lis.virginia.gov", "dmv.wv.gov", "code.wvlegislature.gov", "wyoleg.gov"),
+  "Typed in by hand; each entry links its page.", "not stated", "layers/permits.json")
+S("riding-parks-east", "national", "Spearhead Trails and Breaks Interstate Park, Virginia; Windrock Park, Tennessee", "https://www.spearheadtrails.com/pages/trail-closures",
+  "Permits, hours, rules and closed parts of these riding trails.", "Facts from their public pages, in our own words. Their pages and the signs decide.",
+  None, "Southwest Regional Recreation Authority; Breaks Interstate Park; Windrock Park", "December 28, 2026", ("www.spearheadtrails.com", "www.breakspark.com"), "Typed in by hand; each entry links its page.", "not stated", "layers/permits.json")
+S("parks-east", "national", "Georgia State Parks; Roanoke County, Virginia; City of Boise", "https://gastateparks.org/parkpass",
+  "Parking fees, the shuttle to McAfee Knob, and the winter closure of 8th Street above Boise.", "Facts from public pages, in our own words. Their pages and the signs decide.",
+  None, "Georgia Department of Natural Resources; Roanoke County; City of Boise", "December 28, 2026", ("gastateparks.org", "www.roanokecountyva.gov", "www.cityofboise.org"), "Typed in by hand; each entry links its page.", "not stated", "layers/permits.json")
 S("burning-rock", "national", "Burning Rock Off-Road Park, West Virginia: its own page", "https://burningrockwv.com/",
   "That this private park paused operations. Whose the numbered trails there are is our reading: no record says it.", "A fact from the park’s public page, in our own words. Ask the park.",
   None, "Burning Rock Off-Road Park", "December 28, 2026", ("burningrockwv.com",), "Typed in by hand; the entry links the page.", "not stated", "layers/permits.json")

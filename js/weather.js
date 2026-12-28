@@ -68,7 +68,7 @@
     get(SNOW + q, 3).then(function (r) {
       if (me !== job) return;
       var a = r.results && r.results[0] && r.results[0].attributes, m = a ? parseFloat(a['Service Pixel Value']) : NaN;
-      if (!isFinite(m) || m < 0 || m > 25) return;           // no answer: say nothing rather than "no snow"
+      if (!isFinite(m) || m < 0 || m > 25) { snow.textContent = 'No snow depth reading came for this spot.'; snow.hidden = false; return; }      // never silence: it would look like "no snow"
       depthMetres = m;
       showDepth();
       snow.hidden = false;
