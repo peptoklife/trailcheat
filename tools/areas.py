@@ -147,7 +147,7 @@ AREAS = {     # west, south, east, north
     "marysvale": {"name": "Marysvale, Junction and the Tushar Mountains", "box": (-112.60, 38.105, -111.80, 38.685), "states": ("UT",)},
     "capitolreef": {"name": "Loa, Fish Lake and Capitol Reef", "box": (-111.80, 38.105, -111.00, 38.685), "states": ("UT",)},
     "hanksville": {"name": "Hanksville, Goblin Valley and Factory Butte", "box": (-111.00, 38.105, -110.20, 38.685), "states": ("UT",)},
-    "moab": {"name": "Moab, Canyonlands and Dead Horse Point", "box": (-110.20, 38.105, -109.40, 38.685), "states": ("UT",)},
+    "moab": {"name": "Moab, Canyonlands and Dead Horse Point", "box": (-110.20, 38.105, -109.40, 38.685), "open": (-109.70, 38.48, -109.42, 38.66), "states": ("UT",)},
     "lasal": {"name": "La Sal, Geyser Pass and the La Sal Mountains", "box": (-109.40, 38.105, -109.05, 38.685), "states": ("UT",)},
     # Southern Utah, down to the Arizona line (37.0; the squares end 500 m past it).
     "enterpriseut": {"name": "Enterprise, Beryl and the Escalante Desert", "box": (-114.20, 37.525, -113.40, 38.105), "states": ("UT", "NV")},

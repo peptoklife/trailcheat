@@ -414,6 +414,9 @@ def same_trail(one, two):
     return plain(one) == plain(two) or bool(words(one) & words(two))
 
 
+PAUSED = ["X", "Private park, paused", "park"]              # west_virginia.private_park()
+
+
 class Records:
     def __init__(self, park_closed=False):
         self.table, self.grid, self.number = [], {}, []
@@ -460,9 +463,12 @@ class Records:
                 for f in layer(name, area):
                     p = f["properties"]
                     add(mvum_record(kind, p), f["geometry"], p.get("id") if kind == "R" else "")
+            private = areas.east("private_park")          # West Virginia: a private park that paused
             for f in layer("trails", area):
                 p = f["properties"]
-                if p.get("shut"):                          # closed or abandoned by its own name (roads.closed_name), and drawn so
+                if any(mine(p, f["geometry"]) for mine in private):
+                    add(PAUSED, f["geometry"])            # one record for all of them: a track may lie on two of the numbered lines
+                elif p.get("shut"):                          # closed or abandoned by its own name (roads.closed_name), and drawn so
                     name = p.get("name") or ""
                     add(["X", name] if CLOSED_ROAD.search(name) else ["X", name, "all"], f["geometry"])
                 elif p.get("status") == "Closed":
@@ -861,6 +867,7 @@ def build():
         for f in layer("wilderness", area):
             wild.paint(f["geometry"], 1)
 
+    plain_of = {v: k for k, v in rows.items()}
     called, tags_of, bans = list(names), {v: json.loads(k)[1] for k, v in rows.items()}, []
     edges = []                              # [from, to, points, row, name, record, flags]
     pieces = []
@@ -875,6 +882,9 @@ def build():
             at = i
     settled = recs.settle_all([(pts, called[name], tags_of[row], also) for _, pts, row, name, _, _, also in pieces])
     for (nodes, pts, row, name, ford, without, _), (rec, sure, listed) in zip(pieces, settled):
+        if rec is not None and recs.table[rec] == PAUSED:         # the park's own tracks and paths, also where only a part lies on its lines. A road with a name or a county number is everybody's
+            sure = json.loads(plain_of[row])[0] in ("track", "path", "footway", "bridleway", "cycleway") or not called[name]
+            rec = rec if sure else None
         if rec is not None and recs.table[rec][0] == "A" and banned(tags_of[row]):
             bans.append((listed, not listed and recs.match(pts, called[name])[1], metres(pts), called[name], recs.table[rec][1], tags_of[row], pts))
         of = without if without is not None and listed and recs.table[rec][2] in UTV_USES else row
