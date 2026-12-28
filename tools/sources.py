@@ -110,7 +110,7 @@ S("cell", "national", "Federal Communications Commission: National Broadband Map
 S("census", "national", "US Census Bureau: TIGERweb", "https://tigerweb.geo.census.gov/", "State lines.", "Public domain. Use here does not mean that the Census Bureau endorses this site.",
   "https://www.census.gov/data/developers/about/terms-of-service.html", "US Census Bureau", "December 26, 2026", ("tigerweb.geo.census.gov",), "Lines simplified slightly.")
 S("buildings", "national", "USA Structures: FEMA and Oak Ridge National Laboratory", "https://gis-fema.hub.arcgis.com/pages/usa-structures",
-  "Building outlines in the 3D view of Granite, Oregon, a few tall buildings in Boise, Idaho, and some buildings on the ski maps.", "Creative Commons Attribution 4.0 (CC BY 4.0).", "https://creativecommons.org/licenses/by/4.0/",
+  "Building outlines in the 3D view of Granite, Oregon, a few tall buildings in Boise, Idaho, and some buildings on the ski maps and in the main map's 3D view of the same ski areas.", "Creative Commons Attribution 4.0 (CC BY 4.0).", "https://creativecommons.org/licenses/by/4.0/",
   "Oak Ridge National Laboratory (ORNL); Federal Emergency Management Agency (FEMA) Geospatial Response Office", "December 25 and 26, 2026",
   ("services2.arcgis.com/FiaPA4ga0iQKduv3", "creativecommons.org"), "Heights, roof shapes and colors added; outlines with no roof in the height data left out.", "conditions")
 
@@ -352,7 +352,7 @@ S("hike-rules", "national", "Permits, fees, timed entry and closures of well-kno
   "Facts only, no text or picture is copied. Each popup links to its own page: national parks, BLM, Recreation.gov, state parks and state offices, counties, cities, the Havasupai Tribe and others.", None, "The office named in each popup", "December 27, 2026", (), "Rules change: the official page decides.", "not stated")
 
 # ---------- ski maps ----------
-S("ski-openstreetmap", "ski", "OpenStreetMap: runs, lifts and places", "https://www.openstreetmap.org/copyright", "Every run and lift line, most names, lift towers, food, restrooms and patrol spots.",
+S("ski-openstreetmap", "ski", "OpenStreetMap: runs, lifts and places", "https://www.openstreetmap.org/copyright", "Every run and lift line, most names, lift towers, food, restrooms and patrol spots; the lifts and most buildings in the main map's 3D view of the same ski areas.",
   "Open Database License (ODbL) 1.0. The run and lift files of the ski maps stay under it.", "https://opendatacommons.org/licenses/odbl/1-0/", "© OpenStreetMap contributors", "December 25 and 26, 2026",
   (), "Joined, simplified, and compared with the ski areas' own lists.", "conditions")
 S("ski-areas", "ski", "The ski areas' own public pages", "/places", "Names and ratings of runs were compared with what each ski area publishes. Each ski map says what was used and links to the ski area.",
@@ -361,7 +361,7 @@ S("ski-photo", "ski", "USGS and USDA NAIP: photo and heights", "https://www.usgs
   "https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map", "USGS, USDA NAIP", "December 25 and 26, 2026")
 S("ski-backcountry", "ski", "Utah Department of Transportation: closure areas for avalanche work", "https://cottonwoodcanyons.udot.utah.gov/avalanche-information", "The closure areas on the Wasatch backcountry map, as UDOT publishes them for download. UDOT announces the closures; the map does not know them.",
   "No terms are stated with the file.", None, "UDOT", "December 27, 2026", ("cottonwoodcanyons.udot.utah.gov",), "Outlines simplified slightly. The same map draws ski area boundaries of the Utah Geospatial Resource Center (CC BY 4.0), wilderness and winter trails of the Forest Service, and private land of the Utah Trust Lands Administration.", "not stated")
-S("trees", "ski", "High Resolution Canopy Height Maps by WRI and Meta", "https://registry.opendata.aws/dataforgood-fb-forests/", "Where the trees stand and how tall they are.", "Creative Commons Attribution 4.0 (CC BY 4.0).",
+S("trees", "ski", "High Resolution Canopy Height Maps by WRI and Meta", "https://registry.opendata.aws/dataforgood-fb-forests/", "Where the trees stand and how tall they are, on the ski maps and in the main map's 3D view of the same ski areas. Approximate.", "Creative Commons Attribution 4.0 (CC BY 4.0).",
   "https://creativecommons.org/licenses/by/4.0/", "High Resolution Canopy Height Maps by WRI and Meta was accessed in December 2026 from https://registry.opendata.aws/dataforgood-fb-forests", "December 25 and 26, 2026", (), "Simplified for drawing.", "conditions")
 
 # ---------- software ----------
