@@ -224,9 +224,6 @@ S("nevada-county", "CA", "Nevada County, California: parcels", item("8f06e50a475
 S("mono-county", "CA", "Mono County, California: parcels", item("d2af6617c12e4c769ddb1e1c4c3f3fe2"), "Property lines of about 10 acres or more, shape only. Not a survey.",
   "Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0). Our changed copy of these lines is offered under the same license.", "https://creativecommons.org/licenses/by-sa/4.0/",
   "GIS data derived, modified, reduced, and/or processed from Mono County source data, available at http://gis.mono.ca.gov. Copyright Mono County 2012.", "December 26, 2026", ("gis.mono.ca.gov",), "Small parcels left out, lines simplified slightly.", "conditions")
-S("san-bernardino-county", "CA", "San Bernardino County, California: parcels", item("bcb2e7f4e03245c3acea0dfa485ca5cb"), "Property lines of about 10 acres or more, shape only, towns left out. Not a survey.",
-  "No warranty: the county answers for no error and for no decision made with the data.", item("bcb2e7f4e03245c3acea0dfa485ca5cb"), "SBCo GIS (San Bernardino County, California)", "December 27, 2026", ("services.arcgis.com/aA3snZwJfFkVyDuP",),
-  "Small parcels left out, lines simplified slightly.", "conditions")
 S("el-dorado", "CA", "El Dorado County, California: Rubicon Trail", "https://www.eldoradocounty.ca.gov/Land-Use/Parks-Trails/Rubicon-Trail/Information-to-the-Rubicon-Trail", "The line of the Rubicon Trail.", NONE, None,
   "El Dorado County, California", "December 26, 2026", ("services.arcgis.com/UHg8l1wC48WQyDSO",), THINNED, "not stated", "tools/fetch_riding.py")
 S("arizona-state", "AZ", "Arizona: State Parks and Trails (Trails of Arizona), State Land Department, Navajo County", "https://azstateparks.com/", "Trails, who manages the land (through BLM), and property lines in Navajo County.",
