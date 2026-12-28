@@ -167,7 +167,13 @@
     { id: 'roads', label: 'Roads', on: true,
       samples: [S('roadMain'), S('roadOpen'), S('roadClosed'), S('roadUnclear'), S('roadOther')] },
     { id: 'mvum', label: 'Motor vehicle routes (MVUM)', on: true,
-      note: 'The national forests, but none for the Wallowa-Whitman and the Malheur (Baker City, La Grande, John Day, Burns), and almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis) and the Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), the Modoc (Alturas, Cedarville, Adin, Tulelake) and the Six Rivers (Gasquet, Orleans, Willow Creek, Mad River) in California, none for the Angeles (the San Gabriel Mountains) there, and almost no roads for the Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches) and almost none for the Tonto (Payson, Cave Creek, Four Peaks, the Superstition Mountains, Globe) and the Apache-Sitgreaves (the White Mountains and the Mogollon Rim east of Payson) in Arizona. In the Black Hills most trails drawn in the “special” color are for vehicles 62 inches wide or less. Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
+      note: 'A missing route may be open or closed. Check the official MVUM.',
+      forests: [
+        'No records here for Wallowa-Whitman or Malheur (Baker City, La Grande, John Day, Burns), or Angeles (the San Gabriel Mountains).',
+        'Very few records for Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis), Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), Modoc (Alturas, Cedarville, Adin, Tulelake) and Six Rivers (Gasquet, Orleans, Willow Creek, Mad River).',
+        'Very few roads for Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches). Very few records for Tonto (Payson, Cave Creek, Four Peaks, the Superstition Mountains, Globe) and Apache-Sitgreaves (the White Mountains and the Mogollon Rim east of Payson).',
+        'In the Black Hills most trails in the “special” color are for vehicles 62 inches wide or less. Dashed means seasonal. Tap a route for dates.'
+      ],
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
     { id: 'trails', label: 'Trails', on: true, samples: [S('trailHiking'), S('trailMountain'), S('trailAlpine'), S('trailFerrata'), S('trailUnsigned'), S('trailWilderness'), S('trailMotor'), S('trailMotorName'), S('trailOther'), S('trailShut')] },
     { id: 'closures', label: 'Closures', on: true,
@@ -645,6 +651,17 @@
       var failure = names.length && failed[g.id];
       if (pending) loading.push(g.id);
       if (failure) missing.push(g.id);
+      if (g.id === 'mvum' && $('mvum-note')) {
+        var empty = seen.length && !cellRequest && !areasLost && !cellFailed && !failure && !pending &&
+          seen.every(function (a) {
+            return SOURCES.mvum.every(function (name) {
+              return a.files.indexOf(name) < 0 || got[a.id + '/' + name] === 'here' &&
+                parts[name] && parts[name][a.id] && !parts[name][a.id].length;
+            });
+          });
+        var warning = empty ? 'No MVUM routes in these areas. Check the official map for open or closed routes.' : g.note;
+        if ($('mvum-note').textContent !== warning) $('mvum-note').textContent = warning;
+      }
       var status = $('failed-' + g.id);
       if (!status) return;
       status.hidden = !pending && !failure;
@@ -3058,6 +3075,19 @@
       n.className = 'layer-note';
       n.textContent = g.note;
       sec.appendChild(n);
+      if (g.forests) {
+        n.id = 'mvum-note';
+        var details = document.createElement('details'), summary = document.createElement('summary');
+        details.className = 'layer-note forest-list';
+        summary.textContent = 'Which forests?';
+        details.appendChild(summary);
+        g.forests.forEach(function (text) {
+          var line = document.createElement('p');
+          line.textContent = text;
+          details.appendChild(line);
+        });
+        sec.appendChild(details);
+      }
     }
     if (g.pick) {
       var picks = document.createElement('div');
