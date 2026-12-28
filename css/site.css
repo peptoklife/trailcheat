@@ -528,6 +528,8 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 .stand-peak b, .stand-peak span { display: block; }
 .stand-peak span { font-size: 11.5px; color: #3f4a43; }
 .stand-peak i { position: absolute; top: 100%; width: 0; border-left: 1.5px solid #183d35; }
+.stand-lift b { color: #a30d18; }
+.stand-lift i { border-left-color: #a30d18; }
 @media (min-width: 800px) { .stand-bar { margin-left: 0; } }     /* clear of the credits */
 @media (max-height: 460px) {     /* a phone on its side */
   .stand-bar { left: calc(10px + var(--safe-l)); right: auto; bottom: calc(10px + var(--safe-b)); margin: 0; padding: 8px 10px; }

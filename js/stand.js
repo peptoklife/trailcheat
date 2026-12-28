@@ -659,6 +659,11 @@
   B.stand = {
     here: stand,
     on: function () { return on; },
+    // For js/ski3d.js: where the eye is, and a point (0 to 1 world, metres) on the screen. Nothing while arriving.
+    eye: function () {
+      return !on || arriving || !cam ? null : { x: eye.x, y: eye.y, m: eye.m, alt: eye.alt, head: head, half: Math.atan(cam.w / 2 / cam.f) / RAD + 8,
+        project: function (x, y, z) { return toScreen((x - eye.x) * eye.m, (eye.y - y) * eye.m, z - eye.alt); } };
+    },
     turn: function (by, done) { if (!on || arriving) return; turnBy(by, 0); if (done) { stale = true; place(true); soon(); } },
     // 3D was switched off, or its heights never came: back to the flat map, where the visitor was.
     dropped: function () {
