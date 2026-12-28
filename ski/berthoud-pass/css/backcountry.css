@@ -1,0 +1,45 @@
+/* Backcountry map: added to explore.css, which has the panel, the tools and the bottom bar */
+.x3d .strip{background:#7a1010;color:#fff;border:0;font-weight:600;padding:5px 12px}.x3d .strip a{color:#fff;display:inline-block;padding:3px 0}
+.x3d #about h2:first-of-type{font-size:22px;line-height:1.2;margin:2px 48px 8px 0}
+.x3d #about ul{margin:6px 0;padding-left:20px}.x3d #about li{margin:3px 0}
+.stop{border:2px solid #b3261e;background:#fdf3f2;color:#5c0f0b;border-radius:14px;padding:10px 14px;margin:8px 0}.stop strong{display:block;font-size:18px}
+.go{display:flex;flex-direction:column;gap:8px;margin:12px 0}.x3d .go .btn{margin:0;align-items:center;text-align:center}
+.rule{border-top:1px solid var(--line);padding:8px 0}.rule b{display:block}.rule p{margin:2px 0}.rule a{display:inline-block;padding:10px 0}
+.x3d .sheet .fine{font-size:14px}
+.mini{box-shadow:0 2px 8px #0004}.mini .sl{border-width:1px;border-color:#0006}
+.a0{background:#ffe878}.a1{background:#ffaa14}.a2{background:#ee4a14}.a3{background:#aa0a32}.a4{background:#5a2882}
+.f0{background:#3a6eeb}.f1{background:#28bee1}.f2{background:#3caf5a}.f3{background:#bed73c}.f4{background:#ffe13c}.f5{background:#fa9628}.f6{background:#e13c3c}.f7{background:#a54bc8}
+#mini-aspect{max-width:330px}.x3d .seg button{padding:0 11px}
+.x3d ul.sw{width:auto;height:auto;list-style:none;padding:0;margin:6px 0}.sw label{display:flex;align-items:center;gap:10px;min-height:44px}.sw input{width:22px;height:22px;min-height:0;flex:none}.sw svg{flex:none;width:38px;height:14px}
+.x3d .tabs.half{grid-template-columns:1fr 1fr}
+.maplibregl-popup-content{font-size:15px;line-height:1.4;padding:12px 14px;max-height:52vh;overflow:auto}.maplibregl-popup-content strong{font-size:17px;padding-right:20px;display:block}.maplibregl-popup-content p{margin:4px 0}.maplibregl-popup-content .slope{font-weight:700}.maplibregl-popup-content .risk{color:#8c1713;font-weight:600}
+.maplibregl-popup-close-button{width:44px;height:44px;font-size:22px}
+@media(min-width:901px){.x3d #about .close,.x3d #to-map{display:none}}
+@media(max-width:900px){.x3d #about,.x3d #save{left:0;width:100%;top:auto;max-height:68vh;max-height:68dvh;border-radius:18px 18px 0 0;box-shadow:0 -2px 14px #0005}.mini{font-size:13px;padding:6px 10px;gap:2px 9px}.mini .sl{width:20px}}
+@media(min-width:901px){.x3d .maplibregl-ctrl-attrib.maplibregl-compact{max-width:300px}}
+.x3d .stop p{margin:6px 0 0}.x3d .maplibregl-popup{z-index:4}
+@media(min-width:901px){.x3d .maplibregl-ctrl-bottom-right,.x3d .maplibregl-ctrl-bottom-left{bottom:100px}}
+#note{background:#fffffff2;border-radius:12px;padding:5px 10px;font-size:12.5px;line-height:1.25;max-width:330px;box-shadow:0 2px 8px #0004}#note p{margin:2px 0}#note a{display:inline-block;padding:14px 0;margin:-13px 0;position:relative}
+#lost{background:#7a1010;color:#fff;font-weight:600;border-radius:8px;padding:5px 9px}
+
+/* Trailcheat: the bar at the bottom covered the credits and the scale on a wide screen */
+.x3d .stop p{margin:6px 0 0}
+.x3d .maplibregl-popup{z-index:4}
+#note{background:#fffffff2;border-radius:12px;padding:5px 10px;font-size:12.5px;line-height:1.25;box-sizing:border-box;width:330px;max-width:100%;box-shadow:0 2px 8px #0004}#note p{margin:2px 0}#note a{display:inline-block;padding:14px 0;margin:-13px 0;position:relative}
+#fold{display:flex;align-items:center;justify-content:space-between;gap:10px;width:calc(100% + 20px);min-height:44px;margin:-5px -10px;padding:0 10px;border:0;background:none;color:#7a1010;font:inherit;font-weight:700;text-align:left}#fold:after{content:'Hide \25B4';color:#1f3a2d;white-space:nowrap}#fold[aria-expanded=false]:after{content:'Legend \25BE'}
+#over.folded #note p:not(#lost):not(#shut):not(#dashed),#over:not(.folded) #shut,#dashed b{display:none}
+@media(max-width:400px) and (max-height:420px){#over.folded #note{font-size:11.5px;line-height:1.2;padding-bottom:2px}#over.folded #note p{margin:1px 0}#over.folded #dashed span{display:none}#over.folded #dashed b{display:inline;font-weight:400}}
+/* A low window: the warnings come first, the buttons after them. A very low one scrolls: header, warnings, then the rest */
+@media(max-height:559px){#over.folded .mini{display:none}}@media(max-height:479px){#over.folded{align-items:flex-start}#over.folded #note{order:-1}}@media(max-width:400px) and (max-height:420px){#home{display:none}}
+@media(max-height:359px){body.mapview{height:360px;overflow:visible}}
+#fold:focus-visible{outline:3px solid #1f3a2d;outline-offset:-3px;border-radius:12px}
+.x3d .maplibregl-ctrl-attrib.maplibregl-compact{min-height:44px;padding:0 44px 0 0;border-radius:22px;box-sizing:border-box}.x3d .maplibregl-ctrl-attrib.maplibregl-compact-show{border-radius:12px}
+.x3d .maplibregl-ctrl-attrib-button{width:44px;height:44px;border-radius:22px;background-position:center;background-repeat:no-repeat}.x3d .maplibregl-ctrl-attrib-button:focus-visible{outline:3px solid #1f3a2d;outline-offset:-3px}
+.x3d .maplibregl-ctrl-attrib-inner{max-height:25dvh;overflow:auto;overscroll-behavior:contain;padding:4px 0 4px 8px;box-sizing:border-box}
+.x3d .maplibregl-ctrl-bottom-right .osm{position:absolute;right:10px;bottom:10px;display:flex;align-items:center;height:44px;padding:0 50px 0 12px;border-radius:22px;background:#ffffffd9;color:#1f3a2d;font-size:12.5px;white-space:nowrap;pointer-events:auto;z-index:-1}.maplibregl-compact-show+.osm{display:none}
+#older{margin:4px 8px;flex:none}.sheet #older{margin:0 40px 8px 0}
+/* the point of a box covers the line under it: the check for signs must see that */
+.x3d .maplibregl-popup-tip{pointer-events:auto}
+#lost,#older,.x3d .danger{background:#7a1010;color:#fff;font-weight:600;border-radius:8px;padding:5px 9px}.x3d .danger{margin:0 14px 6px 0}.x3d .danger a{color:#fff;display:inline-block;padding:4px 0}
+.x3d .sign{display:inline-block;margin:0 4px 2px 0;padding:1px 7px;border:2px solid #111;border-radius:5px;background:#ffd400;color:#111;font-size:11px;line-height:1.3}
+@media(min-width:901px){.x3d .maplibregl-ctrl-bottom-right,.x3d .maplibregl-ctrl-bottom-left{bottom:100px}}
