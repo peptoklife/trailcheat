@@ -45,8 +45,13 @@
     return (h ? h + ' h' : '') + (h && m % 60 ? ' ' : '') + (m % 60 ? m % 60 + ' min' : '');
   }
   function letter(i) { return String.fromCharCode(65 + i); }
-  function today() { var d = new Date(), t = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + t(d.getMonth() + 1) + '-' + t(d.getDate()); }
-  function dayOf(t) { return t && t.day && t.day >= today() ? t.day : today(); }                // a day that has passed means today
+  function tripPoints(t) {
+    return t && t.pts && t.pts.length ? t.pts.map(function (p) { return [p.lng, p.lat]; }) : [map.getCenter().toArray()];
+  }
+  function today(t) { return B.daysAt(tripPoints(t || cur))[0]; }
+  function routeDates() { return B.daysAt(tripPoints(cur), cur.day); }      // the day picked, or today: two days where its points lie in two time zones
+  function routeDays() { return routeDates().map(VEHICLES.number); }
+  function dayOf(t) { return t && t.day || today(t); }
   function clean(s, most) { return String(s == null ? '' : s).replace(/[\u0000-\u001f~]+/g, ' ').trim().slice(0, most); }
   function spot(p) { return p.lat.toFixed(4) + ', ' + p.lng.toFixed(4); }
 
@@ -81,11 +86,11 @@
   function fresh() {
     var ride = B.ride && B.ride();
     if (B.region().id === 'CH') return { id: Date.now().toString(36), name: '', kind: B.mode || (cur && land() === 'CH' ? cur.kind : 'foot'), day: '', pts: [], choose: !B.mode };
-    return { id: Date.now().toString(36), name: '', kind: B.mode || (ride && KINDS[ride.kind] ? ride.kind : cur ? cur.kind : 'car'), day: ride && ride.day > today() ? ride.day : '', pts: [], choose: !B.mode };
+    return { id: Date.now().toString(36), name: '', kind: B.mode || (ride && KINDS[ride.kind] ? ride.kind : cur ? cur.kind : 'car'), day: ride && ride.picked || '', pts: [], choose: !B.mode };
   }
 
   // ---- Finding the way
-  var worker = null, asked = 0, areas = null, timer = null;
+  var worker = null, asked = 0, areas = null, timer = null, checkedDays = '';
   function loadAreas() {
     if (!areas) {
       areas = B.completeDirectory().then(function (list) {
@@ -118,8 +123,9 @@
     timer = setTimeout(function () {
       loadAreas().then(function (as) {
         if (id !== asked) return;
-        var d = dayOf(cur).split('-');
-        finder().postMessage({ id: id, areas: as, kind: cur.kind, day: +d[1] * 100 + +d[2], date: dayOf(cur), pts: cur.pts.map(function (p) { return [p.lng, p.lat]; }), straight: cur.pts.map(function (p) { return p.straight; }) });
+        var d = dayOf(cur).split('-'), days = routeDates();
+        checkedDays = days.join();
+        finder().postMessage({ id: id, areas: as, kind: cur.kind, days: days.map(VEHICLES.number), day: +d[1] * 100 + +d[2], dates: days, date: dayOf(cur), pts: cur.pts.map(function (p) { return [p.lng, p.lat]; }), straight: cur.pts.map(function (p) { return p.straight; }) });
       }).catch(function () { if (id === asked) failed('The road files did not load. Check your signal and try again.'); });
     }, 120);
   }
@@ -556,6 +562,10 @@
     bar.scrollTop = 0;
     if (v !== 'main') { var f = $('plan-' + v).querySelector('button'); if (f) f.focus(); }
   }
+  function checkDay() {
+    if (cur && legs && !bar.hidden && checkedDays !== routeDates().join()) find();
+  }
+  VEHICLES.watchDay(checkDay);
   function open() {
     if (B.stand && B.stand.on()) { B.toast('Leave the standing view first.', true); return false; }
     B.only('plan');
@@ -568,11 +578,9 @@
     if (!cur.pts.length && !fits(cur.kind, land())) cur.kind = 'foot';
     bar.hidden = false; quiet = false; adding = false;
     go('main');
-    if ((!legs || solved && solved !== dayOf(cur)) && cur.pts.length > 1) find(); else draw();
+    if (cur.pts.length > 1 && (!legs || checkedDays !== routeDates().join())) find(); else draw();
     return true;
   }
-  // Left open past midnight: a trip without a day of its own is planned again for the new one
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && !bar.hidden && cur && legs && solved && solved !== dayOf(cur)) find(); });
   function close() {
     tapping(false);
     bar.hidden = true; quiet = false;
@@ -696,7 +704,7 @@
       tracks: (t.roads.length ? [{ name: shut(t.roads) + called(), desc: about, segs: t.roads }] : []).concat(t.lines.length ? [{ name: shut(t.lines) + 'Straight lines, not a road or trail', desc: across, segs: t.lines }] : []) });
   });
   function link() {                      // after the #: never reaches a server
-    return window.location.origin + '/map#trip=1~' + cur.kind + '~' + encodeURIComponent(cur.name) + '~' + (dayOf(cur) > today() ? cur.day + '~' : '') + cur.pts.map(function (p) {
+    return window.location.origin + '/map#trip=1~' + cur.kind + '~' + encodeURIComponent(cur.name) + '~' + (cur.day ? cur.day + '~' : '') + cur.pts.map(function (p) {
       return p.lat.toFixed(5) + ',' + p.lng.toFixed(5) + ',' + (p.straight ? 1 : 0) + ',' + encodeURIComponent(p.name);
     }).join('~');
   }
@@ -787,14 +795,15 @@
   var SIDES = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
   var warned = '', judging = null, judges = 0;
   // A trip that is followed was planned earlier, perhaps for another day: its line is held against today's closures, at the start, each new day and every half hour
+  function lineDays(line) { return B.daysAt([line[0], line[line.length >> 1], line[line.length - 1]]); }
   function judge() {
-    var t = going, key = today() + ' ' + Math.floor(Date.now() / 18e5);
+    var t = going, days = t && lineDays(t.line), key = days + ' ' + Math.floor(Date.now() / 18e5);
     if (!t || t.judged === key || /^(CH|ON)$/.test(landOf(t.line[0]))) return;
     t.judged = key;
     if (!t.closed) t.closed = 'Closures by parks and forests: not checked yet.';
     if (!KINDS[t.kind]) { t.closed = 'Closures by parks and forests: not checked again. Open the trip in the planner.'; t.closedWarn = true; return; }
     var id = judging = 'line ' + (++judges);
-    loadAreas().then(function (as) { if (id === judging) finder().postMessage({ id: id, areas: as, kind: t.kind, date: today(), line: t.line, pts: [] }); }).catch(function () { judged({ id: id, on: {}, closures: {}, known: false }); });
+    loadAreas().then(function (as) { if (id === judging) finder().postMessage({ id: id, areas: as, kind: t.kind, dates: days, date: days[0], line: t.line, pts: [] }); }).catch(function () { judged({ id: id, on: {}, closures: {}, known: false }); });
   }
   function judged(r) {
     if (!going || r.id !== judging) return;
@@ -805,7 +814,7 @@
     tellWhere();
   }
   function tellShut() {                    // also when the answer comes late, and again every half hour
-    var words = /^(CH|ON)$/.test(landOf(going.line[0])) ? ['Closures here are not known: read the signs.', false] : closuresShort(check(going.line, today())), p = $('trip-shut');
+    var words = /^(CH|ON)$/.test(landOf(going.line[0])) ? ['Closures here are not known: read the signs.', false] : closuresShort(check(going.line, lineDays(going.line)[0])), p = $('trip-shut');
     judge();
     if (going.closed) words = [(going.closed + ' ' + words[0]).trim(), words[1] || !!going.closedWarn];
     if (p.textContent !== words[0]) p.textContent = words[0];

@@ -362,7 +362,7 @@ var NEARBY = 20, DAY = 864e5, NOROADS = /^(fr|fs|nf|nfd|nfsr|fsr|usfs|forest roa
 // The list as it came. whole: every closure in it can be read. An empty "shut", an entry with only a name, or a place with a "Closed" rule and no word
 // about the planner (a copy from before the closures were in it) is a broken list, never "nothing is closed". list: what can be used of it.
 function readRules(d) {
-  var whole = !!d && d.v === 1 && Array.isArray(d.hikes) && d.hikes.length > 0, list = [];
+  var whole = !!d && d.v === 1 && Array.isArray(d.hikes) && d.hikes.length > 0 && d.count === d.hikes.length, list = [];      // count: a list that lost an entry on the way is not whole
   function box(b) { return Array.isArray(b) && b.length === 4 && b.every(function (x) { return typeof x === 'number' && isFinite(x); }) && b[0] <= b[2] && b[1] <= b[3]; }
   function words(l) { return Array.isArray(l) && l.length > 0 && l.every(function (x) { return typeof x === 'string' && !!x; }); }
   function day(x) { return typeof x === 'string' && /^(\d{4}-\d\d-\d\d|\d\d-(\d\d|sat1))?$/.test(x); }
@@ -372,7 +372,7 @@ function readRules(d) {
       (s.in === undefined || Array.isArray(s.in) && s.in.length > 0 && s.in.every(box)) && (!s.way || lines(h.way)) && !!(s.on || s.in || s.way) && !!(s.on || s.unsure) &&
       (s.days === undefined || Array.isArray(s.days) && s.days.length === 2 && s.days.every(day)) && (s.usual === undefined || day(s.usual)) && (s.unsure === undefined || typeof s.unsure === 'string');
   }
-  (whole ? d.hikes : []).forEach(function (h) {
+  (d && d.v === 1 && Array.isArray(d.hikes) ? d.hikes : []).forEach(function (h) {
     if (!h || typeof h !== 'object') { whole = false; return; }
     if (typeof h.shut === 'string' && h.shut) return;
     if (h.shut === undefined && Array.isArray(h.rules) && !h.rules.some(function (r) { return r && r[0] === 'Closed'; })) return;
@@ -394,6 +394,10 @@ function calls(name) {
 function whom(s, kind) { return s.who === 'all' || (s.who === 'motor' ? !!MOTOR[kind] : s.who === 'wheels' ? kind !== 'foot' : Array.isArray(s.who) && s.who.indexOf(kind) >= 0); }
 // How a closure stands on a day ("2027-01-10"): '' not in force, 'shut', or used last: 'unsure', 'usual' (usually open by then), 'after' (its end is less than a month ago, so it may have been renewed; or it can go on)
 function stands(s, date) {
+  if (Array.isArray(date)) {              // two days may count: closed on either is closed
+    var all = date.map(function (d) { return stands(s, d); });
+    return ['shut', 'unsure', 'after', 'usual'].filter(function (x) { return all.indexOf(x) >= 0; })[0] || '';
+  }
   var a = (s.days || [])[0] || '', b = (s.days || [])[1] || '', yes = s.unsure ? 'unsure' : 'shut';
   if (/^\d\d-/.test(a || b)) {
     var fix = function (d, y) { return /sat1$/.test(d) ? d.slice(0, 3) + ('0' + (7 - new Date(Date.UTC(y || +date.slice(0, 4), +d.slice(0, 2) - 1, 1)).getUTCDay())).slice(-2) : d; }, d = date.slice(5), end = b;
@@ -620,6 +624,7 @@ function ruled(g, kind) {
   });
   return out;
 }
+function givesWay(g, kind) { return Array.from(ruled(g, kind)).filter(function (n) { return winterGate(g.stops.get(n)); }).map(function (n) { return [g.nx[n] / ROUND, g.ny[n] / ROUND]; }); }      // for tools/check_shut.js
 // The roads of the closures, and the same road beyond their edge as far as its own record marks it "no"
 // too (the stage road past the Carrizo Impact Area). Only to find the reason: no route ever uses it.
 function onward(g, out) {
@@ -636,15 +641,26 @@ function onward(g, out) {
   }
   return ours;
 }
-// ours: the roads of the closures (onward). shut: the closures that count, [{ how, edges, key }]. wish: roads (true: all) to take as on another day of the year, where their own record has a season (what the way would be without a closure)
+// A trip that may meet two dates (time zones, midnight) must pass every road and gate on both.
+function onDays(row, rec, flag, kind, days, same) {
+  var result;
+  for (var i = 0; i < days.length; i++) {
+    var next = judge(row, rec, flag, kind, days[i], same);
+    if (!next) return null;
+    if (!result) result = next;
+    else result.say |= next.say;
+  }
+  return result;
+}
+// d: one day (1227) or several. ours: the roads of the closures (onward). shut: the closures that count, [{ how, edges, key }]. wish: roads (true: all) to take as on another day of the year, where their own record has a season (what the way would be without a closure)
 function dress(g, kind, d, shut, wish, ours) {           // the network as this vehicle meets it on this day
   var w = { kind: kind, d: d, out: new Map(), last: new Map(), there: new Float32Array(g.e), back: new Float32Array(g.e), kmh: new Float32Array(g.e), say: new Uint32Array(g.e), block: new Uint8Array(g.n), least: 1e9 }, seen = new Map();
-  var byRule = ruled(g, kind);
-  g.stops.forEach(function (s, n) { if (stopped(s, kind, d) && !(byRule.has(n) && winterGate(s))) w.block[n] = 1; });
+  var byRule = ruled(g, kind), days = [].concat(d);
+  g.stops.forEach(function (s, n) { if (days.some(function (day) { return stopped(s, kind, day); }) && !(byRule.has(n) && winterGate(s))) w.block[n] = 1; });
   for (var i = 0; i < g.e; i++) {
     var rec = g.recs[g.rec[i]], main = rec && BIG.test(g.rows[g.row[i]][0]), same = main ? sameRoad(g.names[g.name[i]], rec) : undefined;
     var k = ((g.row[i] * 65536 + g.rec[i]) * 32 + (g.flag[i] & 31)) * 2 + (same === false ? 1 : 0), j = seen.get(k);
-    if (j === undefined) seen.set(k, j = judge(g.rows[g.row[i]], rec, g.flag[i], kind, d, same));
+    if (j === undefined) seen.set(k, j = onDays(g.rows[g.row[i]], rec, g.flag[i], kind, days, same));
     if (!j && wish && (wish === true || wish.has(i))) j = judge(g.rows[g.row[i]], rec, g.flag[i], kind, 715, same) || judge(g.rows[g.row[i]], rec, g.flag[i], kind, 1015, same) || judge(g.rows[g.row[i]], rec, g.flag[i], kind, 415, same);
     // A road of a closure that its own record marks "no" as well: the closure is still the reason to give
     if (!j && wish && ours.has(i)) j = judge(unmarked(g.rows[g.row[i]]), null, g.flag[i], kind, 715, same);
@@ -822,7 +838,7 @@ function tell(g, w, way, a, b) {           // a found way, as the page needs it
   names.forEach(function (m, n) { if (most.indexOf(n) >= 0) out.via.push(n); });           // in the order they are reached
   return out;
 }
-// date ("2027-01-10") and list (the places of layers/permits.json): without them no closure is known here
+// d and date: the day of the trip, or the days where two may count ([1231, 101], ["2026-12-31", "2027-01-01"]). date and list (the places of layers/permits.json): without them no closure is known here
 function solve(g, kind, d, pts, straight, date, list) {
   if (date && list) g = cut(g, list);
   var on = date && list ? closed(g, list).map(function (c) { return { key: c.key, edges: c.edges, how: whom(c.s, kind) ? stands(c.s, date) : '' }; }).filter(function (c) { return c.how; }) : [];
@@ -922,7 +938,7 @@ function areasFor(list, pts, pad) {
     });
   });
 }
-if (typeof module !== 'undefined') module.exports = { unpack: unpack, join: join, solve: solve, areasFor: areasFor, judge: judge, sameRoad: sameRoad, access: access, openOn: openOn, closed: closed, stands: stands, whom: whom, rejudge: rejudge, cut: cut, about: about, calls: calls, readRules: readRules, dated: dated, stopped: stopped, ruled: ruled, winterGate: winterGate, plain: plain };
+if (typeof module !== 'undefined') module.exports = { givesWay: givesWay, unpack: unpack, join: join, solve: solve, areasFor: areasFor, judge: judge, sameRoad: sameRoad, access: access, openOn: openOn, closed: closed, stands: stands, whom: whom, rejudge: rejudge, cut: cut, about: about, calls: calls, readRules: readRules, dated: dated, stopped: stopped, ruled: ruled, winterGate: winterGate, plain: plain };
 else (function () {
   importScripts('storage.js');
   var held = {}, net = null, had = '', MOST = 9;
@@ -974,14 +990,14 @@ else (function () {
       var here = areasFor(q.areas, q.line, 0);
       Promise.all([here.length > MOST ? Promise.reject(new Error('long')) : get(here), closures()]).then(function (r) {
         var g = r[0].net, ok = !!g && !!r[1];
-        self.postMessage({ id: q.id, line: true, known: ok && !stale && !r[0].missing.length, on: ok ? rejudge(g, q.kind, q.line, q.date, r[1]) : {}, closures: ok ? about(g, q.date) : {} });
+        self.postMessage({ id: q.id, line: true, known: ok && !stale && !r[0].missing.length, on: ok ? rejudge(g, q.kind, q.line, q.dates || q.date, r[1]) : {}, closures: ok ? about(g, q.dates || q.date) : {} });
       }).catch(function () { self.postMessage({ id: q.id, line: true, known: false, on: {}, closures: {} }); });
       return;
     }
     function answer(list) {
       return Promise.all([get(list), closures()]).then(function (all) {
         var r = all[0], g = r.net;
-        return { legs: g ? solve(g, q.kind, q.day, q.pts, q.straight, q.date, all[1]) : null, closures: g && all[1] ? about(g, q.date) : null, missing: r.missing, date: r.date, list: list };
+        return { legs: g ? solve(g, q.kind, q.days || q.day, q.pts, q.straight, q.dates || q.date, all[1]) : null, closures: g && all[1] ? about(g, q.dates || q.date) : null, missing: r.missing, date: r.date, list: list };
       });
     }
     (first.length > MOST ? Promise.reject(new Error('long')) : answer(first)).then(function (r) {

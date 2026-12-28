@@ -20,7 +20,7 @@ two groups is two places, the second with "twin", the id of the first: names and
 "aside": route numbers that the words use only to say where a closure ends.
 "ground": closed to everyone, on foot too: said at any tap and pin inside, with or without a land record and whatever is switched off, and as CLOSED GROUND at the start of the name of a track in a saved file.
 "alertfor": ["foot", "bicycle"] where the closure told in "alert" is for walkers and cyclists too, ["bicycle"] for cyclists only: a trip of theirs then says it at the top. Without it an alert is for motor vehicles.
-"whom": who a closure is for, in the heading, where the order excepts some vehicles or people ("vehicles 60 inches wide or more"). "alertway": the trails an alert is about, where the boxes hold more than the closed ground; the alert comes only to a trip along them. "clear": lines of a road or trail the order leaves out; a trip on them
+"whom": who a closure is for, in the heading, where the order excepts some vehicles or people ("vehicles 60 inches wide or more"). "wide": the order closes the ground this many metres to both sides of "way" too (its words say it in feet). "alertway": the trails an alert is about, where the boxes hold more than the closed ground; the alert comes only to a trip along them. "clear": lines of a road or trail the order leaves out; a trip on them
 is not told of the closure beside it ("clearfor": only these kinds of trip).
 "states": what a state asks of an off-highway vehicle, one sentence each ("say", "by", "link", "more", "read"). A state that is not there gets
 the words "could not be read" from js/permits.js. A rule that cannot be read on an official page is left out.
@@ -148,6 +148,8 @@ def main():
         hosts = set(re.findall(r"'([a-z0-9.-]+\.[a-z]+)'", f.read().split("HOSTS = [")[1].split("]")[0]))
     bad, old, over, untested, seen, kept = [], [], [], [], set(), {}
     known = {c for a in areas.values() if a.get("country", "United States") == "United States" for c in a.get("states", [])}
+    if data.get("count") != len(data["hikes"]):
+        sys.exit(f"count must be {len(data['hikes'])}, the number of places: a list that lost one is not taken for whole")
     for code, s in data["states"].items():
         if code not in known:
             bad.append(f"{code}: no square of this state")
@@ -193,6 +195,8 @@ def main():
                 wrong("clear and alertway are lines in its box")
         if h.get("ground") and any(b[0] < x < b[2] and b[1] < y < b[3] for line in h.get("clear", []) for x, y in line for b in h.get("parts", [h["box"]])):
             wrong("closed ground: its boxes must leave out the lines in clear")
+        if "wide" in h and not (h.get("way") and any(abs(int(m) * .3048 - h["wide"]) < 1 for r in h["rules"] for m in re.findall(r"within (\d+) feet", r[1]))):
+            wrong("wide is the strip beside its lines that the order closes too, in metres, as its words say it in feet")
         if "clear" not in h and any(r[0] == "Closed" and re.search(r"(trail|roads?) (is|are) not part of", r[1]) for r in h["rules"]):
             wrong("its order leaves out a road or trail: give its lines in clear")
         if "clearfor" in h and not ("clear" in h and set(h["clearfor"]) <= {"car", "atv", "utv", "motorcycle", "bicycle", "foot"}):

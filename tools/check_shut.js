@@ -93,13 +93,14 @@ function trip(g, from, to, shut, date, kind) {
   is('"permit", and a dated "no"', W.access({ access: 'permit', 'access:conditional': 'no @ (Nov-May)', vehicle: 'permit' }, 'car', 110).say, -1);
 
   // A broken list is never "nothing closed"
-  const fine = place({ name: 'M', who: 'motor', on: ['12'], days: ['', ''], in: [[-110.03, 39.99, -109.97, 40.01]] })[0], rule = { rules: [['Closed', 'Closed.']] }, whole = (...h) => { const r = W.readRules({ v: 1, hikes: h }); return [r.whole, r.list.length]; };
+  const fine = place({ name: 'M', who: 'motor', on: ['12'], days: ['', ''], in: [[-110.03, 39.99, -109.97, 40.01]] })[0], rule = { rules: [['Closed', 'Closed.']] }, whole = (...h) => { const r = W.readRules({ v: 1, count: h.length, hikes: h }); return [r.whole, r.list.length]; };
   is('a good list', whole(fine, { ...fine, shut: 'Nothing, because.' }, { box: fine.box, rules: [['Fee', 'x']] }), [true, 1]);
   is('an empty "shut"', whole(fine, { ...fine, shut: [] }), [false, 1]);
   is('an entry with only a name', whole(fine, { ...fine, shut: [{ name: 'M' }] }), [false, 1]);
   is('a line without points', whole(fine, { ...fine, way: [[]], shut: [{ ...fine.shut[0], way: 1 }] })[0], false);
   is('one entry of two is broken', whole({ ...fine, shut: [fine.shut[0], { name: 'M' }] }), [false, 1]);
   is('a list from before the closures were in it', whole(fine, { ...fine, ...rule, shut: undefined }), [false, 1]);
+  is('a list that lost an entry', W.readRules({ v: 1, count: 2, hikes: [fine] }).whole, false);
   is('no list', W.readRules(null), { whole: false, list: [] });
   is('the list of the site itself', W.readRules(JSON.parse(fs.readFileSync(path.join(ROOT, 'layers', 'permits.json')))).whole, true);
   is('a very short closure', trip(g, A, P(3, 0), place({ name: 'M', who: 'motor', on: ['12'], in: [[-110.0101, 39.99, -110.00995, 40.01]] })).around, ['x/0']);
@@ -121,6 +122,7 @@ is('once, with an end', ['2026-10-31', '2026-11-01', '2027-02-28', '2027-03-01',
 is('no end is known: however old it is', ['2026-12-28', '2027-12-28', '2031-07-01'].map(on(['', ''])), ['shut', 'shut', 'shut']);
 is('no days at all', ['2031-07-01'].map(on(undefined)), ['shut']);
 is('usually open by then', ['2027-05-30', '2027-05-31', '2029-01-01'].map(on(['', ''], { usual: '2027-05-31' })), ['shut', 'usual', 'usual']);
+is('two days: closed on either is closed', W.stands({ days: ['2027-01-01', '2027-03-01'] }, ['2026-12-31', '2027-01-01']), 'shut');
 is('unsure', ['2027-01-10'].map(on(['', ''], { unsure: 'Why.' })), ['unsure']);
 is('names', ['cherry gap road', '13s77', 'fr 13s77'].map(n => W.calls('Cherry Gap Road (FR 013S77)').includes(n)), [true, true, true]);
 is('numbers', [W.calls('FR 0178').includes('178'), W.calls('Kents Lake Road (Fr 137)').includes('137'), W.calls('CA 180').includes('180')], [true, true, false]);
@@ -143,11 +145,15 @@ function roads(list) {                  // the network of these squares, or null
   if (!held[key]) { Object.keys(held).forEach(k => delete held[k]); held[key] = have.length ? W.join(have.map(a => W.unpack(read(file(a))))) : null; }
   return { g: held[key], all: !gone.length };
 }
+// The winter gates that give way to a closure's own days. Each was looked at: a new one needs that too, before it is added here.
+const GATES = [], KNOWN = [['north-cascades-highway', -120.58907, 48.59871], ['north-cascades-highway', -121.06111, 48.72807]];
 let found = 0, tried = 0;
 rules.sort((a, b) => a.area < b.area ? -1 : 1).forEach(h => {
   const near = areas.filter(a => a.box[0] < h.box[2] && a.box[2] > h.box[0] && a.box[1] < h.box[3] && a.box[3] > h.box[1]), { g, all } = roads(near), list = [h];
   if (!g) return;
   const net = W.cut(g, list), c = W.closed(net, list);
+  net.known = true;
+  W.givesWay(net, 'car').forEach(at => { if (!GATES.some(x => Math.abs(x[1] - at[0]) + Math.abs(x[2] - at[1]) < 0.0005)) GATES.push([h.id, ...at]); });
   h.shut.forEach((s, n) => {
     tried++;
     const hit = c.find(x => x.key === h.id + '/' + n), km = {};
@@ -187,6 +193,8 @@ TRIPS.forEach(([what, squares, kind, date, from, to, key, want]) => {
   if (loud || !ok) console.log(ok ? 'right' : 'WRONG', what, want, JSON.stringify({ ok: l.ok, why: l.why, km: l.metres && Math.round(l.metres / 100) / 10, around: said, inside: held, maybe }));
   if (ok) good++; else bad++;
 });
+GATES.filter(x => !KNOWN.some(k => k[0] === x[0] && Math.abs(k[1] - x[1]) + Math.abs(k[2] - x[2]) < 0.001)).forEach(x => { bad++; console.log('WRONG a gate gives way that nobody has looked at:', x.join(' ')); });
+console.log(GATES.length, 'winter gates give way to a closure’s own days');
 if (away.size) console.log('Not tested, their roads are not here:', [...away].sort().join(', '));
 console.log(`${rules.length} places, ${rules.reduce((n, h) => n + h.shut.length, 0)} closures, ${tried} tried here, ${found} find their roads. ${bad ? bad + ' WRONG' : tried ? 'Right' : 'Only the made-up network was tested'}`);
 process.exit(bad ? 1 : 0);
