@@ -149,7 +149,33 @@
       })();
     }).then(function () {
       if (kept.length > BUILT) kept = kept.sort(function (a, b) { return a[0] - b[0]; }).slice(0, BUILT);
-      return { type: 'FeatureCollection', features: kept.map(function (k) { return k[1]; }) };
+      R.walls = [];
+      return { type: 'FeatureCollection', features: kept.map(function (k) {
+        var f = k[1], b = box(f);
+        if (f.properties.k === 'wall') R.walls.push(b);
+        f.properties = { k: f.properties.k, lo: f.properties.lo, hi: f.properties.hi, mx: (b[0] + b[2]) / 2, my: (b[1] + b[3]) / 2 };
+        return f;
+      }) };
+    });
+  }
+  // The building one stands in, or right against, is left out while standing: its walls would be all there is to see
+  function box(f) {
+    var b = [180, 90, -180, -90];
+    f.geometry.coordinates[0].forEach(function (p) { b = [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])]; });
+    return b;
+  }
+  function around() {
+    var e = eyeAt(), pad = 4 / 111000;
+    here.forEach(function (R) {
+      if (!R.walls) return;
+      var id = R.s.id, c = e && new MC(e.x, e.y, 0).toLngLat(), hide = c ? R.walls.filter(function (b) { return c.lng > b[0] - pad * 1.4 && c.lng < b[2] + pad * 1.4 && c.lat > b[1] - pad && c.lat < b[3] + pad; }) : [], key = hide.join(';');
+      if (key === (R.hidden || '')) return;
+      R.hidden = key;
+      [['walls', 'wall'], ['roofs', 'roof']].forEach(function (k) {
+        if (map.getLayer('ski3d-' + k[0] + '-' + id)) map.setFilter('ski3d-' + k[0] + '-' + id, ['all', ['==', ['get', 'k'], k[1]]].concat(hide.map(function (b) {
+          return ['!', ['all', ['>=', ['get', 'mx'], b[0]], ['<=', ['get', 'mx'], b[2]], ['>=', ['get', 'my'], b[1]], ['<=', ['get', 'my'], b[3]]]];
+        })));
+      });
     });
   }
   function buildings(R, files) {
@@ -489,7 +515,8 @@
   var signs = document.createElement('div'), named = [], thinking = 0, thought = null;
   signs.className = 'stand-peaks'; signs.setAttribute('aria-hidden', 'true');
   map.getContainer().appendChild(signs);
-  function clearNames() { signs.textContent = ''; named = []; thought = null; }
+  var met = null;                          // the eye that around() last looked from
+  function clearNames() { met = null; signs.textContent = ''; named = []; thought = null; }
   function seen(e, x, y, z) {              // is there no ground between the eye and a point (heights at 1x)?
     var dx = x - e.x, dy = y - e.y, len = Math.hypot(dx, dy) * e.m, n = Math.min(160, Math.ceil(len / 15));
     for (var i = 1; i < n; i++) { var t = i / n, g = groundAt(e.x + dx * t, e.y + dy * t); if (g !== null && g > e.alt + (z - e.alt) * t) return false; }
@@ -524,6 +551,8 @@
   function placeNames() {
     var e = eyeAt(), tr = map.transform, n = 0, taken = [];
     if (!e || !named.length) return;
+    var card = document.getElementById('stand-bar'), c = card && !card.hidden ? card.getBoundingClientRect() : null;
+    if (c && c.width) taken.push({ l: c.left, r: c.right, t: c.top, b: c.bottom });
     // The names of the summits come first (js/stand.js)
     Array.prototype.forEach.call(document.querySelectorAll('.stand-peak:not(.stand-lift)'), function (p) {
       var at = /translate\(([-\d.]+)px, ?([-\d.]+)px\)/.exec(p.style.transform);
@@ -547,6 +576,7 @@
   map.on('render', function () {
     if (!here.length || !standing()) return;
     var e = eyeAt();
+    if (e && (!met || met.x !== e.x || met.y !== e.y)) { met = { x: e.x, y: e.y }; setTimeout(around, 0); }
     if (e && (thought === null || Math.abs(((e.head - thought) % 360 + 540) % 360 - 180) > 6)) soon();
     placeNames();
   });
@@ -575,6 +605,7 @@
   }
   function show() {                        // follow the switches
     thinRuns(standing());
+    around();
     hang();
     var lifts = wantLifts(), on = lifts && cable && cable.ready;
     flatLifts(on ? hung().map(function (R) { return nameOf(R.s); }) : []);
