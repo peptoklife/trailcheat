@@ -90,7 +90,7 @@ def words(h):
 
 
 def bare(s):
-    return re.sub(r"[^a-z0-9]+", " ", s.lower().replace("’", "").replace("'", "")).strip()
+    return re.sub(r"[^a-z0-9]+", " ", s.lower().replace("’", "").replace("'", "")).strip().replace(" trl", " trail")
 
 
 def beside(h, hikes):

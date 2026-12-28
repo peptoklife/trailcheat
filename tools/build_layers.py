@@ -595,6 +595,8 @@ def parking_and_boats(sites):
         with open(path) as fh:
             for f in json.load(fh)["features"]:
                 p, twin = f["properties"], None
+                if p["icon"] == "siteCamp" and re.fullmatch(r"#?\d+[A-Za-z?]?", p.get("name", "")):      # one numbered site of a campground: a bare number says nothing
+                    p["name"] = "Campsite " + p["name"].strip("#?")
                 same = {"siteOhv": ("siteOhv", "siteTrailhead"), "siteInfo": ("siteBoat", "siteInfo")}.get(p["icon"], (p["icon"],))
                 near = {"siteBoat": 250, "siteOhv": 400, "siteInfo": 250}.get(p["icon"], 300)
                 for g in sorted(out, key=lambda g: metres(at(f), at(g))):     # the nearest one; two entries of one list are two places

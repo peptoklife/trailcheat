@@ -1834,9 +1834,9 @@
   // Whose records the land is drawn from, one line for every state in layers/areas.json (tools/check_first.py tests it): some of them ask to be named.
   // Empty: no land is drawn there, or its own popup names the source (Ontario, Switzerland). In a square that holds two states both are named. The full list: /sources.
   var LAND_FROM = { AR: 'the USGS Protected Areas Database', AZ: 'BLM records; city and county parks around Phoenix from the City of Phoenix and the USGS Protected Areas Database', CA: 'the USGS Protected Areas Database', CH: '', CO: 'BLM records', ID: 'BLM records',
-    KY: 'the USGS Protected Areas Database, the Department of Fish and Wildlife Resources, State Parks, the Division of Forestry and the Office of Kentucky Nature Preserves', MA: '',
+    KY: 'the USGS Protected Areas Database, the Department of Fish and Wildlife Resources, State Parks, the Division of Forestry and the Office of Kentucky Nature Preserves', LA: 'the USGS Protected Areas Database, state land as it was in 2008', MA: '',
     MD: 'the State of Maryland (MD iMAP: Department of Natural Resources, Department of Planning) and the USGS Protected Areas Database', ME: 'the Department of Agriculture, Conservation and Forestry',
-    MI: 'the USGS Protected Areas Database, state land as it was in 2007 to 2016', MN: 'the USGS Protected Areas Database, state land as it was in 2015', MT: 'the State Library and BLM records', NC: 'the USGS Protected Areas Database and the Wildlife Resources Commission',
+    MI: 'the USGS Protected Areas Database, state land as it was in 2007 to 2016', MN: 'the USGS Protected Areas Database, state land as it was in 2015', MO: 'the USGS Protected Areas Database, state land as it was in 2011', MT: 'the State Library and BLM records', NC: 'the USGS Protected Areas Database and the Wildlife Resources Commission',
     NH: 'the Fish and Game Department and NH GRANIT', NM: 'BLM records', NV: 'BLM records', NY: 'the USGS Protected Areas Database, as it was in 2021', OH: 'the Ohio Department of Natural Resources and the USGS Protected Areas Database',
     OK: 'the USGS Protected Areas Database and the Department of Wildlife Conservation', ON: '', OR: 'BLM records', SD: 'BLM records and Game, Fish and Parks', TN: 'the USGS Protected Areas Database and the Division of Forestry',
     TX: 'Texas Parks and Wildlife and the USGS Protected Areas Database', UT: 'the Trust Lands Administration and BLM records', VA: 'the Department of Conservation and Recreation and the Department of Forestry',
@@ -2320,6 +2320,16 @@
     { id: 'mt-shasta-ski-park', name: 'Mt. Shasta Ski Park', state: 'CA', acres: 635, at: 'ski/mt-shasta-ski-park/', box: [-122.21002, 41.31995, -122.1846, 41.34587], report: 'https://www.skipark.com/winter/conditions' },
     { id: 'angel-fire', name: 'Angel Fire Resort', state: 'NM', acres: 627, at: 'ski/angel-fire/', box: [-105.27334, 36.37093, -105.22241, 36.38787], report: 'https://www.angelfireresort.com/trail-and-lift-status/' },
     { id: 'saddleback', name: 'Saddleback Mountain', state: 'ME', acres: 600, at: 'ski/saddleback/', box: [-70.53941, 44.93237, -70.50373, 44.95231], report: 'https://www.saddlebackmaine.com/mountain-report/' },
+    { id: 'stowe', name: 'Stowe Mountain Resort', state: 'VT', acres: 485, at: 'ski/stowe/', box: [-72.81481, 44.50472, -72.76499, 44.55184], report: 'https://www.stowe.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' },
+    { id: 'gore-mountain', name: 'Gore Mountain', state: 'NY', acres: 453, at: 'ski/gore-mountain/', box: [-74.04892, 43.66575, -73.99116, 43.69846], report: 'https://goremountain.com/snow-report/' },
+    { id: 'whiteface', name: 'Whiteface Mountain', state: 'NY', acres: 299, at: 'ski/whiteface/', box: [-73.9147, 44.3512, -73.8589, 44.3730], report: 'https://whiteface.com/mountain/snow-report/' },
+    // Acres: Colorado Ski Country's page of the resort (coloradoski.com/resorts/buttermilk)
+    { id: 'buttermilk', name: 'Buttermilk', state: 'CO', acres: 470, at: 'ski/buttermilk/', box: [-106.88599, 39.17878, -106.85398, 39.2059], report: 'https://www.aspensnowmass.com/four-mountains/buttermilk/snow-and-grooming-report' },
+    { id: 'stratton', name: 'Stratton Mountain', state: 'VT', acres: 670, at: 'ski/stratton/', box: [-72.92608, 43.08853, -72.88918, 43.11397], report: 'https://www.stratton.com/the-mountain/mountain-report' },
+    { id: 'loon-mountain', name: 'Loon Mountain', state: 'NH', acres: 403, at: 'ski/loon-mountain/', box: [-71.66401, 44.0329, -71.6153, 44.05852], report: 'https://www.loonmtn.com/mountain-report' },
+    { id: 'bolton-valley', name: 'Bolton Valley', state: 'VT', acres: 300, at: 'ski/bolton-valley/', box: [-72.86622, 44.40577, -72.82818, 44.42732], report: 'https://www.boltonvalley.com/winter/trail-maps-snow-reports/snow-reports/' },
+    // No acres: the resort's own pages disagree (400, then 1,200)
+    { id: 'snowriver', name: 'Snowriver Mountain Resort', state: 'MI', at: 'ski/snowriver/', box: [-90.01316, 46.49883, -89.96314, 46.50941], report: 'https://www.snowriver.com/mountain-info/mountain-report' },
     // Acres: the ski area outline on OpenStreetMap (way 1274871384), measured. No snow station within 5 miles, no page with what is open
     { id: 'wasatch-peaks-ranch', name: 'Wasatch Peaks Ranch', state: 'UT', closed: 'Private: members and their guests only. No public access.', acres: 1550, at: 'ski/wasatch-peaks-ranch/', box: [-111.8529, 41.0829, -111.8061, 41.1082] }];
   // Backcountry maps (tools/import_backcountry.py): not ski areas, no patrol. beside: the ski areas whose card links to it.
@@ -3470,7 +3480,7 @@
     s = s.toLowerCase();
     if (/[^\x00-\x7f]/.test(s)) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     return s.replace(/['\u2018\u2019\u02bb`.]/g, '').replace(/\s*&\s*/g, ' and ').replace(/[-\u2013\/,()]+/g, ' ').replace(/\s+/g, ' ').trim()
-      .replace(/\bmn?t\b/g, 'mount').replace(/^mt(?=[a-z]{4})/, 'mount ').replace(/\bst (?=[a-z])/g, 'saint ')
+      .replace(/\bmn?t\b/g, 'mount').replace(/^mt(?=[a-z]{4})/, 'mount ').replace(/\bst (?=[a-z])/g, 'saint ').replace(/\btrl\b/g, 'trail')
       .replace(/^(\d\d?) (?=[a-z])/, function (all, n) { return (' one two three four five six seven eight nine ten eleven twelve'.split(' ')[+n] || n) + ' '; });
   }
   function hasAll(text, words, code) {        // "Mount Shasta" finds "Mt. Shasta", and "big sky mt" still finds Montana

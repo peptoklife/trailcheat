@@ -521,6 +521,26 @@ AREAS = {     # west, south, east, north
     "sanluisobispo": {"name": "San Luis Obispo, Montaña de Oro and Morro Bay", "box": (-121.40, 35.205, -120.60, 35.785), "states": ("CA",)},
     "pinnacles": {"name": "Pinnacles, eastern Hollister Hills and Fremont Peak", "box": (-121.40, 36.365, -120.60, 36.945), "states": ("CA",)},
     "bigsur": {"name": "Big Sur, the Ventana Wilderness and Silver Peak", "box": (-122.20, 35.785, -121.40, 36.365), "states": ("CA",)},
+    # by visitors, the coast that was missing (28 Dec 2026)
+    "santamonica": {"name": "The Santa Monica Mountains, Griffith Park and Simi Valley", "box": (-119.00, 34.045, -118.20, 34.625), "states": ("CA",)},
+    "catalina": {"name": "Malibu, Palos Verdes and Catalina Island", "box": (-119.00, 33.280, -118.20, 34.045), "states": ("CA",)},      # a little taller than the grid: the whole island
+    "santacruz": {"name": "Santa Cruz, Mission Peak and Henry Coe", "box": (-122.20, 36.945, -121.40, 37.525), "states": ("CA",)},
+    "bigbasin": {"name": "Big Basin, Año Nuevo and Half Moon Bay", "box": (-123.00, 36.945, -122.20, 37.525), "states": ("CA",)},
+    "redwoodca": {"name": "Redwood National Park, Orick and Klamath", "box": (-124.60, 41.005, -123.80, 41.585), "states": ("CA",)},
+    "kingrange": {"name": "Humboldt Redwoods, Shelter Cove and the King Range", "box": (-124.60, 39.845, -123.80, 40.425), "states": ("CA",)},
+    "sonomacoast": {"name": "The Sonoma Coast, Salt Point and Armstrong Redwoods", "box": (-123.80, 38.105, -123.00, 38.685), "states": ("CA",)},
+    "sonomavalley": {"name": "Santa Rosa, Tomales Point and Sugarloaf Ridge", "box": (-123.00, 38.105, -122.20, 38.685), "states": ("CA",)},
+    "santacruzisland": {"name": "Santa Cruz Island and Anacapa Island", "box": (-119.80, 33.465, -119.00, 34.045), "states": ("CA",)},
+    "santarosaisland": {"name": "Santa Rosa Island, San Miguel Island and western Santa Cruz Island", "box": (-120.60, 33.465, -119.80, 34.045), "states": ("CA",)},
+    "gaviota": {"name": "Santa Barbara, Gaviota and the San Rafael Mountains", "box": (-120.60, 34.045, -119.80, 34.625), "states": ("CA",)},
+    "kelsodunes": {"name": "Kelso Dunes, Mitchell Caverns and the Mojave Road", "box": (-115.80, 34.625, -115.00, 35.205), "states": ("CA",)},
+    "amboycrater": {"name": "Amboy Crater, Mojave Trails and the Sheephole Mountains", "box": (-115.80, 34.045, -115.00, 34.625), "states": ("CA",)},
+    "cimadome": {"name": "Cima Dome, Mountain Pass and Clark Mountain", "box": (-115.80, 35.205, -115.00, 35.785), "states": ("CA", "NV")},
+    "tronapinnacles": {"name": "Trona Pinnacles, Searles Lake and Randsburg", "box": (-117.40, 35.205, -116.60, 35.785), "states": ("CA",)},
+    "sandiego": {"name": "San Diego, Cowles Mountain and Otay Mountain", "box": (-117.40, 32.500, -116.60, 32.885), "states": ("CA",)},
+    "orangecounty": {"name": "Crystal Cove, Chino Hills and the Santa Ana Mountains", "box": (-118.20, 33.465, -117.40, 34.045), "states": ("CA",)},
+    "frankraines": {"name": "Frank Raines, San Luis Reservoir and eastern Henry Coe", "box": (-121.40, 36.945, -120.60, 37.525), "states": ("CA",)},
+    "coldcanyon": {"name": "Stebbins Cold Canyon, Vacaville and the Suisun Marsh", "box": (-122.20, 38.105, -121.40, 38.685), "states": ("CA",)},
     # Arizona and New Mexico, on the same grid (26 Dec 2026): the first squares, the best riding and hiking country. Sources: arizona.py, new_mexico.py.
     "snowbowlaz": {"name": "Arizona Snowbowl, the San Francisco Peaks and Cinder Hills", "box": (-111.80, 35.205, -111.00, 35.785), "states": ("AZ",)},
     "sedona": {"name": "Sedona, Flagstaff, Munds Park and Mormon Lake", "box": (-111.80, 34.625, -111.00, 35.205), "states": ("AZ",)},
@@ -751,6 +771,17 @@ AREAS = {     # west, south, east, north
     "enchantedrock": {"name": "Enchanted Rock, Fredericksburg and Johnson City", "box": (-99.00, 29.985, -98.20, 30.565), "states": ("TX",)},
     "lakeouachita": {"name": "Lake Ouachita north, Flatside and the Ouachita Trail", "box": (-93.40, 34.625, -92.60, 35.205), "states": ("AR",)},
     "littlesaharaok": {"name": "Little Sahara, Waynoka and Alva", "box": (-99.00, 36.365, -98.20, 36.945), "states": ("OK",)},
+    # Riding areas in the next states, on the same grid (27 Dec 2026). Sources: arkansas.py, texas.py, oklahoma.py, missouri.py, louisiana.py.
+    "brockcreek": {"name": "Brock Creek, Dover, Russellville and Mount Nebo", "box": (-93.40, 35.205, -92.60, 35.785), "states": ("AR",)},
+    "millcreekar": {"name": "Mill Creek, White Rock Mountain, Ozark and Cove Lake", "box": (-94.20, 35.205, -93.40, 35.785), "states": ("AR",)},
+    "lakemeredith": {"name": "Lake Meredith, Blue Creek, Rosita Flats and Fritch", "box": (-102.20, 35.205, -101.40, 35.785), "states": ("TX",)},
+    "chickasawok": {"name": "Chickasaw, Sulphur, Turner Falls and Lake of the Arbuckles", "box": (-97.40, 34.045, -96.60, 34.625), "states": ("OK",)},
+    "chadwick": {"name": "Chadwick, Hercules Glades and Table Rock Lake", "box": (-93.40, 36.365, -92.60, 36.945), "states": ("MO", "AR",)},
+    "suttonbluff": {"name": "Sutton Bluff west, Eminence, Echo Bluff and the Current River", "box": (-91.80, 36.945, -91.00, 37.585), "states": ("MO",)},      # north edge off the grid: the riding trails and Taum Sauk stay whole
+    "taumsauk": {"name": "Sutton Bluff, Johnson’s Shut-Ins, Taum Sauk and Lesterville", "box": (-91.00, 36.945, -90.20, 37.585), "states": ("MO",)},
+    "alexandriala": {"name": "Kisatchie: Claiborne trails, Forest Hill, Chicot and Ville Platte", "box": (-92.60, 30.565, -91.80, 31.145), "states": ("LA",)},
+    "fortpolk": {"name": "Kisatchie: Enduro and Fullerton Lake, Leesville", "box": (-93.40, 30.565, -92.60, 31.145), "states": ("LA",)},
+    "kisatchie": {"name": "Kisatchie: Sandstone, Kisatchie Hills and Longleaf", "box": (-93.40, 31.145, -92.60, 31.725), "states": ("LA",)},
     # Texas and New Mexico, on the same grid: no OpenStreetMap file here holds both states, so these two ask Overpass, like lascruces.
     "guadalupe": {"name": "Guadalupe Mountains, McKittrick Canyon and Dog Canyon", "box": (-105.40, 31.725, -104.60, 32.305), "states": ("TX", "NM")},
     "caverns": {"name": "Carlsbad Caverns and White’s City", "box": (-104.60, 31.725, -103.80, 32.305), "states": ("NM", "TX")},
@@ -813,7 +844,7 @@ NEW_HAMPSHIRE = "NH" in STATES    # new_hampshire.py
 VERMONT = "VT" in STATES          # vermont.py
 ARKANSAS = "AR" in STATES         # arkansas.py, through EAST below
 EAST = [m for code, m in (("WV", "west_virginia"), ("VA", "virginia"), ("KY", "kentucky"), ("MD", "maryland"), ("OH", "ohio"), ("PA", "pennsylvania"), ("TN", "tennessee"),
-                          ("NC", "north_carolina"), ("AR", "arkansas"), ("OK", "oklahoma"), ("TX", "texas"), ("ME", "maine"), ("NY", "new_york"), ("MN", "minnesota"), ("WI", "wisconsin"), ("MI", "michigan")) if code in STATES]
+                          ("NC", "north_carolina"), ("AR", "arkansas"), ("OK", "oklahoma"), ("TX", "texas"), ("MO", "missouri"), ("LA", "louisiana"), ("ME", "maine"), ("NY", "new_york"), ("MN", "minnesota"), ("WI", "wisconsin"), ("MI", "michigan")) if code in STATES]
 
 
 # The land border of Arizona with Mexico, west to east (OpenStreetMap, within 10 ft): the state file reaches a little past it, into Sonoyta and Sasabe.
@@ -838,7 +869,7 @@ def east(what):
     return [getattr(m, what) for m in map(importlib.import_module, EAST) if hasattr(m, what)]
 
 
-NO_HOMES = bool({"CO", "AR", "OK", "TX"} & set(STATES))        # names that lead to somebody's home are left out (colorado.public_name)
+NO_HOMES = bool({"CO", "AR", "OK", "TX", "MO", "LA"} & set(STATES))        # names that lead to somebody's home are left out (colorado.public_name)
 GRIDDED = "states" in AREAS[AREA]        # every area but the first three: town streets and sidewalks are left to the base map there
 SWITZERLAND = "CH" in STATES      # every source is in switzerland.py; none of the fetch_* tools are run there
 ONTARIO = "ON" in STATES          # every source is in ontario.py, with fetch_osm_extra.py for fuel, clinics and gates
@@ -892,6 +923,19 @@ TOWNS += ((-115.60, 32.66, -115.47, 32.86), (-120.48, 34.86, -120.38, 35.00), (-
           (-116.56, 33.77, -116.42, 33.87), (-116.42, 33.68, -116.17, 33.82), (-117.40, 32.99, -117.20, 33.25), (-117.20, 33.08, -117.04, 33.18),   # Palm Springs; Palm Desert to Indio; Oceanside to Encinitas; Escondido
           (-117.28, 32.70, -117.00, 33.05),   # San Diego and Poway
           (-120.675, 35.24, -120.62, 35.30), (-120.70, 35.455, -120.64, 35.51), (-120.71, 35.59, -120.64, 35.66))   # San Luis Obispo; Atascadero; Paso Robles
+TOWNS += ((-118.67, 34.155, -118.33, 34.32), (-118.50, 33.80, -118.20, 34.09), (-118.30, 33.70, -118.20, 33.80), (-118.82, 34.255, -118.68, 34.30),   # San Fernando Valley; Los Angeles, Torrance and Compton; San Pedro and Long Beach; Simi Valley
+          (-122.03, 37.24, -121.80, 37.47), (-122.20, 37.36, -122.03, 37.47), (-122.07, 36.955, -121.95, 37.00), (-121.60, 36.98, -121.54, 37.04),   # San Jose; Palo Alto to Sunnyvale; Santa Cruz; Gilroy
+          (-122.77, 38.39, -122.67, 38.49), (-122.67, 38.21, -122.60, 38.26), (-122.32, 38.26, -122.25, 38.34))   # California: Santa Rosa; Petaluma; Napa
+TOWNS += ((-117.14, 32.53, -116.94, 32.70), (-117.00, 32.75, -116.90, 32.86), (-118.20, 33.72, -117.74, 34.045), (-117.96, 33.62, -117.66, 33.72),   # Chula Vista; El Cajon; Long Beach to Anaheim; Huntington Beach to Irvine
+          (-117.74, 33.95, -117.40, 34.045), (-117.62, 33.83, -117.40, 33.95), (-121.02, 37.45, -120.80, 37.525), (-120.87, 37.04, -120.82, 37.08),   # Chino and Ontario; Corona and Riverside; Turlock; Los Banos
+          (-122.09, 38.21, -121.93, 38.29), (-122.01, 38.33, -121.93, 38.39), (-121.79, 38.53, -121.68, 38.57), (-121.80, 38.65, -121.73, 38.685), (-121.57, 38.40, -121.40, 38.685))   # Fairfield; Vacaville; Davis; Woodland; Sacramento
+TOWNS += ((-118.65, 34.36, -118.40, 34.48), (-118.95, 34.385, -118.88, 34.42), (-118.93, 34.26, -118.84, 34.30), (-118.97, 34.165, -118.74, 34.25),   # Santa Clarita; Fillmore; Moorpark; Thousand Oaks
+          (-118.87, 34.13, -118.73, 34.165), (-118.50, 34.045, -118.20, 34.098), (-118.33, 34.16, -118.20, 34.215), (-118.27, 34.098, -118.20, 34.16),   # Westlake and Agoura Hills; Hollywood and central Los Angeles; Burbank and Glendale; Eagle Rock
+          (-118.32, 33.715, -118.28, 33.78), (-118.40, 33.785, -118.30, 33.80), (-121.80, 37.24, -121.74, 37.40), (-121.90, 37.215, -121.74, 37.24),   # San Pedro; Torrance; San Jose, east and south
+          (-122.00, 37.215, -121.93, 37.24), (-122.10, 37.25, -122.03, 37.36), (-122.05, 37.47, -121.92, 37.525), (-121.92, 37.40, -121.88, 37.47),   # Los Gatos; Cupertino and Saratoga; Fremont; Milpitas
+          (-122.30, 37.46, -122.12, 37.525), (-121.68, 37.10, -121.60, 37.16), (-121.62, 36.97, -121.54, 37.05), (-122.03, 37.03, -121.98, 37.08),   # Redwood City and Menlo Park; Morgan Hill; Gilroy; Scotts Valley
+          (-121.98, 36.955, -121.86, 37.00), (-122.45, 37.45, -122.42, 37.475),
+          (-117.74, 33.55, -117.62, 33.66), (-117.72, 33.49, -117.66, 33.55))   # California: Capitola to Aptos; Half Moon Bay; Mission Viejo and Lake Forest; Laguna Niguel
 
 TOWNS += ((-103.337, 43.999, -103.111, 44.169), (-103.151, 44.093, -103.037, 44.166), (-103.395, 44.169, -103.32, 44.236),
           (-103.564, 44.385, -103.466, 44.425), (-103.93, 44.462, -103.79, 44.533), (-96.847, 43.464, -96.608, 43.624),

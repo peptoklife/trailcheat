@@ -13,6 +13,7 @@
   var NEAR = 2;              // nothing nearer than this is drawn (metres)
   var FAR = 80000;           // nor anything farther: 50 miles
   var ZOOM = 15;             // detail at your feet; it falls off with distance, which keeps the downloads small
+  var GRID = [208, 232];     // squares along a side of a ground piece, on a phone and elsewhere (MapLibre: 128; 232 is the most its numbers hold). Apple's graphics chips drop some big triangles that reach behind the eye, and a hole opens in the near ground. 240 views on the steepest ridges: 128 had holes up to 20 % of the picture, 176 one of 3 %, 208 none over 0.1 %
   var AXIS = -5;             // the engine cannot point its camera higher than 5 degrees below level...
   var LOW = -50;             // ...so above that the picture is slid instead, like the shift lens of a building photographer
   var NEARER = 8;            // zoom: the hills up to eight times nearer, as in binoculars. The eye stays where it is
@@ -633,7 +634,8 @@
       back = { center: [m.lng, m.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), in3d: B.view3d.on(),
         carry: B.geo._updateCamera, fov: map.transform.fov, bounds: map.getMaxBounds(), hands: HANDLERS.filter(function (n) { return map[n].isEnabled(); }) };
       map.stop();
-      if (!B.view3d.stand(true)) return;                            // it has said why
+      if (!terrain(true)) return;                                   // it has said why
+      map.terrain.meshSize = window.innerWidth < 700 || window.innerHeight < 500 ? GRID[0] : GRID[1];
       head = norm(back.bearing);
       on = arriving = true;                                         // arriving: a compass that is on already must not turn a view that has no spot yet
       if (B.view3d.changed) B.view3d.changed();                     // the compass button now turns the view
@@ -662,6 +664,24 @@
       B.toast('The heights for this spot did not load, so the map is back where it was. Check your signal and try again.', true);
     }, 20000);
     arrive();
+  }
+  // MapLibre 4.7.1 makes a whole new set of ground pictures at every change of the heights and leaves the old set to the browser, which can take its time: 100 MB and more on a phone.
+  function terrain(yes, keep) {
+    var t = map.terrain, r = map.painter.renderToTexture, ok = B.view3d.stand(yes, keep);
+    if (t && map.terrain !== t) {
+      if (map.terrain && r) r.destruct();                           // no terrain any more: MapLibre has done that itself
+      if (t._mesh) t._mesh.destroy();
+      if (t._fbo) { t._fbo.destroy(); t._fboCoordsTexture.destroy(); t._fboDepthTexture.destroy(); }
+      if (t._coordsTexture) t._coordsTexture.destroy();
+      ['_mesh', '_fbo', '_fboCoordsTexture', '_fboDepthTexture', '_coordsTexture'].forEach(function (k) { delete t[k]; });
+    }
+    return ok;
+  }
+  // The pictures of pieces that are gone are kept for new ones, and a turn around takes hundreds: back they go once the map is at rest.
+  function spare() {
+    var pool = map.painter._tileTextures;
+    if (on) return;
+    Object.keys(pool).forEach(function (k) { pool[k].forEach(function (x) { x.destroy(); }); delete pool[k]; });
   }
   function normalCamera() {
     map._elevationFreeze = false;
@@ -699,7 +719,8 @@
     readTiles();
     var b = back, c = MC.fromLngLat(b.center), g = ground(c.x, c.y);
     undo();
-    B.view3d.stand(false, b.in3d);
+    terrain(false, b.in3d);
+    map.once('idle', spare);
     if (b.in3d && g !== null) map.transform.elevation = g * map.terrain.exaggeration;
     map.jumpTo({ center: b.center, zoom: b.zoom, bearing: b.bearing, pitch: b.pitch }, QUIET);
     B.applyBase();                         // the photos, now that the camera is back: nothing is asked for the far view

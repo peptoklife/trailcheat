@@ -298,7 +298,7 @@
       if (source === 'runs') {
         out.push('This piece: ' + W.high(p.length_ft) + ' long, drops ' + W.high(p.drop_ft));
         if (p.color === 'route') out.push('Not groomed. For experienced skiers only.');
-        if (!p.on_resort_map) out.push("Not on the resort's map.");
+        if (!p.on_resort_map) out.push("Not on the resort's list.");
       }
       if (p.harder) out.push("The resort's own sources disagree. The harder rating is shown.");
       return out;

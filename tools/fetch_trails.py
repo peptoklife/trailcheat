@@ -20,6 +20,7 @@ import blm_public
 import fetch_roads
 import roads
 
+NO_TRAIL = re.compile(r"\bnon-system\b|\bnot a trail\b", re.I)      # the name itself says that nobody should walk it
 TRAILS = "https://carto.nationalmap.gov/arcgis/rest/services/transportation/MapServer/37"
 BLM = "https://gis.blm.gov/orarcgis/rest/services/Facility/BLM_OR_GTRN_PUB_Trails/MapServer/0"
 WILD = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_Wilderness_01/MapServer/0"
@@ -265,8 +266,12 @@ def main():
                                                    and "Washington State" in (p.get("sourceoriginator") or "")):
             continue                                    # a way for boats, or the line of an old journey: neither is a trail to walk
         name = tidy(p.get("name"), p.get("trailnumber") if p.get("name") else "")
+        if NO_TRAIL.search(name):
+            continue
         if areas.WASHINGTON and washington.GENERIC.fullmatch(name):
             name = ""                                   # "State Government Trail" is no name
+        if re.search(r"\bunnamed\b", name, re.I):
+            name = ""                                   # "Unnamed Franklin Cyn" is no name either
         lines = [x for x in parts(f["geometry"]) if len(x) > 1]
         if areas.GRIDDED and not name and lines and areas.in_metro(lines[0][0]):
             continue                                    # around Denver the USGS list holds 13,000 sidewalks and park paths
@@ -325,6 +330,8 @@ def main():
         if areas.GRIDDED and pts and ((tags.get("highway") == "footway" and tags.get("footway")) or
                                     (areas.in_metro(pts[0]) and not tags.get("name"))):
             continue          # sidewalks and crossings; in the Boise metro box a path must have a name to be a trail
+        if NO_TRAIL.search(tags.get("name", "")):
+            continue
         if tags.get("foot") == "no" and tags.get("snowmobile") in ("yes", "designated"):
             continue          # a snowmobile trail without a name
         riding = "west_virginia" in areas.EAST and importlib.import_module("west_virginia").hatfield(tags, pts[0])
