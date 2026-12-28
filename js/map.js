@@ -2347,6 +2347,31 @@
     { id: 'titus', name: 'Titus Mountain', state: 'NY', at: 'ski/titus/', box: [-74.24711, 44.74025, -74.23289, 44.76789], report: 'https://www.titusmountain.com/conditions' },
     { id: 'mount-bohemia', name: 'Mount Bohemia', state: 'MI', acres: 585, at: 'ski/mount-bohemia/', box: [-88.02573, 47.3823, -87.99582, 47.3955], report: 'https://www.mtbohemia.com/current-conditions/' },
     { id: 'greek-peak', name: 'Greek Peak', state: 'NY', at: 'ski/greek-peak/', box: [-76.1543, 42.4945, -76.1228, 42.5087], report: 'https://www.greekpeak.net/ski-ride/current-conditions/' },
+    { id: 'snowy-range', name: 'Snowy Range', state: 'WY', acres: 250, at: 'ski/snowy-range/', box: [-106.1922, 41.33176, -106.1639, 41.34346], snotel: '367:WY:SNTL', zone: -8, station: 'Brooklyn Lake, 10,250 ft, 3 miles northwest', report: 'https://snowyrangeski.com/lifts-and-trails-report/' },
+    // No acres: sources disagree (60 and 92)
+    { id: 'hogadon', name: 'Hogadon Basin', state: 'WY', at: 'ski/hogadon/', box: [-106.3479, 42.74199, -106.33407, 42.75186], snotel: '389:WY:SNTL', zone: -8, station: 'Casper Mountain, 7,940 ft, 1.4 miles away', report: 'https://www.casperwy.gov/explore/hogadon_basin_ski_area/index.php' },
+    // No acres: the resort's own page gives none, others 363 and 370
+    { id: 'white-pine', name: 'White Pine', state: 'WY', at: 'ski/white-pine/', box: [-109.76158, 42.96568, -109.74158, 42.97937], snotel: '468:WY:SNTL', zone: -8, station: 'Elkhart Park, 9,410 ft, 2 miles north', report: 'https://www.whitepineresort.com/play' },
+    { id: 'sandia-peak', name: 'Sandia Peak', state: 'NM', at: 'ski/sandia-peak/', box: [-106.43618, 35.19267, -106.40986, 35.20977], report: 'https://sandia.ski/snow-report/' },
+    // No acres: no page of the resort that we could read states them (28 December 2026)
+    { id: 'antelope-butte', name: 'Antelope Butte', state: 'WY', at: 'ski/antelope-butte/', box: [-107.52281, 44.59966, -107.50995, 44.614], report: 'https://www.skiantelopebutte.com/' },
+    // No acres: no page of the resort that we could read states them (28 December 2026)
+    { id: 'meadowlark', name: 'Meadowlark', state: 'WY', at: 'ski/meadowlark/', box: [-107.22606, 44.15566, -107.21001, 44.1664], report: 'https://www.meadowlarkskilodge.com/' },
+    { id: 'sipapu', name: 'Sipapu', state: 'NM', acres: 215, at: 'ski/sipapu/', box: [-105.5598, 36.14273, -105.54595, 36.15607], report: 'https://www.sipapu.ski/snow-report/' },
+    { id: 'pine-creek', name: 'Pine Creek', state: 'WY', acres: 640, at: 'ski/pine-creek/', box: [-110.83204, 42.08604, -110.81435, 42.10561], report: 'https://www.pinecreekskiresort.com/' },
+    // No acres: no page of the resort that we could read states them (28 December 2026)
+    { id: 'mount-lemmon', name: 'Mount Lemmon Ski Valley', state: 'AZ', at: 'ski/mount-lemmon/', box: [-110.78978, 32.44001, -110.77623, 32.44985], report: 'https://www.skithelemmon.com/are-we-skiing-yet' },
+    // No acres: no page of the resort that we could read states them (28 December 2026)
+    { id: 'red-river', name: 'Red River', state: 'NM', at: 'ski/red-river/', box: [-105.41647, 36.68656, -105.40112, 36.71075], report: 'https://www.redriverskiarea.com/winter/winter-mountain/snow-report/' },
+    // Acres: the resort's own page of numbers (another page of it says 290). Two hills, West and East, with no ski way between them
+    { id: 'mountain-high', name: 'Mountain High', state: 'CA', acres: 270, at: 'ski/mountain-high/', box: [-117.69898, 34.3566, -117.67367, 34.37721], report: 'https://www.mthigh.com/site/trails-and-conditions/conditions/alpine-grooming' },
+    // No acres: no page of the resort that we could read states them (28 December 2026)
+    { id: 'snow-valley', name: 'Snow Valley', state: 'CA', at: 'ski/snow-valley/', box: [-117.04343, 34.19937, -117.03003, 34.22656], report: 'https://www.bigbearmountainresort.com/mountain-information' },
+    { id: 'bear-mountain', name: 'Bear Mountain', state: 'CA', acres: 198, at: 'ski/bear-mountain/', box: [-116.86993, 34.20822, -116.84882, 34.23076], report: 'https://www.bigbearmountainresort.com/mountain-information' },
+    { id: 'snow-summit', name: 'Snow Summit', state: 'CA', acres: 240, at: 'ski/snow-summit/', box: [-116.90179, 34.21852, -116.88153, 34.23867], report: 'https://www.bigbearmountainresort.com/mountain-information' },
+    // Acres: the mountain's own page says over 500
+    { id: 'snow-king', name: 'Snow King', state: 'WY', acres: 500, at: 'ski/snow-king/', box: [-110.77138, 43.45607, -110.74597, 43.47528], report: 'https://snowkingmountain.com/' },
+    { id: 'terry-peak', name: 'Terry Peak', state: 'SD', acres: 600, at: 'ski/terry-peak/', box: [-103.84116, 44.3257, -103.82229, 44.34016], report: 'https://terrypeak.com/trails-lifts' },
     // Acres: the ski area outline on OpenStreetMap (way 1274871384), measured. No snow station within 5 miles, no page with what is open
     { id: 'wasatch-peaks-ranch', name: 'Wasatch Peaks Ranch', state: 'UT', closed: 'Private: members and their guests only. No public access.', acres: 1550, at: 'ski/wasatch-peaks-ranch/', box: [-111.8529, 41.0829, -111.8061, 41.1082] }];
   // Backcountry maps (tools/import_backcountry.py): not ski areas, no patrol. beside: the ski areas whose card links to it.

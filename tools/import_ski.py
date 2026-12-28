@@ -859,12 +859,45 @@ def slopes(slug):
                 write(json.dumps(d, separators=(",", ":")) if path.endswith(".json") else json.dumps(d), path)
 
 
+OLD_FIRST = """function first(ask, copy, wait) {                  // the network's answer, or the copy when it fails or takes too long
+  return new Promise(function (done) {
+    var t = setTimeout(function () { done(copy()); }, wait);
+    ask.then(whole).then(function (r) { clearTimeout(t); done(r.status >= 500 ? copy() : r); }, function () { clearTimeout(t); done(copy()); });
+  });
+}
+"""
+CALM_FIRST = """var waiting = {}, same = {};                      // same: pages from the network that are the saved one, letter for letter. waiting: what such a page still waits for: once one file has taken too long, all its others come from the copy at once
+function first(ask, copy, wait, who) {             // the network's answer, or the copy when it fails or takes too long
+  return new Promise(function (done) {
+    var list = who ? waiting[who] = waiting[who] || [] : [], t = setTimeout(function () { if (who) fromCopy[who] = true; list.slice().forEach(function (f) { f(); }); }, wait);
+    function end() { clearTimeout(t); list.splice(list.indexOf(give), 1); if (who && !list.length && waiting[who] === list) delete waiting[who]; }
+    function give() { end(); done(copy()); }
+    list.push(give);
+    ask.then(whole).then(function (r) { if (list.indexOf(give) < 0) return; if (r.status >= 500) give(); else { end(); done(r); } }, function () { if (list.indexOf(give) >= 0) give(); });
+  });
+}
+"""
+
+
+def calm(sw):
+    """28 December 2026: a signal that stalls made a saved page wait for one file after another, 25 seconds each."""
+    if "var waiting = {}" in sw:
+        return sw
+    return swap(sw, (OLD_FIRST, CALM_FIRST, 1), ("copy, page ? 5000 : 25000);", "copy, page ? 5000 : 25000, same[ev.clientId] ? ev.clientId : '').then(alike);", 1),
+                ("      if (!hit) return fetch(r);\n", """      function alike(r) {          // a newer page than the saved one never gets the old files early. Only pages that carry the code of their files: without it a page can look the same and its files be newer
+        if (!page || !ev.resultingClientId || fromCopy[ev.resultingClientId]) return r;
+        return Promise.all([r.clone().text(), hit.clone().text()]).then(function (t) { if (t[0] === t[1] && / data-code="/.test(t[0])) { if (Object.keys(same).length > 20) same = {}; same[ev.resultingClientId] = true; } return r; }, function () { return r; });
+      }
+      if (!hit) return fetch(r);
+""", 1))
+
+
 def newest(sw, slug):
     """The page and its files come from the network first; the saved copy is for no signal, or a very weak one. A page opened from
     the copy takes all its files from it, never a mix. Before 27 December 2026 the copy came first, so visitors kept seeing old pages:
     a page opened by such a worker is loaded again, once, when this one takes over."""
     if "function first(" in sw:
-        return sw
+        return calm(sw)
     far = "FAR" in sw
     head, tail = sw.split("self.addEventListener('activate'", 1)
     tail = f"""self.addEventListener('activate', function (ev) {{
@@ -910,7 +943,7 @@ self.addEventListener('fetch', function (ev) {{
     }}));
 }});
 """
-    return head + tail
+    return calm(head + tail)
 
 
 def worker(sw, slug, keep, stored):
@@ -976,7 +1009,7 @@ def weather(html, slug):
 # On the backcountry maps so far. For the ski maps: data-code="" in the page's <html>, FRESH_PAGE in a script of the page (it needs `slug`) and fresh_worker() on the worker, all in one commit.
 FRESH_PAGE = """  /* A newer version of this page: its worker asks which code runs here. While <html data-busy> is set (saving, looking around, directions), the reload waits */
   (function () {
-    var me = document.documentElement.dataset, sw = navigator.serviceWorker, KEY = 'fresh-' + slug, waiting = false;
+    var me = document.documentElement.dataset, sw = navigator.serviceWorker, KEY = 'fresh-' + slug, waiting = false, latest = '';
     function say(words) {
       var p = document.getElementById('older');
       if (!p) { p = document.createElement('p'); p.id = 'older'; p.setAttribute('role', 'alert'); addEventListener('click', function () { setTimeout(place, 50); }); }
@@ -993,13 +1026,15 @@ FRESH_PAGE = """  /* A newer version of this page: its worker asks which code ru
       fetch('/ski/' + slug, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(done, function () { done(); });
     }
     function renew(code) {
+      latest = code;          // while the page is busy a second new version may come: the last one counts
       if (code === me.code) return;
       if (tried() === code) return newer('A newer version of this map is out, but it could not be loaded. Words and warnings here may be old. Close this page and open it again with a signal.');
-      if (me.busy) { say('A newer version of this map is ready. It loads when you are done here.'); if (!waiting) { waiting = true; setTimeout(function () { waiting = false; renew(code); }, 1000); } return; }
+      if (me.busy) { say('A newer version of this map is ready. It loads when you are done here.'); if (!waiting) { waiting = true; setTimeout(function () { waiting = false; renew(latest); }, 1000); } return; }
       if (tried(code) !== code) return say('A newer version of this map is ready. Reload this page.');
       say('Loading a newer version of this map.'); location.reload();
     }
     if (!sw || !me.code) return;
+    if (tried() === me.code) try { sessionStorage.removeItem(KEY); } catch (e) {}
     sw.addEventListener('message', function (e) { var d = e.data || {}; if (d.fresh !== slug) return; if (e.ports[0]) e.ports[0].postMessage(me.code); renew(d.code); });
     if (sw.startMessages) sw.startMessages();
     function watch(r) {
@@ -1011,7 +1046,11 @@ FRESH_PAGE = """  /* A newer version of this page: its worker asks which code ru
         w.addEventListener('statechange', function () { if (w.state === 'installing') return; clearTimeout(slow); if (w.state === 'redundant') no(); });
       }
       installing(); r.addEventListener('updatefound', installing);
-      function ask() { if (!document.hidden) r.update().catch(function () {}); }          // a page left open for days asks again when it is looked at
+      function ask() {          // a page left open for days asks again when it is looked at. After a reload that brought the old page again it asks its worker too; never otherwise: a page just come from the network may be newer than its worker
+        if (document.hidden) return;
+        r.update().catch(function () {}); var t = tried(); if (r.active && t && t !== me.code) r.active.postMessage({ which: slug });
+      }
+      ask();
       document.addEventListener('visibilitychange', ask); addEventListener('online', ask);
     }
     (function find(n) { sw.getRegistration('/ski/' + slug).then(function (r) { if (r && r.scope.slice(-slug.length) === slug) watch(r); else if (n) setTimeout(function () { find(n - 1); }, 1000); }); })(60);
@@ -1032,6 +1071,7 @@ function fresh(c) {{
   ask.port1.onmessage = function () {{ clearTimeout(none); }};
   c.postMessage({{ fresh: '{slug}', code: CODE }}, [ask.port2]);
 }}
+self.addEventListener('message', function (ev) {{ if (ev.data && ev.data.which === '{slug}' && ev.source) ev.source.postMessage({{ fresh: '{slug}', code: CODE }}); }});
 self.addEventListener('install',""", 1)]
 
 
