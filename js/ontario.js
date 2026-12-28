@@ -113,10 +113,14 @@ window.ONTARIO = (function () {
     out.push(['Note', 'This map does not know what is closed today. Signs decide.']);
     return out;
   }
+  // Ground whose owner the records leave out, read on the owner's own page: [name, owner, words, link], December 28, 2026
+  var KNOWN = [[/^Cheltenham Badlands/, 'Ontario Heritage Trust', 'Only with a reservation, for 90 minutes. The site was open from May 9 to November 8 in 2026 and opens again in May 2027. Stay on the boardwalk and the trails: nobody may walk on the red ground itself.', 'https://www.heritagetrust.on.ca/properties/cheltenham-badlands'],
+    [/^Royal Botanical Gardens/, 'Royal Botanical Gardens', 'The trails are free, parking is not. Open daily from 8 a.m. to dusk. No bicycles. Dogs on a leash.', 'https://www.rbg.ca/gardens-trails/by-attraction/trails/']];
   function land(p) {
     var k = p.kind, out = [];
     if (k === 'No data') return [['Note', 'This map has no Ontario records here: it is in another country or province, or on its waters.']];
-    out.push(['Land', k === 'Crown land' ? 'Crown land: public land of the province' : k]);
+    var known = /^Nature reserve or forest/.test(k) && KNOWN.filter(function (x) { return x[0].test(p.name || ''); })[0];
+    out.push(['Land', known ? 'Land of the ' + known[1] : k === 'Crown land' ? 'Crown land: public land of the province' : k]);
     if (k === 'Crown land') {
       out.push(['Camping', 'Free on most Crown land for up to 21 days on one site in a calendar year, then move at least 100 m. Signs can restrict it. Not on roads, trails, parking lots or boat launches.', CROWN, 'Ontario\u2019s rules']);
       out.push(['From outside Canada', 'North of the French and Mattawa Rivers most non-residents of Canada need a permit to camp, $10.57 with tax for each person and night. In green zones they may not camp.']);
@@ -127,6 +131,7 @@ window.ONTARIO = (function () {
     else if (k === 'National park') out.push(['Rules', 'Parks Canada\u2019s rules and fees: look before you go.', 'https://parks.canada.ca/', 'Parks Canada']);
     else if (k === 'First Nation land') out.push(['Access', 'The First Nation\u2019s rules apply here. Ask it before you enter, camp, hunt, fish or ride.']);
     else if (k === 'Military land') out.push(['Warning', 'Stay out unless the base says it is open, and obey what is posted.']);
+    else if (known) out.push(['Rules', known[2] + ' Read December 28, 2026.', known[3], known[1]]);
     else if (/^Nature reserve or forest/.test(k)) out.push(['Rules', 'This map does not know who owns this land or whether visitors may go in. It may belong to a land trust, a nature club or a school. Read the signs and ask first.']);
     else if (/^Private reserve/.test(k)) out.push(['Pass', 'Private land of the Rideau Waterway Land Trust. Everybody needs its day or season pass. Open from May 15 to November 15, sunrise to sunset, on foot only: no motor vehicles and no bicycles. Read December 28, 2026.', 'https://rwlt.org/rock-dunder/', 'Rideau Waterway Land Trust']);
     else if (/^Conservation area/.test(k)) out.push(['Rules', 'Each has its own hours, fees and rules, and some are not open to the public: ask its owner and read the signs.']);
