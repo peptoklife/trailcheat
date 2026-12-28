@@ -27,6 +27,7 @@ Left out on purpose:
 """
 import re
 
+import areas
 import blm_public
 import montana
 from maine import cut_up, pieces, words
@@ -77,6 +78,9 @@ def land(out, seen):
             seen[key] = seen.get(key, 0) + 1
             continue
         found += [(sort, p) for p in pieces(f)]
+    if not found and len(areas.STATES) > 1:        # a corner of the state only: records() has checked the empty answer against the service's count
+        print("New York: no public land in this corner (the service's own count says so too)")
+        return
     cut_up(found, out, "New York")
 
 

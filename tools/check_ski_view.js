@@ -11,7 +11,8 @@ const slugs = process.argv.length > 4 ? process.argv.slice(4) : fs.readdirSync(s
       const [s, [w, h]] = todo.shift(), p = await b.newPage({ viewport: { width: w, height: h } });
       try {
         await p.goto(base + 'ski/' + s, { timeout: 60000 });
-        await p.waitForFunction(() => window.skiMap && skiMap.getLayer('walls') && !skiMap.isMoving() && skiMap.areTilesLoaded(), null, { timeout: 90000 });
+        await p.waitForFunction(() => window.skiMap && skiMap.style && skiMap.getLayer('walls'), null, { timeout: 90000, polling: 250 }).catch(() => { throw new Error('no 3D layer within 90 s'); });
+        await p.waitForFunction(() => !skiMap.isMoving() && skiMap.areTilesLoaded(), null, { timeout: 90000, polling: 250 }).catch(() => { throw new Error('3D is there, but pictures or movement did not end within 90 s'); });
         await p.waitForTimeout(1500);
         const r = await p.evaluate(async () => {
           const m = skiMap, t = m.transform, floor = (x, y) => m.terrain.getElevationForLngLatZoom({ lng: x, lat: y }, 14), cam = t.getCameraPosition(), box = m.getCanvas().getBoundingClientRect();
@@ -28,7 +29,9 @@ const slugs = process.argv.length > 4 ? process.argv.slice(4) : fs.readdirSync(s
         if (r.hidden.length || r.off.length || r.under.length) bad++;
         console.log(`${r.hidden.length || r.off.length || r.under.length ? 'LOOK' : 'ok  '} ${s} ${w}x${h}: ${r.hidden.length} of ${r.n} lift ends hidden, ${r.off.length} off the picture, ${r.under.length} under a button (tilt ${r.pitch}, turn ${r.turn}, zoom ${r.zoom}) ${[...r.hidden, ...r.off.map(x => x + ' (off)'), ...r.under.map(x => x + ' (button)')].join(', ')}`);
         if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${s}-${w}x${h}.png` });
-      } catch (e) { bad++; console.log(`FAIL ${s} ${w}x${h}: ${e.message.slice(0, 120)}`); }
+      } catch (e) { bad++; // a browser that draws no frames never loads a map: that says nothing about the page
+        const n = await p.evaluate(() => { window.__n = 0; (function f() { window.__n++; requestAnimationFrame(f); })(); return new Promise(r => setTimeout(() => r(window.__n), 2000)); }).catch(() => 'unknown');
+        console.log(`FAIL ${s} ${w}x${h}: ${e.message.slice(0, 120)} (${n} frames drawn in 2 s)`); }
       await p.close();
     }
   }));

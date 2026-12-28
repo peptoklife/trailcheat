@@ -1,7 +1,8 @@
 /* Trailcheat: "Stand here and look around". The camera stands on one spot, a little above the ground, and
    turns in place, so the hills on the screen can be matched with the hills outside. Heights are drawn as they are (1x).
    MapLibre 4.7.1 has no such view, so this file sets its camera by hand. The version is pinned: check all of this
-   again (the names that start with _, nearZ, farZ, centerPoint, coveringTiles, terrain.pointCoordinate) before moving to another one. */
+   again (the names that start with _, nearZ, farZ, centerPoint, coveringTiles, terrain.pointCoordinate) before moving to another one.
+   The 3D ski maps use this very file, with js/around.js and js/compass.js: tools/ski_look.js there stands in for the map's own BCM. */
 (function () {
   'use strict';
   var B = window.BCM;
@@ -11,8 +12,9 @@
 
   var EYE = 5;               // metres above the ground. See CLAUDE.md for why it is not 1.7
   var NEAR = 2;              // nothing nearer than this is drawn (metres)
-  var FAR = 80000;           // nor anything farther: 50 miles
+  var FAR = 80000;           // nor anything farther: 50 miles, or as far as a ski page has heights (B.standFar)
   var ZOOM = 15;             // detail at your feet; it falls off with distance, which keeps the downloads small
+  var GRID = [208, 232];     // squares along a side of a ground piece, on a phone and elsewhere (MapLibre: 128; 232 is the most its numbers hold). Apple's graphics chips drop some big triangles that reach behind the eye, and a hole opens in the near ground. 240 views on the steepest ridges: 128 had holes up to 20 % of the picture, 176 one of 3 %, 208 none over 0.1 %
   var AXIS = -5;             // the engine cannot point its camera higher than 5 degrees below level...
   var LOW = -50;             // ...so above that the picture is slid instead, like the shift lens of a building photographer
   var NEARER = 8;            // zoom: the hills up to eight times nearer, as in binoculars. The eye stays where it is
@@ -74,7 +76,7 @@
   }
   function ground(x, y, finest) {          // x, y in MapLibre's 0 to 1 world; metres, or null where nothing is loaded
     if (!demTiles) readTiles();
-    for (var z = 13; z >= (finest || 6); z--) {
+    for (var z = B.demMax || 13; z >= (finest || 6); z--) {
       var n = 1 << z, tx = Math.floor(x * n), ty = Math.floor(y * n), d = demTiles[z + '/' + tx + '/' + ty];
       if (!d) continue;
       var px = (x * n - tx) * d.dim, py = (y * n - ty) * d.dim, i = Math.floor(px), j = Math.floor(py), a = px - i, b = py - j;
@@ -217,7 +219,7 @@
   function nearSummits() {
     var here = eye, padLat = PEAKS_KM / 111, padLng = padLat / Math.cos(eye.lat * RAD);
     summits = [];
-    return getJson('layers/areas.json').then(function (areas) {
+    return (B.summits ? B.summits() : getJson('layers/areas.json').then(function (areas) {
       return Promise.all(areas.filter(function (a) {
         return a.box[0] < here.lng + padLng && a.box[2] > here.lng - padLng && a.box[1] < here.lat + padLat && a.box[3] > here.lat - padLat;
       }).map(function (a) {
@@ -229,12 +231,12 @@
         }
         return lists[a.id].catch(function () { return []; });        // the names are an extra: the view works without them
       }));
-    }).then(function (found) {
+    })).then(function (found) {
       if (eye !== here) return;
       var seen = {};
       [].concat.apply([], found).forEach(function (p) {
         var key = p[0] + p[2] + p[3], c = MC.fromLngLat([p[2], p[3]]), e = (c.x - eye.x) * eye.m, n = (eye.y - c.y) * eye.m, d = Math.hypot(e, n);
-        if (seen[key] || d > PEAKS_KM * 1000 || d < 150) return;
+        if (seen[key] || d > Math.min(PEAKS_KM * 1000, FAR) || d < 150) return;
         seen[key] = true;
         summits.push({ name: p[0], c: c, d: d, e: e, n: n, az: norm(Math.atan2(e, n) / RAD) });
       });
@@ -341,7 +343,7 @@
   var over = [];
   function measure() {
     var m = map.getContainer().getBoundingClientRect();
-    over = ['back-map', 'base', 'dial', 'stand-bar'].map(function (id) { return $(id) && $(id).getBoundingClientRect(); }).filter(function (r) { return r && r.width && r.height; })
+    over = ['back-map', 'look-back', 'base', 'dial', 'stand-bar'].map(function (id) { return $(id) && $(id).getBoundingClientRect(); }).filter(function (r) { return r && r.width && r.height; })
       .map(function (r) { return [r.left - m.left, r.top - m.top, r.right - m.left, r.bottom - m.top]; });
   }
   function names() {                       // put each name over its summit, the most prominent first, none on top of another
@@ -500,7 +502,7 @@
   var hidden = [], own = maplibregl.Map.prototype;
   function loud(id) {
     var l = map.getLayer(id), s = l && String(l.source);
-    return !!l && (l.type === 'symbol' || l.type === 'hillshade' || s.indexOf('radar-') === 0 || ['steep', 'snowdepth', 'cell', 'tax_lots', 'plss', 'plss_towns', 'fires'].indexOf(s) >= 0);
+    return !!l && (l.type === 'symbol' || l.type === 'hillshade' || s.indexOf('radar-') === 0 || (B.quiet || ['steep', 'snowdepth', 'cell', 'tax_lots', 'plss', 'plss_towns', 'fires']).indexOf(s) >= 0);
   }
   function hush(id) { own.setLayoutProperty.call(map, id, 'visibility', 'none'); if (hidden.indexOf(id) < 0) hidden.push(id); }
   // Road names lie flat on the ground and cannot be read from here, and property and section lines would cover the hills.
@@ -531,7 +533,7 @@
     hidden.forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible'); });
     hidden = [];
   }
-  ['base-topo', 'base-sat'].forEach(function (id) { $(id).addEventListener('click', function () { if (on) calm(); }); });
+  ['base-topo', 'base-sat'].forEach(function (id) { if ($(id)) $(id).addEventListener('click', function () { if (on) calm(); }); });
 
   function settleEye() {                   // the ground gets finer as tiles arrive: keep the eye the same height above it
     var g = ground(eye.x, eye.y);
@@ -625,16 +627,18 @@
 
   function stand(lngLat) {
     B.only('stand');                       // the bars at the bottom would be in the way
-    ['find', 'panel', 'tools'].forEach(function (id) { if ($(id) && !$(id).hidden) $(id + '-close').click(); });       // on a wide screen one can be open: its results would fly the camera off
+    ['find', 'panel', 'tools'].forEach(function (id) { var shut = $(id + '-close'); if (shut && !$(id).hidden) shut.click(); });       // on a wide screen one can be open: its results would fly the camera off
     if (!B.inArea(lngLat)) { B.toast('That spot is outside the area this map covers.', true); return; }
     var c = MC.fromLngLat(lngLat), first = !on;
+    if (B.standFar) FAR = B.standFar(c);
     if (first) {
       var m = map.getCenter();
       back = { center: [m.lng, m.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), in3d: B.view3d.on(),
         carry: B.geo._updateCamera, fov: map.transform.fov, bounds: map.getMaxBounds(), hands: HANDLERS.filter(function (n) { return map[n].isEnabled(); }) };
       map.stop();
-      if (!B.view3d.stand(true)) return;                            // it has said why
-      head = norm(back.bearing);
+      if (!terrain(true)) return;                                   // it has said why
+      map.terrain.meshSize = window.innerWidth < 700 || window.innerHeight < 500 ? GRID[0] : GRID[1];
+      head = norm(B.faces ? B.faces(lngLat, back.bearing) : back.bearing);
       on = arriving = true;                                         // arriving: a compass that is on already must not turn a view that has no spot yet
       if (B.view3d.changed) B.view3d.changed();                     // the compass button now turns the view
       HANDLERS.forEach(function (n) { map[n].disable(); });
@@ -647,13 +651,16 @@
       B.toast(window.matchMedia('(pointer: coarse)').matches ? 'Drag to look around. Pinch to zoom.' : 'Drag to look around. Scroll to zoom.');
     } else { limits(false); normalCamera(); }
     eye = { lng: lngLat.lng, lat: lngLat.lat, x: c.x, y: c.y, alt: 0, m: ROUND * Math.cos(lngLat.lat * RAD),
-      fresh: first && Math.abs(turnBetween(0, head)) < 0.5, asking: false };       // fresh: nobody chose a direction yet
+      fresh: first && !B.faces && Math.abs(turnBetween(0, head)) < 0.5, asking: false };       // fresh: nobody chose a direction yet
     look = lens() * 0.15; fix = 0; mag = 1; hands = {}; kept = {}; demTiles = null; shown = []; summits = []; lookedAt = null;
     peaksBox.textContent = '';
     arriving = true;
     phoneButton();
     say();
     // Straight down on the spot until its height is in.
+    // The ground's height first, where it is known already: over a camera that counts from the sea MapLibre finds a mountain, and backs off until the heights are too coarse to stand on.
+    delete map._requestedCameraState;
+    map.transform.elevation = map.terrain.getElevationForLngLatZoom(maplibregl.LngLat.convert(lngLat), ZOOM) || 0;
     map.jumpTo({ center: lngLat, zoom: ZOOM, pitch: 0, bearing: head }, QUIET);
     clearTimeout(timer);
     timer = setTimeout(function () {
@@ -662,6 +669,24 @@
       B.toast('The heights for this spot did not load, so the map is back where it was. Check your signal and try again.', true);
     }, 20000);
     arrive();
+  }
+  // MapLibre 4.7.1 makes a whole new set of ground pictures at every change of the heights and leaves the old set to the browser, which can take its time: 100 MB and more on a phone.
+  function terrain(yes, keep) {
+    var t = map.terrain, r = map.painter.renderToTexture, ok = B.view3d.stand(yes, keep);
+    if (t && map.terrain !== t) {
+      if (map.terrain && r) r.destruct();                           // no terrain any more: MapLibre has done that itself
+      if (t._mesh) t._mesh.destroy();
+      if (t._fbo) { t._fbo.destroy(); t._fboCoordsTexture.destroy(); t._fboDepthTexture.destroy(); }
+      if (t._coordsTexture) t._coordsTexture.destroy();
+      ['_mesh', '_fbo', '_fboCoordsTexture', '_fboDepthTexture', '_coordsTexture'].forEach(function (k) { delete t[k]; });
+    }
+    return ok;
+  }
+  // The pictures of pieces that are gone are kept for new ones, and a turn around takes hundreds: back they go once the map is at rest.
+  function spare() {
+    var pool = map.painter._tileTextures;
+    if (on) return;
+    Object.keys(pool).forEach(function (k) { pool[k].forEach(function (x) { x.destroy(); }); delete pool[k]; });
   }
   function normalCamera() {
     map._elevationFreeze = false;
@@ -699,7 +724,8 @@
     readTiles();
     var b = back, c = MC.fromLngLat(b.center), g = ground(c.x, c.y);
     undo();
-    B.view3d.stand(false, b.in3d);
+    terrain(false, b.in3d);
+    map.once('idle', spare);
     if (b.in3d && g !== null) map.transform.elevation = g * map.terrain.exaggeration;
     map.jumpTo({ center: b.center, zoom: b.zoom, bearing: b.bearing, pitch: b.pitch }, QUIET);
     B.applyBase();                         // the photos, now that the camera is back: nothing is asked for the far view
@@ -748,6 +774,7 @@
 
   B.stand = {
     here: stand,
+    leave: leave,
     on: function () { return on; },
     bounds: function () { return on ? back.bounds : map.getMaxBounds(); },      // js/radar.js: the map's limits, also those that wait for the end of standing. map.getMaxBounds() itself stays null meanwhile: MapLibre asks it at every new position
     // For js/ski3d.js: where the eye is, and a point (0 to 1 world, metres) on the screen. Nothing while arriving.

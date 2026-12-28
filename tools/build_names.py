@@ -12,6 +12,7 @@ from collections import Counter
 from pathlib import Path
 
 import areas
+import build_first
 import build_sizes
 import old_names
 import roads
@@ -45,7 +46,8 @@ DESTINATIONS = {
     "Mountains-to-Sea Trail", "Mount Mitchell", "Shining Rock", "Linville Gorge", "Table Rock Summit Trail", "Hawksbill Trail", "Shortoff Trail", "Roan High Knob",
     "Grandfather Mountain", "Windrock Park", "Royal Blue", "Frozen Head", "Max Patch Mountain", "Max Patch Short Loop", "Lovers Leap Ridge", "Old Rag Mountain", "Whiteoak Canyon Trail", "Dark Hollow Falls Trail",
     "Hawksbill", "Stony Man Trail", "Rose River Loop Trail", "Overall Run Trail", "Bearfence Mountain", "Crabtree Falls", "Humpback Rocks", "Strickler Knob", "Cumberland Trail",
-    "Golden Bar", "Franconia Ridge", "Mount Washington", "Half Dome", "Clouds Rest",
+    "Gray's Arch", "Gray's Arch Trail", "Auxier Ridge", "Auxier Ridge 204", "Rough Trail", "Courthouse Rock", "Chimney Top Rock", "Sky Bridge", "Double Arch Trail", "Sheltowee Trace",      # Kentucky
+    "Golden Bar", "Franconia Ridge", "Tuckerman Ravine", "Tuckerman Ravine Trail", "Mount Washington", "Half Dome", "Clouds Rest",
     "Lighthouse Trail", "Lone Star Hiking Trail", "Lost Mine Trail", "South Rim Trail", "Window Trail", "Emory Peak Trail", "Santa Elena Canyon Trail", "Boquillas Canyon Trail",      # Texas
     "Closed Canyon Trail", "Guadalupe Peak Trail", "McKittrick Canyon Trail", "Devil's Hall Trail", "Turkey Pass Trail", "Aztec Caves Trail", "Ron Coleman Trail",
     "Lake Ouachita Vista Trail", "Caddo Bend Trail", "Ouachita National Recreation Trail", "Buffalo River Trail", "Lost Valley Trail", "Whitaker Point Trail", "Hemmed-In-Hollow Trail",      # Arkansas
@@ -56,7 +58,7 @@ DESTINATIONS = {
 PREFERRED = {
     "animas": {"Alpine Loop", "Engineer Pass", "Imogene Pass", "Ophir Pass"},
     "zion": {"The Narrows", "Observation Point", "Angels Landing", "West Rim Trail"},
-    "whitemountains": {"Mount Washington", "Franconia Ridge", "Franconia Ridge Trail"},
+    "whitemountains": {"Mount Washington", "Franconia Ridge", "Franconia Ridge Trail", "Tuckerman Ravine", "Tuckerman Ravine Trail"},
     "panguitch": {"Queens Garden", "Queens Garden Trail", "Thors Hammer"},
     "maggievalley": {"Alum Cave Trail", "Laurel Falls Trail", "Rainbow Falls Trail", "Chimney Tops Trail", "Kuwohi", "Mount Le Conte", "Charlies Bunion"},
     "asheville": {"Looking Glass Rock Trail", "Art Loeb Trail", "Graveyard Fields Loop Trail", "Black Balsam Knob", "Mount Mitchell"},
@@ -70,6 +72,18 @@ PREFERRED = {
     "strasburg": {"Signal Knob", "Overall Run Trail"},
     "hotspringsnc": {"Max Patch Mountain", "Max Patch Short Loop"},
     "wintergreen": {"Humpback Rocks Trail"},
+    "redrivergorge": {"Grays Arch", "Auxier Ridge", "Rough Trail", "Courthouse Rock", "Chimney Top Rock", "Sky Bridge", "Natural Bridge"},
+    "mcafeeknob": {"McAfee Knob", "Dragons Tooth", "Tinker Cliffs", "Cascades Trail"},
+    "graysonva": {"Grayson Highlands State Park", "Mount Rogers", "Virginia Creeper Trail", "Whitetop Mountain"},
+    "canaanwv": {"Dolly Sods Wilderness", "Seneca Rocks", "Spruce Knob", "Blackwater Falls", "Bear Rocks"},
+    "watergap": {"Mount Tammany", "Mount Tammany Trail", "Mount Minsi", "Sunfish Pond", "Dunnfield Creek Trail"},
+    "dingmans": {"Dingmans Falls", "Raymondskill Falls", "Buttermilk Falls Trail", "High Point", "McDade Recreational Trail", "Van Campens Glen Trail"},
+    "poconos": {"Bushkill Falls", "Bruce Lake Trail"},
+    "potomac": {"Billy Goat Trail, Section A", "Billy Goat Trail, Section B", "Billy Goat Trail, Section C", "C&O Canal Towpath", "Capital Crescent Trail", "Great Falls Park", "Matildaville Trail", "Difficult Run Trail"},
+    "bigsouthfork": {"Twin Arches", "Twin Arches Loop Trail", "Honey Creek Loop Trail", "Angel Falls Trail", "Hidden Passage Trail", "Hazard Cave Trail"},
+    "cumberlandgap": {"The Pinnacle", "Pinnacle Overlook Trail", "Tri-State Peak", "White Rocks", "Hensley Settlement Trail", "Sand Cave Trail", "Ridge Trail"},
+    "snowshoe": {"Snowshoe Mountain", "Greenbrier River Trail", "Cranberry Wilderness", "Cass Scenic Railroad State Park"},
+    "crabtreefalls": {"Crabtree Falls Trail", "The Priest", "Natural Bridge", "Devils Marbleyard Trail"},
     "massanutten": {"Old Rag Mountain", "Hawksbill", "Stony Man Trail", "Dark Hollow Falls Trail", "Rose River Loop Trail"},
     "uwharrie": {"Dickey Bell OHV", "Dutch John OHV", "Falls Dam OHV", "Daniel OHV", "Wolf Den OHV", "Rocky Mt. Loop OHV", "Badin Lake"},
     "tahoe": {"Rubicon Trail", "Tahoe Rim Trail"},
@@ -130,9 +144,16 @@ PREFERRED = {
     "cochise": {"Cochise 279", "Slavin Gulch 332"}, "petrifiedforest": {"Blue Mesa", "Crystal Forest Trail", "Giant Logs Trail"},
     "chaco": {"Pueblo Alto Loop Trail", "Penasco Blanco Trail", "Bisti Trail", "South Mesa Trail"}, "jean": {"Jean Dry Lake", "Roach Dry Lake", "Teutonia Peak Trail"},
     "goldbutte": {"Gold Butte National Monument"}, "safford": {"Hot Well Dunes Recreation Area"}, "sandmountain": {"Sand Mountain Recreation Area"},
+    "williamsaz": {"Kendrick Mountain Trail", "Bill Williams Trail #21"}, "heberaz": {"General Crook Trail #140", "Military Sinkhole Trail 179"}, "kingman": {"Moss Wash OHV Trail", "Aspen Peak"},
+    "organpipe": {"Ajo Mountain Drive", "Bull Pasture Trail", "Estes Canyon Trail", "Arch Canyon Trail"}, "kofa": {"Palm Canyon Trail T300", "Signal Peak Trail"},
+    "globe": {"Sixshooter Canyon 197", "Icehouse Canyon Trail"}, "ruby": {"Atascosa Trail", "Sycamore Canyon 40", "Red Spring"}, "torc": {"Hillsboro Peak Bypass Trail #412"},
+    "elmalpais": {"Zuni-Acoma Trail", "The Narrows Rim Trail", "El Calderon Loop Trail", "Headland Trail"}, "gallup": {"Pyramid Rock Trail", "Church Rock Loop", "Large loop of the High Desert Trail System"},
+    "mescalerosands": {"Mescalero Sands North Dune OHV Area"},
+    "clifton": {"Catwalk 207", "Catwalk"}, "ratonnm": {"Crater Rim Trail", "Lake Maloya Trail", "Opportunity Trail"}, "carrizozo": {"Lava Flow Nature Trail"}, "lakemohave": {"Grapevine Canyon Trail", "Christmas Tree Pass"},
+    "fortcraig": {"Canyon National Recreation Trail T300", "Chupadera Wilderness National Recreation Trail T100"}, "deming": {"Aden Hills OHV Area", "Thunder Egg Trail"}, "haystacknm": {"Haystack Mountain OHV Area"},
     "moab": {"White Rim Road", "Hidden Valley", "Slickrock", "Elephant Hill", "Dead Horse Point"},
 }
-TRAILS = {"Hiking trail", "Motor trail", "Snowmobile trail", "Road or trail", "Route of several trails"}
+TRAILS = {"Hiking trail", "Motor trail", "Motor trail, not confirmed", "Snowmobile trail", "Road or trail", "Route of several trails"}
 ROUTES = TRAILS | {"Road or street", "Motor route", "Forest road", "BLM route"}
 PRIVATE = re.compile(r"\b(?:private|driveway|house|home|residence|ranch[ -]+road)\b", re.I)
 
@@ -300,7 +321,19 @@ BUSINESS = re.compile(r"\b(golf|ski|skiing|bike|amusement|water ?park|waterworks
 SAYS_PUBLIC = re.compile(r"\b(national (marine )?park|provincial park|signature site park|conservation (area|reserve)|management area|community forest)", re.I)
 
 
+def stations(folder, before, rows):
+    """Ranger stations without a name that the list had: build_layers.py no longer names them for Search, and nothing is taken off while its badge is on the map."""
+    try:
+        with open(folder / "sites.json") as f:
+            at = [x["geometry"]["coordinates"] for x in json.load(f)["features"] if x["properties"].get("icon") == "siteRanger"]
+    except OSError:
+        return []
+    return [r for r in before if r[0] == "Ranger station" and r not in rows and any(abs(q[0] - r[2]) < 0.002 and abs(q[1] - r[3]) < 0.002 for q in at)]
+
+
 def public_park(name, ontario):
+    if re.match(r"(California )?Department of ", name):      # who owns the ground, not a place somebody looks for
+        return False
     if re.search(r"\b(state|national|provincial)\b", name, re.I):
         return True
     return not BUSINESS.search(name) and (not ontario or bool(SAYS_PUBLIC.search(name)))
@@ -421,8 +454,18 @@ def main():
                 if tuple(row) not in seen:              # on a border both areas have it
                     seen.add(tuple(row))
                     rows.append(row)
+        rows += stations(Path(path).parent, old.get("names", {}).get(a, []), rows)
         out[a] = rows
         highlights[a] = [row for _, row in featured.values()]
+    # A part of a wilderness past the edge of its square is for the next square's list (build_layers.py). Where no square is there yet, it stays with the old one.
+    parts = {}
+    for r in (r for rows in out.values() for r in rows if r[1] == "Wilderness"):
+        parts.setdefault(r[0], []).append(r)
+    for a in out:
+        for r in old.get("names", {}).get(a) or []:
+            if r[1] == "Wilderness" and len(r) == 6 and not any(q[2] < r[4] + 0.01 and q[4] > r[2] - 0.01 and q[3] < r[5] + 0.01 and q[5] > r[3] - 0.01 for q in parts.get(r[0], []) if len(q) == 6):
+                out[a].append(r)
+                parts.setdefault(r[0], []).append(r)
     # A short unnamed-kind piece ("Road or trail") of a trail that runs through many squares must not come before those:
     # Search ranks that kind above hiking trails. It stays in its square's own list. (Pacific Crest Trail, 27 Dec 2026)
     # Five squares or more: a shorter trail elsewhere with the same name (South Rim Trail in Big Bend) is another trail and keeps its row.
@@ -478,6 +521,7 @@ def main():
             json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
         os.replace(path + ".new", path)
         print(f"{name}.json: {sum(map(len, d.values()))} names in {len(d)} areas, {os.path.getsize(path) / 1e6:.2f} MB")
+    build_first.write(listed, towns, highlights)
     build_sizes.write()
 
 

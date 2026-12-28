@@ -96,6 +96,7 @@ def tidy(name):
         name += ")"
     name = re.sub(r"\bWMA\b", "Wildlife Management Area", name)
     name = re.sub(r" - water$", "", name)
+    name = name.replace(" Park National Park", " Park")      # "Great Falls Park National Park"
     return name.replace("App Trail Corridor Land", "Appalachian Trail land").replace("State Natural Area Preserve", "Natural Area Preserve")
 
 
@@ -197,6 +198,32 @@ def trails(add, parts, done):
 
 
 # ---- Parcels
+# The Virginia Creeper Trail east of Damascus: destroyed by Hurricane Helene (September 2024), closed by the Forest Service, which said in July 2026 that it opens on March 31, 2027
+# (Cardinal News, July 22, 2026; read 27 Dec 2026). Take this out once it is open. Abingdon to Damascus is open.
+CREEPER = {"west": -81.775, "note": "Closed between Damascus and Whitetop since Hurricane Helene (2024). In July 2026 the Forest Service set March 31, 2027 for the opening. Ask before you go."}
+
+
+def closed(features):
+    """The trails, with the closed part of the Virginia Creeper Trail marked. A line that runs through Damascus is cut there."""
+    out = []
+    for f in features:
+        g = f["geometry"]
+        if "virginia creeper" not in (f["properties"].get("name") or "").lower() or g["type"] != "LineString" or max(c[0] for c in g["coordinates"]) <= CREEPER["west"]:
+            out.append(f)
+            continue
+        runs = []
+        for a, b in zip(g["coordinates"], g["coordinates"][1:]):
+            east = (a[0] + b[0]) / 2 > CREEPER["west"]
+            if runs and runs[-1][0] == east:
+                runs[-1][1].append(b)
+            else:
+                runs.append((east, [a, b]))
+        for east, line in runs:
+            out.append({**f, "geometry": {"type": "LineString", "coordinates": line},
+                        "properties": {**f["properties"], **({"status": "Closed", "note": CREEPER["note"]} if east else {})}})
+    return out
+
+
 def lots(have, on_public, added):
     """For fetch_lots.py, called as utah.lots is: shape and record number only, about 10 acres or more."""
     import fetch_lots

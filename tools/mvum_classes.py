@@ -17,6 +17,7 @@ tools/upload_files.py before layers/areas.json is published. Files that are not 
 import argparse
 import base64
 import collections
+import filecmp
 import gzip
 import hashlib
 import json
@@ -34,6 +35,7 @@ from pathlib import Path
 import arkansas
 import build_layers
 import build_routes
+import check_built
 import fetch_mvum
 import pack_layers
 import storage
@@ -245,6 +247,10 @@ def split(d, feats):
         if r[0] not in ("R", "T", "B"):
             recs.append(r)
             continue
+        if len(r) > 11:                                       # another agency's closure on the same track (Records.match): it stays with the record
+            found = [new for new, _ in mine.get(json.dumps(bare(r[:11])), ())]
+            recs.append(found[0] + [""] * (11 - len(found[0])) + r[11:] if len({json.dumps(f) for f in found}) == 1 else r)
+            continue
         rows = {json.dumps(new): new for new, _ in mine.get(same, ())} or {"": r}
         if len(rows) > 1:
             choose[i] = {k: (len(recs) + n, [g for new, g in mine[same] if json.dumps(new) == k]) for n, k in enumerate(rows)}
@@ -295,14 +301,14 @@ def bare(rec):
     """A record without the three classes and without what Idaho Parks' record shuts out."""
     if rec[0] == "B":
         return rec[:4] + (["land"] if "land" in rec[4:] else [])          # not one of the classes: it says whose land it is
-    rec = list(rec[:7])
+    also, rec = rec[11:], list(rec[:7])
     while len(rec) > 6 and not rec[-1]:
         rec.pop()
-    return rec
+    return rec + (["also"] + also if also else [])
 
 
 def shuts(rec):
-    return any(w != "land" for w in rec[4:]) if rec[0] == "B" else len(rec) > 10
+    return any(w != "land" for w in rec[4:]) if rec[0] == "B" else bool(rec[10:11] and rec[10])
 
 
 def away(road, lines):
@@ -373,6 +379,23 @@ def packs(a, at, names):
         with open(os.path.join(at, n + ".pack.json"), "wb") as f:
             f.write(data)
         a["packHashes"][n] = digest
+
+
+def in_layers(a, here, new, was, mended):
+    """The working copy of a stored area, layers/<id>/, must say it too: stored again as it was, it would take the classes away (28 Dec 2026).
+    A copy that is not the stored one is left alone, and tools/storage.py will not take it before it is built again."""
+    folder = os.path.join(storage.ROOT, "layers", a["id"])
+    names = [n + ".json" for n in (*NAMES, "routes") if n in a["files"]]
+    if not os.path.isdir(folder):
+        return
+    if any(not os.path.exists(os.path.join(folder, n)) or not filecmp.cmp(os.path.join(folder, n), os.path.join(here, n), False) for n in names):
+        print(f"{a['id']}: layers/{a['id']}/ is not the copy in the storage. Left alone: build it again before you store it")
+        return
+    for n, t in new.items():
+        with open(os.path.join(folder, n + ".json"), "w", encoding="utf-8") as f:
+            f.write(t)
+    packs(a, folder, new)
+    check_built.follow(a["id"], was, mended)
 
 
 def git(*words, **k):
@@ -448,9 +471,13 @@ def main():
             if d != before:
                 new["routes"] = text(d, raw)
         if o.write:                                      # what the area is built from must say it too, or the next build loses it
-            tally["source files changed"] += sum(sources(a["id"], n, found[n]) for n in names)
+            was = check_built.sums(a["id"])
+            mended = [n + ".geojson" for n in names if sources(a["id"], n, found[n])]
+            tally["source files changed"] += len(mended)
         total += tally
         if not new:
+            if o.write and a.get("from"):
+                in_layers(a, here, new, was, mended)
             continue
         touched.append(a["id"])
         print(a["id"], dict(tally), "->", " ".join(new), flush=True)
@@ -459,6 +486,7 @@ def main():
                 with open(os.path.join(here, n + ".json"), "w", encoding="utf-8") as f:
                     f.write(t)
             packs(a, here, new)
+            check_built.follow(a["id"], was, mended)
         elif o.write:
             os.makedirs(STAGE, exist_ok=True)
             with tempfile.TemporaryDirectory(dir=STAGE) as tmp:
@@ -477,6 +505,7 @@ def main():
                 keep, storage.STAGE = storage.STAGE, STAGE
                 a["from"] = storage.stage(tmp, files, "layers", a["id"])
                 storage.STAGE = keep
+            in_layers(a, here, new, was, mended)
             moved.append(a["from"])
     if o.write and touched:
         storage.write(json.dumps(index, separators=(",", ":"), ensure_ascii=False), "layers", "areas.json")

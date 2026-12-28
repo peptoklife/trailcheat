@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Which record build_routes.py gives a road or trail near one that is closed by its own name: made-up lines, no network.
+"""Which record build_routes.py gives a road or trail near one that is closed by its own name, and which trailheads it ties to a road over parking aisles and sidewalks: made-up lines, no network.
 
     python3 tools/test_routes.py
 """
 import json
 import os
+import subprocess
 import tempfile
 
 os.environ["AREA"] = "bigsur"
@@ -52,6 +53,26 @@ for lie, name, kind, sure in CASES:
     recs = br.Records()
     got, certain = recs.match(line(), name)
     assert got is not None and (recs.table[got][0], certain) == (kind, sure), (name, [f["properties"]["name"] for _, f in lie], got is not None and recs.table[got], certain)
+# An owner's rules never write over a condition that is there already
+t = {"name": "Mount Washington Auto Road", "motor_vehicle:conditional": "no @ (snow)"}
+br.owner(t, "whitemountains")
+assert t["motor_vehicle:conditional"] == "no @ (snow); no @ (Nov 1-Mar 31)" and t["bicycle"] == "no", t
+t = {"name": "Mount Washington Auto Road"}
+br.owner(t, "granite")
+assert t == {"name": "Mount Washington Auto Road"}, t
+
+# What the planner makes of these words: judge() in js/plan-worker.js, run in node
+JS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "js")
+js = open(os.path.join(JS, "plan-worker.js"), encoding="utf8").read()
+row, rec = ["unclassified", {"motor_vehicle:conditional": "no @ (Dec 10-Mar 19)", "foot": "yes", "bicycle": "yes"}], ["R", "CHIMNEY TOP RIDGE", "1", "01/01-12/31", "01/01-12/31", ""]
+DAYS = [(kind, day, kind in ("foot", "bicycle") or not (day >= 1210 or day <= 319)) for kind in ("car", "motorcycle", "bicycle", "foot") for day in (1209, 1210, 1228, 101, 319, 320, 701)]
+asks = [[kind, day] for kind, day, _ in DAYS]
+out = subprocess.run(["node", "-e", "var self = globalThis, postMessage = function () {};" + js + ";console.log(JSON.stringify(" + json.dumps(asks) + ".map(function (q) { return judge(" + json.dumps(row) + ","
+                      + json.dumps(rec) + ", 1, q[0], q[1], true) !== null; })))"], capture_output=True, text=True, cwd=JS)
+assert out.returncode == 0, out.stderr[-600:]
+assert json.loads(out.stdout) == [ok for _, _, ok in DAYS], list(zip(asks, json.loads(out.stdout)))
+print(f"roads closed in winter by OpenStreetMap: {len(DAYS)} days right")
+
 # A listed trail (Hatfield-McCoy) and a way with OpenStreetMap's own ban: the list counts only where the way is that trail, by name or number and by place
 LISTED = "trails", feature(0, name="Hatfield-McCoy Rockhouse 12", motor=True, use="UTV trail", park="hatfield", listed="hatfield", by="West Virginia Trail Inventory, x")
 UNLISTED = "trails", {**LISTED[1], "properties": {k: v for k, v in LISTED[1]["properties"].items() if k != "listed"}}
@@ -237,4 +258,89 @@ for k, (lie, several, want) in enumerate(TOGETHER):
         assert not isinstance(w, str) or recs.table[rec][1] == w, (k, name, recs.table[rec])
 print(f"ways side by side and end to end: {len(TOGETHER)} of {len(TOGETHER)} cases right")
 print(f"bans beside a listed trail: {len(BANS)} of {len(BANS)} cases right")
+
+
+# Two agencies on one track: who may use it comes from the record that fits best, and a closure of the other one is kept with it (28 Dec 2026)
+def blm(name, note, off=0, layer="trails", **p):
+    return layer, feature(off, name=name, motor=1, use="ATV trail", src="B", **({"note": note} if note else {}), **p)
+
+
+SHUT = "BLM: Closed May 1 - October 31"
+TWO = [      # what lies there, the name of the way, is it a highway, what the record says of the other one
+    ([mvum("Ridge Trail"), blm("Ridge Trail", SHUT, 3)], "Ridge Trail", False, SHUT),
+    ([mvum("Ridge Trail"), blm("Ridge Trail", SHUT, 3)], "", False, SHUT),
+    ([mvum("Ridge Trail"), blm("", SHUT, 3)], "Ridge Trail", False, SHUT),
+    ([mvum("Ridge Trail"), blm("Ridge Trail", "BLM: Listed as impassable", 3)], "Ridge Trail", False, "BLM: Listed as impassable"),
+    ([mvum("Ridge Trail"), blm("Creek Trail", SHUT, 3)], "Ridge Trail", False, None),             # another trail beside it
+    ([mvum("Ridge Trail"), blm("Ridge Trail", None, 3)], "Ridge Trail", False, None),             # nothing closed
+    ([mvum("Ridge Trail"), blm("Ridge Trail", SHUT, 40)], "Ridge Trail", False, None),            # too far away
+    ([mvum("Ridge Road", layer="mvum_roads"), blm("Ridge Road", SHUT, 3)], "Ridge Road", True, None),      # a trail beside a highway
+]
+for lie, name, big, want in TWO:
+    br.layer = lambda layer, area=None, lie=lie: [f for n, f in lie if n == layer]
+    recs = br.Records()
+    got, certain = recs.match(line(), name, big)
+    row = recs.table[got]
+    assert row[0] in "RT" and certain and (row[13] if len(row) > 13 else None) == want, (name, want, row, certain)
+    assert recs.match(line(), name, big)[0] == got
+br.layer = lambda layer, area=None: [f for n, f in (blm("Ridge Trail", "BLM: Only vehicles 50 inches wide or less"), blm("Ridge Trail", SHUT, 3)) if n == layer]
+recs = br.Records()
+row = recs.table[recs.match(line(), "Ridge Trail")[0]]
+assert "50 inches" in row[3] and SHUT in row[3], row
+DAYS = {"Loop (Closed in Winter)": br.WINTER, "Loop (Closed May 1 - October 31)": "05/01-10/31", "Loop closed May - October": "05/01-10/31", "Loop (Closed 11/15-4/30)": "11/15-04/30", "Loop (Closed Nov 15 through Apr 30)": "11/15-04/30",
+        "Dog Slaughter Trail #414 CLOSED 4/19/2024": "01/01-12/31", "Loop (Closed for Mud Season)": "01/01-12/31", "Loop (Closed)": "", "Loop (Closed to ATVs)": "", "Closed Creek Trail": "", "Loop": ""}      # the same names as in tools/check_vehicles.js
+assert {n: br.name_days(n) for n in DAYS} == DAYS, {n: br.name_days(n) for n in DAYS}
+IDP, FIFTY = {"motor": True, "use": "ATV trail", "name": "Loop", "by": "Idaho Parks and Recreation", "state": "Vehicles 50 inches wide or less"}, [      # a state's list: its real limit of 50 inches is kept, silence is not a limit
+    ({}, ["N", "Loop", "", "50"]), ({"note": "State record: Closed November 1 - March 31"}, ["N", "Loop", "11/01-03/31", "50"]), ({"note": "State record: Closed part of the year, dates not listed"}, None), ({"state": ""}, None), ({"use": "UTV trail"}, None),
+    ({"wilderness": True}, None), ({"by": "Minnesota state trail records of 05/2020, from USGS", "state": ""}, ["N", "Loop", "", "50"]), ({"by": "Washington State trails database", "state": ""}, None),
+    ({"by": "New Hampshire trail records", "state": "", "note": "State record: only vehicles 50 inches wide or less"}, ["N", "Loop", "", "50"]), ({"by": ""}, None)]
+for more, want in FIFTY:
+    assert br.season({**IDP, **more}) == want, (more, br.season({**IDP, **more}))
+print(f"50 inches on a state's list: {len(FIFTY)} of {len(FIFTY)} right")
+print(f"two agencies: {len(TWO) + 1} of {len(TWO) + 1} right; days in names: {len(DAYS)} of {len(DAYS)}")
 print(f"routes: {len(CASES)} of {len(CASES)} cases right")
+
+# joined(): points 5 m apart on a line; True = a trail (ways) or an aisle for cars (spare)
+SPOT = {n: (X + n * 5 / br.KX, Y) for n in range(100)}
+TIED = [      # trails and roads, aisles and sidewalks, the pieces it must keep
+    ([(True, [1, 2, 3]), (False, [11, 12])], [(True, [3, 10, 11])], [(True, [3, 10, 11])]),                                  # a loose end at an aisle (Cathedral Rock)
+    ([(True, [1, 2, 3]), (False, [11, 12])], [(False, [3, 10, 11])], [(False, [3, 10, 11])]),                                # at a sidewalk, or an aisle closed to cars: a footway
+    ([(True, [1, 2, 3]), (True, [3, 4]), (False, [11, 12])], [(True, [3, 10, 11])], [(True, [3, 10, 11])]),                  # the path goes on past the aisle (Calico Tanks)
+    ([(True, [1, 2, 3]), (True, [3, 4]), (False, [4, 5]), (False, [11, 12])], [(True, [3, 10, 11])], []),                    # and reaches a road: nothing to add
+    ([(True, [1, 2, 3]), (True, [3, 4]), (None, [4, 5]), (False, [11, 12])], [(True, [3, 10, 11])], [(True, [3, 10, 11])]),   # and reaches only a road closed to walkers
+    ([(True, [1, 2, 3]), (True, [3, 4]), (None, [4, 5]), (False, [5, 60]), (False, [11, 12])], [(True, [3, 10, 11])], [(True, [3, 10, 11])]),      # a road only over one closed to walkers
+    ([(True, [1, 2, 3]), (True, [3, 4]), (False, [11, 12])], [(None, [3, 10, 11])], [(False, [3, 10, 11])]),                 # a one-way aisle: tied, as a footway (Humpback Rocks)
+    ([(True, [1, 2, 3]), (True, [3, 4]), (False, [11, 12])], [(False, [3, 10, 11])], []),                                    # sidewalks along a joined path: left out
+    ([(True, [1, 2, 3]), (False, [60, 61])], [(True, [3, 60])], []),                                                         # more than 250 m
+    ([(True, [1, 2, 3]), (False, [11, 12])], [(True, [3, 10, 11, 20, 21])], [(True, [3, 10, 11])]),                          # only the piece it needs
+]
+for ways, spare, want in TIED:
+    got = br.joined(ways, spare, SPOT)
+    assert got == want, (ways, spare, got, want)
+walker = {"service": "parking_aisle", "highway": "service"}
+assert br.may_walk(walker) and not any(br.may_walk({**walker, **t}) for t in ({"access": "private"}, {"foot": "no"}, {"access": "customers"}, {"access": "delivery", "motorcar": "yes"}, {"foot:conditional": "no @ (Nov-May)"}))
+assert br.may_drive(walker) and br.may_drive({**walker, "access": "yes"}) and not any(br.may_drive({**walker, **t}) for t in (
+    {"motor_vehicle": "private"}, {"motorcar:conditional": "no @ (Jul 01-Jul 31)"}, {"access": "permit"}, {"seasonal": "yes"}, {"oneway": "yes"}, {"oneway": "-1"}, {"oneway:conditional": "yes @ (Sa,Su)"}, {"junction": "roundabout"}, {"name": "Lot B (Closed in Winter)"}))
+print(f"trailheads: {len(TIED)} of {len(TIED)} cases right")
+
+# spans(): a road along the x axis, by metres; the land there
+def on(*kinds):                         # [(until metre, kind)]
+    class Land:
+        def at(self, p):
+            return next(k for m, k in kinds if (p[0] - X) * br.KX < m)
+    return Land()
+
+
+ROAD = [(X, Y), (X + 1000 / br.KX, Y), (X + 3000 / br.KX, Y)]
+SPANS = [      # the land, what most of it is, the stretches kept
+    (on((9e9, 1)), 1, []),
+    (on((2000, 1), (2200, 2), (9e9, 1)), 1, [[2, 2000, 2200]]),
+    (on((150, 0), (2900, 1), (9e9, 3)), 1, [[0, 0, 150], [3, 2900, 3000]]),
+    (on((2000, 1), (2020, 2), (9e9, 1)), 1, []),                       # the edge of a square, not a crossing
+    (on((900, 1), (1100, 0), (9e9, 2)), 2, [[1, 0, 900], [0, 900, 1100]]),
+]
+for land, most, want in SPANS:
+    got = br.spans(ROAD, most, land)
+    assert got == want, (got, want)
+assert br.spans(ROAD, 1, on((1000, 1), (2000, 2), (9e9, 1)), 6000) == [[2, 2000, 4000]]      # a simplified line of 3 km, a road of 6
+print(f"stretches of other land: {len(SPANS)} of {len(SPANS)} cases right")

@@ -189,7 +189,7 @@ def main():
     for f in ask(MINES, fields="SITE_NAME,DEV_STAT,CODE_LIST,URL"):
         p = f["properties"]
         kind = MINE_KINDS.get(p.get("DEV_STAT"))        # bare "occurrences" of a mineral are not mines: left out
-        if not kind or not f.get("geometry"):
+        if not kind or not f.get("geometry") or areas.in_mexico([f["geometry"]["coordinates"][:2]]):
             continue
         ore = [ORE[c] for c in (p.get("CODE_LIST") or "").split() if c in ORE]
         if ore and all(o in PITS for o in ore):          # a gravel pit or quarry, not a mine

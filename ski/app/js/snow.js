@@ -22,18 +22,19 @@ window.SnowReport = function (id, zone, place) {            // zone: the station
       snow.forEach(function (x) { if (Math.abs(x.t - want) <= 3 * HOUR && (!best || Math.abs(x.t - want) < Math.abs(best.t - want))) best = x; });
       return best ? Math.round(last.v - best.v) : null;
     }
-    var a = air.filter(function (x) { return Math.abs(x.t - last.t) <= 3 * HOUR; }).pop();
+    var a = air.filter(function (x) { return Math.abs(x.t - last.t) <= HOUR; }).pop();      // one line, one time: no older temperature beside it
     var out = { depth: Math.round(last.v), day: before(24), week: before(168), temp: a ? Math.round(a.v) : null, at: new Date(last.t), snow: snow, air: air };
     out.format = function () {
       var metric = window.BCM && window.BCM.units && window.BCM.units.metric;
       function amount(n) { return metric ? Math.round(n * 2.54) + ' cm' : n + (n === 1 ? ' inch' : ' inches'); }
       function change(n, when) { return n === null ? '' : n === 0 ? 'no change ' + when : (n > 0 ? 'up ' : 'down ') + amount(Math.abs(n)) + ' ' + when; }
       var parts = [change(out.day, 'since yesterday'), change(out.week, 'in a week')].filter(Boolean).join(', ');
-      out.main = (metric ? amount(out.depth) : out.depth + ' in') + ' of snow' + (out.temp === null ? '' : ', ' + out.temp + '°F');
+      out.old = Date.now() - last.t > 3 * HOUR;
+      out.main = (out.old ? 'Last reading: ' : '') + (metric ? amount(out.depth) : out.depth + ' in') + ' of snow' + (out.temp === null ? '' : ', ' + out.temp + '°F');
       var station = metric && place ? place.replace(/([\d,]+) ft\b/g, function (_, feet) {
         return window.BCM.units.height(Number(feet.replace(/,/g, '')) * 0.3048);
       }) : place;
-      out.more = (parts ? parts.charAt(0).toUpperCase() + parts.slice(1) + '. ' : '') + 'Snow station' + (station ? ' at ' + station : '') + ', ' + out.at.toLocaleString('en-US', { weekday: 'short', hour: 'numeric', timeZoneName: 'short' });
+      out.more = (parts ? parts.charAt(0).toUpperCase() + parts.slice(1) + '. ' : '') + 'USDA snow station' + (station ? ' at ' + station : '') + ', ' + out.at.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', timeZoneName: 'short' });
     };
     out.format();
     return out;
@@ -70,8 +71,13 @@ document.addEventListener('DOMContentLoaded', function () {
   'use strict';
   Array.prototype.forEach.call(document.querySelectorAll('[data-snotel]'), function (p) {
     window.SnowReport(p.getAttribute('data-snotel'), +p.getAttribute('data-zone'), p.getAttribute('data-place')).then(function (r) {
-      var b = document.createElement('strong'); b.textContent = 'Now: ' + r.main;
-      p.textContent = ''; p.appendChild(b); p.appendChild(document.createTextNode('. ' + r.more + ' (USDA).')); p.hidden = false;
+      function write() {
+        r.format();
+        var b = document.createElement('strong'); b.textContent = (r.old ? '' : 'Now: ') + r.main;
+        p.textContent = ''; p.appendChild(b); p.appendChild(document.createTextNode('. ' + r.more + '.')); p.hidden = false;
+      }
+      write();
+      setInterval(write, 600000);                    // a page left open: "Now" does not stay for hours
     }, function () { /* no signal or no reading: the line stays away */ });
   });
 });

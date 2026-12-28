@@ -135,61 +135,48 @@
 
   // ---- What the record says about one piece, in the words of the popup (describe() in js/map.js: keep them in step)
   var RIDES = { motorcycle: 'dirt bikes', atv: 'ATVs', utv: 'UTVs over 50 in', car: 'jeeps and pickups', bicycle: 'bicycles' };
-  function inSeason(v, d) {            // "06/16-09/14", or more than one: also over New Year
-    return String(v || '').split(',').some(function (r) {
-      var m = /^(\d\d)\/(\d\d)-(\d\d)\/(\d\d)$/.exec(r);
-      if (!m) return false;
-      var a = +m[1] * 100 + +m[2], b = +m[3] * 100 + +m[4];
-      return a <= b ? d >= a && d <= b : d >= a || d <= b;
-    });
-  }
   function shutToAll(source, p) {      // why it cannot be saved, or ''
     if (source === 'roads_added' && (p.kind === 'closed' || /closed to (public )?motor vehicles/i.test(p.note || ''))) return 'The records list this road as closed';
     if (source === 'trails' && p.status === 'Closed') return (p.by || 'The agency') + ' lists this trail as closed';
     if (source.indexOf('mvum') === 0 && noDates(p) && !/\bopen to\b/i.test(p.rule || '')) return 'The motor vehicle use map data lists this route as open to none of the vehicles this map knows';
     return '';
   }
-  function noDates(p) { return !p.jeep && !p.atv && !p.motorcycle && !p.wide && !p.undated && !p.nodates; }       // the rule can still say "open": the dates are missing, not refused
-  function rules(source, p, ride, day, dayText) {      // { say: [sentences], flag: what the name must say, src: whose record, osm: may the line be OpenStreetMap's }
-    var say = [], flag = '', src, osm = false, who = ride && RIDES[ride.kind], kind = ride && ride.kind;
+  var LISTED = ['jeep', 'atv', 'motorcycle'], ASKED = ['ask_sedan', 'ask_car', 'ask_utv', 'ask_atv', 'ask_motorcycle'];      // days it is listed, and days nobody is sure of (settle() in js/vehicles.js)
+  function noDates(p) { return !LISTED.concat(ASKED).some(function (k) { return p[k]; }) && !p.wide && !p.undated && !p.nodates; }       // the rule can still say "open": the dates are missing, not refused
+  var tapped = null;             // where the line was tapped: tells whose snowmobile trail it is
+  // days: [{ d: 1227, text: 'Dec 27, 2026' }], more than one near a time zone. What it says of vehicles and days is the verdict of js/vehicles.js (rows() and flag()), nothing is weighed here.
+  function rules(source, p, ride, days) {      // { say: [sentences], flag: what the name must say, src: whose record, osm: may the line be OpenStreetMap's }
+    var say = [], src, osm = false, who = ride && RIDES[ride.kind], kind = ride && ride.kind, ours = /^(mvum_|trails$|roads_added$)/.test(source) && !/^(CH|ON)/.test(p.src || ''), flag = ours ? VEHICLES.flag(source, p, who ? kind : '', days, who) : '';
+    function rowsOf() { return VEHICLES.rows(source, p, days.map(function (d) { return { d: d.d, text: 'on ' + d.text }; })).map(function (r) { return r[1] + ': ' + r[2] + '.'; }); }
     function limit(note) {
       if (!note) return;
       say.push('Limit: ' + note.replace(/\.$/, '') + '.');
-      var street = /street-legal vehicles only/i.test(note);
-      var by = B.closedNote(note, day, street ? 'car' : 'motorcycle');      // the narrowest machine: only dates can shut it out
-      if (/not for motor vehicles/i.test(note)) { flag = 'not for motor vehicles'; return; }
-      if (/closed to (public )?motor vehicles/i.test(note)) flag = 'closed to motor vehicles';      // on foot it may be open: said in the name, not refused
-      else if (by === 'closed') flag = 'closed on ' + dayText;
-      else if (street && kind !== 'car' && kind !== 'bicycle') flag = /^Park rule/.test(note) ? 'street-legal only, no ATVs or UTVs' : who ? 'not listed for ' + who : 'street-legal vehicles only';
-      else if (who && kind !== 'bicycle' && ((kind !== 'motorcycle' && /motorcycles only/i.test(note)) || (kind !== 'atv' && /\bATVs only/i.test(note)) || B.closedNote(note, day, kind) === 'closed')) flag = 'not listed for ' + who;
-      else if (who && B.closedNote(note, day, kind) === 'width') flag = 'width limit, a UTV may not fit';
-      if (!by && ((street && kind !== 'car') || /no decision on record/.test(note))) by = 'unclear';
-      if (by === 'unclear') { say.push('That limit is in the record\'s own words: ask the land manager whether it is open now.'); if (!flag) flag = 'has limits, read the notes'; }
+      var one = ['car', 'utv', 'atv', 'motorcycle'].some(function (k) { var y = VEHICLES.verdict(source, p, k, days).why; return y.unread || y.asked || y.street; });
+      if (one) say.push('That limit is in the record\'s own words: ask the land manager whether it is open now.');
     }
     if (source.indexOf('mvum') === 0) {
-      var narrow = B.width50.indexOf(p.symbol) >= 0;
       src = 'Forest Service motor vehicle use map data';
       say.push(p.rule ? p.rule + '.' : '');
       if (p.differ) say.push(p.differ);
-      if (noDates(p)) { say.push('The record gives no dates and no vehicles: ask the ranger district.'); flag = 'no dates in the record'; } else VEHICLES.words(p).forEach(function (w) { say.push(w[1] + ': ' + w[2] + '.'); });
+      if (p.nameshut) say.push(VEHICLES.nameSays(p.name)); else if (noDates(p)) { say.push('The record gives no dates and no vehicles: ask the ranger district.'); flag = 'no dates in the record'; } else say = say.concat(rowsOf());
+      say.push(VEHICLES.nameDiffers(p));
       if (p.nodates) say.push('Open only part of the year by its rule, but the dates are not in the record. Ask the ranger district before you go.');
+      if (p.state_ask) say.push(VEHICLES.stateWords(p));
       if (B.isRubicon(source, p)) say.push(B.RUBICON);
-      if (flag) { /* nothing to compare */ } else if (!['jeep', 'atv', 'motorcycle', 'ask_car', 'ask_utv', 'ask_atv', 'ask_motorcycle'].some(function (k) { return inSeason(p[k], day); })) flag = 'closed on ' + dayText;
-      else if (who && kind !== 'bicycle') {
-        var v = kind === 'utv' ? !narrow && p.atv : p[kind === 'car' ? 'jeep' : kind], maybe = p['ask_' + kind];
-        if (maybe) flag = inSeason(maybe, day) ? 'not certain for ' + who + ', read the notes' : 'closed to ' + who + ' on ' + dayText;
-        else if (!v) flag = 'not open to ' + who;
-        else if (!inSeason(v, day)) flag = 'closed to ' + who + ' on ' + dayText;
-      }
     } else if (source === 'snow_trails') {
       src = 'Forest Service or state snowmobile trail records';
-      say.push('Snowmobile trail, over snow only. Grooming, snow depth and closures are not known: ask the ranger district.');
+      var made = B.snowFrom(p, tapped);          // a state's own line: its maker, season and page
+      if (made) {
+        src = made.by;
+        say.push('Snowmobile trail, over snow only. Season: ' + made.season + ' ' + B.SNOW_CHECK + ' ' + made.url);
+      } else say.push('Snowmobile trail, over snow only. Grooming, snow depth and closures are not known: ask the ranger district.');
       if (who) flag = 'over snow only';
     } else if (/^ON/.test(p.src || '')) {
       window.ONTARIO.lines(source, p).forEach(function (r) { say.push(r[0] + ': ' + r[1].replace(/\.$/, '') + '.' + (r[2] ? ' ' + r[2] : '')); });
       osm = p.src === 'ONO';
       if (source === 'roads_added' && (p.kind === 'closed' || p.kind === 'unclear')) flag = p.kind === 'closed' ? 'closed' : 'limits on record';
       else if (/Closed/.test(p.note || '')) flag = 'motor season: read the notes';
+      else if (kind === 'utv' && p.motor && p.use === 'ATV trail') flag = VEHICLES.flag(source, p, kind, days, who);
     } else if (/^CH/.test(p.src || '')) {
       B.swiss(source, p).forEach(function (r) { say.push(r[0] + ': ' + r[1].replace(/\.$/, '') + '.'); });
       if (/^(Alpine|Via)/.test((source === 'trails' ? p.use : p.hike) || '')) flag = 'experts only';
@@ -200,37 +187,34 @@
       src = p.src ? '' : osm ? 'Forest Service, BLM, state, USGS and OpenStreetMap records, put together: this map does not keep which of them drew this line' : 'Forest Service road records';
       if (source === 'roads_added') {
         var label = (LEGEND[{ main: 'roadMain', open: 'roadOpen', unclear: 'roadUnclear' }[p.kind]] || LEGEND.roadOther).label;
-        var shutNow = p.open && B.closedWords(p.note, { day: day, text: dayText });
-        say.push('Status: ' + (p.open ? 'BLM lists it as open to all motor vehicles' + (/only vehicles \d+ inches/i.test(p.note || '') ? ' that fit its width limit' : '') + (shutNow ? ', but ' + shutNow : '') : B.VIA[p.via] ? 'Part of a route BLM lists as open' + (p.via === 'B' ? ', but no record for this piece' : ', but not listed open here') : label) + '.');
-        if (B.VIA[p.via]) { say.push(B.VIA[p.via]); if (p.via !== 'B') flag = 'not on BLM land here, not listed'; }
-        if (p.off) { say.push('On this BLM ground motor vehicles may use only the routes on BLM\u2019s list, and this one is not on it. Ask BLM before you drive it.'); flag = 'not on BLM\u2019s list'; }
+        var limits = rowsOf();
+        say.push('Status: ' + (p.open ? 'BLM lists it as open to all motor vehicles' + (limits.length ? ', with limits' : '') : B.VIA[p.via] ? 'Part of a route BLM lists as open' + (p.via === 'B' ? ', but no record for this piece' : ', but not listed open here') : label) + '.');
+        say = say.concat(limits);
+        if (B.VIA[p.via]) { say.push(B.VIA[p.via]); if (p.via !== 'B') flag = flag || 'not on BLM land here, not listed'; }
+        if (p.off) { say.push('On this BLM ground motor vehicles may use only the routes on BLM\u2019s list, and this one is not on it. Ask BLM before you drive it.'); flag = flag || 'not on BLM\u2019s list'; }
         if (p.differs) { say.push('Records differ: OpenStreetMap marks it closed or private. Check the signs and ask the land manager.'); flag = flag || 'records differ, may be closed'; }
         if (p.kind !== 'main' && !p.open && !B.VIA[p.via]) say.push('No record here says that the public may use it. It may be private or cross private land: ask first.');
         if (p.state) say.push('Idaho Parks and Recreation (trails.idaho.gov) lists it as: ' + p.state + '.');
         if (p.differ) say.push(p.differ);
         limit(p.note);
       } else if (p.shut) {
-        say.push('Its name says closed or abandoned. Do not count on it: ask the land manager.');
+        say.push(VEHICLES.nameShut);
         limit(p.note);
-        flag = 'its name says closed or abandoned';
       } else if (p.wilderness) {
         say.push('In wilderness: foot and horse only. No motor vehicles or bicycles.');
         limit(p.note);
-        if (who) flag = 'no motor vehicles or bicycles';
+        flag = who || p.note ? 'no motor vehicles or bicycles' : '';
       } else {
-        say.push(LEGEND[p.motor ? 'trailMotor' : 'trailOther'].label + '.');
+        say.push(LEGEND[p.motor ? p.unsure || p.about === window.BCM.BY_NAME ? 'trailMotorName' : 'trailMotor' : 'trailOther'].label + '.');
         if (p.rating) say.push('BLM rating: ' + p.rating + '.');
         if (p.vehicle === '4x4 route') say.push('El Dorado County calls it a 4-wheel drive route. No vehicle classes or dates are listed. Not a legal statement: check county rules.', B.RUBICON);
         else if (p.vehicle) say.push('Trail class in its inventory: ' + p.vehicle + '. Inventory status: ' + (p.status || 'not given') + '. No dates or width limits are listed.');
-        if (p.vehicle && p.status !== 'Open') flag = 'not confirmed open';
+        if (p.vehicle && p.status !== 'Open') flag = flag || 'not confirmed open';
         var state = p.by || /^State record/.test(p.note || '');      // only the state has it: no listing by BLM
-        if (p.use && !p.state) say.push((/^OpenStreetMap/.test(p.by || '') ? 'Mapped as' : p.by ? 'The state lists it as' : state ? 'Only the state’s record says motor vehicles are allowed. Recorded as' : B.VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as') + ': ' + p.use + '.');
+        if (p.use && !p.state) say.push((/^OpenStreetMap/.test(p.by || '') ? 'Mapped as' : p.unsure || /^Bureau of Land Management/.test(p.by || '') ? 'Recorded as' : p.by ? 'The state lists it as' : state ? 'Only the state’s record says motor vehicles are allowed. Recorded as' : B.VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as') + ': ' + p.use + '.');
         if (p.state) say.push('Idaho Parks and Recreation (trails.idaho.gov) lists it as: ' + p.state + '.');
         if (p.differ) say.push(p.differ);
-        var fitsNote = B.useFits(p);
-        var yes = B.listedWords(p, { day: day, text: dayText });
-        if (/^Idaho Parks/.test(p.by || '')) { /* said above, in its own words */ }
-        else if (p.motor && p.use && !B.VIA[p.via]) say.push('Motorcycles: ' + (/ATVs only/i.test(p.note || '') ? 'not said, ask' : /street-legal vehicles only/i.test(p.note || '') ? (yes === 'listed' ? 'listed if street legal' : yes) : p.use === 'Not for motor vehicles' || /not for motor vehicles/i.test(p.note || '') ? 'not listed' : yes) + '. ATVs: ' + (fitsNote === 'ATV trail' || fitsNote === 'UTV trail' || fitsNote === 'All vehicles' ? yes : 'not listed') + '. UTVs: ' + (B.utvWidth(p) ? yes + B.utvWidth(p) : fitsNote === 'UTV trail' || fitsNote === 'All vehicles' ? yes : fitsNote === 'ATV trail' ? 'not listed, ask about width' : 'not listed') + '.');
+        if (p.motor && p.use && !B.VIA[p.via]) say = say.concat(rowsOf());
         else if (p.motor && !p.use) say.push('The record does not say which vehicles.');
         if (p.motor && B.VIA[p.via]) { say.push(B.VIA[p.via]); flag = flag || 'not on BLM land here, not listed'; }
         limit(p.note);
@@ -238,19 +222,15 @@
         if (p.by) {
           say.push(p.by + ': for information only, it does not prove the trail is open.');
         }
-        if (state && p.motor && !flag) flag = p.listed ? 'permit needed, may have moved' : 'not confirmed open';      // a GPS may show the name alone
-        if (p.motor && !p.use && !p.vehicle && !flag) flag = 'vehicles not listed';
-        if (!flag && who && kind !== 'bicycle') {
-          var fits = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail', 'All vehicles'], atv: ['ATV trail', 'UTV trail', 'All vehicles'], utv: ['UTV trail', 'All vehicles'], car: ['All vehicles', 'Street-legal'] }[kind];
-          var classes = { motorcycle: ['Motorcycle', 'Trials Bike'], atv: ['Quad'], utv: ['Side By Side'], car: ['4-Wheel Drive'] }[kind];      // as in js/ride.js
-          if (!p.motor || (fits.indexOf(p.use) < 0 && classes.indexOf(p.vehicle) < 0)) flag = 'not listed for ' + who;
-        }
+        if (state && p.motor && p.listed && !flag) flag = 'permit needed, may have moved';      // a GPS may show the name alone
       }
+    }
+    if (/^(trails|roads_added)$/.test(source) && !p.shut && !/^(CH|ON)/.test(p.src || '') && VEHICLES.nameSays(p.name)) {
+      say.push(VEHICLES.nameSays(p.name));
     }
     var doubt = B.doubted(source, p);           // Idaho Parks' record against the agency's, as in the popup and in green or dashed
     if (doubt) {
       say.push(B.doubtWords(source, p));
-      if (!flag && kind !== 'bicycle' && (!who || doubt.indexOf({ car: 'c', motorcycle: 'm', atv: 'a', utv: 'u' }[kind]) >= 0)) flag = 'not confirmed open';
     }
     if (p.differ && !p.state && !p.said) say.push('Sources disagree. ' + p.differ);
     if (p.about) say.push('Know first: ' + p.about);
@@ -260,7 +240,7 @@
     var said = [];
     lines.forEach(function (x) {
       var p = x.props, mid = x.line[x.line.length >> 1], day = B.copied(source, p.src, { lng: mid[0], lat: mid[1] });
-      var s = p.src === 'H' ? 'a short piece ' + B.who.H : (B.who[p.src] || rules(source, p, null, 101, '').src) + ', copied ' + (day ? 'on ' + day : COPIED);
+      var s = p.src === 'H' ? 'a short piece ' + B.who.H : (B.who[p.src] || rules(source, p, null, [{ d: 101, text: '' }]).src) + ', copied ' + (day ? 'on ' + day : COPIED);
       if (said.indexOf(s) < 0) said.push(s);
     });
     var p = lines[0].props, note = /^(BLM|State record): /.exec(p.note || ''), rule = /^(CH|ON)/.test(p.src || '') ? '' : p.by || (note ? (note[1] === 'BLM' ? 'BLM' : 'the state') : p.motor || p.use || p.rating ? 'BLM' : '');
@@ -306,6 +286,7 @@
   }
   var WORD = { mvum_roads: 'Road', mvum_trails: 'Trail', trails: 'Trail', roads_added: 'Road', snow_trails: 'Snowmobile trail' };
   function build(source, c) {
+    tapped = c.lngLat;
     var at = [c.lngLat.lng, c.lngLat.lat], all = B.line.pieces(source, c.props), n = B.line.nearest(all.map(function (x) { return x.line; }), at);
     if (n < 0) return { no: 'That line is not loaded any more. Tap it again.' };
     var first = all[n], why = shutToAll(source, first.props), word = WORD[source], m = flat(at);
@@ -314,10 +295,11 @@
       var on = B.ask(map.project(c.lngLat), ['lots-fill', 'land-fill'].filter(function (id) { return map.getLayer(id); }));
       if (on.some(function (f) { return f.properties.private === true || f.properties.kind === 'Private land'; })) return { no: 'This road has no name or number and is on ground recorded as private, so it cannot be saved.' };
     }
-    var ride = B.ride && B.ride(), t = new Date(), todayDates = B.daysAt([at]);
-    var day = (ride && ride.picked || todayDates[0]).split('-');
+    var ride = B.ride && B.ride(), t = new Date();
     function text(d) { return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
-    var dayText = text(new Date(+day[0], +day[1] - 1, +day[2])), dayNumber = +day[1] * 100 + +day[2];
+    function daysOf(points) {          // the day picked, or today: two dates where the track lies in, or touches, two time zones around midnight
+      return B.daysAt([at].concat(points), ride && ride.picked).map(function (date) { var n = date.split('-'); return { d: VEHICLES.number(date), text: text(new Date(+n[0], +n[1] - 1, +n[2])) }; });
+    }
     var found = B.line.key(first.props) ? together(all, first, m) : { mine: [first], rest: [] };
     var open = found.mine.filter(function (x) { return !shutToAll(source, x.props); }), shut = found.mine.length - open.length;
     var plain = B.line.named(first.props), called = plain && plain !== first.props.id ? plain : (first.props.id ? word + ' ' + first.props.id : word + ' near ' + at[1].toFixed(4) + ', ' + at[0].toFixed(4));
@@ -332,19 +314,14 @@
     var groups = {}, order = [], law = /^(CH|ON)/.test(first.props.src || '') ? LAW_CH : LAW;
     open.forEach(function (x) {        // pieces with the same record make one track; another date or limit is another track
       var p = x.props, k = JSON.stringify([p.id, p.symbol, p.rule, p.car, p.jeep, p.wide, p.undated, p.atv, p.motorcycle, p.kind, p.note, p.use, p.hike, p.by, p.motor, p.wilderness, p.rating, p.vehicle, p.status, p.open, p.off, p.differs, p.via, p.nodates, p.about, p.uses, p.org, p.park, p.mnr, p.line, p.bars, p.differ, p.ebike,
-        p.listed, p.state, p.said, p.shut, p.nameby, p.motor && !p.by && p.src === 'O', p.ask_car, p.ask_utv, p.ask_atv, p.ask_motorcycle]);      // all that rules() reads: one piece speaks for its whole track
+        p.listed, p.state, p.said, p.shut, p.nameby, p.motor && !p.by && p.src === 'O', p.ask_car, p.ask_utv, p.ask_atv, p.ask_motorcycle, p.ask_sedan, p.state_ask, p.state_trail, p.state_off]);      // all that rules() reads: one piece speaks for its whole track
       if (!groups[k]) { groups[k] = { props: p, lines: [] }; order.push(k); }
       groups[k].lines.push(x);
     });
     var tracks = order.map(function (k) {
-      var g = groups[k], r = rules(source, g.props, ride, dayNumber, dayText), osmToo = g.lines.some(function (x) { return rules(source, x.props, null, dayNumber, dayText).osm; }), left = once(g.lines.map(function (x) { return x.line; })), segs = [];
+      var g = groups[k], days = daysOf(g.lines.reduce(function (all, x) { return all.concat([x.line[0], x.line[x.line.length - 1]]); }, []));
+      var r = rules(source, g.props, ride, days), osmToo = g.lines.some(function (x) { return rules(source, x.props, null, days).osm; }), left = once(g.lines.map(function (x) { return x.line; })), segs = [];
       while (left.length) segs.push(B.line.chain(left.shift().slice(), left, 0.01));       // joined only where they share a point, never across a gap
-      var points = g.lines.reduce(function (all, x) { return all.concat([x.line[0], x.line[x.line.length - 1]]); }, []);
-      B.daysAt(points).forEach(function (date) {
-        var parts = date.split('-'), label = text(new Date(+parts[0], +parts[1] - 1, +parts[2]));
-        var today = rules(source, g.props, ride, VEHICLES.number(date), label);
-        if (today.flag && today.flag !== r.flag) r.flag = today.flag + (r.flag ? '; ' + r.flag : '');
-      });
       osm = osm || osmToo;
       var drives = B.permits && B.permits.motor(source, g.props), asks = B.permits && (source === 'trails' || drives) && !/^CH/.test(g.props.src || '');      // js/permits.js
       var hike = !asks ? [] : c.noPermits ? [drives ? B.permits.lostRide : B.permits.lost] : B.permits.said(g.props, segs, source, ride && ride.picked);
