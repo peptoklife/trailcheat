@@ -154,6 +154,7 @@ function trip(g, from, to, shut, date, kind) {
   is('"winter" and weeks', [say('no @ winter', 115, 715), say('no @ week 2-17', 1220, 115, 420, 715)], ['-1? 1?', '1? -1? -1? 1?']);
   is('long week ranges include July', ['01-52', '02-53'].map(w => say('no @ (week ' + w + ')', 715)), ['-1?', '-1?']);
   is('a winter week range still crosses New Year', say('no @ (week 48-03)', 1220, 115, 715), '-1? -1? 1?');
+  is('the last day of week 17 is May 2 in some years (2027), week 1 can begin on December 29', [say('no @ week 2-17', 502, 503, 104, 1231), say('no @ (week 45-52)', 102, 1230, 715)], ['-1? 1? 1? 1?', '-1? -1? 1?']);
   is('a year-round exception is not a night restriction', ['except residents', 'unless permitted'].map(t => say('no @ (Jan-Dec ' + t + ')', 115, 715)), ['-1? -1?', '-1? -1?']);
   is('with years: over, still on, not begun, no end', ['no @ (2018 Sep 04-2018 Oct 15)', 'no @ (May 2018-Oct 2018)', 'no @ (2026-02-26 to 2026-06-03)', 'no @ ([2021] Jun 07-[2021] Sep 30)', 'no @ (2018 Sep 04-2099 Oct 15)', 'no @ (May 2098-Oct 2099)', 'no @ (2018 Sep 04+)', 'no @ (2018 Nov 12-Apr 01)'].map(c => say(c, 910)), ['1?', '1?', '1?', '1?', '-1?', '-1?', '-1?', '-1?']);
   is('two of them, one not over; and a width is no year', ['no @ (2098 Jan 1-2098 Jan 2, 2019 Jan 1-2019 Jan 2)', 'no @ (Nov 5, 2019-Nov 7, 2019)', 'no @ (width < 1200 mm)'].map(c => say(c, 910)), ['-1?', '1?', '1?']);

@@ -82,7 +82,7 @@ function dated(c, d) {                 // "no @ (Nov-May)": its word on this day
       var month = '', weeks = /^\W*week (\d+)\s*-\s*(\d+)\W*$/i.exec(rule);
       if (/\b(19|20)\d\d\b/.test(rule)) { out.odd = out.lost = true; if (!rule.replace(/(\d),\s*(\d{4})(?!\s+[a-z])/gi, '$1 $2').split(',').every(past)) refused = word; return; }      // one time, not every year
       if (/^\W*winter\W*$/i.test(rule)) { out.odd = out.lost = true; if (within(1201, 331, d)) out.v = word; return; }      // the same months as for a road with "Closed in winter" in its name
-      if (weeks) { out.odd = out.lost = true; if (within(ofYear(7 * weeks[1] - 9), ofYear(7 * weeks[2] + 3), d)) out.v = word; return; }      // a week begins on another date each year: the widest reading
+      if (weeks) { out.odd = out.lost = true; if (inWeeks(+weeks[1], +weeks[2], d)) out.v = word; return; }      // a week begins on another date each year: the widest reading
       rule.split(',').forEach(function (text) {
         var s = span(text, month), m = /[a-z]{3,9}(?=[^a-z]*$)/i.exec(text);
         if (m) month = m[0];
@@ -101,9 +101,14 @@ var WEEKDAY = '(?:mo|tu|we|th|fr|sa|su|ph|sh|mon|tue|wed|thu|fri|sat|sun|monday|
 var NTH = new RegExp('(-\\s*|\\b)([a-z]{3,9})\\.?\\s+' + WEEKDAY + '\\[(-?\\d)\\](?=(\\s*-)?)', 'gi'), REST = new RegExp(CLOCK + '(?:\\s*(?:-|\u2013|to)\\s*' + CLOCK + ')?\\+?|\\b24/7\\b|\\b' + WEEKDAY + '\\b(?:\\s*[-\u2013,]\\s*' + WEEKDAY + '\\b)*', 'gi');
 var DAYWORD = /\b(jan|feb|mar|apr|may|mai|jun|jul|aug|sep|oct|okt|nov|dec|dez)[a-z]*\b|\b(spring|summer|autumn|fall|winter|season)\b|\b\d{1,2}[/.]\d{1,2}\.?\s*(-|\u2013|to)\s*\d{1,2}[/.]\d/i;
 function day(x, month) { return x === undefined || +x > 0 && +x <= DAYS[month]; }
-// The wide limits of an ISO week can run beyond the year. Clip them before
-// converting to month and day, so week 01 does not become late December.
-function ofYear(n) { var t = new Date(Date.UTC(2000, 0, Math.max(1, Math.min(366, n)))); return (t.getUTCMonth() + 1) * 100 + t.getUTCDate(); }
+// Is this day (month * 100 + day) in weeks a to b of some year? An ISO week begins on another date each year, week 1 as early as December 29,
+// and after February the dates of a leap year are one day behind: the widest reading of both. "48-03" runs over New Year, "01-52" is the whole year.
+function inWeeks(a, b, d) {
+  return [2023, 2024].some(function (y) {
+    var n = (Date.UTC(y, Math.floor(d / 100) - 1, d % 100) - Date.UTC(y, 0, 0)) / 864e5;
+    return [n - 365, n, n + 365].some(function (x) { return x >= 7 * a - 9 && x <= 7 * b + 3 + (b < a ? 366 : 0); });
+  });
+}
 function past(rule) {                  // "2018 Sep 04-2018 Oct 15", "May 2026-Oct 2026", "2026-02-26 to 2026-06-03": is its last day over? Not sure: no
   var find = /(\d{4})-(\d\d)-(\d\d)|(\d{4})\s+([a-z]{3,9})\.?(?:\s+(\d{1,2})(?!\d))?|([a-z]{3,9})\.?\s+(?:(\d{1,2}),?\s+)?(\d{4})/gi, m, last = null, end = 0;
   rule = rule.replace(/[[\]]/g, '');
