@@ -805,6 +805,11 @@ AREAS = {     # west, south, east, north
     "millcreekar": {"name": "Mill Creek, White Rock Mountain, Ozark and Cove Lake", "box": (-94.20, 35.205, -93.40, 35.785), "states": ("AR",)},
     "lakemeredith": {"name": "Lake Meredith, Blue Creek, Rosita Flats and Fritch", "box": (-102.20, 35.205, -101.40, 35.785), "states": ("TX",)},
     "chickasawok": {"name": "Chickasaw, Sulphur, Turner Falls and Lake of the Arbuckles", "box": (-97.40, 34.045, -96.60, 34.625), "states": ("OK",)},
+    # The plains (28 Dec 2026): sources nebraska.py, kansas.py and colorado.py. The Pine Ridge squares end at Wyoming's (-104.05) and at South Dakota (43.00).
+    "chadron": {"name": "Chadron, the Pine Ridge and Pine Ridge National Recreation Area", "box": (-103.25, 42.42, -102.45, 43.00), "states": ("NE",)},
+    "fortrobinson": {"name": "Fort Robinson, Toadstool and Soldier Creek", "box": (-104.05, 42.42, -103.25, 43.00), "states": ("NE",)},
+    "cimarron": {"name": "Cimarron National Grassland, Elkhart and the Santa Fe Trail", "box": (-102.04, 37.00, -101.24, 37.58), "states": ("KS",)},
+    "picketwire": {"name": "Picket Wire and Vogel Canyon, Comanche National Grassland and La Junta", "box": (-103.80, 37.52, -103.00, 38.10), "states": ("CO",)},
     "chadwick": {"name": "Chadwick, Hercules Glades and Table Rock Lake", "box": (-93.40, 36.365, -92.60, 36.945), "states": ("MO", "AR",)},
     "suttonbluff": {"name": "Sutton Bluff west, Eminence, Echo Bluff and the Current River", "box": (-91.80, 36.945, -91.00, 37.585), "states": ("MO",)},      # north edge off the grid: the riding trails and Taum Sauk stay whole
     "taumsauk": {"name": "Sutton Bluff, Johnson’s Shut-Ins, Taum Sauk and Lesterville", "box": (-91.00, 36.945, -90.20, 37.585), "states": ("MO",)},
@@ -883,7 +888,7 @@ NEW_HAMPSHIRE = "NH" in STATES    # new_hampshire.py
 VERMONT = "VT" in STATES          # vermont.py
 ARKANSAS = "AR" in STATES         # arkansas.py, through EAST below
 EAST = [m for code, m in (("WV", "west_virginia"), ("VA", "virginia"), ("KY", "kentucky"), ("MD", "maryland"), ("OH", "ohio"), ("PA", "pennsylvania"), ("NJ", "new_jersey"), ("TN", "tennessee"),
-                          ("NC", "north_carolina"), ("AR", "arkansas"), ("OK", "oklahoma"), ("TX", "texas"), ("MO", "missouri"), ("LA", "louisiana"), ("ME", "maine"), ("NY", "new_york"), ("MN", "minnesota"), ("WI", "wisconsin"), ("MI", "michigan"), ("GA", "georgia"), ("AL", "alabama"), ("SC", "south_carolina"), ("FL", "florida"), ("MS", "mississippi")) if code in STATES]
+                          ("NC", "north_carolina"), ("AR", "arkansas"), ("OK", "oklahoma"), ("TX", "texas"), ("MO", "missouri"), ("LA", "louisiana"), ("ME", "maine"), ("NY", "new_york"), ("MN", "minnesota"), ("WI", "wisconsin"), ("MI", "michigan"), ("GA", "georgia"), ("AL", "alabama"), ("SC", "south_carolina"), ("FL", "florida"), ("MS", "mississippi"), ("NE", "nebraska"), ("KS", "kansas")) if code in STATES]
 
 
 # The land border of Arizona with Mexico, west to east (OpenStreetMap, within 10 ft): the state file reaches a little past it, into Sonoyta and Sasabe.
@@ -908,7 +913,7 @@ def east(what):
     return [getattr(m, what) for m in map(importlib.import_module, EAST) if hasattr(m, what)]
 
 
-NO_HOMES = bool({"CO", "AR", "OK", "TX", "MO", "LA"} & set(STATES))        # names that lead to somebody's home are left out (colorado.public_name)
+NO_HOMES = bool({"CO", "AR", "OK", "TX", "MO", "LA", "NE", "KS"} & set(STATES))        # names that lead to somebody's home are left out (colorado.public_name)
 GRIDDED = "states" in AREAS[AREA]        # every area but the first three: town streets and sidewalks are left to the base map there
 SWITZERLAND = "CH" in STATES      # every source is in switzerland.py; none of the fetch_* tools are run there
 ONTARIO = "ON" in STATES          # every source is in ontario.py, with fetch_osm_extra.py for fuel, clinics and gates
