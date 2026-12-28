@@ -50,6 +50,12 @@ CASES = [
     ("two newer ones, each for its half", rec(5, "16", moto=ALL), [rec(8, bmp=1.1, moto="06/01-06/30"), rec(9, emp=1.1, moto=ALL)], ("17", "", "06/01-06/30", "", True)),
     ("the end of February", rec(5, atv=ALL), [rec(9, atv="01/01-02/28")], ("17", "", "", "01/01-02/28", True)),
     ("a vehicle of 50 inches or less left out: the width stays", rec(5, moto=KIRBY, atv=KIRBY), [rec(9, "12", atv=KIRBY)], ("17", "", "", KIRBY, True)),
+    ("the 29th of February, taken away", rec(5, atv="01/01-02/29"), [rec(9, atv="01/01-02/28")], ("17", "", "", "01/01-02/28", True)),
+    ("the same dates, but only 50 inches wide", rec(5, "11", moto=ALL, atv=ALL), [rec(9, "16", moto=ALL, atv=ALL)], ("16", "", ALL, ALL, True)),
+    ("wider than the line's record: never added", rec(5, "16", moto=ALL, atv=ALL), [rec(9, "11", moto=ALL, atv=ALL)], ("16", "", ALL, ALL, False)),
+    ("dates that become those of the looked-up record only after the comparison", rec(5, id="282", name="OLD BEAVER WILLOW", forest=HLC, atv="03/01-11/30", moto="03/01-11/30"),
+     [rec(9, id="282", name="OLD BEAVER WILLOW", forest=HLC, atv="04/01-11/30", moto="04/01-11/30")], ("17", "", "04/01-11/30", "04/01-11/30", True)),
+    ("looked up: a season never stays under a rule for the whole year", rec(5, "16", id="714", name="MOOSE BOTTLE", forest=HLC, moto=ALL, atv=ALL), [], ("17", "", "12/01-08/31", "12/01-08/31", False)),
     ("another forest", rec(5, moto=KIRBY), [rec(9, forest="Other", moto="06/01-06/30")], ("17", "", KIRBY, "", False)),
     ("another name", rec(5, moto=KIRBY), [rec(9, name="OTHER", moto="06/01-06/30")], ("17", "", KIRBY, "", False)),
     ("looked up: the map's dates", rec(5, "16", id="186", name="NORTH FORK WALDON TERRA", forest=HLC, moto=ALL, atv=ALL), [rec(9, "12", id="186", name="NORTH FORK WALDON TERRA", forest=HLC, moto=ALL, atv="07/01-10/14")],
@@ -77,7 +83,7 @@ def service(url, *a):
 bad = 0
 for what, p, others, want in CASES:
     before = json.dumps([p, others])
-    q = m.later(m.against(p, others))
+    q = m.against(p, others)
     c = m.classes(q)
     got = (str(q["symbol"]), c["car"], c["motorcycle"], c["atv"], bool(q.get("differ")))
     rule = "Seasonal" in q["mvum_symbol_name"]

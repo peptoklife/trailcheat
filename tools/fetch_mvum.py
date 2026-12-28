@@ -120,11 +120,28 @@ def later(p):
     now = settled(p)
     if not now:
         return p
-    return {**p, **now, "mvum_symbol_name": (p.get("mvum_symbol_name") or "").replace("Yearlong", "Seasonal") if now.get("seasonal") else p.get("mvum_symbol_name")}
+    out = seasonal({**p, **now})
+    return {**out, "mvum_symbol_name": (out.get("mvum_symbol_name") or "").replace("Yearlong", "Seasonal")} if now.get("seasonal") else out
 
 
 KINDS = {"passengervehicle": "cars", "highclearancevehicle": "jeeps, SUVs and pickups", "fourwd_gt50": "4x4s over 50 inches", "motorcycle": "motorcycles", "atv": "ATVs"}
 SEASONAL = {"1": "2", "3": "4", "5": "6", "7": "8", "9": "10", "11": "12", "16": "17"}          # a route type that is open all year, and the same with a season
+NARROW = ("7", "8", "16", "17")                                                                 # vehicles 50 inches wide or less
+
+
+def seasonal(p):
+    """The route type of a record whose dates are now all seasons: never "Yearlong"."""
+    left = [d for d in (dates(p.get(k + "_datesopen")) for k in KINDS) if d]
+    if left and ALL not in left and str(p.get("symbol")) in SEASONAL:
+        return {**p, "symbol": SEASONAL[str(p["symbol"])], "mvum_symbol_name": (p.get("mvum_symbol_name") or "").replace("Yearlong", "Seasonal")}
+    return p
+
+
+def exact(text):
+    """days() takes "to 02/28" for the end of February. Here two records are compared: the 29th is open only where it is said."""
+    from idaho_parks import days
+    d = days(text)
+    return d - {59} if d and re.search(r"-\s*0?2/28", text) else d
 
 
 def newest(p, others):
@@ -146,43 +163,44 @@ def newest(p, others):
 def against(p, others):
     """The record that has the line, held against the newer ones without a line. Where they give fewer days or leave a vehicle out, only what all of them give is kept, for the whole
     line, and "differ" says so in the popup. What they give more is never added."""
-    if settled(p) is not None:
+    done = settled(p) is not None
+    p = later(p)                                        # looked up by hand, or the Wayne. Before the comparison: afterwards it could open days that a newer record closes
+    if done:
         return p
-    p = later(p)                                        # the Wayne
     qs = newest(p, others)
     if not qs:
         return p
-    from idaho_parks import dated, days
+    from idaho_parks import dated
     out, was, gone = dict(p), [], False
     for k, who in KINDS.items():
         mine = dates(p.get(k + "_datesopen"))
         if not mine:
             continue
-        have = both = days(mine)
+        have = both = exact(mine)
         for q in qs:
             theirs = dates(q.get(k + "_datesopen"))
             if theirs:
-                both &= days(theirs)
+                both &= exact(theirs)
             elif not ((q.get(k + "_datesopen") or "").strip() or (q.get(k) or q.get(k + "inches") or "").strip().lower() == "open"):      # named with no dates, or with words we cannot read: no other rule
                 both = frozenset()
         if both == have:
             continue
         text = (dated(both) or "") if both else ""      # in more than three pieces: none of it is shown as open
-        if not any("02/29" in (r.get(k + "_datesopen") or "") for r in [p] + qs):
-            text = text.replace("-02/29", "-02/28")     # days() takes the end of February for the 29th
         out[k + "_datesopen"] = text or None
         if not text:
             out[k] = out[k + "inches"] = None
             gone = True
         was.append(who + (" all year" if mine == ALL else " " + mine.replace("-", " to ").replace(",", " and ")))
+    slim = [q for q in qs if str(q.get("symbol")) in NARROW]
+    if slim and str(p.get("symbol")) in ("5", "6", "11", "12"):          # the same dates, but now only for vehicles 50 inches wide or less
+        out["symbol"], out["mvum_symbol_name"] = slim[0]["symbol"], slim[0].get("mvum_symbol_name")
+        was.append("vehicles over 50 inches wide")
     if not was:
         return p
     kind = [q for q in qs if str(q.get("symbol")) in ("11", "12")]
-    if gone and str(p.get("symbol")) in ("5", "6") and kind:             # no longer "open to all vehicles"
+    if gone and not slim and str(p.get("symbol")) in ("5", "6") and kind:             # no longer "open to all vehicles"
         out["symbol"], out["mvum_symbol_name"] = kind[0]["symbol"], kind[0].get("mvum_symbol_name")
-    left = [d for d in (dates(out.get(k + "_datesopen")) for k in KINDS) if d]
-    if left and ALL not in left and str(out.get("symbol")) in SEASONAL:
-        out["symbol"], out["mvum_symbol_name"] = SEASONAL[str(out["symbol"])], (out.get("mvum_symbol_name") or "").replace("Yearlong", "Seasonal")
+    out = seasonal(out)
     out["differ"] = (p["differ"] + " " if p.get("differ") else "") + "The Forest Service has more than one record of this trail. One lists " + ", ".join(was) + ". A newer one lists less. Only what both list is shown: ask the forest."
     return out
 
@@ -258,7 +276,7 @@ def main():
         feats = fetch_roads.arcgis(MVUM + str(layer), 0.25)
         others = without_line([f["properties"] for f in feats]) if layer == 2 else []
         for f in feats:
-            p, g = later(against(f["properties"], others)), f.get("geometry")
+            p, g = against(f["properties"], others) if layer == 2 else f["properties"], f.get("geometry")
             key = (p.get("id"), p.get("bmp"), p.get("emp"))
             if not g or key in seen:
                 continue
