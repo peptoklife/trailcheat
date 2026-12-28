@@ -14,8 +14,7 @@ import urllib.parse
 import urllib.request
 
 import areas
-import shapely
-from shapely.geometry import LinearRing, MultiLineString, box
+from shapely.geometry import LinearRing, Polygon, box
 from shapely.ops import unary_union
 
 PAD = "https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/%s/FeatureServer/0/query"
@@ -58,8 +57,9 @@ def main():
                 name = " ".join((f["attributes"][field] or "").split())
                 if kind(name):
                     rings = [LinearRing(r) for r in (f.get("geometry") or {}).get("rings", []) if len(r) > 3]
-                    if rings:                           # a ring inside another is land left out
-                        parts[name].append(shapely.build_area(MultiLineString(rings)).buffer(0))
+                    if rings:                           # the service draws land clockwise, and land left out inside it the other way round
+                        land, out = (unary_union([Polygon(r).buffer(0) for r in rings if r.is_ccw == way]) for way in (False, True))
+                        parts[name].append(land.difference(out))
         if got != count or not count:
             raise SystemExit(f"{url}: {got} of {count}")
         print(got, "records", flush=True)
