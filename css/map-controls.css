@@ -1023,3 +1023,38 @@
   .standing:not(.stand-big) #map .maplibregl-ctrl-attrib.maplibregl-compact-show { max-width: calc(100vw - var(--disc) - 340px); }
   .standing:not(.stand-big) #stand-bar.with-map #around-size { display: grid; }
 }
+
+
+#map-startup {
+  position: fixed;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(300px, calc(100vw - 32px));
+  background: var(--paper);
+  color: var(--brand);
+  border-radius: 14px;
+  padding: 16px;
+  text-align: center;
+  box-shadow: 0 3px 16px #09231d30;
+}
+.map-page:has(#first-paint, .maplibregl-canvas) #map-startup:not(.failed) {
+  display: none;
+}
+#map-startup button {
+  margin: 12px auto 0;
+  min-height: 44px;
+  min-width: 120px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--brand);
+  color: white;
+  font-weight: 650;
+}
+
+
+/* Keep only the retry action when the map could not start. */
+.map-page:has(#map-startup.failed) :is(#fresh, #base, #first-paint, #toast) {
+  display: none;
+}

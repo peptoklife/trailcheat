@@ -229,6 +229,10 @@ def page(path, title, about, crumbs, body):
 """
 
 
+USE_WORDS = {"kind not given": "with no kind given", "all vehicles": "for all vehicles", "motorcycle single track": "of motorcycle single track"}
+TRACK_WORDS = {"special rules": "under special rules", "class not given": "with no class given"}
+
+
 def fact_list(t, state=None):
     """The counts at the top. Only what is there gets a line."""
     rows = []
@@ -236,18 +240,18 @@ def fact_list(t, state=None):
     def row(n, words):
         rows.append(f"    <div><dt>{words}</dt><dd>{n}</dd></div>")
     if t["road"] >= 1:
-        row(num(t["road"]) + " mi", "of roads on the Forest Service’s motor vehicle use maps" + (f", {num(t['road_dates'])} of them with dates" if t["road_dates"] >= 1 else "")
-            + (f"; {num(t['road_street'])} are for highway-legal vehicles only" if t["road_street"] >= 0.1 * t["road"] else ""))
+        row(num(t["road"]) + " mi", "of roads on the Forest Service’s motor vehicle use maps" + (f", {num(t['road_dates'])} mi of them with dates" if t["road_dates"] >= 1 else "")
+            + (f"; {num(t['road_street'])} mi are for highway-legal vehicles only" if t["road_street"] >= 0.1 * t["road"] else ""))
     if t["track"] >= 1:
         kinds = [(k, v) for k, v in sorted(t["track_kind"].items(), key=lambda x: -x[1]) if v >= 0.5]
-        row(num(t["track"]) + " mi", "of Forest Service motor trails: " + ", ".join(f"{num(v)} {k}" for k, v in kinds) + (f". {some(round(t['track_dates']), 'mile carries', 'miles carry')} dates" if t["track_dates"] >= 1 else ""))
+        row(num(t["track"]) + " mi", "of Forest Service motor trails: " + ", ".join(f"{num(v)} mi {TRACK_WORDS.get(k, 'for ' + k)}" for k, v in kinds) + (f". {some(round(t['track_dates']), 'mile carries', 'miles carry')} dates" if t["track_dates"] >= 1 else ""))
     if t["motor"] >= 1:
         use = [(k.lower().replace("atv", "ATV").replace("utv", "UTV") if k else "kind not given", v) for k, v in sorted(t["motor_use"].items(), key=lambda x: -x[1]) if v >= 0.5]
-        kinds = "" if [k for k, _ in use] in ([], ["kind not given"]) else ": " + ", ".join(f"{num(v)} on {k}s" if k.endswith("trail") else f"{num(v)} {k}" for k, v in use)
+        kinds = "" if [k for k, _ in use] in ([], ["kind not given"]) else ": " + ", ".join(f"{num(v)} mi on {k}s" if k.endswith("trail") else f"{num(v)} mi {USE_WORDS.get(k, k)}" for k, v in use)
         row(num(t["motor"]) + " mi", "of other motor trails, from BLM, state and volunteer records" + kinds)
     if t["hike"] >= 1:
         wild = sum(v[1] for v in t["wild"].values())
-        row(num(t["hike"]) + " mi", "of other trails, with no motor use on record" + (f"; {num(wild)} of them inside wilderness" if wild >= 1 else ""))
+        row(num(t["hike"]) + " mi", "of other trails, with no motor use on record" + (f"; {num(wild)} mi of them inside wilderness" if wild >= 1 else ""))
     if t["wild"]:
         row(str(len(t["wild"])), "wilderness" + ("es" if len(t["wild"]) > 1 else "") + ", closed to motor vehicles and bicycles")
     if t["camp"] + t["camp_osm"]:

@@ -345,7 +345,7 @@ NOT_SOURCES = {
     "trailcheat.com", "files.trailcheat.com", "github.com", "api.cloudflare.com",      # ours, and where its files are kept
     "schema.org", "www.w3.org", "www.sitemaps.org", "www.topografix.com", "www.opengis.net", "www.arcgis.com",      # names of formats; pages about records
     "maps.apple.com", "www.google.com",                                                # "Directions", only on a tap
-    "www.nps.gov", "tpwd.texas.gov", "hotspringsoffroadpark.com", "www.fws.gov", "www.agfc.com", "www.wildlifedepartment.com", "www.travelok.com", "drivetexas.org",         # links to rules and hiking information of parks and refuges
+    "www.nps.gov", "tpwd.texas.gov", "hotspringsoffroadpark.com", "www.fws.gov", "www.agfc.com", "www.arkansas.com", "www.wildlifedepartment.com", "www.travelok.com", "drivetexas.org",         # links to rules and hiking information of parks and refuges
     "www.oregon.gov", "www.eldoradocounty.ca.gov", "baxterstatepark.org", "dec.ny.gov",                                     # links to rules on the place pages
     "www.michigan.gov", "dnr.wisconsin.gov", "www.dnr.state.mn.us", "superiorhiking.org", "www.co.jackson.wi.us",      # links to the states', county's and club's own trail pages
     "trailsheaven.com", "windrockpark.com", "dwr.virginia.gov", "www.eregulations.com",      # links to trail systems and rules
