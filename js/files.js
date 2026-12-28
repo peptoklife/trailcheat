@@ -198,7 +198,8 @@
       src = p.src ? '' : osm ? 'Forest Service, BLM, state, USGS and OpenStreetMap records, put together: this map does not keep which of them drew this line' : 'Forest Service road records';
       if (source === 'roads_added') {
         var label = (LEGEND[{ main: 'roadMain', open: 'roadOpen', unclear: 'roadUnclear' }[p.kind]] || LEGEND.roadOther).label;
-        say.push('Status: ' + (p.open ? 'BLM lists it as open to all motor vehicles' : B.VIA[p.via] ? 'Part of a route BLM lists as open' + (p.via === 'B' ? ', but no record for this piece' : ', but not listed open here') : label) + '.');
+        var shutNow = p.open && B.closedWords(p.note, { day: day, text: dayText });
+        say.push('Status: ' + (p.open ? 'BLM lists it as open to all motor vehicles' + (shutNow ? ', but ' + shutNow : '') : B.VIA[p.via] ? 'Part of a route BLM lists as open' + (p.via === 'B' ? ', but no record for this piece' : ', but not listed open here') : label) + '.');
         if (B.VIA[p.via]) { say.push(B.VIA[p.via]); if (p.via !== 'B') flag = 'not on BLM land here, not listed'; }
         if (p.off) { say.push('On this BLM ground motor vehicles may use only the routes on BLM\u2019s list, and this one is not on it. Ask BLM before you drive it.'); flag = 'not on BLM\u2019s list'; }
         if (p.differs) { say.push('Records differ: OpenStreetMap marks it closed or private. Check the signs and ask the land manager.'); flag = flag || 'records differ, may be closed'; }
@@ -221,7 +222,8 @@
         var state = p.by || /^State record/.test(p.note || '');      // only the state has it: no listing by BLM
         if (p.use) say.push((p.by ? 'The state lists it as' : state ? 'Only the state’s record says motor vehicles are allowed. Recorded as' : B.VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as') + ': ' + p.use + '.');
         var fitsNote = B.useFits(p);
-        if (p.motor && p.use && !B.VIA[p.via]) say.push('Motorcycles: ' + (/ATVs only/i.test(p.note || '') ? 'not said, ask' : fitsNote === 'Street-legal' || p.use === 'Not for motor vehicles' ? 'not listed' : 'listed') + '. ATVs: ' + (fitsNote === 'ATV trail' || fitsNote === 'UTV trail' || fitsNote === 'All vehicles' ? 'listed' : 'not listed') + '. UTVs: ' + (fitsNote === 'UTV trail' || fitsNote === 'All vehicles' ? 'listed' : fitsNote === 'ATV trail' ? 'not listed, ask about width' : 'not listed') + '.');
+        var yes = B.closedWords(p.note, { day: day, text: dayText }) || 'listed';
+        if (p.motor && p.use && !B.VIA[p.via]) say.push('Motorcycles: ' + (/ATVs only/i.test(p.note || '') ? 'not said, ask' : fitsNote === 'Street-legal' || p.use === 'Not for motor vehicles' ? 'not listed' : yes) + '. ATVs: ' + (fitsNote === 'ATV trail' || fitsNote === 'UTV trail' || fitsNote === 'All vehicles' ? yes : 'not listed') + '. UTVs: ' + (fitsNote === 'UTV trail' || fitsNote === 'All vehicles' ? yes : fitsNote === 'ATV trail' ? 'not listed, ask about width' : 'not listed') + '.');
         else if (p.motor && !p.use) say.push('The record does not say which vehicles.');
         if (p.motor && B.VIA[p.via]) { say.push(B.VIA[p.via]); flag = flag || 'not on BLM land here, not listed'; }
         limit(p.note);

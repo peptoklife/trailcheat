@@ -176,7 +176,43 @@ if (before < 0) {
   }));
   console.log(seen.size + ' different records: popup, filter and planner differ ' + split + ' times; the kept records are wrong ' + cases + ' times');
 }
+// ---- Limits in a note (width, dates, one kind of machine): the ride view as js/ride.js really filters it, the planner and the popup's rows
+// Kept because a review asked: a UTV on a road that BLM lists and Idaho Parks limits to 50 inches. Hidden in the ride view, so never on a route.
+let limits = 0, limited = 0;
+if (before < 0) {
+  Object.assign(says, { '!=': a => a[0] !== a[1] });
+  const part = (from, to) => { const i = ride.indexOf(from), j = ride.indexOf(to, i); if (i < 0 || j < 0) throw new Error('js/ride.js has no ' + from); return ride.slice(i, j); };
+  // what filters() leans on, cut out of the file: the words it reads, the dates, the note's reading and the filters themselves
+  const view = vm.runInContext('(function (B, VEHICLES) { var kind, dayIs, notes, on = true, day = { value: "" };\n' + part('  var ASK =', '  function today') + part('  function today', '  function dayNumber') +
+    'function dayNumber() { return dayIs; }\n' + part('  // "06/16-09/14" in the data', '  // BLM words like') + part('  function closedNote', '  function limitsSeen') + part('  function limitsSeen', '  function narrow') +
+    part('  function filters()', '  // ---- A closure wins over a record') + 'return { at: function (k, d) { kind = k; dayIs = d; return filters(); }, words: B.closedWords }; })', box);
+  const has = (e, p) => !Array.isArray(e) ? e : e[0] === 'has' ? e[1] in p : e[0] === 'literal' || e[0] === 'get' ? run(e, p) : ['all', 'any', '!', 'in', '==', '!=', '<=', '>='].includes(e[0]) ? says[e[0]](e.slice(1).map(x => has(x, p))) : run(e, p);
+  const words = ['BLM: ', 'State record: '].flatMap(by => [48, 50, 60, 65].map(w => by + 'Only vehicles ' + w + ' inches wide or less'))
+    .concat(['State record: Closed January 1 - July 31', 'BLM: Closed December 1 - April 15', 'BLM: Closed December 1 - April 15. Only vehicles 50 inches wide or less', 'State record: Only vehicles 50 inches wide or less. Closed March 1 - May 22']);
+  const lines = words.flatMap(note => [['roads_added', { open: true, kind: 'open', note }], ['roads_added', { kind: 'other', note }]]
+    .concat(['ATV trail', 'UTV trail', 'All vehicles'].map(use => ['trails', { motor: true, use, note }])));
+  lines.forEach(([l, raw]) => {
+    const p = box.VEHICLES.barred({ ...raw }), rec = ['B', '', p.use || (p.open ? 'open' : 'road'), p.note].concat(p.bars ? [p.bars] : []);
+    if (p.open) rec[2] = 'road';                // as tools/build_routes.py writes a road with a note
+    const B = { width50: NARROW, held: n => n === l ? [{ properties: p }] : [] }, site = view(B, box.VEHICLES);
+    ['car', 'utv', 'atv', 'motorcycle'].forEach(kind => DAYS.concat(1225).forEach(d => {
+      const f = site.at(kind, d), j = box.judge(['track', {}], rec, 1, kind, d);
+      const on = l === 'trails' ? (has(f.blm, p) ? 'green' : has(f.unsure, p) ? 'dashed' : 'hidden') : has(f.open, p) ? 'green' : has(f.askOpen, p) ? 'dashed' : has(f.roads, p) ? 'plain' : 'hidden';
+      limited++;
+      const wrong = [];
+      // An ATV trail is drawn dashed for a UTV ("not listed, ask about width"); the planner is stricter and keeps off it.
+      if ((on === 'hidden') !== !j && !(on === 'dashed' && !j && kind === 'utv' && p.use === 'ATV trail')) wrong.push('ride view ' + on + ', planner ' + (j ? 'goes there' : 'keeps off'));
+      if (j && on !== 'green' && j.say & box.F.listed) wrong.push('ride view ' + on + ', planner says listed');
+      if (kind === 'utv' && /Only vehicles (48|50) /.test(p.note) && (j || on === 'green' || (on !== 'hidden' && p.use !== 'ATV trail'))) wrong.push('a UTV over 50 inches: ' + on + (j ? ', routed' : ''));
+      const shut = [...p.note.matchAll(/Closed (\w+) (\d+) - (\w+) (\d+)/g)].some(m => { const n = (w, x) => ('JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(w.slice(0, 3)) / 3 + 1) * 100 + +x, a = n(m[1], m[2]), b = n(m[3], m[4]); return a <= b ? d >= a && d <= b : d >= a || d <= b; });
+      const row = site.words(p.note, { day: d, text: 'that day' });
+      if (shut !== /^closed on that day, listed \d\d\/\d\d to \d\d\/\d\d$/.test(row) || !shut && row) wrong.push('popup row "' + row + '" on a day that is ' + (shut ? 'closed' : 'open'));
+      if (wrong.length && limits++ < 8) console.log('A LIMIT READ TWO WAYS', kind, d, JSON.stringify(p), wrong.join('; '));
+    }));
+  });
+  console.log(limited + ' limits in notes: ride view, planner and popup differ ' + limits + ' times');
+}
 if (process.argv.includes('--show')) console.log(shown.slice(0, 25).join('\n'));
 if (sample.length) console.log(sample.length + ' routes in the sample: ' + asked + ' compared, ' + none + ' without a record there, ' + gone + ' no longer in the files');
 if (gone > sample.length / 4) console.log('TOO MANY are gone: ask for a new sample (tools/check_vehicles.py --ask)');
-process.exitCode = shown.length || split || cases || gone > sample.length / 4 ? 1 : 0;
+process.exitCode = shown.length || split || cases || limits || gone > sample.length / 4 ? 1 : 0;
