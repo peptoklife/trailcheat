@@ -282,7 +282,7 @@ def main():
                 for name in h["names"] + h.get("land", []):
                     if any((m + " ").startswith(bare(name) + " ") for m in mine):
                         hit.setdefault(name, set()).add(f["properties"].get("name"))
-        if not hit:
+        if not hit and not h.get("ground"):                # closed ground answers by its place: it may hold no road or trail
             wrong(f"no {'road or trail' if h.get('ride') else 'trail'} in {h['area']} by these names in the box")
         elif "-v" in sys.argv:
             print(h["id"], {k: sorted(str(x) for x in v)[:6] for k, v in hit.items()}, "| no trail:", [x for x in h["names"] if x not in hit])
