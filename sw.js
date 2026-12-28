@@ -116,26 +116,36 @@ async function site(event, url, stored) {
   var code = /[.](?:js|css)$/.test(url.pathname) || /^(script|worker|sharedworker|style)$/.test(req.destination);
   var pin = page ? '' : await edition(event.clientId);
   var reader = /\/js\/.*[.]json$/.test(url.pathname);
-  var entry = code && !pin ? null : await saved(key, pin && (code || reader) ? pin : '');
+  var entry = await saved(key, pin && (code || reader) ? pin : '');
   var copy = entry && entry.response;
   async function useCopy() {
     if (page || req.destination === 'worker' || req.destination === 'sharedworker') {
       await remember(event.resultingClientId, entry.name);
     }
-    if (keyOf(url) === ROOT + 'layers/permits.json') {
+    if (code && !pin && entry.name) await remember(event.clientId, entry.name);
+    if (key === ROOT + 'layers/permits.json') {
+      var editionReader = await saved(ROOT + 'saved-closure-reader', pin);
+      if (!editionReader) return copy;
       var headers = new Headers(copy.headers);
       headers.set('X-No-Signal', '1');
       return new Response(copy.body, { status: copy.status, statusText: copy.statusText, headers: headers });
     }
     return copy;
   }
-  // A live page must never silently run old code. A saved page must never
-  // borrow code from a newer copy, even if its original cache was removed.
+  // A saved page stays with its own edition. A live page losing signal
+  // needs its lazy scripts and workers from the last complete copy.
   if (code && !page) {
     if (pin) return copy ? useCopy() : Response.error();
-    if (offline()) return Response.error();
-    try { return await within(whole(req), FILE_WAIT); }
-    catch (e) { if (e.name !== 'AbortError') heard(false); return Response.error(); }
+    if (offline()) return copy ? useCopy() : Response.error();
+    try {
+      var freshCode = await within(whole(req), FILE_WAIT);
+      if (freshCode.status >= 500 && copy) return useCopy();
+      return freshCode;
+    } catch (e) {
+      if (e.name === 'AbortError') return Response.error();
+      heard(false);
+      return copy ? useCopy() : Response.error();
+    }
   }
   if (pin && reader && !copy) return Response.error();
   if (!copy) {

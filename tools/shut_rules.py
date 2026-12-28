@@ -4,18 +4,19 @@ The trip planner (js/plan-worker.js, "Closures") leaves a road out on the days a
 with a "Closed" rule says by hand what the words mean: "shut" is a list of closures, or one sentence why the planner does nothing.
   name    what is closed, for people              who    "all", "motor", "wheels" (motors and bicycles) or a list of ways to travel
   on      exactly these names or numbers          way 1  only along the lines in "way" of the place     in  only inside these boxes     not  never these names
+  shape 1 every road inside the outline of the place ("shape"), but not the highways through it: only where the words close all of them to "who"
   days    [first, last] as in the rule; an empty or missing last one: no end is known, and it stays closed until somebody has read that it is open
   late 1  a yearly closure that can go on after its last day ("until the road is dry"; "dry" or "longer" in the rule): used last for 93 days after it
   usual   the day by which the agency itself says it usually opens or plans to ("late May or June": June 30): from then on used last, with "check first"
   unsure  a sentence: why the words do not settle who, where or when. Used last and said, never left out
-A road is left out only by its name or number: an outline alone would close the open roads in it, so it is always "unsure".
+A road is left out only by its name or number: an outline alone would close the open roads in it, so it is always "unsure" ("shape" is for words that close them all).
 tools/check_permits.py calls wrong(), tools/check_first.py calls due(); tools/check_shut.js tests the same against the planner's roads.
 """
 import datetime
 import re
 
 KINDS = ("car", "utv", "atv", "motorcycle", "bicycle", "foot")
-FIELDS = {"name", "who", "days", "late", "usual", "way", "on", "not", "in", "unsure"}
+FIELDS = {"name", "who", "days", "late", "usual", "way", "on", "not", "in", "unsure", "shape"}
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 ONCE, YEARLY = r"\d{4}-\d\d-\d\d", r"\d\d-(\d\d|sat1|sun1|mon1|tue1)"
 
@@ -130,11 +131,13 @@ def wrong(h):
         who = s.get("who")
         if not (who in ("all", "motor", "wheels") or isinstance(who, list) and who and set(who) <= set(KINDS)):
             bad("who: all, motor, wheels or a list of " + ", ".join(KINDS))
-        if not (s.get("on") or s.get("in") or s.get("way")):
+        if s.get("shape", 1) != 1 or s.get("shape") and not h.get("shape"):
+            bad("shape is 1, and the place needs its outline")
+        if not (s.get("on") or s.get("in") or s.get("way") or s.get("shape")):
             bad("says nowhere what is closed (on, in or way)")
         if s.get("way", 1) != 1 or s.get("way") and not h.get("way"):
             bad("way is 1, and the place needs its lines")
-        if not (s.get("on") or s.get("unsure")):
+        if not (s.get("on") or s.get("unsure") or s.get("shape")):
             bad("an outline or a line alone never leaves a road out: name the roads (on), or say why it is unsure")
         for b in s.get("in", []):
             if not (len(b) == 4 and b[0] < b[2] and b[1] < b[3] and b[0] <= h["box"][2] and b[2] >= h["box"][0] and b[1] <= h["box"][3] and b[3] >= h["box"][1]):

@@ -56,6 +56,11 @@ function trip(g, from, to, shut, date, kind) {
   is('unsure: a way round that is not six times as long comes first', trip(g, P(-6, 5), P(6, 5), place(Object.assign({}, main, { unsure: 'Why.' }))), { ok: true, km: 17 });
   is('unsure and the only way: used, and said', trip(g, A, P(0, -5), place(Object.assign({}, main, { unsure: 'Why.' }))), { ok: true, km: 11, maybe: ['x/0'] });
   is('a box instead of a line', trip(g, A, B, place({ name: 'Main Road', who: 'motor', in: [[-110.015, 39.99, -109.98, 40.01]], on: ['main road'] })), { ok: true, km: 28, around: ['x/0'] });
+  const square = (w, s, e, n) => [P(w, s), P(e, s), P(e, n), P(w, n), P(w, s)], ground = (outline, more) => place(Object.assign({ name: 'A park', who: ['atv', 'utv'], shape: 1 }, more), { shape: outline });
+  is('an outline closed to some machines: every road in it, for them only', ['utv', 'motorcycle', 'car', 'foot'].map(k => trip(g, A, B, ground([[square(-1.5, -1, 2, 1)]]), '2027-01-10', k).km), [28, 10, 10, 10]);
+  is('a hole in the outline is not part of it', [P(4, -3), P(0, -3)].map((to, i) => trip(g, [P(4, -1), P(0, -1)][i], to, ground([[square(-2, -6, 6, -0.1), square(3, -5, 5, -0.2)]]), '2027-01-10', 'utv').ok), [true, false]);
+  is('two outlines', trip(g, A, P(-6, -5), ground([[square(1, -1, 2, 1)], [square(-7, -4, -5, -2)]]), '2027-01-10', 'atv').ok, false);
+  is('the road outside the outline stays open', trip(g, B, P(2.4, 0), ground([[square(-1.5, -1, 2, 1)]]), '2027-01-10', 'utv'), { ok: true, km: 3 });
   is('a straight leg out of it', W.solve(g, 'car', 110, [P(0.5, 0), B], [false, true], '2027-01-10', shut), [{ straight: true, inside: [['x/0'], []], over: { 'x/0': 'shut' } }]);
   is('a box around the trip\'s square only', trip(g, A, B, place(main, { box: [-90, 30, -89, 31] })), { ok: true, km: 10 });
   is('another "shut" than this reads', trip(g, A, B, place({ name: 'x', who: 'nobody', on: ['12'] })), { ok: true, km: 10 });
@@ -86,7 +91,16 @@ function trip(g, from, to, shut, date, kind) {
   is('a span without its month', say('no @ (Dec 31-Jan 2, 5-10)', 101, 103, 107, 701), '-1 1 -1 1');
   is('a span that cannot be read', say('no @ (Nov-Mar, snow)', 101, 701), '-1? 1?');
   is('words in brackets inside', say('no @ (Nov-Mar, snow (wet))', 101, 701), '-1? 1?');
-  is('a day that does not exist', say('no @ (Feb 31-Mar 1)', 715, 1231), '1? 1?');
+  is('a day that does not exist: not read, so it refuses', [say('no @ (Feb 31-Mar 1)', 715, 1231), say('no @ April 01-Jun 39; Sep 01-Nov 15', 501, 801)], ['-1? -1?', '-1? -1?']);
+  is('a restriction by another word, its days written another way', ['private @ (Nov 1-Feb 15; Mar 1-May 15)', 'private @ (1 Nov-15 May)', 'private @ (Nov 1st-May 15th)', 'private @ (November to May)', 'agricultural @ (1 Nov-15 May)', 'no@(Dec 1 - Mai 1)'].map(c => say(c, 115, 715)), ['-1 1', '-1 1', '-1 1', '-1 1', '-1 1', '-1 1']);
+  is('days that cannot be read refuse', ['private @ (Dec 1 - spring)', 'no @ (10/15-04/01)', 'no @ (Nov 1-Easter)', 'no @ Dec 1-30/2'].map(c => say(c, 715)), ['-1?', '-1?', '-1?', '-1?']);
+  is('and stay refused behind a dated yes', say('no @ (Dec 1 - spring); yes @ (May-Oct)', 715), '-1?');
+  is('no days at all: said, not refused', ['no @ snow', 'no @ (>50" wide)', 'no @ (Mo-Fr 07:00-17:00)', 'private @ "school hours"'].map(c => say(c, 115)), ['1?', '1?', '1?', '1?']);
+  is('"winter" and weeks', [say('no @ winter', 115, 715), say('no @ week 2-17', 1220, 115, 420, 715)], ['-1? 1?', '1? -1? -1? 1?']);
+  is('with years: over, still on, not begun, no end', ['no @ (2018 Sep 04-2018 Oct 15)', 'no @ (May 2018-Oct 2018)', 'no @ (2026-02-26 to 2026-06-03)', 'no @ ([2021] Jun 07-[2021] Sep 30)', 'no @ (2018 Sep 04-2099 Oct 15)', 'no @ (May 2098-Oct 2099)', 'no @ (2018 Sep 04+)', 'no @ (2018 Nov 12-Apr 01)'].map(c => say(c, 910)), ['1?', '1?', '1?', '1?', '-1?', '-1?', '-1?', '-1?']);
+  is('two of them, one not over; and a width is no year', ['no @ (2098 Jan 1-2098 Jan 2, 2019 Jan 1-2019 Jan 2)', 'no @ (Nov 5, 2019-Nov 7, 2019)', 'no @ (width < 1200 mm)'].map(c => say(c, 910)), ['-1?', '1?', '1?']);
+  is('a yes with years, or with days that do not exist, opens nothing', ['yes @ (Nov 2025-May 2026)', 'yes @ (2018 Jun 01-2099 Oct 1)', 'yes @ (Jun 1-Jun 39)', 'yes @ winter'].map(c => ['-1', '1'].indexOf(String(W.access({ motor_vehicle: 'no', 'motor_vehicle:conditional': c }, 'car', 615).say))), [0, 0, 0, 0]);
+  is('BLM\u2019s words with a year, or a day that does not exist', ['BLM: Closed March 2026 - November 2026', 'BLM: Closed March 35 - June 15'].map(n => W.judge(['track', {}], ['B', '', 'All vehicles', n], 0, 'atv', 1201)), [null, null]);
   is('hours for the whole list', say('no @ (Mar-May,Sep-Nov 18:00-08:00)', 401), '1?');
   is('the day first', say('no @ 22 Oct - 15 Jun', 1021, 1022, 615, 616), '1 -1 -1 1');
   is('only a "no" is taken', say('permissive @ 22 Oct - 15 Jun', 1101), '1?');
@@ -110,6 +124,47 @@ function trip(g, from, to, shut, date, kind) {
   is('a trip followed: the road beside it', W.rejudge(g, 'car', [P(-1, 0.02), P(1.5, 0.02)], '2027-01-10', shut), {});
   is('a straight leg along it', W.solve(g, 'car', 110, [P(-2, 0), P(2.5, 0)], [false, true], '2027-01-10', shut)[0].over, { 'x/0': 'shut' });
   is('a straight leg across it', W.solve(g, 'car', 110, [P(0.5, 2), P(0.5, -2)], [false, true], '2027-01-10', shut)[0].over, undefined);
+  // A closed part that is less than half of its piece of road is closed all the same: [road before it, closed, open between, closed, road after it] in metres
+  const parts = (...m) => {
+    const at = m.reduce((o, x) => o.concat(o[o.length - 1] + x), [0]).map(x => -110 + x / 85275.8), all = at[at.length - 1];
+    const g = net([['Main Road (FR 0012)', 0, [at[0] - 0.02, 40], [at[0], 40]], ['Main Road (FR 0012)', 0, [at[0], 40], [all, 40]], ['Main Road (FR 0012)', 0, [all, 40], [all + 0.02, 40]]], names, [['unclassified', {}]]);
+    return trip(g, [at[0] - 0.01, 40], [all + 0.01, 40], place({ name: 'M', who: 'motor', on: ['12'], in: at.slice(1).filter((x, i) => i % 2 === 0 && at[i + 2] !== undefined).map((x, i) => [x, 39.9, at[2 * i + 2], 40.1]) })).ok;
+  };
+  is('14 m closed in a piece of 40 m', parts(13, 14, 13), false);
+  is('3 m closed in a piece of 31 m', parts(14, 3, 14), false);
+  is('7 m closed in a piece of 35 m', parts(14, 7, 14), false);
+  is('twice 25 m closed in a piece of 130 m', parts(0, 25, 80, 25, 0), false);
+  is('the same in a longer piece', parts(0, 25, 80, 25, 500), false);
+  is('a side road of the same name that only begins there stays open', trip(net([['Main Road (FR 0012)', 0, A, P(0, 0)], ['Main Road (FR 0012)', 0, P(0, 0), P(2, 0)], ['Spur', 0, A, P(-6, 0.6), P(0, 0.6)], ['Main Road (FR 0012)', 0, P(0, 0), P(0, 0.6)]], names, [['unclassified', {}]]), P(-6, 0.3), P(0, 0.4), place(Object.assign({}, main, { way: 1 }))).ok, true);
+  // A straight line through a place that is closed to everyone, and across a road that is closed to motors only
+  const cross = who => W.solve(g, 'car', 110, [P(0.5, 2), P(0.5, -2)], [false, true], '2027-01-10', place({ ...main, who }))[0].cross;
+  is('a straight leg across closed roads is said', [cross('all'), cross('motor'), cross(['utv'])], [{ 'x/0': 'shut' }, { 'x/0': 'shut' }, undefined]);
+  is('and through a junction of it', W.solve(g, 'car', 110, [P(0, 2), P(0, -2)], [false, true], '2027-01-10', place({ ...main, who: 'all' }))[0].cross, { 'x/0': 'shut' });
+  is('a straight leg that begins on the open part and leaves it', W.solve(g, 'car', 110, [P(3, 0), P(3, 2)], [false, true], '2027-01-10', shut), [{ straight: true }]);
+  is('a trip followed: over a closed stretch of 17 m', W.rejudge(g, 'car', [P(-3, 0), P(3, 0)], '2027-01-10', place({ name: 'M', who: 'motor', on: ['12'], in: [[-110.0101, 39.99, -110.0099, 40.01]] })), { 'x/0': 'shut' });
+  is('a trip followed: over a closed stretch of 4 m', W.rejudge(g, 'car', [[-110.05996, 40], [-109.94, 40]], '2027-01-10', place({ name: 'M', who: 'motor', on: ['12'], in: [[-110.01, 39.99, -110.00995, 40.01]] })), { 'x/0': 'shut' });
+  // A followed trip on another day: seasons in the roads' own records
+  const summer = net([['Main Road (FR 0012)', 0, A, P(0, 0)], ['Main Road (FR 0012)', 1, P(0, 0), B], ['Side Road', 1, P(-6, 0.004), P(0, 0.004)]], names, [['unclassified', {}], ['unclassified', { 'access:conditional': 'no @ (Jul-Aug)' }]]);
+  is('followed into its closed season', W.seasons(summer, 'car', [A, P(0, 0), B], [630], [701]).shut, [['Main Road (FR 0012)', 'no @ (Jul-Aug)']]);
+  is('a trip of 20 m on it', W.seasons(summer, 'car', [P(1, 0), P(1.02, 0)], [630], [701]).shut.length, 1);
+  is('followed on the part without a season, a closed road 4 m beside it', W.seasons(summer, 'car', [A, P(-1, 0)], [630], [701]).shut, []);
+  is('a trip followed on an open road 4 m beside a closed one', W.rejudge(net([['Main Road (FR 0012)', 0, A, B], ['Other Road', 0, P(-6, 0.004), P(6, 0.004)]], names, [['unclassified', {}]]), 'car', [P(-1, 0.004), P(1, 0.004)], '2027-01-10', shut), {});
+  const halves = net([['Main Road (FR 0012)', 0, A, B], ['Long Way', 1, B, A]], names, [['unclassified', { oneway: 'yes', 'access:conditional': 'no @ (Jul-Aug)' }], ['unclassified', { oneway: 'yes' }]]);
+  is('a road in two halves on one line: only the half that is driven', [[B, A], [A, B]].map(l => W.seasons(halves, 'car', l, [630], [701]).shut.length), [0, 1]);
+  is('a gate on the road beside it', W.seasons(net([['Main Road (FR 0012)', 0, A, B], ['Other Road', 0, P(-6, 0.002), P(0, 0.002)], ['Other Road', 0, P(0, 0.002), P(6, 0.002)]], names, [['unclassified', {}]], [[P(0, 0.002), { 'access:conditional': 'no @ (Jul-Aug)' }]]), 'car', [A, P(0, 0), B], [630], [701]).shut, []);
+  is('followed the other way about: its season has begun', W.seasons(summer, 'car', [A, P(0, 0), B], [701], [901]).shut, []);
+  is('followed, and the day it was planned for is not known', W.seasons(summer, 'car', [A, P(0, 0), B], undefined, [701]).shut.length, 1);
+  is('a gate with a season', W.seasons(gated(on, { motor_vehicle: 'yes', 'motor_vehicle:conditional': 'no @ (Jul-Aug)' }), 'car', [A, P(0, 0), B], [630], [701]).shut, [['a gate', 'no @ (Jul-Aug)']]);
+  // A dated "no" on a broader word than the one that says yes
+  const day = (t, kind, ...days) => days.map(d => W.access(t, kind, d).say).join(' ');
+  is('"foot=designated", and a season for everyone', day({ foot: 'designated', 'access:conditional': 'no @ (Nov 1-May 15)' }, 'foot', 110, 701), '-1 1');
+  is('"motor_vehicle=yes", and a season for everyone', day({ motor_vehicle: 'yes', 'access:conditional': 'no @ (Nov-May)' }, 'car', 110, 701), '-1 1');
+  is('the narrower word has dates of its own', day({ foot: 'yes', 'foot:conditional': 'no @ (Dec)', 'access:conditional': 'no @ (Nov-May)' }, 'foot', 110, 1210), '1 -1');
+  is('a closure to February 28 holds on February 29', [day({ motor_vehicle: 'yes', 'motor_vehicle:conditional': 'no @ (Nov 1-Feb 28)' }, 'car', 229, 301), day({ motor_vehicle: 'yes', 'motor_vehicle:conditional': 'no @ (1 Nov-28 Feb)' }, 'car', 229, 301)], ['-1 1', '-1 1']);
+  is('and one that opens to February 28 does not open it', day({ motor_vehicle: 'no', 'motor_vehicle:conditional': 'yes @ (Nov 1-Feb 28)' }, 'car', 228, 229), '1 -1');
+  is('BLM\u2019s words to February 28', [229, 301].map(d => !!W.judge(['track', {}], ['B', '', 'All vehicles', 'BLM: Closed December 1 - February 28'], 0, 'car', d)), [false, true]);
+  is('the season is for motors, and this is a walker', day({ foot: 'yes', 'motor_vehicle:conditional': 'no @ (Nov-May)' }, 'foot', 110), '1');
+  is('a dated "yes" on a broader word opens nothing', day({ foot: 'no', 'access:conditional': 'yes @ (Nov-May)' }, 'foot', 110), '-1');
   const c = W.cut(g, shut), sum = a => Math.round(a.len.slice(0, a.e).reduce((x, y) => x + y, 0) / 10);
   is('the cut keeps every metre', [c.e - g.e, sum(c)], [2, sum(g)]);
 }
@@ -119,6 +174,7 @@ is('every year, over New Year', ['2026-11-09', '2026-11-10', '2027-01-01', '2027
 is('every year, in summer', ['2027-05-14', '2027-05-15', '2027-09-30', '2027-10-01'].map(on(['05-15', '09-30'])), ['', 'shut', 'shut', '']);
 is('through the Sunday of the first weekend in April', ['2027-04-04', '2027-04-05', '2029-04-08', '2029-04-09'].map(on(['01-01', '04-sun1'])), ['shut', '', 'shut', '']);
 is('to the first Saturday of April', ['2027-04-03', '2027-04-04', '2028-04-01', '2028-04-02'].map(on(['01-01', '04-sat1'])), ['shut', '', 'shut', '']);
+is('to the end of February, in a leap year too', ['2028-02-28', '2028-02-29', '2028-03-01', '2027-03-01'].map(on(['11-01', '02-28'])), ['shut', 'shut', '', '']);
 is('to Labor Day', ['2027-09-06', '2027-09-07', '2028-09-04', '2028-09-05'].map(on(['01-01', '09-mon1'])), ['shut', '', 'shut', '']);
 is('from the day after Labor Day', ['2027-09-06', '2027-09-07', '2028-09-04', '2028-09-05', '2029-01-10'].map(on(['09-tue1', '06-14'])), ['', 'shut', '', 'shut', 'shut']);
 is('every year, and longer', ['2027-05-15', '2027-05-16', '2027-08-16', '2027-08-17', '2027-12-31'].map(on(['01-01', '05-15'], { late: 1 })), ['shut', 'after', 'after', '', '']);
@@ -195,7 +251,25 @@ const TRIPS = [
   ['Tuscobia Trail in Price County, winter', ['clamlake'], 'atv', '2027-01-10', [-90.66, 45.907], [-90.46, 45.933], 'tuscobia-price/0', 'off'],
   ['Tuscobia Trail in Price County, summer', ['clamlake'], 'atv', '2027-07-15', [-90.66, 45.907], [-90.46, 45.933], 'tuscobia-price/0', 'free'],
   ['Brighton to Park City in January', ['parkcity', 'saltlakecity'], 'car', '2027-01-10', [-111.583, 40.603], [-111.499, 40.622], 'guardsman-pass/0', 'off'],
-  ['Kitchen Creek Road below its gate stays open', ['cuyamaca'], 'car', '2027-03-01', [-116.45, 32.745], [-116.45, 32.755], 'kitchen-creek-road/0', 'free']
+  ['Kitchen Creek Road below its gate stays open', ['cuyamaca'], 'car', '2027-03-01', [-116.45, 32.745], [-116.45, 32.755], 'kitchen-creek-road/0', 'free'],
+  ['Mud Springs trails by bicycle, April 16', ['moab'], 'bicycle', '2027-04-16', [-109.41005, 38.43555], [-109.42004, 38.43297], 'mud-springs/0', 'off'],
+  ['Mud Springs trails by bicycle, July 18', ['moab'], 'bicycle', '2027-07-18', [-109.41005, 38.43555], [-109.42004, 38.43297], 'mud-springs/0', 'off'],
+  ['Mud Springs trails on foot, April 16', ['moab'], 'foot', '2027-04-16', [-109.41005, 38.43555], [-109.42004, 38.43297], 'mud-springs/0', 'off'],
+  ['Mud Springs trails on foot, August 1', ['moab'], 'foot', '2027-08-01', [-109.41005, 38.43555], [-109.42004, 38.43297], 'mud-springs/0', 'off'],
+  ['Mud Springs trails on foot, October 1', ['moab'], 'foot', '2027-10-01', [-109.41005, 38.43555], [-109.42004, 38.43297], 'mud-springs/0', 'off'],
+  ['Mud Springs trails by bicycle, August 1', ['moab'], 'bicycle', '2027-08-01', [-109.41005, 38.43555], [-109.42004, 38.43297], 'mud-springs/0', 'off'],
+  ['Mud Springs trails by bicycle, October 1', ['moab'], 'bicycle', '2027-10-01', [-109.41005, 38.43555], [-109.42004, 38.43297], 'mud-springs/0', 'off'],
+  ['The road to the Confluence by car', ['moab'], 'car', '2026-12-28', [-109.86205, 38.15896], [-109.86854, 38.1784], 'confluence-road-damage/0', 'off'],
+  ['Elephant Hill\'s loop beside it stays open', ['moab'], 'car', '2026-12-28', [-109.86205, 38.15896], [-109.84255, 38.15186], 'confluence-road-damage/0', 'free'],
+  ['Colorado River Overlook Road by car', ['moab'], 'car', '2026-12-28', [-109.76053, 38.17504], [-109.78536, 38.19401], 'overlook-road-washout/0', 'off'],
+  ['Colorado River Overlook Road by bicycle', ['moab'], 'bicycle', '2026-12-28', [-109.76053, 38.17504], [-109.78536, 38.19401], 'overlook-road-washout/0', 'free'],
+  ['Highway 128 through the works on foot', ['moab'], 'foot', '2026-12-28', [-109.57461, 38.60272], [-109.53, 38.6117], 'river-road-works/0', 'off'],
+  ['Highway 128 through the works by car', ['moab'], 'car', '2026-12-28', [-109.57461, 38.60272], [-109.53, 38.6117], 'river-road-works/0', 'free'],
+  ['Fish Creek Wash in Anza-Borrego, UTV', ['ocotillowells'], 'utv', '2027-01-10', [-116.2126, 33.0040], [-116.23, 33.025], 'anza-borrego/0', 'off'],
+  ['Fish Creek Wash in Anza-Borrego, dirt bike', ['ocotillowells'], 'motorcycle', '2027-01-10', [-116.2126, 33.0040], [-116.23, 33.025], 'anza-borrego/0', 'free'],
+  ['Pumpkin Patch Trail in Ocotillo Wells, UTV', ['ocotillowells'], 'utv', '2027-01-10', [-116.08999, 33.20625], [-116.0866, 33.21786], 'anza-borrego/0', 'free'],
+  ['Red Rock State Park on foot', ['jerome', 'sedona'], 'foot', '2026-12-28', [-111.83218, 34.81244], [-111.83073, 34.80874], 'red-rock-state-park/0', 'off'],
+  ['Slide Rock State Park by bicycle', ['sedona'], 'bicycle', '2026-12-28', [-111.7527, 34.9430], [-111.7539, 34.9474], 'slide-rock-state-park/0', 'off']
 ];
 TRIPS.forEach(([what, squares, kind, date, from, to, key, want]) => {
   const list = areas.filter(a => squares.includes(a.id)), h = rules.filter(r => r.id === key.split('/')[0]);
