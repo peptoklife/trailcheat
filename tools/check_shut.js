@@ -233,7 +233,17 @@ function trip(g, from, to, shut, date, kind) {
   const day = (t, kind, ...days) => days.map(d => W.access(t, kind, d).say).join(' ');
   is('"foot=designated", and a season for everyone', day({ foot: 'designated', 'access:conditional': 'no @ (Nov 1-May 15)' }, 'foot', 110, 701), '-1 1');
   is('"motor_vehicle=yes", and a season for everyone', day({ motor_vehicle: 'yes', 'access:conditional': 'no @ (Nov-May)' }, 'car', 110, 701), '-1 1');
-  is('the narrower word has dates of its own', day({ foot: 'yes', 'foot:conditional': 'no @ (Dec)', 'access:conditional': 'no @ (Nov-May)' }, 'foot', 110, 1210), '1 -1');
+  is('a narrower season cannot cancel a closure for everyone', day({ foot: 'yes', 'foot:conditional': 'no @ (Dec)', 'access:conditional': 'no @ (Nov-May)' }, 'foot', 110, 1210, 701), '-1 -1 1');
+  is('a summer permit does not hide the winter closure', day({ foot: 'yes', 'foot:conditional': 'permit @ (Jun 1-Sep 30)', 'access:conditional': 'no @ (Nov 1-May 15)' }, 'foot', 115, 715), '-1 1');
+  is('a motor permission does not stop the search for a wider closure', day({ atv: 'yes', 'motor_vehicle:conditional': 'yes @ (May 1-Nov 30)', 'access:conditional': 'no @ (Jun 1-Aug 31)' }, 'atv', 715, 915), '-1 1');
+  for (const kind of ['foot', 'bicycle']) {
+    const closed = ['X', 'Closed trail', 'all'];
+    for (const cls of ['path', 'track']) {
+      const judge = (flag, same) => W.judge([cls, {}], closed, flag, kind, 115, same);
+      is(kind + ' on a closed ' + cls, judge(0, true), null);
+      is(kind + ' near a closed ' + cls, [judge(16, true), judge(0, false)].map(r => !!r && !!(r.say & 8)), [true, true]);
+    }
+  }
   is('a closure to February 28 holds on February 29', [day({ motor_vehicle: 'yes', 'motor_vehicle:conditional': 'no @ (Nov 1-Feb 28)' }, 'car', 229, 301), day({ motor_vehicle: 'yes', 'motor_vehicle:conditional': 'no @ (1 Nov-28 Feb)' }, 'car', 229, 301)], ['-1 1', '-1 1']);
   is('and one that opens to February 28 does not open it', day({ motor_vehicle: 'no', 'motor_vehicle:conditional': 'yes @ (Nov 1-Feb 28)' }, 'car', 228, 229), '1 -1');
   is('BLM\u2019s words to February 28', [229, 301].map(d => !!W.judge(['track', {}], ['B', '', 'All vehicles', 'BLM: Closed December 1 - February 28'], 0, 'car', d)), [false, true]);
