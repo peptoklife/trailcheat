@@ -96,10 +96,10 @@ var VEHICLES = (function () {
     // open on any day, and none is listed for sure.
     if ((/^(2|4|6|8|10|12|17)$/.test(s) || /Seasonal/.test(p.rule || '')) && !CLASSES.some(function (k) { return p[k] && p[k] !== YEAR; })) {
       p.seasonal = p.nodates = true;
-      if (!narrow && (every || street || p.jeep || p.car || p.wide || named('car'))) p.ask_car = YEAR;
-      if (every || lets || p.atv || named('atv')) p.ask_atv = YEAR;
+      if (!narrow && !single && (every || street || p.jeep || p.car || p.wide || named('car'))) p.ask_car = YEAR;
+      if (!single && !street && (every || lets || p.atv || named('atv'))) p.ask_atv = YEAR;
       if (!narrow && (p.ask_atv || p.wide)) p.ask_utv = YEAR;
-      if (every || lets || single || p.motorcycle || named('motorcycle')) p.ask_motorcycle = YEAR;
+      if (!street && (every || lets || single || p.motorcycle || named('motorcycle'))) p.ask_motorcycle = YEAR;
       CLASSES.forEach(function (k) { delete p[k]; });
       return p;
     }
@@ -175,7 +175,7 @@ var VEHICLES = (function () {
   // The vehicles of p.bars that the land's own agency does list: only there do the two records disagree. s: the layer; for a Forest Service route after settle().
   function doubted(s, p) {
     var b = p.bars || '', lets = s === 'roads_added' ? (p.open ? 'cmau' : '') : s === 'trails' ? (p.motor && !p.by && !/State record: motor vehicles allowed/.test(p.note || '') ? { 'Motorcycle single track': 'm', 'ATV trail': 'ma', 'UTV trail': 'mau', 'All vehicles': 'cmau' }[p.use] || '' : '')
-      : (p.jeep || p.car ? 'c' : '') + (p.motorcycle ? 'm' : '') + (p.atv ? 'au' : '');
+      : (p.jeep || p.car ? 'c' : '') + (p.motorcycle ? 'm' : '') + (p.atv ? WIDTH50.indexOf(String(p.symbol)) >= 0 ? 'a' : 'au' : '');
     return lets.split('').filter(function (k) { return b.indexOf(k) >= 0; }).join('');
   }
 
@@ -216,6 +216,39 @@ var VEHICLES = (function () {
     out.push(['moto', 'Motorcycles', p.motorcycle ? dates(p.motorcycle) : p.ask_motorcycle ? blank('motorcycle') : NO]);
     return out;
   }
-  return { zones: zones, days: days, number: number, watchDay: watchDay, width50: WIDTH50, dates: dates, settle: settle, words: words, barred: barred, doubted: doubted, stateWords: stateWords };
+  // Names of roads and trails, compared in one way by the map (js/permits.js) and the trip planner (js/plan-worker.js).
+  // plain: "Mt. Baker Hwy" and "Mount Baker Highway" are both "mount baker highway"
+  var LONG = { rd: 'road', trl: 'trail', tr: 'trail', hwy: 'highway', hiway: 'highway', mt: 'mount', mtn: 'mountain', mtns: 'mountains', ave: 'avenue', av: 'avenue', blvd: 'boulevard', pkwy: 'parkway', ln: 'lane', cyn: 'canyon', crk: 'creek', ck: 'creek', spgs: 'springs', spg: 'spring', ft: 'fort', pt: 'point', rte: 'route', rt: 'route' };
+  var SIDES = { n: 'north', s: 'south', e: 'east', w: 'west' };
+  function plainName(name) {
+    var all = String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/(^| )0+(?=\d)/g, '$1').split(' ');
+    return all.map(function (w, i) {
+      var last = i === all.length - 1;
+      if (w === 'st') return last && i ? 'street' : i ? w : 'saint';
+      if (w === 'dr') return last && i ? 'drive' : w;
+      if (SIDES[w] && !last && !i && /^[a-z]{2}/.test(all[1])) return SIDES[w];
+      return i || w === 'mt' || w === 'ft' || w === 'pt' ? Object.prototype.hasOwnProperty.call(LONG, w) ? LONG[w] : w : w;
+    }).join(' ');
+  }
+  // The name without the word for its kind: "Camp Rock Rd" and "Camp Rock Road" are "camp rock". loose: without the side as well, so that "South Puerto Blanco" is Puerto Blanco Drive
+  // and "Volcano Highway" is Volcano Road. The word "trail" stays: Skyline Trail is not Skyline Drive.
+  function core(name, loose) {
+    var n = plainName(name), kind = loose ? /( (road|street|avenue|drive|highway|lane|way|route|byway|parkway|scenic|loop))+$/ : / (road|street|avenue|drive)$/, side = /^(north|south|east|west) (?=[a-z])|( (north|south|east|west))+$/g;
+    return loose ? n.replace(side, '').replace(kind, '').replace(side, '').trim() : n.replace(kind, '');
+  }
+  // One road by two forms of its name: "Volcano", "Volcano Highway" and "S Volcano Rd". North Pine Road is not South Pine Road
+  function alike(a, b) {
+    function side(n) { return (/^(north|south|east|west) (?=[a-z])/.exec(n) || / (north|south|east|west)$/.exec(n) || [])[1] || ''; }
+    var x = plainName(a), y = plainName(b), c = core(x, true);
+    return !!c && c === core(y, true) && (!side(x) || !side(y) || side(x) === side(y));
+  }
+  // Every name in one label: "Chalk Creek (closed winters) (FR 0100)" is also "Chalk Creek" and "FR 0100"
+  function parts(name) {
+    var n = String(name || ''), at = n.indexOf('('), out = [n];
+    if (at < 0) n.split(';').forEach(function (x) { if (x !== n) out.push(x); });
+    else { out.push(n.slice(0, at)); (n.match(/\([^()]*\)/g) || []).forEach(function (x) { x.slice(1, -1).split(/[,;]/).forEach(function (y) { out.push(y); }); }); }
+    return out.map(function (x) { return x.trim(); }).filter(Boolean);
+  }
+  return { alike: alike, parts: parts, plain: plainName, core: core, zones: zones, days: days, number: number, watchDay: watchDay, width50: WIDTH50, dates: dates, settle: settle, words: words, barred: barred, doubted: doubted, stateWords: stateWords };
 })();
 if (typeof module !== 'undefined') module.exports = VEHICLES;        // for tests with node

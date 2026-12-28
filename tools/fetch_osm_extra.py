@@ -81,6 +81,8 @@ def main():
                 continue                                  # the sick room of a children's camp, not a clinic
             if icon == "siteLookout" and "ookout" not in (t.get("name") or ""):
                 continue                                  # only towers named as lookouts: other towers are radio masts
+            if icon == "siteMedical" and re.search(r"\bDr\.? ", t.get("name") or ""):
+                continue                                  # one doctor's own practice: a person's name, and no place for an emergency
             if roads.lived_in(t.get("name")):
                 continue                                  # a mobile home park, or care brought to homes
             if roads.care(t.get("name"), icon) or roads.home(t.get("name"), icon) or t.get("building") in ("house", "residential", "detached"):

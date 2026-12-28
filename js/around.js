@@ -8,7 +8,7 @@
   'use strict';
   var B = window.BCM;
   if (!B || !B.map) return;
-  var map = B.map, RAD = Math.PI / 180, SVG = 'http://www.w3.org/2000/svg', MIN = 8, MAX = 16, LINES_FROM = 11.5;
+  var map = B.map, RAD = Math.PI / 180, SVG = 'http://www.w3.org/2000/svg', MIN = B.aroundZoom ? B.aroundZoom[0] : 8, MAX = B.aroundZoom ? B.aroundZoom[2] : 16, LINES_FROM = 11.5;      // aroundZoom, aroundLines: a ski page's own (tools/ski_look.js)
   var NAMES = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
   function $(id) { return document.getElementById(id); }
   var bar = $('stand-bar'), dial = $('dial'), box = $('around'), disc = $('around-disc'), wedge = $('around-wedge');
@@ -19,7 +19,7 @@
   bar.appendChild(grip);
   var cover = null;                                // where the + and - lie over the round map on a phone: [left, top] from its middle
   var view = null, frame = 0, ground = null, over = null, side = 0, dots = 1, half = 0;
-  var zoom = 10, small = false;                    // 5 miles to the edge on a phone: far enough for the nearest summits. Kept until the page is closed, never stored
+  var zoom = B.aroundZoom ? B.aroundZoom[1] : 10, small = false;                    // 5 miles to the edge on a phone: far enough for the nearest summits. Kept until the page is closed, never stored
 
   // ---- The dial
   var face = dial.querySelector('svg'), rose, letters = [];
@@ -88,7 +88,7 @@
     t.img.onerror = function () { t.bad = Date.now(); request(); };
     t.img.src = B.topoTile().replace('{z}', z).replace('{x}', x).replace('{y}', y);
   }
-  function level() { return Math.max(MIN, Math.min(MAX, Math.round(zoom))); }
+  function level() { return Math.max(MIN, Math.min(B.aroundZoom ? B.aroundZoom[3] : MAX, Math.round(zoom))); }
   function request() {
     clearTimeout(wait);
     wait = setTimeout(function () {                // a pinch passes through several zooms: ask only where it stops
@@ -104,8 +104,8 @@
 
   // ---- Our own roads and trails, in the colors of the legend, only where their switches are on
   var L = {}, near = {}, KM = 12;
-  Object.keys(window.LEGEND).forEach(function (k) { L[k] = window.LEGEND[k].color; });
-  var LINES = [
+  Object.keys(window.LEGEND || {}).forEach(function (k) { L[k] = window.LEGEND[k].color; });
+  var LINES = B.aroundLines || [
     ['roads', 'roads_added', function (p) {
       return { closed: [L.roadClosed, 1.2, 1], unclear: [L.roadUnclear, 1.2, 1], open: [L.roadOpen, 1.2], main: [L.roadMain, 2.6] }[p.kind] || [L.roadOther, 1.2];
     }, '#2b2118'],

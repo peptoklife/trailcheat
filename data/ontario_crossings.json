@@ -92,12 +92,30 @@
   {"at": [-79.5396, 43.83476], "name": "footway", "square": "toronto", "photo": "South Central Ontario Orthophotography", "year": 2023, "metres": 171},
   {"at": [-76.29886, 44.5975], "name": "Cataraqui Trail", "square": "perthon", "photo": "Digital Raster Acquisition Project East", "year": 2024},
   {"at": [-76.28443, 44.60526], "name": "Cataraqui Trail", "square": "perthon", "photo": "Digital Raster Acquisition Project East", "year": 2024},
-  {"at": [-81.27018, 44.7577], "name": "Sugarbush Road", "square": "lionshead", "photo": "South Western Ontario Orthophotography SWOOP", "year": 2025}
+  {"at": [-81.27018, 44.7577], "name": "Sugarbush Road", "square": "lionshead", "photo": "South Western Ontario Orthophotography SWOOP", "year": 2025},
+  {"at": [-80.09588, 43.53217], "name": "First Line Nassagaweya", "square": "hamilton", "photo": "South Western Ontario Orthophotography", "year": 2025, "metres": 118},
+  {"at": [-80.13248, 43.38624], "name": "Valens Road", "square": "hamilton", "photo": "South Western Ontario Orthophotography", "year": 2025, "metres": 147},
+  {"at": [-80.22812, 43.50346], "name": "path", "square": "hamilton", "photo": "South Western Ontario Orthophotography", "year": 2025, "metres": 149},
+  {"at": [-75.84368, 45.07524], "name": "Trail A104", "square": "ottawawest", "photo": "Digital Raster Acquisition Project East", "year": 2024, "metres": 108},
+  {"at": [-80.0028, 42.98506], "name": "2nd Line", "square": "longpoint", "photo": "South Western Ontario Orthophotography", "year": 2025, "metres": 164},
+  {"at": [-80.32684, 42.57427], "name": "path", "square": "longpoint", "photo": "South Western Ontario Orthophotography", "year": 2025, "metres": 206},
+  {"at": [-77.16633, 44.34992], "name": "Marysville Road", "square": "sandbanks", "photo": "South Central Ontario Orthophotography", "year": 2023, "metres": 157},
+  {"at": [-77.18689, 44.3314], "name": "Phillips Road", "square": "sandbanks", "photo": "South Central Ontario Orthophotography", "year": 2023, "metres": 186},
+  {"at": [-77.18757, 44.33026], "name": "Shannon Road", "square": "sandbanks", "photo": "South Central Ontario Orthophotography", "year": 2023, "metres": 141},
+  {"at": [-80.48516, 44.31002], "name": "Concession 8 Road", "square": "monocliffs", "photo": "South Western Ontario Orthophotography", "year": 2025, "metres": 156},
+  {"at": [-80.49105, 44.30877], "name": "Concession 8 Road", "square": "monocliffs", "photo": "South Western Ontario Orthophotography", "year": 2025, "metres": 744},
+  {"at": [-80.44503, 43.9227], "name": "6 Line", "square": "monocliffs", "photo": "South Western Ontario Orthophotography", "year": 2025, "metres": 259}
  ],
  "doubt": [
   {"at": [-77.90569, 44.66969], "name": "Multiuse Trail", "square": "bancroftsouth", "photo": "South Central Ontario Orthophotography", "year": 2023, "why": "no trail to see over the marsh"},
   {"at": [-79.33316, 46.15186], "name": "Hills Siding Road", "square": "restoule", "photo": "Central Ontario Orthophotography Project", "year": 2021, "metres": 187, "why": "water stands over the road"},
   {"at": [-80.64654, 46.65317], "name": "track", "square": "sudbury", "photo": "Central Ontario Orthophotography Project", "year": 2021, "metres": 119, "why": "the track goes around the marsh, not over it"},
-  {"at": [-81.63237, 46.1205], "name": "footway", "square": "killarneywest", "photo": "Central Ontario Orthophotography Project", "year": 2021, "why": "no path to see beside the bog"}
+  {"at": [-81.63237, 46.1205], "name": "footway", "square": "killarneywest", "photo": "Central Ontario Orthophotography Project", "year": 2021, "why": "no path to see beside the bog"},
+  {"at": [-75.61328, 45.18666], "name": "path", "square": "ottawa", "photo": "Digital Raster Acquisition Project East", "year": 2024, "metres": 275, "why": "no way to be seen in the marsh"},
+  {"at": [-80.00994, 43.83261], "name": "service", "square": "hamilton", "photo": "South Central Ontario Orthophotography", "year": 2023, "metres": 110, "why": "beside the road of a quarry"},
+  {"at": [-79.99174, 43.51608], "name": "Turner Tract Access Road", "square": "hamilton", "photo": "South Central Ontario Orthophotography", "year": 2023, "metres": 122, "why": "no bed to be seen under the trees"},
+  {"at": [-80.48754, 43.53317], "name": "track", "square": "hamilton", "photo": "South Western Ontario Orthophotography", "year": 2025, "metres": 244, "why": "half under water"},
+  {"at": [-80.09853, 43.18328], "name": "service", "square": "longpoint", "photo": "South Western Ontario Orthophotography", "year": 2025, "metres": 112, "why": "a cart path of a golf course"},
+  {"at": [-80.09915, 43.19054], "name": "service", "square": "longpoint", "photo": "South Western Ontario Orthophotography", "year": 2025, "metres": 106, "why": "a cart bridge of a golf course"}
  ]
 }

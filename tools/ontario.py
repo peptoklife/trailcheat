@@ -14,6 +14,7 @@ access points the province marks private or not for display. The barrier records
 
 Copies are kept in ~/.cache/trailcheat/ontario, never in the repository.
 """
+import difflib
 import json
 import math
 import os
@@ -93,6 +94,7 @@ LITTLE = {"Of", "The", "And", "On", "At", "In", "To", "De", "Du", "La", "Des"}
 def said(name):
     """A record's name in plain capitals, without its class in brackets: "KILLARNEY PROVINCIAL PARK (WILDERNESS CLASS)" """
     n = " ".join(re.sub(r"\([^)]*CLASS\)", "", name or "", flags=re.I).split())
+    n = re.sub(r"\bAreaww$", "Area", n)          # a slip in OpenStreetMap (Otter Lake)
     if n.isupper():
         n = re.sub(r"(?<=['\u2019])S\b", "s", n.title())
         n = " ".join(w.lower() if i and w in LITTLE else w for i, w in enumerate(n.split()))
@@ -163,7 +165,7 @@ MOTORWAY = re.compile("motorway|trunk|primary|secondary|tertiary")
 # Whose a local reserve or forest is. Its own name says it is public, or an official page did (read 27 Dec 2026: rvca.ca, leedsgrenville.com's forest map, lakeheadca.com,
 # heritagetrust.on.ca, simcoe.ca). The others (land trusts, nature clubs, research forests) are shaded too, and a tap says that this map does not know whose they are.
 PUBLIC = re.compile(r"\bconservation (area\w*|reserve|park)\b|^frontenac provincial park$|\b(county|regional|community|municipal|township|town) (forest|tract)|management area|"
-                    r"^(ganaraska|limerick) forest|^wishart conservation forest|fleetwood creek|^scout valley|^north barr forest tract|^niagara glen", re.I)      # Niagara Parks' own page, read 28 Dec 2026
+                    r"^(ganaraska|limerick|larose|marlborough) forest|^snyder's flats|^dryden tract \(grca\)|^wishart conservation forest|fleetwood creek|^scout valley|^north barr forest tract|^niagara glen", re.I)      # Niagara Parks, the United Counties of Prescott and Russell, the City of Ottawa and the Grand River authority say so on their own pages, read 28 Dec 2026
 # The York Regional Forest, as york.ca lists its tracts (read 28 Dec 2026): only in that square, "North Tract" can be anybody's elsewhere
 YORK = re.compile(r"^(bendor and graves|brown hill|clarke|cronsberry|dainty|davis drive|eldred king|hall|happy valley|hollidge|metro road|mitchell|north|patterson|pefferlaw|porritt|robinson|"
                   r"scout|zephyr (north|south)) tract$", re.I)
@@ -312,6 +314,8 @@ def main():
         out = build_area(MultiLineString(lines))        # an outline inside another is a hole, one inside a hole is ground again (Lake Huron has thousands)
         return make_valid(metres(out)) if out is not None and not out.is_empty else None
 
+    bare = lambda n: re.sub(r"\([^)]*\)|conservation reserve|[^a-z]", "", (n or "").lower())
+    reserves = {bare(f["properties"]["PROTECTED_AREA_NAME_ENG"]) for f in whole("reserve")}
     every = [o for k in ("way", "relation") for o in osm[k].values() if o.get("tags")]
     for o in every:            # the province's record of this park stops in 2018, at 19 of its 79 square kilometres; the volunteers' outline has all of it (measured 28 Dec 2026)
         if o["tags"].get("boundary") == "national_park" and o["tags"].get("name") == "Rouge National Urban Park" and (g := area(o)) is not None:
@@ -324,8 +328,11 @@ def main():
         if not LOCAL.search(name) and not (t.get("leisure") == "nature_reserve" and name) or t.get("access") in ("private", "no") or t.get("ownership") == "private" or re.search(r"provincial|national|private|\bcamp\b", name, re.I):
             continue
         g = area(o)
-        if g is not None and g.area > 40000 and local(name):
-            claim(local(name), TRUST.get(name) or said(name), g.intersection(frame), 5000)
+        kind = local(name)
+        if re.search(r"\bconservation reserve\b", name, re.I):     # the province keeps the record of these: its outline is drawn above, and strips of the volunteers' outline beside it are nobody's word (28 Dec 2026)
+            kind = None if difflib.get_close_matches(bare(name), reserves, 1, 0.8) else "Nature reserve or forest, owner not on record"
+        if g is not None and g.area > 40000 and kind:
+            claim(kind, TRUST.get(name) or said(name), g.intersection(frame), 5000)
     for p, g in shaped(whole("ngo")):
         if local(p["OFFICIAL_NAME"] or ""):
             claim(local(p["OFFICIAL_NAME"] or ""), said(p["OFFICIAL_NAME"]), g)

@@ -41,7 +41,7 @@
     'www.grandcountyutah.net', 'udotinput.utah.gov', 'utahfireinfo.gov', 'stateparks.utah.gov', 'recreation.utah.gov', 'ohv.parks.ca.gov', 'www.eldoradocounty.ca.gov', 'cpw.state.co.us', 'azstateparks.com', 'dmv.nv.gov', 'ohv.nv.gov',
     'parksandrecreation.idaho.gov', 'www.oregon.gov', 'dol.wa.gov', 'app.leg.wa.gov', 'www.oria.wa.gov', 'fwp.mt.gov', 'ridenm.dgf.nm.gov', 'dor.sd.gov', 'dmv.ny.gov', 'legislature.maine.gov', 'legislature.vermont.gov', 'www.legislature.mi.gov', 'www.dnr.state.mn.us', 'revisor.mo.gov', 'tpwd.texas.gov', 'docs.legis.wisconsin.gov', 'drive.ky.gov', 'oklahoma.gov', 'www.fs.usda.gov', 'hotspringsoffroadpark.com', 'www.michigan.gov', 'wgfd.wyo.gov', 'www.wildlife.nh.gov', 'biologicaldiversity.org', 'www.azgfd.com', 'parks.nv.gov', 'trailsheaven.com', 'parks.lacounty.gov', 'dnr.wa.gov', 'gardenofgods.com', 'navajonationparks.org',
     'clark.wa.gov', 'cwbi-app.sec.usace.army.mil', 'dot.ca.gov', 'udottraffic.utah.gov', 'wsdot.wa.gov', 'www.codot.gov', 'www.denix.osd.mil', 'www.fortordcleanup.com', 'www.mdt.mt.gov',
-    'connect.udot.utah.gov', 'dot.state.wy.us', 'ouraycountyco.gov', 'www.clearcreekcounty.us', 'www.deschutes.org', 'www.lakecountyco.gov', 'www.summitcountyco.gov',
+    'connect.udot.utah.gov', 'dot.state.wy.us', 'ouraycountyco.gov', 'www.clearcreekcounty.us', 'www.deschutes.org', 'www.lakecountyco.gov', 'www.inyocounty.us', 'www.summitcountyco.gov',
     'dnr.wisconsin.gov', 'www.sanmiguelcountyco.gov', 'www.gunnisoncounty.org', 'www.snohomishcountywa.gov', 'parks.wa.gov', 'www.ncparks.gov', 'wwwapps.emnrd.nm.gov', 'www.parks.marincounty.gov', 'idfg.idaho.gov', 'www.agfc.com', 'wildlife.utah.gov', 'www.fws.gov', 'catalinaconservancy.org', 'www.stancountyparks.com', 'www.pa.gov', 'www.ncleg.gov', 'parks.ky.gov', 'codes.ohio.gov', 'ohiodnr.gov', 'www.leg.state.fl.us', 'www.scstatehouse.gov'];
   var LOST = 'The list of hikes with permits, timed entry and closures did not load. This hike may need a permit or be closed: check with the land manager.';
   var LOSTRIDE = 'The list of permits, passes and state rules for riding did not load. This place may need one or be closed: check with the land manager and the state.';
@@ -80,6 +80,7 @@
     // Every year: each of the two days is judged for itself, or a closure over New Year would seem off while it is January 1 in the East and still December 31 on the coast
     return days.some(function (d) {
       var from = fixed(a, d.slice(0, 4)), to = fixed(b, d.slice(0, 4)), md = d.slice(5);
+      if (to === '02-28') to = '02-29';      // the end of February, as in js/plan-worker.js
       return from <= to ? md >= from && md <= to : md >= from || md <= to;
     }) ? 'now' : 'off';
   }
@@ -143,6 +144,7 @@
       words(h.by) && words(h.area) && /^\d{4}-\d\d-\d\d$/.test(h.read) && (h.from === undefined || words(h.from)) && (h.alert === undefined || words(h.alert) || Array.isArray(h.alert) && h.alert.length > 0 && h.alert.every(function (a) { return Array.isArray(a) && words(a[0]) && days(a[1], a[2]) && behind(a[2], a[3]); })) && [h.alertfor, h.clearfor].every(function (l) { return !l || Array.isArray(l) && l.every(words); }) && (!h.shape || Array.isArray(h.shape) && h.shape.length > 0 && h.shape.every(function (p) { return Array.isArray(p) && p.length > 0 && p.every(function (l) { return Array.isArray(l) && l.length > 3 && l.every(function (q) { return Array.isArray(q) && number(q[0]) && number(q[1]); }) && l[0][0] === l[l.length - 1][0] && l[0][1] === l[l.length - 1][1]; }); })) && (!h.marks || Array.isArray(h.marks) && h.marks.every(function (m) { return Array.isArray(m) && number(m[0]) && number(m[1]) && words(m[2]) && days(m[3], m[4]); })) && [h.not, h.long, h.land].every(function (l) { return !l || Array.isArray(l) && l.every(words); }) && pages(h.more) &&
       (!h.aka || Array.isArray(h.aka) && h.aka.every(function (a) { return Array.isArray(a) && words(a[0]) && number(a[1]) && number(a[2]); }));
   }
+  var savedNotice = '', retrySaved = 0;
   // The state lines in border squares, for B.statesAt. No rule waits for them: until they are here a border square names the rule of each of its states, and an open popup
   // is filled again when they come (bcm:borders). A failed try is made again with the next popup.
   function borders() {
@@ -159,20 +161,29 @@
     }).catch(function () {}).then(function () { clearTimeout(late); lining = false; });
   }
   function load() {
-    if (hikes) return Promise.resolve(hikes);
     if (asked) return asked;
+    if (hikes && (!savedNotice || Date.now() < retrySaved)) return Promise.resolve(hikes);
+    if (savedNotice) retrySaved = Date.now() + 60000;
     var stop = new AbortController(), late = setTimeout(function () { stop.abort(); }, 15000);
     borders();
     asked = fetch('layers/permits.json', { cache: 'no-cache', signal: stop.signal }).then(function (r) {
-      if (!r.ok || r.headers.get('X-No-Signal')) throw new Error('permits');
-      return r.json();
-    }).then(function (d) {
+      if (!r.ok) throw new Error('permits');
+      var day = r.headers.get('X-BCM-Saved');
+      var notice = !r.headers.get('X-No-Signal') ? '' :
+        (/^\d{4}-\d\d-\d\d$/.test(day || '') ? 'Closures as saved on ' + long(day) : 'Saved closures, the day is not known') +
+        ', a newer list did not come.';
+      return r.json().then(function (d) { return { data: d, notice: notice }; });
+    }).then(function (result) {
+      var d = result.data;
       if (!d || d.v !== 1 || !Array.isArray(d.hikes) || !d.hikes.length || d.count !== undefined && d.count !== d.hikes.length || !d.hikes.every(sound) || !d.states || !Object.keys(d.states).length || !Object.keys(d.states).every(function (c) { return rule(d.states[c]); })) throw new Error('permits');
+      savedNotice = result.notice;
+      retrySaved = savedNotice ? Date.now() + 60000 : 0;
       hikes = d.hikes; states = d.states;
       document.dispatchEvent(new Event('bcm:permits'));
       return hikes;
     });
-    asked.then(function () { clearTimeout(late); }, function () { clearTimeout(late); asked = null; });
+    asked = asked.catch(function (e) { if (hikes) return hikes; throw e; });
+    asked.then(function () { clearTimeout(late); asked = null; }, function () { clearTimeout(late); asked = null; });
     return asked;
   }
 
@@ -225,9 +236,9 @@
   function named(h) { return h.clear ? h.clear.slice(h.highways || 0) : []; }
   // Has this line a name in common with a road? "Camp Rock Rd" is Camp Rock Road.
   function shares(p, road) {
-    function core(n) { return String(n || '').toLowerCase().replace(/^\w+: /, '').replace(/[^a-z0-9 ]/g, '').replace(/\b(road|rd|street|st|avenue|ave|drive|dr)$/, '').trim(); }
+    function core(n) { return window.VEHICLES.core(String(n || '').replace(/^\w+: /, '')); }      // one way for the map and the planner
     var all = [];
-    [p && p.name, p && p.id, p && p.also].forEach(function (n) { var m = /^(.*\S) \(([^()]+)\)$/.exec(n || ''); all = all.concat(m ? [m[1]].concat(m[2].split(/[;,]/)) : [n]); });      // the planner writes "Name (SR 128)"
+    [p && p.name, p && p.id, p && p.also].forEach(function (n) { all = all.concat(window.VEHICLES.parts(n)); });      // the planner writes "Name (SR 128)"
     return all.some(function (n) { return core(n) && core(n) === core(road); });
   }
   // The same rule, saying which road is meant. on: does what was tapped, saved or planned run along these lines? p: its record. (A trip: tread().)
@@ -323,7 +334,9 @@
     roads.forEach(function (road, i) {
       if (roads.indexOf(road) !== i) return;
       var way = h.way.filter(function (w, j) { return roads[j] === road; }), one = Object.assign({}, h, { way: way });
-      var same = runs.filter(function (r) { return r.name && own.concat(road).some(function (n) { return shares(r, n); }); }).map(function (r) { return r.line; });
+      // A name of the place that is another of its roads says nothing about this one: the notice names only the road the trip is on
+      var other = roads.filter(function (n) { return n !== road; });
+      var same = runs.filter(function (r) { return r.name && (shares(r, road) || !other.some(function (n) { return shares(r, n); }) && own.some(function (n) { return shares(r, n); })); }).map(function (r) { return r.line; });
       if (same.length && met([one], same, kind).length) sure.push(road);
       else if (runs.reduce(function (sum, r) { return sum + (r.name ? 0 : kept(way, r.line, 15)); }, 0) >= 150) maybe.push(road);
     });
@@ -519,11 +532,21 @@
     return search && here(h, spot) && (drives || walks ? h.names.indexOf('*') >= 0 && called(h, p, false) : !!h.land && !/^(Town or place|Road or street|Airport)/.test(p.kind || ''));
   }
   // source: the layer tapped, or 'search' for a pin that Search set (props.kind: what Search calls it; props.box: the ground of a long trail)
+  function showSavedNotice(el) {
+    var old = el.querySelector('.saved-closures');
+    if (old) old.remove();
+    if (!savedNotice) return;
+    var notice = document.createElement('p');
+    notice.className = 'saved-closures';
+    notice.textContent = savedNotice;
+    var title = el.querySelector('h3');
+    if (title) title.after(notice); else el.prepend(notice);
+  }
   function show(el, at, props, source, fit) {
     var p = props || {}, search = source === 'search';
     if (/^CH/.test(p.src || '')) return;      // Ontario's rules are in js/ontario.js
     if (!/^(trails|mvum_roads|mvum_trails|roads_added|sites|search)$/.test(source) && !ground(source)) {      // no rule is about this but one for closed ground, and until the list is here nobody can say so
-      var only = function (box) { var g = all().filter(function (h) { return matches(h, at, p, source); }); if (g.length) fill(box, g, at); else box.remove(); };
+      var only = function (box) { showSavedNotice(el); var g = all().filter(function (h) { return matches(h, at, p, source); }); if (g.length) fill(box, g, at); else box.remove(); };
       if (!hikes) { wait(el, LOSTLAND, only, fit); return; }
       var first = document.createElement('div'), head = el.querySelector('h3');
       first.setAttribute('role', 'status');
@@ -539,6 +562,7 @@
     var box = document.createElement('div'), title = el.querySelector('h3');
     box.setAttribute('role', 'status');
     function tell() {
+      showSavedNotice(el);
       // A search name may be an alias. Keep the rules for the feature under the pin too.
       var found = all().filter(function (h) { return matches(h, at, p, source, search ? null : el._lines) || actual && matches(h, at, tapped, actual, el._lines); }).map(function (h) {
         var s = h.tight && step([at.lng, at.lat], el._lines);
@@ -591,6 +615,10 @@
         if (a && out.indexOf(a) < 0) out.push(a);
       });
       return out;
+    },
+    // For a trip that is followed: closures in force that day whose roads the planner does not know (a "shut" of words only), and that have no alert for this way to travel
+    closedOn: function (lines, kind, day) {
+      return trod((hikes || []).filter(function (h) { return !h.ebike && !Array.isArray(h.shut) && goes(h, kind) && !(h.alert && (!/^(foot|bicycle)$/.test(kind) || (h.alertfor || []).indexOf(kind) >= 0)) && h.rules.some(function (r) { return r[0] === 'Closed' && /^(now)?$/.test(stage(r[2], r[3], day, r[4])); }); }), lines, kind).map(function (h) { return h.by; });
     },
     // Do these lines touch ground closed to everyone? Then a file says it at the start of the track's name
     // ('CLOSED GROUND: '), on the day of the trip (day) or today: not for a closure that has not begun, is over or not in its season.

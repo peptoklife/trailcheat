@@ -15,6 +15,8 @@ for (const kind of ['atv', 'utv', 'motorcycle']) {
 }
 is('a car on a forest road: may go, with "access for your vehicle is unknown"', ((g, h) => [!!g, (g.say & ~h.say) !== 0])(W.judge(['unclassified', LET, 'ON'], null, 0, 'car', 715), W.judge(['unclassified', { surface: 'paved' }, 'ON'], null, 0, 'car', 715)), [true, true]);
 is('"permissive;private" is no more', goes('track', { access: 'permissive;private' }, 'utv'), false);
+for (const land of [0, 1]) is('"official" is no leave, ground ' + land, goes('track', { motor_vehicle: 'official' }, 'atv', null, land), false);
+is('"official" in the United States stays as it was', goes('track', { motor_vehicle: 'official' }, 'atv', null, 0, 'MI'), true);
 is('a main road that is only "permissive"', goes('primary', { access: 'permissive' }, 'atv'), false);
 is('a main road without a word', goes('primary', {}, 'atv'), true);
 is('a car on a path', goes('path', LET, 'car'), false);
