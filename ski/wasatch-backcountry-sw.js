@@ -2,15 +2,16 @@
 'use strict';
 importScripts('/js/storage.js');
 var FAR = STORAGE + 'ski/wasatch-backcountry/';
-var SHELL = 'shell-wasatch-backcountry-7b513246b992', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/js/storage.js", "/ski/app/css/explore.css", "/ski/app/css/site.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/js/app.js", "/ski/wasatch-backcountry/", "/ski/wasatch-backcountry/css/backcountry.css", "/ski/wasatch-backcountry/data/dem.geojson", "/ski/wasatch-backcountry/data/lifts.geojson", "/ski/wasatch-backcountry/data/names.geojson", "/ski/wasatch-backcountry/data/places.geojson", "/ski/wasatch-backcountry/data/tiles.geojson", "/ski/wasatch-backcountry/data/tours.geojson", "/ski/wasatch-backcountry/data/trees.geojson", "/ski/wasatch-backcountry/data/zones.geojson", "/ski/wasatch-backcountry/js/backcountry.js", "/ski/wasatch-backcountry/js/ground.js", "/ski/wasatch-backcountry/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
+var SHELL = 'shell-wasatch-backcountry-0077b0a5b802', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/js/storage.js", "/ski/app/css/explore.css", "/ski/app/css/site.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/js/app.js", "/ski/wasatch-backcountry/", "/ski/wasatch-backcountry/css/backcountry.css", "/ski/wasatch-backcountry/data/dem.geojson", "/ski/wasatch-backcountry/data/lifts.geojson", "/ski/wasatch-backcountry/data/names.geojson", "/ski/wasatch-backcountry/data/places.geojson", "/ski/wasatch-backcountry/data/tiles.geojson", "/ski/wasatch-backcountry/data/tours.geojson", "/ski/wasatch-backcountry/data/trees.geojson", "/ski/wasatch-backcountry/data/zones.geojson", "/ski/wasatch-backcountry/js/backcountry.js", "/ski/wasatch-backcountry/js/ground.js", "/ski/wasatch-backcountry/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
 
-var CODE = 'code-0b5e75b32984';
+var CODE = 'code-244f4c65443a';
 // Not waited for: the page's own files are answered only when this worker is done starting
 function fresh(c) {
   var ask = new MessageChannel(), none = setTimeout(function () { c.navigate('/ski/wasatch-backcountry').catch(function () {}); }, 4000);
   ask.port1.onmessage = function () { clearTimeout(none); };
   c.postMessage({ fresh: 'wasatch-backcountry', code: CODE }, [ask.port2]);
 }
+self.addEventListener('message', function (ev) { if (ev.data && ev.data.which === 'wasatch-backcountry' && ev.source) ev.source.postMessage({ fresh: 'wasatch-backcountry', code: CODE }); });
 self.addEventListener('install', function (ev) {
   ev.waitUntil(caches.open(SHELL).then(function (c) {
     return c.addAll(FILES.map(function (u) { return new Request(u, { cache: 'reload' }); }));

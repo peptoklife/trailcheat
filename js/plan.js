@@ -196,6 +196,8 @@
   // ---- The whole trip as one line, with where each point is along it
   function metres(a, b) { return B.math.metres(a, b); }
   function xy(p) { return [p.lng, p.lat]; }
+  // The backcountry maps this trip touches in winter, by its own day
+  function coldGround(t) { return cur ? B.winter((t ? t.roads.concat(t.lines) : []).concat(cur.pts.map(function (p) { return [xy(p)]; })), t && solved || dayOf(cur)) : []; }
   function whole() {
     if (!legs || legs.length !== cur.pts.length - 1) return null;
     var t = { road: 0, straight: 0, off: 0, secs: 0, open: 0, line: [], marks: [0], feats: [], roads: [], lines: [], sums: {}, gates: 0, fords: 0, seasons: [], lists: [], offs: [] }, long = 0;
@@ -432,8 +434,6 @@
       }
       if (gone) note(gone, true);
       if (land() === 'US') { var shutting = shuts(); t.inShut = shutting.inside.length > 0 || shutting.over.length > 0; shutNotes(shutting); }
-      var snowy = B.winter ? B.winter(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; })), dayOf(cur)) : [];
-      if (snowy.length) { var cold = B.winterSays(snowy, 'li'); cold.className = 'plan-warn'; notes.insertBefore(cold, notes.firstChild); }
       permits(t);
       var s = t.sums, mine = cur.kind === 'foot' ? 'you' : 'your vehicle';
       if (s.norec > 30) note(miles(s.norec) + ': access for ' + mine + ' is unknown.', true);
@@ -509,6 +509,8 @@
     $('plan-words').textContent = words() + ' This is a plan to follow on the map, not turn-by-turn or voice navigation.';
     var hard = bar.querySelector('#plan-key [data-kind=bare]');
     hard.lastChild.textContent = land() === 'CH' ? 'Alpine trail, or no clear record: read the notes first' : 'No clear record for your vehicle: check first';
+    var snowy = coldGround(t);          // also for one point alone, and while no way is found: first of all notes
+    if (snowy.length) { var cold = B.winterSays(snowy, 'li'); cold.className = 'plan-warn'; notes.insertBefore(cold, notes.firstChild); notes.hidden = false; }
     var k = $('plan-vehicle');
     k.toggleAttribute('data-choose', !!cur.choose);
     ['plan-add-tap', 'plan-add-search', 'plan-add-me', 'plan-add-marks'].forEach(function (id) {
@@ -699,20 +701,17 @@
   // ---- Climb, a file, a link
   function called() { return cur.name || 'Trip'; }
   $('plan-climb').addEventListener('click', function () { var t = whole(); B.climb(t.roads.length ? t.roads : t.lines, called()); });
-  function winterText(found) {
-    return 'Avalanche terrain in winter: check today\u2019s forecast. ' + found.map(function (b) { return b.center[0] + ': ' + b.center[1] + ' . ' + b.name + ' 3D map: https://trailcheat.com/' + b.at.replace(/\/$/, '') + ' .'; }).join(' ');
-  }
   $('plan-gpx').addEventListener('click', function () {
     var t = whole(), d = solved || dayOf(cur), said = Array.prototype.map.call(notes.children, function (n) {          // a file has no links: the addresses in words
-      if (n.hasAttribute('data-winter')) return winterText(B.winter(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; })), d));
+      if (n.hasAttribute('data-winter')) return B.winterText(coldGround(t));
       var a = n.querySelector('a'); return n.textContent + (a ? ' ' + a.href : '');
     }).join(' ');
     var about = 'Planned for: ' + called2(cur.kind) + (d ? ', ' + d : '') + '. ' + said + (said ? ' ' : '') + words() + ' This is not the legal authority. ' +
       'Roads © OpenStreetMap contributors, Open Database License (ODbL) 1.0, opendatacommons.org/licenses/odbl/1-0/, with ' + (land() === 'CH' ? 'trail classes © swisstopo' : land() === 'ON' ? 'Ontario Trail Network and Ministry of Natural Resources records (Open Government Licence – Ontario)' : 'Forest Service and BLM records') + ' where they match.';
     var tripDay = cur.day || (solved && solved !== today() ? solved : '');      // '': today, at each place by its own time zone
     function shut(lines) { return B.permits && B.permits.closedGround(lines, tripDay) ? 'CLOSED GROUND: ' : ''; }
-    var across = (!B.permits || !B.permits.ready() ? ['Not checked for permits, timed entry and closures.'] : B.permits.tripAlerts(t.lines, cur.kind, d).concat(B.permits.grounds(t.lines, tripDay))).concat(B.winter && B.winter(t.lines, d).length ? winterText(B.winter(t.lines, d)) : [], 'A straight line between two points, not a road or trail. Not checked on the ground.').join(' ');
-    B.saveAs({ file: cur.name || 'trip', name: called(), desc: about, osm: true, words: 'Your points and the route, with its warnings. ' + (t.open ? 'A leg without a route is not in it.' : ''),
+    var across = [B.winterText(B.winter(t.lines, d))].filter(Boolean).concat(!B.permits || !B.permits.ready() ? ['Not checked for permits, timed entry and closures.'] : B.permits.tripAlerts(t.lines, cur.kind, d).concat(B.permits.grounds(t.lines, tripDay)), 'A straight line between two points, not a road or trail. Not checked on the ground.').join(' ');
+    B.saveAs({ day: d, file: cur.name || 'trip', name: called(), desc: about, osm: true, words: 'Your points and the route, with its warnings. ' + (t.open ? 'A leg without a route is not in it.' : ''),
       points: cur.pts.map(function (p, i) { return { at: xy(p), name: letter(i) + (p.name ? ' ' + p.name : '') }; }),
       tracks: (t.roads.length ? [{ name: shut(t.roads) + called(), desc: about, segs: t.roads }] : []).concat(t.lines.length ? [{ name: shut(t.lines) + 'Straight lines, not a road or trail', desc: across, segs: t.lines }] : []) });
   });
@@ -722,7 +721,7 @@
     }).join('~');
   }
   $('plan-send').addEventListener('click', function () {
-    var at = link(), full = called() + ', planned on Trailcheat. Not checked on the ground: ' + (/^(CH|ON)$/.test(land()) ? 'the signs decide' : 'signs and the motor vehicle use map decide') + '.\n' + at;
+    var cold = B.winterText(coldGround(whole())), at = link(), full = (cold && cold + '\n') + called() + ', planned on Trailcheat. Not checked on the ground: ' + (/^(CH|ON)$/.test(land()) ? 'the signs decide' : 'signs and the motor vehicle use map decide') + '.\n' + at;
     function copy() {
       if (!navigator.clipboard) { window.prompt('Copy this:', at); return; }
       navigator.clipboard.writeText(full).then(function () { B.toast('Copied: a link that holds every point of this trip. Anyone with the link can see them.'); }, function () { window.prompt('Copy this:', at); });
@@ -838,6 +837,7 @@
   }
   function tellWhere() {
     if (!going) return;
+    B.winterBar(goBar, [going.line]);
     tellShut();
     var big = $('trip-out'), small = $('trip-sub'), side = $('trip-side');
     if (!me) { big.textContent = 'Finding you…'; small.textContent = going.name; return; }
@@ -875,6 +875,7 @@
     var was = JSON.parse(window.localStorage.getItem('trip-now') || 'null');
     if (was && Array.isArray(was.line) && was.line.length > 1 && Array.isArray(was.marks) && Array.isArray(was.names) && Array.isArray(was.feats) && Array.isArray(was.pts)) {
       goBar.hidden = false;
+      B.winterBar(goBar, [was.line]);
       $('trip-out').textContent = 'Carry on with ' + clean(was.name, 60) + '?';
       $('trip-sub').textContent = 'Your trip is still on this device.';
       $('trip-go').hidden = false;

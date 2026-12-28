@@ -810,7 +810,7 @@ def weather(html, slug):
 # On the backcountry maps so far. For the ski maps: data-code="" in the page's <html>, FRESH_PAGE in a script of the page (it needs `slug`) and fresh_worker() on the worker, all in one commit.
 FRESH_PAGE = """  /* A newer version of this page: its worker asks which code runs here. While <html data-busy> is set (saving, looking around, directions), the reload waits */
   (function () {
-    var me = document.documentElement.dataset, sw = navigator.serviceWorker, KEY = 'fresh-' + slug, waiting = false;
+    var me = document.documentElement.dataset, sw = navigator.serviceWorker, KEY = 'fresh-' + slug, waiting = false, latest = '';
     function say(words) {
       var p = document.getElementById('older');
       if (!p) { p = document.createElement('p'); p.id = 'older'; p.setAttribute('role', 'alert'); addEventListener('click', function () { setTimeout(place, 50); }); }
@@ -827,9 +827,10 @@ FRESH_PAGE = """  /* A newer version of this page: its worker asks which code ru
       fetch('/ski/' + slug, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(done, function () { done(); });
     }
     function renew(code) {
+      latest = code;          // while the page is busy a second new version may come: the last one counts
       if (code === me.code) return;
       if (tried() === code) return newer('A newer version of this map is out, but it could not be loaded. Words and warnings here may be old. Close this page and open it again with a signal.');
-      if (me.busy) { say('A newer version of this map is ready. It loads when you are done here.'); if (!waiting) { waiting = true; setTimeout(function () { waiting = false; renew(code); }, 1000); } return; }
+      if (me.busy) { say('A newer version of this map is ready. It loads when you are done here.'); if (!waiting) { waiting = true; setTimeout(function () { waiting = false; renew(latest); }, 1000); } return; }
       if (tried(code) !== code) return say('A newer version of this map is ready. Reload this page.');
       say('Loading a newer version of this map.'); location.reload();
     }
@@ -845,7 +846,11 @@ FRESH_PAGE = """  /* A newer version of this page: its worker asks which code ru
         w.addEventListener('statechange', function () { if (w.state === 'installing') return; clearTimeout(slow); if (w.state === 'redundant') no(); });
       }
       installing(); r.addEventListener('updatefound', installing);
-      function ask() { if (!document.hidden) r.update().catch(function () {}); }          // a page left open for days asks again when it is looked at
+      function ask() {          // a page left open for days asks again when it is looked at; and which code the worker has, or a reload that brought the old page again would stay unsaid
+        if (document.hidden) return;
+        r.update().catch(function () {}); if (r.active) r.active.postMessage({ which: slug });
+      }
+      ask();
       document.addEventListener('visibilitychange', ask); addEventListener('online', ask);
     }
     (function find(n) { sw.getRegistration('/ski/' + slug).then(function (r) { if (r && r.scope.slice(-slug.length) === slug) watch(r); else if (n) setTimeout(function () { find(n - 1); }, 1000); }); })(60);
@@ -866,6 +871,7 @@ function fresh(c) {{
   ask.port1.onmessage = function () {{ clearTimeout(none); }};
   c.postMessage({{ fresh: '{slug}', code: CODE }}, [ask.port2]);
 }}
+self.addEventListener('message', function (ev) {{ if (ev.data && ev.data.which === '{slug}' && ev.source) ev.source.postMessage({{ fresh: '{slug}', code: CODE }}); }});
 self.addEventListener('install',""", 1)]
 
 

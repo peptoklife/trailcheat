@@ -2,15 +2,16 @@
 'use strict';
 importScripts('/js/storage.js');
 var FAR = STORAGE + 'ski/loveland-pass/';
-var SHELL = 'shell-loveland-pass-ad8ec019268b', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/js/storage.js", "/ski/app/css/explore.css", "/ski/app/css/site.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/js/app.js", "/ski/loveland-pass/", "/ski/loveland-pass/css/backcountry.css", "/ski/loveland-pass/data/dem.geojson", "/ski/loveland-pass/data/lifts.geojson", "/ski/loveland-pass/data/names.geojson", "/ski/loveland-pass/data/places.geojson", "/ski/loveland-pass/data/tiles.geojson", "/ski/loveland-pass/data/tours.geojson", "/ski/loveland-pass/data/trees.geojson", "/ski/loveland-pass/data/zones.geojson", "/ski/loveland-pass/js/backcountry.js", "/ski/loveland-pass/js/ground.js", "/ski/loveland-pass/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
+var SHELL = 'shell-loveland-pass-92353b8a0b8b', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/js/storage.js", "/ski/app/css/explore.css", "/ski/app/css/site.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/js/app.js", "/ski/loveland-pass/", "/ski/loveland-pass/css/backcountry.css", "/ski/loveland-pass/data/dem.geojson", "/ski/loveland-pass/data/lifts.geojson", "/ski/loveland-pass/data/names.geojson", "/ski/loveland-pass/data/places.geojson", "/ski/loveland-pass/data/tiles.geojson", "/ski/loveland-pass/data/tours.geojson", "/ski/loveland-pass/data/trees.geojson", "/ski/loveland-pass/data/zones.geojson", "/ski/loveland-pass/js/backcountry.js", "/ski/loveland-pass/js/ground.js", "/ski/loveland-pass/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
 
-var CODE = 'code-f635a10047b4';
+var CODE = 'code-85930f22ddb2';
 // Not waited for: the page's own files are answered only when this worker is done starting
 function fresh(c) {
   var ask = new MessageChannel(), none = setTimeout(function () { c.navigate('/ski/loveland-pass').catch(function () {}); }, 4000);
   ask.port1.onmessage = function () { clearTimeout(none); };
   c.postMessage({ fresh: 'loveland-pass', code: CODE }, [ask.port2]);
 }
+self.addEventListener('message', function (ev) { if (ev.data && ev.data.which === 'loveland-pass' && ev.source) ev.source.postMessage({ fresh: 'loveland-pass', code: CODE }); });
 self.addEventListener('install', function (ev) {
   ev.waitUntil(caches.open(SHELL).then(function (c) {
     return c.addAll(FILES.map(function (u) { return new Request(u, { cache: 'reload' }); }));

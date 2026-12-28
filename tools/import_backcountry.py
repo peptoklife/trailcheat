@@ -274,18 +274,18 @@ SHARED = [
     ("addEventListener('change', function (ev) { SW[k].forEach(", "addEventListener('change', function (ev) { if (k === 'tours' && !lines) return; SW[k].forEach(", 1),          # not before their signs are there
     # The lines go on past the edge of the slope pictures: a tap there must say the danger too
     ("var t = ev.lngLat, m = tiles.map; if (t.lng < m[0] || t.lng > m[2] || t.lat < m[1] || t.lat > m[3]) return here(t);\n        ", "", 1),
-    ("        near('hit-tours', 9).forEach(", "        near('hit-tours', 9).concat(near('warn-text', 1), near('warn-sign', 1), near('warn-now', 1)).forEach(", 1),
+    ("        near('hit-tours', 9).forEach(", "        near('hit-tours', 9).concat(signAt(q)).forEach(", 1),
     ("map.getLayoutProperty('tours', 'visibility') !== 'none' && map.queryRenderedFeatures(q, { layers: ['hit-tours'] })[0];",
-     "map.getLayoutProperty('tours', 'visibility') !== 'none' && map.queryRenderedFeatures(q, { layers: ['warn-text', 'warn-sign', 'warn-now', 'hit-tours'] })[0];", 1),
+     "map.getLayoutProperty('tours', 'visibility') !== 'none' && (signAt(q)[0] || map.queryRenderedFeatures(q, { layers: ['hit-tours'] })[0]);", 1),
     ("return [WORDS[k]];", "return [WORDS.danger, WORDS[k]];", 1),
     # Saving must not be cut off by the reload for a newer version (ski.FRESH_PAGE)
     ("busy = true; act.disabled = true;", "busy = true; act.disabled = true; document.documentElement.dataset.busy = '1';", 1), ("busy = false; act.disabled = false;", "busy = false; act.disabled = false; delete document.documentElement.dataset.busy;", 1),
     # The danger of a line comes before its name, with the way to today's forecast
     ("d = el('div'); d.appendChild(el('strong', title || 'This spot'));", """d = el('div');
-        if ((lines || []).some(function (t) { return t.indexOf(WORDS.danger) >= 0; })) {
-          var red = el('p', WORDS.danger + ' ', 'danger'), ask = document.querySelector('.strip a').cloneNode(true); red.appendChild($('forecast').hidden ? el('span', $('forecast-none').textContent) : ask); d.appendChild(red);
-          lines = lines.map(function (t) { return t.replace(WORDS.danger, '').replace('  ', ' ').trim(); }).filter(Boolean);
-        }
+        // In every box, whatever was tapped or found: first the danger, with the way to today's forecast
+        var line = (lines || []).some(function (t) { return t.indexOf(WORDS.danger) >= 0; });
+        var red = el('p', (line ? WORDS.danger : 'Danger: avalanche terrain. No route is safe because it is on this map.') + ' ', 'danger'), ask = document.querySelector('.strip a').cloneNode(true); red.appendChild($('forecast').hidden ? el('span', $('forecast-none').textContent) : ask); d.appendChild(red);
+        if (line) lines = lines.map(function (t) { return t.replace(WORDS.danger, '').replace('  ', ' ').trim(); }).filter(Boolean);
         d.appendChild(el('strong', title || 'This spot'));""", 1),
     # The trail lines (the owner, 27 December 2026: on, with clear danger warnings on the lines). Pieces of one trail that touch are one line
     ("    ['names', 'places'].forEach(function (k) { data[k].features.forEach(", """    data.tours = { type: 'FeatureCollection', features: joined(data.tours.features) };
@@ -325,52 +325,26 @@ SHARED = [
     ("map.addLayer({ id: 'tours', type: 'line', source: 'tours', minzoom: 12, paint: { 'line-color': ['match', ['get', 'kind'], 'usfs', '#4b5054', '#544b42'], 'line-width': 1.1, 'line-opacity': 0.8, 'line-dasharray': [3, 3] } });",
      "map.addLayer({ id: 'tours', type: 'line', source: 'tours', layout: topo, paint: { 'line-color': '#ffd400', 'line-width': z(11, 2, 15, 3.4), 'line-dasharray': [2, 1.6] } });", 1),
     ("map.addLayer({ id: 'hit-tours', type: 'line', source: 'tours', minzoom: 12,", "map.addLayer({ id: 'hit-tours', type: 'line', source: 'tours', layout: topo,", 1),
-    ("tours: ['tours-case', 'tours', 'tour-names', 'hit-tours']", "tours: ['tours-case', 'tours', 'tour-names', 'hit-tours', 'warn-edge', 'warn-dot', 'warn-edge-now', 'warn-dot-now', 'warn-sign', 'warn-now', 'warn-text']", 1),
     ("      /* ---------- slope angle, facing, or neither */", """      /* ---------- the danger warning on every trail line. No warning, no line */
-      var lines = null, tours = data.tours.features, signs = ['danger-sign', 'danger-words'];          // lines: null while waiting, true when shown, false when the warning cannot be drawn
+      var lines = null, tours = data.tours.features;          // lines: null while waiting, true when shown, false when the warning cannot be drawn
       function noLines(e) {
-        console.error(e); lines = false; if (!tours.length) return;
-        ['tours-case', 'tours', 'tour-names', 'hit-tours', 'warn-edge', 'warn-dot', 'warn-edge-now', 'warn-dot-now', 'warn-sign', 'warn-now', 'warn-text'].forEach(function (l) { if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', 'none'); });
+        console.error(e); lines = false; placed = []; try { show(); } catch (x) { over.hidden = true; } if (!tours.length) return;
+        ['tours-case', 'tours', 'tour-names', 'hit-tours'].forEach(function (l) { if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', 'none'); });
         if ($('sw-tours')) { $('sw-tours').checked = false; $('sw-tours').disabled = true; }
         if ($('dashed')) { $('dashed').textContent = 'The trail lines are hidden: their danger warning could not be drawn.'; $('dashed').hidden = false; }
       }
       map.setLayoutProperty('tour-names', 'visibility', 'none');
       function yesLines() {
-        if (lines !== null || !signs.every(function (n) { return map.hasImage(n); }) || !map.isSourceLoaded('tours')) return;
+        if (lines !== null || !over || !map.isSourceLoaded('tours')) return;
         lines = true; if ($('sw-tours')) SW.tours.forEach(function (l) { map.setLayoutProperty(l, 'visibility', $('sw-tours').checked ? 'visible' : 'none'); });
-        setTimeout(everyLine, 700);
+        everyLine(); map.once('render', everyLine); setTimeout(everyLine, 300); setTimeout(everyLine, 700);
       }
       function between(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
-      function mark(i, at, more) { var f = tours[i].properties; return { type: 'Feature', properties: Object.assign({ i: i, name: f.name, kind: f.kind }, more), geometry: { type: 'Point', coordinates: at } }; }
-      // The mark under each sign: a stroke 6 pixels long at its zoom, drawn on the ground like the line itself, so nothing can hide it and leave the line
-      function spot(i, at, zoom) { var d = 3 * 78271.5 / Math.pow(2, zoom) / 111320; return { type: 'Feature', properties: { i: i, z: zoom }, geometry: { type: 'LineString', coordinates: [[at[0] - d, at[1]], [at[0] + d, at[1]]] } }; }
-      // Signs along each line for each zoom, 150 pixels apart, with words where they fit, the middle one first: a line of any length has one
-      function marks() {
-        var out = [];
-        tours.forEach(function (f, i) {
-          var c = f.geometry.coordinates, k = 111320, w = Math.cos(c[0][1] * Math.PI / 180), run = [0];
-          for (var q = 1; q < c.length; q++) run.push(run[q - 1] + Math.hypot((c[q][0] - c[q - 1][0]) * k * w, (c[q][1] - c[q - 1][1]) * k));
-          for (var zoom = 9; zoom <= 18; zoom++) for (var n = Math.max(1, Math.round(run[c.length - 1] / (150 * 78271.5 * w / Math.pow(2, zoom)))), j = 0; j < n; j++) {
-            var at = (j + 0.5) / n * run[c.length - 1], s = 1; while (s < c.length - 1 && run[s] < at) s++;
-            var here = between(c[s - 1], c[s], (at - run[s - 1]) / (run[s] - run[s - 1] || 1)); out.push(mark(i, here, { z: zoom, first: j === Math.floor(n / 2) ? 0 : 1 }), spot(i, here, zoom));
-          }
-        });
-        return out;
-      }
-""" + LINE_CODE + """      var all = [];
-      try {
-        all = marks(); map.addImage(signs[0], danger(), { pixelRatio: 2 }); map.addImage(signs[1], danger(['AVALANCHE TERRAIN', 'Not a safe route']), { pixelRatio: 2 });
-        // Lines and signs are one source, so they arrive together. The yellow mark lies on the ground with the line, in the same picture; the signs, which the map has to place first, come over it a moment later
-        map.getSource('tours').setData({ type: 'FeatureCollection', features: tours.concat(all) }); ['tours-case', 'tours', 'hit-tours', 'tour-names'].forEach(function (l) { map.setFilter(l, ['all', ['==', ['geometry-type'], 'LineString'], ['!', ['has', 'z']]]); }); map.addSource('warn-now', Object.assign(src({ type: 'FeatureCollection', features: [] }), { tolerance: 0 }));
-        var level = ['==', ['get', 'z'], ['max', 9, ['min', 18, ['floor', ['zoom']]]]], shape = function (g) { return ['==', ['geometry-type'], g]; }, put = { 'icon-image': signs[0], 'icon-allow-overlap': true, 'icon-ignore-placement': true };
-        [['tours', '', ['all', level, shape('LineString')]], ['warn-now', '-now', shape('LineString')]].forEach(function (m) { [['warn-edge', '#111', 20], ['warn-dot', '#ffd400', 13]].forEach(function (d) { map.addLayer({ id: d[0] + m[1], type: 'line', source: m[0], filter: m[2], layout: { 'line-cap': 'round' }, paint: { 'line-color': d[1], 'line-width': d[2] } }, 'hit-tours'); }); });
-        map.addLayer({ id: 'warn-sign', type: 'symbol', source: 'tours', filter: ['all', level, shape('Point')], layout: put });
-        map.addLayer({ id: 'warn-text', type: 'symbol', source: 'tours', filter: ['all', level, shape('Point')], layout: { 'icon-image': signs[1], 'icon-padding': 3, 'symbol-sort-key': ['get', 'first'] } });
-        map.addLayer({ id: 'warn-now', type: 'symbol', source: 'warn-now', filter: shape('Point'), layout: put });          // last, on top: it can be the only whole sign beside a cut one
-        map.on('styleimagemissing', function (e) { if (signs.indexOf(e.id) >= 0) noLines(new Error('danger sign missing')); });
+""" + LINE_CODE + """      try {
+        overlay(danger(), danger(['AVALANCHE TERRAIN', 'Not a safe route'])); map.on('render', function () { try { show(); } catch (e) { noLines(e); } });
         map.on('sourcedata', function (e) { if (e.sourceId === 'tours') yesLines(); });
         map.on('idle', function () { yesLines(); everyLine(); }); map.on('depth', function () { setTimeout(everyLine, 100); }); map.on('moveend', lookSoon); map.on('resize', lookSoon); document.addEventListener('click', lookSoon);
-        var soon = 0; map.on('move', function () { if (!soon) soon = setTimeout(function () { soon = 0; everyLine(); }, 100); });
+        var soon = 0; map.on('move', function () { if (!soon) soon = setTimeout(function () { var t = Date.now(); everyLine(); setTimeout(function () { soon = 0; }, Math.min(100, Date.now() - t)); }, 40); });
       } catch (e) { noLines(e); }
 
       /* ---------- slope angle, facing, or neither */""", 1),

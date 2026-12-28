@@ -2,15 +2,16 @@
 'use strict';
 importScripts('/js/storage.js');
 var FAR = STORAGE + 'ski/berthoud-pass/';
-var SHELL = 'shell-berthoud-pass-d026ac48b76e', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/js/storage.js", "/ski/app/css/explore.css", "/ski/app/css/site.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/js/app.js", "/ski/berthoud-pass/", "/ski/berthoud-pass/css/backcountry.css", "/ski/berthoud-pass/data/dem.geojson", "/ski/berthoud-pass/data/lifts.geojson", "/ski/berthoud-pass/data/names.geojson", "/ski/berthoud-pass/data/places.geojson", "/ski/berthoud-pass/data/tiles.geojson", "/ski/berthoud-pass/data/tours.geojson", "/ski/berthoud-pass/data/trees.geojson", "/ski/berthoud-pass/data/zones.geojson", "/ski/berthoud-pass/js/backcountry.js", "/ski/berthoud-pass/js/ground.js", "/ski/berthoud-pass/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
+var SHELL = 'shell-berthoud-pass-cd5021411ed2', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/js/storage.js", "/ski/app/css/explore.css", "/ski/app/css/site.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/js/app.js", "/ski/berthoud-pass/", "/ski/berthoud-pass/css/backcountry.css", "/ski/berthoud-pass/data/dem.geojson", "/ski/berthoud-pass/data/lifts.geojson", "/ski/berthoud-pass/data/names.geojson", "/ski/berthoud-pass/data/places.geojson", "/ski/berthoud-pass/data/tiles.geojson", "/ski/berthoud-pass/data/tours.geojson", "/ski/berthoud-pass/data/trees.geojson", "/ski/berthoud-pass/data/zones.geojson", "/ski/berthoud-pass/js/backcountry.js", "/ski/berthoud-pass/js/ground.js", "/ski/berthoud-pass/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
 
-var CODE = 'code-5ed7be9f7f91';
+var CODE = 'code-9cfb751784b3';
 // Not waited for: the page's own files are answered only when this worker is done starting
 function fresh(c) {
   var ask = new MessageChannel(), none = setTimeout(function () { c.navigate('/ski/berthoud-pass').catch(function () {}); }, 4000);
   ask.port1.onmessage = function () { clearTimeout(none); };
   c.postMessage({ fresh: 'berthoud-pass', code: CODE }, [ask.port2]);
 }
+self.addEventListener('message', function (ev) { if (ev.data && ev.data.which === 'berthoud-pass' && ev.source) ev.source.postMessage({ fresh: 'berthoud-pass', code: CODE }); });
 self.addEventListener('install', function (ev) {
   ev.waitUntil(caches.open(SHELL).then(function (c) {
     return c.addAll(FILES.map(function (u) { return new Request(u, { cache: 'reload' }); }));
