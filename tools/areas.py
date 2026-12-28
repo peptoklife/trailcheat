@@ -672,7 +672,6 @@ AREAS = {     # west, south, east, north
     "kanawha": {"name": "Kanawha State Forest and Coal River", "box": (-82.20, 38.105, -81.40, 38.685), "states": ("WV", "OH",)},
     "watoga": {"name": "Watoga, Marlinton and Lewisburg", "box": (-80.60, 37.525, -79.80, 38.105), "states": ("WV", "VA",)},
     "spruceknob": {"name": "Spruce Knob and Franklin", "box": (-79.80, 38.105, -79.00, 38.685), "states": ("WV", "VA",)},
-    "lostriver": {"name": "Lost River, Moorefield and Wardensville", "box": (-79.00, 38.685, -78.20, 39.265), "states": ("WV", "VA",)},
     "elkinswv": {"name": "Elkins, Buckhannon and Stonewall Jackson Lake", "box": (-80.60, 38.685, -79.80, 39.265), "states": ("WV",)},
     "gauley": {"name": "Gauley River, Summersville and Fayetteville", "box": (-81.40, 38.105, -80.60, 38.685), "states": ("WV",)},
     "coopersrock": {"name": "Coopers Rock, Cheat Canyon and Cathedral", "box": (-79.80, 39.265, -79.00, 39.845), "states": ("WV", "MD", "PA",)},
