@@ -40,7 +40,8 @@ FIELDS = ("site_name,public_site_name,site_subtype,fee_charged,fee_description,r
 def spelled(name):
     """Slips in the agencies' own records, put right so that Search finds the place."""
     for wrong, right in (("Rcreation", "Recreation"), ("Receation", "Recreation"), ("Reacreational", "Recreational"), ("Campgroud", "Campground"),
-                         ("Camground", "Campground"), ("Campgound", "Campground"), ("Resevoir", "Reservoir")):
+                         ("Camground", "Campground"), ("Campgound", "Campground"), ("Resevoir", "Reservoir"),
+                         ("Lee And Dorothy Rhoads Farm Implement Mu", "Lee and Dorothy Rhoads Farm Implement Museum")):      # the service cuts long names short
         name = name.replace(wrong, right)
     return name
 

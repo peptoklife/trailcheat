@@ -810,6 +810,12 @@ AREAS = {     # west, south, east, north
     "fortrobinson": {"name": "Fort Robinson, Toadstool and Soldier Creek", "box": (-104.05, 42.42, -103.25, 43.00), "states": ("NE",)},
     "cimarron": {"name": "Cimarron National Grassland, Elkhart and the Santa Fe Trail", "box": (-102.04, 37.00, -101.24, 37.58), "states": ("KS",)},
     "picketwire": {"name": "Picket Wire and Vogel Canyon, Comanche National Grassland and La Junta", "box": (-103.80, 37.52, -103.00, 38.10), "states": ("CO",)},
+    "trinidadco": {"name": "Trinidad, Fishers Peak and Trinidad Lake State Parks", "box": (-104.60, 36.995, -103.80, 37.52), "states": ("CO",)},
+    "picturecanyon": {"name": "Picture Canyon, Carrizo Canyon and Springfield, Comanche National Grassland", "box": (-103.10, 36.995, -102.20, 37.52), "states": ("CO",)},      # wider than the grid: the grassland's roads stay whole
+    "pawneebuttes": {"name": "Pawnee Buttes and Pawnee National Grassland", "box": (-104.60, 40.425, -103.60, 40.995), "states": ("CO",)},      # the same
+    "valentine": {"name": "Valentine, the Niobrara River and McKelvie National Forest", "box": (-101.28, 42.42, -100.28, 43.00), "states": ("NE",)},      # the same: the forest, and the river to Smith Falls
+    "halsey": {"name": "Halsey, Thedford and the Bessey Ranger District", "box": (-100.75, 41.55, -99.95, 42.13), "states": ("NE",)},
+    "tallgrass": {"name": "Tallgrass Prairie National Preserve, Cottonwood Falls and the Flint Hills", "box": (-96.95, 38.10, -96.15, 38.68), "states": ("KS",)},
     "chadwick": {"name": "Chadwick, Hercules Glades and Table Rock Lake", "box": (-93.40, 36.365, -92.60, 36.945), "states": ("MO", "AR",)},
     "suttonbluff": {"name": "Sutton Bluff west, Eminence, Echo Bluff and the Current River", "box": (-91.80, 36.945, -91.00, 37.585), "states": ("MO",)},      # north edge off the grid: the riding trails and Taum Sauk stay whole
     "taumsauk": {"name": "Sutton Bluff, Johnson’s Shut-Ins, Taum Sauk and Lesterville", "box": (-91.00, 36.945, -90.20, 37.585), "states": ("MO",)},

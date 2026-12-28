@@ -60,7 +60,9 @@ def wild_name(name):
     if not name:
         return None
     n = re.sub(r"\s*\((BLM|North|East|West|South)\)", "", name).replace(" - ", "-").replace("Mt. ", "Mount ").strip()
-    return n if n.endswith("Wilderness") else n + " Wilderness"
+    n = re.sub(r"(Wilderness)( Area)?( Wilderness)?$", r"\1", n)          # "Petrified Forest National Wilderness Area"
+    n = n if n.endswith("Wilderness") else n + " Wilderness"
+    return {"Beaver Dam Wilderness": "Beaver Dam Mountains Wilderness"}.get(n, n)       # one wilderness on the line of Utah and Arizona
 
 
 def forest_name(name):

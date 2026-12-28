@@ -23,9 +23,11 @@ DEER = "https://services1.arcgis.com/q2CglofYX6ACNEeu/arcgis/rest/services/Kansa
 
 
 def sort_of(a):
-    name, who, use = words(a["Unit_Nm"]), a["Mang_Name"], a["Des_Tp"] or ""
+    name, who, use = words(a["Unit_Nm"]).replace(" And ", " and "), a["Mang_Name"], a["Des_Tp"] or ""
     if who == "USBR":
         return 5, "Bureau of Reclamation land", name
+    if "State Fishing Lake" in name and a["Pub_Access"] in ("OA", "RA"):
+        return 4, "State wildlife area", name
     if who in ("SFW", "SPR", "OTHS") and use in ("SP", "SREC") and a["Pub_Access"] in ("OA", "RA"):
         return 2, "State park", name
     if who in ("SFW", "SPR") and use == "SCA" and a["Pub_Access"] in ("OA", "RA"):
