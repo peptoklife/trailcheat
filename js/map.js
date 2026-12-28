@@ -515,7 +515,10 @@
     // Tilted (3D), the view reaches far toward the horizon: count only the ground a flat map would show here,
     // so 3D never loads more areas than the flat map does.
     if (!view && (map.getPitch() > 0 || map.getBearing())) b = flatBounds();
-    var pad = 0.05, hit = x[0] < b.getEast() + pad && x[2] > b.getWest() - pad && x[1] < b.getNorth() + pad && x[3] > b.getSouth() - pad;
+    // Keep a small buffer for a pan, measured in screen space. A fixed
+    // 0.05 degrees at close zoom can fetch a whole neighboring area offscreen.
+    var pad = Math.min(0.05, 0.005 * Math.pow(2, 13 - map.getZoom()));
+    var hit = x[0] < b.getEast() + pad && x[2] > b.getWest() - pad && x[1] < b.getNorth() + pad && x[3] > b.getSouth() - pad;
     // zoomed far out, only the area under the middle of the screen loads
     return hit && ((view ? view.zoom : map.getZoom()) >= 8.5 || under(a, c));
   }
