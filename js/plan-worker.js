@@ -157,15 +157,15 @@ function access(t, kind, d) {
     if (now.lost) out.lost = true;
     if (now.v) v = now.v;
     // A dated "no" on a broader word ("foot=designated" and "access:conditional=no @ (Nov 1-May 15)" on one trail; "vehicle=permit" on Trail Ridge Road): on
-    // those days it holds, unless the narrower word has dates of its own. Never the other way round: this shuts a road, it opens none.
+    // those days it holds even if a narrower word has dates of its own. A broader permission cannot cancel a closure.
     var no = false;
-    if (v && v !== 'unknown' && !c) KEYS[kind].slice(KEYS[kind].indexOf(k) + 1).some(function (more) {
+    if (v && v !== 'unknown') KEYS[kind].slice(KEYS[kind].indexOf(k) + 1).some(function (more) {
       var rule = t[more + ':conditional'], said = rule ? dated(rule, d) : null;
       if (!said) return false;
       if (said.odd) out.odd = rule;
       if (said.lost) out.lost = true;
       no = !!said.v && !said.v.split(/[;,|]\s*/).some(function (w) { return YES.test(w); });
-      return !!said.v;
+      return no;
     });
     if (no) v = 'no';
     if (!v || v === 'unknown') return false;
@@ -316,7 +316,11 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
     if (kind !== 'foot' && openOn(rec[2], d)) { if (sure || path) return null; say |= F.near; }
     rec = null;
   }
-  if (rec && rec[0] === 'X' && rec[2] === 'all' && sure && path && same !== false) return null;       // a trail that is closed or abandoned by its own name
+  if (rec && rec[0] === 'X' && rec[2] === 'all' && (path || cls === 'track')) {
+    if (sure && same !== false) return null;
+    // The closed trail may be beside this way. Keep the warning for every kind of travel.
+    say |= F.near;
+  }
   // On a highway a record of a trail that runs along it says nothing about the highway.
   if (motor && rec && !(big && (rec[0] === 'T' || rec[0] === 'O' || rec[0] === 'B' && !/^(road|open)$/.test(rec[2])))) {
     var shut = false, named = false;      // named: its agency's list has this vehicle, whatever a note adds
