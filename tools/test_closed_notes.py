@@ -117,3 +117,33 @@ console.log(['car', 'utv', 'atv', 'motorcycle'].map(k => ['track', 'unclassified
 judged = {w: subprocess.run(["node", "-e", JUDGE], cwd=ROOT, input=json.dumps(w), capture_output=True, text=True).stdout.strip() for w in {w for _, w in bd.stretches()}}
 assert judged == {bd.ASK: " | ".join(["ask,ask limited"] * 4), "BLM: Street-legal vehicles only": "yes,yes none | " + " | ".join(["no,no no"] * 3)}, judged
 print(f"BLM's records disagree: {len(asked)} stretches, the same words on the map and in the planner")
+
+# A trail closed to motor vehicles that follows a road is not the road
+HORSE, CANYON = ["B", "Navajo Lake Horse Trail 83", "", "BLM: closed to motor vehicles"], ["B", "Black Canyon Trail", "", "BLM: closed to motor vehicles"]
+BESIDE = [("unclassified", "Delasso Loos Road (CR 363)", HORSE, True), ("unclassified", "Maggie Mine Road", CANYON, True), ("track", "Smith Pass Road", HORSE, True), ("service", "", HORSE, True),
+          ("track", "", HORSE, False), ("track", "Black Canyon Trail (BCT)", CANYON, False), ("path", "Some Other Trail", CANYON, False), ("service", "Black Canyon Trail", CANYON, False),
+          ("unclassified", "East Hilton Ranch Road (910-B)", ["B", "East Hilton Ranch Road", "", "BLM: closed to motor vehicles"], False),
+          ("track", "Castle Creek Road (FR 684)", ["B", "Castle Creek Road", "", "BLM: closed to motor vehicles"], False),
+          ("track", "Water Tank Trail", ["B", "4466", "", "BLM: closed to motor vehicles"], False), ("unclassified", "", ["B", "1004", "", "BLM: closed to motor vehicles"], False),
+          ("unclassified", "Castle Creek Road (FR 684)", ["B", "Castle Creek Trail 239", "", "BLM: closed to motor vehicles"], True),       # one name, another number
+          ("track", "Castle Creek Road 684", ["B", "Castle Creek Trail 684", "", "BLM: closed to motor vehicles"], False),
+          ("service", "", ["B", "", "", "BLM: closed to motor vehicles"], False), ("unclassified", "Some Road", ["X", "Old Trail"], False),
+          ("unclassified", "Some Road", ["B", "Old Trail", "", "BLM: Closed January 1 - April 30"], False)]
+for cls, name, row, want in BESIDE:
+    assert br.trail_beside(cls, name, row) == want, (cls, name, row)
+print(f"trails that follow a road: {len(BESIDE)} of {len(BESIDE)} cases right")
+
+# A closed trail that only crosses a track without a name, or cuts over it on the slant, says nothing about the track. The same line along it does.
+for (ax, ay, bx, by), want in (((-300, 500, 300, 500), False), ((-250, 200, 250, 800), False), ((5, 0, 5, 1000), True)):
+    recs = br.Records()
+    recs.table.append(CANYON)
+    recs.number.append("")
+    recs.shuts.append("")
+    n = 20
+    for k in range(n):
+        x, y, u, v = (X * br.KX + ax + (bx - ax) * k / n, Y * br.KY + ay + (by - ay) * k / n, X * br.KX + ax + (bx - ax) * (k + 1) / n, Y * br.KY + ay + (by - ay) * (k + 1) / n)
+        for cell in {(int(q // 100), int(r // 100)) for q in (x, u) for r in (y, v)}:
+            recs.grid.setdefault(cell, []).append((x, y, u, v, 0))
+    got, share = recs.match(LINE, "")[0], recs.closed_along(LINE, "")[1]
+    assert (got is not None, share >= br.MAYBE, recs.cuts(LINE, "")) == (want, want, []), ((ax, ay, bx, by), got, share)
+print("a closed trail across a track without a name leaves it alone, along it closes it")
