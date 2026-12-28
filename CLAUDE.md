@@ -556,6 +556,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Except a line that itself comes from the list of the agency that runs the trails: `listed` in the layer file, set only where `tools/west_virginia.py` reads the Hatfield-McCoy lines, is solid and "listed".
   `park` is no such proof (OpenStreetMap names and copies carry it), and no other line may take `listed` over: `tools/test_listed.py`. The planner (`official()` in `tools/build_routes.py`) asks for it too.
   A ban of OpenStreetMap on a path (`motor_vehicle`, `atv`, `motorcycle` and so on = no or private) gives way to that list only where the path has the trail's name or number and lies on its line (`settle()`); a neighbor keeps its ban.
+  OpenStreetMap writes most of these trails as "BW-#28-Med" (Bearwallow 28) or "RH-Easy" (Rockhouse, no number): `SYSTEMS` reads that.
   `utv=no` and `side_by_side=no` shut out side-by-sides only and say nothing about ATVs (`no_utv()`, written as `noatv: "utv"`); the list wins by the same rule where it names them. A `utv=yes` is not read.
 - Hikes with a permit, timed entry, a season or a closure (27 Dec 2026, asked for by the owner): `layers/permits.json`, written by hand, and `js/permits.js`. Asked for only when a trail is tapped,
   saved or planned, or Search is used. Shown at the top of the popup and on Search's pin, and said in the GPX and KML files and under a planned trip. `aka` holds names people search for ("Half Dome cables").
