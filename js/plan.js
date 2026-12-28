@@ -373,7 +373,7 @@
       if (s.narrow > 0) note(miles(s.narrow) + ' of trail for vehicles 62 inches wide or less only. The trail signs do not show the width.', true);
       if (s.wide > 0) note(miles(s.wide) + ' follow a route that the Forest Service lists only for 4x4s over 50 inches wide. A width limit may keep yours out: check the printed map.', true);
       if (s.clear > 0) note(miles(s.clear) + ' are listed for high-clearance vehicles that day, not for low passenger cars.', true);
-      if (s.width > 30) note(miles(s.width) + ' of trail with no recorded width: a wide machine may not fit.', true);
+      if (s.width > 30) note(miles(s.width) + ' of trail where a wide machine may not fit: the width is limited or not recorded.', true);
       if (t.gates) note(t.gates + (t.gates === 1 ? ' mapped gate or barrier.' : ' mapped gates or barriers.') + ' Others may exist.', true);
       if (t.fords) note(t.fords + (t.fords === 1 ? ' creek crossing without a bridge is' : ' creek crossings without a bridge are') + ' mapped.', true);
       if (land() === 'CH') note('Closed trails and roads in Switzerland are not on this map: read the signs, and ask before you go.', true);
@@ -612,7 +612,7 @@
       tracks: (t.roads.length ? [{ name: called(), desc: about, segs: t.roads }] : []).concat(t.lines.length ? [{ name: 'Straight lines, not a road or trail', segs: t.lines }] : []) });
   });
   function link() {                      // after the #: never reaches a server
-    return window.location.origin + '/map#trip=1~' + cur.kind + '~' + encodeURIComponent(cur.name) + '~' + cur.pts.map(function (p) {
+    return window.location.origin + '/map#trip=1~' + cur.kind + '~' + encodeURIComponent(cur.name) + '~' + (dayOf(cur) > today() ? cur.day + '~' : '') + cur.pts.map(function (p) {
       return p.lat.toFixed(5) + ',' + p.lng.toFixed(5) + ',' + (p.straight ? 1 : 0) + ',' + encodeURIComponent(p.name);
     }).join('~');
   }
@@ -629,8 +629,8 @@
     if (!m) return;
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     try {
-      var f = m[1].replace(/%7E/gi, '~').split('~').map(decodeURIComponent);
-      var t = read({ kind: f[0], name: f[1], pts: f.slice(2).map(function (s) { var q = s.split(','); return { lat: parseFloat(q[0]), lng: parseFloat(q[1]), straight: q[2] === '1', name: q.slice(3).join(',') }; }) });
+      var f = m[1].replace(/%7E/gi, '~').split('~').map(decodeURIComponent), dated = /^(\d{4}-\d\d-\d\d)?$/.test(f[2] || 'x') ? f.splice(2, 1)[0] : '';      // the day it is planned for: seasons and closures go by it. Links without one: today
+      var t = read({ kind: f[0], name: f[1], day: dated, pts: f.slice(2).map(function (s) { var q = s.split(','); return { lat: parseFloat(q[0]), lng: parseFloat(q[1]), straight: q[2] === '1', name: q.slice(3).join(',') }; }) });
       if (!t || !t.pts.length) throw new Error('empty');
       t.loose = true;
       var lost = f.length - 2 - t.pts.length;
