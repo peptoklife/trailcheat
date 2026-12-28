@@ -59,11 +59,16 @@
   }
   function pictures(box, bases) {
     var out = [];
-    bases.concat('dem').forEach(function (kind) {
+    // The round map in Look around always uses topo. For satellite-only
+    // saves cover the square and its immediate edge, without the wider views.
+    var roundOnly = bases.indexOf('topo') < 0;
+    var kinds = roundOnly ? bases.concat('topo', 'dem') : bases.concat('dem');
+    kinds.forEach(function (kind) {
+      var round = roundOnly && kind === 'topo';
       var t = template(kind), last = kind === 'dem' ? 13 : FINEST;
-      for (var z = 7; z <= last; z++) {
-        var ring = z <= 12 ? 1 : 0;       // wider views a little past the edge, so the map does not stop dead there
-        var up = (REACH[z] || 0) / 111.132, side = up / Math.cos(box[1] * Math.PI / 180);
+      for (var z = round ? 8 : 7; z <= last; z++) {
+        var ring = round || z <= 12 ? 1 : 0;       // wider views a little past the edge, so the map does not stop dead there
+        var up = round ? 0 : (REACH[z] || 0) / 111.132, side = up / Math.cos(box[1] * Math.PI / 180);
         var x0 = Math.min(tileX(box[0], z) - ring, tileX(box[0] - side, z)), x1 = Math.max(tileX(box[2], z) + ring, tileX(box[2] + side, z));
         var y0 = Math.min(tileY(box[3], z) - ring, tileY(box[3] + up, z)), y1 = Math.max(tileY(box[1], z) + ring, tileY(box[1] - up, z));
         for (var x = x0; x <= x1; x++)
@@ -106,7 +111,8 @@
   }
   var airports = [];
   var NAMES = 'layers/names.json', TOWNS = 'layers/towns.json', FAMOUS = 'layers/famous.json', WEIGHTS = 'layers/sizes.json', PERMITS = 'layers/permits.json';
-  // Keep the extra fonts beside the saved layers, only for ranges used by these areas.
+  // Labels can come from neighboring places, airports, orders and ski files.
+  // Save the seven small extra ranges once, including on renewal.
   var ranges = [256, 512, 768, 5120, 5376, 5632, 8192];
   function glyphFile(start) {
     return FONT.replace('0-255', start + '-' + (start + 255));
@@ -136,35 +142,8 @@
     (B.ski || []).forEach(function (s) {
       if (recs.some(function (r) { return B.skiTouches(s, r.box); })) SKI_FILES.forEach(function (f) { out.push(s.at + 'data/' + f); });
     });
-    recs.forEach(function (rec) {
-      (rec.glyphs || []).forEach(function (start) {
-        var file = glyphFile(start);
-        if (ranges.indexOf(start) >= 0 && out.indexOf(file) < 0) out.push(file);
-      });
-    });
+    ranges.forEach(function (start) { out.push(glyphFile(start)); });
     return out;
-  }
-  async function saveGlyphs(cache, rec, job) {
-    var needed = new Set(), keys = await cache.keys();
-    for (var i = 0; i < rec.layers.length; i++) {
-      var prefix = ROOT + 'layers/' + rec.layers[i] + '/';
-      for (var j = 0; j < keys.length; j++) {
-        var key = keys[j];
-        if (key.url.indexOf(prefix) !== 0 || !/\.json$/.test(key.url)) continue;
-        var response = await cache.match(key);
-        if (!response) continue;
-        var text = await response.text();
-        var marks = /[\u0100-\u024f\u0300-\u036f\u1400-\u167f\u2000-\u20ff]/g, mark;
-        while ((mark = marks.exec(text))) needed.add(mark[0].charCodeAt(0) & ~255);
-      }
-    }
-    rec.glyphs = Array.from(needed);
-    var lost = 0;
-    await each(rec.glyphs, async function (start) {
-      var file = glyphFile(start);
-      if (!(await cache.match(ROOT + file)) && !(await saveLayer(cache, [], file, job))) lost++;
-    });
-    return lost;
   }
   // What each file takes once it is stored (tools/build_sizes.py), and what is stored already. Read when the card opens.
   // Never from Content-Length: that is the size sent, and the files are sent packed and stored unpacked.
@@ -186,6 +165,7 @@
   var SKI_BYTES = { 'lifts.geojson': 25000, 'trees.geojson': 100, 'trees.bin': 1040000, 'buildings.geojson': 1500000 };      // measured on 72 ski maps, 27 Dec 2026: buildings 8 KB to 3 MB, and these in MB
   var SKI_BIG = { 'beaver-creek': 4.1, 'big-sky': 6.0, 'breckenridge': 8.5, 'deer-valley': 12.6, 'heavenly': 9.8, 'mammoth-mountain': 11.0, 'northstar': 3.1, 'okemo': 3.2, 'palisades-tahoe': 3.3, 'park-city': 21.5, 'rotarun': 3.5, 'snowmass': 3.7, 'steamboat': 5.2, 'sun-valley-bald-mountain': 8.1, 'sun-valley-dollar-mountain': 9.3, 'telluride': 5.8, 'vail': 3.6 };
   function weightOf(file) {                 // bytes, or null when the list does not say
+    if (file.indexOf('vendor/fonts/') === 0) return 140000;
     if (file.indexOf('ski/') === 0) { var hill = file.split('/'); return hill[3] === 'buildings.geojson' && SKI_BIG[hill[1]] * 1e6 || SKI_BYTES[hill[3]]; }
     var name = file.slice(7, -5), p = name.split('/');
     var n = !weights ? null : p.length < 2 || p[0] === 'airports' ? weights.files[name] : (weights.areas[p[0]] || [])[weights.kinds.indexOf(p[1])];
@@ -196,6 +176,7 @@
   // area saved before its files moved, or before the storage moved, still opens. X-From says which version the copy is.
   async function saveLayer(lc, all, f, job, renewing) {
     // Pin the exact directory used to choose these files, even across a release.
+    if (f.indexOf('vendor/fonts/') === 0 && await lc.match(ROOT + f)) return true;
     if (f === 'layers/areas.json') {
       await lc.put(ROOT + f, new Response(JSON.stringify(all), { headers: { 'Content-Type': 'application/json' } }));
       return true;
@@ -398,7 +379,6 @@
         else if (lists[f]) rec.missingLists.push(lists[f]);
         else lost++;
       });
-      lost += await saveGlyphs(lc, rec, job);
       if (!layersAt) layersAt = Date.now();
       rec.layersLost = lost;
       rec.name = await nameOf(rec) || rec.name;
@@ -662,6 +642,7 @@
   }
   function start() {
     if (!weighed) return;                   // a moment after opening: the size is not known yet
+    if (B.region().id !== 'US') { B.toast('Move the map back to the US to save an area offline.', true); return; }
     var e = estimate();
     if (navigator.onLine === false) { B.toast('Saving needs signal. Try again on Wi-Fi.', true); return; }
     if (!AREAS) { B.toast('The list of layers did not load. Check your signal, close this and open it again.', true); return; }
