@@ -15,6 +15,7 @@ access points the province marks private or not for display. The barrier records
 Copies are kept in ~/.cache/trailcheat/ontario, never in the repository.
 """
 import json
+import math
 import os
 import re
 import subprocess
@@ -102,7 +103,7 @@ def said(name):
 # the forests' own pages on 27 Dec 2026: https://grca.on.ca/Forest-Trails and Northumberland County's page on off-road riding.
 def permit(who, motor, name=""):
     if "Ganaraska" in who and re.search(r"\bForest\b", name):
-        return "ganaraska", "Closed November 30 - May 1" if motor else ""
+        return "ganaraska", "Closed December 1 - April 30" if motor else ""
     if who == "Northumberland County" and "Forest" in name:
         return "northumberland", "Closed November 1 - May 15" if motor else ""
     if motor and who == "County of Renfrew" and "Ottawa Valley" in name:
@@ -111,6 +112,12 @@ def permit(who, motor, name=""):
         return "ovrtlanark", ""
     if motor and "Victoria Rail Trail" in name:
         return "vrt", "Closed April 1 - April 30"
+    if motor and who == "County of Renfrew" and name.startswith("K & P"):
+        return "renfrew", ""
+    if motor and who == "Bruce County":
+        return "bruce", ""
+    if motor and ("Seguin" in name or "Park to Park" in who):
+        return "seguin", "Closed December 1 - March 31" if name.startswith("Seguin") else ""
     if "Eastern Ontario Trails Alliance" in who:
         return "eota", ""
     if motor and re.search(r"\b(ATV|Motorcycle|Off.?road)\b", who):
@@ -118,6 +125,16 @@ def permit(who, motor, name=""):
     if "Provincial Park" in who or who == "Ontario Parks":
         return "provpark", ""
     return "ask" if motor else "", ""
+
+
+# Uses that the park's own page says otherwise (read December 27, 2026): name -> (taken away, added)
+USES = {"La Cloche Silhouette Trail": ("Paddling", ""),             # https://www.ontarioparks.ca/park/killarney/activities : a hiking trail
+        "Stubb's Falls Trail": ("", "Snowshoeing"), "Mayflower Lake Trail": ("", "Snowshoeing")}       # https://www.ontarioparks.ca/park/arrowhead/activities
+
+
+def bare(name):
+    """A trail's name without the words two records write differently: The "Crack" Trail and Crack Trail are one."""
+    return " ".join(w for w in re.sub(r"[^a-z0-9 ]", "", name.lower().replace("-", " ").replace("&", " and ")).split() if w not in ("the", "trail", "trails", "loop", "hiking", "backpacking", "path"))
 
 
 PLACES = {"Town": "Town or place", "Village": "Town or place", "City": "Town or place", "Hamlet": "Town or place", "Settlement": "Town or place", "Compact Rural Community": "Town or place",
@@ -132,9 +149,11 @@ LOCAL = re.compile(r"conservation (area|lands?|reserve)|\b(county|regional|town|
                    r"\b(haliburton|limerick|dufferin|simcoe|northumberland|york|lanark|ferguson) .*forest|nature reserve|nature preserve|wildlife (area|reserve)|wilderness (area|park)|\bpark reserve\b", re.I)
 
 
-STREET = re.compile(r"\b(bicycle|cycling|bike) lanes?\b|\bbikeway\b|\bsidewalk\b|\bsigned route\b|\bsharrows?\b|\bpaved shoulder\b", re.I)      # paint on a street, no trail
+TWICE = 250           # metres between two lines of one trail
+
+STREET = re.compile(r"\b(bicycle|cycling|bike) lanes?\b|\bbikeway\b|\bsidewalk\b|\bsigned route\b|\bsharrows?\b|\bpaved shoulder\b|\bedgeline\b|\b(cycling|bicycle) track\b|^Route [A-Z]: ", re.I)      # paint on a street, no trail
 PRIVATE = re.compile(r"\bprivate\b|\bmembers only\b", re.I)
-SOMEBODY = re.compile(r"\bCamp Wahanowin\b|\bPentecostal\b|\bHela camp\b|^Onondaga Camp$|^Ringtail Camp$|^U Of T Survey Camp$|^\w+['\u2019]s House$", re.I)
+SOMEBODY = re.compile(r"\bpermanently closed\b|^RKY Camp$|\bInterVarsity\b|\bHair Care\b|^(\w+ |Accessible-Only )?Lot \w+$|\bCamp Wahanowin\b|\bPentecostal\b|\bHela camp\b|^Onondaga Camp$|^Ringtail Camp$|^U Of T Survey Camp$|^\w+['\u2019]s House$", re.I)
 
 
 def keep(layer, p):
@@ -143,7 +162,7 @@ def keep(layer, p):
     if layer == "trails":
         if STREET.search(name) or PRIVATE.search(name):
             return False
-        if re.search(r"\bcabins?\b", name, re.I):
+        if re.search(r"\bcabins?\b|\bovergrown\b", name, re.I):
             p["name"] = ""
     return not (layer == "sites" and (SOMEBODY.search(name) or PRIVATE.search(name)))
 
@@ -287,6 +306,9 @@ def main():
             continue
         atv, moto = "All-Terrain Vehicles (ATV)" in uses, "Off-Road Motorcycle" in uses
         who, name = " ".join((p["TRAIL_ASSOCIATION"] or "").split()), " ".join((p["TRAIL_NAME"] or "").split())
+        if name in USES:
+            less, more = USES[name]
+            uses = [u for u in uses if u != less] + ([more] if more and more not in uses else [])
         pass_, dates = permit(who, atv or moto, name)
         both = moto or pass_ in ("ganaraska", "northumberland")         # both forests' own pages speak of motorcycles
         note = ". ".join(x for x in ("ATVs only" if atv and not both else "", dates) if x)
@@ -325,7 +347,7 @@ def main():
     town = lambda g: areas.in_metro(back(*g.interpolate(0.5, normalized=True).coords[0]))
     ways = osm_local.read(areas.BOX)
     spots = ways["node"]
-    paths, tracks = [], []
+    paths, tracks, volunteers = [], [], defaultdict(list)
     has = beside(trails, 22) if trails else lambda g: 0
     for w in ways["way"].values():
         t = w.get("tags", {})
@@ -349,8 +371,11 @@ def main():
             moto = t.get("motorcycle") in ("yes", "designated", "permissive")
             if motor or moto:
                 q |= {"motor": True, "use": "ATV trail" if motor else "Motorcycle single track"}
-            if has(line) < 0.65:
+            share = has(line)
+            if share < 0.65:
                 paths += [(q, x) for x in edges(line)]
+            if name and bare(name):
+                volunteers[bare(name)] += [(x, share < 0.65) for x in edges(line)]
         else:
             if t.get("service") in ("driveway", "parking_aisle", "drive-through", "emergency_access") or h == "service" and not name or town(line) and not MOTORWAY.match(h):
                 continue
@@ -370,9 +395,52 @@ def main():
             out += [(json.loads(key), x) for x in edges(g)]
         return out
 
+    # One trail drawn twice: the network's line of it is often 30 to 250 m off, and the volunteers' line of the same name runs beside it. The record then goes onto the
+    # volunteers' line (it is on the ground, and the planner uses it), and the network's own line stays only where they have none.
+    records, swapped = defaultdict(list), 0
+    for i, (q, g) in enumerate(trails):
+        records[bare(q["name"])].append(i)
+    gone, moved = set(), []
+    for key, lines in volunteers.items():
+        mine = records.get(key)
+        if not mine:
+            continue
+        near = ops.unary_union([trails[i][1].buffer(TWICE) for i in mine])
+        lines = list({x.normalize().wkb: (x, new) for x, new in lines if x.intersection(near).length > 0.7 * x.length}.values())
+        if sum(x.length for x, new in lines if new) < 150:
+            continue
+        whole_ = ops.linemerge(MultiLineString([x for x, _ in lines])) if len(lines) > 1 else lines[0][0]
+        zone = whole_.buffer(TWICE, cap_style="flat")             # flat: what the network draws past the ends of the volunteers' line stays
+        cut = sum(trails[i][1].intersection(zone).length for i in mine)
+        have = sum(x.length for x, _ in lines)
+        if have < 0.75 * cut:
+            continue
+        for x, _ in lines:                           # each piece gets the record that runs nearest to it; a long one is cut where two records could share it
+            n = math.ceil(x.length / 500) if len({json.dumps(trails[i][0]) for i in mine}) > 1 else 1
+            for k in range(n):
+                y = ops.substring(x, k / n, (k + 1) / n, normalized=True)
+                i = min(mine, key=lambda i: trails[i][1].distance(y.interpolate(0.5, normalized=True)))
+                moved.append(({**trails[i][0], "line": "osm"}, y))
+        for i in mine:
+            gone.add(i)
+            moved += [(trails[i][0], y) for y in edges(trails[i][1].difference(zone)) if y.length > 60]
+        swapped += 1
+        drop = {x.normalize().wkb for x, _ in lines}
+        paths = [(q, g) for q, g in paths if g.normalize().wkb not in drop]
+    trails = [t for i, t in enumerate(trails) if i not in gone] + joined(moved)
+    print(f"   {swapped} trails were drawn twice")
     paths = [(q, g) for q, g in joined(paths) if q["name"] or g.length > 60]
     trails += paths
     print(f"   trails: {n_otn} from the Ontario Trail Network, {len(paths)} from OpenStreetMap, {sum(q.get('motor') is True for q, _ in trails)} with motor use on record")
+    # "Part of this trail runs along roads" is said of a whole record: only where a road of the volunteers' map really runs along this line
+    streets = STRtree(fat := [metres(LineString(c)).buffer(18) for w in ways["way"].values() if re.match("motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service", w.get("tags", {}).get("highway", ""))
+                              and len(c := [(spots[i]["lon"], spots[i]["lat"]) for i in w.get("nodes", []) if "lon" in spots.get(i, {})]) > 1])
+    trails = [(dict(q), g) for q, g in trails]
+    for q, g in trails:
+        if q.get("onroad"):
+            near = [fat[i] for i in streets.query(g)]
+            if not near or g.intersection(ops.unary_union(near)).length < max(150, 0.02 * g.length):
+                q["onroad"] = ""
     write("trails", [(q, deg(g)) for q, g in trails])
 
     # ---- Roads: OpenStreetMap's, and the ministry's own list of resource roads, whose word on closed and restricted roads goes first
