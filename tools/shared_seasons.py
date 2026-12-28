@@ -25,7 +25,8 @@ def parts(g):
 
 
 def mark(routes, trails):
-    trails = [f for f in trails if f["properties"].get("by") and f["properties"].get("motor") and not f["properties"].get("wilderness") and days(f["properties"].get("note"))]
+    # "USGS trail records": named a motor trail by its name only, its days in tools/seasons.py come from the Forest Service itself (Flambeau), not from a state
+    trails = [f for f in trails if f["properties"].get("by") not in (None, "", "USGS trail records") and f["properties"].get("motor") and not f["properties"].get("wilderness") and days(f["properties"].get("note"))]
     if not trails:
         return routes
     ky = 111132.0
