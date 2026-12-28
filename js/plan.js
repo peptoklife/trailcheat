@@ -622,6 +622,7 @@
       cur.kind = B.mode;
     }
     if (!cur.pts.length && !fits(cur.kind, land())) cur.kind = 'foot';
+    B.closeSpot();
     bar.hidden = false; quiet = false; adding = false;
     go('main');
     if (cur.pts.length > 1 && (!legs || checkedDays !== routeDates().join())) find(); else draw();
