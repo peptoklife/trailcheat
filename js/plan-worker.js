@@ -73,23 +73,36 @@ var KEYS = { car: ['motorcar', 'motor_vehicle', 'vehicle', 'access'], utv: ['ohv
   motorcycle: ['motorcycle', 'ohv', 'motor_vehicle', 'vehicle', 'access'], bicycle: ['bicycle', 'vehicle', 'access'], foot: ['foot', 'access'] };
 var OWN = { car: ['motorcar'], utv: ['ohv', 'motor_vehicle'], atv: ['atv', 'ohv', 'motor_vehicle'], motorcycle: ['motorcycle', 'ohv', 'motor_vehicle'], bicycle: ['bicycle'], foot: ['foot'] };
 var YES = /^(yes|designated|desginated|permissive|official|destination|public|permit|dismount|50.*)$/;
+function dated(c, d) {                 // "no @ (Nov-May)": its word on this day (v), and whether a part of it could not be read (odd)
+  var out = { v: '', odd: false };
+  c.split(/;\s*(?![^(]*\))/).forEach(function (part) {
+    var m = /^\s*(\w+)\s*@\s*\(?\s*([A-Za-z]{3})\w*(?:\s+(\d+))?\s*-\s*([A-Za-z]{3})\w*(?:\s+(\d+))?\s*\)?\s*$/.exec(part);
+    var a = m && MONTHS.indexOf(m[2].toLowerCase()), b = m && MONTHS.indexOf(m[4].toLowerCase());
+    if (!m || a < 0 || b < 0) { out.odd = true; return; }
+    if (within((a + 1) * 100 + (+m[3] || 1), (b + 1) * 100 + (+m[5] || 31), d)) out.v = m[1].toLowerCase();
+  });
+  return out;
+}
 // 1 yes, -1 no, 0 nothing recorded; own: the tag names this kind of vehicle; odd: a limit by date or hour these lines cannot read
 function access(t, kind, d) {
   var out = { say: 0, own: false, odd: '', permit: false };
   KEYS[kind].some(function (k) {
     var v = t[k], c = t[k + ':conditional'];
-    if (c) c.split(/;\s*(?![^(]*\))/).forEach(function (part) {
-      var m = /^\s*(\w+)\s*@\s*\(?\s*([A-Za-z]{3})\w*(?:\s+(\d+))?\s*-\s*([A-Za-z]{3})\w*(?:\s+(\d+))?\s*\)?\s*$/.exec(part);
-      var a = m && MONTHS.indexOf(m[2].toLowerCase()), b = m && MONTHS.indexOf(m[4].toLowerCase());
-      if (!m || a < 0 || b < 0) { out.odd = c; return; }
-      if (within((a + 1) * 100 + (+m[3] || 1), (b + 1) * 100 + (+m[5] || 31), d)) v = m[1].toLowerCase();
+    var now = c ? dated(c, d) : { v: '', odd: false };
+    if (now.odd) out.odd = c;
+    if (now.v) v = now.v;
+    // "vehicle: permit" and "access: no from November to May" on one road (Trail Ridge Road, US 34): on those days the "no" holds.
+    // Only for the words for everything on wheels, and never the other way round: this shuts a road, it opens none.
+    var no = v === 'permit' && /^(motor_vehicle|vehicle)$/.test(k) && !now.v && KEYS[kind].slice(KEYS[kind].indexOf(k) + 1).some(function (more) {
+      return t[more + ':conditional'] && dated(t[more + ':conditional'], d).v === 'no';
     });
+    if (no) v = 'no';
     if (!v || v === 'unknown') return false;
     var some = v.split(/[;,|]\s*/).filter(function (w) { return YES.test(w); });
     out.say = some.length ? 1 : -1;
     out.permit = v === 'permit'; out.ends = v === 'destination';
     out.own = OWN[kind].indexOf(k) >= 0;
-    out.plain = !c && v === 'no' && /^(motor_vehicle|vehicle|access)$/.test(k);      // a "no" for everything on wheels, without dates
+    out.plain = !c && !no && v === 'no' && /^(motor_vehicle|vehicle|access)$/.test(k);      // a "no" for everything on wheels, without dates
     return true;
   });
   return out;
@@ -367,13 +380,25 @@ function climbing(way, name) {
   if (way[1].sac >= 5) return 2;
   return CLIMB.test(String(name || '').replace(/\u2019/g, "'")) && !/\b(approach|access)\b/i.test(name) && !/^(yes|designated)/.test(way[1].bicycle || '') && !/^(yes|designated)/.test(way[1].motorcycle || '') ? 1 : 0;
 }
+// A route passing both dates must pass every road and gate on both days.
+function onDays(row, rec, flag, kind, days, same) {
+  var result;
+  for (var i = 0; i < days.length; i++) {
+    var next = judge(row, rec, flag, kind, days[i], same);
+    if (!next) return null;
+    if (!result) result = next;
+    else result.say |= next.say;
+  }
+  return result;
+}
 function dress(g, kind, d) {           // the network as this vehicle meets it on this day
   var w = { kind: kind, d: d, there: new Float32Array(g.e), back: new Float32Array(g.e), kmh: new Float32Array(g.e), say: new Uint32Array(g.e), block: new Uint8Array(g.n), least: 1e9 }, seen = new Map();
-  g.stops.forEach(function (s, n) { if (stopped(s, kind, d)) w.block[n] = 1; });
+  var days = Array.isArray(d) ? d : [d];
+  g.stops.forEach(function (s, n) { if (days.some(function (day) { return stopped(s, kind, day); })) w.block[n] = 1; });
   for (var i = 0; i < g.e; i++) {
     var rec = g.recs[g.rec[i]], main = rec && BIG.test(g.rows[g.row[i]][0]), same = main ? sameRoad(g.names[g.name[i]], rec) : undefined;
     var k = ((g.row[i] * 65536 + g.rec[i]) * 32 + (g.flag[i] & 31)) * 2 + (same === false ? 1 : 0), j = seen.get(k);
-    if (j === undefined) seen.set(k, j = judge(g.rows[g.row[i]], rec, g.flag[i], kind, d, same));
+    if (j === undefined) seen.set(k, j = onDays(g.rows[g.row[i]], rec, g.flag[i], kind, days, same));
     var climb = j ? climbing(g.rows[g.row[i]], g.names[g.name[i]]) : 0;
     if (climb && kind === 'foot') j = Object.assign({}, j, { cost: j.cost * 1000, say: j.say | F.climb });
     else if (climb === 2) j = null;
@@ -540,7 +565,7 @@ function tell(g, w, way, a, b) {           // a found way, as the page needs it
   return out;
 }
 function solve(g, kind, d, pts, straight) {
-  if (!g.worn || g.worn.kind !== kind || g.worn.d !== d) g.worn = dress(g, kind, d);
+  if (!g.worn || g.worn.kind !== kind || String(g.worn.d) !== String(d)) g.worn = dress(g, kind, d);
   var w = g.worn, at = place(pts.map(function (p) { return snaps(g, w.group, p); }), w.lengths), legs = [];
   for (var i = 1; i < pts.length; i++) {
     if (straight[i]) { legs.push({ straight: true }); continue; }
@@ -591,7 +616,7 @@ else (function () {
   self.onmessage = function (m) {
     var q = m.data, first = areasFor(q.areas, q.pts, 0.12), start = Date.now();
     function answer(list) {
-      return get(list).then(function (r) { return { legs: net ? solve(net, q.kind, q.day, q.pts, q.straight) : null, missing: r.missing, date: r.date, list: list }; });
+      return get(list).then(function (r) { return { legs: net ? solve(net, q.kind, q.days || q.day, q.pts, q.straight) : null, missing: r.missing, date: r.date, list: list }; });
     }
     (first.length > MOST ? Promise.reject(new Error('long')) : answer(first)).then(function (r) {
       // No way inside those areas: a way round through the next ones may exist

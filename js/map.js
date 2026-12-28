@@ -189,8 +189,11 @@
       note: 'Approximate, not a survey. Shown when zoomed in. In California, Colorado, Idaho, Maine, Montana, Nevada, North Carolina, Utah, Vermont, Virginia and Washington: only parcels of about 10 acres or more, in North Carolina 20 acres or more, there and in Vermont and Virginia not inside the towns, in California only Mono and Nevada counties, in the state of Nevada only Douglas, Humboldt, Lander (as of 2023) and Pershing counties and not inside towns, in Colorado not inside the larger towns, and in Idaho only Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington counties. None for the rest of California, Idaho and Nevada, for the states of Kentucky, Michigan, Minnesota, New Hampshire, New Mexico, New York, South Dakota, Tennessee, West Virginia, Wisconsin and Wyoming, for Arizona so far, or for these Colorado counties: Alamosa, Chaffee, Conejos, Costilla, Delta, Fremont, Jackson, Las Animas, Mineral and Montrose: there a tap tells who manages the land in general, not where the boundary is.',
       samples: [S('lotPrivate'), S('lotPublic')] },
     { id: 'buildings', label: 'Buildings in 3D', on: true,
-      note: 'Only in the 3D and standing views, and only two places so far: the town of Granite, and the tall buildings of Boise (over about five floors). Shapes and heights are approximate: most were measured from the air in 2020 and 2023, a few in Boise come from OpenStreetMap or from a number of floors. Private property unless a sign says otherwise: do not go in without permission.',
+      note: 'Only in the 3D and standing views, and only in a few places so far: the town of Granite, the tall buildings of Boise (over about five floors), and the ski areas that have a 3D map here. Shapes and heights are approximate: most were measured from the air in 2020 and 2023, a few in Boise come from OpenStreetMap or from a number of floors. Private property unless a sign says otherwise: do not go in without permission.',
       samples: [S('building')] },
+    { id: 'trees', label: 'Trees in 3D', on: true,
+      note: 'Only in the 3D and standing views, and only at ski areas that have a 3D map here. Where the trees stand and how tall they are is approximate, worked out from pictures from the air. Not every tree is drawn: open ground here can have trees.',
+      samples: [S('tree')] },
     // Reference layers: off until switched on, so the map stays uncluttered.
     { id: 'hunting', label: 'Hunting units and access areas', on: false,
       note: 'For reference only: the state regulations decide (California Department of Fish and Wildlife, Colorado Parks and Wildlife, Oregon Department of Fish and Wildlife, Idaho Fish and Game, Maine Department of Inland Fisheries and Wildlife, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife, New Mexico Department of Wildlife, New Hampshire Fish and Game Department, North Carolina Wildlife Resources Commission, South Dakota Game, Fish and Parks, Vermont Fish and Wildlife Department, Virginia Department of Wildlife Resources, West Virginia Division of Natural Resources, Utah Division of Wildlife Resources, Washington Department of Fish and Wildlife, Wyoming Game and Fish Department). Arizona and New York have nothing here: they do not allow copies of their hunting maps. Nor have Michigan, Minnesota and Wisconsin: their Departments of Natural Resources ask for a contract. In Maine only the wildlife management districts are shown. In New Mexico the access areas are state wildlife lands and Open Gate properties, private land leased for licensed hunters and anglers. In Montana (deer and elk districts) and Nevada only the units are shown. In Colorado the units are the big game units, and the access areas are state wildlife areas and the state trust lands open to hunters part of the year. In California, Utah and Wyoming the units are for deer, and California’s lines are only approximate; Wyoming’s lines and access areas hide when you zoom in, because they are only good for a wide view. In South Dakota only the state’s game production areas are shown, no units. In North Carolina deer seasons go by county: the counties are drawn, each with its zone. In Virginia and West Virginia the seasons go by county, or part of one, too. Tennessee has no hunting layers here. Tap inside an area for its name.',
@@ -380,7 +383,7 @@
   var SOURCES = { roads: ['roads_added'], mvum: ['mvum_roads', 'mvum_trails'], trails: ['trails'],
     land: ['land'], wilderness: ['wilderness'], water: ['creeks', 'lakes'], sites: ['sites'], lots: ['tax_lots'],
     hunting: ['hunt_units', 'hunt_areas'], burns: ['burns'], fires: [], closures: [], mines: ['mines'], snow: ['snow_trails'], ski: ['ski_runs', 'ski_lifts'],
-    gates: ['gates'], springs: ['springs'], plss: ['plss', 'plss_towns'], steep: [], snowdepth: [], radar: [], airports: [], cell: ['cell'], buildings: ['buildings'] };
+    gates: ['gates'], springs: ['springs'], plss: ['plss', 'plss_towns'], steep: [], snowdepth: [], radar: [], airports: [], cell: ['cell'], buildings: ['buildings'], trees: [] };
   function markFailed(id, on) {
     var n = $('failed-' + id);
     if (n) n.hidden = !on;
@@ -1139,6 +1142,7 @@
         'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-vertical-gradient': false } });
       map.setLight({ anchor: 'map', position: [1.5, 200, 35], intensity: 0.14 });      // soft, or the steps of a pitched roof show as stripes
     },
+    trees: function () {},                     // js/ski3d.js draws them
     airports: function () {                    // js/airports.js brings the data: every badge at once, a terminal only when it is on screen
       ['airports', 'airport_shapes', 'airport_spots'].forEach(function (s) {
         map.addSource(s, { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, tolerance: 0.1 });
@@ -2000,7 +2004,7 @@
       var idaho = /^Idaho Parks/.test(p.by || ''), open = /no decision on record/.test(p.note || '') && !p.motor;
       if (!idaho) row(el, p.by ? 'State lists it as' : /^State record/.test(p.note || '') ? 'Recorded as' : VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as', p.use);
       if ((p.motor || (idaho && open)) && p.use) {
-        var fits = window.BCM.useFits(p), all = fits === 'All vehicles', yes = VIA[p.via] ? 'not listed here' : window.BCM.closedWords(p.note) || (idaho ? 'only on Idaho Parks’ list' : 'listed');
+        var fits = window.BCM.useFits(p), all = fits === 'All vehicles', yes = VIA[p.via] ? 'not listed here' : window.BCM.closedWords(p.note, null, at) || (idaho ? 'only on Idaho Parks’ list' : 'listed');
         if (all || fits === 'Street-legal') machine(el, 'jeep', 'Jeeps, cars and trucks', yes);
         machine(el, 'utv', 'UTVs', window.BCM.utvWidth(p) ? yes + window.BCM.utvWidth(p) : fits === 'UTV trail' || all ? yes : fits === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
         machine(el, 'atv', 'ATVs', fits === 'UTV trail' || fits === 'ATV trail' || all ? yes : 'not listed');
@@ -2030,7 +2034,7 @@
         row(el, 'Source', p.by);
         row(el, 'Access', 'Vehicle classes and season unconfirmed. Check county rules and closures.');
       }
-      row(el, 'Status', p.open ? 'BLM lists it as open to all motor vehicles' + (/only vehicles \d+ inches/i.test(p.note || '') ? ' that fit its width limit' : '') + (window.BCM.closedWords(p.note) ? ', but ' + window.BCM.closedWords(p.note) : '') : VIA[p.via] ? 'Part of a route BLM lists as open' + (p.via === 'B' ? ', but no record for this piece' : ', but not listed open here') : /^Park rule/.test(p.note || '') && p.kind === 'other' ? 'Road in a national park, status unknown' : p.kind === 'closed' && /closed to (public )?motor vehicles/.test(p.note || '') ? 'Closed to motor vehicles' : ROAD_KIND[p.kind] || ROAD_KIND.other);
+      row(el, 'Status', p.open ? 'BLM lists it as open to all motor vehicles' + (/only vehicles \d+ inches/i.test(p.note || '') ? ' that fit its width limit' : '') + (window.BCM.closedWords(p.note, null, at) ? ', but ' + window.BCM.closedWords(p.note, null, at) : '') : VIA[p.via] ? 'Part of a route BLM lists as open' + (p.via === 'B' ? ', but no record for this piece' : ', but not listed open here') : /^Park rule/.test(p.note || '') && p.kind === 'other' ? 'Road in a national park, status unknown' : p.kind === 'closed' && /closed to (public )?motor vehicles/.test(p.note || '') ? 'Closed to motor vehicles' : ROAD_KIND[p.kind] || ROAD_KIND.other);
       if (VIA[p.via]) row(el, 'Why', VIA[p.via]);
       if (p.off) row(el, 'BLM', 'Here motor vehicles may use only the routes on BLM\u2019s list, and this one is not on it. Ask BLM before you drive it.');
       if (p.differs) row(el, 'Doubt', 'OpenStreetMap marks it closed or private. Check the signs and ask the land manager.');
@@ -2533,6 +2537,48 @@
     if (h) h.after(rules); else el.prepend(rules);
     return rules;
   }
+  // Does an area of this layer hold the spot, by the files as they came? "held" is filled a moment later, and the drawing after that
+  function holds(name, at) {
+    return Object.keys(parts[name] || {}).some(function (id) { return parts[name][id].some(inside); });
+    function inside(f) {
+      var g = f.geometry;
+      return (g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []).some(function (rings) {
+        return rings.reduce(function (odd, ring) {
+          for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+            var a = ring[i], b = ring[j];
+            if (a[1] > at.lat !== b[1] > at.lat && at.lng < (b[0] - a[0]) * (at.lat - a[1]) / (b[1] - a[1]) + a[0]) odd = !odd;
+          }
+          return odd;
+        }, false);
+      });
+    }
+  }
+  // Is a spot with no record ground out in the country? Not a lake, not the sea (roads lie on one side of it only), not a town's streets.
+  // Roads or lakes not loaded (switched off): nobody can say, so false.
+  function openGround(at) {
+    if (!window.BCM.loaded('roads_added', at) || !window.BCM.loaded('lakes', at)) return false;
+    var k = Math.cos(at.lat * Math.PI / 180), sides = {}, streets = 0;
+    function off(p) { return [(p[0] - at.lng) * 111 * k, (p[1] - at.lat) * 111]; }      // kilometers
+    // By the records, not by what is drawn
+    if (holds('land', at) || holds('lakes', at)) return false;
+    (held.roads_added && held.roads_added.features || []).forEach(function (f) {
+      var g = f.geometry;
+      (g.type === 'LineString' ? [g.coordinates] : g.coordinates).forEach(function (line) {
+        for (var i = 1, a = off(line[0]), b; i < line.length; i++, a = b) {
+          b = off(line[i]);
+          if (Math.min(a[0], b[0]) > 3 || Math.max(a[0], b[0]) < -3 || Math.min(a[1], b[1]) > 3 || Math.max(a[1], b[1]) < -3) continue;
+          var long = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(long / 0.05));
+          for (var m = 0; m < n; m++) {
+            var x = a[0] + (b[0] - a[0]) * (m + 0.5) / n, y = a[1] + (b[1] - a[1]) * (m + 0.5) / n;
+            if (Math.abs(x) > 3 || Math.abs(y) > 3) continue;
+            sides[(x < 0 ? 'w' : 'e') + (y < 0 ? 's' : 'n')] = 1;
+            if (x * x + y * y < 0.0625) streets += long / n;      // within 250 m
+          }
+        }
+      });
+    });
+    return streets < 2.3 && Object.keys(sides).length === 4;      // kilometers of road: a golf course beside a village has 2, a town 2.6 to 4
+  }
   function coords(lngLat, point, given) {          // given: makes what to say, instead of what is drawn there
     if (window.BCM && (window.BCM.measuring || window.BCM.busy)) return;      // the measuring line, or sun and shade, has the taps
     var tower = !given && point && towerAt(point);
@@ -2550,6 +2596,9 @@
       row(el, 'Coverage', 'Map details for this spot have not loaded yet.');
     } else if (AREAS && !atPoint(lngLat).some(function (a) { return under(a, lngLat); })) {
       row(el, 'Coverage', 'No Trailcheat map at this spot yet.');
+    } else if (el._source === undefined && !given && region.id === 'US') {
+      row(el, 'Land', !window.BCM.loaded('land', lngLat) ? 'Not known here: the land records have not loaded.'
+        : openGround(lngLat) ? 'The map shows no public land here: this ground may be private.' : '');
     }
     var acts = document.createElement('div');
     acts.className = 'acts';
@@ -3548,9 +3597,10 @@
     h.textContent = name;
     el.appendChild(h);
     if (kind) row(el, 'What', kind);
-    var told = function () { window.BCM.permits.show(el, lngLat, { name: name, kind: kind, box: box, area: area }, 'search'); };
-    if (kind && window.BCM.permits) told();
-    else if (kind) {
+    // A pasted coordinate has no kind: only ground closed to everyone is said there
+    var told = function () { if (kind) window.BCM.permits.show(el, lngLat, { name: name, kind: kind, box: box, area: area }, 'search'); else window.BCM.permits.show(el, lngLat); };
+    if (window.BCM.permits) told();
+    else {
       var wait = document.readyState === 'loading', rules = noRules(el, wait);
       if (wait) document.addEventListener('DOMContentLoaded', function () { rules.remove(); if (window.BCM.permits) told(); else noRules(el); }, { once: true });
     }
@@ -4175,7 +4225,7 @@
     units: units, bare: bare, indexAreas: indexAreas, completeDirectory: completeDirectory,
     ski: SKI.map(function (s) {
       var p = SHEETS.filter(function (x) { return x.set === 'ski-v1' && x.name.indexOf(s.name) === 0; })[0];
-      return { id: s.id, name: s.name, at: s.at, box: s.box, closed: s.closed, snotel: s.snotel, zone: s.zone, station: s.station, report: s.report, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };
+      return { id: s.id, name: s.name, resort: s.resort, at: s.at, box: s.box, closed: s.closed, snotel: s.snotel, zone: s.zone, station: s.station, report: s.report, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };
     }),
     backcountry: BACKCOUNTRY,
     // Are this ski area's runs drawn on this map? Not where the site has no map area yet: there only its badge and its 3D map are.
