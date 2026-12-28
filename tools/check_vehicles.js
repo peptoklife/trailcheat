@@ -17,7 +17,7 @@ box.self = box; vm.createContext(box);
 box.importScripts = f => vm.runInContext(read(ROOT, 'js', f), box);
 if (before < 0) box.importScripts('vehicles.js');
 vm.runInContext(read(ROOT, 'js', 'plan-worker.js').replace(/^'use strict';/m, ''), box);
-const ride = read(ROOT, 'js', 'ride.js'), expr = vm.runInContext('(' + /  function open\(field, d\) \{[\s\S]*?\n  \}\n/.exec(ride)[0] + ')', box);
+const ride = read(ROOT, 'js', 'ride.js'), expr = vm.runInContext('(' + /  function open(?:On)?\(field, d\) \{[\s\S]*?\n  \}\n/.exec(ride)[0] + ')', box);
 const says = { all: a => a.every(Boolean), any: a => a.some(Boolean), '!': a => !a[0], '==': a => a[0] === a[1], '<=': a => a[0] <= a[1], '>=': a => a[0] >= a[1],
   '+': a => a.reduce((x, y) => x + y), '*': a => a[0] * a[1], length: a => a[0].length, slice: a => a[0].slice(a[1], a[2]), in: a => a[1].includes(a[0]) };
 function run(e, p) {
@@ -185,8 +185,8 @@ if (before < 0) {
   Object.assign(says, { '!=': a => a[0] !== a[1], concat: a => a.join('') });
   const part = (from, to) => { const i = ride.indexOf(from), j = ride.indexOf(to, i); if (i < 0 || j < 0) throw new Error('js/ride.js has no ' + from); return ride.slice(i, j); };
   // what filters() leans on, cut out of the file: the words it reads, the dates, the note's reading and the filters themselves
-  const view = vm.runInContext('(function (B, VEHICLES) { var kind, dayIs, notes, on = true, day = { value: "" }, ASK = VEHICLES.ask;\n' + part('  function today', '  function dayNumber') +
-    'function dayNumber() { return dayIs; }\n' + part('  // "06/16-09/14" in the data', '  // What a note, a name') + part('  function when(', '  function narrow') +
+  const view = vm.runInContext('(function (B, VEHICLES) { var kind, dayIs, notes, on = true, picked = "", ASK = VEHICLES.ask;\n' +
+    'function dayNumbers() { return [].concat(dayIs); }\n' + part('  // "06/16-09/14" in the data', '  // What a note, a name') + part('  function when(', '  function narrow') +
     part('  function filters()', '  // ---- A closure wins over a record') + part('  function forBike()', '  function routes()') +
     'return { at: function (k, d) { kind = k; dayIs = d; return k === "bicycle" ? forBike() : filters(); }, words: B.closedWords, rows: B.trailRows }; })', box);
   const has = (e, p) => !Array.isArray(e) ? e : e[0] === 'has' ? e[1] in p : e[0] === 'literal' || e[0] === 'get' ? run(e, p) : ['all', 'any', '!', 'in', '==', '!=', '<=', '>=', 'concat'].includes(e[0]) ? says[e[0]](e.slice(1).map(x => has(x, p))) : run(e, p);
@@ -299,6 +299,12 @@ if (before < 0) {
   // A 50 inch route of the Forest Service that Idaho Parks limits too: closed to a UTV over 50 inches, and no second warning that says otherwise
   const tight = box.VEHICLES.settle(box.VEHICLES.barred({ symbol: '8', rule: 'x', atv: '06/16-10/14', motorcycle: '06/16-10/14', state: 'Not for motor vehicles' }));
   if (box.VEHICLES.doubted('mvum_trails', tight) !== 'ma' || !/^06\/16 to 10\/14, only 50 inches wide or less$/.test(box.VEHICLES.words(tight).find(x => x[1] === 'UTVs')[2])) { limits++; console.log('A 50 INCH ROUTE', box.VEHICLES.doubted('mvum_trails', tight), JSON.stringify(box.VEHICLES.words(tight))); }
+  // Two dates at once (Pacific and Mountain time around midnight, a wide view): what is closed on one of them is closed. December 31 and January 1, March 31 and April 1
+  [['trails', { motor: true, use: 'ATV trail', note: 'BLM: Closed January 1 - April 30' }, [1231, 101], true], ['trails', { motor: true, use: 'ATV trail', note: 'BLM: Closed January 1 - April 30' }, [1230, 1231], false],
+    ['trails', { motor: true, use: 'ATV trail', name: 'Loop (Closed in Winter)' }, [331, 401], true], ['trails', { motor: true, use: 'ATV trail', name: 'Loop (Closed in Winter)' }, [401, 402], false]].forEach(([l, p, d, shut]) => {
+    const f = view({ width50: NARROW, held: n => n === l ? [{ properties: p }] : [] }, box.VEHICLES).at('atv', d), way = box.onDays(['track', {}], recFor(l, p), 1, 'atv', d);
+    if (!has(f.blm, p) !== shut || !way !== shut) { limits++; console.log('TWO DATES', d, JSON.stringify(p), 'ride view', has(f.blm, p), 'planner', !!way); }
+  });
   // Badin Lake's winter order: the days in js/vehicles.js are those of layers/permits.json, and hold for a bicycle in the ride view and the planner alike
   const badin = JSON.parse(read(ROOT, 'layers', 'permits.json')).hikes.find(h => h.id === 'badin-lake-ohv');
   if (!badin || !/From December 15 through March 31, every year, no motor vehicles, no bicycles/.test(JSON.stringify(badin.rules)) || box.VEHICLES.badin.from !== 1215 || box.VEHICLES.badin.to !== 331) { limits++; console.log('BADIN LAKE: the order in layers/permits.json is not the one in js/vehicles.js'); }

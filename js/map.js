@@ -2000,7 +2000,7 @@
       var idaho = /^Idaho Parks/.test(p.by || ''), open = /no decision on record/.test(p.note || '') && !p.motor;
       if (!idaho) row(el, p.by ? 'State lists it as' : /^State record/.test(p.note || '') ? 'Recorded as' : VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as', p.use);
       if ((p.motor || (idaho && open)) && p.use) {
-        window.BCM.trailRows(p, VIA[p.via] ? 'not listed here' : idaho ? 'only on Idaho Parks’ list' : 'listed').forEach(function (r) { machine(el, r[0], r[1], r[2]); });
+        window.BCM.trailRows(p, VIA[p.via] ? 'not listed here' : idaho ? 'only on Idaho Parks’ list' : 'listed', null, at).forEach(function (r) { machine(el, r[0], r[1], r[2]); });
       }
       if (p.motor && VIA[p.via]) row(el, 'Why', VIA[p.via]);
       row(el, /no decision on record|^Motor use not confirmed/.test(p.note || '') ? 'Riding' : 'Limit', p.note && p.note.replace('Motorcycles only', 'Of motor vehicles, only motorcycles'));      // bicycles and walkers are not kept out
@@ -2027,7 +2027,7 @@
         row(el, 'Access', 'Vehicle classes and season unconfirmed. Check county rules and closures.');
       }
       var called = VEHICLES.nameSays(p.name);
-      row(el, 'Status', called || (p.open ? 'BLM lists it as open to all motor vehicles' + (/only vehicles \d+ inches/i.test(p.note || '') ? ' that fit its width limit' : '') + (window.BCM.closedWords(p.note) ? ', but ' + window.BCM.closedWords(p.note) : '') : VIA[p.via] ? 'Part of a route BLM lists as open' + (p.via === 'B' ? ', but no record for this piece' : ', but not listed open here') : /^Park rule/.test(p.note || '') && p.kind === 'other' ? 'Road in a national park, status unknown' : p.kind === 'closed' && /closed to (public )?motor vehicles/.test(p.note || '') ? 'Closed to motor vehicles' : ROAD_KIND[p.kind] || ROAD_KIND.other));
+      row(el, 'Status', called || (p.open ? 'BLM lists it as open to all motor vehicles' + (/only vehicles \d+ inches/i.test(p.note || '') ? ' that fit its width limit' : '') + (window.BCM.closedWords(p.note, null, at) ? ', but ' + window.BCM.closedWords(p.note, null, at) : '') : VIA[p.via] ? 'Part of a route BLM lists as open' + (p.via === 'B' ? ', but no record for this piece' : ', but not listed open here') : /^Park rule/.test(p.note || '') && p.kind === 'other' ? 'Road in a national park, status unknown' : p.kind === 'closed' && /closed to (public )?motor vehicles/.test(p.note || '') ? 'Closed to motor vehicles' : ROAD_KIND[p.kind] || ROAD_KIND.other));
       if (VIA[p.via]) row(el, 'Why', VIA[p.via]);
       if (p.off) row(el, 'BLM', 'Here motor vehicles may use only the routes on BLM\u2019s list, and this one is not on it. Ask BLM before you drive it.');
       if (p.differs) row(el, 'Doubt', 'OpenStreetMap marks it closed or private. Check the signs and ask the land manager.');

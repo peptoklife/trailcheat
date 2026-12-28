@@ -10,6 +10,69 @@ var VEHICLES = (function () {
   var LIMIT = /State record: (?!motor vehicles allowed)/;
   var SOMETIME = 'part of the year, dates not in the record', CLASSES = ['car', 'jeep', 'wide', 'atv', 'motorcycle'];
   var WIDTH50 = ['7', '8', '16', '17'];       // the MVUM's route types for vehicles 50 inches wide or less
+  // The same zone pairs serve forest orders and the vehicle records.
+  // Use both sides of a boundary when a square covers more than one zone.
+  var east = 'America/New_York', central = 'America/Chicago', mountain = 'America/Denver', west = 'America/Los_Angeles';
+  function zones(p) {
+    if (p.at) {
+      var x = p.at[0], y = p.at[1], state = p.state;
+      if (state === 'CH') return ['Europe/Zurich'];
+      if (state === 'ON') return ['America/Toronto', 'America/Winnipeg'];
+      if (state === 'AZ') return ['America/Phoenix', mountain];
+      if (state === 'ID') return y < 45.5 ? [mountain] : y > 46.5 ? [west] : [mountain, west];
+      if (state === 'OR') return x < -118 ? [west] : [mountain, west];
+      if (state === 'NV') return x < -115 ? [west] : [west, mountain];
+      if (/^(CA|WA)$/.test(state)) return [west];
+      if (/^(CO|MT|NM|UT|WY)$/.test(state)) return [mountain];
+      if (/^(AR|IA|IL|LA|MN|MO|MS|OK|WI)$/.test(state)) return [central];
+      if (/^(CT|DC|DE|GA|MA|MD|ME|NC|NH|NJ|NY|OH|PA|RI|SC|VA|VT|WV)$/.test(state)) return [east];
+      if (/^(KS|ND|NE|SD|TX)$/.test(state)) return [central, mountain];
+      if (/^(FL|IN|KY|MI|TN)$/.test(state)) return [east, central];
+      if (x < -119) return [west];
+      if (x < -112) return [mountain, west];
+      if (x < -103) return [mountain];
+      if (x < -98) return [central, mountain];
+      if (x < -88) return [central];
+      return x < -82 ? [east, central] : [east];
+    }
+    var n = p.forestname || '';
+    if (p.unitid === '06') return [/Malheur|Wallowa/.test(n) ? 'America/Denver' : 'America/Los_Angeles', 'America/Los_Angeles'];      // Oregon and Washington; those two reach Mountain time
+    return /Humboldt|Toiyabe/.test(n) ? ['America/Los_Angeles', 'America/Los_Angeles']
+      : /Ashley|Boise|Bridger|Teton|Caribou|Targhee|Dixie|Fishlake|Manti|Payette|Salmon|Challis|Sawtooth|Uinta|Wasatch/.test(n) ? ['America/Denver', 'America/Denver'] : ['America/Denver', 'America/Los_Angeles'];
+  }
+  var clocks = {};
+  function days(selected, points, B) {
+    if (selected) return [selected];
+    var now = new Date(), found = new Set();
+    function inZone(zone) {
+      if (B && B.closures) return B.closures.kit.today(zone);
+      var parts = {};
+      if (!clocks[zone]) clocks[zone] = new Intl.DateTimeFormat('en-US', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' });
+      clocks[zone].formatToParts(now).forEach(function (p) { parts[p.type] = p.value; });
+      return parts.year + '-' + parts.month + '-' + parts.day;
+    }
+    function add(zone) { found.add(zone); }
+    (points || []).forEach(function (at) {
+      var states = B && B.statesAt ? B.statesAt(at) : [];
+      if (!states.length && B && B.regionAt) {
+        var region = B.regionAt({ lng: at[0], lat: at[1] });
+        if (region && region.id !== 'US') states = [{ code: region.id }];
+      }
+      if (!states.length) states = [{}];
+      states.forEach(function (state) { zones({ at: at, state: state.code }).forEach(add); });
+    });
+    if (!found.size) [east, west].forEach(add);
+    return Array.from(new Set(Array.from(found, inZone))).sort();
+  }
+  // A tab can stay open across midnight. Recheck on the minute and on return.
+  function watchDay(check) {
+    function next() {
+      setTimeout(function () { next(); check(); }, 60000 - Date.now() % 60000);
+    }
+    next();
+    document.addEventListener('visibilitychange', check);
+  }
+  function number(day) { return +day.slice(5).replace('-', ''); }
   function dates(d) { return d === YEAR ? 'all year' : d ? d.replace(/-/g, ' to ').replace(/,/g, ' and ') : NO; }
 
   // Done once for each route. Afterwards: car, jeep, atv, motorcycle hold the days it is listed for them; ask_car (a jeep), ask_utv, ask_atv and
@@ -98,7 +161,7 @@ var VEHICLES = (function () {
   function every() { var out = []; for (var m = 1; m <= 12; m++) for (var i = 1; i <= new Date(2024, m, 0).getDate(); i++) out.push(m * 100 + i); return out; }
   var YEARDAYS = every(), read = {};
   // The days a note closes, and the note without the words that say so. hour: closed for a part of the day only, which counts as closed: better left out than wrong
-  function days(note) {
+  function spans(note) {
     if (Object.prototype.hasOwnProperty.call(read, note)) return read[note];
     var out = { shut: {}, hour: {}, any: false, rest: '' };
     function take(m, hour, open) {
@@ -123,8 +186,10 @@ var VEHICLES = (function () {
   }
   // 'never' (no motor vehicle on any day), 'closed' (that day), 'not' (another machine's, or too narrow), 'unclear' (there is a limit these lines cannot read), 'width' (a UTV over 50 in: it may
   // or may not fit) or ''. A limit nobody can read is not a closure and no permission: the popup says "listed, with a limit", the ride view draws it dashed, the planner goes there last.
+  // d can be several days (two dates at once, near a time zone or in a wide view): the strictest answer holds.
   function limit(note, d, kind) {
     if (!note) return '';
+    if (Array.isArray(d)) { var all = d.map(function (n) { return limit(note, n, kind); }); return ['never', 'closed', 'not', 'unclear', 'width'].filter(function (w) { return all.indexOf(w) >= 0; })[0] || ''; }
     var not = false, unclear = false, tight = false, text = bare(note), room = { motorcycle: 0, atv: 50, utv: 51 }[kind];
     if (NEVER.test(text.trim())) return 'never';
     text = text.replace(WIDE, function (all, a, b, c) {
@@ -140,12 +205,12 @@ var VEHICLES = (function () {
         return '';
       });
     });
-    var when = days(text), rest = when.rest.replace(/motor vehicles allowed, kinds not listed|no bicycles|\d+(:\d+)? ?[ap]\.?m\b\.?/gi, '');
+    var when = spans(text), rest = when.rest.replace(/motor vehicles allowed, kinds not listed|no bicycles|\d+(:\d+)? ?[ap]\.?m\b\.?/gi, '');
     return not ? 'not' : when.shut[d] || when.hour[d] ? 'closed' : unclear || /[a-z0-9]/i.test(rest) ? 'unclear' : tight ? 'width' : '';
   }
   // The days a note leaves open, when the day d is not one of them ("Closed December 1 - April 15": "04/16-11/30"); null when it is, or without dates
   function openRest(note, d) {
-    var when = days(bare(note).replace(WIDE, '').replace(/\bopen to motorcycles(?= from)|, open to shared non-motorized year round/gi, '')), out = [], two = function (n) { return (n < 10 ? '0' : '') + n; };
+    var when = spans(bare(note).replace(WIDE, '').replace(/\bopen to motorcycles(?= from)|, open to shared non-motorized year round/gi, '')), out = [], two = function (n) { return (n < 10 ? '0' : '') + n; };
     if (!when.shut[d] && !when.hour[d]) return null;
     YEARDAYS.forEach(function (n, k) {
       var p = YEARDAYS[k - 1];
@@ -170,6 +235,7 @@ var VEHICLES = (function () {
   }
   function named(name, kind, d) {            // is it closed to this vehicle that day, by its name? kind: a machine or 'bicycle'
     name = String(name || '');
+    if (Array.isArray(d)) return d.some(function (n) { return named(name, kind, n); });
     if (!/\b(closed|abandoned|decommissioned|discontinued)\b/i.test(name)) return false;
     var motor = kind !== 'bicycle', atv = /\bclosed to (atv|utv)/i.test(name);
     return shutName(name) || (/\bclosed (in |for |during )?(the )?winter/i.test(name) && (d >= 1201 || d <= 331)) || (motor && /\bclosed to (motor|vehic|traffic)/i.test(name)) || (kind === 'car' && /\bclosed to cars\b/i.test(name)) ||
@@ -184,15 +250,16 @@ var VEHICLES = (function () {
   // "motorized/mechanized" use, on its days
   // A bicycle is kept off by "closed to all use", "human entry", "motorized/mechanized" (mechanized means bicycles), "no bicycles" or "impassable"; "motorized" alone never is about bicycles.
   function noBikes(p, d) {
+    if (Array.isArray(d)) return d.some(function (n) { return noBikes(p, n); });
     return /no bicycles|foot and horse only|\bimpassable\b/i.test((p.state || '') + ' ' + (p.note || '')) || (/\bclos(ed|ure) to all use\b|human entry|no motorized\/mechanized/i.test(p.note || '') &&
       p.note.split(/[.;]+ +(?=[A-Z])/).some(function (part) {
-        var when = /\bclos(ed|ure) to all use\b|human entry|no motorized\/mechanized/i.test(part) && days(part);
+        var when = /\bclos(ed|ure) to all use\b|human entry|no motorized\/mechanized/i.test(part) && spans(part);
         return when && (!when.any || !!when.shut[d] || !!when.hour[d]);
       }));
   }
   // Badin Lake's order closes its OHV trails to bicycles too, December 15 through March 31 (layers/permits.json, "badin-lake-ohv"; tools/check_vehicles.js compares the two)
   var BADIN = { park: 'badin', from: 1215, to: 331 };
-  function parkShut(park, kind, d) { return park === BADIN.park && kind === 'bicycle' && (d >= BADIN.from || d <= BADIN.to); }
+  function parkShut(park, kind, d) { return park === BADIN.park && kind === 'bicycle' && [].concat(d).some(function (n) { return n >= BADIN.from || n <= BADIN.to; }); }
 
   // The popup's rows for a BLM or state motor trail with its kind ("use"): [picture, who, what]. yes: what stands for "listed"; when: "today"
   function trail(p, d, when, yes) {
@@ -244,7 +311,7 @@ var VEHICLES = (function () {
     out.push(['moto', 'Motorcycles', p.motorcycle ? dates(p.motorcycle) : p.ask_motorcycle ? blank('motorcycle') : NO]);
     return out;
   }
-  return { width50: WIDTH50, dates: dates, settle: settle, words: words, barred: barred, doubted: doubted,
+  return { zones: zones, days: days, number: number, watchDay: watchDay, width50: WIDTH50, dates: dates, settle: settle, words: words, barred: barred, doubted: doubted,
     uses: USES, ask: ASK, limit: limit, closedText: closedText, shutName: shutName, named: named, nameSays: nameSays, nameShut: SHUT_WORDS, noBikes: noBikes, parkShut: parkShut, badin: BADIN, trail: trail };
 })();
 if (typeof module !== 'undefined') module.exports = VEHICLES;        // for tests with node
