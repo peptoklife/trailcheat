@@ -128,8 +128,14 @@
   }
   function failed(text) { state = 'failed'; legs = null; gone = text; show(); draw(); }
   // No way is looked for until the visitor has said how they travel: a route for a car would be a guess (and for a hiker, wrong).
+  var detailsTrip;
   function find() {
     clearTimeout(timer);
+    if (cur !== detailsTrip) {
+      detailsTrip = cur;
+      $('plan-details').setAttribute('aria-expanded', 'false');
+      $('plan-details').textContent = 'Details';
+    }
     legs = null; gone = null;
     var id = ++asked;
     if (!cur || cur.pts.length < 2 || cur.choose) { state = ''; show(); draw(); return; }
@@ -168,7 +174,7 @@
     state = 'done';
     B.planned = { ms: r.ms, areas: r.areas, legs: legs, closures: shutBy };       // for the tests
     show(); draw();
-    if (again && !bar.hidden) look();
+    if (again && !bar.hidden) requestAnimationFrame(look);
   }
 
   // ---- Closures of layers/permits.json that the planner itself goes by ("shut", js/plan-worker.js). shutBy: { key: what is known }, or null: the list did not load
@@ -188,7 +194,7 @@
     var far = m ? ' (' + miles(m) + ' of this route)' : '';
     if (how === 'beside') return c.name + ': closed, and this line runs so close to it that it may be meant. Stay off it, or move the line.';
     return c.how === 'look' ? c.name + far + ': it was closed when we read the page. Check first whether it is open.' : c.how === 'usual' ? c.name + far + ': usually open by now, check first. It was closed when we last read the page' + '.' : c.how === 'after' ? c.late ? c.name + far + ': closed every year to ' + said(c.days[1]) + ', and longer if the ground is wet. Check first.' : c.name + far + ': its closure was to end on ' + said(c.days[1]) + ' and may have been made longer. Check first.'
-      : c.name + far + ': may be closed that day. ' + c.unsure;
+      : c.name + far + ': may be closed that day. ' + c.unsure + (/\bask\b/i.test(c.unsure) ? '' : ' Ask ' + c.by + '.');
   }
   function shutNote(text, c) {          // one line, with the way to the page: the visitor can check
     var at = B.permits && B.permits.link && B.permits.link(c.link), li = el('li', text + why(c, at), 'plan-warn', notes);
@@ -196,18 +202,24 @@
     var a = el('a', 'Official page: ' + c.by, '', li);
     a.href = at; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.className = 'site-link';
   }
-  // What the legs say of closures: { around: [keys], inside: [[letter, key]], maybe: { key: metres }, none: [keys] }
+  // A way around a place that may be closed that day: which one, why, and whom to ask
+  function skirting(c) {
+    return 'Goes around ' + c.name + ', may be closed: ask ' + c.by + '. ' + (c.how === 'look' ? 'It was closed when we read the page.' : c.how === 'after' ? 'Its closure was to end on ' + said(c.days[1]) + ' and may last longer.' : c.unsure) + ' The shorter way may lead over it.';
+  }
+  // What the legs say of closures: { around: [keys], skirts: [keys], inside: [[letter, key]], maybe: { key: metres }, none: [keys] }
   function shuts() {
-    var o = { around: [], inside: [], maybe: {}, none: [], over: [], cross: [], beside: [] };
+    var o = { around: [], skirts: [], inside: [], maybe: {}, none: [], over: [], cross: [], beside: [] };
     function put(list, k) { if (shutBy[k] && list.indexOf(k) < 0) list.push(k); }
     if (shutBy) (legs || []).forEach(function (l, i) {
       var held = [];
       (l.inside || []).forEach(function (keys, n) { keys.forEach(function (k) { held.push(k); if (shutBy[k] && !o.inside.some(function (x) { return x[0] === letter(i + n) && x[1] === k; })) o.inside.push([letter(i + n), k]); }); });
       (l.around || []).forEach(function (k) { if (held.indexOf(k) < 0) put(l.ok ? o.around : o.none, k); });
+      (l.skirts || []).forEach(function (k) { put(o.skirts, k); });
       Object.keys(l.over || {}).forEach(function (k) { if (!shutBy[k] || held.indexOf(k) >= 0) return; if (l.over[k] === 'shut') put(o.over, k); else if (l.over[k] === 'beside') put(o.beside, k); else o.maybe[k] = o.maybe[k] || 0; });
       Object.keys(l.cross || {}).forEach(function (k) { if (held.indexOf(k) < 0 && o.over.indexOf(k) < 0) put(o.cross, k); });
       Object.keys(l.maybe || {}).forEach(function (k) { if (shutBy[k]) o.maybe[k] = (o.maybe[k] || 0) + l.maybe[k]; });
     });
+    o.skirts = o.skirts.filter(function (k) { return !o.maybe.hasOwnProperty(k) && o.around.indexOf(k) < 0; });      // another part of the trip runs over it: that is said already
     o.everyone = o.cross.filter(function (k) { return shutBy[k].who === 'all'; });      // closed to everyone, on foot too: no line goes through it
     return o;
   }
@@ -226,6 +238,7 @@
     o.cross.forEach(function (k) { shutNote('Your straight line crosses ' + (shutBy[k].who === 'all' ? 'a place' : 'a road or trail') + ' that is closed ' + thatDay(shutBy[k]) + (shutBy[k].who === 'all' ? ' to everyone' : '') + ': ' + shutBy[k].name + '.', shutBy[k]); });
     o.none.forEach(function (k) { shutNote('No route, because this is closed ' + thatDay(shutBy[k]) + ': ' + shutBy[k].name + '.', shutBy[k]); });
     o.around.forEach(function (k) { shutNote('Left out, closed ' + thatDay(shutBy[k]) + ': ' + shutBy[k].name + '. This route goes around it.', shutBy[k]); });
+    o.skirts.forEach(function (k) { shutNote(skirting(shutBy[k]), shutBy[k]); });
     o.beside.forEach(function (k) { if (o.over.indexOf(k) < 0) shutNote(doubt(shutBy[k], 0, 'beside'), shutBy[k]); });
     Object.keys(o.maybe).forEach(function (k) { shutNote(doubt(shutBy[k], o.maybe[k]), shutBy[k]); });
   }
@@ -235,7 +248,7 @@
   function xy(p) { return [p.lng, p.lat]; }
   function whole() {
     if (!legs || legs.length !== cur.pts.length - 1) return null;
-    var t = { road: 0, straight: 0, off: 0, secs: 0, open: 0, line: [], marks: [0], feats: [], roads: [], runs: [], lines: [], sums: {}, gates: 0, fords: 0, seasons: [], lists: [], offs: [], part: [] }, long = 0;
+    var t = { road: 0, straight: 0, off: 0, secs: 0, open: 0, line: [], marks: [0], feats: [], roads: [], runs: [], lines: [], sums: {}, gates: 0, fords: 0, seasons: [], lists: [], offs: [], limits: [], part: [] }, long = 0;
     function add(line, kind) {
       line.forEach(function (p) {
         var last = t.line[t.line.length - 1];
@@ -258,6 +271,7 @@
         Object.keys(l.sums).forEach(function (k) { t.sums[k] = (t.sums[k] || 0) + l.sums[k]; });
         l.seasons.forEach(function (s) { if (t.seasons.indexOf(s) < 0) t.seasons.push(s); });
         (l.offs || []).forEach(function (n) { if (t.offs.indexOf(n) < 0) t.offs.push(n); });
+        (l.limits || []).forEach(function (n) { if (t.limits.indexOf(n) < 0) t.limits.push(n); });
         (l.lists || []).forEach(function (n) { if (t.lists.indexOf(n) < 0) t.lists.push(n); });
         if (l.rubicon) t.rubicon = true;
         [0, 1].forEach(function (k) { if ((l.bare || [])[k]) { var n = letter(i + k); if (!t.part.some(function (x) { return x[0] === n; })) t.part.push([n, l.bare[k]]); } });
@@ -296,8 +310,19 @@
     var x0 = 180, y0 = 90, x1 = -180, y1 = -90, t = whole();
     (t ? t.line : []).concat(cur.pts.map(xy)).forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); });
     B.toRegion(cur.pts[0]);
-    var room = map.getContainer(), low = bar.hidden ? 90 : Math.min(room.clientHeight * 0.68, bar.offsetHeight + 34), wide = room.clientWidth > 1100 && !bar.hidden, dock = !bar.hidden && room.clientWidth >= 700 && bar.getBoundingClientRect().left > room.clientWidth * 0.4;     // tablets: the card is at the right
-    map.fitBounds([[x0, y0], [x1, y1]], { padding: dock ? { top: 60, left: 50, right: bar.offsetWidth + 90, bottom: 150 } : wide ? { top: 60, left: bar.offsetWidth + 50, right: 80, bottom: 80 } : { top: 46, left: 40, right: 66, bottom: low }, maxZoom: 15 });
+    var room = map.getContainer(), frame = room.getBoundingClientRect(), card = bar.getBoundingClientRect();
+    var low = bar.hidden ? 90 : frame.bottom - card.top + 16;
+    var wide = room.clientWidth > 1100 && !bar.hidden, dock = !bar.hidden && room.clientWidth >= 700 && card.left > room.clientWidth * 0.4;
+    var side = !bar.hidden && room.clientHeight <= 560 && card.left - frame.left > 120;
+    var header = $('fresh');
+    var top = header && !bar.hidden && getComputedStyle(header).visibility !== 'hidden' ? Math.max(46, header.getBoundingClientRect().bottom + 16) : 46;
+    var bars = $('top-bars').getBoundingClientRect();
+    if (bars.height) top = Math.max(top, bars.bottom - room.getBoundingClientRect().top + 16);
+    var bottom = side ? 80 : dock ? 150 : wide ? 80 : low;
+    top = Math.min(top, room.clientHeight - bottom - 40);
+    var padding = { top: top, left: wide && !dock ? bar.offsetWidth + 50 : dock ? 50 : 40,
+      right: side ? frame.right - card.left + 16 : dock ? bar.offsetWidth + 90 : wide ? 80 : 66, bottom: bottom };
+    map.fitBounds([[x0, y0], [x1, y1]], { padding: padding, maxZoom: 15 });
   }
 
   // ---- The card
@@ -310,7 +335,7 @@
       button('Find a road route', 'trip', function () { b.straight = false; changed(); }, li);
     } else if (l.ok) {
       text.textContent = miles(l.metres) + (l.via.length ? ' by ' + l.via.join(', ') : '');
-      var bare = l.sums.norec + l.sums.near + l.sums.unlisted + l.sums.wide + l.sums.doubt + l.sums.offseason, off = l.off.filter(function (o) { return o > 15; });
+      var bare = Math.min(l.metres, l.sums.norec + l.sums.near + l.sums.unlisted + l.sums.wide + l.sums.doubt + l.sums.unread + l.sums.called + l.sums.offseason), off = l.off.filter(function (o) { return o > 15; });
       if (l.bare) l.bare.forEach(function (w, k) { if (w) el('p', noRoadsAt(letter(i + k), w) + ' This leg is not complete.', 'plan-warn', li); });
       if (bare > 30) el('p', miles(bare) + ' with no clear record for your vehicle', 'plan-warn', li);
       if (off.length) el('p', off.map(miles).join(' and ') + ' off the road, drawn as a straight line', '', li);
@@ -382,7 +407,7 @@
   }
   function note(text, warn) { el('li', text, warn ? 'plan-warn' : '', notes); }
   // Keep the most important findings above the vehicle buttons on a phone.
-  function routeWarning(t) {
+  function routeWarning(t, checks) {
     var s = t.sums, messages = [], old = oldDay(cur);
     if (old) messages.push(old);
     if (cur.holes) messages.push('A point could not be read: the trip is not complete.');
@@ -401,7 +426,17 @@
           });
         });
     });
-    if (B.permits && B.permits.ready()) messages = messages.concat(B.permits.tripAlerts(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; })), cur.kind, dayOf(cur), runsOf(t)));
+    if (B.permits && B.permits.ready()) {
+      var lines = t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; }));
+      messages = messages.concat(B.permits.tripAlerts(lines, cur.kind, dayOf(cur), runsOf(t)));
+    } else if (B.permits) {
+      messages.push(permitsLost ? 'Permit and closure rules did not load. Check before you go.' : 'Checking permits and access rules…');
+    }
+    if (checks) {
+      if (!checks.is) messages.push('Checking closure lists…');
+      else if (checks.slow || [checks.is, checks.forest].some(function (x) { return x && x.unknown; })) messages.push('Closure checks incomplete. Ask before you go.');
+      else if ([checks.is, checks.forest].some(function (x) { return x && x.names && !x.fresh; })) messages.push('Closure lists may be out of date.');
+    }
     if (t.mistTrail) messages.push('Mist Trail sections close in winter. Check Yosemite conditions below.');
     var c = shuts(), names = function (keys) { return keys.map(function (k) { return shutBy[k].name; }).filter(function (n, i, all) { return all.indexOf(n) === i; }).join('; '); };
     if (!shutBy && land() === 'US') messages.push('Closures not checked.');
@@ -411,13 +446,17 @@
     if (c.over.length) messages.push('Straight line along a closure: ' + names(c.over) + '.');
     if (c.none.length) messages.push('Closed: ' + names(c.none) + '.');
     if (c.around.length) messages.push('Goes around a closure: ' + names(c.around) + '.');
-    if (s.near > 0 || s.offseason > 0 || Object.keys(c.maybe).length || c.beside.length) messages.push('Possible closure.');
+    if (c.skirts.length) messages.push('Goes around a possible closure: ' + names(c.skirts) + '. Ask first.');
+    if (s.near > 0) messages.push('Possible closure: ' + miles(s.near) + ' beside or on a route listed as closed' +
+      (land() === 'CH' ? '.' : ' to your vehicle.'));
+    if (s.offseason > 0) messages.push(miles(s.offseason) + ' along a state trail closed to riders that day. Check the road it shares.');
+    if (Object.keys(c.maybe).length || c.beside.length) messages.push('Possible closure: ' + names(Object.keys(c.maybe).concat(c.beside)) + '. Check first.');
     if (t.off > 0) messages.push(miles(t.off) + ' off route. Move the point to a connected road or trail to enable Follow.');
     if (s.ground > 30 || s.tribal > 30 || s.military > 30) messages.push('Check land access.');
-    if (s.unlisted > 0 || s.doubt > 0 || s.norec > 30 || s.highway > 30) messages.push('Check vehicle access.');
+    if (s.unlisted > 0 || s.doubt > 0 || s.unread > 0 || s.called > 0 || s.norec > 30 || s.highway > 30) messages.push('Check vehicle access.');
     if (s.climb > 0) messages.push('Part of it is a climb, not a hiking trail.');
     if (s.permit > 0 || s.official > 0) messages.push('Permit required.');
-    return messages.join(' ');
+    return Array.from(new Set(messages)).join(' ');
   }
   document.addEventListener('bcm:areas', function () {
     if (bar.hidden) return;
@@ -469,6 +508,12 @@
     $('plan-help').hidden = n > 1;
     $('plan-help').textContent = n ? 'Now add the next place.' : 'Pick a start, then each place on the way. You can also tap any spot on the map and choose “Add to trip”.';
     var checking = false, ok = t && state === 'done', any = ok && (t.road > 0 || t.straight > 0);
+    var details = $('plan-details');
+    details.hidden = !any;
+    var overview = !!any && details.getAttribute('aria-expanded') !== 'true';
+    var changedView = bar.classList.contains('plan-overview') !== overview;
+    bar.classList.toggle('plan-overview', overview);
+    if (changedView && any && !again && !bar.hidden) requestAnimationFrame(look);
     out.hidden = n < 2 || !!cur.choose; sub.hidden = true; sub.textContent = '';
     if (n > 1) {
       out.textContent = state === 'busy' ? 'Finding the way…' : state === 'failed' ? gone : !t ? '' :
@@ -482,7 +527,7 @@
     if (r) { t.shut = r.is; t.orders = r.forest; checking = !t.shut; }
     if (ok) {
       t.ground = !!B.permits && B.permits.ready() && t.lines.length > 0 && B.permits.closedGround(t.lines, picked(cur));
-      var warning = routeWarning(t);
+      var warning = routeWarning(t, r);
       if (warning) {
         sub.hidden = false;
         sub.textContent = warning;
@@ -504,6 +549,8 @@
       if (s.unlisted > 30 && land() === 'ON') note(miles(s.unlisted) + ' on roads the ministry lists with limits, without saying which. Read the signs.', true);
       else if (s.unlisted > 30) note(miles(s.unlisted) + ' on ground where motor vehicles may use only the routes on BLM’s list, and this part is not on it. Ask BLM before you drive it.', true);
       if (s.doubt > 0) note(miles(s.doubt) + ' where the land’s own agency lists your vehicle, but by Idaho Parks’ record it may be closed to it, or closed part of the year. Ask the land manager before you go.', true);
+      if (s.called > 0) note(miles(s.called) + ' on a road or trail whose own name says closed on that day, though its record lists it. Ask the ranger district before you go.', true);
+      if (s.unread > 0) note(miles(s.unread) + ' with a limit on record that this map cannot check for ' + mine + ': \u201c' + t.limits.slice(0, 3).join('\u201d; \u201c') + '\u201d' + (t.limits.length > 3 ? ' and ' + (t.limits.length - 3) + ' more' : '') + '. Ask the land manager before you go.', true);
       if (land() === 'CH' && s.near > 0) note(miles(s.near) + ': beside or partly on a way recorded as closed. Check it before you go.', true);
       else if (s.near > 30) note(miles(s.near) + ': beside or partly on a route listed as closed to your vehicle. Check it before you go.', true);
       if (s.highway > 30) note(miles(s.highway) + ' on main roads. ' + (land() === 'ON' ? 'Rules differ by municipality (Ontario Regulation 316/03): ask it.' : 'Check local OHV rules.'), true);
@@ -641,13 +688,15 @@
   function open() {
     if (B.stand && B.stand.on()) { B.toast('Leave the standing view first.', true); return false; }
     B.only('plan');
-    if (B.directoryPending()) B.completeDirectory();
+    // Opening the planner is a new request, even during the automatic retry pause.
+    if (B.directoryPending()) B.completeDirectory(true);
     if (!cur) cur = fresh();
     if (B.mode && (!cur.pts.length || cur.choose)) {
       cur.choose = false;
       cur.kind = B.mode;
     }
     if (!cur.pts.length && !fits(cur.kind, land())) cur.kind = 'foot';
+    B.closeSpot();
     bar.hidden = false; quiet = false; adding = false;
     go('main');
     if (cur.pts.length > 1 && (!legs || checkedDays !== routeDates().join())) find(); else draw();
@@ -756,7 +805,19 @@
     if (adding) $('plan-tap-done').click(); else if (view !== 'main') { go('main'); $('plan-vehicle').focus(); } else { close(); $('tools-open').focus(); }
   });
   $('plan-close').addEventListener('click', function () { close(); $('tools-open').focus(); });
-  $('plan-see').addEventListener('click', look);
+  function expandDetails(open) {
+    var details = $('plan-details');
+    details.setAttribute('aria-expanded', String(open));
+    details.textContent = open ? 'Show map' : 'Details';
+    bar.classList.toggle('plan-overview', !open);
+    bar.scrollTop = 0;
+    if (!open) look();
+  }
+  $('plan-details').addEventListener('click', function () { expandDetails(this.getAttribute('aria-expanded') !== 'true'); });
+  $('plan-see').addEventListener('click', function () {
+    if (!$('plan-details').hidden) expandDetails(false);
+    else look();
+  });
   $('tool-plan').addEventListener('click', function () {
     B.tools(false);
     if (open()) { if (cur.pts.length) look(); (cur.choose ? $('trip-activities').firstElementChild : $(cur.pts.length ? 'plan-vehicle' : 'plan-add-tap')).focus({ preventScroll: true }); bar.scrollTop = 0; }

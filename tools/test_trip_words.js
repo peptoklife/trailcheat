@@ -5,7 +5,7 @@ let bad = 0, n = 0, NOW = 0;
 const ok = (what, good, x) => { n++; if (!good) { bad++; console.log('WRONG', what, '\n  ', x || '(nothing)'); } };
 const base = { by: 'An agency', link: 'https://www.nps.gov/', read: '2026-12-27', area: 'x', names: ['*'], ride: 1 };
 const at = (x, id, first, last, look) => ({ ...base, id, box: [x - 0.03, 39.98, x + 0.03, 40.02], rules: [['Closed', 'Shut for ' + id + '.', first, last, look].filter(v => v !== undefined)], alert: [['Alert of ' + id + '.', first, last]] });
-const extra = [at(-110, 'winter', '2026-12-10', '2027-03-20', 'look'), at(-112, 'works', '2026-12-10', '2027-03-20'), at(-114, 'summer', '2027-06-01', '2027-09-01')];
+const extra = [{ ...at(-110, 'winter', '2026-12-10', '2027-03-20', 'look'), shut: [{ name: 'Winter', who: 'all', on: ['x'], days: ['2026-12-10', ''], look: '2027-03-20', winter: 1 }] }, at(-112, 'works', '2026-12-10', '2027-03-20'), at(-114, 'summer', '2027-06-01', '2027-09-01')];
 class FD extends Date { constructor(...a) { a.length ? super(...a) : super(NOW); } static now() { return NOW; } }
 const G = { window: {}, Date: FD, setTimeout: () => 0, clearTimeout() {}, AbortController, URL, console, Event: class {}, document: { addEventListener() {}, dispatchEvent() {}, getElementById: () => null },
   fetch: async () => ({ ok: true, headers: { get: () => null }, json: async () => ({ ...J, count: J.hikes.length + extra.length, hikes: J.hikes.concat(extra) }) }) };
@@ -21,6 +21,9 @@ P().load().then(() => {
   ok('a later day inside the closure: closed on that day alone', /closed on February 1, 2027/i.test(t) && !/today/i.test(t), t);
   t = trip('2026-12-29', -110, '2027-05-01');
   ok('after our day to look again: check first, never closed today', /check first for May 1, 2027/i.test(t) && /Shut for winter/.test(t) && !/today/i.test(t), t);
+  ok('and no word of a new winter yet', !/closed again/.test(t), t);
+  t = trip('2026-12-29', -110, '2027-12-10');
+  ok('the next winter: count on it being closed', /count on it being closed again/i.test(t), t);
   t = trip('2026-12-29', -112, '2027-04-10');
   ok('just after a dated end: check first alone', /check first for April 10, 2027/i.test(t) && !/today/i.test(t), t);
   t = trip('2026-12-29', -112, '2027-08-10');

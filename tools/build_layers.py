@@ -8,6 +8,7 @@ attributes, and writes compact JSON. Standard library only.
 """
 import copy
 import functools
+import itertools
 import json
 import math
 import os
@@ -355,6 +356,12 @@ RIDE_PAGES = {
     "valleyoffire": [(-114.56, 36.51, -114.44, 36.61, ("motorcycles", "ATVs", "OHVs over 50 inches wide"), "https://www.blm.gov/visit/logandale-trails", "December 28, 2026", "Valley of Fire State Park")],
 }
 UNSURE = "Motor use not confirmed: the USGS copy of the record says {}"
+OLD_COPY = re.compile(r"^(?!(Minnesota|Michigan|Wisconsin) state trail records).* trail records.*, from USGS$")      # the three states send their present records through USGS (fetch_trails.state_motor)
+
+
+def road_said(p, name):
+    """Engineer Pass Road and "County Road 17" in Colorado's trail list: a road by its name whose record says motor use is no hiking trail in Search."""
+    return str(p.get("note") or "").startswith(UNSURE.split(":")[0]) and bool(STREET_NAME.search(name or "") or re.search(r"\b(county|forest) (road|rd) \w+$", name or "", re.I))
 
 
 def recorded_yes(feats, last=False):
@@ -363,6 +370,11 @@ def recorded_yes(feats, last=False):
     name, or in a national park: nothing. BLM's present list has the same line: that one decides, nothing. Any other: it stays a trail, and a tap tells of the record.
     Asked twice: before the names that trail_names.put() brings (only riding names count then) and, last, with them."""
     for f in feats:
+        p = f["properties"]
+        if p.get("motor") and not p.get("unsure") and OLD_COPY.search(p.get("by") or ""):      # sources fetched before "yes" was there: the copy stood in them as if the state's present list had the line
+            p["yes"] = {"use": p.pop("use", ""), "note": p.pop("note", ""), "by": p.pop("by"), "yes": "motor vehicles"}
+            del p["motor"]
+    for f in feats:
         if f["properties"].get("yes") and not any(len(c) > 1 for c in lines(f.get("geometry") or {"type": ""})):
             del f["properties"]["yes"]
     asked = [f for f in feats if f["properties"].get("yes")]
@@ -370,6 +382,15 @@ def recorded_yes(feats, last=False):
         return feats
     parks = [ring for f in roads.load("land") if re.search(r"national park(?! service land)|park service", f"{f['properties'].get('kind')} {f['properties'].get('name')}", re.I)
              for poly in ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon" else f["geometry"]["coordinates"]) for ring in poly[:1]]
+    @functools.lru_cache(None)
+    def wild():
+        rings = [poly for f in roads.load("wilderness") for poly in ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon" else f["geometry"]["coordinates"])]
+        return [(min(q[0] for q in r[0]), min(q[1] for q in r[0]), max(q[0] for q in r[0]), max(q[1] for q in r[0]), r) for r in rings]
+
+    def in_wild(spots):                                 # how many of these points, 10 m apart, lie in a wilderness
+        at = [(x / 78990, y / 111132) for x, y in spots]
+        return sum(any(w <= x <= e and s <= y <= n and in_ring((x, y), r[0]) and not any(in_ring((x, y), hole) for hole in r[1:]) for w, s, e, n, r in wild()) for x, y in at)
+
     def named(name):
         return [poly[0] for f in roads.load("land") if f["properties"].get("name") == name for poly in ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon" else f["geometry"]["coordinates"])]
     @functools.lru_cache(None)
@@ -394,6 +415,8 @@ def recorded_yes(feats, last=False):
             continue
         spots = [s for c in lines(f["geometry"]) for s in steps(c)]
         if blm and sum(any((int(x // cell) + i, int(y // cell) + j) in blm for i in (-1, 0, 1) for j in (-1, 0, 1)) for x, y in spots) > 0.6 * len(spots):
+            continue
+        if not RIDE_NAME.search(names) and in_wild(spots) >= 5:      # its middle lies outside (p["wilderness"]), a part of it inside: Bear Creek Trail and the Uncompahgre Wilderness
             continue
         line = [q for c in lines(f["geometry"]) for q in c]
         if parks and sum(any(in_ring(q, r) for r in parks) for q in line) > 0.5 * len(line):
@@ -452,13 +475,14 @@ STREET_NAME = re.compile(r"\b(street|st|avenue|ave|boulevard|blvd|drive|dr|lane|
 def not_streets(trails, drawn=None):
     """Streets are no trails: USGS lists some among its trails (West Liston Avenue in Logandale), and OpenStreetMap has sidewalks that carry their street's name.
     Left out only with a street's name AND on a road this map draws: at least four fifths of a USGS line within about 25 m of roads, and of an OpenStreetMap path
-    within about 40 m of the road of that very name. An old roadbed called "Old Tin Mine Road" stays when no road is drawn there; so does every motor trail."""
+    within about 40 m of the road of that very name. An old roadbed called "Old Tin Mine Road" stays when no road is drawn there; so does every motor trail,
+    and a road that a long trail follows (part: the Cohos Trail on Sophie's Lane)."""
     if drawn is None:
         drawn = roads.roads() + roads.streets() + roads.mains() + roads.on_photo(roads.load("mvum_roads"))
     plain = lambda n: re.sub(r"[^a-z0-9]+", " ", (n or "").lower()).strip()
     cell, near, own = 15.0, set(), {}
-    doubt = [f for f in trails if f["properties"].get("source") in ("USGS", "OpenStreetMap") and not f["properties"].get("motor") and STREET_NAME.search(f["properties"].get("name") or "")
-             and not re.search(r"trail|path|multi[- ]use|walk|bike|bicycle|greenway|hik(e|ing)|horse|bridle", f["properties"]["name"], re.I)]      # Jackson's "Multi Use Pathway Sagebrush Lane"
+    doubt = [f for f in trails if f["properties"].get("source") in ("USGS", "OpenStreetMap") and not f["properties"].get("motor") and not f["properties"].get("part") and STREET_NAME.search(f["properties"].get("name") or "")
+             and not re.search(r"trail|path|multi[- ]use|walk|bike|bicycle|greenway|hik(e|ing)|horse|bridle|stairs|\bto\b", f["properties"]["name"], re.I)]      # Jackson's "Multi Use Pathway Sagebrush Lane"; "stairs to Carlsbad State Beach - near Maple Ave"
     if not doubt:
         return trails
     names = {plain(f["properties"]["name"]) for f in doubt}
@@ -534,6 +558,81 @@ def drawn_twice(trails, wide=400.0):
     if len(trails) > len(keep):
         print(f"trails: {len(trails) - len(keep)} more left out, the MVUM has the same number")
     return keep
+
+
+def beside_confirmed(trails, routes, wide=15.0, least=100.0):
+    """A motor trail that is "not confirmed" (its name or an old record says so) is not drawn beside a confirmed motor route: the stretches within 15 m of one go, the rest stays.
+    Confirmed: a motor trail with a record, a trail of the MVUM, a road of the MVUM that lists ATVs (beside a road for street-legal vehicles only, the trail is another way).
+    A crossing or a junction, under 100 m, is no shared way, and a gap under 100 m between two shared stretches is no trail of its own. What is left under 100 m goes too."""
+    def guess(p):
+        return p.get("motor") and (p.get("unsure") or p.get("about") == BY_NAME)
+    if not any(guess(f["properties"]) for f in trails):
+        return trails
+    first = next(c[0] for f in trails if guess(f["properties"]) for c in lines(f["geometry"]))
+    east, north, cell, near = math.cos(math.radians(first[1])) * 111320, 111132, 50.0, {}
+    for f in [f for f in trails if f["properties"].get("motor") and not guess(f["properties"])] + routes:
+        for c in lines(f["geometry"]):
+            for a, b in zip(c, c[1:]):
+                ax, ay, bx, by = a[0] * east, a[1] * north, b[0] * east, b[1] * north
+                n = int(math.hypot(bx - ax, by - ay) / cell) + 1
+                for k in {(int((ax + (bx - ax) * i / n) // cell), int((ay + (by - ay) * i / n) // cell)) for i in range(n + 1)}:
+                    near.setdefault(k, []).append((ax, ay, bx - ax, by - ay))
+
+    def beside(x, y):
+        i, j = int(x // cell), int(y // cell)
+        for a in (-1, 0, 1):
+            for b in (-1, 0, 1):
+                for ax, ay, dx, dy in near.get((i + a, j + b), ()):
+                    s = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / ((dx * dx + dy * dy) or 1)))
+                    if math.hypot(ax + s * dx - x, ay + s * dy - y) <= wide:
+                        return True
+        return False
+
+    out, cut, gone = [], 0, 0
+    for f in trails:
+        if not guess(f["properties"]):
+            out.append(f)
+            continue
+        kept, shared = [], False
+        for c in lines(f["geometry"]):
+            at, corner, go = [c[0][:2]], [True], [0.0]                       # a point at least every 10 m, which of them are the line's own, how far along
+            for a, b in zip(c, c[1:]):
+                long = math.hypot((b[0] - a[0]) * east, (b[1] - a[1]) * north)
+                n = int(long / 10) + 1
+                for i in range(1, n + 1):
+                    at.append(b[:2] if i == n else [round(a[0] + (b[0] - a[0]) * i / n, 6), round(a[1] + (b[1] - a[1]) * i / n, 6)])
+                    corner.append(i == n)
+                    go.append(go[-1] + long / n)
+            on = [beside(q[0] * east, q[1] * north) for q in at]
+            for want, now, short in ((True, False, 40.0), (False, True, least), (True, False, least)):      # crossings, then gaps, then what is still too short to be shared
+                n = 0
+                for is_on, some in itertools.groupby(list(on)):
+                    size = len(list(some))
+                    a, n = n, n + size
+                    inside = a > 0 and n < len(on)
+                    if is_on == want and size < len(on) and (inside or want) and go[n - 1] - go[a] < short:
+                        on[a:n] = [now] * size
+            if not any(on):
+                kept.append(c)
+                continue
+            shared, n = True, 0
+            for is_on, some in itertools.groupby(on):
+                a = n
+                n += len(list(some))
+                if is_on or go[n - 1] - go[a] < least:
+                    continue
+                a, z = max(0, a - 1), min(len(at), n + 1)                    # up to the route it leaves or meets
+                kept.append([at[i] for i in range(a, z) if corner[i] or i in (a, z - 1)])
+        if not shared:
+            out.append(f)
+        elif kept:
+            cut += 1
+            out.append({**f, "geometry": {"type": "LineString", "coordinates": kept[0]} if len(kept) == 1 else {"type": "MultiLineString", "coordinates": kept}})
+        else:
+            gone += 1
+    if cut or gone:
+        print(f"trails: {gone} not confirmed left out and {cut} cut, a confirmed motor route runs there")
+    return out
 
 
 def within(p, ring):
@@ -803,7 +902,7 @@ def main():
                     del props["name"]
             if name not in ("land", "tax_lots", "wilderness"):
                 for k in ("name", "also", "part"):              # old names with a slur in them: the place stays, the word goes
-                    now = old_names.fair(props.get(k), name, old_names.ends(g))
+                    now = old_names.fair(roads.capitals(props[k]) if props.get(k) else props.get(k), name, old_names.ends(g))
                     if now != props.get(k):
                         props[k] = now or (roads.PLAIN_SITE.get(props.get("icon"), "Public site") if name == "sites" and k == "name" else None)
                         if not props[k]:
@@ -820,6 +919,7 @@ def main():
         if name == "roads_added" and areas.GRIDDED and len(json.dumps(feats, separators=(",", ":"))) > 5e6:
             feats = joined(feats)
         if name == "trails":
+            feats = beside_confirmed(feats, roads.on_photo(roads.load("mvum_trails")) + [f for f in roads.on_photo(roads.load("mvum_roads")) if (f["properties"].get("atv") or "").strip()])
             feats = ebikes.put(feats, areas.AREA)
         path = os.path.join(OUT, name + ".json")
         pack_layers.invalidate(OUT, name)
@@ -959,6 +1059,8 @@ def places():
                 kind = trail_names.KIND["both"] if str(f["properties"].get("about")).startswith("Open to bicycles, motorcycles") else "Motor trail"
             elif src == "trails":
                 kind = f["properties"].get("use") if areas.SWITZERLAND else "Hiking trail"      # there the class: a climbing route is no hiking trail
+                if road_said(f["properties"], n):
+                    kind = "Road or trail"
             if n and not (src == "sites" and n in roads.PLAIN_SITE.values()):
                 xs, ys = zip(*[(p[0], p[1]) for p in flat(f["geometry"])])
                 what = kind
@@ -1043,7 +1145,8 @@ def places():
         import colorado
         rows = [r for r in rows if colorado.public_name(r[0]) == r[0]]
     rows = unconfirmed(rows, layer("trails"), layer("mvum_trails"))
-    rows = [[now, *r[1:]] for r in rows if (now := old_names.fair(r[0], r[1], old_names.corners(r)))]
+    rows = [[now, *r[1:]] for r in rows if (now := old_names.fair(roads.capitals(r[0]), r[1], old_names.corners(r)))]
+    rows = [list(r) for r in dict.fromkeys(map(tuple, rows))]              # the USGS file holds some places twice, such as the Mesabi Range
     rows.sort(key=lambda r: r[0].lower())
     path = os.path.join(OUT, "places.json")
     with open(path, "w") as f:

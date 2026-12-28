@@ -55,8 +55,7 @@
     }
   }
   start.readDirectory = function () {
-    return directory('no-cache').catch(function (error) {
-      if (error.name !== 'AbortError' && !(error instanceof TypeError)) throw error;
+    return directory('no-cache').catch(function () {
       return directory('force-cache');
     });
   };

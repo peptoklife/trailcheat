@@ -17,10 +17,14 @@
   function say() {
     var f = frames[at];
     if (!f) return;
-    var m = age(f), clock = new Date(f.t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    var m = age(f), clock = new Date(f.t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
     var last = at === frames.length - 1;
-    out.textContent = clock + ', ' + (m < 90 ? m + ' min ago' : 'over ' + Math.floor(m / 60) + ' hours ago') +
-      (failed ? '. No newer picture: check your signal.' : bad[f.id] ? '. Some or all of this picture did not load.' : last && m > 30 ? '. The service is running late.' : '');
+    // First what is missing from the picture itself: that must not look dry
+    var words = [clock + ', ' + (m < 90 ? m + ' min ago' : 'over ' + Math.floor(m / 60) + ' hours ago'),
+      bad[f.id] ? 'Some or all of this picture did not load.' : there(f) ? '' : 'Still loading.',
+      failed ? 'No newer picture: check your signal.' : last && m > 30 ? 'The service is running late.' : ''].filter(Boolean);
+    words = words.shift() + (words.length ? '. ' + words.join(' ') : '');
+    if (out.textContent !== words) out.textContent = words;
     time.setAttribute('aria-valuetext', clock);
   }
   function url(f) {
@@ -121,6 +125,10 @@
     if (Date.now() - asked > FRESH) load();
   });
   setInterval(function () { if (on && !playing && !document.hidden && frames[at]) say(); }, 30000);
+  // Pieces on their way after a move, and here again: the words follow
+  ['sourcedataloading', 'sourcedata'].forEach(function (n) {
+    map.on(n, function (e) { if (on && frames[at] && e.sourceId === name(frames[at])) say(); });
+  });
   map.on('error', function (e) {
     var m = /^radar-(\d+)$/.exec((e && e.sourceId) || '');
     if (!m || !on) return;

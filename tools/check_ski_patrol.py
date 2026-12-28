@@ -25,15 +25,23 @@ def main():
             continue
         with open(path) as f:
             m = re.search(r"<p>Ski Patrol: (.*?)</p>", f.read(), re.S)
+            f.seek(0)
+            if "number" in want.get(slug, {}) and re.search(r"No ski patrol phone number|No phone number of the ski patrol", f.read()):
+                bad.append(f"{slug}: a number, and the words that none was found")
         if not m:
             if slug in want:
                 bad.append(f"{slug}: no line about the ski patrol")
             continue
+        if 'href="tel:911"' not in m[1]:
+            bad.append(f"{slug}: 911 is missing or cannot be dialed")
         links = re.findall(r'(<a class="tel"[^>]*href="tel:\+1(\d{10})(?:,(\d+))?">([^<]+)</a>)', m[1])
         tel = links and links[0]
         if not tel:
             none.append(slug)
-            if slug in want or 'class="tel"' in m[1]:
+            q = want.get(slug, {})
+            if "number" not in q and any(x not in unescape(m[1]) for x in [q.get("asks", ""), q.get("page", ""), q.get("read", ""), *q.get("more", [])]):
+                bad.append(f"{slug}: the resort's own words, their page or the day are missing")
+            if "number" in q or 'class="tel"' in m[1]:
                 bad.append(f"{slug}: the number is missing or cannot be dialed")
             continue
         found += 1
@@ -45,6 +53,9 @@ def main():
             seen[x[1]].add(slug)
         q = want.get(slug)
         if not q:
+            continue
+        if "number" not in q:
+            bad.append(f"{slug}: {tel[3]} on the page, and the list says it has no number")
             continue
         own += 1
         page = re.search(r', from <a href="([^"]+)"', m[1])
@@ -63,7 +74,7 @@ def main():
         if len(s) > 1 and s not in TWO:
             bad.append(f"{n} is on {', '.join(sorted(s))}")
     print("\n".join(told))
-    print(f"{found} pages with a number, {own} of them from the list ({len(want) - own} of the list have no page here yet), {len(none)} without: {', '.join(none)}")
+    print(f"{found} pages with a number, {own} of them from the list ({sum("number" in q for q in want.values()) - own} of the list have no page here yet), {len(none)} without: {', '.join(none)}")
     print("\n".join(bad) or "Every number is right")
     return 1 if bad else 0
 

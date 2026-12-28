@@ -79,20 +79,21 @@
     return out.sort(function (a, b) { return a.z - b.z; });      // wide views first: a part-saved area is still a map
   }
   var AREAS = null, AIRPORTS = 'layers/airports/index.json';
-  async function areas() {
-    if (!AREAS) {
-      // A save always needs the whole list, including areas beyond this view.
-      var directory = await timed('layers/areas.json', 20000, { cache: 'no-cache' });
-      if (!directory.ok) throw new Error('areas');
-      var got = JSON.parse(await directory.body.text());
-      if (!Array.isArray(got)) throw new Error('areas');
-      var r = await timed(AIRPORTS, 20000);          // which airports there are: a save without them would miss a terminal without a word
-      if (!r.ok) throw new Error('airports');
-      var a = JSON.parse(await r.body.text()).airports;
-      if (!Array.isArray(a)) throw new Error('airports');      // the empty answer sw.js gives with no signal
-      airports = a;
-      AREAS = got;                               // last, so a try that failed half way is made again
-    }
+  var directoryPending = null;
+  function areas() {
+    if (AREAS) return Promise.resolve(AREAS);
+    if (!directoryPending) directoryPending = readAreas().finally(function () { directoryPending = null; });
+    return directoryPending;
+  }
+  async function readAreas() {
+    // A save always needs the whole list, including areas beyond this view.
+    var got = await B.readJSON('layers/areas.json');
+    if (!Array.isArray(got)) throw new Error('areas');
+    // A save without the airport list could silently miss a terminal.
+    var a = (await B.readJSON(AIRPORTS)).airports;
+    if (!Array.isArray(a)) throw new Error('airports');
+    airports = a;
+    AREAS = got;
     return AREAS;
   }
   var indexes = new WeakMap();
@@ -292,6 +293,17 @@
     var n = navigator.connection;
     return !!n && (n.saveData === true || n.type === 'cellular' || /2g|3g/.test(n.effectiveType || ''));
   }
+  // A phone that only ever has cell data must not keep one old copy for good: after 14 days it is renewed all the same, tried once a day.
+  // Never with data saving switched on. The day stands in the copy itself: the number in its name can lie ahead after a wrong clock.
+  async function overdue(old, name) {
+    if (navigator.connection && navigator.connection.saveData === true) return false;
+    var now = Date.now(), made = Number(await (await old.match(ROOT + 'copy-is-whole')).text()) || Number(name.slice(9)) || 0, age = now - made;
+    if (age >= 0 && age < 14 * 86400000) return false;
+    var meta = await caches.open('bcm-meta'), last = await meta.match(ROOT + 'last-renewal-try'), since = last ? now - Number(await last.text()) : -1;
+    if (since >= 0 && since < 86400000) return false;
+    await meta.put(ROOT + 'last-renewal-try', new Response(String(now)));
+    return true;
+  }
   async function copySite(job) {
     // CacheStorage lists caches in creation order. A clock correction can
     // otherwise leave an older copy permanently ahead of its replacement.
@@ -311,7 +323,7 @@
         for (var j = 0; j < previous.length; j++) {
           var old = await caches.open(previous[j]);
           if (!(await old.match(ROOT + 'copy-is-whole'))) continue;
-          if ((await Promise.all(lists.map(function (u) { return old.match(u); }))).every(Boolean)) {
+          if ((await Promise.all(lists.map(function (u) { return old.match(u); }))).every(Boolean) && !(await overdue(old, previous[j]))) {
             await caches.delete(name);
             return;
           }
@@ -338,7 +350,7 @@
       // Older planners reject a marked closure list. Only mark editions
       // written with the reader that understands the saved date.
       await c.put(ROOT + 'saved-closure-reader', new Response('yes'));
-      await c.put(ROOT + 'copy-is-whole', new Response('yes'));
+      await c.put(ROOT + 'copy-is-whole', new Response(String(Date.now())));
     } catch (e) { await caches.delete(name); throw e; }
     // A page or its worker may still be reading the old edition.
     var meta = await caches.open('bcm-meta'), pins = new Set();
@@ -577,7 +589,10 @@
     miles = Math.max(wish, fits);
   }
   async function readRoom() { try { room = await navigator.storage.estimate(); } catch (e) { room = null; } }
+  var openingCenter = null, opening = 0;
   async function pick() {
+    var request = ++opening;
+    openingCenter = center || map.getCenter();
     weighed = false;
     show('choose');
     await Promise.all([
@@ -586,11 +601,20 @@
       readHeld().catch(function () { held = {}; siteHeld = false; }),
       readRoom()
     ]);
+    if (request !== opening || view !== 'choose') return;
     weighed = true;
     size();
+    // The estimate can change the height of the card. Reframe the original
+    // point in the space left by the finished card unless the visitor moved it.
+    if (openingCenter && view === 'choose') {
+      center = openingCenter;
+      openingCenter = null;
+      frame();
+    }
   }
   function close() {
-    card.hidden = true; view = '';
+    opening++;
+    card.hidden = true; view = ''; openingCenter = null;
     drawBoxes();
     $('tools-open').focus();
   }
@@ -649,8 +673,12 @@
   function size() {
     var n = $('offline-size');
     if (!n || view !== 'choose') return;
-    $('offline-go').disabled = !weighed;
+    $('offline-go').disabled = !weighed || !AREAS;
     if (!weighed) { n.textContent = 'Working out the size…'; return; }
+    if (!AREAS) {
+      n.textContent = 'The list of layers or airports did not load. Close this card and reopen it to try again.';
+      return;
+    }
     var e = estimate();
     n.textContent = 'About ' + mb(e.bytes) + ', ' + minutes(Math.max(e.count / 20, e.bytes / 1.5e6)) + ' on good Wi-Fi (' + e.count.toLocaleString('en-US') + ' pictures).' +
       (AREAS && !e.sure ? ' This is a rough guess on the high side: the list of file sizes did not load.' : '') +
@@ -822,10 +850,15 @@
   }
 
   if (!CAN) return;
+  B.actions.push({ icon: 'map', label: 'Save area offline', show: function () { return B.region().id === 'US'; },
+    run: openCard });
   // Initial layout and a resized map can generate move events before the saved list is read.
   var moved = /^#(go|at|trip)=/.test(location.hash);
   map.on('movestart', function (event) {
-    if (event.originalEvent || event.geolocateSource) moved = true;
+    if (event.originalEvent || event.geolocateSource) {
+      moved = true;
+      openingCenter = null;
+    }
   });
   // A search, a button or a list also moves the map, without such an event: whoever has touched the page decides where it stays.
   ['pointerdown', 'keydown'].forEach(function (n) { document.addEventListener(n, function () { moved = true; }, { capture: true, once: true, passive: true }); });
