@@ -7,6 +7,7 @@ For Granite, whose trails were gathered earlier straight from the Forest Service
     AREA=eaglecap python3 tools/fetch_trails.py
 """
 import importlib
+import itertools
 import json
 import math
 import re
@@ -187,13 +188,14 @@ def main():
         if winter and source in ("USGS", "OpenStreetMap") and winter.search(name or ""):
             count["snow season or unfinished routes left out"] = count.get("snow season or unfinished routes left out", 0) + 1
             return
+        listed = more.pop("listed", None)               # the line itself comes from the list of the agency that runs the trail: never handed on to another line
         for line in lines:
             line = [[round(c[0], 6), round(c[1], 6)] for c in line]
             if motor and len(line) > 1:
                 motor_cell.update((k, more.get("use") or 1) for k in cells(line))
                 for k in cells(line):
                     near_cell.setdefault(k, set()).add(len(records))
-                records.append({"line": line, "name": name or "", "source": source, "more": {k: v for k, v in more.items() if v}})
+                records.append({"line": line, "name": name or "", "source": source, "more": {k: v for k, v in more.items() if v}, "listed": listed})
                 if more.get("by"):
                     by_cell.update((k, more["by"]) for k in cells(line))
                 if more.get("park"):
@@ -207,7 +209,7 @@ def main():
             if len(line) > 1 and share(line, cell) <= 0.6:
                 out.append({"type": "Feature", "properties": {"name": name, "wilderness": bool(in_wild(line[len(line) // 2])),
                                                               "source": source, "motor": motor,
-                                                              **{k: v for k, v in more.items() if v}},
+                                                              **{k: v for k, v in more.items() if v}, **({"listed": listed} if listed else {})},
                             "geometry": {"type": "LineString", "coordinates": line}})
                 count[source] = count.get(source, 0) + 1
 
@@ -302,7 +304,7 @@ def main():
             continue
         if tags.get("foot") == "no" and tags.get("snowmobile") in ("yes", "designated"):
             continue          # a snowmobile trail without a name
-        riding = "west_virginia" in areas.EAST and importlib.import_module("west_virginia").hatfield(tags)
+        riding = "west_virginia" in areas.EAST and importlib.import_module("west_virginia").hatfield(tags, pts[0])
         add([pts], tags.get("name", ""), "OpenStreetMap", **({"park": "hatfield"} if riding else {}))
     if areas.UTAH:                                      # a path on a route BLM closed says so: people may still walk it
         plan = {s: p["note"] for _, p, g in blm_public.routes("UT") if p["closed"] and "travel plan" in p["note"] for line in utah.parts(g) for s in utah.spread(line)}
@@ -350,7 +352,7 @@ def main():
                 f["properties"]["park"] = next(iter(park_cell.values()))
                 who = [by_cell[a + i, b + j] for a, b in cells(f["geometry"]["coordinates"]) for i in (-1, 0, 1) for j in (-1, 0, 1) if (a + i, b + j) in by_cell]
                 f["properties"]["by"] = max(set(who), key=who.count)      # so it is never taken for BLM's, nor for listed open
-            if not f["properties"].get("by") and share(f["geometry"]["coordinates"], by_cell) > 0.6:
+            if not f["properties"].get("by") and share(f["geometry"]["coordinates"], by_cell) > 0.3:      # it takes over a class below: never without saying whose
                 who = [by_cell[a + i, b + j] for a, b in cells(f["geometry"]["coordinates"]) for i in (-1, 0, 1) for j in (-1, 0, 1) if (a + i, b + j) in by_cell]
                 f["properties"]["by"] = max(set(who), key=who.count)          # New Hampshire's and Vermont's lists meet in some squares
             uses = [motor_cell[k] for k in cells(f["geometry"]["coordinates"]) if isinstance(motor_cell.get(k), str)]
@@ -380,6 +382,31 @@ def main():
         def fine(line):
             return [(round(x * 4000), round(y * 5600)) for x, y in line]          # about 20 m squares
 
+        # Another source's line that runs along a trail of the agency's own list (listed): only the list's line proves the listing. The part of the copy that lies on it makes
+        # room for that line, drawn below with its own record; what is left of the copy, such as a spur, stays without the mark.
+        listed_cell = {k for m in records if m["listed"] for k in fine(dense(m["line"]))}
+        cut = []
+        for f in out:
+            line = f["geometry"]["coordinates"]
+            if not listed_cell or f["properties"].get("listed") or not f["properties"].get("motor") or share(line, barred) > 0.6:
+                cut.append(f)
+                continue
+            line = dense(line)
+            on = [any((a + i, b + j) in listed_cell for i in (-1, 0, 1) for j in (-1, 0, 1)) for a, b in fine(line)]
+            runs = [[k, len(list(g))] for k, g in itertools.groupby(on)]
+            for k, r in enumerate(runs):                # a crossing, under about 120 m, is no shared way; nor is a short gap a spur
+                if r[1] < 6 and 0 < k < len(runs) - 1:
+                    r[0] = not r[0]
+            if not any(k for k, _ in runs):
+                cut.append(f)
+                continue
+            n = 0
+            for k, size in runs:
+                piece = line[max(0, n - 1):n + size + 1]
+                n += size
+                if not k and size > 2:
+                    cut.append({**f, "properties": dict(f["properties"]), "geometry": {"type": "LineString", "coordinates": piece}})
+        out = cut
         for f in out:
             if f["properties"].get("motor") and id(f) not in own_yes:
                 have.update(fine(dense(f["geometry"]["coordinates"])))
@@ -401,7 +428,7 @@ def main():
                         runs.append(line[max(0, a - 1):n + 1])
                     n += 1
             for run in runs:
-                out.append({"type": "Feature", "properties": {"name": m["name"], "wilderness": bool(in_wild(run[len(run) // 2])), "source": m["source"], "motor": True, **m["more"]},
+                out.append({"type": "Feature", "properties": {"name": m["name"], "wilderness": bool(in_wild(run[len(run) // 2])), "source": m["source"], "motor": True, **m["more"], **({"listed": m["listed"]} if m["listed"] else {})},
                             "geometry": {"type": "LineString", "coordinates": run}})
                 for k in fine(dense(run)):
                     back.setdefault(k, set()).add(m["source"])

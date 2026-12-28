@@ -232,6 +232,16 @@ def lines(g):
 
 
 # ---- Agency records, matched to the roads
+LIES, SHORTEST = 15, 50          # metres: this near, a way lies on a listed trail; a shorter way needs one that it goes on from
+
+
+def bend(v, w, way=False):
+    """Degrees between two directions; between two lines, whichever way they are drawn, unless way."""
+    turn = abs(math.degrees(math.atan2(v[1], v[0]) - math.atan2(w[1], w[0]))) % 360
+    turn = min(turn, 360 - turn)
+    return turn if way else min(turn, 180 - turn)
+
+
 CLOSE, TURN, SURE, MAYBE, STEP = 25, 30, 0.8, 0.35, 25          # metres, degrees, share of the road that lies on the line
 
 
@@ -299,12 +309,78 @@ OFFICIAL = {"hatfield": "West Virginia Trail Inventory"}         # the Hatfield-
 
 
 def official(p):
-    """["A", name, use, list] for a trail of layers/<id>/trails.json that stands on such a list with its vehicles, else None."""
+    """["A", name, use, list] for a line of layers/<id>/trails.json that itself comes from such a list ("listed") with its vehicles, else None. A name or a park proves nothing."""
     by = OFFICIAL.get(p.get("park"))
-    if not by or not p.get("motor") or p.get("wilderness") or p.get("shut") or p.get("status") == "Closed" or not (p.get("by") or "").startswith(by) \
+    if not by or p.get("listed") != p["park"] or not p.get("motor") or p.get("wilderness") or p.get("shut") or p.get("status") == "Closed" or not (p.get("by") or "").startswith(by) \
             or p.get("use") not in ("Motorcycle single track", "ATV trail", "UTV trail", "All vehicles") or re.search(r"closed", p.get("note") or "", re.I):
         return None
     return ["A", p.get("name") or "", p["use"], p["park"]]
+
+
+BANS = ("motor_vehicle", "vehicle", "access", "ohv", "atv", "motorcycle")
+
+
+UTV = ("utv", "side_by_side")
+CLOSED_TO = re.compile(r"\bclosed to (atv|utv)", re.I)
+
+
+def no_utv(tags):
+    """What OpenStreetMap's own word for side-by-sides takes away: {"noatv": "utv"} for a "no" or "private", {"utv:conditional": ...} for one on some days, else {}. It says
+    nothing about ATVs, and a "yes" is not taken: it would open what other tags close."""
+    if any((tags.get(k) or "").strip().lower() in ("no", "private") for k in UTV):
+        return {"noatv": "utv"}
+    some = [tags[k + ":conditional"].strip()[:80] for k in UTV if re.search(r"\b(no|private)\s*@", tags.get(k + ":conditional") or "", re.I)]
+    return {"utv:conditional": "; ".join(some)} if some else {}
+
+
+def plain_no(tags):
+    """Its word for side-by-sides is "no" and nothing more: neither private nor for some days only. That alone can give way to an official list."""
+    said = {(tags.get(k) or "no").strip().lower() for k in UTV}
+    return no_utv(tags) == {"noatv": "utv"} and said == {"no"} and not any(tags.get(k + ":conditional") for k in UTV)
+
+
+def banned(tags):
+    """Does OpenStreetMap itself keep motors, or a kind of them, off this way, always or on some days?"""
+    return any(tags.get(k) in ("no", "private") or re.match(r"(no|private)\b", tags.get(k + ":conditional") or "") for k in BANS)
+
+
+# How OpenStreetMap writes the Hatfield-McCoy trails: "BW-#28-Med" is Bearwallow 28, medium; "RH-Easy (CR 10/14)" an easy trail of Rockhouse on a county road, its number not given.
+SYSTEMS = {"BW": "bearwallow", "RH": "rockhouse", "BUF": "buffalo mountain", "PC": "pinnacle creek", "IR": "indian ridge", "War": "warrior", "PO": "pocahontas", "DA": "devil anse"}
+SHORT = re.compile(r"(?<![A-Za-z])(" + "|".join(SYSTEMS) + r")(?:[-_ ]*#?(\d+))?[-_](?:very |single )?(?:easy|med|hard|track)", re.I)
+
+HATFIELD = re.compile("hatfield", re.I)
+UTV_USES = ("UTV trail", "All vehicles")
+
+
+def split_name(*texts):
+    """What the names of a way say about a trail of this list: (its systems, its numbers). Every number counts but a county road's ("CR 10/14")."""
+    text = re.sub(r"\b(CR|County (Road|Route)) ?\d+(/\d+)?", " ", " ; ".join(t for t in texts if t), flags=re.I)
+    codes = {next(v for k, v in SYSTEMS.items() if k.lower() == m[1].lower()) for m in SHORT.finditer(text)}
+    return codes | {v for v in SYSTEMS.values() if re.search(v + r"\b", text, re.I)}, set(re.findall(r"\d+", text))
+
+
+def same_listed(name, listed, also=""):
+    """Is a way's name (also: its other names) that of a trail on an official list ("Rockhouse Trail 12", "RH-#12-Med", "Hatfield-McCoy Rockhouse 12")? "number": it has that trail's number and
+    names no other number or system. "system": it has only the short name of the system ("RH-Easy") and nothing else that matters. "" else."""
+    systems, numbers = split_name(name, also)
+    own = set(re.findall(r"\d+", listed or ""))
+
+    def words(t):
+        return {w for w in re.findall(r"[a-z]+", re.sub(r"hatfield.{1,3}mccoy", " ", (t or "").lower())) if w not in ("trail", "trails", "system", "no", "the")}
+    if len(numbers) > 1 or any(v not in (listed or "").lower() for v in systems):
+        return ""
+    if numbers:
+        return "number" if numbers <= own and (systems or not words(name) or not words(listed) or words(name) & words(listed)) else ""
+    if not own:
+        return "number" if words(name) and words(name) == words(listed) else ""
+    text = f"{name} {also or ''}"
+    return "system" if HATFIELD.match(listed) and SHORT.search(text) and not re.search(r"\btrail|private", text, re.I) else ""
+
+
+def another(name, listed, also=""):
+    """Do the names of a way say that it is another trail than this listed one: another number, two numbers, another system?"""
+    systems, numbers = split_name(name, also)
+    return bool(numbers) and same_listed(name, listed, also) != "number" or any(v not in listed.lower() for v in systems)
 
 
 def season(p):
@@ -336,6 +412,9 @@ def same_trail(one, two):
     def plain(name):
         return [w for w in re.findall(r"[a-z0-9]+", name.lower()) if w not in ("closed", "abandoned")]
     return plain(one) == plain(two) or bool(words(one) & words(two))
+
+
+PAUSED = ["X", "Private park, paused", "park"]              # west_virginia.private_park()
 
 
 class Records:
@@ -384,9 +463,12 @@ class Records:
                 for f in layer(name, area):
                     p = f["properties"]
                     add(mvum_record(kind, p), f["geometry"], p.get("id") if kind == "R" else "")
+            private = areas.east("private_park")          # West Virginia: a private park that paused
             for f in layer("trails", area):
                 p = f["properties"]
-                if p.get("shut"):                          # closed or abandoned by its own name (roads.closed_name), and drawn so
+                if any(mine(p, f["geometry"]) for mine in private):
+                    add(PAUSED, f["geometry"])            # one record for all of them: a track may lie on two of the numbered lines
+                elif p.get("shut"):                          # closed or abandoned by its own name (roads.closed_name), and drawn so
                     name = p.get("name") or ""
                     add(["X", name] if CLOSED_ROAD.search(name) else ["X", name, "all"], f["geometry"])
                 elif p.get("status") == "Closed":
@@ -414,6 +496,117 @@ class Records:
                     add(blm_record("roads_added", p), f["geometry"])
                 elif p.get("off"):           # not on BLM's list, where motors may use only the listed routes: js/plan-worker.js warns, and goes there last
                     add(["O", str(p.get("name") or p.get("id") or "")], f["geometry"])
+
+    def along(self, line, recs):
+        """Every 10 m of a way: (metres it stands for, {record: (how far off, the spot on that record's line, does it run the same way)}) for the lines within LIES metres."""
+        out, pts = [], [(p[0] * KX, p[1] * KY) for p in line]
+        for a, b in zip(pts, pts[1:]):
+            steps = max(1, round(math.dist(a, b) / 10))
+            for k in range(steps):
+                x, y, here = a[0] + (b[0] - a[0]) * (k + 0.5) / steps, a[1] + (b[1] - a[1]) * (k + 0.5) / steps, {}
+                for ax, ay, bx, by, q in (s for i in (-1, 0, 1) for j in (-1, 0, 1) for s in self.grid.get((int(x // 100) + i, int(y // 100) + j), ()) if s[4] in recs):
+                    vx, vy = bx - ax, by - ay
+                    t = max(0, min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy or 1)))
+                    spot = ax + t * vx, ay + t * vy
+                    off = math.dist(spot, (x, y))
+                    same = bend((vx, vy), (b[0] - a[0], b[1] - a[1])) <= TURN
+                    if off <= LIES and (q not in here or (same, -off) > (here[q][2], -here[q][0])):
+                        here[q] = off, spot, same
+                out.append((math.dist(a, b) / steps, here))
+        return out
+
+    def settle(self, line, name, tags, also=""):
+        return self.settle_all([(line, name, tags, also)])[0][:2]
+
+    def settle_all(self, ways):
+        """match() for ways of [points, name, tags, other names], and more for the trails of an official list: [record, sure, is it that listed trail].
+        A ban of OpenStreetMap on the way itself gives way to the list only where the way is the listed trail. Else it is unsure: js/plan-worker.js then does not read the list for it.
+        By number: the listed line of that number, also where another lies nearer, with 80 percent of the way on it. By the system's name alone: 95 percent on that system's lines, the same way (where they
+        are several trails, side-by-sides on each), and no other way lies nearer to them. Under 50 m: with the number only as the straight continuation of a way that is that trail, without it only as the piece between two of them."""
+        out = [[*self.match(w[0], w[1]), False] for w in ways]
+        listed = {i for i, r in enumerate(self.table) if r[0] == "A"}
+        if not listed:
+            return out
+        long = [metres(w[0]) for w in ways]
+        by_system, near = [], {}
+        for i, (line, name, tags, also) in enumerate(ways):
+            if out[i][0] is None or out[i][0] not in listed:
+                continue
+            near[i] = self.along(line, listed)
+            share = {}
+            for m, here in near[i]:
+                for r, (off, *_) in here.items():
+                    n = share.setdefault(r, [0, 0])
+                    n[0] += m
+                    n[1] += m * off
+            total = sum(m for m, _ in near[i])
+            mine = [r for r, (m, _) in share.items() if m >= SURE * total and same_listed(name, self.table[r][1], also) == "number"]
+            if mine:
+                out[i] = [min(mine, key=lambda r: share[r][1] / share[r][0]), True, True]
+            elif same_listed(name, self.table[out[i][0]][1], also) == "system":
+                by_system.append(i)
+        spots = {}                                  # where on the lists' lines a way lies: (record, 10 m square) -> [(way, off, spot)]
+        for i in range(len(ways)) if by_system else ():      # every way, also one that leaves the trail soon
+            for _, here in near.get(i) or self.along(ways[i][0], listed):
+                for r, (off, spot, same) in here.items():
+                    if same:
+                        spots.setdefault((r, int(spot[0] // 10), int(spot[1] // 10)), []).append((i, off, spot))
+        for i in by_system:
+            system = next(iter(split_name(ways[i][1], ways[i][3])[0]))
+            lines_ = {r for r in listed if system in self.table[r][1].lower()}
+            on, met, rivals = [], set(), {}
+            for k, (m, here) in enumerate(near[i]):
+                mine = {r: v for r, v in here.items() if r in lines_ and v[2]}
+                if not mine:
+                    continue
+                on.append(k)
+                met |= set(mine)
+                r, (off, spot, _) = min(mine.items(), key=lambda v: v[1][0])
+                there = {}
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        for j, off_j, spot_j in spots.get((r, int(spot[0] // 10) + dx, int(spot[1] // 10) + dy), ()):
+                            if j != i and math.dist(spot, spot_j) <= 7.5:      # half the widest step: beside it, not before or behind it
+                                there[j] = min((math.dist(spot, spot_j), off_j), there.get(j, (1e9, 0)))      # right here, not somewhere near
+                for j, (_, off_j) in there.items():
+                    rivals.setdefault(j, []).append((k, off_j < off, r))
+            lost = set()
+            for j, shared in rivals.items():
+                for k, nearer, r in shared:         # 10 m by 10 m: what a rival leaves later does not make up for it
+                    if same_listed(ways[j][1], self.table[r][1], ways[j][3]) == "number" or nearer and not another(ways[j][1], self.table[r][1], ways[j][3]):
+                        lost.add(k)
+            kept = sum(near[i][k][0] for k in on if k not in lost) - 10 * sum(k - 1 not in lost for k in lost)      # each separate piece can reach one step farther than was measured
+            several = len({self.table[r][1] for r in met}) > 1
+            if out[i][0] in met and kept >= 0.95 * long[i] and not (several and any(self.table[r][2] not in UTV_USES for r in met)):
+                out[i][1:] = [True, True]
+        # A way without a ban needs no name, but none may say that it is another trail
+        good = {i: out[i][2] or out[i][1] and not banned(ways[i][2]) and not another(ways[i][1], self.table[out[i][0]][1], ways[i][3]) for i in near}
+        ends, short = {}, [i for i in near if good[i] and long[i] < SHORTEST]
+        for i in short:
+            good[i] = False
+        for i in near:
+            for p, q in ((ways[i][0][0], ways[i][0][1]), (ways[i][0][-1], ways[i][0][-2])):
+                ends.setdefault(tuple(p), []).append((i, ((q[0] - p[0]) * KX, (q[1] - p[1]) * KY)))
+
+        def goes_on(i, p):
+            """The matched ways of the same trail that way i goes straight on from at its end p."""
+            return {j for me, v in ends[tuple(p)] if me == i for j, w in ends[tuple(p)]
+                    if j != i and good[j] and self.table[out[j][0]][1] == self.table[out[i][0]][1] and 180 - bend(v, w, True) <= TURN}
+
+        def joined(i):
+            """With a number one matched neighbor is enough. Without, it has to close the gap between two."""
+            a, b = goes_on(i, ways[i][0][0]), goes_on(i, ways[i][0][-1])
+            return bool(a | b) if split_name(ways[i][1], ways[i][3])[1] else bool(a and b and len(a | b) > 1)
+        while short:
+            now = [i for i in short if joined(i)]
+            if not now:
+                break
+            for i in now:
+                good[i] = True
+            short = [i for i in short if i not in now]
+        for i in near:
+            out[i][1:] = [out[i][1] and good[i], out[i][2] and good[i]]
+        return out
 
     def match(self, line, name):
         """(record, is it sure) for a road, or (None, False). Only a line that runs along the road counts, not one that crosses it."""
@@ -593,7 +786,7 @@ def build():
             continue
         what = t.get("barrier") or ("ford" if t.get("ford") not in (None, "no") else "")
         if what and what not in ("cattle_grid", "entrance", "kerb", "toll_booth", "border_control", "height_restrictor", "no", "sump_buster"):
-            keep = {k: t[k].lower()[:40] for k in MODES + ("locked",) if t.get(k)}
+            keep = {**{k: t[k].lower()[:40] for k in MODES + ("locked",) if t.get(k)}, **no_utv(t)}
             stops[i] = [what[:24], keep]
 
     ways, used = [], {}
@@ -625,24 +818,28 @@ def build():
         if re.search(r"\bclosed (in |for |during )?(the )?winter", called, re.I):
             tags.setdefault("seasonal", "closed in winter, by its name")
             tags["winter"] = "closed"                     # judge() in js/plan-worker.js: December to March, but for a walker
-        if re.search(r"\bclosed to (atv|utv)", called, re.I):
+        plain = json.dumps([t["highway"], tags])
+        tags.update(no_utv(t))
+        if CLOSED_TO.search(called):
             tags["noatv"] = "both" if re.search(r"\batv", called, re.I) else "utv"      # by its name: a car or a motorcycle may still go
         if town and not areas.SWITZERLAND and t["highway"] in ("footway", "steps", "service") and not t.get("name"):       # city paving: the base map has it
             continue
         row = rows.setdefault(json.dumps([t["highway"], tags]), len(rows))
+        without = rows.setdefault(plain, len(rows)) if plain_no(t) and not CLOSED_TO.search(called) else None      # the same way without its "utv=no", should a list win
         name = names.setdefault("" if street else name_of(t), len(names))       # town streets: the way through, not each name
+        also = " ; ".join(t[k] for k in ("name", "alt_name", "ref") if t.get(k))      # the name in full: name_of() cuts it
         run = []                            # as far as the first point past the border
         for a, b in zip(line, line[1:]):
             if a != b and (inside(place[a]) or inside(place[b])):
                 run = run or [a]
                 run.append(b)
             elif run:
-                ways.append((row, name, run, t.get("ford") not in (None, "no")))
+                ways.append((row, name, run, t.get("ford") not in (None, "no"), without, also))
                 run = []
         if run:
-            ways.append((row, name, run, t.get("ford") not in (None, "no")))
+            ways.append((row, name, run, t.get("ford") not in (None, "no"), without, also))
     ends, border = set(stops), set()
-    for _, _, run, _ in ways:
+    for _, _, run, *_ in ways:
         ends.update((run[0], run[-1]))
         for a, b in zip(run, run[1:]):                       # both sides of a border are junctions, in both areas
             if inside(place[a]) != inside(place[b]):
@@ -670,25 +867,38 @@ def build():
         for f in layer("wilderness", area):
             wild.paint(f["geometry"], 1)
 
-    called = list(names)
+    plain_of = {v: k for k, v in rows.items()}
+    called, tags_of, bans = list(names), {v: json.loads(k)[1] for k, v in rows.items()}, []
     edges = []                              # [from, to, points, row, name, record, flags]
-    for row, name, run, ford in ways:
+    pieces = []
+    for row, name, run, ford, without, also in ways:
         at = 0
         for i in range(1, len(run)):
             if run[i] not in ends and i < len(run) - 1:
                 continue
             pts = [place[n][:2] for n in run[at:i + 1]]
-            if park.table and park.match(pts, "")[1]:      # closed to everybody, walkers too
-                at = i
-                continue
-            rec, sure = recs.match(pts, called[name])
-            mids = [pts[len(pts) * k // 6] for k in range(1, 6)] if len(pts) > 5 else \
-                [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] for a, b in zip(pts, pts[1:])]
-            kinds = [land.at(p) for p in mids]
-            flags = max(set(kinds), key=kinds.count) | (4 if all(wild.at(p) for p in mids) else 0) | (8 if ford else 0) | (16 if rec is not None and not sure else 0)
-            edges.append([run[at], run[i], run[at:i + 1], row, name, rec, flags])
+            if not (park.table and park.match(pts, "")[1]):      # else closed to everybody, walkers too
+                pieces.append((run[at:i + 1], pts, row, name, ford, without, also))
             at = i
+    settled = recs.settle_all([(pts, called[name], tags_of[row], also) for _, pts, row, name, _, _, also in pieces])
+    for (nodes, pts, row, name, ford, without, _), (rec, sure, listed) in zip(pieces, settled):
+        if rec is not None and recs.table[rec] == PAUSED:         # the park's own tracks and paths, also where only a part lies on its lines. A road with a name or a county number is everybody's
+            sure = json.loads(plain_of[row])[0] in ("track", "path", "footway", "bridleway", "cycleway") or not called[name]
+            rec = rec if sure else None
+        if rec is not None and recs.table[rec][0] == "A" and banned(tags_of[row]):
+            bans.append((listed, not listed and recs.match(pts, called[name])[1], metres(pts), called[name], recs.table[rec][1], tags_of[row], pts))
+        of = without if without is not None and listed and recs.table[rec][2] in UTV_USES else row
+        mids = [pts[len(pts) * k // 6] for k in range(1, 6)] if len(pts) > 5 else \
+            [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] for a, b in zip(pts, pts[1:])]
+        kinds = [land.at(p) for p in mids]
+        flags = max(set(kinds), key=kinds.count) | (4 if all(wild.at(p) for p in mids) else 0) | (8 if ford else 0) | (16 if rec is not None and not sure else 0)
+        edges.append([nodes[0], nodes[-1], nodes, of, name, rec, flags])
 
+    if bans:
+        print(f"beside a listed trail and banned to motors by OpenStreetMap: {sum(b[2] for b in bans if b[0]):.0f} m are the listed trail itself, {sum(b[2] for b in bans if b[1]):.0f} m keep their ban")
+        if os.environ.get("BANS"):              # to look at them on the photo
+            with open(os.path.join(os.environ["BANS"], areas.AREA + ".json"), "w") as f:
+                json.dump([b for b in bans if b[0] or b[1]], f)
     oneways = {v for k, v in rows.items() if "oneway" in json.loads(k)[1]}
     kept = set(stops) | border | {n for e in edges for n in e[:2] if not inside(place[n])}
     if areas.SWITZERLAND:                                     # city paving goes, but not where a signed trail runs along it
