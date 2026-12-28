@@ -45,11 +45,13 @@ def repository(root):
     and nothing committed: git then answers for the other neighbors that it has no such file."""
     def git(at, *words):
         return subprocess.run(["git", "-C", str(at), *words], check=True, capture_output=True).stdout
+    for k in [k for k in os.environ if k.startswith("GIT_")]:      # a git hook sets GIT_DIR, and "init" and "commit" would then reach the real project
+        del os.environ[k]
     w, s, e, n = areas.AREAS["moab"]["box"]
     for i, a in areas.AREAS.items():
         x, y, u, v = a["box"]
         path = f"data/{i}/land.geojson"
-        if i in ("moab", "granite") or x > e or u < w or y > n or v < s or not git(ROOT, "ls-tree", "--name-only", "HEAD", "--", path).strip():
+        if i in ("moab", "granite") or x > e or u < w or y > n or v < s or not (ROOT / path).is_file() and not git(ROOT, "ls-tree", "--name-only", "HEAD", "--", path).strip():
             continue
         (root / path).parent.mkdir(parents=True, exist_ok=True)
         (root / path).write_bytes((ROOT / path).read_bytes() if (ROOT / path).is_file() else git(ROOT, "show", "HEAD:" + path))
