@@ -105,7 +105,7 @@ def wrong(h):
                 bad("usual is a day after the one we read it, for a closure without an end")
             elif (datetime.date.fromisoformat(s["usual"]) - datetime.date.fromisoformat(h["read"])).days > 330:
                 bad("usual is more than a year away")
-            elif not re.search(r"\b(usual|usually|typically|generally|normally|expects?|aims|as its season|planned|plans|to (early|mid|late))\b", words):
+            elif not re.search(r"\b(usual|usually|typically|generally|normally|expects?|planned|plans|aims|on average|to (early|mid|late))\b", words, re.I):
                 bad("usual needs the agency's own word on when it opens, and the place has none")
             elif not re.search(MONTHS[int(s["usual"][5:7]) - 1] + (r"|Memorial Day" if s["usual"][5:7] == "05" else ""), " ".join(r[1] for r in rules)):
                 bad("usual is in a month that the rule does not name")

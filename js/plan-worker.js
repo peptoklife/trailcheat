@@ -400,7 +400,7 @@ function stands(s, date) {
   }
   var a = (s.days || [])[0] || '', b = (s.days || [])[1] || '', yes = s.unsure ? 'unsure' : 'shut';
   if (/^\d\d-/.test(a || b)) {
-    var fix = function (d, y) { return /s..1$/.test(d) ? d.slice(0, 3) + ('0' + (7 + /sun1$/.test(d) - new Date(Date.UTC(y || +date.slice(0, 4), +d.slice(0, 2) - 1, 1)).getUTCDay())).slice(-2) : d; }, d = date.slice(5), end = b;
+    var fix = function (d, y) { return /s(at|un)1$/.test(d) ? d.slice(0, 3) + ('0' + (7 + /sun/.test(d) - new Date(Date.UTC(y || +date.slice(0, 4), +d.slice(0, 2) - 1, 1)).getUTCDay())).slice(-2) : d; }, d = date.slice(5), end = b;
     a = fix(a); b = fix(b);
     if (a <= b ? d >= a && d <= b : d >= a || d <= b) return yes;
     var ended = [0, 1].map(function (n) { var y = +date.slice(0, 4) - n; return Date.parse(y + '-' + fix(end, y)); }).filter(function (t) { return t < Date.parse(date); })[0];

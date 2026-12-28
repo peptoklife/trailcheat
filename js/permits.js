@@ -15,6 +15,9 @@
    A place is a box, several boxes ("parts") or, for a rule about certain roads or trails, the lines themselves ("way": a trip must run along one of them, not only cross it).
 
    "wide": the order closes the ground this many metres to both sides of "way" too.
+   Ground with an outline of its own ("shape": polygons, each a list of rings, holes after the first) goes by that outline and 30 m beside it, the closed side; "parts" are then only the
+   boxes around it. A road in its "clear" is not told the closure, by a tap, a file or a trip (tools/west_mojave.py):
+   the tapped line itself must run along it. "tight": the same for a rule about certain roads ("way"): said on them, not on a road that leaves them.
 
    A rule with "ride" is about motor vehicles: said on motor trails, roads and motor routes, not on hiking trails, unless it has "foot" too.
 
@@ -36,7 +39,8 @@
     'parksandrecreation.idaho.gov', 'www.oregon.gov', 'dol.wa.gov', 'app.leg.wa.gov', 'www.oria.wa.gov', 'fwp.mt.gov', 'ridenm.dgf.nm.gov', 'dor.sd.gov', 'dmv.ny.gov', 'legislature.maine.gov', 'legislature.vermont.gov', 'www.legislature.mi.gov', 'www.dnr.state.mn.us', 'docs.legis.wisconsin.gov', 'drive.ky.gov', 'oklahoma.gov', 'www.fs.usda.gov', 'hotspringsoffroadpark.com', 'www.michigan.gov', 'wgfd.wyo.gov', 'www.wildlife.nh.gov', 'biologicaldiversity.org', 'www.azgfd.com', 'parks.nv.gov', 'trailsheaven.com', 'parks.lacounty.gov', 'dnr.wa.gov', 'gardenofgods.com', 'navajonationparks.org',
     'clark.wa.gov', 'cwbi-app.sec.usace.army.mil', 'dot.ca.gov', 'udottraffic.utah.gov', 'wsdot.wa.gov', 'www.codot.gov', 'www.denix.osd.mil', 'www.fortordcleanup.com', 'www.mdt.mt.gov',
     'connect.udot.utah.gov', 'dot.state.wy.us', 'ouraycountyco.gov', 'www.clearcreekcounty.us', 'www.deschutes.org', 'www.lakecountyco.gov', 'www.summitcountyco.gov',
-    'dnr.wisconsin.gov', 'www.sanmiguelcountyco.gov', 'www.snohomishcountywa.gov', 'www.parks.marincounty.gov'];
+    'dnr.wisconsin.gov', 'www.sanmiguelcountyco.gov', 'www.snohomishcountywa.gov',
+    'www.parks.marincounty.gov', 'idfg.idaho.gov'];
   var LOST = 'The list of hikes with permits, timed entry and closures did not load. This hike may need a permit or be closed: check with the land manager.';
   var LOSTRIDE = 'The list of permits, passes and state rules for riding did not load. This place may need one or be closed: check with the land manager and the state.';
   var LOSTLAND = 'The list of permits, fees and closures did not load. This place may need a permit or be closed: check with the land manager.';
@@ -122,9 +126,9 @@
     return (h.alert || []).filter(function (a) { return !/^(over|off)$/.test(stage(a[1], a[2], day)) || after([0, 0, a[1], a[2], a[3]], day); }).map(function (a) { return (after([0, 0, a[1], a[2], a[3]], day) ? 'Check first: ' + beyond([0, 0, a[1], a[2], a[3]]) : '') + a[0]; }).join(' ');
   }
   function sound(h) {
-    return !!h && Array.isArray(h.names) && h.names.length > 0 && h.names.every(words) && square(h.box) && [h.ride, h.foot, h.bike, h.along, h.trails, h.water, h.ground].every(function (x) { return x === undefined || x === 1; }) && (!h.parts || Array.isArray(h.parts) && h.parts.length > 0 && h.parts.every(square)) &&
+    return !!h && Array.isArray(h.names) && h.names.length > 0 && h.names.every(words) && square(h.box) && [h.ride, h.foot, h.bike, h.along, h.trails, h.water, h.ground, h.tight].every(function (x) { return x === undefined || x === 1; }) && (!h.parts || Array.isArray(h.parts) && h.parts.length > 0 && h.parts.every(square)) &&
       Array.isArray(h.rules) && h.rules.length > 0 && h.rules.every(function (r) { return Array.isArray(r) && words(r[0]) && words(r[1]) && days(r[2], r[3]) && (r[4] === undefined || r[4] === 'look' || /^(dry|longer)$/.test(r[4]) && r[3].length === 5); }) && [h.way, h.clear, h.alertway].every(function (l) { return !l || Array.isArray(l) && l.length > 0 && l.every(function (w) { return Array.isArray(w) && w.length > 1 && w.every(function (q) { return Array.isArray(q) && number(q[0]) && number(q[1]); }); }); }) && (h.whom === undefined || words(h.whom)) && (h.wide === undefined || h.way && number(h.wide) && h.wide > 0 && h.wide < 400) &&
-      words(h.by) && words(h.area) && /^\d{4}-\d\d-\d\d$/.test(h.read) && (h.from === undefined || words(h.from)) && (h.alert === undefined || words(h.alert) || Array.isArray(h.alert) && h.alert.length > 0 && h.alert.every(function (a) { return Array.isArray(a) && words(a[0]) && days(a[1], a[2]); })) && [h.alertfor, h.clearfor].every(function (l) { return !l || Array.isArray(l) && l.every(words); }) && (!h.marks || Array.isArray(h.marks) && h.marks.every(function (m) { return Array.isArray(m) && number(m[0]) && number(m[1]) && words(m[2]) && days(m[3], m[4]); })) && [h.not, h.long, h.land].every(function (l) { return !l || Array.isArray(l) && l.every(words); }) && pages(h.more) &&
+      words(h.by) && words(h.area) && /^\d{4}-\d\d-\d\d$/.test(h.read) && (h.from === undefined || words(h.from)) && (h.alert === undefined || words(h.alert) || Array.isArray(h.alert) && h.alert.length > 0 && h.alert.every(function (a) { return Array.isArray(a) && words(a[0]) && days(a[1], a[2]); })) && [h.alertfor, h.clearfor].every(function (l) { return !l || Array.isArray(l) && l.every(words); }) && (!h.shape || Array.isArray(h.shape) && h.shape.length > 0 && h.shape.every(function (p) { return Array.isArray(p) && p.length > 0 && p.every(function (l) { return Array.isArray(l) && l.length > 3 && l.every(function (q) { return Array.isArray(q) && number(q[0]) && number(q[1]); }) && l[0][0] === l[l.length - 1][0] && l[0][1] === l[l.length - 1][1]; }); })) && (!h.marks || Array.isArray(h.marks) && h.marks.every(function (m) { return Array.isArray(m) && number(m[0]) && number(m[1]) && words(m[2]) && days(m[3], m[4]); })) && [h.not, h.long, h.land].every(function (l) { return !l || Array.isArray(l) && l.every(words); }) && pages(h.more) &&
       (!h.aka || Array.isArray(h.aka) && h.aka.every(function (a) { return Array.isArray(a) && words(a[0]) && number(a[1]) && number(a[2]); }));
   }
   function load() {
@@ -147,6 +151,27 @@
   // ---- Which rules are meant
   function inBox(b, at, d) { return at[0] >= b[0] - d && at[0] <= b[2] + d && at[1] >= b[1] - d && at[1] <= b[3] + d; }
   function boxes(h) { return h.parts || [h.box]; }      // a long or slanting place is held by several boxes
+  // Is this spot in the outline, or within so many metres of it?
+  var frames = new WeakMap(), EDGE = 30;
+  function frame(l) {
+    if (!frames.has(l)) frames.set(l, l.reduce(function (b, c) { return [Math.min(b[0], c[0]), Math.min(b[1], c[1]), Math.max(b[2], c[0]), Math.max(b[3], c[1])]; }, [Infinity, Infinity, -Infinity, -Infinity]));
+    return frames.get(l);
+  }
+  function outlined(h, q, d) {
+    return h.shape.some(function (poly) {
+      var odd = false, close = false, r = d / 60000;      // r: in degrees, more than enough up to 57 north
+      if (!inBox(frame(poly[0]), q, r)) return false;
+      poly.forEach(function (ring) {
+        for (var i = 1; i < ring.length; i++) {
+          var a = ring[i - 1], b = ring[i];
+          if (a[1] > q[1] !== b[1] > q[1] && q[0] < (b[0] - a[0]) * (q[1] - a[1]) / (b[1] - a[1]) + a[0]) odd = !odd;
+          if (!close && d && Math.min(a[1], b[1]) - r < q[1] && Math.max(a[1], b[1]) + r > q[1] && Math.min(a[0], b[0]) - r < q[0] && Math.max(a[0], b[0]) + r > q[0]) close = off(q, [a, b]) <= d;
+        }
+      });
+      return odd || close;
+    });
+  }
+  function holds(h, q) { return h.shape ? outlined(h, q, EDGE) : boxes(h).some(function (b) { return inBox(b, q, 0); }); }
   function off(q, w) {      // metres from a point to a line, on ground as flat as a map is here
     var k = Math.cos(q[1] * Math.PI / 180) * 111320, best = Infinity;
     for (var i = 1; i < w.length; i++) {
@@ -157,8 +182,22 @@
     return best;
   }
   function away(h, q) { return inBox(h.box, q, NEAR) ? nearest(q, h.way) : Infinity; }
-  function here(h, at) {
+  // The step of the tapped line that is nearest to the finger: [from, to, the spot on it]. None for a tap on open ground or a pin.
+  function step(at, lines) {
+    var k = Math.cos(at[1] * Math.PI / 180), best = null, least = Infinity;
+    (lines || []).forEach(function (l) {
+      for (var i = 1; i < l.length; i++) {
+        var a = l[i - 1], b = l[i], dx = (b[0] - a[0]) * k, dy = b[1] - a[1], n = dx * dx + dy * dy, d = off(at, [a, b]);
+        if (n && d < least) { least = d; best = [a, b, between(a, b, Math.max(0, Math.min(1, ((at[0] - a[0]) * k * dx + (at[1] - a[1]) * dy) / n)))]; }
+      }
+    });
+    return best;
+  }
+  function here(h, at, lines) {
+    var s = h.shape || h.tight ? step(at, lines) : null;
+    if (h.tight && s) return runs(s[0], s[1], h.way, s[2]);      // the road itself, not one that leaves it
     if (h.way) return away(h, at) < 160;
+    if (h.shape) return s ? outlined(h, s[2], EDGE) && !(h.clear && runs(s[0], s[1], h.clear, s[2])) : outlined(h, at, EDGE);
     // closed ground: beside its boxes a tap still counts, but not one on a road or trail that the order leaves out (25 m). Inside a box always.
     var near = h.ground && h.clear && nearest(at, h.clear) <= 25 ? 0 : NEAR;
     return boxes(h).some(function (b) { return inBox(b, at, near); });
@@ -173,12 +212,23 @@
   function inside(h, x) { return h.way ? h.way.some(function (w) { return touches(x, w); }) : boxes(h).some(function (b) { return x[0] <= b[2] && x[2] >= b[0] && x[1] <= b[3] && x[3] >= b[1]; }); }
   // A road or trail the order leaves out ("clear", for every trip or for the kinds in "clearfor"). A trip is not told of the closure beside it where it keeps to that line, a point of it where it is on it.
   function left(h, kind) { return h.clear && (!h.clearfor || h.clearfor.indexOf(kind) >= 0) ? h.clear : null; }
-  function nearest(at, lines) { return Math.min.apply(null, lines.map(function (w) { return off(at, w); })); }
+  function nearest(at, lines) {
+    var k = Math.cos(at[1] * Math.PI / 180) * 111320, best = Infinity;
+    lines.forEach(function (w) {      // a long list: only the lines whose frame is nearer than the best so far
+      if (lines.length > 8) { var f = frame(w); if (Math.hypot(Math.max(f[0] - at[0], at[0] - f[2], 0) * k, Math.max(f[1] - at[1], at[1] - f[3], 0) * 111320) > best) return; }
+      best = Math.min(best, off(at, w));
+    });
+    return best;
+  }
+  // Is one of these lines within 30 m of this spot, going the same way as the step it is on (45 degrees)?
+  function runs(o, q, lines, at) {
+    return lines.some(function (w) { return (lines.length < 9 || inBox(frame(w), at, 30 / 60000)) && w.some(function (c, i) { return i && off(at, [w[i - 1], c]) < 30 && along(o, q, [[w[i - 1], c]], at, 0.7); }); });
+  }
   function spared(o, q, h, at, kind) {      // o to q: the step of the trip this spot is on; none for a single point
     var free = left(h, kind), d = free ? nearest(at, free) : Infinity;
-    if (!o) return d < (h.way ? away(h, at) : 15);
+    if (!o) return d < (h.way ? away(h, at) : h.shape ? EDGE : 15);
     // the two maps' lines lie a little apart, and in a hairpin the next leg can be nearer: any piece of it within 30 m that goes the same way (45 degrees) will do
-    return d < 30 && (!h.way || d <= away(h, at) + 3) && free.some(function (w) { return w.some(function (c, i) { return i && off(at, [w[i - 1], c]) < 30 && along(o, q, [[w[i - 1], c]], at, 0.7); }); });
+    return d < 30 && (!h.way || d <= away(h, at) + 3) && runs(o, q, free, at);
   }
   function along(a, b, lines, at, cos) {      // does this step of the trip go the way the line goes there (within 30 degrees, or as cos says)?
     var k = Math.cos(at[1] * Math.PI / 180), dx = (b[0] - a[0]) * k, dy = b[1] - a[1], best = Infinity, same = false;
@@ -220,7 +270,7 @@
       var o = i ? l[i - 1] : null, m = o ? metres(o, q) : 0, n = Math.min(8000, Math.max(1, Math.ceil(m / 4)));
       for (var k = 0; k < n; k++) {
         var at = o ? between(o, q, (k + 0.5) / n) : q;
-        if (!boxes(h).some(function (b) { return inBox(b, at, 0); }) || spared(o, q, h, at, kind)) other = 0;
+        if (!holds(h, at) || spared(o, q, h, at, kind)) other = 0;
         else if (!o || nearest(at, left(h, kind)) >= 30 || (other += m / n) >= 12) return true;
       }
       return false;
@@ -263,6 +313,11 @@
     });
   }
   function meets(h, line) {
+    if (h.shape) return line.some(function (p, i) {      // in steps of about 20 m, so none slips over the 30 m beside it
+      var o = i ? line[i - 1] : p, n = Math.min(8000, Math.max(1, Math.ceil(metres(o, p) / 20)));
+      for (var k = 1; k <= n; k++) if (outlined(h, between(o, p, k / n), EDGE)) return true;
+      return false;
+    });
     return h.way ? line.some(function (q) { return away(h, q) < 60; }) : boxes(h).some(function (b) {
       return h.ground ? line.some(function (p, i) { return crosses(b, i ? line[i - 1] : p, p); }) : touches(b, line);
     });
@@ -368,7 +423,7 @@
     if (source === 'land') return /an open riding area$|State Vehicular Recreation Area$/.test(p.name || '');
     return rides(source, p) || source === 'sites' && p.icon === 'siteOhv';
   }
-  function matches(h, at, p, source) {
+  function matches(h, at, p, source, lines) {
     var search = source === 'search', drives = driving(source, p), spot = [at.lng, at.lat];
     var walks = search && /^(Hiking|Bicycle) trail/.test(p.kind || '');
     if (h.ground && here(h, spot) || strip(h, spot)) return true;      // closed to everyone: the place itself answers, whatever was tapped there and whatever is switched off
@@ -377,7 +432,7 @@
     if (!kinds(h, source)) return false;
     // A long trail known by one point: named in the rule itself, in its own square.
     if (search && !p.box && h.area === p.area && (h.long || []).some(function (n) { return B.bare(n) === B.bare(p.name || ''); })) return true;
-    if (p.box && search ? inside(h, p.box) && called(h, p, true) : here(h, spot) && (ground(source) ? grounds(h, p, source) : called(h, p, search))) return true;
+    if (p.box && search ? inside(h, p.box) && called(h, p, true) : here(h, spot, lines) && (ground(source) ? grounds(h, p, source) : called(h, p, search))) return true;
     // A Search pin gets the rules for everything around its point, as a tap there does: on a road or trail those with "*", on another pin those for the ground.
     return search && here(h, spot) && (drives || walks ? h.names.indexOf('*') >= 0 && called(h, p, false) : !!h.land && !/^(Town or place|Road or street|Airport)/.test(p.kind || ''));
   }
@@ -403,7 +458,7 @@
     box.setAttribute('role', 'status');
     function tell() {
       // A search name may be an alias. Keep the rules for the feature under the pin too.
-      var found = all().filter(function (h) { return matches(h, at, p, source) || actual && matches(h, at, tapped, actual); });
+      var found = all().filter(function (h) { return matches(h, at, p, source, search ? null : el._lines) || actual && matches(h, at, tapped, actual, el._lines); });
       if (found.length) fill(box, found, at); else box.remove();
       if (state) fillState(below, at);
     }
@@ -429,10 +484,10 @@
     closes: closes, link: link,
     lost: LOST, lostRide: LOSTRIDE, motor: motor, rides: rides, ready: function () { return !!hikes; }, load: load, show: show,
     said: function (props, lines, source) {
-      return all().filter(function (h) { return about(h, motor(source, props)) && kinds(h, source) && called(h, props, false) && lines.some(function (l) { return meets(h, l); }); }).map(function (h) { return sentence(h); });
+      return all().filter(function (h) { return about(h, motor(source, props)) && kinds(h, source) && called(h, props, false) && (h.tight ? met([h], lines).length > 0 : lines.some(function (l) { return meets(h, l) && !(h.shape && h.clear && !strays(h, l)); })); }).map(function (h) { return sentence(h); });
     },
     state: function (props, lines, source) { return hikes && rides(source, props) ? ruled(lines) : []; },
-    alerts: function () { return (hikes || []).filter(function (h) { return alert(h); }).map(function (h) { return { say: alert(h), boxes: boxes(h), marks: (h.marks || []).filter(function (m) { return !/^(over|off|later)$/.test(stage(m[3], m[4])); }), along: !!h.along }; }); },
+    alerts: function () { return (hikes || []).filter(function (h) { return alert(h); }).map(function (h) { return { say: alert(h), boxes: boxes(h), marks: (h.marks || []).filter(function (m) { return !/^(over|off|later)$/.test(stage(m[3], m[4], today(h))); }), along: !!h.along }; }); },
     // On foot or by bicycle: only the alerts that are meant for them too ("alertfor")
     tripAlerts: function (lines, kind, day) {
       var out = [];
