@@ -293,8 +293,11 @@ class Block:
         # The wall of a taller neighbour stands up to four metres inside this outline: the strip beside it takes this building's own nearest roof
         if beside is not None:
             strip = contains_xy(affinity.rotate(beside, -self.angle, origin=self.mid).buffer(4.5), X, Y)
-            if np.isfinite(top[~strip & contains_xy(t, X, Y)]).sum() * CELL ** 2 > 0.3 * t.area:
-                top[strip & contains_xy(t.buffer(3), X, Y)] = np.nan
+            mine = ~strip & contains_xy(t, X, Y) & np.isfinite(top)
+            if mine.sum() * CELL ** 2 > 0.3 * t.area:
+                strip &= contains_xy(t.buffer(3), X, Y)
+                at = ndimage.distance_transform_edt(~mine, return_distances=False, return_indices=True)
+                top[strip] = top[tuple(at)][strip]     # from inside this outline only, never from the neighbour
         at = ndimage.distance_transform_edt(~np.isfinite(top), return_distances=False, return_indices=True)
         self.roof = ndimage.median_filter(top[tuple(at)], 5)
         # outlines are drawn from photos and sit a little off: slide them onto the lidar roof when that fits better
@@ -458,8 +461,7 @@ def main():
                 late.append(who | {"why": "no lidar"})
             continue
         steps = b.steps()
-        own = [h for q, _, h in steps if not b.next_door(q, h, near)] or [h for _, _, h in steps]
-        roofs = [(q.area, h) for q, _, h in steps if h in own]
+        roofs = [(q.area, h) for q, _, h in steps if not b.next_door(q, h, near)]
         top = max((h for a, h in roofs if a >= min(60, 0.5 * g.area)), default=0)
         if not tall and b.share(LOW) < min(300, max(60, 0.25 * g.area)):
             top = min(top, LOW - 0.1)          # only a corner of it is high
@@ -477,7 +479,7 @@ def main():
             if tall:
                 left.append(who | {"why": "the lidar roof is lower than 18 m"})
             continue
-        if kind in NOT_CITY or p.get("man_made"):
+        if kind in NOT_CITY or p.get("man_made") and p.get("tower:type") != "atc_tower":
             left.append(who | {"why": "works, a store or not finished"})
             continue
         # A tall building on record, and anything higher than trees grow here, is one however full of machines its roof is
@@ -486,7 +488,7 @@ def main():
             if look:
                 draw(os.path.join(look, "left"), b, steps, who, len(left))
             continue
-        who["top"] = round(max(own), 1)
+        who["top"] = round(max(h for _, h in roofs), 1)
         if floors >= FLOORS and kind != "parking":
             both.setdefault(kind == "apartments", []).append(top / floors)
         done.append(who | {"steps": [(b.back(q), lo, hi, b.ground(q) - b.level) for q, lo, hi in steps], "s": city["year"]})
@@ -528,6 +530,12 @@ def draw(where, b, steps, who, n):
     im.save(os.path.join(where, f"{who['top']:05.1f}-{n}.png"))
 
 
+def whole(path, text):
+    with open(path + ".part", "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(path + ".part", path)
+
+
 def write(done, back, city):
     feats = []
     for w in done:
@@ -549,20 +557,22 @@ def write(done, back, city):
                 feats.append({"type": "Feature", "properties": {"b": round(max(0, lo - ground - 1), 1) if lo else 0, "h": round(hi - ground, 1), "c": "wall", **more},
                               "geometry": {"type": "Polygon", "coordinates": part}})
     path = os.path.join(ROOT, "layers", AREA, "buildings.json")
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump({"type": "FeatureCollection", "about": ABOUT, "features": feats}, f, separators=(",", ":"), ensure_ascii=False)
     path2 = os.path.join(ROOT, "layers", "areas.json")
     with open(path2, encoding="utf-8") as f:
         text = f.read()
     areas = json.loads(text)
     here = next(a for a in areas if a["id"] == AREA)
+    new = None
     if "buildings" not in here["files"]:
         ways = [w for w in (False, True) if json.dumps(areas, separators=(",", ":"), ensure_ascii=w) == text.rstrip("\n")]
         if not ways:
             raise SystemExit("layers/areas.json is not written the way this tool writes it: list the file by hand")
         here["files"] = sorted(here["files"] + ["buildings"])
-        with open(path2, "w", encoding="utf-8") as f:
-            f.write(json.dumps(areas, separators=(",", ":"), ensure_ascii=ways[0]) + text[len(text.rstrip("\n")):])
+        new = json.dumps(areas, separators=(",", ":"), ensure_ascii=ways[0]) + text[len(text.rstrip("\n")):]
+    # The list was checked first, and each file is put in place whole: a run that stops half way breaks nothing
+    whole(path, json.dumps({"type": "FeatureCollection", "about": ABOUT, "features": feats}, separators=(",", ":"), ensure_ascii=False))
+    if new:
+        whole(path2, new)
     print(len(feats), "blocks,", round(os.path.getsize(path) / 1e3), "KB")
 
 
