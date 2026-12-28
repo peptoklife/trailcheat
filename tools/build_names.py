@@ -96,7 +96,7 @@ PREFERRED = {
     "grandcanyon": {"Bright Angel Trail", "South Kaibab Trail", "North Kaibab Trail", "Hermit Trail"},
     "lakepleasant": {"Toms Thumb Trail", "Camelback Mountain", "Piestewa Peak"}, "phoenix": {"South Mountain Park"}, "superstitions": {"Peralta Canyon Trail", "Siphon Draw Trail"}, "mountlemmon": {"Romero Trail"},
     "cedropeak": {"La Luz 05137"}, "robledo": {"Dripping Springs Trail", "Organ Needle Trail"}, "lakehavasu": {"Crack-In-The-Mountain-Trail (Yellow)"},
-    "lakemead": {"Arizona Hot Springs", "Gold Strike Hot Springs", "Goldstrike Canyon", "Historic Railroad Trail", "Liberty Bell Arch", "River Mountains Loop", "Nellis Dunes Recreation Area"},
+    "lakemead": {"Hoover Dam", "Arizona Hot Springs", "Gold Strike Hot Springs", "Goldstrike Canyon", "Historic Railroad Trail", "Liberty Bell Arch", "River Mountains Loop", "Nellis Dunes Recreation Area"},
     "page": {"Horseshoe Bend Trail", "Horseshoe Bend Overlook", "Cathedral Wash Trail", "Spencer Trail", "Lower Antelope Canyon Trail", "Upper Antelope Canyon"},
     "ironwood": {"Hunter Trail", "Sunset Vista Trail"}, "tucsonmountains": {"Hugh Norris Trail", "King Canyon Trail", "Sendero Esperanza Trail", "Valley View Trail", "Signal Hill Trail"},
     "cochise": {"Cochise 279", "Slavin Gulch 332"}, "petrifiedforest": {"Blue Mesa", "Crystal Forest Trail", "Giant Logs Trail"},
