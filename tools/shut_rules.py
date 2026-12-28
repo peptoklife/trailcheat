@@ -5,22 +5,27 @@ with a "Closed" rule says by hand what the words mean: "shut" is a list of closu
   name    what is closed, for people              who    "all", "motor", "wheels" (motors and bicycles) or a list of ways to travel
   on      exactly these names or numbers          way 1  only along the lines in "way" of the place     in  only inside these boxes     not  never these names
   line 1  with "way": every road that keeps to the line, whatever its name (only where no other road runs along it)
-  shape 1 every road inside the outline of the place ("shape"), highways too (name those that are not meant in "not"): only where the words close all of them to "who"
-  every 1 with shape: the same, said in the row; a highway that stays open is left out of the outline itself, or named in "not"
+  shape 1 every road inside the outline of the place ("shape"), but not the highways through it: only where the words close all of them to "who"
+  every 1 with shape: the highways in the outline too, whatever their class
+  spare 1 with shape: you have looked at the highways inside, and they stay open. The planner does the same without it; tools/check_shut.js fails where an outline holds a highway
+          and the row has neither every nor spare, nor its name in not (which frees the small roads of that name too)
   days    [first, last] as in the rule; an empty or missing last one: no end is known, and it stays closed until somebody has read that it is open
   late 1  a yearly closure that can go on after its last day ("until the road is dry"; "dry" or "longer" in the rule): used last for 93 days after it
   usual   the day by which the agency itself says it usually opens or plans to ("late May or June": June 30): from then on used last, with "check first"
   look    our own day to look again, the same as in the rule ("look" there): closed through that day, then used last with "check first"
   hand 1  no end is known: closed until somebody has read that it is open, also after the map's day to look again (tools/check_rows.py asks for one of the two)
+  opens   {"week": [5, 6, 0], "also": ["2027-01-18"]}: the days of the week (0 is Sunday) and single days on which it may open when the weather allows.
+          Needs "unsure", which is said on those days; on every other day it is closed
   unsure  a sentence: why the words do not settle who, where or when. Used last and said, never left out
-A road is left out only by its name or number: an outline alone would close the open roads in it, so it is always "unsure" ("shape" is for words that close them all).
+"no name" among the names in on: the roads there without a name too, only along the lines in "way" in the boxes of "in" or in the outline ("shape"): these must lie wholly in the closed ground.
+A road is left out only by its name or number, or along a line: an outline alone would close the open roads in it, so it is always "unsure" ("shape" is for words that close them all).
 tools/check_permits.py calls wrong(), tools/check_first.py calls due(); tools/check_shut.js tests the same against the planner's roads.
 """
 import datetime
 import re
 
 KINDS = ("car", "utv", "atv", "motorcycle", "bicycle", "foot")
-FIELDS = {"name", "who", "days", "late", "usual", "way", "on", "not", "in", "unsure", "shape", "look", "hand", "every", "line"}
+FIELDS = {"name", "who", "days", "late", "usual", "way", "on", "not", "in", "unsure", "shape", "look", "hand", "opens", "every", "spare", "line"}
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 ONCE, YEARLY = r"\d{4}-\d\d-\d\d", r"\d\d-(\d\d|sat1|sun1|mon1|tue1)"
 
@@ -139,6 +144,8 @@ def wrong(h):
             bad("shape is 1, and the place needs its outline")
         if s.get("every", 1) != 1 or s.get("every") and not s.get("shape"):
             bad("every is 1, and goes with shape")
+        if s.get("spare", 1) != 1 or s.get("spare") and (not s.get("shape") or s.get("every")):
+            bad("spare is 1, goes with shape, and not with every")
         if not (s.get("on") or s.get("in") or s.get("way") or s.get("shape")):
             bad("says nowhere what is closed (on, in or way)")
         if s.get("way", 1) != 1 or s.get("way") and not h.get("way"):
@@ -152,6 +159,12 @@ def wrong(h):
                 bad("a box that is empty or beside the place")
         if h.get("not") and not (s.get("on") or s.get("not")):
             bad("the place leaves some names out (not), and this outline does not")
+        if "no name" in (s.get("on") or []) and not (s.get("way") or s.get("in") or s.get("shape")):
+            bad("roads without a name only along the lines of the place (way), in boxes (in) or in its outline (shape)")
+        o = s.get("opens")
+        if o is not None and not (isinstance(o, dict) and set(o) <= {"week", "also"} and s.get("unsure") and o.get("week") and all(n in range(7) for n in o["week"])
+                                  and all(re.fullmatch(ONCE, x) and real(x) for x in o.get("also", []))):
+            bad("opens is {\"week\": [0 to 6], \"also\": [days]}, with \"unsure\"")
         if "unsure" in s and not (isinstance(s["unsure"], str) and s["unsure"].endswith(".")):
             bad("unsure is a sentence")
         a, b = mine[n]
@@ -165,7 +178,7 @@ def wrong(h):
             bad("late is 1, for a closure with a last day every year")
         if "hand" in s and (s["hand"] != 1 or b or s.get("look")):
             bad("hand is 1, for a closure without an end or a day to look")
-        if "look" in s and (b or not any(r[3:] == [s["look"], "look"] for r in rules)):
+        if "look" in s and (b or not any(r[3:] == [s["look"], "look"] for r in h["rules"])):
             bad("look is the day to look again of the rule, for a closure without an end")
         if "usual" in s:
             if b or not re.fullmatch(ONCE, s["usual"]) or not h["read"] < s["usual"]:

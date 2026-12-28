@@ -245,6 +245,11 @@ S("la-county-parks", "national", "Los Angeles County Parks, California: Eaton Ca
 S("hike-hours", "national", "Washington DNR and the City of Colorado Springs: parking passes and hours of well-known hikes", "https://dnr.wa.gov/natural-areas/natural-resources-conservation-areas/mount-si-natural-resources-conservation-area",
   "Rattlesnake Ledge, Mount Si, Mailbox Peak, Granite Creek Connector; Garden of the Gods.", "Facts from public pages, in our own words. The agencies’ pages and the signs decide.",
   None, "Washington State Department of Natural Resources; Garden of the Gods, Colorado Springs", "December 27, 2026", ("dnr.wa.gov/natural-areas", "gardenofgods.com"), "Typed in by hand; each entry links its page.", "not stated", "layers/permits.json")
+S("state-park-closures", "national", "State parks of Arizona, California, Colorado, New Mexico, North Carolina, Texas and Washington: closures", "https://parks.wa.gov/find-activities/winter-schedule",
+  "Which trails, roads and whole parks were closed on the day the page was read, such as Red Rock (Arizona), Torrey Pines (California) and Snoqualmie Tunnel (Washington).",
+  "Facts from the states’ public pages, in our own words: no text and no pictures were copied. Texas asks to be linked and named. The parks’ pages and the signs decide.",
+  None, "Arizona State Parks and Trails; California State Parks; Colorado Parks and Wildlife; New Mexico State Parks; North Carolina State Parks; Texas Parks and Wildlife Department; Washington State Parks", "December 28, 2026",
+  ("azstateparks.com", "www.parks.ca.gov", "cpw.state.co.us/state-parks", "wwwapps.emnrd.nm.gov", "www.ncparks.gov", "tpwd.texas.gov/state-parks", "parks.wa.gov"), "Typed in by hand; each entry links its page.", "not stated", "layers/permits.json")
 S("state-roads", "national", "State road departments and counties: winter closures of mountain roads", "https://wsdot.wa.gov/travel/roads-bridges/mountain-passes",
   "Which mountain highways are closed for the winter in Washington, Utah, Colorado, Montana and Wyoming, and some county roads there and in Oregon.",
   "Facts from public pages, in our own words. The road department’s page and the signs decide.", None,
@@ -254,10 +259,10 @@ S("state-roads", "national", "State road departments and counties: winter closur
 S("colorado-wildlife-areas", "CO", "Colorado Parks and Wildlife: closures of state wildlife areas", "https://cpw.state.co.us/", "When state wildlife areas in Colorado are closed to the public.",
   "Facts from the state’s regulations, in our own words. The regulations and the signs decide.", None, "Colorado Parks and Wildlife", "December 28, 2026", ("cpw.state.co.us",),
   "Typed in by hand; each entry links the page of the regulation.", "not stated", "layers/permits.json")
-S("county-passes", "CO", "San Miguel County and San Juan County: mountain passes", "https://www.sanmiguelcountyco.gov/406/Pass-Conditions",
-  "Winter closures of Imogene, Black Bear, Ophir, Engineer, Cinnamon and Corkscrew passes, Last Dollar Road and San Juan County’s backcountry roads.",
-  "Facts read on the counties’ pages; no terms for such use were found. San Juan County’s list (sanjuancounty.colorado.gov/road) was read on December 27, 2026.",
-  "https://www.sanmiguelcountyco.gov/406/Pass-Conditions", "San Miguel County, Colorado; San Juan County, Colorado", "December 27, 2026", ("www.sanmiguelcountyco.gov", "sanjuancounty.colorado.gov"), "Typed in by hand and joined to the road lines of the Forest Service, BLM and OpenStreetMap; the county’s border is from the US Census Bureau.", "conditions", "tools/county_closures.py")
+S("county-passes", "CO", "San Miguel, San Juan and Gunnison counties: mountain passes", "https://www.sanmiguelcountyco.gov/406/Pass-Conditions",
+  "Winter closures of Imogene, Black Bear, Ophir, Engineer, Cinnamon and Corkscrew passes, Last Dollar Road, San Juan County’s backcountry roads, and Kebler and Cottonwood passes.",
+  "Facts read on the counties’ pages; no terms for such use were found. San Juan County’s list (sanjuancounty.colorado.gov/road) was read on December 27, 2026, Gunnison County’s (www.gunnisoncounty.org) on December 28.",
+  "https://www.sanmiguelcountyco.gov/406/Pass-Conditions", "San Miguel County, Colorado; San Juan County, Colorado; Gunnison County, Colorado", "December 27 and 28, 2026", ("www.sanmiguelcountyco.gov", "sanjuancounty.colorado.gov", "www.gunnisoncounty.org"), "Typed in by hand and joined to the road lines of the Forest Service, BLM and OpenStreetMap; the county’s border is from the US Census Bureau.", "conditions", "tools/county_closures.py")
 S("colorado-parcels", "CO", "State of Colorado: Public parcels", "https://gis.colorado.gov/public/rest/services/Address_and_Parcel", "Property lines of about 10 acres or more, shape only. Not a survey.",
   "“Resale of this data is strictly forbidden.” The credit has to carry the date and the address.", "https://gis.colorado.gov/public/rest/services/Address_and_Parcel",
   "State of Colorado Public parcels, accessed on December 26, 2026 from https://gis.colorado.gov/public/rest/services/Address_and_Parcel", "December 26, 2026", ("gis.colorado.gov",), "Small parcels left out, lines simplified slightly, no owner fields taken.", "conditions")

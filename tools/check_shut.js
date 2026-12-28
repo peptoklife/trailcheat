@@ -7,6 +7,19 @@ const arg = n => process.argv.includes(n) ? process.argv[process.argv.indexOf(n)
 let bad = 0, good = 0;
 function is(what, got, want) { if (JSON.stringify(got) === JSON.stringify(want)) good++; else { bad++; console.log('WRONG', what, '\n   got ', JSON.stringify(got), '\n   want', JSON.stringify(want)); } }
 
+// The highways in the outline of a closure that says nothing about them, neither "every", "spare" nor "not": { name: kilometres }. They stay open, which the writer must have meant
+function highways(net, h, n) {
+  const s = h.shut[n], out = {};
+  if (!s.shape || s.every || s.spare || s.on || s.way) return out;
+  const list = [Object.assign({}, h, { shut: [Object.assign({}, s, { every: 1 })] })], g = W.cut(Object.assign({}, net, { closed: null, closedBy: null, cutFor: null, cutNet: null }), list);
+  (W.closed(g, list)[0] || { edges: [] }).edges.forEach(e => {
+    if (!/^(motorway|trunk|primary|secondary|tertiary)/.test(g.rows[g.row[e]][0])) return;
+    const name = g.names[g.name[e]] || 'no name';
+    out[name] = (out[name] || 0) + g.len[e] / 1000;
+  });
+  return out;
+}
+
 // ---- A made-up network near 40 N, 110 W. Main Road runs A to B through a gap in the middle (closed), Long Way goes around it, Spur leaves the closed stretch,
 //  Side Road leaves the open one, Dead End is reached only over the closed one. One unit is 0.01 degree.
 function net(list, names, tags, gates) {           // gates: [place, tags]
@@ -75,14 +88,30 @@ function trip(g, from, to, shut, date, kind) {
   is('unsure: a way round that is not six times as long comes first', trip(g, P(-6, 5), P(6, 5), place(Object.assign({}, main, { unsure: 'Why.' }))), { ok: true, km: 17 });
   is('unsure and the only way: used, and said', trip(g, A, P(0, -5), place(Object.assign({}, main, { unsure: 'Why.' }))), { ok: true, km: 11, maybe: ['x/0'] });
   is('a box instead of a line', trip(g, A, B, place({ name: 'Main Road', who: 'motor', in: [[-110.015, 39.99, -109.98, 40.01]], on: ['main road'] })), { ok: true, km: 28, around: ['x/0'] });
+  {                                      // a road without a name, closed along a line, in a box, and on some days of the week
+    const h = net([['', 0, A, P(0, 0), B], ['Long Way', 0, A, P(-6, 8), P(6, 8), B]], names, [['unclassified', { access: 'yes' }]]), bare = Object.assign({}, main, { on: ['no name'] });
+    is('no name, along a line', trip(h, A, B, place(bare)), { ok: true, km: 28, around: ['x/0'] });
+    is('no name, in a box', trip(h, A, B, place({ name: 'Here', who: 'all', in: [[-110.1, 39.99, -109.9, 40.01]], on: ['no name'] })), { ok: true, km: 28, around: ['x/0'] });
+    is('no name, an open road that only crosses the line', trip(net([['', 0, P(0, -5), P(0, 0), P(0, 5)], ['Other Road', 0, A, P(0, 0), B]], names, [['unclassified', {}]]), P(0, -5), P(0, 5), place(bare)).ok, true);
+    is('no name never means a road with one', trip(g, A, B, place(bare)), { ok: true, km: 10 });
+    is('no name with neither is a broken entry', W.readRules({ v: 1, hikes: place({ name: 'Here', who: 'all', on: ['no name'] }) }).whole, false);
+  }
   const square = (w, s, e, n) => [P(w, s), P(e, s), P(e, n), P(w, n), P(w, s)], ground = (outline, more) => place(Object.assign({ name: 'A park', who: ['atv', 'utv'], shape: 1 }, more), { shape: outline });
   is('an outline closed to some machines: every road in it, for them only', ['utv', 'motorcycle', 'car', 'foot'].map(k => trip(g, A, B, ground([[square(-1.5, -1, 2, 1)]]), '2027-01-10', k).km), [28, 10, 10, 10]);
   const main1 = name => net([[name, 0, A, P(-3, 0), P(3, 0), B], ['Long Way', 0, A, P(-6, 8), P(6, 8), B]], ['', name, 'Long Way'], [['primary', {}]]);
-  is('an outline closes the highway in it as well', trip(main1('State Highway 7 (AZ 7)'), A, B, ground([[square(-1.5, -1, 2, 1)]]), '2027-01-10', 'utv').km, 28);
-  is('but not one that the row leaves out', trip(main1('State Highway 7 (AZ 7)'), A, B, ground([[square(-1.5, -1, 2, 1)]], { not: ['AZ 7'] }), '2027-01-10', 'utv').km, 10);
+  is('an outline with every closes a state highway', trip(main1('State Highway 7 (AZ 7)'), A, B, ground([[square(-1.5, -1, 2, 1)]], { every: 1 }), '2027-01-10', 'utv').km, 28);
+  is('but not one that the row leaves out', trip(main1('State Highway 7 (AZ 7)'), A, B, ground([[square(-1.5, -1, 2, 1)]], { every: 1, not: ['AZ 7'] }), '2027-01-10', 'utv').km, 10);
+  is('"spare" changes nothing in the planner', [{}, { spare: 1 }].map(more => [main1('State Highway 7 (AZ 7)'), g].map(x => trip(x, A, B, ground([[square(-1.5, -1, 2, 1)]], more), '2027-01-10', 'utv').km)), [[10, 28], [10, 28]]);
   is('a hole in the outline is not part of it', [P(4, -3), P(0, -3)].map((to, i) => trip(g, [P(4, -1), P(0, -1)][i], to, ground([[square(-2, -6, 6, -0.1), square(3, -5, 5, -0.2)]]), '2027-01-10', 'utv').ok), [true, false]);
+  is('in an outline, only the roads without a name', trip(g, A, B, ground([[square(-1.5, -1, 2, 1)]], { on: ['no name'] }), '2027-01-10', 'utv'), { ok: true, km: 10 });
+  {                                      // the open road at the edge of the ground may have no name here
+    const h = net([['', 0, A, P(0, 0), B]], names, [['unclassified', {}]]), here = more => place({ name: 'A park', who: 'all', shape: 1, on: ['no name'] }, Object.assign({ shape: [[square(-1.5, -1, 2, 1)]] }, more));
+    is('a road without a name in an outline', trip(h, A, B, here({})).ok, false);
+    is('the same road, when the place says that it is open ("clear")', trip(h, A, B, here({ clear: [[A, P(0, 0), B]] })), { ok: true, km: 10 });
+  }
   const high = Object.assign({}, g, { rows: g.rows.map(r => ['tertiary'].concat(r.slice(1))), closed: null });
-  is('a highway in the outline: with every and without, but not one that the row names', [{}, { every: 1 }, { not: ['main road'] }].map(more => trip(high, A, B, ground([[square(-1.5, -1, 2, 1)]], more), '2027-01-10', 'utv').around || []), [['x/0'], ['x/0'], []]);
+  is('a highway in the outline: only with every', [undefined, 1].map(every => trip(high, A, B, ground([[square(-1.5, -1, 2, 1)]], every ? { every } : {}), '2027-01-10', 'utv').around || []), [[], ['x/0']]);
+  is('one that says neither is found, for the writer to decide', [{}, { every: 1 }, { spare: 1 }, { not: ['AZ 7'] }, { on: ['long way'] }].map(more => Object.keys(highways(main1('State Highway 7 (AZ 7)'), ground([[square(-1.5, -1, 2, 1)]], more)[0], 0))), [['State Highway 7 (AZ 7)'], [], [], [], []]);
   is('two outlines', trip(g, A, P(-6, -5), ground([[square(1, -1, 2, 1)], [square(-7, -4, -5, -2)]]), '2027-01-10', 'atv').ok, false);
   is('the road outside the outline stays open', trip(g, B, P(2.4, 0), ground([[square(-1.5, -1, 2, 1)]]), '2027-01-10', 'utv'), { ok: true, km: 3 });
   is('a straight leg out of it', W.solve(g, 'car', 110, [P(0.5, 0), B], [false, true], '2027-01-10', shut), [{ straight: true, inside: [['x/0'], []], over: { 'x/0': 'shut' } }]);
@@ -226,10 +255,13 @@ is('no end is known: however old it is', ['2026-12-28', '2027-12-28', '2031-07-0
 is('no days at all', ['2031-07-01'].map(on(undefined)), ['shut']);
 is('usually open by then', ['2027-05-30', '2027-05-31', '2029-01-01'].map(on(['', ''], { usual: '2027-05-31' })), ['shut', 'usual', 'usual']);
 is('two days: closed on either is closed', W.stands({ days: ['2027-01-01', '2027-03-01'] }, ['2026-12-31', '2027-01-01']), 'shut');
+is('may open on some days of the week, and single days', ['2027-01-14', '2027-01-15', '2027-01-17', '2027-01-18', '2027-01-19'].map(on(['', ''], { unsure: 'Why.', opens: { week: [5, 6, 0], also: ['2027-01-18'] } })), ['shut', 'unsure', 'unsure', 'unsure', 'shut']);
 is('our day to look again: closed through it, then check first', ['2027-03-20', '2027-03-21', '2029-01-01'].map(on(['2026-12-10', ''], { look: '2027-03-20' })), ['shut', 'look', 'look']);
 is('unsure, and a day to look', ['2027-03-20', '2027-03-21'].map(on(['', ''], { look: '2027-03-20', unsure: 'Why.' })), ['unsure', 'look']);
 is('unsure', ['2027-01-10'].map(on(['', ''], { unsure: 'Why.' })), ['unsure']);
 is('names', ['cherry gap road', '13s77', 'fr 13s77'].map(n => W.calls('Cherry Gap Road (FR 013S77)').includes(n)), [true, true, true]);
+is('"Trl" is Trail, in the closure and on the road', [W.calls('Gilliam Creek Trl').includes('gilliam creek trail'), trip(net([['Pine Trl', 0, A, B]], ['Pine Trl'], [['path', {}]]), A, B, place({ name: 'P', who: 'all', on: ['pine trail'] }), '2027-01-10', 'foot').ok,
+  trip(net([['Pine Trail', 0, A, B]], ['Pine Trail'], [['path', {}]]), A, B, place({ name: 'P', who: 'all', on: ['Pine Trl'] }), '2027-01-10', 'foot').ok], [true, false, false]);
 is('numbers', [W.calls('FR 0178').includes('178'), W.calls('Kents Lake Road (Fr 137)').includes('137'), W.calls('CA 180').includes('180')], [true, true, false]);
 console.log(`made-up network and days: ${good} right, ${bad} wrong`);
 
@@ -252,6 +284,8 @@ function roads(list) {                  // the network of these squares, or null
 }
 // The winter gates that give way to a closure's own days. Each was looked at: a new one needs that too, before it is added here.
 const GATES = [], KNOWN = [['north-cascades-highway', -120.58907, 48.59871], ['north-cascades-highway', -121.06111, 48.72807]];
+// Outlines with a highway inside that nobody has read about yet: said each time, no fault. Take a place off once its row has "every", "spare" or "not"
+const UNREAD = ['el-morro'];
 let found = 0, tried = 0;
 rules.sort((a, b) => a.area < b.area ? -1 : 1).forEach(h => {
   const near = areas.filter(a => a.box[0] < h.box[2] && a.box[2] > h.box[0] && a.box[1] < h.box[3] && a.box[3] > h.box[1]), { g, all } = roads(near), list = [h];
@@ -264,6 +298,12 @@ rules.sort((a, b) => a.area < b.area ? -1 : 1).forEach(h => {
     const hit = c.find(x => x.key === h.id + '/' + n), km = {};
     (hit ? hit.edges : []).forEach(e => { const k = net.names[net.name[e]] || '(no name)'; km[k] = (km[k] || 0) + net.len[e] / 1000; });
     if (Object.keys(km).length) found++; else if (all) { bad++; console.log('WRONG', h.id, n, s.name, 'finds no road or trail of the planner'); }
+    const open = Object.entries(highways(g, h, n));
+    if (open.length) {
+      const wait = UNREAD.includes(h.id);
+      if (!wait) bad++;
+      console.log(wait ? 'Not decided yet:' : 'WRONG', h.id + '/' + n, s.name, 'holds a highway, and the row does not say whether it is closed. "every": 1 closes them all, "spare": 1 looked at and all stay open, "not" names roads that stay open, small ones of that name too:', open.map(x => x[0] + ' ' + x[1].toFixed(2) + ' km').join('; '));
+    }
     if (loud && s.way && s.on && !s.line) {      // roads of quite another name along the line: should the row name them?
       const all = new Set(h.shut.flatMap(x => x.on || []).flatMap(W.calls)), more = {}, had = new Set(hit ? hit.edges : []);
       (W.closed(Object.assign({}, net, { closed: null, closedBy: null }), [Object.assign({}, h, { shut: [Object.assign({}, s, { line: 1, on: undefined })] })])[0] || { edges: [] }).edges.forEach(e => {
