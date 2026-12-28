@@ -676,6 +676,9 @@ BOTH_WAYS = {"breckenridge": ["BreckConnect Gondola"], "snowmass": ["Sky Cab"], 
 REACHED = {"angel-fire": ["Dream Catcher"], "grand-targhee": ["Little Big Horn", "Lower Exhibition"], "saddleback": ["Tight Line", "Morning Glory"],
            "snowbird": ["Split Rock Gully"], "steamboat": ["Alarm Clock"]}
 # The only way there goes up more than 50 ft on a run, and Directions never do that (climbs() in route.js, 27 December 2026)
+# Words of a finished page that its own data proves wrong
+TEXTS = {"attitash": [("Bumper, Mythmaker, Quiver Glade", "Bumper, Quiver Glade"),
+                      ("6 dashed black lines without a name are on OpenStreetMap only.", "One dashed black line and five black outlines without a name are on OpenStreetMap only.")]}
 UPHILL = {"ferguson-ridge": ["Harold's Revenge"], "kirkwood": ["Conestoga"], "mission-ridge": ["Central 3", "Jackson's"], "snowbasin": ["Easter Bowl", "Shooting Star"],
           "sugarloaf": ["Birler Glade Two", "Edger Glade One", "Edger Glade Two", "Logging Road", "Sweeper Glade One", "Sweeper Glade Two"]}
 
@@ -751,6 +754,9 @@ def corrections(slug):
         write(html, page)
     if os.path.exists(page):
         write(patrol(slug, read(page)), page)
+    for old, new in TEXTS.get(slug, []) if os.path.exists(page) else []:
+        if new not in read(page) or old in read(page):
+            write(swap(read(page), (old, new, 1)), page)
     if slug in REPORTS and os.path.exists(page):
         old, new = ('href="%s"' % u for u in REPORTS[slug])
         if new not in read(page):

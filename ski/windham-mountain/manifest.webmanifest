@@ -1,0 +1,21 @@
+{
+ "name": "Windham Mountain Club ski map, Trailcheat",
+ "short_name": "Windham Mountain Club",
+ "start_url": "/ski/windham-mountain/",
+ "scope": "/ski/windham-mountain",
+ "display": "standalone",
+ "background_color": "#1f3a2b",
+ "theme_color": "#1f3a2b",
+ "icons": [
+  {
+   "src": "/icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "/icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
