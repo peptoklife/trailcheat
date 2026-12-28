@@ -152,6 +152,9 @@ function trip(g, from, to, shut, date, kind) {
   is('and stay refused behind a dated yes', say('no @ (Dec 1 - spring); yes @ (May-Oct)', 715), '-1?');
   is('no days at all: said, not refused', ['no @ snow', 'no @ (>50" wide)', 'no @ (Mo-Fr 07:00-17:00)', 'private @ "school hours"'].map(c => say(c, 115)), ['1?', '1?', '1?', '1?']);
   is('"winter" and weeks', [say('no @ winter', 115, 715), say('no @ week 2-17', 1220, 115, 420, 715)], ['-1? 1?', '1? -1? -1? 1?']);
+  is('long week ranges include July', ['01-52', '02-53'].map(w => say('no @ (week ' + w + ')', 715)), ['-1?', '-1?']);
+  is('a winter week range still crosses New Year', say('no @ (week 48-03)', 1220, 115, 715), '-1? -1? 1?');
+  is('a year-round exception is not a night restriction', ['except residents', 'unless permitted'].map(t => say('no @ (Jan-Dec ' + t + ')', 115, 715)), ['-1? -1?', '-1? -1?']);
   is('with years: over, still on, not begun, no end', ['no @ (2018 Sep 04-2018 Oct 15)', 'no @ (May 2018-Oct 2018)', 'no @ (2026-02-26 to 2026-06-03)', 'no @ ([2021] Jun 07-[2021] Sep 30)', 'no @ (2018 Sep 04-2099 Oct 15)', 'no @ (May 2098-Oct 2099)', 'no @ (2018 Sep 04+)', 'no @ (2018 Nov 12-Apr 01)'].map(c => say(c, 910)), ['1?', '1?', '1?', '1?', '-1?', '-1?', '-1?', '-1?']);
   is('two of them, one not over; and a width is no year', ['no @ (2098 Jan 1-2098 Jan 2, 2019 Jan 1-2019 Jan 2)', 'no @ (Nov 5, 2019-Nov 7, 2019)', 'no @ (width < 1200 mm)'].map(c => say(c, 910)), ['-1?', '1?', '1?']);
   is('a yes with years, or with days that do not exist, opens nothing', ['yes @ (Nov 2025-May 2026)', 'yes @ (2018 Jun 01-2099 Oct 1)', 'yes @ (Jun 1-Jun 39)', 'yes @ winter'].map(c => ['-1', '1'].indexOf(String(W.access({ motor_vehicle: 'no', 'motor_vehicle:conditional': c }, 'car', 615).say))), [0, 0, 0, 0]);
@@ -215,6 +218,11 @@ function trip(g, from, to, shut, date, kind) {
   is('a straight leg across closed roads is said', [cross('all'), cross('motor'), cross(['utv'])], [{ 'x/0': 'shut' }, { 'x/0': 'shut' }, undefined]);
   is('and through a junction of it', W.solve(g, 'car', 110, [P(0, 2), P(0, -2)], [false, true], '2027-01-10', place({ ...main, who: 'all' }))[0].cross, { 'x/0': 'shut' });
   is('a straight leg that begins on the open part and leaves it', W.solve(g, 'car', 110, [P(3, 0), P(3, 2)], [false, true], '2027-01-10', shut), [{ straight: true }]);
+  const crossing = net([['Main Road (FR 0012)', 0, A, B], ['Main Road (FR 0012)', 0, P(3, -1), P(3, 1)], ['Spur', 0, P(-5, .004), P(5, .004)]], names, [['unclassified', {}]]);
+  const handLine = [P(-5, .006), P(5, .006)], closed = place({ name: 'Closed', who: 'all', not: ['Spur'], days: ['', ''], in: [[-110.1, 39.9, -109.9, 40.1]] });
+  const leg = W.solve(crossing, 'foot', 110, handLine, [false, true], '2027-01-10', closed)[0];
+  is('a crossing wins over a nearby piece of the same closure', [leg.cross, leg.over], [{ 'x/0': 'shut' }, undefined]);
+  is('the same crossing while following', W.followed(crossing, 'foot', handLine, [handLine], '2027-01-10', closed), { 'x/0': 'shut' });
   is('a trip followed: over a closed stretch of 17 m', W.rejudge(g, 'car', [P(-3, 0), P(3, 0)], '2027-01-10', place({ name: 'M', who: 'motor', on: ['12'], in: [[-110.0101, 39.99, -110.0099, 40.01]] })), { 'x/0': 'shut' });
   is('a trip followed: over a closed stretch of 4 m', W.rejudge(g, 'car', [[-110.05996, 40], [-109.94, 40]], '2027-01-10', place({ name: 'M', who: 'motor', on: ['12'], in: [[-110.01, 39.99, -110.00995, 40.01]] })), { 'x/0': 'shut' });
   // A followed trip on another day: seasons in the roads' own records
@@ -245,6 +253,11 @@ function trip(g, from, to, shut, date, kind) {
     }
   }
   is('a closure to February 28 holds on February 29', [day({ motor_vehicle: 'yes', 'motor_vehicle:conditional': 'no @ (Nov 1-Feb 28)' }, 'car', 229, 301), day({ motor_vehicle: 'yes', 'motor_vehicle:conditional': 'no @ (1 Nov-28 Feb)' }, 'car', 229, 301)], ['-1 1', '-1 1']);
+  for (const [kind, code] of [['atv', 'N'], ['bicycle', 'C']]) {
+    is(code + ' closed through February', [228, 229, 301].map(d => W.judge(['path', { atv: 'yes' }], [code, 'Trail', '11/01-02/28'], 0, kind, d) === null), [true, true, false]);
+  }
+  const state = require('../js/vehicles.js').settle({ symbol: '1', atv: '01/01-12/31', state_off: '11/01-02/28' });
+  is('state closure and Forest Service listing disagree on leap day', [state.atv, state.ask_atv], ['03/01-10/31', '11/01-02/29']);
   is('and one that opens to February 28 does not open it', day({ motor_vehicle: 'no', 'motor_vehicle:conditional': 'yes @ (Nov 1-Feb 28)' }, 'car', 228, 229), '1 -1');
   is('BLM\u2019s words to February 28', [229, 301].map(d => !!W.judge(['track', {}], ['B', '', 'All vehicles', 'BLM: Closed December 1 - February 28'], 0, 'car', d)), [false, true]);
   is('the season is for motors, and this is a walker', day({ foot: 'yes', 'motor_vehicle:conditional': 'no @ (Nov-May)' }, 'foot', 110), '1');
