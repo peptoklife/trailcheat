@@ -301,6 +301,13 @@
     return { length: length, climb: function () { return measureUp([line]); } };
   };
   function measureUp(lines) {
+    if (!B.heights) {
+      var loading = B.loadTools ? B.loadTools() : Promise.resolve();
+      return loading.then(function () {
+        if (!B.heights) throw new Error('Heights did not load. Check your signal and try again.');
+        return measureUp(lines);
+      });
+    }
     lines = lines.filter(function (l) { return l.length > 1; });
     var total = 0;
     lines.forEach(function (l) { for (var i = 1; i < l.length; i++) total += metres(l[i - 1], l[i]); });
