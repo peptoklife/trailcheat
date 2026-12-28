@@ -135,13 +135,17 @@ def destinations():
 RIDES = set(KIND.values()) - {KIND["hike"]}
 
 
-def usual_names():
-    """Every name of a well-known trail in data/trail_names.json -> the names its lines may carry."""
+def usual_names(box):
+    """Every name of a well-known trail in data/trail_names.json near this box -> the names its lines may carry. Two trails far apart
+    can share a name: one never lends the other its road names."""
     with open(os.path.join(areas.ROOT, "data", "trail_names.json")) as f:
         catalog = json.load(f)
     out = {}
     for region in catalog["regions"]:
         for t in region["trails"]:
+            b = t.get("box") or region["box"]
+            if b[0] >= box[2] or b[2] <= box[0] or b[1] >= box[3] or b[3] <= box[1]:
+                continue
             for name in {t["name"], t.get("search", t["name"]), *t.get("also", [])}:
                 out.setdefault(plain(name), set()).update(plain(n) for n in [t["name"], *t.get("also", []), *t.get("lines", []), *t.get("roads", [])])
     return out
@@ -232,7 +236,7 @@ class OnLine:
                 if not at or metres(at, p) >= best[0]:
                     continue
                 along = [self.nearest(one, [*q, *q], .0005) for q in beside]
-                if all(a and metres(a, q) <= 30 for a, q in zip(along, beside)):      # it runs along: a road that only crosses is not the trail
+                if beside and all(a and metres(a, q) <= 30 for a, q in zip(along, beside)):      # it runs along: a road that only crosses is not the trail
                     best = (metres(at, p), at)
             if best[1]:
                 return best[1]
@@ -324,7 +328,7 @@ def long_trails(folder):
 
 
 def main():
-    famous, usual = destinations(), usual_names()
+    famous = destinations()
     out, towns, highlights, seen, old = {}, {}, {}, set(), {}
     with open(os.path.join(areas.ROOT, "layers", "areas.json")) as f:
         listing_now = json.load(f)
@@ -350,7 +354,7 @@ def main():
                 highlights[a] = old.get("famous", {}).get(a, [])
                 seen.update(map(tuple, out[a]))
             continue
-        measured, drawn = long_trails(Path(path).parent), OnLine(Path(path).parent, usual)
+        measured, drawn = long_trails(Path(path).parent), OnLine(Path(path).parent, usual_names(areas.AREAS[a]["box"]))
         rows, towns[a], featured = [], [], {}
         preferred = {plain(name) for name in PREFERRED.get(a, ())}
         with open(path) as f:
