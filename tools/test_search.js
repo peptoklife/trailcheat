@@ -34,6 +34,7 @@ const places = [
   ['MtWhitney', 'Mount Whitney/kingscanyon'], ['Grand Tetons', 'Grand Teton National Park/'], ['The Rubicon', 'Rubicon Trail/tahoe'], ['Yosemeti', 'Yosemite National Park/'], ['Sedonna', 'Sedona/sedona'], ['Ocotilo Wells', 'Ocotillo Wells/ocotillowells'],
   ['Kathadin', 'Mount Katahdin/baxter'], ['hikes near moab', 'Moab/'], ['trails near sedona', 'Sedona/sedona'], ['offroad near boise', 'Boise/boise'], ['4x4 trails near ouray', 'Ouray/animas'], ['camping near zion', 'Zion National Park/'],
   ['best hikes in yosemite', 'Yosemite National Park/'], ['dunes near glamis', 'Glamis Dunes/glamis'], ['uwharrie ohv', 'Uwharrie OHV/uwharrie'], ['hatfield mccoy ohv', 'Hatfield-McCoy Trails/loganwv'], ['franconia ridge loop', 'Franconia Ridge/whitemountains'],
+  ['Carrizo Impact Area Ocotillo Wells CA', 'Carrizo Impact Area/ocotillowells', null, 'Closed ground: do not enter'], ['Ocotillo Wells Carrizo Impact Area', 'Carrizo Impact Area/ocotillowells'], ['Carrizo Impact Area', 'Carrizo Impact Area/ocotillowells'], ['zion angels la', 'Angels Landing/zion'], ['trails near winter', 'Winter/'], ['hikes near lake city', 'Lake City/'], ['rocky mountain national park lake haiyaha', 'Lake Haiyaha/'], ['great smoky mountains national park cades cove', 'Cades Cove/'], ['grand teton national park jenny lake loop trail', 'Jenny Lake/'], ['rocky mountain national park emerald lake hiking trail', 'Emerald Lake/'],
   ['zion angels landing', 'Angels Landing/zion'], ['Zion', 'Zion National Park/zion'], ['Glamis', 'Glamis/glamis'], ['Dumont Dunes', 'Dumont Dunes/dumontdunes'], ['The Hammers', 'The Hammers/johnsonvalley'], ['Pismo Dunes', 'Pismo Dunes/oceanodunes'],
   ['5 Mile Pass', '5 Mile Pass/eureka'], ['steelbender', 'Steel Bender/'], ['hells revenge', "Hell's Revenge/moab"], ['Mt Whitney', 'Mount Whitney/kingscanyon'], ['fins & things', 'Fins and Things/moab'], ['sedona hikes', 'Sedona/sedona'], ['moab jeep trails', 'Moab/'],
   // the place beside the visitor stays first, and a town by its park or riding place stays the town
@@ -46,10 +47,30 @@ const places = [
 const skis = [['Telluride', [-107.86, 37.9, -107.8, 37.95], 1, 'ophir'], ['Silverton', [-107.68, 37.87, -107.64, 37.9], 1, 'animas'], ['Mount Hood', [-121.7, 45.31, -121.63, 45.36], 1, 'mounthood'], ['Mount Shasta', [-122.24, 41.3, -122.18, 41.35], 1, 'mccloud'],
   ['Alta', [-111.65, 40.55, -111.6, 40.6], 1, 'parkcity'], ['Telluride ski', [-107.86, 37.9, -107.8, 37.95], 0]];
 let wrong = 0;
+// The place that the words name stays in the list, not only what was found there
+for (const [text, name] of [['Carrizo Impact Area Ocotillo Wells CA', 'Ocotillo Wells'], ['zion angels landing', 'Zion National Park'], ['cathedral rock sedona', 'Sedona']])
+  if (!look(text).some(o => o.p[0].startsWith(name))) { wrong++; console.error(text, '| the list lacks', name); }
+// Time: no text may hold the page for 50 ms, with every name loaded, not while its letters come and not when nothing has it. Other work on this
+// computer slows everything, so a fixed piece of work is timed beside each try: it takes about REF ms at best on the owner's idle Mac (28 Dec 2026)
+const senseless = ['does this trail go to the lake', 'where can i ride my new side by side with the kids this weekend', 'is the road to the hot springs open in winter for a truck', 'bear lake trail to the top of the mountain ut', 'xqzv plim',
+  'lake trail creek road canyon ridge mountain park', 'how far is it from the town to the river', 'trail near trail near trail near trail near trail', 'road to nowhere special with a nice view', 'best jeep trails near the big red rocks out west', 'canyon creek north fork south fork trail camp', 'lake trail creek road canyon ridge mountain', 'canyon creek north fork south fork trail', 'big red rocks view point west loop', 'a', 'm', 'sa', 'trail'];
+const REF = 4, hay = Array.from({ length: 60000 }, (_, i) => 'name ' + (i * 7919 % 60000) + ' of a place');
+const refer = () => { const t = performance.now(); let n = 0; for (let k = 0; k < 6; k++) for (const h of hay) if (h.indexOf('9' + k) >= 0) n++; return performance.now() - t; };
+for (let i = 0; i < 20; i++) refer();
+let slowest = [0, ''];
+for (const text of places.map(p => p[0]).concat(senseless)) {
+  look(text);
+  const tries = [];
+  for (let i = 0; i < 7; i++) { const before = refer(), t = performance.now(); look(text); const took = performance.now() - t; tries.push(took / Math.max(1, (before + refer()) / 2 / REF)); }
+  const usual = tries.sort((a, b) => a - b)[3];      // the middle one, not the luckiest
+  if (usual > slowest[0]) slowest = [usual, text];
+  if (usual >= 50) { wrong++; console.error('too slow:', text, Math.round(usual), 'ms'); }
+}
+if (process.argv.includes('--time')) { let least = 99; for (let i = 0; i < 300; i++) least = Math.min(least, refer()); console.log('fixed work now takes, at best,', least.toFixed(1), 'ms'); }
 for (const quick of [false, true]) {
   if (quick) for (const id of Object.keys(landmarks)) delete landmarks[id];
   for (const [text, want, at, kind] of places) {
-    if (quick && /royalblue|grantspass|sequoia|Grotto/.test(want)) continue;      // summits: they come with the lists of the squares nearby
+    if (quick && /royalblue|grantspass|sequoia|Grotto|Haiyaha|Cades/.test(want)) continue;      // summits: they come with the lists of the squares nearby
     const o = look(text, at)[0], [name, area] = want.split('/');
     if (o && o.p[0].startsWith(name) && (!area || o.a.id === area) && (!kind || o.p[1] === kind)) continue;
     wrong++;
@@ -63,4 +84,5 @@ for (const quick of [false, true]) {
   }
 }
 if (wrong) throw new Error(wrong + ' searches wrong');
+console.log(`search: the slowest text took ${Math.round(slowest[0])} ms, counted for an idle computer ("${slowest[1]}")`);
 console.log(`search: ${places.length} places and ${skis.length} ski areas right, with all lists and with the first ones`);
