@@ -285,6 +285,8 @@ def put(feats, trails=False):
                         q.update(t["road_rule"])
                         for k in [k for k, v in q.items() if v is None]:
                             q.pop(k)
+                if trails and t and t.get("system"):           # one loop of a bigger set of trails that people look for by its name
+                    q["part"] = t["system"]
                 if trails:
                     level = [(None, None)] if t and t.get("rule") else levels.along(piece) if len(piece) > 1 else [(None, None)]
                     most = mostly(level, piece)
@@ -511,6 +513,8 @@ def rows(have):
         if any(b[0] <= p[0] <= b[2] and b[1] <= p[1] <= b[3] for p in line):
             t = famous(name, line[len(line) // 2])
             grow(boxes if t else ordinary, t["name"] if t else name, line)
+            if t and t.get("system"):
+                grow(boxes, t["system"], line)
     for f in load("mvum_roads") + load("mvum_trails"):
         for t in known()[0]:
             if on_route(t, f):
@@ -541,7 +545,7 @@ def rows(have):
 
     for t in known()[0]:
         if t["name"] in boxes:
-            box = join(boxes[t["name"]])
+            box = [*t["at"], *t["at"]] if t.get("at") else join(boxes[t["name"]])      # at: the trailhead of a set of loops, on its agency's page
             for name in [t["name"]] + t.get("also", []):
                 if name == t["name"] or not same_row(name, t) or plain(name) in seen and plain(name) != plain(t["name"]):      # another place may have the short name
                     out.append([t.get("search", name) if name == t["name"] else name, KIND[t["kind"]], box])      # search: the name with the place people look for it under
@@ -568,5 +572,7 @@ def places(sites):
             for rule in r.get("sites", []):
                 bw, bs, be, bn = rule.get("box", r["box"])
                 if re.fullmatch(rule["match"], p.get("name", ""), re.I) and p.get("icon") in rule["icons"] and bw <= x <= be and bs <= y <= bn:
-                    p.update({k: rule[k] for k in ("name", "fee", "url", "reserve", "status", "season", "water", "toilets") if rule.get(k)})
+                    p.update({k: rule[k] for k in ("name", "fee", "url", "reserve", "status", "season", "water", "toilets", "note") if rule.get(k)})
+                    if rule.get("at"):                # the agency's own page has another spot than an older list
+                        f["geometry"]["coordinates"] = list(rule["at"])
     return out
