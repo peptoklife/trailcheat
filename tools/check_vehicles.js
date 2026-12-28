@@ -99,11 +99,22 @@ function lines(p, kind, d) {
 
 const twice = new Set(), hidden = new Set(), DAYS = [115, 520, 715, 1110], wrong = {}, routes = {}, shown = [];
 let asked = 0, none = 0, unlike = 0;
+// The same route in the files of today: a square may have been built again since the sample was asked, so its place in the file can be another.
+function now(s) {
+  let list;
+  try { list = layer(s.area, s.layer).features; } catch (e) { return null; }
+  const same = f => f && ['id', 'symbol', 'name'].every(k => f.properties[k] === s.ours[k]);
+  if (same(list[s.n])) return list[s.n].properties;
+  const near = f => { const g = f.geometry; return (g.type === 'LineString' ? [g.coordinates] : g.coordinates).some(l => l.some((q, i) => { const o = l[i - 1] || q; return s.at[0] >= Math.min(o[0], q[0]) - 1e-4 && s.at[0] <= Math.max(o[0], q[0]) + 1e-4 && s.at[1] >= Math.min(o[1], q[1]) - 1e-4 && s.at[1] <= Math.max(o[1], q[1]) + 1e-4; })); };
+  const hit = list.find(f => same(f) && near(f));
+  return hit ? hit.properties : null;
+}
+let gone = 0;
 sample.forEach(s => {
   if (!s.records.length) { none++; return; }
-  const raw = layer(s.area, s.layer).features[s.n].properties, p = { ...raw };
-  const old = s.ours;
-  if (old.id !== raw.id || old.symbol !== raw.symbol || old.name !== raw.name) throw new Error('the sample is of other files');
+  const raw = now(s);
+  if (!raw) { gone++; return; }
+  const p = { ...raw };
   if (before > 0) { const no = ['9', '10'].includes(p.symbol) ? ['car', 'atv'] : NARROW.includes(p.symbol) ? ['car'] : ['3', '4'].includes(p.symbol) ? ['atv', 'motorcycle'] : []; no.forEach(k => delete p[k]); }
   else box.VEHICLES.settle(box.VEHICLES.barred(p));
   const kinds = ['jeep', 'sedan', 'atv', 'motorcycle'], rows = layer(s.area, 'routes').recs;
