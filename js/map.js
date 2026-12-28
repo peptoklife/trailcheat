@@ -2001,11 +2001,11 @@
       var idaho = /^Idaho Parks/.test(p.by || ''), open = /no decision on record/.test(p.note || '') && !p.motor;
       if (!idaho) row(el, p.by ? 'State lists it as' : /^State record/.test(p.note || '') ? 'Recorded as' : VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as', p.use);
       if ((p.motor || (idaho && open)) && p.use) {
-        var fits = window.BCM.useFits(p), all = fits === 'All vehicles', yes = VIA[p.via] ? 'not listed here' : window.BCM.closedWords(p.note) || 'listed';
+        var fits = window.BCM.useFits(p), all = fits === 'All vehicles', yes = VIA[p.via] ? 'not listed here' : window.BCM.closedWords(p.note) || (idaho ? 'only on Idaho Parks’ list' : 'listed');
         if (all || fits === 'Street-legal') machine(el, 'jeep', 'Jeeps, cars and trucks', yes);
         machine(el, 'utv', 'UTVs', window.BCM.utvWidth(p) ? yes + window.BCM.utvWidth(p) : fits === 'UTV trail' || all ? yes : fits === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
         machine(el, 'atv', 'ATVs', fits === 'UTV trail' || fits === 'ATV trail' || all ? yes : 'not listed');
-        machine(el, 'moto', 'Motorcycles', /ATVs only/.test(p.note || '') ? 'not said, ask' : p.use === 'Not for motor vehicles' || fits === 'Street-legal' ? 'not listed' : yes);
+        machine(el, 'moto', 'Motorcycles', /ATVs only/.test(p.note || '') ? 'not said, ask' : /street-legal vehicles only/i.test(p.note || '') ? yes === 'listed' ? 'listed if street legal' : yes : p.use === 'Not for motor vehicles' || /not for motor vehicles/i.test(p.note || '') ? 'not listed' : yes);
       }
       if (p.motor && VIA[p.via]) row(el, 'Why', VIA[p.via]);
       row(el, /no decision on record|^Motor use not confirmed/.test(p.note || '') ? 'Riding' : 'Limit', p.note && p.note.replace('Motorcycles only', 'Of motor vehicles, only motorcycles'));      // bicycles and walkers are not kept out
@@ -2193,7 +2193,7 @@
 
   // ---- Coordinates of any spot: right-click, or press and hold on a phone -----
   // Worked out on this device from the map itself. Nothing is sent anywhere.
-  var spot = null, hold = null, holdAt = null, heldAt = 0;
+  var spot = null, mine = null, hold = null, holdAt = null, heldAt = 0;
   // The maps on downloads.html and the area each one covers (west, south, east, north).
   // Keep in step with downloads.html when a sheet is published.
   var RELEASE = 'https://github.com/peptoklife/trailcheat/releases/download/';
@@ -2526,13 +2526,22 @@
     return d;
   }
   function standing() { return !!(window.BCM && window.BCM.stand && window.BCM.stand.on()); }     // js/stand.js
-  function coords(lngLat, point, given) {          // given: what to say, instead of what is drawn there
+  function noRules(el, early) {                   // js/permits.js is not here (yet)
+    var rules = document.createElement('div'), h = el.querySelector('h3');
+    rules.className = 'permit';
+    rules.setAttribute('role', 'status');
+    row(rules, 'Closures and rules', early ? 'loading\u2026' : 'could not be loaded. This place may need a permit or be closed: check with the land manager.');
+    if (h) h.after(rules); else el.prepend(rules);
+    return rules;
+  }
+  function coords(lngLat, point, given) {          // given: makes what to say, instead of what is drawn there
     if (window.BCM && (window.BCM.measuring || window.BCM.busy)) return;      // the measuring line, or sun and shade, has the taps
     var tower = !given && point && towerAt(point);
     if (tower) { lngLat = tower.middle; point = map.project(lngLat); }
     if (standing() && !tower && window.BCM.stand.skyAt(point || map.project(lngLat))) return;
     var text = lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6);
-    var el = given || whatIs({ lngLat: lngLat, point: point || map.project(lngLat), tower: tower && tower.f });
+    var el = given ? given() : whatIs({ lngLat: lngLat, point: point || map.project(lngLat), tower: tower && tower.f });
+    window.BCM.tapped = { lngLat: lngLat, source: el && el._source, props: el && el._props };      // js/offline.js: "Save this area" starts here
     var cell = cellAt(lngLat);
     var h = document.createElement(el ? 'h4' : 'h3');
     h.textContent = el ? 'GPS coordinates' : 'Selected location';
@@ -2546,7 +2555,12 @@
     var acts = document.createElement('div');
     acts.className = 'acts';
     row(el, 'Hidden', hiddenHere(lngLat, el._source));
-    if (window.BCM.permits && el._source) window.BCM.permits.show(el, lngLat, el._props, el._source, function () { if (spot && spot.getElement().contains(el)) fitMenu(); });
+    // A popup can be up before the scripts that know the rules and closures have run: it says so at once, and is written again when they have
+    // (the map may have moved to make room for the popup: the spot decides, not the place on the screen that was tapped)
+    var early = document.readyState === 'loading', redo = function () { if (spot !== selected) return; var same = mine === spot; coords(lngLat, map.project(lngLat), given); if (same) mine = spot; };
+    if (window.BCM.permits) window.BCM.permits.show(el, lngLat, el._props, el._source, function () { if (spot && spot.getElement().contains(el)) fitMenu(); });
+    else noRules(el, early);
+    if (early) document.addEventListener('DOMContentLoaded', redo, { once: true });
     if (cell) row(el, 'Cell coverage', cell);
     careHere(el, lngLat);
     if (window.BCM.fires) row(el, 'Active fires', window.BCM.fires.at(lngLat, el._props));
@@ -3261,7 +3275,7 @@
     return index;
   }
   function byMatch(a, b) {
-    return a.s - b.s || b.near - a.near || b.weight - a.weight || a.p[0].length - b.p[0].length ||
+    return b.first - a.first || a.s - b.s || b.near - a.near || b.weight - a.weight || a.p[0].length - b.p[0].length ||
       b.route - a.route || b.town - a.town || a.d - b.d;
   }
   function matches(text, states) {
@@ -3291,8 +3305,11 @@
           if (name === q + ' trail' && /trail/i.test(p[1])) score = 0;
           if (name === q && / pass$/.test(q) && p[1] === 'Gap') rank = 0;
           var weight = destinationWeight.get(p) || 0;
+          // "Paiute Trail" is the Paiute ATV Trail System, before two streets of that name: a riding place that starts so and has every word
+          if (words.length > 1 && /^Riding place/.test(p[1]) && name.indexOf(words[0] + ' ') === 0 && words.every(function (w) { return (' ' + name + ' ').indexOf(' ' + w + ' ') >= 0; })) score = 0;
+          var first = 0;      // 1 for every town of exactly that name put hamlets before the Rubicon Trail and Moab's Hidden Valley: a town wins by its rank already
           if (p[1] === 'Park') {
-            if (name === q + ' national park') { score = rank = 0; weight = 100; }      // "Zion" is the park, before the villages of that name
+            if (name === q + ' national park') { score = rank = 0; weight = 100; first = 2; }      // but "Zion" is the park, before the villages of that name
             // A park over several squares is one row, and opens as a whole
             var box = function (r) { return r.length === 6 ? r.slice(2) : [r[2], r[3], r[2], r[3]]; }, mine = box(p), parts = out.filter(function (o) {
               if (o.p[1] !== 'Park' || o.p[0] !== p[0]) return false;
@@ -3307,10 +3324,10 @@
             }
           }
           var value = score * 10 + (weight === 100 ? 0 : rank);
-          if (out.length === 40 && value > out[39].s) continue;
+          if (out.length === 40 && first <= out[39].first && value > out[39].s) continue;
           var distance = Math.hypot((p[2] - c.lng) * k, p[3] - c.lat);
           keepBest(out, {
-            p: p, a: a, s: value,
+            p: p, a: a, s: value, first: first,
             route: types[i].route,
             town: p[1] === 'Town or place' && a.name.split(/,| and | \(/)[0].toLowerCase() === p[0].toLowerCase() ? 1 : 0,
             d: distance, near: distance < 0.25 ? 1 : 0, weight: weight
@@ -3325,13 +3342,19 @@
   function mark(lngLat, name, kind, box, area) {
     if (pin) pin.remove();
     if (spot) spot.remove();
+    window.BCM.tapped = { lngLat: lngLat, box: box };
     var el = document.createElement('div');
     el.className = 'pop';
     var h = document.createElement('h3');
     h.textContent = name;
     el.appendChild(h);
     if (kind) row(el, 'What', kind);
-    if (window.BCM.permits && kind) window.BCM.permits.show(el, lngLat, { name: name, kind: kind, box: box, area: area }, 'search');
+    var told = function () { window.BCM.permits.show(el, lngLat, { name: name, kind: kind, box: box, area: area }, 'search'); };
+    if (kind && window.BCM.permits) told();
+    else if (kind) {
+      var wait = document.readyState === 'loading', rules = noRules(el, wait);
+      if (wait) document.addEventListener('DOMContentLoaded', function () { rules.remove(); if (window.BCM.permits) told(); else noRules(el); }, { once: true });
+    }
     row(el, 'GPS', lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6));
     // The pin stands on the trail that was looked for, so a tap there meets the pin: this is the way to the full popup
     var more = document.createElement('button');
@@ -3439,7 +3462,7 @@
   function goBackcountry(b, direct) {
     showFind(false);
     if (spot) spot.remove();
-    var at = new maplibregl.LngLat(b.point[0], b.point[1]), told = false, tell = function () { if (!told && !spot && map.getBounds().contains(at)) coords(at, null, backcountrySays(b)); told = true; };
+    var at = new maplibregl.LngLat(b.point[0], b.point[1]), told = false, tell = function () { if (!told && !spot && map.getBounds().contains(at)) coords(at, null, function () { return backcountrySays(b); }); told = true; };
     map.stop();
     map.once('moveend', function () { map.once('idle', tell); setTimeout(tell, 6000); });
     map[direct ? 'jumpTo' : 'flyTo']({ center: b.point, zoom: 12.5 });
@@ -3453,7 +3476,7 @@
     var off = function () { told = true; };      // the visitor is on to something else: no card over it
     var tell = function () {
       ['pointerdown', 'keydown', 'wheel'].forEach(function (n) { document.removeEventListener(n, off, true); });
-      if (!told && !spot && map.getBounds().contains(mid)) coords(mid, null, card());
+      if (!told && !spot && map.getBounds().contains(mid)) coords(mid, null, card);
       told = true;
     };
     ['pointerdown', 'keydown', 'wheel'].forEach(function (n) { document.addEventListener(n, off, { capture: true, passive: true }); });
@@ -3984,7 +4007,7 @@
     var shared = new maplibregl.LngLat(+at[2], +at[1]);
     toRegion(shared);
     map.jumpTo({ center: shared, zoom: 14 });
-    var told = false, mine = null;
+    var told = false;
     var first = '', tell = function () { if (!told && !spot) { first = words(); coords(shared); mine = spot; } told = true; };
     map.once('idle', tell);
     setTimeout(tell, 6000);                    // slow map pictures must not hold it up

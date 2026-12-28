@@ -40,6 +40,9 @@ CASES = [      # what lies there, the name of the way, the record it must get, f
     ([trail("A Trail (Closed)")], "B Trail", "X", False),                                           # another trail: a warning, no closure
     ([trail("Ridge Trail (Closed)")], "Creek Trail", "X", False),
     ([trail("Ridge Trail (Closed)")], "", "X", True),
+    ([trail(None)], "", "X", True),                                                                 # its name was an old slur (old_names.py): the closure still holds
+    ([trail(None)], "Trail 137", "X", True),
+    ([trail("Trail 137")], "Trail 137", "X", True),
 ]
 br.near_areas = lambda: ["bigsur"]
 for lie, name, kind, sure in CASES:
