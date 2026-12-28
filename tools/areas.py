@@ -533,6 +533,14 @@ AREAS = {     # west, south, east, north
     "santacruzisland": {"name": "Santa Cruz Island and Anacapa Island", "box": (-119.80, 33.465, -119.00, 34.045), "states": ("CA",)},
     "santarosaisland": {"name": "Santa Rosa Island, San Miguel Island and western Santa Cruz Island", "box": (-120.60, 33.465, -119.80, 34.045), "states": ("CA",)},
     "gaviota": {"name": "Santa Barbara, Gaviota and the San Rafael Mountains", "box": (-120.60, 34.045, -119.80, 34.625), "states": ("CA",)},
+    "kelsodunes": {"name": "Kelso Dunes, Mitchell Caverns and the Mojave Road", "box": (-115.80, 34.625, -115.00, 35.205), "states": ("CA",)},
+    "amboycrater": {"name": "Amboy Crater, Mojave Trails and the Sheephole Mountains", "box": (-115.80, 34.045, -115.00, 34.625), "states": ("CA",)},
+    "cimadome": {"name": "Cima Dome, Mountain Pass and Clark Mountain", "box": (-115.80, 35.205, -115.00, 35.785), "states": ("CA", "NV")},
+    "tronapinnacles": {"name": "Trona Pinnacles, Searles Lake and Randsburg", "box": (-117.40, 35.205, -116.60, 35.785), "states": ("CA",)},
+    "sandiego": {"name": "San Diego, Cowles Mountain and Otay Mountain", "box": (-117.40, 32.500, -116.60, 32.885), "states": ("CA",)},
+    "orangecounty": {"name": "Crystal Cove, Chino Hills and the Santa Ana Mountains", "box": (-118.20, 33.465, -117.40, 34.045), "states": ("CA",)},
+    "frankraines": {"name": "Frank Raines, San Luis Reservoir and eastern Henry Coe", "box": (-121.40, 36.945, -120.60, 37.525), "states": ("CA",)},
+    "coldcanyon": {"name": "Stebbins Cold Canyon, Vacaville and the Suisun Marsh", "box": (-122.20, 38.105, -121.40, 38.685), "states": ("CA",)},
     # Arizona and New Mexico, on the same grid (26 Dec 2026): the first squares, the best riding and hiking country. Sources: arizona.py, new_mexico.py.
     "snowbowlaz": {"name": "Arizona Snowbowl, the San Francisco Peaks and Cinder Hills", "box": (-111.80, 35.205, -111.00, 35.785), "states": ("AZ",)},
     "sedona": {"name": "Sedona, Flagstaff, Munds Park and Mormon Lake", "box": (-111.80, 34.625, -111.00, 35.205), "states": ("AZ",)},
@@ -867,6 +875,9 @@ TOWNS += ((-115.60, 32.66, -115.47, 32.86), (-120.48, 34.86, -120.38, 35.00), (-
 TOWNS += ((-118.67, 34.155, -118.33, 34.32), (-118.50, 33.80, -118.20, 34.09), (-118.30, 33.70, -118.20, 33.80), (-118.82, 34.255, -118.68, 34.30),   # San Fernando Valley; Los Angeles, Torrance and Compton; San Pedro and Long Beach; Simi Valley
           (-122.03, 37.24, -121.80, 37.47), (-122.20, 37.36, -122.03, 37.47), (-122.07, 36.955, -121.95, 37.00), (-121.60, 36.98, -121.54, 37.04),   # San Jose; Palo Alto to Sunnyvale; Santa Cruz; Gilroy
           (-122.77, 38.39, -122.67, 38.49), (-122.67, 38.21, -122.60, 38.26), (-122.32, 38.26, -122.25, 38.34))   # California: Santa Rosa; Petaluma; Napa
+TOWNS += ((-117.14, 32.53, -116.94, 32.70), (-117.00, 32.75, -116.90, 32.86), (-118.20, 33.72, -117.74, 34.045), (-117.96, 33.62, -117.66, 33.72),   # Chula Vista; El Cajon; Long Beach to Anaheim; Huntington Beach to Irvine
+          (-117.74, 33.95, -117.40, 34.045), (-117.62, 33.83, -117.40, 33.95), (-121.02, 37.45, -120.80, 37.525), (-120.87, 37.04, -120.82, 37.08),   # Chino and Ontario; Corona and Riverside; Turlock; Los Banos
+          (-122.09, 38.21, -121.93, 38.29), (-122.01, 38.33, -121.93, 38.39), (-121.79, 38.53, -121.68, 38.57), (-121.80, 38.65, -121.73, 38.685), (-121.57, 38.40, -121.40, 38.685))   # Fairfield; Vacaville; Davis; Woodland; Sacramento
 
 TOWNS += ((-103.337, 43.999, -103.111, 44.169), (-103.151, 44.093, -103.037, 44.166), (-103.395, 44.169, -103.32, 44.236),
           (-103.564, 44.385, -103.466, 44.425), (-103.93, 44.462, -103.79, 44.533), (-96.847, 43.464, -96.608, 43.624),
