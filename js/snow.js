@@ -71,8 +71,13 @@ document.addEventListener('DOMContentLoaded', function () {
   'use strict';
   Array.prototype.forEach.call(document.querySelectorAll('[data-snotel]'), function (p) {
     window.SnowReport(p.getAttribute('data-snotel'), +p.getAttribute('data-zone'), p.getAttribute('data-place')).then(function (r) {
-      var b = document.createElement('strong'); b.textContent = (r.old ? '' : 'Now: ') + r.main;
-      p.textContent = ''; p.appendChild(b); p.appendChild(document.createTextNode('. ' + r.more + '.')); p.hidden = false;
+      function write() {
+        r.format();
+        var b = document.createElement('strong'); b.textContent = (r.old ? '' : 'Now: ') + r.main;
+        p.textContent = ''; p.appendChild(b); p.appendChild(document.createTextNode('. ' + r.more + '.')); p.hidden = false;
+      }
+      write();
+      setInterval(write, 600000);                    // a page left open: "Now" does not stay for hours
     }, function () { /* no signal or no reading: the line stays away */ });
   });
 });

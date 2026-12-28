@@ -35,7 +35,7 @@
     if (zone) o.timeZone = zone;
     return d.toLocaleString('en-US', o);
   }
-  function old(t) { return Date.now() - Date.parse(t) > 24 * 3600000; }
+  function old(t) { return !(Date.now() - Date.parse(t) <= 24 * 3600000); }      // no time given counts as old
   function rain(p) { var v = p.probabilityOfPrecipitation && p.probabilityOfPrecipitation.value; return v >= 5 ? v + '%' : ''; }
 
   function choose(p, b) {
@@ -83,7 +83,7 @@
   function showForecast(P) {
     var up = P.elevation && P.elevation.value, made = when(P.updateTime || P.generatedAt, zone, true);
     sub.textContent = (typeof up === 'number' ? 'For about ' + (B.units.metric ? B.units.height(Math.round(up / 10) * 10) : (Math.round(up * 3.28084 / 50) * 50).toLocaleString('en-US') + ' ft') + '. ' : '') +
-      'National Weather Service' + (made ? ', updated ' + made : '') + '.' + (old(P.updateTime || P.generatedAt) ? ' This forecast is more than a day old.' : '');
+      'National Weather Service' + (made ? ', updated ' + made : '') + '.' + (!made ? ' No time is given for it: it may be old.' : old(P.updateTime || P.generatedAt) ? ' This forecast is more than a day old.' : '');
     var chosen = Array.from(list.children).findIndex(function (b) { return b.getAttribute('aria-pressed') === 'true'; });
     days(P.periods);
     if (chosen > 0 && list.children[chosen]) choose(P.periods[chosen], list.children[chosen]);
@@ -171,7 +171,8 @@
       if (!url || url.indexOf('https://api.weather.gov/') !== 0) { var e = new Error('no forecast'); e.status = 404; throw e; }
       return get(url, 3);
     }).then(function (f) {
-      if (!f || me !== job) return;
+      if (me !== job) return;
+      if (!f || !f.properties) throw new Error('no forecast');
       var P = f.properties;
       P.periods = (P.periods || []).filter(function (p) { return !(Date.parse(p.endTime) < Date.now()); });      // "Today" of an old forecast is over
       if (!P.periods.length) throw new Error('empty or old forecast');
