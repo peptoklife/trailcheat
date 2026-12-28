@@ -1999,9 +1999,9 @@
       } else row(el, 'Use', p.src === 'NP' ? 'National park trail: not for motor vehicles' : LEGEND[p.wilderness ? 'trailWilderness' : p.motor ? 'trailMotor' : 'trailOther'].label);
       if (p.rating) row(el, 'BLM rating', p.rating);
       var idaho = /^Idaho Parks/.test(p.by || ''), open = /no decision on record/.test(p.note || '') && !p.motor;
-      if (!idaho) row(el, /^OpenStreetMap/.test(p.by || '') ? 'Mapped as' : p.by ? 'State lists it as' : /^State record/.test(p.note || '') ? 'Recorded as' : VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as', p.use);
+      if (!idaho) row(el, /^OpenStreetMap/.test(p.by || '') ? 'Mapped as' : /^Bureau of Land Management/.test(p.by || '') ? 'Recorded as' : p.by ? 'State lists it as' : /^State record/.test(p.note || '') ? 'Recorded as' : VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as', p.use);
       if ((p.motor || (idaho && open)) && p.use) {
-        var fits = window.BCM.useFits(p), all = fits === 'All vehicles', yes = VIA[p.via] ? 'not listed here' : idaho ? window.BCM.closedWords(p.note) || 'only on Idaho Parks’ list' : window.BCM.listedWords(p);
+        var fits = window.BCM.useFits(p), all = fits === 'All vehicles', yes = VIA[p.via] ? 'not listed here' : idaho ? window.BCM.closedWords(p.note) || 'only on Idaho Parks’ list' : /^Bureau of Land Management/.test(p.by || '') ? 'named in USGS’s copy of the record' : window.BCM.listedWords(p);
         if (all || fits === 'Street-legal') machine(el, 'jeep', 'Jeeps, cars and trucks', yes);
         machine(el, 'utv', 'UTVs', window.BCM.utvWidth(p) ? yes + window.BCM.utvWidth(p) : fits === 'UTV trail' || all ? yes : fits === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
         machine(el, 'atv', 'ATVs', fits === 'UTV trail' || fits === 'ATV trail' || all ? yes : 'not listed');
