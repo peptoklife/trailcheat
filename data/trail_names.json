@@ -37,6 +37,14 @@
      ]
     },
     {
+     "match": "Navajo Rocks Trailhead",
+     "icons": ["siteTrailhead"],
+     "at": [-109.785214, 38.636931],
+     "note": "BLM: 18 miles of single track for mountain bikes start here.",
+     "url": "https://www.blm.gov/visit/navajo-rocks-trailhead",
+     "pages": [["https://www.blm.gov/visit/navajo-rocks-trailhead", "2026-12-28"]]
+    },
+    {
      "match": "Fins & Things Trailhead",
      "icons": [
       "siteTrailhead",
@@ -1995,6 +2003,7 @@
     {
      "name": "Navajo Rocks",
      "kind": "bike",
+     "at": [-109.785214, 38.636931],
      "url": "https://www.blm.gov/visit/navajo-rocks-trailhead",
      "pages": [
       ["https://www.blm.gov/visit/navajo-rocks-trailhead", "2026-12-26"],
@@ -2012,7 +2021,9 @@
       "Rocky Tops Trail"
      ],
      "kind": "bike",
+     "system": "Navajo Rocks",
      "pages": [
+      ["https://www.discovermoab.com/attractions/mountainbiking/", "2026-12-28"],
       ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"],
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahGeminiBridges%26LongCanyonMap.pdf", "2026-12-26"]
      ]
@@ -2023,7 +2034,9 @@
       "Ramblin' Trail"
      ],
      "kind": "bike",
+     "system": "Navajo Rocks",
      "pages": [
+      ["https://www.discovermoab.com/attractions/mountainbiking/", "2026-12-28"],
       ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"],
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahGeminiBridges%26LongCanyonMap.pdf", "2026-12-26"]
      ]
@@ -2035,7 +2048,9 @@
       "Big Mesa Trail"
      ],
      "kind": "bike",
+     "system": "Navajo Rocks",
      "pages": [
+      ["https://www.discovermoab.com/attractions/mountainbiking/", "2026-12-28"],
       ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"],
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahGeminiBridges%26LongCanyonMap.pdf", "2026-12-26"]
      ]
@@ -2047,7 +2062,9 @@
       "Big Lonely Trail"
      ],
      "kind": "bike",
+     "system": "Navajo Rocks",
      "pages": [
+      ["https://www.discovermoab.com/attractions/mountainbiking/", "2026-12-28"],
       ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"],
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahGeminiBridges%26LongCanyonMap.pdf", "2026-12-26"]
      ]

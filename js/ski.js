@@ -25,6 +25,7 @@
     var x = s.box, w = x[0] - PAD, a = x[1] - PAD, e = x[2] + PAD, n = x[3] + PAD;
     return { type: 'Polygon', coordinates: [[[w, a], [e, a], [e, n], [w, n], [w, a]]] };
   }
+  B.skiSummer = function () { return here && !bare && !shut[here.id] && show === 'summer' ? here.resort || here.name : ''; };      // js/ski3d.js: the resort whose lifts are hidden
   function both(id, extra) { B.limit('ski', id, extra); }      // the layer's own filter, with ours added
   function draw() {
     var inside = here && ring(here), plain = !here || bare || shut[here.id], noSummer = !plain && show === 'ski', noSki = !plain && show === 'summer';

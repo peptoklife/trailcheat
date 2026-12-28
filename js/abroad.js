@@ -6,7 +6,7 @@
   var B = window.BCM;
   if (!B || !B.region) return;
   var note = document.getElementById('abroad-note'), from = document.getElementById('around-from');
-  var ONLY_US = ['mvum', 'closures', 'wilderness', 'lots', 'hunting', 'burns', 'fires', 'mines', 'snow', 'gates', 'springs', 'plss', 'steep', 'snowdepth', 'radar', 'cell', 'airports', 'buildings'];
+  var ONLY_US = ['mvum', 'closures', 'wilderness', 'lots', 'hunting', 'burns', 'fires', 'mines', 'snow', 'gates', 'springs', 'plss', 'steep', 'snowdepth', 'radar', 'cell', 'airports', 'buildings', 'trees'];
   var LIVE = ['steep', 'snowdepth', 'fires', 'hunting', 'burns', 'cell', 'snow'];     // off at first: switched on, they would be taken for an answer
   var WORDS = { CH: { topo: 'swisstopo', at: 'In Switzerland: ',
     fresh: 'Switzerland is new on this map. Not here yet: closed trails, ski runs, cantonal reserves and quiet zones, and saving map pictures for offline.', page: '/switzerland',
