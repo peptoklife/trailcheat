@@ -12,6 +12,7 @@ from collections import Counter
 from pathlib import Path
 
 import areas
+import build_first
 import build_sizes
 import old_names
 import roads
@@ -130,6 +131,13 @@ PREFERRED = {
     "cochise": {"Cochise 279", "Slavin Gulch 332"}, "petrifiedforest": {"Blue Mesa", "Crystal Forest Trail", "Giant Logs Trail"},
     "chaco": {"Pueblo Alto Loop Trail", "Penasco Blanco Trail", "Bisti Trail", "South Mesa Trail"}, "jean": {"Jean Dry Lake", "Roach Dry Lake", "Teutonia Peak Trail"},
     "goldbutte": {"Gold Butte National Monument"}, "safford": {"Hot Well Dunes Recreation Area"}, "sandmountain": {"Sand Mountain Recreation Area"},
+    "williamsaz": {"Kendrick Mountain Trail", "Bill Williams Trail #21"}, "heberaz": {"General Crook Trail #140", "Military Sinkhole Trail 179"}, "kingman": {"Moss Wash OHV Trail", "Aspen Peak"},
+    "organpipe": {"Ajo Mountain Drive", "Bull Pasture Trail", "Estes Canyon Trail", "Arch Canyon Trail"}, "kofa": {"Palm Canyon Trail T300", "Signal Peak Trail"},
+    "globe": {"Sixshooter Canyon 197", "Icehouse Canyon Trail"}, "ruby": {"Atascosa Trail", "Sycamore Canyon 40", "Red Spring"}, "torc": {"Hillsboro Peak Bypass Trail #412"},
+    "elmalpais": {"Zuni-Acoma Trail", "The Narrows Rim Trail", "El Calderon Loop Trail", "Headland Trail"}, "gallup": {"Pyramid Rock Trail", "Church Rock Loop", "Large loop of the High Desert Trail System"},
+    "mescalerosands": {"Mescalero Sands North Dune OHV Area"},
+    "clifton": {"Catwalk 207", "Catwalk"}, "ratonnm": {"Crater Rim Trail", "Lake Maloya Trail", "Opportunity Trail"}, "carrizozo": {"Lava Flow Nature Trail"}, "lakemohave": {"Grapevine Canyon Trail", "Christmas Tree Pass"},
+    "fortcraig": {"Canyon National Recreation Trail T300", "Chupadera Wilderness National Recreation Trail T100"}, "deming": {"Aden Hills OHV Area", "Thunder Egg Trail"}, "haystacknm": {"Haystack Mountain OHV Area"},
     "moab": {"White Rim Road", "Hidden Valley", "Slickrock", "Elephant Hill", "Dead Horse Point"},
 }
 TRAILS = {"Hiking trail", "Motor trail", "Snowmobile trail", "Road or trail", "Route of several trails"}
@@ -478,6 +486,7 @@ def main():
             json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
         os.replace(path + ".new", path)
         print(f"{name}.json: {sum(map(len, d.values()))} names in {len(d)} areas, {os.path.getsize(path) / 1e6:.2f} MB")
+    build_first.write(listed, towns, highlights)
     build_sizes.write()
 
 

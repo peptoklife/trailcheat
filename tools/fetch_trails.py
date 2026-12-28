@@ -36,6 +36,18 @@ def inside(p, ring):
 GENERIC = {"trail", "trails", "state", "system", "loop", "spur", "north", "south", "east", "west", "the", "and"}
 BESIDE = "Motor use not confirmed: a motor trail runs here or beside it, and no record names this one"
 MACHINES = ("motorcycle", "ohvisorunder50inches", "ohvover50inches")
+YES_NO = {"y": "Y", "yes": "Y", "n": "N", "no": "N", "": None, "null": None}      # every spelling in the whole list on December 28, 2026, but one "1" in New Hampshire
+
+
+def yes_no(p, k):
+    """One machine's word in a USGS record. A word nobody has looked at stops the fetch: read as a blank, "Yes" once turned hundreds of miles of motor trail into footpaths."""
+    word = str(p.get(k) or "").strip().lower()
+    if word == "1" and "New Hampshire" in str(p.get("sourceoriginator")):
+        print("not understood, read as a blank:", k, "= 1 on", p.get("name"), "by", p.get("sourceoriginator"))
+        return None
+    if word not in YES_NO:
+        raise SystemExit(f"{k} = {p.get(k)!r} on {p.get('name')!r} by {p.get('sourceoriginator')}: a word this tool does not know. Look at it and add it to YES_NO")
+    return YES_NO[word]
 
 
 def state_motor(p):
@@ -43,6 +55,7 @@ def state_motor(p):
     by: shown as the state's list, for information, never as listed open. Left without a kind where the record names only ATVs, or only motorcycles (it does not say single track)."""
     who = {"Minnesota Department of Natural Resources": "Minnesota", "Michigan Department of Natural Resources": "Michigan",
            "Wisconsin Department of Natural Resources": "Wisconsin"}.get(p.get("sourceoriginator"))
+    p = {**p, **{k: yes_no(p, k) for k in MACHINES}}      # "Y" in the older records, "Yes" in those since 2025, "Null" for a blank
     said = [p.get(k) for k in MACHINES]
     if said.count("N") >= 2 and "Y" not in said:
         return {"nomotor": "all" if said.count("N") == 3 else "part"}      # in every state. part: the third machine is left blank
@@ -51,10 +64,12 @@ def state_motor(p):
         return {}
     if not who or not {"MN", "WI", "MI"} & set(areas.STATES):      # used only where the line runs beside another agency's motor trail
         origin = {"New Hampshire GRANIT": "New Hampshire", "New Hampshire Department of Information Technology": "New Hampshire"}.get(p.get("sourceoriginator"), p.get("sourceoriginator") or "")
-        blm = origin == "Bureau of Land Management"
+        blm = origin == "Bureau of Land Management"          # an old copy: BLM's present lists are read by blm_public.py and its friends
+        when = re.findall(r"\d\d/\d{4}", p.get("sourcedatadecscription") or "")
         lead = "BLM: " if blm else "State record: "
         note = lead + "motorcycles only" if said == ["Y", "N", "N"] else lead + "ATVs only" if said == ["N", "Y", "N"] else ""      # a blank is no "no"
-        return {"own": {"use": "UTV trail" if cycle and small and wide else "ATV trail" if small and (cycle or note) else "", "note": note, "by": "" if blm else (origin or "Unnamed") + " trail records, from USGS"}}
+        return {"own": {"use": "UTV trail" if cycle and small and wide else "ATV trail" if small and (cycle or note) else "", "note": note, "by": (origin or "Unnamed") + " trail records" + (f" of {when[0]}" if when else "") + ", from USGS",
+                        "yes": " and ".join(w for w, k in (("motorcycles", cycle), ("ATVs", small), ("OHVs over 50 inches wide", wide)) if k)}}
     when = re.findall(r"\d\d/\d{4}", p.get("sourcedatadecscription") or "")       # "Michigan State Trails Update 06/2025"
     use = "" if not cycle else "UTV trail" if wide and small else "ATV trail" if small else ""
     only = "State record: motorcycles only" if cycle and p.get("ohvisorunder50inches") == p.get("ohvover50inches") == "N" else ""      # a blank is no "no"
@@ -157,7 +172,7 @@ def main():
     def share(line, where):
         return sum(any((a + i, b + j) in where for i in (-1, 0, 1) for j in (-1, 0, 1)) for a, b in cells(line)) / len(line)
 
-    records, near_cell, barred, own_yes, drop = [], {}, {}, set(), set()               # every line an agency lists for motor use; which lie near a square; where BLM has closed a trail or not decided
+    records, near_cell, barred, drop = [], {}, {}, set()               # every line an agency lists for motor use; which lie near a square; where BLM has closed a trail or not decided
 
     def name_words(name):
         return {w for w in re.findall(r"[a-z]{3,}|\d[\da-z]+", (name or "").lower()) if w not in GENERIC}
@@ -308,13 +323,16 @@ def main():
                     f["properties"].pop(k, None)
                 f["properties"]["motor"] = False
                 f["properties"]["note"] = next((plan[s] for s in squares if s in plan), "BLM: closed to motor vehicles by its travel plan")
+    said_yes = {}
     for f in out:                                       # any copy of a trail BLM lists for motor use is one too
         no, own = f["properties"].get("nomotor"), f["properties"].pop("own", None)
+        if own:
+            said_yes[id(f)] = dict(own)                 # a copy: the lines of one record share theirs
         if no == "part":
             del f["properties"]["nomotor"]              # the mark stays only where the record says no to every machine: build_layers.py reads it
         if no == "all":
             continue                                    # the record says no to every machine: that beats any name or place, such as a foot trail beside the Silver Lake ORV area
-        if f["properties"].get("note", "").endswith(blm_public.NO_DECISION) or "closed to motor vehicles" in f["properties"].get("note", "") or "closed by its travel plan" in f["properties"].get("note", ""):
+        if f["properties"].get("note", "").endswith(blm_public.NO_DECISION) or re.search(r"closed to (public )?motor vehicles|closed by its travel plan", f["properties"].get("note", "")):
             barred.update((k, 1) for k in cells(f["geometry"]["coordinates"]))
             continue                                    # beside a motor trail or not: BLM has not decided on this one, or has closed it
         if not f["properties"].get("motor") and share(f["geometry"]["coordinates"], motor_cell) > 0.6:
@@ -329,10 +347,7 @@ def main():
                 p.update({"motor": True, "name": p["name"] if whole(p.get("name"))[0] else m["name"] or p.get("name") or "", "source": m["source"], **m["more"]})
                 continue
             if no or not named:
-                if own and not no:                      # beside another trail, but its own record names machines: those, not its neighbor's
-                    p.update({"motor": True, **{k: v for k, v in own.items() if v and not p.get(k)}})
-                    own_yes.add(id(f))
-                elif not m and not no:
+                if not m and not no and not own:        # its own record names machines: said_yes below
                     p.setdefault("note", BESIDE)        # beside one is no proof: a foot trail, the paved Mesabi Trail
                 continue                                # two names on one ground: both lines stay, each with its own record
             if m:
@@ -360,6 +375,10 @@ def main():
                     f["properties"]["use"] = "Motorcycle single track"
         if not f["properties"].get("motor") and not f["properties"].get("wilderness") and share(f["geometry"]["coordinates"], undecided) > 0.6:
             f["properties"].setdefault("note", "BLM: " + blm_public.NO_DECISION)      # any copy of a trail BLM has not decided on
+    for f in out:                                       # its own record says yes, and nothing else does: build_layers.recorded_yes() decides what that is worth
+        p = f["properties"]
+        if id(f) in said_yes and not (p.get("motor") or p.get("note") or p.get("wilderness") or p.get("nomotor")):
+            p["yes"] = said_yes[id(f)]
     out = [f for f in out if id(f) not in drop]
     if records:                                         # an agency's motor trail was left out as a copy of a line that has no motor use in the end: draw it after all
         have, back = set(), {}                          # back: square -> which sources' lines were put back there
@@ -401,7 +420,7 @@ def main():
                     cut.append({**f, "properties": dict(f["properties"]), "geometry": {"type": "LineString", "coordinates": piece}})
         out = cut
         for f in out:
-            if f["properties"].get("motor") and id(f) not in own_yes:
+            if f["properties"].get("motor"):
                 have.update(fine(dense(f["geometry"]["coordinates"])))
         for m in records:
             if len(m["line"]) < 2 or share(m["line"], barred) > 0.6:
