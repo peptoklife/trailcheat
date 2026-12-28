@@ -97,13 +97,32 @@ for lines, want in CUT:
     assert recs.cuts(LINE, "") == want, (lines, want, recs.cuts(LINE, ""))
 print(f"closed stretches cut out: {len(CUT)} of {len(CUT)} cases right")
 
+# One closed road in pieces of several names: together they close it. Half of it closed, or one half that says something else, is only a warning
+SAID = "BLM: Closed to off-highway riding; only designated county roads and highways are open"
+half = lambda a, b, name, note: {"geometry": {"type": "LineString", "coordinates": LINE[a:b + 1]}, "properties": {"kind": "other", "src": "B", "name": name, "note": note}}
+for lines, want in (([half(0, 5, "OM7349", SAID), half(5, 10, "OM7350", SAID)], True), ([half(0, 5, "OM7349", SAID)], False), ([half(0, 6, "OM7349", SAID), half(6, 10, "OM7350", "BLM: Street-legal vehicles only")], False)):
+    br.layer = lambda layer, area=None, lines=lines: lines if layer == "roads_added" else []
+    assert br.Records().match(LINE, "")[1] == want, (lines, want)
+# A track that BLM closes to off-highway riding on its first 600 m: cut there, and that stretch is closed to riding. A closure to everybody beside it does not open it
+br.layer = lambda layer, area=None: [half(0, 6, "OM7349", SAID)] if layer == "roads_added" else []
+recs = br.Records()
+assert recs.cuts(LINE, "") == [6] and recs.closed_along(LINE[:7], "", br.closed_to_riding)[1] > .95 and recs.closed_along(LINE, "")[0] is None, "closed to riding"
+br.layer = lambda layer, area=None: [half(0, 6, "OM7349", SAID), {**half(0, 6, "", "BLM: closed to public motor vehicles"), "properties": {"kind": "closed", "note": "BLM: closed to public motor vehicles"}}] if layer == "roads_added" else []
+assert br.Records().closed_along(LINE[:7], "", br.closed_to_riding)[1] > .95, "a closure opens nothing"
+br.layer = lambda layer, area=None: []
+print("one closed road in several pieces: 3 of 3 cases right")
+
 # BLM's own records can disagree (data/blm_disagree.geojson): there the map and the planner warn, or say what BLM's page says, and the rest of the same line stays closed
 import blm_disagree as bd
 with open(os.path.join(ROOT, "data", "blm_disagree.geojson")) as f:
     asked = json.load(f)["features"]
 shut = {"src": "B", "kind": "closed", "note": "BLM: closed to public motor vehicles"}
+ridden = {"src": "B", "kind": "other", "note": SAID}
 for g in asked:
-    assert bd.split(shut, g["geometry"]) == [(g["geometry"], g["properties"].get("says") or bd.ASK)], g["properties"]
+    mine, theirs, words = (ridden, shut, bd.RIDERS) if g["properties"].get("riders") else (shut, ridden, bd.ASK)
+    assert bd.split(mine, g["geometry"]) == [(g["geometry"], g["properties"].get("says") or words)] and bd.split(theirs, g["geometry"]) == [(g["geometry"], None)], g["properties"]
+    if mine is ridden:
+        continue
     for other in ({"src": "O"}, {"kind": "other"}, {"note": "BLM: closed to motor vehicles by its travel plan"}):
         assert bd.split({**shut, **other}, g["geometry"]) == [(g["geometry"], None)], "only for a line that BLM's list keeps for permitted users"
 line = asked[1]["geometry"]["coordinates"]
@@ -114,8 +133,8 @@ JUDGE = """
 const W = require('./js/plan-worker.js'), V = require('./js/vehicles.js'), says = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 console.log(['car', 'utv', 'atv', 'motorcycle'].map(k => ['track', 'unclassified'].map(w => { const j = W.judge([w, {}], ['B', '', 'road', says], 0, k, 715, true); return !j ? 'no' : j.say & W.F.listed ? 'listed' : j.say & W.F.unread ? 'ask' : 'yes'; }).join()
   + ' ' + V.verdict('roads_added', { kind: 'other', src: 'B', note: says }, k, 715).v).join(' | '));"""
-judged = {w: subprocess.run(["node", "-e", JUDGE], cwd=ROOT, input=json.dumps(w), capture_output=True, text=True).stdout.strip() for w in {w for _, w in bd.stretches()}}
-assert judged == {bd.ASK: " | ".join(["ask,ask limited"] * 4), "BLM: Street-legal vehicles only": "yes,yes none | " + " | ".join(["no,no no"] * 3)}, judged
+judged = {w: subprocess.run(["node", "-e", JUDGE], cwd=ROOT, input=json.dumps(w), capture_output=True, text=True).stdout.strip() for w in {w for _, w, _ in bd.stretches()}}
+assert judged == {bd.ASK: " | ".join(["ask,ask limited"] * 4), bd.RIDERS: " | ".join(["ask,ask limited"] * 4), "BLM: Street-legal vehicles only": "yes,yes none | " + " | ".join(["no,no no"] * 3)}, judged
 print(f"BLM's records disagree: {len(asked)} stretches, the same words on the map and in the planner")
 
 # A trail closed to motor vehicles that follows a road is not the road

@@ -383,6 +383,15 @@ def plainly_closed(row):
     return row[0] == "X" and row[2:] != ["all"] or row[0] == "B" and bool(re.search(r"closed to (public )?motor vehicles(?! *(from|between|for|,)? *[A-Z]?[a-z]* ?\d)|closed by its travel plan", row[3] if len(row) > 3 else "", re.I))
 
 
+def closed_to_riding(row):
+    """BLM's road that off-highway vehicles may not use, and a car may: "Closed to off-highway riding; only designated county roads and highways are open"."""
+    return row[0] == "B" and row[2] == "road" and bool(re.search("closed to off-highway riding", row[3] if len(row) > 3 else "", re.I))
+
+
+def closed_so(row):
+    return plainly_closed(row) or closed_to_riding(row)
+
+
 def trail_beside(cls, name, row):
     """Is this closure to motor vehicles that of a trail along the road, not of the road? Navajo Lake Horse Trail 83 follows County Road 363, the Black Canyon Trail a stretch
     of Maggie Mine Road: an ordinary road, or a track with a name of its own, beside a trail of another name. The road stays, with a warning. A track without a name is the trail."""
@@ -700,7 +709,8 @@ class Records:
                     elif p.get("kind") == "unclear":      # the ministry lists limits, not which
                         add(["O", str(p.get("name") or "")], f["geometry"])
                 elif p.get("note"):
-                    add(["B", str(p.get("name") or p.get("id") or ""), "open" if p.get("open") and p.get("via") not in ("S", "P", "O") else "road", p["note"] + no_bikes(p)] + ([bars(p)] if p.get("open") and bars(p) else []) + (["land"] if p.get("via") in ("S", "P", "O") else []), f["geometry"])
+                    for part, says in blm_disagree.split(p, f["geometry"]):
+                        add(["B", str(p.get("name") or p.get("id") or ""), "open" if p.get("open") and p.get("via") not in ("S", "P", "O") else "road", (says or p["note"]) + no_bikes(p)] + ([bars(p)] if p.get("open") and bars(p) else []) + (["land"] if p.get("via") in ("S", "P", "O") else []), part)
                 elif blm_record("roads_added", p):
                     add(blm_record("roads_added", p), f["geometry"])
                 elif p.get("off"):           # not on BLM's list, where motors may use only the listed routes: js/plan-worker.js warns, and goes there last
@@ -819,7 +829,7 @@ class Records:
 
     def match(self, line, name, big=False):
         """(record, is it sure) for a road, or (None, False). Only a line that runs along the road counts, not one that crosses it. big: a highway, which a trail's closure beside it does not close."""
-        hits, n, best, blm = {}, 0, None, 0
+        hits, n, best, blm, over = {}, 0, None, 0, []
         pts = [(p[0] * KX, p[1] * KY) for p in line]
         total = sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
         step, left = max(STEP, total / 400), 0      # fine enough on a long road not to step over a short crossing of private land
@@ -842,6 +852,7 @@ class Records:
                             if min(turn, 180 - turn) <= TURN:
                                 here[r] = off
                 blm += any(self.table[r][0] == "B" for r in here)
+                over.append(set(here))
                 for r, off in here.items():
                     h = hits.setdefault(r, [0, 0])
                     h[0] += 1
@@ -863,6 +874,13 @@ class Records:
         # A use record says who may drive, not that a closed trail is open: the closure holds where the name is the trail's own, or where the way has no name and the closed line fits it as well
         if closed and (best is None or closed[2] and (not best[2] or name and self.table[closed[1]][1] or closed[0][-2:] >= best[0][-2:]) or closed[2] == best[2] and closed[0] > best[0]):
             best = closed
+        # One closed road can stand in BLM's list in pieces of several names or numbers: the pieces that say the same count together (OM7349 at Stoddard Valley, 28 Dec 2026)
+        if best and not best[2] and not big:
+            row = self.table[best[1]]
+            if row[0] == "X" and row[2:] != ["all"] or row[0] == "B" and row[2] == "road" and self.shuts[best[1]]:
+                one = {r for r in hits if self.table[r][0] == row[0] and self.table[r][2:] == row[2:] and same_road(name, self.number[r])}
+                if sum(bool(one & here) for here in over) >= SURE * max(1, n):
+                    best = (best[0], best[1], True)
         # BLM's route runs on over state or private land for a part of this road: then the whole piece carries that warning, not "listed"
         land = [r for r in hits if "land" in self.table[r][4:]]
         if land and blm / n >= SURE and (best is None or self.table[best[1]][0] == "B"):
@@ -891,7 +909,7 @@ class Records:
             self.shuts.append("")
         return self.table.index(row)
 
-    def closed_along(self, line, name):
+    def closed_along(self, line, name, shuts=plainly_closed):
         """(record, share, longest stretch in metres) of the plain closures to motor vehicles that lie on this track or path, added up over all of them: BLM cuts one closed
         route into pieces, and one track may run on several. Not where a record that opens it lies as near. (None, 0, 0): none."""
         pts = [(p[0] * KX, p[1] * KY) for p in line]
@@ -912,10 +930,10 @@ class Records:
                             off, turn = math.hypot(ax + t * vx - x, ay + t * vy - y), abs(math.degrees(math.atan2(vy, vx) - heading)) % 180
                             if min(turn, 180 - turn) > TURN:
                                 continue
-                            if plainly_closed(self.table[r]):
+                            if shuts(self.table[r]):
                                 if off <= shut[0] and same_road(name, self.number[r]):
                                     shut = (off, r)
-                            elif self.table[r][0] != "N" and not (self.table[r][0] == "B" and not self.table[r][2]):      # those open nothing: a state's list, or a trail nobody lists for motors
+                            elif not plainly_closed(self.table[r]) and self.table[r][0] != "N" and not (self.table[r][0] == "B" and not self.table[r][2]):      # those open nothing: a state's list, or a trail nobody lists for motors
                                 other = min(other, off)
                 on = shut[1] is not None and other > shut[0] + 3
                 if on:
@@ -930,7 +948,7 @@ class Records:
 
     def cuts(self, line, name):
         """Where to cut a track that is closed on one stretch and not on the next: numbers of its points. So the closed part is refused and the rest stays."""
-        if self.closed_along(line, name)[0] is None:
+        if self.closed_along(line, name, closed_so)[0] is None:
             return []
         step, marks = self.marks
         runs = []                               # [closed?, steps], short ones given to their neighbors
@@ -1289,6 +1307,10 @@ def build():
                 rec, sure = by, True
             elif rec is None and stretch >= 200:                   # a short part of a long track: said
                 rec = by
+            if not sure:                                           # the same where only off-highway vehicles are kept off
+                by, share, _ = recs.closed_along(pts, called[name], closed_to_riding)
+                if share >= MAYBE and share * metres(pts) >= 50:
+                    rec, sure = by, True
         if sure and rec is not None and not areas.SWITZERLAND and not areas.ONTARIO and trail_beside(json.loads(plain_of[row])[0], called[name], recs.table[rec]):
             sure = False
         if rec is not None and recs.table[rec][0] == "A" and banned(tags_of[row]):
