@@ -2533,6 +2533,43 @@
     if (h) h.after(rules); else el.prepend(rules);
     return rules;
   }
+  // Is a spot with no record ground out in the country? Not a lake, not the sea (roads lie on one side of it only), not a town's streets.
+  // Roads or lakes not loaded (switched off): nobody can say, so false.
+  function openGround(at) {
+    if (!window.BCM.loaded('roads_added', at) || !window.BCM.loaded('lakes', at)) return false;
+    var k = Math.cos(at.lat * Math.PI / 180), sides = {}, streets = 0;
+    function off(p) { return [(p[0] - at.lng) * 111 * k, (p[1] - at.lat) * 111]; }      // kilometers
+    var wet = (held.lakes && held.lakes.features || []).some(function (f) {
+      var g = f.geometry;
+      return (g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []).some(function (rings) {
+        return rings.reduce(function (odd, ring) {
+          for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+            var a = ring[i], b = ring[j];
+            if (a[1] > at.lat !== b[1] > at.lat && at.lng < (b[0] - a[0]) * (at.lat - a[1]) / (b[1] - a[1]) + a[0]) odd = !odd;
+          }
+          return odd;
+        }, false);
+      });
+    });
+    if (wet) return false;
+    (held.roads_added && held.roads_added.features || []).forEach(function (f) {
+      var g = f.geometry;
+      (g.type === 'LineString' ? [g.coordinates] : g.coordinates).forEach(function (line) {
+        for (var i = 1, a = off(line[0]), b; i < line.length; i++, a = b) {
+          b = off(line[i]);
+          if (Math.min(a[0], b[0]) > 3 || Math.max(a[0], b[0]) < -3 || Math.min(a[1], b[1]) > 3 || Math.max(a[1], b[1]) < -3) continue;
+          var long = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(long / 0.05));
+          for (var m = 0; m < n; m++) {
+            var x = a[0] + (b[0] - a[0]) * (m + 0.5) / n, y = a[1] + (b[1] - a[1]) * (m + 0.5) / n;
+            if (Math.abs(x) > 3 || Math.abs(y) > 3) continue;
+            sides[(x < 0 ? 'w' : 'e') + (y < 0 ? 's' : 'n')] = 1;
+            if (x * x + y * y < 0.0625) streets += long / n;      // within 250 m
+          }
+        }
+      });
+    });
+    return streets < 2.3 && Object.keys(sides).length === 4;      // kilometers of road: a golf course beside a village has 2, a town 2.6 to 4
+  }
   function coords(lngLat, point, given) {          // given: makes what to say, instead of what is drawn there
     if (window.BCM && (window.BCM.measuring || window.BCM.busy)) return;      // the measuring line, or sun and shade, has the taps
     var tower = !given && point && towerAt(point);
@@ -2550,6 +2587,9 @@
       row(el, 'Coverage', 'Map details for this spot have not loaded yet.');
     } else if (AREAS && !atPoint(lngLat).some(function (a) { return under(a, lngLat); })) {
       row(el, 'Coverage', 'No Trailcheat map at this spot yet.');
+    } else if (el._source === undefined && !given && region.id === 'US') {
+      row(el, 'Land', !window.BCM.loaded('land', lngLat) ? 'Not known here: the land records have not loaded.'
+        : openGround(lngLat) ? 'The map shows no public land here: this ground may be private.' : '');
     }
     var acts = document.createElement('div');
     acts.className = 'acts';
