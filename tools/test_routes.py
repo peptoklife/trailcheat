@@ -51,3 +51,9 @@ for lie, name, kind, sure in CASES:
     got, certain = recs.match(line(), name)
     assert got is not None and (recs.table[got][0], certain) == (kind, sure), (name, [f["properties"]["name"] for _, f in lie], got is not None and recs.table[got], certain)
 print(f"routes: {len(CASES)} of {len(CASES)} cases right")
+
+for tags, want in [({"highway": "track", "winter_road": "yes"}, True), ({"highway": "path", "winter_road": "yes", "foot": "yes"}, True), ({"highway": "unclassified", "ice_road": "yes"}, True), ({"highway": "path", "ice_road": "yes"}, True),
+                   ({"highway": "secondary", "winter_road": "yes", "name": "Winter Road"}, True), ({"highway": "track", "winter_road": "no"}, False), ({"highway": "track", "ice_road": "no"}, False), ({"highway": "track", "name": "Winter Road"}, False),
+                   ({"highway": "unclassified", "seasonal": "yes", "surface": "ice"}, True), ({"highway": "footway", "seasonal": "winter"}, True), ({"highway": "cycleway", "ice_road": "yes", "surface": "gravel", "bicycle": "designated"}, False), ({"highway": "cycleway", "ice_road": "yes", "surface": "gravel", "snowmobile": "yes"}, False)]:
+    assert br.for_snow(dict(tags)) == want, tags          # a road over ice is on no route, and no trail
+print("winter roads: 12 of 12 cases right")

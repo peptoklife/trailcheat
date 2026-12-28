@@ -174,8 +174,9 @@ def shown(name):
     return name
 
 
-def name_of(t):
-    n, r = " ".join((old_names.fair(shown(t.get("name", "")), "routes", square=areas.BOX) or "").replace(">", " to ").replace("<", " ").split())[:60], " ".join(t.get("ref", "").replace(";", ", ").split())[:24]
+def name_of(t, at):
+    """at: points of the road, for the few old names that are kept in one place only (old_names.py)."""
+    n, r = " ".join((old_names.fair_road(shown(t.get("name", "")), at) or "").replace(">", " to ").replace("<", " ").split())[:60], " ".join(t.get("ref", "").replace(";", ", ").split())[:24]
     return f"{n} ({r})" if n and r and r not in n else n or r
 
 
@@ -546,9 +547,17 @@ BIG = re.compile("motorway|trunk|primary|secondary|tertiary")
 SNOW_NAME = re.compile(r"\bVAST\b|\bsno(w|-)?mobile\b|^corridor \d|^primary \d+", re.I)          # Vermont's and New Hampshire's snowmobile trails
 
 
+def on_ice(t):
+    """A winter road: it runs over frozen lakes and bogs, and in summer there is nothing to drive or walk on. A gravel trail that somebody tagged ice_road (the Cataraqui Trail) is none."""
+    ground = t.get("surface") in PAVED | GRAVEL | ROUGH | DIRT and t.get("snowmobile") != "designated"
+    return t.get("surface") in ("ice", "snow") or t.get("winter_road", "no") != "no" or t.get("seasonal") == "winter" or t.get("ice_road", "no") != "no" and not ground
+
+
 def for_snow(t):
     """A line that is only there when snow is: a snowmobile trail or a ski run, with no word that anybody may use it in summer. A track is left in when
     something says that it is a road: a road's name or number, a hard surface, the census. Where only a walker or a bicycle is let on it, no motor may."""
+    if on_ice(t):
+        return True
     sled = t.get("snowmobile") in OPEN or "snowmobile" in t.get("route", "")
     marked = sled or t.get("piste:type")
     called = bool(SNOW_NAME.search(t.get("name", "")))
@@ -596,7 +605,10 @@ def build():
             keep = {k: t[k].lower()[:40] for k in MODES + ("locked",) if t.get(k)}
             stops[i] = [what[:24], keep]
 
-    ways, used = [], {}
+    ways, used, wet = [], {}, None
+    if areas.ONTARIO:                                         # a line over a lake with no bridge or ferry on record is no way (crossings.py)
+        import crossings
+        wet = crossings.planner(raw, place)
     for w in raw["ways"].values():
         t = w["tags"]
         t.update(OWNERS.get((areas.AREA, t.get("name")), {}))
@@ -630,10 +642,11 @@ def build():
         if town and not areas.SWITZERLAND and t["highway"] in ("footway", "steps", "service") and not t.get("name"):       # city paving: the base map has it
             continue
         row = rows.setdefault(json.dumps([t["highway"], tags]), len(rows))
-        name = names.setdefault("" if street else name_of(t), len(names))       # town streets: the way through, not each name
+        name = names.setdefault("" if street else name_of(t, [place[n][:2] for n in (line[0], line[len(line) // 2], line[-1])]), len(names))       # town streets: the way through, not each name
+        dry = wet and not crossings.on_record(t)
         run = []                            # as far as the first point past the border
         for a, b in zip(line, line[1:]):
-            if a != b and (inside(place[a]) or inside(place[b])):
+            if a != b and (inside(place[a]) or inside(place[b])) and not (dry and wet(place[a][:2], place[b][:2])):
                 run = run or [a]
                 run.append(b)
             elif run:
@@ -660,7 +673,7 @@ def build():
                 if re.search("reserve|national park", k, re.I):
                     land.paint(f["geometry"], PUBLIC)
             elif areas.ONTARIO:
-                if k != "No data":
+                if k not in ("No data", "Nature reserve or forest, owner not on record"):      # not known whose: the planner says it may be private
                     land.paint(f["geometry"], TRIBAL if k == "First Nation land" else MILITARY if k == "Military land" else PUBLIC)
                 if re.match("Provincial park|National park|Conservation reserve", k):
                     wild.paint(f["geometry"], 1)          # not Crown land: judge() in js/plan-worker.js keeps off-highway vehicles to what is on record

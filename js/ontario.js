@@ -85,6 +85,7 @@ window.ONTARIO = (function () {
   // The lines of a popup, also for js/files.js: [label, words, link, link's words]
   function lines(source, p) {
     var out = [], pass = PASSES[/Pukaskwa/.test(p.also || '') ? 'pukaskwa' : p.park], uses = (p.uses || '').split(', ').filter(Boolean);
+    if (source === 'site') return [['Pass or permit', pass[0] + ' Read ' + READ + '.', pass[1], pass[2]]];
     if (source === 'roads_added') {
       out.push(['Status', p.mnr === 'private' ? 'The ministry lists this road as private' : p.kind === 'closed' ? (p.src === 'ONM' ? 'The ministry lists this road as closed' : 'Marked closed to motor vehicles in OpenStreetMap') : p.kind === 'unclear' && !/restricted/.test(p.mnr || '') ? 'On the ministry\u2019s list, but recorded as cut off' : p.kind === 'unclear' ? 'The ministry lists limits on this road: it does not say here which. Read the signs' : p.kind === 'main' ? 'Main road' :
         p.src === 'ONM' ? 'On the ministry\u2019s list of resource roads, with no closure in our copy' : 'Road or track. Whether you may drive it is not on record']);

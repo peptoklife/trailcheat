@@ -197,6 +197,7 @@ def main():
     import pyproj
 
     import build_routes
+    import crossings
     import osm_local
     import roads as names
 
@@ -339,27 +340,29 @@ def main():
     bigs = STRtree(big) if big else None
 
     ways = osm_local.read(areas.BOX)
-    nodes = ways["node"]
-    laid = [metres(LineString(c)) for w in ways["way"].values() if w.get("tags", {}).get("highway") or w.get("tags", {}).get("railway") or w.get("tags", {}).get("man_made") in ("pier", "breakwater", "bridge", "embankment")
-            if len(c := [(nodes[i]["lon"], nodes[i]["lat"]) for i in w.get("nodes", []) if "lon" in nodes.get(i, {})]) > 1]
-    laids, gone_over = STRtree(laid), []
+    # what OpenStreetMap has a bridge, ford, ferry, dam or bank for, and the crossings of its own roads and paths that have none of it (crossings.py)
+    water, bare_ways = crossings.square(ways["way"], {i: (n["lon"], n["lat"]) for i, n in ways["node"].items() if "lon" in n}, osm, metres)
+    gone_over = []
 
-    def unlaid(x):
-        """The parts of it where the volunteers' map has no road, path, bridge, boardwalk or causeway within 40 m."""
-        near = [laid[i].buffer(40) for i in laids.query(x.buffer(40))]
+    def unheld(x):
+        """The parts of it with no crossing on record within 40 m. That a road or path is drawn there too is no record."""
+        near = [water.held[i].buffer(25) for i in water.held_tree.query(x.buffer(25))]
         return [y for y in parts(x.difference(ops.unary_union(near)), "LineString") if y.length > 100] if near else [x]
 
     def ashore(g, whose=None):
-        """Without the runs of more than 500 m over open water (150 m for a motor trail): a boat's or a winter's line, never one to walk or ride. Short ones stay (a causeway,
-        a coarse line), and so does a walk along the beach of a wide lake that is drawn a little out in the water (the Voyageur Trail at Marathon, looked at on the photo)."""
-        near = [big[i] for i in bigs.query(g, predicate="intersects")] if bigs else []
+        """Without the runs of more than 500 m over open water: a boat's or a winter's line, never one to walk. Short ones stay (a coarse line), and so does a walk along the beach of a wide lake that is drawn a little out in the water (the Voyageur Trail at Marathon, looked at on the photo)."""
+        motor = (whose or {}).get("motor")
+        near = [big[i] for i in bigs.query(g, predicate="intersects")] if bigs and not motor else []
+        if motor and (over := water.bare([g])):         # a motor trail: the planner's rule, from 100 m
+            gone_over.extend({**whose, "metres": round(x.length), "line": mapping(deg(x))} for x in over)
+            return [x for y in crossings.cut(g, over) for x in edges(y)]
         if not near:
             return [g]
         lake = ops.unary_union(near).buffer(12).buffer(-12)           # a lake drawn in several pieces is one lake
         on = g.intersection(lake)
-        over = [x for x in parts(ops.linemerge(on) if on.geom_type == "MultiLineString" else on, "LineString") if x.length > (150 if (whose or {}).get("motor") else 500)]
+        over = [x for x in parts(ops.linemerge(on) if on.geom_type == "MultiLineString" else on, "LineString") if x.length > 500]
         over = [x for x in over if x.intersection(lake.buffer(-60)).length > 0.2 * x.length or x.intersection(lake.buffer(-150).buffer(300)).length < 0.8 * x.length]      # 60 m from the shore, or on a river
-        over = [y for x in over for y in unlaid(x)]
+        over = [y for x in over for y in unheld(x)]
         gone_over.extend({**(whose or {}), "metres": round(x.length), "line": mapping(deg(x))} for x in over)
         return edges(g.difference(ops.unary_union(over).buffer(1))) if over else [g]
 
@@ -404,9 +407,10 @@ def main():
     # Inside a city (areas.TOWNS): the river, ravine and waterfront trails, not every park's path and not the bicycle lanes beside streets
     town = lambda g: areas.in_metro(back(*g.interpolate(0.5, normalized=True).coords[0]))
     whole_km = Counter()
+    least = 2 if areas.AREA in ("toronto", "york", "niagara") else 0.9      # km: a smaller town's waterfront trail is what people come for (Owen Sound)
     for q, g in otn:
         whole_km[q["org"], q["name"]] += g.length / 1000
-    otn = [(q, g) for q, g in otn if q["motor"] is True or not CITY.match(q["org"] or "") or not town(g) or whole_km[q["org"], q["name"]] >= 2 and not LANES.search(q["name"] or "")]
+    otn = [(q, g) for q, g in otn if q["motor"] is True or not CITY.match(q["org"] or "") or not town(g) or whole_km[q["org"], q["name"]] >= least and not LANES.search(q["name"] or "")]
 
     otn.sort(key=lambda t: (t[0]["motor"] is not True, -t[1].length))
     kept = []
@@ -431,18 +435,23 @@ def main():
     spots = ways["node"]
     paths, tracks, volunteers, everyway = [], [], defaultdict(list), []
     has = beside(trails, 22) if trails else lambda g: 0
-    for w in ways["way"].values():
-        t = w.get("tags", {})
+    def on_ground():
+        """The volunteers' roads and paths, without what is over water with no crossing on record."""
+        for w in ways["way"].values():
+            c = [(spots[i]["lon"], spots[i]["lat"]) for i in w.get("nodes", []) if "lon" in spots.get(i, {})]
+            if len(c) > 1 and w.get("tags", {}).get("highway"):
+                line = metres(LineString(c))
+                yield from ((w["tags"], x) for x in ([line] if crossings.on_record(w["tags"]) else crossings.cut(line, bare_ways)))
+
+    for t, line in on_ground():
         h = t.get("highway")
-        c = [(spots[i]["lon"], spots[i]["lat"]) for i in w.get("nodes", []) if "lon" in spots.get(i, {})]
-        if h not in build_routes.CLASSES or len(c) < 2 or t.get("area") == "yes" or build_routes.for_snow(t) or build_routes.nobody(t) or t.get("access") in ("private", "no") and not t.get("foot"):
+        if h not in build_routes.CLASSES or t.get("area") == "yes" or build_routes.for_snow(t) or build_routes.nobody(t) or t.get("access") in ("private", "no") and not t.get("foot"):
             continue
         name = names.public(t.get("name", "").strip()) or ""
         if names.shut(t.get("name")) or names.NO_NAME.match(name):
             name = ""
         if COTTAGE.search(name) or re.search(r"\bcabins?\b", name, re.I):
             name = ""
-        line = metres(LineString(c))
         if not line.intersects(frame):
             continue
         q = {"name": name, "source": "OpenStreetMap"}
@@ -663,7 +672,10 @@ def main():
             continue
         g = at(o)
         if g is not None and frame.contains(g):
-            sites.append(({"name": said(name), "icon": icon, "what": what, "fee": {"yes": "Yes", "no": "No"}.get(t.get("fee"), "") if icon != "siteCamp" or what == "" else "", "src": "ON", "by": "O"}, g))
+            sites.append(({"name": names.without_address(said(name)) or {"siteCamp": "Campground", "siteBoat": "Boat launch", "siteTrailhead": "Trailhead"}.get(icon, "Parking by a trail"), "icon": icon, "what": what, "fee": {"yes": "Yes", "no": "No"}.get(t.get("fee"), "") if icon != "siteCamp" or what == "" else "", "src": "ON", "by": "O"}, g))
+    here_too = Point(there(-78.5906633, 45.2237728))      # OpenStreetMap's place for it. People search for the forest, not for its trails: its own page says who may enter (PASSES in js/ontario.js)
+    if frame.contains(here_too):
+        sites.append(({"name": "Haliburton Forest", "icon": "siteInfo", "what": "Private forest with trails", "park": "haliburton", "src": "ON", "by": "O"}, here_too))
     boats = []
     for f in whole("fishing"):
         p = f["properties"]
@@ -671,7 +683,7 @@ def main():
             continue
         g = shape(f["geometry"])
         g = metres(g if g.geom_type == "Point" else g.representative_point())
-        name = said(p["SITE_NAME"])
+        name = names.without_address(re.sub(r"^\d{6,} ", "", said(p["SITE_NAME"])))          # "11 Trent Drive Campbellford" is a boat launch, "400169092 Lake" a number of the ministry's
         if not frame.contains(g) or COTTAGE.search(name) or names.home(name) or re.search(r"private|resort|lodge|marina|\bcamp\b", name, re.I):
             continue
         launch = p["FISHING_ACCESS_POINT_TYPE"] == "Boat Launch"

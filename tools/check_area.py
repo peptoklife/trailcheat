@@ -16,6 +16,7 @@ from pathlib import Path
 import re
 import sys
 
+import areas
 import build_sizes
 import pack_layers
 import roads
@@ -223,7 +224,7 @@ def check_name(report, name, point=False, sourced=False, town=False):
 
 class Report:
     def __init__(self):
-        self.layer = ""
+        self.layer, self.states = "", ()
         self.row = None
         self.problems = Counter()
         self.first = {}
@@ -461,6 +462,8 @@ def places(r, data, box):
             continue
         if row[1] == "Town or place" and roads.home(row[0]) or row[1] in ("Town or place", "Campground, trailhead or site") and roads.lived_in(row[0]):
             r.fail("a home in Search")
+        if "ON" in r.states and row[1] not in ("Road or street", "Road or trail", "Hiking trail", "Motor trail") and roads.without_address(row[0]) != row[0]:
+            r.fail("a street address in Search")
         p, q = row[2:4], row[-2:]
         point = p == q
         geographic = len(row) == 4 and isinstance(row[1], str) and row[1] in GEOGRAPHIC
@@ -632,6 +635,7 @@ def read_json(path):
 def scan(job):
     folder, area, box = job
     r = Report()
+    r.states = areas.AREAS.get(area, {}).get("states", ())
     try:
         files = sorted(p for p in folder.iterdir() if p.suffix == ".json" and not p.name.endswith(".pack.json") and p.is_file())
     except OSError:

@@ -22,16 +22,16 @@
     fresh: 'Ontario is new on this map: Niagara to Algonquin, Lake Superior and Thunder Bay, more to come. Not here yet: closures, snowmobile trails, club maps, and saving map pictures for offline.', page: '/ontario',
     notes: { trails: 'from the Ontario Trail Network and OpenStreetMap. Solid brown: motor use is on record. Tap a trail for the uses, who runs it and which pass it asks for. Closures are not known here.',
       roads: 'from OpenStreetMap and the Ministry of Natural Resources. Small streets in towns are left to the base map. Rules for ATVs and side-by-sides on roads differ by municipality (Ontario Regulation 316/03): ask there first.',
-      land: 'Crown land, parks, conservation reserves, First Nation land and local forests, from the province and OpenStreetMap. Tap the land for its rules. Unshaded ground may be private. Boundaries are approximate.',
+      land: 'Crown land, parks, conservation reserves and local forests, from the province and OpenStreetMap. First Nation land (dark red) is not public land. Gray: the owner is not on record, so it may be private. Tap the land for its rules. Unshaded ground may be private. Boundaries are approximate.',
       sites: 'from the province and OpenStreetMap. Fees, reservations and seasons change: check before you go.',
       hunting: 'Wildlife Management Units, for reference only. The Ontario hunting regulations decide.',
       gates: 'from the province’s list of road barriers and OpenStreetMap. Many are not on it.', water: 'from the province.' },
     samples: { trailMotor: 'Motor use on record: tap for which machines and the pass', trailOther: 'Trail or path without motor use on record', roadOther: 'Road or track: whether you may drive it is not on record',
       roadClosed: 'Closed road (ministry or OpenStreetMap)', roadUnclear: 'Road with limits on the ministry’s list: read the signs', landTribal: 'First Nation land: ask the First Nation first', landOther: 'National park or other federal land',
       huntUnit: 'Wildlife Management Unit boundary', siteCamp: 'Campground or backcountry campsite', siteParking: 'Parking', siteInfo: 'Fishing access or other point of interest' },
-    names: { sites: 'Camping, parking, boat launches and services' },
+    names: { sites: 'Camping, parking, boat launches and services', land: 'Whose land it is' },
     show: { sites: ['siteCamp', 'siteTrailhead', 'siteBoat', 'siteParking', 'siteInfo', 'siteFuel', 'siteWater', 'siteToilet', 'siteMedical', 'siteRanger', 'siteLookout', 'siteHotSpring'], roads: ['roadMain', 'roadOther', 'roadClosed', 'roadUnclear'], trails: ['trailMotor', 'trailOther', 'trailShut'], hunting: ['huntUnit'], ski: [],
-      land: ['landCrown', 'landProvPark', 'landLocal', 'landTribal', 'landMilitary', 'landOther'] } };
+      land: ['landCrown', 'landProvPark', 'landLocal', 'landTribal', 'landUnknown', 'landMilitary', 'landOther'] } };
   function none(id) { var w = WORDS[B.region().id]; return ONLY_US.indexOf(id) >= 0 && !(w && w.has && w.has.indexOf(id) >= 0); }
   // Is there anything of this part in the country on the map? js/layers.js counts only those.
   B.abroadHas = function (group, key) {

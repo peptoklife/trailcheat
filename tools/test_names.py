@@ -62,6 +62,7 @@ OLD = [      # the name, its kind, where, what the map shows. Both ways: a slur 
     ("Oldsquaw Road", "roads_added", HERE, None), ("Squawbush Road", "Road or street", HERE, None), ("Squawman Lookout Road", "routes", None, None), ("Squaw Lake", "lakes", HERE, None), ("Squaw Chute", "Falls", HERE, None),
     ("3183 Murphy-Squaw Creek", "Road or street", HERE, "Road 3183"), ("Fish - Sq___ Creek 5454", "Hiking trail", HERE, "Trail 5454"), ("Squaw Saddle Trail 16E27", "trails", HERE, "Trail 16E27"),
     ("Upper Sq___ Creek A Hwt 128A", "trails", HERE, "Trail 128A"), ("Squaw Creek Road (NF 123)", "routes", None, "NF 123"), ("Squaw Canyon Road (CR 220, BLM B220)", "routes", None, "CR 220, BLM B220"), ("Injun Trail (SQUAW 1)", "trails", HERE, None),
+    ("Negro Creek Road, 1234 Main Street", "routes", None, None), ("Negro Creek Trail, 77 Mill Road, Smithville 97864", "trails", HERE, None), ("Negro Creek Road, 12-14 Main Street", "routes", None, None), ("Negro Creek Road (NF 642), 12 Oak Lane", "routes", None, "NF 642"),
     ("Sharp Ridge/Sq___ Rock Trailhead", "sites", HERE, "Sharp Ridge Trailhead"), ("Sharp Ridge/Squaw Rock Trailhead", "Campground, trailhead or site", HERE, "Sharp Ridge Trailhead"), ("Sq___ Valley 1", "sites", HERE, None),
     ("Squawk Lake", "lakes", HERE, "Squawk Lake"), ("Squawk Road", "roads_added", HERE, "Squawk Road"), ("Squawkford Hill Road (FR 21N206)", "routes", None, "Squawkford Hill Road (FR 21N206)"), ("Squawk Squaw Creek", "creeks", HERE, None),
 ]
@@ -69,14 +70,21 @@ for name, kind, at, want in OLD:
     assert old_names.fair(name, kind, at and [at]) == want, (name, old_names.fair(name, kind, at and [at]))
 assert old_names.fair("Squaw Canyon", "creeks", old_names.ends({"coordinates": [[-110.4362, 33.17], [-109.9, 33.5], [-109.5, 33.9]]})) == "Santa Teresa Canyon"      # its mouth is the place in the list
 GREY = [-80.85, 44.36]      # Negro Creek in Grey County, Ontario, keeps its name (data/old_names.json says why); the same name elsewhere does not
-for name, kind, at, square, want in [("Negro Creek Road", "roads_added", GREY, None, "Negro Creek Road"), ("Negro Creek", "creeks", GREY, None, "Negro Creek"), ("Negro Creek Road", "roads_added", HERE, None, None),
-                                     ("Negro Creek Road", "routes", None, [-81.4, 43.905, -80.6, 44.485], "Negro Creek Road"), ("Negro Creek Road", "routes", None, [-117, 34, -116, 35], None),
-                                     ("Negro Creek Road", "routes", None, None, None), ("Negro Lakes", "lakes", GREY, None, None)]:
-    assert old_names.fair(name, kind, at and [at], square) == want, (name, at, square)
+for name, kind, at, want in [("Negro Creek Road", "roads_added", GREY, "Negro Creek Road"), ("Negro Creek", "creeks", GREY, "Negro Creek"), ("Negro Creek Road", "roads_added", HERE, None),
+                             ("Negro Creek Road", "routes", GREY, "Negro Creek Road"), ("Negro Creek Road", "routes", [-81.2, 44.1], None), ("Negro Creek Road", "routes", None, None), ("Negro Lakes", "lakes", GREY, None)]:
+    assert old_names.fair(name, kind, at and [at]) == want, (name, at)
+import clean_names      # noqa: E402
+import build_routes      # noqa: E402
+OUT = [-81.2, 44.1]       # in the same square, outside the place: the planner keeps the name only where it is kept
+assert clean_names.planner_name("Negro Creek Road", [[GREY, [-80.86, 44.37]]]) == "Negro Creek Road"
+assert clean_names.planner_name("Negro Creek Road", [[OUT, OUT]]) == "" == clean_names.planner_name("Negro Creek Road", [[GREY, GREY], [OUT, OUT]]) == clean_names.planner_name("Negro Creek Road", [[GREY, OUT]])
+assert build_routes.name_of({"name": "Negro Creek Road"}, [GREY]) == "Negro Creek Road" and build_routes.name_of({"name": "Negro Creek Road"}, [OUT]) == ""
+for name, want in [("11 Trent Drive Campbellford", ""), ("Kennisis Lake Dam - 6723 Kennisis Lake Rd 7", "Kennisis Lake Dam"), ("Wren Lake - 20786 Hwy 35", "Wren Lake"), ("Esso @ 5007", "Esso"), ("12 Main St., Bala, ON", ""),
+                   *[(n, n) for n in ("118 - Ruth-Roy Lake", "1000 Islands / Ivy Lea KOA", "Site 1055", "146 Three Mile Lake", "12th Line", "1000 Islands Parkway", "Bay 7", "Lake 200 Boat Launch", "100 Acre Wood")]]:
+    assert roads.without_address(name) == want, (name, roads.without_address(name))
 assert old_names.corners(["X", "Creek or river", -120, 35, -119, 36]) == [[-120, 35], [-119, 36], [-119.5, 35.5]]
 import tempfile      # noqa: E402
 import areas      # noqa: E402
-import clean_names      # noqa: E402
 with tempfile.TemporaryDirectory() as root:      # the tool on a built square: the word goes from the map, from Search and from the planner, the places stay
     os.makedirs(os.path.join(root, "layers", "x"))
     line = {"type": "LineString", "coordinates": [[-116.1, 34], [-116.2, 34.1]]}
@@ -110,4 +118,4 @@ for name in ("names", "towns", "famous"):      # the lists Search looks through 
         for square, rows in json.load(f).items():
             for r in rows:
                 assert old_names.fair(r[0], r[1], old_names.corners(r)) == r[0], (name, square, r)
-print(f"names: {len(SITES) + len(PLACES) + len(LINES) + len(OLD) + 50} checks passed")
+print(f"names: {len(SITES) + len(PLACES) + len(LINES) + len(OLD) + 65} checks passed")

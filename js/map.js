@@ -173,7 +173,7 @@
       samples: [S('shutLine'), S('shutArea'), S('orderShut'), S('orderMotor'), S('orderSnow')] },
     { id: 'land', label: 'Public land', on: true,
       note: 'Who manages the land, from BLM or state records: tap the land to see whose, the full list is on the Sources page. Boundaries are approximate. New York’s is as it was in 2021, Wisconsin’s 2022, Minnesota’s 2015 and Michigan’s 2007 to 2016. No shading means private or not recorded: tap to check. Tribal land: you may need the tribe’s permission to be there. In South Dakota it is the whole outline of a reservation, private lots included. In Colorado most state trust land is closed to the public; in Arizona and New Mexico it needs a permit. Tapped military land: access is limited, stay out unless the installation says it is open.',
-      samples: [S('landForest'), S('landBLM'), S('landState'), S('landCrown'), S('landProvPark'), S('landLocal'), S('landTribal'), S('landMilitary'), S('landOther')] },
+      samples: [S('landForest'), S('landBLM'), S('landState'), S('landCrown'), S('landProvPark'), S('landLocal'), S('landTribal'), S('landUnknown'), S('landMilitary'), S('landOther')] },
     { id: 'wilderness', label: 'Wilderness', on: true, samples: [S('wilderness')] },
     { id: 'water', label: 'Rivers, creeks and lakes', on: true, samples: [S('creek'), S('lake')] },
     { id: 'sites', label: 'Camping, OHV parking, boats and services', on: true,
@@ -1052,17 +1052,17 @@
     },
     land: function () {
       // forest, BLM, state, anything else federal: one color each, light enough for the photo to show
-      var by = function (forest, blm, state, crown, park, local, tribal, military, other) {
+      var by = function (forest, blm, state, crown, park, local, unknown, tribal, military, other) {
         return ['match', ['get', 'kind'], 'National forest', forest, 'BLM land', blm,
-          'State land', state, 'State park', state, 'State wildlife area', state, 'Local government land', state, 'Crown land', crown, 'Provincial park', park, 'Provincial park, no staff or services', park, 'Conservation reserve', park, 'Conservation area or local forest', local, 'Nature reserve or forest, owner not on record', local,
+          'State land', state, 'State park', state, 'State wildlife area', state, 'Local government land', state, 'Crown land', crown, 'Provincial park', park, 'Provincial park, no staff or services', park, 'Conservation reserve', park, 'Conservation area or local forest', local, 'Nature reserve or forest, owner not on record', unknown,
           'Tribal land', tribal, 'First Nation land', tribal, 'Military land', military, other];
       };
       // BLM Idaho's records also say where land is private: kept so a tap can say so, never shaded
       // 'No data': past the Swiss border, or Ontario's
       var shown = function (v) { return ['case', ['in', ['get', 'kind'], ['literal', ['Private land', 'No data']]], 0, v]; };
       add('land', { id: 'pub-fill', type: 'fill', source: 'land',
-        paint: { 'fill-color': by(L.landForest, L.landBLM, L.landState, L.landCrown, L.landProvPark, L.landLocal, L.landTribal, L.landMilitary, L.landOther),
-          'fill-opacity': shown(by(0.16, 0.24, 0.24, 0.2, 0.24, 0.24, 0.3, 0.34, 0.24)),
+        paint: { 'fill-color': by(L.landForest, L.landBLM, L.landState, L.landCrown, L.landProvPark, L.landLocal, L.landUnknown, L.landTribal, L.landMilitary, L.landOther),
+          'fill-opacity': shown(by(0.16, 0.24, 0.24, 0.2, 0.24, 0.24, 0.3, 0.3, 0.34, 0.24)),
           'fill-antialias': false } });      // the records come in square-mile pieces: no outlines, or they draw a grid
     },
     hunting: function () {
@@ -2064,6 +2064,7 @@
       h.textContent = p.name;
       row(el, 'What', p.what || LEGEND[p.icon].label);
       row(el, 'Fee', p.fee);
+      if (window.ONTARIO.passes[p.park]) ontarioRows(el, window.ONTARIO.lines('site', p));
       row(el, 'Source', p.by === 'O' ? 'OpenStreetMap volunteers' : 'Province of Ontario (Land Information Ontario)');
       row(el, 'Note', 'It may be closed, full, or need a reservation or a fee: check before you go, and obey the signs.');
     } else if (s === 'sites') {
