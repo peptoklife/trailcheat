@@ -74,6 +74,11 @@ window.ONTARIO = (function () {
     renfrew: ['The county asks a permit for every ATV and off-road vehicle on this trail (By-law 139-24), sold by the Ontario Federation of ATV Clubs. Its page gives no season.', 'https://www.countyofrenfrew.on.ca/living-here/outdoors/trails/', 'County of Renfrew'],
     haliburton: ['Haliburton Forest is private land. Adults need its day or season permit, for about April to mid-October, also to walk. That permit does not cover ATVs, side-by-sides or dirt bikes.', 'https://www.haliburtonforest.com/book-online/book-property-day-pass/', 'Haliburton Forest'],
     pukaskwa: ['Pukaskwa National Park charges a daily entry fee. The Coastal Trail also needs a reserved backcountry permit and a safety talk with the park before you start. It is open from May 15 to October 14, weather permitting.', 'https://parks.canada.ca/pn-np/on/pukaskwa/activ/experience/arriere-back', 'Parks Canada'],
+    grey: ['ATVs are let on part of this rail trail only. For 2024 the county gave May 1 to November 30, or until snow covers it, and this map counts those days every year. Its pages do not agree on side-by-sides. Ask the Dufferin Grey ATV Club about the section and the permit first.', 'https://grey.ca/node/3991', 'Grey County', 'December 28, 2026'],
+    stwilliams: ['The management plan of 2005 lets motor vehicles under 300 kg on authorized trails only, and none that are heavier. Many side-by-sides weigh more. No camping and no open fires.', 'https://files.ontario.ca/environment-and-energy/parks-and-protected-areas/mnr00_bcr0234.pdf', 'St. Williams Conservation Reserve plan', 'December 28, 2026'],
+    halton: ['Conservation Halton charges entry at its parks and asks visitors to book online ahead.', 'https://www.conservationhalton.ca/park-fees-membership-rates/', 'Conservation Halton', 'December 28, 2026'],
+    hamilton: ['The Hamilton Conservation Authority charges at the gate or for parking at many of its areas, such as Dundas Valley, Spencer Gorge and Christie Lake.', 'https://conservationhamilton.ca/admissions-fees/', 'Hamilton Conservation Authority', 'December 28, 2026'],
+    gbislands: ['The park is on islands: you can only get there by boat. Parks Canada charges a daily entry fee.', 'https://parks.canada.ca/pn-np/on/georg/visit', 'Georgian Bay Islands National Park', 'December 28, 2026'],
     ask: ['The record does not say which pass or season holds here. Ask who runs the trail before you ride.', 'https://ofatv.org/', 'Ontario Federation of ATV Clubs'],
     club: ['A riding club runs this trail. Clubs usually ask for a membership or a permit: ask the club before you ride. Many clubs belong to the Ontario Federation of ATV Clubs.', 'https://ofatv.org/', 'Ontario Federation of ATV Clubs'],
     provpark: ['A provincial park trail. An operating park asks for a daily vehicle permit. At many parks you book it up to five days ahead, and they can fill up.', 'https://www.ontarioparks.ca/dayuse', 'Ontario Parks']
@@ -85,7 +90,7 @@ window.ONTARIO = (function () {
   // The lines of a popup, also for js/files.js: [label, words, link, link's words]
   function lines(source, p) {
     var out = [], pass = PASSES[/Pukaskwa/.test(p.also || '') ? 'pukaskwa' : p.park], uses = (p.uses || '').split(', ').filter(Boolean);
-    if (source === 'site') return [['Pass or permit', pass[0] + ' Read ' + READ + '.', pass[1], pass[2]]];
+    if (source === 'site') return [['Pass or permit', pass[0] + ' Read ' + (pass[3] || READ) + '.', pass[1], pass[2]]];
     if (source === 'roads_added') {
       out.push(['Status', p.mnr === 'private' ? 'The ministry lists this road as private' : p.kind === 'closed' ? (p.src === 'ONM' ? 'The ministry lists this road as closed' : 'Marked closed to motor vehicles in OpenStreetMap') : p.kind === 'unclear' && !/restricted/.test(p.mnr || '') ? 'On the ministry\u2019s list, but recorded as cut off' : p.kind === 'unclear' ? 'The ministry lists limits on this road: it does not say here which. Read the signs' : p.kind === 'main' ? 'Main road' :
         p.src === 'ONM' ? 'On the ministry\u2019s list of resource roads, with no closure in our copy' : 'Road or track. Whether you may drive it is not on record']);
@@ -104,7 +109,7 @@ window.ONTARIO = (function () {
     if (p.also) out.push(['Also called', p.also]);
     if (p.line === 'osm') out.push(['Drawn along', 'the OpenStreetMap line of this trail: the agency\u2019s own line runs up to 250 m beside it']);
     if (source === 'trails') TIPS.forEach(function (t) { if (t[0].test(p.name || '')) out.push([t[1], t[2] + ' Read ' + READ + '.', t[3], 'Algonquin Park']); });
-    if (pass) out.push(['Pass or permit', pass[0] + (p.park === 'ask' ? '' : ' Read ' + READ + '.'), pass[1], pass[2]]);
+    if (pass) out.push(['Pass or permit', pass[0] + (p.park === 'ask' ? '' : ' Read ' + (pass[3] || READ) + '.'), pass[1], pass[2]]);
     out.push(['Note', 'This map does not know what is closed today. Signs decide.']);
     return out;
   }

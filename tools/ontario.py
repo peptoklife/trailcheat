@@ -122,6 +122,16 @@ def permit(who, motor, name=""):
         return "haliburton", ""
     if "Pukaskwa" in name or "Pukaskwa" in who or who == "Parks Canada" and "Coastal" in name:
         return "pukaskwa", ""
+    if motor and who == "Grey County":
+        return "grey", "Closed December 1 - April 30" if "CP Rail" in name else ""
+    if motor and who.startswith("St. Williams"):
+        return "stwilliams", ""
+    if who == "Conservation Halton":
+        return "halton", ""
+    if who == "Hamilton Conservation Authority":
+        return "hamilton", ""
+    if who.startswith("Georgian Bay Islands"):
+        return "gbislands", ""
     if "Eastern Ontario Trails Alliance" in who:
         return "eota", ""
     if motor and re.search(r"\b(ATV|Motorcycle|Off.?road)\b", who):
@@ -133,7 +143,8 @@ def permit(who, motor, name=""):
 
 # Uses that the park's own page says otherwise (read December 27, 2026): name -> (taken away, added)
 USES = {"La Cloche Silhouette Trail": ("Paddling", ""),             # https://www.ontarioparks.ca/park/killarney/activities : a hiking trail
-        "Stubb's Falls Trail": ("", "Snowshoeing"), "Mayflower Lake Trail": ("", "Snowshoeing")}       # https://www.ontarioparks.ca/park/arrowhead/activities
+        "Stubb's Falls Trail": ("", "Snowshoeing"), "Mayflower Lake Trail": ("", "Snowshoeing"),       # https://www.ontarioparks.ca/park/arrowhead/activities
+        "Tiny Trail": ("All-Terrain Vehicles (ATV)", "")}           # the township says no ATVs or side-by-sides on it (https://www.tiny.ca/node/1234 and /node/42, read December 28, 2026)
 
 
 def bare(name):
@@ -372,14 +383,13 @@ def main():
         if g is None or not g.intersects(square):
             continue
         uses = [u.strip() for u in (p["PERMITTED_USES"] or "").split(",") if u.strip()]
+        less, more = USES.get(" ".join((p["TRAIL_NAME"] or "").split()), ("", ""))
+        uses = [u for u in uses if u != less] + ([more] if more and more not in uses else [])
         ground = [u for u in uses if u in ("Hiking or Walking", "Cycling", "Equestrian", "Portage", "Wheelchair Accessible", "All-Terrain Vehicles (ATV)", "Off-Road Motorcycle")]
         if not ground:                              # skating, paddling, winter only
             continue
         atv, moto = "All-Terrain Vehicles (ATV)" in uses, "Off-Road Motorcycle" in uses
         who, name = " ".join((p["TRAIL_ASSOCIATION"] or "").split()), " ".join((p["TRAIL_NAME"] or "").split())
-        if name in USES:
-            less, more = USES[name]
-            uses = [u for u in uses if u != less] + ([more] if more and more not in uses else [])
         pass_, dates = permit(who, atv or moto, name)
         both = moto or pass_ in ("ganaraska", "northumberland")         # both forests' own pages speak of motorcycles
         note = ". ".join(x for x in ("ATVs only" if atv and not both else "", dates) if x)
@@ -407,7 +417,7 @@ def main():
     # Inside a city (areas.TOWNS): the river, ravine and waterfront trails, not every park's path and not the bicycle lanes beside streets
     town = lambda g: areas.in_metro(back(*g.interpolate(0.5, normalized=True).coords[0]))
     whole_km = Counter()
-    least = 2 if areas.AREA in ("toronto", "york", "niagara") else 0.9      # km: a smaller town's waterfront trail is what people come for (Owen Sound)
+    least = 2 if areas.AREA in ("toronto", "york", "niagara", "hamilton", "ottawa", "ottawawest", "longpoint") else 0.9      # km: a smaller town's waterfront trail is what people come for (Owen Sound)
     for q, g in otn:
         whole_km[q["org"], q["name"]] += g.length / 1000
     otn = [(q, g) for q, g in otn if q["motor"] is True or not CITY.match(q["org"] or "") or not town(g) or whole_km[q["org"], q["name"]] >= least and not LANES.search(q["name"] or "")]

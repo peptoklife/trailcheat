@@ -860,6 +860,16 @@ AREAS = {     # west, south, east, north
     "temagamieast": {"name": "Temagami town and the White Bear Forest", "box": (-79.80, 46.805, -79.00, 47.385), "open": (-79.80, 46.900, -79.40, 47.250), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
     "toronto": {"name": "Toronto, Rouge National Urban Park and Mississauga", "box": (-79.80, 43.325, -79.00, 43.905), "open": (-79.30, 43.760, -79.05, 43.900), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
     "york": {"name": "York Regional Forest, Barrie and Lake Simcoe", "box": (-79.80, 43.905, -79.00, 44.485), "open": (-79.50, 43.950, -79.15, 44.250), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "collingwood": {"name": "Collingwood, Wasaga Beach, Awenda and the Simcoe County forests", "box": (-80.60, 44.485, -79.80, 45.065), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "hamilton": {"name": "Hamilton, Dundas Valley, Halton’s escarpment and Elora Gorge", "box": (-80.60, 43.325, -79.80, 43.905), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "ottawa": {"name": "Ottawa, the Greenbelt and Larose Forest", "box": (-75.80, 45.065, -75.00, 45.645), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "monocliffs": {"name": "Mono Cliffs, Dufferin County Forest and the Hockley Valley", "box": (-80.60, 43.905, -79.80, 44.485), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "sandbanks": {"name": "Sandbanks, Prince Edward County and Napanee", "box": (-77.40, 43.800, -76.60, 44.485), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "ottawawest": {"name": "Ottawa west, Almonte, Carp and Arnprior", "box": (-76.60, 45.065, -75.80, 45.645), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "longpoint": {"name": "Long Point, Norfolk County’s forests, Turkey Point and Brantford", "box": (-80.60, 42.500, -79.80, 43.325), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "pinery": {"name": "Pinery, Grand Bend and the Lake Huron shore", "box": (-82.20, 42.745, -81.40, 43.325), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "rossport": {"name": "Rossport, Schreiber, Terrace Bay and the Casque Isles Trail", "box": (-87.80, 48.545, -87.00, 49.125), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    "quetico": {"name": "Quetico’s Dawson Trail, French Lake and Atikokan", "box": (-91.80, 48.545, -91.00, 49.125), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
     "bancroftsouth": {"name": "Petroglyphs, Silent Lake and Coe Hill", "box": (-78.20, 44.485, -77.40, 45.065), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
     "bancroft": {"name": "Bancroft, Barry’s Bay and Algonquin’s south end", "box": (-78.20, 45.065, -77.40, 45.645), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
 }
@@ -1007,6 +1017,10 @@ TOWNS += ((-76.66, 44.20, -76.42, 44.29), (-79.32, 43.12, -79.17, 43.22), (-79.1
           (-76.27, 44.89, -76.23, 44.92), (-76.04, 44.89, -76.00, 44.92),
           (-89.34, 48.34, -89.17, 48.50), (-84.42, 46.48, -84.24, 46.57), (-81.04, 46.46, -80.92, 46.55), (-79.50, 46.28, -79.40, 46.34),            # Thunder Bay; Sault Ste. Marie; Sudbury; North Bay
           (-79.80, 43.49, -79.22, 43.92), (-79.22, 43.68, -79.17, 43.79), (-79.52, 44.00, -79.40, 44.10), (-79.74, 44.33, -79.62, 44.42), (-79.10, 43.81, -79.00, 43.90))   # Toronto with Mississauga and Brampton (the Rouge stays whole); Newmarket; Barrie; Ajax. Before them: Kingston; St. Catharines and Thorold; Niagara Falls; Welland; Port Colborne; Grimsby; Peterborough; Oshawa; Bowmanville; Lindsay; Cobourg; Trenton; Belleville; Owen Sound; Orillia; Perth; Smiths Falls
+# Ontario: Hamilton; Burlington; Kitchener; Cambridge; Guelph; Milton; Georgetown; Brantford; Kanata; Ottawa inside the Greenbelt; Orleans; Barrhaven. The Dundas Valley, Halton's
+# parks, the South March Highlands and the Greenbelt stay outside: people come for their paths
+TOWNS += ((-79.945, 43.17, -79.80, 43.28), (-79.90, 43.30, -79.80, 43.40), (-80.62, 43.38, -80.43, 43.53), (-80.40, 43.33, -80.26, 43.42), (-80.32, 43.49, -80.19, 43.58), (-79.90, 43.49, -79.80, 43.55),
+          (-79.94, 43.625, -79.87, 43.67), (-80.32, 43.10, -80.19, 43.19), (-75.95, 45.26, -75.85, 45.33), (-75.80, 45.33, -75.60, 45.45), (-75.56, 45.44, -75.44, 45.49), (-75.79, 45.25, -75.68, 45.29))
 
 
 def in_metro(p):
