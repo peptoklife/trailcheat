@@ -316,6 +316,7 @@ MOTOR_NAME = re.compile(r"(?<!non-)(?<!non )\bmotori[sz]ed\b|\bOHV\b|\bATV\b|\bU
 
 
 BY_NAME = "The name says motor vehicles use it. No record here says which ones, or when: ask the ranger district or land manager."      # js/map.js knows these lines by these very words: keep the two the same
+NOT_CONFIRMED = "Motor trail, not confirmed"      # the same trails in Search: also in build_names.py, clean_names.py and js/map.js (RANK)
 
 
 def named_motor(feats, given=False):
@@ -922,6 +923,9 @@ def places():
     if areas.NO_HOMES:                       # the names that came straight from OpenStreetMap too
         import colorado
         rows = [r for r in rows if colorado.public_name(r[0]) == r[0]]
+    guessed, sure = ({n.lower() for f in layer("trails") if f["properties"].get("motor") and (f["properties"].get("about") == BY_NAME) == only for n in (f["properties"].get("name"), f["properties"].get("also")) if n} for only in (True, False))
+    guessed -= sure | {str(f["properties"].get("name") or "").lower() for f in layer("mvum_trails")}
+    rows = [[r[0], NOT_CONFIRMED, *r[2:]] if r[1] == "Motor trail" and r[0].lower() in guessed else r for r in rows]      # its name alone calls it one: Search says so too
     rows = [[now, *r[1:]] for r in rows if (now := old_names.fair(r[0], r[1], old_names.corners(r)))]
     rows.sort(key=lambda r: r[0].lower())
     path = os.path.join(OUT, "places.json")

@@ -2997,7 +2997,7 @@
   var find = $('find'), findBox = $('find-box'), findList = $('find-list'), findNote = $('find-note'), findOpen = $('find-open');
   var pin = null, towns = null, highlights = null, landmarks = null, tried = {}, lists = {}, waiting = 0, missed = '';
   var NEAREST = 9, FARTHER = 12;
-  var RANK = { 'Town or place': 0, 'Motor trail': 0, 'Road or trail': 1, '4x4 road or trail (jeep, UTV)': 0, 'Rough road (street-legal vehicles)': 0, 'Bicycle trail': 0, 'Bicycle and motorcycle trail': 0, 'Motorcycle trail': 0, 'ATV trail': 0, 'Hiking trail': 2, 'Route of several trails': 2, 'Wilderness': 1, 'Park': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
+  var RANK = { 'Town or place': 0, 'Motor trail': 0, 'Motor trail, not confirmed': 0, 'Road or trail': 1, '4x4 road or trail (jeep, UTV)': 0, 'Rough road (street-legal vehicles)': 0, 'Bicycle trail': 0, 'Bicycle and motorcycle trail': 0, 'Motorcycle trail': 0, 'ATV trail': 0, 'Hiking trail': 2, 'Route of several trails': 2, 'Wilderness': 1, 'Park': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
   var HELP = 'Search by name, road number or GPS.';
 
   function readCoords(text) {
@@ -3643,7 +3643,7 @@
       var old = choices.get(props.name);
       if (length && (!old || nearest < old.distance)) {
         choices.set(props.name, { name: props.name, point: point, distance: nearest, length: length, line: line,
-          kind: props.motor ? 'Motor trail' : props.wilderness ? 'Wilderness trail' : 'Trail' });
+          kind: props.motor ? props.about === BY_NAME ? 'Motor trail, not confirmed' : 'Motor trail' : props.wilderness ? 'Wilderness trail' : 'Trail' });
       }
     });
     var sorted = Array.from(choices.values()).sort(function (a, b) { return a.distance - b.distance; });
