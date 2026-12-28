@@ -530,7 +530,7 @@ PLACES = [
      "intro": "Lake of the Clouds, the Escarpment and Lake Superior trails, Summit Peak and the Presque Isle River falls in Porcupine Mountains Wilderness State Park, with Black River Harbor, Ontonagon, Lake Gogebic and the Ottawa National Forest around it.",
      "know": "South Boundary Road is closed to cars in winter, so the Presque Isle side is a long way round then. Bridges and trails can be out after storms. Most of the state’s ORV and snowmobile trails near here are missing from this map.",
      "official": [("Michigan DNR: closures", "https://www.michigan.gov/dnrclosures"), ("Michigan DNR: ORV trails and maps", "https://www.michigan.gov/orvtrails")],
-     "towns": ["Ontonagon", "Bessemer"]},
+     "towns": ["Silver City", "Bessemer"]},
     {"state": "MI", "slug": "isle-royale", "name": "Isle Royale", "areas": ["isleroyale", "rockharbor", "isleroyalesw"],
      "intro": "The island park in Lake Superior: the Greenstone Ridge and Minong Ridge trails, Rock Harbor, Windigo, Feldtmann Lake, McCargoe Cove and the way out to Scoville Point.",
      "know": "The island is reached by boat or seaplane only and is closed to all visitors from November 1 to April 15. Every night there needs a permit, also at anchor. Pets are not allowed, not even on a boat in the park’s waters.",
