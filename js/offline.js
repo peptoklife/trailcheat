@@ -102,7 +102,7 @@
     return Array.from(selected);
   }
   var airports = [];
-  var NAMES = 'layers/names.json', TOWNS = 'layers/towns.json', FAMOUS = 'layers/famous.json', WEIGHTS = 'layers/sizes.json', PERMITS = 'layers/permits.json';
+  var NAMES = 'layers/names.json', TOWNS = 'layers/towns.json', FAMOUS = 'layers/famous.json', WEIGHTS = 'layers/sizes.json', PERMITS = 'layers/permits.json', BORDERS = 'layers/borders.json';
   // Keep the extra fonts beside the saved layers, only for ranges used by these areas.
   var ranges = [256, 512, 768, 5120, 5376, 5632, 8192];
   function glyphFile(start) {
@@ -111,7 +111,7 @@
   function layerFiles(all, recs) {
     var out = ['layers/areas.json'];
     // Search: the landmarks of every area, and every name within about 35 miles (also the summits named in the standing view)
-    out.push(NAMES, TOWNS, FAMOUS, WEIGHTS, AIRPORTS, PERMITS);
+    out.push(NAMES, TOWNS, FAMOUS, WEIGHTS, AIRPORTS, PERMITS, BORDERS);
     airports.forEach(function (a) {              // the terminal of an airport in the saved square (js/airports.js)
       if (recs.some(function (r) { return a.box[0] < r.box[2] && a.box[2] > r.box[0] && a.box[1] < r.box[3] && a.box[3] > r.box[1]; })) out.push('layers/airports/' + a.id + '.json');
     });

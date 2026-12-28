@@ -220,9 +220,9 @@
         else if (p.vehicle) say.push('Trail class in its inventory: ' + p.vehicle + '. Inventory status: ' + (p.status || 'not given') + '. No dates or width limits are listed.');
         if (p.vehicle && p.status !== 'Open') flag = 'not confirmed open';
         var state = p.by || /^State record/.test(p.note || '');      // only the state has it: no listing by BLM
-        if (p.use) say.push((p.by ? 'The state lists it as' : state ? 'Only the state’s record says motor vehicles are allowed. Recorded as' : B.VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as') + ': ' + p.use + '.');
+        if (p.use) say.push((/^OpenStreetMap/.test(p.by || '') ? 'Mapped as' : p.by ? 'The state lists it as' : state ? 'Only the state’s record says motor vehicles are allowed. Recorded as' : B.VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as') + ': ' + p.use + '.');
         var fitsNote = B.useFits(p);
-        var yes = B.closedWords(p.note, { day: day, text: dayText }) || 'listed';
+        var yes = B.listedWords(p, { day: day, text: dayText });
         if (p.motor && p.use && !B.VIA[p.via]) say.push('Motorcycles: ' + (/ATVs only/i.test(p.note || '') ? 'not said, ask' : fitsNote === 'Street-legal' || p.use === 'Not for motor vehicles' ? 'not listed' : yes) + '. ATVs: ' + (fitsNote === 'ATV trail' || fitsNote === 'UTV trail' || fitsNote === 'All vehicles' ? yes : 'not listed') + '. UTVs: ' + (B.utvWidth(p) ? yes + B.utvWidth(p) : fitsNote === 'UTV trail' || fitsNote === 'All vehicles' ? yes : fitsNote === 'ATV trail' ? 'not listed, ask about width' : 'not listed') + '.');
         else if (p.motor && !p.use) say.push('The record does not say which vehicles.');
         if (p.motor && B.VIA[p.via]) { say.push(B.VIA[p.via]); flag = flag || 'not on BLM land here, not listed'; }

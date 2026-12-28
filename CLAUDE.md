@@ -539,6 +539,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
     Terms (read 26 Dec 2026): no warranty, not a legal document, no limit on use stated. Not saved for offline, not in the standing view, not on the sheets.
   - `js/snow.js`: hourly depth and temperature at the USDA SNOTEL station at a ski area (`snotel` and `zone` in `SKI`, and `SNOTEL` in `tools/import_ski.py`). Shown on the ski card and the 3D ski page. Bogus Basin publishes no feed: open lifts and runs are a link to its own page.
 
+- State lines (27 Dec 2026): a border square names only the rule of the state tapped in. `layers/borders.json` comes from `data/state_lines.geojson` through `tools/build_borders.py`
+  (run by `build_state_pages.py`); within 400 m of a line, without the file, or where a state has no outline, every state of the square is named. A new state needs its outline.
+- A trail only a state's list or OpenStreetMap has (`by`) is dashed in "What are you driving?", and its machines say "unconfirmed" (`B.listedWords` in `js/ride.js`), never "listed".
 - Hikes with a permit, timed entry, a season or a closure (27 Dec 2026, asked for by the owner): `layers/permits.json`, written by hand, and `js/permits.js`. Asked for only when a trail is tapped,
   saved or planned, or Search is used. Shown at the top of the popup and on Search's pin, and said in the GPX and KML files and under a planned trip. `aka` holds names people search for ("Half Dome cables").
   Every rule is read on its official page first, put in our own words, and carries the link and the day (`read`); a page that refuses scripts (fs.usda.gov) is left out. Never "you may go", never "no permit needed";

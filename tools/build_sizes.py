@@ -95,7 +95,7 @@ def sizes(root=ROOT):
     for area in index:
         area["files"] = [k for k in area["files"] if not k.endswith(".pack")]
     kinds = sorted({k for a in index for k in a["files"]})
-    return {"v": 1, "site": site(root), "files": {n: size(f"layers/{n}.json") for n in ("areas", "names", "towns", "famous", "permits", *airports(root))}, "kinds": kinds,
+    return {"v": 1, "site": site(root), "files": {n: size(f"layers/{n}.json") for n in ("areas", "names", "towns", "famous", "permits", "borders", *airports(root))}, "kinds": kinds,
             "areas": {a["id"]: [size(f"layers/{a['id']}/{k}.json") if k in a["files"] else None for k in kinds] for a in index}}
 
 

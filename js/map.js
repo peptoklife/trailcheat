@@ -1998,9 +1998,9 @@
       } else row(el, 'Use', p.src === 'NP' ? 'National park trail: not for motor vehicles' : LEGEND[p.wilderness ? 'trailWilderness' : p.motor ? 'trailMotor' : 'trailOther'].label);
       if (p.rating) row(el, 'BLM rating', p.rating);
       var idaho = /^Idaho Parks/.test(p.by || ''), open = /no decision on record/.test(p.note || '') && !p.motor;
-      if (!idaho) row(el, p.by ? 'State lists it as' : /^State record/.test(p.note || '') ? 'Recorded as' : VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as', p.use);
+      if (!idaho) row(el, /^OpenStreetMap/.test(p.by || '') ? 'Mapped as' : p.by ? 'State lists it as' : /^State record/.test(p.note || '') ? 'Recorded as' : VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as', p.use);
       if ((p.motor || (idaho && open)) && p.use) {
-        var fits = window.BCM.useFits(p), all = fits === 'All vehicles', yes = VIA[p.via] ? 'not listed here' : window.BCM.closedWords(p.note) || 'listed';
+        var fits = window.BCM.useFits(p), all = fits === 'All vehicles', yes = VIA[p.via] ? 'not listed here' : window.BCM.listedWords(p);
         if (all || fits === 'Street-legal') machine(el, 'jeep', 'Jeeps, cars and trucks', yes);
         machine(el, 'utv', 'UTVs', window.BCM.utvWidth(p) ? yes + window.BCM.utvWidth(p) : fits === 'UTV trail' || all ? yes : fits === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
         machine(el, 'atv', 'ATVs', fits === 'UTV trail' || fits === 'ATV trail' || all ? yes : 'not listed');
@@ -3920,11 +3920,27 @@
     embed: EMBED, busy: false, actions: [], bars: {}, lines: {}, addMark: addMark, flatBounds: flatBounds, firstOverlay: firstOverlay,
     src: src, held: function (name) { return held[name] && held[name].features; },
     who: WHO, copied: copied, VIA: VIA, doubted: VEHICLES.doubted, doubtWords: doubtWords, RUBICON: RUBICON, isRubicon: isRubicon,        // js/files.js
-    // The American states a spot can lie in, by the square around it: a square on a border counts for each of its states (js/permits.js)
     directoryPending: function () { return !AREAS || !!cells; },
+    // The American states a spot lies in (js/permits.js). In a square on a border the line decides (layers/borders.json, tools/build_borders.py); within about
+    // 400 m of it, or while the lines are not here, each state counts.
     statesAt: function (at) {
-      var seen = {};
-      (AREAS || []).forEach(function (a) { if ((!a.country || a.country === 'United States') && under(a, { lng: at[0], lat: at[1] })) (a.states || []).forEach(function (c) { seen[c] = 1; }); });
+      var seen = {}, k = Math.cos(at[1] * Math.PI / 180), near = 0.0036;
+      function lies(rings) {
+        var inside = false, close = rings.some(function (r) {
+          for (var i = 2; i < r.length; i += 2) {
+            var ax = (r[i - 2] - at[0]) * k, ay = r[i - 1] - at[1], bx = (r[i] - at[0]) * k, by = r[i + 1] - at[1], dx = bx - ax, dy = by - ay;
+            if ((ay > 0) !== (by > 0) && ax - ay * dx / dy > 0) inside = !inside;
+            var t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
+            if (Math.hypot(ax + t * dx, ay + t * dy) < near) return true;
+          }
+          return false;
+        });
+        return close || inside;
+      }
+      (AREAS || []).forEach(function (a) { if ((!a.country || a.country === 'United States') && under(a, { lng: at[0], lat: at[1] })) {
+        var lines = window.BCM.borders && window.BCM.borders[a.id], all = a.states || [], here = lines ? all.filter(function (c) { return !lines[c] || lies(lines[c]); }) : all;
+        (here.length ? here : all).forEach(function (c) { seen[c] = 1; });
+      } });
       return Object.keys(seen).map(function (c) { return { code: c, name: stateNames[c] || c }; });
     },
     // Is this layer's file here for the area at a spot? false: nobody can say what is there. An area without such a file, or outside the United States, has none to wait for.

@@ -75,6 +75,11 @@
     if (!rest) return '';
     return (rest.part ? 'closed at some hours ' : 'closed ') + (given ? 'on ' + given.text : picked ? 'on ' + VEHICLES.dates(day.value.slice(5).replace('-', '/') + '-' + day.value.slice(5).replace('-', '/')).split(' to ')[0] : 'today') + (rest.days ? (rest.part ? ', listed at all hours ' : ', listed ') + VEHICLES.dates(rest.days) : '');
   };
+  // The word for a machine a trail's record names. A trail only a state's list or OpenStreetMap has is dashed on the map, so it is never plainly "listed".
+  B.listedWords = function (p, given) {
+    var closed = B.closedWords(p.note, given), only = /^OpenStreetMap/.test(p.by || '') ? 'only OpenStreetMap has it' : p.by || /State record: motor vehicles allowed/.test(p.note || '') ? 'only a state’s list has it' : '';
+    return !only ? closed || 'listed' : closed ? closed.replace('listed', 'unconfirmed') : 'unconfirmed, ' + only;
+  };
   // The trail kind that holds once the note is read too: the note is the stricter of the two. For the popup and js/files.js.
   B.useFits = function (p) {
     var note = p.note || '', wide = /only vehicles (\d+) inches wide or less/i.exec(note);

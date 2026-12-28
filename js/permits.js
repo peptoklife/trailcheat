@@ -41,14 +41,23 @@
     if (hikes) return Promise.resolve(hikes);
     if (asked) return asked;
     var stop = new AbortController(), late = setTimeout(function () { stop.abort(); }, 15000);
+    // The state lines in border squares, for B.statesAt. Without them, or when they are slow, a border square names the rule of each of its states.
+    var slow = new AbortController(), cut = setTimeout(function () { slow.abort(); }, 4000);
+    var borders = B.borders ? Promise.resolve() : fetch('layers/borders.json', { cache: 'no-cache', signal: slow.signal }).then(function (r) {
+      if (!r.ok || r.headers.get('X-No-Signal')) throw new Error('borders');
+      return r.json();
+    }).then(function (d) { if (d && d.v === 1 && d.areas) B.borders = d.areas; }).catch(function () {});
+    borders.then(function () { clearTimeout(cut); });
     asked = fetch('layers/permits.json', { cache: 'no-cache', signal: stop.signal }).then(function (r) {
       if (!r.ok || r.headers.get('X-No-Signal')) throw new Error('permits');
       return r.json();
     }).then(function (d) {
       if (!d || d.v !== 1 || !Array.isArray(d.hikes) || !d.hikes.length || !d.hikes.every(sound) || !d.states || !Object.keys(d.states).length || !Object.keys(d.states).every(function (c) { return rule(d.states[c]); })) throw new Error('permits');
-      hikes = d.hikes; states = d.states;
-      document.dispatchEvent(new Event('bcm:permits'));
-      return hikes;
+      return borders.then(function () {
+        hikes = d.hikes; states = d.states;
+        document.dispatchEvent(new Event('bcm:permits'));
+        return hikes;
+      });
     });
     asked.then(function () { clearTimeout(late); }, function () { clearTimeout(late); asked = null; });
     return asked;
@@ -90,9 +99,12 @@
     lines.forEach(function (l) {
       var last = null;
       l.forEach(function (q, i) {
-        if (last && i < l.length - 1 && Math.abs(q[0] - last[0]) + Math.abs(q[1] - last[1]) < 0.02) return;      // about a mile
+        // Every 300 m or so, also between the points of a long straight piece: B.statesAt names both states within 400 m of a line, so no crossing is missed.
+        var far = last ? Math.abs(q[0] - last[0]) + Math.abs(q[1] - last[1]) : 0, n = Math.min(5000, Math.max(1, Math.ceil(far / 0.003))), at = [], from = last || q;
+        if (last && i < l.length - 1 && far < 0.003) return;
+        for (var j = 1; j <= n; j++) at.push([from[0] + (q[0] - from[0]) * j / n, from[1] + (q[1] - from[1]) * j / n]);
         last = q;
-        B.statesAt(q).forEach(function (c) {
+        [].concat.apply([], at.map(B.statesAt)).forEach(function (c) {
           if (seen[c.code]) return;
           seen[c.code] = 1;
           var s = stateRule(c);
