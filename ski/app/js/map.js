@@ -247,15 +247,29 @@
           'text-field': ['step', ['zoom'], '', 14.5, ['get', 'name']], 'text-font': FONT, 'text-size': 12, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 2.4, 'text-max-width': 12, 'text-optional': true },
         paint: Object.assign({ 'text-color': '#12306b' }, halo) });
 
+      function dotsTo(p, f) {                        // pixels from the finger to the line, as it is drawn
+        var g = f.geometry, best = 1e9;
+        (g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : []).forEach(function (c) {
+          var a, b, i, x, y, t;
+          for (i = 0; i < c.length; i++) {
+            b = map.project(c[i]);
+            if (i) { x = b.x - a.x; y = b.y - a.y; t = Math.max(0, Math.min(1, ((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y || 1))); best = Math.min(best, Math.hypot(a.x + x * t - p.x, a.y + y * t - p.y)); }
+            a = b;
+          }
+        });
+        return best;
+      }
       var TAP = ['places', 'hit-lifts', 'hit', 'areas'];
       map.on('click', function (ev) {
-        var p = ev.point, hit;
+        var p = ev.point, hit, dots = 99;
+        if (look && look.sky(p)) return;          // looking around: a tap on the sky is no spot
         TAP.some(function (id) {
           var pad = id === 'places' ? 8 : 0;
-          hit = map.queryRenderedFeatures([[p.x - pad, p.y - pad], [p.x + pad, p.y + pad]], { layers: [id] })[0];
+          hit = map.queryRenderedFeatures([[p.x - pad, p.y - pad], [p.x + pad, p.y + pad]], { layers: id === 'hit-lifts' ? ['hit-lifts', 'hit'] : [id] });
+          hit = id === 'hit-lifts' ? hit.map(function (f) { return [dotsTo(p, f), f]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x, i) { if (!i) dots = x[0]; return x[1]; })[0] : hit[0];
           return hit;
         });
-        var lift = (!hit || hit.source !== 'places') && explore && explore.cable && explore.cable(p, ev.lngLat);
+        var lift = (!hit || hit.source !== 'places') && explore && explore.cable && explore.cable(p, ev.lngLat, dots <= 5 ? Math.max(3, dots) : 16);
         if (lift) show1(ev.lngLat, 'lifts', lift); else if (hit) show1(ev.lngLat, hit.source, whole(hit));
       });
       TAP.forEach(function (id) {
@@ -279,10 +293,12 @@
       $('bg').addEventListener('click', function () { background(bg === 'photo' ? 'topo' : 'photo'); });
       extras = window.SkiExtras({ map: map, data: data, base: base, files: files, geo: geo, toast: toast, sheet: sheet, boundsOf: boundsOf });
       if (window.SkiExplore) explore = window.SkiExplore({ map: map, data: data, base: base, files: files, toast: toast, sheet: sheet, boundsOf: boundsOf, extras: extras, go: go, closePopup: function () { if (open) open.remove(); } });
+      if (window.SkiLook && explore) look = window.SkiLook({ map: map, geo: geo, data: data, base: base, files: files, tiles: tiles, toast: toast, sheet: sheet, colors: COLOR, explore: explore.look,
+        closePopup: function () { if (open) open.remove(); }, spot: function () { return open && open.isOpen() ? open.getLngLat() : null; } });
       box.dataset.ready = 'true';
     });
 
-    var open, extras, explore;
+    var open, extras, explore, look;
     // Every tap gets a small bubble. A named run has a page of its own too: facts are the numbers on it.
     function show1(at, source, f) { popup(at, source, f, explore && explore.facts && source === 'runs' && explore.facts(f.properties.name)); }
     function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -341,6 +357,7 @@
         var m = document.createElement('button'); m.type = 'button'; m.className = 'btn'; m.textContent = 'More about this run';
         m.addEventListener('click', function () { explore.run(p.name); }); d.appendChild(m);
       }
+      if (look) look.offer(d, at);
       open = new maplibregl.Popup({ maxWidth: '280px' }).setLngLat(at).setDOMContent(d).addTo(map);
       if (facts) { var mine = open; facts.light(true); open.on('close', function () { if (open === mine) facts.light(false); }); }
     }
