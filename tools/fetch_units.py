@@ -5,7 +5,6 @@ Sources, both public domain: USGS PAD-US 4.1 (names and outlines) and the Forest
 ("Uinta-Wasatch-Cache National Forest"). Only a name, a kind and one point inside the place are kept: in the square of ours that holds most of it.
 A place that a square's own list (places.json) already has as a park is left out by tools/build_names.py, not here."""
 import collections
-import functools
 import json
 import os
 import re
@@ -15,7 +14,8 @@ import urllib.parse
 import urllib.request
 
 import areas
-from shapely.geometry import Polygon, box
+import shapely
+from shapely.geometry import LinearRing, MultiLineString, box
 from shapely.ops import unary_union
 
 PAD = "https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/%s/FeatureServer/0/query"
@@ -57,9 +57,9 @@ def main():
                 got += 1
                 name = " ".join((f["attributes"][field] or "").split())
                 if kind(name):
-                    rings = [Polygon(r).buffer(0) for r in (f.get("geometry") or {}).get("rings", []) if len(r) > 3]
+                    rings = [LinearRing(r) for r in (f.get("geometry") or {}).get("rings", []) if len(r) > 3]
                     if rings:                           # a ring inside another is land left out
-                        parts[name].append(functools.reduce(lambda a, b: a.symmetric_difference(b), rings))
+                        parts[name].append(shapely.build_area(MultiLineString(rings)).buffer(0))
         if got != count or not count:
             raise SystemExit(f"{url}: {got} of {count}")
         print(got, "records", flush=True)
