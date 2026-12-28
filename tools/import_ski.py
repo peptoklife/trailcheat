@@ -187,7 +187,7 @@ NO_PEAKS = {"jackson-hole": ["Apres Vous Mountain"]}
 # Run names spelled as on the resort's own map or pages
 NAMES = {"alta": {"Collin's Face": "Collins Face"}, "jackson-hole": {"Dicks Ditch": "Dick's Ditch", "Rawlin's Bowl": "Rawlins Bowl"}}
 # Places the finished page gives restrooms, but where neither OpenStreetMap nor the resort's own pages mark any
-NO_RESTROOMS = {"snowbird": ["Mid Gad Restaurant"]}
+NO_RESTROOMS = {"snowbird": ["Mid Gad Restaurant"], "sierra-at-tahoe": ["Smokehouse"]}
 # "Open today" on the finished page goes to the resort's front page; this is its report (opened in a browser on 27 December 2026)
 REPORTS = {"crystal-mountain": ("https://www.crystalmountainresort.com/", "https://www.crystalmountainresort.com/the-mountain/mountain-report-and-webcams"),
            "mt-hood-meadows": ("https://www.skihood.com/the-mountain/conditions-report", "https://www.skihood.com/mountain-report")}
