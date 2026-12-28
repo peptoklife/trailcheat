@@ -440,6 +440,8 @@ class Join:
                 p["motor"] = False
                 p.pop("note", None)
                 p["differ"] = "BLM limits it to some vehicles and has not said which. Idaho Parks lists it as not for motor vehicles. The stricter is shown."
+            elif note.startswith("Motor use not confirmed"):      # fetch_trails.BESIDE: this list settles it
+                p.pop("note")
             self.tally("trails: now known as not for motors")
         elif forest:
             p["differ"] = "The Forest Service's motor route data does not show it as a motor route. The printed motor vehicle use map decides."
