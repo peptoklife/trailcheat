@@ -27,14 +27,14 @@ import tempfile
 import areas
 
 HOME = os.path.expanduser("~/.cache/trailcheat")
-FILES = ("region", "southwest", "states-east", "states-south", "states-lakes", "switzerland")          # <name>.osm.pbf, and <name>.json that says which states it holds: the first that holds them all is read
+FILES = ("region", "southwest", "states-east", "states-south", "states-lakes", "switzerland", "ontario")          # <name>.osm.pbf, and <name>.json that says which states it holds: the first that holds them all is read
 CODE = {"idaho": "ID", "montana": "MT", "oregon": "OR", "nevada": "NV", "washington": "WA", "utah": "UT", "wyoming": "WY", "california": "CA", "colorado": "CO",
         "arizona": "AZ", "new-mexico": "NM",
         "south-dakota": "SD", "new-hampshire": "NH", "vermont": "VT", "west-virginia": "WV", "maine": "ME", "new-york": "NY", "massachusetts": "MA",
         "virginia": "VA", "kentucky": "KY", "maryland": "MD", "ohio": "OH", "pennsylvania": "PA",
         "arkansas": "AR", "oklahoma": "OK", "texas": "TX", "tennessee": "TN", "north-carolina": "NC", "michigan": "MI", "minnesota": "MN", "wisconsin": "WI",
-        "switzerland": "CH", "liechtenstein": "LI"}      # https://download.geofabrik.de/europe.html for the last two
-ABROAD = ("switzerland", "liechtenstein")      # never in the US region file: python3 tools/osm_local.py --make switzerland switzerland liechtenstein
+        "switzerland": "CH", "liechtenstein": "LI", "ontario": "ON"}      # https://download.geofabrik.de/europe.html for the last two
+ABROAD = ("switzerland", "liechtenstein", "ontario")      # never in the US region file: python3 tools/osm_local.py --make switzerland switzerland liechtenstein
 # every tag a question may start from; the points and lines these are made of come along
 KEEP = ["w/highway", "w/waterway=river,stream", "nwr/leisure=slipway,marina", "nwr/man_made=pier,tower",
         "nwr/tourism=camp_site,caravan_site", "nwr/amenity=fuel,hospital,clinic,ranger_station,parking",

@@ -59,6 +59,21 @@ PREFERRED = {
     "sundquist": {"Royal Blue"},
     "tahoe": {"Rubicon Trail", "Tahoe Rim Trail"},
     "yosemite": {"John Muir Trail", "Half Dome", "Clouds Rest", "Mist Trail"},
+    # Ontario
+    "algonquin": {"Track and Tower Trail", "Mizzy Lake Trail", "Centennial Ridges Trail", "Lookout Trail", "Booth's Rock Trail", "Barron Canyon Trail", "Western Uplands Backpacking Trail", "Highland Backpacking Trail", "Algonquin Logging Museum Trail"},
+    "barroncanyon": {"Barron Canyon Trail", "Barron Canyon", "High Falls Trail"},
+    "huntsvilleon": {"Stubb's Falls Trail", "Big Bend Lookout Trail", "Seguin Recreational Trail"},
+    "haliburton": {"Haliburton County Rail Trail", "Victoria Rail Trail Corridor", "Somerville Tract"},
+    "calabogie": {"K & P Trail", "Eagles Nest Lookout", "Ottawa Valley Recreational Trail"},
+    "tobermory": {"Bruce Trail", "The Grotto", "Georgian Bay Trail", "Marr Lake Trail", "Flowerpot Island"},
+    "lionshead": {"Bruce Trail", "Lion's Head"},
+    "killarney": {"La Cloche Silhouette Trail", "The Crack", "The Crack Trail", "Recollet Falls Trail"},
+    "killarneywest": {"Cup and Saucer", "La Cloche Silhouette Trail"},
+    "kingston": {"Rideau Trail", "Cataraqui Trail", "K & P Trail"},
+    "perthon": {"Rideau Trail", "Cataraqui Trail", "Slide Lake Trail", "Ottawa Valley Recreational Trail"},
+    "niagara": {"Bruce Trail", "Niagara Glen Nature Reserve"},
+    "ganaraska": {"Ganaraska Hiking Trail", "Ganaraska Forest"},
+    "northumberland": {"Northumberland Forest Trails", "Hastings Heritage Trail"},
     "moab": {"White Rim Road", "Hidden Valley", "Slickrock", "Elephant Hill"},
 }
 TRAILS = {"Hiking trail", "Motor trail", "Snowmobile trail", "Road or trail", "Route of several trails"}
@@ -75,6 +90,16 @@ def destinations():
             names.add(trail["name"])
             names.update(trail.get("also", []))
     return {plain(name) for name in names}
+
+
+RIDING = "Riding place: read its rules first"      # js/permits.js knows the start of this
+
+
+def riding_places():
+    """Riding places by their official and usual names (data/riding_places.json, kept by hand): area -> rows for famous.json.
+    100: before a town or street that only starts the same. js/permits.js adds the rules; Search does not need them."""
+    with open(os.path.join(areas.ROOT, "data", "riding_places.json")) as f:
+        return {a: [[name, RIDING, x, y, 100] for name, x, y in rows] for a, rows in json.load(f).items()}
 
 
 def long_trails(folder):
@@ -162,6 +187,10 @@ def main():
                     rows.append(row)
         out[a] = rows
         highlights[a] = [row for _, row in featured.values()]
+    for a, rows in riding_places().items():
+        if a not in highlights:
+            raise SystemExit(f"data/riding_places.json: {a} is not on the map")
+        highlights[a] = [r for r in highlights[a] if r[1] != RIDING] + rows
     # the same landmarks once more, a file for each state (an area's first one), so that Search loads only what is near:
     # js/map.js finds the file by "namesIndex" in areas.json, and takes names.json when there is none or nothing near fits
     folder, listing = os.path.join(areas.ROOT, "layers", "names"), os.path.join(areas.ROOT, "layers", "areas.json")

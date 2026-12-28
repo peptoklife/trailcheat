@@ -133,6 +133,10 @@
       <li data-states="UT" hidden><a href="https://www.udottraffic.utah.gov/" target="_blank" rel="noopener noreferrer">Utah roads (UDOT Traffic)</a></li>
       <li data-states="WA" hidden><a href="https://wsdot.com/Travel/Real-time/Map/" target="_blank" rel="noopener noreferrer">Washington roads (WSDOT)</a></li>
       <li data-states="WY" hidden><a href="https://www.wyoroad.info/" target="_blank" rel="noopener noreferrer">Wyoming roads (511)</a></li>
+      <li data-states="ON" hidden><a href="https://511on.ca/" target="_blank" rel="noopener noreferrer">Ontario roads (511)</a></li>
+      <li data-states="ON" hidden><a href="https://weather.gc.ca/" target="_blank" rel="noopener noreferrer">Weather and alerts (Environment Canada)</a></li>
+      <li data-states="ON" hidden><a href="https://www.ontario.ca/page/outdoor-fire-restrictions" target="_blank" rel="noopener noreferrer">Ontario fire bans (Restricted Fire Zones)</a></li>
+      <li data-states="ON" hidden><a href="https://www.ontario.ca/page/recreational-activities-on-crown-land" target="_blank" rel="noopener noreferrer">Ontario rules for Crown land</a></li>
       <li data-states="CH" hidden><a href="https://www.meteoswiss.admin.ch/" target="_blank" rel="noopener noreferrer">Swiss weather and warnings (MeteoSwiss)</a></li>
       <li data-states="CH" hidden><a href="https://www.slf.ch/en/avalanche-bulletin-and-snow-situation/" target="_blank" rel="noopener noreferrer">Swiss avalanche bulletin (SLF)</a></li>
       <li><a href="https://inciweb.wildfire.gov/" target="_blank" rel="noopener noreferrer">Wildfires and incidents (InciWeb)</a></li>
@@ -304,7 +308,7 @@
     <ul class="ride-key" id="ride-key">
       <li><i class="k-open"></i>Listed open to it that day, and under no road closure on our lists</li>
       <li><i class="k-shut"></i>Listed, but under a closure</li>
-      <li id="ride-unsure-key"><i class="k-unsure"></i>Motor route, not certain for this machine: no machine, width or season is named, BLM has a width limit it may not fit, only a state list has it, Idaho Parks’ record says otherwise, or BLM has not decided yet</li>
+      <li id="ride-unsure-key"><i class="k-unsure"></i>Not certain for this machine, tap the line: no machine, width, date or season is named, the Forest Service lists only 4x4s over 50 inches wide, BLM has a width limit it may not fit, only a state list has it, Idaho Parks’ record says otherwise, or BLM has not decided yet</li>
     </ul>
     <p class="bar-small plan-warn" id="ride-shut-out" role="status" hidden></p>
     <p class="bar-small plan-warn" id="ride-place" role="status" hidden></p>
@@ -466,7 +470,9 @@
 <script src="vendor/maplibre-gl/maplibre-gl.js"></script>
 <script src="js/legend.js"></script>
 <script src="js/storage.js"></script>
+<script src="js/vehicles.js"></script>
 <script src="js/pack.js"></script>
+<script src="js/ontario.js"></script>
 <script src="js/map.js"></script>
 <script src="js/permits.js"></script>
 <script src="js/layers.js"></script>

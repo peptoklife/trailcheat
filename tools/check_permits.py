@@ -56,6 +56,8 @@ def main():
     hikes = data["hikes"]
     with open(os.path.join(ROOT, "layers", "areas.json")) as f:
         areas = json.load(f)
+    with open(os.path.join(ROOT, "data", "riding_places.json")) as f:
+        riding = json.load(f)
     areas = {a["id"]: a for a in (areas["areas"] if isinstance(areas, dict) else areas)}
     with open(os.path.join(ROOT, "js", "permits.js")) as f:
         hosts = set(re.findall(r"'([a-z0-9.-]+\.[a-z]+)'", f.read().split("HOSTS = [")[1].split("]")[0]))
@@ -103,6 +105,8 @@ def main():
         if (datetime.date.today() - read).days > 120:
             old.append(h["id"])
         for name, x, y in h.get("aka", []):
+            if h.get("ride") and [name, x, y] not in riding.get(h["area"], []):
+                wrong(f"{name} is not in data/riding_places.json: Search would not find it")
             if not any(b[0] <= x <= b[2] and b[1] <= y <= b[3] for b in parts):
                 wrong(f"{name} is outside the box")
         if h["area"] not in areas:

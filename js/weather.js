@@ -1,4 +1,5 @@
 /* The forecast for any spot, from the National Weather Service, with its warnings and the snow depth there (NOAA's daily snow model).
+   In Ontario: the forecast of Environment and Climate Change Canada for the nearest town it has one for, with the alerts that hold at the spot (canada()).
    Nothing is asked for until the visitor taps "Weather and snow". Then the spot, rounded to about 300 feet, goes to those two servers and to nobody else. */
 (function () {
   'use strict';
@@ -44,7 +45,7 @@
       var b = el('button', p.isDaytime ? 'wx-day' : 'wx-day wx-night', '', list);
       b.type = 'button';
       el('strong', '', p.name, b);
-      el('span', 'wx-temp', (p.isDaytime ? 'High ' : 'Low ') + p.temperature + '°' + (p.temperatureUnit || 'F'), b);
+      el('span', 'wx-temp', p.temperature === '' ? '' : (p.label != null ? p.label : p.isDaytime ? 'High ' : 'Low ') + p.temperature + '°' + (p.temperatureUnit || 'F'), b);
       el('span', '', p.shortForecast, b);
       el('small', '', [rain(p) && 'Rain or snow ' + rain(p), p.windSpeed && 'Wind ' + wind(p.windSpeed)].filter(Boolean).join(' · '), b);
       b.addEventListener('click', function () { choose(p, b); });
@@ -82,6 +83,55 @@
     if (forecast) showForecast(forecast);
     if (typeof depthMetres === 'number') showDepth();
   });
+  // Ontario: Environment and Climate Change Canada (api.weather.gc.ca, Data Server End-use Licence: credit it, and give its alerts unaltered).
+  // Its forecasts are for towns: the nearest one is shown, with its distance. No snow depth there: said, never left out in silence.
+  var CREDIT_CA = 'Contains information licenced under the Data Server End-use Licence of Environment and Climate Change Canada.';
+  function en(v) { return v && v.en != null ? v.en : ''; }
+  function canada(at, me) {
+    var lat = +at.lat.toFixed(3), lng = +at.lng.toFixed(3), API = 'https://api.weather.gc.ca/collections/', km = function (c) { return Math.hypot((c[0] - lng) * Math.cos(lat * Math.PI / 180), c[1] - lat) * 111.2; };
+    link.textContent = 'Environment Canada'; link.href = 'https://weather.gc.ca/';
+    function towns(d, more) {
+      return get(API + 'citypageweather-realtime/items?f=json&limit=60&bbox=' + [lng - d * 1.4, lat - d, lng + d * 1.4, lat + d].map(function (v) { return v.toFixed(2); }).join(','), 2, me).then(function (r) {
+        var near = (r.features || []).filter(function (f) { return f.geometry && f.geometry.type === 'Point' && f.properties.forecastGroup && (f.properties.forecastGroup.forecasts || []).length; });
+        return near.length || !more ? near : towns(d * 4, false);
+      });
+    }
+    towns(0.6, true).then(function (near) {
+      if (me !== job) return;
+      if (!near.length) { out.textContent = 'No Environment Canada forecast near this spot.'; return; }
+      near.sort(function (a, b) { return km(a.geometry.coordinates) - km(b.geometry.coordinates); });
+      var f = near[0], p = f.properties, g = p.forecastGroup, made = new Date(en(g.timestamp)), far = Math.round(km(f.geometry.coordinates)), page = en(p.url);
+      out.textContent = 'Forecast for ' + en(p.name);
+      sub.textContent = 'The nearest town with a forecast, about ' + (B.units.metric ? far + ' km' : Math.round(far / 1.609) + ' mi') + ' away: it can differ here. Environment Canada' +
+        (isFinite(made) ? ', issued ' + made.toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '') + '. Snow depth is not available for Ontario. ' + CREDIT_CA;
+      if (/^https:\/\/weather\.gc\.ca\//.test(page)) { link.href = page; link.textContent = 'Full forecast'; }
+      days(g.forecasts.map(function (x) {
+        var t = ((x.temperatures || {}).temperature || [])[0] || {}, night = /night/i.test(en(x.period.textForecastName));
+        return { name: en(x.period.textForecastName), isDaytime: !night, label: en(t['class']) === 'low' ? 'Low ' : en(t['class']) === 'high' ? 'High ' : '', temperature: en(t.value), temperatureUnit: 'C',
+          shortForecast: en((x.abbreviatedForecast || {}).textSummary), detailedForecast: en(x.textSummary) };
+      }));
+    }).catch(function () {
+      if (me !== job) return;
+      out.textContent = 'The forecast did not load.';
+      sub.textContent = navigator.onLine === false ? 'It needs signal.' : 'Their server may be busy. Try again.';
+      $('wx-again').hidden = false;
+    });
+    var d = 0.001;
+    get(API + 'weather-alerts/items?f=json&limit=50&skipGeometry=true&bbox=' + [lng - d, lat - d, lng + d, lat + d].map(function (v) { return v.toFixed(3); }).join(','), 2, me).then(function (r) {
+      if (me !== job) return;
+      if (!Array.isArray(r.features)) throw new Error('no list');
+      var on = r.features.map(function (f) { return f.properties; }).filter(function (p) { return p.status_en !== 'ended' && !(Date.parse(p.expiration_datetime) < Date.now()); });
+      on.forEach(function (p) {
+        var box = el('details', '', '', warn), name = p.alert_name_en || p.alert_short_name_en || 'weather alert';
+        el('summary', '', name.charAt(0).toUpperCase() + name.slice(1) + (p.feature_name_en ? ': ' + p.feature_name_en : ''), box);
+        el('p', '', p.alert_text_en || 'Read it at weather.gc.ca.', box);
+      });
+      warn.hidden = !on.length;
+    }).catch(function () {
+      if (me !== job) return;
+      el('p', '', 'Weather alerts did not load: check them before you go.', warn); warn.hidden = false;
+    });
+  }
   function load(at) {
     forecast = depthMetres = null;
     drop();
@@ -96,6 +146,7 @@
       link.href = 'https://www.meteoswiss.admin.ch/';
       return;
     }
+    if (B.region().id === 'ON') { canada(at, me); return; }
     link.textContent = 'Full forecast';
     link.href = 'https://forecast.weather.gov/MapClick.php?lat=' + at.lat.toFixed(3) + '&lon=' + at.lng.toFixed(3);
     depth({ lat: at.lat.toFixed(3) * 1, lng: at.lng.toFixed(3) * 1 }, me);
