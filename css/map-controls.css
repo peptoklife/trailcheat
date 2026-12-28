@@ -1058,6 +1058,13 @@
 }
 #around-hide { font-size: 13px; padding: 0; }
 
+/* A trip stays open behind a spot. Preserve its view and scroll position
+   so closing the popup returns to the same point in the trip. */
+.map-page:has(#map .spot-menu) #plan-bar:not([hidden]) {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* A wide-screen spot card can open directly under the controls. */
 @media (min-width: 701px) {
   .map-page #map .maplibregl-popup.spot-menu {
