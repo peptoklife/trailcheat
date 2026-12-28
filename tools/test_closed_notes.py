@@ -116,10 +116,23 @@ assert br.Records().match(LINE, "East High Chaparral Road")[1] is False, "two cl
 br.layer = lambda layer, area=None: []
 print("one closed road in several pieces: 4 of 4 cases right")
 
-# A road along the edge of a wilderness that is cut at a closure: its pieces do not become wilderness trails
+# A road that is cut at a closure: a piece on the edge of a wilderness does not become a wilderness trail, one well inside it does (Paiute, 767 m from the edge)
 class East:
     at = staticmethod(lambda p: p[1] >= LINE[5][1])
-assert br.in_wilderness(East, LINE[5:]) and not br.in_wilderness(East, LINE), "the whole way decides"
+    def __init__(self, deep):
+        self.edge = lambda p: deep
+near, deep = East(8), East(767)
+assert not br.in_wilderness(near, LINE, LINE[5:]) and br.in_wilderness(deep, LINE, LINE[5:]) and not br.in_wilderness(deep, LINE, LINE[:6]), "the edge, or well inside"
+goes_in, along = East(0), East(0)          # as measured: a track into the Kingston Range, and a road along an edge
+for ground, depths in ((goes_in, [54, 100, 140, 209, 254]), (along, [9, 49, 96, 38, 17])):
+    ground.edge = lambda p, d=dict(zip([tuple(q) for q in br.middles(LINE[4:])], depths)): d[tuple(p)]
+    ground.at = lambda p: p[1] >= LINE[4][1]
+assert br.in_wilderness(goes_in, LINE, LINE[4:]) and not br.in_wilderness(along, LINE, LINE[4:]), "the middle one of the depths"
+assert br.in_wilderness(near, LINE[5:], LINE[5:]) and not br.in_wilderness(deep, LINE, LINE), "a way that was not cut: as before"
+square = br.Ground()
+x0, y0 = br.BOX[0] + .1, br.BOX[1] + .1
+square.paint({"type": "Polygon", "coordinates": [[[x0, y0], [x0 + .1, y0], [x0 + .1, y0 + .1], [x0, y0 + .1], [x0, y0]]]}, 1)
+assert abs(square.edge([x0 + .05, y0 + .001]) - .001 * br.KY) < 1, "metres to the edge"
 
 # BLM's own records can disagree (data/blm_disagree.geojson): there the map and the planner warn, or say what BLM's page says, and the rest of the same line stays closed
 import blm_disagree as bd

@@ -300,10 +300,11 @@ PUBLIC, TRIBAL, MILITARY = 1, 2, 3
 class Ground:
     def __init__(self):
         self.w, self.h = int((BOX[2] - BOX[0]) * KX / DOT) + 2, int((BOX[3] - BOX[1]) * KY / DOT) + 2
-        self.dots = bytearray(self.w * self.h)
+        self.dots, self.shapes = bytearray(self.w * self.h), []
 
     def paint(self, geometry, value):
         polys = [geometry["coordinates"]] if geometry["type"] == "Polygon" else geometry["coordinates"]
+        self.shapes.append(polys)
         for poly in polys:
             cross = {}
             for ring in poly:
@@ -319,6 +320,19 @@ class Ground:
                     i, j = max(0, round(x0)), min(self.w, round(x1))
                     if j > i:
                         self.dots[y * self.w + i:y * self.w + j] = bytes([value]) * (j - i)
+
+    def edge(self, p):
+        """Metres from a point to the nearest edge of what was painted here."""
+        best, x, y = 1e9, p[0] * KX, p[1] * KY
+        for polys in self.shapes:
+            for poly in polys:
+                for ring in poly:
+                    for a, b in zip(ring, ring[1:]):
+                        ax, ay = a[0] * KX - x, a[1] * KY - y
+                        vx, vy = b[0] * KX - x - ax, b[1] * KY - y - ay
+                        t = max(0, min(1, -(ax * vx + ay * vy) / (vx * vx + vy * vy or 1)))
+                        best = min(best, math.hypot(ax + t * vx, ay + t * vy))
+        return best
 
     def at(self, p):
         x, y = int((p[0] - BOX[0]) * KX / DOT), int((p[1] - BOX[1]) * KY / DOT)
@@ -977,10 +991,17 @@ def middles(pts):
     return [pts[len(pts) * k // 6] for k in range(1, 6)] if len(pts) > 5 else [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] for a, b in zip(pts, pts[1:])]
 
 
-def in_wilderness(wild, whole):
-    """Asked of the whole way, not of the pieces that cuts() made of it: a road along the edge of a wilderness (Canyon Route in the Mojave) has pieces that seem to lie inside, and
-    each would be closed to motors and bicycles."""
-    return all(wild.at(p) for p in middles(whole))
+DEEP = 60                               # metres. Measured 28 Dec 2026: the middle one of the depths is 4 to 49 on roads along an edge, 140 and more where a track goes in
+
+
+def in_wilderness(wild, whole, piece):
+    """A piece that cuts() made of a way: in a wilderness if the whole way is, or if the piece goes well inside (the
+    middle one of its depths: it begins at the edge). A road along the edge (Pole Line Road, 8 m outside Cleghorn Lakes) or
+    between two of them (Canyon Route, up to 50 m off) has pieces that only seem to lie inside, and each would be closed to motors and bicycles."""
+    if all(wild.at(p) for p in middles(whole)):
+        return True
+    mids = middles(piece)
+    return len(piece) < len(whole) and all(wild.at(p) for p in mids) and sorted(wild.edge(p) for p in mids)[len(mids) // 2] > DEEP
 
 
 # ---- The network
@@ -1327,7 +1348,7 @@ def build():
             bans.append((listed, not listed and recs.match(pts, called[name], row in big)[1], metres(pts), called[name], recs.table[rec][1], tags_of[row], pts))
         of = without if without is not None and listed and recs.table[rec][2] in UTV_USES else row
         kinds = [land.at(p) for p in middles(pts)]
-        flags = max(set(kinds), key=kinds.count) | (4 if in_wilderness(wild, whole) else 0) | (8 if ford else 0) | (16 if rec is not None and not sure else 0)
+        flags = max(set(kinds), key=kinds.count) | (4 if in_wilderness(wild, whole, pts) else 0) | (8 if ford else 0) | (16 if rec is not None and not sure else 0)
         edges.append([nodes[0], nodes[-1], nodes, of, name, rec, flags])
 
     if bans:
