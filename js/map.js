@@ -445,8 +445,10 @@
     return onScreen(a) || (areaGrid.companions.get(a.id) || []).some(function (o) { return onScreen(o); });
   }
   function flatBounds() {
-    var c = map.getCenter(), el = map.getContainer(), world = 512 * Math.pow(2, map.getZoom());
-    var r = map.getBearing() * Math.PI / 180, cos = Math.abs(Math.cos(r)), sin = Math.abs(Math.sin(r)), w = el.clientWidth, h = el.clientHeight;
+    // MapLibre already knows the viewport size. Reading clientWidth here
+    // would force layout after a panel or status message changes on a pan.
+    var c = map.getCenter(), viewport = map.transform, world = 512 * Math.pow(2, map.getZoom());
+    var r = map.getBearing() * Math.PI / 180, cos = Math.abs(Math.cos(r)), sin = Math.abs(Math.sin(r)), w = viewport.width, h = viewport.height;
     var lng = (w * cos + h * sin) / 2 / world * 360, lat = (w * sin + h * cos) / 2 / world * 360 * Math.cos(c.lat * Math.PI / 180);
     return new maplibregl.LngLatBounds([c.lng - lng, c.lat - lat], [c.lng + lng, c.lat + lat]);
   }
@@ -1844,10 +1846,7 @@
       drawnBy(el, s, p.src, at);
     } else if (s === 'trails') {
       h.textContent = p.name || 'Trail';
-      if (!p.motor) {
-        hikeSummary(el, at, p);
-        window.BCM.mode = 'foot';
-      }
+      if (!p.motor) hikeSummary(el, at, p);
       if (p.shut) row(el, 'Status', 'Its name says closed or abandoned. Do not count on it: ask the land manager.');
       if (p.shut && !p.vehicle) { /* no word about its use: it is not a trail to plan on */ } else if (p.vehicle) {
         row(el, 'Trail class', p.vehicle);
@@ -2134,6 +2133,34 @@
       snotel: '642:WA:SNTL', zone: -8, station: 'Morse Lake, 5,400 ft, 2 miles south', report: 'https://www.crystalmountainresort.com/the-mountain/mountain-report-and-webcams' },
     { id: 'kirkwood', name: 'Kirkwood', state: 'CA', acres: 2300, at: 'ski/kirkwood/', box: [-120.08631, 38.6579, -120.04301, 38.68979],
       snotel: '1067:CA:SNTL', zone: -8, station: 'Carson Pass, 8,360 ft, 4 miles north-east', report: 'https://www.kirkwood.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' },
+    { id: 'mt-hood-meadows', name: 'Mt. Hood Meadows', state: 'OR', acres: 2150, at: 'ski/mt-hood-meadows/', box: [-121.68383, 45.32439, -121.63489, 45.35735],
+      snotel: '651:OR:SNTL', zone: -8, station: 'Mt Hood Test Site, 5,380 ft, 3 miles south-west', report: 'https://www.skihood.com/mountain-report' },
+    { id: 'bridger-bowl', name: 'Bridger Bowl', state: 'MT', acres: 2000, at: 'ski/bridger-bowl/', box: [-110.93293, 45.80053, -110.89541, 45.83229],
+      snotel: '929:MT:SNTL', zone: -8, station: 'Sacajawea, 6,610 ft, 4 miles north', report: 'https://bridgerbowl.com/weather' },
+    { id: 'sierra-at-tahoe', name: 'Sierra-at-Tahoe', state: 'CA', acres: 2000, at: 'ski/sierra-at-tahoe/', box: [-120.10084, 38.78652, -120.05711, 38.80578],
+      snotel: '463:CA:SNTL', zone: -8, station: 'Echo Peak, 7,650 ft, 4 miles north', report: 'https://sierraattahoe.com/lifts-trails-grooming/' },
+    { id: 'mission-ridge', name: 'Mission Ridge', state: 'WA', acres: 2000, at: 'ski/mission-ridge/', box: [-120.43173, 47.27363, -120.39169, 47.29311],
+      snotel: '507:WA:SNTL', zone: -8, station: 'Grouse Camp, 5,390 ft, 4 miles west', report: 'https://www.missionridge.com/mountain-report/' },
+    { id: 'summit-at-snoqualmie', name: 'The Summit at Snoqualmie', state: 'WA', acres: 1994, at: 'ski/summit-at-snoqualmie/', box: [-121.4454, 47.38091, -121.39621, 47.44837],
+      snotel: '672:WA:SNTL', zone: -8, station: 'Olallie Meadows, 4,010 ft, 3 miles south', report: 'https://www.summitatsnoqualmie.com/mountain-report' },
+    { id: 'silverton', name: 'Silverton Mountain', state: 'CO', acres: 1819, at: 'ski/silverton/', box: [-107.67261, 37.85927, -107.6431, 37.88923],
+      snotel: '713:CO:SNTL', zone: -8, station: 'Red Mountain Pass, 11,060 ft, 3 miles west', report: 'https://silvertonmountain.com/mountain/schedule/' },
+    { id: 'sugar-bowl', name: 'Sugar Bowl', state: 'CA', acres: 1650, at: 'ski/sugar-bowl/', box: [-120.35396, 39.28785, -120.31601, 39.31352],
+      snotel: '428:CA:SNTL', zone: -8, station: 'Css Lab, 6,890 ft, 2.5 miles north-west', report: 'https://www.sugarbowl.com/conditions' },
+    { id: 'lutsen', name: 'Lutsen Mountains', state: 'MN', acres: 1100, at: 'ski/lutsen/', box: [-90.73491, 47.6459, -90.70649, 47.6688], report: 'https://www.lutsen.com/mountain-info/mountain-report' },
+    { id: 'ski-apache', name: 'Ski Apache', state: 'NM', acres: 750, at: 'ski/ski-apache/', box: [-105.81485, 33.38491, -105.78458, 33.40026],
+      snotel: '1034:NM:SNTL', zone: -8, station: 'Sierra Blanca, 10,250 ft, 1 mile north', report: 'https://www.skiapache.com/trail-status/' },
+    { id: 'sunlight', name: 'Sunlight Mountain Resort', state: 'CO', acres: 749, at: 'ski/sunlight/', box: [-107.35108, 39.38217, -107.32769, 39.40107], report: 'https://sunlightmtn.com/explore/mountain-status/' },
+    { id: 'eldora', name: 'Eldora Mountain', state: 'CO', acres: 680, at: 'ski/eldora/', box: [-105.60921, 39.93249, -105.58013, 39.94929],
+      snotel: '564:CO:SNTL', zone: -8, station: 'Lake Eldora, 9,700 ft', report: 'https://www.eldora.com/the-mountain/current-conditions/trail-lift-status/' },
+    { id: 'brian-head', name: 'Brian Head Resort', state: 'UT', acres: 665, at: 'ski/brian-head/', box: [-112.86319, 37.67999, -112.8308, 37.70227],
+      snotel: '1154:UT:SNTL', zone: -8, station: 'Brian Head, 10,040 ft, 1 mile south-west', report: 'https://www.brianhead.com/weather-conditions-webcams/lifts-and-trails/' },
+    { id: 'ski-santa-fe', name: 'Ski Santa Fe', state: 'NM', acres: 660, at: 'ski/ski-santa-fe/', box: [-105.802, 35.78555, -105.7771, 35.79709],
+      snotel: '922:NM:SNTL', zone: -8, station: 'Santa Fe, 11,480 ft, 1 mile south', report: 'https://skisantafe.com/conditions/lift-trail-report' },
+    { id: 'mt-baldy', name: 'Mt. Baldy', state: 'CA', acres: 600, at: 'ski/mt-baldy/', box: [-117.62177, 34.26514, -117.6022, 34.28207], report: 'https://mtbaldyresort.com/mountain-report' },
+    { id: 'pajarito', name: 'Pajarito Mountain', state: 'NM', acres: 550, at: 'ski/pajarito/', box: [-106.40565, 35.88461, -106.3752, 35.89978],
+      snotel: '708:NM:SNTL', zone: -8, station: 'Quemazon, 9,500 ft, 2 miles north', report: 'https://www.pajarito.ski/weather-conditions-webcams/lifts-and-trails/' },
+    { id: 'ski-cooper', name: 'Ski Cooper', state: 'CO', acres: 480, at: 'ski/ski-cooper/', box: [-106.30173, 39.34626, -106.27584, 39.36249], report: 'https://www.skicooper.com/snow-trail-report/' },
     // Acres: the ski area outline on OpenStreetMap (way 1274871384), measured. No snow station within 5 miles, no page with what is open
     { id: 'wasatch-peaks-ranch', name: 'Wasatch Peaks Ranch', state: 'UT', closed: 'Private: members and their guests only. No public access.', acres: 1550, at: 'ski/wasatch-peaks-ranch/', box: [-111.8529, 41.0829, -111.8061, 41.1082] }];
   // Backcountry maps (tools/import_backcountry.py): not ski areas, no patrol. beside: the ski areas whose card links to it.
