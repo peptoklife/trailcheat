@@ -142,7 +142,7 @@ def bare(name):
 
 
 PLACES = {"Town": "Town or place", "Village": "Town or place", "City": "Town or place", "Hamlet": "Town or place", "Settlement": "Town or place", "Compact Rural Community": "Town or place",
-          "Dispersed Rural Community": "Town or place", "Community": "Town or place", "Locality": "Town or place", "Police Village": "Town or place", "Lake": "Lake", "Lac": "Lake", "Lakes": "Lake", "Pond": "Lake", "Ponds": "Lake", "Reservoir": "Reservoir",
+          "Dispersed Rural Community": "Town or place", "Community": "Town or place", "Urban Community": "Town or place", "Suburban Community": "Town or place", "Locality": "Town or place", "Police Village": "Town or place", "Lake": "Lake", "Lac": "Lake", "Lakes": "Lake", "Pond": "Lake", "Ponds": "Lake", "Reservoir": "Reservoir",
           "Bay": "Bay", "Baie": "Bay", "Harbour": "Bay", "Cove": "Bay", "Inlet": "Bay", "Island": "Island", "Islands": "Island", "Point": "Cape", "Peninsula": "Cape", "Head": "Cape", "Falls": "Falls", "Chute": "Falls", "Chutes": "Falls",
           "Rapids": "Rapids", "Rapides": "Rapids", "Hill": "Summit", "Hills": "Summit", "Mountain": "Summit", "Mountains": "Summit", "Mount": "Summit", "Peak": "Summit", "Summit": "Summit", "Cliff": "Cliff", "Cliffs": "Cliff", "Bluff": "Cliff",
           "Bluffs": "Cliff", "Ridge": "Ridge", "Escarpment": "Ridge", "Canyon": "Valley", "Gorge": "Valley", "Valley": "Valley", "Cave": "Cave", "Caves": "Cave", "Lookout": "Viewpoint", "Beach": "Beach", "Portage": "Portage", "Portages": "Portage",
@@ -152,7 +152,10 @@ MOTORWAY = re.compile("motorway|trunk|primary|secondary|tertiary")
 # Whose a local reserve or forest is. Its own name says it is public, or an official page did (read 27 Dec 2026: rvca.ca, leedsgrenville.com's forest map, lakeheadca.com,
 # heritagetrust.on.ca, simcoe.ca). The others (land trusts, nature clubs, research forests) are shaded too, and a tap says that this map does not know whose they are.
 PUBLIC = re.compile(r"\bconservation (area\w*|reserve|park)\b|^frontenac provincial park$|\b(county|regional|community|municipal|township|town) (forest|tract)|management area|"
-                    r"^(ganaraska|limerick) forest|^wishart conservation forest|fleetwood creek|^scout valley|^north barr forest tract", re.I)
+                    r"^(ganaraska|limerick) forest|^wishart conservation forest|fleetwood creek|^scout valley|^north barr forest tract|^niagara glen|"
+                    # the York Regional Forest, as york.ca lists its tracts, and Niagara Parks' own page (both read 28 Dec 2026)
+                    r"^(bendor and graves|brown hill|clarke|cronsberry|dainty|davis drive|eldred king|hall|happy valley|hollidge|metro road|mitchell|north|patterson|pefferlaw|porritt|robinson|"
+                    r"scout|zephyr (north|south)) tract$", re.I)
 NO_PARK = re.compile(r"\bski\b|\bwaterworks\b|\btrails?( system| map)?$|^crown land\b|^dofasco", re.I)      # a business, a trail, a parcel: not shaded
 
 
@@ -292,6 +295,9 @@ def main():
         return make_valid(metres(out)) if out is not None and not out.is_empty else None
 
     every = [o for k in ("way", "relation") for o in osm[k].values() if o.get("tags")]
+    for o in every:            # the province's record of this park stops in 2018, at 19 of its 79 square kilometres; the volunteers' outline has all of it (measured 28 Dec 2026)
+        if o["tags"].get("boundary") == "national_park" and o["tags"].get("name") == "Rouge National Urban Park" and (g := area(o)) is not None:
+            claim("National park", "Rouge National Urban Park", g.intersection(frame))
     for o in every:
         t = o["tags"]
         name = t.get("name", "")
