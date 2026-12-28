@@ -193,6 +193,8 @@ def main():
         parts = h.get("parts", [h["box"]])
         if any(not (b[0] < b[2] and b[1] < b[3]) for b in parts) or [f(b[i] for b in parts) for i, f in enumerate((min, min, max, max))] != h["box"]:
             wrong("its parts do not fit its box")
+        if len(h.get("roads", h.get("way", []))) != len(h.get("way", [])) or h.get("highways", 0) > len(h.get("clear", [])):
+            wrong("its road names or highways do not fit its lines")
         for ring in [q for p in h.get("shape", []) for q in p]:
             if len(ring) < 4 or ring[0] != ring[-1] or not all(any(b[0] <= x <= b[2] and b[1] <= y <= b[3] for b in parts) for x, y in ring):
                 wrong("a ring of its shape is not closed or leaves its parts")
