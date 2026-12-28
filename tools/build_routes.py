@@ -306,7 +306,7 @@ def season(p):
     """["N", name, "11/01-03/31"] for a motor trail on a state's list with closed days in its note. The list opens nothing in the planner, but its closed days count."""
     if not p.get("by") or not p.get("motor") or p.get("wilderness"):
         return None
-    days = re.findall(r"State record: closed (\w+) (\d+) - (\w+) (\d+)", p.get("note") or "")
+    days = re.findall(r"\bclosed ([a-z]{3,9}) (\d+) - ([a-z]{3,9}) (\d+)", p.get("note") or "", re.I)
     when = lambda m, d: f"{datetime.datetime.strptime(m[:3], '%b').month:02d}/{int(d):02d}"
     return ["N", p.get("name") or "", ",".join(when(a, b) + "-" + when(c, d) for a, b, c, d in days)] if days else None
 
