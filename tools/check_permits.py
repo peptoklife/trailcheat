@@ -21,7 +21,7 @@ walkers and cyclists, with "bike" to trips by bicycle, with "lines" only on a ta
 two groups is two places, the second with "twin", the id of the first: names and ground stay the same.
 "aside": route numbers that the words use only to say where a closure ends.
 "ground": closed to everyone, on foot too: said at any tap and pin inside, with or without a land record and whatever is switched off, and as CLOSED GROUND at the start of the name of a track in a saved file.
-"alertfor": ["foot", "bicycle"] where the closure told in "alert" is for walkers and cyclists too, ["bicycle"] for cyclists only: a trip of theirs then says it at the top. Without it an alert is for motor vehicles.
+"alertfor": ["foot", "bicycle"] where the closure told in "alert" is for walkers and cyclists too, ["bicycle"] for cyclists only: a trip of theirs then says it at the top. With a motor kind in it ("motorcycle") the alert is for the kinds named, and for no other. Without it an alert is for motor vehicles.
 "whom": who a closure is for, in the heading, where the order excepts some vehicles or people ("vehicles 60 inches wide or more"). "wide": the order closes the ground this many metres to both sides of "way" too (its words say it in feet). "alertway": the trails an alert is about, where the boxes hold more than the closed ground; the alert comes only to a trip along them. "clear": lines of a road or trail the order leaves out; a trip on them
 is not told of the closure beside it ("clearfor": only these kinds of trip).
 "states": what a state asks of an off-highway vehicle, one sentence each ("say", "by", "link", "more", "read"). A state that is not there gets
@@ -251,8 +251,8 @@ def main():
             wrong("walk is the agency's reason for a road closed to vehicles, in a few words, and not beside foot")
         if (h.get("foot") or h.get("bike")) and not h.get("ride"):
             wrong("foot and bike are for riding places")
-        if "alertfor" in h and not (h.get("alert") and h["alertfor"] in (["foot", "bicycle"], ["bicycle"])):
-            wrong("alertfor names foot and bicycle, or bicycle, and needs an alert")
+        if "alertfor" in h and not (h.get("alert") and h["alertfor"] in (["foot", "bicycle"], ["bicycle"], ["motorcycle"])):
+            wrong("alertfor names foot and bicycle, bicycle or motorcycle, and needs an alert")
         if h.get("ground") and not (h.get("ride") and h.get("foot") and h.get("bike") and h.get("alert") and h.get("alertfor") == ["foot", "bicycle"] and h["names"] == ["*"] and h["rules"][0][0] == "Closed"):
             wrong("ground is for a place closed to everyone: ride, foot, bike, an alert for everyone, every name, and Closed as its first rule")
         for url in [h["link"]] + [m[1] for m in h.get("more", [])]:

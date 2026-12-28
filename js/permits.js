@@ -563,6 +563,8 @@
   // walk: why the road is closed to vehicles, for a trip on foot (above)
   function goes(h, kind) { return kind === 'foot' || kind === 'bicycle' ? !h.ride || !!h.foot || !!h.bike && kind === 'bicycle' : !!h.ride || !!h.road; }
 
+  // An alert for certain machines alone ("alertfor" names one with a motor): null for all others
+  function only(h) { return (h.alertfor || []).some(function (k) { return !/^(foot|bicycle)$/.test(k); }) ? h.alertfor : null; }
   function grounded(h, lines) { return !!h.ground && lines.some(function (l) { return meets(h, l); }); }
 
   B.permits = {
@@ -574,11 +576,11 @@
       });
     },
     state: function (props, lines, source) { return hikes && rides(source, props) ? ruled(lines) : []; },
-    alerts: function () { return (hikes || []).filter(function (h) { return alert(h); }).map(function (h) { return { say: alert(h), boxes: boxes(h), marks: (h.marks || []).filter(function (m) { return !/^(over|off|later)$/.test(stage(m[3], m[4], today(h))); }), along: !!h.along }; }); },
+    alerts: function () { return (hikes || []).filter(function (h) { return alert(h); }).map(function (h) { return { say: alert(h), only: only(h), boxes: boxes(h), marks: (h.marks || []).filter(function (m) { return !/^(over|off|later)$/.test(stage(m[3], m[4], today(h))); }), along: !!h.along }; }); },
     // On foot or by bicycle: only the alerts that are meant for them too ("alertfor")
     tripAlerts: function (lines, kind, day, runs) {
       var out = [];
-      trod((hikes || []).filter(function (h) { return h.alert && (!/^(foot|bicycle)$/.test(kind) || (h.alertfor || []).indexOf(kind) >= 0); }).map(function (h) { return h.alertway ? Object.assign({}, h, { way: h.alertway }) : h; }), lines, kind, runs).forEach(function (h) {
+      trod((hikes || []).filter(function (h) { return h.alert && (only(h) || /^(foot|bicycle)$/.test(kind) ? (h.alertfor || []).indexOf(kind) >= 0 : true); }).map(function (h) { return h.alertway ? Object.assign({}, h, { way: h.alertway }) : h; }), lines, kind, runs).forEach(function (h) {
         [alert(h), day ? alert(h, day) : ''].forEach(function (a) { if (a && out.indexOf(a) < 0) out.push(a); });
       });
       return out;
