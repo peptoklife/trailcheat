@@ -90,14 +90,17 @@
     return null;
   }
 
-  // How high the ground stands against the sky the way the visitor looks, in degrees. Kept for a quarter of a degree.
-  var line = { key: '', up: 0 };
+  // How high the ground stands against the sky the way the visitor looks, in degrees. Kept for a quarter of a degree. top counts the nearest 300 m too.
+  var line = { key: '', up: 0, top: 0 };
   function skyline() {
-    var key = Math.round(head * 4) + '/' + eye.x + '/' + eye.y + '/' + Math.round(eye.alt), best = -0.2;
-    if (line.key === key && demTiles) return line.up;
-    walk(Math.sin(head * RAD), Math.cos(head * RAD), FAR, function (d, up) { if (d > 300) best = Math.max(best, (up - drop(d)) / d); });
-    line = { key: key, up: Math.atan(best) / RAD };
-    return line.up;
+    var key = Math.round(head * 4) + '/' + eye.x + '/' + eye.y + '/' + Math.round(eye.alt), best = -0.2, near = -0.2;
+    if (line.key === key && demTiles) return line;
+    walk(Math.sin(head * RAD), Math.cos(head * RAD), FAR, function (d, up) {
+      var a = (up - drop(d)) / d;
+      if (d > 300) best = Math.max(best, a); else near = Math.max(near, a);
+    });
+    line = { key: key, up: Math.atan(best) / RAD, top: Math.atan(Math.max(best, near)) / RAD };
+    return line;
   }
 
   // How high the ground stands in the way of the visitor's look, the near ground too: the middle of three ways, or one rock would lift the view.
@@ -112,9 +115,10 @@
     return hill.up;
   }
   // Where the ground ahead rises and would fill the picture, the view tilts by itself until the skyline is a third of the way down. A drag up or down by hand always wins, until the visitor stands somewhere else.
-  var usual = 0, byHand = false, tilting = 0;
+  var usual = 0, byHand = false, tilting = 0;                // usual: where level ground sits, as a share of the height under the middle, so that it stays there when a phone is turned sideways
+  function share() { return (Math.tan((look - AXIS) * RAD) + Math.tan(AXIS * RAD)) * cam.f / cam.h; }
   function upMost(wide) { return Math.max(Math.max(wide, STEEP) + AXIS - wide / 2, rise()); }      // how far up place() lets the view go without zoom
-  function level() { return Math.min(upMost(lens()), Math.max(usual, Math.atan(Math.tan((rise() - AXIS) * RAD) - cam.h / 6 / cam.f) / RAD + AXIS)); }
+  function level() { return Math.min(upMost(lens()), Math.atan(Math.max(usual * cam.h / cam.f - Math.tan(AXIS * RAD), Math.tan((rise() - AXIS) * RAD) - cam.h / 6 / cam.f)) / RAD + AXIS); }
   function tiltUp() {
     if (!on || arriving || byHand || mag > 1 || drag || Math.abs(level() - look) < 0.5) return;
     cancelAnimationFrame(tilting);
@@ -136,7 +140,7 @@
   function place(event) {
     var tr = map.transform, h = tr.height, wide = lens(), f = 0.5 * h * mag / Math.tan(wide / 2 * RAD), fov = 2 * Math.atan(0.5 * h / f) / RAD;
     var most = Math.max(Math.max(wide, STEEP) + AXIS - fov / 2, rise());      // the highest the top edge can look is the same at every zoom. Below a slope as far as its top
-    if (mag > 1) most = Math.min(most, Math.max(skyline() + fov * 0.25, 0));      // zoomed in, the hills stay on the screen: not only sky
+    if (mag > 1) most = Math.min(most, Math.max(skyline().top + fov * 0.25, 0));      // zoomed in, the hills stay on the screen: not only sky
     look = Math.max(LOW, Math.min(most, look));
     var axis = Math.min(look, AXIS), shift = look > AXIS ? f * Math.tan((look - AXIS) * RAD) : 0;
     // Finer pictures of the hills as they come nearer. Never past the map's own limit: MapLibre would cut the number, and the camera would slide off the spot.
@@ -371,7 +375,7 @@
     hill.key = line.key = '';              // finer or farther ground may have come: look at it anew
     settleEye();
     build();
-    tiltUp();
+    if (!following) tiltUp();              // turning with the phone, follow() brings the tilt along
     var half = Math.atan(cam.w / 2 / cam.f) / RAD + 12;
     lookedAt = head;
     stale = false;
@@ -453,7 +457,7 @@
     if (!on || arriving) return;
     var to = Math.max(1, Math.min(NEARER, mag * times)), was = cam.f, now = was * to / mag;
     if (Math.abs(to - mag) < 1e-4) return;
-    var r = map.getCanvas().getBoundingClientRect(), X = x === undefined ? 0 : x - r.left - cam.w / 2, Y = y === undefined ? Math.max(-cam.h / 2, Math.min(cam.h / 2, was * Math.tan((skyline() - look) * RAD))) : cam.h / 2 - (y - r.top);
+    var r = map.getCanvas().getBoundingClientRect(), X = x === undefined ? 0 : x - r.left - cam.w / 2, Y = y === undefined ? Math.max(-cam.h / 2, Math.min(cam.h / 2, was * Math.tan((skyline().top - look) * RAD))) : cam.h / 2 - (y - r.top);
     B.closeSpot();
     mag = to;
     if (!following) head = norm(head + (Math.atan(X / was) - Math.atan(X / now)) / RAD);
@@ -624,7 +628,7 @@
       look = Math.atan(0.18 * cam.h / cam.f) / RAD;
     }
     place();
-    usual = look;                          // after place(): never more than it allows, or the tilt would start again and again
+    usual = share();                        // after place(): never more than it allows, or the tilt would start again and again
     look = level();
     limits(true);
     map.terrain.pointCoordinate = function (p) { return pick(p).at; };
