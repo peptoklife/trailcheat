@@ -31,6 +31,7 @@ rmSync(OUT, { recursive: true, force: true });
 mkdirSync(join(OUT, 'layers', 'airports'), { recursive: true });
 for (const d of ['js', 'css', 'vendor', 'icons', 'assets']) cpSync(join(SITE, d), join(OUT, d), { recursive: true });
 cpSync(join(SITE, 'favicon.svg'), join(OUT, 'favicon.svg'));
+for (const f of ['front.js', 'motion.js']) { must(!read('map.html').includes('js/' + f) && !read('sources/index.html').includes('js/' + f), f + ' is needed after all'); rmSync(join(OUT, 'js', f)); }      // the front page only
 
 // Lists for the whole country go along, so Search and the list of places work before anything was ever loaded. The layers of the areas do not (2.8 GB).
 const lists = ['areas', 'names', 'towns', 'famous', 'permits', 'sizes', 'airports/index'].map((n) => 'layers/' + n + '.json');

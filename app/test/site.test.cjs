@@ -45,5 +45,5 @@ async function look(browser, before) {
   console.log('files that differ from ' + WITH + ': ' + changed.join(', '));
   for (const k of Object.keys(was)) { try { assert.deepStrictEqual(now[k], was[k]); console.log('same ' + k); } catch (e) { failed++; console.log('DIFFERENT ' + k + '\n' + e.message.slice(0, 900)); } }
   assert.deepStrictEqual(now.track[0][4], [3]); console.log('track: ' + now.track.map((x) => x[1]).join(' | '));
-  console.log('errors:', now.errors.length, 'hosts:', now.hosts.join(' ')); process.exit(failed || now.app !== 'undefined' ? 1 : 0);
+  console.log('errors:', now.errors.length, 'hosts:', now.hosts.join(' ')); process.exit(failed || now.errors.length || now.app !== 'undefined' ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

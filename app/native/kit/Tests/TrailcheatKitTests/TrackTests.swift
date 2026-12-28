@@ -26,6 +26,25 @@ final class Phone: LocationSource {
   let s = l.summary; #expect(s.points == 3 && !s.on && s.end == "user"); #expect(abs(s.metres - 20) < 0.5)
   #expect(l.lines(from: 0).filter { $0.contains("\"s\"") }.count == 2); #expect(l.lines(from: 0).count == s.lines); #expect(l.lines(from: 4).count == s.lines - 4)
 }
+@Test func aLunchStopDoesNotSplitTheTrack() throws {
+  let l = TrackLog(folder: folder()); try l.start(at: t0); try l.add(fix(0, 1))
+  for s in stride(from: 5.0, through: 3600, by: 5) { #expect(try !l.add(fix(s.truncatingRemainder(dividingBy: 4), s))) }      // an hour at the table, heard all the time
+  #expect(try l.add(fix(20, 3605))); #expect(try l.add(fix(40, 3610)))
+  #expect(l.summary.points == 3 && abs(l.summary.metres - 40) < 0.5 && l.lines(from: 0).filter { $0.contains("\"s\"") }.count == 1)
+  #expect(try !l.add(fix(60, 3000)))                                                  // older than the last one heard
+  #expect(try l.add(fix(500, 4000))); #expect(l.lines(from: 0).filter { $0.contains("\"s\"") }.count == 2 && abs(l.summary.metres - 40) < 0.5)      // nothing heard for over 5 minutes: a gap
+}
+@Test func theMapReadsOnlyWhatIsNew() throws {
+  let l = TrackLog(folder: folder()); try l.start(at: t0); for i in 0..<5 { try l.add(fix(Double(i) * 20, Double(i) + 1)) }
+  let all = l.lines(from: 0); #expect(all.count == 6 && l.lines(from: 6).isEmpty)
+  try l.add(fix(200, 10)); try l.add(fix(300, 11)); let new = l.lines(from: 6); #expect(new.count == 2 && l.lines(from: 0) == all + new); #expect(l.lines(from: 7) == [new[1]])
+  try l.clear(); #expect(l.lines(from: 8).isEmpty && l.lines(from: 0).isEmpty); try l.start(at: t0); #expect(l.lines(from: 0).count == 1)
+}
+@Test func aTrackThatCannotBeDeletedStillEndsTheRecording() throws {
+  let f = folder().appendingPathComponent("in"), p = Phone(), r = Recorder(source: p, log: TrackLog(folder: f)); p.access = .allowed; r.start { _ in }; var told = 0; r.trackChanged = { told += 1 }
+  try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: f.path); defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: f.path) }
+  #expect(throws: (any Error).self) { try r.clear() }; #expect(!r.recording && p.modes.last == .idle && told == 1 && r.log.lines(from: 0).count == 2)
+}
 @Test func heightCountsOnlyRealRises() throws {
   let l = TrackLog(folder: folder()); try l.start(at: t0)
   for (i, h) in [1000.0, 1004, 999, 1005, 1012, 1030, 1025, 1032].enumerated() { try l.add(fix(Double(i) * 20, Double(i) * 10 + 1, alt: h)) }

@@ -65,7 +65,7 @@ public final class Recorder {
   private func finish(_ r: Result<Void, Problem>) { let s = starting; starting = nil; s?(r) }
   private func cancel() { attempt += 1; finish(.failure(.stopped)) }
   public func stop() { cancel(); log.stop(); settle(); trackChanged?() }
-  public func clear() throws { cancel(); log.stop(); try log.clear(); settle(); trackChanged?() }
+  public func clear() throws { cancel(); log.stop(); defer { settle(); trackChanged?() }; try log.clear() }      // also when the file could not go: the recording has ended
 
   private func settle() {
     let want: Mode = recording ? .record : (front && !watchers.isEmpty && source.access == .allowed ? .map : .idle)

@@ -24,6 +24,15 @@ let vp = "/VP[<</Type/Viewport/BBox[100 200 500 700]/Measure<</Type/Measure/Subt
   #expect(g.covers(m)); #expect(!g.covers(g.point(lat: 44.2, lon: -117.95))); #expect(!g.covers(g.point(lat: 44.05, lon: -118.01))); #expect(!g.old)
   #expect(abs(g.scale(lat: 44.05, lon: -117.95) - 500 / 11_112) < 0.0005)
 }
+@Test func betweenTheCornersTheKindOfMapCounts() throws {
+  func big(_ gcs: String) throws -> GeoSheet? { try sheet(pdf(vp.replacingOccurrences(of: "GPTS[44 -118 44.1 -118 44.1 -117.9 44 -117.9]", with: "GPTS[44 -118 46 -118 46 -116 44 -116]" + gcs))).geo }
+  let deg = try #require(try big("/GCS<</Type/GEOGCS/EPSG 4326>>")).point(lat: 45, lon: -117); #expect(hypot(deg.x - 300, deg.y - 450) < 0.01, "\(deg)")
+  let up = { (f: Double) in atanh(sin(f * .pi / 180)) }, y = 200 + 500 * (up(45) - up(44)) / (up(46) - up(44))
+  let web = try #require(try big("/GCS<</Type/PROJCS/EPSG 3857/WKT(PROJCS[\"WGS 84 / Pseudo-Mercator\",GEOGCS[\"WGS 84\"],PROJECTION[\"Mercator_1SP\"]])>>")).point(lat: 45, lon: -117); #expect(hypot(web.x - 300, web.y - y) < 0.01 && y < 448.5, "\(web) \(y)")
+  #expect(try big("") == nil); #expect(try big("/GCS<</Type/PROJCS/WKT(PROJCS[\"x\",PROJECTION[\"Polyconic\"]])>>") == nil)       // too large to guess
+  #expect(try big("/GCS<</Type/PROJCS/EPSG 26911/WKT(PROJCS[\"UTM\",PROJECTION[\"Transverse_Mercator\"]])>>") == nil)                  // too large to be exact
+  for g in ["", "/GCS<</Type/GEOGCS>>", "/GCS<</Type/PROJCS/EPSG 26911>>", "/GCS<</Type/PROJCS/WKT(PROJCS[\"x\"])>>"] { #expect(try sheet(pdf(vp.replacingOccurrences(of: "/GPTS", with: g + "/GPTS"))).geo != nil, "\(g)") }       // seven miles: all kinds agree
+}
 @Test func aSheetWithoutPositionSaysSo() throws {
   for bad in ["", "/VP 3", "/VP[<</BBox[0 0 1 1]>>]", vp.replacingOccurrences(of: "/GEO", with: "/RL"), vp.replacingOccurrences(of: "GPTS[44 -118 ", with: "GPTS[44.05 -118 "), vp.replacingOccurrences(of: "44.1 -118 44.1", with: "44 -117.95 44"),
               vp.replacingOccurrences(of: "GPTS[44 ", with: "GPTS["), "/LGIDict<</Projection<</ProjectionType(XX)>>/CTM[(1)(0)(0)(1)(0)(0)]>>"] { #expect(try sheet(pdf(bad)).geo == nil, "\(bad)") }

@@ -104,27 +104,35 @@
   });
 
   // ---- 2. Markers, tracks, trips and choices, kept in a file too
-  var KEPT = 'app-kept', timer = 0, box = window.localStorage, set = Storage.prototype.setItem, drop = Storage.prototype.removeItem, holding = true;
+  var KEPT = 'app-kept', OWED = 'app-owed', change = 0, told2 = false, timer = 0, box = window.localStorage, set = Storage.prototype.setItem, drop = Storage.prototype.removeItem, holding = true;
   function keep() {
     clearTimeout(timer); timer = 0;
     if (holding) return;
     var all = {};
-    for (var i = 0; i < box.length; i++) { var k = box.key(i); if (k !== KEPT) all[k] = box.getItem(k); }
-    A.native('keepWrite', { text: JSON.stringify(all) }).catch(function (e) { if (window.console) console.warn('not kept', e); });
+    for (var i = 0; i < box.length; i++) { var k = box.key(i); if (k !== KEPT && k !== OWED) all[k] = box.getItem(k); }
+    var mine = change;
+    A.native('keepWrite', { text: JSON.stringify(all) }).then(function () { told2 = false; if (mine === change) drop.call(box, OWED); }, function (e) {
+      if (window.console) console.warn('not kept', e);
+      if (told2) return;                             // said once, not at every change
+      told2 = true;
+      whenMap(function () { window.BCM.toast((e && e.code === 'ROOM' ? 'No room left on this phone: your' : 'Your') + ' last change is not safely saved yet. Trailcheat will try again.', true); });
+    });
   }
+  // The file is behind until a write of the newest state succeeded. The mark outlives the app, so the next start writes again.
+  function owe() { change++; try { if (!box.getItem(OWED)) set.call(box, OWED, '1'); } catch (e) { /* no room for the mark: the write itself still follows */ } }
   // On the way out there is no time to wait: js/tools.js and others write their last bit just then.
   var leaving = false, asked2 = false;
   function soon() {
     if (!leaving && document.visibilityState !== 'hidden') { if (!timer) timer = setTimeout(keep, 400); return; }
     if (!asked2) { asked2 = true; Promise.resolve().then(function () { asked2 = false; keep(); }); }
   }
-  Storage.prototype.setItem = function (k, v) { set.call(this, k, v); if (this === box) soon(); };
-  Storage.prototype.removeItem = function (k) { drop.call(this, k); if (this === box) soon(); };
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && timer) keep(); });
+  Storage.prototype.setItem = function (k, v) { set.call(this, k, v); if (this === box) { owe(); soon(); } };
+  Storage.prototype.removeItem = function (k) { drop.call(this, k); if (this === box) { owe(); soon(); } };
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' ? timer : box.getItem(OWED)) keep(); });
   window.addEventListener('pagehide', function () { leaving = true; if (timer) keep(); });
   window.addEventListener('pageshow', function () { leaving = false; });
   // The mark is in the browser's storage: gone means the storage was wiped (or the app is new), and the file has what was there.
-  if (box.getItem(KEPT)) holding = false;
+  if (box.getItem(KEPT)) { holding = false; if (box.getItem(OWED)) keep(); }
   else A.native('keepRead').then(function (d) {
     var had = d.text ? JSON.parse(d.text) : {}, names = Object.keys(had);
     names.forEach(function (k) { set.call(box, k, had[k]); });
@@ -218,8 +226,13 @@
   var ENDED = { closed: 'Recording ended when the app was closed. What was recorded until then is kept.', permission: 'Recording ended: location was turned off for Trailcheat.',
     approximate: 'Recording ended: exact location was turned off for Trailcheat.', room: 'Recording ended: no room left on this phone. Save the track to a file.' };
   var segs = [], seen = 0, shows = null, reading = Promise.resolve();
-  function refresh() {                             // one after another: two at once would count lines twice
-    var next = reading.then(async function () {
+  function inTurn(work) {                          // one after another: two readings at once would count lines twice, and one under way must not bring back a deleted track
+    var next = reading.then(work);
+    reading = next.catch(function (e) { if (window.console) console.warn('track', e); });
+    return next;
+  }
+  function refresh() {
+    return inTurn(async function () {
       var s = await A.native('trackState');
       if (s.lines < seen) { segs = []; seen = 0; }
       if (s.lines > seen) {
@@ -230,8 +243,6 @@
       if (!s.on && ENDED[s.end] && box.getItem('track-ended') !== mark) { said = ENDED[s.end]; box.setItem('track-ended', mark); }
       if (shows) shows({ on: s.on, since: s.since, segs: segs, said: said });
     });
-    reading = next.catch(function (e) { if (window.console) console.warn('track', e); });
-    return next;
   }
   // Before the first recording: what it does, in words, and the person starts it (or not).
   function explain() {
@@ -249,7 +260,10 @@
   A.track = {
     start: function () { return explain().then(function (ok) { return ok ? begin() : refresh(); }); },
     stop: function () { return A.native('trackStop').then(refresh); },
-    clear: function () { return A.native('trackClear').then(function () { segs = []; seen = 0; return refresh(); }); },
+    clear: function () {
+      return inTurn(function () { return A.native('trackClear').then(function () { segs = []; seen = 0; }); })
+        .catch(function () { window.BCM.toast('The track could not be deleted. Try again.', true); }).then(refresh);
+    },
     follow: function (f) { shows = f; refresh(); }
   };
   function begin() { return A.native('trackStart').then(refresh, function (e) { throw new Error(WHY[e.code] || 'Recording did not start. Try again.'); }); }

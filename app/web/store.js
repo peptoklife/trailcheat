@@ -58,11 +58,11 @@
     return new Response(b.slice(0, b.size, e.h['content-type'] || ''), { status: 200, headers: e.h });
   };
   Store.prototype.put = async function (q, answer) {
-    var me = this, u = key(q), h = {}, blob = await answer.blob(), text = await base64(blob), f = fresh(u);
+    var me = this, u = key(q), h = {}, blob = await answer.blob(), f = fresh(u);
     answer.headers.forEach(function (v, k) { if (/^(content-type|x-from|last-modified|etag)$/i.test(k)) h[k.toLowerCase()] = v; });
     return this.inTurn(async function () {
       if (byName[me.name] !== me) return;           // thrown away meanwhile
-      for (var i = 0; i === 0 || i < text.length; i += PIECE) await A.native('storeWrite', { cache: me.name, file: f, data: text.slice(i, i + PIECE), first: i === 0 });
+      for (var i = 0; i === 0 || i < blob.size; i += PIECE) await A.native('storeWrite', { cache: me.name, file: f, data: await base64(blob.slice(i, i + PIECE)), first: i === 0 });      // piece by piece: never the whole file as text
       await me.commit(u, { f: f, n: blob.size, h: h });
     });
   };

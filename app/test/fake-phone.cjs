@@ -53,7 +53,7 @@ exports.start = function (www, data) {
     storeDrop(o) { fs.rmSync(dir(o.cache), { recursive: true, force: true }); return {}; },
     storeFree() { return { free: 20e9 }; },
     keepRead() { if (calls.unread) throw bad('FILE'); return { text: fs.existsSync(kept) ? fs.readFileSync(kept, 'utf8') : '' }; },
-    keepWrite(o) { fs.writeFileSync(kept + '.new', o.text); fs.renameSync(kept + '.new', kept); return {}; },
+    keepWrite(o) { if (calls.keepFull) throw bad('ROOM'); fs.writeFileSync(kept + '.new', o.text); fs.renameSync(kept + '.new', kept); return {}; },
     open(o) { calls.opened.push(o.url); return {}; },
     awake(o) { calls.awake = o.on; return {}; },
     sheets() { calls.sheets++; return {}; },
@@ -69,8 +69,8 @@ exports.start = function (www, data) {
     },
     trackStop() { if (track.on) end('user'); return state(); },
     trackState: state,
-    trackRead(o) { return { lines: track.lines.slice(o.from) }; },
-    trackClear() { Object.assign(track, { lines: [], on: false, since: 0, end: '', endTime: 0 }); return state(); }
+    async trackRead(o) { const lines = track.lines.slice(o.from); if (calls.slowRead) await calls.slowRead; return { lines }; },
+    trackClear() { if (calls.noClear) throw bad('FILE'); Object.assign(track, { lines: [], on: false, since: 0, end: '', endTime: 0 }); return state(); }
   };
   const end = (why) => { const t = Math.floor(Date.now() / 1000); track.lines.push(`{"x":"${why}","t":${t}}`); Object.assign(track, { on: false, end: why, endTime: t }); };
   const server = http.createServer((q, r) => {

@@ -38,16 +38,54 @@ public struct GeoSheet {
       let ground = stride(from: 0, to: g.count, by: 2).map { (g[$0], g[$0 + 1]) }, paper = stride(from: 0, to: l.count, by: 2).map { on(l[$0], l[$0 + 1]) }
       guard ground.allSatisfy({ abs($0.0) < 85 && abs($0.1) <= 180 }) else { continue }
       let lat0 = ground.map(\.0).reduce(0, +) / Double(ground.count), lon0 = ground.map(\.1).reduce(0, +) / Double(ground.count)
-      let pr: (Double, Double) -> (Double, Double) = { mercator($0, $1, lon0: lon0, lat0: lat0, k: 1) }
       let area = abs((b[2] - b[0]) * (b[3] - b[1]))
-      guard area > size, let t = fit(ground.map { pr($0.0, $0.1) }, paper) else { continue }
-      let miss = zip(ground, paper).map { g, p -> Double in let q = pr(g.0, g.1), r = CGPoint(x: q.0, y: q.1).applying(t); return hypot(r.x - p.x, r.y - p.y) }.max()!
-      guard miss < 0.004 * sqrt(area) else { continue }                // the corners do not fit a map without a bend: no position is better than a wrong one
+      guard area > size, let (pr, t) = bend(drawn(m), ground, paper, lat0, lon0, 0.004 * sqrt(area)) else { continue }
       let bounds = numbers(array(m, "Bounds")) ?? [], frame = bounds.count >= 6 && bounds.count % 2 == 0 ? bounds : [0, 0, 0, 1, 1, 1, 1, 0]
       var words = ""; for k in ["GCS", "DCS"] { if let c = dict(m, k) { words += string(c, "WKT") } }
       best = GeoSheet(project: pr, toPage: t, frame: stride(from: 0, to: frame.count, by: 2).map { on(frame[$0], frame[$0 + 1]) }, old: words.contains("1927")); size = area
     }
     return best
+  }
+
+  // Four corners fit more than one kind of map, and between them the kinds can be hundreds of metres apart. So the kind the PDF names counts;
+  // where it names none we know, the position is shown only on a sheet so small that all kinds agree.
+  enum Drawn: CaseIterable { case metres, degrees, web }
+  static let agree = 30.0, widest = 200_000.0                          // metres on the ground
+  static func drawn(_ measure: CGPDFDictionaryRef) -> Drawn? {
+    guard let c = dict(measure, "GCS") else { return nil }
+    let w = string(c, "WKT").uppercased().replacingOccurrences(of: " ", with: "_"), code = Int(number(c, "EPSG") ?? 0)
+    let flat = name(c, "Type") == "PROJCS" || w.hasPrefix("PROJC")
+    if !flat { return name(c, "Type") == "GEOGCS" || w.hasPrefix("GEOG") ? .degrees : nil }
+    if ["TRANSVERSE_MERCATOR", "UTM", "LAMBERT_CONFORMAL", "GAUSS"].contains(where: w.contains) || (32601...32660).contains(code) || (32701...32760).contains(code) || (26901...26923).contains(code) || (26701...26722).contains(code) { return .metres }
+    if w.contains("OBLIQUE") { return nil }
+    return w.contains("MERCATOR") || [3857, 3395, 900913].contains(code) ? .web : nil
+  }
+  static func bend(_ kind: Drawn?, _ ground: [(Double, Double)], _ paper: [CGPoint], _ lat0: Double, _ lon0: Double, _ most: Double) -> ((Double, Double) -> (Double, Double), CGAffineTransform)? {
+    func way(_ k: Drawn) -> (Double, Double) -> (Double, Double) {
+      let east: (Double) -> Double = { let d = $0 - lon0; return d > 180 ? d - 360 : d < -180 ? d + 360 : d }
+      switch k {
+      case .metres: return { mercator($0, $1, lon0: lon0, lat0: lat0, k: 1) }
+      case .degrees: return { (east($1), $0 - lat0) }
+      case .web: return { (east($1), (asinh(tan($0 * .pi / 180)) - asinh(tan(lat0 * .pi / 180))) * 180 / .pi) }
+      }
+    }
+    func fitted(_ k: Drawn) -> (pr: (Double, Double) -> (Double, Double), t: CGAffineTransform, miss: Double)? {
+      let pr = way(k)
+      guard let t = fit(ground.map { pr($0.0, $0.1) }, paper) else { return nil }
+      let miss = zip(ground, paper).map { g, p -> Double in let q = pr(g.0, g.1), r = CGPoint(x: q.0, y: q.1).applying(t); return hypot(r.x - p.x, r.y - p.y) }.max()!
+      return miss < most ? (pr, t, miss) : nil                          // the corners do not fit a map without a bend: no position is better than a wrong one
+    }
+    let la = ground.map(\.0), lo = ground.map(\.1), high = (la.max()! - la.min()!) * 111_195, wide = (lo.max()! - lo.min()!) * 111_195 * cos(lat0 * .pi / 180)
+    if let kind { guard kind != .metres || max(high, wide) < widest, let f = fitted(kind) else { return nil }; return (f.pr, f.t) }
+    let all = Drawn.allCases.compactMap(fitted)
+    guard let best = all.min(by: { $0.miss < $1.miss }) else { return nil }
+    for i in 0...4 { for j in 0...4 {
+      let a = la.min()! + (la.max()! - la.min()!) * Double(i) / 4, o = lo.min()! + (lo.max()! - lo.min()!) * Double(j) / 4
+      func at(_ f: (pr: (Double, Double) -> (Double, Double), t: CGAffineTransform, miss: Double), _ a: Double) -> CGPoint { let q = f.pr(a, o); return CGPoint(x: q.0, y: q.1).applying(f.t) }
+      let p = at(best, a), up = at(best, a + 100 / 111_195.0), metre = hypot(up.x - p.x, up.y - p.y) / 100
+      for f in all { let q = at(f, a); if hypot(q.x - p.x, q.y - p.y) > agree * metre { return nil } }
+    } }
+    return (best.pr, best.t)
   }
 
   // ---- The older form (TerraGo, many USGS sheets)

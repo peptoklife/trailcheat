@@ -170,6 +170,15 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await wait(700); await a.page.evaluate(() => { window.addEventListener('pagehide', () => localStorage.setItem('last-bit', 'here')); window.dispatchEvent(new Event('pagehide')); }); await wait(150);
     assert.strictEqual(JSON.parse(fs.readFileSync(path.join(out, 'data', 'kept.json'), 'utf8'))['last-bit'], 'here');
   });
+  await check('a full phone: what was deleted does not come back, and it is said once', async () => {
+    const kept = path.join(out, 'data', 'kept.json'), file = () => JSON.parse(fs.readFileSync(kept, 'utf8'));
+    await a.page.evaluate(() => { localStorage.setItem('gone', 'marker'); localStorage.setItem('stays', '1'); }); await wait(700); assert.strictEqual(file().gone, 'marker');
+    await a.page.waitForFunction(() => window.BCM.map.style && window.BCM.map.style._loaded);
+    tel.calls.keepFull = true; await a.page.evaluate(() => { localStorage.removeItem('gone'); localStorage.setItem('trip', 'new'); });
+    await a.page.waitForFunction(() => /No room left on this phone: your last change/.test(document.body.innerText)); assert.strictEqual(file().gone, 'marker');
+    tel.calls.keepFull = false; await a.page.reload(); await a.page.waitForFunction(() => window.BCM && window.BCM.map); await wait(700);      // opened again, nothing changed since
+    assert.strictEqual(file().gone, undefined); assert.strictEqual(file().trip, 'new'); assert(!('app-owed' in file())); assert.strictEqual(await a.page.evaluate(() => localStorage.getItem('app-owed')), null);
+  });
   await check('a kept file that cannot be read is never written over', async () => {
     const kept = path.join(out, 'data', 'kept.json'), was = fs.readFileSync(kept, 'utf8');
     tel.calls.unread = true; await a.page.evaluate(() => localStorage.clear()); await wait(700); fs.writeFileSync(kept, was);
@@ -234,6 +243,14 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await check('app closed while recording: said once, and the track is kept', async () => {
     tel.end('closed'); await a.page.reload(); await a.page.waitForFunction(() => window.BCM && window.BCM.held); await says(a.page, /ended when the app was closed/); await says(a.page, /9 points/); await a.page.screenshot({ path: out + '/ended.png' });
     await wait(500); await a.page.reload(); await a.page.waitForFunction(() => window.BCM && window.BCM.held); await says(a.page, /9 points/); assert(!/ended when the app was closed/.test(await a.page.evaluate(() => document.body.innerText)));
+  });
+  await check('delete that fails is said, and one during a slow reading leaves nothing behind', async () => {
+    const twice = () => a.page.evaluate(() => { const b = document.getElementById('track-delete'); b.click(); b.click(); });
+    tel.calls.noClear = true; await twice(); await says(a.page, /The track could not be deleted/); assert(tel.track.lines.length > 0); tel.calls.noClear = false;
+    let go; tel.calls.slowRead = new Promise((y) => { go = y; }); point(30); point(31); await tel.send(a.page, 'track', {}); await wait(200); await twice(); await wait(300); go(); tel.calls.slowRead = null;
+    await a.page.waitForFunction(() => document.getElementById('track-bar').hidden); await wait(400); assert.strictEqual(tel.track.lines.length, 0);
+    assert.deepStrictEqual(await a.page.evaluate(() => [document.getElementById('track-bar').hidden, window.BCM.lines.track().length]), [true, 0]);
+    tel.track.lines.push(`{"s":${T}}`); point(1); point(2); await tel.send(a.page, 'track', {}); await a.page.waitForFunction(() => !document.getElementById('track-bar').hidden);      // a track again, for the next check
   });
   await check('delete takes the track off the phone', async () => { await a.page.click('#track-delete'); await a.page.click('#track-delete'); await a.page.waitForFunction(() => document.getElementById('track-bar').hidden); assert.strictEqual(tel.track.lines.length, 0); });
   await check('PDF maps opens the phone\'s own viewer; the button is big enough', async () => {

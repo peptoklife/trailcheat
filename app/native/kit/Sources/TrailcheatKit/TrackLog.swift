@@ -8,7 +8,7 @@ public struct Fix: Equatable {
 
 /// The one record of the track, in a file. Each point is on the disk before the next one comes: a crash loses at most the last.
 /// Lines: {"s":time} a piece begins; [lon,lat,time,height or null] a point; {"x":"why","t":time} the recording ended.
-/// Rules for a point as in js/tools.js: not rougher than 60 m, not standing still, a pause over 5 minutes begins a new piece.
+/// Rules for a point as in js/tools.js: not rougher than 60 m, not standing still. No position for over 5 minutes begins a new piece; standing still does not.
 public final class TrackLog {
   public struct Summary: Equatable { public var on = false, lines = 0, points = 0, metres = 0.0, climb = 0.0, since: Int? = nil, end: String? = nil, endTime: Int? = nil }
   public private(set) var summary = Summary()
@@ -17,6 +17,8 @@ public final class TrackLog {
   /// `owed`: the line that says how a recording ended, when there was no room for it. `unread`: the file is there but could not be read.
   private var good = 0, owed: String?, unread = false
   private var last: (lon: Double, lat: Double, time: Int)?, low: Double?, handle: FileHandle?
+  private var heard: Int?                       // the last good position, kept or not: somebody at lunch is still heard
+  private var seen = (line: 0, byte: 0)         // where the last reading ended, so the next one does not read the whole file
 
   public init(folder: URL) {
     file = folder.appendingPathComponent("track.jsonl")
@@ -26,7 +28,7 @@ public final class TrackLog {
 
   /// Never throws and never writes: a full phone must still open the app, and the track in it.
   private func load() {
-    summary = Summary(); last = nil; low = nil; good = 0; owed = nil; unread = false
+    summary = Summary(); last = nil; low = nil; heard = nil; seen = (0, 0); good = 0; owed = nil; unread = false
     let data: Data
     do { data = try Data(contentsOf: file) } catch { unread = !Self.missing(error); return }
     for line in data.split(separator: 10, omittingEmptySubsequences: false) {
@@ -48,7 +50,7 @@ public final class TrackLog {
     summary.lines += 1
     return true
   }
-  private func begin(_ t: Int) { last = nil; low = nil; if !summary.on { summary.since = t }; summary.on = true; summary.end = nil; summary.endTime = nil }
+  private func begin(_ t: Int) { last = nil; low = nil; heard = nil; if !summary.on { summary.since = t }; summary.on = true; summary.end = nil; summary.endTime = nil }
   private func count(_ lon: Double, _ lat: Double, _ t: Int, _ alt: Double?) {
     if let l = last { summary.metres += Self.metres(l.lat, l.lon, lat, lon) }
     last = (lon, lat, t); summary.points += 1
@@ -87,13 +89,15 @@ public final class TrackLog {
     let t = Int(f.time.timeIntervalSince1970.rounded())
     if let s = summary.since, t < s - 5, last == nil { return false }       // an old position the phone still had
     if let l = last {
-      if t < l.time || Self.metres(l.lat, l.lon, f.lat, f.lon) < max(6, f.accuracy / 3) { return false }
-      if t - l.time > 300 { try append("{\"s\":\(t)}"); begin(t) }
+      let before = max(heard ?? l.time, l.time)
+      if t < before { return false }
+      if Self.metres(l.lat, l.lon, f.lat, f.lon) < max(6, f.accuracy / 3) { heard = t; return false }
+      if t - before > 300 { try append("{\"s\":\(t)}"); begin(t) }
     }
     let alt = f.altitude.flatMap { ($0.isFinite && (f.altitudeAccuracy ?? 0) >= 0) ? $0.rounded() : nil }
     let lon = (f.lon * 1e6).rounded() / 1e6, lat = (f.lat * 1e6).rounded() / 1e6
     try append(String(format: "[%.6f,%.6f,%d,%@]", locale: Locale(identifier: "en_US_POSIX"), lon, lat, t, alt.map { String(Int($0)) } ?? "null"))
-    count(lon, lat, t, alt)
+    count(lon, lat, t, alt); heard = t
     return true
   }
   private func end(_ why: String, at t: Int) {
@@ -114,8 +118,13 @@ public final class TrackLog {
   }
   /// The lines from number `from` on, so the map only reads what it has not seen.
   public func lines(from: Int) -> [String] {
-    guard let d = try? Data(contentsOf: file) else { return [] }
-    return String(decoding: d.prefix(good), as: UTF8.self).split(separator: "\n").dropFirst(max(0, from)).map(String.init)
+    let at = from == seen.line ? seen : (line: 0, byte: 0)
+    guard good > at.byte, let h = try? FileHandle(forReadingFrom: file) else { return [] }
+    defer { try? h.close() }
+    guard (try? h.seek(toOffset: UInt64(at.byte))) != nil, let d = try? h.read(upToCount: good - at.byte), d.count == good - at.byte else { return [] }
+    let all = String(decoding: d, as: UTF8.self).split(separator: "\n")
+    seen = (at.line + all.count, good)
+    return all.dropFirst(max(0, from - at.line)).map(String.init)
   }
   static func metres(_ a: Double, _ b: Double, _ c: Double, _ d: Double) -> Double {
     let r = Double.pi / 180, x = sin((c - a) * r / 2), y = sin((d - b) * r / 2)
