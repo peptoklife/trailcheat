@@ -299,11 +299,25 @@
   }
   async function copySite(job) {
     var name = 'bcm-site-' + Date.now(), c = await caches.open(name), files = [FONT, 'js/plan-worker.js', 'js/pack-worker.js', 'js/ski3d.js', 'ski/app/js/cable.js'].concat([1, 2, 3, 4, 6, 8].map(function (n) { return 'ski/app/img/lift-' + n + '.svg'; })), seen = {};
-    // The closure lists (about 950 KB) only for a saved area where they say something. On a metered or slow connection the lists saved before stay.
+    // The closure lists (about 950 KB) only for a saved area where they say something.
     var lists = [['js/idaho-closures.json', B.closures], ['js/forest-orders.json', B.orders]].filter(function (l) {
       return !l[1] || list.concat(job.rec || []).some(function (r) { return l[1].covers([r.box[0] - 0.3, r.box[1] - 0.3, r.box[2] + 0.3, r.box[3] + 0.3]); });
     }).map(function (l) { return ROOT + l[0]; });
     try {
+      // On a metered connection keep a complete previous edition, including
+      // the readers for its lists. New readers can require additional regions.
+      if (!job.rec && sparing() && lists.length) {
+        var previous = (await caches.keys()).filter(function (n) { return n.indexOf('bcm-site-') === 0 && n < name; }).sort().reverse();
+        for (var j = 0; j < previous.length; j++) {
+          var old = await caches.open(previous[j]);
+          if (!(await old.match(ROOT + 'copy-is-whole'))) continue;
+          if ((await Promise.all(lists.map(function (u) { return old.match(u); }))).every(Boolean)) {
+            await caches.delete(name);
+            return;
+          }
+          break;
+        }
+      }
       var pages = ['map.html', 'index.html', 'downloads.html'];
       for (var i = 0; i < pages.length; i++) {
         var r = await get(ROOT + pages[i], job, true);
@@ -316,10 +330,6 @@
       files = files.map(function (f) { return new URL(f, ROOT).href; }).filter(function (u) { return u.indexOf(ROOT) === 0 && !seen[u] && (seen[u] = true); });
       files = files.concat(lists);
       await each(files, async function (u) {
-        if (!job.rec && lists.indexOf(u) >= 0 && sparing()) {
-          var had = await caches.match(u);
-          if (had) { await c.put(u, had); return; }
-        }
         var f = await get(u, job, true);
         if (!f) throw new Error('site');
         await put(c, u, f);
