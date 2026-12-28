@@ -3237,30 +3237,113 @@
       return seen[k] ? false : seen[k] = true;
     }).slice(0, 40);
   }
-  // "sedona hikes", "moab jeep trails": what people type is a place and what they want to do there. Only when nothing has the whole name
-  var WANTED = /^(?:(?:hik(?:es?|ing)|trails?|jeep(?:ing)?|4x4|4wd|atvs?|utvs?|ohv|sxs|dirt|bikes?|biking|mtb|mountain|off|road|offroad(?:ing)?|riding|camping|campgrounds?|maps?|near|in|best)(?: |$))+$/;
+  // "sedona hikes", "best jeep trails near moab": what people type is a place and what they want to do there. Only when nothing has the whole name
+  var WANTED = /^(?:(?:the|hik(?:es?|ing)|trails?|jeep(?:ing)?|4x4|4wd|atvs?|utvs?|ohv|orv|sxs|dirt|bikes?|biking|mtb|mountain|off|road|offroad(?:ing)?|riding|camping|campgrounds?|loop|maps?|near|in|around|at|best)(?: |$))+$/;
   function placeIn(text) {
     var words = bare(text).split(' ');
     for (var n = words.length - 1; n > 0; n--) {
-      if (!WANTED.test(words.slice(n).join(' '))) return '';
-      var name = words.slice(0, n).join(' ');
-      if (name.length > 2 && placesFor(name, false).some(function (o) { return o.s < 10; })) return name;
+      for (var from = words.length - n; from >= 0; from--) {      // the longest name first, and of those the one at the end
+        var before = words.slice(0, from).join(' '), after = words.slice(from + n).join(' '), name = words.slice(from, from + n).join(' ');
+        if (before && !WANTED.test(before) || after && !WANTED.test(after) || WANTED.test(name)) continue;
+        if (name.length > 2 && placesFor(name, false).some(function (o) { return o.s < 10; })) return name;
+      }
     }
     return '';
   }
+  // "zion angels landing", "cathedral rock sedona": a place and a name there. Only squares with the place in their title, or that hold it
+  function namedAt(text) {
+    var words = bare(text).split(' ');
+    for (var n = 1; n < words.length; n++) {
+      for (var end = 0; end < 2; end++) {
+        var place = (end ? words.slice(-n) : words.slice(0, n)).join(' ');
+        var name = (end ? words.slice(0, -n) : words.slice(n)).join(' ').replace(end ? / (?:near|in|at)$/ : /^(?:near|in|at) /, '');
+        if (place.length < 3 || WANTED.test(place) || REST.test(place) || name.length < 3) continue;
+        var ids = matches(place).filter(function (o) { return o.s === 0; }).slice(0, 3).map(function (o) { return o.a.id; });
+        var there = matches(name, null, function (a) { return (' ' + bare(a.name) + ' ').indexOf(' ' + place + ' ') >= 0 || ids.indexOf(a.id) >= 0; }).filter(function (o) { return o.s < 30; });
+        if (there.length) return there;
+      }
+    }
+    return [];
+  }
+  // Short and older names that no list has. Only the whole text
+  var OTHER = {
+    rmnp: 'rocky mountain national park', gsmnp: 'great smoky mountains national park', smokies: 'great smoky mountains national park', 'great smokies': 'great smoky mountains national park',
+    'smoky mountain': 'great smoky mountains national park', 'smoky mountains': 'great smoky mountains national park', tetons: 'grand teton national park', 'grand tetons': 'grand teton national park',
+    'clingmans dome': 'kuwohi', bwca: 'boundary waters canoe area wilderness', bwcaw: 'boundary waters canoe area wilderness', jmt: 'john muir trail', pct: 'pacific crest trail',
+    koh: 'king of the hammers', isdra: 'imperial sand dunes recreation area'
+  };
+  function otherName(text) { var q = bare(text).replace(/^the (?=.)/, ''); return Object.prototype.hasOwnProperty.call(OTHER, q) ? OTHER[q] : ''; }
+  function withOther(text, own) {
+    var full = otherName(text);
+    if (!full) return own;
+    var theirs = matches(full).filter(function (o) { return o.s < 10; }).slice(0, 5), here = own.filter(function (o) { return o.s < 10 && o.same && o.near; });      // a summit of that name beside the visitor stays first
+    return here.concat(theirs, own.filter(function (o) { return here.indexOf(o) < 0 && !theirs.some(function (t) { return t.p === o.p; }); })).slice(0, 40);
+  }
+  // How many letters are wrong, left out, too many or swapped. most: farther than that is all the same
+  function slips(a, b, most) {
+    if (Math.abs(a.length - b.length) > most) return most + 1;
+    var before = [], last = [], i, j;
+    for (j = 0; j <= b.length; j++) last[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      var row = [i], least = i;
+      for (j = 1; j <= b.length; j++) {
+        row[j] = Math.min(last[j] + 1, row[j - 1] + 1, last[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], before[j - 2] + 1);
+        least = Math.min(least, row[j]);
+      }
+      if (least > most) return most + 1;
+      before = last; last = row;
+    }
+    return last[b.length];
+  }
+  // "Yosemeti", "Sedonna", "Ocotilo Wells": the town or well-known place spelled nearly so. Only when no list has it
+  function meant(text) {
+    var q = bare(text).replace(/^the (?=.)/, ''), n = q.split(' ').length, most = q.length >= 8 ? 2 : 1, best = null;
+    if (q.length < 5 || /\d/.test(q)) return '';
+    [highlights, towns].forEach(function (all) {
+      Object.keys(all || {}).forEach(function (id) {
+        bareNames(all[id]).names.forEach(function (name, i) {
+          if (name[0] !== q[0]) return;
+          var start = name.split(' ').slice(0, n).join(' '), off = slips(q, start, best ? best.off : most), weight = destinationWeight.get(all[id][i]) || 0;
+          if (off <= most && (!best || off < best.off || off === best.off && weight > best.weight)) best = { off: off, name: start, weight: weight };
+        });
+      });
+    });
+    return best ? best.name : '';
+  }
+  // Nothing has the whole text: a place in it, a name at a place, and another spelling only when every list was asked
+  // (everything): a small creek's right name must not turn into a park
+  function instead(text, everything) {
+    var place = placeIn(text), found = place ? placesFor(place, false).filter(function (o) { return o.s < 10; }) : namedAt(text), told = '';
+    if (!found.length && everything) {
+      var nearly = meant(text);
+      if (nearly) found = placesFor(nearly, false).filter(function (o) { return o.s < 20; });
+      if (found.length) told = found[0].p[0];
+    }
+    return { found: found, told: told };
+  }
   // "Hells Revenge" finds Hell's Revenge, "fins & things" Fins and Things, "steelbender" Steel Bender, "3d" 3-D, "mount manuel" Mt. Manuel
-  function bare(s) { return s.toLowerCase().replace(/['\u2018\u2019`.]/g, '').replace(/\s*&\s*/g, ' and ').replace(/[-\u2013\/,()]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/\bmt\b/g, 'mount'); }
+  // Also "Montana de Oro" Montaña de Oro, "5 Miles of Hell" Five Miles of Hell, "saint mary" St. Mary, "mnt whitney" and "mtwhitney" Mount Whitney
+  function bare(s) {
+    s = s.toLowerCase();
+    if (/[^\x00-\x7f]/.test(s)) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return s.replace(/['\u2018\u2019\u02bb`.]/g, '').replace(/\s*&\s*/g, ' and ').replace(/[-\u2013\/,()]+/g, ' ').replace(/\s+/g, ' ').trim()
+      .replace(/\bmn?t\b/g, 'mount').replace(/^mt(?=[a-z]{4})/, 'mount ').replace(/\bst (?=[a-z])/g, 'saint ')
+      .replace(/^(\d\d?) (?=[a-z])/, function (all, n) { return (' one two three four five six seven eight nine ten eleven twelve'.split(' ')[+n] || n) + ' '; });
+  }
   function hasAll(text, words, code) {        // "Mount Shasta" finds "Mt. Shasta", and "big sky mt" still finds Montana
     var hay = bare(words) + ' ' + code.toLowerCase();
-    return text.toLowerCase().split(/[,\s]+/).every(function (t) { return hay.indexOf(bare(t)) >= 0 || hay.indexOf(t) >= 0; });
+    return text.toLowerCase().split(/[,\s]+/).every(function (t) { return hay.indexOf(/^st\.?$/i.test(t) ? 'saint' : bare(t)) >= 0 || hay.indexOf(t) >= 0; });
   }
   var kinds = new Map();
   var BARE = new WeakMap();                       // a list of names -> its names in bare letters, worked out once
   function bareNames(rows) {
     if (BARE.has(rows)) return BARE.get(rows);
-    var index = { names: [], joined: [], kinds: [] };
+    var index = { names: [], joined: [], kinds: [], the: [] };
     rows.forEach(function (p) {
-      var name = bare(p[0]);
+      var name = bare(p[0]), the = /^the ./.test(name);      // "Narrows" is The Narrows, "The Rubicon" the Rubicon Trail
+      if (the) name = name.slice(4);
+      index.the.push(the);
       var kind = p[1];
       if (!kinds.has(kind)) kinds.set(kind, {
         text: kind.toLowerCase(), rank: RANK[kind] === undefined ? 5 : RANK[kind],
@@ -3274,14 +3357,20 @@
     return index;
   }
   function byMatch(a, b) {
-    return b.first - a.first || a.s - b.s || b.near - a.near || b.weight - a.weight || a.p[0].length - b.p[0].length ||
+    return b.first - a.first || a.s - b.s || b.near - a.near || b.weight - a.weight || b.same - a.same || a.size - b.size ||
       b.route - a.route || b.town - a.town || a.d - b.d;
   }
-  function matches(text, states) {
-    var words = bare(text).split(' ').filter(Boolean), out = [], q = words.join(' '), run = q.replace(/ /g, ''), c = map.getCenter(), k = Math.cos(c.lat * Math.PI / 180);
+  // What may follow the name people use for a riding place or a park: "Jawbone" is Jawbone Canyon OHV Area, "Mesa" is not Mesa Verde
+  var OWN = /^(?:ohv|orv|atv|svra|state vehicular|off highway)\b/;
+  var REST = /^(?:(?:(?:canyon|dunes?|sand|wells|trails?|system|state|national|vehicular|recreation|riding|open|off|highway|vehicle|ohv|orv|atv|svra|areas?|parks?)(?: |$))+|of the .* national park)$/;
+  // inside: only the squares it says yes to
+  function matches(text, states, inside) {
+    var whole = bare(text), the = /^the ./.test(whole);
+    var words = (the ? whole.slice(4) : whole).split(' ').filter(Boolean), out = [], q = words.join(' '), run = q.replace(/ /g, ''), c = map.getCenter(), k = Math.cos(c.lat * Math.PI / 180);
+    var saint = /^st[a-z]{4}/.test(run) ? 'saint' + run.slice(2) : '';      // "stgeorge"
     if (!AREAS || !words.length) return out;
     AREAS.forEach(function (a) {
-      if (states && !(a.states || []).some(function (code) { return states.indexOf(code) >= 0; })) return;
+      if (states && !(a.states || []).some(function (code) { return states.indexOf(code) >= 0; }) || inside && !inside(a)) return;
       var rows = Array.isArray(lists[a.id]) ? lists[a.id] : (landmarks || {})[a.id] || (towns || {})[a.id] || [];
       var featured = (highlights || {})[a.id];
       if (featured && featured.length) matchRows(featured);
@@ -3292,20 +3381,22 @@
         for (var i = 0; i < rows.length; i++) {
           var name = names[i], ok = true;
           for (var w = 0; w < words.length && ok; w++) ok = name.indexOf(words[w]) >= 0 || types[i].text.indexOf(words[w]) >= 0;
-          var close = !ok && run.length > 1 && joined[i].indexOf(run) === 0;       // written as one word, or as two
+          var close = !ok && run.length > 1 && (joined[i].indexOf(run) === 0 || saint && joined[i].indexOf(saint) === 0);       // written as one word, or as two
           if (!ok && !close) continue;
-          var score = close ? (name.length - run.length < 3 ? 0 : 1) : name === q ? 0 : name.indexOf(q) === 0 ? 1 : name.indexOf(words[0]) === 0 || name.indexOf(' ' + words[0]) >= 0 ? 2 : 3;
+          var score = close ? (name.length - (saint || run).length < 3 ? 0 : 1) : name === q ? 0 : name.indexOf(q) === 0 ? 1 : name.indexOf(words[0]) === 0 || name.indexOf(' ' + words[0]) >= 0 ? 2 : 3;
           var p = rows[i], rank = types[i].rank;
           if (rows !== featured && featured && featured.some(function (r) {   // a trail has one row; two valleys may share a name
             if (r[0] === p[0] && /^Riding place/.test(r[1])) return Math.hypot((r[2] - (p.length > 4 ? (p[2] + p[4]) / 2 : p[2])) * k, r[3] - (p.length > 4 ? (p[3] + p[5]) / 2 : p[3])) < 0.12;      // the riding place, not one of its signs or ramps
-            return r[0] === p[0] && r[1] === p[1] && (/trail|road/i.test(p[1]) && !/trailhead/i.test(p[1]) || Math.hypot((r[2] - p[2]) * k, r[3] - p[3]) < 0.01);
+            return r[0] === p[0] && r[1] === p[1] && (/trail|road/i.test(p[1]) && !/trailhead/i.test(p[1]) || Math.hypot((r[2] - (p.length > 4 ? (p[2] + p[4]) / 2 : p[2])) * k, r[3] - (p.length > 4 ? (p[3] + p[5]) / 2 : p[3])) < 0.01);
           })) continue;
           // Common trail names often omit the final word. Keep exact towns first for town lookups.
-          if (name === q + ' trail' && /trail/i.test(p[1])) score = 0;
+          if ((name === q + ' trail' || q === name + ' trail') && /trail/i.test(p[1])) score = 0;
           if (name === q && / pass$/.test(q) && p[1] === 'Gap') rank = 0;
           var weight = destinationWeight.get(p) || 0;
           // "Paiute Trail" is the Paiute ATV Trail System, before two streets of that name: a riding place that starts so and has every word
-          if (words.length > 1 && /^Riding place/.test(p[1]) && name.indexOf(words[0] + ' ') === 0 && words.every(function (w) { return (' ' + name + ' ').indexOf(' ' + w + ' ') >= 0; })) score = 0;
+          var rest = name.indexOf(q + ' ') === 0 ? name.slice(q.length + 1) : '', long = false;      // "Sand Hollow", "Black Canyon"
+          if (/^Riding place/.test(p[1]) && (rest && REST.test(rest) || words.length > 1 && name.indexOf(words[0] + ' ') === 0 && words.every(function (w) { return (' ' + name + ' ').indexOf(' ' + w + ' ') >= 0; }))) { score = 0; long = !!rest && !OWN.test(rest); }
+          if (p[1] === 'Park' && / national park$/.test(rest) && REST.test(rest)) { score = 0; weight = 100; long = true; }
           var first = 0;      // 1 for every town of exactly that name put hamlets before the Rubicon Trail and Moab's Hidden Valley: a town wins by its rank already
           if (p[1] === 'Park') {
             if (name === q + ' national park') { score = rank = 0; weight = 100; first = 2; }      // but "Zion" is the park, before the villages of that name
@@ -3322,20 +3413,34 @@
               continue;
             }
           }
+          var distance = Math.hypot((p[2] - c.lng) * k, p[3] - c.lat), near = distance < 0.25;
+          if (near && !score && name === q && rank <= 2) rank = 0;      // the Pikes Peak beside the visitor, before the famous one
           var value = score * 10 + (weight === 100 ? 0 : rank);
+          if (p[1] === 'Summit' && name === 'mount ' + q) value = 5;      // "Katahdin", but "Washington" is a town first
           if (out.length === 40 && first <= out[39].first && value > out[39].s) continue;
-          var distance = Math.hypot((p[2] - c.lng) * k, p[3] - c.lat);
           keepBest(out, {
             p: p, a: a, s: value, first: first,
             route: types[i].route,
-            town: p[1] === 'Town or place' && a.name.split(/,| and | \(/)[0].toLowerCase() === p[0].toLowerCase() ? 1 : 0,
-            d: distance, near: distance < 0.25 ? 1 : 0, weight: weight
+            town: p[1] !== 'Town or place' ? 0 : a.name.split(/,| and | \(/)[0].toLowerCase() === p[0].toLowerCase() ? 2 : (' ' + bare(a.name) + ' ').indexOf(' ' + bare(p[0]) + ' ') >= 0 ? 1 : 0,
+            d: distance, near: near ? 1 : 0, weight: weight, size: name.length, same: name === q && index.the[i] === the ? 1 : 0, long: long
           }, 40, byMatch);
         }
       }
     });
+    // Hollister Hills lies by the town of Hollister, and "Hollister" is the town. Sand Hollow, Idaho, is far from Sand Hollow State Park.
+    var named = out.filter(function (o) { return o.p[1] === 'Town or place' && o.same; });
+    if (named.length) out.forEach(function (o) {
+      if (o.first && !o.near && named.some(function (t) { return t.near && Math.abs(t.d - o.d) > 0.45; })) o.first = 0;      // in Zion, Ontario, the village
+      if (!o.long) return;
+      var x = o.p.length > 4 ? (o.p[2] + o.p[4]) / 2 : o.p[2], y = o.p.length > 4 ? (o.p[3] + o.p[5]) / 2 : o.p[3];
+      named.forEach(function (t) {
+        if (Math.hypot((x - t.p[2]) * k, y - t.p[3]) > 0.45) return;
+        o.s = Math.max(o.s, 1);
+        t.weight = Math.max(t.weight, 50);      // and it is the Hollister people know, before others of that name
+      });
+    });
     // Many creeks share a name: the one nearest the middle of the map comes first
-    return out;
+    return out.sort(byMatch);
   }
 
   function mark(lngLat, name, kind, box, area) {
@@ -3765,6 +3870,25 @@
     while (n < drawn.rows.length && findList.children[n] && findList.children[n].getBoundingClientRect().top < end) n++;
     return drawn.rows.slice(0, n);
   }
+  // Where the ski areas of that name go: 0 is before the places. "Telluride" is the town and "Mount Hood" the mountain, then the ski area by them;
+  // a village of the name somewhere else stays behind the ski area. The town by the ski area comes before its namesakes, unless one is near the visitor.
+  function skiPlace(s, found, says, late) {
+    if (late) {                                // rows on the screen do not move
+      var places = 0, at = -1;
+      drawn.rows.forEach(function (r) { if (r.ski && at < 0) at = places; if (r.o) places++; });
+      if (at >= 0) return Math.min(at, found.length);
+    }
+    if (says) return 0;
+    var x = (s.box[0] + s.box[2]) / 2, y = (s.box[1] + s.box[3]) / 2, k = Math.cos(y * Math.PI / 180);
+    for (var i = 0; i < found.length; i++) {
+      var o = found[i], p = o.p;
+      if (!o.same || !/^(?:Town or place|Summit)$/.test(p[1]) || Math.hypot((p[2] - x) * k, p[3] - y) > 0.5) continue;
+      if (i && !found[0].near && !found[0].weight && !late) found.unshift(found.splice(i, 1)[0]);
+      else if (i) return found[0].near || found[0].weight ? i + 1 : 0;
+      return 1;
+    }
+    return found.length && found[0].same && found[0].near ? 1 : 0;
+  }
   var typingTimer;
   function search(late) {
     if (typingTimer) return;
@@ -3794,8 +3918,9 @@
     late = late === true && drawn.text === text;
     var c = readCoords(text), rows = [], skiLater = [], gps = c && inArea(c);
     if (gps) rows.push({ title: c.lat.toFixed(6) + ', ' + c.lng.toFixed(6), sub: 'GPS coordinates: go there', act: function () { goCoords(c); } });
+    var ski = [], saysSki = /\b(?:ski|skiing|resort|lifts?)\b/i.test(text), told = '';
     SKI.forEach(function (s) {
-      if (hasAll(text, s.name + ' ski area resort lift skiing ' + (stateNames[s.state] || ''), s.state)) (bare(s.name).indexOf(bare(placeQuery(text).place || text)) === 0 ? rows : skiLater).push({ title: s.name + ' ski area', sub: skiWords(s), act: function () { goSki(s); } });      // "Mount Washington" is not Crystal Mountain, Washington
+      if (hasAll(text, s.name + ' ski area resort lift skiing ' + (stateNames[s.state] || ''), s.state)) (bare(s.name).indexOf(bare(placeQuery(text).place || text)) === 0 ? ski : skiLater).push({ ski: s, title: s.name + ' ski area', sub: skiWords(s), act: function () { goSki(s); } });      // "Mount Washington" is not Crystal Mountain, Washington
     });
     BACKCOUNTRY.forEach(function (b) {
       if (hasAll(text, b.name + ' ski touring avalanche slope angle ' + stateNames[b.state], b.state)) rows.push({ title: b.name, sub: 'Avalanche terrain, no ski patrol: 3D map with slope angle', act: function () { goBackcountry(b); } });
@@ -3808,13 +3933,18 @@
     }
     flights.filter(function (a) { return a.sure; }).forEach(function (a) { flight(a.airport); });
     if (!gps && !cells) {
-      var found = placesFor(text, false);
+      var found = withOther(text, placesFor(text, false));
+      if (found.length && otherName(text) && found[0].s < 10 && !(found[0].same && found[0].near)) told = found[0].p[0];
       wantNames();
     }
-    if (!gps && !found.length && !busy()) { var place = placeIn(text); if (place) found = placesFor(place, false).filter(function (o) { return o.s < 10; }); }
+    if (!gps && !cells && !found.length && !busy()) {
+      var other = instead(text, !ski.length && !skiLater.length && (legacyNames || lost.has('all')));
+      found = other.found;
+      told = other.told;
+    }
     var loading = !gps && (busy() || !AREAS);
     if (gps || cells) found = [];
-    else if (loading && !eager && step < 4) found = placesFor(text, true, found);
+    else if (loading && !eager && step < 4) found = otherName(text) ? [] : placesFor(text, true, found);      // a real Smoky Mountain near the visitor may be on its way
     if (late) {
       var first = onScreenRows().filter(function (r) { return r.o && r.o.s < 30; }).map(function (r) {
         for (var i = 0; i < found.length; i++) {
@@ -3825,10 +3955,14 @@
       });
       found = first.concat(found).slice(0, Math.max(40, first.length + 20));      // room for better ones that came later
     }
-    found.forEach(function (o) {              // which side of a border a name is on is not in the lists: then both states are given
+    if (loading && !towns && !saysSki) ski = [];      // the town of that name may be on its way, and it comes first
+    var skiAt = !gps && ski.length ? skiPlace(ski[0].ski, found, saysSki, late) : 0;
+    if (!skiAt) rows = rows.concat(ski);
+    found.forEach(function (o, i) {              // which side of a border a name is on is not in the lists: then both states are given
       var area = o.a.name.split(/,| \(/)[0], codes = o.a.states || [];
       rows.push({ o: o, at: o.p.join(), title: o.p[0] + (codes.length === 1 ? ', ' + (stateNames[codes[0]] || codes[0]) : ''),
         sub: o.p[1] + (area === o.p[0] ? '' : ', ' + area + ' area') + (codes.length > 1 ? ' (' + codes.join(' or ') + ')' : ''), act: function () { go(o.p, o.a.id); } });
+      if (i + 1 === skiAt) rows = rows.concat(ski);
     });
     // An area title can be absent from the town and landmark lists. Keep a
     // direct directory result available even when those files cannot load.
@@ -3874,6 +4008,7 @@
       : missed ? missed
       : rest ? 'Nothing by that name in the areas looked through so far. Try part of the name, or look farther out.'
       : 'Nothing by that name on this map. Try part of the name, or a road number.';
+    if (told && n && !loading) findNote.textContent = 'Showing ' + told + ' for \u201c' + text + '\u201d. ' + findNote.textContent;
     if (!cells && !loading && !c && hikesLost) findNote.textContent = findNote.textContent.replace(/\.$/, '') + '. The list of hikes and riding places with permits did not load.';
   }
   function showFind(on, listFirst) {
