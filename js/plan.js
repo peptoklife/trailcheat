@@ -106,6 +106,8 @@
     var id = ++asked;
     if (!cur || cur.pts.length < 2 || cur.choose) { state = ''; show(); draw(); return; }
     state = 'busy';
+    $('plan-details').setAttribute('aria-expanded', 'false');
+    $('plan-details').textContent = 'Details';
     show(); draw();
     timer = setTimeout(function () {
       loadAreas().then(function (as) {
@@ -198,7 +200,9 @@
     (t ? t.line : []).concat(cur.pts.map(xy)).forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); });
     B.toRegion(cur.pts[0]);
     var room = map.getContainer(), low = bar.hidden ? 90 : Math.min(room.clientHeight * 0.68, bar.offsetHeight + 34), wide = room.clientWidth > 1100 && !bar.hidden, dock = !bar.hidden && room.clientWidth >= 700 && bar.getBoundingClientRect().left > room.clientWidth * 0.4;     // tablets: the card is at the right
-    map.fitBounds([[x0, y0], [x1, y1]], { padding: dock ? { top: 60, left: 50, right: bar.offsetWidth + 90, bottom: 150 } : wide ? { top: 60, left: bar.offsetWidth + 50, right: 80, bottom: 80 } : { top: 46, left: 40, right: 66, bottom: low }, maxZoom: 15 });
+    var header = $('fresh');
+    var top = header && !bar.hidden ? Math.max(46, header.getBoundingClientRect().bottom + 16) : 46;
+    map.fitBounds([[x0, y0], [x1, y1]], { padding: dock ? { top: 60, left: 50, right: bar.offsetWidth + 90, bottom: 150 } : wide ? { top: 60, left: bar.offsetWidth + 50, right: 80, bottom: 80 } : { top: top, left: 40, right: 66, bottom: low }, maxZoom: 15 });
   }
 
   // ---- The card
@@ -291,7 +295,9 @@
     });
     if (B.permits && B.permits.ready() && cur.kind !== 'foot' && cur.kind !== 'bicycle') messages = messages.concat(B.permits.tripAlerts(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; }))));
     if (t.mistTrail) messages.push('Mist Trail sections close in winter. Check Yosemite conditions below.');
-    if (s.near > 0 || s.offseason > 0) messages.push('Possible closure.');
+    if (s.near > 0) messages.push('Possible closure: ' + miles(s.near) + ' beside or on a route listed as closed' +
+      (land() === 'CH' ? '.' : ' to your vehicle.'));
+    if (s.offseason > 0) messages.push(miles(s.offseason) + ' along a state trail closed to riders that day. Check the road it shares.');
     if (t.off > 0) messages.push(miles(t.off) + ' off route. Move the point to a connected road or trail to enable Follow.');
     if (s.ground > 30 || s.tribal > 30 || s.military > 30) messages.push('Check land access.');
     if (s.unlisted > 0 || s.doubt > 0 || s.norec > 30 || s.highway > 30) messages.push('Check vehicle access.');
@@ -340,6 +346,9 @@
     $('plan-help').hidden = n > 1;
     $('plan-help').textContent = n ? 'Now add the next place.' : 'Pick a start, then each place on the way. You can also tap any spot on the map and choose “Add to trip”.';
     var checking = false, ok = t && state === 'done', any = ok && (t.road > 0 || t.straight > 0);
+    var details = $('plan-details');
+    details.hidden = !any;
+    bar.classList.toggle('plan-overview', !!any && details.getAttribute('aria-expanded') !== 'true');
     out.hidden = n < 2 || !!cur.choose; sub.hidden = true; sub.textContent = '';
     if (n > 1) {
       out.textContent = state === 'busy' ? 'Finding the way…' : state === 'failed' ? gone : !t ? '' :
@@ -616,7 +625,19 @@
     if (adding) $('plan-tap-done').click(); else if (view !== 'main') { go('main'); $('plan-vehicle').focus(); } else { close(); $('tools-open').focus(); }
   });
   $('plan-close').addEventListener('click', function () { close(); $('tools-open').focus(); });
-  $('plan-see').addEventListener('click', look);
+  function expandDetails(open) {
+    var details = $('plan-details');
+    details.setAttribute('aria-expanded', String(open));
+    details.textContent = open ? 'Show map' : 'Details';
+    bar.classList.toggle('plan-overview', !open);
+    bar.scrollTop = 0;
+    if (!open) look();
+  }
+  $('plan-details').addEventListener('click', function () { expandDetails(this.getAttribute('aria-expanded') !== 'true'); });
+  $('plan-see').addEventListener('click', function () {
+    if (!$('plan-details').hidden) expandDetails(false);
+    else look();
+  });
   $('tool-plan').addEventListener('click', function () {
     B.tools(false);
     if (open()) { if (cur.pts.length) look(); (cur.choose ? $('trip-activities').firstElementChild : $(cur.pts.length ? 'plan-vehicle' : 'plan-add-tap')).focus({ preventScroll: true }); bar.scrollTop = 0; }
