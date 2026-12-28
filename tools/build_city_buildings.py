@@ -1,6 +1,6 @@
 """The tall buildings of a city as solid shapes for the 3D view -> layers/<id>/buildings.json
 
-    AREA=boise python3 tools/build_city_buildings.py --fetch      bring the lidar squares (slow server: four at a time, goes on where it stopped)
+    AREA=boise python3 tools/build_city_buildings.py --fetch      bring the lidar squares (slow server: one at a time, goes on where it stopped)
     AREA=boise python3 tools/build_city_buildings.py              build the file, print what was drawn and what was left out and why
     AREA=boise python3 tools/build_city_buildings.py --look DIR   also a picture of every building from the lidar, to check by eye
 
@@ -19,15 +19,18 @@ Needs numpy, scipy, shapely, pyproj, laspy and lazrs, and the osmium command. Th
 Raw lidar is not kept: each square becomes a small height picture in ~/.cache/trailcheat/lidar/.
 """
 import concurrent.futures
+import http.client
+import io
 import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
-import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -42,7 +45,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOME = os.path.expanduser("~/.cache/trailcheat")
 AREA = os.environ.get("AREA", "")
 
-# A new city: its boxes (west, south, east, north), the state file of OpenStreetMap, the lidar project as The National Map names it, the year it
+# A new city: its boxes (west, south, east, north), the state file of OpenStreetMap, the lidar project as The National Map names it ("lidar") or as the fast store does ("store"), the year it
 # was flown and its UTM zone. A box covers the places that have tall buildings, not the whole city: every square kilometre is about 75 MB.
 CITIES = {
     "boise": {"osm": "idaho", "lidar": "ID_SouthernGaps_2_D23", "year": 2023, "utm": 26911, "boxes": [
@@ -51,19 +54,37 @@ CITIES = {
         ("West Boise", (-116.2800, 43.5890, -116.2735, 43.5945)),
         ("Meridian, along the freeway", (-116.3600, 43.6005, -116.3480, 43.6120)),
         ("Airport", (-116.2205, 43.5550, -116.2185, 43.5570))]},
+    "pikespeak": {"osm": "colorado", "store": "CO_Eastern_ElPaso_2018", "year": 2018, "utm": 26913, "boxes": [      # Colorado Springs
+        ("Downtown", (-104.8340, 38.8220, -104.8120, 38.8420))]},
+    "cedropeak": {"osm": "new-mexico", "store": "NM_MRCOG_B1_2018", "year": 2018, "utm": 26913, "boxes": [          # Albuquerque
+        ("Downtown and the university", (-106.6620, 35.0760, -106.6200, 35.0980)),
+        ("Uptown", (-106.5880, 35.0950, -106.5620, 35.1120))]},
+    "truckee": {"osm": "nevada", "store": "USGS_LPC_NV_Reno_Carson_QL1_2017_LAS_2018", "year": 2017, "utm": 26911, "boxes": [
+        ("Reno, downtown", (-119.8260, 39.5100, -119.8001, 39.5445))]},
+    "reno": {"osm": "nevada", "store": "USGS_LPC_NV_Reno_Carson_QL1_2017_LAS_2018", "year": 2017, "utm": 26911, "boxes": [
+        ("Reno, the east side", (-119.7999, 39.4870, -119.7650, 39.5350))]},
+    "saltlakecity": {"osm": "utah", "lidar": "UT_2023_SaltLakeCo_1_C24", "year": 2023, "utm": 26912, "boxes": [
+        ("Downtown", (-111.9180, 40.7500, -111.8680, 40.7840)),
+        ("The university", (-111.8580, 40.7565, -111.8325, 40.7742)),
+        ("Sugar House", (-111.8640, 40.7225, -111.8520, 40.7265)),
+        ("Murray", (-111.8935, 40.6565, -111.8890, 40.6625)),
+        ("Airport", (-111.9860, 40.7960, -111.9852, 40.7968))]},
 }
 # Still a building site when the lidar was flown, and OpenStreetMap does not say when it opened: what the laser saw there is not the building.
 LATER = {"a985758940": 2025}                # opened in May 2025 (Wikipedia)
 LOW = 18.0               # metres: about five floors and a roof
 STEP = 3.5               # a roof this much higher than the one around it is a step of its own
 CELL = 0.5
+NOISE = (7, 18)          # classes of points a flight calls noise: see solid()
 FLOORS = 6               # with no height at all: more than five floors
-CLOSE = 4                # files at a time from the USGS server
+CLOSE = 1                # files at a time from the USGS server
+ROOM = 25e9              # bytes that must stay free on the disk
 KEYS = {"b", "h", "c", "t", "s", "f", "x", "y"}      # all that a block may carry: never a name
 NOT_CITY = {"industrial", "warehouse", "silo", "storage_tank", "digester", "construction", "ruins", "roof", "grandstand"}
 SMALL = {"house", "detached", "semidetached_house", "garage", "garages", "shed", "carport", "bungalow", "hut", "cabin", "static_caravan", "terrace"}
 ABOUT = "Outlines: © OpenStreetMap contributors, ODbL 1.0 (this file stays under it); USA Structures (FEMA, ORNL), CC BY 4.0. Heights: USGS 3DEP lidar."
 TNM = "https://tnmaccess.nationalmap.gov/api/v1/products?"
+STORE = "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/"
 FEMA = "https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/USA_Structures_View/FeatureServer/0/query?"
 
 
@@ -75,40 +96,54 @@ def ask(url, tries=4):
             if "error" in d:
                 raise ValueError(d["error"])
             return d
-        except (urllib.error.URLError, ValueError, TimeoutError) as e:
+        except (OSError, http.client.HTTPException, ValueError) as e:
             if n == tries - 1:
                 raise SystemExit(f"no answer from {url.split('?')[0]}: {e}")
-            time.sleep(5 * (n + 1))
+            time.sleep(min(30, 5 * (n + 1)))
 
 
 # ---- Lidar ------------------------------------------------------------------------------------------------------------------------
 def squares(city):
-    """The lidar files under the boxes, in the order of the boxes: {name: (address, bytes)}."""
-    kept = os.path.join(folder(city), "squares.json")
-    if os.path.exists(kept):
-        with open(kept) as f:
-            d = json.load(f)
-        if d["boxes"] == [list(b) for _, b in city["boxes"]]:
-            return d["squares"]
+    """The lidar files under the boxes, in the order of the boxes: {name: (address, bytes)}. Asked a piece at a time and kept: the index often fails on more."""
+    path = os.path.join(folder(city), "index.json")
+    kept = {}
+    if os.path.exists(path):
+        with open(path) as f:
+            kept = json.load(f)
     out = {}
-    for _, b in city["boxes"]:
-        d = ask(TNM + urllib.parse.urlencode({"datasets": "Lidar Point Cloud (LPC)", "bbox": ",".join(map(str, b)), "max": 500}))
-        for i in d["items"]:
-            m = re.search(r"/%s/LAZ/([^/]+)\.laz$" % re.escape(city["lidar"]), i["downloadURL"])
-            q = i["boundingBox"]
-            if m and q["minX"] < b[2] and q["maxX"] > b[0] and q["minY"] < b[3] and q["maxY"] > b[1]:
-                out[m[1]] = (i["downloadURL"], i["sizeInBytes"])
+    for _, (w, s, e, n) in city["boxes"]:
+        across, up = math.ceil((e - w) / 0.02), math.ceil((n - s) / 0.02)
+        for i in range(across * up):
+            x, y = i % across, i // across
+            b = [round(v, 5) for v in (w + (e - w) * x / across, s + (n - s) * y / up, w + (e - w) * (x + 1) / across, s + (n - s) * (y + 1) / up)]
+            key = ",".join(map(str, b))
+            if key not in kept:
+                d = ask(TNM + urllib.parse.urlencode({"datasets": "Lidar Point Cloud (LPC)", "bbox": key, "max": 500}), 15)
+                if d["total"] > len(d["items"]):
+                    raise SystemExit("the index gave only part of its list: " + key)
+                kept[key] = {}
+                for t in d["items"]:
+                    m = re.search(r"/%s/LAZ/([^/]+)\.laz$" % re.escape(city["lidar"]), t["downloadURL"])
+                    q = t["boundingBox"]
+                    if m and q["minX"] < b[2] and q["maxX"] > b[0] and q["minY"] < b[3] and q["maxY"] > b[1]:
+                        kept[key][m[1]] = (t["downloadURL"], t["sizeInBytes"])
+                with open(path, "w") as f:
+                    json.dump(kept, f)
+            out.update(kept[key])
     if not out:
         raise SystemExit("The National Map lists no such lidar here: check the project's name")
-    with open(kept, "w") as f:          # its index can take minutes to answer
-        json.dump({"boxes": [b for _, b in city["boxes"]], "squares": out}, f)
     return out
 
 
 def folder(city):
-    p = os.path.join(HOME, "lidar", city["lidar"])
+    p = os.path.join(HOME, "lidar", city.get("store") or city["lidar"])
     os.makedirs(p, exist_ok=True)
     return p
+
+
+def room():
+    if shutil.disk_usage(HOME).free < ROOM:
+        raise SystemExit("less than 25 GB free on the disk: stopped, the next run goes on from here")
 
 
 def bring(url, size, path):
@@ -127,7 +162,7 @@ def bring(url, size, path):
                     raise SystemExit("the lidar server sent another piece than was asked for: " + url)
                 while chunk := r.read(1 << 18):
                     f.write(chunk)
-        except (urllib.error.URLError, TimeoutError, ConnectionError):
+        except (OSError, http.client.HTTPException):
             time.sleep(min(60, 3 * (n + 1)))
     if os.path.getsize(path) != size:
         raise SystemExit("the lidar server gave up on " + os.path.basename(path))
@@ -156,14 +191,101 @@ def picture(laz, out, utm):
         a[~np.isfinite(a)] = np.nan
         return a.astype("f4")
     withheld = np.asarray(l.withheld).astype(bool)
-    np.savez_compressed(out, at=[e0, n0], top=grid(~np.isin(c, (7, 18)) & ~withheld, CELL, False), ground=grid((c == 2) & ~withheld, 1.0, True))
+    np.savez_compressed(out, at=[e0, n0], top=grid(~np.isin(c, NOISE) & ~withheld, CELL, False), high=grid(np.isin(c, NOISE) | withheld, CELL, False), ground=grid((c == 2) & ~withheld, 1.0, True))
+
+
+# The same lidar in one tree of small files (Entwine Point Tiles) in USGS's public store: many times faster, but it lacks the newest flights.
+def store(city):
+    import laspy
+    base, count = STORE + city["store"], {}
+
+    def get(path):
+        for n in range(6):
+            try:
+                with urllib.request.urlopen(f"{base}/{path}", timeout=60) as r:
+                    return r.read()
+            except (OSError, http.client.HTTPException) as e:
+                if n == 5 or getattr(e, "code", 0) in (403, 404):
+                    raise SystemExit(f"the lidar store gave no {path}: {e}")
+                time.sleep(2 * (n + 1))
+
+    about = json.loads(get("ept.json"))
+    west, south, _, east, north, _ = about["bounds"]
+    if about["srs"].get("horizontal") != "3857" or about["dataType"] != "laszip":
+        raise SystemExit("the lidar store holds this project in another form than this tool reads")
+    web, back = Transformer.from_crs(4326, 3857, always_xy=True), Transformer.from_crs(3857, city["utm"], always_xy=True)
+    to = Transformer.from_crs(4326, city["utm"], always_xy=True)
+    count.update(json.loads(get("ept-hierarchy/0-0-0-0.json")))
+
+    def nodes(key, box):
+        """Every file of the tree that touches the box, from the coarse ones down: together they hold all points."""
+        d, i, j, k = key
+        size = (east - west) / 2 ** d
+        w, s = west + i * size, south + j * size
+        name = "-".join(map(str, key))
+        if name not in count or w > box[2] or w + size < box[0] or s > box[3] or s + size < box[1]:
+            return
+        if count[name] == -1:                  # the list goes on in a file of its own
+            count.update(json.loads(get(f"ept-hierarchy/{name}.json")))
+        if count[name] > 0:
+            yield name
+        for n in range(8):
+            yield from nodes((d + 1, 2 * i + (n & 1), 2 * j + (n >> 1 & 1), 2 * k + (n >> 2)), box)
+
+    for title, b in city["boxes"]:
+        done = os.path.join(folder(city), "_".join(map(str, b)) + ".npz")
+        if os.path.exists(done):
+            continue
+        x0, y0, x1, y1 = web.transform_bounds(*b)
+        room()
+        todo = list(nodes((0, 0, 0, 0), (x0 - 80, y0 - 80, x1 + 80, y1 + 80)))
+        e0, n0, e1, n1 = to.transform_bounds(*b)
+        e0, n0, e1, n1 = math.floor(e0) - 50, math.floor(n0) - 50, math.ceil(e1) + 50, math.ceil(n1) + 50
+        top = np.full((round((n1 - n0) / CELL), round((e1 - e0) / CELL)), -np.inf, "f4")
+        high = np.full(top.shape, -np.inf, "f4")
+        low = np.full((n1 - n0, e1 - e0), np.inf, "f4")
+        lock = threading.Lock()
+
+        def one(name):
+            l = laspy.read(io.BytesIO(get(f"ept-data/{name}.laz")))
+            x, y = back.transform(np.asarray(l.x), np.asarray(l.y))
+            z, c = np.asarray(l.z).astype("f4"), np.asarray(l.classification)
+            here = (x >= e0) & (x < e1) & (y >= n0) & (y < n1)
+            noise = np.isin(c, NOISE) | np.asarray(l.withheld).astype(bool)
+            for a, keep, cell, best in ((top, here & ~noise, CELL, np.maximum), (high, here & noise, CELL, np.maximum), (low, here & ~noise & (c == 2), 1.0, np.minimum)):
+                i, j = ((x[keep] - e0) / cell).astype(int), ((y[keep] - n0) / cell).astype(int)
+                with lock:
+                    best.at(a, (j, i), z[keep])
+
+        with concurrent.futures.ThreadPoolExecutor(8) as pool:
+            list(pool.map(one, todo))
+        for a in (top, high, low):
+            a[~np.isfinite(a)] = np.nan
+        true_height(low, e0, n0, city)
+        np.savez_compressed(done[:-4] + ".tmp.npz", at=[e0, n0], top=top, high=high, ground=low)
+        os.replace(done[:-4] + ".tmp.npz", done)
+        print("have", title, len(todo), "files", flush=True)
+
+
+def true_height(low, e0, n0, city):
+    """The store does not say its unit: compare the ground with USGS's own elevation. Counted from the ellipsoid it may be some 30 m off, in feet it is far off."""
+    j, i = (v[len(v) // 2] for v in np.nonzero(np.isfinite(low)))
+    lon, lat = Transformer.from_crs(city["utm"], 4326, always_xy=True).transform(e0 + i + 0.5, n0 + j + 0.5)
+    true = float(ask(f"https://epqs.nationalmap.gov/v1/json?x={lon:.6f}&y={lat:.6f}&units=Meters&wkid=4326")["value"])
+    if not abs(low[j, i] - true) < 60:
+        raise SystemExit(f"the lidar store says {low[j, i]:.0f} where the ground is at {true:.0f} m: another unit?")
 
 
 def fetch(city):
+    if "store" in city:
+        store(city)
+        return
+
     def one(item):
         key, (url, size) = item
         done = os.path.join(folder(city), key + ".npz")
         if not os.path.exists(done):
+            room()
             laz = done[:-4] + ".laz"
             bring(url, size, laz)
             try:
@@ -180,14 +302,40 @@ def fetch(city):
         list(pool.map(one, todo.items()))
 
 
+def solid(top, high):
+    """Where points that the flight calls noise are a roof after all, as on every tower over 50 m in Reno 2017: a patch without holes, level or evenly
+    sloped, at least five metres across and 60 square metres. Birds, haze and a crane's arm are none of these."""
+    m = np.isfinite(high) & ~(high < np.nan_to_num(top, nan=-1e9) + 3)
+    if not m.any():
+        return m
+    share = ndimage.uniform_filter(m.astype("f4"), 9)
+    z = np.where(m, high - np.nanmedian(high[m]), 0).astype("f8")
+    mean = ndimage.uniform_filter(z, 9) / np.maximum(share, 1e-6)
+    rough = np.sqrt(np.maximum(ndimage.uniform_filter(z * z, 9) / np.maximum(share, 1e-6) - mean ** 2, 0))
+    good = ndimage.binary_opening(ndimage.binary_closing(m, iterations=2) & (share > 0.45) & (rough < 2.5), np.ones((10, 10)))
+    n, count = ndimage.label(good)
+    size = np.bincount(n.ravel()) * CELL ** 2
+    size[0] = 0
+    return ndimage.binary_dilation(size[n] >= 60, iterations=4) & m
+
+
 class Heights:
     def __init__(self, city):
-        self.tiles = []
+        self.tiles, self.kept = [], 0.0
+        need = {"_".join(map(str, b)) for _, b in city["boxes"]} if "store" in city else set(squares(city)) if os.path.exists(os.path.join(folder(city), "index.json")) else set()
+        gone = [n for n in sorted(need) if not os.path.exists(os.path.join(folder(city), n + ".npz"))]
+        if gone and "--partly" not in sys.argv:
+            raise SystemExit(f"{len(gone)} of {len(need)} lidar squares are not here yet: run --fetch first (--partly builds without them, never to publish)")
         for name in sorted(os.listdir(folder(city))):
             if name.endswith(".npz") and not name.endswith(".tmp.npz"):
                 with np.load(os.path.join(folder(city), name)) as d:
-                    self.tiles.append((d["at"], d["top"], d["ground"]))
-        print(len(self.tiles), "lidar squares here")
+                    top = d["top"]
+                    if "high" in d:
+                        roof = solid(top, d["high"])
+                        top[roof] = d["high"][roof]
+                        self.kept += roof.sum() * CELL ** 2
+                    self.tiles.append((d["at"], top, d["ground"]))
+        print(len(self.tiles), "lidar squares here;", round(self.kept), "square metres of roof that the flight calls noise")
 
     def at(self, x, y, ground=False):
         out = np.full(x.shape, np.nan)
@@ -270,14 +418,18 @@ class Block:
         self.mid = g.centroid
         t = affinity.rotate(g, -self.angle, origin=self.mid)
         x0, y0, x1, y1 = t.bounds
-        self.x = np.arange(x0 - 12 + CELL / 2, x1 + 12, CELL)
-        self.y = np.arange(y0 - 12 + CELL / 2, y1 + 12, CELL)
-        X, Y = np.meshgrid(self.x, self.y)
-        r = math.radians(self.angle)
-        ex, ny = X - self.mid.x, Y - self.mid.y
-        E, N = self.mid.x + ex * math.cos(r) - ny * math.sin(r), self.mid.y + ex * math.sin(r) + ny * math.cos(r)
-        top, low = sky.at(E, N), sky.at(E, N, True)
-        self.known = float(np.mean(np.isfinite(top[contains_xy(t, X, Y)]))) if t.area else 0
+        for rim in (12, 45):                       # further out where roofs stand all around
+            self.x = np.arange(x0 - rim + CELL / 2, x1 + rim, CELL)
+            self.y = np.arange(y0 - rim + CELL / 2, y1 + rim, CELL)
+            X, Y = np.meshgrid(self.x, self.y)
+            r = math.radians(self.angle)
+            ex, ny = X - self.mid.x, Y - self.mid.y
+            E, N = self.mid.x + ex * math.cos(r) - ny * math.sin(r), self.mid.y + ex * math.sin(r) + ny * math.cos(r)
+            top, low = sky.at(E, N), sky.at(E, N, True)
+            if np.isfinite(low).sum() >= 20:
+                break
+        some = ndimage.binary_dilation(np.isfinite(top), iterations=2)           # a point within a metre: older flights have only three a square metre
+        self.known = float(np.mean(some[contains_xy(t, X, Y)])) if t.area else 0
         self.E, self.N = E, N
         self.floor = None
         self.low = False
@@ -299,6 +451,9 @@ class Block:
                 top[strip] = top[tuple(at)][strip]     # from inside this outline only, never from the neighbour
         at = ndimage.distance_transform_edt(~np.isfinite(top), return_distances=False, return_indices=True)
         self.roof = ndimage.median_filter(top[tuple(at)], 5)
+        # A crane's arm is thin and hangs high over everything under it: nothing under about five metres across that stands 20 m clear is a roof
+        flat = ndimage.grey_opening(self.roof, 11)
+        self.roof = np.where(self.roof - flat > 20, flat, self.roof)
         # outlines are drawn from photos and sit a little off: slide them onto the lidar roof when that fits better
         high = (self.roof - self.floor) > 5
         best = None
@@ -311,6 +466,7 @@ class Block:
         _, dx, dy, self.inside = best
         self.t = affinity.translate(t, dx, dy)
         self.slid = math.hypot(dx, dy)
+        self.gap = float(np.mean(~some[self.inside]))         # how much of the roof sent nothing back: dark glass, or taken out by those who flew it
         self.level = self.ground(self.t)       # every height of this building is counted from here, so a level roof on a slope stays level
 
     def next_door(self, q, high, near):
@@ -321,8 +477,11 @@ class Block:
         for p in near:
             p = affinity.rotate(p, -self.angle, origin=self.mid)
             m = contains_xy(p, X, Y)
-            if p.distance(q) < 6 and m.sum() > 40 and abs(np.median((self.roof - self.level)[m]) - high) < 5:
-                return True
+            if p.distance(q) < 6 and m.sum() > 40:
+                z = (self.roof - self.level)[m]
+                # its roof, or the machine room on it: that one only when more of it stands on the neighbour than here
+                if abs(np.median(z) - high) < 5 or (abs(z - high) < 3).sum() * CELL ** 2 > q.area:
+                    return True
         return False
 
     def share(self, high):
@@ -458,8 +617,17 @@ def main():
         top = max((h for a, h in roofs if a >= min(60, 0.5 * g.area)), default=0)
         if not tall and b.share(LOW) < min(300, max(60, 0.25 * g.area)):
             top = min(top, LOW - 0.1)          # only a corner of it is high
-        who |= {"top": round(top, 1), "smooth": round(b.smooth(b.inside & (b.roof - b.floor > 5)), 2), "slid": round(b.slid, 1)}
-        if tall and p.get("opened", 0) > city["year"]:
+        who |= {"top": round(top, 1), "smooth": round(b.smooth(b.inside & (b.roof - b.floor > 5)), 2), "slid": round(b.slid, 1), "gap": round(b.gap, 2)}
+        # A roof with a big hole in the lidar (whole towers in Denver 2020), or cut by the edge of our square, looks as low as what stands
+        # beside the hole: the height on record speaks. With none and a third of the roof missing, the lidar counts as not there.
+        if tall and b.gap > 0.15 and top < 0.9 * told:
+            late.append(who)
+            continue
+        if b.gap > 0.3 and not told:
+            (late if tall else left).append(who | {"why": "too much of its roof is missing in the lidar"})
+            continue
+        # Height and floors agree with each other, and the lidar leaves under 2.5 m a floor: it was still going up when it was flown over
+        if tall and (p.get("opened", 0) > city["year"] or told and floors and top < 2.5 * floors and top < 0.9 * told):
             late.append(who)
             continue
         if tall and top < 0.6 * max(told, floors * 3.0):
@@ -471,6 +639,10 @@ def main():
         if top < LOW:
             if tall:
                 left.append(who | {"why": "the lidar roof is lower than 18 m"})
+            continue
+        # Seen in Colorado Springs and Albuquerque: a tall building that only the older national list has was pulled down after the flight
+        if "fema" in p and city["year"] < 2022:
+            left.append(who | {"why": "OpenStreetMap has no building here: probably gone since the flight"})
             continue
         if kind in NOT_CITY or p.get("man_made") and p.get("tower:type") != "atc_tower":
             left.append(who | {"why": "works, a store or not finished"})
@@ -496,7 +668,7 @@ def main():
             h = w["told"] if w["told"] >= LOW else w["floors"] * each
             done.append(w | {"steps": [(w["g"], 0.0, h, 0.0)], "s": "told" if w["told"] >= LOW else "floors", "top": round(h, 1)})
         else:
-            left.append(w | {"why": f"newer than the lidar, and its {w['floors']:.0f} floors come to less than 18 m or nothing tells how high a floor is"})
+            left.append(w | {"why": w.get("why") or f"newer than the lidar, and its {w['floors']:.0f} floors come to less than 18 m or nothing tells how high a floor is"})
     write(done, back, city)
     for k, v in both.items():
         print(f"\na floor of {'apartments' if k else 'other buildings'} is {np.median(v):.2f} m high (middle of {len(v)}, {np.percentile(v, 10):.2f} to {np.percentile(v, 90):.2f})")
@@ -504,6 +676,13 @@ def main():
           f"{sum(w['s'] == 'floors' for w in done)} from floors; {sum('fema' in w['p'] for w in done)} outlines from USA Structures")
     for w in sorted(done, key=lambda w: -w["top"]):
         print(f"  {w['top']:6.1f} m  {len(w['steps']):2d} steps  {w['s']}  floors {w['floors']:.0f}  told {w['told']}  smooth {w.get('smooth', '')}  slid {w.get('slid', '')}  {w['at']}  {w['kind']}")
+    far = [w for w in done if w["told"] and abs(w["top"] / w["told"] - 1) > 0.1]
+    print(f"{len(far)} of {sum(bool(w['told']) for w in done)} differ by more than a tenth from the height in OpenStreetMap, to be looked at:")
+    for w in sorted(far, key=lambda w: w["top"] / w["told"]):
+        print(f"  DIFFERS lidar {w['top']} told {w['told']} floors {w['floors']:.0f} {w['at']} {w['kind']}")
+    for w in done:
+        if w.get("gap", 0) > 0.15:
+            print(f"  GAP {w['gap']:.0%} of the roof is missing in the lidar: drawn {w['top']} ({w['s']}), measured {w['steps'][0][2] if w['s'] == city['year'] else '-'}, told {w['told']} floors {w['floors']:.0f} {w['at']} {w['kind']}")
     print(f"left out {len(left)}:")
     for w in left:
         print(f"  {w['why']}: lidar {w.get('top', '-')} m, floors {w['floors']:.0f}, told {w['told']}, smooth {w.get('smooth', '')}, {w['at']} {w['kind']}")
@@ -520,7 +699,7 @@ def draw(where, b, steps, who, n):
         pts = [((x - b.x[0]) / CELL * 4 + 2, im.height - ((y - b.y[0]) / CELL * 4 + 2)) for x, y in q.exterior.coords]
         d.line(pts, fill=(255, 80, 40), width=2)
         d.text(pts[0], f"{hi:.0f}", fill=(80, 220, 255))
-    im.save(os.path.join(where, f"{who['top']:05.1f}-{n}.png"))
+    im.save(os.path.join(where, f"{who['top']:05.1f}-{n}_{who['at'][0]}_{who['at'][1]}.png"))
 
 
 def whole(path, text):
@@ -554,19 +733,32 @@ def write(done, back, city):
     path = os.path.join(ROOT, "layers", AREA, "buildings.json")
     path2 = os.path.join(ROOT, "layers", "areas.json")
     with open(path2, encoding="utf-8") as f:
-        text = f.read()
-    areas = json.loads(text)
+        before = f.read()
+    areas = json.loads(before)
     here = next(a for a in areas if a["id"] == AREA)
-    new = None
-    if "buildings" not in here["files"]:
-        ways = [w for w in (False, True) if json.dumps(areas, separators=(",", ":"), ensure_ascii=w) == text.rstrip("\n")]
-        if not ways:
-            raise SystemExit("layers/areas.json is not written the way this tool writes it: list the file by hand")
-        here["files"] = sorted(here["files"] + ["buildings"])
-        new = json.dumps(areas, separators=(",", ":"), ensure_ascii=ways[0]) + text[len(text.rstrip("\n")):]
+    ways = [w for w in (False, True) if json.dumps(areas, separators=(",", ":"), ensure_ascii=w) == before.rstrip("\n")]
+    if not ways:
+        raise SystemExit("layers/areas.json is not written the way this tool writes it: list the file by hand")
+    here["files"] = sorted({*here["files"], "buildings"})
     # The list was checked first, and each file is put in place whole: a run that stops half way breaks nothing
-    whole(path, json.dumps({"type": "FeatureCollection", "about": ABOUT, "features": feats}, separators=(",", ":"), ensure_ascii=False))
-    if new:
+    text = json.dumps({"type": "FeatureCollection", "about": ABOUT, "features": feats}, separators=(",", ":"), ensure_ascii=False)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    whole(path, text)
+    if here.get("from"):                       # its files are in the storage, where nothing changes under its name: a new version of them all
+        import storage
+        old, names = os.path.join(storage.STAGE, here["from"]), storage.layer_names(here)
+        with tempfile.TemporaryDirectory(dir=storage.STAGE) as t:
+            for n in names:
+                shutil.copyfile(path if n == "buildings.json" else os.path.join(old, n), os.path.join(t, n))
+            at = f"layers/{AREA}/{storage.version(t, names)}/"
+            ready = os.path.join(storage.STAGE, at)
+            if all(os.path.exists(os.path.join(ready, n)) for n in names) and storage.version(ready, names) == storage.version(t, names):
+                here["from"] = at              # the same files as before: a finished version is never written again
+            else:
+                here["from"] = storage.stage(t, names, "layers", AREA)
+        print("a new version to upload before publishing (tools/upload_files.py):", here["from"])
+    new = json.dumps(areas, separators=(",", ":"), ensure_ascii=ways[0]) + before[len(before.rstrip("\n")):]
+    if new != before:
         whole(path2, new)
     print(len(feats), "blocks,", round(os.path.getsize(path) / 1e3), "KB")
 
