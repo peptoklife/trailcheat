@@ -12,6 +12,7 @@ trips by car), "land" (also said on a tap on land of these names or, where it ha
 "way" (for a rule about certain roads or trails: their lines. A trip must run along them, not only cross them).
 "from": whose words these are, where it was not simply an official page read by us (said instead of "Read on the official page"); "alert": one sentence
 for hours or closed ground without an outline, and "marks" ([lng, lat, words] at a staging area): js/place-alerts.js puts them on the map and on the riding card; "along": its motor trails carry the words "No motor vehicles from sunset to sunrise"; "trails": said on its trails only, not on roads and streets between them;
+"shut": what the trip planner leaves out for the "Closed" rules, or a sentence why nothing: every place with such a rule needs it (tools/shut_rules.py).
 "water": also said on a tap on a lake or creek in the box. "land" may name a wilderness too.
 "ride": a riding place. It is said on motor trails, motor routes and roads and to trips with a motor; with "foot" also on hiking trails and to
 walkers and cyclists, with "bike" to trips by bicycle, with "lines" only on a tap on a hiking trail. "foot" only where the order's own words include people on foot; "walk": the agency's own reason (damage, danger) for a road closed to vehicles whose page says nothing about walkers: a trip on foot is told to ask first. A rule for
@@ -32,6 +33,8 @@ import os
 import re
 import subprocess
 import sys
+
+import shut_rules
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FORBIDDEN = r"you may go|(is|are) let in|lets? (you|people|riders|hikers|walkers|bicycles)|no permit (is )?(needed|required)"
@@ -207,6 +210,8 @@ def main():
                 wrong(f"{url} is not on a host js/permits.js allows")
         if h.get("ride") and not h.get("foot") and any(re.search(r"\b(to everyone|nobody|no one|all people)\b", r[1]) for r in h["rules"]):
             wrong("closes ground to everyone, but walkers and cyclists do not get it (foot)")
+        for what in shut_rules.wrong(h):
+            wrong(what)
         for kind, words, *when in h["rules"] + ([["Alert", *a] for a in h["alert"]] if isinstance(h.get("alert"), list) else []):
             if len(when) > 2 and when[2:] != ["look"] and not (when[2:] in (["dry"], ["longer"]) and len(when[1]) == 5):
                 wrong("behind the two days only: look, or dry or longer behind a yearly closure")

@@ -466,6 +466,11 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
     carries Granite's and Eagle Cap's roads over the gaps to the next area. A new area not on the grid may need the same.
   - Never say a route is open or legal. No record, private-looking ground, highways for off-highway vehicles, gates and fords are said; a road marked private, closed or not for the vehicle is left out.
     No route: say so and offer a straight line, never invent a road. The warning words under the route, in the GPX and while following must stay.
+  - Closures told in words (28 Dec 2026): a place in `layers/permits.json` with a "Closed" rule carries `shut`: what the planner leaves out and on which days, written by hand from the rule's own words, or one
+    sentence why nothing. The fields are explained in `tools/shut_rules.py`. The planner leaves a road out only by its exact name or number, along the place's `way` or in its boxes; an outline alone only warns (`unsure`), so an open side road
+    is never closed. Where a closure begins on a road, the network is cut there (`cut()` in `js/plan-worker.js`). A closure without an end stays until somebody has read that the road is open: age opens nothing. `usual` only from the
+    agency's own words: from then on the road is used last, "usually open by now, check first". `tools/check_first.py` says when to read each of them again. A trip that begins, ends or passes there says what is closed, when we read it, and links the page; Follow is off
+    when a point lies in a closure, and a followed trip is held against the closures of the day. After any change: `node tools/check_shut.js` (`--store <folder>` for squares kept in storage).
   - Driving time is a range for cars only: OSRM's published speeds by class, surface and grade, and one and a half times that. No time for other machines or on foot: nothing to base it on.
     Posted limits (`kmh` on main roads, 27 Dec 2026) come with the next build of an area's `routes.json`; an older file keeps the typical speeds.
   - A state trail with closed days (`tools/seasons.py`, a note on the trail) is record `N`: on a closed day a path that is the trail is left out for motors, a road or track it follows is said and used last. A sure Forest Service or
