@@ -68,10 +68,17 @@ window.ONTARIO = (function () {
     eota: ['The Eastern Ontario Trails Alliance runs this trail and sells its own passes for ATVs and dirt bikes, horses, bicycles, skiing and dog sleds. It does not list one for side-by-sides: ask first.', 'https://www.thetrail.ca/passes/', 'Eastern Ontario Trails Alliance'],
     ovrt: ['Every ATV and side-by-side rider needs a permit of the Ontario Federation of ATV Clubs, with the Renfrew County or the Ottawa Valley ATV club. In Renfrew County ATVs are let on from May 1 to November 30.', 'https://www.ottawavalleytrail.com/faq-s', 'Ottawa Valley Recreational Trail'],
     ovrtlanark: ['Riders need a permit on all sections. Lanark County sets its own opening day each spring: look at its site.', 'https://www.ottawavalleytrail.com/faq-s', 'Ottawa Valley Recreational Trail'],
-    vrt: ['Only licensed and insured ATVs with a trail permit (Kawartha ATV Association and others), never between Logie Street and Thunderbridge Road in Lindsay, and not in winter or early spring. Side-by-sides only north of Northline Road.', 'https://www.kawarthalakes.ca/explore-play/trails-and-forest-tracts/trails/victoria-rail-trail-vrt/', 'City of Kawartha Lakes'],
+    vrt: ['Only licensed and insured ATVs with a trail permit (Kawartha ATV Association and others), never between Logie Street and Thunderbridge Road in Lindsay, and not in winter or early spring. The city gives no first and last day: this map counts December 1 to April 30. Side-by-sides only north of Northline Road.', 'https://www.kawarthalakes.ca/explore-play/trails-and-forest-tracts/trails/victoria-rail-trail-vrt/', 'City of Kawartha Lakes'],
     bruce: ['ATVs need a permit of the Huron Shores or the South Bruce Peninsula ATV Club, and off-road motorcycles one of the Ontario Federation of Trail Riders. The county\u2019s page gives no season and no word on side-by-sides: ask first.', 'https://brucecounty.on.ca/services/transportation-and-environmental-services/bruce-county-trails', 'Bruce County'],
     seguin: ['ATVs must have a plate and insurance. On the Seguin Trail they are not let on from December 1 to March 31. The trail association\u2019s page does not say whether side-by-sides may use it: ask first.', 'https://parktoparktrail.org/trail-faq', 'Park to Park Trail Association'],
     renfrew: ['The county asks a permit for every ATV and off-road vehicle on this trail (By-law 139-24), sold by the Ontario Federation of ATV Clubs. Its page gives no season.', 'https://www.countyofrenfrew.on.ca/living-here/outdoors/trails/', 'County of Renfrew'],
+    haliburton: ['Haliburton Forest is private land. Adults need its day or season permit, also to walk; bicycles and cars need the dearer Full Access permit. On foot and by bicycle about April to mid-October, cars from the Victoria Day weekend in May to mid-October, with a deposit for the gate key. These permits do not cover ATVs, side-by-sides or dirt bikes.', 'https://www.haliburtonforest.com/book-online/book-property-day-pass/', 'Haliburton Forest'],
+    pukaskwa: ['Pukaskwa National Park charges a daily entry fee. The Coastal Trail also needs a reserved backcountry permit and a safety talk with the park before you start. It is open from May 15 to October 14, weather permitting.', 'https://parks.canada.ca/pn-np/on/pukaskwa/activ/experience/arriere-back', 'Parks Canada'],
+    grey: ['ATVs are let on part of this rail trail only. For 2024 the county gave May 1 to November 30, or until snow covers it, and this map counts those days every year. Its pages do not agree on side-by-sides. Ask the Dufferin Grey ATV Club about the section and the permit first.', 'https://grey.ca/node/3991', 'Grey County', 'December 28, 2026'],
+    stwilliams: ['The management plan of 2005 lets motor vehicles under 300 kg on authorized trails only, and none that are heavier. Many side-by-sides weigh more. No camping and no open fires.', 'https://files.ontario.ca/environment-and-energy/parks-and-protected-areas/mnr00_bcr0234.pdf', 'St. Williams Conservation Reserve plan', 'December 28, 2026'],
+    halton: ['Conservation Halton charges entry at its parks and asks visitors to book online ahead.', 'https://www.conservationhalton.ca/park-fees-membership-rates/', 'Conservation Halton', 'December 28, 2026'],
+    hamilton: ['The Hamilton Conservation Authority charges at the gate or for parking at many of its areas, such as Dundas Valley, Spencer Gorge and Christie Lake.', 'https://conservationhamilton.ca/admissions-fees/', 'Hamilton Conservation Authority', 'December 28, 2026'],
+    gbislands: ['The park is on islands: you can only get there by boat. Parks Canada charges a daily entry fee.', 'https://parks.canada.ca/pn-np/on/georg/visit', 'Georgian Bay Islands National Park', 'December 28, 2026'],
     ask: ['The record does not say which pass or season holds here. Ask who runs the trail before you ride.', 'https://ofatv.org/', 'Ontario Federation of ATV Clubs'],
     club: ['A riding club runs this trail. Clubs usually ask for a membership or a permit: ask the club before you ride. Many clubs belong to the Ontario Federation of ATV Clubs.', 'https://ofatv.org/', 'Ontario Federation of ATV Clubs'],
     provpark: ['A provincial park trail. An operating park asks for a daily vehicle permit. At many parks you book it up to five days ahead, and they can fill up.', 'https://www.ontarioparks.ca/dayuse', 'Ontario Parks']
@@ -83,7 +90,8 @@ window.ONTARIO = (function () {
   // The lines of a popup, also for js/files.js: [label, words, link, link's words]
   var ORV = ['What riders need', 'An off-road vehicle has to be registered, plated and insured, except in areas that Ontario exempts, such as the far north. Drivers and passengers wear an approved motorcycle helmet, on the road and off it. Off the road a driver is at least 12, unless an adult watches over them or they are on the owner’s land. On a road: at least 16, with a license. Read December 28, 2026.', 'https://www.ontario.ca/page/driving-road-vehicle-orv', 'Ontario’s rules for off-road vehicles'];
   function lines(source, p) {
-    var out = [], pass = PASSES[p.park], uses = (p.uses || '').split(', ').filter(Boolean);
+    var out = [], pass = PASSES[/Pukaskwa/.test(p.also || '') ? 'pukaskwa' : p.park], uses = (p.uses || '').split(', ').filter(Boolean);
+    if (source === 'site') return [['Pass or permit', pass[0] + ' Read ' + (pass[3] || READ) + '.', pass[1], pass[2]]];
     if (source === 'roads_added') {
       out.push(['Status', p.mnr === 'private' ? 'The ministry lists this road as private' : p.kind === 'closed' ? (p.src === 'ONM' ? 'The ministry lists this road as closed' : 'Marked closed to motor vehicles in OpenStreetMap') : p.kind === 'unclear' && !/restricted/.test(p.mnr || '') ? 'On the ministry\u2019s list, but recorded as cut off' : p.kind === 'unclear' ? 'The ministry lists limits on this road: it does not say here which. Read the signs' : p.kind === 'main' ? 'Main road' :
         p.src === 'ONM' ? 'On the ministry\u2019s list of resource roads, with no closure in our copy' : 'Road or track. Whether you may drive it is not on record']);
@@ -101,16 +109,21 @@ window.ONTARIO = (function () {
       if (p.org) out.push(['Run by', p.org + (p.web ? ' (' + p.web + ')' : '')]);
     }
     if (source === 'roads_added' ? p.kind !== 'main' : p.motor) out.push(ORV);
+    if (p.also) out.push(['Also called', p.also]);
     if (p.line === 'osm') out.push(['Drawn along', 'the OpenStreetMap line of this trail: the agency\u2019s own line runs up to 250 m beside it']);
     if (source === 'trails') TIPS.forEach(function (t) { if (t[0].test(p.name || '')) out.push([t[1], t[2] + ' Read ' + READ + '.', t[3], 'Algonquin Park']); });
-    if (pass) out.push(['Pass or permit', pass[0] + (p.park === 'ask' ? '' : ' Read ' + READ + '.'), pass[1], pass[2]]);
+    if (pass) out.push(['Pass or permit', pass[0] + (p.park === 'ask' ? '' : ' Read ' + (pass[3] || READ) + '.'), pass[1], pass[2]]);
     out.push(['Note', 'This map does not know what is closed today. Signs decide.']);
     return out;
   }
+  // Ground whose owner the records leave out, read on the owner's own page: [name, owner, words, link], December 28, 2026
+  var KNOWN = [[/^Cheltenham Badlands/, 'Ontario Heritage Trust', 'Only with a reservation, for 90 minutes. The site was open from May 9 to November 8 in 2026 and opens again in May 2027. Stay on the boardwalk and the trails: nobody may walk on the red ground itself.', 'https://www.heritagetrust.on.ca/properties/cheltenham-badlands'],
+    [/^Royal Botanical Gardens/, 'Royal Botanical Gardens', 'The trails are free, parking is not. Open daily from 8 a.m. to dusk. No bicycles. Dogs on a leash.', 'https://www.rbg.ca/gardens-trails/by-attraction/trails/']];
   function land(p) {
     var k = p.kind, out = [];
     if (k === 'No data') return [['Note', 'This map has no Ontario records here: it is in another country or province, or on its waters.']];
-    out.push(['Land', k === 'Crown land' ? 'Crown land: public land of the province' : k]);
+    var known = /^Nature reserve or forest/.test(k) && KNOWN.filter(function (x) { return x[0].test(p.name || ''); })[0];
+    out.push(['Land', known ? 'Land of the ' + known[1] : k === 'Crown land' ? 'Crown land: public land of the province' : k]);
     if (k === 'Crown land') {
       out.push(['Camping', 'Free on most Crown land for up to 21 days on one site in a calendar year, then move at least 100 m. Signs can restrict it. Not on roads, trails, parking lots or boat launches.', CROWN, 'Ontario\u2019s rules']);
       out.push(['From outside Canada', 'North of the French and Mattawa Rivers most non-residents of Canada need a permit to camp, $10.57 with tax for each person and night. In green zones they may not camp.']);
@@ -121,9 +134,12 @@ window.ONTARIO = (function () {
     else if (k === 'National park') out.push(['Rules', 'Parks Canada\u2019s rules and fees: look before you go.', 'https://parks.canada.ca/', 'Parks Canada']);
     else if (k === 'First Nation land') out.push(['Access', 'The First Nation\u2019s rules apply here. Ask it before you enter, camp, hunt, fish or ride.']);
     else if (k === 'Military land') out.push(['Warning', 'Stay out unless the base says it is open, and obey what is posted.']);
+    else if (known) out.push(['Rules', known[2] + ' Read December 28, 2026.', known[3], known[1]]);
+    else if (/^Nature reserve or forest/.test(k)) out.push(['Rules', 'This map does not know who owns this land or whether visitors may go in. It may belong to a land trust, a nature club or a school. Read the signs and ask first.']);
+    else if (/^Private reserve/.test(k)) out.push(['Pass', 'Private land of the Rideau Waterway Land Trust. Everybody needs its day or season pass. Open from May 15 to November 15, sunrise to sunset, on foot only: no motor vehicles and no bicycles. Read December 28, 2026.', 'https://rwlt.org/rock-dunder/', 'Rideau Waterway Land Trust']);
     else if (/^Conservation area/.test(k)) out.push(['Rules', 'Each has its own hours, fees and rules, and some are not open to the public: ask its owner and read the signs.']);
     if (k !== 'Military land') out.push(['Fires', 'A Restricted Fire Zone forbids open fires for a time.', FIRE, 'Fire bans now']);
-    out.push(['Source', (/^Conservation area/.test(k) ? 'OpenStreetMap or the province' : 'Province of Ontario') + '. Boundaries are approximate. Unshaded ground may be private.']);
+    out.push(['Source', (/^(Conservation area|Nature reserve|Private reserve)/.test(k) ? 'OpenStreetMap or the province' : 'Province of Ontario') + '. Boundaries are approximate. Unshaded ground may be private.']);
     return out;
   }
   return { inside: inside, lines: lines, land: land, passes: PASSES, read: READ, crown: CROWN, fire: FIRE, road: ROAD };

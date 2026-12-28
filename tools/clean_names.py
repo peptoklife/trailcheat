@@ -9,6 +9,7 @@ The rules are in roads.py (public, hidden, ALLOW), the same ones every build use
 stay, drawn as closed.
 It can be run twice. Afterwards: tools/storage.py --layers for squares in the storage, build_names.py, build_sizes.py.
 """
+import base64
 import json
 import os
 import sys
@@ -36,7 +37,57 @@ def in_search(name, kind):
     return roads.public(name, True) == name            # closed and abandoned ones stay
 
 
+def planner_places(d):
+    """Where the planner's names and records are: ({number of the name: [points of a road, ...]}, the same for the records)."""
+    names, recs, raw, at = {}, {}, base64.b64decode(d.get("edges", "")), [0]
+
+    def number(data=raw, at=at):
+        v = shift = 0
+        while True:
+            b = data[at[0]]
+            at[0] += 1
+            v |= (b & 127) << shift
+            shift += 7
+            if b < 128:
+                return v
+
+    def signed(*where):
+        v = number(*where)
+        return (v >> 1) ^ -(v & 1)
+
+    if not raw:
+        return names, recs
+    spots, there = [], (base64.b64decode(d["nodes"]), [0])
+    x, y = round(d["box"][0] * 100000), round(d["box"][1] * 100000)          # ROUND in build_routes.py
+    for _ in range(d["count"][0]):
+        x, y = x + signed(*there), y + signed(*there)
+        spots.append([x / 100000, y / 100000])
+    last = 0
+    for _ in range(d["count"][1]):
+        last += number()
+        far = last + signed()
+        number()
+        name, rec = number(), number()
+        at[0] += 1                                       # flags
+        number()                                         # length
+        pts, (x, y) = [spots[last]], (round(v * 100000) for v in spots[last])
+        for _ in range(number()):
+            x, y = x + signed(), y + signed()
+            pts.append([x / 100000, y / 100000])
+        pts.append(spots[far])
+        names.setdefault(name, []).append(pts)
+        if rec:
+            recs.setdefault(rec - 1, []).append(pts)
+    return names, recs
+
+
+def planner_name(name, roads_):
+    """One name serves many roads: it is kept as they all may keep it, by where each lies."""
+    return old_names.fair_road(name, [p for pts in roads_ for p in pts]) if old_names.slur(name) else name
+
+
 def clean(area, look=False):
+    ontario = "ON" in areas.AREAS.get(area, {}).get("states", ())
     said, cared, stays = {}, set(), set()          # what changes, and the names of the badges that go
 
     def say(old, now, layer):
@@ -57,14 +108,21 @@ def clean(area, look=False):
                 if r[1] == "Campground, trailhead or site" and r[0] in cared - stays or not in_search(r[0], r[1]):
                     say(r[0], "not in Search", layer)
                 else:
+                    if ontario and r[1] not in KINDS:
+                        r, was = [roads.without_address(r[0]), *r[1:]], r[0]
+                        if r[0] != was:
+                            say(was, r[0] or "not in Search", layer)
+                        if not r[0]:
+                            continue
                     now = old_names.fair(roads.capitals(roads.MARKS.sub("", r[0]) if r[1] in KINDS else r[0]), r[1], old_names.corners(r))
                     if now != r[0]:
                         say(r[0], now or "not in Search", layer)
                     if now and [now, *r[1:]] not in new:
                         new.append([now, *r[1:]])
         elif layer == "routes":
-            new = {**d, "names": [old_names.fair(roads.public(n), "routes") or "" if n else n for n in d["names"]]}
-            new["recs"] = [[r[0], old_names.fair(r[1], "routes") or "", *r[2:]] if len(r) > 1 and isinstance(r[1], str) else r for r in d["recs"]]
+            at = planner_places(d) if any(old_names.slur(n) for n in [*d["names"], *(r[1] for r in d["recs"] if len(r) > 1 and isinstance(r[1], str))]) else ({}, {})
+            new = {**d, "names": [planner_name(roads.public(n), at[0].get(i, ())) if n else n for i, n in enumerate(d["names"])]}
+            new["recs"] = [[r[0], planner_name(r[1], at[1].get(i, ())), *r[2:]] if len(r) > 1 and isinstance(r[1], str) else r for i, r in enumerate(d["recs"])]
             for old, now in zip(d["names"], new["names"]):
                 if old != now:
                     say(old, now or "no name", layer)
@@ -86,6 +144,10 @@ def clean(area, look=False):
                     new["features"].append({**ft, "properties": p})
                     continue
                 old = p.get("name")
+                if layer == "sites" and ontario and roads.without_address(old) != old:
+                    p["name"] = roads.without_address(old) or {"siteBoat": "Boat launch", **roads.PLAIN_SITE}.get(p.get("icon"), "Public site")
+                    say(old, p["name"], layer)
+                    old = p["name"]
                 if layer == "sites" and roads.lived_in(old):
                     say(old, "no badge", layer)
                     continue

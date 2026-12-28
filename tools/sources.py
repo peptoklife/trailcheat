@@ -495,6 +495,8 @@ NOT_SOURCES = {
     "www.mtavalanche.com", "bridgertetonavalanchecenter.org", "www.mountwashingtonavalanchecenter.org", "www.outdoors.org", "avalanche.state.co.us", "www.sierraavalanchecenter.org", "www.esavalanche.org", "nwac.us", "www.coavalanche.org",
     "wallowaavalanchecenter.org",                                                      # links to the avalanche centers on the ski maps: nothing is taken from them
     "gis.rcgov.org",                                                                   # only named as not used (south_dakota.py)
+    "www.nhstateparks.org",                                                             # link to New Hampshire's snowmobile page
+    "vtvast.org",                                                                                 # link to a state page on snowmobile trails: nothing is taken from it
     "www.skihood.com",                                                                 # link to the Mt. Hood Meadows report on its ski map
     "awesome-ski-maps.vercel.app",                                                     # where the ski project puts its own pages
 }
@@ -503,7 +505,7 @@ NOT_SOURCES = {
 OGL_ON = "Open Government Licence – Ontario: free to copy, change and share, also commercially, with its credit line; no warranty, and no hint that the province endorses this site."
 S("ontario-lio", "ON", "Province of Ontario, Land Information Ontario: Ontario Trail Network, MNR roads and barriers, Crown land, parks, waters, names",
   "https://geohub.lio.gov.on.ca/", "Trails with their uses and who runs them, resource roads, road barriers, Crown land, provincial parks, conservation reserves, federal and First Nation land, fishing access and boat launches, Wildlife Management Units, lakes, streams and place names.",
-  OGL_ON, "https://www.ontario.ca/page/open-government-licence-ontario", "Contains information licensed under the Open Government Licence – Ontario.", "December 27, 2026",
+  OGL_ON, "https://www.ontario.ca/page/open-government-licence-ontario", "Contains information licensed under the Open Government Licence – Ontario.", "December 28, 2026",
   ("ws.lioservices.lrc.gov.on.ca", "geohub.lio.gov.on.ca", "www.ontario.ca"),
   "Picked out by kind, simplified, cut into map squares and put into this site's own words. No property lines and no names of owners were taken.", "conditions")
 S("ontario-maps", "ON", "Province of Ontario: topographic map and imagery", "https://geohub.lio.gov.on.ca/", "The topo map and the photo in Ontario. The photo is put together from several years, so some of it is old.",
@@ -515,7 +517,7 @@ S("canada-weather", "ON", "Environment and Climate Change Canada: forecasts and 
   "Data Server End-use Licence: free to use with its credit line. Alerts must be passed on unaltered. Use here does not mean that the department endorses this site.", "https://eccc-msc.github.io/open-data/en/licence/",
   "Contains information licenced under the Data Server End-use Licence of Environment and Climate Change Canada.", LIVE, ("api.weather.gc.ca", "weather.gc.ca", "eccc-msc.github.io"), mark="conditions")
 S("ontario-links", "ON", "Ontario Parks, Parks Canada, the forests, clubs and road information", "https://www.ontarioparks.ca/", "Links only: passes, permits, closures, fire bans and road conditions. No map data of the clubs or of the Bruce Trail Conservancy is on this map.",
-  "Links only.", None, "None needed for a link", "None", ("www.ontarioparks.ca", "parks.canada.ca", "grca.on.ca", "www.northumberland.ca", "www.thetrail.ca", "www.ottawavalleytrail.com", "www.kawarthalakes.ca", "ofatv.org", "www.countyofrenfrew.on.ca", "brucecounty.on.ca", "parktoparktrail.org", "511on.ca", "www.lioapplications.lrc.gov.on.ca", "www.ofsc.on.ca", "brucetrail.org"))
+  "Links only.", None, "None needed for a link", "None", ("www.ontarioparks.ca", "conservationhamilton.ca", "en.prescott-russell.on.ca", "files.ontario.ca", "grey.ca", "ottawa.ca", "simcoe.ca", "www.conservationhalton.ca", "www.dufferincounty.ca", "www.halton.ca", "www.lprca.on.ca", "www.tiny.ca", "rwlt.org", "www.heritagetrust.on.ca", "www.rbg.ca", "www.haliburtonforest.com", "parks.canada.ca", "grca.on.ca", "www.northumberland.ca", "www.thetrail.ca", "www.ottawavalleytrail.com", "www.kawarthalakes.ca", "ofatv.org", "www.countyofrenfrew.on.ca", "brucecounty.on.ca", "parktoparktrail.org", "www.haliburtonforest.com", "511on.ca", "www.lioapplications.lrc.gov.on.ca", "www.ofsc.on.ca", "brucetrail.org"))
 
 # ---------- Switzerland ----------
 S("swisstopo", "CH", "swisstopo, Federal Office of Topography: swissTLM3D, swissNAMES3D, swissBOUNDARIES3D, National Map, SWISSIMAGE",

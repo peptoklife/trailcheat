@@ -14,6 +14,7 @@ access points the province marks private or not for display. The barrier records
 
 Copies are kept in ~/.cache/trailcheat/ontario, never in the repository.
 """
+import difflib
 import json
 import math
 import os
@@ -90,9 +91,13 @@ COTTAGE = re.compile(r"\bcottag|\bcabins?\b", re.I)
 LITTLE = {"Of", "The", "And", "On", "At", "In", "To", "De", "Du", "La", "Des"}
 
 
+HOME = re.compile(r"(the )?home", re.I)          # "The Home", a hill at Long Point: never printed, it reads like somebody's house
+
+
 def said(name):
     """A record's name in plain capitals, without its class in brackets: "KILLARNEY PROVINCIAL PARK (WILDERNESS CLASS)" """
     n = " ".join(re.sub(r"\([^)]*CLASS\)", "", name or "", flags=re.I).split())
+    n = re.sub(r"\bAreaww$", "Area", n)          # a slip in OpenStreetMap (Otter Lake)
     if n.isupper():
         n = re.sub(r"(?<=['\u2019])S\b", "s", n.title())
         n = " ".join(w.lower() if i and w in LITTLE else w for i, w in enumerate(n.split()))
@@ -111,13 +116,27 @@ def permit(who, motor, name=""):
     if motor and who == "County of Lanark" and "Ottawa Valley" in name:
         return "ovrtlanark", ""
     if motor and "Victoria Rail Trail" in name:
-        return "vrt", "Closed April 1 - April 30"
+        return "vrt", "Closed December 1 - April 30"      # the city says "winter and early spring" and April, no dates: counted from December 1, and the popup says so
     if motor and who == "County of Renfrew" and name.startswith("K & P"):
         return "renfrew", ""
     if motor and who == "Bruce County":
         return "bruce", ""
     if motor and ("Seguin" in name or "Park to Park" in who):
         return "seguin", "Closed December 1 - March 31" if name.startswith("Seguin") else ""
+    if who.startswith("Haliburton Forest"):
+        return "haliburton", ""
+    if "Pukaskwa" in name or "Pukaskwa" in who or who == "Parks Canada" and "Coastal" in name:
+        return "pukaskwa", ""
+    if motor and who == "Grey County":
+        return "grey", "Closed December 1 - April 30" if "CP Rail" in name else ""
+    if motor and who.startswith("St. Williams"):
+        return "stwilliams", ""
+    if who == "Conservation Halton":
+        return "halton", ""
+    if who == "Hamilton Conservation Authority":
+        return "hamilton", ""
+    if who.startswith("Georgian Bay Islands"):
+        return "gbislands", ""
     if "Eastern Ontario Trails Alliance" in who:
         return "eota", ""
     if motor and re.search(r"\b(ATV|Motorcycle|Off.?road)\b", who):
@@ -129,7 +148,8 @@ def permit(who, motor, name=""):
 
 # Uses that the park's own page says otherwise (read December 27, 2026): name -> (taken away, added)
 USES = {"La Cloche Silhouette Trail": ("Paddling", ""),             # https://www.ontarioparks.ca/park/killarney/activities : a hiking trail
-        "Stubb's Falls Trail": ("", "Snowshoeing"), "Mayflower Lake Trail": ("", "Snowshoeing")}       # https://www.ontarioparks.ca/park/arrowhead/activities
+        "Stubb's Falls Trail": ("", "Snowshoeing"), "Mayflower Lake Trail": ("", "Snowshoeing"),       # https://www.ontarioparks.ca/park/arrowhead/activities
+        "Tiny Trail": ("All-Terrain Vehicles (ATV)", "")}           # the township says no ATVs or side-by-sides on it (https://www.tiny.ca/node/1234 and /node/42, read December 28, 2026)
 
 
 def bare(name):
@@ -138,18 +158,41 @@ def bare(name):
 
 
 PLACES = {"Town": "Town or place", "Village": "Town or place", "City": "Town or place", "Hamlet": "Town or place", "Settlement": "Town or place", "Compact Rural Community": "Town or place",
-          "Dispersed Rural Community": "Town or place", "Community": "Town or place", "Locality": "Town or place", "Police Village": "Town or place", "Lake": "Lake", "Lac": "Lake", "Lakes": "Lake", "Pond": "Lake", "Ponds": "Lake", "Reservoir": "Reservoir",
+          "Dispersed Rural Community": "Town or place", "Community": "Town or place", "Urban Community": "Town or place", "Suburban Community": "Town or place", "Locality": "Town or place", "Police Village": "Town or place", "Lake": "Lake", "Lac": "Lake", "Lakes": "Lake", "Pond": "Lake", "Ponds": "Lake", "Reservoir": "Reservoir",
           "Bay": "Bay", "Baie": "Bay", "Harbour": "Bay", "Cove": "Bay", "Inlet": "Bay", "Island": "Island", "Islands": "Island", "Point": "Cape", "Peninsula": "Cape", "Head": "Cape", "Falls": "Falls", "Chute": "Falls", "Chutes": "Falls",
           "Rapids": "Rapids", "Rapides": "Rapids", "Hill": "Summit", "Hills": "Summit", "Mountain": "Summit", "Mountains": "Summit", "Mount": "Summit", "Peak": "Summit", "Summit": "Summit", "Cliff": "Cliff", "Cliffs": "Cliff", "Bluff": "Cliff",
           "Bluffs": "Cliff", "Ridge": "Ridge", "Escarpment": "Ridge", "Canyon": "Valley", "Gorge": "Valley", "Valley": "Valley", "Cave": "Cave", "Caves": "Cave", "Lookout": "Viewpoint", "Beach": "Beach", "Portage": "Portage", "Portages": "Portage",
           "Creek": "Creek or river", "River": "Creek or river", "Brook": "Creek or river", "Ruisseau": "Creek or river", "Rivi\u00e8re": "Creek or river", "Conservation Area": "Park", "Provincial Park": "Park", "National Park": "Park",
           "Federal Park": "Park", "Narrows": "Narrows", "Channel": "Channel", "Locks": "Lock", "Lock": "Lock", "Dam": "Dam", "Marsh": "Marsh"}
 MOTORWAY = re.compile("motorway|trunk|primary|secondary|tertiary")
+# Whose a local reserve or forest is. Its own name says it is public, or an official page did (read 27 Dec 2026: rvca.ca, leedsgrenville.com's forest map, lakeheadca.com,
+# heritagetrust.on.ca, simcoe.ca). The others (land trusts, nature clubs, research forests) are shaded too, and a tap says that this map does not know whose they are.
+PUBLIC = re.compile(r"\bconservation (area\w*|reserve|park)\b|^frontenac provincial park$|\b(county|regional|community|municipal|township|town) (forest|tract)|management area|"
+                    r"^(ganaraska|limerick|larose|marlborough) forest|^snyder's flats|^dryden tract \(grca\)|^wishart conservation forest|fleetwood creek|^scout valley|^north barr forest tract|^niagara glen", re.I)      # Niagara Parks, the United Counties of Prescott and Russell, the City of Ottawa and the Grand River authority say so on their own pages, read 28 Dec 2026
+# The York Regional Forest, as york.ca lists its tracts (read 28 Dec 2026): only in that square, "North Tract" can be anybody's elsewhere
+YORK = re.compile(r"^(bendor and graves|brown hill|clarke|cronsberry|dainty|davis drive|eldred king|hall|happy valley|hollidge|metro road|mitchell|north|patterson|pefferlaw|porritt|robinson|"
+                  r"scout|zephyr (north|south)) tract$", re.I)
+NO_PARK = re.compile(r"\bski\b|\bwaterworks\b|\btrails?( system| map)?$|^crown land\b|^dofasco", re.I)      # a business, a trail, a parcel: not shaded
+
+
+# "Conservation Area" in the name, but no authority's: a land trust's own private ground, open with a pass (its page read 28 Dec 2026, words in js/ontario.js and layers/permits.json)
+TRUST = {"Rock Dunder Conservation Area": "Rock Dunder"}
+# Neither in the conservation authorities' own directory (ontarioconservationareas.ca, all names compared 28 Dec 2026) nor with an owner in any record we have
+UNSURE = re.compile(r"^(otter lake|beautiful joe|kalmo park|shagbark) conservation", re.I)
+
+
+def local(name):
+    return None if NO_PARK.search(name) else "Private reserve, open with a pass" if name in TRUST else "Nature reserve or forest, owner not on record" if UNSURE.search(name) else "Conservation area or local forest" if PUBLIC.search(name) or areas.AREA == "york" and YORK.search(name) else "Nature reserve or forest, owner not on record"
+
+
+CITY = re.compile(r"(city|town|region|municipality|regional municipality) of\b", re.I)
+LANES = re.compile(r"cycle track|^(city|town) of .* multi-?use trails?$|\b(road|rd|street|st|avenue|ave|parkway|blvd|boulevard|drive|dr|line|hwy) multi-?use trail$|on road|bicycle route|\b(dr|ave|st|rd)( [ew](est|ast)?)?( trail)?$", re.I)
 LOCAL = re.compile(r"conservation (area|lands?|reserve)|\b(county|regional|town|township|municipal|agreement|community|demonstration|research) (forest|tract)|\bforest (tract|preserve)\b|\btract\b|ganaraska forest|larose forest|"
                    r"\b(haliburton|limerick|dufferin|simcoe|northumberland|york|lanark|ferguson) .*forest|nature reserve|nature preserve|wildlife (area|reserve)|wilderness (area|park)|\bpark reserve\b", re.I)
 
 
-TWICE = 250           # metres between two lines of one trail
+TWICE = 250           # metres between two lines of one trail with one name
+BESIDE = 60           # and with two names
 
 STREET = re.compile(r"\b(bicycle|cycling|bike) lanes?\b|\bbikeway\b|\bsidewalk\b|\bsigned route\b|\bsharrows?\b|\bpaved shoulder\b|\bedgeline\b|\b(cycling|bicycle) track\b|^Route [A-Z]: ", re.I)      # paint on a street, no trail
 PRIVATE = re.compile(r"\bprivate\b|\bmembers only\b", re.I)
@@ -168,6 +211,7 @@ def keep(layer, p):
 
 
 def main():
+    import shapely
     from shapely import STRtree, build_area, make_valid, set_precision, simplify
     from shapely import ops
     from shapely.errors import GEOSException
@@ -175,6 +219,7 @@ def main():
     import pyproj
 
     import build_routes
+    import crossings
     import osm_local
     import roads as names
 
@@ -272,7 +317,12 @@ def main():
         out = build_area(MultiLineString(lines))        # an outline inside another is a hole, one inside a hole is ground again (Lake Huron has thousands)
         return make_valid(metres(out)) if out is not None and not out.is_empty else None
 
+    bare = lambda n: re.sub(r"\([^)]*\)|conservation reserve|[^a-z]", "", (n or "").lower())
+    reserves = {bare(f["properties"]["PROTECTED_AREA_NAME_ENG"]) for f in whole("reserve")}
     every = [o for k in ("way", "relation") for o in osm[k].values() if o.get("tags")]
+    for o in every:            # the province's record of this park stops in 2018, at 19 of its 79 square kilometres; the volunteers' outline has all of it (measured 28 Dec 2026)
+        if o["tags"].get("boundary") == "national_park" and o["tags"].get("name") == "Rouge National Urban Park" and (g := area(o)) is not None:
+            claim("National park", "Rouge National Urban Park", g.intersection(frame))
     for o in every:
         t = o["tags"]
         name = t.get("name", "")
@@ -281,10 +331,14 @@ def main():
         if not LOCAL.search(name) and not (t.get("leisure") == "nature_reserve" and name) or t.get("access") in ("private", "no") or t.get("ownership") == "private" or re.search(r"provincial|national|private|\bcamp\b", name, re.I):
             continue
         g = area(o)
-        if g is not None and g.area > 40000:
-            claim("Conservation area or local forest", said(name), g.intersection(frame), 5000)
+        kind = local(name)
+        if re.search(r"\bconservation reserve\b", name, re.I):     # the province keeps the record of these: its outline is drawn above, and strips of the volunteers' outline beside it are nobody's word (28 Dec 2026)
+            kind = None if difflib.get_close_matches(bare(name), reserves, 1, 0.8) else "Nature reserve or forest, owner not on record"
+        if g is not None and g.area > 40000 and kind:
+            claim(kind, TRUST.get(name) or said(name), g.intersection(frame), 5000)
     for p, g in shaped(whole("ngo")):
-        claim("Conservation area or local forest", said(p["OFFICIAL_NAME"]), g)
+        if local(p["OFFICIAL_NAME"] or ""):
+            claim(local(p["OFFICIAL_NAME"] or ""), said(p["OFFICIAL_NAME"]), g)
     crown = shaped(here(CROWN))
     claim("Crown land", "", ops.unary_union([g for _, g in crown]) if crown else Polygon(), 4000)
     write("land", land)
@@ -295,20 +349,63 @@ def main():
     def edges(g):
         return [x for x in parts(g.intersection(frame), "LineString") if x.length > 5]
 
+    # A canoe route comes whole, lakes and all: only its carries on land are trails
+    waters = [shapely.simplify(a, 3).intersection(frame).buffer(0) for o in every if o["tags"].get("natural") == "water" and (a := area(o)) is not None and a.area > 500]
+    wet = [a.buffer(1) for a in waters]
+    wet += [metres(LineString(c)).buffer(12) for w in osm["way"].values() if w.get("tags", {}).get("waterway") in ("river", "stream", "canal") and len(c := ring(w)) > 1]
+    wets = STRtree(wet) if wet else None
+
+    def carries(g):
+        here_ = [wet[i] for i in wets.query(g.buffer(30))] if wets else []
+        if not here_:
+            return [g] if g.length <= 6000 else []
+        water = ops.unary_union(here_)
+        shore = water.buffer(25)
+        return [x for x in edges(g.difference(water)) if (60 if g.intersects(water) else 5) <= x.length <= 6000 and x.intersection(shore).length < 0.5 * x.length]
+
+    big = [x for a in waters if a.area > 100000 for x in polys(a.buffer(-10))]
+    bigs = STRtree(big) if big else None
+
+    ways = osm_local.read(areas.BOX)
+    # what OpenStreetMap has a bridge, ford, ferry, dam or bank for, and the crossings of its own roads and paths that have none of it (crossings.py)
+    water, bare_ways = crossings.square(ways["way"], {i: (n["lon"], n["lat"]) for i, n in ways["node"].items() if "lon" in n}, osm, metres)
+    gone_over = []
+
+    def unheld(x):
+        """The parts of it with no crossing on record within 40 m. That a road or path is drawn there too is no record."""
+        near = [water.held[i].buffer(25) for i in water.held_tree.query(x.buffer(25))]
+        return [y for y in parts(x.difference(ops.unary_union(near)), "LineString") if y.length > 100] if near else [x]
+
+    def ashore(g, whose=None):
+        """Without the runs of more than 500 m over open water: a boat's or a winter's line, never one to walk. Short ones stay (a coarse line), and so does a walk along the beach of a wide lake that is drawn a little out in the water (the Voyageur Trail at Marathon, looked at on the photo)."""
+        motor = (whose or {}).get("motor")
+        near = [big[i] for i in bigs.query(g, predicate="intersects")] if bigs and not motor else []
+        if motor and (over := water.bare([g])):         # a motor trail: the planner's rule, from 100 m
+            gone_over.extend({**whose, "metres": round(x.length), "line": mapping(deg(x))} for x in over)
+            return [x for y in crossings.cut(g, over) for x in edges(y)]
+        if not near:
+            return [g]
+        lake = ops.unary_union(near).buffer(12).buffer(-12)           # a lake drawn in several pieces is one lake
+        on = g.intersection(lake)
+        over = [x for x in parts(ops.linemerge(on) if on.geom_type == "MultiLineString" else on, "LineString") if x.length > 500]
+        over = [x for x in over if x.intersection(lake.buffer(-60)).length > 0.2 * x.length or x.intersection(lake.buffer(-150).buffer(300)).length < 0.8 * x.length]      # 60 m from the shore, or on a river
+        over = [y for x in over for y in unheld(x)]
+        gone_over.extend({**(whose or {}), "metres": round(x.length), "line": mapping(deg(x))} for x in over)
+        return edges(g.difference(ops.unary_union(over).buffer(1))) if over else [g]
+
     trails, otn = [], []
     for f in whole("otn"):
         p, g = f["properties"], shape(f["geometry"]) if f.get("geometry") else None
         if g is None or not g.intersects(square):
             continue
         uses = [u.strip() for u in (p["PERMITTED_USES"] or "").split(",") if u.strip()]
+        less, more = USES.get(" ".join((p["TRAIL_NAME"] or "").split()), ("", ""))
+        uses = [u for u in uses if u != less] + ([more] if more and more not in uses else [])
         ground = [u for u in uses if u in ("Hiking or Walking", "Cycling", "Equestrian", "Portage", "Wheelchair Accessible", "All-Terrain Vehicles (ATV)", "Off-Road Motorcycle")]
         if not ground:                              # skating, paddling, winter only
             continue
         atv, moto = "All-Terrain Vehicles (ATV)" in uses, "Off-Road Motorcycle" in uses
         who, name = " ".join((p["TRAIL_ASSOCIATION"] or "").split()), " ".join((p["TRAIL_NAME"] or "").split())
-        if name in USES:
-            less, more = USES[name]
-            uses = [u for u in uses if u != less] + ([more] if more and more not in uses else [])
         pass_, dates = permit(who, atv or moto, name)
         both = moto or pass_ in ("ganaraska", "northumberland")         # both forests' own pages speak of motorcycles
         note = ". ".join(x for x in ("ATVs only" if atv and not both else "", dates) if x)
@@ -316,7 +413,12 @@ def main():
              "note": note, "park": pass_, "uses": ", ".join(uses), "org": who, "web": "" if "@" in (p["TRAIL_ASSOCIATION_WEBSITE"] or "") else re.sub(r"^https?://", "", (p["TRAIL_ASSOCIATION_WEBSITE"] or "").strip()).rstrip("/"),
              "onroad": True if p["ON_ROAD_FLG"] == "Yes" else "", "source": "Ontario Trail Network"}
         merged = ops.linemerge(g) if g.geom_type == "MultiLineString" else g
-        otn += [(q, x) for x in edges(metres(merged))]
+        some = edges(metres(merged))
+        if ground == ["Portage"]:
+            some, q["uses"] = [y for x in some for y in carries(x)], "Portage"
+        else:
+            some = [y for x in some for y in ashore(x, {"name": name, "org": who, "uses": ", ".join(uses), "motor": atv or moto})]
+        otn += [(q, x) for x in some]
 
     def beside(some, reach):
         """How much of a line runs within reach of the others."""
@@ -327,6 +429,14 @@ def main():
             near = [fat[i] for i in tree.query(g) if i != skip]
             return g.intersection(ops.unary_union(near)).length / g.length if near else 0
         return share
+
+    # Inside a city (areas.TOWNS): the river, ravine and waterfront trails, not every park's path and not the bicycle lanes beside streets
+    town = lambda g: areas.in_metro(back(*g.interpolate(0.5, normalized=True).coords[0]))
+    whole_km = Counter()
+    least = 2 if areas.AREA in ("toronto", "york", "niagara", "hamilton", "ottawa", "ottawawest", "longpoint") else 0.9      # km: a smaller town's waterfront trail is what people come for (Owen Sound)
+    for q, g in otn:
+        whole_km[q["org"], q["name"]] += g.length / 1000
+    otn = [(q, g) for q, g in otn if q["motor"] is True or not CITY.match(q["org"] or "") or not town(g) or whole_km[q["org"], q["name"]] >= least and not LANES.search(q["name"] or "")]
 
     otn.sort(key=lambda t: (t[0]["motor"] is not True, -t[1].length))
     kept = []
@@ -343,37 +453,45 @@ def main():
             same.add(key)
             trails.append((q, g))
     n_otn = len(trails)
+    with open(os.path.join(HOME, areas.AREA, "over-water.json"), "w") as f:      # to look at: what ashore() left out
+        json.dump(gone_over, f)
+    if os.environ.get("ONLY") == "water":
+        return
 
-    town = lambda g: areas.in_metro(back(*g.interpolate(0.5, normalized=True).coords[0]))
-    ways = osm_local.read(areas.BOX)
     spots = ways["node"]
-    paths, tracks, volunteers = [], [], defaultdict(list)
+    paths, tracks, volunteers, everyway = [], [], defaultdict(list), []
     has = beside(trails, 22) if trails else lambda g: 0
-    for w in ways["way"].values():
-        t = w.get("tags", {})
+    def on_ground():
+        """The volunteers' roads and paths, without what is over water with no crossing on record."""
+        for w in ways["way"].values():
+            c = [(spots[i]["lon"], spots[i]["lat"]) for i in w.get("nodes", []) if "lon" in spots.get(i, {})]
+            if len(c) > 1 and w.get("tags", {}).get("highway"):
+                line = metres(LineString(c))
+                yield from ((w["tags"], x) for x in ([line] if crossings.on_record(w["tags"]) else crossings.cut(line, bare_ways)))
+
+    for t, line in on_ground():
         h = t.get("highway")
-        c = [(spots[i]["lon"], spots[i]["lat"]) for i in w.get("nodes", []) if "lon" in spots.get(i, {})]
-        if h not in build_routes.CLASSES or len(c) < 2 or t.get("area") == "yes" or build_routes.for_snow(t) or build_routes.nobody(t) or t.get("access") in ("private", "no") and not t.get("foot"):
+        if h not in build_routes.CLASSES or t.get("area") == "yes" or build_routes.for_snow(t) or build_routes.nobody(t) or t.get("access") in ("private", "no") and not t.get("foot"):
             continue
         name = names.public(t.get("name", "").strip()) or ""
         if names.shut(t.get("name")) or names.NO_NAME.match(name):
             name = ""
         if COTTAGE.search(name) or re.search(r"\bcabins?\b", name, re.I):
             name = ""
-        line = metres(LineString(c))
         if not line.intersects(frame):
             continue
         q = {"name": name, "source": "OpenStreetMap"}
         if h in ("path", "footway", "bridleway", "cycleway", "steps"):
             if t.get("footway") in ("sidewalk", "crossing", "traffic_island") or t.get("golf") or t.get("indoor") == "yes" or (town(line) and not name) or h in ("footway", "steps", "cycleway") and not name and t.get("surface") in build_routes.PAVED:
                 continue
-            motor = any(t.get(k) in ("yes", "designated", "permissive") for k in ("atv", "ohv"))
-            moto = t.get("motorcycle") in ("yes", "designated", "permissive")
+            motor = any(t.get(k) in ("yes", "designated") for k in ("atv", "ohv"))
+            moto = t.get("motorcycle") in ("yes", "designated")
             if motor or moto:
                 q |= {"motor": True, "use": "ATV trail" if motor else "Motorcycle single track"}
             share = has(line)
             if share < 0.65:
                 paths += [(q, x) for x in edges(line)]
+            everyway += [(q, x, share < 0.65) for x in edges(line)]
             if name and bare(name):
                 volunteers[bare(name)] += [(x, share < 0.65) for x in edges(line)]
         else:
@@ -382,7 +500,7 @@ def main():
             if "proposed" in h or t.get("ice_road") == "yes" or t.get("winter_road") == "yes":
                 continue
             ref = t.get("ref", "").split(";")[0].strip()
-            shut = t.get("motor_vehicle", t.get("vehicle", t.get("access", ""))) in ("no", "private")
+            shut = t.get("motor_vehicle", t.get("vehicle", t.get("access", ""))) in ("no", "private") or bool(re.search(r"\bclosed\b", t.get("name") or "", re.I))      # "Closed Trail"
             tracks.append(({"kind": "closed" if shut else "main" if MOTORWAY.match(h) else "other", "name": name or (f"Highway {ref}" if ref.isdigit() and MOTORWAY.match(h) else ref), "source": "OpenStreetMap"}, line))
 
     def joined(some):
@@ -407,16 +525,16 @@ def main():
             continue
         near = ops.unary_union([trails[i][1].buffer(TWICE) for i in mine])
         lines = list({x.normalize().wkb: (x, new) for x, new in lines if x.intersection(near).length > 0.7 * x.length}.values())
-        if sum(x.length for x, new in lines if new) < 150:
+        if sum(x.length for x, new in lines if new) < 60:
             continue
         whole_ = ops.linemerge(MultiLineString([x for x, _ in lines])) if len(lines) > 1 else lines[0][0]
         zone = whole_.buffer(TWICE, cap_style="flat")             # flat: what the network draws past the ends of the volunteers' line stays
-        cut = sum(trails[i][1].intersection(zone).length for i in mine)
-        have = sum(x.length for x, _ in lines)
-        if have < 0.75 * cut:
+        # record by record: a second line of the same name that the volunteers do not have stays as it is
+        mine = [i for i in mine if whole_.intersection(trails[i][1].buffer(TWICE)).length >= 0.75 * trails[i][1].intersection(zone).length > 0]
+        if not mine:
             continue
         for x, _ in lines:                           # each piece gets the record that runs nearest to it; a long one is cut where two records could share it
-            n = math.ceil(x.length / 500) if len({json.dumps(trails[i][0]) for i in mine}) > 1 else 1
+            n = math.ceil(x.length / 100) if len({json.dumps(trails[i][0]) for i in mine}) > 1 else 1
             for k in range(n):
                 y = ops.substring(x, k / n, (k + 1) / n, normalized=True)
                 i = min(mine, key=lambda i: trails[i][1].distance(y.interpolate(0.5, normalized=True)))
@@ -428,6 +546,37 @@ def main():
         drop = {x.normalize().wkb for x, _ in lines}
         paths = [(q, g) for q, g in paths if g.normalize().wkb not in drop]
     trails = [t for i, t in enumerate(trails) if i not in gone] + joined(moved)
+
+    # The same with other names: the Voyageur Trail and the Coastal Trail are the park's own Orphan Lake loop there. Only close by, and only where the volunteers have
+    # one line of about the same length: two real trails side by side both stay.
+    def cut_up(x):
+        n = math.ceil(x.length / 150)
+        return [ops.substring(x, k / n, (k + 1) / n, normalized=True) for k in range(n)]
+
+    paths = [(q, y) for q, x in paths for y in cut_up(x)]
+    pool = [(q, y, new) for q, x, new in everyway for y in cut_up(x)]
+    tree, gone, moved, taken, twins = STRtree([y for _, y, _ in pool]), set(), [], set(), 0
+    for i, (q, g) in enumerate(trails):
+        if q.get("line") or not pool:
+            continue
+        fat_ = g.buffer(BESIDE)
+        mine = [k for k in tree.query(fat_) if (q["motor"] is True) == bool(pool[k][0].get("motor")) and pool[k][1].intersection(fat_).length > 0.8 * pool[k][1].length]
+        if sum(pool[k][1].length for k in mine if pool[k][2]) < 100:
+            continue
+        zone = ops.unary_union([pool[k][1].buffer(BESIDE, cap_style="flat") for k in mine] + [pool[k][1].buffer(BESIDE / 3) for k in mine])
+        cut, have = g.intersection(zone).length, sum(pool[k][1].length for k in mine)
+        if cut < 100 or not 0.75 <= have / cut <= 1.3:
+            continue
+        twins += 1
+        gone.add(i)
+        for k in mine:
+            other = pool[k][0]["name"]
+            moved.append(({**q, "line": "osm", "also": other if other and bare(other) != bare(q["name"]) else ""}, pool[k][1]))
+            taken.add(pool[k][1].normalize().wkb)
+        moved += [(q, y) for y in edges(g.difference(zone)) if y.length > 60]
+    trails = [t for i, t in enumerate(trails) if i not in gone] + joined(moved)
+    paths = [(q, g) for q, g in paths if g.normalize().wkb not in taken]
+    print(f"   {twins} more under two names")
     print(f"   {swapped} trails were drawn twice")
     paths = [(q, g) for q, g in joined(paths) if q["name"] or g.length > 60]
     trails += paths
@@ -549,7 +698,10 @@ def main():
             continue
         g = at(o)
         if g is not None and frame.contains(g):
-            sites.append(({"name": said(name), "icon": icon, "what": what, "fee": {"yes": "Yes", "no": "No"}.get(t.get("fee"), "") if icon != "siteCamp" or what == "" else "", "src": "ON", "by": "O"}, g))
+            sites.append(({"name": names.without_address(said(name)) or {"siteCamp": "Campground", "siteBoat": "Boat launch", "siteTrailhead": "Trailhead"}.get(icon, "Parking by a trail"), "icon": icon, "what": what, "fee": {"yes": "Yes", "no": "No"}.get(t.get("fee"), "") if icon != "siteCamp" or what == "" else "", "src": "ON", "by": "O"}, g))
+    here_too = Point(there(-78.5882, 45.2251))      # by its base camp, a little apart from the fuel badge there. People search for the forest, not for its trails: its own page says who may enter (PASSES in js/ontario.js)
+    if frame.contains(here_too):
+        sites.append(({"name": "Haliburton Forest", "icon": "siteInfo", "what": "Private forest with trails", "park": "haliburton", "src": "ON", "by": "O"}, here_too))
     boats = []
     for f in whole("fishing"):
         p = f["properties"]
@@ -557,7 +709,7 @@ def main():
             continue
         g = shape(f["geometry"])
         g = metres(g if g.geom_type == "Point" else g.representative_point())
-        name = said(p["SITE_NAME"])
+        name = names.without_address(re.sub(r"^\d{6,} ", "", said(p["SITE_NAME"])))          # "11 Trent Drive Campbellford" is a boat launch, "400169092 Lake" a number of the ministry's
         if not frame.contains(g) or COTTAGE.search(name) or names.home(name) or re.search(r"private|resort|lodge|marina|\bcamp\b", name, re.I):
             continue
         launch = p["FISHING_ACCESS_POINT_TYPE"] == "Boat Launch"
@@ -597,14 +749,14 @@ def main():
         if not kind:
             other[p["ENTITY_TYPE"]] += 1
             continue
-        if not name or x is None or not square.contains(Point(x, y)) or names.home(name) or (name, kind, round(x, 2), round(y, 2)) in had:
+        if not name or x is None or not square.contains(Point(x, y)) or names.home(name) or HOME.fullmatch(name) or (name, kind, round(x, 2), round(y, 2)) in had:
             continue
         had.add((name, kind, round(x, 2), round(y, 2)))
         places.append(({"name": name, "kind": kind}, Point(x, y)))
     for o in [*[n for n in osm["node"].values() if n.get("tags")], *every]:
         t = o["tags"]
         kind = "Viewpoint" if t.get("tourism") == "viewpoint" else "Falls" if t.get("waterway") == "waterfall" else "Summit" if t.get("natural") == "peak" else "Cave" if t.get("natural") == "cave_entrance" else "Arch" if t.get("natural") == "arch" else ""
-        g = at(o) if kind and t.get("name") and not names.home(t["name"]) and t.get("access") not in NOBODY else None
+        g = at(o) if kind and t.get("name") and not names.home(t["name"]) and not HOME.fullmatch(t["name"]) and t.get("access") not in NOBODY else None
         if g is not None and frame.contains(g):
             q = deg(g)
             if (t["name"], kind, round(q.x, 2), round(q.y, 2)) not in had:
