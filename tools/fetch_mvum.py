@@ -74,6 +74,22 @@ def badin_trail(name):
     return bool(re.search(r"\bOHV\b.*\bTRBL(69|91|96)[A-Z]?$", name or "", re.I))
 
 
+# Two trails of the Wayehutta OHV area, Nantahala National Forest: the lines of the service say open all year. The forest's list of seasonal closures has the whole area under
+# "December 15th- April 1st" (www.fs.usda.gov/r08/northcarolina/about-area/faqs/seasonal-closures, updated December 18, 2026) and its page of the trails says "Seasons of Use
+# April 1 - Dec 15" (.../northcarolina/recreation/trails/wayehutta-ohv-trail-system; both read 27 Dec 2026). The service has a later record of each of the two as well, with no line
+# to draw (objectid 7650729 and 7650677): April 1 to December 15, ATVs and motorcycles, as on the 13 other trails there. So the later one counts, for as long as the older says this.
+WAYEHUTTA = {"TRW10": ("BLANTON BRANCH", "17", "17"), "TRW6A": ("SUNSET RIDGE CONNECTOR", "11", "12")}
+
+
+def later(p):
+    name, old, new = WAYEHUTTA.get(p.get("id"), ("", "", ""))
+    if not name or p.get("forestname") != "National Forests in North Carolina" or (p.get("name") or "").upper() != name or str(p.get("symbol")) != old \
+            or p.get("atv_datesopen") != "01/01-12/31" or p.get("motorcycle_datesopen"):
+        return p
+    return {**p, "symbol": new, "mvum_symbol_name": (p.get("mvum_symbol_name") or "").replace("Yearlong", "Seasonal"), "seasonal": "seasonal",
+            "atv_datesopen": "04/01-12/15", "motorcycle": "open", "motorcycle_datesopen": "04/01-12/15"}
+
+
 def corrected(p, out):
     if badin(p) and p["id"] == "TR79" and out["atv"] == "04/01-12/31":
         out["atv"] = "04/01-12/15"
@@ -118,7 +134,7 @@ def main():
     for layer, name in ((1, "mvum_roads"), (2, "mvum_trails")):
         out, seen, (w, south, e, n) = [], set(), areas.BOX
         for f in fetch_roads.arcgis(MVUM + str(layer), 0.25):
-            p, g = f["properties"], f.get("geometry")
+            p, g = later(f["properties"]), f.get("geometry")
             key = (p.get("id"), p.get("bmp"), p.get("emp"))
             if not g or key in seen:
                 continue

@@ -18,6 +18,7 @@ import pack_layers
 import fetch_mvum
 import roads
 import riding
+import seasons
 import trail_names
 import fetch_lots
 
@@ -579,7 +580,7 @@ def main():
         elif name == "tax_lots":      # fitted to the ground in town, see fit_lots.py
             src = {"features": roads.load("tax_lots_fitted") or roads.load("tax_lots")}
         elif name == "trails":
-            src = {"features": trail_names.across(not_streets(named_motor(trail_names.put(named_motor(not_motor(roads.on_photo(roads.load(name)))), trails=True), True)), trails=True)}
+            src = {"features": seasons.put(trail_names.across(not_streets(named_motor(trail_names.put(named_motor(not_motor(roads.on_photo(roads.load(name)))), trails=True), True)), trails=True), areas.AREA)}
         elif name == "wilderness":
             src = {"features": separate(roads.load(name))}
         elif name in EXTRA:
