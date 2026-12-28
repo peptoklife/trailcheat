@@ -471,6 +471,7 @@ def unconfirmed(rows, trails, routes):
 
 STREET_NAME = re.compile(r"\b(street|st|avenue|ave|boulevard|blvd|drive|dr|lane|ln|court|ct|circle|cir|place|pl|parkway|pkwy|way|terrace|road|rd|highway|hwy|freeway|expressway)\.?( (north|south|east|west|n|s|e|w|ne|nw|se|sw))?$", re.I)
 
+TRAIL_TOO = re.compile(r"\b(circle|cir|way|place|pl|terrace)\.?( (north|south|east|west|n|s|e|w|ne|nw|se|sw))?$", re.I)      # words that end the name of a trail as well
 
 def not_streets(trails, drawn=None):
     """Streets are no trails: USGS lists some among its trails (West Liston Avenue in Logandale), and OpenStreetMap has sidewalks that carry their street's name.
@@ -495,6 +496,8 @@ def not_streets(trails, drawn=None):
     for f in doubt:
         usgs = f["properties"]["source"] == "USGS"
         there, r = (near, 1) if usgs else (own.get(plain(f["properties"]["name"]), set()), 2)
+        if usgs and TRAIL_TOO.search(f["properties"]["name"]) and plain(f["properties"]["name"]) not in own:
+            continue                                    # "Winchester Green Circle" runs on streets, and none of them has its name
         at = [(int(x // cell), int(y // cell)) for c in lines(f["geometry"]) for x, y in steps(c)]
         if at and sum(any((i + a, j + b) in there for a in range(-r, r + 1) for b in range(-r, r + 1)) for i, j in at) >= 0.8 * len(at):
             gone.add(id(f))
