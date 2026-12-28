@@ -73,10 +73,14 @@
   var AREAS = null, AIRPORTS = 'layers/airports/index.json';
   async function areas() {
     if (!AREAS) {
-      var r = await timed('layers/areas.json', 20000);
-      if (!r.ok) throw new Error('areas');
-      var got = JSON.parse(await r.body.text());
-      r = await timed(AIRPORTS, 20000);          // which airports there are: a save without them would miss a terminal without a word
+      // A save always needs the whole list, including areas beyond this view.
+      var got = window.mapStart && window.mapStart.cells ? await B.completeDirectory() : null;
+      if (!got) {
+        var directory = await timed('layers/areas.json', 20000);
+        if (!directory.ok) throw new Error('areas');
+        got = JSON.parse(await directory.body.text());
+      }
+      var r = await timed(AIRPORTS, 20000);          // which airports there are: a save without them would miss a terminal without a word
       if (!r.ok) throw new Error('airports');
       var a = JSON.parse(await r.body.text()).airports;
       if (!Array.isArray(a)) throw new Error('airports');      // the empty answer sw.js gives with no signal

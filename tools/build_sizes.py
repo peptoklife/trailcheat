@@ -1,4 +1,6 @@
-"""Write layers/sizes.json: how many bytes each file takes once it is saved, so "Save this area for offline" can say so truthfully.
+"""Write layers/area-cells.json and its two-degree cells alongside layers/sizes.json.
+
+layers/sizes.json records how many bytes each file takes once it is saved, so "Save this area for offline" can say so truthfully.
 
     python3 tools/build_sizes.py            write it (make_area.py, build_names.py and build_cell.py do this by themselves)
     python3 tools/build_sizes.py --check    only say whether it is out of date
@@ -9,7 +11,9 @@ layers/areas.json lists count. One that is not on this computer (a checkout with
     {"v": 1, "site": bytes of the site's own files, "files": {"areas": bytes, "names": bytes, "towns": bytes},
      "kinds": ["burns", ...], "areas": {"<id>": [bytes of each kind, in that order; null: the area has none]}}
 """
+import hashlib
 import json
+import math
 import os
 import subprocess
 import sys
@@ -123,8 +127,63 @@ def main():
     return 0
 
 
+def write_area_cells(root=ROOT, output=None):
+    """The starting cell and a directory of immutable two-degree cells.
+    Keep the full list for old readers and for searches across the whole map.
+    """
+    with open(os.path.join(root, "layers", "areas.json"), encoding="utf-8") as f:
+        areas = json.load(f)
+    folder = output or os.path.join(root, "layers")
+    chunks = os.path.join(folder, "area-cells")
+    os.makedirs(chunks, exist_ok=True)
+    by_id = {a["id"]: i for i, a in enumerate(areas)}
+    cells = {}
+    for i, area in enumerate(areas):
+        west, south, east, north = area["box"]
+        for x in range(math.floor(west / 2), math.floor(east / 2) + 1):
+            for y in range(math.floor(south / 2), math.floor(north / 2) + 1):
+                cells.setdefault(x * 1000 + y, set()).add(i)
+    for ids in cells.values():
+        # A companion can lie outside the cell, but both are needed together.
+        for i, area in enumerate(areas):
+            if area.get("beside"):
+                parent = by_id[area["beside"]]
+                if i in ids or parent in ids:
+                    ids.update((i, parent))
+
+    def encode(value):
+        return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+    def put(path, data):
+        if os.path.exists(path):
+            with open(path, "rb") as f:
+                if f.read() == data:
+                    return
+        with open(f"{path}.{os.getpid()}", "wb") as f:
+            f.write(data)
+        os.replace(f.name, path)
+
+    home = -60 * 1000 + 22  # Granite, Oregon, js/map.js
+    if home not in cells:
+        raise ValueError("No areas in the starting cell")
+    manifest = {"v": 1, "home": home, "cells": {}, "files": sorted({k for a in areas for k in a["files"]}),
+                "cellStates": sorted({a["states"][0] for a in areas if "cell" in a["files"] and a.get("states")})}
+    for key, ids in sorted(cells.items()):
+        rows = [[i, areas[i]] for i in sorted(ids)]
+        if key == home:
+            manifest["start"] = rows
+            manifest["cells"][key] = ""
+            continue
+        data = encode(rows)
+        digest = hashlib.sha256(data).hexdigest()[:16]
+        manifest["cells"][key] = digest
+        put(os.path.join(chunks, f"{key}-{digest}.json"), data)
+    put(os.path.join(folder, "area-cells.json"), encode(manifest))
+
+
 def write():
     d = sizes()
+    write_area_cells()
     path = os.path.join(ROOT, "layers", "sizes.json")
     head = json.dumps({k: v for k, v in d.items() if k != "areas"}, separators=(",", ":"))
     with open(f"{path}.{os.getpid()}", "w") as f:           # one area a line, so git can join two people's areas

@@ -392,6 +392,58 @@
   // ---- Areas. The site covers several areas; each has its own layer files (layers/<area>/, listed in
   // layers/areas.json). A phone loads an area's files only when that area is on screen.
   var AREAS = null, areaGrid, held = {}, got = {}, wanted = {};
+  var cells = null, directoryRequest = null, cellRequest = null;
+  // The full directory is still used by Search and offline saves. If it
+  // replaces a partial list, keep the same area objects for active requests.
+  function completeDirectory() {
+    if (!cells) return Promise.resolve(AREAS);
+    if (directoryRequest) return directoryRequest;
+    directoryRequest = fresh('layers/areas.json').then(function (r) {
+      if (!r.ok) throw new Error('Directory unavailable');
+      return r.json();
+    }).then(function (list) {
+      if (!Array.isArray(list)) throw new Error('Bad directory');
+      var previous = areaGrid.byId;
+      AREAS = list.map(function (a) {
+        var current = previous.get(a.id);
+        return current && JSON.stringify(current) === JSON.stringify(a) ? current : a;
+      });
+      cells = null;
+      areaGrid = indexAreas(AREAS);
+      fill();
+      if (!find.hidden) search();
+      return AREAS;
+    }).catch(function () {
+      directoryRequest = null;
+      if (!find.hidden) findNote.textContent = 'The full list did not load. Check your signal and try again.';
+      return null;
+    });
+    return directoryRequest;
+  }
+  function loadVisibleCells(c) {
+    if (!cells) return;
+    var b = map.getPitch() || map.getBearing() ? flatBounds() : map.getBounds();
+    var box = map.getZoom() < 8.5 ? [c.lng, c.lat, c.lng, c.lat] :
+      [b.getWest() - 0.05, b.getSouth() - 0.05, b.getEast() + 0.05, b.getNorth() + 0.05];
+    var keys = cells.missing(box);
+    if (!keys.length) {
+      cellRequest = null;
+      return;
+    }
+    if (cellRequest === keys.join(',')) return;
+    var request = cellRequest = keys.join(',');
+    cells.load(keys).then(function (list) {
+      if (!cells || cellRequest !== request) return;
+      cellRequest = null;
+      AREAS = list;
+      areaGrid = indexAreas(list);
+      fill();
+      document.dispatchEvent(new CustomEvent('bcm:areas'));
+    }).catch(function () {
+      if (cellRequest === request) cellRequest = null;
+      completeDirectory();
+    });
+  }
   // Coarse cells narrow the candidates only. The existing exact tests still
   // decide boundaries, zoom rules, tilted views and companion squares.
   function indexAreas(list) {
@@ -620,6 +672,11 @@
   function coverage(point) {
     var notice = $('coverage');
     if (!notice || !AREAS) return;
+    if (point && cells) {
+      notice.hidden = true;
+      if (!cellRequest) completeDirectory();
+      return;
+    }
     var nearest = point && nearestArea(point);
     notice.hidden = !nearest;
     if (!nearest) return;
@@ -634,6 +691,7 @@
   function fill() {
     if (!AREAS) return;
     var c = map.getCenter(), tag = document.querySelector('.bar .area');
+    loadVisibleCells(c);
     var here = atPoint(c).find(function (a) { return under(a, c); });
     // Border squares can include more than one state. Keep all applicable links.
     if (here && unitChoice && !unitChoice.dataset.chosen) {
@@ -833,11 +891,14 @@
     })
       .then(function (d) {
         AREAS = d;
+        cells = start.cells || null;
         areaGrid = indexAreas(d);
         if (!find.hidden) search();                             // Search was opened first: its list of areas can show now
         GROUPS.forEach(function (g) {        // no area has this layer yet: no switch for it
           if (!SOURCES[g.id].length) return;
-          var some = SOURCES[g.id].some(function (n) { return d.some(function (a) { return a.files.indexOf(n) >= 0; }); });
+          var some = SOURCES[g.id].some(function (n) {
+            return cells ? cells.files.indexOf(n) >= 0 : d.some(function (a) { return a.files.indexOf(n) >= 0; });
+          });
           var sec = $('sec-' + g.id);
           if (sec) sec.hidden = !some;
         });
@@ -1269,7 +1330,8 @@
   // States no coverage file was loaded for: there an empty map means "no data", never "no signal". Border areas count for both their states.
   function cellGap(list) {
     var have = {};
-    AREAS.forEach(function (a) { if (a.files.indexOf('cell') >= 0) have[(a.states || [])[0]] = 1; });
+    if (cells) cells.cellStates.forEach(function (code) { have[code] = 1; });
+    else AREAS.forEach(function (a) { if (a.files.indexOf('cell') >= 0) have[(a.states || [])[0]] = 1; });
     var out = {};
     list.forEach(function (a) { (a.states || []).forEach(function (c) { if (!have[c]) out[stateNames[c] || c] = 1; }); });
     return Object.keys(out).sort().join(', ');
@@ -3449,6 +3511,11 @@
   var typingTimer;
   function search(late) {
     if (typingTimer) return;
+    if (cells) {
+      findNote.textContent = 'Loading places…';
+      completeDirectory();
+      return;
+    }
     findList.inert = false;
     var text = findBox.value.trim();
     if (!text) {
@@ -3599,7 +3666,7 @@
   // ---- For js/tools.js (measure, GPX, presets) -------------------------------
   var limits = {};
   window.BCM = {
-    units: units, bare: bare, indexAreas: indexAreas,
+    units: units, bare: bare, indexAreas: indexAreas, completeDirectory: completeDirectory,
     ski: SKI.map(function (s) {
       var p = SHEETS.filter(function (x) { return x.set === 'ski-v1' && x.name.indexOf(s.name) === 0; })[0];
       return { id: s.id, name: s.name, at: s.at, box: s.box, closed: s.closed, snotel: s.snotel, zone: s.zone, station: s.station, report: s.report, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };
@@ -3622,6 +3689,7 @@
     },
     // Is this layer's file here for the area at a spot? false: nobody can say what is there. An area without such a file, or outside the United States, has none to wait for.
     loaded: function (name, at) {
+      if (cells && cells.missing([at.lng, at.lat, at.lng, at.lat]).length) return false;
       return !!AREAS && atPoint(at).every(function (a) { return !under(a, at) || (a.country && a.country !== 'United States') || a.files.indexOf(name) < 0 || got[a.id + '/' + name] === 'here'; });
     },
     // js/files.js: may a line of this layer go on past this end? 'waiting': into an area whose file is not here; 'off': past the last area.
@@ -3629,6 +3697,7 @@
       var off = false, waiting = false, d = 0.004;      // about a quarter mile
       [[0, 0], [d, 0], [-d, 0], [0, d], [0, -d]].forEach(function (s) {
         var point = { lng: at[0] + s[0], lat: at[1] + s[1] };
+        if (cells && cells.missing([point.lng, point.lat, point.lng, point.lat]).length) waiting = true;
         var on = atPoint(point).filter(function (a) { return under(a, point); });
         if (!on.length) off = true;
         if (on.some(function (a) { return a.files.indexOf(name) >= 0 && got[a.id + '/' + name] !== 'here'; })) waiting = true;
