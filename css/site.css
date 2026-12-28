@@ -1118,6 +1118,7 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 .plan-notes li { position:relative; padding:3px 0 3px 14px; font-size:13.5px; line-height:1.35; color:#455d52; }
 .plan-notes li::before { content:''; position:absolute; left:1px; top:10px; width:5px; height:5px; border-radius:50%; background:currentColor; }
 .plan-notes { margin-bottom:10px; }
+.plan-notes .site-link { display:flex; align-items:center; min-height:44px; }
 .plan-key .k-road { background:#123c33; }
 .plan-key .k-bare { background:repeating-linear-gradient(90deg,#ffd24a 0 9px,#123c33 9px 14px); box-shadow:0 0 0 1.5px #123c33; }
 .plan-key .k-straight { height:3px; background:repeating-linear-gradient(90deg,#d7263d 0 7px,#fff 7px 12px); }

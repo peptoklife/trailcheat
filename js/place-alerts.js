@@ -5,7 +5,7 @@
   'use strict';
   var B = window.BCM;
   if (!B || !B.map || !B.permits) return;
-  var map = B.map, card = document.getElementById('ride-place'), places = null, layer = false, IDS = ['alert-trails', 'alert-marks'], NIGHT = 'No motor vehicles from sunset to sunrise';
+  var map = B.map, card = document.getElementById('ride-place'), places = null, asOf = '', layer = false, IDS = ['alert-trails', 'alert-marks'], NIGHT = 'No motor vehicles from sunset to sunrise';
   function inView() {
     var b = map.getBounds();
     return places.filter(function (a) { return a.boxes.some(function (q) { return q[0] <= b.getEast() && q[2] >= b.getWest() && q[1] <= b.getNorth() && q[3] >= b.getSouth(); }); });
@@ -16,8 +16,7 @@
       var squares = [].concat.apply([], places.filter(function (a) { return a.along; }).map(function (a) { return a.boxes; })).map(function (q) { return [[[q[0], q[1]], [q[2], q[1]], [q[2], q[3]], [q[0], q[3]], [q[0], q[1]]]]; });
       var paint = { 'text-color': '#5c3d00', 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.7 };
       B.src('mvum_trails');
-      map.addSource('place_alerts', { type: 'geojson', data: { type: 'FeatureCollection', features: [].concat.apply([], places.map(function (a) { return a.marks; })).map(function (m) {
-        return { type: 'Feature', geometry: { type: 'Point', coordinates: [m[0], m[1]] }, properties: { say: m[2] } }; }) } });
+      map.addSource('place_alerts', { type: 'geojson', data: points() });
       map.addLayer({ id: 'alert-trails', type: 'symbol', source: 'mvum_trails', minzoom: 12, filter: ['within', { type: 'MultiPolygon', coordinates: squares }],
         layout: { 'symbol-placement': 'line', 'symbol-spacing': 420, 'text-field': NIGHT, 'text-font': B.font, 'text-size': 11, 'text-offset': [0, -1] }, paint: paint });
       map.addLayer({ id: 'alert-marks', type: 'symbol', source: 'place_alerts', minzoom: 10,
@@ -29,6 +28,18 @@
     });
   }
   var check = document.getElementById('ride-check'), loading = false;
+  function points() {
+    return { type: 'FeatureCollection', features: [].concat.apply([], places.map(function (a) { return a.marks; })).map(function (m) {
+      return { type: 'Feature', geometry: { type: 'Point', coordinates: [m[0], m[1]] }, properties: { say: m[2] } }; }) };
+  }
+  // A map left open over midnight: what holds on the new day at each place (js/permits.js goes by its own time zone) is looked up again.
+  function look() {
+    var now = B.permits.alerts(), is = JSON.stringify(now);
+    if (is === asOf) return false;
+    asOf = is; places = now;
+    if (map.getSource('place_alerts')) map.getSource('place_alerts').setData(points());
+    return true;
+  }
   function tell() {
     var ride = B.ride && B.ride(), motor = !!ride && ride.kind !== 'bicycle', want = layer || motor;
     check.hidden = !motor || !!places;
@@ -40,12 +51,13 @@
       if (loading) return;
       loading = true;
       check.textContent = 'Checking local riding limits…';
-      B.permits.load().then(function () { loading = false; places = B.permits.alerts(); tell(); }, function () {
+      B.permits.load().then(function () { loading = false; look(); tell(); }, function () {
         loading = false;
         check.textContent = 'Riding limits did not load. Ask the land manager.';
       });
       return;
     }
+    look();
     draw(want);
     var nearby = motor ? inView() : [];
     var say = nearby.map(function (a) { return a.say; });
@@ -72,6 +84,7 @@
   map.on('idle', function () { // Land can arrive after a vehicle was chosen.
     if (B.ride && B.ride() && places) tell();
   });
+  VEHICLES.watchDay(function () { if (places && look()) tell(); });
   document.addEventListener('bcm:layers', tell);      // also when a vehicle is picked or the riding view closes
   B.alerts.turn(!!B.groups.filter(function (g) { return g.id === 'closures'; })[0].on);
 })();
