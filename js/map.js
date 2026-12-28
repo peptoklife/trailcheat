@@ -338,7 +338,7 @@
     foldCredits();
     map.once('styledata', foldCredits);
     function removeIntro() { intro.remove(); }
-    setTimeout(removeIntro, 5000);
+    map.once('render', function () { setTimeout(removeIntro, 5000); });
     map.once('click', removeIntro);
     map.once('dragstart', removeIntro);
     credits.addEventListener('click', removeIntro);
@@ -404,13 +404,14 @@
   var directoryRetryAfter = 0;
   function readDirectory() {
     if (window.mapStart.readDirectory) return window.mapStart.readDirectory();
-    return fresh('layers/areas.json').then(function (r) { if (!r.ok) throw 0; return r.json(); });
+    return readJSON('layers/areas.json');
   }
   // The full directory is still used by Search and offline saves. If it
   // replaces a partial list, keep the same area objects for active requests.
-  function completeDirectory() {
+  function completeDirectory(retry) {
     if (!cells) return Promise.resolve(AREAS);
     if (directoryRequest) return directoryRequest;
+    if (retry) directoryRetryAfter = 0;
     if (Date.now() < directoryRetryAfter) {
       cellFailed = !!cellRequest;
       tellDetails();
@@ -429,7 +430,7 @@
       areaGrid = indexAreas(AREAS);
       fill();
       document.dispatchEvent(new CustomEvent('bcm:areas'));
-      if (!find.hidden) search();
+      if (!find.hidden && !knownCenter) search();
       return AREAS;
     }).catch(function () {
       directoryRequest = null;
@@ -444,6 +445,9 @@
   function cellUnknown(at) {
     return cells && cells.missing([at.lng, at.lat, at.lng, at.lat]).length > 0;
   }
+  function retryDue() {
+    return cellFailed && Date.now() >= directoryRetryAfter;
+  }
   function loadVisibleCells() {
     if (!cells) return;
     var b = map.getPitch() || map.getBearing() ? flatBounds() : map.getBounds();
@@ -456,7 +460,7 @@
       }
       return;
     }
-    if (cellRequest === keys.join(',')) return;
+    if (cellRequest === keys.join(',') && !retryDue()) return;
     cellFailed = false;
     var request = cellRequest = keys.join(',');
     if (keys.length > 12) {
@@ -544,7 +548,8 @@
     if (!view && (map.getPitch() > 0 || map.getBearing())) b = flatBounds();
     // Keep a small buffer for a pan, measured in screen space. A fixed
     // 0.05 degrees at close zoom can fetch a whole neighboring area offscreen.
-    var pad = retaining ? 0.05 : Math.min(0.05, 0.005 * Math.pow(2, 13 - map.getZoom()));
+    // Keep a small gap even when the fetch margin reaches its cap.
+    var pad = retaining ? 0.06 : Math.min(0.05, 0.005 * Math.pow(2, 13 - map.getZoom()));
     var hit = x[0] < b.getEast() + pad && x[2] > b.getWest() - pad && x[1] < b.getNorth() + pad && x[3] > b.getSouth() - pad;
     // zoomed far out, only the area under the middle of the screen loads
     return hit && ((view ? view.zoom : map.getZoom()) >= 8.5 || under(a, c));
@@ -730,7 +735,7 @@
     if (!notice || !AREAS) return;
     if (point && cells) {
       notice.hidden = true;
-      if (!cellRequest) {
+      if (!cellRequest || retryDue()) {
         cellRequest = 'coverage';
         completeDirectory();
       }
@@ -820,12 +825,12 @@
         if (name === 'buildings' && (!(window.BCM.view3d && window.BCM.view3d.on()) || map.getZoom() < 11.5)) return;   // not needed on the flat map or from far out
         got[key] = 'asked';
         if (!requests.has(a)) requests.set(a, new AbortController());
-        var signal = requests.get(a).signal, unsaved = false;
-        readLayer(a, name, function () { unsaved = true; }, signal)
+        var signal = requests.get(a).signal;
+        readLayer(a, name, signal)
           .then(function (d) {
             if (signal.aborted) return;
             if (!wanted[name] || !inView(a)) { delete got[key]; return; }   // switched off or left while loading
-            got[key] = unsaved ? 'no signal' : 'here';
+            got[key] = 'here';
             if (/^(mvum_|trails$|roads_added$)/.test(name)) d.features.forEach(function (f) { VEHICLES.barred(f.properties); });      // both once, as the file arrives, and barred() before
             if (name.indexOf('mvum') === 0) d.features.forEach(function (f) { VEHICLES.settle(f.properties); });      // once, as the file arrives: colors, popup, filters and saved files agree (js/vehicles.js)
             (parts[name] = parts[name] || {})[a.id] = d.features;
@@ -849,19 +854,45 @@
     });
     tellDetails();
   }
-  function readLayer(a, name, noSignal, signal) {
-    function answer(r) {
-      if (!r.ok) throw new Error(name);
-      if (r.headers.get('X-No-Signal')) {
-        noSignal();
-        return { type: 'FeatureCollection', features: [] };
+  // Count a stalled body as a failed transfer, not an empty layer. A slow stream
+  // can keep going. Retry once, unless the visitor has left the area.
+  async function readJSON(url, signal) {
+    for (var attempt = 0; attempt < 2; attempt++) {
+      if (signal && signal.aborted) throw new Error('Area left view');
+      var stop = new AbortController(), timer;
+      function cancel() { stop.abort(); }
+      function progress() {
+        clearTimeout(timer);
+        timer = setTimeout(cancel, 15000);
+      }
+      if (signal) signal.addEventListener('abort', cancel);
+      progress();
+      try {
+        var response = await fetch(url, { cache: attempt ? 'force-cache' : 'no-cache', signal: stop.signal });
+        if (!response.ok || response.headers.get('X-No-Signal')) throw new Error('List unavailable');
+        if (!response.body || !response.body.getReader) return await response.json();
+        var reader = response.body.getReader(), decoder = new TextDecoder(), text = '';
+        for (;;) {
+          var part = await reader.read();
+          if (part.done) break;
+          if (part.value.length) progress();
+          text += decoder.decode(part.value, { stream: true });
+        }
+        return JSON.parse(text + decoder.decode());
+      } catch (error) {
+        if (attempt || signal && signal.aborted) throw error;
+      } finally {
+        clearTimeout(timer);
+        if (signal) signal.removeEventListener('abort', cancel);
       }
     }
-    function original(fallback) {
-      var url = layerFile(a, name);
-      if (signal && signal.aborted) throw new Error('Area left view');
-      var request = fallback ? fetch(url, { cache: 'no-cache', signal: signal }) : fresh(url, signal);
-      return request.then(function (r) { return answer(r) || r.json(); });
+  }
+  function readLayer(a, name, signal) {
+    function original() {
+      return readJSON(layerFile(a, name), signal).then(function (d) {
+        if (!d || !Array.isArray(d.features)) throw new Error('Bad layer');
+        return d;
+      });
     }
     if (!window.unpackLayer || !a.packed || a.packed.indexOf(name) < 0 || !a.packHashes || !a.packHashes[name]) return original();
     var start = window.mapStart;
@@ -889,7 +920,7 @@
     }).catch(function () { /* A missing preview must never block the full roads. */ }) : Promise.resolve();
     return preview.then(function () { return packText(layerFile(a, name + '.pack'), deadline, false, signal); }).then(function (text) {
       return window.unpackLayer(text, a.id + '/' + name, a.packHashes[name]);
-    }).catch(function () { return original(true); }).catch(function (e) { if (first && !(signal && signal.aborted)) show(name); throw e; });      // nothing came: the preview goes too
+    }).catch(function () { return original(); }).catch(function (e) { if (first && !(signal && signal.aborted)) show(name); throw e; });      // nothing came: the preview goes too
   }
   // Headers alone do not mean the body is moving. Once it starts, allow a slow download.
   async function packText(url, deadline, preview, signal) {
@@ -929,26 +960,12 @@
     }
   }
   window.addEventListener('online', function () {
-    Object.keys(got).forEach(function (k) { if (got[k] === 'failed' || got[k] === 'no signal') delete got[k]; });
+    Object.keys(got).forEach(function (k) { if (got[k] === 'failed') delete got[k]; });
     Object.keys(failed).forEach(function (id) { if (failed[id]) { failed[id] = false; markFailed(id, false); } });
     directoryRetryAfter = 0;
     if (cellFailed || areasLost) retryDirectory();
     else if (AREAS) fill();
   });
-  // Ask whether the file changed (a tiny answer when it has not); with no signal, use the copy the phone kept.
-  function fresh(url, signal) {
-    var start = window.mapStart;
-    if (start && start.url === url && start.roads) {
-      var roads = start.roads;
-      start.roads = null;
-      return roads.then(function (r) { return r || fresh(url); });
-    }
-    if (url.indexOf(STORAGE) === 0) return fetch(url, { signal: signal });        // a stored file never changes under the same name (js/storage.js)
-    return fetch(url, { cache: 'no-cache', signal: signal }).catch(function (error) {
-      if (signal && signal.aborted) throw error;
-      return fetch(url, { cache: 'force-cache', signal: signal });
-    });
-  }
   var areasAsked = false;                    // the start of the map and Search can both ask: one answer only
   function loadAreas() {
     if (areasAsked) return;
@@ -966,7 +983,7 @@
         AREAS = d;
         cells = start.cells || null;
         areaGrid = indexAreas(d);
-        if (!find.hidden) search();                             // Search was opened first: its list of areas can show now
+        if (!find.hidden && !knownCenter) search();             // Search was opened first: its list of areas can show now
         GROUPS.forEach(function (g) {        // no area has this layer yet: no switch for it
           if (!SOURCES[g.id].length) return;
           var some = SOURCES[g.id].some(function (n) {
@@ -1798,6 +1815,8 @@
     var p = document.createElement('p');
     var b = document.createElement('strong');
     b.textContent = k + ': ';
+    // Only descriptive rows belong below the buttons. New rule labels stay above them.
+    if (!['Name', 'Length', 'Distance', 'Elevation', 'Height', 'Drop', 'Steepness', 'Area', 'Source', 'Date', 'GPS', 'Land here'].includes(k)) p.classList.add('access-rule');
     p.appendChild(b);
     var text = document.createTextNode(String(typeof v === 'function' ? v() : v));
     p.appendChild(text);
@@ -2615,6 +2634,7 @@
     var tower = !given && point && towerAt(point);
     if (tower) { lngLat = tower.middle; point = map.project(lngLat); }
     if (standing() && !tower && window.BCM.stand.skyAt(point || map.project(lngLat))) return;
+    if (pin && pin.getPopup().isOpen()) pin.getPopup().remove();  // a newer tap supersedes a pending Search card
     var text = lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6);
     var el = given ? given() : whatIs({ lngLat: lngLat, point: point || map.project(lngLat), tower: tower && tower.f });
     window.BCM.tapped = { lngLat: lngLat, source: el && el._source, props: el && el._props };      // js/offline.js: "Save this area" starts here
@@ -2637,7 +2657,7 @@
     // A popup can be up before the scripts that know the rules and closures have run: it says so at once, and is written again when they have
     // (the map may have moved to make room for the popup: the spot decides, not the place on the screen that was tapped)
     var early = document.readyState === 'loading', redo = function () { if (spot !== selected) return; var same = mine === spot; coords(lngLat, map.project(lngLat), given); if (same) mine = spot; };
-    if (window.BCM.permits) window.BCM.permits.show(el, lngLat, el._props, el._source, function () { if (spot && spot.getElement().contains(el)) fitMenu(); });
+    if (window.BCM.permits) window.BCM.permits.show(el, lngLat, el._search || el._props, el._search ? 'search' : el._source, function () { if (spot && spot.getElement().contains(el)) fitMenu(); });
     else noRules(el, early);
     if (early) document.addEventListener('DOMContentLoaded', redo, { once: true });
     if (cell) row(el, 'Cell coverage', cell);
@@ -2672,10 +2692,14 @@
     var extras = document.createElement('div');
     extras.className = 'acts';
     while (acts.firstChild) extras.appendChild(acts.firstChild);
-    ['pin', 'eye', 'directions', 'back', 'weather'].forEach(function (icon) {
+    ['directions', 'trip', 'eye', 'save'].forEach(function (icon) {
       var button = extras.querySelector('[data-icon="' + icon + '"]');
       if (button) acts.appendChild(button);
     });
+    // Keep the main actions just after the rules and closure notices.
+    var notices = el.querySelectorAll(':scope > :is(.permit, .first-word, .shut-box, [role="status"], .machine, .access-rule, .site-link)');
+    var last = notices.length ? notices[notices.length - 1] : el.querySelector('h3');
+    if (last && last.parentNode === el) last.after(acts);
     more.append(title, extras);
     if (extras.children.length) el.appendChild(more);
     SKI.filter(function (s) {
@@ -2721,10 +2745,10 @@
     if (spot) spot.remove();
     var room = map.getContainer();
     var side = map.project(lngLat).x > room.clientWidth / 2 + 1 ? 'right' : 'left';
-    var pin = document.createElement('div');
-    pin.className = 'spot-pin';
-    pin.setAttribute('aria-hidden', 'true');
-    var marker = new maplibregl.Marker({ element: pin, anchor: 'bottom' }).setLngLat(lngLat).addTo(map);
+    var dot = document.createElement('div');
+    dot.className = 'spot-pin';
+    dot.setAttribute('aria-hidden', 'true');
+    var marker = new maplibregl.Marker({ element: dot, anchor: 'bottom' }).setLngLat(lngLat).addTo(map);
     var sheet = document.createElement('div');
     sheet.className = 'spot-sheet';
     var heading = el.querySelector('h3');
@@ -2742,9 +2766,16 @@
     var closeButton = menu.querySelector('.maplibregl-popup-close-button');
     closeButton.setAttribute('aria-label', 'Close ' + (heading ? heading.textContent : 'selected location'));
     closeButton.focus({ preventScroll: true });
-    function menuTop() {
+    function menuTop(left, width) {
+      var frame = room.getBoundingClientRect();
       var header = $('fresh') || document.querySelector('.bar');
-      return Math.max(10, header.getBoundingClientRect().bottom - room.getBoundingClientRect().top + 8);
+      var bottom = header.getBoundingClientRect().bottom;
+      var bars = $('top-bars'), cards = bars.getBoundingClientRect();
+      if (bars.offsetHeight && getComputedStyle(bars).visibility !== 'hidden' &&
+          left < cards.right - frame.left && left + width > cards.left - frame.left) {
+        bottom = Math.max(bottom, cards.bottom);
+      }
+      return Math.max(10, bottom - frame.top + 8);
     }
     function checkMenu() {
       if (!menu.isConnected || standing() || window.matchMedia('(max-width: 700px)').matches) return;
@@ -2752,7 +2783,7 @@
       // Use the actual card position after the camera has stopped.
       var box = menu.getBoundingClientRect(), frame = room.getBoundingClientRect();
       var top = box.top - frame.top, limit = room.clientHeight - box.height - 12;
-      var corrected = Math.max(menuTop(), Math.min(top, limit));
+      var corrected = Math.max(menuTop(box.left - frame.left, box.width), Math.min(top, limit));
       if (Math.abs(corrected - top) > 1) menu.style.marginTop = corrected - top + 'px';
     }
     function fitMenu() {
@@ -2763,20 +2794,29 @@
       menu.style.marginTop = '';
       map.off('moveend', checkMenu);
       if (window.matchMedia('(max-width: 700px)').matches) {
+        menu.style.maxWidth = '326px';
         sheet.style.maxHeight = '';
         dx = pt.x - w / 2;
         dy = pt.y - (h - menu.offsetHeight) / 2 - 12;
       } else {
-        var minimum = menuTop();
-        sheet.style.maxHeight = Math.min(580, h - minimum - 12) + 'px';
+        var bars = $('top-bars'), frame = room.getBoundingClientRect();
+        var beside = bars.offsetHeight && getComputedStyle(bars).visibility !== 'hidden';
+        var start = beside ? bars.getBoundingClientRect().right - frame.left + 8 : 12;
+        var end = w - 54;      // keep the zoom and view buttons clear
+        if (end - start < 260) start = 12;
+        menu.style.maxWidth = Math.min(326, end - start) + 'px';
         var left = pt.x + (side === 'left' ? 34 : -34 - menu.offsetWidth);
+        var target = Math.max(start, Math.min(left, end - menu.offsetWidth));
+        var minimum = menuTop(target, menu.offsetWidth);
+        sheet.style.maxHeight = Math.max(200, Math.min(580, h - minimum - 12)) + 'px';
         var top = pt.y - menu.offsetHeight / 2;
-        dx = left - Math.max(12, Math.min(left, w - menu.offsetWidth - 66));
-        dy = top - Math.max(minimum, Math.min(top, h - menu.offsetHeight - 92));
+        dx = left - target;
+        dy = top - Math.max(minimum, Math.min(top, h - menu.offsetHeight - 12));
       }
       if (Math.abs(dx) + Math.abs(dy) > 1) {
-        map.once('moveend', checkMenu);
         map.panBy([dx, dy], { duration: 200 });
+        if (map.isMoving()) map.once('moveend', checkMenu);
+        else checkMenu();
       } else checkMenu();
     }
     function dismiss(e) {
@@ -2786,10 +2826,17 @@
       selected.remove();
       map.getCanvas().focus({ preventScroll: true });
     }
+    var creditBox = room.querySelector('.maplibregl-ctrl-attrib');
+    if (creditBox && window.matchMedia('(min-width: 701px)').matches && creditBox.classList.contains('maplibregl-compact-show')) {
+      creditBox.querySelector('.maplibregl-ctrl-attrib-button')?.click();
+    }
+    var creditSize = creditBox && new ResizeObserver(fitMenu);
+    if (creditSize) creditSize.observe(creditBox);
     map.on('resize', fitMenu);
     document.addEventListener('keydown', dismiss, true);
     spot.on('close', function () {
       marker.remove();
+      if (creditSize) creditSize.disconnect();
       map.off('resize', fitMenu);
       map.off('moveend', checkMenu);
       document.removeEventListener('keydown', dismiss, true);
@@ -2891,6 +2938,11 @@
     }
     var has = function (id) { return spotHits.filter(function (f) { return f.layer.id === id; })[0]; };
     var lot = has('lots-fill'), land = has('land-fill'), top = hits[0];
+    if (e.preferredLine) {
+      top = hits.find(function (f) {
+        return f.layer.type === 'line' && f.properties.name && bare(f.properties.name) === bare(e.preferredLine);
+      }) || top;
+    }
     // A lot counts as private when its middle lies outside the public land on record: at this very spot the land record itself knows better.
     var ours = land && land.properties.kind !== 'Private land', split = !!(lot && lot.properties.private && ours);
     var isPrivate = !!(lot && lot.properties.private && !ours);        // private, and no public land on record at the spot
@@ -2909,6 +2961,7 @@
       var wild = has('wild-fill');
       row(node, 'Land here', isPrivate ? 'Private property'
         : wild ? (wild.properties.name || 'Wilderness') : land ? (land.properties.name || land.properties.kind) : '');
+      if (isPrivate || wild || land && LAND_RULES[land.properties.name]) node.lastElementChild.classList.add('access-rule');
       if (!isPrivate) landRule(node, land);
       if (src === 'trails' && land && !isPrivate) {
         var official = node.querySelector('.site-link');
@@ -3123,8 +3176,9 @@
   // The lists of this opening of Search. 0: none asked for yet, 1: the towns are on their way, 2: a short wait for the typing to
   // stop, 3: the rest is on its way, 4: all here (or did not come). eager: the rest is very slow, so show what is here meanwhile.
   var step = 0, restTimer = 0, eager = false, farOut = false;
-  function busy() { return waiting > 0 || step > 0 && step < 4; }
-  var quickRequest, quickFailed = false, destinationWeight = new WeakMap(), firstSki = null;
+  function busy() { return quickPending || waiting > 0 || step > 0 && step < 4; }
+  var quickRequest, quickPending = false, quickFailed = false, destinationWeight = new WeakMap();
+  var firstSki = null, knownIndex = null;
   // Other names people use for well-known hikes ("Half Dome cables"), from layers/permits.json (js/permits.js): area -> rows like the other lists
   var hikeNames = {}, hikesLost = false;
   document.addEventListener('bcm:permits', function () {
@@ -3138,28 +3192,28 @@
           (hikeNames[h.area] = hikeNames[h.area] || []).push(row);
         });
       });
-      if (!find.hidden && findBox.value.trim()) search(true);
+      if (knownCenter) showKnown();
+      else if (!find.hidden && findBox.value.trim()) search(true);
     });
   });
   function quickNames() {
     if (quickRequest) return quickRequest;
     function read(name) {
-      return fresh('layers/' + name + '.json').then(function (r) {
-        if (!r.ok || r.headers.get('X-No-Signal')) throw 0;
-        return r.json();
+      return readJSON('layers/' + name + '.json').then(function (data) {
+        if (!data || Array.isArray(data) || !Object.keys(data).length ||
+            Object.keys(data).some(function (id) { return !Array.isArray(data[id]); }) ||
+            AREAS && AREAS.some(function (area) { return !Array.isArray(data[area.id]); })) throw new Error('Incomplete names');
+        return data;
       }).catch(function () { quickFailed = true; return null; });
     }
     quickFailed = false;
-    // Give the short list the first turn on a slow connection. A missing
-    // or outdated copy must never prevent the two full lists from loading.
+    quickPending = true;
+    // The preview is enough to start a search, but it is never a complete list.
     var stop = new AbortController(), timer;
     var timeout = new Promise(function (resolve) {
       timer = setTimeout(function () { stop.abort(); resolve(); }, 1500);
     });
-    var first = highlights ? Promise.resolve() : fresh('js/search-first.json', stop.signal).then(function (r) {
-      if (!r.ok) throw 0;
-      return r.json();
-    }).then(function (data) {
+    var first = highlights ? Promise.resolve() : readJSON('js/search-first.json', stop.signal).then(function (data) {
       if (stop.signal.aborted) return;
       var preview = {};
       Object.keys(data.areas).forEach(function (id) {
@@ -3170,44 +3224,47 @@
       });
       firstSki = new Map(data.ski.map(function (row) { return [row[0], row]; }));
       highlights = preview;
-      if (!find.hidden && findBox.value.trim()) search(true);
+      if (knownCenter) showKnown();
+      else if (!find.hidden && findBox.value.trim()) search(true);
     }).catch(function () { /* The full lists work without the preview. */ });
     quickRequest = Promise.race([first, timeout]).then(function () {
       clearTimeout(timer);
-      var famous = read('famous').then(function (data) {
-        Object.keys(data || {}).forEach(function (id) {
+      var landmarksReady = read('famous').then(function (data) {
+        if (!data) return null;
+        Object.keys(data).forEach(function (id) {
           data[id].forEach(function (row) {
             if (row.length === 5) destinationWeight.set(row, row.pop());
           });
         });
-        return bareAll(data).then(function () {
-          if (data && !firstSki) {
-            highlights = data;
-            if (!towns && !find.hidden && findBox.value.trim()) search(true);
-          }
-          return data;
-        });
-      });
-      var places = read('towns').then(function (data) {
+        // The nearby list needs only coordinates. Keep the typed results
+        // stable until both full indexes are ready.
+        knownIndex = data;
+        if (knownCenter) showKnown();
         return bareAll(data).then(function () { return data; });
       });
-      return Promise.all([famous, places]);
+      var townsReady = read('towns').then(function (data) {
+        return bareAll(data).then(function () { return data; });
+      });
+      return Promise.all([landmarksReady, townsReady]);
     }).then(function (data) {
-      highlights = data[0] || highlights || {};
-      towns = data[1] || towns || {};
+      highlights = data[0] || highlights;
+      towns = data[1] || towns;
       firstSki = null;
-      if (AREAS) setTimeout(known, 0, 'moab');      // its set is made now, not at the first text that needs it
+      if (AREAS && highlights && towns) setTimeout(known, 0, 'moab');
+    }).catch(function () { quickFailed = true; }).then(function () {
+      quickPending = false;
+      if (knownCenter) showKnown();
+      else if (step > 1 && !find.hidden && findBox.value.trim()) search(true);
     });
     return quickRequest;
   }
   // A list that did not arrive is asked for again when Search opens again or the signal is back.
   function quickAgain() {
-    if (!quickFailed || find.hidden) return;
+    if (!quickFailed || quickPending || find.hidden) return;
     quickRequest = null;
-    quickNames().then(function () { if (!find.hidden && findBox.value.trim()) search(true); });
+    quickNames();
   }
   window.addEventListener('online', quickAgain);
-  $('find-open').addEventListener('click', function () { setTimeout(quickAgain, 0); });
   function wantNames() {
     if (!AREAS || find.hidden) return;
     if (!step) {
@@ -3314,14 +3371,14 @@
     missed = '';
     function get(url, keep) {
       waiting++;
-      fresh(url).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(keep).then(done, function () { keep(null); done(); });
+      readJSON(url).then(keep).then(done, function () { keep(null); done(); });
     }
     function done() {
       if (--waiting) { if (step === 3 && eager && !find.hidden) search(true); return; }
       if (step === 3) step = 4;
       var late = !farOut;                    // "Look farther out" was pressed for better rows: those may come first
       farOut = false;
-      if (find.hidden) return;
+      if (find.hidden || knownCenter) return;
       if (findBox.value.trim()) search(late);
       else if (missed) findNote.textContent = missed;          // the list of places stays as the visitor left it
     }
@@ -3705,20 +3762,38 @@
     var more = document.createElement('button');
     more.type = 'button';
     more.className = 'copy find-more';
-    more.dataset.icon = 'info';
-    more.textContent = 'Rules, directions, trip';
+    var label = /\btrail\b|^Hike:|^Riding place/i.test(kind) ? 'Trail details' : 'Place details';
+    more.textContent = label;
     more.addEventListener('click', function () {
       if (window.BCM.measuring || window.BCM.busy) return;      // the taps belong to the measuring line, or to sun and shade
       var since = Date.now();
       if (!map.getBounds().contains(lngLat)) map.easeTo({ center: lngLat });       // the map was moved on: back to the pin
       more.disabled = true;
       (function open() {                       // the map may still be on its way there, and the trail or badge not drawn yet
-        if (pin !== marker || !marker.getPopup().isOpen() || window.BCM.measuring || window.BCM.busy) { more.disabled = false; more.textContent = 'Rules, directions, trip'; return; }
+        if (pin !== marker || !marker.getPopup().isOpen() || window.BCM.measuring || window.BCM.busy) { more.disabled = false; more.textContent = label; return; }
         var at = map.isMoving() ? null : onLine(lngLat, name), waits = map.isMoving() || !at && (Date.now() - since < 1000 || !map.loaded() || layersComing());
         if (waits && Date.now() - since < 8000) { more.textContent = 'Loading\u2026'; setTimeout(open, 250); return; }
-        more.disabled = false; more.textContent = 'Rules, directions, trip';
+        more.disabled = false; more.textContent = label;
         marker.getPopup().remove();
-        coords(at || lngLat);
+        var point = at || lngLat;
+        coords(point, null, function () {
+          var card = whatIs({ lngLat: point, point: map.project(point), preferredLine: at && name });
+          var title = card && card.querySelector('h3');
+          // A nearby badge can be under the pin. Keep the result as the title and the badge as a detail.
+          if (kind && (!title || bare(title.textContent) !== bare(name))) {
+            if (!card) { card = document.createElement('div'); card.className = 'pop'; }
+            if (title) {
+              var detail = document.createElement('h4');
+              detail.textContent = 'At this pin: ' + title.textContent;
+              title.replaceWith(detail);
+            }
+            var heading = document.createElement('h3');
+            heading.textContent = name;
+            card.prepend(heading);
+          }
+          if (kind) card._search = { name: name, kind: kind, box: box, area: area };
+          return card;
+        });
       })();
     });
     el.insertBefore(more, h.nextSibling);         // above a long card of rules, where it is seen
@@ -3947,6 +4022,68 @@
     }
     return nearby;
   }
+  // Search has two kinds of weights: 100 means a hand-picked destination;
+  // 1–99 can be rounded trail miles. A long trail need not be well known.
+  var knownCenter = null;
+  function knownPlaces(center) {
+    var nearby = [], nearest, radius = 50 * 1609.344;
+    function collect(rows, area, fromRules) {
+      if (!rows) return;
+      rows.forEach(function (p) {
+        var kind = p[1], weight = destinationWeight.get(p) || 0;
+        if (!/^(Hike|Riding place|Hiking trail|Motor trail|Bicycle|ATV trail|Motorcycle trail|4x4|BLM route|Motor route|Forest road|Road or trail|Route of several trails)/.test(kind) &&
+            !(weight === 100 && /^(Summit|Gap|Ridge|Road or street|Pass)$/.test(kind))) return;
+        var distance = window.BCM.math.metres([center.lng, center.lat], [p[2], p[3]]);
+        var row = { p: p, area: area, distance: distance, rank: fromRules ? 2 : weight === 100 ? 3 : weight ? 0 : 1,
+          length: !fromRules && weight > 0 && weight < 99 && /^(Hiking trail|Motor trail|Road or trail|Route of several trails)$/.test(kind) ? weight : 0 };
+        if (distance <= radius) nearby.push(row);
+        if (row.rank && (!nearest || distance < nearest.distance)) nearest = row;
+      });
+    }
+    var destinations = knownIndex || highlights || {};
+    Object.keys(destinations).forEach(function (area) { collect(destinations[area], area, false); });
+    Object.keys(hikeNames).forEach(function (area) { collect(hikeNames[area], area, true); });
+    nearby.sort(function (a, b) { return b.rank - a.rank || a.distance - b.distance; });
+    return nearby.length ? nearby : nearest ? [nearest] : [];
+  }
+  function showKnown() {
+    if (find.hidden || !knownCenter) return;
+    browseHead.hidden = true;
+    findList.textContent = '';
+    findList.inert = false;
+    findList.scrollTop = 0;
+    var rows = knownPlaces(knownCenter), seen = new Set();
+    var note = 'From the map center · within ' + units.distance(50 * 1609.344, 0);
+    if (!rows.length) note = 'No well-known trails in the lists on this device.';
+    else if (rows[0].distance > 50 * 1609.344) note = 'None within ' + units.distance(50 * 1609.344, 0) + '. Nearest in the list:';
+    if (quickPending && !knownIndex) note = 'Loading names…';
+    else if (quickFailed) note += ' Some names did not load.';
+    findNote.textContent = note;
+    var names = new Set(rows.map(function (row) { return row.area + ':' + bare(row.p[0]); }));
+    rows.some(function (row) {
+      var p = row.p, kind = p[1], name = bare(p[0]);
+      var info = window.BCM.permits && window.BCM.permits.summary(p, row.area);
+      var alias = /^(Hike:|Riding place|Summit|Gap|Ridge|Pass)/.test(kind);
+      if (alias && info && info.canonical && name !== info.canonical && names.has(row.area + ':' + info.canonical)) return false;
+      var key = info && alias ? info.id : name;
+      if (seen.has(key) || seen.has(name)) return false;
+      seen.add(key);
+      if (info) seen.add(info.id);
+      seen.add(name);
+      var type = kind.replace(/^Riding place:.*/, 'Riding area').replace(/^Hike:.*/, 'Hike');
+      if (/^(Summit|Gap|Ridge|Pass)$/.test(type)) type = 'Hike · ' + type.toLowerCase();
+      var sub = type + ' · ' + units.distance(row.distance, 1) + ' away';
+      if (row.length) sub += ' · about ' + units.distance(row.length * 1609.344, 0) + ' long';
+      var b = entry(p[0], sub, function () { go(p, row.area); });
+      b.dataset.icon = /^4x4/.test(type) ? 'jeep' : /^(Road|Forest road|BLM route|Motor route)/.test(type) ? 'pin' : /Bicycle/.test(type) ? 'bike' :
+        /Motorcycle/.test(type) ? 'moto' : /Motor|ATV|Riding/.test(type) ? 'atv' : 'hiker';
+      var rule = document.createElement('small');
+      rule.className = 'known-rule';
+      rule.textContent = info && info.text || 'Check local rules';
+      b.appendChild(rule);
+      return findList.children.length >= 20;
+    });
+  }
   function showNearby() {
     browseBack.hidden = false;
     browseBack.textContent = 'Places';
@@ -4142,7 +4279,7 @@
     if (cells && !readCoords(text)) {
       if (late !== true) completeDirectory();
       if (!text) {
-        findNote.textContent = 'Loading places…';
+        findNote.textContent = directoryRequest ? 'Loading places…' : 'The full list did not load. Check your signal and try again.';
         findList.textContent = '';
         browseHead.hidden = true;
         return;
@@ -4162,7 +4299,12 @@
     if (window.BCM.permits && !late) window.BCM.permits.load().then(function () { hikesLost = false; }, function () { hikesLost = true; if (!find.hidden && findBox.value.trim()) search(true); });      // the next letters ask again
     late = late === true && drawn.text === text;
     var c = readCoords(text), rows = [], skiLater = [], gps = c && inArea(c);
-    if (gps) rows.push({ title: c.lat.toFixed(6) + ', ' + c.lng.toFixed(6), sub: 'GPS coordinates: go there', act: function () { goCoords(c); } });
+    if (gps) {
+      var bareSpot = AREAS && !cellUnknown(c) && !atPoint(c).some(function (a) { return under(a, c); });
+      rows.push({ title: c.lat.toFixed(6) + ', ' + c.lng.toFixed(6),
+        sub: bareSpot ? 'No Trailcheat map here yet. Open the base map at these coordinates.' : 'GPS coordinates: go there',
+        act: function () { goCoords(c); } });
+    }
     var ski = [], saysSki = /\b(?:ski|skiing|resort|lifts?)\b/i.test(text), told = '';
     SKI.forEach(function (s) {
       var short = firstSki && firstSki.get(s.id);
@@ -4247,8 +4389,10 @@
       loadNames(false, true);
       loading = busy();
     }
-    if (!cells && !c && rest && !loading && !pausing) {
-      var farther = entry('Look farther out', 'Search more areas for roads, trails and creeks. ' + known + ' of ' + AREAS.length + ' areas loaded.', function () {
+    var outside = !cells && !c && !n && query && query.ends && query.states.length &&
+      !AREAS.some(function (a) { return (a.states || []).some(function (code) { return query.states.indexOf(code) >= 0; }); });
+    if (!cells && !c && rest && !loading && !outside && !pausing) {
+      var farther = entry('Look farther out', 'Search more mapped areas for roads, trails and creeks. ' + known + ' of ' + AREAS.length + ' areas loaded.', function () {
         farOut = true;
         loadNames(true);
         search();
@@ -4258,18 +4402,27 @@
       farther.dataset.icon = 'search';
     }
     findNote.textContent = cells && !c ? (directoryRequest ? 'Loading places…' : 'The full list did not load. Check your signal and try again.')
+      : outside ? 'There is no Trailcheat map there yet.'
       : n && loading ? n + ' so far. Loading more names…'
       : n ? n + (n === 1 ? ' result' : n >= 40 ? ' results or more: keep typing to narrow it' : ' results')
       : loading ? 'Loading the lists of names…'
       : pausing ? 'Looking for other ways to read this…'
       : c ? 'Those coordinates are outside this map.'
+      : lost.has('all') ? 'The full name index did not load. Reopen Search to try again.'
       : missed ? missed
       : rest ? 'Nothing by that name in the areas looked through so far. Try part of the name, or look farther out.'
-      : 'Nothing by that name on this map. Try part of the name, or a road number.';
+      : 'No match in the mapped areas. There may be no Trailcheat map there yet.';
+    if (!cells && !loading && !c && n && lost.has('all')) findNote.textContent += '. Some names did not load. Reopen Search to try again.';
+    if (!cells && !loading && !c && quickFailed) findNote.textContent = findNote.textContent.replace(/\.?$/, '. Some names did not load. Reopen Search to try again.');
     if (told && n && !loading) findNote.textContent = 'Showing ' + told + ' for \u201c' + text + '\u201d. ' + findNote.textContent;
     if (!cells && !loading && !c && hikesLost) findNote.textContent = findNote.textContent.replace(/\.$/, '') + '. The list of hikes and riding places with permits did not load.';
   }
+  function leaveKnown() {
+    knownCenter = null;
+    $('find-known').setAttribute('aria-pressed', 'false');
+  }
   function showFind(on, listFirst) {
+    leaveKnown();
     if (on && spot) spot.remove();
     find.hidden = !on;
     $('area-open').setAttribute('aria-expanded', String(on));
@@ -4279,9 +4432,11 @@
     clearTimeout(restTimer);
     step = 0;                                 // each opening asks again for what did not come, and for the areas now nearest
     if (!on) return;
+    directoryRetryAfter = 0;
     askedAll = '';
     lost.clear();
     if (!AREAS && ready) loadAreas();
+    quickAgain();
     quickNames();
     search();
     if (listFirst) {                          // the list, not a phone's keyboard over it
@@ -4293,10 +4448,36 @@
     findBox.select();
   }
   document.addEventListener('bcm:airports', function () { if (!find.hidden && findBox.value.trim()) search(true); });
+  function openKnown() {
+    if (knownCenter) {
+      leaveKnown();
+      search();
+      return;
+    }
+    clearTimeout(typingTimer);
+    clearTimeout(restTimer);
+    typingTimer = null;
+    step = 0;
+    findBox.value = '';
+    knownCenter = map.getCenter();
+    $('find-known').setAttribute('aria-pressed', 'true');
+    $('find-known').focus();
+    showKnown();
+    if (window.BCM.permits && !window.BCM.permits.ready()) window.BCM.permits.load().catch(function () {
+      if (knownCenter) findNote.textContent += ' Rules did not load. Check before you go.';
+    });
+  }
+  $('find-known').addEventListener('click', openKnown);
+  $('tool-known').addEventListener('click', function () {
+    window.BCM.tools(false);
+    showFind(true, true);
+    openKnown();
+  });
   findOpen.addEventListener('click', function () { showFind(find.hidden); });
   $('area-open').addEventListener('click', function () { findBox.value = ''; showFind(find.hidden, true); });
   $('find-close').addEventListener('click', function () { showFind(false); findOpen.focus(); });
   findBox.addEventListener('input', function () {
+    leaveKnown();
     clearTimeout(typingTimer);
     typingTimer = null;
     if (!findBox.value.trim()) return search();
@@ -4320,7 +4501,7 @@
   // ---- For js/tools.js (measure, GPX, presets) -------------------------------
   var limits = {};
   window.BCM = {
-    BY_NAME: BY_NAME, units: units, bare: bare, indexAreas: indexAreas, completeDirectory: completeDirectory,
+    BY_NAME: BY_NAME, units: units, bare: bare, indexAreas: indexAreas, completeDirectory: completeDirectory, readJSON: readJSON,
     ski: SKI.map(function (s) {
       var p = SHEETS.filter(function (x) { return x.set === 'ski-v1' && x.name.indexOf(s.name) === 0; })[0];
       return { id: s.id, name: s.name, resort: s.resort, at: s.at, box: s.box, closed: s.closed, snotel: s.snotel, zone: s.zone, station: s.station, report: s.report, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };
