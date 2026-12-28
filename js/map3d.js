@@ -19,7 +19,8 @@
   // Marks our own movements, so that "My location" keeps following (MapLibre takes any other move for the visitor's).
   var QUIET = { geolocateSource: true };
   var standing = false;       // js/stand.js has the camera
-  var on = false, tilting = false, waiting = false, gotSome = false, errors = 0, timer = null;
+  var LEAST = 7;              // zoom: farther out MapLibre asks for no heights (the 'dem' source starts at 6, and the ground is made from tiles one step coarser than the map)
+  var on = false, lost = false, tilting = false, waiting = false, gotSome = false, errors = 0, timer = null;
 
   // ---- The button, and the words that say heights are exaggerated. js/compass.js has the way back to north.
   function Buttons() {}
@@ -48,7 +49,7 @@
   note.className = 'view3d-note';
   var DRAWN = 'Hills drawn ' + EXAGGERATION + '× real height';
   var drawn = DRAWN, also = '';
-  function tell(t) { if (t) drawn = t; note.textContent = drawn + (also ? '. ' + also : ''); }
+  function tell(t) { if (lost) return; if (t) drawn = t; note.textContent = drawn + (also ? '. ' + also : ''); }
   tell();
   note.hidden = true;
   map.getContainer().appendChild(note);    // inside the map, so a popup opens over it
@@ -60,7 +61,7 @@
     northUp: function () { map.easeTo({ bearing: 0, duration: 500 }, QUIET); },
     birdsEye: function () {
       if (map.getPitch() < 5) { tilt(); return; }
-      tilting = false;
+      tilting = waiting = false;
       map.easeTo({ pitch: 0, bearing: 0, duration: 700 }, QUIET);
     },
     changed: null,
@@ -100,7 +101,7 @@
     ui.b3d.textContent = yes ? 'Exit\n3D' : '3D';
     ui.b3d.style.cssText = yes ? 'font-size:13px;line-height:1.15;white-space:pre-line' : '';
     ui.b3d.title = ui.b3d.getAttribute('aria-label');
-    note.hidden = !yes;
+    note.hidden = !yes && !lost;
     document.documentElement.classList.toggle('in-3d', yes);   // hides the scale bar: near and far differ in a tilted view
     gestures(yes);
     if (map.getLayer('buildings-3d')) map.setLayerZoomRange('buildings-3d', yes ? 13 : 24, 24);
@@ -138,7 +139,9 @@
     document.head.appendChild(s);
   }
 
+  function tooFar() { B.toast('3D needs a closer look. Zoom in, then tap 3D again.'); }
   function turnOn(quiet) {
+    if (!quiet && map.getZoom() < LEAST) { tooFar(); return false; }       // out there only with the radar on
     try {
       if (!map.getSource('dem')) {
         // Two copies on purpose: MapLibre draws poorly when shading and terrain share one source.
@@ -182,12 +185,11 @@
       map.fire('move', QUIET);            // markers and popups follow
       map.triggerRepaint();
     }
-    if (waiting && gotSome && map.transform.elevation) {
-      waiting = false;
+    if (waiting && gotSome && (map.transform.elevation || map.isSourceLoaded('dem'))) {       // 0 with everything loaded: the sea
       tilt();
     }
   }
-  function tilt() { tilting = true; map.easeTo({ pitch: TILT, duration: 900 }, QUIET); }
+  function tilt() { waiting = false; tilting = true; map.easeTo({ pitch: TILT, duration: 900 }, QUIET); }
 
   // Back to the plain map. Safe to call at any moment, 3D half on or not on at all.
   function flat() {
@@ -207,7 +209,9 @@
     if (map.getPitch() || map.getBearing()) map.easeTo({ pitch: 0, bearing: 0, duration: 500 }, QUIET);
   }
   function giveUp() {
+    var far = !standing && map.getZoom() < LEAST;
     flat();
+    if (far) { tooFar(); return; }
     B.toast('The heights for 3D did not load, so this is the flat map. Check your signal and try 3D again.', true);
   }
 
@@ -234,11 +238,17 @@
   // The phone took the graphics away (usually out of memory). MapLibre 4.7.1 stays blank after that, flat or not, so
   // the page starts again with the flat map. Not while a track is being recorded: a reload would stop it.
   var LOST = '#3d-off';
+  function recording() { return !$('track-bar').hidden && $('track-stop').textContent === 'Stop'; }
   map.on('webglcontextlost', function () {
     if (!on) return;
     clearTimeout(timer);
-    if (!$('track-bar').hidden && $('track-stop').textContent === 'Stop') {
-      note.textContent = '3D ran out of memory. Your track is still recording. Stop it, then reload the page.';
+    if (recording()) {
+      lost = true;
+      note.classList.add('lost');            // shown in the standing view too, and when 3D has ended: the map stays blank until the page is loaded again
+      note.hidden = false;
+      var words = function () { var w = '3D ran out of memory. ' + (recording() ? 'Your track is still recording. Stop it, then reload' : 'Reload') + ' the page.'; if (note.textContent !== w) note.textContent = w; };
+      words();
+      new MutationObserver(words).observe($('track-bar'), { attributes: true, childList: true, characterData: true, subtree: true });
       return;
     }
     try { window.history.replaceState(null, '', LOST); } catch (e) { /* the message is lost, the map is not */ }
