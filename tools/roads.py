@@ -114,11 +114,19 @@ def private(name):
     return bool(re.search(r"\bprivate\b", n, re.I)) and shut(n) and not re.search(r"\b(closed|abandoned|proposed|decommissioned|discontinued)\b", n, re.I)
 
 
+def capitals(name):
+    """USGS's list writes "Flambeau Atv 121"."""
+    return re.sub(r"\b(Orv|Atv|Ohv|Utv|Mccct)(s?)\b(?!['’])", lambda m: m[1].upper() + m[2], name or "").replace("Hart-montague", "Hart-Montague")
+
+
 def public(name, trail=False):
     """The name of a road or trail as the map may show it: none when it leads to one door. A road that starts by saying it is private ("Private - Moon Ranch",
     "Private Road To Electric Lake 5371") is only "Private Road", and a hiking trail that says so anywhere is only "Private trail". The line always stays.
     Every area's build uses it; tools/clean_names.py does the same to squares already built."""
     n = (name or "").strip()
+    better = capitals(n)
+    if better != n:
+        name = n = better
     if "\r\n" in n:                              # one record holds its name twice, on two lines
         name = n = n.split("\r\n")[0]
     number = re.match(r"(?:95\d{3}|\d{4}-LV|4104): +(\D.*)", n, re.I | re.S)          # BLM Nevada: "95006: Turtlehead Peak". Elsewhere the number is the one on the sign.
