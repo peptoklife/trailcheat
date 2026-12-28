@@ -365,15 +365,16 @@ function readRules(d) {
   var whole = !!d && d.v === 1 && Array.isArray(d.hikes) && d.hikes.length > 0 && d.count === d.hikes.length, list = [];      // count: a list that lost an entry on the way is not whole
   function box(b) { return Array.isArray(b) && b.length === 4 && b.every(function (x) { return typeof x === 'number' && isFinite(x); }) && b[0] <= b[2] && b[1] <= b[3]; }
   function words(l) { return Array.isArray(l) && l.length > 0 && l.every(function (x) { return typeof x === 'string' && !!x; }); }
-  function day(x) { return typeof x === 'string' && /^(\d{4}-\d\d-\d\d|\d\d-(\d\d|sat1|sun1))?$/.test(x); }
+  function day(x) { return typeof x === 'string' && /^(\d{4}-\d\d-\d\d|\d\d-(\d\d|sat1|sun1|mon1|tue1))?$/.test(x); }
   function lines(w) { return Array.isArray(w) && w.length > 0 && w.every(function (l) { return Array.isArray(l) && l.length > 1 && l.every(function (p) { return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]) && typeof p[0] === 'number' && typeof p[1] === 'number'; }); }); }
   function good(s, h) {
     return !!s && typeof s.name === 'string' && !!s.name && (/^(all|motor|wheels)$/.test(s.who) || words(s.who)) && (s.on === undefined || words(s.on)) && (s.not === undefined || words(s.not)) &&
       (s.in === undefined || Array.isArray(s.in) && s.in.length > 0 && s.in.every(box)) && (!s.way || lines(h.way)) && !!(s.on || s.in || s.way) && !!(s.on || s.unsure) &&
       (s.days === undefined || Array.isArray(s.days) && s.days.length === 2 && s.days.every(day)) && (s.usual === undefined || day(s.usual)) && (s.unsure === undefined || typeof s.unsure === 'string');
   }
-  (d && d.v === 1 && Array.isArray(d.hikes) ? d.hikes : []).forEach(function (h) {
+  (d && d.v === 1 && Array.isArray(d.hikes) ? d.hikes : []).forEach(function (h, n) {
     if (!h || typeof h !== 'object') { whole = false; return; }
+    if (typeof h.id !== 'string' || !h.id) { if (Array.isArray(h.shut)) whole = false; h = Object.assign({}, h, { id: 'place ' + n }); }      // two places must never share a key
     if (typeof h.shut === 'string' && h.shut) return;
     if (h.shut === undefined && Array.isArray(h.rules) && !h.rules.some(function (r) { return r && r[0] === 'Closed'; })) return;
     if (!Array.isArray(h.shut) || !h.shut.length || !box(h.box) || !h.shut.every(function (s) { return good(s, h); })) whole = false;
@@ -400,7 +401,10 @@ function stands(s, date) {
   }
   var a = (s.days || [])[0] || '', b = (s.days || [])[1] || '', yes = s.unsure ? 'unsure' : 'shut';
   if (/^\d\d-/.test(a || b)) {
-    var fix = function (d, y) { return /s(at|un)1$/.test(d) ? d.slice(0, 3) + ('0' + (7 + /sun/.test(d) - new Date(Date.UTC(y || +date.slice(0, 4), +d.slice(0, 2) - 1, 1)).getUTCDay())).slice(-2) : d; }, d = date.slice(5), end = b;
+    var fix = function (d, y) {      // as fixed() in js/permits.js
+      var w = d.slice(3), one = new Date(Date.UTC(y || +date.slice(0, 4), +d.slice(0, 2) - 1, 1)).getUTCDay();
+      return !/^[smt]/.test(w) ? d : d.slice(0, 3) + ('0' + (/^s/.test(w) ? 7 - one + (w === 'sun1') : 1 + (8 - one) % 7 + (w === 'tue1'))).slice(-2);
+    }, d = date.slice(5), end = b;
     a = fix(a); b = fix(b);
     if (a <= b ? d >= a && d <= b : d >= a || d <= b) return yes;
     var ended = [0, 1].map(function (n) { var y = +date.slice(0, 4) - n; return Date.parse(y + '-' + fix(end, y)); }).filter(function (t) { return t < Date.parse(date); })[0];
@@ -923,9 +927,13 @@ function rejudge(g, kind, line, date, list) {
   return out;
 }
 // What the page needs to say about these closures
+// on: where the trip may meet two dates and it is closed on one of them only, that one
 function about(g, date) {
   var out = {};
-  ((g.cutNet || g).closed || []).forEach(function (c) { out[c.key] = { name: c.s.name, who: c.s.who, how: stands(c.s, date), days: c.s.days || [], late: !!c.s.late, usual: c.s.usual || '', unsure: c.s.unsure || '', by: c.h.by, link: c.h.link, read: c.h.read }; });
+  ((g.cutNet || g).closed || []).forEach(function (c) { out[c.key] = { name: c.s.name, who: c.s.who, how: stands(c.s, date), days: c.s.days || [], late: !!c.s.late, usual: c.s.usual || '', unsure: c.s.unsure || '', by: c.h.by, link: c.h.link, read: c.h.read };
+    var how = out[c.key].how, on = [].concat(date).filter(function (d) { return stands(c.s, d) === how; });
+    if (how && on.length < [].concat(date).length) out[c.key].on = on;
+  });
   return out;
 }
 
@@ -980,7 +988,9 @@ else (function () {
       // Not renewed: the copy on the device, or the one read before, and the page says so. Asked again in a minute.
       stale = true; asked = Date.now() - 29 * 60000;
       if (rules) return;
-      return fetch(url, { cache: 'force-cache', signal: AbortSignal.timeout ? AbortSignal.timeout(3000) : undefined }).then(read).then(function (list) { rules = list; }).catch(function () { });
+      var last = new AbortController();
+      clearTimeout(late); late = setTimeout(function () { last.abort(); }, 3000);      // no AbortSignal.timeout: older browsers lack it, and would wait for ever
+      return fetch(url, { cache: 'force-cache', signal: last.signal }).then(read).then(function (list) { rules = list; }).catch(function () { });
     }).then(function () { clearTimeout(late); asking = null; return rules || part; });
     return asking;
   }

@@ -101,6 +101,8 @@ function trip(g, from, to, shut, date, kind) {
   is('one entry of two is broken', whole({ ...fine, shut: [fine.shut[0], { name: 'M' }] }), [false, 1]);
   is('a list from before the closures were in it', whole(fine, { ...fine, ...rule, shut: undefined }), [false, 1]);
   is('a list that lost an entry', W.readRules({ v: 1, count: 2, hikes: [fine] }).whole, false);
+  is('two places without an id: not whole, and never one key', (r => [r.whole, new Set(r.list.map(h => h.id)).size])(W.readRules({ v: 1, count: 2, hikes: [{ ...fine, id: undefined }, { ...fine, id: '' }] })), [false, 2]);
+  is('closed on one of two dates: that date', (() => { W.solve(g, 'car', 110, [A, B], [false, false], ['2026-12-31', '2027-01-01'], place({ ...main, days: ['2027-01-01', ''] })); const c = W.about(g, ['2026-12-31', '2027-01-01'])['x/0']; return [c.how, c.on]; })(), ['shut', ['2027-01-01']]);
   is('no list', W.readRules(null), { whole: false, list: [] });
   is('the list of the site itself', W.readRules(JSON.parse(fs.readFileSync(path.join(ROOT, 'layers', 'permits.json')))).whole, true);
   is('a very short closure', trip(g, A, P(3, 0), place({ name: 'M', who: 'motor', on: ['12'], in: [[-110.0101, 39.99, -110.00995, 40.01]] })).around, ['x/0']);
@@ -117,6 +119,8 @@ is('every year, over New Year', ['2026-11-09', '2026-11-10', '2027-01-01', '2027
 is('every year, in summer', ['2027-05-14', '2027-05-15', '2027-09-30', '2027-10-01'].map(on(['05-15', '09-30'])), ['', 'shut', 'shut', '']);
 is('through the Sunday of the first weekend in April', ['2027-04-04', '2027-04-05', '2029-04-08', '2029-04-09'].map(on(['01-01', '04-sun1'])), ['shut', '', 'shut', '']);
 is('to the first Saturday of April', ['2027-04-03', '2027-04-04', '2028-04-01', '2028-04-02'].map(on(['01-01', '04-sat1'])), ['shut', '', 'shut', '']);
+is('to Labor Day', ['2027-09-06', '2027-09-07', '2028-09-04', '2028-09-05'].map(on(['01-01', '09-mon1'])), ['shut', '', 'shut', '']);
+is('from the day after Labor Day', ['2027-09-06', '2027-09-07', '2028-09-04', '2028-09-05', '2029-01-10'].map(on(['09-tue1', '06-14'])), ['', 'shut', '', 'shut', 'shut']);
 is('every year, and longer', ['2027-05-15', '2027-05-16', '2027-08-16', '2027-08-17', '2027-12-31'].map(on(['01-01', '05-15'], { late: 1 })), ['shut', 'after', 'after', '', '']);
 is('longer, over New Year', ['2028-03-02', '2028-03-03'].map(on(['11-01', '11-30'], { late: 1 })), ['after', '']);
 is('once, with an end', ['2026-10-31', '2026-11-01', '2027-02-28', '2027-03-01', '2027-04-30'].map(on(['2026-11-01', '2027-02-28'])), ['', 'shut', 'shut', 'after', '']);
