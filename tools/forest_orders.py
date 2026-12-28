@@ -55,12 +55,16 @@ R6_ITEM = "35b11d7829c94594a788e79d1cc327ff"      # its terms stand here
 R6_READ = "2026-12-27"                        # the day the forests' alerts pages were last read for GONE
 # Orders the list still calls active that are gone from, or replaced on, the forest's own alerts page. The value: why.
 GONE = {"06-06-01-26-18": "Grasshopper: lifted December 1, 2026", "06-06-05-26-20": "Austin: replaced by 06-06-05-27-03",
-        "06-22-01-26-04": "Eagle Creek: replaced by 06-22-01-26-05, Oneonta Gorge only", "06-21-09-26-15": "Sinlahekin: replaced by 06-21-09-26-17, some roads",
-        "06-05-26-17": "Miners: no longer on the forest's page", "06-04-01-26-13": "Salmon Olive Butte: no longer on the forest's page",
-        "06-18-10-26-04": "Cedar Creek: replaced on December 22, 2026 by 06-18-10-26-17, four roads and their spurs"}
-# Orders replaced by one for the same ground: number, name, words, first and last day, page of the newer one.
+        "06-22-01-26-04": "Eagle Creek: replaced by 06-22-01-26-05, Oneonta Gorge only",
+        "06-05-26-17": "Miners: no longer on the forest's page", "06-04-01-26-13": "Salmon Olive Butte: no longer on the forest's page"}
+# Eagle Creek: before R6 is switched on, read the new order in full and move it to NEWER, or Oneonta Gorge has no word.
+# Orders replaced by a newer one: number, name, words, first and last day, page of the newer one. The newer one can close less than the old shape: then the words say what.
 NEWER = {"06-17-03-26-07": ("06-17-03-2026-49", "Gold Creek Area Winter Closure", "Nobody may enter the area, its trails and its roads: Gold Creek Pond, Gold Creek Trail 1314 and Road 4832-142.",
-                            "2026-12-01", "2027-03-31", "https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/gold-creek-area-winter-closure-cle-elum-ranger-district")}
+                            "2026-12-01", "2027-03-31", "https://www.fs.usda.gov/r06/okanogan-wenatchee/alerts/gold-creek-area-winter-closure-cle-elum-ranger-district"),
+         "06-18-10-26-04": ("06-18-10-26-17", "Cedar Creek Fire Closure", "A smaller closure than the ground drawn here: Roads 2418 from the 280 spur, 2419 from the 341 spur, 1934-736 and 1944 from the 750 spur, with their spurs and 100 feet on each side, and the Blair Lake, Harralson, Islet, North Waldo and Gander Lake sites.",
+                            "2026-12-22", "2027-12-31", "https://www.fs.usda.gov/r06/willamette/alerts/cedar-creek-fire-closure"),
+         "06-21-09-26-15": ("06-21-09-26-17", "Sinlahekin Road and Trail Closures", "A smaller closure than the ground drawn here: Road 3800000 from milepost 2.45 to 6.50, spur roads that the order lists, and Trail 372 from milepost 0.5 to 2.5.",
+                            "2026-12-01", "2027-03-31", "https://www.fs.usda.gov/r06/colville/alerts/road-and-trail-closures-due-sinlahekin-salvage-activity")}
 FOREST_EDGES = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_ForestSystemBoundaries_01/MapServer/0"
 FIELDS = "forestname,unitid,ordername,ordernum,ordertype,description,temporaltype,startdate,enddate,rescinddate,hyperlink,pub_date"
 R6_FIELDS = "ForestUnit,FireName,ClosureOrderName,ClosureOrderNumber,ClosureDescription,ClosureStartDate,ClosureEndDate,ClosureURLlink"

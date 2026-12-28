@@ -33,7 +33,7 @@
       if (!r.ok) throw new Error('orders ' + r.status);
       return r.json();
     }).then(function (d) {
-      if (!Array.isArray(d.rules) || !Object.keys(REGIONS).every(function (r) { return d.regions[r] && (d.regions[r].orders.length || REGIONS[r].old) && d.regions[r].zone.length; })) throw new Error('orders: not a list');
+      if (!Array.isArray(d.rules) || !Object.keys(REGIONS).every(function (r) { return d.regions[r] && Array.isArray(d.regions[r].orders) && (d.regions[r].orders.length || REGIONS[r].old) && d.regions[r].zone.length; })) throw new Error('orders: not a list');
       copy = d; getting = null;
       Object.keys(REGIONS).forEach(function (r) { sort(d.regions[r].orders); });
       draw();
@@ -400,6 +400,7 @@
     say();
   }
   map.on('moveend', look);
+  setInterval(look, 600000);                 // a map left alone over midnight
   B.orders = { turn: function (want) { on = want; if (on) draw(); look(); }, draw: draw, box: box, along: along, closing: closing, covers: function (b) { return Object.keys(REGIONS).some(function (r) { return level(r, b[0], b[1], b[2], b[3]) > 0; }); }, copy: ourCopy, inView: function () { return shows(2).length > 0; } };
   if (B.groups.filter(function (x) { return x.id === 'closures'; })[0].on && map.getLayer('shut-anchor')) B.orders.turn(true);
 })();
