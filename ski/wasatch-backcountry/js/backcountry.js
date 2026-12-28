@@ -89,9 +89,11 @@
     var b = tiles.map, all = new maplibregl.LngLatBounds([b[0], b[1]], [b[2], b[3]]), src = function (d) { return { type: 'geojson', data: d }; };
     var missing = {};
     function miss(u, yes) { if (yes) missing[u] = true; else delete missing[u]; $('lost').hidden = !Object.keys(missing).length; }
+    // Bytes that are no picture (cut off, or an error page sent as "200 OK") count as missing too
+    function whole(b) { return !window.createImageBitmap ? b : createImageBitmap(new Blob([b], { type: 'image/webp' })).then(function (i) { var w = Math.min(i.width, i.height); if (i.close) i.close(); if (w < 256) throw new Error('not a slope picture'); return b; }); }
     maplibregl.addProtocol('shade', function (q, stop) {
       var u = q.url.slice(8), before = !!missing[u], late = setTimeout(function () { miss(u, true); }, 6000);
-      return fetch(new URL(files, location.href).href + u, { signal: stop.signal }).then(function (r) { if (!r.ok) throw new Error('slope picture ' + r.status); return r.arrayBuffer(); })
+      return fetch(new URL(files, location.href).href + u, { signal: stop.signal }).then(function (r) { if (!r.ok) throw new Error('slope picture ' + r.status); return r.arrayBuffer(); }).then(whole)
         .then(function (b) { clearTimeout(late); miss(u, false); return { data: b }; }, function (e) { clearTimeout(late); miss(u, before || !stop.signal.aborted); throw e; });
     });
     var own = function (n) { var color = n === 'slope' || n === 'aspect'; return { type: 'raster', tiles: [(color ? 'shade://' : new URL(files, location.href).href) + n + '/{z}/{x}/{y}.webp'], tileSize: 256, minzoom: tiles[n][0], maxzoom: tiles[n][1], bounds: (n === 'slope' || n === 'aspect') && tiles.shade || tiles.bounds }; };
@@ -113,7 +115,7 @@
     geo.on('outofmaxbounds', function () { toast('You are outside this map.'); });
     map.addControl(geo, 'top-right'); map.addControl(new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 100 }), 'bottom-left');
     var warned = false;
-    map.on('error', function (e) { if (e.sourceId === 'far') return; console.error(e.error || e); if (!warned && /^(photo|topo)$/.test(e.sourceId)) { warned = true; toast('Part of the picture did not load.'); } });
+    map.on('error', function (e) { if (e.sourceId === 'far') return; if (!window.createImageBitmap && /^(slope|aspect)$/.test(e.sourceId)) miss(e.sourceId, true); console.error(e.error || e); if (!warned && /^(photo|topo)$/.test(e.sourceId)) { warned = true; toast('Part of the picture did not load.'); } });
 
     map.once('style.load', function () {
       var halo = { 'text-halo-color': '#fff', 'text-halo-width': 1.8 }, is = function (k) { return ['==', ['get', 'kind'], k]; }, z = function (a, p, c, q) { return ['interpolate', ['linear'], ['zoom'], a, p, c, q]; }, topo = { visibility: 'none' }, gk = function (k) { return ['==', ['get', 'k'], k]; };
@@ -161,12 +163,12 @@
       });
 
       /* ---------- slope angle, facing, or neither */
-      var LIMIT = { slope: 'No slope color means the slope is under 25° or the data hasn’t loaded.', aspect: 'These colors show the way the ground faces, not how steep it is.', none: 'Colors are off: steep ground is not marked.' };
+      var LIMIT = { slope: 'Uncolored ground can be steep: the grid can miss steep spots, or colors may be missing.', aspect: 'These colors show the way the ground faces, not how steep it is.', none: 'Colors are off: steep ground is not marked.' };
       function fold(yes) { $('over').classList.toggle('folded', yes); $('fold').setAttribute('aria-expanded', !yes); }
       $('fold').addEventListener('click', function () { fold($('fold').getAttribute('aria-expanded') === 'true'); });
       document.querySelector('.maplibregl-ctrl-attrib').addEventListener('toggle', function () { if (this.open && innerHeight < 700) fold(true); });          // no room for both on a short screen
       // A very short screen starts folded: the open key would push its own button off the picture. Open credits keep it folded too
-      function shade(k) { var c = document.querySelector('.maplibregl-ctrl-attrib'); fold(innerHeight < 480 || innerHeight < 700 && !!(c && c.open && c.classList.contains('maplibregl-compact-show'))); $('limit').textContent = LIMIT[k]; ['slope', 'aspect', 'none'].forEach(function (n) { $('by-' + n).setAttribute('aria-pressed', String(n === k)); if (map.getLayer(n)) map.setLayoutProperty(n, 'visibility', n === k ? 'visible' : 'none'); $('mini-' + n) && ($('mini-' + n).hidden = n !== k); }); }
+      function shade(k) { var c = document.querySelector('.maplibregl-ctrl-attrib'); fold(innerHeight < 480 || innerWidth < 360 && innerHeight < 640 || innerHeight < 700 && !!(c && c.open && c.classList.contains('maplibregl-compact-show'))); $('limit').textContent = LIMIT[k]; ['slope', 'aspect', 'none'].forEach(function (n) { $('by-' + n).setAttribute('aria-pressed', String(n === k)); if (map.getLayer(n)) map.setLayoutProperty(n, 'visibility', n === k ? 'visible' : 'none'); $('mini-' + n) && ($('mini-' + n).hidden = n !== k); }); }
       ['slope', 'aspect', 'none'].forEach(function (k) { $('by-' + k).addEventListener('click', function () { shade(k); }); }); shade('slope');
       /* ---------- photo or topo */
       var bg = 'photo', have = false;
@@ -188,25 +190,26 @@
         var num = el('p', height ? 'Reading the slope…' : 'The slope is still loading: tap again in a moment.', 'slope'); d.appendChild(num);
         (lines || []).forEach(function (t) { d.appendChild(el('p', t)); });
         var In = data.zones.features.filter(function (f) { return inside(p, f.geometry); }), of = function (k) { return In.filter(function (f) { return f.properties.kind === k; }).map(function (f) { return f.properties.name; }); };
-        of('resort').forEach(function (n) { d.appendChild(el('p', 'Inside the ' + n + ' boundary. ' + n + '’s own uphill rules and closures count here.')); });
+        of('resort').forEach(function (n) { d.appendChild(el('p', 'Inside the ' + n + ' boundary as mapped, which is approximate. ' + n + '’s own uphill rules and closures count here.')); });
         if (of('udot').length) { d.appendChild(el('p', WORDS.closure.replace('{names}', of('udot').join('; ')))); }
         if (of('wild').length) d.appendChild(el('p', of('wild')[0] + '.'));
         if (of('private').length) d.appendChild(el('p', WORDS.private));
+        d.appendChild(el('p', WORDS.notShown));
         d.appendChild(el('p', Math.abs(p[1]).toFixed(5) + ', ' + p[0].toFixed(5), 'fine'));
         open = new maplibregl.Popup({ maxWidth: '290px' }).setLngLat(at).setDOMContent(d).addTo(map);
         var known = p[0] >= tiles.map[0] && p[0] <= tiles.map[2] && p[1] >= tiles.map[1] && p[1] <= tiles.map[3];
         if (!known) num.textContent = 'No slope data here. It can be steep.';
         if (height && known) height(p).then(function (r) {
-          r.deg = Math.floor(r.deg); num.textContent = feet(ft || r.h * 3.28084) + ' high. About ' + Math.round(r.deg) + '° steep' + (r.deg >= 15 ? ', faces ' + FACE[Math.round(r.face / 45) % 8] : '') + '.';
+          r.deg = Math.floor(r.deg); num.textContent = (title && !at.finger ? 'At the marked point: ' : '') + feet(ft || r.h * 3.28084) + ' high. About ' + Math.round(r.deg) + '° steep' + (r.deg >= 15 ? ', faces ' + FACE[Math.round(r.face / 45) % 8] : '') + '.';
           var w = el('p', r.deg >= 45 ? 'Very steep: avalanches, cliffs and long falls.' : r.deg >= 30 ? 'Steep enough to avalanche.' : r.deg >= 25 ? 'Close to the angle where most slab avalanches start, and the map can be some degrees wrong.' : 'Measured under 25 degrees. Avalanches from steeper ground above can still run out onto it.', 'risk'); d.insertBefore(w, num.nextSibling); d.insertBefore(el('p', 'Small cliffs and rolls are smoothed away: the real slope can be steeper.'), w.nextSibling); inView();
         }).catch(function () { num.textContent = 'The slope here is not known. It can be steep.'; inView(); }); else inView();
       }
       map.on('click', function (ev) {
         var t = ev.lngLat, m = tiles.map; if (t.lng < m[0] || t.lng > m[2] || t.lat < m[1] || t.lat > m[3]) return here(t);
         var q = ev.point, pad = 9, hit = map.queryRenderedFeatures([[q.x - pad, q.y - pad], [q.x + pad, q.y + pad]], { layers: ['places', 'names-pass', 'names-peak', 'names-area'].filter(function (l) { return map.getLayoutProperty(l, 'visibility') !== 'none'; }) })[0];
-        if (hit) { return tell(hit.source, data[hit.source].features[hit.properties.n]); }
+        if (hit) { return tell(hit.source, data[hit.source].features[hit.properties.n], beside(q)); }
         hit = map.getLayoutProperty('tours', 'visibility') !== 'none' && map.queryRenderedFeatures(q, { layers: ['hit-tours'] })[0];
-        here(ev.lngLat, hit && hit.properties.name, hit && tourText(hit.properties.kind));
+        here(Object.assign(ev.lngLat, { finger: true }), hit && hit.properties.name, hit ? tourText(hit.properties.kind).concat(beside(q, hit.properties.name)) : []);
       });
       function inView(again) {          // the box can change sides while the map moves: look again after each move
         var e = open && open.getElement(); if (!e) return;
@@ -214,12 +217,24 @@
         if (Math.abs(up) < 2 || again > 3) return;
         map.once('moveend', function () { setTimeout(function () { inView((again || 0) + 1); }, 30); }); map.panBy([0, up], { duration: calm ? 0 : 300 });
       }
-      function tourText(k) {
-        return [WORDS[k]];
+      function beside(q, skip) {
+        var out = [], near = function (l, by) { return map.getLayer(l) && map.getLayoutProperty(l, 'visibility') !== 'none' ? map.queryRenderedFeatures([[q.x - by, q.y - by], [q.x + by, q.y + by]], { layers: [l] }) : []; };
+        if (skip !== 'blast' && near('blast', 14).length) out.push('Blasting equipment is mapped beside this spot. ' + WORDS.closure);
+        near('hit-tours', 9).forEach(function (f, i, all) {
+          if (all.findIndex(function (g) { return g.properties.name === f.properties.name; }) === i && f.properties.name !== skip) out.push('Beside this spot: ' + f.properties.name + '. ' + tourText(f.properties.kind).join(' '));
+        });
+        return out;
       }
-      function tell(source, f) {
+      // The words about the trail lines stand as long as the lines do, also over a folded key
+      function dashed() { if ($('dashed')) $('dashed').hidden = !$('sw-tours').checked; }
+      if ($('sw-tours')) { $('sw-tours').addEventListener('change', dashed); dashed(); }
+      if ($('sw-tours') && !$('sw-tours').checked) SW.tours.forEach(function (l) { map.setLayoutProperty(l, 'visibility', 'none'); });
+      function tourText(k) {
+        return ['Winter use of this line is not checked. It goes through or under avalanche paths.', WORDS[k]];
+      }
+      function tell(source, f, more) {
         var p = f.properties, at = new maplibregl.LngLat(f.geometry.coordinates[0], f.geometry.coordinates[1]);
-        here(at, p.name, source === 'places' ? [p.kinds.map(function (k, i) { return i ? START[k].toLowerCase() : START[k]; }).join(', ') + '.'].concat(p.text) : [KIND[p.kind] + '.'].concat(p.note || []), p.ft);
+        here(at, p.name, (more || []).concat(source === 'places' ? [p.kinds.map(function (k, i) { return i ? START[k].toLowerCase() : START[k]; }).join(', ') + '.'].concat(p.text) : [KIND[p.kind] + '.'].concat(p.note || [])), p.ft);
         return at;
       }
       function goTo(source, f) {
