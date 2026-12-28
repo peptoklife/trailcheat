@@ -21,10 +21,7 @@
   // ---- The two lists
   function ourCopy() {
     if (copy) return Promise.resolve(copy);
-    if (!getting) getting = fetch('js/idaho-closures.json', { cache: 'no-cache' }).then(function (r) {
-      if (!r.ok) throw new Error('closures ' + r.status);
-      return r.json();
-    }).then(function (d) {
+    if (!getting) getting = B.readJSON('js/idaho-closures.json').then(function (d) {
       if (!d.idaho || !d.closures.length || !d.areas.length) throw new Error('closures: not a list');
       copy = d; getting = null; draw(); return d;
     }).catch(function () { getting = null; return null; });

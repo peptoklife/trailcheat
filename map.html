@@ -76,6 +76,7 @@
     <input id="find-box" type="search" placeholder="Search places or GPS" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
     <button type="button" id="find-close" class="icon-btn" aria-label="Close search">✕</button>
   </div>
+  <button type="button" id="find-known" data-icon="hiker" aria-pressed="false">Well known near here</button>
   <p id="find-note" class="find-note" role="status" aria-live="polite">Type a name or a road number, or paste GPS coordinates.</p>
   <div id="browse-head" hidden>
     <button type="button" id="browse-back" hidden>States</button>
@@ -93,6 +94,7 @@
   <div class="tools-body">
     <h3>Field tools</h3>
     <div class="tool-row field-tools">
+      <button type="button" id="tool-known" data-icon="hiker">Well known near here</button>
       <button type="button" id="tool-ride" data-icon="jeep">What are you driving?</button>
       <button type="button" id="tool-plan" data-icon="trip">Plan a trip</button>
       <button type="button" id="tool-me" data-icon="pin">My icon on the map</button>
@@ -310,18 +312,25 @@
     </div>
     <label class="ride-day">Day <input type="date" id="ride-day"></label>
   </div>
+  <p class="bar-small plan-warn" id="ride-shut-out" role="status" hidden></p>
+  <p id="ride-check" class="bar-small plan-warn" role="status" hidden></p>
+  <p class="bar-small plan-warn" id="ride-place" role="status" hidden></p>
+  <details id="ride-limits" hidden>
+    <summary>More local riding limits</summary>
+    <p class="bar-small plan-warn" id="ride-more"></p>
+  </details>
+  <p id="ride-summary" class="bar-small" hidden></p>
   <div id="ride-legend" hidden>
     <ul class="ride-key" id="ride-key">
       <li><i class="k-open"></i>Listed open to it that day, and under no road closure on our lists</li>
       <li><i class="k-shut"></i>Listed, but under a closure</li>
       <li id="ride-unsure-key"><i class="k-unsure"></i>Not certain for this machine, tap the line: no machine, width, date or season is named, the Forest Service lists only 4x4s over 50 inches wide, BLM has a width limit it may not fit, only a state list has it (the Hatfield-McCoy trails’ own list counts as listed), Idaho Parks’ record says otherwise, or BLM has not decided yet</li>
     </ul>
-    <p class="bar-small plan-warn" id="ride-shut-out" role="status" hidden></p>
-    <p class="bar-small plan-warn" id="ride-place" role="status" hidden></p>
     <p class="bar-small" id="ride-short">Records only: signs, closure orders and snow decide.</p>
     <p class="bar-small" id="ride-words">From Forest Service and BLM records, and in Idaho also Idaho Parks’ list, which can only add limits or a dashed line, never a green one. Routes they list as closed to you that day are hidden. The topo background may still print them faintly. Highways and streets stay, but may need a street-legal machine. Not green does not mean closed: the data has no routes for the Whitman and Malheur forests or for the Nez Perce forest around Grangeville, few for the rest of the Nez Perce, and almost none for the Beaverhead-Deerlodge and the Custer Gallatin. Fire closures, snow and new orders are not shown. In the Black Hills most motor trails take vehicles up to 62 inches wide and need a permit. The motor vehicle use map and posted signs decide.</p>
   </div>
   <div class="tool-row">
+    <button type="button" id="ride-toggle" aria-controls="ride-legend" aria-expanded="false" hidden>Legend</button>
     <button type="button" id="ride-change" hidden>Change</button>
     <button type="button" id="ride-close">Close</button>
   </div>
@@ -337,6 +346,7 @@
     <div class="plan-head">
       <p id="plan-title" class="plan-title">Plan a trip</p>
       <input id="plan-name" class="plan-title" type="text" maxlength="60" placeholder="Name this trip" aria-label="Name of the trip" autocomplete="off" hidden>
+      <button type="button" id="plan-details" aria-expanded="false" aria-controls="plan-list plan-notes" hidden>Details</button>
       <button type="button" id="plan-trips-open" hidden></button>
     </div>
     <p id="plan-out" role="status" aria-live="polite" hidden></p>
