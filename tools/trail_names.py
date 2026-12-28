@@ -363,7 +363,9 @@ def across(feats, trails=False):
     out, km = [], {}
     for f in feats:
         p, g = f["properties"], f.get("geometry")
-        listed = p.get("motor") and p.get("source") == "BLM" and not p.get("wilderness") if trails else p.get("open")
+        # a line drawn by USGS or OpenStreetMap that took its kinds and dates from BLM's record (fetch_trails.py) is BLM's listing too
+        blm = p.get("source") == "BLM" or p.get("source") in ("USGS", "OpenStreetMap") and not p.get("by") and (p.get("use") or (p.get("note") or "").startswith("BLM: ")) and "State record" not in (p.get("note") or "")
+        listed = p.get("motor") and blm and not p.get("wilderness") if trails else p.get("open")
         if listed and g and g["type"] == "MultiLineString":
             feats_in = [{**f, "geometry": {"type": "LineString", "coordinates": line}} for line in lines(g)]
             out += across(feats_in, trails)
