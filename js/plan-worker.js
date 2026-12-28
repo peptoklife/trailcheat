@@ -531,8 +531,29 @@ function climbing(way, name) {
   if (way[1].sac >= 5) return 2;
   return CLIMB.test(String(name || '').replace(/\u2019/g, "'")) && !/\b(approach|access)\b/i.test(name) && !/^(yes|designated)/.test(way[1].bicycle || '') && !/^(yes|designated)/.test(way[1].motorcycle || '') ? 1 : 0;
 }
-// shut: the closures that count, [{ how, edges, key }]. wish: roads (true: all) to take as on another day of the year, where their own record has a season (what the way would be without a closure)
-function dress(g, kind, d, shut, wish) {           // the network as this vehicle meets it on this day
+function unmarked(row) {
+  var t = Object.assign({}, row[1]);
+  Object.keys(t).forEach(function (k) { if (/^(access|vehicle|motor_vehicle|motorcar|motorcycle|atv|ohv|bicycle|foot)(:conditional)?$/.test(k) && /^(no|private)\b/.test(t[k])) delete t[k]; });
+  return [row[0], t].concat(row.slice(2));
+}
+// The roads of the closures, and the same road beyond their edge as far as its own record marks it "no"
+// too (the stage road past the Carrizo Impact Area). Only to find the reason: no route ever uses it.
+function onward(g, out) {
+  var ours = new Set(out.keys()), names = new Set(), ends = new Set(), more = [], grew = true;
+  out.forEach(function (_, e) { if (g.name[e] && g.names[g.name[e]]) names.add(g.name[e]); ends.add(g.u[e]).add(g.v[e]); });
+  for (var i = 0; i < g.e; i++) if (!ours.has(i) && names.has(g.name[i]) && Object.keys(unmarked(g.rows[g.row[i]])[1]).length < Object.keys(g.rows[g.row[i]][1]).length) more.push(i);
+  while (grew) {
+    grew = false;
+    more = more.filter(function (e) {
+      if (!ends.has(g.u[e]) && !ends.has(g.v[e])) return true;
+      ours.add(e); ends.add(g.u[e]).add(g.v[e]); grew = true;
+      return false;
+    });
+  }
+  return ours;
+}
+// ours: the roads of the closures (onward). shut: the closures that count, [{ how, edges, key }]. wish: roads (true: all) to take as on another day of the year, where their own record has a season (what the way would be without a closure)
+function dress(g, kind, d, shut, wish, ours) {           // the network as this vehicle meets it on this day
   var w = { kind: kind, d: d, out: new Map(), last: new Map(), there: new Float32Array(g.e), back: new Float32Array(g.e), kmh: new Float32Array(g.e), say: new Uint32Array(g.e), block: new Uint8Array(g.n), least: 1e9 }, seen = new Map();
   g.stops.forEach(function (s, n) { if (stopped(s, kind, d)) w.block[n] = 1; });
   for (var i = 0; i < g.e; i++) {
@@ -540,6 +561,8 @@ function dress(g, kind, d, shut, wish) {           // the network as this vehicl
     var k = ((g.row[i] * 65536 + g.rec[i]) * 32 + (g.flag[i] & 31)) * 2 + (same === false ? 1 : 0), j = seen.get(k);
     if (j === undefined) seen.set(k, j = judge(g.rows[g.row[i]], rec, g.flag[i], kind, d, same));
     if (!j && wish && (wish === true || wish.has(i))) j = judge(g.rows[g.row[i]], rec, g.flag[i], kind, 715, same) || judge(g.rows[g.row[i]], rec, g.flag[i], kind, 1015, same) || judge(g.rows[g.row[i]], rec, g.flag[i], kind, 415, same);
+    // A road of a closure that its own record marks "no" as well: the closure is still the reason to give
+    if (!j && wish && ours.has(i)) j = judge(unmarked(g.rows[g.row[i]]), null, g.flag[i], kind, 715, same);
     var climb = j ? climbing(g.rows[g.row[i]], g.names[g.name[i]]) : 0;
     if (climb && kind === 'foot') j = Object.assign({}, j, { cost: j.cost * 1000, say: j.say | F.climb });
     else if (climb === 2) j = null;
@@ -722,7 +745,7 @@ function solve(g, kind, d, pts, straight, date, list) {
   if (!g.worn || g.wornBy !== id) { g.worn = dress(g, kind, d, on); g.wornBy = id; g.free = g.freest = null; }
   var w = g.worn, at = place(pts.map(function (p) { return snaps(g, w.group, p); }), w.lengths), legs = [], inside = [], free = null;
   if (w.out.size) {                     // the same without those closures: which one a trip begins or ends in, and which one it goes around
-    if (!g.free) g.free = dress(g, kind, d, on.filter(function (c) { return c.how !== 'shut'; }), w.out);
+    if (!g.free) g.free = dress(g, kind, d, on.filter(function (c) { return c.how !== 'shut'; }), w.out, onward(g, w.out));
     free = place(pts.map(function (p) { return snaps(g, g.free.group, p); }), g.free.lengths);
     inside = pts.map(function (p, i) {
       var near = null;
@@ -741,7 +764,7 @@ function solve(g, kind, d, pts, straight, date, list) {
     if (!free || leg.straight) return leg;
     var keys = met(g.free, free[i - 1], free[i]);
     if (!leg.ok && !keys.length) {      // the road goes on past the closure, and its own record has a season there: look once more with every season open
-      if (!g.freest) g.freest = dress(g, kind, d, on.filter(function (c) { return c.how !== 'shut'; }), true);
+      if (!g.freest) g.freest = dress(g, kind, d, on.filter(function (c) { return c.how !== 'shut'; }), true, onward(g, w.out));
       var ends = place([pts[i - 1], pts[i]].map(function (p) { return snaps(g, g.freest.group, p); }), g.freest.lengths);
       keys = met(g.freest, ends[0], ends[1]);
     }
