@@ -2,9 +2,9 @@
 'use strict';
 importScripts('/js/storage.js');
 var FAR = STORAGE + 'ski/northstar/';
-var SHELL = 'shell-northstar-a508110d6867', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/js/storage.js", "/ski/app/css/explore.css", "/ski/app/css/look.css", "/ski/app/css/site.css", "/ski/app/css/weather.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/img/food.svg", "/ski/app/img/lift-1.svg", "/ski/app/img/lift-2.svg", "/ski/app/img/lift-3.svg", "/ski/app/img/lift-4.svg", "/ski/app/img/lift-6.svg", "/ski/app/img/lift-8.svg", "/ski/app/img/lift-carpet.svg", "/ski/app/img/lift-gondola.svg", "/ski/app/img/lift-ropetow.svg", "/ski/app/img/lift-tbar.svg", "/ski/app/img/patrol.svg", "/ski/app/img/restroom.svg", "/ski/app/js/app.js", "/ski/app/js/around.js", "/ski/app/js/cable.js", "/ski/app/js/compass.js", "/ski/app/js/explore.js", "/ski/app/js/extras.js", "/ski/app/js/ironwork.js", "/ski/app/js/look.js", "/ski/app/js/map.js", "/ski/app/js/route.js", "/ski/app/js/snow.js", "/ski/app/js/stand.js", "/ski/app/js/weather.js", "/ski/app/js/words.js", "/ski/northstar/", "/ski/northstar/data/areas.geojson", "/ski/northstar/data/dem.geojson", "/ski/northstar/data/info.geojson", "/ski/northstar/data/lifts.geojson", "/ski/northstar/data/peaks.geojson", "/ski/northstar/data/places.geojson", "/ski/northstar/data/runs.geojson", "/ski/northstar/data/steep.geojson", "/ski/northstar/data/tiles.geojson", "/ski/northstar/data/trees.geojson", "/ski/northstar/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
+var SHELL = 'shell-northstar-503b5b82449f', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/js/storage.js", "/ski/app/css/explore.css", "/ski/app/css/look.css", "/ski/app/css/site.css", "/ski/app/css/weather.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/img/food.svg", "/ski/app/img/lift-1.svg", "/ski/app/img/lift-2.svg", "/ski/app/img/lift-3.svg", "/ski/app/img/lift-4.svg", "/ski/app/img/lift-6.svg", "/ski/app/img/lift-8.svg", "/ski/app/img/lift-carpet.svg", "/ski/app/img/lift-gondola.svg", "/ski/app/img/lift-ropetow.svg", "/ski/app/img/lift-tbar.svg", "/ski/app/img/patrol.svg", "/ski/app/img/restroom.svg", "/ski/app/js/app.js", "/ski/app/js/around.js", "/ski/app/js/cable.js", "/ski/app/js/compass.js", "/ski/app/js/explore.js", "/ski/app/js/extras.js", "/ski/app/js/ironwork.js", "/ski/app/js/look.js", "/ski/app/js/map.js", "/ski/app/js/route.js", "/ski/app/js/snow.js", "/ski/app/js/stand.js", "/ski/app/js/weather.js", "/ski/app/js/words.js", "/ski/northstar/", "/ski/northstar/data/areas.geojson", "/ski/northstar/data/dem.geojson", "/ski/northstar/data/info.geojson", "/ski/northstar/data/lifts.geojson", "/ski/northstar/data/peaks.geojson", "/ski/northstar/data/places.geojson", "/ski/northstar/data/runs.geojson", "/ski/northstar/data/steep.geojson", "/ski/northstar/data/tiles.geojson", "/ski/northstar/data/trees.geojson", "/ski/northstar/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
 
-var CODE = 'code-3cc30c7857a6';
+var CODE = 'code-6343f3cb110e';
 // Not waited for: the page's own files are answered only when this worker is done starting
 function fresh(c) {
   var ask = new MessageChannel(), none = setTimeout(function () { c.navigate('/ski/northstar').catch(function () {}); }, 4000);
@@ -33,10 +33,14 @@ function whole(r) {                              // all of it, not only its firs
   if (!r.ok || !r.body || r.redirected || r.status !== 200) return r;
   return r.blob().then(function (b) { return new Response(b, { status: r.status, statusText: r.statusText, headers: r.headers }); });
 }
-function first(ask, copy, wait) {                  // the network's answer, or the copy when it fails or takes too long
+var waiting = {}, same = {};                      // same: pages from the network that are the saved one, letter for letter. waiting: what such a page still waits for: once one file has taken too long, all its others come from the copy at once
+function first(ask, copy, wait, who) {             // the network's answer, or the copy when it fails or takes too long
   return new Promise(function (done) {
-    var t = setTimeout(function () { done(copy()); }, wait);
-    ask.then(whole).then(function (r) { clearTimeout(t); done(r.status >= 500 ? copy() : r); }, function () { clearTimeout(t); done(copy()); });
+    var list = who ? waiting[who] = waiting[who] || [] : [], t = setTimeout(function () { if (who) fromCopy[who] = true; list.slice().forEach(function (f) { f(); }); }, wait);
+    function end() { clearTimeout(t); list.splice(list.indexOf(give), 1); if (who && !list.length && waiting[who] === list) delete waiting[who]; }
+    function give() { end(); done(copy()); }
+    list.push(give);
+    ask.then(whole).then(function (r) { if (list.indexOf(give) < 0) return; if (r.status >= 500) give(); else { end(); done(r); } }, function () { if (list.indexOf(give) >= 0) give(); });
   });
 }
 self.addEventListener('fetch', function (ev) {
@@ -52,8 +56,12 @@ self.addEventListener('fetch', function (ev) {
         if (page && ev.resultingClientId) fromCopy[ev.resultingClientId] = true;
         return hit;
       }
+      function alike(r) {          // a newer page than the saved one never gets the old files early. Only pages that carry the code of their files: without it a page can look the same and its files be newer
+        if (!page || !ev.resultingClientId || fromCopy[ev.resultingClientId]) return r;
+        return Promise.all([r.clone().text(), hit.clone().text()]).then(function (t) { if (t[0] === t[1] && / data-code="/.test(t[0])) { if (Object.keys(same).length > 20) same = {}; same[ev.resultingClientId] = true; } return r; }, function () { return r; });
+      }
       if (!hit) return fetch(r);
       if (!page && (fromCopy[ev.clientId] || u.pathname.indexOf('/vendor/') === 0)) return hit;
-      return first(fetch(far ? r : new Request(r, { cache: 'no-cache' })), copy, page ? 5000 : 25000);      // a new page waits long for its own files: old ones may not fit it
+      return first(fetch(far ? r : new Request(r, { cache: 'no-cache' })), copy, page ? 5000 : 25000, same[ev.clientId] ? ev.clientId : '').then(alike);      // a new page waits long for its own files: old ones may not fit it
     }));
 });

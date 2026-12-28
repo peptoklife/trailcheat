@@ -60,7 +60,7 @@ def public_name(name):
 
 SPELLING = {"Sout Republican": "South Republican", "Picenance": "Piceance", "Resrvoir": "Reservoir", "Russel Lakes": "Russell Lakes",
             "National National": "National", "Aresenal": "Arsenal", "Arkasas": "Arkansas", "Arkansas headwaters": "Arkansas Headwaters",
-            "Park&": "Park &", "Wildlfe": "Wildlife", "Michican": "Michigan", "Long Mesa State": "Lone Mesa State"}
+            "Park&": "Park &", "Wildlfe": "Wildlife", "Wildlfie": "Wildlife", "Michican": "Michigan", "Long Mesa State": "Lone Mesa State"}
 SHORT = ((r"\bSWA\b", "State Wildlife Area"), (r"\bSHA\b", "State Habitat Area"), (r"\bSTL\b", "State Trust Land"),
          (r"\bRA\b", "Recreation Area"), (r"\bNF\b", "National Forest"), (r"\bWWA\b", "Watchable Wildlife Area"))
 WILDLIFE = re.compile(r"State Wildlife Area|State Habitat Area|Watchable Wildlife Area")
@@ -248,7 +248,11 @@ def lots(have, on_public, added):
                                                         "private": not california.mostly_public(max(rings, key=len), on_public)},
                       "geometry": {"type": "Polygon", "coordinates": rings}}
     if count < 100:
-        raise SystemExit("Colorado's parcels did not come: ask again")
+        # Bent, Otero and Las Animas counties share none: an empty square is right only when the service, with its whole list, counts none there
+        whole = montana.ask(PARCELS, where="1=1", returnCountOnly="true").get("count") or 0
+        here = montana.ask(PARCELS, where="1=1", geometry=areas.BOX_TEXT, geometryType="esriGeometryEnvelope", inSR=4326, returnCountOnly="true").get("count")
+        if whole < 2500000 or here != 0:
+            raise SystemExit("Colorado's parcels did not come: ask again")
     print(f"colorado: {count} parcels of about 10 acres or more in the area")
 
 
