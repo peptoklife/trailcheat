@@ -9,6 +9,7 @@ import os
 import sys
 
 os.environ["AREA"] = "berlinnh"
+import build_layers     # noqa: E402
 import fetch_roads      # noqa: E402
 import fetch_trails     # noqa: E402
 import new_hampshire    # noqa: E402
@@ -66,10 +67,29 @@ def metres(motors):
 
 
 wrong = 0
+for record, want in (((None, "Yes", None), (True, "", "")), (("Yes", "Yes", "No"), (True, "ATV trail", "")), (("Yes", "No", "No"), (True, "", "State record: motorcycles only")), (("Y", "Y", "Y"), (True, "UTV trail", "")),
+                     (("No", "No", "No"), (None, None, None)), (("Null", None, " "), (None, None, None))):      # Michigan's records of 2025 say "Yes" where the older ones say "Y"
+    was, fetch_trails.areas.STATES = fetch_trails.areas.STATES, ("MI",)
+    got = fetch_trails.state_motor({"sourceoriginator": "Michigan Department of Natural Resources", **dict(zip(fetch_trails.MACHINES, record))})
+    fetch_trails.areas.STATES = was
+    if (got.get("motor"), got.get("use"), got.get("note")) != want:
+        wrong += 1
+        print("WRONG: Michigan's record", record, got)
+try:
+    fetch_trails.state_motor({"motorcycle": "Seasonal"})
+    wrong += 1
+    print("WRONG: an unknown word was read as nothing")
+except SystemExit:
+    pass
+for name, also, want in (("Kentuck ORV Loop 4", None, True), ("Silver Lake State Park - Foot Trail", "ORV Scramble Area Exit", None), ("Prt", "Pine Ridge ORV Trail", True), ("No ORV Trail", None, None)):
+    got = build_layers.named_motor([{"properties": {"name": name, "also": also, "source": "USGS"}}], True)[0]["properties"].get("motor")
+    if got != want:
+        wrong += 1
+        print("WRONG:", name, also, got)
 for what, copy, motors, want in CASES:
     found, left = run(copy, motors)
     if found != sorted(want) or left:
         wrong += 1
         print("WRONG:", what, "\n  want", sorted(want), "\n  got ", found, left)
-print("motor trails:", len(CASES) - wrong, "of", len(CASES), "cases right")
+print("motor trails:", len(CASES) + 11 - wrong, "of", len(CASES) + 11, "cases right")
 sys.exit(1 if wrong else 0)

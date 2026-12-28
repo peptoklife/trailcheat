@@ -104,6 +104,7 @@ def plain(v):
     if isinstance(v, str):              # "Keg Knoll <Null>", a stray backspace, "Shoulder < 4": an agency's own slips
         v = " ".join(re.sub(r"<null>|[<>\x00-\x1f\x7f-\x9f]", " ", v, flags=re.I).split()).translate(PLAIN)
         v = re.sub(r"\bOhv\b", "OHV", re.sub(r"(?<=[a-z])'S\b", "'s", v))         # "King'S Canyon", "Sand Pit Ohv Area": a capital too many or too few
+        v = "" if re.fullmatch(r"x{2,}", v, re.I) else v                          # "xxx": somebody's placeholder, not a name
         v = re.sub(r"(Wilderness) \((AZ|NM)\)$", r"\1", v.replace("R\u00eco ", "R\u00edo "))      # "Granite Mountain Wilderness (AZ)"; an accent the wrong way round
         # "17\u215c Street" (Yuma) -> "17 3/8 Street": the font has no eighths or thirds
         v = re.sub(r" ?([\u2150-\u215e])", lambda m: " " + unicodedata.normalize("NFKC", m[1]).replace("\u2044", "/"), v).strip()
@@ -310,7 +311,9 @@ def lines(g):
     return [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"] if g["type"] == "MultiLineString" else []
 
 
-MOTOR_NAME = re.compile(r"(?<!non-)(?<!non )\bmotori[sz]ed\b|\bOHV\b|\bATV\b|\bUTV\b", re.I)
+MOTOR_NAME = re.compile(r"(?<!non-)(?<!non )\bmotori[sz]ed\b|\bOHV\b|\bORV\b|\bATV\b|\bUTV\b", re.I)
+
+ON_FOOT = re.compile(r"\b(foot|hik\w+|walk\w*|pedestrian|nature|horse|access) (trail|path)\b", re.I)      # "Silver Lake State Park - Foot Trail", which OpenStreetMap calls "ORV Scramble Area Exit"
 
 
 def named_motor(feats, given=False):
@@ -320,7 +323,7 @@ def named_motor(feats, given=False):
     shut = {trail_names.clean(n) for f in trail_names.load("osm_names") for n in [f["properties"].get("name") or ""] if trail_names.ASIDE.search(n)}
     for f in feats:
         p = f["properties"]
-        if not p.get("motor") and not p.get("nomotor") and not p.get("wilderness") and p.get("source") != "BLM" and any(MOTOR_NAME.search(n) and n not in shut for n in (p.get("name") or "", given and p.get("also") or "")) and not re.search(r"\bclosed\b|\bprivate\b|\bno[- ](motor|ohv|atv|utv)|\bpropos|\babandon", f"{p.get('name')} {p.get('also')} {p.get('note')} {p.get('status')}", re.I):
+        if not p.get("motor") and not p.get("nomotor") and not p.get("wilderness") and p.get("source") != "BLM" and any(MOTOR_NAME.search(n) and n not in shut for n in (p.get("name") or "", given and not ON_FOOT.search(p.get("name") or "") and p.get("also") or "")) and not re.search(r"\bclosed\b|\bprivate\b|\bno[- ](motor|ohv|orv|atv|utv)|\bpropos|\babandon", f"{p.get('name')} {p.get('also')} {p.get('note')} {p.get('status')}", re.I):
             p["motor"], p["by"] = True, p.get("by") or ("USGS trail records" if p.get("source") == "USGS" else p.get("source") or "Trail records")
             if areas.AREA == "uwharrie" and fetch_mvum.badin_trail(p.get("name")):
                 p["park"] = "badin"
