@@ -538,7 +538,7 @@
     if (old) old.remove();
     if (!savedNotice) return;
     var notice = document.createElement('p');
-    notice.className = 'saved-closures first-word';
+    notice.className = 'saved-closures';
     notice.textContent = savedNotice;
     var title = el.querySelector('h3');
     if (title) title.after(notice); else el.prepend(notice);

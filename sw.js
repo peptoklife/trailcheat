@@ -69,7 +69,7 @@ async function edition(id) {
 async function remember(id, name) {
   if (!id) return;
   var meta = await caches.open('bcm-meta');
-  await meta.put(ROOT + 'copy-for/' + id, new Response(name));
+  await meta.put(ROOT + 'copy-for/' + id, new Response(name, { headers: { 'X-Pinned-At': String(Date.now()) } }));
 }
 async function forgetClosedClients() {
   var meta = await caches.open('bcm-meta'), prefix = ROOT + 'copy-for/';
@@ -77,7 +77,15 @@ async function forgetClosedClients() {
   var clients = await self.clients.matchAll({ type: 'all' });
   await Promise.all(keys.filter(function (k) {
     return k.url.indexOf(prefix) === 0 && !clients.some(function (c) { return prefix + c.id === k.url; });
-  }).map(function (k) { return meta.delete(k); }));
+  }).map(async function (k) {
+    // A navigation can already have a resulting client ID before matchAll
+    // sees the page. A second tab must not remove that new pin.
+    var marker = await meta.match(k);
+    if (!marker) return;
+    var age = Date.now() - Number(marker.headers.get('X-Pinned-At'));
+    if (age >= 0 && age < 60000) return;
+    await meta.delete(k);
+  }));
 }
 function keyOf(url) {
   var p = url.pathname.slice(new URL(ROOT).pathname.length);
