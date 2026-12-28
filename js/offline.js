@@ -287,6 +287,8 @@
   function put(cache, url, r, from) {
     var h = from ? { 'X-From': from } : {};
     r.headers.forEach(function (v, k) { if (!/^(content-encoding|content-length|vary|set-cookie|age)$/i.test(k)) h[k] = v; });
+    // Stamp the list when its download succeeds, even when other files fail.
+    if (url === ROOT + PERMITS) h['X-BCM-Saved'] = new Date().toISOString().slice(0, 10);
     return cache.put(url, new Response(r.body, { headers: h }));
   }
 
@@ -433,8 +435,11 @@
       AREAS = null;
       var lc = await caches.open('bcm-layers');
       var all = await areas();
-      await each(layerFiles(all, list), async function (f) { if (list.length) await saveLayer(lc, all, f, quiet, true); });
-      if (list.length) { layersAt = Date.now(); await writeList(); }
+      var renewed = true;
+      await each(layerFiles(all, list), async function (f) {
+        if (list.length && !(await saveLayer(lc, all, f, quiet, true))) renewed = false;
+      });
+      if (list.length && renewed) { layersAt = Date.now(); await writeList(); }
     } catch (e) { /* the copy already saved still works */ }
   }
 

@@ -93,6 +93,11 @@ async function site(event, url, stored) {
   var req = event.request, page = req.mode === 'navigate', copy = await saved(keyOf(url));
   function useCopy() {
     if (page && event.resultingClientId) fromCopy[event.resultingClientId] = true;
+    if (keyOf(url) === ROOT + 'layers/permits.json') {
+      var headers = new Headers(copy.headers);
+      headers.set('X-No-Signal', '1');
+      return new Response(copy.body, { status: copy.status, statusText: copy.statusText, headers: headers });
+    }
     return copy;
   }
   if (!copy) {

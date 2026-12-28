@@ -145,12 +145,16 @@
       words(h.by) && words(h.area) && /^\d{4}-\d\d-\d\d$/.test(h.read) && (h.from === undefined || words(h.from)) && (h.alert === undefined || words(h.alert) || Array.isArray(h.alert) && h.alert.length > 0 && h.alert.every(function (a) { return Array.isArray(a) && words(a[0]) && days(a[1], a[2]) && behind(a[2], a[3]); })) && [h.alertfor, h.clearfor].every(function (l) { return !l || Array.isArray(l) && l.every(words); }) && (!h.shape || Array.isArray(h.shape) && h.shape.length > 0 && h.shape.every(function (p) { return Array.isArray(p) && p.length > 0 && p.every(function (l) { return Array.isArray(l) && l.length > 3 && l.every(function (q) { return Array.isArray(q) && number(q[0]) && number(q[1]); }) && l[0][0] === l[l.length - 1][0] && l[0][1] === l[l.length - 1][1]; }); })) && (!h.marks || Array.isArray(h.marks) && h.marks.every(function (m) { return Array.isArray(m) && number(m[0]) && number(m[1]) && words(m[2]) && days(m[3], m[4]); })) && [h.not, h.long, h.land].every(function (l) { return !l || Array.isArray(l) && l.every(words); }) && pages(h.more) &&
       (!h.aka || Array.isArray(h.aka) && h.aka.every(function (a) { return Array.isArray(a) && words(a[0]) && number(a[1]) && number(a[2]); }));
   }
+  var savedNotice = '';
   function load() {
     if (hikes) return Promise.resolve(hikes);
     if (asked) return asked;
     var stop = new AbortController(), late = setTimeout(function () { stop.abort(); }, 15000);
     asked = fetch('layers/permits.json', { cache: 'no-cache', signal: stop.signal }).then(function (r) {
-      if (!r.ok || r.headers.get('X-No-Signal')) throw new Error('permits');
+      if (!r.ok) throw new Error('permits');
+      var day = r.headers.get('X-BCM-Saved');
+      savedNotice = !r.headers.get('X-No-Signal') ? '' : /^\d{4}-\d\d-\d\d$/.test(day || '') ?
+        'Closures as of ' + day + ': newer ones may exist.' : 'Saved closures, date unknown: newer ones may exist.';
       return r.json();
     }).then(function (d) {
       if (!d || d.v !== 1 || !Array.isArray(d.hikes) || !d.hikes.length || d.count !== undefined && d.count !== d.hikes.length || !d.hikes.every(sound) || !d.states || !Object.keys(d.states).length || !Object.keys(d.states).every(function (c) { return rule(d.states[c]); })) throw new Error('permits');
@@ -467,11 +471,19 @@
     return search && here(h, spot) && (drives || walks ? h.names.indexOf('*') >= 0 && called(h, p, false) : !!h.land && !/^(Town or place|Road or street|Airport)/.test(p.kind || ''));
   }
   // source: the layer tapped, or 'search' for a pin that Search set (props.kind: what Search calls it; props.box: the ground of a long trail)
+  function showSavedNotice(el) {
+    if (!savedNotice || el.querySelector('.saved-closures')) return;
+    var notice = document.createElement('p');
+    notice.className = 'saved-closures first-word';
+    notice.textContent = savedNotice;
+    var title = el.querySelector('h3');
+    if (title) title.after(notice); else el.prepend(notice);
+  }
   function show(el, at, props, source, fit) {
     var p = props || {}, search = source === 'search';
     if (/^CH/.test(p.src || '')) return;      // Ontario's rules are in js/ontario.js
     if (!/^(trails|mvum_roads|mvum_trails|roads_added|sites|search)$/.test(source) && !ground(source)) {      // no rule is about this but one for closed ground, and until the list is here nobody can say so
-      var only = function (box) { var g = all().filter(function (h) { return matches(h, at, p, source); }); if (g.length) fill(box, g, at); else box.remove(); };
+      var only = function (box) { showSavedNotice(el); var g = all().filter(function (h) { return matches(h, at, p, source); }); if (g.length) fill(box, g, at); else box.remove(); };
       if (!hikes) { wait(el, LOSTLAND, only, fit); return; }
       var first = document.createElement('div'), head = el.querySelector('h3');
       first.setAttribute('role', 'status');
@@ -487,6 +499,7 @@
     var box = document.createElement('div'), title = el.querySelector('h3');
     box.setAttribute('role', 'status');
     function tell() {
+      showSavedNotice(el);
       // A search name may be an alias. Keep the rules for the feature under the pin too.
       var found = all().filter(function (h) { return matches(h, at, p, source, search ? null : el._lines) || actual && matches(h, at, tapped, actual, el._lines); }).map(function (h) {
         var s = h.tight && step([at.lng, at.lat], el._lines);
