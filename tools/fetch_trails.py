@@ -52,7 +52,7 @@ def state_motor(p):
         origin = {"New Hampshire GRANIT": "New Hampshire", "New Hampshire Department of Information Technology": "New Hampshire"}.get(p.get("sourceoriginator"), p.get("sourceoriginator") or "")
         blm = origin == "Bureau of Land Management"
         lead = "BLM: " if blm else "State record: "
-        note = lead + "motorcycles only" if said == ["Y", "N", "N"] else lead + "ATVs only" if said[:2] == ["N", "Y"] and not wide else ""
+        note = lead + "motorcycles only" if said == ["Y", "N", "N"] else lead + "ATVs only" if said == ["N", "Y", "N"] else ""      # a blank is no "no"
         return {"own": {"use": "UTV trail" if cycle and small and wide else "ATV trail" if small and (cycle or note) else "", "note": note, "by": "" if blm else (origin or "Unnamed") + " trail records, from USGS"}}
     when = re.findall(r"\d\d/\d{4}", p.get("sourcedatadecscription") or "")       # "Michigan State Trails Update 06/2025"
     use = "" if not cycle else "UTV trail" if wide and small else "ATV trail" if small else ""
@@ -307,9 +307,10 @@ def main():
                 f["properties"]["motor"] = False
                 f["properties"]["note"] = next((plan[s] for s in squares if s in plan), "BLM: closed to motor vehicles by its travel plan")
     for f in out:                                       # any copy of a trail BLM lists for motor use is one too
-        no, own = f["properties"].pop("nomotor", None), f["properties"].pop("own", None)
+        no, own = f["properties"].get("nomotor"), f["properties"].pop("own", None)
+        if no == "part":
+            del f["properties"]["nomotor"]              # the mark stays only where the record says no to every machine: build_layers.py reads it
         if no == "all":
-            f["properties"]["nomotor"] = "all"          # kept for build_layers.named_motor(): a name alone does not outweigh the record
             continue                                    # the record says no to every machine: that beats any name or place, such as a foot trail beside the Silver Lake ORV area
         if f["properties"].get("note", "").endswith(blm_public.NO_DECISION) or "closed to motor vehicles" in f["properties"].get("note", "") or "closed by its travel plan" in f["properties"].get("note", ""):
             barred.update((k, 1) for k in cells(f["geometry"]["coordinates"]))
@@ -382,7 +383,7 @@ def main():
                 continue                                # BLM closed it
             line, runs, n = dense(m["line"]), [], 0
             gone = [not any((a + i, b + j) in have or back.get((a + i, b + j), {m["source"]}) - {m["source"]} for i in (-1, 0, 1) for j in (-1, 0, 1)) for a, b in fine(line)]
-            if sum(gone) >= 0.4 * len(gone):
+            if all(gone):
                 runs = [m["line"]]
             else:                                       # only the parts that are missing, with the point before and after
                 while n < len(line):
