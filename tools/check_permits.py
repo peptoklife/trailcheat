@@ -12,6 +12,8 @@ for hours or closed ground without an outline, and "marks" ([lng, lat, words] at
 "water": also said on a tap on a lake or creek in the box. "land" may name a wilderness too.
 "ride": a riding place. It is said on motor trails, motor routes and roads and to trips with a motor; with "foot" also on hiking trails and to
 walkers and cyclists, with "bike" also to trips by bicycle.
+"ground": closed to everyone, on foot too: said at any tap and pin inside, with or without a land record and whatever is switched off, and as CLOSED GROUND at the start of the name of a track in a saved file.
+"alertfor": ["foot", "bicycle"] where the closure told in "alert" is for walkers and cyclists too, ["bicycle"] for cyclists only: a trip of theirs then says it at the top. Without it an alert is for motor vehicles.
 "states": what a state asks of an off-highway vehicle, one sentence each ("say", "by", "link", "more", "read"). A state that is not there gets
 the words "could not be read" from js/permits.js. A rule that cannot be read on an official page is left out.
 A square whose trails are not on this computer is named and not tested. Rules older than 120 days are listed: read them again.
@@ -90,10 +92,14 @@ def main():
         parts = h.get("parts", [h["box"]])
         if any(not (b[0] < b[2] and b[1] < b[3]) for b in parts) or [f(b[i] for b in parts) for i, f in enumerate((min, min, max, max))] != h["box"]:
             wrong("its parts do not fit its box")
-        if any(h.get(k, 1) != 1 for k in ("ride", "foot", "bike", "road", "wild", "along", "trails", "water")):
+        if any(h.get(k, 1) != 1 for k in ("ride", "foot", "bike", "road", "wild", "along", "trails", "water", "ground")):
             wrong("a switch is 1 or not there")
         if (h.get("foot") or h.get("bike")) and not h.get("ride"):
             wrong("foot and bike are for riding places")
+        if "alertfor" in h and not (h.get("alert") and h["alertfor"] in (["foot", "bicycle"], ["bicycle"])):
+            wrong("alertfor names foot and bicycle, or bicycle, and needs an alert")
+        if h.get("ground") and not (h.get("ride") and h.get("foot") and h.get("bike") and h.get("alert") and h.get("alertfor") == ["foot", "bicycle"] and h["names"] == ["*"] and h["rules"][0][0] == "Closed"):
+            wrong("ground is for a place closed to everyone: ride, foot, bike, an alert for everyone, every name, and Closed as its first rule")
         for url in [h["link"]] + [m[1] for m in h.get("more", [])]:
             if not re.match(r"https://[a-z0-9.-]+/", url) or url.split("/")[2] not in hosts:
                 wrong(f"{url} is not on a host js/permits.js allows")
@@ -106,7 +112,7 @@ def main():
         if (datetime.date.today() - read).days > 120:
             old.append(h["id"])
         for name, x, y in h.get("aka", []):
-            if h.get("ride") and [name, x, y] not in riding.get(h["area"], []):
+            if h.get("ride") and [name, x, y] not in [r[:3] for r in riding.get(h["area"], [])]:
                 wrong(f"{name} is not in data/riding_places.json: Search would not find it")
             if not any(b[0] <= x <= b[2] and b[1] <= y <= b[3] for b in parts):
                 wrong(f"{name} is outside the box")

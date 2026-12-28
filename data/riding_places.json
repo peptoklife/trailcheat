@@ -49,6 +49,7 @@
 "valleyoffire": [["Logandale Trails", -114.5267, 36.5936]],
 "safford": [["Hot Well Dunes Recreation Area", -109.4312, 32.5223]],
 "goldbutte": [["Gold Butte National Monument", -114.185, 36.273]],
+"ocotillowells": [["Carrizo Impact Area", -116.05, 32.91, "Closed ground: do not enter"], ["Carrizo bombing range", -116.05, 32.91, "Closed ground: do not enter"]],
 "mescalerosands": [["Mescalero Sands North Dune OHV Area", -103.861, 33.4027]],
 "kingman": [["Moss Wash OHV Trail", -113.8141, 35.0261]]
 }

@@ -1,12 +1,19 @@
 {
- "what": "Names the map does not show, read by tools/old_names.py. replaced: the U.S. Board on Geographic Names' own list of the names it changed under Secretary's Order 3404 [old, new, kind, longitude, latitude], from https://edits.nationalmap.gov/apps/gaz-domestic/public/all-official-sq-names, read December 27, 2026 (public domain). stays: names that hold one of those words and stay, with the reason.",
+ "what": "Names the map does not show, read by tools/old_names.py. replaced: the U.S. Board on Geographic Names' own list of the names it changed under Secretary's Order 3404 [old, new, kind, longitude, latitude], from https://edits.nationalmap.gov/apps/gaz-domestic/public/all-official-sq-names, read December 27, 2026 (public domain). stays: names that hold one of those words and stay, with the reason. by_hand: public sites whose name still says which one is meant without the word [old, shown, why]; no name is made up.",
  "stays": [
   ["\\b(cerros?|cerritos?|r[ií]os?|arroyos?|montes?|oro|ojos?|cuchillos?|rinc[oó]n|lagunas?|bosco|bosque|tronc[oó]n|picos?|puertos?|agua|mesa|lomas?|llanos?|ca[nñ][oó]n) negros?\\b", "Spanish for black: the word follows its noun (Cerro Negro, Oro Negro)"],
   ["\\bde los negros\\b", "a whole Spanish name (Cañon de Rajadero de los Negros)"],
   ["^pali wog$", "a play on pollywog"],
   ["\\bjim crow\\b", "no slur in itself: Jim Crow Creek in Washington (kept, decided 27 Dec 2026)"],
   ["\\bpapooses?\\b", "an ordinary word for a child or a carrier (kept, decided 27 Dec 2026)"],
-  ["\\bcoons?\\b", "short for raccoon (kept, decided 27 Dec 2026)"]
+  ["\\bcoons?\\b", "short for raccoon (kept, decided 27 Dec 2026)"],
+  ["\\bsquawk\\w*", "a bird's call (Squawk Lake, Squawkford Hill Road), another word"]
+ ],
+ "by_hand": [
+  ["Sharp Ridge/Squaw Rock Trailhead", "Sharp Ridge Trailhead", "the other half of its own name (granite)"],
+  ["Murphy-Squaw Motorized Trailhead", "Murphy Motorized Trailhead", "the other half of its own name (alpine)"],
+  ["Squaw Creek Transfer Camp Trailhead", "Transfer Camp Trailhead", "the rest of its own name (stanley)"],
+  ["Squam Lake Squaw Cove Cartop Access", "Squam Lake Cartop Access", "the rest of its own name (winnipesaukee)"]
  ],
  "replaced": [
   ["Squaw Canyon", "Santa Teresa Canyon", "Valley", -110.4362, 33.17],
