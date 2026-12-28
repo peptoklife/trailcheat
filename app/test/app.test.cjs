@@ -70,6 +70,14 @@ const until = async (f) => { for (let i = 0; i < 150; i++) { try { if (f()) retu
     const n = await a.page.evaluate(async () => { const l = await (await fetch('layers/areas.json')).json(); return [l.length, l.filter((x) => x.states.every((s) => s === 'CH' || s === 'ON')).length, Object.keys(await (await fetch('layers/towns.json')).json()).includes('zermatt')]; });
     assert(n[0] > 400 && n[1] === 0 && !n[2], n.join()); return n[0] + ' areas';
   });
+  await check('3D at a ski resort: lifts, trees and buildings, by code from inside the app', async () => {
+    const got = []; a.page.on('response', (r) => { if (/ski\//.test(r.url())) got.push(r.status() + ' ' + r.url()); });
+    await a.page.click('#base-topo'); await a.page.evaluate(() => window.BCM.map.jumpTo({ center: [-116.09, 43.767], zoom: 14 })); await a.page.evaluate(() => document.querySelectorAll('.maplibregl-popup-close-button').forEach((b) => b.click())); await a.page.click('#view3d');
+    await a.page.waitForFunction(() => window.BCM.map.getLayer('ski3d-lifts') && window.BCM.map.getSource('ski3d-built-bogus-basin') && window.BCM.ski3d && window.BCM.ski3d.drawn, null, { timeout: 90000 });
+    await wait(4000); await a.page.screenshot({ path: out + '/ski-3d.png' });
+    assert.deepStrictEqual(got.filter((x) => !x.startsWith('200')), []); assert.deepStrictEqual(got.filter((x) => /\.js/.test(x) && x.indexOf(tel.root) < 0), [], 'code from the network');
+    assert(got.some((x) => x.includes(tel.root + '/ski/app/js/cable.js')), 'cable.js not from the app'); assert.deepStrictEqual(await real(a.seen.errors), []); return got.length + ' files';
+  });
   await check('links: the sources page inside, other sites in the browser over the app', async () => {
     await a.page.evaluate(() => { const l = document.createElement('a'); l.href = 'https://www.weather.gov/'; document.body.append(l); l.click(); const s = document.createElement('a'); s.href = 'downloads.html'; document.body.append(s); s.click(); });
     await until(() => tel.calls.opened.length >= 2); assert.deepStrictEqual(tel.calls.opened, ['https://www.weather.gov/', 'https://trailcheat.com/downloads.html']);
@@ -141,6 +149,11 @@ const until = async (f) => { for (let i = 0; i < 150; i++) { try { if (f()) retu
     const got = await a.page.evaluate(() => new Promise((y) => { const i = new Image(); i.onload = () => y(i.width); i.onerror = () => y(0); const z = 14, n = 2 ** z;
       window.TRAILCHEAT_APP.image(i, window.BCM.topoTile().replace('{z}', z).replace('{x}', Math.floor((-118.4175 + 180) / 360 * n)).replace('{y}', Math.floor((1 - Math.asinh(Math.tan(44.8097 * Math.PI / 180)) / Math.PI) / 2 * n))); }));
     assert.strictEqual(got, 256);
+  });
+  await check("no signal: a saved ski resort's files are found", async () => {
+    const got = await a.page.evaluate(async () => { const at = new URL('ski/bogus-basin/data/trees.bin', location.href).href, c = await caches.open('bcm-layers');
+      await c.put(at, new Response(new Blob([new Uint8Array([1, 0, 255, 7])]))); const r = await fetch(at), b = Array.from(new Uint8Array(await r.arrayBuffer())); await c.delete(at); return b; });
+    assert.deepStrictEqual(got, [1, 0, 255, 7]);
   });
   await check('no page errors without signal', async () => assert.deepStrictEqual(a.seen.errors, []));
   await check('deleting the last area leaves no files', async () => {

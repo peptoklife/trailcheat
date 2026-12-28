@@ -11,7 +11,9 @@
 
   // ---- 1. Requests
   // Lists of the site that change without a new app. Code never comes from the network: it changes only with a new version of the app.
-  function live(path) { return /^layers\/[^?#]+\.json$/.test(path) || /^js\/(idaho-closures|forest-orders)\.json$/.test(path) || path === 'favicon.svg?check'; }
+  // A ski resort in the map's 3D view (js/ski3d.js): its lifts, trees and buildings, and its page, read as text only for where the big files are.
+  var SKI = /^ski\/[a-z0-9-]+\/(data\/(lifts\.geojson|trees\.geojson|trees\.bin|buildings\.geojson))?$/;
+  function live(path) { return /^layers\/[^?#]+\.json$/.test(path) || /^js\/(idaho-closures|forest-orders)\.json$/.test(path) || path === 'favicon.svg?check' || SKI.test(path); }
   function pathOf(url) { return url.indexOf(ROOT) === 0 && url.indexOf(CONTENT) !== 0 ? url.slice(ROOT.length) : null; }
   function net(q, o) {                               // to the real network, under the address the file has on the website
     var r = typeof q === 'string' || q instanceof URL ? null : q, url = new URL(r ? r.url : String(q), ROOT).href, path = pathOf(url);

@@ -33,6 +33,13 @@ for (const d of ['js', 'css', 'vendor', 'icons', 'assets']) cpSync(join(SITE, d)
 cpSync(join(SITE, 'favicon.svg'), join(OUT, 'favicon.svg'));
 for (const f of ['front.js', 'motion.js']) { must(!read('map.html').includes('js/' + f) && !read('sources/index.html').includes('js/' + f), f + ' is needed after all'); rmSync(join(OUT, 'js', f)); }      // the front page only
 
+// Ski lifts in the map's 3D view are drawn by the ski maps' own code and pictures. The ski maps themselves stay on the website.
+{
+  const need = ['ski/app/js/cable.js', ...[1, 2, 3, 4, 6, 8].map((n) => `ski/app/img/lift-${n}.svg`)], uses = read('js/ski3d.js');
+  must(uses.includes("'ski/app/js/cable.js'") && uses.includes("'ski/app/img/'"), 'js/ski3d.js asks for other files now');
+  for (const f of need) { must(existsSync(join(SITE, f)), f + ' is missing'); cpSync(join(SITE, f), join(OUT, f)); }
+}
+
 // Lists for the whole country go along, so Search and the list of places work before anything was ever loaded. The layers of the areas do not (2.8 GB).
 const lists = ['areas', 'names', 'towns', 'famous', 'permits', 'sizes', 'airports/index'].map((n) => 'layers/' + n + '.json');
 for (const f of lists) { must(existsSync(join(SITE, f)), f + ' is missing'); cpSync(join(SITE, f), join(OUT, f)); }
