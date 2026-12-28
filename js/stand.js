@@ -348,7 +348,7 @@
     var taken = [], most = cam.w < 600 ? 8 : 16, n = 0;
     shown.forEach(function (s) {
       var p = toScreen(s.e, s.n, s.up), ok = false, y = 0, x = 0, from, to;
-      if (p && p.x > 4 && p.x < cam.w - 4 && p.y > 40 && p.y < cam.h - 100 && n < most) {
+      if (p && p.x > 4 && p.x < cam.w - 4 && p.y > 40 && p.y < cam.h - 24 && n < most) {
         for (var i = 0; i < 15 && !ok; i++) {                         // five rows; over the summit, then to its right, then to its left
           y = p.y - 52 - Math.floor(i / 3) * 36;
           from = 4; to = cam.w - 64;                                   // clear of the buttons on the right
