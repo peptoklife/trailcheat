@@ -887,7 +887,7 @@ def build():
                 if re.search("reserve|national park", k, re.I):
                     land.paint(f["geometry"], PUBLIC)
             elif areas.ONTARIO:
-                if k not in ("No data", "Nature reserve or forest, owner not on record"):      # not known whose: the planner says it may be private
+                if k not in ("No data", "Nature reserve or forest, owner not on record", "Private reserve, open with a pass"):      # not known whose: the planner says it may be private
                     land.paint(f["geometry"], TRIBAL if k == "First Nation land" else MILITARY if k == "Military land" else PUBLIC)
                 if re.match("Provincial park|National park|Conservation reserve", k):
                     wild.paint(f["geometry"], 1)          # not Crown land: judge() in js/plan-worker.js keeps off-highway vehicles to what is on record

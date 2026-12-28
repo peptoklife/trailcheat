@@ -126,7 +126,7 @@ LAND = {
     "Army Corps of Engineers land", "US Fish and Wildlife Service land", "Other federal land",
     "Department of Energy land",
     # Ontario (tools/ontario.py)
-    "Crown land", "Provincial park", "Provincial park, no staff or services", "Conservation reserve", "Conservation area or local forest", "Nature reserve or forest, owner not on record", "First Nation land",
+    "Crown land", "Provincial park", "Provincial park, no staff or services", "Conservation reserve", "Conservation area or local forest", "Nature reserve or forest, owner not on record", "Private reserve, open with a pass", "First Nation land",
     # Switzerland (tools/switzerland.py); "No data" is the ground past the border
     "Federal wildlife reserve", "Federal wildlife reserve, partly protected", "No data", *(
         k + e for k in ("Swiss national park", "Regional nature park", "Nature discovery park", "National park") for e in ("", ", planned")),

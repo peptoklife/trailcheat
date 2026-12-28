@@ -43,7 +43,7 @@ window.LEGEND =
   "landCrown":       { "color": "#c9a227", "dash": false, "width": 1.5, "fill": "rgba(201,162,39,0.24)", "only": "ON", "label": "Crown land: public land of the province" },
   "landProvPark":    { "color": "#4fae3a", "dash": false, "width": 1.5, "fill": "rgba(79,174,58,0.24)", "only": "ON", "label": "Provincial park or conservation reserve" },
   "landLocal":       { "color": "#3d8bff", "dash": false, "width": 1.5, "fill": "rgba(61,139,255,0.24)", "only": "ON", "label": "Conservation area or local forest" },
-  "landUnknown":     { "color": "#8a8f98", "dash": false, "width": 1.5, "fill": "rgba(138,143,152,0.3)", "only": "ON", "label": "Owner not on record: ask before you go in" },
+  "landUnknown":     { "color": "#8a8f98", "dash": false, "width": 1.5, "fill": "rgba(138,143,152,0.3)", "only": "ON", "label": "Private, or owner not on record: ask before you go in" },
   "landMilitary":    { "color": "#3f4a5a", "dash": false, "width": 1.5, "fill": "rgba(63,74,90,0.34)", "label": "Military land: stay out unless it says open" },
   "landOther":       { "color": "#b06cf0", "dash": false, "width": 1.5, "fill": "rgba(176,108,240,0.24)", "label": "Other federal land" },
   "lotPrivate":      { "color": "#1d6fa5", "dash": false, "width": 1.5, "fill": "rgba(255,196,0,0.18)", "label": "Private property (lines approximate)" },

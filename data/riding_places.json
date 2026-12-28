@@ -162,5 +162,7 @@
 "blueridgega": [["Beasley Knob OHV Trail System", -83.9077, 34.8965]],
 "dahlonega": [["Whissenhunt OHV Trails", -84.0453, 34.5967]],
 "towncreekga": [["Town Creek OHV Trails", -83.1469, 33.6475]],
-"chickasawhay": [["Rattlesnake Bay ATV Trail", -88.9242, 31.1653], ["Little Tiger ATV and Motorcycle Trail", -88.9308, 31.4895]]
+"chickasawhay": [["Rattlesnake Bay ATV Trail", -88.9242, 31.1653], ["Little Tiger ATV and Motorcycle Trail", -88.9308, 31.4895]],
+"algonquin": [["Haliburton Forest", -78.5882, 45.2251, "Private land: a permit is needed, and it does not cover ATVs, side-by-sides or dirt bikes"]],
+"perthon": [["Rock Dunder", -76.2112, 44.5293, "Private land of a trust: a pass is needed, on foot only, May 15 to November 15"]]
 }
