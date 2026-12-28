@@ -427,8 +427,8 @@ function stopped(s, kind, d) {        // a gate or barrier that this vehicle can
 var NEARBY = 20, DAY = 864e5, NOROADS = /^(fr|fs|nf|nfd|nfsr|fsr|usfs|forest road|forest service road|forest route)( |(?=\d))/;
 // The list as it came. whole: every closure in it can be read. An empty "shut", an entry with only a name, or a place with a "Closed" rule and no word
 // about the planner (a copy from before the closures were in it) is a broken list, never "nothing is closed". list: what can be used of it.
-function readRules(d) {
-  var whole = !!d && d.v === 1 && Array.isArray(d.hikes) && d.hikes.length > 0 && d.count === d.hikes.length, list = [];      // count: a list that lost an entry on the way is not whole
+function readRules(d, scoped) {
+  var whole = !!d && d.v === 1 && Array.isArray(d.hikes) && (scoped || d.hikes.length > 0) && d.count === d.hikes.length, list = [];      // count: a list that lost an entry on the way is not whole
   function box(b) { return Array.isArray(b) && b.length === 4 && b.every(function (x) { return typeof x === 'number' && isFinite(x); }) && b[0] <= b[2] && b[1] <= b[3]; }
   function words(l) { return Array.isArray(l) && l.length > 0 && l.every(function (x) { return typeof x === 'string' && !!x; }); }
   function day(x) { return typeof x === 'string' && /^(\d{4}-\d\d-\d\d|\d\d-(\d\d|sat1|sun1|mon1|tue1))?$/.test(x); }
@@ -451,7 +451,7 @@ function readRules(d) {
       if (use.length) list.push(use.length === h.shut.length ? h : Object.assign({}, h, { shut: use }));
     }
   });
-  return { whole: whole && list.length > 0, list: list };
+  return { whole: whole && (scoped || list.length > 0), list: list };
 }
 var plain = LISTS.plain;      // names of roads: one way for the map and the planner (js/vehicles.js)
 // Every name a road goes by: "Cherry Gap Road (FR 13S77)" is also "FR 13S77" and "13S77"
@@ -1262,7 +1262,7 @@ function bare(areas, pts, gone, legs) {
 }
 if (typeof module !== 'undefined') module.exports = { closureList: closureList, bare: bare, givesWay: givesWay, unpack: unpack, join: join, solve: solve, areasFor: areasFor, judge: judge, sameRoad: sameRoad, crossings: crossings, lands: lands, spread: spread, access: access, openOn: openOn, closed: closed, stands: stands, whom: whom, rejudge: rejudge, crossed: crossed, seasons: seasons, cut: cut, about: about, calls: calls, readRules: readRules, dated: dated, stopped: stopped, ruled: ruled, winterGate: winterGate, plain: plain };
 else (function () {
-  importScripts('storage.js');
+  importScripts('storage.js', 'permit-cells.js');
   var held = {}, net = null, had = '', MOST = 9;
   function load(a) {
     if (held[a.id]) return held[a.id];
@@ -1286,18 +1286,36 @@ else (function () {
     });
   }
   var closures = closureList({ url: function () { return new URL('layers/permits.json', new URL('..', self.location.href)).href; }, fetch: function (u, o) { return fetch(u, o); }, online: function () { return navigator.onLine !== false; }, now: function () { return Date.now(); } });
+  // The graph can take a detour through any of its squares. Check the
+  // whole graph's coverage before treating its roads as available.
+  var ruleCells, ruleTime = 0;
+  function rulesFor(areas) {
+    if (!ruleCells || Date.now() - ruleTime >= 30 * 60000) {
+      ruleTime = Date.now();
+      ruleCells = self.PermitCells.create(new URL('..', self.location.href).href, function (h) {
+        return readRules({ v: 1, count: 1, hikes: [h] }, true).whole;
+      });
+    }
+    var scope = { boxes: areas.map(function (a) { return a.box; }), pad: 0.1 };
+    return ruleCells.read(scope).then(function (rows) {
+      if (!rows) return closures();
+      var checked = readRules({ v: 1, count: rows.length, hikes: rows }, true);
+      var saved = ruleCells.saved();
+      return { list: checked.list, saved: saved, stale: !checked.whole || saved !== null };
+    }).catch(function () { return { list: null, saved: null, stale: true }; });
+  }
   self.onmessage = function (m) {
     var q = m.data, first = areasFor(q.areas, q.pts, 0.12), start = Date.now();
     if (q.line) {                       // a trip that is followed: is its line still free of the closures known today?
       var here = areasFor(q.areas, q.line, 0);
-      Promise.all([here.length > MOST ? Promise.reject(new Error('long')) : get(here), closures()]).then(function (r) {
+      Promise.all([here.length > MOST ? Promise.reject(new Error('long')) : get(here), rulesFor(here)]).then(function (r) {
         var g = r[0].net, had = r[1], ok = !!g && !!had.list, dates = q.dates || q.date;
         self.postMessage({ id: q.id, line: true, saved: ok ? had.saved : null, known: ok && !had.stale && had.saved === null && !r[0].missing.length, seasons: g ? seasons(g, q.kind, q.line, q.was, q.days) : null, on: ok ? Object.assign.apply(null, [{}].concat((q.across || []).map(function (l) { return crossed(g, q.kind, l, dates, had.list); }), rejudge(g, q.kind, q.line, dates, had.list))) : {}, closures: ok ? about(g, dates) : {} });
       }).catch(function () { self.postMessage({ id: q.id, line: true, known: false, on: {}, closures: {} }); });
       return;
     }
     function answer(list) {
-      return Promise.all([get(list), closures()]).then(function (all) {
+      return Promise.all([get(list), rulesFor(list)]).then(function (all) {
         var r = all[0], g = r.net, had = all[1];
         return { legs: g ? bare(q.areas, q.pts, r.gone, solve(g, q.kind, q.days || q.day, q.pts, q.straight, q.dates || q.date, had.list)) : null, closures: g && had.list ? about(g, q.dates || q.date) : null, stale: had.stale, saved: g && had.list ? had.saved : null, missing: r.missing, date: r.date, list: list };
       });

@@ -379,18 +379,21 @@
   // Hikes and riding places with a permit, a pass, a timed entry or a closure on the way, and the state's rule for an off-highway vehicle (js/permits.js). Not there yet: said as soon as they are.
   var permitsAsked = '', permitsLost = 0;
   function runsOf(t) { return t.runs.concat(t.lines.map(function (l) { return { name: '', line: l }; })); }
+  function ruleScope(t) {
+    return window.PermitCells && window.PermitCells.lines(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; })));
+  }
   function permits(t) {
     if (!B.permits) return false;
-    var key = JSON.stringify([cur.id, cur.kind, cur.pts, dayOf(cur)]);
+    var scope = ruleScope(t), key = JSON.stringify([cur.id, cur.kind, cur.pts, dayOf(cur), t.roads.length, t.lines.length]);
     if (permitsLost && Date.now() - permitsLost > 60000) permitsAsked = '';      // tried again
     if (B.directoryPending() && /^(atv|utv|motorcycle)$/.test(cur.kind)) {
       note('State vehicle rules are not fully checked. Check the rules for each state before you go.', true);
     }
-    if (B.permits.ready()) { B.permits.trip(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; })), cur.kind, dayOf(cur), runsOf(t)).forEach(function (s) { note(s, true); }); return false; }
+    if (B.permits.ready(scope)) { B.permits.trip(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; })), cur.kind, dayOf(cur), runsOf(t)).forEach(function (s) { note(s, true); }); return false; }
     note(permitsAsked === key && permitsLost ? (cur.kind === 'foot' || cur.kind === 'bicycle' ? B.permits.lost.replace('This hike', 'This trip') : B.permits.lostRide.replace('This place', 'This trip')) : 'Not checked yet for permits, timed entry and closures.', true);
     if (permitsAsked === key) return !permitsLost;
     permitsAsked = key; permitsLost = 0;
-    B.permits.load().then(show, function () { if (permitsAsked === key) { permitsLost = Date.now(); show(); } });
+    B.permits.load(scope).then(show, function () { if (permitsAsked === key) { permitsLost = Date.now(); show(); } });
     return true;                        // still being read: Follow and Save to file wait (15 seconds at most, js/permits.js)
   }
   function when() {                           // 'today', or 'today or on Jul 10, 2027': the days the closures were looked at for
@@ -418,7 +421,7 @@
           });
         });
     });
-    if (B.permits && B.permits.ready()) {
+    if (B.permits && B.permits.ready(ruleScope(t))) {
       var lines = t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; }));
       messages = messages.concat(B.permits.tripAlerts(lines, cur.kind, dayOf(cur), runsOf(t)));
     } else if (B.permits) {
@@ -517,7 +520,7 @@
     var ours = land() !== 'CH' && land() !== 'ON' && B.closures && ok && t.line.length > 1, r = ours ? check(t.line) : null, waiting = false;
     if (r) { t.shut = r.is; t.orders = r.forest; checking = !t.shut; }
     if (ok) {
-      t.ground = !!B.permits && B.permits.ready() && t.lines.length > 0 && B.permits.closedGround(t.lines, picked(cur));
+      t.ground = !!B.permits && B.permits.ready(ruleScope(t)) && t.lines.length > 0 && B.permits.closedGround(t.lines, picked(cur));
       var warning = routeWarning(t, r);
       if (warning) {
         sub.hidden = false;
@@ -824,7 +827,7 @@
     var tripDay = picked(cur) || (solved && solved !== today() ? solved : '');      // '': today, at each place by its own time zone
     function shut(lines) { return (told && told.part.length || cur.holes ? 'NOT COMPLETE: ' : '') + shutWord(lines); }
     function shutWord(lines) { return B.permits && B.permits.closedGround(lines, tripDay) ? 'CLOSED GROUND: ' : told && (told.countyClosed || told.inShut) ? 'CLOSED: ' : told && [told.shut, told.orders].some(function (x) { return x && x.names && x.names.length; }) ? 'CHECK CLOSURES: ' : ''; }
-    var across = (!B.permits || !B.permits.ready() ? ['Not checked for permits, timed entry and closures.'] : B.permits.tripAlerts(t.lines, cur.kind, d).concat(B.permits.grounds(t.lines, tripDay))).concat('A straight line between two points, not a road or trail. Not checked on the ground.', said, words()).join(' ');
+    var across = (!B.permits || !B.permits.ready(ruleScope(t)) ? ['Not checked for permits, timed entry and closures.'] : B.permits.tripAlerts(t.lines, cur.kind, d).concat(B.permits.grounds(t.lines, tripDay))).concat('A straight line between two points, not a road or trail. Not checked on the ground.', said, words()).join(' ');
     B.saveAs({ file: cur.name || 'trip', name: called(), desc: about, osm: true, words: 'Your points and the route, with its warnings. ' + (t.open ? 'A leg without a route is not in it.' : ''),
       points: cur.pts.map(function (p, i) { return { at: xy(p), name: letter(i) + (p.name ? ' ' + p.name : '') }; }),
       tracks: (t.roads.length ? [{ name: shut(t.roads) + called(), desc: about, segs: t.roads }] : []).concat(t.lines.length ? [{ name: shut(t.lines) + 'Straight lines, not a road or trail', desc: across, segs: t.lines }] : []) });
@@ -950,10 +953,14 @@
     tellWhere();
   }
   // The rules and alerts of parks and forests (js/permits.js) for today, on the line that is followed: some of their closures name no road the route finder knows
+  function followScope(t) {
+    return window.PermitCells && window.PermitCells.lines([t.line].concat(straights(t)));
+  }
   function rulesToday(t, day) {
     if (!B.permits || abroad(t) || !KINDS[t.kind]) return '';
-    if (!B.permits.ready()) {
-      if (!t.rules || Date.now() - t.rules > 60000) { t.rules = Date.now(); B.permits.load().then(function () { if (going === t) tellWhere(); }, function () { t.rulesLost = true; if (going === t) tellWhere(); }); }      // tried again in a minute
+    var scope = followScope(t);
+    if (!B.permits.ready(scope)) {
+      if (!t.rules || Date.now() - t.rules > 60000) { t.rules = Date.now(); B.permits.load(scope).then(function () { if (going === t) tellWhere(); }, function () { t.rulesLost = true; if (going === t) tellWhere(); }); }      // tried again in a minute
       return t.rulesLost ? 'The list of permits and closures by parks and forests did not load here: closures that are told only in words, and closed ground, are not checked.' : 'Rules of parks and forests: not checked yet.';
     }
     var way = [t.line], by = B.permits.closedOn(way, t.kind, day), straight = straights(t);
@@ -971,7 +978,7 @@
   function tellShut() {                    // also when the answer comes late, and again every half hour
     var day = lineDays(going.line), key = day.join(), words = abroad(going) ? ['Closures here are not known: read the signs.', false] : closuresShort(check(going.line, day)), p = $('trip-shut');
     judge();
-    if (going.ruled !== key) { going.rulesSaid = day.map(function (d) { return rulesToday(going, d); }).filter(function (x, i, all) { return x && all.indexOf(x) === i; }).join(' '); going.ruled = B.permits && !B.permits.ready() && !abroad(going) ? '' : key; }      // '': the list is still being asked for
+    if (going.ruled !== key) { going.rulesSaid = day.map(function (d) { return rulesToday(going, d); }).filter(function (x, i, all) { return x && all.indexOf(x) === i; }).join(' '); going.ruled = B.permits && !B.permits.ready(followScope(going)) && !abroad(going) ? '' : key; }      // '': the list is still being asked for
     if (going.rulesSaid) words = [(going.rulesSaid + ' ' + words[0]).trim(), true];
     if (going.closed) words = [(going.closed + ' ' + words[0]).trim(), words[1] || !!going.closedWarn];
     if (p.textContent !== words[0]) p.textContent = words[0];

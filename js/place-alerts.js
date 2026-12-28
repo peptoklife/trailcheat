@@ -59,19 +59,22 @@
     var ride = B.ride && B.ride(), motor = !!ride && ride.kind !== 'bicycle', want = layer || motor;
     check.hidden = !motor || !!places;
     if (!want) { if (places) draw(false); showLimits([]); return; }
-    if (!places) {
+    var b = map.getBounds(), scope = { boxes: [[b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]] };
+    if (!places || !B.permits.ready(scope)) {
       if (map.getZoom() < (motor ? 8 : 9)) { check.hidden = true; showLimits([]); return; }
       if (B.region && B.region().id !== 'US') return;
-      // The list is small (14 KB) and asked for once, from the zoom where its words can show. If it is not there, a tap and a trip say so.
+      // A new view can need a piece that was outside the previous one.
+      check.hidden = false;
       if (loading) return;
       loading = true;
       check.textContent = 'Checking local riding limits…';
-      B.permits.load().then(function () { loading = false; look(); tell(); }, function () {
+      B.permits.load(scope).then(function () { loading = false; look(); tell(); }, function () {
         loading = false;
         check.textContent = 'Riding limits did not load. Ask the land manager.';
       });
       return;
     }
+    check.hidden = true;
     look();
     draw(want);
     var nearby = motor ? inView().filter(function (a) { return !a.only || a.only.indexOf(ride.kind) >= 0; }) : [];

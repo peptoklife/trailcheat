@@ -3218,8 +3218,8 @@
   var firstSki = null, knownIndex = null;
   // Other names people use for well-known hikes ("Half Dome cables"), from layers/permits.json (js/permits.js): area -> rows like the other lists
   var hikeNames = {}, hikesLost = false;
-  document.addEventListener('bcm:permits', function () {
-    window.BCM.permits.load().then(function (all) {
+  function permitNames() {
+    window.BCM.permits.load({ boxes: [] }).then(function (all) {
       hikeNames = {};
       all.forEach(function (h) {
         if (h.ride) return;                  // riding places are in famous.json (data/riding_places.json): found without this list too
@@ -3231,7 +3231,13 @@
       });
       if (knownCenter) showKnown();
       else if (!find.hidden && findBox.value.trim()) search(true);
-    });
+    }).catch(function () { hikesLost = true; });
+  }
+  document.addEventListener('bcm:permit-aliases', permitNames);
+  document.addEventListener('bcm:permits', function () {
+    if (!window.PermitCells) permitNames();
+    else if (knownCenter) showKnown();
+    else if (!find.hidden && findBox.value.trim()) search(true);
   });
   function quickNames() {
     if (quickRequest) return quickRequest;
@@ -4333,7 +4339,7 @@
       return;
     }
     browseHead.hidden = true;
-    if (window.BCM.permits && !late) window.BCM.permits.load().then(function () { hikesLost = false; }, function () { hikesLost = true; if (!find.hidden && findBox.value.trim()) search(true); });      // the next letters ask again
+    if (window.BCM.permits && !late) window.BCM.permits.load({ boxes: [] }).then(function () { hikesLost = false; }, function () { hikesLost = true; if (!find.hidden && findBox.value.trim()) search(true); });      // the next letters ask again
     late = late === true && drawn.text === text;
     var c = readCoords(text), rows = [], skiLater = [], gps = c && inArea(c);
     if (gps) {
@@ -4500,7 +4506,8 @@
     $('find-known').setAttribute('aria-pressed', 'true');
     $('find-known').focus();
     showKnown();
-    if (window.BCM.permits && !window.BCM.permits.ready()) window.BCM.permits.load().catch(function () {
+    var scope = { boxes: [[knownCenter.lng - 1.2, knownCenter.lat - 0.8, knownCenter.lng + 1.2, knownCenter.lat + 0.8]] };
+    if (window.BCM.permits && !window.BCM.permits.ready(scope)) window.BCM.permits.load(scope).catch(function () {
       if (knownCenter) findNote.textContent += ' Rules did not load. Check before you go.';
     });
   }
