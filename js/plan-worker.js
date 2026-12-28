@@ -364,6 +364,7 @@ function stopped(s, kind, d) {        // a gate or barrier that this vehicle can
 //          "no name" in on: the roads without a name too, only along the lines in "way" or in the boxes of "in" (all of them wholly in the closed ground)
 //   not    roads of these names are not meant
 //   shape 1  every road inside the place's own outline ("shape"), whatever its name, but not the highways through it: only where the words close all of them to "who"
+//   every 1  with shape: the highways in the outline too, whatever their class. A highway that stays open is left out of the outline itself
 //          (what is given must all hold, so that a side road is never taken along)
 //   days   [first, last]: "2026-11-12" once, "11-10" every year; the first may be "", a missing or empty last one: no end is known
 //   late 1 a yearly closure that can go on after its last day (until the road is dry): used last for 93 days after it
@@ -385,7 +386,7 @@ function readRules(d) {
   function good(s, h) {
     return !!s && typeof s.name === 'string' && !!s.name && (/^(all|motor|wheels)$/.test(s.who) || words(s.who)) && (s.on === undefined || words(s.on)) && (s.not === undefined || words(s.not)) &&
       (s.in === undefined || Array.isArray(s.in) && s.in.length > 0 && s.in.every(box)) && (!s.way || lines(h.way)) && (!s.shape || Array.isArray(h.shape) && h.shape.length > 0 && h.shape.every(rings)) && !!(s.on || s.in || s.way || s.shape) && !!(s.on || s.unsure || s.shape) &&
-      (s.days === undefined || Array.isArray(s.days) && s.days.length === 2 && s.days.every(day)) && (s.usual === undefined || day(s.usual)) && (s.look === undefined || day(s.look)) && (s.unsure === undefined || typeof s.unsure === 'string') &&
+      (s.days === undefined || Array.isArray(s.days) && s.days.length === 2 && s.days.every(day)) && (s.usual === undefined || day(s.usual)) && (s.look === undefined || day(s.look)) && (s.every === undefined || s.every === 1 && !!s.shape) && (s.unsure === undefined || typeof s.unsure === 'string') &&
       (s.opens === undefined || !!s.opens && !!s.unsure && Array.isArray(s.opens.week) && s.opens.week.every(function (n) { return n >= 0 && n < 7; }) && (s.opens.also === undefined || words(s.opens.also))) && (!s.on || !!s.way || !!s.in || !!s.shape || s.on.indexOf('no name') < 0);
   }
   (d && d.v === 1 && Array.isArray(d.hikes) ? d.hikes : []).forEach(function (h, n) {
@@ -494,7 +495,7 @@ function closed(g, list) {
         // An agency's record may lie beside a road of another name: it names only roads without a name, or of the same name or number
         var own = g.names[g.name[e]], rec = g.recs[g.rec[e]], mine = on || not.length ? names.name[g.name[e]].concat(rec && (!own || sameRoad(own, ['', rec[1]])) ? names.rec[g.rec[e]] : []) : [];
         if (on && !mine.some(function (x) { return on.indexOf(x) >= 0; })) return false;
-        if (!on && !s.way && BIG.test(g.rows[g.row[e]][0])) return false;        // only a box: not the highways through it
+        if (!on && !s.way && !s.every && BIG.test(g.rows[g.row[e]][0])) return false;        // only a box: not the highways through it
         if (not.length && mine.some(function (x) { return not.indexOf(x) >= 0; })) return false;
         var nameless = !!on && !mine.some(function (x) { return x !== 'no name' && on.indexOf(x) >= 0; });
         if (!s.way && !s.in && !held) return true;
