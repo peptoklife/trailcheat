@@ -10,6 +10,69 @@ var VEHICLES = (function () {
   var LIMIT = /State record: (?!motor vehicles allowed)/;
   var SOMETIME = 'part of the year, dates not in the record', CLASSES = ['car', 'jeep', 'wide', 'atv', 'motorcycle'];
   var WIDTH50 = ['7', '8', '16', '17'];       // the MVUM's route types for vehicles 50 inches wide or less
+  // The same zone pairs serve forest orders and the vehicle records.
+  // Use both sides of a boundary when a square covers more than one zone.
+  var east = 'America/New_York', central = 'America/Chicago', mountain = 'America/Denver', west = 'America/Los_Angeles';
+  function zones(p) {
+    if (p.at) {
+      var x = p.at[0], y = p.at[1], state = p.state;
+      if (state === 'CH') return ['Europe/Zurich'];
+      if (state === 'ON') return ['America/Toronto', 'America/Winnipeg'];
+      if (state === 'AZ') return ['America/Phoenix', mountain];
+      if (state === 'ID') return y < 45.5 ? [mountain] : y > 46.5 ? [west] : [mountain, west];
+      if (state === 'OR') return x < -118 ? [west] : [mountain, west];
+      if (state === 'NV') return x < -115 ? [west] : [west, mountain];
+      if (/^(CA|WA)$/.test(state)) return [west];
+      if (/^(CO|MT|NM|UT|WY)$/.test(state)) return [mountain];
+      if (/^(AR|IA|IL|LA|MN|MO|MS|OK|WI)$/.test(state)) return [central];
+      if (/^(CT|DC|DE|GA|MA|MD|ME|NC|NH|NJ|NY|OH|PA|RI|SC|VA|VT|WV)$/.test(state)) return [east];
+      if (/^(KS|ND|NE|SD|TX)$/.test(state)) return [central, mountain];
+      if (/^(FL|IN|KY|MI|TN)$/.test(state)) return [east, central];
+      if (x < -119) return [west];
+      if (x < -112) return [mountain, west];
+      if (x < -103) return [mountain];
+      if (x < -98) return [central, mountain];
+      if (x < -88) return [central];
+      return x < -82 ? [east, central] : [east];
+    }
+    var n = p.forestname || '';
+    if (p.unitid === '06') return [/Malheur|Wallowa/.test(n) ? 'America/Denver' : 'America/Los_Angeles', 'America/Los_Angeles'];      // Oregon and Washington; those two reach Mountain time
+    return /Humboldt|Toiyabe/.test(n) ? ['America/Los_Angeles', 'America/Los_Angeles']
+      : /Ashley|Boise|Bridger|Teton|Caribou|Targhee|Dixie|Fishlake|Manti|Payette|Salmon|Challis|Sawtooth|Uinta|Wasatch/.test(n) ? ['America/Denver', 'America/Denver'] : ['America/Denver', 'America/Los_Angeles'];
+  }
+  var clocks = {};
+  function days(selected, points, B) {
+    if (selected) return [selected];
+    var now = new Date(), found = new Set();
+    function inZone(zone) {
+      if (B && B.closures) return B.closures.kit.today(zone);
+      var parts = {};
+      if (!clocks[zone]) clocks[zone] = new Intl.DateTimeFormat('en-US', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' });
+      clocks[zone].formatToParts(now).forEach(function (p) { parts[p.type] = p.value; });
+      return parts.year + '-' + parts.month + '-' + parts.day;
+    }
+    function add(zone) { found.add(zone); }
+    (points || []).forEach(function (at) {
+      var states = B && B.statesAt ? B.statesAt(at) : [];
+      if (!states.length && B && B.regionAt) {
+        var region = B.regionAt({ lng: at[0], lat: at[1] });
+        if (region && region.id !== 'US') states = [{ code: region.id }];
+      }
+      if (!states.length) states = [{}];
+      states.forEach(function (state) { zones({ at: at, state: state.code }).forEach(add); });
+    });
+    if (!found.size) [east, west].forEach(add);
+    return Array.from(new Set(Array.from(found, inZone))).sort();
+  }
+  // A tab can stay open across midnight. Recheck on the minute and on return.
+  function watchDay(check) {
+    function next() {
+      setTimeout(function () { next(); check(); }, 60000 - Date.now() % 60000);
+    }
+    next();
+    document.addEventListener('visibilitychange', check);
+  }
+  function number(day) { return +day.slice(5).replace('-', ''); }
   function dates(d) { return d === YEAR ? 'all year' : d ? d.replace(/-/g, ' to ').replace(/,/g, ' and ') : NO; }
 
   // Done once for each route. Afterwards: car, jeep, atv, motorcycle hold the days it is listed for them; ask_car (a jeep), ask_utv, ask_atv and
@@ -53,7 +116,7 @@ var VEHICLES = (function () {
   // A state's trail with closed days runs on the route (state_trail, state_off: tools/shared_seasons.py). The two records disagree on the days the Forest Service lists
   // and the state does not: the stricter counts, so those days are moved from "listed" to "may be open" (ask_). state_ask: these days, for the popup.
   var STARTS = [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
-  function days(text) {                    // "11/01-04/30" as 366 yes or no
+  function yearOf(text) {                  // "11/01-04/30" as 366 yes or no
     var on = [], i;
     for (i = 0; i < 366; i++) on.push(false);
     (text || '').split(',').forEach(function (s) {
@@ -73,15 +136,15 @@ var VEHICLES = (function () {
   }
   function state(p) {
     if (!p.state_off || p.state_ask) return p;
-    var off = days(p.state_off), all = days('');
+    var off = yearOf(p.state_off), all = yearOf('');
     if (p.nodates) { p.state_ask = p.state_off; return p; }           // nothing is listed for sure in any case
     [['car', ['ask_sedan']], ['jeep', ['ask_car']], ['atv', ['ask_atv', 'ask_utv']], ['motorcycle', ['ask_motorcycle']]].forEach(function (k) {
       if (!p[k[0]]) return;
-      var on = days(p[k[0]]), both = on.map(function (yes, i) { return yes && off[i]; }), left = spell(on.map(function (yes, i) { return yes && !off[i]; }));
+      var on = yearOf(p[k[0]]), both = on.map(function (yes, i) { return yes && off[i]; }), left = spell(on.map(function (yes, i) { return yes && !off[i]; }));
       if (!both.some(Boolean)) return;
       both.forEach(function (yes, i) { if (yes) all[i] = true; });
       if (left) p[k[0]] = left; else delete p[k[0]];
-      k[1].forEach(function (ask) { if (ask !== 'ask_utv' || WIDTH50.indexOf(String(p.symbol)) < 0) p[ask] = spell(days(p[ask]).map(function (yes, i) { return yes || both[i]; })); });
+      k[1].forEach(function (ask) { if (ask !== 'ask_utv' || WIDTH50.indexOf(String(p.symbol)) < 0) p[ask] = spell(yearOf(p[ask]).map(function (yes, i) { return yes || both[i]; })); });
     });
     p.state_ask = spell(all);
     if (!p.state_ask) delete p.state_ask;
@@ -153,6 +216,6 @@ var VEHICLES = (function () {
     out.push(['moto', 'Motorcycles', p.motorcycle ? dates(p.motorcycle) : p.ask_motorcycle ? blank('motorcycle') : NO]);
     return out;
   }
-  return { width50: WIDTH50, dates: dates, settle: settle, words: words, barred: barred, doubted: doubted, stateWords: stateWords };
+  return { zones: zones, days: days, number: number, watchDay: watchDay, width50: WIDTH50, dates: dates, settle: settle, words: words, barred: barred, doubted: doubted, stateWords: stateWords };
 })();
 if (typeof module !== 'undefined') module.exports = VEHICLES;        // for tests with node

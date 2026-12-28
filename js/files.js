@@ -315,9 +315,10 @@
       var on = B.ask(map.project(c.lngLat), ['lots-fill', 'land-fill'].filter(function (id) { return map.getLayer(id); }));
       if (on.some(function (f) { return f.properties.private === true || f.properties.kind === 'Private land'; })) return { no: 'This road has no name or number and is on ground recorded as private, so it cannot be saved.' };
     }
-    var ride = B.ride && B.ride(), t = new Date(), day = ride && ride.day ? ride.day.split('-') : [t.getFullYear(), t.getMonth() + 1, t.getDate()];
+    var ride = B.ride && B.ride(), t = new Date(), todayDates = B.daysAt([at]);
+    var day = (ride && ride.picked || todayDates[0]).split('-');
     function text(d) { return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
-    var dayText = text(new Date(+day[0], +day[1] - 1, +day[2])), dayNumber = +day[1] * 100 + +day[2], todayNumber = (t.getMonth() + 1) * 100 + t.getDate();
+    var dayText = text(new Date(+day[0], +day[1] - 1, +day[2])), dayNumber = +day[1] * 100 + +day[2];
     var found = B.line.key(first.props) ? together(all, first, m) : { mine: [first], rest: [] };
     var open = found.mine.filter(function (x) { return !shutToAll(source, x.props); }), shut = found.mine.length - open.length;
     var plain = B.line.named(first.props), called = plain && plain !== first.props.id ? plain : (first.props.id ? word + ' ' + first.props.id : word + ' near ' + at[1].toFixed(4) + ', ' + at[0].toFixed(4));
@@ -336,9 +337,14 @@
       groups[k].lines.push(x);
     });
     var tracks = order.map(function (k) {
-      var g = groups[k], r = rules(source, g.props, ride, dayNumber, dayText), osmToo = g.lines.some(function (x) { return rules(source, x.props, null, dayNumber, dayText).osm; }), today = rules(source, g.props, null, todayNumber, text(t)), left = once(g.lines.map(function (x) { return x.line; })), segs = [];
+      var g = groups[k], r = rules(source, g.props, ride, dayNumber, dayText), osmToo = g.lines.some(function (x) { return rules(source, x.props, null, dayNumber, dayText).osm; }), left = once(g.lines.map(function (x) { return x.line; })), segs = [];
       while (left.length) segs.push(B.line.chain(left.shift().slice(), left, 0.01));       // joined only where they share a point, never across a gap
-      if (today.flag && today.flag !== r.flag) r.flag = today.flag + (r.flag ? '; ' + r.flag : '');      // another day is picked: today counts too
+      var points = g.lines.reduce(function (all, x) { return all.concat([x.line[0], x.line[x.line.length - 1]]); }, []);
+      B.daysAt(points).forEach(function (date) {
+        var parts = date.split('-'), label = text(new Date(+parts[0], +parts[1] - 1, +parts[2]));
+        var today = rules(source, g.props, ride, VEHICLES.number(date), label);
+        if (today.flag && today.flag !== r.flag) r.flag = today.flag + (r.flag ? '; ' + r.flag : '');
+      });
       osm = osm || osmToo;
       var drives = B.permits && B.permits.motor(source, g.props), asks = B.permits && (source === 'trails' || drives) && !/^CH/.test(g.props.src || '');      // js/permits.js
       var hike = !asks ? [] : c.noPermits ? [drives ? B.permits.lostRide : B.permits.lost] : B.permits.said(g.props, segs, source);

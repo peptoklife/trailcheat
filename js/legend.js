@@ -106,7 +106,8 @@ window.LEGEND =
   "airRental": { "color": "#166534", "label": "Rental cars at the airport", "icon": [[[2.8,3],[7.2,3],[8,5],[8.6,5.2],[8.6,7],[1.4,7],[1.4,5.2],[2,5]],[[2.1,7.2],[3.5,7.2],[3.5,8.2],[2.1,8.2]],[[6.5,7.2],[7.9,7.2],[7.9,8.2],[6.5,8.2]]] },
   "airCurb": { "color": "#6b21a8", "label": "Airport drop-off or pick-up road", "icon": [[[1.6,4.2],[5.4,4.2],[5.4,2.4],[8.6,5],[5.4,7.6],[5.4,5.8],[1.6,5.8]]] },
   "spring": { "color": "#0369a1", "label": "Spring or seep (USGS)", "icon": [[[5,1.8],[7.2,5.4],[6.6,7.4],[5,8.1],[3.4,7.4],[2.8,5.4]]] },
-  "building": { "color": "#d8c6a5", "dash": false, "width": 1, "fill": "#d8c6a5", "label": "Building (roofs take their color from the photo)" },
+  "building": { "color": "#d8c6a5", "dash": false, "width": 1, "fill": "#d8c6a5", "roof": "#7a4a35", "label": "Building (roofs take their color from the photo; brown at ski areas)" },
+  "tree": { "color": "#3f5c3a", "label": "Tree, at a ski area", "icon": [[[5,1.4],[6.6,4],[5.8,4],[7.4,6.4],[5.5,6.4],[5.5,8.4],[4.5,8.4],[4.5,6.4],[2.6,6.4],[4.2,4],[3.4,4]]] },
   "section": { "color": "#ffd9b8", "dash": false, "width": 2, "label": "Township and section line (BLM survey grid)" },
   "mine": { "color": "#111111", "label": "Old mine or prospect (USGS record): stay out", "icon": [[[2.4,3.1],[3.1,2.4],[7.6,6.9],[6.9,7.6]],[[6.9,2.4],[7.6,3.1],[3.1,7.6],[2.4,6.9]]] }
 }
