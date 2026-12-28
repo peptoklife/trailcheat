@@ -674,9 +674,10 @@ DETAILS = ("jeep", "wide", "undated", "nodates", "rule", "park")
 
 
 def lost_details(old, new):
-    """{detail: (routes that had it, routes that have it)}: gone, or more than a tenth fewer. Lines may be cut anew, so only the counts are compared."""
+    """{detail: (routes that had it, routes that have it)}: gone, or more than a tenth fewer. Lines may be cut anew, so only the counts are compared, each as a share of all routes."""
     count = [{k: sum(1 for f in fs if f["properties"].get(k)) for k in DETAILS} for fs in (old, new)]
-    return {k: (count[0][k], count[1][k]) for k in DETAILS if count[1][k] < .9*count[0][k] - 1 or count[0][k] and not count[1][k]}
+    share = min(1, len(new) / max(1, len(old)))
+    return {k: (count[0][k], count[1][k]) for k in DETAILS if count[1][k] < .9*count[0][k]*share or count[0][k] and not count[1][k]}
 
 
 def live_index(root, ref):

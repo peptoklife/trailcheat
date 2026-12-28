@@ -33,6 +33,7 @@ def main():
         git("commit", "-qm", "live")
         live = check_area.live_index(root, "HEAD")
         for name, fs, want in (("nothing changed", routes(40, jeep=30, wide=2), 0), ("cut anew, details kept", routes(44, jeep=32, wide=2), 0), ("a few fewer", routes(38, jeep=28, wide=2), 0),
+                               ("two of ten gone", routes(40, jeep=24, wide=2), 1), ("one of two gone", routes(40, jeep=30, wide=1), 1),
                                ("one kind gone", routes(40, jeep=30), 1), ("many fewer", routes(40, jeep=20, wide=2), 1), ("all gone", routes(40), 2)):
             write(fs)
             r = check_area.Report()

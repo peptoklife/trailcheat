@@ -172,7 +172,7 @@ def main():
     def share(line, where):
         return sum(any((a + i, b + j) in where for i in (-1, 0, 1) for j in (-1, 0, 1)) for a, b in cells(line)) / len(line)
 
-    records, near_cell, barred, own_yes, drop = [], {}, {}, set(), set()               # every line an agency lists for motor use; which lie near a square; where BLM has closed a trail or not decided
+    records, near_cell, barred, drop = [], {}, {}, set()               # every line an agency lists for motor use; which lie near a square; where BLM has closed a trail or not decided
 
     def name_words(name):
         return {w for w in re.findall(r"[a-z]{3,}|\d[\da-z]+", (name or "").lower()) if w not in GENERIC}
@@ -333,7 +333,7 @@ def main():
             del f["properties"]["nomotor"]              # the mark stays only where the record says no to every machine: build_layers.py reads it
         if no == "all":
             continue                                    # the record says no to every machine: that beats any name or place, such as a foot trail beside the Silver Lake ORV area
-        if f["properties"].get("note", "").endswith(blm_public.NO_DECISION) or "closed to motor vehicles" in f["properties"].get("note", "") or "closed by its travel plan" in f["properties"].get("note", ""):
+        if f["properties"].get("note", "").endswith(blm_public.NO_DECISION) or re.search(r"closed to (public )?motor vehicles|closed by its travel plan", f["properties"].get("note", "")):
             barred.update((k, 1) for k in cells(f["geometry"]["coordinates"]))
             continue                                    # beside a motor trail or not: BLM has not decided on this one, or has closed it
         if not f["properties"].get("motor") and share(f["geometry"]["coordinates"], motor_cell) > 0.6:
@@ -348,10 +348,7 @@ def main():
                 p.update({"motor": True, "name": p["name"] if whole(p.get("name"))[0] else m["name"] or p.get("name") or "", "source": m["source"], **m["more"]})
                 continue
             if no or not named:
-                if own and not no:                      # beside another trail, but its own record names machines: those, not its neighbor's
-                    p.update({"motor": True, **{k: v for k, v in own.items() if v and not p.get(k)}})
-                    own_yes.add(id(f))
-                elif not m and not no:
+                if not m and not no and not own:        # its own record names machines: said_yes below
                     p.setdefault("note", BESIDE)        # beside one is no proof: a foot trail, the paved Mesabi Trail
                 continue                                # two names on one ground: both lines stay, each with its own record
             if m:
@@ -424,7 +421,7 @@ def main():
                     cut.append({**f, "properties": dict(f["properties"]), "geometry": {"type": "LineString", "coordinates": piece}})
         out = cut
         for f in out:
-            if f["properties"].get("motor") and id(f) not in own_yes:
+            if f["properties"].get("motor"):
                 have.update(fine(dense(f["geometry"]["coordinates"])))
         for m in records:
             if len(m["line"]) < 2 or share(m["line"], barred) > 0.6:
