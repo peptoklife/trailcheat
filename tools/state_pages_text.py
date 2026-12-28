@@ -47,7 +47,7 @@ STATES = {
                     "There is no hunting layer here: the state does not allow copies of its unit map without a written agreement."],
            "lots": "The counties mapped so far do not allow reuse of their parcels, or do not say. A tap tells who manages the land in general.",
            "hunt": "Arizona Game and Fish Department",
-           "credits": ["BLM Arizona, with the Arizona State Land Department (land records)", "BLM (routes and recreation sites)", "Arizona State Parks & Trails, changed (trails)", "City of Phoenix park boundaries, CC BY, changed", "USGS Protected Areas Database (PAD-US) 4.1 (county and other city parks), changed",
+           "credits": ["BLM Arizona, with the Arizona State Land Department (land records)", "BLM (routes and recreation sites)", "Arizona State Parks & Trails, changed (trails)", "Navajo County, Arizona, CC BY 4.0, changed (parcels)", "City of Phoenix park boundaries, CC BY, changed", "USGS Protected Areas Database (PAD-US) 4.1 (county and other city parks), changed",
                        "Bureau of Indian Affairs (names of tribal lands, for reference only)"]},
     "CA": {"name": "California", "slug": "california", "go": "tahoe", "at": "Lake Tahoe",
            "intro": "The map covers the Sierra Nevada from the Kern River to Lake Tahoe and beyond, the north around Lassen, Mount Shasta, the Trinity Alps, Alturas and Eureka, the hills around the Bay Area, the coast from Big Sur to Pismo Beach, Pinnacles, "
@@ -59,7 +59,7 @@ STATES = {
            "lots": "Property lines here come only from the few counties whose parcels may be reused.",
            "hunt": "California Department of Fish and Wildlife",
            "credits": ["California land managers: USGS Protected Areas Database (PAD-US) 4.1", "California Department of Fish and Wildlife deer zones (ds342) and public access lands (ds3077), CC BY 4.0, changed",
-                       "California State Parks sno-parks (2025)", "BLM California (routes and recreation sites)", "Nevada County, California parcels, CC BY 4.0, changed",
+                       "California State Parks sno-parks (2025)", "El Dorado County (Rubicon Trail alignment)", "BLM California (routes and recreation sites)", "Nevada County, California parcels, CC BY 4.0, changed",
                        "Mono County parcels: GIS data derived, modified, reduced, and/or processed from Mono County source data, available at gis.mono.ca.gov, CC BY-SA 4.0"]},
     "CO": {"name": "Colorado", "slug": "colorado", "go": "animas", "at": "Silverton and Ouray",
            "intro": "The map covers all of Colorado’s mountains and the west of the state, from the Front Range to the Utah line: Rocky Mountain National Park, Steamboat Springs, Winter Park, Breckenridge, Vail, Aspen, Crested Butte, Pikes Peak, Salida, the Great Sand Dunes, Silverton, Telluride, Durango, Grand Mesa and Fruita. "
@@ -70,7 +70,7 @@ STATES = {
                     "Colorado’s own trail list (COTREX) is not used, because its terms do not allow it."],
            "lots": "Parcels are missing for Alamosa, Chaffee, Conejos, Costilla, Delta, Fremont, Jackson, Las Animas, Mineral and Montrose counties, and left out inside the larger towns.",
            "hunt": "Colorado Parks and Wildlife",
-           "credits": ["BLM Colorado (land records, routes and recreation sites)", "Colorado Parks and Wildlife (big game units, access areas, state park trails and boat ramps, edition of November 5, 2026)",
+           "credits": ["BLM Colorado (land records, routes and recreation sites)", "San Miguel County and San Juan County, Colorado (closed mountain passes)", "Colorado Parks and Wildlife (big game units, access areas, state park trails and boat ramps, edition of November 5, 2026)",
                        "State of Colorado Public parcels (accessed on December 26, 2026 from https://gis.colorado.gov/public/rest/services/Address_and_Parcel)"]},
     "ID": {"name": "Idaho", "slug": "idaho", "go": "boise", "at": "Boise",
            "intro": "From the Owyhee desert to the Canadian line, with the Sawtooths, the Frank Church wilderness, the Clearwater country and the Panhandle lakes between.",
@@ -92,7 +92,7 @@ STATES = {
                     "The timber company roads around Baxter are private roads. Some charge at a gate, and trucks have the right of way."],
            "lots": "Parcels of about 10 acres or more. Some towns’ records are more than twenty years old.",
            "hunt": "Maine Department of Inland Fisheries and Wildlife",
-           "credits": ["Maine Department of Agriculture, Conservation and Forestry (conserved lands and boat launches), changed", "Maine Department of Inland Fisheries and Wildlife (wildlife management districts), changed",
+           "credits": ["Maine Department of Agriculture, Conservation and Forestry (conserved lands), changed", "Maine Bureau of Parks and Lands (boat launches), changed", "Maine Department of Inland Fisheries and Wildlife (wildlife management districts), changed",
                        "Maine GeoLibrary and Maine Revenue Services (parcels), changed"]},
     "MI": {"name": "Michigan", "slug": "michigan", "go": "picturedrocks", "at": "Pictured Rocks",
            "intro": "The famous parks first: Pictured Rocks and Grand Marais, the Porcupine Mountains and Isle Royale in the north, Sleeping Bear Dunes, the Leelanau Peninsula and the Silver Lake Sand Dunes on Lake Michigan. "
@@ -150,7 +150,7 @@ STATES = {
            "gaps": ["BLM publishes no route records for the north of the state, so a missing road or trail there says nothing about access."],
            "lots": "Property lines come from Douglas, Humboldt, Lander (as of 2023) and Pershing counties only, for parcels of about 10 acres or more outside the towns. The state’s parcel layer may not be copied, and the other counties do not allow it or offer no public service.",
            "hunt": "Nevada Department of Wildlife",
-           "credits": ["BLM Nevada (land records, which are known to be off in places)", "BLM (routes in the south, and recreation sites)", "Nevada Department of Wildlife (hunt units)", "Douglas, Humboldt, Lander and Pershing counties (parcels, changed)"]},
+           "credits": ["BLM Nevada (land records, which are known to be off in places)", "BLM (routes in the south, and recreation sites)", "Nevada Department of Wildlife (hunt units)", "USGS Protected Areas Database (PAD-US) 4.1, changed (names of state parks)", "Douglas, Humboldt, Lander and Pershing counties (parcels, changed)"]},
     "NY": {"name": "New York", "slug": "new-york", "go": "highpeaks", "at": "the Adirondack High Peaks",
            "intro": "The middle of the Adirondacks: the High Peaks, Lake Placid, Keene Valley, Saranac Lake, Tupper Lake, Long Lake and the west shore of Lake Champlain. "
                     "The rest of the Adirondacks, the Catskills and the rest of the state are not on the map yet.",
@@ -168,7 +168,7 @@ STATES = {
            "gaps": ["The public motor route data has no routes for the Wallowa-Whitman and Malheur national forests (Baker City, La Grande, John Day, Burns), beyond a few miles along their edges, so the map cannot show legal motor access there. Ask the ranger district. Whitman Ranger District: <a href=\"tel:+15415234476\">541-523-4476</a>."],
            "lots": "Property lines come from Grant, Baker and Wallowa counties only.",
            "hunt": "Oregon Department of Fish and Wildlife",
-           "credits": ["Oregon Explorer (Oregon Statewide Imagery Program 2024)", "BLM Oregon (land managers, roads and trails)", "Oregon State Marine Board (boat ramps)", "Oregon Department of Fish and Wildlife (hunting units, travel management and access areas)",
+           "credits": ["Oregon Explorer (Oregon Statewide Imagery Program 2024)", "BLM Oregon (land managers, roads and trails)", "Oregon State Marine Board (boat ramps)", "Oregon Department of Forestry (Tillamook trail inventory)", "Siuslaw National Forest and US District Court, District of Oregon (closures in the Oregon Dunes)", "Oregon Department of Fish and Wildlife (hunting units, travel management and access areas)",
                        "Grant, Baker and Wallowa counties in Oregon (property lines)"]},
     "KY": {"name": "Kentucky", "slug": "kentucky", "go": "sundquist", "at": "the Tennessee line",
            "intro": "Only a strip along the Tennessee line, north of La Follette and Jellico. The rest of the state is not on the map yet.",
@@ -176,7 +176,7 @@ STATES = {
            "gaps": ["A missing road or trail does not mean open or closed.", "Unshaded ground is not public land: much of the mountain country belongs to companies and private owners."],
            "lots": "None are drawn in Kentucky.",
            "hunt": "Kentucky Department of Fish and Wildlife Resources",
-           "credits": ["USGS Protected Areas Database (PAD-US) 4.1, changed", "Kentucky Division of Geographic Information, Kentucky Department of Fish and Wildlife Resources, Kentucky State Parks, Kentucky Division of Forestry and Office of Kentucky Nature Preserves, changed"]},
+           "credits": ["USGS Protected Areas Database (PAD-US) 4.1, changed", "Kentucky Division of Geographic Information, Kentucky Department of Fish and Wildlife Resources, Kentucky State Parks, Kentucky Division of Forestry, Office of Kentucky Nature Preserves and Webster County PVA, changed"]},
     "NC": {"name": "North Carolina", "slug": "north-carolina", "go": "maggievalley", "at": "the Great Smoky Mountains",
            "intro": "The mountains in the west: the Great Smoky Mountains, the Nantahala and Pisgah national forests around Robbinsville, Waynesville, Brevard and Asheville, Mount Mitchell, Linville Gorge, Brown Mountain and Boone. Farther east, the Uwharrie National Forest.",
            "motor": "The motor routes are the national forests’. Only a few places are open to off-highway machines, Brown Mountain among them, each with its own season, and riders need a pass.",
@@ -271,6 +271,11 @@ STATES = {
            "hunt": "Wyoming Game and Fish Department",
            "credits": ["BLM Wyoming (land records, routes and recreation sites)", "Wyoming Game and Fish Department (2026 deer hunt areas and public access areas)", "Wyoming State Trails and the Bridger-Teton avalanche center (snowmobile trails, winter 2020-21)"]},
 }
+
+# The credits of states without a page of their own: they stand on the pages whose map squares reach into them.
+EDGE = {"MD": ["State of Maryland, MD iMAP: Department of Natural Resources, Department of Planning and Department of Assessments and Taxation, changed (state and local parks and forests, parcels)",
+               "USGS Protected Areas Database (PAD-US) 4.1, changed (federal land in Maryland)"],
+        "OH": ["Ohio Department of Natural Resources, changed (state land, boat and stream access)", "State of Ohio, OGRIP, changed (parcels)", "USGS Protected Areas Database (PAD-US) 4.1, changed (other public land in Ohio)"]}
 
 # In the order the pages are listed: riding first, then walking and wilderness.
 # "state": whose page it sits under. "areas": the map squares counted. "box": count only inside this box (west, south, east, north),
@@ -543,7 +548,7 @@ PLACES = [
      "towns": ["Empire", "Glen Arbor", "Leland"]},
     {"state": "MI", "slug": "silver-lake-dunes", "name": "Silver Lake Sand Dunes", "areas": ["silverlake"],
      "intro": "The sand dunes between Silver Lake and Lake Michigan near Mears, where the state has an area for off-road vehicles, with Pentwater, Hart and the Manistee National Forest inland.",
-     "know": "<strong>The borders of the riding area are not on this map.</strong> Only one part of the dunes is for vehicles, in its own season and hours, and the rest is for walking: follow the signs and the park’s own map. A vehicle there needs an ORV license, the ORV trail permit, a state park pass (Recreation Passport) and the park’s equipment; a towing vehicle needs the pass too.",
+     "know": "<strong>The borders of the riding area are not on this map.</strong> Only one part of the dunes is for vehicles, and people on foot have a part of their own. <strong>Motor vehicles may be on the dunes only from April 1 to October 31</strong>, from 9 am to 8 pm, and to 10 pm from May 1 to September 15; no vehicle gets in during the last half hour. From November 1 to March 31 the dunes are closed to them. Mac Wood’s Dune Rides runs its tours in a third part: follow the signs and the park’s own map. A vehicle there needs an ORV license, the ORV trail permit, a state park pass (Recreation Passport) and the park’s equipment; a towing vehicle needs the pass too, and a parking voucher on weekends and holidays from mid-May to mid-September. No vehicles at the water’s edge. Phone 231-873-3083.",
      "official": [("Michigan DNR: Silver Lake ORV area", "https://www.michigan.gov/dnr/things-to-do/orv-riding/silver-lake"), ("Michigan DNR: Silver Lake vehicle rules", "https://www.michigan.gov/dnr/things-to-do/orv-riding/silver-lake/vehicle-requirements")],
      "towns": ["Mears", "Pentwater"]},
     {"state": "MI", "slug": "pictured-rocks", "name": "Pictured Rocks", "areas": ["picturedrocks", "grandmarais"],
