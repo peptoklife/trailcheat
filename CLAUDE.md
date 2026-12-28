@@ -558,6 +558,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
     under ATV, UTV and dirt bike trips. A state whose page refused or did not answer (Wyoming, New Hampshire, Tennessee, Massachusetts), or says nothing on ATVs that we found (Arkansas, North Carolina), is not in it: the map then says that its rule could not be read. Never fill it from another site.
   - Search finds the riding places by `data/riding_places.json` (official and usual names, square, point), which `tools/build_names.py` puts into `layers/famous.json`: so it finds them without the permits list too. The `aka` of a riding place there must be
     in that file as well (`check_permits.py` says so); run `build_names.py` after a change.
+  - Rules that know their days (28 Dec 2026): first and last day behind the words, once or every year. `look`: the last day is only our own day to read the page again. `foot` only where the order's own words include people on foot;
+    a rule for two groups is two places (`twin`). A yearly closure "until the road is dry" (`dry`, `longer`) asks to check for about three months after its last day, then goes quiet until the next winter: a sensible end, not one the order gives.
     A fourth value in a row is another kind (a hike or a scenic road people look for by a name our lines do not carry). `tools/fetch_units.py` -> `data/unit_names.json`: national forests, parks,
     monuments, refuges, SVRAs and state forests by their full name (USGS PAD-US and the Forest Service, public domain). Run it again after adding squares, then `build_names.py`.
 
