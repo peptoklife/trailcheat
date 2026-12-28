@@ -788,7 +788,7 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 .spot-menu .maplibregl-popup-close-button { top:9px; right:9px; }
 .spot-sheet { display:flex; flex-direction:column; max-height:min(580px,calc(100dvh - var(--bar-h) - 110px)); }
 .spot-menu .pop { padding:0 20px 10px; max-height:none; }
-.spot-menu h3 { flex:none; margin:18px 48px 4px 20px; overflow-wrap:anywhere; max-height:16dvh; overflow-y:auto; font:700 23px/1.08 Georgia,serif; letter-spacing:-.5px; }
+.spot-menu h3 { flex:none; margin:18px 58px 4px 20px; overflow-wrap:anywhere; max-height:16dvh; overflow-y:auto; font:700 23px/1.08 Georgia,serif; letter-spacing:-.5px; }
 .spot-menu .pop > p { font-size:13px; color:#455d52; }
 .spot-gps {
   display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
@@ -816,7 +816,7 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
   .spot-menu .maplibregl-popup-content,.map-page .tools {
     border-radius:22px 22px 0 0; box-shadow:0 -4px 24px #123b3433;
   }
-  .spot-menu h3 { margin:24px 48px 4px 21px; }
+  .spot-menu h3 { margin:24px 58px 4px 21px; }
   .spot-menu .pop { padding:0 21px calc(16px + var(--safe-b)); }
   .spot-sheet { max-height:min(68dvh,calc(100dvh - var(--bar-h) - 80px));
   }
