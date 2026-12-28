@@ -96,12 +96,20 @@ def place_name(kind, unit, owner):
 def not_public(a):
     """Ground of a company, a land trust or an owner the record does not know, closed or with no word on access: private ground a public agency only looks after.
     PAD-US has it among the public land (San Geronimo, a closed golf course). Easements are in another list of PAD-US, which we do not read."""
-    return a["Own_Type"] in ("PVT", "NGO", "UNK") and a["Pub_Access"] in ("XA", "UK")
+    return a["Own_Type"] in ("PVT", "NGO", "UNK") and a["Pub_Access"] in ("XA", "UK") and a["Unit_Nm"] not in PUBLIC_NOW
+
+
+# Bought by the public since the record was made (PAD-US 4.1 still has California's list of 2022): its name in the record -> its name today, checked by hand on the agency's own page.
+# San Geronimo, Marin County: the old golf course, there the Trust for Public Land's. Marin County Parks manages the park (sunrise to sunset; walking, bicycles, horses), the county's
+# Fire Department the Commons with the parking. No motor use is listed. https://www.parks.marincounty.gov/parkspreserves/parks/san-geronimo-park (read 28 Dec 2026)
+PUBLIC_NOW = {"San Geronimo County Park": "San Geronimo Park and Commons"}
 
 
 SHUT_OUT = " (no public access on record)"
 # The record is a yearly list (GreenInfo Network's, through PAD-US). Where the agency's own page says that a place is open, put its name here with the page: then nothing is added.
-OPEN_AFTER_ALL = {}
+# The agency's own page says otherwise. Ocotillo Wells: 467 acres in the north that the park's map (January 2018) shows as
+# "Travel on Trails and Roads Only", and its page names no closed ground (both read 28 Dec 2026)
+OPEN_AFTER_ALL = {"Ocotillo Wells State Vehicular Recreation Area"}
 IMPACT = "Carrizo Impact Area, Anza-Borrego Desert State Park (closed to everyone: unexploded bombs)"      # California Code of Regulations, title 14, section 4604, read 28 Dec 2026
 
 
@@ -219,8 +227,10 @@ def land(out, seen):
 
     found = {}                                     # the place in MANAGER -> [(kind, name, polygon)]
     order = list(MANAGER)
-    for f in montana.everything(PADUS, "Mang_Name,Own_Type,Pub_Access,Loc_Own,Unit_Nm,GIS_Acres", batch=10, maxAllowableOffset=0.0002, geometryPrecision=5):
+    for f in montana.everything(PADUS, "Mang_Name,Own_Name,Own_Type,Pub_Access,Loc_Own,Unit_Nm,GIS_Acres", batch=10, maxAllowableOffset=0.0002, geometryPrecision=5):
         a = f["attributes"]
+        if a["Mang_Name"] == "NGO" and a["Own_Name"] == "SPR" and a["Pub_Access"] == "OA":      # a state park that a friends' group runs for State Parks, open to all:
+            a["Mang_Name"] = "SPR"                                                             # Austin Creek and Mendocino Woodlands (State Parks' own list has Austin Creek as a "Park Unit operated by other entity", 28 Dec 2026)
         who, kind = a["Mang_Name"], MANAGER.get(a["Mang_Name"])
         if not kind or a["Unit_Nm"] in NOT_NOW:
             seen[f"PAD-US {who}"] = seen.get(f"PAD-US {who}", 0) + 1
@@ -233,7 +243,7 @@ def land(out, seen):
             name = ""
         if kind == "US Fish and Wildlife Service land" and "Refuge" in name:
             kind = "National wildlife refuge"
-        name = shut_out(a, kind, name)
+        name = PUBLIC_NOW.get(a["Unit_Nm"]) or shut_out(a, kind, name)
         for poly in fetch_land.clip((f.get("geometry") or {}).get("rings") or [], areas.BOX):
             for p in pieces(Polygon(poly[0], poly[1:]).buffer(0).intersection(here)):
                 found.setdefault(order.index(who), []).extend(
@@ -347,7 +357,7 @@ def hunt_units(feature):
     import blm_public
     got = [feature({"name": "California deer zone " + re.sub(r" \((\w+) Unit \d+\)", lambda m: f" ({m[1].lower()} unit)", a["Zone_Nam"].strip())}, g)
            for a, g in blm_public.shapes(DEER, "Zone_Nam")]
-    if not got:
+    if not got and areas.AREA not in ("santacruzisland", "santarosaisland"):   # CDFW draws no zone on the northern Channel Islands (asked 28 Dec 2026: 0 of its 46 there)
         raise SystemExit("CDFW sent no deer zones: they cover the state, so ask again")
     return got
 

@@ -84,5 +84,17 @@
 "kernriver": [["Kern River", -118.4226, 35.75051, "Creek or river"]],
 "rasor": [["Rasor OHV Area", -116.1937, 35.079873, "Riding place: read its rules first"]],
 "elko": [["Lamoille Canyon", -115.36973, 40.63372, "Valley"]],
-"santarosaisland": [["San Miguel Island", -120.372, 34.035, "Closed off its trails"]]
+"santarosaisland": [["San Miguel Island", -120.372, 34.035, "Closed off its trails"]],
+"santamonica": [["Hollywood Sign", -118.3215, 34.1341, "Landmark"], ["Griffith Park", -118.299, 34.1365, "Park"]],
+"catalina": [["Escondido Falls", -118.7799, 34.0424, "Falls"], ["El Matador State Beach", -118.8752, 34.0381, "Beach"]],
+"santacruz": [["Metcalf Motorcycle Park", -121.73, 37.231, "Park"], ["Nisene Marks", -121.88, 37.035, "Park"]],
+"kingrange": [["Black Sands Beach", -124.0782, 40.0455, "Beach"]],
+"redwoodca": [["Tall Trees Grove", -124.012, 41.2096, "Redwood grove"]],
+"frankraines": [["Frank Raines OHV Park", -121.375, 37.422, "Riding area"]],
+"coldcanyon": [["Stebbins Cold Canyon", -122.0968, 38.509, "Park"]],
+"tronapinnacles": [["Trona Pinnacles", -117.3735, 35.6175, "Rock formation"]],
+"kelsodunes": [["Mitchell Caverns", -115.5135, 34.9437, "Cave"]],
+"orangecounty": [["Santiago Peak", -117.5342, 33.7106, "Summit"], ["Saddleback Mountain", -117.5342, 33.7106, "Summit"], ["Bolsa Chica", -118.0485, 33.6949, "Park"]],
+"sandiego": [["Border Field State Park", -117.1235, 32.5385, "Park"]],
+"sonomavalley": [["Annadel State Park", -122.633, 38.426, "Park"]]
 }
