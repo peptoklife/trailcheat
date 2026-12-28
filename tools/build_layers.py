@@ -331,6 +331,65 @@ def named_motor(feats, given=False):
     return feats
 
 
+# Walking paths by their names, whatever a copied record says: BLM's records in USGS's list call the Soda Lake Boardwalk and the Colorado Trail motor trails
+WALK_NAME = re.compile(ON_FOOT.pattern + r"|\bboardwalk\b|\binterpretive\b|\bnature (loop|walk)\b|\boverlook trail\b|\bcolorado trail\b|\bcontinental divide\b|\bpacific crest\b|\barizona (national scenic )?trail\b|\bnon-?motori[sz]ed\b", re.I)
+RIDE_NAME = re.compile(MOTOR_NAME.pattern + r"|\bmotor ?cycles?\b|\bdirt ?bikes?\b|\b4 ?x ?4\b|\b4wd\b|\bjeep trail\b", re.I)
+# Riding areas whose own page says what may ride there: {area: [(west, south, east, north, machines the page names, the page, read on)]}. A "Yes" in USGS's list is drawn as
+# a motor trail inside the box, for these machines only. The page must be read first.
+RIDE_PAGES = {}
+UNSURE = "Motor use not confirmed: the USGS copy of the record says {}"
+
+
+def recorded_yes(feats, last=False):
+    """A trail that only USGS's copy of its record calls a motor trail ("yes", tools/fetch_trails.py). The copies are old and rough: the same words stand on boardwalks.
+    With a riding name, or inside a riding area whose own page says so: a dashed motor trail, with whose record it is and its date, never listed open. A walking path by its
+    name, or in a national park: nothing. BLM's present list has the same line: that one decides, nothing. Any other: it stays a trail, and a tap tells of the record.
+    Asked twice: before the names that trail_names.put() brings (only riding names count then) and, last, with them."""
+    asked = [f for f in feats if f["properties"].get("yes")]
+    if not asked:
+        return feats
+    parks = [ring for f in roads.load("land") if re.search(r"national park(?! service land)|park service", f"{f['properties'].get('kind')} {f['properties'].get('name')}", re.I)
+             for poly in ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon" else f["geometry"]["coordinates"]) for ring in poly[:1]]
+    cell, blm = 25.0, set()
+    for name in ("trails", "roads_added"):
+        for f in roads.load(name):
+            if f["properties"].get("source") == "BLM" and f.get("geometry"):
+                blm.update((int(x // cell), int(y // cell)) for c in lines(f["geometry"]) for x, y in steps(c))
+    for f in asked:
+        p, own = f["properties"], f["properties"]["yes"]
+        names = f"{p.get('name') or ''} | {p.get('also') or ''}"
+        if not last and not RIDE_NAME.search(names):
+            continue
+        del p["yes"]
+        if p.get("motor") or p.get("note") or p.get("wilderness") or p.get("nomotor") or WALK_NAME.search(names):
+            continue
+        spots = [s for c in lines(f["geometry"]) for s in steps(c)]
+        if blm and sum(any((int(x // cell) + i, int(y // cell) + j) in blm for i in (-1, 0, 1) for j in (-1, 0, 1)) for x, y in spots) > 0.6 * len(spots):
+            continue
+        line = [q for c in lines(f["geometry"]) for q in c]
+        if parks and sum(any(in_ring(q, r) for r in parks) for q in line) > 0.5 * len(line):
+            continue
+        page = next((r for r in RIDE_PAGES.get(areas.AREA, ()) if all(r[0] <= x <= r[2] and r[1] <= y <= r[3] for x, y in line)), None)
+        ridden = [w for w in ("motorcycles", "ATVs", "OHVs over 50 inches wide") if w in own["yes"] and (not page or w in page[4])]
+        if RIDE_NAME.search(names) or page and ridden:
+            p.update({"motor": True, "by": own["by"], **{k: own[k] for k in ("use", "note") if own.get(k)}})
+            if page and not RIDE_NAME.search(names) and ridden == ["motorcycles"]:
+                p.pop("use", None)
+                p["note"] = "State record: motorcycles only"
+            p["about"] = "Drawn as a motor trail because " + (f"the page of this riding area names {' and '.join(ridden)} (read {page[6]})" if page and not RIDE_NAME.search(names) else "its name and its record say so") + ". For information: ask the land manager."
+        else:
+            p["note"] = UNSURE.format(own["yes"])
+    return feats
+
+
+def in_ring(q, ring):
+    inside = False
+    for (x1, y1), (x2, y2) in zip(ring, ring[1:]):
+        if (y1 > q[1]) != (y2 > q[1]) and q[0] < (x2 - x1) * (q[1] - y1) / (y2 - y1) + x1:
+            inside = not inside
+    return inside
+
+
 STREET_NAME = re.compile(r"\b(street|st|avenue|ave|boulevard|blvd|drive|dr|lane|ln|court|ct|circle|cir|place|pl|parkway|pkwy|way|terrace|road|rd|highway|hwy|freeway|expressway)\.?( (north|south|east|west|n|s|e|w|ne|nw|se|sw))?$", re.I)
 
 
@@ -584,7 +643,7 @@ def main():
         elif name == "tax_lots":      # fitted to the ground in town, see fit_lots.py
             src = {"features": roads.load("tax_lots_fitted") or roads.load("tax_lots")}
         elif name == "trails":
-            src = {"features": seasons.put(trail_names.across(not_streets(named_motor(trail_names.put(named_motor(not_motor(roads.on_photo(roads.load(name)))), trails=True), True)), trails=True), areas.AREA)}
+            src = {"features": seasons.put(trail_names.across(not_streets(recorded_yes(named_motor(trail_names.put(named_motor(recorded_yes(not_motor(roads.on_photo(roads.load(name))))), trails=True), True), True)), trails=True), areas.AREA)}
         elif name == "wilderness":
             src = {"features": separate(roads.load(name))}
         elif name in EXTRA:
