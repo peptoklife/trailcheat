@@ -12,6 +12,7 @@ trips by car), "land" (also said on a tap on land of these names or, where it ha
 "way" (for a rule about certain roads or trails: their lines. A trip must run along them, not only cross them).
 "from": whose words these are, where it was not simply an official page read by us (said instead of "Read on the official page"); "alert": one sentence
 for hours or closed ground without an outline, and "marks" ([lng, lat, words] at a staging area, with the first and last day where it does not always hold): js/place-alerts.js puts them on the map and on the riding card; "along": its motor trails carry the words "No motor vehicles from sunset to sunrise"; "trails": said on its trails only, not on roads and streets between them;
+"shut": what the trip planner leaves out for the "Closed" rules, or a sentence why nothing: every place with such a rule needs it (tools/shut_rules.py).
 "water": also said on a tap on a lake or creek in the box. "land" may name a wilderness too.
 "ride": a riding place. It is said on motor trails, motor routes and roads and to trips with a motor; with "foot" also on hiking trails and to
 walkers and cyclists, with "bike" to trips by bicycle, with "lines" only on a tap on a hiking trail. "foot" only where the order's own words include people on foot; "walk": the agency's own reason (damage, danger) for a road closed to vehicles whose page says nothing about walkers: a trip on foot is told to ask first. A rule for
@@ -19,7 +20,7 @@ two groups is two places, the second with "twin", the id of the first: names and
 "aside": route numbers that the words use only to say where a closure ends.
 "ground": closed to everyone, on foot too: said at any tap and pin inside, with or without a land record and whatever is switched off, and as CLOSED GROUND at the start of the name of a track in a saved file.
 "alertfor": ["foot", "bicycle"] where the closure told in "alert" is for walkers and cyclists too, ["bicycle"] for cyclists only: a trip of theirs then says it at the top. Without it an alert is for motor vehicles.
-"whom": who a closure is for, in the heading, where the order excepts some vehicles or people ("vehicles 60 inches wide or more"). "alertway": the trails an alert is about, where the boxes hold more than the closed ground; the alert comes only to a trip along them. "clear": lines of a road or trail the order leaves out; a trip on them
+"whom": who a closure is for, in the heading, where the order excepts some vehicles or people ("vehicles 60 inches wide or more"). "wide": the order closes the ground this many metres to both sides of "way" too (its words say it in feet). "alertway": the trails an alert is about, where the boxes hold more than the closed ground; the alert comes only to a trip along them. "clear": lines of a road or trail the order leaves out; a trip on them
 is not told of the closure beside it ("clearfor": only these kinds of trip).
 "states": what a state asks of an off-highway vehicle, one sentence each ("say", "by", "link", "more", "read"). A state that is not there gets
 the words "could not be read" from js/permits.js. A rule that cannot be read on an official page is left out.
@@ -32,6 +33,8 @@ import os
 import re
 import subprocess
 import sys
+
+import shut_rules
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FORBIDDEN = r"you may go|(is|are) let in|lets? (you|people|riders|hikers|walkers|bicycles)|no permit (is )?(needed|required)"
@@ -145,6 +148,8 @@ def main():
         hosts = set(re.findall(r"'([a-z0-9.-]+\.[a-z]+)'", f.read().split("HOSTS = [")[1].split("]")[0]))
     bad, old, over, untested, seen, kept = [], [], [], [], set(), {}
     known = {c for a in areas.values() if a.get("country", "United States") == "United States" for c in a.get("states", [])}
+    if data.get("count") != len(data["hikes"]):
+        sys.exit(f"count must be {len(data['hikes'])}, the number of places: a list that lost one is not taken for whole")
     for code, s in data["states"].items():
         if code not in known:
             bad.append(f"{code}: no square of this state")
@@ -190,6 +195,8 @@ def main():
                 wrong("clear and alertway are lines in its box")
         if h.get("ground") and any(b[0] < x < b[2] and b[1] < y < b[3] for line in h.get("clear", []) for x, y in line for b in h.get("parts", [h["box"]])):
             wrong("closed ground: its boxes must leave out the lines in clear")
+        if "wide" in h and not (h.get("way") and any(abs(int(m) * .3048 - h["wide"]) < 1 for r in h["rules"] for m in re.findall(r"within (\d+) feet", r[1]))):
+            wrong("wide is the strip beside its lines that the order closes too, in metres, as its words say it in feet")
         if "clear" not in h and any(r[0] == "Closed" and re.search(r"(trail|roads?) (is|are) not part of", r[1]) for r in h["rules"]):
             wrong("its order leaves out a road or trail: give its lines in clear")
         if "clearfor" in h and not ("clear" in h and set(h["clearfor"]) <= {"car", "atv", "utv", "motorcycle", "bicycle", "foot"}):
@@ -207,6 +214,8 @@ def main():
                 wrong(f"{url} is not on a host js/permits.js allows")
         if h.get("ride") and not h.get("foot") and any(re.search(r"\b(to everyone|nobody|no one|all people)\b", r[1]) for r in h["rules"]):
             wrong("closes ground to everyone, but walkers and cyclists do not get it (foot)")
+        for what in shut_rules.wrong(h):
+            wrong(what)
         for kind, words, *when in h["rules"] + ([["Alert", *a] for a in h["alert"]] if isinstance(h.get("alert"), list) else []):
             if len(when) > 2 and when[2:] != ["look"] and not (when[2:] in (["dry"], ["longer"]) and len(when[1]) == 5):
                 wrong("behind the two days only: look, or dry or longer behind a yearly closure")
@@ -282,7 +291,7 @@ def main():
                 for name in h["names"] + h.get("land", []):
                     if any((m + " ").startswith(bare(name) + " ") for m in mine):
                         hit.setdefault(name, set()).add(f["properties"].get("name"))
-        if not hit:
+        if not hit and not h.get("ground"):                # closed ground answers by its place: it may hold no road or trail
             wrong(f"no {'road or trail' if h.get('ride') else 'trail'} in {h['area']} by these names in the box")
         elif "-v" in sys.argv:
             print(h["id"], {k: sorted(str(x) for x in v)[:6] for k, v in hit.items()}, "| no trail:", [x for x in h["names"] if x not in hit])

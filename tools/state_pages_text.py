@@ -59,7 +59,7 @@ STATES = {
            "lots": "Property lines here come only from the few counties whose parcels may be reused.",
            "hunt": "California Department of Fish and Wildlife",
            "credits": ["California land managers: USGS Protected Areas Database (PAD-US) 4.1", "California Department of Fish and Wildlife deer zones (ds342) and public access lands (ds3077), CC BY 4.0, changed",
-                       "California State Parks sno-parks (2025)", "El Dorado County (Rubicon Trail alignment)", "BLM California (routes and recreation sites)", "Nevada County, California parcels, CC BY 4.0, changed",
+                       "California State Parks sno-parks (2025)", "U.S. Army Fort Ord Cleanup (closed ground at Fort Ord)", "El Dorado County (Rubicon Trail alignment)", "BLM California (routes and recreation sites)", "Nevada County, California parcels, CC BY 4.0, changed",
                        "Mono County parcels: GIS data derived, modified, reduced, and/or processed from Mono County source data, available at gis.mono.ca.gov, CC BY-SA 4.0"]},
     "CO": {"name": "Colorado", "slug": "colorado", "go": "animas", "at": "Silverton and Ouray",
            "intro": "The map covers all of Colorado’s mountains and the west of the state, from the Front Range to the Utah line: Rocky Mountain National Park, Steamboat Springs, Winter Park, Breckenridge, Vail, Aspen, Crested Butte, Pikes Peak, Salida, the Great Sand Dunes, Silverton, Telluride, Durango, Grand Mesa and Fruita. "
