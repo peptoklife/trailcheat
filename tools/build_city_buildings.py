@@ -39,7 +39,7 @@ from pyproj import Transformer
 from scipy import ndimage
 import shapely
 from shapely import GEOSException, STRtree, affinity, contains_xy
-from shapely.geometry import MultiPolygon, Polygon, shape
+from shapely.geometry import MultiPolygon, Polygon, box, shape
 from shapely.ops import transform, unary_union
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -85,7 +85,7 @@ CITIES = {
         ("Downtown", (-110.9880, 32.2140, -110.9620, 32.2430)),
         ("The university", (-110.9620, 32.2270, -110.9400, 32.2440)),
         ("East Broadway", (-110.9090, 32.2170, -110.8800, 32.2380))]},
-    "estacada": {"osm": "oregon", "lidar": "OR_PortlandMetro_1_B24", "year": 2024, "utm": 26910, "boxes": [              # Portland
+    "estacada": {"osm": "oregon", "lidar": "OR_PortlandMetro_1_B24", "year": 2024, "utm": 26910, "square": 750, "boxes": [              # Portland
         ("Downtown and both sides of the river", (-122.7050, 45.4880, -122.6450, 45.5480))]},
     "asheville": {"osm": "north-carolina", "store": "NC_Phase5_Buncombe_2017", "year": 2017, "utm": 26917, "boxes": [
         ("Downtown", (-82.5690, 35.5850, -82.5450, 35.6030)),
@@ -108,6 +108,8 @@ CITIES = {
 # Still a building site when the lidar was flown, and OpenStreetMap does not say when it opened: what the laser saw there is not the building.
 LATER = {"a985758940": 2025,                # opened in May 2025 (Wikipedia)
          "a2638358742": 2021}               # opened in the fall of 2021 (its developer's page), the flight was in November 2020
+# Small roofs full of machines that measure as rough as a tree, looked at one by one: three in Asheville.
+ROOFS = {"a758940560", "a980471272", "a980897056"}
 LOW = 18.0               # metres: about five floors and a roof
 STEP = 3.5               # a roof this much higher than the one around it is a step of its own
 CELL = 0.5
@@ -323,6 +325,12 @@ def true_height(low, e0, n0, city):
     return 1.0 if metre else 0.3048
 
 
+def corner(name):
+    """South-west corner of a lidar file, from its name: ...10TER000522750005037000."""
+    m = re.search(r"(\d{9})(\d{9})$", name)
+    return float(m[1]), float(m[2])
+
+
 def fetch(city):
     if "store" in city:
         store(city)
@@ -344,6 +352,14 @@ def fetch(city):
             os.remove(laz)
             print("have", os.path.basename(done), flush=True)
     todo = squares(city)
+    if "square" in city:                       # a slow server: only the squares that hold a building over five floors on record
+        to, hold = Transformer.from_crs(4326, city["utm"], always_xy=True), set()
+        for g, p in outlines(city, to)[0]:
+            if number(p.get("building:levels")) >= FLOORS or number(p.get("height")) >= LOW:
+                hold |= {n for n in todo if g.distance(box(*(c := corner(n)), c[0] + city["square"], c[1] + city["square"])) < 15}
+        todo = {n: v for n, v in todo.items() if n in hold}
+        with open(os.path.join(folder(city), "wanted.json"), "w") as f:
+            json.dump(sorted(todo), f)
     print(len(todo), "lidar squares,", round(sum(s for _, s in todo.values()) / 1e6), "MB", flush=True)
     with concurrent.futures.ThreadPoolExecutor(CLOSE) as pool:
         list(pool.map(one, todo.items()))
@@ -370,6 +386,9 @@ class Heights:
     def __init__(self, city):
         self.tiles, self.kept = [], 0.0
         need = {"_".join(map(str, b)) for _, b in city["boxes"]} if "store" in city else set(squares(city)) if os.path.exists(os.path.join(folder(city), "index.json")) else set()
+        if "square" in city:
+            with open(os.path.join(folder(city), "wanted.json")) as f:
+                need = set(json.load(f))
         gone = [n for n in sorted(need) if not os.path.exists(os.path.join(folder(city), n + ".npz"))]
         if gone and "--partly" not in sys.argv:
             raise SystemExit(f"{len(gone)} of {len(need)} lidar squares are not here yet: run --fetch first (--partly builds without them, never to publish)")
@@ -427,6 +446,7 @@ def outlines(city, to):
                     p = x["properties"]
                     if p.get("building", "no") != "no":
                         p["opened"] = LATER.get(x["id"]) or int((re.match(r"\d{4}", p.get("start_date", "")) or [0])[0])
+                        p["sure"] = x["id"] in ROOFS
                         found[x["id"]] = (transform(to.transform, shape(x["geometry"])).buffer(0), p)
     osm = sorted(((g, p) for g, p in found.values() if g.area > 80), key=lambda x: x[0].area)
     tree = STRtree([g for g, _ in osm])
@@ -728,6 +748,10 @@ def main():
         if tall and (p.get("opened", 0) > city["year"] or told and floors and top < 2.5 * floors and top < 0.9 * told):
             late.append(who)
             continue
+        # Tall on record, but the lidar saw nothing there but trees: built since
+        if tall and top < 32 and who["smooth"] < 0.4:
+            late.append(who)
+            continue
         if tall and top < 0.6 * max(told, floors * 3.0):
             if b.built() > 0.6:
                 left.append(who | {"why": "a lower building stood here in the lidar: replaced since, or the record is wrong"})
@@ -755,7 +779,7 @@ def main():
                 left.append(who | {"why": "the high roof is the corner of a building that is not in the outlines"})
                 continue
         # A tall building on record, and anything higher than trees grow here, is one however full of machines its roof is
-        if who["smooth"] < (0.5 if g.area > 400 else 0.65) and floors < 5 and told < LOW and top < 32:
+        if who["smooth"] < (0.5 if g.area > 400 else 0.65) and floors < 5 and told < LOW and top < 32 and not p.get("sure"):
             left.append(who | {"why": "trees over it, or too rough to be a roof"})
             if look:
                 draw(os.path.join(look, "left"), b, steps, who, len(left))
