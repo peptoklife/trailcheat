@@ -171,11 +171,12 @@
       say.push(p.rule ? p.rule + '.' : '');
       if (noDates(p)) { say.push('The record gives no dates and no vehicles: ask the ranger district.'); flag = 'no dates in the record'; } else VEHICLES.words(p).forEach(function (w) { say.push(w[1] + ': ' + w[2] + '.'); });
       if (p.nodates) say.push('Open only part of the year by its rule, but the dates are not in the record. Ask the ranger district before you go.');
+      if (p.state_ask) say.push(VEHICLES.stateWords(p));
       if (B.isRubicon(source, p)) say.push(B.RUBICON);
       if (flag) { /* nothing to compare */ } else if (!['jeep', 'atv', 'motorcycle', 'ask_car', 'ask_utv', 'ask_atv', 'ask_motorcycle'].some(function (k) { return inSeason(p[k], day); })) flag = 'closed on ' + dayText;
       else if (who && kind !== 'bicycle') {
         var v = kind === 'utv' ? !narrow && p.atv : p[kind === 'car' ? 'jeep' : kind], maybe = p['ask_' + kind];
-        if (maybe) flag = inSeason(maybe, day) ? 'not certain for ' + who + ', read the notes' : 'closed to ' + who + ' on ' + dayText;
+        if (maybe && v && inSeason(v, day)) { /* listed that day; the state's season is another part of the year */ } else if (maybe) flag = inSeason(maybe, day) ? 'not certain for ' + who + ', read the notes' : 'closed to ' + who + ' on ' + dayText;
         else if (!v) flag = 'not open to ' + who;
         else if (!inSeason(v, day)) flag = 'closed to ' + who + ' on ' + dayText;
       }
