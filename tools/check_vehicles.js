@@ -273,7 +273,7 @@ if (before < 0) {
   t('"utv=no" on some days', go(days, null, 'utv', { cls: 'track', day: 115 }) === null && go(days, null, 'utv', { cls: 'track' }) && go(days, null, 'atv', { cls: 'track', day: 115 }));
   const two = { ...open, 'utv:conditional': 'no @ (Jan-Mar); private @ (Jul-Aug)' };
   t('two spans of days', [[215, null], [515, 1], [715, null]].every(([d, ok]) => !!go(two, null, 'utv', { cls: 'track', day: d }) === !!ok));
-  t('days it cannot read are said', go({ ...days, 'utv:conditional': 'no @ wet' }, null, 'utv', { cls: 'track' }).say & F.season && !(go({ ...days, 'utv:conditional': 'no @ wet' }, null, 'atv', { cls: 'track' }).say & F.season));
+  t('days it cannot read keep UTVs out, and only them', go({ ...days, 'utv:conditional': 'no @ wet' }, null, 'utv', { cls: 'track' }) === null && !(go({ ...days, 'utv:conditional': 'no @ wet' }, null, 'atv', { cls: 'track' }).say & F.season));
   t('a gate with "utv=no"', box.stopped([0, 'gate', { noatv: 'utv' }], 'utv', 715) && !box.stopped([0, 'gate', { noatv: 'utv' }], 'atv', 715));
   t('too narrow', go({ ...osm, inches: 50 }, utv, 'utv') === null);
   t('in wilderness', go(osm, utv, 'utv', { flag: 4 }) === null);
