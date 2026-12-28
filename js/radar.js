@@ -149,8 +149,8 @@
   $('radar-close').addEventListener('click', function () { B.setGroup('radar', false); });
   $('tool-radar').addEventListener('click', function () {
     B.tools(false);
-    B.setGroup('radar', true);
-    if (map.getZoom() > 9) B.toast('Zoom out to see the weather coming.');
+    $('panel-open').click();
+    $('quick-radar').focus();
   });
   B.radar = { turn: turn };
   var g = B.groups.filter(function (x) { return x.id === 'radar'; })[0];

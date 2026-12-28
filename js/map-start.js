@@ -8,7 +8,7 @@
     if (!r.ok) return null;
     return r.json();
   }).catch(function () { return null; });
-  if (window.location.hash || window.self !== window.top) return;
+  if (window.location.hash || window.self !== window.top || navigator.onLine === false) return;
   try { if (localStorage.getItem('layer:roads') === '0') return; } catch (e) { return; }
   async function opensElsewhere() {
     if (navigator.permissions) {
@@ -21,17 +21,39 @@
     }
     return false;
   }
-  Promise.all([start.areas, opensElsewhere()]).then(function (results) {
-    var areas = results[0];
-    if (results[1] || start.claimed) return;
-    var area = areas && areas.find(function (a) { return a.id === 'granite'; });
-    if (!area || area.from || !area.files.includes('roads_added')) return;
-    var packed = area.packed && area.packed.includes('roads_added') && area.packHashes && area.packHashes.roads_added;
-    var first = packed && area.firstRoads === area.packHashes.roads_added;
-    start.url = 'layers/granite/roads_added' + (first ? '.first.pack' : packed ? '.pack' : '') + '.json';
-    var stop = new AbortController();
-    start.stop = function () { stop.abort(); };
+  // On a plain opening, the preview can travel alongside the directory.
+  // The directory still decides whether its version is usable.
+  var previewUrl = 'layers/granite/roads_added.first.pack.json';
+  var stop = new AbortController();
+  function request(url) {
     start.roadStarted = performance.now();
-    start.roads = fetch(start.url, { cache: 'no-cache', priority: 'high', signal: stop.signal }).catch(function () { return null; });
+    return fetch(url, { cache: 'no-cache', priority: 'high', signal: stop.signal }).catch(function () { return null; });
+  }
+  opensElsewhere().then(function (elsewhere) {
+    if (elsewhere || start.claimed) return;
+    var early = request(previewUrl);
+    return start.areas.then(function (areas) {
+      var area = areas && areas.find(function (a) { return a.id === 'granite'; });
+      if (!area || area.from || !area.files.includes('roads_added') || start.claimed) {
+        stop.abort();
+        return;
+      }
+      var packed = area.packed && area.packed.includes('roads_added') && area.packHashes && area.packHashes.roads_added;
+      var first = packed && area.firstRoads === area.packHashes.roads_added;
+      start.url = 'layers/granite/roads_added' + (first ? '.first.pack' : packed ? '.pack' : '') + '.json';
+      start.stop = function () { stop.abort(); };
+      start.roads = first ? early : request(start.url);
+      if (first && window.firstPaint && window.unpackPreview) {
+        var body = early.then(function (response) {
+          if (!response || !response.ok || response.headers.get('X-No-Signal')) throw new Error('No preview');
+          return response.text();
+        });
+        var timeout = setTimeout(start.stop, Math.max(0, start.roadStarted + 8000 - performance.now()));
+        start.preview = body.then(function (text) {
+          return window.unpackPreview(text, 'granite/roads_added.first', area.firstRoads);
+        }).catch(function () { return null; }).finally(function () { clearTimeout(timeout); });
+        window.firstPaint(start.preview);
+      }
+    });
   }).catch(function () { /* The ordinary map loader handles unavailable browser APIs. */ });
 }());

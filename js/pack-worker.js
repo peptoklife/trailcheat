@@ -15,14 +15,18 @@ function checksum(text, end) {
   return (b % 65521) * 65536 + a % 65521;
 }
 
-self.onmessage = function (event) {
-  var text = event.data[0], name = event.data[1], digest = event.data[2];
+function validatePack(text, name, digest) {
   var data = JSON.parse(text);
   if (data.length !== 9 || data[0] !== 2 || data[1] !== name || !(data[2] > 0) ||
       !Array.isArray(data[6]) || !digest || data[7] !== digest ||
       checksum(text, text.lastIndexOf(',')) !== data[8]) {
-    self.postMessage(null);
-    return;
+    return null;
   }
-  self.postMessage(data);
-};
+  return data;
+}
+
+if (typeof document === 'undefined') {
+  self.onmessage = function (event) {
+    self.postMessage(validatePack(event.data[0], event.data[1], event.data[2]));
+  };
+}

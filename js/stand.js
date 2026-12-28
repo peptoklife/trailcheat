@@ -1,7 +1,7 @@
 /* Trailcheat: "Stand here and look around". The camera stands on one spot, a little above the ground, and
    turns in place, so the hills on the screen can be matched with the hills outside. Heights are drawn as they are (1x).
    MapLibre 4.7.1 has no such view, so this file sets its camera by hand. The version is pinned: check all of this
-   again (the names that start with _, nearZ, farZ, terrain.pointCoordinate) before moving to another one. */
+   again (the names that start with _, nearZ, farZ, centerPoint, coveringTiles, terrain.pointCoordinate) before moving to another one. */
 (function () {
   'use strict';
   var B = window.BCM;
@@ -15,12 +15,13 @@
   var ZOOM = 15;             // detail at your feet; it falls off with distance, which keeps the downloads small
   var AXIS = -5;             // the engine cannot point its camera higher than 5 degrees below level...
   var LOW = -50;             // ...so above that the picture is slid instead, like the shift lens of a building photographer
+  var NEARER = 8;            // zoom: the hills up to eight times nearer, as in binoculars. The eye stays where it is
   var PEAKS_KM = 56;         // name summits up to 35 miles away
   var ROUND = 40075016.686;  // metres around the equator in MapLibre's sums
   var QUIET = { geolocateSource: true };   // our own movements: "My location" keeps its state
 
   var on = false, arriving = false, timer = null, back = null;
-  var eye = null, head = 0, look = 0, fix = 0, cam = null, following = false, openedAt = 0;
+  var eye = null, head = 0, look = 0, fix = 0, mag = 1, cam = null, following = false, openedAt = 0;
 
   // ---- The bar at the bottom, and the names over the summits
   var bar = document.createElement('div');
@@ -58,14 +59,17 @@
   function tell() { if (B.around) B.around(on ? { eye: eye, head: head, cam: cam, summits: summits, following: following } : null); }    // js/around.js
 
   // ---- The ground, from the height tiles the map already holds
-  var demTiles = null;
+  // Zoomed in, the map lets go of the ground near the feet: the pieces seen here before are kept until standing ends.
+  var demTiles = null, kept = {};
   function readTiles() {
-    demTiles = {};
+    var names = Object.keys(kept);
+    if (names.length > 160) names.slice(0, names.length - 120).forEach(function (n) { delete kept[n]; });       // about 40 MB at most
+    demTiles = kept;
     var cache = map.style.sourceCaches.dem;
     if (!cache) return;
     Object.keys(cache._tiles).forEach(function (k) {
       var t = cache._tiles[k], c = t.tileID.canonical;
-      if (t.dem) demTiles[c.z + '/' + c.x + '/' + c.y] = t.dem;
+      if (t.dem) { delete demTiles[c.z + '/' + c.x + '/' + c.y]; demTiles[c.z + '/' + c.x + '/' + c.y] = t.dem; }        // the ones in use go to the end: the oldest are let go first
     });
   }
   function ground(x, y, finest) {          // x, y in MapLibre's 0 to 1 world; metres, or null where nothing is loaded
@@ -79,24 +83,36 @@
     return null;
   }
 
+  // How high the ground stands against the sky the way the visitor looks, in degrees. Kept for a quarter of a degree.
+  var line = { key: '', up: 0 };
+  function skyline() {
+    var key = Math.round(head * 4) + '/' + eye.x + '/' + eye.y + '/' + Math.round(eye.alt), best = -0.2;
+    if (line.key === key && demTiles) return line.up;
+    walk(Math.sin(head * RAD), Math.cos(head * RAD), FAR, function (d, up) { if (d > 300) best = Math.max(best, (up - drop(d)) / d); });
+    line = { key: key, up: Math.atan(best) / RAD };
+    return line.up;
+  }
+
   // ---- The camera
   function lens() {                        // a phone held upright sees too little to the sides with the map's own lens
     var el = map.getContainer(), v = 2 * Math.atan(Math.tan(27.5 * RAD) * el.clientHeight / Math.max(1, el.clientWidth)) / RAD;
     return Math.max(25, Math.min(60, v));
   }
   function place(event) {
-    var tr = map.transform, h = tr.height, fov = lens(), f = 0.5 * h / Math.tan(fov / 2 * RAD);
-    var most = fov / 2 + AXIS;             // sliding stops when the engine's middle reaches the bottom edge
+    var tr = map.transform, h = tr.height, wide = lens(), f = 0.5 * h * mag / Math.tan(wide / 2 * RAD), fov = 2 * Math.atan(0.5 * h / f) / RAD;
+    var most = wide + AXIS - fov / 2;      // the highest the top edge can look is the same at every zoom
+    if (mag > 1) most = Math.min(most, Math.max(skyline() + fov * 0.25, 0));      // zoomed in, the hills stay on the screen: not only sky
     look = Math.max(LOW, Math.min(most, look));
-    var axis = Math.min(look, AXIS), shift = look > AXIS ? Math.min(h / 2, f * Math.tan((look - AXIS) * RAD)) : 0;
-    var world = 512 * Math.pow(2, ZOOM), out = Math.cos(axis * RAD) * f / world;
+    var axis = Math.min(look, AXIS), shift = look > AXIS ? f * Math.tan((look - AXIS) * RAD) : 0;
+    var zoom = ZOOM + 1.5 * Math.log(mag) / Math.LN2;                 // finer pictures of the hills as they come nearer
+    var world = 512 * Math.pow(2, zoom), out = Math.cos(axis * RAD) * f / world;
     var x = eye.x + out * Math.sin(head * RAD), y = eye.y - out * Math.cos(head * RAD);
     var center = new MC(x, y, 0).toLngLat(), scale = ROUND * Math.cos(center.lat * RAD) / world;       // metres in a pixel
     cam = { w: tr.width, h: h, f: f, axis: axis, shift: shift, fov: fov, scale: scale };
     delete map._requestedCameraState;
     map._elevationFreeze = true;           // or MapLibre stands the camera back on the ground at the middle of the screen
     tr.fov = fov;
-    tr.zoom = ZOOM;
+    tr.zoom = zoom;
     tr.padding = { top: 2 * shift, bottom: 0, left: 0, right: 0 };
     tr.pitch = 90 + axis;
     tr.bearing = head;
@@ -109,10 +125,44 @@
     if (event) map.fire('moveend', QUIET);
     tell();
   }
+  // Zoomed in, the far pieces are swapped for sharper ones, one step finer on a phone and two on a computer, but only those inside the narrow view.
+  function finer(list, most) {
+    var steps = Math.min(cam.w < 700 ? 1 : 2, Math.round(Math.log(mag) / Math.LN2)), half = Math.atan(cam.w / 2 / cam.f) / RAD + 1, out = [];
+    function where(t) {                    // 'near' (leave it as it is), 'in' the view, or 'out' of it
+      var c = t.canonical, n = 1 << c.z, x = c.x / n + t.wrap - eye.x, y = c.y / n - eye.y, s = 1 / n;
+      var far = Math.hypot(Math.max(x, -x - s, 0), Math.max(y, -y - s, 0)), a;
+      if (far < s) return 'near';
+      a = [[x, y], [x + s, y], [x, y + s], [x + s, y + s]].map(function (p) { return turnBetween(head, Math.atan2(p[0], -p[1]) / RAD); });
+      return Math.min.apply(null, a) > half || Math.max.apply(null, a) < -half || Math.min.apply(null, a.map(Math.abs)) > 90 ? 'out' : 'in';
+    }
+    list.forEach(function (t) {
+      var now = [t];
+      for (var i = 0; i < steps; i++) {
+        now = [].concat.apply([], now.map(function (q) {
+          return q.overscaledZ >= most || where(q) !== 'in' ? [q] : q.children(most).filter(function (k) { return where(k) !== 'out'; });
+        }));
+      }
+      out = out.concat(now);
+    });
+    return out;
+  }
   // Near and far limits: MapLibre works them out from the zoom, for a camera high in the air.
   function limits(yes) {
     var tr = map.transform;
-    if (!yes) { delete tr.nearZ; delete tr.farZ; return; }
+    if (!yes) { delete tr.nearZ; delete tr.farZ; delete tr.centerPoint; delete tr.coveringTiles; return; }
+    // MapLibre picks its pieces by testing flat sheets, the first one at sea level: a narrow view that looks up at the hills
+    // meets none of them, and nothing would be drawn. Zoomed in, it picks with a view that reaches 30 degrees down.
+    tr.coveringTiles = function (options) {
+      var own = Object.getPrototypeOf(tr).coveringTiles, was = tr.invModelViewProjectionMatrix, k, wide;
+      if (mag === 1 || !was) return own.call(tr, options);
+      k = Math.max(1, (cam.shift + cam.f * Math.tan((30 + cam.axis) * RAD)) / (cam.h / 2));
+      wide = was.slice();
+      for (var i = 0; i < 4; i++) { wide[4 + i] = was[4 + i] * (1 + k) / 2; wide[12 + i] = was[12 + i] + was[4 + i] * (1 - k) / 2; }
+      tr.invModelViewProjectionMatrix = wide;
+      try { return finer(own.call(tr, options), options.maxzoom === undefined ? 16 : Math.min(16, options.maxzoom)); } finally { tr.invModelViewProjectionMatrix = was; }
+    };
+    // Zoomed in, the picture slides by more than MapLibre's padding allows.
+    Object.defineProperty(tr, 'centerPoint', { configurable: true, get: function () { return new maplibregl.Point(tr.width / 2, tr.height / 2 + cam.shift); } });
     Object.defineProperty(tr, 'nearZ', { configurable: true, get: function () { return NEAR / cam.scale; }, set: function () {} });
     Object.defineProperty(tr, 'farZ', { configurable: true, get: function () { return FAR / cam.scale; }, set: function () {} });
   }
@@ -274,6 +324,36 @@
     look += up;
     turned();
   }
+  // Zoom: what is under the pointer stays under it. Without a pointer, the skyline in the middle does.
+  var settling = null;
+  function zoomBy(times, x, y) {
+    if (!on || arriving) return;
+    var to = Math.max(1, Math.min(NEARER, mag * times)), was = cam.f, now = was * to / mag;
+    if (Math.abs(to - mag) < 1e-4) return;
+    var r = map.getCanvas().getBoundingClientRect(), X = x === undefined ? 0 : x - r.left - cam.w / 2, Y = y === undefined ? Math.max(-cam.h / 2, Math.min(cam.h / 2, was * Math.tan((skyline() - look) * RAD))) : cam.h / 2 - (y - r.top);
+    B.closeSpot();
+    mag = to;
+    if (!following) head = norm(head + (Math.atan(X / was) - Math.atan(X / now)) / RAD);
+    look += (Math.atan(Y / was) - Math.atan(Y / now)) / RAD;
+    turned();
+    clearTimeout(settling);
+    settling = setTimeout(function () { if (on && !arriving) { stale = true; place(true); soon(); } }, 200);
+  }
+  map.getContainer().addEventListener('wheel', function (e) {
+    if (!on || !map.getCanvasContainer().contains(e.target)) return;
+    e.preventDefault();
+    zoomBy(Math.pow(2, -Math.max(-1, Math.min(1, e.deltaY * (e.deltaMode ? 20 : 1) / 240))), e.clientX, e.clientY);
+  }, { passive: false });
+  // The map's own + and - buttons work here too.
+  ['in', 'out'].forEach(function (n) {
+    var b = map.getContainer().querySelector('.maplibregl-ctrl-zoom-' + n);
+    if (b) b.parentNode.addEventListener('click', function (e) {
+      if (!on || !b.contains(e.target)) return;
+      e.stopPropagation(); e.preventDefault();
+      zoomBy(n === 'in' ? 1.6 : 1 / 1.6);
+    }, true);
+  });
+
   function follow() {
     if (!on || arriving || !B.compass) return;
     var h = B.compass.heading(), was = following;
@@ -294,15 +374,33 @@
   }
   phone.addEventListener('click', function () { B.compass.toggle(); });      // straight from the tap: iPhones insist
 
-  var drag = null, downAt = 0, area = map.getCanvasContainer();
+  var drag = null, hands = {}, apart = 0, downAt = 0, area = map.getCanvasContainer();
   // Letting go after a press and hold sends a click too, which would close the popup the hold just opened.
   area.addEventListener('click', function (e) { if (on && Date.now() - downAt > 550) e.stopPropagation(); }, true);
   area.addEventListener('pointerdown', function (e) {
     downAt = Date.now();
+    if (on && e.pointerType === 'touch') {
+      hands[e.pointerId] = { x: e.clientX, y: e.clientY };
+      if (Object.keys(hands).length === 2) { drag = null; apart = gap(); downAt = 0; return; }      // a pinch: no longer a drag or a tap
+    }
+    if (Object.keys(hands).length > 1) return;
     if (!on || arriving || drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
   });
+  function gap() {
+    var k = Object.keys(hands), a = hands[k[0]], b = hands[k[1]];
+    return k.length === 2 ? Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)) : 0;
+  }
   window.addEventListener('pointermove', function (e) {
+    if (hands[e.pointerId]) {
+      hands[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var k = Object.keys(hands), g = gap();
+      if (g) {
+        if (apart) zoomBy(g / apart, (hands[k[0]].x + hands[k[1]].x) / 2, (hands[k[0]].y + hands[k[1]].y) / 2);
+        apart = g;
+        return;
+      }
+    }
     if (!drag || e.pointerId !== drag.id) return;
     var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.moved && Math.hypot(dx, dy) < 5) return;               // still a tap
@@ -312,18 +410,21 @@
   });
   ['pointerup', 'pointercancel'].forEach(function (n) {
     window.addEventListener(n, function (e) {
+      delete hands[e.pointerId];
+      apart = 0;
       if (!drag || e.pointerId !== drag.id) return;
       var moved = drag.moved;
       drag = null;
       if (moved && on && !arriving) { stale = true; place(true); soon(); }
     });
   });
-  window.addEventListener('blur', function () { drag = null; });      // the finger was lifted somewhere we cannot see
+  window.addEventListener('blur', function () { drag = null; hands = {}; });      // the finger was lifted somewhere we cannot see
   map.getCanvas().addEventListener('keydown', function (e) {
     var k = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, 3], ArrowDown: [0, -3] }[e.key];
+    if (on && /^[-+=_]$/.test(e.key) && !e.metaKey && !e.ctrlKey) { e.preventDefault(); zoomBy(/[+=]/.test(e.key) ? 1.25 : 0.8); return; }
     if (!on || arriving || !k) return;
     e.preventDefault();
-    turnBy(k[0], k[1]);
+    turnBy(k[0] / mag, k[1] / mag);
   });
   document.addEventListener('keydown', function (e) { if (on && e.key === 'Escape') leave(); });
 
@@ -394,10 +495,10 @@
       calm();
       bar.hidden = false;
       lit();
-      B.toast('Drag to look around.');
+      B.toast(window.matchMedia('(pointer: coarse)').matches ? 'Drag to look around. Pinch to zoom.' : 'Drag to look around. Scroll to zoom.');
     } else { limits(false); normalCamera(); }
     eye = { lng: lngLat.lng, lat: lngLat.lat, x: c.x, y: c.y, alt: 0, m: ROUND * Math.cos(lngLat.lat * RAD) };
-    look = lens() * 0.15; fix = 0; shown = []; summits = []; lookedAt = null;
+    look = lens() * 0.15; fix = 0; mag = 1; hands = {}; kept = {}; demTiles = null; shown = []; summits = []; lookedAt = null;
     peaksBox.textContent = '';
     arriving = true;
     phoneButton();
@@ -435,7 +536,8 @@
     back.hands.forEach(function (n) { map[n].enable(); });
     map.getContainer().style.background = '';
     peaksBox.textContent = '';
-    shown = []; summits = []; demTiles = null;
+    clearTimeout(settling);
+    shown = []; summits = []; demTiles = null; kept = {};
     bar.hidden = true;
     lit();
     document.documentElement.classList.remove('standing');
