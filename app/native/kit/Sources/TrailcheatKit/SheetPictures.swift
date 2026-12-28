@@ -14,7 +14,9 @@ public final class SheetPictures {
   private let file: URL, base: CGFloat, box: CGRect, gate = NSLock(), fm = FileManager.default
   let lock = NSCondition()                // held while a picture is drawn
   private var page: CGPDFPage, drawn = 0, wanted = 0, over = false
-  private var stopped: Bool { gate.lock(); defer { gate.unlock() }; return over }        // its own lock: closing never waits for a drawing
+  /// `over` and `wanted` have their own lock, held only for a moment: closing never waits for a drawing, and the screen can say it is waiting while one goes on.
+  private func quick<T>(_ f: () -> T) -> T { gate.lock(); defer { gate.unlock() }; return f() }
+  private var stopped: Bool { quick { over } }
 
   public init?(pdf: URL, cache: URL) {
     guard let doc = CGPDFDocument(pdf as CFURL), !doc.isEncrypted || doc.isUnlocked || doc.unlockWithPassword(""), let p = doc.page(at: 1) else { return nil }
@@ -55,9 +57,10 @@ public final class SheetPictures {
   public func tile(_ l: Int, _ x: Int, _ y: Int, urgent: Bool = true) -> CGImage? {
     let g = grid(l); guard l >= 0, l < levels, x >= 0, y >= 0, x < g.0, y < g.1 else { return nil }
     if let i = read(l, x, y) { return i }
-    lock.lock(); if urgent { wanted += 1 }
-    while !urgent && wanted > 0 && !stopped { lock.wait() }                      // the screen goes first
-    defer { if urgent { wanted -= 1 }; lock.broadcast(); lock.unlock() }
+    if urgent { quick { wanted += 1 } }
+    defer { if urgent { quick { wanted -= 1 } } }
+    lock.lock(); defer { lock.unlock() }
+    while !urgent && quick({ wanted > 0 && !over }) { _ = lock.wait(until: Date(timeIntervalSinceNow: 0.05)) }        // the screen goes first. Looks again by itself: no wake-up can be missed
     if stopped { return nil }
     if let i = read(l, x, y) { return i }
     return autoreleasepool { cut(l, x, y) }
@@ -92,6 +95,6 @@ public final class SheetPictures {
       if stopped || !each(n, all) { return }
     } } }
   }
-  /// At once, from the main thread too. Whoever waits is woken by the drawing it waits for.
-  public func close() { gate.lock(); over = true; gate.unlock(); lock.broadcast() }
+  /// At once, from the main thread too.
+  public func close() { quick { over = true } }
 }

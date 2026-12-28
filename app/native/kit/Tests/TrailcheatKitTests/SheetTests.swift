@@ -54,6 +54,15 @@ func pixel(_ i: CGImage, _ x: Int, _ y: Int) -> (Int, Int) {
   #expect(done.wait(timeout: .now() + 5) == .success); s.lock.unlock()
   #expect(s.tile(0, 0, 0) == nil)                                                      // nothing is drawn after that
 }
+@Test func theScreenGoesBeforeTheRest() throws {
+  let s = try sheet(pdf(vp)), done = DispatchSemaphore(value: 0), first = NSMutableArray(), l = s.levels - 1
+  s.lock.lock()                                                                        // while another picture is drawn: the rest asks, then the screen
+  Thread.detachNewThread { _ = s.tile(l, 0, 0, urgent: false); first.add(s.ready(l, 1, 0)); done.signal() }; Thread.sleep(forTimeInterval: 0.2)
+  Thread.detachNewThread { _ = s.tile(l, 1, 0); done.signal() }; Thread.sleep(forTimeInterval: 0.2)
+  s.lock.unlock()
+  for _ in 0..<2 { #expect(done.wait(timeout: .now() + 20) == .success) }
+  #expect(first as? [Bool] == [true])                                                  // the screen's picture was there when the rest was done
+}
 @Test func cutPicturesAreKeptAndGoOnLater() throws {
   let u = pdf(vp), c = folder(), s = try #require(SheetPictures(pdf: u, cache: c)); var n = 0
   s.cutAll { d, _ in n = d; return d < 3 }; #expect(n == 3); #expect(try FileManager.default.contentsOfDirectory(atPath: c.path).count == 3)
