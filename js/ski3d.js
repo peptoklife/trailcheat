@@ -405,7 +405,7 @@
     }
   }
 
-  // ---- Lifts as they stand there, for "Look around": posts, two ropes and chairs or cabins in their real size.
+  // ---- Lifts as they stand there, for "Look around": posts, two straight ropes and chairs or cabins in their real size.
   // Where a thing would be thinner than a pixel or two on the screen it is drawn that wide, so far lifts can still be followed.
   function ironwork(gl, spans, e) {
     var data = [], RED = rgb(LEGEND.skiLift.color), GREY = [0.36, 0.41, 0.46], DARK = [0.13, 0.17, 0.2], PALE = [0.93, 0.94, 0.95];
@@ -436,7 +436,6 @@
       }); });
     }
     function near(p) { return Math.hypot(p[0] - ex, p[1] - ey); }
-    function floor(p) { return cable.ground(new MC(o.x + p[0] * unit, o.y + p[1] * unit, 0).toLngLat()); }
     spans.forEach(function (L) {
       var P = L.pts, type = L.f.properties.type || '', seats = L.f.properties.seats, carpet = /carpet/i.test(type), cabin = /gondola|tram|cabin/i.test(type), tram = /tram/i.test(type);
       var side = seats || cabin ? 2.7 : 1.1, all = P[P.length - 1][3], i, j, end;
@@ -452,19 +451,12 @@
         bar(add(top, mul(v, -side - 0.5)), add(top, mul(v, side + 0.5)), 0.22, 1.2, GREY);
         if (near(P[i]) < 1500) [-side, side].forEach(function (w) { var c = add([P[i][0], P[i][1], P[i][2] - 0.12], mul(v, w)); bar(add(c, mul(u, -1.7)), add(c, mul(u, 1.7)), 0.16, 1, DARK); });      // the wheels the rope runs over
       }
-      // Each span sags a little, as a rope does, as long as it stays clear of the ground
-      var line = [], cut = L.cut || [0, 0];
+      // Straight from tower to tower, as on the 3D ski maps (the owner's rule, 28 Dec 2026)
+      var cut = L.cut || [0, 0];
       P = P.slice();
       if (cut[0] < P[1][3] * 0.8) P[0] = mouth(P[0], P[1], cut[0], 1);
       if (cut[1] < (all - P[P.length - 2][3]) * 0.8) P[P.length - 1] = mouth(P[P.length - 1], P[P.length - 2], cut[1], -1);
-      for (i = 1; i < P.length; i++) {
-        var a = P[i - 1], b = P[i], len = b[3] - a[3], sag = Math.min(7, len * 0.018), n = len > 40 ? 6 : 2, va = across(i - 1), vb = across(i);
-        for (j = 1; j < n; j++) { var t = j / n, p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; sag = Math.min(sag, Math.max(0, (a[2] + (b[2] - a[2]) * t - floor(p) - 6) / (4 * t * (1 - t)))); }
-        for (j = i > 1 ? 1 : 0; j <= n; j++) {
-          t = j / n;
-          line.push({ p: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t - sag * 4 * t * (1 - t)], v: norm(add(mul(va, 1 - t), mul(vb, t))), d: a[3] + len * t });
-        }
-      }
+      var line = P.map(function (p, i) { return { p: [p[0], p[1], p[2]], v: across(i), d: p[3] }; });
       for (i = 1; i < line.length; i++) [-side, side].forEach(function (w) { bar(add(line[i - 1].p, mul(line[i - 1].v, w)), add(line[i].p, mul(line[i].v, w)), 0.035, 1.7, RED); });
       // Chairs and cabins, up on one side and down on the other. None inside a station.
       if (!seats && !cabin) return;
