@@ -3937,8 +3937,9 @@
       } });
     }
     flights.filter(function (a) { return a.sure; }).forEach(function (a) { flight(a.airport); });
+    var found = [];      // the list of areas may still be loading: ski areas and airports are shown already
     if (!gps && !cells) {
-      var found = withOther(text, placesFor(text, false));
+      found = withOther(text, placesFor(text, false));
       if (found.length && otherName(text) && found[0].s < 10 && !(found[0].same && found[0].near)) told = found[0].p[0];
       wantNames();
     }
@@ -3960,7 +3961,7 @@
       });
       found = first.concat(found).slice(0, Math.max(40, first.length + 20));      // room for better ones that came later
     }
-    if (loading && !towns && !saysSki) ski = [];      // the town of that name may be on its way, and it comes first
+    if (loading && AREAS && !cells && !towns && !saysSki) ski = [];      // the town of that name may be on its way, and it comes first
     var skiAt = !gps && ski.length ? skiPlace(ski[0].ski, found, saysSki, late) : 0;
     if (!skiAt) rows = rows.concat(ski);
     found.forEach(function (o, i) {              // which side of a border a name is on is not in the lists: then both states are given
