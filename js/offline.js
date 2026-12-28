@@ -129,7 +129,7 @@
     layers.forEach(function (id) {
       grid.byId.get(id).files.forEach(function (f) { if (f !== 'places') out.push('layers/' + id + '/' + f + '.json'); });
     });
-    // A ski resort that 3D draws from somewhere in the saved square (the same reach, js/map3d.js): its lifts, trees and buildings for 3D (js/ski3d.js), usually 1 to 4 MB
+    // A ski resort that 3D draws from somewhere in the saved square (the same measure, js/map3d.js): its lifts, trees and buildings for 3D (js/ski3d.js), usually 1 to 4 MB
     (B.ski || []).forEach(function (s) {
       if (recs.some(function (r) { return B.skiTouches(s, r.box); })) SKI_FILES.forEach(function (f) { out.push(s.at + 'data/' + f); });
     });

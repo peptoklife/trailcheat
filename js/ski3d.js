@@ -338,8 +338,8 @@
       if (window.SkiCable) { ok(); return; }
       var s = document.createElement('script');
       s.src = 'ski/app/js/cable.js';
-      s.onload = function () { if (window.SkiCable) ok(); else no(new Error('cable.js')); };
-      s.onerror = function () { code = null; s.remove(); no(new Error('cable.js')); };
+      s.onerror = function () { code = null; s.remove(); no(new Error('cable.js')); };      // asked for again at a later move
+      s.onload = function () { if (window.SkiCable) ok(); else s.onerror(); };
       document.head.appendChild(s);
     });
     return code;
@@ -375,7 +375,7 @@
               return r;
             };
           } });
-          inner.onAdd({ painter: map.painter, triggerRepaint: function () { if (!me.gone) map.triggerRepaint(); },
+          inner.onAdd({ painter: { context: { setDirty: function () { if (!me.gone) map.painter.context.setDirty(); } } }, triggerRepaint: function () { if (!me.gone) map.triggerRepaint(); },
             addSource: function (id, o) { if (!me.gone) map.addSource('ski3d-' + id, o); },
             addLayer: function (l) {
               if (me.gone) return;
@@ -692,7 +692,7 @@
     if (!B.view3d.on()) { if (here.length) clear(); return; }
     var c = map.getCenter(), z = map.getZoom();
     if (map.isMoving() && !standing()) return;
-    var want = z < 11.8 ? [] : B.ski.filter(function (s) { return away(s, c) < B.skiReach * (here.some(function (R) { return R.s === s; }) ? 1.6 : 1); }).sort(function (a, b) { return away(a, c) - away(b, c); }).slice(0, RESORTS);
+    var want = z < 11.8 ? [] : B.ski.filter(function (s) { return away(s, c) < B.skiReach * (here.some(function (R) { return R.s === s; }) ? B.skiKeep : 1); }).sort(function (a, b) { return away(a, c) - away(b, c); }).slice(0, RESORTS);
     if (!want.length) { if (here.length) clear(); return; }
     var changed = false, late = Date.now() - 10000;
     here.slice().forEach(function (R) { if (want.indexOf(R.s) < 0 || R.lost && R.lost < late) { drop(R); changed = true; } });
