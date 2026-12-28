@@ -75,9 +75,10 @@
     if (!rest) return '';
     return (rest.part ? 'closed at some hours ' : 'closed ') + (given ? 'on ' + given.text : picked ? 'on ' + VEHICLES.dates(day.value.slice(5).replace('-', '/') + '-' + day.value.slice(5).replace('-', '/')).split(' to ')[0] : 'today') + (rest.days ? (rest.part ? ', listed at all hours ' : ', listed ') + VEHICLES.dates(rest.days) : '');
   };
+  var OFFICIAL = ['hatfield'];             // the Hatfield-McCoy trails, as in tools/build_routes.py: keep the two the same
   // The word for a machine a trail's record names. A trail only a state's list or OpenStreetMap has is dashed on the map, so it is never plainly "listed".
   B.listedWords = function (p, given) {
-    var closed = B.closedWords(p.note, given), only = /^OpenStreetMap/.test(p.by || '') ? 'only OpenStreetMap has it' : p.by || /State record: motor vehicles allowed/.test(p.note || '') ? 'only a state’s list has it' : '';
+    var closed = B.closedWords(p.note, given), only = OFFICIAL.indexOf(p.park) >= 0 ? '' : /^OpenStreetMap/.test(p.by || '') ? 'only OpenStreetMap has it' : p.by || /State record: motor vehicles allowed/.test(p.note || '') ? 'only a state’s list has it' : '';
     return !only ? closed || 'listed' : closed ? closed.replace('listed', 'unconfirmed') : 'unconfirmed, ' + only;
   };
   // The trail kind that holds once the note is read too: the note is the stricter of the two. For the popup and js/files.js.
@@ -126,7 +127,9 @@
     var classes = { motorcycle: ['Motorcycle', 'Trials Bike'], atv: ['Quad'], utv: ['Side By Side'], car: ['4-Wheel Drive'] };
     // The Rubicon Trail (tools/riding.py): its county names no classes, so it is dashed for every machine.
     var state = ['any', ['in', ['coalesce', ['get', 'vehicle'], ''], ['literal', ['4x4 route']]], ['all', ['==', ['get', 'status'], 'Open'], ['in', ['coalesce', ['get', 'vehicle'], ''], ['literal', classes[kind]]]]];
-    var maybe = ['any', state, ['all', ['!', ['has', 'use']], ['!', ['has', 'vehicle']]], ['all', ['any', ['has', 'by'], ['has', 'via']], ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]];
+    // by: only a state's list or OpenStreetMap has the trail. Not so where the list is that of the agency that runs the trails itself (OFFICIAL).
+    var byList = ['all', ['has', 'by'], ['!', ['in', ['coalesce', ['get', 'park'], ''], ['literal', OFFICIAL]]]];
+    var maybe = ['any', state, ['all', ['!', ['has', 'use']], ['!', ['has', 'vehicle']]], ['all', ['any', byList, ['has', 'via']], ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]];
     var fits = ['!', ['in', note, ['literal', tight]]], openRoad = ['all', ['==', ['get', 'open'], true], ['==', ['get', 'kind'], 'open'], ['!', ['in', note, ['literal', shut]]]];
     if (kind === 'utv') maybe.push(['==', ['get', 'use'], 'ATV trail'], ['in', note, ['literal', tight]]);
     var listed = ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]];
@@ -137,8 +140,8 @@
     // open: BLM's plan lists the road as open to every motor vehicle. Those are drawn green, so they leave the plain roads.
     return { roads: ['all', ['!=', ['get', 'kind'], 'closed'], ['!=', ['get', 'open'], true], ['any', ['!', ['in', note, ['literal', shut]]], ['all', ['==', ['get', 'kind'], 'main'], ['!', ['in', note, ['literal', dated]]]]]],
       open: openRoad.concat([fits, sure]), askOpen: openRoad.concat([['any', doubt, ['!', fits]]]),      // a width limit over 50 inches: a UTV may not fit, dashed as on the trails and warned about by the planner
-       agency: agency, ask: ask, blm: motor.concat([fits, ['!', ['has', 'by']], ['!', ['has', 'via']], ['!', stateOnly], listed, sure]),
-      unsure: ['any', motor.concat([['!', ['any', ['has', 'by'], ['has', 'via']]], listed, doubt]), motor.concat([kind === 'car' ? ['any', state, ['all', ['any', ['has', 'by'], ['has', 'via']], listed]] : maybe]), kind === 'car' ? asked.concat([['has', 'use']]) : asked] };
+       agency: agency, ask: ask, blm: motor.concat([fits, ['!', byList], ['!', ['has', 'via']], ['!', stateOnly], listed, sure]),
+      unsure: ['any', motor.concat([['!', ['any', byList, ['has', 'via']]], listed, doubt]), motor.concat([kind === 'car' ? ['any', state, ['all', ['any', byList, ['has', 'via']], listed]] : maybe]), kind === 'car' ? asked.concat([['has', 'use']]) : asked] };
   }
   // ---- A closure wins over a record. The parts of these lines that lie under a closure on our copies of the lists (js/closures.js, js/forest-orders.js), on the
   // day picked, are covered in red; the closures themselves are drawn above. This works with the closures layer off too. Touching counts.
