@@ -537,6 +537,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Whitman Ranger District: 541-523-4476.
 - Hunting layers are for reference; ODFW regulations decide. (When those layers are added.)
 - Old mines are dangerous: stay out. (When that layer is added.)
+- A new source: `tools/sources.py`, the credits in `map.html` and `index.html`, its state in `tools/state_pages_text.py`, `LAND_FROM` in `js/map.js` when it draws land, its words in `NAMED` in `tools/check_first.py`, which tests them all.
 - Credits: USFS, USGS, BLM, ODFW, Oregon Explorer / OSIP 2024, Grant and Baker counties,
   © OpenStreetMap contributors.
 
