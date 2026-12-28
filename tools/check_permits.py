@@ -5,7 +5,7 @@
 Each hike: "area" (square id), "names" (how the trail's name starts, or the number of a Forest Service route without a name; "*": every hiking trail in the box, with "wild" only those in
 wilderness), "not" (names that start the same and are not meant), "box" (west, south, east, north), "rules" ([what, plain sentence] in our own words), and, for a rule that knows its days, the first and the last: "2027-01-21", "2027-02-06" once ("" as first: already
 on), "01-01", "05-15" every year ("04-sat1": the first Saturday of April); js/permits.js starts and ends it). "look" behind the days: the last one is not the agency's end but our own day to
-look again, for a date that is only usual, planned or guessed. Then "by" and "link" (the official page),
+look again, for a date that is only usual, planned or guessed; "dry" or "longer": a yearly closure that can go on after its last day. Then "by" and "link" (the official page),
 "more" (other official pages), "read" (the day a person or tool read it there), "aka" ([name for Search, lng, lat]), "long" (long trails that Search knows by one point
 only: said there too), "road" (also said to
 trips by car), "land" (also said on a tap on land of these names or, where it has none, of this kind), "parts" (several boxes for a long place; "box" is the one around them),
@@ -14,7 +14,8 @@ trips by car), "land" (also said on a tap on land of these names or, where it ha
 for hours or closed ground without an outline, and "marks" ([lng, lat, words] at a staging area): js/place-alerts.js puts them on the map and on the riding card; "along": its motor trails carry the words "No motor vehicles from sunset to sunrise"; "trails": said on its trails only, not on roads and streets between them;
 "water": also said on a tap on a lake or creek in the box. "land" may name a wilderness too.
 "ride": a riding place. It is said on motor trails, motor routes and roads and to trips with a motor; with "foot" also on hiking trails and to
-walkers and cyclists, with "bike" also to trips by bicycle.
+walkers and cyclists, with "bike" to trips by bicycle, with "lines" only on a tap on a hiking trail. "foot" only where the order's own words include people on foot; a rule for
+two groups is two places.
 "aside": route numbers that the words use only to say where a closure ends.
 "states": what a state asks of an off-highway vehicle, one sentence each ("say", "by", "link", "more", "read"). A state that is not there gets
 the words "could not be read" from js/permits.js. A rule that cannot be read on an official page is left out.
@@ -32,6 +33,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FORBIDDEN = r"you may go|(is|are) let in|lets? (you|people|riders|hikers|walkers|bicycles)|no permit (is )?(needed|required)"
 MONTH = r"(January|February|March|April|May|June|July|August|September|October|November|December)"
 NUMBER = re.compile(r"\b\d{1,2}[NSEW]\d{2,3}[A-Z]?\b|\((\d{2,5}[A-Z]?)\)|\b(?:[Rr]oads?|[Tt]rails?|among them) (\d{2,5}[A-Z]?(?:(?:, | and |, and | or )\d{2,5}[A-Z]?)*)\b(?! (?:feet|miles|people))")
+PEOPLE = re.compile(r"on foot|playa|everyone|nobody|the public|recreation|camping|people|area|ground|park closes|whole park|park is closed|going into|part of the park|open to off-highway|Pacific Crest", re.I)
 USUAL = re.compile(r"\b(usually|expects?|planned to|or earlier if|when it melts)\b", re.I)
 DATED = re.compile(r"\b(?:[Uu]ntil|through|to|ends on) (?:late |the end of )?" + MONTH + r"(?: \d+,)? (20\d\d)")
 
@@ -167,7 +169,7 @@ def main():
         parts = h.get("parts", [h["box"]])
         if any(not (b[0] < b[2] and b[1] < b[3]) for b in parts) or [f(b[i] for b in parts) for i, f in enumerate((min, min, max, max))] != h["box"]:
             wrong("its parts do not fit its box")
-        if any(h.get(k, 1) != 1 for k in ("ride", "foot", "bike", "road", "wild", "along", "trails", "water")):
+        if any(h.get(k, 1) != 1 for k in ("ride", "foot", "bike", "road", "wild", "along", "trails", "water", "lines")):
             wrong("a switch is 1 or not there")
         if (h.get("foot") or h.get("bike")) and not h.get("ride"):
             wrong("foot and bike are for riding places")
@@ -176,9 +178,13 @@ def main():
                 wrong(f"{url} is not on a host js/permits.js allows")
         if h.get("ride") and not h.get("foot") and any(re.search(r"\b(to everyone|nobody|no one|all people)\b", r[1]) for r in h["rules"]):
             wrong("closes ground to everyone, but walkers and cyclists do not get it (foot)")
-        for kind, words, *when in h["rules"] + ([["Closed", *a] for a in h["alert"]] if isinstance(h.get("alert"), list) else []):
-            if len(when) > 2 and when[2:] != ["look"]:
-                wrong("behind the two days only: look")
+        for kind, words, *when in h["rules"] + ([["Alert", *a] for a in h["alert"]] if isinstance(h.get("alert"), list) else []):
+            if len(when) > 2 and when[2:] != ["look"] and not (when[2:] in (["dry"], ["longer"]) and len(when[1]) == 5):
+                wrong("behind the two days only: look, or dry or longer behind a yearly closure")
+            if kind == "Closed" and re.search(r"until the (road is|roads are) dry|closed longer", words) and when[2:] not in (["dry"], ["longer"]):
+                wrong("it can go on after its last day: it needs dry or longer")
+            if kind == "Closed" and h.get("foot") and not PEOPLE.search(words):
+                wrong("is told to people on foot, but its words do not name them")
             if kind == "Closed" and USUAL.search(words) and len(when) > 1 and when[1] and re.match(r"\d{4}", when[1]) and when[2:] != ["look"]:
                 wrong("its end is only usual or expected: it needs look")
             if kind == "Closed" and re.search(r"\bfor the (winter|season)\b(?! of 20)", words) and not (len(when) > 1 and when[1]):
@@ -223,7 +229,7 @@ def main():
         hit = {}
         for t, motor in found:
             p, g = t["properties"], t["geometry"]
-            if motor != bool(h.get("ride")) and not (h.get("foot") and not motor):
+            if motor != bool(h.get("ride")) and not ((h.get("foot") or h.get("bike") or h.get("lines")) and not motor):
                 continue
             mine = [bare(str(p[k])) for k in ("name", "part", "also", "id") if p.get(k)]          # a route goes by its number too
             if any((m + " ").startswith(bare(name) + " ") for m in mine for name in h.get("not", [])):
