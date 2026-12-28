@@ -219,17 +219,17 @@
         limit(p.note);
         if (who) flag = 'no motor vehicles or bicycles';
       } else {
-        say.push(LEGEND[p.motor ? p.about === window.BCM.BY_NAME ? 'trailMotorName' : 'trailMotor' : 'trailOther'].label + '.');
+        say.push(LEGEND[p.motor ? p.unsure || p.about === window.BCM.BY_NAME ? 'trailMotorName' : 'trailMotor' : 'trailOther'].label + '.');
         if (p.rating) say.push('BLM rating: ' + p.rating + '.');
         if (p.vehicle === '4x4 route') say.push('El Dorado County calls it a 4-wheel drive route. No vehicle classes or dates are listed. Not a legal statement: check county rules.', B.RUBICON);
         else if (p.vehicle) say.push('Trail class in its inventory: ' + p.vehicle + '. Inventory status: ' + (p.status || 'not given') + '. No dates or width limits are listed.');
         if (p.vehicle && p.status !== 'Open') flag = 'not confirmed open';
         var state = p.by || /^State record/.test(p.note || '');      // only the state has it: no listing by BLM
-        if (p.use && !p.state) say.push((p.by ? 'The state lists it as' : state ? 'Only the state’s record says motor vehicles are allowed. Recorded as' : B.VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as') + ': ' + p.use + '.');
+        if (p.use && !p.state) say.push((p.unsure || /^Bureau of Land Management/.test(p.by || '') ? 'Recorded as' : p.by ? 'The state lists it as' : state ? 'Only the state’s record says motor vehicles are allowed. Recorded as' : B.VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as') + ': ' + p.use + '.');
         if (p.state) say.push('Idaho Parks and Recreation (trails.idaho.gov) lists it as: ' + p.state + '.');
         if (p.differ) say.push(p.differ);
         var fitsNote = B.useFits(p);
-        var yes = B.closedWords(p.note, { day: day, text: dayText }) || 'listed';
+        var yes = B.closedWords(p.note, { day: day, text: dayText }) || (p.unsure || /^Bureau of Land Management/.test(p.by || '') ? 'named in USGS’s copy of the record' : 'listed');
         if (/^Idaho Parks/.test(p.by || '')) { /* said above, in its own words */ }
         else if (p.motor && p.use && !B.VIA[p.via]) say.push('Motorcycles: ' + (/ATVs only/i.test(p.note || '') ? 'not said, ask' : /street-legal vehicles only/i.test(p.note || '') ? (yes === 'listed' ? 'listed if street legal' : yes) : p.use === 'Not for motor vehicles' || /not for motor vehicles/i.test(p.note || '') ? 'not listed' : yes) + '. ATVs: ' + (fitsNote === 'ATV trail' || fitsNote === 'UTV trail' || fitsNote === 'All vehicles' ? yes : 'not listed') + '. UTVs: ' + (B.utvWidth(p) ? yes + B.utvWidth(p) : fitsNote === 'UTV trail' || fitsNote === 'All vehicles' ? yes : fitsNote === 'ATV trail' ? 'not listed, ask about width' : 'not listed') + '.');
         else if (p.motor && !p.use) say.push('The record does not say which vehicles.');

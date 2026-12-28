@@ -275,8 +275,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Badges of public sites always stay, but for places of care for children or patients and juvenile facilities (`roads.care`). A name kept against the rules goes in `ALLOW` with the reason.
 - A route is drawn once. A trail that the MVUM shows as a motor route is left out of the hiking trails
   (`tools/build_layers.py`), or the green line hides the motor color.
-- A trail that only its name calls a motor trail ("OHV Trail 99": `named_motor()` in `tools/build_layers.py`) is dashed brown, "by its name only: not confirmed", with its own sample and switch. The map knows it by
-  the words of `BY_NAME`, which stand in `build_layers.py` and `js/map.js`: keep the two the same. A new map layer that answers a tap must be added to `TAP` in `js/map.js`.
+- A trail that only its name calls a motor trail ("OHV Trail 99": `named_motor()` in `tools/build_layers.py`) is dashed brown, "not confirmed", with its own sample and switch. The map knows it by
+  the words of `BY_NAME`, which stand in `build_layers.py` and `js/map.js`: keep the two the same. Drawn the same way, by the mark `unsure`: a trail that only the USGS copy of a BLM record, together with its name or a riding area's own page,
+  calls one (`recorded_yes()`). Such a "Yes" alone is only said at a tap. The states' own records of Michigan, Minnesota and Wisconsin are lists: solid, "State lists it as". A new map layer that answers a tap must be added to `TAP` in `js/map.js`.
 - Public land is shaded by who manages it (national forest, BLM, state, other federal), with its own switch.
 - Campgrounds, trailheads, rental cabins, picnic and boating sites and sno-parks are badges (a colored disc with a
   white picture). The pictures live in `js/legend.js` as plain shapes so the site, the panel and the PDFs draw the

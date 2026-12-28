@@ -18,7 +18,7 @@ window.LEGEND =
   "mvumSeasonal":    { "color": "#ff8000", "dash": true,  "label": "Dashed, in any of these colors: open only part of the year" },
   "trailWilderness": { "color": "#0f9d2c", "dash": false, "width": 4, "label": "Hiking trail in wilderness: foot and horse only" },
   "trailMotor":      { "color": "#b45309", "dash": false, "width": 3, "label": "Motor trail or OHV area track: tap for class and closures" },
-  "trailMotorName":  { "color": "#b45309", "dash": true,  "width": 3, "label": "Motor trail by its name only: not confirmed" },
+  "trailMotorName":  { "color": "#b45309", "dash": true,  "width": 3, "label": "Motor trail, not confirmed: only its name or an old copy of a record says so" },
   "trailOther":      { "color": "#35c152", "dash": true,  "label": "Other trail: motor use not confirmed" },
   "trailHiking":     { "color": "#ffc400", "dash": false, "width": 4, "only": "CH", "edge": "dark", "label": "Hiking trail: yellow signs" },
   "trailMountain":   { "color": "#d5101f", "dash": false, "width": 4, "only": "CH", "label": "Mountain hiking trail, white-red-white marks: steep or exposed in places" },

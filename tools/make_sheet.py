@@ -557,13 +557,13 @@ class Sheet:
         for (color, seas), items in groups.items():
             self.road(items, color, 3.4, dash="[9 5] 0" if seas else None)
 
-        trails = self.project(build_layers.named_motor(build_layers.not_motor(road_data.on_photo(load("trails")))))
+        trails = self.project(build_layers.recorded_yes(build_layers.named_motor(build_layers.recorded_yes(build_layers.not_motor(road_data.on_photo(load("trails"))))), True))
         self.road([x for x in trails if road_data.closed_name(x[0].get("name"))], L["trailShut"], 2.2, dash=dash)
         trails = [x for x in trails if not road_data.closed_name(x[0].get("name"))]
         self.stroke([x for x in trails if not x[0].get("wilderness") and not x[0].get("motor")], L["trailOther"], 1.8, dash="[6 3.5] 0")
-        motor, named = [x for x in trails if x[0].get("motor") and not x[0].get("wilderness")], build_layers.BY_NAME
-        self.stroke([x for x in motor if x[0].get("about") != named], L["trailMotor"], 2.4)
-        self.stroke([x for x in motor if x[0].get("about") == named], L["trailMotorName"], 2.4, dash="[6 3.5] 0")      # by its name only: not confirmed
+        motor, unsure = [x for x in trails if x[0].get("motor") and not x[0].get("wilderness")], lambda p: p.get("unsure") or p.get("about") == build_layers.BY_NAME
+        self.stroke([x for x in motor if not unsure(x[0])], L["trailMotor"], 2.4)
+        self.stroke([x for x in motor if unsure(x[0])], L["trailMotorName"], 2.4, dash="[6 3.5] 0")      # only its name or an old copy of a record says so: not confirmed
         self.stroke([x for x in trails if x[0].get("wilderness")], L["trailWilderness"], 2.8)
 
         snow = self.project(load("snow_trails"))

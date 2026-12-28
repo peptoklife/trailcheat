@@ -1330,7 +1330,7 @@
       src('trails');
       var wild = ['==', ['get', 'wilderness'], true];
       var shut = ['==', ['get', 'shut'], true];                 // its own name says closed or abandoned (tools/roads.py): drawn as closed, whatever else it is
-      var motor = ['all', ['==', ['get', 'motor'], true], ['!', wild], ['!', shut]], byName = ['==', ['coalesce', ['get', 'about'], ''], BY_NAME];
+      var motor = ['all', ['==', ['get', 'motor'], true], ['!', wild], ['!', shut]], byName = ['any', ['==', ['get', 'unsure'], true], ['==', ['coalesce', ['get', 'about'], ''], BY_NAME]];
       // The Swiss classes (js/legend.js, "only": "CH"): yellow, red, and blue with white for the alpine ones, as they are marked on the ground
       var swissOne = ['in', ['get', 'use'], ['literal', Object.keys(SWISS_KEY)]], ferrata = ['==', ['get', 'use'], 'Via ferrata'], alpine = ['==', ['get', 'use'], 'Alpine hiking trail'];
       var close = ['any', ['!=', ['get', 'use'], 'Path'], ['>=', ['zoom'], 13]];      // paths without signs are so many that they hide the map from farther out
@@ -2005,12 +2005,12 @@
         row(el, 'Use', land && /an open riding area$/.test(land.properties.name || '') ? 'Mapped track in an area BLM lists as open to motor vehicles, on and off the tracks' : 'Mapped track in a BLM OHV area. Vehicle access on this track is unconfirmed.');
       } else if (p.by === 'Utah UGRC / BLM' && p.motor) {
         row(el, 'Use', 'OHV route. Vehicle classes and width limits are unconfirmed.');
-      } else row(el, 'Use', p.src === 'NP' ? 'National park trail: not for motor vehicles' : LEGEND[p.wilderness ? 'trailWilderness' : p.motor ? p.about === BY_NAME ? 'trailMotorName' : 'trailMotor' : 'trailOther'].label);
+      } else row(el, 'Use', p.src === 'NP' ? 'National park trail: not for motor vehicles' : LEGEND[p.wilderness ? 'trailWilderness' : p.motor ? p.unsure || p.about === BY_NAME ? 'trailMotorName' : 'trailMotor' : 'trailOther'].label);
       if (p.rating) row(el, 'BLM rating', p.rating);
       var idaho = /^Idaho Parks/.test(p.by || ''), open = /no decision on record/.test(p.note || '') && !p.motor;
-      if (!idaho) row(el, p.by ? 'State lists it as' : /^State record/.test(p.note || '') ? 'Recorded as' : VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as', p.use);
+      if (!idaho) row(el, p.unsure || /^Bureau of Land Management/.test(p.by || '') ? 'Recorded as' : p.by ? 'State lists it as' : /^State record/.test(p.note || '') ? 'Recorded as' : VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as', p.use);
       if ((p.motor || (idaho && open)) && p.use) {
-        var fits = window.BCM.useFits(p), all = fits === 'All vehicles', yes = VIA[p.via] ? 'not listed here' : window.BCM.closedWords(p.note, null, at) || (idaho ? 'only on Idaho Parks’ list' : 'listed');
+        var fits = window.BCM.useFits(p), all = fits === 'All vehicles', yes = VIA[p.via] ? 'not listed here' : window.BCM.closedWords(p.note, null, at) || (idaho ? 'only on Idaho Parks’ list' : p.unsure || /^Bureau of Land Management/.test(p.by || '') ? 'named in USGS’s copy of the record' : 'listed');
         if (all || fits === 'Street-legal') machine(el, 'jeep', 'Jeeps, cars and trucks', yes);
         machine(el, 'utv', 'UTVs', window.BCM.utvWidth(p) ? yes + window.BCM.utvWidth(p) : fits === 'UTV trail' || all ? yes : fits === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
         machine(el, 'atv', 'ATVs', fits === 'UTV trail' || fits === 'ATV trail' || all ? yes : 'not listed');
@@ -3846,7 +3846,7 @@
       var old = choices.get(props.name);
       if (length && (!old || nearest < old.distance)) {
         choices.set(props.name, { name: props.name, point: point, distance: nearest, length: length, line: line,
-          kind: props.motor ? props.about === BY_NAME ? 'Motor trail, not confirmed' : 'Motor trail' : props.wilderness ? 'Wilderness trail' : 'Trail' });
+          kind: props.motor ? props.unsure || props.about === BY_NAME ? 'Motor trail, not confirmed' : 'Motor trail' : props.wilderness ? 'Wilderness trail' : 'Trail' });
       }
     });
     var sorted = Array.from(choices.values()).sort(function (a, b) { return a.distance - b.distance; });
