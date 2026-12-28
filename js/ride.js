@@ -29,6 +29,7 @@
   // BLM words like "Closed March 1 - June 15". A closure for part of the day counts as closed: better left out than wrong.
   // Every closure in the note counts. Words these lines cannot read: left out, not guessed. ("Motorcycles only" is for filters(); "kinds not listed" is drawn dashed.)
   // Also for js/files.js: 'closed', 'unclear' (words it cannot read), 'width' (a UTV over 50 in: it may or may not fit) or ''. js/plan-worker.js reads them the same way.
+  function month(w) { return MONTHS.map(function (m) { return m.slice(0, 3); }).indexOf(w.slice(0, 3).toLowerCase()) + 1; }      // "Dec" too, as in js/plan-worker.js; 0: no month
   function closedNote(note, d, kind) {
     var shut = false, tight = false, width = { motorcycle: 0, atv: 50, utv: 51 };
     var rest = note.replace(/\b(BLM|State record|Park rule): /g, '').replace(ASK, '').replace(/only vehicles (\d+) inches wide or less/gi, function (all, inches) {
@@ -39,7 +40,7 @@
       if (kind !== 'car') shut = true;       // a dirt bike as sold has no plate
       return '';
     }).replace(/closed (\w+) (\d+) - (\w+) (\d+)/gi, function (all, m1, d1, m2, d2) {
-      var a = (MONTHS.indexOf(m1.toLowerCase()) + 1) * 100 + +d1, b = (MONTHS.indexOf(m2.toLowerCase()) + 1) * 100 + +d2;
+      var a = month(m1) * 100 + +d1, b = month(m2) * 100 + +d2;
       if (a < 100 || b < 100 || (a <= b ? d >= a && d <= b : d >= a || d <= b)) shut = true;
       return '';
     }).replace(/(motorcycles|atvs) only|motor vehicles allowed, kinds not listed|\d+(:\d+)? ?[ap]\.?m\b\.?/gi, '');
@@ -52,7 +53,7 @@
     var year = [], shut = {}, hit = '', out = [], two = function (n) { return (n < 10 ? '0' : '') + n; };
     for (var m = 1; m <= 12; m++) for (var i = 1; i <= new Date(2024, m, 0).getDate(); i++) year.push(m * 100 + i);
     (note || '').replace(/closed (\w+) (\d+) - (\w+) (\d+)( \d+(?::\d+)? ?[ap]\.?m\b)?/gi, function (all, m1, d1, m2, d2, hour) {      // hour: "5:00AM - 9:00AM"
-      var a = (MONTHS.indexOf(m1.toLowerCase()) + 1) * 100 + +d1, b = (MONTHS.indexOf(m2.toLowerCase()) + 1) * 100 + +d2;
+      var a = month(m1) * 100 + +d1, b = month(m2) * 100 + +d2;
       if (a < 100 || b < 100) return '';
       var within = function (n) { return a <= b ? n >= a && n <= b : n >= a || n <= b; };
       if (within(d) && hit !== 'all') hit = hour ? 'part' : 'all';
@@ -66,13 +67,13 @@
       out[out.length - 1][1] = n;
     });
     if (out.length > 1 && out[0][0] === 101 && out[out.length - 1][1] === 1231) out[0][0] = out.pop()[0];      // over New Year: one season
-    return { part: hit === 'part', days: out.map(function (r) { return r.map(function (n) { if (n === 229) n = 228; return two(Math.floor(n / 100)) + '/' + two(n % 100); }).join('-'); }).join(',') };
+    return { part: hit === 'part', days: out.filter(function (r) { return r[0] !== 229 || r[1] !== 229; }).map(function (r) { return [r[0] === 229 ? 301 : r[0], r[1] === 229 ? 228 : r[1]].map(function (n) { return two(Math.floor(n / 100)) + '/' + two(n % 100); }).join('-'); }).join(',') };
   }
   // What stands where "listed" would: '' (nothing is closed that day) or "closed today, listed 04/16 to 11/30". given: { day: 1227, text: 'Dec 27, 2026' } of a saved file
   B.closedWords = function (note, given) {
     var picked = on && day.value && day.value !== today(), t = today().split('-'), d = given ? given.day : picked ? dayNumber() : +t[1] * 100 + +t[2], rest = openRest(note, d);
     if (!rest) return '';
-    return (rest.part ? 'closed at some hours ' : 'closed ') + (given ? 'on ' + given.text : picked ? 'on ' + VEHICLES.dates(day.value.slice(5).replace('-', '/') + '-' + day.value.slice(5).replace('-', '/')).split(' to ')[0] : 'today') + (rest.days ? ', listed ' + VEHICLES.dates(rest.days) : '');
+    return (rest.part ? 'closed at some hours ' : 'closed ') + (given ? 'on ' + given.text : picked ? 'on ' + VEHICLES.dates(day.value.slice(5).replace('-', '/') + '-' + day.value.slice(5).replace('-', '/')).split(' to ')[0] : 'today') + (rest.days ? (rest.part ? ', listed at all hours ' : ', listed ') + VEHICLES.dates(rest.days) : '');
   };
   // The trail kind that holds once the note is read too: the note is the stricter of the two. For the popup and js/files.js.
   B.useFits = function (p) {
@@ -80,6 +81,11 @@
     if (/motorcycles only/i.test(note) || (wide && +wide[1] < 50)) return '';
     if (/street-legal vehicles only/i.test(note)) return 'Street-legal';
     return (p.use === 'UTV trail' || p.use === 'All vehicles') && (wide || /\bATVs only/i.test(note)) ? 'ATV trail' : p.use;
+  };
+  // The width a trail listed for UTVs is limited to, where one over 50 inches may still fit: ", only 65 inches wide or less"
+  B.utvWidth = function (p) {
+    var wide = /only vehicles (\d+) inches wide or less/i.exec(p.note || '');
+    return wide && +wide[1] > 50 && (p.use === 'UTV trail' || p.use === 'All vehicles') && !/(motorcycles|\bATVs|street-legal vehicles) only/i.test(p.note) ? ', only ' + wide[1] + ' inches wide or less' : '';
   };
   function limitsSeen() {                    // every BLM limit on the roads and motor trails now loaded
     var seen = {};
