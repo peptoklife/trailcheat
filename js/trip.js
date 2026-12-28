@@ -137,7 +137,7 @@
   // Driving directions: handed to the maps app the visitor already has. The spot is sent only on this tap.
   // Those maps know little about forest roads, their seasons or locked gates: the visitor is told so.
   // closed: a backcountry badge on an open mountainside, or a private ski area. Nobody is led there, by car or on foot
-  B.actions.unshift({ icon: 'directions', label: 'Directions', show: function (c) { return !c.closed; }, run: function (c) {
+  B.actions.unshift({ icon: 'directions', label: 'Directions', show: function (c) { return !c.closed && c.lead !== false; }, run: function (c) {
     var to = c.lngLat.lat.toFixed(5) + ',' + c.lngLat.lng.toFixed(5), apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
     var a = document.createElement('a');
     a.href = apple ? 'https://maps.apple.com/?dirflg=d&daddr=' + to : 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + to;

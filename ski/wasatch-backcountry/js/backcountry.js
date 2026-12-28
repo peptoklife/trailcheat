@@ -282,7 +282,7 @@
       }
       // tools/backcountry_lines.js, put into every backcountry page by tools/import_backcountry.py: no part of a trail line that can be seen is without its sign.
       // Every stretch between two buttons, boxes or ridges counts for itself. Its sign goes on the line, or on the nearest clear spot beside it; where there is no such spot, that stretch of the line is not drawn.
-      var extra = '', cuts = '[]', SIGNS = ['warn-sign', 'warn-text'];
+      var extra = '', cuts = '[]';
       function noExtra() { if (extra) { extra = ''; map.getSource('warn-now').setData({ type: 'FeatureCollection', features: [] }); } if (cuts !== '[]') { cuts = '[]'; draw([]); } }
       // The lines without the stretches that may not show, with all their signs
       function draw(out) {
@@ -318,11 +318,20 @@
           var a = x >> 1, b = y >> 1, k = b * 4096 + a; return k in kept ? kept[k] : kept[k] = document.elementFromPoint(m.left + a * 2 + 1, m.top + b * 2 + 1) === top;
         }
         function shows(x, y) { return bare(x, y) || !moving && (bare(x - 3, y) || bare(x + 3, y) || bare(x, y - 3) || bare(x, y + 3)); }          // the line is some pixels wide
-        function room(x, y) { for (var a = -10; a <= 10; a += 10) for (var b = -10; b <= 10; b += 10) if (!bare(x + a, y + b)) return false; return true; }          // for a sign
-        var there = {}, now = [], gone = [];
-        map.queryRenderedFeatures({ layers: SIGNS }).forEach(function (f) {
-          var at = f.geometry.coordinates, q = map.project(at); if (room(q.x, q.y) && !(hid && hid(q.x, q.y, at))) (there[f.properties.i] = there[f.properties.i] || []).push(q);
-        });
+        // Room for a whole sign: its real size and 2 px more, with no key, button or box over any of it. off: signs it would lie on
+        function whole(x, y, half, off) {
+          for (var o = 0; off && o < off.length; o++) if (Math.abs(x - off[o].x) < half[0] + off[o].half[0] && Math.abs(y - off[o].y) < half[1] + off[o].half[1]) return false;
+          var nx = Math.ceil(half[0] / 4), ny = Math.ceil(half[1] / 4);          // points 8 px apart at most
+          for (var a = 0; a <= nx; a++) for (var b = 0; b <= ny; b++) if (!bare(x - half[0] + 2 * half[0] * a / nx, y - half[1] + 2 * half[1] * b / ny)) return false;
+          return true;
+        }
+        function size(name) { var d = map.getImage(name); return [d.data.width / d.pixelRatio / 2 + 2, d.data.height / d.pixelRatio / 2 + 2]; }
+        var there = {}, now = [], gone = [], small = size(signs[0]), wide = size(signs[1]), words = [], cutOff = [];
+        function own(f, half) { var at = f.geometry.coordinates, q = map.project(at); return { x: q.x, y: q.y, i: f.properties.i, half: half, ok: whole(q.x, q.y, half) && !(hid && hid(q.x, q.y, at)) }; }
+        map.queryRenderedFeatures({ layers: ['warn-text'] }).forEach(function (f) { var q = own(f, wide); words.push(q); if (!q.ok) cutOff.push(q); });
+        // A small sign under a sign with words that is itself cut off cannot be read either
+        words.concat(map.queryRenderedFeatures({ layers: ['warn-sign'] }).map(function (f) { var q = own(f, small); q.ok = q.ok && whole(q.x, q.y, small, cutOff); return q; }))
+          .forEach(function (q) { if (q.ok) (there[q.i] = there[q.i] || []).push(q); });
         tours.forEach(function (f, i) {
           var c = f.geometry.coordinates, runs = [], run = null, gap = 0, b = map.project(c[0]);
           for (var s = 1; s < c.length; s++) {
@@ -343,10 +352,13 @@
           runs.forEach(function (r) {
             if ((there[i] || []).some(function (q) { return r.some(function (e) { return Math.hypot(e.x - q.x, e.y - q.y) < 14; }); })) return;
             var mid = r[r.length >> 1], best = null, zoom = Math.min(18, Math.floor(map.getZoom()));
-            r.forEach(function (e) { var far = Math.hypot(e.x - mid.x, e.y - mid.y); if ((!best || far < best.far) && room(e.x, e.y)) best = { far: far, at: e.at }; });
-            for (var out = 6; !best && out <= 48; out += 6) for (var k = 0; k < 16 && !best; k++) [mid, r[0], r[r.length - 1]].forEach(function (e) {
-              var x = e.x + out * Math.cos(k * Math.PI / 8), y = e.y + out * Math.sin(k * Math.PI / 8); if (best || !room(x, y)) return;
-              var g = map.unproject([x, y]), q = map.project(g); if (Math.hypot(q.x - x, q.y - y) < 5) best = { at: [g.lng, g.lat] };
+            [words, null].forEach(function (off) {          // beside the signs with words; only where there is no such spot, on top of one
+              if (best) return;
+              r.forEach(function (e) { var far = Math.hypot(e.x - mid.x, e.y - mid.y); if ((!best || far < best.far) && whole(e.x, e.y, small, off)) best = { far: far, at: e.at }; });
+              for (var out = 6; !best && out <= 48; out += 6) for (var k = 0; k < 16 && !best; k++) [mid, r[0], r[r.length - 1]].forEach(function (e) {
+                var x = e.x + out * Math.cos(k * Math.PI / 8), y = e.y + out * Math.sin(k * Math.PI / 8); if (best || !whole(x, y, small, off)) return;
+                var g = map.unproject([x, y]), q = map.project(g); if (Math.hypot(q.x - x, q.y - y) < 5) best = { at: [g.lng, g.lat] };
+              });
             });
             if (best) now.push(mark(i, best.at), spot(i, best.at, zoom)); else if (!moving) gone.push([i, Math.max(0, r[0].p - 1e-4), Math.min(c.length - 1, r[r.length - 1].p + 1e-4)]);
           });
@@ -370,8 +382,8 @@
         var level = ['==', ['get', 'z'], ['max', 9, ['min', 18, ['floor', ['zoom']]]]], shape = function (g) { return ['==', ['geometry-type'], g]; }, put = { 'icon-image': signs[0], 'icon-allow-overlap': true, 'icon-ignore-placement': true };
         [['tours', '', ['all', level, shape('LineString')]], ['warn-now', '-now', shape('LineString')]].forEach(function (m) { [['warn-edge', '#111', 20], ['warn-dot', '#ffd400', 13]].forEach(function (d) { map.addLayer({ id: d[0] + m[1], type: 'line', source: m[0], filter: m[2], layout: { 'line-cap': 'round' }, paint: { 'line-color': d[1], 'line-width': d[2] } }, 'hit-tours'); }); });
         map.addLayer({ id: 'warn-sign', type: 'symbol', source: 'tours', filter: ['all', level, shape('Point')], layout: put });
-        map.addLayer({ id: 'warn-now', type: 'symbol', source: 'warn-now', filter: shape('Point'), layout: put });
         map.addLayer({ id: 'warn-text', type: 'symbol', source: 'tours', filter: ['all', level, shape('Point')], layout: { 'icon-image': signs[1], 'icon-padding': 3, 'symbol-sort-key': ['get', 'first'] } });
+        map.addLayer({ id: 'warn-now', type: 'symbol', source: 'warn-now', filter: shape('Point'), layout: put });          // last, on top: it can be the only whole sign beside a cut one
         map.on('styleimagemissing', function (e) { if (signs.indexOf(e.id) >= 0) noLines(new Error('danger sign missing')); });
         map.on('sourcedata', function (e) { if (e.sourceId === 'tours') yesLines(); });
         map.on('idle', function () { yesLines(); everyLine(); }); map.on('depth', function () { setTimeout(everyLine, 100); }); map.on('moveend', lookSoon); map.on('resize', lookSoon); document.addEventListener('click', lookSoon);

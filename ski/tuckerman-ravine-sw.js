@@ -2,9 +2,9 @@
 'use strict';
 importScripts('/js/storage.js');
 var FAR = STORAGE + 'ski/tuckerman-ravine/';
-var SHELL = 'shell-tuckerman-ravine-d38d7865a5f9', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/js/storage.js", "/ski/app/css/explore.css", "/ski/app/css/site.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/js/app.js", "/ski/tuckerman-ravine/", "/ski/tuckerman-ravine/css/backcountry.css", "/ski/tuckerman-ravine/data/dem.geojson", "/ski/tuckerman-ravine/data/lifts.geojson", "/ski/tuckerman-ravine/data/names.geojson", "/ski/tuckerman-ravine/data/places.geojson", "/ski/tuckerman-ravine/data/tiles.geojson", "/ski/tuckerman-ravine/data/tours.geojson", "/ski/tuckerman-ravine/data/trees.geojson", "/ski/tuckerman-ravine/data/zones.geojson", "/ski/tuckerman-ravine/js/backcountry.js", "/ski/tuckerman-ravine/js/ground.js", "/ski/tuckerman-ravine/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
+var SHELL = 'shell-tuckerman-ravine-8f4068a6104d', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/js/storage.js", "/ski/app/css/explore.css", "/ski/app/css/site.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/js/app.js", "/ski/tuckerman-ravine/", "/ski/tuckerman-ravine/css/backcountry.css", "/ski/tuckerman-ravine/data/dem.geojson", "/ski/tuckerman-ravine/data/lifts.geojson", "/ski/tuckerman-ravine/data/names.geojson", "/ski/tuckerman-ravine/data/places.geojson", "/ski/tuckerman-ravine/data/tiles.geojson", "/ski/tuckerman-ravine/data/tours.geojson", "/ski/tuckerman-ravine/data/trees.geojson", "/ski/tuckerman-ravine/data/zones.geojson", "/ski/tuckerman-ravine/js/backcountry.js", "/ski/tuckerman-ravine/js/ground.js", "/ski/tuckerman-ravine/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
 
-var CODE = 'code-94657a7708f1';
+var CODE = 'code-90faed4da64b';
 // Not waited for: the page's own files are answered only when this worker is done starting
 function fresh(c) {
   var ask = new MessageChannel(), none = setTimeout(function () { c.navigate('/ski/tuckerman-ravine').catch(function () {}); }, 4000);

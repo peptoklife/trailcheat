@@ -365,8 +365,8 @@ SHARED = [
         var level = ['==', ['get', 'z'], ['max', 9, ['min', 18, ['floor', ['zoom']]]]], shape = function (g) { return ['==', ['geometry-type'], g]; }, put = { 'icon-image': signs[0], 'icon-allow-overlap': true, 'icon-ignore-placement': true };
         [['tours', '', ['all', level, shape('LineString')]], ['warn-now', '-now', shape('LineString')]].forEach(function (m) { [['warn-edge', '#111', 20], ['warn-dot', '#ffd400', 13]].forEach(function (d) { map.addLayer({ id: d[0] + m[1], type: 'line', source: m[0], filter: m[2], layout: { 'line-cap': 'round' }, paint: { 'line-color': d[1], 'line-width': d[2] } }, 'hit-tours'); }); });
         map.addLayer({ id: 'warn-sign', type: 'symbol', source: 'tours', filter: ['all', level, shape('Point')], layout: put });
-        map.addLayer({ id: 'warn-now', type: 'symbol', source: 'warn-now', filter: shape('Point'), layout: put });
         map.addLayer({ id: 'warn-text', type: 'symbol', source: 'tours', filter: ['all', level, shape('Point')], layout: { 'icon-image': signs[1], 'icon-padding': 3, 'symbol-sort-key': ['get', 'first'] } });
+        map.addLayer({ id: 'warn-now', type: 'symbol', source: 'warn-now', filter: shape('Point'), layout: put });          // last, on top: it can be the only whole sign beside a cut one
         map.on('styleimagemissing', function (e) { if (signs.indexOf(e.id) >= 0) noLines(new Error('danger sign missing')); });
         map.on('sourcedata', function (e) { if (e.sourceId === 'tours') yesLines(); });
         map.on('idle', function () { yesLines(); everyLine(); }); map.on('depth', function () { setTimeout(everyLine, 100); }); map.on('moveend', lookSoon); map.on('resize', lookSoon); document.addEventListener('click', lookSoon);

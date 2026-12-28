@@ -2,9 +2,9 @@
 'use strict';
 importScripts('/js/storage.js');
 var FAR = STORAGE + 'ski/wasatch-backcountry/';
-var SHELL = 'shell-wasatch-backcountry-dfc77f74e708', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/js/storage.js", "/ski/app/css/explore.css", "/ski/app/css/site.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/js/app.js", "/ski/wasatch-backcountry/", "/ski/wasatch-backcountry/css/backcountry.css", "/ski/wasatch-backcountry/data/dem.geojson", "/ski/wasatch-backcountry/data/lifts.geojson", "/ski/wasatch-backcountry/data/names.geojson", "/ski/wasatch-backcountry/data/places.geojson", "/ski/wasatch-backcountry/data/tiles.geojson", "/ski/wasatch-backcountry/data/tours.geojson", "/ski/wasatch-backcountry/data/trees.geojson", "/ski/wasatch-backcountry/data/zones.geojson", "/ski/wasatch-backcountry/js/backcountry.js", "/ski/wasatch-backcountry/js/ground.js", "/ski/wasatch-backcountry/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
+var SHELL = 'shell-wasatch-backcountry-cd038d4c6df3', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/js/storage.js", "/ski/app/css/explore.css", "/ski/app/css/site.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/js/app.js", "/ski/wasatch-backcountry/", "/ski/wasatch-backcountry/css/backcountry.css", "/ski/wasatch-backcountry/data/dem.geojson", "/ski/wasatch-backcountry/data/lifts.geojson", "/ski/wasatch-backcountry/data/names.geojson", "/ski/wasatch-backcountry/data/places.geojson", "/ski/wasatch-backcountry/data/tiles.geojson", "/ski/wasatch-backcountry/data/tours.geojson", "/ski/wasatch-backcountry/data/trees.geojson", "/ski/wasatch-backcountry/data/zones.geojson", "/ski/wasatch-backcountry/js/backcountry.js", "/ski/wasatch-backcountry/js/ground.js", "/ski/wasatch-backcountry/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
 
-var CODE = 'code-60c3d588195c';
+var CODE = 'code-a01b05237f0c';
 // Not waited for: the page's own files are answered only when this worker is done starting
 function fresh(c) {
   var ask = new MessageChannel(), none = setTimeout(function () { c.navigate('/ski/wasatch-backcountry').catch(function () {}); }, 4000);

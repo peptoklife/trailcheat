@@ -2365,10 +2365,38 @@
     return p;
   }
   function winterHere(el, at) {          // a backcountry badge says more by itself
-    var found = el._source === 'backcountry' ? [] : winter([[[at.lng, at.lat]]]), h = el.querySelector('h3'), first = el.querySelector('.first-word');
+    var found = el._source === 'backcountry' ? [] : winter([[[at.lng, at.lat]]]);
     if (!found.length || el.querySelector('[data-winter]')) return;
     var p = winterSays(found); p.className = 'first-word';
-    if (first) first.parentNode.insertBefore(p, first.nextSibling); else el.insertBefore(p, h ? h.nextSibling : el.firstChild);
+    function first() {                   // rules and closures that load later go in below it
+      var h = el.querySelector('h3'), next = h && h.parentNode === el ? h.nextSibling : el.firstChild;
+      if (next !== p) el.insertBefore(p, next);
+    }
+    first();
+    new MutationObserver(first).observe(el, { childList: true });
+  }
+  // The one place that makes the popup of a spot (a tap, a marker, a Search pin, a link): in winter the avalanche words come first in all of them
+  function popupAt(at, el, options) {
+    winterHere(el, at);
+    return new maplibregl.Popup(options).on('open', function () { winterHere(el, at); });      // a marker can be opened months after the page was
+  }
+  // In winter, inside the box of a backcountry map, nobody is led to a spot but by a plowed main road or a place beside one
+  // (Forest Service trailhead badges also stand high on Mount Washington's Auto Road, which is closed then). Without the road list, any such place counts.
+  function leads(at, source) {
+    if (!winter([[[at.lng, at.lat]]]).length) return true;
+    var place = source === 'sites' || source === 'ski_areas', most = place ? 400 : 60, k = Math.cos(at.lat * Math.PI / 180), M = 111320;
+    if (!window.BCM.loaded('roads_added', at)) return place;
+    return (held.roads_added && held.roads_added.features || []).some(function (f) {
+      if (f.properties.kind !== 'main') return false;
+      var g = f.geometry;
+      return (g.type === 'LineString' ? [g.coordinates] : g.coordinates).some(function (line) {
+        return line.some(function (b, i) {
+          var a = line[i - 1] || b, x = (a[0] - at.lng) * k * M, y = (a[1] - at.lat) * M, dx = (b[0] - a[0]) * k * M, dy = (b[1] - a[1]) * M, n = dx * dx + dy * dy;
+          var s = n ? Math.max(0, Math.min(1, -(x * dx + y * dy) / n)) : 0;
+          return Math.hypot(x + s * dx, y + s * dy) <= most;
+        });
+      });
+    });
   }
   function backcountrySays(b) {
     var el = document.createElement('div'), h = document.createElement('h3'), a = document.createElement('a');
@@ -2461,8 +2489,10 @@
   }
   // Buttons that other scripts add to every popup (js/trip.js, js/sun.js)
   function actionButtons(box, about, close) {
+    var here = about();
+    here.lead = leads(here.lngLat, here.source);
     (window.BCM ? window.BCM.actions : []).forEach(function (a) {
-      if (a.show && !a.show(about())) return;
+      if (a.show && !a.show(here)) return;
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'copy';
@@ -2505,7 +2535,7 @@
       saveMarks();
     });
     el.appendChild(name); el.appendChild(coordinateStrip(text));
-    var acts = document.createElement('div'), pop = new maplibregl.Popup({ maxWidth: 'min(304px, 94vw)', className: 'marker-menu', offset: 30 }).setDOMContent(el);
+    var acts = document.createElement('div'), pop = popupAt(m, el, { maxWidth: 'min(304px, 94vw)', className: 'marker-menu', offset: 30 }).setDOMContent(el);
     acts.className = 'acts';
     el.appendChild(acts);
     pop.on('open', function () {              // filled when opened: the other scripts load after the markers are drawn
@@ -2661,7 +2691,7 @@
     [orders, shut, county].forEach(function (b) { if (b) el.insertBefore(b, el.querySelector('h3') ? el.querySelector('h3').nextSibling : el.firstChild); });
     var first = el.querySelector('.first-word');
     if (first && el.querySelector('h3')) el.insertBefore(first, el.querySelector('h3').nextSibling);      // before any list of closures: the first thing to read
-    winterHere(el, lngLat);
+    winterHere(el, lngLat);          // before the buttons
     el.appendChild(h); el.appendChild(coordinateStrip(text)); el.appendChild(acts);
     var drop = document.createElement('button');
     drop.type = 'button';
@@ -2743,7 +2773,7 @@
     var heading = el.querySelector('h3');
     if (heading) sheet.appendChild(heading);
     sheet.appendChild(el);
-    spot = new maplibregl.Popup({
+    spot = popupAt(lngLat, el, {
       className: 'spot-menu', maxWidth: '326px', anchor: side, offset: 34, focusAfterOpen: false
     }).setLngLat(lngLat).setDOMContent(sheet).addTo(map);
     var selected = spot, menu = spot.getElement();
@@ -3669,9 +3699,8 @@
       })();
     });
     el.insertBefore(more, h.nextSibling);         // above a long card of rules, where it is seen
-    winterHere(el, lngLat);
     var marker = new maplibregl.Marker({ color: '#e96929' }).setLngLat(lngLat)
-      .setPopup(new maplibregl.Popup({ maxWidth: '260px', offset: 30, className: 'find-pin', anchor: 'top', focusAfterOpen: false }).setDOMContent(el)).addTo(map);
+      .setPopup(popupAt(lngLat, el, { maxWidth: '260px', offset: 30, className: 'find-pin', anchor: 'top', focusAfterOpen: false }).setDOMContent(el)).addTo(map);
     marker.togglePopup();
     var shut = marker.getPopup().getElement().querySelector('.maplibregl-popup-close-button');
     if (shut) shut.focus({ preventScroll: true });      // not a link further down

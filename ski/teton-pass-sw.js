@@ -2,9 +2,9 @@
 'use strict';
 importScripts('/js/storage.js');
 var FAR = STORAGE + 'ski/teton-pass/';
-var SHELL = 'shell-teton-pass-bdb37a2eba69', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/js/storage.js", "/ski/app/css/explore.css", "/ski/app/css/site.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/js/app.js", "/ski/teton-pass/", "/ski/teton-pass/css/backcountry.css", "/ski/teton-pass/data/dem.geojson", "/ski/teton-pass/data/lifts.geojson", "/ski/teton-pass/data/names.geojson", "/ski/teton-pass/data/places.geojson", "/ski/teton-pass/data/tiles.geojson", "/ski/teton-pass/data/tours.geojson", "/ski/teton-pass/data/trees.geojson", "/ski/teton-pass/data/zones.geojson", "/ski/teton-pass/js/backcountry.js", "/ski/teton-pass/js/ground.js", "/ski/teton-pass/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
+var SHELL = 'shell-teton-pass-98df8aa16a2d', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/js/storage.js", "/ski/app/css/explore.css", "/ski/app/css/site.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/js/app.js", "/ski/teton-pass/", "/ski/teton-pass/css/backcountry.css", "/ski/teton-pass/data/dem.geojson", "/ski/teton-pass/data/lifts.geojson", "/ski/teton-pass/data/names.geojson", "/ski/teton-pass/data/places.geojson", "/ski/teton-pass/data/tiles.geojson", "/ski/teton-pass/data/tours.geojson", "/ski/teton-pass/data/trees.geojson", "/ski/teton-pass/data/zones.geojson", "/ski/teton-pass/js/backcountry.js", "/ski/teton-pass/js/ground.js", "/ski/teton-pass/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
 
-var CODE = 'code-75f23bb06b22';
+var CODE = 'code-43eec0646ecd';
 // Not waited for: the page's own files are answered only when this worker is done starting
 function fresh(c) {
   var ask = new MessageChannel(), none = setTimeout(function () { c.navigate('/ski/teton-pass').catch(function () {}); }, 4000);
