@@ -219,9 +219,21 @@ S("great-lakes-seasons", "national", "Michigan and Minnesota DNR: seasons of off
 S("nevada-parks", "national", "Red Rock Canyon (BLM) and Valley of Fire (Nevada State Parks), Nevada: seasons, hours and timed entry", "https://parks.nv.gov/parks/valley-of-fire",
   "When the scenic drive needs a reservation, the yearly closures of Valley of Fire and its hot-weather trail closures.", "Facts from public pages, in our own words. The agencies’ pages and the signs decide.",
   None, "Bureau of Land Management; Nevada Division of State Parks", "December 27, 2026", ("parks.nv.gov",), "Typed in by hand; each entry links its page.", "not stated", "layers/permits.json")
+S("caltrans", "national", "California Department of Transportation: highway conditions", "https://roads.dot.ca.gov/",
+  "Which mountain highways are closed for the winter or for repairs (Tioga, Sonora and Ebbetts passes, Angeles Crest and others).", "Facts from the state’s public pages, in our own words. The state’s page and the signs decide.",
+  None, "California Department of Transportation (Caltrans)", "December 27, 2026", ("roads.dot.ca.gov",), "Typed in by hand; each entry links its page. Roads close and reopen from day to day.", "not stated", "layers/permits.json")
+S("adot", "national", "Arizona Department of Transportation: winter closures of highways", "https://azdot.gov/news/seasonal-closures-arizona-high-country-highways-begin-soon",
+  "The winter closure dates of the road to the North Rim, the Swift Trail and the Big Lake highways.", "Facts from the state’s public notice, in our own words. The state’s page and the signs decide.",
+  None, "Arizona Department of Transportation", "December 27, 2026", ("azdot.gov",), "Typed in by hand; each entry links the notice.", "not stated", "layers/permits.json")
+S("wyoming-habitat", "WY", "Wyoming Game and Fish Department: seasonal closures of wildlife habitat management areas", "https://wgfd.wyo.gov/news-events/seasonal-whma-closures-remain-place",
+  "Which wildlife habitat areas are closed in winter, for whom and on which days.", "Facts from the department’s public list of April 6, 2026, in our own words. The department’s pages and the signs decide.",
+  None, "Wyoming Game and Fish Department", "December 28, 2026", ("wgfd.wyo.gov/news-events",), "Typed in by hand; where each area lies comes from the USGS Protected Areas Database (PAD-US), as a box around it.", "not stated", "layers/permits.json")
 S("hatfield-mccoy-rules", "national", "Hatfield-McCoy Trails, West Virginia: trail rules", "https://trailsheaven.com/about-the-trails/trail-rules-regulations/",
   "Permit, hours, age and safety rules, and which systems take full-size vehicles.", "Facts from the trail authority’s public page, in our own words. Its page and the signs decide.",
   None, "Hatfield-McCoy Regional Recreation Authority", "December 27, 2026", ("trailsheaven.com",), "Typed in by hand; the entry links the page.", "not stated", "layers/permits.json")
+S("burning-rock", "national", "Burning Rock Off-Road Park, West Virginia: its own page", "https://burningrockwv.com/",
+  "That this private park paused operations. Whose the numbered trails there are is our reading: no record says it.", "A fact from the park’s public page, in our own words. Ask the park.",
+  None, "Burning Rock Off-Road Park", "December 28, 2026", ("burningrockwv.com",), "Typed in by hand; the entry links the page.", "not stated", "layers/permits.json")
 S("la-county-parks", "national", "Los Angeles County Parks, California: Eaton Canyon", "https://parks.lacounty.gov/eaton-canyon-natural-area-and-nature-center/",
   "That the natural area is closed after the Eaton Fire.", "A fact from the county’s public page, in our own words. Its page and the signs decide.",
   None, "Los Angeles County Department of Parks and Recreation", "December 27, 2026", ("parks.lacounty.gov",), "Typed in by hand; the entry links the page.", "not stated", "layers/permits.json")
@@ -339,7 +351,7 @@ S("texas-parks", "TX", "Texas Parks and Wildlife Department: state parks and wil
   "General information, not a survey, no warranty, and “not intended to be used for profit”. This site is free and has no ads.", "https://services1.arcgis.com/1mtXwieMId59thmg/arcgis/rest/services/Texas_State_Parks_Boundaries/FeatureServer", "Texas Parks and Wildlife Department", "December 27, 2026",
   ("services1.arcgis.com/1mtXwieMId59thmg",), "Chinati Mountains, which is not open yet, is left out. Lines simplified slightly.", "conditions", "tools/texas.py")
 
-S("hike-rules", "national", "Permits, fees, timed entry and closures of well-known hikes and riding places, and state rules for off-highway vehicles", "/map", "For about 55 hikes, 16 riding places and 19 states: what the official page asks for, in this site's own words, with a link to that page and the day it was read.",
+S("hike-rules", "national", "Permits, fees, timed entry and closures of well-known hikes and riding places, and state rules for off-highway vehicles", "/map", "For about 100 hikes, 160 riding places and 20 states: what the official page asks for, in this site's own words, with a link to that page and the day it was read.",
   "Facts only, no text or picture is copied. Each popup links to its own page: national parks, BLM, Recreation.gov, state parks and state offices, counties, cities, the Havasupai Tribe and others.", None, "The office named in each popup", "December 27, 2026", (), "Rules change: the official page decides.", "not stated")
 
 # ---------- ski maps ----------
