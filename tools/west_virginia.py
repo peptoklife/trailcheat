@@ -32,7 +32,9 @@ Left out on purpose:
 - Parcels (WVGISTC, WV_Parcels). No clear permission: state rule 189-3-14 said they "shall not be copied, sold or distributed" without
   the county assessor's word, a newer rule of 30 Aug 2026 was not read, and the layer carries owner names. There is no lots() here.
 - The rest of the state's trail inventory (parks, towns, resorts, water access): no terms are stated. USGS and OpenStreetMap have most of it.
-- Burning Rock Off-Road Park: its own page says it is "pausing operations effective 11/1/2026".
+- Burning Rock Off-Road Park (private): its own page, https://burningrockwv.com/, read December 28, 2026, says it "is pausing operations effective 11/1/2026".
+  USGS's list has about 200 km of trails there with only a number for a name, and says no more than that motorcycles and ATVs use them. They stay on the map as
+  they are, not as motor trails; layers/permits.json tells about the park at a tap, in Search and in a trip, and the trip planner sends no motor along them (private_park below).
 - Hatfield-McCoy's own maps and app: "all rights reserved".
 - Snowmobile trails: no official state list was found, so there is no snow() here.
 """
@@ -203,6 +205,18 @@ def hunt_areas(feature):
             best.setdefault(name, []).append((own, g))
     return [feature({"kind": "access", "name": name}, g) for name, all_ in sorted(best.items())
             for own, g in all_ if own or not any(o for o, _ in all_)]
+
+
+BURNING_ROCK = (-81.375, 37.64, -81.24, 37.73)
+NUMBERED = re.compile(r"(\d{1,3}(-?[A-Z])?|[A-Z]\d?|Connector|Unlabelled Trail)$")
+
+
+def private_park(p, geometry):
+    """Is this line of layers/<id>/trails.json one of the numbered trails that seem to belong to Burning Rock Off-Road Park? No record says whose they are."""
+    if p.get("src") != "U" or not NUMBERED.match(p.get("name") or ""):
+        return False
+    w, s, e, n = BURNING_ROCK
+    return all(w <= x <= e and s <= y <= n for line in ([geometry["coordinates"]] if geometry["type"] == "LineString" else geometry["coordinates"]) for x, y in line)
 
 
 # ---- Trail parking

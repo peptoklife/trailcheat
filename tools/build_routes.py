@@ -460,9 +460,12 @@ class Records:
                 for f in layer(name, area):
                     p = f["properties"]
                     add(mvum_record(kind, p), f["geometry"], p.get("id") if kind == "R" else "")
+            private = areas.east("private_park")          # West Virginia: a private park that paused
             for f in layer("trails", area):
                 p = f["properties"]
-                if p.get("shut"):                          # closed or abandoned by its own name (roads.closed_name), and drawn so
+                if any(mine(p, f["geometry"]) for mine in private):
+                    add(["X", p["name"]], f["geometry"])
+                elif p.get("shut"):                          # closed or abandoned by its own name (roads.closed_name), and drawn so
                     name = p.get("name") or ""
                     add(["X", name] if CLOSED_ROAD.search(name) else ["X", name, "all"], f["geometry"])
                 elif p.get("status") == "Closed":
