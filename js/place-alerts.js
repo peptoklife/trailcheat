@@ -28,12 +28,13 @@
     return { type: 'FeatureCollection', features: [].concat.apply([], places.map(function (a) { return a.marks; })).map(function (m) {
       return { type: 'Feature', geometry: { type: 'Point', coordinates: [m[0], m[1]] }, properties: { say: m[2] } }; }) };
   }
-  // A map left open over midnight: what holds on the new day (in the East and in the West) is looked up again.
-  function days() { return [4, 8].map(function (h) { return new Date(Date.now() - h * 36e5).toISOString().slice(0, 10); }).join(); }
+  // A map left open over midnight: what holds on the new day at each place (js/permits.js goes by its own time zone) is looked up again.
   function look() {
-    if (asOf === days()) return;
-    asOf = days(); places = B.permits.alerts();
+    var now = B.permits.alerts(), is = JSON.stringify(now);
+    if (is === asOf) return false;
+    asOf = is; places = now;
     if (map.getSource('place_alerts')) map.getSource('place_alerts').setData(points());
+    return true;
   }
   function tell() {
     var ride = B.ride && B.ride(), motor = !!ride && ride.kind !== 'bicycle', want = layer || motor;
@@ -55,7 +56,7 @@
   }
   B.alerts = { turn: function (want) { layer = want; tell(); }, tell: tell };
   map.on('moveend', tell);
-  setInterval(function () { if (places && asOf !== days()) tell(); }, 60000);
+  VEHICLES.watchDay(function () { if (places && look()) tell(); });
   document.addEventListener('bcm:layers', tell);      // also when a vehicle is picked or the riding view closes
   B.alerts.turn(!!B.groups.filter(function (g) { return g.id === 'closures'; })[0].on);
 })();
