@@ -8,6 +8,7 @@ For Granite, whose trails were gathered earlier straight from the Forest Service
 """
 import importlib
 import json
+import math
 import re
 import os
 import urllib.parse
@@ -31,20 +32,69 @@ def inside(p, ring):
     return c
 
 
+GENERIC = {"trail", "trails", "state", "system", "loop", "spur", "north", "south", "east", "west", "the", "and"}
+BESIDE = "Motor use not confirmed: a motor trail runs here or beside it, and no record names this one"
+MACHINES = ("motorcycle", "ohvisorunder50inches", "ohvover50inches")
+
+
 def state_motor(p):
     """Minnesota, Michigan and Wisconsin: the state's own trail records come with USGS's list, which is public domain, and say which machines.
     by: shown as the state's list, for information, never as listed open. Left without a kind where the record names only ATVs, or only motorcycles (it does not say single track)."""
     who = {"Minnesota Department of Natural Resources": "Minnesota", "Michigan Department of Natural Resources": "Michigan",
            "Wisconsin Department of Natural Resources": "Wisconsin"}.get(p.get("sourceoriginator"))
-    if not who or not {"MN", "WI", "MI"} & set(areas.STATES):
-        return {}
-    cycle, small, wide = (p.get(k) == "Y" for k in ("motorcycle", "ohvisorunder50inches", "ohvover50inches"))
+    said = [p.get(k) for k in MACHINES]
+    if said.count("N") >= 2 and "Y" not in said:
+        return {"nomotor": "all" if said.count("N") == 3 else "part"}      # in every state. part: the third machine is left blank
+    cycle, small, wide = (k == "Y" for k in said)
     if not (cycle or small or wide):
-        return {"nomotor": True} if all(p.get(k) == "N" for k in ("motorcycle", "ohvisorunder50inches", "ohvover50inches")) else {}
+        return {}
+    if not who or not {"MN", "WI", "MI"} & set(areas.STATES):      # used only where the line runs beside another agency's motor trail
+        origin = {"New Hampshire GRANIT": "New Hampshire", "New Hampshire Department of Information Technology": "New Hampshire"}.get(p.get("sourceoriginator"), p.get("sourceoriginator") or "")
+        blm = origin == "Bureau of Land Management"
+        lead = "BLM: " if blm else "State record: "
+        note = lead + "motorcycles only" if said == ["Y", "N", "N"] else lead + "ATVs only" if said[:2] == ["N", "Y"] and not wide else ""
+        return {"own": {"use": "UTV trail" if cycle and small and wide else "ATV trail" if small and (cycle or note) else "", "note": note, "by": "" if blm else (origin or "Unnamed") + " trail records, from USGS"}}
     when = re.findall(r"\d\d/\d{4}", p.get("sourcedatadecscription") or "")       # "Michigan State Trails Update 06/2025"
     use = "" if not cycle else "UTV trail" if wide and small else "ATV trail" if small else ""
     only = "State record: motorcycles only" if cycle and p.get("ohvisorunder50inches") == p.get("ohvover50inches") == "N" else ""      # a blank is no "no"
     return {"motor": True, "use": use, "note": only, "by": f"{who} state trail records" + (f" of {when[0]}" if when else "") + ", from USGS"}
+
+
+def same_ground(line, motors):
+    """The motor record this line lies on nearly from end to end: within 15 m and in the same direction, at 95 of 100 places. None: it only runs beside."""
+    kx, ky = 111320 * math.cos(math.radians(line[0][1])), 110950
+    flat = [[(x * kx, y * ky) for x, y in m["line"]] for m in motors]
+    pts = [(x * kx, y * ky) for x, y in line]
+    legs = [(a, b, math.dist(a, b)) for a, b in zip(pts, pts[1:]) if a != b]
+    whole = sum(leg[2] for leg in legs)
+    if not whole:
+        return None
+    votes, tested = {}, max(20, min(200, int(whole / 25)))
+    for n in range(tested + 1):
+        want = whole * n / tested
+        for a, b, size in legs:
+            if want <= size or (a, b, size) == legs[-1]:
+                break
+            want -= size
+        t = min(1, want / size)
+        x, y, best = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, (15.0, None)
+        for i, m in enumerate(flat):
+            for c, d in zip(m, m[1:]):
+                dx, dy = d[0] - c[0], d[1] - c[1]
+                long = math.hypot(dx, dy)
+                if not long:
+                    continue
+                k = max(0, min(1, ((x - c[0]) * dx + (y - c[1]) * dy) / long ** 2))
+                far = math.hypot(x - c[0] - k * dx, y - c[1] - k * dy)
+                if far <= best[0] and (whole < 25 or abs((b[0] - a[0]) * dx + (b[1] - a[1]) * dy) >= 0.82 * size * long):      # 35 degrees
+                    best = (far, i)
+        if best[1] is not None:
+            votes[best[1]] = votes.get(best[1], 0) + 1
+    if sum(votes.values()) < 0.95 * (tested + 1):
+        return None
+    first = max(votes, key=votes.get)
+    kinds = [(motors[i]["name"], motors[i]["source"], motors[i]["more"]) for i in votes if votes[i] > 0.1 * tested]
+    return {**motors[first], "mixed": any(k != kinds[0] for k in kinds)}      # mixed: more than one record lies under it
 
 
 def save(name, feats):
@@ -106,10 +156,30 @@ def main():
     def share(line, where):
         return sum(any((a + i, b + j) in where for i in (-1, 0, 1) for j in (-1, 0, 1)) for a, b in cells(line)) / len(line)
 
-    name_cell = {}
+    records, near_cell, barred, own_yes, drop = [], {}, {}, set(), set()               # every line an agency lists for motor use; which lie near a square; where BLM has closed a trail or not decided
 
     def name_words(name):
-        return {w for w in re.findall(r"[a-z]{3,}", (name or "").lower()) if w not in ("trail", "trails", "state", "system", "loop", "spur", "north", "south", "east", "west", "the", "and")}
+        return {w for w in re.findall(r"[a-z]{3,}|\d[\da-z]+", (name or "").lower()) if w not in GENERIC}
+
+    def whole(name):
+        """A name without what lists write differently ("West Side Rd", "Ridge 2157"), and the Forest Service's number at its end."""
+        n = re.sub(r"\brd\b", "road", re.sub(r"\brec\b\.?", "recreational", re.sub(r"\b(unknown|unnamed|no name)\b", "", (name or "").lower()))).strip()
+        number = re.search(r"(?<=[a-z]) #?(\d{3,})[a-z]?$", n)
+        words = re.findall(r"[a-z\d]+", n[:number.start()] if number else n)
+        return " ".join(w for w in words if w not in ("trail", "trails", "the")), number[1] if number else ""
+
+    def same_name(a, b):
+        """Two words in common, or the whole name the same ("Rubicon Trail", "Rubicon"; not "BLM 4206" and "BLM 4207"): the same trail."""
+        (one, n), (two, m) = whole(a), whole(b)
+        return len(name_words(a) & name_words(b)) >= 2 or bool(one) and one == two and (n.endswith(m) or m.endswith(n))
+
+    def same_trail(a, b, no):
+        """For a line on the ground of the motor trail b from end to end. no: its own record says no to motorcycles and ATVs, so only the same name, or none, will do."""
+        (one, n), (two, k) = whole(a), whole(b)
+        if not one or (one == two and (n.endswith(k) or k.endswith(n)) if no else same_name(a, b)):
+            return True
+        words = (set(one.split()) & set(two.split())) - GENERIC - {"road", "ohv", "atv", "utv", "orv"}
+        return not no and (not two or bool(words) or bool(re.search(r"\b(ohv|atv|utv|orv)s?\b", one)))
 
     def add(lines, name, source, motor=False, **more):
         """Adds the lines no earlier source already has. A source is marked only when it is finished."""
@@ -118,10 +188,11 @@ def main():
             return
         for line in lines:
             line = [[round(c[0], 6), round(c[1], 6)] for c in line]
-            if motor:
+            if motor and len(line) > 1:
                 motor_cell.update((k, more.get("use") or 1) for k in cells(line))
                 for k in cells(line):
-                    name_cell.setdefault(k, set()).update(name_words(name))
+                    near_cell.setdefault(k, set()).add(len(records))
+                records.append({"line": line, "name": name or "", "source": source, "more": {k: v for k, v in more.items() if v}})
                 if more.get("by"):
                     by_cell.update((k, more["by"]) for k in cells(line))
                 if more.get("park"):
@@ -165,7 +236,7 @@ def main():
         name = tidy(p.get("name"), p.get("trailnumber") if p.get("name") else "")
         if areas.WASHINGTON and washington.GENERIC.fullmatch(name):
             name = ""                                   # "State Government Trail" is no name
-        lines = parts(f["geometry"])
+        lines = [x for x in parts(f["geometry"]) if len(x) > 1]
         if areas.GRIDDED and not name and lines and areas.in_metro(lines[0][0]):
             continue                                    # around Denver the USGS list holds 13,000 sidewalks and park paths
         add(lines, name, "USGS", **state_motor(p))
@@ -236,15 +307,35 @@ def main():
                 f["properties"]["motor"] = False
                 f["properties"]["note"] = next((plan[s] for s in squares if s in plan), "BLM: closed to motor vehicles by its travel plan")
     for f in out:                                       # any copy of a trail BLM lists for motor use is one too
-        if f["properties"].pop("nomotor", None):
-            continue                                    # the state's own record says no to every machine: that beats any name or place, such as a foot trail beside the Silver Lake ORV area
+        no, own = f["properties"].pop("nomotor", None), f["properties"].pop("own", None)
+        if no == "all":
+            continue                                    # the record says no to every machine: that beats any name or place, such as a foot trail beside the Silver Lake ORV area
         if f["properties"].get("note", "").endswith(blm_public.NO_DECISION) or "closed to motor vehicles" in f["properties"].get("note", "") or "closed by its travel plan" in f["properties"].get("note", ""):
+            barred.update((k, 1) for k in cells(f["geometry"]["coordinates"]))
             continue                                    # beside a motor trail or not: BLM has not decided on this one, or has closed it
-        if not f["properties"].get("motor") and {"MN", "WI", "MI"} & set(areas.STATES):
-            beside = {w for a, b in cells(f["geometry"]["coordinates"]) for i in (-1, 0, 1) for j in (-1, 0, 1) for w in name_cell.get((a + i, b + j), ())}
-            if len(beside & name_words(f["properties"].get("name") or "")) < 2:
-                continue                                # one shared word is no proof ("Silver Lake" stands in every name there), nor another name than the motor trail beside it: the paved Mesabi Trail, a riding stable's loop, or a path without one
         if not f["properties"].get("motor") and share(f["geometry"]["coordinates"], motor_cell) > 0.6:
+            p, line = f["properties"], f["geometry"]["coordinates"]
+            beside = [records[n] for n in sorted({n for a, b in cells(line) for i in (-1, 0, 1) for j in (-1, 0, 1) for n in near_cell.get((a + i, b + j), ())})]
+            named = [m for m in beside if same_name(p.get("name"), m["name"])]
+            m = same_ground(line, named) or same_ground(line, beside)
+            if m and not p.get("note") and (no or not named) and same_trail(p.get("name"), m["name"], no):      # the same trail drawn twice: the agency's record holds, and it stands as the source
+                if m["mixed"]:
+                    drop.add(id(f))                     # the agency's own lines, each with its own record, are drawn in its place
+                    continue
+                p.update({"motor": True, "name": p["name"] if whole(p.get("name"))[0] else m["name"] or p.get("name") or "", "source": m["source"], **m["more"]})
+                continue
+            if no or not named:
+                if own and not no:                      # beside another trail, but its own record names machines: those, not its neighbor's
+                    p.update({"motor": True, **{k: v for k, v in own.items() if v and not p.get(k)}})
+                    own_yes.add(id(f))
+                elif not m and not no:
+                    p.setdefault("note", BESIDE)        # beside one is no proof: a foot trail, the paved Mesabi Trail
+                continue                                # two names on one ground: both lines stay, each with its own record
+            if m:
+                if m["mixed"] and not p.get("note"):
+                    drop.add(id(f))
+                    continue
+                p["source"] = m["source"]
             f["properties"]["motor"] = True
             if share(f["geometry"]["coordinates"], park_cell) > 0.6:
                 f["properties"]["park"] = next(iter(park_cell.values()))
@@ -265,6 +356,47 @@ def main():
                     f["properties"]["use"] = "Motorcycle single track"
         if not f["properties"].get("motor") and not f["properties"].get("wilderness") and share(f["geometry"]["coordinates"], undecided) > 0.6:
             f["properties"].setdefault("note", "BLM: " + blm_public.NO_DECISION)      # any copy of a trail BLM has not decided on
+    out = [f for f in out if id(f) not in drop]
+    if records:                                         # an agency's motor trail was left out as a copy of a line that has no motor use in the end: draw it after all
+        have, back = set(), {}                          # back: square -> which sources' lines were put back there
+
+        def dense(line):
+            """The line with a point at least every 20 m."""
+            full = [line[0]]
+            for a, b in zip(line, line[1:]):
+                n = int(math.hypot((b[0] - a[0]) * 80000, (b[1] - a[1]) * 111000) / 20) + 1
+                full += [[round(a[0] + (b[0] - a[0]) * i / n, 6), round(a[1] + (b[1] - a[1]) * i / n, 6)] for i in range(1, n)] + [b]
+            return full
+
+        def fine(line):
+            return [(round(x * 4000), round(y * 5600)) for x, y in line]          # about 20 m squares
+
+        for f in out:
+            if f["properties"].get("motor") and id(f) not in own_yes:
+                have.update(fine(dense(f["geometry"]["coordinates"])))
+        for m in records:
+            if len(m["line"]) < 2 or share(m["line"], barred) > 0.6:
+                continue
+            if areas.UTAH and utah.on(utah.spread(m["line"]), plan) > 0.7:
+                continue                                # BLM closed it
+            line, runs, n = dense(m["line"]), [], 0
+            gone = [not any((a + i, b + j) in have or back.get((a + i, b + j), {m["source"]}) - {m["source"]} for i in (-1, 0, 1) for j in (-1, 0, 1)) for a, b in fine(line)]
+            if sum(gone) >= 0.4 * len(gone):
+                runs = [m["line"]]
+            else:                                       # only the parts that are missing, with the point before and after
+                while n < len(line):
+                    a = n
+                    while n < len(line) and gone[n]:
+                        n += 1
+                    if n - a > 2:
+                        runs.append(line[max(0, a - 1):n + 1])
+                    n += 1
+            for run in runs:
+                out.append({"type": "Feature", "properties": {"name": m["name"], "wilderness": bool(in_wild(run[len(run) // 2])), "source": m["source"], "motor": True, **m["more"]},
+                            "geometry": {"type": "LineString", "coordinates": run}})
+                for k in fine(dense(run)):
+                    back.setdefault(k, set()).add(m["source"])
+                count["motor trails drawn beside another trail"] = count.get("motor trails drawn beside another trail", 0) + 1
     for f in out:                                       # a season or a limit is kept when an earlier source has already drawn the trail
         line = f["geometry"]["coordinates"]
         if foot_cell and not f["properties"].get("motor") and not f["properties"].get("note") and share(line, foot_cell) > 0.6:
