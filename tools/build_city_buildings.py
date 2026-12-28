@@ -65,6 +65,35 @@ CITIES = {
         ("Cherry Creek", (-104.9650, 39.7060, -104.9340, 39.7220)),
         ("The university", (-104.9700, 39.6700, -104.9550, 39.6880)),
         ("South, along the freeway", (-104.9120, 39.5980, -104.8820, 39.6600))]},
+    "redrocknv": {"osm": "nevada", "store": "NV_ClarkCo_2_B22", "year": 2022, "utm": 26911, "boxes": [              # Las Vegas
+        ("The Strip, south", (-115.2010, 36.0800, -115.1360, 36.1180)),
+        ("The Strip, north", (-115.2010, 36.1180, -115.1360, 36.1500)),
+        ("Downtown", (-115.1720, 36.1500, -115.1330, 36.1810)),
+        ("South, along the freeway", (-115.1800, 35.9950, -115.1680, 36.0130)),
+        ("Summerlin", (-115.2960, 36.1630, -115.2880, 36.1700)),
+        ("Whitney Ranch", (-115.0940, 36.0190, -115.0890, 36.0240))]},
+    "phoenix": {"osm": "arizona", "store": "AZ_MaricopaPinal_1_2020", "year": 2020, "utm": 26912, "boxes": [        # Phoenix up to the map area's edge, and Tempe
+        ("Phoenix, downtown", (-112.0900, 33.4320, -112.0550, 33.4649)),
+        ("The airport", (-112.0040, 33.4320, -111.9820, 33.4400)),
+        ("Tempe", (-111.9580, 33.4020, -111.9010, 33.4649))]},
+    "lakepleasant": {"osm": "arizona", "store": "AZ_MaricopaPinal_1_2020", "year": 2020, "utm": 26912, "boxes": [   # Phoenix north of that edge, and Scottsdale
+        ("Phoenix, midtown", (-112.0900, 33.4651, -112.0550, 33.5160)),
+        ("Camelback", (-112.0340, 33.5030, -112.0140, 33.5130)),
+        ("Scottsdale", (-111.9380, 33.4830, -111.9180, 33.5100)),
+        ("Grand Canyon University", (-112.1270, 33.5050, -112.1110, 33.5210))]},
+    "tucson": {"osm": "arizona", "store": "AZ_PimaCo_2_2021", "year": 2021, "utm": 26912, "boxes": [
+        ("Downtown", (-110.9880, 32.2140, -110.9620, 32.2430)),
+        ("The university", (-110.9620, 32.2270, -110.9400, 32.2440)),
+        ("East Broadway", (-110.9090, 32.2170, -110.8800, 32.2380))]},
+    "estacada": {"osm": "oregon", "lidar": "OR_PortlandMetro_1_B24", "year": 2024, "utm": 26910, "boxes": [              # Portland
+        ("Downtown and both sides of the river", (-122.7050, 45.4880, -122.6450, 45.5480))]},
+    "asheville": {"osm": "north-carolina", "store": "NC_Phase5_Buncombe_2017", "year": 2017, "utm": 26917, "boxes": [
+        ("Downtown", (-82.5690, 35.5850, -82.5450, 35.6030)),
+        ("The hospital", (-82.5560, 35.5700, -82.5450, 35.5800))]},
+    "royalblue": {"osm": "tennessee", "store": "USGS_LPC_TN_Eastern_2_16_B16_Del2_2016_LAS_2017", "year": 2016, "utm": 26917, "boxes": [   # Knoxville
+        ("Downtown and the university", (-83.9480, 35.9380, -83.9080, 35.9740))]},
+    "spokane": {"osm": "washington", "store": "WA_NorthEast_2_B22", "year": 2022, "utm": 26911, "boxes": [
+        ("Downtown", (-117.4400, 47.6480, -117.4001, 47.6700))]},
     "truckee": {"osm": "nevada", "store": "USGS_LPC_NV_Reno_Carson_QL1_2017_LAS_2018", "year": 2017, "utm": 26911, "boxes": [
         ("Reno, downtown", (-119.8260, 39.5100, -119.8001, 39.5445))]},
     "reno": {"osm": "nevada", "store": "USGS_LPC_NV_Reno_Carson_QL1_2017_LAS_2018", "year": 2017, "utm": 26911, "boxes": [
@@ -77,16 +106,18 @@ CITIES = {
         ("Airport", (-111.9860, 40.7960, -111.9852, 40.7968))]},
 }
 # Still a building site when the lidar was flown, and OpenStreetMap does not say when it opened: what the laser saw there is not the building.
-LATER = {"a985758940": 2025}                # opened in May 2025 (Wikipedia)
+LATER = {"a985758940": 2025,                # opened in May 2025 (Wikipedia)
+         "a2638358742": 2021}               # opened in the fall of 2021 (its developer's page), the flight was in November 2020
 LOW = 18.0               # metres: about five floors and a roof
 STEP = 3.5               # a roof this much higher than the one around it is a step of its own
 CELL = 0.5
 NOISE = (7, 18)          # classes of points a flight calls noise: see solid()
 FLOORS = 6               # with no height at all: more than five floors
 CLOSE = 1                # files at a time from the USGS server
-ROOM = 25e9              # bytes that must stay free on the disk
+ROOM = 30e9              # bytes that must stay free on the disk
 KEYS = {"b", "h", "c", "t", "s", "f", "x", "y"}      # all that a block may carry: never a name
 NOT_CITY = {"industrial", "warehouse", "silo", "storage_tank", "digester", "construction", "ruins", "roof", "grandstand", "bridge"}
+HOMES = {"apartments", "residential", "dormitory"}
 SMALL = {"house", "detached", "semidetached_house", "garage", "garages", "shed", "carport", "bungalow", "hut", "cabin", "static_caravan", "terrace"}
 ABOUT = "Outlines: © OpenStreetMap contributors, ODbL 1.0 (this file stays under it); USA Structures (FEMA, ORNL), CC BY 4.0. Heights: USGS 3DEP lidar; where a flight could not measure one, OpenStreetMap or the number of floors."
 TNM = "https://tnmaccess.nationalmap.gov/api/v1/products?"
@@ -149,7 +180,7 @@ def folder(city):
 
 def room():
     if shutil.disk_usage(HOME).free < ROOM:
-        raise SystemExit("less than 25 GB free on the disk: stopped, the next run goes on from here")
+        raise SystemExit("less than 30 GB free on the disk: stopped, the next run goes on from here")
 
 
 def bring(url, size, path):
@@ -267,19 +298,29 @@ def store(city):
             list(pool.map(one, todo))
         for a in (top, high, low):
             a[~np.isfinite(a)] = np.nan
-        true_height(low, e0, n0, city)
+        metre = true_height(low, e0, n0, city)
+        top, high, low = top * metre, high * metre, low * metre
         np.savez_compressed(done[:-4] + ".tmp.npz", at=[e0, n0], top=top, high=high, ground=low)
         os.replace(done[:-4] + ".tmp.npz", done)
         print("have", title, len(todo), "files", flush=True)
 
 
 def true_height(low, e0, n0, city):
-    """The store does not say its unit: compare the ground with USGS's own elevation. Counted from the ellipsoid it may be some 30 m off, in feet it is far off."""
-    j, i = (v[len(v) // 2] for v in np.nonzero(np.isfinite(low)))
-    lon, lat = Transformer.from_crs(city["utm"], 4326, always_xy=True).transform(e0 + i + 0.5, n0 + j + 0.5)
-    true = float(ask(f"https://epqs.nationalmap.gov/v1/json?x={lon:.6f}&y={lat:.6f}&units=Meters&wkid=4326")["value"])
-    if not abs(low[j, i] - true) < 60:
-        raise SystemExit(f"the lidar store says {low[j, i]:.0f} where the ground is at {true:.0f} m: another unit?")
+    """How many metres one unit of these heights is. The store does not say: compare the ground with USGS's own elevation at five spots. Counted from
+    the ellipsoid it may be some 30 m off, so near sea level feet and metres cannot be told apart: the tool then stops."""
+    J, I = np.nonzero(np.isfinite(low))
+    if not J.size:
+        return 1.0                             # no ground at all: nothing here can be measured, whatever the unit
+    back, fits = Transformer.from_crs(city["utm"], 4326, always_xy=True), []
+    for part in (0.1, 0.3, 0.5, 0.7, 0.9):
+        j, i = J[int(J.size * part)], I[int(J.size * part)]
+        lon, lat = back.transform(e0 + i + 0.5, n0 + j + 0.5)
+        true = float(ask(f"https://epqs.nationalmap.gov/v1/json?x={lon:.6f}&y={lat:.6f}&units=Meters&wkid=4326")["value"])
+        fits.append([abs(low[j, i] * u - true) < 60 for u in (1.0, 0.3048)])
+    metre, foot = (sum(f) >= n for f, n in zip(zip(*fits), (4, 5)))
+    if metre == foot:
+        raise SystemExit("the unit of the heights in the lidar store is not clear: look at the project's own description")
+    return 1.0 if metre else 0.3048
 
 
 def fetch(city):
@@ -610,6 +651,23 @@ class Block:
         return out
 
 
+def shaped(g, h, p):
+    """The blocks of a building known only by its height: one, or a stack that narrows where the record says that its roof is a pyramid or a dome."""
+    kind = p.get("roof:shape")
+    if kind not in ("pyramidal", "dome"):
+        return [(g, 0.0, h, 0.0)]
+    ring = np.array(g.minimum_rotated_rectangle.exterior.coords)
+    half = float(np.hypot(*np.diff(ring, axis=0)[:2].T).min()) / 2
+    roof = min(h, number(p.get("roof:height")) or half)
+    base, n = h - roof, max(2, round(roof / 6))
+    out = [(g, 0.0, base, 0.0)] if base > 2 else []
+    for i in range(n):
+        t = (i + 0.5) / n
+        k = 1 - t if kind == "pyramidal" else math.sqrt(1 - t * t)
+        out.append((affinity.scale(g, k, k, origin=g.centroid), base + roof * i / n if out else 0.0, base + roof * (i + 1) / n, 0.0))
+    return out
+
+
 def main():
     if AREA not in CITIES:
         raise SystemExit("AREA=<id> of a city in CITIES")
@@ -622,9 +680,17 @@ def main():
     to, back = (Transformer.from_crs(a, b, always_xy=True) for a, b in ((4326, city["utm"]), (city["utm"], 4326)))
     sky = Heights(city)
     osm, fema = outlines(city, to)
+    # A city may lie in two map areas: a building on their border belongs to the one that holds its middle, or it would stand there twice
+    with open(os.path.join(ROOT, "layers", "areas.json"), encoding="utf-8") as f:
+        w, s, e, n = next(a["box"] for a in json.load(f) if a["id"] == AREA)
+    everyone = [g for g, _ in osm + fema]
+
+    def ours(g):
+        x, y = back.transform(g.centroid.x, g.centroid.y)
+        return w <= x < e and s <= y < n
+    osm, fema = ([x for x in part if ours(x[0])] for part in (osm, fema))
     look = sys.argv[sys.argv.index("--look") + 1] if "--look" in sys.argv else None
     done, late, left, both = [], [], [], {}
-    everyone = [g for g, _ in osm + fema]
     tree = STRtree(everyone)
     for g, p in osm + fema:
         floors, told = number(p.get("building:levels")), number(p.get("height"))
@@ -676,7 +742,9 @@ def main():
         if "fema" in p and city["year"] < 2022:
             left.append(who | {"why": "OpenStreetMap has no building here: probably gone since the flight"})
             continue
-        if kind in NOT_CITY or p.get("man_made") and p.get("tower:type") != "atc_tower":
+        # Some volunteers call a hotel of forty floors a tower as well. A tower without floors, or a sight to visit, is not a building of floors.
+        floored = p.get("man_made") == "tower" and floors >= FLOORS and p.get("tourism") != "attraction"
+        if kind in NOT_CITY or p.get("man_made") and not floored and p.get("tower:type") != "atc_tower":
             left.append(who | {"why": "works, a store or not finished"})
             continue
         if not tall and top >= LOW:
@@ -694,23 +762,25 @@ def main():
             continue
         who["top"] = round(max(h for _, h in roofs), 1)
         if floors >= FLOORS and kind != "parking":
-            both.setdefault(kind == "apartments", []).append(top / floors)
+            both.setdefault(kind in HOMES, []).append(top / floors)
         done.append(who | {"steps": [(b.back(q), lo, hi, b.ground(q) - b.level) for q, lo, hi in steps], "s": city["year"]})
         if look:
             draw(look, b, steps, who, len(done))
     every = {k: float(np.median(v)) for k, v in both.items() if len(v) >= 5}          # too few to know: a number of floors then says nothing
     for w in late:
-        each = every.get(w["kind"] == "apartments", 0)
+        # Homes have lower floors than offices. Where the record does not say what it is, and for a parking garage, the lower figure counts, and with many floors neither
+        # does: two apartment towers in Tempe came out at 97 m that way, and their builder gives 63 to 70.
+        each = every.get(w["kind"] in HOMES, 0) if w["kind"] not in ("yes", "parking", "garage") else min(every.values(), default=0) if w["floors"] <= 10 else 0
         if w["kind"] in NOT_CITY:
             left.append(w | {"why": "works, a store or not finished"})
         elif w["told"] >= LOW or w["floors"] >= FLOORS and w["floors"] * each >= LOW:
             h = w["told"] if w["told"] >= LOW else w["floors"] * each
-            done.append(w | {"steps": [(w["g"], 0.0, h, 0.0)], "s": "told" if w["told"] >= LOW else "floors", "top": round(h, 1)})
+            done.append(w | {"steps": shaped(w["g"], h, w["p"]), "s": "told" if w["told"] >= LOW else "floors", "top": round(h, 1)})
         else:
             left.append(w | {"why": w.get("why") or f"newer than the lidar, and its {w['floors']:.0f} floors come to less than 18 m or nothing tells how high a floor is"})
     write(done, back, city)
     for k, v in both.items():
-        print(f"\na floor of {'apartments' if k else 'other buildings'} is {np.median(v):.2f} m high (middle of {len(v)}, {np.percentile(v, 10):.2f} to {np.percentile(v, 90):.2f})")
+        print(f"\na floor of {'homes' if k else 'other buildings'} is {np.median(v):.2f} m high (middle of {len(v)}, {np.percentile(v, 10):.2f} to {np.percentile(v, 90):.2f})")
     print(f"drawn {len(done)}: {sum(w['s'] == city['year'] for w in done)} measured, {sum(w['s'] == 'told' for w in done)} from a height in OpenStreetMap, "
           f"{sum(w['s'] == 'floors' for w in done)} from floors; {sum('fema' in w['p'] for w in done)} outlines from USA Structures")
     for w in sorted(done, key=lambda w: -w["top"]):
