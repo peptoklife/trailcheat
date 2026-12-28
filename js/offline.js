@@ -32,6 +32,9 @@
 
   // ---- The list of saved areas. Kept beside the pictures, so the browser clears both or neither.
   var list = [], layersAt = 0;
+  // Leave space for the final progress record even when a picture or layer
+  // fills the cache. Release it before writing the result, including on error.
+  var reserve = ROOT + 'saving-room';
   async function readList() {
     if (!(await caches.has('bcm-meta'))) return;
     var r = await (await caches.open('bcm-meta')).match(ROOT + 'saved-areas');
@@ -356,8 +359,11 @@
     show('saving');
     try { lock = await navigator.wakeLock.request('screen'); } catch (e) { /* not on this phone, or it said no */ }
     rec.problem = '';
+    rec.whole = false;
+    rec.date = Date.now();
     try {
       if (navigator.storage && navigator.storage.persist) await navigator.storage.persist().catch(function () {});
+      await (await caches.open('bcm-meta')).put(reserve, new Response(new Uint8Array(65536)));
       if (list.indexOf(rec) < 0) list.push(rec);
       await writeList();
       await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
@@ -394,6 +400,7 @@
       job.stop.abort();
     }
     try {
+      await (await caches.open('bcm-meta')).delete(reserve);
       rec.missing = (await count(rec)).length;
       rec.date = Date.now();
       rec.whole = !rec.problem && !rec.missing && !rec.layersLost;
@@ -418,22 +425,28 @@
   }
   async function remove(rec) {
     await caches.delete('bcm-area-' + rec.id);
-    list = list.filter(function (r) { return r !== rec; });
-    if (!list.length) {                     // nothing saved: leave nothing behind, the worker included
+    var remaining = list.filter(function (r) { return r !== rec; });
+    if (!remaining.length) {                     // nothing saved: leave nothing behind, the worker included
       var names = await caches.keys();
       await Promise.all(names.filter(function (n) { return /^bcm-/.test(n); }).map(function (n) { return caches.delete(n); }));
       var reg = await navigator.serviceWorker.getRegistration(ROOT);
       if (reg) await reg.unregister();
+      list = remaining;
       layersAt = 0;
       return;
     }
-    await writeList();
     var lc = await caches.open('bcm-layers'), all = await lc.match(ROOT + 'layers/areas.json');
-    if (!all) return;
-    var fields = await lc.match(ROOT + AIRPORTS);
-    if (fields && !airports.length) airports = (await fields.json()).airports || [];
-    var keep = layerFiles(await all.json(), list).map(function (f) { return ROOT + f; });
-    await Promise.all((await lc.keys()).filter(function (k) { return keep.indexOf(k.url) < 0; }).map(function (k) { return lc.delete(k); }));
+    // A partial save can fill the layer cache before it gets any pictures.
+    // Free its unshared files before writing the shorter list.
+    if (all) {
+      var fields = await lc.match(ROOT + AIRPORTS);
+      if (fields && !airports.length) airports = (await fields.json()).airports || [];
+      var keep = layerFiles(await all.json(), remaining).map(function (f) { return ROOT + f; });
+      await Promise.all((await lc.keys()).filter(function (k) { return keep.indexOf(k.url) < 0; }).map(function (k) { return lc.delete(k); }));
+    }
+    list = remaining;
+    try { await writeList(); }
+    catch (e) { list.push(rec); throw e; }
   }
   // With signal, the saved copy of the site is renewed at each visit and the layers every 3 days. Unchanged files cost a few bytes.
   async function renew() {
@@ -648,9 +661,10 @@
   }
 
   function state(rec) {
+    if (rec.missing == null) return 'Save interrupted. Tap Continue to check what is missing.';
     var n = rec.missing.toLocaleString('en-US'), most = 'Saved except ' + n + ' picture' + (rec.missing === 1 ? '' : 's');
     if (rec.whole) return 'Saved in full';
-    if (rec.missing === rec.total) return 'Nothing saved yet' + (rec.problem === 'room' ? ': this device or browser ran out of room.' : '.');
+    if (rec.missing === rec.total) return 'No pictures saved yet' + (rec.problem === 'room' ? ': this device or browser ran out of room.' : '.');
     if (rec.problem === 'room') return most + ': this device or browser ran out of room.';
     if (rec.problem === 'refused') return most + ': a map server stopped answering. Try again later.';
     if (rec.missing) return most + '.';
