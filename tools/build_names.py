@@ -114,6 +114,11 @@ PREFERRED = {
     "cochise": {"Cochise 279", "Slavin Gulch 332"}, "petrifiedforest": {"Blue Mesa", "Crystal Forest Trail", "Giant Logs Trail"},
     "chaco": {"Pueblo Alto Loop Trail", "Penasco Blanco Trail", "Bisti Trail", "South Mesa Trail"}, "jean": {"Jean Dry Lake", "Roach Dry Lake", "Teutonia Peak Trail"},
     "goldbutte": {"Gold Butte National Monument"}, "safford": {"Hot Well Dunes Recreation Area"}, "sandmountain": {"Sand Mountain Recreation Area"},
+    "williamsaz": {"Kendrick Mountain Trail", "Bill Williams Trail #21"}, "heberaz": {"General Crook Trail #140", "Military Sinkhole Trail 179"}, "kingman": {"Moss Wash OHV Trail", "Aspen Peak"},
+    "organpipe": {"Ajo Mountain Drive", "Bull Pasture Trail", "Estes Canyon Trail", "Arch Canyon Trail"}, "kofa": {"Palm Canyon Trail T300", "Signal Peak Trail"},
+    "globe": {"Sixshooter Canyon 197", "Icehouse Canyon Trail"}, "ruby": {"Atascosa Trail", "Sycamore Canyon 40", "Red Spring"}, "torc": {"Hillsboro Peak Bypass Trail #412"},
+    "elmalpais": {"Zuni-Acoma Trail", "The Narrows Rim Trail", "El Calderon Loop Trail", "Headland Trail"}, "gallup": {"Pyramid Rock Trail", "Church Rock Loop", "Large loop of the High Desert Trail System"},
+    "mescalerosands": {"Mescalero Sands North Dune OHV Area"},
     "moab": {"White Rim Road", "Hidden Valley", "Slickrock", "Elephant Hill"},
 }
 TRAILS = {"Hiking trail", "Motor trail", "Snowmobile trail", "Road or trail", "Route of several trails"}

@@ -167,6 +167,23 @@ def crosses(a, b, box):
 class Data:
     def __init__(self, box):
         self.box, self.all = box, read(box)
+        if "AZ" in areas.STATES and box[1] < areas.MEXICO[0][1]:
+            self.trim()
+
+    def trim(self):
+        """A road over the border with Mexico ends at the border: its longest piece on this side stays."""
+        south = {i for i, n in self.all["node"].items() if "lon" in n and areas.in_mexico([(n["lon"], n["lat"])])}
+        for o in self.all["way"].values():
+            if south.isdisjoint(o.get("nodes", ())):
+                continue
+            runs = [[]]
+            for i in o["nodes"]:
+                if i in south:
+                    runs.append([])
+                else:
+                    runs[-1].append(i)
+            best = max(runs, key=len)
+            o["nodes"] = best if len(best) > 1 else []
 
     def points(self, o):
         """Every point of a thing, as (lon, lat)."""
@@ -218,7 +235,7 @@ def pick(one, everywhere):
     s, w, n, e = map(float, (box or everywhere).split(","))
     d = data((w, s, e, n))
     return d, [o for k in (("node", "way", "relation") if kind == "nwr" else (kind,)) for o in d.all[k].values()
-               if o.get("tags") and fits(o["tags"], tests) and d.inside(o)]
+               if o.get("tags") and fits(o["tags"], tests) and d.inside(o) and not areas.in_mexico(d.points(o))]
 
 
 def answer(query):

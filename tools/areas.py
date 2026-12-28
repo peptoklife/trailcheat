@@ -581,6 +581,19 @@ AREAS = {     # west, south, east, north
     "jean": {"name": "Jean, Roach Dry Lake, Goodsprings and Primm", "box": (-115.80, 35.205, -115.00, 35.785), "states": ("NV", "CA")},
     "goldbutte": {"name": "Gold Butte, South Cove and Meadview", "box": (-114.20, 35.785, -113.40, 36.365), "states": ("AZ", "NV")},
     "sandmountain": {"name": "Sand Mountain and Fallon", "box": (-119.00, 39.205, -118.20, 39.845), "states": ("NV",)},
+    # Arizona and New Mexico, the next twelve (28 Dec 2026), on the same grid. gallup reaches farther west, for the town and its trails. ruby ends at the border with Mexico; the corner of organpipe south of the border holds nothing of ours.
+    "williamsaz": {"name": "Williams, Kendrick Peak and the Kaibab National Forest", "box": (-112.60, 35.205, -111.80, 35.785), "states": ("AZ",)},
+    "heberaz": {"name": "The Rim Lakes, Heber and Young", "box": (-111.00, 34.045, -110.20, 34.625), "states": ("AZ",)},
+    "kingman": {"name": "Kingman, the Hualapai Mountains and Wikieup", "box": (-114.20, 34.625, -113.40, 35.205), "states": ("AZ",)},
+    "organpipe": {"name": "Organ Pipe Cactus and Why", "box": (-113.40, 31.725, -112.60, 32.305), "states": ("AZ",)},
+    "kofa": {"name": "The Kofa Mountains, Palm Canyon and Castle Dome", "box": (-114.20, 32.885, -113.40, 33.465), "states": ("AZ",)},
+    "bouse": {"name": "Bouse, Salome and the Harcuvar Mountains", "box": (-114.20, 33.465, -113.40, 34.045), "states": ("AZ",)},
+    "globe": {"name": "Globe, the Pinal Mountains and Kearny", "box": (-111.00, 32.885, -110.20, 33.465), "states": ("AZ",)},
+    "ruby": {"name": "Ruby, Arivaca and the Atascosa Mountains", "box": (-111.80, 31.332, -111.00, 31.725), "states": ("AZ",)},
+    "elmalpais": {"name": "El Malpais, El Morro and Ramah", "box": (-108.60, 34.625, -107.80, 35.205), "states": ("NM",)},
+    "gallup": {"name": "Gallup, the Zuni Mountains and Bluewater Lake", "box": (-108.95, 35.205, -107.80, 35.785), "states": ("NM",)},
+    "torc": {"name": "Truth or Consequences, Elephant Butte and the Black Range", "box": (-107.80, 32.885, -107.00, 33.465), "states": ("NM",)},
+    "mescalerosands": {"name": "Roswell, Mescalero Sands and Bottomless Lakes", "box": (-104.60, 32.885, -103.80, 33.465), "states": ("NM",)},
     # Switzerland (26 Dec 2026): the first country outside the United States. Squares of the same size, on a grid of their own from 5.95 E, 45.81 N;
     # a few are longer or shorter at the border, so that no scrap of the country needs a square of its own. regions: the cantons, the one with the
     # most ground first (js/map.js lists a square under each of them).
@@ -790,6 +803,17 @@ VERMONT = "VT" in STATES          # vermont.py
 ARKANSAS = "AR" in STATES         # arkansas.py, through EAST below
 EAST = [m for code, m in (("WV", "west_virginia"), ("VA", "virginia"), ("KY", "kentucky"), ("MD", "maryland"), ("OH", "ohio"), ("PA", "pennsylvania"), ("TN", "tennessee"),
                           ("NC", "north_carolina"), ("AR", "arkansas"), ("OK", "oklahoma"), ("TX", "texas"), ("ME", "maine"), ("NY", "new_york"), ("MN", "minnesota"), ("WI", "wisconsin"), ("MI", "michigan")) if code in STATES]
+
+
+# The land border of Arizona with Mexico, west to east (OpenStreetMap, within 10 ft): the state file reaches a little past it, into Sonoyta and Sasabe.
+MEXICO = ((-114.76103, 32.47871), (-114.69108, 32.45763), (-114.57942, 32.42388), (-114.50377, 32.40094), (-114.34987, 32.35411), (-114.27745, 32.33199), (-114.18689, 32.30425), (-114.12970, 32.28669), (-114.04463, 32.26052), (-113.91432, 32.22027), (-113.79633, 32.18369), (-113.70675, 32.15582), (-113.58616, 32.11818), (-113.51357, 32.09546), (-113.43695, 32.07141), (-113.38031, 32.05359), (-113.25741, 32.01483), (-113.15534, 31.98251), (-113.07358, 31.95782), (-113.01605, 31.94040), (-112.93791, 31.91670), (-112.84326, 31.88790), (-112.74206, 31.85697), (-112.68162, 31.83845), (-112.61036, 31.81656), (-112.49766, 31.78183), (-112.37401, 31.74359), (-112.26814, 31.71073), (-112.16354, 31.67816), (-112.07595, 31.65079), (-112.03573, 31.63817), (-111.95122, 31.61159), (-111.81638, 31.56907), (-111.76180, 31.55182), (-111.66132, 31.52000), (-111.50627, 31.47073), (-111.39453, 31.43507), (-111.36643, 31.42632), (-111.33376, 31.41562), (-111.22630, 31.38114), (-111.16086, 31.36009), (-111.13430, 31.35153), (-111.07499, 31.33236))
+
+
+def in_mexico(points):
+    """Is all of this south of Arizona's slanting border? None of our sources describe the ground there."""
+    def south(x, y):
+        return any(a[0] <= x <= b[0] and y < a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]) for a, b in zip(MEXICO, MEXICO[1:]))
+    return "AZ" in STATES and bool(points) and all(south(x, y) for x, y in points)
 
 
 def east(what):
