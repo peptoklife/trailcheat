@@ -236,7 +236,7 @@ def main():
                 f["properties"]["motor"] = False
                 f["properties"]["note"] = next((plan[s] for s in squares if s in plan), "BLM: closed to motor vehicles by its travel plan")
     for f in out:                                       # any copy of a trail BLM lists for motor use is one too
-        if f["properties"].pop("nomotor", None):
+        if f["properties"].get("nomotor"):
             continue                                    # the state's own record says no to every machine: that beats any name or place, such as a foot trail beside the Silver Lake ORV area
         if f["properties"].get("note", "").endswith(blm_public.NO_DECISION) or "closed to motor vehicles" in f["properties"].get("note", "") or "closed by its travel plan" in f["properties"].get("note", ""):
             continue                                    # beside a motor trail or not: BLM has not decided on this one, or has closed it

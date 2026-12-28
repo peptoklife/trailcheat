@@ -79,6 +79,11 @@
       batch();
     });
   }
+  // The short startup preview can reuse the worker's validator without waiting
+  // for a worker request behind the map library. Full layers still use workers.
+  self.unpackPreview = function (text, name, digest) {
+    return decode(validatePack(text, name, digest));
+  };
   self.unpackLayer = function (text, name, digest) {
     return parse(text, name, digest).then(decode);
   };
