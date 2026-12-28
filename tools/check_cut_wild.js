@@ -2,7 +2,7 @@
 // Files built between 24f4a1f53 and the mend of in_wilderness() (tools/build_routes.py, 28 Dec 2026) can have them: build their planner file again.
 //   node tools/check_cut_wild.js <routes.json> ...      prints the file, the metres lost to a car and to a bicycle, and the largest pieces
 // Read from the finished file: pieces of one road share a point where nothing else meets, with the closure on one side.
-// Two roads that really are mapped as two and meet so are listed too. So are pieces that rightly count, well inside a wilderness: look how far the edge is (over 100 m stays refused).
+// Two roads that really are mapped as two and meet so are listed too. So are pieces that rightly count, well inside a wilderness: look how far the edge is (the middle one over 60 m stays refused).
 const fs = require('fs'), path = require('path'), W = require('../js/plan-worker.js');
 const DAYS = [15, 115, 215, 315, 415, 515, 615, 715, 815, 915, 1015, 1115, 1215];
 let files = 0;

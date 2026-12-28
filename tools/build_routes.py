@@ -974,15 +974,17 @@ def middles(pts):
     return [pts[len(pts) * k // 6] for k in range(1, 6)] if len(pts) > 5 else [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] for a, b in zip(pts, pts[1:])]
 
 
-DEEP = 100                              # metres: a road drawn this far inside a wilderness is not one that runs along its edge
+DEEP = 60                               # metres. Measured 28 Dec 2026: the middle one of the depths is 4 to 49 on roads along an edge, 140 and more where a track goes in
 
 
 def in_wilderness(wild, whole, piece):
-    """A piece that cuts() made of a way: in a wilderness if the whole way is, or if the piece lies well inside. A road along the edge (Pole Line Road, 8 m outside Cleghorn Lakes) or
+    """A piece that cuts() made of a way: in a wilderness if the whole way is, or if the piece goes well inside (the
+    middle one of its depths: it begins at the edge). A road along the edge (Pole Line Road, 8 m outside Cleghorn Lakes) or
     between two of them (Canyon Route, up to 50 m off) has pieces that only seem to lie inside, and each would be closed to motors and bicycles."""
     if all(wild.at(p) for p in middles(whole)):
         return True
-    return len(piece) < len(whole) and all(wild.at(p) and wild.edge(p) > DEEP for p in middles(piece))
+    mids = middles(piece)
+    return len(piece) < len(whole) and all(wild.at(p) for p in mids) and sorted(wild.edge(p) for p in mids)[len(mids) // 2] > DEEP
 
 
 # ---- The network
