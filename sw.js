@@ -96,6 +96,11 @@ async function site(event, url, stored) {
     return copy;
   }
   if (!copy) {
+    // Saved copies predate the cells and keep the full directory. A missing
+    // cell must trigger that fallback, never an empty layer or a network mix.
+    if (/\/layers\/area-cells(?:\/[^/]+)?\.json$/.test(url.pathname) && (offline() || fromCopy[event.clientId])) {
+      return new Response(null, { status: 503 });
+    }
     // Offline saves keep the original GeoJSON. Let map.js ask for it immediately.
     if (/\.pack\.json$/.test(url.pathname)) {
       if (offline() || fromCopy[event.clientId]) return new Response(null, { status: 404 });

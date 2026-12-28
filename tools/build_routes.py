@@ -326,6 +326,13 @@ def words(name):
     return set(re.findall(r"[a-z0-9]{3,}", name.lower())) - {"trail", "road", "loop", "the", "old", "closed", "abandoned"}
 
 
+def same_trail(one, two):
+    """Are these names of one trail? The same name but for "closed" ("A Trail", "A Trail (Closed)"), or a word in common that means something."""
+    def plain(name):
+        return [w for w in re.findall(r"[a-z0-9]+", name.lower()) if w not in ("closed", "abandoned")]
+    return plain(one) == plain(two) or bool(words(one) & words(two))
+
+
 class Records:
     def __init__(self, park_closed=False):
         self.table, self.grid, self.number = [], {}, []
@@ -432,13 +439,21 @@ class Records:
                     h[1] += off
                 left += step
             left -= d
+        closed = None                           # the best of the trails that are closed by their own name
         for r, (count, off) in hits.items():
-            share = count / max(1, n)
-            # the Forest Service's own use map outranks its road list; then the closer line
-            sure = share >= SURE and same_road(name, self.number[r])
-            rank = (sure, self.table[r][0] != "N", self.table[r][0] in ("X" if areas.ONTARIO else "RT"), share, -off / count)
-            if share >= MAYBE and (best is None or rank > best[0]):
+            row, share = self.table[r], count / max(1, n)
+            shut = row[0] == "X" and row[2:] == ["all"]
+            # an open trail of another name beside the closed one is not the closed one
+            sure = share >= SURE and same_road(name, self.number[r]) and not (shut and name and not same_trail(name, row[1]))
+            # the Forest Service's own use map outranks its road list; then the closer line. Ontario: two records of one trail, one with a season: the season holds
+            rank = (sure, row[0] != "N", row[0] in ("X" if areas.ONTARIO else "RT"), sure and areas.ONTARIO and "Closed" in str(row[3:4]), share, -off / count)
+            if share >= MAYBE and shut and (closed is None or rank > closed[0]):
+                closed = (rank, r, sure)
+            elif share >= MAYBE and not shut and (best is None or rank > best[0]):
                 best = (rank, r, sure)
+        # A use record says who may drive, not that a closed trail is open: the closure holds where the name is the trail's own, or where the way has no name and the closed line fits it as well
+        if closed and (best is None or closed[2] and (not best[2] or name or closed[0][3:] >= best[0][3:]) or closed[2] == best[2] and closed[0] > best[0]):
+            best = closed
         # BLM's route runs on over state or private land for a part of this road: then the whole piece carries that warning, not "listed"
         land = [r for r in hits if "land" in self.table[r][4:]]
         if land and blm / n >= SURE and (best is None or self.table[best[1]][0] == "B"):
@@ -660,8 +675,6 @@ def build():
                 at = i
                 continue
             rec, sure = recs.match(pts, called[name])
-            if rec is not None and recs.table[rec][2:] == ["all"] and called[name] and not words(called[name]) & words(recs.table[rec][1]):
-                sure = False                                # an open trail of another name beside the closed one
             mids = [pts[len(pts) * k // 6] for k in range(1, 6)] if len(pts) > 5 else \
                 [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] for a, b in zip(pts, pts[1:])]
             kinds = [land.at(p) for p in mids]
