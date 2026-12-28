@@ -2692,7 +2692,7 @@
     var extras = document.createElement('div');
     extras.className = 'acts';
     while (acts.firstChild) extras.appendChild(acts.firstChild);
-    ['directions', 'trip', 'save'].forEach(function (icon) {
+    ['directions', 'trip', 'eye', 'save'].forEach(function (icon) {
       var button = extras.querySelector('[data-icon="' + icon + '"]');
       if (button) acts.appendChild(button);
     });
