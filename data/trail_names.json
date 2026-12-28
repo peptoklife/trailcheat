@@ -1599,6 +1599,10 @@
      ],
      "kind": "4x4",
      "about": "In Canyonlands: no ATVs, UTVs or OHVs. It washes out: ask the park for road conditions.",
+     "road_rule": {
+      "kind": "closed",
+      "open": null
+     },
      "url": "https://www.nps.gov/cany/planyourvisit/driving.htm",
      "pages": [
       ["https://www.nps.gov/cany/planyourvisit/driving.htm", "2026-12-26"],

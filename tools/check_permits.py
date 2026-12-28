@@ -9,9 +9,11 @@ look again, for a date that is only usual, planned or guessed; "dry" or "longer"
 "more" (other official pages), "read" (the day a person or tool read it there), "aka" ([name for Search, lng, lat]), "long" (long trails that Search knows by one point
 only: said there too), "road" (also said to
 trips by car), "land" (also said on a tap on land of these names or, where it has none, of this kind), "parts" (several boxes for a long place; "box" is the one around them),
+"shape": the outline itself, polygons of rings, where boxes are too rough; "parts" then hold it (tools/west_mojave.py),
 "way" (for a rule about certain roads or trails: their lines. A trip must run along them, not only cross them).
 "from": whose words these are, where it was not simply an official page read by us (said instead of "Read on the official page"); "alert": one sentence
 for hours or closed ground without an outline, and "marks" ([lng, lat, words] at a staging area): js/place-alerts.js puts them on the map and on the riding card; "along": its motor trails carry the words "No motor vehicles from sunset to sunrise"; "trails": said on its trails only, not on roads and streets between them;
+"ebike": only on trails with this number in their "ebike" (tools/ebikes.py: 1 on BLM's list, 2 BLM says no, 3 not on the list, 4 fits only in part).
 "water": also said on a tap on a lake or creek in the box. "land" may name a wilderness too.
 "ride": a riding place. It is said on motor trails, motor routes and roads and to trips with a motor; with "foot" also on hiking trails and to
 walkers and cyclists, with "bike" to trips by bicycle, with "lines" only on a tap on a hiking trail. "foot" only where the order's own words include people on foot; "walk": the agency's own reason (damage, danger) for a road closed to vehicles whose page says nothing about walkers: a trip on foot is told to ask first. A rule for
@@ -19,7 +21,7 @@ two groups is two places, the second with "twin", the id of the first: names and
 "aside": route numbers that the words use only to say where a closure ends.
 "ground": closed to everyone, on foot too: said at any tap and pin inside, with or without a land record and whatever is switched off, and as CLOSED GROUND at the start of the name of a track in a saved file.
 "alertfor": ["foot", "bicycle"] where the closure told in "alert" is for walkers and cyclists too, ["bicycle"] for cyclists only: a trip of theirs then says it at the top. Without it an alert is for motor vehicles.
-"whom": who a closure is for, in the heading, where the order excepts some vehicles or people ("vehicles 60 inches wide or more"). "clear": lines of a road or trail the order leaves out; a trip on them
+"whom": who a closure is for, in the heading, where the order excepts some vehicles or people ("vehicles 60 inches wide or more"). "alertway": the trails an alert is about, where the boxes hold more than the closed ground; the alert comes only to a trip along them. "clear": lines of a road or trail the order leaves out; a trip on them
 is not told of the closure beside it ("clearfor": only these kinds of trip).
 "states": what a state asks of an off-highway vehicle, one sentence each ("say", "by", "link", "more", "read"). A state that is not there gets
 the words "could not be read" from js/permits.js. A rule that cannot be read on an official page is left out.
@@ -75,6 +77,19 @@ def steps(way):                                             # points along a lin
         n = max(1, math.ceil(math.hypot((b[0] - a[0]) * math.cos(math.radians(a[1])), b[1] - a[1]) * 111320 / 40))
         for i in range(n):
             yield [a[0] + (b[0] - a[0]) * (i + 0.5) / n, a[1] + (b[1] - a[1]) * (i + 0.5) / n]
+
+
+def outlined(q, shape):
+    """Is this point in one of these polygons? As outlined() in js/permits.js, without the 30 m beside it."""
+    for poly in shape:
+        odd = False
+        for ring in poly:
+            for a, b in zip(ring, ring[1:]):
+                if (a[1] > q[1]) != (b[1] > q[1]) and q[0] < (b[0] - a[0]) * (q[1] - a[1]) / (b[1] - a[1]) + a[0]:
+                    odd = not odd
+        if odd:
+            return True
+    return False
 
 
 def closing(h):
@@ -174,7 +189,12 @@ def main():
         parts = h.get("parts", [h["box"]])
         if any(not (b[0] < b[2] and b[1] < b[3]) for b in parts) or [f(b[i] for b in parts) for i, f in enumerate((min, min, max, max))] != h["box"]:
             wrong("its parts do not fit its box")
-        if any(h.get(k, 1) != 1 for k in ("ride", "foot", "bike", "road", "wild", "along", "trails", "water", "ground", "lines")):
+        if len(h.get("roads", h.get("way", []))) != len(h.get("way", [])) or h.get("highways", 0) > len(h.get("clear", [])):
+            wrong("its road names or highways do not fit its lines")
+        for ring in [q for p in h.get("shape", []) for q in p]:
+            if len(ring) < 4 or ring[0] != ring[-1] or not all(any(b[0] <= x <= b[2] and b[1] <= y <= b[3] for b in parts) for x, y in ring):
+                wrong("a ring of its shape is not closed or leaves its parts")
+        if any(h.get(k, 1) != 1 for k in ("ride", "foot", "bike", "road", "wild", "along", "trails", "water", "ground", "lines", "tight")):
             wrong("a switch is 1 or not there")
         if "twin" in h:                                     # split off from another place: the same ground and the same names
             other = next((x for x in hikes if x["id"] == h["twin"]), None)
@@ -185,9 +205,11 @@ def main():
             wrong("whom says in a few words who a closure is for")
         if "whom" not in h and h.get("ride") and any(r[0] == "Closed" and EXCEPTS.search(r[1]) for r in h["rules"]):
             wrong("its order excepts some vehicles or people: say in whom who it is for, or an ATV that may go there reads that it is closed")
-        for line in h.get("clear", []):
+        for line in h.get("clear", []) + h.get("alertway", []):
             if len(line) < 2 or any(not (w - .002 <= c[0] <= e + .002 and s - .002 <= c[1] <= n + .002) for c in line):
-                wrong("clear is what the order leaves out: lines in its box")
+                wrong("clear and alertway are lines in its box")
+        if h.get("ground") and any(b[0] < x < b[2] and b[1] < y < b[3] for line in h.get("clear", []) for x, y in line for b in h.get("parts", [h["box"]])):
+            wrong("closed ground: its boxes must leave out the lines in clear")
         if "clear" not in h and any(r[0] == "Closed" and re.search(r"(trail|roads?) (is|are) not part of", r[1]) for r in h["rules"]):
             wrong("its order leaves out a road or trail: give its lines in clear")
         if "clearfor" in h and not ("clear" in h and set(h["clearfor"]) <= {"car", "atv", "utv", "motorcycle", "bicycle", "foot"}):
@@ -256,6 +278,8 @@ def main():
         hit = {}
         for t, motor in found:
             p, g = t["properties"], t["geometry"]
+            if h.get("ebike") and p.get("ebike") != h["ebike"]:
+                continue
             if motor != bool(h.get("ride")) and not ((h.get("foot") or h.get("bike") or h.get("lines")) and not motor):
                 continue
             mine = [bare(str(p[k])) for k in ("name", "part", "also", "id") if p.get(k)]          # a route goes by its number too
@@ -268,6 +292,8 @@ def main():
             if way and not any(h["box"][0] <= c[0] <= h["box"][2] and h["box"][1] <= c[1] <= h["box"][3] and min(off(c, l) for l in way) <= 60 for line in lines for c in line):
                 continue
             if not any(b[0] <= c[0] <= b[2] and b[1] <= c[1] <= b[3] for b in parts for line in lines for c in line):
+                continue
+            if "shape" in h and not any(outlined(c, h["shape"]) for line in lines for c in line):
                 continue
             for name in fits:
                 hit.setdefault(name, set()).add(p.get("name"))
