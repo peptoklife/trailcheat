@@ -109,6 +109,7 @@ class Lines:
         self.at = collections.defaultdict(lambda: collections.defaultdict(list))         # key of the record -> cell -> pieces
         self.says = []
         for f in feats:
+            f = {**f, "properties": fetch_mvum.later(f["properties"])}
             says, g = fetch_mvum.classes(f["properties"]), f.get("geometry")
             if re.match(r"WP\d", f["properties"].get("id") or ""):          # Wolf Pen Gap: its dates were made one, so they are here too
                 says = arkansas.wolf_pen({"id": f["properties"]["id"], "name": "", **says})
@@ -209,7 +210,7 @@ def layer(raw, found, tally):
         tally["files written in another style"] += 1
     for f in d["features"]:
         p = f["properties"]
-        says = found.find(key(p), f["geometry"])
+        says = None if "more than one record" in (p.get("differ") or "") else found.find(key(p), f["geometry"])      # settled at the fetch (against() in fetch_mvum.py)
         if says == "?":
             tally["two records, not the same"] += 1
         if says in (None, "?"):             # no such record among those asked for: what an area already has, stays

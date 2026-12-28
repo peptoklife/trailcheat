@@ -89,13 +89,19 @@ PREFERRED = {
     "northumberland": {"Northumberland Forest Trails", "Hastings Heritage Trail"},
     "redrocknv": {"Calico Tanks Trail", "Calico Hills Trail", "Turtlehead Peak Trail", "Ice Box Canyon Trail", "Keystone Thrust Trail", "Pine Creek Canyon Trail", "La Madre Spring Trail",
                   "Cathedral Rock Trail", "Mary Jane Falls Trail", "Upper Bristlecone Trail", "Red Rock Scenic Drive", "Cottonwood Pass", "Red Rock Canyon National Conservation Area"},
-    "valleyoffire": {"Old Arrowhead Road", "Rainbow Vista Trail", "Elephant Rock Trail", "Valley of Fire State Park"},
+    "valleyoffire": {"Logandale Trails", "Old Arrowhead Road", "Rainbow Vista Trail", "Elephant Rock Trail", "Valley of Fire State Park"},
     "showlow": {"Maverick OHV Trail", "Los Burros Trail", "Country Club Trail", "Panorama Trail"},
     "sunriseaz": {"West Baldy Trail #94", "East Baldy Trail #95", "Railroad Grade Trail", "Thompson Trail"},
     "alpineaz": {"Escudilla National Recreation Trail #308", "Bear Wallow Trail"},
     "grandcanyon": {"Bright Angel Trail", "South Kaibab Trail", "North Kaibab Trail", "Hermit Trail"},
     "lakepleasant": {"Toms Thumb Trail", "Camelback Mountain", "Piestewa Peak"}, "phoenix": {"South Mountain Park"}, "superstitions": {"Peralta Canyon Trail", "Siphon Draw Trail"}, "mountlemmon": {"Romero Trail"},
     "cedropeak": {"La Luz 05137"}, "robledo": {"Dripping Springs Trail", "Organ Needle Trail"}, "lakehavasu": {"Crack-In-The-Mountain-Trail (Yellow)"},
+    "lakemead": {"Arizona Hot Springs", "Gold Strike Hot Springs", "Goldstrike Canyon", "Historic Railroad Trail", "Liberty Bell Arch", "River Mountains Loop", "Nellis Dunes Recreation Area"},
+    "page": {"Horseshoe Bend Trail", "Horseshoe Bend Overlook", "Cathedral Wash Trail", "Spencer Trail", "Lower Antelope Canyon Trail", "Upper Antelope Canyon"},
+    "ironwood": {"Hunter Trail", "Sunset Vista Trail"}, "tucsonmountains": {"Hugh Norris Trail", "King Canyon Trail", "Sendero Esperanza Trail", "Valley View Trail", "Signal Hill Trail"},
+    "cochise": {"Cochise 279", "Slavin Gulch 332"}, "petrifiedforest": {"Blue Mesa", "Crystal Forest Trail", "Giant Logs Trail"},
+    "chaco": {"Pueblo Alto Loop Trail", "Penasco Blanco Trail", "Bisti Trail", "South Mesa Trail"}, "jean": {"Jean Dry Lake", "Roach Dry Lake", "Teutonia Peak Trail"},
+    "goldbutte": {"Gold Butte National Monument"}, "safford": {"Hot Well Dunes Recreation Area"}, "sandmountain": {"Sand Mountain Recreation Area"},
     "moab": {"White Rim Road", "Hidden Valley", "Slickrock", "Elephant Hill"},
 }
 TRAILS = {"Hiking trail", "Motor trail", "Snowmobile trail", "Road or trail", "Route of several trails"}
@@ -115,13 +121,27 @@ def destinations():
 
 
 RIDING = "Riding place: read its rules first"      # js/permits.js knows the start of this
+OURS = {RIDING, "National forest", "State forest", "Wildlife refuge"}      # kinds that only come from the two lists kept in data/
 
 
 def riding_places():
     """Riding places by their official and usual names (data/riding_places.json, kept by hand): area -> rows for famous.json.
+    A fourth value is another kind: a hike or a scenic road that people look for by a name our lines do not carry.
     100: before a town or street that only starts the same. js/permits.js adds the rules; Search does not need them."""
     with open(os.path.join(areas.ROOT, "data", "riding_places.json")) as f:
-        return {a: [[name, RIDING, x, y, 100] for name, x, y in rows] for a, rows in json.load(f).items()}
+        return {a: [[r[0], r[3] if len(r) > 3 else RIDING, r[1], r[2], 100] for r in rows] for a, rows in json.load(f).items()}
+
+
+def unit_names(parks):
+    """National forests, parks, monuments, refuges, state forests by their full name (tools/fetch_units.py): area -> rows for famous.json,
+    which Search always has (names.json comes for the states nearby only). A park that a square's own list has keeps that row, with its box."""
+    rows = {}
+    with open(os.path.join(areas.ROOT, "data", "unit_names.json")) as f:
+        for a, units in json.load(f).items():
+            for n, k, x, y in units:
+                own = next((r for r in parks.get((a, plain(n)), []) if len(r) == 6 and r[2] <= x <= r[4] and r[3] <= y <= r[5]), None) if k == "Park" else None
+                rows.setdefault(a, []).append(own or [n, k, x, y, 100])
+    return rows
 
 
 def long_trails(folder):
@@ -209,10 +229,34 @@ def main():
                     rows.append(row)
         out[a] = rows
         highlights[a] = [row for _, row in featured.values()]
+    # A short unnamed-kind piece ("Road or trail") of a trail that runs through many squares must not come before those:
+    # Search ranks that kind above hiking trails. It stays in its square's own list. (Pacific Crest Trail, 27 Dec 2026)
+    # Five squares or more: a shorter trail elsewhere with the same name (South Rim Trail in Big Bend) is another trail and keeps its row.
+    squares = Counter(plain(r[0]) for rows in highlights.values() for r in rows if r[1] in TRAILS and len(r) == 5)
+    long = {name for name, n in squares.items() if n >= 5}
+    for a, rows in highlights.items():
+        highlights[a] = [r for r in rows if not (r[1] == "Road or trail" and len(r) == 4 and plain(r[0]) in long)]
+    by_hand = {}
     for a, rows in riding_places().items():
         if a not in highlights:
             raise SystemExit(f"data/riding_places.json: {a} is not on the map")
-        highlights[a] = [r for r in highlights[a] if r[1] != RIDING] + rows
+        by_hand[a] = rows
+    parks = {}
+    for a, rows in out.items():
+        for r in rows:
+            if r[1] == "Park":
+                parks.setdefault((a, plain(r[0])), []).append(r)
+    for a, rows in unit_names(parks).items():
+        if a in highlights:
+            by_hand[a] = by_hand.get(a, []) + [r for r in rows if r[0] not in {x[0] for x in by_hand.get(a, [])}]
+        else:
+            print(f"{a} is not on the map yet: {', '.join(r[0] for r in rows)} left out")
+    for a in highlights:                                # a square that is not on this computer has them from last time
+        names = {(r[0], r[1]) for r in by_hand.get(a, [])}
+        highlights[a] = [r for r in highlights[a] if r[1] not in OURS and (r[0], r[1]) not in names] + by_hand.get(a, [])
+        # every other park a square has ("Palo Duro Canyon"): what people type first must not wait for the long lists
+        have = {plain(r[0]) for r in highlights[a] if r[1] == "Park"}
+        highlights[a] += [r for r in out.get(a, []) if r[1] == "Park" and plain(r[0]) not in have]
     # the same landmarks once more, a file for each state (an area's first one), so that Search loads only what is near:
     # js/map.js finds the file by "namesIndex" in areas.json, and takes names.json when there is none or nothing near fits
     folder, listing = os.path.join(areas.ROOT, "layers", "names"), os.path.join(areas.ROOT, "layers", "areas.json")

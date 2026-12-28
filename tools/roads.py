@@ -161,11 +161,16 @@ def hidden(name):
 
 def closed_name(name):
     """A trail whose own name says it is closed or abandoned ("Tin Can (Starker closed)", "Plunger (abandoned?)"). It stays on the map, drawn as closed (27 Dec 2026)."""
-    return shut(name) and not private(name) and not NOT_THERE.search(name)
+    return shut(name) and not private(name) and not not_there(name)
 
 
 # Only planned, taken out, or only seen on a photo from the air: not drawn by a new build
 NOT_THERE = re.compile(r"\bproposed\b|\bobliterated\b|\bvisible from (the )?air\b", re.I)
+STAYS = {("ocotillowells", "abandoned road visible from air")}      # on the published map before that rule: nothing goes, it is drawn as closed
+
+
+def not_there(name):
+    return bool(NOT_THERE.search(name)) and (areas.AREA, name) not in STAYS
 
 
 def open_trails(features):
@@ -173,7 +178,7 @@ def open_trails(features):
     out = []
     for f in features:
         name = f["properties"].get("name") or ""
-        if NOT_THERE.search(name):
+        if not_there(name):
             continue
         if closed_name(name):
             f = {**f, "properties": {**f["properties"], "shut": True}}

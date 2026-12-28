@@ -89,6 +89,7 @@ function access(t, kind, d) {
     out.say = some.length ? 1 : -1;
     out.permit = v === 'permit'; out.ends = v === 'destination';
     out.own = OWN[kind].indexOf(k) >= 0;
+    out.plain = !c && v === 'no' && /^(motor_vehicle|vehicle|access)$/.test(k);      // a "no" for everything on wheels, without dates
     return true;
   });
   return out;
@@ -98,7 +99,8 @@ var PATH = /^(path|footway|bridleway|cycleway|steps)$/, BIG = /^(motorway|trunk|
 var F = { norec: 1, highway: 2, ground: 4, near: 8, season: 16, permit: 32, fourwd: 64, rough: 128, width: 256, tribal: 512, military: 1024, listed: 2048, narrow: 4096,
   mountain: 8192, alpine: 16384, unsigned: 32768, reserve: 65536,      // these four: Switzerland
   unlisted: 131072, wide: 262144, clear: 524288,                        // every flag has a bit of its own: say needs 32 of them
-  doubt: 1048576, cross: 2097152 };                    // listed by its agency, but Idaho Parks' record shuts this vehicle out; cross: a BLM route on land that BLM's list does not cover
+  doubt: 1048576, cross: 2097152,
+  official: 4194304, offseason: 8388608 };                    // doubt: listed by its agency, but Idaho Parks' record shuts this vehicle out; cross: a BLM route on land that BLM's list does not cover; official: on the list of the agency that runs the trail (OFFICIAL in tools/build_routes.py); offseason: along a state's trail on a day it is closed
 F.limit = F.tribal; F.ends = F.listed;             // two that mean nothing there: a limit on traffic, and a road only for those who live on it or visit
 
 // Speeds in km/h, for a car or truck: the published table of OSRM, a widely used open route finder (profiles/car.lua, read
@@ -109,7 +111,8 @@ var SPEED = { motorway: 90, motorway_link: 45, trunk: 85, trunk_link: 40, primar
 var SLOWEST = { surface: { gravel: 40, dirt: 40, rough: 20 }, tracktype: { grade1: 60, grade2: 40, grade3: 30, grade4: 25, grade5: 20 },
   smoothness: { intermediate: 80, bad: 40, very_bad: 20, horrible: 10, very_horrible: 5 } };
 function speed(cls, t) {
-  var s = cls === 'track' && t.tracktype ? 60 : SPEED[cls] || 10;
+  var s = cls === 'track' && t.tracktype ? 60 : t.kmh ? t.kmh * 0.8 : SPEED[cls] || 10;      // OSRM too takes four fifths of a posted limit; links keep their own figure below
+  if (t.kmh && /_link$/.test(cls)) s = Math.min(s, SPEED[cls]);
   Object.keys(SLOWEST).forEach(function (k) { s = Math.min(s, SLOWEST[k][t[k]] || 999); });
   return s;
 }
@@ -180,6 +183,7 @@ function sameRoad(name, rec) {
 var FIELDS = ['kind', 'name', 'symbol', 'car', 'motorcycle', 'atv', 'park', 'jeep', 'wide', 'undated', 'bars'];
 function field(rec, name) { return rec[FIELDS.indexOf(name)] || ''; }
 // same: false when a record on a main road is about another road beside it (sameRoad), which is only worth a warning
+var USES = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail', 'All vehicles'], atv: ['ATV trail', 'UTV trail', 'All vehicles'], utv: ['UTV trail', 'All vehicles'], car: ['All vehicles'] };      // kinds of trail each may use
 function judge(row, rec, flag, kind, d, same) {          // null: leave it out. Else what a metre costs, how fast, and what to say about it
   if (row[2] === 'CH') return judgeSwiss(row, rec, flag, kind, d);
   // Ontario: a trail record on an ordinary road it shares says nothing about cars and motorcycles there; on a track or path it stands, season too. Parks (4 there: no wilderness on record) are
@@ -189,7 +193,29 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
     if (park) flag &= ~4;
     if (rec && rec[0] === 'B' && kind !== 'atv' && !PATH.test(row[0]) && row[0] !== 'track') rec = null;
   }
-  var cls = row[0], t = row[1], path = PATH.test(cls), motor = MOTOR[kind], ohv = motor && kind !== 'car', a = access(t, kind, d), say = 0, sure = !(flag & 16), listed = false, doubt = false, cross = false, land = flag & 3, big = /^(motorway|trunk|primary|secondary)/.test(cls), beside = false;
+  var cls = row[0], t = row[1], path = PATH.test(cls), motor = MOTOR[kind], ohv = motor && kind !== 'car', a = access(t, kind, d), say = 0, sure = !(flag & 16), listed = false, doubt = false, tight = false, cross = false, land = flag & 3, big = /^(motorway|trunk|primary|secondary)/.test(cls), beside = false;
+  // The list of the agency that runs the trail beats OpenStreetMap for the vehicles it names. Dates, a gate, a word for this one machine and a "closed" in the name still win.
+  var list = rec && rec[0] === 'A' && sure && (path || cls === 'track') ? rec : null, onList = !!list && motor && USES[kind].indexOf(list[2]) >= 0;
+  if (rec && rec[0] === 'A') rec = null;
+  // A state's trail on a day it is closed: a path that is the trail is left out. A road or track that the trail follows may be open all the same: said, and used last. Highways and streets for cars say nothing.
+  if (rec && rec[0] === 'N') {
+    if (motor && !big && openOn(rec[2], d) && (ohv || path || cls === 'track')) {
+      if (path && sure) return null;
+      say |= F.offseason;
+    }
+    rec = null;
+  }
+  if (list) {
+    if (ohv && !onList && path) return null;         // the list has the trail for other machines
+    // Each word is read by itself here: "atv=yes" must not hide a winter closure for all motor vehicles, nor "motor_vehicle=no" that the ground is private
+    if (onList && KEYS[kind].some(function (k) {
+      var one = {};
+      if (t[k + ':conditional']) one[k + ':conditional'] = t[k + ':conditional'];
+      return access(one, kind, d).say < 0 || a.say < 0 && t[k] === 'private';
+    })) return null;
+    if (onList && a.say < 0 && a.plain) a = { say: 0, own: false, odd: a.odd, permit: false };
+    say |= F.official;
+  }
   if (a.say < 0) return null;
   if (/^motorway/.test(cls) && kind !== 'car' && !a.own) return null;
   if (rec && rec[0] === 'X' && rec[2] === 'all' && sure && path && same !== false) return null;       // a trail that is closed or abandoned by its own name
@@ -199,12 +225,12 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
     if (rec[0] === 'X') shut = true;
     else if (rec[0] === 'O') say |= F.unlisted;        // ground where motors may use only the routes on BLM's list, and this one is not on it
     else if (rec[0] === 'B') {
-      var uses = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail', 'All vehicles'], atv: ['ATV trail', 'UTV trail', 'All vehicles'], utv: ['UTV trail', 'All vehicles'], car: ['All vehicles'] }[kind];
+      var uses = USES[kind];
       var says = rec[3] ? closedNote(rec[3], d, kind) : '';
       shut = says === 'shut' || rec[2] === 'Motorcycle single track' && kind !== 'motorcycle' ||
         rec[2] === 'ATV trail' && (kind === 'utv' || kind === 'car') || rec[2] === 'UTV trail' && kind === 'car';
       listed = !says && !/State record/.test(rec[3] || '') && (rec[2] === 'open' || uses.indexOf(rec[2]) >= 0);      // open: BLM lists the road as open to every motor vehicle. A state's record is no listing by the land's own agency
-      if (says === 'width' && sure) say |= F.width;
+      if (says === 'width' && sure) { say |= F.width; tight = uses.indexOf(rec[2]) >= 0; }      // tight: listed for UTVs, and one over 50 inches may not fit: used and said, also where the map calls it a path
       cross = rec.indexOf('land', 4) > 0 && !shut;                // BLM's list has the route, and here it crosses land that the list does not cover
       named = !shut && !/State record: motor vehicles allowed/.test(rec[3] || '') && (rec[2] === 'open' || rec[2] === 'road' && !!rec[4] && rec[4] !== 'land' || uses.indexOf(rec[2]) >= 0);      // a road with bars is one BLM lists as open
     } else {
@@ -233,12 +259,12 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
   if (t.winter && kind !== 'foot' && !listed && within(1201, 331, d)) return null;      // "(Closed in Winter)" in its name, and no agency record that lists it for the day
   if (t.noatv && (kind === 'utv' || kind === 'atv' && t.noatv !== 'utv')) return null;
   if (kind === 'car' && path && !(a.say > 0 && a.own) && !(listed && (rec[0] === 'R' || rec[0] === 'T') || (listed || cross) && rec[2] === 'All vehicles')) return null;
-  if (ohv && path && !(a.say > 0 && a.own) && !listed && !doubt && !(cross && uses.indexOf(rec[2]) >= 0)) return null;
+  if (ohv && path && !(a.say > 0 && a.own) && !listed && !doubt && !tight && !onList && !(cross && uses.indexOf(rec[2]) >= 0)) return null;
   if (kind === 'bicycle' && /^(footway|steps|bridleway)$/.test(cls) && !a.own) return null;
   if (kind !== 'foot' && flag & 4 && (path || cls === 'track')) return null;            // wilderness: no motors and no bicycles
   if (motor && t.inches) {
     if (kind === 'car' && t.inches < 70 || kind === 'utv' && t.inches < 56 || kind === 'atv' && t.inches < 40 && !a.own) return null;
-  } else if (kind === 'utv' && path && !listed) say |= F.width;
+  } else if (kind === 'utv' && path && !listed && !onList) say |= F.width;
   if (kind !== 'foot' && t.smoothness === 'impassable') return null;
   if (kind === 'car' && /horrible/.test(t.smoothness || '')) say |= F.rough;
   if (kind === 'car' && t['4wd_only']) say |= F.fourwd;
@@ -250,17 +276,17 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
   var minor = path || /^(track|service|road)$/.test(cls), dirt = /^(unclassified|residential)$/.test(cls) && t.surface !== 'paved';
   if (listed) say |= F.listed;
   else if (doubt) say |= say & (F.wide | F.doubt) ? 0 : F.norec;
-  else if (a.say <= 0 && !(say & (F.unlisted | F.doubt))) {
+  else if (a.say <= 0 && !onList && !(say & (F.unlisted | F.doubt))) {
     if (ohv ? minor || dirt : kind === 'car' ? minor || dirt && land === 1 : kind === 'bicycle' && cls === 'path') say |= F.norec;
   }
-  if (kind === 'utv' && path && !listed && !doubt && !(say & F.unlisted)) say |= F.norec;      // "motor_vehicle=yes" on a path speaks of every motor vehicle: that is no record for side-by-sides
+  if (kind === 'utv' && path && !listed && !doubt && !onList && !(say & F.unlisted)) say |= F.norec;      // "motor_vehicle=yes" on a path speaks of every motor vehicle: that is no record for side-by-sides
   if (ohv && !listed && !(minor || dirt) && !(a.say > 0 && a.own)) say |= F.highway;
-  if (!land && minor && !(a.say > 0)) say |= F.ground;
+  if (!land && minor && !(a.say > 0) && !onList) say |= F.ground;
   var kmh = speed(cls, t), cost = kind === 'car' ? 20 / kmh : weight(cls, t, kind);
   // A grade 5 track can be a short cut but should not beat a maintained
   // road on a small estimated time difference. Do not inflate the ETA.
   if (kind === 'car' && cls === 'track' && t.tracktype === 'grade5') cost *= 1.25;
-  if (say & F.near && !beside || say & (F.unlisted | F.doubt) || doubt) cost *= 6;          // perhaps closed, or not settled by the record: only where nothing else gets there
+  if (say & F.near && !beside || say & (F.unlisted | F.doubt | F.offseason) || doubt) cost *= 6;          // perhaps closed, or not settled by the record: only where nothing else gets there
   if (a.ends) cost *= 4;                         // for people going to a place on it, not for passing through
   if (say & F.ground) cost *= 1.6;
   if (say & F.norec && !doubt) cost *= 1.25;
@@ -474,7 +500,7 @@ function piece(g, e, from, to) {
   return back ? out.reverse() : out;
 }
 function tell(g, w, way, a, b) {           // a found way, as the page needs it
-  var out = { ok: true, metres: 0, secs: 0, parts: [], sums: {}, gates: 0, fords: 0, seasons: [], via: [], off: [a.far, b.far], ends: [a.at, b.at] }, names = new Map(), seen = {};
+  var out = { ok: true, metres: 0, secs: 0, parts: [], sums: {}, gates: 0, fords: 0, seasons: [], lists: [], offs: [], via: [], off: [a.far, b.far], ends: [a.at, b.at] }, names = new Map(), seen = {};
   Object.keys(F).forEach(function (k) { out.sums[k] = 0; });
   way.forEach(function (s, n) {
     var e = s[0], m = Math.abs(s[2] - s[1]) * g.len[e], say = w.say[e], line = piece(g, e, s[1], s[2]);
@@ -482,6 +508,8 @@ function tell(g, w, way, a, b) {           // a found way, as the page needs it
     out.metres += m;
     out.secs += m / (w.kmh[e] / 3.6);
     Object.keys(F).forEach(function (k) { if (say & F[k]) out.sums[k] += m; });
+    if (say & F.offseason) { var o = g.recs[g.rec[e]][1]; if (o && out.offs.indexOf(o) < 0) out.offs.push(o); }
+    if (say & F.official && out.lists.indexOf(g.recs[g.rec[e]][3]) < 0) out.lists.push(g.recs[g.rec[e]][3]);
     if (say & F.season) { var t = g.rows[g.row[e]][1], r = g.recs[g.rec[e]]; if (r && r.r && r.r.nodates && out.seasons.indexOf(NODATES) < 0) out.seasons.unshift(NODATES); Object.keys(t).forEach(function (k) { if ((/conditional$/.test(k) || k === 'seasonal') && out.seasons.indexOf(t[k]) < 0 && out.seasons.length < 3) out.seasons.push(t[k]); }); }
     var bare = !!(say & (F.norec | F.near | F.alpine | F.unlisted | F.wide | F.doubt | F.cross)), last = out.parts[out.parts.length - 1];
     if (last && last.bare === bare) last.line = last.line.concat(line.slice(1)); else out.parts.push({ bare: bare, line: line });

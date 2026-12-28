@@ -176,7 +176,82 @@ if (before < 0) {
   }));
   console.log(seen.size + ' different records: popup, filter and planner differ ' + split + ' times; the kept records are wrong ' + cases + ' times');
 }
+// ---- Limits in a note (width, dates, one kind of machine): the ride view as js/ride.js really filters it, the planner and the popup's rows
+// Kept because a review asked: a UTV on a road that BLM lists and Idaho Parks limits to 50 inches. Hidden in the ride view, so never on a route.
+let limits = 0, limited = 0;
+if (before < 0) {
+  Object.assign(says, { '!=': a => a[0] !== a[1] });
+  const part = (from, to) => { const i = ride.indexOf(from), j = ride.indexOf(to, i); if (i < 0 || j < 0) throw new Error('js/ride.js has no ' + from); return ride.slice(i, j); };
+  // what filters() leans on, cut out of the file: the words it reads, the dates, the note's reading and the filters themselves
+  const view = vm.runInContext('(function (B, VEHICLES) { var kind, dayIs, notes, on = true, day = { value: "" };\n' + part('  var ASK =', '  function today') + part('  function today', '  function dayNumber') +
+    'function dayNumber() { return dayIs; }\n' + part('  // "06/16-09/14" in the data', '  // BLM words like') + part('  function month(', '  function limitsSeen') + part('  function limitsSeen', '  function narrow') +
+    part('  function filters()', '  // ---- A closure wins over a record') + 'return { at: function (k, d) { kind = k; dayIs = d; return filters(); }, words: B.closedWords, wide: B.utvWidth }; })', box);
+  const has = (e, p) => !Array.isArray(e) ? e : e[0] === 'has' ? e[1] in p : e[0] === 'literal' || e[0] === 'get' ? run(e, p) : ['all', 'any', '!', 'in', '==', '!=', '<=', '>='].includes(e[0]) ? says[e[0]](e.slice(1).map(x => has(x, p))) : run(e, p);
+  const words = ['BLM: ', 'State record: '].flatMap(by => [48, 50, 60, 65].map(w => by + 'Only vehicles ' + w + ' inches wide or less'))
+    .concat(['State record: Closed January 1 - July 31', 'BLM: Closed December 1 - April 15', 'BLM: Closed December 1 - April 15. Only vehicles 50 inches wide or less', 'State record: Only vehicles 50 inches wide or less. Closed March 1 - May 22']);
+  const lines = words.flatMap(note => [['roads_added', { open: true, kind: 'open', note }], ['roads_added', { kind: 'other', note }]]
+    .concat(['ATV trail', 'UTV trail', 'All vehicles'].map(use => ['trails', { motor: true, use, note }])));
+  lines.forEach(([l, raw]) => {
+    const p = box.VEHICLES.barred({ ...raw }), rec = ['B', '', p.use || (p.open ? 'open' : 'road'), p.note].concat(p.bars ? [p.bars] : []);
+    if (p.open) rec[2] = 'road';                // as tools/build_routes.py writes a road with a note
+    const B = { width50: NARROW, held: n => n === l ? [{ properties: p }] : [] }, site = view(B, box.VEHICLES);
+    ['car', 'utv', 'atv', 'motorcycle'].forEach(kind => DAYS.concat(1225).forEach(d => {
+      const f = site.at(kind, d), j = box.judge(['track', {}], rec, 1, kind, d), path = box.judge(['path', {}], rec, 1, kind, d);
+      const on = l === 'trails' ? (has(f.blm, p) ? 'green' : has(f.unsure, p) ? 'dashed' : 'hidden') : has(f.open, p) ? 'green' : has(f.askOpen, p) ? 'dashed' : has(f.roads, p) ? 'plain' : 'hidden';
+      limited++;
+      const wrong = [];
+      // An ATV trail is drawn dashed for a UTV ("not listed, ask about width"); the planner is stricter and keeps off it.
+      if ((on === 'hidden') !== !j && !(on === 'dashed' && !j && kind === 'utv' && p.use === 'ATV trail')) wrong.push('ride view ' + on + ', planner ' + (j ? 'goes there' : 'keeps off'));
+      if (l === 'trails' && kind !== 'car' && !path !== !j) wrong.push('planner: a track ' + (j ? 'yes' : 'no') + ', a path ' + (path ? 'yes' : 'no'));
+      if (j && on !== 'green' && j.say & box.F.listed) wrong.push('ride view ' + on + ', planner says listed');
+      if (kind === 'utv' && /Only vehicles (48|50) /.test(p.note) && (j || on === 'green' || (on !== 'hidden' && p.use !== 'ATV trail'))) wrong.push('a UTV over 50 inches: ' + on + (j ? ', routed' : ''));
+      const fits = l === 'trails' && kind === 'utv' && !!j && (p.use === 'UTV trail' || p.use === 'All vehicles') && /Only vehicles/.test(p.note);
+      if (l === 'trails' && kind === 'utv' && !!site.wide(p) !== fits) wrong.push('popup width words "' + site.wide(p) + '", planner ' + (j ? 'goes there' : 'keeps off'));
+      const shut = [...p.note.matchAll(/Closed (\w+) (\d+) - (\w+) (\d+)/g)].some(m => { const n = (w, x) => ('JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(w.slice(0, 3)) / 3 + 1) * 100 + +x, a = n(m[1], m[2]), b = n(m[3], m[4]); return a <= b ? d >= a && d <= b : d >= a || d <= b; });
+      const row = site.words(p.note, { day: d, text: 'that day' });
+      if (shut !== /^closed on that day, listed \d\d\/\d\d to \d\d\/\d\d$/.test(row) || !shut && row) wrong.push('popup row "' + row + '" on a day that is ' + (shut ? 'closed' : 'open'));
+      if (wrong.length && limits++ < 8) console.log('A LIMIT READ TWO WAYS', kind, d, JSON.stringify(p), wrong.join('; '));
+    }));
+  });
+  const row = (note, d) => view({ width50: NARROW, held: () => [] }, box.VEHICLES).words(note, { day: d, text: 'X' });
+  [['BLM: Closed Dec 1 - Apr 15', 1227, 'closed on X, listed 04/16 to 11/30'], ['BLM: Closed March 1 - February 28', 1227, 'closed on X'], ['BLM: Closed January 1 - February 28. Closed November 1 - December 31', 115, 'closed on X, listed 03/01 to 10/31'],
+    ['BLM: Closed March 25 - May 15 5:00AM - 9:00AM', 401, 'closed at some hours on X, listed at all hours 05/16 to 03/24'], ['BLM: Closed April 1 - May 31. Closed September 1 - October 31', 415, 'closed on X, listed 11/01 to 03/31 and 06/01 to 08/31'], ['BLM: Closed January 1 - December 31', 415, 'closed on X'], ['', 415, '']]
+    .forEach(([note, d, want]) => { const got = row(note, d); if (got !== want) { limits++; console.log('A ROW READ WRONG', note, d, '|', got, '| not', want); } });
+  console.log(limited + ' limits in notes: ride view, planner and popup differ ' + limits + ' times');
+}
+// ---- The list of the agency that runs a trail beats OpenStreetMap (OFFICIAL in tools/build_routes.py), for the vehicles it names and no others
+let lists = 0;
+if (before < 0) {
+  const F = box.F, go = (tags, rec, kind, o = {}) => box.judge([o.cls || 'path', tags], rec, o.flag || 0, kind, o.day || 715), t = (n, ok) => { if (!ok) { lists++; console.log('OFFICIAL LIST', n); } };
+  const utv = ['A', 'BW 12', 'UTV trail', 'hatfield'], atv = ['A', 'BW 12', 'ATV trail', 'hatfield'], bike = ['A', 'BW 12', 'Motorcycle single track', 'hatfield'], osm = { motor_vehicle: 'no', atv: 'yes', motorcycle: 'yes' };
+  const said = j => j && j.say & F.official && !(j.say & (F.listed | F.norec | F.ground | F.width | F.doubt));
+  ['atv', 'utv', 'motorcycle'].forEach(k => { t('on the list, "no" in OpenStreetMap: ' + k, said(go(osm, utv, k))); t('on a track: ' + k, said(go({ access: 'no' }, utv, k, { cls: 'track' }))); });
+  t('without the list', go(osm, null, 'utv') === null);
+  t('a car is not on it', go({ motor_vehicle: 'no' }, utv, 'car') === null && go({ motor_vehicle: 'no' }, utv, 'car', { cls: 'track' }) === null);
+  t('a UTV on an ATV trail', go(osm, atv, 'utv') === null && go({ motor_vehicle: 'yes' }, atv, 'utv') === null);
+  t('an ATV on a motorcycle trail', go(osm, bike, 'atv') === null && said(go(osm, bike, 'motorcycle')));
+  t('a word for this one machine', go({ atv: 'no' }, utv, 'atv') === null && go({ ohv: 'no' }, utv, 'utv') === null);
+  t('private stays private', go({ motor_vehicle: 'private' }, utv, 'utv') === null && go({ access: 'private' }, utv, 'atv') === null);
+  const shut = { 'motor_vehicle:conditional': 'no @ (Dec 1-Mar 31)' };
+  t('a dated closure', go(shut, utv, 'utv', { day: 115 }) === null && said(go(shut, utv, 'utv')));
+  t('a dated closure over a plain "no"', go({ ...shut, motor_vehicle: 'no' }, utv, 'utv', { day: 115 }) === null);
+  t('a dated closure behind "atv=yes"', go({ ...shut, atv: 'yes' }, utv, 'atv', { day: 115 }) === null && said(go({ ...shut, atv: 'yes' }, utv, 'atv')));
+  t('private behind a plain "no"', go({ motor_vehicle: 'no', access: 'private' }, utv, 'utv') === null);
+  t('closed to UTVs by its name', go({ ...osm, noatv: 'utv' }, utv, 'utv') === null);
+  t('too narrow', go({ ...osm, inches: 50 }, utv, 'utv') === null);
+  t('in wilderness', go(osm, utv, 'utv', { flag: 4 }) === null);
+  t('a line only near the list', go(osm, utv, 'utv', { flag: 16 }) === null);
+  t('a public road beside it says nothing', !(go({}, utv, 'utv', { cls: 'residential' }).say & F.official));
+  t('a walker hears of the permit', go({}, utv, 'foot').say & F.official);
+  const N = ['N', 'State trail', '11/01-03/31'], off = j => !!(j && j.say & F.offseason);
+  t('closed season: path left out', go({ atv: 'yes' }, N, 'atv', { day: 115 }) === null && go({ atv: 'yes' }, N, 'atv') && !off(go({ atv: 'yes' }, N, 'atv')));
+  t('closed season: track and small road said', off(go({}, N, 'atv', { cls: 'track', day: 115 })) && off(go({}, N, 'car', { cls: 'track', day: 115 })) && off(go({}, N, 'utv', { cls: 'unclassified', day: 1101 })) && !off(go({}, N, 'atv', { cls: 'track' })));
+  t('closed season: not said to cars on streets, on highways or on foot', !off(go({}, N, 'car', { cls: 'residential', day: 115 })) && !off(go({}, N, 'atv', { cls: 'secondary', day: 115 })) && !off(go({}, N, 'foot', { day: 115 })) && go({}, N, 'foot', { day: 115 }));
+  const gated = box.stopped(['x', 'gate', { access: 'private' }], 'utv', 715);
+  t('a locked gate still stops', gated);
+  console.log('the official list over OpenStreetMap: ' + (lists ? lists + ' WRONG' : 'OK'));
+}
 if (process.argv.includes('--show')) console.log(shown.slice(0, 25).join('\n'));
 if (sample.length) console.log(sample.length + ' routes in the sample: ' + asked + ' compared, ' + none + ' without a record there, ' + gone + ' no longer in the files');
 if (gone > sample.length / 4) console.log('TOO MANY are gone: ask for a new sample (tools/check_vehicles.py --ask)');
-process.exitCode = shown.length || split || cases || gone > sample.length / 4 ? 1 : 0;
+process.exitCode = shown.length || split || cases || limits || lists || gone > sample.length / 4 ? 1 : 0;

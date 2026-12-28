@@ -12,6 +12,7 @@ import json
 import math
 import os
 import re
+import subprocess
 
 import areas
 import roads
@@ -24,7 +25,7 @@ ASIDE = re.compile(r"\s*\((?:[^()]*\b(?:closed|permit|private|do not enter|no mo
 
 def clean(name):
     """OpenStreetMap writes "(Closed)" and "(Permit Required)" into names: that is no name, and the agency's record decides."""
-    return " ".join(re.sub(r"^(?:95\d{3}|\d{4}-LV|4104): +", "", ASIDE.sub("", (name or "").strip().split("\r\n")[0]), flags=re.I).split())      # BLM Nevada's numbers, as in roads.public()
+    return " ".join(re.sub(r"^(?:95\d{3}|\d{4}-LV|4104): +", "", ASIDE.sub("", roads.MARKS.sub("", (name or "").strip()).split("\r\n")[0]), flags=re.I).split())      # BLM Nevada's numbers, as in roads.public()
 
 
 def plain(name):
@@ -291,13 +292,27 @@ def put(feats, trails=False):
 
 
 OTHERS = {"Tribal land", "Military land", "Local government land"}
-_land = None
+# Squares where BLM's national land layer says BLM runs the ground that our file gives to Reclamation (San Joaquin River Gorge; asked at every route on December 27, 2026)
+BLM_RUNS = {"huntingtonlake": {"Bureau of Reclamation land"}}
+_land, _boxes = None, []      # _boxes: the squares whose land file is known and names everything but private land
 SLIVER = 30.0       # metres: a line that only brushes a border is not cut there
 
 
+def land_of(area):
+    """The land records of a neighbor, also when this copy of the project does not have that square's files on disk: then as last committed."""
+    path = "data/land.geojson" if area == "granite" else f"data/{area}/land.geojson"
+    if os.path.exists(os.path.join(areas.ROOT, path)):
+        with open(os.path.join(areas.ROOT, path)) as f:
+            return json.load(f)["features"]
+    r = subprocess.run(["git", "-C", areas.ROOT, "show", "HEAD:" + path], capture_output=True)
+    return json.loads(r.stdout)["features"] if r.returncode == 0 else []
+
+
 def ground(points):
-    """Whose land each point is on: S state, P private, B BLM, T tribal, military or local land, O another manager (national forest, park), "" not known."""
-    global _land
+    """Whose land each point is on: S state, P private, B BLM, T tribal, military or local land, O another manager (national forest, park), "" not known.
+    N: in Oregon, Washington and Montana our land file has all of BLM's land and no private land, so ground that is not in it is not BLM's. Asked of BLM's own
+    layer on December 27, 2026: private at 203 of 209 places. In the other states such ground is a gap at a border (Utah: BLM land at 58 of 62) and stays unknown."""
+    global _land, _boxes
     import numpy
     import shapely
     from shapely.geometry import shape
@@ -306,16 +321,19 @@ def ground(points):
         # The land records stop at the edge of the square, and a line may run on past it: the squares around it know the rest
         w, s, e, n = areas.BOX
         around = [i for i, a in areas.AREAS.items() if i != areas.AREA and a["box"][0] <= e and a["box"][2] >= w and a["box"][1] <= n and a["box"][3] >= s]
-        more = [os.path.join(areas.ROOT, "data", i, "land.geojson") for i in around]
         feats = load("land")
-        for path in more:
-            if os.path.exists(path):
-                with open(path) as f:
-                    feats += json.load(f)["features"]
+        _boxes = [areas.BOX] if {"OR", "WA", "MT"} & set(areas.STATES) else []
+        for i in around:
+            got = land_of(i)
+            if not got and os.path.isdir(os.path.join(areas.ROOT, "layers", i)):
+                print("land records of the neighbor", i, "are not in this copy: lines past that edge are not cut there")
+            feats += got
+            if got and {"OR", "WA", "MT"} & set(areas.AREAS[i].get("states", ("OR",))):
+                _boxes.append(areas.AREAS[i]["box"])
         for f in feats:
             kind = f["properties"].get("kind") or ""
             shapes.append(shape(f["geometry"]).buffer(0))
-            whose.append("S" if kind.startswith("State") else "P" if kind == "Private land" else "B" if kind == "BLM land" else "T" if kind in OTHERS else "O")
+            whose.append("S" if kind.startswith("State") else "P" if kind == "Private land" else "B" if kind == "BLM land" or kind in BLM_RUNS.get(areas.AREA, ()) else "T" if kind in OTHERS else "O")
         _land = shapely.STRtree(shapes), whose
     tree, whose = _land
     got = [""] * len(points)
@@ -323,6 +341,7 @@ def ground(points):
         at, which = tree.query(shapely.points(numpy.array([p[:2] for p in points])), predicate="intersects")
         for i, j in zip(at.tolist(), which.tolist()):
             got[i] = got[i] or whose[j]
+        got = [g or ("N" if any(w <= p[0] <= e and s <= p[1] <= n for w, s, e, n in _boxes) else "") for g, p in zip(got, points)]
     return got
 
 
@@ -358,12 +377,14 @@ def by_land(line):
 
 
 def across(feats, trails=False):
-    """BLM's list speaks for BLM land only. A route it lists as open is cut at the border of state, private, tribal, military and local land, and
-    the piece there is not shown as listed open: "via" says whose land it crosses. So are the well-known 4x4 routes where BLM's list has a gap."""
+    """BLM's list speaks for BLM land only. A route it lists as open is cut at the border of land that BLM does not manage, and
+    the piece there is not shown as listed open: "via" says whose land it crosses. In a national forest the motor vehicle use map has its own lines. So are the well-known 4x4 routes where BLM's list has a gap."""
     out, km = [], {}
     for f in feats:
         p, g = f["properties"], f.get("geometry")
-        listed = p.get("motor") and p.get("source") == "BLM" and not p.get("wilderness") if trails else p.get("open")
+        # a line drawn by USGS or OpenStreetMap that took its kinds and dates from BLM's record (fetch_trails.py) is BLM's listing too
+        blm = p.get("source") == "BLM" or p.get("source") in ("USGS", "OpenStreetMap") and not p.get("by") and (p.get("use") or (p.get("note") or "").startswith("BLM: ")) and "State record" not in (p.get("note") or "")
+        listed = p.get("motor") and blm and not p.get("wilderness") if trails else p.get("open")
         if listed and g and g["type"] == "MultiLineString":
             feats_in = [{**f, "geometry": {"type": "LineString", "coordinates": line}} for line in lines(g)]
             out += across(feats_in, trails)
@@ -376,8 +397,8 @@ def across(feats, trails=False):
             continue
         for w, piece in by_land(line):
             q = dict(p)
-            if listed and w in ("S", "P", "T"):
-                q["via"] = "O" if w == "T" else w
+            if listed and w in ("S", "P", "T", "O", "N"):
+                q["via"] = w if w in ("S", "P") else "O"
                 if not trails:
                     q.pop("open", None)
                     q["kind"] = "other"
@@ -411,7 +432,7 @@ def whole(feats):
                 if p.get("off"):
                     p["name"] = None
             elif p.get("kind") == "other" and not p.get("differs") and (not p.get("note") or p["note"].startswith("OpenStreetMap: ")):
-                p["via"] = p.get("via") or ground([line[len(line) // 2]])[0].replace("T", "O") or "O"
+                p["via"] = p.get("via") or ground([line[len(line) // 2]])[0].replace("T", "O").replace("N", "O") or "O"
                 if p["via"] == "B" and p.get("beside"):      # BLM's own line runs along it, all open: the same road drawn twice
                     del p["via"]
                     p.update(kind="open", open=True)
