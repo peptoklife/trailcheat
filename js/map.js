@@ -1662,7 +1662,7 @@
   // Riding parks that sell a permit and publish their own maps, which we never copy. The files only say which park ("park": "hatfield", written
   // by the state's tool): the words and the addresses stand here, so nothing in a data file can become a link. A new park needs a line here.
   var PARKS = {
-    hatfield: { say: 'Hatfield-McCoy trails. This map is partial, and lines may have moved since they were recorded. Every rider needs a permit.',
+    hatfield: { say: 'Hatfield-McCoy trails. This map is partial, and lines may have moved since they were recorded. Every rider needs a permit. Daylight only.',
       links: [['Current Hatfield-McCoy maps', 'https://trailsheaven.com/trail-maps/'], ['How to get a permit', 'https://trailsheaven.com/how-to-get-a-permit/']] },
     windrock: { say: 'Windrock Park: private land, pay to ride. Its trails are not on this map. Every rider needs a permit.',
       links: [['Windrock Park: current map', 'https://windrockpark.com/'], ['Windrock permits', 'https://windrockpark.com/permits/']] },

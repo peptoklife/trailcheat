@@ -18,6 +18,8 @@ What is in it: js/plan-worker.js reads it, see unpack() there.
                           then, as far as there is something to say: park (which permit), jeep, wide, undated (fetch_mvum.classes(); judge() in js/plan-worker.js)
                           ["B", name, use, note]  BLM motor trail; use "road": a road with a limit, "open": a road BLM lists as open to all    ["X", name]  listed closed (Forest Service level 1, or BLM)
                           ["X", name, "all"]  a trail whose own name says closed or abandoned: on no route, for walkers neither
+                          ["A", name, use, list]  a trail on the official list of the agency that runs it (OFFICIAL below): that list beats OpenStreetMap for the vehicles it names
+                          ["N", name, dates]  a state's motor trail that is closed on these days (tools/seasons.py). Any other record that fits as well goes before it
                           ["S", class, shut]  Switzerland (swisstopo): 1 hiking, 2 mountain, 3 alpine trail, 4 via ferrata, 0 none; shut: 1 = closed to vehicles, 2 = traffic limited in some way, 3 = closed
   land    "CH" for a Swiss square: js/plan-worker.js then goes by the rules there (judgeSwiss). "ON": Ontario, the American rules with a few of its own
   nodes   ends and junctions; edges run between them. Numbers are packed (variable length, base64).
@@ -147,6 +149,10 @@ def tidy(t):
     wide = [w for w in wide if w and w <= 80]                 # wider than that and everything here fits
     if wide:
         out["inches"] = min(wide)
+    if BIG.match(t["highway"]):          # the posted limit, for the driving time: speed() in js/plan-worker.js
+        limit = re.fullmatch(r"(\d+)( mph)?", t.get("maxspeed", "").strip())
+        if limit and int(limit[1]):
+            out["kmh"] = round(int(limit[1]) * (1.609 if limit[2] else 1) / 5) * 5
     one = t.get("oneway")
     if one in ("yes", "true", "1", "-1") or t["highway"] == "motorway" or t.get("junction") in ("roundabout", "circular"):
         out["oneway"] = "-1" if one == "-1" else "yes"
@@ -281,6 +287,35 @@ def blm_record(name, p):
     return out + ([bars(p)] if bars(p) else []) + (["land"] if p.get("via") in ("S", "P", "O") or name == "trails" and p.get("via") else [])
 
 
+# Official trail lists: {"park" of the trail: (how its "by" begins, what the site says is in LISTS of js/plan.js)}. Only for an agency that runs the trails itself.
+# There a plain "no" of OpenStreetMap for motor vehicles gives way for the vehicles the list names; a closure with dates, a gate, a word for that one machine and a
+# "closed" in the name still win (judge() in js/plan-worker.js). Other states' lists are for information only and stay out of the planner.
+OFFICIAL = {"hatfield": "West Virginia Trail Inventory"}         # the Hatfield-McCoy Regional Recreation Authority's own lines, in the state's inventory
+
+
+def official(p):
+    """["A", name, use, list] for a trail of layers/<id>/trails.json that stands on such a list with its vehicles, else None."""
+    by = OFFICIAL.get(p.get("park"))
+    if not by or not p.get("motor") or p.get("wilderness") or p.get("shut") or p.get("status") == "Closed" or not (p.get("by") or "").startswith(by) \
+            or p.get("use") not in ("Motorcycle single track", "ATV trail", "UTV trail", "All vehicles") or re.search(r"closed", p.get("note") or "", re.I):
+        return None
+    return ["A", p.get("name") or "", p["use"], p["park"]]
+
+
+def season(p):
+    """["N", name, "11/01-03/31"] for a motor trail on a state's list with closed days in its note. The list opens nothing in the planner, but its closed days count."""
+    if not p.get("by") or not p.get("motor") or p.get("wilderness"):
+        return None
+    days = re.findall(r"\bclosed ([a-z]{3,9}) (\d+) - ([a-z]{3,9}) (\d+)", p.get("note") or "", re.I)
+    when = lambda m, d: f"{datetime.datetime.strptime(m[:3], '%b').month:02d}/{int(d):02d}"
+    return ["N", p.get("name") or "", ",".join(when(a, b) + "-" + when(c, d) for a, b, c, d in days)] if days else None
+
+
+# Private roads whose owner's own rules OpenStreetMap does not hold, by name and area: these words replace the map's.
+# Mount Washington Auto Road, read 27 Dec 2026: mt-washington.com/atvs-utvs ("Open to ATVs / UTVs to share the road", by reservation; "No dirt bikes or trail bikes allowed"),
+# /vehicle-restrictions ("No bicycles"), /hours-and-dates-of-operation (cars from early April, at first on weekends only, to October 31). The rest is said by layers/permits.json.
+OWNERS = {("whitemountains", "Mount Washington Auto Road"): {"bicycle": "no", "motorcycle": "no", "motor_vehicle:conditional": "no @ (Nov 1-Mar 31)"}}
+
 PARK_CLOSED = re.compile(r"Park list, [^:]+: closed\b")          # tennessee.py: trails the Smokies had closed on the day of the copy
 
 
@@ -344,8 +379,12 @@ class Records:
                     add(["X", name] if CLOSED_ROAD.search(name) else ["X", name, "all"], f["geometry"])
                 elif p.get("status") == "Closed":
                     add(["X", p.get("name") or ""], f["geometry"])
+                elif official(p):
+                    add(official(p), f["geometry"])
                 elif (not areas.ONTARIO or p.get("src") == "ONT") and blm_record("trails", p):
                     add(blm_record("trails", p), f["geometry"])
+                elif season(p):
+                    add(season(p), f["geometry"])
             for f in layer("roads_added", area):
                 p = f["properties"]
                 if p.get("kind") == "closed":
@@ -397,7 +436,7 @@ class Records:
             share = count / max(1, n)
             # the Forest Service's own use map outranks its road list; then the closer line
             sure = share >= SURE and same_road(name, self.number[r])
-            rank = (sure, self.table[r][0] in ("X" if areas.ONTARIO else "RT"), share, -off / count)
+            rank = (sure, self.table[r][0] != "N", self.table[r][0] in ("X" if areas.ONTARIO else "RT"), share, -off / count)
             if share >= MAYBE and (best is None or rank > best[0]):
                 best = (rank, r, sure)
         # BLM's route runs on over state or private land for a part of this road: then the whole piece carries that warning, not "listed"
@@ -538,6 +577,7 @@ def build():
     ways, used = [], {}
     for w in raw["ways"].values():
         t = w["tags"]
+        t.update(OWNERS.get((areas.AREA, t.get("name")), {}))
         line = [n for n in w["nodes"] if n in place]
         town = in_town(place[line[0]]) if line else False
         if (areas.SWITZERLAND or areas.ONTARIO) and (nobody(t) or t.get("service") in ("driveway", "parking")):
