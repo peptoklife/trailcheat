@@ -924,7 +924,7 @@ def places():
         import colorado
         rows = [r for r in rows if colorado.public_name(r[0]) == r[0]]
     guessed, sure = ({n.lower() for f in layer("trails") if f["properties"].get("motor") and (f["properties"].get("about") == BY_NAME) == only for n in (f["properties"].get("name"), f["properties"].get("also")) if n} for only in (True, False))
-    guessed -= sure | {str(f["properties"].get("name") or "").lower() for f in layer("mvum_trails")}
+    guessed -= sure | {str(f["properties"].get(k) or "").lower() for f in layer("mvum_trails") for k in ("name", "id")}
     rows = [[r[0], NOT_CONFIRMED, *r[2:]] if r[1] == "Motor trail" and r[0].lower() in guessed else r for r in rows]      # its name alone calls it one: Search says so too
     rows = [[now, *r[1:]] for r in rows if (now := old_names.fair(r[0], r[1], old_names.corners(r)))]
     rows.sort(key=lambda r: r[0].lower())
