@@ -516,7 +516,7 @@ class Records:
         """match() for ways of [points, name, tags, other names], and more for the trails of an official list: [record, sure, is it that listed trail].
         A ban of OpenStreetMap on the way itself gives way to the list only where the way is the listed trail. Else it is unsure: js/plan-worker.js then does not read the list for it.
         By number: the listed line of that number, also where another lies nearer, with 80 percent of the way on it. By the system's name alone: 95 percent on that system's lines, the same way (where they
-        are several trails, side-by-sides on each), and no other way lies nearer to them. Under 50 m: only as the straight continuation of a way that is that trail."""
+        are several trails, side-by-sides on each), and no other way lies nearer to them. Under 50 m: with the number only as the straight continuation of a way that is that trail, without it only as the piece between two of them."""
         out = [[*self.match(w[0], w[1]), False] for w in ways]
         listed = {i for i, r in enumerate(self.table) if r[0] == "A"}
         if not listed:
@@ -560,18 +560,16 @@ class Records:
                 for dx in (-1, 0, 1):
                     for dy in (-1, 0, 1):
                         for j, off_j, spot_j in spots.get((r, int(spot[0] // 10) + dx, int(spot[1] // 10) + dy), ()):
-                            if j != i and math.dist(spot, spot_j) <= 10:
+                            if j != i and math.dist(spot, spot_j) <= 7.5:      # half the widest step: beside it, not before or behind it
                                 there[j] = min((math.dist(spot, spot_j), off_j), there.get(j, (1e9, 0)))      # right here, not somewhere near
                 for j, (_, off_j) in there.items():
                     rivals.setdefault(j, []).append((k, off_j < off, r))
             lost = set()
             for j, shared in rivals.items():
-                if sum(near[i][k][0] for k, *_ in shared) <= 20 and {tuple(p) for p in (ways[i][0][0], ways[i][0][-1])} & {tuple(p) for p in ways[j][0]}:      # only where the two meet
-                    continue
                 for k, nearer, r in shared:         # 10 m by 10 m: what a rival leaves later does not make up for it
                     if same_listed(ways[j][1], self.table[r][1], ways[j][3]) == "number" or nearer and not another(ways[j][1], self.table[r][1], ways[j][3]):
                         lost.add(k)
-            kept = sum(near[i][k][0] for k in on if k not in lost)
+            kept = sum(near[i][k][0] for k in on if k not in lost) - (10 if lost else 0)      # a rival can reach one step farther than was measured
             several = len({self.table[r][1] for r in met}) > 1
             if out[i][0] in met and kept >= 0.95 * long[i] and not (several and any(self.table[r][2] not in UTV_USES for r in met)):
                 out[i][1:] = [True, True]
@@ -583,14 +581,23 @@ class Records:
         for i in near:
             for p, q in ((ways[i][0][0], ways[i][0][1]), (ways[i][0][-1], ways[i][0][-2])):
                 ends.setdefault(tuple(p), []).append((i, ((q[0] - p[0]) * KX, (q[1] - p[1]) * KY)))
+
+        def goes_on(i, p):
+            """The matched ways of the same trail that way i goes straight on from at its end p."""
+            return {j for me, v in ends[tuple(p)] if me == i for j, w in ends[tuple(p)]
+                    if j != i and good[j] and self.table[out[j][0]][1] == self.table[out[i][0]][1] and 180 - bend(v, w, True) <= TURN}
+
+        def joined(i):
+            """With a number one matched neighbor is enough. Without, it has to close the gap between two."""
+            a, b = goes_on(i, ways[i][0][0]), goes_on(i, ways[i][0][-1])
+            return bool(a | b) if split_name(ways[i][1], ways[i][3])[1] else bool(a and b and len(a | b) > 1)
         while short:
-            joined = [i for i in short if any(good[j] and self.table[out[j][0]][1] == self.table[out[i][0]][1] and 180 - bend(v, w, True) <= TURN
-                                              for p in (ways[i][0][0], ways[i][0][-1]) for me, v in ends[tuple(p)] if me == i for j, w in ends[tuple(p)] if j != i)]
-            if not joined:
+            now = [i for i in short if joined(i)]
+            if not now:
                 break
-            for i in joined:
+            for i in now:
                 good[i] = True
-            short = [i for i in short if i not in joined]
+            short = [i for i in short if i not in now]
         for i in near:
             out[i][1:] = [out[i][1] and good[i], out[i][2] and good[i]]
         return out
