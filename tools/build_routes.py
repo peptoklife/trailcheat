@@ -339,12 +339,30 @@ def banned(tags):
 SYSTEMS = {"BW": "bearwallow", "RH": "rockhouse", "BUF": "buffalo mountain", "PC": "pinnacle creek", "IR": "indian ridge", "War": "warrior", "PO": "pocahontas", "DA": "devil anse"}
 SHORT = re.compile(r"(?<![A-Za-z])(" + "|".join(SYSTEMS) + r")(?:[-_ ]*#?(\d+))?[-_](?:very |single )?(?:easy|med|hard|track)", re.I)
 
+HATFIELD = re.compile("hatfield", re.I)
+UTV_USES = ("UTV trail", "All vehicles")
+
+
+def short_name(name):
+    """(system, number or None) of such a name, or (None, None)."""
+    m = SHORT.search(name or "")
+    if not m:
+        return None, None
+    system = next(v for k, v in SYSTEMS.items() if k.lower() == m[1].lower())
+    full = re.search(system + r"(?: trail)? #?(\d+)", name, re.I)      # "Rockhouse Trail 25 (RH-Med)"
+    return system, m[2] or full and full[1]
+
+
+def only_system(name):
+    """Beside its system, does a name without a trail number say nothing else that matters: no other number, trail or system, nothing private? A county road's number may stand there."""
+    rest = re.sub(r"\bCR \d+(/\d+)?", " ", SHORT.sub(" ", name, count=1), flags=re.I)
+    return not re.search(r"\d|\btrail|private|" + "|".join(SYSTEMS.values()), re.sub(re.escape(short_name(name)[0]) + r"\b", " ", rest, flags=re.I), re.I) and not SHORT.search(rest)
+
 
 def same_listed(name, listed):
     """Is a way's name that of a trail on an official list ("Rockhouse Trail 12", "Hatfield-McCoy Rockhouse 12")? The same number, and no other trail system's name; without numbers, the same words."""
-    short = SHORT.search(name or "") if re.match("hatfield", listed or "", re.I) else None
-    if short:                                 # its system and, where it is given, its number; whether it lies on that very trail is for lies_on() to say
-        system, number = next(v for k, v in SYSTEMS.items() if k.lower() == short[1].lower()), short[2]
+    system, number = short_name(name) if HATFIELD.match(listed or "") else (None, None)
+    if system:                                # whether it lies on that very trail is for Records.is_listed() to say
         return system in listed.lower() and (not number or number in re.findall(r"\d+", listed))
 
     def split(s):
@@ -464,34 +482,56 @@ class Records:
                 elif p.get("off"):           # not on BLM's list, where motors may use only the listed routes: js/plan-worker.js warns, and goes there last
                     add(["O", str(p.get("name") or p.get("id") or "")], f["geometry"])
 
-    def lies_on(self, line, r):
-        """Does this way lie on the lines of record r: 80 percent of it within LIES metres? Stricter than match(), which also takes a neighbor."""
-        pts, on, n = [(p[0] * KX, p[1] * KY) for p in line], 0, 0
+    def lies_on(self, line, recs, share=SURE, heading=False):
+        """Does this way lie on the lines of these records: 80 percent of it within LIES metres? Stricter than match(), which also takes a neighbor.
+        heading: only where the line runs the same way. Gives the records it lies on, none when it is less."""
+        pts, on, n, met = [(p[0] * KX, p[1] * KY) for p in line], 0, 0, set()
         for a, b in zip(pts, pts[1:]):
             steps = max(1, round(math.dist(a, b) / 10))
             for k in range(steps):
                 x, y = a[0] + (b[0] - a[0]) * (k + 0.5) / steps, a[1] + (b[1] - a[1]) * (k + 0.5) / steps
                 n += math.dist(a, b) / steps
-                for ax, ay, bx, by, q in (s for i in (-1, 0, 1) for j in (-1, 0, 1) for s in self.grid.get((int(x // 100) + i, int(y // 100) + j), ()) if s[4] == r):
+                here = set()
+                for ax, ay, bx, by, q in (s for i in (-1, 0, 1) for j in (-1, 0, 1) for s in self.grid.get((int(x // 100) + i, int(y // 100) + j), ()) if s[4] in recs):
                     vx, vy = bx - ax, by - ay
+                    if heading:
+                        turn = abs(math.degrees(math.atan2(vy, vx) - math.atan2(b[1] - a[1], b[0] - a[0]))) % 180
+                        if min(turn, 180 - turn) > TURN:
+                            continue
                     t = max(0, min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy or 1)))
                     if math.hypot(ax + t * vx - x, ay + t * vy - y) <= LIES:
-                        on += math.dist(a, b) / steps
-                        break
-        return on >= SURE * n
+                        here.add(q)
+                if here:
+                    on += math.dist(a, b) / steps
+                    met |= here
+        return met if on >= share * n else set()
+
+    def is_listed(self, line, name, rec):
+        """Is this way the listed trail of record rec, by its name and its place? With its system's name but no number, nearly all of it has to lie on that system's
+        listed lines, and where these are more than one trail, the list has to name side-by-sides on each."""
+        listed = self.table[rec][1]
+        if not same_listed(name, listed):
+            return False
+        system, number = short_name(name) if HATFIELD.match(listed) else (None, None)
+        if not system or number:
+            return bool(self.lies_on(line, {rec}))
+        if not only_system(name):
+            return False
+        met = self.lies_on(line, {i for i, r in enumerate(self.table) if r[0] == "A" and HATFIELD.match(r[1]) and system in r[1].lower()}, 0.95, True)
+        return rec in met and (len({self.table[r][1] for r in met}) == 1 or all(self.table[r][2] in UTV_USES for r in met))
 
     def settle(self, line, name, tags):
         """match(), and one rule more: a ban of OpenStreetMap on the way itself gives way to an official list only where the way is the listed trail, by its name or number
         and by its place. A neighbor keeps its ban: unsure, so js/plan-worker.js does not read the list for it."""
         rec, sure = self.match(line, name)
-        if sure and self.table[rec][0] == "A" and banned(tags) and not (same_listed(name, self.table[rec][1]) and self.lies_on(line, rec)):
+        if sure and self.table[rec][0] == "A" and banned(tags) and not self.is_listed(line, name, rec):
             return rec, False
         return rec, sure
 
     def opens_utv(self, rec, sure, line, name):
         """Does an official list win over a plain "utv=no" here? By the same rule: only for a machine it names, and where the way is the listed trail."""
         r = self.table[rec] if rec is not None and sure else [""]
-        return r[0] == "A" and r[2] in ("UTV trail", "All vehicles") and same_listed(name, r[1]) and self.lies_on(line, rec)
+        return r[0] == "A" and r[2] in UTV_USES and self.is_listed(line, name, rec)
 
     def match(self, line, name):
         """(record, is it sure) for a road, or (None, False). Only a line that runs along the road counts, not one that crosses it."""

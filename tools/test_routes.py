@@ -78,8 +78,36 @@ BANS = [      # what lies there, the way's name, its tags, metres beside: does t
     (LISTED, "", NONE, 3, True),                              # no ban: as before
     (UNLISTED, "Rockhouse Trail 12", BAN, 3, None),           # a copy without the mark is no list at all
 ]
+
+
+def second(use, name="Hatfield-McCoy Rockhouse 14"):
+    """The same line cut in two: Rockhouse 12 for 900 m, then 100 m of another listed trail."""
+    a, b = json.loads(json.dumps([LISTED[1], LISTED[1]]))
+    a["geometry"]["coordinates"], b["geometry"]["coordinates"] = line()[:10], line()[9:]
+    b["properties"].update(name=name, use=use)
+    return [("trails", a), ("trails", b)]
+
+
+part = json.loads(json.dumps(LISTED[1]))
+part["geometry"]["coordinates"] = line()[:10]                 # 900 of the 1,000 m
+PART = "trails", part
+BANS += [      # its system without a number: nearly all of it on that system's lines, and nothing else in the name
+    (PART, "RH-Easy", BAN, 3, False),
+    (PART, "RH-#12-Easy", BAN, 3, True),
+    (second("UTV trail"), "RH-Easy", BAN, 3, True),           # along two listed trails, both for side-by-sides
+    (second("ATV trail"), "RH-Easy", BAN, 3, False),
+    (second("UTV trail", "Hatfield-McCoy Bearwallow 14"), "RH-Easy", BAN, 3, False),
+    (LISTED, "Lick Creek Road (RH-Easy)", BAN, 3, True),
+    (LISTED, "RH-Easy (BW-Med)", BAN, 3, False),
+    (LISTED, "RH-Easy (Bearwallow)", BAN, 3, False),
+    (LISTED, "RH-Easy 13", BAN, 3, False),
+    (PART, "Rockhouse Trail 12 (RH-Med)", BAN, 3, True),      # its number is there, in full
+    (PART, "Rockhouse Trail 13 (RH-Med)", BAN, 3, False),
+    (LISTED, "Private Road (RH-Easy)", BAN, 3, False),
+    (LISTED, "Great Eastern Trail (RH-Easy)", BAN, 3, False),
+]
 for lie, name, tags, off, want in BANS:
-    br.layer = lambda layer, area=None, lie=lie: [f for n, f in [lie] if n == layer]
+    br.layer = lambda layer, area=None, lie=lie: [f for n, f in (lie if isinstance(lie, list) else [lie]) if n == layer]
     recs = br.Records()
     got, certain = recs.settle(line(off), name, tags)
     found = None if got is None or recs.table[got][0] != "A" else certain
