@@ -206,7 +206,7 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
       listed = !says && !/State record/.test(rec[3] || '') && (rec[2] === 'open' || uses.indexOf(rec[2]) >= 0);      // open: BLM lists the road as open to every motor vehicle. A state's record is no listing by the land's own agency
       if (says === 'width' && sure) say |= F.width;
       cross = rec.indexOf('land', 4) > 0 && !shut;                // BLM's list has the route, and here it crosses land that the list does not cover
-      named = !shut && !/State record: motor vehicles allowed/.test(rec[3] || '') && (rec[2] === 'open' || uses.indexOf(rec[2]) >= 0);
+      named = !shut && !/State record: motor vehicles allowed/.test(rec[3] || '') && (rec[2] === 'open' || rec[2] === 'road' && !!rec[4] && rec[4] !== 'land' || uses.indexOf(rec[2]) >= 0);      // a road with bars is one BLM lists as open
     } else {
       var r = rec.r || (rec.r = LISTS.settle({ symbol: rec[2].split('/')[0], car: field(rec, 'car'), motorcycle: field(rec, 'motorcycle'), atv: field(rec, 'atv'), jeep: field(rec, 'jeep'), wide: field(rec, 'wide'), undated: field(rec, 'undated') }));
       var narrow = LISTS.width50.indexOf(r.symbol) >= 0;

@@ -241,6 +241,8 @@ def bars(p):
     """The vehicles that Idaho Parks' own words on a line shut out: letters of c (cars), m, a, u. As barred() in js/vehicles.js: change both."""
     out, said = "", p.get("said") or ""
     dated = any(p.get(k) and p[k] != "01/01-12/31" for k in ("car", "jeep", "wide", "atv", "motorcycle")) or re.search(r"\b(closed|open) \w+ \d", p.get("note") or "", re.I)
+    if re.search("State record: (?!motor vehicles allowed)", p.get("note") or "") and not p.get("by") and (p.get("motor") and p.get("use") or p.get("open")):
+        out = "cmau"
     for s in (p.get("state") or "").split(" / "):
         out += "cmau" if re.match("Not for motor|Foot and horse", s, re.I) or re.search("part of the year", s, re.I) and not dated else \
             next((v for k, v in (("Highway-legal", "mau"), ("Motorcycles only", "cau"), ("Vehicles 50", "cu"), ("Wide trail", "c")) if s.lower().startswith(k.lower())), "")
@@ -354,7 +356,7 @@ class Records:
                     elif p.get("kind") == "unclear":      # the ministry lists limits, not which
                         add(["O", str(p.get("name") or "")], f["geometry"])
                 elif p.get("note"):
-                    add(["B", str(p.get("name") or p.get("id") or ""), "road", p["note"]] + (["land"] if p.get("via") in ("S", "P", "O") else []), f["geometry"])
+                    add(["B", str(p.get("name") or p.get("id") or ""), "road", p["note"]] + ([bars(p)] if p.get("open") and bars(p) else []) + (["land"] if p.get("via") in ("S", "P", "O") else []), f["geometry"])
                 elif blm_record("roads_added", p):
                     add(blm_record("roads_added", p), f["geometry"])
                 elif p.get("off"):           # not on BLM's list, where motors may use only the listed routes: js/plan-worker.js warns, and goes there last
