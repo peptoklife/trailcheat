@@ -34,6 +34,12 @@ def free(north, *at):
     return ("open", "", line(north, *at), {"open": True})
 
 
+def hump(high):
+    """600 m on a road, but for a bend that goes `high` metres to the side."""
+    at = [(0, 0), (240, 0), (270, high), (330, high), (360, 0), (600, 0)]
+    return ("open", "", {"type": "LineString", "coordinates": [[LON + x / fetch_roads.KX, LAT + y / fetch_roads.KY] for x, y in at]}, {"open": True})
+
+
 def run(blm, trails=(), osm=(), total=False, utah=False):
     areas.UTAH = utah
     blm_public.road_items = lambda state: list(blm) if state == "NV" else []
@@ -78,12 +84,16 @@ SHORT = [      # (pieces, metres)
     ("a chain of 20 m records: all but the two loose ends", run([free(0, x, x + 20) for x in range(0, 600, 20)], total=True), (28, 560)),
     ("a stub of 20 m that only touches a road", run([free(0, 1000, 1020)], trails=[line(0)], total=True), (0, 0)),
     ("the last 100 m of a closed record, the rest of it on a road on the map", run([shut(0, 0, 1100)], trails=[line(0)], total=True), (1, 100)),
+    ("a loop that leaves a road for 90 m and comes back to it", run([hump(60)], trails=[line(0)], total=True)[0], 1),
+    ("the same, but never more than 28 m away: another drawing of the road", run([hump(26)], trails=[line(0)], total=True)[0], 0),
     ("a record of 60 m alone in Utah: stays, as it did before", run([free(0, 0, 60)], total=True, utah=True), (1, 60)),
     ("a chain of 60 m records that is a copy of a road 12 m beside it", run([shut(12, x, x + 60) for x in range(0, 600, 60)], trails=[line(0)], total=True), (0, 0)),
     ("an OpenStreetMap track of 60 m keeps its rule", run([], osm=[line(0, 0, 60)], total=True), (0, 0)),
 ]
 wrong = 0
 for what, found, want in SHORT:
+    if isinstance(want, int):
+        found, want = (found, 0), (want, 0)
     if found[0] != want[0] or abs(found[1] - want[1]) > 40:
         wrong += 1
         print("WRONG:", what, "\n  want", want, "\n  got ", found)

@@ -239,6 +239,11 @@ class Drawn:
         """How far, in metres, to the nearest line already drawn, and the spot on it. listed: a route BLM leaves open does not run into a closed one."""
         return min(((math.hypot((q[0] - p[0]) * KX, (q[1] - p[1]) * KY), q) for q in self.near(self.open, p) + ([] if listed else self.near(self.closed, p))), default=(1e9, None))
 
+    def far(self, p):
+        """No line at all within about 45 m."""
+        x, y = key(p)
+        return not any((x + i, y + j) in there for there in (self.open, self.closed) for i in range(-3, 4) for j in range(-3, 4))
+
     def covered(self, p, listed=False):
         x, y = key(p)
         if any((x + i, y + j) in self.open for i in (-1, 0, 1) for j in (-1, 0, 1)):
@@ -436,7 +441,8 @@ def main():
                         whole.append(list(r))
                 for r in whole:
                     if len(r) * STEP >= SHORTEST or short and len(r) * STEP >= 28 and (kind == "closed" or len(r) >= 0.6 * len(pts)) and (
-                            areas.UTAH or len(r) < len(pts) or joined(pts[r[0]], own) or joined(pts[r[-1]], own)):      # in Utah a record that stands alone stays too, as before
+                            areas.UTAH or len(r) < len(pts) or joined(pts[r[0]], own) or joined(pts[r[-1]], own)) or (      # in Utah a record that stands alone stays too, as before
+                            short and len(r) < len(pts) and len(r) * STEP >= 56 and any(lines.far(pts[k]) for k in r)):      # a bend, a loop or a spur that leaves the other line: not a second drawing of it
                         new.append(join(pts, r[0], -1, open_too)[::-1] + [pts[k] for k in r] + join(pts, r[-1], 1, open_too))
                 if source == "BLM" and kind != "closed" and barred:
                     new = [part for r in new for part in where_barred(r, barred)]
