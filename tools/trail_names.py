@@ -12,6 +12,7 @@ import json
 import math
 import os
 import re
+import subprocess
 
 import areas
 import roads
@@ -293,15 +294,25 @@ def put(feats, trails=False):
 OTHERS = {"Tribal land", "Military land", "Local government land"}
 # Squares where BLM's national land layer says BLM runs the ground that our file gives to Reclamation (San Joaquin River Gorge; asked at every route on December 27, 2026)
 BLM_RUNS = {"huntingtonlake": {"Bureau of Reclamation land"}}
-_land = None
+_land, _boxes = None, []      # _boxes: the squares whose land file is known and names everything but private land
 SLIVER = 30.0       # metres: a line that only brushes a border is not cut there
+
+
+def land_of(area):
+    """The land records of a neighbor, also when this copy of the project does not have that square's files on disk: then as last committed."""
+    path = f"data/{area}/land.geojson"
+    if os.path.exists(os.path.join(areas.ROOT, path)):
+        with open(os.path.join(areas.ROOT, path)) as f:
+            return json.load(f)["features"]
+    r = subprocess.run(["git", "-C", areas.ROOT, "show", "HEAD:" + path], capture_output=True)
+    return json.loads(r.stdout)["features"] if r.returncode == 0 else []
 
 
 def ground(points):
     """Whose land each point is on: S state, P private, B BLM, T tribal, military or local land, O another manager (national forest, park), "" not known.
     N: in Oregon, Washington and Montana our land file has all of BLM's land and no private land, so ground that is not in it is not BLM's. Asked of BLM's own
     layer on December 27, 2026: private at 203 of 209 places. In the other states such ground is a gap at a border (Utah: BLM land at 58 of 62) and stays unknown."""
-    global _land
+    global _land, _boxes
     import numpy
     import shapely
     from shapely.geometry import shape
@@ -310,12 +321,13 @@ def ground(points):
         # The land records stop at the edge of the square, and a line may run on past it: the squares around it know the rest
         w, s, e, n = areas.BOX
         around = [i for i, a in areas.AREAS.items() if i != areas.AREA and a["box"][0] <= e and a["box"][2] >= w and a["box"][1] <= n and a["box"][3] >= s]
-        more = [os.path.join(areas.ROOT, "data", i, "land.geojson") for i in around]
         feats = load("land")
-        for path in more:
-            if os.path.exists(path):
-                with open(path) as f:
-                    feats += json.load(f)["features"]
+        _boxes = [areas.BOX] if {"OR", "WA", "MT"} & set(areas.STATES) else []
+        for i in around:
+            got = land_of(i)
+            feats += got
+            if got and {"OR", "WA", "MT"} & set(areas.AREAS[i].get("states", ("OR",))):
+                _boxes.append(areas.AREAS[i]["box"])
         for f in feats:
             kind = f["properties"].get("kind") or ""
             shapes.append(shape(f["geometry"]).buffer(0))
@@ -327,9 +339,7 @@ def ground(points):
         at, which = tree.query(shapely.points(numpy.array([p[:2] for p in points])), predicate="intersects")
         for i, j in zip(at.tolist(), which.tolist()):
             got[i] = got[i] or whose[j]
-        if {"OR", "WA", "MT"} & set(areas.STATES):
-            w, s, e, n = areas.BOX                      # past the edge only a neighbour on this disk would know
-            got = [g or ("N" if w <= p[0] <= e and s <= p[1] <= n else "") for g, p in zip(got, points)]
+        got = [g or ("N" if any(w <= p[0] <= e and s <= p[1] <= n for w, s, e, n in _boxes) else "") for g, p in zip(got, points)]
     return got
 
 
