@@ -839,7 +839,7 @@ def places():
         two = re.fullmatch(r".+ \((.+)\) OHV riding area", n)
         if two:
             parks.setdefault(two[1] + " OHV riding area", parks[n])
-    rows = [r for r in rows if r[0] not in parks or r[1] not in ("Hiking trail", "Motor trail", "Road or street")]      # a path that a list calls by the park's own name: the park is the row
+    rows = [r for r in rows if r[0] not in parks or r[1] not in ("Hiking trail", "Motor trail", "Road or street") or not near(r[2:] if len(r) > 4 else r[2:4] * 2, parks[r[0]])]      # a path that a list calls by the park's own name: the park is the row
     rows += [[n, "Park"] + [round(v, 5) for v in b] for n, b in parks.items() if n not in city or max(b[2] - b[0], b[3] - b[1]) > 0.012]      # a city's: about a mile or more
     systems = {}                    # Hatfield-McCoy: one row for each trail system besides its numbered trails, so that "Rockhouse" finds it
     for n, kind, *b in rows:
