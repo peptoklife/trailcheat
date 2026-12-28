@@ -493,7 +493,7 @@ def main(add=False):
             return (min(math.hypot((q[0] - e[0]) * KX, (q[1] - e[1]) * KY) for e in ends) <= ON_TOP
                     and d >= 0.75 * min(math.hypot((p[0] - e[0]) * KX, (p[1] - e[1]) * KY) for e in ends))
         inner = pts[1:-1] or [((ends[0][0] + ends[1][0]) / 2, (ends[0][1] + ends[1][1]) / 2)]
-        if listed and sum(1 for p in inner if min(apart(p, e) for e in ends) > ON_TOP + 2 and any(apart(p, q) <= ON_TOP for q in lines.near(lines.closed, p))) > 0.15 * len(inner):
+        if listed and sum(1 for p in inner if min(apart(p, e) for e in ends) > ON_TOP + 2 and any(apart(p, q) <= ON_TOP for q in lines.near(lines.closed, p))) > 0.3 * len(inner):
             return False                      # it runs along a closed road for a part: below, only what lies clear of that one can stay
         return sum(map(alone, inner)) >= 0.6 * len(inner)
 
@@ -551,7 +551,7 @@ def main(add=False):
                     if add and (here in there or here[::-1] in there):
                         continue
                     there.add(here)
-                    drawn.append(keep)
+                    drawn.append(here)
                     off = listed is not None and (kind == "track" or source == "USGS") and utah.unlisted(keep, listed, ground)
                     p = {"kind": "unclear" if off else "other" if kind == "track" else kind, "id": rid, "source": source, **(more[0] if more else {})}
                     if off:

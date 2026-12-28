@@ -119,8 +119,8 @@ SHORT += [
     ("add: right on one that BLM closed since", twice([free(3), shut(0)], []), (0, 0)),
     ("add: a chain of 60 m records, and again", twice(chain, []), (10, 0)),
     ("add: a small loop at the end of a road, and again", twice([curl, free(0, -300, 0)], []), (2, 0)),
-    ("a short open record, a third of it on a closed road: only what lies clear of that one, with the closed road itself", run([shut(0), ("open", "", {"type": "LineString", "coordinates": [[LON + x / fetch_roads.KX, LAT + y / fetch_roads.KY]
-     for x, y in ((960, 0), (970, 0), (980, 0), (1000, 0), (1020, 0), (1040, 30), (1050, 60))]}, {"open": True})], total=True), (2, 1045)),
+    ("a short open record, half of it on a closed road: only what lies clear of that one, with the closed road itself", run([shut(0), ("open", "", {"type": "LineString", "coordinates": [[LON + x / fetch_roads.KX, LAT + y / fetch_roads.KY]
+     for x, y in ((920, 0), (940, 0), (960, 0), (970, 0), (980, 0), (1000, 0), (1020, 0), (1040, 30), (1050, 60))]}, {"open": True})], total=True), (2, 1045)),
 ]
 wrong = 0
 for what, found, want in SHORT:
