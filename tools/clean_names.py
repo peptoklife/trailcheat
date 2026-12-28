@@ -24,9 +24,9 @@ KINDS = ("Road or street", "Road or trail", "Hiking trail", "Motor trail", "Moto
 def in_search(name, kind):
     """Does this row stay in Search?"""
     if kind == "Town or place":
-        return not roads.home(name)
+        return not roads.home(name) and not roads.lived_in(name)
     if kind == "Campground, trailhead or site":
-        return roads.site_name(name, "badge") == name
+        return roads.site_name(name, "badge") == name and not roads.lived_in(name)
     if kind not in KINDS or not roads.hidden(name):
         return True
     if roads.NO_NAME.match(name.strip()):
@@ -35,7 +35,7 @@ def in_search(name, kind):
 
 
 def clean(area, look=False):
-    said, cared = {}, set()          # what changes, and the names of the badges that go
+    said, cared, stays = {}, set(), set()          # what changes, and the names of the badges that go
 
     def say(old, now, layer):
         said.setdefault((old, now), set()).add(layer)
@@ -47,10 +47,12 @@ def clean(area, look=False):
         with open(path) as f:
             text = f.read()
         d = json.loads(text)
+        if layer == "sites":                       # a trailhead can have the name of a clinic that goes: then its row in Search stays
+            stays = {f["properties"].get("name") for f in d["features"] if not roads.care(f["properties"].get("name"), f["properties"].get("icon"))}
         if layer == "places":
             new = []
             for r in d:
-                if r[1] == "Campground, trailhead or site" and r[0] in cared or not in_search(r[0], r[1]):
+                if r[1] == "Campground, trailhead or site" and r[0] in cared - stays or not in_search(r[0], r[1]):
                     say(r[0], "not in Search", layer)
                 else:
                     now = roads.MARKS.sub("", r[0]) if r[1] in KINDS else r[0]
@@ -68,6 +70,9 @@ def clean(area, look=False):
             for ft in d["features"]:
                 p = dict(ft["properties"])
                 old = p.get("name")
+                if layer == "sites" and roads.lived_in(old):
+                    say(old, "no badge", layer)
+                    continue
                 if layer == "sites" and roads.care(old, p.get("icon")):
                     cared.add(old)
                     say(old, "no badge", layer)

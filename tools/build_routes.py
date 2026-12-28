@@ -265,16 +265,18 @@ def mvum_record(kind, p):
 
 
 def blm_record(name, p):
-    """The same for a line of the trails or roads_added that BLM lists: ["B", name, use, note], and bars where there are any. None: not such a line."""
+    """The same for a line of the trails or roads_added that BLM lists: ["B", name, use, note], then bars where there are any, then "land" where it
+    crosses land that BLM's list does not cover ("via"). None: not such a line. Read them by what they are, not by their place: either can be alone."""
     if name == "trails":
         if p.get("status") == "Closed" or not p.get("motor") or p.get("wilderness") or p.get("by"):      # by: a state's list, for information only: no proof of access
             return None
         out = ["B", p.get("name", ""), p.get("use", ""), p.get("note", "")]
     else:
-        if p.get("kind") == "closed" or p.get("note") or not p.get("open"):
+        land = p.get("via") in ("S", "P", "O")
+        if p.get("kind") == "closed" or p.get("note") or not (p.get("open") or land):
             return None
-        out = ["B", str(p.get("name") or p.get("id") or ""), "open", ""]
-    return out + ([bars(p)] if bars(p) else [])
+        out = ["B", str(p.get("name") or p.get("id") or ""), "road" if land else "open", ""]
+    return out + ([bars(p)] if bars(p) else []) + (["land"] if p.get("via") in ("S", "P", "O") or name == "trails" and p.get("via") else [])
 
 
 PARK_CLOSED = re.compile(r"Park list, [^:]+: closed\b")          # tennessee.py: trails the Smokies had closed on the day of the copy
@@ -352,7 +354,7 @@ class Records:
                     elif p.get("kind") == "unclear":      # the ministry lists limits, not which
                         add(["O", str(p.get("name") or "")], f["geometry"])
                 elif p.get("note"):
-                    add(["B", str(p.get("name") or p.get("id") or ""), "road", p["note"]], f["geometry"])
+                    add(["B", str(p.get("name") or p.get("id") or ""), "road", p["note"]] + (["land"] if p.get("via") in ("S", "P", "O") else []), f["geometry"])
                 elif blm_record("roads_added", p):
                     add(blm_record("roads_added", p), f["geometry"])
                 elif p.get("off"):           # not on BLM's list, where motors may use only the listed routes: js/plan-worker.js warns, and goes there last
@@ -360,10 +362,10 @@ class Records:
 
     def match(self, line, name):
         """(record, is it sure) for a road, or (None, False). Only a line that runs along the road counts, not one that crosses it."""
-        hits, n, best = {}, 0, None
+        hits, n, best, blm = {}, 0, None, 0
         pts = [(p[0] * KX, p[1] * KY) for p in line]
         total = sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
-        step, left = max(STEP, total / 80), 0
+        step, left = max(STEP, total / 400), 0      # fine enough on a long road not to step over a short crossing of private land
         left = step / 2 if total > step else total / 2
         for a, b in zip(pts, pts[1:]):
             d = math.dist(a, b)
@@ -382,6 +384,7 @@ class Records:
                             turn = abs(math.degrees(math.atan2(vy, vx) - heading)) % 180
                             if min(turn, 180 - turn) <= TURN:
                                 here[r] = off
+                blm += any(self.table[r][0] == "B" for r in here)
                 for r, off in here.items():
                     h = hits.setdefault(r, [0, 0])
                     h[0] += 1
@@ -395,6 +398,15 @@ class Records:
             rank = (sure, self.table[r][0] in ("X" if areas.ONTARIO else "RT"), share, -off / count)
             if share >= MAYBE and (best is None or rank > best[0]):
                 best = (rank, r, sure)
+        # BLM's route runs on over state or private land for a part of this road: then the whole piece carries that warning, not "listed"
+        land = [r for r in hits if "land" in self.table[r][4:]]
+        if land and blm / n >= SURE and (best is None or self.table[best[1]][0] == "B"):
+            row = self.table[best[1] if best else max(land, key=lambda r: hits[r][0])]        # the record that fits best says who may use it
+            row = row if "land" in row[4:] else [*row, "land"]
+            if row not in self.table:
+                self.table.append(row)
+                self.number.append("")
+            return self.table.index(row), True
         return (best[1], best[2]) if best else (None, False)
 
 

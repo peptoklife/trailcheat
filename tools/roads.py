@@ -34,12 +34,27 @@ HOME = re.compile(r"\bresidences?\b|\bstaff residen|(?<!cliff )\bdwellings?\b|\b
                   r"|\bstaff tent|^(?!.*\bRV\b).*\b(mobile|manufactured) home\b", re.I)      # a mobile home park without places for campers is no campground
 
 
+# Badges that go altogether (the owner's side decided it on 27 Dec 2026): care brought to people's homes, sober and group houses, and mobile home parks that do not say they take
+# travellers. OpenStreetMap lists many of them as clinics or camps. "Mountain Home" is a town in Idaho. A hospital, a clinic, a park with "RV", "campground" or "travel" in its name stays.
+LIVED_IN = re.compile(r"(?<!mountain )\bhome ?(health|care|hospice|infusion|dialysis)|\bin-home\b|\bhospice\b(?! du\b)|\b(davita|dialysis)\b.*\bat home$|\bsober (living|house|home)|\b(loyalty|arapahoe) house\b"
+                      r"|\bprovidence (heritage|sunshine) house\b|\bmobile (homes?|estates|manor)\b|\bmanufactured homes?\b|\bapartments\b|\b\d ?bed \d ?bath", re.I)
+TRAVELLERS = re.compile(r"\b(clinic|inpatient|hospital|trail|trailhead)\b|\br\.? ?v\b|\bcamp(ing|grounds?|sites?)?\b|\btravel\b|\bresort\b", re.I)
+# Looked up one by one, 27 Dec 2026: a house, a trailer park whose record says no caravans and no tents, and Forest Service houses with no public use found
+NO_BADGE = {"6th street house", "roadrunner trailer park", "tusayan ranger house", "saguache bunkhouse", "warm springs ranger cabin"}
+
+
+def lived_in(name):
+    """No badge and no row in Search: people live there, or are cared for at home, and nobody on a trip has business there."""
+    n = (name or "").strip()
+    return n.lower() in NO_BADGE or bool(LIVED_IN.search(n)) and not TRAVELLERS.search(n)
+
+
 # Places for children, treatment or care, juvenile facilities, and women's, pregnancy, fertility and family planning clinics: no badge and no row in Search, in every state
 # (27 Dec 2026, one rule for the whole map). Hospitals and ordinary clinics stay, a women's or children's hospital too: people need them in an emergency. Rehabilitation
 # hospitals, physical therapy and counselling stay as well.
 CARE = re.compile(r"\bbehaviou?ral\b|\bmental health\b|\bpsychiatr(y|ic)\b|\baddictions?\b|\bdetox\b|\b(treatment|crisis) (center|walk-in)|(?<!soldier )\brecovery\b|\beating disorders?\b|\bcrisis\b|\bjuvenile\b|\bdetention\b|\bjail\b|\bprison\b"
                   r"|\bchildren['’]?s (assessment )?center\b|\bchildren services\b|\bschool\b(?!house)|\bday[ -]?care\b|\bchild ?care\b|\bpre-?school\b|\bautism\b|\bcollege student health\b"
-                  r"|\bconvalescent\b|\bnursing (home|center|facility)\b|\bnursing (&|and) rehab|\bskilled nursing\b|\bhospice\b|\bmemory care\b|\bassisted living\b"
+                  r"|\bconvalescent\b|\bnursing (home|center|facility)\b|\bnursing (&|and) rehab|\bskilled nursing\b|\bhospice\b(?! du\b)|\bmemory care\b|\bassisted living\b"
                   r"|\bwom[ae]n['’]?s?\b|\bob.?/?gyn\b|\bmidwi(fe|ves|fery)\b|\breproductive\b|\bplanned parenthood\b|\bfamily planning\b|\babortion|\bpregnan(cy|t)\b|\bfertility\b|\bbirth(ing)? center\b"
                   r"|^totally kids rehabilitation|^los prietos boys camp$", re.I)      # children live in the first; the second was a county's juvenile camp, closed since
 ORDINARY = re.compile(r"\bsame.day care\b|\bmedical and behavioral\b|\bmedical, dental\b|\bpain treatment\b|\blice removal\b|\bemergency\b|\burgent care\b", re.I)
@@ -54,7 +69,7 @@ def care(name, icon):
         return False
     if re.search(r"\bho(sp|ps)ital\b", name, re.I):      # "Hopsital": so in OpenStreetMap
         name = re.sub(r"\bwom[ae]n['’]?s?\b", "", name, flags=re.I)
-    return bool(CARE.search(name)) and not (icon == "siteInfo" and re.search(r"\bwom[ae]n", name, re.I) and not re.search(r"\b(health|clinic|care|center)\b", name, re.I))
+    return bool(CARE.search(name)) and not (icon == "siteInfo" and re.search(r"\bwom[ae]n", name, re.I) and not re.search(r"\b(health|clinic|care|center|prison|jail|detention|crisis|recovery)\b", name, re.I))
 
 
 PLAIN_SITE = {"sitePicnic": "Picnic site", "siteCamp": "Campground", "siteTrailhead": "Trailhead", "siteRanger": "Ranger station"}
@@ -112,6 +127,13 @@ def public(name, trail=False):
         name = n = MARKS.sub("", n) or None
         if not n:
             return None
+    if "\r\n" in n:                              # one record holds its name twice, on two lines
+        name = n = n.split("\r\n")[0]
+    number = re.match(r"(?:95\d{3}|\d{4}-LV|4104): +(\D.*)", n, re.I | re.S)          # BLM Nevada: "95006: Turtlehead Peak". Elsewhere the number is the one on the sign.
+    if number:
+        name = n = number[1].strip()
+    if re.fullmatch(r"LV\d{4,}[A-Z]?", n, re.I):                          # and "LV0001070P", a record's own code
+        return None
     if n.lower().replace("’", "'") in ALLOW:
         return name
     if re.match("private road( to |$)", n, re.I):               # the first: an agency's trail

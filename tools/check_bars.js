@@ -7,7 +7,7 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
 const V = require(path.join(ROOT, 'js', 'vehicles.js')), W = require(path.join(ROOT, 'js', 'plan-worker.js'));
 const F = JSON.parse(/var F = (\{[\s\S]*?\});/.exec(fs.readFileSync(path.join(ROOT, 'js', 'plan-worker.js'), 'utf8').replace(/\/\/.*$/gm, ''))[1].replace(/(\w+):/g, '"$1":'));
 const areas = JSON.parse(fs.readFileSync(path.join(ROOT, 'layers', 'areas.json'))), lines = [], where = [];
-let bad = 0, seen = 0, carried = 0;
+let bad = 0, seen = 0, carried = 0, crossed = 0;
 const say = (...a) => { if (bad++ < 12) console.log('BAD', ...a); };
 const LAYERS = ['mvum_roads', 'mvum_trails', 'trails', 'roads_added'], kinds = { car: 'c', motorcycle: 'm', atv: 'a', utv: 'u' };
 areas.forEach(a => {
@@ -22,7 +22,11 @@ areas.forEach(a => {
   if (!a.files.includes('routes') || !fs.existsSync(path.join(dir, 'routes.json'))) return;
   const recs = JSON.parse(fs.readFileSync(path.join(dir, 'routes.json'))).recs;
   recs.forEach(r => {
-    const bars = r[0] === 'B' ? r[4] : /^[RT]$/.test(r[0]) ? r[10] : '';
+    const bars = r[0] === 'B' ? r.slice(4).find(w => w !== 'land') : /^[RT]$/.test(r[0]) ? r[10] : '';
+    if (r[0] === 'B' && r.includes('land', 4)) {              // state or private land, which BLM's list does not cover: never called listed
+      crossed++;
+      Object.keys(kinds).forEach(k => ['track', 'path', 'primary'].forEach(cls => { const j = W.judge([cls, {}], r, 1, k, 715); if (j && j.say & F.listed) say('listed though not on BLM land', a.id, k, cls, JSON.stringify(r)); }));
+    }
     if (!bars) return;
     carried++;
     if (!/^c?m?a?u?$/.test(bars)) say('letters', a.id, JSON.stringify(r));
@@ -30,8 +34,8 @@ areas.forEach(a => {
       const j = W.judge([cls, {}], r, 1, k, d);
       if (bars.includes(kinds[k]) && j && j.say & F.listed) say('listed though Idaho Parks shuts it', a.id, k, d, cls, JSON.stringify(r));
       if (bars.includes(kinds[k]) && j && j.say & F.clear) say('called listed for high clearance', a.id, k, d, JSON.stringify(r));
-      const free = r.slice(0, r[0] === 'B' ? 4 : 10), was = W.judge([cls, {}], free, 1, k, d);
-      if (cls === 'track' && bars.includes(kinds[k]) && was && was.say & F.listed && !(j && j.say & F.doubt && !(j.say & F.wide) && j.cost > 3 * was.cost)) say('no doubt said', a.id, k, d, JSON.stringify(r));
+      const free = r[0] === 'B' ? r.filter((w, i) => i < 4 || w === 'land') : r.slice(0, 10), was = W.judge([cls, {}], free, 1, k, d);
+      if (cls === 'track' && !(r[0] === 'B' && r.includes('land', 4)) && bars.includes(kinds[k]) && was && was.say & F.listed && !(j && j.say & F.doubt && !(j.say & F.wide) && j.cost > 3 * was.cost)) say('no doubt said', a.id, k, d, JSON.stringify(r));
       if (!bars.includes(kinds[k]) && JSON.stringify(j) !== JSON.stringify(was)) say('another vehicle touched', a.id, k, d, JSON.stringify(r));
     })));
   });
@@ -41,7 +45,7 @@ const py = JSON.parse(execFileSync('python3', ['-c', 'import sys,json; sys.path.
 lines.forEach((p, i) => { const js = V.barred({ ...p }).bars || ''; if (js) seen++; if (js !== py[i]) say('the two readings differ', where[i].join(' '), js, py[i], JSON.stringify(p)); });
 const bits = Object.entries(F).filter(([n]) => n !== 'limit' && n !== 'ends').map(([, v]) => v);
 if (new Set(bits).size !== bits.length) say('two flags share a bit');
-console.log(lines.length + ' lines with words of Idaho Parks, ' + seen + ' shut a vehicle out; ' + carried + ' planner records carry it: ' + (bad ? bad + ' BAD' : 'OK'));
+console.log(lines.length + ' lines with words of Idaho Parks, ' + seen + ' shut a vehicle out; ' + carried + ' planner records carry it, ' + crossed + ' are on land that BLM does not list: ' + (bad ? bad + ' BAD' : 'OK'));
 process.exitCode = bad ? 1 : 0;
 // Kept because a review found them: a note with a season on a line Idaho Parks shuts, dates for high clearance only, passenger cars only
 {
