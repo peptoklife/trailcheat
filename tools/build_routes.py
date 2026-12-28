@@ -28,6 +28,7 @@ Areas join because a road that crosses a border is kept, in both, as far as its 
 """
 import base64
 import datetime
+import heapq
 import json
 import math
 import os
@@ -51,18 +52,29 @@ ROUND = 100000                  # places are kept to 0.00001 degrees, about 3 ft
 def fetch():
     """The roads and trails of the area, straight from OpenStreetMap or from the cache."""
     path = os.path.join(CACHE, areas.AREA + ".json")
-    if not os.path.exists(path):
+    have = None
+    if os.path.exists(path):
+        with open(path) as f:
+            have = json.load(f)
+    if not have or not have.get("links"):       # a copy from before 27 Dec 2026 has no crossings, sidewalks and parking aisles: fetch it again
         import fetch_roads
         s, w, n, e = BOX[1], BOX[0], BOX[3], BOX[2]
         rows, cols = (2, 2) if areas.AREA in ("boise", "missoula", "homedale", "eaglecap") else (1, 1)       # many streets: four smaller questions
-        ways, nodes = {}, {}      # crossings stay: without them a trail ends a few steps short of the road (Angels Landing from The Grotto)
+        ways, nodes = {}, {}      # with the sidewalks and parking aisles: LINK and joined() below
         for r in range(rows):
             for c in range(cols):
                 box = f"{s + (n - s) * r / rows:.5f},{w + (e - w) * c / cols:.5f},{s + (n - s) * (r + 1) / rows:.5f},{w + (e - w) * (c + 1) / cols:.5f}"
                 q = (f'[out:json][timeout:240];way["highway"~"^({"|".join(CLASSES)})$"]'
-                     f'["footway"!~"sidewalk|traffic_island"]["service"!~"parking_aisle|drive-through"]["area"!="yes"]({box})->.w;'
+                     f'["service"!~"drive-through"]["area"!="yes"]({box})->.w;'
                      '.w out body qt;node(w.w)->.n;.n out skel qt;(node.n["barrier"];node.n["ford"];);out body qt;')
-                for el in fetch_roads.overpass(q):
+                try:
+                    answer = fetch_roads.overpass(q)
+                except (SystemExit, OSError) as problem:
+                    if not have:
+                        raise
+                    print(f"{areas.AREA}: no new roads ({problem}); built from the old copy, WITHOUT THE LINKS TO TRAILHEADS", flush=True)
+                    return have
+                for el in answer:
                     if el["type"] == "way":
                         ways[el["id"]] = {"nodes": el["nodes"], "tags": el.get("tags", {})}
                     else:
@@ -72,11 +84,103 @@ def fetch():
             raise SystemExit("OpenStreetMap sent no roads")
         os.makedirs(CACHE, exist_ok=True)
         with open(path + ".part", "w") as f:
-            json.dump({"date": datetime.date.today().isoformat(), "ways": ways, "nodes": nodes}, f)
+            json.dump({"date": datetime.date.today().isoformat(), "links": True, "ways": ways, "nodes": nodes}, f)
         os.replace(path + ".part", path)
         print(areas.AREA, "fetched", len(ways), "ways", len(nodes), "points", flush=True)
-    with open(path) as f:
-        return json.load(f)
+        with open(path) as f:
+            have = json.load(f)
+    return have
+
+
+# ---- Trails that begin at a parking lot or a sidewalk
+LINK, FAR = re.compile(r"sidewalk|traffic_island|parking_aisle"), 250       # metres
+
+
+def joined(ways, spare, place):
+    """Cathedral Rock Trail in Sedona begins at an aisle of its parking lot, Angels Landing at a crossing: without those a trail hangs loose and the planner
+    goes miles around. All of them would be far too many, so: from each loose end of a trail the shortest way over them to the next road or trail, and
+    only that piece. ways: runs of points, each with True for a trail, False for a road, None for a road closed to walkers; spare: runs of points that are otherwise left out, each with True for an aisle, None for an aisle not for cars, False for a sidewalk or crossing. Gives the pieces."""
+    ways = [w for w in ways if w[0] is not None]
+    at, loose = {}, {}
+    for i, (_, run) in enumerate(ways):
+        for n in run:
+            at.setdefault(n, set()).add(i)
+    for i, (trail, run) in enumerate(ways):
+        for n in (run[0], run[-1]):
+            if trail and len(at[n]) == 1 and run.count(n) == 1:
+                loose[n] = i
+    step, walk = {}, {}
+
+    def far(a, b):
+        return math.hypot((place[a][0] - place[b][0]) * KX, (place[a][1] - place[b][1]) * KY)
+
+    for net, runs in ((step, spare), (walk, ways)):
+        for aisle, run in runs:
+            for a, b in zip(run, run[1:]):
+                if a != b:
+                    d = far(a, b)
+                    net.setdefault(a, []).append((b, d, aisle))
+                    net.setdefault(b, []).append((a, d, aisle))
+
+    def nearest(start, net, goal):
+        """The shortest way from start to the first point that is a goal: (points, all of them aisles), or None within FAR."""
+        heap, back, cost = [(0, start)], {}, {start: 0}
+        while heap:
+            c, n = heapq.heappop(heap)
+            if c > cost[n]:
+                continue
+            if n != start and goal(n):
+                run, aisles = [n], True
+                while n != start:
+                    n, aisle = back[n]
+                    run.append(n)
+                    aisles = aisles and aisle
+                return run[::-1], aisles
+            for b, d, aisle in net.get(n, ()):
+                if c + d < min(FAR, cost.get(b, FAR)):
+                    cost[b], back[b] = c + d, (n, aisle)
+                    heapq.heappush(heap, (c + d, b))
+        return None
+
+    out, done = [], set()
+
+    def add(found):
+        run, aisles = found
+        if (run[0], run[-1]) not in done:
+            done.update({(run[0], run[-1]), (run[-1], run[0])})
+            out.append((bool(aisles), run))
+            for a, b in zip(run, run[1:]):
+                walk.setdefault(a, []).append((b, far(a, b), aisles))
+                walk.setdefault(b, []).append((a, far(a, b), aisles))
+
+    for start, own in sorted(loose.items()):
+        found = start in step and nearest(start, step, lambda n: at.get(n, set()) - {own})
+        if found:
+            add(found)
+    # Calico Tanks: a footpath goes on past the aisle it touches, so the trail has no loose end there, and still no road.
+    # So from every point where a trail touches an aisle and no road is near on foot: the shortest way over the aisles to one.
+    road = {n for trail, run in ways if trail is False for n in run}
+    for start in sorted(n for n in step if n in at and n not in road and any(aisle is not False for _, _, aisle in step[n])):
+        if not nearest(start, walk, road.__contains__):
+            found = nearest(start, step, road.__contains__)
+            if found:
+                add(found)
+    return out
+
+
+ANYONE = {"yes", "permissive", "designated", "public", "official"}
+
+
+def may_walk(t):
+    """Is this aisle, sidewalk or crossing open to a walker, always? The piece that joined() makes of it keeps no limits."""
+    return not nobody(t) and {t.get("foot", "yes"), t.get("access", "yes")} <= ANYONE and not {"foot:conditional", "access:conditional"} & set(t)
+
+
+def may_drive(t):
+    """Is this aisle open to a car, always? The piece keeps no tags, so one limit of any kind, by a tag, by days or by its name, makes it a footway."""
+    keys = ("access", "vehicle", "motor_vehicle", "motorcar")
+    return (all(t.get(k, "yes") in ANYONE for k in keys) and not any(k + ":conditional" in t for k in keys + ("oneway",))
+            and "seasonal" not in t and t.get("oneway", "no") == "no" and "junction" not in t and not re.search(r"\bclosed\b", t.get("name", ""), re.I))
 
 
 # ---- What is kept of the tags
@@ -216,6 +320,9 @@ class Ground:
 def layer(name, area=None):
     path = os.path.join(areas.ROOT, "layers", area or areas.AREA, name + ".json")
     if not os.path.exists(path):
+        with open(os.path.join(areas.ROOT, "layers", "areas.json")) as f:
+            if any(a["id"] == (area or areas.AREA) and name in a["files"] for a in json.load(f)):       # git may have taken it off the disk: closed land would look open
+                raise SystemExit(f"{path} is not here, and the area has one: put its layers back first")
         return []
     with open(path) as f:
         return json.load(f)["features"]
@@ -596,7 +703,18 @@ def build():
             keep = {k: t[k].lower()[:40] for k in MODES + ("locked",) if t.get(k)}
             stops[i] = [what[:24], keep]
 
-    ways, used = [], {}
+    ways, used, spare = [], {}, []
+    def put(row, name, line, ford, into):       # as far as the first point past the border
+        run = []
+        for a, b in zip(line, line[1:]):
+            if a != b and (inside(place[a]) or inside(place[b])):
+                run = run or [a]
+                run.append(b)
+            elif run:
+                into.append((row, name, run, ford))
+                run = []
+        if run:
+            into.append((row, name, run, ford))
     for w in raw["ways"].values():
         t = w["tags"]
         t.update(OWNERS.get((areas.AREA, t.get("name")), {}))
@@ -612,6 +730,10 @@ def build():
             t["name"] = roads.public(t["name"])
             if not t["name"]:
                 t.pop("name")
+        if LINK.search(t.get("footway", "") + " " + t.get("service", "")):
+            if may_walk(t):
+                spare.append(((may_drive(t) or None) if t.get("service") == "parking_aisle" else False, line))       # an aisle a car may not always use, both ways, becomes a footway
+            continue
         called = t.get("name", "")
         if re.search(r"\bclosed to (motor|vehic|traffic)", called, re.I):
             t["motor_vehicle"] = "no"
@@ -628,19 +750,19 @@ def build():
         if re.search(r"\bclosed to (atv|utv)", called, re.I):
             tags["noatv"] = "both" if re.search(r"\batv", called, re.I) else "utv"      # by its name: a car or a motorcycle may still go
         if town and not areas.SWITZERLAND and t["highway"] in ("footway", "steps", "service") and not t.get("name"):       # city paving: the base map has it
+            if t.get("footway") == "crossing" and may_walk(t):
+                spare.append((False, line))
             continue
         row = rows.setdefault(json.dumps([t["highway"], tags]), len(rows))
         name = names.setdefault("" if street else name_of(t), len(names))       # town streets: the way through, not each name
-        run = []                            # as far as the first point past the border
-        for a, b in zip(line, line[1:]):
-            if a != b and (inside(place[a]) or inside(place[b])):
-                run = run or [a]
-                run.append(b)
-            elif run:
-                ways.append((row, name, run, t.get("ford") not in (None, "no")))
-                run = []
-        if run:
-            ways.append((row, name, run, t.get("ford") not in (None, "no")))
+        put(row, name, line, t.get("ford") not in (None, "no"), ways)
+    kinds = [(bool(re.match("path|footway|bridleway|cycleway|steps|track", c)), tags) for c, tags in map(json.loads, rows)]
+    kinds = [None if tags.get("foot") in ("no", "private") and not trail else trail for trail, tags in kinds]
+    links = joined([(kinds[row], run) for row, _, run, _ in ways], spare, place)
+    links = [k for k in links if any(inside(place[n]) for n in k[1])]      # past the border it is the next area's
+    for aisles, run in links:
+        ways.append((rows.setdefault(json.dumps(["service" if aisles else "footway", {}]), len(rows)), names.setdefault("", len(names)), run, False))
+    print(areas.AREA, len(links), "loose trail ends joined over a parking lot or sidewalk", flush=True)
     ends, border = set(stops), set()
     for _, _, run, _ in ways:
         ends.update((run[0], run[-1]))
