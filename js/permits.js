@@ -42,7 +42,7 @@
     'clark.wa.gov', 'cwbi-app.sec.usace.army.mil', 'dot.ca.gov', 'udottraffic.utah.gov', 'wsdot.wa.gov', 'www.codot.gov', 'www.denix.osd.mil', 'www.fortordcleanup.com', 'www.mdt.mt.gov',
     'connect.udot.utah.gov', 'dot.state.wy.us', 'ouraycountyco.gov', 'www.clearcreekcounty.us', 'www.deschutes.org', 'www.lakecountyco.gov', 'www.summitcountyco.gov',
     'dnr.wisconsin.gov', 'www.sanmiguelcountyco.gov', 'www.gunnisoncounty.org', 'www.snohomishcountywa.gov', 'parks.wa.gov', 'tpwd.texas.gov', 'www.ncparks.gov', 'wwwapps.emnrd.nm.gov',
-    'www.parks.marincounty.gov', 'idfg.idaho.gov', 'www.agfc.com'];
+    'www.parks.marincounty.gov', 'idfg.idaho.gov', 'www.agfc.com', 'wildlife.utah.gov'];
   var LOST = 'The list of hikes with permits, timed entry and closures did not load. This hike may need a permit or be closed: check with the land manager.';
   var LOSTRIDE = 'The list of permits, passes and state rules for riding did not load. This place may need one or be closed: check with the land manager and the state.';
   var LOSTLAND = 'The list of permits, fees and closures did not load. This place may need a permit or be closed: check with the land manager.';
