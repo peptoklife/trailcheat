@@ -212,6 +212,7 @@
     var m = /^layers\/([^/]+)\/(.+)\.json$/.exec(f), a = m && all.filter(function (o) { return o.id === m[1]; })[0];
     var from = far || (a && a.from ? layerFile(a, m[2]) : ''), had = from && await lc.match(ROOT + f);
     if (had && had.headers.get('X-From') === from) return true;
+    if (unwanted()) return false;
     var r = await get(from || ROOT + f, job, true);
     if (renewing && !list.length) return false;       // the last saved area was deleted meanwhile: do not bring its files back
     if (r && unwanted()) return false;
