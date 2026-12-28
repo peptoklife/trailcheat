@@ -66,6 +66,15 @@ BANS = [      # what lies there, the way's name, its tags, metres beside: does t
     (LISTED, "Buffalo Mountain 12", BAN, 3, False),           # another system's number
     (LISTED, "Creek Path", {"motorcycle": "private"}, 3, False),
     (LISTED, "Creek Path", {"atv": "yes", "motor_vehicle:conditional": "no @ (Nov-Mar)"}, 3, False),
+    (LISTED, "RH-#12-Med", BAN, 3, True),                     # as OpenStreetMap writes nearly all of them
+    (LISTED, "RH_#12-Very Hard", BAN, 3, True),
+    (LISTED, "Lick Creek Road (RH-#12-Easy)", BAN, 3, True),
+    (LISTED, "RH-Easy (CR 10/14)", BAN, 3, True),             # the system without a number, and it lies on the line
+    (LISTED, "RH-Easy", BAN, 20, False),
+    (LISTED, "RH-#13-Med", BAN, 3, False),
+    (LISTED, "BW-#12-Med", BAN, 3, False),                    # Bearwallow 12 is another trail
+    (LISTED, "DA-Med", BAN, 3, False),
+    (LISTED, "????", BAN, 3, False),
     (LISTED, "", NONE, 3, True),                              # no ban: as before
     (UNLISTED, "Rockhouse Trail 12", BAN, 3, None),           # a copy without the mark is no list at all
 ]

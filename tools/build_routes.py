@@ -335,8 +335,18 @@ def banned(tags):
     return any(tags.get(k) in ("no", "private") or re.match(r"(no|private)\b", tags.get(k + ":conditional") or "") for k in BANS)
 
 
+# How OpenStreetMap writes the Hatfield-McCoy trails: "BW-#28-Med" is Bearwallow 28, medium; "RH-Easy (CR 10/14)" an easy trail of Rockhouse on a county road, its number not given.
+SYSTEMS = {"BW": "bearwallow", "RH": "rockhouse", "BUF": "buffalo mountain", "PC": "pinnacle creek", "IR": "indian ridge", "War": "warrior", "PO": "pocahontas", "DA": "devil anse"}
+SHORT = re.compile(r"(?<![A-Za-z])(" + "|".join(SYSTEMS) + r")(?:[-_ ]*#?(\d+))?[-_](?:very |single )?(?:easy|med|hard|track)", re.I)
+
+
 def same_listed(name, listed):
     """Is a way's name that of a trail on an official list ("Rockhouse Trail 12", "Hatfield-McCoy Rockhouse 12")? The same number, and no other trail system's name; without numbers, the same words."""
+    short = SHORT.search(name or "") if re.match("hatfield", listed or "", re.I) else None
+    if short:                                 # its system and, where it is given, its number; whether it lies on that very trail is for lies_on() to say
+        system, number = next(v for k, v in SYSTEMS.items() if k.lower() == short[1].lower()), short[2]
+        return system in listed.lower() and (not number or number in re.findall(r"\d+", listed))
+
     def split(s):
         all_ = [w for w in re.findall(r"[a-z0-9]+", re.sub(r"hatfield.{1,3}mccoy", " ", (s or "").lower())) if w not in ("trail", "trails", "system", "no", "the")]
         return {w for w in all_ if re.search(r"\d", w)}, {w for w in all_ if not re.search(r"\d", w)}
