@@ -13,7 +13,7 @@
     second = node('div', 'second', f),
     base = node('div', 'base', document.body);
   first.append($('.home-link'), $('#find-open'), $('.bar-link'));
-  $('.home-link').replaceChildren($('.compact-mark'));
+  $('.home-link').replaceChildren($('.compact-mark'), 'Home');
   $('#find-open span').remove();
   $('#find-open').prepend('Search trails, places or GPS');
   $('.bar-link').setAttribute('aria-label', 'Downloads');
@@ -73,7 +73,7 @@
   });
   let all = $('#preset-all');
   all.classList.add('fresh-row');
-  all.textContent = 'Show all activity layers';
+  all.textContent = 'Turn on all activity layers';
   pp.after(all);
 
   f.setAttribute('aria-label', 'Map controls');
@@ -131,7 +131,14 @@ if (document.documentElement.classList.contains('embed')) {
       /* No access to an external frame. */
     }
   }
+  let standing = false;
   function layout() {
+    const entering = root.classList.contains('standing');
+    if (entering && !standing) {
+      // Wide screens start with credits open, which covers the round map.
+      document.querySelector('.maplibregl-compact-show .maplibregl-ctrl-attrib-button')?.click();
+    }
+    standing = entering;
     if (parentButton)
       parentButton.style.display = root.classList.contains('standing')
         ? 'none'
@@ -192,16 +199,21 @@ if (document.documentElement.classList.contains('embed')) {
     };
     grid.append(button);
   }
+  const prompt = document.createElement('p');
+  prompt.id = 'trip-prompt';
+  prompt.textContent = 'How are you traveling?';
+  grid.before(prompt);
   function syncMode() {
+    prompt.hidden = !row.hasAttribute('data-choose');
     for (const b of grid.children)
       b.setAttribute(
         'aria-pressed',
-        String(b.dataset.icon === row.dataset.icon),
+        String(!row.hasAttribute('data-choose') && b.dataset.icon === row.dataset.icon),
       );
   }
   new MutationObserver(syncMode).observe(row, {
     attributes: true,
-    attributeFilter: ['data-icon'],
+    attributeFilter: ['data-icon', 'data-choose'],
   });
   syncMode();
 })();
@@ -262,7 +274,7 @@ if (document.documentElement.classList.contains('embed')) {
     share: 'Share location',
     me: 'My icon',
     sun: 'Sun & shade',
-    radar: 'Radar',
+    radar: 'Radar in Layers',
   })) {
     const b = $('tool-' + id);
     if (b) shorten(b, label);
