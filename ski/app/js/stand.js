@@ -411,7 +411,7 @@
     if (following) fix += right;
     head = norm(head + right);
     look += up;
-    if (drag) drag.up = (drag.up || 0) + up; else if (up) byHand = true;
+    if (drag) { drag.up = (drag.up || 0) + up; drag.aside = (drag.aside || 0) + right; } else if (up) byHand = true;
     if (drag && Math.abs(drag.up) > 3) byHand = true;          // a drag to the side is never quite level
     turned();
   }
@@ -513,6 +513,7 @@
       }
       if (!drag || e.pointerId !== drag.id) return;
       var moved = drag.moved;
+      if (moved && Math.abs(drag.up || 0) > Math.abs(drag.aside || 0)) byHand = true;          // a short drag up or down counts too
       drag = null;
       if (moved && on && !arriving) { stale = true; place(true); soon(); tiltUp(); }
     });
