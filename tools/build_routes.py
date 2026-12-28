@@ -606,12 +606,14 @@ class Records:
                     add(blm_record("trails", p), f["geometry"])
                 elif re.match(r"(Not for motor vehicles|Foot and horse only)[^/]*$", p.get("state") or "") and not p.get("motor"):       # Idaho Parks: it can only take away
                     add(["B", p.get("name", ""), "", "State record: Not for motor vehicles"], f["geometry"])
+                elif not p.get("motor") and not p.get("wilderness") and not p.get("by") and re.match(r"(BLM|State record): .*\bclos(ed|ure)\b", p.get("note") or "", re.I):       # "Closed January 1 - April 30. People ride here, but BLM has no decision": its closure, for the days it holds
+                    add(["B", p.get("name", ""), p.get("use", ""), p["note"]], f["geometry"])
                 elif season(p):
                     add(season(p), f["geometry"])
             for f in layer("roads_added", area):
                 p = f["properties"]
                 if p.get("kind") == "closed":
-                    add(["X", str(p.get("id") or p.get("name") or "")], f["geometry"], p.get("id", ""))
+                    add(["X", str(p.get("id") or p.get("name") or "")] + (["all"] if areas.ONTARIO and re.search(r"\bclosed\b", p.get("name") or "", re.I) else []), f["geometry"], p.get("id", ""))
                 elif areas.ONTARIO:
                     if re.search("crossing is removed|not passable", p.get("mnr") or ""):
                         add(["X", str(p.get("name") or "")], f["geometry"])

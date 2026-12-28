@@ -108,6 +108,8 @@
       if (stage(r[2], r[3], day, r[4]) !== 'over') return r;
       if (ended(r[4], day)) return ['Check first', 'The order we read ran through ' + long(r[4]) + '. Ask whether there is a new one. What we read: ' + r[1]];
       if (r[0] !== 'Closed') return null;
+      // A closure of the winter: from October 1 of that year the trip planner counts it as shut again (js/plan-worker.js, "winter")
+      if (r[4] === 'look' && [].concat(day)[0] > r[3].slice(0, 4) + '-09-30' && Array.isArray(h.shut) && h.shut.some(function (c) { return c.winter && c.look === r[3]; })) return ['Check first', 'It closes for the winter, and we last read the page on ' + long(h.read) + '. Count on it being closed again until the page says otherwise. What we read: ' + r[1]];
       if (r[4] === 'look') return ['Check first', 'Closed when we read the page on ' + long(h.read) + '. Check whether it has opened. What we read: ' + r[1]];
       return Date.parse([].concat(day)[0]) - Date.parse(r[3]) < 31 * 864e5 && ['Check first', 'A closure here was to end on ' + long(r[3]) + '. We have not read since whether it was made longer.'];
     }).filter(Boolean);
@@ -128,7 +130,7 @@
   function planned(h, day) {
     var now0 = today(h), same = !day || day <= now0[0], on = same ? 'today' : 'on ' + long(day);
     return h.rules.map(function (r) {
-      var then = stage(r[2], r[3], same ? now0 : day, r[4]), one = { rules: [r], read: h.read, box: h.box };
+      var then = stage(r[2], r[3], same ? now0 : day, r[4]), one = { rules: [r], read: h.read, box: h.box, shut: h.shut };
       if (then === 'over') return same ? current(one) : current(one, day).map(function (x) { return [x[0] + ' for ' + long(day), x[1]]; });
       if (after(r, same ? now0 : day)) return [['Check first' + (same ? '' : ' for ' + long(day)), beyond(r) + r[1]]];
       if (!r[3]) return [[r[0] === 'Closed' && !h.ground ? 'Closure without dates' : r[0], r[1]]];

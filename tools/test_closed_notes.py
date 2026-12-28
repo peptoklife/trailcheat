@@ -1,0 +1,53 @@
+"""A trail that BLM's plan closed to motor vehicles stays closed in the trip planner: the note on the trail, through the record build_routes.py makes of it, to what
+js/plan-worker.js says for each vehicle. Made-up lines, no network (it needs node):  python3 tools/test_closed_notes.py"""
+import json
+import os
+import subprocess
+
+import build_routes as br
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+X, Y = (br.BOX[0] + br.BOX[2]) / 2, (br.BOX[1] + br.BOX[3]) / 2
+LINE = [[X, Y + k * 100 / br.KY] for k in range(11)]
+ALL, NONE = [115, 715], []
+NOTES = [      # the note, the days (month and day) on which no motor vehicle may use it
+    ("BLM: closed to motor vehicles by the 2023 travel plan", ALL),           # Moab, San Rafael: the planner did not read it until December 28, 2026
+    ("BLM: closed to motor vehicles by the 2024 travel plan", ALL),
+    ("BLM: closed to motor vehicles by the 2031 travel plan", ALL),
+    ("BLM: closed to motor vehicles by the 2023 travel plan. Bicycles are allowed", ALL),
+    ("BLM: closed to motor vehicles by its travel plan", ALL),
+    ("BLM: closed to motor vehicles", ALL),
+    ("BLM: closed to public motor vehicles", ALL),
+    ("BLM: Closed to all motorized use under the new plan", ALL),              # words nobody has written yet
+    ("BLM: a closure of the field office holds here", ALL),
+    ("State record: closed to motor vehicles", ALL),
+    ("BLM: closed by its travel plan, though a newer BLM list shows it open. Ask BLM first", ALL),
+    ("BLM: Closed January 1 - April 30", [115]),
+    ("", NONE),
+]
+br.near_areas = lambda: ["bigsur"]
+tries = []
+for name in ("Dead Cow", None):
+    for note, shut in NOTES:
+        p = {"name": name, "note": note, "motor": False, "wilderness": False}
+        br.layer = lambda layer, area=None, p=p: [{"geometry": {"type": "LineString", "coordinates": LINE}, "properties": p}] if layer == "trails" else []
+        recs = br.Records()
+        got, sure = recs.match(LINE, name or "")
+        assert bool(shut) == (got is not None), (note, "no record")
+        assert got is None or sure, (note, "not sure")
+        tries.append({"note": note, "name": name or "", "rec": None if got is None else recs.table[got], "shut": shut})
+JS = """
+const W = require('./js/plan-worker.js'), wrong = [];
+for (const t of JSON.parse(require('fs').readFileSync(0, 'utf8'))) for (const day of [115, 715]) for (const kind of ['car', 'utv', 'atv', 'motorcycle', 'bicycle', 'foot']) {
+  // a dirt track that the map itself has open to every vehicle, and a path for motorcycles
+  for (const row of [['track', { motor_vehicle: 'yes' }], ['path', { motorcycle: 'designated' }]]) {
+    if (row[0] === 'path' && kind !== 'motorcycle') continue;
+    const goes = !!W.judge(row, t.rec, 0, kind, day, t.rec ? W.sameRoad(t.name, t.rec) : undefined), may = !(t.shut.includes(day) && !/bicycle|foot/.test(kind));
+    if (goes !== may) wrong.push([t.note, t.name, kind, day, row[0], goes ? 'offered' : 'refused']);
+  }
+}
+console.log(JSON.stringify(wrong));
+"""
+wrong = json.loads(subprocess.run(["node", "-e", JS], cwd=ROOT, input=json.dumps(tries), capture_output=True, text=True, check=True).stdout)
+assert not wrong, wrong
+print(f"trails closed by a note: {len(NOTES)} notes right, for every vehicle")

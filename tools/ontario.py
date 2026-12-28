@@ -500,7 +500,7 @@ def main():
             if "proposed" in h or t.get("ice_road") == "yes" or t.get("winter_road") == "yes":
                 continue
             ref = t.get("ref", "").split(";")[0].strip()
-            shut = t.get("motor_vehicle", t.get("vehicle", t.get("access", ""))) in ("no", "private")
+            shut = t.get("motor_vehicle", t.get("vehicle", t.get("access", ""))) in ("no", "private") or bool(re.search(r"\bclosed\b", t.get("name") or "", re.I))      # "Closed Trail"
             tracks.append(({"kind": "closed" if shut else "main" if MOTORWAY.match(h) else "other", "name": name or (f"Highway {ref}" if ref.isdigit() and MOTORWAY.match(h) else ref), "source": "OpenStreetMap"}, line))
 
     def joined(some):
