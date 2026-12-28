@@ -236,6 +236,9 @@ S("wyoming-habitat", "WY", "Wyoming Game and Fish Department: seasonal closures 
 S("hatfield-mccoy-rules", "national", "Hatfield-McCoy Trails, West Virginia: trail rules", "https://trailsheaven.com/about-the-trails/trail-rules-regulations/",
   "Permit, hours, age and safety rules, and which systems take full-size vehicles.", "Facts from the trail authority’s public page, in our own words. Its page and the signs decide.",
   None, "Hatfield-McCoy Regional Recreation Authority", "December 27, 2026", ("trailsheaven.com",), "Typed in by hand; the entry links the page.", "not stated", "layers/permits.json")
+S("burning-rock", "national", "Burning Rock Off-Road Park, West Virginia: its own page", "https://burningrockwv.com/",
+  "That this private park paused operations. Whose the numbered trails there are is our reading: no record says it.", "A fact from the park’s public page, in our own words. Ask the park.",
+  None, "Burning Rock Off-Road Park", "December 28, 2026", ("burningrockwv.com",), "Typed in by hand; the entry links the page.", "not stated", "layers/permits.json")
 S("la-county-parks", "national", "Los Angeles County Parks, California: Eaton Canyon", "https://parks.lacounty.gov/eaton-canyon-natural-area-and-nature-center/",
   "That the natural area is closed after the Eaton Fire.", "A fact from the county’s public page, in our own words. Its page and the signs decide.",
   None, "Los Angeles County Department of Parks and Recreation", "December 27, 2026", ("parks.lacounty.gov",), "Typed in by hand; the entry links the page.", "not stated", "layers/permits.json")

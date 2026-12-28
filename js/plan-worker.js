@@ -138,6 +138,16 @@ function access(t, kind, d) {
   });
   return out;
 }
+// Closed to side-by-sides, or to these and ATVs: by the way's name, or by OpenStreetMap's "utv" and "side_by_side", which say nothing about ATVs (no_utv() in tools/build_routes.py)
+function utvDays(t, kind, d) {
+  var a = kind === 'utv' && t['utv:conditional'] ? access({ motor_vehicle: 'yes', 'motor_vehicle:conditional': t['utv:conditional'] }, 'utv', d) : { say: 0, odd: '' };
+  if (a.odd) a.say = -1;               // the "yes" is ours: days that cannot be read ("private @ (November to May)") keep it closed all year
+  return a;
+}
+function shutTo(t, kind, d) {
+  if (t.noatv && (kind === 'utv' || kind === 'atv' && t.noatv !== 'utv')) return true;
+  return utvDays(t, kind, d).say < 0;
+}
 var PATH = /^(path|footway|bridleway|cycleway|steps)$/, BIG = /^(motorway|trunk|primary|secondary|tertiary)/, MOTOR = { car: 1, utv: 1, atv: 1, motorcycle: 1 };
 // What a stretch is said to be. The words for each are in js/plan.js.
 var F = { norec: 1, highway: 2, ground: 4, near: 8, season: 16, permit: 32, fourwd: 64, rough: 128, width: 256, tribal: 512, military: 1024, listed: 2048, narrow: 4096,
@@ -306,7 +316,7 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
   }
   if (kind === 'bicycle' && rec && rec[0] === 'T' && rec[6] === 'badin' && (sure || path) && within(1215, 331, d)) return null;      // Badin Lake's order closes the OHV trails to bicycles too (PARKS in js/map.js)
   if (t.winter && kind !== 'foot' && !listed && within(1201, 331, d)) return null;      // "(Closed in Winter)" in its name, and no agency record that lists it for the day
-  if (t.noatv && (kind === 'utv' || kind === 'atv' && t.noatv !== 'utv')) return null;
+  if (shutTo(t, kind, d)) return null;
   if (kind === 'car' && path && !(a.say > 0 && a.own) && !(listed && (rec[0] === 'R' || rec[0] === 'T') || (listed || cross) && rec[2] === 'All vehicles')) return null;
   if (ohv && path && !(a.say > 0 && a.own) && !listed && !doubt && !tight && !onList && !(cross && uses.indexOf(rec[2]) >= 0)) return null;
   if (kind === 'bicycle' && /^(footway|steps|bridleway)$/.test(cls) && !a.own) return null;
@@ -347,7 +357,7 @@ var WALLS = /^(block|chain|jersey_barrier|log|debris|fence|wall|guard_rail|bould
 function stopped(s, kind, d) {        // a gate or barrier that this vehicle cannot pass, by its record
   var a = access(s[2], kind, d);
   if (s[1] === 'ford') return false;
-  if (a.say < 0) return true;
+  if (a.say < 0 || shutTo(s[2], kind, d)) return true;
   if (a.say > 0 && a.own) return false;
   if (MOTOR[kind]) return s[2].locked === 'yes' || WALLS.test(s[1]) || /^(stile|turnstile|kissing_gate|cycle_barrier|horse_stile)$/.test(s[1]) || (kind !== 'motorcycle' && s[1] === 'bollard');
   return kind === 'bicycle' && /stile/.test(s[1]);
