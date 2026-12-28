@@ -321,15 +321,16 @@
     s.angle = angle = (t.up - drop(d)) / d;
     // Ground whose height is not here may hide it: then it is not named either. First in the big steps of walk(), then what passes in small ones: no narrow crest is stepped over.
     function clear(at, least, part) {
-      for (var g, edge = false; at < d - Math.max(10, d * 0.002); at += Math.max(least, at * part)) {
+      for (var g, over, low = -Infinity; at < d - Math.max(10, d * 0.002); at += Math.max(least, at * part)) {
         g = ground(eye.x + se * at / eye.m, eye.y - cn * at / eye.m);
         if (g === null) return false;
         g -= eye.alt;
-        if (edge && g < t.up - 20) return false;
-        if ((g - drop(at)) / at <= angle + 0.001) continue;
-        // The edge of the summit's own flat top hides nothing: close by, about as high, and no dip from there on.
-        if (d - at > Math.min(500, d * 0.1) || Math.abs(g - t.up) > 10) return false;
-        edge = true;
+        if (g < low) return false;                  // a dip behind that edge: another hill
+        over = (g - drop(at)) / at - angle;
+        if (over <= 0.001) continue;
+        // The summit's own flat top hides nothing, nor does its own round shoulder: the ground goes on up from there to the top, which is out of sight by a few points of the screen at most.
+        if (!(d - at <= Math.min(500, d * 0.1) && Math.abs(g - t.up) <= 10) && !(d - at <= Math.min(500, d * 0.2) && g <= t.up && over <= 0.005)) return false;
+        low = Math.max(low, Math.min(t.up - 20, g - 5));
       }
       return true;
     }
