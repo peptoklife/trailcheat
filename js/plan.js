@@ -134,7 +134,7 @@
   function xy(p) { return [p.lng, p.lat]; }
   function whole() {
     if (!legs || legs.length !== cur.pts.length - 1) return null;
-    var t = { road: 0, straight: 0, off: 0, secs: 0, open: 0, line: [], marks: [0], feats: [], roads: [], lines: [], sums: {}, gates: 0, fords: 0, seasons: [], lists: [] }, long = 0;
+    var t = { road: 0, straight: 0, off: 0, secs: 0, open: 0, line: [], marks: [0], feats: [], roads: [], lines: [], sums: {}, gates: 0, fords: 0, seasons: [], lists: [], offs: [] }, long = 0;
     function add(line, kind) {
       line.forEach(function (p) {
         var last = t.line[t.line.length - 1];
@@ -155,6 +155,7 @@
         t.road += l.metres; t.secs += l.secs; t.gates += l.gates; t.fords += l.fords;
         Object.keys(l.sums).forEach(function (k) { t.sums[k] = (t.sums[k] || 0) + l.sums[k]; });
         l.seasons.forEach(function (s) { if (t.seasons.indexOf(s) < 0) t.seasons.push(s); });
+        (l.offs || []).forEach(function (n) { if (t.offs.indexOf(n) < 0) t.offs.push(n); });
         (l.lists || []).forEach(function (n) { if (t.lists.indexOf(n) < 0) t.lists.push(n); });
         if (l.rubicon) t.rubicon = true;
       } else t.open++;
@@ -283,7 +284,7 @@
     });
     if (B.permits && B.permits.ready() && cur.kind !== 'foot' && cur.kind !== 'bicycle') messages = messages.concat(B.permits.tripAlerts(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; }))));
     if (t.mistTrail) messages.push('Mist Trail sections close in winter. Check Yosemite conditions below.');
-    if (s.near > 0) messages.push('Possible closure.');
+    if (s.near > 0 || s.offseason > 0) messages.push('Possible closure.');
     if (t.off > 0) messages.push(miles(t.off) + ' off route. Move the point to a connected road or trail to enable Follow.');
     if (s.ground > 30 || s.tribal > 30 || s.military > 30) messages.push('Check land access.');
     if (s.unlisted > 0 || s.doubt > 0 || s.norec > 30 || s.highway > 30) messages.push('Check vehicle access.');
@@ -371,6 +372,7 @@
       if (s.unsigned > 30) note(miles(s.unsigned) + ' of path without signs or a difficulty on record.', true);
       if (s.reserve > 30) note(miles(s.reserve) + ' cross a federal wildlife reserve or the National Park: stay on the marked ways and read the signs about dogs and seasons.', true);
       if (s.season > 0) note('Part of it has limits by season or hour' + (t.seasons.length ? ': ' + t.seasons.join('; ') : '') + '.', true);
+      if (s.offseason > 0) note(miles(s.offseason) + ' run along a state trail that is closed to riders that day' + (t.offs.length ? ': ' + t.offs.join('; ') : '') + '. The road it shares may be closed too: check the signs and the state\u2019s page.', true);
       t.lists.forEach(function (n) { if (Object.prototype.hasOwnProperty.call(LISTS, n)) note(miles(s.official) + ' ' + LISTS[n], true); });
       if (s.permit > 0) note('Part of it needs a permit.', true);
       if (t.rubicon) note('Rubicon Trail: ' + B.RUBICON, true);

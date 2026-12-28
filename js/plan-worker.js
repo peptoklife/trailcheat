@@ -100,7 +100,7 @@ var F = { norec: 1, highway: 2, ground: 4, near: 8, season: 16, permit: 32, four
   mountain: 8192, alpine: 16384, unsigned: 32768, reserve: 65536,      // these four: Switzerland
   unlisted: 131072, wide: 262144, clear: 524288,                        // every flag has a bit of its own: say needs 32 of them
   doubt: 1048576, cross: 2097152,
-  official: 4194304 };                    // doubt: listed by its agency, but Idaho Parks' record shuts this vehicle out; cross: a BLM route on land that BLM's list does not cover; official: on the list of the agency that runs the trail (OFFICIAL in tools/build_routes.py)
+  official: 4194304, offseason: 8388608 };                    // doubt: listed by its agency, but Idaho Parks' record shuts this vehicle out; cross: a BLM route on land that BLM's list does not cover; official: on the list of the agency that runs the trail (OFFICIAL in tools/build_routes.py); offseason: along a state's trail on a day it is closed
 F.limit = F.tribal; F.ends = F.listed;             // two that mean nothing there: a limit on traffic, and a road only for those who live on it or visit
 
 // Speeds in km/h, for a car or truck: the published table of OSRM, a widely used open route finder (profiles/car.lua, read
@@ -197,6 +197,14 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
   // The list of the agency that runs the trail beats OpenStreetMap for the vehicles it names. Dates, a gate, a word for this one machine and a "closed" in the name still win.
   var list = rec && rec[0] === 'A' && sure && (path || cls === 'track') ? rec : null, onList = !!list && motor && USES[kind].indexOf(list[2]) >= 0;
   if (rec && rec[0] === 'A') rec = null;
+  // A state's trail on a day it is closed: a path that is the trail is left out. A road or track that the trail follows may be open all the same: said, and used last. Highways and streets for cars say nothing.
+  if (rec && rec[0] === 'N') {
+    if (motor && !big && openOn(rec[2], d) && (ohv || path || cls === 'track')) {
+      if (path && sure) return null;
+      say |= F.offseason;
+    }
+    rec = null;
+  }
   if (list) {
     if (ohv && !onList && path) return null;         // the list has the trail for other machines
     // Each word is read by itself here: "atv=yes" must not hide a winter closure for all motor vehicles, nor "motor_vehicle=no" that the ground is private
@@ -278,7 +286,7 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
   // A grade 5 track can be a short cut but should not beat a maintained
   // road on a small estimated time difference. Do not inflate the ETA.
   if (kind === 'car' && cls === 'track' && t.tracktype === 'grade5') cost *= 1.25;
-  if (say & F.near && !beside || say & (F.unlisted | F.doubt) || doubt) cost *= 6;          // perhaps closed, or not settled by the record: only where nothing else gets there
+  if (say & F.near && !beside || say & (F.unlisted | F.doubt | F.offseason) || doubt) cost *= 6;          // perhaps closed, or not settled by the record: only where nothing else gets there
   if (a.ends) cost *= 4;                         // for people going to a place on it, not for passing through
   if (say & F.ground) cost *= 1.6;
   if (say & F.norec && !doubt) cost *= 1.25;
@@ -492,7 +500,7 @@ function piece(g, e, from, to) {
   return back ? out.reverse() : out;
 }
 function tell(g, w, way, a, b) {           // a found way, as the page needs it
-  var out = { ok: true, metres: 0, secs: 0, parts: [], sums: {}, gates: 0, fords: 0, seasons: [], lists: [], via: [], off: [a.far, b.far], ends: [a.at, b.at] }, names = new Map(), seen = {};
+  var out = { ok: true, metres: 0, secs: 0, parts: [], sums: {}, gates: 0, fords: 0, seasons: [], lists: [], offs: [], via: [], off: [a.far, b.far], ends: [a.at, b.at] }, names = new Map(), seen = {};
   Object.keys(F).forEach(function (k) { out.sums[k] = 0; });
   way.forEach(function (s, n) {
     var e = s[0], m = Math.abs(s[2] - s[1]) * g.len[e], say = w.say[e], line = piece(g, e, s[1], s[2]);
@@ -500,6 +508,7 @@ function tell(g, w, way, a, b) {           // a found way, as the page needs it
     out.metres += m;
     out.secs += m / (w.kmh[e] / 3.6);
     Object.keys(F).forEach(function (k) { if (say & F[k]) out.sums[k] += m; });
+    if (say & F.offseason) { var o = g.recs[g.rec[e]][1]; if (o && out.offs.indexOf(o) < 0) out.offs.push(o); }
     if (say & F.official && out.lists.indexOf(g.recs[g.rec[e]][3]) < 0) out.lists.push(g.recs[g.rec[e]][3]);
     if (say & F.season) { var t = g.rows[g.row[e]][1], r = g.recs[g.rec[e]]; if (r && r.r && r.r.nodates && out.seasons.indexOf(NODATES) < 0) out.seasons.unshift(NODATES); Object.keys(t).forEach(function (k) { if ((/conditional$/.test(k) || k === 'seasonal') && out.seasons.indexOf(t[k]) < 0 && out.seasons.length < 3) out.seasons.push(t[k]); }); }
     var bare = !!(say & (F.norec | F.near | F.alpine | F.unlisted | F.wide | F.doubt | F.cross)), last = out.parts[out.parts.length - 1];
