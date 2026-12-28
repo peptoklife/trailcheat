@@ -3,7 +3,9 @@
 
     python3 tools/test_routes.py
 """
+import json
 import os
+import tempfile
 
 os.environ["AREA"] = "bigsur"
 import build_routes as br      # noqa: E402
@@ -73,5 +75,54 @@ for lie, name, tags, off, want in BANS:
     got, certain = recs.settle(line(off), name, tags)
     found = None if got is None or recs.table[got][0] != "A" else certain
     assert found == want, (name, tags, off, "want", want, "got", found, got is not None and recs.table[got])
+# "utv=no" and "side_by_side=no" shut out side-by-sides only. The list wins by the same rule, and where it names them
+ATV_LIST = "trails", {**LISTED[1], "properties": {**LISTED[1]["properties"], "use": "ATV trail"}}
+NO_UTV, NAME = {"utv": "no"}, "Rockhouse Trail 12"
+UTVS = [      # what lies there, the way's name, its tags, metres beside: does it stay closed to side-by-sides?
+    (LISTED, NAME, NO_UTV, 3, False),
+    (LISTED, NAME, {"side_by_side": "no"}, 3, False),
+    (LISTED, "", NO_UTV, 3, True),
+    (LISTED, NAME, NO_UTV, 20, True),                         # the name, but it does not lie on it
+    (LISTED, "Rockhouse Trail 13", NO_UTV, 3, True),
+    (ATV_LIST, NAME, NO_UTV, 3, True),                        # the list has it for ATVs
+    (UNLISTED, NAME, NO_UTV, 3, True),
+    (LISTED, NAME, {"utv": "private"}, 3, True),
+    (LISTED, NAME, {"utv": "no", "side_by_side": "private"}, 3, True),
+    (LISTED, NAME, {"utv": "no", "utv:conditional": "yes @ (May-Oct)"}, 3, True),
+]
+for lie, name, tags, off, want in UTVS:
+    br.layer = lambda layer, area=None, lie=lie: [f for n, f in [lie] if n == layer]
+    recs = br.Records()
+    rec, sure = recs.settle(line(off), name, tags)
+    assert br.no_utv(tags) == {"noatv": "utv"}, tags
+    assert (not (br.plain_no(tags) and recs.opens_utv(rec, sure, line(off), name))) == want, (name, tags, off, "want", want)
+    assert (rec, sure) == recs.settle(line(off), name, {}), "it says nothing about ATVs: their record stays"
+assert br.no_utv({"utv": "yes"}) == br.no_utv({"atv": "no"}) == br.no_utv({"utv:conditional": "yes @ (May-Oct)"}) == {}
+assert br.no_utv({"utv:conditional": "no @ (Dec 1-Mar 31)"}) == {"utv:conditional": "no @ (Dec 1-Mar 31)"}
+assert br.no_utv({"utv:conditional": "no @ (Jan-Mar)", "side_by_side:conditional": "private @ (Jul-Aug)"}) == {"utv:conditional": "no @ (Jan-Mar); private @ (Jul-Aug)"}
+# and through the whole build: two ways with the same tags but for the word, both on the listed trail and named like it
+ways, nodes = {}, {}
+for i, tags in enumerate((NO_UTV, {"utv": "private"}, {"side_by_side": "no"}, {"atv": "yes"})):
+    for k, (x, y) in enumerate(line(i)):
+        nodes[str(i * 100 + k)] = [x, y, None]
+    ways[str(i)] = {"nodes": [i * 100 + k for k in range(11)], "tags": {"highway": "track", "name": NAME, **tags}}
+seen, mend = [], br.mend
+br.fetch, br.near_areas = lambda: {"date": "2026-12-28", "ways": ways, "nodes": nodes}, lambda: ["bigsur"]
+br.layer = lambda layer, area=None: [LISTED[1]] if layer == "trails" else []
+
+
+def watched(edges, *rest):
+    seen.append([e[:] for e in edges])
+    return mend(edges, *rest)
+
+
+br.mend = watched
+with tempfile.TemporaryDirectory() as folder:
+    br.areas.LAYERS = folder
+    br.build()
+    with open(os.path.join(folder, "routes.json")) as f:
+        kinds = json.load(f)["tags"]
+assert [kinds[e[3]][1].get("noatv") for e in sorted(seen[0], key=lambda e: e[0])] == [None, "utv", None, None], (seen, kinds)
+print(f"closed to side-by-sides: {len(UTVS)} of {len(UTVS)} cases right")
 print(f"bans beside a listed trail: {len(BANS)} of {len(BANS)} cases right")
 print(f"routes: {len(CASES)} of {len(CASES)} cases right")

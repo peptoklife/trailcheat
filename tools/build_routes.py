@@ -311,6 +311,25 @@ def official(p):
 BANS = ("motor_vehicle", "vehicle", "access", "ohv", "atv", "motorcycle")
 
 
+UTV = ("utv", "side_by_side")
+CLOSED_TO = re.compile(r"\bclosed to (atv|utv)", re.I)
+
+
+def no_utv(tags):
+    """What OpenStreetMap's own word for side-by-sides takes away: {"noatv": "utv"} for a "no" or "private", {"utv:conditional": ...} for one on some days, else {}. It says
+    nothing about ATVs, and a "yes" is not taken: it would open what other tags close."""
+    if any((tags.get(k) or "").strip().lower() in ("no", "private") for k in UTV):
+        return {"noatv": "utv"}
+    some = [tags[k + ":conditional"].strip()[:80] for k in UTV if re.search(r"\b(no|private)\s*@", tags.get(k + ":conditional") or "", re.I)]
+    return {"utv:conditional": "; ".join(some)} if some else {}
+
+
+def plain_no(tags):
+    """Its word for side-by-sides is "no" and nothing more: neither private nor for some days only. That alone can give way to an official list."""
+    said = {(tags.get(k) or "no").strip().lower() for k in UTV}
+    return no_utv(tags) == {"noatv": "utv"} and said == {"no"} and not any(tags.get(k + ":conditional") for k in UTV)
+
+
 def banned(tags):
     """Does OpenStreetMap itself keep motors, or a kind of them, off this way, always or on some days?"""
     return any(tags.get(k) in ("no", "private") or re.match(r"(no|private)\b", tags.get(k + ":conditional") or "") for k in BANS)
@@ -458,6 +477,11 @@ class Records:
         if sure and self.table[rec][0] == "A" and banned(tags) and not (same_listed(name, self.table[rec][1]) and self.lies_on(line, rec)):
             return rec, False
         return rec, sure
+
+    def opens_utv(self, rec, sure, line, name):
+        """Does an official list win over a plain "utv=no" here? By the same rule: only for a machine it names, and where the way is the listed trail."""
+        r = self.table[rec] if rec is not None and sure else [""]
+        return r[0] == "A" and r[2] in ("UTV trail", "All vehicles") and same_listed(name, r[1]) and self.lies_on(line, rec)
 
     def match(self, line, name):
         """(record, is it sure) for a road, or (None, False). Only a line that runs along the road counts, not one that crosses it."""
@@ -637,7 +661,7 @@ def build():
             continue
         what = t.get("barrier") or ("ford" if t.get("ford") not in (None, "no") else "")
         if what and what not in ("cattle_grid", "entrance", "kerb", "toll_booth", "border_control", "height_restrictor", "no", "sump_buster"):
-            keep = {k: t[k].lower()[:40] for k in MODES + ("locked",) if t.get(k)}
+            keep = {**{k: t[k].lower()[:40] for k in MODES + ("locked",) if t.get(k)}, **no_utv(t)}
             stops[i] = [what[:24], keep]
 
     ways, used = [], {}
@@ -669,11 +693,14 @@ def build():
         if re.search(r"\bclosed (in |for |during )?(the )?winter", called, re.I):
             tags.setdefault("seasonal", "closed in winter, by its name")
             tags["winter"] = "closed"                     # judge() in js/plan-worker.js: December to March, but for a walker
-        if re.search(r"\bclosed to (atv|utv)", called, re.I):
+        plain = json.dumps([t["highway"], tags])
+        tags.update(no_utv(t))
+        if CLOSED_TO.search(called):
             tags["noatv"] = "both" if re.search(r"\batv", called, re.I) else "utv"      # by its name: a car or a motorcycle may still go
         if town and not areas.SWITZERLAND and t["highway"] in ("footway", "steps", "service") and not t.get("name"):       # city paving: the base map has it
             continue
         row = rows.setdefault(json.dumps([t["highway"], tags]), len(rows))
+        without = rows.setdefault(plain, len(rows)) if plain_no(t) and not CLOSED_TO.search(called) else None      # the same way without its "utv=no", should a list win
         name = names.setdefault("" if street else name_of(t), len(names))       # town streets: the way through, not each name
         run = []                            # as far as the first point past the border
         for a, b in zip(line, line[1:]):
@@ -681,12 +708,12 @@ def build():
                 run = run or [a]
                 run.append(b)
             elif run:
-                ways.append((row, name, run, t.get("ford") not in (None, "no")))
+                ways.append((row, name, run, t.get("ford") not in (None, "no"), without))
                 run = []
         if run:
-            ways.append((row, name, run, t.get("ford") not in (None, "no")))
+            ways.append((row, name, run, t.get("ford") not in (None, "no"), without))
     ends, border = set(stops), set()
-    for _, _, run, _ in ways:
+    for _, _, run, _, _ in ways:
         ends.update((run[0], run[-1]))
         for a, b in zip(run, run[1:]):                       # both sides of a border are junctions, in both areas
             if inside(place[a]) != inside(place[b]):
@@ -716,7 +743,7 @@ def build():
 
     called, tags_of, bans = list(names), {v: json.loads(k)[1] for k, v in rows.items()}, []
     edges = []                              # [from, to, points, row, name, record, flags]
-    for row, name, run, ford in ways:
+    for row, name, run, ford, without in ways:
         at = 0
         for i in range(1, len(run)):
             if run[i] not in ends and i < len(run) - 1:
@@ -728,11 +755,12 @@ def build():
             rec, sure = recs.settle(pts, called[name], tags_of[row])
             if rec is not None and recs.table[rec][0] == "A" and banned(tags_of[row]):
                 bans.append((sure, not sure and recs.match(pts, called[name])[1], metres(pts), called[name], recs.table[rec][1], tags_of[row], pts))
+            of = without if without is not None and recs.opens_utv(rec, sure, pts, called[name]) else row
             mids = [pts[len(pts) * k // 6] for k in range(1, 6)] if len(pts) > 5 else \
                 [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] for a, b in zip(pts, pts[1:])]
             kinds = [land.at(p) for p in mids]
             flags = max(set(kinds), key=kinds.count) | (4 if all(wild.at(p) for p in mids) else 0) | (8 if ford else 0) | (16 if rec is not None and not sure else 0)
-            edges.append([run[at], run[i], run[at:i + 1], row, name, rec, flags])
+            edges.append([run[at], run[i], run[at:i + 1], of, name, rec, flags])
             at = i
 
     if bans:
