@@ -69,6 +69,18 @@
       }); });
     }
     function near(p) { return Math.hypot(p[0] - ex, p[1] - ey); }
+    // A cable is never thinner than 1.7 dots, and how much that is in metres is worked out at the ends of a bar. Close by it is cut into short bars, or a rope overhead would be as thick as at its far ends.
+    function rope(a, b) {
+      var x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y) || 1, d = ((ex - a[0]) * x + (ey - a[1]) * y) / l, was = a;
+      if (d > -150 && d < l + 150 && Math.abs((ex - a[0]) * y - (ey - a[1]) * x) / l < 150) [-120, -40, -13, -4, 4, 13, 40, 120].forEach(function (s) {
+        var t = (d + s) / l, p;
+        if (t <= 0 || t >= 1) return;
+        p = [a[0] + x * t, a[1] + y * t, a[2] + (b[2] - a[2]) * t];
+        bar(was, p, 0.035, 1.7, RED);
+        was = p;
+      });
+      bar(was, b, 0.035, 1.7, RED);
+    }
     spans.forEach(function (L) {
       var P = L.pts, type = L.f.properties.type || '', seats = L.f.properties.seats, carpet = /carpet/i.test(type), cabin = /gondola|tram|cabin/i.test(type), tram = /tram/i.test(type);
       var side = seats || cabin ? 2.7 : 1.1, all = P[P.length - 1][3], i, j, end;
@@ -100,7 +112,7 @@
         P = [cut[0] ? mouth(Q, cut[0], Q[0]) : Q[0]].concat(inside, [cut[1] ? mouth(Q, all - cut[1], Q[last]) : Q[last]]);
       }
       var line = P.map(function (p, i) { return { p: [p[0], p[1], p[2]], v: across(i), d: p[3] }; });
-      for (i = 1; i < line.length; i++) [-side, side].forEach(function (w) { bar(add(line[i - 1].p, mul(line[i - 1].v, w)), add(line[i].p, mul(line[i].v, w)), 0.035, 1.7, RED); });
+      for (i = 1; i < line.length; i++) [-side, side].forEach(function (w) { rope(add(line[i - 1].p, mul(line[i - 1].v, w)), add(line[i].p, mul(line[i].v, w))); });
       // Chairs and cabins, up on one side and down on the other. None inside a station.
       if (!seats && !cabin) return;
       var step = tram ? all * 0.45 : cabin ? 85 : seats > 4 || /high-speed/i.test(type) ? 42 : 24;

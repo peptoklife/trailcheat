@@ -58,6 +58,8 @@
       }).catch(function (e) { asked = null; throw e; });
       return asked;
     }
+    var land = o.tiles.bounds, edge = [MC.fromLngLat([land[0], land[3]]), MC.fromLngLat([land[2], land[1]])];
+    land = [edge[0].x, edge[0].y, edge[1].x, edge[1].y];
     var done = {}, going = false, turned = false, box = map.getMaxBounds();
     map.on('rotatestart', function (e) { if (!on && e.originalEvent) turned = true; });
     function free() { if (on) return; delete root.dataset.looking; if (!root.dataset.saving) delete root.dataset.busy; }
@@ -217,7 +219,8 @@
       },
       // The round map: this page's topo pictures, its runs and its lifts
       topoTile: function () { return new URL(o.files, location.href).href + 'topo/{z}/{x}/{y}.webp'; },
-      aroundZoom: [o.tiles.topo[0], 13.4, o.tiles.topo[1] + 1, o.tiles.topo[1]],      // farthest, first, nearest, and the finest pictures there are
+      aroundZoom: [o.tiles.topo[0], Math.max(13.4, Math.min(o.tiles.topo[1] + 1, Math.log(1 / Math.max(land[2] - land[0], land[3] - land[1])) / Math.LN2)), o.tiles.topo[1] + 1, o.tiles.topo[1]],      // farthest, first (a small hill fills the map), nearest, and the finest pictures there are
+      aroundHas: function (x, y, s) { return x < land[2] && x + s > land[0] && y < land[3] && y + s > land[1]; },      // no picture is asked for past the page's own
       groups: [{ id: 'ski', on: true }], layers: { shows: function () { return true; } },
       aroundLines: [['ski', 'runs', function (p) { return [o.colors[p.color] || '#111111', 2.2]; }, '#ffffff'], ['ski', 'lifts', function () { return [W.lift.line, 2.4]; }, '#ffffff']]
     };
