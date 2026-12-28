@@ -26,7 +26,7 @@ GROUPS = (("national", "Whole country"), ("imagery", "Photos, topo maps and heig
           ("PA", "Pennsylvania"), ("OH", "Ohio"), ("MD", "Maryland"), ("WV", "West Virginia"), ("VA", "Virginia"), ("KY", "Kentucky"), ("TN", "Tennessee"), ("NC", "North Carolina"), ("AR", "Arkansas"), ("OK", "Oklahoma"), ("TX", "Texas"), ("ON", "Ontario, Canada"), ("CH", "Switzerland"), ("ski", "3D ski maps"), ("software", "Software, lettering and drawings"))
 STATES = {k for k, _ in GROUPS if len(k) == 2}
 LIVE = "Live: it loads from their server when you look"
-READ = "December 26, 2026"                    # when the terms below were last read
+READ = "December 26, 27 and 28, 2026"                    # when the terms below were last read
 THINNED = "Lines simplified slightly, only the fields the map shows are kept, and limits and dates are put into this site's own words."
 AS_IS = "Provided “as is”, with no warranty."
 NONE = "It states no licence or terms of use."
@@ -47,13 +47,18 @@ def item(i):
 S("openstreetmap", "national", "OpenStreetMap", "https://www.openstreetmap.org/copyright",
   "Roads, paths, gates, fuel, clinics, lookouts, hot springs and names; the roads “Plan a trip” follows; runs and lifts on the ski maps; airport terminals, gates and what is in them; outlines of tall city buildings in the 3D view.",
   "Open Database License (ODbL) 1.0. Data made from it, such as the trip planner's road files, the airport files and the tall city buildings, stays under the same license.",
-  "https://opendatacommons.org/licenses/odbl/1-0/", "© OpenStreetMap contributors", "December 24 to 27, 2026",
+  "https://opendatacommons.org/licenses/odbl/1-0/", "© OpenStreetMap contributors", "December 24 to 28, 2026",
   ("overpass-api.de", "overpass.private.coffee", "maps.mail.ru", "download.geofabrik.de", "www.openstreetmap.org", "opendatacommons.org"),
   "Picked out by kind, simplified, joined with agency records and cut into map squares.", "conditions")
 S("place-names-padus", "national", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview",
   "The full names of national forests, parks, monuments, refuges, recreation areas and state forests, so that Search finds them.", "Public domain.",
   "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 27, 2026",
   ("services.arcgis.com/v01gqwM5QqNysAAi/Manager_Name_PADUS", "services.arcgis.com/v01gqwM5QqNysAAi/Proclamation_and_Other_Planning_Boundaries_PADUS"), "Only the name and one point inside each place are kept.")
+S("former-ranges", "national", "U.S. Army Corps of Engineers: Formerly Used Defense Sites (FUDS), all data FY25", item("3f8354667d5b4b1b8ad7a6e00c3cf3b1"),
+  "Where old Army ranges and camps lie, for the warnings about old munitions in the Boise Foothills, at the Desert Training Center and near Imperial Dam.",
+  "“There are no usage constraints”. No warranty: the outlines rest on preliminary findings, are not complete and are not for legal use.",
+  item("3f8354667d5b4b1b8ad7a6e00c3cf3b1"), "US Army Corps of Engineers", "December 28, 2026", ("services7.arcgis.com/n1YM8pTrFmm7L4hs/fuds",),
+  "Outlines turned into small boxes that lie inside them: only roughly right.")
 S("airports", "national", "The airports' own public pages", "/map", "How many gates an airport has, to see whether enough of them are mapped to show. The card of each airport links to its page.",
   "Facts only: no terminal map, picture or text is copied. The names belong to the airports, which have not made, checked or approved this map.", None, "The airport named on each card", "December 27, 2026", (), mark="not stated")
 S("forest-service", "national", "USDA Forest Service: motor vehicle use maps, roads, trails, recreation sites, forest boundaries, snow trails",
@@ -110,8 +115,8 @@ S("cell", "national", "Federal Communications Commission: National Broadband Map
 S("census", "national", "US Census Bureau: TIGERweb", "https://tigerweb.geo.census.gov/", "State lines.", "Public domain. Use here does not mean that the Census Bureau endorses this site.",
   "https://www.census.gov/data/developers/about/terms-of-service.html", "US Census Bureau", "December 26, 2026", ("tigerweb.geo.census.gov",), "Lines simplified slightly.")
 S("buildings", "national", "USA Structures: FEMA and Oak Ridge National Laboratory", "https://gis-fema.hub.arcgis.com/pages/usa-structures",
-  "Building outlines in the 3D view of Granite, Oregon, a few tall buildings in Boise, Idaho, and some buildings on the ski maps and in the main map's 3D view of the same ski areas.", "Creative Commons Attribution 4.0 (CC BY 4.0).", "https://creativecommons.org/licenses/by/4.0/",
-  "Oak Ridge National Laboratory (ORNL); Federal Emergency Management Agency (FEMA) Geospatial Response Office", "December 25 and 26, 2026",
+  "Building outlines in the 3D view of Granite, Oregon, a few tall buildings in Boise, Idaho, and Salt Lake City, Utah, and some buildings on the ski maps and in the main map's 3D view of the same ski areas.", "Creative Commons Attribution 4.0 (CC BY 4.0).", "https://creativecommons.org/licenses/by/4.0/",
+  "Oak Ridge National Laboratory (ORNL); Federal Emergency Management Agency (FEMA) Geospatial Response Office", "December 25 to 28, 2026",
   ("services2.arcgis.com/FiaPA4ga0iQKduv3", "creativecommons.org"), "Heights, roof shapes and colors added; outlines with no roof in the height data left out.", "conditions")
 
 # ---------- photos, topo maps and heights ----------
@@ -120,9 +125,9 @@ S("usgs-maps", "imagery", "US Geological Survey: The National Map (topo, imagery
   "https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map",
   "Map services and data available from U.S. Geological Survey, National Geospatial Program", LIVE,
   ("basemap.nationalmap.gov", "imagery.nationalmap.gov", "elevation.nationalmap.gov", "www.usgs.gov"))
-S("usgs-lidar", "imagery", "US Geological Survey: 3D Elevation Program lidar", "https://www.usgs.gov/3d-elevation-program", "Heights and steps of the tall buildings in the 3D view of Boise, Idaho (flown for the Southern Idaho project of 2023).",
+S("usgs-lidar", "imagery", "US Geological Survey: 3D Elevation Program lidar", "https://www.usgs.gov/3d-elevation-program", "Heights and steps of the tall buildings in the 3D view of Boise and Salt Lake City (both flown in 2023). A few heights there come from OpenStreetMap or from a number of floors instead.",
   "Public domain.", "https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map",
-  "Map services and data available from U.S. Geological Survey, National Geospatial Program", "December 27, 2026", ("tnmaccess.nationalmap.gov", "rockyweb.usgs.gov"),
+  "Map services and data available from U.S. Geological Survey, National Geospatial Program", "December 27 and 28, 2026", ("tnmaccess.nationalmap.gov", "rockyweb.usgs.gov", "s3-us-west-2.amazonaws.com", "epqs.nationalmap.gov"),
   "Only the height of each roof above the ground is kept, for buildings of about 18 metres and more.")
 S("naip", "imagery", "USDA National Agriculture Imagery Program (NAIP)", "https://planetarycomputer.microsoft.com/dataset/naip",
   "The sharp satellite photo outside Oregon, served by Microsoft Planetary Computer, with the US Geological Survey's copy (NAIP Plus) as backup.", "The photo is the work of a federal agency (USDA) and in the public domain. Microsoft's server has terms of its own.",
@@ -240,6 +245,15 @@ S("la-county-parks", "national", "Los Angeles County Parks, California: Eaton Ca
 S("hike-hours", "national", "Washington DNR and the City of Colorado Springs: parking passes and hours of well-known hikes", "https://dnr.wa.gov/natural-areas/natural-resources-conservation-areas/mount-si-natural-resources-conservation-area",
   "Rattlesnake Ledge, Mount Si, Mailbox Peak, Granite Creek Connector; Garden of the Gods.", "Facts from public pages, in our own words. The agencies’ pages and the signs decide.",
   None, "Washington State Department of Natural Resources; Garden of the Gods, Colorado Springs", "December 27, 2026", ("dnr.wa.gov/natural-areas", "gardenofgods.com"), "Typed in by hand; each entry links its page.", "not stated", "layers/permits.json")
+S("state-roads", "national", "State road departments and counties: winter closures of mountain roads", "https://wsdot.wa.gov/travel/roads-bridges/mountain-passes",
+  "Which mountain highways are closed for the winter in Washington, Utah, Colorado, Montana and Wyoming, and some county roads there and in Oregon.",
+  "Facts from public pages, in our own words. The road department’s page and the signs decide.", None,
+  "Washington State, Utah, Colorado, Montana and Wyoming Departments of Transportation; the counties named in each popup", "December 28, 2026",
+  ("wsdot.wa.gov", "udottraffic.utah.gov", "connect.udot.utah.gov", "www.codot.gov", "www.mdt.mt.gov", "dot.state.wy.us"),
+  "Typed in by hand; each entry links its page. Roads close and reopen from day to day.", "not stated", "layers/permits.json")
+S("colorado-wildlife-areas", "CO", "Colorado Parks and Wildlife: closures of state wildlife areas", "https://cpw.state.co.us/", "When state wildlife areas in Colorado are closed to the public.",
+  "Facts from the state’s regulations, in our own words. The regulations and the signs decide.", None, "Colorado Parks and Wildlife", "December 28, 2026", ("cpw.state.co.us",),
+  "Typed in by hand; each entry links the page of the regulation.", "not stated", "layers/permits.json")
 S("county-passes", "CO", "San Miguel County and San Juan County: mountain passes", "https://www.sanmiguelcountyco.gov/406/Pass-Conditions",
   "Winter closures of Imogene, Black Bear, Ophir, Engineer, Cinnamon and Corkscrew passes, Last Dollar Road and San Juan County’s backcountry roads.",
   "Facts read on the counties’ pages; no terms for such use were found. San Juan County’s list (sanjuancounty.colorado.gov/road) was read on December 27, 2026.",
@@ -247,12 +261,21 @@ S("county-passes", "CO", "San Miguel County and San Juan County: mountain passes
 S("colorado-parcels", "CO", "State of Colorado: Public parcels", "https://gis.colorado.gov/public/rest/services/Address_and_Parcel", "Property lines of about 10 acres or more, shape only. Not a survey.",
   "“Resale of this data is strictly forbidden.” The credit has to carry the date and the address.", "https://gis.colorado.gov/public/rest/services/Address_and_Parcel",
   "State of Colorado Public parcels, accessed on December 26, 2026 from https://gis.colorado.gov/public/rest/services/Address_and_Parcel", "December 26, 2026", ("gis.colorado.gov",), "Small parcels left out, lines simplified slightly, no owner fields taken.", "conditions")
+S("west-mojave-closure", "CA", "US Fish and Wildlife Service: critical habitat; San Bernardino County Public Works: its roads in the West Mojave", item("794de45b9d774d21aed3bf9b5313ee24"),
+  "The outline of the ground in the West Mojave where a court order closes BLM's routes to off-highway recreation, and the county roads that stay open there. BLM's own maps decide.",
+  "The habitat is a federal record, for general reference. The county's list of roads states no licence or terms of use.", item("6e6bee0850db49489f9bdb54384fe8e8"),
+  "U.S. Fish and Wildlife Service; San Bernardino County", "December 28, 2026", ("services.arcgis.com/ZZ0KZXZVmgB1v555", "services.arcgis.com/QVENGdaPbd4LUkLV"),
+  "Cut to BLM's land in its West Mojave plan, open riding areas left out, lines simplified by about 12 m.", "not stated", "tools/west_mojave.py")
 S("california-land", "CA", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview", "Who manages the land in California.", "Public domain.",
   "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 26, 2026", ("services.arcgis.com/v01gqwM5QqNysAAi/Fee_Managers_PADUS",), "Lines simplified slightly.")
 S("california-wildlife", "CA", "California Department of Fish and Wildlife: deer zones (ds342), public access lands (ds3077)", "https://wildlife.ca.gov/Data/BIOS", "The hunting layer in California. The regulations decide.",
   "Creative Commons Attribution 4.0 (CC BY 4.0). The deer zones were drawn for a scale of 1:4,000,000: only roughly right.", "https://creativecommons.org/licenses/by/4.0/",
   "Deer Hunt Zones [ds342], Kristi Cripe, California Department of Fish and Wildlife, 2014; public access lands [ds3077], Alison Nevins, California Department of Fish and Wildlife, 2026. Both from the Biogeographic Information and Observation System (BIOS), retrieved December 26, 2026",
   "December 26, 2026", ("services2.arcgis.com/Uq9r85Potqm3MfRV",), "Lines simplified slightly.", "conditions")
+S("fort-ord", "CA", "U.S. Army: Fort Ord Cleanup Open Data", "https://fort-ord-cleanup-open-data-cespk.hub.arcgis.com/",
+  "Where the impact area, Unit A and the national monument at Fort Ord lie, for the notes about closed ground and old munitions. The Army's signs and fences decide.",
+  "No terms stated. A work of the US government.", None, "U.S. Army, Fort Ord Cleanup", "December 28, 2026", ("maps.fodis.net", "fort-ord-cleanup-open-data-cespk.hub.arcgis.com"),
+  "Outlines turned into small boxes that lie inside them: only roughly right, and the notes say so.", "not stated")
 S("california-snow", "CA", "California State Parks: sno-parks", "https://ohv.parks.ca.gov/?page_id=1233", "Names and places of the 2025 sno-parks, typed from its list.", "The site is under copyright, all rights reserved. Only facts were taken: no text and no pictures.",
   "https://ohv.parks.ca.gov/?page_id=1233", "California State Parks, Off-Highway Motor Vehicle Recreation Division", "December 26, 2026 (2025 list)", ())
 S("nevada-county", "CA", "Nevada County, California: parcels", item("8f06e50a475c417bb4b39a47c4811cae"), "Property lines of about 10 acres or more, shape only. Not a survey.", "Creative Commons Attribution 4.0 (CC BY 4.0).",
@@ -306,8 +329,9 @@ S("maine-hunting", "ME", "Maine Department of Inland Fisheries and Wildlife: wil
 S("maine-boats", "ME", "Maine Boat Launches: Bureau of Parks and Lands, Maine GeoLibrary", item("cd972a435f8644eb94ad89e582f6a4f8"), "Public boat launches in Maine.",
   "“Public use. Users assume any risks associated with use of this data.”", item("cd972a435f8644eb94ad89e582f6a4f8"), "Maine Bureau of Parks and Lands, Maine Department of Inland Fisheries and Wildlife", "December 27, 2026 (list of 2021)", ("services1.arcgis.com/RbMX0mRVOFNTdLzd/Maine_GeoLibrary_Structure",), THINNED, needs="tools/maine.py")
 S("maine-parcels", "ME", "Maine parcels: Maine GeoLibrary (towns) and Maine Revenue Services (unorganized townships)", item("346131b710a645ffb624f448a9cba6d4"), "Property lines of about 10 acres or more in Maine, shape only. Not a survey.",
-  "Free to use with attribution; for assessing and planning only, and parts can be more than twenty years old. The unorganized townships: public domain.", item("346131b710a645ffb624f448a9cba6d4"), "Maine GeoLibrary, MaineIT GIS; Maine Revenue Services", "December 27, 2026", ("services1.arcgis.com/RbMX0mRVOFNTdLzd/Maine_Parcels_Organized_Towns", "services1.arcgis.com/RbMX0mRVOFNTdLzd/Maine_Unorganized_Parcel_Layers_view"), "Small parcels left out, no owner fields or addresses taken, lines simplified slightly.", needs="tools/maine.py")
-S("west-virginia-trails", "WV", "West Virginia Trail Inventory: WV GIS Technical Center and WV Division of Highways", "https://wvgis.wvu.edu/data/dataset.php?ID=413", "Hatfield-McCoy trails and their parking, from an older record.", NONE, None, "WVGISTC, WVDOT", "December 26, 2026 (record of October 2021)",
+  "Free to use with attribution; for assessing and planning only, and parts can be more than twenty years old. The unorganized townships: public domain.", item("346131b710a645ffb624f448a9cba6d4"), "Maine GeoLibrary, MaineIT GIS (Maine Office of GIS); Maine Revenue Services", "December 27, 2026", ("services1.arcgis.com/RbMX0mRVOFNTdLzd/Maine_Parcels_Organized_Towns", "services1.arcgis.com/RbMX0mRVOFNTdLzd/Maine_Unorganized_Parcel_Layers_view"), "Small parcels left out, no owner fields or addresses taken, lines simplified slightly.", needs="tools/maine.py")
+S("west-virginia-trails", "WV", "West Virginia Trail Inventory: WV GIS Technical Center and WV Division of Highways", "https://wvgis.wvu.edu/data/dataset.php?ID=413", "Hatfield-McCoy trails and their parking, from an older record. The trail authority’s own page, with its current maps, is trailsheaven.com.",
+  "The page carries “all rights reserved” and states no other terms.", "https://wvgis.wvu.edu/data/dataset.php?ID=413", "WVGISTC, WVDOT", "December 26, 2026 (record of October 2021)",
   ("services.wvgis.wvu.edu", "wvgis.wvu.edu"), THINNED, "not stated", "tools/west_virginia.py")
 S("maryland-imap", "MD", "Maryland iMAP: state and local parks and forests, parcels", item("a5de633b6ebf450b94dcb08b519c3414"), "Public land, and property lines of about 10 acres or more, shape only. Not a survey.",
   "Free to pass on, as is; anything made from it has to name the State of Maryland.", item("a5de633b6ebf450b94dcb08b519c3414"), "State of Maryland: MD iMAP, Department of Natural Resources, Department of Planning, Department of Assessments and Taxation", "December 26, 2026",
@@ -356,16 +380,16 @@ S("hike-rules", "national", "Permits, fees, timed entry and closures of well-kno
 
 # ---------- ski maps ----------
 S("ski-openstreetmap", "ski", "OpenStreetMap: runs, lifts and places", "https://www.openstreetmap.org/copyright", "Every run and lift line, most names, lift towers, food, restrooms and patrol spots; the lifts and most buildings in the main map's 3D view of the same ski areas.",
-  "Open Database License (ODbL) 1.0. The run and lift files of the ski maps stay under it.", "https://opendatacommons.org/licenses/odbl/1-0/", "© OpenStreetMap contributors", "December 25 and 26, 2026",
+  "Open Database License (ODbL) 1.0. The run and lift files of the ski maps stay under it.", "https://opendatacommons.org/licenses/odbl/1-0/", "© OpenStreetMap contributors", "December 25 to 27, 2026",
   (), "Joined, simplified, and compared with the ski areas' own lists.", "conditions")
 S("ski-areas", "ski", "The ski areas' own public pages", "/places", "Names and ratings of runs were compared with what each ski area publishes. Each ski map says what was used and links to the ski area.",
-  "Facts only: no trail map, picture or text is copied. The names belong to the ski areas, which have not made, checked or approved these maps.", None, "The ski area named on each map", "December 25 and 26, 2026", (), mark="not stated")
+  "Facts only: no trail map, picture or text is copied. The names belong to the ski areas, which have not made, checked or approved these maps.", None, "The ski area named on each map", "December 25 to 27, 2026", (), mark="not stated")
 S("ski-photo", "ski", "USGS and USDA NAIP: photo and heights", "https://www.usgs.gov/programs/national-geospatial-program/national-map", "The mountain itself: aerial photo and elevations.", "Public domain.",
-  "https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map", "USGS, USDA NAIP", "December 25 and 26, 2026")
+  "https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map", "USGS, USDA NAIP", "December 25 to 27, 2026")
 S("ski-backcountry", "ski", "Utah Department of Transportation: closure areas for avalanche work", "https://cottonwoodcanyons.udot.utah.gov/avalanche-information", "The closure areas on the Wasatch backcountry map, as UDOT publishes them for download. UDOT announces the closures; the map does not know them.",
   "No terms are stated with the file.", None, "UDOT", "December 27, 2026", ("cottonwoodcanyons.udot.utah.gov",), "Outlines simplified slightly. The same map draws ski area boundaries of the Utah Geospatial Resource Center (CC BY 4.0), wilderness and winter trails of the Forest Service, and private land of the Utah Trust Lands Administration.", "not stated")
 S("trees", "ski", "High Resolution Canopy Height Maps by WRI and Meta", "https://registry.opendata.aws/dataforgood-fb-forests/", "Where the trees stand and how tall they are, on the ski maps and in the main map's 3D view of the same ski areas. Approximate.", "Creative Commons Attribution 4.0 (CC BY 4.0).",
-  "https://creativecommons.org/licenses/by/4.0/", "High Resolution Canopy Height Maps by WRI and Meta was accessed in December 2026 from https://registry.opendata.aws/dataforgood-fb-forests", "December 25 and 26, 2026", (), "Simplified for drawing.", "conditions")
+  "https://creativecommons.org/licenses/by/4.0/", "High Resolution Canopy Height Maps by WRI and Meta was accessed in December 2026 from https://registry.opendata.aws/dataforgood-fb-forests", "December 25 to 27, 2026", (), "Simplified for drawing.", "conditions")
 
 # ---------- software ----------
 S("maplibre", "software", "MapLibre GL JS 4.7.1", "https://maplibre.org/", "Draws the maps.", "BSD 3-Clause license.", "/vendor/maplibre-gl/LICENSE.txt", "© MapLibre contributors", "Version 4.7.1")

@@ -6,6 +6,7 @@ on the day in READ, with its dates. Every line must still be true when it is old
 A page that refuses scripts is left out, and "unread" says whose orders are missing.
 
     python3 tools/check_first.py            closures whose day has come: read the agency's page again, then change or take out the line
+                                           and closures that the trip planner keeps because no end is known (tools/shut_rules.py): read each before its road opens
     python3 tools/check_first.py --links    also opens every link once and lists the ones that do not answer
 Both also test that every state source on the Sources page is named on the front page, under the map (map.html) and on its state's page,
 and that a tap on land knows whose records it shows (LAND_FROM in js/map.js). A new source needs its words in NAMED.
@@ -19,6 +20,8 @@ import re
 import sys
 import urllib.error
 import urllib.request
+
+import shut_rules
 
 READ = "December 26, 2026"
 
@@ -381,9 +384,9 @@ NAMED = {
     "nevada-wildlife": ("Nevada Department of Wildlife",), "douglas-nv": ("Douglas, Humboldt, Lander and Pershing counties",), "humboldt-nv": ("Douglas, Humboldt, Lander and Pershing counties",),
     "pershing-nv": ("Douglas, Humboldt, Lander and Pershing counties",), "lander-nv": ("Douglas, Humboldt, Lander and Pershing counties",),
     "utah-ugrc": ("Utah Geospatial Resource Center (UGRC), CC BY 4.0, changed",), "utah-land": ("Utah Trust Lands Administration",), "utah-wildlife": ("Utah Division of Wildlife Resources", "Utah State Parks"),
-    "colorado-wildlife": ("Colorado Parks and Wildlife",), "county-passes": ("San Miguel County", "San Juan County"), "colorado-parcels": ("State of Colorado Public parcels (accessed on",),
+    "colorado-wildlife": ("Colorado Parks and Wildlife",), "colorado-wildlife-areas": ("Colorado Parks and Wildlife",), "county-passes": ("San Miguel County", "San Juan County"), "colorado-parcels": ("State of Colorado Public parcels (accessed on",),
     "california-riding-parks": ("California State Parks", "BLM California"), "california-land": (PAD,), "california-wildlife": ("California Department of Fish and Wildlife deer zones (ds342) and public access lands (ds3077), CC BY 4.0, changed",),
-    "california-snow": ("California State Parks",), "nevada-county": ("Nevada County, California parcels, CC BY 4.0, changed",), "mono-county": ("processed from Mono County source data", "CC BY-SA 4.0"), "el-dorado": ("El Dorado County",),
+    "california-snow": ("California State Parks",), "fort-ord": ("U.S. Army Fort Ord Cleanup",), "west-mojave-closure": ("U.S. Fish and Wildlife Service", "San Bernardino County"), "nevada-county": ("Nevada County, California parcels, CC BY 4.0, changed",), "mono-county": ("processed from Mono County source data", "CC BY-SA 4.0"), "el-dorado": ("El Dorado County",),
     "new-mexico-state": ("New Mexico Department of Wildlife", "New Mexico State Parks"), "south-dakota-state": ("South Dakota Game, Fish and Parks",), "new-hampshire-state": ("NH Fish and Game Department, NH GRANIT and contributing agencies, changed",),
     "vermont-anr": ("Vermont Agency of Natural Resources",), "vermont-vcgi": ("Vermont Center for Geographic Information",), "vermont-snow": ("VAST trails on public land",),
     "virginia-dcr": ("Virginia Department of Conservation and Recreation",), "virginia-vgin": ("Virginia Geographic Information Network",), "virginia-forestry": ("Virginia Department of Forestry",),
@@ -457,6 +460,14 @@ def main():
             if last < today:
                 bad += 1
                 print(f"{where}: due {last}, read the agency’s page again: {what}")
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "layers", "permits.json"), encoding="utf-8") as f:
+        waiting = shut_rules.due(json.load(f)["hikes"])
+    for name, day, link in waiting:                          # the trip planner keeps these shut until somebody has read that they are open
+        if day <= today:
+            bad += 1
+            print(f"trip planner: {name} stays closed until its page is read again (due {day}), then change its rule, \"shut\" and \"read\" in layers/permits.json: {link}")
+    if waiting:
+        print(f"{len(waiting)} closures without an end keep a road out of the trip planner; the next to read: {waiting[0][0]} on {waiting[0][1]}")
     if "--links" in sys.argv:
         urls = sorted({url for _, own in every() for _, _, url in own.get("links", [])})
         for url in urls:
