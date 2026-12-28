@@ -101,7 +101,9 @@ def not_public(a):
 
 SHUT_OUT = " (no public access on record)"
 # The record is a yearly list (GreenInfo Network's, through PAD-US). Where the agency's own page says that a place is open, put its name here with the page: then nothing is added.
-OPEN_AFTER_ALL = {}
+# The agency's own page says otherwise. Ocotillo Wells: 467 acres in the north that the park's map (January 2018) shows as
+# "Travel on Trails and Roads Only", and its page names no closed ground (both read 28 Dec 2026)
+OPEN_AFTER_ALL = {"Ocotillo Wells State Vehicular Recreation Area"}
 IMPACT = "Carrizo Impact Area, Anza-Borrego Desert State Park (closed to everyone: unexploded bombs)"      # California Code of Regulations, title 14, section 4604, read 28 Dec 2026
 
 
