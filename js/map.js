@@ -3,6 +3,8 @@
    visitor's location never leaves the device. */
 (function () {
   'use strict';
+  // What tools/build_layers.py (named_motor) writes on a trail that no list has as a motor trail and only its name calls one: keep the two the same. Drawn dashed, never as listed.
+  var BY_NAME = 'The name says motor vehicles use it. No record here says which ones, or when: ask the ranger district or land manager.';
 
   // The async starter may arrive after this script on a cached page.
   if (!window.mapStart) window.mapStart = {};
@@ -167,7 +169,7 @@
     { id: 'mvum', label: 'Motor vehicle routes (MVUM)', on: true,
       note: 'The national forests, but none for the Wallowa-Whitman and the Malheur (Baker City, La Grande, John Day, Burns), and almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis) and the Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), the Modoc (Alturas, Cedarville, Adin, Tulelake) and the Six Rivers (Gasquet, Orleans, Willow Creek, Mad River) in California, none for the Angeles (the San Gabriel Mountains) there, and almost no roads for the Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches) and almost none for the Tonto (Payson, Cave Creek, Four Peaks, the Superstition Mountains) and the Apache-Sitgreaves (the White Mountains and the Mogollon Rim east of Payson) in Arizona. In the Black Hills most trails drawn in the “special” color are for vehicles 62 inches wide or less. Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
-    { id: 'trails', label: 'Trails', on: true, samples: [S('trailHiking'), S('trailMountain'), S('trailAlpine'), S('trailFerrata'), S('trailUnsigned'), S('trailWilderness'), S('trailMotor'), S('trailOther'), S('trailShut')] },
+    { id: 'trails', label: 'Trails', on: true, samples: [S('trailHiking'), S('trailMountain'), S('trailAlpine'), S('trailFerrata'), S('trailUnsigned'), S('trailWilderness'), S('trailMotor'), S('trailMotorName'), S('trailOther'), S('trailShut')] },
     { id: 'closures', label: 'Closures', on: true,
       note: 'Not every closure is on these lists. They cover Idaho and most national forests in Utah, Nevada, southern Idaho and western Wyoming. Elsewhere closures are not known here, except a few passes in Colorado’s San Juan Mountains. Ask the land manager and follow signs.',
       samples: [S('shutLine'), S('shutArea'), S('orderShut'), S('orderMotor'), S('orderSnow')] },
@@ -1328,7 +1330,7 @@
       src('trails');
       var wild = ['==', ['get', 'wilderness'], true];
       var shut = ['==', ['get', 'shut'], true];                 // its own name says closed or abandoned (tools/roads.py): drawn as closed, whatever else it is
-      var motor = ['all', ['==', ['get', 'motor'], true], ['!', wild], ['!', shut]];
+      var motor = ['all', ['==', ['get', 'motor'], true], ['!', wild], ['!', shut]], byName = ['any', ['==', ['get', 'unsure'], true], ['==', ['coalesce', ['get', 'about'], ''], BY_NAME]];
       // The Swiss classes (js/legend.js, "only": "CH"): yellow, red, and blue with white for the alpine ones, as they are marked on the ground
       var swissOne = ['in', ['get', 'use'], ['literal', Object.keys(SWISS_KEY)]], ferrata = ['==', ['get', 'use'], 'Via ferrata'], alpine = ['==', ['get', 'use'], 'Alpine hiking trail'];
       var close = ['any', ['!=', ['get', 'use'], 'Path'], ['>=', ['zoom'], 13]];      // paths without signs are so many that they hide the map from farther out
@@ -1344,8 +1346,11 @@
       add('trails', { id: 'trails-other', type: 'line', source: 'trails', filter: ['all', ['!', wild], ['!', motor], ['!', shut], ['!', swissOne], close],
         paint: { 'line-color': ['match', ['get', 'use'], 'Path', L.trailUnsigned, L.trailOther], 'line-dasharray': [3, 1.6],
           'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.8, 13, 1.8, 17, 3.2] } });
-      add('trails', { id: 'trails-motor', type: 'line', source: 'trails', filter: motor, layout: ROUND,
+      add('trails', { id: 'trails-motor', type: 'line', source: 'trails', filter: motor.concat([['!', byName]]), layout: ROUND,
         paint: { 'line-color': L.trailMotor,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.1, 13, 2.4, 17, 4] } });
+      add('trails', { id: 'trails-motor-name', type: 'line', source: 'trails', filter: motor.concat([byName]),      // no list has it, only its name says so: dashed
+        paint: { 'line-color': L.trailMotorName, 'line-dasharray': [2.4, 1.2],
           'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.1, 13, 2.4, 17, 4] } });
       add('trails', { id: 'trails-shut', type: 'line', source: 'trails', filter: shut,
         paint: { 'line-color': L.trailShut, 'line-dasharray': [3, 1.6],
@@ -1973,7 +1978,8 @@
       named(el, p); if (p.unsure) row(el, 'Warning', 'This record contradicts itself: its dates name more vehicles or days than its rule allows. The stricter rule is shown. Check the printed map.');
       if (/^TRBM\d/.test(p.id || '')) row(el, 'Width', 'The width limit at Brown Mountain was not confirmed for this map. Ask the Grandfather Ranger District before you bring a UTV.');
       if (p.nodates) row(el, 'Warning', 'Open only part of the year by its rule, but the dates are not in the record. Ask the ranger district before you go.');
-      else if (!p.wide && p.ask_car || p.ask_atv || p.ask_motorcycle) row(el, 'Warning', 'The record leaves out some dates. Check the printed map or ask the ranger district.');
+      else if (!p.state_ask && (!p.wide && p.ask_car || p.ask_atv || p.ask_motorcycle)) row(el, 'Warning', 'The record leaves out some dates. Check the printed map or ask the ranger district.');
+      row(el, 'Sources disagree', VEHICLES.stateWords(p));
       parks(el, p, s);
       parkSays(el, p.park);
       drawnBy(el, s, '', at);
@@ -1999,12 +2005,12 @@
         row(el, 'Use', land && /an open riding area$/.test(land.properties.name || '') ? 'Mapped track in an area BLM lists as open to motor vehicles, on and off the tracks' : 'Mapped track in a BLM OHV area. Vehicle access on this track is unconfirmed.');
       } else if (p.by === 'Utah UGRC / BLM' && p.motor) {
         row(el, 'Use', 'OHV route. Vehicle classes and width limits are unconfirmed.');
-      } else row(el, 'Use', p.src === 'NP' ? 'National park trail: not for motor vehicles' : LEGEND[p.wilderness ? 'trailWilderness' : p.motor ? 'trailMotor' : 'trailOther'].label);
+      } else row(el, 'Use', p.src === 'NP' ? 'National park trail: not for motor vehicles' : LEGEND[p.wilderness ? 'trailWilderness' : p.motor ? p.unsure || p.about === BY_NAME ? 'trailMotorName' : 'trailMotor' : 'trailOther'].label);
       if (p.rating) row(el, 'BLM rating', p.rating);
       var idaho = /^Idaho Parks/.test(p.by || ''), open = /no decision on record/.test(p.note || '') && !p.motor;
-      if (!idaho) row(el, p.by ? 'State lists it as' : /^State record/.test(p.note || '') ? 'Recorded as' : VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as', p.use);
+      if (!idaho) row(el, p.unsure || /^Bureau of Land Management/.test(p.by || '') ? 'Recorded as' : p.by ? 'State lists it as' : /^State record/.test(p.note || '') ? 'Recorded as' : VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as', p.use);
       if ((p.motor || (idaho && open)) && p.use) {
-        var fits = window.BCM.useFits(p), all = fits === 'All vehicles', yes = VIA[p.via] ? 'not listed here' : window.BCM.closedWords(p.note, null, at) || (idaho ? 'only on Idaho Parks’ list' : 'listed');
+        var fits = window.BCM.useFits(p), all = fits === 'All vehicles', yes = VIA[p.via] ? 'not listed here' : window.BCM.closedWords(p.note, null, at) || (idaho ? 'only on Idaho Parks’ list' : p.unsure || /^Bureau of Land Management/.test(p.by || '') ? 'named in USGS’s copy of the record' : 'listed');
         if (all || fits === 'Street-legal') machine(el, 'jeep', 'Jeeps, cars and trucks', yes);
         machine(el, 'utv', 'UTVs', window.BCM.utvWidth(p) ? yes + window.BCM.utvWidth(p) : fits === 'UTV trail' || all ? yes : fits === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
         machine(el, 'atv', 'ATVs', fits === 'UTV trail' || fits === 'ATV trail' || all ? yes : 'not listed');
@@ -2178,7 +2184,7 @@
     } else { return null; }
     return el;
   }
-  var TAP = ['fires-icon', 'backcountry-icon', 'ski-icon', 'airport-icon', 'air-gates', 'air-spots', 'air-inside', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'ride-roads', 'ride-open', 'ride-trails', 'ride-blm', 'ride-unsure', 'ride-ask-roads', 'ride-ask-trails', 'ride-ask-open', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-swiss', 'trails-ferrata', 'trails-other', 'trails-shut', 'snow-line', 'ski-lifts', 'ski-runs',
+  var TAP = ['fires-icon', 'backcountry-icon', 'ski-icon', 'airport-icon', 'air-gates', 'air-spots', 'air-inside', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'ride-roads', 'ride-open', 'ride-trails', 'ride-blm', 'ride-unsure', 'ride-ask-roads', 'ride-ask-trails', 'ride-ask-open', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-motor-name', 'trails-wild', 'trails-swiss', 'trails-ferrata', 'trails-other', 'trails-shut', 'snow-line', 'ski-lifts', 'ski-runs',
     'roads-main', 'roads-solid', 'roads-dash', 'air-terminal', 'creeks-line', 'lakes-fill', 'fires-fill', 'hunt-areas-fill', 'burns-fill', 'lots-fill', 'wild-fill', 'land-fill'];
   // Keyboard: with the map focused, Enter shows what is at the center of the map.
   map.getCanvas().setAttribute('aria-label', 'Trail map. Use arrow keys to pan, plus and minus to zoom, and Enter to inspect the center.');
@@ -2995,7 +3001,7 @@
   var find = $('find'), findBox = $('find-box'), findList = $('find-list'), findNote = $('find-note'), findOpen = $('find-open');
   var pin = null, towns = null, highlights = null, landmarks = null, tried = {}, lists = {}, waiting = 0, missed = '';
   var NEAREST = 9, FARTHER = 12;
-  var RANK = { 'Town or place': 0, 'Motor trail': 0, 'Road or trail': 1, '4x4 road or trail (jeep, UTV)': 0, 'Rough road (street-legal vehicles)': 0, 'Bicycle trail': 0, 'Bicycle and motorcycle trail': 0, 'Motorcycle trail': 0, 'ATV trail': 0, 'Hiking trail': 2, 'Route of several trails': 2, 'Wilderness': 1, 'Park': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
+  var RANK = { 'Town or place': 0, 'Motor trail': 0, 'Motor trail, not confirmed': 0, 'Road or trail': 1, '4x4 road or trail (jeep, UTV)': 0, 'Rough road (street-legal vehicles)': 0, 'Bicycle trail': 0, 'Bicycle and motorcycle trail': 0, 'Motorcycle trail': 0, 'ATV trail': 0, 'Hiking trail': 2, 'Route of several trails': 2, 'Wilderness': 1, 'Park': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
   var HELP = 'Search by name, road number or GPS.';
 
   function readCoords(text) {
@@ -3840,7 +3846,7 @@
       var old = choices.get(props.name);
       if (length && (!old || nearest < old.distance)) {
         choices.set(props.name, { name: props.name, point: point, distance: nearest, length: length, line: line,
-          kind: props.motor ? 'Motor trail' : props.wilderness ? 'Wilderness trail' : 'Trail' });
+          kind: props.motor ? props.unsure || props.about === BY_NAME ? 'Motor trail, not confirmed' : 'Motor trail' : props.wilderness ? 'Wilderness trail' : 'Trail' });
       }
     });
     var sorted = Array.from(choices.values()).sort(function (a, b) { return a.distance - b.distance; });
@@ -4212,7 +4218,7 @@
   // ---- For js/tools.js (measure, GPX, presets) -------------------------------
   var limits = {};
   window.BCM = {
-    units: units, bare: bare, indexAreas: indexAreas, completeDirectory: completeDirectory,
+    BY_NAME: BY_NAME, units: units, bare: bare, indexAreas: indexAreas, completeDirectory: completeDirectory,
     ski: SKI.map(function (s) {
       var p = SHEETS.filter(function (x) { return x.set === 'ski-v1' && x.name.indexOf(s.name) === 0; })[0];
       return { id: s.id, name: s.name, resort: s.resort, at: s.at, box: s.box, closed: s.closed, snotel: s.snotel, zone: s.zone, station: s.station, report: s.report, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };

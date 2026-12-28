@@ -50,7 +50,7 @@ function layer(area, name) {
 }
 function planner(rec, kind, d, cls) {           // on a plain track in the national forest
   const j = box.judge([cls || 'track', {}], rec, 1, kind === 'jeep' ? 'car' : kind, d), F = box.F;
-  return !j ? 'closed' : j.say & F.listed ? 'open' : j.say & (F.norec | F.wide | (F.doubt || 0)) ? 'unknown' : 'said nothing';
+  return !j ? 'closed' : j.say & F.listed ? 'open' : j.say & (F.norec | F.wide | (F.doubt || 0) | (F.offseason || 0)) ? 'unknown' : 'said nothing';
 }
 
 // ---- The record itself
@@ -91,13 +91,15 @@ function lines(p, kind, d) {
   const w = box.VEHICLES.words(p), one = n => (w.find(x => n.test(x[1])) || [])[2];
   const t = kind === 'jeep' ? one(/^Jeeps/) : kind === 'sedan' ? one(/^Passenger cars/) || one(/^Jeeps, cars/) : one(kind === 'utv' ? /^UTVs/ : kind === 'atv' ? /^ATVs/ : /^Motorcycles/);
   if (/only 50 inches/.test(t)) return 'closed';             // a UTV over 50 inches
+  const maybe = /not certain (.*)/i.exec(t);                 // a state's closed season on this route
+  if (maybe) return on(maybe[1].replace(/ to /g, '-'), d) || /^all year/.test(maybe[1]) ? 'unknown' : on(t.slice(0, maybe.index).replace(/ to /g, '-'), d) ? 'open' : 'closed';
   if (/^unknown|^part of the year/.test(t)) return /For others: (?!all year)/.test(t) && !on(t.replace(/ to /g, '-'), d) ? 'closed' : 'unknown';
   if (/^not /.test(t)) return 'closed';
   const now = /^all year/.test(t) || on(t.replace(/ to /g, '-'), d);
   return !now ? 'closed' : /4x4s over 50 inches/.test(t) ? 'unknown' : 'open';
 }
 
-const twice = new Set(), hidden = new Set(), stricter = new Set(), DAYS = [115, 520, 715, 1110], wrong = {}, routes = {}, shown = [];
+const twice = new Set(), hidden = new Set(), stricter = new Set(), DAYS = [115, 520, 715, 1110, 1227], wrong = {}, routes = {}, shown = [];
 let asked = 0, none = 0, unlike = 0;
 // The same route in the files of today: a square may have been built again since the sample was asked, so its place in the file can be another.
 function now(s) {
@@ -145,10 +147,10 @@ console.log(asked + ' routes compared, ' + none + ' with no record of that numbe
 console.log(routes); console.log(wrong);
 
 // ---- The kept records, and the three against each other
-const recOf = (l, p) => [l === 'mvum_roads' ? 'R' : 'T', p.name || p.id || '', p.symbol + (/62 inches/.test(p.rule || '') ? '/62' : ''), p.car || '', p.motorcycle || '', p.atv || '', p.park || '', p.jeep || '', p.wide || '', [p.undated, p.differ ? 'parks' : ''].filter(Boolean).join(' '), box.VEHICLES.barred({ ...p }).bars || ''];
+const recOf = (l, p) => [l === 'mvum_roads' ? 'R' : 'T', p.name || p.id || '', p.symbol + (/62 inches/.test(p.rule || '') ? '/62' : ''), p.car || '', p.motorcycle || '', p.atv || '', p.park || '', p.jeep || '', p.wide || '', [p.undated, p.differ ? 'parks' : ''].filter(Boolean).join(' '), box.VEHICLES.barred({ ...p }).bars || '', p.state_trail || '', p.state_off || ''];
 let split = 0, cases = 0, seen = new Set();
 function agree(l, raw, where) {
-  const key = JSON.stringify([raw.symbol, raw.rule, raw.car, raw.motorcycle, raw.atv, raw.jeep, raw.wide, raw.undated, !!raw.differ, raw.state, raw.said, raw.note]);
+  const key = JSON.stringify([raw.symbol, raw.rule, raw.car, raw.motorcycle, raw.atv, raw.jeep, raw.wide, raw.undated, !!raw.differ, raw.state, raw.said, raw.note, raw.state_off]);
   if (seen.has(key)) return;
   seen.add(key);
   const p = box.VEHICLES.settle(box.VEHICLES.barred({ ...raw })), rec = recOf(l, raw);
@@ -225,6 +227,28 @@ if (before < 0) {
   });
   console.log(limited + ' limits in notes: ride view, planner and popup differ ' + limits + ' times');
 }
+// ---- A state's trail with closed days on a Forest Service route (tools/shared_seasons.py): the three agree, the state's days are never "listed", and both records are named
+let seasonal = 0;
+if (before < 0) {
+  const F = box.F, off = '11/01-04/30', t = (n, ok) => { if (!ok) { seasonal++; console.log('STATE SEASON', n); } }, was = split, YEAR = '01/01-12/31';
+  const raws = [['12', 'Special Designation, Seasonal', '05/01-11/30'], ['12', 'Special Designation', YEAR], ['1', 'Roads open to all Vehicles', YEAR], ['2', 'Roads open to all Vehicles, Seasonal', '05/01-11/30'], ['7', 'Trails open to Vehicles 50" or less', YEAR],
+    ['12', 'Trails open to Vehicles 62 inches or less wide', '04/01-11/30'], ['2', 'Roads open to all Vehicles, Seasonal', '12/01-03/31'], ['9', 'Trails open to motorcycles only', YEAR], ['2', 'Roads open to all Vehicles, Seasonal', YEAR]].flatMap(([symbol, rule, d]) => [
+    { symbol, rule, atv: d, motorcycle: d }, { symbol, rule, atv: d, motorcycle: d, car: d, jeep: d }, { symbol, rule, motorcycle: d, wide: d }, { symbol, rule, atv: d }]);
+  raws.forEach(r => {
+    const raw = { ...r, id: 'x', state_trail: 'Stony Spur II Trail', state_off: off };
+    agree('mvum_trails', raw, 'state season');
+    if (/62 inches/.test(r.rule) && r.atv) t('62 inches still said to UTVs', /only 62 inches/.test(box.VEHICLES.words(box.VEHICLES.settle({ ...raw })).find(w => w[1] === 'UTVs')[2]));
+    [115, 1110, 1227].forEach(d => ['jeep', 'utv', 'atv', 'motorcycle'].forEach(k => {
+      const p = box.VEHICLES.settle({ ...raw }), plain = filter(box.VEHICLES.settle({ ...r }), k, d);
+      t('listed on a day the state closes it: ' + k + ' ' + d + ' ' + JSON.stringify(r), popup(p, k, d) !== 'open' && filter(p, k, d) !== 'open');
+      t('a day both close is no "maybe": ' + k + ' ' + d + ' ' + JSON.stringify(r), plain !== 'closed' || filter(p, k, d) === 'closed');
+      if (plain === 'open') t('both named: ' + k + ' ' + d, /Forest Service lists/.test(box.VEHICLES.stateWords(p)) && /Stony Spur II Trail/.test(box.VEHICLES.stateWords(p)) && box.judge(['track', {}], recOf('mvum_trails', raw), 1, k === 'jeep' ? 'car' : k, d).say & F.offseason);
+    }));
+    ['jeep', 'utv', 'atv', 'motorcycle'].forEach(k => t('July 15 changes nothing: ' + k + ' ' + JSON.stringify(r), filter(box.VEHICLES.settle({ ...raw }), k, 715) === filter(box.VEHICLES.settle({ ...r }), k, 715)));
+  });
+  seasonal += split - was;
+  console.log('a state\'s closed season on a Forest Service route: ' + (seasonal ? seasonal + ' WRONG' : 'OK'));
+}
 // ---- The list of the agency that runs a trail beats OpenStreetMap (OFFICIAL in tools/build_routes.py), for the vehicles it names and no others
 let lists = 0;
 if (before < 0) {
@@ -260,4 +284,4 @@ if (before < 0) {
 if (process.argv.includes('--show')) console.log(shown.slice(0, 25).join('\n'));
 if (sample.length) console.log(sample.length + ' routes in the sample: ' + asked + ' compared, ' + none + ' without a record there, ' + gone + ' no longer in the files');
 if (gone > sample.length / 4) console.log('TOO MANY are gone: ask for a new sample (tools/check_vehicles.py --ask)');
-process.exitCode = shown.length || split || cases || limits || lists || gone > sample.length / 4 ? 1 : 0;
+process.exitCode = shown.length || split || cases || limits || lists || seasonal || gone > sample.length / 4 ? 1 : 0;

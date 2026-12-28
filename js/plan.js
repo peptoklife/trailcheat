@@ -270,7 +270,7 @@
       button('Find a road route', 'trip', function () { b.straight = false; changed(); }, li);
     } else if (l.ok) {
       text.textContent = miles(l.metres) + (l.via.length ? ' by ' + l.via.join(', ') : '');
-      var bare = l.sums.norec + l.sums.near + l.sums.unlisted + l.sums.wide + l.sums.doubt, off = l.off.filter(function (o) { return o > 15; });
+      var bare = l.sums.norec + l.sums.near + l.sums.unlisted + l.sums.wide + l.sums.doubt + l.sums.offseason, off = l.off.filter(function (o) { return o > 15; });
       if (bare > 30) el('p', miles(bare) + ' with no clear record for your vehicle', 'plan-warn', li);
       if (off.length) el('p', off.map(miles).join(' and ') + ' off the road, drawn as a straight line', '', li);
     } else {

@@ -279,6 +279,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Badges of public sites always stay, but for places of care for children or patients and juvenile facilities (`roads.care`). A name kept against the rules goes in `ALLOW` with the reason.
 - A route is drawn once. A trail that the MVUM shows as a motor route is left out of the hiking trails
   (`tools/build_layers.py`), or the green line hides the motor color.
+- A trail that only its name calls a motor trail ("OHV Trail 99": `named_motor()` in `tools/build_layers.py`) is dashed brown, "not confirmed", with its own sample and switch. The map knows it by
+  the words of `BY_NAME`, which stand in `build_layers.py` and `js/map.js`: keep the two the same. Drawn the same way, by the mark `unsure`: a trail that only the USGS copy of a BLM record, together with its name or a riding area's own page,
+  calls one (`recorded_yes()`). Such a "Yes" alone is only said at a tap. The states' own records of Michigan, Minnesota and Wisconsin are lists: solid, "State lists it as". A new map layer that answers a tap must be added to `TAP` in `js/map.js`.
 - Public land is shaded by who manages it (national forest, BLM, state, other federal), with its own switch.
 - Campgrounds, trailheads, rental cabins, picnic and boating sites and sno-parks are badges (a colored disc with a
   white picture). The pictures live in `js/legend.js` as plain shapes so the site, the panel and the PDFs draw the
@@ -494,7 +497,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - Driving time is a range for cars only: OSRM's published speeds by class, surface and grade, and one and a half times that. No time for other machines or on foot: nothing to base it on.
     Posted limits (`kmh` on main roads, 27 Dec 2026) come with the next build of an area's `routes.json`; an older file keeps the typical speeds.
   - A state trail with closed days (`tools/seasons.py`, a note on the trail) is record `N`: on a closed day a path that is the trail is left out for motors, a road or track it follows is said and used last. A sure Forest Service or
-    BLM record of the same road goes before it. Build `routes.json` after `build_layers.py`, or the season is missing.
+    BLM record of the same road goes before it. For a Forest Service route `tools/shared_seasons.py` therefore writes the state's days on the route itself (`state_trail`, `state_off`, cut where the state's trail
+    joins and leaves it): days the two disagree on are "not certain" in the popup, dashed in the ride view, and used last and said by the planner (`state()` in `js/vehicles.js`). Not done for BLM records: none shares such a trail (27 Dec 2026). Build `routes.json` after `build_layers.py`, or the season is missing.
   - The list of the agency that runs a trail beats OpenStreetMap's plain "no" (`OFFICIAL` in `tools/build_routes.py`, record `A`, 27 Dec 2026): Hatfield-McCoy so far, only for the vehicles the list names, always with
     "permit needed, daylight only" (`LISTS` in `js/plan.js`). Dates, gates, private ground and a word for that one machine still win. `OWNERS` there holds a private road's own rules (Mount Washington Auto Road).
   - The worker is loaded by a script, so it is named in `copySite()`; `routes.json` is saved with an area's other layers. `B.pick` hands a Search result to the trip, `B.busy` keeps taps for adding points.

@@ -15,7 +15,7 @@ What is in it: js/plan-worker.js reads it, see unpack() there.
   tags    each different set of OSM tags once: [class, {tag: value}]
   names   road names and numbers
   recs    agency records: ["R" or "T", name, symbol, car, motorcycle, atv]  Forest Service MVUM (dates, "" = not listed; symbol "12/62": 62 inches wide or less),
-                          then, as far as there is something to say: park (which permit), jeep, wide, undated (fetch_mvum.classes(); judge() in js/plan-worker.js)
+                          then, as far as there is something to say: park (which permit), jeep, wide, undated (fetch_mvum.classes(); judge() in js/plan-worker.js), bars, state_trail, state_off (shared_seasons.py)
                           ["B", name, use, note]  BLM motor trail; use "road": a road with a limit, "open": a road BLM lists as open to all    ["X", name]  listed closed (Forest Service level 1, or BLM)
                           ["X", name, "all"]  a trail whose own name says closed or abandoned: on no route, for walkers neither
                           ["C", name, dates]  a trail closed on these days, every year, to motor vehicles and bicycles, with no other record
@@ -39,6 +39,7 @@ import areas
 import fetch_mvum
 import old_names
 import roads
+import shared_seasons
 
 CLASSES = ("motorway trunk primary secondary tertiary unclassified residential living_street road service track path footway "
            "bridleway cycleway steps motorway_link trunk_link primary_link secondary_link tertiary_link").split()
@@ -273,7 +274,7 @@ def mvum_record(kind, p):
     row += [p.get(k) or "" for k in ("car", "motorcycle", "atv", "park", "jeep", "wide", "undated")]
     if p.get("differ"):                     # Idaho Parks lists less: a blank is a "no" there, not a gap (settle() in js/vehicles.js)
         row[-1] = (row[-1] + " parks").strip()
-    row.append(bars(p))
+    row += [bars(p), p.get("state_trail") or "", p.get("state_off") or ""]
     while len(row) > 6 and not row[-1]:
         row.pop()
     return row
@@ -311,11 +312,10 @@ def official(p):
 
 def season(p):
     """["N", name, "11/01-03/31"] for a motor trail on a state's list with closed days in its note. The list opens nothing in the planner, but its closed days count."""
-    if not p.get("by") or not p.get("motor") or p.get("wilderness"):
+    if p.get("by") in (None, "", "USGS trail records") or not p.get("motor") or p.get("wilderness"):      # USGS: known by its name only, on no state's list (Flambeau: the Forest Service's own record has its days)
         return None
-    days = re.findall(r"\bclosed ([a-z]{3,9}) (\d+) - ([a-z]{3,9}) (\d+)", p.get("note") or "", re.I)
-    when = lambda m, d: f"{datetime.datetime.strptime(m[:3], '%b').month:02d}/{int(d):02d}"
-    return ["N", p.get("name") or "", ",".join(when(a, b) + "-" + when(c, d) for a, b, c, d in days)] if days else None
+    off = shared_seasons.days(p.get("note"))
+    return ["N", p.get("name") or "", off] if off else None
 
 
 # Private roads whose owner's own rules OpenStreetMap does not hold, by name and area: these words replace the map's.
