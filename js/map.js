@@ -606,6 +606,7 @@
         }));
       });
       held[name] = { type: 'FeatureCollection', features: all };
+      if (/^(trails|roads_added|mvum_roads|mvum_trails)$/.test(name)) document.dispatchEvent(new Event('bcm:held'));      // js/ride.js
       if (map.getSource(name)) map.getSource(name).setData(held[name]);
       if (name === 'trails' && !find.hidden && !findBox.value.trim() && browseBack.hidden && !findList.querySelector('[data-group="nearby"]') && document.activeElement === findBox) search();      // the trails came after Search was opened
     }, 60);

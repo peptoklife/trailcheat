@@ -498,6 +498,13 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
     is never closed. Where a closure begins on a road, the network is cut there (`cut()` in `js/plan-worker.js`). A closure without an end stays until somebody has read that the road is open: age opens nothing. `usual` only from the
     agency's own words: from then on the road is used last, "usually open by now, check first". `tools/check_first.py` says when to read each of them again. A trip that begins, ends or passes there says what is closed, when we read it, and links the page; Follow is off
     when a point lies in a closure, and a followed trip is held against the closures of the day. After any change: `node tools/check_shut.js` (`--store <folder>` for squares kept in storage).
+  - Safety rules of the planner (28 Dec 2026, after an outside review): a day that has passed or does not exist is never judged by (`picked()`, `oldDay()`): today counts, and the trip asks for a new date.
+    A dated "no" on a broader OpenStreetMap word (`access:conditional`) beats a plain "yes" on a narrower one, unless that has dates of its own. A closure to February 28 holds on the 29th.
+    In a dated rule a restricting word ("no", "private" ...) whose days cannot be read refuses, and a "yes" with such days opens nothing (`dated()`); hours, weekdays, widths and "snow" are only said.
+    A straight line through ground or a place closed to everyone locks "Follow"; one across a road closed to motors is said. "Follow" and "Save to file" wait for the list of rules.
+    A followed trip keeps the planner's warnings (`trip-notes`) and is judged again each day and half hour, also by the seasons in the roads' own records (`seasons()` in the worker).
+    Without signal the planner goes by the saved list (`X-No-Signal`, with its day in `X-BCM-Saved`) and says "Closures as saved on <day>, no signal now: newer ones may exist."
+    What the map or the planner leaves out for a limit is never called "listed" in a popup or a file (`B.closedWords`). Tests: `node tools/check_shut.js`, `node tools/test_newyear.cjs`.
   - Driving time is a range for cars only: OSRM's published speeds by class, surface and grade, and one and a half times that. No time for other machines or on foot: nothing to base it on.
     Posted limits (`kmh` on main roads, 27 Dec 2026) come with the next build of an area's `routes.json`; an older file keeps the typical speeds.
   - A state trail with closed days (`tools/seasons.py`, a note on the trail) is record `N`: on a closed day a path that is the trail is left out for motors, a road or track it follows is said and used last. A sure Forest Service or

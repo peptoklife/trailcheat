@@ -42,6 +42,7 @@ function unpack(d) {
 // ---- What the records say
 var MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 function within(a, b, d) { return a <= b ? d >= a && d <= b : d >= a || d <= b; }
+function shutIn(a, b, d) { return within(a, b === 228 ? 229 : b, d); }      // a closure to February 28 is one to the end of the month: it holds on February 29 too. Only for closures: this opens nothing
 // "06/16-09/14", or two seasons with a comma between them: is the day (month * 100 + day) in one? As in js/ride.js.
 function openOn(dates, d) {
   return (dates || '').split(',').some(function (s) {
@@ -59,7 +60,7 @@ function closedNote(note, d, kind) {       // BLM's words, the same reading as i
     return '';
   }).replace(/closed (\w+) (\d+) - (\w+) (\d+)/gi, function (all, m1, d1, m2, d2) {
     var a = (MONTHS.indexOf(m1.slice(0, 3).toLowerCase()) + 1) * 100 + +d1, b = (MONTHS.indexOf(m2.slice(0, 3).toLowerCase()) + 1) * 100 + +d2;
-    if (a < 100 || b < 100 || within(a, b, d)) shut = true;
+    if (a < 100 || b < 100 || !day(d1, a / 100 - 1 | 0) || !day(d2, b / 100 - 1 | 0) || shutIn(a, b, d)) shut = true;      // days that do not exist: not read, so shut
     return '';
   }).replace(/motorcycles only/gi, function () {
     if (kind !== 'motorcycle') shut = true;
@@ -76,36 +77,64 @@ var OWN = { car: ['motorcar'], utv: ['ohv', 'motor_vehicle'], atv: ['atv', 'ohv'
 var YES = /^(yes|designated|desginated|permissive|official|destination|public|permit|dismount|50.*)$/;
 var DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 function dated(c, d) {                 // "no @ (Nov-May)": its word on this day (v), and whether a part of it could not be read (odd)
-  var out = { v: '', odd: false }, word = '';
+  var out = { v: '', odd: false, lost: false }, word = '', refused = '', rest = false, hours = [];      // lost: odd, and not only for an hour, a weekday or an exception beside dates that were read
   c.split(/;\s*(?![^(]*\))/).forEach(function (part) {
     var m = /^\s*(\w+)\s*@\s*\(?\s*([A-Za-z]{3})\w*(?:\s+(\d+))?\s*-\s*([A-Za-z]{3})\w*(?:\s+(\d+))?\s*\)?\s*$/.exec(part);
     var a = m && MONTHS.indexOf(m[2].toLowerCase()), b = m && MONTHS.indexOf(m[4].toLowerCase());
-    if (m && a >= 0 && b >= 0) { word = m[1].toLowerCase(); if (+m[3] > DAYS[a] || +m[5] > DAYS[b]) out.odd = true; if (within((a + 1) * 100 + (+m[3] || 1), (b + 1) * 100 + (+m[5] || 31), d)) out.v = word; return; }
-    // Written another way: "22 Oct - 15 Jun", "Oct 14th - May 31st", "(1 Jan-15 Mar; 12 Nov-31 Dec)", "March to July". Only a "no" is
-    // taken from these, so that none of them can open a road; hours, weekdays, single years and "winter" are left as not read.
+    if (m && a >= 0 && b >= 0 && day(m[3], a) && day(m[5], b)) { word = m[1].toLowerCase(); if ((YES.test(word) ? within : shutIn)((a + 1) * 100 + (+m[3] || 1), (b + 1) * 100 + (+m[5] || 31), d)) out.v = word; return; }
+    // Written another way: "22 Oct - 15 Jun", "Oct 14th - May 31st", "(1 Jan-15 Mar; 12 Nov-31 Dec)", "March to July". Only a word that restricts ("no", "private",
+    // "agricultural" ...) is taken from these, so that none of them can open a road. Days that cannot be read refuse: "Jun 39", "Dec 1 - spring", a year that is not over.
+    // Widths and "snow" name no days: they are left as not read, and the trip says so.
     m = /^\s*(?:(\w+)\s*@)?\s*\(?(.*?)\)?\s*$/.exec(part);
-    if (m && m[1]) word = m[1].toLowerCase(); else out.odd = true;               // dates with no word of their own: taken as the word before, and still said to be unsure
-    if (!m || word !== 'no') { out.odd = true; return; }
+    if (m && m[1]) word = m[1].toLowerCase(); else out.odd = out.lost = true;               // dates with no word of their own: taken as the word before, and still said to be unsure
+    if (!m || !word || YES.test(word) || word === 'opening_hours') { out.odd = out.lost = true; return; }
     m[2].split(';').forEach(function (rule) {
-      // Hours or weekdays belong to the whole list ("Mar-May,Sep-Nov 18:00-08:00"): then it is no closed season. Otherwise each span that
-      // can be read counts, and one that cannot only makes it unsure.
-      if (/\d:\d|\b(mo|tu|we|th|fr|sa|su|ph|sh|sun|mon|tue|wed|thu|fri|sat)\b/i.test(rule)) { out.odd = true; return; }
-      var month = '';
+      // Hours, weekdays and exceptions: which of them holds on the way is not known, so the dates beside them count all day long. Without any date nothing is refused
+      // "May Mo[-1]", the last Monday of May: the week that day falls in
+      var given = rule.replace(NTH, function (all, before, name, n, after) {
+        var m = monthOf(name), a = n > 0 ? Math.min(7 * n - 6, 25) : DAYS[m] - 6, b = Math.min(a + 6, DAYS[m]);
+        return m < 0 || n < -1 || n > 5 ? all : before + name + ' ' + (before ? b : after ? a : a + '-' + b);      // the beginning or the end of a span: the widest reading
+      });
+      var days = given.replace(/\b(except|unless)\b.*$/i, ' ').replace(/\b(and|with|if)\b(.*)$/i, function (all, and, tail) { return DAYWORD.test(tail) ? ' ' + tail : ' '; }).replace(REST, ' ').replace(/\(\s*\)/g, ' ').replace(/\s*[,:]\s*(?=,|$)/g, '').trim(), timed = false;
+      if (days !== rule.trim()) { if (!DAYWORD.test(days) && !/\d/.test(days) || /^\W*$/.test(days)) { out.odd = out.lost = true; return; } rule = days; rest = timed = true; }
+      var month = '', weeks = /^\W*week (\d+)\s*-\s*(\d+)\W*$/i.exec(rule);
+      if (/\b(19|20)\d\d\b/.test(rule)) { out.odd = out.lost = true; if (!rule.replace(/(\d),\s*(\d{4})(?!\s+[a-z])/gi, '$1 $2').split(',').every(past)) refused = word; return; }      // one time, not every year
+      if (/^\W*winter\W*$/i.test(rule)) { out.odd = out.lost = true; if (within(1201, 331, d)) out.v = word; return; }      // the same months as for a road with "Closed in winter" in its name
+      if (weeks) { out.odd = out.lost = true; if (within(ofYear(7 * weeks[1] - 9), ofYear(7 * weeks[2] + 3), d)) out.v = word; return; }      // a week begins on another date each year: the widest reading
       rule.split(',').forEach(function (text) {
         var s = span(text, month), m = /[a-z]{3,9}(?=[^a-z]*$)/i.exec(text);
         if (m) month = m[0];
-        if (!s) out.odd = true; else if (within(s[0], s[1], d)) out.v = 'no';
+        if (!s) { out.odd = out.lost = true; if (DAYWORD.test(text) || DAYWORD.test(rule) && /\d/.test(text)) refused = word; } else { if (timed) hours.push([s, word]); else if (shutIn(s[0], s[1], d)) out.v = word; }
       });
     });
   });
+  // Hours by summer and by winter that together fill the year are a closure by night, not a season: said, as any other rule with hours only
+  if (hours.length && !DAYS.every(function (n, m) { for (var x = 1; x <= n; x++) if (!hours.some(function (h) { return shutIn(h[0][0], h[0][1], (m + 1) * 100 + x); })) return false; return true; })) hours.forEach(function (h) { if (shutIn(h[0][0], h[0][1], d)) out.v = h[1]; });
+  else if (hours.length) out.lost = true;
+  if (rest) out.odd = true;
+  if (refused) out.v = refused;
   return out;
 }
+var WEEKDAY = '(?:mo|tu|we|th|fr|sa|su|ph|sh|mon|tue|wed|thu|fri|sat|sun|monday|tuesday|wednesday|thursday|friday|saturday|sunday)', CLOCK = '(?:\\d{1,2}:\\d\\d(?:\\s*[ap]\\.?m\\b\\.?)?|\\d{1,2}\\s*[ap]\\.?m\\b\\.?|sunrise|sunset|dawn|dusk)';
+var NTH = new RegExp('(-\\s*|\\b)([a-z]{3,9})\\.?\\s+' + WEEKDAY + '\\[(-?\\d)\\](?=(\\s*-)?)', 'gi'), REST = new RegExp(CLOCK + '(?:\\s*(?:-|\u2013|to)\\s*' + CLOCK + ')?\\+?|\\b24/7\\b|\\b' + WEEKDAY + '\\b(?:\\s*[-\u2013,]\\s*' + WEEKDAY + '\\b)*', 'gi');
+var DAYWORD = /\b(jan|feb|mar|apr|may|mai|jun|jul|aug|sep|oct|okt|nov|dec|dez)[a-z]*\b|\b(spring|summer|autumn|fall|winter|season)\b|\b\d{1,2}[/.]\d{1,2}\.?\s*(-|\u2013|to)\s*\d{1,2}[/.]\d/i;
+function day(x, month) { return x === undefined || +x > 0 && +x <= DAYS[month]; }
+function ofYear(n) { var t = new Date(Date.UTC(2026, 0, n)); return (t.getUTCMonth() + 1) * 100 + t.getUTCDate(); }
+function past(rule) {                  // "2018 Sep 04-2018 Oct 15", "May 2026-Oct 2026", "2026-02-26 to 2026-06-03": is its last day over? Not sure: no
+  var find = /(\d{4})-(\d\d)-(\d\d)|(\d{4})\s+([a-z]{3,9})\.?(?:\s+(\d{1,2})(?!\d))?|([a-z]{3,9})\.?\s+(?:(\d{1,2}),?\s+)?(\d{4})/gi, m, last = null, end = 0;
+  rule = rule.replace(/[[\]]/g, '');
+  while ((m = find.exec(rule))) { last = m; end = find.lastIndex; }
+  if (!last || /[a-z0-9+]/i.test(rule.slice(end))) return false;
+  var y = last[1] || last[4] || last[9], n = last[1] ? last[2] - 1 : monthOf(last[5] || last[7]), dd = +(last[1] ? last[3] : last[4] ? last[6] : last[8]) || 0;
+  return n >= 0 && n < 12 && Date.now() > Date.UTC(+y, dd ? n : n + 1, dd ? dd + 2 : 2);      // a day later than UTC's: it is over in every time zone
+}
+function monthOf(w) { w = w.toLowerCase(); w = { mai: 'may', okt: 'october', dez: 'december' }[w] || w; return FULL.findIndex(function (f) { return f.indexOf(w) === 0 || w === 'sept' && f === 'september'; }); }
 function span(text, month) {           // [first, last] of "22 Oct - Jun 15", "Dec" or "May 1st", as 1022 and 615, or null
   var days = /^(\d{1,2})\s*[-\u2013]\s*(\d{1,2})$/.exec(text.trim());
   if (days && month) text = month + ' ' + days[1] + ' - ' + month + ' ' + days[2];              // "Dec 31-Jan 2, 5-10"
   text = text.replace(/^\s*([a-z]{3,9})\.?\s+(\d{1,2})\s*[-\u2013]\s*(\d{1,2})\s*$/i, '$1 $2 - $1 $3');      // "Jan 5-10"
   var ends = text.trim().split(/\s*[-\u2013]\s*|\s+to\s+/i).map(function (t) {
-    var m = /^(?:(\d{1,2})(?:st|nd|rd|th)?\s+)?([a-z]{3,9})\.?(?:\s+(\d{1,2})(?:st|nd|rd|th)?)?$/i.exec(t), n = m && FULL.findIndex(function (f) { return f.indexOf(m[2].toLowerCase()) === 0; });
+    var m = /^(?:(\d{1,2})(?:st|nd|rd|th)?\s+)?([a-z]{3,9})\.?(?:\s+(\d{1,2})(?:st|nd|rd|th)?)?$/i.exec(t), n = m && monthOf(m[2]);
     var day = m && (m[1] || m[3]);
     return !m || n < 0 || m[1] && m[3] || day && (+day < 1 || +day > DAYS[n]) ? null : [(n + 1) * 100, +day || 0];
   });
@@ -116,16 +145,23 @@ function span(text, month) {           // [first, last] of "22 Oct - Jun 15", "D
 var FULL = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 // 1 yes, -1 no, 0 nothing recorded; own: the tag names this kind of vehicle; odd: a limit by date or hour these lines cannot read
 function access(t, kind, d) {
-  var out = { say: 0, own: false, odd: '', permit: false };
+  var out = { say: 0, own: false, odd: '', lost: false, permit: false };
   KEYS[kind].some(function (k) {
     var v = t[k], c = t[k + ':conditional'];
     var now = c ? dated(c, d) : { v: '', odd: false };
     if (now.odd) out.odd = c;
+    if (now.lost) out.lost = true;
     if (now.v) v = now.v;
-    // "vehicle: permit" and "access: no from November to May" on one road (Trail Ridge Road, US 34): on those days the "no" holds.
-    // Only for the words for everything on wheels, and never the other way round: this shuts a road, it opens none.
-    var no = v === 'permit' && /^(motor_vehicle|vehicle)$/.test(k) && !now.v && KEYS[kind].slice(KEYS[kind].indexOf(k) + 1).some(function (more) {
-      return t[more + ':conditional'] && dated(t[more + ':conditional'], d).v === 'no';
+    // A dated "no" on a broader word ("foot=designated" and "access:conditional=no @ (Nov 1-May 15)" on one trail; "vehicle=permit" on Trail Ridge Road): on
+    // those days it holds, unless the narrower word has dates of its own. Never the other way round: this shuts a road, it opens none.
+    var no = false;
+    if (v && v !== 'unknown' && !c) KEYS[kind].slice(KEYS[kind].indexOf(k) + 1).some(function (more) {
+      var rule = t[more + ':conditional'], said = rule ? dated(rule, d) : null;
+      if (!said) return false;
+      if (said.odd) out.odd = rule;
+      if (said.lost) out.lost = true;
+      no = !!said.v && !said.v.split(/[;,|]\s*/).some(function (w) { return YES.test(w); });
+      return !!said.v;
     });
     if (no) v = 'no';
     if (!v || v === 'unknown') return false;
@@ -141,7 +177,7 @@ function access(t, kind, d) {
 // Closed to side-by-sides, or to these and ATVs: by the way's name, or by OpenStreetMap's "utv" and "side_by_side", which say nothing about ATVs (no_utv() in tools/build_routes.py)
 function utvDays(t, kind, d) {
   var a = kind === 'utv' && t['utv:conditional'] ? access({ motor_vehicle: 'yes', 'motor_vehicle:conditional': t['utv:conditional'] }, 'utv', d) : { say: 0, odd: '' };
-  if (a.odd) a.say = -1;               // the "yes" is ours: days that cannot be read ("private @ (November to May)") keep it closed all year
+  if (a.lost) a.say = -1;              // the "yes" is ours: days that cannot be read ("private @ (November to May)") keep it closed all year
   return a;
 }
 function shutTo(t, kind, d) {
@@ -369,8 +405,14 @@ function stopped(s, kind, d) {        // a gate or barrier that this vehicle can
 //          "no name" in on: the roads without a name too, only along the lines in "way" or in the boxes of "in" (all of them wholly in the closed ground)
 //   not    roads of these names are not meant
 //   shape 1  every road inside the place's own outline ("shape"), whatever its name, but not the highways through it: only where the words close all of them to "who"
-//   every 1  with shape: the highways in the outline too, whatever their class. A highway that stays open is left out of the outline itself
+//   every 1  with shape: the highways in the outline too, whatever their class
+//   spare 1  with shape: the writer has looked at the highways inside, and they stay open. It changes nothing here: tools/check_shut.js fails where an outline holds a highway and the row
+//          has neither of the two, nor its name in "not" (which frees small roads of that name too)
 //          (what is given must all hold, so that a side road is never taken along)
+//   line 1 with "way": the line alone decides, for every road on it, whatever its name. Only where no other road runs along the line
+//          Without it, "way" and "on" together also close a piece that keeps to the line (15 m, the same way) and has no name, or the same name in another form ("Volcano Highway",
+//          Volcano Road), where no road of the name runs. A quite different name stays free, because a place has one "way" for all its closures, and a trail's line can run on a road:
+//          tools/check_shut.js -v lists those, for the row to name
 //   days   [first, last]: "2026-11-12" once, "11-10" every year; the first may be "", a missing or empty last one: no end is known
 //   late 1 a yearly closure that can go on after its last day (until the road is dry): used last for 93 days after it
 //   usual  the day the agency itself says it usually opens: from then on the road is used last
@@ -390,7 +432,7 @@ function readRules(d) {
   function rings(p) { return lines(p) && p.every(function (r) { return r.length > 3; }); }
   function good(s, h) {
     return !!s && typeof s.name === 'string' && !!s.name && (/^(all|motor|wheels)$/.test(s.who) || words(s.who)) && (s.on === undefined || words(s.on)) && (s.not === undefined || words(s.not)) &&
-      (s.in === undefined || Array.isArray(s.in) && s.in.length > 0 && s.in.every(box)) && (!s.way || lines(h.way)) && (!s.shape || Array.isArray(h.shape) && h.shape.length > 0 && h.shape.every(rings)) && !!(s.on || s.in || s.way || s.shape) && !!(s.on || s.unsure || s.shape) &&
+      (s.in === undefined || Array.isArray(s.in) && s.in.length > 0 && s.in.every(box)) && (!s.way || lines(h.way)) && (!s.shape || Array.isArray(h.shape) && h.shape.length > 0 && h.shape.every(rings)) && !!(s.on || s.in || s.way || s.shape) && !!(s.on || s.unsure || s.shape || s.line) &&
       (s.days === undefined || Array.isArray(s.days) && s.days.length === 2 && s.days.every(day)) && (s.usual === undefined || day(s.usual)) && (s.look === undefined || day(s.look)) && (s.every === undefined || s.every === 1 && !!s.shape) && (s.unsure === undefined || typeof s.unsure === 'string') &&
       (s.opens === undefined || !!s.opens && !!s.unsure && Array.isArray(s.opens.week) && s.opens.week.every(function (n) { return n >= 0 && n < 7; }) && (s.opens.also === undefined || words(s.opens.also))) && (!s.on || !!s.way || !!s.in || !!s.shape || s.on.indexOf('no name') < 0);
   }
@@ -407,11 +449,11 @@ function readRules(d) {
   });
   return { whole: whole && list.length > 0, list: list };
 }
-function plain(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/(^| )0+(?=\d)/g, '$1').replace(/\btrl\b/g, 'trail'); }      // "Gilliam Creek Trl" is Gilliam Creek Trail, as in bare() in js/map.js
+var plain = LISTS.plain;      // names of roads: one way for the map and the planner (js/vehicles.js)
 // Every name a road goes by: "Cherry Gap Road (FR 13S77)" is also "FR 13S77" and "13S77"
 function calls(name) {
-  var out = [], n = String(name || ''), m = /^([^(]*)\(([^)]*)\)/.exec(n);
-  [n].concat(m ? [m[1]].concat(m[2].split(/[,;]/)) : n.split(/[;]/)).map(plain).forEach(function (x) { if (x) { out.push(x); var y = plain(x.replace(NOROADS, '')); if (y !== x && y) out.push(y); } });
+  var out = [];
+  LISTS.parts(name).map(plain).forEach(function (x) { if (x) { out.push(x); var y = plain(x.replace(NOROADS, '')); if (y !== x && y) out.push(y); } });
   return out;
 }
 function whom(s, kind) { return s.who === 'all' || (s.who === 'motor' ? !!MOTOR[kind] : s.who === 'wheels' ? kind !== 'foot' : Array.isArray(s.who) && s.who.indexOf(kind) >= 0); }
@@ -428,6 +470,7 @@ function stands(s, date) {
       return !/^[smt]/.test(w) ? d : d.slice(0, 3) + ('0' + (/^s/.test(w) ? 7 - one + (w === 'sun1') : 1 + (8 - one) % 7 + (w === 'tue1'))).slice(-2);
     }, d = date.slice(5), end = b;
     a = fix(a); b = fix(b);
+    if (b === '02-28') b = '02-29';      // the end of February
     if (a <= b ? d >= a && d <= b : d >= a || d <= b) return yes;
     var ended = [0, 1].map(function (n) { var y = +date.slice(0, 4) - n; return Date.parse(y + '-' + fix(end, y)); }).filter(function (t) { return t < Date.parse(date); })[0];
     return s.late && (Date.parse(date) - ended) / DAY <= 93 ? 'after' : '';
@@ -472,7 +515,7 @@ function closed(g, list) {
     if (!Array.isArray(h.shut) || !g.areas.some(function (a) { return a.box[0] - 0.1 < h.box[2] && a.box[2] + 0.1 > h.box[0] && a.box[1] - 0.1 < h.box[3] && a.box[3] + 0.1 > h.box[1]; })) return;
     h.shut.forEach(function (s, n) {
       if (!sound(s)) return;
-      var on = s.on && s.on.map(plain), not = (s.not || []).map(plain), k = Math.cos(h.box[1] * RAD) * 111320 / ROUND, my = MY / ROUND, pad = 0.002, edges = [], lines = [], free = [], cuts = [];
+      var on = s.on && s.on.map(plain), not = (s.not || []).map(plain), k = Math.cos(h.box[1] * RAD) * 111320 / ROUND, my = MY / ROUND, pad = 0.002, edges = [], lines = [], free = [], cuts = [], theirs = [];
       if ((s.on || s.not) && !names) names = { name: g.names.map(function (n) { return n ? calls(n) : ['no name']; }), rec: g.recs.map(function (r) { return r && /^[RTB]$/.test(r[0]) ? calls(r[1]) : []; }) };
       var box = h.box;
       if (s.way) {                  // the lines in pieces, with room around them
@@ -485,21 +528,38 @@ function closed(g, list) {
       function pieces(list, into) { (Array.isArray(list) ? list : []).forEach(function (w) { for (var i = 1; i < w.length; i++) into.push([w[i - 1][0] * ROUND * k, w[i - 1][1] * ROUND * my, w[i][0] * ROUND * k, w[i][1] * ROUND * my]); }); }
       if (!s.way && on && on.indexOf('no name') >= 0) pieces(h.clear, free);      // the open roads at the edge ("clear"): one of them may stand here without its name
       var beside = [];                 // the lines near the road that is looked at
-      function along(px, py) {
-        var X = px * k, Y = py * my;
+      // dx, dy: the way the road goes there, for a road that has not the name: within 15 m, and going the same way (30 degrees)
+      function along(px, py, dx, dy) {
+        var X = px * k, Y = py * my, close = dx === undefined ? NEARBY : 15;
         return beside.some(function (l) {
+          if (dx !== undefined && !sameWay(l, dx, dy)) return false;
           if (X < Math.min(l[0], l[2]) - NEARBY || X > Math.max(l[0], l[2]) + NEARBY || Y < Math.min(l[1], l[3]) - NEARBY || Y > Math.max(l[1], l[3]) + NEARBY) return false;
           var vx = l[2] - l[0], vy = l[3] - l[1], t = Math.max(0, Math.min(1, ((X - l[0]) * vx + (Y - l[1]) * vy) / (vx * vx + vy * vy || 1)));
-          return Math.hypot(l[0] + t * vx - X, l[1] + t * vy - Y) <= NEARBY;
+          return Math.hypot(l[0] + t * vx - X, l[1] + t * vy - Y) <= close;
+        });
+      }
+      function sameWay(l, dx, dy) { return Math.abs(dx * (l[2] - l[0]) + dy * (l[3] - l[1])) >= 0.866 * Math.hypot(dx, dy) * Math.hypot(l[2] - l[0], l[3] - l[1]); }
+      // Does a road that this place names run right here already? Then what lies beside it is something else: a path, a parking lane
+      function taken(px, py, dx, dy) {
+        var X = px * k, Y = py * my;
+        return theirs.some(function (l) {
+          var vx = l[2] - l[0], vy = l[3] - l[1], n = vx * vx + vy * vy, t = n ? ((X - l[0]) * vx + (Y - l[1]) * vy) / n : -1;
+          return t >= 0 && t <= 1 && Math.hypot(l[0] + t * vx - X, l[1] + t * vy - Y) <= 30 && sameWay(l, dx, dy);
         });
       }
       var held = s.shape ? outline(h.shape) : null;
       function inside(px, py) { return held ? held(px, py) : s.in.some(function (b) { return px >= b[0] * ROUND && px <= b[2] * ROUND && py >= b[1] * ROUND && py <= b[3] * ROUND; }); }
       var W = (box[0] - pad) * ROUND, S = (box[1] - pad) * ROUND, E = (box[2] + pad) * ROUND, N = (box[3] + pad) * ROUND;
-      function meant(e) {
+      function mineOf(e) {
         // An agency's record may lie beside a road of another name: it names only roads without a name, or of the same name or number
         var own = g.names[g.name[e]], rec = g.recs[g.rec[e]], mine = on || not.length ? names.name[g.name[e]].concat(rec && (!own || sameRoad(own, ['', rec[1]])) ? names.rec[g.rec[e]] : []) : [];
-        if (on && !mine.some(function (x) { return on.indexOf(x) >= 0; })) return false;
+        return mine;
+      }
+      // more: the second look, at roads along the line that have not the name
+      function meant(e, cuts, more) {
+        var mine = mineOf(e), strict = more || s.line && s.way;
+        if (more) { if (g.names[g.name[e]] && !names.name[g.name[e]].some(function (x) { return on.some(function (o) { return LISTS.alike(o, x); }); })) return false; }
+        else if (on && !(s.line && s.way) && !mine.some(function (x) { return on.indexOf(x) >= 0; })) return false;
         if (!on && !s.way && !s.every && BIG.test(g.rows[g.row[e]][0])) return false;        // only a box: not the highways through it
         if (not.length && mine.some(function (x) { return not.indexOf(x) >= 0; })) return false;
         var nameless = !!on && !mine.some(function (x) { return x !== 'no name' && on.indexOf(x) >= 0; });
@@ -513,10 +573,10 @@ function closed(g, list) {
         // and out of it for another, it is cut there (cut() below), so that the open part stays open
         var all = 0, hit = 0, runs = [];
         for (var i = g.at[e]; i < g.at[e + 1] - 1; i++) {
-          var ax = g.pts[2 * i], ay = g.pts[2 * i + 1], bx = g.pts[2 * i + 2], by = g.pts[2 * i + 3], m = Math.hypot((bx - ax) * k, (by - ay) * my), c = Math.max(1, Math.ceil(m / 10));
+          var ax = g.pts[2 * i], ay = g.pts[2 * i + 1], bx = g.pts[2 * i + 2], by = g.pts[2 * i + 3], m = Math.hypot((bx - ax) * k, (by - ay) * my), c = Math.max(1, Math.ceil(m / 2));
           for (var j = 0; j < c; j++) {
             var t = (j + 0.5) / c, px = ax + (bx - ax) * t, py = ay + (by - ay) * t;
-            var yes = (!s.in && !held || inside(px, py)) && (!s.way || along(px, py));
+            var yes = (!s.in && !held || inside(px, py)) && (!s.way || (strict ? along(px, py, (bx - ax) * k, (by - ay) * my) && !(more && taken(px, py, (bx - ax) * k, (by - ay) * my)) : along(px, py)));
             if (yes && free.length && nameless) { beside = free; if (along(px, py)) yes = false; }
             if (yes) hit += m / c;
             var was = runs[runs.length - 1];
@@ -524,26 +584,67 @@ function closed(g, list) {
           }
           all += m;
         }
-        // a gap of under 100 m in it is only a line drawn beside the road; an open end of under 15 m is part of it
-        var good = [], far = 0, last = runs.length - 1;
+        // without the name: a scrap of under 100 m where a side road leaves the closed one is not that road, unless it is all of the piece or most of a short closure
+        if (strict && hit < all * 0.8) { runs.forEach(function (r) { if (r[0] && r[1] < scrap) { r[0] = false; hit -= r[1]; } }); runs = runs.reduce(function (out, r) { var l = out[out.length - 1]; if (l && l[0] === r[0]) l[1] += r[1]; else out.push(r); return out; }, []); }
+        // a gap of under 100 m in it is only a line drawn beside the road; an open end of under 15 m is part of it. Only where most of the stretch is closed, though:
+        // else each closed part is cut out by itself, however short (it must never be left in a longer piece that counts as open)
+        var good = [], far = 0, spans = [], left = 0, last = runs.length - 1;
         runs.forEach(function (r, i) {
           var yes = r[0] || i > 0 && i < last && r[1] < 100, l = good[good.length - 1];
           if (l && l[0] === yes) l[1] += r[1]; else good.push([yes, r[1]]);
         });
         good = good.reduce(function (out, r) { var l = out[out.length - 1]; if (l && (l[0] === r[0] || !r[0] && r[1] < 15)) l[1] += r[1]; else if (l && out.length === 1 && !l[0] && l[1] < 15) out[0] = [r[0], l[1] + r[1]]; else out.push(r); return out; }, []);
-        good.forEach(function (r, i) { if (i) cuts.push([e, far / all]); far += r[1]; });
-        if (s.way && nameless && hit < 45) return false;      // where an open road without a name meets or crosses the line, its first metres are not the closed road
-        return hit > 0 && hit >= all * 0.5;
+        good.forEach(function (r) {
+          var end = left + r[1], at = 0, own = [], shut = 0;
+          runs.forEach(function (x) { var a = Math.max(left, at), b = Math.min(end, at += x[1]); if (b - a > 0.01) { own.push([x[0], b - a]); if (x[0]) shut += b - a; } });
+          spans = spans.concat(r[0] && shut < r[1] * 0.5 ? own : [r]);
+          left = end;
+        });
+        spans.forEach(function (r, i) { if (i) cuts.push([e, far / all]); far += r[1]; });
+        if (!strict && s.way && nameless && hit < 45) return false;      // where an open road without a name meets or crosses the line, its first metres are not the closed road
+        return hit > 0 && hit >= all * (strict ? 0.8 : 0.5);
       }
+      var here = [], scrap = Math.min(100, 0.8 * lines.reduce(function (sum, l) { return sum + Math.hypot(l[2] - l[0], l[3] - l[1]); }, 0));
       for (var e = 0; e < g.e; e++) {
         if (r4[4 * e] > E || r4[4 * e + 2] < W || r4[4 * e + 1] > N || r4[4 * e + 3] < S) continue;
         // piece by piece: a long straight one may cross the place with no point of its own in it
         for (var p = g.at[e], q = g.at[e + 1] - 1, near = false; p < q && !near; p++) near = Math.max(g.pts[2 * p], g.pts[2 * p + 2]) >= W && Math.min(g.pts[2 * p], g.pts[2 * p + 2]) <= E && Math.max(g.pts[2 * p + 1], g.pts[2 * p + 3]) >= S && Math.min(g.pts[2 * p + 1], g.pts[2 * p + 3]) <= N;
-        if (near && meant(e)) edges.push(e);
+        if (near) here.push(e);
       }
+      here.forEach(function (e) { if (meant(e, cuts)) edges.push(e); });
+      if (s.way && on && !s.line) strays(h, s, here, edges, cuts, meant, mineOf, theirs, k, my);
       if (edges.length || cuts.length) out.push({ key: h.id + '/' + n, s: s, h: h, edges: edges, cuts: cuts });
     });
   });
+  // The pieces along a closure's line that have not its name (see "line" above readRules)
+  function strays(h, s, here, edges, cuts, meant, mineOf, theirs, k, my) {
+    var every = new Set(), same = true, first = s.on.join();
+    h.shut.forEach(function (x) { (x.on || []).map(plain).forEach(function (n) { every.add(n); }); if (!x.on || x.on.join() !== first) same = false; });
+    var known = new Set(edges.concat(cuts.map(function (c) { return c[0]; }))), found = [];
+    here.forEach(function (e) {
+      if (!known.has(e) && !mineOf(e).some(function (n) { return n !== 'no name' && every.has(n); })) return;
+      for (var i = g.at[e]; i < g.at[e + 1] - 1; i++) theirs.push([g.pts[2 * i] * k, g.pts[2 * i + 1] * my, g.pts[2 * i + 2] * k, g.pts[2 * i + 3] * my]);
+    });
+    here.forEach(function (e) {
+      if (known.has(e) || mineOf(e).some(function (n) { return n !== 'no name' && every.has(n); })) return;
+      var c = [], whole = meant(e, c, true);
+      if (whole || c.length) found.push([e, whole, c]);
+    });
+    // The lines of a place serve all its closures. Where these name different roads, a piece belongs to the one whose road it goes on from
+    var ends = new Set(), grew = !same;
+    known.forEach(function (e) { ends.add(g.u[e]).add(g.v[e]); });
+    function take(x) { if (x[1]) edges.push(x[0]); x[2].forEach(function (c) { cuts.push(c); }); }
+    if (same) return found.forEach(take);
+    while (grew) {
+      grew = false;
+      found = found.filter(function (x) {
+        if (!ends.has(g.u[x[0]]) && !ends.has(g.v[x[0]])) return true;
+        take(x); grew = true;
+        if (x[1] && !x[2].length) ends.add(g.u[x[0]]).add(g.v[x[0]]);
+        return false;
+      });
+    }
+  }
   g.closedBy = list; g.worn = null;
   return (g.closed = out);
 }
@@ -553,7 +654,7 @@ function cut(g, list) {
   var where = new Map(), more = 0;
   closed(g, list).forEach(function (c) { c.cuts.forEach(function (x) { if (!where.has(x[0])) where.set(x[0], []); where.get(x[0]).push(x[1]); }); });
   where.forEach(function (f, e) {
-    f = f.sort(function (a, b) { return a - b; }).filter(function (t, i, all) { return t * g.len[e] > 2 && (1 - t) * g.len[e] > 2 && (!i || (t - all[i - 1]) * g.len[e] > 2); });
+    f = f.sort(function (a, b) { return a - b; }).filter(function (t, i, all) { return t * g.len[e] > 0.5 && (1 - t) * g.len[e] > 0.5 && (!i || (t - all[i - 1]) * g.len[e] > 0.5); });
     where.set(e, f); more += f.length;
   });
   g.cutFor = list;
@@ -928,6 +1029,9 @@ function solve(g, kind, d, pts, straight, date, list) {
     if (straight[i]) {
       var leg = closure({ straight: true }, i), runs = date && list ? rejudge(g, kind, [pts[i - 1], pts[i]], date, list) : {};
       if (Object.keys(runs).length) leg.over = runs;
+      var over = date && list ? crossed(g, kind, [pts[i - 1], pts[i]], date, list) : {};
+      Object.keys(runs).forEach(function (k) { delete over[k]; });
+      if (Object.keys(over).length) leg.cross = over;
       legs.push(leg);
       continue;
     }
@@ -940,35 +1044,100 @@ function solve(g, kind, d, pts, straight, date, list) {
   }
   return legs;
 }
-// The closures that a line runs along on a day, for more than 30 m: { key: how }. For a trip that is followed, and for a straight leg
+// The closures that a line runs along on a day (over a closed stretch, or for more than 30 m): { key: how }. For a trip that is followed, and for a straight leg
 function rejudge(g, kind, line, date, list) {
   var out = {};
   g = cut(g, list);
+  var lies = under(g, line, kind);
   closed(g, list).forEach(function (c) {
     var how = whom(c.s, kind) ? stands(c.s, date) : '';
     if (!how) return;
-    var k = Math.cos(line[0][1] * RAD) * 111320 / ROUND, my = MY / ROUND, cell = 60, grid = new Map(), sum = 0;
-    c.edges.forEach(function (e) {
-      for (var i = g.at[e]; i < g.at[e + 1] - 1; i++) {
-        var a = [g.pts[2 * i] * k, g.pts[2 * i + 1] * my, g.pts[2 * i + 2] * k, g.pts[2 * i + 3] * my], n = Math.ceil(Math.hypot(a[2] - a[0], a[3] - a[1]) / 30) || 1, was = '';
-        for (var j = 0; j <= n; j++) {
-          var id = Math.floor((a[0] + (a[2] - a[0]) * j / n) / cell) + ' ' + Math.floor((a[1] + (a[3] - a[1]) * j / n) / cell);
-          if (id !== was) { if (!grid.has(id)) grid.set(id, []); grid.get(id).push(a); was = id; }
-        }
+    if (c.edges.some(lies.worth)) { out[c.key] = how; return; }      // also a stretch shorter than 30 m
+    var sum = c.edges.reduce(function (m, e) { return m + (lies.get(e) || 0); }, 0);
+    if (sum > 30) { out[c.key] = how; return; }
+    if (lies.beside(c.edges) > 30) out[c.key] = how === 'shut' ? 'beside' : how;      // a straight or shifted line close to it: which road it means is not known, also when another one is nearer
+  });
+  return out;
+}
+// The closures whose roads a straight line crosses that day: { key: 'shut' }. A line drawn by hand can go through a closed place without running along any of its roads
+function crossed(g, kind, line, date, list) {
+  var out = {};
+  g = cut(g, list);
+  function side(ax, ay, bx, by, x, y) { return (bx - ax) * (y - ay) - (by - ay) * (x - ax); }
+  closed(g, list).forEach(function (c) {
+    if (!whom(c.s, kind) || stands(c.s, date) !== 'shut') return;
+    if (c.edges.some(function (e) {
+      for (var i = g.at[e]; i < g.at[e + 1] - 1; i++) for (var j = 1; j < line.length; j++) {
+        var a = [g.pts[2 * i], g.pts[2 * i + 1]], b = [g.pts[2 * i + 2], g.pts[2 * i + 3]], p = [line[j - 1][0] * ROUND, line[j - 1][1] * ROUND], q = [line[j][0] * ROUND, line[j][1] * ROUND];
+        if (side(a[0], a[1], b[0], b[1], p[0], p[1]) * side(a[0], a[1], b[0], b[1], q[0], q[1]) < 0 && side(p[0], p[1], q[0], q[1], a[0], a[1]) * side(p[0], p[1], q[0], q[1], b[0], b[1]) <= 0) return true;      // <=: through a bend or a junction of it
       }
-    });
-    function on(x, y, dx, dy) {           // within 8 m of the closed road, and the same way or back: not across it, not on the road beside it
-      for (var i = -1; i < 2; i++) for (var j = -1; j < 2; j++) if ((grid.get((Math.floor(x / cell) + i) + ' ' + (Math.floor(y / cell) + j)) || []).some(function (a) {
-        var vx = a[2] - a[0], vy = a[3] - a[1], v = Math.hypot(vx, vy), t = v ? Math.max(0, Math.min(1, ((x - a[0]) * vx + (y - a[1]) * vy) / v / v)) : 0;
-        return v && Math.hypot(a[0] + t * vx - x, a[1] + t * vy - y) <= 8 && Math.abs(vx * dx + vy * dy) >= 0.85 * v;
-      })) return true;
       return false;
+    })) out[c.key] = 'shut';
+  });
+  return out;
+}
+// Which roads a line lies on, and for how many metres: Map(edge: metres). worth(): is that enough to say that the line uses the road?
+function under(g, line, kind) {
+  var k = Math.cos(line[0][1] * RAD) * 111320 / ROUND, my = MY / ROUND, cell = 60, grid = new Map(), on = new Map(), exact = new Map(), close = [], L = line.map(function (p) { return [p[0] * ROUND * k, p[1] * ROUND * my]; }), i, j, e;
+  function id(x, y) { return Math.floor(x / cell) + ' ' + Math.floor(y / cell); }
+  function each(f) {
+    for (i = 1; i < L.length; i++) {
+      var dx = L[i][0] - L[i - 1][0], dy = L[i][1] - L[i - 1][1], m = Math.hypot(dx, dy), n = Math.ceil(m / 2);
+      for (j = 0; j < n; j++) f(L[i - 1][0] + dx * (j + 0.5) / n, L[i - 1][1] + dy * (j + 0.5) / n, dx / m, dy / m, m / n, i);
     }
-    for (var i = 1; i < line.length && sum <= 30; i++) {
-      var x = line[i - 1][0] * ROUND * k, y = line[i - 1][1] * ROUND * my, dx = line[i][0] * ROUND * k - x, dy = line[i][1] * ROUND * my - y, m = Math.hypot(dx, dy), n = Math.ceil(m / 10);
-      for (var j = 0; j < n; j++) if (on(x + dx * (j + 0.5) / n, y + dy * (j + 0.5) / n, dx / m, dy / m)) sum += m / n;
+  }
+  function key(x, y) { return Math.round(x) + ' ' + Math.round(y); }
+  var W = Infinity, S = Infinity, E = -Infinity, N = -Infinity, r4 = around(g), ends = line.map(function (p) { return key(p[0] * ROUND, p[1] * ROUND); }), mine = new Set(ends), points = new Set();
+  each(function (x, y) { for (var a = -1; a < 2; a++) for (var b = -1; b < 2; b++) { var c = id(x + a * cell, y + b * cell); if (!grid.has(c)) grid.set(c, []); } });
+  line.forEach(function (p) { W = Math.min(W, p[0] * ROUND); E = Math.max(E, p[0] * ROUND); S = Math.min(S, p[1] * ROUND); N = Math.max(N, p[1] * ROUND); });
+  for (e = 0; e < g.e; e++) {
+    if (r4[4 * e] > E + 20 || r4[4 * e + 2] < W - 20 || r4[4 * e + 1] > N + 20 || r4[4 * e + 3] < S - 20) continue;
+    for (i = g.at[e]; i < g.at[e + 1]; i++) { var at = key(g.pts[2 * i], g.pts[2 * i + 1]); if (mine.has(at)) points.add(at); }
+    for (i = g.at[e]; i < g.at[e + 1] - 1; i++) {
+      var a = [g.pts[2 * i] * k, g.pts[2 * i + 1] * my, g.pts[2 * i + 2] * k, g.pts[2 * i + 3] * my, e], n = Math.ceil(Math.hypot(a[2] - a[0], a[3] - a[1]) / 30) || 1, had = '';
+      for (j = 0; j <= n; j++) { var c = id(a[0] + (a[2] - a[0]) * j / n, a[1] + (a[3] - a[1]) * j / n); if (c !== had && grid.has(c)) grid.get(c).push(a); had = c; }
     }
-    if (sum > 30) out[c.key] = how;
+  }
+  each(function (x, y, dx, dy, m, nr) {         // the road this bit of the line lies on: the nearest one that goes the same way, not the trail beside it
+    var best = null, least = 8, nearest = Infinity, sits = false, all = new Set();
+    for (var p = -1; p < 2; p++) for (var q = -1; q < 2; q++) (grid.get(id(x + p * cell, y + q * cell)) || []).forEach(function (a) {
+      var vx = a[2] - a[0], vy = a[3] - a[1], v = Math.hypot(vx, vy), t = v ? Math.max(0, Math.min(1, ((x - a[0]) * vx + (y - a[1]) * vy) / v / v)) : 0, d = Math.hypot(a[0] + t * vx - x, a[1] + t * vy - y);
+      if (v && d < 8 && Math.abs(vx * dx + vy * dy) >= 0.85 * v) { all.add(a[4]); nearest = Math.min(nearest, d); }
+      var way = g.rows[g.row[a[4]]][1].oneway, own = d;
+      if (way && kind !== 'foot' && (vx * dx + vy * dy) * (way === '-1' ? -1 : 1) < 0) d += 4;      // the other half of a divided road
+      if (v && d < least && Math.abs(vx * dx + vy * dy) >= 0.85 * v) { least = d; best = a[4]; sits = own < 2; }
+    });
+    if (best !== null) on.set(best, (on.get(best) || 0) + m);
+    if (best !== null && sits) exact.set(best, (exact.get(best) || 0) + m);
+    // Not on any road's own line: drawn by hand, or shifted. A route runs from one of the road's own points to the next; only where it begins or ends on the way between two is it off by the rounding
+    if (all.size && nearest > (points.has(ends[nr - 1]) || points.has(ends[nr]) ? 0.8 : 0.1)) close.push([all, m]);
+  });
+  var long = 0;
+  L.forEach(function (p, i) { if (i) long += Math.hypot(p[0] - L[i - 1][0], p[1] - L[i - 1][1]); });
+  // Is this road part of the way? 10 m on its very line will do, however long the road is: a short piece of a long one can be closed since. Only crossed, it is not
+  on.worth = function (e) { return on.has(e) && (on.get(e) >= Math.min(30, g.len[e] / 2, long / 2) || (exact.get(e) || 0) >= 10); };
+  on.beside = function (edges) { var mine = new Set(edges); return close.reduce(function (sum, c) { return sum + (Array.from(c[0]).some(function (e) { return mine.has(e); }) ? c[1] : 0); }, 0); };
+  on.near = function (n) { var x = g.nx[n] * k, y = g.ny[n] * my; return grid.has(id(x, y)) && L.some(function (p, i) { return i && i < L.length - 1 && Math.hypot(p[0] - x, p[1] - y) < 3; }) && Array.from(g.touch.subarray(g.head[n], g.head[n + 1])).some(function (e) { return on.has(e); }); };      // does it pass this junction or gate, on a road of its own? Not one on the road beside it or below it
+  return on;
+}
+// A trip that is followed on another day than it was planned for: the roads, trails and gates on its line that were to be had on the days it was planned for (was;
+// none known: in any season) and by their own records are not today (now). [[name, the record's words], ...]; state: names of state trails closed today that a road shares
+function seasons(g, kind, line, was, now) {
+  var on = under(g, line, kind), out = { shut: [], state: [] };
+  function word(t) { return Object.keys(t).filter(function (x) { return /:conditional$/.test(x); }).map(function (x) { return t[x]; })[0] || ''; }
+  function put(list, x) { if (!list.some(function (y) { return y.join() === x.join(); })) list.push(x); }
+  on.forEach(function (m, e) {
+    if (!on.worth(e)) return;
+    var row = g.rows[g.row[e]], rec = g.recs[g.rec[e]], same = rec && BIG.test(row[0]) ? sameRoad(g.names[g.name[e]], rec) : undefined, name = g.names[g.name[e]] || '';
+    function by(days) { return onDays(row, rec, g.flag[e], kind, days, same); }
+    var today = by(now), then = was ? by(was) : by([715]) || by([1015]) || by([415]);
+    if (then && !today) put(out.shut, [name, word(row[1])]);
+    else if (today && today.say & F.offseason && !(then && was && then.say & F.offseason)) put(out.state, [rec[1] || name]);
+  });
+  var rule = ruled(g, kind);
+  g.stops.forEach(function (s, n) {
+    if (rule.has(n) && winterGate(s) || !on.near(n)) return;
+    if (now.some(function (d) { return stopped(s, kind, d); }) && !(was || [715, 1015, 415]).every(function (d) { return stopped(s, kind, d); })) put(out.shut, ['a gate', word(s[2])]);
   });
   return out;
 }
@@ -992,7 +1161,61 @@ function areasFor(list, pts, pad) {
     });
   });
 }
-if (typeof module !== 'undefined') module.exports = { givesWay: givesWay, unpack: unpack, join: join, solve: solve, areasFor: areasFor, judge: judge, sameRoad: sameRoad, access: access, openOn: openOn, closed: closed, stands: stands, whom: whom, rejudge: rejudge, cut: cut, about: about, calls: calls, readRules: readRules, dated: dated, stopped: stopped, ruled: ruled, winterGate: winterGate, plain: plain };
+// The closures (layers/permits.json; saved with an area for use without signal), read again after half an hour. Each request gets the list together with where it came from:
+// { list, saved, stale }. list null: it did not come, and the page says so. saved: the copy on the device, used without signal: the day it was saved, or '' where no day is known;
+// null: from the network. stale: not renewed. Such an answer is never changed afterwards: a trip and a trip that is followed may each hold their own.
+// The worker of the site marks its copy (X-No-Signal, X-BCM-Saved); an older one hands it out without a word. So a list without the mark is held against the server's own version
+// by a HEAD request, which every version of sw.js lets through to the network.
+function closureList(env) {
+  var kept = null, asked = 0, asking = null, HOUR = 36e5;
+  function version(r) { return (r.headers.get('ETag') || '').replace(/^W\//, ''); }
+  function soon() { asked = env.now() - 29 * 60000; }      // asked again in a minute
+  function limited(ms, options) { var stop = new AbortController(), t = setTimeout(function () { stop.abort(); }, ms); return { ask: env.fetch(env.url(), Object.assign({ signal: stop.signal }, options)), done: function () { clearTimeout(t); } }; }
+  function unmarked(r, head) {             // true: a saved copy that does not say so
+    if (!env.online()) return Promise.resolve(true);
+    return head.then(function (h) {
+      if (!h || !h.ok) return true;
+      var a = version(r), b = version(h), sent = Date.parse(r.headers.get('Date') || '');
+      return a && b ? a !== b : !(env.now() - sent <= 3 * HOUR);      // no version and no date: not known to be new
+    });
+  }
+  return function () {
+    if (kept && env.now() - asked < 30 * 60000) return Promise.resolve(kept);
+    if (asking) return asking;
+    // A list that is broken is used as far as it goes, and never taken for the whole one
+    var part = null, first = limited(10000, { cache: 'no-cache' }), look = limited(10000, { method: 'HEAD', cache: 'no-store' }), head = look.ask.catch(function () { return null; }).then(function (h) { look.done(); return h; });
+    function read(r) {
+      if (!r.ok) throw new Error('permits');
+      var mark = !!r.headers.get('X-No-Signal'), day = /^\d{4}-\d\d-\d\d$/.test(r.headers.get('X-BCM-Saved') || '') ? r.headers.get('X-BCM-Saved') : '';
+      return Promise.all([r.json(), mark || unmarked(r, head)]).then(function (x) {
+        var got = readRules(x[0]), saved = !x[1] ? null : mark ? day : '';
+        if (!got.whole) { if (got.list.length && (!part || got.list.length > part.list.length)) part = { list: got.list, saved: saved, stale: true }; throw new Error('permits'); }
+        if (x[1] && kept && kept.saved === null) throw new Error('older');      // read with signal earlier in this visit: that one is the newer
+        kept = { list: got.list, saved: saved, stale: false };
+        if (x[1]) soon(); else asked = env.now();
+      });
+    }
+    asking = first.ask.then(read).then(first.done, function () {
+      // Not renewed: the copy on the device, or the one read before, and the page says so
+      first.done(); soon();
+      if (kept) { kept = { list: kept.list, saved: kept.saved, stale: true }; return; }
+      var last = limited(3000, { cache: 'force-cache' });      // no AbortSignal.timeout: older browsers lack it, and would wait for ever
+      return last.ask.then(read).then(function () { if (kept.saved === null) { kept = { list: kept.list, saved: null, stale: true }; soon(); } }).catch(function () { }).then(last.done);
+    }).then(function () { asking = null; return kept || part || { list: null, saved: null, stale: true }; });
+    return asking;
+  };
+}
+// A point whose own roads are not here: its squares did not load ('lost'), or no square covers it ('off'). The roads of the square beside may still pass within a few
+// metres and take it: such a leg looks complete and is not. bare: [at its start, at its end]
+function bare(areas, pts, gone, legs) {
+  var why = pts.map(function (p) {
+    var mine = areas.filter(function (a) { return p[0] >= a.box[0] && p[0] <= a.box[2] && p[1] >= a.box[1] && p[1] <= a.box[3]; });
+    return !mine.length ? 'off' : mine.every(function (a) { return gone.indexOf(a.id) >= 0; }) ? 'lost' : '';
+  });
+  legs.forEach(function (l, i) { if (l.ok && (why[i] || why[i + 1])) l.bare = [why[i], why[i + 1]]; });
+  return legs;
+}
+if (typeof module !== 'undefined') module.exports = { closureList: closureList, bare: bare, givesWay: givesWay, unpack: unpack, join: join, solve: solve, areasFor: areasFor, judge: judge, sameRoad: sameRoad, access: access, openOn: openOn, closed: closed, stands: stands, whom: whom, rejudge: rejudge, crossed: crossed, seasons: seasons, cut: cut, about: about, calls: calls, readRules: readRules, dated: dated, stopped: stopped, ruled: ruled, winterGate: winterGate, plain: plain };
 else (function () {
   importScripts('storage.js');
   var held = {}, net = null, had = '', MOST = 9;
@@ -1014,46 +1237,24 @@ else (function () {
       var ok = got.filter(Boolean), id = list.filter(function (a, i) { return got[i]; }).map(function (a) { return a.id; }).join();
       if (id !== had) { net = ok.length ? join(ok) : null; had = id; }
       Object.keys(held).forEach(function (k) { if (!list.some(function (a) { return a.id === k; })) delete held[k]; });
-      return { net: net, missing: list.filter(function (a, i) { return !got[i]; }).map(function (a) { return a.name; }), date: ok.map(function (a) { return a.from; }).sort()[0] };
+      return { net: net, missing: list.filter(function (a, i) { return !got[i]; }).map(function (a) { return a.name; }), gone: list.filter(function (a, i) { return !got[i]; }).map(function (a) { return a.id; }), date: ok.map(function (a) { return a.from; }).sort()[0] };
     });
   }
-  // The closures (layers/permits.json; saved with an area for use without signal). Read again after half an hour. null: it did not come, and the page says so.
-  var rules = null, asked = 0, asking = null, stale = false;
-  function closures() {
-    if (rules && Date.now() - asked < 30 * 60000) return Promise.resolve(rules);
-    if (asking) return asking;
-    var url = new URL('layers/permits.json', new URL('..', self.location.href)).href, stop = new AbortController(), late = setTimeout(function () { stop.abort(); }, 10000);
-    // A list that is broken is used as far as it goes, and never taken for the whole one
-    var part = null;
-    function keep(got) { if (got.whole) return got.list; if (got.list.length && (!part || got.list.length > part.length)) part = got.list; throw new Error('permits'); }
-    function read(r) {
-      if (!r.ok || r.headers.get('X-No-Signal')) throw new Error('permits');
-      return r.json().then(function (d) { return keep(readRules(d)); });
-    }
-    asking = fetch(url, { cache: 'no-cache', signal: stop.signal }).then(read).then(function (list) { rules = list; asked = Date.now(); stale = false; }).catch(function () {
-      // Not renewed: the copy on the device, or the one read before, and the page says so. Asked again in a minute.
-      stale = true; asked = Date.now() - 29 * 60000;
-      if (rules) return;
-      var last = new AbortController();
-      clearTimeout(late); late = setTimeout(function () { last.abort(); }, 3000);      // no AbortSignal.timeout: older browsers lack it, and would wait for ever
-      return fetch(url, { cache: 'force-cache', signal: last.signal }).then(read).then(function (list) { rules = list; }).catch(function () { });
-    }).then(function () { clearTimeout(late); asking = null; return rules || part; });
-    return asking;
-  }
+  var closures = closureList({ url: function () { return new URL('layers/permits.json', new URL('..', self.location.href)).href; }, fetch: function (u, o) { return fetch(u, o); }, online: function () { return navigator.onLine !== false; }, now: function () { return Date.now(); } });
   self.onmessage = function (m) {
     var q = m.data, first = areasFor(q.areas, q.pts, 0.12), start = Date.now();
     if (q.line) {                       // a trip that is followed: is its line still free of the closures known today?
       var here = areasFor(q.areas, q.line, 0);
       Promise.all([here.length > MOST ? Promise.reject(new Error('long')) : get(here), closures()]).then(function (r) {
-        var g = r[0].net, ok = !!g && !!r[1];
-        self.postMessage({ id: q.id, line: true, known: ok && !stale && !r[0].missing.length, on: ok ? rejudge(g, q.kind, q.line, q.dates || q.date, r[1]) : {}, closures: ok ? about(g, q.dates || q.date) : {} });
+        var g = r[0].net, had = r[1], ok = !!g && !!had.list, dates = q.dates || q.date;
+        self.postMessage({ id: q.id, line: true, saved: ok ? had.saved : null, known: ok && !had.stale && had.saved === null && !r[0].missing.length, seasons: g ? seasons(g, q.kind, q.line, q.was, q.days) : null, on: ok ? Object.assign.apply(null, [{}].concat((q.across || []).map(function (l) { return crossed(g, q.kind, l, dates, had.list); }), rejudge(g, q.kind, q.line, dates, had.list))) : {}, closures: ok ? about(g, dates) : {} });
       }).catch(function () { self.postMessage({ id: q.id, line: true, known: false, on: {}, closures: {} }); });
       return;
     }
     function answer(list) {
       return Promise.all([get(list), closures()]).then(function (all) {
-        var r = all[0], g = r.net;
-        return { legs: g ? solve(g, q.kind, q.days || q.day, q.pts, q.straight, q.dates || q.date, all[1]) : null, closures: g && all[1] ? about(g, q.dates || q.date) : null, missing: r.missing, date: r.date, list: list };
+        var r = all[0], g = r.net, had = all[1];
+        return { legs: g ? bare(q.areas, q.pts, r.gone, solve(g, q.kind, q.days || q.day, q.pts, q.straight, q.dates || q.date, had.list)) : null, closures: g && had.list ? about(g, q.dates || q.date) : null, stale: had.stale, saved: g && had.list ? had.saved : null, missing: r.missing, date: r.date, list: list };
       });
     }
     (first.length > MOST ? Promise.reject(new Error('long')) : answer(first)).then(function (r) {
@@ -1061,7 +1262,7 @@ else (function () {
       var more = areasFor(q.areas, q.pts, 0.6);
       if (r.legs && r.legs.some(function (l) { return l.ok === false && l.why !== 'far'; }) && more.length > r.list.length && more.length <= MOST) return answer(more);
       return r;
-    }).then(function (r) { self.postMessage({ id: q.id, legs: r.legs, closures: r.closures, stale: stale, day: q.date, missing: r.missing, date: r.date, ms: Date.now() - start, areas: r.list.map(function (a) { return a.id; }) }); })
+    }).then(function (r) { self.postMessage({ id: q.id, legs: r.legs, closures: r.closures, stale: r.stale, saved: r.saved, day: q.date, missing: r.missing, date: r.date, ms: Date.now() - start, areas: r.list.map(function (a) { return a.id; }) }); })
       .catch(function (e) { self.postMessage({ id: q.id, error: e.message === 'long' ? 'long' : 'failed' }); });
   };
 })();

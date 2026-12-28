@@ -4,8 +4,11 @@ The trip planner (js/plan-worker.js, "Closures") leaves a road out on the days a
 with a "Closed" rule says by hand what the words mean: "shut" is a list of closures, or one sentence why the planner does nothing.
   name    what is closed, for people              who    "all", "motor", "wheels" (motors and bicycles) or a list of ways to travel
   on      exactly these names or numbers          way 1  only along the lines in "way" of the place     in  only inside these boxes     not  never these names
+  line 1  with "way": every road that keeps to the line, whatever its name (only where no other road runs along it)
   shape 1 every road inside the outline of the place ("shape"), but not the highways through it: only where the words close all of them to "who"
-  every 1 with shape: the highways in the outline too, whatever their class; one that stays open is left out of the outline itself
+  every 1 with shape: the highways in the outline too, whatever their class
+  spare 1 with shape: you have looked at the highways inside, and they stay open. The planner does the same without it; tools/check_shut.js fails where an outline holds a highway
+          and the row has neither every nor spare, nor its name in not (which frees the small roads of that name too)
   days    [first, last] as in the rule; an empty or missing last one: no end is known, and it stays closed until somebody has read that it is open
   late 1  a yearly closure that can go on after its last day ("until the road is dry"; "dry" or "longer" in the rule): used last for 93 days after it
   usual   the day by which the agency itself says it usually opens or plans to ("late May or June": June 30): from then on used last, with "check first"
@@ -22,7 +25,7 @@ import datetime
 import re
 
 KINDS = ("car", "utv", "atv", "motorcycle", "bicycle", "foot")
-FIELDS = {"name", "who", "days", "late", "usual", "way", "on", "not", "in", "unsure", "shape", "look", "hand", "opens", "every"}
+FIELDS = {"name", "who", "days", "late", "usual", "way", "on", "not", "in", "unsure", "shape", "look", "hand", "opens", "every", "spare", "line"}
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 ONCE, YEARLY = r"\d{4}-\d\d-\d\d", r"\d\d-(\d\d|sat1|sun1|mon1|tue1)"
 
@@ -141,11 +144,15 @@ def wrong(h):
             bad("shape is 1, and the place needs its outline")
         if s.get("every", 1) != 1 or s.get("every") and not s.get("shape"):
             bad("every is 1, and goes with shape")
+        if s.get("spare", 1) != 1 or s.get("spare") and (not s.get("shape") or s.get("every")):
+            bad("spare is 1, goes with shape, and not with every")
         if not (s.get("on") or s.get("in") or s.get("way") or s.get("shape")):
             bad("says nowhere what is closed (on, in or way)")
         if s.get("way", 1) != 1 or s.get("way") and not h.get("way"):
             bad("way is 1, and the place needs its lines")
-        if not (s.get("on") or s.get("unsure") or s.get("shape")):
+        if s.get("line", 1) != 1 or s.get("line") and not s.get("way"):
+            bad("line is 1, and goes with way")
+        if not (s.get("on") or s.get("unsure") or s.get("shape") or s.get("line")):
             bad("an outline or a line alone never leaves a road out: name the roads (on), or say why it is unsure")
         for b in s.get("in", []):
             if not (len(b) == 4 and b[0] < b[2] and b[1] < b[3] and b[0] <= h["box"][2] and b[2] >= h["box"][0] and b[1] <= h["box"][3] and b[3] >= h["box"][1]):
