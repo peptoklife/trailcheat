@@ -43,6 +43,8 @@ def sort_of(a):
     name, who = name_of(a), a["Mang_Name"]
     if who == "SFW" and a["Des_Tp"] != "SCA":                     # parks and recreation areas: the commission's own list is newer
         return None
+    if name.endswith("Ball Complex"):
+        return None
     if who == "TRIB":
         return 7, "Tribal land", name + (" (whole outline, private lots inside too)" if name.endswith("Reservation") else "")
     if who == "USBR":

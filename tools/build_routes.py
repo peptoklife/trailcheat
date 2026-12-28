@@ -1248,7 +1248,7 @@ def build():
     links = joined([(kinds[row], run) for row, _, run, *_ in ways], spare, place)
     links = [k for k in links if any(inside(place[n]) for n in k[1])]      # past the border it is the next area's
     for aisles, run in links:
-        ways.append((rows.setdefault(json.dumps(["service" if aisles else "footway", {}]), len(rows)), names.setdefault("", len(names)), run, False, None, ""))
+        put(rows.setdefault(json.dumps(["service" if aisles else "footway", {}]), len(rows)), names.setdefault("", len(names)), run, (False, None, ""), ways)      # these too end just past the border
     print(areas.AREA, len(links), "loose trail ends joined over a parking lot or sidewalk", flush=True)
     ends, border = set(stops), set()
     for _, _, run, *_ in ways:
