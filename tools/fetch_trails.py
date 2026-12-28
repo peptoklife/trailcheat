@@ -94,8 +94,9 @@ def same_ground(line, motors):
     if sum(votes.values()) < 0.95 * (tested + 1):
         return None
     first = max(votes, key=votes.get)
-    kinds = [(motors[i]["name"], motors[i]["source"], motors[i]["more"]) for i in votes if votes[i] > 0.1 * tested]
-    return {**motors[first], "mixed": any(k != kinds[0] for k in kinds) and not any(motors[i].get("on_road") for i in votes)}      # mixed: more than one record lies under it, and each is drawn itself
+    under = [motors[i] for i in votes if votes[i] > 0.1 * tested]
+    kinds, road = [(m["name"], m["source"], m["more"]) for m in under], any(m.get("on_road") for m in under)
+    return {**motors[first], "road": road, "mixed": any(k != kinds[0] for k in kinds) and not road}      # mixed: more than one record lies under it, and each is drawn itself
 
 
 def save(name, feats):
@@ -331,19 +332,23 @@ def main():
             barred.update((k, 1) for k in cells(f["geometry"]["coordinates"]))
             continue                                    # beside a motor trail or not: BLM has not decided on this one, or has closed it
         near = share(f["geometry"]["coordinates"], motor_cell) > 0.6
+        m = None
         if not f["properties"].get("motor") and (near or road_cell and share(f["geometry"]["coordinates"], either) > 0.6):
             p, line = f["properties"], f["geometry"]["coordinates"]
             beside = [records[n] for n in sorted({n for a, b in cells(line) for i in (-1, 0, 1) for j in (-1, 0, 1) for n in near_cell.get((a + i, b + j), ())})]
             named = [m for m in beside if same_name(p.get("name"), m["name"])]
             on = same_ground(line, named)
             m = on or same_ground(line, beside)
-            if not on:                                  # the record of a trail on a road speaks for a line on that very ground only, not for a path beside the road
-                named = [n for n in named if not n["on_road"]]
-                if not near and not m:
-                    if own and not no:                  # its own record names machines: those
-                        p.update({"motor": True, **{k: v for k, v in own.items() if v and not p.get(k)}})
-                        own_yes.add(id(f))
-                    continue
+            if any(n["on_road"] for n in beside):       # the record of a trail on a road speaks only for a line on that very ground. For any other line it is as if it were not there
+                if not (m and m["road"]):
+                    if not near:
+                        m = None
+                    else:
+                        named, beside = ([n for n in some if not n["on_road"]] for some in (named, beside))
+                        m = same_ground(line, named) or same_ground(line, beside)
+                elif not on:
+                    named = [n for n in named if near and not n["on_road"]]
+        if not f["properties"].get("motor") and (near or m):
             if m and not p.get("note") and (no or not named) and same_trail(p.get("name"), m["name"], no):      # the same trail drawn twice: the agency's record holds, and it stands as the source
                 if m["mixed"]:
                     drop.add(id(f))                     # the agency's own lines, each with its own record, are drawn in its place
@@ -356,6 +361,8 @@ def main():
                     own_yes.add(id(f))
                 elif not m and not no:
                     p.setdefault("note", BESIDE)        # beside one is no proof: a foot trail, the paved Mesabi Trail
+                if not near and not p.get("motor") and share(line, undecided) > 0.6:
+                    p.setdefault("note", "BLM: " + blm_public.NO_DECISION)
                 continue                                # two names on one ground: both lines stay, each with its own record
             if m:
                 if m["mixed"] and not p.get("note"):

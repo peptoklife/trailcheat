@@ -49,14 +49,14 @@ def run(copy, motors, blm=()):
     fetch_roads.overpass = lambda q: []
     washington.wilderness = lambda: []
     vermont.trails = lambda *a: None
-    new_hampshire.trails = lambda add, parts, done: [add([line(b, s, e)], n, "New Hampshire", True, use=use, note="State record: x", by="the state") for n, use, b, s, e in motors]
+    new_hampshire.trails = lambda add, parts, done: [add([line(b, s, e)], n, "New Hampshire", bool(use), use=use, note="State record: x" if use else "BLM: " + fetch_trails.blm_public.NO_DECISION, by="the state") for n, use, b, s, e in motors]
     got = {}
     fetch_trails.save = got.__setitem__
     fetch_trails.areas.fetched = lambda *a: None
     with contextlib.redirect_stdout(io.StringIO()):
         fetch_trails.main()
     left = [k for f in got["trails"] for k, v in f["properties"].items() if k == "own" or (k, v) == ("nomotor", "part")]      # "all" stays: build_layers.py reads it
-    return sorted((p["name"], p["source"], p.get("use", "") if p.get("motor") else "not confirmed" if p.get("note") == fetch_trails.BESIDE else None) for p in (f["properties"] for f in got["trails"])), left or (
+    return sorted((p["name"], p["source"], p.get("use", "") if p.get("motor") else "not confirmed" if p.get("note") == fetch_trails.BESIDE else "not decided" if p.get("note", "").endswith(fetch_trails.blm_public.NO_DECISION) else None) for p in (f["properties"] for f in got["trails"])), left or (
         ["drawn twice"] if copy[2] < 15 and metres([f for f in got["trails"] if f["properties"].get("motor")]) > 1060 else [])
 
 
@@ -81,13 +81,16 @@ BLM_CASES = [
     ("one number is not another", ("Cline Buttes OHV Trail 26", BLANK, 30), [("Cline Buttes OHV Trail 27", "OHV", "N", 0, 1000)], [("Cline Buttes OHV Trail 27", "BLM", ""), ("Cline Buttes OHV Trail 26", "USGS", "not confirmed")]),
     ("on a road, the same ground, another number", ("Cline Buttes Trail 26", BLANK, 0), [("Cline Buttes Trail 27", "OHV", "Y", 0, 1000)], [("Cline Buttes Trail 26", "USGS", None)]),
     ("on a road, the record has only its two ends", ("Flat Loop", BLANK, 0), [("Flat Loop", "OHV", "Y", 0, 1000, 1000)], [("Flat Loop", "BLM", "")]),
-    ("on a road 40 m away, its own record names motorcycles only", ("Pine", ("Y", "N", "N"), 40), [("Flat Loop", "OHV", "Y", 0, 1000)], [("Pine", "USGS", "")]),
+    ("on a road 40 m away: as if no motor trail were there", ("Pine", ("Y", "N", "N"), 40), [("Flat Loop", "OHV", "Y", 0, 1000)], [("Pine", "USGS", None)]),
+    ("on a road under a part of it, a motor trail of its name 40 m away", ("Pine Loop", BLANK, 0), [("Flat Loop", "OHV", "Y", 0, 700), ("Pine Loop", "OHV", "N", 0, 1000, 1000, 40)], [("Pine Loop", "BLM", ""), ("Pine Loop", "USGS", None)]),
+    ("on a road 40 m away, BLM has not decided on the trail itself", ("Pine", BLANK, 40), [("Flat Loop", "OHV", "Y", 0, 1000)], [("Pine", "USGS", "not decided")], [("Pine", None, 40, 0, 1000)]),
+    ("on a road of another name, BLM has not decided on the trail itself", ("Pine", BLANK, 0), [("Flat Loop", "OHV", "Y", 0, 1000)], [("Pine", "USGS", "not decided")], [("Pine", None, 0, 0, 1000)]),
     ("on a road, on foot", ("Flat Loop", BLANK, 0), [("Flat Loop", "Hiking Only", "Y", 0, 1000)], [("Flat Loop", "USGS", None)]),
 ]
 fetch_trails.areas.OREGON = True
-for what, copy, blm, want in BLM_CASES:
-    lines = [{"properties": {"TRAILNAME": n, "TRAILUSE": use, "TRAILONROAD": road}, "geometry": {"type": "LineString", "coordinates": line(0, *part)}} for n, use, road, *part in blm]
-    found, left = run(copy, [], lines)
+for what, copy, blm, want, *more in BLM_CASES:
+    lines = [{"properties": {"TRAILNAME": n, "TRAILUSE": use, "TRAILONROAD": road}, "geometry": {"type": "LineString", "coordinates": line(*(part[3:] or [0]), *part[:3])}} for n, use, road, *part in blm]      # start, end, metres from corner to corner, metres beside
+    found, left = run(copy, *(more or [[]]), lines)
     if found != sorted(want) or left:
         wrong += 1
         print("WRONG:", what, "\n  want", sorted(want), "\n  got ", found, left)
