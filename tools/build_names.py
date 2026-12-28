@@ -134,7 +134,9 @@ class OnLine:
     (Broken Arrow's lay 200 m off the jeep road, on the hiking trail of that name)."""
 
     def __init__(self, folder, usual):
-        self.folder, self.usual, self.of = folder, usual, None
+        self.folder, self.usual, self.of, self.source, self.all = folder, usual, None, None, []
+        data = Path(areas.ROOT) / "data"
+        self.data = data if folder.name == "granite" else data / folder.name
 
     def load(self):
         self.of = {}
@@ -145,17 +147,56 @@ class OnLine:
             with path.open() as f:
                 for feature in json.load(f)["features"]:
                     p = feature["properties"]
+                    here = (source != "trails" or bool(p.get("motor")), feature["geometry"])
+                    self.all.append(here)
                     for name in {p.get("name"), p.get("part"), p.get("also")} - {None, ""}:
-                        self.of.setdefault(plain(name), []).append((source != "trails" or bool(p.get("motor")), feature["geometry"]))
+                        self.of.setdefault(plain(name), []).append(here)
 
     def spot(self, name, kind, box):
-        if kind not in RIDES:
+        """On a line we draw under one of the trail's names; else where a source has the name and we draw the line under another
+        (the Slickrock Practice Loop is drawn as BLM's Slickrock Bike Trail). A jeep road never takes a hiking trail's line."""
+        if kind not in RIDES and plain(name) not in self.usual or kind not in RIDES | {KIND["hike"]}:
             return None
         if self.of is None:
             self.load()
+        names = self.usual.get(plain(name), {plain(name)})
+        found = [line for key in names for line in self.of.get(key, [])]      # (for motors, its shape)
+        foot = kind in (KIND["bike"], KIND["hike"])
+        at = self.nearest([g for motor, g in found if motor or foot], box)
+        if at:
+            return at
+        if kind in (KIND["moto"], KIND["both"]):                   # a single track OpenStreetMap draws without saying motorcycles may ride it
+            at = self.nearest([g for _, g in found], box)
+        return at or self.sourced(names, box, foot or kind in (KIND["moto"], KIND["both"]))
+
+    def sourced(self, names, box, any_line):
+        """The same spot from the sources' own lines, moved onto the line we draw there (30 m at most)."""
+        if self.source is None:
+            self.source = {}
+            for file in ("named", "osm_names"):
+                path = self.data / (file + ".geojson")
+                if path.exists():
+                    with path.open() as f:
+                        for feature in json.load(f)["features"]:
+                            for n in {feature["properties"].get("name"), feature["properties"].get("route")} - {None, ""}:
+                                self.source.setdefault(plain(n), []).append(feature["geometry"])
+        k = math.cos(math.radians((box[1] + box[3]) / 2))
+        drawn = [(line, min(p[0] for p in line), max(p[0] for p in line), min(p[1] for p in line), max(p[1] for p in line))
+                 for motor, g in self.all if motor or any_line for line in lines(g)]
         x, y = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
-        found = [g for key in self.usual.get(plain(name), {plain(name)}) for g in self.of.get(key, [])]
-        found = [g for motor, g in found if motor] or ([g for _, g in found] if kind == KIND["bike"] else [])
+        points = [p for n in names for g in self.source.get(n, []) for line in lines(g) for p in line
+                  if box[0] <= p[0] <= box[2] and box[1] <= p[1] <= box[3]]
+        for p in sorted(points, key=lambda p: math.hypot((p[0] - x) * k, p[1] - y)):
+            near = [line for line, w, e, s, n in drawn if w - .0005 <= p[0] <= e + .0005 and s - .0005 <= p[1] <= n + .0005]
+            at = self.nearest([{"type": "LineString", "coordinates": line} for line in near], [p[0], p[1], p[0], p[1]], .0005)
+            if at and math.hypot((at[0] - p[0]) * k, at[1] - p[1]) * 111000 <= 30:
+                return at
+        return None
+
+    @staticmethod
+    def nearest(found, box, edge=.001):
+        """The point of these lines nearest to the middle of the box, inside it."""
+        x, y = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
         k, best = math.cos(math.radians(y)), (9e9, None)
         for g in found:
             for line in lines(g):
@@ -163,7 +204,7 @@ class OnLine:
                     dx, dy = (b[0] - a[0]) * k, b[1] - a[1]
                     t = max(0, min(1, (((x - a[0]) * k) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy or 1)))
                     at = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
-                    if box[0] - .001 <= at[0] <= box[2] + .001 and box[1] - .001 <= at[1] <= box[3] + .001:
+                    if box[0] - edge <= at[0] <= box[2] + edge and box[1] - edge <= at[1] <= box[3] + edge:
                         best = min(best, (math.hypot((at[0] - x) * k, at[1] - y), at))
         return best[1]
 
@@ -257,15 +298,15 @@ def main():
                 key = plain(name)
                 if (key in famous or key in preferred or kind in TRAILS and key in measured) and not PRIVATE.search(name) and not roads.home(name):
                     point, miles = measured.get(key, (None, 0)) if kind in TRAILS else (None, 0)
-                    if len(at) == 4 and kind in RIDES:
+                    if len(at) == 4 and kind in RIDES | TRAILS:
                         point = drawn.spot(name, kind, at) or point
                     if not point:
                         point = at if len(at) == 2 else [(at[0] + at[2]) / 2, (at[1] + at[3]) / 2]
                     # One point per trail, even when the places file has many fragments.
-                    priority = 3 if kind in TRAILS else 2 if kind in ROUTES else 1 if kind in ("Gap", "Summit", "Ridge") else 0
+                    priority = 4 if kind in RIDES else 3 if kind in TRAILS else 2 if kind in ROUTES else 1 if kind in ("Gap", "Summit", "Ridge") else 0
                     weight = 100 if key in preferred else min(miles, 99)
                     if key not in featured or priority > featured[key][0]:
-                        row = [name, kind, *[round(v, 5 if kind in RIDES else 4) for v in point]]
+                        row = [name, kind, *[round(v, 5 if kind in RIDES | TRAILS else 4) for v in point]]
                         if weight:
                             row.append(weight)
                         featured[key] = (priority, row)

@@ -281,6 +281,10 @@ def put(feats, trails=False):
                         for k in [k for k, v in q.items() if v is None]:
                             q.pop(k)
                         q.pop("also", None)
+                    if not trails and t.get("road_rule"):          # shut to all but the holders of a permit: drawn, filtered and planned as closed
+                        q.update(t["road_rule"])
+                        for k in [k for k, v in q.items() if v is None]:
+                            q.pop(k)
                 if trails:
                     level = [(None, None)] if t and t.get("rule") else levels.along(piece) if len(piece) > 1 else [(None, None)]
                     most = mostly(level, piece)
@@ -544,6 +548,7 @@ def places(sites):
             if not (w <= x <= e and s <= y <= n):
                 continue
             for rule in r.get("sites", []):
-                if re.fullmatch(rule["match"], p.get("name", ""), re.I) and p.get("icon") in rule["icons"]:
+                bw, bs, be, bn = rule.get("box", r["box"])
+                if re.fullmatch(rule["match"], p.get("name", ""), re.I) and p.get("icon") in rule["icons"] and bw <= x <= be and bs <= y <= bn:
                     p.update({k: rule[k] for k in ("name", "fee", "url", "reserve", "status", "season", "water", "toilets") if rule.get(k)})
     return out
