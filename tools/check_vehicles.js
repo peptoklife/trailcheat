@@ -267,7 +267,7 @@ if (before < 0) {
       }
       if (l === 'trails' && p.motor && p.use && !p.by && !p.via && !p.wilderness) {
         const row = { car: 'Jeeps, cars and trucks', utv: 'UTVs', atv: 'ATVs', motorcycle: 'Motorcycles' }[kind], w = (box.VEHICLES.rows(l, p, [{ d, text: 'that day' }]).find(x => x[1] === row) || [])[2] || 'not there';
-        const pop = /^listed$/.test(w) ? 'listed' : /^listed, |^uncertain|^only in the state|^not listed for a UTV|^BLM.s note allows/.test(w) ? 'limit' : 'no';
+        const pop = /^listed$/.test(w) ? 'listed' : /^listed, |^uncertain|^only in the state|^unconfirmed|^not listed for a UTV|^BLM.s note allows/.test(w) ? 'limit' : 'no';
         const want = pop === 'no' ? ['hidden'] : pop === 'limit' ? ['dashed'] : ['green'];
         if (!want.includes(on)) say('popup "' + w + '", ride view ' + on);
         if (/^listed$/.test(w) && v) say('popup says listed beside a limit: ' + v);
