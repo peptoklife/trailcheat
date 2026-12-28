@@ -32,29 +32,87 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KEEP = os.path.expanduser("~/.cache/trailcheat/wildlife")
 KY = 111132.0
 SOURCES = {
+    "CO": ("https://services5.arcgis.com/ttNGmDvKQA7oeDQ3/ArcGIS/rest/services/CPWAdminData/FeatureServer/5", "PropName"),
+    "ID": ("https://services.arcgis.com/FjJI5xHF2dUPVrgK/arcgis/rest/services/WildlifeManagementAreas/FeatureServer/0", "Name"),
+    "MT": ("https://services3.arcgis.com/Cdxz8r11hT0MGzg1/arcgis/rest/services/FWPLND_WMA/FeatureServer/0", "NAME"),
+    "UT": ("https://services.arcgis.com/ZzrwjTRez6FJiOq4/arcgis/rest/services/ULTRA_Properties_2_view/FeatureServer/0", "name"),
     "WY": ("https://services6.arcgis.com/cWzdqIyxbijuhPLw/arcgis/rest/services/WildlifeHabitatManagementAreaBoundaries/FeatureServer/0", "WHMA_Name"),
 }
-BY = {"WY": "Wyoming Game and Fish Department"}
+BY = {"WY": "Wyoming Game and Fish Department", "MT": "Montana Fish, Wildlife & Parks", "UT": "Utah Division of Wildlife Resources", "ID": "Idaho Department of Fish and Game", "CO": "Colorado Parks and Wildlife"}
 WGFD = "https://wgfd.wyo.gov/Public-Access/WHMA/WHMA/"
 WLIST = ["Wyoming: all closing days, November 12, 2026", "https://wgfd.wyo.gov/news-events/seasonal-closures-commission-owned-and-operated-lands-are-approaching"]
+MWMA = "https://fwp.mt.gov/conservation/wildlife-management-areas"
+MLIST = ["Montana: closing days of every area", "https://fwp.mt.gov/binaries/content/assets/fwp/conservation/wmas/wma-open-close/wma-open-close-chart-1.pdf"]
 READ = "2026-12-28"
-AGENCY = re.compile(r"\b(County|Forest (Service )?Road|FR|FS|FSR|FDR|NFR|CR|Bureau|BLM)\b")      # a road with the name or number of a county or an agency
+AGENCY = re.compile(r"\b(County|Forest (Service )?Road|FR|FS|FSR|FDR|NFR|USFS|CR|Bureau|BLM)\b", re.I)      # a road with the name or number of a county or an agency
 
 SIX = " until 6 am on May 1"
+
+
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+
+
+def month(d):
+    return MONTHS[int(d[:2]) - 1] + " " + str(int(d[3:]))
 
 
 def wy(id, name, square, page, title, first, last, until, extra="", who="all", **k):
     """One area of Wyoming. until: how the words end ("until 6 am on May 1")."""
     whom = "closed to all people, on foot too," if who == "all" else "closed to motor vehicles"
-    month = lambda d: ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")[int(d[:2]) - 1] + " " + str(int(d[3:]))
     words = f"{title}: {whom} from {month(first)}{until} each year, for wintering wildlife."
     alert = f"{title.split(',')[0]} is {whom} from {month(first)}{until}."
     return dict(id=id, st="WY", name=name, area=square, link=WGFD + page, more=[WLIST], words=words + (" " + extra if extra else "") + " The outline we go by is approximate: the signs decide.", first=first, last=last, alert=alert, who=who, **k)
 
 
+
+def mt(id, name, where, last="05-15", first="12-02", extra="", **k):
+    """One area of Montana: closed to everybody, also to walkers. last: the day on which it opens at noon."""
+    title, when = k.pop("title", name) + " wildlife management area", f"from {month(first)} until noon on {month(last)}"
+    return dict(id="wma-" + id, st="MT", name=name, area=None, link=MWMA, more=[MLIST], first=first, last=last, who="all", auto=1,
+                words=f"{title}, {where}: closed to the public, on foot too, {when} each year, for wintering wildlife." + (" " + extra if extra else "") + " The outline we go by is approximate: the signs decide.",
+                alert=f"{title} is closed to the public, on foot too, {when}.", **k)
+
+
+
+def ut(id, name, where, first="12-01", last="04-30", who="all", extra="", what="", **k):
+    """One area of Utah. last "04-13": it opens on the second Saturday of April, which is never later than April 14."""
+    title = k.pop("title", name.replace(" WMA", " wildlife management area").replace("Conservation Easement", "conservation easement"))
+    when = f"from {month(first)} to {month(last)}" if last != "04-13" else f"from {month(first)} until the second Saturday of April"
+    whom = what or ("closed to the public, on foot too," if who == "all" else "closed to motor vehicles")
+    tail = " This map keeps it closed to April 13, the last day it can be." if last == "04-13" else ""
+    return dict(id="wma-" + id, st="UT", name=name, area=None, link="https://wildlife.utah.gov/wmas", more=[], first=first, last=last, who=who, auto=1,
+                words=f"{title}, {where}: {whom} {when} each year, for wintering wildlife.{tail}" + (" " + extra if extra else "") + " The outline we go by is approximate: the signs decide.",
+                alert=f"{title}: {whom} {when}.", **k)
+
+
+
+def idaho(id, name, page, title, words, alert, first, last, who="all", **k):
+    """One area of Idaho: the department words each of them in its own way, so the words are given whole."""
+    return dict(id="wma-" + id, st="ID", name=name, area=None, link="https://idfg.idaho.gov/visit/wma/" + page, more=[], first=first, last=last, who=who, auto=1,
+                words=f"{title}: {words} The outline we go by is approximate: the signs decide.", alert=alert, **k)
+
+
+
+W9 = "https://cpw.state.co.us/sites/default/files/dam/hnbhqzkhjb/chapter-w-9--wildlife-properties.pdf#page="
+
+
+def co(id, name, where, page, first, last, extra="", title="", what="closed to the public, on foot too,", **k):
+    """One area of Colorado, from regulation W-9. page: the page of the file."""
+    title = title or (name if isinstance(name, str) else name[0]).replace("SWA", "State Wildlife Area")
+    when = f"from {month(first)} to {month(last)}"
+    return dict(id="swa-" + id, st="CO", name=name, area=None, link=W9 + str(page), more=[], first=first, last=last, who="all", auto=1,
+                words=f"{title}, {where}: {what} {when} each year." + (" " + extra if extra else "") + f" State regulation W-9 of July 16, 2026, page {page}. The outline we go by is approximate: the signs decide.",
+                alert=f"{title}: {what} {when}.", **k)
+
+
+def mend(id, first, last, **k):
+    """A Colorado area whose row in layers/permits.json was written by hand: only its closed roads ("shut") come from here, worked out from the row's own outline."""
+    return dict(id="swa-" + id, st="CO", mend=1, area=1, first=first, last=last, who="all", auto=1, words="", alert="", link="", more=[], **k)
+
+
 AREAS = [
     # Jackson
-    wy("whma-camp-creek", "Camp Creek", "alpine", "camp-creek", "Camp Creek habitat area, south of Jackson", "12-01", "05-01", SIX, through=["no name"]),
+    wy("whma-camp-creek", "Camp Creek", "alpine", "camp-creek", "Camp Creek habitat area, south of Jackson", "12-01", "05-01", SIX),
     wy("whma-horse-creek", "Horse Creek", "jackson", "horse-creek", "Horse Creek habitat area, south of Jackson", "12-01", "05-01", SIX, "The Horse Creek Trail is closed where it runs through it.", roads=["Horse Creek Trail"], through=["Horse Creek Road"]),
     wy("whma-south-park", "South Park", "jackson", "south-park", "South Park habitat area, south of Jackson", "01-01", "05-01", SIX, "From December 1 to December 31 it is for people who hunt waterfowl only, on foot, in the part with signs.",
        roads=["South Park Feedgrounds Road", "S. 89 Singletrack"], through=["JH Community Pathways", "Henrys Road", "Game Creek Access Trail", "Game Creek Road (FR 0455)"], open=["South Highway 89 (US 26, US 89, US 189, US)"], december=1),
@@ -104,6 +162,149 @@ AREAS = [
                 "Stillwater Park Road (FS 105)", "Sink Hole Road (FR 117)", "Rock Creek Road"], open=["Dwight D. Eisenhower Highway (I 80)", "Forest Service Road 111 (FS 111)", "Arlington Road (FR 111)"], clearfor=["car", "atv", "utv", "motorcycle"], south_of="Dwight D. Eisenhower Highway (I 80)", aside=["111"]),
     wy("whma-pennock-mountain", "Pennock Mountain", "saratoga", "pennock-mountain", "Pennock Mountain habitat area, east of Saratoga", "11-15", "05-01", " until 8 am on May 1", who="motor", auto=1),
     wy("whma-morgan-creek", "Morgan Creek", "hanna", "morgan-creek", "Morgan Creek habitat area, north of Sinclair at Seminoe", "11-01", "04-30", " to April 30", "Seminoe Road is not part of it.", who="motor", auto=1, open=["Seminoe Road"]),
+    # ---- Montana: one chart for all of them (April 2025), and one rule: while an area is closed nobody may go in or stay. Beckman and Silver Run lie in no square of the map
+    mt("bad-rock-canyon", "Bad Rock Canyon", "east of Columbia Falls"),
+    mt("bull-river", "Bull River", "north of Noxon"),
+    mt("full-curl", "Full Curl", "southeast of Plains"),
+    mt("kootenai-west", "Kootenai West", "northwest of Eureka"),
+    mt("wood-ranch", "Kootenai Woods Ranch", "north of Eureka", title="Wood Ranch"),
+    mt("mount-silcox", "Mount Silcox", "east of Thompson Falls", last="04-01"),
+    mt("ray-kuhns", "Ray Kuhns", "northwest of Kalispell", last="04-14"),
+    mt("roundhorn", "Roundhorn", "between Plains and Thompson Falls", last="05-01"),
+    mt("blackfoot-clearwater", "Blackfoot-Clearwater", "west of Ovando"),
+    mt("calf-creek", "Calf Creek", "east of Hamilton"),
+    mt("garrity-mountain", "Garrity Mountain", "west of Anaconda", extra="The part north of Stumptown Road stays open.", south_of="Stumptown Road", open=["Stumptown Road"]),
+    mt("lost-creek", "Lost Creek", "north of Anaconda"),
+    mt("mount-jumbo", "Mount Jumbo", "northeast of Missoula", last="05-01"),
+    mt("nevada-lake", "Nevada Lake", "southeast of Helmville"),
+    mt("spotted-dog", "Spotted Dog", "northeast of Deer Lodge"),
+    mt("stucky-ridge", "Stucky Ridge", "northwest of Anaconda"),
+    mt("threemile", "Threemile", "northeast of Stevensville"),
+    mt("canyon-creek", "Canyon Creek", "northwest of Helena"),
+    mt("dome-mountain", "Dome Mountain", "north of Gardiner"),
+    mt("fleecer-mountain", "Fleecer Mountain", "southwest of Butte"),
+    mt("gallatin", "Gallatin", "near Big Sky"),
+    mt("blacktail", "Blacktail", "southeast of Dillon"),
+    mt("bear-creek", "Bear Creek", "east of Cameron"),
+    mt("wall-creek", "Wall Creek", "south of Ennis"),
+    mt("mount-haggin", "Mount Haggin", "south of Anaconda"),
+    mt("robb-ledford", "Robb-Ledford", "south of Alder"),
+    mt("beartooth", "Beartooth", "east of Wolf Creek"),
+    mt("blackleaf", "Blackleaf", "west of Bynum"),
+    mt("ear-mountain", "Ear Mountain", "west of Choteau"),
+    mt("judith-river", "Judith River", "south of Stanford"),
+    mt("smith-river", "Smith River", "northwest of White Sulphur Springs", extra="Its road to the fishing access stays open all year.", open=["Fishing Access Road"]),
+    mt("sun-river", "Sun River", "northwest of Augusta"),
+    mt("haymaker", "Haymaker", "east of White Sulphur Springs"),
+    mt("marias-river", "Marias River", "southwest of Shelby", first="01-15", last="04-01"),
+    # ---- Utah: the division's page and the closing days in its own list of properties. The second Saturday of April is kept as April 13, the latest day before it
+    ut("timpanogos", "Timpanogos WMA", "on the mountain front between Orem and Pleasant Grove", last="04-15", what="partly closed to the public, on foot too,", extra="The division says that portions of it are closed on these days and gives no line around them.", doubt="The division says that portions of the area are closed and gives no line around them."),
+    ut("brigham-face", "Brigham Face WMA", "between Brigham City and Willard", first="01-01", last="04-13"),
+    ut("coldwater-canyon", "Coldwater Canyon WMA", "southwest of Mendon", first="01-01", last="04-13"),
+    ut("east-canyon-ut", "East Canyon WMA", "southeast of Morgan", first="01-01", last="04-13"),
+    ut("henefer-echo", "Henefer-Echo WMA", "east of Henefer", first="01-01", last="04-13"),
+    ut("middle-fork", "Middle Fork WMA", "northeast of Huntsville", first="01-01", last="04-13"),
+    ut("middle-fork-laub", "Middle Fork Laub Conservation Easement", "north of Huntsville", first="01-01", last="04-13"),
+    ut("millville-providence", "Millville-Providence WMA", "southeast of Logan", first="01-01", last="04-13"),
+    ut("dry-canyon", "Dry Canyon Conservation Easement", "north of Logan", first="01-01", last="04-13"),
+    ut("richmond-ut", "Richmond WMA", "east of Richmond", first="01-01", last="04-13"),
+    ut("kamas", "Kamas WMA", "east of Kamas", first="01-01", last="04-13", extra="From then on only walkers may go in until June 15, when vehicles may too."),
+    ut("kamas-vehicles", "Kamas WMA", "east of Kamas", first="09-07", last="06-15", who="motor", twin="wma-kamas"),
+    ut("kamas-sportsmen", "Kamas Sportsmen for Habitat Conservation Easement", "east of Kamas", first="01-01", last="04-13"),
+    ut("swan-creek", "Swan Creek WMA", "northwest of Garden City", last="05-01"),
+    ut("hobble-creek", "Hobble Creek WMA", "east of Mapleton"),
+    ut("wallsburg", "Wallsburg WMA", "north of Wallsburg"),
+    ut("loafer-mountain", "Loafer Mountain WMA", "east of Payson"),
+    ut("santaquin", "Santaquin WMA", "south of Santaquin"),
+    ut("west-hills", "West Hills WMA", "southeast of Goshen"),
+    ut("mona-bench", "Mona Bench WMA", "northeast of Mona"),
+    ut("nephi-canyon", "Nephi Canyon WMA", "east of Nephi"),
+    ut("triangle-ranch", "Triangle Ranch WMA", "southeast of Nephi"),
+    ut("levan", "Levan WMA", "northeast of Levan"),
+    ut("deep-creek", "Deep Creek WMA", "south of Levan"),
+    ut("birdseye", "Birdseye WMA", "at Birdseye, southeast of Payson"),
+    ut("lake-fork", "Lake Fork WMA", "south of Thistle"),
+    ut("dairy-fork", "Dairy Fork WMA", "east of Thistle"),
+    ut("spencer-fork", "Spencer Fork WMA", "northwest of Indianola"),
+    ut("lasson-draw", "Lasson Draw WMA", "north of Indianola"),
+    ut("starvation", "Starvation WMA", "east of Indianola"),
+    ut("apple-tree-springs", "Apple Tree Springs WMA", "northwest of Mount Pleasant"),
+    ut("big-hollow", "Big Hollow WMA", "northeast of Fountain Green"),
+    ut("christensen-springs", "Christensen Springs WMA", "east of Fountain Green"),
+    ut("fountain-green", "Fountain Green WMA", "southeast of Fountain Green"),
+    ut("cinnamon-creek", "Cinnamon Creek WMA", "southeast of Avon", first="11-15", last="08-09", who="motor", extra="Travel over snow is allowed on these days."),
+    ut("tabby-mountain", "Tabby Mountain WMA", "southwest of Tabiona", who="motor"),
+    ut("gordon-creek", "Gordon Creek WMA", "west of Helper", last="04-15", who="motor", extra="The county roads stay open.", doubt="Only the roads that are not county roads are closed, and the division does not list them."),
+    ut("white-hill", "White Hill WMA", "southwest of Mount Pleasant", who="motor", extra="A road with a sign that says open stays open.", doubt="All roads are closed unless a sign says open."),
+    ut("fillmore", "Fillmore WMA", "northeast of Fillmore", first="01-01", who="motor", what="some roads closed to motor vehicles", doubt="The division says that roads are closed on these days and does not say which."),
+    ut("parowan-front", "Parowan Front WMA", "southwest of Parowan", first="01-01", who="motor", what="some roads closed to motor vehicles", doubt="The division says that roads are closed on these days and does not say which."),
+    ut("indian-peaks", "Indian Peaks WMA", "west of Milford", first="01-01", who="motor", what="its road is closed to motor vehicles", doubt="The division says that the road is closed on these days and does not say which."),
+    # ---- Idaho: closures of a part, or of roads, that the department words area by area
+    idaho("boise-river", "BOISE RIVER WMA", "boise-river", "Boise River wildlife management area, southeast of Boise", "part of its Cornell Segment, north of Mayfield Road, is closed to the public, on foot too, from February 1 to April 14 each year, for wintering wildlife. "
+          "The rest of the area is not in this closure.", "Part of the Cornell Segment of Boise River wildlife management area is closed to the public, on foot too, from February 1 to April 14.", "02-01", "04-14",
+          within=[-115.92, 43.36, -115.81, 43.44], north_of="Mayfield Road", doubt="Only a part of this ground is closed, and the department’s page gives no line around it."),
+    idaho("deer-parks", "DEER PARKS WMU", "deer-parks-wmu", "Deer Parks wildlife mitigation unit, near Menan and Rexburg", "a part of it is closed to people, on foot too, from February 1 to March 15 each year. The department shows the closed part on its map of the area.",
+          "Part of Deer Parks wildlife mitigation unit is closed to people, on foot too, from February 1 to March 15.", "02-01", "03-15", doubt="Only a part is closed: the department’s map of the area shows which."),
+    idaho("tex-creek", "TEX CREEK WMA", "tex-creek", "Tex Creek wildlife management area, east of Idaho Falls", "most of the county roads in it are closed to motor vehicles from December 1 to April 15 each year, for wintering wildlife. The department’s winter map shows which.",
+          "Most county roads in Tex Creek wildlife management area are closed to motor vehicles from December 1 to April 15.", "12-01", "04-15", who="motor", doubt="Most of the county roads are closed, not all: the department’s winter map shows which."),
+    idaho("portneuf", "PORTNEUF WMA", "portneuf", "Portneuf wildlife management area, southeast of Inkom", "its interior roads are closed to motor vehicles from November 15 to May 15 each year, for wintering wildlife.",
+          "The interior roads of Portneuf wildlife management area are closed to motor vehicles from November 15 to May 15.", "11-15", "05-15", who="motor"),
+    idaho("market-lake", "MARKET LAKE WMA", "market-lake", "Market Lake wildlife management area, north of Roberts", "its marshes and dikes are closed to people, on foot too, from April 1 to July 31 each year, for nesting birds.",
+          "The marshes and dikes of Market Lake wildlife management area are closed to people, on foot too, from April 1 to July 31.", "04-01", "07-31", doubt="Only the marshes and the dikes are closed, and the department’s page gives no line around them."),
+    idaho("market-lake-roads", "MARKET LAKE WMA", "market-lake", "Market Lake wildlife management area, north of Roberts", "some of its roads are closed to motor vehicles from December 15 to April 1 each year.",
+          "Some roads of Market Lake wildlife management area are closed to motor vehicles from December 15 to April 1.", "12-15", "04-01", who="motor", twin="wma-market-lake", doubt="Only some of the roads are closed, and the department’s page does not name them."),
+    # ---- Colorado: areas of regulation W-9 that had no row yet
+    co("basalt", ["Basalt SWA", "Basalt SWA - Schuck Unit"], "at Basalt", 12, "12-01", "07-15", "The rule excepts Christine Lake, the shooting range, and people who hunt turkeys in spring.", whom="everyone, with a few exceptions",
+       loose="Christine Lake and the shooting range stay open, and we have no line around them."),
+    co("blacktail", "Blacktail Conservation Easement", "south of Steamboat Springs, near the Colorado River", 15, "12-01", "07-15"),
+    co("dutch-gulch", "Dutch Gulch SWA", "southeast of Gunnison", 29, "03-01", "06-30", "The rule excepts going through on County Road 42 and on the roads that lead to BLM’s roads.", loose="The roads that lead to BLM’s roads stay open for going through, and the rule does not name them."),
+    co("colorow-mountain", "Colorow Mountain SWA", "west of Meeker", 23, "02-01", "04-30"),
+    co("dome-rock", "Dome Rock SWA", "beside Mueller State Park", 28, "12-01", "07-15", "The closed part lies south of the Dome Rock Trail and west of the Sand Creek Trail; the Dome Rock Trail itself is closed west of Jack Rabbit Lodge.", what="part of it is closed to the public, on foot too,",
+       doubt="Only a part is closed: south of the Dome Rock Trail, west of the Sand Creek Trail, and that trail west of Jack Rabbit Lodge."),
+    co("granby-ranch", "Granby Ranch (Conservation Easement)", "along the Fraser River south of Granby", 33, "11-15", "04-14", "The rule excepts the gazebo and its trail.", title="Granby Ranch Conservation Easement", loose="The gazebo and its trail stay open, and we have no line for them."),
+    co("miller-ranch", "Miller Ranch SWA", "northwest of Gunnison", 49, "03-01", "06-30"),
+    co("pikes-peak", "Pikes Peak SWA", "southwest of Pikes Peak", 55, "04-01", "07-15"),
+    co("ralston-creek", "Ralston Creek SWA", "northwest of Golden", 58, "02-01", "06-14", "From the day after Labor Day to the end of the late deer and elk season it is for people who hunt only."),
+    co("upper-red-cliff", "Upper Red Cliff Ranch SWA", "in the Wet Mountains", 70, "12-01", "04-30", "The rule excepts licensed hunters with one companion.", whom="everyone but licensed hunters"),
+    co("roaring-judy", "Roaring Judy SFU", "at Almont", 104, "12-01", "04-30", "Only the part east of Highway 135.", title="Roaring Judy State Fish Unit", what="its part east of Highway 135 is closed to the public, on foot too,", doubt="Only the part east of Highway 135 is closed."),
+    co("rio-grande", "Rio Grande SWA", "east of Monte Vista", 59, "02-15", "07-15"),
+    co("russell-lakes", "Russell Lakes SWA", "south of Saguache", 60, "02-15", "07-15"),
+    co("sego-springs", "Sego Springs SWA", "east of La Jara", 63, "02-15", "07-15"),
+    co("smith-reservoir", "Smith Reservoir SWA", "near Blanca", 65, "02-15", "07-15", what="its north and east shores are closed to the public, on foot too,", doubt="Only the north and east shores are closed, and the rule gives no line."),
+    co("playa-blanca", "Playa Blanca SWA", "near Alamosa", 55, "02-15", "07-15"),
+    co("tilman-bishop", "Tilman Bishop SWA", "on the Colorado River east of Grand Junction", 68, "03-15", "07-15"),
+    co("orchard-mesa", "Orchard Mesa Wildlife Area", "at Grand Junction", 52, "03-15", "07-15"),
+    co("horsethief-canyon", "Horsethief Canyon SWA", "on the Colorado River west of Fruita", 38, "03-15", "07-15", "The signs show where. The rule excepts people who hunt turkeys in spring.", doubt="It is closed where the signs say so, and the rule gives no line.", whom="everyone but spring turkey hunters"),
+    co("elk-springs-ranch", "Elk Springs Ranch SWA", "near Elk Springs", 29, "03-01", "08-14"),
+    co("escalante-east", ["Escalante SWA - Hamilton Tract", "Escalante SWA - Lower Roubideau Tract"], "west of Delta", 30, "03-15", "07-31", title="Escalante State Wildlife Area", what="its Hamilton and Lower Roubideau tracts are closed to the public, on foot too,"),
+    co("wellington", ["Wellington SWA", "Wellington SWA - Schware Unit"], "near Wellington", 72, "03-15", "07-15", what="its Wellington and Schware units are closed to the public, on foot too,"),
+    co("dan-noble", ["Dan Noble SWA - Greager Tract", "Dan Noble SWA - John Kane Tract"], "near Miramonte Reservoir", 26, "03-01", "05-15", title="Dan Noble State Wildlife Area", what="its Greager and John Kane tracts are closed to the public, on foot too,"),
+    # ---- Colorado: rows written by hand before; only the closed roads are worked out here
+    mend("adams", "12-01", "07-15"),
+    mend("almont-triangle", "12-01", "04-30"),
+    mend("beaver-creek", "08-15", "04-30", loose="The parking areas stay open for watching wildlife."),
+    mend("billy-creek-bluemesa", "01-01", "04-30"),
+    mend("billy-creek-uncompahgre", "01-01", "04-30"),
+    mend("bodo", "12-01", "04-30", open=["Smelter Mountain Trail"]),
+    mend("bosque-del-oso", "12-01", "04-30"),
+    mend("centennial", "12-01", "06-30"),
+    mend("cherokee-poudre", "09-01", "05-01"),
+    mend("cherokee-northpark", "09-01", "05-01"),
+    mend("cimarron", "01-01", "06-30"),
+    mend("emerald-mountain", "12-01", "07-15"),
+    mend("fish-creek", "12-01", "06-30"),
+    mend("garfield-creek", "12-01", "07-15"),
+    mend("georgetown", "12-01", "06-14", open=["Union Pass Trail"]),
+    mend("gunnison", "12-01", "04-30", loose="The West Beaver Creek trail across its corner stays open, and our maps have no trail of that name."),
+    mend("heckendorf-roaringfork", "08-15", "04-30", loose="The parking areas stay open for watching wildlife."),
+    mend("heckendorf-fairplay", "08-15", "04-30", loose="The parking areas stay open for watching wildlife."),
+    mend("higel", "02-15", "07-15"),
+    mend("james-mark-jones", "01-01", "05-01"),
+    mend("jensen-flattops", "01-01", "07-15"),
+    mend("jensen-meeker", "01-01", "07-15"),
+    mend("mount-evans", "01-01", "06-14"),
+    mend("plateau-creek", "12-01", "04-30", loose="The shooting range stays open, and we have no line around it."),
+    mend("red-mountain", "12-01", "04-14"),
 ]
 
 
@@ -230,7 +431,7 @@ def strips(g, most, small):
             x = w
             for lo, hi in blocked + [(e, e)]:
                 if lo - x > small:
-                    out.append([math.ceil(x * 1e4) / 1e4, math.ceil(a * 1e4) / 1e4, math.floor(lo * 1e4) / 1e4, math.floor(b * 1e4) / 1e4])
+                    out.append([math.ceil(x * 1e4) / 1e4, math.ceil(a * 1e5) / 1e5, math.floor(lo * 1e4) / 1e4, math.floor(b * 1e5) / 1e5])      # rows of an even metre: gaps between them would leave out half of a road
                     got += (lo - x) * h
                 x = max(x, hi)
         if best is None or got > best[0] * 1.02 and len(out) <= most:
@@ -269,27 +470,45 @@ def ring(r):
     return out
 
 
+def PLACES():
+    with open(os.path.join(ROOT, "layers", "permits.json")) as f:
+        return json.load(f)["hikes"]
+
+
+def holds(l, boxes):
+    """Does the planner find this road in these boxes? It wants half of it in them, or a good stretch."""
+    m = l.intersection(unary_union([box(*b) for b in boxes if box(*b).intersects(l)])).length
+    return m > 0.55 * l.length and m * 95000 > 20 or m * 95000 > 250
+
+
 def build(a, areas):
-    url, key = SOURCES[a["st"]]
-    found = [shape(f["geometry"]).buffer(0) for f in fetch(a["st"]) if f["properties"][key] == a["name"]]
+    if a.get("mend"):
+        old = next(h for h in PLACES() if h["id"] == a["id"])
+        a = {**a, "words": old["rules"][0][1], "name": a["id"]}
+        found = [Polygon(p[0], p[1:]).buffer(0) for p in old["shape"]]
+    else:
+        url, key = SOURCES[a["st"]]
+        found = [shape(f["geometry"]).buffer(0) for f in fetch(a["st"]) if f["properties"][key] in ([a["name"]] if isinstance(a["name"], str) else a["name"])]
     if not found:
         raise SystemExit(f"{a['id']}: no outline by the name {a['name']}")
     g = unary_union(found)
+    if a.get("within"):                                     # only the ground in this box
+        g = unary_union([p for p in polygons(g) if box(*a["within"]).contains(p)])
     kx = KY * math.cos(math.radians(g.centroid.y))
     near = [x["id"] for x in areas if "routes" in x["files"] and box(*x["box"]).intersects(g.buffer(0.002))]
     roads = [r for i in near for r in square(arg("--nets"), i) if r[2].intersects(g.buffer(0.0006))]
-    if a.get("west_of") or a.get("south_of"):
-        name = a.get("west_of") or a["south_of"]
+    if a.get("west_of") or a.get("south_of") or a.get("north_of"):
+        name = a.get("west_of") or a.get("south_of") or a["north_of"]
         road = [l for n, _, l in roads if n == name]
         every = unary_union(road)
 
         def keep(p):                                        # the closed side: seen from a point of the piece, the road lies east (or north) of it
             q = p.representative_point()
             r = every.interpolate(every.project(q))
-            return r.x > q.x if a.get("west_of") else r.y > q.y
+            return r.x > q.x if a.get("west_of") else r.y > q.y if a.get("south_of") else r.y < q.y
         pieces = side(g, road, keep)
         rest = [p for p in polygons(g) if not p.intersects(every)]
-        if len(pieces) + len(rest) < 1 or sum(p.area for p in pieces) > 0.98 * g.area:
+        if len(pieces) + len(rest) < 1 or sum(p.area for p in pieces) > 0.999 * g.area:
             raise SystemExit(f"{a['id']}: {name} does not divide it")
         g = unary_union(pieces)
     g = unary_union([p for p in polygons(g) if p.area * kx * KY > 4000])
@@ -309,8 +528,17 @@ def build(a, areas):
             names[n] += m * l.length * 95000
             inside[n] = c
     a = dict(a)
+    if a.get("mend") and old.get("clear"):                  # the roads that the row already leaves out stay open
+        free = unary_union([LineString(l).buffer(20 / kx) for l in old["clear"]])
+        a["open"] = a.get("open", []) + [n for n in names if n and n not in a.get("open", []) and sum(l.intersection(free).length for m, _, l in roads if m == n) > 0.6 * sum(l.length for m, _, l in roads if m == n)]
     listed = set(a.get("roads", [])) | set(a.get("through", [])) | set(a.get("open", [])) | set(a.get("ways", []))
-    if a.get("auto"):                                       # a closure for motor vehicles alone: every named road in it that is not one of a county or forest
+    if a.get("auto") and a["who"] == "all":                 # a closure for everybody: highways go on through, a road with a name may, a track or trail of the place does not
+        a["open"] = a.get("open", []) + [n for n in names if n and n not in listed and inside[n] in ("motorway", "trunk", "primary", "secondary")]
+        a["through"] = a.get("through", []) + [n for n in names if n and n not in listed and n not in a["open"] and (inside[n] not in ("track", "path", "footway", "cycleway", "bridleway", "steps", "service") or inside[n] == "track" and AGENCY.search(n))]
+        a["roads"] = a.get("roads", []) + [n for n in names if n and n not in listed and n not in a["open"] and n not in a["through"]]
+        listed = set(names)
+        print(f"  {a['id']}: closed {a['roads']}; may stay open {a['through']}; open {a['open']}")
+    elif a.get("auto"):                                     # a closure for motor vehicles alone: every named road in it that is not one of a county or forest
         a["roads"] = [n for n in names if n and n not in listed and inside[n] == "track" and not AGENCY.search(n)]
         a["through"] = a.get("through", []) + [n for n in names if n and n not in listed and (inside[n] not in ("track", "path", "footway", "cycleway", "bridleway", "steps") or inside[n] == "track" and AGENCY.search(n))]
         listed = set(names)
@@ -318,11 +546,17 @@ def build(a, areas):
         if n and n not in listed and m > 60:
             print(f"  {a['id']}: {n} [{inside[n]}] {m / 1000:.1f} km runs in it and is in none of the lists")
     for n in listed:
-        if n not in names and n != "no name" and n not in a.get("open", []) and not a.get("auto"):
+        if n not in names and n not in a.get("open", []) and not a.get("auto"):
             print(f"  {a['id']}: {n} does not run in it")
     # What the planner leaves out: 50 m inside the outline (Wyoming calls its lines good to 1:100,000, about 50 m on the ground), 25 m from the roads that stay or may stay open, also those without a name that are no track or path
     big = ("motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "motorway_link", "trunk_link", "living_street")
-    beside = [l for n, c, l in roads if n in a.get("through", []) or n in a.get("open", []) or not n and c in big]
+    # A road without a name: one that comes in and goes out again (or on to other ground inside) may stay open; one that ends in the area is a road of the area
+    loose, lasting = [l for n, c, l in roads if not n and c in big], []
+    for net in polygons(unary_union([l.buffer(0.00002) for l in loose])) if loose else []:
+        crossings = net.intersection(g.boundary)
+        if len(getattr(crossings, "geoms", [crossings])) > 1:
+            lasting += [l for l in loose if l.intersects(net) and l.intersects(g)]
+    beside = [l for n, c, l in roads if n in a.get("through", []) or n in a.get("open", [])] + lasting
     flat = lambda q, back=False: affinity.scale(q, 1 / kx if back else kx, 1 / KY if back else KY, origin=(0, 0))
     inner = flat(flat(g).buffer(-50).difference(unary_union([flat(l).buffer(25) for l in beside]) if beside else Polygon()), True)
     boxes, share = strips(inner, 90, 0.0004) if not a.get("doubt") and not inner.is_empty else ([], 0)
@@ -331,18 +565,31 @@ def build(a, areas):
     shut = []
     if a.get("doubt"):
         shut.append({"name": title, "who": wheels, "days": days, "in": parts, "unsure": a["doubt"], **({"not": a["open"]} if a.get("open") else {})})
-    elif boxes and any((not n and c not in big or n in a.get("roads", [])) and l.intersection(inner).length * 95000 > 30 for n, c, l in roads):
-        shut.append({"name": title, "who": wheels, "days": days, "in": boxes, "on": ["no name"] + a.get("roads", [])})
+    elif boxes and any((not n and l not in lasting or n in a.get("roads", [])) and holds(l, boxes) for n, c, l in roads):
+        shut.append({"name": title, "who": wheels, "days": days, "in": boxes, "on": ([] if a.get("loose") else ["no name"]) + a.get("roads", [])})
+        if a.get("loose"):
+            shut[-1:] = ([shut[-1]] if a.get("roads") else []) + [{"name": title, "who": wheels, "days": days, "in": boxes, "on": ["no name"], "unsure": a["loose"]}]
+    may = "The rule closes the area and does not say whether this road through it stays open."
     if a.get("through"):
-        shut.append({"name": title, "who": wheels, "days": days, "in": parts, "on": a["through"], "unsure": "The rule closes the area and does not say whether this road through it stays open."})
+        shut.append({"name": title, "who": wheels, "days": days, "in": parts, "on": a["through"], "unsure": may})
+    if lasting and not a.get("doubt"):                      # boxes along these roads, inside the outline
+        along = flat(unary_union([flat(l).buffer(24) for l in lasting]).intersection(flat(g).buffer(-10)), True)
+        bits = [b for b in strips(flat(flat(g).buffer(-20), True), 60, 0.0004)[0] if box(*b).intersects(along)]
+        if bits and any(holds(l, bits) for l in lasting):
+            shut.append({"name": title, "who": wheels, "days": days, "in": bits, "on": ["no name"], "unsure": may})
     if a.get("december"):
         shut.append({"name": title + ", in December", "who": ["foot", "bicycle"], "days": ["12-01", "12-31"], "in": boxes, "on": ["no name"] + a.get("roads", []), "unsure": "In December the part with signs is for people who hunt waterfowl, on foot."})
+    if a.get("mend"):
+        print(f"{a['id']}: {near}, {len(boxes)} boxes hold {share:.0%}, {len(shut)} closures")
+        return {**old, "water": 1, "shut": shut or old["shut"]}
     kinds = Counter()
     for i in [x["id"] for x in areas if "land" in x["files"] and box(*x["box"]).intersects(g)]:
         for n, q in square(arg("--land"), i):
             if q.intersects(g):
                 kinds[n] += q.intersection(g).area / g.area
     land = [n for n, m in kinds.most_common() if n and m >= 0.02]
+    if not a["area"]:                                       # the square that holds most of it
+        a["area"] = max((x for x in areas if "routes" in x["files"]), key=lambda x: box(*x["box"]).intersection(g).area)["id"]
     row = {"id": a["id"], "area": a["area"], "names": ["*"], "box": whole, "parts": parts, "shape": shape_}
     clear = [l for n, _, l in roads if n in a.get("open", [])]
     if clear:
@@ -352,11 +599,13 @@ def build(a, areas):
         if a.get("clearfor"):
             row["clearfor"] = a["clearfor"]
     row["rules"] = [["Closed", a["words"], *days]]
-    row.update(by=BY[a["st"]], link=a["link"], more=a["more"], read=a.get("read", READ), ride=1)
+    row.update(by=BY[a["st"]], link=a["link"], **({"more": a["more"]} if a["more"] else {}), read=a.get("read", READ), ride=1)
     if wheels == "all":
-        row["foot"] = 1
+        row["foot"] = row["water"] = 1          # a tap on a creek or lake in it is told too
     else:
         row["lines"] = 1
+        if a.get("twin"):                       # the same ground as the other one
+            row["water"] = 1
     if a.get("whom"):
         row["whom"] = a["whom"]
     if land:

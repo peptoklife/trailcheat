@@ -235,6 +235,21 @@ S("wyoming-habitat", "WY", "Wyoming Game and Fish Department: seasonal closures 
   "given as is, without any warranty, not a legal document and not to be used at a scale larger than 1:100,000. The department’s pages and the signs decide.",
   "https://www.arcgis.com/home/item.html?id=6e7cb62dfe31482d88a8dd92d9ee0cea", "Wyoming Game and Fish Department, State of Wyoming", "December 28, 2026", ("wgfd.wyo.gov/news-events", "wgfd.wyo.gov/Public-Access", "services6.arcgis.com/cWzdqIyxbijuhPLw"),
   "Closing days typed in by hand; each entry links the page of its area. Outlines simplified to about 10 m, two of them cut at the road that ends the closed part.", "conditions", "layers/permits.json")
+S("idaho-wmas", "ID", "Idaho Fish and Game: wildlife management areas and their closing days", "https://idfg.idaho.gov/visit/wma",
+  "Which wildlife management areas are closed in part, or closed to vehicles, on which days, and where they lie.", "Facts from the department’s page of each area, in our own words. Outlines: its layer Wildlife Management Areas, a best representation only, "
+  "without warranty or liability. The department’s pages and the signs decide.",
+  item("f76bc8bcfc9c4c81ae44b23a40c65650"), "Idaho Department of Fish and Game", "December 28, 2026", ("idfg.idaho.gov", "services.arcgis.com/FjJI5xHF2dUPVrgK/arcgis/rest/services/WildlifeManagementAreas"),
+  "Closing days typed in by hand. Outlines simplified to about 10 m; one is cut at the road that ends the closed part.", "conditions", "tools/wildlife_areas.py")
+S("montana-wmas", "MT", "Montana Fish, Wildlife & Parks: wildlife management areas and their closing days", "https://fwp.mt.gov/conservation/wildlife-management-areas",
+  "Which wildlife management areas are closed in winter, on which days, and where they lie.", "Closing days: facts from the department’s chart and public use rules, in our own words. Outlines: its layer Wildlife Management Areas, "
+  "for public use, as is and without warranty; it asks for a credit and for the date of the data. The department’s pages and the signs decide.",
+  item("a832efc4e3de4f07a60442ad7327fd74"), "Montana Fish, Wildlife & Parks, data of December 8, 2026", "December 28, 2026", ("fwp.mt.gov/conservation", "fwp.mt.gov/binaries", "services3.arcgis.com/Cdxz8r11hT0MGzg1/arcgis/rest/services/FWPLND_WMA"),
+  "Closing days typed in by hand. Outlines simplified to about 10 m, one of them cut at the road that ends the closed part.", "conditions", "tools/wildlife_areas.py")
+S("utah-wmas", "UT", "Utah Division of Wildlife Resources: wildlife management areas and their closing days", "https://wildlife.utah.gov/wmas",
+  "Which wildlife management areas are closed in winter, for whom and on which days, and where they lie.", "Facts from the division’s page and its list Public Access Properties, in our own words; outlines from the same list. The division gives no warranty and takes no liability for this data. "
+  "Its pages and the signs decide.",
+  item("534066d39f4e4cf9bf0d263a078a20d3"), "Utah Division of Wildlife Resources", "December 28, 2026 (list of November 12, 2026)", ("wildlife.utah.gov/wmas", "services.arcgis.com/ZzrwjTRez6FJiOq4"),
+  "Closing days typed in by hand. Outlines simplified to about 10 m.", "conditions", "tools/wildlife_areas.py")
 S("hatfield-mccoy-rules", "national", "Hatfield-McCoy Trails, West Virginia: trail rules", "https://trailsheaven.com/about-the-trails/trail-rules-regulations/",
   "Permit, hours, age and safety rules, and which systems take full-size vehicles.", "Facts from the trail authority’s public page, in our own words. Its page and the signs decide.",
   None, "Hatfield-McCoy Regional Recreation Authority", "December 27, 2026", ("trailsheaven.com",), "Typed in by hand; the entry links the page.", "not stated", "layers/permits.json")
@@ -250,9 +265,9 @@ S("state-roads", "national", "State road departments and counties: winter closur
   "Washington State, Utah, Colorado, Montana and Wyoming Departments of Transportation; the counties named in each popup", "December 28, 2026",
   ("wsdot.wa.gov", "udottraffic.utah.gov", "connect.udot.utah.gov", "www.codot.gov", "www.mdt.mt.gov", "dot.state.wy.us"),
   "Typed in by hand; each entry links its page. Roads close and reopen from day to day.", "not stated", "layers/permits.json")
-S("colorado-wildlife-areas", "CO", "Colorado Parks and Wildlife: closures of state wildlife areas", "https://cpw.state.co.us/", "When state wildlife areas in Colorado are closed to the public.",
-  "Facts from the state’s regulations, in our own words. The regulations and the signs decide.", None, "Colorado Parks and Wildlife", "December 28, 2026", ("cpw.state.co.us",),
-  "Typed in by hand; each entry links the page of the regulation.", "not stated", "layers/permits.json")
+S("colorado-wildlife-areas", "CO", "Colorado Parks and Wildlife: closures of state wildlife areas", "https://cpw.state.co.us/", "When state wildlife areas in Colorado are closed to the public, and which roads and trails in them the trip planner leaves out.",
+  "Facts from the state’s regulation W-9, in our own words. Outlines: its layer of properties with public access, made for giving its data to the public, as is. The regulations and the signs decide.", None, "Colorado Parks and Wildlife", "December 28, 2026 (outlines of November 5, 2026)", ("cpw.state.co.us",),
+  "Closing days typed in by hand; each entry links the page of the regulation. Outlines simplified to about 10 m.", "not stated", "layers/permits.json")
 S("state-park-closures", "national", "State parks of Arizona, California, Colorado, New Mexico, North Carolina, Texas and Washington: closures", "https://parks.wa.gov/find-activities/winter-schedule",
   "Which trails, roads and whole parks were closed on the day the page was read, such as Red Rock (Arizona), Torrey Pines (California) and Snoqualmie Tunnel (Washington).",
   "Facts from the states’ public pages, in our own words: no text and no pictures were copied. Texas asks to be linked and named. The parks’ pages and the signs decide.",
