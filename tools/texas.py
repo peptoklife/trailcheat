@@ -45,6 +45,8 @@ def wildlife():
     counted(WILDLIFE, 45)
     for f in montana.everything(WILDLIFE, "LoName", batch=10, **THIN):
         name = words(f["attributes"]["LoName"])
+        if "National " in name:      # on a national forest the Forest Service's own outline counts: this one spills onto private land beside it
+            continue
         yield name[:-3] + "Wildlife Management Area" if name.endswith("WMA") else name, list(pieces(f))
 
 
@@ -53,7 +55,7 @@ def land(out, seen):
     more = [((2, "State park", park_name(f["attributes"])), "2026", p)
             for f in montana.everything(PARKS, "ParkName,PropType", batch=10, **THIN)
             if not words(f["attributes"]["ParkName"]).startswith(NOT_OPEN) for p in pieces(f)]
-    more += [((4, "State wildlife area", name), "2026", p) for name, ps in wildlife() if "National " not in name for p in ps]      # on a national forest the Forest Service's own outline: this one spills onto private land beside it
+    more += [((4, "State wildlife area", name), "2026", p) for name, ps in wildlife() for p in ps]
     arkansas.fill("TX", sort_of, out, seen, 10000, "Texas", more)
 
 
