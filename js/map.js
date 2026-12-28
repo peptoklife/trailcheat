@@ -2532,6 +2532,7 @@
     if (standing() && !tower && window.BCM.stand.skyAt(point || map.project(lngLat))) return;
     var text = lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6);
     var el = given || whatIs({ lngLat: lngLat, point: point || map.project(lngLat), tower: tower && tower.f });
+    window.BCM.tapped = { lngLat: lngLat, source: el && el._source, props: el && el._props };      // js/offline.js: "Save this area" starts here
     var cell = cellAt(lngLat);
     var h = document.createElement(el ? 'h4' : 'h3');
     h.textContent = el ? 'GPS coordinates' : 'Selected location';
@@ -3260,7 +3261,7 @@
     return index;
   }
   function byMatch(a, b) {
-    return a.s - b.s || b.near - a.near || b.weight - a.weight || a.p[0].length - b.p[0].length ||
+    return b.first - a.first || a.s - b.s || b.near - a.near || b.weight - a.weight || a.p[0].length - b.p[0].length ||
       b.route - a.route || b.town - a.town || a.d - b.d;
   }
   function matches(text, states) {
@@ -3290,8 +3291,11 @@
           if (name === q + ' trail' && /trail/i.test(p[1])) score = 0;
           if (name === q && / pass$/.test(q) && p[1] === 'Gap') rank = 0;
           var weight = destinationWeight.get(p) || 0;
+          // "Paiute Trail" is the Paiute ATV Trail System, before two streets of that name: a riding place that starts so and has every word
+          if (words.length > 1 && /^Riding place/.test(p[1]) && name.indexOf(words[0] + ' ') === 0 && words.every(function (w) { return (' ' + name + ' ').indexOf(' ' + w + ' ') >= 0; })) score = 0;
+          var first = name === q && p[1] === 'Town or place' ? 1 : 0;      // a town of exactly that name goes before everything else ("Moab")
           if (p[1] === 'Park') {
-            if (name === q + ' national park') { score = rank = 0; weight = 100; }      // "Zion" is the park, before the villages of that name
+            if (name === q + ' national park') { score = rank = 0; weight = 100; first = 2; }      // but "Zion" is the park, before the villages of that name
             // A park over several squares is one row, and opens as a whole
             var box = function (r) { return r.length === 6 ? r.slice(2) : [r[2], r[3], r[2], r[3]]; }, mine = box(p), parts = out.filter(function (o) {
               if (o.p[1] !== 'Park' || o.p[0] !== p[0]) return false;
@@ -3306,10 +3310,10 @@
             }
           }
           var value = score * 10 + (weight === 100 ? 0 : rank);
-          if (out.length === 40 && value > out[39].s) continue;
+          if (out.length === 40 && first <= out[39].first && value > out[39].s) continue;
           var distance = Math.hypot((p[2] - c.lng) * k, p[3] - c.lat);
           keepBest(out, {
-            p: p, a: a, s: value,
+            p: p, a: a, s: value, first: first,
             route: types[i].route,
             town: p[1] === 'Town or place' && a.name.split(/,| and | \(/)[0].toLowerCase() === p[0].toLowerCase() ? 1 : 0,
             d: distance, near: distance < 0.25 ? 1 : 0, weight: weight
@@ -3324,6 +3328,7 @@
   function mark(lngLat, name, kind, box, area) {
     if (pin) pin.remove();
     if (spot) spot.remove();
+    window.BCM.tapped = { lngLat: lngLat, box: box };
     var el = document.createElement('div');
     el.className = 'pop';
     var h = document.createElement('h3');
