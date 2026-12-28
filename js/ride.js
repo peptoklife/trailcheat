@@ -39,6 +39,8 @@
   // Every closure in the note counts. Words these lines cannot read: left out, not guessed. ("Motorcycles only" is for filters(); "kinds not listed" is drawn dashed.)
   // Also for js/files.js: 'closed', 'unclear' (words it cannot read), 'width' (a UTV over 50 in: it may or may not fit) or ''. js/plan-worker.js reads them the same way.
   function month(w) { return MONTHS.map(function (m) { return m.slice(0, 3); }).indexOf(w.slice(0, 3).toLowerCase()) + 1; }      // "Dec" too, as in js/plan-worker.js; 0: no month
+  function lastDay(b) { return b === 228 ? 229 : b; }      // a closure to February 28 is one to the end of the month
+  function real(day, m) { return +day > 0 && +day <= new Date(2024, month(m), 0).getDate(); }      // "March 35", "March 2026": not a day of the year, so the note cannot be read
   function closedNote(note, d, kind) {
     var shut = false, tight = false, width = { motorcycle: 0, atv: 50, utv: 51 };
     var rest = note.replace(/\b(BLM|State record|Park rule): /g, '').replace(ASK, '').replace(/only vehicles (\d+) inches wide or less/gi, function (all, inches) {
@@ -49,8 +51,8 @@
       if (kind !== 'car') shut = true;       // a dirt bike as sold has no plate
       return '';
     }).replace(/closed (\w+) (\d+) - (\w+) (\d+)/gi, function (all, m1, d1, m2, d2) {
-      var a = month(m1) * 100 + +d1, b = month(m2) * 100 + +d2;
-      if (a < 100 || b < 100 || (a <= b ? d >= a && d <= b : d >= a || d <= b)) shut = true;
+      var a = month(m1) * 100 + +d1, b = lastDay(month(m2) * 100 + +d2);
+      if (a < 100 || b < 100 || !real(d1, m1) || !real(d2, m2) || (a <= b ? d >= a && d <= b : d >= a || d <= b)) shut = true;
       return '';
     }).replace(/(motorcycles|atvs) only|motor vehicles allowed, kinds not listed|\d+(:\d+)? ?[ap]\.?m\b\.?/gi, '');
     return shut ? 'closed' : /[a-z0-9]/i.test(rest) ? 'unclear' : tight ? 'width' : '';
@@ -62,8 +64,8 @@
     var year = [], shut = {}, hit = '', out = [], two = function (n) { return (n < 10 ? '0' : '') + n; };
     for (var m = 1; m <= 12; m++) for (var i = 1; i <= new Date(2024, m, 0).getDate(); i++) year.push(m * 100 + i);
     (note || '').replace(/closed (\w+) (\d+) - (\w+) (\d+)( \d+(?::\d+)? ?[ap]\.?m\b)?/gi, function (all, m1, d1, m2, d2, hour) {      // hour: "5:00AM - 9:00AM"
-      var a = month(m1) * 100 + +d1, b = month(m2) * 100 + +d2;
-      if (a < 100 || b < 100) return '';
+      var a = month(m1) * 100 + +d1, b = lastDay(month(m2) * 100 + +d2);
+      if (a < 100 || b < 100 || !real(d1, m1) || !real(d2, m2)) return '';
       var within = function (n) { return a <= b ? n >= a && n <= b : n >= a || n <= b; };
       if (within(d) && hit !== 'all') hit = hour ? 'part' : 'all';
       year.forEach(function (n) { if (within(n)) shut[n] = 1; });
@@ -88,7 +90,10 @@
       rest = openRest(note, VEHICLES.number(d));
       return rest;
     });
-    if (!rest) return '';
+    if (!rest) {      // no dates, or words these lines cannot read ("Closed part of the year, dates not listed"): the map and the planner leave it out, so it is never "listed" here
+      var kind = /street-legal vehicles only/i.test(note || '') ? 'car' : 'motorcycle';
+      return (given ? [given.day] : dates.map(VEHICLES.number)).some(function (d) { return /^(closed|unclear)$/.test(closedNote(note || '', d, kind)); }) ? 'not confirmed open: read the limit' : '';
+    }
     return (rest.part ? 'closed at some hours ' : 'closed ') + (given ? 'on ' + given.text : on && picked ? 'on ' + date : 'today') + (rest.days ? (rest.part ? ', listed at all hours ' : ', listed ') + VEHICLES.dates(rest.days) : '');
   };
   // The trail kind that holds once the note is read too: the note is the stricter of the two. For the popup and js/files.js.

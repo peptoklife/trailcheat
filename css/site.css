@@ -1090,6 +1090,10 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 #trip-out { font:700 19px/1.15 Georgia,serif; color:var(--brand); margin-bottom:4px; overflow-wrap:anywhere; }
 #trip-side { margin-bottom:4px; font-size:14px; }
 #trip-shut { max-height:6em; overflow:auto; }
+#trip-notes summary { min-height:44px; display:flex; align-items:center; gap:8px; font-weight:600; cursor:pointer; }
+#trip-notes summary::before { content:'\25B8'; font-size:20px; }
+#trip-notes[open] summary::before { content:'\25BE'; }
+#trip-notes ul { max-height:30vh; overflow:auto; margin:0; }
 .plan-list,.plan-notes { list-style:none; margin:0; padding:0; }
 .plan-point { display:flex; align-items:center; min-height:46px; }
 .plan-letter,.plan-pin {

@@ -80,6 +80,7 @@
     // Every year: each of the two days is judged for itself, or a closure over New Year would seem off while it is January 1 in the East and still December 31 on the coast
     return days.some(function (d) {
       var from = fixed(a, d.slice(0, 4)), to = fixed(b, d.slice(0, 4)), md = d.slice(5);
+      if (to === '02-28') to = '02-29';      // the end of February, as in js/plan-worker.js
       return from <= to ? md >= from && md <= to : md >= from || md <= to;
     }) ? 'now' : 'off';
   }
@@ -532,6 +533,10 @@
         [alert(h), day ? alert(h, day) : ''].forEach(function (a) { if (a && out.indexOf(a) < 0) out.push(a); });
       });
       return out;
+    },
+    // For a trip that is followed: closures in force that day whose roads the planner does not know (a "shut" of words only), and that have no alert for this way to travel
+    closedOn: function (lines, kind, day) {
+      return met((hikes || []).filter(function (h) { return !Array.isArray(h.shut) && goes(h, kind) && !(h.alert && (!/^(foot|bicycle)$/.test(kind) || (h.alertfor || []).indexOf(kind) >= 0)) && h.rules.some(function (r) { return r[0] === 'Closed' && /^(now)?$/.test(stage(r[2], r[3], day, r[4])); }); }), lines, kind).map(function (h) { return h.by; });
     },
     // Do these lines touch ground closed to everyone? Then a file says it at the start of the track's name
     // ('CLOSED GROUND: '), on the day of the trip (day) or today: not for a closure that has not begun, is over or not in its season.

@@ -15,7 +15,7 @@ const center={toArray:()=>[-116,43.6]},westPoint={toArray:()=>[-120,44]},map={ge
 const B={statesAt:pt=>[{code:pt[0]<-118?'OR':'ID'}]};
 const r=unit(part('ride','  var ASK','  // The trail kind'),{day:{value:''},on:true,B,map,VEHICLES:v});
 const w=unit(js['plan-worker'].replace(/var LISTS = [^;]+;/,'var LISTS = VEHICLES;'),{VEHICLES:v,self:{},atob,importScripts:()=>{}});
-const f=unit(part('files','  var RIDES','  function from_('),{VEHICLES:v,LEGEND:{roadOpen:{label:'road'},roadOther:{label:'road'}},B:{...r.B,VIA:{},doubted:()=>'',width50:[],isRubicon:()=>false}});
+const f=unit(part('files','  var RIDES','  function from_('),{VEHICLES:v,LEGEND:{roadOpen:{label:'road'},roadOther:{label:'road'},trailMotor:{label:'trail'},trailOther:{label:'trail'}},B:{...r.B,VIA:{},useFits:p=>p.use,utvWidth:()=>'',doubted:()=>'',width50:[],isRubicon:()=>false}});
 const p=unit(part('plan','  function tripPoints(','  function clean('),{VEHICLES:v,B,map,cur:{pts:[{lng:-116,lat:43.6},{lng:-120,lat:44}]},land:()=> 'US'});
 const h=unit(part('closures','  function parse(s)','  function known('));
 const forest=unit(part('forest-orders','  function iso(t)','  function later(')+part('forest-orders','  function force(p, day)','  function closing('),{VEHICLES:v,kit:{today:h.today0,holds:h.holds}});
@@ -76,6 +76,14 @@ map.getBounds=()=>({getNorthWest:()=>center,getSouthEast:()=>center});
 assert.equal(r.B.closedWords(note,null,point),wide);
 const saved=f.rules('roads_added',{kind:'open',open:true,note},{kind:'atv'},616,'June 16, 2026');
 assert.equal(saved.flag,'');
+// What the map and the planner leave out is never called "listed", in the popup or in a saved file; and "to February 28" is the end of the month
+for(const [words,day,shut] of [['BLM: Closed part of the year, dates not listed',616,1],['BLM: Closed in summer and in severe winter drought',616,1],['BLM: Closed December 1 - February 28',229,1],['BLM: Closed December 1 - February 28',301,0],['BLM: Closed March 2026 - November 2026',1201,1],['BLM: Closed March 35 - June 15',1201,1],['BLM: Motorcycles only',616,0],['BLM: only vehicles 50 inches wide or less',616,0],['BLM: Street-legal vehicles only',616,0]]){
+  const given={day,text:'that day'},kind=/Street/.test(words)?'car':'motorcycle';
+  assert.equal(!!r.B.closedWords(words,given),!!shut,words+' '+day);
+  assert.equal(w.closedNote(words,day,kind)==='shut',!!shut,words+' planner');
+  const file=f.rules('trails',{motor:true,use:'UTV trail',note:words},{kind},day,'that day').say.join(' ');
+  if(shut)assert.equal(/Motorcycles: listed|ATVs: listed|UTVs: listed/.test(file),false,file);
+}
 console.log('Idaho tap: same status in wide and local views, saved file agrees');
 if(v.watchDay){
   let n=0; time=Date.UTC(2027,0,1,4,59,59);
