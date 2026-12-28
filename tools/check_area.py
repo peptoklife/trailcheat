@@ -826,6 +826,10 @@ def main():
     failed = False
     try:
         config = definitions(args.root / "tools" / "areas.py")
+        twice = [k for k, n in Counter(re.findall(r'^    "([a-z0-9]+)": \{"name"', (args.root / "tools" / "areas.py").read_text(encoding="utf-8"), re.M)).items() if n > 1]
+        if twice:                                        # the second hides the first: a build would write one place into another's folder
+            print("FAIL tools/areas.py names an area twice:", ", ".join(twice))
+            failed = True
     except (OSError, SyntaxError, ValueError, TypeError, RecursionError):
         print("FAIL tools/areas.py cannot read AREAS")
         config, failed = {}, True

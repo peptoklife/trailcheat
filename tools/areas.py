@@ -529,7 +529,7 @@ AREAS = {     # west, south, east, north
     "redwoodca": {"name": "Redwood National Park, Orick and Klamath", "box": (-124.60, 41.005, -123.80, 41.585), "states": ("CA",)},
     "kingrange": {"name": "Humboldt Redwoods, Shelter Cove and the King Range", "box": (-124.60, 39.845, -123.80, 40.425), "states": ("CA",)},
     "sonomacoast": {"name": "The Sonoma Coast, Salt Point and Armstrong Redwoods", "box": (-123.80, 38.105, -123.00, 38.685), "states": ("CA",)},
-    "santarosa": {"name": "Santa Rosa, Tomales Point and Sugarloaf Ridge", "box": (-123.00, 38.105, -122.20, 38.685), "states": ("CA",)},
+    "sonomavalley": {"name": "Santa Rosa, Tomales Point and Sugarloaf Ridge", "box": (-123.00, 38.105, -122.20, 38.685), "states": ("CA",)},
     "santacruzisland": {"name": "Santa Cruz Island and Anacapa Island", "box": (-119.80, 33.465, -119.00, 34.045), "states": ("CA",)},
     "santarosaisland": {"name": "Santa Rosa Island, San Miguel Island and western Santa Cruz Island", "box": (-120.60, 33.465, -119.80, 34.045), "states": ("CA",)},
     "gaviota": {"name": "Santa Barbara, Gaviota and the San Rafael Mountains", "box": (-120.60, 34.045, -119.80, 34.625), "states": ("CA",)},
@@ -883,7 +883,8 @@ TOWNS += ((-118.65, 34.36, -118.40, 34.48), (-118.95, 34.385, -118.88, 34.42), (
           (-118.32, 33.715, -118.28, 33.78), (-118.40, 33.785, -118.30, 33.80), (-121.80, 37.24, -121.74, 37.40), (-121.90, 37.215, -121.74, 37.24),   # San Pedro; Torrance; San Jose, east and south
           (-122.00, 37.215, -121.93, 37.24), (-122.10, 37.25, -122.03, 37.36), (-122.05, 37.47, -121.92, 37.525), (-121.92, 37.40, -121.88, 37.47),   # Los Gatos; Cupertino and Saratoga; Fremont; Milpitas
           (-122.30, 37.46, -122.12, 37.525), (-121.68, 37.10, -121.60, 37.16), (-121.62, 36.97, -121.54, 37.05), (-122.03, 37.03, -121.98, 37.08),   # Redwood City and Menlo Park; Morgan Hill; Gilroy; Scotts Valley
-          (-121.98, 36.955, -121.86, 37.00), (-122.45, 37.45, -122.42, 37.475))   # California: Capitola to Aptos; Half Moon Bay
+          (-121.98, 36.955, -121.86, 37.00), (-122.45, 37.45, -122.42, 37.475),
+          (-117.74, 33.55, -117.62, 33.66), (-117.72, 33.49, -117.66, 33.55))   # California: Capitola to Aptos; Half Moon Bay; Mission Viejo and Lake Forest; Laguna Niguel
 
 TOWNS += ((-103.337, 43.999, -103.111, 44.169), (-103.151, 44.093, -103.037, 44.166), (-103.395, 44.169, -103.32, 44.236),
           (-103.564, 44.385, -103.466, 44.425), (-103.93, 44.462, -103.79, 44.533), (-96.847, 43.464, -96.608, 43.624),

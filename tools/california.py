@@ -355,7 +355,7 @@ def hunt_units(feature):
     import blm_public
     got = [feature({"name": "California deer zone " + re.sub(r" \((\w+) Unit \d+\)", lambda m: f" ({m[1].lower()} unit)", a["Zone_Nam"].strip())}, g)
            for a, g in blm_public.shapes(DEER, "Zone_Nam")]
-    if not got:
+    if not got and areas.AREA not in ("santacruzisland", "santarosaisland"):   # CDFW draws no zone on the northern Channel Islands (asked 28 Dec 2026: 0 of its 46 there)
         raise SystemExit("CDFW sent no deer zones: they cover the state, so ask again")
     return got
 
