@@ -219,6 +219,12 @@ S("great-lakes-seasons", "national", "Michigan and Minnesota DNR: seasons of off
 S("nevada-parks", "national", "Red Rock Canyon (BLM) and Valley of Fire (Nevada State Parks), Nevada: seasons, hours and timed entry", "https://parks.nv.gov/parks/valley-of-fire",
   "When the scenic drive needs a reservation, the yearly closures of Valley of Fire and its hot-weather trail closures.", "Facts from public pages, in our own words. The agencies’ pages and the signs decide.",
   None, "Bureau of Land Management; Nevada Division of State Parks", "December 27, 2026", ("parks.nv.gov",), "Typed in by hand; each entry links its page.", "not stated", "layers/permits.json")
+S("caltrans", "national", "California Department of Transportation: highway conditions", "https://roads.dot.ca.gov/",
+  "Which mountain highways are closed for the winter or for repairs (Tioga, Sonora and Ebbetts passes, Angeles Crest and others).", "Facts from the state’s public pages, in our own words. The state’s page and the signs decide.",
+  None, "California Department of Transportation (Caltrans)", "December 27, 2026", ("roads.dot.ca.gov",), "Typed in by hand; each entry links its page. Roads close and reopen from day to day.", "not stated", "layers/permits.json")
+S("adot", "national", "Arizona Department of Transportation: winter closures of highways", "https://azdot.gov/news/seasonal-closures-arizona-high-country-highways-begin-soon",
+  "The winter closure dates of the road to the North Rim, the Swift Trail and the Big Lake highways.", "Facts from the state’s public notice, in our own words. The state’s page and the signs decide.",
+  None, "Arizona Department of Transportation", "December 27, 2026", ("azdot.gov",), "Typed in by hand; each entry links the notice.", "not stated", "layers/permits.json")
 S("hatfield-mccoy-rules", "national", "Hatfield-McCoy Trails, West Virginia: trail rules", "https://trailsheaven.com/about-the-trails/trail-rules-regulations/",
   "Permit, hours, age and safety rules, and which systems take full-size vehicles.", "Facts from the trail authority’s public page, in our own words. Its page and the signs decide.",
   None, "Hatfield-McCoy Regional Recreation Authority", "December 27, 2026", ("trailsheaven.com",), "Typed in by hand; the entry links the page.", "not stated", "layers/permits.json")

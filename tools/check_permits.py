@@ -2,7 +2,7 @@
 
     python3 tools/check_permits.py [--store <folder with layers/<id>/<version>/>]
 
-Each hike: "area" (square id), "names" (how the trail's name starts; "*": every hiking trail in the box, with "wild" only those in
+Each hike: "area" (square id), "names" (how the trail's name starts, or the number of a Forest Service route without a name; "*": every hiking trail in the box, with "wild" only those in
 wilderness), "not" (names that start the same and are not meant), "box" (west, south, east, north), "rules" ([what, plain sentence] in our own words), "by" and "link" (the official page),
 "more" (other official pages), "read" (the day a person or tool read it there), "aka" ([name for Search, lng, lat]), "long" (long trails that Search knows by one point
 only: said there too), "road" (also said to
@@ -132,11 +132,19 @@ def main():
             if not any(b[0] <= c[0] <= b[2] and b[1] <= c[1] <= b[3] for b in parts for line in lines for c in line):
                 continue
             mine = [bare(p[k]) for k in ("name", "part", "also") if p.get(k)]
+            if not p.get("name") and p.get("symbol") and p.get("id"):          # a Forest Service route without a name goes by its number
+                mine.append(bare(str(p["id"])))
             if any((m + " ").startswith(bare(name) + " ") for m in mine for name in h.get("not", [])):
                 continue
             for name in h["names"]:
                 if name == "*" and (not h.get("wild") or p.get("wilderness")) and not (h.get("ride") and p.get("kind") == "main") or any((m + " ").startswith(bare(name) + " ") for m in mine):
                     hit.setdefault(name, set()).add(p.get("name"))
+        if not hit:                                         # a rule for a badge or for a piece of land has no line of its own
+            for f in [f for name in ("sites", "land") for f in lines_of(areas[h["area"]], store, name) or []]:
+                mine = [bare(f["properties"][k]) for k in ("name", "kind") if f["properties"].get(k)]
+                for name in h["names"] + h.get("land", []):
+                    if any((m + " ").startswith(bare(name) + " ") for m in mine):
+                        hit.setdefault(name, set()).add(f["properties"].get("name"))
         if not hit:
             wrong(f"no {'road or trail' if h.get('ride') else 'trail'} in {h['area']} by these names in the box")
         elif "-v" in sys.argv:
