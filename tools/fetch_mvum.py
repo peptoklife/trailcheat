@@ -66,7 +66,7 @@ BADIN = {"TR79": "SLAB PILE", "TR89": "WOLF DEN", "TR90": "DUTCH JOHN", "TR91": 
 
 
 def badin(p):
-    return p.get("id") in BADIN and (p.get("name") or "").upper().startswith(BADIN[p["id"]])       # another forest may use the number: the name must be right too
+    return p.get("forestname") == "National Forests in North Carolina" and p.get("id") in BADIN and (p.get("name") or "").upper().startswith(BADIN[p["id"]])
 
 
 def badin_trail(name):
