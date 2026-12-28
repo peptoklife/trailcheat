@@ -311,7 +311,7 @@
     var stamp = previous.reduce(function (latest, n) {
       return Math.max(latest, (Number(n.slice(9)) || 0) + 1);
     }, Date.now());
-    var name = 'bcm-site-' + stamp, c = await caches.open(name), files = [FONT, 'js/search-first.json', 'js/plan-worker.js', 'js/pack-worker.js', 'js/ski3d.js', 'js/ironwork.js', 'ski/app/js/cable.js'].concat([1, 2, 3, 4, 6, 8].map(function (n) { return 'ski/app/img/lift-' + n + '.svg'; })), seen = {};
+    var name = 'bcm-site-' + stamp, c = await caches.open(name), files = [FONT, 'js/search-first.json', 'js/medical-records.json', 'js/plan-worker.js', 'js/pack-worker.js', 'js/ski3d.js', 'js/ironwork.js', 'ski/app/js/cable.js'].concat([1, 2, 3, 4, 6, 8].map(function (n) { return 'ski/app/img/lift-' + n + '.svg'; })), seen = {};
     // The closure lists (about 950 KB) only for a saved area where they say something.
     var lists = [['js/idaho-closures.json', B.closures], ['js/forest-orders.json', B.orders]].filter(function (l) {
       return !l[1] || list.concat(job.rec || []).some(function (r) { return l[1].covers([r.box[0] - 0.3, r.box[1] - 0.3, r.box[2] + 0.3, r.box[3] + 0.3]); });

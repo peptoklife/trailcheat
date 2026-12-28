@@ -1,0 +1,79 @@
+{
+ "kinds": {
+  "never": [
+   "Kalologie | The Bellagio | IV Therapy & More",
+   "Dental Urgent Care",
+   "Emergency Chiropractor",
+   "Medical Plaza IV Dermatology & Laser Spa",
+   "Animal Emergency Hospital",
+   "Banfield Pet Hospital",
+   "Vet Clinic of the Rockies",
+   "Quest Diagnostics",
+   "Simple Weight Loss Clinic",
+   "Massage Envy",
+   "CSL Plasma",
+   "Encompass Health Rehabilitation Hospital",
+   "Desert Eye Clinic",
+   "Fertility Center of Las Vegas",
+   "SimonMed Imaging",
+   "Dialysis Clinic, Inc.",
+   "Psychiatric Emergency Treatment Center"
+  ],
+  "now": [
+   "CareNow Urgent Care",
+   "Texas Urgent Care and Imaging Center",
+   "DaVita Medical Group (CSHP) - Urgent Care",
+   "Harborview Emergency Room",
+   "Metro Walk-in Clinic"
+  ],
+  "hospital": [
+   "Sunrise Hospital & Medical Center",
+   "University Medical Center",
+   "Children's Hospital & Research Center Oakland",
+   "St. Mary's Hospital",
+   "Massachusetts Eye and Ear Infirmary",
+   "Hôpital Montfort",
+   "Syringa Hospital & Clinics",
+   "Great Falls Clinic Hospital"
+  ],
+  "clinic": [
+   "Cody Regional Health Family Medicine",
+   "Pine Ridge Indian Health Service",
+   "Lost Rivers Medical and Dental Clinic",
+   "Halfway Community Clinic",
+   "First Aid",
+   "Copper Queen Community Hospital Tombstone Rural Health Clinic",
+   "Rapid City Medical Center South Clinic"
+  ],
+  "special": [
+   "Heart Center of Nevada",
+   "Pinnacle Orthopedics",
+   "Concord Hospital Sleep Center"
+  ],
+  "unsure": [
+   "",
+   "Hospital or clinic",
+   "Heart Butte Clinic",
+   "St. Charles Bend",
+   "Animas Valley Clinic"
+  ]
+ },
+ "names_that_stay": [
+  "Heart Lake Campground",
+  "Cataract Creek Trailhead",
+  "Pilot Travel Center",
+  "Back Lake",
+  "Skin Creek",
+  "Rabbit's Ear Trailhead",
+  "Timothy Lake-meditation Point Campground",
+  "Catalina Spa RV Park",
+  "Sweet Pain Wall",
+  "Snoring Bay Camp"
+ ],
+ "names_that_go": [
+  "Kalologie | The Bellagio | IV Therapy & More",
+  "Desert Eye Clinic",
+  "Pinnacle Orthopedics",
+  "Banfield Veterinary Clinic"
+ ]
+}

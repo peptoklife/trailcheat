@@ -17,6 +17,7 @@ import unicodedata
 
 import areas
 import ebikes
+import medical
 import old_names
 import pack_layers
 
@@ -48,7 +49,7 @@ KEEP = {
     "wilderness": ["name"],
     "creeks": ["name"],
     "lakes": ["name"],
-    "sites": ["by", "name", "icon", "fee", "toilets", "water", "url", "reserve", "note", "status", "boat", "on", "season", "motor", "what", "park", "src"],   # campgrounds, trailheads, cabins
+    "sites": ["by", "name", "icon", "fee", "toilets", "water", "url", "reserve", "note", "status", "boat", "on", "season", "motor", "what", "park", "src", "med", "er"],   # campgrounds, trailheads, cabins
     "hunt_units": ["name", "num", "far"],         # ODFW wildlife management units, Idaho Fish and Game units
     "hunt_areas": ["kind", "name", "num", "unit", "far"],
     "burns": ["name", "year", "acres"],
@@ -830,7 +831,7 @@ def main():
                 if os.path.exists(more):
                     with open(more) as fh:
                         src["features"] += json.load(fh)["features"]
-            src["features"] = parking_and_boats(src["features"])
+            src["features"] = medical.sites(parking_and_boats(src["features"]))      # the red cross only for a hospital, urgent care or an ordinary clinic
             if parks:                         # trailheads and OHV areas only Idaho Parks lists
                 src["features"] += idaho_parks.new_points(SRC, src["features"])
             src["features"] = trail_names.places(src["features"])

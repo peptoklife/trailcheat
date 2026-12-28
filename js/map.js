@@ -826,13 +826,16 @@
         got[key] = 'asked';
         if (!requests.has(a)) requests.set(a, new AbortController());
         var signal = requests.get(a).signal;
+        var known = name === 'sites' && window.MEDICAL ? MEDICAL.ready(readJSON) : null;      // side by side, so the badges hardly wait
         readLayer(a, name, signal)
+          .then(function (d) { return known ? known.then(function () { return d; }) : d; })
           .then(function (d) {
             if (signal.aborted) return;
             if (!wanted[name] || !inView(a)) { delete got[key]; return; }   // switched off or left while loading
             got[key] = 'here';
             if (/^(mvum_|trails$|roads_added$)/.test(name)) d.features.forEach(function (f) { VEHICLES.barred(f.properties); });      // both once, as the file arrives, and barred() before
             if (name.indexOf('mvum') === 0) d.features.forEach(function (f) { VEHICLES.settle(f.properties); });      // once, as the file arrives: colors, popup, filters and saved files agree (js/vehicles.js)
+            if (name === 'sites' && window.MEDICAL) d.features = (MEDICAL.late(function () { if (got[key] === 'here') { delete got[key]; fill(); } }), MEDICAL.sites(d.features));      // no red cross for a spa, a dentist or a vet (js/medical.js)
             (parts[name] = parts[name] || {})[a.id] = d.features;
             show(name);
           })
@@ -2121,6 +2124,10 @@
       row(el, 'Fee', p.fee);
       row(el, 'Source', p.by === 'O' ? 'OpenStreetMap volunteers' : 'Province of Ontario (Land Information Ontario)');
       row(el, 'Note', 'It may be closed, full, or need a reservation or a fee: check before you go, and obey the signs.');
+    } else if (s === 'sites' && p.icon === 'siteMedical' && window.MEDICAL) {
+      h.textContent = p.name;
+      MEDICAL.says(p).forEach(function (r) { row(el, r[0], r[1]); });
+      row(el, 'Note', p.note);
     } else if (s === 'sites') {
       h.textContent = p.name;
       row(el, 'What', LEGEND[p.icon] && LEGEND[p.icon].label);
@@ -3329,6 +3336,7 @@
   window.addEventListener('online', quickAgain);
   function wantNames() {
     if (!AREAS || find.hidden) return;
+    if (window.MEDICAL) MEDICAL.ready(readJSON);
     if (!step) {
       if (landmarks && !waiting && nearest().every(function (a) { return Array.isArray(lists[a.id]); })) { step = 4; return; }
       step = towns || landmarks ? 2 : 1;
@@ -3646,6 +3654,7 @@
   var BARE = new WeakMap();                       // a list of names -> its names in bare letters, worked out once
   function bareNames(rows) {
     if (BARE.has(rows)) return BARE.get(rows);
+    if (typeof MEDICAL !== 'undefined') MEDICAL.search(rows);      // no spa or dentist among the hospitals: out of the list itself, or the numbers of the rows would not fit
     var index = { names: [], joined: [], kinds: [], the: [], types: [] };
     rows.forEach(function (p) {
       var name = bare(p[0]), the = /^the ./.test(name);      // "Narrows" is The Narrows, "The Rubicon" the Rubicon Trail

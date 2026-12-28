@@ -15,6 +15,7 @@ import urllib.request
 
 import areas
 import fetch_roads
+import medical
 import roads
 
 NOTE = "From OpenStreetMap volunteers, not an agency record: it may be out of date. Check before you rely on it."
@@ -85,6 +86,9 @@ def main():
                 continue                                  # a mobile home park, or care brought to homes
             if roads.care(t.get("name"), icon) or roads.home(t.get("name"), icon) or t.get("building") in ("house", "residential", "detached"):
                 continue                                  # where a ranger or the staff live: a home is never marked
+            more = medical.tagged(t) if icon == "siteMedical" else {}
+            if more is None:
+                continue                                  # a spa, a dentist, a vet: no red cross (medical.py)
             p = spot(el)
             if not p:
                 continue
@@ -93,7 +97,7 @@ def main():
                 continue
             seen.add(key)
             sites.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": p},
-                          "properties": {"name": t.get("name") or plain, "icon": icon, "note": NOTE}})
+                          "properties": {"name": t.get("name") or plain, "icon": icon, "note": NOTE, **more}})
     save("sites_osm", sites)
     gates = []
     for el in ask('node["barrier"~"^(gate|lift_gate|swing_gate|cattle_grid)$"];out;'):
