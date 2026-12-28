@@ -35,7 +35,7 @@ public class TrailcheatPlugin: CAPPlugin, CAPBridgedPlugin {
         if r as? Bool != true, self != nil { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { step() } } }
     }
     if page != nil { step() }
-    if let file { DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.opened(URL(fileURLWithPath: file)) } }
+    if let file { SceneDelegateProxy.shared.handle(openURL: URL(fileURLWithPath: file)) }      // at once, by the way a file from Files takes when it starts the app: Capacitor holds it until the map's view is there
   }
   #endif
   deinit { if let o = openURL { NotificationCenter.default.removeObserver(o) } }
@@ -72,10 +72,14 @@ public class TrailcheatPlugin: CAPPlugin, CAPBridgedPlugin {
   }
 
   // ---- Screen
-  private func show(_ v: UIViewController) {
-    guard var top = bridge?.viewController else { return }
+  /// The phone drops a screen that is shown before the app's window is there, so this waits for it (up to 30 s).
+  private func show(_ v: UIViewController, _ tries: Int = 300, then: (() -> Void)? = nil) {
+    guard var top = bridge?.viewController, top.viewIfLoaded?.window != nil else {
+      if tries > 0 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in self?.show(v, tries - 1, then: then) } }
+      return
+    }
     while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
-    top.present(v, animated: true)
+    top.present(v, animated: true); then?()
   }
   /// Always a browser over the app, never the app's own view: pages of the website carry code the app did not come with (Apple 2.5.2).
   @objc func open(_ call: CAPPluginCall) {
@@ -123,8 +127,7 @@ public class TrailcheatPlugin: CAPPlugin, CAPBridgedPlugin {
     if let list = SheetListController.current { if let u { list.bring(u) }; return }
     let list = SheetListController(phone), nav = UINavigationController(rootViewController: list)
     nav.modalPresentationStyle = .fullScreen; Look.dress(nav)
-    show(nav)
-    if let u { list.bring(u) }
+    show(nav) { if let u { list.bring(u) } }
   }
   private func opened(_ u: URL) {
     if u.pathExtension.lowercased() == "pdf" { showSheets(u); return }

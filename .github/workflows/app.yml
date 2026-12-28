@@ -3,7 +3,7 @@ name: app
 on:
   push:
     branches: [apps]
-    paths: ['app/**', '.github/workflows/app.yml']
+    paths: ['app/**', 'js/**', 'css/**', 'sources/**', 'map.html', 'sw.js', 'vercel.json', '.github/workflows/app.yml']      # the app is made of the site's files
 permissions:
   contents: read
 concurrency:

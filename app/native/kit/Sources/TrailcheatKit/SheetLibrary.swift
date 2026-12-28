@@ -13,9 +13,12 @@ public final class SheetLibrary {
 
   public init(folder: URL) {
     root = folder.appendingPathComponent("sheets")
-    try? fm.createDirectory(at: root, withIntermediateDirectories: true)
-    var r = root, v = URLResourceValues(); v.isExcludedFromBackup = true; try? r.setResourceValues(v)
+    try? home()
     for d in (try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? [] where d.pathExtension == "part" { try? fm.removeItem(at: d) }     // a copy cut off by a crash
+  }
+  private func home() throws {               // not in the phone's backup, also when the folder is made later
+    try fm.createDirectory(at: root, withIntermediateDirectories: true)
+    var r = root, v = URLResourceValues(); v.isExcludedFromBackup = true; try? r.setResourceValues(v)
   }
   private func sheet(_ d: URL) -> Sheet? {
     let pdf = d.appendingPathComponent("sheet.pdf")
@@ -39,6 +42,7 @@ public final class SheetLibrary {
     guard free() > size * 2 + 150_000_000 else { throw SheetProblem.room }             // the copy, its cut pictures, and some air
     let id = UUID().uuidString.lowercased(), to = root.appendingPathComponent(id), part = to.appendingPathExtension("part")
     do {
+      try home()
       try fm.createDirectory(at: part, withIntermediateDirectories: true)
       try fm.copyItem(at: from, to: part.appendingPathComponent("sheet.pdf"))
       try Data(name.utf8).write(to: part.appendingPathComponent("name"))

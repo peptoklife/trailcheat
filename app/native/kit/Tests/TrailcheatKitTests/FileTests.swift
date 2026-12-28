@@ -27,6 +27,16 @@ let name = String(repeating: "a1", count: 14)
   let i = a.root.appendingPathComponent("bcm-meta/index"); try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: i.path)
   #expect(throws: (any Error).self) { try a.open() }; #expect(try there(next))       // a list that cannot be read is not an empty list
 }
+@Test func aListWrittenAgainLeavesAnArrivingPictureAlone() throws {
+  let f = folder(), a = AreaFiles(folder: f), name = String(repeating: "a", count: 28); try a.write("bcm-x", name, Data("half".utf8), first: true)
+  try a.index("bcm-x", ""); try a.commit("bcm-x", name, size: 4, line: "{\"u\":\"u\",\"f\":\"\(name)\",\"n\":4}")
+  try a.write("bcm-x", String(repeating: "b", count: 28), Data("cut".utf8), first: true); _ = try a.open()
+  #expect(Set(try FileManager.default.contentsOfDirectory(atPath: f.appendingPathComponent("offline/bcm-x").path)) == [name, "index"])
+}
+@Test func aFolderMadeLaterStaysOutOfTheBackupToo() throws {
+  let f = folder(), a = AreaFiles(folder: f), off = f.appendingPathComponent("offline"); try FileManager.default.removeItem(at: off)
+  try a.write("bcm-x", String(repeating: "a", count: 28), Data("x".utf8), first: true); #expect(try URL(fileURLWithPath: off.path).resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true)
+}
 @Test func namesOutsideTheFolderAreRefused() throws {
   let a = AreaFiles(folder: folder()); try a.keepWrite("mine")
   for c in ["../x", "..", "/etc", "a/b", "", "A b", "a\n", "."] {

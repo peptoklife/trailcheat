@@ -13,9 +13,14 @@ public final class AreaFiles {
   /// Never fails: the app must open whatever is on the disk. Folders that could not be made are tried again when they are used.
   public init(folder: URL) {
     root = folder.appendingPathComponent("offline"); kept = folder.appendingPathComponent("kept.json")
-    try? fm.createDirectory(at: root, withIntermediateDirectories: true)
-    var r = root, v = URLResourceValues(); v.isExcludedFromBackup = true; try? r.setResourceValues(v)      // big, and can be fetched again. No reason not to open the app
+    try? home()
   }
+  /// Big, and can be fetched again: not in the phone's backup, also when the folder is made later. A mark that fails is no reason to stop.
+  private func home() throws {
+    if fm.fileExists(atPath: root.path) { return mark() }
+    try fm.createDirectory(at: root, withIntermediateDirectories: true); mark()
+  }
+  private func mark() { var r = root, v = URLResourceValues(); v.isExcludedFromBackup = true; try? r.setResourceValues(v) }
   func dir(_ c: String) throws -> URL {
     guard c.range(of: "\\A[a-z0-9-]{1,80}\\z", options: .regularExpression) != nil else { throw FileProblem.name }
     return root.appendingPathComponent(c)
@@ -42,26 +47,28 @@ public final class AreaFiles {
   }
   /// The index as text, after throwing out files no line names: a save or a replacement that was cut off.
   /// The list of files is read BEFORE the index, so a file saved meanwhile is safe. An index that cannot be read stops this: it must never look like an empty one.
-  @discardableResult private func tidy(_ d: URL) throws -> String {
+  /// `cut`: also the .part files. Only when the app opens: later one may belong to a picture that is just arriving.
+  @discardableResult private func tidy(_ d: URL, cut: Bool) throws -> String {
     let files = try fm.contentsOfDirectory(at: d, includingPropertiesForKeys: nil), i = d.appendingPathComponent("index")
     let text = fm.fileExists(atPath: i.path) ? String(decoding: try Data(contentsOf: i), as: UTF8.self) : ""
     var named = Set<Substring>()
     for part in text.components(separatedBy: "\"f\":\"").dropFirst() { named.insert(Substring(part.prefix(28))) }
-    for f in files where f.pathExtension == "part" || (f.lastPathComponent != "index" && !named.contains(Substring(f.lastPathComponent))) { try? fm.removeItem(at: f) }
+    for f in files where f.pathExtension == "part" ? cut : (f.lastPathComponent != "index" && !named.contains(Substring(f.lastPathComponent))) { try? fm.removeItem(at: f) }
     return text
   }
 
   public func open() throws -> [String: String] {
     var out: [String: String] = [:]
-    try room { try fm.createDirectory(at: root, withIntermediateDirectories: true) }
+    try room { try home() }
     for d in try fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) where (try? dir(d.lastPathComponent)) != nil {
-      out[d.lastPathComponent] = try tidy(d)
+      out[d.lastPathComponent] = try tidy(d, cut: true)
     }
     return out
   }
   public func write(_ c: String, _ f: String, _ data: Data, first: Bool) throws {
     let p = try path(c, f).appendingPathExtension("part")
     try room {
+      if first, !fm.fileExists(atPath: root.path) { try home() }
       try fm.createDirectory(at: dir(c), withIntermediateDirectories: true)
       if first { try data.write(to: p) } else { let h = try FileHandle(forWritingTo: p); defer { try? h.close() }; try h.seekToEnd(); try h.write(contentsOf: data) }
     }
@@ -76,7 +83,7 @@ public final class AreaFiles {
     if let b = before, b != p { try? fm.removeItem(at: b) }
   }
   public func remove(_ c: String, _ f: String, line: String) throws { let p = try path(c, f); try add(line, c); try? fm.removeItem(at: p) }
-  public func index(_ c: String, _ text: String) throws { let d = try dir(c); try room { try Data(text.utf8).write(to: d.appendingPathComponent("index"), options: .atomic) }; try tidy(d) }
+  public func index(_ c: String, _ text: String) throws { let d = try dir(c); try room { try Data(text.utf8).write(to: d.appendingPathComponent("index"), options: .atomic) }; try tidy(d, cut: false) }
   public func drop(_ c: String) throws { let d = try dir(c); if fm.fileExists(atPath: d.path) { try fm.removeItem(at: d) } }
   public func free() -> Int {
     #if os(iOS)

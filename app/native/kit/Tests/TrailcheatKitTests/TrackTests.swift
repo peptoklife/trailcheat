@@ -21,7 +21,7 @@ final class Phone: LocationSource {
   #expect(try l.add(fix(0, 1))); #expect(try !l.add(fix(3, 2))); #expect(try l.add(fix(20, 10)))
   #expect(try !l.add(fix(40, 12, accuracy: 61))); #expect(try !l.add(fix(40, 12, accuracy: -1))); #expect(try !l.add(fix(30, 13, accuracy: 45)))
   #expect(try !l.add(fix(60, 5)))                                                     // time going backwards
-  #expect(try l.add(fix(100, 400)))                                                   // after a pause: a new piece
+  #expect(try l.add(fix(150, 400)))                                                   // after a pause: a new piece
   l.stop(at: t0.addingTimeInterval(500)); #expect(try !l.add(fix(200, 410)))
   let s = l.summary; #expect(s.points == 3 && !s.on && s.end == "user"); #expect(abs(s.metres - 20) < 0.5)
   #expect(l.lines(from: 0).filter { $0.contains("\"s\"") }.count == 2); #expect(l.lines(from: 0).count == s.lines); #expect(l.lines(from: 4).count == s.lines - 4)
@@ -33,6 +33,12 @@ final class Phone: LocationSource {
   #expect(l.summary.points == 3 && abs(l.summary.metres - 40) < 0.5 && l.lines(from: 0).filter { $0.contains("\"s\"") }.count == 1)
   #expect(try !l.add(fix(60, 3000)))                                                  // older than the last one heard
   #expect(try l.add(fix(500, 4000))); #expect(l.lines(from: 0).filter { $0.contains("\"s\"") }.count == 2 && abs(l.summary.metres - 40) < 0.5)      // nothing heard for over 5 minutes: a gap
+}
+@Test func aSilentPhoneAtAStopDoesNotSplitTheTrackEither() throws {
+  let l = TrackLog(folder: folder()), pieces = { l.lines(from: 0).filter { $0.contains("\"s\"") }.count }; try l.start(at: t0); try l.add(fix(0, 1))
+  #expect(try l.add(fix(90, 2000))); #expect(pieces() == 1 && abs(l.summary.metres - 90) < 0.5)          // over 5 minutes, but close by
+  #expect(try l.add(fix(290, 2300))); #expect(pieces() == 1)                                              // far, but exactly 5 minutes
+  #expect(try l.add(fix(400, 2700))); #expect(pieces() == 2 && abs(l.summary.metres - 290) < 0.5)         // both: a gap
 }
 @Test func theMapReadsOnlyWhatIsNew() throws {
   let l = TrackLog(folder: folder()); try l.start(at: t0); for i in 0..<5 { try l.add(fix(Double(i) * 20, Double(i) + 1)) }

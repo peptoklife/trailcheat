@@ -8,7 +8,7 @@ public struct Fix: Equatable {
 
 /// The one record of the track, in a file. Each point is on the disk before the next one comes: a crash loses at most the last.
 /// Lines: {"s":time} a piece begins; [lon,lat,time,height or null] a point; {"x":"why","t":time} the recording ended.
-/// Rules for a point as in js/tools.js: not rougher than 60 m, not standing still. No position for over 5 minutes begins a new piece; standing still does not.
+/// Rules for a point as in js/tools.js: not rougher than 60 m, not standing still. No position for over 5 minutes AND more than 100 m further begins a new piece; a stop does not, also when the phone was silent.
 public final class TrackLog {
   public struct Summary: Equatable { public var on = false, lines = 0, points = 0, metres = 0.0, climb = 0.0, since: Int? = nil, end: String? = nil, endTime: Int? = nil }
   public private(set) var summary = Summary()
@@ -26,7 +26,7 @@ public final class TrackLog {
   }
   deinit { try? handle?.close() }
 
-  /// Never throws and never writes: a full phone must still open the app, and the track in it.
+  /// Never throws: a full phone must still open the app, and the track in it. Writes only how a recording ended that the app did not live to end.
   private func load() {
     summary = Summary(); last = nil; low = nil; heard = nil; seen = (0, 0); good = 0; owed = nil; unread = false
     let data: Data
@@ -36,7 +36,7 @@ public final class TrackLog {
       guard end < data.endIndex, read(Data(line)) else { break }       // no line end: cut off by a crash
       good = end - data.startIndex + 1
     }
-    if summary.on { end("closed", at: last?.time ?? summary.since ?? 0) }       // the app was closed while recording: said, never started again by itself
+    if summary.on { end("closed", at: last?.time ?? summary.since ?? 0); try? handle?.close(); handle = nil }       // the app was closed while recording: said, never started again by itself
   }
   static func missing(_ e: Error) -> Bool { let c = (e as? CocoaError)?.code; return c == .fileReadNoSuchFile || c == .fileNoSuchFile }
   /// Tries again when the file could not be read before.
@@ -91,8 +91,9 @@ public final class TrackLog {
     if let l = last {
       let before = max(heard ?? l.time, l.time)
       if t < before { return false }
-      if Self.metres(l.lat, l.lon, f.lat, f.lon) < max(6, f.accuracy / 3) { heard = t; return false }
-      if t - before > 300 { try append("{\"s\":\(t)}"); begin(t) }
+      let far = Self.metres(l.lat, l.lon, f.lat, f.lon)
+      if far < max(6, f.accuracy / 3) { heard = t; return false }
+      if t - before > 300, far > 100 { try append("{\"s\":\(t)}"); begin(t) }
     }
     let alt = f.altitude.flatMap { ($0.isFinite && (f.altitudeAccuracy ?? 0) >= 0) ? $0.rounded() : nil }
     let lon = (f.lon * 1e6).rounded() / 1e6, lat = (f.lat * 1e6).rounded() / 1e6

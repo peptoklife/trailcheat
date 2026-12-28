@@ -132,7 +132,7 @@
       return true;
     },
     match: async function (q, o) {
-      await ready;
+      try { await ready; } catch (e) { return undefined; }        // nothing saved can be read: then it comes from its server. open() still fails, so the list never looks empty
       if (o && o.cacheName) return byName[o.cacheName] ? byName[o.cacheName].match(q) : undefined;
       var u = key(q), names = Object.keys(byName);
       for (var i = 0; i < names.length; i++) if (byName[names[i]].has.has(u)) { var hit = await byName[names[i]].match(u); if (hit) return hit; }

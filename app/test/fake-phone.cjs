@@ -18,12 +18,12 @@ exports.start = function (www, data) {
   // One line more in an index; a line cut off by a crash must not eat it
   const add = (c, line) => { const i = path.join(dir(c), 'index'), had = fs.existsSync(i) ? fs.readFileSync(i, 'utf8') : ''; fs.appendFileSync(i, (had && !had.endsWith('\n') ? '\n' : '') + line + '\n'); };
   // Files no line names: a save or a replacement that was cut off. The list of files is read BEFORE the index, so a file saved meanwhile is safe.
-  const tidy = (c) => { const files = fs.readdirSync(path.join(off, c)), i = path.join(off, c, 'index'), text = fs.existsSync(i) ? fs.readFileSync(i, 'utf8') : '', named = new Set(text.match(/"f":"[0-9a-f]{28}"/g) || []);
-    for (const f of files) if (f.endsWith('.part') || (/^[0-9a-f]{28}$/.test(f) && !named.has(`"f":"${f}"`))) fs.rmSync(path.join(off, c, f)); return text; };
+  const tidy = (c, cut) => { const files = fs.readdirSync(path.join(off, c)), i = path.join(off, c, 'index'), text = fs.existsSync(i) ? fs.readFileSync(i, 'utf8') : '', named = new Set(text.match(/"f":"[0-9a-f]{28}"/g) || []);
+    for (const f of files) if (f.endsWith('.part') ? cut : (/^[0-9a-f]{28}$/.test(f) && !named.has(`"f":"${f}"`))) fs.rmSync(path.join(off, c, f)); return text; };
   const does = {
     storeOpen() { if (calls.noDisk) throw bad('FILE');
       const caches = {};
-      for (const c of fs.readdirSync(off)) caches[c] = tidy(c);
+      for (const c of fs.readdirSync(off)) caches[c] = tidy(c, true);
       return { path: off, caches };
     },
     storeWrite(o) {
@@ -49,7 +49,7 @@ exports.start = function (www, data) {
       const old = o.old && file(o.cache, o.old); fs.renameSync(p + '.part', p); if (calls.crash) throw new Error('closed here'); add(o.cache, o.line); if (old) fs.rmSync(old, { force: true }); return {};
     },
     storeRemove(o) { const p = file(o.cache, o.file); add(o.cache, o.line); fs.rmSync(p, { force: true }); return {}; },
-    storeIndex(o) { fs.writeFileSync(path.join(dir(o.cache), 'index'), o.text); tidy(o.cache); return {}; },
+    storeIndex(o) { fs.writeFileSync(path.join(dir(o.cache), 'index'), o.text); tidy(o.cache, false); return {}; },
     storeDrop(o) { fs.rmSync(dir(o.cache), { recursive: true, force: true }); return {}; },
     storeFree() { return { free: 20e9 }; },
     keepRead() { if (calls.unread) throw bad('FILE'); return { text: fs.existsSync(kept) ? fs.readFileSync(kept, 'utf8') : '' }; },

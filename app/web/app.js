@@ -150,7 +150,7 @@
     var u = new URL(a.href, window.location.href), path = pathOf(u.href.split(/[?#]/)[0]);
     if (u.protocol === 'blob:' || u.protocol === 'data:') return;       // a file made on the phone
     if (path !== null && Object.prototype.hasOwnProperty.call(PAGES, path)) { e.preventDefault(); window.location.href = ROOT + PAGES[path] + u.hash; return; }
-    if (path !== null) u = new URL(path + u.hash, A.site);
+    if (path !== null) u = new URL(path + u.search + u.hash, A.site);
     if (!/^https?:$/.test(u.protocol)) return;       // sms: and the like: the phone knows what to do
     e.preventDefault();
     A.open(u.href).catch(function () { if (window.BCM && window.BCM.toast) window.BCM.toast('That page did not open.', true); });

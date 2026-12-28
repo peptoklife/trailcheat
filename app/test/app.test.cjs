@@ -189,6 +189,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const list = fs.readFileSync(path.join(dir, 'index'), 'utf8');
     tel.calls.noDisk = true; await again(); await a.page.waitForFunction(() => window.BCM.map.style && window.BCM.map.style._loaded); await wait(500);      // no signal in this part, so no roads
     assert.strictEqual(fs.readFileSync(path.join(dir, 'index'), 'utf8'), list); assert.deepStrictEqual(a.seen.errors.splice(0).filter((e) => !/due to access control checks/.test(e)), []);      // those were cut off with the page before
+    await a.context.close(); a = await open('', true);                                    // the disk still fails, but there is signal: the map's pictures come from their servers
+    assert.deepStrictEqual(await a.page.evaluate(() => Promise.all(['basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/10/368/175', 's3.amazonaws.com/elevation-tiles-prod/terrarium/10/175/368.png'].map((u) => fetch('https://' + u).then((r) => r.status, String)))), [200, 200]);
     tel.calls.noDisk = false; await again(); assert.strictEqual(await get(a.page), '["three"]');
   });
   await check('license texts open over the app, never instead of it', async () => {
