@@ -57,7 +57,7 @@
     var pts = p.pts.filter(function (q) { return q && isFinite(q.lat) && isFinite(q.lng) && landOf(q); }).filter(function (q, i, all) { return landOf(q) === landOf(all[0]); }).slice(0, MOST).map(function (q) {
       return { lat: +(+q.lat).toFixed(5), lng: +(+q.lng).toFixed(5), name: clean(q.name, 60), straight: !!q.straight };
     });
-    return { id: clean(p.id, 20) || Date.now().toString(36), name: clean(p.name, 60), kind: !KINDS[p.kind] ? 'car' : fits(p.kind, landOf(pts[0])) ? p.kind : 'foot', day: /^\d{4}-\d\d-\d\d$/.test(p.day) ? p.day : '', pts: pts };
+    return { id: clean(p.id, 20) || Date.now().toString(36), name: clean(p.name, 60), kind: !KINDS[p.kind] ? 'car' : fits(p.kind, landOf(pts[0])) ? p.kind : 'foot', day: /^\d{4}-\d\d-\d\d$/.test(p.day) ? p.day : '', pts: pts, choose: p.choose === true };      // choose: nobody has said yet how they travel
   }
   function keep() {
     if (!cur) return;
@@ -76,8 +76,8 @@
   } catch (e) { trips = []; }
   function fresh() {
     var ride = B.ride && B.ride();
-    if (B.region().id === 'CH') return { id: Date.now().toString(36), name: '', kind: cur && land() === 'CH' ? cur.kind : 'foot', day: '', pts: [] };
-    return { id: Date.now().toString(36), name: '', kind: B.mode || (ride && KINDS[ride.kind] ? ride.kind : cur ? cur.kind : 'car'), day: ride && ride.day > today() ? ride.day : '', pts: [] };
+    if (B.region().id === 'CH') return { id: Date.now().toString(36), name: '', kind: B.mode || (cur && land() === 'CH' ? cur.kind : 'foot'), day: '', pts: [], choose: !B.mode };
+    return { id: Date.now().toString(36), name: '', kind: B.mode || (ride && KINDS[ride.kind] ? ride.kind : cur ? cur.kind : 'car'), day: ride && ride.day > today() ? ride.day : '', pts: [], choose: !B.mode };
   }
 
   // ---- Finding the way
@@ -95,11 +95,12 @@
     return areas;
   }
   function failed(text) { state = 'failed'; legs = null; gone = text; show(); draw(); }
+  // No way is looked for until the visitor has said how they travel: a route for a car would be a guess (and for a hiker, wrong).
   function find() {
     clearTimeout(timer);
     legs = null; gone = null;
     var id = ++asked;
-    if (!cur || cur.pts.length < 2) { state = ''; show(); draw(); return; }
+    if (!cur || cur.pts.length < 2 || cur.choose) { state = ''; show(); draw(); return; }
     state = 'busy';
     show(); draw();
     timer = setTimeout(function () {
@@ -328,7 +329,7 @@
     $('plan-help').hidden = n > 1;
     $('plan-help').textContent = n ? 'Now add the next place.' : 'Pick a start, then each place on the way. You can also tap any spot on the map and choose “Add to trip”.';
     var checking = false, ok = t && state === 'done', any = ok && (t.road > 0 || t.straight > 0);
-    out.hidden = n < 2; sub.hidden = true; sub.textContent = '';
+    out.hidden = n < 2 || !!cur.choose; sub.hidden = true; sub.textContent = '';
     if (n > 1) {
       out.textContent = state === 'busy' ? 'Finding the way…' : state === 'failed' ? gone : !t ? '' :
         (any ? miles(t.road + t.straight + t.off) + (legs.length > 1 ? ' in ' + legs.length + ' legs' : '') : 'No connected route') + (any && t.open ? ', ' + (t.open === 1 ? 'one leg' : t.open + ' legs') + ' without a route' : '');
@@ -380,7 +381,7 @@
       if (s.narrow > 0) note(miles(s.narrow) + ' of trail for vehicles 62 inches wide or less only. The trail signs do not show the width.', true);
       if (s.wide > 0) note(miles(s.wide) + ' follow a route that the Forest Service lists only for 4x4s over 50 inches wide. A width limit may keep yours out: check the printed map.', true);
       if (s.clear > 0) note(miles(s.clear) + ' are listed for high-clearance vehicles that day, not for low passenger cars.', true);
-      if (s.width > 30) note(miles(s.width) + ' of trail with no recorded width: a wide machine may not fit.', true);
+      if (s.width > 30) note(miles(s.width) + ' of trail where a wide machine may not fit: the width is limited or not recorded.', true);
       if (t.gates) note(t.gates + (t.gates === 1 ? ' mapped gate or barrier.' : ' mapped gates or barriers.') + ' Others may exist.', true);
       if (t.fords) note(t.fords + (t.fords === 1 ? ' creek crossing without a bridge is' : ' creek crossings without a bridge are') + ' mapped.', true);
       if (land() === 'CH') note('Closed trails and roads in Switzerland are not on this map: read the signs, and ask before you go.', true);
@@ -420,7 +421,7 @@
       t.feats.forEach(function (f) { has[f.properties.kind] = true; });
       Array.prototype.forEach.call($('plan-key').children, function (li) { li.hidden = !has[li.dataset.kind]; });
     }
-    $('plan-words').hidden = n < 2;
+    $('plan-words').hidden = n < 2 || !!cur.choose;
     $('plan-words').textContent = words() + ' This is a plan to follow on the map, not turn-by-turn or voice navigation.';
     var hard = bar.querySelector('#plan-key [data-kind=bare]');
     hard.lastChild.textContent = land() === 'CH' ? 'Alpine trail, or no clear record: read the notes first' : 'No clear record for your vehicle: check first';
@@ -438,7 +439,8 @@
     ['plan-follow', 'plan-climb', 'plan-gpx'].forEach(function (id) { $(id).disabled = !any; });
     $('plan-follow').disabled = !any || !!t.open || !!t.off || !!t.countyClosed || checking;
     $('plan-gpx').disabled = !any || checking;
-    $('plan-send').disabled = $('plan-see').disabled = !n;
+    $('plan-see').disabled = !n;
+    $('plan-send').disabled = !n || !!cur.choose;             // the link says how to travel
     $('plan-keep').hidden = !cur.loose;
     $('plan-trips-open').textContent = trips.length ? 'My trips (' + trips.length + ')' : '';
     $('plan-trips-open').hidden = !trips.length;
@@ -486,11 +488,8 @@
     if (B.stand && B.stand.on()) { B.toast('Leave the standing view first.', true); return false; }
     B.only('plan');
     if (B.directoryPending()) B.completeDirectory();
-    if (!cur) {
-      cur = fresh();
-      cur.choose = !B.mode;
-    }
-    if (B.mode && !cur.pts.length) {
+    if (!cur) cur = fresh();
+    if (B.mode && (!cur.pts.length || cur.choose)) {
       cur.choose = false;
       cur.kind = B.mode;
     }
@@ -551,7 +550,8 @@
   B.actions.push({ icon: 'trip', label: 'Add to trip', show: function (c) { return !c.closed; }, run: function (c) {
     var name = c.name || (c.source === 'sites' || c.source === 'lakes' ? c.props.name : '');
     if (!open()) return;
-    if (add(c.lngLat, name)) { if (cur.pts.length > 1) look(); else B.toast('Added as the start of the trip. Now add the next place.'); }
+    if (add(c.lngLat, name)) { if (cur.pts.length > 1) look();
+      if (cur.choose) B.toast('Added to the trip. Now choose how you are traveling.'); else if (cur.pts.length < 2) B.toast('Added as the start of the trip. Now add the next place.'); }
   } });
 
   // ---- My trips
@@ -562,7 +562,7 @@
       var row = el('div', '', 'plan-trip', box);
       var b = button(t.name || (t.pts[0].name || 'Trip') + (t.pts.length > 1 ? ' to ' + (t.pts[t.pts.length - 1].name || spot(t.pts[t.pts.length - 1])) : ''), 'trip', function () { cur = t; legs = null; if (t.pts.length) B.unitsFor(t.pts[0]); keep(); go('main'); find(); look(); }, row);
       if (cur && t.id === cur.id) b.setAttribute('aria-current', 'true');
-      el('small', t.pts.length + (t.pts.length === 1 ? ' point' : ' points') + ', ' + (landOf(t.pts[0]) === 'CH' && t.kind === 'car' ? 'Car' : KINDS[t.kind][0].replace(/,.*/, '')), '', b);
+      el('small', t.pts.length + (t.pts.length === 1 ? ' point' : ' points') + ', ' + (t.choose ? 'way of traveling not chosen yet' : landOf(t.pts[0]) === 'CH' && t.kind === 'car' ? 'Car' : KINDS[t.kind][0].replace(/,.*/, '')), '', b);
       var x = button('', 'remove', function () {
         if (sure !== t) { sure = t; x.classList.add('plan-sure'); x.setAttribute('aria-label', 'Tap again to delete this trip'); B.toast('Tap the bin again to delete “' + b.firstChild.textContent + '”.'); return; }
         trips.splice(trips.indexOf(t), 1);
@@ -576,7 +576,7 @@
   $('plan-trips-open').addEventListener('click', function () { go('trips'); });
   $('plan-new').addEventListener('click', function () {
     if (trips.length >= TRIPS) { B.toast(TRIPS + ' trips is the most this map keeps. Delete one first.', true); return; }
-    cur = fresh(); cur.choose = !B.mode; legs = null; go('main'); find();
+    cur = fresh(); legs = null; go('main'); find();
     (cur.choose ? $('trip-activities').firstElementChild : $('plan-add-tap')).focus();
   });
   $('plan-keep').addEventListener('click', function () {
@@ -620,7 +620,7 @@
       tracks: (t.roads.length ? [{ name: called(), desc: about, segs: t.roads }] : []).concat(t.lines.length ? [{ name: 'Straight lines, not a road or trail', segs: t.lines }] : []) });
   });
   function link() {                      // after the #: never reaches a server
-    return window.location.origin + '/map#trip=1~' + cur.kind + '~' + encodeURIComponent(cur.name) + '~' + cur.pts.map(function (p) {
+    return window.location.origin + '/map#trip=1~' + cur.kind + '~' + encodeURIComponent(cur.name) + '~' + (dayOf(cur) > today() ? cur.day + '~' : '') + cur.pts.map(function (p) {
       return p.lat.toFixed(5) + ',' + p.lng.toFixed(5) + ',' + (p.straight ? 1 : 0) + ',' + encodeURIComponent(p.name);
     }).join('~');
   }
@@ -637,8 +637,8 @@
     if (!m) return;
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     try {
-      var f = m[1].replace(/%7E/gi, '~').split('~').map(decodeURIComponent);
-      var t = read({ kind: f[0], name: f[1], pts: f.slice(2).map(function (s) { var q = s.split(','); return { lat: parseFloat(q[0]), lng: parseFloat(q[1]), straight: q[2] === '1', name: q.slice(3).join(',') }; }) });
+      var f = m[1].replace(/%7E/gi, '~').split('~').map(decodeURIComponent), dated = /^(\d{4}-\d\d-\d\d)?$/.test(f[2] || 'x') ? f.splice(2, 1)[0] : '';      // the day it is planned for: seasons and closures go by it. Links without one: today
+      var t = read({ kind: f[0], name: f[1], day: dated, pts: f.slice(2).map(function (s) { var q = s.split(','); return { lat: parseFloat(q[0]), lng: parseFloat(q[1]), straight: q[2] === '1', name: q.slice(3).join(',') }; }) });
       if (!t || !t.pts.length) throw new Error('empty');
       t.loose = true;
       var lost = f.length - 2 - t.pts.length;

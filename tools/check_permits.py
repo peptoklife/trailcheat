@@ -8,7 +8,7 @@ wilderness), "not" (names that start the same and are not meant), "box" (west, s
 only: said there too), "road" (also said to
 trips by car), "land" (also said on a tap on land of these names or, where it has none, of this kind), "parts" (several boxes for a long place; "box" is the one around them).
 "from": whose words these are, where it was not simply an official page read by us (said instead of "Read on the official page"); "alert": one sentence
-for hours or closed ground without an outline, and "marks" ([lng, lat, words] at a staging area): js/place-alerts.js puts them on the map and on the riding card.
+for hours or closed ground without an outline, and "marks" ([lng, lat, words] at a staging area): js/place-alerts.js puts them on the map and on the riding card; "along": its motor trails carry the words "No motor vehicles from sunset to sunrise"; "trails": said on its trails only, not on roads and streets between them.
 "ride": a riding place. It is said on motor trails, motor routes and roads and to trips with a motor; with "foot" also on hiking trails and to
 walkers and cyclists, with "bike" also to trips by bicycle.
 "states": what a state asks of an off-highway vehicle, one sentence each ("say", "by", "link", "more", "read"). A state that is not there gets
@@ -89,10 +89,10 @@ def main():
         parts = h.get("parts", [h["box"]])
         if any(not (b[0] < b[2] and b[1] < b[3]) for b in parts) or [f(b[i] for b in parts) for i, f in enumerate((min, min, max, max))] != h["box"]:
             wrong("its parts do not fit its box")
-        if any(h.get(k, 1) != 1 for k in ("ride", "foot", "bike", "road", "wild")):
+        if any(h.get(k, 1) != 1 for k in ("ride", "foot", "bike", "road", "wild", "along", "trails")):
             wrong("a switch is 1 or not there")
-        if (h.get("foot") or h.get("bike") or h.get("parts")) and not h.get("ride"):
-            wrong("foot, bike and parts are for riding places")
+        if (h.get("foot") or h.get("bike")) and not h.get("ride"):
+            wrong("foot and bike are for riding places")
         for url in [h["link"]] + [m[1] for m in h.get("more", [])]:
             if not re.match(r"https://[a-z0-9.-]+/", url) or url.split("/")[2] not in hosts:
                 wrong(f"{url} is not on a host js/permits.js allows")
@@ -113,7 +113,7 @@ def main():
             wrong(f"no square {h['area']}")
             continue
         found = []
-        for name in MOTOR if h.get("ride") else ("trails",):
+        for name in ([m for m in MOTOR if not h.get("trails") or m.endswith("trails")] if h.get("ride") else ("trails",)):
             key = h["area"], name
             if key not in kept:
                 kept[key] = lines_of(areas[h["area"]], store, name)
