@@ -247,6 +247,11 @@ S("state-park-closures", "national", "State parks of Arizona, California, Colora
   "Facts from the states’ public pages, in our own words: no text and no pictures were copied. Texas asks to be linked and named. The parks’ pages and the signs decide.",
   None, "Arizona State Parks and Trails; California State Parks; Colorado Parks and Wildlife; New Mexico State Parks; North Carolina State Parks; Texas Parks and Wildlife Department; Washington State Parks", "December 28, 2026",
   ("azstateparks.com", "www.parks.ca.gov", "cpw.state.co.us/state-parks", "wwwapps.emnrd.nm.gov", "www.ncparks.gov", "tpwd.texas.gov/state-parks", "parks.wa.gov"), "Typed in by hand; each entry links its page.", "not stated", "layers/permits.json")
+S("blm-closures-colorado", "CO", "BLM Colorado: seasonal closures", "https://www.blm.gov/programs/recreation/recreation-activities/colorado/closures",
+  "The ground BLM closes in winter and spring, such as Grandview Ridge at Durango, Jumbo Mountain at Paonia and The Crown at Carbondale, with its days.",
+  "As is, with no warranty. BLM asks to be cited and to be told apart from any changes. Use here does not mean that BLM endorses this site. BLM's own pages and signs decide.",
+  "https://gis.blm.gov/coarcgis/rest/services/recreation/BLM_CO_Seasonal_Closures/MapServer", "Bureau of Land Management, Colorado", "December 28, 2026",
+  ("gis.blm.gov/coarcgis/rest/services/recreation", "www.blm.gov/programs/recreation"), "Outlines made simpler (by about 40 m, in the Gunnison Basin about 150 m); the words are ours; days from the office pages where these differ.", "conditions", "layers/permits.json")
 S("county-passes", "CO", "San Miguel County and San Juan County: mountain passes", "https://www.sanmiguelcountyco.gov/406/Pass-Conditions",
   "Winter closures of Imogene, Black Bear, Ophir, Engineer, Cinnamon and Corkscrew passes, Last Dollar Road and San Juan County’s backcountry roads.",
   "Facts read on the counties’ pages; no terms for such use were found. San Juan County’s list (sanjuancounty.colorado.gov/road) was read on December 27, 2026.",
