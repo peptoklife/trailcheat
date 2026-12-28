@@ -2,6 +2,22 @@
 // embedded map can open elsewhere, so only warm the default road file here.
 (function () {
   'use strict';
+  // Even if the map script itself failed to arrive, leave a way to retry.
+  function checkStartup() {
+    var status = document.getElementById('map-startup');
+    if (!status) return;
+    if (window.BCM && window.BCM.map) {
+      status.remove();
+      return;
+    }
+    status.classList.add('failed');
+    status.querySelector('span').textContent = 'The map could not load. Check your signal and try again.';
+    var retry = status.querySelector('button');
+    retry.hidden = false;
+    retry.addEventListener('click', function () { window.location.reload(); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', checkStartup, { once: true });
+  else checkStartup();
   if (window.mapStart) return;
   var start = window.mapStart = {};
   start.areas = fetch('layers/areas.json', { cache: 'no-cache' }).then(function (r) {

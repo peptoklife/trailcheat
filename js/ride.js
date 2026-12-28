@@ -29,6 +29,7 @@
   // BLM words like "Closed March 1 - June 15". A closure for part of the day counts as closed: better left out than wrong.
   // Every closure in the note counts. Words these lines cannot read: left out, not guessed. ("Motorcycles only" is for filters(); "kinds not listed" is drawn dashed.)
   // Also for js/files.js: 'closed', 'unclear' (words it cannot read), 'width' (a UTV over 50 in: it may or may not fit) or ''. js/plan-worker.js reads them the same way.
+  function month(w) { return MONTHS.map(function (m) { return m.slice(0, 3); }).indexOf(w.slice(0, 3).toLowerCase()) + 1; }      // "Dec" too, as in js/plan-worker.js; 0: no month
   function closedNote(note, d, kind) {
     var shut = false, tight = false, width = { motorcycle: 0, atv: 50, utv: 51 };
     var rest = note.replace(/\b(BLM|State record|Park rule): /g, '').replace(ASK, '').replace(/only vehicles (\d+) inches wide or less/gi, function (all, inches) {
@@ -39,19 +40,52 @@
       if (kind !== 'car') shut = true;       // a dirt bike as sold has no plate
       return '';
     }).replace(/closed (\w+) (\d+) - (\w+) (\d+)/gi, function (all, m1, d1, m2, d2) {
-      var a = (MONTHS.indexOf(m1.toLowerCase()) + 1) * 100 + +d1, b = (MONTHS.indexOf(m2.toLowerCase()) + 1) * 100 + +d2;
+      var a = month(m1) * 100 + +d1, b = month(m2) * 100 + +d2;
       if (a < 100 || b < 100 || (a <= b ? d >= a && d <= b : d >= a || d <= b)) shut = true;
       return '';
     }).replace(/(motorcycles|atvs) only|motor vehicles allowed, kinds not listed|\d+(:\d+)? ?[ap]\.?m\b\.?/gi, '');
     return shut ? 'closed' : /[a-z0-9]/i.test(rest) ? 'unclear' : tight ? 'width' : '';
   }
   B.closedNote = closedNote;
+  // The days a note's own dates leave open ("Closed December 1 - April 15": "04/16-11/30"), when the day d is not one of them; null when it is, or without dates.
+  // For the vehicle rows of the popup and the saved file: on such a day they never say "listed".
+  function openRest(note, d) {
+    var year = [], shut = {}, hit = '', out = [], two = function (n) { return (n < 10 ? '0' : '') + n; };
+    for (var m = 1; m <= 12; m++) for (var i = 1; i <= new Date(2024, m, 0).getDate(); i++) year.push(m * 100 + i);
+    (note || '').replace(/closed (\w+) (\d+) - (\w+) (\d+)( \d+(?::\d+)? ?[ap]\.?m\b)?/gi, function (all, m1, d1, m2, d2, hour) {      // hour: "5:00AM - 9:00AM"
+      var a = month(m1) * 100 + +d1, b = month(m2) * 100 + +d2;
+      if (a < 100 || b < 100) return '';
+      var within = function (n) { return a <= b ? n >= a && n <= b : n >= a || n <= b; };
+      if (within(d) && hit !== 'all') hit = hour ? 'part' : 'all';
+      year.forEach(function (n) { if (within(n)) shut[n] = 1; });
+      return '';
+    });
+    if (!hit) return null;
+    year.forEach(function (n, k) {
+      if (shut[n]) return;
+      if (!k || shut[year[k - 1]]) out.push([n, n]);
+      out[out.length - 1][1] = n;
+    });
+    if (out.length > 1 && out[0][0] === 101 && out[out.length - 1][1] === 1231) out[0][0] = out.pop()[0];      // over New Year: one season
+    return { part: hit === 'part', days: out.filter(function (r) { return r[0] !== 229 || r[1] !== 229; }).map(function (r) { return [r[0] === 229 ? 301 : r[0], r[1] === 229 ? 228 : r[1]].map(function (n) { return two(Math.floor(n / 100)) + '/' + two(n % 100); }).join('-'); }).join(',') };
+  }
+  // What stands where "listed" would: '' (nothing is closed that day) or "closed today, listed 04/16 to 11/30". given: { day: 1227, text: 'Dec 27, 2026' } of a saved file
+  B.closedWords = function (note, given) {
+    var picked = on && day.value && day.value !== today(), t = today().split('-'), d = given ? given.day : picked ? dayNumber() : +t[1] * 100 + +t[2], rest = openRest(note, d);
+    if (!rest) return '';
+    return (rest.part ? 'closed at some hours ' : 'closed ') + (given ? 'on ' + given.text : picked ? 'on ' + VEHICLES.dates(day.value.slice(5).replace('-', '/') + '-' + day.value.slice(5).replace('-', '/')).split(' to ')[0] : 'today') + (rest.days ? (rest.part ? ', listed at all hours ' : ', listed ') + VEHICLES.dates(rest.days) : '');
+  };
   // The trail kind that holds once the note is read too: the note is the stricter of the two. For the popup and js/files.js.
   B.useFits = function (p) {
     var note = p.note || '', wide = (note.match(/only vehicles \d+ inches wide or less/gi) || []).map(function (w) { return +/\d+/.exec(w)[0]; });
     if (/motorcycles only|not for motor vehicles/i.test(note) || (wide.length && Math.min.apply(null, wide) < 50)) return '';
     if (/street-legal vehicles only/i.test(note)) return wide.length || (p.use && p.use !== 'All vehicles') ? '' : 'Street-legal';
     return (p.use === 'UTV trail' || p.use === 'All vehicles') && (wide.length || /\bATVs only/i.test(note)) ? 'ATV trail' : p.use;
+  };
+  // The width a trail listed for UTVs is limited to, where one over 50 inches may still fit: ", only 65 inches wide or less"
+  B.utvWidth = function (p) {
+    var wide = [0, Math.min.apply(null, ((p.note || '').match(/only vehicles \d+ inches wide or less/gi) || []).map(function (w) { return +/\d+/.exec(w)[0]; }))];      // the smallest of several
+    return isFinite(wide[1]) && wide[1] > 50 && (p.use === 'UTV trail' || p.use === 'All vehicles') && !/(motorcycles|\bATVs|street-legal vehicles) only/i.test(p.note) ? ', only ' + wide[1] + ' inches wide or less' : '';
   };
   function limitsSeen() {                    // every BLM limit on the roads and motor trails now loaded
     var seen = {};
@@ -88,7 +122,7 @@
     // The Rubicon Trail (tools/riding.py): its county names no classes, so it is dashed for every machine.
     var state = ['any', ['in', ['coalesce', ['get', 'vehicle'], ''], ['literal', ['4x4 route']]], ['all', ['==', ['get', 'status'], 'Open'], ['in', ['coalesce', ['get', 'vehicle'], ''], ['literal', classes[kind]]]]];
     var maybe = ['any', state, ['all', ['!', ['has', 'use']], ['!', ['has', 'vehicle']]], ['all', ['any', ['has', 'by'], ['has', 'via']], ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]];
-    var fits = ['!', ['in', note, ['literal', tight]]], greenRoad = ['all', ['==', ['get', 'open'], true], ['==', ['get', 'kind'], 'open'], ['!', ['in', note, ['literal', shut]]], fits];
+    var fits = ['!', ['in', note, ['literal', tight]]], openRoad = ['all', ['==', ['get', 'open'], true], ['==', ['get', 'kind'], 'open'], ['!', ['in', note, ['literal', shut]]]];
     if (kind === 'utv') maybe.push(['==', ['get', 'use'], 'ATV trail'], ['in', note, ['literal', tight]]);
     var listed = ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]];
     var stateOnly = ['in', 'State record: motor vehicles allowed', note];      // a state's word alone is dashed, never green, whatever kind is named
@@ -97,7 +131,8 @@
     var asked = ['all', ['!=', ['get', 'motor'], true], ['!=', ['get', 'wilderness'], true], ['in', ASK, note], ['!', ['in', note, ['literal', shut]]], ['any', ['!', ['has', 'use']], listed]];
     // open: BLM's plan lists the road as open to every motor vehicle. Those are drawn green, so they leave the plain roads.
     return { roads: ['all', ['!=', ['get', 'kind'], 'closed'], ['!=', ['get', 'open'], true], ['any', ['!', ['in', note, ['literal', shut]]], ['all', ['==', ['get', 'kind'], 'main'], ['!', ['in', note, ['literal', dated]]]]]],
-      open: greenRoad.concat([sure]), askOpen: greenRoad.concat([doubt]), agency: agency, ask: ask, blm: motor.concat([fits, ['!', ['has', 'by']], ['!', ['has', 'via']], ['!', stateOnly], listed, sure]),
+      open: openRoad.concat([fits, sure]), askOpen: openRoad.concat([['any', doubt, ['!', fits]]]),      // a width limit over 50 inches: a UTV may not fit, dashed as on the trails and warned about by the planner
+       agency: agency, ask: ask, blm: motor.concat([fits, ['!', ['has', 'by']], ['!', ['has', 'via']], ['!', stateOnly], listed, sure]),
       unsure: ['any', motor.concat([['!', ['any', ['has', 'by'], ['has', 'via']]], listed, doubt]), motor.concat([kind === 'car' ? ['any', state, ['all', ['any', ['has', 'by'], ['has', 'via']], listed]] : maybe]), kind === 'car' ? asked.concat([['has', 'use']]) : asked] };
   }
   // ---- A closure wins over a record. The parts of these lines that lie under a closure on our copies of the lists (js/closures.js, js/forest-orders.js), on the

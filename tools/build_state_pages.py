@@ -23,7 +23,7 @@ import place_facts
 from sources import NATIONAL_ONLY
 
 LATER = {"OH", "MD"}          # only corners of squares reach into them
-from state_pages_text import PLACES, STATES
+from state_pages_text import EDGE, PLACES, STATES
 
 ROOT = place_facts.ROOT
 SITE = "https://trailcheat.com"
@@ -229,6 +229,10 @@ def page(path, title, about, crumbs, body):
 """
 
 
+USE_WORDS = {"kind not given": "with no kind given", "all vehicles": "for all vehicles", "motorcycle single track": "of motorcycle single track"}
+TRACK_WORDS = {"special rules": "under special rules", "class not given": "with no class given"}
+
+
 def fact_list(t, state=None):
     """The counts at the top. Only what is there gets a line."""
     rows = []
@@ -236,18 +240,18 @@ def fact_list(t, state=None):
     def row(n, words):
         rows.append(f"    <div><dt>{words}</dt><dd>{n}</dd></div>")
     if t["road"] >= 1:
-        row(num(t["road"]) + " mi", "of roads on the Forest Service’s motor vehicle use maps" + (f", {num(t['road_dates'])} of them with dates" if t["road_dates"] >= 1 else "")
-            + (f"; {num(t['road_street'])} are for highway-legal vehicles only" if t["road_street"] >= 0.1 * t["road"] else ""))
+        row(num(t["road"]) + " mi", "of roads on the Forest Service’s motor vehicle use maps" + (f", {num(t['road_dates'])} mi of them with dates" if t["road_dates"] >= 1 else "")
+            + (f"; {num(t['road_street'])} mi are for highway-legal vehicles only" if t["road_street"] >= 0.1 * t["road"] else ""))
     if t["track"] >= 1:
         kinds = [(k, v) for k, v in sorted(t["track_kind"].items(), key=lambda x: -x[1]) if v >= 0.5]
-        row(num(t["track"]) + " mi", "of Forest Service motor trails: " + ", ".join(f"{num(v)} {k}" for k, v in kinds) + (f". {some(round(t['track_dates']), 'mile carries', 'miles carry')} dates" if t["track_dates"] >= 1 else ""))
+        row(num(t["track"]) + " mi", "of Forest Service motor trails: " + ", ".join(f"{num(v)} mi {TRACK_WORDS.get(k, 'for ' + k)}" for k, v in kinds) + (f". {some(round(t['track_dates']), 'mile carries', 'miles carry')} dates" if t["track_dates"] >= 1 else ""))
     if t["motor"] >= 1:
         use = [(k.lower().replace("atv", "ATV").replace("utv", "UTV") if k else "kind not given", v) for k, v in sorted(t["motor_use"].items(), key=lambda x: -x[1]) if v >= 0.5]
-        kinds = "" if [k for k, _ in use] in ([], ["kind not given"]) else ": " + ", ".join(f"{num(v)} on {k}s" if k.endswith("trail") else f"{num(v)} {k}" for k, v in use)
+        kinds = "" if [k for k, _ in use] in ([], ["kind not given"]) else ": " + ", ".join(f"{num(v)} mi on {k}s" if k.endswith("trail") else f"{num(v)} mi {USE_WORDS.get(k, k)}" for k, v in use)
         row(num(t["motor"]) + " mi", "of other motor trails, from BLM, state and volunteer records" + kinds)
     if t["hike"] >= 1:
         wild = sum(v[1] for v in t["wild"].values())
-        row(num(t["hike"]) + " mi", "of other trails, with no motor use on record" + (f"; {num(wild)} of them inside wilderness" if wild >= 1 else ""))
+        row(num(t["hike"]) + " mi", "of other trails, with no motor use on record" + (f"; {num(wild)} mi of them inside wilderness" if wild >= 1 else ""))
     if t["wild"]:
         row(str(len(t["wild"])), "wilderness" + ("es" if len(t["wild"]) > 1 else "") + ", closed to motor vehicles and bicycles")
     if t["camp"] + t["camp_osm"]:
@@ -283,7 +287,7 @@ def forest_rows(t):
 
 
 # Where the map has lists of closures (js/closures.js, js/forest-orders.js). A state that is not here has none.
-LISTS = {"AZ": "the national forests in Arizona", "NM": "the national forests in New Mexico", "NV": "the Humboldt-Toiyabe National Forest in Nevada",
+LISTS = {"AZ": "the national forests in Arizona", "NM": "the national forests in New Mexico", "OR": "fire and other emergency closures in Oregon’s national forests", "WA": "fire and other emergency closures in Washington’s national forests", "NV": "the Humboldt-Toiyabe National Forest in Nevada",
             "UT": "the national forests in Utah except the Ashley", "WY": "the Bridger-Teton and Caribou-Targhee national forests in western Wyoming",
             "ID": "the national forests of southern Idaho, and Idaho Parks and Recreation’s list for the state"}
 # What js/county-closures.js holds. Not a list of the Forest Service's, so a sentence of its own.
@@ -315,8 +319,9 @@ def warnings(states, t, whitman=True):
     return '  <div class="callout">\n    <strong>Please read before you go</strong>\n    <ul>\n' + "\n".join(f"      <li>{x}</li>" for x in li) + '\n    </ul>\n    <a href="/#map-notes">All map notes</a>\n  </div>'
 
 
-def sources(states):
-    own = [c for s in states for c in STATES[s]["credits"]]
+def sources(states, squares):
+    """squares: those the page counts. One can hold the edge of a state that has no page of its own (Ohio, Maryland): its records are named too."""
+    own = [c for s in states for c in STATES[s]["credits"]] + [c for s in sorted({s for a in squares for s in a["states"]} & set(EDGE)) for c in EDGE[s]]
     common = ["US Forest Service (motor vehicle use maps, trails, recreation sites, snow trails)", "US Geological Survey (topo maps, trails, place names, mines, waters)", "Bureau of Land Management",
               "Wilderness Connect at the University of Montana (wilderness)", "USDA NAIP imagery", "US Census Bureau (state lines)"]
     links = ", ".join(f'<a href="/sources#{STATES[s]["slug"]}">{esc(STATES[s]["name"])}</a>' for s in states)
@@ -407,7 +412,7 @@ def state_page(code, index, facts, maps):
 
 {warnings([code], t)}
 
-{sources([code])}
+{sources([code], squares)}
 """
     about = f"Free {s['name']} trail map: {num(t['road'] + t['track'] + t['motor'])} miles of motor routes, {num(t['hike'])} miles of other trails, campgrounds, public land and wilderness. See what is missing, too."
     return s["slug"], page(s["slug"], f"{s['name']} Trail Map: OHV Routes and Hiking | Trailcheat", about, [("Home", ""), ("Places", "places"), (s["name"], s["slug"])], body), t, holes, ski
@@ -606,7 +611,7 @@ def place_page(p, index, facts, maps, towns):
 
 {warnings(states, t, p['slug'] == 'eagle-cap-wilderness')}
 
-{sources(states)}
+{sources(states, [boxes[a] for a in areas])}
 """
     bits = [f"{num(t['road'] + t['track'] + t['motor'])} miles of motor routes"] * (t["road"] + t["track"] + t["motor"] >= 1) + [f"{num(t['hike'])} miles of other trails"]
     about = f"Free map of {p['name']}, {s['name']}: {' and '.join(bits)}, campgrounds, fuel and what is missing."

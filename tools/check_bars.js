@@ -56,3 +56,23 @@ process.exitCode = bad ? 1 : 0;
   t('high clearance called listed', j && j.say & F.doubt && !(j.say & F.clear));
   t('passenger cars without the warning', V.doubted('mvum_roads', V.settle(V.barred({ symbol: '1', car: '01/01-12/31', undated: 'high', state: 'Wide trail: UTVs, ATVs and motorcycles' }))) === 'c');
 }
+// BLM lists it, and Idaho Parks adds a season: every place says "not certain" on an open day, and out of season it is shut
+{
+  const t = (n, ok) => { if (!ok) { console.log('BAD', n); process.exitCode = 1; } }, note = 'State record: Closed January 1 - July 31', row = JSON.stringify;
+  const lets = { 'Motorcycle single track': 'm', 'ATV trail': 'ma', 'UTV trail': 'mau', 'All vehicles': 'cmau' };
+  const lines = Object.keys(lets).map(use => ['trails', { motor: true, use, note }, lets[use]]).concat([['trails', { motor: true, use: 'ATV trail', note: 'BLM: Motorcycles and ATVs. ' + note }, 'ma'], ['roads_added', { open: true, kind: 'open', note }, 'cmau']]);
+  const free = [['trails', { motor: true, use: 'ATV trail', note: 'BLM: Closed January 1 - July 31' }], ['trails', { motor: true, use: 'ATV trail', by: 'x', note }], ['trails', { motor: true, note }], ['trails', { motor: true, use: 'ATV trail', note: 'State record: motor vehicles allowed, kinds not listed' }]];
+  const py = JSON.parse(execFileSync('python3', ['-c', 'import sys,json; sys.path.insert(0,"tools"); import build_routes; print(json.dumps([build_routes.bars(p) for p in json.load(sys.stdin)]))'], { cwd: ROOT, input: row(lines.concat(free).map(l => l[1])) }));
+  lines.forEach(([l, p, who], i) => {
+    t('no bars: ' + row(p), V.barred({ ...p }).bars === 'cmau' && py[i] === 'cmau');                 // js/ride.js draws it dashed by these
+    t('popup without the warning: ' + row(p), V.doubted(l, V.barred({ ...p })) === who.split('').sort((a, b) => 'cmau'.indexOf(a) - 'cmau'.indexOf(b)).join(''));
+    if (/^BLM/.test(p.note)) return;
+    const r = ['B', '', p.use || 'road', p.note, 'cmau'];
+    Object.keys(kinds).filter(k => who.includes(kinds[k])).forEach(k => {
+      const j = W.judge(['track', {}], r, 1, k, 815);
+      t('planner, open day: ' + k + row(r), j && j.say & F.doubt && !(j.say & (F.listed | F.norec)));
+      t('planner, closed day: ' + k + row(r), W.judge(['track', {}], r, 1, k, 515) === null);
+    });
+  });
+  free.forEach(([, p], i) => t('bars without a reason: ' + row(p), !V.barred({ ...p }).bars && !py[lines.length + i]));
+}

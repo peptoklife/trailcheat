@@ -7,6 +7,7 @@
 var VEHICLES = (function () {
   'use strict';
   var YEAR = '01/01-12/31', NO = 'not allowed', UNKNOWN = 'unknown, the record gives no dates';
+  var LIMIT = /State record: (?!motor vehicles allowed)/;
   var SOMETIME = 'part of the year, dates not in the record', CLASSES = ['car', 'jeep', 'wide', 'atv', 'motorcycle'];
   var WIDTH50 = ['7', '8', '16', '17'];       // the MVUM's route types for vehicles 50 inches wide or less
   function dates(d) { return d === YEAR ? 'all year' : d ? d.replace(/-/g, ' to ').replace(/,/g, ' and ') : NO; }
@@ -53,7 +54,9 @@ var VEHICLES = (function () {
   // same way for the planner: change both.
   function barred(p) {
     var out = '', said = p.said || '', dated = CLASSES.some(function (k) { return p[k] && p[k] !== YEAR; }) || /\b(closed|open) \w+ \d/i.test(p.note || '');
-    if (!p.state && !said) return p;
+    // BLM lists it and Idaho Parks adds a limit of its own, such as a season: also not certain, for every vehicle and on every day (the safe side)
+    if (LIMIT.test(p.note || '') && !p.by && (p.motor && p.use || p.open)) out = 'cmau';
+    if (!p.state && !said && !out) return p;
     String(p.state || '').split(' / ').forEach(function (s) {
       out += /^(Not for motor|Foot and horse)/i.test(s) || (/part of the year/i.test(s) && !dated) ? 'cmau' : /^Highway-legal/i.test(s) ? 'mau' : /^Motorcycles only/i.test(s) ? 'cau' : /^Vehicles 50/i.test(s) ? 'cu' : /^Wide trail/i.test(s) ? 'c' : '';
     });

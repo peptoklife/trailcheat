@@ -72,6 +72,9 @@ def tidy(name):
 
 # Not the name of a trail to list: roads kept in a trail list, winter trails, lines nobody named.
 NO_TRAIL = re.compile(r"\b(road|rd|highway|hwy|unknown|unmarked|unnamed|un-named|snow\w*|snomo\w*|sno|sm|access|connector|ski|ditch|ohv|atv|orv|motorcycle|mc|4wd|jeep)\b|^(trail|path|the trail)$|^\W*\d+\W*$", re.I)
+# A city street or a path beside it. Left out of the list of longer trails when only OpenStreetMap has the name; an agency's trail record of that name counts.
+STREET = re.compile(r"\b(street|st|avenue|ave|boulevard|blvd|drive|dr|lane|ln|court|ct|place|pl|parkway|pkwy|circle|terrace|expressway)\.?( (north|south|east|west|[nsew]))?$", re.I)
+VOLUNTEERS = ("O", "CHO")               # the codes of OpenStreetMap's lines (SRC_CODE in build_layers.py)
 
 
 class Counter:
@@ -168,6 +171,8 @@ class Counter:
                 q, s, mi = fs[own[k]]["properties"], of(self.names[state[k]]), float(miles[k])
                 sort(q, s, mi, wild[inside[k]] if inside is not None and inside[k] >= 0 else None, forest[on[k]] if on is not None and on[k] >= 0 else None)
 
+        agency = {tidy(f["properties"].get("name")) for f in load(a["id"], "trails") if f["properties"].get("src") not in VOLUNTEERS}
+
         def trail(q, s, mi, w, fo):
             key = "motor" if q.get("motor") else "hike"          # hike: every other trail; the legend says "motor use not confirmed"
             if key == "motor":
@@ -176,7 +181,7 @@ class Counter:
             if w and key == "hike" and w in s["wild"]:
                 s["wild"][w][1] += mi
             name = tidy(q.get("name"))
-            if name and more and key == "hike" and not NO_TRAIL.search(name):
+            if name and more and key == "hike" and not NO_TRAIL.search(name) and (name in agency or not STREET.search(name)):
                 big["hike"][name] += mi
             if name and more and key == "motor":
                 # one line for each limit: parts of a trail with other limits must not hide behind the first

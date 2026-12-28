@@ -55,6 +55,44 @@ def classes(p):
                                   ("atv", not out["atv"] and named("atv")), ("motorcycle", not out["motorcycle"] and named("motorcycle"))) if blank]
     if undated:
         out["undated"] = " ".join(undated)
+    return corrected(p, out)
+
+
+# The OHV trails at Badin Lake, Uwharrie National Forest. The forest's order 12-01-2005 closes all of them to motor vehicles, bicycles and horses from December 15
+# through March 31 (www.fs.usda.gov/r08/northcarolina/alerts/seasonal-closure-badin-lake-ohv-trails-uwharrie-national-forest), and its list of seasonal closures
+# names each, Slab Pile too (.../northcarolina/about-area/faqs/seasonal-closures; both read 27 Dec 2026). The data gives Slab Pile until December 31 for ATVs, and December 15
+# for motorcycles and on the seven others: a slip in the record, and the order counts. Only that very date is changed: if the service writes another one, it stands as it is.
+BADIN = {"TR79": "SLAB PILE", "TR89": "WOLF DEN", "TR90": "DUTCH JOHN", "TR91": "DICKEY BELL", "TR92": "ROCKY MT", "TR93": "SAWMILL", "TR96": "FALLS DAM", "TR390": "DANIEL"}
+
+
+def badin(p):
+    return p.get("forestname") == "National Forests in North Carolina" and p.get("id") in BADIN and (p.get("name") or "").upper().startswith(BADIN[p["id"]])
+
+
+def badin_trail(name):
+    """OHV trails of the same place that only the trail records have: Lakeview (on the forest's list, as is 91A), and the short links of Dickey Bell and Falls Dam."""
+    return bool(re.search(r"\bOHV\b.*\bTRBL(69|91|96)[A-Z]?$", name or "", re.I))
+
+
+# Two trails of the Wayehutta OHV area, Nantahala National Forest: the lines of the service say open all year. The forest's list of seasonal closures has the whole area under
+# "December 15th- April 1st" (www.fs.usda.gov/r08/northcarolina/about-area/faqs/seasonal-closures, updated December 18, 2026) and its page of the trails says "Seasons of Use
+# April 1 - Dec 15" (.../northcarolina/recreation/trails/wayehutta-ohv-trail-system; both read 27 Dec 2026). The service has a later record of each of the two as well, with no line
+# to draw (objectid 7650729 and 7650677): April 1 to December 15, ATVs and motorcycles, as on the 13 other trails there. So the later one counts, for as long as the older says this.
+WAYEHUTTA = {"TRW10": ("BLANTON BRANCH", "17", "17"), "TRW6A": ("SUNSET RIDGE CONNECTOR", "11", "12")}
+
+
+def later(p):
+    name, old, new = WAYEHUTTA.get(p.get("id"), ("", "", ""))
+    if not name or p.get("forestname") != "National Forests in North Carolina" or (p.get("name") or "").upper() != name or str(p.get("symbol")) != old \
+            or p.get("atv_datesopen") != "01/01-12/31" or p.get("motorcycle_datesopen"):
+        return p
+    return {**p, "symbol": new, "mvum_symbol_name": (p.get("mvum_symbol_name") or "").replace("Yearlong", "Seasonal"), "seasonal": "seasonal",
+            "atv_datesopen": "04/01-12/15", "motorcycle": "open", "motorcycle_datesopen": "04/01-12/15"}
+
+
+def corrected(p, out):
+    if badin(p) and p["id"] == "TR79" and out["atv"] == "04/01-12/31":
+        out["atv"] = "04/01-12/15"
     return out
 
 
@@ -74,7 +112,9 @@ STATE_LINE = (-104.05303, -104.05378, -104.05464, -104.05491, -104.05528, -104.0
 
 def permit(p, layer, g):
     """Which permit words the popup shows (PARKS in js/map.js), for the Black Hills only: https://www.fs.usda.gov/r02/blackhills/recreation/ohv-information,
-    read 26 Dec 2026. Every motorized trail, and the roads open to all vehicles (an unlicensed one needs it there); the rule changes at the state line."""
+    read 26 Dec 2026; and the winter closure at Badin Lake. Every motorized trail, and the roads open to all vehicles (an unlicensed one needs it there); the rule changes at the state line."""
+    if layer == 2 and badin(p):
+        return {"park": "badin"}
     if p.get("forestname") != "Black Hills National Forest" or (layer == 1 and str(p.get("symbol")) not in ("1", "2")):
         return {}
     def past(q):                                          # degrees east of the state line
@@ -94,7 +134,7 @@ def main():
     for layer, name in ((1, "mvum_roads"), (2, "mvum_trails")):
         out, seen, (w, south, e, n) = [], set(), areas.BOX
         for f in fetch_roads.arcgis(MVUM + str(layer), 0.25):
-            p, g = f["properties"], f.get("geometry")
+            p, g = later(f["properties"]), f.get("geometry")
             key = (p.get("id"), p.get("bmp"), p.get("emp"))
             if not g or key in seen:
                 continue
