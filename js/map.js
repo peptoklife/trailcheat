@@ -2057,7 +2057,7 @@
 
   // ---- Coordinates of any spot: right-click, or press and hold on a phone -----
   // Worked out on this device from the map itself. Nothing is sent anywhere.
-  var spot = null, hold = null, holdAt = null, heldAt = 0;
+  var spot = null, mine = null, hold = null, holdAt = null, heldAt = 0;
   // The maps on downloads.html and the area each one covers (west, south, east, north).
   // Keep in step with downloads.html when a sheet is published.
   var RELEASE = 'https://github.com/peptoklife/trailcheat/releases/download/';
@@ -2390,13 +2390,21 @@
     return d;
   }
   function standing() { return !!(window.BCM && window.BCM.stand && window.BCM.stand.on()); }     // js/stand.js
-  function coords(lngLat, point, given) {          // given: what to say, instead of what is drawn there
+  function noRules(el, early) {                   // js/permits.js is not here (yet)
+    var rules = document.createElement('div'), h = el.querySelector('h3');
+    rules.className = 'permit';
+    rules.setAttribute('role', 'status');
+    row(rules, 'Closures and rules', early ? 'loading\u2026' : 'could not be loaded. This place may need a permit or be closed: check with the land manager.');
+    if (h) h.after(rules); else el.prepend(rules);
+    return rules;
+  }
+  function coords(lngLat, point, given) {          // given: makes what to say, instead of what is drawn there
     if (window.BCM && (window.BCM.measuring || window.BCM.busy)) return;      // the measuring line, or sun and shade, has the taps
     var tower = !given && point && towerAt(point);
     if (tower) { lngLat = tower.middle; point = map.project(lngLat); }
     if (standing() && !tower && window.BCM.stand.skyAt(point || map.project(lngLat))) return;
     var text = lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6);
-    var el = given || whatIs({ lngLat: lngLat, point: point || map.project(lngLat), tower: tower && tower.f });
+    var el = given ? given() : whatIs({ lngLat: lngLat, point: point || map.project(lngLat), tower: tower && tower.f });
     var cell = cellAt(lngLat);
     var h = document.createElement(el ? 'h4' : 'h3');
     h.textContent = el ? 'GPS coordinates' : 'Selected location';
@@ -2409,16 +2417,11 @@
     acts.className = 'acts';
     row(el, 'Hidden', hiddenHere(lngLat, el._source));
     // A popup can be up before the scripts that know the rules and closures have run: it says so at once, and is written again when they have
-    var early = document.readyState === 'loading', redo = function () { if (spot === selected) { var same = mine === spot; coords(lngLat, point); if (same) mine = spot; } };
+    // (the map may have moved to make room for the popup: the spot decides, not the place on the screen that was tapped)
+    var early = document.readyState === 'loading', redo = function () { if (spot !== selected) return; var same = mine === spot; coords(lngLat, map.project(lngLat), given); if (same) mine = spot; };
     if (window.BCM.permits) window.BCM.permits.show(el, lngLat, el._props, el._source, function () { if (spot && spot.getElement().contains(el)) fitMenu(); });
-    else {
-      var rules = document.createElement('div');
-      rules.className = 'permit';
-      rules.setAttribute('role', 'status');
-      row(rules, 'Closures and rules', early ? 'loading\u2026' : 'could not be loaded. This place may need a permit or be closed: check with the land manager.');
-      if (el.querySelector('h3')) el.querySelector('h3').after(rules); else el.prepend(rules);
-    }
-    if (early && !given) document.addEventListener('DOMContentLoaded', redo, { once: true });
+    else noRules(el, early);
+    if (early) document.addEventListener('DOMContentLoaded', redo, { once: true });
     if (cell) row(el, 'Cell coverage', cell);
     careHere(el, lngLat);
     if (window.BCM.fires) row(el, 'Active fires', window.BCM.fires.at(lngLat, el._props));
@@ -3181,7 +3184,12 @@
     h.textContent = name;
     el.appendChild(h);
     if (kind) row(el, 'What', kind);
-    if (window.BCM.permits && kind) window.BCM.permits.show(el, lngLat, { name: name, kind: kind, box: box, area: area }, 'search');
+    var told = function () { window.BCM.permits.show(el, lngLat, { name: name, kind: kind, box: box, area: area }, 'search'); };
+    if (kind && window.BCM.permits) told();
+    else if (kind) {
+      var wait = document.readyState === 'loading', rules = noRules(el, wait);
+      if (wait) document.addEventListener('DOMContentLoaded', function () { rules.remove(); if (window.BCM.permits) told(); else noRules(el); }, { once: true });
+    }
     row(el, 'GPS', lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6));
     // The pin stands on the trail that was looked for, so a tap there meets the pin: this is the way to the full popup
     var more = document.createElement('button');
@@ -3289,7 +3297,7 @@
   function goBackcountry(b, direct) {
     showFind(false);
     if (spot) spot.remove();
-    var at = new maplibregl.LngLat(b.point[0], b.point[1]), told = false, tell = function () { if (!told && !spot && map.getBounds().contains(at)) coords(at, null, backcountrySays(b)); told = true; };
+    var at = new maplibregl.LngLat(b.point[0], b.point[1]), told = false, tell = function () { if (!told && !spot && map.getBounds().contains(at)) coords(at, null, function () { return backcountrySays(b); }); told = true; };
     map.stop();
     map.once('moveend', function () { map.once('idle', tell); setTimeout(tell, 6000); });
     map[direct ? 'jumpTo' : 'flyTo']({ center: b.point, zoom: 12.5 });
@@ -3303,7 +3311,7 @@
     var off = function () { told = true; };      // the visitor is on to something else: no card over it
     var tell = function () {
       ['pointerdown', 'keydown', 'wheel'].forEach(function (n) { document.removeEventListener(n, off, true); });
-      if (!told && !spot && map.getBounds().contains(mid)) coords(mid, null, card());
+      if (!told && !spot && map.getBounds().contains(mid)) coords(mid, null, card);
       told = true;
     };
     ['pointerdown', 'keydown', 'wheel'].forEach(function (n) { document.addEventListener(n, off, { capture: true, passive: true }); });
@@ -3821,7 +3829,7 @@
     var shared = new maplibregl.LngLat(+at[2], +at[1]);
     toRegion(shared);
     map.jumpTo({ center: shared, zoom: 14 });
-    var told = false, mine = null;
+    var told = false;
     var first = '', tell = function () { if (!told && !spot) { first = words(); coords(shared); mine = spot; } told = true; };
     map.once('idle', tell);
     setTimeout(tell, 6000);                    // slow map pictures must not hold it up

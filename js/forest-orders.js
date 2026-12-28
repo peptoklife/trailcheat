@@ -206,7 +206,7 @@
   // A place whose own rule tells a Forest Service closure (Oregon Dunes, js/permits.js): that rule comes first, and this box speaks of the other orders.
   function settle(box, where) {
     var pop = box.parentNode, rule = pop && pop.querySelector('.permit:not(.permit-state)');
-    if (!rule || rule.parentNode !== pop || box.classList.contains('shut-here') || !B.permits.closes(pop, where)) return;
+    if (!rule || rule.parentNode !== pop || box.classList.contains('shut-here') || !B.permits || !B.permits.closes(pop, where)) return;
     [].forEach.call(box.querySelectorAll('strong'), function (x) { if (/^Forest Service closures/.test(x.textContent)) x.textContent = 'Other ' + x.textContent; });
     rule.after(box);
   }
