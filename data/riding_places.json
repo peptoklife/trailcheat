@@ -43,5 +43,7 @@
 "jean": [["Jean Dry Lake", -115.2665, 35.7685], ["Roach Dry Lake", -115.3553, 35.6622]],
 "valleyoffire": [["Logandale Trails", -114.5267, 36.5936]],
 "safford": [["Hot Well Dunes Recreation Area", -109.4312, 32.5223]],
-"goldbutte": [["Gold Butte National Monument", -114.185, 36.273]]
+"goldbutte": [["Gold Butte National Monument", -114.185, 36.273]],
+"mondaycreek": [["Monday Creek OHV System", -82.2124, 39.4918], ["Wayne National Forest OHV trails", -82.2124, 39.4918], ["Perry State Forest APV area", -82.206, 39.772]],
+"beechfork": [["Hanging Rock OHV Trail System", -82.724, 38.5806]]
 }

@@ -695,8 +695,12 @@ AREAS = {     # west, south, east, north
     "tygart": {"name": "Morgantown, Tygart Lake and Deckers Creek", "box": (-80.60, 39.265, -79.80, 39.845), "states": ("WV", "PA",)},
     "northbendwv": {"name": "North Bend, Hughes River and Burnsville", "box": (-81.40, 38.685, -80.60, 39.265), "states": ("WV",)},
     "lewiswetzel": {"name": "Lewis Wetzel and Mountwood Park", "box": (-81.40, 39.265, -80.60, 39.845), "states": ("WV", "OH",)},
-    "beechfork": {"name": "Beech Fork Lake and Huntington", "box": (-83.00, 38.105, -82.20, 38.685), "states": ("WV", "KY", "OH",)},
+    "beechfork": {"name": "Hanging Rock, Huntington and Beech Fork Lake", "box": (-83.00, 38.105, -82.20, 38.685), "states": ("WV", "KY", "OH",)},
     "oglebay": {"name": "Wheeling and Oglebay", "box": (-81.40, 39.845, -80.60, 40.425), "states": ("WV", "OH",)},
+    # Ohio: the Wayne National Forest's riding trails, same grid (ohio.py). Hanging Rock is in "beechfork"
+    "mondaycreek": {"name": "Monday Creek, Hocking Hills and Nelsonville", "box": (-83.00, 39.265, -82.20, 39.845), "states": ("OH",)},
+    "jacksonoh": {"name": "Jackson, Lake Hope and the north end of Hanging Rock", "box": (-83.00, 38.685, -82.20, 39.265), "states": ("OH",)},
+    "athensoh": {"name": "Athens, Burr Oak and the Monday Creek east side", "box": (-82.20, 39.265, -81.40, 39.845), "states": ("OH", "WV",)},
     # The Smokies, Asheville, Brown Mountain, Windrock and Royal Blue, same grid (north_carolina.py, tennessee.py, kentucky.py)
     "maggievalley": {"name": "Maggie Valley, Bryson City and the Great Smoky Mountains", "box": (-83.80, 35.205, -83.00, 35.785), "states": ("NC", "TN",)},
     "robbinsville": {"name": "Robbinsville, Joyce Kilmer and Tellico Plains", "box": (-84.60, 35.205, -83.80, 35.785), "states": ("NC", "TN",)},

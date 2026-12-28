@@ -22,7 +22,7 @@ import forest_orders
 import place_facts
 from sources import NATIONAL_ONLY
 
-LATER = {"OH", "MD"}          # only corners of squares reach into them
+LATER = {"MD"}          # only corners of squares reach into it
 from state_pages_text import EDGE, PLACES, STATES
 
 ROOT = place_facts.ROOT

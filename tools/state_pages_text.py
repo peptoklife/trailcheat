@@ -5,6 +5,14 @@ superlatives, no private places, nobody's name. "gaps" and "know" say what is mi
 """
 
 STATES = {
+    "OH": {"name": "Ohio", "slug": "ohio", "go": "mondaycreek", "at": "Monday Creek",
+           "intro": "The southeast of the state: the Wayne National Forest around Nelsonville, Athens and Ironton, with the riding trails of Monday Creek and Hanging Rock, Hocking Hills and Perry State Forest. The rest of Ohio is not on the map yet.",
+           "motor": "The motor trails are the Wayne National Forest’s: 50 inches wide at most, and closed every winter. The forest’s page opens them from the first Friday in April to the first Monday in December. The map shows the days that are open in every year.",
+           "gaps": ["The state’s own list of trails, with those of the all-purpose vehicle area in Perry State Forest, is missing: it comes without terms of use. What is drawn there is from OpenStreetMap.",
+                    "The state’s deer rules by county are missing for the same reason."],
+           "lots": "Parcels of about 10 acres or more, shape only.",
+           "hunt": "Ohio Division of Wildlife",
+           "credits": ["Ohio Department of Natural Resources, changed (state land, boat and stream access)", "State of Ohio, OGRIP, changed (parcels)", "USGS Protected Areas Database (PAD-US) 4.1, changed (other public land in Ohio)"]},
     "OK": {"name": "Oklahoma", "slug": "oklahoma", "go": "wichitaok", "at": "the Wichita Mountains",
            "intro": "Three parts of the state: the dunes of Little Sahara State Park near Waynoka, the Wichita Mountains with Lawton, Fort Sill and Medicine Park, and the Talimena Scenic Drive with Winding Stair Mountain, Cedar Lake, Broken Bow Lake and the Ouachita National Forest in the southeast. "
                     "The rest of the state is not on the map yet.",
@@ -274,8 +282,7 @@ STATES = {
 
 # The credits of states without a page of their own: they stand on the pages whose map squares reach into them.
 EDGE = {"MD": ["State of Maryland, MD iMAP: Department of Natural Resources, Department of Planning and Department of Assessments and Taxation, changed (state and local parks and forests, parcels)",
-               "USGS Protected Areas Database (PAD-US) 4.1, changed (federal land in Maryland)"],
-        "OH": ["Ohio Department of Natural Resources, changed (state land, boat and stream access)", "State of Ohio, OGRIP, changed (parcels)", "USGS Protected Areas Database (PAD-US) 4.1, changed (other public land in Ohio)"]}
+               "USGS Protected Areas Database (PAD-US) 4.1, changed (federal land in Maryland)"]}
 
 # In the order the pages are listed: riding first, then walking and wilderness.
 # "state": whose page it sits under. "areas": the map squares counted. "box": count only inside this box (west, south, east, north),
@@ -456,6 +463,13 @@ PLACES = [
      "know": "Ride by the trail authority’s own map, not by this one: most lines here are the state’s from 2015 to 2020, others are OpenStreetMap volunteers’, and trails have been moved, closed and added since. Every rider needs a permit, good until December 31.",
      "official": [("Hatfield-McCoy Trails: maps", "https://trailsheaven.com/trail-maps/"), ("Hatfield-McCoy Trails: permits", "https://trailsheaven.com/how-to-get-a-permit/")],
      "towns": ["Logan", "Gilbert", "Matewan", "Welch", "Bramwell"]},
+    {"state": "OH", "slug": "wayne-national-forest", "name": "Wayne National Forest", "areas": ["mondaycreek", "athensoh", "beechfork", "jacksonoh"],
+     "alert": "The motor trails are closed in winter. The forest sets the dates each year.",
+     "intro": "Ohio’s only national forest: the Monday Creek riding trails near Nelsonville, Hanging Rock near Ironton, the Baileys mountain bike trails and Lake Vesuvius, with Hocking Hills and Perry State Forest close by.",
+     "know": "Every rider and passenger aged 16 or older needs the forest’s trail pass, $20 for three days or $35 for the season, and no machine may be wider than 50 inches. Passes bought online can take ten business days to arrive. Perry State Forest is the state’s, with a limit of 62 inches.",
+     "official": [("Wayne National Forest: season dates", "https://www.fs.usda.gov/r09/wayne/recreation"), ("Wayne National Forest: trail passes", "https://www.fs.usda.gov/r09/wayne/passes"),
+                  ("Perry State Forest", "https://ohiodnr.gov/go-and-do/plan-a-visit/find-a-property/perry-state-forest")],
+     "towns": ["Nelsonville", "Athens", "Logan", "Ironton"]},
     {"state": "VA", "slug": "shenandoah", "name": "Shenandoah National Park", "areas": ["massanutten", "strasburg", "frontroyal", "wintergreen"],
      "alert": "All of these are outside the national park, on national forest land: the park has no off-highway trails.",
      "intro": "Skyline Drive from Front Royal to Rockfish Gap, Old Rag, Hawksbill, Stony Man, Dark Hollow Falls, Whiteoak Canyon and the Appalachian Trail along the crest.",

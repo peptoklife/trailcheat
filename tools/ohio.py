@@ -22,6 +22,9 @@ Rules read in the Ohio Administrative Code on 26 Dec 2026 (codes.ohio.gov, chapt
   ridden, registered, none wider than 62 inches. Registered snowmobiles: only the Maumee area and the marked Mohican trails.
 - 1501:3-4-15: "unless otherwise posted", Pike, Perry and Richland Furnace are closed "beginning on the second Monday morning in December and ending on the first
   Friday morning in April". Maumee does not close.
+  The forest's own page (ohiodnr.gov, Perry State Forest, read 27 Dec 2026) closed its area on December 7, 2026, a week before the rule's day, and opens it on April 2, 2027.
+- Perry State Forest's all-purpose vehicle trails are drawn from OpenStreetMap (first_trails() below), where they are marked for ATVs and motorcycles, 62 inches wide at most, as in the rule.
+  USGS has the same lines without a word on who may ride, and they would show as hiking trails. Closed on the map from December 1 to April 6: the days that are closed in any year.
 - 1501:3-4-04: in state forests vehicles, bicycles, snowmobiles and horses stay on roads and trails marked for them.
 
 Left out on purpose:
@@ -159,6 +162,32 @@ def land(out, seen):
                     out.append({"type": "Feature", "properties": {"kind": kind, "name": name}, "geometry": {
                         "type": "Polygon", "coordinates": [[[round(x, 5), round(y, 5)] for x, y in e.coords] for e in (r.exterior, *r.interiors)]}})
     print(f"Ohio: {len(found)} pieces of public land, {cut} cut where another list already had the ground")
+
+
+# ---- Trails
+PERRY = (-82.30, 39.70, -82.05, 39.82)
+PERRY_NOTE = "Closed December 1 - April 6; only vehicles 62 inches wide or less"
+
+
+def first_trails(add, done):
+    """The riding trails of Perry State Forest, before USGS's copies, which do not say that they are for riding."""
+    import fetch_roads
+    w, s, e, n = areas.BOX
+    if w >= PERRY[2] or e <= PERRY[0] or s >= PERRY[3] or n <= PERRY[1]:
+        return
+    count = 0
+    for el in fetch_roads.overpass('[out:json][timeout:180];way["highway"~"^(path|footway|bridleway)$"]["access"!~"^(private|no)$"]' + f"({s},{w},{n},{e});out tags geom;"):
+        tags, line = el.get("tags", {}), [(p["lon"], p["lat"]) for p in el.get("geometry", [])]
+        if len(line) < 2 or not (PERRY[0] < line[0][0] < PERRY[2] and PERRY[1] < line[0][1] < PERRY[3]) or not tags.get("atv") == tags.get("motorcycle") == "designated":
+            continue
+        letter = re.match(r"Trail ([A-Z])\s*-\s*(\w+)$", tags.get("name", ""))
+        add([line], "Perry State Forest " + (f"Trail {letter[1]} ({letter[2].title()})" if letter else "riding trail"), "OpenStreetMap", True, use="UTV trail", note=PERRY_NOTE,
+            by="OpenStreetMap volunteers. Season and width: Ohio’s rules for state forests")
+        count += 1
+    if not count and w <= -82.2 <= e:
+        raise SystemExit("no riding trail of Perry State Forest in OpenStreetMap: look at first_trails() in ohio.py")
+    done()
+    print("Perry State Forest riding trails:", count)
 
 
 # ---- Hunting
