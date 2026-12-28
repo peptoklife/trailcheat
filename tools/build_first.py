@@ -8,42 +8,73 @@ ROOT = Path(__file__).resolve().parents[1]
 LIMIT = 40000
 
 
-def write(areas, towns, famous):
-    # The area directory supplies the state and the public map name. Start with
-    # the hand-picked destinations and towns named in the area titles.
-    first = {}
+def candidates(areas, towns, famous):
+    """Keep an ordered prefix. A growing map must never stop the full build."""
+    known, places, forests, parks = [], [], [], []
     seen = set()
     for area in areas:
         key = area["id"]
         title = re.split(r",| and | \(", area["name"].casefold())[0]
-        rows = [r[:4] for r in famous.get(key, []) if len(r) == 5 and r[4] == 100]
-        rows.extend(r for r in famous.get(key, []) if r[1] == "Park" and len(r) == 6
-                    and re.search(r"\b(?:National|State) Park\b", r[0]))
+        for row in famous.get(key, []):
+            name, kind = row[:2]
+            selected = len(row) == 5 and row[4] == 100
+            point = row[:4] if len(row) == 5 else row
+            if kind == "Park" and "State Park" in name:
+                parks.append((key, point))
+            elif "forest" in kind.lower() or "Forest" in name and kind == "Park":
+                forests.append((key, point))
+            elif selected or kind == "Park" and "National Park" in name:
+                known.append((key, point))
         for row in towns.get(key, []):
             name = row[0].casefold()
             town = (name, tuple(area["states"]))
             if town not in seen and name == title:
                 seen.add(town)
-                rows.append(row[:4])
-        if rows:
-            first[key] = [area["states"], rows]
+                places.append((key, row[:4]))
 
     # The resort cards already live in map.js. Keep their search names in step.
     source = (ROOT / "js/map.js").read_text()
     resorts = source.split("var SKI = [", 1)[1].split("var BACKCOUNTRY", 1)[0]
-    ski = re.findall(r"id: '([^']+)', name: '([^']+)', state: '([^']+)'", resorts)
-    if not ski:
-        raise ValueError("No ski areas in the first Search list")
-    data = {"areas": first, "ski": ski}
+    ski = []
+    for item in re.finditer(r"id: '([^']+)', name: '([^']+)', state: '([^']+)'([^}]*)", resorts):
+        acres = re.search(r"acres: (\d+)", item[4])
+        ski.append((int(acres[1]) if acres else 0, item.groups()[:3]))
+    ski.sort(key=lambda pair: -pair[0])
+    return known + places + [(None, row) for _, row in ski] + forests + parks
+
+
+def pack(rows, states):
+    data = {"areas": {}, "ski": []}
+    for key, row in rows:
+        if key is None:
+            data["ski"].append(row)
+        else:
+            data["areas"].setdefault(key, [states[key], []])[1].append(row)
     packed = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
-    size = len(gzip.compress(packed, compresslevel=6))
+    return packed, len(gzip.compress(packed, compresslevel=6))
+
+
+def write(areas, towns, famous):
+    states = {area["id"]: area["states"] for area in areas}
+    rows = candidates(areas, towns, famous)
+    count = len(rows)
+    packed, size = pack(rows, states)
     if size > LIMIT:
-        raise ValueError(f"First Search list is {size} bytes compressed, maximum {LIMIT}")
+        # Measure the actual wire size, including repeated names and states.
+        low, high = 0, count
+        while low + 1 < high:
+            middle = (low + high) // 2
+            if pack(rows[:middle], states)[1] <= LIMIT:
+                low = middle
+            else:
+                high = middle
+        count = low
+        packed, size = pack(rows[:count], states)
     path = ROOT / "js/search-first.json"
     temp = path.with_suffix(".new")
     temp.write_bytes(packed)
     temp.replace(path)
-    print(f"search-first.json: {size} bytes compressed, {len(ski)} ski areas")
+    print(f"search-first.json: {size} bytes compressed, {count} rows, {len(rows) - count} left out")
 
 
 if __name__ == "__main__":

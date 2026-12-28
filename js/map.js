@@ -3100,10 +3100,15 @@
     quickFailed = false;
     // Give the short list the first turn on a slow connection. A missing
     // or outdated copy must never prevent the two full lists from loading.
-    var first = highlights ? Promise.resolve() : fresh('js/search-first.json').then(function (r) {
+    var stop = new AbortController(), timer;
+    var timeout = new Promise(function (resolve) {
+      timer = setTimeout(function () { stop.abort(); resolve(); }, 1500);
+    });
+    var first = highlights ? Promise.resolve() : fresh('js/search-first.json', stop.signal).then(function (r) {
       if (!r.ok) throw 0;
       return r.json();
     }).then(function (data) {
+      if (stop.signal.aborted) return;
       var preview = {};
       Object.keys(data.areas).forEach(function (id) {
         preview[id] = data.areas[id][1];
@@ -3115,7 +3120,8 @@
       highlights = preview;
       if (!find.hidden && findBox.value.trim()) search(true);
     }).catch(function () { /* The full lists work without the preview. */ });
-    quickRequest = first.then(function () {
+    quickRequest = Promise.race([first, timeout]).then(function () {
+      clearTimeout(timer);
       var famous = read('famous').then(function (data) {
         Object.keys(data || {}).forEach(function (id) {
           data[id].forEach(function (row) {
