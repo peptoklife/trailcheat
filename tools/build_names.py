@@ -223,6 +223,13 @@ def main():
                     rows.append(row)
         out[a] = rows
         highlights[a] = [row for _, row in featured.values()]
+    # A short unnamed-kind piece ("Road or trail") of a trail that runs through many squares must not come before those:
+    # Search ranks that kind above hiking trails. It stays in its square's own list. (Pacific Crest Trail, 27 Dec 2026)
+    # Five squares or more: a shorter trail elsewhere with the same name (South Rim Trail in Big Bend) is another trail and keeps its row.
+    squares = Counter(plain(r[0]) for rows in highlights.values() for r in rows if r[1] in TRAILS and len(r) == 5)
+    long = {name for name, n in squares.items() if n >= 5}
+    for a, rows in highlights.items():
+        highlights[a] = [r for r in rows if not (r[1] == "Road or trail" and len(r) == 4 and plain(r[0]) in long)]
     by_hand = {}
     for a, rows in riding_places().items():
         if a not in highlights:
