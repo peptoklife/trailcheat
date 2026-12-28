@@ -301,10 +301,11 @@ PUBLIC, TRIBAL, MILITARY = 1, 2, 3
 class Ground:
     def __init__(self):
         self.w, self.h = int((BOX[2] - BOX[0]) * KX / DOT) + 2, int((BOX[3] - BOX[1]) * KY / DOT) + 2
-        self.dots = bytearray(self.w * self.h)
+        self.dots, self.shapes = bytearray(self.w * self.h), []
 
     def paint(self, geometry, value):
         polys = [geometry["coordinates"]] if geometry["type"] == "Polygon" else geometry["coordinates"]
+        self.shapes.append(polys)
         for poly in polys:
             cross = {}
             for ring in poly:
@@ -320,6 +321,19 @@ class Ground:
                     i, j = max(0, round(x0)), min(self.w, round(x1))
                     if j > i:
                         self.dots[y * self.w + i:y * self.w + j] = bytes([value]) * (j - i)
+
+    def edge(self, p):
+        """Metres from a point to the nearest edge of what was painted here."""
+        best, x, y = 1e9, p[0] * KX, p[1] * KY
+        for polys in self.shapes:
+            for poly in polys:
+                for ring in poly:
+                    for a, b in zip(ring, ring[1:]):
+                        ax, ay = a[0] * KX - x, a[1] * KY - y
+                        vx, vy = b[0] * KX - x - ax, b[1] * KY - y - ay
+                        t = max(0, min(1, -(ax * vx + ay * vy) / (vx * vx + vy * vy or 1)))
+                        best = min(best, math.hypot(ax + t * vx, ay + t * vy))
+        return best
 
     def at(self, p):
         x, y = int((p[0] - BOX[0]) * KX / DOT), int((p[1] - BOX[1]) * KY / DOT)
@@ -956,6 +970,23 @@ class Records:
         return out
 
 
+def middles(pts):
+    return [pts[len(pts) * k // 6] for k in range(1, 6)] if len(pts) > 5 else [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] for a, b in zip(pts, pts[1:])]
+
+
+DEEP = 60                               # metres. Measured 28 Dec 2026: the middle one of the depths is 4 to 49 on roads along an edge, 140 and more where a track goes in
+
+
+def in_wilderness(wild, whole, piece):
+    """A piece that cuts() made of a way: in a wilderness if the whole way is, or if the piece goes well inside (the
+    middle one of its depths: it begins at the edge). A road along the edge (Pole Line Road, 8 m outside Cleghorn Lakes) or
+    between two of them (Canyon Route, up to 50 m off) has pieces that only seem to lie inside, and each would be closed to motors and bicycles."""
+    if all(wild.at(p) for p in middles(whole)):
+        return True
+    mids = middles(piece)
+    return len(piece) < len(whole) and all(wild.at(p) for p in mids) and sorted(wild.edge(p) for p in mids)[len(mids) // 2] > DEEP
+
+
 # ---- The network
 def inside(p):
     return BOX[0] <= p[0] <= BOX[2] and BOX[1] <= p[1] <= BOX[3]
@@ -1288,10 +1319,10 @@ def build():
             if not (park.table and park.match(pts, "")[1]):      # else closed to everybody, walkers too
                 cut = recs.cuts(pts, called[name]) if NARROW.match(json.loads(plain_of[row])[0]) and not areas.SWITZERLAND and not areas.ONTARIO else []
                 for p, q in zip([0, *cut], [*cut, len(pts) - 1]):
-                    pieces.append((run[at + p:at + q + 1], pts[p:q + 1], row, name, ford, without, also))
+                    pieces.append((run[at + p:at + q + 1], pts[p:q + 1], row, name, ford, without, also, pts))
             at = i
-    settled = recs.settle_all([(pts, called[name], tags_of[row], also, row in big) for _, pts, row, name, _, _, also in pieces])
-    for (nodes, pts, row, name, ford, without, _), (rec, sure, listed) in zip(pieces, settled):
+    settled = recs.settle_all([(pts, called[name], tags_of[row], also, row in big) for _, pts, row, name, _, _, also, _ in pieces])
+    for (nodes, pts, row, name, ford, without, _, whole), (rec, sure, listed) in zip(pieces, settled):
         if rec is not None and recs.table[rec] == PAUSED:         # the park's own tracks and paths, also where only a part lies on its lines. A road with a name or a county number is everybody's
             sure = json.loads(plain_of[row])[0] in ("track", "path", "footway", "bridleway", "cycleway") or not called[name]
             rec = rec if sure else None
@@ -1306,10 +1337,8 @@ def build():
         if rec is not None and recs.table[rec][0] == "A" and banned(tags_of[row]):
             bans.append((listed, not listed and recs.match(pts, called[name], row in big)[1], metres(pts), called[name], recs.table[rec][1], tags_of[row], pts))
         of = without if without is not None and listed and recs.table[rec][2] in UTV_USES else row
-        mids = [pts[len(pts) * k // 6] for k in range(1, 6)] if len(pts) > 5 else \
-            [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] for a, b in zip(pts, pts[1:])]
-        kinds = [land.at(p) for p in mids]
-        flags = max(set(kinds), key=kinds.count) | (4 if all(wild.at(p) for p in mids) else 0) | (8 if ford else 0) | (16 if rec is not None and not sure else 0)
+        kinds = [land.at(p) for p in middles(pts)]
+        flags = max(set(kinds), key=kinds.count) | (4 if in_wilderness(wild, whole, pts) else 0) | (8 if ford else 0) | (16 if rec is not None and not sure else 0)
         edges.append([nodes[0], nodes[-1], nodes, of, name, rec, flags])
 
     if bans:
