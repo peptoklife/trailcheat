@@ -35,8 +35,8 @@ shot() {
   if [ "$kind" = Duo ]; then        # 1: the small screen outside, 3: the large one inside. Only one may be lit
     local d got=0; for d in 1-outside 3-inside; do xcrun simctl io "$dev" screenshot --display="${d%%-*}" "$out/$kind-$n-${d#*-}.png" 2> /dev/null && got=1 || echo "$kind $n: no picture of the screen ${d#*-}"; done
     [ $got = 1 ] || bad=1
-  else xcrun simctl io "$dev" screenshot "$out/$kind-$n.png" 2> /dev/null; fi
-  local p; for p in "$out/$kind-$n"*.png; do [ "$kind" = Duo ] || full "$p" || { echo "$kind $n: the picture is BLANK"; bad=1; }; done       # Duo: one of its screens is dark
+  else xcrun simctl io "$dev" screenshot "$out/$kind-$n.png" 2> /dev/null || { echo "$kind $n: no picture"; bad=1; }; fi      # the later screens still get theirs
+  local p; for p in "$out/$kind-$n"*.png; do [ "$kind" = Duo ] || [ ! -e "$p" ] || full "$p" || { echo "$kind $n: the picture is BLANK"; bad=1; }; done       # Duo: one of its screens is dark
   if xcrun simctl spawn "$dev" launchctl list | grep "$id" > /dev/null; then echo "$kind $n: running"; else echo "$kind $n: NOT RUNNING any more"; bad=1; fi
 }
 curl -sfL --retry 3 -o "$out/../Granite 6x6 Topo.pdf" https://github.com/peptoklife/trailcheat/releases/download/maps-v4/Granite_6x6_Topo.pdf

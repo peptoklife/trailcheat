@@ -38,7 +38,9 @@
       if (best.within <= 15) end();
       else if (first) { clearTimeout(timer); timer = setTimeout(end, 8000); }      // 8 seconds to get better, then take the best
     }, function (e) { if (e.code === 1 || !best) end(e); }, { enableHighAccuracy: true, maximumAge: 0, timeout: 25000 });
-    timer = setTimeout(end, 30000);
+    timer = setTimeout(function late() {
+      if (window.TRAILCHEAT_APP && window.TRAILCHEAT_APP.asking()) timer = setTimeout(late, 30000); else end();      // the phone's own question is still open
+    }, 30000);
   }
   B.whereAmI = whereAmI;
   function within(m) { if (B.units.metric) return 'within about ' + B.units.height(Math.max(3, m)); return 'within about ' + num(Math.max(10, m * FT)) + ' ft'; }

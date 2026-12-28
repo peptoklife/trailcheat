@@ -18,6 +18,8 @@ const SHUT = /oregonexplorer|achdidaho|planetarycomputer|geo\.admin\.ch|lioservi
 let failed = 0;
 async function check(name, f) { try { const r = await f(); console.log('ok   ' + name + (r ? ': ' + r : '')); } catch (e) { failed++; console.log('FAIL ' + name + ': ' + String(e.message).replace(/\s+/g, ' ').slice(0, 900)); } }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// Waits until something is so, up to 15 seconds: a cloud machine is slow. The assert after it says what is wrong.
+const until = async (f) => { for (let i = 0; i < 150; i++) { try { if (f()) return; } catch (e) { /* not yet */ } await wait(100); } };
 
 (async () => {
   const tel = await phone.start(www, path.join(out, 'data')), browser = await webkit.launch();
@@ -70,7 +72,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   });
   await check('links: the sources page inside, other sites in the browser over the app', async () => {
     await a.page.evaluate(() => { const l = document.createElement('a'); l.href = 'https://www.weather.gov/'; document.body.append(l); l.click(); const s = document.createElement('a'); s.href = 'downloads.html'; document.body.append(s); s.click(); });
-    await wait(300); assert.deepStrictEqual(tel.calls.opened, ['https://www.weather.gov/', 'https://trailcheat.com/downloads.html']);
+    await until(() => tel.calls.opened.length >= 2); assert.deepStrictEqual(tel.calls.opened, ['https://www.weather.gov/', 'https://trailcheat.com/downloads.html']);
     await a.page.evaluate(() => { const s = document.createElement('a'); s.href = '/sources'; document.body.append(s); s.click(); });
     await a.page.waitForURL('**/sources/index.html'); assert.match(await a.page.title(), /Sources/); const said = await a.page.evaluate(() => document.querySelector('main').innerText);
     assert(!/Planetary|OSIP|Ada County Highway|swisstopo|Ontario/.test(said), 'names a source the app does not use'); assert.match(said, /NAIP Plus/);
@@ -81,7 +83,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await check("a slow answer to the phone's question: no complaint meanwhile", async () => {
     Object.assign(tel.geo, { answer: 'granted', slow: 34000 }); await a.page.waitForFunction(() => window.BCM.map.style._loaded); await a.page.click('#locate'); await wait(32500);
     assert.deepStrictEqual(await a.page.evaluate(() => [document.getElementById('toast').hidden || document.getElementById('toast').textContent, window.TRAILCHEAT_APP.asking()]), [true, true]);
-    await wait(2500); await tel.send(a.page, 'position', { lat: 44.8097, lon: -118.4175, accuracy: 5, time: Date.now() }); await a.page.waitForFunction(() => /Following me/.test(document.getElementById('locate').textContent), null, { timeout: 8000 });
+    await wait(2500); assert.strictEqual(await a.page.evaluate(() => window.TRAILCHEAT_APP.asking()), true, 'time to look after a late answer'); await tel.send(a.page, 'position', { lat: 44.8097, lon: -118.4175, accuracy: 5, time: Date.now() }); await a.page.waitForFunction(() => /Following me/.test(document.getElementById('locate').textContent), null, { timeout: 8000 });
   });
   await a.context.close();
   }
@@ -195,7 +197,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   });
   await check('a full phone: what was deleted does not come back, and it is said once', async () => {
     const kept = path.join(out, 'data', 'kept.json'), file = () => JSON.parse(fs.readFileSync(kept, 'utf8'));
-    await a.page.evaluate(() => { localStorage.setItem('gone', 'marker'); localStorage.setItem('stays', '1'); }); await wait(700); assert.strictEqual(file().gone, 'marker');
+    await a.page.evaluate(() => { localStorage.setItem('gone', 'marker'); localStorage.setItem('stays', '1'); }); await until(() => file().gone && file().stays); assert.strictEqual(file().gone, 'marker');
     await a.page.waitForFunction(() => window.BCM.map.style && window.BCM.map.style._loaded);
     tel.calls.keepFull = true; await a.page.evaluate(() => { localStorage.removeItem('gone'); localStorage.setItem('trip', 'new'); });
     await a.page.waitForFunction(() => /No room left on this phone: your last change/.test(document.body.innerText)); assert.strictEqual(file().gone, 'marker');
@@ -218,12 +220,12 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   });
   await check('license texts open over the app, never instead of it', async () => {
     const url = a.page.url(), n = tel.calls.opened.length;
-    await a.page.evaluate(() => { const l = document.createElement('a'); l.href = '/vendor/maplibre-gl/LICENSE.txt'; document.body.appendChild(l); l.click(); l.remove(); }); await wait(200);
+    await a.page.evaluate(() => { const l = document.createElement('a'); l.href = '/vendor/maplibre-gl/LICENSE.txt'; document.body.appendChild(l); l.click(); l.remove(); }); await until(() => tel.calls.opened.length > n);
     assert.strictEqual(a.page.url(), url); assert.deepStrictEqual(tel.calls.opened.slice(n), ['https://trailcheat.com/vendor/maplibre-gl/LICENSE.txt']);
     tel.calls.opened.length = n;
   });
   await check('a PDF map opens over the app, never instead of it', async () => {
-    await a.page.evaluate(() => { const l = document.createElement('a'); l.href = 'https://github.com/peptoklife/trailcheat/releases/download/maps-v4/x.pdf'; l.download = ''; document.body.append(l); l.click(); }); await wait(300);
+    await a.page.evaluate(() => { const l = document.createElement('a'); l.href = 'https://github.com/peptoklife/trailcheat/releases/download/maps-v4/x.pdf'; l.download = ''; document.body.append(l); l.click(); }); await until(() => tel.calls.opened.length);
     assert.deepStrictEqual(tel.calls.opened, ['https://github.com/peptoklife/trailcheat/releases/download/maps-v4/x.pdf']); assert(a.page.url().startsWith(tel.root));
   });
   await a.context.close();
@@ -238,13 +240,13 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await check('the app opens without a question for the location', async () => { await wait(1500); assert.strictEqual(tel.calls.asked, 0); assert.strictEqual(tel.geo.on, false); });
   await check('one question for the location, however many ask', async () => {
     const p = a.page.evaluate(() => Promise.all([1, 2, 3].map(() => new Promise((y, n) => navigator.geolocation.getCurrentPosition((g) => y(g.coords.latitude), (e) => n(new Error('code ' + e.code)), { timeout: 20000 })))));
-    await wait(800); assert.strictEqual(tel.geo.on, true); await tel.send(a.page, 'position', at(0)); assert.deepStrictEqual(await p, [44.8097, 44.8097, 44.8097]);
+    await until(() => tel.geo.on); assert.strictEqual(tel.geo.on, true); await tel.send(a.page, 'position', at(0)); assert.deepStrictEqual(await p, [44.8097, 44.8097, 44.8097]);
     assert.strictEqual(tel.calls.asked, 1); assert.strictEqual(await a.page.evaluate(async () => (await navigator.permissions.query({ name: 'geolocation' })).state), 'granted');
   });
   await check('location turned off in Settings while following: said once, and the phone stops looking', async () => {
-    await a.page.evaluate(() => { window.codes = []; navigator.geolocation.watchPosition(() => window.codes.push(0), (e) => window.codes.push(e.code)); }); await wait(300);
+    await a.page.evaluate(() => { window.codes = []; navigator.geolocation.watchPosition(() => window.codes.push(0), (e) => window.codes.push(e.code)); }); await until(() => tel.geo.on);
     await tel.send(a.page, 'position', at(1)); await tel.send(a.page, 'lost', {}); tel.geo.state = 'denied'; await tel.send(a.page, 'access', tel.access()); await tel.send(a.page, 'position', at(2)); await wait(300);
-    assert.deepStrictEqual((await a.page.evaluate(() => window.codes)).slice(-3), [0, 2, 1]); assert.strictEqual(tel.geo.on, false);
+    await until(() => !tel.geo.on); assert.deepStrictEqual((await a.page.evaluate(() => window.codes)).slice(-3), [0, 2, 1]); assert.strictEqual(tel.geo.on, false);
   });
   await check('no message sends anybody to a browser', async () => {
     const shown = await a.page.evaluate(() => ['Location is blocked. Allow location for this site in your browser settings, then try again.', 'No location yet. Check that location is switched on for your browser, then try again.', 'Copied.'].map((t) => { window.BCM.toast(t, true); return document.getElementById('toast').textContent; }));
@@ -278,7 +280,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const twice = () => a.page.evaluate(() => { const b = document.getElementById('track-delete'); b.click(); b.click(); });
     tel.calls.noClear = true; await twice(); await says(a.page, /The track could not be deleted/); assert(tel.track.lines.length > 0); tel.calls.noClear = false;
     let go; tel.calls.slowRead = new Promise((y) => { go = y; }); point(30); point(31); await tel.send(a.page, 'track', {}); await wait(200); await twice(); await wait(300); go(); tel.calls.slowRead = null;
-    await a.page.waitForFunction(() => document.getElementById('track-bar').hidden); await wait(400); assert.strictEqual(tel.track.lines.length, 0);
+    await a.page.waitForFunction(() => document.getElementById('track-bar').hidden); await until(() => !tel.track.lines.length); assert.strictEqual(tel.track.lines.length, 0);
     assert.deepStrictEqual(await a.page.evaluate(() => [document.getElementById('track-bar').hidden, window.BCM.lines.track().length]), [true, 0]);
     tel.track.lines.push(`{"s":${T}}`); point(1); point(2); await tel.send(a.page, 'track', {}); await a.page.waitForFunction(() => !document.getElementById('track-bar').hidden);      // a track again, for the next check
   });
