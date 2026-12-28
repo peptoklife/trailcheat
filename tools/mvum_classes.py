@@ -109,6 +109,7 @@ class Lines:
         self.at = collections.defaultdict(lambda: collections.defaultdict(list))         # key of the record -> cell -> pieces
         self.says = []
         for f in feats:
+            f = {**f, "properties": fetch_mvum.later(f["properties"])}
             says, g = fetch_mvum.classes(f["properties"]), f.get("geometry")
             if re.match(r"WP\d", f["properties"].get("id") or ""):          # Wolf Pen Gap: its dates were made one, so they are here too
                 says = arkansas.wolf_pen({"id": f["properties"]["id"], "name": "", **says})

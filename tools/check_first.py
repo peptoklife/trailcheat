@@ -7,9 +7,15 @@ A page that refuses scripts is left out, and "unread" says whose orders are miss
 
     python3 tools/check_first.py            closures whose day has come: read the agency's page again, then change or take out the line
     python3 tools/check_first.py --links    also opens every link once and lists the ones that do not answer
+Both also test that every state source on the Sources page is named on the front page, under the map (map.html) and on its state's page,
+and that a tap on land knows whose records it shows (LAND_FROM in js/map.js). A new source needs its words in NAMED.
 """
 
 import datetime
+import html
+import json
+import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -33,8 +39,8 @@ STATE = {
                      ("Buffalo National River: hiking trails and camping rules", "Closures", "https://www.nps.gov/buff/planyourvisit/hiking-trails.htm"),
                      ("Hot Springs Off-Road Park (private)", "Permits", "https://hotspringsoffroadpark.com/")],
            "unread": "the Ouachita and the Ozark-St. Francis national forests"},
-    "AZ": {"rule": "Arizona asks for an off-highway vehicle decal, bought new each year, on machines of 2,500 pounds or less built mainly for unimproved ground. Visitors from other states must buy a nonresident decal for each machine, online and before they ride.",
-           "links": [("Arizona State Parks and Trails: OHV decal", "Permits", "https://azstateparks.com/ohv-registration"), ("Arizona State Parks and Trails: OHV laws, nonresident decal", "Permits", "https://azstateparks.com/ohv-laws-regulations"), ("Arizona 511", "Roads", "https://az511.gov/")]},
+    "AZ": {"rule": "Arizona asks for an off-highway vehicle decal, bought new each year, on machines of 2,500 pounds or less built mainly for unimproved ground. Visitors from other states must buy a nonresident decal for each machine, online and before they ride. One owner must first pass the state’s free online course.",
+           "links": [("Arizona State Parks and Trails: OHV decal", "Permits", "https://azstateparks.com/ohv-registration"), ("Arizona State Parks and Trails: OHV laws, nonresident decal", "Permits", "https://azstateparks.com/ohv-laws-regulations"), ("Arizona Game and Fish: decal and course", "Permits", "https://www.azgfd.com/off-highway-vehicle/"), ("Arizona 511", "Roads", "https://az511.gov/")]},
     "CA": {"rule": "A California machine without highway plates needs the state’s OHV sticker. A visitor with a valid registration from home generally needs no California permit, unless the home state makes Californians buy one. Riding seasons for red sticker machines apply to visitors too.",
            "links": [("California State Parks: OHV stickers and visitors’ permits", "Permits", "https://ohv.parks.ca.gov/?page_id=26294"), ("Caltrans: road information", "Roads", "https://roads.dot.ca.gov/"), BLM_CA],
            "closures": [("BLM land burned in the Rock Fire and the Cinder Complex, Inyo County: no public access, except to pass through on county roads that are not closed.", "Since July 30, 2026. The order gives no end date.", BLM_CA[0], ""),
@@ -84,8 +90,8 @@ STATE = {
            "links": [("Oklahoma Administrative Code 260:135-7-144: registering off-road vehicles (Cornell copy)", "Permits", "https://www.law.cornell.edu/regulations/oklahoma/OAC-260-135-7-144"),
                      ("Wichita Mountains Wildlife Refuge", "Closures", "https://www.fws.gov/refuge/wichita-mountains")],
            "unread": "the Ouachita National Forest and Fort Sill"},
-    "OR": {"rule": "Oregon asks for its ATV permit on land where ATVs are allowed. It accepts the permits of some states, California, Nevada and New Mexico among them, but not those of Arizona, Colorado, Idaho, Montana, Utah, Washington or Wyoming: riders from there buy Oregon’s.",
-           "links": [("Oregon Parks and Recreation: ATV permits", "Permits", "https://www.oregon.gov/oprd/atv/pages/atv-permits.aspx"), ("TripCheck, Oregon Department of Transportation", "Roads", "https://tripcheck.com/"),
+    "OR": {"rule": "Oregon asks for its ATV permit on land where ATVs are allowed. It accepts the permits of some states, California, Nevada and New Mexico among them, but not those of Arizona, Colorado, Idaho, Montana, Utah, Washington or Wyoming: riders from there buy Oregon’s. Riders of quads and off-road motorcycles also need the state’s ATV safety card, or a card from a state whose card Oregon accepts.",
+           "links": [("Oregon Parks and Recreation: ATV permits", "Permits", "https://www.oregon.gov/oprd/atv/pages/atv-permits.aspx"), ("Oregon Parks and Recreation: ATV safety card", "Permits", "https://www.oregon.gov/oprd/ATV/pages/atv-safety-card.aspx"), ("TripCheck, Oregon Department of Transportation", "Roads", "https://tripcheck.com/"),
                      ("Oregon Department of Forestry: restrictions and closures", "Fire", "https://www.oregon.gov/odf/fire/pages/restrictions.aspx"), BLM_OR],
            "closures": [("Spring Recreation Site near the Snake River: campground closed after the Fox Fire. The day use area and boat ramp are not part of it.", "Order of September 3, 2026, until repairs are done.", BLM_OR[0], ""),
                         ("John Day Crossing, Gilliam County: dispersed camping area closed after a wildfire.", "Order of October 16, 2026. It gives no end date.", BLM_OR[0], "")]},
@@ -111,7 +117,7 @@ STATE = {
     "VT": {"rule": "On the VASA trail system, on state land opened to ATVs and on most highways, an ATV must be registered and carry a VASA Trail Access Decal. A registration from the owner’s home state counts, but visitors need the decal too. Neither one is permission to ride on anybody’s land.",
            "links": [("Vermont law, title 23, section 3502", "Permits", "https://legislature.vermont.gov/statutes/section/23/031/03502"), ("VASA, the ATV clubs of Vermont", "Permits", "https://www.vtvasa.org/"), ("New England 511", "Roads", "https://newengland511.org/")],
            "unread": "the Green Mountain National Forest"},
-    "WA": {"rule": "Washington asks for ORV registration, renewed every year. For visitors the state has a vehicle ORV permit that is good for 60 days.",
+    "WA": {"rule": "Washington asks for ORV registration, renewed every year. A registration from Oregon does not count here, because Oregon has no sales tax. For visitors the state has a vehicle ORV permit that is good for 60 days.",
            "links": [("Washington Department of Licensing: ORV registration", "Permits", "https://dol.wa.gov/vehicles-and-boats/vehicles/vehicle-registration/register-road-vehicles/registering-road-vehicles-and-motorcycles"),
                      ("Washington: vehicle ORV permit for visitors", "Permits", "https://www.oria.wa.gov/site/alias__oria/mid__12357/403/handbook-entry?ItemID=2162"), ("Washington State Department of Transportation", "Roads", "https://wsdot.wa.gov/travel"),
                      ("Washington Department of Natural Resources: burn restrictions", "Fire", "https://dnr.wa.gov/wildfire-resources/outdoor-burning/burn-restrictions"),
@@ -188,6 +194,23 @@ PLACE = {
                             ("Spirit Mountain Loop, the western spur at the bottom.", "Each winter, November 1 to May 1.", "Superior Hiking Trail Association", "2027-05-01")]},
     "black-river-falls": {"read": "December 27, 2026", "links": [("Jackson County Forestry and Parks: trail conditions", "Closures", "https://www.co.jackson.wi.us/forestry-parks")],
                "unread": "Jackson County, Clark County and the Black River State Forest"},
+    "isle-royale": {"read": "December 27, 2026", "rule": "Everyone aged 16 or older pays an entrance fee for each day. Every night needs a camping permit, free on arrival for up to six people.",
+               "links": [("Isle Royale: fees", "Permits", "https://www.nps.gov/isro/planyourvisit/fees.htm"), ("Isle Royale: seasons", "Closures", "https://www.nps.gov/isro/planyourvisit/hours.htm")],
+               "closures": [("The whole island and the islands around it: closed to all visitors.", "Every winter, November 1 to April 15.", "Isle Royale National Park", "2027-04-15")]},
+    "sleeping-bear-dunes": {"read": "December 27, 2026", "rule": "Everyone aged 16 or older needs an entrance pass; a vehicle’s pass covers the people in it.",
+               "links": [("Sleeping Bear Dunes: fees and passes", "Permits", "https://www.nps.gov/slbe/planyourvisit/fees.htm"), ("Sleeping Bear Dunes: current conditions", "Closures", "https://www.nps.gov/slbe/planyourvisit/conditions.htm")],
+               "closures": [("North and South Manitou islands: all facilities, docks and utilities closed.", "Until the work on the docks, buildings and utilities is complete, by the park’s page of December 17, 2026. No end date.", "Sleeping Bear Dunes National Lakeshore: current conditions", "2027-05-01"),
+                            ("Pierce Stocking Scenic Drive: closed to vehicles.", "For the winter and spring, by the park’s page of December 17, 2026.", "Sleeping Bear Dunes National Lakeshore: current conditions", "2027-05-01")]},
+    "porcupine-mountains": {"links": [("Michigan DNR: closures", "Closures", "https://www.michigan.gov/dnrclosures")], "unread": "the Michigan DNR and the Ottawa National Forest"},
+    "silver-lake-dunes": {"links": [("Michigan DNR: Silver Lake ORV area", "Closures", "https://www.michigan.gov/dnr/things-to-do/orv-riding/silver-lake"), ("Michigan DNR: what you need to ride at Silver Lake", "Permits", "https://www.michigan.gov/dnr/things-to-do/orv-riding/silver-lake/what-i-need-to-ride")],
+               "unread": "the Huron-Manistee National Forests"},
+    "apostle-islands": {"read": "December 27, 2026", "rule": "No entrance pass is needed. Camping, docking and parking at some places cost a fee.",
+               "links": [("Apostle Islands: conditions", "Closures", "https://www.nps.gov/apis/planyourvisit/conditions.htm"), ("Apostle Islands: fees", "Permits", "https://www.nps.gov/apis/planyourvisit/fees.htm")]},
+    "hayward-cable": {"links": [("Wisconsin DNR: ATV and UTV riding", "Permits", "https://dnr.wisconsin.gov/topic/atv")], "unread": "the Chequamegon-Nicolet National Forest and the counties"},
+    "devils-lake": {"links": [("Wisconsin DNR: vehicle admission passes", "Permits", "https://dnr.wisconsin.gov/topic/parks/stickers/index.html")], "unread": "the Wisconsin DNR"},
+    "door-county": {"links": [("Wisconsin DNR: vehicle admission passes", "Permits", "https://dnr.wisconsin.gov/topic/parks/stickers/index.html")], "unread": "the Wisconsin DNR"},
+    "cuyuna": {"links": [("Minnesota DNR: Cuyuna mountain bike trails", "Closures", "https://www.dnr.state.mn.us/state-parks/cuyuna/mtn-biking.html")], "unread": "the Minnesota DNR"},
+    "itasca": {"links": [("Minnesota DNR: state park vehicle permit", "Permits", "https://www.dnr.state.mn.us/state-parks/permit.html")], "unread": "the Minnesota DNR"},
     "pictured-rocks": {"read": "December 27, 2026", "rule": "Everyone aged 16 or older needs an entrance pass. Camping in the backcountry needs a permit booked ahead, all year.",
                "links": [("Pictured Rocks: backcountry permits", "Permits", "https://www.nps.gov/piro/planyourvisit/backcountry.htm"), ("Pictured Rocks: current conditions", "Closures", "https://www.nps.gov/piro/planyourvisit/conditions.htm")],
                "closures": [("Munising Falls Trail: closed after storm damage.", "Until further notice, by the park’s notice of April 29, 2025, still on its page on December 27, 2026.", "Pictured Rocks National Lakeshore: hikes", "2027-05-01")]},
@@ -224,7 +247,27 @@ PLACE = {
                                ("the wet-weather closures and Trail 34 of the Mendocino National Forest in layers/permits.json", "2027-01-31"),
                                ("the camping dates at Osborne Overlook and the closed eastern part of Hungry Valley in layers/permits.json", "2027-02-15"),
                                ("the race closure of Johnson Valley in layers/permits.json: take it out", "2027-02-06"),
+                               ("the Grand Prix days of Prairie City in layers/permits.json: take them out", "2027-01-17"),
+                               ("the Boundary Waters closure in layers/permits.json: look for a new order, or take it out", "2027-04-01"),
+                               ("the winter closures of North Carolina forest roads in layers/permits.json: the list, and whether the map data has the same dates now", "2027-04-05"),
+                               ("West Fork Trail 108 (Sedona) in layers/permits.json", "2027-02-28"),
+                               ("the fire closures and the Fairfax Bridge at Mount Rainier in layers/permits.json", "2027-05-28"),
+                               ("Death Canyon Trailhead in layers/permits.json", "2027-06-19"),
+                               ("Taggart Lake in layers/permits.json", "2027-11-15"),
+                               ("Rincon-Redbox Road and Williamson Rock (Angeles) in layers/permits.json: renewed, or take them out", "2026-12-31"),
+                               ("San Gabriel Canyon OHV Area in layers/permits.json: closed after rain, look again", "2027-01-05"),
+                               ("the closure of Mount Baldy in layers/permits.json", "2027-01-20"),
+                               ("the closure of the Eaton Fire area in layers/permits.json", "2027-12-31"),
+                               ("the falcon closures of Acadia in layers/permits.json: this year's", "2027-03-01"),
+                               ("Shenandoah's campgrounds and the Old Rag lot in layers/permits.json", "2027-03-01"),
+                               ("Fossil Creek's closed roads in layers/permits.json: take them out or renew them", "2027-03-31"),
+                               ("the 2027 seasons of Mount Blue Sky and Devils Postpile in layers/permits.json", "2027-05-25"),
+                               ("Arizona's OHV course in layers/permits.json: the state names it until this day", "2027-06-01"),
+                               ("the 2027 closure of the Black Rock playa in layers/permits.json", "2027-07-01"),
+                               ("the night rule of Wolf Pen Gap in layers/permits.json", "2028-06-26"),
                                ("Cement Flats in layers/permits.json", "2028-02-01"),
+                               ("Coyote Gulch at Prairie City in layers/permits.json", "2028-06-01"),
+                               ("the order on Max Patch in layers/permits.json", "2029-06-01"),
                                ("the 518 acres and 2.3 miles the court wants closed at the Oregon Dunes", "2027-02-20"), ("the 88 unofficial trails at the Oregon Dunes", "2027-03-22")]},
     "tillamook-state-forest": {"rule": "When fire danger is high, the state stops riding here from 1 p.m. to 8 p.m. When it is extreme, riding is restricted further. Look up the fire danger before a summer trip.",
                                "links": [("Oregon Department of Forestry: restrictions and closures", "Fire", "https://www.oregon.gov/odf/fire/pages/restrictions.aspx"),
@@ -303,8 +346,87 @@ def every():
     return [("state " + k, v) for k, v in STATE.items()] + [("place " + k, v) for k, v in PLACE.items()]
 
 
+# Source (tools/sources.py) -> the words that must stand in the credits of map.html, index.html and the state's page. A tuple: all of them.
+PAD = "USGS Protected Areas Database (PAD-US) 4.1"
+NAMED = {
+    "odfw": ("ODFW|Oregon Department of Fish and Wildlife",), "oregon-boating": ("Oregon State Marine Board",), "oregon-lots": ("Grant, Baker and Wallowa counties",),
+    "oregon-forestry": ("Oregon Department of Forestry",), "dunes-orders": ("Siuslaw National Forest", "US District Court"),
+    "washington-dnr": ("Washington Department of Natural Resources",), "washington-trails": ("Washington State Recreation and Conservation Office",),
+    "washington-wildlife": ("Washington Department of Fish and Wildlife",), "washington-parks": ("Washington State Parks",), "washington-parcels": ("Washington counties",),
+    "idaho-wildlife": ("Idaho Fish and Game",), "idaho-parcels": ("State of Idaho public parcel layer",), "idaho-parks": ("Idaho Parks and Recreation", "trails.idaho.gov"),
+    "montana-library": ("Montana State Library",), "montana-wildlife": ("Montana Fish, Wildlife & Parks",),
+    "wyoming-wildlife": ("Wyoming Game and Fish Department",), "wyoming-snow": ("Wyoming State Trails",),
+    "phoenix-parks": ("City of Phoenix park boundaries", "CC BY, changed"), "arizona-parks": (PAD,), "arizona-state": ("Arizona State Parks & Trails", "Arizona State Land Department", "Navajo County"),
+    "nevada-wildlife": ("Nevada Department of Wildlife",), "douglas-nv": ("Douglas, Humboldt, Lander and Pershing counties",), "humboldt-nv": ("Douglas, Humboldt, Lander and Pershing counties",),
+    "pershing-nv": ("Douglas, Humboldt, Lander and Pershing counties",), "lander-nv": ("Douglas, Humboldt, Lander and Pershing counties",),
+    "utah-ugrc": ("Utah Geospatial Resource Center (UGRC), CC BY 4.0, changed",), "utah-land": ("Utah Trust Lands Administration",), "utah-wildlife": ("Utah Division of Wildlife Resources", "Utah State Parks"),
+    "colorado-wildlife": ("Colorado Parks and Wildlife",), "county-passes": ("San Miguel County", "San Juan County"), "colorado-parcels": ("State of Colorado Public parcels (accessed on",),
+    "california-riding-parks": ("California State Parks", "BLM California"), "california-land": (PAD,), "california-wildlife": ("California Department of Fish and Wildlife deer zones (ds342) and public access lands (ds3077), CC BY 4.0, changed",),
+    "california-snow": ("California State Parks",), "nevada-county": ("Nevada County, California parcels, CC BY 4.0, changed",), "mono-county": ("processed from Mono County source data", "CC BY-SA 4.0"), "el-dorado": ("El Dorado County",),
+    "new-mexico-state": ("New Mexico Department of Wildlife", "New Mexico State Parks"), "south-dakota-state": ("South Dakota Game, Fish and Parks",), "new-hampshire-state": ("NH Fish and Game Department, NH GRANIT and contributing agencies, changed",),
+    "vermont-anr": ("Vermont Agency of Natural Resources",), "vermont-vcgi": ("Vermont Center for Geographic Information",), "vermont-snow": ("VAST trails on public land",),
+    "virginia-dcr": ("Virginia Department of Conservation and Recreation",), "virginia-vgin": ("Virginia Geographic Information Network",), "virginia-forestry": ("Virginia Department of Forestry",),
+    "new-york-land": (PAD,), "michigan-land": (PAD,), "minnesota-land": (PAD,), "wisconsin-land": (PAD,),
+    "maine-land": ("Maine Department of Agriculture, Conservation and Forestry",), "maine-hunting": ("Maine Department of Inland Fisheries and Wildlife",), "maine-boats": ("Maine Bureau of Parks and Lands",), "maine-parcels": ("Maine GeoLibrary", "Maine Revenue Services"),
+    "west-virginia-trails": ("West Virginia Trail Inventory",), "maryland-imap": ("State of Maryland, MD iMAP", "Department of Assessments and Taxation"), "ohio-dnr": ("Ohio Department of Natural Resources",), "ohio-parcels": ("State of Ohio, OGRIP",),
+    "kentucky-state": ("Kentucky Department of Fish and Wildlife Resources", "Kentucky State Parks", "Office of Kentucky Nature Preserves", "Webster County PVA"),
+    "tennessee-state": ("Tennessee Wildlife Resources Agency", "Tennessee Division of Forestry"), "tennessee-trails": ("North Cumberland trails",), "smokies-trails": ("trails of Great Smoky Mountains National Park",),
+    "north-carolina-wildlife": ("North Carolina Wildlife Resources Commission",), "north-carolina-trails": ("North Carolina Division of Parks and Recreation",), "north-carolina-parcels": ("NC OneMap",),
+    "arkansas-state": ("Arkansas GIS Office", "Arkansas State Parks", "Arkansas Natural Heritage Commission", "county assessors"), "arkansas-land": (PAD,),
+    "oklahoma-wildlife": ("Oklahoma Department of Wildlife Conservation",), "texas-parks": ("Texas Parks and Wildlife Department",),
+    "ontario-lio": ("ontains information licensed under the Open Government Licence – Ontario",), "ontario-maps": ("ontains information licensed under the Open Government Licence – Ontario",),
+    "canada-basemap": ("ontains information licensed under the Open Government Licence – Canada",), "canada-weather": ("ontains information licenced under the Data Server End-use Licence of Environment and Climate Change Canada",),
+    "swisstopo": ("© swisstopo",), "foen": ("Federal Office for the Environment (FOEN)",),
+}
+
+
+def credits():
+    """What the lists of sources leave out, one line each: they are written by hand in several files and drifted apart once."""
+    import build_sources                                    # here, not above: build_state_pages.py, which it loads, loads this file
+    from state_pages_text import EDGE, STATES
+    root, out = build_sources.ROOT, []
+
+    def read(*path):
+        with open(os.path.join(root, *path), encoding="utf8") as f:
+            return f.read()
+
+    def plain(text):
+        return html.unescape(re.sub(r"<[^>]+>", "", text))
+
+    def has(text, words):
+        return any(w in text for w in words.split("|"))
+
+    lists = {"index.html": plain(re.search(r"<p>Every map here was compiled.*?</p>", read("index.html"), re.S)[0]),
+             "map.html": plain(re.search(r'<p class="credits">.*?</p>', read("map.html"), re.S)[0])}
+    pages = {code: "; ".join(own).replace("U.S. Geological Survey, Protected", "USGS Protected") for code, own in list(EDGE.items()) + [(c, s["credits"]) for c, s in STATES.items()]}
+    names, here = dict(build_sources.GROUPS), build_sources.listed()
+    pad = {"NV"} | here & {"KY", "MD", "NC", "OH", "OK", "TN", "TX", "WV"}        # it is one of several sources there, with no entry of its own
+    for s in build_sources.shown():
+        if s["group"] not in build_sources.STATES or s["credit"].startswith("None needed"):
+            continue
+        words = NAMED.get(s["id"])
+        if not words:
+            out.append(f"{s['id']} has no words in NAMED (tools/check_first.py)")
+            continue
+        if PAD in words:
+            pad.add(s["group"])
+        # Ontario and Switzerland have pages of their own making (build_state_pages.py)
+        for where, text in list(lists.items()) + ([(f"the credits of {s['group']} in tools/state_pages_text.py", pages.get(s["group"], ""))] if s["group"] not in ("ON", "CH") else []):
+            out += [f"{where} does not name {s['id']}: {w}" for w in words if not has(text, w)]
+    for where, text in lists.items():
+        found = re.search(re.escape(PAD) + r", changed \(([^)]*)\)", text)
+        out += [f"{where}: {names[code]} is not named with the {PAD}" for code in sorted(pad) if not found or not re.search(r"(?<!West )\b" + names[code], found[1])]
+    out += [f"the credits of {code} in tools/state_pages_text.py do not name the {PAD}" for code in sorted(pad) if PAD not in pages.get(code, "")]
+    table = re.search(r"var LAND_FROM = \{(.*?)\};", read("js", "map.js"), re.S)
+    out += [f"LAND_FROM in js/map.js has no line for {names.get(code, code)}" for code in sorted(here) if not table or not re.search(rf"\b{code}: '", table[1])]
+    return out
+
+
 def main():
     today, bad = datetime.date.today().isoformat(), 0
+    for line in credits():
+        bad += 1
+        print(line)
     for where, own in every():
         for what, _, source, last in own.get("closures", []):
             if last and last < today:
