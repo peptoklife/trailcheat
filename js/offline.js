@@ -74,12 +74,10 @@
   async function areas() {
     if (!AREAS) {
       // A save always needs the whole list, including areas beyond this view.
-      var got = window.mapStart && window.mapStart.cells ? await B.completeDirectory() : null;
-      if (!got) {
-        var directory = await timed('layers/areas.json', 20000);
-        if (!directory.ok) throw new Error('areas');
-        got = JSON.parse(await directory.body.text());
-      }
+      var directory = await timed('layers/areas.json', 20000, { cache: 'no-cache' });
+      if (!directory.ok) throw new Error('areas');
+      var got = JSON.parse(await directory.body.text());
+      if (!Array.isArray(got)) throw new Error('areas');
       var r = await timed(AIRPORTS, 20000);          // which airports there are: a save without them would miss a terminal without a word
       if (!r.ok) throw new Error('airports');
       var a = JSON.parse(await r.body.text()).airports;
@@ -185,6 +183,11 @@
   // Layer files are always kept under their address on this site, also those that come from the storage (js/storage.js), so an
   // area saved before its files moved, or before the storage moved, still opens. X-From says which version the copy is.
   async function saveLayer(lc, all, f, job, renewing) {
+    // Pin the exact directory used to choose these files, even across a release.
+    if (f === 'layers/areas.json') {
+      await lc.put(ROOT + f, new Response(JSON.stringify(all), { headers: { 'Content-Type': 'application/json' } }));
+      return true;
+    }
     var m = /^layers\/([^/]+)\/(.+)\.json$/.exec(f), a = m && all.filter(function (o) { return o.id === m[1]; })[0];
     var from = a && a.from ? layerFile(a, m[2]) : '', had = from && await lc.match(ROOT + f);
     if (had && had.headers.get('X-From') === from) return true;
@@ -326,6 +329,7 @@
       watch();
       job.step = 'Saving the site and its layers'; draw();
       await copySite(job);
+      AREAS = null;
       var all = await areas(), lc = await caches.open('bcm-layers'), files = layerFiles(all, [rec]), lost = 0;
       job.all = files.length;
       await each(files, async function (f) {

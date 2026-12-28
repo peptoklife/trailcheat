@@ -58,17 +58,18 @@
         }
         return out;
       },
-      load: function (keys) {
+      load: function (keys, update) {
         return Promise.all(keys.map(function (key) {
           if (!pending.has(key)) {
             var url = 'layers/area-cells/' + key + '-' + index.cells[key] + '.json';
             pending.set(key, read(url).then(function (list) {
               add(list);
               loaded.add(key);
+              update(entries());
             }).finally(function () { pending.delete(key); }));
           }
           return pending.get(key);
-        })).then(entries);
+        }));
       }
     };
     return entries();
