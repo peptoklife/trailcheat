@@ -58,5 +58,9 @@
 "ocalanorth": [["Ocala North OHV Trail System", -81.7392, 29.4452]],
 "ocala": [["Ocala Centennial OHV Trail", -81.7554, 29.1728], ["Big Scrub Campground", -81.756, 29.049]],
 "apalachicola": [["Apalachicola OHV trails", -84.3704, 30.3623], ["Springhill Motorcycle Trailhead", -84.3704, 30.3623]],
-"ocotillowells": [["Carrizo Impact Area", -116.05, 32.91, "Closed ground: do not enter"], ["Carrizo bombing range", -116.05, 32.91, "Closed ground: do not enter"]]
+"ocotillowells": [["Carrizo Impact Area", -116.05, 32.91, "Closed ground: do not enter"], ["Carrizo bombing range", -116.05, 32.91, "Closed ground: do not enter"]],
+"blueridgega": [["Beasley Knob OHV Trail System", -83.9077, 34.8965]],
+"dahlonega": [["Whissenhunt OHV Trails", -84.0453, 34.5967]],
+"towncreekga": [["Town Creek OHV Trails", -83.1469, 33.6475]],
+"chickasawhay": [["Rattlesnake Bay ATV Trail", -88.9242, 31.1653], ["Little Tiger ATV and Motorcycle Trail", -88.9308, 31.4895]]
 }
