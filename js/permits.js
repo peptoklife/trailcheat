@@ -42,7 +42,8 @@
     'parksandrecreation.idaho.gov', 'www.oregon.gov', 'dol.wa.gov', 'app.leg.wa.gov', 'www.oria.wa.gov', 'fwp.mt.gov', 'ridenm.dgf.nm.gov', 'dor.sd.gov', 'dmv.ny.gov', 'legislature.maine.gov', 'legislature.vermont.gov', 'www.legislature.mi.gov', 'www.dnr.state.mn.us', 'revisor.mo.gov', 'docs.legis.wisconsin.gov', 'drive.ky.gov', 'oklahoma.gov', 'www.fs.usda.gov', 'hotspringsoffroadpark.com', 'www.michigan.gov', 'wgfd.wyo.gov', 'www.wildlife.nh.gov', 'biologicaldiversity.org', 'www.azgfd.com', 'parks.nv.gov', 'trailsheaven.com', 'parks.lacounty.gov', 'dnr.wa.gov', 'gardenofgods.com', 'navajonationparks.org',
     'clark.wa.gov', 'cwbi-app.sec.usace.army.mil', 'dot.ca.gov', 'udottraffic.utah.gov', 'wsdot.wa.gov', 'www.codot.gov', 'www.denix.osd.mil', 'www.fortordcleanup.com', 'www.mdt.mt.gov',
     'connect.udot.utah.gov', 'dot.state.wy.us', 'ouraycountyco.gov', 'www.clearcreekcounty.us', 'www.deschutes.org', 'www.lakecountyco.gov', 'www.inyocounty.us', 'www.summitcountyco.gov',
-    'dnr.wisconsin.gov', 'www.sanmiguelcountyco.gov', 'www.gunnisoncounty.org', 'www.chaffeecounty.org', 'www.snohomishcountywa.gov', 'parks.wa.gov', 'tpwd.texas.gov', 'www.ncparks.gov', 'wwwapps.emnrd.nm.gov', 'www.parks.marincounty.gov', 'idfg.idaho.gov', 'www.agfc.com', 'wildlife.utah.gov', 'www.fws.gov', 'catalinaconservancy.org', 'www.stancountyparks.com', 'www.pa.gov', 'www.ncleg.gov', 'parks.ky.gov', 'codes.ohio.gov', 'ohiodnr.gov', 'www.leg.state.fl.us', 'www.scstatehouse.gov'];
+    'dnr.wisconsin.gov', 'www.sanmiguelcountyco.gov', 'www.gunnisoncounty.org', 'www.chaffeecounty.org', 'www.snohomishcountywa.gov', 'parks.wa.gov', 'tpwd.texas.gov', 'www.ncparks.gov', 'wwwapps.emnrd.nm.gov', 'www.parks.marincounty.gov', 'idfg.idaho.gov', 'www.agfc.com', 'wildlife.utah.gov', 'www.fws.gov', 'catalinaconservancy.org', 'www.stancountyparks.com', 'www.pa.gov', 'www.ncleg.gov', 'parks.ky.gov', 'codes.ohio.gov', 'ohiodnr.gov', 'www.leg.state.fl.us', 'www.scstatehouse.gov',
+    'www.alea.gov', 'www.outdooralabama.com', 'www.dfa.arkansas.gov', 'arkleg.state.ar.us', 'code.dccouncil.gov', 'dor.georgia.gov', 'malegislature.gov', 'dnr.maryland.gov', 'billstatus.ls.state.ms.us', 'www.nj.gov', 'publications.tnsosfiles.com', 'law.lis.virginia.gov', 'dmv.wv.gov', 'code.wvlegislature.gov', 'wyoleg.gov', 'www.cityofboise.org', 'www.roanokecountyva.gov', 'www.spearheadtrails.com', 'www.breakspark.com', 'windrockpark.com', 'gastateparks.org'];
   var LOST = 'The list of hikes with permits, timed entry and closures did not load. This hike may need a permit or be closed: check with the land manager.';
   var LOSTRIDE = 'The list of permits, passes and state rules for riding did not load. This place may need one or be closed: check with the land manager and the state.';
   var LOSTLAND = 'The list of permits, fees and closures did not load. This place may need a permit or be closed: check with the land manager.';
@@ -106,6 +107,8 @@
       if (stage(r[2], r[3], day, r[4]) !== 'over') return r;
       if (ended(r[4], day)) return ['Check first', 'The order we read ran through ' + long(r[4]) + '. Ask whether there is a new one. What we read: ' + r[1]];
       if (r[0] !== 'Closed') return null;
+      // A closure of the winter: from October 1 of that year the trip planner counts it as shut again (js/plan-worker.js, "winter")
+      if (r[4] === 'look' && [].concat(day)[0] > r[3].slice(0, 4) + '-09-30' && Array.isArray(h.shut) && h.shut.some(function (c) { return c.winter && c.look === r[3]; })) return ['Check first', 'It closes for the winter, and we last read the page on ' + long(h.read) + '. Count on it being closed again until the page says otherwise. What we read: ' + r[1]];
       if (r[4] === 'look') return ['Check first', 'Closed when we read the page on ' + long(h.read) + '. Check whether it has opened. What we read: ' + r[1]];
       return Date.parse([].concat(day)[0]) - Date.parse(r[3]) < 31 * 864e5 && ['Check first', 'A closure here was to end on ' + long(r[3]) + '. We have not read since whether it was made longer.'];
     }).filter(Boolean);
@@ -125,7 +128,7 @@
   function planned(h, day) {
     var now0 = today(h), same = !day || day <= now0[0], on = same ? 'today' : 'on ' + long(day);
     return h.rules.map(function (r) {
-      var then = stage(r[2], r[3], same ? now0 : day, r[4]), one = { rules: [r], read: h.read, box: h.box };
+      var then = stage(r[2], r[3], same ? now0 : day, r[4]), one = { rules: [r], read: h.read, box: h.box, shut: h.shut };
       if (then === 'over') return same ? current(one) : current(one, day).map(function (x) { return [x[0] + ' for ' + long(day), x[1]]; });
       if (after(r, same ? now0 : day)) return [['Check first' + (same ? '' : ' for ' + long(day)), beyond(r) + r[1]]];
       if (!r[3]) return [[r[0] === 'Closed' && !h.ground ? 'Closure without dates' : r[0], r[1]]];

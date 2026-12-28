@@ -48,6 +48,7 @@ function trip(g, from, to, shut, date, kind) {
   const l = W.solve(g, kind || 'car', +(date || '2027-01-10').slice(5, 7) * 100 + +(date || '2027-01-10').slice(8), [from, to], [false, false], date || '2027-01-10', shut)[0];
   const o = { ok: !!l.ok, km: l.ok ? Math.round(l.metres / 1000) : 0 };
   ['why', 'around', 'inside'].forEach(k => { if (l[k]) o[k] = l[k]; });
+  if (l.skirts) o.skirts = l.skirts;
   if (l.maybe && Object.keys(l.maybe).length) o.maybe = Object.keys(l.maybe);
   return o;
 }
@@ -237,6 +238,13 @@ function trip(g, from, to, shut, date, kind) {
   is('BLM\u2019s words to February 28', [229, 301].map(d => !!W.judge(['track', {}], ['B', '', 'All vehicles', 'BLM: Closed December 1 - February 28'], 0, 'car', d)), [false, true]);
   is('the season is for motors, and this is a walker', day({ foot: 'yes', 'motor_vehicle:conditional': 'no @ (Nov-May)' }, 'foot', 110), '1');
   is('a dated "yes" on a broader word opens nothing', day({ foot: 'no', 'access:conditional': 'yes @ (Nov-May)' }, 'foot', 110), '-1');
+  const may = place(Object.assign({}, main, { unsure: 'Why.' })), near = net([['Main Road (FR 0012)', 0, A, P(0, 0), B], ['Long Way', 0, A, P(-6, 1), P(6, 1), B]], names, [['unclassified', { access: 'yes' }]]);
+  is('goes around one that may be closed, and says so', trip(near, A, B, may), { ok: true, km: 12, skirts: ['x/0'] });
+  is('the same after our day to look', trip(near, A, B, place(Object.assign({}, main, { look: '2027-01-05' })), '2027-02-10'), { ok: true, km: 12, skirts: ['x/0'] });
+  is('the same after its last day', trip(near, A, B, place(Object.assign({}, main, { days: ['', '2027-02-01'] })), '2027-02-10'), { ok: true, km: 12, skirts: ['x/0'] });
+  is('not for whom it is not meant', trip(near, A, B, may, '2027-01-10', 'foot'), { ok: true, km: 10 });
+  is('nothing to go around: not said', trip(near, A, P(-2, 0), may), { ok: true, km: 3 });
+  is('usually open by then: no detour', trip(near, A, B, place(Object.assign({}, main, { usual: '2027-02-01' })), '2027-02-10'), { ok: true, km: 10, maybe: ['x/0'] });
   const c = W.cut(g, shut), sum = a => Math.round(a.len.slice(0, a.e).reduce((x, y) => x + y, 0) / 10);
   is('the cut keeps every metre', [c.e - g.e, sum(c)], [2, sum(g)]);
 }
@@ -259,6 +267,9 @@ is('two days: closed on either is closed', W.stands({ days: ['2027-01-01', '2027
 is('may open on some days of the week, and single days', ['2027-01-14', '2027-01-15', '2027-01-17', '2027-01-18', '2027-01-19'].map(on(['', ''], { unsure: 'Why.', opens: { week: [5, 6, 0], also: ['2027-01-18'] } })), ['shut', 'unsure', 'unsure', 'unsure', 'shut']);
 is('our day to look again: closed through it, then check first', ['2027-03-20', '2027-03-21', '2029-01-01'].map(on(['2026-12-10', ''], { look: '2027-03-20' })), ['shut', 'look', 'look']);
 is('unsure, and a day to look', ['2027-03-20', '2027-03-21'].map(on(['', ''], { look: '2027-03-20', unsure: 'Why.' })), ['unsure', 'look']);
+is('a winter closure with a day to look: shut again from October 1 of that year', ['2027-03-20', '2027-03-21', '2027-09-30', '2027-10-01', '2027-12-10', '2029-07-01'].map(on(['2026-12-10', ''], { look: '2027-03-20', winter: 1 })), ['shut', 'look', 'look', 'shut', 'shut', 'shut']);
+is('the same, unsure', ['2027-03-21', '2027-12-10'].map(on(['', ''], { look: '2027-03-20', winter: 1, unsure: 'Why.' })), ['look', 'unsure']);
+is('only on some days of the week, and single days', ['2027-05-28', '2027-05-29', '2027-05-31', '2027-06-01', '2027-09-05', '2027-09-11'].map(on(['2027-05-29', '2027-09-06'], { only: { week: [6, 0], also: ['2027-05-31'] } })), ['', 'shut', 'shut', '', 'shut', 'after']);
 is('unsure', ['2027-01-10'].map(on(['', ''], { unsure: 'Why.' })), ['unsure']);
 is('names', ['cherry gap road', '13s77', 'fr 13s77'].map(n => W.calls('Cherry Gap Road (FR 013S77)').includes(n)), [true, true, true]);
 is('"Trl" is Trail, in the closure and on the road', [W.calls('Gilliam Creek Trl').includes('gilliam creek trail'), trip(net([['Pine Trl', 0, A, B]], ['Pine Trl'], [['path', {}]]), A, B, place({ name: 'P', who: 'all', on: ['pine trail'] }), '2027-01-10', 'foot').ok,
@@ -317,13 +328,18 @@ rules.sort((a, b) => a.area < b.area ? -1 : 1).forEach(h => {
   });
 });
 
-// ---- Real trips: [what, squares, kind, day, from, to, the closure, what must come]. off: not on the closed road; on: over it, and said
+// ---- Real trips: [what, squares, kind, day, from, to, the closure, what must come]. off: not on the closed road; on: over it, and said; round: around one that may be closed, and said
 const TRIPS = [
   ['Lee Vining to Crane Flat in winter', ['yosemite'], 'car', '2027-01-10', [-119.13, 37.945], [-119.8, 37.752], 'tioga-pass/0', 'off'],
   ['Lee Vining to Crane Flat in July', ['yosemite'], 'car', '2027-07-10', [-119.13, 37.945], [-119.8, 37.752], 'tioga-pass/0', 'on'],
   ['Yosemite Valley to Union Point on foot', ['yosemite'], 'foot', '2027-05-10', [-119.6014, 37.7335], [-119.5875, 37.7345], 'four-mile/0', 'off'],
   ['The lower Four Mile Trail stays open', ['yosemite'], 'foot', '2027-05-10', [-119.6014, 37.7335], [-119.5948, 37.7322], 'four-mile/0', 'free'],
   ['Happy Isles to the top of Vernal Fall', ['yosemite'], 'foot', '2027-01-10', [-119.5585, 37.7325], [-119.5437, 37.7275], 'mist-trail/0', 'off'],
+  ['Happy Isles to the steps of the Mist Trail, August', ['yosemite'], 'foot', '2027-08-10', [-119.5585, 37.7325], [-119.54462, 37.72666], 'mist-trail/0', 'on'],
+  ['Clark Point to the top of Nevada Fall, January', ['yosemite'], 'foot', '2027-01-10', [-119.5449, 37.725], [-119.5354, 37.7224], 'jmt-nevada-fall/0', 'off'],
+  ['Happy Isles to Clark Point, January', ['yosemite'], 'foot', '2027-01-10', [-119.5585, 37.7325], [-119.5449, 37.725], 'jmt-nevada-fall/0', 'free'],
+  ['Nevada Fall to the Panorama Trail, January', ['yosemite'], 'foot', '2027-01-10', [-119.53309, 37.72463], [-119.5354, 37.7224], 'jmt-nevada-fall/0', 'free'],
+  ['Clark Point to the middle of the closed piece, August', ['yosemite'], 'foot', '2027-08-10', [-119.5449, 37.725], [-119.5411, 37.72256], 'jmt-nevada-fall/0', 'on'],
   ['Newcomb\'s Ranch to Big Pines', ['sangabriels'], 'car', '2027-03-01', [-117.997, 34.344], [-117.69, 34.379], 'angeles-crest-highway/0', 'off'],
   ['Estes Park side to Grand Lake over Trail Ridge, January', ['fraser', 'northpark'], 'car', '2027-01-10', [-105.583, 40.394], [-105.85, 40.38], 'trail-ridge-road/0', 'off'],
   ['Estes Park side to Grand Lake over Trail Ridge, July', ['fraser', 'northpark'], 'car', '2027-07-15', [-105.583, 40.394], [-105.85, 40.38], 'trail-ridge-road/0', 'on'],
@@ -362,21 +378,29 @@ const TRIPS = [
   ['Route 615 by bicycle: used last, ask first', ['dingmans'], 'bicycle', '2026-12-29', [-74.9525, 41.1068], [-74.94176, 41.11732], 'dewa-615/1', 'on'],
   ['Route 615 by car', ['dingmans'], 'car', '2026-12-29', [-74.9525, 41.1068], [-74.94176, 41.11732], 'dewa-615/0', 'off'],
   ['Tunnel Ridge Road by car, the winter that is closed', ['redrivergorge'], 'car', '2027-01-10', [-83.6539, 37.79812], [-83.6838, 37.81212], 'red-river-winter-roads/3', 'off'],
-  ['Tunnel Ridge Road by car, the next December: check first', ['redrivergorge'], 'car', '2027-12-10', [-83.6539, 37.79812], [-83.6838, 37.81212], 'red-river-winter-roads/3', 'on'],
+  ['Tunnel Ridge Road by car, the next December: shut again', ['redrivergorge'], 'car', '2027-12-10', [-83.6539, 37.79812], [-83.6838, 37.81212], 'red-river-winter-roads/3', 'off'],
   ['Tunnel Ridge Road on foot in the winter', ['redrivergorge'], 'foot', '2027-01-10', [-83.6539, 37.79812], [-83.6838, 37.81212], 'red-river-winter-roads/3', 'free'],
   ['Fish Creek Wash in Anza-Borrego, UTV', ['ocotillowells'], 'utv', '2027-01-10', [-116.2126, 33.0040], [-116.23, 33.025], 'anza-borrego/0', 'off'],
   ['Fish Creek Wash in Anza-Borrego, dirt bike', ['ocotillowells'], 'motorcycle', '2027-01-10', [-116.2126, 33.0040], [-116.23, 33.025], 'anza-borrego/0', 'free'],
   ['Pumpkin Patch Trail in Ocotillo Wells, UTV', ['ocotillowells'], 'utv', '2027-01-10', [-116.08999, 33.20625], [-116.0866, 33.21786], 'anza-borrego/0', 'free'],
   ['Red Rock State Park on foot', ['jerome', 'sedona'], 'foot', '2026-12-28', [-111.83218, 34.81244], [-111.83073, 34.80874], 'red-rock-state-park/0', 'off'],
-  ['Slide Rock State Park by bicycle', ['sedona'], 'bicycle', '2026-12-28', [-111.7527, 34.9430], [-111.7539, 34.9474], 'slide-rock-state-park/0', 'off']
+  ['Slide Rock State Park by bicycle', ['sedona'], 'bicycle', '2026-12-28', [-111.7527, 34.9430], [-111.7539, 34.9474], 'slide-rock-state-park/0', 'off'],
+  ['Sugarland Mountain Trail to Huskey Gap: around, and said', ['maggievalley'], 'foot', '2027-01-10', [-83.58052, 35.67174], [-83.54872, 35.65382], 'sugarland-mountain-trail/0', 'round'],
+  ['Crescent Meadow by car on a Saturday in July: shuttle only, said', ['kingscanyon'], 'car', '2027-07-10', [-118.7736, 36.5627], [-118.7502, 36.5543], 'moro-rock-road/1', 'on'],
+  ['Crescent Meadow by car on a Tuesday in July', ['kingscanyon'], 'car', '2027-07-13', [-118.7736, 36.5627], [-118.7502, 36.5543], 'moro-rock-road/1', 'free'],
+  ['Crescent Meadow by car in January', ['kingscanyon'], 'car', '2027-01-12', [-118.7736, 36.5627], [-118.7502, 36.5543], 'moro-rock-road/0', 'off'],
+  ['Kebler Pass by car in July', ['paonia'], 'car', '2027-07-10', [-107.27, 38.92472], [-107.02525, 38.86679], 'kebler-pass/1', 'on'],
+  ['Kebler Pass by car the next December: shut again', ['paonia'], 'car', '2027-12-10', [-107.27, 38.92472], [-107.02525, 38.86679], 'kebler-pass/0', 'off'],
+  ['Imogene Pass by UTV the next December: shut again', ['animas'], 'utv', '2027-12-10', [-107.7453, 37.9754], [-107.7899, 37.9393], 'black-bear-imogene/0', 'off'],
+  ['Staircase by car the next December: shut again', ['hoodsport'], 'car', '2027-12-10', [-123.33094, 47.51619], [-123.34123, 47.52494], 'staircase-road/0', 'off']
 ];
 TRIPS.forEach(([what, squares, kind, date, from, to, key, want]) => {
   const list = areas.filter(a => squares.includes(a.id)), h = rules.filter(r => r.id === key.split('/')[0]);
   if (list.length < squares.length || !h.length || !list.every(a => file(a))) { console.log('not tested:', what); return; }
   const l = W.solve(roads(list).g, kind, +date.slice(5, 7) * 100 + +date.slice(8), [from, to], [false, false], date, rules)[0];
-  const said = l.around || [], held = (l.inside || []).flat(), maybe = Object.keys(l.maybe || {});
-  const ok = want === 'off' ? said.concat(held).includes(key) && !maybe.includes(key) : want === 'on' ? l.ok && maybe.includes(key) : l.ok && !said.concat(held, maybe).includes(key);
-  if (loud || !ok) console.log(ok ? 'right' : 'WRONG', what, want, JSON.stringify({ ok: l.ok, why: l.why, km: l.metres && Math.round(l.metres / 100) / 10, around: said, inside: held, maybe }));
+  const said = l.around || [], held = (l.inside || []).flat(), maybe = Object.keys(l.maybe || {}), skirts = l.skirts || [];
+  const ok = want === 'round' ? l.ok && skirts.includes(key) && !maybe.includes(key) : want === 'off' ? said.concat(held).includes(key) && !maybe.includes(key) : want === 'on' ? l.ok && maybe.includes(key) : l.ok && !said.concat(held, maybe, skirts).includes(key);
+  if (loud || !ok) console.log(ok ? 'right' : 'WRONG', what, want, JSON.stringify({ ok: l.ok, why: l.why, km: l.metres && Math.round(l.metres / 100) / 10, around: said, inside: held, maybe, skirts }));
   if (ok) good++; else bad++;
 });
 GATES.filter(x => !KNOWN.some(k => k[0] === x[0] && Math.abs(k[1] - x[1]) + Math.abs(k[2] - x[2]) < 0.001)).forEach(x => { bad++; console.log('WRONG a gate gives way that nobody has looked at:', x.join(' ')); });

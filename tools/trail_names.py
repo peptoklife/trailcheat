@@ -242,6 +242,8 @@ def put(feats, trails=False):
                 got = [(most[0] if length(most[1]) > 0.6 * length(line) else None, line)]
             for name, piece in got:
                 q, credit = dict(p), False               # "source" stays: build_layers.py tells who drew the line
+                if trails and roads.closed_name(p.get("name") or ""):
+                    q["shut"] = True                     # clean() takes "(Closed)" out of the name: the line must still be drawn as closed
                 if name and (not old or CODE.fullmatch(old)):
                     given += 1
                     if old and not q.get("id"):
