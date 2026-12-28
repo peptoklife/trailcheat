@@ -1,0 +1,9 @@
+{
+  "appId": "com.trailcheat.app",
+  "appName": "Trailcheat",
+  "webDir": "www",
+  "backgroundColor": "#1f3a2b",
+  "loggingBehavior": "debug",
+  "zoomEnabled": false,
+  "ios": { "contentInset": "never", "allowsLinkPreview": false }
+}

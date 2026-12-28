@@ -611,7 +611,7 @@
       tracks: (t.roads.length ? [{ name: called(), desc: about, segs: t.roads }] : []).concat(t.lines.length ? [{ name: 'Straight lines, not a road or trail', segs: t.lines }] : []) });
   });
   function link() {                      // after the #: never reaches a server
-    return window.location.origin + '/map#trip=1~' + cur.kind + '~' + encodeURIComponent(cur.name) + '~' + cur.pts.map(function (p) {
+    return (window.TRAILCHEAT_APP ? 'https://trailcheat.com' : window.location.origin) + '/map#trip=1~' + cur.kind + '~' + encodeURIComponent(cur.name) + '~' + cur.pts.map(function (p) {
       return p.lat.toFixed(5) + ',' + p.lng.toFixed(5) + ',' + (p.straight ? 1 : 0) + ',' + encodeURIComponent(p.name);
     }).join('~');
   }

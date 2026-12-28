@@ -28,7 +28,8 @@
   var ROOT = new URL('.', window.location.href).href;
   var OURS = { 'X-BCM-Save': '1' };  // tells sw.js to stay out of the way; only ever sent to this site
   var FONT = 'vendor/fonts/Noto%20Sans%20Regular/0-255.pbf';
-  var CAN = 'serviceWorker' in navigator && 'caches' in window && window.isSecureContext;
+  var APP = window.TRAILCHEAT_APP;   // the phone app (app/): the site's files are inside it, and saved areas are real files
+  var CAN = !!APP || 'serviceWorker' in navigator && 'caches' in window && window.isSecureContext;
 
   // ---- The list of saved areas. Kept beside the pictures, so the browser clears both or neither.
   var list = [], layersAt = 0;
@@ -170,7 +171,7 @@
     for (var i = 0; i < names.length; i++) {
       if (names[i].indexOf('bcm-site-') === 0 && await (await caches.open(names[i])).match(ROOT + 'copy-is-whole')) whole = true;
     }
-    held = have; siteHeld = whole;
+    held = have; siteHeld = whole || !!APP;
   }
   function weightOf(file) {                 // bytes, or null when the list does not say
     var name = file.slice(7, -5), p = name.split('/');
@@ -259,12 +260,20 @@
     return cache.put(url, new Response(r.body, { headers: h }));
   }
 
+  // In the app only the closure lists are renewed. One that does not come is no reason to stop: the app carries one.
+  async function keepLists(job) {
+    var lc = await caches.open('bcm-layers'), files = ['js/idaho-closures.json', 'js/forest-orders.json'];
+    if (!job.rec && sparing()) return;
+    await each(files, async function (f) { var r = await get(ROOT + f, job, true); if (r) await put(lc, ROOT + f, r); });
+  }
+
   // ---- The site's own files, as one whole copy: a half-made copy is never used, and a new one replaces the old at once.
   function sparing() {                       // the browser says: save data, a phone network, or slow. Most say nothing
     var n = navigator.connection;
     return !!n && (n.saveData === true || n.type === 'cellular' || /2g|3g/.test(n.effectiveType || ''));
   }
   async function copySite(job) {
+    if (APP) { await keepLists(job); return; }
     var name = 'bcm-site-' + Date.now(), c = await caches.open(name), files = [FONT, 'js/plan-worker.js', 'js/pack-worker.js'], seen = {};
     // The closure lists (about 950 KB) only for a saved area where they say something. On a metered or slow connection the lists saved before stay.
     var lists = [['js/idaho-closures.json', B.closures], ['js/forest-orders.json', B.orders]].filter(function (l) {
@@ -388,7 +397,7 @@
     if (!all) return;
     var fields = await lc.match(ROOT + AIRPORTS);
     if (fields && !airports.length) airports = (await fields.json()).airports || [];
-    var keep = layerFiles(await all.json(), list).map(function (f) { return ROOT + f; });
+    var keep = layerFiles(await all.json(), list).map(function (f) { return ROOT + f; }).concat(APP ? [ROOT + 'js/idaho-closures.json', ROOT + 'js/forest-orders.json'] : []);
     await Promise.all((await lc.keys()).filter(function (k) { return keep.indexOf(k.url) < 0; }).map(function (k) { return lc.delete(k); }));
   }
   // With signal, the saved copy of the site is renewed at each visit and the layers every 3 days. Unchanged files cost a few bytes.
@@ -433,7 +442,7 @@
   card.setAttribute('aria-label', 'Save this area for offline');
   card.hidden = true;
   var view = '', miles = 6, bases = ['topo', 'sat'], center = null, room = null, weighed = false;
-  var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  var IOS = !APP && (/iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
   var HOME = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
 
   function mb(bytes) { var m = bytes / 1e6; return (m < 10 ? Math.max(0.1, m).toFixed(1) : String(Math.round(m))) + ' MB'; }
@@ -526,9 +535,10 @@
     if (list.length) btn('Saved areas (' + list.length + ')', function () { show('list'); }, row);
     var more = el('details', '', 'offline-more', body);
     el('summary', 'Good to know', '', more);
-    ['Save on Wi-Fi, and keep this page open until it says it is saved.',
+    ['Save on Wi-Fi, and keep ' + (APP ? 'the app' : 'this page') + ' open until it says it is saved.',
       'The satellite pictures saved are USGS imagery, softer than the Oregon and Idaho photos you see with signal.',
       'Steep ground shading, snow depth, active fires, weather and web links still need signal.',
+      APP ? 'Saved areas stay until you delete them or the app. For a trip that matters, carry a paper map too.' :
       'Your browser can clear saved maps if the device runs short of room. For a trip that matters, carry a PDF from Downloads too.'
     ].forEach(function (t) { el('p', t, 'hint', more); });
     size();
@@ -551,7 +561,7 @@
     if (list.length >= MOST_AREAS) { B.toast(MOST_AREAS + ' areas is the most this map keeps. Delete one first.', true); return; }
     if (e.count > MOST_PICTURES) { B.toast('That area is too big. Choose a smaller one.', true); return; }
     if (room && room.quota && room.quota - (room.usage || 0) < e.room * 1.2) {
-      B.toast('This browser has room for about ' + mb(Math.max(0, room.quota - (room.usage || 0))) + ' more. Choose a smaller area or free some space.', true);
+      B.toast('This ' + (APP ? 'phone' : 'browser') + ' has room for about ' + mb(Math.max(0, room.quota - (room.usage || 0))) + ' more. Choose a smaller area or free some space.', true);
       return;
     }
     save({ id: Date.now().toString(36), name: e.near.length ? e.near[0].name : 'Saved area', box: e.box, miles: miles, bases: bases.slice(),
@@ -563,7 +573,7 @@
     var bar = el('progress', '', '', body);
     bar.id = 'offline-bar';
     bar.setAttribute('aria-label', 'Saving');
-    el('p', 'Keep this page open and in front. You can go on using the map.', 'hint', body);
+    el('p', 'Keep ' + (APP ? 'the app' : 'this page') + ' open and in front. You can go on using the map.', 'hint', body);
     var row = el('div', '', 'tool-row', body);
     btn('Cancel', function () { if (job) job.stop.abort(); this.disabled = true; this.textContent = 'Stopping…'; }, row);
     draw();
@@ -667,7 +677,7 @@
   }
   function shownBase() { return $('base-sat').getAttribute('aria-pressed') === 'true' ? 'sat' : 'topo'; }
   function note() {
-    bar.hidden = online ? !wasOff : !list.length;
+    bar.hidden = online ? !wasOff : !list.length && !APP;
     if (bar.hidden) return;
     if (online) {
       var recording = !$('track-bar').hidden && $('track-stop').textContent === 'Stop';
@@ -676,12 +686,13 @@
       return;
     }
     var rec = areaAt(map.getCenter()), b = shownBase();
-    if (!rec) saysThis('Offline: this spot is not saved', 'Go to saved area', function () { goTo(list[list.length - 1]); });
+    if (!list.length) saysThis('No signal, and no map is saved on this phone yet. With signal: Tools, "Save this area for offline".');
+    else if (!rec) saysThis('Offline: this spot is not saved', 'Go to saved area', function () { goTo(list[list.length - 1]); });
     else if (rec.bases.indexOf(b) < 0) saysThis('Offline: ' + (b === 'sat' ? 'satellite' : 'topo') + ' was not saved here', b === 'sat' ? 'Show topo' : 'Show satellite', function () { $(b === 'sat' ? 'base-topo' : 'base-sat').click(); });
     else saysThis('Offline: showing saved area' + (rec.whole ? ', inside the dashed box' : '. ' + state(rec)));
   }
   async function look() {
-    if (!list.length && !wasOff) return;
+    if (!list.length && !wasOff && !APP) return;
     var was = online;
     online = await signal();
     var w = navigator.serviceWorker.controller;
@@ -712,7 +723,7 @@
   // A search, a button or a list also moves the map, without such an event: whoever has touched the page decides where it stays.
   ['pointerdown', 'keydown'].forEach(function (n) { document.addEventListener(n, function () { moved = true; }, { capture: true, once: true, passive: true }); });
   readList().then(async function () {
-    if (!list.length) return;               // most visitors: nothing saved, nothing more to do
+    if (!list.length) { if (APP) { watch(); look(); } return; }               // most visitors: nothing saved, nothing more to do
     watch();
     await look();
     if (!online && !moved && !areaAt(map.getCenter())) {

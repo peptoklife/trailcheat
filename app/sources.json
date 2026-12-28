@@ -1,0 +1,8 @@
+{
+  "//": "Picture servers the APP may use (the website is not changed by this file). false: never asked, not even allowed by the app's security rules. USGS and NOAA pictures are always on: public domain.",
+  "osip": false,
+  "ada": false,
+  "planetary": false,
+  "swisstopo": false,
+  "ontario": false
+}

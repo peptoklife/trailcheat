@@ -161,7 +161,7 @@
   } catch (e) { /* nothing to carry on */ }
 
   // ---- Share a spot: the phone's own share sheet, a text message, or the clipboard --
-  function link(at) { return window.location.origin + '/map#at=' + at[1].toFixed(5) + ',' + at[0].toFixed(5); }      // after the #: never reaches our server
+  function link(at) { return (window.TRAILCHEAT_APP ? 'https://trailcheat.com' : window.location.origin) + '/map#at=' + at[1].toFixed(5) + ',' + at[0].toFixed(5); }      // after the #: never reaches our server
   function send(at, words) {
     var full = words + '\nMap: ' + link(at);
     if (navigator.share) {

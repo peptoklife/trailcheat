@@ -18,12 +18,14 @@
 
   var TOWN = window.firstPaint ? window.firstPaint.center : [-118.4175, 44.8097];            // town of Granite (USGS place name point)
   var AREA = [[-125.2, 28.5], [-66.7, 49.25]]; // every area in layers/areas.json and every ski map (Vermont and Maine since 26 Dec 2026), and a little beyond
+  // Inside the phone app (app/) some picture servers are switched off, in app/sources.json. On the website OFF is always empty.
+  var APP = window.TRAILCHEAT_APP, OFF = APP ? APP.off : {}, HOME = APP ? APP.site + 'map' : window.location.origin + window.location.pathname;
   // Countries. The map is held inside one of them at a time (hold: a little past its border); going to a place in another one switches (toRegion).
   // The first is where the map opens. A new country needs its own map pictures, words (abroad()) and js/abroad.js.
   var REGIONS = [{ id: 'US', box: AREA, hold: AREA },
     { id: 'CH', name: 'Switzerland', box: [[5.9, 45.8], [10.55, 47.85]], hold: [[5.15, 45.4], [11.47, 48.23]] },
     // Beside the United States: which side of the border a spot is on says the outline in js/ontario.js, and the map changes sides by itself (crossed())
-    { id: 'ON', name: 'Ontario', box: [[-95.2, 41.6], [-74.3, 56.95]], hold: [[-97, 40.5], [-72.5, 57.5]], is: window.ONTARIO.inside }];
+    { id: 'ON', name: 'Ontario', box: [[-95.2, 41.6], [-74.3, 56.95]], hold: [[-97, 40.5], [-72.5, 57.5]], is: window.ONTARIO.inside }].filter(function (r) { return !(r.id === 'CH' && OFF.swisstopo || r.id === 'ON' && OFF.ontario); });
   var region = REGIONS[0], AMERICA = [-180, 15, -50, 75];      // US picture servers are not asked for ground on another continent
   // swisstopo, Switzerland's federal map office: free to use with its credit. Past the border it answers with white pieces when zoomed in.
   var SWISS = 'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.{layer}/default/current/3857/{z}/{x}/{y}.jpeg';
@@ -283,9 +285,9 @@
           attribution: 'West Virginia, Virginia, Kentucky, Maryland, Ohio, Pennsylvania, Tennessee and North Carolina imagery: USDA NAIP' },
         naip6: { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: LAKES,
           attribution: 'Michigan, Minnesota and Wisconsin imagery: USDA NAIP' },
-        ada: { type: 'raster', tiles: ['again://' + ADA], tileSize: 512, minzoom: 17, maxzoom: 20, bounds: [-116.52, 42.99, -115.97, 43.82],
-          attribution: 'Ada County 2025, ACHD, GeoTerra, Inc.' },
-        sat: {
+        ada: { type: 'raster', tiles: ['again://' + ADA], tileSize: 512, minzoom: 17, maxzoom: 20, bounds: OFF.ada ? [0, 0, 0.01, 0.01] : [-116.52, 42.99, -115.97, 43.82],
+          attribution: OFF.ada ? '' : 'Ada County 2025, ACHD, GeoTerra, Inc.' },
+        sat: OFF.osip ? { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: OREGON, attribution: 'Oregon imagery: USDA NAIP' } : {
           type: 'raster', tiles: [OSIP], tileSize: 512, maxzoom: 18, bounds: OREGON,
           attribution: 'Imagery: <a href="https://imagery.oregonexplorer.info/">Oregon Statewide Imagery Program 2024</a>'
         }
@@ -1352,7 +1354,7 @@
   // The map library hides "not found" answers, so ask for one small picture of the town first.
   var satChecked = false;
   function checkImagery() {
-    if (satChecked || satFallback) return;
+    if (satChecked || satFallback || OFF.osip) return;
     satChecked = true;
     probeImagery(1);
   }
@@ -1444,7 +1446,7 @@
       attribution: 'Imagery: USGS The National Map' });
     map.addLayer({ id: 'sat', type: 'raster', source: 'sat',
       layout: { visibility: base === 'sat' && region.id === 'US' ? 'visible' : 'none' } }, 'naip');   // under the Idaho photo
-    if (region.id === 'US') showToast('Oregon 2024 imagery is not answering. Showing lower-detail USGS imagery instead.');
+    if (region.id === 'US') showToast((OFF.osip ? 'The sharper photo' : 'Oregon 2024 imagery') + ' is not answering. Showing lower-detail USGS imagery instead.');
   }
   // Idaho's sharp photo: the 2025 federal one, 1 ft a pixel, from Microsoft's Planetary Computer (open, no key, no account).
   // Its server first hands out a number for "the newest photo everywhere"; the pieces are then asked for with that number.
@@ -1462,6 +1464,7 @@
     applyBase();
   }
   function askNaip() {
+    if (OFF.planetary) { if (ready && !naipState && naipInView()) showNaip('backup', ''); return; }
     if (!ready || naipState === 'asking' || naipState === 'sharp' || Date.now() - naipAsked < 60000 || !naipInView()) return;
     var had = naipState;
     naipState = 'asking'; naipAsked = Date.now();
@@ -2333,7 +2336,7 @@
       if (sec) row(d, 'Survey grid', 'Section ' + sec.properties.label + ', ' + sec.properties.town);
     }
     // After the #, so the spot is never sent to this site's server when the link is opened.
-    var link = window.location.origin + window.location.pathname + '#at=' + lngLat.lat.toFixed(5) + ',' + lngLat.lng.toFixed(5);
+    var link = HOME + '#at=' + lngLat.lat.toFixed(5) + ',' + lngLat.lng.toFixed(5);
     var p = document.createElement('p');
     p.className = 'share-link';
     p.textContent = link;

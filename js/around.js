@@ -85,7 +85,8 @@
     t.img.crossOrigin = 'anonymous';               // as MapLibre asks, so the browser keeps one copy for both
     t.img.onload = function () { t.ok = true; paint(); };
     t.img.onerror = function () { t.bad = Date.now(); request(); };
-    t.img.src = B.topoTile().replace('{z}', z).replace('{x}', x).replace('{y}', y);
+    var at = B.topoTile().replace('{z}', z).replace('{x}', x).replace('{y}', y);
+    if (window.TRAILCHEAT_APP) window.TRAILCHEAT_APP.image(t.img, at); else t.img.src = at;
   }
   function level() { return Math.max(MIN, Math.min(MAX, Math.round(zoom))); }
   function request() {
