@@ -2465,10 +2465,10 @@
       }); });
     });
   }
-  function winterSays(found, tag) {
-    var p = document.createElement(tag || 'p');
+  function winterSays(found, later) {          // later: for a day still ahead
+    var p = document.createElement('p');
     p.setAttribute('data-winter', '');
-    p.appendChild(document.createTextNode('Avalanche terrain in winter: check today\u2019s forecast. '));
+    p.appendChild(document.createTextNode('Avalanche terrain in winter: check ' + (later ? 'the forecast of the day you go. ' : 'today\u2019s forecast. ')));
     found.forEach(function (b, i) {
       [[b.center[0], b.center[1]], [b.name + ' 3D map', b.at]].forEach(function (l, n) {
         var a = document.createElement('a'); a.textContent = l[0]; a.href = l[1];
@@ -2485,12 +2485,12 @@
     return !found.length ? '' : 'Avalanche terrain in winter: ' + (later ? 'check the forecast of the day you go. ' : 'check today\u2019s forecast. ') + found.map(function (b) { return b.center[0] + ': ' + b.center[1] + ' . ' + b.name + ' 3D map: https://trailcheat.com/' + b.at.replace(/\/$/, '') + ' .'; }).join(' ');
   }
   // First in a bar that leads somewhere (js/trip.js, js/plan.js), as long as the way or its end touches such ground today
-  function winterBar(bar, lines, known) {          // known: already looked up, also for another day
-    var found = known || (lines ? winter(lines) : []), key = found.map(function (b) { return b.id; }).join(), old = bar.querySelector('[data-winter]');
+  function winterBar(bar, lines, known, later) {          // known: already looked up, also for another day
+    var found = known || (lines ? winter(lines) : []), key = found.map(function (b) { return b.id; }).join() + (later && found.length ? ' later' : ''), old = bar.querySelector('[data-winter]');
     if (old && old.getAttribute('data-winter') === key && bar.firstElementChild === old) return;
     if (old) old.remove();
     if (!key) return;
-    var p = winterSays(found); p.setAttribute('data-winter', key); p.className = 'plan-warn'; p.setAttribute('role', 'status'); bar.insertBefore(p, bar.firstChild);
+    var p = winterSays(found, later); p.setAttribute('data-winter', key); p.className = 'plan-warn'; p.setAttribute('role', 'status'); bar.insertBefore(p, bar.firstChild);
   }
   function winterHere(el, at) {          // looked at anew at every opening: a marker can be opened months after the page was. A backcountry badge has more words of its own
     if (el._winter) { el._winter.watch.disconnect(); if (el._winter.own) el._winter.p.remove(); el._winter = null; }
