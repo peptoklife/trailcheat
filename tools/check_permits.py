@@ -137,6 +137,10 @@ def main():
             for name in h["names"]:
                 if name == "*" and (not h.get("wild") or p.get("wilderness")) and not (h.get("ride") and p.get("kind") == "main") or any((m + " ").startswith(bare(name) + " ") for m in mine):
                     hit.setdefault(name, set()).add(p.get("name"))
+        if not hit and h.get("ride"):                        # a riding place whose trails we do not have: its badge carries the name
+            for t in lines_of(areas[h["area"]], store, "sites") or []:
+                if bare(t["properties"].get("name") or "") in map(bare, h["names"]) and w <= t["geometry"]["coordinates"][0] <= e and s <= t["geometry"]["coordinates"][1] <= n:
+                    hit[t["properties"]["name"]] = {"its badge"}
         if not hit:
             wrong(f"no {'road or trail' if h.get('ride') else 'trail'} in {h['area']} by these names in the box")
         elif "-v" in sys.argv:
