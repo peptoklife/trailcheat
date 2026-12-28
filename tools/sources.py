@@ -488,7 +488,7 @@ NOT_SOURCES = {
     "appalachiantrail.org", "www.dcr.virginia.gov", "www.snowshoemtn.com", "trailsheaven.com", "windrockpark.com", "dwr.virginia.gov", "www.eregulations.com",      # links to trail systems and rules
     "www.29palms.marines.mil",                                                         # link to when Johnson Valley is closed for training
     "avalanche.org", "utahavalanchecenter.org", "www.sawtoothavalanche.com", "payetteavalanche.org", "www.idahopanhandleavalanche.org", "www.flatheadavalanche.org", "missoulaavalanche.org",
-    "www.mtavalanche.com", "bridgertetonavalanchecenter.org", "avalanche.state.co.us", "www.sierraavalanchecenter.org", "www.esavalanche.org", "nwac.us", "www.coavalanche.org",
+    "www.mtavalanche.com", "bridgertetonavalanchecenter.org", "www.mountwashingtonavalanchecenter.org", "www.outdoors.org", "avalanche.state.co.us", "www.sierraavalanchecenter.org", "www.esavalanche.org", "nwac.us", "www.coavalanche.org",
     "wallowaavalanchecenter.org",                                                      # links to the avalanche centers on the ski maps: nothing is taken from them
     "gis.rcgov.org",                                                                   # only named as not used (south_dakota.py)
     "www.skihood.com",                                                                 # link to the Mt. Hood Meadows report on its ski map

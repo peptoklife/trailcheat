@@ -2422,9 +2422,26 @@
     { id: 'terry-peak', name: 'Terry Peak', state: 'SD', acres: 600, at: 'ski/terry-peak/', box: [-103.84116, 44.3257, -103.82229, 44.34016], report: 'https://terrypeak.com/trails-lifts' },
     // Acres: the ski area outline on OpenStreetMap (way 1274871384), measured. No snow station within 5 miles, no page with what is open
     { id: 'wasatch-peaks-ranch', name: 'Wasatch Peaks Ranch', state: 'UT', closed: 'Private: members and their guests only. No public access.', acres: 1550, at: 'ski/wasatch-peaks-ranch/', box: [-111.8529, 41.0829, -111.8061, 41.1082] }];
-  // Backcountry maps (tools/import_backcountry.py): not ski areas, no patrol. beside: the ski areas whose card links to it.
-  var BACKCOUNTRY = [{ id: 'wasatch-backcountry', name: 'Wasatch backcountry', state: 'UT', at: 'ski/wasatch-backcountry/', point: [-111.643, 40.609], beside: ['snowbird', 'alta'],
-    trailhead: 'White Pine (Forest Service) has its own badge on this map, with directions. Its gate can close after storms.' }];
+  // Backcountry maps (tools/import_backcountry.py): not ski areas, no patrol. beside: the ski areas whose card links to it. warnTo: the ground of the winter warning, where it is more than the map's box.
+  // winterRoad: the only places in there that get Directions and Add to trip from November through May. Typed in by hand: the agency's or road department's own page speaks of winter visitors or winter parking there.
+  // That is all it says: none of the three Forest Service pages says that the road or the lot is plowed, so the popup sends people to the ranger district.
+  // Read the pages again each autumn. Not on it: Phillips Bench (its page names no winter use), Coal Creek (no page).
+  // warn: the first words where "No ski patrol." would not be true. The badge stands beside the trailhead's own, never on it.
+  var BACKCOUNTRY = [{ id: 'wasatch-backcountry', name: 'Wasatch backcountry', state: 'UT', at: 'ski/wasatch-backcountry/', point: [-111.643, 40.609], box: [-111.685, 40.5503, -111.5651, 40.6272], center: ['Utah Avalanche Center', 'https://utahavalanchecenter.org/forecast/salt-lake'], beside: ['snowbird', 'alta'], closures: true,
+    winterRoad: [{ at: [-111.6817, 40.576], name: 'White Pine Trailhead', page: 'https://cottonwoodcanyons.udot.utah.gov/travel-resources/', read: '2026-12-28' }],
+    trailhead: 'White Pine (Forest Service) has its own badge on this map, with directions. Its gate can close after storms.' },
+    { id: 'loveland-pass', name: 'Loveland Pass backcountry', state: 'CO', at: 'ski/loveland-pass/', point: [-105.888, 39.667], box: [-105.9438, 39.6262, -105.8311, 39.7069], center: ['Colorado Avalanche Information Center', 'https://avalanche.state.co.us/?lat=39.6636&lng=-105.8789'], beside: ['loveland', 'arapahoe-basin'],
+      winterRoad: [{ at: [-105.8792, 39.6636], name: 'Loveland Pass Trailhead', page: 'https://www.fs.usda.gov/r02/arp/recreation/loveland-pass-trailhead', read: '2026-12-28' }],
+      trailhead: 'Loveland Pass Trailhead (Forest Service) has its own badge on this map, with directions. US 6 can close for avalanche work. We do not know if the lot is plowed: ask the ranger district.' },
+    { id: 'berthoud-pass', name: 'Berthoud Pass backcountry', state: 'CO', at: 'ski/berthoud-pass/', point: [-105.768, 39.805], box: [-105.8487, 39.7562, -105.7264, 39.8419], center: ['Colorado Avalanche Information Center', 'https://avalanche.state.co.us/?lat=39.7981&lng=-105.7778'], beside: ['winter-park'],
+      winterRoad: [{ at: [-105.7803, 39.7961], name: 'Berthoud Pass Trailhead', page: 'https://www.fs.usda.gov/r02/arp/recreation/berthoud-pass-trailhead-cdt-access', read: '2026-12-28' }],
+      trailhead: 'Berthoud Pass Trailhead (Forest Service) has its own badge on this map, with directions. US 40 can close for avalanche work. We do not know if the lot is plowed: ask the ranger district.' },
+    { id: 'teton-pass', name: 'Teton Pass backcountry', state: 'WY', at: 'ski/teton-pass/', point: [-110.966, 43.503], box: [-111.0347, 43.4523, -110.8856, 43.5446], center: ['Bridger-Teton Avalanche Center', 'https://bridgertetonavalanchecenter.org/forecasts/#/tetons'], beside: [],
+      winterRoad: [{ at: [-110.9547, 43.4969], name: 'Teton Pass Trailhead', page: 'https://www.fs.usda.gov/r04/bridger-teton/recreation/teton-pass-trailhead', read: '2026-12-28' }],
+      trailhead: 'Teton Pass Trailhead (Forest Service) has its own badge on this map, with directions. The road and the lot can close for avalanche work. We do not know if the lot is plowed: ask the ranger district.' },
+    { id: 'tuckerman-ravine', name: 'Tuckerman Ravine backcountry', state: 'NH', at: 'ski/tuckerman-ravine/', point: [-71.2985, 44.2615], box: [-71.3515, 44.2304, -71.2387, 44.3096], center: ['Mount Washington Avalanche Center', 'https://www.mountwashingtonavalanchecenter.org/forecasts/#/presidential-range'], beside: [], warn: 'Avalanche terrain. Not a ski area.', warnTo: [-71.3515, 44.2304, -71.222, 44.3096],          // to the foot of the Auto Road
+      winterRoad: [{ at: [-71.2533, 44.2572], name: 'Pinkham Notch', page: 'https://www.outdoors.org/lodging-camping/lodges/pinkham', read: '2026-12-28' }],
+      trailhead: 'Pinkham Notch Visitor Center has its own badge on this map, with directions. Read the avalanche notices there.' }];
   // A private ski area (closed in SKI: the words to say): they come first in every popup of it, and nobody is led there
   function closedFirst(el, s) {
     if (!s || !s.closed || el.querySelector('.first-word')) return;
@@ -2432,6 +2449,77 @@
     p.className = 'first-word';
     p.textContent = s.closed;
     el.insertBefore(p, h ? h.nextSibling : el.firstChild);
+  }
+  // Inside the box of a backcountry map, November through May: the popup, a trip and its file say it once (28 Dec 2026). day: '2027-01-15', none for today. lines: [[lng, lat], ...]
+  // day 'any': for a file, which can be used on another day
+  function winter(lines, day) {
+    var month = day === 'any' ? 1 : day ? +String(day).split('-')[1] : new Date().getMonth() + 1;
+    if (month > 5 && month < 11) return [];
+    return BACKCOUNTRY.filter(function (b) {
+      var box = b.warnTo || b.box;
+      return lines.some(function (l) { return l.some(function (p, i) {
+        var q = l[i + 1] || p, t0 = 0, t1 = 1, x = q[0] - p[0], y = q[1] - p[1];
+        [[-x, p[0] - box[0]], [x, box[2] - p[0]], [-y, p[1] - box[1]], [y, box[3] - p[1]]].forEach(function (e) {
+          if (!e[0]) { if (e[1] < 0) t1 = -1; } else if (e[0] < 0) t0 = Math.max(t0, e[1] / e[0]); else t1 = Math.min(t1, e[1] / e[0]);
+        });
+        return t0 <= t1;
+      }); });
+    });
+  }
+  function winterSays(found, later) {          // later: for a day still ahead
+    var p = document.createElement('p');
+    p.setAttribute('data-winter', '');
+    p.appendChild(document.createTextNode('Avalanche terrain in winter: check ' + (later ? 'the forecast of the day you go. ' : 'today\u2019s forecast. ')));
+    found.forEach(function (b, i) {
+      [[b.center[0], b.center[1]], [b.name + ' 3D map', b.at]].forEach(function (l, n) {
+        var a = document.createElement('a'); a.textContent = l[0]; a.href = l[1];
+        if (n) a.target = '_top'; else { a.target = '_blank'; a.rel = 'noopener'; }
+        if (i || n) p.appendChild(document.createTextNode(' \u00b7 '));
+        p.appendChild(a);
+      });
+    });
+    return p;
+  }
+  // The same in words, for files and messages, which have no links. '' where it does not apply
+  // later: for a file without a day of its own, which can be used at any time of the year
+  function winterText(found, later) {
+    return !found.length ? '' : 'Avalanche terrain in winter: ' + (later ? 'check the forecast of the day you go. ' : 'check today\u2019s forecast. ') + found.map(function (b) { return b.center[0] + ': ' + b.center[1] + ' . ' + b.name + ' 3D map: https://trailcheat.com/' + b.at.replace(/\/$/, '') + ' .'; }).join(' ');
+  }
+  // First in a bar that leads somewhere (js/trip.js, js/plan.js), as long as the way or its end touches such ground today
+  function winterBar(bar, lines, known, later) {          // known: already looked up, also for another day
+    var found = known || (lines ? winter(lines) : []), key = found.map(function (b) { return b.id; }).join() + (later && found.length ? ' later' : ''), old = bar.querySelector('[data-winter]');
+    if (old && old.getAttribute('data-winter') === key && bar.firstElementChild === old) return;
+    if (old) old.remove();
+    if (!key) return;
+    var p = winterSays(found, later); p.setAttribute('data-winter', key); p.className = 'plan-warn'; p.setAttribute('role', 'status'); bar.insertBefore(p, bar.firstChild);
+  }
+  function winterHere(el, at) {          // looked at anew at every opening: a marker can be opened months after the page was. A backcountry badge has more words of its own
+    if (el._winter) { el._winter.watch.disconnect(); if (el._winter.own) el._winter.p.remove(); el._winter = null; }
+    var found = el._source === 'backcountry' ? [] : winter([[[at.lng, at.lat]]]), own = el._source !== 'backcountry';
+    if (own && !found.length) return;
+    var p = own ? winterSays(found) : el.querySelector('[data-danger]'); if (!p) return;
+    if (own) p.className = 'first-word';
+    function first() {                   // rules and closures that load later go in below it
+      var h = el.querySelector('h3'), next = h && h.parentNode === el ? h.nextSibling : el.firstChild;
+      if (next !== p) el.insertBefore(p, next);
+    }
+    first();
+    el._winter = { p: p, own: own, watch: new MutationObserver(first) };
+    el._winter.watch.observe(el, { childList: true });
+  }
+  // The one place that makes the popup of a spot (a tap, a marker, a Search pin, a link): in winter the avalanche words come first in all of them
+  function popupAt(at, el, options) {
+    winterHere(el, at);
+    return new maplibregl.Popup(options).on('open', function () { winterHere(el, at); });      // a marker can be opened months after the page was
+  }
+  // In winter, on the ground of a backcountry map, nobody is led to a spot but to the places of the list by hand (winterRoad): a spot within 60 m of one leads to that place itself.
+  // Gives where to lead to, or false
+  function leads(at) {
+    var found = winter([[[at.lng, at.lat]]]), to = found.length ? false : at;
+    found.forEach(function (b) { b.winterRoad.forEach(function (w) {
+      if (!to && Math.hypot((at.lng - w.at[0]) * Math.cos(at.lat * Math.PI / 180), at.lat - w.at[1]) * 111320 <= 60) { to = new maplibregl.LngLat(w.at[0], w.at[1]); to.called = w.name; }
+    }); });
+    return to;
   }
   function backcountrySays(b) {
     var el = document.createElement('div'), h = document.createElement('h3'), a = document.createElement('a');
@@ -2441,10 +2529,10 @@
     h.textContent = b.name;
     a.className = 'copy ski'; a.href = b.at; a.target = '_top'; a.textContent = 'Open the backcountry 3D map';
     el.appendChild(h);
-    row(el, 'Warning', 'Avalanche terrain. No ski patrol. Read the avalanche forecast on the day you go.');
-    el.lastChild.className += ' first-word';
+    row(el, 'Warning', (b.warn || 'Avalanche terrain. No ski patrol.') + ' Read the avalanche forecast on the day you go.');
+    el.lastChild.className += ' first-word'; el.lastChild.setAttribute('data-danger', '');
     el.appendChild(a);
-    row(el, 'Shows', 'Slope angle, passes, trailheads and closures. It does not tell you where to go.');
+    row(el, 'Shows', 'Slope angle, passes and trailheads' + (b.closures ? ', and where closures are announced. ' : '. Closures are not shown there. ') + 'It does not tell you where to go.');
     row(el, 'Trailhead', b.trailhead);
     return el;
   }
@@ -2524,14 +2612,19 @@
   }
   // Buttons that other scripts add to every popup (js/trip.js, js/sun.js)
   function actionButtons(box, about, close) {
+    var here = about();
+    here.lead = leads(here.lngLat);
     (window.BCM ? window.BCM.actions : []).forEach(function (a) {
-      if (a.show && !a.show(about())) return;
+      if (a.show && !a.show(here)) return;
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'copy';
       b.textContent = a.label;
       b.dataset.icon = a.icon;
-      b.addEventListener('click', function () { var c = about(); close(); a.run(c); });
+      b.addEventListener('click', function () {          // a popup can stand open into the winter: looked at again now
+        var c = about(); c.lead = leads(c.lngLat); close();
+        if (a.show && !a.show(c)) showToast('Not from here in winter: avalanche terrain, and we have no page that names this spot for winter visitors.', true); else a.run(c);
+      });
       box.appendChild(b);
     });
   }
@@ -2547,35 +2640,38 @@
   }
   function drawMark(m, open) {
     var text = m.lat.toFixed(6) + ', ' + m.lng.toFixed(6);
-    var el = document.createElement('div');
+    var el = document.createElement('div'), pop = popupAt(m, el, { maxWidth: 'min(304px, 94vw)', className: 'marker-menu', offset: 30 }).setDOMContent(el);
     el.className = 'pop';
-    var name = document.createElement('input');
-    name.type = 'text';
-    name.className = 'mark-name';
-    name.maxLength = 60;
-    name.value = m.name || '';
-    name.placeholder = 'Name this marker';
-    name.setAttribute('aria-label', 'Marker name');
-    name.addEventListener('input', function () { m.name = name.value; saveMarks(); });
-    var gone = document.createElement('button');
-    gone.type = 'button';
-    gone.className = 'copy plain';
-    gone.dataset.icon = 'remove';
-    gone.textContent = 'Remove marker';
-    gone.addEventListener('click', function () {
-      m.pin.remove();
-      marks.splice(marks.indexOf(m), 1);
-      saveMarks();
-    });
-    el.appendChild(name); el.appendChild(coordinateStrip(text));
-    var acts = document.createElement('div'), pop = new maplibregl.Popup({ maxWidth: 'min(304px, 94vw)', className: 'marker-menu', offset: 30 }).setDOMContent(el);
-    acts.className = 'acts';
-    el.appendChild(acts);
-    pop.on('open', function () {              // filled when opened: the other scripts load after the markers are drawn
-      acts.textContent = '';
+    function fill() {                         // anew at each opening: the other scripts load after the markers are drawn, and winter words must not stay into the summer
+      if (el._winter) { el._winter.watch.disconnect(); el._winter = null; }
+      el.textContent = '';
+      var name = document.createElement('input');
+      name.type = 'text';
+      name.className = 'mark-name';
+      name.maxLength = 60;
+      name.value = m.name || '';
+      name.placeholder = 'Name this marker';
+      name.setAttribute('aria-label', 'Marker name');
+      name.addEventListener('input', function () { m.name = name.value; saveMarks(); });
+      var gone = document.createElement('button');
+      gone.type = 'button';
+      gone.className = 'copy plain';
+      gone.dataset.icon = 'remove';
+      gone.textContent = 'Remove marker';
+      gone.addEventListener('click', function () {
+        m.pin.remove();
+        marks.splice(marks.indexOf(m), 1);
+        saveMarks();
+      });
+      el.appendChild(name); el.appendChild(coordinateStrip(text));
+      var acts = document.createElement('div');
+      acts.className = 'acts';
+      el.appendChild(acts);
       actionButtons(acts, function () { return { lngLat: new maplibregl.LngLat(m.lng, m.lat), name: m.name }; }, function () { pop.remove(); });
       acts.appendChild(gone);
-    });
+      winterHere(el, m);
+    }
+    fill(); pop.on('open', fill);
     m.pin = new maplibregl.Marker({ color: '#c85019' }).setLngLat([m.lng, m.lat]).setPopup(pop).addTo(map);
     m.pin.getElement().setAttribute('aria-label', 'Your marker');
     if (open) m.pin.togglePopup();
@@ -2725,6 +2821,7 @@
     [orders, shut, county].forEach(function (b) { if (b) el.insertBefore(b, el.querySelector('h3') ? el.querySelector('h3').nextSibling : el.firstChild); });
     var first = el.querySelector('.first-word');
     if (first && el.querySelector('h3')) el.insertBefore(first, el.querySelector('h3').nextSibling);      // before any list of closures: the first thing to read
+    winterHere(el, lngLat);          // before the buttons
     el.appendChild(h); el.appendChild(coordinateStrip(text)); el.appendChild(acts);
     var drop = document.createElement('button');
     drop.type = 'button';
@@ -2810,7 +2907,7 @@
     var heading = el.querySelector('h3');
     if (heading) sheet.appendChild(heading);
     sheet.appendChild(el);
-    spot = new maplibregl.Popup({
+    spot = popupAt(lngLat, el, {
       className: 'spot-menu', maxWidth: '326px', anchor: side, offset: 34, focusAfterOpen: false
     }).setLngLat(lngLat).setDOMContent(sheet).addTo(map);
     var selected = spot, menu = spot.getElement();
@@ -3860,7 +3957,7 @@
     });
     el.insertBefore(more, h.nextSibling);         // above a long card of rules, where it is seen
     var marker = new maplibregl.Marker({ color: '#e96929' }).setLngLat(lngLat)
-      .setPopup(new maplibregl.Popup({ maxWidth: '260px', offset: 30, className: 'find-pin', anchor: 'top', focusAfterOpen: false }).setDOMContent(el)).addTo(map);
+      .setPopup(popupAt(lngLat, el, { maxWidth: '260px', offset: 30, className: 'find-pin', anchor: 'top', focusAfterOpen: false }).setDOMContent(el)).addTo(map);
     marker.togglePopup();
     var shut = marker.getPopup().getElement().querySelector('.maplibregl-popup-close-button');
     if (shut) shut.focus({ preventScroll: true });      // not a link further down
@@ -4374,7 +4471,7 @@
       if (hasAll(text, s.name + ' ski area resort lift skiing ' + (stateNames[s.state] || ''), s.state)) (bare(s.name).indexOf(bare(placeQuery(text).place || text)) === 0 ? ski : skiLater).push({ ski: s, title: s.name + ' ski area', sub: skiWords(s), act: function () { goSki(s); } });      // "Mount Washington" is not Crystal Mountain, Washington
     });
     BACKCOUNTRY.forEach(function (b) {
-      if (hasAll(text, b.name + ' ski touring avalanche slope angle ' + stateNames[b.state], b.state)) rows.push({ title: b.name, sub: 'Avalanche terrain, no ski patrol: 3D map with slope angle', act: function () { goBackcountry(b); } });
+      if (hasAll(text, b.name + ' ski touring avalanche slope angle ' + stateNames[b.state], b.state)) rows.push({ title: b.name, sub: (b.warn || 'Avalanche terrain. No ski patrol.') + ' 3D map with slope angle', act: function () { goBackcountry(b); } });
     });
     var flights = !gps && window.BCM.airports ? window.BCM.airports.match(text) : [];
     function flight(a) {
@@ -4568,7 +4665,7 @@
       var p = SHEETS.filter(function (x) { return x.set === 'ski-v1' && x.name.indexOf(s.name) === 0; })[0];
       return { id: s.id, name: s.name, resort: s.resort, at: s.at, box: s.box, closed: s.closed, snotel: s.snotel, zone: s.zone, station: s.station, report: s.report, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };
     }),
-    backcountry: BACKCOUNTRY,
+    backcountry: BACKCOUNTRY, winter: winter, winterSays: winterSays, winterText: winterText, winterBar: winterBar,
     // Are this ski area's runs drawn on this map? Not where the site has no map area yet: there only its badge and its 3D map are.
     skiDrawn: function (s) {
       var mid = { lng: (s.box[0] + s.box[2]) / 2, lat: (s.box[1] + s.box[3]) / 2 };
@@ -4685,7 +4782,7 @@
       Object.keys(bars).forEach(function (k) { if (k !== id) bars[k].hide(); });
       if (!id) Object.keys(bars).forEach(function (k) { if (bars[k].back) bars[k].back(); });
     },
-    map: map, geo: geo, groups: GROUPS, badge: badge, font: FONT, toast: showToast, measuring: false,
+    map: map, geo: geo, fix: function () { return hasFix && pinFix || null; }, groups: GROUPS, badge: badge, font: FONT, toast: showToast, measuring: false,
     marks: function () { return marks.slice(); },
     fill: fill, inArea: inArea, regionAt: regionAt, goAirport: goAirport, toRegion: toRegion, unitsFor: unitsFor, region: function () { return region; }, swiss: swiss,
     topoTile: function () { return region.id === 'CH' ? SWISS.replace('{layer}', SWISS_BASE.chtopo[0]) : region.id === 'ON' ? ON_BASE.ontopo[0] : map.getStyle().sources.topo.tiles[0]; },
