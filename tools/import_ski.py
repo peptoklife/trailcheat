@@ -680,6 +680,20 @@ UPHILL = {"ferguson-ridge": ["Harold's Revenge"], "kirkwood": ["Conestoga"], "mi
           "sugarloaf": ["Birler Glade Two", "Edger Glade One", "Edger Glade Two", "Logging Road", "Sweeper Glade One", "Sweeper Glade Two"]}
 
 
+def patrol(slug, html):
+    """The number of the ski patrol where the finished page has none (data/ski_patrol.json: read on the resort's own page, with that page and the day). Check: tools/check_ski_patrol.py"""
+    html = re.sub(r'href="tel:\+1(\d{10})(\d+)"', r'style="display:inline-flex;align-items:center;min-height:44px" href="tel:+1\1,\2"', html)          # an extension is dialed after the number, not as more digits of it
+    q = json.loads(read(ROOT, "data", "ski_patrol.json")).get(slug)
+    if not q:
+        return html
+    n, ext = q["number"], q.get("ext")
+    new = (f'<a class="tel" style="display:inline-flex;align-items:center;min-height:44px" href="tel:+1{n.replace("-", "")}{"," + ext if ext else ""}">({n[:3]}) {n[4:]}{" ext. " + ext if ext else ""}</a>'
+           f'{" (" + q["only"] + ")" if "only" in q else ""}, from <a href="{escape(q["page"])}" target="_blank" rel="noopener">the resort’s own page</a>, read {q["read"]}. '
+           + (f'The resort writes: “{q["words"]}.” If no lifts run or nobody answers, call ' if "words" in q else "In an emergency call it, tell any lift operator or call "))
+    old = "No patrol phone number was found. In an emergency tell any lift operator or call "
+    return html if new in html else swap(html, (old, new, 1))
+
+
 def corrections(slug):
     """What the finished page has wrong, put right: summit heights (PEAKS) and restrooms no source marks. Stops if one is no longer there: look again then."""
     for n, wrong, put in (("peaks", PEAKS.get(slug, {}), "ft"), ("places", dict.fromkeys(NO_RESTROOMS.get(slug, []), False), "restrooms")):
@@ -730,6 +744,8 @@ def corrections(slug):
         if n != 1:
             raise SystemExit(f"{slug}: no list of what the map is missing")
         write(html, page)
+    if os.path.exists(page):
+        write(patrol(slug, read(page)), page)
     if slug in REPORTS and os.path.exists(page):
         old, new = ('href="%s"' % u for u in REPORTS[slug])
         if new not in read(page):
