@@ -85,7 +85,7 @@
   }
 
   // ---- Finding the way
-  var worker = null, asked = 0, areas = null, timer = null;
+  var worker = null, asked = 0, areas = null, timer = null, squares = null, lost = [];      // squares: every square of this map, once the list is here; lost: those whose roads did not load
   function loadAreas() {
     if (!areas) {
       areas = B.completeDirectory().then(function (list) {
@@ -93,7 +93,7 @@
         return fetch('layers/areas.json', { cache: 'no-cache' }).catch(function () { return fetch('layers/areas.json', { cache: 'force-cache' }); })
           .then(function (r) { if (!r.ok) throw new Error('areas'); return r.json(); });
       })
-        .then(function (d) { return d.filter(function (a) { return a.files.indexOf('routes') >= 0; }).map(function (a) { return { id: a.id, from: a.from, name: a.name, box: WIDER[a.id] || a.box }; }); });
+        .then(function (d) { squares = d; return d.filter(function (a) { return a.files.indexOf('routes') >= 0; }).map(function (a) { return { id: a.id, from: a.from, name: a.name, box: WIDER[a.id] || a.box }; }); });
       areas.catch(function () { areas = null; });
     }
     return areas;
@@ -123,6 +123,7 @@
   function answer(m) {
     var r = m.data;
     if (r.id !== asked || !cur) return;
+    lost = r.lost || [];
     if (r.error === 'long') { failed('That is too far for one leg of a trip. Add points on the way, or split the trip.'); return; }
     if (r.error || !r.legs) { failed(r.missing && r.missing.length ? 'The road files did not load. Check your signal and try again.' : 'There are no road records for planning here yet. A straight line is all this map can draw.'); if (!r.error) legs = cur.pts.slice(1).map(function (p) { return p.straight ? { straight: true } : { ok: false, why: 'none' }; }); show(); draw(); return; }
     legs = r.legs;
@@ -202,6 +203,13 @@
   }
 
   // ---- The card
+  // Why a point has no road near it, when that is not the ground's doing: no square of this map holds it, or that square's roads did not load
+  function noGround(p, who) {
+    if (!squares) return '';
+    var on = squares.filter(function (a) { return [a.box, WIDER[a.id] || a.box].some(function (b) { return p.lng >= b[0] && p.lng <= b[2] && p.lat >= b[1] && p.lat <= b[3]; }); });
+    if (!on.length) return 'No route: ' + who + ' is outside the ground this map covers. It has no roads or trails there yet.';
+    return on.some(function (a) { return lost.indexOf(a.id) >= 0; }) ? 'No route: the roads around ' + who + ' could not be loaded. Check your signal and try again.' : '';
+  }
   function leg(l, i) {                  // the row between two points
     var li = el('li', '', 'plan-leg', list), text = el('p', '', '', li), a = cur.pts[i], b = cur.pts[i + 1], direct = metres(xy(a), xy(b));
     if (!l) { text.textContent = state === 'busy' ? 'Finding the way…' : ''; return; }
@@ -215,7 +223,8 @@
       if (off.length) el('p', off.map(miles).join(' and ') + ' off the road, drawn as a straight line', '', li);
     } else {
       var who = l.end === 0 ? letter(i) : letter(i + 1);
-      el('p', l.why === 'far' ? 'No connected route. ' + who + ' is over a mile from any road or trail in the records that ' + (cur.kind === 'foot' ? 'you can walk.' : 'your vehicle could use.')
+      var no = l.why === 'none' ? noGround(a, letter(i)) || noGround(b, letter(i + 1)) : l.why === 'far' ? noGround(l.end === 0 ? a : b, who) : '';
+      el('p', no ? no : l.why === 'far' ? 'No connected route. ' + who + ' is over a mile from any road or trail in the records that ' + (cur.kind === 'foot' ? 'you can walk.' : 'your vehicle could use.')
         : l.why === 'shut' ? 'No connected route for you. There are roads, but the records mark part of the way private, closed to your vehicle or closed on this date, or do not list it.'
         : l.why === 'none' ? 'No road records here.' : 'No connected route. No road or trail in the records joins these two points.', 'plan-warn', li);
       text.remove();

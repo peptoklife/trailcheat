@@ -37,6 +37,7 @@ def in_search(name, kind):
 
 
 def clean(area, look=False):
+    box = areas.AREAS.get(area, {}).get("box")
     said, cared, stays = {}, set(), set()          # what changes, and the names of the badges that go
 
     def say(old, now, layer):
@@ -63,8 +64,8 @@ def clean(area, look=False):
                     if now and [now, *r[1:]] not in new:
                         new.append([now, *r[1:]])
         elif layer == "routes":
-            new = {**d, "names": [old_names.fair(roads.public(n), "routes") or "" if n else n for n in d["names"]]}
-            new["recs"] = [[r[0], old_names.fair(r[1], "routes") or "", *r[2:]] if len(r) > 1 and isinstance(r[1], str) else r for r in d["recs"]]
+            new = {**d, "names": [old_names.fair(roads.public(n), "routes", square=box) or "" if n else n for n in d["names"]]}
+            new["recs"] = [[r[0], old_names.fair(r[1], "routes", square=box) or "", *r[2:]] if len(r) > 1 and isinstance(r[1], str) else r for r in d["recs"]]
             for old, now in zip(d["names"], new["names"]):
                 if old != now:
                     say(old, now or "no name", layer)

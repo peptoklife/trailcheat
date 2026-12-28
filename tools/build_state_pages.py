@@ -680,12 +680,12 @@ def ontario_page(index):
     rows = "\n".join(f'    <a href="/map#go={a["id"]}">{esc(a["name"])}</a>' for a in squares)
     body = f"""
   <h1>Ontario trail map</h1>
-  <p><strong>New, December 2026.</strong> Niagara and Kingston to Algonquin, the Bruce Peninsula, Killarney, Sudbury, Sault Ste. Marie, Lake Superior and Thunder Bay, free, with no account and no ads. More of the province comes later. What is missing is listed below.</p>
+  <p><strong>New, December 2026.</strong> Niagara, Toronto and Kingston to Algonquin, the Bruce Peninsula, Killarney, Temagami, Sudbury, Sault Ste. Marie, Lake Superior with Pukaskwa, and Thunder Bay, free, with no account and no ads. More of the province comes later. What is missing is listed below.</p>
   <p class="start"><a class="btn" href="/map#go=algonquin">Open the map at Algonquin Park</a> <a class="btn" href="/map#go=tobermory">Bruce Peninsula</a> <a class="btn" href="/map#go=wawa">Lake Superior</a> <a class="btn" href="/map#go=sleepinggiant">Sleeping Giant</a> <a class="btn" href="/map#go=calabogie">Calabogie</a></p>
 
   <h2>What the map shows in Ontario</h2>
   <ul>
-    <li><strong>Public land:</strong> Crown land, provincial parks, conservation reserves, national parks, conservation areas and local forests, and First Nation land, each in its own color. Tap the land for its rules.</li>
+    <li><strong>Public land:</strong> Crown land, provincial parks, conservation reserves, national parks, conservation areas and local forests, and First Nation land, by color. Tap the land for its rules. Some nature reserves say “owner not on record”: ask before you go in.</li>
     <li><strong>Trails,</strong> from the Ontario Trail Network and OpenStreetMap. Tap one for the uses on record, who runs it, and the pass it asks for. Solid brown trails have motor use on record.</li>
     <li><strong>Roads,</strong> with the Ministry of Natural Resources’ resource roads and road barriers.</li>
     <li><strong>Campgrounds and backcountry campsites, boat launches, fishing access and trail parking.</strong></li>
@@ -700,7 +700,7 @@ def ontario_page(index):
     <li><strong>The Bruce Trail’s own route data.</strong> The trail is drawn from public records, which can be older than its latest reroute. The <a href="https://brucetrail.org/" rel="noopener">Bruce Trail Conservancy</a> has the current one.</li>
     <li><strong>Property lines.</strong> Unshaded ground may be private: ask first.</li>
     <li><strong>Side-by-sides.</strong> The trail records speak of ATVs and motorcycles, not of side-by-sides or widths.</li>
-    <li><strong>The rest of the province:</strong> the Lake Superior shore between Nipigon and Wawa with Neys and Pukaskwa, the far north and northwest, the Toronto area, Ottawa and the southwest.</li>
+    <li><strong>The rest of the province:</strong> the Lake Superior shore from Nipigon to Terrace Bay, the far north and northwest, Hamilton and the southwest, Collingwood, Ottawa and Prince Edward County.</li>
     <li><strong>Saving map pictures for offline, snow depth, radar, past fires and cell coverage.</strong></li>
   </ul>
 
@@ -714,6 +714,8 @@ def ontario_page(index):
     <li><strong>ATVs on Crown land:</strong> outside parks and conservation reserves, where a plan or a sign does not restrict it. Do not drive closed roads. On roads the rules differ by municipality and are set in <a href="https://www.ontario.ca/laws/regulation/030316" rel="noopener">Ontario Regulation 316/03</a>: ask the municipality.</li>
     <li><strong>Ganaraska Forest:</strong> everybody needs a day pass or a membership. Motor vehicles need the motorized pass, may use the West and East Forest only, and are kept out from November 30 to May 1. <a href="https://grca.on.ca/Forest-Trails" rel="noopener">Ganaraska Forest</a></li>
     <li><strong>Northumberland County Forest:</strong> no motor vehicles from November 1 to May 15, and riders need a membership of a partner club. <a href="https://www.northumberland.ca/en/discovering-and-exploring/county-forest-trails-and-recreation.aspx" rel="noopener">Northumberland County</a></li>
+    <li><strong>Haliburton Forest</strong> is private land. Adults need its day or season permit, for about April to mid-October, also to walk. That permit does not cover ATVs, side-by-sides or dirt bikes. <a href="https://www.haliburtonforest.com/book-online/book-property-day-pass/" rel="noopener">Haliburton Forest</a></li>
+    <li><strong>Pukaskwa’s Coastal Trail</strong> needs a reserved backcountry permit and a safety talk with the park before you start. It is open from May 15 to October 14, weather permitting. <a href="https://parks.canada.ca/pn-np/on/pukaskwa/activ/experience/arriere-back" rel="noopener">Parks Canada</a></li>
     <li><strong>Club trails:</strong> many ATV clubs ask for a permit. <a href="https://ofatv.org/" rel="noopener">Ontario Federation of ATV Clubs</a>, <a href="https://www.thetrail.ca/" rel="noopener">Eastern Ontario Trails Alliance</a></li>
     <li><strong>Snowmobiles:</strong> club trails need a permit of the <a href="https://www.ofsc.on.ca/permits/" rel="noopener">Ontario Federation of Snowmobile Clubs</a>.</li>
   </ul>
@@ -741,7 +743,7 @@ def ontario_page(index):
   <p>Contains information licensed under the Open Government Licence – Ontario. © OpenStreetMap contributors. <a href="/sources#ontario-canada">Terms and dates</a></p>
 """
     return "ontario", page("ontario", "Ontario Trail Map: Crown Land, Hiking and ATV Trails | Trailcheat",
-                           "New: a free trail map of southern and central Ontario. Crown land, parks, hiking and ATV trails with their passes, campsites, boat launches, and what is still missing.",
+                           "New: a free trail map of Ontario, from Niagara to Lake Superior. Crown land, parks, hiking and ATV trails with their passes, campsites, boat launches, and what is still missing.",
                            [("Home", ""), ("Places", "places"), ("Ontario", "ontario")], body)
 
 

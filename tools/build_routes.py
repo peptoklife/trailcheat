@@ -175,7 +175,7 @@ def shown(name):
 
 
 def name_of(t):
-    n, r = " ".join((old_names.fair(shown(t.get("name", "")), "routes") or "").replace(">", " to ").replace("<", " ").split())[:60], " ".join(t.get("ref", "").replace(";", ", ").split())[:24]
+    n, r = " ".join((old_names.fair(shown(t.get("name", "")), "routes", square=areas.BOX) or "").replace(">", " to ").replace("<", " ").split())[:60], " ".join(t.get("ref", "").replace(";", ", ").split())[:24]
     return f"{n} ({r})" if n and r and r not in n else n or r
 
 

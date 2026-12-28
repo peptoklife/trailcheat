@@ -161,7 +161,7 @@ def local(name):
 
 
 CITY = re.compile(r"(city|town|region|municipality|regional municipality) of\b", re.I)
-LANES = re.compile(r"cycle track|multi-?use trails?$|on road|bicycle route|\b(dr|ave|st|rd)( [ew](est|ast)?)?( trail)?$", re.I)
+LANES = re.compile(r"cycle track|^(city|town) of .* multi-?use trails?$|\b(road|rd|street|st|avenue|ave|parkway|blvd|boulevard|drive|dr|line|hwy) multi-?use trail$|on road|bicycle route|\b(dr|ave|st|rd)( [ew](est|ast)?)?( trail)?$", re.I)
 LOCAL = re.compile(r"conservation (area|lands?|reserve)|\b(county|regional|town|township|municipal|agreement|community|demonstration|research) (forest|tract)|\bforest (tract|preserve)\b|\btract\b|ganaraska forest|larose forest|"
                    r"\b(haliburton|limerick|dufferin|simcoe|northumberland|york|lanark|ferguson) .*forest|nature reserve|nature preserve|wildlife (area|reserve)|wilderness (area|park)|\bpark reserve\b", re.I)
 
@@ -186,6 +186,7 @@ def keep(layer, p):
 
 
 def main():
+    import shapely
     from shapely import STRtree, build_area, make_valid, set_precision, simplify
     from shapely import ops
     from shapely.errors import GEOSException
@@ -314,6 +315,44 @@ def main():
     def edges(g):
         return [x for x in parts(g.intersection(frame), "LineString") if x.length > 5]
 
+    # A canoe route comes whole, lakes and all: only its carries on land are trails
+    waters = [shapely.simplify(a, 3).intersection(frame).buffer(0) for o in every if o["tags"].get("natural") == "water" and (a := area(o)) is not None and a.area > 500]
+    wet = [a.buffer(1) for a in waters]
+    wet += [metres(LineString(c)).buffer(12) for w in osm["way"].values() if w.get("tags", {}).get("waterway") in ("river", "stream", "canal") and len(c := ring(w)) > 1]
+    wets = STRtree(wet) if wet else None
+
+    def carries(g):
+        here_ = [wet[i] for i in wets.query(g.buffer(30))] if wets else []
+        if not here_:
+            return [g] if g.length <= 6000 else []
+        water = ops.unary_union(here_)
+        shore = water.buffer(25)
+        return [x for x in edges(g.difference(water)) if (60 if g.intersects(water) else 5) <= x.length <= 6000 and x.intersection(shore).length < 0.5 * x.length]
+
+    big = [x for a in waters if a.area > 100000 for x in polys(a.buffer(-10))]
+    bigs = STRtree(big) if big else None
+
+    ways = osm_local.read(areas.BOX)
+    nodes = ways["node"]
+    laid = [metres(LineString(c)) for w in ways["way"].values() if w.get("tags", {}).get("highway") or w.get("tags", {}).get("railway") or w.get("tags", {}).get("man_made") in ("pier", "breakwater", "bridge", "embankment")
+            if len(c := [(nodes[i]["lon"], nodes[i]["lat"]) for i in w.get("nodes", []) if "lon" in nodes.get(i, {})]) > 1]
+    laids, gone_over = STRtree(laid), []
+
+    def crossing(x):
+        """The volunteers' map has a road, path, bridge, boardwalk or causeway there, within 40 m for most of the way."""
+        near = [laid[i].buffer(40) for i in laids.query(x.buffer(40))]
+        return bool(near) and x.intersection(ops.unary_union(near)).length > 0.6 * x.length
+
+    def ashore(g, whose=None):
+        """Without the runs of more than 500 m over open water: a boat's or a winter's line, never one to walk or ride. Short ones stay (a causeway, a coarse line)."""
+        near = [big[i] for i in bigs.query(g, predicate="intersects")] if bigs else []
+        if not near:
+            return [g]
+        on = g.intersection(ops.unary_union(near).buffer(12).buffer(-12))           # a lake drawn in several pieces is one lake
+        over = [x for x in parts(ops.linemerge(on) if on.geom_type == "MultiLineString" else on, "LineString") if x.length > 500 and not crossing(x)]
+        gone_over.extend({**(whose or {}), "metres": round(x.length), "line": mapping(deg(x))} for x in over)
+        return edges(g.difference(ops.unary_union(over).buffer(1))) if over else [g]
+
     trails, otn = [], []
     for f in whole("otn"):
         p, g = f["properties"], shape(f["geometry"]) if f.get("geometry") else None
@@ -335,7 +374,12 @@ def main():
              "note": note, "park": pass_, "uses": ", ".join(uses), "org": who, "web": "" if "@" in (p["TRAIL_ASSOCIATION_WEBSITE"] or "") else re.sub(r"^https?://", "", (p["TRAIL_ASSOCIATION_WEBSITE"] or "").strip()).rstrip("/"),
              "onroad": True if p["ON_ROAD_FLG"] == "Yes" else "", "source": "Ontario Trail Network"}
         merged = ops.linemerge(g) if g.geom_type == "MultiLineString" else g
-        otn += [(q, x) for x in edges(metres(merged))]
+        some = edges(metres(merged))
+        if ground == ["Portage"]:
+            some, q["uses"] = [y for x in some for y in carries(x)], "Portage"
+        else:
+            some = [y for x in some for y in ashore(x, {"name": name, "org": who, "uses": ", ".join(uses)})]
+        otn += [(q, x) for x in some]
 
     def beside(some, reach):
         """How much of a line runs within reach of the others."""
@@ -369,8 +413,11 @@ def main():
             same.add(key)
             trails.append((q, g))
     n_otn = len(trails)
+    with open(os.path.join(HOME, areas.AREA, "over-water.json"), "w") as f:      # to look at: what ashore() left out
+        json.dump(gone_over, f)
+    if os.environ.get("ONLY") == "water":
+        return
 
-    ways = osm_local.read(areas.BOX)
     spots = ways["node"]
     paths, tracks, volunteers, everyway = [], [], defaultdict(list), []
     has = beside(trails, 22) if trails else lambda g: 0
@@ -468,7 +515,7 @@ def main():
         if q.get("line") or not pool:
             continue
         fat_ = g.buffer(BESIDE)
-        mine = [k for k in tree.query(fat_) if (q["motor"] is True or not pool[k][0].get("motor")) and pool[k][1].intersection(fat_).length > 0.8 * pool[k][1].length]
+        mine = [k for k in tree.query(fat_) if (q["motor"] is True) == bool(pool[k][0].get("motor")) and pool[k][1].intersection(fat_).length > 0.8 * pool[k][1].length]
         if sum(pool[k][1].length for k in mine if pool[k][2]) < 100:
             continue
         zone = ops.unary_union([pool[k][1].buffer(BESIDE, cap_style="flat") for k in mine] + [pool[k][1].buffer(BESIDE / 3) for k in mine])

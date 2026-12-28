@@ -585,20 +585,21 @@ else (function () {
       var ok = got.filter(Boolean), id = list.filter(function (a, i) { return got[i]; }).map(function (a) { return a.id; }).join();
       if (id !== had) { net = ok.length ? join(ok) : null; had = id; }
       Object.keys(held).forEach(function (k) { if (!list.some(function (a) { return a.id === k; })) delete held[k]; });
-      return { missing: list.filter(function (a, i) { return !got[i]; }).map(function (a) { return a.name; }), date: ok.map(function (a) { return a.from; }).sort()[0] };
+      var lost = list.filter(function (a, i) { return !got[i]; });
+      return { missing: lost.map(function (a) { return a.name; }), lost: lost.map(function (a) { return a.id; }), date: ok.map(function (a) { return a.from; }).sort()[0] };
     });
   }
   self.onmessage = function (m) {
     var q = m.data, first = areasFor(q.areas, q.pts, 0.12), start = Date.now();
     function answer(list) {
-      return get(list).then(function (r) { return { legs: net ? solve(net, q.kind, q.day, q.pts, q.straight) : null, missing: r.missing, date: r.date, list: list }; });
+      return get(list).then(function (r) { return { legs: net ? solve(net, q.kind, q.day, q.pts, q.straight) : null, missing: r.missing, lost: r.lost, date: r.date, list: list }; });
     }
     (first.length > MOST ? Promise.reject(new Error('long')) : answer(first)).then(function (r) {
       // No way inside those areas: a way round through the next ones may exist
       var more = areasFor(q.areas, q.pts, 0.6);
       if (r.legs && r.legs.some(function (l) { return l.ok === false && l.why !== 'far'; }) && more.length > r.list.length && more.length <= MOST) return answer(more);
       return r;
-    }).then(function (r) { self.postMessage({ id: q.id, legs: r.legs, missing: r.missing, date: r.date, ms: Date.now() - start, areas: r.list.map(function (a) { return a.id; }) }); })
+    }).then(function (r) { self.postMessage({ id: q.id, legs: r.legs, missing: r.missing, lost: r.lost, date: r.date, ms: Date.now() - start, areas: r.list.map(function (a) { return a.id; }) }); })
       .catch(function (e) { self.postMessage({ id: q.id, error: e.message === 'long' ? 'long' : 'failed' }); });
   };
 })();
