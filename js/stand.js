@@ -13,6 +13,7 @@
   var NEAR = 2;              // nothing nearer than this is drawn (metres)
   var FAR = 80000;           // nor anything farther: 50 miles
   var ZOOM = 15;             // detail at your feet; it falls off with distance, which keeps the downloads small
+  var GRID = [208, 232];     // squares along a side of a ground piece, on a phone and elsewhere (MapLibre: 128; 232 is the most its numbers hold). Apple's graphics chips drop some big triangles that reach behind the eye, and a hole opens in the near ground. 240 views on the steepest ridges: 128 had holes up to 20 % of the picture, 176 one of 3 %, 208 none over 0.1 %
   var AXIS = -5;             // the engine cannot point its camera higher than 5 degrees below level...
   var LOW = -50;             // ...so above that the picture is slid instead, like the shift lens of a building photographer
   var NEARER = 8;            // zoom: the hills up to eight times nearer, as in binoculars. The eye stays where it is
@@ -634,6 +635,7 @@
         carry: B.geo._updateCamera, fov: map.transform.fov, bounds: map.getMaxBounds(), hands: HANDLERS.filter(function (n) { return map[n].isEnabled(); }) };
       map.stop();
       if (!terrain(true)) return;                                   // it has said why
+      map.terrain.meshSize = window.innerWidth < 700 || window.innerHeight < 500 ? GRID[0] : GRID[1];
       head = norm(back.bearing);
       on = arriving = true;                                         // arriving: a compass that is on already must not turn a view that has no spot yet
       if (B.view3d.changed) B.view3d.changed();                     // the compass button now turns the view
