@@ -84,8 +84,11 @@
   var worker = null, asked = 0, areas = null, timer = null;
   function loadAreas() {
     if (!areas) {
-      areas = fetch('layers/areas.json', { cache: 'no-cache' }).catch(function () { return fetch('layers/areas.json', { cache: 'force-cache' }); })
-        .then(function (r) { if (!r.ok) throw new Error('areas'); return r.json(); })
+      areas = B.completeDirectory().then(function (list) {
+        if (list) return list;
+        return fetch('layers/areas.json', { cache: 'no-cache' }).catch(function () { return fetch('layers/areas.json', { cache: 'force-cache' }); })
+          .then(function (r) { if (!r.ok) throw new Error('areas'); return r.json(); });
+      })
         .then(function (d) { return d.filter(function (a) { return a.files.indexOf('routes') >= 0; }).map(function (a) { return { id: a.id, from: a.from, name: a.name, box: WIDER[a.id] || a.box }; }); });
       areas.catch(function () { areas = null; });
     }
@@ -252,6 +255,9 @@
   function permits(t) {
     if (!B.permits) return;
     var key = JSON.stringify([cur.id, cur.kind, cur.pts]);
+    if (B.directoryPending() && /^(atv|utv|motorcycle)$/.test(cur.kind)) {
+      note('State vehicle rules are not fully checked. Check the rules for each state before you go.', true);
+    }
     if (B.permits.ready()) { B.permits.trip(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; })), cur.kind).forEach(function (s) { note(s, true); }); return; }
     note(permitsAsked === key && permitsLost ? (cur.kind === 'foot' || cur.kind === 'bicycle' ? B.permits.lost.replace('This hike', 'This trip') : B.permits.lostRide.replace('This place', 'This trip')) : 'Not checked yet for permits, timed entry and closures.', true);
     if (permitsAsked === key) return;
@@ -286,6 +292,7 @@
     if (s.permit > 0) messages.push('Permit required.');
     return messages.join(' ');
   }
+  document.addEventListener('bcm:areas', function () { if (!bar.hidden && !B.directoryPending()) show(); });
   document.addEventListener('bcm:units', function () { if (!bar.hidden) show(); tellWhere(); });
   function show() {
     if (bar.hidden || !cur) return;
@@ -480,6 +487,7 @@
   function open() {
     if (B.stand && B.stand.on()) { B.toast('Leave the standing view first.', true); return false; }
     B.only('plan');
+    if (B.directoryPending()) B.completeDirectory();
     if (!cur) cur = fresh();
     if (B.mode && (!cur.pts.length || cur.choose)) {
       cur.choose = false;
