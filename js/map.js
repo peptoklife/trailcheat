@@ -3493,6 +3493,8 @@
     var words = (the ? said.slice(4) : said).split(' ').filter(Boolean), out = [], q = words.join(' '), run = q.replace(/ /g, ''), c = map.getCenter(), k = Math.cos(c.lat * Math.PI / 180);
     var saint = /^st[a-z]{4}/.test(run) ? 'saint' + run.slice(2) : '';      // "stgeorge"
     if (!AREAS || !words.length) return out;
+    // About 30 miles, measured in latitude degrees after longitude is scaled.
+    var localLimit = 30 / 69;
     var first0 = ' ' + words[0], trail = q + ' trail', mount = 'mount ' + q, inside0 = ' the ' + q;
     var typed = words.map(function () { return []; }), short = / trail$/.test(q) ? q.slice(0, -6) : '';      // typed[word][kind]: does the kind's own text have the word?
     var order = words.map(function (word, i) { return i; }).sort(function (x, y) { return words[y].length - words[x].length; });      // a long word rules out most names
@@ -3566,6 +3568,12 @@
           }
           var distance = Math.hypot((p[2] - c.lng) * k, p[3] - c.lat), near = distance < 0.25;
           if (near && !score && name === q && rank <= 2) rank = 0;      // the Pikes Peak beside the visitor, before the famous one
+          // A named trail can end in a route number. Only promote genuine
+          // destinations, never a street that merely starts with the same words.
+          var numbered = rest && /^\d[A-Z0-9]*$/i.test(rest) && /trail/i.test(p[1]);
+          var destination = weight > 0 || types[i].ride || types[i].route ||
+            /^(?:Arch|Campground, trailhead or site|Hiking trail|Summit|Park|Route of several trails|Hike: read its rules first)$/.test(p[1]);
+          if (!first && distance <= localLimit && destination && (name === q || name === trail || numbered)) first = 1;
           var value = score * 10 + (weight === 100 ? 0 : rank);
           if (p[1] === 'Summit' && name === mount) value = 5;      // "Katahdin", but "Washington" is a town first
           if (out.length === 40 && first <= out[39].first && value > out[39].s) continue;
