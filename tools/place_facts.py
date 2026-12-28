@@ -20,6 +20,8 @@ import os
 import re
 import sys
 
+import old_names
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "place_facts.json")
 KINDS = ("trails", "mvum_roads", "mvum_trails", "sites", "wilderness", "land", "roads_added", "snow_trails", "tax_lots", "gates", "mines", "burns", "springs")
@@ -32,7 +34,14 @@ def load(area, kind):
     if not os.path.exists(path):
         return []
     with open(path) as f:
-        return json.load(f)["features"]
+        got = json.load(f)["features"]
+    if kind not in ("land", "tax_lots", "wilderness"):          # a square built before old_names.py may still hold an old name with a slur
+        for x in got:
+            q = x["properties"]
+            now = old_names.fair(q.get("name"), kind, q.get("name") and old_names.ends(x["geometry"]))
+            if now != q.get("name"):
+                x["properties"] = {**q, "name": now}
+    return got
 
 
 def mark(area, sizes):
@@ -271,7 +280,7 @@ class Counter:
         out = {"st": {k: st[k] for k in sorted(st)}}
         if more:
             def top(c, n=40, low=0.5):
-                rows = [(k, v if isinstance(v, list) else [v]) for k, v in c.items() if "squaw" not in k.lower()]        # a slur, still in old records
+                rows = [(k, v if isinstance(v, list) else [v]) for k, v in c.items() if not old_names.SQUAW.search(k)]        # "Squaw", "Sq___": on the map as its source has it, not on these pages
                 rows = sorted((r for r in rows if r[1][0] >= low), key=lambda r: (-r[1][0], r[0]))[:n]
                 return {k: [round(v[0], 1), *[{d: round(m, 1) for d, m in x.items()} if isinstance(x, dict) else x for x in v[1:]]] for k, v in rows}
             out["more"] = {k: top(v) for k, v in big.items()}

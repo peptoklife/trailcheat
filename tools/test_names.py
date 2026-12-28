@@ -38,6 +38,8 @@ for name, road, trail, search in LINES:
     assert roads.public(name) == road, (name, roads.public(name))
     assert roads.public(name, True) == trail, (name, roads.public(name, True))
     assert roads.hidden(name) != search, name
+import json      # noqa: E402
+import os      # noqa: E402
 import old_names      # noqa: E402
 HERE = [-116.0857, 34.0266]
 OLD = [      # the name, its kind, where, what the map shows. Both ways: a slur goes, and what only looks like one stays
@@ -58,4 +60,9 @@ OLD = [      # the name, its kind, where, what the map shows. Both ways: a slur 
 for name, kind, at, want in OLD:
     assert old_names.fair(name, kind, at and [at]) == want, (name, old_names.fair(name, kind, at and [at]))
 assert old_names.fair("Squaw Canyon", "creeks", old_names.ends({"coordinates": [[-110.4362, 33.17], [-109.9, 33.5], [-109.5, 33.9]]})) == "Santa Teresa Canyon"      # its mouth is the place in the list
-print(f"names: {len(SITES) + len(PLACES) + len(LINES) + len(OLD) + 43} checks passed")
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "place_facts.json")) as f:      # the lists on the place pages
+    for square, facts in json.load(f).items():
+        for kind, rows in (facts.get("more") or {}).items():
+            for key in rows if isinstance(rows, dict) else ():
+                assert not old_names.SQUAW.search(key) and all(old_names.fair(part, "trails") == part for part in key.split("|")), (square, kind, key)
+print(f"names: {len(SITES) + len(PLACES) + len(LINES) + len(OLD) + 44} checks passed")
