@@ -196,7 +196,18 @@
     }).then(function () { if (fit && el.isConnected) fit(); });
   }
 
+  // Does a rule of the place itself tell a closure or closed hours on Forest Service ground at this spot? Then "not known here" is said of the other orders only (js/forest-orders.js).
+  function closes(el, at) {
+    var p = el._props || {}, source = el._source;
+    return !!source && (hikes || []).some(function (h) {
+      return /National Forest|Forest Service/.test(h.by) && h.rules.some(function (r) { return r[0] === 'Closed' || r[0] === 'Night'; }) &&
+        boxes(h).some(function (b) { return inBox(b, [at.lng, at.lat], NEAR); }) &&
+        (source === 'land' ? !!h.land && h.land.indexOf(p.name || p.kind) >= 0 : (source === 'sites' || about(h, motor(source, p))) && called(h, p, false));
+    });
+  }
+
   B.permits = {
+    closes: closes,
     lost: LOST, lostRide: LOSTRIDE, motor: motor, rides: rides, ready: function () { return !!hikes; }, load: load, show: show,
     said: function (props, lines, source) {
       return (hikes || []).filter(function (h) { return about(h, motor(source, props)) && kinds(h, source) && called(h, props, false) && lines.some(function (l) { return meets(h, l); }); }).map(sentence);
