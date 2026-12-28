@@ -99,11 +99,21 @@ function lines(p, kind, d) {
 
 const twice = new Set(), hidden = new Set(), DAYS = [115, 520, 715, 1110], wrong = {}, routes = {}, shown = [];
 let asked = 0, none = 0, unlike = 0;
+// The same route in the files of today: a square may have been built again since the sample was asked, so its place in the file can be another.
+function now(s) {
+  let list;
+  try { list = layer(s.area, s.layer).features; } catch (e) { if (e instanceof SyntaxError) throw e; return null; }      // null: the square's files are not on this computer
+  const same = f => f && ['id', 'symbol', 'name'].every(k => f.properties[k] === s.ours[k]);
+  const near = f => { const g = f.geometry; return (g.type === 'LineString' ? [g.coordinates] : g.coordinates).some(l => l.some((q, i) => { const o = l[i - 1] || q; return s.at[0] >= Math.min(o[0], q[0]) - 1e-4 && s.at[0] <= Math.max(o[0], q[0]) + 1e-4 && s.at[1] >= Math.min(o[1], q[1]) - 1e-4 && s.at[1] <= Math.max(o[1], q[1]) + 1e-4; })); };
+  const hit = same(list[s.n]) && near(list[s.n]) ? list[s.n] : list.find(f => same(f) && near(f));
+  return hit ? hit.properties : null;
+}
+let gone = 0;
 sample.forEach(s => {
   if (!s.records.length) { none++; return; }
-  const raw = layer(s.area, s.layer).features[s.n].properties, p = { ...raw };
-  const old = s.ours;
-  if (old.id !== raw.id || old.symbol !== raw.symbol || old.name !== raw.name) throw new Error('the sample is of other files');
+  const raw = now(s);
+  if (!raw) { gone++; return; }
+  const p = { ...raw };
   if (before > 0) { const no = ['9', '10'].includes(p.symbol) ? ['car', 'atv'] : NARROW.includes(p.symbol) ? ['car'] : ['3', '4'].includes(p.symbol) ? ['atv', 'motorcycle'] : []; no.forEach(k => delete p[k]); }
   else box.VEHICLES.settle(box.VEHICLES.barred(p));
   const kinds = ['jeep', 'sedan', 'atv', 'motorcycle'], rows = layer(s.area, 'routes').recs;
@@ -167,4 +177,6 @@ if (before < 0) {
   console.log(seen.size + ' different records: popup, filter and planner differ ' + split + ' times; the kept records are wrong ' + cases + ' times');
 }
 if (process.argv.includes('--show')) console.log(shown.slice(0, 25).join('\n'));
-process.exitCode = shown.length || split || cases ? 1 : 0;
+if (sample.length) console.log(sample.length + ' routes in the sample: ' + asked + ' compared, ' + none + ' without a record there, ' + gone + ' no longer in the files');
+if (gone > sample.length / 4) console.log('TOO MANY are gone: ask for a new sample (tools/check_vehicles.py --ask)');
+process.exitCode = shown.length || split || cases || gone > sample.length / 4 ? 1 : 0;
