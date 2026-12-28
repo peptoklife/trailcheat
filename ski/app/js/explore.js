@@ -74,7 +74,7 @@
     return Promise.race([all, over]).then(function (b) { clearTimeout(clock); return b; }, function (e) { clearTimeout(clock); if (again) throw e; return patient(url, true); });
   }
   /* ---------- ground heights. Tiles we do not have are worked out from a coarser one, so the ground never falls away. */
-  function heights(base, have) {
+  function heights(base, have, lost) {
     var own = {}, kept = {}, level = 0;          // level: a height to use where there is no data at all
     have.forEach(function (k) { own[k] = true; });
     function pixels(key) {
@@ -112,7 +112,8 @@
       g.putImageData(im, 0, 0);
       return new Promise(function (ok, no) { c.toBlob(function (b) { if (b) ok(b.arrayBuffer()); else no(new Error('height picture')); }, 'image/png'); });
     }
-    maplibregl.addProtocol('dem', function (q) {
+    maplibregl.addProtocol('dem', function (q) { return piece(q).catch(function (e) { lost(); throw e; }); });
+    function piece(q) {
       var a = q.url.slice(6).split('/').map(Number), z = a[0], x = a[1], y = a[2], up = 0;
       if (own[a.join('/')]) return patient(base + 'dem/' + a.join('/') + '.webp').then(function (b) { return { data: b }; });
       while (z - up >= 9 && !own[[z - up, x >> up, y >> up].join('/')]) up++;
@@ -124,7 +125,7 @@
           return (h[n] * (1 - f) + h[n + 1] * f) * (1 - g) + (h[n + 512] * (1 - f) + h[n + 513] * f) * g;
         });
       }).then(function (b) { return { data: b }; });
-    });
+    }
     return ready;
   }
 
@@ -173,7 +174,7 @@
 
     /* ---------- 3D */
     // The land is drawn this many times taller than real, so it looks steep. Buildings and trees are real height. Only the picture: every number stays real.
-    var TALL = 1.5, hasDem = false, ground = null, cables = null;
+    var TALL = 1.5, hasDem = false, ground = null, holes = false, told = 0, cables = null;
     function tilt(on, quiet) {
       if (on && !hasDem) return;
       is3d = on;
@@ -194,8 +195,15 @@
       cables.show(on);
       ['lifts-case', 'lifts'].forEach(function (l) { map.setPaintProperty(l, 'line-opacity', on ? 0 : 1); });
       map.setFilter('lift-signs', on ? ['==', ['get', 'seats'], null] : null);
+      if (on && holes) less();
       mark('flat', on ? null : '1');
       if (!quiet) map.easeTo(on ? { pitch: 60, duration: calm ? 0 : 900 } : { pitch: 0, bearing: 0, duration: calm ? 0 : 500 });
+    }
+    // A piece of the ground is missing: hills there look flatter than they are
+    function less() {
+      holes = true; if (!is3d || Date.now() - told < 20000) return;
+      told = Date.now(); o.toast('Part of the 3D ground did not load. Slopes there may be steeper than they look. Check your signal and reload the page.', true);
+      var box = $('toast'), words = box.textContent; setTimeout(function () { if (box.textContent === words) box.hidden = true; }, 15000);
     }
     var SLOW = 'The 3D view is still loading. The flat map works meanwhile.', given = false;
     function slow() {
@@ -204,7 +212,7 @@
       setTimeout(slow, 2000);
     }
     setTimeout(slow, 10000);
-    patient(o.base + 'data/dem.geojson').then(function (b) { return JSON.parse(new TextDecoder().decode(b)); }).then(function (have) { return heights(o.files, have); }).then(function (g) {
+    patient(o.base + 'data/dem.geojson').then(function (b) { return JSON.parse(new TextDecoder().decode(b)); }).then(function (have) { return heights(o.files, have, less); }).then(function (g) {
       ground = function (p) { return g(p) * TALL; };
       map.addSource('dem', { type: 'raster-dem', tiles: ['dem://{z}/{x}/{y}'], tileSize: 512, encoding: 'terrarium', minzoom: 9, maxzoom: 14 });
       // Light and shadow on the slopes, under the lines.
@@ -286,7 +294,8 @@
       var c = map.cameraForBounds(o.boundsOf(o.data.runs.features.concat(o.data.lifts.features)), { padding: 24 }), turn = is3d ? +$('map').dataset.turn || 0 : 0;
       // Seen at an angle a wide ski area needs more room from side to side.
       var fit = Math.min(c.zoom, map.cameraForBounds(o.boundsOf(o.data.runs.features.concat(o.data.lifts.features)), { padding: 24, bearing: turn }).zoom + 0.35);
-      if (is3d) { var v = clearView({ center: c.center, zoom: fit - 0.08, pitch: 58, bearing: turn }, 45 + (innerWidth > 900 ? 35 : 0)); fly({ center: v.center, zoom: v.zoom, pitch: v.pitch, bearing: v.bearing, duration: calm ? 0 : ms }, 0); }
+      var room = is3d && innerWidth > 900 ? ($('map').dataset.wide || '0,0').split(',') : [0, 0];          // this mountain's own: pixels further down, zoom steps further out
+      if (is3d) { var v = clearView({ center: c.center, zoom: fit - 0.08 - room[1], pitch: 58, bearing: turn }, 45 + (innerWidth > 900 ? 35 : 0) - room[0]); fly({ center: v.center, zoom: v.zoom, pitch: v.pitch, bearing: v.bearing, duration: calm ? 0 : ms }, 0); }
       else fly({ center: c.center, zoom: c.zoom, pitch: 0, bearing: 0, duration: calm ? 0 : ms }, innerWidth > 900 ? 35 : 0);          // clear of the tools at the bottom
     }
     $('go-3d').addEventListener('click', function () { if (!hasDem) { o.toast('The 3D view is still loading.'); return; } tilt(!is3d); });
@@ -342,7 +351,7 @@
       $('count').textContent = L.length + ' of ' + names.length + ' named runs';
       L.forEach(function (n) {
         var r = info[n], side = el('span', '', 'side'); side.appendChild(el('b', r.max + '°')); side.appendChild(el('small', 'steepest'));
-        ul.appendChild(row(el('i', '', 'dot ' + r.c), (stars[n] ? '★ ' : '') + n, W.high(r.drop) + ' drop, ' + far(r.ft) + (r.off ? ". Not on the resort's map" : ''), side, function () { run(n); }));
+        ul.appendChild(row(el('i', '', 'dot ' + r.c), (stars[n] ? '★ ' : '') + n, W.high(r.drop) + ' drop, ' + far(r.ft) + (r.off ? ". Not on the resort's list" : ''), side, function () { run(n); }));
       });
       if (!L.length) ul.appendChild(el('li', want.star ? 'No saved runs yet. Open a run and tap Save run.' : 'No runs match.'));
       document.querySelectorAll('#steeps button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.s === want.s)); });
@@ -382,7 +391,7 @@
       var harder = r.ids.some(function (id) { return byId[id].properties.harder; });
       box.appendChild(el('p', WORD[r.c] + (r.mixed ? '. Parts of it are easier.' : '') + (harder ? ". The resort's own sources disagree, so the harder rating is shown." : '')));
       if (r.c === 'route') box.appendChild(el('p', 'Ski route: marked, but not groomed. Expect moguls, deep snow and uneven ground, and do not count on it being patrolled. For experienced skiers only. Check that it is open. Directions never use ski routes.', 'warn'));
-      if (r.off) box.appendChild(el('p', "Not on the resort's map. It may not be marked, open or patrolled. Ask ski patrol first.", 'warn'));
+      if (r.off) box.appendChild(el('p', "Not on the resort's list. It may not be marked, open or patrolled. Ask ski patrol first.", 'warn'));
       var g = document.createElementNS(NS, 'svg'), q = document.createElementNS(NS, 'path'), hi = Math.max.apply(null, r.h), d = 'M0 74';
       r.h.forEach(function (v, k) { d += 'L' + (k / (r.h.length - 1) * 320).toFixed(1) + ' ' + (70 - v / Math.max(30, hi) * 64).toFixed(1); });
       g.setAttribute('viewBox', '0 0 320 74'); g.setAttribute('class', 'profile big ' + r.c); g.setAttribute('preserveAspectRatio', 'none'); g.setAttribute('aria-hidden', 'true'); q.setAttribute('d', d + 'L320 74Z'); g.appendChild(q); box.appendChild(g);
@@ -474,7 +483,7 @@
       var out = [WORD[r.c] + (r.mixed ? '. Parts of it are easier.' : ''), 'Drops ' + W.high(r.drop) + ' over ' + far(r.ft)], hi = Math.max.apply(null, r.h), d = 'M0 54';
       if (r.ids.some(function (id) { return byId[id].properties.harder; })) out.push("The resort's own sources disagree. The harder rating is shown.");
       if (r.c === 'route') out.push('Not groomed. For experienced skiers only.');
-      if (r.off) out.push("Not on the resort's map. Ask ski patrol first.");
+      if (r.off) out.push("Not on the resort's list. Ask ski patrol first.");
       if (r.ids.length > r.way.length) out.push('Mapped in ' + r.ids.length + ' pieces. The numbers are for the longest way down.');
       r.h.forEach(function (v, k) { d += 'L' + (k / (r.h.length - 1) * 230).toFixed(1) + ' ' + (50 - v / Math.max(30, hi) * 46).toFixed(1); });
       return { lines: out, path: d + 'L230 54Z', w: 230, h: 54, park: r.c === 'park', avg: r.avg, deg: r.max, light: function (yes) { if (yes) pick(r.ids); else if (at === null) pick([]); } };
