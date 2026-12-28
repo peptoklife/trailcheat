@@ -515,12 +515,13 @@
   z-index: 6;
   cursor: pointer;
 }
+/* Topo or satellite can be changed while looking around too: under "Back to map". */
+.standing #base { top: calc(var(--inset) + 64px); }
 .standing #fresh,
-.standing #base,
 .standing
   #map
   .maplibregl-ctrl-top-right
-  :is(.maplibregl-ctrl-group, .view3d:has(#stand-switch), .view3d:has(#view3d)) {
+  :is(.maplibregl-ctrl-group:not(:has(.maplibregl-ctrl-zoom-in)), .view3d:has(#stand-switch), .view3d:has(#view3d)) {
   display: none;
 }
 .standing #map .maplibregl-ctrl-top-right {
@@ -576,7 +577,7 @@
   position: static;
 }
 .standing #toast {
-  top: calc(64px + var(--inset));
+  top: calc(120px + var(--inset));
   bottom: auto;
   left: calc(10px + var(--safe-l));
   right: calc(180px + var(--safe-r));
