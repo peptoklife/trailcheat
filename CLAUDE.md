@@ -302,6 +302,12 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   white picture). The pictures live in `js/legend.js` as plain shapes so the site, the panel and the PDFs draw the
   same badge (`tools/fetch_sites.py`, Forest Service recreation sites; private recreation residences are left out).
   Forest Service rentals are named "... Rental": the word "cabin" is never printed, and `check_sheet.py` fails a sheet that has it.
+- The red medical cross (28 Dec 2026): someone hurt follows it, so only hospitals, emergency rooms, urgent care and ordinary clinics carry it, never a spa with IV drips, a dentist, a vet, imaging or a billing office.
+  The words stand ONCE, in `js/medical.js`; `tools/medical.py` reads them from there. The map applies them as an area's file arrives and to Search, so old squares are right without a rebuild; builds and sheets use them too.
+  A hospital or emergency room never goes because of another word in its name; only a department under a hospital's name, or a hospital its own record calls psychiatric or for rehabilitation, counts as one kind of illness.
+  In the popup the number to call (911, 112) always stands right under the word on the emergency room, and what is not on record is "not known here", never "no".
+  A practice for one kind of illness keeps it only where nothing surer is within 10 miles; a name that does not say stays, and the tap says so. Search removes only names no campground or lake has (`in_search`). Test: `tools/test_medical.js`, `tools/test_medical.py`.
+  `fetch_osm_extra.py` writes `med` (which kind) and `er` (emergency room yes or no) from OpenStreetMap's tags. Squares built before that have neither: `js/medical-records.json` (28 Dec 2026) says it for them, by place; a square fetched again needs it no more.
 - OHV parking, boats and camping (the owner's ask, 25 Dec 2026): `tools/fetch_access.py` -> `data/<id>/sites_access.geojson` (Oregon State Marine Board, Idaho Fish and Game,
   Forest Service OHV trailheads, OpenStreetMap), joined by `parking_and_boats()` in `build_layers.py`: one badge where two sources know a place, `siteOhv` for OHV parking,
   and the distance from a camp to the nearest motor trail (a distance, never "you may ride from camp"). Run it for every new area. Closed ramps carry the date they were checked: refetch now and then.

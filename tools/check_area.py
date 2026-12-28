@@ -44,7 +44,7 @@ KEYS = {
     "plss": "label town",
     "plss_towns": "label",
     "roads_added": "about also by differ differs hike id kind name nameby note off open park part said source src state url",
-    "sites": "boat fee icon motor name note on park reserve season src status toilets url water what",
+    "sites": "boat fee icon motor name note on park reserve season src status toilets url water what med er",
     "ski_lifts": "name resort src type",
     "ski_runs": "color drop_ft length_ft name resort",
     "snow_trails": "id name",
