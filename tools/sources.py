@@ -147,7 +147,7 @@ S("dogami", "imagery", "Oregon Department of Geology and Mineral Industries: lid
   NONE, None, "Oregon Department of Geology and Mineral Industries (DOGAMI)", "December 25, 2026 (flown in 2020)", ("gis.dogami.oregon.gov",), "Roof heights read from it.", "not stated")
 
 # ---------- states ----------
-S("odfw", "OR", "Oregon Department of Fish and Wildlife: hunting units, travel management areas, access areas", "https://www.dfw.state.or.us/maps/",
+S("odfw", "OR", "Oregon Department of Fish and Wildlife: hunting units, travel management areas, access areas", "https://myodfw.com/articles/maps",
   "The hunting layer in Oregon. For reference only: the regulations decide.", "The hunting unit boundaries may not be altered without its permission. The access areas have no limits on use.",
   "https://nrimp.dfw.state.or.us/arcgis/rest/services/ODFW_Admin/WildlifeManagementUnits/MapServer", "Oregon Department of Fish and Wildlife", "December 25 and 26, 2026", ("nrimp.dfw.state.or.us",),
   "Around Granite the hunting unit lines are the agency's own, point for point. Elsewhere in Oregon our copy still leaves out some points. Access and travel areas are simplified slightly.", "conditions")
@@ -258,6 +258,10 @@ S("state-ohv-law", "national", "Twelve states on off-highway vehicles: Alabama, 
   None, "The legislatures and motor vehicle, police and natural resources departments of these states, each named in the popup", "December 28, 2026",
   ("www.alea.gov", "www.outdooralabama.com", "www.dfa.arkansas.gov", "arkleg.state.ar.us", "code.dccouncil.gov", "dor.georgia.gov", "malegislature.gov", "dnr.maryland.gov", "billstatus.ls.state.ms.us", "www.nj.gov", "publications.tnsosfiles.com", "law.lis.virginia.gov", "dmv.wv.gov", "code.wvlegislature.gov", "wyoleg.gov"),
   "Typed in by hand; each entry links its page.", "not stated", "layers/permits.json")
+S("ontario-orv", "national", "Government of Ontario: driving an off-road vehicle", "https://www.ontario.ca/page/driving-road-vehicle-orv", "One sentence on what the province asks of an off-road vehicle.",
+  "Facts from the public page, in our own words. The law and the page decide.", None, "Government of Ontario", "December 28, 2026", ("www.ontario.ca/page/driving-road-vehicle-orv",), "Typed in by hand; the popup links the page.", "not stated", "js/ontario.js")
+S("south-dakota-parks", "national", "South Dakota Game, Fish and Parks: Custer State Park, the Mickelson Trail and Bear Butte", "https://gfp.sd.gov/parks/", "Entrance licenses, trail passes, rules, the winter closure of Needles Highway and the works on the Mickelson Trail.",
+  "The state's website lets anyone view, copy or pass on its information for personal or informational use. No warranty.", "https://gfp.sd.gov/disclaimer/", "South Dakota Game, Fish and Parks", "December 28, 2026", ("gfp.sd.gov/parks/detail", "gfp.sd.gov/csp-scenic-drives"), "Typed in by hand; each entry links its page.", "conditions", "layers/permits.json")
 S("riding-parks-east", "national", "Spearhead Trails and Breaks Interstate Park, Virginia; Windrock Park, Tennessee", "https://www.spearheadtrails.com/pages/trail-closures",
   "Permits, hours, rules and closed parts of these riding trails.", "Facts from their public pages, in our own words. Their pages and the signs decide.",
   None, "Southwest Regional Recreation Authority; Breaks Interstate Park; Windrock Park", "December 28, 2026", ("www.spearheadtrails.com", "www.breakspark.com"), "Typed in by hand; each entry links its page.", "not stated", "layers/permits.json")
@@ -341,8 +345,8 @@ S("arizona-state", "AZ", "Arizona: State Parks and Trails (Trails of Arizona), S
 S("new-mexico-state", "NM", "New Mexico: Department of Wildlife (units, access areas, ramps), State Parks", "https://wildlife.dgf.nm.gov/", "The hunting layer, boat ramps, state parks and their trails in New Mexico.",
   "Wildlife layers: for general location only. State Parks: it states no terms.", item("192f3a7b478f4cee83741d7f5b5c7379"), "New Mexico Department of Wildlife; New Mexico State Parks (EMNRD)", "December 26, 2026",
   ("services2.arcgis.com/CjbW1bVhK4dB3WOa", "gis.emnrd.nm.gov"), THINNED, "not stated", "tools/new_mexico.py")
-S("tribal-parks-refuges", "national", "Bureau of Indian Affairs, National Park Service, US Fish and Wildlife Service: land boundaries", item("a44f3c5bdf4944cbb25f789e529d99d7"),
-  "Tribal land, national parks and wildlife refuges in New Mexico.", "For reference only, no liability.", item("a44f3c5bdf4944cbb25f789e529d99d7"), "Bureau of Indian Affairs; National Park Service; U.S. Fish and Wildlife Service", "December 26, 2026",
+S("tribal-parks-refuges", "national", "Bureau of Indian Affairs, National Park Service, US Fish and Wildlife Service: land boundaries", "https://biamaps.geoplatform.gov/server/rest/services/DivLTR/BIA_AIAN_National_LAR/MapServer",
+  "Tribal land, national parks and wildlife refuges in New Mexico.", "For reference only, no liability (from the agency’s item page as read on December 26, 2026; that page is gone).", None, "Bureau of Indian Affairs; National Park Service; U.S. Fish and Wildlife Service", "December 26, 2026",
   ("biamaps.geoplatform.gov", "services.arcgis.com/QVENGdaPbd4LUkLV", "services1.arcgis.com/fBc8EJBxQRMcHlei"), "Lines simplified slightly.", "allowed", "tools/new_mexico.py")
 
 # South Dakota and the East: shown once their tools are here.
@@ -504,11 +508,11 @@ S("ontario-lio", "ON", "Province of Ontario, Land Information Ontario: Ontario T
   "Picked out by kind, simplified, cut into map squares and put into this site's own words. No property lines and no names of owners were taken.", "conditions")
 S("ontario-maps", "ON", "Province of Ontario: topographic map and imagery", "https://geohub.lio.gov.on.ca/", "The topo map and the photo in Ontario. The photo is put together from several years, so some of it is old.",
   OGL_ON, "https://www.ontario.ca/page/open-government-licence-ontario", "Contains information licensed under the Open Government Licence – Ontario.", LIVE, ("ws.lioservices.lrc.gov.on.ca",), mark="conditions")
-S("canada-basemap", "ON", "Natural Resources Canada: Canada Base Map (CBMT)", "https://open.canada.ca/data/en/dataset/296de17c-001c-4435-8f9a-f5acab61e85c", "Backup when the province's topo map does not answer.",
+S("canada-basemap", "ON", "Natural Resources Canada: Canada Base Map (CBMT)", "https://maps-cartes.services.geo.ca/server2_serveur2/rest/services/BaseMaps/CBMT_CBCT_GEOM_3857/MapServer", "Backup when the province's topo map does not answer.",
   "Open Government Licence – Canada: free to use with its credit line; no warranty.", "https://open.canada.ca/en/open-government-licence-canada", "Contains information licensed under the Open Government Licence – Canada.", LIVE,
   ("maps-cartes.services.geo.ca", "open.canada.ca"), mark="conditions")
 S("canada-weather", "ON", "Environment and Climate Change Canada: forecasts and alerts", "https://weather.gc.ca/", "“Weather and snow” in Ontario: the forecast of the nearest town, and the alerts that hold at the spot.",
-  "Data Server End-use Licence: free to use with its credit line. Alerts must be passed on unaltered. Use here does not mean that the department endorses this site.", "https://eccc-msc.github.io/open-data/licence/readme_en/",
+  "Data Server End-use Licence: free to use with its credit line. Alerts must be passed on unaltered. Use here does not mean that the department endorses this site.", "https://eccc-msc.github.io/open-data/en/licence/",
   "Contains information licenced under the Data Server End-use Licence of Environment and Climate Change Canada.", LIVE, ("api.weather.gc.ca", "weather.gc.ca", "eccc-msc.github.io"), mark="conditions")
 S("ontario-links", "ON", "Ontario Parks, Parks Canada, the forests, clubs and road information", "https://www.ontarioparks.ca/", "Links only: passes, permits, closures, fire bans and road conditions. No map data of the clubs or of the Bruce Trail Conservancy is on this map.",
   "Links only.", None, "None needed for a link", "None", ("www.ontarioparks.ca", "parks.canada.ca", "grca.on.ca", "www.northumberland.ca", "www.thetrail.ca", "www.ottawavalleytrail.com", "www.kawarthalakes.ca", "ofatv.org", "www.countyofrenfrew.on.ca", "brucecounty.on.ca", "parktoparktrail.org", "511on.ca", "www.lioapplications.lrc.gov.on.ca", "www.ofsc.on.ca", "brucetrail.org"))
