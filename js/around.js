@@ -17,6 +17,7 @@
   bar.querySelector('.tool-row').appendChild(show);
   var grip = $('around-size');
   bar.appendChild(grip);
+  var cover = null;                                // where the + and - lie over the round map on a phone: [left, top] from its middle
   var view = null, frame = 0, ground = null, over = null, side = 0, dots = 1, half = 0;
   var zoom = 10, small = false;                    // 5 miles to the edge on a phone: far enough for the nearest summits. Kept until the page is closed, never stored
 
@@ -181,7 +182,10 @@
       });
     lines(g, world);
   }
-  function names() {                               // summits: marks and names that stay upright: the ones ahead first, then the nearest
+  // Summits: marks, and names that stay upright. The three nearest come first, then the ones ahead, then the rest by distance.
+  // A name keeps its side of the mark as the view turns, until something more important needs the place. It never lies on another name,
+  // on the mark of a more important summit or on the visitor's dot. It keeps off lesser marks too, but only where it has the choice.
+  function names() {
     var g = over.getContext('2d'), r = side / 2, s = Math.sin(view.head * RAD), c = Math.cos(view.head * RAD), taken = [];
     var px = 256 * Math.pow(2, zoom) / view.eye.m;                                                 // pixels in a metre
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -190,31 +194,48 @@
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     var big = side > 240 ? 1 : 0;                    // the big round map on a phone: names to read in the sun
     g.font = '700 ' + (big ? 13 : 11) + 'px ' + window.getComputedStyle(document.body).fontFamily;
+    var step = 13 + 3 * big, h = step / 2, dot = 8.5 + (root.classList.contains('stand-big') ? 1 : side / 100);      // half the height of a name; the dot with its white ring
     function aside(p) { return Math.cos((p.az - view.head) * RAD) < Math.cos(half) ? 1 : 0; }
-    var peaks = view.summits.filter(function (p) { return p.d * px < r - 9; })
-      .sort(function (a, b) { return aside(a) - aside(b) || a.d - b.d; }).slice(0, 30);
-    // Reserve every triangle before placing the first name. A later peak must
-    // never paint over an earlier label, even after a turn or a pinch.
-    peaks.forEach(function (p) {
-      var x = (p.e * c - p.n * s) * px, y = -(p.e * s + p.n * c) * px;
-      taken.push([x, y, 7]);
-      g.beginPath(); g.moveTo(x, y - 5); g.lineTo(x + 5, y + 4); g.lineTo(x - 5, y + 4); g.closePath();
+    var peaks = view.summits.filter(function (p) { return p.d * px < r - 9; }).sort(function (a, b) { return a.d - b.d; });
+    peaks = peaks.slice(0, 3).concat(peaks.slice(3).sort(function (a, b) { return aside(a) - aside(b) || a.d - b.d; })).slice(0, 30).map(function (p) {
+      return { p: p, x: (p.e * c - p.n * s) * px, y: -(p.e * s + p.n * c) * px, w: g.measureText(p.name).width / 2 + 2 };
+    });
+    peaks.forEach(function (q) {
+      g.beginPath(); g.moveTo(q.x, q.y - 5); g.lineTo(q.x + 5, q.y + 4); g.lineTo(q.x - 5, q.y + 4); g.closePath();
       g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#7a3412'; g.fill();
     });
-    peaks.forEach(function (p) {
-      var x = (p.e * c - p.n * s) * px, y = -(p.e * s + p.n * c) * px, w = g.measureText(p.name).width / 2 + 2;
-      var step = 13 + 3 * big;
-      var at = 0, up = [y - step, y + step, y - 2 * step, y + 2 * step].filter(function (v) {                 // over its mark, or else under it
-        var room = Math.sqrt(Math.max(0, (r - 2) * (r - 2) - Math.pow(Math.abs(v) + 6 + 2 * big, 2))) - w;     // the circle is narrow at its top
-        at = Math.max(-room, Math.min(room, x));
-        return room >= 0 && v < r - 28 && !(Math.abs(at) < w + 7 && Math.abs(v) < 14) &&              // not over the visitor's dot
-          !taken.some(function (t) { return Math.abs(t[0] - at) < t[2] + w && Math.abs(t[1] - v) < step; });
-      })[0];
-      if (up === undefined) return;
-      at = Math.sqrt((r - 2) * (r - 2) - Math.pow(Math.abs(up) + 6 + 2 * big, 2)) - w;
-      at = Math.max(-at, Math.min(at, x));
-      taken.push([at, up, w]);
-      g.lineWidth = 3 + big; g.strokeText(p.name, at, up); g.fillStyle = '#183d35'; g.fillText(p.name, at, up);
+    // Where a name would lie on one side of its mark, [across, down], or null where the circle has no room for it.
+    function where(q, way) {
+      var v = { over: q.y - step, under: q.y + step, over2: q.y - 2 * step, under2: q.y + 2 * step }[way], at = q.x, most;
+      if (v === undefined) v = q.y + (/up$/.test(way) ? -0.6 : /down$/.test(way) ? 0.6 : 0) * step;
+      if (/^right/.test(way)) at += q.w + 7;
+      if (/^left/.test(way)) at -= q.w + 7;
+      if (way === 'inward') {                        // a long name near the top or the foot of the circle: as far out as it fits
+        v = (q.y < 0 ? -1 : 1) * (Math.sqrt(Math.max(0, (r - 2) * (r - 2) - q.w * q.w)) - h);
+        if (Math.abs(v) > Math.abs(q.y) - h || Math.abs(v - q.y) > 3 * step) return null;
+      }
+      most = Math.sqrt(Math.max(0, (r - 2) * (r - 2) - Math.pow(Math.abs(v) + h, 2))) - q.w + 0.01;      // the circle is narrow at its top
+      if (most < 0 || v > r - 28 || (/^(right|left)/.test(way) && Math.abs(at) > most)) return null;
+      return [Math.max(-most, Math.min(most, at)), v];
+    }
+    function free(q, i, way, gap, lesser) {
+      var t = where(q, way);
+      if (!t || Math.hypot(Math.max(0, Math.abs(t[0]) - q.w), Math.max(0, Math.abs(t[1]) - h)) < dot + gap / 3) return null;
+      if (cover && t[0] + q.w > cover[0] && t[1] + h > cover[1]) return null;
+      function hits(x, y, w, tall) { return Math.abs(x - t[0]) < w + q.w + gap && Math.abs(y - t[1]) < tall + h + gap; }
+      if (taken.some(function (n) { return hits(n[0], n[1], n[2], h - 0.5); })) return null;
+      return peaks.some(function (m, k) { return k !== i && (k < i || lesser) && hits(m.x, m.y, 5, 4); }) ? null : t;
+    }
+    var WAYS = ['over', 'under', 'right', 'left', 'right up', 'left up', 'right down', 'left down', 'over2', 'under2', 'inward'];
+    peaks.forEach(function (q, i) {
+      var t = q.p.way && free(q, i, q.p.way, q.p.said ? 0 : 3, false);      // the side it had. A name that was gone needs a little more room to come back, or it would blink
+      [true, false].forEach(function (lesser) {
+        for (var k = 0; k < WAYS.length && !t; k++) if ((t = free(q, i, WAYS[k], 3, lesser))) q.p.way = WAYS[k];
+      });
+      q.p.said = !!t;
+      if (!t) return;
+      taken.push([t[0], t[1], q.w]);
+      g.lineWidth = 3 + big; g.strokeText(q.p.name, t[0], t[1]); g.fillStyle = '#183d35'; g.fillText(q.p.name, t[0], t[1]);
     });
   }
   function draw() {
@@ -244,6 +265,8 @@
     disc.querySelector('circle').setAttribute('r', (750 / Math.max(1, side)).toFixed(2));      // the same dot on a small and a big map
     dots = Math.min(2, window.devicePixelRatio || 1);
     [ground, over].forEach(function (c) { c.width = c.height = Math.round(side * dots); });
+    var d = disc.getBoundingClientRect(), b = more.getBoundingClientRect();
+    cover = b.left < d.right && b.top < d.bottom ? [b.left - d.left - side / 2, b.top - d.top - side / 2] : null;
     request(); paint(); soon();
   }
   function unmake() {

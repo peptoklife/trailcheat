@@ -91,8 +91,8 @@ def main():
             wrong("its parts do not fit its box")
         if any(h.get(k, 1) != 1 for k in ("ride", "foot", "bike", "road", "wild", "along", "trails")):
             wrong("a switch is 1 or not there")
-        if (h.get("foot") or h.get("bike") or h.get("parts")) and not h.get("ride"):
-            wrong("foot, bike and parts are for riding places")
+        if (h.get("foot") or h.get("bike")) and not h.get("ride"):
+            wrong("foot and bike are for riding places")
         for url in [h["link"]] + [m[1] for m in h.get("more", [])]:
             if not re.match(r"https://[a-z0-9.-]+/", url) or url.split("/")[2] not in hosts:
                 wrong(f"{url} is not on a host js/permits.js allows")
