@@ -99,6 +99,21 @@ def not_public(a):
     return a["Own_Type"] in ("PVT", "NGO", "UNK") and a["Pub_Access"] in ("XA", "UK")
 
 
+SHUT_OUT = " (no public access on record)"
+# The record is a yearly list (GreenInfo Network's, through PAD-US). Where the agency's own page says that a place is open, put its name here with the page: then nothing is added.
+OPEN_AFTER_ALL = {}
+IMPACT = "Carrizo Impact Area, Anza-Borrego Desert State Park (closed to everyone: unexploded bombs)"      # California Code of Regulations, title 14, section 4604, read 28 Dec 2026
+
+
+def shut_out(a, kind, name):
+    """The name with a word that a public place is closed, when the record says so. Military land has its own warning, tribal land its own words."""
+    if a["Pub_Access"] != "XA" or a["Mang_Name"] in ("DOD", "TRIB") or a["Unit_Nm"] in OPEN_AFTER_ALL:
+        return name
+    if a["Unit_Nm"] == "Anza-Borrego Desert State Park" and (a["GIS_Acres"] or 0) > 20000:
+        return IMPACT
+    return (name or kind) + SHUT_OUT
+
+
 def outline():
     """California, as one shape, a little beyond this area."""
     from shapely.geometry import Polygon
@@ -218,6 +233,7 @@ def land(out, seen):
             name = ""
         if kind == "US Fish and Wildlife Service land" and "Refuge" in name:
             kind = "National wildlife refuge"
+        name = shut_out(a, kind, name)
         for poly in fetch_land.clip((f.get("geometry") or {}).get("rings") or [], areas.BOX):
             for p in pieces(Polygon(poly[0], poly[1:]).buffer(0).intersection(here)):
                 found.setdefault(order.index(who), []).extend(
@@ -229,7 +245,7 @@ def land(out, seen):
         for kind, name, p in found[k]:
             same.setdefault((kind, name), []).append(p)
         acre = 4047 / 111320 ** 2 / math.cos(math.radians(areas.BOX[1]))
-        rows += [(kind, name, p) for (kind, name), ps in same.items() for p in pieces(unary_union(ps))
+        rows += [(kind, name, p) for (kind, name), ps in sorted(same.items(), key=lambda x: not x[0][1].endswith((SHUT_OUT, "bombs)"))) for p in pieces(unary_union(ps))
                  if kind not in LOCAL or p.area > LOCAL_ACRES * acre]
     if not rows:
         raise SystemExit("PAD-US sent no public land at all for this area: ask again")
