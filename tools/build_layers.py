@@ -37,7 +37,7 @@ KEEP = {
     "roads_added": ["mnr", "kind", "id", "name", "note", "open", "off", "differs", "via", "also", "part", "about", "url", "nameby", "by", "hike", "park", "src", "state", "said", "differ"],
     "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "jeep", "wide", "undated", "park", "part", "about", "url", "state", "said", "differ"],
     "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "jeep", "wide", "undated", "park", "part", "about", "url", "state", "said", "differ"],
-    "trails": ["uses", "org", "web", "onroad", "name", "wilderness", "motor", "shut", "rating", "use", "note", "via", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "park", "src", "state", "said", "differ"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
+    "trails": ["uses", "org", "web", "onroad", "line", "name", "wilderness", "motor", "shut", "rating", "use", "note", "via", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "park", "src", "state", "said", "differ"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
     "wilderness": ["name"],
     "creeks": ["name"],
     "lakes": ["name"],
@@ -327,6 +327,39 @@ def named_motor(feats, given=False):
     return feats
 
 
+STREET_NAME = re.compile(r"\b(street|st|avenue|ave|boulevard|blvd|drive|dr|lane|ln|court|ct|circle|cir|place|pl|parkway|pkwy|way|terrace|road|rd|highway|hwy|freeway|expressway)\.?( (north|south|east|west|n|s|e|w|ne|nw|se|sw))?$", re.I)
+
+
+def not_streets(trails, drawn=None):
+    """Streets are no trails: USGS lists some among its trails (West Liston Avenue in Logandale), and OpenStreetMap has sidewalks that carry their street's name.
+    Left out only with a street's name AND on a road this map draws: at least four fifths of a USGS line within about 25 m of roads, and of an OpenStreetMap path
+    within about 40 m of the road of that very name. An old roadbed called "Old Tin Mine Road" stays when no road is drawn there; so does every motor trail."""
+    if drawn is None:
+        drawn = roads.roads() + roads.streets() + roads.mains() + roads.on_photo(roads.load("mvum_roads"))
+    plain = lambda n: re.sub(r"[^a-z0-9]+", " ", (n or "").lower()).strip()
+    cell, near, own = 15.0, set(), {}
+    doubt = [f for f in trails if f["properties"].get("source") in ("USGS", "OpenStreetMap") and not f["properties"].get("motor") and STREET_NAME.search(f["properties"].get("name") or "")
+             and not re.search(r"trail|path|multi[- ]use|walk|bike|bicycle|greenway|hik(e|ing)|horse|bridle", f["properties"]["name"], re.I)]      # Jackson's "Multi Use Pathway Sagebrush Lane"
+    if not doubt:
+        return trails
+    names = {plain(f["properties"]["name"]) for f in doubt}
+    for f in drawn:
+        at = {(int(x // cell), int(y // cell)) for c in lines(f.get("geometry") or {"type": ""}) for x, y in steps(c)}
+        near |= at
+        for n in {plain(f["properties"].get(k)) for k in ("name", "ref")} & names:
+            own.setdefault(n, set()).update(at)
+    gone = set()
+    for f in doubt:
+        usgs = f["properties"]["source"] == "USGS"
+        there, r = (near, 1) if usgs else (own.get(plain(f["properties"]["name"]), set()), 2)
+        at = [(int(x // cell), int(y // cell)) for c in lines(f["geometry"]) for x, y in steps(c)]
+        if at and sum(any((i + a, j + b) in there for a in range(-r, r + 1) for b in range(-r, r + 1)) for i, j in at) >= 0.8 * len(at):
+            gone.add(id(f))
+    if gone:
+        print("streets, not trails:", len(gone), sorted({f["properties"]["name"] for f in doubt if id(f) in gone})[:40])
+    return [f for f in trails if id(f) not in gone]
+
+
 def not_motor(trails):
     """Hiking trails only: a trail that is also a motor route on the MVUM is drawn once, as the motor route.
 
@@ -547,7 +580,7 @@ def main():
         elif name == "tax_lots":      # fitted to the ground in town, see fit_lots.py
             src = {"features": roads.load("tax_lots_fitted") or roads.load("tax_lots")}
         elif name == "trails":
-            src = {"features": seasons.put(trail_names.across(named_motor(trail_names.put(named_motor(not_motor(roads.on_photo(roads.load(name)))), trails=True), True), trails=True), areas.AREA)}
+            src = {"features": seasons.put(trail_names.across(not_streets(named_motor(trail_names.put(named_motor(not_motor(roads.on_photo(roads.load(name)))), trails=True), True)), trails=True), areas.AREA)}
         elif name == "wilderness":
             src = {"features": separate(roads.load(name))}
         elif name in EXTRA:
