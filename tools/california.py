@@ -52,6 +52,8 @@ OHV = "https://gis.blm.gov/caarcgis/rest/services/transportation/BLM_CA_OHV/Feat
 PARCELS = {     # county -> (service, parcels of 10 acres or more)
     "nevada county": ("https://maps.nevadacountyca.gov/arcgis/rest/services/web_public/Open_Data_Layers_Nevada_County_1/FeatureServer/200", "GISACRES>=10"),
     "mono": ("https://gis.mono.ca.gov/webgis/rest/services/OpenData/Cadastral/MapServer/1", "CalcAcres>=10"),
+    # Left out (27 Dec 2026): San Bernardino County, whose terms are a disclaimer and nowhere say that the lines may be used again; Los Angeles County,
+    # whose user must agree to "indemnify, defend and hold harmless" the county: the owner's to decide.
 }
 
 # ---- Land
