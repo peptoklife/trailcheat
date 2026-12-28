@@ -258,10 +258,10 @@ function field(rec, name) { return rec[FIELDS.indexOf(name)] || ''; }
 var USES = LISTS.uses;
 // days: every day the trip counts for (two around midnight near a time zone). A record is weighed once for all of them, by verdict() in js/vehicles.js; d is the day for OpenStreetMap's own tags.
 var memo = new WeakMap();
-function weigh(rec, kind, days) {
-  var had = memo.get(rec), key = kind + days;
+function weigh(rec, kind, days, ontario) {      // ontario: whose list it is, for atvTrail() in js/vehicles.js
+  var had = memo.get(rec), key = kind + days + (ontario ? 'ON' : '');
   if (!had || had.old !== rec.old) memo.set(rec, had = Object.assign(LISTS.record(rec, field), { old: rec.old, said: {} }));
-  return had.said[key] || (had.said[key] = LISTS.verdict(had.layer, had.p, kind, days));
+  return had.said[key] || (had.said[key] = LISTS.verdict(had.layer, ontario && rec[0] === 'B' ? Object.assign({ src: 'ONT' }, had.p) : had.p, kind, days));
 }
 function judge(row, rec, flag, kind, d, same, days) {          // null: leave it out. Else what a metre costs, how fast, and what to say about it
   if (row[2] === 'CH') return judgeSwiss(row, rec, flag, kind, d);
@@ -272,10 +272,16 @@ function judge(row, rec, flag, kind, d, same, days) {          // null: leave it
     if (park) flag &= ~4;
     if (rec && rec[0] === 'B' && kind !== 'atv' && !PATH.test(row[0]) && row[0] !== 'track') rec = null;
   }
-  var cls = row[0], t = row[1], path = PATH.test(cls), motor = MOTOR[kind], ohv = motor && kind !== 'car', a = access(t, kind, d), say = 0, sure = !(flag & 16), listed = false, doubt = false, tight = false, cross = false, land = flag & 3, big = /^(motorway|trunk|primary|secondary)/.test(cls), beside = false, r = rec && kind !== 'foot' && /^[BRT]$/.test(rec[0]) ? weigh(rec, kind, days || d) : null, why = r ? r.why : {};
+  var cls = row[0], t = row[1], path = PATH.test(cls), motor = MOTOR[kind], ohv = motor && kind !== 'car', a = access(t, kind, d), say = 0, sure = !(flag & 16), listed = false, doubt = false, tight = false, cross = false, land = flag & 3, big = /^(motorway|trunk|primary|secondary)/.test(cls), beside = false, r = rec && kind !== 'foot' && /^[BRT]$/.test(rec[0]) ? weigh(rec, kind, days || d, ontario) : null, why = r ? r.why : {};
   // The list of the agency that runs the trail beats OpenStreetMap for the vehicles it names. Dates, a gate, a word for this one machine and a "closed" in the name still win.
   var list = rec && rec[0] === 'A' && sure && (path || cls === 'track') ? rec : null, onList = !!list && motor && USES[kind].indexOf(list[2]) >= 0;
   if (rec && rec[0] === 'A') rec = null;
+  // A state's list with a real limit of 50 inches: the trail itself is left out for a UTV, a track that it follows is used last, and said.
+  if (rec && kind === 'utv' && (rec[0] === 'N' && rec[3] === '50' || rec[0] === 'B' && rec[4] === '50') && !big && (path || cls === 'track')) {
+    if (path && sure) return null;
+    say |= F.width;
+    why.ask = true;
+  }
   // A state's trail on a day it is closed: a path that is the trail is left out. A road or track that the trail follows may be open all the same: said, and used last. Highways and streets for cars say nothing.
   if (rec && rec[0] === 'N') {
     if (motor && !big && openOn(rec[2], d) && (ohv || path || cls === 'track')) {
@@ -315,7 +321,7 @@ function judge(row, rec, flag, kind, d, same, days) {          // null: leave it
       doubt = r.v === 'doubt' || r.v === 'limited' && !tight && !why.unlisted;      // not settled by the record: used last, and said
       cross = !shut && rec[0] === 'B' && rec.indexOf('land', 4) > 0;      // BLM's list has the route, and here it crosses land that the list does not cover
       if (!shut && fits) {
-        if (why.width) say |= F.width;
+        if (why.width || why.ask) say |= F.width;
         if (why.unread && !big) say |= F.unread;       // a limit nobody can read: said in its own words
         if (why.wide) say |= F.wide;
         if (why.clear && listed) say |= F.clear;       // for jeeps; the record does not list low cars

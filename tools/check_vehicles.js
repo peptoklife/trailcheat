@@ -267,7 +267,7 @@ if (before < 0) {
       }
       if (l === 'trails' && p.motor && p.use && !p.by && !p.via && !p.wilderness) {
         const row = { car: 'Jeeps, cars and trucks', utv: 'UTVs', atv: 'ATVs', motorcycle: 'Motorcycles' }[kind], w = (box.VEHICLES.rows(l, p, [{ d, text: 'that day' }]).find(x => x[1] === row) || [])[2] || 'not there';
-        const pop = /^listed$/.test(w) ? 'listed' : /^listed, |^uncertain|^only in the state/.test(w) ? 'limit' : 'no';
+        const pop = /^listed$/.test(w) ? 'listed' : /^listed, |^uncertain|^only in the state|^not listed for a UTV|^BLM.s note allows/.test(w) ? 'limit' : 'no';
         const want = pop === 'no' ? ['hidden'] : pop === 'limit' ? ['dashed'] : ['green'];
         if (!want.includes(on)) say('popup "' + w + '", ride view ' + on);
         if (/^listed$/.test(w) && v) say('popup says listed beside a limit: ' + v);
@@ -337,7 +337,7 @@ if (before < 0) {
   must('two records on a Forest Service route', box.VEHICLES.words(both).map(w => w[2]), ['all year, but the records differ: ask first', 'all year, but the records differ: ask first', 'all year', 'all year']);
   // The saved file (rules() in js/files.js) says the same in cases 1, 3 and 4
   const saved = read(ROOT, 'js', 'files.js'), cut = saved.slice(saved.indexOf('  var RIDES = '), saved.indexOf('  function from_('));
-  const file = vm.runInContext('(function (B, VEHICLES, LEGEND, window) {' + cut + 'return rules; })', box)({ VIA: {}, doubted: box.VEHICLES.doubted, doubtWords: () => 'Not certain', isRubicon: () => false }, box.VEHICLES, new Proxy({}, { get: () => ({ label: 'x' }) }), { BCM: { BY_NAME: 'by its name' } });
+  const file = vm.runInContext('(function (B, VEHICLES, LEGEND, window) {' + cut + 'return rules; })', box)({ VIA: {}, doubted: box.VEHICLES.doubted, doubtWords: () => 'Not certain', isRubicon: () => false }, box.VEHICLES, new Proxy({}, { get: () => ({ label: 'x' }) }), { BCM: { BY_NAME: 'by its name' }, ONTARIO: vm.runInNewContext(read(ROOT, 'js', 'ontario.js') + ';window.ONTARIO', { window: {} }) });
   const flagOf = (l, p, kind, d) => file(l, p, kind && { kind }, [].concat(d).map(x => ({ d: x, text: 'day ' + x }))), named2 = box.VEHICLES.settle({ ...loop });
   must('file, a name closed in winter', [flagOf('mvum_trails', named2, 'atv', 115).flag, flagOf('mvum_trails', named2, '', 115).flag, flagOf('mvum_trails', named2, 'bicycle', 115).flag, flagOf('mvum_trails', named2, 'atv', 715).flag, flagOf('mvum_trails', named2, 'atv', 715).say.some(x => /^Its name says closed in winter; the record says all year/.test(x))],
     ['its name says closed, ask first', 'its name says closed, ask first', 'closed by its name', '', true]);
@@ -347,6 +347,22 @@ if (before < 0) {
   // Six cases of the third outside review (28 Dec 2026). None of 5.1 million lines had 1, 4, 5 or 6 that day; 3 stood in 156.
   const nine = (l, raw, kind, d) => { const p = box.VEHICLES.barred({ ...raw }), forest = l[0] === 'm', rec = forest ? recOf(l, raw) : recFor(l, p); if (forest) box.VEHICLES.settle(p); return [box.VEHICLES.verdict(l, p, kind, d).v, drawn(l, p, kind, d), !!box.onDays(['track', {}], rec, 1, kind, [].concat(d))]; };
   const atvTrail = more => ({ motor: true, use: 'ATV trail', ...more }), rowOf = (raw, d, kind = 'ATVs') => box.VEHICLES.rows('trails', box.VEHICLES.barred({ ...raw }), [{ d, text: 'on X' }]).find(x => x[1] === kind)[2];
+  // An "ATV trail" and a UTV over 50 inches (28 Dec 2026): each source says it in its own way. [the line, verdict, ride view, does the planner go there, the popup's row, the saved file]
+  const BLM_ATV = 'BLM lists this for ATVs; not listed for a UTV over 50 inches: ask the field office about the width', ASK_ATV = 'not listed for a UTV over 50 inches: ask', NOTE_ATV = 'BLM\u2019s note allows UTVs; ask about the width', FIFTY = 'only 50 inches wide or less', IDP = 'Idaho Parks and Recreation';
+  [['BLM, no word on width', {}, 'no', 'hidden', false, BLM_ATV], ['BLM, a season', { note: 'BLM: Closed December 1 - April 30' }, 'no', 'hidden', false, BLM_ATV], ['BLM, its note names UTVs', { note: 'BLM: Motorized limited to UTV or smaller' }, 'doubt', 'dashed', true, NOTE_ATV],
+    ['BLM, its note names UTVs to shut them out', { note: 'BLM: No UTVs allowed' }, 'no', 'hidden', false, BLM_ATV], ['BLM names UTVs, the state has 50 inches', { note: 'BLM: Motorized limited to UTV or smaller. State record: Only vehicles 50 inches wide or less' }, 'no', 'hidden', false, FIFTY],
+    ['Idaho Parks, its class has a width', { by: IDP, state: 'Vehicles 50 inches wide or less' }, 'no', 'hidden', null, FIFTY], ['Idaho Parks, silent', { by: IDP, state: 'ATV route' }, 'doubt', 'dashed', null, ASK_ATV],
+    ['Ontario, silent', { src: 'ONT' }, 'doubt', 'dashed', true, ASK_ATV], ['Ontario, no motorcycles on record', { src: 'ONT', note: 'ATVs only. Closed December 1 - April 30' }, 'doubt', 'dashed', true, ASK_ATV],
+    ['Minnesota, its record says no to over 50 inches', { by: 'Minnesota state trail records of 05/2020, from USGS' }, 'no', 'hidden', null, FIFTY], ['Washington, silent', { by: 'Washington State trails database' }, 'doubt', 'dashed', null, ASK_ATV]].forEach(([n, more, v, on, goes, row]) => {
+    const raw = atvTrail(more), p = box.VEHICLES.barred({ ...raw }), rec = raw.by ? null : recFor('trails', p), j = rec && box.onDays(['track', {}, raw.src ? 'ON' : ''], rec, 1, 'utv', [715]);
+    must('ATV trail: ' + n, [box.VEHICLES.verdict('trails', p, 'utv', 715).v, drawn('trails', p, 'utv', 715), rec ? !!j : null, rowOf(raw, 715, 'UTVs'), flagOf('trails', p, 'utv', 715).flag !== '', flagOf('trails', p, 'utv', 715).say.join(' ').includes('UTVs: ' + row), !j || !(j.say & box.F.listed) && !!(j.say & box.F.width) && j.cost >= 6], [v, on, goes, row, true, true, true]);
+    must('ATV trail, for an ATV: ' + n, box.VEHICLES.verdict('trails', p, 'atv', 715).v !== 'no', true);
+  });
+  // A state's own list is in the planner's file only for what it takes away: its 50 inches ("N", or "B" beside a season nobody can read)
+  [['N', 'Loop', '', '50'], ['N', 'Loop', '11/01-03/31', '50'], ['B', 'Loop', '', 'State record: Closed part of the year, dates not listed', '50']].forEach(rec => {
+    const go = (cls, kind, flag = 1) => box.judge([cls, cls === 'path' ? { ohv: 'yes', atv: 'yes' } : {}], rec, flag, kind, 715), t = go('track', 'utv');
+    must('50 inches on a state\u2019s list ' + rec, [go('path', 'utv'), !!t && !!(t.say & box.F.width) && t.cost >= 6, !!go('path', 'atv') && !(go('path', 'atv').say & box.F.width), !!go('track', 'car') && !(go('track', 'car').say & box.F.width), !(go('primary', 'utv').say & box.F.width), !!go('path', 'utv', 17)], [null, true, true, true, true, true]);
+  });
   // 1. Dates in a name count like "closed in winter": a doubt where the Forest Service's record lists the day, closed everywhere else, for bicycles too
   const dated = { ...loop, name: 'Loop (Closed May 1 - October 31)' };
   [[501, 'doubt', 'dashed'], [[430, 501], 'doubt', 'dashed'], [1031, 'doubt', 'dashed'], [430, 'listed', 'green'], [1101, 'listed', 'green']].forEach(([d, v, on]) => must('dates in a name ' + d, nine('mvum_trails', dated, 'atv', d), [v, on, true]));
@@ -420,7 +436,7 @@ if (before < 0) {
       if ((on === 'dashed' || on === 'hidden') && !f.flag) bad.push(on + ', and the name in the file says nothing');
       if (!forest && row !== undefined) {
         if ((row === 'listed') !== (on === 'green')) bad.push('row "' + row + '", ride view ' + on);
-        if (/^(closed|not listed$|only (\d|if))/.test(row) !== (on === 'hidden')) bad.push('row "' + row + '", ride view ' + on);
+        if (/^(closed|not listed$|only (\d|if)|BLM lists this)/.test(row) !== (on === 'hidden')) bad.push('row "' + row + '", ride view ' + on);
         if (said.indexOf(': ' + row + '.') < 0) bad.push('the file does not say "' + row + '": ' + said.slice(0, 200));
       }
       if (!forest && row === undefined && on === 'dashed' && raw.open) bad.push('dashed, and no row in the popup');

@@ -21,7 +21,8 @@ What is in it: js/plan-worker.js reads it, see unpack() there.
                           ["X", name, "all"]  a trail whose own name says closed or abandoned: on no route, for walkers neither
                           ["C", name, dates]  a trail closed on these days, every year, to motor vehicles and bicycles, with no other record
                           ["A", name, use, list]  a trail on the official list of the agency that runs it (OFFICIAL below): that list beats OpenStreetMap for the vehicles it names
-                          ["N", name, dates]  a state's motor trail that is closed on these days (tools/seasons.py). Any other record that fits as well goes before it
+                          ["N", name, dates]  a state's motor trail that is closed on these days (tools/seasons.py). Any other record that fits as well goes before it.
+                                                A fourth word, "50": no wider than 50 inches; dates may then be empty
                           ["S", class, shut]  Switzerland (swisstopo): 1 hiking, 2 mountain, 3 alpine trail, 4 via ferrata, 0 none; shut: 1 = closed to vehicles, 2 = traffic limited in some way, 3 = closed
   land    "CH" for a Swiss square: js/plan-worker.js then goes by the rules there (judgeSwiss). "ON": Ontario, the American rules with a few of its own
   nodes   ends and junctions; edges run between them. Numbers are packed (variable length, base64).
@@ -504,11 +505,24 @@ def another(name, listed, also=""):
     return bool(numbers) and same_listed(name, listed, also) != "number" or any(v not in listed.lower() for v in systems)
 
 
+WIDTH = re.compile(r"only vehicles (4\d|50) inches wide or less", re.I)
+
+
+def fifty(p):
+    """Does a state's list have this ATV trail with a real limit of 50 inches? The same trails as atvTrail() in js/vehicles.js: change both."""
+    by = p.get("by") or ""
+    return bool(by and p.get("use") == "ATV trail" and (WIDTH.search(p.get("note") or "") or by.startswith("Idaho Parks") and "50 inches wide or less" in (p.get("state") or "") or
+                                                        re.match("(Minnesota|Michigan) state trail records", by)))
+
+
 def season(p):
-    """["N", name, "11/01-03/31"] for a motor trail on a state's list with closed days in its note. The list opens nothing in the planner, but its closed days count."""
+    """["N", name, "11/01-03/31"] for a motor trail on a state's list with closed days in its note. The list opens nothing in the planner, but its closed days count,
+    and so does its width: [..., "50"], with "" for no closed days."""
     if p.get("by") in (None, "", "USGS trail records") or not p.get("motor") or p.get("wilderness"):      # USGS: known by its name only, on no state's list (Flambeau: the Forest Service's own record has its days)
         return None
     off = shared_seasons.days(p.get("note"))
+    if fifty(p) and not re.search("dates not listed", p.get("note") or ""):      # those: Records.__init__, as a limit nobody can read
+        return ["N", p.get("name") or "", off or "", "50"]
     return ["N", p.get("name") or "", off] if off else None
 
 
@@ -649,7 +663,7 @@ class Records:
                 elif season(p):
                     add(season(p), f["geometry"])
                 elif p.get("by") and p.get("motor") and not p.get("wilderness") and re.search("dates not listed", p.get("note") or ""):       # a state's trail with a season nobody can read: said, and used last
-                    add(["B", p.get("name", ""), "", p["note"]], f["geometry"])
+                    add(["B", p.get("name", ""), "", p["note"]] + ["50"] * fifty(p), f["geometry"])
             for f in layer("roads_added", area):
                 p = f["properties"]
                 if p.get("kind") == "closed":

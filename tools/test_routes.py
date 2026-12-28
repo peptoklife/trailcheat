@@ -290,6 +290,13 @@ assert "50 inches" in row[3] and SHUT in row[3], row
 DAYS = {"Loop (Closed in Winter)": br.WINTER, "Loop (Closed May 1 - October 31)": "05/01-10/31", "Loop closed May - October": "05/01-10/31", "Loop (Closed 11/15-4/30)": "11/15-04/30", "Loop (Closed Nov 15 through Apr 30)": "11/15-04/30",
         "Dog Slaughter Trail #414 CLOSED 4/19/2024": "01/01-12/31", "Loop (Closed for Mud Season)": "01/01-12/31", "Loop (Closed)": "", "Loop (Closed to ATVs)": "", "Closed Creek Trail": "", "Loop": ""}      # the same names as in tools/check_vehicles.js
 assert {n: br.name_days(n) for n in DAYS} == DAYS, {n: br.name_days(n) for n in DAYS}
+IDP, FIFTY = {"motor": True, "use": "ATV trail", "name": "Loop", "by": "Idaho Parks and Recreation", "state": "Vehicles 50 inches wide or less"}, [      # a state's list: its real limit of 50 inches is kept, silence is not a limit
+    ({}, ["N", "Loop", "", "50"]), ({"note": "State record: Closed November 1 - March 31"}, ["N", "Loop", "11/01-03/31", "50"]), ({"note": "State record: Closed part of the year, dates not listed"}, None), ({"state": ""}, None), ({"use": "UTV trail"}, None),
+    ({"wilderness": True}, None), ({"by": "Minnesota state trail records of 05/2020, from USGS", "state": ""}, ["N", "Loop", "", "50"]), ({"by": "Washington State trails database", "state": ""}, None),
+    ({"by": "New Hampshire trail records", "state": "", "note": "State record: only vehicles 50 inches wide or less"}, ["N", "Loop", "", "50"]), ({"by": ""}, None)]
+for more, want in FIFTY:
+    assert br.season({**IDP, **more}) == want, (more, br.season({**IDP, **more}))
+print(f"50 inches on a state's list: {len(FIFTY)} of {len(FIFTY)} right")
 print(f"two agencies: {len(TWO) + 1} of {len(TWO) + 1} right; days in names: {len(DAYS)} of {len(DAYS)}")
 print(f"routes: {len(CASES)} of {len(CASES)} cases right")
 

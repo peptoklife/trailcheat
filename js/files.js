@@ -176,6 +176,7 @@
       osm = p.src === 'ONO';
       if (source === 'roads_added' && (p.kind === 'closed' || p.kind === 'unclear')) flag = p.kind === 'closed' ? 'closed' : 'limits on record';
       else if (/Closed/.test(p.note || '')) flag = 'motor season: read the notes';
+      else if (kind === 'utv' && p.motor && p.use === 'ATV trail') flag = VEHICLES.flag(source, p, kind, days, who);
     } else if (/^CH/.test(p.src || '')) {
       B.swiss(source, p).forEach(function (r) { say.push(r[0] + ': ' + r[1].replace(/\.$/, '') + '.'); });
       if (/^(Alpine|Via)/.test((source === 'trails' ? p.use : p.hike) || '')) flag = 'experts only';
@@ -213,8 +214,7 @@
         if (p.use && !p.state) say.push((/^OpenStreetMap/.test(p.by || '') ? 'Mapped as' : p.unsure || /^Bureau of Land Management/.test(p.by || '') ? 'Recorded as' : p.by ? 'The state lists it as' : state ? 'Only the state’s record says motor vehicles are allowed. Recorded as' : B.VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as') + ': ' + p.use + '.');
         if (p.state) say.push('Idaho Parks and Recreation (trails.idaho.gov) lists it as: ' + p.state + '.');
         if (p.differ) say.push(p.differ);
-        if (/^Idaho Parks/.test(p.by || '')) { /* said above, in its own words */ }
-        else if (p.motor && p.use && !B.VIA[p.via]) say = say.concat(rowsOf());
+        if (p.motor && p.use && !B.VIA[p.via]) say = say.concat(rowsOf());
         else if (p.motor && !p.use) say.push('The record does not say which vehicles.');
         if (p.motor && B.VIA[p.via]) { say.push(B.VIA[p.via]); flag = flag || 'not on BLM land here, not listed'; }
         limit(p.note);
