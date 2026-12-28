@@ -95,6 +95,33 @@
     return line.up;
   }
 
+  // How high the ground stands in the way of the visitor's look, the near ground too: the middle of three ways, or one rock would lift the view.
+  var hill = { key: '', up: 0 };
+  function rise() {
+    var key = Math.round(head) + '/' + eye.x + '/' + eye.y + '/' + Math.round(eye.alt);
+    if (hill.key !== key || !demTiles) hill = { key: key, up: [-12, 0, 12].map(function (a) {
+      var best = -5;
+      walk(Math.sin((head + a) * RAD), Math.cos((head + a) * RAD), FAR, function (d, up) { best = Math.max(best, degrees(d, up)); });
+      return best;
+    }).sort(function (a, b) { return a - b; })[1] };
+    return hill.up;
+  }
+  // Where the ground ahead rises and would fill the picture, the view tilts by itself until the skyline is a third of the way down. A drag up or down by hand always wins, until the visitor stands somewhere else.
+  var usual = 0, byHand = false, tilting = 0;
+  function level() { return Math.max(usual, Math.atan(Math.tan((rise() - AXIS) * RAD) - cam.h / 6 / cam.f) / RAD + AXIS); }
+  function tiltUp() {
+    if (!on || arriving || byHand || mag > 1 || drag || Math.abs(level() - look) < 0.5) return;
+    cancelAnimationFrame(tilting);
+    var from = look, start = 0, calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    tilting = requestAnimationFrame(function step(now) {
+      if (!on || arriving || byHand || mag > 1 || drag) return;
+      start = start || now;
+      var t = calm ? 1 : Math.min(1, (now - start) / 350);
+      look = from + (level() - from) * t * (2 - t);
+      if (t < 1) { turned(); tilting = requestAnimationFrame(step); } else { stale = true; place(true); soon(); }
+    });
+  }
+
   // ---- The camera
   function lens() {                        // a phone held upright sees too little to the sides with the map's own lens
     var el = map.getContainer(), v = 2 * Math.atan(Math.tan(27.5 * RAD) * el.clientHeight / Math.max(1, el.clientWidth)) / RAD;
@@ -102,7 +129,7 @@
   }
   function place(event) {
     var tr = map.transform, h = tr.height, wide = lens(), f = 0.5 * h * mag / Math.tan(wide / 2 * RAD), fov = 2 * Math.atan(0.5 * h / f) / RAD;
-    var most = wide + AXIS - fov / 2;      // the highest the top edge can look is the same at every zoom
+    var most = Math.max(wide + AXIS - fov / 2, mag > 1 ? -90 : rise());      // the highest the top edge can look is the same at every zoom. Below a slope as far as its top
     if (mag > 1) most = Math.min(most, Math.max(skyline() + fov * 0.25, 0));      // zoomed in, the hills stay on the screen: not only sky
     look = Math.max(LOW, Math.min(most, look));
     var axis = Math.min(look, AXIS), shift = look > AXIS ? f * Math.tan((look - AXIS) * RAD) : 0;
@@ -157,7 +184,7 @@
     // meets none of them, and nothing would be drawn. Zoomed in, it picks with a view that reaches 30 degrees down.
     tr.coveringTiles = function (options) {
       var own = Object.getPrototypeOf(tr).coveringTiles, was = tr.invModelViewProjectionMatrix, k, wide;
-      if (mag === 1 || !was) return own.call(tr, options);
+      if (!was || (mag === 1 && cam.shift <= cam.h / 2)) return own.call(tr, options);
       k = Math.max(1, (cam.shift + cam.f * Math.tan((30 + cam.axis) * RAD)) / (cam.h / 2));
       wide = was.slice();
       for (var i = 0; i < 4; i++) { wide[4 + i] = was[4 + i] * (1 + k) / 2; wide[12 + i] = was[12 + i] + was[4 + i] * (1 - k) / 2; }
@@ -384,6 +411,8 @@
     if (following) fix += right;
     head = norm(head + right);
     look += up;
+    if (drag) drag.up = (drag.up || 0) + up; else if (up) byHand = true;
+    if (drag && Math.abs(drag.up) > 3) byHand = true;          // a drag to the side is never quite level
     turned();
   }
   // Zoom: what is under the pointer stays under it. Without a pointer, the skyline in the middle does.
@@ -425,6 +454,7 @@
     var to = norm(h + fix);
     if (Math.abs(turnBetween(head, to)) < 0.05) return;
     head = to;
+    if (!byHand && mag === 1) look += (level() - look) * 0.12;      // as the phone turns, the tilt follows softly
     turned();
   }
   function phoneButton() {
@@ -484,7 +514,7 @@
       if (!drag || e.pointerId !== drag.id) return;
       var moved = drag.moved;
       drag = null;
-      if (moved && on && !arriving) { stale = true; place(true); soon(); }
+      if (moved && on && !arriving) { stale = true; place(true); soon(); tiltUp(); }
     });
   });
   window.addEventListener('blur', function () { drag = null; hands = {}; apart = 0; });      // the finger was lifted somewhere we cannot see
@@ -494,6 +524,7 @@
     if (!on || arriving || !k) return;
     e.preventDefault();
     turnBy(k[0] / mag, k[1] / mag);
+    tiltUp();
   });
   document.addEventListener('keydown', function (e) { if (on && e.key === 'Escape') leave(); });
 
@@ -558,6 +589,9 @@
     } else if (document.documentElement.classList.contains('stand-big')) {      // over the big round map: level ground two thirds of the way down (the owner, 27 Dec 2026), so the hills and their names have the room under the buttons
       look = Math.atan(0.18 * cam.h / cam.f) / RAD;
     }
+    usual = look;
+    place();
+    look = level();
     limits(true);
     map.terrain.pointCoordinate = function (p) { return pick(p).at; };
     place(true);
@@ -652,7 +686,7 @@
     } else { limits(false); normalCamera(); }
     eye = { lng: lngLat.lng, lat: lngLat.lat, x: c.x, y: c.y, alt: 0, m: ROUND * Math.cos(lngLat.lat * RAD),
       fresh: first && !B.faces && Math.abs(turnBetween(0, head)) < 0.5, asking: false };       // fresh: nobody chose a direction yet
-    look = lens() * 0.15; fix = 0; mag = 1; hands = {}; kept = {}; demTiles = null; shown = []; summits = []; lookedAt = null;
+    look = lens() * 0.15; fix = 0; mag = 1; byHand = false; hands = {}; kept = {}; demTiles = null; shown = []; summits = []; lookedAt = null;
     peaksBox.textContent = '';
     arriving = true;
     phoneButton();
@@ -777,12 +811,13 @@
     leave: leave,
     on: function () { return on; },
     bounds: function () { return on ? back.bounds : map.getMaxBounds(); },      // js/radar.js: the map's limits, also those that wait for the end of standing. map.getMaxBounds() itself stays null meanwhile: MapLibre asks it at every new position
+    ground: function (x, y) { return on ? ground(x, y) : null; },      // the ground as it is drawn there, from the finest heights that have come (0 to 1 world; metres or null)
     // For js/ski3d.js: where the eye is, and a point (0 to 1 world, metres) on the screen. Nothing while arriving.
     eye: function () {
       return !on || arriving || !cam ? null : { x: eye.x, y: eye.y, m: eye.m, alt: eye.alt, head: head, half: Math.atan(cam.w / 2 / cam.f) / RAD + 8,
         project: function (x, y, z) { return toScreen((x - eye.x) * eye.m, (eye.y - y) * eye.m, z - eye.alt); } };
     },
-    turn: function (by, done) { if (!on || arriving) return; turnBy(by, 0); if (done) { stale = true; place(true); soon(); } },
+    turn: function (by, done) { if (!on || arriving) return; turnBy(by, 0); if (done) { stale = true; place(true); soon(); tiltUp(); } },
     // 3D was switched off, or its heights never came: back to the flat map, where the visitor was.
     dropped: function () {
       if (!on) return;

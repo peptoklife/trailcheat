@@ -89,6 +89,15 @@
         var w = kept.widths[l] = map.getPaintProperty(l, 'line-width');
         if (Array.isArray(w)) map.setPaintProperty(l, 'line-width', w.map(function (v, i) { return i > 3 && i % 2 === 0 ? v * 0.5 : v; }));
       });
+      // The runs: sharp strips on the slope (js/ironwork.js) in place of the lines in the picture of the ground. Colored by steepness they stay lines.
+      if (!map.getLayer('steep') || map.getLayoutProperty('steep', 'visibility') === 'none') {
+        kept.runs = o.data.runs.features.map(function (f) {
+          var g = f.geometry, c = f.properties.color;
+          return { lines: g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [], color: o.colors[c] || o.colors.black, edge: { expert: '#111111', route: '#ffd600' }[c] || '#ffffff', dash: f.properties.on_resort_map !== true || c === 'route' };
+        });
+        kept.hidden = ['runs-case', 'runs', 'runs-dash', 'runs-route'].filter(function (l) { return map.getLayer(l) && map.getLayoutProperty(l, 'visibility') !== 'none'; });
+        kept.hidden.forEach(function (l) { map.setLayoutProperty(l, 'visibility', 'none'); });
+      }
       on = true; back.hidden = false;
       lifts();
     }
@@ -101,6 +110,7 @@
       spans = null; thought = null; clearTimeout(thinking); thinking = 0;
       if (names) names.clear();
       ['walls', 'roofs'].forEach(function (l) { if (kept.filter && kept.filter[l] && map.getLayer(l)) map.setFilter(l, kept.filter[l]); });
+      (kept.hidden || []).forEach(function (l) { map.setLayoutProperty(l, 'visibility', 'visible'); });
       Object.keys(kept.widths).forEach(function (l) { map.setPaintProperty(l, 'line-width', kept.widths[l]); });
       map.setSky(kept.sky);
       if (kept.hash) delete kept.hash.getHashString;
@@ -122,11 +132,24 @@
           setTimeout(function () {
             if (!on || kept !== mine) return;
             var S = c.spans(); S.forEach(function (L) { window.SkiIronwork.lower(L, ground, first); }); spans = S;
-            map.addLayer(iron(ground), 'trees'); soon();
+            map.addLayer(iron(), 'trees'); soon();
           }, 0);
         }, triggerRepaint: function () {} }, nothing);
     }
-    function iron(ground) {
+    // The page's own heights are coarse (14 m apart), and the ground near the eye is drawn from finer ones: what lies on it must ask those, and again when finer ones have come.
+    var RING = [8, 25, 60, 120, 250, 600], marks = null;
+    function drawn(p) { var c = MC.fromLngLat(p), g = B.stand.ground(c.x, c.y); return g === null ? E.real(p) : g; }
+    function sample(e) {
+      var out = [], u = new MC(e.x, e.y, 0).meterInMercatorCoordinateUnits();
+      RING.forEach(function (d) { for (var a = 0; a < 8; a++) out.push(drawn(new MC(e.x + Math.cos(a * Math.PI / 4) * d * u, e.y + Math.sin(a * Math.PI / 4) * d * u, 0).toLngLat())); });
+      return out;
+    }
+    map.on('idle', function () {
+      var e = on && gear && eye();
+      if (!e || !marks) return;
+      if (sample(e).some(function (h, i) { return Math.abs(h - marks[i]) > 0.3 + RING[i >> 3] * 0.006; })) { marks = null; map.triggerRepaint(); }
+    });
+    function iron() {
       var card;
       return { id: 'look-lifts', type: 'custom', renderingMode: '3d',
         onAdd: function (m, gl) { card = gl; },
@@ -134,13 +157,13 @@
         render: function (gl, m) {
           var e = eye();
           if (!e || !spans) return;
-          if (!gear || gear.eye.x !== e.x || gear.eye.y !== e.y) {
+          if (!gear || gear.eye.x !== e.x || gear.eye.y !== e.y || !marks) {
             if (gear) gear.free();
-            gear = null;
-            try { gear = window.SkiIronwork.make(card, { spans: spans, first: first, ground: ground, color: W.lift.line, map: map }, e); }
+            gear = null; marks = sample(e);
+            try { gear = window.SkiIronwork.make(card, { spans: spans, first: first, ground: drawn, color: W.lift.line, map: map, runs: kept.runs, lines: W.eu ? 5 : 20 / FT }, e); }
             catch (x) { console.error(x); spans = null; o.toast('The lifts cannot be drawn on this device.'); return; }
           }
-          gear.draw(m);
+          gear.draw(m, e.alt);
         } };
     }
     // The building one stands in, or right against, is left out: its walls would be all there is to see
@@ -173,7 +196,7 @@
     function words() {
       var p = document.querySelector('#stand-text + .stand-small'), s = document.getElementById('look-trees');
       if (p && !s) { s = document.createElement('span'); s.id = 'look-trees'; p.appendChild(s); }
-      if (s) s.textContent = ' Drawn trees are approximate; none within ' + B.units.height(CLEAR) + ' of you.';
+      if (s) s.textContent = ' Drawn trees are approximate; none within ' + B.units.height(CLEAR) + ' of you.' + (kept && kept.runs ? ' Thin brown lines near you: every ' + B.units.height(W.eu ? 5 : 20 / FT) + ' of height.' : '');
     }
     // A button in a bubble that moves the map or opens a panel: back to the map first, then it does its work
     document.addEventListener('click', function (e) { if (on && e.target.closest && e.target.closest('.maplibregl-popup .btn:not(.look-here)')) B.stand.leave(); }, true);

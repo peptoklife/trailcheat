@@ -39,7 +39,8 @@
 
   // ---- Lifts as they stand there, for "Look around": posts, two straight ropes and chairs or cabins in their real size.
   // Where a thing would be thinner than a pixel or two on the screen it is drawn that wide, so far lifts can still be followed.
-  // o: spans (from cable.js), first (a place [lng, lat] on the first lift: they are measured from it), ground (a place to metres), color, map
+  // o: spans (from cable.js), first (a place [lng, lat] on the first lift: they are measured from it), ground (a place to metres), color, map;
+  // and if wanted runs ([{ lines, color, edge, dash }]) with lines (metres from one line of equal height to the next)
   function make(gl, o, e) {
     var data = [], spans = o.spans, RED = rgb(o.color), GREY = [0.36, 0.41, 0.46], DARK = [0.13, 0.17, 0.2], PALE = [0.93, 0.94, 0.95];
     var at0 = MC.fromLngLat([o.first[0], o.first[1]]), unit = at0.meterInMercatorCoordinateUnits();
@@ -138,21 +139,88 @@
         }
       });
     });
-    var n = data.length / 10, prog, buf = gl.createBuffer(), vao = gl.createVertexArray(), um, uf;
-    prog = program(gl, 'precision highp float;layout(location=0) in vec3 c;layout(location=1) in vec4 q;layout(location=2) in vec3 k;uniform mat4 m;uniform float f;out vec3 col;void main(){' +
-      'float w=(m*vec4(c,1.)).w;gl_Position=m*vec4(c+q.xyz*clamp(q.w*w*f,1.,60.),1.);col=k;}', 'precision mediump float;in vec3 col;out vec4 f;void main(){f=vec4(col,1.);}');
-    um = gl.getUniformLocation(prog, 'm'); uf = gl.getUniformLocation(prog, 'f');
+    // ---- On the ground: the runs in their colors, and close by the lines of equal height. MapLibre paints lines into the picture of the ground, which is a blur from here; these stay sharp.
+    var lifted = data.length / 10, layers = [];
+    function strip(P, half, px, color, dash) {     // P: points on the ground [x, y, z, how the ground rises to the left, per metre]
+      P.forEach(function (b, i) {
+        var a = P[i - 1], ends;
+        if (!i || (dash && i % 5 > 2)) return;
+        ends = [a, b].map(function (p, j) {
+          var q = P[i - 1 + j - 1] || p, r = P[i + j] || p, x = r[0] - q[0], y = r[1] - q[1], l = Math.hypot(x, y) || 1;
+          return [-y / l * half, x / l * half, (p[3] || 0) * half];
+        });
+        face([a, a, b, b].map(function (p) { return [p[0], p[1], p[2]]; }), [mul(ends[0], -1), ends[0], ends[1], mul(ends[1], -1)], [0, 0, 1], color, px / 2 / half);
+      });
+    }
+    function layer(pull) { layers.push([data.length / 10, pull]); }
+    function height(x, y) { return o.ground(new MC(at0.x + x * unit, at0.y + y * unit, 0).toLngLat()); }
+    if (o.runs) {
+      var R = 180, S = 6, N = 2 * R / S + 1, H = [], gap = o.lines, i0 = 0, j0 = 0;
+      layer(0);
+      for (j0 = 0; j0 < N; j0++) for (i0 = 0; i0 < N; i0++) H.push(height(ex - R + i0 * S, ey - R + j0 * S));
+      for (j0 = 0; j0 < N - 1; j0++) for (i0 = 0; i0 < N - 1; i0++) {
+        var X = ex - R + i0 * S, Y = ey - R + j0 * S, c4 = [[X, Y, H[j0 * N + i0]], [X + S, Y, H[j0 * N + i0 + 1]], [X + S, Y + S, H[(j0 + 1) * N + i0 + 1]], [X, Y + S, H[(j0 + 1) * N + i0]]];
+        if (Math.hypot(X + S / 2 - ex, Y + S / 2 - ey) > R) continue;
+        [[0, 1, 2], [0, 2, 3]].forEach(function (T) {          // two triangles a square: a line goes in at one side and out at another
+          var z = T.map(function (q) { return c4[q][2]; }), lo = Math.min(z[0], z[1], z[2]), hi = Math.max(z[0], z[1], z[2]);
+          if (!isFinite(hi - lo)) return;
+          for (var h = Math.ceil(lo / gap); h * gap < hi; h++) {
+            var ends = [];
+            [[0, 1], [1, 2], [2, 0]].forEach(function (s) {
+              var a = c4[T[s[0]]], b = c4[T[s[1]]], t = (h * gap - a[2]) / (b[2] - a[2]);
+              if (ends.length < 2 && b[2] !== a[2] && t >= 0 && t < 1) ends.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, h * gap]);
+            });
+            if (ends.length === 2) strip(ends, h % 5 ? 0.05 : 0.11, h % 5 ? 1.1 : 1.8, [0.42, 0.29, 0.17]);
+          }
+        });
+      }
+      var ways = [];
+      o.runs.forEach(function (r) {
+        r.lines.forEach(function (line) {
+          var P = [], was = null;
+          function done() { if (P.length > 1) ways.push([P, r]); P = []; }
+          line.forEach(function (ll) {
+            var m = MC.fromLngLat(ll), p = [(m.x - at0.x) / unit, (m.y - at0.y) / unit], l, n, k;
+            if (was) {
+              l = Math.hypot(p[0] - was[0], p[1] - was[1]);
+              n = Math.max(1, Math.ceil(l / (Math.min(near(p), near(was)) < 500 + l ? 8 : 25)));
+            } else n = 1;
+            for (k = was ? 1 : n; k <= n; k++) {
+              var x = was ? was[0] + (p[0] - was[0]) * k / n : p[0], y = was ? was[1] + (p[1] - was[1]) * k / n : p[1], far = Math.hypot(x - ex, y - ey), z = far < 4000 ? height(x, y) : NaN, side = 0, vx, vy;
+              if (!isFinite(z)) { done(); continue; }
+              if (was && l && far < 800) { vx = -(p[1] - was[1]) / l; vy = (p[0] - was[0]) / l; side = (height(x + vx * 2, y + vy * 2) - height(x - vx * 2, y - vy * 2)) / 4 || 0; }
+              P.push([x, y, z, side]);
+            }
+            was = p;
+          });
+          done();
+        });
+      });
+      layer(0.002);
+      ways.forEach(function (w) { strip(w[0], 1.7, 4.6, rgb(w[1].edge), w[1].dash); });
+      layer(0.006);
+      ways.forEach(function (w) { strip(w[0], 1.1, 2.8, rgb(w[1].color), w[1].dash); });
+    }
+    var n = data.length / 10, prog, ue, ub, buf = gl.createBuffer(), vao = gl.createVertexArray(), um, uf;
+    prog = program(gl, 'precision highp float;layout(location=0) in vec3 c;layout(location=1) in vec4 q;layout(location=2) in vec3 k;uniform mat4 m;uniform float f;uniform vec3 e;uniform float b;out vec3 col;void main(){' +
+      'float w=(m*vec4(c,1.)).w;vec3 p=c+q.xyz*clamp(q.w*w*f,1.,60.);' +
+      // what lies on the ground is drawn a little nearer the eye, on the same dot of the screen: the ground is made of flat pieces and would cover it here and there
+      'if(b>=0.){float d=length(p-e);p=e+(p-e)*(1.-min(.3,(1.5+.012*d)/d)-b);}gl_Position=m*vec4(p,1.);col=k;}', 'precision mediump float;in vec3 col;out vec4 f;void main(){f=vec4(col,1.);}');
+    um = gl.getUniformLocation(prog, 'm'); uf = gl.getUniformLocation(prog, 'f'); ue = gl.getUniformLocation(prog, 'e'); ub = gl.getUniformLocation(prog, 'b');
     gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
     [[0, 3, 0], [1, 4, 12], [2, 3, 28]].forEach(function (x) { gl.enableVertexAttribArray(x[0]); gl.vertexAttribPointer(x[0], x[1], gl.FLOAT, false, 40, x[2]); });
     gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, null);
     data = null;
     return {
       eye: { x: e.x, y: e.y }, n: n,
-      draw: function (m) {
+      draw: function (m, alt) {            // alt: the eye's height now. It settles as finer ground arrives
         var M = matrix(o.map, m, at0.x, at0.y, unit);
         gl.useProgram(prog); gl.bindVertexArray(vao); gl.disable(gl.CULL_FACE);
         gl.uniformMatrix4fv(um, false, new Float32Array(M)); gl.uniform1f(uf, 2 / o.map.transform.height / Math.hypot(M[1], M[5], M[9]));
-        gl.drawArrays(gl.TRIANGLES, 0, n); gl.bindVertexArray(null);
+        gl.uniform3f(ue, ex, ey, alt || e.alt); gl.uniform1f(ub, -1);
+        gl.drawArrays(gl.TRIANGLES, 0, lifted);
+        layers.forEach(function (l, i) { gl.uniform1f(ub, l[1]); gl.drawArrays(gl.TRIANGLES, l[0], (i + 1 < layers.length ? layers[i + 1][0] : n) - l[0]); });
+        gl.bindVertexArray(null);
       },
       free: function () { gl.deleteProgram(prog); gl.deleteBuffer(buf); gl.deleteVertexArray(vao); }
     };

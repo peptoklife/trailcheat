@@ -231,8 +231,8 @@
     }
     function tried(v) { try { if (v) sessionStorage.setItem(KEY, v); return sessionStorage.getItem(KEY); } catch (e) { return v ? null : me.code; } }          // no memory: never reload in a circle
     function newer(words) {          // unless this very page is the newest one: only its copy for no signal is behind then
-      var over = false, end = setTimeout(done, 10000);
-      function done(t) { if (over) return; over = true; clearTimeout(end); if (!t || t.indexOf('data-code="' + me.code + '"') < 0) say(words); }
+      var over = false, asked = latest, end = setTimeout(done, 10000);
+      function done(t) { if (over) return; over = true; clearTimeout(end); if (latest === asked && (!t || t.indexOf('data-code="' + me.code + '"') < 0)) say(words); }          // a still newer one spoke meanwhile: its words stay
       fetch('/ski/' + slug, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(done, function () { done(); });
     }
     function renew(code) {
