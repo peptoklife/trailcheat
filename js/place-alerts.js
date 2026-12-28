@@ -30,9 +30,20 @@
   var check = document.getElementById('ride-check'), loading = false;
   var limits = document.getElementById('ride-limits'), more = document.getElementById('ride-more');
   function showLimits(say) {
-    var first = say.findIndex(function (text) { return /closed|closure|no riding|no motor vehicles|hours|sunset|sunrise/i.test(text); });
-    var top = say.splice(Math.max(0, first), 1)[0] || '';
-    var rest = say.join(' ');
+    var closures = [], other = [];
+    say.forEach(function (text) {
+      var sentences = text.split(/(?<=\.)\s+/);
+      var restriction = sentences.find(function (s) {
+        return /closed|closure|no (?:off-road |overnight )?(?:riding|camping)|no motor vehicles|hours|sunset|sunrise/i.test(s);
+      });
+      if (restriction) closures.push(restriction);
+      else other.push(text);
+    });
+    var visible = closures.length ? closures.slice(0, 3) : other.slice(0, 1);
+    var top = visible.join('\n');
+    var rest = say.filter(function (text) { return visible.indexOf(text) < 0; }).join('\n');
+    var heading = closures.length > 3 ? closures.length + ' closures near here' : 'More local riding limits';
+    if (limits.firstElementChild.textContent !== heading) limits.firstElementChild.textContent = heading;
     if (card.textContent !== top || more.textContent !== rest) {
       card.textContent = top;
       more.textContent = rest;

@@ -149,6 +149,19 @@ if (document.documentElement.classList.contains('embed')) {
   if (credits) new ResizeObserver(() => {
     root.style.setProperty('--credit-space', Math.ceil(credits.getBoundingClientRect().height) + 20 + 'px');
   }).observe(credits);
+  // The expanded credits can leave just a sliver of a phone card visible.
+  // Fold them on opening a card. The information button remains available.
+  if (credits) {
+    const cards = '#plan-bar, .offline-card';
+    const foldCredits = (card) => {
+      if (!card.hidden && credits.classList.contains('maplibregl-compact-show'))
+        credits.querySelector('.maplibregl-ctrl-attrib-button')?.click();
+    };
+    new MutationObserver((changes) => {
+      changes.forEach(({ target }) => { if (target.matches(cards)) foldCredits(target); });
+    }).observe(document.body, { attributes: true, attributeFilter: ['hidden'], subtree: true });
+    document.querySelectorAll(cards).forEach(foldCredits);
+  }
   const bars = document.getElementById('top-bars');
   if (bars) new ResizeObserver(() => {
     root.style.setProperty('--bars-bottom', Math.ceil(bars.getBoundingClientRect().bottom) + 'px');
