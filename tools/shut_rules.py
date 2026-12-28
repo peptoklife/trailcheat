@@ -7,15 +7,18 @@ with a "Closed" rule says by hand what the words mean: "shut" is a list of closu
   days    [first, last] as in the rule; an empty or missing last one: no end is known, and it stays closed until somebody has read that it is open
   late 1  a yearly closure that can go on after its last day ("until the road is dry"; "dry" or "longer" in the rule): used last for 93 days after it
   usual   the day by which the agency itself says it usually opens or plans to ("late May or June": June 30): from then on used last, with "check first"
+  opens   {"week": [5, 6, 0], "also": ["2027-01-18"]}: the days of the week (0 is Sunday) and single days on which it may open when the weather allows.
+          Needs "unsure", which is said on those days; on every other day it is closed
   unsure  a sentence: why the words do not settle who, where or when. Used last and said, never left out
-A road is left out only by its name or number: an outline alone would close the open roads in it, so it is always "unsure".
+"no name" among the names in on: the roads there without a name too, only along the lines in "way" or in the boxes of "in" (these must lie wholly in the closed ground).
+A road is left out only by its name or number, or along a line: an outline alone would close the open roads in it, so it is always "unsure".
 tools/check_permits.py calls wrong(), tools/check_first.py calls due(); tools/check_shut.js tests the same against the planner's roads.
 """
 import datetime
 import re
 
 KINDS = ("car", "utv", "atv", "motorcycle", "bicycle", "foot")
-FIELDS = {"name", "who", "days", "late", "usual", "way", "on", "not", "in", "unsure"}
+FIELDS = {"name", "who", "days", "late", "usual", "way", "on", "not", "in", "unsure", "opens"}
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 ONCE, YEARLY = r"\d{4}-\d\d-\d\d", r"\d\d-(\d\d|sat1|sun1|mon1|tue1)"
 
@@ -141,6 +144,12 @@ def wrong(h):
                 bad("a box that is empty or beside the place")
         if h.get("not") and not (s.get("on") or s.get("not")):
             bad("the place leaves some names out (not), and this outline does not")
+        if "no name" in (s.get("on") or []) and not (s.get("way") or s.get("in")):
+            bad("roads without a name only along the lines of the place (way) or in boxes (in)")
+        o = s.get("opens")
+        if o is not None and not (isinstance(o, dict) and set(o) <= {"week", "also"} and s.get("unsure") and o.get("week") and all(n in range(7) for n in o["week"])
+                                  and all(re.fullmatch(ONCE, x) and real(x) for x in o.get("also", []))):
+            bad("opens is {\"week\": [0 to 6], \"also\": [days]}, with \"unsure\"")
         if "unsure" in s and not (isinstance(s["unsure"], str) and s["unsure"].endswith(".")):
             bad("unsure is a sentence")
         a, b = mine[n]

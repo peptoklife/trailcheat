@@ -76,7 +76,7 @@ def off(q, way):
 
 # Lines more than 5 km from the rest of their place. Each was looked at by its name and number, and belongs to the rule; any other is a road of the same name or number elsewhere.
 FAR = {"hume-lake-winter-tracks": 2, "big-bear-closed-roads": 5, "san-jacinto-roads": 3, "sierra-closed-trails": 3, "death-valley-flood-roads": 3, "coyote-canyon": 2, "fishlake-richfield": 2, "fishlake-fillmore": 5, "fishlake-fremont": 3,
-       "south-hills": 2, "lake-county-passes": 2, "ophir-last-dollar": 3, "pictured-rocks-roads": 4, "west-mojave-county-roads": 8}
+       "south-hills": 2, "lake-county-passes": 2, "ophir-last-dollar": 3, "pictured-rocks-roads": 4, "west-mojave-county-roads": 8, "gold-mountain-fire-roads": 2}
 
 
 def stray(h):

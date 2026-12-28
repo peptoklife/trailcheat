@@ -351,12 +351,14 @@ function stopped(s, kind, d) {        // a gate or barrier that this vehicle can
 // ---- Closures from layers/permits.json. A place there may have "shut", written by hand from the rule's own words (tools/check_permits.py says what must be in it):
 //   name   what is closed, for people           who    "all", "motor", "wheels" (motors and bicycles) or a list of ways to travel
 //   way 1  only along the lines in "way"        on     only roads and trails of exactly these names or numbers         in   only inside these boxes
+//          "no name" in on: the roads without a name too, only along the lines in "way" or in the boxes of "in" (all of them wholly in the closed ground)
 //   not    roads of these names are not meant
 //          (what is given must all hold, so that a side road is never taken along)
 //   days   [first, last]: "2026-11-12" once, "11-10" every year; the first may be "", a missing or empty last one: no end is known
 //   late 1 a yearly closure that can go on after its last day (until the road is dry): used last for 93 days after it
 //   usual  the day the agency itself says it usually opens: from then on the road is used last
 //   unsure why the words do not settle who, where or when: used last, and said
+//   opens  { week: [5, 6, 0], also: ["2027-01-18"] }: the days of the week (0 is Sunday) and single days it may open, when the weather allows: unsure then, closed on every other day
 // A closure without an end stays: how long ago it was read opens no road.
 var NEARBY = 20, DAY = 864e5, NOROADS = /^(fr|fs|nf|nfd|nfsr|fsr|usfs|forest road|forest service road|forest route)( |(?=\d))/;
 // The list as it came. whole: every closure in it can be read. An empty "shut", an entry with only a name, or a place with a "Closed" rule and no word
@@ -370,7 +372,8 @@ function readRules(d) {
   function good(s, h) {
     return !!s && typeof s.name === 'string' && !!s.name && (/^(all|motor|wheels)$/.test(s.who) || words(s.who)) && (s.on === undefined || words(s.on)) && (s.not === undefined || words(s.not)) &&
       (s.in === undefined || Array.isArray(s.in) && s.in.length > 0 && s.in.every(box)) && (!s.way || lines(h.way)) && !!(s.on || s.in || s.way) && !!(s.on || s.unsure) &&
-      (s.days === undefined || Array.isArray(s.days) && s.days.length === 2 && s.days.every(day)) && (s.usual === undefined || day(s.usual)) && (s.unsure === undefined || typeof s.unsure === 'string');
+      (s.days === undefined || Array.isArray(s.days) && s.days.length === 2 && s.days.every(day)) && (s.usual === undefined || day(s.usual)) && (s.unsure === undefined || typeof s.unsure === 'string') &&
+      (s.opens === undefined || !!s.opens && !!s.unsure && Array.isArray(s.opens.week) && s.opens.week.every(function (n) { return n >= 0 && n < 7; }) && (s.opens.also === undefined || words(s.opens.also))) && (!s.on || !!s.way || !!s.in || s.on.indexOf('no name') < 0);
   }
   (d && d.v === 1 && Array.isArray(d.hikes) ? d.hikes : []).forEach(function (h, n) {
     if (!h || typeof h !== 'object') { whole = false; return; }
@@ -399,7 +402,7 @@ function stands(s, date) {
     var all = date.map(function (d) { return stands(s, d); });
     return ['shut', 'unsure', 'after', 'usual'].filter(function (x) { return all.indexOf(x) >= 0; })[0] || '';
   }
-  var a = (s.days || [])[0] || '', b = (s.days || [])[1] || '', yes = s.unsure ? 'unsure' : 'shut';
+  var a = (s.days || [])[0] || '', b = (s.days || [])[1] || '', yes = s.unsure && (!s.opens || s.opens.week.indexOf(new Date(date + 'T00:00:00Z').getUTCDay()) >= 0 || (s.opens.also || []).indexOf(date) >= 0) ? 'unsure' : 'shut';
   if (/^\d\d-/.test(a || b)) {
     var fix = function (d, y) {      // as fixed() in js/permits.js
       var w = d.slice(3), one = new Date(Date.UTC(y || +date.slice(0, 4), +d.slice(0, 2) - 1, 1)).getUTCDay();
@@ -435,7 +438,7 @@ function closed(g, list) {
     h.shut.forEach(function (s, n) {
       if (!sound(s)) return;
       var on = s.on && s.on.map(plain), not = (s.not || []).map(plain), k = Math.cos(h.box[1] * RAD) * 111320 / ROUND, my = MY / ROUND, pad = 0.002, edges = [], lines = [], cuts = [];
-      if ((s.on || s.not) && !names) names = { name: g.names.map(calls), rec: g.recs.map(function (r) { return r && /^[RTB]$/.test(r[0]) ? calls(r[1]) : []; }) };
+      if ((s.on || s.not) && !names) names = { name: g.names.map(function (n) { return n ? calls(n) : ['no name']; }), rec: g.recs.map(function (r) { return r && /^[RTB]$/.test(r[0]) ? calls(r[1]) : []; }) };
       var box = h.box;
       if (s.way) {                  // the lines in pieces, with room around them
         (h.way || []).forEach(function (w) { for (var i = 1; i < w.length; i++) lines.push([w[i - 1][0] * ROUND * k, w[i - 1][1] * ROUND * my, w[i][0] * ROUND * k, w[i][1] * ROUND * my]); });
