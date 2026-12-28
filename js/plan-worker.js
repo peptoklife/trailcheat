@@ -596,7 +596,7 @@ function closed(g, list) {
           left = end;
         });
         spans.forEach(function (r, i) { if (i) cuts.push([e, far / all]); far += r[1]; });
-        if (s.way && nameless && hit < 45) return false;      // where an open road without a name meets or crosses the line, its first metres are not the closed road
+        if (!strict && s.way && nameless && hit < 45) return false;      // where an open road without a name meets or crosses the line, its first metres are not the closed road
         return hit > 0 && hit >= all * (strict ? 0.8 : 0.5);
       }
       var here = [], scrap = Math.min(100, 0.8 * lines.reduce(function (sum, l) { return sum + Math.hypot(l[2] - l[0], l[3] - l[1]); }, 0));
@@ -621,7 +621,7 @@ function closed(g, list) {
       for (var i = g.at[e]; i < g.at[e + 1] - 1; i++) theirs.push([g.pts[2 * i] * k, g.pts[2 * i + 1] * my, g.pts[2 * i + 2] * k, g.pts[2 * i + 3] * my]);
     });
     here.forEach(function (e) {
-      if (known.has(e) || mineOf(e).some(function (n) { return every.has(n); })) return;
+      if (known.has(e) || mineOf(e).some(function (n) { return n !== 'no name' && every.has(n); })) return;
       var c = [], whole = meant(e, c, true);
       if (whole || c.length) found.push([e, whole, c]);
     });
