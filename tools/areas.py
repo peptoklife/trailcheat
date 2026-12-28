@@ -701,6 +701,14 @@ AREAS = {     # west, south, east, north
     "mondaycreek": {"name": "Monday Creek, Hocking Hills and Nelsonville", "box": (-83.00, 39.265, -82.20, 39.845), "states": ("OH",)},
     "jacksonoh": {"name": "Jackson, Lake Hope and the north end of Hanging Rock", "box": (-83.00, 38.685, -82.20, 39.265), "states": ("OH",)},
     "athensoh": {"name": "Athens, Burr Oak and the Monday Creek east side", "box": (-82.20, 39.265, -81.40, 39.845), "states": ("OH", "WV",)},
+    # The southeast: one square for each riding place, same grid (southeast.py and a file for each state)
+    "houstonvalley": {"name": "Houston Valley, Dalton and Fort Mountain", "box": (-85.40, 34.625, -84.60, 35.205), "states": ("GA", "TN",)},
+    "kentuck": {"name": "Kentuck, Cheaha and Anniston", "box": (-86.20, 33.465, -85.40, 34.045), "states": ("AL",)},
+    "enoree": {"name": "Enoree, Whitmire and Clinton", "box": (-82.20, 34.045, -81.40, 34.625), "states": ("SC",)},
+    "ocalanorth": {"name": "Ocala National Forest, north: Delancy and Salt Springs", "box": (-82.20, 29.405, -81.40, 29.985), "states": ("FL",)},
+    "ocala": {"name": "Ocala National Forest: Centennial Trail, Juniper Springs and Alexander Springs", "box": (-82.20, 28.825, -81.40, 29.405), "states": ("FL",)},
+    "apalachicola": {"name": "Apalachicola National Forest and Tallahassee", "box": (-84.60, 29.985, -83.80, 30.565), "states": ("FL",)},
+    "bethelms": {"name": "Bethel, Wiggins and the De Soto National Forest", "box": (-89.40, 30.565, -88.60, 31.145), "states": ("MS",)},
     # The Smokies, Asheville, Brown Mountain, Windrock and Royal Blue, same grid (north_carolina.py, tennessee.py, kentucky.py)
     "maggievalley": {"name": "Maggie Valley, Bryson City and the Great Smoky Mountains", "box": (-83.80, 35.205, -83.00, 35.785), "states": ("NC", "TN",)},
     "robbinsville": {"name": "Robbinsville, Joyce Kilmer and Tellico Plains", "box": (-84.60, 35.205, -83.80, 35.785), "states": ("NC", "TN",)},
@@ -793,7 +801,7 @@ NEW_HAMPSHIRE = "NH" in STATES    # new_hampshire.py
 VERMONT = "VT" in STATES          # vermont.py
 ARKANSAS = "AR" in STATES         # arkansas.py, through EAST below
 EAST = [m for code, m in (("WV", "west_virginia"), ("VA", "virginia"), ("KY", "kentucky"), ("MD", "maryland"), ("OH", "ohio"), ("PA", "pennsylvania"), ("TN", "tennessee"),
-                          ("NC", "north_carolina"), ("AR", "arkansas"), ("OK", "oklahoma"), ("TX", "texas"), ("ME", "maine"), ("NY", "new_york"), ("MN", "minnesota"), ("WI", "wisconsin"), ("MI", "michigan")) if code in STATES]
+                          ("NC", "north_carolina"), ("AR", "arkansas"), ("OK", "oklahoma"), ("TX", "texas"), ("ME", "maine"), ("NY", "new_york"), ("MN", "minnesota"), ("WI", "wisconsin"), ("MI", "michigan"), ("GA", "georgia"), ("AL", "alabama"), ("SC", "south_carolina"), ("FL", "florida"), ("MS", "mississippi")) if code in STATES]
 
 
 def east(what):
