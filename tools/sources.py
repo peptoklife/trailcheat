@@ -273,6 +273,9 @@ S("fort-ord", "CA", "U.S. Army: Fort Ord Cleanup Open Data", "https://fort-ord-c
   "Where the impact area, Unit A and the national monument at Fort Ord lie, for the notes about closed ground and old munitions. The Army's signs and fences decide.",
   "No terms stated. A work of the US government.", None, "U.S. Army, Fort Ord Cleanup", "December 28, 2026", ("maps.fodis.net", "fort-ord-cleanup-open-data-cespk.hub.arcgis.com"),
   "Outlines turned into small boxes that lie inside them: only roughly right, and the notes say so.", "not stated")
+S("marin-county-parks", "CA", "Marin County Parks: San Geronimo Park", "https://www.parks.marincounty.gov/parkspreserves/parks/san-geronimo-park",
+  "That San Geronimo Park and Commons are open to the public.", "We have not read its terms of use: the site did not open for us when we looked for them. Only facts were taken, in our own words: no text and no pictures.",
+  None, "Marin County Parks", "December 28, 2026", ("www.parks.marincounty.gov",), "", "not stated")
 S("california-snow", "CA", "California State Parks: sno-parks", "https://ohv.parks.ca.gov/?page_id=1233", "Names and places of the 2025 sno-parks, typed from its list.", "The site is under copyright, all rights reserved. Only facts were taken: no text and no pictures.",
   "https://ohv.parks.ca.gov/?page_id=1233", "California State Parks, Off-Highway Motor Vehicle Recreation Division", "December 26, 2026 (2025 list)", ())
 S("nevada-county", "CA", "Nevada County, California: parcels", item("8f06e50a475c417bb4b39a47c4811cae"), "Property lines of about 10 acres or more, shape only. Not a survey.", "Creative Commons Attribution 4.0 (CC BY 4.0).",

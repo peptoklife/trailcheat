@@ -301,6 +301,8 @@ SAYS_PUBLIC = re.compile(r"\b(national (marine )?park|provincial park|signature 
 
 
 def public_park(name, ontario):
+    if re.match(r"(California )?Department of ", name):      # who owns the ground, not a place somebody looks for
+        return False
     if re.search(r"\b(state|national|provincial)\b", name, re.I):
         return True
     return not BUSINESS.search(name) and (not ontario or bool(SAYS_PUBLIC.search(name)))
