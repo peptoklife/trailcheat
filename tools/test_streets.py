@@ -9,7 +9,7 @@ CASES = [("USGS street on its road", way("West Liston Avenue", 5), False), ("USG
          ("old roadbed, no road drawn", way("Old Tin Mine Road", 900), True), ("a trail on a road, no street's name", way("Ridge Trail", 0), True),
          ("only its first third is on the road", way("West Liston Avenue", 5, length=1800), True), ("a motor trail stays", way("Lease Road", 0, motor=True), True),
          ("a sidewalk with its street's name", way("West Liston Avenue", 28, "OpenStreetMap"), False), ("a path with another street's name", way("Mills Street", 28, "OpenStreetMap"), True),
-         ("a loop is no street", way("Thirteen Mile Loop", 0), True), ("BLM's own record stays", way("Sand Road", 0, "BLM"), True)]
+         ("a loop is no street", way("Thirteen Mile Loop", 0), True), ("a pathway beside a highway", way("Multi Use Pathway Sagebrush Lane", 5), True), ("BLM's own record stays", way("Sand Road", 0, "BLM"), True)]
 for what, trail, stays in CASES:
     assert bool(build_layers.not_streets([trail], DRAWN)) == stays, what
 print("streets:", len(CASES), "checks passed")
