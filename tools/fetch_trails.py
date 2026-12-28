@@ -307,7 +307,9 @@ def main():
                 f["properties"]["motor"] = False
                 f["properties"]["note"] = next((plan[s] for s in squares if s in plan), "BLM: closed to motor vehicles by its travel plan")
     for f in out:                                       # any copy of a trail BLM lists for motor use is one too
-        no, own = f["properties"].get("nomotor"), f["properties"].pop("own", None)      # nomotor stays in data/: build_layers.py, named_motor()
+        no, own = f["properties"].get("nomotor"), f["properties"].pop("own", None)
+        if no == "part":
+            del f["properties"]["nomotor"]              # the mark stays only where the record says no to every machine: build_layers.py reads it
         if no == "all":
             continue                                    # the record says no to every machine: that beats any name or place, such as a foot trail beside the Silver Lake ORV area
         if f["properties"].get("note", "").endswith(blm_public.NO_DECISION) or "closed to motor vehicles" in f["properties"].get("note", "") or "closed by its travel plan" in f["properties"].get("note", ""):
@@ -322,7 +324,6 @@ def main():
                 if m["mixed"]:
                     drop.add(id(f))                     # the agency's own lines, each with its own record, are drawn in its place
                     continue
-                p.pop("nomotor", None)
                 p.update({"motor": True, "name": p["name"] if whole(p.get("name"))[0] else m["name"] or p.get("name") or "", "source": m["source"], **m["more"]})
                 continue
             if no or not named:
