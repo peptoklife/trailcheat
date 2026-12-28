@@ -2,7 +2,8 @@
 """Check published layer files offline. Run python3 tools/check_area.py [--root DIR] [ID ...].
 
 Counts on problem lines refer to occurrences, with the first 1-based row for
-inspection. Never print property values, coordinates or parcel identifiers.
+inspection. It also compares the Forest Service routes with the live site (--before,
+origin/main): a rebuilt area that lost vehicle details fails. Never print property values, coordinates or parcel identifiers.
 LOOK is advisory. A malformed file, privacy violation or broken geometry fails.
 """
 import argparse
@@ -14,6 +15,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 
 import areas
@@ -671,6 +673,73 @@ def scan(job):
     return r
 
 
+# What the Forest Service's own record adds to a route (tools/fetch_mvum.py, tools/mvum_classes.py). A rebuild from an old source file drops it without a word.
+DETAILS = ("jeep", "wide", "undated", "nodates", "rule", "park")
+
+
+def lost_details(old, new):
+    """{detail: (routes that had it, routes that have it)}: gone, or more than a tenth fewer. Lines may be cut anew, so only the counts are compared, each as a share of all routes."""
+    count = [{k: sum(1 for f in fs if f["properties"].get(k)) for k in DETAILS} for fs in (old, new)]
+    share = min(1, len(new) / max(1, len(old)))
+    return {k: (count[0][k], count[1][k]) for k in DETAILS if count[1][k] < .9*count[0][k]*share or count[0][k] and not count[1][k]}
+
+
+def live_index(root, ref):
+    """{id: its row in layers/areas.json of the live site}, or None when git does not have it."""
+    try:
+        done = subprocess.run(["git", "-C", str(root), "show", ref + ":layers/areas.json"], capture_output=True)
+        return {a["id"]: a for a in json.loads(done.stdout)} if done.returncode == 0 else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def live_file(root, ref, row, name, fetch=False):
+    """A layer file as it is on the live site, or None when it is not on this computer (fetch: then it comes from the storage)."""
+    if row.get("from"):
+        at = row["from"].split(".com/")[-1].strip("/")
+        for home in (root / "workshop" / "storage-files", root / "workshop" / "storage-vehicle-classes", Path("~/.cache/trailcheat/stored").expanduser()):
+            if (home / at / name).is_file():
+                return (home / at / name).read_bytes()
+        if not fetch:
+            return None
+        import mvum_classes
+        try:
+            return (Path(mvum_classes.folder(row)) / name).read_bytes()
+        except OSError:
+            return None
+    done = subprocess.run(["git", "-C", str(root), "show", f"{ref}:layers/{row['id']}/{name}"], capture_output=True)
+    return done.stdout if done.returncode == 0 else None
+
+
+def check_details(r, root, ref, area, live, fetch=False):
+    if not live or area not in live:
+        return                                  # a new area: nothing to lose
+    for layer in ("mvum_roads", "mvum_trails"):
+        name = layer + ".json"
+        if not any(f.split("/")[-1].split(".")[0] == layer for f in live[area].get("files", ())):
+            continue
+        r.layer, r.row = layer, None
+        path = root / "layers" / area / name
+        if not path.is_file():
+            r.look("on the live site, not here")
+            continue
+        old = live_file(root, ref, live[area], name, fetch)
+        if old is None:
+            r.look("not compared with the live site: its version is not on this computer (--fetch gets it)")
+            continue
+        new = path.read_bytes()
+        if new == old:
+            continue
+        try:
+            lost = lost_details(json.loads(old)["features"], json.loads(new)["features"])
+        except (ValueError, KeyError, TypeError, AttributeError):
+            r.look("not compared with the live site: unreadable")
+            continue
+        for k, (had, has) in lost.items():
+            r.fail(f"lost vehicle detail '{k}': {had} routes on the live site, {has} here. Run tools/mvum_classes.py")
+    r.layer, r.row = "", None
+
+
 def country(area, definition, r):
     for group, ids in PEERS.items():
         if area in ids:
@@ -824,12 +893,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--serial", action="store_true", help="scan one area at a time in this process")
+    parser.add_argument("--before", default="origin/main", help="the commit whose vehicle details must not get lost")
+    parser.add_argument("--fetch", action="store_true", help="get the live version of an area in the storage, to compare with it")
     parser.add_argument("ids", nargs="*")
     args = parser.parse_args()
     layers = args.root / "layers"
     failed = False
     try:
         config = definitions(args.root / "tools" / "areas.py")
+        twice = [k for k, n in Counter(re.findall(r'^    "([a-z0-9]+)": \{"name"', (args.root / "tools" / "areas.py").read_text(encoding="utf-8"), re.M)).items() if n > 1]
+        if twice:                                        # the second hides the first: a build would write one place into another's folder
+            print("FAIL tools/areas.py names an area twice:", ", ".join(twice))
+            failed = True
     except (OSError, SyntaxError, ValueError, TypeError, RecursionError):
         print("FAIL tools/areas.py cannot read AREAS")
         config, failed = {}, True
@@ -888,8 +963,12 @@ def main():
         if adjacent(boxes[a], boxes[b]):
             neighbours[a].append(reports[b])
             neighbours[b].append(reports[a])
+    live = live_index(args.root, args.before)
+    if live is None:
+        print("LOOK vehicle details not compared: git has no " + args.before)
     for a in selected:
         r = reports[a]
+        check_details(r, args.root, args.before, a, live, args.fetch)
         definition = config[a] if a in boxes else {}
         check_index(a, r, index[a], definition, boxes.get(a))
         for row in index[a]:

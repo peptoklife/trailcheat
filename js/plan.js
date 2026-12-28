@@ -133,6 +133,7 @@
     var r = m.data;
     if (r.line) { judged(r); return; }
     if (r.id !== asked || !cur) return;
+    if (checkedDays !== routeDates().join()) { find(); return; }      // midnight came while the way was being worked out: its closures were those of yesterday
     lost = r.lost || [];
     if (r.error === 'long') { failed('That is too far for one leg of a trip. Add points on the way, or split the trip.'); return; }
     if (r.error || !r.legs) { failed(r.missing && r.missing.length ? 'The road files did not load. Check your signal and try again.' : 'There are no road records for planning here yet. A straight line is all this map can draw.'); if (!r.error) legs = cur.pts.slice(1).map(function (p) { return p.straight ? { straight: true } : { ok: false, why: 'none' }; }); show(); draw(); return; }
@@ -157,7 +158,7 @@
   }
   function doubt(c, m) {
     var far = m ? ' (' + miles(m) + ' of this route)' : '';
-    return c.how === 'usual' ? c.name + far + ': usually open by now, check first. It was closed when we last read the page' + '.' : c.how === 'after' ? c.late ? c.name + far + ': closed every year to ' + said(c.days[1]) + ', and longer if the ground is wet. Check first.' : c.name + far + ': its closure was to end on ' + said(c.days[1]) + ' and may have been made longer. Check first.'
+    return c.how === 'look' ? c.name + far + ': it was closed when we read the page. Check first whether it is open.' : c.how === 'usual' ? c.name + far + ': usually open by now, check first. It was closed when we last read the page' + '.' : c.how === 'after' ? c.late ? c.name + far + ': closed every year to ' + said(c.days[1]) + ', and longer if the ground is wet. Check first.' : c.name + far + ': its closure was to end on ' + said(c.days[1]) + ' and may have been made longer. Check first.'
       : c.name + far + ': may be closed that day. ' + c.unsure;
   }
   function shutNote(text, c) {          // one line, with the way to the page: the visitor can check

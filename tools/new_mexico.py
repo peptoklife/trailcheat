@@ -268,4 +268,4 @@ def access(add):
     for f in montana.everything(CENTERS, "Name", "Name IS NOT NULL", 200, geometryPrecision=6):
         g = f.get("geometry")
         if g and words(f["attributes"]["Name"]):
-            add([g["x"], g["y"]], park_name(f["attributes"]["Name"]), "siteInfo", "New Mexico state park. Hours, fees and closures change: check before you go.")
+            add([g["x"], g["y"]], park_name(f["attributes"]["Name"]), "siteInfo", "New Mexico state park: no off-highway vehicles in the state parks. Hours, fees and closures change: check before you go.")

@@ -6,6 +6,7 @@ attributes, and writes compact JSON. Standard library only.
 
     python3 tools/build_layers.py
 """
+import functools
 import json
 import math
 import os
@@ -105,6 +106,7 @@ def plain(v):
     if isinstance(v, str):              # "Keg Knoll <Null>", a stray backspace, "Shoulder < 4": an agency's own slips
         v = " ".join(re.sub(r"<null>|[<>\x00-\x1f\x7f-\x9f]", " ", v, flags=re.I).split()).translate(PLAIN)
         v = re.sub(r"\bOhv\b", "OHV", re.sub(r"(?<=[a-z])'S\b", "'s", v))         # "King'S Canyon", "Sand Pit Ohv Area": a capital too many or too few
+        v = "" if re.fullmatch(r"x{2,}", v, re.I) else v                          # "xxx": somebody's placeholder, not a name
         v = re.sub(r"(Wilderness) \((AZ|NM)\)$", r"\1", v.replace("R\u00eco ", "R\u00edo "))      # "Granite Mountain Wilderness (AZ)"; an accent the wrong way round
         # "17\u215c Street" (Yuma) -> "17 3/8 Street": the font has no eighths or thirds
         v = re.sub(r" ?([\u2150-\u215e])", lambda m: " " + unicodedata.normalize("NFKC", m[1]).replace("\u2044", "/"), v).strip()
@@ -311,7 +313,12 @@ def lines(g):
     return [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"] if g["type"] == "MultiLineString" else []
 
 
-MOTOR_NAME = re.compile(r"(?<!non-)(?<!non )\bmotori[sz]ed\b|\bOHV\b|\bATV\b|\bUTV\b", re.I)
+MOTOR_NAME = re.compile(r"(?<!non-)(?<!non )\bmotori[sz]ed\b|\bOHV\b|\bORV\b|\bATV\b|\bUTV\b", re.I)
+
+ON_FOOT = re.compile(r"\b(foot|hik\w+|walk\w*|pedestrian|nature|horse|access) (trail|path)\b", re.I)      # "Silver Lake State Park - Foot Trail", which OpenStreetMap calls "ORV Scramble Area Exit"
+
+
+SHUT_NAME = re.compile(r"\bclosed\b|\bprivate\b|\bno[- ](motor|ohv|orv|atv|utv)|\bpropos|\babandon", re.I)
 
 
 def named_motor(feats, given=False):
@@ -321,12 +328,94 @@ def named_motor(feats, given=False):
     shut = {trail_names.clean(n) for f in trail_names.load("osm_names") for n in [f["properties"].get("name") or ""] if trail_names.ASIDE.search(n)}
     for f in feats:
         p = f["properties"]
-        if not p.get("motor") and not p.get("nomotor") and not p.get("wilderness") and p.get("source") != "BLM" and any(MOTOR_NAME.search(n) and n not in shut for n in (p.get("name") or "", given and p.get("also") or "")) and not re.search(r"\bclosed\b|\bprivate\b|\bno[- ](motor|ohv|atv|utv)|\bpropos|\babandon", f"{p.get('name')} {p.get('also')} {p.get('note')} {p.get('status')}", re.I):
+        if not p.get("motor") and not p.get("nomotor") and not p.get("wilderness") and p.get("source") != "BLM" and any(MOTOR_NAME.search(n) and n not in shut for n in (p.get("name") or "", given and not ON_FOOT.search(p.get("name") or "") and p.get("also") or "")) and not re.search(r"\bclosed\b|\bprivate\b|\bno[- ](motor|ohv|orv|atv|utv)|\bpropos|\babandon", f"{p.get('name')} {p.get('also')} {p.get('note')} {p.get('status')}", re.I):
             p["motor"], p["by"] = True, p.get("by") or ("USGS trail records" if p.get("source") == "USGS" else p.get("source") or "Trail records")
             if areas.AREA == "uwharrie" and fetch_mvum.badin_trail(p.get("name")):
                 p["park"] = "badin"
             p.setdefault("about", "The name says motor vehicles use it. No record here says which ones, or when: ask the ranger district or land manager.")
     return feats
+
+
+# Walking paths by their names, whatever a copied record says: BLM's records in USGS's list call the Soda Lake Boardwalk and the Colorado Trail motor trails
+WALK_NAME = re.compile(ON_FOOT.pattern + r"|\bboardwalk\b|\binterpretive\b|\bnature (loop|walk)\b|\boverlook trail\b|\bcolorado trail\b|\bcontinental divide\b|\bpacific crest\b|\barizona (national scenic )?trail\b|\bnon-?motori[sz]ed\b", re.I)
+RIDE_NAME = re.compile(MOTOR_NAME.pattern + r"|\bmotor ?cycles?\b|\bdirt ?bikes?\b|\b4 ?x ?4\b|\b4wd\b|\bjeep trail\b", re.I)
+# Riding areas whose own page says what may ride there: {area: [(west, south, east, north, machines the page names, the page, read on, names of land)]}. A "Yes" in USGS's list is drawn as
+# a motor trail inside the box, for these machines only. The page must be read first.
+# A name of land behind the date is ground inside the box that the page does not speak for: a line that touches it stays a trail with the note.
+RIDE_PAGES = {
+    "farmington": [(-108.215, 36.76, -108.085, 36.92, ("motorcycles",), "https://www.blm.gov/visit/glade-run", "December 28, 2026")],      # Glade Run: "marked trails for motorized trail bike and mountain bike riders"
+    "valleyoffire": [(-114.56, 36.51, -114.44, 36.61, ("motorcycles", "ATVs", "OHVs over 50 inches wide"), "https://www.blm.gov/visit/logandale-trails", "December 28, 2026", "Valley of Fire State Park")],
+}
+UNSURE = "Motor use not confirmed: the USGS copy of the record says {}"
+
+
+def recorded_yes(feats, last=False):
+    """A trail that only USGS's copy of its record calls a motor trail ("yes", tools/fetch_trails.py). The copies are old and rough: the same words stand on boardwalks.
+    With a riding name, or inside a riding area whose own page says so: a dashed motor trail, with whose record it is and its date, never listed open. A walking path by its
+    name, or in a national park: nothing. BLM's present list has the same line: that one decides, nothing. Any other: it stays a trail, and a tap tells of the record.
+    Asked twice: before the names that trail_names.put() brings (only riding names count then) and, last, with them."""
+    for f in feats:
+        if f["properties"].get("yes") and not any(len(c) > 1 for c in lines(f.get("geometry") or {"type": ""})):
+            del f["properties"]["yes"]
+    asked = [f for f in feats if f["properties"].get("yes")]
+    if not asked:
+        return feats
+    parks = [ring for f in roads.load("land") if re.search(r"national park(?! service land)|park service", f"{f['properties'].get('kind')} {f['properties'].get('name')}", re.I)
+             for poly in ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon" else f["geometry"]["coordinates"]) for ring in poly[:1]]
+    def named(name):
+        return [poly[0] for f in roads.load("land") if f["properties"].get("name") == name for poly in ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon" else f["geometry"]["coordinates"])]
+    @functools.lru_cache(None)
+    def blm_land():
+        return [poly for f in roads.load("land") if f["properties"].get("kind") == "BLM land" for poly in ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon" else f["geometry"]["coordinates"])]
+    cell, blm = 25.0, set()
+    for name in ("trails", "roads_added"):
+        for f in roads.load(name):
+            if f["properties"].get("source") == "BLM" and f.get("geometry"):
+                blm.update((int(x // cell), int(y // cell)) for c in lines(f["geometry"]) for x, y in steps(c))
+
+    for f in asked:
+        p, own = f["properties"], f["properties"]["yes"]
+        names = f"{p.get('name') or ''} | {p.get('also') or ''}"
+        if not last and not RIDE_NAME.search(names):
+            continue
+        del p["yes"]
+        if p.get("motor") or p.get("note") or p.get("wilderness") or p.get("nomotor") or SHUT_NAME.search(names):
+            continue
+        if WALK_NAME.search(names):
+            p["nomotor"] = "all"                        # named_motor() must not take "OHV Overlook Trail" for one either
+            continue
+        spots = [s for c in lines(f["geometry"]) for s in steps(c)]
+        if blm and sum(any((int(x // cell) + i, int(y // cell) + j) in blm for i in (-1, 0, 1) for j in (-1, 0, 1)) for x, y in spots) > 0.6 * len(spots):
+            continue
+        line = [q for c in lines(f["geometry"]) for q in c]
+        if parks and sum(any(in_ring(q, r) for r in parks) for q in line) > 0.5 * len(line):
+            p["nomotor"] = "all"
+            continue
+        page = next((r for r in RIDE_PAGES.get(areas.AREA, ()) if all(r[0] <= x <= r[2] and r[1] <= y <= r[3] for x, y in line) and not any(in_ring(q, ring) for name in r[7:] for ring in named(name) for q in line)), None)
+        if page and (STREET_NAME.search(names.split(" | ")[0]) or not all(any(in_ring(q, poly[0]) and not any(in_ring(q, hole) for hole in poly[1:]) for poly in blm_land()) for q in line)):
+            page = None                                 # BLM's page speaks for BLM's ground, not for the streets and fields of the town beside it
+        ridden = [w for w in ("motorcycles", "ATVs", "OHVs over 50 inches wide") if w in own["yes"] and (not page or w in page[4])]
+        if RIDE_NAME.search(names) or page and ridden:
+            p.update({"motor": True, "by": own["by"], **{k: own[k] for k in ("use", "note") if own.get(k)}})
+            if page and not RIDE_NAME.search(names):    # only what both the record and the page name
+                p.pop("note", None)
+                p["use"] = "UTV trail" if len(ridden) == 3 else "ATV trail" if ridden == ["motorcycles", "ATVs"] else ""
+                if own.get("note"):                      # the record says no to the others (fetch_trails.py): its own words
+                    p.update({"note": own["note"], "use": own.get("use", "")})
+                elif len(ridden) == 1:                  # a blank field is no "no", and a page that names one machine does not say "only"
+                    p["note"] = f"{'The page of this riding area' if len(page[4]) == 1 else 'The USGS copy of the record'} names {ridden[0]}. It does not say whether other motor vehicles may ride here"
+            p["about"] = "Drawn as a motor trail because " + (f"the page of this riding area names {' and '.join(ridden)} (read {page[6]})" if page and not RIDE_NAME.search(names) else "its name and its record say so") + ". For information: ask the land manager."
+        else:
+            p["note"] = UNSURE.format(own["yes"])
+    return feats
+
+
+def in_ring(q, ring):
+    inside = False
+    for (x1, y1), (x2, y2) in zip(ring, ring[1:]):
+        if (y1 > q[1]) != (y2 > q[1]) and q[0] < (x2 - x1) * (q[1] - y1) / (y2 - y1) + x1:
+            inside = not inside
+    return inside
 
 
 STREET_NAME = re.compile(r"\b(street|st|avenue|ave|boulevard|blvd|drive|dr|lane|ln|court|ct|circle|cir|place|pl|parkway|pkwy|way|terrace|road|rd|highway|hwy|freeway|expressway)\.?( (north|south|east|west|n|s|e|w|ne|nw|se|sw))?$", re.I)
@@ -461,6 +550,8 @@ def parking_and_boats(sites):
         with open(path) as fh:
             for f in json.load(fh)["features"]:
                 p, twin = f["properties"], None
+                if p["icon"] == "siteCamp" and re.fullmatch(r"#?\d+[A-Za-z?]?", p.get("name", "")):      # one numbered site of a campground: a bare number says nothing
+                    p["name"] = "Campsite " + p["name"].strip("#?")
                 same = {"siteOhv": ("siteOhv", "siteTrailhead"), "siteInfo": ("siteBoat", "siteInfo")}.get(p["icon"], (p["icon"],))
                 near = {"siteBoat": 250, "siteOhv": 400, "siteInfo": 250}.get(p["icon"], 300)
                 for g in sorted(out, key=lambda g: metres(at(f), at(g))):     # the nearest one; two entries of one list are two places
@@ -582,7 +673,7 @@ def main():
         elif name == "tax_lots":      # fitted to the ground in town, see fit_lots.py
             src = {"features": roads.load("tax_lots_fitted") or roads.load("tax_lots")}
         elif name == "trails":
-            src = {"features": seasons.put(trail_names.across(not_streets(named_motor(trail_names.put(named_motor(not_motor(roads.on_photo(roads.load(name)))), trails=True), True)), trails=True), areas.AREA)}
+            src = {"features": seasons.put(trail_names.across(not_streets(recorded_yes(named_motor(trail_names.put(named_motor(recorded_yes(not_motor(roads.on_photo(roads.load(name))))), trails=True), True), True)), trails=True), areas.AREA)}
         elif name == "wilderness":
             src = {"features": separate(roads.load(name))}
         elif name in EXTRA:

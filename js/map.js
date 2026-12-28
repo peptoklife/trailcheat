@@ -165,7 +165,7 @@
     { id: 'roads', label: 'Roads', on: true,
       samples: [S('roadMain'), S('roadOpen'), S('roadClosed'), S('roadUnclear'), S('roadOther')] },
     { id: 'mvum', label: 'Motor vehicle routes (MVUM)', on: true,
-      note: 'The national forests, but none for the Wallowa-Whitman and the Malheur (Baker City, La Grande, John Day, Burns), and almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis) and the Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), the Modoc (Alturas, Cedarville, Adin, Tulelake) and the Six Rivers (Gasquet, Orleans, Willow Creek, Mad River) in California, none for the Angeles (the San Gabriel Mountains) there, and almost no roads for the Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches) and almost none for the Tonto (Payson, Cave Creek, Four Peaks, the Superstition Mountains) and the Apache-Sitgreaves (the White Mountains and the Mogollon Rim east of Payson) in Arizona. In the Black Hills most trails drawn in the “special” color are for vehicles 62 inches wide or less. Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
+      note: 'The national forests, but none for the Wallowa-Whitman and the Malheur (Baker City, La Grande, John Day, Burns), and almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis) and the Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), the Modoc (Alturas, Cedarville, Adin, Tulelake) and the Six Rivers (Gasquet, Orleans, Willow Creek, Mad River) in California, none for the Angeles (the San Gabriel Mountains) there, and almost no roads for the Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches) and almost none for the Tonto (Payson, Cave Creek, Four Peaks, the Superstition Mountains, Globe) and the Apache-Sitgreaves (the White Mountains and the Mogollon Rim east of Payson) in Arizona. In the Black Hills most trails drawn in the “special” color are for vehicles 62 inches wide or less. Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
     { id: 'trails', label: 'Trails', on: true, samples: [S('trailHiking'), S('trailMountain'), S('trailAlpine'), S('trailFerrata'), S('trailUnsigned'), S('trailWilderness'), S('trailMotor'), S('trailOther'), S('trailShut')] },
     { id: 'closures', label: 'Closures', on: true,
@@ -2002,9 +2002,9 @@
       } else row(el, 'Use', p.src === 'NP' ? 'National park trail: not for motor vehicles' : LEGEND[p.wilderness ? 'trailWilderness' : p.motor ? 'trailMotor' : 'trailOther'].label);
       if (p.rating) row(el, 'BLM rating', p.rating);
       var idaho = /^Idaho Parks/.test(p.by || ''), open = /no decision on record/.test(p.note || '') && !p.motor;
-      if (!idaho) row(el, /^OpenStreetMap/.test(p.by || '') ? 'Mapped as' : p.by ? 'State lists it as' : /^State record/.test(p.note || '') ? 'Recorded as' : VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as', p.use);
+      if (!idaho) row(el, /^OpenStreetMap/.test(p.by || '') ? 'Mapped as' : /^Bureau of Land Management/.test(p.by || '') ? 'Recorded as' : p.by ? 'State lists it as' : /^State record/.test(p.note || '') ? 'Recorded as' : VIA[p.via] ? 'BLM lists the route as' : 'BLM lists it as', p.use);
       if ((p.motor || (idaho && open)) && p.use) {
-        var fits = window.BCM.useFits(p), all = fits === 'All vehicles', yes = VIA[p.via] ? 'not listed here' : idaho ? window.BCM.closedWords(p.note, null, at) || 'only on Idaho Parks’ list' : window.BCM.listedWords(p, null, at);
+        var fits = window.BCM.useFits(p), all = fits === 'All vehicles', yes = VIA[p.via] ? 'not listed here' : idaho ? window.BCM.closedWords(p.note, null, at) || 'only on Idaho Parks’ list' : /^Bureau of Land Management/.test(p.by || '') ? window.BCM.closedWords(p.note, null, at) || 'named in USGS’s copy of the record' : window.BCM.listedWords(p, null, at);
         if (all || fits === 'Street-legal') machine(el, 'jeep', 'Jeeps, cars and trucks', yes);
         machine(el, 'utv', 'UTVs', window.BCM.utvWidth(p) ? yes + window.BCM.utvWidth(p) : fits === 'UTV trail' || all ? yes : fits === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
         machine(el, 'atv', 'ATVs', fits === 'UTV trail' || fits === 'ATV trail' || all ? yes : 'not listed');
@@ -2315,6 +2315,28 @@
     { id: 'mt-shasta-ski-park', name: 'Mt. Shasta Ski Park', state: 'CA', acres: 635, at: 'ski/mt-shasta-ski-park/', box: [-122.21002, 41.31995, -122.1846, 41.34587], report: 'https://www.skipark.com/winter/conditions' },
     { id: 'angel-fire', name: 'Angel Fire Resort', state: 'NM', acres: 627, at: 'ski/angel-fire/', box: [-105.27334, 36.37093, -105.22241, 36.38787], report: 'https://www.angelfireresort.com/trail-and-lift-status/' },
     { id: 'saddleback', name: 'Saddleback Mountain', state: 'ME', acres: 600, at: 'ski/saddleback/', box: [-70.53941, 44.93237, -70.50373, 44.95231], report: 'https://www.saddlebackmaine.com/mountain-report/' },
+    { id: 'stowe', name: 'Stowe Mountain Resort', state: 'VT', acres: 485, at: 'ski/stowe/', box: [-72.81481, 44.50472, -72.76499, 44.55184], report: 'https://www.stowe.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx' },
+    { id: 'gore-mountain', name: 'Gore Mountain', state: 'NY', acres: 453, at: 'ski/gore-mountain/', box: [-74.04892, 43.66575, -73.99116, 43.69846], report: 'https://goremountain.com/snow-report/' },
+    { id: 'whiteface', name: 'Whiteface Mountain', state: 'NY', acres: 299, at: 'ski/whiteface/', box: [-73.9147, 44.3512, -73.8589, 44.3730], report: 'https://whiteface.com/mountain/snow-report/' },
+    // Acres: Colorado Ski Country's page of the resort (coloradoski.com/resorts/buttermilk)
+    { id: 'buttermilk', name: 'Buttermilk', state: 'CO', acres: 470, at: 'ski/buttermilk/', box: [-106.88599, 39.17878, -106.85398, 39.2059], report: 'https://www.aspensnowmass.com/four-mountains/buttermilk/snow-and-grooming-report' },
+    { id: 'stratton', name: 'Stratton Mountain', state: 'VT', acres: 670, at: 'ski/stratton/', box: [-72.92608, 43.08853, -72.88918, 43.11397], report: 'https://www.stratton.com/the-mountain/mountain-report' },
+    { id: 'loon-mountain', name: 'Loon Mountain', state: 'NH', acres: 403, at: 'ski/loon-mountain/', box: [-71.66401, 44.0329, -71.6153, 44.05852], report: 'https://www.loonmtn.com/mountain-report' },
+    { id: 'bolton-valley', name: 'Bolton Valley', state: 'VT', acres: 300, at: 'ski/bolton-valley/', box: [-72.86622, 44.40577, -72.82818, 44.42732], report: 'https://www.boltonvalley.com/winter/trail-maps-snow-reports/snow-reports/' },
+    // No acres: the resort's own pages disagree (400, then 1,200)
+    { id: 'snowriver', name: 'Snowriver Mountain Resort', state: 'MI', at: 'ski/snowriver/', box: [-90.01316, 46.49883, -89.96314, 46.50941], report: 'https://www.snowriver.com/mountain-info/mountain-report' },
+    { id: 'attitash', name: 'Attitash', state: 'NH', acres: 311, at: 'ski/attitash/', box: [-71.25394, 44.06453, -71.217, 44.0831], report: 'https://www.attitash.com/the-mountain/mountain-conditions/lift-and-terrain-status.aspx' },
+    { id: 'mount-snow', name: 'Mount Snow', state: 'VT', acres: 601, at: 'ski/mount-snow/', box: [-72.92489, 42.94935, -72.88899, 42.97076], report: 'https://www.mountsnow.com/the-mountain/mountain-conditions/lift-and-terrain-status.aspx' },
+    { id: 'cannon-mountain', name: 'Cannon Mountain', state: 'NH', acres: 287, at: 'ski/cannon-mountain/', box: [-71.71729, 44.15562, -71.68675, 44.18141], report: 'https://www.cannonmt.com/mountain-report' },
+    // Acres: the club's own page calls it trail acreage (732 in all). It sells day tickets to the public too
+    { id: 'windham-mountain', name: 'Windham Mountain Club', state: 'NY', acres: 285, at: 'ski/windham-mountain/', box: [-74.27451, 42.28278, -74.2387, 42.30323], report: 'https://www.windhammountainclub.com/mountain-report/' },
+    { id: 'bretton-woods', name: 'Bretton Woods', state: 'NH', acres: 464, at: 'ski/bretton-woods/', box: [-71.48277, 44.24145, -71.45285, 44.26041], report: 'https://www.brettonwoods.com/snow-trail-report/' },
+    { id: 'waterville-valley', name: 'Waterville Valley', state: 'NH', acres: 265, at: 'ski/waterville-valley/', box: [-71.55777, 43.95199, -71.52363, 43.9689], report: 'https://www.waterville.com/snow-report-maps' },
+    // No acres: the resort's page with the number does not open (28 December 2026)
+    { id: 'holiday-valley', name: 'Holiday Valley', state: 'NY', at: 'ski/holiday-valley/', box: [-78.69862, 42.2505, -78.65544, 42.26461], report: 'https://www.holidayvalley.com/snow-report/' },
+    { id: 'titus', name: 'Titus Mountain', state: 'NY', at: 'ski/titus/', box: [-74.24711, 44.74025, -74.23289, 44.76789], report: 'https://www.titusmountain.com/conditions' },
+    { id: 'mount-bohemia', name: 'Mount Bohemia', state: 'MI', acres: 585, at: 'ski/mount-bohemia/', box: [-88.02573, 47.3823, -87.99582, 47.3955], report: 'https://www.mtbohemia.com/current-conditions/' },
+    { id: 'greek-peak', name: 'Greek Peak', state: 'NY', at: 'ski/greek-peak/', box: [-76.1543, 42.4945, -76.1228, 42.5087], report: 'https://www.greekpeak.net/ski-ride/current-conditions/' },
     // Acres: the ski area outline on OpenStreetMap (way 1274871384), measured. No snow station within 5 miles, no page with what is open
     { id: 'wasatch-peaks-ranch', name: 'Wasatch Peaks Ranch', state: 'UT', closed: 'Private: members and their guests only. No public access.', acres: 1550, at: 'ski/wasatch-peaks-ranch/', box: [-111.8529, 41.0829, -111.8061, 41.1082] }];
   // Backcountry maps (tools/import_backcountry.py): not ski areas, no patrol. beside: the ski areas whose card links to it.
@@ -3073,7 +3095,7 @@
   // stop, 3: the rest is on its way, 4: all here (or did not come). eager: the rest is very slow, so show what is here meanwhile.
   var step = 0, restTimer = 0, eager = false, farOut = false;
   function busy() { return waiting > 0 || step > 0 && step < 4; }
-  var quickRequest, quickFailed = false, destinationWeight = new WeakMap();
+  var quickRequest, quickFailed = false, destinationWeight = new WeakMap(), firstSki = null;
   // Other names people use for well-known hikes ("Half Dome cables"), from layers/permits.json (js/permits.js): area -> rows like the other lists
   var hikeNames = {}, hikesLost = false;
   document.addEventListener('bcm:permits', function () {
@@ -3099,17 +3121,53 @@
       }).catch(function () { quickFailed = true; return null; });
     }
     quickFailed = false;
-    quickRequest = Promise.all([read('towns'), read('famous')]).then(function (data) {
-      Object.keys(data[1] || {}).forEach(function (id) {
-        data[1][id].forEach(function (row) {
-          if (row.length === 5) destinationWeight.set(row, row.pop());
+    // Give the short list the first turn on a slow connection. A missing
+    // or outdated copy must never prevent the two full lists from loading.
+    var stop = new AbortController(), timer;
+    var timeout = new Promise(function (resolve) {
+      timer = setTimeout(function () { stop.abort(); resolve(); }, 1500);
+    });
+    var first = highlights ? Promise.resolve() : fresh('js/search-first.json', stop.signal).then(function (r) {
+      if (!r.ok) throw 0;
+      return r.json();
+    }).then(function (data) {
+      if (stop.signal.aborted) return;
+      var preview = {};
+      Object.keys(data.areas).forEach(function (id) {
+        preview[id] = data.areas[id][1];
+        preview[id].forEach(function (row) {
+          if (row[1] !== 'Town or place' && row.length === 4) destinationWeight.set(row, 100);
         });
       });
-      return bareAll(data[1]).then(function () { return bareAll(data[0]); }).then(function () {
-        towns = data[0] || towns || {};
-        highlights = data[1] || highlights || {};
-        if (AREAS) setTimeout(known, 0, 'moab');      // its set is made now, not at the first text that needs it
+      firstSki = new Map(data.ski.map(function (row) { return [row[0], row]; }));
+      highlights = preview;
+      if (!find.hidden && findBox.value.trim()) search(true);
+    }).catch(function () { /* The full lists work without the preview. */ });
+    quickRequest = Promise.race([first, timeout]).then(function () {
+      clearTimeout(timer);
+      var famous = read('famous').then(function (data) {
+        Object.keys(data || {}).forEach(function (id) {
+          data[id].forEach(function (row) {
+            if (row.length === 5) destinationWeight.set(row, row.pop());
+          });
+        });
+        return bareAll(data).then(function () {
+          if (data && !firstSki) {
+            highlights = data;
+            if (!towns && !find.hidden && findBox.value.trim()) search(true);
+          }
+          return data;
+        });
       });
+      var places = read('towns').then(function (data) {
+        return bareAll(data).then(function () { return data; });
+      });
+      return Promise.all([famous, places]);
+    }).then(function (data) {
+      highlights = data[0] || highlights || {};
+      towns = data[1] || towns || {};
+      firstSki = null;
+      if (AREAS) setTimeout(known, 0, 'moab');      // its set is made now, not at the first text that needs it
     });
     return quickRequest;
   }
@@ -3429,7 +3487,7 @@
     s = s.toLowerCase();
     if (/[^\x00-\x7f]/.test(s)) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     return s.replace(/['\u2018\u2019\u02bb`.]/g, '').replace(/\s*&\s*/g, ' and ').replace(/[-\u2013\/,()]+/g, ' ').replace(/\s+/g, ' ').trim()
-      .replace(/\bmn?t\b/g, 'mount').replace(/^mt(?=[a-z]{4})/, 'mount ').replace(/\bst (?=[a-z])/g, 'saint ')
+      .replace(/\bmn?t\b/g, 'mount').replace(/^mt(?=[a-z]{4})/, 'mount ').replace(/\bst (?=[a-z])/g, 'saint ').replace(/\btrl\b/g, 'trail')
       .replace(/^(\d\d?) (?=[a-z])/, function (all, n) { return (' one two three four five six seven eight nine ten eleven twelve'.split(' ')[+n] || n) + ' '; });
   }
   function hasAll(text, words, code) {        // "Mount Shasta" finds "Mt. Shasta", and "big sky mt" still finds Montana
@@ -3487,6 +3545,8 @@
     var words = (the ? said.slice(4) : said).split(' ').filter(Boolean), out = [], q = words.join(' '), run = q.replace(/ /g, ''), c = map.getCenter(), k = Math.cos(c.lat * Math.PI / 180);
     var saint = /^st[a-z]{4}/.test(run) ? 'saint' + run.slice(2) : '';      // "stgeorge"
     if (!AREAS || !words.length) return out;
+    // About 30 miles, measured in latitude degrees after longitude is scaled.
+    var localLimit = 30 / 69;
     var first0 = ' ' + words[0], trail = q + ' trail', mount = 'mount ' + q, inside0 = ' the ' + q;
     var typed = words.map(function () { return []; }), short = / trail$/.test(q) ? q.slice(0, -6) : '';      // typed[word][kind]: does the kind's own text have the word?
     var order = words.map(function (word, i) { return i; }).sort(function (x, y) { return words[y].length - words[x].length; });      // a long word rules out most names
@@ -3560,6 +3620,12 @@
           }
           var distance = Math.hypot((p[2] - c.lng) * k, p[3] - c.lat), near = distance < 0.25;
           if (near && !score && name === q && rank <= 2) rank = 0;      // the Pikes Peak beside the visitor, before the famous one
+          // A named trail can end in a route number. Only promote genuine
+          // destinations, never a street that merely starts with the same words.
+          var numbered = rest && /^\d[A-Z0-9]*$/i.test(rest) && /trail/i.test(p[1]);
+          var destination = weight > 0 || types[i].ride || types[i].route ||
+            /^(?:Arch|Campground, trailhead or site|Hiking trail|Summit|Park|Route of several trails|Hike: read its rules first)$/.test(p[1]);
+          if (!first && distance <= localLimit && destination && (name === q || name === trail || numbered)) first = 1;
           var value = score * 10 + (weight === 100 ? 0 : rank);
           if (p[1] === 'Summit' && name === mount) value = 5;      // "Katahdin", but "Washington" is a town first
           if (out.length === 40 && first <= out[39].first && value > out[39].s) continue;
@@ -4070,6 +4136,8 @@
     if (gps) rows.push({ title: c.lat.toFixed(6) + ', ' + c.lng.toFixed(6), sub: 'GPS coordinates: go there', act: function () { goCoords(c); } });
     var ski = [], saysSki = /\b(?:ski|skiing|resort|lifts?)\b/i.test(text), told = '';
     SKI.forEach(function (s) {
+      var short = firstSki && firstSki.get(s.id);
+      if (short) s = Object.assign({}, s, { name: short[1], state: short[2] });
       if (hasAll(text, s.name + ' ski area resort lift skiing ' + (stateNames[s.state] || ''), s.state)) (bare(s.name).indexOf(bare(placeQuery(text).place || text)) === 0 ? ski : skiLater).push({ ski: s, title: s.name + ' ski area', sub: skiWords(s), act: function () { goSki(s); } });      // "Mount Washington" is not Crystal Mountain, Washington
     });
     BACKCOUNTRY.forEach(function (b) {

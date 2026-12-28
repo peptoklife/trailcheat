@@ -56,9 +56,25 @@ function trip(g, from, to, shut, date, kind) {
   is('unsure: a way round that is not six times as long comes first', trip(g, P(-6, 5), P(6, 5), place(Object.assign({}, main, { unsure: 'Why.' }))), { ok: true, km: 17 });
   is('unsure and the only way: used, and said', trip(g, A, P(0, -5), place(Object.assign({}, main, { unsure: 'Why.' }))), { ok: true, km: 11, maybe: ['x/0'] });
   is('a box instead of a line', trip(g, A, B, place({ name: 'Main Road', who: 'motor', in: [[-110.015, 39.99, -109.98, 40.01]], on: ['main road'] })), { ok: true, km: 28, around: ['x/0'] });
+  {                                      // a road without a name, closed along a line, in a box, and on some days of the week
+    const h = net([['', 0, A, P(0, 0), B], ['Long Way', 0, A, P(-6, 8), P(6, 8), B]], names, [['unclassified', { access: 'yes' }]]), bare = Object.assign({}, main, { on: ['no name'] });
+    is('no name, along a line', trip(h, A, B, place(bare)), { ok: true, km: 28, around: ['x/0'] });
+    is('no name, in a box', trip(h, A, B, place({ name: 'Here', who: 'all', in: [[-110.1, 39.99, -109.9, 40.01]], on: ['no name'] })), { ok: true, km: 28, around: ['x/0'] });
+    is('no name, an open road that only crosses the line', trip(net([['', 0, P(0, -5), P(0, 0), P(0, 5)], ['Other Road', 0, A, P(0, 0), B]], names, [['unclassified', {}]]), P(0, -5), P(0, 5), place(bare)).ok, true);
+    is('no name never means a road with one', trip(g, A, B, place(bare)), { ok: true, km: 10 });
+    is('no name with neither is a broken entry', W.readRules({ v: 1, hikes: place({ name: 'Here', who: 'all', on: ['no name'] }) }).whole, false);
+  }
   const square = (w, s, e, n) => [P(w, s), P(e, s), P(e, n), P(w, n), P(w, s)], ground = (outline, more) => place(Object.assign({ name: 'A park', who: ['atv', 'utv'], shape: 1 }, more), { shape: outline });
   is('an outline closed to some machines: every road in it, for them only', ['utv', 'motorcycle', 'car', 'foot'].map(k => trip(g, A, B, ground([[square(-1.5, -1, 2, 1)]]), '2027-01-10', k).km), [28, 10, 10, 10]);
   is('a hole in the outline is not part of it', [P(4, -3), P(0, -3)].map((to, i) => trip(g, [P(4, -1), P(0, -1)][i], to, ground([[square(-2, -6, 6, -0.1), square(3, -5, 5, -0.2)]]), '2027-01-10', 'utv').ok), [true, false]);
+  is('in an outline, only the roads without a name', trip(g, A, B, ground([[square(-1.5, -1, 2, 1)]], { on: ['no name'] }), '2027-01-10', 'utv'), { ok: true, km: 10 });
+  {                                      // the open road at the edge of the ground may have no name here
+    const h = net([['', 0, A, P(0, 0), B]], names, [['unclassified', {}]]), here = more => place({ name: 'A park', who: 'all', shape: 1, on: ['no name'] }, Object.assign({ shape: [[square(-1.5, -1, 2, 1)]] }, more));
+    is('a road without a name in an outline', trip(h, A, B, here({})).ok, false);
+    is('the same road, when the place says that it is open ("clear")', trip(h, A, B, here({ clear: [[A, P(0, 0), B]] })), { ok: true, km: 10 });
+  }
+  const high = Object.assign({}, g, { rows: g.rows.map(r => ['tertiary'].concat(r.slice(1))), closed: null });
+  is('a highway in the outline: only with every', [undefined, 1].map(every => trip(high, A, B, ground([[square(-1.5, -1, 2, 1)]], every ? { every } : {}), '2027-01-10', 'utv').around || []), [[], ['x/0']]);
   is('two outlines', trip(g, A, P(-6, -5), ground([[square(1, -1, 2, 1)], [square(-7, -4, -5, -2)]]), '2027-01-10', 'atv').ok, false);
   is('the road outside the outline stays open', trip(g, B, P(2.4, 0), ground([[square(-1.5, -1, 2, 1)]]), '2027-01-10', 'utv'), { ok: true, km: 3 });
   is('a straight leg out of it', W.solve(g, 'car', 110, [P(0.5, 0), B], [false, true], '2027-01-10', shut), [{ straight: true, inside: [['x/0'], []], over: { 'x/0': 'shut' } }]);
@@ -133,8 +149,13 @@ is('no end is known: however old it is', ['2026-12-28', '2027-12-28', '2031-07-0
 is('no days at all', ['2031-07-01'].map(on(undefined)), ['shut']);
 is('usually open by then', ['2027-05-30', '2027-05-31', '2029-01-01'].map(on(['', ''], { usual: '2027-05-31' })), ['shut', 'usual', 'usual']);
 is('two days: closed on either is closed', W.stands({ days: ['2027-01-01', '2027-03-01'] }, ['2026-12-31', '2027-01-01']), 'shut');
+is('may open on some days of the week, and single days', ['2027-01-14', '2027-01-15', '2027-01-17', '2027-01-18', '2027-01-19'].map(on(['', ''], { unsure: 'Why.', opens: { week: [5, 6, 0], also: ['2027-01-18'] } })), ['shut', 'unsure', 'unsure', 'unsure', 'shut']);
+is('our day to look again: closed through it, then check first', ['2027-03-20', '2027-03-21', '2029-01-01'].map(on(['2026-12-10', ''], { look: '2027-03-20' })), ['shut', 'look', 'look']);
+is('unsure, and a day to look', ['2027-03-20', '2027-03-21'].map(on(['', ''], { look: '2027-03-20', unsure: 'Why.' })), ['unsure', 'look']);
 is('unsure', ['2027-01-10'].map(on(['', ''], { unsure: 'Why.' })), ['unsure']);
 is('names', ['cherry gap road', '13s77', 'fr 13s77'].map(n => W.calls('Cherry Gap Road (FR 013S77)').includes(n)), [true, true, true]);
+is('"Trl" is Trail, in the closure and on the road', [W.calls('Gilliam Creek Trl').includes('gilliam creek trail'), trip(net([['Pine Trl', 0, A, B]], ['Pine Trl'], [['path', {}]]), A, B, place({ name: 'P', who: 'all', on: ['pine trail'] }), '2027-01-10', 'foot').ok,
+  trip(net([['Pine Trail', 0, A, B]], ['Pine Trail'], [['path', {}]]), A, B, place({ name: 'P', who: 'all', on: ['Pine Trl'] }), '2027-01-10', 'foot').ok], [true, false, false]);
 is('numbers', [W.calls('FR 0178').includes('178'), W.calls('Kents Lake Road (Fr 137)').includes('137'), W.calls('CA 180').includes('180')], [true, true, false]);
 console.log(`made-up network and days: ${good} right, ${bad} wrong`);
 
