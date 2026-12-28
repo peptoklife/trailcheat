@@ -9,6 +9,7 @@ look again, for a date that is only usual, planned or guessed; "dry" or "longer"
 "more" (other official pages), "read" (the day a person or tool read it there), "aka" ([name for Search, lng, lat]), "long" (long trails that Search knows by one point
 only: said there too), "road" (also said to
 trips by car), "land" (also said on a tap on land of these names or, where it has none, of this kind), "parts" (several boxes for a long place; "box" is the one around them),
+"shape": the outline itself, polygons of rings, where boxes are too rough; "parts" then hold it (tools/west_mojave.py),
 "way" (for a rule about certain roads or trails: their lines. A trip must run along them, not only cross them).
 "from": whose words these are, where it was not simply an official page read by us (said instead of "Read on the official page"); "alert": one sentence
 for hours or closed ground without an outline, and "marks" ([lng, lat, words] at a staging area): js/place-alerts.js puts them on the map and on the riding card; "along": its motor trails carry the words "No motor vehicles from sunset to sunrise"; "trails": said on its trails only, not on roads and streets between them;
@@ -75,6 +76,19 @@ def steps(way):                                             # points along a lin
         n = max(1, math.ceil(math.hypot((b[0] - a[0]) * math.cos(math.radians(a[1])), b[1] - a[1]) * 111320 / 40))
         for i in range(n):
             yield [a[0] + (b[0] - a[0]) * (i + 0.5) / n, a[1] + (b[1] - a[1]) * (i + 0.5) / n]
+
+
+def outlined(q, shape):
+    """Is this point in one of these polygons? As outlined() in js/permits.js, without the 30 m beside it."""
+    for poly in shape:
+        odd = False
+        for ring in poly:
+            for a, b in zip(ring, ring[1:]):
+                if (a[1] > q[1]) != (b[1] > q[1]) and q[0] < (b[0] - a[0]) * (q[1] - a[1]) / (b[1] - a[1]) + a[0]:
+                    odd = not odd
+        if odd:
+            return True
+    return False
 
 
 def closing(h):
@@ -174,7 +188,10 @@ def main():
         parts = h.get("parts", [h["box"]])
         if any(not (b[0] < b[2] and b[1] < b[3]) for b in parts) or [f(b[i] for b in parts) for i, f in enumerate((min, min, max, max))] != h["box"]:
             wrong("its parts do not fit its box")
-        if any(h.get(k, 1) != 1 for k in ("ride", "foot", "bike", "road", "wild", "along", "trails", "water", "ground", "lines")):
+        for ring in [q for p in h.get("shape", []) for q in p]:
+            if len(ring) < 4 or ring[0] != ring[-1] or not all(any(b[0] <= x <= b[2] and b[1] <= y <= b[3] for b in parts) for x, y in ring):
+                wrong("a ring of its shape is not closed or leaves its parts")
+        if any(h.get(k, 1) != 1 for k in ("ride", "foot", "bike", "road", "wild", "along", "trails", "water", "ground", "lines", "tight")):
             wrong("a switch is 1 or not there")
         if "twin" in h:                                     # split off from another place: the same ground and the same names
             other = next((x for x in hikes if x["id"] == h["twin"]), None)
@@ -270,6 +287,8 @@ def main():
             if way and not any(h["box"][0] <= c[0] <= h["box"][2] and h["box"][1] <= c[1] <= h["box"][3] and min(off(c, l) for l in way) <= 60 for line in lines for c in line):
                 continue
             if not any(b[0] <= c[0] <= b[2] and b[1] <= c[1] <= b[3] for b in parts for line in lines for c in line):
+                continue
+            if "shape" in h and not any(outlined(c, h["shape"]) for line in lines for c in line):
                 continue
             for name in fits:
                 hit.setdefault(name, set()).add(p.get("name"))
