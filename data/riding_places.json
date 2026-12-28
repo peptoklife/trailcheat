@@ -83,5 +83,8 @@
 "leavenworth": [["Aasgard Pass", -120.82066, 47.4804, "Gap"]],
 "kernriver": [["Kern River", -118.4226, 35.75051, "Creek or river"]],
 "rasor": [["Rasor OHV Area", -116.1937, 35.079873, "Riding place: read its rules first"]],
-"elko": [["Lamoille Canyon", -115.36973, 40.63372, "Valley"]]
+"elko": [["Lamoille Canyon", -115.36973, 40.63372, "Valley"]],
+"maggievalley": [["Clingmans Dome Road", -83.431, 35.61, "Road"], ["Laurel Falls", -83.5938, 35.6776, "Waterfall"]],
+"forks": [["Rialto Beach", -124.6374, 47.9215, "Beach"]],
+"sanddunes": [["Medano Pass", -105.4322, 37.8558, "Gap"]]
 }

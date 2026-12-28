@@ -242,6 +242,11 @@ S("la-county-parks", "national", "Los Angeles County Parks, California: Eaton Ca
 S("hike-hours", "national", "Washington DNR and the City of Colorado Springs: parking passes and hours of well-known hikes", "https://dnr.wa.gov/natural-areas/natural-resources-conservation-areas/mount-si-natural-resources-conservation-area",
   "Rattlesnake Ledge, Mount Si, Mailbox Peak, Granite Creek Connector; Garden of the Gods.", "Facts from public pages, in our own words. The agencies’ pages and the signs decide.",
   None, "Washington State Department of Natural Resources; Garden of the Gods, Colorado Springs", "December 27, 2026", ("dnr.wa.gov/natural-areas", "gardenofgods.com"), "Typed in by hand; each entry links its page.", "not stated", "layers/permits.json")
+S("state-park-closures", "national", "State parks of Arizona, California, Colorado, New Mexico, North Carolina, Texas and Washington: closures", "https://parks.wa.gov/find-activities/winter-schedule",
+  "Which trails, roads and whole parks were closed on the day the page was read, such as Red Rock (Arizona), Torrey Pines (California) and Snoqualmie Tunnel (Washington).",
+  "Facts from the states’ public pages, in our own words: no text and no pictures were copied. Texas asks to be linked and named. The parks’ pages and the signs decide.",
+  None, "Arizona State Parks and Trails; California State Parks; Colorado Parks and Wildlife; New Mexico State Parks; North Carolina State Parks; Texas Parks and Wildlife Department; Washington State Parks", "December 28, 2026",
+  ("azstateparks.com", "www.parks.ca.gov", "cpw.state.co.us/state-parks", "wwwapps.emnrd.nm.gov", "www.ncparks.gov", "tpwd.texas.gov/state-parks", "parks.wa.gov"), "Typed in by hand; each entry links its page.", "not stated", "layers/permits.json")
 S("county-passes", "CO", "San Miguel County and San Juan County: mountain passes", "https://www.sanmiguelcountyco.gov/406/Pass-Conditions",
   "Winter closures of Imogene, Black Bear, Ophir, Engineer, Cinnamon and Corkscrew passes, Last Dollar Road and San Juan County’s backcountry roads.",
   "Facts read on the counties’ pages; no terms for such use were found. San Juan County’s list (sanjuancounty.colorado.gov/road) was read on December 27, 2026.",
