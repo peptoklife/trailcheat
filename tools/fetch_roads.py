@@ -326,18 +326,34 @@ def main():
     for kind, _, g, *more in blm if areas.UTAH else ():
         if kind == "closed" or more and more[0].get("open"):
             for line in parts(g):
-                for p in dense(line):
-                    (closed if kind == "closed" else free).setdefault((int(p[0] * KX // 35), int(p[1] * KY // 35)), []).append((p[0] * KX, p[1] * KY))
+                run = [(p[0] * KX, p[1] * KY) for p in dense(line)]
+                for (x, y), (u, v) in zip(run, run[1:] + run[-2:-1]):
+                    (closed if kind == "closed" else free).setdefault((int(x // 35), int(y // 35)), []).append((x, y, math.atan2(v - y, u - x)))
 
     def beside(line):
-        """How far, in metres, nine of ten points of this line stay from BLM's open roads. It is no road of its own then: the two only draw it differently."""
-        far = []
-        for x, y in ((p[0] * KX, p[1] * KY) for p in line):
+        """Is this line only another drawing of BLM's open road? Nine of ten points stay within 35 m of a road that runs the same way (25 degrees),
+        both ends lie within 25 m of it, and the stretch of BLM's road beside it is about as long. A road of its own next to an open one is not."""
+        pts, met = [(p[0] * KX, p[1] * KY) for p in line], []
+        for k, (x, y) in enumerate(pts):
             i, j = int(x // 35), int(y // 35)
             if any((i + m, j + n) in closed for m in (-1, 0, 1) for n in (-1, 0, 1)):
-                return 1e9                            # a closed route is near: nothing is taken over
-            far.append(min((math.hypot(x - a, y - b) for m in (-1, 0, 1) for n in (-1, 0, 1) for a, b in free.get((i + m, j + n), ())), default=1e9))
-        return sorted(far)[int(0.9 * (len(far) - 1))]
+                return False                          # a closed route is near: nothing is taken over
+            (ax, ay), (bx, by) = pts[max(0, k - 1)], pts[min(len(pts) - 1, k + 1)]
+            way, best = math.atan2(by - ay, bx - ax), (1e9, None)
+            for m in (-1, 0, 1):
+                for n in (-1, 0, 1):
+                    for a, b, h in free.get((i + m, j + n), ()):
+                        turn = abs((way - h + math.pi / 2) % math.pi - math.pi / 2)
+                        if turn <= math.radians(25):
+                            best = min(best, (math.hypot(x - a, y - b), (a, b)))
+            met.append(best)
+        near = [q for d, q in met if d <= 35]
+        if len(near) < 0.9 * len(met) or met[0][0] > 25 or met[-1][0] > 25:
+            return False
+        if any(math.dist(a, b) > 25 for a, b in zip(near, near[1:])):
+            return False                              # BLM's road has a gap there
+        own, its = sum(math.dist(a, b) for a, b in zip(pts, pts[1:])), sum(math.dist(a, b) for a, b in zip(near, near[1:]))
+        return 0.75 * own <= its <= 1.33 * own
 
     listed = ground = None
     import utah
@@ -385,7 +401,7 @@ def main():
                     p = {"kind": "unclear" if off else "other" if kind == "track" else kind, "id": rid, "source": source, **(more[0] if more else {})}
                     if off:
                         p["off"] = True
-                    elif free and source in ("USGS", "OpenStreetMap") and p["kind"] == "other" and not p.get("note") and len(r) * STEP < 500 and beside(keep) <= 35:
+                    elif free and source in ("USGS", "OpenStreetMap") and p["kind"] == "other" and not p.get("note") and len(r) * STEP < 500 and beside(keep):
                         p["beside"] = True       # tools/trail_names.py, whole(): on a well-known route BLM's answer holds for this drawing of it too
                     if source in ("BLM", "OpenStreetMap") and kind != "closed" and "no cars" not in p.get("note", "") and utah.on(utah.spread(keep), barred) > 0.7:
                         p["differs"] = True      # BLM's list and OpenStreetMap do not agree: never shown as listed open
