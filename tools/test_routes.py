@@ -189,7 +189,7 @@ TOGETHER = [
     ([LISTED], [(way(12, 0, 12, 1000), "RH-#12-Easy", ""), (way(3, 0, 3, 1000), "RH-Easy", "")], [True, False]),    # the one with the number has it, also from farther off
     ([LISTED], [(way(1, 0, 1, 1000), "RH-#13-Easy", ""), (way(8, 0, 8, 1000), "RH-Easy", "")], [False, True]),      # a way that says it is another trail claims nothing here
     ([LISTED], [(CROSS, "RH-#12-Med", "")], [False]),                                                               # a short crossing
-    ([LISTED], [(CROSS, "RH-Easy", ""), (way(0, 0, 0, 500), "RH-#12-Med", "")], [True, True]),
+    ([LISTED], [(CROSS, "RH-Easy", ""), (way(0, 0, 0, 500), "RH-#12-Med", "")], [False, True]),                      # a spur of 25 m at 22 degrees
     ([LISTED], [(way(0, 500, 40, 530), "RH-#12-Med", ""), (way(0, 0, 0, 500), "RH-#12-Med", "")], [False, True]),   # it turns off the trail
     ([LISTED], [(way(0, 500, 0, 530), "RH-#12-Med", ""), (way(0, 0, 0, 500), "RH-#12-Med", "")], [True, True]),     # a short piece that goes on
     ([LISTED], [(way(0, 530, 0, 560), "RH-#12-Med", ""), (way(0, 500, 0, 530), "RH-#12-Med", ""), (way(0, 0, 0, 500), "RH-#12-Med", "")], [True, True, True]),
@@ -205,12 +205,18 @@ TOGETHER = [
     (second("ATV trail", R13, 5), [(way(0, 0, 0, 1000), "RH-Easy", "")], [False]),
     ([LISTED], [(way(8, 0, 8, 1000), "RH-Easy", ""), (way(0, 0, 0, 300) + way(14, 350, 14, 1000), "", "")], [False, False]),      # nearer for 300 m, then farther off
     ([LISTED], [(way(10, 0, 10, 300), "RH-Easy", ""), (way(0, 0, 0, 20) + way(200, 60, 900, 60), "", "")], [False, None]),        # a rival that soon leaves the trail
+    ([LISTED], [(way(0, 0, 0, 20) + way(8, 40, 8, 300), "RH-Easy", ""), (way(0, 0, 0, 18, 6), "RH-#12-Med", "")], [False, False]),      # a numbered rival from the same point
+    ([LISTED], [(way(4, 0, 4, 240, 8), "RH-Easy", ""), (way(4, 0, 0, 8) + way(0, 8, 0, 16)[1:] + way(100, 16, 100, 300), "", "")], [False, None]),      # nearer for the first 16 m, from the same point
+    ([LISTED], [(way(8, 0, 8, 1000), "RH-Easy", ""), (way(0, 0, 0, 51) + way(200, 90, 200, 900), "", "")], [False, None]),        # nearer for 51 of 1,000 m
+    ([LISTED], [(way(0, 500, 0, 530), "RH-Easy", ""), (way(0, 0, 0, 500), "RH-#12-Med", "")], [False, True]),                     # straight on, but only one end is joined
+    ([LISTED], [(way(0, 500, 0, 530), "RH-Easy", ""), (way(0, 0, 0, 500), "RH-#12-Med", ""), (way(0, 530, 0, 1000), "RH-#12-Med", "")], [True, True, True]),      # it closes the gap
     ([LISTED], [(way(0, 0, 0, 1000), "Lick Creek Road", "12")], [False]),                                           # a bare number beside a road's name may be the road's
 ]
 FREE = [      # the same without a ban: no name is needed, but none may say otherwise
     ([LISTED], [(CROSS, "RH-#12-Med", "")], [False]),
     ([LISTED], [(CROSS, "", "")], [False]),
-    ([LISTED], [(way(0, 500, 0, 530), "", ""), (way(0, 0, 0, 500), "", "")], [True, True]),
+    ([LISTED], [(way(0, 500, 0, 530), "", ""), (way(0, 0, 0, 500), "", "")], [False, True]),
+    ([LISTED], [(way(0, 500, 0, 530), "", ""), (way(0, 0, 0, 500), "", ""), (way(0, 530, 0, 1000), "", "")], [True, True, True]),
     ([LISTED], [(way(0, 0, 0, 1000), "RH-#12-Med", "13")], [False]),
     ([LISTED], [(way(0, 0, 0, 1000), "RH-#13-Med", "")], [False]),
     ([LISTED], [(way(0, 0, 0, 1000), "BW-Med", "")], [False]),
