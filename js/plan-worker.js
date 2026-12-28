@@ -419,7 +419,7 @@ function stopped(s, kind, d) {        // a gate or barrier that this vehicle can
 //          tools/check_shut.js -v lists those, for the row to name
 //   days   [first, last]: "2026-11-12" once, "11-10" every year; the first may be "", a missing or empty last one: no end is known
 //   late 1 a yearly closure that can go on after its last day (until the road is dry): used last for 93 days after it
-//   usual  the day the agency itself says it usually opens: from then on the road is used, with "check first"
+//   usual  the day the agency itself says it usually opens: from then on the road is used, with "check first". It ends on September 30 of that year
 //   look   our own day to look again, the same as in the rule on the map: from the next day on the road is used last, with "check first". Without it a closure with no end stays closed
 //   unsure why the words do not settle who, where or when: used last, and said
 //   opens  { week: [5, 6, 0], also: ["2027-01-18"] }: the days of the week (0 is Sunday) and single days it may open, when the weather allows: unsure then, closed on every other day
@@ -480,7 +480,7 @@ function stands(s, date) {
     return s.late && (Date.parse(date) - ended) / DAY <= 93 ? 'after' : '';
   }
   if (a && date < a) return '';
-  if (s.usual && date >= s.usual) return 'usual';
+  if (s.usual && date >= s.usual) return date <= s.usual.slice(0, 4) + '-09-30' ? 'usual' : yes;      // until the autumn of that year: next winter it is shut again
   if (s.look && date > s.look) return 'look';
   if (b && date > b) return Date.parse(date) - Date.parse(b) < 31 * DAY ? 'after' : '';
   return yes;
