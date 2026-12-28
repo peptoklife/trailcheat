@@ -49,6 +49,7 @@ KINDS = {"all": {"foot", "bicycle", "motor"}, "motor": {"motor"}, "wheels": {"mo
 # Looked at and right as they are: {place: {what: why}}
 FINE = {
     "gunnison-sage-grouse": {"people": "only Chance Gulch and Sapinero Mesa close to people on foot too, and they have chance-gulch-everyone and sapinero-mesa-everyone"},
+    "signal-peak": {"people": "only The Ridge (Ridgeline in the planner), Rasta Gulch and Chicken Wing close to people on foot, and the third entry in its shut closes them to everyone"},
     "acadia-falcons": {"days": "in 2026 it closed on March 1; the days of 2027 are not known, so the planner warns from that day on"},
     "big-trees-south-grove": {"people": "the fire roads around the trails have no names here, and the park gives no outline: the words say them"},
     "gold-mountain-fire-trails": {"people": "the roads of the same order have gold-mountain-fire-roads"},
