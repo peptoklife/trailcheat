@@ -9,6 +9,7 @@ only: said there too), "road" (also said to
 trips by car), "land" (also said on a tap on land of these names or, where it has none, of this kind), "parts" (several boxes for a long place; "box" is the one around them).
 "from": whose words these are, where it was not simply an official page read by us (said instead of "Read on the official page"); "alert": one sentence
 for hours or closed ground without an outline, and "marks" ([lng, lat, words] at a staging area): js/place-alerts.js puts them on the map and on the riding card; "along": its motor trails carry the words "No motor vehicles from sunset to sunrise"; "trails": said on its trails only, not on roads and streets between them;
+"ebike": only on trails with this number in their "ebike" (tools/ebikes.py: 1 on BLM's list, 2 BLM says no, 3 not on the list, 4 fits only in part).
 "water": also said on a tap on a lake or creek in the box. "land" may name a wilderness too.
 "ride": a riding place. It is said on motor trails, motor routes and roads and to trips with a motor; with "foot" also on hiking trails and to
 walkers and cyclists, with "bike" also to trips by bicycle.
@@ -130,6 +131,8 @@ def main():
         hit = {}
         for t, motor in found:
             p, g = t["properties"], t["geometry"]
+            if h.get("ebike") and p.get("ebike") != h["ebike"]:
+                continue
             if motor != bool(h.get("ride")) and not (h.get("foot") and not motor):
                 continue
             lines = [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
