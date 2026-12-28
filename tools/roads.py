@@ -394,6 +394,9 @@ def rejoin(feats):
     size = {}
     for n, c in enumerate(lines):
         size[top(n)] = size.get(top(n), 0) + sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(c, c[1:]))
+    if not size:
+        rejoin.made = []
+        return feats                       # a square without a road or trail
     made, reach = [], int(GAP // GRID) + 1
     for _ in range(4):                     # a joined group may bring its neighbour within reach
         best, biggest = {}, max(size.values())
