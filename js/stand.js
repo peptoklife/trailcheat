@@ -113,7 +113,8 @@
   }
   // Where the ground ahead rises and would fill the picture, the view tilts by itself until the skyline is a third of the way down. A drag up or down by hand always wins, until the visitor stands somewhere else.
   var usual = 0, byHand = false, tilting = 0;
-  function level() { return Math.max(usual, Math.atan(Math.tan((rise() - AXIS) * RAD) - cam.h / 6 / cam.f) / RAD + AXIS); }
+  function upMost(wide) { return Math.max(Math.max(wide, STEEP) + AXIS - wide / 2, rise()); }      // how far up place() lets the view go without zoom
+  function level() { return Math.min(upMost(lens()), Math.max(usual, Math.atan(Math.tan((rise() - AXIS) * RAD) - cam.h / 6 / cam.f) / RAD + AXIS)); }
   function tiltUp() {
     if (!on || arriving || byHand || mag > 1 || drag || Math.abs(level() - look) < 0.5) return;
     cancelAnimationFrame(tilting);
@@ -134,7 +135,7 @@
   }
   function place(event) {
     var tr = map.transform, h = tr.height, wide = lens(), f = 0.5 * h * mag / Math.tan(wide / 2 * RAD), fov = 2 * Math.atan(0.5 * h / f) / RAD;
-    var most = Math.max(Math.max(wide, STEEP) + AXIS - fov / 2, mag > 1 ? -90 : rise());      // the highest the top edge can look is the same at every zoom. Below a slope as far as its top
+    var most = Math.max(Math.max(wide, STEEP) + AXIS - fov / 2, rise());      // the highest the top edge can look is the same at every zoom. Below a slope as far as its top
     if (mag > 1) most = Math.min(most, Math.max(skyline() + fov * 0.25, 0));      // zoomed in, the hills stay on the screen: not only sky
     look = Math.max(LOW, Math.min(most, look));
     var axis = Math.min(look, AXIS), shift = look > AXIS ? f * Math.tan((look - AXIS) * RAD) : 0;
@@ -366,8 +367,10 @@
     thinking = 0;
     if (!on || arriving) return;
     readTiles();
+    hill.key = line.key = '';              // finer or farther ground may have come: look at it anew
     settleEye();
     build();
+    tiltUp();
     var half = Math.atan(cam.w / 2 / cam.f) / RAD + 12;
     lookedAt = head;
     stale = false;
@@ -482,7 +485,7 @@
     var to = norm(h + fix);
     if (Math.abs(turnBetween(head, to)) < 0.05) return;
     head = to;
-    if (!byHand && mag === 1) look += (level() - look) * 0.12;      // as the phone turns, the tilt follows softly
+    if (!byHand && mag === 1) look += (level() - look) * (was ? 0.12 : 1);      // as the phone turns, the tilt follows softly. The first reading turns at once, so the tilt does too
     turned();
   }
   function phoneButton() {
@@ -543,7 +546,8 @@
       var moved = drag.moved;
       if (moved && Math.abs(drag.up || 0) > Math.abs(drag.aside || 0)) byHand = true;          // a short drag up or down counts too
       drag = null;
-      if (moved && on && !arriving) { stale = true; place(true); soon(); tiltUp(); }
+      if (moved && on && !arriving) { stale = true; place(true); soon(); }
+      tiltUp();                            // also after a tap: it may have stopped the tilt halfway
     });
   });
   window.addEventListener('blur', function () { drag = null; hands = {}; apart = 0; });      // the finger was lifted somewhere we cannot see
@@ -618,8 +622,8 @@
     } else if (document.documentElement.classList.contains('stand-big')) {      // over the big round map: level ground two thirds of the way down (the owner, 27 Dec 2026), so the hills and their names have the room under the buttons
       look = Math.atan(0.18 * cam.h / cam.f) / RAD;
     }
-    usual = look;
     place();
+    usual = look;                          // after place(): never more than it allows, or the tilt would start again and again
     look = level();
     limits(true);
     map.terrain.pointCoordinate = function (p) { return pick(p).at; };
@@ -697,6 +701,7 @@
     var c = MC.fromLngLat(lngLat), first = !on;
     if (B.standFar) FAR = B.standFar(c);
     if (search) search.abort();
+    cancelAnimationFrame(tilting);
     if (first) {
       var m = map.getCenter();
       back = { center: [m.lng, m.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), in3d: B.view3d.on(),
@@ -770,7 +775,7 @@
     drag = null; hands = {};
     if (B.compass && B.compass.on() && !back.turned) B.compass.toggle();      // switched on for this view only. In 3D the compass button has another job: nobody could switch it off there
     tell();
-    clearTimeout(timer); clearTimeout(thinking); thinking = 0;
+    clearTimeout(timer); clearTimeout(thinking); thinking = 0; cancelAnimationFrame(tilting);
     if (search) search.abort();
     search = null;
     B.closeSpot();
@@ -839,7 +844,7 @@
   map.on('render', function () { if (arriving) arrive(); else if (on) names(); });
   map.on('idle', function () { if (on && !arriving && stale) soon(); });
   map.on('resize', function () { if (on && !arriving && map.getContainer().clientHeight) {      // folded away for a moment: the view waits as it was
-    stale = true; place(true); soon(); } });
+    stale = true; place(true); soon(); tiltUp(); } });
   if (B.compass) { B.compass.turned = follow; B.compass.changed = phoneButton; }
 
   B.stand = {
