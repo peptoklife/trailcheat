@@ -2,9 +2,9 @@
 'use strict';
 importScripts('/js/storage.js');
 var FAR = STORAGE + 'ski/loveland-pass/';
-var SHELL = 'shell-loveland-pass-92353b8a0b8b', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/js/storage.js", "/ski/app/css/explore.css", "/ski/app/css/site.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/js/app.js", "/ski/loveland-pass/", "/ski/loveland-pass/css/backcountry.css", "/ski/loveland-pass/data/dem.geojson", "/ski/loveland-pass/data/lifts.geojson", "/ski/loveland-pass/data/names.geojson", "/ski/loveland-pass/data/places.geojson", "/ski/loveland-pass/data/tiles.geojson", "/ski/loveland-pass/data/tours.geojson", "/ski/loveland-pass/data/trees.geojson", "/ski/loveland-pass/data/zones.geojson", "/ski/loveland-pass/js/backcountry.js", "/ski/loveland-pass/js/ground.js", "/ski/loveland-pass/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
+var SHELL = 'shell-loveland-pass-e4a404df3ba9', FILES = ["/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png", "/js/storage.js", "/ski/app/css/explore.css", "/ski/app/css/site.css", "/ski/app/fonts/Noto%20Sans%20Regular/0-255.pbf", "/ski/app/js/app.js", "/ski/loveland-pass/", "/ski/loveland-pass/css/backcountry.css", "/ski/loveland-pass/data/dem.geojson", "/ski/loveland-pass/data/lifts.geojson", "/ski/loveland-pass/data/names.geojson", "/ski/loveland-pass/data/places.geojson", "/ski/loveland-pass/data/tiles.geojson", "/ski/loveland-pass/data/tours.geojson", "/ski/loveland-pass/data/trees.geojson", "/ski/loveland-pass/data/zones.geojson", "/ski/loveland-pass/js/backcountry.js", "/ski/loveland-pass/js/ground.js", "/ski/loveland-pass/manifest.webmanifest", "/vendor/maplibre-gl/maplibre-gl.css", "/vendor/maplibre-gl/maplibre-gl.js"];
 
-var CODE = 'code-85930f22ddb2';
+var CODE = 'code-f2aabdfa8119';
 // Not waited for: the page's own files are answered only when this worker is done starting
 function fresh(c) {
   var ask = new MessageChannel(), none = setTimeout(function () { c.navigate('/ski/loveland-pass').catch(function () {}); }, 4000);

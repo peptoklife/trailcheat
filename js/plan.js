@@ -638,9 +638,9 @@
     B.marks().forEach(function (m, i) { button(m.name || 'Marker ' + (i + 1) + ', ' + spot(m), 'pin', function () { go('main'); if (add(m, m.name || 'Marker ' + (i + 1))) look(); }, box); });
   }
   B.actions.push({ icon: 'trip', label: 'Add to trip', show: function (c) { return !c.closed && c.lead !== false; }, run: function (c) {
-    var name = c.name || (c.source === 'sites' || c.source === 'lakes' ? c.props.name : '');
+    var name = c.lead && c.lead.called || c.name || (c.source === 'sites' || c.source === 'lakes' ? c.props.name : '');
     if (!open()) return;
-    if (add(c.lngLat, name)) { if (cur.pts.length > 1) look();
+    if (add(c.lead || c.lngLat, name)) { if (cur.pts.length > 1) look();
       if (cur.choose) B.toast('Added to the trip. Now choose how you are traveling.'); else if (cur.pts.length < 2) B.toast('Added as the start of the trip. Now add the next place.'); }
   } });
 
@@ -723,8 +723,8 @@
   $('plan-send').addEventListener('click', function () {
     var cold = B.winterText(coldGround(whole())), at = link(), full = (cold && cold + '\n') + called() + ', planned on Trailcheat. Not checked on the ground: ' + (/^(CH|ON)$/.test(land()) ? 'the signs decide' : 'signs and the motor vehicle use map decide') + '.\n' + at;
     function copy() {
-      if (!navigator.clipboard) { window.prompt('Copy this:', at); return; }
-      navigator.clipboard.writeText(full).then(function () { B.toast('Copied: a link that holds every point of this trip. Anyone with the link can see them.'); }, function () { window.prompt('Copy this:', at); });
+      if (!navigator.clipboard) { window.prompt('Copy this:', cold ? full : at); return; }
+      navigator.clipboard.writeText(full).then(function () { B.toast('Copied: a link that holds every point of this trip. Anyone with the link can see them.'); }, function () { window.prompt('Copy this:', cold ? full : at); });
     }
     if (navigator.share) navigator.share({ text: full }).catch(function (e) { if (!e || e.name !== 'AbortError') copy(); }); else copy();
   });

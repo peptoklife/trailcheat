@@ -122,7 +122,7 @@
   };
   // Winter avalanche ground: the first words of the file and of every track on it. A trip has a day; any other file can be used on another one
   function cold(d) {
-    function first(desc, lines) { var w = B.winterText(B.winter(lines, d.day || 'any')); return !w || (desc || '').indexOf(w) === 0 ? desc : w + ' ' + (desc || ''); }
+    function first(desc, lines) { var f = B.winter(lines, d.day || 'any'), w = B.winterText(f, !d.day), now = B.winterText(f); if (w && !d.day && (desc || '').indexOf(now) === 0) desc = desc.slice(now.length).trim(); return !w || (desc || '').indexOf('Avalanche terrain in winter:') === 0 ? desc : w + ' ' + (desc || ''); }
     var all = (d.points || []).map(function (p) { return [p.at]; });
     (d.tracks || []).forEach(function (t) { all = all.concat(t.segs); t.desc = first(t.desc, t.segs); });
     d.desc = first(d.desc, all);

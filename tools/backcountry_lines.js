@@ -61,11 +61,17 @@
       }
       // A sheet that covers nearly all of the map leaves only slits between the buttons: then the small row of slope colors, and a popup left open behind the sheet, give their place to a sign, until the sheet closes (the key repeats those colors)
       var tucked = false;
+      // The picture of the signs over every button and box, while one of them has no other place. It takes no taps
+      function above(on) {
+        var up = over.parentNode === document.body;
+        if (on) { var m = box.getBoundingClientRect(); over.style.position = 'fixed'; over.style.left = m.left + 'px'; over.style.top = m.top + 'px'; over.style.zIndex = '2147483647'; if (!up) document.body.appendChild(over); }
+        else if (up) { over.style.position = 'absolute'; over.style.left = over.style.top = '0'; over.style.zIndex = ''; map.getCanvas().insertAdjacentElement('afterend', over); }
+      }
       function sheet() { return Array.prototype.some.call(document.querySelectorAll('.sheet'), function (e) { return !e.hidden && e.offsetHeight > 0; }); }
       function tuck(on) { tucked = on; document.querySelectorAll('.mini,.maplibregl-popup').forEach(function (e) { e.style.visibility = on ? 'hidden' : ''; }); }
       function look() {
         if (tucked && !sheet()) tuck(false);
-        if (map.getLayoutProperty('tours', 'visibility') === 'none') { placed = []; return; }          // no sign without its line either
+        if (map.getLayoutProperty('tours', 'visibility') === 'none') { placed = []; above(false); return; }          // no sign without its line either
         var moving = map.isMoving(), step = moving ? 3 : 2, W = box.clientWidth, H = box.clientHeight, m = box.getBoundingClientRect(), top = map.getCanvas(), kept = [], wide = [], hid = hills(), fine = false;          // fine: the room is looked for in steps of 2 px, for the slits a sheet leaves
         function bare(x, y) {          // the map itself is on top here: no key, button or box
           if (x < 0 || y < 0 || x >= W || y >= H) return false;
@@ -128,7 +134,8 @@
           return at;
         }
         function put(run, e, x, y, k, half) { return { i: run.i, at: spot(run.i, e), lx: e.x, ly: e.y, dx: x - e.x, dy: y - e.y, x: x, y: y, kind: k, half: half, lead: Math.hypot(x - e.x, y - e.y) > 15 }; }
-        function has(run, others) { return others.some(function (g) { return g.kind !== null && run.r.some(function (e) { return Math.hypot(e.x - g.x, e.y - g.y) < 14; }) || g.run === run; }); }
+        // A sign of this very trail: a tap on it gives this trail's details. Another trail's sign counts only with a line that leads to it
+        function has(run, others) { return others.some(function (g) { return g.kind !== null && g.i === run.i && run.r.some(function (e) { return Math.hypot(e.x - g.x, e.y - g.y) < 14; }) || g.run === run; }); }
         // The first place on a stretch with room, looked for from one spot of it outward
         function on(run, from, k, half, others, most) {
           for (var d = 0, n = run.r.length; d < n && d * step <= most; d++) for (var s = d ? -1 : 1; s <= 1; s += 2) { var e = run.r[from + s * d]; if (e && whole(e.x, e.y, half, others)) return put(run, e, e.x, e.y, k, half); }
@@ -136,7 +143,7 @@
         }
         // words: signs with words too. extra: more than one sign on a long stretch. by: how big the small ones are
         function plan(words, extra, by) {
-          var out = [], half = sized(0, by), poor = 0;
+          var out = [], half = sized(0, by), poor = 0, none = false;
           if (moving && words) placed.forEach(function (g) {          // while the map moves a sign stays where it is for as long as it can
             if (g.kind === null) return;
             var q = map.project(g.at), x = q.x + g.dx, y = q.y + g.dy;
@@ -162,11 +169,13 @@
               // Several slits beside one another, as between buttons, share a sign that is about as near: each has its own line to it. The same where no place is free on the whole map
               var far2 = function (o) { return Math.hypot(o.x - ends[0].x, o.y - ends[0].y); }, near = out.filter(function (o) { return o.kind !== null; }).sort(function (a, b) { return far2(a) - far2(b); })[0];
               if (near && (!g || far2(near) < far2(g) + 60)) { if (!g) poor++; g = put(run, ends[0], near.x, near.y, null, [0, 0]); g.lead = true; g.to = near; }
-              else if (!g) { poor++; g = put(run, ends[0], ends[0].x, ends[0].y, 0, sized(0, 0.75)); }
+              else if (!g) {          // not one free place on the whole map: the sign lies over the buttons and boxes then (above), never under them
+                poor++; none = true; var hf = sized(0, 0.75); g = put(run, ends[0], Math.max(hf[0] + 2, Math.min(W - hf[0] - 2, ends[0].x)), Math.max(hf[1] + 2, Math.min(H - hf[1] - 2, ends[0].y)), 0, hf);
+              }
             }
             g.run = run; out.push(g);
           });
-          return { out: out, poor: poor };
+          return { out: out, poor: poor, none: none };
         }
         var got = plan(true, true, 1);
         if (got.poor) got = plan(false, false, 1);
@@ -174,6 +183,7 @@
         if (got.poor) { fine = true; got = plan(false, false, 0.75); if (got.poor) got = plan(false, false, 0.65); }
         if (got.poor && !tucked && sheet()) { tuck(true); look(); return; }
         placed = got.out;
+        above(got.none);
       }
       // A box or the key that opens, closes, fills or folds covers or uncovers lines: look again, soon and once more when it has settled
       var soonest = 0, later = 0, last = 0;

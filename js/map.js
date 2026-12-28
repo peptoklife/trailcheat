@@ -2374,8 +2374,9 @@
     return p;
   }
   // The same in words, for files and messages, which have no links. '' where it does not apply
-  function winterText(found) {
-    return !found.length ? '' : 'Avalanche terrain in winter: check today\u2019s forecast. ' + found.map(function (b) { return b.center[0] + ': ' + b.center[1] + ' . ' + b.name + ' 3D map: https://trailcheat.com/' + b.at.replace(/\/$/, '') + ' .'; }).join(' ');
+  // later: for a file without a day of its own, which can be used at any time of the year
+  function winterText(found, later) {
+    return !found.length ? '' : 'Avalanche terrain in winter: ' + (later ? 'check the forecast of the day you go. ' : 'check today\u2019s forecast. ') + found.map(function (b) { return b.center[0] + ': ' + b.center[1] + ' . ' + b.name + ' 3D map: https://trailcheat.com/' + b.at.replace(/\/$/, '') + ' .'; }).join(' ');
   }
   // First in a bar that leads somewhere (js/trip.js, js/plan.js), as long as the way or its end touches such ground today
   function winterBar(bar, lines) {
@@ -2404,10 +2405,14 @@
     winterHere(el, at);
     return new maplibregl.Popup(options).on('open', function () { winterHere(el, at); });      // a marker can be opened months after the page was
   }
-  // In winter, on the ground of a backcountry map, nobody is led to a spot but to the places of the list by hand (winterRoad), 60 m around each
+  // In winter, on the ground of a backcountry map, nobody is led to a spot but to the places of the list by hand (winterRoad): a spot within 60 m of one leads to that place itself.
+  // Gives where to lead to, or false
   function leads(at) {
-    var found = winter([[[at.lng, at.lat]]]);
-    return !found.length || found.some(function (b) { return b.winterRoad.some(function (w) { return Math.hypot((at.lng - w.at[0]) * Math.cos(at.lat * Math.PI / 180), at.lat - w.at[1]) * 111320 <= 60; }); });
+    var found = winter([[[at.lng, at.lat]]]), to = found.length ? false : at;
+    found.forEach(function (b) { b.winterRoad.forEach(function (w) {
+      if (!to && Math.hypot((at.lng - w.at[0]) * Math.cos(at.lat * Math.PI / 180), at.lat - w.at[1]) * 111320 <= 60) { to = new maplibregl.LngLat(w.at[0], w.at[1]); to.called = w.name; }
+    }); });
+    return to;
   }
   function backcountrySays(b) {
     var el = document.createElement('div'), h = document.createElement('h3'), a = document.createElement('a');
@@ -4360,7 +4365,7 @@
       Object.keys(bars).forEach(function (k) { if (k !== id) bars[k].hide(); });
       if (!id) Object.keys(bars).forEach(function (k) { if (bars[k].back) bars[k].back(); });
     },
-    map: map, geo: geo, groups: GROUPS, badge: badge, font: FONT, toast: showToast, measuring: false,
+    map: map, geo: geo, fix: function () { return hasFix && pinFix || null; }, groups: GROUPS, badge: badge, font: FONT, toast: showToast, measuring: false,
     marks: function () { return marks.slice(); },
     fill: fill, inArea: inArea, regionAt: regionAt, goAirport: goAirport, toRegion: toRegion, unitsFor: unitsFor, region: function () { return region; }, swiss: swiss,
     topoTile: function () { return region.id === 'CH' ? SWISS.replace('{layer}', SWISS_BASE.chtopo[0]) : region.id === 'ON' ? ON_BASE.ontopo[0] : map.getStyle().sources.topo.tiles[0]; },

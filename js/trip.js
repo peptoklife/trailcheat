@@ -139,7 +139,7 @@
   // Those maps know little about forest roads, their seasons or locked gates: the visitor is told so.
   // closed: a backcountry badge on an open mountainside, or a private ski area. Nobody is led there, by car or on foot
   B.actions.unshift({ icon: 'directions', label: 'Directions', show: function (c) { return !c.closed && c.lead !== false; }, run: function (c) {
-    var to = c.lngLat.lat.toFixed(5) + ',' + c.lngLat.lng.toFixed(5), apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    var at = c.lead || c.lngLat, to = at.lat.toFixed(5) + ',' + at.lng.toFixed(5), apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
     var a = document.createElement('a');
     a.href = apple ? 'https://maps.apple.com/?dirflg=d&daddr=' + to : 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + to;
     a.target = '_blank'; a.rel = 'noopener noreferrer';
@@ -152,11 +152,14 @@
     if (was && isFinite(was.lat) && isFinite(was.lng) && !B.embed) {
       goal = was; bar.hidden = false; turn.hidden = true;
       B.winterBar(bar, [[[goal.lng, goal.lat]]]);
+      var ahead = function (lng, lat) { if (goal === was && !$('way-go').hidden) B.winterBar(bar, [[[lng, lat], [was.lng, was.lat]]]); };          // the map knows where the visitor is before they say yes: then the line there counts too
+      if (B.geo) B.geo.on('geolocate', function (e) { ahead(e.coords.longitude, e.coords.latitude); });
       out.textContent = 'Carry on to ' + was.name + '?';
       sub.textContent = 'Straight line, not a route.';
       needle.setAttribute('visibility', 'hidden');
       var on = $('way-go');
       on.hidden = false;
+      if (B.fix && B.fix()) ahead(B.fix().lng, B.fix().lat);
       on.addEventListener('click', function () { on.hidden = true; follow(was, true); });
       $('way-stop').addEventListener('click', function () { on.hidden = true; });
     }
