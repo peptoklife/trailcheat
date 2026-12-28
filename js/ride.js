@@ -75,10 +75,12 @@
     if (!rest) return '';
     return (rest.part ? 'closed at some hours ' : 'closed ') + (given ? 'on ' + given.text : picked ? 'on ' + VEHICLES.dates(day.value.slice(5).replace('-', '/') + '-' + day.value.slice(5).replace('-', '/')).split(' to ')[0] : 'today') + (rest.days ? (rest.part ? ', listed at all hours ' : ', listed ') + VEHICLES.dates(rest.days) : '');
   };
-  var OFFICIAL = ['hatfield'];             // the Hatfield-McCoy trails, as in tools/build_routes.py: keep the two the same
+  // "listed" (tools/west_virginia.py): this very line comes from the list of the agency that runs the trails, as the Hatfield-McCoy trails' own. "park" is no such proof:
+  // OpenStreetMap paths get it from their name, and copies of a listed trail take it over with its class.
+  function onList(p) { return !p.by && p.park !== 'hatfield' || !!p.listed; }
   // The word for a machine a trail's record names. A trail only a state's list or OpenStreetMap has is dashed on the map, so it is never plainly "listed".
   B.listedWords = function (p, given) {
-    var closed = B.closedWords(p.note, given), only = OFFICIAL.indexOf(p.park) >= 0 ? '' : /^OpenStreetMap/.test(p.by || '') ? 'only OpenStreetMap has it' : p.by || /State record: motor vehicles allowed/.test(p.note || '') ? 'only a state’s list has it' : '';
+    var closed = B.closedWords(p.note, given), only = p.listed ? '' : /^OpenStreetMap/.test(p.by || '') || !p.by && p.src === 'O' && !onList(p) ? 'only OpenStreetMap has it' : !onList(p) || /State record: motor vehicles allowed/.test(p.note || '') ? 'only a state’s list has it' : '';
     return !only ? closed || 'listed' : closed ? closed.replace('listed', 'unconfirmed') : 'unconfirmed, ' + only;
   };
   // The trail kind that holds once the note is read too: the note is the stricter of the two. For the popup and js/files.js.
@@ -127,8 +129,8 @@
     var classes = { motorcycle: ['Motorcycle', 'Trials Bike'], atv: ['Quad'], utv: ['Side By Side'], car: ['4-Wheel Drive'] };
     // The Rubicon Trail (tools/riding.py): its county names no classes, so it is dashed for every machine.
     var state = ['any', ['in', ['coalesce', ['get', 'vehicle'], ''], ['literal', ['4x4 route']]], ['all', ['==', ['get', 'status'], 'Open'], ['in', ['coalesce', ['get', 'vehicle'], ''], ['literal', classes[kind]]]]];
-    // by: only a state's list or OpenStreetMap has the trail. Not so where the list is that of the agency that runs the trails itself (OFFICIAL).
-    var byList = ['all', ['has', 'by'], ['!', ['in', ['coalesce', ['get', 'park'], ''], ['literal', OFFICIAL]]]];
+    // Only a state's list or OpenStreetMap has the trail, and this line does not come from the list of the agency that runs it: onList() above.
+    var byList = ['all', ['any', ['has', 'by'], ['==', ['get', 'park'], 'hatfield']], ['!', ['has', 'listed']]];
     var maybe = ['any', state, ['all', ['!', ['has', 'use']], ['!', ['has', 'vehicle']]], ['all', ['any', byList, ['has', 'via']], ['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]];
     var fits = ['!', ['in', note, ['literal', tight]]], openRoad = ['all', ['==', ['get', 'open'], true], ['==', ['get', 'kind'], 'open'], ['!', ['in', note, ['literal', shut]]]];
     if (kind === 'utv') maybe.push(['==', ['get', 'use'], 'ATV trail'], ['in', note, ['literal', tight]]);

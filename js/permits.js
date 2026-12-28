@@ -25,7 +25,7 @@
   var LOST = 'The list of hikes with permits, timed entry and closures did not load. This hike may need a permit or be closed: check with the land manager.';
   var LOSTRIDE = 'The list of permits, passes and state rules for riding did not load. This place may need one or be closed: check with the land manager and the state.';
   var LOSTLAND = 'The list of permits, fees and closures did not load. This place may need a permit or be closed: check with the land manager.';
-  var hikes = null, states = {}, asked = null, NEAR = 0.0015;      // a tap may be a little off the line
+  var hikes = null, states = {}, asked = null, lining = false, NEAR = 0.0015;      // a tap may be a little off the line
 
   function words(x) { return typeof x === 'string' && !!x; }
   function number(x) { return typeof x === 'number' && isFinite(x); }
@@ -38,27 +38,34 @@
       words(h.by) && words(h.area) && /^\d{4}-\d\d-\d\d$/.test(h.read) && [h.from, h.alert].every(function (x) { return x === undefined || words(x); }) && (!h.marks || Array.isArray(h.marks) && h.marks.every(function (m) { return Array.isArray(m) && number(m[0]) && number(m[1]) && words(m[2]); })) && [h.not, h.long, h.land].every(function (l) { return !l || Array.isArray(l) && l.every(words); }) && pages(h.more) &&
       (!h.aka || Array.isArray(h.aka) && h.aka.every(function (a) { return Array.isArray(a) && words(a[0]) && number(a[1]) && number(a[2]); }));
   }
+  // The state lines in border squares, for B.statesAt. No rule waits for them: until they are here a border square names the rule of each of its states, and an open popup
+  // is filled again when they come (bcm:borders). A failed try is made again with the next popup.
+  function borders() {
+    if (B.borders || lining) return;
+    var stop = new AbortController(), late = setTimeout(function () { stop.abort(); }, 30000);
+    lining = true;
+    fetch('layers/borders.json', { cache: 'no-cache', signal: stop.signal }).then(function (r) {
+      if (!r.ok || r.headers.get('X-No-Signal')) throw new Error('borders');
+      return r.json();
+    }).then(function (d) {
+      if (!d || d.v !== 1 || !d.areas) throw new Error('borders');
+      B.borders = d.areas;
+      document.dispatchEvent(new Event('bcm:borders'));
+    }).catch(function () {}).then(function () { clearTimeout(late); lining = false; });
+  }
   function load() {
     if (hikes) return Promise.resolve(hikes);
     if (asked) return asked;
     var stop = new AbortController(), late = setTimeout(function () { stop.abort(); }, 15000);
-    // The state lines in border squares, for B.statesAt. Without them, or when they are slow, a border square names the rule of each of its states.
-    var slow = new AbortController(), cut = setTimeout(function () { slow.abort(); }, 4000);
-    var borders = B.borders ? Promise.resolve() : fetch('layers/borders.json', { cache: 'no-cache', signal: slow.signal }).then(function (r) {
-      if (!r.ok || r.headers.get('X-No-Signal')) throw new Error('borders');
-      return r.json();
-    }).then(function (d) { if (d && d.v === 1 && d.areas) B.borders = d.areas; }).catch(function () {});
-    borders.then(function () { clearTimeout(cut); });
+    borders();
     asked = fetch('layers/permits.json', { cache: 'no-cache', signal: stop.signal }).then(function (r) {
       if (!r.ok || r.headers.get('X-No-Signal')) throw new Error('permits');
       return r.json();
     }).then(function (d) {
       if (!d || d.v !== 1 || !Array.isArray(d.hikes) || !d.hikes.length || !d.hikes.every(sound) || !d.states || !Object.keys(d.states).length || !Object.keys(d.states).every(function (c) { return rule(d.states[c]); })) throw new Error('permits');
-      return borders.then(function () {
-        hikes = d.hikes; states = d.states;
-        document.dispatchEvent(new Event('bcm:permits'));
-        return hikes;
-      });
+      hikes = d.hikes; states = d.states;
+      document.dispatchEvent(new Event('bcm:permits'));
+      return hikes;
     });
     asked.then(function () { clearTimeout(late); }, function () { clearTimeout(late); asked = null; });
     return asked;
@@ -96,24 +103,10 @@
   }
   function meets(h, line) { return boxes(h).some(function (b) { return touches(b, line); }); }
   function ruled(lines) {      // the rules of every state these lines come through
-    var seen = {}, out = [];
-    lines.forEach(function (l) {
-      var last = null;
-      l.forEach(function (q, i) {
-        // Every 300 m or so, also between the points of a long straight piece: B.statesAt names both states within 400 m of a line, so no crossing is missed.
-        var far = last ? Math.abs(q[0] - last[0]) + Math.abs(q[1] - last[1]) : 0, n = Math.min(5000, Math.max(1, Math.ceil(far / 0.003))), at = [], from = last || q;
-        if (last && i < l.length - 1 && far < 0.003) return;
-        for (var j = 1; j <= n; j++) at.push([from[0] + (q[0] - from[0]) * j / n, from[1] + (q[1] - from[1]) * j / n]);
-        last = q;
-        [].concat.apply([], at.map(B.statesAt)).forEach(function (c) {
-          if (seen[c.code]) return;
-          seen[c.code] = 1;
-          var s = stateRule(c);
-          out.push('State rule: ' + s.say + (s.link ? ' ' + age(s) + (link(s.link) ? ' ' + s.link : '') : ''));
-        });
-      });
+    return B.statesAlong(lines).map(function (c) {
+      var s = stateRule(c);
+      return 'State rule: ' + s.say + (s.link ? ' ' + age(s) + (link(s.link) ? ' ' + s.link : '') : '');
     });
-    return out;
   }
   function date(h) { var d = h.read.split('-'); return new Date(+d[0], +d[1] - 1, +d[2]); }
   function day(h) { return date(h).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
@@ -218,6 +211,10 @@
       });
       if (found.length) fill(box, found); else box.remove();
       if (state) fillState(below, at);
+      if (state && !B.borders) {
+        borders();
+        document.addEventListener('bcm:borders', function () { if (!el.isConnected) return; fillState(below, at); if (fit) fit(); }, { once: true });
+      }
     }
     if (title && title.parentNode === el) title.after(box); else el.prepend(box);
     if (state) el.appendChild(below);

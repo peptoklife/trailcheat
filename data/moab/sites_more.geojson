@@ -1,0 +1,101 @@
+{
+ "type": "FeatureCollection",
+ "note": "Added by hand on December 27, 2026: places on BLM's own pages (blm.gov/visit) and in BLM's national list of recreation sites that the other sources leave out.",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Metal Masher Trailhead",
+    "icon": "siteTrailhead",
+    "note": "From BLM's page about it. Seasons, fees and closures change: check before you go.",
+    "url": "https://www.blm.gov/visit/metal-masher-trailhead"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -109.70105,
+     38.6033
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Chicken Corners Trailhead",
+    "icon": "siteTrailhead",
+    "note": "From BLM's page about it. Seasons, fees and closures change: check before you go.",
+    "url": "https://www.blm.gov/visit/chicken-corners-trailhead"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -109.60777,
+     38.49999
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Coyote Canyon Rock Crawling Area",
+    "icon": "siteTrailhead",
+    "note": "From BLM's page about it. Seasons, fees and closures change: check before you go.",
+    "status": "Locked gate: only with BLM's permit, on Fridays and Saturdays. No ATVs, UTVs or motorcycles",
+    "url": "https://www.blm.gov/visit/coyote-canyon-rock-crawling-area",
+    "reserve": "https://www.recreation.gov/permits/4251905"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -109.42771,
+     38.41089
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Canyonlands Overlook",
+    "icon": "siteInfo",
+    "note": "BLM site (parking area). From BLM records. Seasons, fees and closures change: check before you go."
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -109.7087,
+     38.4045
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Saucer Basin",
+    "icon": "siteTrailhead",
+    "note": "BLM site (staging area). From BLM records. Seasons, fees and closures change: check before you go."
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -110.1573,
+     38.6033
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Toilet, Indian Creek Falls Group Site",
+    "icon": "siteToilet",
+    "note": "BLM site (toilet). From BLM records. Seasons, fees and closures change: check before you go."
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -109.6739,
+     38.2072
+    ]
+   }
+  }
+ ]
+}

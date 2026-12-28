@@ -238,7 +238,7 @@
         if (p.by) {
           say.push(p.by + ': for information only, it does not prove the trail is open.');
         }
-        if (state && p.motor && !flag) flag = p.park === 'hatfield' ? 'permit needed, may have moved' : 'not confirmed open';      // a GPS may show the name alone
+        if (state && p.motor && !flag) flag = p.listed ? 'permit needed, may have moved' : 'not confirmed open';      // a GPS may show the name alone
         if (p.motor && !p.use && !p.vehicle && !flag) flag = 'vehicles not listed';
         if (!flag && who && kind !== 'bicycle') {
           var fits = { motorcycle: ['Motorcycle single track', 'ATV trail', 'UTV trail', 'All vehicles'], atv: ['ATV trail', 'UTV trail', 'All vehicles'], utv: ['UTV trail', 'All vehicles'], car: ['All vehicles', 'Street-legal'] }[kind];

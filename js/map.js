@@ -3389,7 +3389,7 @@
     var ids = TAP.filter(function (id) { return map.getLayer(id) && map.getLayer(id).type === 'line'; }), from = map.project(at), best = null, w = map.getContainer().clientWidth, h = map.getContainer().clientHeight;
     if (!ids.length) return null;
     ask([[0, 0], [w, h]], ids).forEach(function (f) {
-      if (!f.properties.name || bare(f.properties.name) !== bare(name)) return;
+      if (![f.properties.name, f.properties.also, f.properties.part].some(function (n) { return n && bare(n) === bare(name); })) return;      // Gemini Bridges is BLM's "Area 1788" there
       var g = f.geometry, lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
       lines.forEach(function (line) {
         for (var i = 1; i < line.length; i++) {
@@ -3944,26 +3944,75 @@
     src: src, held: function (name) { return held[name] && held[name].features; },
     who: WHO, copied: copied, VIA: VIA, doubted: VEHICLES.doubted, doubtWords: doubtWords, RUBICON: RUBICON, isRubicon: isRubicon,        // js/files.js
     directoryPending: function () { return !AREAS || !!cells; },
-    // The American states a spot lies in (js/permits.js). In a square on a border the line decides (layers/borders.json, tools/build_borders.py); within about
-    // 400 m of it, or while the lines are not here, each state counts.
-    statesAt: function (at) {
-      var seen = {}, k = Math.cos(at[1] * Math.PI / 180), near = 0.0036;
-      function lies(rings) {
-        var inside = false, close = rings.some(function (r) {
-          for (var i = 2; i < r.length; i += 2) {
-            var ax = (r[i - 2] - at[0]) * k, ay = r[i - 1] - at[1], bx = (r[i] - at[0]) * k, by = r[i + 1] - at[1], dx = bx - ax, dy = by - ay;
-            if ((ay > 0) !== (by > 0) && ax - ay * dx / dy > 0) inside = !inside;
-            var t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
-            if (Math.hypot(ax + t * dx, ay + t * dy) < near) return true;
-          }
-          return false;
-        });
-        return close || inside;
+    // The American states a spot lies in, or that these lines come through (js/permits.js). In a square on a border the line between the states decides
+    // (layers/borders.json, tools/build_borders.py); within about 400 m of it, or while that file is not here, each state counts.
+    statesAt: function (at) { return this.statesAlong([[at]]); },
+    statesAlong: function (lines) {
+      var near = 0.0036, seen = {}, borders = window.BCM.borders || {};
+      function around(line) {
+        var b = [Infinity, Infinity, -Infinity, -Infinity];
+        line.forEach(function (q) { b = [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])]; });
+        return b;
       }
-      (AREAS || []).forEach(function (a) { if ((!a.country || a.country === 'United States') && under(a, { lng: at[0], lat: at[1] })) {
-        var lines = window.BCM.borders && window.BCM.borders[a.id], all = a.states || [], here = lines ? all.filter(function (c) { return !lines[c] || lies(lines[c]); }) : all;
-        (here.length ? here : all).forEach(function (c) { seen[c] = 1; });
-      } });
+      function clip(a, b, box) {                 // the part of a piece that lies in a square, or null
+        var from = 0, to = 1, dx = b[0] - a[0], dy = b[1] - a[1];
+        var all = [[-dx, a[0] - box[0]], [dx, box[2] - a[0]], [-dy, a[1] - box[1]], [dy, box[3] - a[1]]].every(function (e) {
+          if (!e[0]) return e[1] >= 0;
+          if (e[0] < 0) from = Math.max(from, e[1] / e[0]); else to = Math.min(to, e[1] / e[0]);
+          return from <= to;
+        });
+        return all ? [[a[0] + from * dx, a[1] + from * dy], [a[0] + to * dx, a[1] + to * dy], to === 1] : null;      // third: does it end in the square?
+      }
+      function inside(rings, q) {
+        var odd = false;
+        rings.forEach(function (r) {
+          for (var i = 2; i < r.length; i += 2) if ((r[i - 1] > q[1]) !== (r[i + 1] > q[1]) && r[i - 2] + (q[1] - r[i - 1]) * (r[i] - r[i - 2]) / (r[i + 1] - r[i - 1]) > q[0]) odd = !odd;
+        });
+        return odd;
+      }
+      function off(q, a, b, k) {                 // how far a point is from a piece, in degrees of latitude
+        var ax = (a[0] - q[0]) * k, ay = a[1] - q[1], dx = (b[0] - a[0]) * k, dy = b[1] - a[1], t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
+        return Math.hypot(ax + t * dx, ay + t * dy);
+      }
+      function side(a, b, q) { return (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]); }
+      function close(edges, piece, k) {          // does a piece come near one of these edges, or cross it?
+        var p = [piece[0], piece[1]], w = near / k, b = around(p);
+        return edges.some(function (e) {
+          var c = e[0], d = e[1];
+          if (Math.max(c[0], d[0]) < b[0] - w || Math.min(c[0], d[0]) > b[2] + w || Math.max(c[1], d[1]) < b[1] - near || Math.min(c[1], d[1]) > b[3] + near) return false;
+          return Math.min(off(c, p[0], p[1], k), off(d, p[0], p[1], k), off(p[0], c, d, k), off(p[1], c, d, k)) < near ||
+            side(p[0], p[1], c) * side(p[0], p[1], d) < 0 && side(c, d, p[0]) * side(c, d, p[1]) < 0;
+        });
+      }
+      lines.forEach(function (line) {
+        if (!line.length) return;
+        var b = around(line), k = Math.cos((b[1] + b[3]) / 2 * Math.PI / 180), w = near / k;
+        (AREAS || []).forEach(function (a) {
+          if (a.country && a.country !== 'United States' || a.box[0] > b[2] || a.box[2] <= b[0] || a.box[1] > b[3] || a.box[3] <= b[1]) return;
+          var all = a.states || [], left = all.filter(function (c) { return !seen[c]; }), rings = borders[a.id], edges = {}, was = false, came = false;
+          for (var i = 0; left.length && i < Math.max(1, line.length - 1); i++) {
+            var p = clip(line[i], line[i + 1] || line[i], a.box);
+            if (p) {
+              came = true;
+              left = left.filter(function (c) {
+                if (rings && rings[c]) {
+                  // In or out is asked once, where the line comes into the square: it changes only at the border, and that is near.
+                  if (!edges[c]) edges[c] = [].concat.apply([], rings[c].map(function (r) {
+                    var out = [];
+                    for (var n = 2; n < r.length; n += 2) if (Math.max(r[n - 2], r[n]) >= b[0] - w && Math.min(r[n - 2], r[n]) <= b[2] + w && Math.max(r[n - 1], r[n + 1]) >= b[1] - near && Math.min(r[n - 1], r[n + 1]) <= b[3] + near) out.push([[r[n - 2], r[n - 1]], [r[n], r[n + 1]]]);
+                    return out;
+                  }));
+                  if (!(!was && inside(rings[c], p[0])) && !close(edges[c], p, k)) return true;
+                }
+                seen[c] = 1;
+                return false;
+              });
+            }
+            was = !!p && p[2];                     // out again: the next piece comes in anew
+          }
+          if (came && !all.some(function (c) { return seen[c]; })) all.forEach(function (c) { seen[c] = 1; });
+        });
+      });
       return Object.keys(seen).map(function (c) { return { code: c, name: stateNames[c] || c }; });
     },
     // Is this layer's file here for the area at a spot? false: nobody can say what is there. An area without such a file, or outside the United States, has none to wait for.
