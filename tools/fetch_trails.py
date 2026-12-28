@@ -242,6 +242,8 @@ def main():
         name = tidy(p.get("name"), p.get("trailnumber") if p.get("name") else "")
         if areas.WASHINGTON and washington.GENERIC.fullmatch(name):
             name = ""                                   # "State Government Trail" is no name
+        if re.match(r"Towpath, Mile", name):
+            name = "C&O Canal Towpath"                   # the park lists it mile by mile
         if areas.EAST and LISTS.fullmatch(name):
             name = ""                                   # the list a path stands in, or a sidewalk: no name of a trail
         lines = [x for x in parts(f["geometry"]) if len(x) > 1]

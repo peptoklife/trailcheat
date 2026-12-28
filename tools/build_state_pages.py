@@ -22,7 +22,7 @@ import forest_orders
 import place_facts
 from sources import NATIONAL_ONLY
 
-LATER = {"OH", "MD"}          # only corners of squares reach into them
+LATER = {"OH", "DC"}          # only corners of squares reach into them
 from state_pages_text import EDGE, PLACES, STATES
 
 ROOT = place_facts.ROOT
@@ -467,7 +467,7 @@ def place_page(p, index, facts, maps, towns):
         facts = facts["@" + p["slug"]]["in"]
     t = total(v for a in areas for v in facts[a]["st"].values())
     size = total([{"sq_mi": sum(v.get("sq_mi", 0) for v in facts[a]["st"].values())} for a in areas])["sq_mi"]
-    states = [p["state"]] + sorted({c for a in areas for c, v in facts[a]["st"].items() if c != p["state"] and v.get("sq_mi", 0) > 0.03 * size})
+    states = [p["state"]] + sorted({c for a in areas for c, v in facts[a]["st"].items() if c != p["state"] and c in STATES and v.get("sq_mi", 0) > 0.03 * size})
     path = f"{s['slug']}/{p['slug']}"
     main = areas[0]
     spot = f"at={p['at'][0]:.4f},{p['at'][1]:.4f}" if "at" in p else "go=" + main

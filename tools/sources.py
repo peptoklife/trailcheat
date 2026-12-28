@@ -373,7 +373,7 @@ S("noto", "software", "Noto Sans", "https://github.com/notofonts/latin-greek-cyr
 S("drawings", "software", "Icons, badges and the logo", "/", "The pictures on buttons, badges and the map.", "Drawn for this site.", None, "Trailcheat", "December 2026")
 
 # States that only the edge of a map square reaches, drawn from the national sources alone (no records of the state's own).
-NATIONAL_ONLY = {"MA"}
+NATIONAL_ONLY = {"MA", "DC"}
 
 # Hosts in the code that are not sources of the map: links people tap, our own, and formats' names.
 NOT_SOURCES = {

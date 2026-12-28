@@ -471,7 +471,7 @@ PLACES = [
      "intro": "Cumberland Gap National Historical Park where Kentucky, Tennessee and Virginia meet: the Pinnacle Overlook, Tri-State Peak, the 21 mile Ridge Trail, Hensley Settlement and White Rocks, with the mountains around Middlesboro and Harlan.",
      "know": "A night in the backcountry needs a free permit, picked up in person at the visitor center, and camping is at five named places only. The road to the Pinnacle can close for ice, snow, high wind or lightning. The old settlers’ road through the gap is a walking trail.",
      "official": [("Cumberland Gap National Historical Park: conditions", "https://www.nps.gov/cuga/planyourvisit/conditions.htm"), ("Cumberland Gap National Historical Park: backcountry camping", "https://www.nps.gov/cuga/planyourvisit/backcountry-camping.htm")],
-     "towns": ["Middlesborough", "Cumberland Gap", "Harlan"]},
+     "towns": ["Middlesboro", "Cumberland Gap", "Harlan"]},
     {"state": "MD", "slug": "great-falls", "name": "Great Falls and the C&O Canal", "areas": ["potomac"],
      "intro": "The Great Falls of the Potomac above Washington: the Billy Goat Trail and the towpath on the Maryland side, Great Falls Park and its River Trail on the Virginia side.",
      "know": "Both sides have an entrance fee, no cash, and one pass is good for both. Billy Goat Trail Section A closes when the river is high, and dogs may not walk it. Bicycles stay on the towpath, not on the walking trails. Great Falls Park in Virginia closes 30 minutes after sunset and on December 25.",
