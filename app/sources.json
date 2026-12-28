@@ -1,8 +1,50 @@
 {
-  "//": "Picture servers the APP may use (the website is not changed by this file). false: never asked, not even allowed by the app's security rules. USGS and NOAA pictures are always on: public domain.",
+  "//": "Picture servers the APP may use (the website is not changed by this file). false: never asked, not even allowed by the app's security rules. USGS and NOAA pictures are always on: public domain. What each owner says is under notes, in our words, read 27 Dec 2026. A server whose words allow it stays off until the site's owner says yes. No terms were accepted.",
   "osip": false,
   "ada": false,
   "planetary": false,
   "swisstopo": false,
-  "ontario": false
+  "ontario": false,
+  "notes": {
+    "usgs (always on)": {
+      "app": "allowed: public domain, no restrictions",
+      "offline": "covered by the same words",
+      "terms": "https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map"
+    },
+    "noaa (always on)": {
+      "app": "allowed: public domain, any lawful purpose",
+      "offline": "covered by the same words",
+      "terms": "https://www.weather.gov/disclaimer"
+    },
+    "terrain (3D heights, always on)": {
+      "app": "open data with credits required; no sentence that names apps",
+      "offline": "not stated",
+      "terms": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md"
+    },
+    "osip": {
+      "app": "allowed: the Oregon GEO office says its image services may be built into other applications",
+      "offline": "not stated; tile export is switched off on the server, so never saved",
+      "terms": "https://geohub.oregon.gov/pages/osipimagery"
+    },
+    "swisstopo": {
+      "app": "allowed, also commercially, with the credit swisstopo",
+      "offline": "offline use is sent to its download service, so never saved",
+      "terms": "https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices"
+    },
+    "ontario": {
+      "app": "allowed for imagery under the Open Government Licence - Ontario, with its credit line; the topographic service states no licence on its own record",
+      "offline": "the licence allows copies in any medium",
+      "terms": "https://www.ontario.ca/page/open-government-licence-ontario"
+    },
+    "planetary": {
+      "app": "not stated: a preview meant for evaluation, production use not forbidden",
+      "offline": "not stated",
+      "terms": "https://planetarycomputer.microsoft.com/terms"
+    },
+    "ada": {
+      "app": "not stated: no terms found",
+      "offline": "not stated; tile export is switched off on the server",
+      "terms": ""
+    }
+  }
 }

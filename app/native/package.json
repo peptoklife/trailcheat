@@ -1,0 +1,8 @@
+{
+  "name": "trailcheat-native",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The app's own native part: files for saved areas, location and track recording, PDF sheets. No outside code.",
+  "main": "index.js",
+  "capacitor": { "ios": { "src": "ios" } }
+}

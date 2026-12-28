@@ -1,0 +1,71 @@
+import Foundation
+import Testing
+@testable import TrailcheatKit
+
+func folder() -> URL { let u = FileManager.default.temporaryDirectory.appendingPathComponent("tk-" + UUID().uuidString); try! FileManager.default.createDirectory(at: u, withIntermediateDirectories: true); return u }
+let t0 = Date(timeIntervalSince1970: 1_790_000_000)
+func fix(_ metres: Double, _ seconds: Double, accuracy: Double = 5, alt: Double? = nil) -> Fix { Fix(lat: 44.8 + metres / 111_195, lon: -118.4, accuracy: accuracy, altitude: alt, altitudeAccuracy: alt == nil ? nil : 4, time: t0.addingTimeInterval(seconds)) }
+
+final class Phone: LocationSource {
+  var access = Access.notAsked, precise = true, changed: (() -> Void)?, found: (([Fix]) -> Void)?, failed: (() -> Void)?, asked = 0, modes: [Mode] = [], afterPrecise = true
+  func ask() { asked += 1 }
+  func askPrecise(_ done: @escaping () -> Void) { precise = afterPrecise; done() }
+  func run(_ m: Mode) { modes.append(m) }
+  func answer(_ a: Access) { access = a; changed?() }
+}
+
+@Test func pointsFollowTheRulesOfTheSite() throws {
+  let l = try TrackLog(folder: folder()); #expect(try !l.add(fix(0, 0)))              // not recording
+  try l.start(at: t0)
+  #expect(try !l.add(fix(0, -30)))                                                    // an old position
+  #expect(try l.add(fix(0, 1))); #expect(try !l.add(fix(3, 2))); #expect(try l.add(fix(20, 10)))
+  #expect(try !l.add(fix(40, 12, accuracy: 61))); #expect(try !l.add(fix(40, 12, accuracy: -1))); #expect(try !l.add(fix(30, 13, accuracy: 45)))
+  #expect(try !l.add(fix(60, 5)))                                                     // time going backwards
+  #expect(try l.add(fix(100, 400)))                                                   // after a pause: a new piece
+  l.stop(at: t0.addingTimeInterval(500)); #expect(try !l.add(fix(200, 410)))
+  let s = l.summary; #expect(s.points == 3 && !s.on && s.end == "user"); #expect(abs(s.metres - 20) < 0.5)
+  #expect(l.lines(from: 0).filter { $0.contains("\"s\"") }.count == 2); #expect(l.lines(from: 0).count == s.lines); #expect(l.lines(from: 4).count == s.lines - 4)
+}
+@Test func heightCountsOnlyRealRises() throws {
+  let l = try TrackLog(folder: folder()); try l.start(at: t0)
+  for (i, h) in [1000.0, 1004, 999, 1005, 1012, 1030, 1025, 1032].enumerated() { try l.add(fix(Double(i) * 20, Double(i) * 10 + 1, alt: h)) }
+  #expect(l.summary.climb == 31); try l.add(fix(200, 100, alt: 1033)); #expect(l.summary.climb == 39)       // 7 m do not count, 8 do
+}
+@Test func aClosedAppKeepsTheTrackAndDoesNotGoOn() throws {
+  let f = folder(); var l: TrackLog? = try TrackLog(folder: f); try l!.start(at: t0); for i in 0..<5 { try l!.add(fix(Double(i) * 20, Double(i) * 5 + 1)) }
+  l = nil
+  let file = f.appendingPathComponent("track.jsonl"), h = try FileHandle(forWritingTo: file); try h.seekToEnd(); try h.write(contentsOf: Data("[-118.4,44.9".utf8)); try h.close()       // cut off
+  let again = try TrackLog(folder: f)
+  #expect(!again.summary.on && again.summary.end == "closed" && again.summary.points == 5); #expect(again.summary.endTime == 1_790_000_021)
+  try again.start(at: t0.addingTimeInterval(900)); try again.add(fix(500, 901)); again.stop()
+  #expect(try TrackLog(folder: f).summary.points == 6); #expect(try TrackLog(folder: f).summary.end == "user")
+  #expect(again.lines(from: 0).allSatisfy { (try? JSONSerialization.jsonObject(with: Data($0.utf8))) != nil })
+}
+@Test func clearingTakesTheFileAway() throws { let f = folder(), l = try TrackLog(folder: f); try l.start(); try l.clear(); #expect(!FileManager.default.fileExists(atPath: f.appendingPathComponent("track.jsonl").path)); #expect(l.summary == .init()) }
+
+@Test func oneQuestionForTheMapAndTheRecording() throws {
+  let p = Phone(), r = Recorder(source: p, log: try TrackLog(folder: folder())); var said: [Access] = [], began: [Bool] = []
+  r.ask { said.append($0) }; r.ask { said.append($0) }; r.start { if case .success = $0 { began.append(true) } else { began.append(false) } }
+  #expect(p.asked == 1 && !r.recording); p.answer(.allowed)
+  #expect(said == [.allowed, .allowed] && began == [true] && r.recording && p.modes.last == .record)
+}
+@Test func noStartWithoutAnExactPosition() throws {
+  let p = Phone(), r = Recorder(source: p, log: try TrackLog(folder: folder())); var got: [Problem] = []
+  let note: (Result<Void, Problem>) -> Void = { if case .failure(let e) = $0 { got.append(e) } }
+  r.start(note); p.answer(.denied); #expect(got == [.denied])
+  p.access = .allowed; p.precise = false; p.afterPrecise = false; r.start(note); #expect(got == [.denied, .approximate] && !r.recording && p.modes.isEmpty)
+  p.afterPrecise = true; r.start(note); #expect(r.recording)
+}
+@Test func takenBackPermissionEndsItAndSaysWhy() throws {
+  let p = Phone(), r = Recorder(source: p, log: try TrackLog(folder: folder())); p.access = .allowed; var told = 0; r.trackChanged = { told += 1 }
+  r.start { _ in }; let begun = Date(); p.found?([Fix(lat: 44, lon: -118, accuracy: 5, time: begun)]); p.answer(.denied)
+  #expect(!r.recording && r.log.summary.end == "permission" && r.log.summary.points == 1 && p.modes.last == .idle && told == 3)
+  p.answer(.allowed); #expect(!r.recording)                                            // never again by itself
+  r.start { _ in }; p.precise = false; p.changed?(); #expect(r.log.summary.end == "approximate")
+}
+@Test func theScreenOffStopsTheMapButNotTheRecording() throws {
+  let p = Phone(), r = Recorder(source: p, log: try TrackLog(folder: folder())); p.access = .allowed; var seen = 0; r.position = { _ in seen += 1 }
+  r.watch("map", true); #expect(p.modes == [.map]); r.inFront(false); #expect(p.modes == [.map, .idle]); r.inFront(true)
+  r.start { _ in }; r.inFront(false); #expect(p.modes.last == .record); p.found?([Fix(lat: 44, lon: -118, accuracy: 5, time: Date())])
+  #expect(seen == 0 && r.log.summary.points == 1); r.watch("map", false); #expect(r.recording); r.stop(); #expect(p.modes.last == .idle)
+}

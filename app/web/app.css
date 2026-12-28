@@ -1,3 +1,11 @@
 /* Trailcheat app only (copied by app/copy-site.mjs) */
 html { -webkit-text-size-adjust: 100%; }
 body { -webkit-touch-callout: none; overscroll-behavior: none; }
+
+.app-ask { max-width: min(24rem, calc(100vw - 2rem)); padding: 1.25rem; border: 0; border-radius: 14px; background: #fffcf2; color: #123c33; font: inherit; box-shadow: 0 8px 40px rgba(0, 0, 0, .35); }
+.app-ask::backdrop { background: rgba(18, 60, 51, .45); }
+.app-ask h2 { margin: 0 0 .5rem; font-size: 1.3rem; }
+.app-ask p { margin: 0 0 .75rem; line-height: 1.45; }
+.app-ask div { display: flex; gap: .75rem; justify-content: flex-end; }
+.app-ask button { min-height: 44px; padding: 0 1rem; border: 1px solid #123c33; border-radius: 10px; background: transparent; color: #123c33; font: inherit; font-weight: 600; }
+.app-ask button[value=yes] { background: #123c33; color: #fff; }

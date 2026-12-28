@@ -1,0 +1,59 @@
+# Builds the iPhone and iPad app for Apple's simulator and runs its tests. No secrets, no signing, nothing is published or sent to a store.
+name: app
+on:
+  push:
+    branches: [apps]
+    paths: ['app/**', '.github/workflows/app.yml']
+permissions:
+  contents: read
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  swift:                                   # recorder, files, PDF sheets: no simulator needed
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, sparse-checkout: app/native }
+      - run: swift test
+        working-directory: app/native/kit
+  simulator:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/*/
+            /app/
+            /js/
+            /css/
+            /vendor/
+            /icons/
+            /assets/
+            /sources/
+            /layers/*.json
+            /layers/airports/index.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: app
+      - run: npm run ios
+        working-directory: app
+      - name: The generated files are the ones in the repository
+        run: git diff --exit-code -- app/ios app/native
+      - name: Build
+        working-directory: app/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO build | grep -E "error:|warning: .*TrailcheatPlugin|BUILD|\*\*" 
+      - name: Start it on an iPhone and an iPad
+        run: bash app/test/simulator.sh "$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator/App.app" "$RUNNER_TEMP/pictures"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: pictures, path: '${{ runner.temp }}/pictures', retention-days: 7 }

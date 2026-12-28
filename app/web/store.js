@@ -1,11 +1,13 @@
 /* Trailcheat app: stands in for the browser's "caches", with real files. A phone may wipe a browser's storage when it runs short of
    room; files of the app stay. Same calls as the browser's own (only what js/offline.js and sw.js use), so they need no second version.
    One folder a cache. Each entry is a file, named after its address, and one line in the folder's index.
-   The file is whole before its line is written: an app that is closed in the middle of a save never has a half picture. */
+   The file is whole before its line is written: an app that is closed in the middle of a save never has a half picture.
+   A new copy gets a file of its own, and the older one goes only after the new line is written: closed in between, the older one still counts. */
 (function () {
   'use strict';
   var A = window.TRAILCHEAT_APP;
   A.native = function (method, options) { return window.Capacitor.nativePromise('Trailcheat', method, options || {}); };
+  A.hear = function (event, f) { return window.Capacitor.addListener('Trailcheat', event, f); };
   var PIECE = 1500000;                              // base64 characters handed over at a time; a multiple of 4
   var byName = {}, root = '', plainFetch = window.fetch.bind(window);
   A.plainFetch = plainFetch;
@@ -20,6 +22,8 @@
     }
     return one(1) + one(2);
   }
+  var made = 0;
+  function fresh(u) { return hash(u + ' ' + Date.now() + ' ' + Math.random() + ' ' + (++made)); }       // a name no other file has
   function key(q) { var u = new URL(typeof q === 'string' ? q : q.url || String(q), window.location.href); u.hash = ''; return u.href; }
   function clean(e) {
     if (e && e.code === 'ROOM') { var full = new Error('No room left on this device'); full.name = 'QuotaExceededError'; return full; }
@@ -42,8 +46,10 @@
     return next.catch(function (e) { throw clean(e); });
   };
   Store.prototype.match = async function (q) {
-    var e = this.has.get(key(q));
-    if (!e) return undefined;
+    var u = key(q), e = this.has.get(u), hit = e && await this.read(e), now = this.has.get(u);
+    return hit || (now && now !== e ? this.read(now) : undefined);      // a new copy took its place while this one was read
+  };
+  Store.prototype.read = async function (e) {
     var r;
     try { r = await plainFetch(window.Capacitor.convertFileSrc(root + '/' + this.name + '/' + e.f)); } catch (x) { return undefined; }
     if (!r.ok) return undefined;                    // the file is gone: as if it had never been saved
@@ -52,14 +58,35 @@
     return new Response(b.slice(0, b.size, e.h['content-type'] || ''), { status: 200, headers: e.h });
   };
   Store.prototype.put = async function (q, answer) {
-    var me = this, u = key(q), h = {}, blob = await answer.blob(), text = await base64(blob), f = hash(u);
+    var me = this, u = key(q), h = {}, blob = await answer.blob(), text = await base64(blob), f = fresh(u);
     answer.headers.forEach(function (v, k) { if (/^(content-type|x-from|last-modified|etag)$/i.test(k)) h[k.toLowerCase()] = v; });
     return this.inTurn(async function () {
       if (byName[me.name] !== me) return;           // thrown away meanwhile
       for (var i = 0; i === 0 || i < text.length; i += PIECE) await A.native('storeWrite', { cache: me.name, file: f, data: text.slice(i, i + PIECE), first: i === 0 });
-      await A.native('storeCommit', { cache: me.name, file: f, size: blob.size, line: JSON.stringify({ u: u, f: f, n: blob.size, h: h }) });
-      me.has.set(u, { f: f, n: blob.size, h: h });
+      await me.commit(u, { f: f, n: blob.size, h: h });
     });
+  };
+  Store.prototype.commit = async function (u, e) {
+    var was = this.has.get(u), o = { cache: this.name, file: e.f, size: e.n, line: JSON.stringify({ u: u, f: e.f, n: e.n, h: e.h }) };
+    if (was && was.f !== e.f) o.old = was.f;
+    await A.native('storeCommit', o);
+    this.has.set(u, e);
+  };
+  // A map picture for a saved area, straight from its server into its file: it never passes through the page.
+  // Answers like fetch; saved() writes it into the list. Used by js/offline.js.
+  Store.prototype.fetch = async function (url, stop) {
+    var me = this, u = key(url), f = fresh(u), d;
+    try { d = await A.native('storeFetch', { url: u, cache: me.name, file: f }); } catch (e) { throw clean(e); }
+    if (stop && stop.aborted) { var end = new Error('stopped'); end.name = 'AbortError'; throw end; }
+    var h = new Headers(d.headers), type = h.get('content-type') || '', ok = d.status === 200;
+    return { ok: ok, status: d.status, headers: h, body: { size: d.size, type: type }, saved: function () {
+      return me.inTurn(async function () {
+        if (byName[me.name] !== me) return;
+        var keep = {};
+        ['content-type', 'last-modified', 'etag'].forEach(function (k) { if (h.get(k)) keep[k] = h.get(k); });
+        await me.commit(u, { f: f, n: d.size, h: keep });
+      });
+    } };
   };
   Store.prototype.keys = async function () { return Array.from(this.has.keys(), function (u) { return { url: u }; }); };
   Store.prototype.delete = function (q) {

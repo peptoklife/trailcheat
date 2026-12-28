@@ -75,6 +75,26 @@ function page(from, to, up) {
 }
 page('map.html', 'index.html', '');
 page('sources/index.html', 'sources/index.html', '/');
+// The page in the app names what the app uses (Apple 5.2.2): sources that are switched off go out of it.
+{
+  const f = join(OUT, 'sources', 'index.html');
+  let t = readFileSync(f, 'utf8');
+  const cut = (from, to, what) => { const a = t.indexOf(from), b = t.indexOf(to, a + 1); must(a > 0 && b > a, 'Sources: ' + what + ' not found'); t = t.slice(0, a) + t.slice(b); };
+  const entry = (id) => cut(`  <section class="source" id="${id}">`, t.indexOf('  <section class="source"', t.indexOf(`id="${id}"`)) < 0 ? '</main>' : '  <section class="source"', id);
+  const country = (id) => { cut(`  <h2 id="${id}">`, '  <h2 id="', id); cut(`    <a href="#${id}">`, '\n', id + ' link'); };
+  if (off.osip) entry('osip');
+  if (off.ada) entry('ada');
+  if (off.ontario) country('ontario-canada');
+  if (off.swisstopo) country('switzerland');
+  if (off.planetary) {
+    t = swap(t, 'https://planetarycomputer.microsoft.com/dataset/naip', 'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer', 'link to the NAIP photo');
+    t = swap(t, 'The sharp satellite photo outside Oregon, served by Microsoft Planetary Computer, with the US Geological Survey&#x27;s copy (NAIP Plus) as backup.', 'The sharp satellite photo, served by the US Geological Survey (NAIP Plus).', 'use of the NAIP photo');
+    t = swap(t, ' Microsoft&#x27;s server has terms of its own. <a href="https://planetarycomputer.microsoft.com/terms" target="_blank" rel="noopener">Read the terms</a>', ' <a href="https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map" target="_blank" rel="noopener">Read the terms</a>', 'terms of the NAIP photo');
+    t = swap(t, '<dd>USDA NAIP</dd>', '<dd>USGS, USDA, The National Map: Orthoimagery</dd>', 'credit of the NAIP photo');
+  }
+  must(!shut.some((h) => t.includes('https://' + h)), 'Sources still names a switched-off server');
+  writeFileSync(f, t);
+}
 
 let bytes = 0, count = 0;
 (function walk(d) {

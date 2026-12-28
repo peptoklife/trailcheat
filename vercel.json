@@ -1,4 +1,5 @@
 {
+  "git": { "deploymentEnabled": { "apps": false } },
   "cleanUrls": true,
   "redirects": [
     { "source": "/", "has": [{ "type": "host", "value": "www.trailcheat.com" }], "destination": "https://trailcheat.com/", "permanent": true },

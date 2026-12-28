@@ -2,19 +2,22 @@
   "name": "trailcheat-app",
   "private": true,
   "version": "0.1.0",
-  "description": "Trailcheat for iPhone and Android: the website's own files in a shell, with real files for saved areas",
+  "description": "Trailcheat for iPhone and iPad (Android later): the website's own files in a shell, with real files for saved areas",
   "type": "module",
   "scripts": {
     "copy": "node copy-site.mjs",
-    "test": "node copy-site.mjs && node test/app.test.cjs"
+    "test": "node copy-site.mjs && node test/app.test.cjs",
+    "ios": "node copy-site.mjs && cap sync ios"
   },
   "dependencies": {
-    "@capacitor/android": "9.2.1",
     "@capacitor/core": "9.2.1",
-    "@capacitor/ios": "9.2.1"
+    "@capacitor/ios": "9.2.1",
+    "trailcheat-native": "file:./native"
   },
   "devDependencies": {
     "@capacitor/cli": "9.2.1"
   },
-  "engines": { "node": ">=24" }
+  "engines": {
+    "node": ">=24"
+  }
 }

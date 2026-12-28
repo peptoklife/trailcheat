@@ -6,3 +6,11 @@ test/out/
 *.p8
 *.p12
 *.mobileprovision
+native/kit/.build/
+ios/App/App/public/
+ios/App/App/capacitor.config.json
+ios/App/App/config.xml
+ios/App/build/
+ios/App/DerivedData/
+**/Package.resolved
+**/xcuserdata/

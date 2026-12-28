@@ -3738,12 +3738,13 @@
       if (e.geolocateSource || !opening || hasFix) return;
       if (map.getCenter().distanceTo(from) > 1 || Math.abs(map.getZoom() - zoomed) > 0.05) { opening = false; stopTracking(); }
     });
-    (function start() {
+    var start = function () {
       if (map.getCenter().distanceTo(from) > 1 || following) return;       // moved already, or asked for by hand
       if (!geo._setup) { if (tries++ < 50) setTimeout(start, 200); return; }      // the control asks the browser first (MapLibre is pinned)
       opening = true;
       geo.trigger();
-    })();
+    };
+    if (APP) APP.located(start); else start();       // the phone app asks only when somebody taps for it
   }
 
   // ---- Small messages --------------------------------------------------------

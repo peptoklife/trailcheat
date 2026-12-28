@@ -205,7 +205,7 @@
   }
   function stopped() { var e = new Error('stopped'); e.name = 'AbortError'; return e; }
   var nextStart = 0;
-  async function get(url, job, own) {
+  async function get(url, job, own, into) {      // into: in the app, the folder a picture is saved in, straight from its server
     // Match the worker's saved-picture lookup before reserving a network slot.
     // The caller still writes an independent copy in the destination area.
     if (!own && !job.stop.signal.aborted) {
@@ -228,7 +228,7 @@
       if (job.stop.signal.aborted) throw stopped();
       nextStart = performance.now() + GAP;
       var r = null;
-      try { r = await timed(url, 60000, !own ? {} : url.indexOf(ROOT) === 0 ? { headers: OURS, cache: 'no-cache' } : { cache: 'no-store' }, job.stop.signal); } catch (e) { /* below */ }
+      try { r = into && into.fetch ? await into.fetch(url, job.stop.signal) : await timed(url, 60000, !own ? {} : url.indexOf(ROOT) === 0 ? { headers: OURS, cache: 'no-cache' } : { cache: 'no-store' }, job.stop.signal); } catch (e) { if (e.name === 'QuotaExceededError') throw e; /* else below */ }
       if (job.stop.signal.aborted) throw stopped();
       if (r && r.ok && r.body.size && (own || /^image\//.test(r.body.type))) { job.fails = 0; return r; }
       if (!(await signal())) {           // no signal: wait for it, and do not count this try
@@ -255,6 +255,7 @@
     if (broke) throw broke;
   }
   function put(cache, url, r, from) {
+    if (r.saved) return r.saved();
     var h = from ? { 'X-From': from } : {};
     r.headers.forEach(function (v, k) { if (!/^(content-encoding|content-length|vary|set-cookie|age)$/i.test(k)) h[k] = v; });
     return cache.put(url, new Response(r.body, { headers: h }));
@@ -343,7 +344,7 @@
       var cache = await caches.open('bcm-area-' + rec.id), left = await count(rec);
       job.step = 'pictures'; job.all = rec.total; job.done = rec.total - left.length; job.start = job.done; job.began = Date.now(); draw();
       await each(left, async function (p) {
-        var r = await get(p.url, job, false);
+        var r = await get(p.url, job, false, cache);
         if (!r) return;
         await put(cache, p.url, r);
         rec.bytes += r.body.size;

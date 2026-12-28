@@ -117,11 +117,13 @@
   // ---- Record my track ------------------------------------------------------
   // Off until the visitor starts it. Points are kept in this browser only and never sent. A web page cannot
   // follow a phone whose screen is locked, so the screen is kept on while recording and the page says so.
+  // In the phone app (app/) the phone itself records, also with the screen off: this page only shows what it has.
+  var phone = window.TRAILCHEAT_APP && window.TRAILCHEAT_APP.track;
   var trk = { on: false, watch: null, lock: null, segs: [], held: 0 }, tbar = $('track-bar'), tout = $('track-out');
   function store(k, v) {
     try { if (v === null) window.localStorage.removeItem(k); else window.localStorage.setItem(k, v); return true; } catch (e) { return false; }
   }
-  try {
+  if (!phone) try {
     trk.segs = JSON.parse(window.localStorage.getItem('track') || '[]').filter(function (s) {
       return Array.isArray(s) && s.every(function (p) { return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]); });
     });
@@ -129,6 +131,7 @@
   B.lines.track = function () { return trk.segs.filter(function (s) { return s.length > 1; }).map(function (s) { return s.map(function (p) { return [p[0], p[1]]; }); }); };
   function count() { return trk.segs.reduce(function (n, s) { return n + s.length; }, 0); }
   function saveTrack() {
+    if (phone) return;
     if (store('track', JSON.stringify(trk.segs))) trk.held = 0;
     else B.toast('This browser has no room to save more track. Save it to a file now.', true);
   }
@@ -145,7 +148,7 @@
     var m = 0;
     trk.segs.forEach(function (s) { for (var i = 1; i < s.length; i++) m += metres(s[i - 1], s[i]); });
     tout.textContent = (trk.on ? 'Recording: ' : 'Track saved on this device: ') + B.units.distance(m, 2) + ', ' + count() + (count() === 1 ? ' point.' : ' points.') +
-      (trk.on ? ' Keep this page open: recording pauses if the screen locks or you switch apps.' : '');
+      (!trk.on ? '' : phone ? ' It goes on with the screen locked. Closing the app ends it.' : ' Keep this page open: recording pauses if the screen locks or you switch apps.');
     if (!trk.on) $('track-stop').textContent = 'Keep recording';
     tbar.hidden = !trk.on && !count();
   }
@@ -162,6 +165,7 @@
   var trackClock;
   if ($('phone-record')) $('phone-record').addEventListener('click', startTrack);
   function stopTrack() {
+    if (phone) { phone.stop(); return; }
     clearInterval(trackClock);
     delete $('track-stop').dataset.elapsed;
     trk.on = false;
@@ -172,17 +176,22 @@
     saveTrack();
     drawTrack();
   }
+  function runClock(started) {
+    clearInterval(trackClock);
+    $('track-stop').textContent = 'Stop';
+    function tick() {
+      var seconds = Math.max(0, Math.floor((Date.now() - started) / 1000));
+      $('track-stop').dataset.elapsed = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    }
+    tick();
+    trackClock = setInterval(tick, 1000);
+  }
   function startTrack() {
     if (trk.on) return;
+    if (phone) { phone.start().catch(function (e) { B.toast(e.message, true); }); return; }
     if (!navigator.geolocation) { B.toast('This device does not share its location with web pages.', true); return; }
     trk.on = true;
-    $('track-stop').textContent = 'Stop';
-    $('track-stop').dataset.elapsed = '0:00';
-    var started = Date.now();
-    trackClock = setInterval(function () {
-      var seconds = Math.floor((Date.now() - started) / 1000);
-      $('track-stop').dataset.elapsed = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
-    }, 1000);
+    runClock(Date.now());
     trk.segs.push([]);
     trk.watch = navigator.geolocation.watchPosition(function (g) {
       if (!trk.on || !trk.segs.length) return;                       // a late answer after Stop or Delete
@@ -219,12 +228,21 @@
       return;
     }
     clearTimeout(sure); sure = null; b.textContent = 'Delete';
+    if (phone) { phone.clear(); return; }
     if (trk.on) stopTrack();
     trk.segs = [];
     store('track', null);
     drawTrack();
   });
   if (count()) drawTrack();
+  if (phone) phone.follow(function (t) {                             // at the start, at every change, and when the app comes back to the front
+    var was = trk.on;
+    trk.on = t.on; trk.segs = t.segs;
+    if (t.on && !was) runClock(t.since * 1000);
+    if (!t.on) { clearInterval(trackClock); delete $('track-stop').dataset.elapsed; }
+    if (t.said) B.toast(t.said, true);
+    drawTrack();
+  });
 
   // ---- GPX or KML in: show a track or waypoints from another app, on this device only --
   var file = $('tool-gpx-file'), shownLines = [];

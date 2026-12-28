@@ -1,10 +1,10 @@
 // The app's web side in WebKit, with a stand-in for the phone. Uses the real map servers, gently: one 3 x 3 mile topo save.
 // PLAYWRIGHT=<folder of playwright> PLAYWRIGHT_BROWSERS_PATH=<browsers> node app/test/app.test.cjs
-// Three parts that do not need each other, each with its own phone and files, run at the same time. One alone: app.test.cjs <online | saved | nothing>
+// Five parts that do not need each other, each with its own phone and files, run at the same time. One alone: app.test.cjs <online | saved | nothing | phone | cut>
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const { webkit, devices } = require(process.env.PLAYWRIGHT || 'playwright');
 const phone = require('./fake-phone.cjs');
-const PARTS = ['online', 'saved', 'nothing'], part = process.argv[2];
+const PARTS = ['online', 'saved', 'nothing', 'phone', 'cut'], part = process.argv[2];
 if (!part) {
   const { spawn } = require('child_process');
   Promise.all(PARTS.map((n) => new Promise((y) => { let s = ''; const p = spawn(process.execPath, [__filename, n]); p.stdout.on('data', (d) => { s += d; }); p.stderr.on('data', (d) => { s += d; });
@@ -21,8 +21,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
   const tel = await phone.start(www, path.join(out, 'data')), browser = await webkit.launch();
-  async function open(hash, signal) {
-    const context = await browser.newContext({ ...devices['iPhone 13'], serviceWorkers: 'block' });
+  async function open(hash, signal, as) {
+    const context = await browser.newContext({ ...devices['iPhone 13'], ...as, serviceWorkers: 'block' });
+    tel.calls.signal = signal;
     const seen = { asked: [], errors: [], through: 0 };
     await tel.attach(context);
     await context.route((u) => u.origin !== tel.root, (r) => { seen.asked.push(r.request().url()); if (seen.signal) { seen.through++; return r.continue(); } return r.abort('internetdisconnected'); });
@@ -55,7 +56,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await a.page.evaluate(() => { const l = document.createElement('a'); l.href = 'https://www.weather.gov/'; document.body.append(l); l.click(); const s = document.createElement('a'); s.href = 'downloads.html'; document.body.append(s); s.click(); });
     await wait(300); assert.deepStrictEqual(tel.calls.opened, ['https://www.weather.gov/', 'https://trailcheat.com/downloads.html']);
     await a.page.evaluate(() => { const s = document.createElement('a'); s.href = '/sources'; document.body.append(s); s.click(); });
-    await a.page.waitForURL('**/sources/index.html'); assert.match(await a.page.title(), /Sources/);
+    await a.page.waitForURL('**/sources/index.html'); assert.match(await a.page.title(), /Sources/); const said = await a.page.evaluate(() => document.querySelector('main').innerText);
+    assert(!/Planetary|OSIP|Ada County Highway|swisstopo|Ontario/.test(said), 'names a source the app does not use'); assert.match(said, /NAIP Plus/);
     await a.page.click('a[href="/map"]'); await a.page.waitForURL('**/index.html'); await a.page.waitForFunction(() => window.BCM && window.BCM.held);
   });
   await a.context.close();
@@ -85,6 +87,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await a.page.waitForFunction(() => /Saved in full/.test(document.querySelector('.offline-card').textContent), null, { timeout: 300000 });
     return a.page.textContent('.offline-item');
   });
+  await check('pictures went straight into their files, not through the page', async () => { assert(tel.calls.fetched > 50, 'only ' + tel.calls.fetched); assert(tel.calls.writes < tel.calls.fetched, tel.calls.writes + ' writes'); return tel.calls.fetched + ' pictures, ' + tel.calls.writes + ' other pieces'; });
   await a.context.close();
 
   // ---- Browser storage wiped, no signal at all
@@ -135,6 +138,10 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await check('with signal and nothing saved: no such line', async () => assert.strictEqual(await a.page.evaluate(() => document.querySelector('.offline-note').hidden), true));
   await a.context.close();
   // What the native side must refuse: names that lead out of the folder of the saved areas. The same list is for the iPhone and Android code.
+  await check('no signal: Search still finds an airport from the list the app came with', async () => {
+    a = await open('', false);
+    const n = await a.page.evaluate(async () => { const d = await (await fetch('layers/airports/index.json')).json(); return (d.airports || []).length; }); await a.context.close(); assert(n > 20, n + ' airports'); return n + ' airports';
+  });
   await check('files outside the saved areas are refused', async () => {
     a = await open('', false);
     const got = await a.page.evaluate(async () => { const n = (m, o) => window.TRAILCHEAT_APP.native(m, o).then(() => 'let through', () => 'refused'), f = '0'.repeat(28), out = [];
@@ -142,6 +149,91 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       for (const x of ['../../kept.json', 'index', '', f + '/..']) out.push(await n('storeWrite', { cache: 'bcm-meta', file: x, data: '', first: true }), await n('storeRemove', { cache: 'bcm-meta', file: x, line: '{}' }));
       return out; });
     assert.deepStrictEqual(got.filter((x) => x !== 'refused'), []); await a.context.close(); return got.length + ' tries';
+  });
+  }
+  // ---- Closed at the worst moment
+  if (part === 'cut') {
+  const get = (p) => p.evaluate(async () => { const c = await caches.open('bcm-meta'), r = await c.match('saved-areas'); return r ? r.text() : 'nothing'; });
+  const put = (p, t) => p.evaluate(async (x) => { const c = await caches.open('bcm-meta'); return c.put('saved-areas', new Response(x)).then(() => 'saved', () => 'cut'); }, t);
+  const dir = path.join(out, 'data', 'offline', 'bcm-meta'), again = async () => { await a.context.close(); a = await open('', false); };
+  a = await open('', false);
+  await check('closed while a newer copy takes the place of an older one: the older one still counts', async () => {
+    assert.strictEqual(await put(a.page, '["one"]'), 'saved'); tel.calls.crash = true; assert.strictEqual(await put(a.page, '["one","two, longer"]'), 'cut'); tel.calls.crash = false;
+    await again(); assert.strictEqual(await get(a.page), '["one"]'); assert.strictEqual(fs.readdirSync(dir).length, 2);
+    assert.strictEqual(await put(a.page, '["one","two"]'), 'saved'); await again(); assert.strictEqual(await get(a.page), '["one","two"]'); assert.strictEqual(fs.readdirSync(dir).length, 2);
+  });
+  await check('half a line at the end of the list does not eat the next one', async () => {
+    fs.appendFileSync(path.join(dir, 'index'), '{"u":"http://x/saved-ar'); await again(); assert.strictEqual(await get(a.page), '["one","two"]');
+    await put(a.page, '["three"]'); await again(); assert.strictEqual(await get(a.page), '["three"]');
+  });
+  await check('what is written while the app is being left is in the file at once', async () => {
+    await wait(700); await a.page.evaluate(() => { window.addEventListener('pagehide', () => localStorage.setItem('last-bit', 'here')); window.dispatchEvent(new Event('pagehide')); }); await wait(150);
+    assert.strictEqual(JSON.parse(fs.readFileSync(path.join(out, 'data', 'kept.json'), 'utf8'))['last-bit'], 'here');
+  });
+  await check('a PDF map opens over the app, never instead of it', async () => {
+    await a.page.evaluate(() => { const l = document.createElement('a'); l.href = 'https://github.com/peptoklife/trailcheat/releases/download/maps-v4/x.pdf'; l.download = ''; document.body.append(l); l.click(); }); await wait(300);
+    assert.deepStrictEqual(tel.calls.opened, ['https://github.com/peptoklife/trailcheat/releases/download/maps-v4/x.pdf']); assert(a.page.url().startsWith(tel.root));
+  });
+  await a.context.close();
+  }
+  // ---- Location, the track, PDF maps and opened files: the phone's own parts
+  if (part === 'phone') {
+  const at = (n) => ({ lat: 44.8097 + n * 0.001, lon: -118.4175, accuracy: 5, altitude: 1400, time: Date.now() }), T = Math.floor(Date.now() / 1000);
+  const point = (n) => tel.track.lines.push(`[-118.417500,${(44.8097 + n * 0.001).toFixed(6)},${T + n},1400]`);
+  const says = (p, re) => p.waitForFunction((s) => new RegExp(s).test(document.body.innerText), re.source, { timeout: 15000 });
+  tel.geo.answer = 'granted';
+  a = await open('', true); await a.page.waitForFunction(() => window.BCM.map.style._loaded);
+  await check('the app opens without a question for the location', async () => { await wait(1500); assert.strictEqual(tel.calls.asked, 0); assert.strictEqual(tel.geo.on, false); });
+  await check('one question for the location, however many ask', async () => {
+    const p = a.page.evaluate(() => Promise.all([1, 2, 3].map(() => new Promise((y, n) => navigator.geolocation.getCurrentPosition((g) => y(g.coords.latitude), (e) => n(new Error('code ' + e.code)), { timeout: 20000 })))));
+    await wait(800); assert.strictEqual(tel.geo.on, true); await tel.send(a.page, 'position', at(0)); assert.deepStrictEqual(await p, [44.8097, 44.8097, 44.8097]);
+    assert.strictEqual(tel.calls.asked, 1); assert.strictEqual(await a.page.evaluate(async () => (await navigator.permissions.query({ name: 'geolocation' })).state), 'granted');
+  });
+  await check('location turned off in Settings while following: said once, and the phone stops looking', async () => {
+    await a.page.evaluate(() => { window.codes = []; navigator.geolocation.watchPosition(() => window.codes.push(0), (e) => window.codes.push(e.code)); }); await wait(300);
+    await tel.send(a.page, 'position', at(1)); await tel.send(a.page, 'lost', {}); tel.geo.state = 'denied'; await tel.send(a.page, 'access', tel.access()); await tel.send(a.page, 'position', at(2)); await wait(300);
+    assert.deepStrictEqual((await a.page.evaluate(() => window.codes)).slice(-3), [0, 2, 1]); assert.strictEqual(tel.geo.on, false);
+  });
+  await check('the first recording is explained first, and Cancel starts nothing', async () => {
+    await a.page.click('#tools-open'); await a.page.click('#tool-track'); await a.page.waitForSelector('.app-ask[open]'); await a.page.screenshot({ path: out + '/record.png' }); assert.match(await a.page.textContent('.app-ask'), /even with the screen off/);
+    for (const b of await a.page.locator('.app-ask button').all()) assert((await b.boundingBox()).height >= 44); await a.page.click('.app-ask button[value=no]'); await wait(300); assert.strictEqual(tel.track.on, false); assert.strictEqual(await a.page.locator('.app-ask').count(), 0);
+  });
+  await check('recording without permission says how to allow it', async () => { await a.page.click('#tools-open'); await a.page.click('#tool-track'); await a.page.click('.app-ask button[value=yes]'); await says(a.page, /Location is off for Trailcheat/); assert.strictEqual(tel.track.on, false); });
+  await check('approximate location: no track, and it says why', async () => { Object.assign(tel.geo, { state: 'granted', precise: false }); await a.page.click('#tools-open'); await a.page.click('#tool-track'); await says(a.page, /needs your exact location/); tel.geo.precise = true; });
+  await check('the phone records, the page shows it', async () => {
+    await a.page.click('#tools-open'); await a.page.click('#tool-track'); await says(a.page, /goes on with the screen locked/);
+    for (let n = 0; n < 4; n++) { point(n); if (n % 2) await tel.send(a.page, 'track', tel.state()); } await says(a.page, /4 points/); assert.strictEqual(await a.page.textContent('#track-stop'), 'Stop');
+  });
+  await check('the system throws the page away in the middle: nothing lost, nothing twice', async () => {
+    point(4); point(5); await a.page.reload(); await a.page.waitForFunction(() => window.BCM && window.BCM.held); await says(a.page, /Recording: .* 6 points/);
+    point(6); await Promise.all([1, 2, 3].map(() => tel.send(a.page, 'track', tel.state()))); await says(a.page, /7 points/); await wait(300); assert.match(await a.page.textContent('#track-out'), /, 7 points/);
+    assert.strictEqual(await a.page.evaluate(() => window.BCM.lines.track()[0].length), 7);
+  });
+  await check('stop, and go on in a new piece', async () => {
+    await a.page.click('#track-stop'); await says(a.page, /Track saved on this device/); assert.strictEqual(tel.track.end, 'user'); await a.page.click('#track-stop'); await says(a.page, /Recording:/); point(20); point(21); await tel.send(a.page, 'track', tel.state());
+    await says(a.page, /9 points/); assert.deepStrictEqual(await a.page.evaluate(() => window.BCM.lines.track().map((s) => s.length)), [7, 2]);
+  });
+  await check('app closed while recording: said once, and the track is kept', async () => {
+    tel.end('closed'); await a.page.reload(); await a.page.waitForFunction(() => window.BCM && window.BCM.held); await says(a.page, /ended when the app was closed/); await says(a.page, /9 points/); await a.page.screenshot({ path: out + '/ended.png' });
+    await wait(500); await a.page.reload(); await a.page.waitForFunction(() => window.BCM && window.BCM.held); await says(a.page, /9 points/); assert(!/ended when the app was closed/.test(await a.page.evaluate(() => document.body.innerText)));
+  });
+  await check('delete takes the track off the phone', async () => { await a.page.click('#track-delete'); await a.page.click('#track-delete'); await a.page.waitForFunction(() => document.getElementById('track-bar').hidden); assert.strictEqual(tel.track.lines.length, 0); });
+  await check('PDF maps opens the phone\'s own viewer; the button is big enough', async () => {
+    await a.page.click('#tools-open'); const b = await a.page.locator('#tool-pdf').boundingBox(); assert(b.height >= 44, b.height + ' px'); await a.page.screenshot({ path: out + '/tools.png' }); await a.page.click('#tool-pdf'); await wait(200); assert.strictEqual(tel.calls.sheets, 1); await a.page.keyboard.press('Escape');
+  });
+  await check('a GPX file from Mail shows; one that is too big says so', async () => {
+    await tel.send(a.page, 'file', { name: 'ride.gpx', text: '<gpx><trk><trkseg><trkpt lat="44.8" lon="-118.4"/><trkpt lat="44.81" lon="-118.41"/></trkseg></trk></gpx>' }); await says(a.page, /Showing ride.gpx/); assert.strictEqual(await a.page.evaluate(() => window.BCM.lines.gpx().length), 1);
+    await tel.send(a.page, 'file', { name: 'big.gpx', problem: 'big' }); await says(a.page, /over 20 MB/);
+  });
+  await check('the screen stays on only while something holds it', async () => {
+    const got = await a.page.evaluate(async () => { window.l1 = await navigator.wakeLock.request('screen'); window.l2 = await navigator.wakeLock.request('screen'); await window.l1.release(); await window.l1.release(); return window.l2.released; }); assert.strictEqual(got, false); assert.strictEqual(tel.calls.awake, true);
+    await a.page.evaluate(() => window.l2.release()); assert.strictEqual(tel.calls.awake, false);
+  });
+  await check('no page errors', async () => assert.deepStrictEqual(a.seen.errors.filter((e) => !/due to access control checks/.test(e)), []));
+  await a.context.close();
+  for (const [w, h] of [[820, 1180], [1180, 820]]) await check('iPad ' + w + ' x ' + h, async () => {
+    a = await open('#at=44.8097,-118.4175', true, { viewport: { width: w, height: h }, userAgent: devices['iPad Pro 11'].userAgent }); await roads(a.page); await a.page.click('#tools-open'); await wait(1500); await a.page.screenshot({ path: `${out}/ipad-${w}.png` });
+    const b = await a.page.locator('#tool-pdf').boundingBox(); assert(b && b.x >= 0 && b.x + b.width <= w && b.height >= 44, JSON.stringify(b)); await a.context.close();
   });
   }
   await browser.close(); tel.stop();
