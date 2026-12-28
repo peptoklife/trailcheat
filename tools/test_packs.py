@@ -63,7 +63,7 @@ def test(root):
     # Only the areas whose files are here.
     rows = json.loads((ROOT / "layers/areas.json").read_bytes())
     (root / "layers/areas.json").write_text(json.dumps([a for a in rows if a["id"] in ("granite", "moab")]))
-    for name in ("sizes", "names", "towns"):
+    for name in ("sizes", "names", "towns", "famous", "permits"):
         shutil.copy(ROOT / "layers" / (name + ".json"), root / "layers")
     for name in (*build_sizes.PAGES, "favicon.svg", "manifest.webmanifest"):
         shutil.copy(ROOT / name, root)
@@ -76,7 +76,8 @@ def test(root):
         (root / "data/moab").mkdir(parents=True)
         shutil.copy(root / "layers/moab/creeks.json", root / "data/moab/creeks.geojson")
         (root / "data/moab/places.geojson").write_text('{"features":[]}')
-    shutil.copy(ROOT / "data/trail_names.json", root / "data")
+    for name in ("trail_names", "old_names"):
+        shutil.copy(ROOT / "data" / (name + ".json"), root / "data")
     fcc(root)
     before = granite()["packHashes"]
     folder = root / "layers/granite"
