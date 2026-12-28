@@ -115,7 +115,7 @@
     return hill.up;
   }
   // Where the ground ahead rises and would fill the picture, the view tilts by itself until the skyline is a third of the way down. A drag up or down by hand always wins, until the visitor stands somewhere else.
-  var usual = 0, byHand = false, tilting = 0;                // usual: where level ground sits, as a share of the height under the middle, so that it stays there when a phone is turned sideways
+  var usual = 0, byHand = false, tilting = 0, resting = 0;                // usual: where level ground sits, as a share of the height under the middle, so that it stays there when a phone is turned sideways
   function share() { return (Math.tan((look - AXIS) * RAD) + Math.tan(AXIS * RAD)) * cam.f / cam.h; }
   function upMost(wide) { return Math.max(Math.max(wide, STEEP) + AXIS - wide / 2, rise()); }      // how far up place() lets the view go without zoom
   function level() { return Math.min(upMost(lens()), Math.atan(Math.max(usual * cam.h / cam.f - Math.tan(AXIS * RAD), Math.tan((rise() - AXIS) * RAD) - cam.h / 6 / cam.f)) / RAD + AXIS); }
@@ -131,6 +131,9 @@
       if (t < 1) { turned(); tilting = requestAnimationFrame(step); } else { stale = true; place(true); soon(); }
     });
   }
+
+  // Turning with the phone, follow() brings the tilt along. When the readings stop, the rest of the way is made here: a phone on a table sends none.
+  function atRest() { clearTimeout(resting); resting = setTimeout(tiltUp, 500); }
 
   // ---- The camera
   function lens() {                        // a phone held upright sees too little to the sides with the map's own lens
@@ -375,7 +378,7 @@
     hill.key = line.key = '';              // finer or farther ground may have come: look at it anew
     settleEye();
     build();
-    if (!following) tiltUp();              // turning with the phone, follow() brings the tilt along
+    if (following) atRest(); else tiltUp();
     var half = Math.atan(cam.w / 2 / cam.f) / RAD + 12;
     lookedAt = head;
     stale = false;
@@ -491,6 +494,8 @@
     var to = norm(h + fix);
     if (Math.abs(turnBetween(head, to)) < 0.05) return;
     head = to;
+    cancelAnimationFrame(tilting);         // one hand on the tilt at a time
+    atRest();
     if (!byHand && mag === 1) look += (level() - look) * (first ? 1 : 0.12);      // as the phone turns, the tilt follows softly. The first reading turns at once, so the tilt does too
     first = false;
     turned();
@@ -782,7 +787,7 @@
     drag = null; hands = {};
     if (B.compass && B.compass.on() && !back.turned) B.compass.toggle();      // switched on for this view only. In 3D the compass button has another job: nobody could switch it off there
     tell();
-    clearTimeout(timer); clearTimeout(thinking); thinking = 0; cancelAnimationFrame(tilting);
+    clearTimeout(timer); clearTimeout(resting); clearTimeout(thinking); thinking = 0; cancelAnimationFrame(tilting);
     if (search) search.abort();
     search = null;
     B.closeSpot();
