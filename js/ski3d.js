@@ -11,7 +11,6 @@
   var small = Math.min(window.innerWidth, window.innerHeight) < 600;
   var RESORTS = small ? 1 : 2;             // drawn at once: Snowbird and Alta are neighbours
   var MOST = small ? 52000 : 110000;       // trees of one resort. Its file is in random order: fewer trees are a thinner forest, not a missing one
-  var PAD = 0.02;                          // degrees around a resort, about a mile: it is seen from there too
   var NEAR = small ? 450 : 900, BUILT = small ? 6000 : 20000;      // buildings: metres from a lift, and how many pieces at most. Park City's file has the whole town, 21 MB
   var CELL = 300;                          // metres: trees are kept in squares, so that those out of sight cost nothing
   var CLEAR = 45;                          // metres around the eye without trees, or one tree would be all there is to see
@@ -40,7 +39,7 @@
     // Tiles that do not come (the edge of a saved area, a weak signal) are filled from the wider ones, as the map draws its own ground then
     function read(z) {
       var k = Math.pow(2, DEM - z), holes = false;
-      return H.block(z, Math.floor(x0 / k), Math.floor(y0 / k), Math.ceil(x1 / k) + 1, Math.ceil(y1 / k) + 1).then(function (m) {
+      return H.block(z, Math.floor(x0 / k), Math.floor(y0 / k), Math.ceil(x1 / k) + 1, Math.ceil(y1 / k) + 1, stop).then(function (m) {
         H.forget(m);
         for (var y = 0, i = 0; y < h; y++) for (var x = 0; x < w; x++, i++) {
           if (all[i] > -9000) continue;
@@ -333,7 +332,7 @@
   }
 
   // ---- Lifts. The ski maps' own code works out where each cable hangs and which stations stand there; in 3D it draws them too.
-  var code = null, turns = 0;
+  var code = null, turns = 0, badKey = '';
   function cableCode() {
     if (!code) code = new Promise(function (ok, no) {
       if (window.SkiCable) { ok(); return; }
@@ -352,11 +351,11 @@
     var key = lifts.length ? ours.map(function (R) { return R.s.id; }).join() + '/' + ex : '', turn;
     if (key === cableKey) return;
     unhang();
-    if (!key) return;
+    if (!key || key === badKey) return;    // it failed just now: the flat lines stay, see look()
     cableKey = key; turn = ++turns;
     cableCode().then(function () {
       if (turn !== turns || cableKey !== key || !B.view3d.on()) return;      // another resort or height was asked for meanwhile
-      var made = [], me = { ex: ex, ready: false, gone: false, lifts: lifts };
+      var made = [], me = { ex: ex, ready: false, gone: false, lifts: lifts, key: key, names: ours.map(function (R) { return nameOf(R.s); }) };
       function ground(p) { var c = MC.fromLngLat(p), g = groundAt(c.x, c.y); return (g === null ? map.transform.elevation / ex : g) * ex; }
       var inner = window.SkiCable({ map: map, lifts: lifts, ground: ground, color: LEGEND.skiLift.color, signs: 'ski/app/img/' });
       inner.show(true);
@@ -365,48 +364,66 @@
         onAdd: function (m, gl) {
           me.gl = gl;
           // It was written for a page it never leaves. Here what it makes is written down, to give it back, and its layers get our names.
+          // Its pictures can arrive after 3D was left: from then on nothing it asks for reaches the graphics card.
           var noted = new Proxy(gl, { get: function (t, k) {
             var v = t[k];
-            return typeof v !== 'function' ? v : function () { var r = v.apply(t, arguments); if (/^create/.test(k)) { if (me.gone) t[k.replace('create', 'delete')](r); else made.push([k.replace('create', 'delete'), r]); } return r; };
+            return typeof v !== 'function' ? v : function () {
+              if (me.gone) return null;
+              var r = v.apply(t, arguments);
+              if (/^create/.test(k)) made.push([k.replace('create', 'delete'), r]);
+              if (k === 'linkProgram' && !t.getProgramParameter(arguments[0], t.LINK_STATUS)) me.broken = 'the lifts cannot be drawn on this graphics card';
+              return r;
+            };
           } });
-          inner.onAdd({ painter: map.painter, triggerRepaint: function () { map.triggerRepaint(); },
+          inner.onAdd({ painter: map.painter, triggerRepaint: function () { if (!me.gone) map.triggerRepaint(); },
             addSource: function (id, o) { if (!me.gone) map.addSource('ski3d-' + id, o); },
             addLayer: function (l) {
               if (me.gone) return;
               l.id = 'ski3d-' + l.id; l.source = 'ski3d-' + l.source;
               l.layout = { visibility: wantLifts() ? 'visible' : 'none' };
               map.addLayer(l, 'ski3d-lifts');
-              setTimeout(function () { if (!me.gone) { me.ready = true; inner.spans().forEach(function (L) { lower(L, ground); }); show(); } }, 0);
+              setTimeout(function () {
+                if (me.gone) return;
+                inner.spans().forEach(function (L) { lower(L, ground, lifts); });
+                me.ready = true; show();
+              }, 0);
             } }, noted);
+          if (me.broken) setTimeout(function () { if (!me.gone) fail(me.key, new Error(me.broken)); }, 0);
         },
-        onRemove: function () { me.gone = true; made.forEach(function (x) { me.gl[x[0]](x[1]); }); made = []; if (gear) { gear.free(); gear = null; } },
+        onRemove: function () { me.gone = true; lifts.length = 0; made.forEach(function (x) { me.gl[x[0]](x[1]); }); made = []; if (gear) { gear.free(); gear = null; } },
         render: function (gl, m) {
           if (!me.ready || !wantLifts()) return;
           if (!standing()) { inner.render(gl, m); return; }
           var e = eyeAt();
           if (!e || ex !== 1) return;
-          if (!gear || Math.hypot(gear.eye.x - e.x, gear.eye.y - e.y) > 1e-9) { if (gear) gear.free(); gear = ironwork(gl, inner.spans(), e); }
+          if (!gear || Math.hypot(gear.eye.x - e.x, gear.eye.y - e.y) > 1e-9) { if (gear) gear.free(); gear = null; try { gear = ironwork(gl, inner.spans(), e); } catch (x) { me.ready = false; setTimeout(function () { if (!me.gone) fail(me.key, x); }, 0); return; } }
           gear.draw(m);
         } };
       cable = me;
       map.addLayer(me.layer, map.getLayer('ski3d-trees') ? undefined : above());
       if (map.getLayer('ski3d-trees')) map.moveLayer('ski3d-lifts', 'ski3d-trees');
-    }).catch(function (e) { if (window.console) console.warn('ski3d: ' + e.message); if (turn === turns) { cableKey = ''; failed = Date.now(); say(); } });
+    }).catch(function (e) { if (turn === turns && cableKey === key) fail(key, e); });
+  }
+  function fail(key, e) {                  // no cables: the flat red lines come back, and it is said. Tried again at a later move
+    if (window.console) console.warn('ski3d: ' + e.message);
+    unhang();
+    badKey = key; failed = Date.now();
+    show();
   }
   function unhang() {
     cableKey = '';
     flatLifts([]);
     if (!cable) return;
-    cable.gone = true;
+    cable.gone = true; cable.lifts.length = 0;
     gone('ski3d-lifts'); gone('ski3d-stations');
     if (map.getSource('ski3d-stations')) map.removeSource('ski3d-stations');
     cable = null;
   }
   // The ski maps draw the usual tower at 1.5x, as their hills. Here it gets its usual real height (11 m, 7.5 m without chairs), or more where the cable would come too near the ground.
-  function lower(L, ground) {
+  function lower(L, ground, lifts) {
     if (!L.towers) return;
     var P = L.pts, less = L.f.properties.seats ? 5 : 3.5, room = L.f.properties.seats ? 6 : 4;
-    var c = cable.lifts[0].geometry.coordinates[0], at = MC.fromLngLat([c[0], c[1]]), unit = at.meterInMercatorCoordinateUnits();
+    var c = lifts[0].geometry.coordinates[0], at = MC.fromLngLat([c[0], c[1]]), unit = at.meterInMercatorCoordinateUnits();
     for (var i = 1; i < P.length - 1; i++) {
       var least = P[i][2] - less;
       [P[i - 1], P[i + 1]].forEach(function (o) {
@@ -626,8 +643,8 @@
     thinRuns(standing());
     around();
     hang();
-    var lifts = wantLifts(), on = lifts && cable && cable.ready;
-    flatLifts(on ? hung().map(function (R) { return nameOf(R.s); }) : []);
+    var lifts = wantLifts(), on = lifts && cable && cable.ready && cable.key === cableKey;      // only the cables that hang now hide a flat line, and only their own
+    flatLifts(on ? cable.names : []);
     [['ski3d-stations', lifts]].concat([].concat.apply([], here.map(function (R) { return [['ski3d-walls-' + R.s.id, wantBuildings()], ['ski3d-roofs-' + R.s.id, wantBuildings()]]; })),
       [['ski3d-credit', wantTrees() && here.some(function (R) { return R.trees; })]]).forEach(function (k) {
       if (map.getLayer(k[0]) && (map.getLayoutProperty(k[0], 'visibility') !== 'none') !== !!k[1]) map.setLayoutProperty(k[0], 'visibility', k[1] ? 'visible' : 'none');
@@ -662,7 +679,7 @@
     thinRuns(false);
     here.slice().forEach(drop);
     unhang();
-    failed = false;
+    failed = false; badKey = '';
     gone('ski3d-trees'); gone('ski3d-credit');
     if (map.getSource('ski3d-credit')) map.removeSource('ski3d-credit');
     clearNames();
@@ -670,20 +687,17 @@
   }
 
   // ---- Which resorts: those the middle of the map is in, or near
-  function away(s, c) {                    // degrees outside its box, and a little for how far from its middle
-    var x = s.box, k = Math.cos(c.lat * Math.PI / 180);
-    return Math.hypot(Math.max(0, x[0] - c.lng, c.lng - x[2]) * k, Math.max(0, x[1] - c.lat, c.lat - x[3])) + 1e-3 * Math.hypot((c.lng - (x[0] + x[2]) / 2) * k, c.lat - (x[1] + x[3]) / 2);
-  }
+  var away = B.skiAway;                    // js/map3d.js
   function look() {
     if (!B.view3d.on()) { if (here.length) clear(); return; }
     var c = map.getCenter(), z = map.getZoom();
     if (map.isMoving() && !standing()) return;
-    var want = z < 11.8 ? [] : B.ski.filter(function (s) { return away(s, c) < PAD * (here.some(function (R) { return R.s === s; }) ? 1.6 : 1); }).sort(function (a, b) { return away(a, c) - away(b, c); }).slice(0, RESORTS);
+    var want = z < 11.8 ? [] : B.ski.filter(function (s) { return away(s, c) < B.skiReach * (here.some(function (R) { return R.s === s; }) ? 1.6 : 1); }).sort(function (a, b) { return away(a, c) - away(b, c); }).slice(0, RESORTS);
     if (!want.length) { if (here.length) clear(); return; }
     var changed = false, late = Date.now() - 10000;
     here.slice().forEach(function (R) { if (want.indexOf(R.s) < 0 || R.lost && R.lost < late) { drop(R); changed = true; } });
     here.slice().forEach(function (R) { if (R.less && here.indexOf(R.less) < 0) { drop(R); changed = true; } });        // the neighbour that drew their common trees is gone: plant all of its own
-    if (failed && failed < late) failed = false;
+    if (failed && failed < late) { failed = false; badKey = ''; }
     want.forEach(function (s) { if (!here.some(function (R) { return R.s === s; })) bring(s); });
     if (changed) refresh(); else show();
   }

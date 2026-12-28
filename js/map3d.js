@@ -112,12 +112,24 @@
     document.dispatchEvent(new CustomEvent('bcm:view3d'));
     resort();
   }
+  // How far a spot is from a ski resort, in degrees of latitude: 0 inside its box, and a hair more the farther from its middle, so that of
+  // two neighbours the nearer one wins. The ONE measure for loading js/ski3d.js, for what it draws and for what is saved (js/offline.js).
+  B.skiReach = 0.02;                       // about a mile: a resort is seen from there too
+  B.skiAway = function (s, c) {
+    var x = s.box, k = Math.cos(c.lat * Math.PI / 180);
+    return Math.hypot(Math.max(0, x[0] - c.lng, c.lng - x[2]) * k, Math.max(0, x[1] - c.lat, c.lat - x[3])) + 1e-3 * Math.hypot((c.lng - (x[0] + x[2]) / 2) * k, c.lat - (x[1] + x[3]) / 2);
+  };
+  // Is any spot of a square within that reach? Measured without the hair, and at the latitude where a degree is shortest: rather once too often.
+  B.skiTouches = function (s, r) {
+    var x = s.box, k = Math.cos(Math.max(Math.abs(r[1]), Math.abs(r[3])) * Math.PI / 180);
+    return Math.hypot(Math.max(0, x[0] - r[2], r[0] - x[2]) * k, Math.max(0, x[1] - r[3], r[1] - x[3])) < B.skiReach;
+  };
   // At a ski resort: its lifts, buildings and trees (js/ski3d.js), loaded with the first look there and never without 3D.
   var asked = false;
   function resort() {
     if (!on || asked || !B.ski || map.getZoom() < 11.8) return;
     var c = map.getCenter();
-    if (!B.ski.some(function (s) { return c.lng > s.box[0] - 0.03 && c.lng < s.box[2] + 0.03 && c.lat > s.box[1] - 0.02 && c.lat < s.box[3] + 0.02; })) return;
+    if (!B.ski.some(function (s) { return B.skiAway(s, c) < B.skiReach; })) return;
     asked = true;
     var s = document.createElement('script');
     s.src = 'js/ski3d.js';

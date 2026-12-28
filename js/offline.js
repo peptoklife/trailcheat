@@ -129,9 +129,9 @@
     layers.forEach(function (id) {
       grid.byId.get(id).files.forEach(function (f) { if (f !== 'places') out.push('layers/' + id + '/' + f + '.json'); });
     });
-    // A ski resort in the saved square: its lifts, trees and buildings for 3D (js/ski3d.js), usually 1 to 4 MB
+    // A ski resort that 3D draws from somewhere in the saved square (the same reach, js/map3d.js): its lifts, trees and buildings for 3D (js/ski3d.js), usually 1 to 4 MB
     (B.ski || []).forEach(function (s) {
-      if (recs.some(function (r) { return s.box[0] < r.box[2] && s.box[2] > r.box[0] && s.box[1] < r.box[3] && s.box[3] > r.box[1]; })) SKI_FILES.forEach(function (f) { out.push(s.at + 'data/' + f); });
+      if (recs.some(function (r) { return B.skiTouches(s, r.box); })) SKI_FILES.forEach(function (f) { out.push(s.at + 'data/' + f); });
     });
     recs.forEach(function (rec) {
       (rec.glyphs || []).forEach(function (start) {
@@ -197,6 +197,9 @@
       await lc.put(ROOT + f, new Response(JSON.stringify(all), { headers: { 'Content-Type': 'application/json' } }));
       return true;
     }
+    // An area can be deleted while its files are renewed: they are not fetched any more then, and not put back
+    function unwanted() { return renewing && f.indexOf('ski/') === 0 && layerFiles(all, list).indexOf(f) < 0; }
+    if (unwanted()) return false;
     var hill = /^(ski\/[a-z0-9-]+\/)data\/(trees\.bin|buildings\.geojson)$/.exec(f), far = '';
     if (hill) {
       if (!skiFrom[hill[1]]) {
@@ -211,7 +214,9 @@
     if (had && had.headers.get('X-From') === from) return true;
     var r = await get(from || ROOT + f, job, true);
     if (renewing && !list.length) return false;       // the last saved area was deleted meanwhile: do not bring its files back
+    if (r && unwanted()) return false;
     if (r) await put(lc, ROOT + f, r, from);
+    if (r && unwanted()) await lc.delete(ROOT + f);
     return !!r;
   }
 

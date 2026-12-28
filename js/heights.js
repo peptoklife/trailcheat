@@ -21,23 +21,32 @@
     honest = Array.prototype.every.call(back, function (v, n) { return v === d.data[n]; });
     return honest;
   }
-  function tile(z, x, y) {
+  // leave: a signal of who asks. When everyone who asked has left before a piece is there, its download stops; who gives no signal always waits
+  function wait(p, leave) {
+    if (!leave) { p.stays = true; return p; }
+    p.asked = (p.asked || 0) + 1;
+    leave.addEventListener('abort', function () { if (--p.asked || p.stays) return; p.stop.abort(); if (kept.get(p.key) === p) kept.delete(p.key); }, { once: true });
+    return p;
+  }
+  function tile(z, x, y, leave) {
     var key = z + '/' + x + '/' + y, had = kept.get(key);
-    if (had) { kept.delete(key); kept.set(key, had); return had; }
+    if (had) { kept.delete(key); kept.set(key, had); return wait(had, leave); }
     var stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, 20000);
     var p = fetch(DEM + key + '.png', { signal: stop.signal }).then(function (r) { if (!r.ok) throw new Error(key); return r.blob(); })
       .then(function (b) { return createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); })
       .then(function (pic) {
+        if (stop.signal.aborted) throw new Error(key);
         var g = canvas(256, 256), out = new Float32Array(65536);
         g.drawImage(pic, 0, 0);
         var d = g.getImageData(0, 0, 256, 256).data;
         for (var i = 0; i < 65536; i++) out[i] = d[i * 4] * 256 + d[i * 4 + 1] + d[i * 4 + 2] / 256 - 32768;
         return out;
       }).finally(function () { clearTimeout(timer); });
+    p.stop = stop; p.key = key;
     kept.set(key, p);
-    p.catch(function () { kept.delete(key); });
+    p.catch(function () { if (kept.get(key) === p) kept.delete(key); });
     if (kept.size > KEEP) kept.delete(kept.keys().next().value);
-    return p;
+    return wait(p, leave);
   }
   // Pixels at zoom z, counted from the top left of the world map
   function px(z, lng, lat) {
@@ -47,17 +56,20 @@
   function metresPerPx(z, lat) { return 156543.034 * Math.cos(lat * Math.PI / 180) / Math.pow(2, z); }
 
   // One block of heights covering x0..x1, y0..y1 (pixels). missing: how many tiles did not come.
-  function block(z, x0, y0, x1, y1) {
+  function block(z, x0, y0, x1, y1, leave) {
+    if (leave && leave.aborted) return Promise.reject(new Error('left'));
     if (!readsTrue()) return Promise.reject(new Error('This browser hides picture data from pages, so the heights cannot be read here.'));
     var a = Math.floor(x0 / 256), b = Math.floor(y0 / 256), c = Math.floor(x1 / 256), d = Math.floor(y1 / 256);
     if ((c - a + 1) * (d - b + 1) > 64) return Promise.reject(new Error('That is too much ground at once. Zoom in.'));
     var w = (c - a + 1) * 256, h = (d - b + 1) * 256, all = new Float32Array(w * h).fill(-9999), jobs = [], missing = 0, top = -9999;
     for (var x = a; x <= c; x++) for (var y = b; y <= d; y++) (function (x, y) {
-      jobs.push(tile(z, x, y).then(function (t) {
+      jobs.push(tile(z, x, y, leave).then(function (t) {
+        if (leave && leave.aborted) return;
         for (var r = 0; r < 256; r++) all.set(t.subarray(r * 256, r * 256 + 256), ((y - b) * 256 + r) * w + (x - a) * 256);
       }, function () { missing++; }));
     })(x, y);
     return Promise.all(jobs).then(function () {
+      if (leave && leave.aborted) throw new Error('left');
       if (missing === jobs.length) throw new Error('The ground heights did not load. Check your signal and try again.');
       for (var i = 0; i < all.length; i++) if (all[i] > top) top = all[i];
       return { z: z, x: a * 256, y: b * 256, w: w, h: h, a: all, top: top, missing: missing };
