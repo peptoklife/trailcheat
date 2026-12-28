@@ -1044,6 +1044,7 @@ def places():
         rows = [r for r in rows if colorado.public_name(r[0]) == r[0]]
     rows = unconfirmed(rows, layer("trails"), layer("mvum_trails"))
     rows = [[now, *r[1:]] for r in rows if (now := old_names.fair(r[0], r[1], old_names.corners(r)))]
+    rows = [list(r) for r in dict.fromkeys(map(tuple, rows))]              # the USGS file holds some places twice, such as the Mesabi Range
     rows.sort(key=lambda r: r[0].lower())
     path = os.path.join(OUT, "places.json")
     with open(path, "w") as f:
