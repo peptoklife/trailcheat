@@ -109,9 +109,11 @@ def ways(lines, shut):
 def main():
     shut, _ = ground()
     print("closed ground:", round(shut.area / 1e6), "square km,", len(shut.geoms), "pieces")
-    county = [flat(unary_union([shape({"type": "LineString", "coordinates": p}) for p in f["geometry"]["paths"]]))
-              for f in fetch("county", COUNTY, "1=1", "ROAD_NAME")]
-    county = [g for g in county if g.distance(shut) < 40]
+    county = {}
+    for f in fetch("county", COUNTY, "1=1", "ROAD_NAME"):
+        g = flat(unary_union([shape({"type": "LineString", "coordinates": p}) for p in f["geometry"]["paths"]]))
+        if g.distance(shut) < 40:
+            county.setdefault((f["attributes"]["ROAD_NAME"] or "a county road").title(), []).append(g)
     with open(os.path.join(ROOT, "layers", "areas.json")) as f:
         areas = {a["id"]: a for a in json.load(f)}
     big = []
@@ -122,7 +124,9 @@ def main():
                 json.dump(ask(f"https://files.trailcheat.com/{areas[s]['from']}roads_added.json"), f)
         with open(path) as f:
             big += [flat(shape(x["geometry"])) for x in json.load(f)["features"] if x["properties"].get("kind") == "main"]
-    side, high = ways(county, shut), ways(big, shut)
+    named = [(n, w) for n in sorted(county) for w in ways(county[n], shut)]
+    roads, side, high = [n for n, _ in named], [w for _, w in named], ways(big, shut)
+    print("county roads:", sorted(set(roads)))
     rings = [[pairs(p.exterior)] + [pairs(r) for r in p.interiors] for p in shut.geoms]
     print("points of the outline:", sum(len(r) for p in rings for r in p), "| county roads:", len(side), "lines | main roads:", len(high), "lines")
     parts = []                                                 # the boxes around it: one for each part of the desert
@@ -135,14 +139,14 @@ def main():
     source = {"by": "BLM, West Mojave routes and the court order", "link": PAGE, "more": more, "read": READ, "ride": 1}
     alert = "West Mojave: BLM's routes in desert tortoise habitat are closed to off-highway recreation in any vehicle, by court order."
     rows = [
-        {"id": "west-mojave-tortoise", "area": "stoddardvalley", "names": ["*"], "box": around, "parts": parts, "shape": rings, "clear": high + side,
+        {"id": "west-mojave-tortoise", "area": "stoddardvalley", "names": ["*"], "box": around, "parts": parts, "shape": rings, "clear": high + side, "highways": len(high),
          "whom": "off-highway recreation, street-legal vehicles too",
          "rules": [["Closed", "Since March 24, 2026 a federal court order closes all BLM routes in this desert tortoise habitat to off-highway recreation in any vehicle, until further notice. "
                               "County roads and highways stay open to normal traffic. The edge used here is approximate: look at BLM's map.", "", LOOK, "look"]],
          "land": ["BLM land"], "alert": [[alert, "", LOOK, "look"]], **source},
-        {"id": "west-mojave-county-roads", "area": "stoddardvalley", "names": ["*"], "box": None, "way": side, "tight": 1,
-         "rules": [["County road", "It crosses BLM land where a court order closes all BLM routes to off-highway recreation in any vehicle. BLM says county roads stay open, but not for off-highway recreation. "
-                                   "The BLM routes that leave it are closed."]], **source},
+        {"id": "west-mojave-county-roads", "area": "stoddardvalley", "names": ["*"], "box": None, "way": side, "roads": roads, "tight": 1,
+         "rules": [["County road", "A county road: BLM says it stays open to normal traffic, but not for off-highway recreation. "
+                                   "Tracks beside it and BLM routes that leave it are closed: a court order closes all BLM routes here to off-highway recreation in any vehicle."]], **source},
     ]
     # The outline of this one is only in a brochure: a box read from BLM's map of September 30, 2026, and the words name the place.
     rand = {"id": "rand-mountains", "area": "ridgecrest", "names": ["*"], "box": [-117.925, 35.265, -117.615, 35.43],
