@@ -268,7 +268,7 @@
 
   // On a wide screen the corner of the card can be dragged to make the map bigger or smaller (the owner's ask, 27 Dec 2026).
   // The size is kept on the device; css/map-controls.css (--round) keeps it inside the window. Double-click: the usual size.
-  var held = null, LEAST = 160;
+  var held = null, LEAST = 180;             // smaller, and the corner would lie over the zoom button
   function resizeTo(px) {
     if (px) root.style.setProperty('--round', Math.round(Math.max(LEAST, Math.min(1400, px))) + 'px');
     else root.style.removeProperty('--round');
