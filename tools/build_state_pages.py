@@ -21,6 +21,8 @@ import check_first
 import forest_orders
 import place_facts
 from sources import NATIONAL_ONLY
+
+LATER = {"OH", "MD"}          # only corners of squares reach into them
 from state_pages_text import PLACES, STATES
 
 ROOT = place_facts.ROOT
@@ -286,6 +288,7 @@ LISTS = {"AZ": "the national forests in Arizona", "NM": "the national forests in
             "ID": "the national forests of southern Idaho, and Idaho Parks and Recreation’s list for the state"}
 # What js/county-closures.js holds. Not a list of the Forest Service's, so a sentence of its own.
 PASSES = {"CO": "The map has the winter closures of a few passes in the San Juan Mountains near Silverton and Telluride, and no other list of closures for Colorado."}
+SOME = {"TN", "NC", "VA"}       # the pages or the map name a few closures read by hand (Great Smoky Mountains, Old Rag): "not shown" would be wrong
 CLOSURES = {k: v for k, v in LISTS.items() if k in {s for r in forest_orders.SHOW for s in forest_orders.STATES[r]}}
 
 
@@ -293,7 +296,7 @@ def closures(states):
     has = [CLOSURES[s] for s in states if s in CLOSURES]
     also = "".join(" " + PASSES[s] for s in states if s in PASSES)
     if not has:
-        return "<strong>Most closures, and road conditions, are not shown.</strong>" + also if also else "<strong>Closures and road conditions are not shown.</strong>"
+        return "<strong>Most closures, and road conditions, are not shown.</strong>" + also if also or SOME & set(states) else "<strong>Closures and road conditions are not shown.</strong>"
     return f"<strong>Most closures, and road conditions, are not shown.</strong> The map has the Forest Service’s list of closure orders for {'; '.join(has)}. These lists do not hold every closure." + also
 
 
@@ -482,7 +485,7 @@ def place_page(p, index, facts, maps, towns):
     if lines:
         motor = f"""
   <h2>Longer motor trails here</h2>
-  <p>Class and dates as the agency lists them.{' ' + p['alert'] if 'alert' in p else ''} Tap the line on the map for the dates of your own vehicle: they can differ.</p>
+  <p>{"Tap a line on the map for what its record says." if 'alert' in p and not merge(facts, areas, "track") else "Class and dates as the agency lists them. Tap the line on the map for the dates of your own vehicle: they can differ."}{' ' + p['alert'] if 'alert' in p else ''}</p>
   <ul class="lines">
 {chr(10).join('    <li>' + x + '</li>' for _, x in lines)}
   </ul>"""
@@ -791,7 +794,7 @@ def main():
     for x in [p["areas"][0] for p in PLACES] + [a for p in PLACES for a in p["areas"]] + [s["go"] for s in STATES.values()]:
         if x not in ids:
             raise SystemExit(f"state_pages_text.py names the map square {x}, which layers/areas.json does not have")
-    new = {c for a in index for c in a["states"] if not a.get("country")} - set(STATES) - NATIONAL_ONLY
+    new = {c for a in index for c in a["states"] if not a.get("country")} - set(STATES) - NATIONAL_ONLY - LATER
     if new:
         print("The map has squares in states without a page: " + ", ".join(sorted(new)) + ". Add them to state_pages_text.py.")
     lost = sorted(set(STATES) - set(check_first.STATE)) + sorted({p["slug"] for p in PLACES} - set(check_first.PLACE))

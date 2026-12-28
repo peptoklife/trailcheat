@@ -31,11 +31,11 @@ OUT = areas.LAYERS
 KEEP = {
     # state, said, differ (idaho_parks.py): how Idaho Parks lists it, its remark, and what to say where two sources disagree
     # note: BLM's own words where it limits a route. open: BLM lists it as open to every motor vehicle. off: on BLM ground where only listed
-    # routes may be driven, and not listed. differs: OpenStreetMap says closed or private. via: whose land a well-known BLM route crosses where BLM has no record. also, part, about, url: trail_names.py
+    # routes may be driven, and not listed. differs: OpenStreetMap says closed or private. via: whose land a route on BLM's list crosses where that list does not speak (state S, private P, other O), or B: a gap in the list. also, part, about, url: trail_names.py
     "roads_added": ["mnr", "kind", "id", "name", "note", "open", "off", "differs", "via", "also", "part", "about", "url", "nameby", "by", "hike", "park", "src", "state", "said", "differ"],
-    "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "jeep", "wide", "undated", "park", "state", "said", "differ"],
-    "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "jeep", "wide", "undated", "park", "state", "said", "differ"],
-    "trails": ["uses", "org", "web", "onroad", "line", "name", "wilderness", "motor", "shut", "rating", "use", "note", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "park", "src", "state", "said", "differ"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
+    "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "jeep", "wide", "undated", "park", "part", "about", "url", "state", "said", "differ"],
+    "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "jeep", "wide", "undated", "park", "part", "about", "url", "state", "said", "differ"],
+    "trails": ["uses", "org", "web", "onroad", "line", "name", "wilderness", "motor", "shut", "rating", "use", "note", "via", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "park", "src", "state", "said", "differ"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
     "wilderness": ["name"],
     "creeks": ["name"],
     "lakes": ["name"],
@@ -307,11 +307,33 @@ def lines(g):
     return [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"] if g["type"] == "MultiLineString" else []
 
 
+MOTOR_NAME = re.compile(r"(?<!non-)(?<!non )\bmotori[sz]ed\b|\bOHV\b|\bATV\b|\bUTV\b", re.I)
+
+
+def named_motor(feats, given=False):
+    """"Maverick Motorized 655" is no hiking trail, though its source (USGS, OpenStreetMap, a state list) has no word on motors and the forest's motor route record lacks it.
+    Drawn as a motor trail nobody lists: dashed for a driver, never "listed open". Not in a wilderness.
+    given: once more for the names that trail_names.put() took from OpenStreetMap, too. Never a name that OpenStreetMap itself marks closed or private, nor a trail whose state record says no to every machine (nomotor, tools/fetch_trails.py)."""
+    shut = {trail_names.clean(n) for f in trail_names.load("osm_names") for n in [f["properties"].get("name") or ""] if trail_names.ASIDE.search(n)}
+    for f in feats:
+        p = f["properties"]
+        if not p.get("motor") and not p.get("nomotor") and not p.get("wilderness") and p.get("source") != "BLM" and any(MOTOR_NAME.search(n) and n not in shut for n in (p.get("name") or "", given and p.get("also") or "")) and not re.search(r"\bclosed\b|\bprivate\b|\bno[- ](motor|ohv|atv|utv)|\bpropos|\babandon", f"{p.get('name')} {p.get('also')} {p.get('note')} {p.get('status')}", re.I):
+            p["motor"], p["by"] = True, p.get("by") or ("USGS trail records" if p.get("source") == "USGS" else p.get("source") or "Trail records")
+            p.setdefault("about", "The name says motor vehicles use it. No record here says which ones, or when: ask the ranger district or land manager.")
+    return feats
+
+
 def not_motor(trails):
     """Hiking trails only: a trail that is also a motor route on the MVUM is drawn once, as the motor route.
 
     The trail data lists some motor trails too. Drawn in green over the MVUM line they hid its color.
     """
+    def number(v):          # a forest's trail numbers are its own: the same number is the same trail. "Dickey Bell OHV TRBL91" is the MVUM's TR91
+        return (re.search(r"\bTR[A-Z]*\d+[A-Z]?$", v or "") or [""])[0].replace("TRBL", "TR")
+    same, wide = {}, 250.0
+    for f in roads.on_photo(roads.load("mvum_trails")):
+        if number(f["properties"].get("id")):
+            same.setdefault(number(f["properties"]["id"]), []).extend(p for c in lines(f["geometry"]) for p in steps(c))
     cell, near = 30.0, set()
     for name in ("mvum_trails", "mvum_roads"):
         for f in roads.on_photo(roads.load(name)):
@@ -326,6 +348,11 @@ def not_motor(trails):
     keep, gone = [], 0
     for f in trails:
         pts = [p for c in lines(f["geometry"]) for p in steps(c)]
+        name = f["properties"].get("name") or ""                  # the same trail by its number, where it ran in an older record. Only one its own record calls
+        twin = same.get(number(name)) if re.search(r"\bOHV\b", name, re.I) or f["properties"].get("motor") else None      # a motor trail: a neighbor forest may use the number for a path
+        if twin and pts and all(any(abs(x - u) < wide and abs(y - v) < wide for u, v in twin) for x, y in pts):
+            gone += 1
+            continue
         if pts and sum(motor(x, y) for x, y in pts) > 0.8 * len(pts):
             gone += 1
         else:
@@ -439,7 +466,7 @@ def parking_and_boats(sites):
         out = [f for f in out if ontario.keep("sites", f["properties"])]
     for f in out:
         f["properties"]["name"] = roads.site_name(f["properties"].get("name"), f["properties"].get("icon"))
-    return out
+    return [f for f in out if not roads.lived_in(f["properties"].get("name"))]
 
 
 def sound(g):
@@ -512,11 +539,11 @@ def main():
                 {"type": "Feature", "geometry": f["geometry"], "moved": f.get("moved"),
                  "properties": {"kind": kind, "name": f["properties"].get("name") or f["properties"].get("ref"), "source": "OpenStreetMap"}}
                 for kind, group in (("other", roads.streets()), ("main", roads.mains())) for f in group]}
-            src["features"] = trail_names.put(utah.park_roads(src["features"]) if areas.UTAH else src["features"])
+            src["features"] = trail_names.whole(trail_names.across(trail_names.put(utah.park_roads(src["features"]) if areas.UTAH else src["features"])))
         elif name == "tax_lots":      # fitted to the ground in town, see fit_lots.py
             src = {"features": roads.load("tax_lots_fitted") or roads.load("tax_lots")}
         elif name == "trails":
-            src = {"features": trail_names.put(not_motor(roads.on_photo(roads.load(name))), trails=True)}
+            src = {"features": trail_names.across(named_motor(trail_names.put(named_motor(not_motor(roads.on_photo(roads.load(name)))), trails=True), True), trails=True)}
         elif name == "wilderness":
             src = {"features": separate(roads.load(name))}
         elif name in EXTRA:
@@ -545,6 +572,8 @@ def main():
                 src["features"] = roads.open_trails(src["features"])
         elif name == "mvum_trails":
             src["features"] = riding.named_mvum(src["features"])
+        if name.startswith("mvum"):
+            src["features"] = trail_names.numbered(src["features"])
         if parks and name in ("roads_added", "mvum_roads", "mvum_trails", "trails"):
             src["features"] = [{**f, "properties": dict(f.get("properties") or {})} for f in src["features"]]
             say = parks.mvum if name.startswith("mvum") else parks.road if name == "roads_added" else parks.trail
@@ -576,6 +605,8 @@ def main():
             if name in ("roads_added", "trails"):
                 p = {**p, "src": drawn_by(name, p)}
             props = {k: plain(p[k]) for k in keep if p.get(k) not in (None, "")}
+            if "Rcreation" in props.get("name", ""):      # BLM's own typing error at Little Sahara; its page has it right
+                props["name"] = props["name"].replace("Rcreation", "Recreation")
             if name == "mines" and re.fullmatch(r"(the )?(home|cabins?)", props.get("name", ""), re.I):      # a mine called Cabin must not read as somebody's
                 del props["name"]
             if name == "trails" and areas.ARKANSAS and re.match("Wolf Pen Gap", p.get("name") or ""):       # motor trails, all of them: the motor route layer has those in use
@@ -764,19 +795,35 @@ def places():
                 continue                      # a wilderness comes whole: a part of it far away belongs to another area's list
             n = n.title().replace("Atv", "ATV").replace("Ohv", "OHV").replace("'S ", "'s ") if n.isupper() else n
             rows.append([n, kind] + [round(v, 5) for v in box])
-    parks = {}                                # a park by its own name: "Hollister Hills", "Oceano Dunes"
+    parks, city = {}, set()                   # a park by its own name: "Hollister Hills", "Oceano Dunes"
     for f in layer("land"):
         p = f["properties"]
         name = p.get("name") or ""
         if name.endswith(", an open riding area") or name == "Johnson Valley Shared Use Area":      # "Johnson Valley OHV" is what people type
             name = name.replace(", an open riding area", " OHV riding area")
+        elif p.get("kind") == "BLM land" and name.endswith((" National Conservation Area", " National Monument")):      # "Red Rock Canyon"
+            pass
+        elif p.get("kind") == "Local government land" and name.endswith((" (City of Phoenix)", " (City of Scottsdale)", " (county park)")):      # tools/arizona.py, parks()
+            name = name.rsplit(" (", 1)[0]
+            city.add(name)
         elif p.get("kind") not in ("State park", "National Park Service land", "National park", "Conservation reserve", "Conservation area or local forest") and not str(p.get("kind")).startswith("Provincial park"):
             name = ""
         if name:
             xs, ys = zip(*[(q[0], q[1]) for q in flat(f["geometry"])])
             b = parks.setdefault(name, [min(xs), min(ys), max(xs), max(ys)])
             parks[name] = [min(b[0], *xs), min(b[1], *ys), max(b[2], *xs), max(b[3], *ys)]
-    rows += [[n, "Park"] + [round(v, 5) for v in b] for n, b in parks.items()]
+    for n in list(parks):                     # "Sand Mountain (Sand Hollow) OHV riding area": found by its second name too
+        two = re.fullmatch(r".+ \((.+)\) OHV riding area", n)
+        if two:
+            parks.setdefault(two[1] + " OHV riding area", parks[n])
+    rows += [[n, "Park"] + [round(v, 5) for v in b] for n, b in parks.items() if n not in city or max(b[2] - b[0], b[3] - b[1]) > 0.012]      # a city's: about a mile or more
+    systems = {}                    # Hatfield-McCoy: one row for each trail system besides its numbered trails, so that "Rockhouse" finds it
+    for n, kind, *b in rows:
+        m = re.match(r"Hatfield-McCoy (.+?) [\w-]*\d[\w-]*$", n) if kind == "Motor trail" else None
+        if m:
+            c = systems.setdefault(m[1] + ", Hatfield-McCoy trails", [b[0], b[1], b[-2], b[-1]])
+            systems[m[1] + ", Hatfield-McCoy trails"] = [min(c[0], b[0]), min(c[1], b[1]), max(c[2], b[-2]), max(c[3], b[-1])]
+    rows += [[n, "Route of several trails", *b] for n, b in systems.items()]
     extra = trail_names.rows(rows)
     best = {trail_names.plain(n) for r in extra for n in (r[0], r[0].split(" (")[0])}           # a well-known trail once, not again as "Road or street"
     rows = [r for r in rows if r[1] not in ("Road or street", "Hiking trail", "Motor trail") or trail_names.plain(r[0]) not in best]
@@ -786,7 +833,7 @@ def places():
     with open(os.path.join(areas.DATA, "places.geojson")) as f:
         for ft in json.load(f)["features"]:
             p, all_c, b = ft["properties"], flat(ft["geometry"]), areas.BOX
-            if roads.home(p["name"]):
+            if roads.home(p["name"]) or roads.lived_in(p["name"]):
                 continue
             if areas.NO_HOMES:
                 import colorado
