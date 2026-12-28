@@ -196,6 +196,10 @@ S("riding-seasons", "national", "Forest Service pages: riding seasons, hours and
   "Sand Lake, North and South Millican, McCubbins Gulch, Prospect, Little Rattlesnake, Indian Creek (Oregon and Washington); Interface and the Mendocino trails (California).",
   "Facts from public orders and pages, each read in full on the forest’s own page. The signed order and the signs decide.",
   None, "USDA Forest Service", "December 27, 2026", ("www.fs.usda.gov/r06", "www.fs.usda.gov/r05"), "Typed in by hand, in our own words; each entry links its page.", "not stated", "layers/permits.json")
+S("california-riding-parks", "CA", "California State Parks and BLM: hours and closures of riding areas", "https://ohv.parks.ca.gov/?page_id=1179",
+  "Hollister Hills, Hungry Valley, Carnegie, Clay Pit, Heber Dunes; Cement Flats and Osborne Overlook at the Imperial Sand Dunes; Walters Camp Road; the race closure of Johnson Valley.",
+  "Facts from public orders and pages, each read in full on the agency’s own page or in its signed order. The order and the signs decide.",
+  None, "California State Parks; Bureau of Land Management", "December 27, 2026", ("ohv.parks.ca.gov", "www.blm.gov/sites"), "Typed in by hand, in our own words; each entry links its page. Lists that change from day to day are linked, not copied.", "not stated", "layers/permits.json")
 S("county-passes", "CO", "San Miguel County and San Juan County: mountain passes", "https://www.sanmiguelcountyco.gov/406/Pass-Conditions",
   "Winter closures of Imogene, Black Bear, Ophir, Engineer, Cinnamon and Corkscrew passes, Last Dollar Road and San Juan County’s backcountry roads.",
   "Facts read on the counties’ pages; no terms for such use were found. San Juan County’s list (sanjuancounty.colorado.gov/road) was read on December 27, 2026.",
