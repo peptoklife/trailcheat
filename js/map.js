@@ -2695,8 +2695,9 @@
         dy = top - Math.max(minimum, Math.min(top, h - menu.offsetHeight - 92));
       }
       if (Math.abs(dx) + Math.abs(dy) > 1) {
-        map.once('moveend', checkMenu);
         map.panBy([dx, dy], { duration: 200 });
+        if (map.isMoving()) map.once('moveend', checkMenu);
+        else checkMenu();
       } else checkMenu();
     }
     function dismiss(e) {
@@ -3773,7 +3774,7 @@
     if (cells && !readCoords(text)) {
       if (late !== true) completeDirectory();
       if (!text) {
-        findNote.textContent = 'Loading places…';
+        findNote.textContent = directoryRequest ? 'Loading places…' : 'The full list did not load. Check your signal and try again.';
         findList.textContent = '';
         browseHead.hidden = true;
         return;
@@ -3886,6 +3887,7 @@
     clearTimeout(restTimer);
     step = 0;                                 // each opening asks again for what did not come, and for the areas now nearest
     if (!on) return;
+    directoryRetryAfter = 0;
     askedAll = '';
     lost.clear();
     if (!AREAS && ready) loadAreas();
