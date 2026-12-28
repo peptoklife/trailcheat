@@ -133,6 +133,7 @@
     var r = m.data;
     if (r.line) { judged(r); return; }
     if (r.id !== asked || !cur) return;
+    if (checkedDays !== routeDates().join()) { find(); return; }      // midnight came while the way was being worked out: its closures were those of yesterday
     if (r.error === 'long') { failed('That is too far for one leg of a trip. Add points on the way, or split the trip.'); return; }
     if (r.error || !r.legs) { failed(r.missing && r.missing.length ? 'The road files did not load. Check your signal and try again.' : 'There are no road records for planning here yet. A straight line is all this map can draw.'); if (!r.error) legs = cur.pts.slice(1).map(function (p) { return p.straight ? { straight: true } : { ok: false, why: 'none' }; }); show(); draw(); return; }
     legs = r.legs;
@@ -146,9 +147,9 @@
 
   // ---- Closures of layers/permits.json that the planner itself goes by ("shut", js/plan-worker.js). shutBy: { key: what is known }, or null: the list did not load
   var shutBy = null, shutOld = false, solved = '', MONTHLY = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  function said(d) {                    // "2027-05-31", "05-31", "04-sat1" or "04-sun1"
-    var m = /^(?:(\d{4})-)?(\d\d)-(sat1|sun1|\d\d)$/.exec(d || '');
-    return !m ? '' : m[3] === 'sat1' ? 'the first Saturday of ' + MONTHLY[m[2] - 1] : m[3] === 'sun1' ? 'the Sunday of the first weekend in ' + MONTHLY[m[2] - 1] : MONTHLY[m[2] - 1] + ' ' + +m[3] + (m[1] ? ', ' + m[1] : '');
+  function said(d) {                    // "2027-05-31", "05-31", "04-sat1", "04-sun1", "09-mon1" or "09-tue1"
+    var m = /^(?:(\d{4})-)?(\d\d)-(sat1|sun1|mon1|tue1|\d\d)$/.exec(d || '');
+    return !m ? '' : m[3] === 'sat1' ? 'the first Saturday of ' + MONTHLY[m[2] - 1] : m[3] === 'sun1' ? 'the Sunday of the first weekend in ' + MONTHLY[m[2] - 1] : m[3] === 'mon1' ? 'the first Monday of ' + MONTHLY[m[2] - 1] : m[3] === 'tue1' ? 'the day after the first Monday of ' + MONTHLY[m[2] - 1] : MONTHLY[m[2] - 1] + ' ' + +m[3] + (m[1] ? ', ' + m[1] : '');
   }
   function why(c, linked) {                     // whose word, until when, and when we read it
     var a = c.days[0], b = c.days[1], until = c.usual ? ' By the agency\u2019s own words it is usually open by ' + said(c.usual) + ', and may open earlier.' : a && /^\d\d-/.test(a) ? ' Every year from ' + said(a) + ' to ' + said(b) + '.' : b ? ' Until ' + said(b) + '.' : ' No opening day is given.';
@@ -178,14 +179,18 @@
     });
     return o;
   }
-  function thatDay() { var d = solved || dayOf(cur); return d === today() ? 'today' : 'on ' + said(d); }       // the day the route was made for, also past midnight
+  // The day the route was made for, also past midnight. Where the points lie in two time zones and it is closed on one of the two dates only (c.on), that date
+  function thatDay(c) {
+    var d = solved || dayOf(cur);
+    return c.on ? 'on ' + c.on.map(said).join(' and ') + ' (your trip lies in two time zones)' : d === today() ? 'today' : 'on ' + said(d);
+  }
   function shutNotes(o) {
     if (!shutBy) { note('The list of closures by parks and forests did not load. A road on this route may be closed: check before you go.', true); return; }
     if (shutOld) note('The newest list of closures by parks and forests could not be read. Closures may be missing here. Check with the park or forest before you go.', true);
-    o.inside.forEach(function (x) { shutNote(x[0] + ' lies in a closure: ' + shutBy[x[1]].name + ', closed ' + thatDay() + '. No route leads to that point. A straight line on the map is not a way in.', shutBy[x[1]]); });
-    o.over.forEach(function (k) { shutNote('Your straight line runs along a road or trail that is closed ' + thatDay() + ': ' + shutBy[k].name + '.', shutBy[k]); });
-    o.none.forEach(function (k) { shutNote('No route, because this is closed ' + thatDay() + ': ' + shutBy[k].name + '.', shutBy[k]); });
-    o.around.forEach(function (k) { shutNote('Left out, closed ' + thatDay() + ': ' + shutBy[k].name + '. This route goes around it.', shutBy[k]); });
+    o.inside.forEach(function (x) { shutNote(x[0] + ' lies in a closure: ' + shutBy[x[1]].name + ', closed ' + thatDay(shutBy[x[1]]) + '. No route leads to that point. A straight line on the map is not a way in.', shutBy[x[1]]); });
+    o.over.forEach(function (k) { shutNote('Your straight line runs along a road or trail that is closed ' + thatDay(shutBy[k]) + ': ' + shutBy[k].name + '.', shutBy[k]); });
+    o.none.forEach(function (k) { shutNote('No route, because this is closed ' + thatDay(shutBy[k]) + ': ' + shutBy[k].name + '.', shutBy[k]); });
+    o.around.forEach(function (k) { shutNote('Left out, closed ' + thatDay(shutBy[k]) + ': ' + shutBy[k].name + '. This route goes around it.', shutBy[k]); });
     Object.keys(o.maybe).forEach(function (k) { shutNote(doubt(shutBy[k], o.maybe[k]), shutBy[k]); });
   }
 
@@ -697,8 +702,9 @@
     var t = whole(), d = solved || dayOf(cur), said = Array.prototype.map.call(notes.children, function (n) { var a = n.querySelector('a'); return n.textContent + (a ? ' ' + a.href : ''); }).join(' ');
     var about = 'Planned for: ' + called2(cur.kind) + (d ? ', ' + d : '') + '. ' + said + (said ? ' ' : '') + words() + ' This is not the legal authority. ' +
       'Roads © OpenStreetMap contributors, Open Database License (ODbL) 1.0, opendatacommons.org/licenses/odbl/1-0/, with ' + (land() === 'CH' ? 'trail classes © swisstopo' : land() === 'ON' ? 'Ontario Trail Network and Ministry of Natural Resources records (Open Government Licence – Ontario)' : 'Forest Service and BLM records') + ' where they match.';
-    function shut(lines) { return B.permits && B.permits.closedGround(lines) ? 'CLOSED GROUND: ' : ''; }
-    var across = (!B.permits || !B.permits.ready() ? ['Not checked for permits, timed entry and closures.'] : B.permits.tripAlerts(t.lines, cur.kind, d)).concat('A straight line between two points, not a road or trail. Not checked on the ground.').join(' ');
+    var tripDay = cur.day || (solved && solved !== today() ? solved : '');      // '': today, at each place by its own time zone
+    function shut(lines) { return B.permits && B.permits.closedGround(lines, tripDay) ? 'CLOSED GROUND: ' : ''; }
+    var across = (!B.permits || !B.permits.ready() ? ['Not checked for permits, timed entry and closures.'] : B.permits.tripAlerts(t.lines, cur.kind, d).concat(B.permits.grounds(t.lines, tripDay))).concat('A straight line between two points, not a road or trail. Not checked on the ground.').join(' ');
     B.saveAs({ file: cur.name || 'trip', name: called(), desc: about, osm: true, words: 'Your points and the route, with its warnings. ' + (t.open ? 'A leg without a route is not in it.' : ''),
       points: cur.pts.map(function (p, i) { return { at: xy(p), name: letter(i) + (p.name ? ' ' + p.name : '') }; }),
       tracks: (t.roads.length ? [{ name: shut(t.roads) + called(), desc: about, segs: t.roads }] : []).concat(t.lines.length ? [{ name: shut(t.lines) + 'Straight lines, not a road or trail', desc: across, segs: t.lines }] : []) });
@@ -808,7 +814,7 @@
   function judged(r) {
     if (!going || r.id !== judging) return;
     var shut = [], maybe = [];
-    Object.keys(r.on).forEach(function (k) { var c = r.closures[k]; if (c) { if (r.on[k] === 'shut') shut.push(c.name + ' (page read ' + said(c.read) + ')'); else maybe.push(doubt(c)); } });
+    Object.keys(r.on).forEach(function (k) { var c = r.closures[k]; if (c) { if (r.on[k] === 'shut') shut.push(c.name + (c.on ? ', closed on ' + c.on.map(said).join(' and ') : '') + ' (page read ' + said(c.read) + ')'); else maybe.push(doubt(c)); } });
     going.closed = (shut.length ? 'Closed today, on your way: ' + shut.join('; ') + '. Plan the trip again. ' : '') + maybe.join(' ') + (r.known ? '' : ' Closures by parks and forests could not all be checked.');
     going.closedWarn = !!going.closed;
     tellWhere();
