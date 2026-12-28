@@ -373,9 +373,17 @@
       await copySite(job);
       AREAS = null;
       var all = await areas(), lc = await caches.open('bcm-layers'), files = layerFiles(all, [rec]), lost = 0;
+      var lists = {};
+      lists[NAMES] = 'place names';
+      lists[TOWNS] = 'towns';
+      lists[FAMOUS] = 'landmarks';
+      lists[WEIGHTS] = 'download sizes';
+      rec.missingLists = [];
       job.all = files.length;
       await each(files, async function (f) {
-        if (await saveLayer(lc, all, f, job)) { job.done++; draw(); } else if (f !== NAMES && f !== TOWNS && f !== FAMOUS && f !== WEIGHTS) lost++;
+        if (await saveLayer(lc, all, f, job)) { job.done++; draw(); }
+        else if (lists[f]) rec.missingLists.push(lists[f]);
+        else lost++;
       });
       lost += await saveGlyphs(lc, rec, job);
       if (!layersAt) layersAt = Date.now();
@@ -403,7 +411,7 @@
       await (await caches.open('bcm-meta')).delete(reserve);
       rec.missing = (await count(rec)).length;
       rec.date = Date.now();
-      rec.whole = !rec.problem && !rec.missing && !rec.layersLost;
+      rec.whole = !rec.problem && !rec.missing && !rec.layersLost && !rec.missingLists.length;
       await writeList();
     } catch (e) { rec.whole = false; rec.problem = rec.problem || 'room'; }
     if (lock) lock.release().catch(function () {});
@@ -667,6 +675,9 @@
     if (rec.missing === rec.total) return 'No pictures saved yet' + (rec.problem === 'room' ? ': this device or browser ran out of room.' : '.');
     if (rec.problem === 'room') return most + ': this device or browser ran out of room.';
     if (rec.problem === 'refused') return most + ': a map server stopped answering. Try again later.';
+    if (rec.missingLists && rec.missingLists.length) {
+      return (rec.missing ? most + '. ' : '') + 'Missing: ' + rec.missingLists.join(', ') + '. Tap Continue.';
+    }
     if (rec.missing) return most + '.';
     return 'Pictures saved, but some of the site or its layers are not. Tap Continue.';
   }
