@@ -3668,7 +3668,7 @@
         var kind = p[1], weight = destinationWeight.get(p) || 0;
         if (!/^(Hike|Riding place|Hiking trail|Motor trail|Bicycle|ATV trail|Motorcycle trail|4x4|BLM route|Motor route|Forest road|Road or trail|Route of several trails)/.test(kind) &&
             !(weight === 100 && /^(Summit|Gap|Ridge|Road or street|Pass)$/.test(kind))) return;
-        var distance = center.distanceTo([p[2], p[3]]);
+        var distance = window.BCM.math.metres([center.lng, center.lat], [p[2], p[3]]);
         var row = { p: p, area: area, distance: distance, rank: fromRules ? 2 : weight === 100 ? 3 : weight ? 0 : 1,
           length: !fromRules && weight > 0 && weight < 99 && /^(Hiking trail|Motor trail|Road or trail|Route of several trails)$/.test(kind) ? weight : 0 };
         if (distance <= radius) nearby.push(row);
