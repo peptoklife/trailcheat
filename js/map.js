@@ -436,8 +436,10 @@
     return onScreen(a) || (areaGrid.companions.get(a.id) || []).some(function (o) { return onScreen(o); });
   }
   function flatBounds() {
-    var c = map.getCenter(), el = map.getContainer(), world = 512 * Math.pow(2, map.getZoom());
-    var r = map.getBearing() * Math.PI / 180, cos = Math.abs(Math.cos(r)), sin = Math.abs(Math.sin(r)), w = el.clientWidth, h = el.clientHeight;
+    // MapLibre already knows the viewport size. Reading clientWidth here
+    // would force layout after a panel or status message changes on a pan.
+    var c = map.getCenter(), viewport = map.transform, world = 512 * Math.pow(2, map.getZoom());
+    var r = map.getBearing() * Math.PI / 180, cos = Math.abs(Math.cos(r)), sin = Math.abs(Math.sin(r)), w = viewport.width, h = viewport.height;
     var lng = (w * cos + h * sin) / 2 / world * 360, lat = (w * sin + h * cos) / 2 / world * 360 * Math.cos(c.lat * Math.PI / 180);
     return new maplibregl.LngLatBounds([c.lng - lng, c.lat - lat], [c.lng + lng, c.lat + lat]);
   }
