@@ -97,7 +97,7 @@ function lines(p, kind, d) {
   return !now ? 'closed' : /4x4s over 50 inches/.test(t) ? 'unknown' : 'open';
 }
 
-const twice = new Set(), hidden = new Set(), DAYS = [115, 520, 715, 1110], wrong = {}, routes = {}, shown = [];
+const twice = new Set(), hidden = new Set(), stricter = new Set(), DAYS = [115, 520, 715, 1110], wrong = {}, routes = {}, shown = [];
 let asked = 0, none = 0, unlike = 0;
 // The same route in the files of today: a square may have been built again since the sample was asked, so its place in the file can be another.
 function now(s) {
@@ -128,8 +128,9 @@ sample.forEach(s => {
     if (kind !== 'sedan') { got.filter = filter(p, kind, d); if (rec) got.planner = planner(rec, kind, d); }
     // A blank class on a day that every class with dates is shut: hidden on purpose, stricter than "unknown". Counted, not wrong.
     const dated = s.records.flatMap(r => ['passengervehicle', 'highclearancevehicle', 'fourwd_gt50', 'atv', 'motorcycle'].map(k => on(r[k + '_datesopen'], d))).filter(v => v !== null);
+    const idaho = /Idaho Parks lists less\. The stricter is shown/.test(raw.differ || '');      // on purpose, and the popup says so (tools/idaho_parks.py): counted, not wrong
     const off = want.has('unknown') && dated.length && !dated.includes(true);
-    Object.keys(got).forEach(k => { if (off && got[k] === 'closed') hidden.add(s); else if (!want.has(got[k])) (bad[k] = bad[k] || new Set()).add(kind + ': says ' + got[k] + ', record ' + t); });
+    Object.keys(got).forEach(k => { if (off && got[k] === 'closed') hidden.add(s); else if (idaho && got[k] === 'closed' && want.has('open')) stricter.add(s); else if (!want.has(got[k])) (bad[k] = bad[k] || new Set()).add(kind + ': says ' + got[k] + ', record ' + t); });
   }));
   if (!rec) unlike++;
   routes[s.why] = routes[s.why] || { asked: 0, wrong: 0 };
@@ -140,7 +141,7 @@ sample.forEach(s => {
     shown.push([s.state, s.area, s.layer, s.at.join(), raw.id, raw.symbol, JSON.stringify(raw), JSON.stringify(s.records[0])].join(' '));
   }
 });
-console.log(asked + ' routes compared, ' + none + ' with no record of that number at the service now, ' + unlike + ' that no road of the planner carries, ' + twice.size + ' on two records that differ (either is accepted), ' + hidden.size + ' hidden for a class without dates while all the others are shut');
+console.log(asked + ' routes compared, ' + none + ' with no record of that number at the service now, ' + unlike + ' that no road of the planner carries, ' + twice.size + ' on two records that differ (either is accepted), ' + hidden.size + ' hidden for a class without dates while all the others are shut, ' + stricter.size + ' shut on some days by Idaho Parks\' list');
 console.log(routes); console.log(wrong);
 
 // ---- The kept records, and the three against each other

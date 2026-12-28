@@ -20,7 +20,9 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import old_names
+import storage
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "place_facts.json")
@@ -29,8 +31,11 @@ RULES = "5"            # raise it when the counting below changes: every square 
 MILE = 1609.344
 
 
+HOMES = {}             # area -> its folder: the copy the site serves, not an older one (storage.home), filled by update()
+
+
 def load(area, kind):
-    path = os.path.join(ROOT, "layers", area, kind + ".json")
+    path = os.path.join(HOMES.get(area, os.path.join(ROOT, "layers", area)) or "", kind + ".json")
     if not os.path.exists(path):
         return []
     with open(path) as f:
@@ -329,6 +334,8 @@ def update(detailed, small=None, everything=False):
         with open(OUT) as f:
             old = json.load(f)
     facts, count, lost = {}, None, []
+    HOMES.update((a["id"], storage.home(a, ROOT)) for a in index)
+    here = lambda a: HOMES[a["id"]] and all(os.path.exists(os.path.join(HOMES[a["id"]], k + ".json")) for k in a["files"] if k in KINDS)
     for n, a in enumerate(index):
         if a.get("country"):
             continue                            # the counting knows American records only
@@ -336,7 +343,7 @@ def update(detailed, small=None, everything=False):
         if have and have["mark"] == now and (not more or "more" in have) and not everything:
             facts[a["id"]] = have
             continue
-        if not all(os.path.exists(os.path.join(ROOT, "layers", a["id"], k + ".json")) for k in a["files"] if k in KINDS):
+        if not here(a):
             lost.append(a["id"])                # in the storage, not on this computer: the last count stands
             if have:
                 facts[a["id"]] = have
@@ -350,7 +357,7 @@ def update(detailed, small=None, everything=False):
         have = old.get(key)
         if have and have["mark"] == now and not everything:
             facts[key] = have
-        elif all(os.path.exists(os.path.join(ROOT, "layers", i, k + ".json")) for i in ids for k in by_id[i]["files"] if k in KINDS):
+        elif all(here(by_id[i]) for i in ids):
             count = count or Counter()
             facts[key] = {"mark": now, "in": {i: count.area(by_id[i], True, box) for i in ids}}
         elif have:
