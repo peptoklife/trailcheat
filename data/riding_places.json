@@ -1,6 +1,6 @@
 {
 "sangabriels": [["Falls Road (Baldy Notch)", -117.6262, 34.27], ["Mount Wilson Toll Road", -118.0757, 34.203], ["San Dimas Experimental Forest", -117.7625, 34.1851]],
-"moab": [["Sand Flats Recreation Area", -109.5233, 38.5757], ["White Rim Trail", -109.78465, 38.43472]],
+"moab": [["Sand Flats Recreation Area", -109.5233, 38.5757], ["White Rim Trail", -109.78465, 38.43472], ["Island in the Sky", -109.88958, 38.39721, "Plain"]],
 "glamis": [["Imperial Sand Dunes", -115.13, 32.96], ["Imperial Sand Dunes Recreation Area", -115.13, 32.96], ["Glamis Dunes", -115.08, 32.97], ["Algodones Dunes", -115.1, 32.95]],
 "oceanodunes": [["Oceano Dunes State Vehicular Recreation Area", -120.627, 35.06], ["Oceano Dunes SVRA", -120.627, 35.06], ["Pismo Dunes", -120.628, 35.07]],
 "delta": [["Little Sahara Recreation Area", -112.375, 39.65], ["Little Sahara Sand Dunes", -112.375, 39.65]],
@@ -60,6 +60,16 @@
 "cranelake": [["Boundary Waters Canoe Area Wilderness", -91.2363, 48.069, "Wilderness"]],
 "uwharrie": [["Uwharrie OHV Trails", -80.07309, 35.40507]],
 "loganwv": [["Hatfield-McCoy Trails", -81.97369, 37.88173]],
-"animas": [["Ouray", -107.67146, 38.02278, "Town or place"]],
-"ocotillowells": [["Carrizo Impact Area", -116.05, 32.91, "Closed ground: do not enter"], ["Carrizo bombing range", -116.05, 32.91, "Closed ground: do not enter"]]
+"animas": [["Ouray", -107.67146, 38.02278, "Town or place"], ["Yankee Boy Basin", -107.77757, 37.99611, "Basin"]],
+"ocotillowells": [["Carrizo Impact Area", -116.05, 32.91, "Closed ground: do not enter"], ["Carrizo bombing range", -116.05, 32.91, "Closed ground: do not enter"]],
+"mammoth": [["Mammoth Hot Springs", -110.70877, 44.96786, "Spring"], ["Grand Prismatic Spring", -110.83828, 44.52522, "Spring"], ["Norris Geyser Basin", -110.70439, 44.72855, "Basin"], ["Grand Canyon of the Yellowstone", -110.40497, 44.91853, "Valley"], ["Lamar Valley", -110.28086, 44.9129, "Valley"], ["Hayden Valley", -110.5359, 44.64055, "Valley"]],
+"craterlake": [["Cleetwood Cove", -122.0802, 42.97441, "Bay"]],
+"northbend": [["Rattlesnake Ledge", -121.77846, 47.43622, "Bench"]],
+"alvord": [["Alvord Desert", -118.45603, 42.53545, "Plain"]],
+"hungryhorse": [["Jewel Basin", -113.92429, 48.17024, "Basin"]],
+"jackson": [["Cascade Canyon", -110.75148, 43.76687, "Valley"]],
+"leavenworth": [["Aasgard Pass", -120.82066, 47.4804, "Gap"]],
+"kernriver": [["Kern River", -118.4226, 35.75051, "Creek or river"]],
+"rasor": [["Rasor OHV Area", -116.1937, 35.079873, "Riding place: read its rules first"]],
+"elko": [["Lamoille Canyon", -115.36973, 40.63372, "Valley"]]
 }
