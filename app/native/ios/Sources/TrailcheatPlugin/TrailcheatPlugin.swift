@@ -30,7 +30,11 @@ public class TrailcheatPlugin: CAPPlugin, CAPBridgedPlugin {
   /// For the pictures of the cloud build (app/test/simulator.sh): opens a file, or a step on the page. In no app for a phone.
   private func pictures() {
     let o = ProcessInfo.processInfo.environment, file = o["SHOT_FILE"], page = o["SHOT_PAGE"]
-    if let page { DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in self?.webView?.evaluateJavaScript(page, completionHandler: nil) } }
+    func step() {                    // once, when the map is there: sent too early it is lost with the empty page
+      webView?.evaluateJavaScript("(function(){ var m = window.BCM && BCM.held && BCM.map; if (window.shot || !m || !m.style || !m.style._loaded) return !!window.shot; window.shot = true; setTimeout(function(){ \(page ?? "") }, 1500); return true; })()") { [weak self] r, _ in
+        if r as? Bool != true, self != nil { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { step() } } }
+    }
+    if page != nil { step() }
     if let file { DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.opened(URL(fileURLWithPath: file)) } }
   }
   #endif

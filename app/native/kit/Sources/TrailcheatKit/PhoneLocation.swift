@@ -18,7 +18,7 @@ public final class PhoneLocation: NSObject, LocationSource, CLLocationManagerDel
     m.activityType = .otherNavigation
     m.pausesLocationUpdatesAutomatically = false              // iOS would stop at a lunch break and not start again
     m.desiredAccuracy = kCLLocationAccuracyBest
-    m.distanceFilter = record ? 3 : kCLDistanceFilterNone
+    m.distanceFilter = kCLDistanceFilterNone                 // also while recording: standing still must not look like "no position". The track itself drops what is no real move
     m.allowsBackgroundLocationUpdates = record
     m.showsBackgroundLocationIndicator = record
     if #available(iOS 17.0, *) {

@@ -11,7 +11,8 @@ print('|'.join(max(d)[1:]) if d else '')")
 echo "$dev"; dev="${dev#*|}"
 xcrun simctl boot "$dev" || true; xcrun simctl bootstatus "$dev" -b > /dev/null
 xcrun simctl install "$dev" "$app"
-town() { xcrun simctl location "$dev" set 44.8097,-118.4175; }          # the middle of the town of Granite, the map's own start
+# A slow walk around the middle of the town of Granite, the map's own start: a position that stands still comes only once on a simulator
+town() { xcrun simctl location "$dev" start --speed=1.5 --interval=1 44.8097,-118.4175 44.8117,-118.4175 44.8097,-118.4175 44.8077,-118.4175 44.8097,-118.4175 44.8117,-118.4175 44.8097,-118.4175; }
 
 bad=0
 # shot <name> <seconds> [NAME=value for the app]: a fresh start, a wait, a picture, and is it still running?
@@ -25,9 +26,6 @@ shot() {
   else xcrun simctl io "$dev" screenshot "$out/$kind-$n.png" 2> /dev/null; fi
   if xcrun simctl spawn "$dev" launchctl list | grep "$id" > /dev/null; then echo "$kind $n: running"; else echo "$kind $n: NOT RUNNING any more"; bad=1; fi
 }
-# step <js>: on the page, once the map is there
-step() { echo "(function f(){ if (!(window.BCM && BCM.held && BCM.map.style && BCM.map.style._loaded)) return setTimeout(f, 400); setTimeout(function(){ $1 }, 1500); })()"; }
-
 curl -sfL --retry 3 -o "$out/../Granite 6x6 Topo.pdf" https://github.com/peptoklife/trailcheat/releases/download/maps-v4/Granite_6x6_Topo.pdf
 python3 - "$out/../Plain.pdf" <<'P'
 import sys
@@ -42,20 +40,22 @@ files="$(cd "$out/.." && pwd)"
 
 town
 shot 1-first-opening 75                                                                    # no question for the location here
-shot 2-location-question 40 "SIMCTL_CHILD_SHOT_PAGE=$(step "document.querySelector('#locate').click()")"
 xcrun simctl privacy "$dev" grant location "$id"
 shot 3-map-with-position 40
-shot 4-tools 30 "SIMCTL_CHILD_SHOT_PAGE=$(step "document.getElementById('tools-open').click()")"
-shot 5-record-question 30 "SIMCTL_CHILD_SHOT_PAGE=$(step "document.getElementById('tool-track').click()")"
-shot 6-recording 40 "SIMCTL_CHILD_SHOT_PAGE=$(step "document.getElementById('tool-track').click(); setTimeout(function(){ document.querySelector('.app-ask [value=yes]').click(); }, 500)")"
+shot 4-tools 30 "SIMCTL_CHILD_SHOT_PAGE=document.getElementById('tools-open').click()"
+shot 5-record-question 30 "SIMCTL_CHILD_SHOT_PAGE=document.getElementById('tool-track').click()"
+shot 6-recording 40 "SIMCTL_CHILD_SHOT_PAGE=document.getElementById('tool-track').click(); setTimeout(function(){ document.querySelector('.app-ask [value=yes]').click(); }, 500)"
 shot 7-recording-ended 30
-shot 8-satellite 40 "SIMCTL_CHILD_SHOT_PAGE=$(step "document.getElementById('base-sat').click()")"
+shot 8-satellite 40 "SIMCTL_CHILD_SHOT_PAGE=document.getElementById('base-sat').click()"
 shot 9-pdf-on-the-sheet 40 "SIMCTL_CHILD_SHOT_FILE=$files/Granite 6x6 Topo.pdf"
 shot 10-pdf-no-coordinates 20 "SIMCTL_CHILD_SHOT_FILE=$files/Plain.pdf"
 xcrun simctl location "$dev" set 45.3,-117.2
 shot 11-pdf-off-the-sheet 25 "SIMCTL_CHILD_SHOT_FILE=$files/Granite 6x6 Topo.pdf"
 town
-shot 12-pdf-list 30 "SIMCTL_CHILD_SHOT_PAGE=$(step "document.getElementById('tool-pdf').click()")"
+shot 12-pdf-list 30 "SIMCTL_CHILD_SHOT_PAGE=document.getElementById('tool-pdf').click()"
+# Last: the question stays on the screen of a simulator over everything that comes after it
+xcrun simctl terminate "$dev" "$id" 2> /dev/null || true; xcrun simctl privacy "$dev" reset location "$id"
+shot 13-location-question 40 "SIMCTL_CHILD_SHOT_PAGE=document.querySelector('#locate').click()"
 echo "Memory of the map's process, on this Mac:"; for p in $(pgrep -f 'com.apple.WebKit.WebContent' || true); do footprint -p "$p" 2> /dev/null | grep -E 'phys_footprint' || true; done
 xcrun simctl shutdown "$dev"
 exit $bad

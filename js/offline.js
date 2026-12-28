@@ -695,7 +695,7 @@
   async function look() {
     if (!list.length && !wasOff && !APP) return;
     var was = online;
-    online = await signal();
+    online = await signal() || (!!APP && navigator.onLine !== false && await signal());       // the app opens busy: one slow answer is not "no signal"
     var w = navigator.serviceWorker.controller;
     if (w) w.postMessage({ signal: online });
     if (!online) wasOff = true;

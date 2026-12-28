@@ -255,6 +255,13 @@
   function begin() { return A.native('trackStart').then(refresh, function (e) { throw new Error(WHY[e.code] || 'Recording did not start. Try again.'); }); }
   A.hear('track', refresh);
 
+  // The phone tells the height of its status bar a moment late, and again when it is turned. The buttons under the top bar are placed by it (js/map-controls.js).
+  ready2(function () {
+    var bar = document.createElement('div');
+    bar.id = 'app-inset'; bar.setAttribute('aria-hidden', 'true'); document.body.appendChild(bar);
+    if (window.ResizeObserver) new ResizeObserver(function () { window.dispatchEvent(new Event('resize')); }).observe(bar);
+  });
+
   // ---- 5. PDF maps, and files opened from Files or Mail
   function ready2(f) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', f); else f(); }
   ready2(function () {

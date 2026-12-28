@@ -243,6 +243,11 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await tel.send(a.page, 'file', { name: 'ride.gpx', text: '<gpx><trk><trkseg><trkpt lat="44.8" lon="-118.4"/><trkpt lat="44.81" lon="-118.41"/></trkseg></trk></gpx>' }); await says(a.page, /Showing ride.gpx/); assert.strictEqual(await a.page.evaluate(() => window.BCM.lines.gpx().length), 1);
     await tel.send(a.page, 'file', { name: 'big.gpx', problem: 'big' }); await says(a.page, /over 20 MB/);
   });
+  await check('the status bar height comes late: the buttons still sit under the top bar', async () => {
+    const at = () => a.page.evaluate(() => [document.documentElement.style.getPropertyValue('--end'), document.getElementById('base').getBoundingClientRect().top, document.querySelector('#tools-open').getBoundingClientRect().bottom]);
+    const was = await at(); await a.page.addStyleTag({ content: ':root { --inset: 59px !important } #app-inset { height: 59px !important }' }); await wait(400);
+    const now = await at(); assert(parseFloat(now[0]) >= parseFloat(was[0]) + 58 && now[1] > now[2], JSON.stringify([was, now])); await a.page.reload(); await a.page.waitForFunction(() => window.BCM && window.BCM.held);
+  });
   await check('the screen stays on only while something holds it', async () => {
     const got = await a.page.evaluate(async () => { window.l1 = await navigator.wakeLock.request('screen'); window.l2 = await navigator.wakeLock.request('screen'); await window.l1.release(); await window.l1.release(); return window.l2.released; }); assert.strictEqual(got, false); assert.strictEqual(tel.calls.awake, true);
     await a.page.evaluate(() => window.l2.release()); assert.strictEqual(tel.calls.awake, false);
