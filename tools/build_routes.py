@@ -389,7 +389,9 @@ class Records:
                     name = p.get("name") or ""
                     add(["X", name] if CLOSED_ROAD.search(name) else ["X", name, "all"], f["geometry"])
                 elif p.get("status") == "Closed":
-                    add(["X", p.get("name") or ""], f["geometry"])
+                    import virginia
+                    everybody = p.get("note") == virginia.CREEPER["note"]      # destroyed ground, closed to walkers and bicycles too
+                    add(["X", p.get("name") or ""] + ["all"] * everybody, f["geometry"])
                 elif official(p):
                     add(official(p), f["geometry"])
                 elif (not areas.ONTARIO or p.get("src") == "ONT") and blm_record("trails", p):

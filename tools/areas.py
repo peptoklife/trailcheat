@@ -716,6 +716,12 @@ AREAS = {     # west, south, east, north
     "crabtreefalls": {"name": "Crabtree Falls, Lexington, Natural Bridge and Douthat", "box": (-79.80, 37.525, -79.00, 38.105), "states": ("VA",)},
     # Kentucky, on the same grid (27 Dec 2026): the Daniel Boone National Forest. Sources: kentucky.py.
     "redrivergorge": {"name": "Red River Gorge, Natural Bridge and Clifty Wilderness", "box": (-83.80, 37.525, -83.00, 38.105), "states": ("KY",)},
+    # The next hiking places, same grid: Delaware Water Gap (pennsylvania.py, new_jersey.py), Big South Fork and Cumberland Gap (tennessee.py, kentucky.py, virginia.py).
+    "watergap": {"name": "Delaware Water Gap: Mount Tammany, Mount Minsi and Stroudsburg", "box": (-75.80, 40.425, -75.00, 41.005), "states": ("PA", "NJ",)},
+    "dingmans": {"name": "Delaware Water Gap: Dingmans Falls, Milford and Stokes State Forest", "box": (-75.00, 41.005, -74.20, 41.585), "states": ("PA", "NJ", "NY",)},
+    "poconos": {"name": "Bushkill, Sunfish Pond, Promised Land and the Poconos", "box": (-75.80, 41.005, -75.00, 41.585), "states": ("PA", "NJ", "NY",)},
+    "bigsouthfork": {"name": "Big South Fork, Twin Arches, Yahoo Falls and Pickett", "box": (-85.40, 36.365, -84.60, 36.945), "states": ("TN", "KY",)},
+    "cumberlandgap": {"name": "Cumberland Gap, Pinnacle Overlook and White Rocks", "box": (-83.80, 36.365, -83.00, 36.945), "states": ("KY", "TN", "VA",)},
     # Arkansas, on the same grid (27 Dec 2026): the Ouachita around Wolf Pen Gap and Hot Springs, and the Buffalo River. Source: arkansas.py.
     "mena": {"name": "Wolf Pen Gap, Caney Creek and the Little Missouri", "box": (-94.20, 34.045, -93.40, 34.625), "states": ("AR",)},
     "hotspringsar": {"name": "Hot Springs, Lake Hamilton and Caddo Gap", "box": (-93.40, 34.045, -92.60, 34.625), "states": ("AR",)},
@@ -793,7 +799,7 @@ SOUTH_DAKOTA = "SD" in STATES     # south_dakota.py
 NEW_HAMPSHIRE = "NH" in STATES    # new_hampshire.py
 VERMONT = "VT" in STATES          # vermont.py
 ARKANSAS = "AR" in STATES         # arkansas.py, through EAST below
-EAST = [m for code, m in (("WV", "west_virginia"), ("VA", "virginia"), ("KY", "kentucky"), ("MD", "maryland"), ("OH", "ohio"), ("PA", "pennsylvania"), ("TN", "tennessee"),
+EAST = [m for code, m in (("WV", "west_virginia"), ("VA", "virginia"), ("KY", "kentucky"), ("MD", "maryland"), ("OH", "ohio"), ("PA", "pennsylvania"), ("NJ", "new_jersey"), ("TN", "tennessee"),
                           ("NC", "north_carolina"), ("AR", "arkansas"), ("OK", "oklahoma"), ("TX", "texas"), ("ME", "maine"), ("NY", "new_york"), ("MN", "minnesota"), ("WI", "wisconsin"), ("MI", "michigan")) if code in STATES]
 
 

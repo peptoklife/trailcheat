@@ -230,6 +230,10 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - Trails are USGS's and OpenStreetMap's in both states; no snowmobile or ATV trails were found that may be used. `LAND_RULES` in `js/map.js` says the rules of Baxter and Acadia on every tap there: read the parks' pages again each spring.
   - The Maine and New York corners of the New Hampshire and Vermont squares get these records when those squares are fetched again.
 - West Virginia and Virginia (27 Dec 2026): the Hatfield-McCoy counties and Shenandoah first. Sources, terms and what was left out: top of `tools/west_virginia.py`, `tools/virginia.py` and of the module of each neighbor. The state's trail inventory is used for Hatfield-McCoy only.
+- Kentucky (27 Dec 2026): the Red River Gorge first; sources in `tools/kentucky.py`. Its gravel roads close each winter by an alert, not in the motor vehicle use data: a rule in `layers/permits.json` (`red-river-winter-roads`) says it.
+  Read the Daniel Boone National Forest's alerts again in spring and take it out when the roads open.
+- A trail closed on fixed days with no motor record of its own carries `closed_on` ("12/15-03/31"; Badin Lake, `tools/fetch_mvum.py`): `js/ride.js` hides it on those days and the planner leaves it out (`"C"` records). A new property of a
+  layer must be added to `KEEP` in `build_layers.py`, or it is dropped without a word.
   Ohio and Maryland have no page of their own yet (`LATER` in `tools/build_state_pages.py`): only corners of squares reach into them.
 - Riding parks that sell permits (Hatfield-McCoy, Windrock; the owner's decision, 26 Dec 2026): never their own maps, only public records and OpenStreetMap. The feature carries `park` ("hatfield"), `PARKS` in `js/map.js`
   holds the words and the fixed links to the park's own maps. A trail, a road and a site can carry it.

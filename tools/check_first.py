@@ -377,7 +377,7 @@ NAMED = {
     "new-mexico-state": ("New Mexico Department of Wildlife", "New Mexico State Parks"), "south-dakota-state": ("South Dakota Game, Fish and Parks",), "new-hampshire-state": ("NH Fish and Game Department, NH GRANIT and contributing agencies, changed",),
     "vermont-anr": ("Vermont Agency of Natural Resources",), "vermont-vcgi": ("Vermont Center for Geographic Information",), "vermont-snow": ("VAST trails on public land",),
     "virginia-dcr": ("Virginia Department of Conservation and Recreation",), "virginia-vgin": ("Virginia Geographic Information Network",), "virginia-forestry": ("Virginia Department of Forestry",),
-    "new-york-land": (PAD,), "michigan-land": (PAD,), "minnesota-land": (PAD,), "wisconsin-land": (PAD,),
+    "new-york-land": (PAD,), "michigan-land": (PAD,), "minnesota-land": (PAD,), "wisconsin-land": (PAD,), "new-jersey-land": (PAD,),
     "maine-land": ("Maine Department of Agriculture, Conservation and Forestry",), "maine-hunting": ("Maine Department of Inland Fisheries and Wildlife",), "maine-boats": ("Maine Bureau of Parks and Lands",), "maine-parcels": ("Maine GeoLibrary", "Maine Revenue Services"),
     "west-virginia-trails": ("West Virginia Trail Inventory",), "maryland-imap": ("State of Maryland, MD iMAP", "Department of Assessments and Taxation"), "ohio-dnr": ("Ohio Department of Natural Resources",), "ohio-parcels": ("State of Ohio, OGRIP",),
     "kentucky-state": ("Kentucky Department of Fish and Wildlife Resources", "Kentucky State Parks", "Office of Kentucky Nature Preserves", "Webster County PVA"),
