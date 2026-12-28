@@ -250,6 +250,18 @@ S("state-park-closures", "national", "State parks of Arizona, California, Colora
   "Facts from the states’ public pages, in our own words: no text and no pictures were copied. Texas asks to be linked and named. The parks’ pages and the signs decide.",
   None, "Arizona State Parks and Trails; California State Parks; Colorado Parks and Wildlife; New Mexico State Parks; North Carolina State Parks; Texas Parks and Wildlife Department; Washington State Parks", "December 28, 2026",
   ("azstateparks.com", "www.parks.ca.gov", "cpw.state.co.us/state-parks", "wwwapps.emnrd.nm.gov", "www.ncparks.gov", "tpwd.texas.gov/state-parks", "parks.wa.gov"), "Typed in by hand; each entry links its page.", "not stated", "layers/permits.json")
+S("state-forest-closures", "national", "State forests of Washington and state endowment land in Idaho: closed trails", "https://dnr.wa.gov/forest-and-trust-lands/capitol-state-forest",
+  "Trails and roads closed for logging or damage, and the winter season of motor trails: Capitol, Yacolt Burn and Tahuya state forests, Walker Valley, and the Steamboat trailhead near Idaho City.",
+  "Facts from the states’ public pages, in our own words: no text and no pictures were copied. The states’ pages and the signs decide.",
+  None, "Washington State Department of Natural Resources; Idaho Department of Lands", "December 28, 2026", ("dnr.wa.gov/forest-and-trust-lands", "www.idl.idaho.gov", "content.govdelivery.com/attachments/IDLANDS"), "Typed in by hand; each entry links its page.", "not stated", "layers/permits.json")
+S("state-closures-east", "national", "State forests and parks of Ohio, Pennsylvania, Vermont and Virginia: closures", "https://ohiodnr.gov/go-and-do/plan-a-visit/find-a-property/hocking-state-forest",
+  "The winter closure of bridle trails in Ohio’s state forests, the season of the Maple Run ATV trails, the road through Smugglers’ Notch and the days Claytor Lake State Park is closed.",
+  "Facts from the states’ public pages, in our own words: no text and no pictures were copied. The states’ pages and the signs decide.",
+  None, "Ohio Department of Natural Resources; Pennsylvania Department of Conservation and Natural Resources; Vermont State Parks; Virginia Department of Conservation and Recreation", "December 28, 2026",
+  ("ohiodnr.gov/go-and-do", "www.pa.gov/agencies/dcnr", "www.vtstateparks.com", "www.dcr.virginia.gov/state-parks"), "Typed in by hand; each entry links its page.", "not stated", "layers/permits.json")
+S("baxter-roads", "national", "Baxter State Park: roads closed for the season", "https://baxterstatepark.org/2026/12/09/all-park-roads-are-closed-to-vehicular-traffic-for-the-season/",
+  "That the roads of Baxter State Park are closed to vehicles for the season.", "Facts from the park’s public page, in our own words. The park’s page and the signs decide.",
+  None, "Baxter State Park", "December 28, 2026", ("baxterstatepark.org/2026",), "Typed in by hand; the entry links its page.", "not stated", "layers/permits.json")
 S("blm-closures-colorado", "CO", "BLM Colorado: seasonal closures", "https://www.blm.gov/programs/recreation/recreation-activities/colorado/closures",
   "The ground BLM closes in winter and spring, such as Grandview Ridge at Durango, Jumbo Mountain at Paonia and The Crown at Carbondale, with its days.",
   "As is, with no warranty. BLM asks to be cited and to be told apart from any changes. Use here does not mean that BLM endorses this site. BLM's own pages and signs decide.",

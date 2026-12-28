@@ -1,4 +1,5 @@
 {
+"stowe": [["Smugglers Notch", -72.794, 44.556, "Mountain pass"]],
 "frisco": [["Mount Evans (Mount Blue Sky)", -105.6438, 39.5883, "Timed ticket when the road is open"]],
 "whitepass": [["Wildcat Road 1306", -121.16048, 46.67175, "May be closed: ask first"]],
 "robledo": [["White Sands safety corridor", -106.242, 32.791, "Closed ground: do not enter"]],
@@ -58,7 +59,7 @@
 "mounthood": [["Mount Hood", -121.6958, 45.3734, "Summit"]],
 "mccloud": [["Mount Shasta", -122.1949, 41.4092, "Summit"]],
 "pikespeak": [["Pikes Peak", -105.0449, 38.8406, "Summit"], ["Manitou Incline", -104.9321961, 38.8568912, "Hiking trail"]],
-"baxter": [["Mount Katahdin", -68.9214, 45.9043, "Summit"]],
+"baxter": [["Baxter State Park", -68.92, 45.95, "Park"], ["Mount Katahdin", -68.9214, 45.9043, "Summit"]],
 "acadia": [["The Precipice Trail", -68.18804, 44.34947, "Hiking trail"]],
 "glacier": [["Highline Trail", -113.7263, 48.73719, "Hiking trail"], ["Saint Mary Lake", -113.525, 48.7069, "Lake"], ["Going-to-the-Sun Road", -113.718165, 48.6965657, "Road or trail"]],
 "chaco": [["Bisti Badlands", -108.2596, 36.2626, "Area"], ["Chaco Canyon", -107.9106, 36.0303, "Valley"]],
@@ -69,7 +70,7 @@
 "ocotillowells": [["Carrizo Impact Area", -116.05, 32.91, "Closed ground: do not enter"], ["Carrizo bombing range", -116.05, 32.91, "Closed ground: do not enter"], ["The Slot", -116.2159, 33.182, "Area"]],
 "hollister": [["Fort Ord Impact Area", -121.783, 36.6024, "Closed ground: do not enter"], ["Fort Ord Unit A", -121.762, 36.6352, "Closed ground: do not enter"]],
 "lascruces": [["Castner Range", -106.462, 31.8948, "Closed ground: do not enter"], ["Castner Range National Monument", -106.462, 31.8948, "Closed ground: do not enter"], ["Kilbourne Hole", -106.9647, 31.972, "Crater"]],
-"yacolt": [["Camp Bonneville", -122.4037, 45.6896, "Closed ground: do not enter"]],
+"yacolt": [["Jones Creek ORV Trailhead", -122.308, 45.67, "Motor trails, closed December to April"], ["Camp Bonneville", -122.4037, 45.6896, "Closed ground: do not enter"]],
 "pointreyes": [["San Geronimo Park", -122.6703, 38.0189, "Park"], ["San Geronimo Commons", -122.6585, 38.0132, "Park"], ["Tilden Regional Park", -122.2524, 37.9017, "Park"], ["Wildcat Canyon Regional Park", -122.2832, 37.9346, "Park"], ["Lands End", -122.5055, 37.7877, "Cape"], ["Point Bonita", -122.5286, 37.816, "Cape"], ["Tilden", -122.2524, 37.9017, "Park"]],
 "huntingtonlake": [["Mariposa Grove", -119.6041, 37.5152, "Woods"]],
 "carnegie": [["Redwood Regional Park", -122.1581, 37.8138, "Park"], ["Reinhardt Redwood Regional Park", -122.1581, 37.8138, "Park"], ["Anthony Chabot Regional Park", -122.1135, 37.7593, "Park"]],
