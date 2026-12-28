@@ -691,6 +691,17 @@ def patrol(slug, html):
     html = re.sub(older, "No patrol phone number was found. In an emergency tell any lift operator or call ", html)
     if not q:
         return html
+    if "number" not in q:          # no number for the patrol, but the resort says what to do
+        def link(u, words):
+            return f'<a href="{escape(u)}" target="_blank" rel="noopener">{words}</a>'
+        said = f' The resort writes: “{escape(q["asks"])}” ({link(q["page"], "its own page")}, read {escape(q["read"])}).'
+        if "more" in q:
+            said += f' {escape(q["more"][2])} “{escape(q["more"][0])}” ({link(q["more"][1], "that page")}, read {escape(q["read"])}).'
+        return re.sub(r'(<p>Ski Patrol: No patrol phone number was found\. [^\n]*?<a href="tel:911">911</a>\.)[^\n]*?</p>', lambda m: m[1] + said + "</p>", html, count=1)
+    # The finished page's older words that there is none
+    none = r"(No ski patrol phone number (?:was found|is published)|No phone number of the ski patrol was found on the resort(?:'|&#x27;|’)s pages)\."
+    html = re.sub(r"<li>" + none + r"</li>", "", html)
+    html = re.sub(r" ?" + none, "", html).replace("<li>No ski patrol phone number or patrol stations could be read on the ski area&#x27;s pages.</li>", "<li>No patrol stations could be read on the ski area&#x27;s pages.</li>")
     def tel(n, ext=None):
         return f'<a class="tel" style="display:inline-flex;align-items:center;min-height:44px" href="tel:+1{n.replace("-", "")}{"," + ext if ext else ""}">({n[:3]}) {n[4:]}{" ext. " + ext if ext else ""}</a>'
     new = ((f'{escape(q["label"])} ' if "label" in q else "") + tel(q["number"], q.get("ext")) + (f' ({escape(q["only"])})' if "only" in q else "")
@@ -703,6 +714,34 @@ def patrol(slug, html):
     old = "No patrol phone number was found. In an emergency tell any lift operator or call "
     ours = r'(?<=<p>Ski Patrol: )[^\n]*?the resort’s own page</a>, read [^\n]*?(?=<a href="tel:911">)'          # written by an earlier run
     return html if new in html else re.sub(ours, lambda m: new, html, count=1) if re.search(ours, html) else swap(html, (old, new, 1))
+
+
+# data/ski_new_lifts.json: lifts that are new for the 2026-27 season and not drawn, or drawn but not running yet, each read on the resort's own page: the words, the page, the day.
+# They stand first under "What this map is missing". Take an entry out when OpenStreetMap has the lift, or when it runs.
+def lifts_new():
+    return {k: (v["words"], v["page"], v["read"]) for k, v in json.loads(read(ROOT, "data", "ski_new_lifts.json")).items()}
+
+
+def today(slug, html):
+    """"Open today" on the page and on the main map's card lead to the same page of the resort (`report` in SKI, js/map.js)."""
+    m = re.search(r"\{ id: '" + re.escape(slug) + r"',[^\n]*?report: '([^']+)'", read(ROOT, "js", "map.js"))
+    return re.sub(r'(<a [^>]*href=")[^"]*("[^>]*>Open today)', lambda k: k[1] + escape(m[1]) + k[2], html) if m else html
+
+
+def new_lifts(slug, html):
+    html = re.sub(r'<li class="new-lift">.*?</li>', "", html, flags=re.S)
+    if slug not in lifts_new():
+        return html
+    words, url, day = lifts_new()[slug]
+    if slug == "angel-fire":          # the finished page's older words about the same lift
+        html = re.sub(r"<li>Angel Express, a new six-seat chair, is not drawn\..*?</li>", "", html, flags=re.S)
+    if slug == "lutsen":
+        html = re.sub(r"<li>Timberjack Tow is on the resort.*?</li>", "", html, flags=re.S)
+    line = f'<li class="new-lift">{escape(words)} <a href="{escape(url)}" rel="noopener">The resort\'s own page</a>, read {day}.</li>'
+    html, n = re.subn(r"(What this map is missing</h2><ul>)", lambda m: m[1] + line, html, count=1)
+    if n != 1:
+        raise SystemExit(f"{slug}: no list of what the map is missing")
+    return html
 
 
 def corrections(slug):
@@ -756,7 +795,7 @@ def corrections(slug):
             raise SystemExit(f"{slug}: no list of what the map is missing")
         write(html, page)
     if os.path.exists(page):
-        write(patrol(slug, read(page)), page)
+        write(today(slug, new_lifts(slug, patrol(slug, read(page)))), page)
     for old, new in TEXTS.get(slug, []) if os.path.exists(page) else []:
         if new not in read(page) or old in read(page):
             write(swap(read(page), (old, new, 1)), page)
