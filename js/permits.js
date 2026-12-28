@@ -41,17 +41,13 @@
   function load() {
     if (hikes) return Promise.resolve(hikes);
     if (asked) return asked;
-    var stop = new AbortController(), late = setTimeout(function () { stop.abort(); }, 15000);
-    asked = fetch('layers/permits.json', { cache: 'no-cache', signal: stop.signal }).then(function (r) {
-      if (!r.ok || r.headers.get('X-No-Signal')) throw new Error('permits');
-      return r.json();
-    }).then(function (d) {
+    asked = B.readJSON('layers/permits.json').then(function (d) {
       if (!d || d.v !== 1 || !Array.isArray(d.hikes) || !d.hikes.length || !d.hikes.every(sound) || !d.states || !Object.keys(d.states).length || !Object.keys(d.states).every(function (c) { return rule(d.states[c]); })) throw new Error('permits');
       hikes = d.hikes; states = d.states;
       document.dispatchEvent(new Event('bcm:permits'));
       return hikes;
     });
-    asked.then(function () { clearTimeout(late); }, function () { clearTimeout(late); asked = null; });
+    asked.catch(function () { asked = null; });
     return asked;
   }
 

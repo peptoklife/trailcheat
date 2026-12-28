@@ -29,10 +29,7 @@
   // ---- The lists
   function ourCopy() {
     if (copy) return Promise.resolve(copy);
-    if (!getting) getting = fetch('js/forest-orders.json', { cache: 'no-cache' }).then(function (r) {
-      if (!r.ok) throw new Error('orders ' + r.status);
-      return r.json();
-    }).then(function (d) {
+    if (!getting) getting = B.readJSON('js/forest-orders.json').then(function (d) {
       if (!Array.isArray(d.rules) || !Object.keys(REGIONS).every(function (r) { return d.regions[r] && Array.isArray(d.regions[r].orders) && (d.regions[r].orders.length || REGIONS[r].old) && d.regions[r].zone.length; })) throw new Error('orders: not a list');
       copy = d; getting = null;
       Object.keys(REGIONS).forEach(function (r) { sort(d.regions[r].orders); });

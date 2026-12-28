@@ -74,13 +74,10 @@
   async function areas() {
     if (!AREAS) {
       // A save always needs the whole list, including areas beyond this view.
-      var directory = await timed('layers/areas.json', 20000, { cache: 'no-cache' });
-      if (!directory.ok) throw new Error('areas');
-      var got = JSON.parse(await directory.body.text());
+      var got = await B.readJSON('layers/areas.json');
       if (!Array.isArray(got)) throw new Error('areas');
-      var r = await timed(AIRPORTS, 20000);          // which airports there are: a save without them would miss a terminal without a word
-      if (!r.ok) throw new Error('airports');
-      var a = JSON.parse(await r.body.text()).airports;
+      // A save without the airport list could silently miss a terminal.
+      var a = (await B.readJSON(AIRPORTS)).airports;
       if (!Array.isArray(a)) throw new Error('airports');      // the empty answer sw.js gives with no signal
       airports = a;
       AREAS = got;                               // last, so a try that failed half way is made again
@@ -575,8 +572,12 @@
   function size() {
     var n = $('offline-size');
     if (!n || view !== 'choose') return;
-    $('offline-go').disabled = !weighed;
+    $('offline-go').disabled = !weighed || !AREAS;
     if (!weighed) { n.textContent = 'Working out the size…'; return; }
+    if (!AREAS) {
+      n.textContent = 'The list of layers or airports did not load. Close this card and reopen it to try again.';
+      return;
+    }
     var e = estimate();
     n.textContent = 'About ' + mb(e.bytes) + ', ' + minutes(Math.max(e.count / 20, e.bytes / 1.5e6)) + ' on good Wi-Fi (' + e.count.toLocaleString('en-US') + ' pictures).' +
       (AREAS && !e.sure ? ' This is a rough guess on the high side: the list of file sizes did not load.' : '') +

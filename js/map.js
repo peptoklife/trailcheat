@@ -399,7 +399,7 @@
   var directoryRetryAfter = 0;
   function readDirectory() {
     if (window.mapStart.readDirectory) return window.mapStart.readDirectory();
-    return fresh('layers/areas.json').then(function (r) { if (!r.ok) throw 0; return r.json(); });
+    return readJSON('layers/areas.json');
   }
   // The full directory is still used by Search and offline saves. If it
   // replaces a partial list, keep the same area objects for active requests.
@@ -814,12 +814,12 @@
         if (name === 'buildings' && (!(window.BCM.view3d && window.BCM.view3d.on()) || map.getZoom() < 11.5)) return;   // not needed on the flat map or from far out
         got[key] = 'asked';
         if (!requests.has(a)) requests.set(a, new AbortController());
-        var signal = requests.get(a).signal, unsaved = false;
-        readLayer(a, name, function () { unsaved = true; }, signal)
+        var signal = requests.get(a).signal;
+        readLayer(a, name, signal)
           .then(function (d) {
             if (signal.aborted) return;
             if (!wanted[name] || !inView(a)) { delete got[key]; return; }   // switched off or left while loading
-            got[key] = unsaved ? 'no signal' : 'here';
+            got[key] = 'here';
             if (/^(mvum_|trails$|roads_added$)/.test(name)) d.features.forEach(function (f) { VEHICLES.barred(f.properties); });      // both once, as the file arrives, and barred() before
             if (name.indexOf('mvum') === 0) d.features.forEach(function (f) { VEHICLES.settle(f.properties); });      // once, as the file arrives: colors, popup, filters and saved files agree (js/vehicles.js)
             (parts[name] = parts[name] || {})[a.id] = d.features;
@@ -843,19 +843,45 @@
     });
     tellDetails();
   }
-  function readLayer(a, name, noSignal, signal) {
-    function answer(r) {
-      if (!r.ok) throw new Error(name);
-      if (r.headers.get('X-No-Signal')) {
-        noSignal();
-        return { type: 'FeatureCollection', features: [] };
+  // Count a stalled body as a failed transfer, not an empty layer. A slow stream
+  // can keep going. Retry once, unless the visitor has left the area.
+  async function readJSON(url, signal) {
+    for (var attempt = 0; attempt < 2; attempt++) {
+      if (signal && signal.aborted) throw new Error('Area left view');
+      var stop = new AbortController(), timer;
+      function cancel() { stop.abort(); }
+      function progress() {
+        clearTimeout(timer);
+        timer = setTimeout(cancel, 15000);
+      }
+      if (signal) signal.addEventListener('abort', cancel);
+      progress();
+      try {
+        var response = await fetch(url, { cache: attempt ? 'force-cache' : 'no-cache', signal: stop.signal });
+        if (!response.ok || response.headers.get('X-No-Signal')) throw new Error('List unavailable');
+        if (!response.body || !response.body.getReader) return await response.json();
+        var reader = response.body.getReader(), decoder = new TextDecoder(), text = '';
+        for (;;) {
+          var part = await reader.read();
+          if (part.done) break;
+          if (part.value.length) progress();
+          text += decoder.decode(part.value, { stream: true });
+        }
+        return JSON.parse(text + decoder.decode());
+      } catch (error) {
+        if (attempt || signal && signal.aborted) throw error;
+      } finally {
+        clearTimeout(timer);
+        if (signal) signal.removeEventListener('abort', cancel);
       }
     }
-    function original(fallback) {
-      var url = layerFile(a, name);
-      if (signal && signal.aborted) throw new Error('Area left view');
-      var request = fallback ? fetch(url, { cache: 'no-cache', signal: signal }) : fresh(url, signal);
-      return request.then(function (r) { return answer(r) || r.json(); });
+  }
+  function readLayer(a, name, signal) {
+    function original() {
+      return readJSON(layerFile(a, name), signal).then(function (d) {
+        if (!d || !Array.isArray(d.features)) throw new Error('Bad layer');
+        return d;
+      });
     }
     if (!window.unpackLayer || !a.packed || a.packed.indexOf(name) < 0 || !a.packHashes || !a.packHashes[name]) return original();
     var start = window.mapStart;
@@ -883,7 +909,7 @@
     }).catch(function () { /* A missing preview must never block the full roads. */ }) : Promise.resolve();
     return preview.then(function () { return packText(layerFile(a, name + '.pack'), deadline, false, signal); }).then(function (text) {
       return window.unpackLayer(text, a.id + '/' + name, a.packHashes[name]);
-    }).catch(function () { return original(true); }).catch(function (e) { if (first && !(signal && signal.aborted)) show(name); throw e; });      // nothing came: the preview goes too
+    }).catch(function () { return original(); }).catch(function (e) { if (first && !(signal && signal.aborted)) show(name); throw e; });      // nothing came: the preview goes too
   }
   // Headers alone do not mean the body is moving. Once it starts, allow a slow download.
   async function packText(url, deadline, preview, signal) {
@@ -923,26 +949,12 @@
     }
   }
   window.addEventListener('online', function () {
-    Object.keys(got).forEach(function (k) { if (got[k] === 'failed' || got[k] === 'no signal') delete got[k]; });
+    Object.keys(got).forEach(function (k) { if (got[k] === 'failed') delete got[k]; });
     Object.keys(failed).forEach(function (id) { if (failed[id]) { failed[id] = false; markFailed(id, false); } });
     directoryRetryAfter = 0;
     if (cellFailed || areasLost) retryDirectory();
     else if (AREAS) fill();
   });
-  // Ask whether the file changed (a tiny answer when it has not); with no signal, use the copy the phone kept.
-  function fresh(url, signal) {
-    var start = window.mapStart;
-    if (start && start.url === url && start.roads) {
-      var roads = start.roads;
-      start.roads = null;
-      return roads.then(function (r) { return r || fresh(url); });
-    }
-    if (url.indexOf(STORAGE) === 0) return fetch(url, { signal: signal });        // a stored file never changes under the same name (js/storage.js)
-    return fetch(url, { cache: 'no-cache', signal: signal }).catch(function (error) {
-      if (signal && signal.aborted) throw error;
-      return fetch(url, { cache: 'force-cache', signal: signal });
-    });
-  }
   var areasAsked = false;                    // the start of the map and Search can both ask: one answer only
   function loadAreas() {
     if (areasAsked) return;
@@ -3037,8 +3049,8 @@
   // The lists of this opening of Search. 0: none asked for yet, 1: the towns are on their way, 2: a short wait for the typing to
   // stop, 3: the rest is on its way, 4: all here (or did not come). eager: the rest is very slow, so show what is here meanwhile.
   var step = 0, restTimer = 0, eager = false, farOut = false;
-  function busy() { return waiting > 0 || step > 0 && step < 4; }
-  var quickRequest, quickFailed = false, destinationWeight = new WeakMap();
+  function busy() { return quickPending || waiting > 0 || step > 0 && step < 4; }
+  var quickRequest, quickPending = false, quickFailed = false, destinationWeight = new WeakMap();
   // Other names people use for well-known hikes ("Half Dome cables"), from layers/permits.json (js/permits.js): area -> rows like the other lists
   var hikeNames = {}, hikesLost = false;
   document.addEventListener('bcm:permits', function () {
@@ -3058,12 +3070,10 @@
   function quickNames() {
     if (quickRequest) return quickRequest;
     function read(name) {
-      return fresh('layers/' + name + '.json').then(function (r) {
-        if (!r.ok || r.headers.get('X-No-Signal')) throw 0;
-        return r.json();
-      }).catch(function () { quickFailed = true; return null; });
+      return readJSON('layers/' + name + '.json').catch(function () { quickFailed = true; return null; });
     }
     quickFailed = false;
+    quickPending = true;
     quickRequest = Promise.all([read('towns'), read('famous')]).then(function (data) {
       towns = data[0] || towns || {};
       highlights = data[1] || highlights || {};
@@ -3075,17 +3085,18 @@
         });
         bareNames(rows);
       });
+      quickPending = false;
+      if (step > 1 && !find.hidden && findBox.value.trim()) search(true);
     });
     return quickRequest;
   }
   // A list that did not arrive is asked for again when Search opens again or the signal is back.
   function quickAgain() {
-    if (!quickFailed || find.hidden) return;
+    if (!quickFailed || quickPending || find.hidden) return;
     quickRequest = null;
-    quickNames().then(function () { if (!find.hidden && findBox.value.trim()) search(true); });
+    quickNames();
   }
   window.addEventListener('online', quickAgain);
-  $('find-open').addEventListener('click', function () { setTimeout(quickAgain, 0); });
   function wantNames() {
     if (!AREAS || find.hidden) return;
     if (!step) {
@@ -3190,7 +3201,7 @@
     missed = '';
     function get(url, keep) {
       waiting++;
-      fresh(url).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(keep).then(done, function () { keep(null); done(); });
+      readJSON(url).then(keep).then(done, function () { keep(null); done(); });
     }
     function done() {
       if (--waiting) { if (step === 3 && eager && !find.hidden) search(true); return; }
@@ -3915,6 +3926,7 @@
       : missed ? missed
       : rest ? 'Nothing by that name in the areas looked through so far. Try part of the name, or look farther out.'
       : 'No match in the mapped areas. There may be no Trailcheat map there yet.';
+    if (!cells && !loading && !c && quickFailed) findNote.textContent = findNote.textContent.replace(/\.?$/, '. Some names did not load. Reopen Search to try again.');
     if (!cells && !loading && !c && hikesLost) findNote.textContent = findNote.textContent.replace(/\.$/, '') + '. The list of hikes and riding places with permits did not load.';
   }
   function showFind(on, listFirst) {
@@ -3931,6 +3943,7 @@
     askedAll = '';
     lost.clear();
     if (!AREAS && ready) loadAreas();
+    quickAgain();
     quickNames();
     search();
     if (listFirst) {                          // the list, not a phone's keyboard over it
@@ -3969,7 +3982,7 @@
   // ---- For js/tools.js (measure, GPX, presets) -------------------------------
   var limits = {};
   window.BCM = {
-    units: units, bare: bare, indexAreas: indexAreas, completeDirectory: completeDirectory,
+    units: units, bare: bare, indexAreas: indexAreas, completeDirectory: completeDirectory, readJSON: readJSON,
     ski: SKI.map(function (s) {
       var p = SHEETS.filter(function (x) { return x.set === 'ski-v1' && x.name.indexOf(s.name) === 0; })[0];
       return { id: s.id, name: s.name, at: s.at, box: s.box, closed: s.closed, snotel: s.snotel, zone: s.zone, station: s.station, report: s.report, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };
