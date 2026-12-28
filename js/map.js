@@ -3098,17 +3098,25 @@
       }).catch(function () { quickFailed = true; return null; });
     }
     quickFailed = false;
-    quickRequest = Promise.all([read('towns'), read('famous')]).then(function (data) {
-      Object.keys(data[1] || {}).forEach(function (id) {
-        data[1][id].forEach(function (row) {
+    // The smaller landmarks list can answer a search while the towns are
+    // still in flight. Keep one shared request for the full pair and retries.
+    var famous = read('famous').then(function (data) {
+      Object.keys(data || {}).forEach(function (id) {
+        data[id].forEach(function (row) {
           if (row.length === 5) destinationWeight.set(row, row.pop());
         });
       });
-      return bareAll(data[1]).then(function () { return bareAll(data[0]); }).then(function () {
-        towns = data[0] || towns || {};
-        highlights = data[1] || highlights || {};
-        if (AREAS) setTimeout(known, 0, 'moab');      // its set is made now, not at the first text that needs it
+      return bareAll(data).then(function () {
+        highlights = data || highlights || {};
+        if (data && !towns && !find.hidden && findBox.value.trim()) search(true);
       });
+    });
+    var places = read('towns').then(function (data) {
+      return bareAll(data).then(function () { return data; });
+    });
+    quickRequest = Promise.all([famous, places]).then(function (data) {
+      towns = data[1] || towns || {};
+      if (AREAS) setTimeout(known, 0, 'moab');      // its set is made now, not at the first text that needs it
     });
     return quickRequest;
   }
