@@ -45,7 +45,7 @@
 
   // ---- Way back: an arrow and a distance to a marked spot ---------------------
   var bar = $('way-bar'), out = $('way-out'), sub = $('way-sub'), needle = $('way-needle'), turn = $('way-compass');
-  var goal = null, watch = null, lock = null, me = null, tick = null, quiet = false;
+  var goal = null, watch = null, lock = null, pending = null, me = null, tick = null, quiet = false;
   function save() { try { if (goal) window.localStorage.setItem('wayback', JSON.stringify(goal)); else window.localStorage.removeItem('wayback'); } catch (e) { /* private mode */ } }
   function line() {
     var data = { type: 'FeatureCollection', features: goal && me ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [me.at, [goal.lng, goal.lat]] } },
@@ -61,7 +61,8 @@
     } catch (e) { map.once('style.load', line); }
   }
   document.addEventListener('bcm:units', function () {
-    say();
+    if (watch !== null) say();
+    if (found && !sbar.hidden) updateShare();
     if (shape && !cbar.hidden) { drawChart(); told(); pointAt(shape.i || 0); }
   });
   function say() {
@@ -84,12 +85,24 @@
   }
   function awake() {
     if (watch === null || !navigator.wakeLock || document.visibilityState !== 'visible') return;
-    navigator.wakeLock.request('screen').then(function (l) { if (watch !== null) lock = l; else l.release(); }, function () { /* low battery */ });
+    if (pending || lock && !lock.released) return;
+    var request = pending = navigator.wakeLock.request('screen');
+    request.then(function (l) {
+      if (pending !== request || watch === null || document.visibilityState !== 'visible') { l.release(); return; }
+      pending = null;
+      lock = l;
+    }, function () { if (pending === request) pending = null; });
   }
-  document.addEventListener('visibilitychange', awake);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') awake();
+    else {
+      pending = null;
+      if (lock) { lock.release(); lock = null; }
+    }
+  });
   function stopWatch() {
     if (watch !== null) navigator.geolocation.clearWatch(watch);
-    watch = null; me = null;
+    watch = null; me = null; pending = null;
     if (lock) { lock.release(); lock = null; }
     clearInterval(tick); tick = null;
   }
@@ -180,14 +193,17 @@
   function mine() {
     return 'I am at ' + spotWords(found.at) + ' (' + within(found.within) + ', ' + found.when + ').';
   }
+  function updateShare() {
+    $('share-out').textContent = mine();
+    $('share-text').href = 'sms:?&body=' + encodeURIComponent(mine() + ' Map: ' + link(found.at));
+  }
   $('tool-share').addEventListener('click', function () {
     B.tools(false);
     whereAmI(function (r) {
       found = r;
       r.when = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
       B.only('share');
-      $('share-out').textContent = mine();
-      $('share-text').href = 'sms:?&body=' + encodeURIComponent(mine() + ' Map: ' + link(r.at));
+      updateShare();
       sbar.hidden = false;
       map.easeTo({ center: r.at, zoom: Math.max(map.getZoom(), 14) });
     });
@@ -262,7 +278,7 @@
   function wholeLine(source, lngLat, props) {
     var pieces = piecesOf(source, props).map(function (x) { return x.line; }), best = nearest(pieces, [lngLat.lng, lngLat.lat]);
     if (best < 0) return null;
-    if (source === 'trails') return trailSection(pieces, best);
+    if (source === 'trails' && keyOf(props)) return trailSection(pieces, best);
     var whole = pieces.splice(best, 1)[0].slice();
     return keyOf(props) ? chain(whole, pieces, 40) : whole;
   }
@@ -299,8 +315,9 @@
     var total = 0;
     lines.forEach(function (l) { for (var i = 1; i < l.length; i++) total += metres(l[i - 1], l[i]); });
     if (total < 60) return Promise.reject(new Error('That line is too short to measure a climb.'));
-    var step = Math.max(12, total / 900), pts = [], dist = [], gone = 0;
+    var step = Math.max(12, total / 900), pts = [], dist = [], parts = [], gone = 0;
     lines.forEach(function (l) {
+      var part = { first: pts.length };
       pts.push(l[0]); dist.push(gone);
       var left = step;
       for (var i = 1; i < l.length; i++) {
@@ -313,23 +330,28 @@
         left = t - leg; gone += leg;
       }
       if (gone - dist[dist.length - 1] > 1) { pts.push(l[l.length - 1]); dist.push(gone); }
+      part.last = pts.length - 1;
+      for (var i = part.first; i <= part.last; i++) parts.push(part);
     });
     return B.heights.along(total > 1.2e5 ? 11 : total > 5e4 ? 12 : 13, pts).then(function (raw) {
       // The heights are about 40 ft apart: a line along a hillside picks up false bumps. Average over about 300 ft.
       var h = raw.map(function (_, i) {
-        var s = 0, w = 0, half = Math.min(45, dist[i], total - dist[i]) + 0.01;      // evenly to both sides, so the ends keep their height
-        for (var j = i; j >= 0 && dist[i] - dist[j] <= half; j--) { s += raw[j]; w++; }
-        for (j = i + 1; j < raw.length && dist[j] - dist[i] <= half; j++) { s += raw[j]; w++; }
+        // Keep the ends of each separate line at their own height.
+        var part = parts[i], s = 0, w = 0;
+        var half = Math.min(45, dist[i] - dist[part.first], dist[part.last] - dist[i]) + 0.01;
+        for (var j = i; j >= part.first && dist[i] - dist[j] <= half; j--) { s += raw[j]; w++; }
+        for (j = i + 1; j <= part.last && dist[j] - dist[i] <= half; j++) { s += raw[j]; w++; }
         return s / w;
       });
       var up = 0, down = 0, ref = h[0], steep = 0, where = 0, i, a = 0;
       for (i = 1; i < h.length; i++) {                 // count a rise or fall once it is real (10 ft)
+        if (i === parts[i].first) { a = i; ref = h[i]; continue; }
         if (Math.abs(h[i] - ref) >= 3) { if (h[i] > ref) up += h[i] - ref; else down += ref - h[i]; ref = h[i]; }
         while (dist[i] - dist[a + 1] >= 90) a++;
         var run = dist[i] - dist[a];
         if (run >= 60 && Math.abs(h[i] - h[a]) / run > steep) { steep = Math.abs(h[i] - h[a]) / run; where = (i + a) >> 1; }
       }
-      return { pts: pts, dist: dist, h: h, up: up, down: down, steep: steep, where: where, total: total,
+      return { pts: pts, dist: dist, parts: parts, h: h, up: up, down: down, steep: steep, where: where, total: total,
         low: Math.min.apply(null, h), high: Math.max.apply(null, h) };
     });
   }
@@ -347,8 +369,15 @@
       var y = Y(f / factor).toFixed(1);
       s += '<line class="grid" x1="' + LEFT + '" x2="' + (W - RIGHT) + '" y1="' + y + '" y2="' + y + '"/><text x="' + (LEFT - 6) + '" y="' + (+y + 4) + '" text-anchor="end">' + f.toLocaleString('en-US') + '</text>';
     }
-    var d = shape.h.map(function (m, i) { return (i ? 'L' : 'M') + X(shape.dist[i]).toFixed(1) + ' ' + Y(m).toFixed(1); }).join('');
-    s += '<path class="ground" d="' + d + 'L' + X(shape.total).toFixed(1) + ' ' + (H - BASE) + 'L' + LEFT + ' ' + (H - BASE) + 'Z"/><path class="top" d="' + d + '"/>';
+    var d = '', ground = '';
+    shape.h.forEach(function (m, i) {
+      var part = shape.parts[i], x = X(shape.dist[i]).toFixed(1);
+      var point = (i === part.first ? 'M' : 'L') + x + ' ' + Y(m).toFixed(1);
+      d += point;
+      ground += point;
+      if (i === part.last) ground += 'L' + x + ' ' + (H - BASE) + 'L' + X(shape.dist[part.first]).toFixed(1) + ' ' + (H - BASE) + 'Z';
+    });
+    s += '<path class="ground" d="' + ground + '"/><path class="top" d="' + d + '"/>';
     var unit = B.units.metric ? 1000 : 1609.344;
     var mi = shape.total / unit;
     [0, mi / 2, mi].forEach(function (v, i) {
@@ -360,8 +389,8 @@
   }
   function grade(i) {
     var a = i, b = i;
-    while (a > 0 && shape.dist[i] - shape.dist[a] < 45) a--;
-    while (b < shape.h.length - 1 && shape.dist[b] - shape.dist[i] < 45) b++;
+    while (a > shape.parts[i].first && shape.dist[i] - shape.dist[a] < 45) a--;
+    while (b < shape.parts[i].last && shape.dist[b] - shape.dist[i] < 45) b++;
     return (shape.h[b] - shape.h[a]) / Math.max(1, shape.dist[b] - shape.dist[a]);
   }
   function pointAt(i) {
@@ -435,6 +464,12 @@
     if (!shape) return;
     var t = shape.total;
     shape.h.reverse(); shape.pts.reverse();
+    shape.parts.reverse();
+    new Set(shape.parts).forEach(function (part) {
+      var first = shape.h.length - 1 - part.last;
+      part.last = shape.h.length - 1 - part.first;
+      part.first = first;
+    });
     shape.dist = shape.dist.map(function (d) { return t - d; }).reverse();
     var u = shape.up; shape.up = shape.down; shape.down = u;
     told(); drawChart(); pointAt(0);
