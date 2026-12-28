@@ -391,7 +391,11 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   MapLibre 4.7.1 stops at 85 degrees of tilt, so looking level or up slides the picture (padding), and the near and far limits and the ground
   under a tap are worked out in our file. It leans on MapLibre's inner names: test it again before changing the version.
   Compass on: the view turns with the phone, and a drag to the side is kept as a correction. Up and down is always by hand.
-  To spare the servers, the OSIP, NAIP and steepness pictures, hill shading, names and property lines are off while standing (USGS photo instead).
+  To spare the servers, the OSIP, NAIP, Ada County and steepness pictures, hill shading, names and property lines are off while standing (USGS photo instead).
+  `drawBase()` in `js/map.js` keeps the photos off while `B.stand.on()`, whatever is tapped or answers meanwhile, and `B.applyBase()` brings them back on leaving: a new photo source drawn on request goes in its list.
+  Zoom (up to 8 times) never takes MapLibre past the map's own `maxZoom`: it would cut the number and the camera would slide off the spot.
+  Near ground (2 km) more than about 20 degrees up straight ahead: the view opens the most open way with summits in it (`findView()`, from zoom 9 heights), the skyline a little above the middle.
+  Never when the map was turned first, the spot is moved while standing, or the compass is on. Everywhere else it opens as before.
   About 65 pictures (1.5 MB) to start and 550 to 650 (about 13 MB with the photo) for a full turn. Summits come from `places.json`, up to 35 miles, only when no ground hides them; no heights are printed.
   Zoom while standing (27 Dec 2026, asked for by the owner): wheel, pinch, the + and - buttons and the + and - keys, up to 8 times (`NEARER`), by a longer lens: the eye never moves. Topo / Satellite works there too.
   MapLibre finds no ground in such a narrow view by itself: `limits()` picks the pieces with a view that reaches lower, and `finer()` swaps the far ones for sharper ones, only inside the view. Test it on a computer AND a phone.
