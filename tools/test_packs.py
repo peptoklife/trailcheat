@@ -56,7 +56,7 @@ def repository(root):
         (root / path).parent.mkdir(parents=True, exist_ok=True)
         (root / path).write_bytes((ROOT / path).read_bytes() if (ROOT / path).is_file() else git(ROOT, "show", "HEAD:" + path))
     git(root, "init", "-q")
-    git(root, "-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "scratch copy")
+    git(root, "-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "--no-verify", "-m", "scratch copy")
 
 
 def test(root):
@@ -76,7 +76,7 @@ def test(root):
     shutil.copytree(ROOT / "tools", root / "tools", ignore=shutil.ignore_patterns("__pycache__"))
     for name in ("granite", "moab"):
         shutil.copytree(ROOT / "layers" / name, root / "layers" / name)
-    # A scratch directory has no Git tree for the other areas' sizes.
+    # Only the areas whose files are here.
     rows = json.loads((ROOT / "layers/areas.json").read_bytes())
     (root / "layers/areas.json").write_text(json.dumps([a for a in rows if a["id"] in ("granite", "moab")]))
     for path in (ROOT / "layers").glob("*.json"):              # every list that build_sizes.py counts, whatever is added to them
@@ -92,8 +92,9 @@ def test(root):
     else:
         (root / "data/moab").mkdir(parents=True)
         shutil.copy(root / "layers/moab/creeks.json", root / "data/moab/creeks.geojson")
-        (root / "data/moab/places.geojson").write_text('{"features":[]}')
-    for path in (ROOT / "data").glob("*.json"):                # the lists kept by hand: well-known trails, old names
+        for name in ("places", "land"):                         # land: tools/ebikes.py reads it
+            (root / f"data/moab/{name}.geojson").write_text('{"features":[]}')
+    for path in (*(ROOT / "data").glob("*.json"), *(ROOT / "data").glob("ebikes_*.geojson")):      # the lists kept by hand: well-known trails, old names, BLM's e-bike list
         shutil.copy(path, root / "data")
     repository(root)
     fcc(root)
