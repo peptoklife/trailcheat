@@ -16,7 +16,7 @@ from new_york import PADUS
 from padus import NOT_GROUND
 
 FIELDS = "Unit_Nm,Mang_Name,Des_Tp,Agg_Src,Pub_Access,GIS_Acres"
-NOT_LAND = re.compile(r"submerged|16th section|mitigation|office|hatchery|treatment|landfill|sprayfield|sports?plex|athletic|baseball|softball|soccer|recreation (center|department|complex)|^unknown|^\d+-\d+$", re.I)
+NOT_LAND = re.compile(r"submerged|16th section|mitigation|office|hatchery|treatment|landfill|sprayfield|sports?plex|athletic|baseball|softball|soccer|recreation (center|department|complex)|\bschool\b|\bcollege\b|\bcampus\b|^unknown|^\d+-\d+$", re.I)
 STATE_LAND = ("SDNR", "SFW", "SPR", "SDOL", "OTHS", "SDC")
 WIDE = re.compile(r"\bWma\b")
 
