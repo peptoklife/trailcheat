@@ -31,9 +31,9 @@ CASES = [
     ("no record, other name", ("Pine", BLANK, 3), ROAD, [STATE, ("Pine", "USGS", None)]),
     ("no record, OHV in its name", ("Ohv # 24", BLANK, 3), ROAD, [("Ohv # 24", "New Hampshire", "ATV trail")]),
     ("no record, only nearby", ("Pine", BLANK, 30), ROAD, [STATE, ("Pine", "USGS", "not confirmed")]),
-    ("its own yes for ATVs, two no, only nearby", ("Pine", ("N", "Y", "N"), 30), ROAD, [STATE, ("Pine", "USGS", "ATV trail")]),
+    ("its own yes for ATVs, two no, only nearby", ("Pine", ("N", "Y", "N"), 30), ROAD, [STATE, ("Pine", "USGS", "said yes")]),
     ("its own yes, nothing near", ("Pine", ATV, 400), ROAD, [STATE, ("Pine", "USGS", "said yes")]),
-    ("the same, wide machines left blank", ("Pine", ATV, 30), ROAD, [STATE, ("Pine", "USGS", "")]),
+    ("the same, wide machines left blank", ("Pine", ATV, 30), ROAD, [STATE, ("Pine", "USGS", "said yes")]),
     ("its own yes, no name", ("", ATV, 3), ROAD, [STATE]),
     ("half of the motor trail missing: only that half is put back", ("Oak Hill Road", ATV, 3, 0, 560), ROAD, [STATE, ("Oak Hill Road", "New Hampshire", "ATV trail")]),
     ("two motor trails under one copy", ("", BLANK, 3), [("Elm", "ATV trail", 0, 0, 500), ("Ash", "UTV trail", 0, 500, 1000)], [("Ash", "New Hampshire", "UTV trail"), ("Elm", "New Hampshire", "ATV trail")]),
@@ -75,7 +75,8 @@ build_layers.roads.load = lambda name: [{"properties": {"kind": "Park Service la
 PAGE = (-71.4, 44.7, -71.2, 44.9, ("motorcycles",), "https://www.blm.gov/visit/x", "December 28, 2026")
 YES = [("Shoshone OHV Trail System - #1", None, 70000, (), (True, "ATV trail", "")), ("Williams Creek Trail", None, 70000, (), (None, None, "Motor use not confirmed: the USGS copy of the record says motorcycles and ATVs")),
        ("Soda Lake Boardwalk Trail", None, 70000, (), (None, None, None)), ("Colorado Trail", None, 70000, (), (None, None, None)), ("Pine", None, 3, (), (None, None, None)),
-       ("Loop 3", None, 28000, (PAGE,), (True, None, "State record: motorcycles only")), ("Loop 3", None, 70000, (PAGE,), (None, None, "Motor use not confirmed: the USGS copy of the record says motorcycles and ATVs")),
+       ("Loop 3", None, 28000, (PAGE,), (True, "", "Motorcycles only, by the page of this riding area")), ("Loop 3", None, 70000, (PAGE,), (None, None, "Motor use not confirmed: the USGS copy of the record says motorcycles and ATVs")),
+       ("ATV Trail closed", None, 70000, (), (None, None, None)), ("ATV Boardwalk", None, 70000, (), (None, None, None)),
        ("", "Pine Ridge ATV Trail", 70000, (), (True, None, ""))]
 for name, also, beside, pages, want in YES:
     build_layers.RIDE_PAGES = {"berlinnh": pages}
@@ -88,7 +89,7 @@ for name, also, beside, pages, want in YES:
         wrong += 1
         print("WRONG: a Yes for", name or also, p)
 park = {"properties": {"name": "Pine", "source": "USGS", "yes": dict(SAYS)}, "geometry": {"type": "LineString", "coordinates": [[-70.95, 44.5], [-70.94, 44.51]]}}
-if build_layers.recorded_yes([park], True)[0]["properties"] != {"name": "Pine", "source": "USGS"}:
+if build_layers.recorded_yes([park], True)[0]["properties"] != {"name": "Pine", "source": "USGS", "nomotor": "all"}:
     wrong += 1
     print("WRONG: in a national park", park)
 for record, want in (((None, "Yes", None), (True, "", "")), (("Yes", "Yes", "No"), (True, "ATV trail", "")), (("Yes", "No", "No"), (True, "", "State record: motorcycles only")), (("Y", "Y", "Y"), (True, "UTV trail", "")),
@@ -115,5 +116,5 @@ for what, copy, motors, want in CASES:
     if found != sorted(want) or left:
         wrong += 1
         print("WRONG:", what, "\n  want", sorted(want), "\n  got ", found, left)
-print("motor trails:", len(CASES) + 20 - wrong, "of", len(CASES) + 20, "cases right")
+print("motor trails:", len(CASES) + 22 - wrong, "of", len(CASES) + 22, "cases right")
 sys.exit(1 if wrong else 0)

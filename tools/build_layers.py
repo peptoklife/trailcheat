@@ -316,6 +316,9 @@ MOTOR_NAME = re.compile(r"(?<!non-)(?<!non )\bmotori[sz]ed\b|\bOHV\b|\bORV\b|\bA
 ON_FOOT = re.compile(r"\b(foot|hik\w+|walk\w*|pedestrian|nature|horse|access) (trail|path)\b", re.I)      # "Silver Lake State Park - Foot Trail", which OpenStreetMap calls "ORV Scramble Area Exit"
 
 
+SHUT_NAME = re.compile(r"\bclosed\b|\bprivate\b|\bno[- ](motor|ohv|orv|atv|utv)|\bpropos|\babandon", re.I)
+
+
 def named_motor(feats, given=False):
     """"Maverick Motorized 655" is no hiking trail, though its source (USGS, OpenStreetMap, a state list) has no word on motors and the forest's motor route record lacks it.
     Drawn as a motor trail nobody lists: dashed for a driver, never "listed open". Not in a wilderness.
@@ -334,7 +337,7 @@ def named_motor(feats, given=False):
 # Walking paths by their names, whatever a copied record says: BLM's records in USGS's list call the Soda Lake Boardwalk and the Colorado Trail motor trails
 WALK_NAME = re.compile(ON_FOOT.pattern + r"|\bboardwalk\b|\binterpretive\b|\bnature (loop|walk)\b|\boverlook trail\b|\bcolorado trail\b|\bcontinental divide\b|\bpacific crest\b|\barizona (national scenic )?trail\b|\bnon-?motori[sz]ed\b", re.I)
 RIDE_NAME = re.compile(MOTOR_NAME.pattern + r"|\bmotor ?cycles?\b|\bdirt ?bikes?\b|\b4 ?x ?4\b|\b4wd\b|\bjeep trail\b", re.I)
-# Riding areas whose own page says what may ride there: {area: [(west, south, east, north, machines the page names, the page, read on)]}. A "Yes" in USGS's list is drawn as
+# Riding areas whose own page says what may ride there: {area: [(west, south, east, north, machines the page names, the page, read on, names of land)]}. A "Yes" in USGS's list is drawn as
 # a motor trail inside the box, for these machines only. The page must be read first.
 # A name of land behind the date is ground inside the box that the page does not speak for: a line that touches it stays a trail with the note.
 RIDE_PAGES = {
@@ -349,6 +352,9 @@ def recorded_yes(feats, last=False):
     With a riding name, or inside a riding area whose own page says so: a dashed motor trail, with whose record it is and its date, never listed open. A walking path by its
     name, or in a national park: nothing. BLM's present list has the same line: that one decides, nothing. Any other: it stays a trail, and a tap tells of the record.
     Asked twice: before the names that trail_names.put() brings (only riding names count then) and, last, with them."""
+    for f in feats:
+        if f["properties"].get("yes") and not any(len(c) > 1 for c in lines(f.get("geometry") or {"type": ""})):
+            del f["properties"]["yes"]
     asked = [f for f in feats if f["properties"].get("yes")]
     if not asked:
         return feats
@@ -361,27 +367,36 @@ def recorded_yes(feats, last=False):
         for f in roads.load(name):
             if f["properties"].get("source") == "BLM" and f.get("geometry"):
                 blm.update((int(x // cell), int(y // cell)) for c in lines(f["geometry"]) for x, y in steps(c))
+    def named(name):
+        return [poly[0] for f in roads.load("land") if f["properties"].get("name") == name for poly in ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon" else f["geometry"]["coordinates"])]
+
     for f in asked:
         p, own = f["properties"], f["properties"]["yes"]
         names = f"{p.get('name') or ''} | {p.get('also') or ''}"
         if not last and not RIDE_NAME.search(names):
             continue
         del p["yes"]
-        if p.get("motor") or p.get("note") or p.get("wilderness") or p.get("nomotor") or WALK_NAME.search(names):
+        if p.get("motor") or p.get("note") or p.get("wilderness") or p.get("nomotor") or SHUT_NAME.search(names):
+            continue
+        if WALK_NAME.search(names):
+            p["nomotor"] = "all"                        # named_motor() must not take "OHV Overlook Trail" for one either
             continue
         spots = [s for c in lines(f["geometry"]) for s in steps(c)]
         if blm and sum(any((int(x // cell) + i, int(y // cell) + j) in blm for i in (-1, 0, 1) for j in (-1, 0, 1)) for x, y in spots) > 0.6 * len(spots):
             continue
         line = [q for c in lines(f["geometry"]) for q in c]
         if parks and sum(any(in_ring(q, r) for r in parks) for q in line) > 0.5 * len(line):
+            p["nomotor"] = "all"
             continue
         page = next((r for r in RIDE_PAGES.get(areas.AREA, ()) if all(r[0] <= x <= r[2] and r[1] <= y <= r[3] for x, y in line) and not any(in_ring(q, ring) for name in r[7:] for ring in named(name) for q in line)), None)
         ridden = [w for w in ("motorcycles", "ATVs", "OHVs over 50 inches wide") if w in own["yes"] and (not page or w in page[4])]
         if RIDE_NAME.search(names) or page and ridden:
             p.update({"motor": True, "by": own["by"], **{k: own[k] for k in ("use", "note") if own.get(k)}})
-            if page and not RIDE_NAME.search(names) and ridden == ["motorcycles"]:
-                p.pop("use", None)
-                p["note"] = "State record: motorcycles only"
+            if page and not RIDE_NAME.search(names):    # only what both the record and the page name
+                p.pop("note", None)
+                p["use"] = "UTV trail" if len(ridden) == 3 else "ATV trail" if ridden == ["motorcycles", "ATVs"] else ""
+                if len(ridden) == 1:
+                    p["note"] = {"m": "Motorcycles only, by the page of this riding area", "A": "ATVs only, by the page of this riding area", "O": "Of off-highway vehicles, the page of this riding area names those over 50 inches wide"}[ridden[0][0]]
             p["about"] = "Drawn as a motor trail because " + (f"the page of this riding area names {' and '.join(ridden)} (read {page[6]})" if page and not RIDE_NAME.search(names) else "its name and its record say so") + ". For information: ask the land manager."
         else:
             p["note"] = UNSURE.format(own["yes"])
