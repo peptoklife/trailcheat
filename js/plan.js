@@ -332,7 +332,7 @@
         (any ? miles(t.road + t.straight + t.off) + (legs.length > 1 ? ' in ' + legs.length + ' legs' : '') : 'No connected route') + (any && t.open ? ', ' + (t.open === 1 ? 'one leg' : t.open + ' legs') + ' without a route' : '');
       if (any && cur.kind === 'car' && t.road > 0) {
         sub.hidden = false;
-        sub.textContent = 'Roughly ' + hours(t.secs) + ' to ' + hours(t.secs * 1.5) + ' of driving, from typical speeds for each kind of road. Snow, rough ground and stops take longer.';
+        sub.textContent = 'Roughly ' + hours(t.secs) + ' to ' + hours(t.secs * 1.5) + ' of driving, from the posted speed limit where this map has it and typical speeds for each kind of road elsewhere. Snow, rough ground and stops take longer.';
       }
     }
     if (ok) {
