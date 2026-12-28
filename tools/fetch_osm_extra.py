@@ -93,7 +93,7 @@ def main():
                 continue
             seen.add(key)
             sites.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": p},
-                          "properties": {"name": t.get("name") or plain, "icon": icon, "note": NOTE}})
+                          "properties": {"name": (roads.without_address(t.get("name")) if areas.ONTARIO else t.get("name")) or plain, "icon": icon, "note": NOTE}})
     save("sites_osm", sites)
     gates = []
     for el in ask('node["barrier"~"^(gate|lift_gate|swing_gate|cattle_grid)$"];out;'):

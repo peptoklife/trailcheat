@@ -673,7 +673,7 @@ def main():
         g = at(o)
         if g is not None and frame.contains(g):
             sites.append(({"name": names.without_address(said(name)) or {"siteCamp": "Campground", "siteBoat": "Boat launch", "siteTrailhead": "Trailhead"}.get(icon, "Parking by a trail"), "icon": icon, "what": what, "fee": {"yes": "Yes", "no": "No"}.get(t.get("fee"), "") if icon != "siteCamp" or what == "" else "", "src": "ON", "by": "O"}, g))
-    here_too = Point(there(-78.5906633, 45.2237728))      # OpenStreetMap's place for it. People search for the forest, not for its trails: its own page says who may enter (PASSES in js/ontario.js)
+    here_too = Point(there(-78.5882, 45.2251))      # by its base camp, a little apart from the fuel badge there. People search for the forest, not for its trails: its own page says who may enter (PASSES in js/ontario.js)
     if frame.contains(here_too):
         sites.append(({"name": "Haliburton Forest", "icon": "siteInfo", "what": "Private forest with trails", "park": "haliburton", "src": "ON", "by": "O"}, here_too))
     boats = []
