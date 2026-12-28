@@ -680,7 +680,7 @@ def ontario_page(index):
     rows = "\n".join(f'    <a href="/map#go={a["id"]}">{esc(a["name"])}</a>' for a in squares)
     body = f"""
   <h1>Ontario trail map</h1>
-  <p><strong>New, December 2026.</strong> {len(squares)} map squares, from Niagara and Kingston to Algonquin, the Bruce Peninsula, Killarney, Sudbury, Sault Ste. Marie, Lake Superior and Thunder Bay, free, with no account and no ads. More of the province comes later. What is missing is listed below.</p>
+  <p><strong>New, December 2026.</strong> Niagara and Kingston to Algonquin, the Bruce Peninsula, Killarney, Sudbury, Sault Ste. Marie, Lake Superior and Thunder Bay, free, with no account and no ads. More of the province comes later. What is missing is listed below.</p>
   <p class="start"><a class="btn" href="/map#go=algonquin">Open the map at Algonquin Park</a> <a class="btn" href="/map#go=tobermory">Bruce Peninsula</a> <a class="btn" href="/map#go=wawa">Lake Superior</a> <a class="btn" href="/map#go=sleepinggiant">Sleeping Giant</a> <a class="btn" href="/map#go=calabogie">Calabogie</a></p>
 
   <h2>What the map shows in Ontario</h2>
@@ -726,8 +726,8 @@ def ontario_page(index):
     <a href="https://www.lioapplications.lrc.gov.on.ca/CLUPA/index.html" rel="noopener">Crown Land Use Policy Atlas <span>What a piece of Crown land may be used for</span></a>
   </p>
 
-  <h2>All {len(squares)} map squares</h2>
-  <p>The map loads one square at a time.</p>
+  <h2>All {len(squares)} places on the map</h2>
+  <p>Each link opens the map there.</p>
   <p class="region-links">
 {rows}
   </p>

@@ -100,6 +100,7 @@ window.ONTARIO = (function () {
       if (/Closed/.test(p.note || '')) out.push(['Motor season', p.note.replace(/^.*?(Closed .*)$/, '$1').replace('Closed', 'Closed to motor vehicles') + ', every year']);
       if (p.org) out.push(['Run by', p.org + (p.web ? ' (' + p.web + ')' : '')]);
     }
+    if (p.also) out.push(['Also called', p.also]);
     if (p.line === 'osm') out.push(['Drawn along', 'the OpenStreetMap line of this trail: the agency\u2019s own line runs up to 250 m beside it']);
     if (source === 'trails') TIPS.forEach(function (t) { if (t[0].test(p.name || '')) out.push([t[1], t[2] + ' Read ' + READ + '.', t[3], 'Algonquin Park']); });
     if (pass) out.push(['Pass or permit', pass[0] + (p.park === 'ask' ? '' : ' Read ' + READ + '.'), pass[1], pass[2]]);

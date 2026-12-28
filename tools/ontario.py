@@ -153,7 +153,8 @@ LOCAL = re.compile(r"conservation (area|lands?|reserve)|\b(county|regional|town|
                    r"\b(haliburton|limerick|dufferin|simcoe|northumberland|york|lanark|ferguson) .*forest|nature reserve|nature preserve|wildlife (area|reserve)|wilderness (area|park)|\bpark reserve\b", re.I)
 
 
-TWICE = 250           # metres between two lines of one trail
+TWICE = 250           # metres between two lines of one trail with one name
+BESIDE = 60           # and with two names
 
 STREET = re.compile(r"\b(bicycle|cycling|bike) lanes?\b|\bbikeway\b|\bsidewalk\b|\bsigned route\b|\bsharrows?\b|\bpaved shoulder\b|\bedgeline\b|\b(cycling|bicycle) track\b|^Route [A-Z]: ", re.I)      # paint on a street, no trail
 PRIVATE = re.compile(r"\bprivate\b|\bmembers only\b", re.I)
@@ -351,7 +352,7 @@ def main():
     town = lambda g: areas.in_metro(back(*g.interpolate(0.5, normalized=True).coords[0]))
     ways = osm_local.read(areas.BOX)
     spots = ways["node"]
-    paths, tracks, volunteers = [], [], defaultdict(list)
+    paths, tracks, volunteers, everyway = [], [], defaultdict(list), []
     has = beside(trails, 22) if trails else lambda g: 0
     for w in ways["way"].values():
         t = w.get("tags", {})
@@ -378,6 +379,7 @@ def main():
             share = has(line)
             if share < 0.65:
                 paths += [(q, x) for x in edges(line)]
+            everyway += [(q, x, share < 0.65) for x in edges(line)]
             if name and bare(name):
                 volunteers[bare(name)] += [(x, share < 0.65) for x in edges(line)]
         else:
@@ -432,6 +434,37 @@ def main():
         drop = {x.normalize().wkb for x, _ in lines}
         paths = [(q, g) for q, g in paths if g.normalize().wkb not in drop]
     trails = [t for i, t in enumerate(trails) if i not in gone] + joined(moved)
+
+    # The same with other names: the Voyageur Trail and the Coastal Trail are the park's own Orphan Lake loop there. Only close by, and only where the volunteers have
+    # one line of about the same length: two real trails side by side both stay.
+    def cut_up(x):
+        n = math.ceil(x.length / 150)
+        return [ops.substring(x, k / n, (k + 1) / n, normalized=True) for k in range(n)]
+
+    paths = [(q, y) for q, x in paths for y in cut_up(x)]
+    pool = [(q, y, new) for q, x, new in everyway for y in cut_up(x)]
+    tree, gone, moved, taken, twins = STRtree([y for _, y, _ in pool]), set(), [], set(), 0
+    for i, (q, g) in enumerate(trails):
+        if q.get("line") or not pool:
+            continue
+        fat_ = g.buffer(BESIDE)
+        mine = [k for k in tree.query(fat_) if (q["motor"] is True or not pool[k][0].get("motor")) and pool[k][1].intersection(fat_).length > 0.8 * pool[k][1].length]
+        if sum(pool[k][1].length for k in mine if pool[k][2]) < 100:
+            continue
+        zone = ops.unary_union([pool[k][1].buffer(BESIDE, cap_style="flat") for k in mine] + [pool[k][1].buffer(BESIDE / 3) for k in mine])
+        cut, have = g.intersection(zone).length, sum(pool[k][1].length for k in mine)
+        if cut < 100 or not 0.75 <= have / cut <= 1.3:
+            continue
+        twins += 1
+        gone.add(i)
+        for k in mine:
+            other = pool[k][0]["name"]
+            moved.append(({**q, "line": "osm", "also": other if other and bare(other) != bare(q["name"]) else ""}, pool[k][1]))
+            taken.add(pool[k][1].normalize().wkb)
+        moved += [(q, y) for y in edges(g.difference(zone)) if y.length > 60]
+    trails = [t for i, t in enumerate(trails) if i not in gone] + joined(moved)
+    paths = [(q, g) for q, g in paths if g.normalize().wkb not in taken]
+    print(f"   {twins} more under two names")
     print(f"   {swapped} trails were drawn twice")
     paths = [(q, g) for q, g in joined(paths) if q["name"] or g.length > 60]
     trails += paths
