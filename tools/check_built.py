@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Do the built layers of an area still say what its source files say?
 
-    python3 tools/check_built.py creede salida       these areas (their layers/<id>/ and data/<id>/ must be on this computer)
+    python3 tools/check_built.py creede salida       these areas (data/<id>/ must be on this computer. Without layers/<id>/ the stored version is looked at)
 
 make_area.py runs it at its end, and storage.py --layers refuses an area that fails. Why it is here (28 Dec 2026): mvum_classes.py had mended the source
 files and the stored copy of four areas, but not the older copy in layers/. That one was stored again later, and 200 routes lost what the Forest
@@ -66,6 +66,22 @@ def follow(area, before, changed):
         note(area, {**read, **{n: now[n] for n in changed if n in read and read[n] == before.get(n)}}, what)
 
 
+def row(area):
+    path = os.path.join(ROOT, "layers", "areas.json")
+    if not os.path.exists(path):
+        return {}
+    with open(path) as f:
+        return next((a for a in json.load(f) if a["id"] == area), {})
+
+
+def stored(a):
+    """The folder with the version the site points at, or None when it is not on this computer."""
+    whole = ROOT.split(os.sep + os.path.join("workshop", "side-copies") + os.sep)[0]        # a side copy may use what the main copy and the others stored
+    places = [os.path.join(ROOT, "workshop", w) for w in ("storage-files", "storage-vehicle-classes")] + [os.path.expanduser("~/.cache/trailcheat/stored")]
+    places += [os.path.join(whole, "workshop", w) for w in ("storage-files", os.path.join("layer-store", "storage-files"))]
+    return next((p for p in (os.path.join(x, a["from"]) for x in places) if os.path.isdir(p)), None) if a.get("from") else None
+
+
 def says(p):
     return tuple(str(p.get(k) or "").strip() for k in DATES)
 
@@ -75,7 +91,11 @@ def problems(area):
     wrong, unseen = [], []
     if not os.path.isdir(data(area)):
         return [], ["its source files are not on this computer"]
-    was, now = noted(area), sums(area)
+    folder, was, now = os.path.join(ROOT, "layers", area), noted(area), sums(area)
+    if not os.path.isdir(folder):
+        folder = stored(row(area))
+        if not folder:
+            return [], [f"neither layers/{area}/ nor its stored version is on this computer: nothing compared"]
     if was is None:
         unseen.append("built before 28 Dec 2026: no list of the source files it was built from")
     else:
@@ -84,11 +104,13 @@ def problems(area):
             other = [n for n in sorted(set(read) | set(here)) if read.get(n) != here.get(n)]
             if other:
                 wrong.append(f"source files changed since its {what} were built: " + ", ".join(other))
-        if "routes" not in was and os.path.exists(os.path.join(ROOT, "layers", area, "routes.json")):
+        if "routes" not in was and os.path.exists(os.path.join(folder, "routes.json")):
             wrong.append("its layers were built, the planner's routes.json was not (build_routes.py)")
     for n in ("mvum_roads", "mvum_trails"):
-        path, source = os.path.join(ROOT, "layers", area, n + ".json"), os.path.join(data(area), n + ".geojson")
+        path, source = os.path.join(folder, n + ".json"), os.path.join(data(area), n + ".geojson")
         if not os.path.exists(path):
+            if os.path.exists(source):
+                unseen.append(f"{n}.json is not among its layer files")
             continue
         with open(path) as f:
             here = json.load(f)["features"]
@@ -106,16 +128,16 @@ def problems(area):
     return wrong, unseen
 
 
-def against_stored(row, stored):
-    """row: its line in layers/areas.json. stored: the folder with the stored version, or None. What storing layers/<id>/ again would take away."""
-    if not row.get("from") or not stored:
+def against_stored(a, kept):
+    """a: its line in layers/areas.json. kept: the folder with the stored version, or None. What storing layers/<id>/ again would take away."""
+    if not a.get("from") or not kept:
         return []
     import check_area
     wrong = []
     for n in ("mvum_roads", "mvum_trails"):
-        a, b = (os.path.join(at, n + ".json") for at in (stored, os.path.join(ROOT, "layers", row["id"])))
-        if os.path.exists(a) and os.path.exists(b):
-            with open(a) as f, open(b) as g:
+        old, new = (os.path.join(at, n + ".json") for at in (kept, os.path.join(ROOT, "layers", a["id"])))
+        if os.path.exists(old) and os.path.exists(new):
+            with open(old) as f, open(new) as g:
                 lost = check_area.lost_details(json.load(f)["features"], json.load(g)["features"])
             wrong += [f"{n}: '{k}' on {had} routes in the storage, on {has} here" for k, (had, has) in lost.items()]
     return wrong

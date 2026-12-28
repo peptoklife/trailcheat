@@ -228,11 +228,10 @@ def move_layers(ids):
         pack_layers.check_area(a, Path(folder))
         if check_built.main([i]):                # an older copy must not take the place of the right one
             raise SystemExit(f"{i}: nothing stored, layers/areas.json is as it was")
-        places = [Path(ROOT, "workshop", w) for w in ("storage-files", "storage-vehicle-classes")] + [Path.home() / ".cache/trailcheat/stored"]
-        stored = next((str(p / a["from"]) for p in places if (p / a["from"]).is_dir()), None) if a.get("from") else None
-        if a.get("from") and not stored:
+        kept = check_built.stored(a)
+        if a.get("from") and not kept:
             print(f"{i}: its stored version is not on this computer, so not compared with it")
-        if lost := check_built.against_stored(a, stored):
+        if lost := check_built.against_stored(a, kept):
             raise SystemExit(f"{i}: nothing stored, layers/{i}/ is an older copy than the storage's. " + ". ".join(lost))
         a["from"] = stage(folder, names, "layers", i)
         print(f"{i}: {len(names)} files -> {a['from']}")
