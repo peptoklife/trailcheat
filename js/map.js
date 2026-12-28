@@ -1728,7 +1728,7 @@
   }
   // What Idaho Parks and Recreation has on a road or trail (tools/idaho_parks.py). MVUM and BLM records come first; the stricter of two is shown.
   function parks(el, p, s) {
-    if (!p.state && !p.said && !/^Idaho Parks/.test(p.by || p.source || '')) return;
+    if (!p.state && !p.said && !/^Idaho Parks/.test(p.by || p.source || '')) return row(el, 'Sources disagree', p.differ);      // a newer Forest Service record (against() in tools/fetch_mvum.py)
     row(el, 'Idaho Parks lists it as', p.state);
     row(el, 'Sources disagree', p.differ);
     row(el, 'Warning', doubtWords(s, p));
