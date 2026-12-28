@@ -315,7 +315,7 @@
     if (B.directoryPending() && /^(atv|utv|motorcycle)$/.test(cur.kind)) {
       note('State vehicle rules are not fully checked. Check the rules for each state before you go.', true);
     }
-    if (B.permits.ready()) { B.permits.trip(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; })), cur.kind).forEach(function (s) { note(s, true); }); return; }
+    if (B.permits.ready()) { B.permits.trip(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; })), cur.kind, dayOf(cur)).forEach(function (s) { note(s, true); }); return; }
     note(permitsAsked === key && permitsLost ? (cur.kind === 'foot' || cur.kind === 'bicycle' ? B.permits.lost.replace('This hike', 'This trip') : B.permits.lostRide.replace('This place', 'This trip')) : 'Not checked yet for permits, timed entry and closures.', true);
     if (permitsAsked === key) return;
     permitsAsked = key; permitsLost = false;
@@ -340,7 +340,7 @@
           });
         });
     });
-    if (B.permits && B.permits.ready() && cur.kind !== 'foot' && cur.kind !== 'bicycle') messages = messages.concat(B.permits.tripAlerts(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; }))));
+    if (B.permits && B.permits.ready()) messages = messages.concat(B.permits.tripAlerts(t.roads.concat(t.lines, cur.pts.map(function (p) { return [xy(p)]; })), cur.kind, dayOf(cur)));
     if (t.mistTrail) messages.push('Mist Trail sections close in winter. Check Yosemite conditions below.');
     var c = shuts(), names = function (keys) { return keys.map(function (k) { return shutBy[k].name; }).filter(function (n, i, all) { return all.indexOf(n) === i; }).join('; '); };
     if (!shutBy && land() === 'US') messages.push('Closures not checked.');
