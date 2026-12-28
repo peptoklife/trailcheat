@@ -1054,7 +1054,7 @@
       // forest, BLM, state, anything else federal: one color each, light enough for the photo to show
       var by = function (forest, blm, state, crown, park, local, unknown, tribal, military, other) {
         return ['match', ['get', 'kind'], 'National forest', forest, 'BLM land', blm,
-          'State land', state, 'State park', state, 'State wildlife area', state, 'Local government land', state, 'Crown land', crown, 'Provincial park', park, 'Provincial park, no staff or services', park, 'Conservation reserve', park, 'Conservation area or local forest', local, 'Nature reserve or forest, owner not on record', unknown,
+          'State land', state, 'State park', state, 'State wildlife area', state, 'Local government land', state, 'Crown land', crown, 'Provincial park', park, 'Provincial park, no staff or services', park, 'Conservation reserve', park, 'Conservation area or local forest', local, 'Nature reserve or forest, owner not on record', unknown, 'Private reserve, open with a pass', unknown,
           'Tribal land', tribal, 'First Nation land', tribal, 'Military land', military, other];
       };
       // BLM Idaho's records also say where land is private: kept so a tap can say so, never shaded

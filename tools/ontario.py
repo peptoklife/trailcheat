@@ -159,8 +159,14 @@ YORK = re.compile(r"^(bendor and graves|brown hill|clarke|cronsberry|dainty|davi
 NO_PARK = re.compile(r"\bski\b|\bwaterworks\b|\btrails?( system| map)?$|^crown land\b|^dofasco", re.I)      # a business, a trail, a parcel: not shaded
 
 
+# "Conservation Area" in the name, but no authority's: a land trust's own private ground, open with a pass (its page read 28 Dec 2026, words in js/ontario.js and layers/permits.json)
+TRUST = {"Rock Dunder Conservation Area": "Rock Dunder"}
+# Neither in the conservation authorities' own directory (ontarioconservationareas.ca, all names compared 28 Dec 2026) nor with an owner in any record we have
+UNSURE = re.compile(r"^(otter lake|beautiful joe|kalmo park|shagbark) conservation", re.I)
+
+
 def local(name):
-    return None if NO_PARK.search(name) else "Conservation area or local forest" if PUBLIC.search(name) or areas.AREA == "york" and YORK.search(name) else "Nature reserve or forest, owner not on record"
+    return None if NO_PARK.search(name) else "Private reserve, open with a pass" if name in TRUST else "Nature reserve or forest, owner not on record" if UNSURE.search(name) else "Conservation area or local forest" if PUBLIC.search(name) or areas.AREA == "york" and YORK.search(name) else "Nature reserve or forest, owner not on record"
 
 
 CITY = re.compile(r"(city|town|region|municipality|regional municipality) of\b", re.I)
@@ -308,7 +314,7 @@ def main():
             continue
         g = area(o)
         if g is not None and g.area > 40000 and local(name):
-            claim(local(name), said(name), g.intersection(frame), 5000)
+            claim(local(name), TRUST.get(name) or said(name), g.intersection(frame), 5000)
     for p, g in shaped(whole("ngo")):
         if local(p["OFFICIAL_NAME"] or ""):
             claim(local(p["OFFICIAL_NAME"] or ""), said(p["OFFICIAL_NAME"]), g)
@@ -458,8 +464,8 @@ def main():
         if h in ("path", "footway", "bridleway", "cycleway", "steps"):
             if t.get("footway") in ("sidewalk", "crossing", "traffic_island") or t.get("golf") or t.get("indoor") == "yes" or (town(line) and not name) or h in ("footway", "steps", "cycleway") and not name and t.get("surface") in build_routes.PAVED:
                 continue
-            motor = any(t.get(k) in ("yes", "designated", "permissive") for k in ("atv", "ohv"))
-            moto = t.get("motorcycle") in ("yes", "designated", "permissive")
+            motor = any(t.get(k) in ("yes", "designated") for k in ("atv", "ohv"))
+            moto = t.get("motorcycle") in ("yes", "designated")
             if motor or moto:
                 q |= {"motor": True, "use": "ATV trail" if motor else "Motorcycle single track"}
             share = has(line)

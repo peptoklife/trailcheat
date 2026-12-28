@@ -111,7 +111,7 @@ PREFERRED = {
     "bonecho": {"Cliff-Top Trail", "Mazinaw Rock", "Abes and Essens Lakes Trail", "K & P Trail"},
     "parrysound": {"Seguin Recreational Trail", "Muskiig Trail", "Rose Point Recreational Trail", "Park-To-Park Trail"},
     "kincardine": {"Bruce County Rail Trail"},
-    "algonquin": {"Track and Tower Trail", "Mizzy Lake Trail", "Centennial Ridges Trail", "Lookout Trail", "Booth's Rock Trail", "Western Uplands Backpacking Trail", "Highland Backpacking Trail", "Algonquin Logging Museum Trail", "Haliburton Forest"},
+    "algonquin": {"Track and Tower Trail", "Mizzy Lake Trail", "Centennial Ridges Trail", "Lookout Trail", "Booth's Rock Trail", "Western Uplands Backpacking Trail", "Highland Backpacking Trail", "Algonquin Logging Museum Trail"},
     "barroncanyon": {"Barron Canyon Trail", "High Falls Trail"},
     "huntsvilleon": {"Stubb's Falls Trail", "Big Bend Lookout Trail", "Seguin Recreational Trail"},
     "haliburton": {"Haliburton County Rail Trail", "Victoria Rail Trail Corridor", "Somerville Tract"},

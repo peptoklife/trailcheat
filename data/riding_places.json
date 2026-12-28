@@ -147,5 +147,7 @@
 "kelsodunes": [["Mitchell Caverns", -115.5135, 34.9437, "Cave"]],
 "orangecounty": [["Santiago Peak", -117.5342, 33.7106, "Summit"], ["Saddleback Mountain", -117.5342, 33.7106, "Summit"], ["Bolsa Chica", -118.0485, 33.6949, "Park"]],
 "sandiego": [["Border Field State Park", -117.1235, 32.5385, "Park"]],
-"sonomavalley": [["Annadel State Park", -122.633, 38.426, "Park"]]
+"sonomavalley": [["Annadel State Park", -122.633, 38.426, "Park"]],
+"algonquin": [["Haliburton Forest", -78.5882, 45.2251, "Private land: a permit is needed, and it does not cover ATVs, side-by-sides or dirt bikes"]],
+"perthon": [["Rock Dunder", -76.2112, 44.5293, "Private land of a trust: a pass is needed, on foot only, May 15 to November 15"]]
 }

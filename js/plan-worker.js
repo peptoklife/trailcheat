@@ -131,7 +131,7 @@ function access(t, kind, d) {
     if (!v || v === 'unknown') return false;
     var some = v.split(/[;,|]\s*/).filter(function (w) { return YES.test(w); });
     out.say = some.length ? 1 : -1;
-    out.permit = v === 'permit'; out.ends = v === 'destination';
+    out.permit = v === 'permit'; out.leave = some.length > 0 && some.every(function (w) { return w === 'permissive'; }); out.ends = v === 'destination';
     out.own = OWN[kind].indexOf(k) >= 0;
     out.plain = !c && !no && v === 'no' && /^(motor_vehicle|vehicle|access)$/.test(k);      // a "no" for everything on wheels, without dates
     return true;
@@ -270,6 +270,9 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
     if (onList && a.say < 0 && a.plain) a = { say: 0, own: false, odd: a.odd, permit: false };
     say |= F.official;
   }
+  // "permissive" says that the owner lets people in, on private ground. In Ontario that is no leave for a machine by itself: an off-highway vehicle needs an agency's record, and a car is told that there is none
+  var leave = ontario && motor && a.leave && land !== 1;
+  if (leave) a = { say: 0, own: false, odd: a.odd, permit: false };
   if (a.say < 0) return null;
   if (/^motorway/.test(cls) && kind !== 'car' && !a.own) return null;
   if (rec && rec[0] === 'X' && rec[2] === 'all' && sure && path && same !== false) return null;       // a trail that is closed or abandoned by its own name
@@ -313,6 +316,7 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
   if (t.winter && kind !== 'foot' && !listed && within(1201, 331, d)) return null;      // "(Closed in Winter)" in its name, and no agency record that lists it for the day
   if (shutTo(t, kind, d)) return null;
   if (kind === 'car' && path && !(a.say > 0 && a.own) && !(listed && (rec[0] === 'R' || rec[0] === 'T') || (listed || cross) && rec[2] === 'All vehicles')) return null;
+  if (leave && ohv && !listed) return null;
   if (ohv && path && !(a.say > 0 && a.own) && !listed && !doubt && !tight && !onList && !(cross && uses.indexOf(rec[2]) >= 0)) return null;
   if (kind === 'bicycle' && /^(footway|steps|bridleway)$/.test(cls) && !a.own) return null;
   if (kind !== 'foot' && flag & 4 && (path || cls === 'track')) return null;            // wilderness: no motors and no bicycles
@@ -333,6 +337,7 @@ function judge(row, rec, flag, kind, d, same) {          // null: leave it out. 
   else if (a.say <= 0 && !onList && !(say & (F.unlisted | F.doubt))) {
     if (ohv ? minor || dirt : kind === 'car' ? minor || dirt && land === 1 : kind === 'bicycle' && cls === 'path') say |= F.norec;
   }
+  if (leave && !listed && !doubt && !onList) say |= F.norec;
   if (kind === 'utv' && path && !listed && !doubt && !onList && !(say & F.unlisted)) say |= F.norec;      // "motor_vehicle=yes" on a path speaks of every motor vehicle: that is no record for side-by-sides
   if (ohv && !listed && !(minor || dirt) && !(a.say > 0 && a.own)) say |= F.highway;
   if (!land && minor && !(a.say > 0) && !onList) say |= F.ground;
