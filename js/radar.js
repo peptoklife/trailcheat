@@ -134,7 +134,7 @@
     on = want;
     bar.hidden = !on;
     // Weather comes from outside this map: with the radar on, the map can be zoomed out to see it coming (as far east as the ski maps in Maine).
-    if (on) { home = { box: map.getMaxBounds(), zoom: map.getMinZoom() }; map.setMaxBounds([[-134, 32], [-66, 55]]); map.setMinZoom(4); }
+    if (on) { home = { box: B.stand ? B.stand.bounds() : map.getMaxBounds(), zoom: map.getMinZoom() }; map.setMaxBounds([[-134, 32], [-66, 55]]); map.setMinZoom(4); }
     else { map.setMinZoom(home.zoom); map.setMaxBounds(home.box); }
     if (on) { load(); return; }
     job++;
