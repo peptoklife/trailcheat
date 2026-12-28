@@ -12,6 +12,7 @@ from collections import Counter
 from pathlib import Path
 
 import areas
+import build_first
 import build_sizes
 import old_names
 import roads
@@ -491,6 +492,7 @@ def main():
             json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
         os.replace(path + ".new", path)
         print(f"{name}.json: {sum(map(len, d.values()))} names in {len(d)} areas, {os.path.getsize(path) / 1e6:.2f} MB")
+    build_first.write(listed, towns, highlights)
     build_sizes.write()
 
 

@@ -375,10 +375,10 @@ def joins(slug):
         write(json.dumps(runs, ensure_ascii=False, separators=(",", ":")), path)
 
 
-# A height file that sends nothing for 20 seconds is asked for once more; then the page says that 3D could not load, and the flat map stays usable (the coordinator's decision, 28 Dec 2026).
+# A height file that sends nothing for 32 seconds (never less than the 25 of worker(), which then gives the saved copy) is asked for once more; then the page says that 3D could not load, and the flat map stays usable (the coordinator's decision, 28 Dec 2026).
 # The clock starts again with every piece that arrives, so a slow signal still gets its 3D view.
-HEIGHT_WAIT = [("""  /* ---------- ground heights.""", """  /* ---------- a file, or an error when nothing comes for 20 seconds, twice */
-  var QUIET = 20000;
+HEIGHT_WAIT = [("""  /* ---------- ground heights.""", """  /* ---------- a file, or an error when nothing comes for 32 seconds, twice */
+  var QUIET = 32000;          // longer than the 25 seconds after which the page's worker (ski/<slug>-sw.js) hands over the saved copy, or a saved map would lose its 3D view
   function patient(url, again) {
     var stop = window.AbortController ? new AbortController() : null, clock, late;
     var over = new Promise(function (ok, no) { late = function () { no(new Error('no answer: ' + url)); if (stop) stop.abort(); }; });
@@ -402,9 +402,25 @@ HEIGHT_WAIT = [("""  /* ---------- ground heights.""", """  /* ---------- a file
   ("get('dem').then(function (have) {", "patient(o.base + 'data/dem.geojson').then(function (b) { return JSON.parse(new TextDecoder().decode(b)); }).then(function (have) {", 1)]
 
 
+# The heights are slow: after 10 seconds the page says that it still waits, until 3D stands or is given up. Never over another message, and not for a visitor who chose the flat map.
+HEIGHT_SLOW = [("    patient(o.base + 'data/dem.geojson')", """    var SLOW = 'The 3D view is still loading. The flat map works meanwhile.', given = false;
+    function slow() {
+      if (hasDem || given || marked('flat')) return;
+      if ($('toast').hidden) o.toast(SLOW, true);
+      setTimeout(slow, 2000);
+    }
+    setTimeout(slow, 10000);
+    patient(o.base + 'data/dem.geojson')""", 1),
+  ("      hasDem = true;\n", "      hasDem = true; if ($('toast').textContent === SLOW) $('toast').hidden = true;\n", 1),
+  (".catch(function (e) { console.error(e); o.toast('The 3D view could not load.", ".catch(function (e) { given = true; console.error(e); o.toast('The 3D view could not load.", 1)]
+
+
 def height_wait(js):
-    """explore.js of the ski pages with HEIGHT_WAIT in it; one that has it already stays as it is."""
-    return js if "function patient(" in js else swap(js, *HEIGHT_WAIT)
+    """explore.js of the ski pages with HEIGHT_WAIT and HEIGHT_SLOW in it; what it has already stays as it is."""
+    js = js if "function patient(" in js else swap(js, *HEIGHT_WAIT)
+    if "var QUIET = 20000;" in js:
+        js = swap(js, ("var QUIET = 20000;", HEIGHT_WAIT[0][1].split("  var ")[1].split("\n")[0].join(["var ", ""]), 1), ("nothing comes for 20 seconds", "nothing comes for 32 seconds", 1))
+    return js if "function slow(" in js else swap(js, *HEIGHT_SLOW)
 
 
 def labels(app):

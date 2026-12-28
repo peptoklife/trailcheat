@@ -54,8 +54,8 @@
       }
     };
   }
-  /* ---------- a file, or an error when nothing comes for 20 seconds, twice */
-  var QUIET = 20000;
+  /* ---------- a file, or an error when nothing comes for 32 seconds, twice */
+  var QUIET = 32000;          // longer than the 25 seconds after which the page's worker (ski/<slug>-sw.js) hands over the saved copy, or a saved map would lose its 3D view
   function patient(url, again) {
     var stop = window.AbortController ? new AbortController() : null, clock, late;
     var over = new Promise(function (ok, no) { late = function () { no(new Error('no answer: ' + url)); if (stop) stop.abort(); }; });
@@ -197,6 +197,13 @@
       mark('flat', on ? null : '1');
       if (!quiet) map.easeTo(on ? { pitch: 60, duration: calm ? 0 : 900 } : { pitch: 0, bearing: 0, duration: calm ? 0 : 500 });
     }
+    var SLOW = 'The 3D view is still loading. The flat map works meanwhile.', given = false;
+    function slow() {
+      if (hasDem || given || marked('flat')) return;
+      if ($('toast').hidden) o.toast(SLOW, true);
+      setTimeout(slow, 2000);
+    }
+    setTimeout(slow, 10000);
     patient(o.base + 'data/dem.geojson').then(function (b) { return JSON.parse(new TextDecoder().decode(b)); }).then(function (have) { return heights(o.files, have); }).then(function (g) {
       ground = function (p) { return g(p) * TALL; };
       map.addSource('dem', { type: 'raster-dem', tiles: ['dem://{z}/{x}/{y}'], tileSize: 512, encoding: 'terrarium', minzoom: 9, maxzoom: 14 });
@@ -211,11 +218,11 @@
         map.addLayer({ id: b[0], type: 'fill-extrusion', source: 'built', minzoom: 12.5, filter: ['==', ['get', 'k'], b[1]], paint: { 'fill-extrusion-color': b[2], 'fill-extrusion-base': ['get', 'lo'], 'fill-extrusion-height': ['get', 'hi'], 'fill-extrusion-vertical-gradient': b[1] === 'wall' } }, 'run-arrows');
       });
       map.setSky({ 'sky-color': '#7fb2dd', 'horizon-color': '#e8f0f6', 'fog-color': '#e8f0f6', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.75 });
-      hasDem = true;
+      hasDem = true; if ($('toast').textContent === SLOW) $('toast').hidden = true;
       if (marked('flat')) { tilt(false, true); return; }
       tilt(true, true);
       if (at && !CAME) look(info[at].way.map(function (id) { return byId[id]; })); else if (!CAME) home(0); else if (map.getPitch() < 5) map.jumpTo({ pitch: 58 });
-    }).catch(function (e) { console.error(e); o.toast('The 3D view could not load. The flat map still works.'); });
+    }).catch(function (e) { given = true; console.error(e); o.toast('The 3D view could not load. The flat map still works.'); });
     // How bad is a view: 8 for each lift end that ground hides or that is off the picture, 4 for one under a button. Worked out with the camera's own numbers, before the map moves.
     var ends = [], all = [], known = {};
     // The buttons that lie over the map, as boxes in the picture
