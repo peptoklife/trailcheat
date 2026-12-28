@@ -196,19 +196,23 @@
     return c.how === 'look' ? c.name + far + ': it was closed when we read the page. Check first whether it is open.' : c.how === 'usual' ? c.name + far + ': usually open by now, check first. It was closed when we last read the page' + '.' : c.how === 'after' ? c.late ? c.name + far + ': closed every year to ' + said(c.days[1]) + ', and longer if the ground is wet. Check first.' : c.name + far + ': its closure was to end on ' + said(c.days[1]) + ' and may have been made longer. Check first.'
       : c.name + far + ': may be closed that day. ' + c.unsure + (/\bask\b/i.test(c.unsure) ? '' : ' Ask ' + c.by + '.');
   }
+  var toldShut = [];
   function shutNote(text, c) {          // one line, with the way to the page: the visitor can check
-    var at = B.permits && B.permits.link && B.permits.link(c.link), li = el('li', text + why(c, at), 'plan-warn', notes);
+    var at = B.permits && B.permits.link && B.permits.link(c.link), all = text + why(c, at);
+    if (toldShut.indexOf(all) >= 0) return;      // two parts of one closure with one name
+    toldShut.push(all);
+    var li = el('li', all, 'plan-warn', notes);
     if (!at) return;
     var a = el('a', 'Official page: ' + c.by, '', li);
     a.href = at; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.className = 'site-link';
   }
   // A way around a place that may be closed that day: which one, why, and whom to ask
   function skirting(c) {
-    return 'Goes around ' + c.name + ', may be closed: ask ' + c.by + '. ' + (c.how === 'look' ? 'It was closed when we read the page.' : c.how === 'after' ? 'Its closure was to end on ' + said(c.days[1]) + ' and may last longer.' : c.unsure) + ' The shorter way may lead over it.';
+    return 'Goes around ' + c.name + ', may be closed: ask ' + c.by + '. ' + (c.how === 'look' ? 'It was closed when we read the page.' : c.how === 'after' ? 'Its closure was to end on ' + said(c.days[1]) + ' and may last longer.' : c.unsure) + ' Another way may lead over it.';
   }
   // What the legs say of closures: { around: [keys], skirts: [keys], inside: [[letter, key]], maybe: { key: metres }, none: [keys] }
   function shuts() {
-    var o = { around: [], skirts: [], inside: [], maybe: {}, none: [], over: [], cross: [], beside: [] };
+    var o = { around: [], skirts: [], rest: [], inside: [], maybe: {}, none: [], over: [], cross: [], beside: [] };
     function put(list, k) { if (shutBy[k] && list.indexOf(k) < 0) list.push(k); }
     if (shutBy) (legs || []).forEach(function (l, i) {
       var held = [];
@@ -219,7 +223,8 @@
       Object.keys(l.cross || {}).forEach(function (k) { if (held.indexOf(k) < 0 && o.over.indexOf(k) < 0) put(o.cross, k); });
       Object.keys(l.maybe || {}).forEach(function (k) { if (shutBy[k]) o.maybe[k] = (o.maybe[k] || 0) + l.maybe[k]; });
     });
-    o.skirts = o.skirts.filter(function (k) { return !o.maybe.hasOwnProperty(k) && o.around.indexOf(k) < 0; });      // another part of the trip runs over it: that is said already
+    o.rest = o.skirts.filter(function (k) { return o.maybe.hasOwnProperty(k); });      // over a piece of it, and around the rest
+    o.skirts = o.skirts.filter(function (k) { return !o.maybe.hasOwnProperty(k) && o.around.indexOf(k) < 0; });
     o.everyone = o.cross.filter(function (k) { return shutBy[k].who === 'all'; });      // closed to everyone, on foot too: no line goes through it
     return o;
   }
@@ -229,6 +234,7 @@
     return c.on ? 'on ' + c.on.map(said).join(' and ') + ' (your trip lies in two time zones)' : d === today() ? 'today' : 'on ' + said(d);
   }
   function shutNotes(o) {
+    toldShut = [];
     if (!shutBy && noRoads) { note('Closed roads and trails are not known here. Check before you go.', true); return; }
     if (!shutBy) { note('The list of closures by parks and forests did not load. A road on this route may be closed: check before you go.', true); return; }
     if (shutSaved) note(shutSaved, true);
@@ -240,12 +246,21 @@
     o.around.forEach(function (k) { shutNote('Left out, closed ' + thatDay(shutBy[k]) + ': ' + shutBy[k].name + '. This route goes around it.', shutBy[k]); });
     o.skirts.forEach(function (k) { shutNote(skirting(shutBy[k]), shutBy[k]); });
     o.beside.forEach(function (k) { if (o.over.indexOf(k) < 0) shutNote(doubt(shutBy[k], 0, 'beside'), shutBy[k]); });
-    Object.keys(o.maybe).forEach(function (k) { shutNote(doubt(shutBy[k], o.maybe[k]), shutBy[k]); });
+    Object.keys(o.maybe).forEach(function (k) { shutNote(doubt(shutBy[k], o.maybe[k]) + (o.rest.indexOf(k) >= 0 ? ' This route goes around the rest of it.' : ''), shutBy[k]); });
   }
 
   // ---- The whole trip as one line, with where each point is along it
   function metres(a, b) { return B.math.metres(a, b); }
   function xy(p) { return [p.lng, p.lat]; }
+  // The backcountry maps this trip touches in winter, by its own day
+  function coldGround(t) { return cur ? B.winter((t ? t.roads.concat(t.lines) : []).concat(cur.pts.map(function (p) { return [xy(p)]; })), t && solved || dayOf(cur)) : []; }
+  function ahead() { return !!cur && dayOf(cur) > today(cur); }          // the trip is for a day still to come: its forecast is not today's
+  // While following: today, and the day the trip was planned for as long as it lies ahead
+  function coldNow(t) {
+    var found = B.winter([t.line]);
+    (Array.isArray(t.days) ? t.days : []).forEach(function (d) { if (d >= today()) B.winter([t.line], d).forEach(function (b) { if (found.indexOf(b) < 0) found.push(b); }); });
+    return found;
+  }
   function whole() {
     if (!legs || legs.length !== cur.pts.length - 1) return null;
     var t = { road: 0, straight: 0, off: 0, secs: 0, open: 0, line: [], marks: [0], feats: [], roads: [], runs: [], lines: [], sums: {}, gates: 0, fords: 0, seasons: [], lists: [], offs: [], limits: [], part: [] }, long = 0;
@@ -615,6 +630,7 @@
     $('plan-words').textContent = words() + ' This is a plan to follow on the map, not turn-by-turn or voice navigation.';
     var hard = bar.querySelector('#plan-key [data-kind=bare]');
     hard.lastChild.textContent = land() === 'CH' ? 'Alpine trail, or no clear record: read the notes first' : 'No clear record for your vehicle: check first';
+    B.winterBar($('plan-main'), null, coldGround(t), ahead());          // also for one point alone, and while no way is found: over the title, the first thing of the whole card
     var k = $('plan-vehicle');
     k.toggleAttribute('data-choose', !!cur.choose);
     ['plan-add-tap', 'plan-add-search', 'plan-add-me', 'plan-add-marks'].forEach(function (id) {
@@ -750,10 +766,10 @@
     box.textContent = '';
     B.marks().forEach(function (m, i) { button(m.name || 'Marker ' + (i + 1) + ', ' + spot(m), 'pin', function () { go('main'); if (add(m, m.name || 'Marker ' + (i + 1))) look(); }, box); });
   }
-  B.actions.push({ icon: 'trip', label: 'Add to trip', show: function (c) { return !c.closed; }, run: function (c) {
-    var name = c.name || (c.source === 'sites' || c.source === 'lakes' ? c.props.name : '');
+  B.actions.push({ icon: 'trip', label: 'Add to trip', show: function (c) { return !c.closed && c.lead !== false; }, run: function (c) {
+    var name = c.lead && c.lead.called || c.name || (c.source === 'sites' || c.source === 'lakes' ? c.props.name : '');
     if (!open()) return;
-    if (add(c.lngLat, name)) { if (cur.pts.length > 1) look();
+    if (add(c.lead || c.lngLat, name)) { if (cur.pts.length > 1) look();
       if (cur.choose) B.toast('Added to the trip. Now choose how you are traveling.'); else if (cur.pts.length < 2) B.toast('Added as the start of the trip. Now add the next place.'); }
   } });
 
@@ -835,8 +851,8 @@
     var tripDay = picked(cur) || (solved && solved !== today() ? solved : '');      // '': today, at each place by its own time zone
     function shut(lines) { return (told && told.part.length || cur.holes ? 'NOT COMPLETE: ' : '') + shutWord(lines); }
     function shutWord(lines) { return B.permits && B.permits.closedGround(lines, tripDay) ? 'CLOSED GROUND: ' : told && (told.countyClosed || told.inShut) ? 'CLOSED: ' : told && [told.shut, told.orders].some(function (x) { return x && x.names && x.names.length; }) ? 'CHECK CLOSURES: ' : ''; }
-    var across = (!B.permits || !B.permits.ready() ? ['Not checked for permits, timed entry and closures.'] : B.permits.tripAlerts(t.lines, cur.kind, d).concat(B.permits.grounds(t.lines, tripDay))).concat('A straight line between two points, not a road or trail. Not checked on the ground.', said, words()).join(' ');
-    B.saveAs({ file: cur.name || 'trip', name: called(), desc: about, osm: true, words: 'Your points and the route, with its warnings. ' + (t.open ? 'A leg without a route is not in it.' : ''),
+    var across = [B.winterText(B.winter(t.lines, d), ahead())].filter(Boolean).concat(!B.permits || !B.permits.ready() ? ['Not checked for permits, timed entry and closures.'] : B.permits.tripAlerts(t.lines, cur.kind, d).concat(B.permits.grounds(t.lines, tripDay))).concat('A straight line between two points, not a road or trail. Not checked on the ground.', said, words()).join(' ');
+    B.saveAs({ day: d, ahead: ahead(), file: cur.name || 'trip', name: called(), desc: about, osm: true, words: 'Your points and the route, with its warnings. ' + (t.open ? 'A leg without a route is not in it.' : ''),
       points: cur.pts.map(function (p, i) { return { at: xy(p), name: letter(i) + (p.name ? ' ' + p.name : '') }; }),
       tracks: (t.roads.length ? [{ name: shut(t.roads) + called(), desc: about, segs: t.roads }] : []).concat(t.lines.length ? [{ name: shut(t.lines) + 'Straight lines, not a road or trail', desc: across, segs: t.lines }] : []) });
   });
@@ -847,10 +863,10 @@
     }).join('~') + holes(cur.pts.length).replace(/^(.*)~$/, '~$1');
   }
   $('plan-send').addEventListener('click', function () {
-    var at = link(), full = called() + ', planned on Trailcheat. Not checked on the ground: ' + (/^(CH|ON)$/.test(land()) ? 'the signs decide' : 'signs and the motor vehicle use map decide') + '.\n' + at;
+    var cold = B.winterText(coldGround(whole()), ahead()), at = link(), full = (cold && cold + '\n') + called() + ', planned on Trailcheat. Not checked on the ground: ' + (/^(CH|ON)$/.test(land()) ? 'the signs decide' : 'signs and the motor vehicle use map decide') + '.\n' + at;
     function copy() {
-      if (!navigator.clipboard) { window.prompt('Copy this:', at); return; }
-      navigator.clipboard.writeText(full).then(function () { B.toast('Copied: a link that holds every point of this trip. Anyone with the link can see them.'); }, function () { window.prompt('Copy this:', at); });
+      if (!navigator.clipboard) { window.prompt('Copy this:', cold ? full : at); return; }
+      navigator.clipboard.writeText(full).then(function () { B.toast('Copied: a link that holds every point of this trip. Anyone with the link can see them.'); }, function () { window.prompt('Copy this:', cold ? full : at); });
     }
     if (navigator.share) navigator.share({ text: full }).catch(function (e) { if (!e || e.name !== 'AbortError') copy(); }); else copy();
   });
@@ -993,6 +1009,7 @@
   }
   function tellWhere() {
     if (!going) return;
+    B.winterBar(goBar, null, coldNow(going), !B.winter([going.line]).length);
     tellShut();
     var big = $('trip-out'), small = $('trip-sub'), side = $('trip-side');
     if (!me) { big.textContent = 'Finding you…'; small.textContent = going.name; return; }
@@ -1032,6 +1049,7 @@
     var was = JSON.parse(window.localStorage.getItem('trip-now') || 'null');
     if (was && Array.isArray(was.line) && was.line.length > 1 && Array.isArray(was.marks) && Array.isArray(was.names) && Array.isArray(was.feats) && Array.isArray(was.pts)) {
       goBar.hidden = false;
+      B.winterBar(goBar, null, coldNow(was), !B.winter([was.line]).length);
       $('trip-out').textContent = 'Carry on with ' + clean(was.name, 60) + '?';
       $('trip-sub').textContent = 'Your trip is still on this device.';
       $('trip-go').hidden = false;

@@ -200,7 +200,7 @@ html:not(.embed-idle):not(.standing) .map-page { --bar-h: calc(var(--header-row)
 .ski-open .tool-btn[hidden] { display: none; }
 .ski-beyond { display: flex; align-items: center; min-height: 44px; margin-top: 4px; color: #a3201a; font-size: 14px; font-weight: 600; }
 .ski-beyond[hidden] { display: none; }
-.first-word, .pop p.first-word { color: #a3201a; font-weight: 700; }
+.first-word, .pop p.first-word, .spot-menu .pop > p.first-word { color: #a3201a; font-weight: 700; }
 .pop p.saved-closures { color: #863c15; font-weight: 650; }
 @media (max-width: 699px) { body:has(.maplibregl-popup .spot-menu) #ski-bar { display: none; } }      /* a phone: the ski card lay on the popup and hid its name and first closure lines; it is back when the popup closes */
 @media (max-width: 699px) { body:has(.pop[data-backcountry]) #ski-bar, body:has(.pop[data-backcountry]) #ski-back { display: none; } }
@@ -897,6 +897,7 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 .marker-menu { width:304px; }
 .marker-menu .maplibregl-popup-content { border-radius:16px; }
 .marker-menu .pop .mark-name { width:calc(100% - 38px); }
+.marker-menu .pop > .first-word { margin-top: 0; padding-right: 40px; }
 .marker-menu .pop .acts button.plain { color:#963820; border-top:1px solid var(--line); }
 [data-icon="remove"]::before {
   background:currentColor;

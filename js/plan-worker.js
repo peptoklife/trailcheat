@@ -1069,21 +1069,24 @@ function solve(g, kind, d, pts, straight, date, list) {
     return keys;
   }
   // The closures that may hold that day and that this way goes around: those on the way it would take if they were not there. Said by name, never a silent detour
-  function skirted(leg, i) {
+  // Also one that it runs over for a piece and goes around for the rest: then the key is in leg.maybe too
+  function skirted(leg, i, way) {
     if (!leg.ok || leg.straight || !leg.maybe || !w.doubt.size) return;
     if (!w.easy) {
       w.easy = Object.assign({}, w, { there: w.there.slice(), back: w.back.slice() });
       w.doubt.forEach(function (e) { w.easy.there[e] /= 6; w.easy.back[e] /= 6; });
     }
-    var how = {}, keys = [];
+    var how = {}, left = {}, keys, mine = new Set((way || []).filter(function (s) { return s[1] !== s[2]; }).map(function (s) { return s[0]; }));
     on.forEach(function (c) { how[c.key] = c.how; });
     (search(g, w.easy, at[i - 1], at[i]) || []).forEach(function (s) {
-      if (Math.abs(s[2] - s[1]) * g.len[s[0]] > 0.5) (w.last.get(s[0]) || []).forEach(function (k) { if (how[k] !== 'usual' && !leg.maybe[k] && keys.indexOf(k) < 0) keys.push(k); });
+      var m = mine.has(s[0]) ? 0 : Math.abs(s[2] - s[1]) * g.len[s[0]];
+      if (m > 0) (w.last.get(s[0]) || []).forEach(function (k) { if (how[k] !== 'usual') left[k] = (left[k] || 0) + m; });
     });
+    keys = Object.keys(left).filter(function (k) { return left[k] > Math.max(0.5, (leg.maybe[k] || 0) / 2); });      // a few metres beside a long way over it are no way around
     if (keys.length) leg.skirts = keys;
   }
-  function closure(leg, i) {
-    skirted(leg, i);
+  function closure(leg, i, way) {
+    skirted(leg, i, way);
     var a = inside[i - 1], b = inside[i];
     if (a || b) leg.inside = [a || [], b || []];
     if (!free || leg.straight) return leg;
@@ -1108,7 +1111,7 @@ function solve(g, kind, d, pts, straight, date, list) {
       continue;
     }
     var a = at[i - 1], b = at[i], way = a && b && a.group === b.group ? search(g, w, a, b) : null;
-    if (way) { legs.push(closure(tell(g, w, way, a, b), i)); continue; }
+    if (way) { legs.push(closure(tell(g, w, way, a, b), i, way)); continue; }
     // Why not: too far from any road, a road there that its record shuts to this vehicle, or no road at all
     var all = [pts[i - 1], pts[i]].map(function (p) { return snaps(g, w.any, p); }), meets = false;
     all[0].forEach(function (s, id) { if (all[1].has(id)) meets = true; });

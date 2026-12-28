@@ -201,6 +201,14 @@ def main():
             bad.append(f"{code}: was read in the future")
         if (datetime.date.today() - day).days > 120:
             old.append(code)
+    # Rules of states that the map has no square of yet: ready, on no page. When a state's first square comes, its rule moves to "states" in layers/permits.json,
+    # its hosts into HOSTS (js/permits.js) and tools/sources.py.
+    with open(os.path.join(ROOT, "data", "state_rules_next.json")) as f:
+        for code, s in json.load(f).items():
+            if code in known or code in data["states"]:
+                bad.append(f"{code}: has a square now: move its rule from data/state_rules_next.json to layers/permits.json")
+            if not {"say", "by", "link", "read"} <= set(s) or s["say"].count(". ") or re.search(FORBIDDEN, s["say"], re.I) or not all(u.startswith("https://") for u in [s["link"]] + [m[1] for m in s.get("more", [])]):
+                bad.append(f"{code} in data/state_rules_next.json: one sentence, never that people may go, with its links")
     print("No state rule, so the map says it could not be read:", ", ".join(sorted(known - set(data["states"]))))
     nameless = [f"{n}: {h.get('area')}, {h.get('names')}" for n, h in enumerate(hikes) if not (isinstance(h.get("id"), str) and h["id"])]
     if nameless:

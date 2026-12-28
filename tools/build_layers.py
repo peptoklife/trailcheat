@@ -472,6 +472,7 @@ def unconfirmed(rows, trails, routes):
 
 STREET_NAME = re.compile(r"\b(street|st|avenue|ave|boulevard|blvd|drive|dr|lane|ln|court|ct|circle|cir|place|pl|parkway|pkwy|way|terrace|road|rd|highway|hwy|freeway|expressway)\.?( (north|south|east|west|n|s|e|w|ne|nw|se|sw))?$", re.I)
 
+TRAIL_TOO = re.compile(r"\b(parkway|pkwy|circle|cir|way|place|pl|terrace)\.?( (north|south|east|west|n|s|e|w|ne|nw|se|sw))?$", re.I)      # words that end the name of a trail as well
 
 def not_streets(trails, drawn=None):
     """Streets are no trails: USGS lists some among its trails (West Liston Avenue in Logandale), and OpenStreetMap has sidewalks that carry their street's name.
@@ -480,7 +481,8 @@ def not_streets(trails, drawn=None):
     and a road that a long trail follows (part: the Cohos Trail on Sophie's Lane)."""
     if drawn is None:
         drawn = roads.roads() + roads.streets() + roads.mains() + roads.on_photo(roads.load("mvum_roads"))
-    plain = lambda n: re.sub(r"[^a-z0-9]+", " ", (n or "").lower()).strip()
+    long = {"pkwy": "parkway", "cir": "circle", "pl": "place"}
+    plain = lambda n: " ".join(long.get(w, w) for w in re.findall(r"[a-z0-9]+", (n or "").lower()))
     cell, near, own = 15.0, set(), {}
     doubt = [f for f in trails if f["properties"].get("source") in ("USGS", "OpenStreetMap") and not f["properties"].get("motor") and not f["properties"].get("part") and STREET_NAME.search(f["properties"].get("name") or "")
              and not re.search(r"trail|path|multi[- ]use|walk|bike|bicycle|greenway|hik(e|ing)|horse|bridle|stairs|\bto\b", f["properties"]["name"], re.I)]      # Jackson's "Multi Use Pathway Sagebrush Lane"; "stairs to Carlsbad State Beach - near Maple Ave"
@@ -495,7 +497,8 @@ def not_streets(trails, drawn=None):
     gone = set()
     for f in doubt:
         usgs = f["properties"]["source"] == "USGS"
-        there, r = (near, 1) if usgs else (own.get(plain(f["properties"]["name"]), set()), 2)
+        # "Winchester Green Circle" runs on streets and "Provo River Pkwy" is a path beside one: none of those streets has its name
+        there, r = (near, 1) if usgs and not TRAIL_TOO.search(f["properties"]["name"]) else (own.get(plain(f["properties"]["name"]), set()), 2)
         at = [(int(x // cell), int(y // cell)) for c in lines(f["geometry"]) for x, y in steps(c)]
         if at and sum(any((i + a, j + b) in there for a in range(-r, r + 1) for b in range(-r, r + 1)) for i, j in at) >= 0.8 * len(at):
             gone.add(id(f))
