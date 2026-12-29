@@ -97,13 +97,59 @@ for lines, want in CUT:
     assert recs.cuts(LINE, "") == want, (lines, want, recs.cuts(LINE, ""))
 print(f"closed stretches cut out: {len(CUT)} of {len(CUT)} cases right")
 
+# One closed road in pieces of several names: together they close it. Half of it closed, or one half that says something else, is only a warning
+SAID = "BLM: Closed to off-highway riding; only designated county roads and highways are open"
+half = lambda a, b, name, note: {"geometry": {"type": "LineString", "coordinates": LINE[a:b + 1]}, "properties": {"kind": "other", "src": "B", "name": name, "note": note}}
+for lines, want in (([half(0, 5, "OM7349", SAID), half(5, 10, "OM7350", SAID)], True), ([half(0, 5, "OM7349", SAID)], False), ([half(0, 6, "OM7349", SAID), half(6, 10, "OM7350", "BLM: Street-legal vehicles only")], False)):
+    br.layer = lambda layer, area=None, lines=lines: lines if layer == "roads_added" else []
+    assert br.Records().match(LINE, "")[1] == want, (lines, want)
+# A track that BLM closes to off-highway riding on its first 600 m: cut there, and that stretch is closed to riding. A closure to everybody beside it does not open it
+br.layer = lambda layer, area=None: [half(0, 6, "OM7349", SAID)] if layer == "roads_added" else []
+recs = br.Records()
+assert recs.cuts(LINE, "") == [6] and recs.closed_along(LINE[:7], "", br.closed_to_riding)[1] > .95 and recs.closed_along(LINE, "")[0] is None, "closed to riding"
+br.layer = lambda layer, area=None: [half(0, 6, "OM7349", SAID), {**half(0, 6, "", "BLM: closed to public motor vehicles"), "properties": {"kind": "closed", "note": "BLM: closed to public motor vehicles"}}] if layer == "roads_added" else []
+assert br.Records().closed_along(LINE[:7], "", br.closed_to_riding)[1] > .95, "a closure opens nothing"
+# Closed to riding first, to everybody after it: cut between the two, for a car is only warned on the first (CL8315 near Rasor). A short gap between them goes to the longer one
+full = lambda a, b: {"geometry": {"type": "LineString", "coordinates": LINE[a:b + 1]}, "properties": {"kind": "closed", "src": "B", "note": "BLM: closed to public motor vehicles"}}
+for lines, want in (([half(0, 6, "OM7349", SAID), full(6, 10)], [6]), ([half(0, 3, "OM7349", SAID), full(3, 10)], [3]), ([full(0, 4), full(4, 10)], [])):
+    br.layer = lambda layer, area=None, lines=lines: lines if layer == "roads_added" else []
+    assert br.Records().cuts(LINE, "") == want, (want, br.Records().cuts(LINE, ""))
+# Plain closures of two names on one road (East High Chaparral Road in Idaho) are not added up: a car is warned there, not refused
+closed = lambda a, b, name: {"geometry": {"type": "LineString", "coordinates": LINE[a:b + 1]}, "properties": {"kind": "closed", "src": "B", "name": name, "note": "BLM: closed to public motor vehicles"}}
+br.layer = lambda layer, area=None: [closed(0, 5, "High Chaparell Rd"), closed(5, 10, "East High Chaparral Road")] if layer == "roads_added" else []
+assert br.Records().match(LINE, "East High Chaparral Road")[1] is False, "two closures of other names on an ordinary road"
+br.layer = lambda layer, area=None: []
+print("one closed road in several pieces: 4 of 4 cases right")
+
+# A road that is cut at a closure: a piece on the edge of a wilderness does not become a wilderness trail, one well inside it does (Paiute, 767 m from the edge)
+class East:
+    at = staticmethod(lambda p: p[1] >= LINE[5][1])
+    def __init__(self, deep):
+        self.edge = lambda p: deep
+near, deep = East(8), East(767)
+assert not br.in_wilderness(near, LINE, LINE[5:]) and br.in_wilderness(deep, LINE, LINE[5:]) and not br.in_wilderness(deep, LINE, LINE[:6]), "the edge, or well inside"
+goes_in, along = East(0), East(0)          # as measured: a track into the Kingston Range, and a road along an edge
+for ground, depths in ((goes_in, [54, 100, 140, 209, 254]), (along, [9, 49, 96, 38, 17])):
+    ground.edge = lambda p, d=dict(zip([tuple(q) for q in br.middles(LINE[4:])], depths)): d[tuple(p)]
+    ground.at = lambda p: p[1] >= LINE[4][1]
+assert br.in_wilderness(goes_in, LINE, LINE[4:]) and not br.in_wilderness(along, LINE, LINE[4:]), "the middle one of the depths"
+assert br.in_wilderness(near, LINE[5:], LINE[5:]) and not br.in_wilderness(deep, LINE, LINE), "a way that was not cut: as before"
+square = br.Ground()
+x0, y0 = br.BOX[0] + .1, br.BOX[1] + .1
+square.paint({"type": "Polygon", "coordinates": [[[x0, y0], [x0 + .1, y0], [x0 + .1, y0 + .1], [x0, y0 + .1], [x0, y0]]]}, 1)
+assert abs(square.edge([x0 + .05, y0 + .001]) - .001 * br.KY) < 1, "metres to the edge"
+
 # BLM's own records can disagree (data/blm_disagree.geojson): there the map and the planner warn, or say what BLM's page says, and the rest of the same line stays closed
 import blm_disagree as bd
 with open(os.path.join(ROOT, "data", "blm_disagree.geojson")) as f:
     asked = json.load(f)["features"]
 shut = {"src": "B", "kind": "closed", "note": "BLM: closed to public motor vehicles"}
+ridden = {"src": "B", "kind": "other", "note": SAID}
 for g in asked:
-    assert bd.split(shut, g["geometry"]) == [(g["geometry"], g["properties"].get("says") or bd.ASK)], g["properties"]
+    mine, theirs, words = (ridden, shut, bd.RIDERS) if g["properties"].get("riders") else (shut, ridden, bd.ASK)
+    assert bd.split(mine, g["geometry"]) == [(g["geometry"], g["properties"].get("says") or words)] and bd.split(theirs, g["geometry"]) == [(g["geometry"], None)], g["properties"]
+    if mine is ridden:
+        continue
     for other in ({"src": "O"}, {"kind": "other"}, {"note": "BLM: closed to motor vehicles by its travel plan"}):
         assert bd.split({**shut, **other}, g["geometry"]) == [(g["geometry"], None)], "only for a line that BLM's list keeps for permitted users"
 line = asked[1]["geometry"]["coordinates"]
@@ -114,8 +160,8 @@ JUDGE = """
 const W = require('./js/plan-worker.js'), V = require('./js/vehicles.js'), says = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 console.log(['car', 'utv', 'atv', 'motorcycle'].map(k => ['track', 'unclassified'].map(w => { const j = W.judge([w, {}], ['B', '', 'road', says], 0, k, 715, true); return !j ? 'no' : j.say & W.F.listed ? 'listed' : j.say & W.F.unread ? 'ask' : 'yes'; }).join()
   + ' ' + V.verdict('roads_added', { kind: 'other', src: 'B', note: says }, k, 715).v).join(' | '));"""
-judged = {w: subprocess.run(["node", "-e", JUDGE], cwd=ROOT, input=json.dumps(w), capture_output=True, text=True).stdout.strip() for w in {w for _, w in bd.stretches()}}
-assert judged == {bd.ASK: " | ".join(["ask,ask limited"] * 4), "BLM: Street-legal vehicles only": "yes,yes none | " + " | ".join(["no,no no"] * 3)}, judged
+judged = {w: subprocess.run(["node", "-e", JUDGE], cwd=ROOT, input=json.dumps(w), capture_output=True, text=True).stdout.strip() for w in {w for _, w, _ in bd.stretches()}}
+assert judged == {bd.ASK: " | ".join(["ask,ask limited"] * 4), bd.RIDERS: " | ".join(["ask,ask limited"] * 4), "BLM: Street-legal vehicles only": "yes,yes none | " + " | ".join(["no,no no"] * 3)}, judged
 print(f"BLM's records disagree: {len(asked)} stretches, the same words on the map and in the planner")
 
 # A trail closed to motor vehicles that follows a road is not the road

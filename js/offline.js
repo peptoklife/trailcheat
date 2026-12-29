@@ -133,7 +133,10 @@
       grid.query(box).forEach(function (a) {
         if (a.box[0] < box[2] && a.box[2] > box[0] && a.box[1] < box[3] && a.box[3] > box[1]) places.add(a.id);
       });
-      r.layers.forEach(function (id) { if (grid.byId.has(id)) layers.add(id); });
+      r.layers.forEach(function (id) {
+        if (grid.byId.has(id)) layers.add(id);
+        else all.forEach(function (a) { if (a.was && a.was.indexOf(id) >= 0) layers.add(a.id); });      // the square that took over its ground
+      });
     });
     places.forEach(function (id) { out.push('layers/' + id + '/places.json'); });
     layers.forEach(function (id) {
@@ -204,6 +207,32 @@
     if (r) await put(lc, ROOT + f, r, from);
     if (r && unwanted()) await lc.delete(ROOT + f);
     return !!r;
+  }
+
+  // Keep the old list for an earlier edition. For the local reader, save
+  // every piece touching a saved square and publish its dated index last.
+  async function savePermitCells(lc, all, records, work) {
+    var api = window.PermitCells;
+    if (!api || !records.length) return true;
+    var r = await timed(ROOT + api.index, 15000, { headers: OURS, cache: 'no-cache' }, work.stop.signal);
+    if (r.status === 404) return true;
+    if (!r.ok || r.headers.get('X-No-Signal')) return false;
+    var index = JSON.parse(await r.body.text());
+    var boxes = records.map(function (rec) { return rec.box; });
+    var ids = new Set();
+    records.forEach(function (rec) { rec.layers.forEach(function (id) { ids.add(id); }); });
+    all.forEach(function (a) { if (ids.has(a.id)) boxes.push(a.box); });
+    var files = api.files(index, { boxes: boxes, pad: 0.1 });
+    var good = true;
+    await each(files, async function (f) {
+      if (await lc.match(ROOT + f)) return;
+      var part = await get(ROOT + f, work, true);
+      if (!part || part.headers.get('X-No-Signal')) { good = false; return; }
+      await put(lc, ROOT + f, part);
+    });
+    if (!good || work.stop.signal.aborted || !list.length) return false;
+    await put(lc, ROOT + api.index, r);
+    return true;
   }
 
   // ---- Fetching, gently
@@ -284,7 +313,7 @@
     var h = from ? { 'X-From': from } : {};
     r.headers.forEach(function (v, k) { if (!/^(content-encoding|content-length|vary|set-cookie|age)$/i.test(k)) h[k] = v; });
     // Stamp the list when its download succeeds, even when other files fail.
-    if (url === ROOT + PERMITS) h['X-BCM-Saved'] = new Date().toISOString().slice(0, 10);
+    if (url === ROOT + PERMITS || window.PermitCells && url === ROOT + window.PermitCells.index) h['X-BCM-Saved'] = new Date().toISOString().slice(0, 10);
     return cache.put(url, new Response(r.body, { headers: h }));
   }
 
@@ -406,6 +435,7 @@
         else if (lists[f]) rec.missingLists.push(lists[f]);
         else lost++;
       });
+      if (!await savePermitCells(lc, all, list, job)) lost++;
       if (!layersAt) layersAt = Date.now();
       rec.layersLost = lost;
       rec.name = await nameOf(rec) || rec.name;
@@ -470,7 +500,19 @@
     if (all) {
       var fields = await lc.match(ROOT + AIRPORTS);
       if (fields && !airports.length) airports = (await fields.json()).airports || [];
-      var keep = layerFiles(await all.json(), remaining).map(function (f) { return ROOT + f; });
+      var directory = await all.json();
+      var keep = layerFiles(directory, remaining).map(function (f) { return ROOT + f; });
+      if (window.PermitCells && remaining.length) {
+        var api = window.PermitCells, stored = await lc.match(ROOT + api.index);
+        if (stored) {
+          keep.push(ROOT + api.index);
+          var boxes = remaining.map(function (rec) { return rec.box; });
+          directory.forEach(function (a) {
+            if (remaining.some(function (rec) { return rec.layers.indexOf(a.id) >= 0; })) boxes.push(a.box);
+          });
+          api.files(await stored.json(), { boxes: boxes, pad: 0.1 }).forEach(function (f) { keep.push(ROOT + f); });
+        }
+      }
       await Promise.all((await lc.keys()).filter(function (k) { return keep.indexOf(k.url) < 0; }).map(function (k) { return lc.delete(k); }));
     }
     list = remaining;
@@ -505,6 +547,7 @@
       await each(layerFiles(all, list), async function (f) {
         if (list.length && !(await saveLayer(lc, all, f, quiet, true))) renewed = false;
       });
+      if (list.length && renewed && !quiet.stop.signal.aborted) renewed = await savePermitCells(lc, all, list, quiet);
       if (list.length && renewed && !quiet.stop.signal.aborted) { layersAt = Date.now(); await writeList(); }
     } catch (e) { /* the copy already saved still works */ }
   }

@@ -535,7 +535,6 @@ AREAS = {     # west, south, east, north
     "gaviota": {"name": "Santa Barbara, Gaviota and the San Rafael Mountains", "box": (-120.60, 34.045, -119.80, 34.625), "states": ("CA",)},
     "kelsodunes": {"name": "Kelso Dunes, Mitchell Caverns and the Mojave Road", "box": (-115.80, 34.625, -115.00, 35.205), "states": ("CA",)},
     "amboycrater": {"name": "Amboy Crater, Mojave Trails and the Sheephole Mountains", "box": (-115.80, 34.045, -115.00, 34.625), "states": ("CA",)},
-    "cimadome": {"name": "Cima Dome, Mountain Pass and Clark Mountain", "box": (-115.80, 35.205, -115.00, 35.785), "states": ("CA", "NV")},
     "tronapinnacles": {"name": "Trona Pinnacles, Searles Lake and Randsburg", "box": (-117.40, 35.205, -116.60, 35.785), "states": ("CA",)},
     "sandiego": {"name": "San Diego, Cowles Mountain and Otay Mountain", "box": (-117.40, 32.500, -116.60, 32.885), "states": ("CA",)},
     "orangecounty": {"name": "Crystal Cove, Chino Hills and the Santa Ana Mountains", "box": (-118.20, 33.465, -117.40, 34.045), "states": ("CA",)},
@@ -598,7 +597,7 @@ AREAS = {     # west, south, east, north
     "petrifiedforest": {"name": "Petrified Forest and Holbrook", "box": (-110.20, 34.625, -109.40, 35.205), "states": ("AZ",)},
     "chaco": {"name": "Chaco Canyon, the Bisti Badlands and Cuba", "box": (-108.60, 35.785, -107.80, 36.365), "states": ("NM",)},
     # The rest of the riding country around Las Vegas, and Sand Mountain (27 Dec 2026; Nellis Dunes is in lakemead). sandmountain starts a little south of the grid, for the whole riding area.
-    "jean": {"name": "Jean, Roach Dry Lake, Goodsprings and Primm", "box": (-115.80, 35.205, -115.00, 35.785), "states": ("NV", "CA")},
+    "jean": {"name": "Jean, Primm, Goodsprings, Cima Dome and Clark Mountain", "box": (-115.80, 35.205, -115.00, 35.785), "states": ("NV", "CA"), "was": ("cimadome",)},      # "was": ids of squares that held the same ground; #go= links to them still open
     "goldbutte": {"name": "Gold Butte, South Cove and Meadview", "box": (-114.20, 35.785, -113.40, 36.365), "states": ("AZ", "NV")},
     "sandmountain": {"name": "Sand Mountain and Fallon", "box": (-119.00, 39.205, -118.20, 39.845), "states": ("NV",)},
     # Arizona and New Mexico, the next twelve (28 Dec 2026), on the same grid. gallup reaches farther west, for the town and its trails. ruby ends at the border with Mexico; the corner of organpipe south of the border holds nothing of ours.

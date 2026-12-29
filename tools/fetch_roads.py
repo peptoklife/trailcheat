@@ -6,11 +6,16 @@ would be missing. Sources, most trusted first: Forest Service road database, USG
 drive roads, OpenStreetMap tracks. A piece is added only where nothing is drawn already.
 
     python3 tools/fetch_roads.py
+    AREA=<id> python3 tools/fetch_roads.py --add-blm      for a square that is built: adds only the roads that BLM leaves open and the map lacks (then build_layers.py and
+                                                          build_routes.py). Nothing already in the file changes, and only BLM is asked (Idaho and Oregon: its kept answer first). It stops when the square's
+                                                          data folder, its built roads_added.json or the saved OpenStreetMap answer is missing, or when the data are not those the map was built from.
 """
 import fcntl
 import json
 import math
 import os
+import re
+import sys
 
 import areas
 import time
@@ -30,7 +35,7 @@ ID_TRAIL = {"MOTORIZED SINGLE TRACK": "Motorcycle single track", "UTV": "UTV tra
             "NON-MOTORIZED": "", "NON-MECHANIZED": ""}
 USGS = "https://carto.nationalmap.gov/arcgis/rest/services/transportation/MapServer/35"
 KX, KY = 111320 * math.cos(math.radians(44.8)), 111132
-CELL, STEP, SHORTEST, JOIN, BRIDGE, ON_TOP = 14, 7, 120, 15, 80, 8      # metres
+CELL, STEP, SHORTEST, JOIN, BRIDGE, ON_TOP, STUB = 14, 7, 120, 15, 80, 8, 60      # metres
 
 
 def get(url, data=None):
@@ -127,12 +132,30 @@ def arcgis(layer, size):
                                          or d.get("properties", {}).get("exceededTransferLimit")):
                 return out
 
+    import blm_store
+    routes = "blm.gov" in layer and ("GTLF" in layer or "GTRN" in layer)       # BLM's inventory: the trail step and the road step need the same answer
+    whole = blm_store.kept(layer, BOX) if routes else None
+    if whole is None:
+        with ThreadPoolExecutor(4) as pool:
+            whole = [f for feats in pool.map(one, cells) for f in feats]
+        if routes:
+            box = dict(where="1=1", geometry=",".join(f"{v:.4f}" for v in BOX), geometryType="esriGeometryEnvelope", inSR=4326, spatialRel="esriSpatialRelIntersects", f="json")
+            count = get(layer + "/query?" + urllib.parse.urlencode({**box, "returnCountOnly": "true"})).get("count")
+            ids = get(layer + "/query?" + urllib.parse.urlencode({**box, "returnIdsOnly": "true"})).get("objectIds") or []
+            once = {f["id"]: f for f in whole}
+            left = sorted(set(ids) - set(once))              # over the whole square the server also counts some that lie just outside it: asked for one by one, so that nothing is left to doubt
+            for k in range(0, len(left), 40):
+                once.update((f["id"], f) for f in get(layer + "/query?" + urllib.parse.urlencode(dict(objectIds=",".join(map(str, left[k:k + 40])), outFields="*", outSR=4326, returnGeometry="true", f="geojson")))["features"])
+            whole = [once[i] for i in sorted(once)]
+            if len(ids) < (count or 0) or set(ids) - set(once):
+                raise SystemExit(f"{layer} counts {count} records, lists {len(ids)} and sent {len(once)}")
+            blm_store.keep(layer, BOX, count, whole)
+    if routes:                      # one line in two records: the stricter one is the last, and stays
+        whole.sort(key=lambda f: {"LIMITED": 1, "CLOSED": 2}.get(str(f["properties"].get("PLAN_OHV_ROUTE_DSGNTN") or "").upper(), 0))
     seen = {}
-    with ThreadPoolExecutor(4) as pool:
-        for feats in pool.map(one, cells):
-            for f in feats:
-                if f.get("geometry"):
-                    seen[json.dumps(f["geometry"]["coordinates"])] = f
+    for f in whole:
+        if f.get("geometry"):
+            seen[json.dumps(f["geometry"]["coordinates"])] = f
     return list(seen.values())
 
 
@@ -152,7 +175,7 @@ def idaho_routes():
         allow = (p.get("PLAN_ALLOW_MODE_TRNSPRT") or "").upper()
         trail = seen in ID_TRAIL or (seen == "UNKNOWN" and plan.endswith("TRAIL"))
         name = " ".join((p.get("ROUTE_PRMRY_NM") or "").split())
-        name = "" if name.lower() in ("unknown", "unnamed", "none", "n/a") else name.title() if name.isupper() else name
+        name = "" if name.lower() in ("unknown", "unnamed", "none", "n/a", "unknown or not designated") else name.title() if name.isupper() else name
         motor = (seen in ("MOTORIZED SINGLE TRACK", "UTV", "ATV") or
                  (seen == "UNKNOWN" and (p.get("PLAN_MODE_TRNSPRT") or "").upper() == "MOTORIZED")) and \
             not allow.startswith(("NON_MOTO", "EQU", "HIK", "BIKE")) and not (p.get("PLAN_MODE_TRNSPRT") or "").upper().startswith("NON")
@@ -201,20 +224,99 @@ def next_door(p):
     return any(w <= p[0] <= e and s <= p[1] <= n for w, s, e, n in _beside)
 
 
+CLOSED = re.compile(r"closed to (public )?motor vehicles|closed by its travel plan", re.I)
+
+
 def parts(g):
     return [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
 
 
-def dense(line):
+def dense(line, step=STEP):
     out = []
     for a, b in zip(line, line[1:]):
-        n = max(1, int(math.hypot((b[0] - a[0]) * KX, (b[1] - a[1]) * KY) / STEP))
+        n = max(1, int(math.hypot((b[0] - a[0]) * KX, (b[1] - a[1]) * KY) / step))
         out += [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n)]
     return out + [tuple(line[-1][:2])]
 
 
 def key(p):
     return int(p[0] * KX // CELL), int(p[1] * KY // CELL)
+
+
+class Drawn:
+    """The lines already on the map. Those that BLM closed are kept apart: a route that BLM leaves open beside a closed one is a road of its own,
+    and only where it lies right on the closed line is it the same road, which then stays closed."""
+    def __init__(self):
+        self.open, self.closed = {}, {}        # grid square -> points of the lines
+
+    def mark(self, line, closed=False):
+        for p in dense(line, 3):
+            (self.closed if closed else self.open).setdefault(key(p), []).append(p)
+
+    def near(self, there, p):
+        x, y = key(p)
+        return [q for i in (-1, 0, 1) for j in (-1, 0, 1) for q in there.get((x + i, y + j), ())]
+
+    def reach(self, p, listed=False):
+        """How far, in metres, to the nearest line already drawn, and the spot on it. listed: a route BLM leaves open does not run into a closed one."""
+        return min(((math.hypot((q[0] - p[0]) * KX, (q[1] - p[1]) * KY), q) for q in self.near(self.open, p) + ([] if listed else self.near(self.closed, p))), default=(1e9, None))
+
+    def far(self, p):
+        """No line at all within about 45 m."""
+        x, y = key(p)
+        return not any((x + i, y + j) in there for there in (self.open, self.closed) for i in range(-3, 4) for j in range(-3, 4))
+
+    def covered(self, p, listed=False):
+        x, y = key(p)
+        if any((x + i, y + j) in self.open for i in (-1, 0, 1) for j in (-1, 0, 1)):
+            return True
+        there = self.near(self.closed, p)
+        return bool(there) and (not listed or min(math.hypot((q[0] - p[0]) * KX, (q[1] - p[1]) * KY) for q in there) <= ON_TOP)
+
+
+def loose_ends(out, before):
+    """The open BLM pieces among the new ones that end nowhere within STUB metres: from the loose end over any further short pieces to the first line
+    or fork, all together shorter than STUB. The photo showed no road at many of them. before: the points of the open lines that were there first."""
+    lines = [f["geometry"]["coordinates"] for f in out]
+    size = [sum(math.hypot((b[0] - a[0]) * KX, (b[1] - a[1]) * KY) for a, b in zip(c, c[1:])) for c in lines]
+    points = {}
+    for i, c in enumerate(lines):
+        if out[i]["properties"]["kind"] != "closed":
+            for p in dense(c, 3):
+                points.setdefault(key(p), []).append((i, p))
+
+    def touches(p, own):
+        x, y = key(p)
+        cells = [(x + i, y + j) for i in (-1, 0, 1) for j in (-1, 0, 1)]
+        near = lambda q: math.hypot((q[0] - p[0]) * KX, (q[1] - p[1]) * KY) <= ON_TOP + 2
+        return {n for c in cells for n, q in points.get(c, ()) if n != own and n not in gone and near(q)} | ({-1} if any(near(q) for c in cells for q in before.get(c, ())) else set())
+
+    gone, small = set(), [i for i, f in enumerate(out) if size[i] < STUB and f["properties"]["source"] == "BLM" and f["properties"]["kind"] != "closed"]
+    again = True
+    while again:                              # a stub that goes can leave the next one loose
+        again = False
+        for i in small:
+            if i in gone:
+                continue
+            for end in (0, -1):
+                if touches(lines[i][end], i):
+                    continue
+                way, here, far, total = [i], i, lines[i][-1 if end == 0 else 0], size[i]
+                while total < STUB:
+                    on = touches(far, here) - set(way)
+                    if len(on) != 1 or -1 in on:
+                        break
+                    n = next(iter(on))
+                    ends = sorted((lines[n][0], lines[n][-1]), key=lambda e: math.hypot((e[0] - far[0]) * KX, (e[1] - far[1]) * KY))
+                    if math.hypot((ends[0][0] - far[0]) * KX, (ends[0][1] - far[1]) * KY) > ON_TOP + 2:
+                        break                 # it ends on the middle of that line
+                    way.append(n)
+                    here, far, total = n, ends[1], total + size[n]
+                if total < STUB:
+                    gone.update(way)
+                    again = True
+                break
+    return gone
 
 
 def where_barred(line, barred):
@@ -241,48 +343,86 @@ def where_barred(line, barred):
     return [line[a:b + 1] for _, a, b in cut]
 
 
-def main():
-    drawn = {}        # grid square -> points of lines already on the map
+def saved(name, what):
+    """A file that --add-blm needs. It fetches nothing in its place."""
+    if not os.path.exists(name):
+        raise SystemExit(f"{areas.AREA}: {what} is missing ({name}): nothing added")
+    with open(name) as f:
+        return json.load(f)
 
-    def mark(line):
-        for p in dense(line):
-            drawn.setdefault(key(p), []).append(p)
 
-    def reach(p):
-        """How far, in metres, to the nearest line already drawn, and the spot on it."""
-        x, y = key(p)
-        return min(((math.hypot((q[0] - p[0]) * KX, (q[1] - p[1]) * KY), q) for i in (-1, 0, 1) for j in (-1, 0, 1)
-                    for q in drawn.get((x + i, y + j), ())), default=(1e9, None))
+def saved_ways():
+    """The square's OpenStreetMap roads out of the copy that the planner's file was made from (tools/build_routes.py), like overpass() gives them."""
+    d = saved(os.path.join(os.environ.get("OSM_CACHE", os.path.expanduser("~/.cache/trailcheat/osm")), areas.AREA + ".json"), "the saved OpenStreetMap answer")
+    ways = [{"tags": w["tags"], "geometry": [{"lon": n[0], "lat": n[1]} for n in (d["nodes"].get(str(i)) for i in w["nodes"]) if n]}
+            for w in d["ways"].values() if w["tags"].get("highway") in ("track", "unclassified", "service", "residential")]
+    if not ways:
+        raise SystemExit(f"{areas.AREA}: the saved OpenStreetMap answer holds no roads: nothing added")
+    return [w for w in ways if len(w["geometry"]) > 1]
 
-    def join(pts, at, step):
+
+def same_as_built(have):
+    """The square's source file must be the one its map was built from: a map that draws roads the files lack was built from a newer one, and those would go."""
+    row = next((a for a in saved(os.path.join(areas.ROOT, "layers", "areas.json"), "layers/areas.json") if a["id"] == areas.AREA), {})
+    path = os.path.join(areas.ROOT, "layers", areas.AREA, "roads_added.json")
+    if row.get("from"):          # a square in the file storage: the version the site uses, not an older copy that this folder may still hold
+        path = os.path.join(os.path.expanduser("~/.cache/trailcheat/stored"), row["from"], "roads_added.json")
+        if not os.path.exists(path):
+            built = get("https://files.trailcheat.com/" + row["from"] + "roads_added.json")
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(f"{path}.{os.getpid()}", "w") as f:
+                json.dump(built, f, separators=(",", ":"))
+            os.replace(f"{path}.{os.getpid()}", path)
+    built = saved(path, "the square's built roads_added.json")["features"]
+    total = lost = 0
+    for f in built:
+        for line in parts(f["geometry"]):
+            pts = dense(line)
+            total, lost = total + len(pts), lost + sum(not have.covered(p) for p in pts)
+    print(f"{areas.AREA}: {lost * STEP / 1000:.2f} of {total * STEP / 1000:.0f} km of the built map are not in the data folder")
+    if not total or lost > 0.002 * total:
+        raise SystemExit(f"{areas.AREA}: {lost * STEP / 1000:.1f} of {total * STEP / 1000:.0f} km on the built map are not in the data folder, which is older or another copy: nothing added")
+
+
+def main(add=False):
+    """add: only the roads that BLM leaves open and the square lacks go into its present roads_more.geojson; nothing that is there changes, and no other server is asked."""
+    lines = Drawn()
+    old = []
+    if add:
+        old = saved(os.path.join(areas.DATA, "roads_more.geojson"), "the square's data folder with roads_more.geojson")["features"]
+        ways = saved_ways()
+        for f in old:
+            for line in parts(f["geometry"]):
+                lines.mark(line, f["properties"]["kind"] == "closed" and f["properties"].get("source") == "BLM" or CLOSED.search(f["properties"].get("note") or ""))
+
+    def join(pts, at, step, listed=False):
         """A new piece was cut where it came close to a line already drawn. Carry it on along its own
         course to where it actually meets that line, so no road stops 20 to 30 metres short of its junction."""
         best, add, walked = (JOIN, None), [], []
         for n in range(1, 8):
             i = at + n * step
-            if not 0 <= i < len(pts) or not covered(pts[i]):
+            if not 0 <= i < len(pts) or not lines.covered(pts[i], listed):
                 break
             walked.append(pts[i])
-            d, q = reach(pts[i])
+            d, q = lines.reach(pts[i], listed)
             if d < best[0]:
                 best, add = (d, q), walked + [q]
             if d < 2:
                 break
         return add
 
-    def covered(p):
-        x, y = key(p)
-        return any((x + i, y + j) in drawn for i in (-1, 0, 1) for j in (-1, 0, 1))
-
     for f in (roads.roads(more=False) + roads.streets() + roads.mains() + roads.load("mvum_roads")
               + roads.load("mvum_trails") + roads.load("trails")):
         for line in parts(f["geometry"]):
-            mark(line)
+            lines.mark(line, CLOSED.search(f["properties"].get("note") or ""))
+
+    if add:
+        same_as_built(lines)
 
     osm_q = ('[out:json][timeout:180];way["highway"~"^(track|unclassified|service|residential)$"]'
              f"({BOX[1]},{BOX[0]},{BOX[3]},{BOX[2]});out tags geom;")
     fs = []
-    for f in arcgis(FS, 0.14):
+    for f in [] if add else arcgis(FS, 0.14):
         p = f["properties"]
         # A maintenance level says how a road is kept up, not that the public may drive it.
         level = str(p.get("oper_maint_level") or "")[:1]
@@ -303,21 +443,28 @@ def main():
     for state in [s for s in ("UT", "WY", "CA", "CO", "AZ", "NM", "NV") if s in areas.STATES]:
         import blm_public
         blm += blm_public.road_items(state)
+    blm.sort(key=lambda item: item[0] != "closed")      # the closed ones first, in every state: where two lines are one road, it is closed
+    if add:
+        # a road that BLM closed keeps an open one from lying on it, also where the map lacks the closed one
+        for kind, _, g, *_ in blm:
+            if kind == "closed":
+                for line in parts(g):
+                    lines.mark(line, True)
     dnr = []
-    if areas.WASHINGTON:
+    if areas.WASHINGTON and not add:
         import washington
         dnr = washington.roads()
     game = []
-    for roads_of in areas.east("roads"):          # Pennsylvania's state game lands
+    for roads_of in () if add else areas.east("roads"):          # Pennsylvania's state game lands
         game += roads_of()
-    usgs = [("other", "", f["geometry"]) for f in arcgis(USGS, 0.14)]
-    riding = areas.east("hatfield")               # West Virginia: which ways are Hatfield-McCoy trails
-    ways = overpass(osm_q)
+    usgs = [("other", "", f["geometry"]) for f in ([] if add else arcgis(USGS, 0.14))]
+    riding = not add and areas.east("hatfield")               # West Virginia: which ways are Hatfield-McCoy trails
+    ways = ways if add else overpass(osm_q)
     osm = [("track" if e.get("tags", {}).get("highway") == "track" else "other", "",
             {"type": "LineString", "coordinates": [(q["lon"], q["lat"]) for q in e["geometry"]]},
             {"park": "hatfield"} if riding and riding[0](e.get("tags", {}), (e["geometry"][0]["lon"], e["geometry"][0]["lat"])) else
             {"note": "OpenStreetMap: ATVs and motorcycles only, no cars"} if areas.UTAH and narrow(e.get("tags", {})) else {})
-           for e in ways
+           for e in ([] if add else ways)
            # in the Boise metro box, town streets and driveways are left to the base map (areas.METRO)
            if not (areas.GRIDDED and e.get("tags", {}).get("highway") in ("residential", "service")
                    and areas.in_metro((e["geometry"][0]["lon"], e["geometry"][0]["lat"])))]
@@ -358,20 +505,67 @@ def main():
     listed = ground = None
     import utah
     barred = {s for e in ways if shut(e.get("tags", {})) for s in utah.spread([(q["lon"], q["lat"]) for q in e["geometry"]])}
-    if areas.UTAH:                   # off: BLM allows motor vehicles only on the routes it lists there, and this one is not listed
+    if areas.UTAH and not add:       # off: BLM allows motor vehicles only on the routes it lists there, and this one is not listed
         listed, ground = utah.only_listed_routes()
-    out = []
-    for source, items in (("Forest Service", fs), ("BLM", blm), ("Washington DNR", dnr), ("Pennsylvania Game Commission", game), ("USGS", usgs), ("OpenStreetMap", osm)):
-        miles, short = 0, source == "BLM" and areas.UTAH
+    # BLM cuts its routes into short records: where each of them runs, so that a short one that joins on to another is kept
+    pieces = {}
+    for n, line in enumerate(line for _, _, g, *_ in blm for line in parts(g)):
+        for q in dense(line, 3):
+            pieces.setdefault(key(q), []).append((n, q))
+
+    def joined(p, own):
+        """Does another record of BLM's, or a line on the map, pass this end?"""
+        return lines.reach(p)[0] <= JOIN or any(n != own and math.hypot((q[0] - p[0]) * KX, (q[1] - p[1]) * KY) <= ON_TOP for n, q in lines.near(pieces, p))
+
+    def apart(a, b):
+        return math.hypot((a[0] - b[0]) * KX, (a[1] - b[1]) * KY)
+
+    def short_one(pts, own, listed):
+        """A record too short for the rule below: a part of a route when it joins on to another line and six tenths of it have no line beside them.
+        A line that only meets it at one of its ends is not beside it."""
+        ends = (pts[0], pts[-1])
+        meets = joined(ends[0], own) + joined(ends[1], own)
+        long = sum(math.hypot((b[0] - a[0]) * KX, (b[1] - a[1]) * KY) for a, b in zip(pts, pts[1:]))
+        if not meets or long < CELL or meets == 1 and long < 28:      # a stub of a few metres would only cut the longer line beside it in two
+            return False
+        def alone(p):
+            if not lines.covered(p, listed):
+                return True
+            d, q = lines.reach(p)
+            if q is None:
+                return False
+            # a line that goes on from an end, or crosses there, touches that end and is about as far from p as the end is; one that runs along the record does not
+            return (min(math.hypot((q[0] - e[0]) * KX, (q[1] - e[1]) * KY) for e in ends) <= ON_TOP
+                    and d >= 0.75 * min(math.hypot((p[0] - e[0]) * KX, (p[1] - e[1]) * KY) for e in ends))
+        inner = pts[1:-1] or [((ends[0][0] + ends[1][0]) / 2, (ends[0][1] + ends[1][1]) / 2)]
+        if listed and sum(1 for p in inner if min(apart(p, e) for e in ends) > ON_TOP + 2 and any(apart(p, q) <= ON_TOP for q in lines.near(lines.closed, p))) > 0.3 * len(inner):
+            return False                      # it runs along a closed road for a part: below, only what lies clear of that one can stay
+        return sum(map(alone, inner)) >= 0.6 * len(inner)
+
+    out, there = [], {tuple(map(tuple, line)) for f in old for line in parts(f["geometry"])}
+    last, before = -1, {k: list(v) for k, v in lines.open.items()}
+    for source, items in ([("BLM", blm)] * 5 if add else
+                          (("Forest Service", fs), ("BLM", blm), ("Washington DNR", dnr), ("Pennsylvania Game Commission", game), ("USGS", usgs), ("OpenStreetMap", osm))):
+        if len(out) == last:
+            break                             # add: a line drawn late can be what an earlier short record joins on to, so BLM's list is gone through until nothing is added
+        last = len(out) if add else -1
+        miles, short, own = 0, source == "BLM", -1
         for kind, rid, g, *more in items:
+            open_too = source == "BLM" and kind != "closed"         # BLM leaves this one open: a closed line close beside it does not take its place
             for line in parts(g):
+                own += 1
+                if add and kind == "closed":
+                    continue
                 xs, ys = [c[0] for c in line], [c[1] for c in line]
                 if areas.GRIDDED and (max(xs) < BOX[0] - 0.02 or min(xs) > BOX[2] + 0.02 or max(ys) < BOX[1] - 0.02 or min(ys) > BOX[3] + 0.02):
                     continue          # one Forest Service record can hold pieces far apart (one here had a piece in Virginia)
-                run, runs, new, pts = [], [], [], dense(line)
-                for i, p in enumerate(pts + [None]):
+                run, runs, new, drawn, pts = [], [], [], [], dense(line)
+                # BLM cuts its routes into short records, and leaving those out made holes in routes that it lists from end to end
+                if short and len(pts) * STEP < SHORTEST + 60 and short_one(pts, own, open_too):
+                    new.append(pts)
+                for i, p in enumerate([] if new else pts + [None]):
                     # past the square's edge the next square draws the road, with what its agency says about it
-                    if p is not None and not covered(p) and not (areas.UTAH and source in ("USGS", "OpenStreetMap") and next_door(p)):
+                    if p is not None and not lines.covered(p, open_too) and not (areas.UTAH and source in ("USGS", "OpenStreetMap") and next_door(p)):
                         run.append(i)
                     elif run:
                         runs.append(run)
@@ -384,19 +578,25 @@ def main():
                 for r in runs:
                     gap = range(whole[-1][-1] + 1, r[0]) if whole else ()
                     if (whole and min(len(whole[-1]), len(r)) * STEP >= SHORTEST and len(gap) * STEP <= BRIDGE
-                            and max(reach(pts[k])[0] for k in gap) > ON_TOP):
+                            and max(lines.reach(pts[k])[0] for k in gap) > ON_TOP):
                         whole[-1] += list(gap) + r
                     else:
                         whole.append(list(r))
                 for r in whole:
-                    # Utah: BLM cuts its routes into short records, and leaving those out made holes in a route it lists from end to end
-                    if len(r) * STEP >= SHORTEST or short and len(r) * STEP >= 28 and (kind == "closed" or len(r) >= 0.6 * len(pts)):
-                        new.append(join(pts, r[0], -1)[::-1] + [pts[k] for k in r] + join(pts, r[-1], 1))
+                    if len(r) * STEP >= SHORTEST or short and len(r) * STEP >= 28 and (kind == "closed" or len(r) >= 0.6 * len(pts)) and (
+                            areas.UTAH or len(r) < len(pts) or joined(pts[r[0]], own) or joined(pts[r[-1]], own)) or (      # in Utah a record that stands alone stays too, as before
+                            short and len(r) < len(pts) and len(r) * STEP >= 56 and any(lines.far(pts[k]) for k in r)):      # a bend, a loop or a spur that leaves the other line: not a second drawing of it
+                        new.append(join(pts, r[0], -1, open_too)[::-1] + [pts[k] for k in r] + join(pts, r[-1], 1, open_too))
                 if source == "BLM" and kind != "closed" and barred:
                     new = [part for r in new for part in where_barred(r, barred)]
                 for r in new:
                     miles += len(r) * STEP / 1609
-                    keep = r[::3] + ([r[-1]] if (len(r) - 1) % 3 else [])
+                    keep = list(r) if source == "BLM" and len(r) < 12 else r[::3] + ([r[-1]] if (len(r) - 1) % 3 else [])      # a short bend keeps its shape
+                    here = tuple((round(x, 5), round(y, 5)) for x, y in keep)
+                    if add and (here in there or here[::-1] in there):
+                        continue
+                    there.add(here)
+                    drawn.append(here)
                     off = listed is not None and (kind == "track" or source == "USGS") and utah.unlisted(keep, listed, ground)
                     p = {"kind": "unclear" if off else "other" if kind == "track" else kind, "id": rid, "source": source, **(more[0] if more else {})}
                     if off:
@@ -410,15 +610,27 @@ def main():
                     out.append({"type": "Feature", "properties": p,
                                 "geometry": {"type": "LineString",
                                              "coordinates": [[round(x, 5), round(y, 5)] for x, y in keep]}})
-                for r in new:
-                    mark(r)
+                for r in drawn if add else new:          # as the file holds them: the next run sees the same lines
+                    lines.mark(r, source == "BLM" and kind == "closed")
         print(f"{source}: {len(items)} checked, {miles:.0f} miles the map lacked")
+    if add or not areas.UTAH:                 # a whole fetch in Utah keeps the stubs its map has always had
+        gone = loose_ends(out, before)
+        out = [f for i, f in enumerate(out) if i not in gone]
+        print(f"{len(gone)} BLM pieces that end nowhere within {STUB} m left out")
     path = os.path.join(areas.DATA, "roads_more.geojson")
-    with open(path, "w") as f:
-        json.dump({"type": "FeatureCollection", "features": out}, f, separators=(",", ":"))
-    print(len(out), "pieces,", f"{os.path.getsize(path) / 1e6:.2f} MB")
-    areas.fetched("roads", osm_day())
+    if add:
+        print(f"{areas.AREA}: {len(out)} pieces added to {len(old)}")
+        if not out:
+            return
+    with open(path + ".new", "w") as f:
+        json.dump({"type": "FeatureCollection", "features": old + out}, f, separators=(",", ":"))
+    os.replace(path + ".new", path)
+    print(len(old) + len(out), "pieces,", f"{os.path.getsize(path) / 1e6:.2f} MB")
+    if not add:
+        areas.fetched("roads", osm_day())
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] not in ([], ["--add-blm"]):
+        raise SystemExit("AREA=<id> python3 tools/fetch_roads.py [--add-blm]")
+    main(add=len(sys.argv) > 1)

@@ -301,10 +301,11 @@ PUBLIC, TRIBAL, MILITARY = 1, 2, 3
 class Ground:
     def __init__(self):
         self.w, self.h = int((BOX[2] - BOX[0]) * KX / DOT) + 2, int((BOX[3] - BOX[1]) * KY / DOT) + 2
-        self.dots = bytearray(self.w * self.h)
+        self.dots, self.shapes = bytearray(self.w * self.h), []
 
     def paint(self, geometry, value):
         polys = [geometry["coordinates"]] if geometry["type"] == "Polygon" else geometry["coordinates"]
+        self.shapes.append(polys)
         for poly in polys:
             cross = {}
             for ring in poly:
@@ -320,6 +321,19 @@ class Ground:
                     i, j = max(0, round(x0)), min(self.w, round(x1))
                     if j > i:
                         self.dots[y * self.w + i:y * self.w + j] = bytes([value]) * (j - i)
+
+    def edge(self, p):
+        """Metres from a point to the nearest edge of what was painted here."""
+        best, x, y = 1e9, p[0] * KX, p[1] * KY
+        for polys in self.shapes:
+            for poly in polys:
+                for ring in poly:
+                    for a, b in zip(ring, ring[1:]):
+                        ax, ay = a[0] * KX - x, a[1] * KY - y
+                        vx, vy = b[0] * KX - x - ax, b[1] * KY - y - ay
+                        t = max(0, min(1, -(ax * vx + ay * vy) / (vx * vx + vy * vy or 1)))
+                        best = min(best, math.hypot(ax + t * vx, ay + t * vy))
+        return best
 
     def at(self, p):
         x, y = int((p[0] - BOX[0]) * KX / DOT), int((p[1] - BOX[1]) * KY / DOT)
@@ -382,6 +396,15 @@ ON_IT = 12          # metres: a closed line this near a track, in its direction,
 def plainly_closed(row):
     """Closed to every motor vehicle on every day, by the land agency's list or a note without dates. Not a trail closed by its own name ("all"): match() weighs that name."""
     return row[0] == "X" and row[2:] != ["all"] or row[0] == "B" and bool(re.search(r"closed to (public )?motor vehicles(?! *(from|between|for|,)? *[A-Z]?[a-z]* ?\d)|closed by its travel plan", row[3] if len(row) > 3 else "", re.I))
+
+
+def closed_to_riding(row):
+    """BLM's road that is closed to off-highway recreation; a car is warned, not refused, for county roads stay open and BLM's list does not name them: "Closed to off-highway riding; only designated county roads and highways are open"."""
+    return row[0] == "B" and row[2] == "road" and bool(re.search("closed to off-highway riding", row[3] if len(row) > 3 else "", re.I))
+
+
+def closed_so(row):
+    return plainly_closed(row) or closed_to_riding(row)
 
 
 def trail_beside(cls, name, row):
@@ -701,7 +724,8 @@ class Records:
                     elif p.get("kind") == "unclear":      # the ministry lists limits, not which
                         add(["O", str(p.get("name") or "")], f["geometry"])
                 elif p.get("note"):
-                    add(["B", str(p.get("name") or p.get("id") or ""), "open" if p.get("open") and p.get("via") not in ("S", "P", "O") else "road", p["note"] + no_bikes(p)] + ([bars(p)] if p.get("open") and bars(p) else []) + (["land"] if p.get("via") in ("S", "P", "O") else []), f["geometry"])
+                    for part, says in blm_disagree.split(p, f["geometry"]):
+                        add(["B", str(p.get("name") or p.get("id") or ""), "open" if p.get("open") and p.get("via") not in ("S", "P", "O") else "road", (says or p["note"]) + no_bikes(p)] + ([bars(p)] if p.get("open") and bars(p) else []) + (["land"] if p.get("via") in ("S", "P", "O") else []), part)
                 elif blm_record("roads_added", p):
                     add(blm_record("roads_added", p), f["geometry"])
                 elif p.get("off"):           # not on BLM's list, where motors may use only the listed routes: js/plan-worker.js warns, and goes there last
@@ -820,7 +844,7 @@ class Records:
 
     def match(self, line, name, big=False):
         """(record, is it sure) for a road, or (None, False). Only a line that runs along the road counts, not one that crosses it. big: a highway, which a trail's closure beside it does not close."""
-        hits, n, best, blm = {}, 0, None, 0
+        hits, n, best, blm, over = {}, 0, None, 0, []
         pts = [(p[0] * KX, p[1] * KY) for p in line]
         total = sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
         step, left = max(STEP, total / 400), 0      # fine enough on a long road not to step over a short crossing of private land
@@ -843,6 +867,7 @@ class Records:
                             if min(turn, 180 - turn) <= TURN:
                                 here[r] = off
                 blm += any(self.table[r][0] == "B" for r in here)
+                over.append(set(here))
                 for r, off in here.items():
                     h = hits.setdefault(r, [0, 0])
                     h[0] += 1
@@ -864,6 +889,13 @@ class Records:
         # A use record says who may drive, not that a closed trail is open: the closure holds where the name is the trail's own, or where the way has no name and the closed line fits it as well
         if closed and (best is None or closed[2] and (not best[2] or name and self.table[closed[1]][1] or closed[0][-2:] >= best[0][-2:]) or closed[2] == best[2] and closed[0] > best[0]):
             best = closed
+        # One closed road can stand in BLM's list in pieces of several names or numbers: the pieces that say the same count together (OM7349 at Stoddard Valley, 28 Dec 2026)
+        if best and not best[2] and not big:
+            row = self.table[best[1]]
+            if row[0] == "B" and row[2] == "road" and self.shuts[best[1]]:       # not the plain closures: on ordinary roads they would shut out cars, on half a road of another name
+                one = {r for r in hits if self.table[r][0] == "B" and self.table[r][2:] == row[2:] and same_road(name, self.number[r])}
+                if sum(bool(one & here) for here in over) >= SURE * max(1, n):
+                    best = (best[0], best[1], True)
         # BLM's route runs on over state or private land for a part of this road: then the whole piece carries that warning, not "listed"
         land = [r for r in hits if "land" in self.table[r][4:]]
         if land and blm / n >= SURE and (best is None or self.table[best[1]][0] == "B"):
@@ -892,14 +924,14 @@ class Records:
             self.shuts.append("")
         return self.table.index(row)
 
-    def closed_along(self, line, name):
+    def closed_along(self, line, name, shuts=plainly_closed):
         """(record, share, longest stretch in metres) of the plain closures to motor vehicles that lie on this track or path, added up over all of them: BLM cuts one closed
         route into pieces, and one track may run on several. Not where a record that opens it lies as near. (None, 0, 0): none."""
         pts = [(p[0] * KX, p[1] * KY) for p in line]
         total = sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
         count = max(1, math.ceil(total / 10))
         step, left, hits, run, longest = total / count, total / count / 2, {}, 0, 0
-        marks = []                              # for each step: does the closed line lie here?
+        marks = []                              # for each step: 0 no closed line here, 2 closed to every motor vehicle, 1 to off-highway riding only
         for a, b in zip(pts, pts[1:]):
             d = math.dist(a, b)
             while left < d:
@@ -913,15 +945,15 @@ class Records:
                             off, turn = math.hypot(ax + t * vx - x, ay + t * vy - y), abs(math.degrees(math.atan2(vy, vx) - heading)) % 180
                             if min(turn, 180 - turn) > TURN:
                                 continue
-                            if plainly_closed(self.table[r]):
+                            if shuts(self.table[r]):
                                 if off <= shut[0] and same_road(name, self.number[r]):
                                     shut = (off, r)
-                            elif self.table[r][0] != "N" and not (self.table[r][0] == "B" and not self.table[r][2]):      # those open nothing: a state's list, or a trail nobody lists for motors
+                            elif not plainly_closed(self.table[r]) and self.table[r][0] != "N" and not (self.table[r][0] == "B" and not self.table[r][2]):      # those open nothing: a state's list, or a trail nobody lists for motors
                                 other = min(other, off)
                 on = shut[1] is not None and other > shut[0] + 3
                 if on:
                     hits[shut[1]] = hits.get(shut[1], 0) + 1
-                marks.append(on)
+                marks.append(0 if not on else 2 if plainly_closed(self.table[shut[1]]) else 1)
                 run = run + step if on else 0
                 longest = max(longest, run)
                 left += step
@@ -931,10 +963,10 @@ class Records:
 
     def cuts(self, line, name):
         """Where to cut a track that is closed on one stretch and not on the next: numbers of its points. So the closed part is refused and the rest stays."""
-        if self.closed_along(line, name)[0] is None:
+        if self.closed_along(line, name, closed_so)[0] is None:
             return []
         step, marks = self.marks
-        runs = []                               # [closed?, steps], short ones given to their neighbors
+        runs = []                               # [how it is closed, steps], short ones given to their neighbors. A car is warned on a stretch closed to off-highway recreation and refused on a full closure, so the two are cut apart
         for on in marks:
             if runs and runs[-1][0] == on:
                 runs[-1][1] += 1
@@ -943,7 +975,9 @@ class Records:
         while len(runs) > 1 and min(n for _, n in runs) * step < PART:
             i = min(range(len(runs)), key=lambda k: runs[k][1])
             lo, hi = max(0, i - 1), min(len(runs) - 1, i + 1)
-            runs[lo:hi + 1] = [[runs[lo if lo < i else hi][0], sum(n for _, n in runs[lo:hi + 1])]]        # both neighbors are of the other kind
+            if lo < i < hi and runs[lo][0] != runs[hi][0]:      # between two different kinds: to the longer one
+                lo, hi = (lo, i) if runs[lo][1] >= runs[hi][1] else (i, hi)
+            runs[lo:hi + 1] = [[runs[lo if lo < i else hi][0], sum(n for _, n in runs[lo:hi + 1])]]        # the neighbors are of one other kind
         away, at = [0], 0
         for a, b in zip(line, line[1:]):
             away.append(away[-1] + metres([a, b]))
@@ -954,6 +988,23 @@ class Records:
             if 0 < i < len(line) - 1 and i not in out and min(away[i], away[-1] - away[i]) >= PART / 2:
                 out.append(i)
         return out
+
+
+def middles(pts):
+    return [pts[len(pts) * k // 6] for k in range(1, 6)] if len(pts) > 5 else [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] for a, b in zip(pts, pts[1:])]
+
+
+DEEP = 60                               # metres. Measured 28 Dec 2026: the middle one of the depths is 4 to 49 on roads along an edge, 140 and more where a track goes in
+
+
+def in_wilderness(wild, whole, piece):
+    """A piece that cuts() made of a way: in a wilderness if the whole way is, or if the piece goes well inside (the
+    middle one of its depths: it begins at the edge). A road along the edge (Pole Line Road, 8 m outside Cleghorn Lakes) or
+    between two of them (Canyon Route, up to 50 m off) has pieces that only seem to lie inside, and each would be closed to motors and bicycles."""
+    if all(wild.at(p) for p in middles(whole)):
+        return True
+    mids = middles(piece)
+    return len(piece) < len(whole) and all(wild.at(p) for p in mids) and sorted(wild.edge(p) for p in mids)[len(mids) // 2] > DEEP
 
 
 # ---- The network
@@ -1288,10 +1339,10 @@ def build():
             if not (park.table and park.match(pts, "")[1]):      # else closed to everybody, walkers too
                 cut = recs.cuts(pts, called[name]) if NARROW.match(json.loads(plain_of[row])[0]) and not areas.SWITZERLAND and not areas.ONTARIO else []
                 for p, q in zip([0, *cut], [*cut, len(pts) - 1]):
-                    pieces.append((run[at + p:at + q + 1], pts[p:q + 1], row, name, ford, without, also))
+                    pieces.append((run[at + p:at + q + 1], pts[p:q + 1], row, name, ford, without, also, pts))
             at = i
-    settled = recs.settle_all([(pts, called[name], tags_of[row], also, row in big) for _, pts, row, name, _, _, also in pieces])
-    for (nodes, pts, row, name, ford, without, _), (rec, sure, listed) in zip(pieces, settled):
+    settled = recs.settle_all([(pts, called[name], tags_of[row], also, row in big) for _, pts, row, name, _, _, also, _ in pieces])
+    for (nodes, pts, row, name, ford, without, _, whole), (rec, sure, listed) in zip(pieces, settled):
         if rec is not None and recs.table[rec] == PAUSED:         # the park's own tracks and paths, also where only a part lies on its lines. A road with a name or a county number is everybody's
             sure = json.loads(plain_of[row])[0] in ("track", "path", "footway", "bridleway", "cycleway") or not called[name]
             rec = rec if sure else None
@@ -1301,15 +1352,17 @@ def build():
                 rec, sure = by, True
             elif rec is None and stretch >= 200:                   # a short part of a long track: said
                 rec = by
+            if not sure and not (rec is not None and plainly_closed(recs.table[rec])):      # the same where only off-highway vehicles are kept off. A warning of a full closure stays: it is for cars too
+                by, share, _ = recs.closed_along(pts, called[name], closed_to_riding)
+                if share >= MAYBE and share * metres(pts) >= 50:
+                    rec, sure = by, True
         if sure and rec is not None and not areas.SWITZERLAND and not areas.ONTARIO and trail_beside(json.loads(plain_of[row])[0], called[name], recs.table[rec]):
             sure = False
         if rec is not None and recs.table[rec][0] == "A" and banned(tags_of[row]):
             bans.append((listed, not listed and recs.match(pts, called[name], row in big)[1], metres(pts), called[name], recs.table[rec][1], tags_of[row], pts))
         of = without if without is not None and listed and recs.table[rec][2] in UTV_USES else row
-        mids = [pts[len(pts) * k // 6] for k in range(1, 6)] if len(pts) > 5 else \
-            [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] for a, b in zip(pts, pts[1:])]
-        kinds = [land.at(p) for p in mids]
-        flags = max(set(kinds), key=kinds.count) | (4 if all(wild.at(p) for p in mids) else 0) | (8 if ford else 0) | (16 if rec is not None and not sure else 0)
+        kinds = [land.at(p) for p in middles(pts)]
+        flags = max(set(kinds), key=kinds.count) | (4 if in_wilderness(wild, whole, pts) else 0) | (8 if ford else 0) | (16 if rec is not None and not sure else 0)
         edges.append([nodes[0], nodes[-1], nodes, of, name, rec, flags])
 
     if bans:
