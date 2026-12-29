@@ -909,6 +909,13 @@ function dress(g, kind, d, shut, wish, ours) {           // the network as this 
     if (!j && !gone && wish && (wish === true || wish.has(i))) j = judge(g.rows[g.row[i]], rec, g.flag[i], kind, 715, same(i)) || judge(g.rows[g.row[i]], rec, g.flag[i], kind, 1015, same(i)) || judge(g.rows[g.row[i]], rec, g.flag[i], kind, 415, same(i));
     // A road of a closure that its own record marks "no" as well: the closure is still the reason to give
     if (!j && wish && ours.has(i)) j = judge(unmarked(g.rows[g.row[i]]), null, g.flag[i], kind, 715, same(i));
+    // An OSM OHV tag on a numbered BLM track is not an agency listing.
+    // A missing record can be a gap between two restricted stretches.
+    if (j && MOTOR[kind] && kind !== 'car' && !rec && (g.flag[i] & 3) === 1 &&
+        g.rows[g.row[i]][0] === 'track' && /^BLM\s+[A-Z-]*\d/i.test(g.names[g.name[i]]) &&
+        !(j.say & F.norec)) {
+      j = Object.assign({}, j, { cost: j.cost * 1.25, say: j.say | F.norec });
+    }
     var climb = j ? climbing(g.rows[g.row[i]], g.names[g.name[i]]) : 0;
     if (climb && kind === 'foot') j = Object.assign({}, j, { cost: j.cost * 1000, say: j.say | F.climb });
     else if (climb === 2) j = null;
