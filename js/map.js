@@ -3075,6 +3075,14 @@
       var frame = room.getBoundingClientRect();
       var header = $('fresh') || document.querySelector('.bar');
       var bottom = header.getBoundingClientRect().bottom;
+      // The base switch sits below the header and can cover a left-hand card.
+      var switcher = $('base');
+      if (switcher && getComputedStyle(switcher).visibility !== 'hidden') {
+        var bounds = switcher.getBoundingClientRect();
+        if (left < bounds.right - frame.left && left + width > bounds.left - frame.left) {
+          bottom = Math.max(bottom, bounds.bottom);
+        }
+      }
       var bars = $('top-bars'), cards = bars.getBoundingClientRect();
       if (bars.offsetHeight && getComputedStyle(bars).visibility !== 'hidden' &&
           left < cards.right - frame.left && left + width > cards.left - frame.left) {
