@@ -2,10 +2,13 @@
 import gzip
 import json
 import re
+from collections import Counter, deque
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LIMIT = 40000
+NATIONAL = 1000
+PREVIEW = 1500
 # State parks people search for by name: before the others, which fall out first when the list is full
 WELL_KNOWN = ("Palo Duro Canyon", "Rifle Falls", "Steamboat Lake", "Ridgway", "Lake Livingston")
 
@@ -44,8 +47,39 @@ def candidates(areas, towns, famous):
         acres = re.search(r"acres: (\d+)", item[4])
         ski.append((int(acres[1]) if acres else 0, item.groups()[:3]))
     ski.sort(key=lambda pair: -pair[0])
-    parks.sort(key=lambda pair: not pair[1][0].startswith(WELL_KNOWN))
-    return known + places + [(None, row) for _, row in ski] + forests + parks
+    first = [pair for pair in parks if pair[1][0].startswith(WELL_KNOWN)]
+    parks = [pair for pair in parks if not pair[1][0].startswith(WELL_KNOWN)]
+    return first + known + places + [(None, row) for _, row in ski] + forests + parks
+
+
+def preview_order(rows, states):
+    """Keep the leading destinations and share the remaining space by state."""
+    ordered = rows[:NATIONAL]
+    regions = {}
+    destinations = Counter(key for key, row in ordered)
+    for key, row in rows[NATIONAL:]:
+        if key is None:
+            ordered.append((key, row))
+        else:
+            state = states[key][0]
+            regions.setdefault(state, deque()).append((key, row))
+    # Within each state, put towns with several known destinations first.
+    # Preserve the original order for equal scores and all other places.
+    def priority(item):
+        key, row = item
+        return -destinations[key] if row[1] == "Town or place" else 0
+
+    for state, queue in regions.items():
+        regions[state] = deque(sorted(queue, key=priority))
+    while regions and len(ordered) < PREVIEW:
+        for state in sorted(regions):
+            queue = regions[state]
+            ordered.append(queue.popleft())
+            if not queue:
+                del regions[state]
+            if len(ordered) == PREVIEW:
+                break
+    return ordered
 
 
 def pack(rows, states):
@@ -61,7 +95,8 @@ def pack(rows, states):
 
 def write(areas, towns, famous):
     states = {area["id"]: area["states"] for area in areas}
-    rows = candidates(areas, towns, famous)
+    candidates_all = candidates(areas, towns, famous)
+    rows = preview_order(candidates_all, states)
     count = len(rows)
     packed, size = pack(rows, states)
     if size > LIMIT:
@@ -79,7 +114,7 @@ def write(areas, towns, famous):
     temp = path.with_suffix(".new")
     temp.write_bytes(packed)
     temp.replace(path)
-    print(f"search-first.json: {size} bytes compressed, {count} rows, {len(rows) - count} left out")
+    print(f"search-first.json: {size} bytes compressed, {count} rows, {len(candidates_all) - count} left out")
 
 
 if __name__ == "__main__":
