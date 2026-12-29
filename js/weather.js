@@ -78,7 +78,7 @@
     var inches = depthMetres * 39.37;
     var amount = inches < 0.4 ? 'none, or a trace' : B.units.metric ? 'about ' + Math.round(depthMetres * 100) + ' cm' :
       inches < 1.5 ? 'about 1 in' : 'about ' + Math.round(inches) + ' in';
-    snow.textContent = 'Snow on the ground: ' + amount + ' (NOAA daily estimate, averaged over about ' + (B.units.metric ? '800 m' : 'half a mile') + ')';
+    snow.textContent = 'Snow on the ground: ' + amount + ' (the latest map NOAA has published, averaged over about ' + (B.units.metric ? '800 m' : 'half a mile') + ')';
   }
   function showForecast(P) {
     var up = P.elevation && P.elevation.value, made = when(P.updateTime || P.generatedAt, zone, true);
