@@ -189,6 +189,28 @@ assert [kinds[e[3]][1].get("noatv") for e in sorted(seen[0], key=lambda e: e[0])
 assert [bool(e[6] & 16) for e in sorted(seen[0], key=lambda e: e[0])] == [False] * 4 + [True], seen
 print(f"closed to side-by-sides: {len(UTVS)} of {len(UTVS)} cases right")
 
+# A closed copy of the middle of a track, in reverse order, still blocks that
+# part of the way. The open ends stay.
+br.fetch = lambda: {
+    "date": "2026-12-28",
+    "nodes": {str(i): [x, y, None] for i, (x, y) in enumerate(line())},
+    "ways": {
+        "a": {"nodes": list(range(11)), "tags": {"highway": "track"}},
+        "b": {"nodes": [6, 5, 4], "tags": {"highway": "track", "access": "no"}},
+    },
+}
+br.layer = lambda layer, area=None: []
+br.mend = mend
+with tempfile.TemporaryDirectory() as folder:
+    br.areas.LAYERS = folder
+    br.build()
+    with open(os.path.join(folder, "routes.json")) as f:
+        network = json.load(f)
+    lengths = sorted(metres for _, metres, _ in br.unpacked(network))
+    assert lengths == [200, 400, 400], lengths
+    assert ["track", {"access": "no"}] in network["tags"]
+
+
 
 # Several ways at once, with the numbers of the outside review of 28 Dec 2026. Each way: its points, its name, its other names; then: is it the listed trail?
 def way(east0, north0, east1, north1, step=25):

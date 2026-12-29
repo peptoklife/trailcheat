@@ -1253,6 +1253,21 @@ def track_record(recs, pts, name, rec, sure):
     return rec, sure
 
 
+def barred_track_segments(ways):
+    """One track may appear twice in OSM, once with access=no. A coincident
+    copy without any access tags must not let the planner bypass the ban."""
+    blocked = set()
+    for way in ways:
+        tags = way["tags"]
+        if tags.get("highway") != "track" or tags.get("access") not in ("no", "private"):
+            continue
+        if any(key.endswith(":conditional") or key in MODES[1:] for key in tags):
+            continue
+        nodes = way["nodes"]
+        blocked.update((min(a, b), max(a, b)) for a, b in zip(nodes, nodes[1:]))
+    return blocked
+
+
 def build():
     in_town = areas.in_metro
     if areas.SWITZERLAND:                                     # there the towns are known by their outlines
@@ -1275,13 +1290,15 @@ def build():
             stops[i] = [what[:24], keep]
 
     ways, used, spare, wet = [], {}, [], None
+    blocked = barred_track_segments(raw["ways"].values())
     if areas.ONTARIO:                                         # a line over a lake with no bridge or ferry on record is no way (crossings.py)
         import crossings
         wet = crossings.planner(raw, place)
-    def put(row, name, line, rest, into, dry=False):       # as far as the first point past the border
+    def put(row, name, line, rest, into, dry=False, omit=False):       # as far as the first point past the border
         run = []
         for a, b in zip(line, line[1:]):
-            if a != b and (inside(place[a]) or inside(place[b])) and not (dry and wet(place[a][:2], place[b][:2])):
+            duplicate = omit and (min(a, b), max(a, b)) in blocked
+            if not duplicate and a != b and (inside(place[a]) or inside(place[b])) and not (dry and wet(place[a][:2], place[b][:2])):
                 run = run or [a]
                 run.append(b)
             elif run:
@@ -1337,7 +1354,8 @@ def build():
         without = rows.setdefault(plain, len(rows)) if plain_no(t) and not re.search(r"\b[au]tv", who, re.I) else None      # the same way without its "utv=no", should a list win
         name = names.setdefault("" if street else name_of(t, [place[n][:2] for n in (line[0], line[len(line) // 2], line[-1])]), len(names))       # town streets: the way through, not each name
         also = " ; ".join(t[k] for k in ("name", "alt_name", "ref") if t.get(k))      # the name in full: name_of() cuts it
-        put(row, name, line, (t.get("ford") not in (None, "no"), without, also), ways, wet and not crossings.on_record(t))
+        omit = t["highway"] == "track" and not any(k in MODES or k.endswith(":conditional") for k in t)
+        put(row, name, line, (t.get("ford") not in (None, "no"), without, also), ways, wet and not crossings.on_record(t), omit)
     kinds = [(bool(re.match("path|footway|bridleway|cycleway|steps|track", c)), tags) for c, tags in map(json.loads, rows)]
     kinds = [None if tags.get("foot") in ("no", "private") and not trail else trail for trail, tags in kinds]
     links = joined([(kinds[row], run) for row, _, run, *_ in ways], spare, place)
