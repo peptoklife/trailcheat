@@ -2467,6 +2467,16 @@
     { id: 'snow-king', name: 'Snow King', state: 'WY', acres: 500, at: 'ski/snow-king/', box: [-110.77138, 43.45607, -110.74597, 43.47528], report: 'https://snowkingmountain.com/' },
     { id: 'terry-peak', name: 'Terry Peak', state: 'SD', acres: 600, at: 'ski/terry-peak/', box: [-103.84116, 44.3257, -103.82229, 44.34016], report: 'https://terrypeak.com/trails-lifts' },
     { id: 'swain', name: 'Swain', state: 'NY', at: 'ski/swain/', box: [-77.86444, 42.46916, -77.84853, 42.47671], report: 'https://swain.com/trail-report/' },
+    { id: 'west-mountain', name: 'West Mountain', state: 'NY', at: 'ski/west-mountain/', box: [-73.74292, 43.28393, -73.72603, 43.2929], report: 'https://westmountain.com/trail-conditions/' },
+    { id: 'sugar-mountain', name: 'Sugar Mountain', state: 'NC', at: 'ski/sugar-mountain/', box: [-81.87746, 36.12215, -81.85663, 36.13273], report: 'https://skisugar.com/' },
+    { id: 'mad-river-glen', name: 'Mad River Glen', state: 'VT', at: 'ski/mad-river-glen/', box: [-72.93688, 44.1872, -72.91216, 44.20785], report: 'https://www.madriverglen.com/conditions/' },
+    { id: 'catamount', name: 'Catamount', state: 'NY', at: 'ski/catamount/', box: [-73.48787, 42.15951, -73.46679, 42.1718], report: 'https://catamountski.com/winter/the-mountain/mountain-conditions' },
+    { id: 'tenney-mountain', name: 'Tenney Mountain', state: 'NH', at: 'ski/tenney-mountain/', box: [-71.78628, 43.73683, -71.75762, 43.75083], report: 'https://skitenney.com/snow-report/' },
+    { id: 'marquette-mountain', name: 'Marquette Mountain', state: 'MI', at: 'ski/marquette-mountain/', box: [-87.42761, 46.50022, -87.41058, 46.51043], report: 'https://www.marquettemountain.com/the-mountain/lift-terrain-status/' },
+    { id: 'wachusett', name: 'Wachusett', state: 'MA', at: 'ski/wachusett/', box: [-71.89694, 42.48752, -71.88016, 42.50497], report: 'https://www.wachusett.com/the-mountain/your-visit/snow-report/' },
+    { id: 'snow-ridge', name: 'Snow Ridge', state: 'NY', at: 'ski/snow-ridge/', box: [-75.43082, 43.6327, -75.41863, 43.64717], report: 'https://snowridge.com/trail-conditions/' },
+    { id: 'ski-butternut', name: 'Ski Butternut', state: 'MA', at: 'ski/ski-butternut/', box: [-73.3275, 42.17048, -73.31083, 42.18657], report: 'https://skibutternut.com/the-mountain/trails-conditions/condition-report/' },
+    { id: 'middlebury-snowbowl', name: 'Middlebury Snowbowl', state: 'VT', at: 'ski/middlebury-snowbowl/', box: [-72.96746, 43.92326, -72.94265, 43.94202], report: 'https://middleburysnowbowl.com/conditions/' },
     // Acres: the ski area outline on OpenStreetMap (way 1274871384), measured. No snow station within 5 miles, no page with what is open
     { id: 'wasatch-peaks-ranch', name: 'Wasatch Peaks Ranch', state: 'UT', closed: 'Private: members and their guests only. No public access.', acres: 1550, at: 'ski/wasatch-peaks-ranch/', box: [-111.8529, 41.0829, -111.8061, 41.1082] }];
   // Backcountry maps (tools/import_backcountry.py): not ski areas, no patrol. beside: the ski areas whose card links to it. warnTo: the ground of the winter warning, where it is more than the map's box.
