@@ -79,7 +79,7 @@ for r in forest_orders.SHOW:                    # the Southwestern Region (r3) i
       "December 26, 2026, and live: today’s list loads when you tap a spot in one of those forests or plan a trip there", ("services1.arcgis.com/gGHDlz6USftL5Pau" if r == "r6" else "apps.fs.usda.gov/fsgisx02",),
       "Shapes simplified to about 65 feet, only the fields the map shows are kept, and each order was sorted by hand into closure, motor vehicle ban, snow machine ban or left out.", "conditions", "tools/forest_orders.py")
 S("blm", "national", "Bureau of Land Management: land records, routes, recreation sites, wilderness, survey grid",
-  "https://gbp-blm-egis.hub.arcgis.com/", "Who manages the land, BLM roads and trails with their limits, BLM camps and trailheads, BLM wilderness, townships and sections, tribal land.",
+  "https://gbp-blm-egis.hub.arcgis.com/", "Who manages the land, BLM roads and trails with their limits, BLM camps and trailheads, outlines of BLM riding areas, BLM wilderness, townships and sections, tribal land.",
   "As is, not a legal record. BLM asks to be cited and to be told apart from any changes. Its Colorado land records are made for maps of 1:24,000 and smaller. Use here does not mean that BLM endorses this site.",
   "https://gis.blm.gov/arcgis/rest/services", "Bureau of Land Management", "December 24 to 26, 2026",
   ("gis.blm.gov", "www.blm.gov", "services1.arcgis.com/KbxwQRRfWyEYLgp4", "maps.publiclands.utah.gov"), THINNED, "conditions")
