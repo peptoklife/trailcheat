@@ -20,7 +20,7 @@ import utah as rules    # noqa: E402
 LON, LAT = (areas.BOX[0] + areas.BOX[2]) / 2, (areas.BOX[1] + areas.BOX[3]) / 2
 NOTE = "BLM: closed to motor vehicles"
 rules.only_listed_routes = lambda: (None, None)
-SAME, SAVED = fetch_roads.same_as_built, fetch_roads.saved      # run() puts others in their place
+SAME, SAVED, ARCGIS = fetch_roads.same_as_built, fetch_roads.saved, fetch_roads.arcgis      # run() puts others in their place
 
 
 def line(north, start=0, end=1000):
@@ -165,5 +165,39 @@ for what, found, want in (("a road of the map is in the folder", fits(had("open"
     if found != want:
         wrong += 1
         print("WRONG:", what)
-print("open beside closed:", len(CASES) - wrong, "of", len(CASES), "cases right")
+
+
+def listed(near):
+    """BLM's server lists road 1 in the square but counts two; "near": the roads it lists when asked a little wider, and what it says of road 2. The roads taken, or "stops"."""
+    import blm_store
+    from urllib.parse import parse_qs, urlparse
+    road = lambda i: {"id": i, "properties": {}, "geometry": line(100 * i)}
+    square = ",".join(f"{v:.4f}" for v in areas.BOX)
+
+    def get(url):
+        q = {k: v[0] for k, v in parse_qs(urlparse(url).query).items()}
+        if "objectIds" in q:
+            return {"features": [road(int(i)) for i in q["objectIds"].split(",")]}
+        if "returnIdsOnly" in q:
+            return {"objectIds": [1] if q["geometry"] == square else near[0]}
+        if "returnCountOnly" in q:
+            return {"count": 2 if q["where"] == "1=1" else near[1] if q["where"] == "OBJECTID=2" else 0}
+        return {"features": [road(1)]}
+
+    was = fetch_roads.get, blm_store.kept, blm_store.keep
+    fetch_roads.get, blm_store.kept, blm_store.keep = get, lambda *a: None, lambda *a: None
+    try:
+        return len(ARCGIS("https://gis.blm.gov/x/BLM_GTLF/0", 9))
+    except SystemExit:
+        return "stops"
+    finally:
+        fetch_roads.get, blm_store.kept, blm_store.keep = was
+
+
+for what, found, want in (("counted, not listed, just outside the square: taken", listed(([1, 2], 1)), 2), ("counted, and found nowhere", listed(([1], 0)), "stops"),
+                          ("a road lies outside, but the square does not count that one", listed(([1, 2], 0)), "stops")):
+    if found != want:
+        wrong += 1
+        print("WRONG:", what, "\n  want", want, "\n  got ", found)
+print("open beside closed:", len(CASES) + 6 - wrong, "of", len(CASES) + 6, "cases right")
 sys.exit(1 if wrong or bad else 0)
