@@ -105,7 +105,7 @@
   }
 
   // ---- Finding the way
-  var worker = null, asked = 0, areas = null, timer = null, checkedDays = '';
+  var worker = null, warming = false, asked = 0, areas = null, timer = null, checkedDays = '';
   function loadAreas() {
     if (!areas) {
       areas = B.completeDirectory().then(function (list) {
@@ -118,14 +118,51 @@
     }
     return areas;
   }
-  function finder() {
+  function finder(preload) {
+    if (!preload) warming = false;
     if (!worker) {
       worker = new Worker('js/plan-worker.js');
-      worker.onerror = function () { worker = null; failed('The route finder did not start. Check your signal and try again.'); };
+      worker.onerror = function () {
+        worker = null;
+        if (warming) { warming = false; return; }
+        failed('The route finder did not start. Check your signal and try again.');
+      };
       worker.onmessage = answer;
     }
     return worker;
   }
+  // An optional first-square read belongs only to the open planner.
+  // Once a real request takes over, it owns the worker and its files.
+  function stopWarm() {
+    if (!warming) return;
+    worker.terminate();
+    worker = null;
+    warming = false;
+  }
+  function mayWarm() {
+    return !bar.hidden && !going && navigator.onLine !== false &&
+      !(navigator.connection && navigator.connection.saveData) && !(B.savingMap && B.savingMap());
+  }
+  function warmFirst() {
+    if (worker || !mayWarm()) return;
+    var first = cur.pts[0];
+    loadAreas().then(function (as) {
+      if (worker || !mayWarm() || !cur || cur.pts.length !== 1 || cur.pts[0] !== first) return;
+      var area = as.find(function (a) {
+        var b = a.box;
+        return first.lng >= b[0] && first.lng < b[2] && first.lat >= b[1] && first.lat < b[3];
+      });
+      if (!area) return;
+      var w = finder(true);
+      warming = true;
+      w.postMessage({ warm: area });
+    }).catch(function () { stopWarm(); });
+  }
+  window.addEventListener('offline', stopWarm);
+  if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener('change', function () {
+    if (navigator.connection.saveData) stopWarm();
+  });
+  document.addEventListener('bcm:saving-map', stopWarm);
   function failed(text) { state = 'failed'; legs = null; gone = text; show(); draw(); }
   // No way is looked for until the visitor has said how they travel: a route for a car would be a guess (and for a hiker, wrong).
   var detailsTrip;
@@ -138,6 +175,7 @@
     }
     legs = null; gone = null;
     var id = ++asked;
+    if (cur && cur.pts.length === 1) warmFirst();
     if (!cur || cur.pts.length < 2 || cur.choose) { state = ''; show(); draw(); return; }
     state = 'busy';
     show(); draw();
@@ -724,10 +762,12 @@
     B.closeSpot();
     bar.hidden = false; quiet = false; adding = false;
     go('main');
+    if (cur.pts.length === 1) warmFirst();
     if (cur.pts.length > 1 && (!legs || checkedDays !== routeDates().join())) find(); else draw();
     return true;
   }
   function close() {
+    stopWarm();
     tapping(false);
     bar.hidden = true; quiet = false;
     if (cur && cur.loose) { drop(); cur = null; }
@@ -741,7 +781,7 @@
     map.getCanvas().style.cursor = on ? 'crosshair' : '';
   }
   B.bars.plan = {
-    hide: function () { if (bar.hidden) return; quiet = true; if (adding) tapping(false); bar.hidden = true; },
+    hide: function () { if (bar.hidden) return; stopWarm(); quiet = true; if (adding) tapping(false); bar.hidden = true; },
     back: function () { if (quiet) { quiet = false; bar.hidden = false; show(); checkDay(); } }
   };
 

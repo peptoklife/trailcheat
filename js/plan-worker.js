@@ -1344,7 +1344,7 @@ else (function () {
   // The graph can take a detour through any of its squares. Check the
   // whole graph's coverage before treating its roads as available.
   var ruleCells, ruleTime = 0;
-  function rulesFor(areas) {
+  function rulesFor(areas, preload) {
     if (!ruleCells || Date.now() - ruleTime >= 30 * 60000) {
       ruleTime = Date.now();
       ruleCells = self.PermitCells.create(new URL('..', self.location.href).href, function (h) {
@@ -1353,6 +1353,8 @@ else (function () {
     }
     var scope = { boxes: areas.map(function (a) { return a.box; }), pad: 0.1 };
     var cells = ruleCells;
+    // A speculative read must never request the country's whole list.
+    if (preload) return cells.read(scope);
     return cells.read(scope).then(function (rows) {
       if (!rows) return closures();
       var checked = readRules({ v: 1, count: rows.length, hikes: rows }, true);
@@ -1367,7 +1369,14 @@ else (function () {
     });
   }
   self.onmessage = function (m) {
-    var q = m.data, first = areasFor(q.areas, q.pts, 0.12), start = Date.now();
+    var q = m.data;
+    if (q.warm) {
+      if (navigator.onLine === false || navigator.connection && navigator.connection.saveData) return;
+      load(q.warm).catch(function () {});
+      rulesFor([q.warm], true).catch(function () {});
+      return;
+    }
+    var first = areasFor(q.areas, q.pts, 0.12), start = Date.now();
     if (q.line) {                       // a trip that is followed: is its line still free of the closures known today?
       var here = areasFor(q.areas, q.line, 0);
       Promise.all([here.length > MOST ? Promise.reject(new Error('long')) : get(here), rulesFor(here)]).then(function (r) {
