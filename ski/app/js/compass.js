@@ -17,10 +17,13 @@
   var CURVE = [2.0121, -0.045016, -6.6585, -0.053122, -1.0867, -0.64138, -0.083678, -0.11717, 0.071197, 0.27413, -0.001813, -0.053659, -0.030507, 0.085682,
     0.054541, -0.0025021, -0.0083359, 0.0034778, 0.0031389, -0.0017568, -0.0058172, -0.0013436, 0.00077916, 0.00059432, 0.003491, 0.00047292, -0.0029137, -0.0018233];
   function declination(lat, lng) {
-    if (lng > 5 && lng < 12) {       // Switzerland, 45.6 to 48 N, 5.6 to 10.8 E, 2025 to 2030: within 0.05 degree of the same model
+    // Outside the box it was fitted for, a curve runs off to any number: a visitor farther away gets the value at the edge of the box, which is a few degrees off at most nearby.
+    if (lng > -30) {                 // Switzerland, 45.6 to 48 N, 5.6 to 10.8 E, 2025 to 2030: within 0.05 degree of the same model
+      lat = Math.max(45, Math.min(49, lat)); lng = Math.max(4, Math.min(13, lng));
       var n = lat - 46.8, e = lng - 8.2, d = new Date();
       return 3.624 + 0.04076 * n + 0.22142 * e + 0.009594 * n * e + 0.1232 * (d.getFullYear() + d.getMonth() / 12 - 2027.5);
     }
+    lat = Math.max(24, Math.min(57, lat)); lng = Math.max(-125.5, Math.min(-66, lng));
     var a = (lat - 38) / 10, o = (lng + 96) / 10, now = new Date(), t = now.getFullYear() + now.getMonth() / 12 - 2027, sum = 0, k = 0;
     for (var d = 0; d <= 6; d++) for (var i = d; i >= 0; i--) sum += CURVE[k++] * Math.pow(a, i) * Math.pow(o, d - i);
     return sum + t * (-0.06572 + 0.023669 * a + 0.025669 * o + 0.0042154 * a * a + 0.022291 * a * o + 0.0058309 * o * o);
@@ -53,7 +56,7 @@
   function in3d() { return !!(B.view3d && B.view3d.on()); }
   function standing() { return !!(B.stand && B.stand.on()); }           // js/stand.js: there the view turns with the phone
   function label() {
-    var t = standing() ? (on ? 'Stop turning with my phone' : 'Turn with my phone') : in3d() ? 'Compass: turn north up. Double tap to look straight down' :
+    var t = standing() ? (on ? 'Stop turning with my phone' : 'Turn with my phone') : in3d() && !on ? 'Compass: turn north up. Double tap to look straight down' :
       on ? 'Switch the compass off' : 'Compass: show which way I am facing';
     ui.box.hidden = !SENSOR && (!in3d() || standing());
     button.setAttribute('aria-pressed', String(on));
@@ -77,15 +80,15 @@
   function screenAngle() {
     return (window.screen.orientation && window.screen.orientation.angle) || Number(window.orientation) || 0;
   }
-  // The way the visitor faces, from the three angles, whether the phone lies flat or is held up: the top edge of the
-  // screen and the back of the phone, added together and laid on the ground.
+  // The way the visitor faces, from the three angles, whether the phone lies flat, is held up or looks up at a summit: square to the
+  // lower edge of the screen, laid on the ground. (The top edge and the back point opposite ways once the phone looks up, and cancel out at 45 degrees.)
   function fromAngles(e) {
     var A = e.alpha * RAD, b = (e.beta || 0) * RAD, g = (e.gamma || 0) * RAD, s = screenAngle() * RAD;
     var sa = Math.sin(A), ca = Math.cos(A), sb = Math.sin(b), cb = Math.cos(b), sg = Math.sin(g), cg = Math.cos(g);
     var top = [-cb * sa, cb * ca], right = [ca * cg - sa * sb * sg, sa * cg + ca * sb * sg];
-    var back = [-ca * sg - sa * sb * cg, -sa * sg + ca * sb * cg];
-    var x = top[0] * Math.cos(s) + right[0] * Math.sin(s) + back[0], y = top[1] * Math.cos(s) + right[1] * Math.sin(s) + back[1];
-    return Math.atan2(x, y) / RAD;
+    var x = right[0] * Math.cos(s) - top[0] * Math.sin(s), y = right[1] * Math.cos(s) - top[1] * Math.sin(s);
+    if (Math.hypot(x, y) > 0.5) return Math.atan2(-y, x) / RAD;
+    return Math.atan2(-ca * sg - sa * sb * cg, -sa * sg + ca * sb * cg) / RAD;       // that edge stands upright (the picture did not turn with the phone): the back of the phone
   }
   function reading(e) {
     var h;
@@ -157,7 +160,7 @@
     var now = Date.now(), twice = now - last < 400;
     last = twice ? 0 : now;
     if (in3d() && !standing()) {
-      if (twice) B.view3d.birdsEye(); else B.view3d.northUp();
+      if (on) stop(); else if (twice) B.view3d.birdsEye(); else B.view3d.northUp();       // switched on before 3D: the first tap switches it off, or nothing here could
       return;
     }
     if (twice) return;                         // the flat map already looks straight down

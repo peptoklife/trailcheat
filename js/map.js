@@ -2466,6 +2466,7 @@
     // Acres: the mountain's own page says over 500
     { id: 'snow-king', name: 'Snow King', state: 'WY', acres: 500, at: 'ski/snow-king/', box: [-110.77138, 43.45607, -110.74597, 43.47528], report: 'https://snowkingmountain.com/' },
     { id: 'terry-peak', name: 'Terry Peak', state: 'SD', acres: 600, at: 'ski/terry-peak/', box: [-103.84116, 44.3257, -103.82229, 44.34016], report: 'https://terrypeak.com/trails-lifts' },
+    { id: 'swain', name: 'Swain', state: 'NY', at: 'ski/swain/', box: [-77.86444, 42.46916, -77.84853, 42.47671], report: 'https://swain.com/trail-report/' },
     // Acres: the ski area outline on OpenStreetMap (way 1274871384), measured. No snow station within 5 miles, no page with what is open
     { id: 'wasatch-peaks-ranch', name: 'Wasatch Peaks Ranch', state: 'UT', closed: 'Private: members and their guests only. No public access.', acres: 1550, at: 'ski/wasatch-peaks-ranch/', box: [-111.8529, 41.0829, -111.8061, 41.1082] }];
   // Backcountry maps (tools/import_backcountry.py): not ski areas, no patrol. beside: the ski areas whose card links to it. warnTo: the ground of the winter warning, where it is more than the map's box.

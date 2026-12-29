@@ -744,6 +744,20 @@ def new_lifts(slug, html):
     return html
 
 
+ROUNDED = {"vail"}          # its data/info.geojson still holds rounded numbers: USGS's heights there have changed since (28 Dec 2026), so it cannot be measured again alike
+
+
+def degrees(slug, html):
+    """By the colors of the steepness: how the numbers are cut. True only for maps whose data/info.geojson cuts to whole degrees (all but ROUNDED since 28 December 2026)."""
+    line = "<p>Whole degrees, cut down: 29.9° shows as 29°.</p>"
+    if slug in ROUNDED or line in html:
+        return html
+    html, n = re.subn(r'(<div id="key-steep" hidden>.*?</ul>)', lambda m: m[1] + line, html, count=1, flags=re.S)
+    if n != 1:
+        raise SystemExit("no key for the steepness")
+    return html
+
+
 def corrections(slug):
     """What the finished page has wrong, put right: summit heights (PEAKS) and restrooms no source marks. Stops if one is no longer there: look again then."""
     for n, wrong, put in (("peaks", PEAKS.get(slug, {}), "ft"), ("places", dict.fromkeys(NO_RESTROOMS.get(slug, []), False), "restrooms")):
@@ -795,7 +809,7 @@ def corrections(slug):
             raise SystemExit(f"{slug}: no list of what the map is missing")
         write(html, page)
     if os.path.exists(page):
-        write(today(slug, new_lifts(slug, patrol(slug, read(page)))), page)
+        write(today(slug, degrees(slug, new_lifts(slug, patrol(slug, read(page))))), page)
     for old, new in TEXTS.get(slug, []) if os.path.exists(page) else []:
         if new not in read(page) or old in read(page):
             write(swap(read(page), (old, new, 1)), page)
@@ -1046,8 +1060,12 @@ def look_code(app):
         shutil.copy(os.path.join(ROOT, here), os.path.join(app, there))
     for n, pairs, done in (("explore", LOOK_3D, "function land(times)"), ("map", LOOK_MAP, "window.SkiLook"), ("extras", LOOK_EXTRAS, "contains('standing')")):
         js = read(app, "js", n + ".js")
-        if done not in js:
-            write(swap(js, *pairs).replace("FRESH_PAGE", swap(FRESH_PAGE, ("    var me = document", "    var slug = o.base.replace(/^\\/ski\\/|\\/$/g, ''), me = document", 1), ("if (me.busy) {", "if (me.busy || from.value || to.value || document.body.classList.contains('wx-on')) {", 1))), app, "js", n + ".js")
+        fresh = swap(FRESH_PAGE, ("    var me = document", "    var slug = o.base.replace(/^\\/ski\\/|\\/$/g, ''), me = document", 1), ("if (me.busy) {", "if (me.busy || from.value || to.value || document.body.classList.contains('wx-on')) {", 1))
+        new = swap(js, *pairs).replace("FRESH_PAGE", fresh) if done not in js else js
+        if n == "extras":                                 # one that has an older block gets the newest
+            new = re.sub(r"  /\* A newer version of this page:.*?\n  }\)\(\);\n", lambda m: fresh, new, count=1, flags=re.S)
+        if new != js:
+            write(new, app, "js", n + ".js")
 
 
 def look(html):
@@ -1099,24 +1117,24 @@ def weather(html, slug):
 # On the backcountry maps so far. For the ski maps: data-code="" in the page's <html>, FRESH_PAGE in a script of the page (it needs `slug`) and fresh_worker() on the worker, all in one commit.
 FRESH_PAGE = """  /* A newer version of this page: its worker asks which code runs here. While <html data-busy> is set (saving, looking around, directions), the reload waits */
   (function () {
-    var me = document.documentElement.dataset, sw = navigator.serviceWorker, KEY = 'fresh-' + slug, waiting = false, latest = '';
+    var me = document.documentElement.dataset, sw = navigator.serviceWorker, KEY = 'fresh-' + slug, waiting = false, latest = '', asks = 0;
     function say(words) {
       var p = document.getElementById('older');
       if (!p) { p = document.createElement('p'); p.id = 'older'; p.setAttribute('role', 'alert'); addEventListener('click', function () { setTimeout(place, 50); }); }
       p.textContent = words; place(p);
     }
     function place(p) {          // where it is seen: at the top of an open sheet, or under the red line
-      p = p && p.id === 'older' ? p : document.getElementById('older'); var sheet = document.querySelector('.sheet:not([hidden])'), strip = document.querySelector('.strip');
+      p = p && p.id === 'older' ? p : document.getElementById('older'); if (!p) return; var sheet = document.querySelector('.sheet:not([hidden])'), strip = document.querySelector('.strip');
       if (sheet) { if (sheet.firstChild !== p) sheet.insertBefore(p, sheet.firstChild); } else if (strip) { if (strip.nextSibling !== p) strip.parentNode.insertBefore(p, strip.nextSibling); } else document.body.insertBefore(p, document.body.firstChild);
     }
     function tried(v) { try { if (v) sessionStorage.setItem(KEY, v); return sessionStorage.getItem(KEY); } catch (e) { return v ? null : me.code; } }          // no memory: never reload in a circle
     function newer(words) {          // unless this very page is the newest one: only its copy for no signal is behind then
-      var over = false, end = setTimeout(done, 10000);
-      function done(t) { if (over) return; over = true; clearTimeout(end); if (!t || t.indexOf('data-code="' + me.code + '"') < 0) say(words); }
+      var over = false, mine = ++asks, end = setTimeout(done, 10000);
+      function done(t) { if (over) return; over = true; clearTimeout(end); if (mine !== asks) return; if (!t || t.indexOf('data-code="' + me.code + '"') < 0) say(words); else { var p = document.getElementById('older'); if (p) p.remove(); } }          // only the last question counts
       fetch('/ski/' + slug, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(done, function () { done(); });
     }
     function renew(code) {
-      latest = code;          // while the page is busy a second new version may come: the last one counts
+      latest = code; asks++;          // while the page is busy a second new version may come: the last one counts
       if (code === me.code) return;
       if (tried() === code) return newer('A newer version of this map is out, but it could not be loaded. Words and warnings here may be old. Close this page and open it again with a signal.');
       if (me.busy) { say('A newer version of this map is ready. It loads when you are done here.'); if (!waiting) { waiting = true; setTimeout(function () { waiting = false; renew(latest); }, 1000); } return; }
@@ -1193,8 +1211,11 @@ def renew(slug):
     if new:
         files = sorted(files + new)
         sw = re.sub(r"FILES = \[.*?\];", lambda m: f"FILES = {json.dumps(files)};", sw, count=1, flags=re.S)
-    if slug in published() and "var CODE = 'code-" not in sw:
-        sw = swap(sw, *fresh_worker(slug))
+    if slug in published():
+        if "var CODE = 'code-" not in sw:
+            sw = swap(sw, *fresh_worker(slug))
+        else:                                             # an older block: the newest in its place
+            sw = re.sub(r"var CODE = 'code-[0-9a-f]{12}';.*?self\.addEventListener\('install',", lambda m: fresh_worker(slug)[-1][1], sw, count=1, flags=re.S)
     if "var CODE = 'code-" in sw:
         sw = code_of(slug, sw)
     h = hashlib.sha256()

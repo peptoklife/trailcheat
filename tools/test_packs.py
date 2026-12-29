@@ -74,6 +74,8 @@ def test(root):
         return next(row for row in rows if row["id"] == "granite")
 
     shutil.copytree(ROOT / "tools", root / "tools", ignore=shutil.ignore_patterns("__pycache__"))
+    (root / "data").mkdir(exist_ok=True)
+    shutil.copy(ROOT / "data/blm_disagree.geojson", root / "data")      # build_layers.py reads it for every area
     for name in ("granite", "moab"):
         shutil.copytree(ROOT / "layers" / name, root / "layers" / name)
     # Only the areas whose files are here.

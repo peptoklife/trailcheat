@@ -17,15 +17,16 @@
     var hour = (280.4606 + 360.98564737 * d + lng) * R - ra, f = lat * R;
     var up = Math.asin(Math.sin(f) * Math.sin(dec) + Math.cos(f) * Math.cos(dec) * Math.cos(hour)) / R;
     var az = Math.atan2(Math.sin(hour), Math.cos(hour) * Math.sin(f) - Math.tan(dec) * Math.cos(f)) / R + 180;
-    if (up > -2) up += 0.0167 / Math.tan((up + 7.31 / (up + 4.4)) * R);
+    if (up > -2) up += 0.017 / Math.tan((up + 10.3 / (up + 5.11)) * R);      // Saemundsson: from the true height to the seen one
     return { up: up, az: (az + 360) % 360 };
   }
 
   var on = false, spot = null, pin = null, skyline = null, ground = null, job = 0, jobSpot = 0, frame = 0;
   var pic = document.createElement('canvas');
   function when(minutes) {
-    var p = day.value.split('-').map(Number);
-    return p.length === 3 && p[0] ? new Date(p[0], p[1] - 1, p[2], 0, minutes === undefined ? +time.value : minutes) : new Date();
+    var p = day.value.split('-').map(Number), t = new Date();
+    if (p.length !== 3 || !p[0]) p = [t.getFullYear(), t.getMonth() + 1, t.getDate()];      // the day was cleared: today
+    return new Date(p[0], p[1] - 1, p[2], 0, minutes === undefined ? +time.value : minutes);
   }
   function clock(d) { return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
   function curve(m) { return m * m * 0.87 / 12742000; }          // the earth falls away
@@ -58,24 +59,24 @@
     for (var m = 0; m <= 1440; m += 5) {
       var yes = m < 1440 && lit(sun(when(m), spot.lat, spot.lng));
       if (yes && from === null) from = m;
-      if (!yes && from !== null) { list.push([from, last]); from = null; }
+      if (!yes && from !== null) { list.push([from, m === 1440 ? m : last]); from = null; }
       last = m;
     }
-    return list.filter(function (s) { return s[1] - s[0] >= 10; });
+    return list;
   }
   function say() {
     if (!on) return;
     var t = when(), s = sun(t, spot.lat, spot.lng);
     $('sun-clock').textContent = clock(t);
     time.setAttribute('aria-valuetext', clock(t));
-    var place = s.up < -0.6 ? 'the sun is down' : 'sun in the ' + NAMES[Math.round(s.az / 45) % 8] + ', ' + Math.max(0, Math.round(s.up)) + '° up';
-    out.textContent = clock(t) + ': ' + place + (skyline && skyline.a && s.up >= -0.6 ? (lit(s) ? '. The pin is in the sun.' : '. The pin is in the shade.') : '.');
+    var place = s.up < -0.27 ? 'the sun is down' : 'sun in the ' + NAMES[Math.round(s.az / 45) % 8] + ', ' + Math.max(0, Math.round(s.up)) + '° up';
+    out.textContent = clock(t) + ': ' + place + (skyline && skyline.a && s.up >= -0.27 ? (lit(s) ? '. The pin is in the sun.' : '. The pin is in the shade.') : '.');
     if (!skyline) sub.textContent = 'Looking at the hills around the pin…';
     else if (skyline.bad) sub.textContent = skyline.bad;
     else {
-      var l = spells();
+      var all = spells(), l = all.filter(function (s) { return s[1] - s[0] >= 10; });
       sub.textContent = (l.length ? 'Direct sun at the pin that day: ' + l.map(function (p) { return clock(when(p[0])) + ' to ' + clock(when(p[1])); }).join(', and ') + '.'
-        : 'The hills keep the pin in the shade all that day.') + (skyline.missing ? ' Some far hills did not load, so shade may come sooner.' : '');
+        : all.length ? 'Only a few minutes of direct sun at the pin that day, about ' + clock(when(all[0][0])) + '.' : 'The hills keep the pin in the shade all that day.') + (skyline.missing ? ' Some far hills did not load, so shade may come sooner.' : '');
     }
   }
 

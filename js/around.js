@@ -73,7 +73,7 @@
   function ask(z, x, y, wanted) {
     var n = 1 << z, k;
     x = ((x % n) + n) % n;
-    if (y < 0 || y >= n) return;
+    if (y < 0 || y >= n || (B.aroundHas && !B.aroundHas(x / n, y / n, 1 / n))) return;
     k = z + '/' + x + '/' + y;
     wanted[k] = true;
     var t = tiles[k];
