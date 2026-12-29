@@ -100,7 +100,7 @@ S("fires", "national", "National Interagency Fire Center: active fires and past 
   item("e02b85c0ea784ce7bd8add7ae3d293d0"), "National Interagency Fire Center", "Active fires: live. Past fires: December 25 and 26, 2026",
   ("services3.arcgis.com/T4QMspbfLg3qTGWY", "data-nifc.opendata.arcgis.com", "inciweb.wildfire.gov"), "Past fires: lines simplified slightly, small fires left out.")
 S("weather", "national", "National Weather Service and NOAA: forecasts, warnings, radar, snow depth", "https://www.weather.gov/",
-  "“Weather and snow”, “Watch the weather” on the ski maps, the radar layer and “Snow depth today” (National Operational Hydrologic Remote Sensing Center).",
+  "“Weather and snow”, “Watch the weather” on the ski maps, the radar layer and “Snow depth” (National Operational Hydrologic Remote Sensing Center).",
   "Public domain. It may not be shown as anyone else's own work, or changed and then shown as official.", "https://www.weather.gov/disclaimer",
   "NOAA, National Weather Service; snow depth: NOAA NOHRSC", LIVE, ("www.weather.gov", "api.weather.gov", "forecast.weather.gov", "mapservices.weather.noaa.gov"))
 S("snotel", "national", "USDA Natural Resources Conservation Service: SNOTEL snow stations", "https://www.nrcs.usda.gov/wps/portal/wcc/home/",

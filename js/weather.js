@@ -7,7 +7,7 @@
   if (!B) return;
   var map = B.map, $ = function (id) { return document.getElementById(id); };
   var bar = $('wx-bar'), out = $('wx-out'), sub = $('wx-sub'), list = $('wx-list'), detail = $('wx-detail'), warn = $('wx-warn'), snow = $('wx-snow'), link = $('wx-link');
-  var job = 0, pin = null, on = false, last = null, checkedAt = 0, refresh = null;
+  var job = 0, pin = null, on = false, last = null, checkedAt = 0, refresh = null, check = '', picked = null, checked = 0;
   var FRESH = 15 * 60000;
   var SNOW = 'https://mapservices.weather.noaa.gov/raster/rest/services/snow/NOHRSC_Snow_Analysis/MapServer/identify';
 
@@ -36,10 +36,11 @@
     if (zone) o.timeZone = zone;
     return d.toLocaleString('en-US', o);
   }
-  function old(t) { var age = Date.now() - Date.parse(t); return !(age >= 0 && age <= 24 * 3600000); }      // no time given counts as old
+  function old(t) { var age = Date.now() - Date.parse(t); return !(age >= -3600000 && age <= 24 * 3600000); }      // no time given counts as old; a phone's clock may be slow, so up to an hour ahead is fine
   function rain(p) { var v = p.probabilityOfPrecipitation && p.probabilityOfPrecipitation.value; return v >= 5 ? v + '%' : ''; }
 
   function choose(p, b) {
+    picked = p;
     Array.prototype.forEach.call(list.children, function (c) { c.setAttribute('aria-pressed', String(c === b)); });
     detail.textContent = p.name + ': ' + wind(p.detailedForecast || p.shortForecast);
   }
@@ -50,6 +51,7 @@
     }) : speed;
   }
   function days(periods) {
+    var keep = Math.max(0, periods.slice(0, 14).findIndex(function (p) { return picked && p.name === picked.name && p.startTime === picked.startTime; }));      // the day picked stays picked
     list.textContent = '';
     periods.slice(0, 14).forEach(function (p, i) {
       var b = el('button', p.isDaytime ? 'wx-day' : 'wx-day wx-night', '', list);
@@ -59,7 +61,7 @@
       el('span', '', p.shortForecast, b);
       el('small', '', [rain(p) && 'Rain or snow ' + rain(p), p.windSpeed && 'Wind ' + wind(p.windSpeed)].filter(Boolean).join(' · '), b);
       b.addEventListener('click', function () { choose(p, b); });
-      if (!i) choose(p, b);
+      if (i === keep) choose(p, b);
     });
     list.scrollLeft = 0;
   }
@@ -85,9 +87,7 @@
     var up = P.elevation && P.elevation.value, made = when(P.updateTime, zone, true);
     sub.textContent = (typeof up === 'number' ? 'For about ' + (B.units.metric ? B.units.height(Math.round(up / 10) * 10) : (Math.round(up * 3.28084 / 50) * 50).toLocaleString('en-US') + ' ft') + '. ' : '') +
       'National Weather Service' + (made ? ', updated ' + made : '') + '.' + (!made ? ' No forecast update time was supplied. It may be old.' : old(P.updateTime) ? ' This forecast is more than a day old.' : '');
-    var chosen = Array.from(list.children).findIndex(function (b) { return b.getAttribute('aria-pressed') === 'true'; });
     days(P.periods);
-    if (chosen > 0 && list.children[chosen]) choose(P.periods[chosen], list.children[chosen]);
   }
   document.addEventListener('bcm:units', function () {
     if (forecast) showForecast(forecast);
@@ -130,7 +130,7 @@
         return { name: name, isDaytime: !night, label: en(t['class']) === 'low' ? 'Low ' : en(t['class']) === 'high' ? 'High ' : '', temperature: en(t.value), temperatureUnit: 'C',
           shortForecast: en((x.abbreviatedForecast || {}).textSummary), detailedForecast: en(x.textSummary) };
       });
-      town = { far: far, made: made, periods: periods };
+      town = { far: far, made: made, issued: issued, periods: periods };
       showTown(town);
     }).catch(function () {
       if (me !== job) return;
@@ -139,7 +139,8 @@
       $('wx-again').hidden = false;
     });
     var d = 0.001;
-    get(API + 'weather-alerts/items?f=json&limit=50&skipGeometry=true&bbox=' + [lng - d, lat - d, lng + d, lat + d].map(function (v) { return v.toFixed(3); }).join(','), 2, me).then(function (r) {
+    check = API + 'weather-alerts/items?f=json&limit=50&skipGeometry=true&bbox=' + [lng - d, lat - d, lng + d, lat + d].map(function (v) { return v.toFixed(3); }).join(',');
+    get(check, 2, me).then(function (r) {
       if (me !== job) return;
       if (!Array.isArray(r.features)) throw new Error('no list');
       var on = r.features.map(function (f) { return f.properties; }).filter(function (p) { return p.status_en !== 'ended' && !(Date.parse(p.expiration_datetime) < Date.now()); });
@@ -154,9 +155,10 @@
       el('p', '', 'Weather alerts did not load: check them before you go.', warn); warn.hidden = false;
     });
   }
+  function left(periods) { return (periods || []).filter(function (p) { return !(Date.parse(p.endTime) < Date.now()); }); }      // "Today" of an old forecast is over
   function load(at) {
-    forecast = town = depthMetres = null; zone = '';
-    checkedAt = Date.now();
+    forecast = town = depthMetres = null; zone = check = '';
+    checkedAt = checked = Date.now();
     clearTimeout(refresh);
     refresh = setTimeout(recheck, FRESH);
     drop();
@@ -183,6 +185,8 @@
     }
     // When a warning ends, by the clock at the spot; until that is known, by the visitor's
     function until() { ends.forEach(function (e) { var t = when(e.t, zone); e.to.textContent = e.name + (t ? ', until ' + t : ''); }); }
+    var deep = false;
+    function ground() { if (!deep) { deep = true; depth({ lat: at.lat.toFixed(3) * 1, lng: at.lng.toFixed(3) * 1 }, me); } }
     link.textContent = 'Full forecast';
     link.href = 'https://forecast.weather.gov/MapClick.php?lat=' + at.lat.toFixed(3) + '&lon=' + at.lng.toFixed(3);
     get('https://api.weather.gov/points/' + spot.split(',').map(Number).join(','), 3).then(function (p) {
@@ -191,13 +195,13 @@
       zone = p.properties && p.properties.timeZone || '';
       until();
       if (!url || url.indexOf('https://api.weather.gov/') !== 0) { var e = new Error('no forecast'); e.status = 404; throw e; }
-      depth({ lat: at.lat.toFixed(3) * 1, lng: at.lng.toFixed(3) * 1 }, me);
+      ground();
       return get(url, 3);
     }).then(function (f) {
       if (me !== job) return;
       if (!f || !f.properties) throw new Error('no forecast');
       var P = f.properties;
-      P.periods = (P.periods || []).filter(function (p) { return !(Date.parse(p.endTime) < Date.now()); });      // "Today" of an old forecast is over
+      P.periods = left(P.periods);
       if (!P.periods.length) throw new Error('empty or old forecast');
       out.textContent = 'Weather here';
       forecast = P;
@@ -207,13 +211,14 @@
       out.textContent = e.status === 404 ? 'No National Weather Service forecast for this spot.' : 'The forecast did not load.';
       sub.textContent = e.status === 404 ? 'US coverage is unconfirmed here. Check local warnings and snow conditions.' : navigator.onLine === false ? 'It needs signal.' : 'Their server may be busy. Try again.';
       $('wx-again').hidden = e.status === 404;
-      if (e.status === 404) {
-        depthMetres = null;
+      if (e.status !== 404) ground();              // another server: it can answer, or say that it did not
+      else if (!deep) {
         snow.textContent = 'Snow coverage is unconfirmed here.';
         snow.hidden = false;
       }
     });
-    get('https://api.weather.gov/alerts/active?point=' + spot, 2).then(function (a) {
+    check = 'https://api.weather.gov/alerts/active?point=' + spot;
+    get(check, 2).then(function (a) {
       if (me !== job) return;
       if (!a || !Array.isArray(a.features)) throw new Error('no list');      // a broken answer is not "no warning"
       var good = a.features.filter(function (f) { return f && f.properties && f.properties.event; });
@@ -232,14 +237,30 @@
     });
   }
   function recheck() {
-    if (!on || document.hidden) return;
-    if (Date.now() - checkedAt >= FRESH) load(last);
+    if (!on || !check || document.hidden) return;      // hidden: asked again when it is looked at
+    clearTimeout(refresh);
+    var wait = FRESH - (Date.now() - checkedAt);
+    if (wait > 0) refresh = setTimeout(recheck, Math.min(wait, FRESH)); else renew();
+  }
+  // By itself, every 15 minutes. What stands there stays until their server answers: a lost signal must not take a forecast or a warning away.
+  function renew() {
+    var me = job, at = last, since = checked;
+    checkedAt = Date.now();
+    refresh = setTimeout(recheck, FRESH);
+    get(check, 2, me).then(function () { if (me === job) load(at); }, function () {
+      if (me !== job || !forecast && !town) return;
+      var all = forecast && forecast.periods.length;
+      if (forecast) forecast.periods = left(forecast.periods);
+      if (forecast ? !forecast.periods.length : old(town.issued)) { load(at); return; }
+      if (forecast && forecast.periods.length < all) showForecast(forecast);
+      out.textContent = 'Last checked ' + when(since, zone, true) + '. It could not be renewed: the forecast and warnings may have changed.';
+    });
   }
   document.addEventListener('visibilitychange', recheck);
   function open(at) {
     if (B.stand && B.stand.on()) { B.toast('Leave the standing view first.', true); return; }
     B.only('wx');
-    on = true; bar.hidden = false;
+    on = true; bar.hidden = false; picked = null;
     if (!pin) pin = new window.maplibregl.Marker({ color: '#1f6f8b' });
     pin.setLngLat(at).addTo(map);
     load(at);
