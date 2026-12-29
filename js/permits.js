@@ -676,6 +676,13 @@
         var s = h.tight && step([at.lng, at.lat], el._lines);
         return worded(h, function (way) { return s ? runs(s[0], s[1], way, s[2]) : nearest([at.lng, at.lat], way) < 160; }, el._props || p);
       });
+      // Only a named road matched to the county line can replace the generic status.
+      // A nearby track or a point without a line gets the conditional notice alone.
+      if (el._roadStatus && el._lines && found.some(function (h) {
+        return h.id === 'west-mojave-county-roads' && !h.where && h.roads.some(function (name) {
+          return shares(el._props, name);
+        });
+      })) el._roadStatus.nodeValue = 'County road. Normal traffic only. No off-highway recreation.';
       if (found.length) fill(box, found, at); else box.remove();
       if (state) fillState(below, at);
       if (state && !B.borders) {
