@@ -119,6 +119,12 @@ SHORT += [
     ("add: right on one that BLM closed since", twice([free(3), shut(0)], []), (0, 0)),
     ("add: a chain of 60 m records, and again", twice(chain, []), (10, 0)),
     ("add: a small loop at the end of a road, and again", twice([curl, free(0, -300, 0)], []), (2, 0)),
+    ("add: 40 m that touch a road at one end only", twice([free(0, 1000, 1040)], [had("open", "BLM", 0)]), (0, 0)),
+    ("add: 70 m that touch a road at one end only", twice([free(0, 1000, 1070)], [had("open", "BLM", 0)]), (1, 0)),
+    ("add: three of 30 m in a row from the end of a road: 90 m in all", twice([free(0, 1000 + x, 1030 + x) for x in (0, 30, 60)], [had("open", "BLM", 0)]), (3, 0)),
+    ("add: two of 25 m in a row from the end of a road", twice([free(0, 1000 + x, 1025 + x) for x in (0, 25)], [had("open", "BLM", 0)]), (0, 0)),
+    ("add: 40 m between two roads", twice([free(0, 1000, 1040)], [had("open", "BLM", 0), {**had("open", "BLM", 0), "geometry": line(0, 1040, 2000)}]), (1, 0)),
+    ("add: 40 m from a road to one that BLM closed", twice([free(0, 1000, 1040)], [had("open", "BLM", 0), {**had("closed", "BLM", 0, note=NOTE), "geometry": line(0, 1040, 2000)}]), (0, 0)),
     ("a short open record, half of it on a closed road: only what lies clear of that one, with the closed road itself", run([shut(0), ("open", "", {"type": "LineString", "coordinates": [[LON + x / fetch_roads.KX, LAT + y / fetch_roads.KY]
      for x, y in ((920, 0), (940, 0), (960, 0), (970, 0), (980, 0), (1000, 0), (1020, 0), (1040, 30), (1050, 60))]}, {"open": True})], total=True), (2, 1045)),
 ]
