@@ -114,6 +114,13 @@ full = lambda a, b: {"geometry": {"type": "LineString", "coordinates": LINE[a:b 
 for lines, want in (([half(0, 6, "OM7349", SAID), full(6, 10)], [6]), ([half(0, 3, "OM7349", SAID), full(3, 10)], [3]), ([full(0, 4), full(4, 10)], [])):
     br.layer = lambda layer, area=None, lines=lines: lines if layer == "roads_added" else []
     assert br.Records().cuts(LINE, "") == want, (want, br.Records().cuts(LINE, ""))
+# A full closure of 60 m on a long track: too short to cut out, but said where it is this track's own (its name, or a line that lies on it as a whole). Not where a closed branch leaves at a small angle
+bit = lambda c, name: {"geometry": {"type": "LineString", "coordinates": c}, "properties": {"kind": "closed", "src": "B", "name": name, "note": "BLM: closed to public motor vehicles"}}
+on = lambda m, off=0: [X + off / br.KX, Y + m / br.KY]
+for lines, name, want in (([bit([on(420), on(480)], "")], "", True), ([bit([on(420), on(480), on(700, 200)], "Pipkin Road")], "Pipkin Road", True), ([bit([on(0), on(50, 10), on(400, 150)], "")], "Pipkin Road", False)):
+    br.layer = lambda layer, area=None, lines=lines: lines if layer == "roads_added" else []
+    recs = br.Records()
+    assert recs.cuts(LINE, name) == [] and recs.closed_along(LINE, name)[2] < 100 and (max(recs.own.values(), default=0) >= 30) == want, (name, want, recs.own)
 # Plain closures of two names on one road (East High Chaparral Road in Idaho) are not added up: a car is warned there, not refused
 closed = lambda a, b, name: {"geometry": {"type": "LineString", "coordinates": LINE[a:b + 1]}, "properties": {"kind": "closed", "src": "B", "name": name, "note": "BLM: closed to public motor vehicles"}}
 br.layer = lambda layer, area=None: [closed(0, 5, "High Chaparell Rd"), closed(5, 10, "East High Chaparral Road")] if layer == "roads_added" else []
