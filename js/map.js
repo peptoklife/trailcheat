@@ -2107,10 +2107,12 @@
       row(el, 'Limit', p.note);
       var court = VEHICLES.court(p.note);
       if (court) {
-        row(el, 'Why', court.why);
+        var box = document.createElement('div');
+        box.dataset.court = court.link;                // js/permits.js takes it away where its own notice says the same
+        row(box, 'Why', court.why);
         var page = document.createElement('a'), line = document.createElement('p');
         page.href = court.link; page.target = '_blank'; page.rel = 'noopener noreferrer'; page.textContent = 'BLM\u2019s page on this closure';
-        line.appendChild(page); el.appendChild(line);
+        line.appendChild(page); box.appendChild(line); el.appendChild(box);
       }
       parks(el, p, s);
       if (!p.motor && !p.vehicle) row(el, 'Season', 'Check local closures before you go.');

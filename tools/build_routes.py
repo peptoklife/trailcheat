@@ -399,7 +399,7 @@ def plainly_closed(row):
 
 
 def closed_to_riding(row):
-    """BLM's road that off-highway vehicles may not use, and a car may: "Closed to off-highway riding; only designated county roads and highways are open"."""
+    """BLM's road that is closed to off-highway recreation; a car is warned, not refused, for county roads stay open and BLM's list does not name them: "Closed to off-highway riding; only designated county roads and highways are open"."""
     return row[0] == "B" and row[2] == "road" and bool(re.search("closed to off-highway riding", row[3] if len(row) > 3 else "", re.I))
 
 
@@ -966,7 +966,7 @@ class Records:
         if self.closed_along(line, name, closed_so)[0] is None:
             return []
         step, marks = self.marks
-        runs = []                               # [how it is closed, steps], short ones given to their neighbors. A car may use a stretch closed to riding only, so that one is cut from a full closure too
+        runs = []                               # [how it is closed, steps], short ones given to their neighbors. A car is warned on a stretch closed to off-highway recreation and refused on a full closure, so the two are cut apart
         for on in marks:
             if runs and runs[-1][0] == on:
                 runs[-1][1] += 1

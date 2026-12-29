@@ -109,7 +109,7 @@ recs = br.Records()
 assert recs.cuts(LINE, "") == [6] and recs.closed_along(LINE[:7], "", br.closed_to_riding)[1] > .95 and recs.closed_along(LINE, "")[0] is None, "closed to riding"
 br.layer = lambda layer, area=None: [half(0, 6, "OM7349", SAID), {**half(0, 6, "", "BLM: closed to public motor vehicles"), "properties": {"kind": "closed", "note": "BLM: closed to public motor vehicles"}}] if layer == "roads_added" else []
 assert br.Records().closed_along(LINE[:7], "", br.closed_to_riding)[1] > .95, "a closure opens nothing"
-# Closed to riding first, to everybody after it: cut between the two, for a car may use the first (CL8315 near Rasor). A short gap between them goes to the longer one
+# Closed to riding first, to everybody after it: cut between the two, for a car is only warned on the first (CL8315 near Rasor). A short gap between them goes to the longer one
 full = lambda a, b: {"geometry": {"type": "LineString", "coordinates": LINE[a:b + 1]}, "properties": {"kind": "closed", "src": "B", "note": "BLM: closed to public motor vehicles"}}
 for lines, want in (([half(0, 6, "OM7349", SAID), full(6, 10)], [6]), ([half(0, 3, "OM7349", SAID), full(3, 10)], [3]), ([full(0, 4), full(4, 10)], [])):
     br.layer = lambda layer, area=None, lines=lines: lines if layer == "roads_added" else []

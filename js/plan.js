@@ -567,7 +567,7 @@
       if (s.called > 0) note(miles(s.called) + ' on a road or trail whose own name says closed on that day, though its record lists it. Ask the ranger district before you go.', true);
       if (s.unread > 0) note(miles(s.unread) + ' with a limit on record that this map cannot check for ' + mine + ': \u201c' + t.limits.slice(0, 3).join('\u201d; \u201c') + '\u201d' + (t.limits.length > 3 ? ' and ' + (t.limits.length - 3) + ' more' : '') + '. Ask the land manager before you go.', true);
       var court = t.limits.map(VEHICLES.court).filter(Boolean)[0];
-      if (court) {
+      if (court && notes.textContent.indexOf(court.link) < 0) {      // the notice for this ground (js/permits.js) says it with the same page
         var more = el('li', court.why + ' ', 'plan-warn', notes), page = el('a', 'BLM\u2019s page on this closure', 'site-link', more);
         page.href = court.link; page.target = '_blank'; page.rel = 'noopener noreferrer';
       }
