@@ -514,7 +514,7 @@
     if (s.offseason > 0) messages.push(miles(s.offseason) + ' along a state trail closed to riders that day. Check the road it shares.');
     if (Object.keys(c.maybe).length || c.beside.length) messages.push('Possible closure: ' + names(Object.keys(c.maybe).concat(c.beside)) + '. Check first.');
     if (t.off > 0) messages.push(miles(t.off) + ' off route. Move the point to a connected road or trail to enable Follow.');
-    if (s.ground > 30 || s.tribal > 30 || s.military > 30) messages.push('Check land access.');
+    if (s.ground >= 30 || s.tribal > 30 || s.military > 30) messages.push('Check land access.');
     if (s.unlisted > 0 || s.doubt > 0 || s.unread > 0 || s.called > 0 || s.norec > 30 || s.highway > 30) messages.push('Check vehicle access.');
     if (s.climb > 0) messages.push('Part of it is a climb, not a hiking trail.');
     if (s.permit > 0 || s.official > 0) messages.push('Permit required.');
@@ -621,7 +621,7 @@
       if (land() === 'CH' && s.near > 0) note(miles(s.near) + ': beside or partly on a way recorded as closed. Check it before you go.', true);
       else if (s.near > 30) note(miles(s.near) + ': beside or partly on a route listed as closed to your vehicle. Check it before you go.', true);
       if (s.highway > 30) note(miles(s.highway) + ' on main roads. ' + (land() === 'ON' ? 'Rules differ by municipality (Ontario Regulation 316/03): ask it.' : 'Check local OHV rules.'), true);
-      if (s.ground > 30) note(miles(s.ground) + ' may cross private land. Ask first.', true);
+      if (s.ground >= 30) note(miles(s.ground) + ' may cross private land. Ask first.', true);
       if (land() === 'CH') {
         if (s.tribal > 0) note(miles(s.tribal) + ' have a limit on traffic on record, by hours, weight, width or kind of vehicle: read the signs.', true);
         if (s.listed > 0) note(miles(s.listed) + ' are only for people who live there or visit someone or something on that road (“Zubringerdienst”). Do not use them to drive through.', true);
