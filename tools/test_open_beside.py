@@ -20,6 +20,7 @@ import utah as rules    # noqa: E402
 LON, LAT = (areas.BOX[0] + areas.BOX[2]) / 2, (areas.BOX[1] + areas.BOX[3]) / 2
 NOTE = "BLM: closed to motor vehicles"
 rules.only_listed_routes = lambda: (None, None)
+SAME, SAVED = fetch_roads.same_as_built, fetch_roads.saved      # run() puts others in their place
 
 
 def line(north, start=0, end=1000):
@@ -141,5 +142,28 @@ for what, found, want in CASES:
     if len(found) != len(want) or any(a[0] != b[0] or abs(a[1] - b[1]) > 1 for a, b in zip(found, want)):
         wrong += 1
         print("WRONG:", what, "\n  want", want, "\n  got ", found)
+
+
+def fits(*built):
+    """Does --add-blm take a data folder that holds one road, where the built map draws these?"""
+    fetch_roads.saved = lambda path, what: [{"id": areas.AREA}] if path.endswith("areas.json") else {"features": list(built)}
+    have = fetch_roads.Drawn()
+    have.mark(line(0)["coordinates"], False)
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            SAME(have)
+        return True
+    except SystemExit:
+        return False
+    finally:
+        fetch_roads.saved = SAVED
+
+
+far = lambda src: {"properties": {"kind": "other", "src": src}, "geometry": line(500)}
+for what, found, want in (("a road of the map is in the folder", fits(had("open", "BLM", 0)), True), ("one is missing: an older folder", fits(had("open", "BLM", 0), far("B")), False),
+                          ("only Idaho Parks lists the missing one: idaho_parks.py adds it later", fits(had("open", "BLM", 0), far("ID")), True)):
+    if found != want:
+        wrong += 1
+        print("WRONG:", what)
 print("open beside closed:", len(CASES) - wrong, "of", len(CASES), "cases right")
 sys.exit(1 if wrong or bad else 0)
