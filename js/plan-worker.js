@@ -1318,7 +1318,7 @@ function bare(areas, pts, gone, legs) {
 if (typeof module !== 'undefined') module.exports = { F: F, closureList: closureList, bare: bare, givesWay: givesWay, unpack: unpack, join: join, solve: solve, areasFor: areasFor, judge: judge, sameRoad: sameRoad, crossings: crossings, lands: lands, spread: spread, access: access, openOn: openOn, closed: closed, stands: stands, whom: whom, rejudge: rejudge, crossed: crossed, followed: followed, seasons: seasons, cut: cut, about: about, calls: calls, readRules: readRules, dated: dated, stopped: stopped, ruled: ruled, winterGate: winterGate, plain: plain };
 else (function () {
   importScripts('storage.js', 'permit-cells.js');
-  var held = {}, net = null, had = '', MOST = 9;
+  var held = {}, early = null, net = null, had = '', MOST = 9;      // early: the square that was started ahead of a trip
   function load(a) {
     if (held[a.id]) return held[a.id];
     var url = new URL(layerFile(a, 'routes'), new URL('..', self.location.href)).href;
@@ -1333,7 +1333,10 @@ else (function () {
     return held[a.id];
   }
   function get(list) {
-    return Promise.all(list.map(function (a) { return load(a).catch(function () { return null; }); })).then(function (got) {
+    return Promise.all(list.map(function (a) {
+      var ahead = !!early && held[a.id] === early;        // it broke off while a point was still being picked: the trip asks once more itself
+      return load(a).catch(function () { return ahead ? load(a) : null; }).catch(function () { return null; });
+    })).then(function (got) {
       var ok = got.filter(Boolean), id = list.filter(function (a, i) { return got[i]; }).map(function (a) { return a.id; }).join();
       if (id !== had) { net = ok.length ? join(ok) : null; had = id; }
       Object.keys(held).forEach(function (k) { if (!list.some(function (a) { return a.id === k; })) delete held[k]; });
@@ -1372,8 +1375,9 @@ else (function () {
     var q = m.data;
     if (q.warm) {
       if (navigator.onLine === false || navigator.connection && navigator.connection.saveData) return;
-      load(q.warm).catch(function () {});
-      rulesFor([q.warm], true).catch(function () {});
+      early = load(q.warm);
+      early.catch(function () {});
+      rulesFor([q.warm], true).catch(function () {}).then(function () { if (ruleCells && ruleCells.saved() !== null) ruleCells = null; });      // read without signal: the trip asks for a newer index
       return;
     }
     var first = areasFor(q.areas, q.pts, 0.12), start = Date.now();

@@ -105,7 +105,7 @@
   }
 
   // ---- Finding the way
-  var worker = null, warming = false, asked = 0, areas = null, timer = null, checkedDays = '';
+  var worker = null, warming = false, soon = null, asked = 0, areas = null, timer = null, checkedDays = '';
   function loadAreas() {
     if (!areas) {
       areas = B.completeDirectory().then(function (list) {
@@ -134,6 +134,7 @@
   // An optional first-square read belongs only to the open planner.
   // Once a real request takes over, it owns the worker and its files.
   function stopWarm() {
+    clearTimeout(soon);
     if (!warming) return;
     worker.terminate();
     worker = null;
@@ -146,6 +147,11 @@
   function warmFirst() {
     if (worker || !mayWarm()) return;
     var first = cur.pts[0];
+    clearTimeout(soon);
+    soon = setTimeout(function () { warm(first); }, 500);      // opened and closed again at once: nothing is asked for
+  }
+  function warm(first) {
+    if (worker || !mayWarm()) return;
     loadAreas().then(function (as) {
       if (worker || !mayWarm() || !cur || cur.pts.length !== 1 || cur.pts[0] !== first) return;
       var area = as.find(function (a) {

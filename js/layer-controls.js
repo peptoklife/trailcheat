@@ -67,13 +67,14 @@
       var most = layers.size(g.id);          // another country has its own parts
       tally.classList.toggle('partial', !!off);
       var selected = most - off;
-      var summary = seasonal ? !selected ? 'No routes' : off === 1 ? 'Seasonal only' :
+      var summary = seasonal ? !selected ? 'All switched off' : off === 1 ? 'Seasonal only' :
         'Seasonal · ' + selected + ' of ' + (most - 1) + ' classes' : selected + ' of ' + most;
       tally.textContent = most ? summary : '';
       count.textContent = seasonal ? summary : summary + ' selected';
       all.disabled = !off && layers.get(g.id);
     });
   });
+  var woken = false;
   function sync() {
     ids.forEach(function (id) {
       document.getElementById('quick-' + id).setAttribute('aria-pressed', String(layers.get(id)));
@@ -81,8 +82,9 @@
     document.getElementById('cell-source').hidden = !layers.get('cell');
     var badge = document.getElementById('quick-filter');
     var hidden = layers.hidden();
-    if (document.documentElement.classList.contains('embed-idle')) {
-      // Only the light sources are requested until the visitor uses the frame.
+    if (!document.documentElement.classList.contains('embed-idle')) woken = true;
+    if (!woken) {
+      // Only the light sources are requested until the visitor uses the frame. Afterwards the rest stays on the map, also when the frame is left again.
       hidden = ['sites', 'ski'].reduce(function (n, id) { return n + (layers.get(id) ? layers.hidden(id) : 0); }, 0);
     }
     badge.hidden = !hidden;
