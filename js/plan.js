@@ -386,6 +386,9 @@
 
   // ---- The card
   function noRoadsAt(n, why) { return why === 'lost' ? 'The roads at ' + n + ' did not load.' : n + ' is off the map: there are no road records at that point.'; }
+  function landWarning(distance) {
+    return miles(distance) + ' may cross private land. Ask first.';
+  }
   function leg(l, i) {                  // the row between two points
     var li = el('li', '', 'plan-leg', list), text = el('p', '', '', li), a = cur.pts[i], b = cur.pts[i + 1], direct = metres(xy(a), xy(b));
     if (!l) { text.textContent = state === 'busy' ? 'Finding the way…' : ''; return; }
@@ -397,6 +400,7 @@
       var bare = Math.min(l.metres, l.sums.norec + l.sums.near + l.sums.unlisted + l.sums.wide + l.sums.doubt + l.sums.unread + l.sums.called + l.sums.offseason), off = l.off.filter(function (o) { return o > 15; });
       if (l.bare) l.bare.forEach(function (w, k) { if (w) el('p', noRoadsAt(letter(i + k), w) + ' This leg is not complete.', 'plan-warn', li); });
       if (bare > 30) el('p', miles(bare) + ' with no clear record for your vehicle', 'plan-warn', li);
+      if (l.sums.ground >= 30) el('p', landWarning(l.sums.ground), 'plan-warn', li);
       if (off.length) el('p', off.map(miles).join(' and ') + ' off the road, drawn as a straight line', '', li);
     } else {
       var who = l.end === 0 ? letter(i) : letter(i + 1);
@@ -621,7 +625,7 @@
       if (land() === 'CH' && s.near > 0) note(miles(s.near) + ': beside or partly on a way recorded as closed. Check it before you go.', true);
       else if (s.near > 30) note(miles(s.near) + ': beside or partly on a route listed as closed to your vehicle. Check it before you go.', true);
       if (s.highway > 30) note(miles(s.highway) + ' on main roads. ' + (land() === 'ON' ? 'Rules differ by municipality (Ontario Regulation 316/03): ask it.' : 'Check local OHV rules.'), true);
-      if (s.ground >= 30) note(miles(s.ground) + ' may cross private land. Ask first.', true);
+      if (s.ground >= 30) note(landWarning(s.ground), true);
       if (land() === 'CH') {
         if (s.tribal > 0) note(miles(s.tribal) + ' have a limit on traffic on record, by hours, weight, width or kind of vehicle: read the signs.', true);
         if (s.listed > 0) note(miles(s.listed) + ' are only for people who live there or visit someone or something on that road (“Zubringerdienst”). Do not use them to drive through.', true);
