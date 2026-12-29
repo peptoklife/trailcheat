@@ -3739,7 +3739,12 @@
         if (place.length < 3 || SMALL.test(place) || WANTED.test(place) || REST.test(place) || name.length < 3 || !known(place)) continue;
         if (tries++ === TRIES) return ordered(best);
         var spots = matches(place, states, null, true).filter(function (o) { return o.s < 10; }), ids = spots.filter(function (o) { return o.s === 0; }).slice(0, 3).map(function (o) { return o.a.id; });
-        var there = matches(name, states, function (a) { return (' ' + bareTitle(a) + ' ').indexOf(' ' + place + ' ') >= 0 || ids.indexOf(a.id) >= 0; }).filter(function (o) { return o.s < 30; });
+        // A park's outline is cut at the edge of its square: the park goes on in the squares it touches (Cades Cove, west of the list that has the Smokies)
+        var ground = spots.filter(function (o) { return o.same && o.p.length > 4; }).slice(0, 3).map(function (o) { return o.p; });
+        var there = matches(name, states, function (a) {
+          return (' ' + bareTitle(a) + ' ').indexOf(' ' + place + ' ') >= 0 || ids.indexOf(a.id) >= 0 ||
+            ground.some(function (g) { return a.box[0] <= g[4] + 0.001 && a.box[2] >= g[2] - 0.001 && a.box[1] <= g[5] + 0.001 && a.box[3] >= g[3] - 0.001; });
+        }).filter(function (o) { return o.s < 30; });
         if (there.length && there[0].s < 10) return ordered({ there: there, spots: spots });
         if (there.length && !best) best = { there: there, spots: spots };
         else if (best) best.spots = best.spots.concat(spots);      // the other half may be the place that was meant
