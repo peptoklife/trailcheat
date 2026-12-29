@@ -162,7 +162,7 @@ console.log(routes); console.log(wrong);
 const recOf = (l, p) => [l === 'mvum_roads' ? 'R' : 'T', p.name || p.id || '', p.symbol + (/62 inches/.test(p.rule || '') ? '/62' : ''), p.car || '', p.motorcycle || '', p.atv || '', p.park || '', p.jeep || '', p.wide || '', [p.undated, p.differ ? 'parks' : ''].filter(Boolean).join(' '), box.VEHICLES.barred({ ...p }).bars || '', p.state_trail || '', p.state_off || ''];
 let split = 0, cases = 0, seen = new Set();
 function agree(l, raw, where) {
-  const key = JSON.stringify([raw.symbol, raw.rule, raw.car, raw.motorcycle, raw.atv, raw.jeep, raw.wide, raw.undated, !!raw.differ, raw.state, raw.said, raw.note, raw.state_off]);
+  const key = JSON.stringify([raw.symbol, raw.rule, raw.car, raw.motorcycle, raw.atv, raw.jeep, raw.wide, raw.undated, !!raw.differ, raw.state, raw.said, raw.note, raw.state_off, raw.doubt]);
   if (seen.has(key)) return;
   seen.add(key);
   const p = box.VEHICLES.settle(box.VEHICLES.barred({ ...raw })), rec = recOf(l, raw);
@@ -186,6 +186,14 @@ if (before < 0) {
     }));
     agree(c.layer, c.ours, c.record.id);
   });
+  // Klawa Creek (8230): Idaho Parks' dates for ATVs share no day with the Forest Service's (tools/idaho_parks.py, mvum()). Not certain for ATVs and UTVs in the
+  // Forest Service's season, never shut and never open; motorcycles, on whose dates both agree, stay listed.
+  const klawa = { id: '8230', name: 'PALOUSE - OHV - KLAWA CR', symbol: '8', rule: '', motorcycle: '05/15-10/01', atv: '05/15-10/01', state: 'Vehicles 50 inches wide or less, part of the year', differ: 'The dates for ATVs share no day', doubt: 'au' };
+  [['atv', 715, 'unknown'], ['atv', 1110, 'closed'], ['motorcycle', 715, 'open'], ['motorcycle', 1110, 'closed']].forEach(([kind, d, want]) => {
+    const p = box.VEHICLES.settle(box.VEHICLES.barred({ ...klawa })), got = [popup(p, kind, d), filter(p, kind, d), planner(recOf('mvum_trails', klawa), kind, d)];
+    if (got.some(g => g !== want)) { cases++; console.log('KEPT RECORD WRONG 8230', kind, d, 'says', got.join(', '), 'want', want); }
+  });
+  agree('mvum_trails', klawa, '8230');
   JSON.parse(read(ROOT, 'layers', 'areas.json')).filter(a => !only || only.includes(a.id)).forEach(a => ['mvum_roads', 'mvum_trails'].filter(l => a.files.includes(l)).forEach(l => {
     let d; try { d = layer(a.id, l); } catch (e) { console.log('not on this computer:', a.id); return; }
     d.features.forEach(f => agree(l, f.properties, a.id + ' ' + f.properties.id));

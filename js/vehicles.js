@@ -161,10 +161,11 @@ var VEHICLES = (function () {
   }
 
   // Idaho Parks' own words on a line (state, said) that shut out a vehicle, also where BLM or the Forest Service lists it: p.bars, letters of c (cars), m, a, u.
-  // Its "no" beats a listed "yes": dashed, never green. For every kind of line, once, before settle(). bars() in tools/build_routes.py reads the words the
+  // Its "no" beats a listed "yes": dashed, never green. p.doubt: the same letters where its dates and the Forest Service's share no day.
+  // For every kind of line, once, before settle(). bars() in tools/build_routes.py reads the words the
   // same way for the planner: change both.
   function barred(p) {
-    var out = '', said = p.said || '', dated = CLASSES.some(function (k) { return p[k] && p[k] !== YEAR; }) || /\b(closed|open) \w+ \d/i.test(p.note || '');
+    var out = p.doubt || '', said = p.said || '', dated = CLASSES.some(function (k) { return p[k] && p[k] !== YEAR; }) || /\b(closed|open) \w+ \d/i.test(p.note || '');
     // BLM lists it and Idaho Parks adds a limit of its own, such as a season: also not certain, for every vehicle and on every day (the safe side)
     if (LIMIT.test(p.note || '') && !p.by && (p.motor && p.use || p.open)) out = 'cmau';
     if (!p.state && !said && !out) return p;
