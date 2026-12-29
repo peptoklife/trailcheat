@@ -53,7 +53,12 @@
       b.textContent = r.main; p.appendChild(b); p.appendChild(document.createTextNode('. ' + r.more + '. '));
       if (s.report) { l.href = s.report; l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'What is open'; p.appendChild(l); }
       p.hidden = false;
-    }, function () { delete asked[s.id]; });
+    }, function () {
+      delete asked[s.id];
+      if (here !== s || !bare && show === 'summer') return;
+      p.textContent = s.snotel ? 'USDA snow station: no current reading.' : 'NOAA snow estimate did not load.';
+      p.hidden = false;
+    });
   }
   document.addEventListener('bcm:units', function () {
     if (here && !$('ski-snow').hidden) snow();

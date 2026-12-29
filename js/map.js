@@ -218,8 +218,8 @@
     { id: 'steep', label: 'Steep ground', on: false,
       note: 'Approximate, from USGS elevations; needs signal, shown when zoomed in. It can miss cliffs, banks and gullies: ground with no color is not always safe. Not an avalanche forecast.',
       samples: [S('steep15'), S('steep25'), S('steep35'), S('steep45')] },
-    { id: 'snowdepth', label: 'Snow depth today', on: false,
-      note: 'A daily estimate by NOAA from stations, satellites and a snow model, in squares of about half a mile; needs signal. Wind, sun and shade change it from slope to slope. Not an avalanche forecast, and it does not say a road is passable. Tap a spot and choose “Weather and snow” for its depth.',
+    { id: 'snowdepth', label: 'Snow depth', on: false,
+      note: 'The latest map NOAA has published, based on stations, satellites and a snow model, in squares of about half a mile; needs signal. Wind, sun and shade change it from slope to slope. Not an avalanche forecast, and it does not say a road is passable. Tap a spot and choose “Weather and snow” for its depth.',
       samples: [S('snow1'), S('snow2'), S('snow3'), S('snow4'), S('snow5'), S('snow6')] },
     { id: 'radar', label: 'Weather radar', on: false,
       note: 'Rain and snow falling now, from the National Weather Service; needs signal. Mountains block radar beams, and light snow often does not show: no color does not mean it is dry. The pictures run several minutes late.',
@@ -2861,9 +2861,10 @@
     else noRules(el, early);
     if (early) document.addEventListener('DOMContentLoaded', redo, { once: true });
     if (window.BCM.loadTools && !window.BCM.toolsReady) {
-      window.BCM.loadTools().then(function () {
+      window.BCM.loadTools().then(function (whole) {
         if (spot !== selected) return;
-        if (!el.querySelector('details[open]')) { redo(); return; }
+        // Written anew only when all of them came. With one missing, the new popup would ask again and get the same answer at once, for ever: the page froze.
+        if (whole && !el.querySelector('details[open]')) { redo(); return; }
         // Preserve open details while the remaining actions arrive.
         var late = document.createElement('div');
         actionButtons(late, aboutSpot, closeSpot);
@@ -3739,7 +3740,12 @@
         if (place.length < 3 || SMALL.test(place) || WANTED.test(place) || REST.test(place) || name.length < 3 || !known(place)) continue;
         if (tries++ === TRIES) return ordered(best);
         var spots = matches(place, states, null, true).filter(function (o) { return o.s < 10; }), ids = spots.filter(function (o) { return o.s === 0; }).slice(0, 3).map(function (o) { return o.a.id; });
-        var there = matches(name, states, function (a) { return (' ' + bareTitle(a) + ' ').indexOf(' ' + place + ' ') >= 0 || ids.indexOf(a.id) >= 0; }).filter(function (o) { return o.s < 30; });
+        // A park's outline is cut at the edge of its square: the park goes on in the squares it touches (Cades Cove, west of the list that has the Smokies)
+        var ground = spots.filter(function (o) { return o.same && o.p.length > 4; }).slice(0, 3).map(function (o) { return o.p; });
+        var there = matches(name, states, function (a) {
+          return (' ' + bareTitle(a) + ' ').indexOf(' ' + place + ' ') >= 0 || ids.indexOf(a.id) >= 0 ||
+            ground.some(function (g) { return a.box[0] <= g[4] + 0.001 && a.box[2] >= g[2] - 0.001 && a.box[1] <= g[5] + 0.001 && a.box[3] >= g[3] - 0.001; });
+        }).filter(function (o) { return o.s < 30; });
         if (there.length && there[0].s < 10) return ordered({ there: there, spots: spots });
         if (there.length && !best) best = { there: there, spots: spots };
         else if (best) best.spots = best.spots.concat(spots);      // the other half may be the place that was meant

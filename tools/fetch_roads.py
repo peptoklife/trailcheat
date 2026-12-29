@@ -376,6 +376,8 @@ def same_as_built(have):
     built = saved(path, "the square's built roads_added.json")["features"]
     total = lost = 0
     for f in built:
+        if f["properties"].get("src") == "ID":       # only Idaho Parks lists it: tools/idaho_parks.py adds it while the layers are built, so it is in no data folder
+            continue
         for line in parts(f["geometry"]):
             pts = dense(line)
             total, lost = total + len(pts), lost + sum(not have.covered(p) for p in pts)
