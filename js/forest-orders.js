@@ -264,7 +264,19 @@
     if (!regions(where).length && !forest(where) && B.loaded('land', where)) return null;
     var el = document.createElement('div'), reach = kit.finger(where), idaho = {}, busy = false;
     fill(el, where, reach, true, idaho);
-    setTimeout(function () { settle(el, where); if (B.permits && !B.permits.ready()) { var again = function () { setTimeout(function () { settle(el, where); }); }; B.permits.load().then(again, function () { document.addEventListener('bcm:permits', again, { once: true }); }); } });      // once it stands in the popup
+    setTimeout(function () {      // once it stands in the popup
+      settle(el, where);
+      var scope = window.PermitCells && window.PermitCells.point(where);
+      if (!B.permits || B.permits.ready(scope)) return;
+      var again = function () { setTimeout(function () { settle(el, where); }); };
+      B.permits.load(scope).then(again, function () {
+        document.addEventListener('bcm:permits', function retry() {
+          if (el.isConnected && !B.permits.ready(scope)) return;
+          document.removeEventListener('bcm:permits', retry);
+          if (el.isConnected) again();
+        });
+      });
+    });
     if (!B.loaded('land', where)) landing(where, function () { if (!busy) fill(el, where, reach, false, idaho); });
     if (!regions(where).length) return el;
     busy = true;

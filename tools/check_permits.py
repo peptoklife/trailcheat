@@ -30,12 +30,14 @@ the words "could not be read" from js/permits.js. A rule that cannot be read on 
 A square whose trails are not on this computer is named and not tested. Rules older than 120 days are listed: read them again.
 """
 import datetime
+import functools
 import json
 import math
 import os
 import re
 import subprocess
 import sys
+import unicodedata
 
 import shut_rules
 
@@ -150,10 +152,25 @@ def clashes(hikes):
 MOTOR = ("trails", "mvum_trails", "mvum_roads", "roads_added")
 
 
-def bare(s):                                                # as bare() in js/map.js
-    s = re.sub(r"['\u2018\u2019`.]", "", s.lower())
-    s = re.sub(r"[-\u2013/,()]+", " ", re.sub(r"\s*&\s*", " and ", s))
-    return re.sub(r"\btrl\b", "trail", re.sub(r"\s+", " ", s).strip())
+@functools.cache
+def same_name():
+    """The rules of bare() in js/map.js, read from there: Search, the popup and this check always hold the same names for one."""
+    with open(os.path.join(ROOT, "js", "map.js"), encoding="utf-8") as f:
+        text = f.read()
+    rules = json.loads(re.search(r"/\* same names: \*/ (\[.*?\]) /\* :same names \*/", text, re.S)[1])
+    count = re.search(r"return \('([ a-z]+)'\.split\(' '\)\[\+n\]", text)[1].split(" ")
+    return [(re.compile(a, re.ASCII), re.sub(r"\$(\d)", r"\\g<\1>", b), (*c, "")[0]) for a, b, *c in rules], count
+
+
+def bare(s):
+    """As bare() in js/map.js. tools/test_same_name.py compares the two over every name of the map."""
+    rules, count = same_name()
+    s = "".join(c for c in unicodedata.normalize("NFD", s.lower()) if not "\u0300" <= c <= "\u036f")
+    s = re.sub("[\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]", " ", s)      # JavaScript's \\s has these too, re.ASCII has not
+    for what, to, needs in rules:
+        if needs in s:
+            s = what.sub(to, s)
+    return re.sub(r"^(\d\d?) (?=[a-z])", lambda m: (count[int(m[1])] if 0 < int(m[1]) < len(count) else m[1]) + " ", s, flags=re.ASCII)
 
 
 def lines_of(area, store, name):
