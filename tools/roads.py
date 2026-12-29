@@ -309,7 +309,40 @@ def roads(more=True, fitted=True):
     out += load("roads_more") if more else []
     if areas.SWITZERLAND or areas.ONTARIO:                  # one source, whose lines meet at their junctions: a gap there is real
         return out
-    return by_hand(rejoin(meet(on_photo(out)))) if fitted else out
+    if not fitted:
+        return out
+    drawn = on_photo(out)
+    return by_hand(separate_open_joins(drawn, rejoin(meet(drawn))))
+
+
+def separate_open_joins(original, joined):
+    """A geometric join does not extend a BLM motor vehicle listing."""
+    result = []
+    for before, after in zip(original, joined, strict=True):
+        p = before["properties"]
+        g = before.get("geometry")
+        if not p.get("open") or p.get("source") != "BLM" or not g or g["type"] != "LineString":
+            result.append(after)
+            continue
+        line, extended = g["coordinates"], after["geometry"]["coordinates"]
+        if line == extended:
+            result.append(after)
+            continue
+        # meet and rejoin only prepend or append vertices. Keep each added
+        # stretch attached to the original endpoint but outside the listing.
+        start = extended.index(line[0])
+        stop = start + len(line)
+        if extended[start:stop] != line:
+            raise ValueError("A joined BLM road no longer contains its source line")
+        result.append(before)
+        for piece in (extended[:start + 1], extended[stop - 1:]):
+            if len(piece) < 2:
+                continue
+            props = {**p, "kind": "other", "via": "B"}
+            props.pop("open")
+            props.pop("beside", None)
+            result.append({**before, "properties": props, "geometry": {"type": "LineString", "coordinates": piece}})
+    return result
 
 
 def by_hand(feats):
