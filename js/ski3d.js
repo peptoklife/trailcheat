@@ -1,7 +1,7 @@
 /* Trailcheat: a ski resort in the main map's 3D view and in "Look around": its lifts, its buildings and its trees.
    js/map3d.js loads this file when 3D opens at a resort that has a 3D ski map, and never before. The files are those of that ski map
    (ski/<name>/, the big ones in the storage: its page says where). Lifts in 3D are drawn by the ski maps' own code (ski/app/js/cable.js).
-   Everything stands on the ground of THIS map (Terrain Tiles, 1.5x in 3D and 1x while standing), so the trees' own ground heights are not used.
+   Everything stands on the ground of THIS map (Terrain Tiles, adjustable in 3D and 1x while standing), so the trees' own ground heights are not used.
    Trees, towers and buildings are at real height. When the resort is left, or 3D ends, all of it is given back. */
 (function () {
   'use strict';

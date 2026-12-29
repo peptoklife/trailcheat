@@ -1,6 +1,6 @@
 /* Trailcheat: the 3D view. A button under the zoom buttons turns the hills on and off.
    Off by default, and no elevation is asked for until it is switched on. Heights are drawn taller than they are
-   on purpose (EXAGGERATION), and the map says so while 3D is on. */
+   on purpose, with a relief slider in 3D and true scale in Look around. */
 (function () {
   'use strict';
   var B = window.BCM;
@@ -13,7 +13,7 @@
   // Finer tiles than zoom 13 exist but add no real detail here, only downloads.
   var DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
   var CREDIT = 'Heights: USGS 3DEP, <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen</a> (<a href="/sources#terrain" target="_blank">all credits</a>)';
-  var EXAGGERATION = 1.5;
+  var DEFAULT_RELIEF = 3, relief = DEFAULT_RELIEF;
   var TILT = 58, MAX_TILT = 60;
 
   // Marks our own movements, so that "My location" keeps following (MapLibre takes any other move for the visitor's).
@@ -44,15 +44,58 @@
   }
   var ui = new Buttons();
   map.addControl(ui, 'top-right');
-  var note = document.createElement('p');
+  var note = document.createElement('div');
   note.id = 'view3d-note';
   note.className = 'view3d-note';
-  var DRAWN = 'Hills drawn ' + EXAGGERATION + '× real height';
-  var drawn = DRAWN, also = '';
-  function tell(t) { if (lost) return; if (t) drawn = t; note.textContent = drawn + (also ? '. ' + also : ''); }
-  tell();
   note.hidden = true;
-  map.getContainer().appendChild(note);    // inside the map, so a popup opens over it
+  var slider = document.createElement('input');
+  slider.type = 'range';
+  slider.min = '1';
+  slider.max = '6';
+  slider.step = '0.5';
+  slider.setAttribute('aria-label', 'Terrain relief');
+  var readout = document.createElement('span');
+  var extra = document.createElement('span'), also = '';
+  var stops = [1, 3, 6];
+  var presets = stops.map(function (value) {
+    var b = button(value + '×', value === 1 ? '1× true scale' : value === 6 ? '6× strong exaggeration' : '3× relief');
+    b.addEventListener('click', function () { setRelief(value); });
+    return b;
+  });
+  var bar = document.createElement('div');
+  bar.className = 'relief-bar';
+  bar.append(readout, slider, ...presets);
+  note.append(bar, extra);
+  map.getContainer().appendChild(note);
+  function tell() {
+    if (lost) return;
+    slider.value = relief;
+    readout.textContent = 'Relief ' + relief + '×';
+    slider.setAttribute('aria-valuetext', relief === 1 ? '1×, true scale' : relief + '×, exaggerated');
+    presets.forEach(function (b, i) { b.setAttribute('aria-pressed', String(stops[i] === relief)); });
+    extra.textContent = also;
+    extra.hidden = !also;
+  }
+  function setRelief(value) {
+    if (!on || standing || lost || relief === value) return;
+    // MapLibre 4.7.1 makes a new terrain and new GPU textures on every setTerrain call.
+    // Keep the existing tiles during a drag and update the camera just as setTerrain does.
+    var terrain = map.terrain, camera = map.transform;
+    terrain.exaggeration = terrain.options.exaggeration = value;
+    camera.minElevationForCurrentTile = terrain.getMinTileElevationForLngLatZoom(camera.center, camera.tileZoom);
+    camera.elevation = terrain.getElevationForLngLatZoom(camera.center, camera.tileZoom);
+    map.fire('terrain', { terrain: terrain.options });
+    map.triggerRepaint();
+    relief = value;
+    tell();
+    changed();
+  }
+  slider.addEventListener('input', function () { setRelief(slider.valueAsNumber); });
+  // A drag on the slider must not start a map gesture or move the map with an arrow key.
+  ['pointerdown', 'mousedown', 'touchstart', 'dblclick', 'keydown'].forEach(function (type) {
+    bar.addEventListener(type, function (event) { event.stopPropagation(); });
+  });
+  tell();
 
   // For the compass button: north up again, and straight down (or tilted again), all without leaving 3D.
   B.view3d = {
@@ -75,9 +118,9 @@
         tilting = waiting = false;
       } else standing = false;
       if (!yes && !keep) { flat(); return true; }
-      map.setTerrain({ source: 'dem', exaggeration: yes ? 1 : EXAGGERATION });
+      map.setTerrain({ source: 'dem', exaggeration: yes ? 1 : relief });
       map.setMaxPitch(yes ? 85 : MAX_TILT);
-      tell(yes ? 'Hills drawn at real height' : DRAWN);
+      tell();
       gestures(!yes);
       changed();
       return true;
@@ -164,7 +207,9 @@
           'hillshade-exaggeration': 0.3, 'hillshade-shadow-color': '#1d2a22', 'hillshade-highlight-color': '#fffbe8',
           'hillshade-accent-color': '#1d2a22' } }, map.getLayer('land-fill') ? 'land-fill' : undefined);
       }
-      map.setTerrain({ source: 'dem', exaggeration: EXAGGERATION });
+      relief = DEFAULT_RELIEF;
+      map.setTerrain({ source: 'dem', exaggeration: relief });
+      tell();
     } catch (e) {
       if (window.console) console.warn(e);
       flat();
@@ -204,7 +249,7 @@
   function flat() {
     if (standing) { standing = false; B.stand.dropped(); }
     map.setMaxPitch(MAX_TILT);
-    also = ''; tell(DRAWN);
+    also = ''; tell();
     show(false);
     clearTimeout(timer);
     tilting = waiting = false;

@@ -450,10 +450,23 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 .view3d button:not(:disabled):hover { background-color: #fff; }     /* MapLibre would make it see-through */
 .view3d button[aria-pressed="true"], .view3d button[aria-pressed="true"]:not(:disabled):hover { background: var(--brand); color: #fff; border-color: #fff; }
 .view3d-note {
-  position: absolute; pointer-events: none; margin: 0; padding: 2px 8px; border-radius: 6px;
-  left: calc(10px + var(--safe-l)); bottom: calc(88px + var(--safe-b));
-  background: rgba(255, 255, 255, 0.9); color: var(--ink); font-size: 12.5px; font-weight: 600;
+  position: absolute; margin: 0; padding: 4px 8px; border-radius: 14px;
+  left: calc(10px + var(--safe-l)); bottom: calc(58px + var(--safe-b));
+  width: min(390px, calc(100% - 20px - var(--safe-l) - var(--safe-r)));
+  background: var(--paper); color: var(--brand); font-size: 13px; font-weight: 600;
+  box-shadow: 0 2px 10px #103c3255;
 }
+.relief-bar { display: flex; align-items: center; gap: 4px; }
+.relief-bar span { white-space: nowrap; min-width: 70px; }
+.relief-bar input { flex: 1; min-width: 0; height: 44px; margin: 0 4px; accent-color: var(--brand); touch-action: none; cursor: pointer; }
+.relief-bar button {
+  min-width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px;
+  background: transparent; color: inherit; font: inherit; cursor: pointer;
+}
+.relief-bar button[aria-pressed="true"] { background: var(--brand); color: white; }
+.view3d-note.lost { pointer-events: none; }
+.embed-idle .view3d-note { display: none; }
+.in-3d .offline-note { bottom: calc(118px + var(--safe-b)); }
 .embed-idle .view3d { display: none; }
 .in-3d .maplibregl-ctrl-scale { display: none; }
 /* one more credit in 3D: keep the credits clear of the buttons on wide screens */

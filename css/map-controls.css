@@ -821,8 +821,7 @@
   }
   #phone-actions #phone-pin { border-left:1px solid var(--line); }
   /* Above Record and Drop pin, not under them; the note about a saved area goes above that */
-  html:not(.standing) .view3d-note { bottom:calc(110px + var(--safe-b)); }
-  html.in-3d:not(.standing) .offline-note { bottom:calc(144px + var(--safe-b)); }
+  html.in-3d:not(.standing) .offline-note { bottom:calc(170px + var(--safe-b)); }
   html:has(#phone-actions):not(:has(#locate[aria-pressed=true]:not(.busy))) #phone-actions::before {
     content:'+'; position:fixed; left:50%; bottom:calc(50dvh - 54px - var(--safe-b));
     transform:translate(-50%,50%); color:#103c32; font:24px/1 sans-serif;
@@ -1265,4 +1264,19 @@
   padding: 0 12px;
   font-size: 15px;
   min-height: 46px;
+}
+
+.map-page:has(.maplibregl-popup, .tools:not([hidden]), #panel:not([hidden]), #find:not([hidden]), .measure-bar:not([hidden])) .view3d-note:not(.lost) {
+  display: none;
+}
+html.in-3d:not(.standing) {
+  --relief-bottom: calc(max(58px, var(--credit-space, 58px)) + var(--safe-b));
+}
+html.in-3d:not(.standing) .view3d-note { bottom: var(--relief-bottom); }
+html.in-3d:not(.standing) .map-page:has(.view3d-note:not(.lost)) #toast {
+  bottom: calc(var(--relief-bottom) + 64px);
+}
+@media (max-width: 700px) {
+  .view3d-note { left: 50%; transform: translateX(-50%); }
+  html.in-3d:not(.standing):not(:has(#toast:not([hidden]), .maplibregl-compact-show)) .view3d-note { bottom: calc(110px + var(--safe-b)); }
 }
