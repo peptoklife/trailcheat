@@ -564,9 +564,6 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   (`tools/fetch_creeks.py`, `tools/fetch_lakes.py`, both USGS hydrography).
 - One popup for a tap, a right-click or a press and hold: what is there, the land it is on, GPS
   coordinates with Copy, "Drop a marker here", and the maps to download. Never one without the others.
-  A row that needs a file asks `B.arrival(name, spot)` (28 Dec 2026): 'coming' says "loading…", only 'lost' says that it did not load. `watchFiles()` in `coords()` writes the popup again when the file is here, or only changes the row when the visitor
-  is already busy in it. The Forest Service is named only where `B.american(spot)`: never in Canada or Mexico, whatever has not loaded. Test: `private/test-tools/site/popup-wait.js <url>/` (files 5 s late, refused, never answering).
-  The day of a saved closure list is the visitor's own: `VEHICLES.savedDay(headers)` reads `X-BCM-Saved-At`, and `X-BCM-Saved` for older saves. Never read those headers another way.
 - A tap names the land: private property, wilderness, national forest, BLM or state land
   (`tools/fetch_land.py` -> `data/land.geojson`, not drawn). Never "public lot".
 - Right-click, or press and hold on a phone, gives the spot's coordinates with a Copy button and the
