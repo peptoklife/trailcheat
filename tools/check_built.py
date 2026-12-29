@@ -23,6 +23,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROUTES = ("land", "mvum_roads", "mvum_trails", "roads_added", "trails", "wilderness")      # what the planner's file is made from, besides OpenStreetMap
+COURT = "Closed to off-highway riding"      # the words of tools/california.py for one court order; COURT in js/vehicles.js gives the reason for them, with BLM's page
 DATES = ("symbol", "car", "motorcycle", "atv", "jeep", "wide", "undated")
 
 
@@ -96,6 +97,13 @@ def problems(area):
         folder = stored(row(area))
         if not folder:
             return [], [f"neither layers/{area}/ nor its stored version is on this computer: nothing compared"]
+    if "CA" not in (row(area).get("states") or ["OR"]):
+        for n in ("roads_added.json", "routes.json"):
+            path = os.path.join(folder, n)
+            if os.path.exists(path):
+                with open(path, encoding="utf-8") as f:
+                    if COURT in f.read():
+                        wrong.append(f'{n} says "{COURT}" outside California: js/vehicles.js would tell of the court order for the West Mojave there. Give that closure words of its own')
     if was is None:
         unseen.append("built before 28 Dec 2026: no list of the source files it was built from")
     else:

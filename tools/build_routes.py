@@ -639,6 +639,7 @@ CLOSES = re.compile(r"\bclos(ed|ure)\b|\bimpassable\b|\bno bicycles\b", re.I)   
 class Records:
     def __init__(self, park_closed=False):
         self.table, self.grid, self.number, self.shuts = [], {}, [], []
+        self.short = set()                      # the pieces of closed lines that are shorter than PART as a whole
         ids = {}
 
         def add(row, geometry, number="", shuts=""):
@@ -649,8 +650,11 @@ class Records:
                 self.number.append(number)
                 self.shuts.append(shuts or (row[3] if row[0] == "B" and CLOSES.search(row[3]) else ""))
             for line in lines(geometry):
+                short = plainly_closed(row) and metres(line) < PART
                 for a, b in zip(line, line[1:]):
                     ax, ay, bx, by = a[0] * KX, a[1] * KY, b[0] * KX, b[1] * KY
+                    if short:
+                        self.short.add((ax, ay, bx, by, i))
                     seg, n = (ax, ay, bx, by, i), max(1, int(math.hypot(bx - ax, by - ay) / 50))
                     for k in {(int((ax + (bx - ax) * t / n) // 100), int((ay + (by - ay) * t / n) // 100)) for t in range(n + 1)}:
                         self.grid.setdefault(k, []).append(seg)
@@ -931,12 +935,13 @@ class Records:
         total = sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
         count = max(1, math.ceil(total / 10))
         step, left, hits, run, longest = total / count, total / count / 2, {}, 0, 0
+        own = {}                                # steps on a closure of this very track: of its name, or a short line that lies here. Not one that only leaves or crosses it at a small angle
         marks = []                              # for each step: 0 no closed line here, 2 closed to every motor vehicle, 1 to off-highway riding only
         for a, b in zip(pts, pts[1:]):
             d = math.dist(a, b)
             while left < d:
                 x, y, heading = a[0] + (b[0] - a[0]) * left / d, a[1] + (b[1] - a[1]) * left / d, math.atan2(b[1] - a[1], b[0] - a[0])
-                shut, other = (ON_IT, None), 1e9
+                shut, other, mine = (ON_IT, None), 1e9, False
                 for i in (-1, 0, 1):
                     for j in (-1, 0, 1):
                         for ax, ay, bx, by, r in self.grid.get((int(x // 100) + i, int(y // 100) + j), ()):
@@ -947,18 +952,20 @@ class Records:
                                 continue
                             if shuts(self.table[r]):
                                 if off <= shut[0] and same_road(name, self.number[r]):
-                                    shut = (off, r)
+                                    shut, mine = (off, r), (ax, ay, bx, by, r) in self.short or bool(name and self.table[r][1] and same_trail(name, self.table[r][1]))
                             elif not plainly_closed(self.table[r]) and self.table[r][0] != "N" and not (self.table[r][0] == "B" and not self.table[r][2]):      # those open nothing: a state's list, or a trail nobody lists for motors
                                 other = min(other, off)
                 on = shut[1] is not None and other > shut[0] + 3
                 if on:
                     hits[shut[1]] = hits.get(shut[1], 0) + 1
+                    if mine:
+                        own[shut[1]] = own.get(shut[1], 0) + step
                 marks.append(0 if not on else 2 if plainly_closed(self.table[shut[1]]) else 1)
                 run = run + step if on else 0
                 longest = max(longest, run)
                 left += step
             left -= d
-        self.marks = (step, marks)
+        self.marks, self.own = (step, marks), own
         return (max(hits, key=hits.get), sum(hits.values()) / count, longest) if hits else (None, 0, 0)
 
     def cuts(self, line, name):
@@ -1352,6 +1359,8 @@ def build():
                 rec, sure = by, True
             elif rec is None and stretch >= 200:                   # a short part of a long track: said
                 rec = by
+            elif rec is None and max(recs.own.values(), default=0) >= 30:      # shorter still, and surely of this track (Pipkin Cindercone Road, 59 m)
+                rec = max(recs.own, key=recs.own.get)
             if not sure and not (rec is not None and plainly_closed(recs.table[rec])):      # the same where only off-highway vehicles are kept off. A warning of a full closure stays: it is for cars too
                 by, share, _ = recs.closed_along(pts, called[name], closed_to_riding)
                 if share >= MAYBE and share * metres(pts) >= 50:
