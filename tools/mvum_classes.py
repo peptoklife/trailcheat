@@ -8,6 +8,9 @@
 fetch_mvum.classes() says which class is which. Areas made after 27 Dec 2026 have them from the start: this is for the older ones, and may be run
 again at any time (what an area has is only replaced by what a record says, never taken away). Only the words of a route change, never a line: each file is compared before it is written.
 
+What Idaho Parks' list took away stays away (tools/idaho_parks.py): a route that carries its words keeps the classes it has, and no road of the
+planner loses a limit (tools/test_classes.py). Only a rebuild of the area may change those.
+
 A route of ours is found again among the service's records by its number, its route type, its dates and its place: at least 70 percent of
 it must lie on the record's line. One that fits none keeps what it has.
 
@@ -215,6 +218,9 @@ def layer(raw, found, tally):
         says = None if "more than one record" in (p.get("differ") or "") else found.find(key(p), f["geometry"])      # settled at the fetch (against() in fetch_mvum.py)
         if says == "?":
             tally["two records, not the same"] += 1
+        if limited(p):                      # Idaho Parks' dates were laid over the record's: the record alone would bring back what they took away
+            tally["kept as Idaho Parks limits it"] += 1
+            says = None
         if says in (None, "?"):             # no such record among those asked for: what an area already has, stays
             says = {k: p[k] for k in OWN if k in p}
         f["properties"] = dressed(p, says, "seasonal" in p)
@@ -223,6 +229,11 @@ def layer(raw, found, tally):
             tally[k] += 1
         tally["changed"] += f["properties"] != p
     return d
+
+
+def limited(p):
+    """Has tools/idaho_parks.py put its words on this route of the Forest Service?"""
+    return bool(p.get("state") or p.get("doubt") or "Idaho Parks" in (p.get("differ") or ""))
 
 
 def split(d, feats):
@@ -234,30 +245,35 @@ def split(d, feats):
         if not new:
             continue
         mine[json.dumps(bare(new))].append((new, f["geometry"]))
-    recs, first, choose, done = [], {}, {}, {}
+    recs, first, choose, places = [], {}, {}, {}
+
+    def put(row):
+        """Where this record stands in the new list, each of them once."""
+        k = json.dumps(row)
+        if k not in places:
+            places[k] = len(recs)
+            recs.append(row)
+        return places[k]
+
     for i, r in enumerate(d["recs"]):
-        same = json.dumps(bare(r))
-        if r[0] in ("R", "T", "B") and same in done:          # split by an earlier run
-            j = done[same]
-            first[i] = first[j]
-            if j in choose:
-                choose[i] = choose[j]
-            continue
-        first[i], done[same] = len(recs), i
         if r[0] not in ("R", "T", "B"):
+            first[i] = len(recs)
             recs.append(r)
             continue
         if len(r) > 11:                                       # another agency's closure on the same track (Records.match): it stays with the record
-            found = [new for new, _ in mine.get(json.dumps(bare(r[:11])), ())]
-            recs.append(found[0] + [""] * (11 - len(found[0])) + r[11:] if len({json.dumps(f) for f in found}) == 1 else r)
+            found = {json.dumps(new): new for new, _ in mine.get(json.dumps(bare(r[:11])), ()) if limits(new) >= limits(r)}
+            new = next(iter(found.values())) if len(found) == 1 else None
+            first[i] = put(new + [""] * (11 - len(new)) + r[11:] if new else r)
             continue
-        rows = {json.dumps(new): new for new, _ in mine.get(same, ())} or {"": r}
+        same = json.dumps(bare(r))
+        rows = {json.dumps(new): new for new, _ in mine.get(same, ()) if limits(new) >= limits(r)} or {"": r}       # never one that says less than Idaho Parks does
+        first[i] = put(next(iter(rows.values())))
         if len(rows) > 1:
-            choose[i] = {k: (len(recs) + n, [g for new, g in mine[same] if json.dumps(new) == k]) for n, k in enumerate(rows)}
-        recs += rows.values()
+            choose[i] = {k: (put(row), [g for new, g in mine[same] if json.dumps(new) == k]) for k, row in rows.items()}
     old, new = base64.b64decode(d["edges"]), bytearray()
     if first == {i: i for i in first} and not choose:
         return {**d, "recs": recs}, 0
+    moved = False
     nodes, at, x, y = [], [0], round(d["box"][0] * build_routes.ROUND), round(d["box"][1] * build_routes.ROUND)
     raw = base64.b64decode(d["nodes"])
     for _ in range(d["count"][0]):
@@ -288,13 +304,16 @@ def split(d, feats):
                 far = [(away(road, lines), to) for to, lines in choose[i].values()]
                 near = [c for c in far if c[0] <= min(far)[0] + 5]
                 to = min([c for c in near if shuts(recs[c[1]])] or near)[1]           # as near as makes no difference: the one Idaho Parks shuts
+            moved |= recs[to] != d["recs"][i]
             rec = to + 1
         new += old[begin:middle]
         build_routes.number(new, rec)
         new += old[after:at[0]]
     if at[0] != len(old):
         raise SystemExit("the roads of the planner were not read to the end")
-    return {**d, "recs": recs, "edges": base64.b64encode(new).decode()}, len({first[i] for i in choose})
+    if not moved:                          # every road says what it said: no new version for a list in another order
+        return d, 0
+    return {**d, "recs": recs, "edges": base64.b64encode(new).decode()}, len({json.dumps(bare(d["recs"][i])) for i in choose})
 
 
 def bare(rec):
@@ -305,6 +324,13 @@ def bare(rec):
     while len(rec) > 6 and not rec[-1]:
         rec.pop()
     return rec + (["also"] + also if also else [])
+
+
+def limits(rec):
+    """What Idaho Parks' words shut out in a record: letters of vehicles (bars() in build_routes.py), and "parks", where a blank is a "no"."""
+    if rec[0] == "B":
+        return {c for w in rec[4:] if w != "land" for c in w}
+    return set(rec[10] if len(rec) > 10 else "") | ({"parks"} if len(rec) > 9 and "parks" in rec[9] else set())
 
 
 def shuts(rec):
