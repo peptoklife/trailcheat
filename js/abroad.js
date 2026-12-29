@@ -98,5 +98,9 @@
   document.addEventListener('bcm:region', look);
   document.addEventListener('bcm:layers', say);
   B.map.on('zoomend', say);
-  if (B.region().id !== 'US') look();
+  if (B.region().id !== 'US') {
+    look();
+    // The first foreign link can arrive before the country-specific parts are known.
+    B.layers.changed();
+  }
 })();

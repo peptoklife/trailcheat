@@ -142,6 +142,10 @@ def arcgis(layer, size):
             box = dict(where="1=1", geometry=",".join(f"{v:.4f}" for v in BOX), geometryType="esriGeometryEnvelope", inSR=4326, spatialRel="esriSpatialRelIntersects", f="json")
             count = get(layer + "/query?" + urllib.parse.urlencode({**box, "returnCountOnly": "true"})).get("count")
             ids = get(layer + "/query?" + urllib.parse.urlencode({**box, "returnIdsOnly": "true"})).get("objectIds") or []
+            if len(ids) < (count or 0):           # it can count a scrap a few metres outside the square and not list it (10 m of road beside northfork, 28 Dec 2026): found there one by one, or the answer is not whole
+                wide = ",".join(f"{v:.4f}" for v in (BOX[0] - 0.005, BOX[1] - 0.005, BOX[2] + 0.005, BOX[3] + 0.005))
+                near = sorted(set(get(layer + "/query?" + urllib.parse.urlencode({**box, "geometry": wide, "returnIdsOnly": "true"})).get("objectIds") or []) - set(ids))
+                ids = ids + [i for i in near[:300] if get(layer + "/query?" + urllib.parse.urlencode({**box, "where": f"OBJECTID={i}", "returnCountOnly": "true"})).get("count")]
             once = {f["id"]: f for f in whole}
             left = sorted(set(ids) - set(once))              # over the whole square the server also counts some that lie just outside it: asked for one by one, so that nothing is left to doubt
             for k in range(0, len(left), 40):

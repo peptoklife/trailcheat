@@ -25,6 +25,7 @@ import place_facts
 from sources import NATIONAL_ONLY
 
 LATER = {"DC"}          # only corners of squares reach into it
+SKI_ONLY = {"IL": "Illinois", "MA": "Massachusetts"}       # ski maps, but no map square yet: named on the front page's list; the state page comes with its first square
 from state_pages_text import EDGE, PLACES, STATES
 
 ROOT = place_facts.ROOT
@@ -160,8 +161,8 @@ def front_page(maps):
         text = f.read()
     def group(name, rows):
         return f'  <h4>{name}</h4>\n  <p class="start">\n' + "".join(f'    <a class="btn" href="ski/{m["id"]}/">{esc(m["name"])}{" (private: members and guests only)" if m["closed"] else ""}</a>\n' for m in rows) + "  </p>\n"
-    rows = "".join(group(s["name"], [m for m in maps if m["home"] == c]) for c, s in sorted(STATES.items(), key=lambda x: x[1]["name"]) if any(m["home"] == c for m in maps))
-    lost = [m["id"] for m in maps if m["home"] not in STATES]
+    rows = "".join(group(s["name"], [m for m in maps if m["home"] == c]) for c, s in sorted({**{c: {"name": n} for c, n in SKI_ONLY.items()}, **STATES}.items(), key=lambda x: x[1]["name"]) if any(m["home"] == c for m in maps))
+    lost = [m["id"] for m in maps if m["home"] not in STATES and m["home"] not in SKI_ONLY]
     if lost:
         raise SystemExit("ski maps in a state without a page: " + ", ".join(lost))
     back = ('  <h3 id="backcountry">Backcountry</h3>\n  <p><strong>Avalanche terrain, not ski areas. Do not count on a ski patrol.</strong> Read the avalanche forecast on the day you go. These maps show how steep the ground is. '
