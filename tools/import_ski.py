@@ -838,7 +838,7 @@ def no_way(slug):
         if "joins" in json.loads(read(ROOT, "ski", slug, "data", "runs.geojson")):      # a join can lead to a run the page still calls out of reach: that list is made again
             never = [n for n in got["never"] if n not in UPHILL.get(slug, [])]
             html, n = re.subn(r"<li>Directions cannot lead to: .*?\. (They start.*?|It starts.*?)</li>", lambda m: f"<li>Directions cannot lead to: {named(never)}. {m[1]}</li>" if never else "", html, flags=re.S)
-            if n != 1:
+            if n != 1 and never:          # the line goes when every run is reached, and stays gone
                 raise SystemExit(f"{slug}: no line of runs Directions cannot lead to")
         said = [(got["lifts"], "The map data has almost no way to these lifts, so Directions seldom lead there: {}."),
                 (got["tops"], "The map data does not join the top of these lifts to the rest: {}. From there Directions lead nowhere, or only to a few spots close by."),
