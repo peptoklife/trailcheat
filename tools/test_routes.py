@@ -309,6 +309,18 @@ br.layer = lambda layer, area=None: [f for n, f in (blm("Ridge Trail", "BLM: Onl
 recs = br.Records()
 row = recs.table[recs.match(line(), "Ridge Trail")[0]]
 assert "50 inches" in row[3] and SHUT in row[3], row
+# The same BLM trail is open on most of this edge but motorcycle-only on
+# a 100 m stretch. A different trail beside it must not narrow the route.
+for trail_name, use in [("Ridge Trail", "Motorcycle single track"), ("Creek Trail", "open")]:
+    road = feature(0, name="Ridge Trail", src="B", open=True, kind="open")
+    single = feature(0, name=trail_name, motor=True, src="B", use="Motorcycle single track", note="BLM: Motorcycles only")
+    single["geometry"]["coordinates"] = line()[4:6]
+    br.layer = lambda layer, area=None: {"roads_added": [road], "trails": [single]}.get(layer, [])
+    recs = br.Records()
+    rec, sure = recs.match(line(), "Ridge Trail")
+    rec, sure = br.track_record(recs, line(), "Ridge Trail", rec, sure)
+    assert sure and recs.table[rec][2] == use, recs.table[rec]
+
 DAYS = {"Loop (Closed in Winter)": br.WINTER, "Loop (Closed May 1 - October 31)": "05/01-10/31", "Loop closed May - October": "05/01-10/31", "Loop (Closed 11/15-4/30)": "11/15-04/30", "Loop (Closed Nov 15 through Apr 30)": "11/15-04/30",
         "Dog Slaughter Trail #414 CLOSED 4/19/2024": "01/01-12/31", "Loop (Closed for Mud Season)": "01/01-12/31", "Loop (Closed)": "", "Loop (Closed to ATVs)": "", "Closed Creek Trail": "", "Loop": ""}      # the same names as in tools/check_vehicles.js
 assert {n: br.name_days(n) for n in DAYS} == DAYS, {n: br.name_days(n) for n in DAYS}

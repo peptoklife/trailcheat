@@ -1232,6 +1232,20 @@ def say_spans(found):
 def track_record(recs, pts, name, rec, sure):
     """Apply closures along a track even if a different part has an open BLM record."""
     open_blm = rec is not None and recs.table[rec][0] == "B" and recs.table[rec][2:] == ["open", ""]
+    if open_blm and sure and recs.table[rec][1]:
+        # BLM can list one named trail as open in pieces and limit other
+        # stretches to motorcycles. Keep the narrower rule where it follows
+        # the same track, even if the open records cover most of the edge.
+        label = recs.table[rec][1].casefold()
+        limits = {i for i, row in enumerate(recs.table) if row[0] == "B"
+                  and row[2] == "Motorcycle single track" and row[1].casefold() == label}
+        if limits:
+            stretch = 0
+            for length, hits in recs.along(pts, limits):
+                near = [i for i, (off, _, same) in hits.items() if same and off <= ON_IT]
+                stretch = stretch + length if near else 0
+                if stretch >= 30:
+                    return min(near), True
     if not sure or rec is None or open_blm:
         by, share, stretch = recs.closed_along(pts, name)
         if share >= MAYBE and share * metres(pts) >= 50:       # nobody drives through without the closed part
