@@ -651,6 +651,7 @@
     k.lastChild.textContent = d[1] ? new Date(+d[0], +d[1] - 1, +d[2]).toLocaleDateString('en-US', d[0] === today().slice(0, 4) ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' }) : '';
     $('plan-add-marks').hidden = !B.marks().length;
     ['plan-follow', 'plan-climb', 'plan-gpx'].forEach(function (id) { $(id).disabled = !any; });
+    $('plan-offline').disabled = !any || !B.saveTripOffline || land() !== 'US' || !!t.open || !!t.off || !!t.part.length || !!cur.holes || !!cur.loose;
     $('plan-follow').disabled = !any || !!t.open || !!t.off || !!t.part.length || !!cur.holes || !!t.countyClosed || !!t.inShut || !!t.ground || checking || waiting;
     $('plan-gpx').disabled = !any || checking || waiting;
     told = ok ? t : null;
@@ -792,6 +793,11 @@
       el('small', t.pts.length + (t.pts.length === 1 ? ' point' : ' points') + ', ' + (t.choose ? 'way of traveling not chosen yet' : landOf(t.pts[0]) === 'CH' && t.kind === 'car' ? 'Car' : KINDS[t.kind][0].replace(/,.*/, '')), '', b);
       var x = button('', 'remove', function () {
         if (sure !== t) { sure = t; x.classList.add('plan-sure'); x.setAttribute('aria-label', 'Tap again to delete this trip'); B.toast('Tap the bin again to delete “' + b.firstChild.textContent + '”.'); return; }
+        if (B.tripMap && B.tripMap(t.id) && window.confirm('Delete this trip’s offline map too? Choose Cancel to keep the map.')) {
+          B.removeTripMap(t.id).then(function (done) {
+            if (!done) B.toast('The offline map is still saved. Remove it in Saved maps after saving finishes.', true);
+          }).catch(function () { B.toast('The offline map could not be deleted. Try again in Saved maps.', true); });
+        }
         trips.splice(trips.indexOf(t), 1);
         if (cur && cur.id === t.id) { drop(); cur = fresh(); draw(); }
         keep();
@@ -851,6 +857,10 @@
   var told = null;                      // the trip as it was last shown, with what is closed on it
   function called() { return cur.name || 'Trip'; }
   $('plan-climb').addEventListener('click', function () { var t = whole(); B.climb(t.roads.length ? t.roads : t.lines, called()); });
+  $('plan-offline').addEventListener('click', function () {
+    var t = whole();
+    if (t && !this.disabled) B.saveTripOffline(cur.id, called(), t.line);
+  });
   $('plan-gpx').addEventListener('click', function () {
     var t = whole(), d = solved || dayOf(cur), said = Array.prototype.map.call(notes.children, function (n) { var a = n.querySelector('a'); return n.textContent + (a ? ' ' + a.href : ''); }).join(' ');
     if (!sub.hidden && sub.classList.contains('plan-warn')) said = sub.textContent + ' ' + said;      // some warnings stand only under the title

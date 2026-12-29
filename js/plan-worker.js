@@ -47,10 +47,10 @@ function spread(list) { var out = new Map(); list.forEach(function (s) { if (!ou
 var MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 function within(a, b, d) { return a <= b ? d >= a && d <= b : d >= a || d <= b; }
 function shutIn(a, b, d) { return within(a, b === 228 ? 229 : b, d); }      // a closure to February 28 is one to the end of the month: it holds on February 29 too. Only for closures: this opens nothing
-// "06/16-09/14", or two seasons with a comma between them: is the day (month * 100 + day) in one? As in js/ride.js.
-function openOn(dates, d) {
+// These records give closed days. Keep the end of February closed in a leap year.
+function openOn(dates, d, closed) {
   return (dates || '').split(',').some(function (s) {
-    return s.length === 11 && within(+s.slice(0, 2) * 100 + +s.slice(3, 5), +s.slice(6, 8) * 100 + +s.slice(9, 11), d);
+    return s.length === 11 && (closed ? shutIn : within)(+s.slice(0, 2) * 100 + +s.slice(3, 5), +s.slice(6, 8) * 100 + +s.slice(9, 11), d);
   });
 }
 var KEYS = { car: ['motorcar', 'motor_vehicle', 'vehicle', 'access'], utv: ['ohv', 'motor_vehicle', 'vehicle', 'access'], atv: ['atv', 'ohv', 'motor_vehicle', 'vehicle', 'access'],
@@ -78,11 +78,11 @@ function dated(c, d) {                 // "no @ (Nov-May)": its word on this day
         return m < 0 || n < -1 || n > 5 ? all : before + name + ' ' + (before ? b : after ? a : a + '-' + b);      // the beginning or the end of a span: the widest reading
       });
       var days = given.replace(/\b(except|unless)\b.*$/i, ' ').replace(/\b(and|with|if)\b(.*)$/i, function (all, and, tail) { return DAYWORD.test(tail) ? ' ' + tail : ' '; }).replace(REST, ' ').replace(/\(\s*\)/g, ' ').replace(/\s*[,:]\s*(?=,|$)/g, '').trim(), timed = false;
-      if (days !== rule.trim()) { if (!DAYWORD.test(days) && !/\d/.test(days) || /^\W*$/.test(days)) { out.odd = out.lost = true; return; } rule = days; rest = timed = true; }
+      if (days !== rule.trim()) { if (!DAYWORD.test(days) && !/\d/.test(days) || /^\W*$/.test(days)) { out.odd = out.lost = true; return; } rule = days; rest = true; timed = !/\b(except|unless)\b/i.test(given); }
       var month = '', weeks = /^\W*week (\d+)\s*-\s*(\d+)\W*$/i.exec(rule);
       if (/\b(19|20)\d\d\b/.test(rule)) { out.odd = out.lost = true; if (!rule.replace(/(\d),\s*(\d{4})(?!\s+[a-z])/gi, '$1 $2').split(',').every(past)) refused = word; return; }      // one time, not every year
       if (/^\W*winter\W*$/i.test(rule)) { out.odd = out.lost = true; if (within(1201, 331, d)) out.v = word; return; }      // the same months as for a road with "Closed in winter" in its name
-      if (weeks) { out.odd = out.lost = true; if (within(ofYear(7 * weeks[1] - 9), ofYear(7 * weeks[2] + 3), d)) out.v = word; return; }      // a week begins on another date each year: the widest reading
+      if (weeks) { out.odd = out.lost = true; if (inWeeks(+weeks[1], +weeks[2], d)) out.v = word; return; }      // a week begins on another date each year: the widest reading
       rule.split(',').forEach(function (text) {
         var s = span(text, month), m = /[a-z]{3,9}(?=[^a-z]*$)/i.exec(text);
         if (m) month = m[0];
@@ -101,7 +101,14 @@ var WEEKDAY = '(?:mo|tu|we|th|fr|sa|su|ph|sh|mon|tue|wed|thu|fri|sat|sun|monday|
 var NTH = new RegExp('(-\\s*|\\b)([a-z]{3,9})\\.?\\s+' + WEEKDAY + '\\[(-?\\d)\\](?=(\\s*-)?)', 'gi'), REST = new RegExp(CLOCK + '(?:\\s*(?:-|\u2013|to)\\s*' + CLOCK + ')?\\+?|\\b24/7\\b|\\b' + WEEKDAY + '\\b(?:\\s*[-\u2013,]\\s*' + WEEKDAY + '\\b)*', 'gi');
 var DAYWORD = /\b(jan|feb|mar|apr|may|mai|jun|jul|aug|sep|oct|okt|nov|dec|dez)[a-z]*\b|\b(spring|summer|autumn|fall|winter|season)\b|\b\d{1,2}[/.]\d{1,2}\.?\s*(-|\u2013|to)\s*\d{1,2}[/.]\d/i;
 function day(x, month) { return x === undefined || +x > 0 && +x <= DAYS[month]; }
-function ofYear(n) { var t = new Date(Date.UTC(2026, 0, n)); return (t.getUTCMonth() + 1) * 100 + t.getUTCDate(); }
+// Is this day (month * 100 + day) in weeks a to b of some year? An ISO week begins on another date each year, week 1 as early as December 29,
+// and after February the dates of a leap year are one day behind: the widest reading of both. "48-03" runs over New Year, "01-52" is the whole year.
+function inWeeks(a, b, d) {
+  return [2023, 2024].some(function (y) {
+    var n = (Date.UTC(y, Math.floor(d / 100) - 1, d % 100) - Date.UTC(y, 0, 0)) / 864e5;
+    return [n - 365, n, n + 365].some(function (x) { return x >= 7 * a - 9 && x <= 7 * b + 3 + (b < a ? 366 : 0); });
+  });
+}
 function past(rule) {                  // "2018 Sep 04-2018 Oct 15", "May 2026-Oct 2026", "2026-02-26 to 2026-06-03": is its last day over? Not sure: no
   var find = /(\d{4})-(\d\d)-(\d\d)|(\d{4})\s+([a-z]{3,9})\.?(?:\s+(\d{1,2})(?!\d))?|([a-z]{3,9})\.?\s+(?:(\d{1,2}),?\s+)?(\d{4})/gi, m, last = null, end = 0;
   rule = rule.replace(/[[\]]/g, '');
@@ -284,7 +291,7 @@ function judge(row, rec, flag, kind, d, same, days) {          // null: leave it
   }
   // A state's trail on a day it is closed: a path that is the trail is left out. A road or track that the trail follows may be open all the same: said, and used last. Highways and streets for cars say nothing.
   if (rec && rec[0] === 'N') {
-    if (motor && !big && openOn(rec[2], d) && (ohv || path || cls === 'track')) {
+    if (motor && !big && openOn(rec[2], d, true) && (ohv || path || cls === 'track')) {
       if (path && sure) return null;
       say |= F.offseason;
     }
@@ -308,7 +315,7 @@ function judge(row, rec, flag, kind, d, same, days) {          // null: leave it
   if (a.say < 0) return null;
   if (/^motorway/.test(cls) && kind !== 'car' && !a.own) return null;
   if (rec && rec[0] === 'C') {                       // closed on these days to motor vehicles and bicycles; otherwise as if there were no record
-    if (kind !== 'foot' && openOn(rec[2], d)) { if (sure || path) return null; say |= F.near; }
+    if (kind !== 'foot' && openOn(rec[2], d, true)) { if (sure || path) return null; say |= F.near; }
     rec = null;
   }
   if (rec && rec[0] === 'X' && rec[2] === 'all' && (path || cls === 'track' || kind === 'bicycle' && !big)) {
@@ -1109,9 +1116,12 @@ function solve(g, kind, d, pts, straight, date, list) {
   for (var i = 1; i < pts.length; i++) {
     if (straight[i]) {
       var leg = closure({ straight: true }, i), runs = date && list ? rejudge(g, kind, [pts[i - 1], pts[i]], date, list) : {};
-      if (Object.keys(runs).length) leg.over = runs;
       var over = date && list ? crossed(g, kind, [pts[i - 1], pts[i]], date, list) : {};
-      Object.keys(runs).forEach(function (k) { delete over[k]; });
+      Object.keys(runs).forEach(function (k) {
+        if (runs[k] === 'beside' && over[k] === 'shut') delete runs[k];
+        else delete over[k];
+      });
+      if (Object.keys(runs).length) leg.over = runs;
       if (Object.keys(over).length) leg.cross = over;
       legs.push(leg);
       continue;
@@ -1156,6 +1166,15 @@ function crossed(g, kind, line, date, list) {
     })) out[c.key] = 'shut';
   });
   return out;
+}
+// A crossing of a closed way takes priority over a nearby segment of it.
+function followed(g, kind, line, across, date, list) {
+  var on = rejudge(g, kind, line, date, list);
+  (across || []).forEach(function (part) {
+    var crossings = crossed(g, kind, part, date, list);
+    Object.keys(crossings).forEach(function (key) { on[key] = crossings[key]; });
+  });
+  return on;
 }
 // Which roads a line lies on, and for how many metres: Map(edge: metres). worth(): is that enough to say that the line uses the road?
 function under(g, line, kind) {
@@ -1296,7 +1315,7 @@ function bare(areas, pts, gone, legs) {
   legs.forEach(function (l, i) { if (l.ok && (why[i] || why[i + 1])) l.bare = [why[i], why[i + 1]]; });
   return legs;
 }
-if (typeof module !== 'undefined') module.exports = { F: F, closureList: closureList, bare: bare, givesWay: givesWay, unpack: unpack, join: join, solve: solve, areasFor: areasFor, judge: judge, sameRoad: sameRoad, crossings: crossings, lands: lands, spread: spread, access: access, openOn: openOn, closed: closed, stands: stands, whom: whom, rejudge: rejudge, crossed: crossed, seasons: seasons, cut: cut, about: about, calls: calls, readRules: readRules, dated: dated, stopped: stopped, ruled: ruled, winterGate: winterGate, plain: plain };
+if (typeof module !== 'undefined') module.exports = { F: F, closureList: closureList, bare: bare, givesWay: givesWay, unpack: unpack, join: join, solve: solve, areasFor: areasFor, judge: judge, sameRoad: sameRoad, crossings: crossings, lands: lands, spread: spread, access: access, openOn: openOn, closed: closed, stands: stands, whom: whom, rejudge: rejudge, crossed: crossed, followed: followed, seasons: seasons, cut: cut, about: about, calls: calls, readRules: readRules, dated: dated, stopped: stopped, ruled: ruled, winterGate: winterGate, plain: plain };
 else (function () {
   importScripts('storage.js', 'permit-cells.js');
   var held = {}, net = null, had = '', MOST = 9;
@@ -1353,7 +1372,7 @@ else (function () {
       var here = areasFor(q.areas, q.line, 0);
       Promise.all([here.length > MOST ? Promise.reject(new Error('long')) : get(here), rulesFor(here)]).then(function (r) {
         var g = r[0].net, had = r[1], ok = !!g && !!had.list, dates = q.dates || q.date;
-        self.postMessage({ id: q.id, line: true, saved: ok ? had.saved : null, known: ok && !had.stale && had.saved === null && !r[0].missing.length, seasons: g ? seasons(g, q.kind, q.line, q.was, q.days) : null, on: ok ? Object.assign.apply(null, [{}].concat((q.across || []).map(function (l) { return crossed(g, q.kind, l, dates, had.list); }), rejudge(g, q.kind, q.line, dates, had.list))) : {}, closures: ok ? about(g, dates) : {} });
+        self.postMessage({ id: q.id, line: true, saved: ok ? had.saved : null, known: ok && !had.stale && had.saved === null && !r[0].missing.length, seasons: g ? seasons(g, q.kind, q.line, q.was, q.days) : null, on: ok ? followed(g, q.kind, q.line, q.across, dates, had.list) : {}, closures: ok ? about(g, dates) : {} });
       }).catch(function () { self.postMessage({ id: q.id, line: true, known: false, on: {}, closures: {} }); });
       return;
     }

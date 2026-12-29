@@ -117,7 +117,7 @@
   // ---- Record my track ------------------------------------------------------
   // Off until the visitor starts it. Points are kept in this browser only and never sent. A web page cannot
   // follow a phone whose screen is locked, so the screen is kept on while recording and the page says so.
-  var trk = { on: false, watch: null, lock: null, segs: [], held: 0 }, tbar = $('track-bar'), tout = $('track-out');
+  var trk = { on: false, watch: null, lock: null, pending: null, segs: [], held: 0, unsaved: false, waiting: false }, tbar = $('track-bar'), tout = $('track-out');
   function store(k, v) {
     try { if (v === null) window.localStorage.removeItem(k); else window.localStorage.setItem(k, v); return true; } catch (e) { return false; }
   }
@@ -129,8 +129,10 @@
   B.lines.track = function () { return trk.segs.filter(function (s) { return s.length > 1; }).map(function (s) { return s.map(function (p) { return [p[0], p[1]]; }); }); };
   function count() { return trk.segs.reduce(function (n, s) { return n + s.length; }, 0); }
   function saveTrack() {
-    if (store('track', JSON.stringify(trk.segs))) trk.held = 0;
-    else B.toast('This browser has no room to save more track. Save it to a file now.', true);
+    var failed = !store('track', JSON.stringify(trk.segs));
+    if (failed && !trk.unsaved) B.toast('This browser has no room to save more track. Save it to a file now.', true);
+    trk.unsaved = failed;
+    trk.held = 0;
   }
   function drawTrack() {
     var data = { type: 'FeatureCollection', features: trk.segs.filter(function (s) { return s.length > 1; }).map(function (s) {
@@ -144,8 +146,11 @@
     } catch (e) { map.once('style.load', drawTrack); return; }
     var m = 0;
     trk.segs.forEach(function (s) { for (var i = 1; i < s.length; i++) m += metres(s[i - 1], s[i]); });
-    tout.textContent = (trk.on ? 'Recording: ' : 'Track saved on this device: ') + B.units.distance(m, 2) + ', ' + count() + (count() === 1 ? ' point.' : ' points.') +
-      (trk.on ? ' Keep this page open: recording pauses if the screen locks or you switch apps.' : '');
+    var status = trk.on ? (trk.waiting ? 'Waiting for location: ' : 'Recording: ') :
+      (trk.unsaved ? 'Track in memory: ' : 'Track saved on this device: ');
+    tout.textContent = status + B.units.distance(m, 2) + ', ' + count() + (count() === 1 ? ' point.' : ' points.') +
+      (trk.unsaved ? ' Could not save the latest points. Save to a file before leaving.' : '') +
+      (trk.on ? ' Keep this page open. Your phone may pause location updates when the screen locks or you switch apps.' : '');
     if (!trk.on) $('track-stop').textContent = 'Keep recording';
     tbar.hidden = !trk.on && !count();
   }
@@ -155,9 +160,13 @@
   });
   function awake() {
     if (!trk.on || !navigator.wakeLock || document.visibilityState !== 'visible') return;
-    navigator.wakeLock.request('screen').then(function (l) {
-      if (trk.on) trk.lock = l; else l.release();
-    }, function () { /* the phone said no: low battery, say */ });
+    if (trk.pending || trk.lock && !trk.lock.released) return;
+    var request = trk.pending = navigator.wakeLock.request('screen');
+    request.then(function (l) {
+      if (trk.pending !== request || !trk.on || document.visibilityState !== 'visible') { l.release(); return; }
+      trk.pending = null;
+      trk.lock = l;
+    }, function () { if (trk.pending === request) trk.pending = null; });
   }
   var trackClock;
   if ($('phone-record')) $('phone-record').addEventListener('click', startTrack);
@@ -165,6 +174,7 @@
     clearInterval(trackClock);
     delete $('track-stop').dataset.elapsed;
     trk.on = false;
+    trk.pending = null;
     if (trk.watch !== null) navigator.geolocation.clearWatch(trk.watch);
     trk.watch = null;
     if (trk.lock) { trk.lock.release(); trk.lock = null; }
@@ -181,29 +191,63 @@
     var started = Date.now();
     trackClock = setInterval(function () {
       var seconds = Math.floor((Date.now() - started) / 1000);
+      // A suspended location watch can stop without sending an error.
+      if (document.visibilityState === 'visible' && Date.now() - trk.lastRead >= 60000) {
+        watchTrack();
+        drawTrack();
+      }
       $('track-stop').dataset.elapsed = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
     }, 1000);
     trk.segs.push([]);
     trk.seen = 0;
-    trk.watch = navigator.geolocation.watchPosition(function (g) {
-      if (!trk.on || !trk.segs.length) return;                       // a late answer after Stop or Delete
-      var c = g.coords, seg = trk.segs[trk.segs.length - 1], last = seg[seg.length - 1];
-      if (c.accuracy > 60) return;                                   // too rough to draw
-      var p = [+c.longitude.toFixed(6), +c.latitude.toFixed(6), Math.round(g.timestamp / 1000), c.altitude === null ? null : Math.round(c.altitude)];
-      var seen = trk.seen;                                           // the last good position, also one that was not kept: a long stop is not a gap
-      trk.seen = p[2];
-      if (last && metres(last, p) < Math.max(6, c.accuracy / 3)) return;   // standing still
-      if (last && p[2] - seen > 300 && metres(last, p) > 100) { trk.segs.push([p]); } else seg.push(p);     // a gap is not drawn as a straight line
-      if (++trk.held >= 5) saveTrack();
-      drawTrack();
-    }, function (e) {
-      if (e.code === 1) { stopTrack(); B.toast('Location is turned off for this site. Allow it in your browser settings to record.', true); }
-    }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 60000 });
+    watchTrack();
     awake();
     drawTrack();
   }
+  function watchTrack() {
+    if (!trk.on || document.visibilityState !== 'visible') return;
+    if (trk.watch !== null) navigator.geolocation.clearWatch(trk.watch);
+    trk.waiting = true;
+    trk.lastRead = Date.now();
+    var id = trk.watch = navigator.geolocation.watchPosition(function (g) {
+      if (!trk.on || trk.watch !== id || !trk.segs.length) return;                       // a late answer after Stop or Delete
+      var c = g.coords, seg = trk.segs[trk.segs.length - 1], last = seg[seg.length - 1];
+      if (c.accuracy > 60) return;                                   // too rough to draw
+      var resumed = trk.waiting;
+      trk.waiting = false;
+      trk.lastRead = Date.now();
+      var p = [+c.longitude.toFixed(6), +c.latitude.toFixed(6), Math.round(g.timestamp / 1000), c.altitude === null ? null : Math.round(c.altitude)];
+      var seen = trk.seen;                                           // the last good position, also one that was not kept: a long stop is not a gap
+      trk.seen = p[2];
+      if (last && metres(last, p) < Math.max(6, c.accuracy / 3)) {
+        if (resumed) drawTrack();
+        return;
+      }
+      if (last && p[2] - seen > 300 && metres(last, p) > 100) { trk.segs.push([p]); } else seg.push(p);     // a gap is not drawn as a straight line
+      if (document.visibilityState !== 'visible' || seg.length <= 4 || ++trk.held >= 5) saveTrack();
+      drawTrack();
+    }, function (e) {
+      if (!trk.on || trk.watch !== id) return;
+      if (e.code === 1) { stopTrack(); B.toast('Location is turned off for this site. Allow it in your browser settings to record.', true); }
+      else {
+        trk.waiting = true;
+        if (e.code === 3) watchTrack();
+        drawTrack();
+      }
+    }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 60000 });
+  }
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible') awake(); else if (trk.on) saveTrack();
+    if (!trk.on) return;
+    if (document.visibilityState === 'visible') {
+      watchTrack();
+      awake();
+    } else {
+      trk.pending = null;
+      if (trk.lock) { trk.lock.release(); trk.lock = null; }
+      // Keep accepting positions while the browser still supplies them.
+      saveTrack();
+    }
+    drawTrack();
   });
   window.addEventListener('pagehide', function () { if (trk.on) saveTrack(); });
   $('tool-track').addEventListener('click', function () { show(false); startTrack(); });
@@ -224,6 +268,7 @@
     clearTimeout(sure); sure = null; b.textContent = 'Delete';
     if (trk.on) stopTrack();
     trk.segs = [];
+    trk.unsaved = false;
     store('track', null);
     drawTrack();
   });
@@ -246,39 +291,47 @@
       if (!doc || doc.getElementsByTagName('parsererror').length) { B.toast('That file could not be read as GPX or KML.', true); return; }
       var feats = [], box = [180, 90, -180, -90];
       function pt(lng, lat) {
-        var p = [parseFloat(lng), parseFloat(lat)];
-        if (!isFinite(p[0]) || !isFinite(p[1]) || Math.abs(p[1]) > 90 || Math.abs(p[0]) > 180) return null;
-        box = [Math.min(box[0], p[0]), Math.min(box[1], p[1]), Math.max(box[2], p[0]), Math.max(box[3], p[1])];
+        var decimal = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+        if (!decimal.test(String(lng).trim()) || !decimal.test(String(lat).trim())) return null;
+        var p = [Number(lng), Number(lat)];
+        if (Math.abs(p[1]) > 85.051129 || Math.abs(p[0]) > 180) return null;
         return p;
+      }
+      function extend(p) {
+        box = [Math.min(box[0], p[0]), Math.min(box[1], p[1]), Math.max(box[2], p[0]), Math.max(box[3], p[1])];
       }
       function line(c) {
         var run = [];                        // a point that cannot be read is a gap: nothing is drawn across it
         c.concat(null).forEach(function (p) {
           if (p) { run.push(p); return; }
-          if (run.length > 1) feats.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: run }, properties: {} });
+          if (run.length > 1) {
+            run.forEach(extend);
+            feats.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: run }, properties: {} });
+          }
           run = [];
         });
       }
       function point(p, holder) {
-        var n = holder.getElementsByTagName('name')[0];
+        var n = elements(holder, 'name')[0];
+        if (p) extend(p);
         if (p) feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: p }, properties: { name: n ? n.textContent.slice(0, 80) : '' } });
       }
       function each(list, act, most) { for (var i = 0; i < list.length && i < (most || Infinity); i++) act(list[i]); }
       function gpx(nodes) { var c = []; each(nodes, function (n) { c.push(pt(n.getAttribute('lon'), n.getAttribute('lat'))); }); line(c); }
-      function inKml(el, name) { return el.getElementsByTagNameNS('*', name); }
+      function elements(el, name) { return el.getElementsByTagNameNS('*', name); }
       function coords(el) {                  // "lng,lat,height lng,lat,height"
-        var n = inKml(el, 'coordinates')[0];
+        var n = elements(el, 'coordinates')[0];
         return (n ? n.textContent : '').trim().split(/\s+/).map(function (s) { var c = s.split(','); return pt(c[0], c[1]); });
       }
       if (doc.documentElement.localName === 'kml') {      // lines and points only: pictures, styles and links to other files are never opened
-        each(inKml(doc, 'LineString'), function (n) { line(coords(n)); });
-        each(inKml(doc, 'Track'), function (n) { var c = []; each(inKml(n, 'coord'), function (q) { var v = q.textContent.trim().split(/\s+/); c.push(pt(v[0], v[1])); }); line(c); });
+        each(elements(doc, 'LineString'), function (n) { line(coords(n)); });
+        each(elements(doc, 'Track'), function (n) { var c = []; each(elements(n, 'coord'), function (q) { var v = q.textContent.trim().split(/\s+/); c.push(pt(v[0], v[1])); }); line(c); });
         var left = 2000;
-        each(inKml(doc, 'Placemark'), function (n) { each(inKml(n, 'Point'), function (q) { if (left-- > 0) point(coords(q)[0], n); }); });
+        each(elements(doc, 'Placemark'), function (n) { each(elements(n, 'Point'), function (q) { if (left-- > 0) point(coords(q)[0], n); }); });
       } else {
-        each(doc.getElementsByTagName('trkseg'), function (n) { gpx(n.getElementsByTagName('trkpt')); });
-        each(doc.getElementsByTagName('rte'), function (n) { gpx(n.getElementsByTagName('rtept')); });
-        each(doc.getElementsByTagName('wpt'), function (n) { point(pt(n.getAttribute('lon'), n.getAttribute('lat')), n); }, 2000);
+        each(elements(doc, 'trkseg'), function (n) { gpx(elements(n, 'trkpt')); });
+        each(elements(doc, 'rte'), function (n) { gpx(elements(n, 'rtept')); });
+        each(elements(doc, 'wpt'), function (n) { point(pt(n.getAttribute('lon'), n.getAttribute('lat')), n); }, 2000);
       }
       if (!feats.length) { B.toast('No track, route or waypoint found in that file.', true); return; }
       var data = { type: 'FeatureCollection', features: feats };

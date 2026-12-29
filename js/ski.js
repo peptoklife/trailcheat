@@ -109,8 +109,12 @@
     $('ski-note').textContent = show === 'ski' ? 'Arrows point downhill. Most summer trails and small roads are hidden here. Unofficial: follow ski patrol, ropes and signs.' :
       show === 'summer' ? 'Ski runs and lifts are hidden here.' : 'Everything at once: ski runs have arrows, summer trails are green dashes.';
   }
+  // Fitting a spot card can push the centre beyond the ski area. Keep
+  // that card through idle and dismissal, until the next map move.
+  var kept = null;
+  map.on('movestart', function (event) { kept = event.spotPan ? here : null; });
   function look() {
-    var now = B.ski.filter(covers).sort(function (a, b) { return off(a) - off(b); })[0] || null;      // neighbours can overlap
+    var now = kept || B.ski.filter(covers).sort(function (a, b) { return off(a) - off(b); })[0] || null;      // neighbours can overlap
     var none = !!now && !B.skiDrawn(now);
     if (now !== here || none !== bare) {
       here = now; bare = none;

@@ -778,6 +778,14 @@
 /* A layer that is on keeps its warning in sight, also when its group is folded */
 .layer.folded:has(.layer-bar input:checked) > .layer-note:not([hidden]),
 .layer.folded:has(.layer-bar input:checked) > #fires-now:not([hidden]) { display: block; }
+.layer .forest-list summary {
+  min-height: 44px;
+  align-content: center;
+  color: var(--brand);
+  cursor: pointer;
+  font-weight: 600;
+}
+.layer .forest-list p { margin: 0 0 10px; }
 .layer-bar, .layer-bar button { display:flex; align-items:center; gap:8px; }
 .layer-bar button {
   flex:1; min-height:48px; padding:4px 6px 4px 0; text-align:left;
@@ -1187,6 +1195,8 @@
     overflow-y: auto;
   }
   .map-page:has(#plan-bar:not([hidden])) #base { visibility: hidden; }
+  /* The planner takes this column. Restore the ski card or its return button when it closes. */
+  .map-page:has(#plan-bar:not([hidden])) :is(#ski-bar, #ski-back) { display: none; }
 }
 @media (min-width: 700px) and (max-width: 1099px) {
   .map-page #plan-bar:not([hidden]) {

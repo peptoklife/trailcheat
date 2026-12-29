@@ -141,6 +141,8 @@ var VEHICLES = (function () {
   }
   function state(p) {
     if (!p.state_off || p.state_ask) return p;
+    // State closures through the end of February include leap day.
+    p.state_off = p.state_off.replace(/-02\/28(?=,|$)/g, '-02/29');
     var off = yearOf(p.state_off), all = yearOf('');
     if (p.nodates) { p.state_ask = p.state_off; return p; }           // nothing is listed for sure in any case
     [['car', ['ask_sedan']], ['jeep', ['ask_car']], ['atv', ['ask_atv', 'ask_utv']], ['motorcycle', ['ask_motorcycle']]].forEach(function (k) {

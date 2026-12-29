@@ -343,7 +343,10 @@
   var over = [];
   function measure() {
     var m = map.getContainer().getBoundingClientRect();
-    over = ['back-map', 'look-back', 'base', 'dial', 'stand-bar'].map(function (id) { return $(id) && $(id).getBoundingClientRect(); }).filter(function (r) { return r && r.width && r.height; })
+    var controls = document.querySelectorAll('#back-map, #look-back, #base, #dial, #stand-bar, #around-size, #top-bars, #toast, .maplibregl-ctrl-top-right, .maplibregl-ctrl-attrib');
+    over = Array.from(controls).filter(function (el) { return getComputedStyle(el).visibility !== 'hidden'; })
+      .map(function (el) { return el.getBoundingClientRect(); })
+      .filter(function (r) { return r.width && r.height && r.right > m.left && r.left < m.right && r.bottom > m.top && r.top < m.bottom; })
       .map(function (r) { return [r.left - m.left, r.top - m.top, r.right - m.left, r.bottom - m.top]; });
   }
   function names() {                       // put each name over its summit, the most prominent first, none on top of another
@@ -353,7 +356,7 @@
       if (p && p.x > 4 && p.x < cam.w - 4 && p.y > 40 && p.y < cam.h - 24 && n < most) {
         for (var i = 0; i < 15 && !ok; i++) {                         // five rows; over the summit, then to its right, then to its left
           y = p.y - 52 - Math.floor(i / 3) * 36;
-          from = 4; to = cam.w - 64;                                   // clear of the buttons on the right
+          from = 4; to = cam.w - 4;
           over.forEach(function (o) { if (y > o[3] + 4 || y + 38 < o[1]) return; if (o[0] + o[2] < cam.w) from = Math.max(from, o[2] + 6); else to = Math.min(to, o[0] - 6); });
           x = Math.max(from, Math.min(to - s.w, p.x - [s.w / 2, 8, s.w - 8][i % 3]));
           ok = y > 4 && x + s.w <= to && p.x > x && p.x < x + s.w && !taken.some(function (t) {
@@ -769,7 +772,7 @@
   map.on('render', function () { if (arriving) arrive(); else if (on) names(); });
   map.on('idle', function () { if (on && !arriving && stale) soon(); });
   map.on('resize', function () { if (on && !arriving && map.getContainer().clientHeight) {      // folded away for a moment: the view waits as it was
-    stale = true; place(true); soon(); } });
+    measure(); stale = true; place(true); soon(); } });
   if (B.compass) { B.compass.turned = follow; B.compass.changed = phoneButton; }
 
   B.stand = {
