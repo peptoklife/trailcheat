@@ -321,6 +321,15 @@ for trail_name, use in [("Ridge Trail", "Motorcycle single track"), ("Creek Trai
     rec, sure = br.track_record(recs, line(), "Ridge Trail", rec, sure)
     assert sure and recs.table[rec][2] == use, recs.table[rec]
 
+# An opening on most of a track does not cover a shortcut in the middle.
+for gap, expected in [(50, False), (200, True)]:
+    road = feature(0, name="Ridge Road", src="B", open=True, kind="open")
+    road["geometry"] = {"type": "MultiLineString", "coordinates": [
+        line()[:5], [[X, Y + (400 + gap) / br.KY], *line()[6:]]]}
+    br.layer = lambda layer, area=None: [road] if layer == "roads_added" else []
+    recs = br.Records()
+    assert recs.has_blm_gap(line(), {0}) == expected, gap
+
 DAYS = {"Loop (Closed in Winter)": br.WINTER, "Loop (Closed May 1 - October 31)": "05/01-10/31", "Loop closed May - October": "05/01-10/31", "Loop (Closed 11/15-4/30)": "11/15-04/30", "Loop (Closed Nov 15 through Apr 30)": "11/15-04/30",
         "Dog Slaughter Trail #414 CLOSED 4/19/2024": "01/01-12/31", "Loop (Closed for Mud Season)": "01/01-12/31", "Loop (Closed)": "", "Loop (Closed to ATVs)": "", "Closed Creek Trail": "", "Loop": ""}      # the same names as in tools/check_vehicles.js
 assert {n: br.name_days(n) for n in DAYS} == DAYS, {n: br.name_days(n) for n in DAYS}

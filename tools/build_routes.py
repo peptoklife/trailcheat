@@ -736,8 +736,8 @@ class Records:
                 elif p.get("off"):           # not on BLM's list, where motors may use only the listed routes: js/plan-worker.js warns, and goes there last
                     add(["O", str(p.get("name") or p.get("id") or "")], f["geometry"])
 
-    def along(self, line, recs):
-        """Every 10 m of a way: (metres it stands for, {record: (how far off, the spot on that record's line, does it run the same way)}) for the lines within LIES metres."""
+    def along(self, line, recs, distance=LIES):
+        """Every 10 m of a way: (metres it stands for, {record: (how far off, the spot on that record's line, does it run the same way)}) for the lines within the given distance."""
         out, pts = [], [(p[0] * KX, p[1] * KY) for p in line]
         for a, b in zip(pts, pts[1:]):
             steps = max(1, round(math.dist(a, b) / 10))
@@ -749,10 +749,19 @@ class Records:
                     spot = ax + t * vx, ay + t * vy
                     off = math.dist(spot, (x, y))
                     same = bend((vx, vy), (b[0] - a[0], b[1] - a[1])) <= TURN
-                    if off <= LIES and (q not in here or (same, -off) > (here[q][2], -here[q][0])):
+                    if off <= distance and (q not in here or (same, -off) > (here[q][2], -here[q][0])):
                         here[q] = off, spot, same
                 out.append((math.dist(a, b) / steps, here))
         return out
+
+    def has_blm_gap(self, line, records):
+        """A continuous gap in the listed lines, using the same distance and heading as match()."""
+        gap = 0
+        for length, here in self.along(line, records, CLOSE):
+            gap = 0 if any(same for _, _, same in here.values()) else gap + length
+            if gap >= PART:
+                return True
+        return False
 
     def settle(self, line, name, tags, also=""):
         return self.settle_all([(line, name, tags, also)])[0][:2]
@@ -1390,6 +1399,7 @@ def build():
     ends |= border
 
     (land, wild), recs, park = grounds(), Records(), Records(park_closed=True)
+    blm_records = {i for i, row in enumerate(recs.table) if row[0] == "B"}
     plain_of = {v: k for k, v in rows.items()}
     called, tags_of, bans = list(names), {v: json.loads(k)[1] for k, v in rows.items()}, []
     big = {v for k, v in rows.items() if re.match("(motorway|trunk|primary|secondary)", json.loads(k)[0])}
@@ -1428,6 +1438,10 @@ def build():
                 if any(owner in ("S", "P", "T", "O", "N") or not owner and trail_names.length(piece) >= SPAN
                        for owner, piece in trail_names.by_land(pts)):
                     rec = recs.place([*record, "land"])
+        # An otherwise close match can skip a shortcut. Keep the possible
+        # record without extending listed access through the gap.
+        if sure and rec is not None and recs.table[rec][0] == "B" and recs.table[rec][2:] == ["open", ""]:
+            sure = not recs.has_blm_gap(pts, blm_records)
         kinds = [land.at(p) for p in middles(pts)]
         flags = max(set(kinds), key=kinds.count) | (4 if in_wilderness(wild, whole, pts) else 0) | (8 if ford else 0) | (16 if rec is not None and not sure else 0)
         edges.append([nodes[0], nodes[-1], nodes, of, name, rec, flags])
