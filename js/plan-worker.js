@@ -1023,6 +1023,9 @@ function lands(g, w, e, from, to, sums) {
   g.spans.get(e).forEach(function (x) { var m = Math.max(0, Math.min(hi, x[2]) - Math.max(lo, x[1])); if (m) { by[x[0]] = (by[x[0]] || 0) + m; rest -= m; } });
   Object.keys(by).forEach(function (kind) {
     var j = onDays(row, rec, g.flag[e] & ~3 | +kind, w.kind, [].concat(w.d), rec && BIG.test(row[0]) ? sameRoad(g.names[g.name[e]], rec) : undefined), say = j ? j.say : +kind === 2 ? F.tribal : +kind === 3 ? F.military : 0;
+    // A BLM road can cross ground outside the public land record even when its
+    // line has a gap there. Warn for the part of the trip that crosses it.
+    if (+kind === 0 && rec && rec[0] === 'B' && rec[2] === 'open' && MOTOR[w.kind]) say |= F.ground;
     Object.keys(LANDS).forEach(function (k) { if (say & LANDS[k]) sums[k] += by[kind]; });
   });
   Object.keys(LANDS).forEach(function (k) { if (w.say[e] & LANDS[k]) sums[k] -= hi - lo - rest; });      // counted for the whole piece before
