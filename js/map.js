@@ -2861,9 +2861,10 @@
     else noRules(el, early);
     if (early) document.addEventListener('DOMContentLoaded', redo, { once: true });
     if (window.BCM.loadTools && !window.BCM.toolsReady) {
-      window.BCM.loadTools().then(function () {
+      window.BCM.loadTools().then(function (whole) {
         if (spot !== selected) return;
-        if (!el.querySelector('details[open]')) { redo(); return; }
+        // Written anew only when all of them came. With one missing, the new popup would ask again and get the same answer at once, for ever: the page froze.
+        if (whole && !el.querySelector('details[open]')) { redo(); return; }
         // Preserve open details while the remaining actions arrive.
         var late = document.createElement('div');
         actionButtons(late, aboutSpot, closeSpot);
