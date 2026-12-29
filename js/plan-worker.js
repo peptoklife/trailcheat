@@ -1171,7 +1171,16 @@ function solve(g, kind, d, pts, straight, date, list) {
       continue;
     }
     var a = at[i - 1], b = at[i], way = a && b && a.group === b.group ? search(g, w, a, b) : null;
-    if (way) { legs.push(closure(tell(g, w, way, a, b), i, way)); continue; }
+    if (way) {
+      var found = tell(g, w, way, a, b);
+      // A closed road can move both pins to the same point on a different road.
+      // A zero-length leg cannot connect two distinct pins off that road.
+      if (!found.metres && (a.far > 15 || b.far > 15) &&
+          (pts[i - 1][0] !== pts[i][0] || pts[i - 1][1] !== pts[i][1])) {
+        legs.push(closure({ ok: false, why: 'apart', end: -1 }, i));
+      } else legs.push(closure(found, i, way));
+      continue;
+    }
     // Why not: too far from any road, a road there that its record shuts to this vehicle, or no road at all
     var all = [pts[i - 1], pts[i]].map(function (p) { return snaps(g, w.any, p); }), meets = false;
     all[0].forEach(function (s, id) { if (all[1].has(id)) meets = true; });
