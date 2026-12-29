@@ -2044,8 +2044,17 @@
       el.appendChild(a);
     });
   }
-  function describe(f, land, at) {
-    var p = f.properties || {}, el = document.createElement('div');
+  // A nearby line can be picked across a gap. Qualify the tap without changing the route.
+  function tappedProperties(feature, privateGround) {
+    var p = feature.properties;
+    if (privateGround && feature.layer.source === 'roads_added' && p.open && !p.via) {
+      return Object.assign({}, p, { via: 'P', privateSpot: true });
+    }
+    return p;
+  }
+
+  function describe(f, land, at, props) {
+    var p = props || f.properties || {}, el = document.createElement('div');
     el.className = 'pop';
     var h = document.createElement('h3');
     el.appendChild(h);
@@ -2123,9 +2132,11 @@
         row(el, 'Access', 'Vehicle classes and season unconfirmed. Check county rules and closures.');
       }
       var called = VEHICLES.nameSays(p.name), limits = vehicleRows(s, p, at);
+      if (p.privateSpot && !called) called = 'Check access here. BLM lists the nearby road as open.';
       row(el, 'Status', called || (p.open ? 'BLM lists it as open to all motor vehicles' + (limits.length ? ', with limits' : '') : VIA[p.via] ? 'Part of a route BLM lists as open' + (p.via === 'B' ? ', but no record for this piece' : ', but not listed open here') : /^Park rule/.test(p.note || '') && p.kind === 'other' ? 'Road in a national park, status unknown' : p.kind === 'closed' && /closed to (public )?motor vehicles/.test(p.note || '') ? 'Closed to motor vehicles' : ROAD_KIND[p.kind] || ROAD_KIND.other));
       limits.forEach(function (r) { machine(el, r[0], r[1], r[2]); });
-      if (VIA[p.via]) row(el, 'Why', VIA[p.via]);
+      if (p.privateSpot) row(el, 'Why', 'The land record shows private property at this spot. Check signs and ask before crossing.');
+      else if (VIA[p.via]) row(el, 'Why', VIA[p.via]);
       if (p.off) row(el, 'BLM', 'Here motor vehicles may use only the routes on BLM\u2019s list, and this one is not on it. Ask BLM before you drive it.');
       if (p.differs) row(el, 'Doubt', 'OpenStreetMap marks it closed or private. Check the signs and ask the land manager.');
       row(el, 'Limit', p.note);
@@ -3304,9 +3315,10 @@
         (lot && { layer: { source: 'none' }, properties: {} });
       if (!top) return null;
     }
-    var node = describe(top, land, e.lngLat);
+    var props = tappedProperties(top, isPrivate || land && land.properties.kind === 'Private land');
+    var node = describe(top, land, e.lngLat, props);
     var src = top.layer.source;
-    if (node) { node._source = src; node._props = top.properties; node._lines = !top.geometry ? null : top.geometry.type === 'LineString' ? [top.geometry.coordinates] : top.geometry.type === 'MultiLineString' ? top.geometry.coordinates : null; node._land = isPrivate ? '' : land ? land.properties.kind : ''; }
+    if (node) { node._source = src; node._props = props; node._lines = !top.geometry ? null : top.geometry.type === 'LineString' ? [top.geometry.coordinates] : top.geometry.type === 'MultiLineString' ? top.geometry.coordinates : null; node._land = isPrivate ? '' : land ? land.properties.kind : ''; }
     if (node && split && src !== 'none' && src.indexOf('airport') !== 0) row(node, 'Property', 'A lot that is mostly private reaches this spot, and the land record says public. Check the signs.');
     if (node && src !== 'tax_lots' && src !== 'wilderness' && src !== 'land' && src !== 'none' && src.indexOf('airport') !== 0) {
       // a road, trail or creek: also say whose land it crosses at this spot
