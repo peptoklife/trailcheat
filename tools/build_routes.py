@@ -46,6 +46,7 @@ import fetch_mvum
 import old_names
 import roads
 import shared_seasons
+import trail_names
 
 CLASSES = ("motorway trunk primary secondary tertiary unclassified residential living_street road service track path footway "
            "bridleway cycleway steps motorway_link trunk_link primary_link secondary_link tertiary_link").split()
@@ -1403,6 +1404,13 @@ def build():
         if rec is not None and recs.table[rec][0] == "A" and banned(tags_of[row]):
             bans.append((listed, not listed and recs.match(pts, called[name], row in big)[1], metres(pts), called[name], recs.table[rec][1], tags_of[row], pts))
         of = without if without is not None and listed and recs.table[rec][2] in UTV_USES else row
+        # A matched OSM road may span a gap between two BLM lines. Check its
+        # own geometry before treating the whole edge as listed.
+        if sure and rec is not None:
+            record = recs.table[rec]
+            if record[0] == "B" and record[2] == "open" and "land" not in record[4:]:
+                if any(owner in ("S", "P", "T", "O", "N") for owner, _ in trail_names.by_land(pts)):
+                    rec = recs.place([*record, "land"])
         kinds = [land.at(p) for p in middles(pts)]
         flags = max(set(kinds), key=kinds.count) | (4 if in_wilderness(wild, whole, pts) else 0) | (8 if ford else 0) | (16 if rec is not None and not sure else 0)
         edges.append([nodes[0], nodes[-1], nodes, of, name, rec, flags])
