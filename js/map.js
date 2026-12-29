@@ -2132,6 +2132,8 @@
         row(el, 'Access', 'Vehicle classes and season unconfirmed. Check county rules and closures.');
       }
       var called = VEHICLES.nameSays(p.name), limits = vehicleRows(s, p, at);
+      var court = VEHICLES.court(p.note);
+      if (court) called = 'Closed to off-highway recreation by court order.';
       if (p.privateSpot && !called) called = 'Check access here. BLM lists the nearby road as open.';
       row(el, 'Status', called || (p.open ? 'BLM lists it as open to all motor vehicles' + (limits.length ? ', with limits' : '') : VIA[p.via] ? 'Part of a route BLM lists as open' + (p.via === 'B' ? ', but no record for this piece' : ', but not listed open here') : /^Park rule/.test(p.note || '') && p.kind === 'other' ? 'Road in a national park, status unknown' : p.kind === 'closed' && /closed to (public )?motor vehicles/.test(p.note || '') ? 'Closed to motor vehicles' : ROAD_KIND[p.kind] || ROAD_KIND.other));
       limits.forEach(function (r) { machine(el, r[0], r[1], r[2]); });
@@ -2140,7 +2142,6 @@
       if (p.off) row(el, 'BLM', 'Here motor vehicles may use only the routes on BLM\u2019s list, and this one is not on it. Ask BLM before you drive it.');
       if (p.differs) row(el, 'Doubt', 'OpenStreetMap marks it closed or private. Check the signs and ask the land manager.');
       row(el, 'Limit', p.note);
-      var court = VEHICLES.court(p.note);
       if (court) {
         var box = document.createElement('div');
         box.dataset.court = court.link;                // js/permits.js takes it away where its own notice says the same
