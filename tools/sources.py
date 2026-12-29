@@ -44,6 +44,11 @@ def item(i):
 
 
 # ---------- whole country ----------
+S("natural-earth", "national", "Natural Earth: 1:110m land polygons", "https://www.naturalearthdata.com/downloads/110m-physical-vectors/",
+  "Land and coastlines in the globe overview when you zoom out.", "Public domain.", "https://www.naturalearthdata.com/about/terms-of-use/",
+  "Natural Earth", "December 28, 2026", ("www.naturalearthdata.com", "naturalearth.s3.amazonaws.com"),
+  "Land outlines from version 4.0.0, rounded to three decimal places and drawn on a globe.", needs="assets/globe-land.json")
+
 S("openstreetmap", "national", "OpenStreetMap", "https://www.openstreetmap.org/copyright",
   "Roads, paths, gates, fuel, clinics, lookouts, hot springs and names; the roads “Plan a trip” follows; runs and lifts on the ski maps; airport terminals, gates and what is in them; outlines of tall city buildings in the 3D view.",
   "Open Database License (ODbL) 1.0. Data made from it, such as the trip planner's road files, the airport files and the tall city buildings, stays under the same license.",

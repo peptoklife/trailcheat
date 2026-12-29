@@ -1280,3 +1280,24 @@ html.in-3d:not(.standing) .map-page:has(.view3d-note:not(.lost)) #toast {
   .view3d-note { left: 50%; transform: translateX(-50%); }
   html.in-3d:not(.standing):not(:has(#toast:not([hidden]), .maplibregl-compact-show)) .view3d-note { bottom: calc(110px + var(--safe-b)); }
 }
+
+#earth {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  padding: 0; border: 0; margin: 0; overflow: hidden; color: white;
+  background: radial-gradient(ellipse at center, #102c38, #05171d);
+}
+#earth canvas { width: 100%; height: 100%; touch-action: none; cursor: grab; display: block; }
+#earth canvas:active { cursor: grabbing; }
+#earth > div {
+  position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); left: calc(12px + var(--safe-l));
+  display: flex; gap: 8px;
+}
+#earth button {
+  min-width: 44px; min-height: 44px; border: 0; border-radius: 12px; padding: 0 12px;
+  background: var(--paper); color: var(--brand); font: inherit; font-weight: 700; cursor: pointer;
+}
+#earth button:disabled { opacity: .55; }
+#earth a {
+  position: absolute; bottom: calc(8px + var(--safe-b)); right: calc(12px + var(--safe-r));
+  color: white; background: #05171dd9; font-size: 13px; padding: 12px; border-radius: 8px;
+}
