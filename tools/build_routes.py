@@ -1423,7 +1423,10 @@ def build():
         if sure and rec is not None:
             record = recs.table[rec]
             if record[0] == "B" and record[2] == "open" and "land" not in record[4:]:
-                if any(owner in ("S", "P", "T", "O", "N") for owner, _ in trail_names.by_land(pts)):
+                # A gap along a boundary can extend beyond the land records
+                # of both squares. Do not extend a listing through that gap.
+                if any(owner in ("S", "P", "T", "O", "N") or not owner and trail_names.length(piece) >= SPAN
+                       for owner, piece in trail_names.by_land(pts)):
                     rec = recs.place([*record, "land"])
         kinds = [land.at(p) for p in middles(pts)]
         flags = max(set(kinds), key=kinds.count) | (4 if in_wilderness(wild, whole, pts) else 0) | (8 if ford else 0) | (16 if rec is not None and not sure else 0)
