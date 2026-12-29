@@ -1465,11 +1465,14 @@
   // What the carriers report at a spot, in words. "Not loaded" and "none reported" must never look the same.
   function cellAt(at) {
     var g = GROUPS.filter(function (x) { return x.id === 'cell'; })[0];
-    if (!g.on || !AREAS) return '';
+    if (!g.on) return '';
+    if (!AREAS) return areasLost ? 'did not load, so unknown here' : 'loading\u2026';
     var here = atPoint(at).filter(function (a) { return a.files.indexOf('cell') >= 0 && at.lng >= a.box[0] && at.lng <= a.box[2] && at.lat >= a.box[1] && at.lat <= a.box[3]; });
-    if (cellUnknown(at)) return 'not loaded yet, so unknown';
+    if (cellUnknown(at)) return cellFailed ? 'did not load, so unknown here' : 'loading\u2026';
     if (!here.length) return 'no data for this place yet, so unknown';
-    if (!here.some(function (a) { return got[a.id + '/cell'] === 'here'; })) return 'not loaded yet, so unknown';
+    if (!here.some(function (a) { return got[a.id + '/cell'] === 'here'; })) {
+      return here.some(function (a) { return got[a.id + '/cell'] === 'asked'; }) ? 'loading\u2026' : here.some(function (a) { return got[a.id + '/cell'] === 'failed'; }) ? 'did not load, so unknown here' : 'not loaded here, so unknown';
+    }
     var f = ((held.cell && held.cell.features) || []).filter(function (x) { return x.geometry.coordinates.some(function (p) { return inside(p, at.lng, at.lat); }); })[0];
     var p = f ? f.properties : {};
     var has = Object.keys(CELL).filter(function (c) { return p[c]; });
@@ -2802,6 +2805,43 @@
       });
     }
   }
+  // How far is this layer's file for the area at a spot? 'coming', 'here', 'lost' (it did not come), 'off' (not asked for: switched off, or too far out), 'none' (there is no such file).
+  // Only 'lost' is a reason to say that something did not load.
+  function arrival(name, at) {
+    if (!AREAS) return areasLost ? 'lost' : 'coming';
+    if (cellUnknown(at)) return cellFailed ? 'lost' : 'coming';
+    var its = atPoint(at).filter(function (a) { return under(a, at) && a.files.indexOf(name) >= 0; }).map(function (a) {
+      var g = got[a.id + '/' + name];
+      return g === 'here' ? (redraw[name] ? 'coming' : 'here') : g === 'asked' || !ready ? 'coming' : g === 'failed' ? 'lost' : 'off';
+    });
+    return ['lost', 'coming', 'off', 'here'].filter(function (s) { return its.indexOf(s) >= 0; })[0] || 'none';
+  }
+  // What a popup still waits for at a spot: { details: the list of the area's files itself, land: ..., ways: ... }, each 'coming', 'lost' or ''
+  var WAITS = { land: ['land', 'wilderness'], ways: ['roads_added', 'trails', 'mvum_roads', 'mvum_trails'], hunt: ['hunt_units'] };
+  function waits(at) {
+    if (!AREAS || cellUnknown(at)) return { details: arrival('', at), land: '', ways: '', hunt: '' };
+    var out = { details: '' };
+    Object.keys(WAITS).forEach(function (k) {
+      var its = WAITS[k].map(function (name) {
+        var s = arrival(name, at);
+        return s === 'here' && map.getSource(name) && !map.isSourceLoaded(name) ? 'coming' : s;      // here, but not drawn yet: a tap cannot find it
+      });
+      out[k] = its.indexOf('coming') >= 0 ? 'coming' : its.indexOf('lost') >= 0 ? 'lost' : '';
+    });
+    return out;
+  }
+  // Ground of the United States where a national forest can be, as far as the outlines here tell: Ontario's own, the 49th parallel, the 45th from there to the sea (Quebec, New Brunswick; the most northern bit of New Hampshire and all of Maine have no national forest, so they are left out with them),
+  // and the border with Mexico, straight in the west. Along the Rio Grande the line runs a little north of the river: no national forest lies near it, and js/forest-orders.js is what asks
+  var SOUTH = [[-117.13, 32.53], [-114.73, 32.715], [-114.72, 32.5], [-111.075, 31.33], [-108.209, 31.33], [-108.208, 31.78], [-106.53, 31.79], [-106.2, 31.7], [-105, 30.8], [-104.4, 29.8], [-103.2, 29.2], [-102.7, 29.85], [-101.4, 29.95],
+    [-100.3, 28.6], [-99.5, 27.8], [-99.1, 26.7], [-97.6, 26.1], [-97.1, 26]];
+  function american(at) {
+    var r = regionAt(at);
+    if (!r || r.id !== 'US' || at.lng > -70.4 || at.lat > (at.lng < -95.15 ? 49.002 : at.lng > -79.8 ? 45.018 : 90)) return false;
+    return !SOUTH.some(function (b, i) {
+      var a = SOUTH[i - 1];
+      return a && at.lng >= a[0] && at.lng < b[0] && at.lat < a[1] + (b[1] - a[1]) * (at.lng - a[0]) / (b[0] - a[0]) - 0.005;
+    });
+  }
   // Is a spot with no record ground out in the country? Not a lake, not the sea (roads lie on one side of it only), not a town's streets.
   // Roads or lakes not loaded (switched off): nobody can say, so false.
   function openGround(at) {
@@ -2838,18 +2878,31 @@
     var text = lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6);
     var el = given ? given() : whatIs({ lngLat: lngLat, point: point || map.project(lngLat), tower: tower && tower.f });
     window.BCM.tapped = { lngLat: lngLat, source: el && el._source, props: el && el._props };      // js/offline.js: "Save this area" starts here
-    var cell = cellAt(lngLat);
     var h = document.createElement(el ? 'h4' : 'h3');
     h.textContent = el ? 'GPS coordinates' : 'Selected location';
     if (el) h.className = 'sr-only';
     if (!el) { el = document.createElement('div'); el.className = 'pop'; }
-    if (cellUnknown(lngLat)) {
-      row(el, 'Coverage', 'Map details for this spot have not loaded yet.');
-    } else if (AREAS && !atPoint(lngLat).some(function (a) { return under(a, lngLat); })) {
+    // A file that is still on its way is said to be loading, never to be missing: watchFiles() below writes the popup again when it is here, or says that it did not come
+    var was = waits(lngLat), slow = {};
+    function landLost() { return arrival('land', lngLat) === 'lost' ? 'did not load, so this map cannot tell whose land this is.' : 'the wilderness record did not load, so one here can be missing.'; }
+    function slowRow(k, name, coming, lost) {
+      var text = was[k] === 'coming' ? coming : was[k] === 'lost' ? lost : '';
+      if (!text) return;
+      row(el, name, text);
+      slow[k] = el.lastElementChild;
+      slow[k].setAttribute('role', 'status');
+    }
+    slowRow('details', 'Map details', 'loading\u2026', 'did not load for this spot. Check your signal and try again.');
+    if (AREAS && !cellUnknown(lngLat) && !atPoint(lngLat).some(function (a) { return under(a, lngLat); })) {
       row(el, 'Coverage', 'No Trailcheat map at this spot yet.');
-    } else if (el._source === undefined && !given && region.id === 'US') {
-      row(el, 'Land', !window.BCM.loaded('land', lngLat) ? 'Not known here: the land records have not loaded.'
-        : openGround(lngLat) ? 'The map shows no public land here: this ground may be private.' : '');
+    } else if (!was.details) {
+      slowRow('land', 'Land records', 'loading\u2026', given ? '' : landLost());
+      if (!given) slowRow('ways', 'Roads and trails', 'loading\u2026', 'some did not load, so a way or its rule can be missing here.');
+      if (!given) slowRow('hunt', 'Hunting unit', 'loading\u2026', 'did not load.');
+      if (!was.land && el._source === undefined && !given && region.id === 'US') {
+        row(el, 'Land', !window.BCM.loaded('land', lngLat) ? 'Not known here: the land records are not loaded.'
+          : openGround(lngLat) ? 'The map shows no public land here: this ground may be private.' : '');
+      }
     }
     var acts = document.createElement('div');
     acts.className = 'acts';
@@ -2877,9 +2930,13 @@
         fitMenu();
       });
     }
-    if (cell) row(el, 'Cell coverage', cell);
+    // Written as the answer comes in
+    var fresh = [['Cell coverage', function () { return cellAt(lngLat); }], ['Active fires', function () { return window.BCM.fires ? window.BCM.fires.at(lngLat, el._props) : ''; }]];
+    row(el, fresh[0][0], cellAt(lngLat));
+    if (el.lastElementChild && /^Cell coverage/.test(el.lastElementChild.textContent)) fresh[0].p = el.lastElementChild;
     careHere(el, lngLat);
-    if (window.BCM.fires) row(el, 'Active fires', window.BCM.fires.at(lngLat, el._props));
+    row(el, fresh[1][0], fresh[1][1]());
+    if (el.lastElementChild && /^Active fires/.test(el.lastElementChild.textContent)) fresh[1].p = el.lastElementChild;
     var shut = window.BCM.closures && window.BCM.closures.box(lngLat);      // js/closures.js: with the layer off too
     var orders = window.BCM.orders && window.BCM.orders.box(lngLat);        // js/forest-orders.js: the same
     var county = window.BCM.county && window.BCM.county.box(lngLat);        // js/county-closures.js: the same
@@ -3081,6 +3138,45 @@
       if (spot === selected) spot = null;                 // closed is closed: goSki and a shared link ask whether one is open
     });
     fitMenu();
+    watchFiles();
+    // Files still on their way: when one is here the popup is written again, unless the visitor is already busy in it or has moved the map; then only the row changes.
+    function watchFiles() {
+      var zoom = map.getZoom(), timer = setInterval(function () {
+        if (spot !== selected) { clearInterval(timer); return; }
+        fresh.forEach(function (f) {
+          var text = f.p && f[1]();
+          if (!f.p || f.p.lastChild.nodeValue === text) return;
+          f.p.lastChild.nodeValue = text;
+          f.p.hidden = !text;
+        });
+        var now = waits(lngLat), come = Object.keys(now).filter(function (k) { return was[k] && now[k] !== was[k]; });
+        if (!come.length || map.isMoving()) return;      // the popup's own pan to make room, too: looked at again in a moment
+        var at = map.project(lngLat), busy = el.querySelector('details[open]') || el.scrollTop > 0 || menu.contains(document.activeElement) && document.activeElement !== closeButton && document.activeElement !== menu;
+        if (!given && !busy && !standing() && Math.abs(map.getZoom() - zoom) < 0.3 && at.x > 0 && at.y > 0 && at.x < room.clientWidth && at.y < room.clientHeight &&
+            come.some(function (k) { return was[k] === 'coming'; }) && !(window.BCM.measuring || window.BCM.busy)) {
+          clearInterval(timer);
+          redo();
+          return;
+        }
+        come.forEach(function (k) {
+          var p = slow[k], text = now[k] === 'coming' ? 'loading\u2026' : given && k !== 'details' ? '' : now[k] === 'lost' ? (k === 'land' ? landLost() : 'did not load, so not known here.')
+            : k === 'details' && !atPoint(lngLat).some(function (a) { return under(a, lngLat); }) ? 'there is no Trailcheat map at this spot yet.' : 'here now. Tap the spot again to see them.';
+          if (k === 'details' && !now[k]) {            // the area is known now: from here on its own files are waited for
+            ['land', 'ways', 'hunt'].forEach(function (x) {
+              was[x] = now[x];
+              if (!now[x] || given && x !== 'land') return;
+              slowRow(x, { land: 'Land records', ways: 'Roads and trails', hunt: 'Hunting unit' }[x], 'loading\u2026', given ? '' : x === 'land' ? landLost() : 'did not load, so not known here.');
+              if (slow[x] && p) p.after(slow[x]);
+            });
+          }
+          was[k] = now[k];
+          if (!p) return;
+          p.lastChild.nodeValue = text;
+          p.hidden = !text;
+        });
+        fitMenu();
+      }, 400);
+    }
   }
   map.on('contextmenu', function (e) {
     e.preventDefault();
@@ -4870,6 +4966,7 @@
       if (cellUnknown(at)) return false;
       return !!AREAS && atPoint(at).every(function (a) { return !under(a, at) || (a.country && a.country !== 'United States') || a.files.indexOf(name) < 0 || got[a.id + '/' + name] === 'here'; });
     },
+    arrival: arrival, american: american,
     // js/files.js: may a line of this layer go on past this end? 'waiting': into an area whose file is not here; 'off': past the last area.
     edge: function (name, at) {
       var off = false, waiting = false, d = 0.004;      // about a quarter mile

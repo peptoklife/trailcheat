@@ -67,8 +67,8 @@
         // Older sites and previously saved maps have only the original list.
         if (r.status === 404 || r.headers.get('X-No-Signal')) return null;
         if (!r.ok) throw new Error('Rule index unavailable');
-        var day = r.headers.get('X-BCM-Saved');
-        if (day !== null) saved = /^\d{4}-\d\d-\d\d$/.test(day) ? day : '';
+        var day = VEHICLES.savedDay(r.headers);
+        if (day !== null) saved = day;
         return r.json().then(function (d) { index = checked(d); return index; });
       }, function () { return null; });
       pending.then(function () { pending = null; }, function () { pending = null; });
@@ -127,7 +127,7 @@
       var cache = await caches.open('bcm-layers');
       var r = await cache.match(base + path + 'index.json');
       if (!r) return null;
-      var d = checked(await r.json()), day = r.headers.get('X-BCM-Saved');
+      var d = checked(await r.json()), day = VEHICLES.savedDay(r.headers);
       var rows = await collect(d, scope, async function (c) {
         var part = await cache.match(base + path + c[0] + '.json');
         if (!part) throw new Error('No saved rule piece');
@@ -136,7 +136,7 @@
       var ids = new Set(needed(d, scope).map(function (c) { return c[0]; }));
       return { rows: rows, states: d.states, covers: function (next) {
         return needed(d, next).every(function (c) { return ids.has(c[0]); });
-      }, day: /^\d{4}-\d\d-\d\d$/.test(day) ? day : '' };
+      }, day: day || '' };
     }
     function loaded() {
       var rows = [];

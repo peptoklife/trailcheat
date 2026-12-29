@@ -276,7 +276,7 @@
   // Every popup, whatever was tapped: a road inside a fire's edge must say so. Worked out from the list itself, so it holds with the shading off too.
   function at(where, shown) {
     if (!on) return '';
-    if (!data) return (busy ? 'not loaded yet' : 'did not load') + ', so unknown here';
+    if (!data) return busy ? 'loading\u2026' : 'did not load, so unknown here';
     var c = map.project(where), id = shown && shown.title && shown.id, names = {};
     data.edges.forEach(function (f) { if (f.properties.id !== id && inside(f.geometry, where.lng, where.lat)) names[f.properties.id] = 'inside the mapped edge of ' + f.properties.title; });
     if (!(B.stand && B.stand.on())) data.points.forEach(function (f) {

@@ -226,10 +226,7 @@
     borders();
     asked = fetch('layers/permits.json', { cache: 'no-cache', signal: stop.signal }).then(function (r) {
       if (!r.ok) throw new Error('permits');
-      var day = r.headers.get('X-BCM-Saved');
-      var notice = !r.headers.get('X-No-Signal') ? '' :
-        (/^\d{4}-\d\d-\d\d$/.test(day || '') ? 'Closures as saved on ' + long(day) : 'Saved closures, the day is not known') +
-        ', a newer list did not come.';
+      var notice = r.headers.get('X-No-Signal') ? noticeFor(VEHICLES.savedDay(r.headers)) : '';
       return r.json().then(function (d) { return { data: d, notice: notice }; });
     }).then(function (result) {
       var d = result.data;

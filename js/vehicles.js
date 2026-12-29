@@ -634,7 +634,14 @@ var VEHICLES = (function () {
     else { out.push(n.slice(0, at)); (n.match(/\([^()]*\)/g) || []).forEach(function (x) { x.slice(1, -1).split(/[,;]/).forEach(function (y) { out.push(y); }); }); }
     return out.map(function (x) { return x.trim(); }).filter(Boolean);
   }
-  return { alike: alike, parts: parts, plain: plainName, core: core, stateWords: stateWords, zones: zones, days: days, number: number, watchDay: watchDay, width50: WIDTH50, dates: dates, settle: settle, barred: barred, stamp: stamp, verdict: verdict, sorted: sorted, record: record,
+  // The day a list was saved on this device, on the visitor's own calendar. X-BCM-Saved-At: the moment; X-BCM-Saved, all that older saves have: the day in Greenwich.
+  // null: not marked at all, '': marked, but nobody can say when
+  function savedDay(headers) {
+    var at = headers.get('X-BCM-Saved-At'), day = headers.get('X-BCM-Saved'), t = /^\d{4}-\d\d-\d\dT/.test(at || '') ? new Date(at) : new Date(NaN);
+    if (!isNaN(t)) return [t.getFullYear(), ('0' + (t.getMonth() + 1)).slice(-2), ('0' + t.getDate()).slice(-2)].join('-');
+    return at === null && day === null ? null : /^\d{4}-\d\d-\d\d$/.test(day || '') ? day : '';
+  }
+  return { savedDay: savedDay, alike: alike, parts: parts, plain: plainName, core: core, stateWords: stateWords, zones: zones, days: days, number: number, watchDay: watchDay, width50: WIDTH50, dates: dates, settle: settle, barred: barred, stamp: stamp, verdict: verdict, sorted: sorted, record: record,
     rows: rows, words: words, court: court, flag: flag, doubted: doubted, nameDiffers: nameDiffers, nameSays: nameSays, nameShut: SHUT_WORDS, shutName: shutName, ask: ASK, uses: USES,
     limit: limit, named: named, nameDays: nameDays, inDates: inDates, parkShut: parkShut, badin: BADIN };      // the last ones for the tests, and names of roads without a record
 })();
