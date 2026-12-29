@@ -20,5 +20,8 @@ p = route({ motorcycle: '05/01-10/31' }); t = read(p, 701); ok('no state season:
 p = VEHICLES.settle({ symbol: '1', rule: 'Road open to all vehicles' }); t = read(p, 701); ok('a record without dates still says so', NONE.test(t), t);
 const key = /var p = x\.props, k = JSON\.stringify\(\[([\s\S]*?)\]\)/.exec(text)[1];
 ['state_trail', 'state_off', 'state_ask', 'ask_sedan'].forEach(k => ok('pieces with another ' + k + ' are another track', key.includes('p.' + k), key));
+const ride = 'BLM: Closed to off-highway riding; only designated county roads and highways are open', said = VEHICLES.rows('roads_added', { kind: 'other', note: ride }, [715]);
+ok('closed to riding: said to dirt bikes, ATVs and UTVs, not to cars', said.length === 4 && said.every(r => (r[2] === 'closed to off-highway riding') === (r[0] !== 'jeep')), JSON.stringify(said));
+ok('closed to riding: the reason and the page', /court order.*street-legal vehicles used for recreation too.*not for off-highway recreation/.test(VEHICLES.court(ride).why) && /recreation here too/.test(said[0][2]) && /^https:\/\/www\.blm\.gov\//.test(VEHICLES.court(ride).link) && !VEHICLES.court('BLM: closed to public motor vehicles'), '');
 console.log(`saved words: ${n - bad} of ${n} right`);
 process.exit(bad ? 1 : 0);

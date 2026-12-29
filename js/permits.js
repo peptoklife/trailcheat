@@ -175,9 +175,52 @@
       document.dispatchEvent(new Event('bcm:borders'));
     }).catch(function () {}).then(function () { clearTimeout(late); lining = false; });
   }
-  function load() {
+  var cells = window.PermitCells && window.PermitCells.create('', sound), full = false, aliases = null;
+  var savedCoverage = null;
+  function ready(scope) {
+    return full || !!hikes && (savedCoverage ? savedCoverage(scope) : !!cells && cells.ready(scope));
+  }
+  function noticeFor(day) {
+    return (day ? 'Closures as saved on ' + long(day) : 'Saved closures, the day is not known') + ', a newer list did not come.';
+  }
+  function load(scope) {
+    if (full || !cells) return legacy();
+    return cells.directory().then(function (index) {
+      if (!index) return legacy();
+      if (!Object.keys(index.states).every(function (c) { return rule(index.states[c]); })) throw new Error('State rules');
+      var day = cells.saved();
+      if (!aliases) {
+        aliases = index.aliases.map(function (a) { return { area: a[0], aka: a[1] }; });
+        document.dispatchEvent(new Event('bcm:permit-aliases'));
+      }
+      if (scope && !scope.boxes.length && !scope.area) return aliases;
+      if (!savedCoverage && ready(scope)) return hikes;
+      return cells.read(scope).then(function (rows) {
+        if (!rows) return legacy();
+        if (full) return hikes;
+        savedCoverage = null;
+        states = index.states;
+        savedNotice = day === null ? '' : noticeFor(day);
+        hikes = cells.loaded();
+        document.dispatchEvent(new Event('bcm:permits'));
+        return hikes;
+      });
+    }).catch(function () {
+      return cells.readSaved(scope).then(function (copy) {
+        if (full) return hikes;
+        if (!copy || !copy.rows.length || !Object.keys(copy.states).every(function (c) { return rule(copy.states[c]); })) return legacy();
+        savedCoverage = copy.covers;
+        states = copy.states;
+        savedNotice = noticeFor(copy.day);
+        hikes = copy.rows;
+        document.dispatchEvent(new Event('bcm:permits'));
+        return hikes;
+      }, legacy);
+    });
+  }
+  function legacy() {
     if (asked) return asked;
-    if (hikes && (!savedNotice || Date.now() < retrySaved)) return Promise.resolve(hikes);
+    if (full && (!savedNotice || Date.now() < retrySaved)) return Promise.resolve(hikes);
     if (savedNotice) retrySaved = Date.now() + 60000;
     var stop = new AbortController(), late = setTimeout(function () { stop.abort(); }, 15000);
     borders();
@@ -193,11 +236,12 @@
       if (!d || d.v !== 1 || !Array.isArray(d.hikes) || !d.hikes.length || d.count !== undefined && d.count !== d.hikes.length || !d.hikes.every(sound) || !d.states || !Object.keys(d.states).length || !Object.keys(d.states).every(function (c) { return rule(d.states[c]); })) throw new Error('permits');
       savedNotice = result.notice;
       retrySaved = savedNotice ? Date.now() + 60000 : 0;
-      hikes = d.hikes; states = d.states;
+      hikes = d.hikes; states = d.states; full = true;
+      document.dispatchEvent(new Event('bcm:permit-aliases'));
       document.dispatchEvent(new Event('bcm:permits'));
       return hikes;
     });
-    asked = asked.catch(function (e) { if (hikes) return hikes; throw e; });
+    asked = asked.catch(function (e) { if (full) return hikes; throw e; });
     asked.then(function () { clearTimeout(late); asked = null; }, function () { clearTimeout(late); asked = null; });
     return asked;
   }
@@ -499,6 +543,7 @@
     box.textContent = '';
     box.className = 'permit';
     if (box.parentNode && found.some(function (h) { return h.id === 'haliburton-forest'; })) box.parentNode.querySelectorAll('[data-pass="haliburton"]').forEach(function (x) { x.remove(); });
+    if (box.parentNode) box.parentNode.querySelectorAll('[data-court]').forEach(function (x) { if (found.some(function (h) { return h.link === x.dataset.court && /court order/.test(h.by); })) x.remove(); });
     var all = document.createElement('details'), title = document.createElement('summary');
     title.textContent = 'Sources and date';
     all.appendChild(title);
@@ -526,7 +571,7 @@
     if (!box.firstChild) box.remove();
   }
   // The list is not here yet: say so at once, then fill in, or say that it did not come. A list that comes later still (another tap or Search asked again) fills in too.
-  function wait(el, lost, then, fit, box) {
+  function wait(el, lost, then, fit, box, scope) {
     var title = el.querySelector('h3');
     if (!box) {
       box = document.createElement('div');
@@ -537,9 +582,13 @@
     function fitted() { if (fit && el.isConnected) fit(); }
     function come() { then(box); fitted(); }
     say('loading\u2026');
-    load().then(come, function () {
+    load(scope).then(come, function () {
       say('could not be loaded. ' + lost.replace(/^.*? did not load\. /, ''));
-      document.addEventListener('bcm:permits', come, { once: true });
+      document.addEventListener('bcm:permits', function retry() {
+        if (el.isConnected && !ready(scope)) return;
+        document.removeEventListener('bcm:permits', retry);
+        if (el.isConnected) come();
+      });
       fitted();
     });
   }
@@ -578,10 +627,11 @@
   }
   function show(el, at, props, source, fit) {
     var p = props || {}, search = source === 'search';
+    var scope = window.PermitCells && window.PermitCells.point(at, p);
     if (/^CH/.test(p.src || '')) return;      // Ontario's rules are in js/ontario.js
     if (!/^(trails|mvum_roads|mvum_trails|roads_added|sites|search)$/.test(source) && !ground(source)) {      // no rule is about this but one for closed ground, and until the list is here nobody can say so
       var only = function (box) { showSavedNotice(el); var g = all().filter(function (h) { return matches(h, at, p, source); }); if (g.length) fill(box, g, at); else box.remove(); };
-      if (!hikes) { wait(el, LOSTLAND, only, fit); return; }
+      if (!ready(scope)) { wait(el, LOSTLAND, only, fit, null, scope); return; }
       var first = document.createElement('div'), head = el.querySelector('h3');
       first.setAttribute('role', 'status');
       if (head && head.parentNode === el) head.after(first); else el.prepend(first);
@@ -611,8 +661,8 @@
     }
     if (title && title.parentNode === el) title.after(box); else el.prepend(box);
     if (state) el.appendChild(below);
-    if (hikes) { tell(); return; }
-    wait(el, state || drives ? LOSTRIDE : hike ? LOST : LOSTLAND, tell, fit, box);
+    if (ready(scope)) { tell(); return; }
+    wait(el, state || drives ? LOSTRIDE : hike ? LOST : LOSTLAND, tell, fit, box, scope);
   }
 
   // Does a rule of the place itself tell a closure or closed hours on Forest Service ground at this spot? Then "not known here" is said of the other orders only (js/forest-orders.js).
@@ -634,8 +684,8 @@
     'imperial-sand-dunes': 'Vehicle permit October 1 to April 15'
   };
   function summary(p, area) {
-    if (!hikes) return null;
     var at = { lng: p[2], lat: p[3] }, props = { name: p[0], kind: p[1], area: area };
+    if (!ready(window.PermitCells && window.PermitCells.point(at, props))) return null;
     var found = all().filter(function (h) { return matches(h, at, props, 'search'); });
     if (!found.length) return null;
     var id = found[0].id, rules = [];
@@ -670,7 +720,7 @@
 
   B.permits = {
     summary: summary, closes: closes, link: link,
-    lost: LOST, lostRide: LOSTRIDE, motor: motor, rides: rides, ready: function () { return !!hikes; }, load: load, show: show,
+    lost: LOST, lostRide: LOSTRIDE, motor: motor, rides: rides, ready: ready, load: load, show: show,
     said: function (props, lines, source, day) {      // ground closed to everyone counts whatever the line is: the track is called CLOSED GROUND, and here is why
       return all(day).filter(function (h) { return grounded(h, lines) || about(h, motor(source, props)) && kinds(h, source) && listed(h, props) && (!called(h, props, false) ? !!h.wide && met([h], lines, 'foot').length > 0 : h.tight ? !barred(props) && met([h], lines).length > 0 : lines.some(function (l) { return meets(h, l) && !(h.shape && h.clear && !barred(props) && !strays(h.highways ? Object.assign({}, h, { clear: named(h) }) : h, l)); })); }).map(function (h) {
         return (grounded(h, lines) ? h.by + '. ' : '') + sentence(worded(h, function (way) { return met([Object.assign({}, h, { way: way })], lines).length > 0; }, props), day && planned(h, day));
