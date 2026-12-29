@@ -20,6 +20,11 @@ const is = async (what, s, want) => { const r = await s.list(); assert.deepEqual
   await is('no versions: an answer of now', site({ get: () => answer(2, { Date: DATE(0) }), head: () => answer(2) }), [2, null, false]);
   await is('neither version nor date', site({ get: () => answer(2), head: () => answer(2) }), [2, '', false]);
   await is('new worker: marked, with its day', site({ get: () => answer(2, { 'X-No-Signal': '1', 'X-BCM-Saved': '2026-12-20' }), head: () => null }), [2, '2026-12-20', false]);
+  process.env.TZ = 'America/Denver';
+  await is('saved on the evening of the 28th: the 28th, though it is the 29th in Greenwich', site({ get: () => answer(2, { 'X-No-Signal': '1', 'X-BCM-Saved': '2026-12-29', 'X-BCM-Saved-At': '2026-12-29T01:30:00.000Z' }), head: () => null }), [2, '2026-12-28', false]);
+  process.env.TZ = 'Europe/Zurich';
+  await is('and shortly after midnight in Zurich the new day', site({ get: () => answer(2, { 'X-No-Signal': '1', 'X-BCM-Saved': '2026-12-28', 'X-BCM-Saved-At': '2026-12-28T23:30:00.000Z' }), head: () => null }), [2, '2026-12-29', false]);
+  await is('a moment that cannot be read: the plain day', site({ get: () => answer(2, { 'X-No-Signal': '1', 'X-BCM-Saved': '2026-12-20', 'X-BCM-Saved-At': 'soon' }), head: () => null }), [2, '2026-12-20', false]);
   await is('new worker: marked, without a day', site({ get: () => answer(2, { 'X-No-Signal': '1' }), head: () => null }), [2, '', false]);
   await is('nothing at all', site({ get: () => null, head: () => null }), [null, null, true]);
   // Read with signal, then gone: the list of before stays, and is said to be old. Then the signal is back

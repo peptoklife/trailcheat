@@ -62,7 +62,7 @@
     var b = map.getBounds(), scope = { boxes: [[b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]] };
     if (!places || !B.permits.ready(scope)) {
       if (map.getZoom() < (motor ? 8 : 9)) { check.hidden = true; showLimits([]); return; }
-      if (B.region && B.region().id !== 'US') return;
+      if (B.region && B.region().id !== 'US') { check.hidden = true; return; }
       // A new view can need a piece that was outside the previous one.
       check.hidden = false;
       if (loading) return;

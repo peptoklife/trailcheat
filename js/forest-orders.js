@@ -209,7 +209,7 @@
     box.className = 'shut-box';
     box.hidden = false;
     if (!copy && mine.length) {
-      box.hidden = !forest(where) && B.loaded('land', where);      // no land shapes here: nobody can say that this is not the forest
+      box.hidden = !forest(where) && !unsure(where);
       row(box, 'Forest Service closures', waiting ? 'looking…' : 'the list did not load, so not known here. Ask the ranger district.');
       return;
     }
@@ -227,7 +227,7 @@
         else if (waiting) row(box, 'Forest Service closures', 'asking for today’s list…');
         else row(box, 'Forest Service closures', 'not known since ' + since(home) + '. ' + kit.lost(live[home]) + '. ' + cap(REGIONS[home].list) + (REGIONS[home].old ? ' as read then has none in force at this spot today' : ' had none at this spot then') + ', but newer ones may exist: ' + (REGIONS[home].old ? 'look at the forest’s own page for alerts.' : 'check with the ranger district.'));
       } else if (forest(where)) row(box, 'Forest Service closures', 'not known here. This map has no list of this forest’s closure orders: look at the forest’s own page for alerts, or ask the ranger district.');
-      else if (!B.loaded('land', where)) row(box, 'Forest Service closures', waiting ? 'looking…' : 'not known here. The land records are not loaded, so this map cannot tell whether this is a national forest: look at the forest’s own page for alerts, or ask the ranger district.');
+      else if (unsure(where)) row(box, 'Forest Service closures', 'not known here. The land records ' + (B.arrival('land', where) === 'lost' ? 'did not load' : 'are not loaded') + ', so this map cannot tell whether this is a national forest: look at the forest’s own page for alerts, or ask the ranger district.');
       else box.hidden = true;
       return;
     }
@@ -257,11 +257,20 @@
     row(box, 'Source', cap(used.map(source).join('; ')) + '.' + (waiting ? ' Asking for today’s list…' : used.every(fresh) ? '' : ' ' + kit.lost(live[used[0]]) + ': anything newer is not known.') +
       (used.some(function (r) { return REGIONS[r].legal; }) ? ' It is not a legal document.' : '') + (used.some(function (r) { return REGIONS[r].old; }) ? ' It can be weeks behind the forest’s own page for alerts.' : '') + ' It does not hold every order: the signed order and the signs decide.');
   }
-  function landing(where, then) {            // the land shapes are still on their way: look again when they are here, or say after a while that they are not
-    var tries = 0, timer = setInterval(function () { if (B.loaded('land', where) || ++tries > 15) { clearInterval(timer); then(); } }, 700);
+  // No land shapes here, and none on their way: nobody can say that this is not the forest. While they load the popup says so itself (js/map.js)
+  function unsure(where) { return /^(lost|off)$/.test(B.arrival('land', where)); }
+  function landing(el, where, then) {        // look again each time it changes, as long as the popup is open
+    var had = B.arrival('land', where), gone = 0, timer = setInterval(function () {
+      gone = el.isConnected ? 0 : gone + 1;
+      if (gone > 3) { clearInterval(timer); return; }
+      var now = B.arrival('land', where);
+      if (now === had) return;
+      had = now;
+      then();
+    }, 500);
   }
   function box(where) {
-    if (!regions(where).length && !forest(where) && B.loaded('land', where)) return null;
+    if (!B.american(where) || !regions(where).length && !forest(where) && /^(here|none)$/.test(B.arrival('land', where))) return null;
     var el = document.createElement('div'), reach = kit.finger(where), idaho = {}, busy = false;
     fill(el, where, reach, true, idaho);
     setTimeout(function () {      // once it stands in the popup
@@ -277,7 +286,7 @@
         });
       });
     });
-    if (!B.loaded('land', where)) landing(where, function () { if (!busy) fill(el, where, reach, false, idaho); });
+    if (!/^(here|none)$/.test(B.arrival('land', where))) landing(el, where, function () { fill(el, where, reach, busy, idaho); });
     if (!regions(where).length) return el;
     busy = true;
     ourCopy().then(function () {

@@ -1264,7 +1264,7 @@ function areasFor(list, pts, pad) {
 // The closures (layers/permits.json; saved with an area for use without signal), read again after half an hour. Each request gets the list together with where it came from:
 // { list, saved, stale }. list null: it did not come, and the page says so. saved: the copy on the device, used without signal: the day it was saved, or '' where no day is known;
 // null: from the network. stale: not renewed. Such an answer is never changed afterwards: a trip and a trip that is followed may each hold their own.
-// The worker of the site marks its copy (X-No-Signal, X-BCM-Saved); an older one hands it out without a word. So a list without the mark is held against the server's own version
+// The worker of the site marks its copy (X-No-Signal, X-BCM-Saved, X-BCM-Saved-At); an older one hands it out without a word. So a list without the mark is held against the server's own version
 // by a HEAD request, which every version of sw.js lets through to the network.
 function closureList(env) {
   var kept = null, asked = 0, asking = null, HOUR = 36e5;
@@ -1286,7 +1286,7 @@ function closureList(env) {
     var part = null, first = limited(10000, { cache: 'no-cache' }), look = limited(10000, { method: 'HEAD', cache: 'no-store' }), head = look.ask.catch(function () { return null; }).then(function (h) { look.done(); return h; });
     function read(r) {
       if (!r.ok) throw new Error('permits');
-      var mark = !!r.headers.get('X-No-Signal'), day = /^\d{4}-\d\d-\d\d$/.test(r.headers.get('X-BCM-Saved') || '') ? r.headers.get('X-BCM-Saved') : '';
+      var mark = !!r.headers.get('X-No-Signal'), day = LISTS.savedDay(r.headers) || '';
       return Promise.all([r.json(), mark || unmarked(r, head)]).then(function (x) {
         var got = readRules(x[0]), saved = !x[1] ? null : mark ? day : '';
         if (!got.whole) { if (got.list.length && (!part || got.list.length > part.list.length)) part = { list: got.list, saved: saved, stale: true }; throw new Error('permits'); }
