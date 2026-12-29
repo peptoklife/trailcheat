@@ -129,7 +129,7 @@
     var e = LEGEND[key];
     // edge: how the map backs the line. Roads and routes have thin dark edges, trails a white backing.
     return { c: e.color, dash: e.dash, w: e.width, fill: e.fill, t: e.label, key: key, icon: !!e.icon, only: e.only, mid: e.mid,
-      edge: e.edge || key === 'lift' && 'white' || /^(trail|ski|shutLine|order)/.test(key) && key !== 'skiExpert' ? 'white' : 'dark' };
+      edge: e.edge || (key === 'lift' || /^(trail|ski|shutLine|order)/.test(key) && key !== 'skiExpert' ? 'white' : 'dark') };
   }
   // A sample drawn the way the line is drawn on the map, on a patch the color of forest in the photo.
   function sampleLine(s) {

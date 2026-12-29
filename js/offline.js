@@ -409,6 +409,7 @@
 
   // ---- Saving
   var job = null, renewal = null;
+  B.savingMap = function () { return !!job; };
   async function count(rec) {               // counted from what is really there, never from memory
     var have = {}, keys = await (await caches.open('bcm-area-' + rec.id)).keys(), all = picturesFor(rec);
     if (!all) throw new Error('Trip exceeds the picture limit');
@@ -419,6 +420,7 @@
   async function save(rec) {
     var lock = null;
     job = newJob(draw);
+    document.dispatchEvent(new Event('bcm:saving-map'));
     job.rec = rec; job.done = 0; job.all = 0; job.step = 'Getting ready'; job.began = Date.now();
     show('saving');
     await stopRenewal();

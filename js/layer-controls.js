@@ -66,11 +66,15 @@
       var seasonal = g.id === 'mvum' && off && layers.parts(g.id).some(function (part) { return part.only; });
       var most = layers.size(g.id);          // another country has its own parts
       tally.classList.toggle('partial', !!off);
-      tally.textContent = !most ? '' : seasonal ? 'Seasonal only' : (most - off) + ' of ' + most;
-      count.textContent = seasonal ? 'Seasonal only' : (most - off) + ' of ' + most + ' selected';
+      var selected = most - off;
+      var summary = seasonal ? !selected ? 'All switched off' : off === 1 ? 'Seasonal only' :
+        'Seasonal · ' + selected + ' of ' + (most - 1) + ' classes' : selected + ' of ' + most;
+      tally.textContent = most ? summary : '';
+      count.textContent = seasonal ? summary : summary + ' selected';
       all.disabled = !off && layers.get(g.id);
     });
   });
+  var woken = false;
   function sync() {
     ids.forEach(function (id) {
       document.getElementById('quick-' + id).setAttribute('aria-pressed', String(layers.get(id)));
@@ -78,6 +82,11 @@
     document.getElementById('cell-source').hidden = !layers.get('cell');
     var badge = document.getElementById('quick-filter');
     var hidden = layers.hidden();
+    if (!document.documentElement.classList.contains('embed-idle')) woken = true;
+    if (!woken) {
+      // Only the light sources are requested until the visitor uses the frame. Afterwards the rest stays on the map, also when the frame is left again.
+      hidden = ['sites', 'ski'].reduce(function (n, id) { return n + (layers.get(id) ? layers.hidden(id) : 0); }, 0);
+    }
     badge.hidden = !hidden;
     badge.textContent = hidden + ' hidden';
     badge.setAttribute('aria-label', hidden + ' layer filters active');
@@ -86,6 +95,7 @@
     groups.forEach(function (update) { update(); });
   }
   document.addEventListener('bcm:layers', sync);
+  if (window.BCM.embed) new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   sync();
 })();
 

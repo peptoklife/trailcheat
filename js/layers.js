@@ -245,7 +245,12 @@
     },
     hidden: function (id) {
       if (id) return PARTS[id] ? off(id) : 0;
-      return B.groups.reduce(function (n, g) { return n + (live(g) ? off(g.id) : 0); }, 0);
+      return B.groups.reduce(function (n, g) {
+        if (live(g)) return n + off(g.id);
+        // The vehicle view draws listed BLM roads even with Roads switched off.
+        var ride = g.id === 'roads' && B.ride && B.ride();
+        return n + (ride && ride.kind !== 'bicycle' && state.roadOpen === '0' ? 1 : 0);
+      }, 0);
     },
     size: function (id) { return PARTS[id] ? PARTS[id].filter(here).length : 0; },      // how many parts it has here
     // For the other scripts, not for buttons
@@ -279,7 +284,10 @@
     Object.keys(notes).forEach(function (id) {
       var n = off(id);
       notes[id].hidden = !n;
-      notes[id].textContent = state[SEASON] === 'only' && id === 'mvum' ? 'Only seasonal routes are shown. The others are hidden, not missing.' :
+      var seasonal = id === 'mvum' && state[SEASON] === 'only';
+      notes[id].textContent = seasonal && empty(id) ? 'All vehicle classes are switched off. No seasonal routes are shown.' :
+        seasonal && n > 1 ? 'Seasonal routes only, in the selected vehicle classes. Other classes are hidden.' :
+        seasonal ? 'Only seasonal routes are shown. The others are hidden, not missing.' :
         n === 1 ? 'One kind is switched off: hidden, not missing.' : n + ' kinds are switched off: hidden, not missing.';
     });
   }
