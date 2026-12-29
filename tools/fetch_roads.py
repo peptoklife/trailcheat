@@ -35,7 +35,7 @@ ID_TRAIL = {"MOTORIZED SINGLE TRACK": "Motorcycle single track", "UTV": "UTV tra
             "NON-MOTORIZED": "", "NON-MECHANIZED": ""}
 USGS = "https://carto.nationalmap.gov/arcgis/rest/services/transportation/MapServer/35"
 KX, KY = 111320 * math.cos(math.radians(44.8)), 111132
-CELL, STEP, SHORTEST, JOIN, BRIDGE, ON_TOP = 14, 7, 120, 15, 80, 8      # metres
+CELL, STEP, SHORTEST, JOIN, BRIDGE, ON_TOP, STUB = 14, 7, 120, 15, 80, 8, 60      # metres
 
 
 def get(url, data=None):
@@ -274,6 +274,51 @@ class Drawn:
         return bool(there) and (not listed or min(math.hypot((q[0] - p[0]) * KX, (q[1] - p[1]) * KY) for q in there) <= ON_TOP)
 
 
+def loose_ends(out, before):
+    """The open BLM pieces among the new ones that end nowhere within STUB metres: from the loose end over any further short pieces to the first line
+    or fork, all together shorter than STUB. The photo showed no road at many of them. before: the points of the open lines that were there first."""
+    lines = [f["geometry"]["coordinates"] for f in out]
+    size = [sum(math.hypot((b[0] - a[0]) * KX, (b[1] - a[1]) * KY) for a, b in zip(c, c[1:])) for c in lines]
+    points = {}
+    for i, c in enumerate(lines):
+        if out[i]["properties"]["kind"] != "closed":
+            for p in dense(c, 3):
+                points.setdefault(key(p), []).append((i, p))
+
+    def touches(p, own):
+        x, y = key(p)
+        cells = [(x + i, y + j) for i in (-1, 0, 1) for j in (-1, 0, 1)]
+        near = lambda q: math.hypot((q[0] - p[0]) * KX, (q[1] - p[1]) * KY) <= ON_TOP + 2
+        return {n for c in cells for n, q in points.get(c, ()) if n != own and n not in gone and near(q)} | ({-1} if any(near(q) for c in cells for q in before.get(c, ())) else set())
+
+    gone, small = set(), [i for i, f in enumerate(out) if size[i] < STUB and f["properties"]["source"] == "BLM" and f["properties"]["kind"] != "closed"]
+    again = True
+    while again:                              # a stub that goes can leave the next one loose
+        again = False
+        for i in small:
+            if i in gone:
+                continue
+            for end in (0, -1):
+                if touches(lines[i][end], i):
+                    continue
+                way, here, far, total = [i], i, lines[i][-1 if end == 0 else 0], size[i]
+                while total < STUB:
+                    on = touches(far, here) - set(way)
+                    if len(on) != 1 or -1 in on:
+                        break
+                    n = next(iter(on))
+                    ends = sorted((lines[n][0], lines[n][-1]), key=lambda e: math.hypot((e[0] - far[0]) * KX, (e[1] - far[1]) * KY))
+                    if math.hypot((ends[0][0] - far[0]) * KX, (ends[0][1] - far[1]) * KY) > ON_TOP + 2:
+                        break                 # it ends on the middle of that line
+                    way.append(n)
+                    here, far, total = n, ends[1], total + size[n]
+                if total < STUB:
+                    gone.update(way)
+                    again = True
+                break
+    return gone
+
+
 def where_barred(line, barred):
     """The line cut where OpenStreetMap starts or stops calling it closed or private, for stretches of 300 m or more."""
     import utah
@@ -498,7 +543,7 @@ def main(add=False):
         return sum(map(alone, inner)) >= 0.6 * len(inner)
 
     out, there = [], {tuple(map(tuple, line)) for f in old for line in parts(f["geometry"])}
-    last = -1
+    last, before = -1, {k: list(v) for k, v in lines.open.items()}
     for source, items in ([("BLM", blm)] * 5 if add else
                           (("Forest Service", fs), ("BLM", blm), ("Washington DNR", dnr), ("Pennsylvania Game Commission", game), ("USGS", usgs), ("OpenStreetMap", osm))):
         if len(out) == last:
@@ -568,6 +613,10 @@ def main(add=False):
                 for r in drawn if add else new:          # as the file holds them: the next run sees the same lines
                     lines.mark(r, source == "BLM" and kind == "closed")
         print(f"{source}: {len(items)} checked, {miles:.0f} miles the map lacked")
+    if add or not areas.UTAH:                 # a whole fetch in Utah keeps the stubs its map has always had
+        gone = loose_ends(out, before)
+        out = [f for i, f in enumerate(out) if i not in gone]
+        print(f"{len(gone)} BLM pieces that end nowhere within {STUB} m left out")
     path = os.path.join(areas.DATA, "roads_more.geojson")
     if add:
         print(f"{areas.AREA}: {len(out)} pieces added to {len(old)}")
