@@ -15,6 +15,7 @@ trips by car), "land" (also said on a tap on land of these names or, where it ha
 for hours or closed ground without an outline, and "marks" ([lng, lat, words] at a staging area, with the first and last day where it does not always hold): js/place-alerts.js puts them on the map and on the riding card; "along": its motor trails carry the words "No motor vehicles from sunset to sunrise"; "trails": said on its trails only, not on roads and streets between them;
 "shut": what the trip planner leaves out for the "Closed" rules, or a sentence why nothing: every place with such a rule needs it (tools/shut_rules.py).
 "ebike": only on trails with this number in their "ebike" (tools/ebikes.py: 1 on BLM's list, 2 BLM says no, 3 not on the list, 4 fits only in part).
+"onground": one short line, said on a tap between the roads and trails of a place that is closed as a whole, while that holds; for a place with fees and riding rules of its own, which stay on the lines; 1 (with "land" and "shape"): all its words also where the land record leaves gaps inside the outline (js/permits.js).
 "water": also said on a tap on a lake or creek in the box. "land" may name a wilderness too.
 "ride": a riding place. It is said on motor trails, motor routes and roads and to trips with a motor; with "foot" also on hiking trails and to
 walkers and cyclists, with "bike" to trips by bicycle, with "lines" only on a tap on a hiking trail. "foot" only where the order's own words include people on foot; "walk": the agency's own reason (damage, danger) for a road closed to vehicles whose page says nothing about walkers: a trip on foot is told to ask first. A rule for
@@ -254,6 +255,8 @@ def main():
                 wrong("a ring of its shape is not closed or leaves its parts")
         if any(h.get(k, 1) != 1 for k in ("ride", "foot", "bike", "road", "wild", "along", "trails", "water", "ground", "lines", "tight", "place")):
             wrong("a switch is 1 or not there")
+        if "onground" in h and (not (h["onground"] == 1 and h.get("land") and h.get("shape") and all(r[0] in ("Closed", "Night", "Season") for r in h["rules"]) or isinstance(h["onground"], str) and 15 <= len(h["onground"]) <= 140 and not h.get("land")) or h.get("ground") or way or not any(r[0] in ("Closed", "Night") for r in h["rules"])):
+            wrong("its line for the ground is too long or empty, stands beside land, ground or a way, or the place has no closure")
         if "twin" in h:                                     # split off from another place: the same ground and the same names
             other = next((x for x in hikes if x["id"] == h["twin"]), None)
             for k in ("area", "names", "not", "aka", "long", "land", "box", "parts", "way", "trails", "water", "wild"):
