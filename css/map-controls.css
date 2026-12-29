@@ -479,8 +479,12 @@
 }
 .embed-idle #fresh,
 .embed-idle #base,
-.embed-idle #top-bars {
+.embed-idle #top-bars > :not(#quick-filter) {
   display: none;
+}
+.embed-idle #top-bars {
+  top: 62px;
+  pointer-events: none;
 }
 .embed-idle .map-page:has(#fresh) .bar {
   display: flex;
