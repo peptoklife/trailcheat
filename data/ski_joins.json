@@ -52,6 +52,7 @@
   {"map": "kirkwood", "from": "The Wave", "to": "Devil's Draw", "length_m": 53, "drop_m": 12, "shows": "open slope", "photo": "USDA NAIP 2024", "line": [[-120.050977, 38.661638], [-120.050371, 38.661687]]},
   {"map": "kirkwood", "from": "Iron Horse", "to": "Flying Carpet", "from_lift": true, "length_m": 138, "drop_m": 9, "shows": "bare ground at the top of the lift", "photo": "USDA NAIP 2024", "line": [[-120.04935, 38.675561], [-120.049471, 38.676333], [-120.04961, 38.676585], [-120.049789, 38.676713]]},
   {"map": "vail", "from": "Golden Peak Race", "to": "Gopher Hill", "length_m": 113, "drop_m": 22, "shows": "open run", "photo": "USDA NAIP 2023", "line": [[-106.367877, 39.636179], [-106.368541, 39.636224], [-106.369179, 39.636329]]},
-  {"map": "vail", "from": "Rip's Ride Carpet", "to": "Rip's Ride Carpet", "from_lift": true, "to_lift": true, "length_m": 119, "drop_m": 8, "shows": "bare learning slope beside the carpet", "photo": "USDA NAIP 2023", "line": [[-106.366987, 39.637584], [-106.367742, 39.637738], [-106.368347, 39.637778]]}
+  {"map": "vail", "from": "Rip's Ride Carpet", "to": "Rip's Ride Carpet", "from_lift": true, "to_lift": true, "length_m": 119, "drop_m": 8, "shows": "bare learning slope beside the carpet", "photo": "USDA NAIP 2023", "line": [[-106.366987, 39.637584], [-106.367742, 39.637738], [-106.368347, 39.637778]]},
+  {"map": "west-mountain", "from": "Gnarwall", "to": "Race Face", "length_m": 72, "drop_m": 15, "shows": "bare open slope between the two runs, south of the hut at the lift's top", "photo": "USDA NAIP 2024", "line": [[-73.731222, 43.285411], [-73.731076, 43.285296], [-73.730811, 43.285175], [-73.730455, 43.285118]]}
  ]
 }
