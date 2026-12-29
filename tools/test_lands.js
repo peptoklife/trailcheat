@@ -27,6 +27,14 @@ is('the same dirt road before the crossing', go(unmarked, 0, 900, 'atv'), [0, 0,
 is('the same dirt road on foot', go(unmarked, 0, 3000, 'foot'), [0, 0, 0]);
 unmarked.rows[0] = ['unclassified', {surface: 'paved'}];
 is('a paved road', go(unmarked, 0, 3000, 'atv'), [0, 0, 0]);
+const partial = net(0, [[0, 1, 700, 1150], [0, 1, 1230, 3000]]);
+partial.rows[0] = ['track', {motor_vehicle: 'designated', surface: 'dirt'}];
+partial.recs.push(['B', 'Long Road', 'open', '']);
+partial.rec[0] = 1;
+partial.flag[0] = 16;
+is('a nearby BLM line and a designation still need land access', go(partial, 0, 3000, 'atv'), [0, 0, 780]);
+is('the public part of the same road', go(partial, 1500, 3000, 'atv'), [0, 0, 0]);
+is('on foot on the same road', go(partial, 0, 3000, 'foot'), [0, 0, 780]);
 const crossing = net(1, [[0, 0, 1041, 1090]]);
 crossing.rows[0] = ['unclassified', {surface: 'dirt'}];
 crossing.recs.push(['B', 'Long Road', 'open', '']);

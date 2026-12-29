@@ -397,6 +397,9 @@ function judge(row, rec, flag, kind, d, same, days) {          // null: leave it
   if (kind === 'utv' && path && !listed && !doubt && !onList && !(say & (F.unlisted | F.unread))) say |= F.norec;      // "motor_vehicle=yes" on a path speaks of every motor vehicle: that is no record for side-by-sides
   if (ohv && !listed && !(minor || dirt) && !(a.say > 0 && a.own)) say |= F.highway;
   if (!land && (minor || ohv && dirt) && !(a.say > 0) && !onList) say |= F.ground;
+  // An OSM motor designation cannot establish access on ground missing
+  // from the public record, even when the nearby BLM line is listed.
+  if (!land && motor && rec && rec[0] === 'B' && rec[2] === 'open') say |= F.ground;
   var kmh = speed(cls, t), cost = kind === 'car' ? 20 / kmh : weight(cls, t, kind);
   // A grade 5 track can be a short cut but should not beat a maintained
   // road on a small estimated time difference. Do not inflate the ETA.
