@@ -755,7 +755,45 @@ function join(list) {
   });
   g.at[E] = p0; g.n = N; g.e = E;
   meet(g);
+  blockDuplicateRoads(g);
   return g;
+}
+// Two ways can have the same geometry even when their OSM nodes differ.
+// Keep the restriction on the unmarked copy of a private track or service road.
+function blockDuplicateRoads(g) {
+  var restricted = new Map(), denied = /^(private|no)$/;
+  function hasException(tags) {
+    return Object.keys(tags).some(function (k) {
+      return /^(foot|vehicle|motor_vehicle|motorcycle|atv|ohv|bicycle|motorcar|utv)$|:conditional$/.test(k);
+    });
+  }
+  function matches(i, j) {
+    var n = g.at[i + 1] - g.at[i];
+    if (n !== g.at[j + 1] - g.at[j]) return false;
+    var reverse = g.u[i] !== g.u[j];
+    for (var k = 0; k < n; k++) {
+      var a = 2 * (g.at[i] + k), b = 2 * (g.at[j] + (reverse ? n - k - 1 : k));
+      if (g.pts[a] !== g.pts[b] || g.pts[a + 1] !== g.pts[b + 1]) return false;
+    }
+    return true;
+  }
+  for (var i = 0; i < g.e; i++) {
+    var row = g.rows[g.row[i]], tags = row[1];
+    if (!/^(track|service)$/.test(row[0]) || !denied.test(tags.access) || hasException(tags)) continue;
+    var u = g.u[i], v = g.v[i];
+    for (var p = g.head[u]; p < g.head[u + 1]; p++) {
+      var j = g.touch[p];
+      if (i === j || g.rec[j] || (g.u[j] !== v && g.v[j] !== v)) continue;
+      var other = g.rows[g.row[j]], t = other[1];
+      if (other[0] !== row[0] || t.access || hasException(t) || !matches(i, j)) continue;
+      var key = g.row[j] + ':' + tags.access;
+      if (!restricted.has(key)) {
+        restricted.set(key, g.rows.length);
+        g.rows.push([other[0], Object.assign({}, t, { access: tags.access })].concat(other.slice(2)));
+      }
+      g.row[j] = restricted.get(key);
+    }
+  }
 }
 function meet(g) {                      // the roads at each junction, one after the other
   var i, N = g.n, E = g.e;
