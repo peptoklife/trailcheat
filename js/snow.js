@@ -1,10 +1,18 @@
 /* Snow at a USDA mountain snow station (SNOTEL), measured every hour. Used by the main map and copied to the ski pages by tools/import_ski.py.
-   Only the station's number is asked for, nothing about the visitor. Shows nothing at all when the station does not answer or its numbers are old. */
+   Only the station's number is asked for, nothing about the visitor. A dated reading can be shown as historical. A missing or unreadable time cannot establish current snow. */
 window.SnowReport = function (id, zone, place) {            // zone: the station's clock, hours from UTC
   'use strict';
   var HOUR = 3600000;
   function stamp(ms) { return new Date(ms + zone * HOUR).toISOString().slice(0, 16).replace('T', ' '); }
-  function time(s) { return Date.parse(s.replace(' ', 'T') + ':00Z') - zone * HOUR; }
+  function time(s) {
+    if (typeof s !== 'string') return NaN;
+    var m = /^(\d{4}-\d\d-\d\d)[ T]([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d)(\.\d{1,3})?)?(Z|[+-]\d\d:\d\d)?$/.exec(s.trim());
+    if (!m) return NaN;
+    var day = Date.parse(m[1] + 'T00:00:00Z');
+    if (!Number.isFinite(day) || new Date(day).toISOString().slice(0, 10) !== m[1]) return NaN;
+    var clock = m[1] + 'T' + m[2] + ':' + m[3] + ':' + (m[4] || '00') + (m[5] || '');
+    return Date.parse(clock + (m[6] || 'Z')) - (m[6] ? 0 : zone * HOUR);
+  }
   var now = Date.now(), url = 'https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=' + encodeURIComponent(id) +
     '&elements=SNWD,TOBS&duration=HOURLY&beginDate=' + encodeURIComponent(stamp(now - 8 * 24 * HOUR)) + '&endDate=' + encodeURIComponent(stamp(now + HOUR));
   var stop = window.AbortController ? new AbortController() : null, timer = setTimeout(function () { if (stop) stop.abort(); }, 20000);
@@ -13,10 +21,11 @@ window.SnowReport = function (id, zone, place) {            // zone: the station
     function values(code, low, high) {
       var e = ((d[0] || {}).data || []).filter(function (x) { return x.stationElement.elementCode === code; })[0];
       return (e ? e.values : []).filter(function (v) { return typeof v.value === 'number' && v.value >= low && v.value <= high; })
-        .map(function (v) { return { t: time(v.date), v: v.value }; }).sort(function (x, y) { return x.t - y.t; });
+        .map(function (v) { return { t: time(v.date), v: v.value }; })
+        .filter(function (v) { return Number.isFinite(v.t) && v.t <= now; }).sort(function (x, y) { return x.t - y.t; });
     }
     var snow = values('SNWD', 0, 400), air = values('TOBS', -60, 110), last = snow[snow.length - 1];
-    if (!last || now - last.t > 24 * HOUR) throw new Error('no fresh snow reading');
+    if (!last) throw new Error('No current reading');
     function before(hours) {                         // the reading nearest that long ago, if there is one within 3 hours
       var want = last.t - hours * HOUR, best = null;
       snow.forEach(function (x) { if (Math.abs(x.t - want) <= 3 * HOUR && (!best || Math.abs(x.t - want) < Math.abs(best.t - want))) best = x; });
@@ -30,11 +39,12 @@ window.SnowReport = function (id, zone, place) {            // zone: the station
       function change(n, when) { return n === null ? '' : n === 0 ? 'no change ' + when : (n > 0 ? 'up ' : 'down ') + amount(Math.abs(n)) + ' ' + when; }
       var parts = [change(out.day, 'since yesterday'), change(out.week, 'in a week')].filter(Boolean).join(', ');
       out.old = Date.now() - last.t > 3 * HOUR;
+      if (Date.now() - last.t > 24 * HOUR) parts = '';
       out.main = (out.old ? 'Last reading: ' : '') + (metric ? amount(out.depth) : out.depth + ' in') + ' of snow' + (out.temp === null ? '' : ', ' + out.temp + '°F');
       var station = metric && place ? place.replace(/([\d,]+) ft\b/g, function (_, feet) {
         return window.BCM.units.height(Number(feet.replace(/,/g, '')) * 0.3048);
       }) : place;
-      out.more = (parts ? parts.charAt(0).toUpperCase() + parts.slice(1) + '. ' : '') + 'USDA snow station' + (station ? ' at ' + station : '') + ', ' + out.at.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', timeZoneName: 'short' });
+      out.more = (parts ? parts.charAt(0).toUpperCase() + parts.slice(1) + '. ' : '') + 'USDA snow station' + (station ? ' at ' + station : '') + ', ' + out.at.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
     };
     out.format();
     return out;
@@ -60,7 +70,7 @@ window.SnowEstimate = function (lng, lat) {
     out.format = function () {
       var metric = window.BCM && window.BCM.units && window.BCM.units.metric, n = Math.round(m * 39.37);
       out.main = n < 1 ? 'Little or no natural snow' : 'About ' + (metric ? Math.round(m * 100) + ' cm' : n + ' in') + ' of natural snow';
-      out.more = 'NOAA’s estimate for the middle of the ski area. Runs with man-made snow can have more';
+      out.more = 'From the latest map NOAA has published for the middle of the ski area. Runs with man-made snow can have more';
     };
     out.format();
     return out;
@@ -78,6 +88,9 @@ document.addEventListener('DOMContentLoaded', function () {
       }
       write();
       setInterval(write, 600000);                    // a page left open: "Now" does not stay for hours
-    }, function () { /* no signal or no reading: the line stays away */ });
+    }, function () {
+      p.textContent = 'USDA snow station: no current reading.';
+      p.hidden = false;
+    });
   });
 });
