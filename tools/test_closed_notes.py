@@ -97,6 +97,20 @@ for lines, want in CUT:
     assert recs.cuts(LINE, "") == want, (lines, want, recs.cuts(LINE, ""))
 print(f"closed stretches cut out: {len(CUT)} of {len(CUT)} cases right")
 
+# A BLM road record on the rest of a track must not hide a short closed stretch.
+for length, expected in ((20, (1, True)), (50, (0, False)), (400, (0, True))):
+    def piece(start, end, kind):
+        return {"geometry": {"type": "LineString", "coordinates": [[X, Y + m / br.KY] for m in (start, end)]},
+                "properties": {"kind": kind, "src": "B", "open": kind == "open"}}
+    roads = [piece(0, length, "closed"), piece(length, 1000, "open")]
+    br.layer = lambda layer, area=None: roads if layer == "roads_added" else []
+    records = br.Records()
+    assert br.track_record(records, LINE, "", 1, True) == expected, length
+
+# A short link with the first two thirds on a closure still carries the warning.
+br.layer = lambda layer, area=None: [piece(0, 15, "closed")] if layer == "roads_added" else []
+assert br.track_record(br.Records(), [[X, Y], [X, Y + 22 / br.KY]], "", None, False) == (0, False)
+
 # One closed road in pieces of several names: together they close it. Half of it closed, or one half that says something else, is only a warning
 SAID = "BLM: Closed to off-highway riding; only designated county roads and highways are open"
 half = lambda a, b, name, note: {"geometry": {"type": "LineString", "coordinates": LINE[a:b + 1]}, "properties": {"kind": "other", "src": "B", "name": name, "note": note}}

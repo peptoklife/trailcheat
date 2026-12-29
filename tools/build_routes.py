@@ -1228,6 +1228,31 @@ def say_spans(found):
         print(f"{areas.AREA}: {len(mine)} stretches of {what} inside roads that mostly lie elsewhere, {sum(mine) / 1609.344:.1f} miles")
 
 
+def track_record(recs, pts, name, rec, sure):
+    """Apply closures along a track even if a different part has an open BLM record."""
+    open_blm = rec is not None and recs.table[rec][0] == "B" and recs.table[rec][2:] == ["open", ""]
+    if not sure or rec is None or open_blm:
+        by, share, stretch = recs.closed_along(pts, name)
+        if share >= MAYBE and share * metres(pts) >= 50:       # nobody drives through without the closed part
+            rec, sure = by, True
+        elif rec is None and share > 0.5 and metres(pts) < 50:
+            # A short link can be mostly on a closure even when its midpoint misses it.
+            rec, sure = by, False
+        elif rec is None and stretch >= 200:                   # a short part of a long track: said
+            rec = by
+        elif rec is None and max(recs.own.values(), default=0) >= 30:      # shorter still, and surely of this track (Pipkin Cindercone Road, 59 m)
+            rec = max(recs.own, key=recs.own.get)
+        # An open record on one part must not hide a closure on another.
+        # A shorter stretch gets a warning, as for a track with no record.
+        elif open_blm and stretch >= 30 and recs.table[by][0] == "X":
+            rec, sure = by, False
+        if not sure and not (rec is not None and plainly_closed(recs.table[rec])):      # the same where only off-highway vehicles are kept off. A warning of a full closure stays: it is for cars too
+            by, share, _ = recs.closed_along(pts, name, closed_to_riding)
+            if share >= MAYBE and share * metres(pts) >= 50:
+                rec, sure = by, True
+    return rec, sure
+
+
 def build():
     in_town = areas.in_metro
     if areas.SWITZERLAND:                                     # there the towns are known by their outlines
@@ -1353,18 +1378,8 @@ def build():
         if rec is not None and recs.table[rec] == PAUSED:         # the park's own tracks and paths, also where only a part lies on its lines. A road with a name or a county number is everybody's
             sure = json.loads(plain_of[row])[0] in ("track", "path", "footway", "bridleway", "cycleway") or not called[name]
             rec = rec if sure else None
-        if NARROW.match(json.loads(plain_of[row])[0]) and not areas.SWITZERLAND and not areas.ONTARIO and not (sure and rec is not None):
-            by, share, stretch = recs.closed_along(pts, called[name])
-            if share >= MAYBE and share * metres(pts) >= 50:       # nobody drives through without the closed part
-                rec, sure = by, True
-            elif rec is None and stretch >= 200:                   # a short part of a long track: said
-                rec = by
-            elif rec is None and max(recs.own.values(), default=0) >= 30:      # shorter still, and surely of this track (Pipkin Cindercone Road, 59 m)
-                rec = max(recs.own, key=recs.own.get)
-            if not sure and not (rec is not None and plainly_closed(recs.table[rec])):      # the same where only off-highway vehicles are kept off. A warning of a full closure stays: it is for cars too
-                by, share, _ = recs.closed_along(pts, called[name], closed_to_riding)
-                if share >= MAYBE and share * metres(pts) >= 50:
-                    rec, sure = by, True
+        if NARROW.match(json.loads(plain_of[row])[0]) and not areas.SWITZERLAND and not areas.ONTARIO:
+            rec, sure = track_record(recs, pts, called[name], rec, sure)
         if sure and rec is not None and not areas.SWITZERLAND and not areas.ONTARIO and trail_beside(json.loads(plain_of[row])[0], called[name], recs.table[rec]):
             sure = False
         if rec is not None and recs.table[rec][0] == "A" and banned(tags_of[row]):
