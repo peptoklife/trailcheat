@@ -104,6 +104,11 @@ CLASS = {0: ("Not for motor vehicles", None), 51: ("Foot and horse only: no moto
          15: ("Other road, use not stated", ""), 16: ("Other road, part of the year, use not stated", ""),
          90: ("No designation: who may use it is not known", ""), 30: ("Long-distance route: see each road on it", "")}
 NOT_MOTOR = "Not for motor vehicles"
+def no_motors(name, said):
+    """Do the name or the first words of a record say that the whole trail is without motors? "Becomes non-motorized before the lake" does not."""
+    return bool(re.search(r"\((bikes?|foot|pedestrians?|hik(ers?|ing)|non)[ -](only|motorized)\)", name or "", re.I) or re.match(r"\s*(shared )?non-?motorized\b", said or "", re.I))
+
+
 RANK = {None: 0, SINGLE: 1, NARROW: 2, WIDE: 3, ALL: 4}
 # Ranger districts whose motor routes the Forest Service's national data does not hold at all (counted 26 Dec 2026: Salmon River,
 # Red River, Moose Creek and Hells Canyon 0 to 7 percent, every other one nearly all). Only there may this list say which machines a
@@ -164,7 +169,8 @@ def shut_words(some):
     return ". ".join(f"Closed {f(a)} - {f(b)}" for a, b in spans(YEAR - some))
 
 
-SEASONS = {"car": ("Season_Auto", "Season_Jeep"), "utv": ("Season_UTV",), "atv": ("Season_ATV",), "motorcycle": ("Season_Motorcycle",)}
+OWN = {"car": "auto", "jeep": "jeep", "wide": "jeep", "utv": "utv", "atv": "atv", "motorcycle": "motorcycle"}      # whose column of this list holds a machine's dates
+LETTERS = {"car": "c", "jeep": "c", "wide": "c", "atv": "au", "utv": "u", "motorcycle": "m"}                         # as p.bars in js/vehicles.js
 
 
 def clean(v):
@@ -198,6 +204,8 @@ def slice_():
         kind = int(p["SYMBOL"]) if p.get("SYMBOL") is not None else -1
         if not keep or kind == 30 or kind not in CLASS:
             continue                    # 30: a long-distance route drawn over the roads it follows
+        if CLASS[kind][1] is not None and no_motors(p["NAME"], p["Narrative"]):
+            kind = 0                    # the class says motors, its own words say none: the stricter of the two (#102 Rim in Boise, 28 Dec 2026)
         row = {"kind": kind, "id": clean(p["ID"]), "name": clean(p["NAME"]), "who": clean(p["JURISDICTION"]), "office": clean(p["OFFICE"]),
                "said": clean(p["Narrative"])}
         for k in ("Season_NonMotor", "Season_Auto", "Season_Jeep", "Season_UTV", "Season_ATV", "Season_Motorcycle"):
@@ -311,7 +319,7 @@ class Join:
         """The strictest of the classes along the line, and the days all of them are open: {kind, use, open, unread, state, said, who, office}"""
         known = [p for p in rows if CLASS[p["kind"]][1] != ""]
         out = {"state": " / ".join(dict.fromkeys(CLASS[p["kind"]][0] for p in rows))[:150], "said": next((p["said"] for p in rows if p.get("said")), "")[:260],
-               "use": "", "open": YEAR, "unread": False, "who": rows[0].get("who", ""), "office": rows[0].get("office", "")}
+               "use": "", "open": YEAR, "days": dict.fromkeys(OWN, YEAR), "wide_no": False, "unread": False, "who": rows[0].get("who", ""), "office": rows[0].get("office", "")}
         if not known:
             return out
         legal = any(CLASS[p["kind"]][1] == "legal" for p in known)
@@ -326,13 +334,20 @@ class Join:
             texts = [p[k] for k in mine if p.get(k)]
             if not texts and p["kind"] in (2, 4, 6, 8, 10, 19):
                 out["unread"] = True                  # "seasonal", and no dates
+            both = YEAR                               # the days on which every machine of this row may go
             for t in texts:
                 d = days(t)
                 if d is None:
                     out["unread"] = True
                     out["words"] = t                  # such as 'OHVs over 50" prohibited' where the dates stand
                 else:
-                    out["open"] = out["open"] & d
+                    both = both & d
+            out["open"] = out["open"] & both
+            for k, column in OWN.items():             # each machine by its own dates; where it has none, the days all the others have
+                own = days(p[column]) if column in mine and p.get(column) else None
+                out["days"][k] = out["days"][k] & (both if own is None else own)
+            if "utv" in mine and p.get("utv") and days(p["utv"]) is None:
+                out["wide_no"] = True                 # words instead of dates, for the wide ones only
         # A closure for some hours is only in the words. The same form as in BLM's own notes.
         if re.search(r"3/25\s*-\s*5/15", out["said"]) and re.search(r"5\s*am to 9\s*am", out["said"]):
             out["hours"] = "Closed March 25 - May 15 5:00AM - 9:00AM"
@@ -358,7 +373,7 @@ class Join:
         if not rows:
             return
         self.tally("mvum matched")
-        v, was, before = self.verdict(rows), {}, p.get("differ")                      # before: fetch_mvum.against() found a newer record
+        v, was, apart, before = self.verdict(rows), {}, [], p.get("differ")                      # before: fetch_mvum.against() found a newer record
         if v["use"] == "":
             return
         lets = {None: (), "legal": ("car", "motorcycle"), SINGLE: ("motorcycle",), NARROW: ("motorcycle", "atv"), WIDE: ("car", "motorcycle", "atv"), ALL: ("car", "motorcycle", "atv")}[v["use"]]
@@ -367,8 +382,11 @@ class Join:
             have = days(old) if old else frozenset()
             if have is None:
                 continue
-            new = have if ("car" if k in ("jeep", "wide") else k) in lets else frozenset()
-            new = new & v["open"]
+            mine = v["days"][k] if ("car" if k in ("jeep", "wide") else k) in lets else frozenset()
+            if have and mine and len(have & mine) <= 3:      # not one day in common: one of the two has its dates turned round. Nobody here knows which, so neither "open" nor "closed"
+                apart.append((k, old, dated(mine) or "other days"))
+                continue
+            new = have & mine
             # one day more or less at the end of a season is a way of writing, not another rule
             if len(have - new) > 3:
                 text = dated(new) if new else ""
@@ -393,7 +411,23 @@ class Join:
             p["differ"] = "The Forest Service's data lists " + ", ".join(
                 {"car": "cars", "jeep": "jeeps, SUVs and pickups", "wide": "4x4s over 50 inches", "motorcycle": "motorcycles", "atv": "ATVs"}[k] + (" all year" if t == "01/01-12/31" else " " + t.replace("-", " to ").replace(",", " and ")) for k, t in was.items()
             ) + ". Idaho Parks lists less. The stricter is shown."
-        if before and p["differ"] != before:
+        doubt = {c for k, *_ in apart for c in LETTERS[k]}
+        if p.get("atv") and v["use"] in (WIDE, ALL) and (v["wide_no"] or len((days(p["atv"]) or frozenset()) - v["days"]["utv"]) > 3):
+            if "u" not in doubt:
+                utvs = "only up to a width, or not at all" if v["wide_no"] or not dated(v["days"]["utv"]) else "only " + dated(v["days"]["utv"]).replace("-", " to ").replace(",", " and ")
+                p["differ"] = ((p["differ"] + " ") if p.get("differ", before) != before else "") + f"UTVs go by the days for ATVs here, but Idaho Parks lets them in {utvs}. Ask the ranger district before you go."
+            doubt.add("u")                           # the Forest Service has no word for UTVs (they go where ATVs go), this list has: fewer days, or none
+        if apart:
+            self.tally("mvum: dates that share no day")
+            self.told(p, v)
+            named = {"car": "cars", "jeep": "jeeps, SUVs and pickups", "wide": "4x4s over 50 inches", "motorcycle": "motorcycles", "atv": "ATVs"}
+            say = lambda t: t.replace("-", " to ").replace(",", " and ")
+            p["differ"] = ((p["differ"] + " ") if was or p.get("differ", before) != before else "") + "The dates for " + ", ".join(
+                f"{named[k]} share no day: the Forest Service's data has {say(a)}, Idaho Parks {say(b)}" for k, a, b in apart) + ". One of the two may be turned round. Ask the ranger district before you go."
+        if doubt:
+            self.told(p, v)
+            p["doubt"] = "".join(c for c in "cmau" if c in doubt)      # barred() in js/vehicles.js, bars() in build_routes.py: dashed, "not certain"
+        if before and p.get("differ") != before:
             p["differ"] = before + " " + p["differ"]
         if v["unread"] and p.get("atv", "") + p.get("motorcycle", "") + p.get("car", ""):      # a season nobody can read must not pass in silence
             self.tally("mvum: a limit of this list that has no readable dates")

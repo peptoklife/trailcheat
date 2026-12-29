@@ -44,8 +44,8 @@ KEEP = {
     # note: BLM's own words where it limits a route. open: BLM lists it as open to every motor vehicle. off: on BLM ground where only listed
     # routes may be driven, and not listed. differs: OpenStreetMap says closed or private. via: whose land a route on BLM's list crosses where that list does not speak (state S, private P, other O), or B: a gap in the list. also, part, about, url: trail_names.py
     "roads_added": ["mnr", "kind", "id", "name", "note", "open", "off", "differs", "via", "also", "part", "about", "url", "nameby", "by", "hike", "park", "src", "state", "said", "differ"],
-    "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "jeep", "wide", "undated", "park", "part", "about", "url", "state", "said", "differ", "state_trail", "state_off"],
-    "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "jeep", "wide", "undated", "park", "part", "about", "url", "state", "said", "differ", "state_trail", "state_off"],
+    "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "jeep", "wide", "undated", "park", "part", "about", "url", "state", "said", "differ", "doubt", "state_trail", "state_off"],
+    "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv", "jeep", "wide", "undated", "park", "part", "about", "url", "state", "said", "differ", "doubt", "state_trail", "state_off"],
     "trails": ["uses", "org", "web", "onroad", "line", "name", "wilderness", "motor", "unsure", "shut", "rating", "use", "note", "via", "by", "also", "part", "about", "url", "level", "nameby", "vehicle", "status", "park", "closed_on", "listed", "src", "state", "said", "differ", "ebike"],   # listed: the line itself comes from the list of the agency that runs it; ebike: tools/ebikes.py; use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
     "wilderness": ["name"],
     "creeks": ["name"],

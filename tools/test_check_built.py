@@ -27,6 +27,14 @@ with tempfile.TemporaryDirectory() as root:
     index = os.path.join(root, "layers", "areas.json")
     lines(source, old), lines(layer, old), lines(kept, old)
     assert check_built.problems("x") == ([], ["built before 28 Dec 2026: no list of the source files it was built from"])
+    said, state = os.path.join(root, "layers", "x", "roads_added.json"), check_built.row        # the words of the West Mojave's court order: in California only
+    with open(said, "w") as f:
+        json.dump({"features": [{"properties": {"note": "BLM: Closed to off-highway riding; only designated county roads and highways are open"}}]}, f)
+    for states, bad in ((["CA", "NV"], 0), (["NV"], 1), (["OR"], 1)):
+        check_built.row = lambda area, states=states: {"id": "x", "states": states}
+        assert len([w for w in check_built.problems("x")[0] if "outside California" in w]) == bad, states
+    check_built.row = state
+    os.remove(said)
     check_built.note("x", check_built.sums("x"))
     check_built.note("x", check_built.sums("x"), "routes")
     assert check_built.problems("x") == ([], [])

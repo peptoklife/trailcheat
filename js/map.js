@@ -167,7 +167,13 @@
     { id: 'roads', label: 'Roads', on: true,
       samples: [S('roadMain'), S('roadOpen'), S('roadClosed'), S('roadUnclear'), S('roadOther')] },
     { id: 'mvum', label: 'Motor vehicle routes (MVUM)', on: true,
-      note: 'The national forests, but none for the Wallowa-Whitman and the Malheur (Baker City, La Grande, John Day, Burns), and almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis) and the Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), the Modoc (Alturas, Cedarville, Adin, Tulelake) and the Six Rivers (Gasquet, Orleans, Willow Creek, Mad River) in California, none for the Angeles (the San Gabriel Mountains) there, and almost no roads for the Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches) and almost none for the Tonto (Payson, Cave Creek, Four Peaks, the Superstition Mountains, Globe) and the Apache-Sitgreaves (the White Mountains and the Mogollon Rim east of Payson) in Arizona. In the Black Hills most trails drawn in the “special” color are for vehicles 62 inches wide or less. Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
+      note: 'A missing route may be open or closed. Check the official MVUM.',
+      forests: [
+        'No records here for Wallowa-Whitman or Malheur (Baker City, La Grande, John Day, Burns), or Angeles (the San Gabriel Mountains).',
+        'Very few records for Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima, Ennis), Custer Gallatin (Bozeman, Big Sky, Livingston, West Yellowstone), Modoc (Alturas, Cedarville, Adin, Tulelake) and Six Rivers (Gasquet, Orleans, Willow Creek, Mad River).',
+        'Very few roads for Okanogan-Wenatchee (Winthrop, Chelan, Leavenworth, Cle Elum, Naches). Very few records for Tonto (Payson, Cave Creek, Four Peaks, the Superstition Mountains, Globe) and Apache-Sitgreaves (the White Mountains and the Mogollon Rim east of Payson).',
+        'In the Black Hills most trails in the “special” color are for vehicles 62 inches wide or less. Dashed means seasonal. Tap a route for dates.'
+      ],
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
     { id: 'trails', label: 'Trails', on: true, samples: [S('trailHiking'), S('trailMountain'), S('trailAlpine'), S('trailFerrata'), S('trailUnsigned'), S('trailWilderness'), S('trailMotor'), S('trailMotorName'), S('trailOther'), S('trailShut')] },
     { id: 'closures', label: 'Closures', on: true,
@@ -645,6 +651,17 @@
       var failure = names.length && failed[g.id];
       if (pending) loading.push(g.id);
       if (failure) missing.push(g.id);
+      if (g.id === 'mvum' && $('mvum-note')) {
+        var empty = seen.length && !cellRequest && !areasLost && !cellFailed && !failure && !pending &&
+          seen.every(function (a) {
+            return SOURCES.mvum.every(function (name) {
+              return a.files.indexOf(name) < 0 || got[a.id + '/' + name] === 'here' &&
+                parts[name] && parts[name][a.id] && !parts[name][a.id].length;
+            });
+          });
+        var warning = empty ? 'No MVUM routes in these areas. Check the official map for open or closed routes.' : g.note;
+        if ($('mvum-note').textContent !== warning) $('mvum-note').textContent = warning;
+      }
       var status = $('failed-' + g.id);
       if (!status) return;
       status.hidden = !pending && !failure;
@@ -1462,11 +1479,15 @@
   }
 
   function setGroup(id, on) {
-    if (on && failed[id]) {
-      failed[id] = false;
-      markFailed(id, false);
-      Object.keys(got).forEach(function (k) { if (got[k] === 'failed' && SOURCES[id].indexOf(k.split('/')[1]) >= 0) delete got[k]; });
-      if (AREAS) fill(); else loadAreas();
+    if (on) {
+      if (failed[id]) {
+        failed[id] = false;
+        markFailed(id, false);
+        if (!AREAS) loadAreas();
+      }
+      Object.keys(got).forEach(function (k) {
+        if ((got[k] === 'failed' || got[k] === 'no signal') && SOURCES[id].indexOf(k.split('/')[1]) >= 0) delete got[k];
+      });
     }
     if (on && !loaded[id]) {
       // Keep the drawing order even when a layer is switched on late.
@@ -2276,7 +2297,7 @@
 
   // ---- Coordinates of any spot: right-click, or press and hold on a phone -----
   // Worked out on this device from the map itself. Nothing is sent anywhere.
-  var spot = null, mine = null, hold = null, holdAt = null, heldAt = 0;
+  var spot = null, mine = null, hold = null, holdAt = null, heldAt = 0, spotSerial = 0;
   var sharedDismissed = false;
   // The maps on downloads.html and the area each one covers (west, south, east, north).
   // Keep in step with downloads.html when a sheet is published.
@@ -2445,6 +2466,7 @@
     // Acres: the mountain's own page says over 500
     { id: 'snow-king', name: 'Snow King', state: 'WY', acres: 500, at: 'ski/snow-king/', box: [-110.77138, 43.45607, -110.74597, 43.47528], report: 'https://snowkingmountain.com/' },
     { id: 'terry-peak', name: 'Terry Peak', state: 'SD', acres: 600, at: 'ski/terry-peak/', box: [-103.84116, 44.3257, -103.82229, 44.34016], report: 'https://terrypeak.com/trails-lifts' },
+    { id: 'swain', name: 'Swain', state: 'NY', at: 'ski/swain/', box: [-77.86444, 42.46916, -77.84853, 42.47671], report: 'https://swain.com/trail-report/' },
     // Acres: the ski area outline on OpenStreetMap (way 1274871384), measured. No snow station within 5 miles, no page with what is open
     { id: 'wasatch-peaks-ranch', name: 'Wasatch Peaks Ranch', state: 'UT', closed: 'Private: members and their guests only. No public access.', acres: 1550, at: 'ski/wasatch-peaks-ranch/', box: [-111.8529, 41.0829, -111.8061, 41.1082] }];
   // Backcountry maps (tools/import_backcountry.py): not ski areas, no patrol. beside: the ski areas whose card links to it. warnTo: the ground of the winter warning, where it is more than the map's box.
@@ -2812,6 +2834,7 @@
     if (tower) { lngLat = tower.middle; point = map.project(lngLat); }
     if (standing() && !tower && window.BCM.stand.skyAt(point || map.project(lngLat))) return;
     if (pin && pin.getPopup().isOpen()) pin.getPopup().remove();  // a newer tap supersedes a pending Search card
+    spotSerial++;
     var text = lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6);
     var el = given ? given() : whatIs({ lngLat: lngLat, point: point || map.project(lngLat), tower: tower && tower.f });
     window.BCM.tapped = { lngLat: lngLat, source: el && el._source, props: el && el._props };      // js/offline.js: "Save this area" starts here
@@ -2837,6 +2860,22 @@
     if (window.BCM.permits) window.BCM.permits.show(el, lngLat, el._search || el._props, el._search ? 'search' : el._source, function () { if (spot && spot.getElement().contains(el)) fitMenu(); });
     else noRules(el, early);
     if (early) document.addEventListener('DOMContentLoaded', redo, { once: true });
+    if (window.BCM.loadTools && !window.BCM.toolsReady) {
+      window.BCM.loadTools().then(function () {
+        if (spot !== selected) return;
+        if (!el.querySelector('details[open]')) { redo(); return; }
+        // Preserve open details while the remaining actions arrive.
+        var late = document.createElement('div');
+        actionButtons(late, aboutSpot, closeSpot);
+        Array.from(late.children).forEach(function (button) {
+          var icon = button.dataset.icon;
+          if (el.querySelector('[data-icon="' + icon + '"]')) return;
+          (icon === 'trip' ? acts : extras).appendChild(button);
+        });
+        if (extras.children.length && !more.parentNode) el.appendChild(more);
+        fitMenu();
+      });
+    }
     if (cell) row(el, 'Cell coverage', cell);
     careHere(el, lngLat);
     if (window.BCM.fires) row(el, 'Active fires', window.BCM.fires.at(lngLat, el._props));
@@ -2844,6 +2883,12 @@
     var orders = window.BCM.orders && window.BCM.orders.box(lngLat);        // js/forest-orders.js: the same
     var county = window.BCM.county && window.BCM.county.box(lngLat);        // js/county-closures.js: the same
     [orders, shut, county].forEach(function (b) { if (b) el.insertBefore(b, el.querySelector('h3') ? el.querySelector('h3').nextSibling : el.firstChild); });
+    // A tap on the ground or a road gets the same private-area warning
+    // as a ski badge, before directions and trip actions are decided.
+    var resorts = SKI.filter(function (s) {
+      return el.getAttribute('data-ski') === s.id || lngLat.lng >= s.box[0] && lngLat.lng <= s.box[2] && lngLat.lat >= s.box[1] && lngLat.lat <= s.box[3];
+    });
+    resorts.forEach(function (s) { closedFirst(el, s); });
     var first = el.querySelector('.first-word');
     if (first && el.querySelector('h3')) el.insertBefore(first, el.querySelector('h3').nextSibling);      // before any list of closures: the first thing to read
     winterHere(el, lngLat);          // before the buttons
@@ -2855,16 +2900,33 @@
     drop.textContent = 'Drop a marker';
     drop.addEventListener('click', function () { if (spot) spot.remove(); addMark(lngLat); });
     acts.appendChild(drop);
-    if (window.BCM && window.BCM.stand) {
+    if (window.BCM && (window.BCM.stand || window.BCM.loadTools)) {
       var look = document.createElement('button');
       look.type = 'button';
       look.dataset.icon = 'eye';
       look.className = 'copy';
       look.textContent = 'Look around';
-      look.addEventListener('click', function () { if (spot) spot.remove(); window.BCM.stand.here(lngLat); });
+      look.addEventListener('click', function () {
+        function start() {
+          if (!window.BCM.stand || !window.BCM.heights || !spot) return;
+          // The card can be redrawn while the tools arrive. Keep the tap
+          // if the new card still belongs to the place the visitor chose.
+          var at = spot.getLngLat();
+          if (at.lng !== lngLat.lng || at.lat !== lngLat.lat) return;
+          spot.remove();
+          window.BCM.stand.here(lngLat);
+        }
+        if (window.BCM.stand && window.BCM.heights) start();
+        else if (window.BCM.loadTools) {
+          look.textContent = 'Loading…';
+          window.BCM.loadTools().then(start);
+        }
+      });
       acts.appendChild(look);
     }
-    actionButtons(acts, function () { return { lngLat: lngLat, name: '', source: el._source, props: el._props || {}, closed: !!first }; }, function () { if (spot) spot.remove(); });
+    function aboutSpot() { return { lngLat: lngLat, name: '', source: el._source, props: el._props || {}, closed: !!first }; }
+    function closeSpot() { if (spot) spot.remove(); }
+    actionButtons(acts, aboutSpot, closeSpot);
     var more = document.createElement('details'), title = document.createElement('summary');
     title.textContent = 'More';
     var extras = document.createElement('div');
@@ -2880,10 +2942,7 @@
     if (last && last.parentNode === el) last.after(acts);
     more.append(title, extras);
     if (extras.children.length) el.appendChild(more);
-    SKI.filter(function (s) {
-      return el.getAttribute('data-ski') === s.id || lngLat.lng >= s.box[0] && lngLat.lng <= s.box[2] && lngLat.lat >= s.box[1] && lngLat.lat <= s.box[3];
-    }).forEach(function (s, i, all) {
-      closedFirst(el, s);
+    resorts.forEach(function (s, i, all) {
       var a = document.createElement('a');
       a.className = 'copy ski';
       a.href = s.at;
@@ -2992,7 +3051,7 @@
         dy = top - Math.max(minimum, Math.min(top, h - menu.offsetHeight - 12));
       }
       if (Math.abs(dx) + Math.abs(dy) > 1) {
-        map.panBy([dx, dy], { duration: 200 });
+        map.panBy([dx, dy], { duration: 200 }, { spotPan: true });
         if (map.isMoving()) map.once('moveend', checkMenu);
         else checkMenu();
       } else checkMenu();
@@ -3205,6 +3264,19 @@
       n.className = 'layer-note';
       n.textContent = g.note;
       sec.appendChild(n);
+      if (g.forests) {
+        n.id = 'mvum-note';
+        var details = document.createElement('details'), summary = document.createElement('summary');
+        details.className = 'layer-note forest-list';
+        summary.textContent = 'Which forests?';
+        details.appendChild(summary);
+        g.forests.forEach(function (text) {
+          var line = document.createElement('p');
+          line.textContent = text;
+          details.appendChild(line);
+        });
+        sec.appendChild(details);
+      }
     }
     if (g.pick) {
       var picks = document.createElement('div');
@@ -3966,11 +4038,11 @@
     more.textContent = label;
     more.addEventListener('click', function () {
       if (window.BCM.measuring || window.BCM.busy) return;      // the taps belong to the measuring line, or to sun and shade
-      var since = Date.now();
+      var since = Date.now(), serial = spotSerial;
       if (!map.getBounds().contains(lngLat)) map.easeTo({ center: lngLat });       // the map was moved on: back to the pin
       more.disabled = true;
       (function open() {                       // the map may still be on its way there, and the trail or badge not drawn yet
-        if (pin !== marker || !marker.getPopup().isOpen() || window.BCM.measuring || window.BCM.busy) { more.disabled = false; more.textContent = label; return; }
+        if (serial !== spotSerial || pin !== marker || !marker.getPopup().isOpen() || window.BCM.measuring || window.BCM.busy) { more.disabled = false; more.textContent = label; return; }
         var at = map.isMoving() ? null : onLine(lngLat, name), waits = map.isMoving() || !at && (Date.now() - since < 1000 || !map.loaded() || layersComing());
         if (waits && Date.now() - since < 8000) { more.textContent = 'Loading\u2026'; setTimeout(open, 250); return; }
         more.disabled = false; more.textContent = label;
@@ -4083,6 +4155,7 @@
     showFind(false);
     if (spot) spot.remove();
     var at = new maplibregl.LngLat(b.point[0], b.point[1]), told = false, tell = function () { if (!told && !spot && map.getBounds().contains(at)) coords(at, null, function () { return backcountrySays(b); }); told = true; };
+    if (toRegion(at)) direct = true;
     map.stop();
     map.once('moveend', function () { map.once('idle', tell); setTimeout(tell, 6000); });
     map[direct ? 'jumpTo' : 'flyTo']({ center: b.point, zoom: 12.5 });

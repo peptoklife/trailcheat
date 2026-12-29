@@ -127,11 +127,20 @@
     return Math.hypot(Math.max(0, x[0] - r[2], r[0] - x[2]) * k, Math.max(0, x[1] - r[3], r[1] - x[3])) < B.skiReach * B.skiKeep;
   };
   // At a ski resort: its lifts, buildings and trees (js/ski3d.js), loaded with the first look there and never without 3D.
-  var asked = false;
+  var asked = false, waitingForHeights = false;
   function resort() {
     if (!on || asked || !B.ski || map.getZoom() < 11.8) return;
     var c = map.getCenter();
     if (!B.ski.some(function (s) { return B.skiAway(s, c) < B.skiReach; })) return;
+    if (!B.heights) {
+      if (waitingForHeights || !B.loadTools) return;
+      waitingForHeights = true;
+      B.loadTools().then(function () {
+        waitingForHeights = false;
+        if (B.heights) resort();                    // check the current view again
+      });
+      return;
+    }
     asked = true;
     var s = document.createElement('script');
     s.src = 'js/ski3d.js';
