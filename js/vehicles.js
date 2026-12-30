@@ -509,6 +509,7 @@ var VEHICLES = (function () {
   }
   function rowText(layer, p, kind, r) {      // one machine of a BLM or state trail or road
     var y = r.why, inches = widthText(p.note, p.use === 'ATV trail' ? 50 : 999), more = (y.width ? ', ' + inches : '') + (y.unread ? ', with a limit: read it below' : '');
+    if (kind === 'utv' && r.v === 'no' && y.width && p.use === 'ATV trail' && /only vehicles under (50|60) inches wide/i.test(p.note || '')) return 'not listed for UTVs over 50 inches';
     if (r.v === 'closed') return y.never ? 'closed: read the limit below' : y.name ? 'closed ' + r.day.text + ', by its name' : y.dates ? closedText(p.note, r.day.d, r.day.text, function (days) { return verdict(layer, p, kind, days); }) : y.wilderness ? 'closed: in wilderness' : y.order ? 'closed ' + r.day.text + ', by order' : 'closed by its record';
     if (r.v === 'no') return RIDING.test(p.note || '') && kind !== 'car' ? 'closed to off-highway riding' : y.width ? inches : y.ask && p.park !== 'hatfield' ? 'BLM lists this for ATVs; not listed for a UTV over 50 inches: ask the field office about the width' : y.street && (USES.motorcycle.indexOf(p.use) >= 0 || !p.use) ? 'only if street legal' + (y.unread ? ', with a limit: read it below' : '') : 'not listed';
     if (RIDING.test(p.note || '')) return 'closed to recreation here too: read it below';
