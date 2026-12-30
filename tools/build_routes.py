@@ -640,6 +640,7 @@ CLOSES = re.compile(r"\bclos(ed|ure)\b|\bimpassable\b|\bno bicycles\b", re.I)   
 class Records:
     def __init__(self, park_closed=False):
         self.table, self.grid, self.number, self.shuts = [], {}, [], []
+        self.widths = set()
         self.short = set()                      # the pieces of closed lines that are shorter than PART as a whole
         ids = {}
 
@@ -648,6 +649,9 @@ class Records:
             i = ids.setdefault(json.dumps([row, number, shuts]), len(ids))
             if i == len(self.table):
                 self.table.append(row)
+                if row[0] == "B" and row[2] == "UTV trail" and re.fullmatch(
+                        r"BLM: Only vehicles (under \d+ inches wide|\d+ inches wide or less)", row[3]):
+                    self.widths.add(i)
                 self.number.append(number)
                 self.shuts.append(shuts or (row[3] if row[0] == "B" and CLOSES.search(row[3]) else ""))
             for line in lines(geometry):
@@ -1274,6 +1278,18 @@ def track_record(recs, pts, name, rec, sure):
             by, share, _ = recs.closed_along(pts, name, closed_to_riding)
             if share >= MAYBE and share * metres(pts) >= 50:
                 rec, sure = by, True
+    if rec is None and recs.widths:
+        # One width limit can span several named and unnamed pieces. Count
+        # each metre once and pass on a warning only, never a listing.
+        near = {}
+        for length, hits in recs.along(pts, recs.widths, ON_IT):
+            aligned = [i for i, (_, _, same) in hits.items() if same]
+            if aligned:
+                i = min(aligned, key=lambda k: hits[k][0])
+                near[i] = near.get(i, 0) + length
+        limits = {recs.table[i][3] for i in near}
+        if len(limits) == 1 and sum(near.values()) >= max(PART, MAYBE * metres(pts)):
+            return max(near, key=near.get), False
     return rec, sure
 
 

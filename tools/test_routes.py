@@ -321,6 +321,25 @@ for trail_name, use in [("Ridge Trail", "Motorcycle single track"), ("Creek Trai
     rec, sure = br.track_record(recs, line(), "Ridge Trail", rec, sure)
     assert sure and recs.table[rec][2] == use, recs.table[rec]
 
+# Named and unnamed pieces of a width limit cover only part of a track.
+# The planner should warn, without listing the whole track.
+for second, expected in [(66, True), (64, False)]:
+    features = []
+    for name, inches, start, end in [("", 66, 2, 5), ("Horse Heaven", second, 5, 8)]:
+        f = feature(0, name=name, src="B", use="UTV trail", motor=True,
+                    note=f"BLM: Only vehicles {inches} inches wide or less")
+        f["geometry"]["coordinates"] = line()[start:end]
+        features.append(f)
+    br.layer = lambda layer, area=None: features if layer == "trails" else []
+    recs = br.Records()
+    rec, sure = recs.match(line(), "")
+    assert rec is None
+    rec, sure = br.track_record(recs, line(), "", rec, sure)
+    assert not sure and (rec is not None) == expected
+    if expected:
+        assert recs.table[rec][3] == "BLM: Only vehicles 66 inches wide or less"
+    assert br.track_record(recs, line(50), "", None, False) == (None, False)
+
 # An opening on most of a track does not cover a shortcut in the middle.
 for gap, expected in [(50, False), (200, True)]:
     road = feature(0, name="Ridge Road", src="B", open=True, kind="open")
