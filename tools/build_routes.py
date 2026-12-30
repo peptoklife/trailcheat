@@ -1292,6 +1292,33 @@ def barred_track_segments(ways):
     return blocked
 
 
+def restrict_park_vehicles(edges, place, rows):
+    """Arches and Canyonlands prohibit ATVs and UTVs throughout the parks.
+    An OSM edge can have no matching road record, including at a parking lot.
+    An edge crossing a park boundary cannot be driven through. A road that
+    only touches the boundary at a junction remains available."""
+    if not areas.UTAH:
+        return
+    import utah
+    from shapely.geometry import LineString, shape
+    from shapely.ops import unary_union
+    from shapely.prepared import prep
+    parks = [shape(f["geometry"]) for f in layer("land")
+             if f["properties"].get("kind") == "National Park Service land"
+             and f["properties"].get("name") in {name + " National Park" for name in utah.PARKS}]
+    if not parks:
+        return
+    boundary = unary_union(parks)
+    inside_park = prep(boundary)
+    by_row = {i: json.loads(key) for key, i in rows.items()}
+    for edge in edges:
+        line = LineString([place[n][:2] for n in edge[2]])
+        if inside_park.intersects(line) and boundary.intersection(line).length > 0:
+            kind, tags = by_row[edge[3]]
+            key = json.dumps([kind, {**tags, "noatv": "both"}])
+            edge[3] = rows.setdefault(key, len(rows))
+
+
 def build():
     in_town = areas.in_metro
     if areas.SWITZERLAND:                                     # there the towns are known by their outlines
@@ -1465,6 +1492,8 @@ def build():
             ways_at[n] = ways_at.get(n, 0) + 1
     edges = mend([e for e in edges if not (e[3] in towny and in_town(place[e[0]]) and min(ways_at[e[0]], ways_at[e[1]]) == 1
                                            and metres([place[n][:2] for n in e[2]]) < 150)], oneways, kept)
+
+    restrict_park_vehicles(edges, place, rows)
 
     def grid(p):
         return round(p[0] * ROUND), round(p[1] * ROUND)
