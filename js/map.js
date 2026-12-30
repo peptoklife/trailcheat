@@ -3330,6 +3330,18 @@
         return f.layer.type === 'line' && f.properties.name && bare(f.properties.name) === bare(e.preferredLine);
       }) || top;
     }
+    // A nearby unnamed path can be first in the tile even when the tap is on a named hike.
+    // Only break that tie for an ordinary path with no access information of its own.
+    if (!e.preferredLine && !standing() && top.layer.id === 'trails-other' && !top.properties.name &&
+        !top.properties.note && !top.properties.use && !top.properties.status && !top.properties.state &&
+        !top.properties.vehicle && !top.properties.park && !top.properties.by && !top.properties.wilderness) {
+      var best = Math.min(2, dotsTo(e.point, top) - 1);
+      spotHits.forEach(function (f) {
+        if (f.layer.id !== 'trails-other' || !f.properties.name) return;
+        var distance = dotsTo(e.point, f);
+        if (distance < best) { top = f; best = distance; }
+      });
+    }
     // A lot counts as private when its middle lies outside the public land on record: at this very spot the land record itself knows better.
     var ours = land && land.properties.kind !== 'Private land', split = !!(lot && lot.properties.private && ours);
     var isPrivate = !!(lot && lot.properties.private && !ours);        // private, and no public land on record at the spot
