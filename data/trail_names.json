@@ -3356,9 +3356,10 @@
     {
      "name": "Tower Arch",
      "kind": "hike",
-     "about": "Park entrance fee.",
-     "url": "https://www.nps.gov/arch/planyourvisit/physical-mobility.htm",
+     "about": "Park entrance fee. The main trail is 2.6 miles round trip with steep sandy climbs. Reaching the trailhead takes 8 miles on unpaved roads. Expect little shade and possible gaps in cell service.",
+     "url": "https://www.nps.gov/places/tower-arch-trail.htm",
      "pages": [
+      ["https://www.nps.gov/places/tower-arch-trail.htm", "2026-12-30"],
       ["https://www.utah.com/destinations/national-parks/arches-national-park/things-to-do/hiking/tower-arch/", "2026-12-26"],
       ["https://www.nps.gov/arch/planyourvisit/physical-mobility.htm", "2026-12-26"]
      ]
@@ -3389,9 +3390,10 @@
       "Balanced Rock Trail"
      ],
      "kind": "hike",
-     "about": "Park entrance fee.",
-     "url": "https://www.nps.gov/arch/planyourvisit/physical-mobility.htm",
+     "about": "Park entrance fee. The 0.3 mile round trip starts on a flat paved path. The loop continues over uneven rock and steps. Climbing Balanced Rock is prohibited.",
+     "url": "https://www.nps.gov/places/balanced-rock-viewing-area.htm",
      "pages": [
+      ["https://www.nps.gov/places/balanced-rock-viewing-area.htm", "2026-12-30"],
       ["https://www.utah.com/destinations/national-parks/arches-national-park/things-to-do/hiking/balanced-rock-trail/", "2026-12-26"],
       ["https://www.nps.gov/arch/planyourvisit/physical-mobility.htm", "2026-12-26"]
      ]
@@ -3438,9 +3440,10 @@
       "Sand Dune Arch Trail"
      ],
      "kind": "hike",
-     "about": "Park entrance fee.",
-     "url": "https://www.nps.gov/arch/planyourvisit/physical-mobility.htm",
+     "about": "Park entrance fee. Allow 0.4 mile round trip through deep sand. Climbing or jumping from the arch is prohibited.",
+     "url": "https://www.nps.gov/places/sand-dune-arch-trail.htm",
      "pages": [
+      ["https://www.nps.gov/places/sand-dune-arch-trail.htm", "2026-12-30"],
       ["https://www.utah.com/destinations/national-parks/arches-national-park/things-to-do/hiking/sand-dune-arch-and-broken-arch/", "2026-12-26"],
       ["https://www.nps.gov/arch/planyourvisit/physical-mobility.htm", "2026-12-26"]
      ]
@@ -3451,9 +3454,10 @@
       "Broken Arch Trail"
      ],
      "kind": "hike",
-     "about": "Park entrance fee.",
-     "url": "https://www.nps.gov/arch/planyourvisit/physical-mobility.htm",
+     "about": "Park entrance fee. From Sand Dune Arch trailhead, the walk to Broken Arch and back is 1.2 miles. The 2.3 mile loop via the campground involves some scrambling.",
+     "url": "https://www.nps.gov/places/broken-arch-trail.htm",
      "pages": [
+      ["https://www.nps.gov/places/broken-arch-trail.htm", "2026-12-30"],
       ["https://www.utah.com/destinations/national-parks/arches-national-park/things-to-do/hiking/sand-dune-arch-and-broken-arch/", "2026-12-26"],
       ["https://www.nps.gov/arch/planyourvisit/physical-mobility.htm", "2026-12-26"]
      ]
