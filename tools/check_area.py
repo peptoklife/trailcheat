@@ -184,7 +184,7 @@ def readable(note):
                 return False
     if note.endswith("State record: Not for motor vehicles"):
         return True                   # meant to hide it
-    rest = re.sub(r"\b(BLM|State record|Park rule): |street-legal vehicles only(, no ATVs or UTVs)?|motor vehicles allowed, kinds not listed|motorcycles only|only vehicles \d+ inches wide or less", "", CLOSED.sub("", note), flags=re.I)
+    rest = re.sub(r"\b(BLM|State record|Park rule): |street-legal vehicles only(, no ATVs or UTVs)?|motor vehicles allowed, kinds not listed|motorcycles only|only vehicles \d+ inches wide or less|only vehicles under \d+ inches wide", "", CLOSED.sub("", note), flags=re.I)
     return not re.search(r"[a-z0-9]", rest, re.I)
 
 
