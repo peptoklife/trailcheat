@@ -3399,15 +3399,21 @@
     {
      "name": "The Windows",
      "lines": [
+      "Windows Loop",
+      "Windows Sand Loop",
+      "Windows",
+      "North Window",
+      "Turret Arch",
       "Windows Trail",
       "North Window Trail",
       "South Window Trail",
       "Turret Arch Trail"
      ],
      "kind": "hike",
-     "about": "Park entrance fee.",
-     "url": "https://www.nps.gov/arch/planyourvisit/physical-mobility.htm",
+     "about": "Park entrance fee. The National Park Service lists 1 mile round trip for the main walk to North Window, South Window and Turret Arch. The longer primitive return has fewer markers. No drinking water at the trailhead.",
+     "url": "https://www.nps.gov/places/the-windows-section-trailhead.htm",
      "pages": [
+      ["https://www.nps.gov/places/the-windows-section-trailhead.htm", "2026-12-30"],
       ["https://www.utah.com/destinations/national-parks/arches-national-park/things-to-do/hiking/the-windows-trail/", "2026-12-26"],
       ["https://www.nps.gov/arch/planyourvisit/physical-mobility.htm", "2026-12-26"]
      ]
