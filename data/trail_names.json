@@ -607,6 +607,15 @@
      ]
     },
     {
+     "name": "Rusty Nail",
+     "kind": "4x4",
+     "about": "Difficult 4WD route with ledges and exposed drops. The 2023 BLM plan lists D1592A and D1592B as open. Utah draws the eastern stretch differently. Follow signs and check vehicle rules.",
+     "pages": [
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-30"],
+      ["https://rr4w.com/trail-details.cfm?trailid=71", "2026-12-30"]
+     ]
+    },
+    {
      "name": "Golden Spike",
      "also": [
       "Golden Spike 4x4"
