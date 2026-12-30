@@ -4148,7 +4148,27 @@
       });
     });
     // Many creeks share a name: the one nearest the middle of the map comes first
-    return out.sort(byMatch);
+    return uniqueHikes(out.sort(byMatch));
+  }
+
+  // The same hiking trail can have a search point in both squares at a border.
+  // Keep the first ranked copy, with its original area and point for the trail card.
+  function uniqueHikes(rows) {
+    var seen = new Map();
+    return rows.filter(function (o) {
+      var p = o.p;
+      if (p[1] !== 'Hiking trail') return true;
+      var earlier = seen.get(p[0]) || [];
+      if (earlier.some(function (q) {
+        if (q.a.id === o.a.id || String(q.a.states) !== String(o.a.states)) return false;
+        var x = q.a.box, y = o.a.box;
+        if (!x || !y || x[0] > y[2] || y[0] > x[2] || x[1] > y[3] || y[1] > x[3]) return false;
+        return Math.hypot(q.p[2] - p[2], q.p[3] - p[3]) < 0.003;
+      })) return false;
+      earlier.push(o);
+      seen.set(p[0], earlier);
+      return true;
+    });
   }
 
   function mark(lngLat, name, kind, box, area) {
@@ -4759,7 +4779,7 @@
         }
         return r.o;
       });
-      found = first.concat(found).slice(0, Math.max(40, first.length + 20));      // room for better ones that came later
+      found = uniqueHikes(first.concat(found)).slice(0, Math.max(40, first.length + 20));      // room for better ones that came later
     }
     if (loading && AREAS && !cells && !towns && !saysSki) ski = [];      // the town of that name may be on its way, and it comes first
     var skiAt = !gps && ski.length ? skiPlace(ski[0].ski, found, saysSki, late) : 0;
