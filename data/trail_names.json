@@ -1283,6 +1283,14 @@
      ]
     },
     {
+     "name": "Thompson Single Track",
+     "kind": "moto",
+     "about": "BLM lists 12 motorcycle-only sections. Only two short sections east of the main trail also list ATVs. Check each segment before riding.",
+     "pages": [
+      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-30"]
+     ]
+    },
+    {
      "name": "Enduro Loop",
      "lines": [
       "Enduro Loop",
