@@ -186,7 +186,7 @@ var VEHICLES = (function () {
   var MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
   var DAY = '(?:(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.? ?(\\d{1,2})(?:st|nd|rd|th)?|(\\d{1,2})/(\\d{1,2}))(?![\\d/])', SPAN = DAY + ' ?(?:-|to|through) ?(?:sunrise )?' + DAY;
   var HOURS = '( between \\d+ ?[ap]\\.?m\\.? and \\d+ ?[ap]\\.?m\\b\\.?| \\d+(?::\\d+)? ?[ap]\\.?m\\b\\.?(?: - \\d+(?::\\d+)? ?[ap]\\.?m\\b\\.?)?)?';
-  var WIDE = /only vehicles (\d+) inches wide or less|\bopen to (\d+) ?in(?:ch(?:es)?)? wide vehicles|(?:\blimited (?:by|to) )?\b(\d\d) ?(?:inches|in\b\.?|") ?(?:wide )?or less/gi;
+  var WIDE = /only vehicles (\d+) inches wide or less|\bopen to (\d+) ?in(?:ch(?:es)?)? wide vehicles|(?:\blimited (?:by|to) )?\b(\d\d) ?(?:inches|in\b\.?|") ?(?:wide )?or less|only vehicles under (\d+) inches wide/gi;
   // No motor vehicle at all, on any day. "Closed to motor vehicles from January 1 - April 30" is a closure with dates, read by spans()
   var NEVER = new RegExp(['impassable', 'closed to (?:public )?motor vehicles(?!,? ?(?:from|between|for)? ?' + SPAN + ')', 'not for motor vehicles', 'foot and horse only', 'not open to public driving', 'not driveable', '\\badmin(?:istrative)? use only', 'management use only',
     'limited to authorized\\/permitted user', '\\bno vehicles\\b', 'non-mechanized', 'e-bikes allowed with shared non-motorized use', 'state parks list it for (?:hikers|bicycles|horses)', 'closed by its travel plan', 'game retrieval only', 'hunter access in season only', 'tracked over-snow vehicles only', 'mountain bike trail', '\\blist(?:s it)?(?:, [^:]*)?: (?:for hikers|for horses|closed)', '^closed\\.?$'].join('|'), 'i');
@@ -246,9 +246,9 @@ var VEHICLES = (function () {
     if (Array.isArray(d)) { var all = d.map(function (n) { return limit(note, n, kind); }); return ['never', 'closed', 'not', 'unclear', 'width'].filter(function (w) { return all.indexOf(w) >= 0; })[0] || ''; }
     var not = false, unclear = false, tight = false, text = bare(note), room = { motorcycle: 0, atv: 50, utv: 51 }[kind];
     if (NEVER.test(text.trim())) return 'never';
-    text = text.replace(WIDE, function (all, a, b, c) {
-      var inches = +(a || b || c);
-      if (inches < (room === undefined ? 999 : room)) not = true;        // no car is known to fit
+    text = text.replace(WIDE, function (all, a, b, c, under) {
+      var inches = +(a || b || c || under);
+      if (inches < (room === undefined ? 999 : room) || under && inches === room) not = true;        // no car is known to fit
       else if (kind === 'utv') tight = true;
       return '';
     });
@@ -281,7 +281,7 @@ var VEHICLES = (function () {
     if (!rest || !rest.days) return now;
     var r = other(rest.on), y = r.why;
     if (r.v !== 'listed' && !(r.v === 'limited' && y.width && !y.unread)) return now + ', ask first about other days';
-    return now + (rest.part ? ', listed at all hours ' : ', listed ') + dates(rest.days) + (y.width ? ', only ' + tightest(note) + ' inches wide or less' : '');
+    return now + (rest.part ? ', listed at all hours ' : ', listed ') + dates(rest.days) + (y.width ? ', ' + widthText(note) : '');
   }
 
   // ---- What a road's or trail's own name says. roads.closed_name() in tools/roads.py decides the same when a square is built ("shut"), with a few forms less; a Forest Service route with dates of its own goes by its record.
@@ -500,9 +500,14 @@ var VEHICLES = (function () {
   var COURT = { why: 'Since March 24, 2026 a court order closes it to off-highway recreation. BLM counts street-legal vehicles used for recreation too. Designated county roads and highways stay open, but not for off-highway recreation.',
     link: 'https://www.blm.gov/programs/planning-and-nepa/plans-development/california/west-mojave-plan-route-network' };
   function court(note) { return RIDING.test(note || '') ? COURT : null; }
-  function tightest(note) { var most = 999; bare(note).replace(WIDE, function (all, a, b, c) { most = Math.min(most, +(a || b || c)); return ''; }); return most; }
+  function tightest(note) { var most = 999; bare(note).replace(WIDE, function (all, a, b, c, under) { most = Math.min(most, +(a || b || c || under)); return ''; }); return most; }
+  function widthText(note, cap) {
+    var inches = Math.min(tightest(note), cap || 999);
+    return bare(note).toLowerCase().includes('only vehicles under ' + inches + ' inches wide')
+      ? 'only under ' + inches + ' inches wide' : 'only ' + inches + ' inches wide or less';
+  }
   function rowText(layer, p, kind, r) {      // one machine of a BLM or state trail or road
-    var y = r.why, inches = 'only ' + Math.min(tightest(p.note), p.use === 'ATV trail' ? 50 : 999) + ' inches wide or less', more = (y.width ? ', ' + inches : '') + (y.unread ? ', with a limit: read it below' : '');
+    var y = r.why, inches = widthText(p.note, p.use === 'ATV trail' ? 50 : 999), more = (y.width ? ', ' + inches : '') + (y.unread ? ', with a limit: read it below' : '');
     if (r.v === 'closed') return y.never ? 'closed: read the limit below' : y.name ? 'closed ' + r.day.text + ', by its name' : y.dates ? closedText(p.note, r.day.d, r.day.text, function (days) { return verdict(layer, p, kind, days); }) : y.wilderness ? 'closed: in wilderness' : y.order ? 'closed ' + r.day.text + ', by order' : 'closed by its record';
     if (r.v === 'no') return RIDING.test(p.note || '') && kind !== 'car' ? 'closed to off-highway riding' : y.width ? inches : y.ask && p.park !== 'hatfield' ? 'BLM lists this for ATVs; not listed for a UTV over 50 inches: ask the field office about the width' : y.street && (USES.motorcycle.indexOf(p.use) >= 0 || !p.use) ? 'only if street legal' + (y.unread ? ', with a limit: read it below' : '') : 'not listed';
     if (RIDING.test(p.note || '')) return 'closed to recreation here too: read it below';
