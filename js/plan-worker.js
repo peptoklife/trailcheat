@@ -1094,10 +1094,10 @@ function tell(g, w, way, a, b) {           // a found way, as the page needs it
     if (w.kind === 'atv' || w.kind === 'utv') {
       var entry = g.recs[g.rec[e]];
       if (entry && entry[0] === 'B' && !BIG.test(g.rows[g.row[e]][0])) {
-        var width = /^BLM: Only vehicles under (\d+) inches wide\b/i.exec(entry[3]);
-        if (width && (w.kind === 'utv' || +width[1] <= 50)) {
+        var width = /^BLM: Only vehicles (under (\d+) inches(?= wide\b)|(\d+) inches wide or less)\b/i.exec(entry[3]);
+        if (width && (w.kind === 'utv' || +(width[2] || width[3]) <= 50)) {
           if (!out.widths) out.widths = [];
-          if (out.widths.indexOf(+width[1]) < 0) out.widths.push(+width[1]);
+          if (out.widths.indexOf(width[1]) < 0) out.widths.push(width[1]);
         }
       }
     }

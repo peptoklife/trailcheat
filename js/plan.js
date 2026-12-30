@@ -648,7 +648,7 @@
       if (s.wide > 0) note(miles(s.wide) + ' follow a route that the Forest Service lists only for 4x4s over 50 inches wide. A width limit may keep yours out: check the printed map.', true);
       if (s.clear > 0) note(miles(s.clear) + ' are listed for high-clearance vehicles that day, not for low passenger cars.', true);
       if (s.width > 0) note(miles(s.width) + ' of trail where a wide machine may not fit: the width is limited or not recorded.', true);
-      if (t.widths.length) note('BLM width limits on or near this trip: ' + t.widths.map(function (n) { return 'under ' + n + ' inches'; }).join(', ') + '. Check the signs for your trail.', true);
+      if (t.widths.length) note('BLM width limits on or near this trip: ' + t.widths.map(function (n) { return typeof n === 'number' ? 'under ' + n + ' inches' : n; }).join(', ') + '. Check the signs for your trail.', true);
       if (t.gates) note(t.gates + (t.gates === 1 ? ' mapped gate or barrier.' : ' mapped gates or barriers.') + ' Others may exist.', true);
       if (t.fords) note(t.fords + (t.fords === 1 ? ' creek crossing without a bridge is' : ' creek crossings without a bridge are') + ' mapped.', true);
       if (land() === 'CH') note('Closed trails and roads in Switzerland are not on this map: read the signs, and ask before you go.', true);
