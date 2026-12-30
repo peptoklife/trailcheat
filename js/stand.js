@@ -763,12 +763,30 @@
       if (map.terrain && r) r.destruct();                           // no terrain any more: MapLibre has done that itself
       scrap(t);
     }
+    if (map.terrain && map.terrain !== t) releaseReplacedHeights(map.terrain);
     return ok;
+  }
+  // MapLibre 4.7.1 replaces a tile's DEM texture during terrain preparation without
+  // returning the old one to its pool. Release only the displaced texture, after
+  // the renderer has selected its replacement. Keep this local to the terrain.
+  function releaseReplacedHeights(t) {
+    var get = t.getTerrainData;
+    if (!get || !t.sourceCache || !t.sourceCache.getSourceTile) return;
+    t.getTerrainData = function (id) {
+      var tile = this.sourceCache.getSourceTile(id, true), old = tile && tile.demTexture;
+      var data = get.call(this, id);
+      if (old && old !== tile.demTexture && old.texture && old.destroy) old.destroy();
+      return data;
+    };
   }
   function scrap(t) {
     if (t._mesh) t._mesh.destroy();
     if (t._fbo) { t._fbo.destroy(); t._fboCoordsTexture.destroy(); t._fboDepthTexture.destroy(); }
     if (t._coordsTexture) t._coordsTexture.destroy();
+    ['_emptyDepthTexture', '_emptyDemTexture'].forEach(function (k) {
+      if (t[k]) t[k].destroy();
+      delete t[k];
+    });
     ['_mesh', '_fbo', '_fboCoordsTexture', '_fboDepthTexture', '_coordsTexture'].forEach(function (k) { delete t[k]; });
   }
   // The pictures of pieces that are gone are kept for new ones, and a turn around takes hundreds: back they go once the map is at rest.

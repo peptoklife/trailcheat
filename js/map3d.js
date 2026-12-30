@@ -112,13 +112,14 @@
     flat: function () { flat(); },
     // For js/stand.js: heights as they are and a level camera while it stands; then as before, or off if 3D was off.
     stand: function (yes, keep) {
+      var starting = yes && !on;
       if (yes) {
-        if (!on && !turnOn(true)) return false;
+        if (starting && !turnOn(true)) return false;
         standing = true;
         tilting = waiting = false;
       } else standing = false;
       if (!yes && !keep) { flat(); return true; }
-      map.setTerrain({ source: 'dem', exaggeration: yes ? 1 : relief });
+      if (!starting) map.setTerrain({ source: 'dem', exaggeration: yes ? 1 : relief });
       map.setMaxPitch(yes ? 85 : MAX_TILT);
       tell();
       gestures(!yes);
@@ -208,7 +209,8 @@
           'hillshade-accent-color': '#1d2a22' } }, map.getLayer('land-fill') ? 'land-fill' : undefined);
       }
       relief = DEFAULT_RELIEF;
-      map.setTerrain({ source: 'dem', exaggeration: relief });
+      // Look around starts at true scale. Avoid creating a second terrain just to change its height.
+      map.setTerrain({ source: 'dem', exaggeration: quiet ? 1 : relief });
       tell();
     } catch (e) {
       if (window.console) console.warn(e);
