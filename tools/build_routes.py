@@ -1377,6 +1377,15 @@ def build():
                 spare.append(((may_drive(t) or None) if t.get("service") == "parking_aisle" else False, line))       # an aisle a car may not always use, both ways, becomes a footway
             continue
         called = t.get("name", "")
+        # BLM directs riders downhill on both halves of Captain Ahab.
+        # https://www.blm.gov/visit/amasa-back-trailhead
+        # The upper path runs from the western junction to the lower trail.
+        if areas.AREA == "moab" and called == "Upper Captain Ahab Trail" and t["highway"] == "path":
+            ends = [tuple(round(v, 5) for v in place[n][:2]) for n in (line[0], line[-1])]
+            downhill = [(-109.61857, 38.51822), (-109.60993, 38.51349)]
+            if ends == downhill or ends[::-1] == downhill:
+                t["oneway"] = "yes" if ends == downhill else "-1"
+                t.pop("oneway:bicycle", None)
         who = closed_to(called)                               # as named() in js/vehicles.js
         if re.match(r"(motor(?! ?-?(cycle|bike))|vehic|traffic)", who, re.I):
             t["motor_vehicle"] = "no"
