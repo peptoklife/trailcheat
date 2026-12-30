@@ -248,7 +248,8 @@ var VEHICLES = (function () {
     if (NEVER.test(text.trim())) return 'never';
     text = text.replace(WIDE, function (all, a, b, c, under) {
       var inches = +(a || b || c || under);
-      if (inches < (room === undefined ? 999 : room) || under && inches === room) not = true;        // no car is known to fit
+      if (under && kind === 'atv' && inches === 50) tight = true;        // only the smaller ATVs fit
+      else if (inches < (room === undefined ? 999 : room) || under && inches === room) not = true;        // no car is known to fit
       else if (kind === 'utv') tight = true;
       return '';
     });
