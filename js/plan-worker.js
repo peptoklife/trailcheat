@@ -1090,6 +1090,17 @@ function tell(g, w, way, a, b) {           // a found way, as the page needs it
     if (g.spans && g.spans.has(e)) lands(g, w, e, s[1], s[2], out.sums);
     if (say & F.offseason) { var x = g.recs[g.rec[e]], n1 = x[0] === 'N', o = (n1 ? x[1] : field(x, 'state_trail')) + ', closed ' + LISTS.dates(n1 ? x[2] : field(x, 'state_off')) + (n1 ? '' : ' by the state, though the route is on the Forest Service\u2019s motor vehicle use map'); if (out.offs.indexOf(o) < 0) out.offs.push(o); }
     if (say & F.unread) { var lim = g.recs[g.rec[e]]; lim = lim[0] === 'B' ? lim[3] : field(lim, 'second'); if (out.limits.indexOf(lim) < 0) out.limits.push(lim); }
+    // A nearby record can warn about a width without proving the way is open.
+    if (w.kind === 'atv' || w.kind === 'utv') {
+      var entry = g.recs[g.rec[e]];
+      if (entry && entry[0] === 'B' && !BIG.test(g.rows[g.row[e]][0])) {
+        var width = /^BLM: Only vehicles under (\d+) inches wide\b/i.exec(entry[3]);
+        if (width && (w.kind === 'utv' || +width[1] <= 50)) {
+          if (!out.widths) out.widths = [];
+          if (out.widths.indexOf(+width[1]) < 0) out.widths.push(+width[1]);
+        }
+      }
+    }
     if (say & F.official && out.lists.indexOf(g.recs[g.rec[e]][3]) < 0) out.lists.push(g.recs[g.rec[e]][3]);
     if (say & F.season) { var t = g.rows[g.row[e]][1], r = g.recs[g.rec[e]]; if (r && /^[RT]$/.test(r[0]) && LISTS.record(r, field).p.nodates && out.seasons.indexOf(NODATES) < 0) out.seasons.unshift(NODATES); Object.keys(t).forEach(function (k) { if ((/conditional$/.test(k) || k === 'seasonal') && out.seasons.indexOf(t[k]) < 0 && out.seasons.length < 3) out.seasons.push(t[k]); }); }
     var bare = !!(say & (F.norec | F.near | F.alpine | F.unlisted | F.wide | F.doubt | F.cross | F.offseason | F.unread | F.called)) || w.last.has(e), last = out.parts[out.parts.length - 1];

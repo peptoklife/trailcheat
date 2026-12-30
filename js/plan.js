@@ -307,7 +307,7 @@
   }
   function whole() {
     if (!legs || legs.length !== cur.pts.length - 1) return null;
-    var t = { road: 0, straight: 0, off: 0, secs: 0, open: 0, line: [], marks: [0], feats: [], roads: [], runs: [], lines: [], sums: {}, gates: 0, fords: 0, seasons: [], lists: [], offs: [], limits: [], part: [] }, long = 0;
+    var t = { road: 0, straight: 0, off: 0, secs: 0, open: 0, line: [], marks: [0], feats: [], roads: [], runs: [], lines: [], sums: {}, gates: 0, fords: 0, seasons: [], lists: [], offs: [], limits: [], widths: [], part: [] }, long = 0;
     function add(line, kind) {
       line.forEach(function (p) {
         var last = t.line[t.line.length - 1];
@@ -331,6 +331,7 @@
         l.seasons.forEach(function (s) { if (t.seasons.indexOf(s) < 0) t.seasons.push(s); });
         (l.offs || []).forEach(function (n) { if (t.offs.indexOf(n) < 0) t.offs.push(n); });
         (l.limits || []).forEach(function (n) { if (t.limits.indexOf(n) < 0) t.limits.push(n); });
+        (l.widths || []).forEach(function (n) { if (t.widths.indexOf(n) < 0) t.widths.push(n); });
         (l.lists || []).forEach(function (n) { if (t.lists.indexOf(n) < 0) t.lists.push(n); });
         if (l.rubicon) t.rubicon = true;
         [0, 1].forEach(function (k) { if ((l.bare || [])[k]) { var n = letter(i + k); if (!t.part.some(function (x) { return x[0] === n; })) t.part.push([n, l.bare[k]]); } });
@@ -647,6 +648,7 @@
       if (s.wide > 0) note(miles(s.wide) + ' follow a route that the Forest Service lists only for 4x4s over 50 inches wide. A width limit may keep yours out: check the printed map.', true);
       if (s.clear > 0) note(miles(s.clear) + ' are listed for high-clearance vehicles that day, not for low passenger cars.', true);
       if (s.width > 0) note(miles(s.width) + ' of trail where a wide machine may not fit: the width is limited or not recorded.', true);
+      if (t.widths.length) note('BLM width limits on or near this trip: ' + t.widths.map(function (n) { return 'under ' + n + ' inches'; }).join(', ') + '. Check the signs for your trail.', true);
       if (t.gates) note(t.gates + (t.gates === 1 ? ' mapped gate or barrier.' : ' mapped gates or barriers.') + ' Others may exist.', true);
       if (t.fords) note(t.fords + (t.fords === 1 ? ' creek crossing without a bridge is' : ' creek crossings without a bridge are') + ' mapped.', true);
       if (land() === 'CH') note('Closed trails and roads in Switzerland are not on this map: read the signs, and ask before you go.', true);
