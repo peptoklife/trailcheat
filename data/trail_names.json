@@ -3345,9 +3345,10 @@
       -109.58,
       38.64
      ],
-     "about": "Park entrance fee.",
-     "url": "https://www.nps.gov/arch/planyourvisit/physical-mobility.htm",
+     "about": "Park entrance fee. The National Park Service lists 1 mile each way to Courthouse Towers. Return on the trail.",
+     "url": "https://www.nps.gov/arch/planyourvisit/courthouse-towers.htm",
      "pages": [
+      ["https://www.nps.gov/arch/planyourvisit/courthouse-towers.htm", "2026-12-29"],
       ["https://www.utah.com/destinations/national-parks/arches-national-park/things-to-do/hiking/park-avenue-trail/", "2026-12-26"],
       ["https://www.nps.gov/arch/planyourvisit/physical-mobility.htm", "2026-12-26"]
      ]
@@ -3467,9 +3468,11 @@
       "Grand View"
      ],
      "lines": [
+      "Grand View Rim",
       "Grand View Point Trail"
      ],
      "kind": "hike",
+     "about": "The National Park Service lists 1.8 miles round trip.",
      "url": "https://www.nps.gov/cany/planyourvisit/hiking.htm",
      "pages": [
       ["https://www.nps.gov/cany/planyourvisit/hiking.htm", "2026-12-26"],
@@ -3479,11 +3482,14 @@
     {
      "name": "Upheaval Dome Overlook",
      "lines": [
+      "Upheaval Dome",
       "Upheaval Dome Trail"
      ],
      "kind": "hike",
+     "about": "Park estimates for the first overlook differ. The hiking guide lists 0.6 miles round trip and the overlook page lists 1 mile. The guide adds 1 mile for the second overlook.",
      "url": "https://www.nps.gov/cany/planyourvisit/hiking.htm",
      "pages": [
+      ["https://www.nps.gov/places/upheaval-dome.htm", "2026-12-29"],
       ["https://www.nps.gov/cany/planyourvisit/hiking.htm", "2026-12-26"],
       ["https://www.utah.com/destinations/national-parks/canyonlands-national-park/things-to-do/hiking-trails/upheaval-dome-overlook/", "2026-12-26"],
       ["https://en.wikipedia.org/wiki/Upheaval_Dome", "2026-12-26"]
