@@ -2970,7 +2970,7 @@
       "Corona Arch Trail"
      ],
      "kind": "hike",
-     "about": "National Recreation Trail since 2018.",
+     "about": "National Recreation Trail since 2018. BLM estimates 3 miles round trip. The map shows about 1.1 miles each way.",
      "url": "https://www.blm.gov/visit/corona-arch-trail",
      "pages": [
       ["https://www.blm.gov/visit/corona-arch-trail", "2026-12-26"],
@@ -2990,7 +2990,7 @@
       "Grandstaff Canyon Trail"
      ],
      "kind": "hike",
-     "about": "On foot only.",
+     "about": "On foot only. BLM estimates 4 miles round trip to Morning Glory Natural Bridge.",
      "url": "https://www.blm.gov/visit/grandstaff-canyon-trailhead",
      "pages": [
       ["https://www.blm.gov/visit/grandstaff-canyon-trailhead", "2026-12-26"],
@@ -3387,9 +3387,10 @@
       "Double Arch Trail"
      ],
      "kind": "hike",
-     "about": "Park entrance fee.",
-     "url": "https://www.nps.gov/arch/planyourvisit/physical-mobility.htm",
+     "about": "Park entrance fee. The National Park Service lists 0.6 miles round trip.",
+     "url": "https://www.nps.gov/places/double-arch.htm",
      "pages": [
+      ["https://www.nps.gov/places/double-arch.htm", "2026-12-29"],
       ["https://www.utah.com/destinations/national-parks/arches-national-park/things-to-do/hiking/double-arch/", "2026-12-26"],
       ["https://www.nps.gov/arch/planyourvisit/physical-mobility.htm", "2026-12-26"]
      ]
@@ -3439,8 +3440,10 @@
       "Mesa Arch Loop Trail"
      ],
      "kind": "hike",
-     "url": "https://www.nps.gov/cany/planyourvisit/hiking.htm",
+     "about": "The National Park Service lists a 0.6-mile loop.",
+     "url": "https://www.nps.gov/places/mesa-arch.htm",
      "pages": [
+      ["https://www.nps.gov/places/mesa-arch.htm", "2026-12-29"],
       ["https://www.nps.gov/cany/planyourvisit/hiking.htm", "2026-12-26"],
       ["https://www.utah.com/destinations/national-parks/canyonlands-national-park/things-to-do/hiking-trails/mesa-arch/", "2026-12-26"],
       ["https://en.wikipedia.org/wiki/Mesa_Arch", "2026-12-26"]
