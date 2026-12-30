@@ -2017,7 +2017,8 @@
     button.type = 'button';
     button.className = 'hike-climb';
     function update() {
-      button.textContent = units.distance(summary.length, 1) + ' · ' + (result ?
+      var distance = summary.length < 160.9344 ? units.height(summary.length) : units.distance(summary.length, 1);
+      button.textContent = distance + ' · ' + (result ?
         'Climb ' + units.height(result.up) + ' · Descent ' + units.height(result.down) : 'Check climb');
     }
     update();

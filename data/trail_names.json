@@ -3271,6 +3271,34 @@
      ]
     },
     {
+     "name": "Upper Delicate Arch Viewpoint",
+     "lines": [
+      "Delicate Arch Viewpoint",
+      "Delicate Arch Viewpointl",
+      "Upper Delicate Arch Viewpoint Trail",
+      "Delicate Arch View"
+     ],
+     "kind": "hike",
+     "about": "The upper viewpoint walk is 0.5 mile with stairs. The lower viewpoint is 100 yards on level ground. Both offer distant views of the arch.",
+     "url": "https://www.nps.gov/arch/planyourvisit/delicate-arch.htm",
+     "pages": [
+      ["https://www.nps.gov/arch/planyourvisit/delicate-arch.htm", "2026-12-30"]
+     ]
+    },
+    {
+     "name": "Lower Delicate Arch Viewpoint",
+     "lines": [
+      "Delicate Arch Lower Viewpoint",
+      "Lower Delicate Arch Trail"
+     ],
+     "kind": "hike",
+     "about": "The lower viewpoint is 100 yards on level ground. The arch is about a mile away. The upper viewpoint walk is 0.5 mile with stairs.",
+     "url": "https://www.nps.gov/arch/planyourvisit/delicate-arch.htm",
+     "pages": [
+      ["https://www.nps.gov/arch/planyourvisit/delicate-arch.htm", "2026-12-30"]
+     ]
+    },
+    {
      "name": "Devils Garden",
      "lines": [
       "Devil's Garden Trail",
