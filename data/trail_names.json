@@ -1265,6 +1265,24 @@
      ]
     },
     {
+     "name": "Black Ridge To Kane Creek",
+     "kind": "atv",
+     "about": "BLM lists motorcycles and ATVs on this trail. Part follows Cave Trail, road D0649, which has a separate motor vehicle listing. Check the signs at each junction before taking a wider vehicle.",
+     "pages": [
+      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-30"],
+      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Motorized_Roads/FeatureServer/3", "2026-12-30"]
+     ]
+    },
+    {
+     "name": "Falls Missile",
+     "kind": "atv",
+     "about": "BLM lists motorcycles and ATVs on two separate trail sections. The southern approach on D1167 touches state land. Check access before crossing.",
+     "pages": [
+      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-30"],
+      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Motorized_Roads/FeatureServer/3", "2026-12-30"]
+     ]
+    },
+    {
      "name": "Enduro Loop",
      "lines": [
       "Enduro Loop",
