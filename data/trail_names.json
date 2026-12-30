@@ -3299,14 +3299,76 @@
      ]
     },
     {
+     "name": "Pine Tree Arch",
+     "kind": "hike",
+     "box": [-109.64, 38.78, -109.59, 38.82],
+     "about": "Park entrance fee. Visiting both Pine Tree Arch and Tunnel Arch adds 0.5 mile to the 1.9 mile round trip to Landscape Arch.",
+     "url": "https://www.nps.gov/arch/planyourvisit/devils-garden.htm",
+     "pages": [
+      ["https://www.nps.gov/arch/planyourvisit/devils-garden.htm", "2026-12-30"]
+     ]
+    },
+    {
+     "name": "Tunnel Arch Trail",
+     "kind": "hike",
+     "box": [-109.64, 38.78, -109.59, 38.82],
+     "about": "Park entrance fee. Visiting both Tunnel Arch and Pine Tree Arch adds 0.5 mile to the 1.9 mile round trip to Landscape Arch.",
+     "url": "https://www.nps.gov/arch/planyourvisit/devils-garden.htm",
+     "pages": [
+      ["https://www.nps.gov/arch/planyourvisit/devils-garden.htm", "2026-12-30"]
+     ]
+    },
+    {
+     "name": "Navajo Arch",
+     "kind": "hike",
+     "box": [-109.64, 38.78, -109.59, 38.82],
+     "about": "Park entrance fee. The side trips to Navajo and Partition arches together add 0.8 mile to the 4.1 mile round trip to Double O Arch. Expect steep climbs and exposed rock beyond Landscape Arch.",
+     "url": "https://www.nps.gov/arch/planyourvisit/devils-garden.htm",
+     "pages": [
+      ["https://www.nps.gov/arch/planyourvisit/devils-garden.htm", "2026-12-30"]
+     ]
+    },
+    {
+     "name": "Partition Arch",
+     "kind": "hike",
+     "box": [-109.64, 38.78, -109.59, 38.82],
+     "about": "Park entrance fee. The side trips to Partition and Navajo arches together add 0.8 mile to the 4.1 mile round trip to Double O Arch. Expect steep climbs and exposed rock beyond Landscape Arch.",
+     "url": "https://www.nps.gov/arch/planyourvisit/devils-garden.htm",
+     "pages": [
+      ["https://www.nps.gov/arch/planyourvisit/devils-garden.htm", "2026-12-30"]
+     ]
+    },
+    {
+     "name": "Primitive Loop",
+     "kind": "hike",
+     "box": [-109.64, 38.78, -109.59, 38.82],
+     "about": "Park entrance fee. The Primitive Trail between Double O Arch and the main trail is 2.1 miles one way. Expect difficult navigation, exposed scrambling and a pool crossing. Avoid this route in wet or icy conditions or if uncomfortable with heights.",
+     "url": "https://www.nps.gov/arch/planyourvisit/devils-garden.htm",
+     "pages": [
+      ["https://www.nps.gov/arch/planyourvisit/devils-garden.htm", "2026-12-30"]
+     ]
+    },
+    {
+     "name": "Dark Angel Trail",
+     "kind": "hike",
+     "box": [-109.64, 38.78, -109.59, 38.82],
+     "about": "Park entrance fee. From Devils Garden trailhead, the round trip to Dark Angel is 4.9 miles via the main trail or 6.6 miles with a Primitive Trail return. Expect exposed scrambling. Avoid the primitive return on wet or icy rock.",
+     "url": "https://www.nps.gov/arch/planyourvisit/devils-garden.htm",
+     "pages": [
+      ["https://www.nps.gov/arch/planyourvisit/devils-garden.htm", "2026-12-30"]
+     ]
+    },
+    {
      "name": "Devils Garden",
      "lines": [
       "Devil's Garden Trail",
       "Devil's Garden Primitive Trail Loop"
      ],
      "kind": "hike",
-     "url": "https://www.nps.gov/arch/planyourvisit/physical-mobility.htm",
+     "about": "Park entrance fee. From the trailhead, allow 1.9 miles round trip to Landscape Arch. Beyond it, the route to Double O Arch climbs narrow sandstone ridges with steep drop-offs.",
+     "url": "https://www.nps.gov/arch/planyourvisit/devils-garden.htm",
      "pages": [
+      ["https://www.nps.gov/arch/planyourvisit/devils-garden.htm", "2026-12-30"],
       ["https://www.utah.com/destinations/national-parks/arches-national-park/things-to-do/hiking/devils-garden-trail-arches/", "2026-12-26"],
       ["https://www.nps.gov/arch/planyourvisit/physical-mobility.htm", "2026-12-26"],
       ["https://en.wikipedia.org/wiki/Devils_Garden_(Arches_National_Park)", "2026-12-26"]
@@ -3346,9 +3408,10 @@
       "Double O Arch Trail"
      ],
      "kind": "hike",
-     "about": "Park entrance fee.",
-     "url": "https://www.nps.gov/arch/planyourvisit/physical-mobility.htm",
+     "about": "Park entrance fee. The main trail is 4.1 miles round trip from the Devils Garden trailhead. Expect steep climbs, narrow ledges and scrambling with hands and feet.",
+     "url": "https://www.nps.gov/arch/planyourvisit/devils-garden.htm",
      "pages": [
+      ["https://www.nps.gov/arch/planyourvisit/devils-garden.htm", "2026-12-30"],
       ["https://www.utah.com/destinations/national-parks/arches-national-park/things-to-do/hiking/double-o-arch/", "2026-12-26"],
       ["https://www.nps.gov/arch/planyourvisit/physical-mobility.htm", "2026-12-26"]
      ]
@@ -3468,9 +3531,10 @@
       "Skyline Arch Trail"
      ],
      "kind": "hike",
-     "about": "Park entrance fee.",
-     "url": "https://www.nps.gov/arch/planyourvisit/physical-mobility.htm",
+     "about": "Park entrance fee. The 0.4 mile round trip starts with rocky steps, then levels out. For a paved approach to a view of the arch, use the path from the campground amphitheater.",
+     "url": "https://www.nps.gov/places/skyline-arch.htm",
      "pages": [
+      ["https://www.nps.gov/places/skyline-arch.htm", "2026-12-30"],
       ["https://www.utah.com/destinations/national-parks/arches-national-park/things-to-do/hiking/skyline-arch/", "2026-12-26"],
       ["https://www.nps.gov/arch/planyourvisit/physical-mobility.htm", "2026-12-26"]
      ]
