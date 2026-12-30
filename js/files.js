@@ -197,7 +197,7 @@
       if (source === 'roads_added') {
         var label = (LEGEND[{ main: 'roadMain', open: 'roadOpen', unclear: 'roadUnclear' }[p.kind]] || LEGEND.roadOther).label;
         var limits = rowsOf();
-        say.push('Status: ' + (p.open ? 'BLM lists it as open to all motor vehicles' + (limits.length ? ', with limits' : '') : B.VIA[p.via] ? 'Part of a route BLM lists as open' + (p.via === 'B' ? ', but no record for this piece' : ', but not listed open here') : label) + '.');
+        say.push('Status: ' + (p.open ? VEHICLES.openStatus(p, limits.length) : B.VIA[p.via] ? 'Part of a route BLM lists as open' + (p.via === 'B' ? ', but no record for this piece' : ', but not listed open here') : label) + '.');
         say = say.concat(limits);
         if (B.VIA[p.via]) { say.push(B.VIA[p.via]); if (p.via !== 'B') flag = flag || 'not on BLM land here, not listed'; }
         if (p.off) { say.push('On this BLM ground motor vehicles may use only the routes on BLM\u2019s list, and this one is not on it. Ask BLM before you drive it.'); flag = flag || 'not on BLM\u2019s list'; }

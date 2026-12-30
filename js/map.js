@@ -2137,7 +2137,7 @@
       var court = VEHICLES.court(p.note);
       if (court) called = 'Closed to off-highway recreation by court order.';
       if ((p.privateSpot || p.unknownSpot) && !called) called = 'Check access here. BLM lists the nearby road as open.';
-      var status = row(el, 'Status', called || (p.open ? 'BLM lists it as open to all motor vehicles' + (limits.length ? ', with limits' : '') : VIA[p.via] ? 'Part of a route BLM lists as open' + (p.via === 'B' ? ', but no record for this piece' : ', but not listed open here') : /^Park rule/.test(p.note || '') && p.kind === 'other' ? 'Road in a national park, status unknown' : p.kind === 'closed' && /closed to (public )?motor vehicles/.test(p.note || '') ? 'Closed to motor vehicles' : ROAD_KIND[p.kind] || ROAD_KIND.other));
+      var status = row(el, 'Status', called || (p.open ? VEHICLES.openStatus(p, limits.length) : VIA[p.via] ? 'Part of a route BLM lists as open' + (p.via === 'B' ? ', but no record for this piece' : ', but not listed open here') : /^Park rule/.test(p.note || '') && p.kind === 'other' ? 'Road in a national park, status unknown' : p.kind === 'closed' && /closed to (public )?motor vehicles/.test(p.note || '') ? 'Closed to motor vehicles' : ROAD_KIND[p.kind] || ROAD_KIND.other));
       if (!called && !p.note && !p.by && !p.off && !p.differs && !p.via && !p.open && p.kind === 'other') el._roadStatus = status;
       limits.forEach(function (r) { machine(el, r[0], r[1], r[2]); });
       if (p.privateSpot) row(el, 'Why', 'The land record shows private property at this spot. Check signs and ask before crossing.');

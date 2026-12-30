@@ -316,6 +316,14 @@ var VEHICLES = (function () {
       (kind === 'motorcycle' ? has(/\bmotor ?-?(cycle|bike)|\bdirt ?bike/i) : has(/\batv/i) || (kind === 'utv' && has(/\butv/i))))));
   }
   var SHUT_WORDS = 'Its name says closed or abandoned. Do not count on it: ask the land manager.';
+  // The BLM inventory lists motor access, but the trailhead guidance is more specific.
+  function openStatus(p, limits) {
+    if (p.url === 'https://www.blm.gov/visit/hells-revenge-trailhead')
+      return 'BLM lists motor access but advises against ATVs';
+    if (p.url === 'https://www.blm.gov/visit/fins-and-things-trailhead')
+      return 'BLM lists motor access. One way, with daylight limits south of Sand Flats Road';
+    return 'BLM lists it as open to all motor vehicles' + (limits ? ', with limits' : '');
+  }
   function nameSays(name) {                  // the words for the popup, or ''
     var days = nameDays(name);
     return shutName(name) ? SHUT_WORDS : days === WINTER ? 'Its name says closed in winter. No dates are on record: this map counts December to March.' : days === YEAR ? 'Its name says closed for a time this map cannot read. Ask the land manager.' :
@@ -642,7 +650,7 @@ var VEHICLES = (function () {
     return at === null && day === null ? null : /^\d{4}-\d\d-\d\d$/.test(day || '') ? day : '';
   }
   return { savedDay: savedDay, alike: alike, parts: parts, plain: plainName, core: core, stateWords: stateWords, zones: zones, days: days, number: number, watchDay: watchDay, width50: WIDTH50, dates: dates, settle: settle, barred: barred, stamp: stamp, verdict: verdict, sorted: sorted, record: record,
-    rows: rows, words: words, court: court, flag: flag, doubted: doubted, nameDiffers: nameDiffers, nameSays: nameSays, nameShut: SHUT_WORDS, shutName: shutName, ask: ASK, uses: USES,
+    rows: rows, words: words, court: court, flag: flag, doubted: doubted, nameDiffers: nameDiffers, nameSays: nameSays, nameShut: SHUT_WORDS, shutName: shutName, ask: ASK, uses: USES, openStatus: openStatus,
     limit: limit, named: named, nameDays: nameDays, inDates: inDates, parkShut: parkShut, badin: BADIN };      // the last ones for the tests, and names of roads without a record
 })();
 if (typeof module !== 'undefined') module.exports = VEHICLES;        // for tests with node
