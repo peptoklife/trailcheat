@@ -1361,8 +1361,9 @@
       "Cow Freckles Trail"
      ],
      "kind": "moto",
-     "about": "Part is motorcycle single track.",
+     "about": "The short southwest section is listed for UTVs. Farther northeast, BLM lists motorcycle single track. Two sections in the state record have no vehicle class.",
      "pages": [
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-30"],
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahLabyrinthRimsMap.pdf", "2026-12-26"],
       ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-26"]
      ]
@@ -1428,7 +1429,9 @@
       "Brian's Trail (ATV)"
      ],
      "kind": "atv",
+     "about": "BLM limits the northern section to vehicles under 60 inches wide. On the southern single track near Stone Figure, motorcycles are the only motor vehicles listed.",
      "pages": [
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-30"],
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahLabyrinthRimsMap.pdf", "2026-12-26"],
       ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-26"]
      ]
@@ -1483,7 +1486,9 @@
       "Oil Well Wash ATV Trail"
      ],
      "kind": "atv",
+     "about": "The BLM trail list gives an under-50-inch limit north of the single-track junction and under 60 inches south of it. The travel plan draws the southern section differently. Check the signs.",
      "pages": [
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-30"],
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahLabyrinthRimsMap.pdf", "2026-12-26"],
       ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-26"]
      ]
@@ -1491,10 +1496,13 @@
     {
      "name": "North Fork 10 Mile Wash",
      "lines": [
+      "N Fork Ten Mile Wash",
       "North Fork Ten Mile Wash Trail (ATV)"
      ],
      "kind": "atv",
+     "about": "The northern ATV sections have a strict limit of under 50 inches. The southern section and the branch toward Mary\u2019s Saddle are motorcycle single track.",
      "pages": [
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-30"],
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahLabyrinthRimsMap.pdf", "2026-12-26"],
       ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-26"]
      ]
