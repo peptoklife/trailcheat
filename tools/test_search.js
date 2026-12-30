@@ -44,6 +44,9 @@ const places = [
   ['Sault Sainte Marie', 'Sault Ste. Marie/', null, 'Town or place'], ['Sault St. Marie', 'Sault Ste. Marie/', null, 'Town or place'], ['St.Joe', 'Saint Joe/', null, 'Town or place'], ['Mount St.Helens', 'Mount S/'], ['Coeur d Alene', "Coeur d'Alene/coeurdalene", null, 'Town or place'],
   ["Coeur d\u2019Alene", "Coeur d'Alene/coeurdalene", null, 'Town or place'], ['Killarney', 'Killarney/', null, 'Town or place'],
   // the place beside the visitor stays first, and a town by its park or riding place stays the town
+  ['Cave Spring', 'Cave Spring/moab', [-109.55, 38.57], 'Hiking trail'],
+  ['Lost Canyon', 'Lost Canyon/moab', [-109.55, 38.57], 'Hiking trail'],
+  ['Lost Canyon, California', 'Lost Canyon/kingscanyon', [-109.55, 38.57], 'Hiking trail'],
   ['Sand Hollow', 'Sand Hollow/homedale', [-116.75, 43.82]], ['Black Canyon', 'Black Canyon/cascade', [-116.1, 43.9]], ['Narrows', 'Narrows/bramwell', [-80.81, 37.33]], ['Smoky Mountain', 'Smoky Mountain/royalblue', [-84.2, 36.2]],
   ['Cathedral Rock', 'Cathedral Rock/redrocknv', [-115.65, 36.25]], ['Telluride', 'Telluride/sodasprings', [-111.78, 42.54]], ['Pikes Peak', 'Pikes Peak/grantspass', [-123.1, 42.4]],
   ['Hollister', 'Hollister/hollister', null, 'Town or place'], ['Carlsbad', 'Carlsbad/', null, 'Town or place'], ['Oceano', 'Oceano/oceanodunes', null, 'Town or place'], ['Mesa', 'Mesa/', null, 'Town or place'], ['St. Anthony', 'Saint Anthony/', null, 'Town or place'],

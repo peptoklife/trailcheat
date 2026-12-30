@@ -4151,7 +4151,11 @@
           var numbered = rest && /^\d[A-Z0-9]*$/i.test(rest) && /trail/i.test(p[1]);
           var destination = weight > 0 || types[i].ride || types[i].route ||
             /^(?:Arch|Campground, trailhead or site|Hiking trail|Summit|Park|Route of several trails|Hike: read its rules first)$/.test(p[1]);
-          if (!first && distance <= localLimit && destination && (name === q || name === trail || numbered)) first = 1;
+          // A hiking destination can be farther than 30 miles across the same map area.
+          // Keep the normal limit for towns, roads, and places outside the current area.
+          var localHike = p[1] === 'Hiking trail' && name === q && distance <= 50 / 69 &&
+            a.box && a.box[0] <= c.lng && c.lng <= a.box[2] && a.box[1] <= c.lat && c.lat <= a.box[3];
+          if (!first && (distance <= localLimit || localHike) && destination && (name === q || name === trail || numbered)) first = 1;
           var value = score * 10 + (weight === 100 || p[1] === 'Park' && !score && STATE.test(rest) ? 0 : rank);
           if (p[1] === 'Summit' && name === mount) value = 5;      // "Katahdin", but "Washington" is a town first
           if (out.length === 40 && first <= out[39].first && value > out[39].s) continue;
