@@ -1118,6 +1118,16 @@ function solve(g, kind, d, pts, straight, date, list) {
   var id = kind + d + g.known + on.map(function (c) { return c.key + c.how; }).join();
   if (!g.worn || g.wornBy !== id) { g.worn = dress(g, kind, d, on); g.wornBy = id; g.free = g.freest = null; }
   var w = g.worn, at = place(pts.map(function (p) { return snaps(g, w.group, p); }), w.lengths), legs = [], inside = [], free = null;
+  // A pin on a road that explicitly excludes this vehicle must not jump across
+  // open ground to a distant road. Keep the existing tolerance for nearby junctions.
+  if (kind === 'atv' || kind === 'utv') {
+    at.forEach(function (s, i) {
+      if (!s || s.far <= 150) return;
+      var near = null;
+      snaps(g, w.any, pts[i]).forEach(function (n) { if (!near || n.far < near.far) near = n; });
+      if (near && near.far <= 15 && shutTo(g.rows[g.row[near.e]][1], kind, d)) at[i] = null;
+    });
+  }
   if (w.out.size) {                     // the same without those closures: which one a trip begins or ends in, and which one it goes around
     if (!g.free) g.free = dress(g, kind, d, on.filter(function (c) { return c.how !== 'shut'; }), w.out, onward(g, w.out));
     free = place(pts.map(function (p) { return snaps(g, g.free.group, p); }), g.free.lengths);
