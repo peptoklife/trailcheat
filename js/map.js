@@ -3283,6 +3283,24 @@
     });
     return best;
   }
+  // A state line with no vehicle classes can cover a separately mapped trail at phone scale.
+  // Keep the state warning and identify the other line without applying its rules to this one.
+  function nearbyClass(node, point, top, hits) {
+    var p = top.properties;
+    if (top.layer.source !== 'trails' || p.use || !/^State record: motor/.test(p.note || '')) return;
+    var nearest = null, best = 9;
+    hits.forEach(function (f) {
+      var t = f.properties;
+      if (f.layer.source !== 'trails' || !t.name || !t.motor || t.shut || t.unsure || t.by || t.via) return;
+      if (!['ATV trail', 'UTV trail', 'Motorcycle single track', 'All vehicles'].includes(t.use)) return;
+      var distance = dotsTo(point, f);
+      if (distance < best) { nearest = t; best = distance; }
+    });
+    if (!nearest) return;
+    row(node, 'Nearby trail', nearest.name + ' · ' + nearest.use + '. Check which line you are on. This class applies only to the named trail.');
+    if (nearest.note) row(node, 'Nearby limit', nearest.note);
+    row(node, 'Nearby line from', WHO[nearest.src]);
+  }
   function whatIs(e) {
     var pad = standing() ? 0 : 9;       // from the ground, a few dots can be a mile
     var box = [[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]];
@@ -3325,6 +3343,7 @@
       !land || land.properties.kind === 'No data');
     var node = describe(top, land, e.lngLat, props);
     var src = top.layer.source;
+    if (node && !standing() && !e.preferredLine) nearbyClass(node, e.point, top, hits);
     if (node) { node._source = src; node._props = props; node._lines = !top.geometry ? null : top.geometry.type === 'LineString' ? [top.geometry.coordinates] : top.geometry.type === 'MultiLineString' ? top.geometry.coordinates : null; node._land = isPrivate ? '' : land ? land.properties.kind : ''; }
     if (node && split && src !== 'none' && src.indexOf('airport') !== 0) row(node, 'Property', 'A lot that is mostly private reaches this spot, and the land record says public. Check the signs.');
     if (node && src !== 'tax_lots' && src !== 'wilderness' && src !== 'land' && src !== 'none' && src.indexOf('airport') !== 0) {
