@@ -1056,7 +1056,7 @@ LOOK_MAP = [("    var open, extras, explore;\n", "    var open, extras, explore,
 
 def look_code(app):
     """The files of "Look around", and the hooks for them in the shared code of the ski maps. The camera, dial, round map and compass are the main map's own files."""
-    for here, there in (("tools/ski_look.js", "js/look.js"), ("tools/ski_look.css", "css/look.css"), *((f"js/{n}.js", f"js/{n}.js") for n in ("stand", "around", "compass", "ironwork"))):
+    for here, there in (("tools/ski_look.js", "js/look.js"), ("tools/ski_near.js", "js/near.js"), ("tools/ski_look.css", "css/look.css"), *((f"js/{n}.js", f"js/{n}.js") for n in ("stand", "around", "compass", "ironwork"))):
         shutil.copy(os.path.join(ROOT, here), os.path.join(app, there))
     for n, pairs, done in (("explore", LOOK_3D, "function land(times)"), ("map", LOOK_MAP, "window.SkiLook"), ("extras", LOOK_EXTRAS, "contains('standing')")):
         js = read(app, "js", n + ".js")
@@ -1200,13 +1200,28 @@ def code_of(slug, sw):
 EXTRA = ("/ski/app/css/look.css", *(f"/ski/app/js/{n}.js" for n in ("look", "stand", "around", "compass", "ironwork")))
 
 
+# Pages that open on the person using them (tools/ski_near.js; asked for by the owner for Bogus Basin, 31 Dec 2026)
+NEAR = ("bogus-basin",)
+
+
+def near(slug):
+    """Puts the script on the pages in NEAR, takes it off every other."""
+    page = os.path.join(ROOT, "ski", slug, "index.html")
+    html = read(page).replace('\n<script src="/ski/app/js/near.js" defer></script>', "")
+    if slug in NEAR:
+        shutil.copy(os.path.join(ROOT, "tools", "ski_near.js"), os.path.join(ROOT, "ski", "app", "js", "near.js"))
+        html = swap(html, ('<script src="/ski/app/js/map.js" defer></script>', '<script src="/ski/app/js/map.js" defer></script>\n<script src="/ski/app/js/near.js" defer></script>', 1))
+    write(html, page)
+
+
 def renew(slug):
     """A new version for a page's worker when any file it keeps has changed: the shared code changes for all of them at once."""
+    near(slug)
     path = os.path.join(ROOT, "ski", f"{slug}-sw.js")
     sw = re.sub(rf"'shell-{slug}-[0-9a-f]{{12}}'", f"'shell-{slug}-VERSION'", read(path), count=1)
     sw = newest(sw, slug)
     files = json.loads(re.search(r"FILES = (\[.*?\]);", sw, re.S)[1])
-    new = [u for u in ("/ski/app/css/weather.css", "/ski/app/js/weather.js") if u not in files and u in read(ROOT, "ski", slug, "index.html")]
+    new = [u for u in ("/ski/app/css/weather.css", "/ski/app/js/weather.js", "/ski/app/js/near.js") if u not in files and u in read(ROOT, "ski", slug, "index.html")]
     new += [u for u in EXTRA if u not in files and slug in published()]
     if new:
         files = sorted(files + new)
@@ -1328,6 +1343,7 @@ def main():
     ap.add_argument("source", nargs="?")
     ap.add_argument("--osm", help="the resort's OpenStreetMap file, if it is not in the ski project")
     ap.add_argument("--towers", action="store_true", help="no import: give the pages already here their real lift towers and the newest cable code")
+    ap.add_argument("--near", action="store_true", help="no import: give the pages in NEAR the newest tools/ski_near.js")
     ap.add_argument("--weather", action="store_true", help="no import: give the pages already here the newest weather view")
     ap.add_argument("--look", action="store_true", help="no import: give the pages already here the newest 'Look around' (after a change to tools/ski_look.*, js/stand.js, js/around.js, js/compass.js or js/ironwork.js)")
     ap.add_argument("--lines", metavar="SLUG", help="no import: only put the runs and lifts of a page already here on the main map (its area came later)")
@@ -1343,6 +1359,10 @@ def main():
             page = os.path.join(ROOT, "ski", d, "index.html")
             write(look(read(page)), page)
         for d in pages():
+            renew(d)
+        return
+    if a.near:
+        for d in NEAR:
             renew(d)
         return
     if a.weather:
