@@ -3404,6 +3404,30 @@
      ]
     },
     {
+     "name": "Five Hole Arch",
+     "lines": [
+      "Five Hole/Collonade Arch"
+     ],
+     "kind": "hike",
+     "about": "From the Five Hole Arch trailhead near Horseshoe Canyon North, follow cairns across slickrock toward the rim. The arch overlooks Labyrinth Canyon. BLM lists dispersed camping near the trailhead.",
+     "url": "https://www.blm.gov/visit/fivehole-arch-th",
+     "pages": [
+      ["https://www.blm.gov/visit/fivehole-arch-th", "2026-12-31"]
+     ]
+    },
+    {
+     "name": "Mill Canyon Dinosaur Tracks",
+     "lines": [
+      "Dinosaur Tracks"
+     ],
+     "kind": "hike",
+     "about": "A wheelchair-accessible boardwalk passes more than 200 footprints at the Mill Canyon tracksite. The separate Bone Trail is about a mile farther down the road. Stay on the boardwalk and keep pets leashed and off the tracks. No drinking water or toilets.",
+     "url": "https://www.blm.gov/visit/mill-canyon-dinosaur-trailhead-interpretive-site",
+     "pages": [
+      ["https://www.blm.gov/visit/mill-canyon-dinosaur-trailhead-interpretive-site", "2026-12-31"]
+     ]
+    },
+    {
      "name": "Mill Canyon Dinosaur Trail",
      "also": [
       "Mill Canyon Dinosaur"
@@ -3412,9 +3436,10 @@
       "Dinosaur Bone Hiking Trail"
      ],
      "kind": "hike",
+     "about": "The Mill Canyon Bone Trail passes fossils embedded in rock. The uneven slickrock and unpaved sections generally rule out wheelchair access. The separate tracksite is about a mile up the road. Stay on the trail and leave fossils in place. No drinking water or toilets.",
      "url": "https://www.blm.gov/visit/mill-canyon-dinosaur-trailhead-interpretive-site",
      "pages": [
-      ["https://www.blm.gov/visit/mill-canyon-dinosaur-trailhead-interpretive-site", "2026-12-26"],
+      ["https://www.blm.gov/visit/mill-canyon-dinosaur-trailhead-interpretive-site", "2026-12-31"],
       ["https://www.moabhappenings.com/Archives/ScenicRoads1004MillCanyonKlondikeBluffsCopperRidge.htm", "2026-12-26"]
      ]
     },
