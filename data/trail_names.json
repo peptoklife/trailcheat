@@ -4140,6 +4140,30 @@
      ]
     },
     {
+     "name": "Fort Bottom",
+     "lines": [
+      "Fort Bottom Ruin Trail"
+     ],
+     "kind": "hike",
+     "about": "NPS lists 3.4 miles round trip and 2 hours. The exposed trail crosses a narrow mesa above the Green River. View the ancestral Puebloan tower from a distance. Do not enter, touch or climb the ruins. A permit is required to drive White Rim Road to the trailhead. No dogs on the trail.",
+     "url": "https://www.nps.gov/places/fort-bottom-trail.htm",
+     "pages": [
+      ["https://www.nps.gov/places/fort-bottom-trail.htm", "2026-12-31"]
+     ]
+    },
+    {
+     "name": "Gooseneck Overlook Trail",
+     "lines": [
+      "Gooseneck Overlook Trail"
+     ],
+     "kind": "hike",
+     "about": "NPS lists 0.6 miles round trip and 30 minutes. The rocky path ends at a cliff above a bend in the Colorado River. The uneven trail is not wheelchair accessible. A permit is required to drive White Rim Road to the trailhead. No dogs on the trail.",
+     "url": "https://www.nps.gov/places/gooseneck-overlook-trail.htm",
+     "pages": [
+      ["https://www.nps.gov/places/gooseneck-overlook-trail.htm", "2026-12-31"]
+     ]
+    },
+    {
      "name": "White Rim Overlook",
      "lines": [
       "White Rim Overlook Trail"
