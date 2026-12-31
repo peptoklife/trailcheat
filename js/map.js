@@ -3350,6 +3350,17 @@
     }
     var has = function (id) { return spotHits.filter(function (f) { return f.layer.id === id; })[0]; };
     var lot = has('lots-fill'), land = has('land-fill'), top = hits[0];
+    // A nearby service can overlap a trailhead or campsite. For a direct
+    // tap on two visible badges, use the one nearest the tap.
+    if (top.layer.id === 'sites-icon' && !e.preferredSite && !e.preferredLine && !standing()) {
+      var nearestSite = Infinity;
+      hits.forEach(function (f) {
+        if (f.layer.id !== 'sites-icon' || f.geometry.type !== 'Point') return;
+        var center = map.project(f.geometry.coordinates);
+        var distance = Math.hypot(center.x - e.point.x, center.y - e.point.y);
+        if (distance < nearestSite) { top = f; nearestSite = distance; }
+      });
+    }
     // Overlapping icons can hide a campsite. Only use its own record from
     // the search area, and only at the pin, never another site of that name.
     if (e.preferredSite && ids.includes('sites-icon')) {
@@ -4303,7 +4314,11 @@
       more.disabled = true;
       (function open() {                       // the map may still be on its way there, and the trail or badge not drawn yet
         if (serial !== spotSerial || pin !== marker || !marker.getPopup().isOpen() || window.BCM.measuring || window.BCM.busy) { more.disabled = false; more.textContent = label; return; }
-        var at = map.isMoving() ? null : onLine(lngLat, name, trailUse), waits = map.isMoving() || !at && (Date.now() - since < 1000 || !map.loaded() || layersComing());
+        // A viewpoint can share its name with a trail. Keep the site pin
+        // on its own coordinates instead of snapping it to that trail.
+        var siteResult = /^Campground, trailhead or site\b/.test(kind);
+        var at = map.isMoving() || siteResult ? null : onLine(lngLat, name, trailUse);
+        var waits = map.isMoving() || !at && (Date.now() - since < 1000 || !map.loaded() || layersComing());
         // A slow trail file can outlast the usual wait for the map. Keep the pin
         // until the line can be picked, so the route's restrictions aren't lost.
         var pendingWay = !at && label === 'Trail details' && waitsForWay(lngLat);
@@ -4356,7 +4371,7 @@
         var point = at || lngLat;
         coords(point, null, function () {
           var card = whatIs({ lngLat: point, point: map.project(point), preferredLine: at && name, preferredUse: trailUse,
-            preferredSite: /^Campground, trailhead or site\b/.test(kind) && name, siteArea: area,
+            preferredSite: siteResult && name, siteArea: area,
             preferredRoad: /^4x4 road or trail\b/.test(kind) });
           var title = card && card.querySelector('h3');
           // A nearby badge can be under the pin. Keep the result as the title and the badge as a detail.
