@@ -3661,6 +3661,18 @@
      ]
     },
     {
+     "name": "Fiery Furnace Viewpoint",
+     "lines": [
+      "Fiery Furnace Viewpoint"
+     ],
+     "kind": "hike",
+     "about": "The viewpoint looks into the sandstone maze. To enter the Fiery Furnace, reserve a ranger hike or a self-guided permit ahead on Recreation.gov. The walls can block GPS signals. Expect dead ends.",
+     "url": "https://www.nps.gov/places/fiery-furnace-viewpoint.htm",
+     "pages": [
+      ["https://www.nps.gov/places/fiery-furnace-viewpoint.htm", "2026-12-31"]
+     ]
+    },
+    {
      "name": "Landscape Arch",
      "lines": [
       "Landscape Arch Trail"
@@ -3840,6 +3852,18 @@
      ]
     },
     {
+     "name": "Buck Canyon Overlook",
+     "lines": [
+      "Buck Canyon Overlook Trail"
+     ],
+     "kind": "hike",
+     "about": "A short paved walkway leads to the wheelchair-accessible overlook. Parking is limited. Look across the Colorado River canyon from 6,240 feet above sea level.",
+     "url": "https://www.nps.gov/places/buck-canyon-overlook.htm",
+     "pages": [
+      ["https://www.nps.gov/places/buck-canyon-overlook.htm", "2026-12-31"]
+     ]
+    },
+    {
      "name": "Grand View Point",
      "also": [
       "Grand View"
@@ -3849,9 +3873,10 @@
       "Grand View Point Trail"
      ],
      "kind": "hike",
-     "about": "The National Park Service lists 1.8 miles round trip.",
-     "url": "https://www.nps.gov/cany/planyourvisit/hiking.htm",
+     "about": "A short paved walk leads to the first overlook. The rim hike continues to a second viewpoint, 1.8 miles round trip. NPS estimates 90 minutes. The trail beyond the first overlook has uneven rock and steps and is not wheelchair accessible. No dogs on the trail.",
+     "url": "https://www.nps.gov/places/grand-view-point.htm",
      "pages": [
+      ["https://www.nps.gov/places/grand-view-point.htm", "2026-12-31"],
       ["https://www.nps.gov/cany/planyourvisit/hiking.htm", "2026-12-26"],
       ["https://www.utah.com/destinations/national-parks/canyonlands-national-park/things-to-do/hiking-trails/grand-view-trail/", "2026-12-26"]
      ]
