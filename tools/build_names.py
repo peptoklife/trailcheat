@@ -219,6 +219,7 @@ class OnLine:
 
     def load(self):
         self.of = {}
+        self.motorcycle = {}
         for source in ("mvum_roads", "mvum_trails", "roads_added", "trails"):
             path = self.folder / (source + ".json")
             if not path.exists():
@@ -230,6 +231,8 @@ class OnLine:
                     self.all.append(here)
                     for name in {p.get("name"), p.get("part"), p.get("also")} - {None, ""}:
                         self.of.setdefault(plain(name), []).append(here)
+                        if source == "trails" and p.get("motor") and p.get("use") == "Motorcycle single track":
+                            self.motorcycle.setdefault(plain(name), []).append(feature["geometry"])
                         if source.startswith("mvum") or source == "roads_added" and p.get("open"):
                             self.listed.setdefault(plain(name), []).append(feature["geometry"])
 
@@ -243,6 +246,12 @@ class OnLine:
         names = self.usual.get(plain(name), {plain(name)})
         found = [line for key in names for line in self.of.get(key, [])]      # (for motors, its shape)
         foot = kind in (KIND["bike"], KIND["hike"])
+        # A motorcycle trail can share a name with a road and an unclassified
+        # path. Keep the short index pin on the classified trail when available.
+        if kind == KIND["moto"]:
+            at = self.nearest(self.motorcycle.get(plain(name), []), box)
+            if at:
+                return at
         if not foot:                   # a piece an agency lists first, and of those the one with this very name: its card tells the rider more
             for of in ([plain(name)], names):
                 at = self.nearest([g for key in of for g in self.listed.get(key, [])], box)

@@ -1704,9 +1704,10 @@
       "Western Rim"
      ],
      "kind": "moto",
+     "about": "BLM lists motorcycles only among motor vehicles on the Western Rim singletrack. Keep ATVs and UTVs off this trail. Check the signs where it meets other routes.",
      "pages": [
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahRimsRouteMap.pdf", "2026-12-26"],
-      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-26"]
+      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-31"]
      ]
     },
     {
@@ -1727,9 +1728,10 @@
       "Mel'S Loop Road"
      ],
      "kind": "moto",
+     "about": "BLM lists motorcycles only among motor vehicles on the Mel's Loop singletrack. Keep ATVs and UTVs off this trail. Check the signs where it meets other routes.",
      "pages": [
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahRimsRouteMap.pdf", "2026-12-26"],
-      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-26"]
+      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-31"]
      ]
     },
     {
