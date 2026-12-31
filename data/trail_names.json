@@ -1727,6 +1727,19 @@
      ]
     },
     {
+     "name": "Sovereign ATV",
+     "lines": [
+      "Sovereign ATV",
+      "ATV Sovereign Loop Road"
+     ],
+     "kind": "4x4",
+     "about": "BLM lists D3569 as an open primitive road for all motor vehicles, including ATVs and UTVs. Follow the route numbers at junctions. The nearby Sovereign singletrack is a separate trail.",
+     "pages": [
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-31"],
+      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Motorized_Roads/FeatureServer/3", "2026-12-31"]
+     ]
+    },
+    {
      "name": "Sovereign Trail",
      "also": [
       "Sovereign Single Track"

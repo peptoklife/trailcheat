@@ -4294,11 +4294,13 @@
           setTimeout(open, 250);
           return;
         }
-        if (!at && !pendingWay && (trailUse || /^Hiking trail\b/.test(kind))) {
+        var roadResult = kind === 'Road or street';
+        if (!at && !pendingWay && (roadResult || trailUse || /^Hiking trail\b/.test(kind))) {
           // The middle of a winding trail's search box may be on a different road.
           // The short search index only has a point. Keep that fallback within a kilometre.
-          var trails = parts.trails && parts.trails[area];
-          var target = !moved && trails && onLine(lngLat, name, trailUse, trails, box);
+          var source = roadResult ? parts.roads_added : parts.trails;
+          var lines = source && source[area];
+          var target = !moved && lines && onLine(lngLat, name, trailUse, lines, box, roadResult);
           if (target) {
             moved = true;
             lngLat = target;
@@ -4366,11 +4368,12 @@
     return props.use === use || use === 'ATV trail' && props.use === 'UTV trail';
   }
   // Prefer a rendered line. A second pass can use the search area's loaded trails.
-  function onLine(at, name, trailUse, features, box) {
+  function onLine(at, name, trailUse, features, box, roadResult) {
     var ids = TAP.filter(function (id) { return map.getLayer(id) && map.getLayer(id).type === 'line'; }), from = map.project(at), best = null, w = map.getContainer().clientWidth, h = map.getContainer().clientHeight;
     if (!ids.length) return null;
     (features || ask([[0, 0], [w, h]], ids)).forEach(function (f) {
       if (![f.properties.name, f.properties.also, f.properties.part].some(function (n) { return n && bare(n) === bare(name); })) return;      // Gemini Bridges is BLM's "Area 1788" there
+      if (roadResult && (f.properties.off || bare(f.properties.name || '') !== bare(name))) return;
       if (trailUse && (!features && f.layer.source !== 'trails' || !fitsTrailUse(f.properties, trailUse))) return;
       var g = f.geometry, lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
       lines.forEach(function (line) {
