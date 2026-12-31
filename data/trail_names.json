@@ -1145,7 +1145,10 @@
       "South Wipeout Hill"
      ],
      "kind": "4x4",
+     "about": "Red Rock 4-Wheelers describes a 43-mile trip with 19 miles off highway. Expect a narrow, often wet stretch in Tusher Wash and a short, steep climb at Wipe-Out Hill. Avoid the closed spur. South Wipeout Hill is motorcycle singletrack.",
      "pages": [
+      ["https://www.rr4w.com/trail-details.cfm?trailid=44", "2026-12-30"],
+      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Motorized_Roads/FeatureServer/3", "2026-12-30"],
       ["https://www.blm.gov/programs/recreation/permits-and-passes/special-recreation-permits/utah/moab-field-office", "2026-12-26"],
       ["https://www.utah.com/destinations/cities-towns/moab/things-to-do/atv-offroad-trails/wipe-out-hill/", "2026-12-26"],
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahGeminiBridges%26LongCanyonMap.pdf", "2026-12-26"]
