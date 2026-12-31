@@ -3326,9 +3326,10 @@
     var has = function (id) { return spotHits.filter(function (f) { return f.layer.id === id; })[0]; };
     var lot = has('lots-fill'), land = has('land-fill'), top = hits[0];
     if (e.preferredLine) {
-      top = hits.find(function (f) {
-        return f.layer.type === 'line' && f.properties.name && bare(f.properties.name) === bare(e.preferredLine);
-      }) || top;
+      var preferred = bare(e.preferredLine);
+      var named = hits.filter(function (f) { return f.layer.type === 'line' && f.properties.name; });
+      top = named.find(function (f) { return bare(f.properties.name) === preferred; }) ||
+        named.find(function (f) { return f.properties.also && bare(f.properties.also) === preferred; }) || top;
     }
     // A nearby unnamed path can be first in the tile even when the tap is on a named hike.
     // Only break that tie for an ordinary path with no access information of its own.
