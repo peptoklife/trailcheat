@@ -1182,8 +1182,10 @@
       "South Wipeout Hill"
      ],
      "kind": "4x4",
-     "about": "Red Rock 4-Wheelers describes a 43-mile trip with 19 miles off highway. Expect a narrow, often wet stretch in Tusher Wash and a short, steep climb at Wipe-Out Hill. Avoid the closed spur. South Wipeout Hill is motorcycle singletrack.",
+     "about": "Red Rock 4-Wheelers describes a 43-mile trip with 19 miles off highway. Expect a narrow, often wet stretch in Tusher Wash and a short, steep climb at Wipe-Out Hill. Avoid the closed spur. South Wipeout Hill is motorcycle singletrack (SWH1).",
      "pages": [
+      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-31"],
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-31"],
       ["https://www.rr4w.com/trail-details.cfm?trailid=44", "2026-12-30"],
       ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Motorized_Roads/FeatureServer/3", "2026-12-30"],
       ["https://www.blm.gov/programs/recreation/permits-and-passes/special-recreation-permits/utah/moab-field-office", "2026-12-26"],
@@ -4158,6 +4160,18 @@
      ]
     },
     {
+     "name": "Dubinky Wash",
+     "lines": [
+      "Dubinky Wash"
+     ],
+     "kind": "atv",
+     "about": "BLM lists motorcycles, ATVs and UTVs under 60 inches wide on DW1. Check the route number at the north end. The state trail record there does not list vehicle types.",
+     "pages": [
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-31"],
+      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-31"]
+     ]
+    },
+    {
      "name": "Bartlett Flat Singletrack",
      "also": [
       "Bartlett Flat"
@@ -4166,7 +4180,9 @@
       "Bartlett Flat Singletrack"
      ],
      "kind": "moto",
+     "about": "On BFS1, motorcycles are the only motor vehicles BLM lists. Check the route numbers at the south end. D2370 is open and D2359 is closed to motor vehicles.",
      "pages": [
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-31"],
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahLabyrinthRimsMap.pdf", "2026-12-26"],
       ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-26"]
      ]
