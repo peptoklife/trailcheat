@@ -811,6 +811,19 @@
      ]
     },
     {
+     "name": "Strike Ravine",
+     "lines": [
+      "Strike Ravine",
+      "Strike Ravine Jeep Trail"
+     ],
+     "kind": "4x4",
+     "about": "Red Rock 4-Wheelers lists 32 miles for the trip, 11 off highway. Expect loose rock on steep hills and steps in the wash. Floods can shift boulders. The club recommends high clearance and tires of at least 35 inches.",
+     "pages": [
+      ["https://www.rr4w.com/trail-details.cfm?trailid=47", "2026-12-30"],
+      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Motorized_Roads/FeatureServer/3", "2026-12-30"]
+     ]
+    },
+    {
      "name": "Flat Iron Mesa",
      "also": [
       "Flatiron Mesa"
