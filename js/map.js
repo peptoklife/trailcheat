@@ -3346,6 +3346,13 @@
     if (e.preferredLine) {
       var preferred = bare(e.preferredLine);
       var named = hits.filter(function (f) { return f.layer.type === 'line' && f.properties.name; });
+      // Search may name a motorcycle trail and a road with the same name.
+      if (e.preferredUse) {
+        var matching = named.filter(function (f) {
+          return f.layer.source === 'trails' && fitsTrailUse(f.properties, e.preferredUse);
+        });
+        if (matching.length) named = matching;
+      }
       top = named.find(function (f) { return bare(f.properties.name) === preferred; }) ||
         named.find(function (f) { return f.properties.also && bare(f.properties.also) === preferred; }) || top;
     }
@@ -4265,12 +4272,13 @@
     more.textContent = label;
     more.addEventListener('click', function () {
       if (window.BCM.measuring || window.BCM.busy) return;      // the taps belong to the measuring line, or to sun and shade
-      var since = Date.now(), serial = spotSerial;
+      var since = Date.now(), serial = spotSerial, moved = false;
+      var trailUse = /^Motorcycle trail\b/.test(kind) ? 'Motorcycle single track' : /^ATV trail\b/.test(kind) ? 'ATV trail' : '';
       if (!map.getBounds().contains(lngLat)) map.easeTo({ center: lngLat });       // the map was moved on: back to the pin
       more.disabled = true;
       (function open() {                       // the map may still be on its way there, and the trail or badge not drawn yet
         if (serial !== spotSerial || pin !== marker || !marker.getPopup().isOpen() || window.BCM.measuring || window.BCM.busy) { more.disabled = false; more.textContent = label; return; }
-        var at = map.isMoving() ? null : onLine(lngLat, name), waits = map.isMoving() || !at && (Date.now() - since < 1000 || !map.loaded() || layersComing());
+        var at = map.isMoving() ? null : onLine(lngLat, name, trailUse), waits = map.isMoving() || !at && (Date.now() - since < 1000 || !map.loaded() || layersComing());
         // A slow trail file can outlast the usual wait for the map. Keep the pin
         // until the line can be picked, so the route's restrictions aren't lost.
         var pendingWay = !at && label === 'Trail details' && waitsForWay(lngLat);
@@ -4278,6 +4286,30 @@
           more.textContent = 'Loading\u2026';
           setTimeout(open, 250);
           return;
+        }
+        if (trailUse && !at && !pendingWay) {
+          // The middle of a winding trail's search box may be on a different road.
+          // The short search index only has a point. Keep that fallback within a kilometre.
+          var trails = parts.trails && parts.trails[area];
+          var target = !moved && trails && onLine(lngLat, name, trailUse, trails, box);
+          if (target) {
+            moved = true;
+            lngLat = target;
+            marker.setLngLat(target);
+            map.jumpTo({ center: target });
+            more.textContent = 'Loading\u2026';
+            setTimeout(open, 250);
+            return;
+          }
+          // A name alone may have no recorded vehicle class. Keep the source's
+          // own trail card and warnings, without borrowing a same-name road.
+          at = onLine(lngLat, name, 'unclassified');
+          if (!at) {
+            more.disabled = false;
+            more.textContent = 'Trail not in view · Retry';
+            return;
+          }
+          trailUse = 'unclassified';
         }
         if (pendingWay) {
           more.disabled = false;
@@ -4288,7 +4320,7 @@
         marker.getPopup().remove();
         var point = at || lngLat;
         coords(point, null, function () {
-          var card = whatIs({ lngLat: point, point: map.project(point), preferredLine: at && name });
+          var card = whatIs({ lngLat: point, point: map.project(point), preferredLine: at && name, preferredUse: trailUse });
           var title = card && card.querySelector('h3');
           // A nearby badge can be under the pin. Keep the result as the title and the badge as a detail.
           if (kind && (!title || bare(title.textContent) !== bare(name))) {
@@ -4320,18 +4352,29 @@
     return pending.details === 'coming' || pending.ways === 'coming';
   }
   function layersComing() { return Object.keys(got).some(function (k) { return got[k] === 'asked'; }); }
-  // The nearest point of the line with this name on the screen: a pin "near its middle" can stand beside a bent trail
-  function onLine(at, name) {
+  function fitsTrailUse(props, use) {
+    if (use === 'unclassified') return !props.use;
+    return props.use === use || use === 'ATV trail' && props.use === 'UTV trail';
+  }
+  // Prefer a rendered line. A second pass can use the search area's loaded trails.
+  function onLine(at, name, trailUse, features, box) {
     var ids = TAP.filter(function (id) { return map.getLayer(id) && map.getLayer(id).type === 'line'; }), from = map.project(at), best = null, w = map.getContainer().clientWidth, h = map.getContainer().clientHeight;
     if (!ids.length) return null;
-    ask([[0, 0], [w, h]], ids).forEach(function (f) {
+    (features || ask([[0, 0], [w, h]], ids)).forEach(function (f) {
       if (![f.properties.name, f.properties.also, f.properties.part].some(function (n) { return n && bare(n) === bare(name); })) return;      // Gemini Bridges is BLM's "Area 1788" there
+      if (trailUse && (!features && f.layer.source !== 'trails' || !fitsTrailUse(f.properties, trailUse))) return;
       var g = f.geometry, lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
       lines.forEach(function (line) {
         for (var i = 1; i < line.length; i++) {
           var a = map.project(line[i - 1]), b = map.project(line[i]), dx = b.x - a.x, dy = b.y - a.y, n = dx * dx + dy * dy;
           var t = n ? Math.max(0, Math.min(1, ((from.x - a.x) * dx + (from.y - a.y) * dy) / n)) : 0, x = a.x + t * dx, y = a.y + t * dy, d = Math.hypot(x - from.x, y - from.y);
-          if (x >= 0 && y >= 0 && x <= w && y <= h && d < 150 && (!best || d < best.d)) best = { d: d, x: x, y: y };      // farther off it is another one of that name
+          if (best && d >= best.d) continue;
+          if (features) {
+            var point = map.unproject([x, y]);
+            if (box && (point.lng < box[0] || point.lat < box[1] || point.lng > box[2] || point.lat > box[3])) continue;
+            if (!box && at.distanceTo(point) > 1000) continue;
+          } else if (x < 0 || y < 0 || x > w || y > h || d >= 150) continue;
+          best = { d: d, x: x, y: y };
         }
       });
     });
