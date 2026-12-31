@@ -4294,7 +4294,7 @@
           setTimeout(open, 250);
           return;
         }
-        if (trailUse && !at && !pendingWay) {
+        if (!at && !pendingWay && (trailUse || /^Hiking trail\b/.test(kind))) {
           // The middle of a winding trail's search box may be on a different road.
           // The short search index only has a point. Keep that fallback within a kilometre.
           var trails = parts.trails && parts.trails[area];
@@ -4308,6 +4308,8 @@
             setTimeout(open, 250);
             return;
           }
+        }
+        if (trailUse && !at && !pendingWay) {
           // A name alone may have no recorded vehicle class. Keep the source's
           // own trail card and warnings, without borrowing a same-name road.
           at = onLine(lngLat, name, 'unclassified');
