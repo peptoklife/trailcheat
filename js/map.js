@@ -3383,7 +3383,10 @@
         });
         if (matching.length) named = matching;
       }
-      top = named.find(function (f) { return bare(f.properties.name) === preferred; }) ||
+      top = e.roadResult && named.find(function (f) {
+        return f.layer.source === 'roads_added' && f.properties.src === 'B' &&
+          f.properties.open && f.properties.about && bare(f.properties.name) === preferred;
+      }) || named.find(function (f) { return bare(f.properties.name) === preferred; }) ||
         named.find(function (f) { return f.properties.also && bare(f.properties.also) === preferred; }) ||
         // A route may be drawn as a named stretch of a larger road. Prefer that
         // stretch over a nearby badge when the visitor asked for the route.
@@ -4317,7 +4320,12 @@
         // A viewpoint can share its name with a trail. Keep the site pin
         // on its own coordinates instead of snapping it to that trail.
         var siteResult = /^Campground, trailhead or site\b/.test(kind);
-        var at = map.isMoving() || siteResult ? null : onLine(lngLat, name, trailUse);
+        var roadResult = /^Road or street\b/.test(kind);
+        // A road search may cover a long stretch with several access rules.
+        // For a boxed result, locate the road in the selected area's data
+        // first. A nearby trail or a different area's line can share its name.
+        var at = map.isMoving() || siteResult || (roadResult && box && !moved) ? null :
+          onLine(lngLat, name, trailUse, null, null, roadResult);
         var waits = map.isMoving() || !at && (Date.now() - since < 1000 || !map.loaded() || layersComing());
         // A slow trail file can outlast the usual wait for the map. Keep the pin
         // until the line can be picked, so the route's restrictions aren't lost.
@@ -4327,7 +4335,7 @@
           setTimeout(open, 250);
           return;
         }
-        var roadResult = kind === 'Road or street';
+
         var motorResult = /^Motor trail\b/.test(kind);
         if (!at && !pendingWay && (roadResult || motorResult || trailUse || /^Hiking trail\b/.test(kind))) {
           // The middle of a winding trail's search box may be on a different road.
@@ -4339,12 +4347,20 @@
             // with no class. Use its own record, even beside a same-name road.
             lines = lines.filter(function (f) { return f.properties.motor; });
           }
-          var target = !moved && lines && onLine(lngLat, name, trailUse, lines, box, roadResult);
+          // When a named road includes both agency records and an
+          // unclassified street, prefer the recorded section with guidance.
+          var knownRoads = roadResult && box && lines && lines.filter(function (f) {
+            return f.properties.src === 'B' && f.properties.open && f.properties.about &&
+              f.properties.name && bare(f.properties.name) === bare(name);
+          });
+          var target = !moved && knownRoads && knownRoads.length &&
+            onLine(lngLat, name, trailUse, knownRoads, box, true);
+          if (!target && !moved && lines) target = onLine(lngLat, name, trailUse, lines, box, roadResult);
           if (target) {
             moved = true;
             lngLat = target;
             marker.setLngLat(target);
-            map.jumpTo({ center: target });
+            map.jumpTo({ center: target, zoom: roadResult ? Math.max(14, map.getZoom()) : map.getZoom() });
             more.textContent = 'Loading\u2026';
             setTimeout(open, 250);
             return;
@@ -4371,7 +4387,7 @@
         var point = at || lngLat;
         coords(point, null, function () {
           var card = whatIs({ lngLat: point, point: map.project(point), preferredLine: at && name, preferredUse: trailUse,
-            preferredSite: siteResult && name, siteArea: area,
+            preferredSite: siteResult && name, siteArea: area, roadResult: roadResult,
             preferredRoad: /^4x4 road or trail\b/.test(kind) });
           var title = card && card.querySelector('h3');
           // A nearby badge can be under the pin. Keep the result as the title and the badge as a detail.
@@ -4414,6 +4430,7 @@
     if (!ids.length) return null;
     (features || ask([[0, 0], [w, h]], ids)).forEach(function (f) {
       if (![f.properties.name, f.properties.also, f.properties.part].some(function (n) { return n && bare(n) === bare(name); })) return;      // Gemini Bridges is BLM's "Area 1788" there
+      if (roadResult && !features && f.layer.source !== 'roads_added') return;
       if (roadResult && (f.properties.off || bare(f.properties.name || '') !== bare(name))) return;
       if (trailUse && (!features && f.layer.source !== 'trails' || !fitsTrailUse(f.properties, trailUse))) return;
       var g = f.geometry, lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
@@ -4421,6 +4438,13 @@
         for (var i = 1; i < line.length; i++) {
           var a = map.project(line[i - 1]), b = map.project(line[i]), dx = b.x - a.x, dy = b.y - a.y, n = dx * dx + dy * dy;
           var t = n ? Math.max(0, Math.min(1, ((from.x - a.x) * dx + (from.y - a.y) * dy) / n)) : 0, x = a.x + t * dx, y = a.y + t * dy, d = Math.hypot(x - from.x, y - from.y);
+          // A junction may be a different road. Use an interior point on
+          // an agency segment when the search result covers a whole road.
+          if (features && box && roadResult && f.properties.open) {
+            x = (a.x + b.x) / 2;
+            y = (a.y + b.y) / 2;
+            d = Math.hypot(x - from.x, y - from.y);
+          }
           if (best && d >= best.d) continue;
           if (features) {
             var point = map.unproject([x, y]);
