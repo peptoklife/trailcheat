@@ -4271,7 +4271,19 @@
       (function open() {                       // the map may still be on its way there, and the trail or badge not drawn yet
         if (serial !== spotSerial || pin !== marker || !marker.getPopup().isOpen() || window.BCM.measuring || window.BCM.busy) { more.disabled = false; more.textContent = label; return; }
         var at = map.isMoving() ? null : onLine(lngLat, name), waits = map.isMoving() || !at && (Date.now() - since < 1000 || !map.loaded() || layersComing());
-        if (waits && Date.now() - since < 8000) { more.textContent = 'Loading\u2026'; setTimeout(open, 250); return; }
+        // A slow trail file can outlast the usual wait for the map. Keep the pin
+        // until the line can be picked, so the route's restrictions aren't lost.
+        var pendingWay = !at && label === 'Trail details' && waitsForWay(lngLat);
+        if ((waits || pendingWay) && Date.now() - since < (pendingWay ? 30000 : 8000)) {
+          more.textContent = 'Loading\u2026';
+          setTimeout(open, 250);
+          return;
+        }
+        if (pendingWay) {
+          more.disabled = false;
+          more.textContent = 'Retry trail details';
+          return;
+        }
         more.disabled = false; more.textContent = label;
         marker.getPopup().remove();
         var point = at || lngLat;
@@ -4302,6 +4314,10 @@
     var shut = marker.getPopup().getElement().querySelector('.maplibregl-popup-close-button');
     if (shut) shut.focus({ preventScroll: true });      // not a link further down
     pin = marker;
+  }
+  function waitsForWay(at) {
+    var pending = waits(at);
+    return pending.details === 'coming' || pending.ways === 'coming';
   }
   function layersComing() { return Object.keys(got).some(function (k) { return got[k] === 'asked'; }); }
   // The nearest point of the line with this name on the screen: a pin "near its middle" can stand beside a bent trail
