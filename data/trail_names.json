@@ -2307,6 +2307,28 @@
      ]
     },
     {
+     "name": "Lathrop Canyon",
+     "lines": [
+      "Lathrop Canyon"
+     ],
+     "kind": "hike",
+     "about": "On foot, the canyon rim is a moderate 5 miles round trip. Continuing to White Rim Road makes it a strenuous 11.8 miles round trip with 1,721 feet of elevation change. Allow 5 to 7 hours. NPS advises 1 liter of water per person per hour.",
+     "pages": [
+      ["https://www.nps.gov/places/lathrop-trail.htm", "2026-12-30"]
+     ]
+    },
+    {
+     "name": "Murphy Hogback Loop",
+     "lines": [
+      "Murphy Hogback Loop"
+     ],
+     "kind": "hike",
+     "about": "NPS lists 10.8 miles, 5 to 7 hours and 1,448 feet of elevation change. Watch the Murphy Point junction. Going counterclockwise, cross the hogback, follow White Rim Road for a mile and climb back up the wash. Carry at least 1 liter of water per person per hour.",
+     "pages": [
+      ["https://www.nps.gov/places/murphy-loop-trail.htm", "2026-12-30"]
+     ]
+    },
+    {
      "name": "Moab Canyon Pathway",
      "lines": [
       "Moab Canyon Pathway",
