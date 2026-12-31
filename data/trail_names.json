@@ -1558,7 +1558,9 @@
       "Kid's Loop East ATV Trail"
      ],
      "kind": "atv",
+     "about": "BLM lists motorcycles, ATVs and UTVs on KLE1. The travel plan limits vehicles to under 60 inches wide. At the south end, Red Wash-No Name Link has a separate listing for motorcycles and ATVs.",
      "pages": [
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-30"],
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahLabyrinthRimsMap.pdf", "2026-12-26"],
       ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-26"]
      ]
@@ -1569,9 +1571,23 @@
       "Kid's Loop West ATV Trail"
      ],
      "kind": "atv",
+     "about": "BLM lists motorcycles, ATVs and UTVs on KLW1. The travel plan limits vehicles to under 60 inches wide. Check the route signs at the north junction before continuing onto a different trail.",
      "pages": [
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-30"],
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahLabyrinthRimsMap.pdf", "2026-12-26"],
       ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-26"]
+     ]
+    },
+    {
+     "name": "Red Wash-No Name Link",
+     "lines": [
+      "Red Wash-No Name Link"
+     ],
+     "kind": "atv",
+     "about": "BLM lists motorcycles and ATVs on RWL1, under 60 inches wide. At the north end, Kid’s Loop East has a separate listing that also includes UTVs.",
+     "pages": [
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-30"],
+      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-30"]
      ]
     },
     {
