@@ -1692,9 +1692,10 @@
       "Zion Curtain"
      ],
      "kind": "moto",
+     "about": "On Zion Curtain singletrack, BLM lists motorcycles as the only motor vehicles. The roads with the same name have separate rules. Check signs at each junction.",
      "pages": [
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahRimsRouteMap.pdf", "2026-12-26"],
-      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-26"]
+      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-31"]
      ]
     },
     {
