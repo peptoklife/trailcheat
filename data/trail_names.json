@@ -2245,7 +2245,9 @@
       "Arth's Corner"
      ],
      "kind": "bike",
+     "about": "Utah lists motor use on a short connector of about 50 yards at the trailhead. Check signs there. The singletrack runs from Gemini Bridges Road toward Little Canyon.",
      "pages": [
+      ["https://utahmountainbiking.com/trails/arth/", "2026-12-30"],
       ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"],
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahGeminiBridges%26LongCanyonMap.pdf", "2026-12-26"],
       ["https://www.blm.gov/sites/default/files/documents/files/MountainBikeTrailsMoabAreaLarge.pdf", "2026-12-26"]
@@ -2283,7 +2285,9 @@
       "Great Escape Trail"
      ],
      "kind": "bike",
+     "about": "Discover Moab lists 3.3 miles for intermediate riders and up. Start across from the Arth’s Corner trailhead. At the second dry wash, walk your bike. At Little Canyon, turn left for Arth’s Corner or right for Gold Bar.",
      "pages": [
+      ["https://www.discovermoab.com/trail/great-escape/683713716baa29a29b46b998/", "2026-12-30"],
       ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"],
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahGeminiBridges%26LongCanyonMap.pdf", "2026-12-26"]
      ]
@@ -2295,7 +2299,9 @@
       "Getaway Trail"
      ],
      "kind": "bike",
+     "about": "Discover Moab lists a 4.4-mile ride to the Arth’s Corner trailhead. Follow marked crossings of Metal Masher and other 4x4 roads. Several junctions lead back to Gemini Bridges Road.",
      "pages": [
+      ["https://www.discovermoab.com/trail/getaway/683714916baa29a29b46b99a/", "2026-12-30"],
       ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"],
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahGeminiBridges%26LongCanyonMap.pdf", "2026-12-26"]
      ]
