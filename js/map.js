@@ -3021,6 +3021,24 @@
       var button = extras.querySelector('[data-icon="' + icon + '"]');
       if (button) acts.appendChild(button);
     });
+    if (el._nearbyHike) {
+      var hike = document.createElement('button');
+      hike.type = 'button';
+      hike.className = 'copy';
+      hike.dataset.icon = 'hiker';
+      hike.textContent = 'Nearby trail · ' + el._nearbyHike;
+      hike.addEventListener('click', function () {
+        var at = onLine(lngLat, el._nearbyHike);
+        if (!at || map.project(at).dist(map.project(lngLat)) > 9) {
+          showToast('Tap the trail again to see its details.', true);
+          return;
+        }
+        coords(at, null, function () {
+          return whatIs({ lngLat: at, point: map.project(at), preferredLine: el._nearbyHike });
+        });
+      });
+      acts.appendChild(hike);
+    }
     // Keep the main actions just after the rules and closure notices.
     var notices = el.querySelectorAll(':scope > :is(.permit, .first-word, .shut-box, [role="status"], .machine, .access-rule, .site-link)');
     var last = notices.length ? notices[notices.length - 1] : el.querySelector('h3');
@@ -3356,7 +3374,21 @@
       !land || land.properties.kind === 'No data');
     var node = describe(top, land, e.lngLat, props);
     var src = top.layer.source;
-    if (node && !standing() && !e.preferredLine) nearbyClass(node, e.point, top, hits);
+    if (node && !standing() && !e.preferredLine) {
+      nearbyClass(node, e.point, top, hits);
+      // A trailhead or a second trail can cover a named hike. Keep the first
+      // card and offer the other trail's own details, including its access rules.
+      if (src === 'sites' || src === 'trails') {
+        var nearest = 6;
+        hits.forEach(function (f) {
+          var t = f.properties;
+          if (f.layer.source !== 'trails' || !t.name || !t.about || t.motor ||
+              t.name === props.name || t.name === props.also || (props.name && t.also === props.name)) return;
+          var distance = dotsTo(e.point, f);
+          if (distance < nearest) { nearest = distance; node._nearbyHike = t.name; }
+        });
+      }
+    }
     if (node) { node._source = src; node._props = props; node._lines = !top.geometry ? null : top.geometry.type === 'LineString' ? [top.geometry.coordinates] : top.geometry.type === 'MultiLineString' ? top.geometry.coordinates : null; node._land = isPrivate ? '' : land ? land.properties.kind : ''; }
     if (node && split && src !== 'none' && src.indexOf('airport') !== 0) row(node, 'Property', 'A lot that is mostly private reaches this spot, and the land record says public. Check the signs.');
     if (node && src !== 'tax_lots' && src !== 'wilderness' && src !== 'land' && src !== 'none' && src.indexOf('airport') !== 0) {
