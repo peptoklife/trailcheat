@@ -3021,23 +3021,29 @@
       var button = extras.querySelector('[data-icon="' + icon + '"]');
       if (button) acts.appendChild(button);
     });
-    if (el._nearbyHike) {
-      var hike = document.createElement('button');
-      hike.type = 'button';
-      hike.className = 'copy';
-      hike.dataset.icon = 'hiker';
-      hike.textContent = 'Nearby trail · ' + el._nearbyHike;
-      hike.addEventListener('click', function () {
-        var at = onLine(lngLat, el._nearbyHike);
+    if (el._nearbyTrail) {
+      var nearby = el._nearbyTrail;
+      var trail = document.createElement('button');
+      trail.type = 'button';
+      trail.className = 'copy';
+      trail.dataset.icon = nearby.use ? { 'ATV trail': 'atv', 'UTV trail': 'utv', 'Motorcycle single track': 'moto', 'All vehicles': 'jeep' }[nearby.use] : 'hiker';
+      trail.textContent = 'Nearby trail · ' + nearby.name;
+      trail.addEventListener('click', function () {
+        var at = onLine(lngLat, nearby.name, nearby.use);
         if (!at || map.project(at).dist(map.project(lngLat)) > 9) {
           showToast('Tap the trail again to see its details.', true);
           return;
         }
         coords(at, null, function () {
-          return whatIs({ lngLat: at, point: map.project(at), preferredLine: el._nearbyHike });
+          return whatIs({ lngLat: at, point: map.project(at), preferredLine: nearby.name, preferredUse: nearby.use });
         });
       });
-      acts.appendChild(hike);
+      if (nearby.use) {
+        var link = document.createElement('div');
+        link.className = 'acts';
+        link.appendChild(trail);
+        nearby.row.after(link);
+      } else acts.appendChild(trail);
     }
     // Keep the main actions just after the rules and closure notices.
     var notices = el.querySelectorAll(':scope > :is(.permit, .first-word, .shut-box, [role="status"], .machine, .access-rule, .site-link)');
@@ -3318,6 +3324,7 @@
     row(node, 'Nearby trail', nearest.name + ' · ' + nearest.use + '. Check which line you are on. This class applies only to the named trail.');
     if (nearest.note) row(node, 'Nearby limit', nearest.note);
     row(node, 'Nearby line from', WHO[nearest.src]);
+    node._nearbyTrail = { name: nearest.name, use: nearest.use, row: node.lastElementChild };
   }
   function whatIs(e) {
     var pad = standing() ? 0 : 9;       // from the ground, a few dots can be a mile
@@ -3385,14 +3392,14 @@
       nearbyClass(node, e.point, top, hits);
       // A trailhead or a second trail can cover a named hike. Keep the first
       // card and offer the other trail's own details, including its access rules.
-      if (src === 'sites' || src === 'trails') {
+      if (!node._nearbyTrail && (src === 'sites' || src === 'trails')) {
         var nearest = 6;
         hits.forEach(function (f) {
           var t = f.properties;
           if (f.layer.source !== 'trails' || !t.name || !t.about || t.motor ||
               t.name === props.name || t.name === props.also || (props.name && t.also === props.name)) return;
           var distance = dotsTo(e.point, f);
-          if (distance < nearest) { nearest = distance; node._nearbyHike = t.name; }
+          if (distance < nearest) { nearest = distance; node._nearbyTrail = { name: t.name }; }
         });
       }
     }
