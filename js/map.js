@@ -3361,7 +3361,13 @@
         if (matching.length) named = matching;
       }
       top = named.find(function (f) { return bare(f.properties.name) === preferred; }) ||
-        named.find(function (f) { return f.properties.also && bare(f.properties.also) === preferred; }) || top;
+        named.find(function (f) { return f.properties.also && bare(f.properties.also) === preferred; }) ||
+        // A route may be drawn as a named stretch of a larger road. Prefer that
+        // stretch over a nearby badge when the visitor asked for the route.
+        named.find(function (f) {
+          return e.preferredRoad && f.layer.source === 'roads_added' &&
+            f.properties.part && bare(f.properties.part) === preferred;
+        }) || top;
     }
     // A nearby unnamed path can be first in the tile even when the tap is on a named hike.
     // Only break that tie for an ordinary path with no access information of its own.
@@ -4331,7 +4337,8 @@
         marker.getPopup().remove();
         var point = at || lngLat;
         coords(point, null, function () {
-          var card = whatIs({ lngLat: point, point: map.project(point), preferredLine: at && name, preferredUse: trailUse });
+          var card = whatIs({ lngLat: point, point: map.project(point), preferredLine: at && name, preferredUse: trailUse,
+            preferredRoad: /^4x4 road or trail\b/.test(kind) });
           var title = card && card.querySelector('h3');
           // A nearby badge can be under the pin. Keep the result as the title and the badge as a detail.
           if (kind && (!title || bare(title.textContent) !== bare(name))) {
