@@ -740,8 +740,10 @@
       "Sevenmile Rim Road"
      ],
      "kind": "4x4",
+     "about": "BLM describes a 20-mile loop with difficult spots that require high clearance. The 2023 plan closes D2437, D2453 and D2456 to motor vehicles. Follow the marked route and check each section.",
      "url": "https://www.blm.gov/visit/sevenmile-rim-trailhead",
      "pages": [
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-30"],
       ["https://www.blm.gov/visit/sevenmile-rim-trailhead", "2026-12-26"],
       ["https://www.blm.gov/programs/recreation/permits-and-passes/special-recreation-permits/utah/moab-field-office", "2026-12-26"],
       ["https://www.utah.com/destinations/cities-towns/moab/things-to-do/atv-offroad-trails/seven-mile-rim/", "2026-12-26"],
@@ -879,6 +881,27 @@
      ]
     },
     {
+     "name": "Porcupine 4x4 Trail",
+     "lines": [
+      "Porcupine 4x4 Trail"
+     ],
+     "kind": "4x4",
+     "box": [
+      -109.48,
+      38.56,
+      -109.41,
+      38.6
+     ],
+     "about": "Sand Flats entrance fee. From the west Porcupine Rim trailhead, take the left fork at mile 0.2 for Porcupine 4x4 Trail. Porcupine Rim goes right. Check the record for each section.",
+     "url": "https://www.grandcountyutah.net/652/Porcupine-Rim-Bike-Trail",
+     "pages": [
+      [
+       "https://www.grandcountyutah.net/652/Porcupine-Rim-Bike-Trail",
+       "2026-12-30"
+      ]
+     ]
+    },
+    {
      "name": "Porcupine Rim",
      "also": [
       "Porcupine Rim Trail"
@@ -889,7 +912,7 @@
       "Porcupine Rim West Entrance"
      ],
      "kind": "4x4",
-     "about": "In Sand Flats Recreation Area: entrance fee. Motor vehicles only on the first 8.6 miles.",
+     "about": "Sand Flats entrance fee. All motor vehicles must turn back at mile 8.6 from the west trailhead. The left fork becomes singletrack for hikers and mountain bikes only. No e-bikes beyond the turn. The right fork dead-ends.",
      "url": "https://www.blm.gov/visit/porcupine-rim-trailhead",
      "pages": [
       ["https://www.grandcountyutah.net/652/Porcupine-Rim-Bike-Trail", "2026-12-26"],
