@@ -3350,6 +3350,18 @@
     }
     var has = function (id) { return spotHits.filter(function (f) { return f.layer.id === id; })[0]; };
     var lot = has('lots-fill'), land = has('land-fill'), top = hits[0];
+    // Overlapping icons can hide a campsite. Only use its own record from
+    // the search area, and only at the pin, never another site of that name.
+    if (e.preferredSite && ids.includes('sites-icon')) {
+      var siteName = bare(e.preferredSite);
+      var sites = parts.sites && parts.sites[e.siteArea];
+      var site = sites && sites.find(function (f) {
+        if (!f.properties.name || bare(f.properties.name) !== siteName || f.geometry.type !== 'Point') return false;
+        var point = f.geometry.coordinates;
+        return Math.hypot(point[0] - e.lngLat.lng, point[1] - e.lngLat.lat) < 0.0001;
+      });
+      if (site) top = { layer: { id: 'sites-icon', source: 'sites' }, properties: site.properties, geometry: site.geometry };
+    }
     if (e.preferredLine) {
       var preferred = bare(e.preferredLine);
       var named = hits.filter(function (f) { return f.layer.type === 'line' && f.properties.name; });
@@ -4344,6 +4356,7 @@
         var point = at || lngLat;
         coords(point, null, function () {
           var card = whatIs({ lngLat: point, point: map.project(point), preferredLine: at && name, preferredUse: trailUse,
+            preferredSite: /^Campground, trailhead or site\b/.test(kind) && name, siteArea: area,
             preferredRoad: /^4x4 road or trail\b/.test(kind) });
           var title = card && card.querySelector('h3');
           // A nearby badge can be under the pin. Keep the result as the title and the badge as a detail.
