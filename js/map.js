@@ -5012,6 +5012,24 @@
     }
     skiLater.forEach(function (r) { rows.push(r); });
     flights.filter(function (a) { return !a.sure; }).forEach(function (a) { flight(a.airport); });
+    // Separate stretches of a road can have the same name and area.
+    // Show their search centers so the choices are distinguishable.
+    var roads = new Map();
+    rows.forEach(function (row) {
+      if (!row.o || row.o.p[1] !== 'Road or street') return;
+      var key = row.title + '\n' + row.sub;
+      if (!roads.has(key)) roads.set(key, []);
+      roads.get(key).push(row);
+    });
+    roads.forEach(function (group) {
+      if (group.length < 2) return;
+      group.forEach(function (row) {
+        var p = row.o.p;
+        var lat = p.length === 4 ? p[3] : (p[3] + p[5]) / 2;
+        var lng = p.length === 4 ? p[2] : (p[2] + p[4]) / 2;
+        row.sub += ' · ' + lat.toFixed(4) + ', ' + lng.toFixed(4);
+      });
+    });
     // Rows that stay are not made again: a finger already down on one still opens it.
     var same = 0, n = rows.length;
     while (late && same < n && drawn.rows[same] && drawn.rows[same].title === rows[same].title && drawn.rows[same].sub === rows[same].sub && drawn.rows[same].at === rows[same].at) same++;
