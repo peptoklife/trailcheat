@@ -1216,10 +1216,12 @@
       "Crystal Geyser Trail (Motorcycle)"
      ],
      "kind": "moto",
+     "about": "BLM lists motorcycles only among motor vehicles on the Crystal Geyser Trail singletrack. Keep ATVs and UTVs off this trail. Roads with the same name have separate rules.",
      "pages": [
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahLabyrinthRimsMap.pdf", "2026-12-26"],
       ["https://www.discovermoab.com/attractions/off-roading/motorcycle-trail-riding/", "2026-12-26"],
-      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-26"]
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-31"],
+      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-31"]
      ]
     },
     {
@@ -1395,10 +1397,12 @@
       "Enduro Loop Road"
      ],
      "kind": "moto",
+     "about": "BLM lists motorcycles only among motor vehicles on the Enduro Loop singletrack. Keep ATVs and UTVs off this trail. Roads with the same name have separate rules.",
      "pages": [
       ["https://www.blm.gov/programs/recreation/permits-and-passes/special-recreation-permits/utah/moab-field-office", "2026-12-26"],
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahLabyrinthRimsMap.pdf", "2026-12-26"],
-      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-26"]
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-31"],
+      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-31"]
      ]
     },
     {
@@ -1408,9 +1412,11 @@
       "Guy's Trail (Motocycle)"
      ],
      "kind": "moto",
+     "about": "BLM lists motorcycles only among motor vehicles on the Guy's Trail singletrack. Keep ATVs and UTVs off this trail. Roads with the same name have separate rules.",
      "pages": [
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahLabyrinthRimsMap.pdf", "2026-12-26"],
-      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-26"]
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-31"],
+      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-31"]
      ]
     },
     {
@@ -1419,9 +1425,11 @@
       "Mary's Trail (Motorcycle)"
      ],
      "kind": "moto",
+     "about": "BLM lists motorcycles only among motor vehicles on the Mary's Trail singletrack. Keep ATVs and UTVs off this trail. Roads with the same name have separate rules.",
      "pages": [
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahLabyrinthRimsMap.pdf", "2026-12-26"],
-      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-26"]
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-31"],
+      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-31"]
      ]
     },
     {
@@ -1430,9 +1438,11 @@
       "Red Rocks Motorcycle Trail"
      ],
      "kind": "moto",
+     "about": "BLM lists motorcycles only among motor vehicles on the Red Rocks singletrack. Keep ATVs and UTVs off this trail. Roads with the same name have separate rules.",
      "pages": [
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahLabyrinthRimsMap.pdf", "2026-12-26"],
-      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-26"]
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-31"],
+      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-31"]
      ]
     },
     {
