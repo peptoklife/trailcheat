@@ -1110,9 +1110,12 @@
       "Lower Gemini Bridges Trail"
      ],
      "kind": "4x4",
+     "about": "The Gemini Bridges mountain bike system has signed junctions. The trailhead is 13 miles west of US 191 on Highway 313. Follow numbered roads for motor travel. The bike trails are separate from the 4x4 road.",
      "url": "https://www.blm.gov/visit/gemini-bridges-trailhead",
      "pages": [
-      ["https://www.blm.gov/visit/gemini-bridges-trailhead", "2026-12-26"],
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-31"],
+      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Motorized_Roads/FeatureServer/3", "2026-12-31"],
+      ["https://www.blm.gov/visit/gemini-bridges-trailhead", "2026-12-31"],
       ["https://www.moabhappenings.com/Archives/ScenicRoads1005GeminiBridges-LongCanyon.htm", "2026-12-26"],
       ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"],
       ["https://www.discovermoab.com/attractions/off-roading/4-wheeling/", "2026-12-26"],
@@ -1772,9 +1775,12 @@
       "Buttes and Towers / Monitor-Merrimac Trail"
      ],
      "kind": "4x4",
+     "about": "For the signed Monitor and Merrimac loop, take Mill Canyon Road off US 191 to the parking area about a mile in. The route follows Courthouse Wash past the Halfway Stage Station. Check signs at junctions.",
      "url": "https://www.blm.gov/visit/monitor-and-merrimac-trailhead",
      "pages": [
-      ["https://www.blm.gov/visit/monitor-and-merrimac-trailhead", "2026-12-26"],
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-31"],
+      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Motorized_Roads/FeatureServer/3", "2026-12-31"],
+      ["https://www.blm.gov/visit/monitor-and-merrimac-trailhead", "2026-12-31"],
       ["https://www.blm.gov/visit/big-mesa-state-route-313-recreation-area", "2026-12-26"],
       ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"],
       ["https://www.blm.gov/sites/default/files/documents/files/MountainBikeTrailsMoabAreaLarge.pdf", "2026-12-26"]
