@@ -1441,12 +1441,29 @@
      ]
     },
     {
+     "name": "Tri Tip",
+     "also": [
+      "TriTip ATV Trail"
+     ],
+     "lines": [
+      "Tri Tip"
+     ],
+     "kind": "moto",
+     "about": "BLM lists motorcycles only for motor use on singletrack TTIP1. The name TriTip ATV Trail can be misleading. Keep ATVs and UTVs off TTIP1.",
+     "pages": [
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-31"],
+      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-31"]
+     ]
+    },
+    {
      "name": "Red Slot",
      "lines": [
       "Red Slot Motorcycle Trail"
      ],
      "kind": "moto",
+     "about": "BLM lists motorcycles only for motor use on Red Slot singletrack RS1. The state trail record does not specify vehicle types.",
      "pages": [
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-31"],
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahLabyrinthRimsMap.pdf", "2026-12-26"],
       ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-26"]
      ]
