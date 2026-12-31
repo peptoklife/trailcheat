@@ -1276,7 +1276,10 @@
       "Copper Ridge 4X4 Trail"
      ],
      "kind": "4x4",
+     "about": "The Copper Ridge name covers several roads. BLM lists D3488, D3820, D3906, D3916 and D3918 as open to motor vehicles. Check route numbers at each junction. The dinosaur tracksite is a separate walk.",
      "pages": [
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-31"],
+      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Motorized_Roads/FeatureServer/3", "2026-12-31"],
       ["https://www.blm.gov/programs/recreation/permits-and-passes/special-recreation-permits/utah/moab-field-office", "2026-12-26"],
       ["https://www.utah.com/destinations/cities-towns/moab/things-to-do/atv-offroad-trails/copper-ridge/", "2026-12-26"],
       ["https://www.moabhappenings.com/Archives/ScenicRoads1004MillCanyonKlondikeBluffsCopperRidge.htm", "2026-12-26"]
