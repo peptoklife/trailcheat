@@ -859,16 +859,30 @@
      ]
     },
     {
+     "name": "The Pickle",
+     "lines": [
+      "The Pickle"
+     ],
+     "kind": "4x4",
+     "about": "The Pickle is a separate obstacle route. The club lists two lockers and tow points at both ends for its Pickle trip. For 3-D: Red Rock 4-Wheelers lists a 59-mile trip, 28 off highway. Expect sand in the wash and two steep climbs at Mean Hill. BLM’s 2023 plan closes parts of Hidden Canyon to motor vehicles. Check the marked route before riding.",
+     "pages": [
+      ["https://rr4w.com/trail-details.cfm?trailid=61", "2026-12-30"],
+      ["https://rr4w.com/trail-details.cfm?trailid=1", "2026-12-30"]
+     ]
+    },
+    {
      "name": "3-D",
      "also": [
       "3D"
      ],
      "lines": [
-      "3D Jeep Safari Route",
-      "The Pickle"
+      "3D Jeep Safari Route"
      ],
      "kind": "4x4",
+     "about": "Red Rock 4-Wheelers lists a 59-mile trip, 28 off highway. Expect sand in the wash and two steep climbs at Mean Hill. BLM’s 2023 plan closes parts of Hidden Canyon to motor vehicles. Check the marked route before riding.",
      "pages": [
+      ["https://rr4w.com/trail-details.cfm?trailid=1", "2026-12-30"],
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-30"],
       ["https://www.blm.gov/programs/recreation/permits-and-passes/special-recreation-permits/utah/moab-field-office", "2026-12-26"],
       ["https://www.utah.com/destinations/cities-towns/moab/things-to-do/atv-offroad-trails/3-d-trail/", "2026-12-26"]
      ]
@@ -1691,7 +1705,9 @@
       "Hidden Canyon Trail"
      ],
      "kind": "4x4",
+     "about": "BLM’s 2023 plan closes D2384, D2385, D2387 and D2387A to motor vehicles. The rim and canyon floor have separate routes. Check each segment and posted signs before riding.",
      "pages": [
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-30"],
       ["https://www.utah.com/destinations/cities-towns/moab/things-to-do/atv-offroad-trails/3-d-trail/", "2026-12-26"],
       ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-26"]
      ]
