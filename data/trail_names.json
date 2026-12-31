@@ -1886,6 +1886,48 @@
      ]
     },
     {
+     "name": "Portal Viewpoint",
+     "lines": [
+      "Portal Viewpoint"
+     ],
+     "kind": "both",
+     "box": [
+      -109.57,
+      38.59,
+      -109.55,
+      38.61
+     ],
+     "about": "Grand County puts this junction at mile 4.0 of the Slickrock Bike Trail. The main trail turns right and is closed to all four-wheeled vehicles. Check signs on the spur before riding.",
+     "url": "https://www.grandcountyutah.net/654/Slickrock-Bike-Trail",
+     "pages": [
+      [
+       "https://www.grandcountyutah.net/654/Slickrock-Bike-Trail",
+       "2026-12-30"
+      ]
+     ]
+    },
+    {
+     "name": "Panorama Viewpoint",
+     "lines": [
+      "Panorama Viewpoint"
+     ],
+     "kind": "both",
+     "box": [
+      -109.57,
+      38.59,
+      -109.55,
+      38.61
+     ],
+     "about": "Grand County puts this junction at mile 4.2 of the Slickrock Bike Trail. The main trail turns right and is closed to all four-wheeled vehicles. Check signs on the spur before riding.",
+     "url": "https://www.grandcountyutah.net/654/Slickrock-Bike-Trail",
+     "pages": [
+      [
+       "https://www.grandcountyutah.net/654/Slickrock-Bike-Trail",
+       "2026-12-30"
+      ]
+     ]
+    },
+    {
      "name": "Slickrock Bike Trail",
      "also": [
       "Slickrock Trail",
