@@ -4079,10 +4079,35 @@
       "Big Spring Canyon Trail"
      ],
      "kind": "hike",
-     "url": "https://www.nps.gov/cany/planyourvisit/hiking.htm",
+     "about": "The Big Spring to Wooden Shoe Canyon loop in the Needles is 7.5 miles. NPS estimates 3 to 4 hours. The steep crossing between canyons has exposed sections and can be dangerous when wet.",
+     "url": "https://www.nps.gov/places/big-spring-to-wooden-shoe-canyon-loop-trail.htm",
      "pages": [
-      ["https://www.nps.gov/cany/planyourvisit/hiking.htm", "2026-12-26"],
-      ["https://www.utah.com/destinations/national-parks/canyonlands-national-park/things-to-do/hiking-trails/big-spring-squaw-canyon-loop/", "2026-12-26"]
+      ["https://www.nps.gov/places/big-spring-to-wooden-shoe-canyon-loop-trail.htm", "2026-12-31"],
+      ["https://www.nps.gov/cany/planyourvisit/hiking.htm", "2026-12-26"]
+     ]
+    },
+    {
+     "name": "Green River Overlook",
+     "lines": [
+      "Green River Overlook Trail"
+     ],
+     "kind": "hike",
+     "about": "At Island in the Sky, look southwest to the Green River about 1,300 feet below. From the overlook you can also see White Rim Road and the Maze. The viewpoint faces the sunset.",
+     "url": "https://www.nps.gov/places/green-river-overlook.htm",
+     "pages": [
+      ["https://www.nps.gov/places/green-river-overlook.htm", "2026-12-31"]
+     ]
+    },
+    {
+     "name": "Wilhite",
+     "lines": [
+      "Wilhite Trail"
+     ],
+     "kind": "hike",
+     "about": "NPS lists 11.4 miles round trip and 6 to 8 hours. Steep switchbacks drop about 1,600 feet into a sandy wash. Follow the wash to White Rim Road. The climb back is exposed, with no shade.",
+     "url": "https://www.nps.gov/places/wilhite-trail.htm",
+     "pages": [
+      ["https://www.nps.gov/places/wilhite-trail.htm", "2026-12-31"]
      ]
     },
     {
