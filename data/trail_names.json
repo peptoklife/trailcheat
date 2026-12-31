@@ -1299,6 +1299,7 @@
       "Cameo Cliffs Trail"
      ],
      "kind": "4x4",
+     "about": "BLM marks about 50 miles of routes in the Cameo Cliffs area, including ATV trails. Follow the signed ATV routes. Some roads lack ATV markings. There is no area fee. From Moab, take US 191 south about 30 miles and turn left on Steens Road for the OHV trailhead.",
      "url": "https://www.blm.gov/visit/cameo-cliffshook-and-ohv-ladder-trail-system",
      "pages": [
       ["https://www.blm.gov/visit/cameo-cliffshook-and-ohv-ladder-trail-system", "2026-12-26"],
@@ -1311,8 +1312,10 @@
       "Hook & Ladder"
      ],
      "kind": "4x4",
+     "about": "BLM marks about 50 miles of routes in the Cameo Cliffs area, including ATV trails. Follow the signed ATV routes. Some roads lack ATV markings. There is no area fee. From Moab, take US 191 south about 30 miles and turn left on Steens Road for the OHV trailhead.",
      "url": "https://www.blm.gov/visit/hook-and-ladder-ohv-trailhead",
      "pages": [
+      ["https://www.blm.gov/visit/cameo-cliffshook-and-ohv-ladder-trail-system", "2026-12-30"],
       ["https://www.blm.gov/visit/hook-and-ladder-ohv-trailhead", "2026-12-26"],
       ["https://www.blm.gov/programs/recreation/permits-and-passes/special-recreation-permits/utah/moab-field-office", "2026-12-26"],
       ["https://www.blm.gov/sites/default/files/docs/2023-10/BLMMFO_MotorizedTravelMap2023_0.pdf", "2026-12-26"]
