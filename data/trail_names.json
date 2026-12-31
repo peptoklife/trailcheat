@@ -4023,9 +4023,11 @@
       "Lower Red Lake Canyon Trail"
      ],
      "kind": "hike",
+     "about": "NPS lists 18.8 miles for the full Lower Red Lake Canyon hike. Allow several days. The route crosses the Grabens and drops steeply to the Colorado River. No water before the river. Overnight trips require an at-large permit.",
      "url": "https://www.nps.gov/cany/planyourvisit/hiking.htm",
      "pages": [
-      ["https://www.nps.gov/cany/planyourvisit/hiking.htm", "2026-12-26"],
+      ["https://www.nps.gov/cany/planyourvisit/backpacking.htm", "2026-12-31"],
+      ["https://www.nps.gov/cany/planyourvisit/hiking.htm", "2026-12-31"],
       ["https://www.utah.com/destinations/national-parks/canyonlands-national-park/things-to-do/hiking-trails/lower-red-lake-canyon/", "2026-12-26"]
      ]
     },
@@ -4066,9 +4068,11 @@
       -109.55,
       38.25
      ],
+     "about": "NPS lists 22.5 miles for the full Salt Creek Canyon route from Cathedral Butte. Vegetation can hide the trail and water is seasonal. Overnight trips require a permit. Use an approved hard-sided food container at Salt Creek campsites.",
      "url": "https://www.nps.gov/cany/planyourvisit/hiking.htm",
      "pages": [
-      ["https://www.nps.gov/cany/planyourvisit/hiking.htm", "2026-12-26"],
+      ["https://www.nps.gov/cany/planyourvisit/backpacking.htm", "2026-12-31"],
+      ["https://www.nps.gov/cany/planyourvisit/hiking.htm", "2026-12-31"],
       ["https://www.utah.com/destinations/national-parks/canyonlands-national-park/things-to-do/hiking-trails/upper-salt-creek/", "2026-12-26"]
      ]
     },
