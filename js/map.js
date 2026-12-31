@@ -4301,11 +4301,17 @@
           return;
         }
         var roadResult = kind === 'Road or street';
-        if (!at && !pendingWay && (roadResult || trailUse || /^Hiking trail\b/.test(kind))) {
+        var motorResult = /^Motor trail\b/.test(kind);
+        if (!at && !pendingWay && (roadResult || motorResult || trailUse || /^Hiking trail\b/.test(kind))) {
           // The middle of a winding trail's search box may be on a different road.
           // The short search index only has a point. Keep that fallback within a kilometre.
           var source = roadResult ? parts.roads_added : parts.trails;
           var lines = source && source[area];
+          if (motorResult && lines && !moved) {
+            // A generic motor result can be a classified trail or a state line
+            // with no class. Use its own record, even beside a same-name road.
+            lines = lines.filter(function (f) { return f.properties.motor; });
+          }
           var target = !moved && lines && onLine(lngLat, name, trailUse, lines, box, roadResult);
           if (target) {
             moved = true;
