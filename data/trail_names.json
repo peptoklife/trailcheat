@@ -1591,6 +1591,30 @@
      ]
     },
     {
+     "name": "Salt Wash",
+     "lines": [
+      "Salt Wash"
+     ],
+     "kind": "atv",
+     "about": "This Green River section is SW1. BLM lists motorcycles and ATVs under 60 inches wide. Follow SW1 toward Upper Salt Wash and check signs at the junctions.",
+     "pages": [
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-31"],
+      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-31"]
+     ]
+    },
+    {
+     "name": "Ruby Fenceline",
+     "lines": [
+      "Ruby Fenceline"
+     ],
+     "kind": "atv",
+     "about": "BLM lists motorcycles, ATVs and UTVs on RF1. The travel plan limits vehicles to under 60 inches wide. Check signs at the junctions before leaving RF1.",
+     "pages": [
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-31"],
+      ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-31"]
+     ]
+    },
+    {
      "name": "Stone Figure",
      "lines": [
       "Stone Figures ATV Trail"
@@ -1607,7 +1631,9 @@
       "Salt Wash ATV Trail"
      ],
      "kind": "atv",
+     "about": "BLM lists motorcycles and ATVs on SW1, under 60 inches wide. The Salt Wash section to the west has the same route number. Check signs before turning onto a side road.",
      "pages": [
+      ["https://maps.publiclands.utah.gov/server/rest/services/Hosted/Labyrinth_Gemini_TMP_Final_Decision/FeatureServer/0", "2026-12-31"],
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahLabyrinthRimsMap.pdf", "2026-12-26"],
       ["https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_Public_Managed_Trails/FeatureServer/2", "2026-12-26"]
      ]
