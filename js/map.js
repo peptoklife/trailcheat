@@ -4336,6 +4336,20 @@
           return;
         }
 
+        // A site search box can enclose several same-name badges. Its
+        // midpoint may be on a trail instead of any of those sites.
+        if (siteResult && box && !moved && parts.sites && parts.sites[area]) {
+          var site = closestSiteInBox(parts.sites[area], name, box, lngLat);
+          if (site && lngLat.distanceTo(site) > 5) {
+            moved = true;
+            lngLat = site;
+            marker.setLngLat(site);
+            map.jumpTo({ center: site, zoom: Math.max(14, map.getZoom()) });
+            more.textContent = 'Loading…';
+            setTimeout(open, 250);
+            return;
+          }
+        }
         var motorResult = /^Motor trail\b/.test(kind);
         if (!at && !pendingWay && (roadResult || motorResult || trailUse || /^Hiking trail\b/.test(kind))) {
           // The middle of a winding trail's search box may be on a different road.
@@ -4414,6 +4428,20 @@
     var shut = marker.getPopup().getElement().querySelector('.maplibregl-popup-close-button');
     if (shut) shut.focus({ preventScroll: true });      // not a link further down
     pin = marker;
+  }
+  function closestSiteInBox(sites, name, box, center) {
+    var wanted = bare(name), best = null, distance = Infinity;
+    sites.forEach(function (f) {
+      if (f.geometry.type !== 'Point' || !f.properties.name || bare(f.properties.name) !== wanted) return;
+      var point = f.geometry.coordinates;
+      // Search coordinates are rounded to five decimal places.
+      if (point[0] < box[0] - 0.00001 || point[0] > box[2] + 0.00001 ||
+          point[1] < box[1] - 0.00001 || point[1] > box[3] + 0.00001) return;
+      var at = new maplibregl.LngLat(point[0], point[1]);
+      var d = center.distanceTo(at);
+      if (d < distance) { best = at; distance = d; }
+    });
+    return best;
   }
   function waitsForWay(at) {
     var pending = waits(at);
