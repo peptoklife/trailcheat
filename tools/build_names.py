@@ -173,7 +173,8 @@ PREFERRED = {
     "moab": {"White Rim Road", "Hidden Valley", "Slickrock", "Elephant Hill", "Dead Horse Point",
              "Looking Glass Road", "Yellow Circle Road", "Big Indian Road",
              "Hatch Point Road", "Lockhart Road", "North Flats Road", "Rustlers Road",
-             "Falls Missile", "Black Ridge To Kane Creek"},
+             "Falls Missile", "Black Ridge To Kane Creek", "Buck Canyon Overlook Trail",
+             "Elephant Canyon", "Gooseberry Canyon"},
     "lasal": {"Wilson Arch Road", "Island Mesa Road", "Wray Mesa Road",
               "Brumley Loop", "Pine Ridge East", "Pine Ridge West",
               "Lower Two Mile", "Upper Two Mile", "Two Mile Connector", "Slaughter Flats Connector",
@@ -517,6 +518,11 @@ def main():
                             drawn.load()
                         motor = [g for is_motor, g in drawn.of.get(key, ()) if is_motor]
                         point = drawn.nearest(motor, at) or point
+                    if kind == "Hiking trail" and key in preferred and len(at) == 4 and not point:
+                        if drawn.of is None:
+                            drawn.load()
+                        foot = [g for is_motor, g in drawn.of.get(key, ()) if not is_motor]
+                        point = drawn.nearest(foot, at)
                     if not point:
                         point = at if len(at) == 2 else [(at[0] + at[2]) / 2, (at[1] + at[3]) / 2]
                     # One point per trail, even when the places file has many fragments.
