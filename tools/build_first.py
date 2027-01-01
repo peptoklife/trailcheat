@@ -121,7 +121,7 @@ def write(areas, towns, famous):
     for row in famous.get("greenriverut", []):
         if row[0] in ("Kid's East", "Kid's West", "Red Wash-No Name Link", "Dead Cow Motorcycle Trail",
                       "Dead Cow Cutoff", "Ruby Fenceline", "Salt Wash", "Upper Salt Wash", "Tri Tip", "TriTip ATV Trail",
-                      "Red Slot", "Bartlett Flat Singletrack", "Oil Well Wash", "Oil Well Wash Road", "Stone Figure", "North Fork 10 Mile Wash", "N Fork Ten Mile Wash", "Brian's Trail"):
+                      "Red Slot", "Bartlett Flat Singletrack", "Oil Well Wash", "Oil Well Wash Road", "Stone Figure", "Stone Figures", "North Fork 10 Mile Wash", "N Fork Ten Mile Wash", "Brian's Trail"):
             entry = ("greenriverut", row[:4])
             if entry not in rows:
                 rows.append(entry)

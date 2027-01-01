@@ -118,11 +118,16 @@ for (const quick of [false, true]) {
     ['DW1', 'Dubinky Wash', 'UTV trail'], ['BLM RF-1, Utah', 'Ruby Fenceline', 'UTV trail'],
     ['SWH1', 'South Wipeout Hill', 'Motorcycle trail'], ['Wipe-Out Hill', 'Wipe-Out Hill', '4x4 road or trail (jeep, UTV)'],
     ['DC2', 'Dead Cow Motorcycle Trail', 'Motorcycle trail'], ['BLM DC-3, Utah', 'Dead Cow Cutoff', 'Motorcycle trail'],
-    ['Stone Figures', 'Stone Figure', 'ATV trail'], ['Oil Well Wash Road', 'Oil Well Wash', 'ATV trail']
+    ['Stone Figures', 'Stone Figure', 'Motorcycle trail'], ['Oil Well Wash Road', 'Oil Well Wash', 'ATV trail']
   ]) {
     const row = look(text, [-110.075, 38.735])[0];
     const area = ['Dubinky Wash', 'South Wipeout Hill', 'Wipe-Out Hill'].includes(name) ? 'moab' : 'greenriverut';
     if (!row || row.a.id !== area || row.p[0] !== name || row.p[1] !== kind) throw new Error('Wrong route for ' + text);
+  }
+  for (const text of ['Stone Figure', 'Stone Figures', "Brian's Trail", "Bryan's Trail, Utah"]) {
+    const rows = look(text);
+    if (rows.some(o => o.a.id !== 'greenriverut') || rows.map(o => o.p[1]).sort().join() !== 'Motorcycle trail,UTV trail')
+      throw new Error('Wrong sections for ' + text);
   }
   for (const text of ['Oil Well Wash', 'Oil Well Wash Road', 'Oil Well Wash Road, Utah']) {
     const rows = look(text);
