@@ -172,8 +172,10 @@ PREFERRED = {
     "fortcraig": {"Canyon National Recreation Trail T300", "Chupadera Wilderness National Recreation Trail T100"}, "deming": {"Aden Hills OHV Area", "Thunder Egg Trail"}, "haystacknm": {"Haystack Mountain OHV Area"},
     "moab": {"White Rim Road", "Hidden Valley", "Slickrock", "Elephant Hill", "Dead Horse Point",
              "Looking Glass Road", "Yellow Circle Road", "Big Indian Road",
-             "Hatch Point Road", "Lockhart Road", "North Flats Road", "Rustlers Road"},
-    "lasal": {"Wilson Arch Road", "Island Mesa Road", "Wray Mesa Road"},
+             "Hatch Point Road", "Lockhart Road", "North Flats Road", "Rustlers Road",
+             "Falls Missile", "Black Ridge To Kane Creek"},
+    "lasal": {"Wilson Arch Road", "Island Mesa Road", "Wray Mesa Road",
+              "Brumley Loop", "Pine Ridge East", "Pine Ridge West"},
     "greenriverut": {"ATV Sovereign Loop Road"},
 }
 TRAILS = {"Hiking trail", "Motor trail", "Motor trail, not confirmed", "Snowmobile trail", "Road or trail", "Route of several trails"}
@@ -508,6 +510,11 @@ def main():
                         # A short footpath can share the name of a documented road.
                         if point:
                             priority = 21
+                    if kind == "Motor trail" and key in preferred and len(at) == 4:
+                        if drawn.of is None:
+                            drawn.load()
+                        motor = [g for is_motor, g in drawn.of.get(key, ()) if is_motor]
+                        point = drawn.nearest(motor, at) or point
                     if not point:
                         point = at if len(at) == 2 else [(at[0] + at[2]) / 2, (at[1] + at[3]) / 2]
                     # One point per trail, even when the places file has many fragments.
