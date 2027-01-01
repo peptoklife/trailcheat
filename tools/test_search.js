@@ -184,7 +184,11 @@ for (const quick of [false, true]) {
     const row = look(text)[0];
     if (!row || row.a.id !== area || row.p[0] !== name || row.p[1] !== 'Hiking trail') throw new Error('Wrong hike for ' + text);
   }
-  for (const name of ['Big Spring Canyon Overlook Trailhead', 'Cave Spring Trailhead', 'Chimney Rock Trailhead',
+  for (const name of ['Chicken Corners Trailhead', 'Corona Arch Trailhead', 'Fins & Things Trailhead',
+                      'Flat Pass Trailhead', "Hell's Revenge Trailhead", 'Hidden Valley Trailhead',
+                      'Hunter Canyon Trailhead', 'Metal Masher Trailhead', 'Moab Rim Trailhead',
+                      'Poison Spider Mesa Trailhead', 'Pritchett Canyon Trailhead',
+                      'Big Spring Canyon Overlook Trailhead', 'Cave Spring Trailhead', 'Chimney Rock Trailhead',
                       'Courthouse Wash Trailhead', 'Fort Bottom Ruins Trailhead', 'Murphy Point Trailhead',
                       'Neck Springs Trailhead', 'Park Ave Trailhead', 'Pothole Point Trailhead']) {
     const row = look(name)[0];

@@ -5341,6 +5341,8 @@
       // The search list can arrive before the roads needed for sectionNotice.
       var mixed = o.a.id === 'moab' && mixedMoabRoads.has(o.p[0]);
       var fork = o.a.id === 'greenriverut' && o.p[0] === 'N Fork Ten Mile Wash';
+      var label = o.p[1];
+      if (label === 'Campground, trailhead or site' && /\btrailhead$/i.test(o.p[0])) label = 'Trailhead';
       var detail = mixed ? ' · Some sections closed' : '';
       if (o.a.id === 'greenriverut' && o.p[1] === 'ATV trail') {
         if (o.p[0] === 'Oil Well Wash') detail = ' · North, under 50 in';
@@ -5368,7 +5370,7 @@
       if (fork && o.p[1] === 'ATV trail') detail = ' · North, under 50 in';
       if (fork && o.p[1] === 'Motorcycle trail') detail = ' · South, motorcycles only';
       rows.push({ o: o, at: o.p.join(), title: o.p[0] + (codes.length === 1 ? ', ' + (stateNames[codes[0]] || codes[0]) : ''),
-        sub: o.p[1] + detail + (area === o.p[0] ? '' : ', ' + area + ' area') + (codes.length > 1 ? ' (' + codes.join(' or ') + ')' : ''), act: function () { go(o.p, o.a.id); } });
+        sub: label + detail + (area === o.p[0] ? '' : ', ' + area + ' area') + (codes.length > 1 ? ' (' + codes.join(' or ') + ')' : ''), act: function () { go(o.p, o.a.id); } });
       if (i + 1 === skiAt) rows = rows.concat(ski);
     });
     // An area title can be absent from the town and landmark lists. Keep a
