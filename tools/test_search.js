@@ -285,6 +285,19 @@ for (const quick of [false, true]) {
   }
   const hell = look('Five Miles of Hell').filter(o => o.a.id === 'sanrafael' && o.p[1] === 'Motor trail');
   if (hell.length !== 1) throw new Error('Duplicate Route 839');
+  for (const [name, area, warning] of [
+    ['Delicate Arch', 'greenriverut', '480 ft climb'], ['Upper Delicate Arch Viewpoint', 'greenriverut', 'stairs'],
+    ['Lower Delicate Arch Viewpoint', 'greenriverut', 'level ground'], ['Fiery Furnace', 'greenriverut', 'permit'],
+    ['Devils Garden', 'greenriverut', 'Steep drops'], ['Landscape Arch', 'greenriverut', '1.8 mi'],
+    ['Double Arch', 'greenriverut', '0.6 mi'], ['Corona Arch', 'moab', 'BLM estimates 3 mi'],
+    ['Grandstaff Canyon', 'moab', 'Foot only'], ['Mesa Arch', 'moab', '0.6 mi loop'],
+    ['Whale Rock', 'moab', '0.8 mi'], ['Park Avenue', 'moab', '1 mi each way'],
+    ['Chesler Park', 'moab', '5.8 mi'], ['Joint Trail', 'moab', '10.7 mi']
+  ]) {
+    const row = look(name).find(o => o.a.id === area && o.p[0] === name && o.p[1] === 'Hiking trail');
+    if (!row || !searchLabel(row.a.id, row.p[0], row.p[1]).includes(warning))
+      throw new Error('Missing hike guidance for ' + name);
+  }
   for (const [name, area, label] of [
     ['Falls Missile', 'moab', 'Check state land access'], ['Black Ridge To Kane Creek', 'moab', 'Check junction signs'],
     ['Thompson Single Track', 'greenriverut', 'two short sections only'],

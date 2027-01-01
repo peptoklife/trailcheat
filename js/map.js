@@ -4582,6 +4582,25 @@
   // The index describes the type of route. It cannot grant access to a vehicle.
   // Use the same wording on the search row, the nearby list and the first pin.
   function searchLabel(area, name, kind) {
+    if (kind === 'Hiking trail' && area === 'greenriverut') {
+      if (name === 'Delicate Arch') return 'Hike · 3 mi round trip, 480 ft climb';
+      if (name === 'Upper Delicate Arch Viewpoint') return 'Viewpoint · 0.5 mi with stairs';
+      if (name === 'Lower Delicate Arch Viewpoint') return 'Viewpoint · 100 yd, level ground';
+      if (name === 'Fiery Furnace') return 'Hike · Ranger or permit, book ahead';
+      if (name === 'Devils Garden') return 'Hike · Steep drops beyond Landscape Arch';
+      if (name === 'Landscape Arch') return 'Hike · 1.8 mi round trip';
+      if (name === 'Double Arch') return 'Hike · 0.6 mi round trip';
+    }
+    if (kind === 'Hiking trail' && area === 'moab') {
+      if (name === 'Corona Arch') return 'Hike · BLM estimates 3 mi round trip';
+      if (/^(Grandstaff Canyon|Morning Glory Bridge Trail|Morning Glory Natural Bridge)$/.test(name))
+        return 'Foot only · BLM estimates 4 mi round trip';
+      if (name === 'Mesa Arch') return 'Hike · 0.6 mi loop';
+      if (name === 'Whale Rock') return 'Hike · 0.8 mi round trip';
+      if (name === 'Park Avenue') return 'Hike · 1 mi each way';
+      if (name === 'Chesler Park') return 'Hike · 5.8 mi round trip to viewpoint';
+      if (name === 'Joint Trail') return 'Chesler Park loop · 10.7 mi, 5–7 hr';
+    }
     if (kind === 'Motor trail' && area === 'moab') {
       if (name === 'Falls Missile') return 'Motorcycles and ATVs · Check state land access';
       if (name === 'Black Ridge To Kane Creek') return 'Motorcycles and ATVs · Check junction signs';
