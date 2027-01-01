@@ -135,7 +135,10 @@ for (const quick of [false, true]) {
       throw new Error('Wrong BLM sections for ' + text);
   }
   for (const id of ['D0579', 'D0610', 'D1176', 'D1762', 'D1771', 'D1841',
-    'D0646', 'D0651', 'D1447', 'D1449', 'D1594', 'D1669', 'D1706', 'D1710', 'D1758', 'D1761', 'D2445', 'D2447']) {
+    'D0646', 'D0651', 'D1447', 'D1449', 'D1594', 'D1669', 'D1706', 'D1710', 'D1758', 'D1761', 'D2445', 'D2447',
+    'D0612', 'D0615', 'D0680', 'D1346', 'D1400', 'D1509', 'D1510', 'D1515', 'D1629', 'D1649',
+    'D1660', 'D1670', 'D1671', 'D1672', 'D1769', 'D1797', 'D1810', 'D1811', 'D1816', 'D1817',
+    'D1850', 'D2499', 'D2740']) {
     const rows = look(id);
     if (!rows.length || rows.some(o => o.a.id !== 'moab' || o.p[0] !== id || o.p[1] !== 'BLM route'))
       throw new Error('Wrong BLM road for ' + id);

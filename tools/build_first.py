@@ -82,13 +82,15 @@ def preview_order(rows, states):
     return ordered
 
 
-def pack(rows, states):
+def pack(rows):
     data = {"areas": {}, "ski": []}
     for key, row in rows:
         if key is None:
             data["ski"].append(row)
         else:
-            data["areas"].setdefault(key, [states[key], []])[1].append(row)
+            # Search reads state codes from the area directory. Keep the
+            # two-slot format for older offline readers without repeating them.
+            data["areas"].setdefault(key, [[], []])[1].append(row)
     # Keep each area's rows in ranked order. Nearby areas share coordinate
     # prefixes, so writing them east to west saves space in the gzip stream.
     data["areas"] = dict(sorted(data["areas"].items(), key=lambda item: -item[1][1][0][2]))
@@ -101,13 +103,13 @@ def write(areas, towns, famous):
     candidates_all = candidates(areas, towns, famous)
     # Add these routes after the state allocation so they do not displace
     # the last parks in a state with a short list.
-    priority = {"moab": {"Grand View Viewpoint", "Red Lake Canyon", "D0579", "D0610",
-                         "D1176", "D1762", "D1771", "D1841", "D0646", "D0651",
-                         "D1447", "D1449", "D1594", "D1669", "D1706", "D1710",
-                         "D1758", "D1761", "D2445", "D2447"},
-             "greenriverut": {"Primitive Loop", "Broken Arch Connector",
-                              "Sand Dune and Broken Arch Access", "Windows Sand Loop"}}
-    priority_rows = [item for item in candidates_all if item[1][0] in priority.get(item[0], ())]
+    priority = {"moab": {"Grand View Viewpoint", "Red Lake Canyon"},
+                "greenriverut": {"Primitive Loop", "Broken Arch Connector",
+                                 "Sand Dune and Broken Arch Access", "Windows Sand Loop"}}
+    # These six roads already take part in the original state allocation.
+    original_roads = {"D0649", "D0650", "D1415", "D1452", "D1683", "D1822"}
+    priority_rows = [item for item in candidates_all if item[1][0] in priority.get(item[0], ())
+                     or (item[0] == "moab" and item[1][1] == "BLM route" and item[1][0] not in original_roads)]
     rows = preview_order([item for item in candidates_all if item not in priority_rows], states)
     rows.extend(priority_rows)
     # Search resolves these BLM numbers to their named trails. Add the
@@ -123,18 +125,18 @@ def write(areas, towns, famous):
             if entry not in rows:
                 rows.append(entry)
     count = len(rows)
-    packed, size = pack(rows, states)
+    packed, size = pack(rows)
     if size > LIMIT:
         # Measure the actual wire size, including repeated names and states.
         low, high = 0, count
         while low + 1 < high:
             middle = (low + high) // 2
-            if pack(rows[:middle], states)[1] <= LIMIT:
+            if pack(rows[:middle])[1] <= LIMIT:
                 low = middle
             else:
                 high = middle
         count = low
-        packed, size = pack(rows[:count], states)
+        packed, size = pack(rows[:count])
     path = ROOT / "js/search-first.json"
     temp = path.with_suffix(".new")
     temp.write_bytes(packed)
