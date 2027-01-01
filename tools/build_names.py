@@ -184,6 +184,8 @@ PREFERRED = {
              "D0649", "D0650", "D1415", "D1452", "D1683", "D1822",
              "D0605", "D0625", "D1520", "D0672", "D0674", "D1416",
              "D1645", "D1813", "D1818", "D1825", "D1840", "D0684",
+             "D0624", "D1506", "D0621", "D0614", "D1518", "D1453",
+             "D1667", "D1675", "D1684", "D1700", "D2385", "D1182",
              "D0579", "D0610", "D1176", "D1762", "D1771", "D1841",
              "D0646", "D0651", "D1447", "D1449", "D1594", "D1669",
              "D1706", "D1710", "D1758", "D1761", "D2445", "D2447",
@@ -192,6 +194,8 @@ PREFERRED = {
              "D1810", "D1811", "D1816", "D1817", "D1850", "D2499", "D2740",
              "D0605", "D0625", "D1520", "D0672", "D0674", "D1416",
              "D1645", "D1813", "D1818", "D1825", "D1840", "D0684",
+             "D0624", "D1506", "D0621", "D0614", "D1518", "D1453",
+             "D1667", "D1675", "D1684", "D1700", "D2385", "D1182",
              "D0579", "D0610", "D1176", "D1762", "D1771", "D1841",
              "Five Hole/Collonade Arch", "Trough Springs Canyon", "Mill Creek Canyon",
              "Grand View Viewpoint", "Red Lake Canyon",
@@ -610,6 +614,12 @@ def main():
                             drawn.load()
                         # Prefer a section with access guidance inside this search box.
                         point = drawn.nearest(drawn.blm_guided.get(key, []), at) or drawn.nearest(drawn.blm_ids.get(key, []), at)
+                        if name == "D1700" and drawn.blm_guided.get(key):
+                            # Its box midpoint falls on the gap between the two guided segments.
+                            paths = [line for g in drawn.blm_guided[key] for line in lines(g)]
+                            start, end = max((pair for line in paths for pair in zip(line, line[1:])),
+                                             key=lambda pair: math.dist(*pair))
+                            point = [(a + b) / 2 for a, b in zip(start, end)]
                         if point:
                             priority = 22
                     if kind == "Road or street" and key in preferred and len(at) == 4:
