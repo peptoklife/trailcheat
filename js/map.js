@@ -3376,6 +3376,9 @@
     if (e.preferredLine) {
       var preferred = bare(e.preferredLine);
       var named = hits.filter(function (f) { return f.layer.type === 'line' && f.properties.name; });
+      var numbered = e.roadResult === 'id' && hits.find(function (f) {
+        return f.layer.source === 'roads_added' && f.properties.src === 'B' && bare(String(f.properties.id || '')) === preferred;
+      });
       // Search may name a motorcycle trail and a road with the same name.
       if (e.preferredUse) {
         var matching = named.filter(function (f) {
@@ -3383,7 +3386,7 @@
         });
         if (matching.length) named = matching;
       }
-      top = e.roadResult && named.find(function (f) {
+      top = numbered || e.roadResult === 'name' && named.find(function (f) {
         return f.layer.source === 'roads_added' && f.properties.src === 'B' &&
           f.properties.open && f.properties.about && bare(f.properties.name) === preferred;
       }) || named.find(function (f) { return bare(f.properties.name) === preferred; }) ||
@@ -4341,7 +4344,7 @@
         // A viewpoint can share its name with a trail. Keep the site pin
         // on its own coordinates instead of snapping it to that trail.
         var siteResult = /^Campground, trailhead or site\b/.test(kind);
-        var roadResult = /^Road or street\b/.test(kind);
+        var roadResult = /^BLM route\b/.test(kind) ? 'id' : /^Road or street\b/.test(kind) ? 'name' : null;
         // A road search may cover a long stretch with several access rules.
         // For a boxed result, locate the road in the selected area's data
         // first. A nearby trail or a different area's line can share its name.
@@ -4389,10 +4392,10 @@
           // unclassified street, prefer the recorded section with guidance.
           var knownRoads = roadResult && box && lines && lines.filter(function (f) {
             return f.properties.src === 'B' && f.properties.open && f.properties.about &&
-              f.properties.name && bare(f.properties.name) === bare(name);
+              f.properties[roadResult] && bare(String(f.properties[roadResult])) === bare(name);
           });
           var target = !moved && knownRoads && knownRoads.length &&
-            onLine(lngLat, name, trailUse, knownRoads, box, true);
+            onLine(lngLat, name, trailUse, knownRoads, box, roadResult);
           if (!target && !moved && lines) target = onLine(lngLat, name, trailUse, lines, box, roadResult);
           if (target) {
             moved = true;
@@ -4483,9 +4486,10 @@
     var ids = TAP.filter(function (id) { return map.getLayer(id) && map.getLayer(id).type === 'line'; }), from = map.project(at), best = null, w = map.getContainer().clientWidth, h = map.getContainer().clientHeight;
     if (!ids.length) return null;
     (features || ask([[0, 0], [w, h]], ids)).forEach(function (f) {
-      if (![f.properties.name, f.properties.also, f.properties.part].some(function (n) { return n && bare(n) === bare(name); })) return;      // Gemini Bridges is BLM's "Area 1788" there
+      if (!roadResult && ![f.properties.name, f.properties.also, f.properties.part].some(function (n) { return n && bare(n) === bare(name); })) return;      // Gemini Bridges is BLM's "Area 1788" there
       if (roadResult && !features && f.layer.source !== 'roads_added') return;
-      if (roadResult && (f.properties.off || bare(f.properties.name || '') !== bare(name))) return;
+      if (roadResult && (f.properties.off || bare(String(f.properties[roadResult] || '')) !== bare(name))) return;
+      if (roadResult === 'id' && f.properties.src !== 'B') return;
       if (trailUse && (!features && f.layer.source !== 'trails' || !fitsTrailUse(f.properties, trailUse))) return;
       var g = f.geometry, lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
       lines.forEach(function (line) {
