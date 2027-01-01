@@ -493,6 +493,19 @@ def index_preferred(rows, highlights, preferred):
         indexed.add(key)
 
 
+def tenmile_closure(folder):
+    """Pin the mapped BLM closure, away from the North Fork and other side roads."""
+    paths = []
+    for feature in json.loads((folder / "roads_added.json").read_text())["features"]:
+        p = feature["properties"]
+        if p.get("src") == "B" and p.get("name") == "Tenmile Wash Trail" and p.get("kind") == "closed":
+            paths.extend(lines(feature["geometry"]))
+    if paths:
+        start, end = max((pair for line in paths for pair in zip(line, line[1:])),
+                         key=lambda pair: math.dist(*pair))
+        yield ["Tenmile Wash Trail", "Road or street", *[round((a+b)/2, 5) for a, b in zip(start, end)], 100]
+
+
 def blm_trail_numbers(folder, area):
     """Index the documented BLM sections rather than nearby, unclassified lines."""
     sections = {
@@ -634,7 +647,7 @@ def main():
         out[a] = rows
         highlights[a] = [row for _, row in featured.values()]
         if a in ("greenriverut", "moab"):
-            sections = list(blm_trail_numbers(Path(path).parent, a))
+            sections = list(blm_trail_numbers(Path(path).parent, a)) + list(tenmile_closure(Path(path).parent))
             section_names = {r[0] for r in sections}
             highlights[a] = [r for r in highlights[a] if r[0] not in section_names] + sections
     # A part of a wilderness past the edge of its square is for the next square's list (build_layers.py). Where no square is there yet, it stays with the old one.

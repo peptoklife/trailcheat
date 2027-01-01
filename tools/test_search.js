@@ -140,6 +140,11 @@ for (const quick of [false, true]) {
     if (rows.some(o => o.a.id !== 'greenriverut' || o.p[1] !== 'ATV trail') ||
         rows.map(o => o.p[0]).join() !== 'Oil Well Wash,Oil Well Wash Road') throw new Error('Wrong sections for ' + text);
   }
+  for (const text of ['Ten Mile Wash', 'Tenmile Wash Trail', 'Ten Mile Canyon, Utah']) {
+    const rows = look(text);
+    if (rows.length !== 2 || rows.some(o => o.p[0] !== 'Tenmile Wash Trail' || o.p[1] !== 'Road or street'))
+      throw new Error('Wrong closure pins for ' + text);
+  }
   for (const text of ['North Fork Ten Mile Wash', 'North Fork 10 Mile Wash', 'North Fork Tenmile Wash, Utah']) {
     const rows = look(text);
     if (rows.some(o => o.a.id !== 'greenriverut' || o.p[0] !== 'N Fork Ten Mile Wash') ||
