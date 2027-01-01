@@ -4583,6 +4583,12 @@
   // Use the same wording on the search row, the nearby list and the first pin.
   function searchLabel(area, name, kind) {
     if (kind === 'Hiking trail' && area === 'greenriverut') {
+      if (name === 'Dinosaur Tracks') return 'Mill Canyon · Accessible boardwalk, no water';
+      if (name === 'Dinosaur Bone') return 'Mill Canyon · Uneven rock, no water or toilets';
+      if (name === 'Copper Ridge Dinosaur Tracks') return 'Hike · 0.3 mi round trip, no shade or water';
+      if (name === 'Dinosaur Stomping Ground Trail') return 'Hike · 3 mi round trip, 433 ft climb';
+      if (name === 'Navajo Arch' || name === 'Partition Arch') return 'Both spurs add 0.8 mi to Double O Arch hike';
+      if (name === 'Pine Tree Arch' || name === 'Tunnel Arch Trail') return 'Both spurs add 0.5 mi to Landscape Arch hike';
       if (name === 'Fiery Furnace Viewpoint') return 'Viewpoint · Reserve ahead to enter the maze';
       if (name === 'Primitive Loop') return 'Primitive Trail · Avoid wet or icy rock';
       if (name === 'Double O Arch') return 'Hike · 4.1 mi round trip, narrow ledges';
@@ -4602,6 +4608,13 @@
       if (name === 'Double Arch') return 'Hike · 0.6 mi round trip';
     }
     if (kind === 'Hiking trail' && area === 'moab') {
+      if (name === 'Horseshoe Canyon') return 'Great Gallery · 7 mi round trip from west rim';
+      if (name === 'Lathrop Canyon') return 'Hike · 5 mi to rim or 11.8 mi to road, round trip';
+      if (name === 'Gooseneck Overlook Trail') return 'Hike · 0.6 mi round trip, permit to drive in';
+      if (name === 'Grand View Rim' || name === 'Grand View Viewpoint') return 'Rim hike · 1.8 mi round trip to second overlook';
+      if (name === 'Wilhite' || name === 'Wilhite Trail') return 'Hike · 11.4 mi round trip, 6–8 hr';
+      if (name === 'Lost Canyon') return 'Big Spring loop · 8.7 mi, 4–6 hr';
+      if (name === 'Peekaboo') return 'Hike · 10.8 mi round trip, two ladders';
       if (name === 'Cave Spring') return 'Hike · 0.6 mi loop, two ladders';
       if (name === 'Elephant Canyon') return 'Druid Arch via Elephant Canyon · 10.8 mi round trip';
       if (name === 'Alcove Spring') return 'Hike · 11.2 mi round trip, 6–7 hr';

@@ -286,6 +286,14 @@ for (const quick of [false, true]) {
   const hell = look('Five Miles of Hell').filter(o => o.a.id === 'sanrafael' && o.p[1] === 'Motor trail');
   if (hell.length !== 1) throw new Error('Duplicate Route 839');
   for (const [name, area, warning] of [
+    ['Dinosaur Tracks', 'greenriverut', 'Accessible boardwalk'], ['Dinosaur Bone', 'greenriverut', 'Uneven rock'],
+    ['Copper Ridge Dinosaur Tracks', 'greenriverut', '0.3 mi'], ['Dinosaur Stomping Ground Trail', 'greenriverut', '433 ft'],
+    ['Pine Tree Arch', 'greenriverut', '0.5 mi'], ['Tunnel Arch Trail', 'greenriverut', '0.5 mi'],
+    ['Navajo Arch', 'greenriverut', '0.8 mi'], ['Partition Arch', 'greenriverut', '0.8 mi'],
+    ['Horseshoe Canyon', 'moab', '7 mi'], ['Lathrop Canyon', 'moab', '11.8 mi'],
+    ['Gooseneck Overlook Trail', 'moab', 'permit to drive in'], ['Grand View Rim', 'moab', '1.8 mi'],
+    ['Grand View Viewpoint', 'moab', '1.8 mi'], ['Wilhite Trail', 'moab', '11.4 mi'],
+    ['Lost Canyon', 'moab', '8.7 mi'], ['Peekaboo', 'moab', 'two ladders'],
     ['Fiery Furnace Viewpoint', 'greenriverut', 'Reserve ahead'], ['Primitive Loop', 'greenriverut', 'wet or icy'],
     ['Double O Arch', 'greenriverut', '4.1 mi'], ['Dark Angel Trail', 'greenriverut', '4.9 mi'],
     ['Balanced Rock', 'greenriverut', 'no climbing'], ['Broken Arch', 'greenriverut', '1.2 mi'],
