@@ -4032,6 +4032,7 @@
     koh: 'king of the hammers', isdra: 'imperial sand dunes recreation area',
     'devils garden primitive trail': 'primitive loop', 'arches primitive trail': 'primitive loop',
     'five hole arch': 'five hole collonade arch', 'dellenbaugh tunnel foot trail': 'dellenbaugh tunnel',
+    sw1: 'salt wash', ttip1: 'tri tip', rs1: 'red slot', bfs1: 'bartlett flat singletrack',
     dw1: 'dubinky wash', rf1: 'ruby fenceline', swh1: 'south wipeout hill',
     dc2: 'dead cow motorcycle trail', dc3: 'dead cow cutoff',
     'stone figures': 'stone figure', 'oil well wash road': 'oil well wash',
@@ -4043,6 +4044,14 @@
     b106: 'big indian road', b122: 'lockhart road', b129: 'yellow circle road', b131: 'looking glass road',
     b130: 'browns hole road', b132: 'hatch point road', b137: 'north flats road', b163: 'wray mesa road', b169: 'rustlers road',
     b179: 'wilson arch road', b301: 'island mesa road'
+  };
+  // Keep each named section on the corresponding BLM line.
+  var UTAH_TRAILS = {
+    'dubinky wash': ['moab', 'UTV trail'], 'ruby fenceline': ['greenriverut', 'UTV trail'],
+    'south wipeout hill': ['moab', 'Motorcycle trail'], 'red slot': ['greenriverut', 'Motorcycle trail'],
+    'salt wash': ['greenriverut', 'ATV trail', 'upper salt wash'],
+    'tri tip': ['greenriverut', 'Motorcycle trail', 'tritip atv trail'],
+    'bartlett flat singletrack': ['moab', 'Motorcycle trail']
   };
   // These numbers cover more than one named road in the Moab records.
   var UTAH_BRANCHES = { b106: 'eight mile rock', b132: 'hatch point campground road' };
@@ -4062,7 +4071,7 @@
     if (road) return UTAH_ROADS[road] || '';
     var number = /^(\d+)(?: (?:ut|utah))?$/.exec(q);
     if (number) return LASAL_TRAILS[number[1]] || '';
-    q = q.replace(/^(?:blm )?(dw|rf|swh) ?(1)(?: (?:ut|utah))?$/, '$1$2');
+    q = q.replace(/^(?:blm )?(dw|rf|swh|sw|ttip|rs|bfs) ?(1)(?: (?:ut|utah))?$/, '$1$2');
     q = q.replace(/^(?:blm )?d ?c ?([23])(?: (?:ut|utah))?$/, 'dc$1')
       .replace(/^(stone figures|oil well wash road)(?: (?:ut|utah))$/, '$1');
     q = q.replace(/^(?:blm )?(k ?l ?[ew]|r ?w ?l) *1(?: (?:ut|utah))?$/, function (_, code) {
@@ -4077,14 +4086,18 @@
     var numbered = road ? 'Road or street' : /^\d/.test(text) ? 'Motor trail' : '';
     var loop = /^kids(?: east| west)?$/.test(full) || full === 'red wash no name link';
     var greenRiver = /^(?:dead cow motorcycle trail|dead cow cutoff|stone figure|oil well wash)$/.test(full);
-    var section = /^(?:dubinky wash|ruby fenceline|south wipeout hill)$/.test(full);
+    var section = UTAH_TRAILS[full];
     var theirs = matches(full, numbered || loop || greenRiver || section ? ['UT'] : null).filter(function (o) {
-      if (section) return o.a.id === (full === 'ruby fenceline' ? 'greenriverut' : 'moab') &&
-        o.name === full && o.p[1] === (full === 'south wipeout hill' ? 'Motorcycle trail' : 'UTV trail');
+      if (section) return o.a.id === section[0] && o.name === full && o.p[1] === section[1];
       if (greenRiver) return o.a.id === 'greenriverut' && o.name === full && /^(Motorcycle|ATV) trail$/.test(o.p[1]);
       if (loop) return o.a.id === 'greenriverut' && (o.name === full || full === 'kids' && /^kids (east|west)$/.test(o.name));
       return o.s < 10 && (!numbered || o.p[1] === numbered);
     }).slice(0, 5);
+    if (section && section[2]) {
+      theirs = theirs.concat(matches(section[2], ['UT']).filter(function (o) {
+        return o.a.id === section[0] && o.name === section[2] && o.p[1] === section[1];
+      }));
+    }
     var branch = road && UTAH_BRANCHES[road];
     if (branch) {
       var extra = matches(branch, ['UT']).filter(function (o) {
@@ -5179,7 +5192,7 @@
     if (!gps && !cells) {
       found = withOther(text, placesFor(text, false));
       var alias = found.length && otherName(text);
-      if (alias && alias !== 'kids' && !UTAH_BRANCHES[roadNumber(text)] && found[0].s < 10 && !(found[0].same && found[0].near)) told = found[0].p[0];
+      if (alias && alias !== 'kids' && !(UTAH_TRAILS[alias] && UTAH_TRAILS[alias][2]) && !UTAH_BRANCHES[roadNumber(text)] && found[0].s < 10 && !(found[0].same && found[0].near)) told = found[0].p[0];
       wantNames();
     }
     var pausing = !gps && !cells && !found.length && !busy() && paused !== text;

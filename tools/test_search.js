@@ -124,6 +124,16 @@ for (const quick of [false, true]) {
     const row = look(text)[0];
     if (!row || row.a.id !== area || row.p[0] !== name || row.p[1] !== 'Hiking trail') throw new Error('Wrong hike for ' + text);
   }
+  for (const [text, area, kind, expected] of [
+    ['SW1', 'greenriverut', 'ATV trail', ['Salt Wash', 'Upper Salt Wash']],
+    ['TTIP1', 'greenriverut', 'Motorcycle trail', ['Tri Tip', 'TriTip ATV Trail']],
+    ['BLM RS-1, Utah', 'greenriverut', 'Motorcycle trail', ['Red Slot']],
+    ['BFS1', 'moab', 'Motorcycle trail', ['Bartlett Flat Singletrack']]
+  ]) {
+    const rows = look(text);
+    if (rows.length !== expected.length || rows.some((o, i) => o.a.id !== area || o.p[1] !== kind || o.p[0] !== expected[i]))
+      throw new Error('Wrong BLM sections for ' + text);
+  }
   const loop = look("Kids Loop").slice(0, 2).map(o => o.p[0]).sort();
   if (loop.join('|') !== "Kid's East|Kid's West") throw new Error('Missing Kid’s Loop sections');
   for (const [text, box, want, area] of skis) {

@@ -480,7 +480,9 @@ def blm_trail_numbers(folder, area):
     sections = {
         "moab": {"South Wipeout Hill": "Motorcycle trail", "Dubinky Wash": "UTV trail"},
         "greenriverut": {"Dead Cow Motorcycle Trail": "Motorcycle trail", "Dead Cow Cutoff": "Motorcycle trail",
-                         "Ruby Fenceline": "UTV trail"},
+                         "Ruby Fenceline": "UTV trail", "Salt Wash": "ATV trail", "Upper Salt Wash": "ATV trail",
+                         "Tri Tip": "Motorcycle trail", "TriTip ATV Trail": "Motorcycle trail",
+                         "Red Slot": "Motorcycle trail"},
     }[area]
     routes = {}
     for feature in json.loads((folder / "trails.json").read_text())["features"]:
