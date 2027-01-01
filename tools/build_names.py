@@ -494,12 +494,16 @@ def index_preferred(rows, highlights, preferred):
 def blm_trail_numbers(folder, area):
     """Index the documented BLM sections rather than nearby, unclassified lines."""
     sections = {
-        "moab": {"South Wipeout Hill": "Motorcycle trail", "Dubinky Wash": "UTV trail"},
+        "moab": {"South Wipeout Hill": "Motorcycle trail", "Dubinky Wash": "UTV trail",
+                 "Above Abyss": "Motorcycle trail", "Updraft Point": "Motorcycle trail"},
         "greenriverut": {"Dead Cow Motorcycle Trail": "Motorcycle trail", "Dead Cow Cutoff": "Motorcycle trail",
                          "Ruby Fenceline": "UTV trail", "Salt Wash": "ATV trail", "Upper Salt Wash": "ATV trail",
                          "Tri Tip": "Motorcycle trail", "TriTip ATV Trail": "Motorcycle trail",
                          "Red Slot": "Motorcycle trail", "Oil Well Wash": "ATV trail",
-                         "Oil Well Wash Road": "ATV trail"},
+                         "Oil Well Wash Road": "ATV trail",
+                         "Big Drop": "Motorcycle trail", "Big Drop Bail Road": "Motorcycle trail",
+                         "Duma Mine Cutoff": "Motorcycle trail", "Enduro Loop Viewpoint": "Motorcycle trail",
+                         "Petrified Forest Singletrack": "Motorcycle trail", "Rim of the Rim Hillclimb": "Motorcycle trail"},
     }[area]
     routes = {}
     for feature in json.loads((folder / "trails.json").read_text())["features"]:

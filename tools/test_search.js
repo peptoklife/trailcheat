@@ -124,6 +124,12 @@ for (const quick of [false, true]) {
     const area = ['Dubinky Wash', 'South Wipeout Hill', 'Wipe-Out Hill'].includes(name) ? 'moab' : 'greenriverut';
     if (!row || row.a.id !== area || row.p[0] !== name || row.p[1] !== kind) throw new Error('Wrong route for ' + text);
   }
+  for (const text of ['Above Abyss', 'Updraft Point', 'Big Drop', 'Big Drop Bail Road', 'Duma Mine Cutoff',
+                      'Enduro Loop Viewpoint', 'Petrified Forest Singletrack', 'Rim of the Rim Hillclimb']) {
+    const rows = look(text + ', Utah');
+    if (rows.length !== 1 || rows[0].p[0] !== text || rows[0].p[1] !== 'Motorcycle trail')
+      throw new Error('Wrong motorcycle route for ' + text);
+  }
   for (const text of ['Stone Figure', 'Stone Figures', "Brian's Trail", "Bryan's Trail, Utah"]) {
     const rows = look(text);
     if (rows.some(o => o.a.id !== 'greenriverut') || rows.map(o => o.p[1]).sort().join() !== 'Motorcycle trail,UTV trail')

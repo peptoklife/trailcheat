@@ -4039,6 +4039,8 @@
     'north fork ten mile wash': 'n fork ten mile wash', 'north fork tenmile wash': 'n fork ten mile wash',
     'north fork 10 mile wash': 'n fork ten mile wash', 'n fork ten mile wash': 'n fork ten mile wash',
     'north fork ten mile wash trail': 'n fork ten mile wash',
+    'duma mine cutoff motorcycle trail': 'duma mine cutoff', 'rim of rim hillclimb': 'rim of the rim hillclimb',
+    'petrified forest sigletrack': 'petrified forest singletrack',
     'five hole arch': 'five hole collonade arch', 'dellenbaugh tunnel foot trail': 'dellenbaugh tunnel',
     sw1: 'salt wash', ttip1: 'tri tip', rs1: 'red slot', bfs1: 'bartlett flat singletrack',
     dw1: 'dubinky wash', rf1: 'ruby fenceline', swh1: 'south wipeout hill',
@@ -4067,6 +4069,11 @@
     'south wipeout hill': ['moab', 'Motorcycle trail'], 'red slot': ['greenriverut', 'Motorcycle trail'],
     'stone figure': ['greenriverut', 'Motorcycle trail', 'stone figures', 'UTV trail'],
     'brians trail': ['greenriverut', 'UTV trail', 'stone figure', 'Motorcycle trail'],
+    'above abyss': ['moab', 'Motorcycle trail'], 'updraft point': ['moab', 'Motorcycle trail'],
+    'big drop': ['greenriverut', 'Motorcycle trail'], 'big drop bail road': ['greenriverut', 'Motorcycle trail'],
+    'duma mine cutoff': ['greenriverut', 'Motorcycle trail'], 'enduro loop viewpoint': ['greenriverut', 'Motorcycle trail'],
+    'petrified forest singletrack': ['greenriverut', 'Motorcycle trail'],
+    'rim of the rim hillclimb': ['greenriverut', 'Motorcycle trail'],
     'oil well wash': ['greenriverut', 'ATV trail', 'oil well wash road'],
     'salt wash': ['greenriverut', 'ATV trail', 'upper salt wash'],
     'tri tip': ['greenriverut', 'Motorcycle trail', 'tritip atv trail'],
@@ -4097,6 +4104,8 @@
     q = q.replace(/^(?:blm )?(k ?l ?[ew]|r ?w ?l) *1(?: (?:ut|utah))?$/, function (_, code) {
       return code.replace(/ /g, '') + '1';
     }).replace(/^(kids loop(?: east| west)?)(?: (?:ut|utah))$/, '$1');
+    var named = q.replace(/ (?:ut|utah)$/, '');
+    if (Object.prototype.hasOwnProperty.call(UTAH_TRAILS, named) && UTAH_TRAILS[named][1] === 'Motorcycle trail') return named;
     return Object.prototype.hasOwnProperty.call(OTHER, q) ? OTHER[q] : '';
   }
   function withOther(text, own) {
@@ -4132,6 +4141,7 @@
       });
       theirs = theirs.concat(extra);
     }
+    if (section && section[1] === 'Motorcycle trail' && !section[2] && theirs.length) return theirs;
     if ((full === 'n fork ten mile wash' || full === 'oil well wash' || full === 'stone figure' || full === 'brians trail') && theirs.length === 2) return theirs;
     if (road && theirs.length) own = own.filter(function (o) {
       return o.p[1] === 'BLM route' && o.name === road;
