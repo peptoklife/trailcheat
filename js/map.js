@@ -4556,8 +4556,15 @@
   // Keep the first ranked copy, with its original area and point for the trail card.
   function uniqueHikes(rows) {
     var seen = new Map();
+    var route839 = false;
     return rows.filter(function (o) {
       var p = o.p;
+      // These two names identify the same BLM route at the same point.
+      if (o.a.id === 'sanrafael' && p[1] === 'Motor trail' &&
+          (p[0] === 'Five Miles of Hell (BLM 839)' || p[0] === 'Five Miles Of Hell: Route 839')) {
+        if (route839) return false;
+        route839 = true;
+      }
       if (p[1] !== 'Hiking trail') return true;
       var earlier = seen.get(p[0]) || [];
       if (earlier.some(function (q) {
@@ -4575,6 +4582,15 @@
   // The index describes the type of route. It cannot grant access to a vehicle.
   // Use the same wording on the search row, the nearby list and the first pin.
   function searchLabel(area, name, kind) {
+    if (kind === 'Motor trail' && area === 'moab') {
+      if (name === 'Falls Missile') return 'Motorcycles and ATVs · Check state land access';
+      if (name === 'Black Ridge To Kane Creek') return 'Motorcycles and ATVs · Check junction signs';
+    }
+    if (kind === 'Motor trail' && area === 'greenriverut' && name === 'Thompson Single Track')
+      return 'Motorcycles · ATVs on two short sections only';
+    if (kind === 'Motor trail' && area === 'sanrafael' &&
+        /^(Five Miles of Hell \(BLM 839\)|Five Miles Of Hell: Route 839|Blue\/Orange Trail|Miners Run|Uranus|Waterfall Trail|Flow)$/.test(name))
+      return 'Motorcycles only · No ATVs or UTVs';
     if (area === 'greenriverut' && kind === 'ATV trail' && /^Kid's (East|West)$/.test(name))
       return 'ATV and UTV · Under 60 in';
     if (area === 'greenriverut' && kind === 'Motor trail' && name === 'Red Wash-No Name Link')

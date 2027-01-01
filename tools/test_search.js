@@ -283,6 +283,21 @@ for (const quick of [false, true]) {
     if (!row || row.a.id !== 'moab' || row.p[0] !== name || row.p[1] !== 'Road or street')
       throw new Error('Wrong Moab approach for ' + text);
   }
+  const hell = look('Five Miles of Hell').filter(o => o.a.id === 'sanrafael' && o.p[1] === 'Motor trail');
+  if (hell.length !== 1) throw new Error('Duplicate Route 839');
+  for (const [name, area, label] of [
+    ['Falls Missile', 'moab', 'Check state land access'], ['Black Ridge To Kane Creek', 'moab', 'Check junction signs'],
+    ['Thompson Single Track', 'greenriverut', 'two short sections only'],
+    ['Five Miles of Hell (BLM 839)', 'sanrafael', 'Motorcycles only'],
+    ['Five Miles Of Hell: Route 839', 'sanrafael', 'Motorcycles only'],
+    ['Blue/Orange Trail', 'sanrafael', 'Motorcycles only'], ['Miners Run', 'sanrafael', 'Motorcycles only'],
+    ['Uranus', 'sanrafael', 'Motorcycles only'], ['Waterfall Trail', 'sanrafael', 'Motorcycles only'],
+    ['Flow', 'sanrafael', 'Motorcycles only']
+  ]) {
+    const row = look(name).find(o => o.a.id === area && o.p[0] === name);
+    if (!row || !searchLabel(row.a.id, row.p[0], row.p[1]).includes(label))
+      throw new Error('Wrong motor access for ' + name);
+  }
   for (const name of ["Kid's East", "Kid's West", 'Red Wash-No Name Link', 'Salt Wash', 'Upper Salt Wash',
                       'Ruby Fenceline', 'Dubinky Wash']) {
     const row = look(name).find(o => o.p[0] === name && o.a.id === (name === 'Dubinky Wash' ? 'moab' : 'greenriverut'));
