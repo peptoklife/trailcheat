@@ -505,17 +505,24 @@ def moab_branches(folder):
     """These numbers cover several named roads. Keep a documented pin and the separate local results."""
     names = {"B142": "Shafer Trail", "B173": "Black Ridge Road", "D0663": "Kane Canyon Rim",
              "D0664": "Behind the Rocks", "D0671": "Strike Ravine Jeep Trail"}
+    named = {"Fins and Things (Daylight Only Section)", "Fins and Things (North)", "Flat Pass Trail",
+             "Porcupine 4x4 Trail", "Hell's Alternate Route", "Poison Spider Overlook", "Metal Masher Alt Exit"}
     roads = {}
     for feature in json.loads((folder / "roads_added.json").read_text())["features"]:
         p = feature["properties"]
+        if p.get("src") != "B" or not p.get("open") or not p.get("about"):
+            continue
+        if p.get("name") in named and not p.get("id"):
+            roads.setdefault(p["name"], []).extend(lines(feature["geometry"]))
         number = p.get("id")
-        if number in names and p.get("name") == names[number] and p.get("src") == "B" and p.get("open") and p.get("about"):
+        if number in names and p.get("name") == names[number]:
             roads.setdefault(number, []).extend(lines(feature["geometry"]))
     rows = []
     for number, paths in sorted(roads.items()):
         start, end = max((pair for line in paths for pair in zip(line, line[1:])),
                          key=lambda pair: math.dist(*pair))
-        rows.append([number, "BLM route", *[round((a + b) / 2, 5) for a, b in zip(start, end)], 99])
+        kind = "Road or street" if number in named else "BLM route"
+        rows.append([number, kind, *[round((a + b) / 2, 5) for a, b in zip(start, end)], 99])
     return rows
 
 

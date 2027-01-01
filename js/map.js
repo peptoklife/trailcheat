@@ -4037,6 +4037,9 @@
     'copper ridge dinosaur tracks interpretive site': 'copper ridge dinosaur tracks',
     'dinosaur stomping grounds trail': 'dinosaur stomping ground trail',
     'colorado river overlook road': 'd3246', 'colorado river overlook': 'd3246',
+    'fins and things south': 'fins and things daylight only section',
+    'fins and things daylight only': 'fins and things daylight only section',
+    'porcupine 4x4': 'porcupine 4x4 trail', 'metal masher alternate exit': 'metal masher alt exit',
     'ten mile wash': 'tenmile wash trail', 'tenmile wash': 'tenmile wash trail',
     'ten mile canyon': 'tenmile wash trail', 'tenmile canyon': 'tenmile wash trail',
     'ten mile wash trail': 'tenmile wash trail', 'tenmile wash trail': 'tenmile wash trail',
@@ -4147,6 +4150,12 @@
         return /^(moab|greenriverut)$/.test(o.a.id) && o.name === full && o.p[1] === 'Road or street';
       });
       if (closed.length) return closed;
+    }
+    if (/^(fins and things daylight only section|porcupine 4x4 trail|metal masher alt exit)$/.test(full)) {
+      var namedRoad = matches(full, ['UT']).filter(function (o) {
+        return o.a.id === 'moab' && o.name === full && o.p[1] === 'Road or street';
+      });
+      if (namedRoad.length) return namedRoad;
     }
     if (full === 'd3246') {
       var overlook = matches(full, ['UT']).filter(function (o) {
@@ -5315,6 +5324,10 @@
           detail = ' · ' + (closures[o.p[0]] ? closures[o.p[0]] + ' ' : '') + 'Closed to motors here (BLM 2023)';
         }
       }
+      if (o.a.id === 'moab' && /^Fins and Things/.test(o.p[0])) {
+        detail = o.p[0] === 'Fins and Things (Daylight Only Section)' ? ' · Daylight only' : ' · South section daylight only';
+      }
+      if (o.a.id === 'moab' && o.p[0] === "Hell's Alternate Route") detail = ' · BLM advises against ATVs';
       if (o.a.id === 'moab' && o.p[0] === 'B142' && o.p[1] === 'BLM route') detail = ' · No OHVs in Canyonlands';
       if (o.a.id === 'moab' && o.p[0] === 'D3246' && o.p[1] === 'BLM route') detail = ' · Colorado River Overlook, no OHVs';
       if (fork && o.p[1] === 'ATV trail') detail = ' · North, under 50 in';

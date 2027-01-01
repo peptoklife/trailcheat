@@ -157,6 +157,12 @@ for (const quick of [false, true]) {
     if (rows.some(o => o.a.id !== 'greenriverut' || o.p[0] !== 'N Fork Ten Mile Wash') ||
         rows.map(o => o.p[1]).sort().join() !== 'ATV trail,Motorcycle trail') throw new Error('Wrong sections for ' + text);
   }
+  for (const [text, name] of [['Fins and Things South', 'Fins and Things (Daylight Only Section)'],
+                             ['Porcupine 4x4', 'Porcupine 4x4 Trail'], ['Metal Masher Alternate Exit', 'Metal Masher Alt Exit']]) {
+    const row = look(text)[0];
+    if (!row || row.p[0] !== name || row.p[1] !== 'Road or street' || row.a.id !== 'moab')
+      throw new Error('Wrong Moab road for ' + text);
+  }
   for (const [text, name, area] of [
     ['Dellenbaugh Tunnel Trail', 'Dellenbaugh Tunnel Foot Trail', 'moab'],
     ['Lower Gemini Bridges', 'Lower Gemini Bridges Trail', 'moab'],
