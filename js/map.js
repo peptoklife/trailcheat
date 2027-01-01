@@ -4759,6 +4759,7 @@
       var old = choices.get(props.name);
       if (length && (!old || nearest < old.distance)) {
         choices.set(props.name, { name: props.name, point: point, distance: nearest, length: length, line: line,
+          use: props.motor && !props.unsure && props.about !== BY_NAME ? props.use : '',
           kind: props.motor ? props.unsure || props.about === BY_NAME ? 'Motor trail, not confirmed' : 'Motor trail' : props.wilderness ? 'Wilderness trail' : 'Trail' });
       }
     });
@@ -4793,6 +4794,16 @@
     nearby.sort(function (a, b) { return b.rank - a.rank || a.distance - b.distance; });
     return nearby.length ? nearby : nearest ? [nearest] : [];
   }
+  function trailIcon(type) {
+    if (/^(Hike|Hiking trail|Wilderness trail|Trail$)/.test(type)) return 'hiker';
+    if (/^4x4/.test(type)) return 'jeep';
+    if (/^Bicycle/.test(type)) return 'bike';
+    if (/^Motorcycle/.test(type)) return 'moto';
+    if (/^ATV trail/.test(type)) return 'atv';
+    if (/^UTV trail/.test(type)) return 'utv';
+    // A generic motor trail does not tell us which vehicles are allowed.
+    return 'pin';
+  }
   function showKnown() {
     if (find.hidden || !knownCenter) return;
     browseHead.hidden = true;
@@ -4822,8 +4833,7 @@
       var sub = type + ' · ' + units.distance(row.distance, 1) + ' away';
       if (row.length) sub += ' · about ' + units.distance(row.length * 1609.344, 0) + ' long';
       var b = entry(p[0], sub, function () { go(p, row.area); });
-      b.dataset.icon = /^4x4/.test(type) ? 'jeep' : /^(Road|Forest road|BLM route|Motor route)/.test(type) ? 'pin' : /Bicycle/.test(type) ? 'bike' :
-        /Motorcycle/.test(type) ? 'moto' : /Motor|ATV|Riding/.test(type) ? 'atv' : 'hiker';
+      b.dataset.icon = trailIcon(type);
       var rule = document.createElement('small');
       rule.className = 'known-rule';
       rule.textContent = info && info.text || 'Check local rules';
@@ -4843,9 +4853,10 @@
     nearbyTrails().forEach(function (trail) {
       var land = ask(map.project(trail.point), ['land-fill'])[0];
       var manager = land && (land.properties.name || land.properties.kind) || 'Manager unknown';
-      entry(trail.name, units.distance(trail.length, 1) + ' section · ' + trail.kind + ' · ' + manager, function () {
+      var button = entry(trail.name, units.distance(trail.length, 1) + ' section · ' + trail.kind + ' · ' + manager, function () {
         go([trail.name, trail.kind, trail.point[0], trail.point[1]]);
       });
+      button.dataset.icon = trailIcon(trail.use || trail.kind);
     });
   }
   function browse(group, page) {
@@ -5146,7 +5157,10 @@
     var same = 0, n = rows.length;
     while (late && same < n && drawn.rows[same] && drawn.rows[same].title === rows[same].title && drawn.rows[same].sub === rows[same].sub && drawn.rows[same].at === rows[same].at) same++;
     while (findList.children.length > same) findList.lastChild.remove();
-    rows.slice(same).forEach(function (r) { entry(r.title, r.sub, r.act); });
+    rows.slice(same).forEach(function (r) {
+      var button = entry(r.title, r.sub, r.act);
+      if (r.o) button.dataset.icon = trailIcon(r.o.p[1]);
+    });
     if (!late) findList.scrollTop = 0;
     drawn = { text: text, rows: rows };
     var known = AREAS ? AREAS.filter(function (a) { return Array.isArray(lists[a.id]); }).length : 0, rest = AREAS && known < AREAS.length;
