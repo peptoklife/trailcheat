@@ -4028,7 +4028,9 @@
     'smoky mountain': 'great smoky mountains national park', 'smoky mountains': 'great smoky mountains national park', tetons: 'grand teton national park', 'grand tetons': 'grand teton national park',
     'clingmans dome': 'kuwohi', bwca: 'boundary waters canoe area wilderness', bwcaw: 'boundary waters canoe area wilderness', jmt: 'john muir trail', pct: 'pacific crest trail',
     koh: 'king of the hammers', isdra: 'imperial sand dunes recreation area',
-    'five hole arch': 'five hole collonade arch', 'dellenbaugh tunnel foot trail': 'dellenbaugh tunnel'
+    'five hole arch': 'five hole collonade arch', 'dellenbaugh tunnel foot trail': 'dellenbaugh tunnel',
+    kle1: 'kids east', klw1: 'kids west', rwl1: 'red wash no name link',
+    'kids loop east': 'kids east', 'kids loop west': 'kids west', 'kids loop': 'kids'
   };
   // BLM route numbers on the Moab and La Sal road cards.
   var UTAH_ROADS = {
@@ -4054,6 +4056,9 @@
     if (road) return UTAH_ROADS[road] || '';
     var number = /^(\d+)(?: (?:ut|utah))?$/.exec(q);
     if (number) return LASAL_TRAILS[number[1]] || '';
+    q = q.replace(/^(?:blm )?(k ?l ?[ew]|r ?w ?l) *1(?: (?:ut|utah))?$/, function (_, code) {
+      return code.replace(/ /g, '') + '1';
+    }).replace(/^(kids loop(?: east| west)?)(?: (?:ut|utah))$/, '$1');
     return Object.prototype.hasOwnProperty.call(OTHER, q) ? OTHER[q] : '';
   }
   function withOther(text, own) {
@@ -4061,7 +4066,9 @@
     if (!full) return own;
     var road = roadNumber(text);
     var numbered = road ? 'Road or street' : /^\d/.test(text) ? 'Motor trail' : '';
-    var theirs = matches(full, numbered ? ['UT'] : null).filter(function (o) {
+    var loop = /^kids(?: east| west)?$/.test(full) || full === 'red wash no name link';
+    var theirs = matches(full, numbered || loop ? ['UT'] : null).filter(function (o) {
+      if (loop) return o.a.id === 'greenriverut' && (o.name === full || full === 'kids' && /^kids (east|west)$/.test(o.name));
       return o.s < 10 && (!numbered || o.p[1] === numbered);
     }).slice(0, 5);
     var branch = road && UTAH_BRANCHES[road];
@@ -4623,6 +4630,11 @@
     goResult([p[0], p[1], point.lng, point.lat], area);
   }
   function goResult(p, area) {
+    // The early search list uses the short names. The mapped BLM lines include "Loop".
+    if (area === 'greenriverut' && p[1] === 'ATV trail' && /^Kid's (East|West)$/.test(p[0])) {
+      p = p.slice();
+      p[0] = p[0].replace("Kid's ", "Kid's Loop ");
+    }
     var pick = window.BCM.pick;
     if (pick) { window.BCM.pick = null; showFind(false); pick(p.length === 4 ? { lng: p[2], lat: p[3] } : { lng: (p[2] + p[4]) / 2, lat: (p[3] + p[5]) / 2 }, p[0]); return; }      // js/plan.js
     showFind(false);
@@ -5127,7 +5139,8 @@
     var found = [];      // the list of areas may still be loading: ski areas and airports are shown already
     if (!gps && !cells) {
       found = withOther(text, placesFor(text, false));
-      if (found.length && otherName(text) && !UTAH_BRANCHES[roadNumber(text)] && found[0].s < 10 && !(found[0].same && found[0].near)) told = found[0].p[0];
+      var alias = found.length && otherName(text);
+      if (alias && alias !== 'kids' && !UTAH_BRANCHES[roadNumber(text)] && found[0].s < 10 && !(found[0].same && found[0].near)) told = found[0].p[0];
       wantNames();
     }
     var pausing = !gps && !cells && !found.length && !busy() && paused !== text;

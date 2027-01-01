@@ -45,6 +45,8 @@ const places = [
   ["Coeur d\u2019Alene", "Coeur d'Alene/coeurdalene", null, 'Town or place'], ['Killarney', 'Killarney/', null, 'Town or place'],
   ['D-649', 'D0649/moab', null, 'BLM route'], ['D 1822, Utah', 'D1822/moab', null, 'BLM route'],
   ['BLM D1452', 'D1452/moab', null, 'BLM route'],
+  ['KLE1', "Kid's East/greenriverut", null, 'ATV trail'], ['BLM KLW-1, Utah', "Kid's West/greenriverut", null, 'ATV trail'],
+  ['RWL1', 'Red Wash-No Name Link/greenriverut', null, 'Motor trail'], ["Kid’s Loop East", "Kid's East/greenriverut", null, 'ATV trail'],
   ['B-130, Utah', 'Browns Hole Road/moab', null, 'Road or street'],
   ['B 106', 'Big Indian Road/moab', null, 'Road or street'], ['BLM B132', 'Hatch Point Road/moab', null, 'Road or street'],
   // the place beside the visitor stays first, and a town by its park or riding place stays the town
@@ -97,6 +99,8 @@ for (const quick of [false, true]) {
     wrong++;
     console.error(quick ? 'first lists:' : 'all lists:', text, '| wanted', want, '| got', look(text, at).slice(0, 4).map(x => `${x.p[0]} (${x.p[1]}, ${x.a.id}, ${x.s})`).join('; ') || 'nothing');
   }
+  const loop = look("Kids Loop").slice(0, 2).map(o => o.p[0]).sort();
+  if (loop.join('|') !== "Kid's East|Kid's West") throw new Error('Missing Kid’s Loop sections');
   for (const [text, box, want, area] of skis) {
     const found = look(text), at = S.skiPlace({ box }, found, /\bski\b/.test(text), false);
     if (at === want && (!area || found[0].a.id === area)) continue;
