@@ -83,7 +83,8 @@ def preview_order(rows, states):
 
 
 def pack(rows):
-    data = {"areas": {}, "ski": []}
+    # Put the short resort list first to keep nearby map rows together in gzip.
+    data = {"ski": [], "areas": {}}
     for key, row in rows:
         if key is None:
             data["ski"].append(row)

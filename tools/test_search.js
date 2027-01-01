@@ -199,7 +199,7 @@ for (const quick of [false, true]) {
     if (!rows.length || rows.some(o => o.a.id !== 'moab' || o.p[0] !== id || o.p[1] !== 'BLM route'))
       throw new Error('Wrong BLM road for ' + id);
   }
-  for (const id of ['B1071', 'B121', 'B138', 'B145', 'B158', 'B168', 'B170', 'B174', 'B175']) {
+  for (const id of ['B1071', 'B1151', 'B164', 'B121', 'B138', 'B145', 'B158', 'B168', 'B170', 'B174', 'B175']) {
     for (const text of [id, 'BLM ' + id[0] + '-' + id.slice(1) + ', Utah']) {
       const rows = look(text);
       if (!rows.length || rows[0].a.id !== 'moab' || rows.some(o => o.p[0] !== id || o.p[1] !== 'BLM route'))
