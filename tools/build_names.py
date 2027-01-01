@@ -171,8 +171,9 @@ PREFERRED = {
     "clifton": {"Catwalk 207", "Catwalk"}, "ratonnm": {"Crater Rim Trail", "Lake Maloya Trail", "Opportunity Trail"}, "carrizozo": {"Lava Flow Nature Trail"}, "lakemohave": {"Grapevine Canyon Trail", "Christmas Tree Pass"},
     "fortcraig": {"Canyon National Recreation Trail T300", "Chupadera Wilderness National Recreation Trail T100"}, "deming": {"Aden Hills OHV Area", "Thunder Egg Trail"}, "haystacknm": {"Haystack Mountain OHV Area"},
     "moab": {"White Rim Road", "Hidden Valley", "Slickrock", "Elephant Hill", "Dead Horse Point",
-             "Looking Glass Road", "Yellow Circle Road", "Big Indian Road"},
-    "lasal": {"Wilson Arch Road"},
+             "Looking Glass Road", "Yellow Circle Road", "Big Indian Road",
+             "Hatch Point Road", "Lockhart Road", "North Flats Road", "Rustlers Road"},
+    "lasal": {"Wilson Arch Road", "Island Mesa Road", "Wray Mesa Road"},
     "greenriverut": {"ATV Sovereign Loop Road"},
 }
 TRAILS = {"Hiking trail", "Motor trail", "Motor trail, not confirmed", "Snowmobile trail", "Road or trail", "Route of several trails"}
@@ -498,15 +499,18 @@ def main():
                     point, miles = measured.get(key, (None, 0)) if kind in TRAILS else (None, 0)
                     if len(at) == 4 and kind in RIDES | TRAILS:
                         point = drawn.spot(name, kind, at) or point
+                    priority = label_order(name, kind)
                     if kind == "Road or street" and key in preferred and len(at) == 4:
                         # Keep a remote search pin on the documented road, even on a winding stretch.
                         if drawn.of is None:
                             drawn.load()
                         point = drawn.nearest(drawn.listed.get(key, []), at)
+                        # A short footpath can share the name of a documented road.
+                        if point:
+                            priority = 21
                     if not point:
                         point = at if len(at) == 2 else [(at[0] + at[2]) / 2, (at[1] + at[3]) / 2]
                     # One point per trail, even when the places file has many fragments.
-                    priority = label_order(name, kind)
                     weight = 100 if key in preferred else min(miles, 99)
                     if key not in featured or priority > featured[key][0]:
                         row = [name, kind, *[round(v, 5 if kind in RIDES | TRAILS else 4) for v in point]]

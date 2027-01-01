@@ -4011,7 +4011,9 @@
   };
   // BLM route numbers on the Moab and La Sal road cards.
   var UTAH_ROADS = {
-    b106: 'big indian road', b129: 'yellow circle road', b131: 'looking glass road', b179: 'wilson arch road'
+    b106: 'big indian road', b122: 'lockhart road', b129: 'yellow circle road', b131: 'looking glass road',
+    b132: 'hatch point road', b137: 'north flats road', b163: 'wray mesa road', b169: 'rustlers road',
+    b179: 'wilson arch road', b301: 'island mesa road'
   };
   function otherName(text) {
     var q = bare(text).replace(/^the (?=.)/, '');
