@@ -201,7 +201,8 @@ PREFERRED = {
               "Brumley Ridge", "Dory Canyon Connect"},
     "greenriverut": {"ATV Sovereign Loop Road", "Navajo Arch", "Partition Arch", "Pine Tree Arch",
                      "Dark Angel Trail", "Tunnel Arch Trail", "Fiery Furnace Viewpoint",
-                     "Primitive Loop", "Broken Arch Connector", "Sand Dune and Broken Arch Access", "Windows Sand Loop"},
+                     "Primitive Loop", "Broken Arch Connector", "Sand Dune and Broken Arch Access", "Windows Sand Loop",
+                     "Dinosaur Tracks", "Dinosaur Bone"},
 }
 TRAILS = {"Hiking trail", "Motor trail", "Motor trail, not confirmed", "Snowmobile trail", "Road or trail", "Route of several trails"}
 ROUTES = TRAILS | {"Road or street", "Motor route", "Forest road", "BLM route"}

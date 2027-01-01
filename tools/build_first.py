@@ -105,7 +105,8 @@ def write(areas, towns, famous):
     # the last parks in a state with a short list.
     priority = {"moab": {"Grand View Viewpoint", "Red Lake Canyon"},
                 "greenriverut": {"Primitive Loop", "Broken Arch Connector",
-                                 "Sand Dune and Broken Arch Access", "Windows Sand Loop"}}
+                                 "Sand Dune and Broken Arch Access", "Windows Sand Loop",
+                                 "Dinosaur Tracks", "Dinosaur Bone"}}
     # These six roads already take part in the original state allocation.
     original_roads = {"D0649", "D0650", "D1415", "D1452", "D1683", "D1822"}
     priority_rows = [item for item in candidates_all if item[1][0] in priority.get(item[0], ())

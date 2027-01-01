@@ -125,6 +125,9 @@ for (const quick of [false, true]) {
     if (!row || row.a.id !== area || row.p[0] !== name || row.p[1] !== kind) throw new Error('Wrong route for ' + text);
   }
   for (const [text, name, area] of [
+    ['Mill Canyon Dinosaur Tracks', 'Dinosaur Tracks', 'greenriverut'],
+    ['Mill Canyon Bone Trail', 'Dinosaur Bone', 'greenriverut'],
+    ['Dinosaur Bone Hiking Trail', 'Dinosaur Bone', 'greenriverut'],
     ['Devils Garden Primitive Trail', 'Primitive Loop', 'greenriverut'],
     ['Broken Arch Connector', 'Broken Arch Connector', 'greenriverut'],
     ['Sand Dune and Broken Arch Access', 'Sand Dune and Broken Arch Access', 'greenriverut'],
