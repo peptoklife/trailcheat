@@ -124,6 +124,11 @@ for (const quick of [false, true]) {
     const area = ['Dubinky Wash', 'South Wipeout Hill', 'Wipe-Out Hill'].includes(name) ? 'moab' : 'greenriverut';
     if (!row || row.a.id !== area || row.p[0] !== name || row.p[1] !== kind) throw new Error('Wrong route for ' + text);
   }
+  for (const text of ['North Fork Ten Mile Wash', 'North Fork 10 Mile Wash', 'North Fork Tenmile Wash, Utah']) {
+    const rows = look(text);
+    if (rows.some(o => o.a.id !== 'greenriverut' || o.p[0] !== 'N Fork Ten Mile Wash') ||
+        rows.map(o => o.p[1]).sort().join() !== 'ATV trail,Motorcycle trail') throw new Error('Wrong sections for ' + text);
+  }
   for (const [text, name, area] of [
     ['Mill Canyon Dinosaur Tracks', 'Dinosaur Tracks', 'greenriverut'],
     ['Mill Canyon Bone Trail', 'Dinosaur Bone', 'greenriverut'],

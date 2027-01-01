@@ -505,6 +505,11 @@ def blm_trail_numbers(folder, area):
         p = feature["properties"]
         if p.get("src") != "B" or not p.get("motor"):
             continue
+        if area == "greenriverut" and p.get("name") == "N Fork Ten Mile Wash":
+            kind = {"ATV trail": "ATV trail", "Motorcycle single track": "Motorcycle trail"}.get(p.get("use"))
+            if kind:
+                routes.setdefault((p["name"], kind), []).extend(lines(feature["geometry"]))
+            continue
         kind = sections.get(p.get("name"))
         if kind and p.get("use") == ("Motorcycle single track" if kind == "Motorcycle trail" else kind):
             routes.setdefault((p["name"], kind), []).extend(lines(feature["geometry"]))
@@ -521,7 +526,7 @@ def blm_trail_numbers(folder, area):
         start, end = max((pair for line in paths for pair in zip(line, line[1:])),
                          key=lambda pair: math.dist(*pair))
         row = [number, kind, *[round((a + b) / 2, 5) for a, b in zip(start, end)]]
-        if number not in sections:
+        if number not in sections and number != "N Fork Ten Mile Wash":
             row.append(100)
         yield row
 

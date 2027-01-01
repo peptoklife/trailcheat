@@ -4036,6 +4036,9 @@
     'copper ridge dinosaur tracksite': 'copper ridge dinosaur tracks',
     'copper ridge dinosaur tracks interpretive site': 'copper ridge dinosaur tracks',
     'dinosaur stomping grounds trail': 'dinosaur stomping ground trail',
+    'north fork ten mile wash': 'n fork ten mile wash', 'north fork tenmile wash': 'n fork ten mile wash',
+    'north fork 10 mile wash': 'n fork ten mile wash', 'n fork ten mile wash': 'n fork ten mile wash',
+    'north fork ten mile wash trail': 'n fork ten mile wash',
     'five hole arch': 'five hole collonade arch', 'dellenbaugh tunnel foot trail': 'dellenbaugh tunnel',
     sw1: 'salt wash', ttip1: 'tri tip', rs1: 'red slot', bfs1: 'bartlett flat singletrack',
     dw1: 'dubinky wash', rf1: 'ruby fenceline', swh1: 'south wipeout hill',
@@ -4082,6 +4085,7 @@
     if (road) return UTAH_ROADS[road] || '';
     var number = /^(\d+)(?: (?:ut|utah))?$/.exec(q);
     if (number) return LASAL_TRAILS[number[1]] || '';
+    q = q.replace(/^(north fork (?:ten ?|10 )mile wash(?: trail)?)(?: (?:ut|utah))$/, '$1');
     q = q.replace(/^(?:blm )?(dw|rf|swh|sw|ttip|rs|bfs) ?(1)(?: (?:ut|utah))?$/, '$1$2');
     q = q.replace(/^(?:blm )?d ?c ?([23])(?: (?:ut|utah))?$/, 'dc$1')
       .replace(/^(stone figures|oil well wash road)(?: (?:ut|utah))$/, '$1');
@@ -4103,7 +4107,7 @@
     if (!full) return own;
     var numbered = road ? 'Road or street' : /^\d/.test(text) ? 'Motor trail' : '';
     var loop = /^kids(?: east| west)?$/.test(full) || full === 'red wash no name link';
-    var greenRiver = /^(?:dead cow motorcycle trail|dead cow cutoff|stone figure|oil well wash)$/.test(full);
+    var greenRiver = /^(?:dead cow motorcycle trail|dead cow cutoff|stone figure|oil well wash|n fork ten mile wash)$/.test(full);
     var section = UTAH_TRAILS[full];
     var theirs = matches(full, numbered || loop || greenRiver || section ? ['UT'] : null).filter(function (o) {
       if (section) return o.a.id === section[0] && o.name === full && o.p[1] === section[1];
@@ -4123,6 +4127,7 @@
       });
       theirs = theirs.concat(extra);
     }
+    if (full === 'n fork ten mile wash' && theirs.length === 2) return theirs;
     if (road && theirs.length) own = own.filter(function (o) {
       return o.p[1] === 'BLM route' && o.name === road;
     });
@@ -5242,8 +5247,12 @@
       var area = o.a.name.split(/,| \(/)[0], codes = o.a.states || [];
       // The search list can arrive before the roads needed for sectionNotice.
       var mixed = o.a.id === 'moab' && mixedMoabRoads.has(o.p[0]);
+      var fork = o.a.id === 'greenriverut' && o.p[0] === 'N Fork Ten Mile Wash';
+      var detail = mixed ? ' · Some sections closed' : '';
+      if (fork && o.p[1] === 'ATV trail') detail = ' · North, under 50 in';
+      if (fork && o.p[1] === 'Motorcycle trail') detail = ' · South, motorcycles only';
       rows.push({ o: o, at: o.p.join(), title: o.p[0] + (codes.length === 1 ? ', ' + (stateNames[codes[0]] || codes[0]) : ''),
-        sub: o.p[1] + (mixed ? ' · Some sections closed' : '') + (area === o.p[0] ? '' : ', ' + area + ' area') + (codes.length > 1 ? ' (' + codes.join(' or ') + ')' : ''), act: function () { go(o.p, o.a.id); } });
+        sub: o.p[1] + detail + (area === o.p[0] ? '' : ', ' + area + ' area') + (codes.length > 1 ? ' (' + codes.join(' or ') + ')' : ''), act: function () { go(o.p, o.a.id); } });
       if (i + 1 === skiAt) rows = rows.concat(ski);
     });
     // An area title can be absent from the town and landmark lists. Keep a
