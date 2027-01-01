@@ -4024,9 +4024,13 @@
   function withOther(text, own) {
     var full = otherName(text);
     if (!full) return own;
-    var states = /^b[ -]*[0-9]/i.test(text) ? ['UT'] : null;
-    var theirs = matches(full, states).filter(function (o) { return o.s < 10; }).slice(0, 5);
-    var here = own.filter(function (o) { return o.s < 10 && o.same && o.near; });      // a summit of that name beside the visitor stays first
+    var numbered = /^b[ -]*[0-9]/i.test(text);
+    var theirs = matches(full, numbered ? ['UT'] : null).filter(function (o) {
+      return o.s < 10 && (!numbered || o.p[1] === 'Road or street');
+    }).slice(0, 5);
+    // A nearby numbered fragment can lack the road card's access guidance.
+    // Keep its separate result, but put the documented road first.
+    var here = numbered ? [] : own.filter(function (o) { return o.s < 10 && o.same && o.near; });      // a summit of that name beside the visitor stays first
     return here.concat(theirs, own.filter(function (o) { return here.indexOf(o) < 0 && !theirs.some(function (t) { return t.p === o.p; }); })).slice(0, 40);
   }
   // How many letters are wrong, left out, too many or swapped. most: farther than that is all the same
@@ -5110,7 +5114,7 @@
     // Show their search centers so the choices are distinguishable.
     var roads = new Map();
     rows.forEach(function (row) {
-      if (!row.o || row.o.p[1] !== 'Road or street') return;
+      if (!row.o || !/^(Road or street|BLM route|Forest road|Motor route)$/.test(row.o.p[1])) return;
       var key = row.title + '\n' + row.sub;
       if (!roads.has(key)) roads.set(key, []);
       roads.get(key).push(row);
