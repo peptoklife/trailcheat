@@ -89,6 +89,9 @@ def pack(rows, states):
             data["ski"].append(row)
         else:
             data["areas"].setdefault(key, [states[key], []])[1].append(row)
+    # Keep each area's rows in ranked order. Nearby areas share coordinate
+    # prefixes, so writing them east to west saves space in the gzip stream.
+    data["areas"] = dict(sorted(data["areas"].items(), key=lambda item: -item[1][1][0][2]))
     packed = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
     return packed, len(gzip.compress(packed, compresslevel=6))
 
@@ -97,6 +100,13 @@ def write(areas, towns, famous):
     states = {area["id"]: area["states"] for area in areas}
     candidates_all = candidates(areas, towns, famous)
     rows = preview_order(candidates_all, states)
+    # Search resolves these BLM numbers to their named trails. Add the
+    # targets after regional selection to keep the existing state mix.
+    for row in famous.get("greenriverut", []):
+        if row[0] in ("Kid's East", "Kid's West", "Red Wash-No Name Link"):
+            entry = ("greenriverut", row[:4])
+            if entry not in rows:
+                rows.append(entry)
     count = len(rows)
     packed, size = pack(rows, states)
     if size > LIMIT:
