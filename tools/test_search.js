@@ -43,6 +43,8 @@ const places = [
   ['Valley of Fire', 'Valley of Fire State Park/'], ['Hells Canyon', 'Hells Canyon National Recreation Area/'], ['Baxter', 'Baxter State Park/'], ['Jackson', 'Jackson/jackson', null, 'Town or place'], ['8th St Boise', '8th Street, Boise/boise'],
   ['Sault Sainte Marie', 'Sault Ste. Marie/', null, 'Town or place'], ['Sault St. Marie', 'Sault Ste. Marie/', null, 'Town or place'], ['St.Joe', 'Saint Joe/', null, 'Town or place'], ['Mount St.Helens', 'Mount S/'], ['Coeur d Alene', "Coeur d'Alene/coeurdalene", null, 'Town or place'],
   ["Coeur d\u2019Alene", "Coeur d'Alene/coeurdalene", null, 'Town or place'], ['Killarney', 'Killarney/', null, 'Town or place'],
+  ['D-649', 'D0649/moab', null, 'BLM route'], ['D 1822, Utah', 'D1822/moab', null, 'BLM route'],
+  ['BLM D1452', 'D1452/moab', null, 'BLM route'],
   // the place beside the visitor stays first, and a town by its park or riding place stays the town
   ['Cave Spring', 'Cave Spring/moab', [-109.55, 38.57], 'Hiking trail'],
   ['Lost Canyon', 'Lost Canyon/moab', [-109.55, 38.57], 'Hiking trail'],
@@ -85,7 +87,8 @@ for (const quick of [false, true]) {
   if (quick) for (const id of Object.keys(landmarks)) delete landmarks[id];
   for (const [text, want, at, kind] of places) {
     if (quick && /royalblue|grantspass|sequoia|Grotto|Haiyaha|Cades/.test(want)) continue;      // summits: they come with the lists of the squares nearby
-    const o = look(text, at)[0], [name, area] = want.split('/');
+    const results = look(text, at), o = results[0], [name, area] = want.split('/');
+    if (kind === 'BLM route' && results.some(r => r.p[0] !== name || r.p[1] !== kind)) throw new Error('Unrelated route for ' + text);
     if (o && o.p[0].startsWith(name) && (!area || o.a.id === area) && (!kind || o.p[1] === kind)) continue;
     wrong++;
     console.error(quick ? 'first lists:' : 'all lists:', text, '| wanted', want, '| got', look(text, at).slice(0, 4).map(x => `${x.p[0]} (${x.p[1]}, ${x.a.id}, ${x.s})`).join('; ') || 'nothing');

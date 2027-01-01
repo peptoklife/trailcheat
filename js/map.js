@@ -4290,7 +4290,16 @@
       });
     });
     // Many creeks share a name: the one nearest the middle of the map comes first
-    return uniqueHikes(out.sort(byMatch));
+    out.sort(byMatch);
+    // A spaced route number can also match dozens of unrelated roads by digits alone.
+    // Keep every section of the exact BLM number, including a dropped leading zero.
+    var route = /^(?:blm )?d ?(\d{3,4})$/.exec(q);
+    if (route) {
+      var id = 'd' + route[1].padStart(4, '0');
+      var exact = out.filter(function (o) { return o.p[1] === 'BLM route' && (o.name === run || o.name === id); });
+      if (exact.length) return exact;
+    }
+    return uniqueHikes(out);
   }
 
   // The same hiking trail can have a search point in both squares at a border.
