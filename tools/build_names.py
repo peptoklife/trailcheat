@@ -504,7 +504,10 @@ def index_preferred(rows, highlights, preferred):
 def green_river_roads(folder):
     """Index the Green River roads by their BLM numbers or documented names."""
     named = {"Hidden Canyon Rim", "Hidden Cnyn Bottom", "The Pickle", "Tusher Tunnel",
-             "Bartlett Wash", "Determination Towers", "Thornburg", "Tusher Canyon South"}
+             "Bartlett Wash", "Determination Towers", "Thornburg", "Tusher Canyon South",
+             "Copper Mine Ridge", "Rock Corral", "Cooper Mine Ridge", "Baby Steps Loop",
+             "Sovereign ATV", "East Pipeline Road", "Buttes and Towers / Monitor-Merrimac Trail",
+             "Tusher- Mill Cnyn Link", "Courthouse Pasture", "East Courthouse Pasture Road", "Rim of the Rim"}
     roads = {}
     for feature in json.loads((folder / "roads_added.json").read_text())["features"]:
         p = feature["properties"]

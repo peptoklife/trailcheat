@@ -4044,6 +4044,7 @@
     'fins and things south': 'fins and things daylight only section',
     'fins and things daylight only': 'fins and things daylight only section',
     'porcupine 4x4': 'porcupine 4x4 trail', 'metal masher alternate exit': 'metal masher alt exit',
+    'tusher mill canyon link': 'tusher mill cnyn link', 'monitor merrimac trail': 'buttes and towers monitor merrimac trail',
     'hidden canyon bottom': 'hidden cnyn bottom', 'hidden canyon rim': 'hidden canyon rim',
     'hidden canyon 4x4': 'hidden canyon', 'hidden canyon jeep trail': 'hidden canyon',
     'pickle trail': 'pickle', 'pickle': 'pickle',
@@ -4170,7 +4171,7 @@
       });
       if (pins.length) return pins.concat(own.filter(function (o) { return o.a.id !== 'greenriverut' && o.name === id; }));
     }
-    if (/^(hidden canyon|hidden cnyn bottom|hidden canyon rim|pickle|bartlett wash|tusher tunnel|determination towers|thornburg)$/.test(full)) {
+    if (/^(hidden canyon|hidden cnyn bottom|hidden canyon rim|pickle|bartlett wash|tusher tunnel|determination towers|thornburg|tusher mill cnyn link|buttes and towers monitor merrimac trail)$/.test(full)) {
       var roads = matches(full, ['UT']).filter(function (o) {
         return o.a.id === 'greenriverut' && o.name === full && o.p[1] === 'Road or street';
       });
@@ -5407,6 +5408,16 @@
         }
       }
       if (o.a.id === 'greenriverut' && o.p[1] === 'BLM route' && /^(D2761B|D2763A)$/.test(o.p[0])) detail = ' · Dead Cow, closed to motors';
+      if (o.a.id === 'greenriverut' && o.p[1] === 'Road or street' && destinationWeight.get(o.p) === 99) {
+        if (o.p[0] === 'Copper Mine Ridge') detail = ' · Some sections closed';
+        if (o.p[0] === 'Rim of the Rim') detail = ' · Hidden Canyon closures';
+        if (o.p[0] === 'Cooper Mine Ridge') detail = ' · BLM D3913 section';
+        if (o.p[0] === 'Rock Corral') detail = ' · BLM B143 section';
+        if (o.p[0] === 'Baby Steps Loop') detail = ' · D3820 section, no ATVs or UTVs in park';
+        if (o.p[0] === 'Sovereign ATV') detail = ' · D3569 and D3571, check connector';
+        if (o.p[0] === 'East Pipeline Road') detail = ' · BLM D3569 section';
+        if (o.p[0] === 'Buttes and Towers / Monitor-Merrimac Trail') detail = ' · BLM D2393 section';
+      }
       if (o.a.id === 'greenriverut' && o.p[1] === 'Road or street' && /^(Hidden Canyon Rim|Hidden Cnyn Bottom)$/.test(o.p[0])) detail = ' · Some sections closed';
       if (o.a.id === 'greenriverut' && o.p[0] === 'The Pickle' && o.p[1] === 'Road or street') detail = ' · Club advises two lockers and tow points';
       if (o.a.id === 'greenriverut' && o.p[0] === 'Hidden Canyon' && o.p[1] === 'Road or street') detail = ' · Closed to motors here (BLM 2023)';

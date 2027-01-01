@@ -258,6 +258,12 @@ for (const quick of [false, true]) {
     if (!row || row.a.id !== 'greenriverut' || row.p[0] !== name || row.p[1] !== 'Road or street')
       throw new Error('Missing mapped road for ' + text);
   }
+  for (const name of ['Copper Mine Ridge', 'Rock Corral', 'Cooper Mine Ridge', 'Baby Steps Loop',
+                      'Sovereign ATV', 'East Pipeline Road', 'Buttes and Towers / Monitor-Merrimac Trail',
+                      'Tusher- Mill Cnyn Link', 'Courthouse Pasture', 'East Courthouse Pasture Road', 'Rim of the Rim']) {
+    const row = look(name).find(o => o.a.id === 'greenriverut' && o.p[0] === name && o.p[1] === 'Road or street');
+    if (!row) throw new Error('Missing named Green River road for ' + name);
+  }
   for (const id of ['D2761B', 'D2763A', 'D2384', 'D2385', 'D2387', 'D2387A']) {
     const rows = look(id);
     if (!rows.length || rows[0].a.id !== 'greenriverut' || rows[0].p[0] !== (id.startsWith('D238') ? 'Hidden Canyon' : id))
