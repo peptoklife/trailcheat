@@ -4313,10 +4313,14 @@
       if (window.BCM.measuring || window.BCM.busy) return;      // the taps belong to the measuring line, or to sun and shade
       var since = Date.now(), serial = spotSerial, moved = false;
       var trailUse = /^Motorcycle trail\b/.test(kind) ? 'Motorcycle single track' : /^ATV trail\b/.test(kind) ? 'ATV trail' : '';
-      if (!map.getBounds().contains(lngLat)) map.easeTo({ center: lngLat });       // the map was moved on: back to the pin
       more.disabled = true;
       (function open() {                       // the map may still be on its way there, and the trail or badge not drawn yet
         if (serial !== spotSerial || pin !== marker || !marker.getPopup().isOpen() || window.BCM.measuring || window.BCM.busy) { more.disabled = false; more.textContent = label; return; }
+        // Let a search flight finish before returning to a pin outside the view.
+        // Interrupting it here can leave the map at the flight's lowest zoom.
+        if (!map.isMoving() && !map.getBounds().contains(lngLat) && Date.now() - since < 8000) {
+          map.easeTo({ center: lngLat });
+        }
         // A viewpoint can share its name with a trail. Keep the site pin
         // on its own coordinates instead of snapping it to that trail.
         var siteResult = /^Campground, trailhead or site\b/.test(kind);
@@ -4330,7 +4334,10 @@
         // A slow trail file can outlast the usual wait for the map. Keep the pin
         // until the line can be picked, so the route's restrictions aren't lost.
         var pendingWay = !at && label === 'Trail details' && waitsForWay(lngLat);
-        if ((waits || pendingWay) && Date.now() - since < (pendingWay ? 30000 : 8000)) {
+        // A road can draw before the land beneath it. Wait for the land record
+        // at the selected point before deciding whether to qualify the access.
+        var pendingLand = roadResult && at && landPending(at);
+        if ((waits || pendingWay || pendingLand) && Date.now() - since < (pendingWay || pendingLand ? 30000 : 8000)) {
           more.textContent = 'Loading\u2026';
           setTimeout(open, 250);
           return;
@@ -4444,6 +4451,7 @@
     });
     return best;
   }
+  function landPending(at) { return waits(at).land === 'coming'; }
   function waitsForWay(at) {
     var pending = waits(at);
     return pending.details === 'coming' || pending.ways === 'coming';
