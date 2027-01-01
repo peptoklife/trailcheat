@@ -533,7 +533,7 @@ def green_river_roads(folder):
 
 def canyonlands_hikes(folder):
     """Use a point on a documented hiking segment, away from similarly named valleys."""
-    names = {"Big Spring Canyon", "Wooden Shoe Canyon", "Lower Red Lake"}
+    names = {"Big Spring Canyon", "Wooden Shoe Canyon", "Lower Red Lake", "Chimney Rock to Plug Route"}
     paths = {}
     for feature in json.loads((folder / "trails.json").read_text())["features"]:
         p = feature["properties"]

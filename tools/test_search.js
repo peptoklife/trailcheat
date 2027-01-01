@@ -178,7 +178,7 @@ for (const quick of [false, true]) {
     ['Sand Dune and Broken Arch Access', 'Sand Dune and Broken Arch Access', 'greenriverut'],
     ['Windows Sand Loop', 'Windows Sand Loop', 'greenriverut'],
     ['Big Spring Canyon', 'Big Spring Canyon', 'moab'], ['Wooden Shoe Canyon', 'Wooden Shoe Canyon', 'moab'],
-    ['Lower Red Lake', 'Lower Red Lake', 'moab'],
+    ['Lower Red Lake', 'Lower Red Lake', 'moab'], ['Chimney Rock to Plug Route', 'Chimney Rock to Plug Route', 'moab'],
     ['Grand View Viewpoint', 'Grand View Viewpoint', 'moab'], ['Red Lake Canyon', 'Red Lake Canyon', 'moab']
   ]) {
     const row = look(text)[0];

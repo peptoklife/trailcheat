@@ -224,6 +224,14 @@ def mostly(runs, line):
     return best if far[best] > 0.5 * length(line) else None
 
 
+def maze_hike(p):
+    """Keep the road approach advice at the trailhead and use the park's hiking advice on the path."""
+    if p.get("name") == "Chimney Rock to Plug Route" and not p.get("motor"):
+        p["about"] = ("The Maze is remote. Expect steep slickrock and drop-offs on many trails. "
+                      "Carry drinking water and be prepared for self-rescue. Overnight trips require a permit.")
+        p["url"] = "https://www.nps.gov/cany/planyourvisit/maze.htm"
+
+
 def put(feats, trails=False):
     """Names on the road pieces (or the trails) that have none, or only a number."""
     road, trail, part = sources()
@@ -292,6 +300,8 @@ def put(feats, trails=False):
                 if trails and t and t.get("system"):           # one loop of a bigger set of trails that people look for by its name
                     q["part"] = t["system"]
                 if trails:
+                    if areas.AREA == "moab":
+                        maze_hike(q)
                     level = [(None, None)] if t and t.get("rule") else levels.along(piece) if len(piece) > 1 else [(None, None)]
                     most = mostly(level, piece)
                     if most:
