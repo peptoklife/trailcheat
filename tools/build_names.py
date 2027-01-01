@@ -473,6 +473,25 @@ def index_preferred(rows, highlights, preferred):
         indexed.add(key)
 
 
+def blm_trail_numbers(folder):
+    """Index numbered Green River sections independently of the generic trail name."""
+    routes = {}
+    for feature in json.loads((folder / "trails.json").read_text())["features"]:
+        p = feature["properties"]
+        if p.get("src") != "B" or not p.get("motor") or p.get("use") not in ("ATV trail", "UTV trail"):
+            continue
+        match = re.match(r"BLM route (SD\d{4})\b", p.get("about", ""))
+        if not match:
+            continue
+        key = match[1], p["use"]
+        routes.setdefault(key, []).extend(lines(feature["geometry"]))
+    for (number, kind), paths in sorted(routes.items()):
+        # Pick the middle of the longest segment, clear of any junction.
+        start, end = max((pair for line in paths for pair in zip(line, line[1:])),
+                         key=lambda pair: math.dist(*pair))
+        yield [number, kind, *[round((a + b) / 2, 5) for a, b in zip(start, end)], 100]
+
+
 def main():
     famous = destinations()
     out, towns, highlights, seen, old = {}, {}, {}, set(), {}
@@ -560,6 +579,8 @@ def main():
         rows += stations(Path(path).parent, old.get("names", {}).get(a, []), rows)
         out[a] = rows
         highlights[a] = [row for _, row in featured.values()]
+        if a == "greenriverut":
+            highlights[a].extend(blm_trail_numbers(Path(path).parent))
     # A part of a wilderness past the edge of its square is for the next square's list (build_layers.py). Where no square is there yet, it stays with the old one.
     parts = {}
     for r in (r for rows in out.values() for r in rows if r[1] == "Wilderness"):

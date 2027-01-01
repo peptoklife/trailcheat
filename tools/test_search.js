@@ -45,6 +45,7 @@ const places = [
   ["Coeur d\u2019Alene", "Coeur d'Alene/coeurdalene", null, 'Town or place'], ['Killarney', 'Killarney/', null, 'Town or place'],
   ['D-649', 'D0649/moab', null, 'BLM route'], ['D 1822, Utah', 'D1822/moab', null, 'BLM route'],
   ['BLM D1452', 'D1452/moab', null, 'BLM route'],
+  ['SD1342', 'SD1342/greenriverut', null, 'ATV trail'], ['SD1289', 'SD1289/greenriverut', null, 'UTV trail'],
   ['KLE1', "Kid's East/greenriverut", null, 'ATV trail'], ['BLM KLW-1, Utah', "Kid's West/greenriverut", null, 'ATV trail'],
   ['RWL1', 'Red Wash-No Name Link/greenriverut', null, 'Motor trail'], ["Kid’s Loop East", "Kid's East/greenriverut", null, 'ATV trail'],
   ['B-130, Utah', 'Browns Hole Road/moab', null, 'Road or street'],

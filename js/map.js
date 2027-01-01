@@ -3406,7 +3406,8 @@
       top = numbered || e.roadResult === 'name' && named.find(function (f) {
         return f.layer.source === 'roads_added' && f.properties.src === 'B' &&
           f.properties.open && f.properties.about && bare(f.properties.name) === preferred;
-      }) || named.find(function (f) { return bare(f.properties.name) === preferred; }) ||
+      }) || named.find(function (f) { return f.layer.source === 'trails' && numberedTrail(f.properties, e.preferredLine); }) ||
+        named.find(function (f) { return bare(f.properties.name) === preferred; }) ||
         named.find(function (f) { return f.properties.also && bare(f.properties.also) === preferred; }) ||
         // A route may be drawn as a named stretch of a larger road. Prefer that
         // stretch over a nearby badge when the visitor asked for the route.
@@ -4391,7 +4392,7 @@
     more.addEventListener('click', function () {
       if (window.BCM.measuring || window.BCM.busy) return;      // the taps belong to the measuring line, or to sun and shade
       var since = Date.now(), serial = spotSerial, moved = false;
-      var trailUse = /^Motorcycle trail\b/.test(kind) ? 'Motorcycle single track' : /^ATV trail\b/.test(kind) ? 'ATV trail' : '';
+      var trailUse = /^Motorcycle trail\b/.test(kind) ? 'Motorcycle single track' : /^ATV trail\b/.test(kind) ? 'ATV trail' : /^UTV trail\b/.test(kind) ? 'UTV trail' : '';
       more.disabled = true;
       (function open() {                       // the map may still be on its way there, and the trail or badge not drawn yet
         if (serial !== spotSerial || pin !== marker || !marker.getPopup().isOpen() || window.BCM.measuring || window.BCM.busy) { more.disabled = false; more.textContent = label; return; }
@@ -4537,6 +4538,10 @@
     return pending.details === 'coming' || pending.ways === 'coming';
   }
   function layersComing() { return Object.keys(got).some(function (k) { return got[k] === 'asked'; }); }
+  function numberedTrail(props, name) {
+    return props.src === 'B' && props.motor && /^SD\d{4}$/.test(name) &&
+      (props.about || '').indexOf('BLM route ' + name + ' ') === 0;
+  }
   function fitsTrailUse(props, use) {
     if (use === 'unclassified') return !props.use;
     return props.use === use || use === 'ATV trail' && props.use === 'UTV trail';
@@ -4546,7 +4551,7 @@
     var ids = TAP.filter(function (id) { return map.getLayer(id) && map.getLayer(id).type === 'line'; }), from = map.project(at), best = null, w = map.getContainer().clientWidth, h = map.getContainer().clientHeight;
     if (!features && !ids.length) return null;
     (features || ask([[0, 0], [w, h]], ids)).forEach(function (f) {
-      if (!roadResult && ![f.properties.name, f.properties.also, f.properties.part].some(function (n) { return n && bare(n) === bare(name); })) return;      // Gemini Bridges is BLM's "Area 1788" there
+      if (!roadResult && !numberedTrail(f.properties, name) && ![f.properties.name, f.properties.also, f.properties.part].some(function (n) { return n && bare(n) === bare(name); })) return;      // Gemini Bridges is BLM's "Area 1788" there
       if (roadResult && !features && f.layer.source !== (roadResult === 'mvum' ? 'mvum_trails' : 'roads_added')) return;
       var field = roadResult === 'mvum' ? 'id' : roadResult;
       if (field && (f.properties.off || bare(String(f.properties[field] || '')) !== bare(name))) return;
