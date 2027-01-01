@@ -531,6 +531,18 @@ def green_river_roads(folder):
         yield [number, kind, *[round((a + b) / 2, 5) for a, b in zip(start, end)], 99]
 
 
+def moab_trailheads(folder):
+    """Keep the parking and approach information at the trailhead, separate from the hike."""
+    names = {"Big Spring Canyon Overlook Trailhead", "Cave Spring Trailhead", "Chimney Rock Trailhead",
+             "Courthouse Wash Trailhead", "Fort Bottom Ruins Trailhead", "Murphy Point Trailhead",
+             "Neck Springs Trailhead", "Park Ave Trailhead", "Pothole Point Trailhead"}
+    for feature in json.loads((folder / "sites.json").read_text())["features"]:
+        p = feature["properties"]
+        if p.get("name") in names and p.get("icon") == "siteTrailhead" and p.get("url", "").startswith("https://www.nps.gov/"):
+            point = feature["geometry"]["coordinates"]
+            yield [p["name"], "Campground, trailhead or site", *[round(v, 5) for v in point], 99]
+
+
 def canyonlands_hikes(folder):
     """Use a point on a documented hiking segment, away from similarly named valleys."""
     names = {"Big Spring Canyon", "Wooden Shoe Canyon", "Lower Red Lake", "Chimney Rock to Plug Route"}
@@ -738,6 +750,7 @@ def main():
         if a in ("greenriverut", "moab"):
             sections = list(blm_trail_numbers(Path(path).parent, a)) + list(closure_pins(Path(path).parent))
             if a == "moab":
+                sections.extend(moab_trailheads(Path(path).parent))
                 sections.extend(canyonlands_hikes(Path(path).parent))
                 sections.extend(moab_branches(Path(path).parent))
             else:

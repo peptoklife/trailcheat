@@ -184,6 +184,13 @@ for (const quick of [false, true]) {
     const row = look(text)[0];
     if (!row || row.a.id !== area || row.p[0] !== name || row.p[1] !== 'Hiking trail') throw new Error('Wrong hike for ' + text);
   }
+  for (const name of ['Big Spring Canyon Overlook Trailhead', 'Cave Spring Trailhead', 'Chimney Rock Trailhead',
+                      'Courthouse Wash Trailhead', 'Fort Bottom Ruins Trailhead', 'Murphy Point Trailhead',
+                      'Neck Springs Trailhead', 'Park Ave Trailhead', 'Pothole Point Trailhead']) {
+    const row = look(name)[0];
+    if (!row || row.a.id !== 'moab' || row.p[0] !== name || row.p[1] !== 'Campground, trailhead or site')
+      throw new Error('Missing trailhead for ' + name);
+  }
   for (const [text, area, kind, expected] of [
     ['SW1', 'greenriverut', 'ATV trail', ['Salt Wash', 'Upper Salt Wash']],
     ['TTIP1', 'greenriverut', 'Motorcycle trail', ['Tri Tip', 'TriTip ATV Trail']],
