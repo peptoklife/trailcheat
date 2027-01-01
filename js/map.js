@@ -4484,7 +4484,7 @@
   // Prefer a rendered line. A second pass can use the search area's loaded trails.
   function onLine(at, name, trailUse, features, box, roadResult) {
     var ids = TAP.filter(function (id) { return map.getLayer(id) && map.getLayer(id).type === 'line'; }), from = map.project(at), best = null, w = map.getContainer().clientWidth, h = map.getContainer().clientHeight;
-    if (!ids.length) return null;
+    if (!features && !ids.length) return null;
     (features || ask([[0, 0], [w, h]], ids)).forEach(function (f) {
       if (!roadResult && ![f.properties.name, f.properties.also, f.properties.part].some(function (n) { return n && bare(n) === bare(name); })) return;      // Gemini Bridges is BLM's "Area 1788" there
       if (roadResult && !features && f.layer.source !== 'roads_added') return;
@@ -4525,48 +4525,46 @@
     if (/^(Island|Park|Wilderness)$/.test(kind)) return square && square.name.split(/[:,]| \(/)[0].toLowerCase() === p[0].toLowerCase() ? 10 : kind === 'Island' ? 13 : 12;
     return 0;
   }
-  var siteLookup = null;
-  function cancelSiteLookup() {
-    if (!siteLookup) return;
-    siteLookup.abort();
-    siteLookup = null;
+  var placeLookup = null;
+  function cancelPlaceLookup() {
+    if (!placeLookup) return;
+    placeLookup.abort();
+    placeLookup = null;
   }
   function go(p, area) {
-    cancelSiteLookup();
+    cancelPlaceLookup();
     var grouped = p.length === 6 && (p[2] !== p[4] || p[3] !== p[5]);
     // The quick state index has a single rounded point for a trailhead.
-    if (p[1] === 'Campground, trailhead or site' && (grouped || p.length === 4 && /trailhead/i.test(p[0]))) {
-      var sites = parts.sites && parts.sites[area];
-      if (sites) return goSite(p, area, sites);
-      // A remote search can reach the planner before this area's badges
-      // load. Read only the sites and discard the result if search changes.
-      var a = AREAS && AREAS.find(function (item) { return item.id === area; });
-      if (a && a.files.indexOf('sites') >= 0) {
-        var lookup = siteLookup = new AbortController();
-        findNote.textContent = 'Finding the site…';
-        readLayer(a, 'sites', lookup.signal).then(function (d) {
-          if (siteLookup !== lookup) return;
-          siteLookup = null;
-          goSite(p, area, d.features);
-        }, function () {
-          if (siteLookup !== lookup) return;
-          siteLookup = null;
-          findNote.textContent = 'Could not locate this site. Check your signal and try again.';
-        });
-        return;
-      }
-    }
-    goResult(p, area);
+    var site = p[1] === 'Campground, trailhead or site' && (grouped || p.length === 4 && /trailhead/i.test(p[0]));
+    var road = p[1] === 'BLM route' && grouped;
+    if (!site && !road) return goResult(p, area);
+    var source = site ? 'sites' : 'roads_added';
+    var features = parts[source] && parts[source][area];
+    if (features) return goFeature(p, area, features, site);
+    // A remote search can reach the planner before this area's layers load.
+    var a = AREAS && AREAS.find(function (item) { return item.id === area; });
+    if (!a || a.files.indexOf(source) < 0) return goResult(p, area);
+    var lookup = placeLookup = new AbortController();
+    findNote.textContent = site ? 'Finding the site…' : 'Finding the road…';
+    readLayer(a, source, lookup.signal).then(function (d) {
+      if (placeLookup !== lookup) return;
+      placeLookup = null;
+      goFeature(p, area, d.features, site);
+    }, function () {
+      if (placeLookup !== lookup) return;
+      placeLookup = null;
+      findNote.textContent = 'Could not locate this place. Check your signal and try again.';
+    });
   }
-  function goSite(p, area, sites) {
+  function goFeature(p, area, features, site) {
     var box = p.length === 6 ? p.slice(2, 6) : null;
     var center = new maplibregl.LngLat(box ? (p[2] + p[4]) / 2 : p[2], box ? (p[3] + p[5]) / 2 : p[3]);
-    var site = closestSiteInBox(sites, p[0], box, center);
-    if (!site) {
-      findNote.textContent = 'No matching site in this area. Try a different result.';
+    var point = site ? closestSiteInBox(features, p[0], box, center) : onLine(center, p[0], null, features, box, 'id');
+    if (!point) {
+      findNote.textContent = site ? 'No matching site in this area. Try a different result.' : 'No matching road in this area. Try a different result.';
       return;
     }
-    goResult([p[0], p[1], site.lng, site.lat], area);
+    goResult([p[0], p[1], point.lng, point.lat], area);
   }
   function goResult(p, area) {
     var pick = window.BCM.pick;
@@ -5010,7 +5008,7 @@
   }
   var typingTimer, pauseTimer, paused = '';
   function search(late) {
-    if (late !== true) cancelSiteLookup();
+    if (late !== true) cancelPlaceLookup();
     if (typingTimer) return;
     findList.inert = false;
     var text = findBox.value.trim();
@@ -5179,7 +5177,7 @@
     $('find-known').setAttribute('aria-pressed', 'false');
   }
   function showFind(on, listFirst) {
-    cancelSiteLookup();
+    cancelPlaceLookup();
     leaveKnown();
     if (on && spot) spot.remove();
     find.hidden = !on;
