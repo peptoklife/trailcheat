@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LIMIT = 40000
 NATIONAL = 1000
-PREVIEW = 1647
+PREVIEW = 1800
 # State parks people search for by name: before the others, which fall out first when the list is full
 WELL_KNOWN = ("Palo Duro Canyon", "Rifle Falls", "Steamboat Lake", "Ridgway", "Lake Livingston")
 
