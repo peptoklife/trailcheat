@@ -4137,6 +4137,16 @@
   function withOther(text, own) {
     var full = otherName(text);
     var road = roadNumber(text);
+    var restricted = /^(?:blm )?d ?(2761b|2763a|2384|2385|2387a?)(?: (?:ut|utah))?$/.exec(bare(text));
+    if (restricted) {
+      var id = 'd' + restricted[1];
+      var canyon = id.indexOf('d238') === 0;
+      var pins = matches(canyon ? 'hidden canyon' : id, ['UT']).filter(function (o) {
+        return o.a.id === 'greenriverut' && (canyon ? o.name === 'hidden canyon' && o.p[1] === 'Road or street' :
+          o.name === id && o.p[1] === 'BLM route');
+      });
+      if (pins.length) return pins.concat(own.filter(function (o) { return o.a.id !== 'greenriverut' && o.name === id; }));
+    }
     if (!full && road) {
       // A BLM number can have its own pin without a separate road-name alias.
       var sections = matches(road, ['UT']).filter(function (o) {
@@ -4668,6 +4678,10 @@
   function layersComing() { return Object.keys(got).some(function (k) { return got[k] === 'asked'; }); }
   function roadId(props) {
     if (props.id) return props.id;
+    if (props.src === 'B' && props.kind === 'closed') {
+      var closed = /^The 2023 BLM plan closes (D2761B|D2763A) to motor vehicles/.exec(props.about || '');
+      return closed ? closed[1] : '';
+    }
     // Some BLM roads carry the number only in the opening words of the access note.
     var match = props.src === 'B' && props.open && /^BLM lists (?:road |this section, )?([BD]\d{3,4})\b/.exec(props.about || '');
     return match ? match[1] : '';
@@ -5330,6 +5344,8 @@
           detail = ' · ' + (closures[o.p[0]] ? closures[o.p[0]] + ' ' : '') + 'Closed to motors here (BLM 2023)';
         }
       }
+      if (o.a.id === 'greenriverut' && o.p[1] === 'BLM route' && /^(D2761B|D2763A)$/.test(o.p[0])) detail = ' · Dead Cow, closed to motors';
+      if (o.a.id === 'greenriverut' && o.p[0] === 'Hidden Canyon' && o.p[1] === 'Road or street') detail = ' · Closed to motors here (BLM 2023)';
       if (o.a.id === 'moab' && /^Fins and Things/.test(o.p[0])) {
         detail = o.p[0] === 'Fins and Things (Daylight Only Section)' ? ' · Daylight only' : ' · South section daylight only';
       }

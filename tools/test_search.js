@@ -195,7 +195,7 @@ for (const quick of [false, true]) {
   for (const id of ['D0605', 'D0625', 'D1520', 'D0672', 'D0674', 'D1416', 'D1645', 'D1813', 'D1818', 'D1825', 'D1840', 'D0684',
     'D0663', 'D0664', 'D0671', 'D0575', 'D0658', 'D1443', 'D3246',
     'D0624', 'D1506', 'D0621', 'D0614', 'D1518', 'D1453',
-    'D1667', 'D1675', 'D1684', 'D1700', 'D2385', 'D1182',
+    'D1667', 'D1675', 'D1684', 'D1700', 'D1182',
     'D0579', 'D0610', 'D1176', 'D1762', 'D1771', 'D1841',
     'D0646', 'D0651', 'D1447', 'D1449', 'D1594', 'D1669', 'D1706', 'D1710', 'D1758', 'D1761', 'D2445', 'D2447',
     'D0612', 'D0615', 'D0680', 'D1346', 'D1400', 'D1509', 'D1510', 'D1515', 'D1629', 'D1649',
@@ -204,6 +204,12 @@ for (const quick of [false, true]) {
     const rows = look(id);
     if (!rows.length || rows.some(o => o.a.id !== 'moab' || o.p[0] !== id || o.p[1] !== 'BLM route'))
       throw new Error('Wrong BLM road for ' + id);
+  }
+  for (const id of ['D2761B', 'D2763A', 'D2384', 'D2385', 'D2387', 'D2387A']) {
+    const rows = look(id);
+    if (!rows.length || rows[0].a.id !== 'greenriverut' || rows[0].p[0] !== (id.startsWith('D238') ? 'Hidden Canyon' : id))
+      throw new Error('Missing Green River closure ' + id);
+    if (id === 'D2385' && !rows.some(o => o.a.id === 'moab' && o.p[0] === 'D2385')) throw new Error('Missing Harts Draw');
   }
   for (const id of ['B143', 'D2393', 'D2725', 'D2747', 'D2750', 'D2752', 'D2761', 'D2766', 'D3012', 'D3018',
                     'D3066', 'D3178', 'D3569', 'D3571', 'D3820', 'D3906', 'D3913', 'D3916', 'D3918', 'D3931']) {

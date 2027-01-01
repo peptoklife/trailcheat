@@ -506,7 +506,16 @@ def green_river_roads(folder):
     roads = {}
     for feature in json.loads((folder / "roads_added.json").read_text())["features"]:
         p = feature["properties"]
-        if p.get("src") != "B" or not p.get("open"):
+        if p.get("src") != "B":
+            continue
+        if p.get("kind") == "closed":
+            match = re.match(r"The 2023 BLM plan closes (D2761B|D2763A) to motor vehicles", p.get("about", ""))
+            if match:
+                roads.setdefault(match[1], []).extend(lines(feature["geometry"]))
+            if p.get("name") == "Hidden Canyon" and p.get("about", "").startswith("BLM’s 2023 plan closes D2384"):
+                roads.setdefault("Hidden Canyon", []).extend(lines(feature["geometry"]))
+            continue
+        if not p.get("open"):
             continue
         match = re.match(r"BLM lists (?:road |this section, )?([BD]\d{3,4})\b", p.get("about", ""))
         if match:
@@ -514,7 +523,8 @@ def green_river_roads(folder):
     for number, paths in sorted(roads.items()):
         start, end = max((pair for line in paths for pair in zip(line, line[1:])),
                          key=lambda pair: math.dist(*pair))
-        yield [number, "BLM route", *[round((a + b) / 2, 5) for a, b in zip(start, end)], 99]
+        kind = "Road or street" if number == "Hidden Canyon" else "BLM route"
+        yield [number, kind, *[round((a + b) / 2, 5) for a, b in zip(start, end)], 99]
 
 
 def moab_branches(folder):
