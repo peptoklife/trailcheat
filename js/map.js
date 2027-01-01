@@ -4052,6 +4052,12 @@
     'anticline overlook trail': 'anticline overlook',
     sw1: 'salt wash', ttip1: 'tri tip', rs1: 'red slot', bfs1: 'bartlett flat singletrack',
     dw1: 'dubinky wash', rf1: 'ruby fenceline', swh1: 'south wipeout hill',
+    dc1: 'dead cow atv trail', dc3a: 'dead cow road', d2763b: 'dead cow',
+    swl1: 'salt wash oil well wash link atv trail',
+    'dead cow atv trail': 'dead cow atv trail', 'dead cow road': 'dead cow road',
+    'salt wash oil well wash link atv trail': 'salt wash oil well wash link atv trail',
+    'tenmile wash midpoint access road': 'tenmile wash midpoint access road',
+    'ten mile wash midpoint access road': 'tenmile wash midpoint access road',
     dc2: 'dead cow motorcycle trail', dc3: 'dead cow cutoff',
     'stone figure': 'stone figure', 'stone figures': 'stone figure',
     'brians trail': 'brians trail', 'bryans trail': 'brians trail',
@@ -4116,6 +4122,9 @@
       return code.replace(/ /g, '') + '1';
     }).replace(/^(kids loop(?: east| west)?)(?: (?:ut|utah))$/, '$1');
     q = q.replace(/^(ten ?mile (?:wash(?: trail)?|canyon)) (?:ut|utah)$/, '$1');
+    q = q.replace(/^(?:blm )?(dc ?1|dc ?3 ?a|d ?2763 ?b|swl ?1)(?: (?:ut|utah))?$/, function (_, code) {
+      return code.replace(/ /g, '');
+    });
     var named = q.replace(/ (?:ut|utah)$/, '');
     if (Object.prototype.hasOwnProperty.call(UTAH_TRAILS, named) && /^(Motorcycle|Hiking) trail$/.test(UTAH_TRAILS[named][1])) return named;
     if (Object.prototype.hasOwnProperty.call(OTHER, named) && UTAH_TRAILS[OTHER[named]] && UTAH_TRAILS[OTHER[named]][1] === 'Hiking trail') return OTHER[named];
@@ -4132,7 +4141,7 @@
       if (sections.length) return sections;
     }
     if (!full) return own;
-    if (full === 'tenmile wash trail') {
+    if (/^(tenmile wash trail|tenmile wash midpoint access road|dead cow|dead cow road|dead cow atv trail|salt wash oil well wash link atv trail)$/.test(full)) {
       var closed = matches(full, ['UT']).filter(function (o) {
         return /^(moab|greenriverut)$/.test(o.a.id) && o.name === full && o.p[1] === 'Road or street';
       });
@@ -5292,7 +5301,13 @@
       }
       if (o.a.id === 'greenriverut' && o.p[1] === 'UTV trail' && /^(Brian's Trail|Stone Figures)$/.test(o.p[0])) detail = ' · Under 60 in';
       if (o.a.id === 'greenriverut' && o.p[0] === 'Stone Figure' && o.p[1] === 'Motorcycle trail') detail = ' · Motorcycles only';
-      if (/^(moab|greenriverut)$/.test(o.a.id) && o.p[0] === 'Tenmile Wash Trail') detail = ' · Closed to motors here (BLM 2023)';
+      if (/^(moab|greenriverut)$/.test(o.a.id) && o.p[1] === 'Road or street') {
+        var closures = { 'Dead Cow': 'D2763B', 'Dead Cow Road': 'DC3A', 'Dead Cow ATV Trail': 'DC1',
+          'Salt Wash-Oil Well Wash Link ATV Trail': 'SWL1', 'Tenmile Wash Trail': '', 'Tenmile Wash Midpoint Access Road': '' };
+        if (Object.prototype.hasOwnProperty.call(closures, o.p[0])) {
+          detail = ' · ' + (closures[o.p[0]] ? closures[o.p[0]] + ' ' : '') + 'Closed to motors here (BLM 2023)';
+        }
+      }
       if (fork && o.p[1] === 'ATV trail') detail = ' · North, under 50 in';
       if (fork && o.p[1] === 'Motorcycle trail') detail = ' · South, motorcycles only';
       rows.push({ o: o, at: o.p.join(), title: o.p[0] + (codes.length === 1 ? ', ' + (stateNames[codes[0]] || codes[0]) : ''),

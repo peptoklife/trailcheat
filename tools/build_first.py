@@ -112,7 +112,9 @@ def write(areas, towns, famous):
     # These six roads already take part in the original state allocation.
     original_roads = {"D0649", "D0650", "D1415", "D1452", "D1683", "D1822"}
     priority_rows = [item for item in candidates_all if item[1][0] in priority.get(item[0], ())
-                     or (item[0] in ("moab", "greenriverut") and item[1][0] == "Tenmile Wash Trail")
+                     or (item[0] in ("moab", "greenriverut") and item[1][1] == "Road or street" and
+                         item[1][0] in ("Tenmile Wash Trail", "Tenmile Wash Midpoint Access Road", "Dead Cow",
+                                        "Dead Cow Road", "Dead Cow ATV Trail", "Salt Wash-Oil Well Wash Link ATV Trail"))
                      or (item[0] == "moab" and item[1][1] == "BLM route" and item[1][0] not in original_roads)]
     rows = preview_order([item for item in candidates_all if item not in priority_rows], states)
     rows.extend(priority_rows)
