@@ -114,6 +114,16 @@ for (const quick of [false, true]) {
     const area = ['Dubinky Wash', 'South Wipeout Hill', 'Wipe-Out Hill'].includes(name) ? 'moab' : 'greenriverut';
     if (!row || row.a.id !== area || row.p[0] !== name || row.p[1] !== kind) throw new Error('Wrong route for ' + text);
   }
+  for (const [text, name, area] of [
+    ['Devils Garden Primitive Trail', 'Primitive Loop', 'greenriverut'],
+    ['Broken Arch Connector', 'Broken Arch Connector', 'greenriverut'],
+    ['Sand Dune and Broken Arch Access', 'Sand Dune and Broken Arch Access', 'greenriverut'],
+    ['Windows Sand Loop', 'Windows Sand Loop', 'greenriverut'],
+    ['Grand View Viewpoint', 'Grand View Viewpoint', 'moab'], ['Red Lake Canyon', 'Red Lake Canyon', 'moab']
+  ]) {
+    const row = look(text)[0];
+    if (!row || row.a.id !== area || row.p[0] !== name || row.p[1] !== 'Hiking trail') throw new Error('Wrong hike for ' + text);
+  }
   const loop = look("Kids Loop").slice(0, 2).map(o => o.p[0]).sort();
   if (loop.join('|') !== "Kid's East|Kid's West") throw new Error('Missing Kid’s Loop sections');
   for (const [text, box, want, area] of skis) {

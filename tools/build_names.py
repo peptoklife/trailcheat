@@ -181,13 +181,15 @@ PREFERRED = {
              "Behind The Rocks (loop 3)", "Eight Mile Rock", "Hatch Point Campground Road",
              "Trout Spring Road", "Tukuhnikivatz Arch Road", "Wind Whistle Overlook",
              "D0649", "D0650", "D1415", "D1452", "D1683", "D1822",
-             "Five Hole/Collonade Arch", "Trough Springs Canyon", "Mill Creek Canyon"},
+             "Five Hole/Collonade Arch", "Trough Springs Canyon", "Mill Creek Canyon",
+             "Grand View Viewpoint", "Red Lake Canyon"},
     "lasal": {"Wilson Arch Road", "Island Mesa Road", "Wray Mesa Road",
               "Brumley Loop", "Pine Ridge East", "Pine Ridge West",
               "Lower Two Mile", "Upper Two Mile", "Two Mile Connector", "Slaughter Flats Connector",
               "Brumley Ridge", "Dory Canyon Connect"},
     "greenriverut": {"ATV Sovereign Loop Road", "Navajo Arch", "Partition Arch", "Pine Tree Arch",
-                     "Dark Angel Trail", "Tunnel Arch Trail", "Fiery Furnace Viewpoint"},
+                     "Dark Angel Trail", "Tunnel Arch Trail", "Fiery Furnace Viewpoint",
+                     "Primitive Loop", "Broken Arch Connector", "Sand Dune and Broken Arch Access", "Windows Sand Loop"},
 }
 TRAILS = {"Hiking trail", "Motor trail", "Motor trail, not confirmed", "Snowmobile trail", "Road or trail", "Route of several trails"}
 ROUTES = TRAILS | {"Road or street", "Motor route", "Forest road", "BLM route"}

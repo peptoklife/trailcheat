@@ -2018,7 +2018,8 @@
     button.className = 'hike-climb';
     function update() {
       var distance = summary.length < 160.9344 ? units.height(summary.length) : units.distance(summary.length, 1);
-      button.textContent = distance + ' · ' + (result ?
+      // The climb follows the mapped line. Agency notes can describe a longer hike.
+      button.textContent = distance + ' section · ' + (result ?
         'Climb ' + units.height(result.up) + ' · Descent ' + units.height(result.down) : 'Check climb');
     }
     update();
@@ -4029,6 +4030,7 @@
     'smoky mountain': 'great smoky mountains national park', 'smoky mountains': 'great smoky mountains national park', tetons: 'grand teton national park', 'grand tetons': 'grand teton national park',
     'clingmans dome': 'kuwohi', bwca: 'boundary waters canoe area wilderness', bwcaw: 'boundary waters canoe area wilderness', jmt: 'john muir trail', pct: 'pacific crest trail',
     koh: 'king of the hammers', isdra: 'imperial sand dunes recreation area',
+    'devils garden primitive trail': 'primitive loop', 'arches primitive trail': 'primitive loop',
     'five hole arch': 'five hole collonade arch', 'dellenbaugh tunnel foot trail': 'dellenbaugh tunnel',
     dw1: 'dubinky wash', rf1: 'ruby fenceline', swh1: 'south wipeout hill',
     dc2: 'dead cow motorcycle trail', dc3: 'dead cow cutoff',
