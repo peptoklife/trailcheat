@@ -4017,28 +4017,47 @@
   // BLM route numbers on the Moab and La Sal road cards.
   var UTAH_ROADS = {
     b106: 'big indian road', b122: 'lockhart road', b129: 'yellow circle road', b131: 'looking glass road',
-    b132: 'hatch point road', b137: 'north flats road', b163: 'wray mesa road', b169: 'rustlers road',
+    b130: 'browns hole road', b132: 'hatch point road', b137: 'north flats road', b163: 'wray mesa road', b169: 'rustlers road',
     b179: 'wilson arch road', b301: 'island mesa road'
   };
+  // These numbers cover more than one named road in the Moab records.
+  var UTAH_BRANCHES = { b106: 'eight mile rock', b132: 'hatch point campground road' };
   // Forest Service trail numbers in the La Sal motor vehicle use map.
   var LASAL_TRAILS = {
     5966: 'brumley loop', 5967: 'brumley ridge', 5969: 'dory canyon', 5970: 'dory canyon connect',
     5977: 'pine ridge west', 5978: 'pine ridge east', 5979: 'lower two mile',
     5980: 'two mile connector', 5981: 'upper two mile', 5982: 'slaughter flats connector'
   };
+  function roadNumber(text) {
+    var road = /^(?:blm )?b *(\d+)(?: (?:ut|utah))?$/.exec(bare(text));
+    return road ? 'b' + road[1] : '';
+  }
   function otherName(text) {
     var q = bare(text).replace(/^the (?=.)/, '');
-    var number = /^(b *)?(\d+)(?: (?:ut|utah))?$/.exec(q);
-    if (number) return (number[1] ? UTAH_ROADS['b' + number[2]] : LASAL_TRAILS[number[2]]) || '';
+    var road = roadNumber(q);
+    if (road) return UTAH_ROADS[road] || '';
+    var number = /^(\d+)(?: (?:ut|utah))?$/.exec(q);
+    if (number) return LASAL_TRAILS[number[1]] || '';
     return Object.prototype.hasOwnProperty.call(OTHER, q) ? OTHER[q] : '';
   }
   function withOther(text, own) {
     var full = otherName(text);
     if (!full) return own;
-    var numbered = /^b[ -]*[0-9]/i.test(text) ? 'Road or street' : /^\d/.test(text) ? 'Motor trail' : '';
+    var road = roadNumber(text);
+    var numbered = road ? 'Road or street' : /^\d/.test(text) ? 'Motor trail' : '';
     var theirs = matches(full, numbered ? ['UT'] : null).filter(function (o) {
       return o.s < 10 && (!numbered || o.p[1] === numbered);
     }).slice(0, 5);
+    var branch = road && UTAH_BRANCHES[road];
+    if (branch) {
+      var extra = matches(branch, ['UT']).filter(function (o) {
+        return o.a.id === 'moab' && o.p[1] === 'Road or street' && o.name === branch;
+      });
+      theirs = theirs.concat(extra);
+    }
+    if (road && theirs.length) own = own.filter(function (o) {
+      return o.p[1] === 'BLM route' && o.name === road;
+    });
     // A nearby numbered fragment can lack the road card's access guidance.
     // Keep its separate result, but put the documented road first.
     var here = numbered ? [] : own.filter(function (o) { return o.s < 10 && o.same && o.near; });      // a summit of that name beside the visitor stays first
@@ -5092,7 +5111,7 @@
     var found = [];      // the list of areas may still be loading: ski areas and airports are shown already
     if (!gps && !cells) {
       found = withOther(text, placesFor(text, false));
-      if (found.length && otherName(text) && found[0].s < 10 && !(found[0].same && found[0].near)) told = found[0].p[0];
+      if (found.length && otherName(text) && !UTAH_BRANCHES[roadNumber(text)] && found[0].s < 10 && !(found[0].same && found[0].near)) told = found[0].p[0];
       wantNames();
     }
     var pausing = !gps && !cells && !found.length && !busy() && paused !== text;

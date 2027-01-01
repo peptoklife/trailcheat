@@ -45,6 +45,8 @@ const places = [
   ["Coeur d\u2019Alene", "Coeur d'Alene/coeurdalene", null, 'Town or place'], ['Killarney', 'Killarney/', null, 'Town or place'],
   ['D-649', 'D0649/moab', null, 'BLM route'], ['D 1822, Utah', 'D1822/moab', null, 'BLM route'],
   ['BLM D1452', 'D1452/moab', null, 'BLM route'],
+  ['B-130, Utah', 'Browns Hole Road/moab', null, 'Road or street'],
+  ['B 106', 'Big Indian Road/moab', null, 'Road or street'], ['BLM B132', 'Hatch Point Road/moab', null, 'Road or street'],
   // the place beside the visitor stays first, and a town by its park or riding place stays the town
   ['Cave Spring', 'Cave Spring/moab', [-109.55, 38.57], 'Hiking trail'],
   ['Lost Canyon', 'Lost Canyon/moab', [-109.55, 38.57], 'Hiking trail'],
@@ -89,6 +91,8 @@ for (const quick of [false, true]) {
     if (quick && /royalblue|grantspass|sequoia|Grotto|Haiyaha|Cades/.test(want)) continue;      // summits: they come with the lists of the squares nearby
     const results = look(text, at), o = results[0], [name, area] = want.split('/');
     if (kind === 'BLM route' && results.some(r => r.p[0] !== name || r.p[1] !== kind)) throw new Error('Unrelated route for ' + text);
+    const branch = { 'B 106': 'Eight Mile Rock', 'BLM B132': 'Hatch Point Campground Road' }[text];
+    if (branch && !results.some(r => r.p[0] === branch && r.a.id === 'moab')) throw new Error('Missing road for ' + text);
     if (o && o.p[0].startsWith(name) && (!area || o.a.id === area) && (!kind || o.p[1] === kind)) continue;
     wrong++;
     console.error(quick ? 'first lists:' : 'all lists:', text, '| wanted', want, '| got', look(text, at).slice(0, 4).map(x => `${x.p[0]} (${x.p[1]}, ${x.a.id}, ${x.s})`).join('; ') || 'nothing');
