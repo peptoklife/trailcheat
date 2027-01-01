@@ -1,6 +1,23 @@
 // Ski areas in Search: "Mount" and "Mt." are one word, and a state's letters still work.   node tools/test_search.js
 const fs = require('fs'), path = require('path'), src = fs.readFileSync(path.join(__dirname, '..', 'js', 'map.js'), 'utf8');
 const take = name => src.match(new RegExp('\\n  function ' + name + '\\([^]*?\\n(?=  (function|var|//))'))[0];
+const searchLabel = new Function(take('searchLabel') + 'return searchLabel;')();
+const fourByFour = '4x4 road or trail (jeep, UTV)';
+for (const [area, name, expected] of [
+  ['moab', 'Elephant Hill', 'Permit required, no OHVs'],
+  ['moab', 'White Rim Road', 'Permit required, no OHVs'],
+  ['moab', 'Colorado River Overlook Road', 'No OHVs, check washout closure'],
+  ['moab', 'Coyote Canyon', 'Permit only, no ATVs or UTVs'],
+  ['moab', 'Potash Road', 'No OHVs in Canyonlands'],
+  ['moab', 'Hey Joe Canyon', 'BLM closures'],
+  ['greenriverut', 'Hidden Canyon', 'Some sections closed'],
+  ['moab', 'Wipe-Out Hill', '4x4 road or trail']
+]) {
+  const label = searchLabel(area, name, fourByFour);
+  if (!label.includes(expected) || label.includes('jeep, UTV')) throw new Error('Wrong vehicle label for ' + name);
+}
+if (searchLabel('moab', 'Coyote Canyon', 'Hiking trail') !== 'Hiking trail' ||
+    searchLabel('moab', 'White Rim Road', 'BLM route') !== 'BLM route') throw new Error('Changed unrelated result');
 const hasAll = new Function(take('bare') + take('hasAll') + 'return hasAll;')();
 const cases = [['Mount Shasta Ski Park', 'Mt. Shasta Ski Park', 'California', 'CA', true], ['Mt Shasta', 'Mt. Shasta Ski Park', 'California', 'CA', true], ['mt. shasta ski', 'Mt. Shasta Ski Park', 'California', 'CA', true],
   ['big sky mt', 'Big Sky', 'Montana', 'MT', true], ['Big Sky, MT', 'Big Sky', 'Montana', 'MT', true], ['Big Sky, Montana', 'Big Sky', 'Montana', 'MT', true], ['mount', 'Big Sky', 'Montana', 'MT', false], ['Mount Shasta', 'Mt. Baldy', 'California', 'CA', false]];

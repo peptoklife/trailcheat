@@ -4514,6 +4514,22 @@
     });
   }
 
+  // The index describes the type of route. It cannot grant access to a vehicle.
+  // Use the same wording on the search row, the nearby list and the first pin.
+  function searchLabel(area, name, kind) {
+    if (kind === 'Campground, trailhead or site' && /\btrailhead$/i.test(name)) return 'Trailhead';
+    if (kind !== '4x4 road or trail (jeep, UTV)') return kind;
+    if (area === 'moab') {
+      if (/^(White Rim Road|Elephant Hill|Horse Canyon|Lavender Canyon Road|Salt Creek \/ Horse Canyon Road)$/.test(name)) return '4x4 · Permit required, no OHVs';
+      if (name === 'Colorado River Overlook Road') return '4x4 · No OHVs, check washout closure';
+      if (name === 'Coyote Canyon') return '4x4 · Permit only, no ATVs or UTVs · Closed Dec 1–Feb 15';
+      if (/^(Shafer Trail|Shafer Canyon Road|Potash Road|Lockhart Basin)$/.test(name)) return '4x4 · No OHVs in Canyonlands';
+      if (/^(Hey Joe|Hey Joe Canyon|Day Canyon Point)$/.test(name)) return '4x4 · BLM closures, check before riding';
+    }
+    if (area === 'greenriverut' && name === 'Hidden Canyon') return '4x4 · Some sections closed';
+    return '4x4 road or trail';
+  }
+
   function mark(lngLat, name, kind, box, area) {
     if (pin) pin.remove();
     if (spot) spot.remove();
@@ -4523,7 +4539,7 @@
     var h = document.createElement('h3');
     h.textContent = name;
     el.appendChild(h);
-    if (kind) row(el, 'What', kind);
+    if (kind) row(el, 'What', searchLabel(area, name, kind));
     // A pasted coordinate has no kind: only ground closed to everyone is said there
     var told = function () { if (kind) window.BCM.permits.show(el, lngLat, { name: name, kind: kind, box: box, area: area }, 'search'); else window.BCM.permits.show(el, lngLat); };
     if (window.BCM.permits) told();
@@ -5052,7 +5068,7 @@
       seen.add(key);
       if (info) seen.add(info.id);
       seen.add(name);
-      var type = kind.replace(/^Riding place:.*/, 'Riding area').replace(/^Hike:.*/, 'Hike');
+      var type = searchLabel(row.area, p[0], kind).replace(/^Riding place:.*/, 'Riding area').replace(/^Hike:.*/, 'Hike');
       if (/^(Summit|Gap|Ridge|Pass)$/.test(type)) type = 'Hike · ' + type.toLowerCase();
       var sub = type + ' · ' + units.distance(row.distance, 1) + ' away';
       if (row.length) sub += ' · about ' + units.distance(row.length * 1609.344, 0) + ' long';
@@ -5341,8 +5357,7 @@
       // The search list can arrive before the roads needed for sectionNotice.
       var mixed = o.a.id === 'moab' && mixedMoabRoads.has(o.p[0]);
       var fork = o.a.id === 'greenriverut' && o.p[0] === 'N Fork Ten Mile Wash';
-      var label = o.p[1];
-      if (label === 'Campground, trailhead or site' && /\btrailhead$/i.test(o.p[0])) label = 'Trailhead';
+      var label = searchLabel(o.a.id, o.p[0], o.p[1]);
       var detail = mixed ? ' · Some sections closed' : '';
       if (o.a.id === 'greenriverut' && o.p[1] === 'ATV trail') {
         if (o.p[0] === 'Oil Well Wash') detail = ' · North, under 50 in';
@@ -5366,7 +5381,7 @@
       }
       if (o.a.id === 'moab' && o.p[0] === "Hell's Alternate Route") detail = ' · BLM advises against ATVs';
       if (o.a.id === 'moab' && o.p[0] === 'B142' && o.p[1] === 'BLM route') detail = ' · No OHVs in Canyonlands';
-      if (o.a.id === 'moab' && o.p[0] === 'D3246' && o.p[1] === 'BLM route') detail = ' · Colorado River Overlook, no OHVs';
+      if (o.a.id === 'moab' && o.p[0] === 'D3246' && o.p[1] === 'BLM route') detail = ' · Colorado River Overlook, no OHVs, check washout closure';
       if (fork && o.p[1] === 'ATV trail') detail = ' · North, under 50 in';
       if (fork && o.p[1] === 'Motorcycle trail') detail = ' · South, motorcycles only';
       rows.push({ o: o, at: o.p.join(), title: o.p[0] + (codes.length === 1 ? ', ' + (stateNames[codes[0]] || codes[0]) : ''),
