@@ -4496,6 +4496,13 @@
     return 0;
   }
   function go(p, area) {
+    // When the sites are already in memory, use the actual badge before
+    // displaying coordinates or handing the destination to the planner.
+    if (p.length === 6 && p[1] === 'Campground, trailhead or site' && parts.sites && parts.sites[area]) {
+      var center = new maplibregl.LngLat((p[2] + p[4]) / 2, (p[3] + p[5]) / 2);
+      var site = closestSiteInBox(parts.sites[area], p[0], p.slice(2, 6), center);
+      if (site) p = [p[0], p[1], site.lng, site.lat];
+    }
     var pick = window.BCM.pick;
     if (pick) { window.BCM.pick = null; showFind(false); pick(p.length === 4 ? { lng: p[2], lat: p[3] } : { lng: (p[2] + p[4]) / 2, lat: (p[3] + p[5]) / 2 }, p[0]); return; }      // js/plan.js
     showFind(false);
