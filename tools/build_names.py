@@ -574,6 +574,20 @@ def moab_trailheads(folder):
             yield [p["name"], "Campground, trailhead or site", *[round(v, 5) for v in point], 99]
 
 
+def utah_state_trails(folder, area):
+    """The state shows a motor trail but does not specify the permitted vehicles."""
+    name = {"moab": "Rusty Nail", "greenriverut": "Sovereign Alt"}[area]
+    paths = []
+    for feature in json.loads((folder / "trails.json").read_text())["features"]:
+        p = feature["properties"]
+        if p.get("name") == name and p.get("src") == "UT" and p.get("motor") and p.get("about") and not p.get("use"):
+            paths.extend(lines(feature["geometry"]))
+    if paths:
+        start, end = max((pair for line in paths for pair in zip(line, line[1:])),
+                         key=lambda pair: math.dist(*pair))
+        yield [name, "Motor trail, not confirmed", *[round((a + b) / 2, 5) for a, b in zip(start, end)], 99]
+
+
 def moab_trail_pins(folder):
     """Keep the Slickrock spurs separate from the main trail and its access rules."""
     kinds = {"Jewl Tibbetts Arch Loop": "Hiking trail",
@@ -824,6 +838,7 @@ def main():
         highlights[a] = [row for _, row in featured.values()]
         if a in ("greenriverut", "moab"):
             sections = list(blm_trail_numbers(Path(path).parent, a)) + list(closure_pins(Path(path).parent))
+            sections.extend(utah_state_trails(Path(path).parent, a))
             if a == "moab":
                 sections.extend(moab_overlooks(Path(path).parent))
                 sections.extend(moab_campgrounds(Path(path).parent))

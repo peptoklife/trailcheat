@@ -282,6 +282,17 @@ for (const quick of [false, true]) {
     if (!row || row.a.id !== 'moab' || row.p[0] !== name || row.p[1] !== 'Road or street')
       throw new Error('Wrong Moab approach for ' + text);
   }
+  for (const [name, area] of [['Rusty Nail', 'moab'], ['Sovereign Alt', 'greenriverut']]) {
+    const row = look(name + ', Utah')[0];
+    if (!row || row.a.id !== area || row.p[0] !== name || row.p[1] !== 'Motor trail, not confirmed')
+      throw new Error('Wrong state trail for ' + name);
+  }
+  for (const id of ['SD1270', 'SD1289', 'SD1303', 'SD1304', 'SD1305', 'SD1318', 'SD1327', 'SD1338', 'SD1339', 'SD1342']) {
+    const row = look(id)[0];
+    const width = id === 'SD1342' ? 50 : 64;
+    if (!row || row.a.id !== 'greenriverut' || !searchLabel(row.a.id, row.p[0], row.p[1]).includes('Up to ' + width + ' in'))
+      throw new Error('Missing width for ' + id);
+  }
   for (const [name, kind] of [['Jewl Tibbetts Arch Loop', 'Hiking trail'],
                               ['Slickrock Alternate', 'Bicycle and motorcycle trail'],
                               ['Slickrock Mountain Bike Trail', 'Bicycle and motorcycle trail'],
