@@ -4171,6 +4171,7 @@
       return code.replace(/ /g, '');
     });
     var named = q.replace(/ (?:ut|utah)$/, '');
+    if (/^behind the reef(?: road| trail| atv trail| 4x4 trail(?: blm 851)?)?$/.test(named)) return 'behind the reef san rafael swell';
     if (Object.prototype.hasOwnProperty.call(UTAH_TRAILS, named) &&
         /^(Motorcycle trail|Hiking trail|Motor trail, not confirmed|Bicycle and motorcycle trail)$/.test(UTAH_TRAILS[named][1])) return named;
     if (Object.prototype.hasOwnProperty.call(OTHER, named) && UTAH_TRAILS[OTHER[named]] && UTAH_TRAILS[OTHER[named]][1] === 'Hiking trail') return OTHER[named];
@@ -4179,6 +4180,12 @@
   function withOther(text, own) {
     var full = otherName(text);
     var road = roadNumber(text);
+    if (full === 'behind the reef san rafael swell') {
+      var reef = matches(full, ['UT']).filter(function (o) {
+        return o.a.id === 'hanksville' && o.name === full && o.p[1] === '4x4 road or trail (jeep, UTV)';
+      });
+      if (reef.length) return reef.concat(own.filter(function (o) { return o.name !== full; }));
+    }
     var restricted = /^(?:blm )?d ?(2761b|2763a|2384|2385|2387a?)(?: (?:ut|utah))?$/.exec(bare(text));
     if (restricted) {
       var id = 'd' + restricted[1];
@@ -4568,6 +4575,14 @@
   // The index describes the type of route. It cannot grant access to a vehicle.
   // Use the same wording on the search row, the nearby list and the first pin.
   function searchLabel(area, name, kind) {
+    if (area === 'greenriverut' && kind === 'ATV trail' && /^Kid's (East|West)$/.test(name))
+      return 'ATV and UTV · Under 60 in';
+    if (area === 'greenriverut' && kind === 'Motor trail' && name === 'Red Wash-No Name Link')
+      return 'Motorcycles and ATVs · Under 60 in';
+    if (area === 'greenriverut' && kind === 'ATV trail' && /^(Upper )?Salt Wash$/.test(name))
+      return 'ATV trail · Under 60 in';
+    if (kind === 'UTV trail' && (area === 'greenriverut' && name === 'Ruby Fenceline' ||
+        area === 'moab' && name === 'Dubinky Wash')) return 'UTV trail · Under 60 in';
     if (area === 'greenriverut' && kind === 'UTV trail' && /^SD(?:1270|1289|1303|1304|1305|1318|1327|1338|1339)$/.test(name))
       return 'UTV trail · Up to 64 in';
     if (area === 'greenriverut' && kind === 'ATV trail' && name === 'SD1342')
@@ -4600,6 +4615,8 @@
       if (/^(Shafer Trail|Shafer Canyon Road|Potash Road|Lockhart Basin)$/.test(name)) return '4x4 · No OHVs in Canyonlands';
       if (/^(Hey Joe|Hey Joe Canyon|Day Canyon Point)$/.test(name)) return '4x4 · BLM closures, check before riding';
     }
+    if (area === 'hanksville' && name === 'Behind the Reef (San Rafael Swell)')
+      return '4x4 · Ask BLM if over 52 in';
     if (area === 'greenriverut' && name === 'Hidden Canyon') return '4x4 · Some sections closed';
     return '4x4 road or trail';
   }

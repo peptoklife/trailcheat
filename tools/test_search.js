@@ -10,6 +10,7 @@ for (const [area, name, expected] of [
   ['moab', 'Coyote Canyon', 'Permit only, no ATVs or UTVs'],
   ['moab', 'Potash Road', 'No OHVs in Canyonlands'],
   ['moab', 'Hey Joe Canyon', 'BLM closures'],
+  ['hanksville', 'Behind the Reef (San Rafael Swell)', 'Ask BLM if over 52 in'],
   ['greenriverut', 'Hidden Canyon', 'Some sections closed'],
   ['moab', 'Wipe-Out Hill', '4x4 road or trail']
 ]) {
@@ -281,6 +282,17 @@ for (const quick of [false, true]) {
     const row = look(text)[0];
     if (!row || row.a.id !== 'moab' || row.p[0] !== name || row.p[1] !== 'Road or street')
       throw new Error('Wrong Moab approach for ' + text);
+  }
+  for (const name of ["Kid's East", "Kid's West", 'Red Wash-No Name Link', 'Salt Wash', 'Upper Salt Wash',
+                      'Ruby Fenceline', 'Dubinky Wash']) {
+    const row = look(name).find(o => o.p[0] === name && o.a.id === (name === 'Dubinky Wash' ? 'moab' : 'greenriverut'));
+    if (!row || !searchLabel(row.a.id, row.p[0], row.p[1]).includes('Under 60 in'))
+      throw new Error('Missing width for ' + name);
+  }
+  for (const text of ['Behind the Reef', 'Behind the Reef Road', 'Behind the Reef Trail, Utah', 'Behind the Reef ATV Trail']) {
+    const row = look(text)[0];
+    if (!row || row.a.id !== 'hanksville' || row.p[0] !== 'Behind the Reef (San Rafael Swell)' || row.p[1] !== fourByFour)
+      throw new Error('Wrong San Rafael Swell route for ' + text);
   }
   for (const [name, area] of [['Rusty Nail', 'moab'], ['Sovereign Alt', 'greenriverut']]) {
     const row = look(name + ', Utah')[0];
