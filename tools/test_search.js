@@ -282,6 +282,15 @@ for (const quick of [false, true]) {
     if (!row || row.a.id !== 'moab' || row.p[0] !== name || row.p[1] !== 'Road or street')
       throw new Error('Wrong Moab approach for ' + text);
   }
+  for (const [name, kind] of [['Jewl Tibbetts Arch Loop', 'Hiking trail'],
+                              ['Slickrock Alternate', 'Bicycle and motorcycle trail'],
+                              ['Slickrock Mountain Bike Trail', 'Bicycle and motorcycle trail'],
+                              ['Portal Viewpoint', 'Motor trail, not confirmed'],
+                              ['Panorama Viewpoint', 'Motor trail, not confirmed']]) {
+    const row = look(name + ', Utah')[0];
+    if (!row || row.a.id !== 'moab' || row.p[0] !== name || row.p[1] !== kind)
+      throw new Error('Wrong Moab trail for ' + name);
+  }
   for (const name of ['Needles Overlook', 'Canyonlands Overlook']) {
     if (!look(name).some(o => o.a.id === 'moab' && o.p[0] === name && o.p[1] === 'Campground, trailhead or site'))
       throw new Error('Missing viewpoint for ' + name);

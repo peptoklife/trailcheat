@@ -4111,6 +4111,11 @@
   };
   // Keep each named section on the corresponding BLM line.
   var UTAH_TRAILS = {
+    'jewl tibbetts arch loop': ['moab', 'Hiking trail'],
+    'slickrock alternate': ['moab', 'Bicycle and motorcycle trail'],
+    'slickrock mountain bike trail': ['moab', 'Bicycle and motorcycle trail'],
+    'portal viewpoint': ['moab', 'Motor trail, not confirmed'],
+    'panorama viewpoint': ['moab', 'Motor trail, not confirmed'],
     'copper ridge dinosaur tracks': ['greenriverut', 'Hiking trail'],
     'dinosaur stomping ground trail': ['greenriverut', 'Hiking trail'],
     'dinosaur tracks': ['greenriverut', 'Hiking trail'], 'dinosaur bone': ['greenriverut', 'Hiking trail'],
@@ -4164,6 +4169,7 @@
       return code.replace(/ /g, '');
     });
     var named = q.replace(/ (?:ut|utah)$/, '');
+    if (/^(?:slickrock alternate|slickrock mountain bike trail|portal viewpoint|panorama viewpoint)$/.test(named)) return named;
     if (Object.prototype.hasOwnProperty.call(UTAH_TRAILS, named) && /^(Motorcycle|Hiking) trail$/.test(UTAH_TRAILS[named][1])) return named;
     if (Object.prototype.hasOwnProperty.call(OTHER, named) && UTAH_TRAILS[OTHER[named]] && UTAH_TRAILS[OTHER[named]][1] === 'Hiking trail') return OTHER[named];
     return Object.prototype.hasOwnProperty.call(OTHER, q) ? OTHER[q] : '';
@@ -4250,6 +4256,8 @@
     if ((full === 'jewel tibbets arch' || full === 'dellenbaugh tunnel foot trail') && theirs.length) {
       own = own.filter(function (o) { return o.a.id !== 'moab' || o.p[1] !== 'Hiking trail'; });
     }
+    if (section && section[1] === 'Motor trail, not confirmed' && theirs.length)
+      own = own.filter(function (o) { return o.a.id !== 'moab' || o.name !== full || o.p[1] !== 'Motor trail'; });
     if (section && section[1] === 'Motorcycle trail' && !section[2] && theirs.length) return theirs;
     if ((full === 'n fork ten mile wash' || full === 'oil well wash' || full === 'stone figure' || full === 'brians trail') && theirs.length === 2) return theirs;
     if (road && theirs.length) own = own.filter(function (o) {
@@ -4558,6 +4566,10 @@
   // The index describes the type of route. It cannot grant access to a vehicle.
   // Use the same wording on the search row, the nearby list and the first pin.
   function searchLabel(area, name, kind) {
+    if (area === 'moab' && kind === 'Bicycle and motorcycle trail' && /^Slickrock/.test(name))
+      return 'Bike, motorcycle or foot · No four-wheelers';
+    if (area === 'moab' && kind === 'Motor trail, not confirmed' && /^(Portal|Panorama) Viewpoint$/.test(name))
+      return 'Slickrock spur · Check signs before riding';
     if (kind === 'Campground, trailhead or site' && area === 'moab') {
       if (name === 'Canyonlands Overlook') return 'Overlook · Final road requires 4WD';
       if (name === 'Needles Overlook') return 'Overlook · Paved access';

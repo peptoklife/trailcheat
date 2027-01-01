@@ -574,6 +574,29 @@ def moab_trailheads(folder):
             yield [p["name"], "Campground, trailhead or site", *[round(v, 5) for v in point], 99]
 
 
+def moab_trail_pins(folder):
+    """Keep the Slickrock spurs separate from the main trail and its access rules."""
+    kinds = {"Jewl Tibbetts Arch Loop": "Hiking trail",
+             "Slickrock Alternate": "Bicycle and motorcycle trail",
+             "Slickrock Mountain Bike Trail": "Bicycle and motorcycle trail",
+             "Portal Viewpoint": "Motor trail, not confirmed", "Panorama Viewpoint": "Motor trail, not confirmed"}
+    segments = {}
+    for feature in json.loads((folder / "trails.json").read_text())["features"]:
+        p = feature["properties"]
+        name = p.get("name")
+        if name not in kinds or not p.get("about") or not p.get("url"):
+            continue
+        if kinds[name] == "Bicycle and motorcycle trail" and p.get("use") != "Motorcycle single track":
+            continue
+        if kinds[name] == "Hiking trail" and p.get("motor"):
+            continue
+        for line in lines(feature["geometry"]):
+            segments.setdefault(name, []).extend(zip(line, line[1:]))
+    for name, pairs in sorted(segments.items()):
+        start, end = max(pairs, key=lambda pair: math.dist(*pair))
+        yield [name, kinds[name], *[round((a + b) / 2, 5) for a, b in zip(start, end)], 99]
+
+
 def canyonlands_hikes(folder):
     """Use a point on a documented hiking segment, away from similarly named valleys."""
     names = {"Big Spring Canyon", "Wooden Shoe Canyon", "Lower Red Lake", "Chimney Rock to Plug Route"}
@@ -805,6 +828,7 @@ def main():
                 sections.extend(moab_overlooks(Path(path).parent))
                 sections.extend(moab_campgrounds(Path(path).parent))
                 sections.extend(moab_trailheads(Path(path).parent))
+                sections.extend(moab_trail_pins(Path(path).parent))
                 sections.extend(canyonlands_hikes(Path(path).parent))
                 sections.extend(moab_branches(Path(path).parent))
             else:
