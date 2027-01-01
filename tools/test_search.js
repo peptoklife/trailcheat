@@ -100,6 +100,10 @@ for (const quick of [false, true]) {
     wrong++;
     console.error(quick ? 'first lists:' : 'all lists:', text, '| wanted', want, '| got', look(text, at).slice(0, 4).map(x => `${x.p[0]} (${x.p[1]}, ${x.a.id}, ${x.s})`).join('; ') || 'nothing');
   }
+  if (!quick) for (const [text, area] of [['EKG', 'greenriverut'], ['Falcon Flow Trail', 'moab']]) {
+    const row = look(text).find(o => o.a.id === area && o.p[0].toLowerCase() === text.toLowerCase());
+    if (!row || row.p[1] !== 'Bicycle trail') throw new Error('Wrong trail type for ' + text);
+  }
   const loop = look("Kids Loop").slice(0, 2).map(o => o.p[0]).sort();
   if (loop.join('|') !== "Kid's East|Kid's West") throw new Error('Missing Kid’s Loop sections');
   for (const [text, box, want, area] of skis) {

@@ -4294,6 +4294,12 @@
               continue;
             }
           }
+          var kind = trailKind(a.id, p[0], p[1]);
+          if (kind !== p[1]) {
+            p = p.slice();
+            p[1] = kind;
+            rank = RANK[kind];
+          }
           var distance = Math.hypot((p[2] - c.lng) * k, p[3] - c.lat), near = distance < 0.25;
           if (near && !score && name === q && rank <= 2) rank = 0;      // the Pikes Peak beside the visitor, before the famous one
           // A named trail can end in a route number. Only promote genuine
@@ -4311,7 +4317,7 @@
           if (out.length === 40 && first <= out[39].first && value > out[39].s) continue;
           keepBest(out, {
             p: p, a: a, name: name, s: value, first: first,
-            route: types[i].route,
+            route: kind === 'Bicycle trail' ? 1 : types[i].route,
             town: town,
             d: distance, near: near ? 1 : 0, weight: weight, size: name.length, same: (name === q || joined[i] === run) && index.the[i] === the ? 1 : 0, long: long
           }, 40, byMatch);
@@ -4343,6 +4349,14 @@
       if (exact.length) return exact;
     }
     return uniqueHikes(out);
+  }
+
+  function trailKind(area, name, kind) {
+    // The Utah inventory lists these as intermediate and advanced by bicycle.
+    // The general path index calls every nonmotorized line a hiking trail.
+    if (kind === 'Hiking trail' && (area === 'moab' && name === 'Falcon Flow Trail' ||
+        area === 'greenriverut' && name === 'Ekg')) return 'Bicycle trail';
+    return kind;
   }
 
   // The same hiking trail can have a search point in both squares at a border.
@@ -4839,7 +4853,11 @@
     function collect(rows, area, fromRules) {
       if (!rows) return;
       rows.forEach(function (p) {
-        var kind = p[1], weight = destinationWeight.get(p) || 0;
+        var kind = trailKind(area, p[0], p[1]), weight = destinationWeight.get(p) || 0;
+        if (kind !== p[1]) {
+          p = p.slice();
+          p[1] = kind;
+        }
         if (!/^(Hike|Riding place|Hiking trail|Motor trail|Bicycle|ATV trail|Motorcycle trail|4x4|BLM route|Motor route|Forest road|Road or trail|Route of several trails)/.test(kind) &&
             !(weight === 100 && /^(Summit|Gap|Ridge|Road or street|Pass)$/.test(kind))) return;
         var distance = window.BCM.math.metres([center.lng, center.lat], [p[2], p[3]]);
