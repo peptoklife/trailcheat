@@ -584,7 +584,8 @@ def moab_branches(folder):
     names = {"B142": "Shafer Trail", "B173": "Black Ridge Road", "D0663": "Kane Canyon Rim",
              "D0664": "Behind the Rocks", "D0671": "Strike Ravine Jeep Trail"}
     # Only the listed BLM section has the stated access. The adjoining road can differ.
-    signed = {"Hamburger Rock": "D1176", "Old Highway Road": "D1700", "Falls Loop": "D1762",
+    signed = {"Yellow Circle": "D0672", "Kane Canyon Rim": "D0663", "Harts Draw": "D1453",
+              "Hamburger Rock": "D1176", "Old Highway Road": "D1700", "Falls Loop": "D1762",
               "Benchland Trail": "D0646", "Kamikaze Jeep Trail": "D1506", "Wind Whistle Rock": "D1416",
               "Fire Station Road": "D0680", "Catacomb Spur": "D1840", "Tukuhnikivatz Arch": "D1683",
               "Davis Canyon": "D1443", "Hunter Canyon Rim": "D1825", "Hunter Rim Trail": "D1825",
@@ -592,7 +593,11 @@ def moab_branches(folder):
               "Rustlers Cutoff": "B168", "Rustlers Spur Road": "B170", "Pole Canyon Road": "B173",
               "Black Ridge Road": "B174", "Jail Rock Road": "B1151", "Kens Lake Road": "B175",
               "Kane Springs Road": "B145", "Kane Creek Road": "B145"}
-    named = {"Fins and Things (Daylight Only Section)", "Fins and Things (North)", "Flat Pass Trail",
+    guided = {"Strike Ravine": "D0674", "Strike Ravine Jeep Trail": "D0671",
+              "Behind The Rocks Trail (Hunter Canyon Route)": "D1818", "Kane Creek Canyon Trail Entrance": "D1645"}
+    named = {"Behind The Rocks Trail (White Knuckle Route)", "Upper Sevenmile Rim",
+             "Gemini Bridges Area 1788", "Shafer Basin Rd", "Lavender/Davis Canyon Rd",
+             "Fins and Things (Daylight Only Section)", "Fins and Things (North)", "Flat Pass Trail",
              "Porcupine 4x4 Trail", "Hell's Alternate Route", "Poison Spider Overlook", "Metal Masher Alt Exit"}
     roads = {}
     for feature in json.loads((folder / "roads_added.json").read_text())["features"]:
@@ -600,6 +605,8 @@ def moab_branches(folder):
         if p.get("src") != "B" or not p.get("open") or not p.get("about"):
             continue
         if p.get("name") in signed and p.get("id") == signed[p["name"]] and signed[p["name"]] in p["about"]:
+            roads.setdefault(p["name"], []).extend(lines(feature["geometry"]))
+        if p.get("name") in guided and p.get("id") == guided[p["name"]] and "Red Rock 4-Wheelers" in p["about"]:
             roads.setdefault(p["name"], []).extend(lines(feature["geometry"]))
         if p.get("name") in named and not p.get("id"):
             roads.setdefault(p["name"], []).extend(lines(feature["geometry"]))
@@ -610,7 +617,7 @@ def moab_branches(folder):
     for number, paths in sorted(roads.items()):
         start, end = max((pair for line in paths for pair in zip(line, line[1:])),
                          key=lambda pair: math.dist(*pair))
-        kind = "Road or street" if number in named or number in signed else "BLM route"
+        kind = "Road or street" if number in named or number in signed or number in guided else "BLM route"
         rows.append([number, kind, *[round((a + b) / 2, 5) for a, b in zip(start, end)], 99])
     return rows
 

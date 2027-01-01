@@ -4041,6 +4041,10 @@
     'copper ridge dinosaur tracks interpretive site': 'copper ridge dinosaur tracks',
     'dinosaur stomping grounds trail': 'dinosaur stomping ground trail',
     'colorado river overlook road': 'd3246', 'colorado river overlook': 'd3246',
+    'white knuckle hill': 'behind the rocks trail white knuckle route',
+    'behind the rocks white knuckle': 'behind the rocks trail white knuckle route',
+    'behind the rocks hunter canyon': 'behind the rocks trail hunter canyon route',
+    'shafer basin road': 'shafer basin rd', 'lavender davis canyon road': 'lavender davis canyon rd',
     'fins and things south': 'fins and things daylight only section',
     'fins and things daylight only': 'fins and things daylight only section',
     'porcupine 4x4': 'porcupine 4x4 trail', 'metal masher alternate exit': 'metal masher alt exit',
@@ -4084,6 +4088,9 @@
     'D0661', 'D1497', 'D1506', 'D1509', 'D1520', 'D1525', 'D1528']);
   // Named pins on documented BLM sections, not the entire road.
   var MOAB_SECTIONS = {
+    'Yellow Circle': 'D0672', 'Kane Canyon Rim': 'D0663', 'Harts Draw': 'D1453',
+    'Strike Ravine': 'D0674', 'Strike Ravine Jeep Trail': 'D0671',
+    'Behind The Rocks Trail (Hunter Canyon Route)': 'D1818', 'Kane Creek Canyon Trail Entrance': 'D1645',
     'Hamburger Rock': 'D1176', 'Old Highway Road': 'D1700', 'Falls Loop': 'D1762',
     'Benchland Trail': 'D0646', 'Kamikaze Jeep Trail': 'D1506', 'Wind Whistle Rock': 'D1416',
     'Fire Station Road': 'D0680', 'Catacomb Spur': 'D1840', 'Tukuhnikivatz Arch': 'D1683',
@@ -4202,6 +4209,12 @@
         return o.a.id === 'moab' && o.name === full && o.p[1] === 'Campground, trailhead or site';
       });
       if (camp.length) return camp.concat(own.filter(function (o) { return o.p[1] !== 'Campground, trailhead or site' || o.a.id !== 'moab'; }));
+    }
+    if (/^(behind the rocks trail (?:white knuckle|hunter canyon) route|shafer basin rd|lavender davis canyon rd)$/.test(full)) {
+      var approach = matches(full, ['UT']).filter(function (o) {
+        return o.a.id === 'moab' && o.name === full && o.p[1] === 'Road or street';
+      });
+      if (approach.length) return approach;
     }
     if (full === 'd3246') {
       var overlook = matches(full, ['UT']).filter(function (o) {
@@ -5424,8 +5437,17 @@
       if (o.a.id === 'moab' && o.p[1] === 'Road or street' && destinationWeight.get(o.p) === 99 && Object.prototype.hasOwnProperty.call(MOAB_SECTIONS, o.p[0])) {
         detail = ' · BLM ' + MOAB_SECTIONS[o.p[0]] + ' section';
         if (mixedMoabRoads.has(MOAB_SECTIONS[o.p[0]])) detail += ' · Some sections closed';
-        if (o.p[0] === 'Hamburger Rock' || o.p[0] === 'Davis Canyon') detail += ' · No OHVs in Canyonlands';
+        if (o.p[0] === 'Harts Draw' || o.p[0] === 'Hamburger Rock' || o.p[0] === 'Davis Canyon') detail += ' · No OHVs in Canyonlands';
+        if (o.p[0] === 'Yellow Circle') detail += ' · Designated camping only';
+        if (o.p[0] === 'Kane Creek Canyon Trail Entrance') detail += ' · Creek crossings';
         if (MOAB_SECTIONS[o.p[0]] === 'B145') detail += ' · 4WD beyond Ledges';
+      }
+      if (o.a.id === 'moab' && o.p[1] === 'Road or street') {
+        if (o.p[0] === 'Shafer Basin Rd') detail = ' · No OHVs in Canyonlands';
+        if (o.p[0] === 'Lavender/Davis Canyon Rd') detail = ' · Permit required, no OHVs';
+        if (o.p[0] === 'Gemini Bridges Area 1788') detail = ' · B361, stay off bike trails';
+        if (o.p[0] === 'Upper Sevenmile Rim') detail = ' · Closed spur, check signs';
+        if (o.p[0] === 'Behind The Rocks Trail (White Knuckle Route)') detail = ' · Steep rock steps';
       }
       if (o.a.id === 'moab' && /^Fins and Things/.test(o.p[0])) {
         detail = o.p[0] === 'Fins and Things (Daylight Only Section)' ? ' · Daylight only' : ' · South section daylight only';

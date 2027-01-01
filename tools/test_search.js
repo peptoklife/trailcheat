@@ -275,7 +275,16 @@ for (const quick of [false, true]) {
     const row = look(id).find(o => o.a.id === 'greenriverut' && o.p[0] === id && o.p[1] === 'BLM route');
     if (!row) throw new Error('Missing Green River road ' + id);
   }
-  for (const name of ['Hamburger Rock', 'Old Highway Road', 'Falls Loop', 'Benchland Trail',
+  for (const [text, name] of [['White Knuckle Hill', 'Behind The Rocks Trail (White Knuckle Route)'],
+                              ['Behind the Rocks Hunter Canyon', 'Behind The Rocks Trail (Hunter Canyon Route)'],
+                              ['Shafer Basin Road', 'Shafer Basin Rd'], ['Lavender Davis Canyon Road', 'Lavender/Davis Canyon Rd']]) {
+    const row = look(text)[0];
+    if (!row || row.a.id !== 'moab' || row.p[0] !== name || row.p[1] !== 'Road or street')
+      throw new Error('Wrong Moab approach for ' + text);
+  }
+  for (const name of ['Strike Ravine', 'Strike Ravine Jeep Trail', 'Kane Creek Canyon Trail Entrance',
+                      'Upper Sevenmile Rim', 'Gemini Bridges Area 1788', 'Yellow Circle', 'Kane Canyon Rim',
+                      'Harts Draw', 'Hamburger Rock', 'Old Highway Road', 'Falls Loop', 'Benchland Trail',
                       'Kamikaze Jeep Trail', 'Wind Whistle Rock', 'Fire Station Road', 'Catacomb Spur',
                       'Tukuhnikivatz Arch', 'Davis Canyon', 'Hunter Canyon Rim', 'Hunter Rim Trail',
                       'Lake Loop', 'Hart Point Road', 'Mail Station Road', 'Mail Station Spur Road',
