@@ -3621,7 +3621,7 @@
   var find = $('find'), findBox = $('find-box'), findList = $('find-list'), findNote = $('find-note'), findOpen = $('find-open');
   var pin = null, towns = null, highlights = null, landmarks = null, tried = {}, lists = {}, waiting = 0, missed = '';
   var NEAREST = 9, FARTHER = 12;
-  var RANK = { 'Town or place': 0, 'Motor trail': 0, 'Motor trail, not confirmed': 0, 'Road or trail': 1, '4x4 road or trail (jeep, UTV)': 0, 'Rough road (street-legal vehicles)': 0, 'Bicycle trail': 0, 'Bicycle and motorcycle trail': 0, 'Motorcycle trail': 0, 'ATV trail': 0, 'Hiking trail': 2, 'Route of several trails': 2, 'Wilderness': 1, 'Park': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
+  var RANK = { 'Town or place': 0, 'Motor trail': 0, 'Motor trail, not confirmed': 0, 'Road or trail': 1, '4x4 road or trail (jeep, UTV)': 0, 'Rough road (street-legal vehicles)': 0, 'Bicycle trail': 0, 'Bicycle and motorcycle trail': 0, 'Motorcycle trail': 0, 'ATV trail': 0, 'UTV trail': 0, 'Hiking trail': 2, 'Route of several trails': 2, 'Wilderness': 1, 'Park': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
   var HELP = 'Search by name, road number or GPS.', NOT_READ = 'These coordinates were not understood. Write them like 44.8097, -118.4175: latitude first, with points.';
 
   // js/coords.js: a position, { unclear: true } when it looks like one and cannot be read for sure, or null for a name
@@ -4030,6 +4030,7 @@
     'clingmans dome': 'kuwohi', bwca: 'boundary waters canoe area wilderness', bwcaw: 'boundary waters canoe area wilderness', jmt: 'john muir trail', pct: 'pacific crest trail',
     koh: 'king of the hammers', isdra: 'imperial sand dunes recreation area',
     'five hole arch': 'five hole collonade arch', 'dellenbaugh tunnel foot trail': 'dellenbaugh tunnel',
+    dw1: 'dubinky wash', rf1: 'ruby fenceline', swh1: 'south wipeout hill',
     dc2: 'dead cow motorcycle trail', dc3: 'dead cow cutoff',
     'stone figures': 'stone figure', 'oil well wash road': 'oil well wash',
     kle1: 'kids east', klw1: 'kids west', rwl1: 'red wash no name link',
@@ -4059,6 +4060,7 @@
     if (road) return UTAH_ROADS[road] || '';
     var number = /^(\d+)(?: (?:ut|utah))?$/.exec(q);
     if (number) return LASAL_TRAILS[number[1]] || '';
+    q = q.replace(/^(?:blm )?(dw|rf|swh) ?(1)(?: (?:ut|utah))?$/, '$1$2');
     q = q.replace(/^(?:blm )?d ?c ?([23])(?: (?:ut|utah))?$/, 'dc$1')
       .replace(/^(stone figures|oil well wash road)(?: (?:ut|utah))$/, '$1');
     q = q.replace(/^(?:blm )?(k ?l ?[ew]|r ?w ?l) *1(?: (?:ut|utah))?$/, function (_, code) {
@@ -4073,7 +4075,10 @@
     var numbered = road ? 'Road or street' : /^\d/.test(text) ? 'Motor trail' : '';
     var loop = /^kids(?: east| west)?$/.test(full) || full === 'red wash no name link';
     var greenRiver = /^(?:dead cow motorcycle trail|dead cow cutoff|stone figure|oil well wash)$/.test(full);
-    var theirs = matches(full, numbered || loop || greenRiver ? ['UT'] : null).filter(function (o) {
+    var section = /^(?:dubinky wash|ruby fenceline|south wipeout hill)$/.test(full);
+    var theirs = matches(full, numbered || loop || greenRiver || section ? ['UT'] : null).filter(function (o) {
+      if (section) return o.a.id === (full === 'ruby fenceline' ? 'greenriverut' : 'moab') &&
+        o.name === full && o.p[1] === (full === 'south wipeout hill' ? 'Motorcycle trail' : 'UTV trail');
       if (greenRiver) return o.a.id === 'greenriverut' && o.name === full && /^(Motorcycle|ATV) trail$/.test(o.p[1]);
       if (loop) return o.a.id === 'greenriverut' && (o.name === full || full === 'kids' && /^kids (east|west)$/.test(o.name));
       return o.s < 10 && (!numbered || o.p[1] === numbered);
@@ -4090,7 +4095,7 @@
     });
     // A nearby numbered fragment can lack the road card's access guidance.
     // Keep its separate result, but put the documented road first.
-    var here = numbered || greenRiver && theirs.length ? [] : own.filter(function (o) { return o.s < 10 && o.same && o.near; });      // a summit of that name beside the visitor stays first
+    var here = numbered || (greenRiver || section) && theirs.length ? [] : own.filter(function (o) { return o.s < 10 && o.same && o.near; });      // a summit of that name beside the visitor stays first
     return here.concat(theirs, own.filter(function (o) { return here.indexOf(o) < 0 && !theirs.some(function (t) { return t.p === o.p; }); })).slice(0, 40);
   }
   // How many letters are wrong, left out, too many or swapped. most: farther than that is all the same
@@ -4178,7 +4183,7 @@
       var kind = p[1];
       if (!kinds.has(kind)) kinds.set(kind, {
         id: kinds.size, ride: /^Riding place/.test(kind), plain: !/^(?:Riding place|Park$)/.test(kind), text: kind.toLowerCase(), rank: RANK[kind] === undefined ? 5 : RANK[kind],
-        route: /^(?:4x4 road or trail|Bicycle trail|Bicycle and motorcycle trail|Motorcycle trail|ATV trail|Motor trail)/.test(kind) ? 1 : 0
+        route: /^(?:4x4 road or trail|Bicycle trail|Bicycle and motorcycle trail|Motorcycle trail|ATV trail|UTV trail|Motor trail)/.test(kind) ? 1 : 0
       });
       index.names.push(name);
       index.joined.push(name.indexOf(' ') < 0 ? name : name.replace(/ /g, ''));
@@ -4267,6 +4272,9 @@
           // The list is full of better rows, and nothing below can lift this one: most rows of a short text end here
           if (score && out.length === 40 && types[i].plain && rows !== featured && score * 10 + rank > out[39].s && name !== short && name !== trail && name !== mount) continue;
           if (rows !== featured && featured && featured.some(function (r) {   // a trail has one row; two valleys may share a name
+            // South Wipeout Hill is one BLM single track. Keep its classified result.
+            if (a.id === 'moab' && p[0] === 'South Wipeout Hill' && p[1] === 'Motor trail')
+              return r[0] === p[0] && r[1] === 'Motorcycle trail';
             if (r[0] === p[0] && /^Riding place/.test(r[1])) return Math.hypot((r[2] - (p.length > 4 ? (p[2] + p[4]) / 2 : p[2])) * k, r[3] - (p.length > 4 ? (p[3] + p[5]) / 2 : p[3])) < 0.12;      // the riding place, not one of its signs or ramps
             return r[0] === p[0] && r[1] === p[1] && (/trail|road/i.test(p[1]) && !/trailhead/i.test(p[1]) || Math.hypot((r[2] - (p.length > 4 ? (p[2] + p[4]) / 2 : p[2])) * k, r[3] - (p.length > 4 ? (p[3] + p[5]) / 2 : p[3])) < 0.01);
           })) continue;
@@ -4864,7 +4872,7 @@
           p = p.slice();
           p[1] = kind;
         }
-        if (!/^(Hike|Riding place|Hiking trail|Motor trail|Bicycle|ATV trail|Motorcycle trail|4x4|BLM route|Motor route|Forest road|Road or trail|Route of several trails)/.test(kind) &&
+        if (!/^(Hike|Riding place|Hiking trail|Motor trail|Bicycle|ATV trail|UTV trail|Motorcycle trail|4x4|BLM route|Motor route|Forest road|Road or trail|Route of several trails)/.test(kind) &&
             !(weight === 100 && /^(Summit|Gap|Ridge|Road or street|Pass)$/.test(kind))) return;
         var distance = window.BCM.math.metres([center.lng, center.lat], [p[2], p[3]]);
         var row = { p: p, area: area, distance: distance, rank: fromRules ? 2 : weight === 100 ? 3 : weight ? 0 : 1,

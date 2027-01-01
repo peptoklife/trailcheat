@@ -473,15 +473,21 @@ def index_preferred(rows, highlights, preferred):
         indexed.add(key)
 
 
-def blm_trail_numbers(folder):
-    """Index numbered Green River sections independently of the generic trail name."""
+def blm_trail_numbers(folder, area):
+    """Index the documented BLM sections rather than nearby, unclassified lines."""
+    sections = {
+        "moab": {"South Wipeout Hill": "Motorcycle trail", "Dubinky Wash": "UTV trail"},
+        "greenriverut": {"Dead Cow Motorcycle Trail": "Motorcycle trail", "Dead Cow Cutoff": "Motorcycle trail",
+                         "Ruby Fenceline": "UTV trail"},
+    }[area]
     routes = {}
     for feature in json.loads((folder / "trails.json").read_text())["features"]:
         p = feature["properties"]
         if p.get("src") != "B" or not p.get("motor"):
             continue
-        if p.get("use") == "Motorcycle single track" and p.get("name") in ("Dead Cow Motorcycle Trail", "Dead Cow Cutoff"):
-            routes.setdefault((p["name"], "Motorcycle trail"), []).extend(lines(feature["geometry"]))
+        kind = sections.get(p.get("name"))
+        if kind and p.get("use") == ("Motorcycle single track" if kind == "Motorcycle trail" else kind):
+            routes.setdefault((p["name"], kind), []).extend(lines(feature["geometry"]))
             continue
         if p.get("use") not in ("ATV trail", "UTV trail"):
             continue
@@ -495,7 +501,7 @@ def blm_trail_numbers(folder):
         start, end = max((pair for line in paths for pair in zip(line, line[1:])),
                          key=lambda pair: math.dist(*pair))
         row = [number, kind, *[round((a + b) / 2, 5) for a, b in zip(start, end)]]
-        if kind != "Motorcycle trail":
+        if number not in sections:
             row.append(100)
         yield row
 
@@ -587,8 +593,10 @@ def main():
         rows += stations(Path(path).parent, old.get("names", {}).get(a, []), rows)
         out[a] = rows
         highlights[a] = [row for _, row in featured.values()]
-        if a == "greenriverut":
-            highlights[a].extend(blm_trail_numbers(Path(path).parent))
+        if a in ("greenriverut", "moab"):
+            sections = list(blm_trail_numbers(Path(path).parent, a))
+            section_names = {r[0] for r in sections}
+            highlights[a] = [r for r in highlights[a] if r[0] not in section_names] + sections
     # A part of a wilderness past the edge of its square is for the next square's list (build_layers.py). Where no square is there yet, it stays with the old one.
     parts = {}
     for r in (r for rows in out.values() for r in rows if r[1] == "Wilderness"):

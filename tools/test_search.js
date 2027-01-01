@@ -105,11 +105,14 @@ for (const quick of [false, true]) {
     if (!row || row.p[1] !== 'Bicycle trail') throw new Error('Wrong trail type for ' + text);
   }
   for (const [text, name, kind] of [
+    ['DW1', 'Dubinky Wash', 'UTV trail'], ['BLM RF-1, Utah', 'Ruby Fenceline', 'UTV trail'],
+    ['SWH1', 'South Wipeout Hill', 'Motorcycle trail'], ['Wipe-Out Hill', 'Wipe-Out Hill', '4x4 road or trail (jeep, UTV)'],
     ['DC2', 'Dead Cow Motorcycle Trail', 'Motorcycle trail'], ['BLM DC-3, Utah', 'Dead Cow Cutoff', 'Motorcycle trail'],
     ['Stone Figures', 'Stone Figure', 'ATV trail'], ['Oil Well Wash Road', 'Oil Well Wash', 'ATV trail']
   ]) {
     const row = look(text, [-110.075, 38.735])[0];
-    if (!row || row.a.id !== 'greenriverut' || row.p[0] !== name || row.p[1] !== kind) throw new Error('Wrong route for ' + text);
+    const area = ['Dubinky Wash', 'South Wipeout Hill', 'Wipe-Out Hill'].includes(name) ? 'moab' : 'greenriverut';
+    if (!row || row.a.id !== area || row.p[0] !== name || row.p[1] !== kind) throw new Error('Wrong route for ' + text);
   }
   const loop = look("Kids Loop").slice(0, 2).map(o => o.p[0]).sort();
   if (loop.join('|') !== "Kid's East|Kid's West") throw new Error('Missing Kid’s Loop sections');
