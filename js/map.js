@@ -5315,6 +5315,7 @@
           detail = ' · ' + (closures[o.p[0]] ? closures[o.p[0]] + ' ' : '') + 'Closed to motors here (BLM 2023)';
         }
       }
+      if (o.a.id === 'moab' && o.p[0] === 'B142' && o.p[1] === 'BLM route') detail = ' · No OHVs in Canyonlands';
       if (o.a.id === 'moab' && o.p[0] === 'D3246' && o.p[1] === 'BLM route') detail = ' · Colorado River Overlook, no OHVs';
       if (fork && o.p[1] === 'ATV trail') detail = ' · North, under 50 in';
       if (fork && o.p[1] === 'Motorcycle trail') detail = ' · South, motorcycles only';

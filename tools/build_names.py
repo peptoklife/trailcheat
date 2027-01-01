@@ -501,6 +501,24 @@ def index_preferred(rows, highlights, preferred):
         indexed.add(key)
 
 
+def moab_branches(folder):
+    """These numbers cover several named roads. Keep a documented pin and the separate local results."""
+    names = {"B142": "Shafer Trail", "B173": "Black Ridge Road", "D0663": "Kane Canyon Rim",
+             "D0664": "Behind the Rocks", "D0671": "Strike Ravine Jeep Trail"}
+    roads = {}
+    for feature in json.loads((folder / "roads_added.json").read_text())["features"]:
+        p = feature["properties"]
+        number = p.get("id")
+        if number in names and p.get("name") == names[number] and p.get("src") == "B" and p.get("open") and p.get("about"):
+            roads.setdefault(number, []).extend(lines(feature["geometry"]))
+    rows = []
+    for number, paths in sorted(roads.items()):
+        start, end = max((pair for line in paths for pair in zip(line, line[1:])),
+                         key=lambda pair: math.dist(*pair))
+        rows.append([number, "BLM route", *[round((a + b) / 2, 5) for a, b in zip(start, end)], 99])
+    return rows
+
+
 def closure_pins(folder):
     """Use a BLM closed segment, away from other roads with similar names."""
     names = {"Tenmile Wash Trail": "", "Tenmile Wash Midpoint Access Road": "",
@@ -668,6 +686,8 @@ def main():
         highlights[a] = [row for _, row in featured.values()]
         if a in ("greenriverut", "moab"):
             sections = list(blm_trail_numbers(Path(path).parent, a)) + list(closure_pins(Path(path).parent))
+            if a == "moab":
+                sections.extend(moab_branches(Path(path).parent))
             section_names = {r[0] for r in sections if r[1] != "Road or street"}
             highlights[a] = [r for r in highlights[a] if r[0] not in section_names] + sections
     # A part of a wilderness past the edge of its square is for the next square's list (build_layers.py). Where no square is there yet, it stays with the old one.

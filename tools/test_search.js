@@ -187,7 +187,7 @@ for (const quick of [false, true]) {
       throw new Error('Wrong BLM sections for ' + text);
   }
   for (const id of ['D0605', 'D0625', 'D1520', 'D0672', 'D0674', 'D1416', 'D1645', 'D1813', 'D1818', 'D1825', 'D1840', 'D0684',
-    'D0575', 'D0658', 'D1443', 'D3246',
+    'D0663', 'D0664', 'D0671', 'D0575', 'D0658', 'D1443', 'D3246',
     'D0624', 'D1506', 'D0621', 'D0614', 'D1518', 'D1453',
     'D1667', 'D1675', 'D1684', 'D1700', 'D2385', 'D1182',
     'D0579', 'D0610', 'D1176', 'D1762', 'D1771', 'D1841',
@@ -199,7 +199,7 @@ for (const quick of [false, true]) {
     if (!rows.length || rows.some(o => o.a.id !== 'moab' || o.p[0] !== id || o.p[1] !== 'BLM route'))
       throw new Error('Wrong BLM road for ' + id);
   }
-  for (const id of ['B1071', 'B1151', 'B164', 'B121', 'B138', 'B145', 'B158', 'B168', 'B170', 'B174', 'B175']) {
+  for (const id of ['B142', 'B173', 'B1071', 'B1151', 'B164', 'B121', 'B138', 'B145', 'B158', 'B168', 'B170', 'B174', 'B175']) {
     for (const text of [id, 'BLM ' + id[0] + '-' + id.slice(1) + ', Utah']) {
       const rows = look(text);
       if (!rows.length || rows[0].a.id !== 'moab' || rows.some(o => o.p[0] !== id || o.p[1] !== 'BLM route'))
