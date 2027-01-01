@@ -201,7 +201,12 @@ for (const quick of [false, true]) {
     const row = look(text)[0];
     if (!row || row.a.id !== area || row.p[0] !== name || row.p[1] !== 'Hiking trail') throw new Error('Wrong hike for ' + text);
   }
-  for (const name of ['Chicken Corners Trailhead', 'Corona Arch Trailhead', 'Fins & Things Trailhead',
+  for (const name of ['Amasa Back Trailhead', 'Coyote Canyon Rock Crawling Area', 'Elephant Hill Trailhead',
+                      'Grandstaff Canyon Camping Area-Trailhead', 'Mill Creek-Power Dam Trailhead',
+                      'Moab Brand Trails Trailhead', 'Moab Paved Path Trailhead', 'Navajo Rocks Trailhead',
+                      'Porcupine Rim Trailhead', 'Slickrock Bike Trail Trailhead',
+                      'White Rim (Horse Thief) Trailhead', 'White Rim Trailhead',
+                      'Chicken Corners Trailhead', 'Corona Arch Trailhead', 'Fins & Things Trailhead',
                       'Flat Pass Trailhead', "Hell's Revenge Trailhead", 'Hidden Valley Trailhead',
                       'Hunter Canyon Trailhead', 'Metal Masher Trailhead', 'Moab Rim Trailhead',
                       'Poison Spider Mesa Trailhead', 'Pritchett Canyon Trailhead',

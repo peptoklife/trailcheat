@@ -4517,6 +4517,11 @@
   // The index describes the type of route. It cannot grant access to a vehicle.
   // Use the same wording on the search row, the nearby list and the first pin.
   function searchLabel(area, name, kind) {
+    if (kind === 'Campground, trailhead or site' && area === 'moab') {
+      if (name === 'Coyote Canyon Rock Crawling Area') return 'Permit only · No ATVs or UTVs · Closed Dec 1–Feb 15';
+      if (name === 'Elephant Hill Trailhead') return 'Trailhead · Permit to drive past, no OHVs';
+      if (/^White Rim (?:\(Horse Thief\) )?Trailhead$/.test(name)) return 'Trailhead · White Rim Road requires permit, no OHVs';
+    }
     if (kind === 'Campground, trailhead or site' && /\btrailhead$/i.test(name)) return 'Trailhead';
     if (kind !== '4x4 road or trail (jeep, UTV)') return kind;
     if (area === 'moab') {
@@ -4776,7 +4781,8 @@
     cancelPlaceLookup();
     var grouped = p.length === 6 && (p[2] !== p[4] || p[3] !== p[5]);
     // The quick state index has a single rounded point for a trailhead.
-    var site = p[1] === 'Campground, trailhead or site' && (grouped || p.length === 4 && /trailhead/i.test(p[0]));
+    var site = p[1] === 'Campground, trailhead or site' && (grouped || p.length === 4 &&
+      (/trailhead/i.test(p[0]) || area === 'moab' && p[0] === 'Coyote Canyon Rock Crawling Area'));
     var road = p[1] === 'BLM route' && grouped;
     var trail = p[1] === 'Motor trail' && grouped && /^\d+$/.test(p[0]);
     if (!site && !road && !trail) return goResult(p, area);

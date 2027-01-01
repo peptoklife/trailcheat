@@ -533,7 +533,12 @@ def green_river_roads(folder):
 
 def moab_trailheads(folder):
     """Keep the parking and approach information at the trailhead, separate from the hike."""
-    names = {"Chicken Corners Trailhead", "Corona Arch Trailhead", "Fins & Things Trailhead",
+    names = {"Amasa Back Trailhead", "Coyote Canyon Rock Crawling Area", "Elephant Hill Trailhead",
+             "Grandstaff Canyon Camping Area-Trailhead", "Mill Creek-Power Dam Trailhead",
+             "Moab Brand Trails Trailhead", "Moab Paved Path Trailhead", "Navajo Rocks Trailhead",
+             "Porcupine Rim Trailhead", "Slickrock Bike Trail Trailhead",
+             "White Rim (Horse Thief) Trailhead", "White Rim Trailhead",
+             "Chicken Corners Trailhead", "Corona Arch Trailhead", "Fins & Things Trailhead",
              "Flat Pass Trailhead", "Hell's Revenge Trailhead", "Hidden Valley Trailhead",
              "Hunter Canyon Trailhead", "Metal Masher Trailhead", "Moab Rim Trailhead",
              "Poison Spider Mesa Trailhead", "Pritchett Canyon Trailhead",
@@ -542,7 +547,7 @@ def moab_trailheads(folder):
              "Neck Springs Trailhead", "Park Ave Trailhead", "Pothole Point Trailhead"}
     for feature in json.loads((folder / "sites.json").read_text())["features"]:
         p = feature["properties"]
-        agency = p.get("url", "").startswith(("https://www.nps.gov/", "https://www.blm.gov/visit/"))
+        agency = p.get("url", "").startswith(("https://www.nps.gov/", "https://www.blm.gov/"))
         if p.get("name") in names and p.get("icon") == "siteTrailhead" and agency:
             point = feature["geometry"]["coordinates"]
             yield [p["name"], "Campground, trailhead or site", *[round(v, 5) for v in point], 99]
