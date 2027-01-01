@@ -286,6 +286,16 @@ for (const quick of [false, true]) {
   const hell = look('Five Miles of Hell').filter(o => o.a.id === 'sanrafael' && o.p[1] === 'Motor trail');
   if (hell.length !== 1) throw new Error('Duplicate Route 839');
   for (const [name, area, warning] of [
+    ['Fiery Furnace Viewpoint', 'greenriverut', 'Reserve ahead'], ['Primitive Loop', 'greenriverut', 'wet or icy'],
+    ['Double O Arch', 'greenriverut', '4.1 mi'], ['Dark Angel Trail', 'greenriverut', '4.9 mi'],
+    ['Balanced Rock', 'greenriverut', 'no climbing'], ['Broken Arch', 'greenriverut', '1.2 mi'],
+    ['Sand Dune Arch', 'greenriverut', 'deep sand'], ['Skyline Arch', 'greenriverut', 'rocky steps'],
+    ['Tower Arch', 'greenriverut', '2.6 mi'], ['Windows Sand Loop', 'greenriverut', 'no water'],
+    ['Cave Spring', 'moab', 'two ladders'], ['Elephant Canyon', 'moab', '10.8 mi'],
+    ['Alcove Spring', 'moab', '11.2 mi'], ['Aztec Butte', 'moab', 'stay off ruins'],
+    ['Confluence Overlook', 'moab', '11 mi'], ['Courthouse Wash Panel', 'moab', 'service animals only'],
+    ['Fort Bottom', 'moab', 'permit to drive in'], ['Gooseberry Canyon', 'moab', '1,400 ft'],
+    ['Syncline Loop', 'moab', '8.1 mi'], ['White Rim Overlook', 'moab', 'limited parking'],
     ['Delicate Arch', 'greenriverut', '480 ft climb'], ['Upper Delicate Arch Viewpoint', 'greenriverut', 'stairs'],
     ['Lower Delicate Arch Viewpoint', 'greenriverut', 'level ground'], ['Fiery Furnace', 'greenriverut', 'permit'],
     ['Devils Garden', 'greenriverut', 'Steep drops'], ['Landscape Arch', 'greenriverut', '1.8 mi'],

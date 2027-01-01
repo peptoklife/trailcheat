@@ -4583,6 +4583,16 @@
   // Use the same wording on the search row, the nearby list and the first pin.
   function searchLabel(area, name, kind) {
     if (kind === 'Hiking trail' && area === 'greenriverut') {
+      if (name === 'Fiery Furnace Viewpoint') return 'Viewpoint · Reserve ahead to enter the maze';
+      if (name === 'Primitive Loop') return 'Primitive Trail · Avoid wet or icy rock';
+      if (name === 'Double O Arch') return 'Hike · 4.1 mi round trip, narrow ledges';
+      if (name === 'Dark Angel Trail') return 'Hike · 4.9 mi round trip via main trail';
+      if (name === 'Balanced Rock') return 'Hike · 0.3 mi round trip, no climbing';
+      if (name === 'Broken Arch') return 'Hike · 1.2 mi round trip from Sand Dune Arch';
+      if (name === 'Sand Dune Arch') return 'Hike · 0.4 mi round trip, deep sand';
+      if (name === 'Skyline Arch') return 'Hike · 0.4 mi round trip, rocky steps';
+      if (name === 'Tower Arch') return 'Hike · 2.6 mi round trip, steep sand';
+      if (name === 'Windows Sand Loop') return 'Hike · 1 mi on main loop, no water at trailhead';
       if (name === 'Delicate Arch') return 'Hike · 3 mi round trip, 480 ft climb';
       if (name === 'Upper Delicate Arch Viewpoint') return 'Viewpoint · 0.5 mi with stairs';
       if (name === 'Lower Delicate Arch Viewpoint') return 'Viewpoint · 100 yd, level ground';
@@ -4592,6 +4602,16 @@
       if (name === 'Double Arch') return 'Hike · 0.6 mi round trip';
     }
     if (kind === 'Hiking trail' && area === 'moab') {
+      if (name === 'Cave Spring') return 'Hike · 0.6 mi loop, two ladders';
+      if (name === 'Elephant Canyon') return 'Druid Arch via Elephant Canyon · 10.8 mi round trip';
+      if (name === 'Alcove Spring') return 'Hike · 11.2 mi round trip, 6–7 hr';
+      if (name === 'Aztec Butte') return 'Hike · 1.4 mi round trip, stay off ruins';
+      if (name === 'Confluence Overlook') return 'Hike · 11 mi round trip, 5–6 hr';
+      if (name === 'Courthouse Wash Panel') return 'Hike · 0.8 mi round trip, service animals only';
+      if (name === 'Fort Bottom') return 'Hike · 3.4 mi round trip, permit to drive in';
+      if (name === 'Gooseberry Canyon') return 'Hike · 4.6 mi round trip, 1,400 ft descent';
+      if (name === 'Syncline Loop') return 'Hike · 8.1 mi loop, 5–7 hr';
+      if (name === 'White Rim Overlook') return 'Hike · 1.8 mi round trip, limited parking';
       if (name === 'Corona Arch') return 'Hike · BLM estimates 3 mi round trip';
       if (/^(Grandstaff Canyon|Morning Glory Bridge Trail|Morning Glory Natural Bridge)$/.test(name))
         return 'Foot only · BLM estimates 4 mi round trip';
