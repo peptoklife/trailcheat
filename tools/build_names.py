@@ -531,6 +531,20 @@ def green_river_roads(folder):
         yield [number, kind, *[round((a + b) / 2, 5) for a, b in zip(start, end)], 99]
 
 
+def canyonlands_hikes(folder):
+    """Use a point on a documented hiking segment, away from similarly named valleys."""
+    names = {"Big Spring Canyon", "Wooden Shoe Canyon", "Lower Red Lake"}
+    paths = {}
+    for feature in json.loads((folder / "trails.json").read_text())["features"]:
+        p = feature["properties"]
+        if p.get("name") in names and not p.get("motor") and p.get("about") and p.get("url", "").startswith("https://www.nps.gov/"):
+            paths.setdefault(p["name"], []).extend(lines(feature["geometry"]))
+    for name, segments in sorted(paths.items()):
+        start, end = max((pair for line in segments for pair in zip(line, line[1:])),
+                         key=lambda pair: math.dist(*pair))
+        yield [name, "Hiking trail", *[round((a + b) / 2, 5) for a, b in zip(start, end)], 99]
+
+
 def moab_branches(folder):
     """These numbers cover several named roads. Keep a documented pin and the separate local results."""
     names = {"B142": "Shafer Trail", "B173": "Black Ridge Road", "D0663": "Kane Canyon Rim",
@@ -724,6 +738,7 @@ def main():
         if a in ("greenriverut", "moab"):
             sections = list(blm_trail_numbers(Path(path).parent, a)) + list(closure_pins(Path(path).parent))
             if a == "moab":
+                sections.extend(canyonlands_hikes(Path(path).parent))
                 sections.extend(moab_branches(Path(path).parent))
             else:
                 sections.extend(green_river_roads(Path(path).parent))
