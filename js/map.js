@@ -4435,10 +4435,11 @@
       if (f.geometry.type !== 'Point' || !f.properties.name || bare(f.properties.name) !== wanted) return;
       var point = f.geometry.coordinates;
       // Search coordinates are rounded to five decimal places.
-      if (point[0] < box[0] - 0.00001 || point[0] > box[2] + 0.00001 ||
-          point[1] < box[1] - 0.00001 || point[1] > box[3] + 0.00001) return;
+      if (box && (point[0] < box[0] - 0.00001 || point[0] > box[2] + 0.00001 ||
+          point[1] < box[1] - 0.00001 || point[1] > box[3] + 0.00001)) return;
       var at = new maplibregl.LngLat(point[0], point[1]);
       var d = center.distanceTo(at);
+      if (!box && d > 1000) return;
       if (d < distance) { best = at; distance = d; }
     });
     return best;
@@ -4495,14 +4496,50 @@
     if (/^(Island|Park|Wilderness)$/.test(kind)) return square && square.name.split(/[:,]| \(/)[0].toLowerCase() === p[0].toLowerCase() ? 10 : kind === 'Island' ? 13 : 12;
     return 0;
   }
+  var siteLookup = null;
+  function cancelSiteLookup() {
+    if (!siteLookup) return;
+    siteLookup.abort();
+    siteLookup = null;
+  }
   function go(p, area) {
-    // When the sites are already in memory, use the actual badge before
-    // displaying coordinates or handing the destination to the planner.
-    if (p.length === 6 && p[1] === 'Campground, trailhead or site' && parts.sites && parts.sites[area]) {
-      var center = new maplibregl.LngLat((p[2] + p[4]) / 2, (p[3] + p[5]) / 2);
-      var site = closestSiteInBox(parts.sites[area], p[0], p.slice(2, 6), center);
-      if (site) p = [p[0], p[1], site.lng, site.lat];
+    cancelSiteLookup();
+    var grouped = p.length === 6 && (p[2] !== p[4] || p[3] !== p[5]);
+    // The quick state index has a single rounded point for a trailhead.
+    if (p[1] === 'Campground, trailhead or site' && (grouped || p.length === 4 && /trailhead/i.test(p[0]))) {
+      var sites = parts.sites && parts.sites[area];
+      if (sites) return goSite(p, area, sites);
+      // A remote search can reach the planner before this area's badges
+      // load. Read only the sites and discard the result if search changes.
+      var a = AREAS && AREAS.find(function (item) { return item.id === area; });
+      if (a && a.files.indexOf('sites') >= 0) {
+        var lookup = siteLookup = new AbortController();
+        findNote.textContent = 'Finding the site…';
+        readLayer(a, 'sites', lookup.signal).then(function (d) {
+          if (siteLookup !== lookup) return;
+          siteLookup = null;
+          goSite(p, area, d.features);
+        }, function () {
+          if (siteLookup !== lookup) return;
+          siteLookup = null;
+          findNote.textContent = 'Could not locate this site. Check your signal and try again.';
+        });
+        return;
+      }
     }
+    goResult(p, area);
+  }
+  function goSite(p, area, sites) {
+    var box = p.length === 6 ? p.slice(2, 6) : null;
+    var center = new maplibregl.LngLat(box ? (p[2] + p[4]) / 2 : p[2], box ? (p[3] + p[5]) / 2 : p[3]);
+    var site = closestSiteInBox(sites, p[0], box, center);
+    if (!site) {
+      findNote.textContent = 'No matching site in this area. Try a different result.';
+      return;
+    }
+    goResult([p[0], p[1], site.lng, site.lat], area);
+  }
+  function goResult(p, area) {
     var pick = window.BCM.pick;
     if (pick) { window.BCM.pick = null; showFind(false); pick(p.length === 4 ? { lng: p[2], lat: p[3] } : { lng: (p[2] + p[4]) / 2, lat: (p[3] + p[5]) / 2 }, p[0]); return; }      // js/plan.js
     showFind(false);
@@ -4944,6 +4981,7 @@
   }
   var typingTimer, pauseTimer, paused = '';
   function search(late) {
+    if (late !== true) cancelSiteLookup();
     if (typingTimer) return;
     findList.inert = false;
     var text = findBox.value.trim();
@@ -5112,6 +5150,7 @@
     $('find-known').setAttribute('aria-pressed', 'false');
   }
   function showFind(on, listFirst) {
+    cancelSiteLookup();
     leaveKnown();
     if (on && spot) spot.remove();
     find.hidden = !on;
