@@ -134,6 +134,11 @@ for (const quick of [false, true]) {
     if (rows.length !== expected.length || rows.some((o, i) => o.a.id !== area || o.p[1] !== kind || o.p[0] !== expected[i]))
       throw new Error('Wrong BLM sections for ' + text);
   }
+  for (const id of ['D0579', 'D0610', 'D1176', 'D1762', 'D1771', 'D1841']) {
+    const rows = look(id);
+    if (!rows.length || rows.some(o => o.a.id !== 'moab' || o.p[0] !== id || o.p[1] !== 'BLM route'))
+      throw new Error('Wrong BLM road for ' + id);
+  }
   const loop = look("Kids Loop").slice(0, 2).map(o => o.p[0]).sort();
   if (loop.join('|') !== "Kid's East|Kid's West") throw new Error('Missing Kid’s Loop sections');
   for (const [text, box, want, area] of skis) {

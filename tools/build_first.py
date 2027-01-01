@@ -99,14 +99,15 @@ def pack(rows, states):
 def write(areas, towns, famous):
     states = {area["id"]: area["states"] for area in areas}
     candidates_all = candidates(areas, towns, famous)
-    # Add the park hikes after the state allocation so they do not displace
+    # Add these routes after the state allocation so they do not displace
     # the last parks in a state with a short list.
-    hikes = {"moab": {"Grand View Viewpoint", "Red Lake Canyon"},
+    priority = {"moab": {"Grand View Viewpoint", "Red Lake Canyon", "D0579", "D0610",
+                         "D1176", "D1762", "D1771", "D1841"},
              "greenriverut": {"Primitive Loop", "Broken Arch Connector",
                               "Sand Dune and Broken Arch Access", "Windows Sand Loop"}}
-    park_hikes = [item for item in candidates_all if item[1][0] in hikes.get(item[0], ())]
-    rows = preview_order([item for item in candidates_all if item not in park_hikes], states)
-    rows.extend(park_hikes)
+    priority_rows = [item for item in candidates_all if item[1][0] in priority.get(item[0], ())]
+    rows = preview_order([item for item in candidates_all if item not in priority_rows], states)
+    rows.extend(priority_rows)
     # Search resolves these BLM numbers to their named trails. Add the
     # targets after regional selection to keep the existing state mix.
     for row in famous.get("moab", []):

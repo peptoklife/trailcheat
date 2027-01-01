@@ -181,6 +181,7 @@ PREFERRED = {
              "Behind The Rocks (loop 3)", "Eight Mile Rock", "Hatch Point Campground Road",
              "Trout Spring Road", "Tukuhnikivatz Arch Road", "Wind Whistle Overlook",
              "D0649", "D0650", "D1415", "D1452", "D1683", "D1822",
+             "D0579", "D0610", "D1176", "D1762", "D1771", "D1841",
              "Five Hole/Collonade Arch", "Trough Springs Canyon", "Mill Creek Canyon",
              "Grand View Viewpoint", "Red Lake Canyon"},
     "lasal": {"Wilson Arch Road", "Island Mesa Road", "Wray Mesa Road",
