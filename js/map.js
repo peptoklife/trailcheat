@@ -4018,18 +4018,24 @@
     b132: 'hatch point road', b137: 'north flats road', b163: 'wray mesa road', b169: 'rustlers road',
     b179: 'wilson arch road', b301: 'island mesa road'
   };
+  // Forest Service trail numbers in the La Sal motor vehicle use map.
+  var LASAL_TRAILS = {
+    5966: 'brumley loop', 5967: 'brumley ridge', 5969: 'dory canyon', 5970: 'dory canyon connect',
+    5977: 'pine ridge west', 5978: 'pine ridge east', 5979: 'lower two mile',
+    5980: 'two mile connector', 5981: 'upper two mile', 5982: 'slaughter flats connector'
+  };
   function otherName(text) {
     var q = bare(text).replace(/^the (?=.)/, '');
-    var number = /^b *(\d+)(?: (?:ut|utah))?$/.exec(q);
-    if (number) return UTAH_ROADS['b' + number[1]] || '';
+    var number = /^(b *)?(\d+)(?: (?:ut|utah))?$/.exec(q);
+    if (number) return (number[1] ? UTAH_ROADS['b' + number[2]] : LASAL_TRAILS[number[2]]) || '';
     return Object.prototype.hasOwnProperty.call(OTHER, q) ? OTHER[q] : '';
   }
   function withOther(text, own) {
     var full = otherName(text);
     if (!full) return own;
-    var numbered = /^b[ -]*[0-9]/i.test(text);
+    var numbered = /^b[ -]*[0-9]/i.test(text) ? 'Road or street' : /^\d/.test(text) ? 'Motor trail' : '';
     var theirs = matches(full, numbered ? ['UT'] : null).filter(function (o) {
-      return o.s < 10 && (!numbered || o.p[1] === 'Road or street');
+      return o.s < 10 && (!numbered || o.p[1] === numbered);
     }).slice(0, 5);
     // A nearby numbered fragment can lack the road card's access guidance.
     // Keep its separate result, but put the documented road first.
