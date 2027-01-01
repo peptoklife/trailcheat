@@ -128,6 +128,8 @@ for (const quick of [false, true]) {
     ['Mill Canyon Dinosaur Tracks', 'Dinosaur Tracks', 'greenriverut'],
     ['Mill Canyon Bone Trail', 'Dinosaur Bone', 'greenriverut'],
     ['Dinosaur Bone Hiking Trail', 'Dinosaur Bone', 'greenriverut'],
+    ['Copper Ridge Dinosaur Tracksite', 'Copper Ridge Dinosaur Tracks', 'greenriverut'],
+    ['Dinosaur Stomping Grounds Trail', 'Dinosaur Stomping Ground Trail', 'greenriverut'],
     ['Devils Garden Primitive Trail', 'Primitive Loop', 'greenriverut'],
     ['Broken Arch Connector', 'Broken Arch Connector', 'greenriverut'],
     ['Sand Dune and Broken Arch Access', 'Sand Dune and Broken Arch Access', 'greenriverut'],

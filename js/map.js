@@ -4033,6 +4033,9 @@
     'devils garden primitive trail': 'primitive loop', 'arches primitive trail': 'primitive loop',
     'mill canyon dinosaur tracks': 'dinosaur tracks', 'mill canyon bone trail': 'dinosaur bone',
     'mill canyon dinosaur bone trail': 'dinosaur bone', 'dinosaur bone hiking trail': 'dinosaur bone',
+    'copper ridge dinosaur tracksite': 'copper ridge dinosaur tracks',
+    'copper ridge dinosaur tracks interpretive site': 'copper ridge dinosaur tracks',
+    'dinosaur stomping grounds trail': 'dinosaur stomping ground trail',
     'five hole arch': 'five hole collonade arch', 'dellenbaugh tunnel foot trail': 'dellenbaugh tunnel',
     sw1: 'salt wash', ttip1: 'tri tip', rs1: 'red slot', bfs1: 'bartlett flat singletrack',
     dw1: 'dubinky wash', rf1: 'ruby fenceline', swh1: 'south wipeout hill',
@@ -4052,6 +4055,9 @@
   };
   // Keep each named section on the corresponding BLM line.
   var UTAH_TRAILS = {
+    'copper ridge dinosaur tracks': ['greenriverut', 'Hiking trail'],
+    'dinosaur stomping ground trail': ['greenriverut', 'Hiking trail'],
+    'dinosaur tracks': ['greenriverut', 'Hiking trail'], 'dinosaur bone': ['greenriverut', 'Hiking trail'],
     'dubinky wash': ['moab', 'UTV trail'], 'ruby fenceline': ['greenriverut', 'UTV trail'],
     'south wipeout hill': ['moab', 'Motorcycle trail'], 'red slot': ['greenriverut', 'Motorcycle trail'],
     'salt wash': ['greenriverut', 'ATV trail', 'upper salt wash'],
@@ -4099,9 +4105,7 @@
     var loop = /^kids(?: east| west)?$/.test(full) || full === 'red wash no name link';
     var greenRiver = /^(?:dead cow motorcycle trail|dead cow cutoff|stone figure|oil well wash)$/.test(full);
     var section = UTAH_TRAILS[full];
-    var mill = full === 'dinosaur tracks' || full === 'dinosaur bone';
-    var theirs = matches(full, numbered || loop || greenRiver || section || mill ? ['UT'] : null).filter(function (o) {
-      if (mill) return o.a.id === 'greenriverut' && o.name === full && o.p[1] === 'Hiking trail';
+    var theirs = matches(full, numbered || loop || greenRiver || section ? ['UT'] : null).filter(function (o) {
       if (section) return o.a.id === section[0] && o.name === full && o.p[1] === section[1];
       if (greenRiver) return o.a.id === 'greenriverut' && o.name === full && /^(Motorcycle|ATV) trail$/.test(o.p[1]);
       if (loop) return o.a.id === 'greenriverut' && (o.name === full || full === 'kids' && /^kids (east|west)$/.test(o.name));
