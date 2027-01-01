@@ -102,7 +102,9 @@ def write(areas, towns, famous):
     # Add these routes after the state allocation so they do not displace
     # the last parks in a state with a short list.
     priority = {"moab": {"Grand View Viewpoint", "Red Lake Canyon", "D0579", "D0610",
-                         "D1176", "D1762", "D1771", "D1841"},
+                         "D1176", "D1762", "D1771", "D1841", "D0646", "D0651",
+                         "D1447", "D1449", "D1594", "D1669", "D1706", "D1710",
+                         "D1758", "D1761", "D2445", "D2447"},
              "greenriverut": {"Primitive Loop", "Broken Arch Connector",
                               "Sand Dune and Broken Arch Access", "Windows Sand Loop"}}
     priority_rows = [item for item in candidates_all if item[1][0] in priority.get(item[0], ())]
