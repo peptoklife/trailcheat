@@ -502,7 +502,9 @@ def index_preferred(rows, highlights, preferred):
 
 
 def green_river_roads(folder):
-    """The Green River records put a route number in the BLM access note."""
+    """Index the Green River roads by their BLM numbers or documented names."""
+    named = {"Hidden Canyon Rim", "Hidden Cnyn Bottom", "The Pickle", "Tusher Tunnel",
+             "Bartlett Wash", "Determination Towers", "Thornburg", "Tusher Canyon South"}
     roads = {}
     for feature in json.loads((folder / "roads_added.json").read_text())["features"]:
         p = feature["properties"]
@@ -517,13 +519,15 @@ def green_river_roads(folder):
             continue
         if not p.get("open"):
             continue
+        if p.get("name") in named and p.get("about") and not p["about"].startswith("BLM’s 2023 plan closes"):
+            roads.setdefault(p["name"], []).extend(lines(feature["geometry"]))
         match = re.match(r"BLM lists (?:road |this section, )?([BD]\d{3,4})\b", p.get("about", ""))
         if match:
             roads.setdefault(match[1], []).extend(lines(feature["geometry"]))
     for number, paths in sorted(roads.items()):
         start, end = max((pair for line in paths for pair in zip(line, line[1:])),
                          key=lambda pair: math.dist(*pair))
-        kind = "Road or street" if number == "Hidden Canyon" else "BLM route"
+        kind = "Road or street" if number == "Hidden Canyon" or number in named else "BLM route"
         yield [number, kind, *[round((a + b) / 2, 5) for a, b in zip(start, end)], 99]
 
 

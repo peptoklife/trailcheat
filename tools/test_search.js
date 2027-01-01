@@ -205,6 +205,14 @@ for (const quick of [false, true]) {
     if (!rows.length || rows.some(o => o.a.id !== 'moab' || o.p[0] !== id || o.p[1] !== 'BLM route'))
       throw new Error('Wrong BLM road for ' + id);
   }
+  for (const [text, name] of [['Hidden Canyon Rim', 'Hidden Canyon Rim'], ['Hidden Canyon Bottom', 'Hidden Cnyn Bottom'],
+                             ['The Pickle', 'The Pickle'], ['Tusher Tunnel Road', 'Tusher Tunnel'],
+                             ['Bartlett Wash Road', 'Bartlett Wash'], ['Determination Towers Road', 'Determination Towers'],
+                             ['Thornburg Road', 'Thornburg'], ['Tusher Canyon South', 'Tusher Canyon South']]) {
+    const row = look(text)[0];
+    if (!row || row.a.id !== 'greenriverut' || row.p[0] !== name || row.p[1] !== 'Road or street')
+      throw new Error('Missing mapped road for ' + text);
+  }
   for (const id of ['D2761B', 'D2763A', 'D2384', 'D2385', 'D2387', 'D2387A']) {
     const rows = look(id);
     if (!rows.length || rows[0].a.id !== 'greenriverut' || rows[0].p[0] !== (id.startsWith('D238') ? 'Hidden Canyon' : id))

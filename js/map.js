@@ -4040,6 +4040,11 @@
     'fins and things south': 'fins and things daylight only section',
     'fins and things daylight only': 'fins and things daylight only section',
     'porcupine 4x4': 'porcupine 4x4 trail', 'metal masher alternate exit': 'metal masher alt exit',
+    'hidden canyon bottom': 'hidden cnyn bottom', 'hidden canyon rim': 'hidden canyon rim',
+    'hidden canyon 4x4': 'hidden canyon', 'hidden canyon jeep trail': 'hidden canyon',
+    'pickle trail': 'pickle', 'pickle': 'pickle',
+    'bartlett wash road': 'bartlett wash', 'tusher tunnel road': 'tusher tunnel',
+    'determination towers road': 'determination towers', 'thornburg road': 'thornburg',
     'ten mile wash': 'tenmile wash trail', 'tenmile wash': 'tenmile wash trail',
     'ten mile canyon': 'tenmile wash trail', 'tenmile canyon': 'tenmile wash trail',
     'ten mile wash trail': 'tenmile wash trail', 'tenmile wash trail': 'tenmile wash trail',
@@ -4146,6 +4151,12 @@
           o.name === id && o.p[1] === 'BLM route');
       });
       if (pins.length) return pins.concat(own.filter(function (o) { return o.a.id !== 'greenriverut' && o.name === id; }));
+    }
+    if (/^(hidden canyon|hidden cnyn bottom|hidden canyon rim|pickle|bartlett wash|tusher tunnel|determination towers|thornburg)$/.test(full)) {
+      var roads = matches(full, ['UT']).filter(function (o) {
+        return o.a.id === 'greenriverut' && o.name === full && o.p[1] === 'Road or street';
+      });
+      if (roads.length) return roads.concat(own.filter(function (o) { return o.a.id !== 'greenriverut'; }));
     }
     if (!full && road) {
       // A BLM number can have its own pin without a separate road-name alias.
@@ -5345,6 +5356,8 @@
         }
       }
       if (o.a.id === 'greenriverut' && o.p[1] === 'BLM route' && /^(D2761B|D2763A)$/.test(o.p[0])) detail = ' · Dead Cow, closed to motors';
+      if (o.a.id === 'greenriverut' && o.p[1] === 'Road or street' && /^(Hidden Canyon Rim|Hidden Cnyn Bottom)$/.test(o.p[0])) detail = ' · Some sections closed';
+      if (o.a.id === 'greenriverut' && o.p[0] === 'The Pickle' && o.p[1] === 'Road or street') detail = ' · Club advises two lockers and tow points';
       if (o.a.id === 'greenriverut' && o.p[0] === 'Hidden Canyon' && o.p[1] === 'Road or street') detail = ' · Closed to motors here (BLM 2023)';
       if (o.a.id === 'moab' && /^Fins and Things/.test(o.p[0])) {
         detail = o.p[0] === 'Fins and Things (Daylight Only Section)' ? ' · Daylight only' : ' · South section daylight only';
