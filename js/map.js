@@ -4027,7 +4027,8 @@
     rmnp: 'rocky mountain national park', gsmnp: 'great smoky mountains national park', smokies: 'great smoky mountains national park', 'great smokies': 'great smoky mountains national park',
     'smoky mountain': 'great smoky mountains national park', 'smoky mountains': 'great smoky mountains national park', tetons: 'grand teton national park', 'grand tetons': 'grand teton national park',
     'clingmans dome': 'kuwohi', bwca: 'boundary waters canoe area wilderness', bwcaw: 'boundary waters canoe area wilderness', jmt: 'john muir trail', pct: 'pacific crest trail',
-    koh: 'king of the hammers', isdra: 'imperial sand dunes recreation area'
+    koh: 'king of the hammers', isdra: 'imperial sand dunes recreation area',
+    'five hole arch': 'five hole collonade arch', 'dellenbaugh tunnel foot trail': 'dellenbaugh tunnel'
   };
   // BLM route numbers on the Moab and La Sal road cards.
   var UTAH_ROADS = {
