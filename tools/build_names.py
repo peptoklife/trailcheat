@@ -580,6 +580,11 @@ def moab_branches(folder):
     """These numbers cover several named roads. Keep a documented pin and the separate local results."""
     names = {"B142": "Shafer Trail", "B173": "Black Ridge Road", "D0663": "Kane Canyon Rim",
              "D0664": "Behind the Rocks", "D0671": "Strike Ravine Jeep Trail"}
+    # Only the listed BLM section has the stated access. The adjoining road can differ.
+    signed = {"Hart Point Road": "B121", "Mail Station Road": "B138", "Mail Station Spur Road": "B158",
+              "Rustlers Cutoff": "B168", "Rustlers Spur Road": "B170", "Pole Canyon Road": "B173",
+              "Black Ridge Road": "B174", "Jail Rock Road": "B1151", "Kens Lake Road": "B175",
+              "Kane Springs Road": "B145", "Kane Creek Road": "B145"}
     named = {"Fins and Things (Daylight Only Section)", "Fins and Things (North)", "Flat Pass Trail",
              "Porcupine 4x4 Trail", "Hell's Alternate Route", "Poison Spider Overlook", "Metal Masher Alt Exit"}
     roads = {}
@@ -587,6 +592,8 @@ def moab_branches(folder):
         p = feature["properties"]
         if p.get("src") != "B" or not p.get("open") or not p.get("about"):
             continue
+        if p.get("name") in signed and p.get("id") == signed[p["name"]] and signed[p["name"]] in p["about"]:
+            roads.setdefault(p["name"], []).extend(lines(feature["geometry"]))
         if p.get("name") in named and not p.get("id"):
             roads.setdefault(p["name"], []).extend(lines(feature["geometry"]))
         number = p.get("id")
@@ -596,7 +603,7 @@ def moab_branches(folder):
     for number, paths in sorted(roads.items()):
         start, end = max((pair for line in paths for pair in zip(line, line[1:])),
                          key=lambda pair: math.dist(*pair))
-        kind = "Road or street" if number in named else "BLM route"
+        kind = "Road or street" if number in named or number in signed else "BLM route"
         rows.append([number, kind, *[round((a + b) / 2, 5) for a, b in zip(start, end)], 99])
     return rows
 

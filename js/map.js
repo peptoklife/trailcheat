@@ -4081,6 +4081,13 @@
   // BLM IDs with both open and closed sections in the Moab road inventory.
   var mixedMoabRoads = new Set(['D0585', 'D0605', 'D0608', 'D0618', 'D0622', 'D0624', 'D0625',
     'D0661', 'D1497', 'D1506', 'D1509', 'D1520', 'D1525', 'D1528']);
+  // Named pins on documented BLM sections, not the entire road.
+  var MOAB_SECTIONS = {
+    'Hart Point Road': 'B121', 'Mail Station Road': 'B138', 'Mail Station Spur Road': 'B158',
+    'Rustlers Cutoff': 'B168', 'Rustlers Spur Road': 'B170', 'Pole Canyon Road': 'B173',
+    'Black Ridge Road': 'B174', 'Jail Rock Road': 'B1151', 'Kens Lake Road': 'B175',
+    'Kane Springs Road': 'B145', 'Kane Creek Road': 'B145'
+  };
   // BLM route numbers on the Moab and La Sal road cards.
   var UTAH_ROADS = {
     b106: 'big indian road', b122: 'lockhart road', b129: 'yellow circle road', b131: 'looking glass road',
@@ -5399,6 +5406,10 @@
       if (o.a.id === 'greenriverut' && o.p[1] === 'Road or street' && /^(Hidden Canyon Rim|Hidden Cnyn Bottom)$/.test(o.p[0])) detail = ' · Some sections closed';
       if (o.a.id === 'greenriverut' && o.p[0] === 'The Pickle' && o.p[1] === 'Road or street') detail = ' · Club advises two lockers and tow points';
       if (o.a.id === 'greenriverut' && o.p[0] === 'Hidden Canyon' && o.p[1] === 'Road or street') detail = ' · Closed to motors here (BLM 2023)';
+      if (o.a.id === 'moab' && o.p[1] === 'Road or street' && destinationWeight.get(o.p) === 99 && Object.prototype.hasOwnProperty.call(MOAB_SECTIONS, o.p[0])) {
+        detail = ' · BLM ' + MOAB_SECTIONS[o.p[0]] + ' section';
+        if (MOAB_SECTIONS[o.p[0]] === 'B145') detail += ' · 4WD beyond Ledges';
+      }
       if (o.a.id === 'moab' && /^Fins and Things/.test(o.p[0])) {
         detail = o.p[0] === 'Fins and Things (Daylight Only Section)' ? ' · Daylight only' : ' · South section daylight only';
       }
