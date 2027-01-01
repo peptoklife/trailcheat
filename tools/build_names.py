@@ -186,7 +186,8 @@ PREFERRED = {
               "Brumley Loop", "Pine Ridge East", "Pine Ridge West",
               "Lower Two Mile", "Upper Two Mile", "Two Mile Connector", "Slaughter Flats Connector",
               "Brumley Ridge", "Dory Canyon Connect"},
-    "greenriverut": {"ATV Sovereign Loop Road"},
+    "greenriverut": {"ATV Sovereign Loop Road", "Navajo Arch", "Partition Arch", "Pine Tree Arch",
+                     "Dark Angel Trail", "Tunnel Arch Trail", "Fiery Furnace Viewpoint"},
 }
 TRAILS = {"Hiking trail", "Motor trail", "Motor trail, not confirmed", "Snowmobile trail", "Road or trail", "Route of several trails"}
 ROUTES = TRAILS | {"Road or street", "Motor route", "Forest road", "BLM route"}
