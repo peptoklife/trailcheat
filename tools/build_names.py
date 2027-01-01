@@ -180,6 +180,7 @@ PREFERRED = {
              "Black Canyon Overlook", "Bobbys Hole Overlook", "Browns Hole Road",
              "Behind The Rocks (loop 3)", "Eight Mile Rock", "Hatch Point Campground Road",
              "Trout Spring Road", "Tukuhnikivatz Arch Road", "Wind Whistle Overlook",
+             "B1071", "D0575", "D0658", "D1443", "D3246",
              "B121", "B138", "B145", "B158", "B168", "B170", "B174", "B175",
              "D0649", "D0650", "D1415", "D1452", "D1683", "D1822",
              "D0605", "D0625", "D1520", "D0672", "D0674", "D1416",
@@ -259,6 +260,7 @@ class OnLine:
         self.motorcycle = {}
         self.blm_ids = {}
         self.blm_guided = {}
+        self.blm_closed = {}
         for source in ("mvum_roads", "mvum_trails", "roads_added", "trails"):
             path = self.folder / (source + ".json")
             if not path.exists():
@@ -268,6 +270,8 @@ class OnLine:
                     p = feature["properties"]
                     here = (source != "trails" or bool(p.get("motor")), feature["geometry"])
                     self.all.append(here)
+                    if source == "roads_added" and p.get("src") == "B" and p.get("kind") == "closed" and p.get("id"):
+                        self.blm_closed.setdefault(plain(p["id"]), []).append(feature["geometry"])
                     if source == "roads_added" and p.get("src") == "B" and p.get("open") and p.get("id"):
                         self.blm_ids.setdefault(plain(p["id"]), []).append(feature["geometry"])
                         if p.get("about"):
@@ -614,6 +618,8 @@ def main():
                             drawn.load()
                         # Prefer a section with access guidance inside this search box.
                         point = drawn.nearest(drawn.blm_guided.get(key, []), at) or drawn.nearest(drawn.blm_ids.get(key, []), at)
+                        if name == "D3246":
+                            point = drawn.nearest(drawn.blm_closed.get(key, []), at)
                         if name == "D1700" and drawn.blm_guided.get(key):
                             # Its box midpoint falls on the gap between the two guided segments.
                             paths = [line for g in drawn.blm_guided[key] for line in lines(g)]

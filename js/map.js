@@ -4036,6 +4036,7 @@
     'copper ridge dinosaur tracksite': 'copper ridge dinosaur tracks',
     'copper ridge dinosaur tracks interpretive site': 'copper ridge dinosaur tracks',
     'dinosaur stomping grounds trail': 'dinosaur stomping ground trail',
+    'colorado river overlook road': 'd3246', 'colorado river overlook': 'd3246',
     'ten mile wash': 'tenmile wash trail', 'tenmile wash': 'tenmile wash trail',
     'ten mile canyon': 'tenmile wash trail', 'tenmile canyon': 'tenmile wash trail',
     'ten mile wash trail': 'tenmile wash trail', 'tenmile wash trail': 'tenmile wash trail',
@@ -4146,6 +4147,12 @@
         return /^(moab|greenriverut)$/.test(o.a.id) && o.name === full && o.p[1] === 'Road or street';
       });
       if (closed.length) return closed;
+    }
+    if (full === 'd3246') {
+      var overlook = matches(full, ['UT']).filter(function (o) {
+        return o.a.id === 'moab' && o.name === full && o.p[1] === 'BLM route';
+      });
+      if (overlook.length) return overlook;
     }
     var numbered = road ? 'Road or street' : /^\d/.test(text) ? 'Motor trail' : '';
     var loop = /^kids(?: east| west)?$/.test(full) || full === 'red wash no name link';
@@ -5308,6 +5315,7 @@
           detail = ' · ' + (closures[o.p[0]] ? closures[o.p[0]] + ' ' : '') + 'Closed to motors here (BLM 2023)';
         }
       }
+      if (o.a.id === 'moab' && o.p[0] === 'D3246' && o.p[1] === 'BLM route') detail = ' · Colorado River Overlook, no OHVs';
       if (fork && o.p[1] === 'ATV trail') detail = ' · North, under 50 in';
       if (fork && o.p[1] === 'Motorcycle trail') detail = ' · South, motorcycles only';
       rows.push({ o: o, at: o.p.join(), title: o.p[0] + (codes.length === 1 ? ', ' + (stateNames[codes[0]] || codes[0]) : ''),
