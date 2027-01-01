@@ -179,7 +179,8 @@ PREFERRED = {
              "Cave Trail", "Hamburger Rock Campsite Road", "White Knuckle Bypass Trail",
              "Black Canyon Overlook", "Bobbys Hole Overlook", "Browns Hole Road",
              "Behind The Rocks (loop 3)", "Eight Mile Rock", "Hatch Point Campground Road",
-             "Trout Spring Road", "Tukuhnikivatz Arch Road", "Wind Whistle Overlook"},
+             "Trout Spring Road", "Tukuhnikivatz Arch Road", "Wind Whistle Overlook",
+             "D0649", "D0650", "D1415", "D1452", "D1683", "D1822"},
     "lasal": {"Wilson Arch Road", "Island Mesa Road", "Wray Mesa Road",
               "Brumley Loop", "Pine Ridge East", "Pine Ridge West",
               "Lower Two Mile", "Upper Two Mile", "Two Mile Connector", "Slaughter Flats Connector",
@@ -233,6 +234,7 @@ class OnLine:
     def load(self):
         self.of = {}
         self.motorcycle = {}
+        self.blm_ids = {}
         for source in ("mvum_roads", "mvum_trails", "roads_added", "trails"):
             path = self.folder / (source + ".json")
             if not path.exists():
@@ -242,6 +244,8 @@ class OnLine:
                     p = feature["properties"]
                     here = (source != "trails" or bool(p.get("motor")), feature["geometry"])
                     self.all.append(here)
+                    if source == "roads_added" and p.get("src") == "B" and p.get("open") and p.get("id"):
+                        self.blm_ids.setdefault(plain(p["id"]), []).append(feature["geometry"])
                     for name in {p.get("name"), p.get("part"), p.get("also")} - {None, ""}:
                         self.of.setdefault(plain(name), []).append(here)
                         if source == "trails" and p.get("motor") and p.get("use") == "Motorcycle single track":
@@ -510,6 +514,12 @@ def main():
                     if len(at) == 4 and kind in RIDES | TRAILS:
                         point = drawn.spot(name, kind, at) or point
                     priority = label_order(name, kind)
+                    if kind == "BLM route" and key in preferred and len(at) == 4:
+                        if drawn.of is None:
+                            drawn.load()
+                        point = drawn.nearest(drawn.blm_ids.get(key, []), at)
+                        if point:
+                            priority = 22
                     if kind == "Road or street" and key in preferred and len(at) == 4:
                         # Keep a remote search pin on the documented road, even on a winding stretch.
                         if drawn.of is None:
