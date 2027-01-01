@@ -175,7 +175,9 @@ PREFERRED = {
              "Hatch Point Road", "Lockhart Road", "North Flats Road", "Rustlers Road",
              "Falls Missile", "Black Ridge To Kane Creek"},
     "lasal": {"Wilson Arch Road", "Island Mesa Road", "Wray Mesa Road",
-              "Brumley Loop", "Pine Ridge East", "Pine Ridge West"},
+              "Brumley Loop", "Pine Ridge East", "Pine Ridge West",
+              "Lower Two Mile", "Upper Two Mile", "Two Mile Connector", "Slaughter Flats Connector",
+              "Brumley Ridge", "Dory Canyon Connect"},
     "greenriverut": {"ATV Sovereign Loop Road"},
 }
 TRAILS = {"Hiking trail", "Motor trail", "Motor trail, not confirmed", "Snowmobile trail", "Road or trail", "Route of several trails"}
