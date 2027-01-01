@@ -3376,8 +3376,10 @@
     if (e.preferredLine) {
       var preferred = bare(e.preferredLine);
       var named = hits.filter(function (f) { return f.layer.type === 'line' && f.properties.name; });
-      var numbered = e.roadResult === 'id' && hits.find(function (f) {
-        return f.layer.source === 'roads_added' && f.properties.src === 'B' && bare(String(f.properties.id || '')) === preferred;
+      var numbered = (e.roadResult === 'id' || e.roadResult === 'mvum') && hits.find(function (f) {
+        var matching = e.roadResult === 'mvum' ? f.layer.source === 'mvum_trails' :
+          f.layer.source === 'roads_added' && f.properties.src === 'B';
+        return matching && bare(String(f.properties.id || '')) === preferred;
       });
       // Search may name a motorcycle trail and a road with the same name.
       if (e.preferredUse) {
@@ -4351,6 +4353,7 @@
         // on its own coordinates instead of snapping it to that trail.
         var siteResult = /^Campground, trailhead or site\b/.test(kind);
         var roadResult = /^BLM route\b/.test(kind) ? 'id' : /^Road or street\b/.test(kind) ? 'name' : null;
+        if (/^Motor trail\b/.test(kind) && /^\d+$/.test(name)) roadResult = 'mvum';
         // A road search may cover a long stretch with several access rules.
         // For a boxed result, locate the road in the selected area's data
         // first. A nearby trail or a different area's line can share its name.
@@ -4387,9 +4390,9 @@
         if (!at && !pendingWay && (roadResult || motorResult || trailUse || /^Hiking trail\b/.test(kind))) {
           // The middle of a winding trail's search box may be on a different road.
           // The short search index only has a point. Keep that fallback within a kilometre.
-          var source = roadResult ? parts.roads_added : parts.trails;
+          var source = roadResult === 'mvum' ? parts.mvum_trails : roadResult ? parts.roads_added : parts.trails;
           var lines = source && source[area];
-          if (motorResult && lines && !moved) {
+          if (motorResult && !roadResult && lines && !moved) {
             // A generic motor result can be a classified trail or a state line
             // with no class. Use its own record, even beside a same-name road.
             lines = lines.filter(function (f) { return f.properties.motor; });
@@ -4493,8 +4496,9 @@
     if (!features && !ids.length) return null;
     (features || ask([[0, 0], [w, h]], ids)).forEach(function (f) {
       if (!roadResult && ![f.properties.name, f.properties.also, f.properties.part].some(function (n) { return n && bare(n) === bare(name); })) return;      // Gemini Bridges is BLM's "Area 1788" there
-      if (roadResult && !features && f.layer.source !== 'roads_added') return;
-      if (roadResult && (f.properties.off || bare(String(f.properties[roadResult] || '')) !== bare(name))) return;
+      if (roadResult && !features && f.layer.source !== (roadResult === 'mvum' ? 'mvum_trails' : 'roads_added')) return;
+      var field = roadResult === 'mvum' ? 'id' : roadResult;
+      if (field && (f.properties.off || bare(String(f.properties[field] || '')) !== bare(name))) return;
       if (roadResult === 'id' && f.properties.src !== 'B') return;
       if (trailUse && (!features && f.layer.source !== 'trails' || !fitsTrailUse(f.properties, trailUse))) return;
       var g = f.geometry, lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
@@ -4543,31 +4547,33 @@
     // The quick state index has a single rounded point for a trailhead.
     var site = p[1] === 'Campground, trailhead or site' && (grouped || p.length === 4 && /trailhead/i.test(p[0]));
     var road = p[1] === 'BLM route' && grouped;
-    if (!site && !road) return goResult(p, area);
-    var source = site ? 'sites' : 'roads_added';
+    var trail = p[1] === 'Motor trail' && grouped && /^\d+$/.test(p[0]);
+    if (!site && !road && !trail) return goResult(p, area);
+    var source = site ? 'sites' : road ? 'roads_added' : 'mvum_trails';
     var features = parts[source] && parts[source][area];
-    if (features) return goFeature(p, area, features, site);
+    if (features) return goFeature(p, area, features, source);
     // A remote search can reach the planner before this area's layers load.
     var a = AREAS && AREAS.find(function (item) { return item.id === area; });
     if (!a || a.files.indexOf(source) < 0) return goResult(p, area);
     var lookup = placeLookup = new AbortController();
-    findNote.textContent = site ? 'Finding the site…' : 'Finding the road…';
+    findNote.textContent = site ? 'Finding the site…' : trail ? 'Finding the trail…' : 'Finding the road…';
     readLayer(a, source, lookup.signal).then(function (d) {
       if (placeLookup !== lookup) return;
       placeLookup = null;
-      goFeature(p, area, d.features, site);
+      goFeature(p, area, d.features, source);
     }, function () {
       if (placeLookup !== lookup) return;
       placeLookup = null;
       findNote.textContent = 'Could not locate this place. Check your signal and try again.';
     });
   }
-  function goFeature(p, area, features, site) {
+  function goFeature(p, area, features, source) {
     var box = p.length === 6 ? p.slice(2, 6) : null;
     var center = new maplibregl.LngLat(box ? (p[2] + p[4]) / 2 : p[2], box ? (p[3] + p[5]) / 2 : p[3]);
-    var point = site ? closestSiteInBox(features, p[0], box, center) : onLine(center, p[0], null, features, box, 'id');
+    var point = source === 'sites' ? closestSiteInBox(features, p[0], box, center) :
+      onLine(center, p[0], null, features, box, source === 'mvum_trails' ? 'mvum' : 'id');
     if (!point) {
-      findNote.textContent = site ? 'No matching site in this area. Try a different result.' : 'No matching road in this area. Try a different result.';
+      findNote.textContent = 'No matching place in this area. Try a different result.';
       return;
     }
     goResult([p[0], p[1], point.lng, point.lat], area);
