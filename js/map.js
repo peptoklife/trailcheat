@@ -5342,6 +5342,7 @@
     applyBase: function () { if (ready) applyBase(); },      // js/stand.js: as it starts and ends
     embed: EMBED, busy: false, actions: [], bars: {}, lines: {}, addMark: addMark, flatBounds: flatBounds, firstOverlay: firstOverlay,
     src: src, held: function (name) { return held[name] && held[name].features; },
+    sectionNotice: sectionNotice,
     who: WHO, copied: copied, snowFrom: snowFrom, SNOW_CHECK: SNOW_CHECK, VIA: VIA, doubted: VEHICLES.doubted, doubtWords: doubtWords, RUBICON: RUBICON, isRubicon: isRubicon,        // js/files.js
     directoryPending: function () { return !AREAS || !!cells; },
     // The American states a spot lies in, or that these lines come through (js/permits.js). In a square on a border the line between the states decides
