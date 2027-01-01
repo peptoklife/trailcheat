@@ -146,6 +146,10 @@ for (const quick of [false, true]) {
         rows.map(o => o.p[1]).sort().join() !== 'ATV trail,Motorcycle trail') throw new Error('Wrong sections for ' + text);
   }
   for (const [text, name, area] of [
+    ['Dellenbaugh Tunnel Trail', 'Dellenbaugh Tunnel Foot Trail', 'moab'],
+    ['Lower Gemini Bridges', 'Lower Gemini Bridges Trail', 'moab'],
+    ['Anticline Overlook Trail', 'Anticline Overlook', 'moab'],
+    ['Jewell Tibbets Arch Trail', 'Jewel Tibbets Arch', 'moab'],
     ['Mill Canyon Dinosaur Tracks', 'Dinosaur Tracks', 'greenriverut'],
     ['Mill Canyon Bone Trail', 'Dinosaur Bone', 'greenriverut'],
     ['Dinosaur Bone Hiking Trail', 'Dinosaur Bone', 'greenriverut'],

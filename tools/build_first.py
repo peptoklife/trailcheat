@@ -103,7 +103,9 @@ def write(areas, towns, famous):
     candidates_all = candidates(areas, towns, famous)
     # Add these routes after the state allocation so they do not displace
     # the last parks in a state with a short list.
-    priority = {"moab": {"Grand View Viewpoint", "Red Lake Canyon"},
+    priority = {"moab": {"Grand View Viewpoint", "Red Lake Canyon",
+                         "Dellenbaugh Tunnel Foot Trail", "Lower Gemini Bridges Trail",
+                         "Anticline Overlook", "Jewel Tibbets Arch"},
                 "greenriverut": {"Primitive Loop", "Broken Arch Connector",
                                  "Sand Dune and Broken Arch Access", "Windows Sand Loop", "Dinosaur Tracks", "Dinosaur Bone",
                                  "Copper Ridge Dinosaur Tracks", "Dinosaur Stomping Ground Trail"}}
