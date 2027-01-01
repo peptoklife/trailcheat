@@ -4039,6 +4039,9 @@
     kle1: 'kids east', klw1: 'kids west', rwl1: 'red wash no name link',
     'kids loop east': 'kids east', 'kids loop west': 'kids west', 'kids loop': 'kids'
   };
+  // BLM IDs with both open and closed sections in the Moab road inventory.
+  var mixedMoabRoads = new Set(['D0585', 'D0605', 'D0608', 'D0618', 'D0622', 'D0624', 'D0625',
+    'D0661', 'D1497', 'D1506', 'D1509', 'D1520', 'D1525', 'D1528']);
   // BLM route numbers on the Moab and La Sal road cards.
   var UTAH_ROADS = {
     b106: 'big indian road', b122: 'lockhart road', b129: 'yellow circle road', b131: 'looking glass road',
@@ -5229,8 +5232,10 @@
     if (!skiAt) rows = rows.concat(ski);
     found.forEach(function (o, i) {              // which side of a border a name is on is not in the lists: then both states are given
       var area = o.a.name.split(/,| \(/)[0], codes = o.a.states || [];
+      // The search list can arrive before the roads needed for sectionNotice.
+      var mixed = o.a.id === 'moab' && mixedMoabRoads.has(o.p[0]);
       rows.push({ o: o, at: o.p.join(), title: o.p[0] + (codes.length === 1 ? ', ' + (stateNames[codes[0]] || codes[0]) : ''),
-        sub: o.p[1] + (area === o.p[0] ? '' : ', ' + area + ' area') + (codes.length > 1 ? ' (' + codes.join(' or ') + ')' : ''), act: function () { go(o.p, o.a.id); } });
+        sub: o.p[1] + (mixed ? ' · Some sections closed' : '') + (area === o.p[0] ? '' : ', ' + area + ' area') + (codes.length > 1 ? ' (' + codes.join(' or ') + ')' : ''), act: function () { go(o.p, o.a.id); } });
       if (i + 1 === skiAt) rows = rows.concat(ski);
     });
     // An area title can be absent from the town and landmark lists. Keep a

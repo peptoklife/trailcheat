@@ -14,6 +14,16 @@ const root = path.join(__dirname, '..'), read = n => JSON.parse(fs.readFileSync(
 const cut = (from, to) => src.slice(src.indexOf(from), src.indexOf(to));
 const AREAS = read('areas'), towns = read('towns'), highlights = read('famous'), landmarks = read('names'), weights = new WeakMap(), middle = { lng: -118.4175, lat: 44.8097 };
 for (const rows of Object.values(highlights)) for (const row of rows) if (row.length === 5) weights.set(row, row.pop());
+// A warning in the short list has to agree with the mapped BLM sections.
+const open = new Set(), closed = new Set();
+for (const {properties: p} of read('moab/roads_added').features) {
+  const id = p.id || p.name;
+  if (p.src !== 'B' || !/^[BD][0-9]{3,4}$/.test(id)) continue;
+  if (p.open) open.add(id);
+  if (p.kind === 'closed') closed.add(id);
+}
+const mixed = src.match(/var mixedMoabRoads = new Set[(]([^]*?)[)];/)[1].match(/[BD][0-9]{3,4}/g);
+if (mixed.sort().join() !== [...closed].filter(id => open.has(id)).sort().join()) throw new Error('Mixed Moab roads changed');
 const S = new Function('AREAS', 'towns', 'highlights', 'landmarks', 'lists', 'map', 'destinationWeight', 'drawn',
   src.match(/var RANK = \{[^\n]+/)[0] + cut('var stateNames = {', 'var browseHead') + cut('function keepBest(', 'function byDistance(') + cut('function placeQuery(', 'function mark(') + take('skiPlace') +
   'return { placesFor, withOther, otherName, instead, skiPlace };')(AREAS, towns, highlights, landmarks, {}, { getCenter: () => middle }, weights, { rows: [] });
@@ -134,7 +144,8 @@ for (const quick of [false, true]) {
     if (rows.length !== expected.length || rows.some((o, i) => o.a.id !== area || o.p[1] !== kind || o.p[0] !== expected[i]))
       throw new Error('Wrong BLM sections for ' + text);
   }
-  for (const id of ['D0579', 'D0610', 'D1176', 'D1762', 'D1771', 'D1841',
+  for (const id of ['D0605', 'D0625', 'D1520', 'D0672', 'D0674', 'D1416', 'D1645', 'D1813', 'D1818', 'D1825', 'D1840', 'D0684',
+    'D0579', 'D0610', 'D1176', 'D1762', 'D1771', 'D1841',
     'D0646', 'D0651', 'D1447', 'D1449', 'D1594', 'D1669', 'D1706', 'D1710', 'D1758', 'D1761', 'D2445', 'D2447',
     'D0612', 'D0615', 'D0680', 'D1346', 'D1400', 'D1509', 'D1510', 'D1515', 'D1629', 'D1649',
     'D1660', 'D1670', 'D1671', 'D1672', 'D1769', 'D1797', 'D1810', 'D1811', 'D1816', 'D1817',

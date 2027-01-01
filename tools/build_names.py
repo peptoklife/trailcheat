@@ -182,12 +182,16 @@ PREFERRED = {
              "Trout Spring Road", "Tukuhnikivatz Arch Road", "Wind Whistle Overlook",
              "B121", "B138", "B145", "B158", "B168", "B170", "B174", "B175",
              "D0649", "D0650", "D1415", "D1452", "D1683", "D1822",
+             "D0605", "D0625", "D1520", "D0672", "D0674", "D1416",
+             "D1645", "D1813", "D1818", "D1825", "D1840", "D0684",
              "D0579", "D0610", "D1176", "D1762", "D1771", "D1841",
              "D0646", "D0651", "D1447", "D1449", "D1594", "D1669",
              "D1706", "D1710", "D1758", "D1761", "D2445", "D2447",
              "D0612", "D0615", "D0680", "D1346", "D1400", "D1509", "D1510", "D1515",
              "D1629", "D1649", "D1660", "D1670", "D1671", "D1672", "D1769", "D1797",
              "D1810", "D1811", "D1816", "D1817", "D1850", "D2499", "D2740",
+             "D0605", "D0625", "D1520", "D0672", "D0674", "D1416",
+             "D1645", "D1813", "D1818", "D1825", "D1840", "D0684",
              "D0579", "D0610", "D1176", "D1762", "D1771", "D1841",
              "Five Hole/Collonade Arch", "Trough Springs Canyon", "Mill Creek Canyon",
              "Grand View Viewpoint", "Red Lake Canyon"},
@@ -247,6 +251,7 @@ class OnLine:
         self.of = {}
         self.motorcycle = {}
         self.blm_ids = {}
+        self.blm_guided = {}
         for source in ("mvum_roads", "mvum_trails", "roads_added", "trails"):
             path = self.folder / (source + ".json")
             if not path.exists():
@@ -258,6 +263,8 @@ class OnLine:
                     self.all.append(here)
                     if source == "roads_added" and p.get("src") == "B" and p.get("open") and p.get("id"):
                         self.blm_ids.setdefault(plain(p["id"]), []).append(feature["geometry"])
+                        if p.get("about"):
+                            self.blm_guided.setdefault(plain(p["id"]), []).append(feature["geometry"])
                     for name in {p.get("name"), p.get("part"), p.get("also")} - {None, ""}:
                         self.of.setdefault(plain(name), []).append(here)
                         if source == "trails" and p.get("motor") and p.get("use") == "Motorcycle single track":
@@ -564,7 +571,8 @@ def main():
                     if kind == "BLM route" and key in preferred and len(at) == 4:
                         if drawn.of is None:
                             drawn.load()
-                        point = drawn.nearest(drawn.blm_ids.get(key, []), at)
+                        # Prefer a section with access guidance inside this search box.
+                        point = drawn.nearest(drawn.blm_guided.get(key, []), at) or drawn.nearest(drawn.blm_ids.get(key, []), at)
                         if point:
                             priority = 22
                     if kind == "Road or street" and key in preferred and len(at) == 4:
