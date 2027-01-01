@@ -201,6 +201,16 @@ for (const quick of [false, true]) {
     const row = look(text)[0];
     if (!row || row.a.id !== area || row.p[0] !== name || row.p[1] !== 'Hiking trail') throw new Error('Wrong hike for ' + text);
   }
+  for (const [text, name] of [["Ken's Lake Campground", 'Kens Lake Recreation Site'],
+                              ['Hatch Point Campground', 'Hatch Point Campground'],
+                              ['Windwhistle Campground', 'Windwhistle Campground'],
+                              ['Moonflower Canyon Camping Area', 'Moonflower Canyon Camping Area'],
+                              ['Juniper Campground, Utah', 'Juniper Campground'],
+                              ...Array.from('ABCDEFG', letter => ['Sand Flats Campground ' + letter, 'Sand Flats Recreation Area CG ' + letter])]) {
+    const row = look(text)[0];
+    if (!row || row.a.id !== 'moab' || row.p[0] !== name || row.p[1] !== 'Campground, trailhead or site')
+      throw new Error('Missing Moab site for ' + text);
+  }
   for (const name of ['Amasa Back Trailhead', 'Coyote Canyon Rock Crawling Area', 'Elephant Hill Trailhead',
                       'Grandstaff Canyon Camping Area-Trailhead', 'Mill Creek-Power Dam Trailhead',
                       'Moab Brand Trails Trailhead', 'Moab Paved Path Trailhead', 'Navajo Rocks Trailhead',

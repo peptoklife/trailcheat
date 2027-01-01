@@ -2205,7 +2205,11 @@
       row(el, 'Note', 'It may be closed, full, or need a reservation or a fee: check before you go, and obey the signs.');
     } else if (s === 'sites') {
       h.textContent = p.name;
-      row(el, 'What', LEGEND[p.icon] && LEGEND[p.icon].label);
+      var siteType = LEGEND[p.icon] && LEGEND[p.icon].label;
+      if (p.icon === 'siteCamp' && p.url === 'https://www.blm.gov/visit/moonflower-canyon') siteType = 'Day use · Check before camping';
+      if (p.icon === 'siteCamp' && /^(Hatch Point|Windwhistle) Campground$/.test(p.name) &&
+          p.status && p.status.indexOf('No motorhomes or trailers') >= 0) siteType = 'Campground';
+      row(el, 'What', siteType);
       row(el, 'Status', p.status);
       row(el, 'Boats', p.boat);
       row(el, 'On', p.on);
@@ -4119,6 +4123,9 @@
   }
   function otherName(text) {
     var q = bare(text).replace(/^the (?=.)/, '');
+    if (/^kens lake (?:campground|camping)(?: (?:ut|utah))?$/.test(q)) return 'kens lake recreation site';
+    var camp = /^sand flats (?:recreation area )?(?:campground|camp|cg) ([a-g])(?: (?:ut|utah))?$/.exec(q);
+    if (camp) return 'sand flats recreation area cg ' + camp[1];
     var road = roadNumber(q);
     if (road) return UTAH_ROADS[road] || '';
     var number = /^(\d+)(?: (?:ut|utah))?$/.exec(q);
@@ -4177,6 +4184,12 @@
         return o.a.id === 'moab' && o.name === full && o.p[1] === 'Road or street';
       });
       if (namedRoad.length) return namedRoad;
+    }
+    if (full === 'kens lake recreation site' || /^sand flats recreation area cg [a-g]$/.test(full)) {
+      var camp = matches(full, ['UT']).filter(function (o) {
+        return o.a.id === 'moab' && o.name === full && o.p[1] === 'Campground, trailhead or site';
+      });
+      if (camp.length) return camp.concat(own.filter(function (o) { return o.p[1] !== 'Campground, trailhead or site' || o.a.id !== 'moab'; }));
     }
     if (full === 'd3246') {
       var overlook = matches(full, ['UT']).filter(function (o) {
@@ -4518,6 +4531,10 @@
   // Use the same wording on the search row, the nearby list and the first pin.
   function searchLabel(area, name, kind) {
     if (kind === 'Campground, trailhead or site' && area === 'moab') {
+      if (name === 'Kens Lake Recreation Site') return 'Campground · Reserve Loop A, Loop B first come';
+      if (name === 'Hatch Point Campground' || name === 'Windwhistle Campground') return 'Campground · No trailers or motorhomes';
+      if (name === 'Moonflower Canyon Camping Area') return 'Day use · Check before camping';
+      if (name === 'Juniper Campground' || /^Sand Flats Recreation Area CG [A-G]$/.test(name)) return 'Campground · Bring water';
       if (name === 'Coyote Canyon Rock Crawling Area') return 'Permit only · No ATVs or UTVs · Closed Dec 1–Feb 15';
       if (name === 'Elephant Hill Trailhead') return 'Trailhead · Permit to drive past, no OHVs';
       if (/^White Rim (?:\(Horse Thief\) )?Trailhead$/.test(name)) return 'Trailhead · White Rim Road requires permit, no OHVs';
@@ -4780,9 +4797,9 @@
   function go(p, area) {
     cancelPlaceLookup();
     var grouped = p.length === 6 && (p[2] !== p[4] || p[3] !== p[5]);
-    // The quick state index has a single rounded point for a trailhead.
+    // The quick state index has a single rounded point for a trailhead or campground.
     var site = p[1] === 'Campground, trailhead or site' && (grouped || p.length === 4 &&
-      (/trailhead/i.test(p[0]) || area === 'moab' && p[0] === 'Coyote Canyon Rock Crawling Area'));
+      (/trailhead|campground/i.test(p[0]) || area === 'moab' && /^(Coyote Canyon Rock Crawling Area|Kens Lake Recreation Site|Moonflower Canyon Camping Area|Sand Flats Recreation Area CG [A-G])$/.test(p[0])));
     var road = p[1] === 'BLM route' && grouped;
     var trail = p[1] === 'Motor trail' && grouped && /^\d+$/.test(p[0]);
     if (!site && !road && !trail) return goResult(p, area);
