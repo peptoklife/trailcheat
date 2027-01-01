@@ -4081,8 +4081,15 @@
   }
   function withOther(text, own) {
     var full = otherName(text);
-    if (!full) return own;
     var road = roadNumber(text);
+    if (!full && road) {
+      // A BLM number can have its own pin without a separate road-name alias.
+      var sections = matches(road, ['UT']).filter(function (o) {
+        return o.p[1] === 'BLM route' && o.name === road;
+      });
+      if (sections.length) return sections;
+    }
+    if (!full) return own;
     var numbered = road ? 'Road or street' : /^\d/.test(text) ? 'Motor trail' : '';
     var loop = /^kids(?: east| west)?$/.test(full) || full === 'red wash no name link';
     var greenRiver = /^(?:dead cow motorcycle trail|dead cow cutoff|stone figure|oil well wash)$/.test(full);

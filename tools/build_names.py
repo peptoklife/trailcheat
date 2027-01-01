@@ -180,6 +180,7 @@ PREFERRED = {
              "Black Canyon Overlook", "Bobbys Hole Overlook", "Browns Hole Road",
              "Behind The Rocks (loop 3)", "Eight Mile Rock", "Hatch Point Campground Road",
              "Trout Spring Road", "Tukuhnikivatz Arch Road", "Wind Whistle Overlook",
+             "B121", "B138", "B145", "B158", "B168", "B170", "B174", "B175",
              "D0649", "D0650", "D1415", "D1452", "D1683", "D1822",
              "D0579", "D0610", "D1176", "D1762", "D1771", "D1841",
              "D0646", "D0651", "D1447", "D1449", "D1594", "D1669",

@@ -143,6 +143,13 @@ for (const quick of [false, true]) {
     if (!rows.length || rows.some(o => o.a.id !== 'moab' || o.p[0] !== id || o.p[1] !== 'BLM route'))
       throw new Error('Wrong BLM road for ' + id);
   }
+  for (const id of ['B121', 'B138', 'B145', 'B158', 'B168', 'B170', 'B174', 'B175']) {
+    for (const text of [id, 'BLM ' + id[0] + '-' + id.slice(1) + ', Utah']) {
+      const rows = look(text);
+      if (!rows.length || rows[0].a.id !== 'moab' || rows.some(o => o.p[0] !== id || o.p[1] !== 'BLM route'))
+        throw new Error('Wrong BLM road for ' + text);
+    }
+  }
   const loop = look("Kids Loop").slice(0, 2).map(o => o.p[0]).sort();
   if (loop.join('|') !== "Kid's East|Kid's West") throw new Error('Missing Kid’s Loop sections');
   for (const [text, box, want, area] of skis) {
