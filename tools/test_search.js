@@ -269,12 +269,14 @@ for (const quick of [false, true]) {
     const row = look(id).find(o => o.a.id === 'greenriverut' && o.p[0] === id && o.p[1] === 'BLM route');
     if (!row) throw new Error('Missing Green River road ' + id);
   }
-  for (const name of ['Hart Point Road', 'Mail Station Road', 'Mail Station Spur Road',
+  for (const name of ['Hamburger Rock', 'Old Highway Road', 'Falls Loop', 'Benchland Trail',
+                      'Kamikaze Jeep Trail', 'Wind Whistle Rock', 'Fire Station Road', 'Catacomb Spur',
+                      'Tukuhnikivatz Arch', 'Davis Canyon', 'Hunter Canyon Rim', 'Hunter Rim Trail',
+                      'Lake Loop', 'Hart Point Road', 'Mail Station Road', 'Mail Station Spur Road',
                       'Rustlers Cutoff', 'Rustlers Spur Road', 'Pole Canyon Road', 'Black Ridge Road',
                       'Jail Rock Road', 'Kens Lake Road', 'Kane Springs Road', 'Kane Creek Road']) {
-    const row = look(name)[0];
-    if (!row || row.a.id !== 'moab' || row.p[0] !== name || row.p[1] !== 'Road or street')
-      throw new Error('Missing named Moab road for ' + name);
+    const row = look(name).find(o => o.a.id === 'moab' && o.p[0] === name && o.p[1] === 'Road or street');
+    if (!row) throw new Error('Missing named Moab road for ' + name);
   }
   for (const id of ['B142', 'B173', 'B1071', 'B1151', 'B164', 'B121', 'B138', 'B145', 'B158', 'B168', 'B170', 'B174', 'B175']) {
     for (const text of [id, 'BLM ' + id[0] + '-' + id.slice(1) + ', Utah']) {

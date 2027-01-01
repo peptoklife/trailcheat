@@ -581,7 +581,11 @@ def moab_branches(folder):
     names = {"B142": "Shafer Trail", "B173": "Black Ridge Road", "D0663": "Kane Canyon Rim",
              "D0664": "Behind the Rocks", "D0671": "Strike Ravine Jeep Trail"}
     # Only the listed BLM section has the stated access. The adjoining road can differ.
-    signed = {"Hart Point Road": "B121", "Mail Station Road": "B138", "Mail Station Spur Road": "B158",
+    signed = {"Hamburger Rock": "D1176", "Old Highway Road": "D1700", "Falls Loop": "D1762",
+              "Benchland Trail": "D0646", "Kamikaze Jeep Trail": "D1506", "Wind Whistle Rock": "D1416",
+              "Fire Station Road": "D0680", "Catacomb Spur": "D1840", "Tukuhnikivatz Arch": "D1683",
+              "Davis Canyon": "D1443", "Hunter Canyon Rim": "D1825", "Hunter Rim Trail": "D1825",
+              "Lake Loop": "D1761", "Hart Point Road": "B121", "Mail Station Road": "B138", "Mail Station Spur Road": "B158",
               "Rustlers Cutoff": "B168", "Rustlers Spur Road": "B170", "Pole Canyon Road": "B173",
               "Black Ridge Road": "B174", "Jail Rock Road": "B1151", "Kens Lake Road": "B175",
               "Kane Springs Road": "B145", "Kane Creek Road": "B145"}

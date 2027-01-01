@@ -4083,7 +4083,11 @@
     'D0661', 'D1497', 'D1506', 'D1509', 'D1520', 'D1525', 'D1528']);
   // Named pins on documented BLM sections, not the entire road.
   var MOAB_SECTIONS = {
-    'Hart Point Road': 'B121', 'Mail Station Road': 'B138', 'Mail Station Spur Road': 'B158',
+    'Hamburger Rock': 'D1176', 'Old Highway Road': 'D1700', 'Falls Loop': 'D1762',
+    'Benchland Trail': 'D0646', 'Kamikaze Jeep Trail': 'D1506', 'Wind Whistle Rock': 'D1416',
+    'Fire Station Road': 'D0680', 'Catacomb Spur': 'D1840', 'Tukuhnikivatz Arch': 'D1683',
+    'Davis Canyon': 'D1443', 'Hunter Canyon Rim': 'D1825', 'Hunter Rim Trail': 'D1825',
+    'Lake Loop': 'D1761', 'Hart Point Road': 'B121', 'Mail Station Road': 'B138', 'Mail Station Spur Road': 'B158',
     'Rustlers Cutoff': 'B168', 'Rustlers Spur Road': 'B170', 'Pole Canyon Road': 'B173',
     'Black Ridge Road': 'B174', 'Jail Rock Road': 'B1151', 'Kens Lake Road': 'B175',
     'Kane Springs Road': 'B145', 'Kane Creek Road': 'B145'
@@ -5408,6 +5412,8 @@
       if (o.a.id === 'greenriverut' && o.p[0] === 'Hidden Canyon' && o.p[1] === 'Road or street') detail = ' · Closed to motors here (BLM 2023)';
       if (o.a.id === 'moab' && o.p[1] === 'Road or street' && destinationWeight.get(o.p) === 99 && Object.prototype.hasOwnProperty.call(MOAB_SECTIONS, o.p[0])) {
         detail = ' · BLM ' + MOAB_SECTIONS[o.p[0]] + ' section';
+        if (mixedMoabRoads.has(MOAB_SECTIONS[o.p[0]])) detail += ' · Some sections closed';
+        if (o.p[0] === 'Hamburger Rock' || o.p[0] === 'Davis Canyon') detail += ' · No OHVs in Canyonlands';
         if (MOAB_SECTIONS[o.p[0]] === 'B145') detail += ' · 4WD beyond Ledges';
       }
       if (o.a.id === 'moab' && /^Fins and Things/.test(o.p[0])) {
