@@ -478,7 +478,12 @@ def blm_trail_numbers(folder):
     routes = {}
     for feature in json.loads((folder / "trails.json").read_text())["features"]:
         p = feature["properties"]
-        if p.get("src") != "B" or not p.get("motor") or p.get("use") not in ("ATV trail", "UTV trail"):
+        if p.get("src") != "B" or not p.get("motor"):
+            continue
+        if p.get("use") == "Motorcycle single track" and p.get("name") in ("Dead Cow Motorcycle Trail", "Dead Cow Cutoff"):
+            routes.setdefault((p["name"], "Motorcycle trail"), []).extend(lines(feature["geometry"]))
+            continue
+        if p.get("use") not in ("ATV trail", "UTV trail"):
             continue
         match = re.match(r"BLM route (SD\d{4})\b", p.get("about", ""))
         if not match:
@@ -489,7 +494,10 @@ def blm_trail_numbers(folder):
         # Pick the middle of the longest segment, clear of any junction.
         start, end = max((pair for line in paths for pair in zip(line, line[1:])),
                          key=lambda pair: math.dist(*pair))
-        yield [number, kind, *[round((a + b) / 2, 5) for a, b in zip(start, end)], 100]
+        row = [number, kind, *[round((a + b) / 2, 5) for a, b in zip(start, end)]]
+        if kind != "Motorcycle trail":
+            row.append(100)
+        yield row
 
 
 def main():

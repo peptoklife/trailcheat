@@ -104,6 +104,13 @@ for (const quick of [false, true]) {
     const row = look(text).find(o => o.a.id === area && o.p[0].toLowerCase() === text.toLowerCase());
     if (!row || row.p[1] !== 'Bicycle trail') throw new Error('Wrong trail type for ' + text);
   }
+  for (const [text, name, kind] of [
+    ['DC2', 'Dead Cow Motorcycle Trail', 'Motorcycle trail'], ['BLM DC-3, Utah', 'Dead Cow Cutoff', 'Motorcycle trail'],
+    ['Stone Figures', 'Stone Figure', 'ATV trail'], ['Oil Well Wash Road', 'Oil Well Wash', 'ATV trail']
+  ]) {
+    const row = look(text, [-110.075, 38.735])[0];
+    if (!row || row.a.id !== 'greenriverut' || row.p[0] !== name || row.p[1] !== kind) throw new Error('Wrong route for ' + text);
+  }
   const loop = look("Kids Loop").slice(0, 2).map(o => o.p[0]).sort();
   if (loop.join('|') !== "Kid's East|Kid's West") throw new Error('Missing Kid’s Loop sections');
   for (const [text, box, want, area] of skis) {

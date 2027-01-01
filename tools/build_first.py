@@ -103,7 +103,8 @@ def write(areas, towns, famous):
     # Search resolves these BLM numbers to their named trails. Add the
     # targets after regional selection to keep the existing state mix.
     for row in famous.get("greenriverut", []):
-        if row[0] in ("Kid's East", "Kid's West", "Red Wash-No Name Link"):
+        if row[0] in ("Kid's East", "Kid's West", "Red Wash-No Name Link", "Dead Cow Motorcycle Trail",
+                      "Dead Cow Cutoff", "Oil Well Wash", "Stone Figure", "North Fork 10 Mile Wash", "Brian's Trail"):
             entry = ("greenriverut", row[:4])
             if entry not in rows:
                 rows.append(entry)

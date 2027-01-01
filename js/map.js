@@ -4030,6 +4030,8 @@
     'clingmans dome': 'kuwohi', bwca: 'boundary waters canoe area wilderness', bwcaw: 'boundary waters canoe area wilderness', jmt: 'john muir trail', pct: 'pacific crest trail',
     koh: 'king of the hammers', isdra: 'imperial sand dunes recreation area',
     'five hole arch': 'five hole collonade arch', 'dellenbaugh tunnel foot trail': 'dellenbaugh tunnel',
+    dc2: 'dead cow motorcycle trail', dc3: 'dead cow cutoff',
+    'stone figures': 'stone figure', 'oil well wash road': 'oil well wash',
     kle1: 'kids east', klw1: 'kids west', rwl1: 'red wash no name link',
     'kids loop east': 'kids east', 'kids loop west': 'kids west', 'kids loop': 'kids'
   };
@@ -4057,6 +4059,8 @@
     if (road) return UTAH_ROADS[road] || '';
     var number = /^(\d+)(?: (?:ut|utah))?$/.exec(q);
     if (number) return LASAL_TRAILS[number[1]] || '';
+    q = q.replace(/^(?:blm )?d ?c ?([23])(?: (?:ut|utah))?$/, 'dc$1')
+      .replace(/^(stone figures|oil well wash road)(?: (?:ut|utah))$/, '$1');
     q = q.replace(/^(?:blm )?(k ?l ?[ew]|r ?w ?l) *1(?: (?:ut|utah))?$/, function (_, code) {
       return code.replace(/ /g, '') + '1';
     }).replace(/^(kids loop(?: east| west)?)(?: (?:ut|utah))$/, '$1');
@@ -4068,7 +4072,9 @@
     var road = roadNumber(text);
     var numbered = road ? 'Road or street' : /^\d/.test(text) ? 'Motor trail' : '';
     var loop = /^kids(?: east| west)?$/.test(full) || full === 'red wash no name link';
-    var theirs = matches(full, numbered || loop ? ['UT'] : null).filter(function (o) {
+    var greenRiver = /^(?:dead cow motorcycle trail|dead cow cutoff|stone figure|oil well wash)$/.test(full);
+    var theirs = matches(full, numbered || loop || greenRiver ? ['UT'] : null).filter(function (o) {
+      if (greenRiver) return o.a.id === 'greenriverut' && o.name === full && /^(Motorcycle|ATV) trail$/.test(o.p[1]);
       if (loop) return o.a.id === 'greenriverut' && (o.name === full || full === 'kids' && /^kids (east|west)$/.test(o.name));
       return o.s < 10 && (!numbered || o.p[1] === numbered);
     }).slice(0, 5);
@@ -4084,7 +4090,7 @@
     });
     // A nearby numbered fragment can lack the road card's access guidance.
     // Keep its separate result, but put the documented road first.
-    var here = numbered ? [] : own.filter(function (o) { return o.s < 10 && o.same && o.near; });      // a summit of that name beside the visitor stays first
+    var here = numbered || greenRiver && theirs.length ? [] : own.filter(function (o) { return o.s < 10 && o.same && o.near; });      // a summit of that name beside the visitor stays first
     return here.concat(theirs, own.filter(function (o) { return here.indexOf(o) < 0 && !theirs.some(function (t) { return t.p === o.p; }); })).slice(0, 40);
   }
   // How many letters are wrong, left out, too many or swapped. most: farther than that is all the same
