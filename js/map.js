@@ -2056,6 +2056,20 @@
     return p;
   }
 
+  // A BLM route number can cover open and closed sections in the same area.
+  function sectionNotice(p, at) {
+    var id = p.id || p.name;
+    if (!at || !p.open || p.src !== 'B' || !/^[BD]\d{3,4}$/.test(id)) return '';
+    var closed = atPoint(at).some(function (a) {
+      var roads = parts.roads_added && parts.roads_added[a.id];
+      return roads && roads.some(function (f) {
+        var other = f.properties;
+        return other.src === 'B' && other.kind === 'closed' && (other.id || other.name) === id;
+      });
+    });
+    return closed ? 'BLM marks other sections of ' + id + ' closed to motor vehicles. Check each section before riding.' : '';
+  }
+
   function describe(f, land, at, props) {
     var p = props || f.properties || {}, el = document.createElement('div');
     el.className = 'pop';
@@ -2140,6 +2154,7 @@
       if ((p.privateSpot || p.unknownSpot) && !called) called = 'Check access here. BLM lists the nearby road as open.';
       var status = row(el, 'Status', called || (p.open ? VEHICLES.openStatus(p, limits.length) : VIA[p.via] ? 'Part of a route BLM lists as open' + (p.via === 'B' ? ', but no record for this piece' : ', but not listed open here') : /^Park rule/.test(p.note || '') && p.kind === 'other' ? 'Road in a national park, status unknown' : p.kind === 'closed' && /closed to (public )?motor vehicles/.test(p.note || '') ? 'Closed to motor vehicles' : ROAD_KIND[p.kind] || ROAD_KIND.other));
       if (!called && !p.note && !p.by && !p.off && !p.differs && !p.via && !p.open && p.kind === 'other') el._roadStatus = status;
+      row(el, 'Other sections', sectionNotice(p, at));
       limits.forEach(function (r) { machine(el, r[0], r[1], r[2]); });
       if (p.privateSpot) row(el, 'Why', 'The land record shows private property at this spot. Check signs and ask before crossing.');
       else if (p.unknownSpot) row(el, 'Why', 'No land record here. Check the signs and ask before crossing.');
