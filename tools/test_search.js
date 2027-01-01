@@ -282,7 +282,13 @@ for (const quick of [false, true]) {
     if (!row || row.a.id !== 'moab' || row.p[0] !== name || row.p[1] !== 'Road or street')
       throw new Error('Wrong Moab approach for ' + text);
   }
-  for (const name of ['Strike Ravine', 'Strike Ravine Jeep Trail', 'Kane Creek Canyon Trail Entrance',
+  for (const name of ['Needles Overlook', 'Canyonlands Overlook']) {
+    if (!look(name).some(o => o.a.id === 'moab' && o.p[0] === name && o.p[1] === 'Campground, trailhead or site'))
+      throw new Error('Missing viewpoint for ' + name);
+  }
+  for (const name of ['Dripping Spring', 'Box Car Bridge Trail', 'Canyons Overlook', 'Trout Springs Trail',
+                      'Muleshoe Canyon', 'Mail Station Spur', 'Meader Ranch Road', 'Sand Slide',
+                      'Canyonlands Overlook', 'Strike Ravine', 'Strike Ravine Jeep Trail', 'Kane Creek Canyon Trail Entrance',
                       'Upper Sevenmile Rim', 'Gemini Bridges Area 1788', 'Yellow Circle', 'Kane Canyon Rim',
                       'Harts Draw', 'Hamburger Rock', 'Old Highway Road', 'Falls Loop', 'Benchland Trail',
                       'Kamikaze Jeep Trail', 'Wind Whistle Rock', 'Fire Station Road', 'Catacomb Spur',

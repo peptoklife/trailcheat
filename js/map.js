@@ -4088,6 +4088,9 @@
     'D0661', 'D1497', 'D1506', 'D1509', 'D1520', 'D1525', 'D1528']);
   // Named pins on documented BLM sections, not the entire road.
   var MOAB_SECTIONS = {
+    'Dripping Spring': 'D1841', 'Box Car Bridge Trail': 'D1520', 'Canyons Overlook': 'D0625',
+    'Trout Springs Trail': 'D1506', 'Muleshoe Canyon': 'D1649', 'Mail Station Spur': 'D1400',
+    'Meader Ranch Road': 'D0684', 'Sand Slide': 'D1447', 'Canyonlands Overlook': 'D0605',
     'Yellow Circle': 'D0672', 'Kane Canyon Rim': 'D0663', 'Harts Draw': 'D1453',
     'Strike Ravine': 'D0674', 'Strike Ravine Jeep Trail': 'D0671',
     'Behind The Rocks Trail (Hunter Canyon Route)': 'D1818', 'Kane Creek Canyon Trail Entrance': 'D1645',
@@ -4556,6 +4559,8 @@
   // Use the same wording on the search row, the nearby list and the first pin.
   function searchLabel(area, name, kind) {
     if (kind === 'Campground, trailhead or site' && area === 'moab') {
+      if (name === 'Canyonlands Overlook') return 'Overlook · Final road requires 4WD';
+      if (name === 'Needles Overlook') return 'Overlook · Paved access';
       if (name === 'Kens Lake Recreation Site') return 'Campground · Reserve Loop A, Loop B first come';
       if (name === 'Hatch Point Campground' || name === 'Windwhistle Campground') return 'Campground · No trailers or motorhomes';
       if (name === 'Moonflower Canyon Camping Area') return 'Day use · Check before camping';
@@ -4824,7 +4829,7 @@
     var grouped = p.length === 6 && (p[2] !== p[4] || p[3] !== p[5]);
     // The quick state index has a single rounded point for a trailhead or campground.
     var site = p[1] === 'Campground, trailhead or site' && (grouped || p.length === 4 &&
-      (/trailhead|campground/i.test(p[0]) || area === 'moab' && /^(Coyote Canyon Rock Crawling Area|Kens Lake Recreation Site|Moonflower Canyon Camping Area|Sand Flats Recreation Area CG [A-G])$/.test(p[0])));
+      (/trailhead|campground/i.test(p[0]) || area === 'moab' && /^(Canyonlands Overlook|Needles Overlook|Coyote Canyon Rock Crawling Area|Kens Lake Recreation Site|Moonflower Canyon Camping Area|Sand Flats Recreation Area CG [A-G])$/.test(p[0])));
     var road = p[1] === 'BLM route' && grouped;
     var trail = p[1] === 'Motor trail' && grouped && /^\d+$/.test(p[0]);
     if (!site && !road && !trail) return goResult(p, area);
@@ -5438,6 +5443,8 @@
         detail = ' · BLM ' + MOAB_SECTIONS[o.p[0]] + ' section';
         if (mixedMoabRoads.has(MOAB_SECTIONS[o.p[0]])) detail += ' · Some sections closed';
         if (o.p[0] === 'Harts Draw' || o.p[0] === 'Hamburger Rock' || o.p[0] === 'Davis Canyon') detail += ' · No OHVs in Canyonlands';
+        if (o.p[0] === 'Canyonlands Overlook') detail += ' · Final road requires 4WD';
+        if (o.p[0] === 'Sand Slide') detail += ' · No OHVs in Canyonlands';
         if (o.p[0] === 'Yellow Circle') detail += ' · Designated camping only';
         if (o.p[0] === 'Kane Creek Canyon Trail Entrance') detail += ' · Creek crossings';
         if (MOAB_SECTIONS[o.p[0]] === 'B145') detail += ' · 4WD beyond Ledges';

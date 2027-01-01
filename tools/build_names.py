@@ -534,6 +534,15 @@ def green_river_roads(folder):
         yield [number, kind, *[round((a + b) / 2, 5) for a, b in zip(start, end)], 99]
 
 
+def moab_overlooks(folder):
+    """Keep the viewpoint separate from the road that reaches it."""
+    for feature in json.loads((folder / "sites.json").read_text())["features"]:
+        p = feature["properties"]
+        if p.get("name") in ("Needles Overlook", "Canyonlands Overlook") and p.get("icon") == "siteInfo" and p.get("url", "").startswith("https://www.blm.gov/visit/"):
+            point = feature["geometry"]["coordinates"]
+            yield [p["name"], "Campground, trailhead or site", *[round(v, 5) for v in point], 99]
+
+
 def moab_campgrounds(folder):
     """Use the actual BLM campground, not the approach road or the boat ramp."""
     for feature in json.loads((folder / "sites.json").read_text())["features"]:
@@ -584,7 +593,10 @@ def moab_branches(folder):
     names = {"B142": "Shafer Trail", "B173": "Black Ridge Road", "D0663": "Kane Canyon Rim",
              "D0664": "Behind the Rocks", "D0671": "Strike Ravine Jeep Trail"}
     # Only the listed BLM section has the stated access. The adjoining road can differ.
-    signed = {"Yellow Circle": "D0672", "Kane Canyon Rim": "D0663", "Harts Draw": "D1453",
+    signed = {"Dripping Spring": "D1841", "Box Car Bridge Trail": "D1520", "Canyons Overlook": "D0625",
+              "Trout Springs Trail": "D1506", "Muleshoe Canyon": "D1649", "Mail Station Spur": "D1400",
+              "Meader Ranch Road": "D0684", "Sand Slide": "D1447", "Canyonlands Overlook": "D0605",
+              "Yellow Circle": "D0672", "Kane Canyon Rim": "D0663", "Harts Draw": "D1453",
               "Hamburger Rock": "D1176", "Old Highway Road": "D1700", "Falls Loop": "D1762",
               "Benchland Trail": "D0646", "Kamikaze Jeep Trail": "D1506", "Wind Whistle Rock": "D1416",
               "Fire Station Road": "D0680", "Catacomb Spur": "D1840", "Tukuhnikivatz Arch": "D1683",
@@ -790,6 +802,7 @@ def main():
         if a in ("greenriverut", "moab"):
             sections = list(blm_trail_numbers(Path(path).parent, a)) + list(closure_pins(Path(path).parent))
             if a == "moab":
+                sections.extend(moab_overlooks(Path(path).parent))
                 sections.extend(moab_campgrounds(Path(path).parent))
                 sections.extend(moab_trailheads(Path(path).parent))
                 sections.extend(canyonlands_hikes(Path(path).parent))
