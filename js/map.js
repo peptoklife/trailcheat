@@ -4009,11 +4009,22 @@
     'clingmans dome': 'kuwohi', bwca: 'boundary waters canoe area wilderness', bwcaw: 'boundary waters canoe area wilderness', jmt: 'john muir trail', pct: 'pacific crest trail',
     koh: 'king of the hammers', isdra: 'imperial sand dunes recreation area'
   };
-  function otherName(text) { var q = bare(text).replace(/^the (?=.)/, ''); return Object.prototype.hasOwnProperty.call(OTHER, q) ? OTHER[q] : ''; }
+  // BLM route numbers on the Moab and La Sal road cards.
+  var UTAH_ROADS = {
+    b106: 'big indian road', b129: 'yellow circle road', b131: 'looking glass road', b179: 'wilson arch road'
+  };
+  function otherName(text) {
+    var q = bare(text).replace(/^the (?=.)/, '');
+    var number = /^b *(\d+)(?: (?:ut|utah))?$/.exec(q);
+    if (number) return UTAH_ROADS['b' + number[1]] || '';
+    return Object.prototype.hasOwnProperty.call(OTHER, q) ? OTHER[q] : '';
+  }
   function withOther(text, own) {
     var full = otherName(text);
     if (!full) return own;
-    var theirs = matches(full).filter(function (o) { return o.s < 10; }).slice(0, 5), here = own.filter(function (o) { return o.s < 10 && o.same && o.near; });      // a summit of that name beside the visitor stays first
+    var states = /^b[ -]*[0-9]/i.test(text) ? ['UT'] : null;
+    var theirs = matches(full, states).filter(function (o) { return o.s < 10; }).slice(0, 5);
+    var here = own.filter(function (o) { return o.s < 10 && o.same && o.near; });      // a summit of that name beside the visitor stays first
     return here.concat(theirs, own.filter(function (o) { return here.indexOf(o) < 0 && !theirs.some(function (t) { return t.p === o.p; }); })).slice(0, 40);
   }
   // How many letters are wrong, left out, too many or swapped. most: farther than that is all the same
