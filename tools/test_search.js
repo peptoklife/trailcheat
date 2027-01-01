@@ -205,6 +205,11 @@ for (const quick of [false, true]) {
     if (!rows.length || rows.some(o => o.a.id !== 'moab' || o.p[0] !== id || o.p[1] !== 'BLM route'))
       throw new Error('Wrong BLM road for ' + id);
   }
+  for (const id of ['B143', 'D2393', 'D2725', 'D2747', 'D2750', 'D2752', 'D2761', 'D2766', 'D3012', 'D3018',
+                    'D3066', 'D3178', 'D3569', 'D3571', 'D3820', 'D3906', 'D3913', 'D3916', 'D3918', 'D3931']) {
+    const row = look(id).find(o => o.a.id === 'greenriverut' && o.p[0] === id && o.p[1] === 'BLM route');
+    if (!row) throw new Error('Missing Green River road ' + id);
+  }
   for (const id of ['B142', 'B173', 'B1071', 'B1151', 'B164', 'B121', 'B138', 'B145', 'B158', 'B168', 'B170', 'B174', 'B175']) {
     for (const text of [id, 'BLM ' + id[0] + '-' + id.slice(1) + ', Utah']) {
       const rows = look(text);

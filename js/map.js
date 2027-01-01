@@ -3395,7 +3395,7 @@
       var numbered = (e.roadResult === 'id' || e.roadResult === 'mvum') && hits.find(function (f) {
         var matching = e.roadResult === 'mvum' ? f.layer.source === 'mvum_trails' :
           f.layer.source === 'roads_added' && f.properties.src === 'B';
-        return matching && bare(String(f.properties.id || '')) === preferred;
+        return matching && bare(String(e.roadResult === 'id' ? roadId(f.properties) : f.properties.id || '')) === preferred;
       });
       // Search may name a motorcycle trail and a road with the same name.
       if (e.preferredUse) {
@@ -4666,6 +4666,12 @@
     return pending.details === 'coming' || pending.ways === 'coming';
   }
   function layersComing() { return Object.keys(got).some(function (k) { return got[k] === 'asked'; }); }
+  function roadId(props) {
+    if (props.id) return props.id;
+    // Some BLM roads carry the number only in the opening words of the access note.
+    var match = props.src === 'B' && props.open && /^BLM lists (?:road |this section, )?([BD]\d{3,4})\b/.exec(props.about || '');
+    return match ? match[1] : '';
+  }
   function numberedTrail(props, name) {
     return props.src === 'B' && props.motor && /^SD\d{4}$/.test(name) &&
       (props.about || '').indexOf('BLM route ' + name + ' ') === 0;
@@ -4682,7 +4688,7 @@
       if (!roadResult && !numberedTrail(f.properties, name) && ![f.properties.name, f.properties.also, f.properties.part].some(function (n) { return n && bare(n) === bare(name); })) return;      // Gemini Bridges is BLM's "Area 1788" there
       if (roadResult && !features && f.layer.source !== (roadResult === 'mvum' ? 'mvum_trails' : 'roads_added')) return;
       var field = roadResult === 'mvum' ? 'id' : roadResult;
-      if (field && (f.properties.off || bare(String(f.properties[field] || '')) !== bare(name))) return;
+      if (field && (f.properties.off || bare(String(roadResult === 'id' ? roadId(f.properties) : f.properties[field] || '')) !== bare(name))) return;
       if (roadResult === 'id' && f.properties.src !== 'B') return;
       if (trailUse && (!features && f.layer.source !== 'trails' || !fitsTrailUse(f.properties, trailUse))) return;
       var g = f.geometry, lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
