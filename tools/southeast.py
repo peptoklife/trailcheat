@@ -1,4 +1,4 @@
-"""Who manages the land in Georgia, Alabama, South Carolina, Florida and Mississippi, from the national list (georgia.py, alabama.py, south_carolina.py, florida.py, mississippi.py).
+"""Who manages the land in Georgia, Alabama, South Carolina, Florida and Mississippi, from the national list (georgia.py, alabama.py, south_carolina.py, florida.py, mississippi.py), and in Illinois and Indiana (illinois.py, indiana.py).
 
 PAD-US 4.1, "Fee Managers", U.S. Geological Survey, only records of the state asked for. Terms: the dataset "is in the public domain"; no warranty.
 National forest land is of October 2024 and park service tracts are of 2022. The states' own land is as old as the list each state sent in, named in "Agg_Src":
@@ -23,7 +23,8 @@ WIDE = re.compile(r"\bWma\b")
 
 def tidy(v):
     v = WIDE.sub("Wildlife Management Area", re.sub(r"\s*\([^)]*\)$", "", words(v)))
-    return re.sub(r"(?<= )(Of|And|The)(?= )", lambda m: m[1].lower(), v)
+    v = re.sub(r"(?<= )(Of|And|The)(?= )", lambda m: m[1].lower(), v)
+    return "" if v.lower() in ("sdnr", "sfw", "spr") else re.sub(r"\bSouth Par$", "South Park", v.replace("Desoto State Park", "DeSoto State Park").replace("Moriane", "Moraine").replace("Soliders", "Soldiers").replace("Mc Bennett", "McBennett"))      # the code of an office is no name
 
 
 def sort_of(a):
@@ -58,11 +59,12 @@ def records(code):
     return montana.everything(PADUS, FIELDS, f"State_Nm='{code}'", 10, maxAllowableOffset=0.0001, geometryPrecision=5)
 
 
-def land(out, seen, code, state):
+def land(out, seen, code, state, leave=None):
+    """leave: names that are no public ground in this state (a pattern)."""
     found = []
     for f in records(code):
         a, sort = f["attributes"], sort_of(f["attributes"])
-        if not sort:
+        if not sort or leave and re.search(leave, sort[2], re.I):
             key = f"{a['Mang_Name']} {a['Des_Tp']}"
             seen[key] = seen.get(key, 0) + 1
             continue

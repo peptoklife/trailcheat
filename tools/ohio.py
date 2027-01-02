@@ -103,6 +103,7 @@ NOT_PARK = re.compile(r"golf|country club|cemeter|school|athletic|stadium|ball ?
 
 def padus_kind(a):
     who, name, sort = words(a["Mang_Name"]), words(a["Unit_Nm"]), words(a["Mang_Type"])
+    name = "" if name == "Land" else name      # a city's piece with no name of its own
     if "Muskingum Watershed" in words(a["Loc_Mang"]):
         return 5, "Local government land", name + " (Muskingum Watershed Conservancy District)"
     if who in FEDERAL:

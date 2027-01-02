@@ -14,7 +14,7 @@ STREET = re.compile(r"(Street|Avenue|Lane|Drive|Court|Way|Place|Loop)$")
 # A trail whose own name says that it is no trail for the public: "(closed)", "Rob Brook Trail (Closed)", "Trail 1 (Proposed 2016)", "private", "Private Way".
 # "Sawmill Road (private)", "Church Pond Loop Trail (Section Closed)", "Private Drive" too. Not "Private Hill Road", and not "(on Private Land)".
 SHUT = re.compile(r"\((closed|abandoned|proposed|private)\b|\([^)]*\b(closed|abandoned|proposed)\b|^(closed|abandoned|proposed|temporarily closed)\b[\s()\d*.]*$|^abandoned\b(?! (rail\w*|beaver|mines?|mining|logging|tram\w*|town|homestead|quarry|canal)\b)|^closed *-"
-                  r"|\bclosed( indefinitely| permanently| \d{4})?$|\b(decommissioned|discontinued|no trespass\w*|do not (use|enter))\b"
+                  r"|\bclosed( indefinitely| permanently| \d{4})?$|\b(decommissioned|discontinued|no trespass\w*|do not (use|enter)|keep off$)"
                   r"|^\W*private\b(?! (arch|idaho|hills?|lake|pond|reserve|ridges?|rows|stock|treaty|mccarron|fork|view|place|road to)\b)"      # "Private owned", "Private - X", "[private] X"
                   r"|\bprivate( (road|rd|drive|dr|driveway|way|lane|ln|trails?( \d+)?|open space))?$", re.I)
 # "Slippery Brook Road (Closed in Winter)" and "(closed to ATVs)" are open to others or at other times: no reason to leave them out
@@ -77,7 +77,7 @@ PLAIN_SITE = {"sitePicnic": "Picnic site", "siteCamp": "Campground", "siteTrailh
 
 def site_name(name, icon):
     """The name of a badge as the map may show it: a plain word for a building where people live or lived ("Pelican Residence Building" is a "Picnic site"). The badge stays."""
-    return PLAIN_SITE.get(icon, "Public site") if home(name, icon) else name
+    return PLAIN_SITE.get(icon, "Public site") if home(name, icon) else re.sub(r"(?<=Center) FREE$| \d+\$$", "", name or "").replace("Pharoah", "Pharaoh").replace("Archeaological", "Archaeological") or name      # "Golden Pond Visitor Center FREE", "west fork 10$"
 
 
 STREETS = r"(road|rd|street|str?|avenue|ave|lane|ln|drive|dr|court|ct|crescent|cres|boulevard|blvd|way|highway|hwy|route|terrace|circle|place|pl|trail|parkway|pkwy|side ?road|concession|con|line)"
@@ -129,13 +129,23 @@ MARKS = re.compile(r"^[■●♦ ]+|[■●♦ ]+$")      # "■ Chert Road ■"
 AT_HOUSE = re.compile(r"\b(from|to|at|near|behind) \d{3,5} (?!foot\b|mile\b)\w.*\b(lane|ln|road|rd|street|st|drive|dr|avenue|ave|court|ct|way|place|circle|terrace|boulevard|blvd)\b|^((?!cliff)\S+ )?dwelling( (road|rd|spur|drive|loop))?$", re.I)      # "access from 3420 Toro Lane"; "Dwelling" is a ranger's house at Halsey
 
 
-SLIPS = (("Cvra ", "Crow Valley "), ("Aubry Cutoff - Sfnht", "Aubry Cutoff, Santa Fe Trail"), ("Pugatoire", "Purgatoire"), ("Mahogony", "Mahogany"))
+SLIPS = (("Cvra ", "Crow Valley "), ("Aubry Cutoff - Sfnht", "Aubry Cutoff, Santa Fe Trail"), ("Pugatoire", "Purgatoire"), ("Mahogony", "Mahogany"),
+         ("Sal Hallow", "Sal Hollow"), ("CM Canyon Mouth", "Canyon Mouth"), ("River To River Trail (New 2025?)", "River To River Trail"), ("Linkange Trail", "Linkage Trail"), ("Pharoah Trail", "Pharaoh Trail"), ("Desoto Scout", "DeSoto Scout"), ("Raymer Hallow", "Raymer Hollow"), ("Campsitetrail", "Campsite Trail"), ("Her. Con ", "Heritage Connector "), ("Her Con ", "Heritage Connector "), ("B.S. ", "Brandon Spring "))
+# The parks' own codes around a name, in USGS's list: "BTRL-First Creek Backcountry Surface Trail" (Mammoth Cave), "Pickett Loop FTH-PL" (Land Between the Lakes)
+CODED = ((re.compile(r"^[BOY]Q\w+\d{2,4}(-[A-Z])?$"), "Turkey Bay OHV trail"),      # fetch_mvum.coded()
+         (re.compile(r" [BOY]Q\w+\d{2,4}(-[A-Z])?$"), ""),
+         (re.compile(r"^[BF]TRL-(.+) (?:Backcountry Surface|Front Country) Trail$"), r"\1 Trail"), (re.compile(r"^CTRL Cave Trails$"), ""),
+         (re.compile(r"(?<=\w) (?:(?:FTH|NST|HF|PC|BS|CHST|N/S)[-/][A-Z0-9/_-]+|N/S|WC\d+|EL\d|YQMYM\d+)$"), ""))
 
 
 def capitals(name):
     """USGS's list writes "Flambeau Atv 121", and has slips and short forms nobody can read."""
     for wrong, right in SLIPS:
         name = (name or "").replace(wrong, right)
+    for code, plainly in CODED:
+        name = code.sub(plainly, name)
+    if "IN" in (getattr(areas, "STATES", None) or ()):      # the numbers of Indiana's trail inventory: "Oak Savannah Trail 4509", "Trail 10 6414"
+        name = re.sub(r"(?<=\w) [46]\d{3}$", "", name)
     return re.sub(r"\b(Orv|Atv|Ohv|Utv|Mccct)(s?)\b(?!['’])", lambda m: m[1].upper() + m[2], name or "").replace("Hart-montague", "Hart-Montague")
 
 
@@ -151,6 +161,8 @@ def public(name, trail=False):
     better = capitals(n)
     if better != n:
         name = n = better
+    if not re.search(r"\w", n):                   # "???"
+        return None
     if "\r\n" in n:                              # one record holds its name twice, on two lines
         name = n = n.split("\r\n")[0]
     number = re.match(r"(?:95\d{3}|\d{4}-LV|4104): +(\D.*)", n, re.I | re.S)          # BLM Nevada: "95006: Turtlehead Peak". Elsewhere the number is the one on the sign.
@@ -181,7 +193,7 @@ def closed_name(name):
 
 
 # Only planned, taken out, or only seen on a photo from the air: not drawn by a new build
-NOT_THERE = re.compile(r"\bproposed\b|\bobliterated\b|\bvisible from (the )?air\b", re.I)
+NOT_THERE = re.compile(r"\bproposed\b|\bobliterated\b|\bvisible from (the )?air\b|\bpotential\b.*\bspines\b|\bpriority loo?[pk] & spines\b|^NIPSCO/St\. John Corridor$", re.I)      # the last three: Valparaiso's plan, among USGS's trails
 STAYS = {("ocotillowells", "abandoned road visible from air")}      # on the published map before that rule: nothing goes, it is drawn as closed
 
 

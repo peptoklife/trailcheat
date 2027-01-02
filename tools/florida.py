@@ -15,6 +15,7 @@ Left out on purpose:
 """
 import re
 
+import areas
 import blm_public
 import montana
 import southeast
@@ -45,7 +46,9 @@ def hunt_areas(feature):
 
 
 def access(add):
-    """Boat ramps, for fetch_access.py."""
+    """Boat ramps, for fetch_access.py. Not for squares made since 2 Jan 2027: the terms ask for changed data to be given back to FWC, a promise that is the owner's to make."""
+    if areas.AREA in ("bigcypress", "everglades"):
+        return
     where = "Status='Open for Business' AND AccessType='Government Owned for General Public Use' AND StateCode='FL'"
     for f in montana.everything(RAMPS, "RampName,RampType,WaterBodyName,isFeeRequired", where, 200, geometryPrecision=6):
         a, g = f["attributes"], f.get("geometry") or {}

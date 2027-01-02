@@ -48,7 +48,15 @@ TRIBES = {"Southern Ute Tribe": "Southern Ute Indian Reservation", "Ute Mountain
 # "Stock Driveway" is a cattle trail, and a street called "Homestead Drive" or "Bob's Place" in a town is only a street: those stay.
 HOME = re.compile(r"\bresidences?\b|\bsummer homes?\b|\b(rec|recreation)\.? ?cabins\b|^(trail cr(eek)?|sundog) homes?\b|\bdriveway to\b|driveway t0"
                   r"|^(?!private|long|stock)\S+ driveway$|^fye'?s place\b|^horse access to cabin$|^(1395|8500|9000) \D+ (drive|road)$|\bremoved\b.*\bprivate\b", re.I)
-LIVE_IN = re.compile(r"^Tennyson Center for Children")       # a place where people may live, listed as a clinic: not marked at all
+LIVE_IN = re.compile(r"^Tennyson Center for Children|^Camp Skyline Ranch|^Athens YMCA Camp|^Camp (Chattooga|Chatuga|Merrie-Woode|Cheerful|Christopher|George Forbes|Manatoc|Lawrence|To-Pe-Ne-Bee)$|^Hiram House Camp|^Valley Overlook at Camp Mueller")       # a place where people may live, listed as a clinic, and children's camps: not marked at all
+YOUTH = {"shawnee": re.compile(r"^(Amantacha|Aonnetta|Brebeuf|Brebeuf Flats-tents|Camp Ondessonk|Chabnel|Chiwaenhwa|Daniel|Garnier|Goupil|Lakeside|Lalamont|Lalandale|Raganeau|Tekakwitha)$")}      # a children's camp (Camp Ondessonk) that OpenStreetMap lists unit by unit: not marked either
+# An old mine named only for its owner ("Jesse Hooper Farm", "Will Hood"): the mine stays, the name does not.
+MINE_WORD = re.compile(r"(mines?|pits?|quarr(y|ies)|prospects?|placers?|mills?|deposits?|veins?|banks?|plant|claims?|tunnel|shaft|cut|areas?|districts?|occurrence|clay|lot|mt|mountain|knob|creek|branch|hollow|gap|grove|run|lands?|lowlands|cove)\b|^(?!.*\b(property|farm|estate|place|home)\b).*\b(no|number)\b|^(unknown|not known)", re.I)
+OWNED = re.compile(r"\b(property|farm|estate|place|home|homestead|ranch)\b(?!.*\b(mines?|pits?|quarry|prospects?)\b)", re.I)
+
+
+def mine_name(name):
+    return name if MINE_WORD.search(name) and not OWNED.search(name) else ""
 
 
 def public_name(name):

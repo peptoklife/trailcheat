@@ -283,6 +283,19 @@ def permit(p, layer, g):
     return {"park": "blackhillswy" if sum(west) < 0 else "blackhillsroad" if layer == 1 else "blackhills"}
 
 
+TURKEY_BAY, CODE = "Turkey Bay OHV trail", re.compile(r"[BOY]Q\w+\d{2,4}(-[A-Z])?")
+
+
+def plainly(code):
+    m = re.search(r"\d{4}$", code or "")
+    return m[0] if m else None
+
+
+def coded(p):
+    """Land Between the Lakes numbers each piece of Turkey Bay with a code ("BQ3B3334"): the trail's number is its end (3334, as OpenStreetMap has it too), and the piece gets the area's name."""
+    return areas.AREA == "landbetweenlakes" and not p.get("name") and bool(CODE.fullmatch(p.get("id") or ""))
+
+
 def main():
     if areas.AREA == "granite":
         raise SystemExit("Granite's MVUM files are kept as they are.")
@@ -303,7 +316,7 @@ def main():
                 g = {"type": "MultiLineString", "coordinates": near}
             seen.add(key)
             out.append({"type": "Feature", "geometry": g, "properties": {
-                "id": p.get("id"), "name": p.get("name"), "symbol": str(p.get("symbol") or ""),
+                "id": plainly(p.get("id")) if coded(p) else p.get("id"), "name": TURKEY_BAY if coded(p) else p.get("name"), "symbol": str(p.get("symbol") or ""),
                 "rule": rule(p), **classes(p), **permit(p, layer, g), **({"differ": p["differ"]} if p.get("differ") else {})}})
             if areas.ARKANSAS and layer == 2:
                 import arkansas

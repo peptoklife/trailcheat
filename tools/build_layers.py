@@ -934,9 +934,9 @@ def main():
                 continue
             if areas.NO_HOMES and props.get("name"):      # no name that leads to somebody's home
                 import colorado
-                if name == "sites" and colorado.LIVE_IN.search(props["name"]):
+                if name == "sites" and (colorado.LIVE_IN.search(props["name"]) or areas.AREA in colorado.YOUTH and colorado.YOUTH[areas.AREA].search(props["name"])):
                     continue
-                props["name"] = colorado.public_name(props["name"])
+                props["name"] = colorado.public_name(colorado.mine_name(props["name"]) if name == "mines" else props["name"])
                 if not props["name"]:
                     del props["name"]
             if name not in ("land", "tax_lots", "wilderness"):
