@@ -9,7 +9,7 @@ from html import unescape
 from urllib.parse import urlsplit
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TWO = [{"bear-mountain", "snow-summit"}, {"sun-valley-bald-mountain", "sun-valley-dollar-mountain"}]          # one resort, one patrol
+TWO = [{"bear-mountain", "snow-summit"}, {"sun-valley-bald-mountain", "sun-valley-dollar-mountain"}, {"killington", "pico"}]          # one resort, one patrol
 
 
 def main():

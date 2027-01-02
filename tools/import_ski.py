@@ -170,7 +170,15 @@ LONGEST = [("      if (busy[u] || !can[u]) return null;", "      if (busy[u] || 
            ("    var back = {}, can = {}, line = [];", "    var steps = 0, back = {}, can = {}, line = [];", 1),
            ('    if (!top) return null;\n    var path = [', '    if (!top || steps > 200000) return null;                          // the search was cut short: better none than a wrong one\n    var path = [', 1)]
 # The USDA snow station at each resort and its clock (hours from UTC): js/snow.js shows its reading under the buttons.
-SNOTEL = {"mt-spokane": ("707:WA:SNTL", -8, "Quartz Peak, 4,710 ft, 3 miles south"),
+# Left out: Cascade Summit (388:OR:SNTL) for Willamette Pass. On 1 January 2027 its depth jumped between 25 and 120 in from hour to hour
+SNOTEL = {"donner-ski-ranch": ("428:CA:SNTL", -8, "CSS Lab, 6,890 ft, 2 miles west"),
+          "lee-canyon": ("1112:NV:SNTL", -8, "Lee Canyon, 8,620 ft"),
+          "teton-pass-montana": ("649:MT:SNTL", -8, "Mount Lockhart, 6,430 ft, a mile southwest"),
+          "bluewood": ("824:WA:SNTL", -8, "Touchet, 5,520 ft, 3 miles north"),
+          "showdown": ("437:MT:SNTL", -8, "Deadman Creek, 6,440 ft, 3 miles south"),
+          "boreal": ("428:CA:SNTL", -8, "CSS Lab, 6,890 ft, a mile southwest"),
+          "soda-springs": ("428:CA:SNTL", -8, "CSS Lab, 6,890 ft, a mile east"),
+          "mt-spokane": ("707:WA:SNTL", -8, "Quartz Peak, 4,710 ft, 3 miles south"),
           "monarch": ("701:CO:SNTL", -8, "Porphyry Creek, 10,790 ft, 2 miles south"),
           "pebble-creek": ("1299:ID:SNTL", -8, "Pebble Creek, 6,520 ft, 3 miles east"),
           "lookout-pass": ("594:ID:SNTL", -8, "Lookout, 5,180 ft"),
@@ -695,7 +703,11 @@ REACHED = {"angel-fire": ["Dream Catcher"], "grand-targhee": ["Little Big Horn",
            "snowbird": ["Split Rock Gully"], "steamboat": ["Alarm Clock"]}
 # The only way there goes up more than 50 ft on a run, and Directions never do that (climbs() in route.js, 27 December 2026)
 # Words of a finished page that its own data proves wrong
-TEXTS = {"49-degrees-north": [("The ski area lists no ski patrol phone number that we found. Lift operators can call patrol by radio.", "Any mountain employee can call ski patrol by radio, the ski area writes.")],
+TEXTS = {"loup-loup": [("On 25 Dec 2026 the opening day had not been announced.", "It opened for the winter on 28 Dec 2026.")],
+         "teton-pass-montana": [("It is not known if the No-Name Lift runs this season.", "The ski area's own trail map says that the No-Name Lift is not operating.")],
+         "pico": [("The two Bonanza carpets are new and are not on OpenStreetMap. The old Bonanza chair there is left out.", "The old Bonanza chair on OpenStreetMap is left out.")],
+         "lee-canyon": [("Wild West Bowl, a 4-person chair, is new this winter and open. It is not drawn yet: OpenStreetMap has only the plan for it, not the lift as built. Its runs are not drawn either: Double Barrel, Gunslinger, Hipshot, Rifleman, and Upper and Lower Wagon Train. See leecanyonlv.com/lifts-and-trails.", "Also not drawn: the runs Hip Shot, Upper Wagon Trail and Lower Wagon Trail, next to Wild West Bowl.")],
+         "49-degrees-north": [("The ski area lists no ski patrol phone number that we found. Lift operators can call patrol by radio.", "Any mountain employee can call ski patrol by radio, the ski area writes.")],
          "attitash": [("Bumper, Mythmaker, Quiver Glade", "Bumper, Quiver Glade"),
                       ("6 dashed black lines without a name are on OpenStreetMap only.", "One dashed black line and five black outlines without a name are on OpenStreetMap only.")]}
 UPHILL = {"ferguson-ridge": ["Harold's Revenge"], "kirkwood": ["Conestoga"], "mission-ridge": ["Central 3", "Jackson's"], "snowbasin": ["Easter Bowl", "Shooting Star"],
@@ -1105,19 +1117,19 @@ def weather_code():
 
 # The avalanche center that forecasts for a resort's mountains, where we know it. Elsewhere the button leads to avalanche.org, the map of all US centers.
 AVALANCHE = {s: url for url, slugs in {
-    "https://utahavalanchecenter.org/": "snowbird alta park-city deer-valley powder-mountain snowbasin wasatch-peaks-ranch solitude brighton sundance beaver-mountain",
+    "https://utahavalanchecenter.org/": "snowbird alta park-city deer-valley powder-mountain snowbasin wasatch-peaks-ranch solitude brighton sundance beaver-mountain nordic-valley",
     "https://www.sawtoothavalanche.com/": "sun-valley-bald-mountain sun-valley-dollar-mountain rotarun soldier-mountain",
     "https://payetteavalanche.org/": "brundage little-ski-hill",
-    "https://www.idahopanhandleavalanche.org/": "schweitzer silver-mountain lookout-pass",
+    "https://www.idahopanhandleavalanche.org/": "schweitzer silver-mountain lookout-pass turner-mountain",
     "https://www.flatheadavalanche.org/": "whitefish-mountain",
     "https://missoulaavalanche.org/": "montana-snowbowl",
     "https://www.mtavalanche.com/": "big-sky bridger-bowl",
     "https://bridgertetonavalanchecenter.org/": "jackson-hole grand-targhee",
     "https://avalanche.state.co.us/": "arapahoe-basin beaver-creek breckenridge copper-mountain crested-butte keystone loveland powderhorn purgatory snowmass steamboat telluride vail winter-park wolf-creek silverton eldora sunlight ski-cooper aspen-highlands aspen-mountain monarch",
-    "https://www.sierraavalanchecenter.org/": "palisades-tahoe northstar heavenly kirkwood sierra-at-tahoe sugar-bowl bear-valley homewood mt-rose diamond-peak",
+    "https://www.sierraavalanchecenter.org/": "palisades-tahoe northstar heavenly kirkwood sierra-at-tahoe sugar-bowl bear-valley homewood mt-rose diamond-peak donner-ski-ranch boreal tahoe-donner soda-springs",
     "https://www.esavalanche.org/": "mammoth-mountain june-mountain",
     "https://kachinapeaks.org/": "arizona-snowbowl",
-    "https://nwac.us/": "crystal-mountain mission-ridge summit-at-snoqualmie mt-hood-meadows timberline white-pass stevens-pass mt-baker mt-hood-skibowl",
+    "https://nwac.us/": "crystal-mountain mission-ridge summit-at-snoqualmie mt-hood-meadows timberline white-pass stevens-pass mt-baker mt-hood-skibowl loup-loup",
     "https://taosavalanchecenter.org/": "taos",
     "https://www.coavalanche.org/": "mt-bachelor",
     "https://wallowaavalanchecenter.org/": "anthony-lakes ferguson-ridge"}.items() for s in slugs.split()}

@@ -33,6 +33,17 @@ LOOK = os.path.expanduser("~/.cache/trailcheat/ski-buildings")
 NO_HOUSES = {"wasatch-peaks-ranch"}
 # Looked at on the photo and not a building, or not sure: a point inside each.
 WRONG = {          # a spot, or a box (west, south, east, north) where nothing is a building
+    "nordic-valley": [(-111.87331, 41.30498), (-111.86586, 41.30499), (-111.86486, 41.30393), (-111.86455, 41.31050), (-111.86553, 41.30718), (-111.86496, 41.30880)],
+    "soda-springs": [(-120.37880, 39.32328), (-120.38219, 39.31558)],
+    "tahoe-donner": [(-120.25872, 39.35303), (-120.26478, 39.34886)],
+    "bluewood": [(-117.85055, 46.08220), (-117.85057, 46.08208)],
+    "turner-mountain": [(-115.65079, 48.60993), (-115.63787, 48.60703)],
+    "boreal": [(-120.35080, 39.33103), (-120.33606, 39.32676), (-120.35271, 39.33470), (-120.34905, 39.33371), (-120.33946, 39.33489)],
+    "showdown": [(-110.71021, 46.83396)],
+    "donner-ski-ranch": [(-120.33036, 39.31823), (-120.33170, 39.31705), (-120.33606, 39.32676)],
+    "pico": [(-72.83577, 43.63957), (-72.84791, 43.66271), (-72.84855, 43.66006), (-72.84660, 43.66253), (-72.84418, 43.66198)],
+    "lee-canyon": [(-115.68129, 36.30070)],
+    "granby-ranch": [(-105.88892, 40.04526), (-105.90393, 40.04567), (-105.89204, 40.03882)],
     "sunday-river": [(-70.87455, 44.48480), (-70.87170, 44.48448), (-70.87578, 44.48413), (-70.90401, 44.46039), (-70.89388, 44.47194), (-70.86645, 44.45746), (-70.87182, 44.48294), (-70.86786, 44.47793),
         (-70.85502, 44.47085), (-70.86901, 44.48251)],
     "sugarbush": [(-72.89508, 44.13587), (-72.89488, 44.13534), (-72.89886, 44.17667), (-72.89398, 44.13432), (-72.89364, 44.13665), (-72.89474, 44.13362), (-72.90441, 44.17338), (-72.89987, 44.13566)],
@@ -336,11 +347,11 @@ NEAR = {"homewood": 150, "sugarbush": 150, "sunday-river": 150, "aspen-mountain"
         "silver-mountain": 150, "mammoth-mountain": 150, "northstar": 150, "whitefish-mountain": 150, "schweitzer": 150,
         "vail": 150, "steamboat": 150, "snowmass": 150, "keystone": 150, "winter-park": 150, "breckenridge": 150,
         "copper-mountain": 150, "beaver-creek": 150, "telluride": 150,
-        "crested-butte": 150, "killington": 150, "sugarloaf": 150, "nubs-nob": 200, "bear-mountain": 150, "snow-summit": 150, "granite-peak": 150}
+        "crested-butte": 150, "killington": 150, "sugarloaf": 150, "nubs-nob": 200, "bear-mountain": 150, "snow-summit": 150, "granite-peak": 150, "nordic-valley": 150, "tahoe-donner": 75}
 
 # A big town makes the page heavy: its mapped houses farther than this from every lift and run (metres) are left out
 TOWN = {"vail": 1500, "steamboat": 1500, "snowmass": 1500, "keystone": 1500, "winter-park": 1500, "breckenridge": 1500,
-        "copper-mountain": 1500, "beaver-creek": 1500, "telluride": 1500, "crested-butte": 1500, "diamond-peak": 1500}
+        "copper-mountain": 1500, "beaver-creek": 1500, "telluride": 1500, "crested-butte": 1500, "diamond-peak": 1500, "donner-ski-ranch": 1500, "granby-ranch": 1500, "boreal": 1500, "nordic-valley": 1500, "tahoe-donner": 1500, "soda-springs": 1500}
 
 
 def close(features, metres, area, far):

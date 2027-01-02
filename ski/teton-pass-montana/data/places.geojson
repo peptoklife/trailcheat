@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","attribution":"© OpenStreetMap contributors, ODbL 1.0, openstreetmap.org/copyright","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[-112.805971,47.929312,1901.0]},"properties":{"name":"Lodge","food":true,"restrooms":true,"patrol":false,"approximate":true}}]}

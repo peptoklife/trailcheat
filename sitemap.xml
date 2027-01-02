@@ -155,8 +155,10 @@
   <url><loc>https://trailcheat.com/ski/big-sky</loc></url>
   <url><loc>https://trailcheat.com/ski/black-mountain-of-maine</loc></url>
   <url><loc>https://trailcheat.com/ski/blacktail-mountain</loc></url>
+  <url><loc>https://trailcheat.com/ski/bluewood</loc></url>
   <url><loc>https://trailcheat.com/ski/bogus-basin</loc></url>
   <url><loc>https://trailcheat.com/ski/bolton-valley</loc></url>
+  <url><loc>https://trailcheat.com/ski/boreal</loc></url>
   <url><loc>https://trailcheat.com/ski/boyne-mountain</loc></url>
   <url><loc>https://trailcheat.com/ski/breckenridge</loc></url>
   <url><loc>https://trailcheat.com/ski/bretton-woods</loc></url>
@@ -184,11 +186,13 @@
   <url><loc>https://trailcheat.com/ski/diamond-peak</loc></url>
   <url><loc>https://trailcheat.com/ski/discovery</loc></url>
   <url><loc>https://trailcheat.com/ski/dodge-ridge</loc></url>
+  <url><loc>https://trailcheat.com/ski/donner-ski-ranch</loc></url>
   <url><loc>https://trailcheat.com/ski/eldora</loc></url>
   <url><loc>https://trailcheat.com/ski/elk-mountain</loc></url>
   <url><loc>https://trailcheat.com/ski/ferguson-ridge</loc></url>
   <url><loc>https://trailcheat.com/ski/giants-ridge</loc></url>
   <url><loc>https://trailcheat.com/ski/gore-mountain</loc></url>
+  <url><loc>https://trailcheat.com/ski/granby-ranch</loc></url>
   <url><loc>https://trailcheat.com/ski/grand-targhee</loc></url>
   <url><loc>https://trailcheat.com/ski/granite-peak</loc></url>
   <url><loc>https://trailcheat.com/ski/great-bear</loc></url>
@@ -210,10 +214,12 @@
   <url><loc>https://trailcheat.com/ski/kirkwood</loc></url>
   <url><loc>https://trailcheat.com/ski/kissing-bridge</loc></url>
   <url><loc>https://trailcheat.com/ski/labrador-mountain</loc></url>
+  <url><loc>https://trailcheat.com/ski/lee-canyon</loc></url>
   <url><loc>https://trailcheat.com/ski/little-ski-hill</loc></url>
   <url><loc>https://trailcheat.com/ski/lookout-pass</loc></url>
   <url><loc>https://trailcheat.com/ski/loon-mountain</loc></url>
   <url><loc>https://trailcheat.com/ski/lost-trail</loc></url>
+  <url><loc>https://trailcheat.com/ski/loup-loup</loc></url>
   <url><loc>https://trailcheat.com/ski/loveland</loc></url>
   <url><loc>https://trailcheat.com/ski/loveland-pass</loc></url>
   <url><loc>https://trailcheat.com/ski/lutsen</loc></url>
@@ -233,6 +239,7 @@
   <url><loc>https://trailcheat.com/ski/mountain-creek</loc></url>
   <url><loc>https://trailcheat.com/ski/mountain-high</loc></url>
   <url><loc>https://trailcheat.com/ski/mt-abram</loc></url>
+  <url><loc>https://trailcheat.com/ski/mt-ashland</loc></url>
   <url><loc>https://trailcheat.com/ski/mt-bachelor</loc></url>
   <url><loc>https://trailcheat.com/ski/mt-baker</loc></url>
   <url><loc>https://trailcheat.com/ski/mt-baldy</loc></url>
@@ -241,6 +248,7 @@
   <url><loc>https://trailcheat.com/ski/mt-rose</loc></url>
   <url><loc>https://trailcheat.com/ski/mt-shasta-ski-park</loc></url>
   <url><loc>https://trailcheat.com/ski/mt-spokane</loc></url>
+  <url><loc>https://trailcheat.com/ski/nordic-valley</loc></url>
   <url><loc>https://trailcheat.com/ski/northstar</loc></url>
   <url><loc>https://trailcheat.com/ski/nubs-nob</loc></url>
   <url><loc>https://trailcheat.com/ski/okemo</loc></url>
@@ -248,6 +256,7 @@
   <url><loc>https://trailcheat.com/ski/palisades-tahoe</loc></url>
   <url><loc>https://trailcheat.com/ski/park-city</loc></url>
   <url><loc>https://trailcheat.com/ski/pebble-creek</loc></url>
+  <url><loc>https://trailcheat.com/ski/pico</loc></url>
   <url><loc>https://trailcheat.com/ski/pine-creek</loc></url>
   <url><loc>https://trailcheat.com/ski/pleasant-mountain</loc></url>
   <url><loc>https://trailcheat.com/ski/powder-mountain</loc></url>
@@ -261,6 +270,7 @@
   <url><loc>https://trailcheat.com/ski/sandia-peak</loc></url>
   <url><loc>https://trailcheat.com/ski/schweitzer</loc></url>
   <url><loc>https://trailcheat.com/ski/seven-springs</loc></url>
+  <url><loc>https://trailcheat.com/ski/showdown</loc></url>
   <url><loc>https://trailcheat.com/ski/sierra-at-tahoe</loc></url>
   <url><loc>https://trailcheat.com/ski/silver-mountain</loc></url>
   <url><loc>https://trailcheat.com/ski/silverton</loc></url>
@@ -280,6 +290,7 @@
   <url><loc>https://trailcheat.com/ski/snowriver</loc></url>
   <url><loc>https://trailcheat.com/ski/snowshoe</loc></url>
   <url><loc>https://trailcheat.com/ski/snowy-range</loc></url>
+  <url><loc>https://trailcheat.com/ski/soda-springs</loc></url>
   <url><loc>https://trailcheat.com/ski/soldier-mountain</loc></url>
   <url><loc>https://trailcheat.com/ski/solitude</loc></url>
   <url><loc>https://trailcheat.com/ski/steamboat</loc></url>
@@ -298,15 +309,18 @@
   <url><loc>https://trailcheat.com/ski/sunlight</loc></url>
   <url><loc>https://trailcheat.com/ski/sunrise-park</loc></url>
   <url><loc>https://trailcheat.com/ski/swain</loc></url>
+  <url><loc>https://trailcheat.com/ski/tahoe-donner</loc></url>
   <url><loc>https://trailcheat.com/ski/tamarack</loc></url>
   <url><loc>https://trailcheat.com/ski/taos</loc></url>
   <url><loc>https://trailcheat.com/ski/telluride</loc></url>
   <url><loc>https://trailcheat.com/ski/tenney-mountain</loc></url>
   <url><loc>https://trailcheat.com/ski/terry-peak</loc></url>
   <url><loc>https://trailcheat.com/ski/teton-pass</loc></url>
+  <url><loc>https://trailcheat.com/ski/teton-pass-montana</loc></url>
   <url><loc>https://trailcheat.com/ski/timberline</loc></url>
   <url><loc>https://trailcheat.com/ski/titus</loc></url>
   <url><loc>https://trailcheat.com/ski/tuckerman-ravine</loc></url>
+  <url><loc>https://trailcheat.com/ski/turner-mountain</loc></url>
   <url><loc>https://trailcheat.com/ski/vail</loc></url>
   <url><loc>https://trailcheat.com/ski/wachusett</loc></url>
   <url><loc>https://trailcheat.com/ski/wasatch-backcountry</loc></url>
@@ -319,6 +333,7 @@
   <url><loc>https://trailcheat.com/ski/whiteface</loc></url>
   <url><loc>https://trailcheat.com/ski/whitefish-mountain</loc></url>
   <url><loc>https://trailcheat.com/ski/wildcat-mountain</loc></url>
+  <url><loc>https://trailcheat.com/ski/willamette-pass</loc></url>
   <url><loc>https://trailcheat.com/ski/windham-mountain</loc></url>
   <url><loc>https://trailcheat.com/ski/winter-park</loc></url>
   <url><loc>https://trailcheat.com/ski/wolf-creek</loc></url>
