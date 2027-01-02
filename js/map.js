@@ -5546,10 +5546,11 @@
         act: function () { goCoords(c); } });
     }
     var ski = [], saysSki = /\b(?:ski|skiing|resort|lifts?)\b/i.test(text), told = '';
+    var skiName = bare(saysSki && text.replace(/\b(?:ski|skiing|resort|lifts?|area|map)\b/gi, ' ').trim() || placeQuery(text).place || text);      // "snowshoe ski" is Snowshoe Mountain
     SKI.forEach(function (s) {
       var short = firstSki && firstSki.get(s.id);
       if (short) s = Object.assign({}, s, { name: short[1], state: short[2] });
-      if (hasAll(text, s.name + ' ski area resort lift skiing ' + (stateNames[s.state] || ''), s.state)) (bare(s.name).indexOf(bare(placeQuery(text).place || text)) === 0 ? ski : skiLater).push({ ski: s, title: s.name + ' ski area', sub: skiWords(s), act: function () { goSki(s); } });      // "Mount Washington" is not Crystal Mountain, Washington
+      if (hasAll(text, s.name + ' ski area resort lift skiing ' + (stateNames[s.state] || ''), s.state)) (bare(s.name).indexOf(skiName) === 0 ? ski : skiLater).push({ ski: s, title: s.name + ' ski area', sub: skiWords(s), act: function () { goSki(s); } });      // "Mount Washington" is not Crystal Mountain, Washington
     });
     BACKCOUNTRY.forEach(function (b) {
       if (hasAll(text, b.name + ' ski touring avalanche slope angle ' + stateNames[b.state], b.state)) rows.push({ title: b.name, sub: (b.warn || 'Avalanche terrain. No ski patrol.') + ' 3D map with slope angle', act: function () { goBackcountry(b); } });

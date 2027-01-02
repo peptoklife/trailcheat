@@ -24,6 +24,13 @@ const cases = [['Mount Shasta Ski Park', 'Mt. Shasta Ski Park', 'California', 'C
   ['big sky mt', 'Big Sky', 'Montana', 'MT', true], ['Big Sky, MT', 'Big Sky', 'Montana', 'MT', true], ['Big Sky, Montana', 'Big Sky', 'Montana', 'MT', true], ['mount', 'Big Sky', 'Montana', 'MT', false], ['Mount Shasta', 'Mt. Baldy', 'California', 'CA', false]];
 cases.forEach(([text, name, state, code, want]) => { if (hasAll(text, name + ' ski area resort lift skiing ' + state, code) !== want) throw new Error(text + ' / ' + name); });
 if (!src.includes("hasAll(text, s.name + ' ski area")) throw new Error('the search for ski areas does not use it');
+// words about skiing beside a name: the ski area goes first, not behind "Skinners, Colorado"
+const skiLine = src.match(/var ski = \[\], saysSki = [^\n]+\n\s*var skiName = [^\n]+/)[0];
+[['snowshoe ski', 'Snowshoe Mountain', true], ['ski hunter mountain', 'Hunter Mountain', true], ['stratton ski resort', 'Stratton Mountain', true], ['snowshoe', 'Snowshoe Mountain', true], ['alta ski area', 'Alta', true],
+  ['ski utah', 'Alta', false], ['ski', 'Alta', false], ['mount washington', 'Crystal Mountain', false]].forEach(([text, name, want]) => {
+  const at = new Function('text', 'bare', 'placeQuery', skiLine + '\n return skiName;')(text, new Function(take('bare') + 'return bare;')(), () => ({}));
+  if ((new Function(take('bare') + 'return bare;')()(name).indexOf(at) === 0) !== want) throw new Error('ski words: ' + text + ' / ' + name + ' (' + at + ')');
+});
 console.log(`search: ${cases.length} of ${cases.length} cases right`);
 
 // The places themselves, as Search finds them from the middle of the first map and from beside them. Lists: towns, famous places
