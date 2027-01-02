@@ -144,7 +144,9 @@ def main():
          "rules": [["Closed", "Since March 24, 2026 a federal court order closes all BLM routes in this desert tortoise habitat to off-highway recreation in any vehicle, until further notice. "
                               "County roads and highways stay open to normal traffic. The edge used here is approximate: look at BLM's map.", "", LOOK, "look"]],
          "land": ["BLM land"], "alert": [[alert, "", LOOK, "look"]], **source,
-         "shut": "BLM’s own list already closes its routes there, and our outline is approximate: the trip says the words where it comes through."},
+         "shut": [{"name": "BLM routes in West Mojave tortoise habitat (court order; our outline is approximate)", "who": "motor", "days": ["", ""], "shape": 1, "bare": 1,
+                   # inside the outline, but not BLM land in this map's own land layer (Fort Irwin, a state reserve, two pieces nobody is named for): only the warning there
+                   "out": [[-116.8188, 35.0825, -116.8011, 35.1112], [-117.1002, 35.0379, -117.0914, 35.0416], [-117.1179, 35.1693, -117.1001, 35.1853], [-117.7207, 35.2727, -117.7021, 35.2878]]}]},
         {"id": "west-mojave-county-roads", "area": "stoddardvalley", "names": ["*"], "box": None, "way": side, "roads": roads, "tight": 1,
          "rules": [["County road", "A county road: BLM says it stays open to normal traffic, but not for off-highway recreation. "
                                    "Tracks beside it and BLM routes that leave it are closed: a court order closes all BLM routes here to off-highway recreation in any vehicle."]], **source},

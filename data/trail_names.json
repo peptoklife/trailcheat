@@ -500,11 +500,11 @@
      "about": "Sand Flats entrance fee. For the full trail, BLM estimates 6.5 miles and 2–3 hours. Only for very experienced drivers with advanced vehicles. BLM and the county advise against ATVs.",
      "url": "https://www.blm.gov/visit/hells-revenge-trailhead",
      "pages": [
-      ["https://www.grandcountyutah.net/655/Hells-Revenge-44-Trail", "2026-12-26"],
       ["https://www.blm.gov/programs/recreation/permits-and-passes/special-recreation-permits/utah/moab-field-office", "2026-12-26"],
-      ["https://www.blm.gov/visit/hells-revenge-trailhead", "2026-12-26"],
       ["https://www.utah.com/destinations/cities-towns/moab/things-to-do/atv-offroad-trails/hells-revenge/", "2026-12-26"],
-      ["https://www.blm.gov/sites/default/files/docs/2023-10/BLMMFO_MotorizedTravelMap2023_0.pdf", "2026-12-26"]
+      ["https://www.blm.gov/sites/default/files/docs/2023-10/BLMMFO_MotorizedTravelMap2023_0.pdf", "2026-12-26"],
+      ["https://www.blm.gov/visit/hells-revenge-trailhead", "2026-12-28"],
+      ["https://www.grandcountyutah.net/655/Hells-Revenge-44-Trail", "2026-12-28"]
      ],
      "box": [
       -109.56,
@@ -526,15 +526,15 @@
       "Fins and Things (Daylight Only Section)"
      ],
      "kind": "4x4",
-     "about": "Sand Flats entrance fee. For the full trail, BLM estimates 10 miles and 3–4 hours. One way, with steep climbs and descents. The south section is daylight only.",
+     "about": "Sand Flats entrance fee. For the full trail, BLM estimates 10 miles and 3–4 hours. One way, with steep climbs and descents. The south section is daylight only. The county says ATVs should skip the first section, between campgrounds E and F.",
      "url": "https://www.blm.gov/visit/fins-and-things-trailhead",
      "pages": [
-      ["https://www.grandcountyutah.net/647/Fins-Things-44-Trail", "2026-12-26"],
       ["https://www.blm.gov/programs/recreation/permits-and-passes/special-recreation-permits/utah/moab-field-office", "2026-12-26"],
-      ["https://www.blm.gov/visit/fins-and-things-trailhead", "2026-12-26"],
       ["https://www.utah.com/destinations/cities-towns/moab/things-to-do/atv-offroad-trails/fins-and-things/", "2026-12-26"],
       ["https://www.discovermoab.com/attractions/off-roading/4-wheeling/", "2026-12-26"],
-      ["https://www.blm.gov/sites/default/files/docs/2023-10/BLMMFO_MotorizedTravelMap2023_0.pdf", "2026-12-26"]
+      ["https://www.blm.gov/sites/default/files/docs/2023-10/BLMMFO_MotorizedTravelMap2023_0.pdf", "2026-12-26"],
+      ["https://www.blm.gov/visit/fins-and-things-trailhead", "2026-12-28"],
+      ["https://www.grandcountyutah.net/647/Fins-Things-44-Trail", "2026-12-28"]
      ]
     },
     {
@@ -567,12 +567,12 @@
      "kind": "4x4",
      "url": "https://www.blm.gov/visit/metal-masher-trailhead",
      "pages": [
-      ["https://www.blm.gov/visit/metal-masher-trailhead", "2026-12-26"],
       ["https://www.blm.gov/programs/recreation/permits-and-passes/special-recreation-permits/utah/moab-field-office", "2026-12-26"],
       ["https://www.utah.com/destinations/cities-towns/moab/things-to-do/atv-offroad-trails/metal-masher/", "2026-12-26"],
-      ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahGeminiBridges%26LongCanyonMap.pdf", "2026-12-26"]
+      ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahGeminiBridges%26LongCanyonMap.pdf", "2026-12-26"],
+      ["https://www.blm.gov/visit/metal-masher-trailhead", "2026-12-28"]
      ],
-     "about": "BLM calls it a difficult loop with one very challenging obstacle, and advises lockers."
+     "about": "BLM calls it a difficult loop with one very challenging obstacle, advises lockers, and says it takes most of a day. The marks can fade: carry a good map."
     },
     {
      "name": "Top of the World",
@@ -917,15 +917,15 @@
       "Poison Spider Overlook"
      ],
      "kind": "4x4",
-     "about": "BLM lists a 16-mile 4x4 and mountain bike loop. No fee at the trailhead. No trailer parking or staging on the entrance road or in the lot. Use designated pullouts along Potash Road.",
+     "about": "BLM lists a 16-mile 4x4 and mountain bike loop. No fee at the trailhead. No trailer parking or staging on the entrance road or in the lot. Use designated pullouts along Potash Road. Summer heat can be extreme, with little shade.",
      "url": "https://www.blm.gov/visit/poison-spider-mesa-trailhead",
      "pages": [
-      ["https://www.blm.gov/visit/poison-spider-mesa-trailhead", "2026-12-26"],
       ["https://www.blm.gov/programs/recreation/permits-and-passes/special-recreation-permits/utah/moab-field-office", "2026-12-26"],
       ["https://www.utah.com/destinations/cities-towns/moab/things-to-do/atv-offroad-trails/poison-spider/", "2026-12-26"],
       ["https://www.utah.com/destinations/cities-towns/moab/things-to-do/mountain-biking/poison-spider-mesa-bike-trail/", "2026-12-26"],
       ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"],
-      ["https://www.blm.gov/sites/default/files/docs/2023-10/BLMMFO_MotorizedTravelMap2023_0.pdf", "2026-12-26"]
+      ["https://www.blm.gov/sites/default/files/docs/2023-10/BLMMFO_MotorizedTravelMap2023_0.pdf", "2026-12-26"],
+      ["https://www.blm.gov/visit/poison-spider-mesa-trailhead", "2026-12-28"]
      ]
     },
     {
@@ -963,13 +963,13 @@
      "about": "Sand Flats entrance fee. All motor vehicles must turn back at mile 8.6 from the west trailhead. The left fork becomes singletrack for hikers and mountain bikes only. No e-bikes beyond the turn. The right fork dead-ends.",
      "url": "https://www.blm.gov/visit/porcupine-rim-trailhead",
      "pages": [
-      ["https://www.grandcountyutah.net/652/Porcupine-Rim-Bike-Trail", "2026-12-26"],
-      ["https://www.blm.gov/visit/porcupine-rim-trailhead", "2026-12-26"],
       ["https://www.blm.gov/programs/recreation/permits-and-passes/special-recreation-permits/utah/moab-field-office", "2026-12-26"],
       ["https://www.utah.com/destinations/cities-towns/moab/things-to-do/atv-offroad-trails/porcupine-rim/", "2026-12-26"],
       ["https://en.wikipedia.org/wiki/Porcupine_Rim_Trail", "2026-12-26"],
       ["https://www.blm.gov/sites/default/files/documents/files/MountainBikeTrailPorcupineRim.pdf", "2026-12-26"],
-      ["https://www.blm.gov/sites/default/files/docs/2023-10/BLMMFO_MotorizedTravelMap2023_0.pdf", "2026-12-26"]
+      ["https://www.blm.gov/sites/default/files/docs/2023-10/BLMMFO_MotorizedTravelMap2023_0.pdf", "2026-12-26"],
+      ["https://www.blm.gov/visit/porcupine-rim-trailhead", "2026-12-28"],
+      ["https://www.grandcountyutah.net/652/Porcupine-Rim-Bike-Trail", "2026-12-28"]
      ]
     },
     {
@@ -1015,7 +1015,8 @@
       ["https://www.blm.gov/programs/recreation/permits-and-passes/special-recreation-permits/utah/moab-field-office", "2026-12-26"],
       ["https://www.blm.gov/visit/kane-creek-canyon-rim-trailhead", "2026-12-26"],
       ["https://www.utah.com/destinations/cities-towns/moab/things-to-do/atv-offroad-trails/kane-creek/", "2026-12-26"],
-      ["https://www.blm.gov/sites/default/files/docs/2023-10/BLMMFO_MotorizedTravelMap2023_0.pdf", "2026-12-26"]
+      ["https://www.blm.gov/sites/default/files/docs/2023-10/BLMMFO_MotorizedTravelMap2023_0.pdf", "2026-12-26"],
+      ["https://www.blm.gov/visit/kane-creek-pritchett-trailhead", "2026-12-28"]
      ]
     },
     {
@@ -1121,7 +1122,8 @@
       ["https://www.discovermoab.com/attractions/off-roading/4-wheeling/", "2026-12-26"],
       ["https://www.utah.com/destinations/cities-towns/moab/things-to-do/mountain-biking/gemini-bridges-moab-mountain-biking/", "2026-12-26"],
       ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahGeminiBridges%26LongCanyonMap.pdf", "2026-12-26"],
-      ["https://www.blm.gov/sites/default/files/docs/2023-10/BLMMFO_MotorizedTravelMap2023_0.pdf", "2026-12-26"]
+      ["https://www.blm.gov/sites/default/files/docs/2023-10/BLMMFO_MotorizedTravelMap2023_0.pdf", "2026-12-26"],
+      ["https://www.blm.gov/visit/metal-masher-trailhead", "2026-12-28"]
      ]
     },
     {
@@ -1889,12 +1891,13 @@
       "The Whole Enchilada"
      ],
      "kind": "bike",
-     "about": "The high end is often under snow from autumn to early summer.",
+     "tell": 1,
+     "about": "BLM: 26.5 miles and 7,000 feet down, from Burro Pass to the Colorado River. An advanced trail with steep descents, big obstacles and drops. The high end is often under snow from autumn to early summer. BLM asks no fee for it, but the lower part is in Sand Flats Recreation Area, which has an entrance fee.",
      "url": "https://www.blm.gov/visit/whole-enchilada-trail",
      "pages": [
-      ["https://www.blm.gov/visit/whole-enchilada-trail", "2026-12-26"],
       ["https://www.grandcountyutah.net/650/Whole-Enchilada-Trail", "2026-12-26"],
-      ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"]
+      ["https://www.discovermoab.com/attractions/mountainbiking/mountain-biking-trail-maps/", "2026-12-26"],
+      ["https://www.blm.gov/visit/whole-enchilada-trail", "2026-12-28"]
      ]
     },
     {
@@ -2125,15 +2128,15 @@
       -109.42,
       38.66
      ],
-     "about": "Open to bicycles, motorcycles and walkers. Closed to all four-wheeled vehicles (BLM). BLM: technically demanding and strenuous. In Sand Flats Recreation Area: entrance fee.",
+     "about": "Open to bicycles, motorcycles and walkers. Closed to all four-wheeled vehicles (BLM). BLM: technically demanding and strenuous. In Sand Flats Recreation Area: entrance fee. The county: a 10.5-mile loop, 3 to 4 hours for many riders. Normal season February through November. Ice is possible from late December through February.",
      "url": "https://www.blm.gov/visit/slickrock-bike-trail-trailhead",
      "pages": [
-      ["https://www.grandcountyutah.net/654/Slickrock-Bike-Trail", "2026-12-26"],
-      ["https://www.blm.gov/visit/slickrock-bike-trail-trailhead", "2026-12-27"],
       ["https://www.blm.gov/visit/slickrock-national-recreation-trail", "2026-12-27"],
       ["https://www.utah.com/destinations/cities-towns/moab/things-to-do/mountain-biking/slickrock-moab-bike-trails/", "2026-12-26"],
       ["https://en.wikipedia.org/wiki/Slickrock_Trail", "2026-12-26"],
-      ["https://www.blm.gov/sites/default/files/documents/files/MountainBikeTrailsSlickrock.pdf", "2026-12-26"]
+      ["https://www.blm.gov/sites/default/files/documents/files/MountainBikeTrailsSlickrock.pdf", "2026-12-26"],
+      ["https://www.blm.gov/visit/slickrock-bike-trail-trailhead", "2026-12-28"],
+      ["https://www.grandcountyutah.net/654/Slickrock-Bike-Trail", "2026-12-28"]
      ],
      "rule": {
       "use": "Motorcycle single track",
@@ -2161,12 +2164,12 @@
       -109.42,
       38.66
      ],
-     "about": "Part of the Slickrock Bike Trail: open to bicycles, motorcycles and walkers, closed to all four-wheeled vehicles (BLM). As hard as the trail itself, only shorter. In Sand Flats Recreation Area: entrance fee.",
+     "about": "Part of the Slickrock Bike Trail: open to bicycles, motorcycles and walkers, closed to all four-wheeled vehicles (BLM). 1.7 miles (the county). As hard as the trail itself, only shorter. In Sand Flats Recreation Area: entrance fee.",
      "url": "https://www.blm.gov/visit/slickrock-bike-trail-trailhead",
      "pages": [
-      ["https://www.grandcountyutah.net/654/Slickrock-Bike-Trail", "2026-12-26"],
       ["https://www.discovermoab.com/attractions/off-roading/motorcycle-trail-riding/", "2026-12-26"],
-      ["https://www.blm.gov/visit/slickrock-bike-trail-trailhead", "2026-12-27"]
+      ["https://www.blm.gov/visit/slickrock-bike-trail-trailhead", "2026-12-28"],
+      ["https://www.grandcountyutah.net/654/Slickrock-Bike-Trail", "2026-12-28"]
      ],
      "rule": {
       "use": "Motorcycle single track",
@@ -3271,14 +3274,14 @@
       "Fisher Towers Trail"
      ],
      "kind": "hike",
-     "about": "National Recreation Trail.",
+     "about": "On foot. BLM: 4.4 miles round trip, about 4 hours. Little shade: summer afternoons can be exceptionally hot. National Recreation Trail.",
      "url": "https://www.blm.gov/visit/fisher-towers-national-recreation-trail",
      "pages": [
-      ["https://www.blm.gov/visit/fisher-towers-national-recreation-trail", "2026-12-26"],
       ["https://www.utah.com/destinations/cities-towns/moab/things-to-do/hiking/fisher-towers-trail/", "2026-12-26"],
       ["https://en.wikipedia.org/wiki/Fisher_Towers", "2026-12-26"],
       ["https://www.discovermoab.com/attractions/hiking/", "2026-12-26"],
-      ["https://www.blm.gov/sites/blm.gov/files/Moab%20BLM%20Visitior%20Guide_pub_2019_all%20vertical%20pages.pdf", "2026-12-26"]
+      ["https://www.blm.gov/visit/fisher-towers-national-recreation-trail", "2026-12-28"],
+      ["https://www.blm.gov/sites/blm.gov/files/Moab%20BLM%20Visitior%20Guide_pub_2019_all%20vertical%20pages.pdf", "2026-12-28"]
      ]
     },
     {
@@ -3287,14 +3290,14 @@
       "Corona Arch Trail"
      ],
      "kind": "hike",
-     "about": "National Recreation Trail since 2018. BLM estimates 3 miles round trip. The map shows about 1.1 miles each way.",
+     "about": "National Recreation Trail since 2018. BLM estimates 3 miles round trip. The map shows about 1.1 miles each way. Cables, steps cut in the rock and a ladder: hard for some people, and dogs may not get past.",
      "url": "https://www.blm.gov/visit/corona-arch-trail",
      "pages": [
-      ["https://www.blm.gov/visit/corona-arch-trail", "2026-12-26"],
       ["https://en.wikipedia.org/wiki/Corona_Arch", "2026-12-26"],
       ["https://www.discovermoab.com/attractions/hiking/", "2026-12-26"],
-      ["https://www.blm.gov/sites/blm.gov/files/Moab%20BLM%20Visitior%20Guide_pub_2019_all%20vertical%20pages.pdf", "2026-12-26"],
-      ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahGeminiBridges%26LongCanyonMap.pdf", "2026-12-26"]
+      ["https://www.blm.gov/sites/default/files/documents/files/BLMUtahGeminiBridges%26LongCanyonMap.pdf", "2026-12-26"],
+      ["https://www.blm.gov/visit/corona-arch-trail", "2026-12-28"],
+      ["https://www.blm.gov/sites/blm.gov/files/Moab%20BLM%20Visitior%20Guide_pub_2019_all%20vertical%20pages.pdf", "2026-12-28"]
      ]
     },
     {

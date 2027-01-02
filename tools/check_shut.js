@@ -115,6 +115,10 @@ function trip(g, from, to, shut, date, kind) {
   is('a highway in the outline: only with every', [undefined, 1].map(every => trip(high, A, B, ground([[square(-1.5, -1, 2, 1)]], every ? { every } : {}), '2027-01-10', 'utv').around || []), [[], ['x/0']]);
   is('one that says neither is found, for the writer to decide', [{}, { every: 1 }, { spare: 1 }, { not: ['AZ 7'] }, { on: ['long way'] }].map(more => Object.keys(highways(main1('State Highway 7 (AZ 7)'), ground([[square(-1.5, -1, 2, 1)]], more)[0], 0))), [['State Highway 7 (AZ 7)'], [], [], [], []]);
   is('two outlines', trip(g, A, P(-6, -5), ground([[square(1, -1, 2, 1)], [square(-7, -4, -5, -2)]]), '2027-01-10', 'atv').ok, false);
+  is('main roads in it: only where it says so', [undefined, 1].map(big => { const m = net([['Main Road', 0, A, P(0, 0), B]], ['', 'Main Road'], [['secondary', {}]]); return trip(m, A, B, ground([[square(-1.5, -1, 2, 1)]], big && { every: big }), '2027-01-10', 'car').ok && trip(m, A, B, ground([[square(-1.5, -1, 2, 1)]], Object.assign({ who: ['car'] }, big && { every: big })), '2027-01-10', 'car').ok; }), [true, false]);
+  is('a box in the outline that is not meant', trip(g, A, B, ground([[square(-1.5, -1, 2, 1)]], { out: [[-110.016, 39.98, -109.97, 40.02]] }), '2027-01-10', 'utv').km, 10);
+  const bare = (kind, free) => trip(net([['Track', 0, A, P(0, 0), B]], ['', 'Track'], [[kind, { access: 'yes' }]]), A, B, place({ name: 'Court order', who: 'motor', shape: 1, bare: 1 }, { shape: [[square(-1.5, -1, 2, 1)]], clear: free ? [[P(-6, 0), P(6, 0)]] : [] }), '2027-01-10', 'car').ok;
+  is('bare: a track nobody has a record of, not a street, not along a road the order leaves open', [bare('track'), bare('unclassified'), bare('track', 1)], [false, true, true]);
   is('the road outside the outline stays open', trip(g, B, P(2.4, 0), ground([[square(-1.5, -1, 2, 1)]]), '2027-01-10', 'utv'), { ok: true, km: 3 });
   is('a straight leg out of it', W.solve(g, 'car', 110, [P(0.5, 0), B], [false, true], '2027-01-10', shut), [{ straight: true, inside: [['x/0'], []], over: { 'x/0': 'shut' } }]);
   is('a box around the trip\'s square only', trip(g, A, B, place(main, { box: [-90, 30, -89, 31] })), { ok: true, km: 10 });
@@ -432,6 +436,13 @@ const TRIPS = [
   ['Kebler Pass by car the next December: shut again', ['paonia'], 'car', '2027-12-10', [-107.27, 38.92472], [-107.02525, 38.86679], 'kebler-pass/0', 'off'],
   ['Imogene Pass by UTV the next December: shut again', ['animas'], 'utv', '2027-12-10', [-107.7453, 37.9754], [-107.7899, 37.9393], 'black-bear-imogene/0', 'off'],
   ['Staircase by car the next December: shut again', ['hoodsport'], 'car', '2027-12-10', [-123.33094, 47.51619], [-123.34123, 47.52494], 'staircase-road/0', 'off'],
+  ['White Rim by car', ['moab'], 'car', '2027-05-10', [-109.9986, 38.4754], [-109.96, 38.36], 'canyonlands-no-ohv/0', 'free'],
+  ['Grand View Point Road, an ATV', ['moab'], 'atv', '2027-05-10', [-109.82, 38.46], [-109.8569, 38.3121], 'canyonlands-no-ohv/0', 'no way'],      // the park rule on the roads themselves refuses it first
+  ['Grand View Point Road by car', ['moab'], 'car', '2027-05-10', [-109.82, 38.46], [-109.8569, 38.3121], 'canyonlands-no-ohv/0', 'free'],
+  ['Hell\'s Revenge in a UTV, far from the park', ['moab'], 'utv', '2027-05-10', [-109.5226, 38.5753], [-109.5336, 38.5888], 'canyonlands-no-ohv/0', 'free'],
+  ['A BLM track without a record in tortoise habitat, dirt bike', ['rasor', 'stoddardvalley'], 'motorcycle', '2027-01-10', [-116.44382, 35.15813], [-116.40372, 35.172], 'west-mojave-tortoise/0', 'off'],
+  ['The same on foot', ['rasor', 'stoddardvalley'], 'foot', '2027-01-10', [-116.44382, 35.15813], [-116.40372, 35.172], 'west-mojave-tortoise/0', 'free'],
+  ['A track beside it on other land', ['rasor', 'stoddardvalley'], 'motorcycle', '2027-01-10', [-116.55733, 34.77984], [-116.59544, 34.77997], 'west-mojave-tortoise/0', 'free'],
   ['Mickelson Trail through the works, January', ['custersd'], 'foot', '2027-01-10', [-103.60577, 43.73611], [-103.60548, 43.69544], 'mickelson-works/0', 'off'],
   ['Mickelson Trail through the works, May: around, and said', ['custersd'], 'foot', '2027-05-10', [-103.60577, 43.73611], [-103.60548, 43.69544], 'mickelson-works/0', 'round'],
   ['Mickelson Trail north of the works', ['custersd'], 'bicycle', '2027-01-10', [-103.60577, 43.73611], [-103.6032, 43.7265], 'mickelson-works/0', 'free'],
@@ -444,7 +455,7 @@ TRIPS.forEach(([what, squares, kind, date, from, to, key, want]) => {
   if (list.length < squares.length || !h.length || !list.every(a => file(a))) { console.log('not tested:', what); return; }
   const l = W.solve(roads(list).g, kind, +date.slice(5, 7) * 100 + +date.slice(8), [from, to], [false, false], date, rules)[0];
   const said = l.around || [], held = (l.inside || []).flat(), maybe = Object.keys(l.maybe || {}), skirts = l.skirts || [];
-  const ok = want === 'round' ? l.ok && skirts.includes(key) && !maybe.includes(key) : want === 'off' ? said.concat(held).includes(key) && !maybe.includes(key) : want === 'on' ? l.ok && maybe.includes(key) : l.ok && !said.concat(held, maybe, skirts).includes(key);
+  const ok = want === 'round' ? l.ok && skirts.includes(key) && !maybe.includes(key) : want === 'off' ? said.concat(held).includes(key) && !maybe.includes(key) : want === 'no way' ? !l.ok && l.why === 'shut': want === 'on' ? l.ok && maybe.includes(key) : l.ok && !said.concat(held, maybe, skirts).includes(key);
   if (loud || !ok) console.log(ok ? 'right' : 'WRONG', what, want, JSON.stringify({ ok: l.ok, why: l.why, km: l.metres && Math.round(l.metres / 100) / 10, around: said, inside: held, maybe, skirts }));
   if (ok) good++; else bad++;
 });

@@ -5,7 +5,7 @@
 "robledo": [["White Sands safety corridor", -106.242, 32.791, "Closed ground: do not enter"], ["Robledo Mountains OHV Trail System", -106.8745, 32.3695]],
 "beckley": [["Kates Plateau Trail", -81.03304, 37.77401, "Part of it is closed"]],
 "sangabriels": [["Falls Road (Baldy Notch)", -117.6262, 34.27], ["Mount Wilson Toll Road", -118.0757, 34.203], ["San Dimas Experimental Forest", -117.7625, 34.1851], ["Bridge to Nowhere", -117.7469, 34.2832, "Hiking trail"], ["Devils Backbone", -117.6256, 34.2831, "Ridge"], ["Chantry Flat", -118.024, 34.1953, "Flat"], ["Eaton Canyon", -118.0947, 34.1828, "Valley"], ["Summit OHV Staging Area", -117.43, 34.321]],
-"moab": [["Sand Flats Recreation Area", -109.5233, 38.5757], ["White Rim Trail", -109.78465, 38.43472], ["Island in the Sky", -109.88958, 38.39721, "Plain"]],
+"moab": [["Corona Arch", -109.62248, 38.57849, "Hiking trail"], ["Sand Flats Recreation Area", -109.5233, 38.5757], ["White Rim Trail", -109.78465, 38.43472], ["Island in the Sky", -109.88958, 38.39721, "Plain"]],
 "glamis": [["Imperial Sand Dunes", -115.13, 32.96], ["Imperial Sand Dunes Recreation Area", -115.13, 32.96], ["Glamis Dunes", -115.08, 32.97], ["Algodones Dunes", -115.1, 32.95], ["Slab City", -115.4628, 33.258, "Town or place"], ["Salvation Mountain", -115.4724, 33.2542, "Area"]],
 "oceanodunes": [["Oceano Dunes State Vehicular Recreation Area", -120.627, 35.06], ["Oceano Dunes SVRA", -120.627, 35.06], ["Pismo Dunes", -120.628, 35.07]],
 "delta": [["Little Sahara Recreation Area", -112.375, 39.65], ["Little Sahara Sand Dunes", -112.375, 39.65]],
@@ -71,7 +71,7 @@
 "royalblue": [["Windrock Park", -84.3355, 36.0635, "Private: its permit"]],
 "loganwv": [["Hatfield-McCoy Trails", -81.97369, 37.88173]],
 "animas": [["Ouray", -107.67146, 38.02278, "Town or place"], ["Yankee Boy Basin", -107.77757, 37.99611, "Basin"], ["Black Bear Pass", -107.74312, 37.89944, "Gap"], ["Alpine Loop", -107.585, 37.9735]],
-"ocotillowells": [["Carrizo Impact Area", -116.05, 32.91, "Closed ground: do not enter"], ["Carrizo bombing range", -116.05, 32.91, "Closed ground: do not enter"], ["The Slot", -116.2159, 33.182, "Area"]],
+"ocotillowells": [["Carrizo Impact Area", -116.05, 32.91, "Closed ground: do not enter"], ["Carrizo bombing range", -116.05, 32.91, "Closed ground: do not enter"], ["The Slot", -116.2159, 33.182, "Area"], ["Devils Slide", -116.114, 33.178, "Area"]],
 "hollister": [["Fort Ord Impact Area", -121.783, 36.6024, "Closed ground: do not enter"], ["Fort Ord Unit A", -121.762, 36.6352, "Closed ground: do not enter"]],
 "lascruces": [["Castner Range", -106.462, 31.8948, "Closed ground: do not enter"], ["Castner Range National Monument", -106.462, 31.8948, "Closed ground: do not enter"], ["Kilbourne Hole", -106.9647, 31.972, "Crater"]],
 "yacolt": [["Jones Creek ORV Trailhead", -122.308, 45.67, "Motor trails, closed December to April"], ["Camp Bonneville", -122.4037, 45.6896, "Closed ground: do not enter"]],
@@ -206,5 +206,6 @@
 "bearvalley": [["Niagara OHV Campground", -119.8903, 38.3108]],
 "kennedymeadows": [["Olancha Dunes OHV Area", -117.9736, 36.2968]],
 "rocksprings": [["Killpecker Sand Dunes", -109.07, 41.985]],
-"blackriver": [["Black River State Forest ATV trails", -90.6556, 44.29]]
+"blackriver": [["Black River State Forest ATV trails", -90.6556, 44.29]],
+"cisco": [["Fisher Towers", -109.30345, 38.71845, "Hiking trail"]]
 }

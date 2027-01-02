@@ -297,6 +297,11 @@ def put(feats, trails=False):
                         q.update(t["road_rule"])
                         for k in [k for k, v in q.items() if v is None]:
                             q.pop(k)
+                whole = famous(q.get("part"), here, not trails) if q.get("part") and not q.get("about") else None
+                if whole and whole.get("tell") and whole.get("about"):      # a piece with no words of its own says what the whole trail is
+                    q["about"] = f'{whole["name"]}: {whole["about"]}'
+                    if whole.get("url") and not q.get("url"):
+                        q["url"] = whole["url"]
                 if trails and t and t.get("system"):           # one loop of a bigger set of trails that people look for by its name
                     q["part"] = t["system"]
                 if trails:

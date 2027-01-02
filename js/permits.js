@@ -636,6 +636,8 @@
     if (search && !p.box && h.area === p.area && (h.long || []).some(function (n) { return B.bare(n) === B.bare(p.name || ''); })) return true;
     if (p.box && search ? inside(h, p.box) && called(h, p, true) : here(h, spot, lines, p) && (ground(source) ? grounds(h, p, source) : called(h, p, search))) return true;
     // A Search pin gets the rules for everything around its point, as a tap there does: on a road or trail those with "*", on another pin those for the ground.
+    // Search calls a dirt road without a record "Road or street": inside a vehicle recreation area it is one of the area's own, as a tap on it says (its highways are not)
+    if (search && /^Road or street/.test(p.kind || '') && h.ride && h.names.indexOf('*') >= 0 && (h.land || []).some(function (n) { return /State Vehicular Recreation Area$/.test(n); }) && !/\b(highway|hwy|freeway|interstate|(state|county|us) (route|road)|(us|sr|ca|s|i)[ -]?\d+)\b/i.test(p.name || '') && called(h, p, false) && here(h, spot)) return true;
     return search && here(h, spot) && (drives || walks ? h.names.indexOf('*') >= 0 && called(h, p, false) : !!h.land && !/^(Town or place|Road or street|Airport)/.test(p.kind || ''));
   }
   // source: the layer tapped, or 'search' for a pin that Search set (props.kind: what Search calls it; props.box: the ground of a long trail)

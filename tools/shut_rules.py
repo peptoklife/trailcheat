@@ -6,6 +6,8 @@ with a "Closed" rule says by hand what the words mean: "shut" is a list of closu
   on      exactly these names or numbers          way 1  only along the lines in "way" of the place     in  only inside these boxes     not  never these names
   line 1  with "way": every road that keeps to the line, whatever its name (only where no other road runs along it)
   shape 1 every road inside the outline of the place ("shape"), but not the highways through it: only where the words close all of them to "who"
+  bare 1  with shape: only tracks and paths that no agency has a record of, and not along the lines in "clear"
+  out     with shape: not inside these boxes, other people's land within a rough outline
   every 1 with shape: the highways in the outline too, whatever their class
   spare 1 with shape: you have looked at the highways inside, and they stay open. The planner does the same without it; tools/check_shut.js fails where an outline holds a highway
           and the row has neither every nor spare, nor its name in not (which frees the small roads of that name too)
@@ -27,7 +29,7 @@ import datetime
 import re
 
 KINDS = ("car", "utv", "atv", "motorcycle", "bicycle", "foot")
-FIELDS = {"name", "who", "days", "late", "usual", "way", "on", "not", "in", "unsure", "shape", "look", "hand", "opens", "every", "spare", "line", "only", "winter"}
+FIELDS = {"name", "who", "days", "late", "usual", "way", "on", "not", "in", "unsure", "shape", "bare", "out", "look", "hand", "opens", "every", "spare", "line", "only", "winter"}
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 ONCE, YEARLY = r"\d{4}-\d\d-\d\d", r"\d\d-(\d\d|sat1|sun1|mon1|tue1)"
 
@@ -144,6 +146,8 @@ def wrong(h):
             bad("who: all, motor, wheels or a list of " + ", ".join(KINDS))
         if s.get("shape", 1) != 1 or s.get("shape") and not h.get("shape"):
             bad("shape is 1, and the place needs its outline")
+        if s.get("bare", 1) != 1 or "bare" in s and (not s.get("shape") or s.get("every")):
+            bad("bare is 1, goes with shape, and not with every")
         if s.get("every", 1) != 1 or s.get("every") and not s.get("shape"):
             bad("every is 1, and goes with shape")
         if s.get("spare", 1) != 1 or s.get("spare") and (not s.get("shape") or s.get("every")):
@@ -156,7 +160,9 @@ def wrong(h):
             bad("line is 1, and goes with way")
         if not (s.get("on") or s.get("unsure") or s.get("shape") or s.get("line")):
             bad("an outline or a line alone never leaves a road out: name the roads (on), or say why it is unsure")
-        for b in s.get("in", []):
+        if "out" in s and not (s.get("shape") and s["out"]):
+            bad("out goes with shape, and holds boxes")
+        for b in s.get("in", []) + s.get("out", []):
             if not (len(b) == 4 and b[0] < b[2] and b[1] < b[3] and b[0] <= h["box"][2] and b[2] >= h["box"][0] and b[1] <= h["box"][3] and b[3] >= h["box"][1]):
                 bad("a box that is empty or beside the place")
         if h.get("not") and not (s.get("on") or s.get("not")):
