@@ -2332,7 +2332,16 @@
   map.on('click', function (e) {
     var t = e.originalEvent && e.originalEvent.target;
     if (t && t.closest && t.closest('.maplibregl-marker')) return;      // a marker opens its own popup
-    if (Date.now() - heldAt > 700) inspect(e);
+    if (e.originalEvent && e.originalEvent.detail > 1) return;          // the second click of a double click: that one zooms
+    if (Date.now() - heldAt > 700) { tappedAt = Date.now(); inspect(e); }
+  });
+  // A double click or double tap zooms at that spot. Its first half has opened the card: away with it again. The card waits that long
+  // before it moves the map to make room for itself (fitMenu), or its move would stop the zoom.
+  var tappedAt = 0, TWICE = 320;
+  map.on('zoomstart', function (e) {
+    if (!e.originalEvent || Date.now() - tappedAt > 600 || !/^(dblclick|touchend)$/.test(e.originalEvent.type)) return;
+    tappedAt = 0;
+    if (spot) spot.remove();
   });
 
   // ---- Coordinates of any spot: right-click, or press and hold on a phone -----
@@ -3160,6 +3169,7 @@
       var corrected = Math.max(menuTop(box.left - frame.left, box.width), Math.min(top, limit));
       if (Math.abs(corrected - top) > 1) menu.style.marginTop = corrected - top + 'px';
     }
+    var soon = 0;
     function fitMenu() {
       if (!menu.isConnected) return;
       if (standing()) { menu.classList.add('in-view'); return; }
@@ -3187,6 +3197,10 @@
         dx = left - target;
         dy = top - Math.max(minimum, Math.min(top, h - menu.offsetHeight - 12));
       }
+      clearTimeout(soon);
+      var wait = tappedAt + TWICE - Date.now();
+      menu.classList.toggle('card-wait', wait > 0);      // a second tap is for the map below
+      if (wait > 0) { soon = setTimeout(fitMenu, wait + 5); return; }
       if (Math.abs(dx) + Math.abs(dy) > 1) {
         map.panBy([dx, dy], { duration: 200 }, { spotPan: true });
         if (map.isMoving()) map.once('moveend', checkMenu);
