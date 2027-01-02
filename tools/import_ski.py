@@ -170,7 +170,13 @@ LONGEST = [("      if (busy[u] || !can[u]) return null;", "      if (busy[u] || 
            ("    var back = {}, can = {}, line = [];", "    var steps = 0, back = {}, can = {}, line = [];", 1),
            ('    if (!top) return null;\n    var path = [', '    if (!top || steps > 200000) return null;                          // the search was cut short: better none than a wrong one\n    var path = [', 1)]
 # The USDA snow station at each resort and its clock (hours from UTC): js/snow.js shows its reading under the buttons.
-SNOTEL = {"timberline": ("651:OR:SNTL", -8, "Mt Hood Test Site, 5,380 ft, less than a mile south of the lodge"), "white-pass": ("692:WA:SNTL", -8, "Pigtail Peak, 5,800 ft"),
+SNOTEL = {"homewood": ("848:CA:SNTL", -8, "Ward Creek #3, 6,750 ft, 5 miles northwest"),
+          "mt-rose": ("652:NV:SNTL", -8, "Mt Rose Ski Area, 8,810 ft"),
+          "solitude": ("366:UT:SNTL", -8, "Brighton, 8,790 ft, a mile southeast"),
+          "brighton": ("366:UT:SNTL", -8, "Brighton, 8,790 ft"),
+          "stevens-pass": ("791:WA:SNTL", -8, "Stevens Pass, 3,940 ft"),
+          "sunrise-park": ("310:AZ:SNTL", -8, "Baldy, 9,210 ft, 4 miles northeast"),
+          "timberline": ("651:OR:SNTL", -8, "Mt Hood Test Site, 5,380 ft, less than a mile south of the lodge"), "white-pass": ("692:WA:SNTL", -8, "Pigtail Peak, 5,800 ft"),
           "taos": ("1168:NM:SNTL", -8, "Taos Powderhorn, 11,020 ft"),
           "hogadon": ("389:WY:SNTL", -8, "Casper Mountain, 7,940 ft, 1.4 miles away"), "white-pine": ("468:WY:SNTL", -8, "Elkhart Park, 9,410 ft, 2 miles north"),
           "snowy-range": ("367:WY:SNTL", -8, "Brooklyn Lake, 10,250 ft, 3 miles northwest"),
@@ -1089,7 +1095,7 @@ def weather_code():
 
 # The avalanche center that forecasts for a resort's mountains, where we know it. Elsewhere the button leads to avalanche.org, the map of all US centers.
 AVALANCHE = {s: url for url, slugs in {
-    "https://utahavalanchecenter.org/": "snowbird alta park-city deer-valley powder-mountain snowbasin wasatch-peaks-ranch",
+    "https://utahavalanchecenter.org/": "snowbird alta park-city deer-valley powder-mountain snowbasin wasatch-peaks-ranch solitude brighton",
     "https://www.sawtoothavalanche.com/": "sun-valley-bald-mountain sun-valley-dollar-mountain rotarun soldier-mountain",
     "https://payetteavalanche.org/": "brundage little-ski-hill",
     "https://www.idahopanhandleavalanche.org/": "schweitzer silver-mountain",
@@ -1097,10 +1103,10 @@ AVALANCHE = {s: url for url, slugs in {
     "https://missoulaavalanche.org/": "montana-snowbowl",
     "https://www.mtavalanche.com/": "big-sky bridger-bowl",
     "https://bridgertetonavalanchecenter.org/": "jackson-hole grand-targhee",
-    "https://avalanche.state.co.us/": "arapahoe-basin beaver-creek breckenridge copper-mountain crested-butte keystone loveland powderhorn purgatory snowmass steamboat telluride vail winter-park wolf-creek silverton eldora sunlight ski-cooper",
-    "https://www.sierraavalanchecenter.org/": "palisades-tahoe northstar heavenly kirkwood sierra-at-tahoe sugar-bowl bear-valley",
+    "https://avalanche.state.co.us/": "arapahoe-basin beaver-creek breckenridge copper-mountain crested-butte keystone loveland powderhorn purgatory snowmass steamboat telluride vail winter-park wolf-creek silverton eldora sunlight ski-cooper aspen-highlands aspen-mountain",
+    "https://www.sierraavalanchecenter.org/": "palisades-tahoe northstar heavenly kirkwood sierra-at-tahoe sugar-bowl bear-valley homewood mt-rose",
     "https://www.esavalanche.org/": "mammoth-mountain",
-    "https://nwac.us/": "crystal-mountain mission-ridge summit-at-snoqualmie mt-hood-meadows timberline white-pass",
+    "https://nwac.us/": "crystal-mountain mission-ridge summit-at-snoqualmie mt-hood-meadows timberline white-pass stevens-pass mt-baker",
     "https://taosavalanchecenter.org/": "taos",
     "https://www.coavalanche.org/": "mt-bachelor",
     "https://wallowaavalanchecenter.org/": "anthony-lakes ferguson-ridge"}.items() for s in slugs.split()}
