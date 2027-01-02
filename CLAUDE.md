@@ -231,6 +231,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   North Cumberland's trails are drawn from the state's published list, with its permit words (`PARKS` in `js/map.js`). Windrock is a private park: a badge and a link, its map is never copied.
 - Maine and New York (27 Dec 2026): five squares only, around Acadia (`acadia`, `isleauhaut`), Baxter State Park (`baxter`) and the Adirondack High Peaks (`highpeaks`, `saranac`). Sources, terms and what was left out:
   top of `tools/maine.py` and `tools/new_york.py`, both called through `areas.east()`.
+- Ten eastern squares (1 Jan 2027): `warrenpa`, `marienville`, `ridgway`, `kinzua`, `pinecreek`, `slaterun`, `rickettsglen` (Pennsylvania), `ellicottville` (New York), `cloudland`, `southcumberland` (Tennessee, Georgia, Alabama).
+  Every PASDA set we read (land, game lands, launches, parcels) asks its user to indemnify the state or the makers. So these seven Pennsylvania squares use `tools/pennsylvania_open.py` (PAD-US, public domain) and nothing from PASDA;
+  a new Pennsylvania square does the same. Only the squares in `areas.PASDA`, made before, still use `tools/pennsylvania.py`: the owner decides about them.
   - New York's agencies do not let their trail, land and hunting layers be passed on, so its land and its state wilderness come from PAD-US (as of 2021), and there are no hunting units and no parcels. data.ny.gov and State Parks'
 - Minnesota, Wisconsin, Michigan (27 Dec 2026): 15 squares (Boundary Waters and the whole Superior Hiking Trail; Black River Falls; Pictured Rocks). Land is PAD-US through `tools/padus.py`, one tool for states whose own layers bind their user.
   - Nothing is taken from the three state DNRs' own services: using Minnesota's and Wisconsin's data counts as accepting their terms, and Michigan's asks for a promise to pay the State's costs. Only the owner can accept those. The pages say what is missing.

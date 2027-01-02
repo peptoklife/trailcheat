@@ -113,7 +113,7 @@ def plain(v):
         v = " ".join(re.sub(r"<null>|[<>\x00-\x1f\x7f-\x9f]", " ", v, flags=re.I).split()).translate(PLAIN)
         v = re.sub(r"\bOhv\b", "OHV", re.sub(r"(?<=[a-z])'S\b", "'s", v))         # "King'S Canyon", "Sand Pit Ohv Area": a capital too many or too few
         v = "" if re.fullmatch(r"x{2,}", v, re.I) else v                          # "xxx": somebody's placeholder, not a name
-        v = re.sub(r"(Wilderness) \((AZ|NM)\)$", r"\1", v.replace("R\u00eco ", "R\u00edo "))      # "Granite Mountain Wilderness (AZ)"; an accent the wrong way round
+        v = re.sub(r"(Wilderness) \((AZ|NM)\)$", r"\1", v.replace("R\u00eco ", "R\u00edo ").replace("Ricketts Glenn", "Ricketts Glen"))      # "Granite Mountain Wilderness (AZ)"; an accent the wrong way round
         # "17\u215c Street" (Yuma) -> "17 3/8 Street": the font has no eighths or thirds
         v = re.sub(r" ?([\u2150-\u215e])", lambda m: " " + unicodedata.normalize("NFKC", m[1]).replace("\u2044", "/"), v).strip()
         # "Gosg\u0105": the font has no such letter, and one letter it lacks can cost a whole piece of map its names. Letter and mark apart: the letter is drawn
@@ -345,6 +345,32 @@ def named_motor(feats, given=False):
                 p["park"] = "badin"
                 p["closed_on"] = fetch_mvum.BADIN_OFF             # closed on these days: js/ride.js hides it then
             p.setdefault("about", BY_NAME)
+    return feats
+
+
+# Routes for people who cannot walk far: "ATV/Disabled Person Route", "Handicap ATV Trail". The ATV in the name is their aid, not an invitation to ride.
+AID_NAME = trail_names.AID
+AID_WORDS = {"note": "Motor vehicles only with a permit for disabled persons. Ask the land manager"}
+# Title 58, sections 135.49 to 135.53, of the Pennsylvania Code and the Game Commission's own pages (read December 28, 2026). The machines with a "Y" in its records are on these routes only.
+GAME_LANDS = {"note": "Motor vehicles, ATVs too, only with the Game Commission\u2019s Disabled Persons Access Permit",
+              "about": "A designated route on state game lands for persons with a mobility disability. Holders of the permit may use it from 14 days before the archery season opens until the late muzzleloader and archery season closes, "
+                       "and in the spring turkey season. Some of these routes are for ATVs and other mobility devices only, not for cars. Riding an ATV without the permit is unlawful.",
+              "url": "https://www.pa.gov/agencies/pgc/huntingandtrapping/licenses-and-permits/permits-for-hunters-with-disabilities"}
+
+
+def aid_routes(feats):
+    """Never a motor trail, whatever the name and the record say: a trail with words on who may ride. The Pennsylvania Game Commission's records in USGS's list say "ATV" for these routes only."""
+    for f in feats:
+        p = f["properties"]
+        game, called = ((p.get("yes") or {}).get("by") or "").startswith("Pennsylvania Game Commission"), AID_NAME.search(p.get("name") or "")
+        if not game and not called or p.get("source") == "BLM" or p.get("note") in (GAME_LANDS["note"], AID_WORDS["note"]):      # asked twice of the same line: done
+            continue
+        pennsylvania = game or "PA" in (areas.STATES or ()) and re.search(r"\bATV\b|^disabled person route$", p.get("name") or "", re.I)      # a square can reach into another state: only the names the Commission uses
+        if called or not p.get("name"):
+            p["name"] = "Disabled person access route" if pennsylvania else p["name"].replace("\\ ", " / ").replace("\\", " / ")
+        for k in ("yes", "motor", "unsure", "use", "by"):
+            p.pop(k, None)
+        p.update({"motor": False, "nomotor": "all", **(GAME_LANDS if pennsylvania else AID_WORDS)})
     return feats
 
 
@@ -826,7 +852,7 @@ def main():
         elif name == "tax_lots":      # fitted to the ground in town, see fit_lots.py
             src = {"features": roads.load("tax_lots_fitted") or roads.load("tax_lots")}
         elif name == "trails":
-            src = {"features": seasons.put(drawn_twice(trail_names.across(not_streets(recorded_yes(named_motor(trail_names.put(named_motor(recorded_yes(not_motor(roads.on_photo(roads.load(name))))), trails=True), True), True)), trails=True)), areas.AREA)}
+            src = {"features": seasons.put(drawn_twice(trail_names.across(not_streets(recorded_yes(named_motor(trail_names.put(named_motor(recorded_yes(not_motor(aid_routes(roads.on_photo(roads.load(name)))))), trails=True), True), True)), trails=True)), areas.AREA)}
         elif name == "wilderness":
             src = {"features": separate(roads.load(name))}
         elif name in EXTRA:
@@ -849,6 +875,10 @@ def main():
             src["features"] = trail_names.places(src["features"])
         else:
             src = {"features": roads.on_photo(roads.load(name))}
+        if name == "roads_added":
+            for f in src["features"]:
+                if trail_names.AID.search(f["properties"].get("name") or "") and f["properties"].get("kind") != "closed":
+                    f["properties"].setdefault("note", AID_WORDS["note"])
         if name in ("roads_added", "trails"):
             src["features"] = riding.merge(src["features"], name)
             if name == "trails":
@@ -858,7 +888,7 @@ def main():
         if name.startswith("mvum"):
             src["features"] = trail_names.numbered(src["features"])
             if state is None:                   # the state's motor trails, before the ones that run on a Forest Service route are left out below
-                state = seasons.put(trail_names.put(named_motor(copy.deepcopy(roads.on_photo(roads.load("trails")))), trails=True), areas.AREA)
+                state = seasons.put(trail_names.put(named_motor(aid_routes(copy.deepcopy(roads.on_photo(roads.load("trails"))))), trails=True), areas.AREA)
             src["features"] = shared_seasons.mark(src["features"], state)
         if parks and name in ("roads_added", "mvum_roads", "mvum_trails", "trails"):
             src["features"] = [{**f, "properties": dict(f.get("properties") or {})} for f in src["features"]]

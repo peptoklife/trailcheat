@@ -140,6 +140,20 @@ for name, also, want in (("Kentuck ORV Loop 4", None, True), ("Silver Lake State
     if got != want:
         wrong += 1
         print("WRONG:", name, also, got)
+GAME = {"by": "Pennsylvania Game Commission trail records of 06/2020, from USGS", "yes": "ATVs"}      # its routes for disabled persons: by permit, never a motor trail
+AID = "Disabled person access route"
+for name, yes, states, want, note in (("ATV\\ Disabled Person Route", None, ("PA",), AID, "GAME"), ("ATV/Disabled Person Route", GAME, ("PA",), AID, "GAME"), ("Disabled Person Route", None, ("PA", "NJ"), AID, "GAME"),
+                                      ("ATV ONLY Disabled Access Rd", GAME, ("NY", "PA"), AID, "GAME"), ("Mud Pond", GAME, ("PA",), "Mud Pond", "GAME"), ("", GAME, ("PA",), AID, "GAME"),
+                                      ("Brooks Brake Handicap ATV Trail", None, ("LA",), "Brooks Brake Handicap ATV Trail", "AID"), ("Disabled Hunter Loop", None, ("MD", "PA"), "Disabled Hunter Loop", "AID"),
+                                      ("White Handicap Trail", None, ("WA",), "White Handicap Trail", None), ("Disabled Access Ramp", None, ("CO",), "Disabled Access Ramp", None), ("Rocky Gap ATV", None, ("PA",), "Rocky Gap ATV", None)):
+    was, build_layers.areas.STATES = build_layers.areas.STATES, states
+    f = {"properties": {"name": name, "source": "USGS", "motor": False, **({"yes": dict(yes, use="ATV trail", note="")} if yes else {})}, "geometry": {"type": "LineString", "coordinates": line(0)}}
+    got = build_layers.recorded_yes(build_layers.named_motor(build_layers.recorded_yes(build_layers.named_motor(build_layers.aid_routes(build_layers.aid_routes([f])))), True), True)[0]["properties"]
+    build_layers.areas.STATES = was
+    words = {"GAME": build_layers.GAME_LANDS["note"], "AID": build_layers.AID_WORDS["note"]}.get(note)
+    if got.get("name") != want or bool(got.get("motor")) != (name == "Rocky Gap ATV") or got.get("note") != words or bool(got.get("url")) != (note == "GAME"):
+        wrong += 1
+        print("WRONG: a route for disabled persons", name, got)
 for name, note, want in (("Engineer Pass Road", "Motor use not confirmed: x", True), ("County Road 33a", "Motor use not confirmed: x", True), ("Silver Creek Trail", "Motor use not confirmed: x", False), ("Alaska Basin Road", None, False)):
     if build_layers.road_said({"note": note}, name) != want:
         wrong += 1
@@ -233,5 +247,5 @@ for what, pts, others, want, *own in BESIDE_CASES:
             wrong += 1
             print("WRONG: beside a confirmed route:", what, "\n  want", want, "\n  got ", left)
 CASES += BLM_CASES + BESIDE_CASES
-print("motor trails:", len(CASES) + 35 - wrong, "of", len(CASES) + 35, "cases right")
+print("motor trails:", len(CASES) + 46 - wrong, "of", len(CASES) + 46, "cases right")
 sys.exit(1 if wrong else 0)

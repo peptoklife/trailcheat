@@ -72,6 +72,7 @@
   <url><loc>https://trailcheat.com/new-jersey</loc></url>
   <url><loc>https://trailcheat.com/new-mexico</loc></url>
   <url><loc>https://trailcheat.com/new-york</loc></url>
+  <url><loc>https://trailcheat.com/new-york/allegany-state-park</loc></url>
   <url><loc>https://trailcheat.com/new-york/adirondack-high-peaks</loc></url>
   <url><loc>https://trailcheat.com/north-carolina</loc></url>
   <url><loc>https://trailcheat.com/north-carolina/uwharrie</loc></url>
@@ -88,11 +89,14 @@
   <url><loc>https://trailcheat.com/oregon/eagle-cap-wilderness</loc></url>
   <url><loc>https://trailcheat.com/pennsylvania</loc></url>
   <url><loc>https://trailcheat.com/pennsylvania/delaware-water-gap</loc></url>
+  <url><loc>https://trailcheat.com/pennsylvania/pine-creek-gorge</loc></url>
+  <url><loc>https://trailcheat.com/pennsylvania/allegheny-national-forest</loc></url>
   <url><loc>https://trailcheat.com/south-carolina</loc></url>
   <url><loc>https://trailcheat.com/south-dakota</loc></url>
   <url><loc>https://trailcheat.com/south-dakota/black-hills</loc></url>
   <url><loc>https://trailcheat.com/tennessee</loc></url>
   <url><loc>https://trailcheat.com/tennessee/big-south-fork</loc></url>
+  <url><loc>https://trailcheat.com/tennessee/south-cumberland</loc></url>
   <url><loc>https://trailcheat.com/tennessee/great-smoky-mountains</loc></url>
   <url><loc>https://trailcheat.com/tennessee/royal-blue-windrock</loc></url>
   <url><loc>https://trailcheat.com/texas</loc></url>
@@ -136,6 +140,8 @@
   <url><loc>https://trailcheat.com/ski/antelope-butte</loc></url>
   <url><loc>https://trailcheat.com/ski/anthony-lakes</loc></url>
   <url><loc>https://trailcheat.com/ski/arapahoe-basin</loc></url>
+  <url><loc>https://trailcheat.com/ski/aspen-highlands</loc></url>
+  <url><loc>https://trailcheat.com/ski/aspen-mountain</loc></url>
   <url><loc>https://trailcheat.com/ski/attitash</loc></url>
   <url><loc>https://trailcheat.com/ski/bear-mountain</loc></url>
   <url><loc>https://trailcheat.com/ski/bear-valley</loc></url>
@@ -153,6 +159,7 @@
   <url><loc>https://trailcheat.com/ski/bretton-woods</loc></url>
   <url><loc>https://trailcheat.com/ski/brian-head</loc></url>
   <url><loc>https://trailcheat.com/ski/bridger-bowl</loc></url>
+  <url><loc>https://trailcheat.com/ski/brighton</loc></url>
   <url><loc>https://trailcheat.com/ski/bristol-mountain</loc></url>
   <url><loc>https://trailcheat.com/ski/bromley</loc></url>
   <url><loc>https://trailcheat.com/ski/brundage</loc></url>
@@ -185,8 +192,10 @@
   <url><loc>https://trailcheat.com/ski/highlands-mi</loc></url>
   <url><loc>https://trailcheat.com/ski/hogadon</loc></url>
   <url><loc>https://trailcheat.com/ski/holiday-valley</loc></url>
+  <url><loc>https://trailcheat.com/ski/homewood</loc></url>
   <url><loc>https://trailcheat.com/ski/hunter-mountain</loc></url>
   <url><loc>https://trailcheat.com/ski/jackson-hole</loc></url>
+  <url><loc>https://trailcheat.com/ski/jay-peak</loc></url>
   <url><loc>https://trailcheat.com/ski/keystone</loc></url>
   <url><loc>https://trailcheat.com/ski/killington</loc></url>
   <url><loc>https://trailcheat.com/ski/kirkwood</loc></url>
@@ -214,8 +223,10 @@
   <url><loc>https://trailcheat.com/ski/mountain-high</loc></url>
   <url><loc>https://trailcheat.com/ski/mt-abram</loc></url>
   <url><loc>https://trailcheat.com/ski/mt-bachelor</loc></url>
+  <url><loc>https://trailcheat.com/ski/mt-baker</loc></url>
   <url><loc>https://trailcheat.com/ski/mt-baldy</loc></url>
   <url><loc>https://trailcheat.com/ski/mt-hood-meadows</loc></url>
+  <url><loc>https://trailcheat.com/ski/mt-rose</loc></url>
   <url><loc>https://trailcheat.com/ski/mt-shasta-ski-park</loc></url>
   <url><loc>https://trailcheat.com/ski/northstar</loc></url>
   <url><loc>https://trailcheat.com/ski/nubs-nob</loc></url>
@@ -244,6 +255,7 @@
   <url><loc>https://trailcheat.com/ski/ski-butternut</loc></url>
   <url><loc>https://trailcheat.com/ski/ski-cooper</loc></url>
   <url><loc>https://trailcheat.com/ski/ski-santa-fe</loc></url>
+  <url><loc>https://trailcheat.com/ski/smugglers-notch</loc></url>
   <url><loc>https://trailcheat.com/ski/snow-king</loc></url>
   <url><loc>https://trailcheat.com/ski/snow-ridge</loc></url>
   <url><loc>https://trailcheat.com/ski/snow-summit</loc></url>
@@ -255,16 +267,21 @@
   <url><loc>https://trailcheat.com/ski/snowshoe</loc></url>
   <url><loc>https://trailcheat.com/ski/snowy-range</loc></url>
   <url><loc>https://trailcheat.com/ski/soldier-mountain</loc></url>
+  <url><loc>https://trailcheat.com/ski/solitude</loc></url>
   <url><loc>https://trailcheat.com/ski/steamboat</loc></url>
+  <url><loc>https://trailcheat.com/ski/stevens-pass</loc></url>
   <url><loc>https://trailcheat.com/ski/stowe</loc></url>
   <url><loc>https://trailcheat.com/ski/stratton</loc></url>
   <url><loc>https://trailcheat.com/ski/sugar-bowl</loc></url>
   <url><loc>https://trailcheat.com/ski/sugar-mountain</loc></url>
+  <url><loc>https://trailcheat.com/ski/sugarbush</loc></url>
   <url><loc>https://trailcheat.com/ski/sugarloaf</loc></url>
   <url><loc>https://trailcheat.com/ski/summit-at-snoqualmie</loc></url>
   <url><loc>https://trailcheat.com/ski/sun-valley-bald-mountain</loc></url>
   <url><loc>https://trailcheat.com/ski/sun-valley-dollar-mountain</loc></url>
+  <url><loc>https://trailcheat.com/ski/sunday-river</loc></url>
   <url><loc>https://trailcheat.com/ski/sunlight</loc></url>
+  <url><loc>https://trailcheat.com/ski/sunrise-park</loc></url>
   <url><loc>https://trailcheat.com/ski/swain</loc></url>
   <url><loc>https://trailcheat.com/ski/tamarack</loc></url>
   <url><loc>https://trailcheat.com/ski/taos</loc></url>
