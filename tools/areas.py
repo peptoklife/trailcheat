@@ -643,6 +643,9 @@ AREAS = {     # west, south, east, north
     "toiyabe": {"name": "Arc Dome, Mount Jefferson and Round Mountain", "box": (-117.40, 38.685, -116.60, 39.265), "states": ("NV",)},
     "austinnv": {"name": "Austin, the Toiyabe Range and Hickison", "box": (-117.40, 39.265, -116.60, 39.845), "states": ("NV",)},
     "ashmeadows": {"name": "Ash Meadows, Big Dune and Amargosa Valley", "box": (-116.60, 36.365, -115.80, 36.995), "states": ("NV", "CA")},
+    "kanabcreek": {"name": "Kanab Creek, Pipe Spring and Mount Trumbull", "box": (-113.40, 36.365, -112.60, 36.995), "states": ("AZ",)},
+    "winslow": {"name": "Winslow, Homolovi and Clear Creek", "box": (-111.00, 34.625, -110.20, 35.205), "states": ("AZ",)},
+    "gilabend": {"name": "Gila Bend, Painted Rock and the Woolsey Peak country", "box": (-113.40, 32.885, -112.60, 33.465), "states": ("AZ",)},
     "quemado": {"name": "Quemado Lake, Datil and Pie Town", "box": (-108.60, 34.045, -107.80, 34.625), "states": ("NM",)},
     # Switzerland (26 Dec 2026): the first country outside the United States. Squares of the same size, on a grid of their own from 5.95 E, 45.81 N;
     # a few are longer or shorter at the border, so that no scrap of the country needs a square of its own. regions: the cantons, the one with the

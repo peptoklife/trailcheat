@@ -15,7 +15,7 @@
   Scottsdale's own "Preserve Boundary" layer states no terms, Maricopa County's is for its own use only: not used.
 - Trails: Arizona State Parks & Trails, "TRAZ - TRails of AriZona", last changed 16 Dec 2026, updated twice a year. Terms:
   "as is", check with each trail's manager; commercial use must cite Arizona State Parks & Trails as the original provider, and
-  changes must be put down to whoever made them. Credit: "Arizona State Parks & Trails, changed" (thinned and sorted here).
+  changes must be put down to whoever made them. The user also agrees to hold the agency harmless: see NO_STATE_TRAILS. Credit: "Arizona State Parks & Trails, changed" (thinned and sorted here).
 - Parcels: Navajo County only, its Parcels layer. Terms: Creative Commons Attribution 4.0, for general reference only. Credit:
   "Navajo County, CC BY 4.0, changed". Shape and record number of parcels of 10 acres or more, nothing else: the layer has
   owner names and addresses, never ask for them.
@@ -249,10 +249,18 @@ def season(text):
     return "" if text in ("", "N", "<Null>") else "State record: limited to part of the year, ask the land manager"
 
 
+# The terms of the state's trail records (read again January 1, 2027) end with "the user agrees to indemnify and hold harmless Arizona State Parks & Trails".
+# That is the owner's decision, so new squares do without them: USGS, BLM and OpenStreetMap only. The Arizona squares made before still have them.
+NO_STATE_TRAILS = {"gilabend", "kanabcreek", "winslow"}
+
+
 def trails(add, parts, done):
     """BLM's routes first, then the state's trails for people on foot, bicycles and horses: what an earlier source has is not added again."""
     blm_public.add_trails("AZ", add, parts)
     done()
+    if areas.AREA in NO_STATE_TRAILS:
+        print("Arizona trail records: not used here, see NO_STATE_TRAILS")
+        return
     left, count = {}, 0
     for f in montana.everything(TRAILS, "TrailName,Type,PrimeUse,Surface,Seasonal,Source,Manager", "Motorized='N' AND Status='Verified'", 200, geometryPrecision=6):
         a, paths = f["attributes"], (f.get("geometry") or {}).get("paths") or []

@@ -217,5 +217,7 @@
 "toroweap": [["Toroweap Overlook (Tuweep)", -113.0566, 36.2147, "Viewpoint"]],
 "cathedralgorge": [["Cathedral Gorge State Park", -114.4132, 37.8205, "Park"]],
 "ashmeadows": [["Ash Meadows National Wildlife Refuge", -116.3315, 36.4302, "Wildlife refuge"]],
-"mora": [["Rio Mora National Wildlife Refuge", -105.0665, 35.8423, "Wildlife refuge"]]
+"mora": [["Rio Mora National Wildlife Refuge", -105.0665, 35.8423, "Wildlife refuge"]],
+"winslow": [["Homolovi State Park", -110.65257, 35.04407, "Park"]],
+"gilabend": [["Painted Rock Petroglyph Site", -113.0478, 33.0232, "Petroglyphs"]]
 }
