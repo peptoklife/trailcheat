@@ -24,6 +24,14 @@ const cases = [['Mount Shasta Ski Park', 'Mt. Shasta Ski Park', 'California', 'C
   ['big sky mt', 'Big Sky', 'Montana', 'MT', true], ['Big Sky, MT', 'Big Sky', 'Montana', 'MT', true], ['Big Sky, Montana', 'Big Sky', 'Montana', 'MT', true], ['mount', 'Big Sky', 'Montana', 'MT', false], ['Mount Shasta', 'Mt. Baldy', 'California', 'CA', false]];
 cases.forEach(([text, name, state, code, want]) => { if (hasAll(text, name + ' ski area resort lift skiing ' + state, code) !== want) throw new Error(text + ' / ' + name); });
 if (!src.includes("hasAll(text, s.name + ' ski area")) throw new Error('the search for ski areas does not use it');
+// words about skiing beside a name: the ski area goes first, not behind "Skinners, Colorado"
+const beside = new Function('stateNames', 'placeQuery', take('bare') + take('besideSki') + 'return besideSki;')({ WV: 'West Virginia', UT: 'Utah', CO: 'Colorado', WA: 'Washington', NY: 'New York', VT: 'Vermont', CA: 'California' }, () => ({}));
+[['snowshoe ski', 'Snowshoe Mountain', 'WV', true], ['ski hunter mountain', 'Hunter Mountain', 'NY', true], ['stratton ski resort', 'Stratton Mountain', 'VT', true], ['snowshoe', 'Snowshoe Mountain', 'WV', true], ['alta ski area', 'Alta', 'UT', true],
+  ['ski cooper', 'Ski Cooper', 'CO', true], ['cooper ski', 'Ski Cooper', 'CO', true], ['snowshoe ski wv', 'Snowshoe Mountain', 'WV', true], ['snowshoe ski west virginia', 'Snowshoe Mountain', 'WV', true], ['mt. shasta ski park', 'Mt. Shasta Ski Park', 'CA', true],
+  ['ski utah', 'Alta', 'UT', false], ['ski', 'Alta', 'UT', false], ['ski!', 'Alta', 'UT', false], ['mount washington', 'Crystal Mountain', 'WA', false], ['cooper', 'Ski Cooper', 'CO', false]].forEach(([text, name, state, want]) => {
+  const says = beside({ name, state }, text, /\b(?:ski|skiing|resort|lifts?)\b/i.test(text));
+  if (says !== want) throw new Error('ski words: ' + text + ' / ' + name);
+});
 console.log(`search: ${cases.length} of ${cases.length} cases right`);
 
 // The places themselves, as Search finds them from the middle of the first map and from beside them. Lists: towns, famous places

@@ -1,0 +1,21 @@
+{
+ "name": "Great Bear ski map, Trailcheat",
+ "short_name": "Great Bear",
+ "start_url": "/ski/great-bear/",
+ "scope": "/ski/great-bear",
+ "display": "standalone",
+ "background_color": "#1f3a2b",
+ "theme_color": "#1f3a2b",
+ "icons": [
+  {
+   "src": "/icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "/icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

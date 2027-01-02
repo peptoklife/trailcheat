@@ -43,9 +43,9 @@ def candidates(areas, towns, famous):
     source = (ROOT / "js/map.js").read_text()
     resorts = source.split("var SKI = [", 1)[1].split("var BACKCOUNTRY", 1)[0]
     ski = []
-    for item in re.finditer(r"id: '([^']+)', name: '([^']+)', state: '([^']+)'([^}]*)", resorts):
-        acres = re.search(r"acres: (\d+)", item[4])
-        ski.append((int(acres[1]) if acres else 0, item.groups()[:3]))
+    for item in re.finditer(r"""id: '([^']+)', name: (?:'([^']+)'|"([^"]+)"), state: '([^']+)'([^}]*)""", resorts):
+        acres = re.search(r"acres: (\d+)", item[5])
+        ski.append((int(acres[1]) if acres else 0, (item[1], item[2] or item[3], item[4])))
     ski.sort(key=lambda pair: -pair[0])
     first = [pair for pair in parks if pair[1][0].startswith(WELL_KNOWN)]
     parks = [pair for pair in parks if not pair[1][0].startswith(WELL_KNOWN)]
