@@ -212,5 +212,10 @@
 "marienville": [["Marienville ATV and Bike Trails", -79.05, 41.53]],
 "ridgway": [["Timberline ATV Trail", -78.89, 41.53]],
 "kinzua": [["Willow Creek ATV Trail", -78.83, 41.94]],
-"slaterun": [["Bloody Skillet ATV Trail", -77.77098, 41.12576, "Ask the forest district first"], ["Haneyville ATV Trail", -77.43482, 41.32576, "Ask the forest district first"]]
+"slaterun": [["Bloody Skillet ATV Trail", -77.77098, 41.12576, "Ask the forest district first"], ["Haneyville ATV Trail", -77.43482, 41.32576, "Ask the forest district first"]],
+"greatbasin": [["Lehman Caves", -114.2203, 39.0055, "Cave"], ["Great Basin National Park", -114.2203, 39.0055, "Park"]],
+"toroweap": [["Toroweap Overlook (Tuweep)", -113.0566, 36.2147, "Viewpoint"]],
+"cathedralgorge": [["Cathedral Gorge State Park", -114.4132, 37.8205, "Park"]],
+"ashmeadows": [["Ash Meadows National Wildlife Refuge", -116.3315, 36.4302, "Wildlife refuge"]],
+"mora": [["Rio Mora National Wildlife Refuge", -105.0665, 35.8423, "Wildlife refuge"]]
 }

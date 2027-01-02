@@ -41,6 +41,7 @@ LAND = ("https://gis.blm.gov/nvarcgis/rest/services/BLM_Nevada_Surface_Managemen
 LAND_KIND = {"BLM": "BLM land", "FS": "National forest", "PVT": "Private land", "NVST": "State land", "BIA": "Tribal land",
              "FWS": "National wildlife refuge", "NPS": "National Park Service land", "BR": "Bureau of Reclamation land",
              "DOD": "Military land", "DOE": "Department of Energy land"}      # "Water" is left to the lakes layer
+ENERGY = "US Department of Energy (access restricted)"      # the Nevada National Security Site: badges only. The words make the planner warn, as in Idaho
 FOREST = "Humboldt-Toiyabe National Forest"      # the only forest the Forest Service lists in northern Nevada
 UNITS = "https://services.arcgis.com/RyxlXSfFi87rAosq/arcgis/rest/services/NDOW_Hunt_Units/FeatureServer/0"
 SITES = "https://gis.blm.gov/arcgis/rest/services/recreation/BLM_Natl_Recs_pts/MapServer/23/query"      # 23: every kind
@@ -188,7 +189,7 @@ def land(out, seen):
         names = named(abbr) if abbr in ("BLM", "NPS", "FWS", "BIA", "NVST") else []
         for poly in fetch_land.clip(near, areas.BOX):
             if not names:
-                out.append({"type": "Feature", "properties": {"kind": LAND_KIND[abbr], "name": FOREST if abbr == "FS" else ""},
+                out.append({"type": "Feature", "properties": {"kind": LAND_KIND[abbr], "name": FOREST if abbr == "FS" else ENERGY if abbr == "DOE" else ""},
                             "geometry": {"type": "Polygon", "coordinates": poly}})
                 continue
             for name, q in by_name(poly, names):
