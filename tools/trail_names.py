@@ -23,7 +23,7 @@ CODE = re.compile(r"[A-Z]{1,2} ?\d{3,5}[A-Z]?")                      # "D0663": 
 ASIDE = re.compile(r"\s*\((?:[^()]*\b(?:closed|permit|private|do not enter|no motor)\b[^()]*)\)", re.I)
 
 
-AID = re.compile(r"\bdisabled (persons?|hunters?|access) (access |atv )?(route|road|rd|trail|loop)\b|\bhandicapp?(ed)?\b.*\bATV\b|\bATV\b.*\bhandicapp?(ed)?\b", re.I)      # for disabled persons, by permit: aid_routes() in build_layers.py, build_routes.py
+AID = re.compile(r"\bdisabled (persons?|hunters?) (access |atv )?(route|road|rd|trail|loop)\b|\bdisabled access (atv\b|route\b|road\b|rd\b)|\bhandicapp?(ed)?\b.*\bATV\b|\bATV\b.*\bhandicapp?(ed)?\b", re.I)      # for disabled persons, by permit (a "Disabled Access Trail" is a walking path): aid_routes() in build_layers.py, build_routes.py
 
 
 def clean(name):
