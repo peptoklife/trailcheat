@@ -2545,7 +2545,56 @@
     { id: 'ski-butternut', name: 'Ski Butternut', state: 'MA', at: 'ski/ski-butternut/', box: [-73.3275, 42.17048, -73.31083, 42.18657], report: 'https://skibutternut.com/the-mountain/trails-conditions/condition-report/' },
     { id: 'middlebury-snowbowl', name: 'Middlebury Snowbowl', state: 'VT', at: 'ski/middlebury-snowbowl/', box: [-72.96746, 43.92326, -72.94265, 43.94202], report: 'https://middleburysnowbowl.com/conditions/' },
     // Acres: the ski area outline on OpenStreetMap (way 1274871384), measured. No snow station within 5 miles, no page with what is open
-    { id: 'wasatch-peaks-ranch', name: 'Wasatch Peaks Ranch', state: 'UT', closed: 'Private: members and their guests only. No public access.', acres: 1550, at: 'ski/wasatch-peaks-ranch/', box: [-111.8529, 41.0829, -111.8061, 41.1082] }];
+    { id: 'wasatch-peaks-ranch', name: 'Wasatch Peaks Ranch', state: 'UT', closed: 'Private: members and their guests only. No public access.', acres: 1550, at: 'ski/wasatch-peaks-ranch/', box: [-111.8529, 41.0829, -111.8061, 41.1082] },
+    { id: 'boyne-mountain', name: 'Boyne Mountain', state: 'MI', acres: 415, at: 'ski/boyne-mountain/', box: [-84.95486, 45.15517, -84.92701, 45.17167], report: 'https://www.boynemountain.com/snow-report' },
+    // Acres: the state's tourism office (iloveny.com); the resort's own pages give none
+    { id: 'kissing-bridge', name: 'Kissing Bridge', state: 'NY', at: 'ski/kissing-bridge/', box: [-78.66663, 42.59008, -78.65035, 42.60946], report: 'https://www.kissingbridge.com/on-the-slopes/slope-conditions' },
+    { id: 'black-mountain-of-maine', name: 'Black Mountain of Maine', state: 'ME', acres: 600, at: 'ski/black-mountain-of-maine/', box: [-70.63061, 44.57379, -70.61347, 44.58077], report: 'https://skiblackmountain.org/mountain-report' },
+    { id: 'highlands-mi', name: 'The Highlands', state: 'MI', acres: 435, at: 'ski/highlands-mi/', box: [-84.9533, 45.46467, -84.93535, 45.48544], report: 'https://www.highlandsharborsprings.com/mountain-report' },
+    { id: 'mt-abram', name: 'Mt. Abram', state: 'ME', acres: 450, at: 'ski/mt-abram/', box: [-70.72175, 44.36872, -70.70223, 44.38289], report: 'https://www.mtabram.com/winter/mountain-report/' },
+    { id: 'afton-alps', name: 'Afton Alps', state: 'MN', acres: 300, at: 'ski/afton-alps/', box: [-92.79312, 44.84776, -92.7787, 44.85803], report: 'https://www.aftonalps.com/the-mountain/mountain-conditions/lift-and-terrain-status.aspx' },
+    { id: 'devils-head', name: "Devil's Head", state: 'WI', acres: 300, at: 'ski/devils-head/', box: [-89.63741, 43.41597, -89.62007, 43.42921], report: 'https://www.devilsheadresort.com/ski-resort-mountain-sauk-merrimac-wi-wisconsin/snow-report/' },
+    { id: 'seven-springs', name: 'Seven Springs', state: 'PA', acres: 285, at: 'ski/seven-springs/', box: [-79.31723, 40.01074, -79.28873, 40.03478], report: 'https://www.7springs.com/the-mountain/mountain-conditions/lift-and-terrain-status.aspx' },
+    { id: 'nubs-nob', name: "Nub's Nob", state: 'MI', acres: 248, at: 'ski/nubs-nob/', box: [-84.91226, 45.45562, -84.89469, 45.47511], report: 'https://www.nubsnob.com/conditions-tables/' },
+    { id: 'ragged-mountain', name: 'Ragged Mountain', state: 'NH', acres: 250, at: 'ski/ragged-mountain/', box: [-71.85718, 43.46841, -71.83255, 43.48717], report: 'https://www.raggedmountainresort.com/mountain-report-cams/' },
+    { id: 'labrador-mountain', name: 'Labrador Mountain', state: 'NY', at: 'ski/labrador-mountain/', box: [-76.04614, 42.7318, -76.02744, 42.74671], report: 'https://www.skicny.com/' },
+    { id: 'pleasant-mountain', name: 'Pleasant Mountain', state: 'ME', at: 'ski/pleasant-mountain/', box: [-70.82706, 44.04413, -70.80398, 44.06098], report: 'https://www.pleasantmountain.com/mountain-report' },
+    { id: 'mount-sunapee', name: 'Mount Sunapee', state: 'NH', acres: 233, at: 'ski/mount-sunapee/', box: [-72.0911, 43.3118, -72.06034, 43.33605], report: 'https://www.mountsunapee.com/the-mountain/mountain-conditions/lift-and-terrain-status.aspx' },
+    // No acres: no page of the resort that we could read states them (28 December 2026)
+    { id: 'gunstock', name: 'Gunstock', state: 'NH', at: 'ski/gunstock/', box: [-71.38087, 43.52333, -71.35769, 43.54539], report: 'https://www.gunstock.com/winter/snow-report/' },
+    { id: 'wildcat-mountain', name: 'Wildcat Mountain', state: 'NH', acres: 225, at: 'ski/wildcat-mountain/', box: [-71.24552, 44.24685, -71.21908, 44.26745], report: 'https://www.skiwildcat.com/the-mountain/mountain-conditions/lift-and-terrain-status.aspx' },
+    // No acres: no page of the resort that we could read states them (28 December 2026)
+    { id: 'snowshoe', name: 'Snowshoe Mountain', state: 'WV', at: 'ski/snowshoe/', box: [-80.01824, 38.39938, -79.98194, 38.44955], report: 'https://www.snowshoemtn.com/' },
+    // No acres: no page of the resort that we could read states them (28 December 2026)
+    { id: 'granite-peak', name: 'Granite Peak', state: 'WI', at: 'ski/granite-peak/', box: [-89.69759, 44.91795, -89.67359, 44.93216], report: 'https://www.skigranitepeak.com/mountain-info/mountain-report' },
+    { id: 'hunter-mountain', name: 'Hunter Mountain', state: 'NY', acres: 320, at: 'ski/hunter-mountain/', box: [-74.24579, 42.19347, -74.20421, 42.21279], report: 'https://www.huntermtn.com/the-mountain/mountain-conditions/lift-and-terrain-status.aspx' },
+    // No acres: no page of the resort that we could read states them (28 December 2026)
+    { id: 'giants-ridge', name: 'Giants Ridge', state: 'MN', at: 'ski/giants-ridge/', box: [-92.31609, 47.56905, -92.29951, 47.58073], report: 'https://www.giantsridge.com/' },
+    // No acres: no page of the resort that we could read states them (28 December 2026)
+    { id: 'cranmore', name: 'Cranmore', state: 'NH', at: 'ski/cranmore/', box: [-71.11211, 44.04941, -71.08612, 44.06464], report: 'https://cranmore.com/snow-report' },
+    // No acres: no page of the resort that we could read states them (28 December 2026)
+    { id: 'burke-mountain', name: 'Burke Mountain', state: 'VT', at: 'ski/burke-mountain/', box: [-71.9182, 44.56845, -71.88237, 44.59232], report: 'https://www.skiburke.com/the-mountain/weather-conditions' },
+    // No acres: no page of the resort that we could read states them (28 December 2026)
+    { id: 'big-moose-mountain', name: 'Big Moose Mountain', state: 'ME', at: 'ski/big-moose-mountain/', box: [-69.71053, 45.49586, -69.69535, 45.5085], report: 'https://skibigmoose.com/trail-report-1' },
+    // Acres: its own page: "48 trails cover 178 of Bromley's 300 acres" (bromley.com/about, read 28 December 2026)
+    { id: 'bromley', name: 'Bromley Mountain', state: 'VT', acres: 178, at: 'ski/bromley/', box: [-72.94626, 43.21064, -72.93021, 43.23151], report: 'https://bromley.com/snow-report' },
+    // Acres: "253 skiable acres" on bigpowderhorn.net (read 28 December 2026)
+    { id: 'big-powderhorn', name: 'Big Powderhorn', state: 'MI', acres: 253, at: 'ski/big-powderhorn/', box: [-90.10412, 46.50027, -90.08199, 46.51191], report: 'https://bigpowderhorn.net/mountain-report/' },
+    // No acres: no page of the resort that we could read states them (28 December 2026)
+    { id: 'mountain-creek', name: 'Mountain Creek', state: 'NJ', at: 'ski/mountain-creek/', box: [-74.53612, 41.16236, -74.49739, 41.19342], report: 'https://mountaincreek.com/skiing-riding/mountain-report/snow-overview/' },
+    // Acres: "180 skiable acres" on elkskier.com (read 28 December 2026)
+    { id: 'elk-mountain', name: 'Elk Mountain', state: 'PA', acres: 180, at: 'ski/elk-mountain/', box: [-75.56794, 41.70964, -75.54959, 41.72695], report: 'https://www.elkskier.com/conditions/' },
+    // No acres: the resort's site refuses reading (28 December 2026)
+    { id: 'cascade-mountain', name: 'Cascade Mountain', state: 'WI', at: 'ski/cascade-mountain/', box: [-89.52540, 43.49371, -89.50618, 43.50627], report: 'https://www.cascademountain.com/' },
+    // Acres: "Skiable Terrain: 180 acres" on berkshireeast.com (read 28 December 2026)
+    { id: 'berkshire-east', name: 'Berkshire East', state: 'MA', acres: 180, at: 'ski/berkshire-east/', box: [-72.88353, 42.60887, -72.86307, 42.62604], report: 'https://berkshireeast.com/winter/mountain-conditions' },
+    // No acres: its own site refuses to be read (28 December 2026)
+    { id: 'great-bear', name: 'Great Bear', state: 'SD', at: 'ski/great-bear/', box: [-96.66839, 43.57343, -96.66082, 43.57981], report: 'https://www.greatbearpark.com/trail-status/' },
+    { id: 'camelback', name: 'Camelback', state: 'PA', at: 'ski/camelback/', box: [-75.36285, 41.04368, -75.34339, 41.05198], report: 'https://www.camelbackresort.com/snow-report-conditions' },
+    { id: 'bristol-mountain', name: 'Bristol Mountain', state: 'NY', at: 'ski/bristol-mountain/', box: [-77.42213, 42.73449, -77.40435, 42.74913], report: 'https://www.bristolmountain.com/conditions/' },
+    { id: 'montage-mountain', name: 'Montage Mountain', state: 'PA', at: 'ski/montage-mountain/', box: [-75.66751, 41.3479, -75.65163, 41.35841], report: 'https://www.montagemountainresorts.com/trails/' },
+    { id: 'welch-village', name: 'Welch Village', state: 'MN', at: 'ski/welch-village/', box: [-92.73678, 44.54801, -92.72378, 44.56175], report: 'https://www.welchvillage.com/snow-report/' },
+    { id: 'chestnut-mountain', name: 'Chestnut Mountain', state: 'IL', at: 'ski/chestnut-mountain/', box: [-90.40192, 42.31439, -90.39397, 42.32026], report: 'https://www.chestnutmtn.com/slope-report/' }];
   // Backcountry maps (tools/import_backcountry.py): not ski areas, no patrol. beside: the ski areas whose card links to it. warnTo: the ground of the winter warning, where it is more than the map's box.
   // winterRoad: the only places in there that get Directions and Add to trip from November through May. Typed in by hand: the agency's or road department's own page speaks of winter visitors or winter parking there.
   // That is all it says: none of the three Forest Service pages says that the road or the lot is plowed, so the popup sends people to the ranger district.
