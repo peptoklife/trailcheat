@@ -442,7 +442,9 @@
       if (show()) squeeze(e);
     }
   }, { capture: true, passive: false });
-  ['touchend', 'touchcancel'].forEach(n => root.addEventListener(n, released));
+  // Heard at the window, wherever the fingers began: a pinch that never ends would hold on to every later touch
+  ['touchend', 'touchcancel'].forEach(n => window.addEventListener(n, released, { capture: true, passive: true }));
+  window.addEventListener('blur', released);
   // A mouse wheel sends few big numbers, a touchpad many small ones, and a pinch on a touchpad still smaller ones with ctrlKey.
   function roll(e) {
     const by = e.deltaMode ? e.deltaY * 30 : e.deltaY;
@@ -479,7 +481,7 @@
     e.preventDefault();
     squeeze(e);
   }, { passive: false });
-  ['touchend', 'touchcancel'].forEach(n => canvas.addEventListener(n, () => { released(); drag = null; }));
+  ['touchend', 'touchcancel'].forEach(n => canvas.addEventListener(n, () => { drag = null; }));
   dialog.addEventListener('close', () => {
     drag = null;
     // Fingers still on the glass after the trail map took over go on with it

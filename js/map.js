@@ -2343,6 +2343,24 @@
     tappedAt = 0;
     if (spot) spot.remove();
   });
+  // On tilted ground the library's own double click slides off the spot. So the view one step nearer is worked out first, on a copy:
+  // zoom, see where the spot has gone, move the middle by that much, and again until it stays put. Then the map goes there.
+  map.on('dblclick', function (e) {
+    var land = map.terrain;
+    if (!land || (window.BCM.stand && window.BCM.stand.on())) return;
+    e.preventDefault();
+    tappedAt = 0;
+    if (spot) spot.remove();
+    var t = map.transform.clone(), step = e.originalEvent.shiftKey ? -1 : 1;
+    t.zoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), t.zoom + step));
+    for (var i = 0; i < 12; i++) {
+      var now = t.locationPoint(e.lngLat, land), off = now.sub(e.point);
+      if (off.mag() < 0.5) break;
+      t.center = t.pointLocation(t.centerPoint.add(off));
+      t.elevation = land.getElevationForLngLatZoom(t.center, t.tileZoom);
+    }
+    setTimeout(function () { map.easeTo({ center: t.center, zoom: t.zoom, duration: 300 }); }, 0);      // the library stops any move while it handles the click
+  });
 
   // ---- Coordinates of any spot: right-click, or press and hold on a phone -----
   // Worked out on this device from the map itself. Nothing is sent anywhere.
