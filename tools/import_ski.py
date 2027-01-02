@@ -170,7 +170,9 @@ LONGEST = [("      if (busy[u] || !can[u]) return null;", "      if (busy[u] || 
            ("    var back = {}, can = {}, line = [];", "    var steps = 0, back = {}, can = {}, line = [];", 1),
            ('    if (!top) return null;\n    var path = [', '    if (!top || steps > 200000) return null;                          // the search was cut short: better none than a wrong one\n    var path = [', 1)]
 # The USDA snow station at each resort and its clock (hours from UTC): js/snow.js shows its reading under the buttons.
-SNOTEL = {"hogadon": ("389:WY:SNTL", -8, "Casper Mountain, 7,940 ft, 1.4 miles away"), "white-pine": ("468:WY:SNTL", -8, "Elkhart Park, 9,410 ft, 2 miles north"),
+SNOTEL = {"timberline": ("651:OR:SNTL", -8, "Mt Hood Test Site, 5,380 ft, less than a mile south of the lodge"), "white-pass": ("692:WA:SNTL", -8, "Pigtail Peak, 5,800 ft"),
+          "taos": ("1168:NM:SNTL", -8, "Taos Powderhorn, 11,020 ft"),
+          "hogadon": ("389:WY:SNTL", -8, "Casper Mountain, 7,940 ft, 1.4 miles away"), "white-pine": ("468:WY:SNTL", -8, "Elkhart Park, 9,410 ft, 2 miles north"),
           "snowy-range": ("367:WY:SNTL", -8, "Brooklyn Lake, 10,250 ft, 3 miles northwest"),
           "bogus-basin": ("978:ID:SNTL", -8, ""), "brundage": ("370:ID:SNTL", -8, "Brundage Reservoir, 3 miles north"),
           "lost-trail": ("727:MT:SNTL", -8, "Saddle Mountain, half a mile away"), "little-ski-hill": ("319:ID:SNTL", -8, "Bear Basin, 2 miles away"),
@@ -199,7 +201,7 @@ SNOTEL = {"hogadon": ("389:WY:SNTL", -8, "Casper Mountain, 7,940 ft, 1.4 miles a
           "eldora": ("564:CO:SNTL", -8, "Lake Eldora, 9,700 ft"), "ski-santa-fe": ("922:NM:SNTL", -8, "Santa Fe, 11,480 ft, 1 mile south"),
           "brian-head": ("1154:UT:SNTL", -8, "Brian Head, 10,040 ft, 1 mile south-west"), "silverton": ("713:CO:SNTL", -8, "Red Mountain Pass, 11,060 ft, 3 miles west")}     # station, its clock, where if not at the resort
 # Summits OpenStreetMap has at a wrong height: feet, the highest ground within 50 m of the mark in USGS 3DEP (looked up 26 Dec 2026)
-PEAKS = {"red-lodge": {"Grizzly Peak": 9417}, "telluride": {"Turkey Creek Mesa": 10816}, "snowbird": {"Red Stack": 11390, "Hidden Peak": 10966, "Mount Baldy": 11070}, "alta": {"Mount Baldy": 11070, "Point Supreme": 10586}, "jackson-hole": {"Apres Vous Peak": 8430}, "winter-park": {"Twin Cones": 12062}}
+PEAKS = {"silver-mountain": {"Wardner Peak": 6208}, "red-lodge": {"Grizzly Peak": 9417}, "telluride": {"Turkey Creek Mesa": 10816}, "snowbird": {"Red Stack": 11390, "Hidden Peak": 10966, "Mount Baldy": 11070}, "alta": {"Mount Baldy": 11070, "Point Supreme": 10586}, "jackson-hole": {"Apres Vous Peak": 8430}, "winter-park": {"Twin Cones": 12062}}
 # Summits on OpenStreetMap that neither the USGS names list nor the resort has at that spot
 NO_PEAKS = {"jackson-hole": ["Apres Vous Mountain"]}
 # Run names spelled as on the resort's own map or pages
@@ -677,7 +679,8 @@ REACHED = {"angel-fire": ["Dream Catcher"], "grand-targhee": ["Little Big Horn",
            "snowbird": ["Split Rock Gully"], "steamboat": ["Alarm Clock"]}
 # The only way there goes up more than 50 ft on a run, and Directions never do that (climbs() in route.js, 27 December 2026)
 # Words of a finished page that its own data proves wrong
-TEXTS = {"attitash": [("Bumper, Mythmaker, Quiver Glade", "Bumper, Quiver Glade"),
+TEXTS = {"49-degrees-north": [("The ski area lists no ski patrol phone number that we found. Lift operators can call patrol by radio.", "Any mountain employee can call ski patrol by radio, the ski area writes.")],
+         "attitash": [("Bumper, Mythmaker, Quiver Glade", "Bumper, Quiver Glade"),
                       ("6 dashed black lines without a name are on OpenStreetMap only.", "One dashed black line and five black outlines without a name are on OpenStreetMap only.")]}
 UPHILL = {"ferguson-ridge": ["Harold's Revenge"], "kirkwood": ["Conestoga"], "mission-ridge": ["Central 3", "Jackson's"], "snowbasin": ["Easter Bowl", "Shooting Star"],
           "sugarloaf": ["Birler Glade Two", "Edger Glade One", "Edger Glade Two", "Logging Road", "Sweeper Glade One", "Sweeper Glade Two"]}
@@ -1089,15 +1092,16 @@ AVALANCHE = {s: url for url, slugs in {
     "https://utahavalanchecenter.org/": "snowbird alta park-city deer-valley powder-mountain snowbasin wasatch-peaks-ranch",
     "https://www.sawtoothavalanche.com/": "sun-valley-bald-mountain sun-valley-dollar-mountain rotarun soldier-mountain",
     "https://payetteavalanche.org/": "brundage little-ski-hill",
-    "https://www.idahopanhandleavalanche.org/": "schweitzer",
+    "https://www.idahopanhandleavalanche.org/": "schweitzer silver-mountain",
     "https://www.flatheadavalanche.org/": "whitefish-mountain",
     "https://missoulaavalanche.org/": "montana-snowbowl",
     "https://www.mtavalanche.com/": "big-sky bridger-bowl",
     "https://bridgertetonavalanchecenter.org/": "jackson-hole grand-targhee",
     "https://avalanche.state.co.us/": "arapahoe-basin beaver-creek breckenridge copper-mountain crested-butte keystone loveland powderhorn purgatory snowmass steamboat telluride vail winter-park wolf-creek silverton eldora sunlight ski-cooper",
-    "https://www.sierraavalanchecenter.org/": "palisades-tahoe northstar heavenly kirkwood sierra-at-tahoe sugar-bowl",
+    "https://www.sierraavalanchecenter.org/": "palisades-tahoe northstar heavenly kirkwood sierra-at-tahoe sugar-bowl bear-valley",
     "https://www.esavalanche.org/": "mammoth-mountain",
-    "https://nwac.us/": "crystal-mountain mission-ridge summit-at-snoqualmie mt-hood-meadows",
+    "https://nwac.us/": "crystal-mountain mission-ridge summit-at-snoqualmie mt-hood-meadows timberline white-pass",
+    "https://taosavalanchecenter.org/": "taos",
     "https://www.coavalanche.org/": "mt-bachelor",
     "https://wallowaavalanchecenter.org/": "anthony-lakes ferguson-ridge"}.items() for s in slugs.split()}
 
