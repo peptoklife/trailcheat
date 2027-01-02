@@ -33,6 +33,13 @@ LOOK = os.path.expanduser("~/.cache/trailcheat/ski-buildings")
 NO_HOUSES = {"wasatch-peaks-ranch"}
 # Looked at on the photo and not a building, or not sure: a point inside each.
 WRONG = {          # a spot, or a box (west, south, east, north) where nothing is a building
+    "49-degrees-north": [(-117.55239, 48.28980), (-117.56168, 48.30311)],
+    "bear-valley": [(-120.04266, 38.47649), (-120.04359, 38.49272), (-120.04853, 38.48269), (-120.04048, 38.46464), (-120.05176, 38.48606), (-120.05143, 38.47017), (-120.04153, 38.46518), (-120.04259, 38.46545)],
+    "silver-mountain": [(-116.13389, 47.53728), (-116.13359, 47.53722), (-116.13308, 47.53713), (-116.13319, 47.53713), (-116.13321, 47.54029), (-116.13008, 47.53617)],
+    "timberline": [(-121.70711, 45.35053), (-121.70925, 45.33383), (-121.70831, 45.32900), (-121.70557, 45.35209), (-121.74038, 45.30153), (-121.71392, 45.32920), (-121.71159, 45.31516), (-121.71819, 45.31614),
+        (-121.74744, 45.30607), (-121.71621, 45.32421), (-121.73589, 45.30739)],
+    "white-pass": [(-121.38810, 46.62431)],
+    "taos": [(-105.46076, 36.59082), (-105.44121, 36.58420), (-105.44092, 36.58076), (-105.44536, 36.57565), (-105.44196, 36.58483), (-105.44172, 36.58677), (-105.44770, 36.59315)],
     "west-mountain": [(-73.73966, 43.28456), (-73.72312, 43.28802), (-73.72356, 43.28773), (-73.73206, 43.28919), (-73.72846, 43.29092), (-73.73103, 43.29273), (-73.74262, 43.28906),
         (-73.73284, 43.29300), (-73.74334, 43.28875), (-73.72548, 43.28634), (-73.72698, 43.28739), (-73.72464, 43.29406)],
     "bristol-mountain": [(-77.40546, 42.74354), (-77.40696, 42.74195), (-77.40248, 42.74774), (-77.40280, 42.74780)],
@@ -294,7 +301,7 @@ TALL = {
 }
 
 # How far from a lift or run (metres) a building may stand: 600, but less where a town of houses reaches the runs
-NEAR = {"mammoth-mountain": 150, "northstar": 150, "whitefish-mountain": 150, "schweitzer": 150,
+NEAR = {"silver-mountain": 150, "mammoth-mountain": 150, "northstar": 150, "whitefish-mountain": 150, "schweitzer": 150,
         "vail": 150, "steamboat": 150, "snowmass": 150, "keystone": 150, "winter-park": 150, "breckenridge": 150,
         "copper-mountain": 150, "beaver-creek": 150, "telluride": 150,
         "crested-butte": 150, "killington": 150, "sugarloaf": 150, "nubs-nob": 200, "bear-mountain": 150, "snow-summit": 150, "granite-peak": 150}

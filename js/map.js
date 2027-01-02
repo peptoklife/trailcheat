@@ -2544,6 +2544,16 @@
     { id: 'snow-ridge', name: 'Snow Ridge', state: 'NY', at: 'ski/snow-ridge/', box: [-75.43082, 43.6327, -75.41863, 43.64717], report: 'https://snowridge.com/trail-conditions/' },
     { id: 'ski-butternut', name: 'Ski Butternut', state: 'MA', at: 'ski/ski-butternut/', box: [-73.3275, 42.17048, -73.31083, 42.18657], report: 'https://skibutternut.com/the-mountain/trails-conditions/condition-report/' },
     { id: 'middlebury-snowbowl', name: 'Middlebury Snowbowl', state: 'VT', at: 'ski/middlebury-snowbowl/', box: [-72.96746, 43.92326, -72.94265, 43.94202], report: 'https://middleburysnowbowl.com/conditions/' },
+    // No acres: no page of the ski area found that states them (49 Degrees North, Bear Valley, 1 January 2027)
+    { id: '49-degrees-north', name: '49 Degrees North', state: 'WA', at: 'ski/49-degrees-north/', box: [-117.59402, 48.28234, -117.52912, 48.3023], report: 'https://www.ski49n.com/mountain-info/trail-status' },
+    { id: 'bear-valley', name: 'Bear Valley', state: 'CA', at: 'ski/bear-valley/', box: [-120.06789, 38.46609, -120.03774, 38.50133], report: 'https://www.bearvalley.com/lift-and-trail-status' },
+    { id: 'silver-mountain', name: 'Silver Mountain', state: 'ID', acres: 1600, at: 'ski/silver-mountain/', box: [-116.15014, 47.48539, -116.11535, 47.54077], report: 'https://silvermt.com/snow-report/' },
+    { id: 'timberline', name: 'Timberline', state: 'OR', acres: 1685, at: 'ski/timberline/', box: [-121.74612, 45.30331, -121.70205, 45.35867],
+      snotel: '651:OR:SNTL', zone: -8, station: 'Mt Hood Test Site, 5,380 ft, less than a mile south of the lodge', report: 'https://www.timberlinelodge.com/conditions' },
+    { id: 'white-pass', name: 'White Pass', state: 'WA', acres: 1402, at: 'ski/white-pass/', box: [-121.41984, 46.6043, -121.37566, 46.63853],
+      snotel: '692:WA:SNTL', zone: -8, station: 'Pigtail Peak, 5,800 ft', report: 'https://skiwhitepass.com/the-mountain/snow-report' },
+    { id: 'taos', name: 'Taos Ski Valley', state: 'NM', acres: 1294, at: 'ski/taos/', box: [-105.4636, 36.56187, -105.43831, 36.59594],
+      snotel: '1168:NM:SNTL', zone: -8, station: 'Taos Powderhorn, 11,020 ft', report: 'https://www.skitaos.com/weather' },
     // Acres: the ski area outline on OpenStreetMap (way 1274871384), measured. No snow station within 5 miles, no page with what is open
     { id: 'wasatch-peaks-ranch', name: 'Wasatch Peaks Ranch', state: 'UT', closed: 'Private: members and their guests only. No public access.', acres: 1550, at: 'ski/wasatch-peaks-ranch/', box: [-111.8529, 41.0829, -111.8061, 41.1082] },
     { id: 'boyne-mountain', name: 'Boyne Mountain', state: 'MI', acres: 415, at: 'ski/boyne-mountain/', box: [-84.95486, 45.15517, -84.92701, 45.17167], report: 'https://www.boynemountain.com/snow-report' },
