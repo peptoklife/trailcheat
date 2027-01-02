@@ -489,6 +489,9 @@ def labels(app):
     if "data.runs.joins" not in read(path):
         text = read(path)                          # one line is only in the newer code: longestDown() with its list of points that lead to a lift
         write(swap(text, *(j for j in JOINS if "if (ends[e.to])" not in j[0] or j[0] in text)), path)
+    text = read(path)
+    if OFF_LIFT[1] not in text:
+        write(swap(text, (*OFF_LIFT, 1)), path)
     path = os.path.join(app, "js", "extras.js")
     text = read(path)
     write(swap(text, *((old, new, 0 if new in text else 1) for old, new in (*NO_WAY, JOIN_WORDS))), path)
@@ -748,9 +751,30 @@ def patrol(slug, html):
 
 
 # data/ski_new_lifts.json: lifts that are new for the 2026-27 season and not drawn, or drawn but not running yet, each read on the resort's own page: the words, the page, the day.
+# `off` names lifts that are drawn but that the ski area says are not operating: Directions never use them (off_lifts(), OFF_LIFT).
 # They stand first under "What this map is missing". Take an entry out when OpenStreetMap has the lift, or when it runs.
 def lifts_new():
     return {k: (v["words"], v["page"], v["read"]) for k, v in json.loads(read(ROOT, "data", "ski_new_lifts.json")).items()}
+
+
+OFF_LIFT = ("if (/tub/i.test(f.properties.type)) return;                       // tubing only",
+            "if (/tub/i.test(f.properties.type) || f.properties.off) return;   // tubing only, or not operating (data/ski_new_lifts.json)")
+
+
+def off_lifts(slug):
+    """Marks the lifts Directions must not use. Stops if one is no longer there: look again then."""
+    path = os.path.join(ROOT, "ski", slug, "data", "lifts.geojson")
+    d, off = json.loads(read(path)), json.loads(read(ROOT, "data", "ski_new_lifts.json")).get(slug, {}).get("off", [])
+    if not off and not any("off" in f["properties"] for f in d["features"]):
+        return
+    gone = set(off) - {f["properties"]["name"] for f in d["features"]}
+    if gone:
+        raise SystemExit(f"{slug}: no lift called {', '.join(gone)}: look at data/ski_new_lifts.json")
+    for f in d["features"]:
+        f["properties"].pop("off", None)
+        if f["properties"]["name"] in off:
+            f["properties"]["off"] = True
+    write(json.dumps(d, ensure_ascii=False), path)
 
 
 def today(slug, html):
@@ -791,6 +815,7 @@ def degrees(slug, html):
 
 def corrections(slug):
     """What the finished page has wrong, put right: summit heights (PEAKS) and restrooms no source marks. Stops if one is no longer there: look again then."""
+    off_lifts(slug)
     for n, wrong, put in (("peaks", PEAKS.get(slug, {}), "ft"), ("places", dict.fromkeys(NO_RESTROOMS.get(slug, []), False), "restrooms")):
         if not wrong:
             continue

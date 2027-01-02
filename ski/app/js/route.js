@@ -82,7 +82,7 @@
       if (!back[r.first]) near(nodes[r.first], 30, 2, true).forEach(function (q) { if (r.ids.indexOf(q.i) < 0) link(q.i, r.first, { m: q.m, cost: q.cost, kind: 'walk' }); });
     });
     data.lifts.features.forEach(function (f) {
-      if (/tub/i.test(f.properties.type)) return;                       // tubing only
+      if (/tub/i.test(f.properties.type) || f.properties.off) return;   // tubing only, or not operating (data/ski_new_lifts.json)
       var c = f.geometry.coordinates, L = { f: f, bottom: alone(c[0]), top: alone(c[c.length - 1]) }, m = lengthOf(c);
       link(L.bottom, L.top, { m: m, cost: m / liftSpeed(f.properties.type) + 150, kind: 'lift', f: f });
       near(c[0], 90, 8, true).forEach(function (q) { link(q.i, L.bottom, { m: q.m, cost: q.cost, kind: 'walk' }); });
