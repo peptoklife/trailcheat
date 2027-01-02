@@ -634,6 +634,16 @@ AREAS = {     # west, south, east, north
     "villanueva": {"name": "Las Vegas, Storrie Lake and Villanueva", "box": (-105.40, 35.205, -104.60, 35.785), "states": ("NM",)},
     "magdalena": {"name": "Magdalena, the Very Large Array and the Bear Mountains", "box": (-107.80, 34.045, -107.00, 34.625), "states": ("NM",)},
     "haystacknm": {"name": "Haystack Mountain and the Pecos north of Roswell", "box": (-104.60, 33.465, -103.80, 34.045), "states": ("NM",)},
+    # The third round (28 Dec 2026): the best known federal and state land still missing in Nevada, Arizona and New Mexico
+    "greatbasin": {"name": "Great Basin National Park, Ely and Cave Lake", "box": (-115.00, 38.685, -114.20, 39.265), "states": ("NV",)},
+    "gilanorth": {"name": "Aragon, Horse Springs and the Elk Mountains", "box": (-108.60, 33.465, -107.80, 34.045), "states": ("NM",)},
+    "toroweap": {"name": "Toroweap and the western Grand Canyon", "box": (-113.40, 35.785, -112.90, 36.365), "states": ("AZ",)},
+    "cathedralgorge": {"name": "Cathedral Gorge, Caliente and Chief Mountain", "box": (-115.00, 37.525, -114.20, 38.105), "states": ("NV",)},
+    "mora": {"name": "Mora, Fort Union and Coyote Creek", "box": (-105.40, 35.785, -104.60, 36.365), "states": ("NM",)},
+    "toiyabe": {"name": "Arc Dome, Mount Jefferson and Round Mountain", "box": (-117.40, 38.685, -116.60, 39.265), "states": ("NV",)},
+    "austinnv": {"name": "Austin, the Toiyabe Range and Hickison", "box": (-117.40, 39.265, -116.60, 39.845), "states": ("NV",)},
+    "ashmeadows": {"name": "Ash Meadows, Big Dune and Amargosa Valley", "box": (-116.60, 36.365, -115.80, 36.995), "states": ("NV", "CA")},
+    "quemado": {"name": "Quemado Lake, Datil and Pie Town", "box": (-108.60, 34.045, -107.80, 34.625), "states": ("NM",)},
     # Switzerland (26 Dec 2026): the first country outside the United States. Squares of the same size, on a grid of their own from 5.95 E, 45.81 N;
     # a few are longer or shorter at the border, so that no scrap of the country needs a square of its own. regions: the cantons, the one with the
     # most ground first (js/map.js lists a square under each of them).

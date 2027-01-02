@@ -96,6 +96,13 @@ only = {"properties": {"name": "Pine", "source": "USGS", "yes": {**SAYS, "note":
 if [build_layers.recorded_yes([only], True)[0]["properties"].get(k) for k in ("motor", "use", "note")] != [True, "ATV trail", "State record: ATVs only"]:      # the page names all three: the limit is the record's
     wrong += 1
     print("WRONG: the record allows less than the page", only)
+hole = {"properties": {"kind": "BLM land"}, "geometry": {"type": "Polygon", "coordinates": [[[-71.4, 44.7], [-71.2, 44.7], [-71.2, 44.8], [-71.4, 44.8], [-71.4, 44.7]], [[-71.3005, 44.70], [-71.2995, 44.70], [-71.2995, 44.8], [-71.3005, 44.8], [-71.3005, 44.70]]]}}
+load, build_layers.roads.load = build_layers.roads.load, lambda name: [hole] if name == "land" else []
+across = {"properties": {"name": "Pine", "source": "USGS", "yes": dict(SAYS)}, "geometry": {"type": "LineString", "coordinates": [[-71.32, 44.75], [-71.28, 44.75]]}}
+if build_layers.recorded_yes([across], True)[0]["properties"].get("motor"):      # both ends on BLM land, private ground between them
+    wrong += 1
+    print("WRONG: a stretch over other ground", across)
+build_layers.roads.load = load
 blank = {"properties": {"name": "Pine", "source": "USGS", "yes": {**SAYS, "note": "", "use": "", "yes": "motorcycles"}}, "geometry": {"type": "LineString", "coordinates": line(28000)}}
 if [build_layers.recorded_yes([blank], True)[0]["properties"].get(k) for k in ("motor", "use", "note")] != [True, "", "The USGS copy of the record names motorcycles. It does not say whether other motor vehicles may ride here"]:      # blank fields are no "no"
     wrong += 1
@@ -247,5 +254,5 @@ for what, pts, others, want, *own in BESIDE_CASES:
             wrong += 1
             print("WRONG: beside a confirmed route:", what, "\n  want", want, "\n  got ", left)
 CASES += BLM_CASES + BESIDE_CASES
-print("motor trails:", len(CASES) + 46 - wrong, "of", len(CASES) + 46, "cases right")
+print("motor trails:", len(CASES) + 47 - wrong, "of", len(CASES) + 47, "cases right")
 sys.exit(1 if wrong else 0)

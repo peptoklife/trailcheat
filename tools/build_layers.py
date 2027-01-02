@@ -424,6 +424,9 @@ def recorded_yes(feats, last=False):
         return [poly[0] for f in roads.load("land") if f["properties"].get("name") == name for poly in ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon" else f["geometry"]["coordinates"])]
     @functools.lru_cache(None)
     def blm_land():
+        pages = RIDE_PAGES.get(areas.AREA, ())          # only the pieces that reach a page's box: many large ones lie elsewhere
+        return [poly for poly in every_blm() if any(min(x for x, y in poly[0]) <= r[2] and max(x for x, y in poly[0]) >= r[0] and min(y for x, y in poly[0]) <= r[3] and max(y for x, y in poly[0]) >= r[1] for r in pages)]
+    def every_blm():
         return [poly for f in roads.load("land") if f["properties"].get("kind") == "BLM land" for poly in ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon" else f["geometry"]["coordinates"])]
     cell, blm = 25.0, set()
     for name in ("trails", "roads_added"):
@@ -452,7 +455,7 @@ def recorded_yes(feats, last=False):
             p["nomotor"] = "all"
             continue
         page = next((r for r in RIDE_PAGES.get(areas.AREA, ()) if all(r[0] <= x <= r[2] and r[1] <= y <= r[3] for x, y in line) and not any(in_ring(q, ring) for name in r[7:] for ring in named(name) for q in line)), None)
-        if page and (STREET_NAME.search(names.split(" | ")[0]) or not all(any(in_ring(q, poly[0]) and not any(in_ring(q, hole) for hole in poly[1:]) for poly in blm_land()) for q in line)):
+        if page and (STREET_NAME.search(names.split(" | ")[0]) or not all(any(in_ring(q, poly[0]) and not any(in_ring(q, hole) for hole in poly[1:]) for poly in blm_land()) for q in [(x / 78990, y / 111132) for x, y in spots])):      # every 10 m of it, not only its points
             page = None                                 # BLM's page speaks for BLM's ground, not for the streets and fields of the town beside it
         ridden = [w for w in ("motorcycles", "ATVs", "OHVs over 50 inches wide") if w in own["yes"] and (not page or w in page[4])]
         if RIDE_NAME.search(names) or page and ridden:
