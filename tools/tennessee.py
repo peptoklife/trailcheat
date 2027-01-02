@@ -16,7 +16,12 @@ Its land() needs the shapely library: run make_area.py with a Python that has it
 - State forests: Division of Forestry, Tennessee State Forest Boundaries (16), edited Nov 2026.
   https://services.arcgis.com/lvPBAGXeSupVUvx2/arcgis/rest/services/Tennessee_State_Forest_Boundaries/FeatureServer/0
   Terms: for "planning, management, analysis, and public information purposes", "as is", not a legal survey.
-- Federal land, state parks and wildlife areas (as TWRA gave them in 2016 and 2017), city and county land: PAD-US 4.1, "Fee Managers", U.S. Geological Survey, only records of Tennessee. Public domain, no warranty.
+- State parks: Tennessee State Parks (Department of Environment and Conservation), TN State Parks Boundaries (66), edited Aug 2026.
+  https://services5.arcgis.com/bPacKTm9cauMXVfn/arcgis/rest/services/TN_State_Parks_Boundaries/FeatureServer/0
+  Terms, on its item page (read 28 Dec 2026): compiled by its staff, may change, no claim that it is right or complete, not a survey, not legally
+  binding. Nothing against reuse. Added because PAD-US lacks Savage Gulf and most of Fiery Gizzard. It has fields with names, phones and addresses
+  of park staff: only ever ask for PARK_NAME.
+- Federal land and wildlife areas (as TWRA gave them in 2016 and 2017), city and county land: PAD-US 4.1, "Fee Managers", U.S. Geological Survey, only records of Tennessee. Public domain, no warranty.
   https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Fee_Managers_PADUS/FeatureServer/0
 
 Rules read on 26 Dec 2026, for whoever writes the notes on the map:
@@ -29,7 +34,7 @@ Rules read on 26 Dec 2026, for whoever writes the notes on the map:
 
 Left out on purpose:
 - TWRA's hunting lands, private pieces, wildlife area horse trails, campgrounds and deer units;
-  the state parks' own boundaries, natural areas, trails, trailheads and campgrounds (Department of Environment and Conservation): their
+  the state natural areas, the state parks' trails, trailheads and campgrounds (Department of Environment and Conservation): their
   services state no terms. Ask both agencies. Park trails here are USGS's and OpenStreetMap's.
 - Parcels (State of Tennessee, Tennessee_Property_Boundaries_Public_Use, 86 of 95 counties). Its page says "intended for public use" and "not
   intended for commercial use", but the layer's own text says "intended for use by state agencies with approved access": not a clear yes.
@@ -52,6 +57,7 @@ TWRA = "https://services3.arcgis.com/PWXNAH2YKmZY7lBq/arcgis/rest/services/"
 SMOKIES = "https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/GRSM_TRAILS/FeatureServer/0"
 RAMPS, PADDLING, NORTH_CUMBERLAND = (TWRA + n + "/FeatureServer/0" for n in ("Boat_Launch_Sites", "Paddling_Access_Sites", "NorthCumberland_Trails"))
 FORESTS = "https://services.arcgis.com/lvPBAGXeSupVUvx2/arcgis/rest/services/Tennessee_State_Forest_Boundaries/FeatureServer/0"
+PARKS = "https://services5.arcgis.com/bPacKTm9cauMXVfn/arcgis/rest/services/TN_State_Parks_Boundaries/FeatureServer/0"
 PADUS = "https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Fee_Managers_PADUS/FeatureServer/0"
 
 
@@ -89,7 +95,7 @@ def sort_of(a):
     if who == "DOD":
         return 9, "Military land", name
     if use == "SP":
-        return 3, "State park", name + ("" if "Park" in name else " State Park")
+        return None                     # from the state parks themselves: PAD-US lacks Savage Gulf and has old names
     if who == "SFW" and use in ("SCA", "SRMA"):
         # Tackett Creek: 45,000 acres that belong to somebody else, listed because the state manages the hunting there
         return 5, "State wildlife area", name.replace("Kyle's", "Kyles") + (" (private land the state manages)" if a["Own_Name"] == "PVT" else "")
@@ -127,6 +133,9 @@ def land(out, seen):
         found += [(sort, new, q) for q in shapes_of(f)]
     for f in montana.everything(FORESTS, "StateForestName", batch=10, **thin):
         found += [((3, "State land", words(f["attributes"]["StateForestName"])), 0, q) for q in shapes_of(f)]
+    counted(PARKS, 60)
+    for f in montana.everything(PARKS, "PARK_NAME", batch=10, **thin):
+        found += [((3, "State park", words(f["attributes"]["PARK_NAME"])), 0, q) for q in shapes_of(f)]
     if not found:
         raise SystemExit("no public land of Tennessee at all in this area: ask again")
     found.sort(key=lambda t: (t[0][0], t[1]))

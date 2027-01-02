@@ -1411,6 +1411,8 @@ def build():
             t["ohv"] = t["atv"] = "no"
         if re.search(r"\bmotor ?-?(cycle|bike)|\bdirt ?bike", who, re.I):
             t["motorcycle"] = "no"
+        if trail_names.AID.search(called) and t["highway"] not in ("footway", "steps"):
+            t.setdefault("motor_vehicle", "permit")      # "Disabled Hunters Road": the planner says that a permit is needed
         street, tags = town and t["highway"] in ("residential", "living_street", "service"), tidy(t)
         if street and not areas.SWITZERLAND:
             tags = {**{k: v for k, v in tags.items() if k not in ("smoothness", "tracktype")}, "surface": "paved"}

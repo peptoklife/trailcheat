@@ -1883,13 +1883,13 @@
   // Whose records the land is drawn from, one line for every state in layers/areas.json (tools/check_first.py tests it): some of them ask to be named.
   // Empty: no land is drawn there, or its own popup names the source (Ontario, Switzerland). In a square that holds two states both are named. The full list: /sources.
   var LAND_FROM = { AL: 'the USGS Protected Areas Database, state land as it was in 2013', FL: 'the USGS Protected Areas Database, state land as it was before 2016', GA: 'the USGS Protected Areas Database, state land as it was in 2020', MS: 'the USGS Protected Areas Database, state land as it was before 2016', SC: 'the USGS Protected Areas Database, state land as it was in 2014',
-    DC: 'the USGS Protected Areas Database', NJ: 'the USGS Protected Areas Database', PA: 'WeConservePA, the Pennsylvania Game Commission and the USGS Protected Areas Database',
+    DC: 'the USGS Protected Areas Database', NJ: 'the USGS Protected Areas Database', PA: 'the USGS Protected Areas Database, and along the Delaware and the southern state line WeConservePA and the Pennsylvania Game Commission',
     AR: 'the USGS Protected Areas Database', AZ: 'BLM records; city and county parks around Phoenix from the City of Phoenix and the USGS Protected Areas Database', CA: 'the USGS Protected Areas Database', CH: '', CO: 'BLM records', ID: 'BLM records',
     KS: 'the USGS Protected Areas Database', KY: 'the USGS Protected Areas Database, the Department of Fish and Wildlife Resources, State Parks, the Division of Forestry and the Office of Kentucky Nature Preserves', LA: 'the USGS Protected Areas Database, state land as it was in 2008', MA: '',
     MD: 'the State of Maryland (MD iMAP: Department of Natural Resources, Department of Planning) and the USGS Protected Areas Database', ME: 'the Department of Agriculture, Conservation and Forestry',
     MI: 'the USGS Protected Areas Database, state land as it was in 2007 to 2016', MN: 'the USGS Protected Areas Database, state land as it was in 2015', MO: 'the USGS Protected Areas Database, state land as it was in 2011', MT: 'the State Library and BLM records', NC: 'the USGS Protected Areas Database and the Wildlife Resources Commission',
     NE: 'the Game and Parks Commission (state parks) and the USGS Protected Areas Database', NH: 'the Fish and Game Department and NH GRANIT', NM: 'BLM records', NV: 'BLM records', NY: 'the USGS Protected Areas Database, as it was in 2021', OH: 'the Ohio Department of Natural Resources and the USGS Protected Areas Database',
-    OK: 'the USGS Protected Areas Database and the Department of Wildlife Conservation', ON: '', OR: 'BLM records', SD: 'BLM records and Game, Fish and Parks', TN: 'the USGS Protected Areas Database and the Division of Forestry',
+    OK: 'the USGS Protected Areas Database and the Department of Wildlife Conservation', ON: '', OR: 'BLM records', SD: 'BLM records and Game, Fish and Parks', TN: 'the USGS Protected Areas Database, Tennessee State Parks and the Division of Forestry',
     TX: 'Texas Parks and Wildlife and the USGS Protected Areas Database', UT: 'the Trust Lands Administration and BLM records', VA: 'the Department of Conservation and Recreation and the Department of Forestry',
     VT: 'the Agency of Natural Resources and the Center for Geographic Information', WA: 'the Department of Natural Resources', WI: 'the USGS Protected Areas Database, state land as it was in 2022', WV: 'the USGS Protected Areas Database', WY: 'BLM records' };
   function landFrom(at) {
@@ -1977,10 +1977,10 @@
     row(el, 'Part of', p.part);
     if (p.level) row(el, 'Difficulty', p.level + ' (Utah\u2019s trail list, from the agencies)');
     row(el, 'Know first', p.about);
-    var host = /^https:\/\/(?:www\.)?(?:(blm|nps|recreation)\.gov|(grandcountyutah)\.net|(azstateparks)\.com|(parks)\.nv\.gov)\//.exec(p.url || '');
+    var host = /^https:\/\/(?:www\.)?(?:(blm|nps|recreation)\.gov|(grandcountyutah)\.net|(azstateparks)\.com|(parks)\.nv\.gov|(pa)\.gov)\//.exec(p.url || '');
     if (!host) return;
     var a = document.createElement('a');
-    a.href = p.url; a.textContent = { blm: 'BLM page', nps: 'Park page', grandcountyutah: 'Grand County page', recreation: 'Permit page', azstateparks: 'Arizona State Parks page', parks: 'Nevada State Parks page' }[host[1] || host[2] || host[3] || host[4]]; a.rel = 'noopener'; a.target = '_blank'; a.className = 'site-link';
+    a.href = p.url; a.textContent = { blm: 'BLM page', nps: 'Park page', grandcountyutah: 'Grand County page', recreation: 'Permit page', azstateparks: 'Arizona State Parks page', parks: 'Nevada State Parks page', pa: 'Game Commission page' }[host[1] || host[2] || host[3] || host[4] || host[5]]; a.rel = 'noopener'; a.target = '_blank'; a.className = 'site-link';
     el.appendChild(a);
   }
   // Who drew a road or trail ("src", from tools/build_layers.py: keep SRC_CODE there in step), and the day it was copied (areas.json).

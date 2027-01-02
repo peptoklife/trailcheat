@@ -892,6 +892,17 @@ AREAS = {     # west, south, east, north
     "quetico": {"name": "Quetico’s Dawson Trail, French Lake and Atikokan", "box": (-91.80, 48.545, -91.00, 49.125), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
     "bancroftsouth": {"name": "Petroglyphs, Silent Lake and Coe Hill", "box": (-78.20, 44.485, -77.40, 45.065), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
     "bancroft": {"name": "Bancroft, Barry’s Bay and Algonquin’s south end", "box": (-78.20, 45.065, -77.40, 45.645), "states": ("ON",), "country": "Canada", "regions": ("Ontario",)},
+    # South Cumberland, Chattanooga's west side, northern Pennsylvania and western New York, same grid (1 Jan 2027)
+    "southcumberland": {"name": "South Cumberland: Fiery Gizzard, Savage Gulf and Monteagle", "box": (-86.20, 35.205, -85.40, 35.785), "states": ("TN",)},
+    "cloudland": {"name": "Cloudland Canyon, Prentice Cooper and South Pittsburg", "box": (-86.20, 34.625, -85.40, 35.205), "states": ("GA", "TN", "AL",)},
+    "kinzua": {"name": "Allegany State Park, Willow Creek, Kinzua Bridge and Bradford", "box": (-79.00, 41.585, -78.20, 42.165), "states": ("PA", "NY",)},
+    "warrenpa": {"name": "Allegheny National Forest: Hearts Content, Rocky Gap, Tidioute and Warren", "box": (-79.80, 41.585, -79.00, 42.165), "states": ("PA", "NY",)},
+    "marienville": {"name": "Marienville, Cook Forest and Tionesta", "box": (-79.80, 41.005, -79.00, 41.585), "states": ("PA",)},
+    "ridgway": {"name": "Timberline, Ridgway, Saint Marys and Benezette", "box": (-79.00, 41.005, -78.20, 41.585), "states": ("PA",)},
+    "ellicottville": {"name": "Ellicottville, Holiday Valley, Springville and Gowanda", "box": (-79.00, 42.165, -78.20, 42.745), "states": ("NY",)},
+    "pinecreek": {"name": "Pine Creek Gorge, Leonard Harrison and Cherry Springs", "box": (-78.20, 41.585, -77.40, 42.165), "states": ("PA", "NY",)},
+    "slaterun": {"name": "Slate Run, the Black Forest Trail, Hyner View and Renovo", "box": (-78.20, 41.005, -77.40, 41.585), "states": ("PA",)},
+    "rickettsglen": {"name": "Ricketts Glen, Worlds End and Wilkes-Barre", "box": (-76.60, 41.005, -75.80, 41.585), "states": ("PA",)},
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
 # (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.
@@ -912,7 +923,8 @@ SOUTH_DAKOTA = "SD" in STATES     # south_dakota.py
 NEW_HAMPSHIRE = "NH" in STATES    # new_hampshire.py
 VERMONT = "VT" in STATES          # vermont.py
 ARKANSAS = "AR" in STATES         # arkansas.py, through EAST below
-EAST = [m for code, m in (("WV", "west_virginia"), ("VA", "virginia"), ("KY", "kentucky"), ("MD", "maryland"), ("OH", "ohio"), ("PA", "pennsylvania"), ("NJ", "new_jersey"), ("TN", "tennessee"),
+PASDA = ("watergap", "dingmans", "poconos", "coopersrock", "sleepycreek", "cacapon", "tygart")      # live with Pennsylvania's own sets before their terms were read: pennsylvania_open.py says why no square is added here
+EAST = [m for code, m in (("WV", "west_virginia"), ("VA", "virginia"), ("KY", "kentucky"), ("MD", "maryland"), ("OH", "ohio"), ("PA", "pennsylvania" if AREA in PASDA else "pennsylvania_open"), ("NJ", "new_jersey"), ("TN", "tennessee"),
                           ("NC", "north_carolina"), ("AR", "arkansas"), ("OK", "oklahoma"), ("TX", "texas"), ("MO", "missouri"), ("LA", "louisiana"), ("ME", "maine"), ("NY", "new_york"), ("MN", "minnesota"), ("WI", "wisconsin"), ("MI", "michigan"), ("GA", "georgia"), ("AL", "alabama"), ("SC", "south_carolina"), ("FL", "florida"), ("MS", "mississippi"), ("NE", "nebraska"), ("KS", "kansas")) if code in STATES]
 
 

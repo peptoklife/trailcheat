@@ -23,6 +23,9 @@ CODE = re.compile(r"[A-Z]{1,2} ?\d{3,5}[A-Z]?")                      # "D0663": 
 ASIDE = re.compile(r"\s*\((?:[^()]*\b(?:closed|permit|private|do not enter|no motor)\b[^()]*)\)", re.I)
 
 
+AID = re.compile(r"\bdisabled (persons?|hunters?|access) (access |atv )?(route|road|rd|trail|loop)\b|\bhandicapp?(ed)?\b.*\bATV\b|\bATV\b.*\bhandicapp?(ed)?\b", re.I)      # for disabled persons, by permit: aid_routes() in build_layers.py, build_routes.py
+
+
 def clean(name):
     """OpenStreetMap writes "(Closed)" and "(Permit Required)" into names: that is no name, and the agency's record decides."""
     return " ".join(re.sub(r"^(?:95\d{3}|\d{4}-LV|4104): +", "", ASIDE.sub("", roads.MARKS.sub("", (name or "").strip()).split("\r\n")[0]), flags=re.I).split())      # BLM Nevada's numbers, as in roads.public()
