@@ -27,6 +27,7 @@ Left out on purpose:
 - CPW's Boatable Waters and State Land Board maps: no terms stated, and the land board's copy is from 2019.
 """
 import math
+import hashlib
 import re
 
 import areas
@@ -50,6 +51,11 @@ HOME = re.compile(r"\bresidences?\b|\bsummer homes?\b|\b(rec|recreation)\.? ?cab
                   r"|^(?!private|long|stock)\S+ driveway$|^fye'?s place\b|^horse access to cabin$|^(1395|8500|9000) \D+ (drive|road)$|\bremoved\b.*\bprivate\b", re.I)
 LIVE_IN = re.compile(r"^Tennyson Center for Children|^Camp Skyline Ranch|^Athens YMCA Camp|^Camp (Chattooga|Chatuga|Merrie-Woode|Cheerful|Christopher|George Forbes|Manatoc|Lawrence|To-Pe-Ne-Bee)$|^Hiram House Camp|^Valley Overlook at Camp Mueller")       # a place where people may live, listed as a clinic, and children's camps: not marked at all
 YOUTH = {"shawnee": re.compile(r"^(Amantacha|Aonnetta|Brebeuf|Brebeuf Flats-tents|Camp Ondessonk|Chabnel|Chiwaenhwa|Daniel|Garnier|Goupil|Lakeside|Lalamont|Lalandale|Raganeau|Tekakwitha)$")}      # a children's camp (Camp Ondessonk) that OpenStreetMap lists unit by unit: not marked either
+YOUTH["bigcypress"] = re.compile(r"^Outdoor Resorts of Chokoloskee$")      # trailer and RV parks, where people live, and a stretching studio listed as a clinic
+YOUTH["everglades"] = re.compile(r"^(Captain Jax Trailer Resort|King's Kamp RV Park and Marina|Miami Everglades RV Resort|RV park|Stretch Zone)$")
+# Family villages, private camps and land named for who sold it: the ground stays, the name goes. Kept as check sums (nameless()), because this file is public too
+NAMELESS = {"bigcypress": ["2eac744140d3", "25ab47ae09e5", "c63337812354", "cd695a318eb2", "6247ca5783d6", "c0b213cac10c"],
+            "everglades": ["2fd05f31385c", "1f9664f18856", "b06c7f9c5b52", "96044d9734b6", "cbfd29283936"]}
 # An old mine named only for its owner ("Jesse Hooper Farm", "Will Hood"): the mine stays, the name does not.
 MINE_WORD = re.compile(r"(mines?|pits?|quarr(y|ies)|prospects?|placers?|mills?|deposits?|veins?|banks?|plant|claims?|tunnel|shaft|cut|areas?|districts?|occurrence|clay|lot|mt|mountain|knob|creek|branch|hollow|gap|grove|run|lands?|lowlands|cove)\b|^(?!.*\b(property|farm|estate|place|home)\b).*\b(no|number)\b|^(unknown|not known)", re.I)
 OWNED = re.compile(r"\b(property|farm|estate|place|home|homestead|ranch)\b(?!.*\b(mines?|pits?|quarry|prospects?)\b)", re.I)
@@ -59,11 +65,15 @@ def mine_name(name):
     return name if MINE_WORD.search(name) and not OWNED.search(name) else ""
 
 
+def nameless(name):
+    return hashlib.sha256(name.lower().encode()).hexdigest()[:12] in NAMELESS.get(areas.AREA, ())
+
+
 def public_name(name):
     """The name to show for a road or place: "" when it would lead to a home."""
     if re.search(r"\bprivate drive\b", name, re.I) and not re.fullmatch(r"private drive", name, re.I):
         return "Private Drive"           # "too short, private drive", or with a house number: only the warning stays
-    return "" if HOME.search(name) else name
+    return "" if HOME.search(name) or nameless(name) else name
 
 
 SPELLING = {"Sout Republican": "South Republican", "Picenance": "Piceance", "Resrvoir": "Reservoir", "Russel Lakes": "Russell Lakes",

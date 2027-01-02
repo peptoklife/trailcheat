@@ -18,6 +18,7 @@ from itertools import groupby
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 URL = "https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/6/query"
 BOX = areas.BOX
+TUNNELS = {f"{n} Aqueduct" for n in ("Catskill", "Delaware", "East Delaware", "West Delaware", "New Croton", "Neversink Rondout")}      # New York City's water tunnels, deep underground: no creeks
 STEP = 0.07   # the service times out on large areas, so ask for small squares
 
 
@@ -31,7 +32,7 @@ def fetch(cell):
         try:
             d = json.load(urllib.request.urlopen(URL + "?" + urllib.parse.urlencode(q), timeout=60))
             if "features" in d and not d.get("exceededTransferLimit"):
-                return d["features"]
+                return [f for f in d["features"] if f["properties"].get("gnis_name") not in TUNNELS]
             err = d.get("error", "too many features in one square")
         except Exception as e:
             err = e

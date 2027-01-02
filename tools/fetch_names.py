@@ -44,7 +44,7 @@ def main():
         if lines and (props.get("name") or props.get("route")):
             out.append({"type": "Feature", "properties": {k: v for k, v in props.items() if v}, "geometry": {"type": "MultiLineString", "coordinates": lines}})
 
-    if osm_local.ready():
+    if osm_local.ready() or "ND" in areas.STATES:      # North Dakota is in no joined file: its state file is read
         named, spots = osm_local.routes(areas.BOX)
         services(spots)
         for tags, lines in named:

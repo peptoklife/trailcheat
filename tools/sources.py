@@ -22,7 +22,7 @@ import forest_orders
 
 GROUPS = (("national", "Whole country"), ("imagery", "Photos, topo maps and heights"), ("OR", "Oregon"), ("WA", "Washington"), ("ID", "Idaho"),
           ("MT", "Montana"), ("WY", "Wyoming"), ("NV", "Nevada"), ("UT", "Utah"), ("CO", "Colorado"), ("CA", "California"), ("AZ", "Arizona"),
-          ("NM", "New Mexico"), ("SD", "South Dakota"), ("NE", "Nebraska"), ("KS", "Kansas"), ("NH", "New Hampshire"), ("VT", "Vermont"), ("ME", "Maine"), ("MA", "Massachusetts"), ("NY", "New York"), ("MI", "Michigan"), ("MN", "Minnesota"), ("WI", "Wisconsin"),
+          ("NM", "New Mexico"), ("SD", "South Dakota"), ("ND", "North Dakota"), ("NE", "Nebraska"), ("KS", "Kansas"), ("NH", "New Hampshire"), ("VT", "Vermont"), ("ME", "Maine"), ("MA", "Massachusetts"), ("NY", "New York"), ("MI", "Michigan"), ("MN", "Minnesota"), ("WI", "Wisconsin"),
           ("PA", "Pennsylvania"), ("NJ", "New Jersey"), ("OH", "Ohio"), ("IN", "Indiana"), ("IL", "Illinois"), ("MD", "Maryland"), ("WV", "West Virginia"), ("VA", "Virginia"), ("KY", "Kentucky"), ("TN", "Tennessee"), ("NC", "North Carolina"), ("SC", "South Carolina"), ("GA", "Georgia"), ("FL", "Florida"), ("AL", "Alabama"), ("MS", "Mississippi"), ("AR", "Arkansas"), ("OK", "Oklahoma"), ("TX", "Texas"), ("MO", "Missouri"), ("LA", "Louisiana"), ("ON", "Ontario, Canada"), ("CH", "Switzerland"), ("ski", "3D ski maps"), ("software", "Software, lettering and drawings"))
 STATES = {k for k, _ in GROUPS if len(k) == 2}
 LIVE = "Live: it loads from their server when you look"
@@ -351,7 +351,7 @@ S("new-mexico-state", "NM", "New Mexico: Department of Wildlife (units, access a
   "Wildlife layers: for general location only. State Parks: it states no terms.", item("192f3a7b478f4cee83741d7f5b5c7379"), "New Mexico Department of Wildlife; New Mexico State Parks (EMNRD)", "December 26, 2026",
   ("services2.arcgis.com/CjbW1bVhK4dB3WOa", "gis.emnrd.nm.gov"), THINNED, "not stated", "tools/new_mexico.py")
 S("tribal-parks-refuges", "national", "Bureau of Indian Affairs, National Park Service, US Fish and Wildlife Service: land boundaries", "https://biamaps.geoplatform.gov/server/rest/services/DivLTR/BIA_AIAN_National_LAR/MapServer",
-  "Tribal land, national parks and wildlife refuges in New Mexico.", "For reference only, no liability (from the agency’s item page as read on December 26, 2026; that page is gone).", None, "Bureau of Indian Affairs; National Park Service; U.S. Fish and Wildlife Service", "December 26, 2026",
+  "Tribal land, national parks and wildlife refuges in New Mexico; tribal land in the south of Florida.", "For reference only, no liability (from the agency’s item page as read on December 26, 2026; that page is gone).", None, "Bureau of Indian Affairs; National Park Service; U.S. Fish and Wildlife Service", "December 26, 2026",
   ("biamaps.geoplatform.gov", "services.arcgis.com/QVENGdaPbd4LUkLV", "services1.arcgis.com/fBc8EJBxQRMcHlei"), "Lines simplified slightly.", "allowed", "tools/new_mexico.py")
 
 # South Dakota and the East: shown once their tools are here.
@@ -375,6 +375,12 @@ S("virginia-forestry", "VA", "Virginia Department of Forestry: state forests", i
   ("services1.arcgis.com/zdPnl7ASQIo6PX54",), "Lines simplified slightly.", needs="tools/virginia.py")
 S("new-york-land", "NY", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview", "Who manages the land in New York, and the state’s wilderness areas, as recorded in 2021. New York’s own trail, land and hunting layers may not be passed on, so they are not here.", "Public domain.",
   "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 27, 2026", ("services.arcgis.com/v01gqwM5QqNysAAi/Fee_Managers_PADUS",), "Lines simplified slightly.", needs="tools/new_york.py")
+S("north-dakota-land", "ND", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview", "Who manages the land in North Dakota: the national grassland (2024), the national park and BLM land (2022), and state land as recorded in 2008.", "Public domain.",
+  "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "January 2, 2027", ("services.arcgis.com/v01gqwM5QqNysAAi/Fee_Managers_PADUS",), "Lines simplified slightly.", needs="tools/north_dakota.py")
+S("north-dakota-private", "ND", "BLM: Surface Management Agency map", "https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_LimitedScale/MapServer", "Which ground between the pieces of national grassland is private, and state land the other list lacks. Private land is never shaded: a tap says it.", "A work of the US government. No warranty.",
+  None, "Bureau of Land Management", "January 2, 2027", ("gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_LimitedScale",), "Lines simplified slightly.", needs="tools/north_dakota.py")
+S("massachusetts-land", "MA", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview", "Who manages the land on Cape Cod: the national seashore (2022), the Monomoy refuge (2021), state parks, wildlife areas and the towns’ conservation land as recorded between 2003 and 2023.", "Public domain.",
+  "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "January 2, 2027", ("services.arcgis.com/v01gqwM5QqNysAAi/Fee_Managers_PADUS",), "Lines simplified slightly.", needs="tools/massachusetts.py")
 S("michigan-land", "MI", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview", "Who manages the land in Michigan. State land as recorded between 2007 and 2016. The state’s own ORV trail, land and hunting layers ask their user for a promise to cover the State’s costs, so they are not here.", "Public domain.",
   "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits", "U.S. Geological Survey, Protected Areas Database of the United States (PAD-US) 4.1", "December 27, 2026", ("services.arcgis.com/v01gqwM5QqNysAAi/Fee_Managers_PADUS",), "Lines simplified slightly.", needs="tools/michigan.py")
 S("minnesota-land", "MN", "US Geological Survey: Protected Areas Database (PAD-US) 4.1", "https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview", "Who manages the land in Minnesota. State land as recorded in 2015, without the counties’ tax-forfeited land. Using the state’s own trail, land and hunting layers means accepting a contract, so they are not here.", "Public domain.",
@@ -493,7 +499,7 @@ S("noto", "software", "Noto Sans", "https://github.com/notofonts/latin-greek-cyr
 S("drawings", "software", "Icons, badges and the logo", "/", "The pictures on buttons, badges and the map.", "Drawn for this site.", None, "Trailcheat", "December 2026")
 
 # States that only the edge of a map square reaches, drawn from the national sources alone (no records of the state's own).
-NATIONAL_ONLY = {"MA", "DC"}
+NATIONAL_ONLY = {"DC"}
 
 # Hosts in the code that are not sources of the map: links people tap, our own, and formats' names.
 NOT_SOURCES = {
@@ -504,6 +510,7 @@ NOT_SOURCES = {
     "www.oregon.gov", "www.eldoradocounty.ca.gov", "baxterstatepark.org", "dec.ny.gov", "parks.ny.gov", "tnstateparks.com", "www.landbetweenthelakes.us", "www.alapark.com", "dnr.illinois.gov", "www.ilga.gov", "www.in.gov",                                     # links to rules on the place pages
     "www.michigan.gov", "dnr.wisconsin.gov", "www.dnr.state.mn.us", "superiorhiking.org", "www.co.jackson.wi.us",      # links to the states', county's and club's own trail pages
     "appalachiantrail.org", "www.dcr.virginia.gov", "www.snowshoemtn.com", "trailsheaven.com", "windrockpark.com", "dwr.virginia.gov", "www.eregulations.com",      # links to trail systems and rules
+    "home.nps.gov", "mdhta.com", "www.parkrec.nd.gov", "ndlegis.gov", "www.mohonkpreserve.org", "www.nynjtc.org", "www.breakneck.info",      # links to rules of parks, a preserve and trail clubs
     "www.29palms.marines.mil",                                                         # link to when Johnson Valley is closed for training
     "avalanche.org", "utahavalanchecenter.org", "www.sawtoothavalanche.com", "payetteavalanche.org", "www.idahopanhandleavalanche.org", "www.flatheadavalanche.org", "missoulaavalanche.org",
     "www.mtavalanche.com", "bridgertetonavalanchecenter.org", "www.mountwashingtonavalanchecenter.org", "www.outdoors.org", "avalanche.state.co.us", "www.sierraavalanchecenter.org", "www.esavalanche.org", "nwac.us", "www.coavalanche.org",

@@ -16,6 +16,7 @@
 import datetime
 import json
 import math
+import os
 import re
 import urllib.parse
 import urllib.request
@@ -56,6 +57,13 @@ def safe(name):                                  # the sheets never print that w
 
 def yes(v):
     return str(v or "").strip().lower() == "yes"
+
+
+def public_ground(at):
+    """Is this spot on national forest or grassland, park or BLM land? Not state land: North Dakota allows no camping on its school trust land."""
+    from shapely.geometry import Point, shape
+    with open(os.path.join(areas.DATA, "land.geojson")) as f:
+        return any(shape(x["geometry"]).contains(Point(at)) for x in json.load(f)["features"] if x["properties"]["kind"] in ("National forest", "National Park Service land", "BLM land"))
 
 
 def main():
@@ -141,6 +149,8 @@ def main():
                 add(at, name or "OHV parking", "siteOhv", osm.NOTE)
         elif roads.lived_in(name) or t.get("caravans") == t.get("tents") == "no" and (t.get("static_caravans") == "yes" or re.search(r"\btrailer (park|court)\b", name or "", re.I)):
             continue                                        # a mobile home park. "No tents, no caravans" alone is also said of rental cabins and of campsites on the Appalachian Trail
+        elif not name and "ND" in areas.STATES and not public_ground(at):
+            continue                                        # the oil fields around Watford City: crew lots, which nobody on a trip can use
         else:
             rv = t["tourism"] == "caravan_site"
             fee = {"yes": "Fee charged", "no": "No fee"}.get(t.get("fee"), "")

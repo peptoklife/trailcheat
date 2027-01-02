@@ -34,11 +34,14 @@ from maine import cut_up, pieces, words
 
 PADUS = "https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Fee_Managers_PADUS/FeatureServer/0"
 PRESERVE = "New York Forest Preserve"
+PLACE = re.compile(r"\b(park|parks|parklands?|lands?|area|reservation|preserve|forest|woods|woodland|field|fields|lake|pond|trail|trailway|nature|center|sanctuary|arboretum|beach|landing|farm|open space|wetlands?|canal|common|green|property|garden|gardens|point|mountain|hill|hills|brook|creek|river)\b", re.I)
 
 
 def tidy(v):
     v = re.sub(r"\bWma\b", "Wildlife Management Area", words(v)).replace("Primtive", "Primitive").replace("Mckenzie", "McKenzie")
     v = re.sub(r"\bMacintyre\b", "MacIntyre", v).replace("John Browns Farm", "John Brown's Farm")
+    v = re.sub(r"^(.+?) Fp Deta(?:t)?ched Parcel$", r"New York Forest Preserve (detached parcel, \1)", v).replace("'S ", "'s ").replace("The Comeau", "Comeau")
+    v = re.sub(r"\b[A-Z]{3,}\b", lambda m: m[0].capitalize(), v).replace(" OF ", " of ").replace("Vlg of", "Village of").replace(" + ", " ")
     v = re.sub(r"\bOf\b", "of", v)
     return "" if v in ("Unclassified", "Unknown Park") else v
 
@@ -60,8 +63,8 @@ def sort_of(a):
         if use == "SW":                      # the wilderness layer has the name: a tap there reads "Land: New York Forest Preserve"
             return 3, "State land", PRESERVE
         return 4, "State land", name or PRESERVE
-    if who in ("CITY", "CNTY", "UNKL") and a["Pub_Access"] == "OA" and (a["GIS_Acres"] or 0) >= 10 and not re.search(r"school|water|arena|unknown|finch pruyn", name, re.I):
-        return 6, "Local government land", name
+    if who in ("CITY", "CNTY", "UNKL") and a["Pub_Access"] == "OA" and (a["GIS_Acres"] or 0) >= 10 and not re.search(r"school|water|arena|unknown|finch pruyn|tennis|housing|little league|recreation center|athletic|\bcamp\b|35-406", name, re.I):
+        return 6, "Local government land", name if PLACE.search(name) else ""      # a bare name is often a person's
     return None
 
 

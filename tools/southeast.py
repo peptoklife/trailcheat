@@ -24,7 +24,7 @@ WIDE = re.compile(r"\bWma\b")
 def tidy(v):
     v = WIDE.sub("Wildlife Management Area", re.sub(r"\s*\([^)]*\)$", "", words(v)))
     v = re.sub(r"(?<= )(Of|And|The)(?= )", lambda m: m[1].lower(), v)
-    return "" if v.lower() in ("sdnr", "sfw", "spr") else re.sub(r"\bSouth Par$", "South Park", v.replace("Desoto State Park", "DeSoto State Park").replace("Moriane", "Moraine").replace("Soliders", "Soldiers").replace("Mc Bennett", "McBennett"))      # the code of an office is no name
+    return "" if v.lower() in ("sdnr", "sfw", "spr") else re.sub(r"\bSouth Par$", "South Park", v.replace("Desoto State Park", "DeSoto State Park").replace("Moriane", "Moraine").replace("Soliders", "Soldiers").replace("Mc Bennett", "McBennett").replace("Mcmillan", "McMillan"))      # the code of an office is no name
 
 
 def sort_of(a):
@@ -59,9 +59,9 @@ def records(code):
     return montana.everything(PADUS, FIELDS, f"State_Nm='{code}'", 10, maxAllowableOffset=0.0001, geometryPrecision=5)
 
 
-def land(out, seen, code, state, leave=None):
-    """leave: names that are no public ground in this state (a pattern)."""
-    found = []
+def land(out, seen, code, state, leave=None, more=()):
+    """leave: names that are no public ground in this state (a pattern). more: (sort, record) of another source."""
+    found = [(sort, p) for sort, f in more for p in pieces(f)]
     for f in records(code):
         a, sort = f["attributes"], sort_of(f["attributes"])
         if not sort or leave and re.search(leave, sort[2], re.I):

@@ -1,6 +1,7 @@
 """Florida's sources, used by the fetch tools for an area marked "FL" in areas.py. Checked 27 Dec 2026.
 
 - Who manages the land: PAD-US 4.1, U.S. Geological Survey, through southeast.py (its age and what is left out: there).
+- Reservations: Bureau of Indian Affairs, American Indian and Alaska Native Land Area Representation (new_mexico.TRIBES): "for illustrative and reference purposes only", no warranty. PAD-US has none of Florida's.
 - Hunting: Florida Fish and Wildlife Conservation Commission (FWC), deer management units and wildlife management areas:
   https://gis.myfwc.com/hosting/rest/services/Open_Data/White_tailed_Deer_Management_Unit_Areas/MapServer/4
   https://gis.myfwc.com/mapping/rest/services/Open_Data/Wildlife_Management_Areas_Florida/MapServer/1
@@ -18,6 +19,7 @@ import re
 import areas
 import blm_public
 import montana
+import new_mexico
 import southeast
 
 UNITS = "https://gis.myfwc.com/hosting/rest/services/Open_Data/White_tailed_Deer_Management_Unit_Areas/MapServer/4"
@@ -26,7 +28,13 @@ RAMPS = "https://gis.myfwc.com/mapping/rest/services/Open_Data/FWC_Florida_Boat_
 
 
 def land(out, seen):
-    southeast.land(out, seen, "FL", "Florida")
+    more = []
+    for f in montana.everything(new_mexico.TRIBES, "LARNAME", "1=1", 50, geometryPrecision=5):
+        name = {"Big Cypress": "Big Cypress Seminole Reservation", "Miccosukee": "Miccosukee Reservation"}.get(f["attributes"]["LARNAME"])
+        if not name:
+            raise SystemExit(f"a reservation this tool does not know: {f['attributes']['LARNAME']!r}. Give it the name its people use")
+        more.append(((7, "Tribal land", name), f))      # last: a park's or the state's own record comes first
+    southeast.land(out, seen, "FL", "Florida", more=more)
 
 
 def hunt_units(feature):

@@ -925,8 +925,16 @@ AREAS = {     # west, south, east, north
     "indianadunes": {"name": "Indiana Dunes National Park, Valparaiso and Michigan City", "box": (-87.42, 41.38, -86.62, 41.76), "states": ("IN",)},
     "littleriver": {"name": "Little River Canyon, DeSoto State Park and Fort Payne", "box": (-86.20, 34.045, -85.40, 34.625), "states": ("AL", "GA")},
     "tallulah": {"name": "Tallulah Gorge, Clayton and the Chattooga River", "box": (-83.80, 34.625, -83.00, 35.205), "states": ("GA", "SC", "NC")},
-    "bigcypress": {"name": "Big Cypress, the Loop Road and Everglades City", "box": (-81.45, 25.74, -80.65, 26.32), "states": ("FL",)},
     "everglades": {"name": "Everglades National Park: Flamingo, Royal Palm and Long Pine Key", "box": (-81.20, 25.11, -80.40, 25.74), "states": ("FL",)},
+    "bigcypress": {"name": "Big Cypress, the Loop Road and Everglades City", "box": (-81.45, 25.74, -80.65, 26.32), "states": ("FL",)},
+    # Six well-known places (2 Jan 2027). North Dakota on the grid (north_dakota.py): two squares hold both units of the park and the trail between them.
+    # The New York squares and Cape Cod are not on the grid: it cuts through the Devil's Path and Slide Mountain. The next one starts at their edges.
+    "medora": {"name": "Medora, Theodore Roosevelt South Unit and the Maah Daah Hey Trail", "box": (-103.80, 46.805, -103.00, 47.385), "states": ("ND",)},
+    "thronorth": {"name": "Theodore Roosevelt North Unit, Grassy Butte and the Long X", "box": (-103.80, 47.385, -103.00, 47.965), "states": ("ND",)},
+    "catskills": {"name": "The Catskills: Kaaterskill Falls, the Devil's Path and Slide Mountain", "box": (-74.75, 41.875, -73.95, 42.355), "states": ("NY",)},
+    "bearmountain": {"name": "Harriman, Bear Mountain and the Hudson Highlands", "box": (-74.20, 41.005, -73.74, 41.585), "states": ("NY", "NJ",)},
+    "shawangunks": {"name": "The Shawangunks: Minnewaska, Mohonk and New Paltz", "box": (-74.75, 41.585, -73.95, 41.875), "states": ("NY",)},
+    "capecod": {"name": "Cape Cod National Seashore and the outer Cape", "box": (-70.35, 41.54, -69.90, 42.10), "states": ("MA",)},
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
 # (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.
@@ -949,7 +957,7 @@ VERMONT = "VT" in STATES          # vermont.py
 ARKANSAS = "AR" in STATES         # arkansas.py, through EAST below
 PASDA = ("watergap", "dingmans", "poconos", "coopersrock", "sleepycreek", "cacapon", "tygart")      # live with Pennsylvania's own sets before their terms were read: pennsylvania_open.py says why no square is added here
 EAST = [m for code, m in (("WV", "west_virginia"), ("VA", "virginia"), ("KY", "kentucky"), ("MD", "maryland"), ("OH", "ohio"), ("PA", "pennsylvania" if AREA in PASDA else "pennsylvania_open"), ("NJ", "new_jersey"), ("TN", "tennessee"),
-                          ("NC", "north_carolina"), ("AR", "arkansas"), ("OK", "oklahoma"), ("TX", "texas"), ("MO", "missouri"), ("LA", "louisiana"), ("ME", "maine"), ("NY", "new_york"), ("MN", "minnesota"), ("WI", "wisconsin"), ("MI", "michigan"), ("GA", "georgia"), ("AL", "alabama"), ("SC", "south_carolina"), ("FL", "florida"), ("MS", "mississippi"), ("NE", "nebraska"), ("KS", "kansas"), ("IL", "illinois"), ("IN", "indiana")) if code in STATES]
+                          ("NC", "north_carolina"), ("AR", "arkansas"), ("OK", "oklahoma"), ("TX", "texas"), ("MO", "missouri"), ("LA", "louisiana"), ("ME", "maine"), ("NY", "new_york"), ("MN", "minnesota"), ("WI", "wisconsin"), ("MI", "michigan"), ("GA", "georgia"), ("AL", "alabama"), ("SC", "south_carolina"), ("FL", "florida"), ("MS", "mississippi"), ("NE", "nebraska"), ("KS", "kansas"), ("IL", "illinois"), ("IN", "indiana"), ("ND", "north_dakota"), ("MA", "massachusetts")) if code in STATES]
 
 
 # The land border of Arizona with Mexico, west to east (OpenStreetMap, within 10 ft): the state file reaches a little past it, into Sonoyta and Sasabe.
@@ -974,7 +982,7 @@ def east(what):
     return [getattr(m, what) for m in map(importlib.import_module, EAST) if hasattr(m, what)]
 
 
-NO_HOMES = bool({"CO", "AR", "OK", "TX", "MO", "LA", "NE", "KS", "IL", "IN"} & set(STATES)) or AREA in (
+NO_HOMES = bool({"CO", "AR", "OK", "TX", "MO", "LA", "NE", "KS", "IL", "IN", "ND"} & set(STATES)) or AREA in (
     "landbetweenlakes", "mammothcave", "cuyahoga", "littleriver", "tallulah", "bigcypress", "everglades")        # names that lead to somebody's home are left out (colorado.public_name)
 GRIDDED = "states" in AREAS[AREA]        # every area but the first three: town streets and sidewalks are left to the base map there
 SWITZERLAND = "CH" in STATES      # every source is in switzerland.py; none of the fetch_* tools are run there
@@ -1009,6 +1017,7 @@ TOWNS += ((-95.80, 29.985, -95.25, 30.335), (-95.25, 29.985, -95.00, 30.30), (-9
 
 TOWNS += ((-82.05, 41.40, -81.40, 41.585), (-82.00, 41.27, -81.68, 41.40), (-81.60, 41.005, -81.44, 41.115), (-81.49, 41.115, -81.40, 41.20),      # Ohio: Cleveland; its southwest side; Akron; Cuyahoga Falls and Stow
           (-87.42, 41.53, -87.285, 41.61), (-87.42, 41.42, -87.24, 41.53), (-87.24, 41.54, -87.14, 41.585), (-87.10, 41.44, -87.02, 41.50), (-86.93, 41.685, -86.85, 41.73))      # Indiana: Gary; Merrillville and Hobart; Portage; Valparaiso; Michigan City
+TOWNS += ((-80.50, 25.425, -80.40, 25.74),)      # Florida: Homestead, Florida City and the edge of Miami
 TOWNS += ((-92.35, 46.70, -91.98, 46.87), (-92.58, 47.49, -92.48, 47.55))      # Duluth; Virginia, Minnesota
 TOWNS += ((-112.46, 33.12, -111.47, 33.89), (-112.61, 33.39, -112.19, 33.6), (-112.07, 33.03, -111.94, 33.09),
           (-111.79, 32.84, -111.67, 32.96), (-111.18, 32.06, -110.72, 32.55), (-111.04, 31.78, -110.93, 31.94),

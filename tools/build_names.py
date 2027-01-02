@@ -88,6 +88,8 @@ PREFERRED = {
     "cuyahoga": {"Cuyahoga Valley National Park", "Brandywine Falls", "Ledges Trail", "Towpath Trail", "Blue Hen Falls"},
     "indianadunes": {"Indiana Dunes National Park", "Indiana Dunes State Park", "Cowles Bog Trail", "Mount Baldy", "Dune Ridge Trail"},
     "littleriver": {"Little River Canyon National Preserve", "Little River Falls", "DeSoto State Park", "DeSoto Falls", "Buck's Pocket OHV Trail"},
+    "bigcypress": {"Big Cypress National Preserve", "Bear Island ORV Trails, Big Cypress", "Gator Hook Trail", "Concho Billie Trail", "Fire Prairie Trail", "Shark Valley Loop Road", "Everglades City"},
+    "everglades": {"Everglades National Park", "Flamingo", "Anhinga Trail", "Snake Bight Trail", "Rowdy Bend Trail", "Long Pine Key Campground", "Coastal Prairie Trail"},
     "tallulah": {"Tallulah Gorge State Park", "Chattooga River Trail", "Black Rock Mountain State Park", "Rabun Bald", "Whitewater Falls"},
     "southcumberland": {"Fiery Gizzard Trail", "Greeter Falls Trail", "Stone Door Trail", "Savage Gulf State Park"},
     "cloudland": {"Cloudland Canyon State Park", "Foster Falls", "West Rim Loop Trail", "Raccoon Mountain Trail"},
@@ -97,6 +99,11 @@ PREFERRED = {
     "ridgway": {"Marienville ATV", "Timberline ATV Trailhead"},
     "pinecreek": {"Pine Creek Gorge", "Pine Creek Rail Trail", "Leonard Harrison State Park", "Colton Point State Park", "West Rim Trail"},
     "slaterun": {"Black Forest Trail", "Golden Eagle Trail", "Hyner View State Park"},
+    "medora": {"Maah Daah Hey 7001", "Buffalo Gap 7010", "Wind Canyon Trail", "Petrified Forest Loop Trail", "Painted Canyon Trail"}, "thronorth": {"Caprock Coulee Trail", "Achenbach Trail", "Buckhorn Trail", "Long X 8002"},
+    "catskills": {"Kaaterskill Falls", "Devil's Path", "Slide Mountain", "Escarpment Trail", "Overlook Mountain", "Hunter Mountain", "Giant Ledge", "Ashokan Rail Trail"},
+    "bearmountain": {"Harriman State Park", "Bear Mountain", "Bear Mountain State Park", "Anthonys Nose", "Breakneck Ridge", "Storm King Mountain", "Ramapo-Dunderberg Trail"},
+    "shawangunks": {"Lake Minnewaska", "Awosting Falls", "Gertrude's Nose Trail", "Bonticou Crag", "Lake Awosting"},
+    "capecod": {"Cape Cod Rail Trail", "Great Island Trail", "Atlantic White Cedar Swamp", "Nauset Marsh", "Nickerson State Park", "Race Point"},
     "rickettsglen": {"Ricketts Glen State Park", "Falls Trail", "Ganoga Falls", "Worlds End State Park", "Loyalsock Trail"},
     "snowshoe": {"Snowshoe Mountain", "Greenbrier River Trail", "Cranberry Wilderness", "Cass Scenic Railroad State Park"},
     "crabtreefalls": {"Crabtree Falls Trail", "The Priest", "Natural Bridge", "Devils Marbleyard Trail"},
@@ -429,6 +436,10 @@ def public_park(name, ontario):
     if re.search(r"\b(state|national|provincial)\b", name, re.I):
         return True
     return not BUSINESS.search(name) and (not ontario or bool(SAYS_PUBLIC.search(name)))
+
+
+# A park that only reaches into a square: Search would open that corner. The square that holds the park has the name
+SLIVER = {"everglades": {"Big Cypress National Preserve"}, "bigcypress": {"Everglades National Park", "Everglades National Park Expansion"}}
 
 
 def unit_names(parks):
@@ -887,6 +898,10 @@ def main():
         if a not in highlights:
             raise SystemExit(f"data/riding_places.json: {a} is not on the map")
         by_hand[a] = rows
+    for a, gone in SLIVER.items():
+        for rows in (out, highlights):
+            if a in rows:
+                rows[a] = [r for r in rows[a] if not (r[1] == "Park" and r[0] in gone)]
     parks = {}
     for a, rows in out.items():
         for r in rows:

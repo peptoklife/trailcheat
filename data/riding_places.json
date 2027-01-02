@@ -223,5 +223,8 @@
 "landbetweenlakes": [["Turkey Bay OHV Area", -88.0838, 36.7545]],
 "littleriver": [["Buck's Pocket OHV Trail", -86.077, 34.4775]],
 "tallulah": [["Oakey Mountain OHV Trail", -83.545, 34.76]],
-"shawnee": [["Sahara Woods OHV Trails", -88.674, 37.716]]
+"shawnee": [["Sahara Woods OHV Trails", -88.674, 37.716]],
+"bigcypress": [["Bear Island ORV Trails, Big Cypress", -81.2655, 26.1802]],
+"catskills": [["Peekamoose Blue Hole", -74.4262, 41.9155, "Permit needed May 15 to September 15"]],
+"capecod": [["Race Point oversand vehicle route", -70.221, 42.0784, "Permit needed; closed in winter"]]
 }

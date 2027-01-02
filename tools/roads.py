@@ -77,7 +77,7 @@ PLAIN_SITE = {"sitePicnic": "Picnic site", "siteCamp": "Campground", "siteTrailh
 
 def site_name(name, icon):
     """The name of a badge as the map may show it: a plain word for a building where people live or lived ("Pelican Residence Building" is a "Picnic site"). The badge stays."""
-    return PLAIN_SITE.get(icon, "Public site") if home(name, icon) else re.sub(r"(?<=Center) FREE$| \d+\$$", "", name or "").replace("Pharoah", "Pharaoh").replace("Archeaological", "Archaeological") or name      # "Golden Pond Visitor Center FREE", "west fork 10$"
+    return PLAIN_SITE.get(icon, "Public site") if home(name, icon) else re.sub(r"(?<=Center) FREE$| \d+\$$", "", name or "").replace("Pharoah", "Pharaoh").replace("Chickadee" if areas.AREA in ("bigcypress", "everglades") else "\0", "Chickee").replace("Chikee", "Chickee").replace("Bear island campground", "Bear Island Campground").replace("Burns lake campground", "Burns Lake Campground").replace("Miccosuki ", "Miccosukee ").replace("Archeaological", "Archaeological") or name      # "Golden Pond Visitor Center FREE", "west fork 10$"
 
 
 STREETS = r"(road|rd|street|str?|avenue|ave|lane|ln|drive|dr|court|ct|crescent|cres|boulevard|blvd|way|highway|hwy|route|terrace|circle|place|pl|trail|parkway|pkwy|side ?road|concession|con|line)"
@@ -109,8 +109,14 @@ DOOR = re.compile(r"(?<!stock )(?<!sheep )(?<!cattle )(?<!snowslide )(?<!boardma
 # In the West a stock driveway is where herds were driven, and often a trail today: "Trout Creek Driveway 169", "Ashley Driveway" stay.
 
 
+# A house number before the street's name, for a driveway in OpenStreetMap ("12 Elm Road"). Only where no road is called by a number: in the West it is ("25 Mesa Road").
+HOUSE_NO = re.compile(r"^\d{1,4} (?!mile\b|level\b|nd\b)[a-z]+ (road|rd|street|st)$|^driveway \w.* \d+ \w+", re.I)
+NO_NUMBERED = ("catskills", "bearmountain", "shawangunks", "capecod")
+
+
 def door(name):
-    return bool(DOOR.search((name or "").strip()))
+    n = (name or "").strip()
+    return bool(DOOR.search(n)) or areas.AREA in NO_NUMBERED and bool(HOUSE_NO.search(n))
 
 
 # Names the rules above would take out, and why they stay
@@ -126,13 +132,16 @@ def private(name):
 
 
 MARKS = re.compile(r"^[■●♦ ]+|[■●♦ ]+$")      # "■ Chert Road ■": the sign for how hard it is, drawn into the name. The map's font has no such letters
+FLAT = re.compile(r"\b(apt|bldg)\b\.? ?#?\w*\d", re.I)      # a whole postal address as a path's name, down to the flat (near Miami, in OpenStreetMap)
 AT_HOUSE = re.compile(r"\b(from|to|at|near|behind) \d{3,5} (?!foot\b|mile\b)\w.*\b(lane|ln|road|rd|street|st|drive|dr|avenue|ave|court|ct|way|place|circle|terrace|boulevard|blvd)\b|^((?!cliff)\S+ )?dwelling( (road|rd|spur|drive|loop))?$", re.I)      # "access from 3420 Toro Lane"; "Dwelling" is a ranger's house at Halsey
 
 
-SLIPS = (("Cvra ", "Crow Valley "), ("Aubry Cutoff - Sfnht", "Aubry Cutoff, Santa Fe Trail"), ("Pugatoire", "Purgatoire"), ("Mahogony", "Mahogany"),
+SLIPS = (("Snake Bight Tram Trail", "Snake Bight Trail"), ("Rowdy Bend Tram Trail", "Rowdy Bend Trail"), ("Fire Prairie East Trail", "Fire Prairie Trail"), ("Biu 4", "Bear Island Unit 4"), ("Maderia ", "Madeira "), ("Pouratis Pond", "Paurotis Pond"), ("Sincletary Circle", "Singletary Circle"), ("Cvra ", "Crow Valley "), ("Aubry Cutoff - Sfnht", "Aubry Cutoff, Santa Fe Trail"), ("Pugatoire", "Purgatoire"), ("Mahogony", "Mahogany"),
          ("Sal Hallow", "Sal Hollow"), ("CM Canyon Mouth", "Canyon Mouth"), ("River To River Trail (New 2025?)", "River To River Trail"), ("Linkange Trail", "Linkage Trail"), ("Pharoah Trail", "Pharaoh Trail"), ("Desoto Scout", "DeSoto Scout"), ("Raymer Hallow", "Raymer Hollow"), ("Campsitetrail", "Campsite Trail"), ("Her. Con ", "Heritage Connector "), ("Her Con ", "Heritage Connector "), ("B.S. ", "Brandon Spring "))
 # The parks' own codes around a name, in USGS's list: "BTRL-First Creek Backcountry Surface Trail" (Mammoth Cave), "Pickett Loop FTH-PL" (Land Between the Lakes)
-CODED = ((re.compile(r"^[BOY]Q\w+\d{2,4}(-[A-Z])?$"), "Turkey Bay OHV trail"),      # fetch_mvum.coded()
+CODED = ((re.compile(r"^Z4 Need Name \d+$"), ""), (re.compile(r"^FR#(\d+)/Hiking Trail$"), r"Long Pine Key Fire Road \1"), (re.compile(r"^FR#6/Pinelands Trail$"), "Pinelands Trail"), (re.compile(r"^FLCG Eco Pond Trail.*$"), "Eco Pond Trail"),
+         (re.compile(r"^NWST SV Tower Spur Trail$"), "Shark Valley Tower Spur Trail"), (re.compile(r"^(?:NWST|PILP|FLMR|FLCG|FLWL|FLBL) (?:RTE \d+ )?(?=[A-Z])"), ""), (re.compile(r"^((?:Leslie M\. Duncan Memorial|Panther) Trail) T\d00$"), r"\1"),      # Everglades, Big Cypress, the Panther refuge
+         (re.compile(r"^[BOY]Q\w+\d{2,4}(-[A-Z])?$"), "Turkey Bay OHV trail"),      # fetch_mvum.coded()
          (re.compile(r" [BOY]Q\w+\d{2,4}(-[A-Z])?$"), ""),
          (re.compile(r"^[BF]TRL-(.+) (?:Backcountry Surface|Front Country) Trail$"), r"\1 Trail"), (re.compile(r"^CTRL Cave Trails$"), ""),
          (re.compile(r"(?<=\w) (?:(?:FTH|NST|HF|PC|BS|CHST|N/S)[-/][A-Z0-9/_-]+|N/S|WC\d+|EL\d|YQMYM\d+)$"), ""))
@@ -178,13 +187,13 @@ def public(name, trail=False):
         return "Private trail"
     if re.match(r"\W*private\b", n, re.I) and private(n):
         return "Private Road"
-    return None if door(n) or AT_HOUSE.search(n) else name
+    return None if door(n) or AT_HOUSE.search(n) or FLAT.search(n) else name
 
 
 def hidden(name):
     """No row in Search for such a road or trail."""
     n = (name or "").strip()
-    return n.lower().replace("’", "'") not in ALLOW and (door(n) or bool(AT_HOUSE.search(n)) or shut(n) or public(n, True) in ("Private Road", "Private trail") or bool(NO_NAME.match(n)))
+    return n.lower().replace("’", "'") not in ALLOW and (door(n) or bool(AT_HOUSE.search(n)) or bool(FLAT.search(n)) or shut(n) or public(n, True) in ("Private Road", "Private trail") or bool(NO_NAME.match(n)))
 
 
 def closed_name(name):

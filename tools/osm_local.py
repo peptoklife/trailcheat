@@ -36,7 +36,7 @@ CODE = {"idaho": "ID", "montana": "MT", "oregon": "OR", "nevada": "NV", "washing
         "south-dakota": "SD", "new-hampshire": "NH", "vermont": "VT", "west-virginia": "WV", "maine": "ME", "new-york": "NY", "massachusetts": "MA",
         "virginia": "VA", "kentucky": "KY", "maryland": "MD", "district-of-columbia": "DC", "ohio": "OH", "pennsylvania": "PA", "new-jersey": "NJ",
         "arkansas": "AR", "oklahoma": "OK", "texas": "TX", "tennessee": "TN", "north-carolina": "NC", "michigan": "MI", "minnesota": "MN", "wisconsin": "WI", "missouri": "MO", "louisiana": "LA",
-        "georgia": "GA", "alabama": "AL", "south-carolina": "SC", "florida": "FL", "mississippi": "MS", "nebraska": "NE", "kansas": "KS", "illinois": "IL", "indiana": "IN",
+        "georgia": "GA", "alabama": "AL", "south-carolina": "SC", "florida": "FL", "mississippi": "MS", "nebraska": "NE", "kansas": "KS", "illinois": "IL", "indiana": "IN", "north-dakota": "ND",
         "switzerland": "CH", "liechtenstein": "LI", "ontario": "ON"}      # https://download.geofabrik.de/europe.html for the last two
 ABROAD = ("switzerland", "liechtenstein", "ontario")      # never in the US region file: python3 tools/osm_local.py --make switzerland switzerland liechtenstein
 # every tag a question may start from; the points and lines these are made of come along

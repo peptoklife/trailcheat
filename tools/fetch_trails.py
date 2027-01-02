@@ -67,7 +67,7 @@ def state_motor(p):
     if said.count("N") >= 2 and "Y" not in said:
         return {"nomotor": "all" if said.count("N") == 3 else "part"}      # in every state. part: the third machine is left blank
     cycle, small, wide = (k == "Y" for k in said)
-    if not (cycle or small or wide):
+    if not (cycle or small or wide) or (p.get("sourceoriginator") or "").startswith("MassGIS"):      # Massachusetts' list of 2020 calls foot paths around Nickerson's ponds fit for wide OHVs: not believed
         return {}
     if not who or not {"MN", "WI", "MI"} & set(areas.STATES):      # used only where the line runs beside another agency's motor trail
         origin = {"New Hampshire GRANIT": "New Hampshire", "New Hampshire Department of Information Technology": "New Hampshire"}.get(p.get("sourceoriginator"), p.get("sourceoriginator") or "")

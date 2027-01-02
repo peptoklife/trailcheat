@@ -141,8 +141,8 @@
     if (want && B.region().id !== 'US') { B.setGroup('radar', false); B.toast('The weather radar covers the United States only.', true); return; }
     on = want;
     bar.hidden = !on;
-    // Weather comes from outside this map: with the radar on, the map can be zoomed out to see it coming (as far east as the ski maps in Maine).
-    if (on) { home = { box: B.stand ? B.stand.bounds() : map.getMaxBounds(), zoom: map.getMinZoom() }; map.setMaxBounds([[-134, 32], [-66, 55]]); map.setMinZoom(4); }
+    // Weather comes from outside this map: with the radar on, the map can be zoomed out to see it coming (as far east as the ski maps in Maine, as far south as Florida: these limits must hold all of AREA in js/map.js, or switching the radar on moves the map away).
+    if (on) { home = { box: B.stand ? B.stand.bounds() : map.getMaxBounds(), zoom: map.getMinZoom() }; map.setMaxBounds([[-134, 23], [-66, 55]]); map.setMinZoom(4); }
     else { map.setMinZoom(home.zoom); map.setMaxBounds(home.box); }
     if (on) { load(); return; }
     job++;

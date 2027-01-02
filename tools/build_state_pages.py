@@ -25,7 +25,7 @@ import place_facts
 from sources import NATIONAL_ONLY
 
 LATER = {"DC"}          # only corners of squares reach into it
-SKI_ONLY = {"IL": "Illinois", "MA": "Massachusetts"}       # ski maps, but no map square yet: named on the front page's list; the state page comes with its first square
+SKI_ONLY = {"IL": "Illinois"}       # ski maps, but no map square yet: named on the front page's list; the state page comes with its first square
 from state_pages_text import EDGE, PLACES, STATES
 
 ROOT = place_facts.ROOT
