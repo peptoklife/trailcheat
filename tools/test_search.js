@@ -25,11 +25,12 @@ const cases = [['Mount Shasta Ski Park', 'Mt. Shasta Ski Park', 'California', 'C
 cases.forEach(([text, name, state, code, want]) => { if (hasAll(text, name + ' ski area resort lift skiing ' + state, code) !== want) throw new Error(text + ' / ' + name); });
 if (!src.includes("hasAll(text, s.name + ' ski area")) throw new Error('the search for ski areas does not use it');
 // words about skiing beside a name: the ski area goes first, not behind "Skinners, Colorado"
-const skiLine = src.match(/var ski = \[\], saysSki = [^\n]+\n\s*var skiName = [^\n]+/)[0];
-[['snowshoe ski', 'Snowshoe Mountain', true], ['ski hunter mountain', 'Hunter Mountain', true], ['stratton ski resort', 'Stratton Mountain', true], ['snowshoe', 'Snowshoe Mountain', true], ['alta ski area', 'Alta', true],
-  ['ski utah', 'Alta', false], ['ski', 'Alta', false], ['mount washington', 'Crystal Mountain', false]].forEach(([text, name, want]) => {
-  const at = new Function('text', 'bare', 'placeQuery', skiLine + '\n return skiName;')(text, new Function(take('bare') + 'return bare;')(), () => ({}));
-  if ((new Function(take('bare') + 'return bare;')()(name).indexOf(at) === 0) !== want) throw new Error('ski words: ' + text + ' / ' + name + ' (' + at + ')');
+const beside = new Function('stateNames', 'placeQuery', take('bare') + take('besideSki') + 'return besideSki;')({ WV: 'West Virginia', UT: 'Utah', CO: 'Colorado', WA: 'Washington', NY: 'New York', VT: 'Vermont', CA: 'California' }, () => ({}));
+[['snowshoe ski', 'Snowshoe Mountain', 'WV', true], ['ski hunter mountain', 'Hunter Mountain', 'NY', true], ['stratton ski resort', 'Stratton Mountain', 'VT', true], ['snowshoe', 'Snowshoe Mountain', 'WV', true], ['alta ski area', 'Alta', 'UT', true],
+  ['ski cooper', 'Ski Cooper', 'CO', true], ['cooper ski', 'Ski Cooper', 'CO', true], ['snowshoe ski wv', 'Snowshoe Mountain', 'WV', true], ['snowshoe ski west virginia', 'Snowshoe Mountain', 'WV', true], ['mt. shasta ski park', 'Mt. Shasta Ski Park', 'CA', true],
+  ['ski utah', 'Alta', 'UT', false], ['ski', 'Alta', 'UT', false], ['ski!', 'Alta', 'UT', false], ['mount washington', 'Crystal Mountain', 'WA', false], ['cooper', 'Ski Cooper', 'CO', false]].forEach(([text, name, state, want]) => {
+  const says = beside({ name, state }, text, /\b(?:ski|skiing|resort|lifts?)\b/i.test(text));
+  if (says !== want) throw new Error('ski words: ' + text + ' / ' + name);
 });
 console.log(`search: ${cases.length} of ${cases.length} cases right`);
 
