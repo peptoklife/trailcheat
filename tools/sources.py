@@ -503,7 +503,7 @@ NOT_SOURCES = {
     "www.29palms.marines.mil",                                                         # link to when Johnson Valley is closed for training
     "avalanche.org", "utahavalanchecenter.org", "www.sawtoothavalanche.com", "payetteavalanche.org", "www.idahopanhandleavalanche.org", "www.flatheadavalanche.org", "missoulaavalanche.org",
     "www.mtavalanche.com", "bridgertetonavalanchecenter.org", "www.mountwashingtonavalanchecenter.org", "www.outdoors.org", "avalanche.state.co.us", "www.sierraavalanchecenter.org", "www.esavalanche.org", "nwac.us", "www.coavalanche.org",
-    "wallowaavalanchecenter.org", "taosavalanchecenter.org",                                                     # links to the avalanche centers on the ski maps: nothing is taken from them
+    "wallowaavalanchecenter.org", "kachinapeaks.org", "taosavalanchecenter.org",                                                     # links to the avalanche centers on the ski maps: nothing is taken from them
     "gis.rcgov.org",                                                                   # only named as not used (south_dakota.py)
     "www.nhstateparks.org",                                                             # link to New Hampshire's snowmobile page
     "vtvast.org",                                                                                 # link to a state page on snowmobile trails: nothing is taken from it
